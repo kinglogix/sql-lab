@@ -14,13 +14,13 @@
 
   // Register SQL Server-style functions on a sql.js Database.
   function registerFunctions(db) {
-    db.create_function('YEAR', d => { const p = parts(d); return p ? p[0] : null; });
-    db.create_function('MONTH', d => { const p = parts(d); return p ? p[1] : null; });
-    db.create_function('DAY', d => { const p = parts(d); return p ? p[2] : null; });
+    db.create_function('__YEAR', d => { const p = parts(d); return p ? p[0] : null; });
+    db.create_function('__MONTH', d => { const p = parts(d); return p ? p[1] : null; });
+    db.create_function('__DAY', d => { const p = parts(d); return p ? p[2] : null; });
     db.create_function('GETDATE', () => { const n = new Date(); return iso(n.getFullYear(), n.getMonth() + 1, n.getDate()); });
     db.create_function('EOMONTH', d => { const p = parts(d); return p ? iso(p[0], p[1] + 1, 0) : null; });
     db.create_function('DATEFROMPARTS', (y, m, d) => (y == null || m == null || d == null) ? null : iso(y, m, d));
-    db.create_function('DATEDIFF', (part, a, b) => {
+    db.create_function('__DATEDIFF', (part, a, b) => {
       const pa = parts(a), pb = parts(b);
       if (!pa || !pb) return null;
       const p = String(part).toLowerCase();
@@ -33,11 +33,17 @@
     db.create_function('DATEADD', (part, n, d) => {
       const p0 = parts(d); if (!p0 || n == null) return null;
       const p = String(part).toLowerCase(); let [y, m, dd] = p0;
-      if (p === 'year' || p === 'yy' || p === 'yyyy') y += n;
-      else if (p === 'month' || p === 'mm' || p === 'm') m += n;
-      else if (p === 'quarter' || p === 'qq') m += 3 * n;
-      else dd += n;
-      return iso(y, m, dd);
+      let monthShift = null;
+      if (p === 'year' || p === 'yy' || p === 'yyyy') monthShift = 12 * n;
+      else if (p === 'month' || p === 'mm' || p === 'm') monthShift = n;
+      else if (p === 'quarter' || p === 'qq') monthShift = 3 * n;
+      if (monthShift !== null) {
+        // Like SQL Server: keep the day, but clamp to the last day of the target month (Mar 31 - 1 month = Feb 28/29).
+        const t = y * 12 + (m - 1) + monthShift; const ty = Math.floor(t / 12), tm = t - ty * 12 + 1;
+        const last = new Date(Date.UTC(ty, tm, 0)).getUTCDate();
+        return iso(ty, tm, Math.min(dd, last));
+      }
+      return iso(y, m, dd + n);
     });
   }
 
@@ -56,6 +62,23 @@
     return sql.length;
   }
 
+  // SQL Server's YEAR/MONTH/DAY/DATEDIFF return whole numbers (so MONTH(d) / 3 is integer division).
+  // JS functions come back as decimals in SQLite, so each call is wrapped: CAST(__MONTH(...) AS INTEGER).
+  function wrapInt(sql) {
+    const re = /\b(YEAR|MONTH|DAY|DATEDIFF)\s*\(/gi; let out = '', i = 0, m;
+    while ((m = re.exec(sql))) {
+      const prev = sql.slice(Math.max(0, m.index - 2), m.index);
+      if (prev.endsWith('__') || prev.endsWith('.')) continue;
+      const open = m.index + m[0].length; let depth = 1, k = open, inStr = false;
+      for (; k < sql.length; k++) { const c = sql[k]; if (inStr) { if (c === "'") inStr = false; continue; } if (c === "'") { inStr = true; continue; } if (c === '(') depth++; else if (c === ')') { depth--; if (depth === 0) break; } }
+      if (k >= sql.length) continue;
+      const inner = wrapInt(sql.slice(open, k));
+      out += sql.slice(i, m.index) + `CAST(__${m[1].toUpperCase()}(${inner}) AS INTEGER)`;
+      i = k + 1; re.lastIndex = k + 1;
+    }
+    return out + sql.slice(i);
+  }
+
   // Translate common T-SQL habits into SQLite. Returns {sql, notes}.
   function translate(input) {
     let sql = input;
@@ -66,6 +89,7 @@
     sql = sql.replace(/\bCAST\s*\(\s*GETDATE\s*\(\s*\)\s+AS\s+DATE\s*\)/gi, 'GETDATE()');
     sql = sql.replace(/\b(DATEDIFF|DATEADD)\s*\(\s*([A-Za-z]+)\s*,/gi, (m, f, p) => `${f}('${p}',`);
     sql = sql.replace(/^\s*USE\s+\w+\s*;?/gim, '');
+    sql = wrapInt(sql);
     // TOP n [PERCENT] [WITH TIES] -> LIMIT n at the end of that SELECT's scope
     const re = /\bSELECT(\s+DISTINCT)?\s+TOP\s*\(?\s*(\d+)\s*\)?(\s+PERCENT)?(\s+WITH\s+TIES)?/i;
     let m, guard = 0;
