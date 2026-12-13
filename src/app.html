@@ -1,7 +1,19 @@
 <title>SQL Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<script>
+/* Theme before first paint. store 'theme': 'auto' (default; day 7am-7pm) | 'day' | 'night'; 'classicTheme': plain light/dark. */
+(function(){var r=document.documentElement;
+function g(k,d){try{var v=localStorage.getItem('nwlab.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+var T=window.SQLTheme={
+  pref:function(){var p=g('theme','auto');return p==='dark'?'night':(p==='day'||p==='night')?p:'auto'},
+  classic:function(){return g('classicTheme',false)===true},
+  autoNight:function(){var h=new Date().getHours();return h<7||h>=19},
+  isNight:function(){var p=T.pref();return p==='auto'?T.autoNight():p==='night'},
+  apply:function(){var n=T.isNight(),c=T.classic();r.classList.toggle('lofi',!c);r.classList.toggle('lofi-day',!c&&!n);r.classList.toggle('lofi-night',!c&&n);r.classList.toggle('theme-dark',c&&n);r.setAttribute('data-themepref',T.pref());return n}};
+T.apply();})();
+</script>
 <style>
 /* BASICS */
 
@@ -769,7 +781,11 @@ main.wu .pager{visibility:hidden}
   .wustrip .wdots{min-width:0;overflow:hidden}
 }
 </style>
+<style id="lofi-css">
+/*LOFI*/
+</style>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="lofi-wob" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/><feGaussianBlur stdDeviation=".35"/></filter></svg>
 <div class="app" id="app">
   <header>
     <button class="btn ghost icon-only" id="railBtn" aria-label="Lessons">☰</button>
@@ -777,7 +793,7 @@ main.wu .pager{visibility:hidden}
     <button class="brand" id="brandBtn" title="Home" aria-label="Home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--sky)"/><path d="M10 8v16M10 16.5 20 8M13.5 13.6 21 24" stroke="var(--onprimary)" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="23.5" cy="23.5" r="3" fill="var(--pink)"/></svg><span class="bname">SQL Lab<span class="dsn" id="dsName"></span></span> <small>T-SQL practice</small></button>
     <span class="sp"></span>
     <span class="prog" id="prog"></span><span class="pbar" id="pbar" aria-hidden="true"><i></i></span>
-    <button class="btn ghost" id="themeBtn" aria-label="Switch light or dark" title="Light / dark"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+    <button class="btn ghost" id="themeBtn" aria-label="Theme" title="Theme"><svg class="ti ti-auto" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><svg class="ti ti-day" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="ti ti-night" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
     <button class="btn ghost" id="setBtn">Courses</button>
     <button class="btn togg hicon" id="notesBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Notes</button>
     <button class="btn togg hicon" id="tablesBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/></svg>Tables</button>
@@ -811,6 +827,10 @@ main.wu .pager{visibility:hidden}
         <button class="btn primary" id="checkBtn">Check answer</button>
       </div>
       <textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL editor"></textarea>
+    </div>
+    <div class="skydesk" id="skydesk">
+      <div class="clip"><div class="ground" id="skyground"></div><div class="skybubble" id="skybubble" aria-hidden="true"></div></div>
+      <button class="skytoggle" id="skyToggle" aria-expanded="true" aria-controls="skydesk"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16.2" rx="4.6" ry="3.9"/><ellipse cx="6.2" cy="10.6" rx="2" ry="2.6"/><ellipse cx="17.8" cy="10.6" rx="2" ry="2.6"/><ellipse cx="9.4" cy="6.6" rx="1.9" ry="2.5"/><ellipse cx="14.6" cy="6.6" rx="1.9" ry="2.5"/></svg><span class="t-hide">Hide</span><span class="t-show">Show Sky</span></button>
     </div>
     <div class="status" id="status"></div>
 
@@ -866,6 +886,9 @@ main.wu .pager{visibility:hidden}
 /*ENGINE*/
 </script>
 <script>
+/*SKY*/
+</script>
+<script>
 (function(){
 const $ = s => document.querySelector(s);
 const el = (tag, attrs={}, ...kids) => { const e=document.createElement(tag); for(const [k,v] of Object.entries(attrs)){ if(k==='class') e.className=v; else if(k==='text') e.textContent=v; else if(k.startsWith('on')) e.addEventListener(k.slice(2),v); else if(v!==false&&v!=null) e.setAttribute(k,v===true?'':v);} for(const k of kids){ if(k!=null) e.append(k);} return e; };
@@ -876,7 +899,6 @@ const store = {
 };
 
 let SQL, DATA, Q, db, sample=null;
-if (store.get('theme','light')==='dark') document.documentElement.classList.add('theme-dark');
 /* Datasets. Per-dataset keys: Northwind keeps the original un-prefixed keys (nwlab.progress …);
    any other dataset uses "<id>.<key>" (nwlab.credit.progress …). Theme, panel widths and the
    chosen dataset ('dataset') are global. */
@@ -932,7 +954,7 @@ function startWarmup(){
 }
 function openWu(){ openEx(wu.ids[wu.i], {wu:true}); renderWuStrip(); }
 function renderWuStrip(){
-  const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu; if (!wu) return; s.textContent = '';
+  const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu; const wasAttend = skyS.mode === 'attend'; skySync(); if (wu && !wasAttend && skyS.mode === 'attend') skyBubble(skyLine('wu')); if (!wu) return; s.textContent = '';
   const dots = el('span',{class:'wdots','aria-hidden':'true'}); wu.ids.forEach((id, i) => dots.append(el('i',{class: wu.res[i] || (i===wu.i ? 'cur' : '')})));
   s.append(el('span',{}, el('b',{text:`Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub wsub',text:' · from memory'})), dots,
     el('button',{class:'btn',text:'Skip',onclick:()=>wuNext('skip')}), el('button',{class:'btn ghost',text:'Exit',onclick:()=>endWarmup(true)}));
@@ -1061,8 +1083,8 @@ function updateDoneBtn(e){ const b = $('#doneBtn');
   if (wu) { b.hidden = !isConcept(e); const ok = wu.res[wu.i]==='pass'; b.classList.toggle('isdone', ok); b.textContent = ok ? '✓ Recalled' : 'Mark complete'; b.title = 'Counts as recalled for this warm-up'; return; }
   b.hidden = false; const d = progress[e.id]==='done'; b.classList.toggle('isdone', d); b.textContent = d ? '✓ Completed' : 'Mark complete'; b.title = d ? 'Click to mark as not complete' : 'For concept questions, or when you\'re happy with your answer'; }
 function toggleDone(){ const e = exById(curId);
-  if (wu) { const r = wuPass(); progress[e.id] = 'done'; dset('progress', progress); updateDoneBtn(e); renderRail(); wuStatus(r); return; }
-  if (progress[e.id]==='done') { progress[e.id] = 'tried'; setStatus('', ''); } else { progress[e.id] = 'done'; recordSolve(e.id); setStatus('pass', '✓ Marked complete.', true); } dset('progress', progress); updateDoneBtn(e); renderRail(); }
+  if (wu) { const r = wuPass(); progress[e.id] = 'done'; dset('progress', progress); updateDoneBtn(e); renderRail(); wuStatus(r); skyReact('done'); return; }
+  if (progress[e.id]==='done') { progress[e.id] = 'tried'; setStatus('', ''); } else { progress[e.id] = 'done'; recordSolve(e.id); setStatus('pass', '✓ Marked complete.', true); skyReact('done'); } dset('progress', progress); updateDoneBtn(e); renderRail(); }
 function setStatus(kind, text, next){ const s=$('#status'); s.className='status'+(kind?' show '+kind:''); s.textContent=''; s.append(el('span',{text}));
   if (kind && phone()) requestAnimationFrame(() => s.scrollIntoView({block:'nearest'}));
   if (typeof next === 'function') s.append(el('button',{class:'btn primary nextq',text: next.label,onclick:next}));
@@ -1123,11 +1145,11 @@ function runSQL(){
     const t0 = performance.now(); const r = NWEngine.run(db, text); const ms = Math.round(performance.now()-t0);
     lastRun = r; lastErr = null; lastRunSel = /^\s*(select|with)\b/i.test(text.replace(/--.*$/gm,'').split(';').filter(x => x.trim()).pop() || '');
     runMeta = `${ms} ms` + (r.notes.length ? ' · ' + r.notes.join(' ') : ''); setStatus('', '');
-    setPane('yours'); if (phone()) requestAnimationFrame(() => $('.results').scrollIntoView({block:'nearest'})); return r;
+    setPane('yours'); if (phone()) requestAnimationFrame(() => $('.results').scrollIntoView({block:'nearest'})); skyActivity(); return r;
   } catch (err) {
     lastErr = err.message; lastRun = null;
     setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
-    setPane('yours'); return null;
+    setPane('yours'); skyActivity(); skyReact('err'); return null;
   }
 }
 function checkSQL(){
@@ -1137,8 +1159,9 @@ function checkSQL(){
   for (const x of exps) { const c = NWEngine.compare(r, x); if (c.pass) { best = c; break; } if (!best) best = c; }
   if (best && best.pass) { progress[e.id] = 'done';
     if (wu) { const r = wuPass(); wuStatus(r, 'Correct from memory.'); }
-    else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); } }
-  else { if (progress[e.id] !== 'done') progress[e.id] = 'tried'; setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' Open Expected output to compare.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); }
+    else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); }
+    skyReact('pass'); }
+  else { if (progress[e.id] !== 'done') progress[e.id] = 'tried'; setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' Open Expected output to compare.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
   dset('progress', progress); renderRail(); updateDoneBtn(e);
 }
 
@@ -1300,13 +1323,23 @@ function tryRun(tsql){ try { const r = NWEngine.run(db, String(tsql||'')); if (!
 /* ---------- settings ---------- */
 function openSettings(){
   const m = $('#modal'); m.textContent=''; m.hidden = false;
-  const sh = el('div',{class:'sheet',role:'dialog','aria-label':'Courses'});
+  const sh = el('div',{class:'sheet',role:'dialog','aria-label':'Courses and settings'});
   sh.append(el('h2',{text:'Your courses'}), el('p',{text:'The tutor and the question generator only use concepts from courses you have finished or are studying.'}));
   for (const c of (Q.courses||[])) {
     const s = el('select',{'aria-label':c.title}, ...['done','current','later'].map(v => el('option',{value:v,text:{done:'Finished',current:'Studying now',later:'Not yet'}[v], selected: courses[c.id]===v})));
     s.addEventListener('change', () => { courses[c.id] = s.value; dset('courses', courses); });
     sh.append(el('div',{class:'course'}, el('strong',{text:c.title}), s, el('span',{class:'c',text:c.concepts||''})));
   }
+  const ap = el('div',{class:'backup looks'}); ap.append(el('h3',{text:'Look and Sky'}));
+  const g = el('div',{class:'setgrid'});
+  const seg = el('div',{class:'setseg',role:'group','aria-label':'Theme'});
+  ['auto','day','night'].forEach(v => seg.append(el('button',{'data-theme':v,'aria-pressed':String(SQLTheme.pref()===v),text:THEME_NAMES[v],onclick:()=>{ setTheme(v); seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme===v))); }})));
+  const sw = (id, label, on, fn) => { const b = el('button',{class:'switch',id,role:'switch','aria-label':label,'aria-checked':String(on)}); b.onclick = () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(v)); fn(v); }; return b; };
+  g.append(el('span',{class:'lbl'}, 'Theme', el('small',{text:'Auto follows the time of day (7am to 7pm is day).'})), seg);
+  g.append(el('span',{class:'lbl'}, 'Classic theme', el('small',{text:'Plain light and dark, without the study-room art.'})), sw('setClassic', 'Classic theme', SQLTheme.classic(), v => setTheme(null, v)));
+  g.append(el('span',{class:'lbl'}, 'Show Sky', el('small',{text:'Sky the corgi keeps you company under the editor.'})), sw('setSky', 'Show Sky', skyShow(), v => { store.set('skyShow', v); skySync(); homeSkySync(); }));
+  g.append(el('span',{class:'lbl'}, 'Sky\'s speech bubbles', el('small',{text:'Short, friendly reactions to your runs and checks.'})), sw('setTalk', 'Sky\'s speech bubbles', skyTalk(), v => { store.set('skyTalk', v); if (!v) skyBubbleHide(); }));
+  ap.append(g); sh.append(ap);
   const row = el('div',{class:'qactions'});
   row.append(el('button',{class:'btn primary',text:'Done',onclick:()=>{ m.hidden = true; }}));
   row.append(el('button',{class:'btn ghost',text:'Reset the database',title:`Reload ${dsShort()} (undo any INSERT/UPDATE/DROP you ran)`,onclick:()=>{ resetDb(); setStatus('info',`${dsShort()} reloaded.`); m.hidden = true; }}));
@@ -1478,7 +1511,7 @@ function setupEditor(){
         'Shift-Tab': ed => ed.indentSelection('subtract')
       }});
     cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input') return; const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
-    let tmr; cm.on('change', () => { clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); });
+    let tmr; cm.on('change', (ed, ch) => { clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); if (ch && ch.origin !== 'setValue') skyActivity(); });
     const mq = matchMedia('(max-width:760px)'); cm.setOption('lineWrapping', mq.matches); mq.addEventListener && mq.addEventListener('change', e => cm.setOption('lineWrapping', e.matches));
     setSQL(ta.value);
   } else {
@@ -1535,6 +1568,7 @@ function showView(v){
   $('#home').hidden = view !== 'home';
   if (view === 'home') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('home'); renderHome(); $('#home').scrollTop = 0; }
   else { if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice'); if (cm) setTimeout(() => cm.refresh(), 0); }
+  skySync();
 }
 function routeFromHash(){ const v = location.hash === '#practice' ? 'practice' : 'home'; if (v !== view) showView(v); }
 function firstOpen(lessonId){ const exs = allExercises().filter(e => e.lesson === lessonId); const e = exs.find(x => progress[x.id] !== 'done') || exs[0]; if (e) { openEx(e.id); go('practice'); } }
@@ -1547,6 +1581,7 @@ const bar = pct => el('span',{class:'hbar'}, el('i',{style:`width:${pct}%`}));
 function renderHome(){
   const h = $('#home'); if (!h || !Q || view !== 'home') return;
   h.textContent = '';
+  h.append(homeRoom()); homeSkySync();
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
   const hr = new Date().getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
   const all = allExercises(); const solved = all.filter(e => progress[e.id]==='done').length;
@@ -1625,6 +1660,135 @@ function renderHome(){
   grid.append(side);
 }
 
+/* ---------- theme (Auto / Day / Night; Classic in Settings) ---------- */
+const THEME_NAMES = {auto:'Auto', day:'Day', night:'Night'};
+function themeNext(){ const p = SQLTheme.pref(), a = SQLTheme.autoNight() ? 'night' : 'day', o = a === 'night' ? 'day' : 'night'; return p === 'auto' ? o : p === o ? a : 'auto'; }
+function setTheme(pref, classic){
+  if (pref) store.set('theme', pref); if (classic != null) store.set('classicTheme', !!classic);
+  SQLTheme.apply(); syncThemeBtn(); skyThemeChanged();
+}
+function syncThemeBtn(){
+  const p = SQLTheme.pref(), now = SQLTheme.isNight() ? 'night' : 'day', nx = themeNext();
+  const t = `Theme: ${THEME_NAMES[p]}${p === 'auto' ? ` (${now} now, 7am to 7pm is day)` : ''}. Click for ${THEME_NAMES[nx]}.`;
+  const b = $('#themeBtn'); b.title = t; b.setAttribute('aria-label', t);
+}
+
+/* ---------- Sky, the corgi companion ---------- */
+// store: 'skyShow' (default true), 'skyTalk' speech bubbles (default true), 'skyStrip' desk strip open (default true)
+const SKY_LINES = {
+  pass: ['Nice query!', 'Clean join!', 'That\'s the grain!', 'Spot on!', 'Those rows look right to me!', 'Tidy SQL!', 'You got it!', 'Woof! That matches.'],
+  wupass: ['Remembered it!', 'From memory, too!', 'Warm-up win!'],
+  done: ['Ticked off!', 'One more down.', 'Nice and steady.'],
+  err: ['Hmm, check the line it mentions?', 'Errors are just clues. Peek at the message?', 'Close! The message usually points the way.', 'Little slip somewhere. Happens to everyone.'],
+  wake: ['*yawn* Back to it?', 'Oh! I\'m up, I\'m up.', '*stretch* Ready when you are.'],
+  wu: ['Warm-up time! I\'ll sit right here.', 'From memory? I believe in you.']
+};
+const SKY_WANDER = [{do:'idle', t:9}, {go:'food'}, {do:'eat', t:5}, {go:'water'}, {do:'drink', t:4}, {do:'idle', t:7}, {go:'bed'}, {do:'sleep', t:14}, {do:'idle', t:4}];
+const skyS = {inst:null, home:null, homeSpot:null, mode:null, spots:null, gw:0, k:.66, idleMs:180000, idleT:0, bubT:0, resumeT:0, last:{}, ro:null};
+const skyShow = () => store.get('skyShow', true) !== false, skyTalk = () => store.get('skyTalk', true) !== false, stripOpen = () => store.get('skyStrip', true) !== false;
+const skyRM = () => !!(window.Sky && Sky.isReducedMotion());
+function skyLine(kind){ const a = SKY_LINES[kind]; let i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === skyS.last[kind]) i = (i + 1) % a.length; skyS.last[kind] = i; return a[i]; }
+function skyActive(){ return !!window.createSky && skyShow() && stripOpen() && view === 'practice'; }
+function skyLayout(){
+  const g = $('#skyground'); const gw = g.clientWidth; if (!gw) return false;
+  const size = phone() ? 58 : 72, k = size / 100;
+  if (skyS.inst && skyS.inst.size !== size) { skyS.inst.destroy(); skyS.inst = null; }
+  skyS.gw = gw; skyS.k = k;
+  g.querySelectorAll('.prop').forEach(p => p.remove());
+  const plantX = 6, bedW = 150 * k, bedX = plantX + 44 * k + 10 + bedW / 2;
+  const waterX = Math.min(gw - 22 * k - 6, Math.max(bedX + bedW / 2 + 150 * k, gw * .86)), foodX = Math.max(bedX + bedW / 2 + 90 * k, waterX - Math.max(34, gw * .2));
+  const place = (name, x, z, b) => { const d = el('div',{class:'prop'}); d.innerHTML = Sky.prop(name, k); d.style.left = x + 'px'; d.style.bottom = (b || 0) + 'px'; d.style.zIndex = z || 0; g.append(d); return d; };
+  place('plant', plantX, 0); place('bed', bedX - bedW / 2, 0); place('bone', bedX + bedW / 2 + 8 * k, 0, 1); place('food', foodX - 16 * k, 2); place('water', waterX - 16 * k, 2);
+  skyS.spots = {bed: bedX, food: foodX, water: waterX}; skyS.attendX = Math.min(gw * .42, foodX - 60 * k);
+  return true;
+}
+function skyBuild(){
+  if (!skyLayout()) return null;
+  if (!skyS.inst) {
+    skyS.inst = createSky($('#skyground'), {coat:'red', size: Math.round(skyS.k * 100), style:'cel', bowls:true, x: skyS.spots.bed});
+    skyS.inst.el.setAttribute('aria-label', 'Sky the corgi. Click to make her hop.');
+    skyS.inst.el.addEventListener('click', () => { if (skyS.mode === 'sleep') skyWake(true); });
+    skyS.mode = null;
+  }
+  return skyS.inst;
+}
+function skyMode(m, force){
+  const s = skyS.inst; if (!s) return; if (skyS.mode === m && !force) return; skyS.mode = m;
+  clearTimeout(skyS.resumeT); s.el.classList.remove('is-curious');
+  const rm = skyRM(), sp = skyS.spots;
+  if (m === 'sleep') { s.wander({spots: sp, bedLift: 9 * skyS.k, script: [{go:'bed'}, {do:'sleep', t:1e9}]}); }
+  else if (m === 'attend') { s.stopWander(); s.walkTo(skyS.attendX, () => { if (skyS.mode === 'attend') { s.setState('idle'); s.setFacing(1); } }); }
+  else if (m === 'wander' && !rm) s.wander({spots: sp, bedLift: 9 * skyS.k, script: SKY_WANDER});
+  else { s.stopWander(); s.setX(sp.bed); s.setLift(9 * skyS.k); s.setState('idle'); } // 'still' (reduced motion)
+}
+const skyBaseMode = () => wu ? 'attend' : skyRM() ? 'still' : 'wander';
+function skySync(){
+  const strip = $('#skydesk'); if (!strip) return;
+  document.documentElement.classList.toggle('sky-hidden', !skyShow());
+  const open = stripOpen(); strip.classList.toggle('closed', !open);
+  const tb = $('#skyToggle'); tb.setAttribute('aria-expanded', String(open)); tb.title = open ? 'Hide Sky\'s desk' : 'Show Sky\'s desk';
+  tb.setAttribute('aria-label', tb.title);
+  if (!skyActive()) { if (skyS.inst) { skyS.inst.stopWander(); skyS.mode = null; } skyBubbleHide(); clearTimeout(skyS.idleT); return; }
+  if (!skyBuild()) return;
+  if (skyS.mode !== 'sleep' || wu) skyMode(skyBaseMode());
+  skyIdleArm();
+}
+function skyIdleArm(){ clearTimeout(skyS.idleT); if (skyActive() && !wu) skyS.idleT = setTimeout(() => { if (skyActive() && !wu) skyMode('sleep'); }, skyS.idleMs); }
+function skyActivity(){ if (!skyS.inst || !skyActive()) return; if (skyS.mode === 'sleep') skyWake(); skyIdleArm(); }
+function skyWake(clicked){
+  const s = skyS.inst; if (!s) return; skyS.mode = 'waking'; s.stopWander(); s.setState('idle');
+  if (!clicked) skyBubble(skyLine('wake'));
+  clearTimeout(skyS.resumeT); skyS.resumeT = setTimeout(() => { if (skyS.mode === 'waking') skyMode(skyBaseMode()); }, 3500);
+  skyIdleArm();
+}
+function skyPause(ms){ // sit still for a moment (reactions), then go back to what she was doing
+  const s = skyS.inst; s.stopWander(); s.setLift(0); skyS.mode = 'react';
+  clearTimeout(skyS.resumeT); skyS.resumeT = setTimeout(() => { if (skyS.mode === 'react') { s.el.classList.remove('is-curious'); skyMode(skyBaseMode()); } }, ms);
+}
+function skyReact(kind){
+  if (!skyS.inst || !skyActive()) return; const s = skyS.inst;
+  skyIdleArm(); s.el.classList.remove('is-curious');
+  if (kind === 'pass') { skyPause(4200); s.celebrate(2800); skyBubble(skyLine(wu ? 'wupass' : 'pass')); }
+  else if (kind === 'done') { skyPause(2200); s.jump(); skyBubble(skyLine('done')); }
+  else if (kind === 'err' || kind === 'fail') { skyPause(6000); s.setState('idle'); void s.el.offsetWidth; s.el.classList.add('is-curious'); if (kind === 'err') skyBubble(skyLine('err')); }
+}
+function skyBubble(text){
+  const b = $('#skybubble'), s = skyS.inst; if (!b || !s || !skyTalk() || !skyActive()) return;
+  clearTimeout(skyS.bubT); b.classList.remove('on', 'l', 'r'); b.textContent = text; b.style.maxWidth = '';
+  const gw = skyS.gw, x = s.x, half = 46 * skyS.k + 6, cap = phone() ? 200 : 250;
+  const availR = gw - (x + half) - 8, availL = x - half - 8; const right = availR >= Math.min(cap, 150) || availR >= availL;
+  const w = Math.max(120, Math.min(cap, right ? availR : availL)); b.style.maxWidth = w + 'px';
+  const bw = Math.min(b.offsetWidth, w);
+  const left = right ? Math.min(x + half, gw - bw - 6) : Math.max(6, x - half - bw);
+  b.style.left = Math.max(6, left) + 'px'; b.classList.add(right ? 'l' : 'r');
+  void b.offsetWidth; b.classList.add('on');
+  skyS.bubT = setTimeout(skyBubbleHide, 4000);
+}
+function skyBubbleHide(){ clearTimeout(skyS.bubT); const b = $('#skybubble'); if (b) b.classList.remove('on'); }
+function skyThemeChanged(){ homeSkyPose(); }
+/* home: a small Sky on a rug in the room band; asleep at night, sitting by day; click to hop */
+function homeRoom(){
+  if (!skyS.room) {
+    const r = el('div',{class:'hroom'}); const clip = el('div',{class:'clip'}); const stage = el('div',{class:'stage'}); const spot = el('div',{class:'spot'});
+    stage.append(spot); clip.append(stage); r.append(clip); skyS.room = r; skyS.homeSpot = spot;
+  }
+  return skyS.room;
+}
+function homeSkyPose(){ const h = skyS.home; if (!h) return; if (!h.el.classList.contains('is-happy')) { const n = SQLTheme.isNight(); h.setState(n ? 'sleep' : 'idle'); h.setLift(n ? 4 : 0); } }
+function homeSkySync(){
+  const spot = skyS.homeSpot; if (!spot || !window.createSky) return;
+  if (!skyShow()) return;
+  if (!skyS.home) {
+    spot.innerHTML = Sky.prop('rug', .54);
+    const h = skyS.home = createSky(spot, {coat:'red', size:58, style:'cel', x:0});
+    h.el.setAttribute('aria-label', 'Sky the corgi. Click to make her hop.');
+    h.el.addEventListener('click', () => { clearTimeout(skyS.homeT); skyS.homeT = setTimeout(homeSkyPose, 3200); });
+  }
+  homeSkyPose();
+}
+window.__sqlLabSky = { get practice(){ return skyS.inst; }, get home(){ return skyS.home; }, get mode(){ return skyS.mode; },
+  setIdleMs(ms){ skyS.idleMs = ms; skyIdleArm(); }, sync: () => skySync() };
+
 /* ---------- wiring ---------- */
 function wire(){
   $('#runBtn').onclick = runSQL; $('#checkBtn').onclick = checkSQL;
@@ -1664,7 +1828,10 @@ function wire(){
     if (k==='home') { closeTutor(); go('home'); return; }
     if (k!=='tutor' && view==='home') go('practice');
     if (k==='practice') closeOverlays(); else if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
-  $('#themeBtn').onclick = () => { const d = !document.documentElement.classList.contains('theme-dark'); document.documentElement.classList.toggle('theme-dark', d); store.set('theme', d ? 'dark' : 'light'); };
+  $('#themeBtn').onclick = () => setTheme(themeNext()); syncThemeBtn();
+  setInterval(() => { const was = document.documentElement.className; SQLTheme.apply(); if (document.documentElement.className !== was) { syncThemeBtn(); skyThemeChanged(); } }, 60000);
+  $('#skyToggle').onclick = () => { store.set('skyStrip', !stripOpen()); skySync(); };
+  if (window.ResizeObserver) { let lw = 0; new ResizeObserver(() => { const w = $('#skyground').clientWidth; if (!w || Math.abs(w - lw) < 4) return; lw = w; if (skyS.inst && skyActive()) { const m = skyS.mode; skyLayout(); if (!skyS.inst) skySync(); else skyMode(m === 'react' || m === 'waking' || !m ? skyBaseMode() : m, true); } }).observe($('#skyground')); }
   $('#askBtn').onclick = () => { const t = $('#ask').value; $('#ask').value=''; askClaude(t); };
   $('#ask').addEventListener('keydown', ev => { if (ev.key==='Enter' && !ev.shiftKey) { ev.preventDefault(); $('#askBtn').click(); } });
   setupEditor();
