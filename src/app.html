@@ -556,7 +556,7 @@ main{padding-bottom:96px}
 .row2{display:flex;gap:8px}
 .row2>*{flex:1;min-width:0}
 /* settings */
-.modal{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:80;padding:16px}
 .sheet{background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:20px}
 .sheet h2{margin:0 0 4px;font-size:19px}
 .sheet p{color:var(--muted);font-size:14px;margin:0 0 14px}
@@ -634,6 +634,11 @@ main{padding-bottom:96px}
 .grid tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--panel) 45%,transparent)}
 @media (max-width:760px){ .pbar{display:none} .qfoot .qbtns{margin-left:0} .rmeta{margin-left:0;flex-basis:100%} }
 
+.backup{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.backup h3{margin:0 0 4px;font-size:15px}
+.backup p{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.bktext{width:100%;font-family:var(--mono);font-size:12px;background:var(--code);color:var(--codefg);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical}
+.bkmsg{min-height:1.2em}
 .bnav{display:none}
 @media (max-width:760px){
   header #railBtn{display:none}
@@ -747,6 +752,21 @@ main.wu .pager{visibility:hidden}
   button.brand{font-size:15px}
   .wustrip .wsub{display:none}
   .bnav button{font-size:11px}
+}
+/* UX pass: focus, rail wrap, tablet header, phone tap targets */
+:where(button,select,input,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.lesson>button>span:first-child{flex:1 1 0;min-width:0}
+.prog{white-space:nowrap}
+@media (max-width:1180px){ header .brand small,header .pbar{display:none} }
+@media (max-width:760px){
+  .iconbtn{width:40px;height:40px}
+  header .btn,button.brand,.wustrip .btn,.seg .tab,.tbl .acts .btn,.quick .btn,.qbtns .btn,.edbar .btn,.exbtn{min-height:40px}
+  .exbtn{align-items:center}.exbtn .st{margin-top:0}
+  .tbl summary{padding:10px 12px}
+  .chip{padding:6px 12px}
+  .link{padding:10px 0}
+  .wustrip{flex-wrap:nowrap;padding:6px 8px 6px 12px}
+  .wustrip .wdots{min-width:0;overflow:hidden}
 }
 </style>
 
@@ -914,7 +934,7 @@ function openWu(){ openEx(wu.ids[wu.i], {wu:true}); renderWuStrip(); }
 function renderWuStrip(){
   const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu; if (!wu) return; s.textContent = '';
   const dots = el('span',{class:'wdots','aria-hidden':'true'}); wu.ids.forEach((id, i) => dots.append(el('i',{class: wu.res[i] || (i===wu.i ? 'cur' : '')})));
-  s.append(el('span',{}, el('b',{text:`Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub wsub',text:' · from memory',style:'display:inline'})), dots,
+  s.append(el('span',{}, el('b',{text:`Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub wsub',text:' · from memory'})), dots,
     el('button',{class:'btn',text:'Skip',onclick:()=>wuNext('skip')}), el('button',{class:'btn ghost',text:'Exit',onclick:()=>endWarmup(true)}));
 }
 function wuPass(){ if (!wu) return null; const id = wu.ids[wu.i]; if (wu.res[wu.i] === 'pass') return review[id]; wu.res[wu.i] = 'pass'; const r = recordReview(id); renderWuStrip(); return r; }
@@ -1044,13 +1064,14 @@ function toggleDone(){ const e = exById(curId);
   if (wu) { const r = wuPass(); progress[e.id] = 'done'; dset('progress', progress); updateDoneBtn(e); renderRail(); wuStatus(r); return; }
   if (progress[e.id]==='done') { progress[e.id] = 'tried'; setStatus('', ''); } else { progress[e.id] = 'done'; recordSolve(e.id); setStatus('pass', '✓ Marked complete.', true); } dset('progress', progress); updateDoneBtn(e); renderRail(); }
 function setStatus(kind, text, next){ const s=$('#status'); s.className='status'+(kind?' show '+kind:''); s.textContent=''; s.append(el('span',{text}));
+  if (kind && phone()) requestAnimationFrame(() => s.scrollIntoView({block:'nearest'}));
   if (typeof next === 'function') s.append(el('button',{class:'btn primary nextq',text: next.label,onclick:next}));
   else if (next) s.append(el('button',{class:'btn primary nextq',text:'Next question →',onclick:()=>$('#nextBtn').click()})); }
 function wuStatus(r, extra){
   const last = wu.i + 1 >= wu.ids.length; const fn = () => wuNext(); fn.label = last ? 'Finish warm-up' : 'Next warm-up →';
   setStatus('pass', `✓ ${extra || 'Recalled.'} It comes back ${r ? niceDay(r.nextDue) : 'later'}.`, fn);
 }
-let runMeta = '';
+let runMeta = '', lastRunSel = false;
 
 function gridEl(res, max=300, opts={}){
   const frag = document.createDocumentFragment();
@@ -1068,7 +1089,8 @@ function setPane(p){
   const box = $('#pane'); box.textContent=''; $('#rmeta').textContent='';
   const e = exById(curId);
   if (p==='yours') {
-    if (lastRun) box.append(gridEl(lastRun, 300, {metaTo: $('#rmeta'), extra: runMeta})); else box.append(el('div',{class:'empty',text:'Run your query to see its result here.'}));
+    if (lastRun && !lastRun.columns.length && lastRunSel) { $('#rmeta').textContent = '0 rows' + (runMeta ? ' · ' + runMeta : ''); box.append(el('div',{class:'empty',text:'The query ran but returned no rows. Check your WHERE / JOIN conditions.'})); }
+    else if (lastRun) box.append(gridEl(lastRun, 300, {metaTo: $('#rmeta'), extra: runMeta})); else box.append(el('div',{class:'empty',text: lastErr ? 'No result: the query stopped with an error (see above).' : 'Run your query to see its result here.'}));
   } else if (p==='expected') {
     const ex = expected(e);
     ex.forEach((r,i) => { if (e.queries.length>1) box.append(el('h4',{class:'gridmeta',text:e.queries[i].label||('Query '+(i+1))})); box.append(r.error ? el('div',{class:'status show err',text:r.error}) : gridEl(r, 300, e.queries.length>1 ? {} : {metaTo: $('#rmeta')})); });
@@ -1099,12 +1121,12 @@ function runSQL(){
   if (!text.replace(/--.*$/gm,'').trim()) { setStatus('info','Write a query first.'); return null; }
   try {
     const t0 = performance.now(); const r = NWEngine.run(db, text); const ms = Math.round(performance.now()-t0);
-    lastRun = r; lastErr = null;
+    lastRun = r; lastErr = null; lastRunSel = /^\s*(select|with)\b/i.test(text.replace(/--.*$/gm,'').split(';').filter(x => x.trim()).pop() || '');
     runMeta = `${ms} ms` + (r.notes.length ? ' · ' + r.notes.join(' ') : ''); setStatus('', '');
-    setPane('yours'); return r;
+    setPane('yours'); if (phone()) requestAnimationFrame(() => $('.results').scrollIntoView({block:'nearest'})); return r;
   } catch (err) {
     lastErr = err.message; lastRun = null;
-    setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (sample ? '\nStuck? The Tutor tab can explain the error.' : ''));
+    setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
     setPane('yours'); return null;
   }
 }
@@ -1121,7 +1143,7 @@ function checkSQL(){
 }
 
 /* ---------- drawer ---------- */
-function setDrawerTab(d){ dtab = d; document.querySelectorAll('.dtabs .tab').forEach(b => b.classList.toggle('on', b.dataset.d===d)); renderDrawer(); }
+function setDrawerTab(d){ dtab = d; document.querySelectorAll('.dtabs .tab').forEach(b => b.classList.toggle('on', b.dataset.d===d)); renderDrawer(); setToggles(); }
 function renderDrawer(){
   const body = $('#dbody'); body.textContent = '';
   if (dtab==='notes') {
@@ -1290,7 +1312,26 @@ function openSettings(){
   row.append(el('button',{class:'btn ghost',text:'Reset the database',title:`Reload ${dsShort()} (undo any INSERT/UPDATE/DROP you ran)`,onclick:()=>{ resetDb(); setStatus('info',`${dsShort()} reloaded.`); m.hidden = true; }}));
   if (generated.length) row.append(el('button',{class:'btn ghost',text:`Remove ${generated.length} AI questions`,onclick:()=>{ generated = []; dset('generated', generated); m.hidden = true; if (exById(curId)==null) curId = defaultEx(); openEx(curId); renderHome(); }}));
   row.append(el('button',{class:'btn ghost',text:'Reset progress',onclick:(ev)=>{ if (ev.target.dataset.sure){ progress = {}; drafts = {}; dset('progress',progress); dset('drafts',drafts); review = {}; dset('review', review); endWarmupQuiet(); m.hidden = true; openEx(curId); } else { ev.target.dataset.sure = 1; ev.target.textContent = 'Tap again to erase progress'; } }}));
-  sh.append(row); m.append(sh);
+  sh.append(row);
+  // Backup / restore: all lab data in this browser, as text you can copy or paste (downloads are blocked here).
+  const bk = el('div',{class:'backup'});
+  bk.append(el('h3',{text:'Back up your progress'}), el('p',{text:'Your progress lives only in this browser. Copy the backup text and keep it somewhere safe (a note or a file); paste it here on another device, or after clearing your browser, to restore everything: all datasets, drafts and warm-up schedules.'}));
+  const ta = el('textarea',{class:'bktext',rows:'4',spellcheck:'false','aria-label':'Backup text'});
+  const msg = el('p',{class:'bkmsg'});
+  const dump = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.')) o[k] = localStorage.getItem(k); } } catch (e) {} return JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:o}); };
+  const btns = el('div',{class:'qactions'});
+  btns.append(el('button',{class:'btn',text:'Create backup',onclick:()=>{ ta.value = dump(); ta.select(); msg.textContent = 'Backup created. Copy it and save it somewhere safe.'; }}));
+  btns.append(el('button',{class:'btn',text:'Copy',onclick:()=>{ if (!ta.value) ta.value = dump(); const done = () => { msg.textContent = 'Copied to your clipboard.'; }; try { navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); msg.textContent = 'Select-all and copy the text manually (Ctrl/⌘ + C).'; }); } catch (e) { ta.select(); msg.textContent = 'Select-all and copy the text manually (Ctrl/⌘ + C).'; } }}));
+  btns.append(el('button',{class:'btn ghost',text:'Restore from pasted text',onclick:(ev)=>{
+    let o; try { o = JSON.parse(ta.value.trim()); } catch (e) { msg.textContent = 'That doesn\'t look like a backup. Paste the whole text, starting with {"app":"sql-lab".'; return; }
+    if (!o || o.app !== 'sql-lab' || !o.data) { msg.textContent = 'That doesn\'t look like a SQL Lab backup.'; return; }
+    if (!ev.target.dataset.sure) { ev.target.dataset.sure = 1; ev.target.textContent = 'Tap again to replace this browser\'s progress'; return; }
+    try { const rm = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.')) rm.push(k); } rm.forEach(k => localStorage.removeItem(k)); for (const [k, v] of Object.entries(o.data)) if (k.startsWith('nwlab.')) localStorage.setItem(k, v); }
+    catch (e) { msg.textContent = 'Couldn\'t write to this browser\'s storage.'; return; }
+    msg.textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 600);
+  }}));
+  bk.append(ta, btns, msg); sh.append(bk);
+  m.append(sh);
   m.onclick = ev => { if (ev.target === m) m.hidden = true; };
 }
 
@@ -1438,6 +1479,7 @@ function setupEditor(){
       }});
     cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input') return; const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
     let tmr; cm.on('change', () => { clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); });
+    const mq = matchMedia('(max-width:760px)'); cm.setOption('lineWrapping', mq.matches); mq.addEventListener && mq.addEventListener('change', e => cm.setOption('lineWrapping', e.matches));
     setSQL(ta.value);
   } else {
     ta.addEventListener('input', () => { clearTimeout(ta._t); ta._t = setTimeout(saveDraft, 400); });

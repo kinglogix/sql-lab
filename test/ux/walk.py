@@ -72,7 +72,7 @@ async def run(b, w, h, nm, theme):
         await pg.click('#bnav button[data-b=practice]'); await pg.wait_for_timeout(200)
     else:
         await pg.click('#notesBtn'); await pg.wait_for_timeout(300); await shot(pg, f'{tag}_11notes')
-        await pg.click('#tablesBtn'); await pg.wait_for_timeout(300); await shot(pg, f'{tag}_12tables')
+        await pg.click('.dtabs .tab[data-d=tables]'); await pg.wait_for_timeout(300); await shot(pg, f'{tag}_12tables')
         await pg.keyboard.press('Escape')
         await pg.click('#fab'); await pg.wait_for_timeout(300)
         await pg.fill('#ask', 'why fan-out?'); await pg.click('#askBtn'); await pg.wait_for_timeout(300)
@@ -87,7 +87,7 @@ async def run(b, w, h, nm, theme):
     # warm-up for credit: seed review due in past
     await pg.evaluate("""() => { const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
       localStorage.setItem('nwlab.credit.review', JSON.stringify({'R1.1':{solvedAt:d(-10),reviews:0,nextDue:d(-2)},'R1.2':{solvedAt:d(-10),reviews:0,nextDue:d(-1)}})); }""")
-    await pg.goto('http://localhost:8765/index.html#home'); await pg.wait_for_selector('#wuBtn'); await pg.wait_for_timeout(300)
+    await pg.goto('http://localhost:8765/index.html#home'); await pg.reload(); await pg.wait_for_selector('#wuBtn'); await pg.wait_for_timeout(300)
     await shot(pg, f'{tag}_17homedue')
     await pg.click('#wuBtn'); await pg.wait_for_timeout(300); await shot(pg, f'{tag}_18warmup')
     await pg.evaluate("document.querySelector('.CodeMirror').CodeMirror.setValue('SELECT COUNT(*) AS n, COUNT(DISTINCT BorrowerID) AS b, SUM(CommitmentAmount) AS t FROM dbo.Facilities')")
