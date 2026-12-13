@@ -1,0 +1,35 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Sky QA</title>
+<style>
+body{margin:0;background:#ddd;font:12px sans-serif}
+.row{display:flex;gap:6px;padding:4px;align-items:flex-end}
+.row b{width:70px}
+.cell{position:relative;width:250px;height:110px;overflow:hidden}
+.cell.big{width:330px;height:210px}
+.cell.day{background:#f4ead8}.cell.night{background:#1c1a33}
+.cell .g{position:absolute;left:0;right:0;top:0;bottom:12px}
+.cell .fl{position:absolute;left:0;right:0;bottom:0;height:12px;background:rgba(120,80,50,.12)}
+.cell.night .fl{background:rgba(255,255,255,.05)}
+</style></head><body>
+<div id="rows"></div>
+<script src="../../src/sky.js"></script>
+<script>
+var params=new URLSearchParams(location.search);if(params.get('rm'))document.documentElement.classList.add('sky-rm-force');
+var ROWS=(params.get('rows')||'idle,walk@0,walk@150,walk@300,walk@450,eat@1200,drink@1500,sleep@1500,jump,celebrate,yawn,look').split(',');
+window.SKS=[];
+ROWS.forEach(function(r){
+  var name=r.split('@')[0],t=r.split('@')[1];
+  var row=document.createElement('div');row.className='row';row.dataset.t=t||'';row.dataset.name=name;
+  row.innerHTML='<b>'+r+'</b>';document.getElementById('rows').appendChild(row);
+  [['day',72],['day',160],['night',72],['night',160]].forEach(function(c){
+    var cell=document.createElement('div');cell.className='cell '+c[0]+(c[1]>100?' big':'');
+    cell.innerHTML='<div class="fl"></div><div class="g"></div>';row.appendChild(cell);
+    var g=cell.querySelector('.g'),w=cell.getBoundingClientRect().width;
+    var st=['walk','eat','drink','sleep'].indexOf(name)>=0?name:'idle';
+    var s=createSky(g,{coat:params.get('coat')||'red',facing:+(params.get('face')||1),size:c[1],x:(st==='eat'||st==='drink')?w*.4:w*.5,state:st});
+    s._row=name;SKS.push(s);
+  });
+});
+window.fire=function(){SKS.forEach(function(s){
+  if(s._row==='jump')s.jump();if(s._row==='celebrate')s.celebrate(5000);
+  if((s._row==='yawn'||s._row==='look')&&s.idleVariant)s.idleVariant(s._row);});};
+</script></body></html>
