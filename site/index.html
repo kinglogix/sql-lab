@@ -871,6 +871,8 @@ main.wu .pager{visibility:hidden}
 /* Rounded containers draw their ink outside the box, so they must not clip it:
    the first/last children carry the corner radius instead of overflow:hidden. */
 :root.lofi :is(.editor-wrap,.results,.tutor){overflow:visible}
+/* the tutor floats above the page: keep it fixed (the outline rule above makes cards relative) */
+:root.lofi #tutor.tutor{position:fixed}
 :root.lofi :is(.editor-wrap>.edbar,.results>.rhead,.tutor>.thead){border-radius:19px 19px 0 0}
 :root.lofi .editor-wrap .CodeMirror,:root.lofi .editor-wrap textarea#sql{border-radius:0 0 19px 19px}
 :root.lofi .tutor>.composer{border-radius:0 0 19px 19px}
