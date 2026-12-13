@@ -8,7 +8,7 @@ async def main():
             pg=await b.new_page(viewport={'width':w,'height':h}); await pg.add_init_script(FAKE)
             await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
             await pg.goto('http://localhost:8765/index.html#practice'); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(800)
-            if n=='desk': await pg.click('#fab')
+            if n=='desk': await pg.click('#tutorBtn')
             else: await pg.click('#bnav button[data-b=tutor]')
             await pg.wait_for_timeout(400)
             box=await pg.locator('#tutor').bounding_box(); print(n, 'tutor box', box, 'pos', await pg.evaluate("getComputedStyle(document.querySelector('#tutor')).position"), 'scrollY', await pg.evaluate('scrollY'))

@@ -397,7 +397,7 @@ li.CodeMirror-hint-active {
   color: white;
 }
 
-.editor-wrap .CodeMirror{height:clamp(220px,38vh,440px);background:var(--code);color:var(--codefg);font-family:var(--mono);font-size:14px;line-height:1.6}
+.editor-wrap .CodeMirror{height:204px;background:var(--code);color:var(--codefg);font-family:var(--mono);font-size:14px;line-height:1.6}
 .editor-wrap .CodeMirror-lines{padding:12px 0}
 .editor-wrap .CodeMirror pre.CodeMirror-line,.editor-wrap .CodeMirror pre.CodeMirror-line-like{padding:0 14px}
 .editor-wrap .CodeMirror-gutters{background:var(--code);border-right:1px solid var(--line)}
@@ -522,11 +522,7 @@ aside.drawer{display:none;flex-direction:column;min-height:0;min-width:0;backgro
 .hicon{display:inline-flex;align-items:center;gap:6px}
 .hicon svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 #railToggle{padding:7px 8px}
-.fab{position:fixed;right:max(22px,env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:56;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 18px 12px 15px;background:var(--sky);color:var(--onprimary);font-weight:600;font-size:14.5px;box-shadow:0 10px 30px var(--shadow2),0 2px 6px var(--shadow)}
-.fab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.fab .dotp{width:7px;height:7px;border-radius:50%;background:var(--pink);margin-left:-2px}
-.fab:hover{transform:translateY(-1px)}
-.tutor{position:fixed;right:max(22px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(430px,calc(100vw - 32px));height:min(660px,calc(100dvh - 120px));z-index:55;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px var(--shadow2);display:flex;flex-direction:column;overflow:hidden}
+.tutor{position:fixed;right:max(22px,env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:min(430px,calc(100vw - 32px));height:min(660px,calc(100dvh - 100px));z-index:55;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px var(--shadow2);display:flex;flex-direction:column;overflow:hidden}
 .thead{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
 .thead .ttl{font-weight:600;font-size:15px;display:flex;flex-direction:column;line-height:1.25}
 .thead .ttl small{font-weight:400;font-size:12px;color:var(--muted)}
@@ -592,7 +588,6 @@ main{padding-bottom:96px}
   nav.rail,main,aside.drawer{grid-column:1}
   .resizer,#railToggle,.togg{display:none!important}
   .app.rail-collapsed nav.rail{display:block}
-  .fab{display:none!important}
   .tutor{top:0;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));width:100%;height:auto;border-radius:0;border:0;box-shadow:none;padding-top:env(safe-area-inset-top,0px)}
   nav.rail{position:fixed;top:0;left:0;bottom:0;width:min(320px,88%);z-index:40;background:var(--side);transform:translateX(-100%);transition:transform .2s;padding-top:calc(12px + env(safe-area-inset-top,0px))}
   nav.rail.open{transform:none;box-shadow:20px 0 40px var(--shadow)}
@@ -664,14 +659,11 @@ main{padding-bottom:96px}
   nav.rail,aside.drawer{width:100%;bottom:calc(58px + env(safe-area-inset-bottom,0px));box-shadow:none!important;transition:transform .18s}
   aside.drawer{top:0}
   .scrim.on{display:none!important}
-  .dtabs{display:none}
-  .dbody{padding-top:calc(14px + env(safe-area-inset-top,0px))}
   .qcard{padding:14px}
   .qactions .btn{padding:9px 12px}
   .edbar .kbd{display:none}
   .edbar{justify-content:flex-end}
   .edbar .btn{padding:9px 14px}
-  .editor-wrap .CodeMirror{height:clamp(180px,32vh,320px)}
   .editor-wrap .CodeMirror{font-size:15px}
   .gridwrap{max-height:55vh}
   .composer textarea{font-size:16px}
@@ -780,6 +772,114 @@ main.wu .pager{visibility:hidden}
   .wustrip{flex-wrap:nowrap;padding:6px 8px 6px 12px}
   .wustrip .wdots{min-width:0;overflow:hidden}
 }
+/* ===== UX round 2 ===== */
+/* editor grows with its content: ~8 lines min, 60% of the screen max, then scrolls */
+/* (height is set by fitEditor(): ~8 lines min, 60% of the screen max, then it scrolls) */
+/* header: brand + dataset switcher */
+.brandrow{display:flex;align-items:center;gap:2px;min-width:0}
+.dsbtn{display:inline-flex;align-items:center;gap:2px;background:none;border:0;border-radius:8px;padding:4px 6px 4px 2px;font:inherit;font-size:17px;font-weight:500;color:var(--muted);white-space:nowrap;min-width:0}
+.dsbtn:hover,.dsbtn[aria-expanded=true]{color:var(--fg);background:var(--hover)}
+.dsbtn .dsn{overflow:hidden;text-overflow:ellipsis}
+.dsbtn svg{flex:none;opacity:.8}
+.dspop{position:fixed;z-index:70;min-width:240px;max-width:calc(100vw - 24px);background:var(--card);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 14px 36px var(--shadow2);padding:6px;display:flex;flex-direction:column;gap:2px}
+:root.lofi .dspop{border-color:color-mix(in srgb,var(--ink) 55%,transparent)}
+.dsopt{display:flex;align-items:center;gap:10px;background:none;border:0;border-radius:9px;padding:9px 10px;text-align:left;font-size:14px;color:var(--fg)}
+.dsopt:hover:not(:disabled){background:var(--hover)}
+.dsopt:disabled{cursor:default;color:var(--muted)}
+.dsopt .t{flex:1;min-width:0;font-weight:500}
+.dsopt .s{font-size:12px;color:var(--muted);white-space:nowrap}
+.dsopt.on .s{color:var(--fg);font-weight:600}
+.dsopt.home{border-top:1px solid var(--line);border-radius:0 0 9px 9px;margin-top:4px;padding-top:10px;color:var(--muted);font-size:13px}
+.app.v-home #prog,.app.v-home #pbar{display:none}
+/* toolbar: Sky's nook sits at the right end */
+.edbar{min-height:48px}
+.runset{display:inline-flex;gap:8px;align-items:center}
+/* question footer */
+.nohint{font-size:13.5px;color:var(--muted);padding:4px 0}
+/* results header: expected counts */
+.rmeta .rexp{margin-left:10px;padding-left:10px;border-left:1px solid var(--line);white-space:nowrap}
+.rmeta .rexp.match{color:var(--ok);font-weight:500}
+/* Solution lock */
+#solTab .lock{display:none;margin-left:6px;vertical-align:-1px}
+#solTab.locked .lock{display:inline-block}
+.lockmsg{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:14px}
+.lockmsg svg{width:20px;height:20px;flex:none;color:var(--muted)}
+.lockmsg .tx{flex:1 1 220px}
+.lockmsg .tx b{display:block}
+.lockmsg .tx span{color:var(--muted);font-size:13px}
+/* settings */
+.sheet.settings{max-width:600px;padding:0}
+.shead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.shead h2{margin:0}
+.setsec{padding:16px 20px;border-top:1px solid var(--line)}
+.shead+.setsec{border-top:0}
+.setsec>h3{margin:0 0 2px;font-size:15.5px}
+.setsec>.setsub{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.setsec .course:first-of-type{border-top:0}
+.setsec.danger{margin:6px 14px 16px;border:1.5px solid color-mix(in srgb,var(--pink) 70%,transparent);border-radius:14px;background:var(--badbg);padding:14px 16px}
+.setsec.danger>h3{color:var(--pinktext)}
+.dzrow{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--pink) 30%,transparent)}
+.dzrow:first-of-type{border-top:0}
+.dzrow .tx{flex:1 1 230px;font-size:14px}
+.dzrow .tx small{display:block;color:var(--muted);font-size:12.5px}
+.btn.danger{background:var(--card);border-color:color-mix(in srgb,var(--pinktext) 60%,transparent);color:var(--pinktext)}
+.btn.danger.solid{background:var(--pinktext);border-color:var(--pinktext);color:var(--onprimary);font-weight:600}
+:root.lofi-night .btn.danger.solid,:root.theme-dark .btn.danger.solid{color:#2a1d22}
+.dzconfirm{flex-basis:100%;display:flex;flex-direction:column;gap:8px;background:var(--card);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.dzconfirm .qactions{margin-top:0}
+.setfoot{display:flex;justify-content:flex-end;padding:0 20px 18px}
+/* home */
+.htop{display:flex;align-items:center;gap:22px;margin-bottom:18px}
+.htop .hhead{margin:0;flex:0 1 auto;min-width:0}
+.hdate{color:var(--muted);font-size:14px;margin:2px 0 0}
+.hgrid{grid-template-areas:"today side" "less side"}
+.hcard.today{grid-area:today;display:flex;flex-direction:column;gap:10px}
+.hcard.less{grid-area:less}
+.hside{grid-area:side}
+.hcard.today>h2 .r{color:var(--muted)}
+.tlead{font-size:18px;font-weight:500;line-height:1.35;margin:0}
+.tlead b{font-variant-numeric:tabular-nums}
+.tlead .id{font-family:var(--mono);font-size:14.5px;color:var(--pinktext);margin-right:8px;font-weight:500}
+.tsub{font-size:13.5px;color:var(--muted);margin:0}
+.tact{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:2px}
+.tact .btn.primary{padding:10px 16px;font-size:15px}
+.tact .link{font-size:14px}
+.tfoot{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-top:10px;border-top:1px dashed var(--line);margin-top:2px}
+.tfoot .cprog{flex:1 1 220px}
+.tfoot .hsub{flex:1 1 220px}
+@media (max-width:900px){ .hgrid{grid-template-areas:"today" "less" "side"} }
+@media (max-width:760px){
+  .htop{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:14px}
+  .htop .hroom{order:-1}
+  .hdate{display:none}
+  #home{padding-top:14px}
+  .tlead{font-size:17px}
+  .tact .btn.primary{width:100%;text-align:center;padding:12px 16px}
+  #streak .wk{display:none}
+  .rmeta .rexp{display:block;margin:2px 0 0;padding:0;border:0}
+}
+@media (max-width:1180px){ #setBtn .long{display:none} #setBtn{padding:7px 8px} }
+@media (max-width:1000px){ header .prog{display:none} }
+.brandrow,.brand .bname{flex:none}
+/* wide screens: while the tutor is open, practice content makes room for it, so it never covers Check or "Next question" */
+@media (min-width:1181px){ .app.tutor-open main{padding-right:calc(min(430px, 100vw - 32px) + 40px)} }
+/* rail title row (phone) */
+.railhead{display:none}
+@media (max-width:760px){
+  header{z-index:46}
+  nav.rail,aside.drawer{top:var(--hh,57px);padding-top:0}
+  .railhead{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2;background:var(--side);margin:0 -10px 6px;padding:10px 10px 8px 18px;border-bottom:1px solid var(--line)}
+  .railhead b{font-size:16px}
+  nav.rail{padding-top:0}
+  .dtabs{padding:4px 8px}
+  .dtabs .tab{min-height:44px}
+  /* Run / Check pinned above the bottom nav (thumb reach) */
+  .runset{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:35;display:flex;gap:10px;padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 94%,transparent);border-top:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .runset .btn{flex:1;min-height:44px;font-size:15px}
+  .runset #checkBtn{flex:1.6}
+  main{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
+  .edbar{justify-content:flex-start}
+}
 </style>
 <style id="lofi-css">
 /*LOFI*/
@@ -790,14 +890,16 @@ main.wu .pager{visibility:hidden}
   <header>
     <button class="btn ghost icon-only" id="railBtn" aria-label="Lessons">☰</button>
     <button class="btn ghost hicon" id="railToggle" aria-label="Hide or show the lesson list" title="Hide / show lessons"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
-    <button class="brand" id="brandBtn" title="Home" aria-label="Home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--sky)"/><path d="M10 8v16M10 16.5 20 8M13.5 13.6 21 24" stroke="var(--onprimary)" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="23.5" cy="23.5" r="3" fill="var(--pink)"/></svg><span class="bname">SQL Lab<span class="dsn" id="dsName"></span></span> <small>T-SQL practice</small></button>
+    <span class="brandrow"><button class="brand" id="brandBtn" title="Home" aria-label="SQL Lab home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--sky)"/><path d="M10 8v16M10 16.5 20 8M13.5 13.6 21 24" stroke="var(--onprimary)" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="23.5" cy="23.5" r="3" fill="var(--pink)"/></svg><span class="bname">SQL Lab</span></button><button class="dsbtn" id="dsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="dspop" title="Switch dataset"><span class="dsn" id="dsName"></span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
     <span class="sp"></span>
     <span class="prog" id="prog"></span><span class="pbar" id="pbar" aria-hidden="true"><i></i></span>
     <button class="btn ghost" id="themeBtn" aria-label="Theme" title="Theme"><svg class="ti ti-auto" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><svg class="ti ti-day" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="ti ti-night" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
-    <button class="btn ghost" id="setBtn">Courses</button>
+    <button class="btn ghost hicon" id="setBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="long">Settings</span></button>
     <button class="btn togg hicon" id="notesBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Notes</button>
     <button class="btn togg hicon" id="tablesBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/></svg>Tables</button>
+    <button class="btn togg hicon" id="tutorBtn" aria-pressed="false" aria-controls="tutor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9z"/><path d="M9 10h6M9 13h3"/></svg>Tutor</button>
   </header>
+  <div class="dspop" id="dspop" role="menu" aria-label="Datasets" hidden></div>
   <div class="boot" id="boot"><span class="spin"></span>Loading the practice database…</div>
   <section id="home" aria-label="Home" hidden></section>
   <nav class="rail" id="rail" hidden></nav>
@@ -813,8 +915,8 @@ main.wu .pager{visibility:hidden}
       <div class="returns" id="qreturns"></div>
       <div class="qfoot">
         <div class="chips" id="qtables"></div>
-        <div class="links"><button class="link" id="hintBtn">Show hint</button><button class="link" id="checkHintBtn">What a right answer looks like</button></div>
-        <span class="qbtns"><button class="btn" id="doneBtn" title="For concept questions, or when you're happy with your answer">Mark complete</button><button class="btn ai" id="similarBtn" hidden>Similar question</button></span>
+        <div class="links"><button class="link" id="hintBtn">Show hint</button><span class="nohint" id="noHint" hidden>No hint for this one</span><button class="link" id="checkHintBtn" title="A quick way to tell if your result is plausible">Sanity check</button></div>
+        <span class="qbtns"><button class="btn" id="doneBtn" title="For concept questions">Mark complete</button><button class="btn ai" id="similarBtn" hidden>Similar question</button></span>
       </div>
       <div id="reveals"></div>
     </section>
@@ -823,14 +925,10 @@ main.wu .pager{visibility:hidden}
       <div class="edbar">
         <span class="kbd">Alt + X, F5 or Ctrl/⌘ + Enter runs · Ctrl + Space suggests</span>
         <button class="btn ghost" id="resetBtn" title="Restore the starter text">Clear</button>
-        <button class="btn" id="runBtn">Run</button>
-        <button class="btn primary" id="checkBtn">Check answer</button>
+        <span class="runset" id="runset"><button class="btn" id="runBtn">Run</button><button class="btn primary" id="checkBtn">Check answer</button></span>
+        <div class="skynook" id="skynook"><div class="ground" id="skyground"></div><div class="skybubble" id="skybubble" role="status" aria-live="polite"></div></div>
       </div>
       <textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL editor"></textarea>
-    </div>
-    <div class="skydesk" id="skydesk">
-      <div class="clip"><div class="ground" id="skyground"></div><div class="skybubble" id="skybubble" aria-hidden="true"></div></div>
-      <button class="skytoggle" id="skyToggle" aria-expanded="true" aria-controls="skydesk"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16.2" rx="4.6" ry="3.9"/><ellipse cx="6.2" cy="10.6" rx="2" ry="2.6"/><ellipse cx="17.8" cy="10.6" rx="2" ry="2.6"/><ellipse cx="9.4" cy="6.6" rx="1.9" ry="2.5"/><ellipse cx="14.6" cy="6.6" rx="1.9" ry="2.5"/></svg><span class="t-hide">Hide</span><span class="t-show">Show Sky</span></button>
     </div>
     <div class="status" id="status"></div>
 
@@ -839,7 +937,7 @@ main.wu .pager{visibility:hidden}
         <div class="seg" role="tablist">
           <button class="tab on" data-pane="yours">Your result</button>
           <button class="tab" data-pane="expected">Expected output</button>
-          <button class="tab" data-pane="solution">Solution</button>
+          <button class="tab" data-pane="solution" id="solTab">Solution<svg class="lock" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
         </div>
         <span class="rmeta" id="rmeta"></span>
       </div>
@@ -861,8 +959,7 @@ main.wu .pager{visibility:hidden}
   <button data-b="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button data-b="lessons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Lessons</button>
   <button data-b="practice" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12"/></svg>Practice</button>
-  <button data-b="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Notes</button>
-  <button data-b="tables"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/></svg>Tables</button>
+  <button data-b="reference"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 1 4 17z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 0 20 17z"/></svg>Reference</button>
   <button data-b="tutor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9z"/><path d="M9 10h6M9 13h3"/></svg>Tutor</button>
 </nav>
 <section class="tutor" id="tutor" hidden aria-label="SQL tutor">
@@ -873,7 +970,6 @@ main.wu .pager{visibility:hidden}
     <button class="btn primary" id="askBtn">Send</button>
   </div>
 </section>
-<button class="fab" id="fab" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9z"/><path d="M9 10h6M9 13h3"/></svg>Ask tutor<span class="dotp"></span></button>
 <div class="modal" id="modal" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js"></script>
@@ -910,7 +1006,7 @@ const dget = (k, d, id) => store.get(dsKey(k, id), d);
 const dset = (k, v) => store.set(dsKey(k), v);
 const dsMeta = (id = dsId) => DS.find(d => d.id === id) || DS[0];
 const dsShort = (m = dsMeta()) => m.short || (m.id === 'northwind' ? 'Northwind' : m.title);
-let progress, drafts, generated, courses, curId, review;
+let progress, drafts, generated, courses, curId, review, checked, peeks, activity;
 function loadState(){
   progress = dget('progress', {});      // id -> 'tried' | 'done'
   drafts = dget('drafts', {});          // id -> sql
@@ -918,9 +1014,15 @@ function loadState(){
   courses = dget('courses', null);      // id -> 'done'|'current'|'later'
   curId = dget('cur', null);
   review = dget('review', {});          // id -> {solvedAt, reviews, nextDue, lastReview?}
+  checked = dget('checked', {});        // id -> number of Checks pressed (unlocks the Solution tab)
+  peeks = dget('peeks', {});            // id -> times "Peek anyway" was used before a Check
+  activity = dget('activity', []);      // ISO days with practice (runs/checks), oldest first
 }
+function markActive(){ const t = today(); if (activity[activity.length-1] !== t) { activity.push(t); if (activity.length > 400) activity = activity.slice(-400); dset('activity', activity); } }
+function practiceStats(){ const t = today(), set = new Set(activity); let n = 0; for (let i = 0; i < 7; i++) if (set.has(addDays(t, -i))) n++;
+  let st = 0, d = set.has(t) ? t : addDays(t, -1); while (set.has(d)) { st++; d = addDays(d, -1); } return {week:n, streak:st}; }
 loadState();
-let lastRun = null, lastErr = null, pane = 'yours', dtab = 'notes';
+let lastRun = null, lastErr = null, pane = 'yours', dtab = store.get('dtab', 'notes') === 'tables' ? 'tables' : 'notes';
 let chat = [];
 const expectedCache = {};
 
@@ -950,11 +1052,16 @@ function nextDueDay(){ const t = today(); const f = Object.entries(review).filte
 let wu = null;   // active warm-up: {ids, i, res:[]}  res: 'pass'|'skip'|undefined
 function startWarmup(){
   const ids = dueList().slice(0, 5); if (!ids.length) { renderHome(); return; }
-  wu = {ids, i:0, res:[], peek:[]}; go('practice'); openWu();
+  beginWarmup(ids);
+}
+function beginWarmup(ids){
+  wu = {ids, i:0, res:[], peek:[], checked:[]}; go('practice'); openWu();
+  if (phone()) requestAnimationFrame(() => { $('#main').scrollTop = 0; });
 }
 function openWu(){ openEx(wu.ids[wu.i], {wu:true}); renderWuStrip(); }
 function renderWuStrip(){
-  const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu; const wasAttend = skyS.mode === 'attend'; skySync(); if (wu && !wasAttend && skyS.mode === 'attend') skyBubble(skyLine('wu')); if (!wu) return; s.textContent = '';
+  const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu;
+  const ce = exById(curId); $('#similarBtn').hidden = !sample || !!wu || !ce || isConcept(ce); syncSolLock(); const wasAttend = skyS.mode === 'attend'; skySync(); if (wu && !wasAttend && skyS.mode === 'attend') skyBubble(skyLine('wu')); if (!wu) return; s.textContent = '';
   const dots = el('span',{class:'wdots','aria-hidden':'true'}); wu.ids.forEach((id, i) => dots.append(el('i',{class: wu.res[i] || (i===wu.i ? 'cur' : '')})));
   s.append(el('span',{}, el('b',{text:`Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub wsub',text:' · from memory'})), dots,
     el('button',{class:'btn',text:'Skip',onclick:()=>wuNext('skip')}), el('button',{class:'btn ghost',text:'Exit',onclick:()=>endWarmup(true)}));
@@ -969,13 +1076,16 @@ function endWarmup(early){
   const m = $('#modal'); m.textContent = ''; m.hidden = false;
   const sh = el('div',{class:'sheet',role:'dialog','aria-label':'Warm-up summary'});
   const nd = nextDueDay(), more = dueList().length;
-  sh.append(el('h2',{text: early ? 'Warm-up paused' : 'Warm-up done'}),
-    el('p',{text: `${passed} of ${w.ids.length} recalled${seen-passed ? `, ${seen-passed} skipped` : ''}. ` + (more ? `${more} more due today.` : nd ? `Next one is due ${niceDay(nd)}.` : '')}));
+  const left = w.ids.filter((id, i) => w.res[i] !== 'pass' && exById(id));
+  sh.append(el('h2',{text: early ? (passed ? `Nice start — ${passed} of ${w.ids.length} done` : 'Warm-up paused') : 'Warm-up done'}),
+    el('p',{text: early ? (left.length ? `${left.length} still due today. They'll keep until you're ready.` : '') :
+      `${passed} of ${w.ids.length} recalled${seen-passed ? `, ${seen-passed} skipped` : ''}. ` + (more ? `${more} more due today.` : nd ? `Next one is due ${niceDay(nd)}.` : '')}));
   const ul = el('ul',{class:'wsum'});
   w.ids.forEach((id, i) => { const x = exById(id); const r = review[id]; ul.append(el('li',{}, el('span',{class:'id',text:id}), el('span',{text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · still due' : 'not reached'}))); });
   sh.append(ul);
   const row = el('div',{class:'qactions'});
-  row.append(el('button',{class:'btn primary',text:'Back to home',onclick:()=>{ m.hidden = true; go('home'); }}), el('button',{class:'btn ghost',text:'Keep practicing here',onclick:()=>{ m.hidden = true; }}));
+  if (early && left.length) row.append(el('button',{class:'btn primary',id:'wuFinish',text:`Finish the remaining ${left.length}`,onclick:()=>{ m.hidden = true; beginWarmup(left); }}));
+  row.append(el('button',{class: early && left.length ? 'btn' : 'btn primary',text:'Back to home',onclick:()=>{ m.hidden = true; go('home'); }}), el('button',{class:'btn ghost',text:'Keep practicing here',onclick:()=>{ m.hidden = true; }}));
   sh.append(row); m.append(sh); m.onclick = ev => { if (ev.target === m) m.hidden = true; };
   renderHome();
 }
@@ -1029,11 +1139,14 @@ function courseText(){
 }
 
 /* ---------- rail ---------- */
+// Module names: when a module is one of the Settings courses (Northwind: "Joining Data" = "Joining Data in SQL"), use the course name.
+function modTitle(mod){ const c = (Q.courses||[]).find(x => x.id === mod.course); return c && c.title.toLowerCase().startsWith(mod.title.toLowerCase()) ? c.title : mod.title; }
 function renderRail(){
   const rail = $('#rail'); rail.textContent='';
+  rail.append(el('div',{class:'railhead'}, el('b',{text:'Lessons'}), el('button',{class:'iconbtn',id:'railClose','aria-label':'Close lessons',title:'Close',text:'✕',onclick:()=>closeOverlays()})));
   const mods = Q.modules.concat(generated.length ? [{id:'ai', title:'AI practice'}] : []);
   for (const mod of mods) {
-    const box = el('div',{class:'mod'}, el('h3',{text:mod.title}));
+    const box = el('div',{class:'mod'}, el('h3',{text:modTitle(mod)}));
     for (const l of lessonsAll().filter(l => l.module === mod.id)) {
       const exs = allExercises().filter(e => e.lesson === l.id);
       const done = exs.filter(e => progress[e.id]==='done').length;
@@ -1066,22 +1179,24 @@ function openEx(id, opts={}){
   $('#qprompt').textContent = e.prompt;
   const rb = $('#qreturns'); rb.textContent = ''; const ex0 = expected(e).find(x => x.columns && x.columns.length);
   if (ex0) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(el('span',{class:'rcol',text:c}))); rb.append(el('span',{class:'note',text: e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
-  else { rb.append(el('span',{class:'note',text:'Concept question: work it out, then use Mark complete.'})); }
+  else if (isConcept(e)) { rb.append(el('span',{class:'note',text:'Concept question: work it out, then use Mark complete.'})); }
+  else { rb.append(el('span',{class:'note',text:'Write the query and press Check. (An empty result can be the right answer here.)'})); }
   const chips = $('#qtables'); chips.textContent='';
   chips.append(el('span',{class:'lbl',text:'Tables:'}));
   for (const t of tablesIn(e.queries.map(q=>q.tsql).join('\n'))) chips.append(el('button',{class:'chip',text:t,title:'Show this table',onclick:()=>showTable(t)}));
   updateDoneBtn(e);
-  $('#reveals').textContent=''; $('#hintBtn').hidden = !e.hint; $('#checkHintBtn').hidden = !e.check;
+  $('#reveals').textContent=''; $('#hintBtn').hidden = !e.hint; $('#noHint').hidden = !!e.hint; $('#checkHintBtn').hidden = !e.check;
+  $('#similarBtn').hidden = !sample || !!wu || isConcept(e);
   const sib = allExercises().filter(x => x.lesson === e.lesson); $('#qpos').textContent = `${sib.indexOf(e)+1} of ${sib.length}`;
   setSQL(opts.wu ? '' : (drafts[e.id] != null ? drafts[e.id] : starter(e)));
-  setStatus('', ''); runMeta=''; setPane('yours'); renderRail();
+  setStatus('', ''); runMeta=''; syncSolLock(); setPane('yours'); renderRail(); skyBubbleHide();
   if (dtab==='notes') renderDrawer();
   if (dtab==='tables') renderDrawer();
 }
 function reveal(kind, html){ const r = el('div',{class:'reveal '+kind}); r.innerHTML = html; $('#reveals').append(r); }
 function updateDoneBtn(e){ const b = $('#doneBtn');
   if (wu) { b.hidden = !isConcept(e); const ok = wu.res[wu.i]==='pass'; b.classList.toggle('isdone', ok); b.textContent = ok ? '✓ Recalled' : 'Mark complete'; b.title = 'Counts as recalled for this warm-up'; return; }
-  b.hidden = false; const d = progress[e.id]==='done'; b.classList.toggle('isdone', d); b.textContent = d ? '✓ Completed' : 'Mark complete'; b.title = d ? 'Click to mark as not complete' : 'For concept questions, or when you\'re happy with your answer'; }
+  const d = progress[e.id]==='done'; b.hidden = !isConcept(e) && !d; b.classList.toggle('isdone', d); b.textContent = d ? '✓ Completed' : 'Mark complete'; b.title = d ? 'Click to mark as not complete' : 'Concept question: mark it complete when you\'ve worked it out'; }
 function toggleDone(){ const e = exById(curId);
   if (wu) { const r = wuPass(); progress[e.id] = 'done'; dset('progress', progress); updateDoneBtn(e); renderRail(); wuStatus(r); skyReact('done'); return; }
   if (progress[e.id]==='done') { progress[e.id] = 'tried'; setStatus('', ''); } else { progress[e.id] = 'done'; recordSolve(e.id); setStatus('pass', '✓ Marked complete.', true); skyReact('done'); } dset('progress', progress); updateDoneBtn(e); renderRail(); }
@@ -1106,6 +1221,16 @@ function gridEl(res, max=300, opts={}){
   for (const r of res.rows.slice(0,max)) { const tr = el('tr'); for (const v of r) { const isNum = typeof v === 'number'; tr.append(el('td',{class:v==null?'null':(isNum?'num':''), text: v==null?'NULL':(isNum && !Number.isInteger(v) ? String(Math.round(v*10000)/10000) : String(v))})); } tb.append(tr); }
   t.append(tb); frag.append(el('div',{class:'gridwrap'},t)); return frag;
 }
+/* Solution tab: locked until the learner has pressed Check on this question (or solved it, or chose to peek). */
+function solUnlocked(e){
+  if (!e || isConcept(e)) return true;
+  if (wu) return !!(wu.checked[wu.i] || wu.peek[wu.i]);
+  return !!(checked[e.id] || peeks[e.id] || progress[e.id]==='done');
+}
+function syncSolLock(){ const t = $('#solTab'), lk = !solUnlocked(exById(curId)); t.classList.toggle('locked', lk); t.setAttribute('aria-label', lk ? 'Solution (locked until you press Check)' : 'Solution'); t.title = lk ? 'Unlocks after your first Check' : ''; }
+function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (wu) wu.peek[wu.i] = true; syncSolLock(); setPane('solution'); }
+const plural = (n, w) => `${n.toLocaleString()} ${w}${n===1?'':'s'}`;
+function expMeta(e){ if (!e || isConcept(e)) return null; const ok = expected(e).filter(r => !r.error); const x = ok.find(r => r.columns.length); return x ? {rows:x.rows.length, cols:x.columns.length} : ok.length ? {rows:0, cols:0} : null; }
 function setPane(p){
   pane = p; document.querySelectorAll('.seg .tab').forEach(b => b.classList.toggle('on', b.dataset.pane===p));
   const box = $('#pane'); box.textContent=''; $('#rmeta').textContent='';
@@ -1113,6 +1238,14 @@ function setPane(p){
   if (p==='yours') {
     if (lastRun && !lastRun.columns.length && lastRunSel) { $('#rmeta').textContent = '0 rows' + (runMeta ? ' · ' + runMeta : ''); box.append(el('div',{class:'empty',text:'The query ran but returned no rows. Check your WHERE / JOIN conditions.'})); }
     else if (lastRun) box.append(gridEl(lastRun, 300, {metaTo: $('#rmeta'), extra: runMeta})); else box.append(el('div',{class:'empty',text: lastErr ? 'No result: the query stopped with an error (see above).' : 'Run your query to see its result here.'}));
+    const x = expMeta(e);
+    if (x) { const ok = lastRun && lastRun.columns.length ? lastRun.rows.length === x.rows && lastRun.columns.length === x.cols : false;
+      $('#rmeta').append(el('span',{class:'rexp'+(ok?' match':''),id:'rexp',title:'Size of the expected result',text:`Expected: ${plural(x.rows,'row')}` + (x.cols ? ` · ${plural(x.cols,'col')}` : '')})); }
+  } else if (p==='solution' && !solUnlocked(e)) {
+    const lm = el('div',{class:'lockmsg',id:'lockmsg'}); lm.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+    lm.append(el('div',{class:'tx'}, el('b',{text:'Try a Check first — or peek anyway'}), el('span',{text:'Writing it yourself is what makes it stick. The solution unlocks after your first Check.'})),
+      el('button',{class:'btn',id:'peekBtn',text:'Peek anyway',onclick:peekAnyway}));
+    box.append(lm);
   } else if (p==='expected') {
     const ex = expected(e);
     ex.forEach((r,i) => { if (e.queries.length>1) box.append(el('h4',{class:'gridmeta',text:e.queries[i].label||('Query '+(i+1))})); box.append(r.error ? el('div',{class:'status show err',text:r.error}) : gridEl(r, 300, e.queries.length>1 ? {} : {metaTo: $('#rmeta')})); });
@@ -1139,22 +1272,23 @@ function hintFor(msg){
   return '';
 }
 function runSQL(){
-  saveDraft(); const text = getSQL();
+  saveDraft(); const text = getSQL(); skyBubbleHide();
   if (!text.replace(/--.*$/gm,'').trim()) { setStatus('info','Write a query first.'); return null; }
   try {
     const t0 = performance.now(); const r = NWEngine.run(db, text); const ms = Math.round(performance.now()-t0);
     lastRun = r; lastErr = null; lastRunSel = /^\s*(select|with)\b/i.test(text.replace(/--.*$/gm,'').split(';').filter(x => x.trim()).pop() || '');
     runMeta = `${ms} ms` + (r.notes.length ? ' · ' + r.notes.join(' ') : ''); setStatus('', '');
-    setPane('yours'); if (phone()) requestAnimationFrame(() => $('.results').scrollIntoView({block:'nearest'})); skyActivity(); return r;
+    markActive(); setPane('yours'); if (phone()) requestAnimationFrame(() => $('.results').scrollIntoView({block:'nearest'})); skyActivity(); return r;
   } catch (err) {
     lastErr = err.message; lastRun = null;
     setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
-    setPane('yours'); skyActivity(); skyReact('err'); return null;
+    markActive(); setPane('yours'); skyActivity(); skyReact('err'); return null;
   }
 }
 function checkSQL(){
   const r = runSQL(); if (!r) return;
   const e = exById(curId); const exps = expected(e).filter(x => !x.error);
+  checked[e.id] = (checked[e.id]||0) + 1; dset('checked', checked); if (wu) wu.checked[wu.i] = true; syncSolLock();
   let best = null;
   for (const x of exps) { const c = NWEngine.compare(r, x); if (c.pass) { best = c; break; } if (!best) best = c; }
   if (best && best.pass) { progress[e.id] = 'done';
@@ -1162,11 +1296,11 @@ function checkSQL(){
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); }
     skyReact('pass'); }
   else { if (progress[e.id] !== 'done') progress[e.id] = 'tried'; setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' Open Expected output to compare.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
-  dset('progress', progress); renderRail(); updateDoneBtn(e);
+  dset('progress', progress); renderRail(); updateDoneBtn(e); syncSolLock();
 }
 
 /* ---------- drawer ---------- */
-function setDrawerTab(d){ dtab = d; document.querySelectorAll('.dtabs .tab').forEach(b => b.classList.toggle('on', b.dataset.d===d)); renderDrawer(); setToggles(); }
+function setDrawerTab(d){ dtab = d; store.set('dtab', d); document.querySelectorAll('.dtabs .tab').forEach(b => b.classList.toggle('on', b.dataset.d===d)); renderDrawer(); setToggles(); }
 function renderDrawer(){
   const body = $('#dbody'); body.textContent = '';
   if (dtab==='notes') {
@@ -1323,37 +1457,35 @@ function tryRun(tsql){ try { const r = NWEngine.run(db, String(tsql||'')); if (!
 /* ---------- settings ---------- */
 function openSettings(){
   const m = $('#modal'); m.textContent=''; m.hidden = false;
-  const sh = el('div',{class:'sheet',role:'dialog','aria-label':'Courses and settings'});
-  sh.append(el('h2',{text:'Your courses'}), el('p',{text:'The tutor and the question generator only use concepts from courses you have finished or are studying.'}));
-  for (const c of (Q.courses||[])) {
-    const s = el('select',{'aria-label':c.title}, ...['done','current','later'].map(v => el('option',{value:v,text:{done:'Finished',current:'Studying now',later:'Not yet'}[v], selected: courses[c.id]===v})));
-    s.addEventListener('change', () => { courses[c.id] = s.value; dset('courses', courses); });
-    sh.append(el('div',{class:'course'}, el('strong',{text:c.title}), s, el('span',{class:'c',text:c.concepts||''})));
-  }
-  const ap = el('div',{class:'backup looks'}); ap.append(el('h3',{text:'Look and Sky'}));
+  const sh = el('div',{class:'sheet settings',role:'dialog','aria-label':'Settings'});
+  sh.append(el('div',{class:'shead'}, el('h2',{text:'Settings'}), el('button',{class:'iconbtn',id:'setClose','aria-label':'Close settings',title:'Close',text:'✕',onclick:()=>{ m.hidden = true; }})));
+  const sec = (id, title, sub) => { const x = el('section',{class:'setsec',id,'aria-label':title}, el('h3',{text:title})); if (sub) x.append(el('p',{class:'setsub',text:sub})); sh.append(x); return x; };
+  // 1. Look & Sky
+  const ap = sec('setLook', 'Look & Sky');
   const g = el('div',{class:'setgrid'});
   const seg = el('div',{class:'setseg',role:'group','aria-label':'Theme'});
   ['auto','day','night'].forEach(v => seg.append(el('button',{'data-theme':v,'aria-pressed':String(SQLTheme.pref()===v),text:THEME_NAMES[v],onclick:()=>{ setTheme(v); seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme===v))); }})));
   const sw = (id, label, on, fn) => { const b = el('button',{class:'switch',id,role:'switch','aria-label':label,'aria-checked':String(on)}); b.onclick = () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(v)); fn(v); }; return b; };
   g.append(el('span',{class:'lbl'}, 'Theme', el('small',{text:'Auto follows the time of day (7am to 7pm is day).'})), seg);
   g.append(el('span',{class:'lbl'}, 'Classic theme', el('small',{text:'Plain light and dark, without the study-room art.'})), sw('setClassic', 'Classic theme', SQLTheme.classic(), v => setTheme(null, v)));
-  g.append(el('span',{class:'lbl'}, 'Show Sky', el('small',{text:'Sky the corgi keeps you company under the editor.'})), sw('setSky', 'Show Sky', skyShow(), v => { store.set('skyShow', v); skySync(); homeSkySync(); }));
+  g.append(el('span',{class:'lbl'}, 'Show Sky', el('small',{text:'Sky the corgi keeps you company in a little nook by the Run button.'})), sw('setSky', 'Show Sky', skyShow(), v => { store.set('skyShow', v); skySync(); homeSkySync(); }));
   g.append(el('span',{class:'lbl'}, 'Sky\'s speech bubbles', el('small',{text:'Short, friendly reactions to your runs and checks.'})), sw('setTalk', 'Sky\'s speech bubbles', skyTalk(), v => { store.set('skyTalk', v); if (!v) skyBubbleHide(); }));
-  ap.append(g); sh.append(ap);
-  const row = el('div',{class:'qactions'});
-  row.append(el('button',{class:'btn primary',text:'Done',onclick:()=>{ m.hidden = true; }}));
-  row.append(el('button',{class:'btn ghost',text:'Reset the database',title:`Reload ${dsShort()} (undo any INSERT/UPDATE/DROP you ran)`,onclick:()=>{ resetDb(); setStatus('info',`${dsShort()} reloaded.`); m.hidden = true; }}));
-  if (generated.length) row.append(el('button',{class:'btn ghost',text:`Remove ${generated.length} AI questions`,onclick:()=>{ generated = []; dset('generated', generated); m.hidden = true; if (exById(curId)==null) curId = defaultEx(); openEx(curId); renderHome(); }}));
-  row.append(el('button',{class:'btn ghost',text:'Reset progress',onclick:(ev)=>{ if (ev.target.dataset.sure){ progress = {}; drafts = {}; dset('progress',progress); dset('drafts',drafts); review = {}; dset('review', review); endWarmupQuiet(); m.hidden = true; openEx(curId); } else { ev.target.dataset.sure = 1; ev.target.textContent = 'Tap again to erase progress'; } }}));
-  sh.append(row);
-  // Backup / restore: all lab data in this browser, as text you can copy or paste (downloads are blocked here).
-  const bk = el('div',{class:'backup'});
-  bk.append(el('h3',{text:'Back up your progress'}), el('p',{text:'Your progress lives only in this browser. Copy the backup text and keep it somewhere safe (a note or a file); paste it here on another device, or after clearing your browser, to restore everything: all datasets, drafts and warm-up schedules.'}));
+  ap.append(g);
+  // 2. Your courses
+  const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
+  for (const c of (Q.courses||[])) {
+    const s = el('select',{'aria-label':c.title}, ...['done','current','later'].map(v => el('option',{value:v,text:{done:'Finished',current:'Studying now',later:'Not yet'}[v], selected: courses[c.id]===v})));
+    s.addEventListener('change', () => { courses[c.id] = s.value; dset('courses', courses); });
+    cs.append(el('div',{class:'course'}, el('strong',{text:c.title}), s, el('span',{class:'c',text:c.concepts||''})));
+  }
+  // 3. Backup & restore: all lab data in this browser, as text you can copy or paste (downloads are blocked here).
+  const bk = sec('setBackup', 'Backup & restore', 'Your progress lives only in this browser. Copy the backup text and keep it somewhere safe (a note or a file); paste it here on another device, or after clearing your browser, to restore everything: all datasets, drafts and warm-up schedules.');
   const ta = el('textarea',{class:'bktext',rows:'4',spellcheck:'false','aria-label':'Backup text'});
-  const msg = el('p',{class:'bkmsg'});
+  const msg = el('p',{class:'bkmsg setsub'});
   const dump = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.')) o[k] = localStorage.getItem(k); } } catch (e) {} return JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:o}); };
+  const makeBackup = () => { ta.value = dump(); ta.select(); msg.textContent = 'Backup created. Copy it and save it somewhere safe.'; };
   const btns = el('div',{class:'qactions'});
-  btns.append(el('button',{class:'btn',text:'Create backup',onclick:()=>{ ta.value = dump(); ta.select(); msg.textContent = 'Backup created. Copy it and save it somewhere safe.'; }}));
+  btns.append(el('button',{class:'btn',text:'Create backup',onclick:makeBackup}));
   btns.append(el('button',{class:'btn',text:'Copy',onclick:()=>{ if (!ta.value) ta.value = dump(); const done = () => { msg.textContent = 'Copied to your clipboard.'; }; try { navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); msg.textContent = 'Select-all and copy the text manually (Ctrl/⌘ + C).'; }); } catch (e) { ta.select(); msg.textContent = 'Select-all and copy the text manually (Ctrl/⌘ + C).'; } }}));
   btns.append(el('button',{class:'btn ghost',text:'Restore from pasted text',onclick:(ev)=>{
     let o; try { o = JSON.parse(ta.value.trim()); } catch (e) { msg.textContent = 'That doesn\'t look like a backup. Paste the whole text, starting with {"app":"sql-lab".'; return; }
@@ -1363,22 +1495,42 @@ function openSettings(){
     catch (e) { msg.textContent = 'Couldn\'t write to this browser\'s storage.'; return; }
     msg.textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 600);
   }}));
-  bk.append(ta, btns, msg); sh.append(bk);
+  bk.append(ta, btns, msg);
+  // 4. Danger zone
+  const dz = sec('setDanger', 'Danger zone', 'These can\'t be undone.'); dz.classList.add('danger');
+  const dzrow = (title, sub, btn) => { const r = el('div',{class:'dzrow'}, el('div',{class:'tx'}, title, el('small',{text:sub})), btn); dz.append(r); return r; };
+  dzrow('Reset the database', `Reload ${dsShort()}, undoing any INSERT, UPDATE or DROP you ran. Progress is kept.`,
+    el('button',{class:'btn danger',id:'dzDb',text:'Reset database',onclick:()=>{ resetDb(); setStatus('info',`${dsShort()} reloaded.`); m.hidden = true; }}));
+  if (generated.length) dzrow('Remove AI questions', `Delete the ${generated.length} questions Claude wrote for you.`,
+    el('button',{class:'btn danger',id:'dzAI',text:`Remove ${generated.length} AI questions`,onclick:()=>{ generated = []; dset('generated', generated); m.hidden = true; if (exById(curId)==null) curId = defaultEx(); openEx(curId); renderHome(); }}));
+  const rp = dzrow('Reset progress', `Erase solved marks, drafts and warm-up schedules for ${dsShort()}.`, null);
+  const rpBtn = el('button',{class:'btn danger',id:'dzProgress',text:'Reset progress…',onclick:()=>{
+    rpBtn.hidden = true;
+    const cf = el('div',{class:'dzconfirm',id:'dzConfirm'}, el('span',{text:`Make a backup first? Then erase ${dsShort()} progress — this can't be undone.`}));
+    const row = el('div',{class:'qactions'});
+    row.append(el('button',{class:'btn',id:'dzBackup',text:'Create backup first',onclick:()=>{ makeBackup(); msg.textContent = 'Backup created. Copy it and keep it safe before you erase.'; bk.scrollIntoView({block:'start', behavior:'smooth'}); }}),
+      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ progress = {}; drafts = {}; review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks'].forEach(k => dset(k, {})); endWarmupQuiet(); m.hidden = true; openEx(curId); renderHome(); }}),
+      el('button',{class:'btn ghost',text:'Cancel',onclick:()=>{ cf.remove(); rpBtn.hidden = false; }}));
+    cf.append(row); rp.append(cf);
+  }});
+  rp.append(rpBtn);
+  sh.append(el('div',{class:'setfoot'}, el('button',{class:'btn primary',text:'Done',onclick:()=>{ m.hidden = true; }})));
   m.append(sh);
   m.onclick = ev => { if (ev.target === m) m.hidden = true; };
 }
 
 /* ---------- overlays (narrow screens) ---------- */
 const narrow = () => matchMedia('(max-width:1180px)').matches, phone = () => matchMedia('(max-width:760px)').matches;
-function setToggles(){ const open = $('#app').classList.contains('drawer-open'); [['notesBtn','notes'],['tablesBtn','tables']].forEach(([id,k]) => { const on = open && dtab===k; $('#'+id).classList.toggle('on', on); $('#'+id).setAttribute('aria-pressed', on); }); }
+function setToggles(){ const open = $('#app').classList.contains('drawer-open'); [['notesBtn','notes'],['tablesBtn','tables']].forEach(([id,k]) => { const on = open && dtab===k; $('#'+id).classList.toggle('on', on); $('#'+id).setAttribute('aria-pressed', on); });
+  const t = !$('#tutor').hidden; $('#tutorBtn').classList.toggle('on', t); $('#tutorBtn').setAttribute('aria-pressed', t); $('#app').classList.toggle('tutor-open', t); }
 function closeDrawer(){ $('#app').classList.remove('drawer-open'); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('on'); setToggles(); }
 function toggleDrawer(tab){ if ($('#app').classList.contains('drawer-open') && dtab===tab) closeDrawer(); else openDrawer(tab); }
-function openTutor(){ if (phone()) { closeDrawer(); $('#rail').classList.remove('open'); setBnav('tutor'); } $('#tutor').hidden = false; $('#fab').setAttribute('aria-expanded','true'); renderTutor(); setTimeout(() => { if (!phone()) $('#ask').focus(); }, 30); }
-function closeTutor(){ $('#tutor').hidden = true; $('#fab').setAttribute('aria-expanded','false'); }
-function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (phone()) closeTutor(); if (tab) setDrawerTab(tab); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav(dtab); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on'); }
+function openTutor(){ if (phone()) { closeDrawer(); $('#rail').classList.remove('open'); setBnav('tutor'); } $('#tutor').hidden = false; setToggles(); renderTutor(); setTimeout(() => { if (!phone()) $('#ask').focus(); }, 30); }
+function closeTutor(){ $('#tutor').hidden = true; setToggles(); }
+function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (tab==='reference') tab = dtab; if (phone()) closeTutor(); if (tab) setDrawerTab(tab); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav('reference'); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on'); }
 function closeOverlays(){ if (narrow()) closeDrawer(); if (phone()) closeTutor(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view==='home' ? 'home' : 'practice'); }
 function setBnav(k){ document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.b===k)); }
-function applyAI(){ document.querySelectorAll('.ai').forEach(b => b.hidden = !sample); $('#fab').hidden = false; document.querySelector('#bnav button[data-b=tutor]').hidden = false; if (!$('#tutor').hidden) renderTutor(); if (view==='home') renderHome(); }
+function applyAI(){ document.querySelectorAll('.ai').forEach(b => b.hidden = !sample); const e = Q && exById(curId); $('#similarBtn').hidden = !sample || !!wu || !e || isConcept(e); document.querySelector('#bnav button[data-b=tutor]').hidden = false; if (!$('#tutor').hidden) renderTutor(); if (view==='home') renderHome(); }
 let aiState = 'connecting';
 // Connect to Claude: wait up to 30 s for the viewer, retry a few times if it answers "not available".
 function connectAI(manual){
@@ -1398,7 +1550,14 @@ const HABITS = "**Run order (not write order)**\n```\nFROM / JOIN → WHERE → 
 /* ---------- editor (CodeMirror with SSMS-style suggestions) ---------- */
 let cm = null;
 function getSQL(){ return cm ? cm.getValue() : $('#sql').value; }
-function setSQL(v){ if (cm) { cm.setValue(v); cm.setCursor(cm.lineCount(), 0); cm.clearHistory(); } else $('#sql').value = v; }
+function setSQL(v){ if (cm) { cm.setValue(v); cm.setCursor(cm.lineCount(), 0); cm.clearHistory(); fitEditor(); } else $('#sql').value = v; }
+// The editor grows with its content: at least ~8 lines, at most 60% of the screen height, then it scrolls.
+function fitEditor(){
+  if (!cm || !cm.getWrapperElement().offsetParent) return; const lh = cm.defaultTextHeight(), pad = 26;
+  const min = Math.round(8 * lh + pad), max = Math.max(min, Math.round(innerHeight * .6));
+  const h = Math.min(max, Math.max(min, Math.ceil(cm.getDoc().height + pad + 2)));
+  if (cm.getWrapperElement().offsetHeight !== h) cm.setSize(null, h);
+}
 const KEYWORDS = ['SELECT','FROM','WHERE','GROUP BY','ORDER BY','HAVING','JOIN','LEFT JOIN','INNER JOIN','FULL OUTER JOIN','CROSS JOIN','ON','AND','OR','NOT','IN','EXISTS','BETWEEN','LIKE','IS NULL','IS NOT NULL','AS','DISTINCT','TOP','WITH','CASE','WHEN','THEN','ELSE','END','UNION','UNION ALL','DESC','ASC','OVER','PARTITION BY','COUNT','SUM','AVG','MIN','MAX','ROUND','NULLIF','ISNULL','COALESCE','CAST','YEAR','MONTH','DAY','DATEDIFF','DATEADD','EOMONTH','ROW_NUMBER','RANK','DENSE_RANK','LAG','LEAD'];
 const qn = t => t.includes(' ') ? `[${t}]` : t;
 function findTable(name){ const n = name.replace(/[\[\]]/g,'').toLowerCase(); return TABLES().find(t => t.toLowerCase() === n); }
@@ -1511,6 +1670,7 @@ function setupEditor(){
         'Shift-Tab': ed => ed.indentSelection('subtract')
       }});
     cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input') return; const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
+    cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
     let tmr; cm.on('change', (ed, ch) => { clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); if (ch && ch.origin !== 'setValue') skyActivity(); });
     const mq = matchMedia('(max-width:760px)'); cm.setOption('lineWrapping', mq.matches); mq.addEventListener && mq.addEventListener('change', e => cm.setOption('lineWrapping', e.matches));
     setSQL(ta.value);
@@ -1557,7 +1717,21 @@ async function switchDataset(id){
   openEx(curId && exById(curId) ? curId : defaultEx()); renderDrawer(); renderHome();
 }
 let switching = null;
-function updateBrand(){ $('#dsName').textContent = ' · ' + dsShort(); document.title = `SQL Lab · ${dsShort()}`; $('#brandBtn').title = `Home · ${dsMeta().title}`; }
+function updateBrand(){ $('#dsName').textContent = '· ' + dsShort(); document.title = `SQL Lab · ${dsShort()}`; $('#brandBtn').title = 'SQL Lab home'; $('#dsBtn').title = `Dataset: ${dsMeta().title} · switch`; }
+/* header dataset popover */
+function openDsPop(){
+  const p = $('#dspop'), b = $('#dsBtn'); p.textContent = '';
+  for (const d of DS) {
+    const info = dsInfo[d.id] || {}, on = d.id === dsId, soon = !on && info.status === 'fail';
+    p.append(el('button',{class:'dsopt'+(on?' on':''),role:'menuitemradio','aria-checked':String(on),'data-ds':d.id,disabled: soon,
+      onclick:()=>{ closeDsPop(); if (!on) switchDataset(d.id); }}, el('span',{class:'t',text:d.title}), el('span',{class:'s',text: on ? '✓ Active' : soon ? 'Coming soon' : 'Switch'})));
+  }
+  p.append(el('button',{class:'dsopt home',role:'menuitem',text:'All datasets on Home →',onclick:()=>{ closeDsPop(); go('home'); }}));
+  p.hidden = false; b.setAttribute('aria-expanded','true');
+  const r = b.getBoundingClientRect(); p.style.top = (r.bottom + 6) + 'px'; p.style.left = Math.max(12, Math.min(r.left, innerWidth - p.offsetWidth - 12)) + 'px';
+  const first = p.querySelector('.dsopt:not(:disabled)'); if (first) first.focus({preventScroll:true});
+}
+function closeDsPop(){ $('#dspop').hidden = true; $('#dsBtn').setAttribute('aria-expanded','false'); }
 
 /* ---------- views (#home / #practice) ---------- */
 let view = null;
@@ -1567,7 +1741,7 @@ function showView(v){
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice');
   $('#home').hidden = view !== 'home';
   if (view === 'home') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('home'); renderHome(); $('#home').scrollTop = 0; }
-  else { if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice'); if (cm) setTimeout(() => cm.refresh(), 0); }
+  else { if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice'); if (cm) setTimeout(() => { cm.refresh(); fitEditor(); }, 0); }
   skySync();
 }
 function routeFromHash(){ const v = location.hash === '#practice' ? 'practice' : 'home'; if (v !== view) showView(v); }
@@ -1578,52 +1752,52 @@ const ICON = {
   tables:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/></svg>'
 };
 const bar = pct => el('span',{class:'hbar'}, el('i',{style:`width:${pct}%`}));
+const shortOf = e => e.short || (e.prompt.length > 44 ? e.prompt.slice(0, 42).replace(/\s+\S*$/, '') + '…' : e.prompt);
 function renderHome(){
   const h = $('#home'); if (!h || !Q || view !== 'home') return;
   h.textContent = '';
-  h.append(homeRoom()); homeSkySync();
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
-  const hr = new Date().getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-  const all = allExercises(); const solved = all.filter(e => progress[e.id]==='done').length;
-  const m = dsMeta();
-  wrap.append(el('div',{class:'hhead'}, el('h1',{text:`${hi}, Kennis`}), el('p',{text:`Practicing on ${m.title}. ${m.tagline || ''}`})));
+  const now = new Date(), hr = now.getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text:`${hi}, Kennis`}), el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
+  homeSkySync();
   const grid = el('div',{class:'hgrid'}); wrap.append(grid);
-  // Continue
+  const all = allExercises(); const solved = all.filter(e => progress[e.id]==='done').length; const pct = all.length ? Math.round(100*solved/all.length) : 0;
+  // ---- Today: one card that adapts (warm-up due / in progress / continue) ----
   const e = exById(curId) || exById(defaultEx()); const l = e && lessonOf(e);
-  const cont = el('section',{class:'hcard cont','aria-label':'Continue'});
-  cont.append(el('h2',{text: wu ? 'Warm-up in progress' : 'Continue'}));
-  if (e) {
-    cont.append(el('div',{class:'cmeta',text:`${m.title}${l ? ' · ' + l.title : ''}`}));
-    const t = el('div',{class:'ctitle'}, el('span',{class:'id',text:e.id}), el('span',{text:e.prompt}));
-    cont.append(t);
-  }
-  const pct = all.length ? Math.round(100*solved/all.length) : 0;
-  cont.append(el('div',{class:'cfoot'},
-    el('div',{class:'cprog'}, bar(pct), el('span',{}, el('b',{text:String(solved)}), ` of ${all.length} solved`)),
-    el('button',{class:'btn primary',id:'contBtn',text: wu ? `Resume warm-up (${wu.i+1} of ${wu.ids.length})` : 'Continue practicing →',onclick:()=>go('practice')})));
-  grid.append(cont);
-  // Warm-up
-  const due = dueList(); const inRot = Object.keys(review).filter(id => exById(id)).length; const nd = nextDueDay();
-  const warm = el('section',{class:'hcard warm','aria-label':'Daily warm-up'});
-  warm.append(el('h2',{text:'Daily warm-up'}));
-  if (due.length) {
-    warm.append(el('div',{class:'wbig'}, el('b',{id:'dueCount',text:String(due.length)}), el('span',{text:`question${due.length>1?'s':''} due today`})));
-    warm.append(el('p',{class:'hsub',text:`Rewrite ${due.length>1?'them':'it'} from memory in a blank editor.${due.length > 5 ? ` Today's set is the oldest 5.` : ''}`}));
-    warm.append(el('button',{class:'btn primary',id:'wuBtn',text: wu ? 'Restart warm-up' : 'Start warm-up',onclick:startWarmup}));
+  const due = dueList(), set = due.slice(0, 5), inRot = Object.keys(review).filter(id => exById(id)).length, nd = nextDueDay();
+  const state = wu ? 'resume' : set.length ? 'due' : 'continue';
+  const td = el('section',{class:'hcard today','aria-label':'Today','data-state':state});
+  const ps = practiceStats();
+  td.append(el('h2',{}, 'Today', ps.week ? el('span',{class:'r',id:'streak'}, ps.streak >= 2 ? `${ps.streak}-day streak` : '', el('span',{class: ps.streak >= 2 ? 'wk' : '',text: (ps.streak >= 2 ? ' · ' : '') + `practiced ${ps.week} of the last 7 days`})) : null));
+  const contLabel = e ? `${e.id} ${shortOf(e)}` : '';
+  const act = el('div',{class:'tact'});
+  if (state === 'resume') {
+    const done = wu.res.filter(Boolean).length;
+    td.append(el('p',{class:'tlead'}, `Warm-up in progress: ${done} of ${wu.ids.length} done.`), el('p',{class:'tsub',text:'Pick up where you left off, from memory.'}));
+    act.append(el('button',{class:'btn primary',id:'contBtn',text:`Resume warm-up (${wu.i+1} of ${wu.ids.length})`,onclick:()=>go('practice')}));
+  } else if (state === 'due') {
+    td.append(el('p',{class:'tlead'}, el('b',{id:'dueCount',text:String(due.length)}), ` question${due.length>1?'s':''} to rewrite from memory`),
+      el('p',{class:'tsub',text:`A blank editor and no peeking: that's what makes SQL stick.${due.length > 5 ? ` Today's set is the oldest 5.` : ''}`}));
+    act.append(el('button',{class:'btn primary',id:'wuBtn',text:`Start warm-up · ${set.length} due (~${set.length * 2} min)`,onclick:startWarmup}));
+    if (e) act.append(el('button',{class:'link',id:'contBtn',text:`then continue ${contLabel} →`,title:e.prompt,onclick:()=>go('practice')}));
   } else {
-    warm.append(el('div',{class:'wbig'}, el('b',{id:'dueCount',text:'0'}), el('span',{text:'due today'})));
-    warm.append(el('p',{class:'hsub',id:'wuNone',text: nd ? `Nothing due — next one ${niceDay(nd)==='tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}.` : 'Nothing due yet. Solve a question and it comes back here two days later.'}));
+    if (e) td.append(el('div',{class:'cmeta',text: l ? l.title : ''}), el('p',{class:'tlead'}, el('span',{class:'id',text:e.id}), shortOf(e)));
+    act.append(el('button',{class:'btn primary',id:'contBtn',text: e ? `Continue ${contLabel} →` : 'Start practicing →',onclick:()=>go('practice')}));
   }
-  if (inRot) warm.append(el('p',{class:'hsub',style:'margin-top:auto;padding-top:8px',text:`${inRot} in rotation · reviews after 2, 5, 12, 30, 60 days`}));
-  grid.append(warm);
-  // Lessons
+  td.append(act);
+  const note = state === 'continue' ? (inRot ? `Nothing due today. Next warm-up ${niceDay(nd)==='tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}. ${inRot} question${inRot>1?'s':''} come back on a schedule so they stick.`
+      : 'New here? Solve a question and it returns in 2 days to rewrite from memory.') : inRot ? `${inRot} question${inRot>1?'s':''} come back on a schedule so they stick.` : '';
+  td.append(el('div',{class:'tfoot'}, el('div',{class:'cprog'}, bar(pct), el('span',{id:'solvedTxt'}, el('b',{text:String(solved)}), ` of ${all.length} solved`)),
+    note ? el('p',{class:'hsub',id: state === 'continue' ? 'wuNone' : 'wuNote',text:note}) : null));
+  grid.append(td);
+  // ---- Lessons ----
   const less = el('section',{class:'hcard less','aria-label':'Lessons'});
-  less.append(el('h2',{}, 'Lessons', el('span',{class:'r',text:`${pct}% complete`})));
+  less.append(el('h2',{text:'Lessons'}));
   const mods = Q.modules.concat(generated.length ? [{id:'ai', title:'AI practice'}] : []);
   for (const mod of mods) {
     const ls = lessonsAll().filter(x => x.module === mod.id); if (!ls.length) continue;
     const mex = all.filter(x => ls.some(y => y.id === x.lesson)); const md = mex.filter(x => progress[x.id]==='done').length;
-    const box = el('div',{class:'hmod'}, el('h3',{}, mod.title, el('span',{text:`${md}/${mex.length}`})));
+    const box = el('div',{class:'hmod'}, el('h3',{}, modTitle(mod), el('span',{text:`${md}/${mex.length}`})));
     const g = el('div',{class:'hls'});
     for (const x of ls) {
       const exs = all.filter(y => y.lesson === x.id); const d = exs.filter(y => progress[y.id]==='done').length;
@@ -1633,21 +1807,16 @@ function renderHome(){
     box.append(g); less.append(box);
   }
   grid.append(less);
-  // Side: datasets + tools
+  // ---- Side: datasets + tools ----
   const side = el('div',{class:'hside'});
   const dsc = el('section',{class:'hcard','aria-label':'Datasets'}, el('h2',{text:'Datasets'}));
   const list = el('div',{class:'dsl'});
   for (const d of DS) {
     const info = dsInfo[d.id] || {}; const on = d.id === dsId; const soon = !on && info.status === 'fail';
-    let st;
-    if (on) st = `${solved} of ${all.length} solved`;
-    else if (switching === d.id) st = 'Loading…';
-    else if (soon) st = 'Not available yet';
-    else if (info.status === 'ok') { const p = dget('progress', {}, d.id); const n = Object.values(p).filter(v => v==='done').length; st = `${n} of ${info.q.exercises.length} solved · tap to switch`; }
-    else st = 'Checking…';
+    const pill = on ? 'Active' : switching === d.id ? 'Loading…' : soon ? 'Coming soon' : info.status === 'ok' ? 'Switch' : 'Checking…';
     list.append(el('button',{class:'dsi'+(on?' on':''),'data-ds':d.id,disabled: soon || (info.status==='loading' && !on),'aria-pressed':on?'true':'false',onclick:()=>switchDataset(d.id)},
-      el('span',{class:'t'}, d.title, el('span',{class:'pill'+(on?' on':''),text: on ? 'Active' : soon ? 'Coming soon' : 'Switch'})),
-      d.tagline ? el('span',{class:'tag',text:d.tagline}) : null, el('span',{class:'st',text:st})));
+      el('span',{class:'t'}, d.title, el('span',{class:'pill'+(on?' on':''),text:pill})),
+      d.tagline ? el('span',{class:'tag',text:d.tagline}) : null));
   }
   dsc.append(list); side.append(dsc);
   const tools = el('section',{class:'hcard','aria-label':'Notes and tutor'}, el('h2',{text:'Study tools'}));
@@ -1669,12 +1838,12 @@ function setTheme(pref, classic){
 }
 function syncThemeBtn(){
   const p = SQLTheme.pref(), now = SQLTheme.isNight() ? 'night' : 'day', nx = themeNext();
-  const t = `Theme: ${THEME_NAMES[p]}${p === 'auto' ? ` (${now} now, 7am to 7pm is day)` : ''}. Click for ${THEME_NAMES[nx]}.`;
+  const t = `Theme: ${THEME_NAMES[p]}${p === 'auto' ? ` (${now})` : ''} · click for ${THEME_NAMES[nx]}`;
   const b = $('#themeBtn'); b.title = t; b.setAttribute('aria-label', t);
 }
 
 /* ---------- Sky, the corgi companion ---------- */
-// store: 'skyShow' (default true), 'skyTalk' speech bubbles (default true), 'skyStrip' desk strip open (default true)
+// store: 'skyShow' (default true), 'skyTalk' speech bubbles (default true). She lives in a nook at the right end of the editor toolbar.
 const SKY_LINES = {
   pass: ['Nice query!', 'Clean join!', 'That\'s the grain!', 'Spot on!', 'Those rows look right to me!', 'Tidy SQL!', 'You got it!', 'Woof! That matches.'],
   wupass: ['Remembered it!', 'From memory, too!', 'Warm-up win!'],
@@ -1685,27 +1854,29 @@ const SKY_LINES = {
 };
 const SKY_WANDER = [{do:'idle', t:9}, {go:'food'}, {do:'eat', t:5}, {go:'water'}, {do:'drink', t:4}, {do:'idle', t:7}, {go:'bed'}, {do:'sleep', t:14}, {do:'idle', t:4}];
 const skyS = {inst:null, home:null, homeSpot:null, mode:null, spots:null, gw:0, k:.66, idleMs:180000, idleT:0, bubT:0, resumeT:0, last:{}, ro:null};
-const skyShow = () => store.get('skyShow', true) !== false, skyTalk = () => store.get('skyTalk', true) !== false, stripOpen = () => store.get('skyStrip', true) !== false;
+const skyShow = () => store.get('skyShow', true) !== false, skyTalk = () => store.get('skyTalk', true) !== false;
 const skyRM = () => !!(window.Sky && Sky.isReducedMotion());
 function skyLine(kind){ const a = SKY_LINES[kind]; let i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === skyS.last[kind]) i = (i + 1) % a.length; skyS.last[kind] = i; return a[i]; }
-function skyActive(){ return !!window.createSky && skyShow() && stripOpen() && view === 'practice'; }
+function skyActive(){ return !!window.createSky && skyShow() && view === 'practice'; }
 function skyLayout(){
   const g = $('#skyground'); const gw = g.clientWidth; if (!gw) return false;
-  const size = phone() ? 58 : 72, k = size / 100;
+  const size = 46, k = size / 100;
   if (skyS.inst && skyS.inst.size !== size) { skyS.inst.destroy(); skyS.inst = null; }
   skyS.gw = gw; skyS.k = k;
   g.querySelectorAll('.prop').forEach(p => p.remove());
-  const plantX = 6, bedW = 150 * k, bedX = plantX + 44 * k + 10 + bedW / 2;
-  const waterX = Math.min(gw - 22 * k - 6, Math.max(bedX + bedW / 2 + 150 * k, gw * .86)), foodX = Math.max(bedX + bedW / 2 + 90 * k, waterX - Math.max(34, gw * .2));
+  // bed on the left, bowls on the right, a little plant in the corner when there's room
+  const bedW = 150 * k, bedX = 6 + bedW / 2, roomy = gw >= 210;
+  const waterX = gw - 16 * k - (roomy ? 30 : 8), foodX = waterX - 24;
   const place = (name, x, z, b) => { const d = el('div',{class:'prop'}); d.innerHTML = Sky.prop(name, k); d.style.left = x + 'px'; d.style.bottom = (b || 0) + 'px'; d.style.zIndex = z || 0; g.append(d); return d; };
-  place('plant', plantX, 0); place('bed', bedX - bedW / 2, 0); place('bone', bedX + bedW / 2 + 8 * k, 0, 1); place('food', foodX - 16 * k, 2); place('water', waterX - 16 * k, 2);
-  skyS.spots = {bed: bedX, food: foodX, water: waterX}; skyS.attendX = Math.min(gw * .42, foodX - 60 * k);
+  place('bed', bedX - bedW / 2, 0); place('food', foodX - 16 * k, 2); place('water', waterX - 16 * k, 2);
+  if (roomy) place('plant', gw - 44 * k - 4, 0);
+  skyS.spots = {bed: bedX, food: foodX, water: waterX}; skyS.attendX = Math.min(bedX + bedW / 2 + 22, gw * .45);
   return true;
 }
 function skyBuild(){
   if (!skyLayout()) return null;
   if (!skyS.inst) {
-    skyS.inst = createSky($('#skyground'), {coat:'red', size: Math.round(skyS.k * 100), style:'cel', bowls:true, x: skyS.spots.bed});
+    skyS.inst = createSky($('#skyground'), {coat:'red', size: Math.round(skyS.k * 100), style:'cel', bowls:true, x: skyS.spots.bed, speed: 34});
     skyS.inst.el.setAttribute('aria-label', 'Sky the corgi. Click to make her hop.');
     skyS.inst.el.addEventListener('click', () => { if (skyS.mode === 'sleep') skyWake(true); });
     skyS.mode = null;
@@ -1717,17 +1888,14 @@ function skyMode(m, force){
   clearTimeout(skyS.resumeT); s.el.classList.remove('is-curious');
   const rm = skyRM(), sp = skyS.spots;
   if (m === 'sleep') { s.wander({spots: sp, bedLift: 9 * skyS.k, script: [{go:'bed'}, {do:'sleep', t:1e9}]}); }
-  else if (m === 'attend') { s.stopWander(); s.walkTo(skyS.attendX, () => { if (skyS.mode === 'attend') { s.setState('idle'); s.setFacing(1); } }); }
+  else if (m === 'attend') { s.stopWander(); s.walkTo(skyS.attendX, () => { if (skyS.mode === 'attend') { s.setState('idle'); s.setFacing(-1); } }); }
   else if (m === 'wander' && !rm) s.wander({spots: sp, bedLift: 9 * skyS.k, script: SKY_WANDER});
   else { s.stopWander(); s.setX(sp.bed); s.setLift(9 * skyS.k); s.setState('idle'); } // 'still' (reduced motion)
 }
 const skyBaseMode = () => wu ? 'attend' : skyRM() ? 'still' : 'wander';
 function skySync(){
-  const strip = $('#skydesk'); if (!strip) return;
+  if (!$('#skynook')) return;
   document.documentElement.classList.toggle('sky-hidden', !skyShow());
-  const open = stripOpen(); strip.classList.toggle('closed', !open);
-  const tb = $('#skyToggle'); tb.setAttribute('aria-expanded', String(open)); tb.title = open ? 'Hide Sky\'s desk' : 'Show Sky\'s desk';
-  tb.setAttribute('aria-label', tb.title);
   if (!skyActive()) { if (skyS.inst) { skyS.inst.stopWander(); skyS.mode = null; } skyBubbleHide(); clearTimeout(skyS.idleT); return; }
   if (!skyBuild()) return;
   if (skyS.mode !== 'sleep' || wu) skyMode(skyBaseMode());
@@ -1755,9 +1923,9 @@ function skyReact(kind){
 function skyBubble(text){
   const b = $('#skybubble'), s = skyS.inst; if (!b || !s || !skyTalk() || !skyActive()) return;
   clearTimeout(skyS.bubT); b.classList.remove('on', 'l', 'r'); b.textContent = text; b.style.maxWidth = '';
-  const gw = skyS.gw, x = s.x, half = 46 * skyS.k + 6, cap = phone() ? 200 : 250;
-  const availR = gw - (x + half) - 8, availL = x - half - 8; const right = availR >= Math.min(cap, 150) || availR >= availL;
-  const w = Math.max(120, Math.min(cap, right ? availR : availL)); b.style.maxWidth = w + 'px';
+  const gw = skyS.gw, x = s.x, half = 52 * skyS.k + 4, cap = 190;
+  const availR = gw - (x + half) - 6, availL = x - half - 6; const right = availR >= Math.min(cap, 140) || availR >= availL;
+  const w = Math.max(100, Math.min(cap, right ? availR : availL)); b.style.maxWidth = w + 'px';
   const bw = Math.min(b.offsetWidth, w);
   const left = right ? Math.min(x + half, gw - bw - 6) : Math.max(6, x - half - bw);
   b.style.left = Math.max(6, left) + 'px'; b.classList.add(right ? 'l' : 'r');
@@ -1806,10 +1974,12 @@ function wire(){
   $('#brandBtn').onclick = () => go('home');
   window.addEventListener('hashchange', routeFromHash);
   $('#dclose').onclick = closeDrawer; $('#scrim').onclick = () => { closeDrawer(); closeOverlays(); };
-  $('#fab').onclick = () => $('#tutor').hidden ? openTutor() : closeTutor(); $('#tclose').onclick = () => { closeTutor(); if (phone()) setBnav('practice'); };
+  $('#tutorBtn').onclick = () => $('#tutor').hidden ? openTutor() : closeTutor(); $('#tclose').onclick = () => { closeTutor(); if (phone()) setBnav('practice'); };
   const app = $('#app'); const rw = store.get('railw', 270), dw = store.get('dwidth', 380);
   app.style.setProperty('--railset', rw + 'px'); app.style.setProperty('--dwidth', dw + 'px');
-  if (store.get('railCollapsed', false)) app.classList.add('rail-collapsed');
+  // Fold open (761-1000px): lesson rail starts collapsed unless the learner has set it before.
+  const rc = store.get('railCollapsed', null);
+  if (rc === true || (rc === null && matchMedia('(min-width:761px) and (max-width:1000px)').matches)) app.classList.add('rail-collapsed');
   const setRail = c => { app.classList.toggle('rail-collapsed', c); store.set('railCollapsed', c); };
   $('#railToggle').onclick = () => setRail(!app.classList.contains('rail-collapsed'));
   $('#rh').ondblclick = () => setRail(true);
@@ -1830,13 +2000,17 @@ function wire(){
     if (k==='practice') closeOverlays(); else if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
   $('#themeBtn').onclick = () => setTheme(themeNext()); syncThemeBtn();
   setInterval(() => { const was = document.documentElement.className; SQLTheme.apply(); if (document.documentElement.className !== was) { syncThemeBtn(); skyThemeChanged(); } }, 60000);
-  $('#skyToggle').onclick = () => { store.set('skyStrip', !stripOpen()); skySync(); };
+  $('#dsBtn').onclick = ev => { ev.stopPropagation(); $('#dspop').hidden ? openDsPop() : closeDsPop(); };
+  document.addEventListener('click', ev => { if (!$('#dspop').hidden && !ev.target.closest('#dspop')) closeDsPop(); });
+  addEventListener('resize', () => { if (!$('#dspop').hidden) closeDsPop(); });
+  const hdr = document.querySelector('header'); const setHH = () => document.documentElement.style.setProperty('--hh', hdr.offsetHeight + 'px'); setHH();
+  if (window.ResizeObserver) new ResizeObserver(setHH).observe(hdr);
   if (window.ResizeObserver) { let lw = 0; new ResizeObserver(() => { const w = $('#skyground').clientWidth; if (!w || Math.abs(w - lw) < 4) return; lw = w; if (skyS.inst && skyActive()) { const m = skyS.mode; skyLayout(); if (!skyS.inst) skySync(); else skyMode(m === 'react' || m === 'waking' || !m ? skyBaseMode() : m, true); } }).observe($('#skyground')); }
   $('#askBtn').onclick = () => { const t = $('#ask').value; $('#ask').value=''; askClaude(t); };
   $('#ask').addEventListener('keydown', ev => { if (ev.key==='Enter' && !ev.shiftKey) { ev.preventDefault(); $('#askBtn').click(); } });
   setupEditor();
   document.addEventListener('keydown', ev => { if ((ev.altKey && (ev.code==='KeyX')) || ev.key==='F5') { if (!document.querySelector('.CodeMirror-focused')) { ev.preventDefault(); runSQL(); } return; } });
-  document.addEventListener('keydown', ev => { if (ev.key==='Escape') { if (!$('#modal').hidden) { $('#modal').hidden = true; return; } if (document.querySelector('.CodeMirror-hints')) return; if (!$('#tutor').hidden) { closeTutor(); if (phone()) setBnav('practice'); return; } closeOverlays(); } });
+  document.addEventListener('keydown', ev => { if (ev.key==='Escape') { if (!$('#dspop').hidden) { closeDsPop(); $('#dsBtn').focus(); return; } if (!$('#modal').hidden) { $('#modal').hidden = true; return; } if (document.querySelector('.CodeMirror-hints')) return; if (!$('#tutor').hidden) { closeTutor(); if (phone()) setBnav('practice'); return; } closeOverlays(); } });
 }
 
 async function boot(){

@@ -75,9 +75,9 @@
 :root.lofi .lesson .lbar{height:4px}
 
 /* ---------- hand-drawn ink outlines (decorative ::after only) ---------- */
-:root.lofi :is(.qcard,.hcard,.results,.editor-wrap,.dsi,.htool,.wustrip,.seg,.status.show,.msg.ai,.btn:where(:not(.ghost)),.iconbtn,.chip,.tutor,.hroom,.skydesk){
+:root.lofi :is(.qcard,.hcard,.results,.editor-wrap,.dsi,.htool,.wustrip,.seg,.status.show,.msg.ai,.btn:where(:not(.ghost)),.iconbtn,.chip,.tutor,.hroom){
   position:relative;border-color:transparent}
-:root.lofi :is(.qcard,.hcard,.results,.editor-wrap,.dsi,.htool,.wustrip,.seg,.status.show,.msg.ai,.btn:where(:not(.ghost)),.iconbtn,.chip,.fab,.tutor,.hroom,.skydesk)::after{
+:root.lofi :is(.qcard,.hcard,.results,.editor-wrap,.dsi,.htool,.wustrip,.seg,.status.show,.msg.ai,.btn:where(:not(.ghost)),.iconbtn,.chip,.tutor,.hroom)::after{
   content:"";position:absolute;inset:-1.2px;border:var(--inkw) solid var(--ink);border-radius:inherit;filter:var(--wob);pointer-events:none;z-index:4}
 :root.lofi :is(.btn:where(:not(.ghost)),.iconbtn,.chip,.seg)::after{border-width:2px;opacity:.72}
 :root.lofi .btn.primary::after{opacity:1}
@@ -130,7 +130,6 @@
 :root.lofi :where(button,select,input,textarea,summary,[tabindex]):focus-visible{
   outline:2.5px solid var(--focus);outline-offset:3px;box-shadow:0 0 0 7px var(--focushalo)}
 :root.lofi :is(.notesel,.composer textarea,.gen input,.gen select,.course select,.bktext){border:1.5px solid color-mix(in srgb,var(--ink) 40%,transparent);border-radius:12px}
-:root.lofi .fab{box-shadow:0 3px 0 var(--edge),0 14px 30px -10px var(--shadow2)}
 
 /* ---------- editor (never filtered) ---------- */
 :root.lofi .editor-wrap{background:var(--code)}
@@ -155,55 +154,45 @@
 :root:is(.lofi-night,.theme-dark){--hero:url("__HERO_NIGHT__");--deskprops:url("__DESK_NIGHT__");--desklights:url("__LIGHTS_NIGHT__");
   --deskwall:#2c2648;--desktop:#6a4a52;--deskfront:#55394a;--deskink:#17122a;--sky-shadow:rgba(0,0,0,.32);--sky-zz:#d9c6ef}
 
-/* ---------- home: illustrated room band (with Sky) ---------- */
+/* ---------- home: illustrated room band (with Sky), compact: 120px desktop / 90px phone ---------- */
 .hroom{display:none}
-:root.lofi .hroom{display:block;position:relative;max-width:1120px;height:170px;margin:0 auto 24px;border-radius:22px;border:1.5px solid transparent;
-  background:var(--hero) center/auto 100% no-repeat,var(--deskwall);overflow:visible}
+:root.lofi .hroom{display:block;position:relative;flex:1 1 0;min-width:0;height:120px;margin:0;border-radius:20px;border:1.5px solid transparent;
+  background:var(--hero) center/auto 100% no-repeat,var(--deskwall);overflow:visible;--hs:.7059}
 .hroom .stage{position:absolute;left:50%;top:0;width:1120px;height:170px;margin-left:-560px;transform-origin:50% 0;transform:scale(var(--hs,1));pointer-events:none}
 .hroom .spot{position:absolute;left:455px;bottom:9px;width:0;height:120px;pointer-events:none}
 .hroom .spot .skyprop{position:absolute;left:-81px;bottom:-5px}
 .hroom .spot .sky{pointer-events:auto}
 .hroom .clip{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+.hroom .sky{--sky-zz:var(--sky-zz)}
 
 /* ==========================================================================
-   Sky's desk strip, directly under the editor.
-   Wall + desk planks are gradients (any width); lights tile; the desk clutter
-   art sits at the right on wide screens and is dropped on phones.
+   Sky's nook: a little cozy corner at the right end of the editor toolbar.
+   Wall + floor plank are gradients; fairy lights tile along the top. She
+   sits, wanders bed <-> bowls, sleeps and reacts here; her speech bubble
+   stays inside the nook so it never covers code, buttons or results.
    ========================================================================== */
-.skydesk{--dh:130px;--dg:calc(var(--dh) * 36 / 140);position:relative;height:var(--dh);margin-top:14px;border-radius:20px;border:1.5px solid color-mix(in srgb,var(--deskink) 35%,transparent);
-  background:var(--desklights) 0 0/auto calc(var(--dh) * 30 / 140) repeat-x,var(--deskprops) right bottom/auto 100% no-repeat,
-    linear-gradient(180deg,var(--deskwall) 0 calc(100% - var(--dg)),var(--deskink) 0 calc(100% - var(--dg) + 1.5px),var(--desktop) 0 calc(100% - var(--dg) * .72),
-      var(--deskink) 0 calc(100% - var(--dg) * .72 + 1.5px),var(--deskfront) 0);
-  transition:height .25s ease,margin .25s ease}
-:root.lofi .skydesk{border-color:transparent}
-.skydesk .clip{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
-.skydesk .ground{position:absolute;left:0;right:var(--propsw,390px);top:0;bottom:var(--dg)}
-.skydesk .ground .prop{position:absolute;bottom:0;line-height:0}
-.skydesk .sky{--sky-shadow:var(--sky-shadow)}
-.skydesk .sky,.hroom .sky{--sky-zz:var(--sky-zz)}
-.skytoggle{position:absolute;top:6px;right:8px;z-index:6;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px 0 7px;border-radius:99px;
-  border:1px solid color-mix(in srgb,var(--deskink) 30%,transparent);background:color-mix(in srgb,var(--card) 88%,transparent);color:var(--muted);font:500 12px/1 var(--sans);cursor:pointer}
-.skytoggle:hover{color:var(--fg)}
-.skytoggle svg{width:14px;height:14px;fill:currentColor}
-.skydesk.closed{--dh:0px;height:auto;min-height:0;margin-top:8px;border-color:transparent;background:none;display:flex;justify-content:flex-end}
-.skydesk.closed::after{display:none}
-.skydesk.closed .clip{display:none}
-.skydesk.closed .skytoggle{position:static}
-.skydesk.closed .skytoggle .t-hide,.skydesk:not(.closed) .skytoggle .t-show{display:none}
-/* speech bubble: one at a time, beside Sky, fades after ~4s */
-.skybubble{position:absolute;top:calc(var(--dh) * .2);z-index:5;max-width:min(250px,calc(100% - 24px));padding:6px 12px;border-radius:14px;
-  font:500 14.5px/1.3 var(--round,var(--sans));color:var(--fg);background:var(--card);border:1.5px solid color-mix(in srgb,var(--deskink) 55%,transparent);
+.skynook{--nh:64px;--fl:9px;position:relative;flex:0 0 clamp(190px,24%,250px);align-self:stretch;min-height:var(--nh);margin:-8px -10px -8px 2px;
+  border-left:1.5px dashed color-mix(in srgb,var(--deskink) 28%,transparent);
+  background:var(--desklights) 0 -2px/auto 15px repeat-x,
+    linear-gradient(180deg,var(--deskwall) 0 calc(100% - var(--fl)),var(--deskink) 0 calc(100% - var(--fl) + 1.5px),var(--desktop) 0 calc(100% - var(--fl) * .45),var(--deskfront) 0)}
+:root.lofi .skynook{margin:-9px -12px -9px 4px;border-radius:0 19px 0 0}
+.skynook .ground{position:absolute;left:0;right:0;top:0;bottom:calc(var(--fl) - 2px)}
+.skynook .ground .prop{position:absolute;bottom:0;line-height:0}
+.skynook .sky{--sky-shadow:var(--sky-shadow);--sky-zz:var(--sky-zz)}
+/* speech bubble: one at a time, inside the nook beside Sky, fades after ~4s */
+.skybubble{position:absolute;top:5px;z-index:5;max-width:170px;padding:4px 9px;border-radius:12px;
+  font:500 12.5px/1.25 var(--round,var(--sans));color:var(--fg);background:var(--card);border:1.5px solid color-mix(in srgb,var(--deskink) 55%,transparent);
   box-shadow:0 6px 14px -8px var(--shadow2);opacity:0;transform:translateY(4px);transition:opacity .35s ease,transform .35s ease;pointer-events:none;white-space:normal}
 :root.lofi-night .skybubble,:root.theme-dark .skybubble{border-color:color-mix(in srgb,var(--ink,#a08679) 80%,transparent)}
 .skybubble.on{opacity:1;transform:none}
 .skybubble.l{border-bottom-left-radius:4px}
 .skybubble.r{border-bottom-right-radius:4px}
-@media (prefers-reduced-motion:reduce){ .skybubble{transition:none} .skydesk{transition:none} }
+@media (prefers-reduced-motion:reduce){ .skybubble{transition:none} }
 /* error reaction: head tilt (sits attentively) */
 .sky.is-curious[data-state=idle] .p-sit .head{animation:skyapp-tilt 2.4s ease-in-out both}
 @keyframes skyapp-tilt{0%{transform:rotate(0)}25%,80%{transform:rotate(-11deg)}100%{transform:rotate(-4deg)}}
 .sky-rm .sky.is-curious[data-state=idle] .p-sit .head{animation:none;transform:rotate(-9deg)}
-:root.sky-hidden :is(.skydesk,.hroom .spot){display:none}
+:root.sky-hidden :is(.skynook,.hroom .spot){display:none}
 
 /* ---------- theme control ---------- */
 #themeBtn .ti{display:none}
@@ -226,13 +215,10 @@
   :root.lofi .bnav{background:var(--side);border-top:1.5px solid color-mix(in srgb,var(--ink) 40%,transparent);border-radius:20px 20px 0 0}
   :root.lofi .bnav button{border-radius:12px}
   :root.lofi .bnav button.on{background:var(--hover)}
-  :root.lofi nav.rail{background:var(--side)}
+  :root.lofi nav.rail,:root.lofi aside.drawer{background:var(--side)}
   :root.lofi .qcard{padding:16px}
-  :root.lofi .hroom{height:128px;margin-bottom:18px;--hs:.7529}
-  .skydesk{--dh:110px;margin-top:12px;background-image:var(--desklights),linear-gradient(180deg,var(--deskwall) 0 calc(100% - var(--dg)),var(--deskink) 0 calc(100% - var(--dg) + 1.5px),var(--desktop) 0 calc(100% - var(--dg) * .72),var(--deskink) 0 calc(100% - var(--dg) * .72 + 1.5px),var(--deskfront) 0);
-    background-size:auto calc(var(--dh) * 30 / 140),auto;background-position:0 0,0 0;background-repeat:repeat-x,no-repeat}
-  .skydesk .ground{right:0}
-  .skybubble{font-size:13.5px;max-width:min(200px,calc(100% - 20px));padding:5px 10px}
-  .skytoggle{top:5px;right:6px;height:24px}
+  :root.lofi .hroom{flex:none;width:100%;height:90px;--hs:.5294;border-radius:18px}
+  .skynook{flex:1 1 auto;margin-left:6px}
+  .skybubble{max-width:190px}
 }
-@media print{ .skydesk,.hroom{display:none!important} }
+@media print{ .skynook,.hroom{display:none!important} }

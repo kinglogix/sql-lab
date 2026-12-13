@@ -28,7 +28,7 @@ async def state(pg): return await pg.evaluate('__sqlLabSky.practice && __sqlLabS
 async def fresh(pg, hash='#practice', extra=''):
     await pg.goto(URL + '#home'); await pg.wait_for_selector('#home .hcard')
     await pg.evaluate("x => { localStorage.clear(); " + extra + " }", None)
-    await pg.goto(URL + hash); await pg.reload(); await pg.wait_for_selector('.CodeMirror' if hash == '#practice' else '#home .hcard.cont')
+    await pg.goto(URL + hash); await pg.reload(); await pg.wait_for_selector('.CodeMirror' if hash == '#practice' else '#home .hcard.today')
     await pg.wait_for_timeout(300)
 
 def overlap(a, b): return a and b and a['x'] < b['x'] + b['width'] and b['x'] < a['x'] + a['width'] and a['y'] < b['y'] + b['height'] and b['y'] < a['y'] + a['height']
@@ -82,19 +82,21 @@ async def main():
         # ---------- Sky on #practice ----------
         pg, errs = await page(b, 1440, 900)
         await fresh(pg)
-        check(await pg.is_visible('#skydesk .sky-c'), 'Sky is on the desk strip under the editor')
-        sb = await pg.locator('#skydesk').bounding_box(); eb = await pg.locator('.editor-wrap').bounding_box(); rb = await pg.locator('.results').bounding_box()
-        check(eb['y'] + eb['height'] <= sb['y'] and sb['y'] + sb['height'] <= rb['y'], 'strip sits between editor and results')
-        check(120 <= sb['height'] <= 140, f'strip ~130px on desktop ({sb["height"]})')
-        check(await pg.evaluate("__sqlLabSky.practice.el.closest('#skydesk') !== null"), 'Sky lives inside the strip')
-        check(await pg.locator('#skyground .skyprop').count() >= 4, 'bed, food, water and plant props placed')
+        # (UX round 2: the desk strip under the editor became a nook at the right end of the editor toolbar)
+        check(await pg.is_visible('#skynook .sky-c'), 'Sky is in her nook in the editor toolbar')
+        sb = await pg.locator('#skynook').bounding_box(); cmb = await pg.locator('.CodeMirror').bounding_box(); eb = await pg.locator('.editor-wrap').bounding_box(); rb = await pg.locator('.results').bounding_box()
+        check(sb['y'] + sb['height'] <= cmb['y'] + 1 and sb['y'] >= eb['y'] - 1, 'nook sits in the toolbar, above the code')
+        check(eb['y'] + eb['height'] <= rb['y'], 'results directly follow the editor')
+        check(56 <= sb['height'] <= 80, f'nook ~64px on desktop ({sb["height"]})')
+        check(await pg.evaluate("__sqlLabSky.practice.el.closest('#skynook') !== null"), 'Sky lives inside the nook')
+        check(await pg.locator('#skyground .skyprop').count() >= 3, 'bed, food and water props placed')
         await cm_set(pg, D1); await pg.click('#checkBtn'); await pg.wait_for_timeout(150)
         st = await state(pg); bub = await pg.text_content('#skybubble'); on = await pg.evaluate("document.querySelector('#skybubble').classList.contains('on')")
         check(st == 'celebrate', f'correct Check -> celebrate (state {st})')
         check(on and len(bub) < 40, f'encouraging bubble: {bub!r}')
         check(await pg.locator('.skybubble.on').count() == 1, 'only one bubble at a time')
         bb = await pg.locator('#skybubble').bounding_box()
-        check(bb['y'] >= sb['y'] and bb['y'] + bb['height'] <= sb['y'] + sb['height'], 'bubble stays inside the strip')
+        check(bb['y'] >= sb['y'] and bb['y'] + bb['height'] <= sb['y'] + sb['height'] and bb['x'] >= sb['x'] - 1 and bb['x'] + bb['width'] <= sb['x'] + sb['width'] + 1, 'bubble stays inside the nook')
         await pg.wait_for_timeout(4300)
         check(not await pg.evaluate("document.querySelector('#skybubble').classList.contains('on')"), 'bubble fades after ~4s')
         await cm_set(pg, 'SELECT Nope FROM dbo.Orders'); await pg.click('#runBtn'); await pg.wait_for_timeout(150)
@@ -103,10 +105,11 @@ async def main():
         check(cur and await state(pg) == 'idle', 'SQL error -> sits and tilts her head')
         check(any(w in bub for w in ['Hmm', 'clue', 'Close', 'slip']), f'gentle error bubble: {bub!r}')
         check(not any(w in bub.lower() for w in ['wrong', 'bad', 'fail', 'oops']), 'no shaming words')
-        await pg.click('#skydesk .sky-c'); await pg.wait_for_timeout(100)
+        await pg.click('#skynook .sky-c'); await pg.wait_for_timeout(100)
         check(await pg.evaluate("__sqlLabSky.practice.el.querySelector('.sky-rig').classList.contains('jumping') || __sqlLabSky.practice.el.classList.contains('is-happy')"), 'click Sky -> jump')
         await pg.wait_for_timeout(900)
-        await pg.click('#doneBtn'); await pg.wait_for_timeout(900)  # D1 was solved by Check: first click un-marks it
+        # Mark complete is only offered on concept questions now (UX round 2): open concept question 8.5
+        await pg.evaluate("localStorage.setItem('nwlab.cur', JSON.stringify('8.5'))"); await pg.reload(); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(400)
         await pg.click('#doneBtn'); await pg.wait_for_timeout(100)
         check(await pg.evaluate("__sqlLabSky.practice.el.classList.contains('is-happy')"), 'Mark complete -> small happy hop')
         # idle -> sleep (test-only short timeout), typing wakes her
@@ -120,26 +123,16 @@ async def main():
         # never covers code, results or buttons
         boxes = await pg.evaluate("""(() => { const r = e => { const b = e.getBoundingClientRect(); return {x:b.x, y:b.y, width:b.width, height:b.height}; };
             const sk = __sqlLabSky.practice.el.querySelector('.sky-c');
-            return {sky: r(sk), others: [...document.querySelectorAll('.editor-wrap, .results, main button:not(#skyToggle), .status')].filter(e => e.offsetParent).map(r)}; })()""")
+            return {sky: r(sk), others: [...document.querySelectorAll('.CodeMirror, .results, main button, .status')].filter(e => e.offsetParent).map(r)}; })()""")
         check(not any(overlap(boxes['sky'], o) for o in boxes['others']), 'Sky overlaps no code, results or buttons')
-        # strip collapse, persisted
-        await pg.click('#skyToggle'); await pg.wait_for_timeout(100)
-        check(await pg.evaluate("document.querySelector('#skydesk').classList.contains('closed')") and await ls(pg, 'skyStrip') is False, 'strip collapses, stored skyStrip=false')
-        check(not await pg.is_visible('#skydesk .sky-c'), 'Sky hidden while collapsed')
-        await pg.reload(); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(200)
-        check(await pg.evaluate("document.querySelector('#skydesk').classList.contains('closed')"), 'collapsed state remembered after reload')
-        h = (await pg.locator('#skydesk').bounding_box())['height']
-        check(h < 40, f'collapsed strip is slim ({h}px)')
-        await pg.click('#skyToggle'); await pg.wait_for_timeout(200)
-        check(await pg.is_visible('#skydesk .sky-c') and await ls(pg, 'skyStrip') is True, 'strip re-opens')
         # Settings toggles
         await pg.click('#setBtn'); await pg.click('#setTalk'); await pg.keyboard.press('Escape')
         await cm_set(pg, 'SELECT Nope FROM dbo.Orders'); await pg.click('#runBtn'); await pg.wait_for_timeout(150)
         check(await ls(pg, 'skyTalk') is False and not await pg.evaluate("document.querySelector('#skybubble').classList.contains('on')"), "Sky's speech bubbles off -> no bubble")
         await pg.click('#setBtn'); await pg.click('#setTalk'); await pg.click('#setSky'); await pg.keyboard.press('Escape')
-        check(await ls(pg, 'skyShow') is False and not await pg.is_visible('#skydesk'), 'Show Sky off -> strip gone')
+        check(await ls(pg, 'skyShow') is False and not await pg.is_visible('#skynook'), 'Show Sky off -> nook gone')
         await pg.click('#setBtn'); await pg.click('#setSky'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
-        check(await pg.is_visible('#skydesk .sky-c'), 'Show Sky on -> back')
+        check(await pg.is_visible('#skynook .sky-c'), 'Show Sky on -> back')
         check(errs == [], f'practice: no page errors {errs}')
         await pg.context.close()
 
@@ -165,13 +158,12 @@ async def main():
         # ---------- phone ----------
         pg, errs = await page(b, 390, 844)
         await fresh(pg)
-        sb = await pg.locator('#skydesk').bounding_box()
-        check(100 <= sb['height'] <= 120, f'phone strip compact ({sb["height"]}px)')
-        check(await pg.evaluate("getComputedStyle(document.querySelector('#skydesk')).backgroundImage.split('url(').length - 1") == 1, 'phone: desk clutter art dropped (lights only)')
+        sb = await pg.locator('#skynook').bounding_box()
+        check(56 <= sb['height'] <= 80, f'phone nook compact ({sb["height"]}px)')
         await cm_set(pg, D1); await pg.click('#checkBtn'); await pg.wait_for_timeout(200)
         check(await state(pg) == 'celebrate', 'phone: celebrate on correct check')
-        bb = await pg.locator('#skybubble').bounding_box(); sb = await pg.locator('#skydesk').bounding_box()
-        check(bb['x'] >= sb['x'] and bb['x'] + bb['width'] <= sb['x'] + sb['width'] + 1, 'phone: bubble inside the strip')
+        bb = await pg.locator('#skybubble').bounding_box(); sb = await pg.locator('#skynook').bounding_box()
+        check(bb['x'] >= sb['x'] - 1 and bb['x'] + bb['width'] <= sb['x'] + sb['width'] + 1, 'phone: bubble inside the nook')
         sw = await pg.evaluate('document.documentElement.scrollWidth')
         check(sw <= 390, f'phone practice: no horizontal scroll ({sw})')
         await pg.evaluate("location.hash='home'"); await pg.wait_for_selector('#home .hcard'); await pg.wait_for_timeout(200)
