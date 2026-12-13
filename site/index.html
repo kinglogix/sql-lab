@@ -416,7 +416,7 @@ li.CodeMirror-hint-active{background:var(--sky);color:var(--onprimary)}
 :root.theme-dark{ --bg:#111113; --side:#151517; --card:#1a1a1d; --panel:#18181b; --panel2:#232326; --line:#2e2e33; --fg:#f4f4f5; --muted:#a1a1aa; --sky:#f4f4f5; --onprimary:#111113; --pink:#ff7a59; --pinktext:#ff9a80; --ok:#4ade80; --warn:#facc15; --code:#0c0c0e; --codefg:#e4e4e7; --okbg:rgba(74,222,128,.08); --badbg:rgba(255,122,89,.08); --rowline:#232326; --hover:#1f1f23; --scrim:rgba(0,0,0,.6); --shadow:rgba(0,0,0,.5); --shadow2:rgba(0,0,0,.6); --kw:#93c5fd; --str:#fbbf24; --num:#c4b5fd; --selection:#3f3f46; color-scheme:dark }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5}
 button{font:inherit;color:inherit;cursor:pointer}
 code,pre,textarea,.mono{font-family:var(--mono)}
 .app{--railw:var(--railset,270px);--rhw:7px;--dhw:0px;--dw:0px;display:grid;grid-template-columns:var(--railw) var(--rhw) minmax(0,1fr) var(--dhw) var(--dw);grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh}
@@ -747,6 +747,7 @@ main.wu .pager{visibility:hidden}
   .hcard{padding:16px}
   .hls{grid-template-columns:minmax(0,1fr)}
   button.brand{font-size:15px}
+  .wustrip .wsub{display:none}
   .bnav button{font-size:11px}
 }
 </style>
@@ -1057,7 +1058,7 @@ function openWu(){ openEx(wu.ids[wu.i], {wu:true}); renderWuStrip(); }
 function renderWuStrip(){
   const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu; if (!wu) return; s.textContent = '';
   const dots = el('span',{class:'wdots','aria-hidden':'true'}); wu.ids.forEach((id, i) => dots.append(el('i',{class: wu.res[i] || (i===wu.i ? 'cur' : '')})));
-  s.append(el('span',{}, el('b',{text:`Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub',text:' · from memory',style:'display:inline'})), dots,
+  s.append(el('span',{}, el('b',{text:`Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub wsub',text:' · from memory',style:'display:inline'})), dots,
     el('button',{class:'btn',text:'Skip',onclick:()=>wuNext('skip')}), el('button',{class:'btn ghost',text:'Exit',onclick:()=>endWarmup(true)}));
 }
 function wuPass(){ if (!wu) return null; const id = wu.ids[wu.i]; if (wu.res[wu.i] === 'pass') return review[id]; wu.res[wu.i] = 'pass'; const r = recordReview(id); renderWuStrip(); return r; }
@@ -1628,8 +1629,8 @@ let switching = null;
 function updateBrand(){ $('#dsName').textContent = ' · ' + dsShort(); document.title = `SQL Lab · ${dsShort()}`; $('#brandBtn').title = `Home · ${dsMeta().title}`; }
 
 /* ---------- views (#home / #practice) ---------- */
-let view = 'home';
-function go(v){ if (('#' + v) === location.hash) showView(v); else location.hash = v; }
+let view = null;
+function go(v){ showView(v); if (location.hash !== '#' + v) location.hash = v; }
 function showView(v){
   view = v === 'practice' ? 'practice' : 'home';
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice');
@@ -1637,7 +1638,7 @@ function showView(v){
   if (view === 'home') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('home'); renderHome(); $('#home').scrollTop = 0; }
   else { if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice'); if (cm) setTimeout(() => cm.refresh(), 0); }
 }
-function routeFromHash(){ const h = location.hash.replace(/^#/, ''); showView(h === 'practice' ? 'practice' : 'home'); }
+function routeFromHash(){ const v = location.hash === '#practice' ? 'practice' : 'home'; if (v !== view) showView(v); }
 function firstOpen(lessonId){ const exs = allExercises().filter(e => e.lesson === lessonId); const e = exs.find(x => progress[x.id] !== 'done') || exs[0]; if (e) { openEx(e.id); go('practice'); } }
 const ICON = {
   notes:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>',
@@ -1674,13 +1675,13 @@ function renderHome(){
   warm.append(el('h2',{text:'Daily warm-up'}));
   if (due.length) {
     warm.append(el('div',{class:'wbig'}, el('b',{id:'dueCount',text:String(due.length)}), el('span',{text:`question${due.length>1?'s':''} due today`})));
-    warm.append(el('p',{class:'hsub',text:`Rewrite them from memory in a blank editor. Today's set is ${Math.min(5, due.length)}.`}));
+    warm.append(el('p',{class:'hsub',text:`Rewrite ${due.length>1?'them':'it'} from memory in a blank editor.${due.length > 5 ? ` Today's set is the oldest 5.` : ''}`}));
     warm.append(el('button',{class:'btn primary',id:'wuBtn',text: wu ? 'Restart warm-up' : 'Start warm-up',onclick:startWarmup}));
   } else {
     warm.append(el('div',{class:'wbig'}, el('b',{id:'dueCount',text:'0'}), el('span',{text:'due today'})));
-    warm.append(el('p',{class:'hsub',id:'wuNone',text: nd ? `Nothing due — next one on ${niceDay(nd)}.` : 'Nothing due yet. Solve a question and it comes back here two days later.'}));
+    warm.append(el('p',{class:'hsub',id:'wuNone',text: nd ? `Nothing due — next one ${niceDay(nd)==='tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}.` : 'Nothing due yet. Solve a question and it comes back here two days later.'}));
   }
-  if (inRot) warm.append(el('p',{class:'hsub',style:'margin-top:auto;padding-top:8px',text:`${inRot} question${inRot>1?'s':''} in rotation · spaced 2 → 5 → 12 → 30 → 60 days`}));
+  if (inRot) warm.append(el('p',{class:'hsub',style:'margin-top:auto;padding-top:8px',text:`${inRot} in rotation · reviews after 2, 5, 12, 30, 60 days`}));
   grid.append(warm);
   // Lessons
   const less = el('section',{class:'hcard less','aria-label':'Lessons'});
@@ -1708,7 +1709,7 @@ function renderHome(){
     let st;
     if (on) st = `${solved} of ${all.length} solved`;
     else if (switching === d.id) st = 'Loading…';
-    else if (soon) st = 'Coming soon';
+    else if (soon) st = 'Not available yet';
     else if (info.status === 'ok') { const p = dget('progress', {}, d.id); const n = Object.values(p).filter(v => v==='done').length; st = `${n} of ${info.q.exercises.length} solved · tap to switch`; }
     else st = 'Checking…';
     list.append(el('button',{class:'dsi'+(on?' on':''),'data-ds':d.id,disabled: soon || (info.status==='loading' && !on),'aria-pressed':on?'true':'false',onclick:()=>switchDataset(d.id)},

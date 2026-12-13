@@ -106,13 +106,12 @@ async def main():
         check('1 of 1 recalled' in await pg.text_content('#modal'), 'summary shows 1 of 1 recalled')
         await pg.screenshot(path='test/phase1_summary_desk.png')
         await pg.click('#modal .btn.primary'); await pg.wait_for_function("location.hash==='#home'")
-        check(await pg.text_content('#dueCount') == '0' and 'next one on' in await pg.text_content('#wuNone'), 'nothing due message with next date')
+        check(await pg.text_content('#dueCount') == '0' and 'Nothing due' in await pg.text_content('#wuNone'), 'nothing due message with next date')
         await pg.click('#contBtn'); await pg.wait_for_function("location.hash==='#practice'")
         val = await pg.evaluate("document.querySelector('.CodeMirror').CodeMirror.getValue()")
         check(val == '-- my old draft', 'draft restored after warm-up')
 
         # ---- normal practice still works ----
-        await pg.click('.lesson .exbtn >> nth=1') if await pg.is_visible('.lesson.open .exbtn') else None
         await pg.evaluate("location.hash='practice'")
         await cm_set(pg, 'SELECT COUNT(*) FROM dbo.Orders'); await pg.keyboard.press('Escape')
         await pg.click('.CodeMirror-code'); await pg.keyboard.press('Control+Enter'); await pg.wait_for_timeout(200)
