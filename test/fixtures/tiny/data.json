@@ -1,0 +1,2 @@
+{"Accounts": {"columns": ["AcctID","Name","Region","Balance"], "types": ["INTEGER","TEXT","TEXT","REAL"],
+  "rows": [[1,"Acme","West",1200.5],[2,"Birch","East",300.0],[3,"Cobalt","West",50.25],[4,"Dune","North",0.0]]}}

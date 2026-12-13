@@ -1,0 +1,1652 @@
+<title>SQL Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* BASICS */
+
+.CodeMirror {
+  /* Set height, width, borders, and global font properties here */
+  font-family: monospace;
+  height: 300px;
+  color: black;
+  direction: ltr;
+}
+
+/* PADDING */
+
+.CodeMirror-lines {
+  padding: 4px 0; /* Vertical padding around content */
+}
+.CodeMirror pre.CodeMirror-line,
+.CodeMirror pre.CodeMirror-line-like {
+  padding: 0 4px; /* Horizontal padding of content */
+}
+
+.CodeMirror-scrollbar-filler, .CodeMirror-gutter-filler {
+  background-color: white; /* The little square between H and V scrollbars */
+}
+
+/* GUTTER */
+
+.CodeMirror-gutters {
+  border-right: 1px solid #ddd;
+  background-color: #f7f7f7;
+  white-space: nowrap;
+}
+.CodeMirror-linenumbers {}
+.CodeMirror-linenumber {
+  padding: 0 3px 0 5px;
+  min-width: 20px;
+  text-align: right;
+  color: #999;
+  white-space: nowrap;
+}
+
+.CodeMirror-guttermarker { color: black; }
+.CodeMirror-guttermarker-subtle { color: #999; }
+
+/* CURSOR */
+
+.CodeMirror-cursor {
+  border-left: 1px solid black;
+  border-right: none;
+  width: 0;
+}
+/* Shown when moving in bi-directional text */
+.CodeMirror div.CodeMirror-secondarycursor {
+  border-left: 1px solid silver;
+}
+.cm-fat-cursor .CodeMirror-cursor {
+  width: auto;
+  border: 0 !important;
+  background: #7e7;
+}
+.cm-fat-cursor div.CodeMirror-cursors {
+  z-index: 1;
+}
+.cm-fat-cursor .CodeMirror-line::selection,
+.cm-fat-cursor .CodeMirror-line > span::selection, 
+.cm-fat-cursor .CodeMirror-line > span > span::selection { background: transparent; }
+.cm-fat-cursor .CodeMirror-line::-moz-selection,
+.cm-fat-cursor .CodeMirror-line > span::-moz-selection,
+.cm-fat-cursor .CodeMirror-line > span > span::-moz-selection { background: transparent; }
+.cm-fat-cursor { caret-color: transparent; }
+@-moz-keyframes blink {
+  0% {}
+  50% { background-color: transparent; }
+  100% {}
+}
+@-webkit-keyframes blink {
+  0% {}
+  50% { background-color: transparent; }
+  100% {}
+}
+@keyframes blink {
+  0% {}
+  50% { background-color: transparent; }
+  100% {}
+}
+
+/* Can style cursor different in overwrite (non-insert) mode */
+.CodeMirror-overwrite .CodeMirror-cursor {}
+
+.cm-tab { display: inline-block; text-decoration: inherit; }
+
+.CodeMirror-rulers {
+  position: absolute;
+  left: 0; right: 0; top: -50px; bottom: 0;
+  overflow: hidden;
+}
+.CodeMirror-ruler {
+  border-left: 1px solid #ccc;
+  top: 0; bottom: 0;
+  position: absolute;
+}
+
+/* DEFAULT THEME */
+
+.cm-s-default .cm-header {color: blue;}
+.cm-s-default .cm-quote {color: #090;}
+.cm-negative {color: #d44;}
+.cm-positive {color: #292;}
+.cm-header, .cm-strong {font-weight: bold;}
+.cm-em {font-style: italic;}
+.cm-link {text-decoration: underline;}
+.cm-strikethrough {text-decoration: line-through;}
+
+.cm-s-default .cm-keyword {color: #708;}
+.cm-s-default .cm-atom {color: #219;}
+.cm-s-default .cm-number {color: #164;}
+.cm-s-default .cm-def {color: #00f;}
+.cm-s-default .cm-variable,
+.cm-s-default .cm-punctuation,
+.cm-s-default .cm-property,
+.cm-s-default .cm-operator {}
+.cm-s-default .cm-variable-2 {color: #05a;}
+.cm-s-default .cm-variable-3, .cm-s-default .cm-type {color: #085;}
+.cm-s-default .cm-comment {color: #a50;}
+.cm-s-default .cm-string {color: #a11;}
+.cm-s-default .cm-string-2 {color: #f50;}
+.cm-s-default .cm-meta {color: #555;}
+.cm-s-default .cm-qualifier {color: #555;}
+.cm-s-default .cm-builtin {color: #30a;}
+.cm-s-default .cm-bracket {color: #997;}
+.cm-s-default .cm-tag {color: #170;}
+.cm-s-default .cm-attribute {color: #00c;}
+.cm-s-default .cm-hr {color: #999;}
+.cm-s-default .cm-link {color: #00c;}
+
+.cm-s-default .cm-error {color: #f00;}
+.cm-invalidchar {color: #f00;}
+
+.CodeMirror-composing { border-bottom: 2px solid; }
+
+/* Default styles for common addons */
+
+div.CodeMirror span.CodeMirror-matchingbracket {color: #0b0;}
+div.CodeMirror span.CodeMirror-nonmatchingbracket {color: #a22;}
+.CodeMirror-matchingtag { background: rgba(255, 150, 0, .3); }
+.CodeMirror-activeline-background {background: #e8f2ff;}
+
+/* STOP */
+
+/* The rest of this file contains styles related to the mechanics of
+   the editor. You probably shouldn't touch them. */
+
+.CodeMirror {
+  position: relative;
+  overflow: hidden;
+  background: white;
+}
+
+.CodeMirror-scroll {
+  overflow: scroll !important; /* Things will break if this is overridden */
+  /* 50px is the magic margin used to hide the element's real scrollbars */
+  /* See overflow: hidden in .CodeMirror */
+  margin-bottom: -50px; margin-right: -50px;
+  padding-bottom: 50px;
+  height: 100%;
+  outline: none; /* Prevent dragging from highlighting the element */
+  position: relative;
+  z-index: 0;
+}
+.CodeMirror-sizer {
+  position: relative;
+  border-right: 50px solid transparent;
+}
+
+/* The fake, visible scrollbars. Used to force redraw during scrolling
+   before actual scrolling happens, thus preventing shaking and
+   flickering artifacts. */
+.CodeMirror-vscrollbar, .CodeMirror-hscrollbar, .CodeMirror-scrollbar-filler, .CodeMirror-gutter-filler {
+  position: absolute;
+  z-index: 6;
+  display: none;
+  outline: none;
+}
+.CodeMirror-vscrollbar {
+  right: 0; top: 0;
+  overflow-x: hidden;
+  overflow-y: scroll;
+}
+.CodeMirror-hscrollbar {
+  bottom: 0; left: 0;
+  overflow-y: hidden;
+  overflow-x: scroll;
+}
+.CodeMirror-scrollbar-filler {
+  right: 0; bottom: 0;
+}
+.CodeMirror-gutter-filler {
+  left: 0; bottom: 0;
+}
+
+.CodeMirror-gutters {
+  position: absolute; left: 0; top: 0;
+  min-height: 100%;
+  z-index: 3;
+}
+.CodeMirror-gutter {
+  white-space: normal;
+  height: 100%;
+  display: inline-block;
+  vertical-align: top;
+  margin-bottom: -50px;
+}
+.CodeMirror-gutter-wrapper {
+  position: absolute;
+  z-index: 4;
+  background: none !important;
+  border: none !important;
+}
+.CodeMirror-gutter-background {
+  position: absolute;
+  top: 0; bottom: 0;
+  z-index: 4;
+}
+.CodeMirror-gutter-elt {
+  position: absolute;
+  cursor: default;
+  z-index: 4;
+}
+.CodeMirror-gutter-wrapper ::selection { background-color: transparent }
+.CodeMirror-gutter-wrapper ::-moz-selection { background-color: transparent }
+
+.CodeMirror-lines {
+  cursor: text;
+  min-height: 1px; /* prevents collapsing before first draw */
+}
+.CodeMirror pre.CodeMirror-line,
+.CodeMirror pre.CodeMirror-line-like {
+  /* Reset some styles that the rest of the page might have set */
+  -moz-border-radius: 0; -webkit-border-radius: 0; border-radius: 0;
+  border-width: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  margin: 0;
+  white-space: pre;
+  word-wrap: normal;
+  line-height: inherit;
+  color: inherit;
+  z-index: 2;
+  position: relative;
+  overflow: visible;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-variant-ligatures: contextual;
+  font-variant-ligatures: contextual;
+}
+.CodeMirror-wrap pre.CodeMirror-line,
+.CodeMirror-wrap pre.CodeMirror-line-like {
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  word-break: normal;
+}
+
+.CodeMirror-linebackground {
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  z-index: 0;
+}
+
+.CodeMirror-linewidget {
+  position: relative;
+  z-index: 2;
+  padding: 0.1px; /* Force widget margins to stay inside of the container */
+}
+
+.CodeMirror-widget {}
+
+.CodeMirror-rtl pre { direction: rtl; }
+
+.CodeMirror-code {
+  outline: none;
+}
+
+/* Force content-box sizing for the elements where we expect it */
+.CodeMirror-scroll,
+.CodeMirror-sizer,
+.CodeMirror-gutter,
+.CodeMirror-gutters,
+.CodeMirror-linenumber {
+  -moz-box-sizing: content-box;
+  box-sizing: content-box;
+}
+
+.CodeMirror-measure {
+  position: absolute;
+  width: 100%;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.CodeMirror-cursor {
+  position: absolute;
+  pointer-events: none;
+}
+.CodeMirror-measure pre { position: static; }
+
+div.CodeMirror-cursors {
+  visibility: hidden;
+  position: relative;
+  z-index: 3;
+}
+div.CodeMirror-dragcursors {
+  visibility: visible;
+}
+
+.CodeMirror-focused div.CodeMirror-cursors {
+  visibility: visible;
+}
+
+.CodeMirror-selected { background: #d9d9d9; }
+.CodeMirror-focused .CodeMirror-selected { background: #d7d4f0; }
+.CodeMirror-crosshair { cursor: crosshair; }
+.CodeMirror-line::selection, .CodeMirror-line > span::selection, .CodeMirror-line > span > span::selection { background: #d7d4f0; }
+.CodeMirror-line::-moz-selection, .CodeMirror-line > span::-moz-selection, .CodeMirror-line > span > span::-moz-selection { background: #d7d4f0; }
+
+.cm-searching {
+  background-color: #ffa;
+  background-color: rgba(255, 255, 0, .4);
+}
+
+/* Used to force a border model for a node */
+.cm-force-border { padding-right: .1px; }
+
+@media print {
+  /* Hide the cursor when printing */
+  .CodeMirror div.CodeMirror-cursors {
+    visibility: hidden;
+  }
+}
+
+/* See issue #2901 */
+.cm-tab-wrap-hack:after { content: ''; }
+
+/* Help users use markselection to safely style text background */
+span.CodeMirror-selectedtext { background: none; }
+.CodeMirror-hints {
+  position: absolute;
+  z-index: 10;
+  overflow: hidden;
+  list-style: none;
+
+  margin: 0;
+  padding: 2px;
+
+  -webkit-box-shadow: 2px 3px 5px rgba(0,0,0,.2);
+  -moz-box-shadow: 2px 3px 5px rgba(0,0,0,.2);
+  box-shadow: 2px 3px 5px rgba(0,0,0,.2);
+  border-radius: 3px;
+  border: 1px solid silver;
+
+  background: white;
+  font-size: 90%;
+  font-family: monospace;
+
+  max-height: 20em;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.CodeMirror-hint {
+  margin: 0;
+  padding: 0 4px;
+  border-radius: 2px;
+  white-space: pre;
+  color: black;
+  cursor: pointer;
+}
+
+li.CodeMirror-hint-active {
+  background: #08f;
+  color: white;
+}
+
+.editor-wrap .CodeMirror{height:clamp(220px,38vh,440px);background:var(--code);color:var(--codefg);font-family:var(--mono);font-size:14px;line-height:1.6}
+.editor-wrap .CodeMirror-lines{padding:12px 0}
+.editor-wrap .CodeMirror pre.CodeMirror-line,.editor-wrap .CodeMirror pre.CodeMirror-line-like{padding:0 14px}
+.editor-wrap .CodeMirror-gutters{background:var(--code);border-right:1px solid var(--line)}
+.editor-wrap .CodeMirror-linenumber{color:var(--muted);opacity:.7;padding:0 8px 0 6px}
+.editor-wrap .CodeMirror-cursor{border-left:2px solid var(--fg)}
+.editor-wrap .CodeMirror-selected,.editor-wrap .CodeMirror-focused .CodeMirror-selected{background:var(--selection)}
+.cm-s-default .cm-keyword{color:var(--kw);font-weight:500}
+.cm-s-default .cm-builtin,.cm-s-default .cm-type,.cm-s-default .cm-atom{color:var(--kw)}
+.cm-s-default .cm-string{color:var(--str)}
+.cm-s-default .cm-number{color:var(--num)}
+.cm-s-default .cm-comment{color:var(--muted);font-style:italic}
+.cm-s-default .cm-operator{color:var(--fg)}
+.cm-s-default .cm-variable-2{color:var(--fg)}
+.cm-s-default .cm-bracket{color:var(--muted)}
+.editor-wrap div.CodeMirror span.CodeMirror-matchingbracket{color:var(--pinktext);background:var(--badbg)}
+.CodeMirror-hints{font-family:var(--mono);font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px var(--shadow);padding:4px;max-height:16em;z-index:60}
+.CodeMirror-hint{color:var(--fg);padding:4px 10px;border-radius:5px;display:flex;gap:14px;justify-content:space-between;white-space:pre}
+li.CodeMirror-hint-active{background:var(--sky);color:var(--onprimary)}
+.CodeMirror-hint .k{font-size:11px;opacity:.6;font-family:var(--sans)}
+:root{
+  --bg:#f2f1ed; --side:#e8e6e1; --card:#faf9f6; --panel:#ebe9e4; --panel2:#e3e1db; --line:#d9d6cf; --fg:#2b2a27; --muted:#6e6b64; --sky:#2b2a27; --onprimary:#faf9f6; --pink:#f2542d; --pinktext:#c2410c; --ok:#15803d; --warn:#ca8a04; --code:#f7f6f2; --codefg:#2b2a27; --okbg:#f0fdf4; --badbg:#fff4f0; --rowline:#e8e6e0; --hover:#e7e5df; --scrim:rgba(24,24,27,.35); --shadow:rgba(43,42,39,.08); --shadow2:rgba(43,42,39,.18); --kw:#1d4ed8; --str:#b45309; --num:#7c3aed; --selection:#dcd9d1;
+  --sans:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+:root.theme-dark{ --bg:#111113; --side:#151517; --card:#1a1a1d; --panel:#18181b; --panel2:#232326; --line:#2e2e33; --fg:#f4f4f5; --muted:#a1a1aa; --sky:#f4f4f5; --onprimary:#111113; --pink:#ff7a59; --pinktext:#ff9a80; --ok:#4ade80; --warn:#facc15; --code:#0c0c0e; --codefg:#e4e4e7; --okbg:rgba(74,222,128,.08); --badbg:rgba(255,122,89,.08); --rowline:#232326; --hover:#1f1f23; --scrim:rgba(0,0,0,.6); --shadow:rgba(0,0,0,.5); --shadow2:rgba(0,0,0,.6); --kw:#93c5fd; --str:#fbbf24; --num:#c4b5fd; --selection:#3f3f46; color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer}
+code,pre,textarea,.mono{font-family:var(--mono)}
+.app{--railw:var(--railset,270px);--rhw:7px;--dhw:0px;--dw:0px;display:grid;grid-template-columns:var(--railw) var(--rhw) minmax(0,1fr) var(--dhw) var(--dw);grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh}
+.app.drawer-open{--dhw:7px;--dw:var(--dwidth,380px)}
+.app.rail-collapsed{--railw:0px;--rhw:0px}
+.app.rail-collapsed nav.rail,.app.rail-collapsed #rh{display:none}
+nav.rail{grid-column:1;grid-row:2} #rh{grid-column:2;grid-row:2} main{grid-column:3;grid-row:2} #dh{grid-column:4;grid-row:2} aside.drawer{grid-column:5;grid-row:2}
+.resizer{cursor:col-resize;position:relative;touch-action:none;background:var(--bg)}
+.resizer::before{content:"";position:absolute;top:0;bottom:0;left:3px;width:1px;background:var(--line);transition:background .15s,width .15s,left .15s}
+.resizer:hover::before,.resizer.drag::before{background:var(--pink);width:3px;left:2px}
+#dh{display:none} .app.drawer-open #dh{display:block}
+body.dragging{cursor:col-resize;user-select:none}
+body.dragging .CodeMirror{pointer-events:none}
+header{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line)}
+.brand{font-weight:700;letter-spacing:.01em;font-size:17px;display:flex;align-items:center;gap:8px}
+.brand .logo{width:28px;height:28px;flex:none;display:block}
+.brand small{color:var(--muted);font-weight:500;font-size:13px}
+header .sp{flex:1}
+.prog{font-size:13px;color:var(--muted)}
+.prog b{color:var(--fg)}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:14px;line-height:1.2;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--sky);color:var(--onprimary);border-color:var(--sky);font-weight:600}
+.btn.pink{background:var(--badbg);border-color:var(--pink);color:var(--pinktext)}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+.icon-only{display:none}
+.short{display:none}
+/* rail */
+nav.rail{overflow:auto;background:var(--side);padding:12px 10px 40px max(10px,env(safe-area-inset-left,0px))}
+.mod{margin-bottom:14px}
+.mod h3{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:8px 8px 6px;font-weight:600}
+.lesson>button{width:100%;text-align:left;background:none;border:0;padding:6px 8px;border-radius:6px;display:flex;gap:8px;align-items:center;font-size:14px}
+.lesson>button:hover{background:var(--panel2)}
+.lesson>button .cnt{margin-left:auto;font-size:12px;color:var(--muted)}
+.lesson.open>button{font-weight:600}
+.exlist{display:none;padding:2px 0 6px 14px}
+.lesson.open .exlist{display:block}
+.exbtn{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--muted)}
+.exbtn:hover{background:var(--panel2);color:var(--fg)}
+.exbtn.cur{background:var(--card);box-shadow:0 1px 2px var(--shadow);color:var(--fg);font-weight:500}
+.exbtn .st{flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--muted);margin-top:6px}
+.exbtn .st.tried{border-color:var(--warn)}
+.exbtn .st.done{background:var(--ok);border-color:var(--ok)}
+.exbtn .t{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* main */
+main{overflow:auto;padding:18px 22px 60px;min-width:0}
+.qcard{background:var(--card);box-shadow:0 1px 2px var(--shadow);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.qmeta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:6px}
+.qmeta .id{font-family:var(--mono);color:var(--pinktext);font-weight:500}
+.qprompt{font-size:17px;font-weight:500;margin:0 0 10px;text-wrap:pretty;white-space:pre-line}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chips .lbl{font-size:12px;color:var(--muted);margin-right:2px}
+.chip{font-family:var(--mono);font-size:12px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--fg)}
+button.chip:hover{border-color:var(--muted)}
+.qactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.reveal{margin-top:10px;font-size:14px;border-left:3px solid var(--muted);padding:6px 12px;background:var(--panel);border-radius:0 6px 6px 0}
+.reveal.check{border-color:var(--ok)}
+.reveal.note{border-color:var(--warn)}
+.editor-wrap{margin-top:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--code)}
+.edbar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.edbar .kbd{font-size:12px;color:var(--muted);margin-right:auto;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edbar{flex-wrap:nowrap}
+textarea#sql{display:block;width:100%;min-height:220px;resize:vertical;background:var(--code);color:var(--codefg);border:0;outline:0;padding:14px 16px;font-size:14px;line-height:1.6;tab-size:4;white-space:pre;overflow:auto}
+.status{margin-top:12px;font-size:14px;padding:10px 14px;border-radius:8px;display:none}
+.status.show{display:block}
+.status.pass{background:var(--okbg);border:1px solid var(--ok)}
+.status.fail{background:var(--badbg);border:1px solid var(--pink)}
+.status.err{background:var(--badbg);border:1px solid var(--pink);font-family:var(--mono);font-size:13px;white-space:pre-wrap}
+.status.info{background:var(--panel);color:var(--muted);border:1px solid var(--line)}
+.tabs{display:flex;gap:4px;margin-top:16px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{background:none;border:0;padding:8px 12px;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tab.on{color:var(--fg);border-bottom-color:var(--sky)}
+.tabpane{padding-top:10px;min-width:0}
+.gridmeta{font-size:12px;color:var(--muted);margin-bottom:6px}
+.gridwrap{overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table.grid{border-collapse:collapse;font-family:var(--mono);font-size:12.5px;width:max-content;min-width:100%}
+.grid th{position:sticky;top:0;background:var(--panel);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);font-weight:500;color:var(--fg)}
+.grid td{padding:5px 10px;border-bottom:1px solid var(--rowline);white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.grid td.num{text-align:right}
+.grid td.null{color:var(--muted);font-style:italic}
+.grid tr:hover td{background:var(--hover)}
+pre.code{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;font-size:13px;line-height:1.55;margin:8px 0;white-space:pre}
+.empty{color:var(--muted);font-size:14px;padding:16px 0}
+/* drawer */
+aside.drawer{display:none;flex-direction:column;min-height:0;min-width:0;background:var(--side)}
+.dtabs{display:flex;border-bottom:1px solid var(--line);padding:0 8px;align-items:center}
+.dtabs .tab{flex:1}
+.app.drawer-open aside.drawer{display:flex}
+.dclose{margin-left:auto;padding:5px 9px}
+.dtabs .tab{flex:0 0 auto}
+.togg.on{background:var(--sky);color:var(--onprimary);border-color:var(--sky)}
+.hicon{display:inline-flex;align-items:center;gap:6px}
+.hicon svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+#railToggle{padding:7px 8px}
+.fab{position:fixed;right:max(22px,env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:56;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 18px 12px 15px;background:var(--sky);color:var(--onprimary);font-weight:600;font-size:14.5px;box-shadow:0 10px 30px var(--shadow2),0 2px 6px var(--shadow)}
+.fab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fab .dotp{width:7px;height:7px;border-radius:50%;background:var(--pink);margin-left:-2px}
+.fab:hover{transform:translateY(-1px)}
+.tutor{position:fixed;right:max(22px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(430px,calc(100vw - 32px));height:min(660px,calc(100dvh - 120px));z-index:55;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px var(--shadow2);display:flex;flex-direction:column;overflow:hidden}
+.thead{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.thead .ttl{font-weight:600;font-size:15px;display:flex;flex-direction:column;line-height:1.25}
+.thead .ttl small{font-weight:400;font-size:12px;color:var(--muted)}
+.thead .iconbtn{margin-left:auto}
+.tbody{flex:1;overflow:auto;padding:14px 16px 20px;min-height:0}
+main{padding-bottom:96px}
+.dbody{flex:1;overflow:auto;padding:14px 16px 30px max(16px,env(safe-area-inset-right,0px));min-height:0}
+.notes h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.notes p,.notes li{font-size:14px}
+.notes ul{padding-left:18px;margin:6px 0}
+.notes code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12.5px;color:var(--fg)}
+.notes pre code{background:none;padding:0;color:var(--codefg)}
+.notes strong{color:var(--fg)}
+.notesel{width:100%;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:14px}
+.tbl{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;overflow:hidden}
+.tbl summary{list-style:none;cursor:pointer;padding:8px 12px;display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:13px;background:var(--card)}
+.tbl summary::-webkit-details-marker{display:none}
+.tbl summary .n{margin-left:auto;color:var(--muted);font-size:11px;font-family:var(--sans)}
+.tbl summary .used{width:7px;height:7px;border-radius:50%;background:var(--pink)}
+.cols{padding:8px 12px;font-family:var(--mono);font-size:12px;display:grid;grid-template-columns:1fr auto;gap:2px 12px}
+.cols .ty{color:var(--muted)}
+.tbl .acts{padding:0 12px 10px;display:flex;gap:6px;flex-wrap:wrap}
+.tbl .acts .btn{padding:4px 9px;font-size:12px}
+.tbl .gridwrap{margin:0 12px 12px;max-height:260px}
+/* tutor */
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{font-size:14px;padding:10px 12px;border-radius:10px;max-width:100%;overflow-wrap:anywhere}
+.msg.user{background:var(--sky);color:var(--onprimary);align-self:flex-end;max-width:88%}
+.msg.ai{background:var(--card);border:1px solid var(--line)}
+.msg.ai pre{white-space:pre;overflow:auto}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.quick .btn{font-size:12.5px;padding:5px 10px}
+.composer{border-top:1px solid var(--line);padding:10px 12px max(10px,env(safe-area-inset-bottom,0px));display:flex;gap:8px}
+.composer textarea{flex:1;min-width:0;resize:none;height:64px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}
+.ai-off{font-size:13px;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:10px 12px}
+.gen{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.gen label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+.gen input,.gen select{width:100%;background:var(--code);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;font-size:14px;margin-bottom:8px}
+.row2{display:flex;gap:8px}
+.row2>*{flex:1;min-width:0}
+/* settings */
+.modal{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+.sheet h2{margin:0 0 4px;font-size:19px}
+.sheet p{color:var(--muted);font-size:14px;margin:0 0 14px}
+.course{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.course .c{font-size:13px;color:var(--muted);grid-column:1}
+.course select{grid-row:1/3;grid-column:2;background:var(--code);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;font-size:13px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--pink);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.boot{grid-column:1/-1;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.scrim{display:none}
+@media (max-width:1180px){
+  .app,.app.drawer-open{--railw:240px;--dhw:0px;--dw:0px}
+  .app.rail-collapsed{--railw:0px}
+  #dh{display:none!important}
+  aside.drawer{display:flex;visibility:hidden;position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);z-index:40;transform:translateX(100%);transition:transform .2s;padding-top:env(safe-area-inset-top,0px)}
+  aside.drawer.open{transform:none;visibility:visible;box-shadow:-20px 0 40px var(--shadow)}
+  .scrim.on{display:block;position:fixed;inset:0;background:var(--scrim);z-index:30}
+}
+@media (max-width:760px){
+  .app,.app.drawer-open,.app.rail-collapsed{grid-template-columns:minmax(0,1fr)}
+  nav.rail,main,aside.drawer{grid-column:1}
+  .resizer,#railToggle,.togg{display:none!important}
+  .app.rail-collapsed nav.rail{display:block}
+  .fab{display:none!important}
+  .tutor{top:0;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));width:100%;height:auto;border-radius:0;border:0;box-shadow:none;padding-top:env(safe-area-inset-top,0px)}
+  nav.rail{position:fixed;top:0;left:0;bottom:0;width:min(320px,88%);z-index:40;background:var(--side);transform:translateX(-100%);transition:transform .2s;padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  nav.rail.open{transform:none;box-shadow:20px 0 40px var(--shadow)}
+  main{padding:14px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}
+  .brand small,.prog{display:none}
+  .icon-only{display:inline-block}
+  .long{display:none}.short{display:inline}
+  header{gap:8px}
+  .brand{font-size:15px;min-width:0}
+  .qprompt{font-size:16px}
+}
+
+.returns{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 10px}
+.returns .lbl{font-size:12px;color:var(--muted);margin-right:2px}
+.rcol{font-family:var(--mono);font-size:12px;border:1px dashed var(--muted);border-radius:6px;padding:2px 8px;color:var(--fg);background:var(--card)}
+.returns .note{font-size:12px;color:var(--muted);margin-left:4px}
+.qtop{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.qtop .qmeta{margin:0}
+.qmeta .sep{opacity:.5}
+.pager{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.pager #qpos{margin-right:6px;font-variant-numeric:tabular-nums}
+.iconbtn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.iconbtn:hover{border-color:var(--muted)}
+.qfoot{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;margin-top:4px}
+.qfoot .links{display:flex;gap:16px;flex-wrap:wrap}
+.qfoot .qbtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+#doneBtn.isdone{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.link{background:none;border:0;padding:4px 0;font-size:13.5px;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.link:hover{color:var(--fg);text-decoration-color:var(--muted)}
+.results{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rhead{display:flex;align-items:center;gap:12px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--panel)}
+.seg{display:inline-flex;background:var(--panel2);border-radius:9px;padding:3px;gap:2px}
+.seg .tab{border:0;border-radius:7px;padding:6px 12px;font-size:13.5px;color:var(--muted);background:none}
+.seg .tab.on{background:var(--card);color:var(--fg);box-shadow:0 1px 2px var(--shadow);border-bottom-color:transparent}
+.rmeta{margin-left:auto;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.results .tabpane{padding:12px}
+.results .gridwrap{max-height:460px}
+.status.pass,.status.fail{display:none}
+.status.show.pass,.status.show.fail{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.status .nextq{margin-left:auto}
+.status.show.pass>span,.status.show.fail>span{flex:1 1 260px}
+.pbar{width:90px;height:6px;border-radius:99px;background:var(--panel2);overflow:hidden;display:inline-block}
+.pbar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.lesson>button{flex-wrap:wrap;row-gap:5px}
+.lesson .lbar{flex-basis:100%;height:3px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.lesson .lbar i{display:block;height:100%;background:var(--ok)}
+.exbtn .t{-webkit-line-clamp:1}
+.exbtn .eid{font-family:var(--mono);font-size:11.5px;opacity:.8;flex:none;min-width:30px}
+.notes pre.code{white-space:pre-wrap;overflow-wrap:anywhere}
+.grid th{background:var(--panel);color:var(--muted);font-weight:500;font-size:12px}
+.grid tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--panel) 45%,transparent)}
+@media (max-width:760px){ .pbar{display:none} .qfoot .qbtns{margin-left:0} .rmeta{margin-left:0;flex-basis:100%} }
+
+.bnav{display:none}
+@media (max-width:760px){
+  header #railBtn{display:none}
+  header{position:sticky;top:0;z-index:20;background:var(--bg)}
+  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--side);border-top:1px solid var(--line);padding:4px max(6px,env(safe-area-inset-right,0px)) max(4px,env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+  .bnav button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 4px;font-size:11.5px;color:var(--muted);border-radius:8px;min-height:48px}
+  .bnav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .bnav button.on{color:var(--fg);font-weight:600}
+  .bnav button.on svg{stroke:var(--pink)}
+  main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  nav.rail,aside.drawer{width:100%;bottom:calc(58px + env(safe-area-inset-bottom,0px));box-shadow:none!important;transition:transform .18s}
+  aside.drawer{top:0}
+  .scrim.on{display:none!important}
+  .dtabs{display:none}
+  .dbody{padding-top:calc(14px + env(safe-area-inset-top,0px))}
+  .qcard{padding:14px}
+  .qactions .btn{padding:9px 12px}
+  .edbar .kbd{display:none}
+  .edbar{justify-content:flex-end}
+  .edbar .btn{padding:9px 14px}
+  .editor-wrap .CodeMirror{height:clamp(180px,32vh,320px)}
+  .editor-wrap .CodeMirror{font-size:15px}
+  .gridwrap{max-height:55vh}
+  .composer textarea{font-size:16px}
+  .gen input,.gen select,.notesel{font-size:16px}
+}
+
+/* brand as home link */
+button.brand{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;font-size:17px;cursor:pointer;min-width:0;text-align:left}
+button.brand:focus-visible{outline:2px solid var(--pink);outline-offset:4px;border-radius:8px}
+.brand .bname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.brand .dsn{font-weight:500;color:var(--muted)}
+/* views */
+#home{grid-column:1/-1;grid-row:2;overflow:auto;min-width:0;padding:30px max(24px,env(safe-area-inset-right,0px)) 110px max(24px,env(safe-area-inset-left,0px))}
+.app:not(.v-home) #home{display:none}
+.app.v-home nav.rail,.app.v-home #rh,.app.v-home main,.app.v-home #dh,.app.v-home aside.drawer,.app.v-home #railToggle,.app.v-home #railBtn{display:none!important}
+.hwrap{max-width:1120px;margin:0 auto}
+.hhead{margin-bottom:22px}
+.hhead h1{font-size:26px;font-weight:600;letter-spacing:-.015em;margin:0 0 4px;line-height:1.2}
+.hhead p{color:var(--muted);margin:0;font-size:15px}
+.hgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-areas:"cont warm" "less side";gap:16px;align-items:start}
+.hside{grid-area:side;display:flex;flex-direction:column;gap:16px;min-width:0}
+.hcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;box-shadow:0 1px 2px var(--shadow);min-width:0}
+.hcard>h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:8px}
+.hcard>h2 .r{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;font-size:12.5px}
+.hcard.cont{grid-area:cont;display:flex;flex-direction:column;gap:12px;min-height:100%}
+.hcard.warm{grid-area:warm;display:flex;flex-direction:column;gap:6px;min-height:100%}
+.hcard.less{grid-area:less}
+.cmeta{font-size:13px;color:var(--muted)}
+.ctitle{font-size:18px;font-weight:500;line-height:1.4;text-wrap:pretty;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;white-space:pre-line}
+.ctitle .id{font-family:var(--mono);font-size:14px;color:var(--pinktext);margin-right:8px;font-weight:500}
+.cfoot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:auto}
+.cprog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);flex:1 1 200px;font-variant-numeric:tabular-nums}
+.cprog b{color:var(--fg)}
+.hbar{flex:1;height:6px;border-radius:99px;background:var(--panel2);overflow:hidden;min-width:60px}
+.hbar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.wbig{display:flex;align-items:baseline;gap:10px}
+.wbig b{font-size:40px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.wbig span{color:var(--muted);font-size:14px}
+.hsub{font-size:13px;color:var(--muted);margin:0}
+.warm .btn{align-self:flex-start;margin-top:8px}
+.hmod{margin-top:14px}
+.hmod:first-of-type{margin-top:0}
+.hmod h3{font-size:13px;font-weight:600;margin:0 0 6px;display:flex;gap:8px;align-items:baseline}
+.hmod h3 span{font-weight:400;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.hls{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px}
+.hl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:center;background:none;border:0;border-radius:8px;padding:7px 8px;text-align:left;font-size:14px;margin:0 -8px}
+.hl:hover{background:var(--hover)}
+.hl .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hl .n{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hl .hbar{grid-column:1/-1;height:3px}
+.hl.full .n{color:var(--ok)}
+.dsl{display:flex;flex-direction:column;gap:8px}
+.dsi{display:flex;flex-direction:column;gap:3px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:14px}
+.dsi:hover:not(:disabled){border-color:var(--muted)}
+.dsi.on{border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky);background:var(--card)}
+.dsi:disabled{cursor:default;opacity:.75}
+.dsi .t{font-weight:600;display:flex;align-items:center;gap:8px}
+.dsi .tag{font-size:12.5px;color:var(--muted);line-height:1.4}
+.dsi .st{font-size:12px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+.pill{font-size:11px;font-weight:600;border-radius:99px;padding:1px 8px;border:1px solid var(--line);color:var(--muted);background:var(--panel);margin-left:auto;white-space:nowrap}
+.pill.on{background:var(--sky);border-color:var(--sky);color:var(--onprimary)}
+.htools{display:flex;flex-direction:column;gap:8px}
+.htool{display:flex;gap:12px;align-items:center;text-align:left;background:none;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.htool:hover{border-color:var(--muted)}
+.htool svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--pinktext)}
+.htool small{display:block;color:var(--muted);font-size:12.5px}
+/* warm-up strip */
+.wustrip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px 8px 14px;margin-bottom:12px;font-size:13.5px}
+.wustrip b{font-weight:600}
+.wustrip .wdots{display:flex;gap:4px;margin-right:auto}
+.wustrip .wdots i{width:18px;height:4px;border-radius:99px;background:var(--line)}
+.wustrip .wdots i.pass{background:var(--ok)}
+.wustrip .wdots i.skip{background:var(--muted);opacity:.5}
+.wustrip .wdots i.cur{background:var(--pink)}
+.wustrip .btn{padding:5px 10px;font-size:13px}
+main.wu .pager{visibility:hidden}
+.wsum{list-style:none;padding:0;margin:0 0 6px;display:flex;flex-direction:column;gap:6px}
+.wsum li{display:flex;gap:10px;align-items:baseline;font-size:14px;border-top:1px solid var(--line);padding-top:6px}
+.wsum .id{font-family:var(--mono);font-size:12.5px;color:var(--pinktext);min-width:44px}
+.wsum .r{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.wsum .r.ok{color:var(--ok)}
+@media (max-width:900px){
+  .hgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"cont" "warm" "less" "side"}
+}
+@media (max-width:760px){
+  #home{padding:18px max(16px,env(safe-area-inset-right,0px)) calc(90px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  .hhead h1{font-size:22px}
+  .hcard{padding:16px}
+  .hls{grid-template-columns:minmax(0,1fr)}
+  button.brand{font-size:15px}
+  .bnav button{font-size:11px}
+}
+</style>
+
+<div class="app" id="app">
+  <header>
+    <button class="btn ghost icon-only" id="railBtn" aria-label="Lessons">☰</button>
+    <button class="btn ghost hicon" id="railToggle" aria-label="Hide or show the lesson list" title="Hide / show lessons"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
+    <button class="brand" id="brandBtn" title="Home" aria-label="Home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--sky)"/><path d="M10 8v16M10 16.5 20 8M13.5 13.6 21 24" stroke="var(--onprimary)" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="23.5" cy="23.5" r="3" fill="var(--pink)"/></svg><span class="bname">SQL Lab<span class="dsn" id="dsName"></span></span> <small>T-SQL practice</small></button>
+    <span class="sp"></span>
+    <span class="prog" id="prog"></span><span class="pbar" id="pbar" aria-hidden="true"><i></i></span>
+    <button class="btn ghost" id="themeBtn" aria-label="Switch light or dark" title="Light / dark"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+    <button class="btn ghost" id="setBtn">Courses</button>
+    <button class="btn togg hicon" id="notesBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Notes</button>
+    <button class="btn togg hicon" id="tablesBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/></svg>Tables</button>
+  </header>
+  <div class="boot" id="boot"><span class="spin"></span>Loading the practice database…</div>
+  <section id="home" aria-label="Home" hidden></section>
+  <nav class="rail" id="rail" hidden></nav>
+  <div class="resizer" id="rh" role="separator" aria-orientation="vertical" aria-label="Resize lesson list" title="Drag to resize · double-click to hide"></div>
+  <main id="main" hidden>
+    <div class="wustrip" id="wustrip" hidden></div>
+    <section class="qcard">
+      <div class="qtop">
+        <div class="qmeta"><span class="id" id="qid"></span><span class="sep">·</span><span id="qlesson"></span></div>
+        <div class="pager"><span id="qpos"></span><button class="iconbtn" id="prevBtn" aria-label="Previous question" title="Previous question"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="iconbtn" id="nextBtn" aria-label="Next question" title="Next question"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      </div>
+      <p class="qprompt" id="qprompt"></p>
+      <div class="returns" id="qreturns"></div>
+      <div class="qfoot">
+        <div class="chips" id="qtables"></div>
+        <div class="links"><button class="link" id="hintBtn">Show hint</button><button class="link" id="checkHintBtn">What a right answer looks like</button></div>
+        <span class="qbtns"><button class="btn" id="doneBtn" title="For concept questions, or when you're happy with your answer">Mark complete</button><button class="btn ai" id="similarBtn" hidden>Similar question</button></span>
+      </div>
+      <div id="reveals"></div>
+    </section>
+
+    <div class="editor-wrap">
+      <div class="edbar">
+        <span class="kbd">Alt + X, F5 or Ctrl/⌘ + Enter runs · Ctrl + Space suggests</span>
+        <button class="btn ghost" id="resetBtn" title="Restore the starter text">Clear</button>
+        <button class="btn" id="runBtn">Run</button>
+        <button class="btn primary" id="checkBtn">Check answer</button>
+      </div>
+      <textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL editor"></textarea>
+    </div>
+    <div class="status" id="status"></div>
+
+    <section class="results">
+      <div class="rhead">
+        <div class="seg" role="tablist">
+          <button class="tab on" data-pane="yours">Your result</button>
+          <button class="tab" data-pane="expected">Expected output</button>
+          <button class="tab" data-pane="solution">Solution</button>
+        </div>
+        <span class="rmeta" id="rmeta"></span>
+      </div>
+      <div class="tabpane" id="pane"></div>
+    </section>
+  </main>
+  <div class="scrim" id="scrim"></div>
+  <div class="resizer" id="dh" role="separator" aria-orientation="vertical" aria-label="Resize side panel" title="Drag to resize"></div>
+  <aside class="drawer" id="drawer" hidden>
+    <div class="dtabs">
+      <button class="tab on" data-d="notes">Notes</button>
+      <button class="tab" data-d="tables">Tables</button>
+      <button class="btn ghost dclose" id="dclose" aria-label="Close panel" title="Close">✕</button>
+    </div>
+    <div class="dbody" id="dbody"></div>
+  </aside>
+</div>
+<nav class="bnav" id="bnav" aria-label="Sections">
+  <button data-b="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-b="lessons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Lessons</button>
+  <button data-b="practice" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12"/></svg>Practice</button>
+  <button data-b="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Notes</button>
+  <button data-b="tables"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/></svg>Tables</button>
+  <button data-b="tutor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9z"/><path d="M9 10h6M9 13h3"/></svg>Tutor</button>
+</nav>
+<section class="tutor" id="tutor" hidden aria-label="SQL tutor">
+  <div class="thead"><div class="ttl">SQL Tutor<small>Sees your question, your SQL and your result</small></div><button class="iconbtn" id="tclose" aria-label="Close tutor" title="Close">✕</button></div>
+  <div class="tbody" id="tbody"></div>
+  <div class="composer" id="composer" hidden>
+    <textarea id="ask" placeholder="Ask about this question, your SQL, or a concept…"></textarea>
+    <button class="btn primary" id="askBtn">Send</button>
+  </div>
+</section>
+<button class="fab" id="fab" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9z"/><path d="M9 10h6M9 13h3"/></svg>Ask tutor<span class="dotp"></span></button>
+<div class="modal" id="modal" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/sql/sql.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/hint/show-hint.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/edit/matchbrackets.js"></script>
+
+<script>
+/*ENGINE*/
+</script>
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const el = (tag, attrs={}, ...kids) => { const e=document.createElement(tag); for(const [k,v] of Object.entries(attrs)){ if(k==='class') e.className=v; else if(k==='text') e.textContent=v; else if(k.startsWith('on')) e.addEventListener(k.slice(2),v); else if(v!==false&&v!=null) e.setAttribute(k,v===true?'':v);} for(const k of kids){ if(k!=null) e.append(k);} return e; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try{ const v=localStorage.getItem('nwlab.'+k); return v==null?d:JSON.parse(v);}catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('nwlab.'+k, JSON.stringify(v)); }catch(e){} }
+};
+
+let SQL, DATA, Q, db, sample=null;
+if (store.get('theme','light')==='dark') document.documentElement.classList.add('theme-dark');
+/* Datasets. Per-dataset keys: Northwind keeps the original un-prefixed keys (nwlab.progress …);
+   any other dataset uses "<id>.<key>" (nwlab.credit.progress …). Theme, panel widths and the
+   chosen dataset ('dataset') are global. */
+let DS = [{id:'northwind', title:'Northwind Traders', tagline:'A small food-import company: orders, customers, products, shippers and employees.', data:'nw.json', questions:'questions.json'}];
+let dsId = store.get('dataset', 'northwind');
+const dsInfo = {};        // id -> {status:'ok'|'fail'|'loading', q, data}
+const dsKey = (k, id = dsId) => id === 'northwind' ? k : id + '.' + k;
+const dget = (k, d, id) => store.get(dsKey(k, id), d);
+const dset = (k, v) => store.set(dsKey(k), v);
+const dsMeta = (id = dsId) => DS.find(d => d.id === id) || DS[0];
+const dsShort = (m = dsMeta()) => m.short || (m.id === 'northwind' ? 'Northwind' : m.title);
+let progress, drafts, generated, courses, curId, review;
+function loadState(){
+  progress = dget('progress', {});      // id -> 'tried' | 'done'
+  drafts = dget('drafts', {});          // id -> sql
+  generated = dget('generated', []);    // AI exercises
+  courses = dget('courses', null);      // id -> 'done'|'current'|'later'
+  curId = dget('cur', null);
+  review = dget('review', {});          // id -> {solvedAt, reviews, nextDue, lastReview?}
+}
+loadState();
+let lastRun = null, lastErr = null, pane = 'yours', dtab = 'notes';
+let chat = [];
+const expectedCache = {};
+
+/* ---------- spaced repetition (daily warm-up) ---------- */
+const INTERVALS = [2, 5, 12, 30, 60];
+const pad2 = n => String(n).padStart(2, '0');
+const isoDay = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const today = () => isoDay(new Date());
+const addDays = (iso, n) => { const [y,m,d] = iso.split('-').map(Number); return isoDay(new Date(y, m-1, d+n)); };
+const niceDay = iso => { if (iso === today()) return 'today'; if (iso === addDays(today(), 1)) return 'tomorrow'; const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d).toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'}); };
+const isConcept = e => !e.queries || !e.queries.length;
+function recordSolve(id){ if (review[id]) return; const t = today(); review[id] = {solvedAt:t, reviews:0, nextDue:addDays(t, INTERVALS[0])}; dset('review', review); }
+function recordReview(id){ const t = today(); const r = review[id] || {solvedAt:t, reviews:0}; r.reviews = (r.reviews||0) + 1; r.lastReview = t; r.nextDue = addDays(t, INTERVALS[Math.min(r.reviews, INTERVALS.length-1)]); review[id] = r; dset('review', review); return r; }
+// Questions solved before the warm-up existed: put them in rotation, a few per day, so they don't all fall due at once.
+function backfillReview(){
+  const missing = allExercises().filter(e => progress[e.id]==='done' && !review[e.id]); if (!missing.length) return;
+  const t = today(); missing.forEach((e, i) => { review[e.id] = {solvedAt:t, reviews:0, nextDue:addDays(t, 1 + Math.floor(i/3)), backfilled:true}; });
+  dset('review', review);
+}
+function dueList(){
+  const t = today();
+  return Object.entries(review).filter(([id, r]) => r.nextDue <= t && exById(id))
+    .sort(([a, ra], [b, rb]) => (isConcept(exById(a)) - isConcept(exById(b))) || ra.nextDue.localeCompare(rb.nextDue) || ra.solvedAt.localeCompare(rb.solvedAt))
+    .map(([id]) => id);
+}
+function nextDueDay(){ const t = today(); const f = Object.entries(review).filter(([id, r]) => r.nextDue > t && exById(id)).map(([, r]) => r.nextDue).sort(); return f[0] || null; }
+let wu = null;   // active warm-up: {ids, i, res:[]}  res: 'pass'|'skip'|undefined
+function startWarmup(){
+  const ids = dueList().slice(0, 5); if (!ids.length) { renderHome(); return; }
+  wu = {ids, i:0, res:[], peek:[]}; go('practice'); openWu();
+}
+function openWu(){ openEx(wu.ids[wu.i], {wu:true}); renderWuStrip(); }
+function renderWuStrip(){
+  const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu; if (!wu) return; s.textContent = '';
+  const dots = el('span',{class:'wdots','aria-hidden':'true'}); wu.ids.forEach((id, i) => dots.append(el('i',{class: wu.res[i] || (i===wu.i ? 'cur' : '')})));
+  s.append(el('span',{}, el('b',{text:`Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub',text:' · from memory',style:'display:inline'})), dots,
+    el('button',{class:'btn',text:'Skip',onclick:()=>wuNext('skip')}), el('button',{class:'btn ghost',text:'Exit',onclick:()=>endWarmup(true)}));
+}
+function wuPass(){ if (!wu) return null; const id = wu.ids[wu.i]; if (wu.res[wu.i] === 'pass') return review[id]; wu.res[wu.i] = 'pass'; const r = recordReview(id); renderWuStrip(); return r; }
+function wuNext(why){ if (!wu) return; if (!wu.res[wu.i]) wu.res[wu.i] = why || 'skip'; if (wu.i + 1 < wu.ids.length) { wu.i++; openWu(); } else endWarmup(); }
+function endWarmupQuiet(){ wu = null; renderWuStrip(); }
+function endWarmup(early){
+  const w = wu; wu = null; renderWuStrip(); if (!w) return;
+  const e = exById(curId); if (e) { setSQL(drafts[e.id] != null ? drafts[e.id] : starter(e)); updateDoneBtn(e); }
+  const passed = w.res.filter(x => x==='pass').length, seen = w.res.filter(Boolean).length;
+  const m = $('#modal'); m.textContent = ''; m.hidden = false;
+  const sh = el('div',{class:'sheet',role:'dialog','aria-label':'Warm-up summary'});
+  const nd = nextDueDay(), more = dueList().length;
+  sh.append(el('h2',{text: early ? 'Warm-up paused' : 'Warm-up done'}),
+    el('p',{text: `${passed} of ${w.ids.length} recalled${seen-passed ? `, ${seen-passed} skipped` : ''}. ` + (more ? `${more} more due today.` : nd ? `Next one is due ${niceDay(nd)}.` : '')}));
+  const ul = el('ul',{class:'wsum'});
+  w.ids.forEach((id, i) => { const x = exById(id); const r = review[id]; ul.append(el('li',{}, el('span',{class:'id',text:id}), el('span',{text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · still due' : 'not reached'}))); });
+  sh.append(ul);
+  const row = el('div',{class:'qactions'});
+  row.append(el('button',{class:'btn primary',text:'Back to home',onclick:()=>{ m.hidden = true; go('home'); }}), el('button',{class:'btn ghost',text:'Keep practicing here',onclick:()=>{ m.hidden = true; }}));
+  sh.append(row); m.append(sh); m.onclick = ev => { if (ev.target === m) m.hidden = true; };
+  renderHome();
+}
+
+/* ---------- markdown-lite for notes and tutor ---------- */
+function md(src){
+  const blocks = String(src).split(/```/);
+  let html = '';
+  blocks.forEach((b, i) => {
+    if (i % 2) { const code = b.replace(/^[a-z]*\n/i, ''); html += `<pre class="code"><code>${esc(code.replace(/\n$/,''))}</code></pre>`; return; }
+    const lines = b.split('\n'); let inList = false;
+    for (let ln of lines) {
+      const t = ln.trim();
+      const inline = s => esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+      if (/^[-*] /.test(t)) { if(!inList){ html+='<ul>'; inList=true; } html += `<li>${inline(t.slice(2))}</li>`; continue; }
+      if (inList) { html+='</ul>'; inList=false; }
+      if (/^#{1,4} /.test(t)) { html += `<h4>${inline(t.replace(/^#+ /,''))}</h4>`; continue; }
+      if (t) html += `<p>${inline(t)}</p>`;
+    }
+    if (inList) html += '</ul>';
+  });
+  return html;
+}
+
+/* ---------- data helpers ---------- */
+const TABLES = () => Object.keys(DATA);
+function tablesIn(sqlText){
+  const names = TABLES(); const found = [];
+  const re = /\b(?:FROM|JOIN)\s+(?:dbo\.)?(\[[^\]]+\]|\w+)/gi; let m;
+  while ((m = re.exec(sqlText))) { const n = m[1].replace(/[\[\]]/g,''); const hit = names.find(x => x.toLowerCase() === n.toLowerCase()); if (hit && !found.includes(hit)) found.push(hit); }
+  return found;
+}
+function allExercises(){ return Q.exercises.concat(generated); }
+function lessonsAll(){ return Q.lessons.concat(generated.length ? [{id:'AI', module:'ai', title:'Generated for you', notes:`Questions Claude wrote for you. Each solution was run against ${dsShort()} before it was saved here.`}] : []); }
+function exById(id){ return allExercises().find(e => e.id === id); }
+function lessonOf(e){ return lessonsAll().find(l => l.id === e.lesson); }
+function qref(e){ return e.tsql_check != null ? e.queries[e.tsql_check] : e.queries[0]; }
+function expected(e){
+  if (expectedCache[e.id]) return expectedCache[e.id];
+  const out = e.queries.map(q => { try { return NWEngine.run(db, q.tsql); } catch(err){ return {error: err.message, columns:[], rows:[]}; } });
+  expectedCache[e.id] = out; return out;
+}
+function schemaText(){
+  return TABLES().map(t => `${t.includes(' ')?'['+t+']':t}(${DATA[t].columns.map((c,i)=>c+' '+DATA[t].types[i]).join(', ')}) -- ${DATA[t].rows.length} rows`).join('\n');
+}
+function spacedTables(){ return TABLES().filter(t => t.includes(' ')).map(t => `[${t}]`); }
+function dsText(){ const m = dsMeta(); return `${m.title}${m.tagline ? ' (' + m.tagline.replace(/\.$/,'') + ')' : ''}`; }
+function courseText(){
+  const by = s => (Q.courses||[]).filter(c => courses[c.id]===s);
+  return `Courses finished: ${by('done').map(c=>c.title+' ('+c.concepts+')').join('; ') || 'none'}.\nCurrently studying: ${by('current').map(c=>c.title+' ('+c.concepts+')').join('; ') || 'none'}.\nNot yet covered (avoid these concepts): ${by('later').map(c=>c.title).join(', ') || 'none'}.`;
+}
+
+/* ---------- rail ---------- */
+function renderRail(){
+  const rail = $('#rail'); rail.textContent='';
+  const mods = Q.modules.concat(generated.length ? [{id:'ai', title:'AI practice'}] : []);
+  for (const mod of mods) {
+    const box = el('div',{class:'mod'}, el('h3',{text:mod.title}));
+    for (const l of lessonsAll().filter(l => l.module === mod.id)) {
+      const exs = allExercises().filter(e => e.lesson === l.id);
+      const done = exs.filter(e => progress[e.id]==='done').length;
+      const cur = exById(curId);
+      const wrap = el('div',{class:'lesson'+(cur && cur.lesson===l.id ? ' open':'')});
+      const bar = el('span',{class:'lbar'}, el('i',{style:`width:${exs.length?Math.round(100*done/exs.length):0}%`}));
+      wrap.append(el('button',{onclick:()=>wrap.classList.toggle('open')}, el('span',{text:l.title}), el('span',{class:'cnt',text:`${done}/${exs.length}`}), bar));
+      const list = el('div',{class:'exlist'});
+      for (const e of exs) {
+        list.append(el('button',{class:'exbtn'+(e.id===curId?' cur':''), onclick:()=>{ openEx(e.id); closeOverlays(); }},
+          el('span',{class:'st '+(progress[e.id]||'')}), el('span',{class:'eid',text:e.id}), el('span',{class:'t',text:e.short || e.prompt})));
+        list.lastChild.title = e.prompt;
+      }
+      wrap.append(list); box.append(wrap);
+    }
+    rail.append(box);
+  }
+  const all = allExercises(); const d = all.filter(e => progress[e.id]==='done').length;
+  $('#prog').innerHTML = `<b>${d}</b> of ${all.length} solved`; $('#pbar i').style.width = (all.length ? Math.round(100*d/all.length) : 0) + '%';
+}
+
+/* ---------- exercise view ---------- */
+function starter(e){ const t = tablesIn(e.queries.map(q=>q.tsql).join('\n')); return `-- ${e.id}: tables you need: ${t.join(', ')}\n\n`; }
+function openEx(id, opts={}){
+  if (wu && !opts.wu) { endWarmupQuiet(); }
+  const e = exById(id) || allExercises()[0];
+  curId = e.id; dset('cur', curId); lastRun = null; lastErr = null;
+  const l = lessonOf(e);
+  $('#qid').textContent = e.id; $('#qlesson').textContent = l ? l.title : '';
+  $('#qprompt').textContent = e.prompt;
+  const rb = $('#qreturns'); rb.textContent = ''; const ex0 = expected(e).find(x => x.columns && x.columns.length);
+  if (ex0) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(el('span',{class:'rcol',text:c}))); rb.append(el('span',{class:'note',text: e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
+  else { rb.append(el('span',{class:'note',text:'Concept question: work it out, then use Mark complete.'})); }
+  const chips = $('#qtables'); chips.textContent='';
+  chips.append(el('span',{class:'lbl',text:'Tables:'}));
+  for (const t of tablesIn(e.queries.map(q=>q.tsql).join('\n'))) chips.append(el('button',{class:'chip',text:t,title:'Show this table',onclick:()=>showTable(t)}));
+  updateDoneBtn(e);
+  $('#reveals').textContent=''; $('#hintBtn').hidden = !e.hint; $('#checkHintBtn').hidden = !e.check;
+  const sib = allExercises().filter(x => x.lesson === e.lesson); $('#qpos').textContent = `${sib.indexOf(e)+1} of ${sib.length}`;
+  setSQL(opts.wu ? '' : (drafts[e.id] != null ? drafts[e.id] : starter(e)));
+  setStatus('', ''); runMeta=''; setPane('yours'); renderRail();
+  if (dtab==='notes') renderDrawer();
+  if (dtab==='tables') renderDrawer();
+}
+function reveal(kind, html){ const r = el('div',{class:'reveal '+kind}); r.innerHTML = html; $('#reveals').append(r); }
+function updateDoneBtn(e){ const b = $('#doneBtn');
+  if (wu) { b.hidden = !isConcept(e); const ok = wu.res[wu.i]==='pass'; b.classList.toggle('isdone', ok); b.textContent = ok ? '✓ Recalled' : 'Mark complete'; b.title = 'Counts as recalled for this warm-up'; return; }
+  b.hidden = false; const d = progress[e.id]==='done'; b.classList.toggle('isdone', d); b.textContent = d ? '✓ Completed' : 'Mark complete'; b.title = d ? 'Click to mark as not complete' : 'For concept questions, or when you\'re happy with your answer'; }
+function toggleDone(){ const e = exById(curId);
+  if (wu) { const r = wuPass(); progress[e.id] = 'done'; dset('progress', progress); updateDoneBtn(e); renderRail(); wuStatus(r); return; }
+  if (progress[e.id]==='done') { progress[e.id] = 'tried'; setStatus('', ''); } else { progress[e.id] = 'done'; recordSolve(e.id); setStatus('pass', '✓ Marked complete.', true); } dset('progress', progress); updateDoneBtn(e); renderRail(); }
+function setStatus(kind, text, next){ const s=$('#status'); s.className='status'+(kind?' show '+kind:''); s.textContent=''; s.append(el('span',{text}));
+  if (typeof next === 'function') s.append(el('button',{class:'btn primary nextq',text: next.label,onclick:next}));
+  else if (next) s.append(el('button',{class:'btn primary nextq',text:'Next question →',onclick:()=>$('#nextBtn').click()})); }
+function wuStatus(r, extra){
+  const last = wu.i + 1 >= wu.ids.length; const fn = () => wuNext(); fn.label = last ? 'Finish warm-up' : 'Next warm-up →';
+  setStatus('pass', `✓ ${extra || 'Recalled.'} It comes back ${r ? niceDay(r.nextDue) : 'later'}.`, fn);
+}
+let runMeta = '';
+
+function gridEl(res, max=300, opts={}){
+  const frag = document.createDocumentFragment();
+  if (!res.columns.length) { frag.append(el('div',{class:'empty',text:'No result set. (Statements like CREATE or INSERT return no rows.)'})); return frag; }
+  const metaTxt = `${res.rows.length.toLocaleString()} row${res.rows.length===1?'':'s'} · ${res.columns.length} column${res.columns.length===1?'':'s'}${res.rows.length>max?` · first ${max} shown`:''}`;
+  if (opts.metaTo) opts.metaTo.textContent = metaTxt + (opts.extra ? ' · ' + opts.extra : ''); else frag.append(el('div',{class:'gridmeta',text:metaTxt}));
+  const t = el('table',{class:'grid'}); const hr = el('tr');
+  res.columns.forEach(c => hr.append(el('th',{text:c}))); t.append(el('thead',{},hr));
+  const tb = el('tbody');
+  for (const r of res.rows.slice(0,max)) { const tr = el('tr'); for (const v of r) { const isNum = typeof v === 'number'; tr.append(el('td',{class:v==null?'null':(isNum?'num':''), text: v==null?'NULL':(isNum && !Number.isInteger(v) ? String(Math.round(v*10000)/10000) : String(v))})); } tb.append(tr); }
+  t.append(tb); frag.append(el('div',{class:'gridwrap'},t)); return frag;
+}
+function setPane(p){
+  pane = p; document.querySelectorAll('.seg .tab').forEach(b => b.classList.toggle('on', b.dataset.pane===p));
+  const box = $('#pane'); box.textContent=''; $('#rmeta').textContent='';
+  const e = exById(curId);
+  if (p==='yours') {
+    if (lastRun) box.append(gridEl(lastRun, 300, {metaTo: $('#rmeta'), extra: runMeta})); else box.append(el('div',{class:'empty',text:'Run your query to see its result here.'}));
+  } else if (p==='expected') {
+    const ex = expected(e);
+    ex.forEach((r,i) => { if (e.queries.length>1) box.append(el('h4',{class:'gridmeta',text:e.queries[i].label||('Query '+(i+1))})); box.append(r.error ? el('div',{class:'status show err',text:r.error}) : gridEl(r, 300, e.queries.length>1 ? {} : {metaTo: $('#rmeta')})); });
+  } else {
+    e.queries.forEach(q => { if (q.label) box.append(el('div',{class:'gridmeta',text:q.label})); box.append(el('pre',{class:'code',text:q.tsql})); });
+    const btns = el('div',{class:'qactions'});
+    btns.append(el('button',{class:'btn',text:'Copy solution into editor',onclick:()=>{ setSQL(e.queries[0].tsql); saveDraft(); }}));
+    if (sample) btns.append(el('button',{class:'btn pink',text:'Ask Claude to explain it',onclick:()=>quickAsk('Explain the solution to this question step by step, in the order SQL runs it.')}));
+    box.append(btns);
+    if (e.note) { const n = el('div',{class:'reveal note'}); n.innerHTML = md(e.note); box.append(n); }
+    progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); renderRail();
+  }
+}
+
+/* ---------- run / check ---------- */
+function saveDraft(){ if (wu) return; drafts[curId] = getSQL(); dset('drafts', drafts); }
+function hintFor(msg){
+  const m = msg.toLowerCase();
+  if (m.includes('no such column')) return '\nTip: check the column name and the alias in front of it. Columns with spaces need [brackets].';
+  if (m.includes('no such table')) { const sp = spacedTables(); return '\nTip: check the name in the Tables panel.' + (sp.length ? ` Names with a space need brackets, e.g. ${sp[0]}.` : ''); }
+  if (m.includes('ambiguous column')) return '\nTip: that column exists in two joined tables. Put the table alias in front, e.g. o.OrderID.';
+  if (m.includes('misuse of aggregate')) return '\nTip: aggregates (SUM, COUNT, AVG) can\'t go in WHERE. Filter them in HAVING.';
+  if (m.includes('syntax error')) return '\nTip: look for a missing comma, a stray comma before FROM, or an unclosed parenthesis.';
+  return '';
+}
+function runSQL(){
+  saveDraft(); const text = getSQL();
+  if (!text.replace(/--.*$/gm,'').trim()) { setStatus('info','Write a query first.'); return null; }
+  try {
+    const t0 = performance.now(); const r = NWEngine.run(db, text); const ms = Math.round(performance.now()-t0);
+    lastRun = r; lastErr = null;
+    runMeta = `${ms} ms` + (r.notes.length ? ' · ' + r.notes.join(' ') : ''); setStatus('', '');
+    setPane('yours'); return r;
+  } catch (err) {
+    lastErr = err.message; lastRun = null;
+    setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (sample ? '\nStuck? The Tutor tab can explain the error.' : ''));
+    setPane('yours'); return null;
+  }
+}
+function checkSQL(){
+  const r = runSQL(); if (!r) return;
+  const e = exById(curId); const exps = expected(e).filter(x => !x.error);
+  let best = null;
+  for (const x of exps) { const c = NWEngine.compare(r, x); if (c.pass) { best = c; break; } if (!best) best = c; }
+  if (best && best.pass) { progress[e.id] = 'done';
+    if (wu) { const r = wuPass(); wuStatus(r, 'Correct from memory.'); }
+    else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); } }
+  else { if (progress[e.id] !== 'done') progress[e.id] = 'tried'; setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' Open Expected output to compare.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); }
+  dset('progress', progress); renderRail(); updateDoneBtn(e);
+}
+
+/* ---------- drawer ---------- */
+function setDrawerTab(d){ dtab = d; document.querySelectorAll('.dtabs .tab').forEach(b => b.classList.toggle('on', b.dataset.d===d)); renderDrawer(); }
+function renderDrawer(){
+  const body = $('#dbody'); body.textContent = '';
+  if (dtab==='notes') {
+    const e = exById(curId); const ls = lessonsAll();
+    const sel = el('select',{class:'notesel','aria-label':'Choose notes'});
+    for (const l of ls) sel.append(el('option',{value:l.id,text:l.title, selected: e && l.id===e.lesson}));
+    sel.append(el('option',{value:'_habits',text:'SQL Server habits & run order'}));
+    const box = el('div',{class:'notes'});
+    const show = id => { box.innerHTML = md(id==='_habits' ? HABITS : (ls.find(l=>l.id===id)||{}).notes || ''); };
+    sel.addEventListener('change', () => show(sel.value));
+    body.append(sel, box); show(sel.value);
+  } else if (dtab==='tables') {
+    const e = exById(curId); const used = e ? tablesIn(e.queries.map(q=>q.tsql).join('\n')) : [];
+    body.append(el('p',{class:'gridmeta',text:'Orange dot = used by this question. Open a table to see its columns; preview shows real rows.'}));
+    const order = used.concat(TABLES().filter(t => !used.includes(t)));
+    for (const t of order) body.append(tableCard(t, used.includes(t), used.includes(t) && used.length <= 2));
+  }
+}
+function tableCard(t, isUsed, open){
+  const spec = DATA[t]; const nm = t.includes(' ') ? `[${t}]` : t;
+  const d = el('details',{class:'tbl', open: open});
+  d.append(el('summary',{}, isUsed ? el('span',{class:'used'}) : null, el('span',{text:nm}), el('span',{class:'n',text:spec.rows.length.toLocaleString()+' rows'})));
+  const cols = el('div',{class:'cols'}); spec.columns.forEach((c,i) => { cols.append(el('span',{text:c}), el('span',{class:'ty',text:spec.types[i].toLowerCase()})); });
+  const slot = el('div');
+  const acts = el('div',{class:'acts'},
+    el('button',{class:'btn',text:'Preview 25 rows',onclick:()=>{ slot.textContent=''; slot.append(gridEl(NWEngine.run(db, `SELECT * FROM ${nm} LIMIT 25`), 25)); }}),
+    el('button',{class:'btn',text:'Insert name',onclick:()=>insertAtCursor(`dbo.${nm}`)}));
+  d.append(cols, acts, slot); return d;
+}
+function showTable(t){ openDrawer('tables'); setTimeout(() => { const ds = [...document.querySelectorAll('.tbl')]; const want = t.includes(' ')?`[${t}]`:t; const hit = ds.find(x => x.querySelector('summary span:not(.used)').textContent === want); if (hit){ hit.open = true; hit.querySelector('.acts .btn').click(); hit.scrollIntoView({block:'start'}); } }, 30); }
+function insertAtCursor(t){ if (cm) { cm.replaceSelection(t); cm.focus(); } else { const ta=$('#sql'); const a=ta.selectionStart, b=ta.selectionEnd; ta.value = ta.value.slice(0,a)+t+ta.value.slice(b); ta.selectionStart = ta.selectionEnd = a+t.length; ta.focus(); } saveDraft(); }
+
+/* ---------- tutor ---------- */
+function renderTutor(){
+  const body = $('#tbody'); body.textContent = ''; $('#composer').hidden = !sample;
+  if (!sample) {
+    const box = el('div',{class:'ai-off'});
+    const txt = aiState==='connecting' ? 'Connecting to Claude…' : aiState==='declined' ? 'Permission to ask Claude wasn\'t given.' : 'The tutor couldn\'t connect to Claude in this view. Hints, notes, expected output and solutions all still work.';
+    box.append(el('p',{text:txt,style:'margin:0 0 10px'}));
+    if (aiState!=='connecting') box.append(el('button',{class:'btn primary',text:'Connect again',onclick:()=>connectAI(true)}));
+    body.append(box); return;
+  }
+  if (aiState==='declined') aiState = 'ready';
+  // Generator
+  const gen = el('div',{class:'gen'});
+  gen.append(el('label',{text:'Make practice questions on a concept'}));
+  const topic = el('input',{placeholder:'e.g. correlated subqueries, LEFT JOIN anti-join, CASE in SUM'});
+  const lvl = el('select',{}, el('option',{value:'easier',text:'Easier'}), el('option',{value:'same',text:'About my level',selected:true}), el('option',{value:'harder',text:'Harder'}));
+  const n = el('select',{}, el('option',{value:'1',text:'1 question'}), el('option',{value:'3',text:'3 questions',selected:true}), el('option',{value:'5',text:'5 questions'}));
+  const go = el('button',{class:'btn pink',text:'Generate'});
+  go.addEventListener('click', () => generate({topic: topic.value.trim() || 'whatever I am currently studying', level: lvl.value, count: +n.value, button: go}));
+  gen.append(topic, el('div',{class:'row2'}, lvl, n), go);
+  body.append(gen);
+  const quick = el('div',{class:'quick'});
+  [['Nudge me (no answer)','Give me a small nudge toward the next step for this question. Do not write the full query.'],
+   ['Why is my result wrong?','Look at my SQL and its result or error. Explain what is wrong and why, in plain words. Point to the line. Don\'t rewrite the whole query unless I ask.'],
+   ['Review my answer','Review my query: is it correct for the question, even if it differs from the reference solution? Comment on correctness, grain, and readability.'],
+   ['Explain the concept',`Explain the main SQL concept this question practices, slowly, with a Tableau analogy if one fits, and a tiny ${dsShort()} example.`]]
+   .forEach(([t,p]) => quick.append(el('button',{class:'btn',text:t,onclick:()=>quickAsk(p)})));
+  body.append(quick);
+  const log = el('div',{class:'chat',id:'chatlog'});
+  if (!chat.length) log.append(el('div',{class:'msg ai',text:'Hi Kennis. I can see the current question, your SQL and your last result. Ask anything, or use a button above.'}));
+  for (const m of chat) { const d = el('div',{class:'msg '+(m.role==='user'?'user':'ai')}); if (m.role==='user') d.textContent = m.show || m.content; else d.innerHTML = md(m.content); log.append(d); }
+  body.append(log);
+  body.scrollTop = body.scrollHeight;
+}
+function context(){
+  const e = exById(curId); const sqlText = getSQL();
+  let res = 'Not run yet.';
+  if (lastErr) res = 'Error: ' + lastErr;
+  else if (lastRun) res = `${lastRun.rows.length} rows. Columns: ${lastRun.columns.join(', ')}. First rows: ${JSON.stringify(lastRun.rows.slice(0,5))}`;
+  const ex = expected(e)[0] || {rows:[], columns:[]};
+  return `CURRENT QUESTION ${e.id}: ${e.prompt}\nReference solution (T-SQL; don't reveal unless asked or the learner has seen it):\n${e.queries.map(q=>q.tsql).join('\n\n') || '(none: this is a concept question)'}\nExpected result: ${ex.rows.length} rows, columns ${ex.columns.join(', ')}; first rows ${JSON.stringify(ex.rows.slice(0,3))}\nLEARNER SQL:\n${sqlText}\nLEARNER RESULT: ${res}`;
+}
+const tutorRules = () => `You are a patient SQL tutor inside a SQL practice app. The practice database is ${dsText()}. The learner is Kennis, a credit-risk reporting VP who knows Tableau very well and is learning SQL (SQL Server / T-SQL in SSMS). Explain slowly and concretely, using short paragraphs, plain words, and Tableau analogies when they genuinely help (e.g. GROUP BY ~ dimensions on the view, WHERE ~ dimension filter, HAVING ~ measure filter, window functions ~ table calcs / FIXED LOD). Write SQL in T-SQL style with each clause on its own line, 4-space indents, uppercase keywords, table aliases. Prefer portable SQL. Only use concepts from courses finished or currently studied unless asked. By default give hints and explanations rather than the full answer; give the full query when the learner asks for it. Keep answers under about 200 words unless asked for more. Use markdown: **bold**, \`inline code\`, \`\`\`sql blocks, - bullets.`;
+async function quickAsk(prompt, show){ openTutor(); await askClaude(prompt, show); }
+let aiBusy = false, lastRefresh = Date.now();
+// Ask the viewer for a fresh connection (after an error, or when the tab comes back after a while).
+async function refreshAI(){ try { if (window.claude && window.claude.use) { const s = await window.claude.use('sample'); if (s) { sample = s; aiState = 'ready'; } } } catch (e) {} lastRefresh = Date.now(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastRefresh > 5 * 60 * 1000) refreshAI(); });
+async function askClaude(text, show, isRetry){
+  if (!sample || !text.trim() || aiBusy) return;
+  aiBusy = true;
+  if (!isRetry) chat.push({role:'user', content:text, show});
+  renderTutor();
+  const log = $('#chatlog'); const bubble = el('div',{class:'msg ai'}); bubble.innerHTML = '<span class="spin"></span>Thinking…'; log.append(bubble); $('#tbody').scrollTop = 1e9;
+  const sys = `${tutorRules()}\n\n${courseText()}\n\n${dsShort().toUpperCase()} SCHEMA:\n${schemaText()}\n\n${context()}`;
+  // Keep strict user/assistant turns ending on the user's message.
+  const turns = []; for (const m of chat.slice(-12)) { if (turns.length && turns[turns.length-1].role === m.role) turns[turns.length-1] = {role:m.role, content:m.content}; else turns.push({role:m.role, content:m.content}); }
+  while (turns.length && turns[0].role !== 'user') turns.shift();
+  turns[turns.length-1] = {role:'user', content: sys + '\n\nLEARNER MESSAGE:\n' + turns[turns.length-1].content};
+  $('#askBtn').disabled = true; document.querySelectorAll('.quick .btn').forEach(x => x.disabled = true);
+  const attempt = async () => { const to = withTimeout({ cache:false, onText: ({text}) => { bubble.innerHTML = md(text); } }); try { return await sample(turns, to.opts); } finally { to.done(); } };
+  try {
+    let r;
+    try { r = await attempt(); }
+    catch (err) {
+      if (!err || ['not_granted','rate_limited'].includes(err.code) || err.name === 'AbortError') throw err;
+      bubble.innerHTML = '<span class="spin"></span>Reconnecting…'; await new Promise(res => setTimeout(res, 1500)); await refreshAI();
+      r = await attempt();   // one automatic retry on a fresh connection
+    }
+    chat.push({role:'assistant', content:r.text}); bubble.innerHTML = md(r.text);
+  } catch (err) {
+    bubble.textContent = aiErr(err);
+    if (err && err.code==='not_granted') { aiState = 'declined'; chat.pop(); }
+    else bubble.append(el('div',{style:'margin-top:8px'}, el('button',{class:'btn',text:'Retry',onclick:()=>{ aiBusy = false; askClaude(text, show, true); }})));
+  } finally { aiBusy = false; $('#askBtn').disabled = false; document.querySelectorAll('.quick .btn').forEach(x => x.disabled = false); $('#tbody').scrollTop = 1e9; }
+}
+
+function aiErr(err){
+  const code = err && err.code, msg = err && err.message ? String(err.message).slice(0,160) : '';
+  if (code==='rate_limited') return 'Claude is busy right now (rate limit). Wait a minute and try again.';
+  if (code==='not_granted') return 'Permission to ask Claude wasn\'t given. Press "Connect again" and choose Allow when asked.';
+  if (code==='timeout' || (err && err.name==='AbortError')) return 'Claude took too long to answer (over 2 minutes), so I stopped waiting. Try again.';
+  return 'Couldn\'t reach Claude' + (code ? ` (${code}${msg ? ': ' + msg : ''})` : (msg ? ` (${msg})` : '')) + '. Try again, or reload the page.';
+}
+function withTimeout(opts){ const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 120000); return { opts: Object.assign({signal: ac.signal}, opts), done: () => clearTimeout(t) }; }
+/* ---------- AI question generator ---------- */
+function extractJSON(t){ const a = t.indexOf('['), o = t.indexOf('{'); const start = (a>=0 && (a<o || o<0)) ? a : o; if (start<0) throw new Error('no JSON'); const end = Math.max(t.lastIndexOf(']'), t.lastIndexOf('}')); return JSON.parse(t.slice(start, end+1)); }
+async function generate({topic, level, count, base, button}){
+  if (!sample) return;
+  const label = button ? button.textContent : '';
+  if (button) { button.disabled = true; button.innerHTML = '<span class="spin"></span>Writing…'; }
+  setStatus('info', `Claude is writing ${count} practice question${count>1?'s':''}… Each one is tested against ${dsShort()} before it's added.`);
+  const baseText = base ? `Base it on this question the learner is stuck on — same concept and tables, different numbers/filters/columns so the answer isn't the same:\n${base.id}: ${base.prompt}\nIts solution:\n${base.queries[0].tsql}\n` : `Concept to practice: ${topic}.`;
+  const lvlText = level==='easier' ? 'Make it a little easier: fewer steps, one new idea at a time.' : level==='harder' ? 'Make it a little harder: one extra step.' : 'Keep it at the same level.';
+  const sp = spacedTables();
+  const prompt = `Write ${count} SQL practice question${count>1?'s':''} on the ${dsText()} database for a learner.\n${baseText}\n${lvlText}\n${courseText()}\n\nSCHEMA (SQL Server${sp.length ? '; tables with a space in the name need brackets: ' + sp.join(', ') : ''}):\n${schemaText()}\n\nRules for solutions: T-SQL that also runs on SQLite after light translation. Allowed: SELECT, TOP n, WHERE, GROUP BY, HAVING, ORDER BY, JOINs, CTEs, subqueries, CASE, COUNT/SUM/AVG/MIN/MAX, ROUND, NULLIF, ISNULL, COALESCE, YEAR(), MONTH(), DATEDIFF(day, a, b), window functions with OVER. Not allowed: TOP PERCENT, FORMAT, CONVERT with styles, STRING_AGG, PIVOT, temp tables. Use dbo. prefixes and table aliases. Each clause on its own line. Use ROUND(...,2) for money and percentages. The result must be deterministic (no ties broken randomly with TOP; add a tiebreaker column to ORDER BY). Prefer a result of 1–40 rows.\nThe prompt must name the exact columns to return so the learner's output can be compared, and say how to round.\n\nReply with ONLY a JSON array, no prose: [{"prompt": "...", "hint": "one sentence", "check": "one sentence sanity check (e.g. a row count or a value to look for)", "concept": "2-4 words", "solution": "T-SQL query"}]`;
+  try {
+    let items = await askJSON(prompt);
+    const ok = [], failed = [];
+    for (const it of items.slice(0, count)) {
+      const res = tryRun(it.solution);
+      if (res.ok) ok.push(it); else failed.push({it, error: res.error});
+    }
+    if (failed.length) { // one repair pass
+      const fix = await askJSON(`These T-SQL practice solutions failed when run. Fix each so it runs. Same rules as before (dbo., TOP n not PERCENT, no FORMAT/CONVERT styles). Schema:\n${schemaText()}\n\n${failed.map((f,i)=>`#${i+1} prompt: ${f.it.prompt}\nsolution:\n${f.it.solution}\nerror: ${f.error}`).join('\n\n')}\n\nReply with ONLY a JSON array of the same objects (prompt, hint, check, concept, solution) with fixed solutions.`);
+      for (const it of fix) if (tryRun(it.solution).ok) ok.push(it);
+    }
+    if (!ok.length) throw new Error('none ran');
+    const stamp = Date.now().toString(36).slice(-4).toUpperCase();
+    const added = ok.map((it, i) => ({ id:`AI-${stamp}${ok.length>1?'-'+(i+1):''}`, lesson:'AI', prompt: String(it.prompt), hint: String(it.hint||''), check: String(it.check||''), note: it.concept ? `Concept: ${it.concept}` : '', short: it.concept ? String(it.concept) : '', queries:[{label:'', tsql:String(it.solution).trim()}], ai:true }));
+    generated = generated.concat(added).slice(-60); dset('generated', generated);
+    openEx(added[0].id);
+    setStatus('pass', `Added ${added.length} new question${added.length>1?'s':''} under “AI practice” in the lesson list. Opened the first one.`);
+  } catch (err) {
+    setStatus('fail', err && err.code ? aiErr(err) : (err && err.name==='AbortError' ? aiErr(err) : 'Couldn\'t make a working question that time. Try again, or reword the concept.'));
+    if (err && err.code==='not_granted') { aiState = 'declined'; }
+  } finally { if (button) { button.disabled = false; button.textContent = label; } }
+}
+async function askJSON(prompt){ const to = withTimeout({modelTier:'default'}); let r; try { r = await sample(prompt, to.opts); } finally { to.done(); } const v = extractJSON(r.text); return Array.isArray(v) ? v : [v]; }
+function tryRun(tsql){ try { const r = NWEngine.run(db, String(tsql||'')); if (!r.columns.length || !r.rows.length) return {ok:false, error:'query returned no rows'}; return {ok:true, r}; } catch(e){ return {ok:false, error:e.message}; } }
+
+/* ---------- settings ---------- */
+function openSettings(){
+  const m = $('#modal'); m.textContent=''; m.hidden = false;
+  const sh = el('div',{class:'sheet',role:'dialog','aria-label':'Courses'});
+  sh.append(el('h2',{text:'Your courses'}), el('p',{text:'The tutor and the question generator only use concepts from courses you have finished or are studying.'}));
+  for (const c of (Q.courses||[])) {
+    const s = el('select',{'aria-label':c.title}, ...['done','current','later'].map(v => el('option',{value:v,text:{done:'Finished',current:'Studying now',later:'Not yet'}[v], selected: courses[c.id]===v})));
+    s.addEventListener('change', () => { courses[c.id] = s.value; dset('courses', courses); });
+    sh.append(el('div',{class:'course'}, el('strong',{text:c.title}), s, el('span',{class:'c',text:c.concepts||''})));
+  }
+  const row = el('div',{class:'qactions'});
+  row.append(el('button',{class:'btn primary',text:'Done',onclick:()=>{ m.hidden = true; }}));
+  row.append(el('button',{class:'btn ghost',text:'Reset the database',title:`Reload ${dsShort()} (undo any INSERT/UPDATE/DROP you ran)`,onclick:()=>{ resetDb(); setStatus('info',`${dsShort()} reloaded.`); m.hidden = true; }}));
+  if (generated.length) row.append(el('button',{class:'btn ghost',text:`Remove ${generated.length} AI questions`,onclick:()=>{ generated = []; dset('generated', generated); m.hidden = true; if (exById(curId)==null) curId = defaultEx(); openEx(curId); renderHome(); }}));
+  row.append(el('button',{class:'btn ghost',text:'Reset progress',onclick:(ev)=>{ if (ev.target.dataset.sure){ progress = {}; drafts = {}; dset('progress',progress); dset('drafts',drafts); review = {}; dset('review', review); endWarmupQuiet(); m.hidden = true; openEx(curId); } else { ev.target.dataset.sure = 1; ev.target.textContent = 'Tap again to erase progress'; } }}));
+  sh.append(row); m.append(sh);
+  m.onclick = ev => { if (ev.target === m) m.hidden = true; };
+}
+
+/* ---------- overlays (narrow screens) ---------- */
+const narrow = () => matchMedia('(max-width:1180px)').matches, phone = () => matchMedia('(max-width:760px)').matches;
+function setToggles(){ const open = $('#app').classList.contains('drawer-open'); [['notesBtn','notes'],['tablesBtn','tables']].forEach(([id,k]) => { const on = open && dtab===k; $('#'+id).classList.toggle('on', on); $('#'+id).setAttribute('aria-pressed', on); }); }
+function closeDrawer(){ $('#app').classList.remove('drawer-open'); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('on'); setToggles(); }
+function toggleDrawer(tab){ if ($('#app').classList.contains('drawer-open') && dtab===tab) closeDrawer(); else openDrawer(tab); }
+function openTutor(){ if (phone()) { closeDrawer(); $('#rail').classList.remove('open'); setBnav('tutor'); } $('#tutor').hidden = false; $('#fab').setAttribute('aria-expanded','true'); renderTutor(); setTimeout(() => { if (!phone()) $('#ask').focus(); }, 30); }
+function closeTutor(){ $('#tutor').hidden = true; $('#fab').setAttribute('aria-expanded','false'); }
+function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (phone()) closeTutor(); if (tab) setDrawerTab(tab); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav(dtab); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on'); }
+function closeOverlays(){ if (narrow()) closeDrawer(); if (phone()) closeTutor(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view==='home' ? 'home' : 'practice'); }
+function setBnav(k){ document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.b===k)); }
+function applyAI(){ document.querySelectorAll('.ai').forEach(b => b.hidden = !sample); $('#fab').hidden = false; document.querySelector('#bnav button[data-b=tutor]').hidden = false; if (!$('#tutor').hidden) renderTutor(); if (view==='home') renderHome(); }
+let aiState = 'connecting';
+// Connect to Claude: wait up to 30 s for the viewer, retry a few times if it answers "not available".
+function connectAI(manual){
+  aiState = 'connecting'; if (!$('#tutor').hidden) renderTutor();
+  let waited = 0, attempts = 0;
+  const finish = s => { sample = s || null; aiState = sample ? 'ready' : 'unavailable'; applyAI(); };
+  const tryUse = () => {
+    if (!(window.claude && window.claude.use)) { if ((waited += 500) < 30000) return setTimeout(tryUse, 500); return finish(null); }
+    window.claude.use('sample').then(s => { if (s) return finish(s); if (++attempts < 3) return setTimeout(tryUse, 3000); finish(null); }).catch(() => { if (++attempts < 3) setTimeout(tryUse, 3000); else finish(null); });
+  };
+  tryUse();
+}
+
+const HABITS = "**Run order (not write order)**\n```\nFROM / JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → TOP\n```\n- Aliases from SELECT work only in ORDER BY.\n- WHERE can't see aggregates; HAVING can.\n\n**This lab vs SSMS**\n- The engine here is SQLite with SQL Server habits translated: `dbo.`, `TOP n`, `[brackets]`, `ISNULL`, `LEN`, `YEAR()`, `MONTH()`, `DATEDIFF(day, a, b)`, `DATEADD`, `EOMONTH` all work.\n- Dates are stored as text `'YYYY-MM-DD'`, so compare with `'1997-01-01'` style literals.\n- `TOP ... WITH TIES` and `TOP n PERCENT` don't translate. Window functions, CTEs and FULL OUTER JOIN do work.\n- Whole number / whole number drops decimals, just like SQL Server: use `100.0 *` or `* 1.0`.\n\n**Habits**\n- One clause per line, aliases on every table in a join.\n- Check row counts before and after each join.\n- Safe ratio: `SUM(a) * 1.0 / NULLIF(SUM(b), 0)`.";
+
+
+/* ---------- editor (CodeMirror with SSMS-style suggestions) ---------- */
+let cm = null;
+function getSQL(){ return cm ? cm.getValue() : $('#sql').value; }
+function setSQL(v){ if (cm) { cm.setValue(v); cm.setCursor(cm.lineCount(), 0); cm.clearHistory(); } else $('#sql').value = v; }
+const KEYWORDS = ['SELECT','FROM','WHERE','GROUP BY','ORDER BY','HAVING','JOIN','LEFT JOIN','INNER JOIN','FULL OUTER JOIN','CROSS JOIN','ON','AND','OR','NOT','IN','EXISTS','BETWEEN','LIKE','IS NULL','IS NOT NULL','AS','DISTINCT','TOP','WITH','CASE','WHEN','THEN','ELSE','END','UNION','UNION ALL','DESC','ASC','OVER','PARTITION BY','COUNT','SUM','AVG','MIN','MAX','ROUND','NULLIF','ISNULL','COALESCE','CAST','YEAR','MONTH','DAY','DATEDIFF','DATEADD','EOMONTH','ROW_NUMBER','RANK','DENSE_RANK','LAG','LEAD'];
+const qn = t => t.includes(' ') ? `[${t}]` : t;
+function findTable(name){ const n = name.replace(/[\[\]]/g,'').toLowerCase(); return TABLES().find(t => t.toLowerCase() === n); }
+// Find the closing parenthesis that matches the "(" just before index i (skips strings and -- comments).
+function matchParen(text, i){ let d = 1, inStr = false; for (let k = i; k < text.length; k++) { const c = text[k]; if (inStr) { if (c === "'") inStr = false; continue; } if (c === "'") { inStr = true; continue; } if (c === '-' && text[k+1] === '-') { const nl = text.indexOf('\n', k); if (nl < 0) return text.length; k = nl; continue; } if (c === '(') d++; else if (c === ')') { d--; if (d === 0) return k; } } return text.length; }
+// CTEs: WITH a AS (...), b AS (...)
+function parseCTEs(text){
+  const out = []; const m = /\bWITH\s+/i.exec(text); if (!m) return out; let i = m.index + m[0].length;
+  for (let guard = 0; guard < 20; guard++) {
+    const nm = /^\s*(\[[^\]]+\]|\w+)\s*(\(([^)]*)\))?\s*AS\s*\(/i.exec(text.slice(i)); if (!nm) break;
+    const start = i + nm[0].length, end = matchParen(text, start);
+    out.push({ name: nm[1].replace(/[\[\]]/g,''), body: text.slice(start, end), colList: nm[3] ? nm[3].split(',').map(x => x.trim().replace(/[\[\]]/g,'')).filter(Boolean) : null });
+    i = end + 1; const comma = /^\s*,/.exec(text.slice(i)); if (!comma) break; i += comma[0].length;
+  }
+  return out;
+}
+// Guess column names from a SELECT list when the query can't be compiled yet.
+function guessCols(body){
+  const s = /\bSELECT\b(?:\s+DISTINCT)?(?:\s+TOP\s*\(?\s*\d+\s*\)?)?([\s\S]*?)\bFROM\b/i.exec(body); if (!s) return [];
+  const parts = []; let d = 0, cur = '';
+  for (const c of s[1]) { if (c === '(') d++; if (c === ')') d--; if (c === ',' && d === 0) { parts.push(cur); cur = ''; } else cur += c; }
+  parts.push(cur);
+  return parts.map(p => { p = p.trim(); const a = /\bAS\s+(\[[^\]]+\]|\w+)\s*$/i.exec(p); if (a) return a[1].replace(/[\[\]]/g,''); const id = /(?:^|\.)(\[[^\]]+\]|\w+)\s*$/.exec(p); return id && p !== '*' ? id[1].replace(/[\[\]]/g,'') : null; }).filter(Boolean);
+}
+const colCache = new Map();
+function compileCols(sql){
+  if (colCache.has(sql)) return colCache.get(sql);
+  let cols = null; try { const st = db.prepare(NWEngine.translate(sql).sql); cols = st.getColumnNames(); st.free(); } catch (e) { cols = null; }
+  if (colCache.size > 200) colCache.clear(); colCache.set(sql, cols); return cols;
+}
+// Virtual sources: CTEs and FROM/JOIN subqueries with an alias, each with its column names.
+function virtualSources(text){
+  const ctes = parseCTEs(text), out = [];
+  ctes.forEach((c, j) => {
+    let cols = c.colList;
+    if (!cols) { const prefix = 'WITH ' + ctes.slice(0, j+1).map(x => `[${x.name}] AS (${x.body})`).join(', '); cols = compileCols(`${prefix} SELECT * FROM [${c.name}]`) || guessCols(c.body); }
+    out.push({ name: c.name, cols, kind: 'CTE' });
+  });
+  const withPrefix = ctes.length ? 'WITH ' + ctes.map(x => `[${x.name}] AS (${x.body})`).join(', ') + ' ' : '';
+  const re = /\b(?:FROM|JOIN)\s*\(/gi; let m;
+  while ((m = re.exec(text))) {
+    const start = m.index + m[0].length, end = matchParen(text, start); const body = text.slice(start, end);
+    const al = /^\)\s*(?:AS\s+)?(\[[^\]]+\]|\w+)/i.exec(text.slice(end)); if (!al) continue;
+    const cols = compileCols(`${withPrefix}SELECT * FROM (${body}) AS q`) || guessCols(body);
+    out.push({ name: al[1].replace(/[\[\]]/g,''), cols, kind: 'subquery', isAlias: true });
+  }
+  return out;
+}
+// Tables, CTEs and subqueries named in FROM/JOIN anywhere in the editor, with their aliases and columns.
+function scopeTables(text){
+  const vs = virtualSources(text); const found = [];
+  for (const v of vs) if (v.isAlias) found.push({table: v.name, alias: null, cols: v.cols, kind: v.kind});
+  const re = /\b(?:FROM|JOIN)\s+(?:\w+\.)?(\[[^\]]+\]|\w+)(?:\s+(?:AS\s+)?(?!ON\b|WHERE\b|LEFT\b|RIGHT\b|INNER\b|FULL\b|CROSS\b|JOIN\b|GROUP\b|ORDER\b|HAVING\b)(\w+))?/gi; let m;
+  while ((m = re.exec(text))) {
+    const t = findTable(m[1]);
+    if (t) { found.push({table:t, alias:m[2] || null, cols: DATA[t].columns, types: DATA[t].types, kind:'table'}); continue; }
+    const v = vs.find(x => !x.isAlias && x.name.toLowerCase() === m[1].replace(/[\[\]]/g,'').toLowerCase());
+    if (v) found.push({table: v.name, alias: m[2] || null, cols: v.cols, kind: 'CTE'});
+  }
+  return found;
+}
+function aliasMap(text){ const map = {}; for (const f of scopeTables(text)) { map[f.table.toLowerCase()] = f; if (f.alias) map[f.alias.toLowerCase()] = f; } return map; }
+function sqlHint(ed){
+  const cur = ed.getCursor(); const line = ed.getLine(cur.line); const before = line.slice(0, cur.ch);
+  const m = before.match(/(\[[^\]]*|[\w]*)$/); const word = m ? m[1] : ''; const start = cur.ch - word.length;
+  const dot = before.slice(0, start).match(/(\[[^\]]+\]|\w+)\.$/);
+  const text = ed.getValue(); const w = word.replace(/^\[/,'').toLowerCase();
+  const upto = ed.getRange(CodeMirror.Pos(Math.max(0, cur.line-3), 0), CodeMirror.Pos(cur.line, start));
+  if (/\bAS\s+$/i.test(upto) || /\b(?:FROM|JOIN)\s+(?:\w+\.)?(?:\[[^\]]+\]|\w+)\s+$/i.test(upto)) return null;  // naming an alias
+  const tableSpot = /\b(?:FROM|JOIN)\s+(?:\w+\.)?$/i.test(upto);
+  const rank = s => { const x = s.toLowerCase(); return x.startsWith(w) ? 0 : (x.includes(w) ? 1 : 9); };
+  let items = [];
+  if (dot) {
+    const q = dot[1].toLowerCase();
+    if (q === 'dbo') items = TABLES().map(t => ({text:qn(t), displayText:qn(t), k:'table'}));
+    else {
+      let f = aliasMap(text)[q.replace(/[\[\]]/g,'')]; if (!f) { const t = findTable(q); if (t) f = {cols: DATA[t].columns, types: DATA[t].types, kind:'table'}; }
+      if (f) items = f.cols.map((c, i) => ({text:c, k: f.types ? f.types[i].toLowerCase() : f.kind + ' column'}));
+    }
+  } else {
+    if (!w) return null;
+    const scope = scopeTables(text); const seen = new Set();
+    const before = ed.getRange(CodeMirror.Pos(0,0), CodeMirror.Pos(cur.line, start));
+    const clauses = [...before.matchAll(/\b(SELECT|FROM|WHERE|GROUP\s+BY|HAVING|ORDER\s+BY)\b/gi)];
+    const clause = clauses.length ? clauses[clauses.length-1][1].toUpperCase().replace(/\s+/,' ') : '';
+    if (clause === 'ORDER BY') {
+      const tAliases = new Set(scope.map(f => (f.alias||'').toLowerCase()));
+      const seenA = new Set();
+      for (const m of text.matchAll(/\bAS\s+(\[[^\]]+\]|\w+)/gi)) { const a = m[1]; if (tAliases.has(a.toLowerCase()) || seenA.has(a.toLowerCase())) continue; seenA.add(a.toLowerCase()); items.push({text:a, k:'column alias'}); }
+    }
+    if (tableSpot) { for (const v of virtualSources(text)) if (!v.isAlias) items.push({text:v.name, k:'CTE'}); for (const t of TABLES()) items.push({text:qn(t), k:'table'}); }
+    else for (const f of scope.slice().sort((a,b) => (a.kind==='table') - (b.kind==='table'))) for (const c of f.cols) { const key = c+'|'+f.table; if (seen.has(key)) continue; seen.add(key); items.push({text:c, k:(f.alias||f.table)+(f.kind==='table'?' column':' · '+f.kind)}); }
+    if (!tableSpot) { for (const t of TABLES()) items.push({text:qn(t), k:'table'}); for (const k of KEYWORDS) items.push({text:k, k:'keyword'}); }
+  }
+  items = items.filter(i => rank(i.text) < 9).sort((a,b) => rank(a.text) - rank(b.text));
+  if (dot && !w) items = items.slice(); // show all columns after "alias."
+  if (!items.length) return null;
+  if (items.length === 1 && items[0].text.toLowerCase() === w) return null;
+  const uniq = []; const seenT = new Set(); for (const i of items) { if (seenT.has(i.text+i.k)) continue; seenT.add(i.text+i.k); uniq.push(i); }
+  return { list: uniq.slice(0, 60).map(i => ({ text:i.text, render:(el)=>{ const a = document.createElement('span'); a.textContent = i.text; const b = document.createElement('span'); b.className='k'; b.textContent = i.k; el.append(a, b); } })), from: CodeMirror.Pos(cur.line, start), to: CodeMirror.Pos(cur.line, cur.ch) };
+}
+function setupEditor(){
+  const ta = $('#sql');
+  if (window.CodeMirror) {
+    cm = CodeMirror.fromTextArea(ta, { mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, indentWithTabs:false, matchBrackets:true, lineWrapping:false, viewportMargin:Infinity,
+      extraKeys:{
+        'Ctrl-Enter': () => runSQL(), 'Cmd-Enter': () => runSQL(), 'Alt-X': () => runSQL(), 'F5': () => runSQL(), 'Shift-Ctrl-Enter': () => checkSQL(), 'Shift-Cmd-Enter': () => checkSQL(),
+        'Ctrl-Space': ed => ed.showHint({hint:sqlHint, completeSingle:false}),
+        'Tab': ed => { if (ed.somethingSelected()) ed.indentSelection('add'); else ed.replaceSelection('    '); },
+        'Shift-Tab': ed => ed.indentSelection('subtract')
+      }});
+    cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input') return; const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
+    let tmr; cm.on('change', () => { clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); });
+    setSQL(ta.value);
+  } else {
+    ta.addEventListener('input', () => { clearTimeout(ta._t); ta._t = setTimeout(saveDraft, 400); });
+    ta.addEventListener('keydown', ev => {
+      if (((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') || (ev.altKey && ev.code==='KeyX') || ev.key==='F5') { ev.preventDefault(); (ev.shiftKey && ev.key==='Enter') ? checkSQL() : runSQL(); ev.stopPropagation(); return; }
+      if (ev.key === 'Tab') { ev.preventDefault(); const a = ta.selectionStart, b = ta.selectionEnd; ta.value = ta.value.slice(0,a) + '    ' + ta.value.slice(b); ta.selectionStart = ta.selectionEnd = a + 4; }
+    });
+  }
+}
+
+/* ---------- datasets ---------- */
+function defaultEx(){ const d = dsId==='northwind' && Q.exercises.find(e => e.lesson==='D'); return (d || Q.exercises[0]).id; }
+function resetDb(){ if (db) { try { db.close(); } catch (e) {} } db = NWEngine.load(SQL, DATA); for (const k in expectedCache) delete expectedCache[k]; colCache.clear(); }
+async function fetchJSON(url){ const r = await fetch(url, {cache:'no-cache'}); if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }
+// Load questions (and optionally data) for a dataset; remembers the result for the home cards.
+async function fetchDataset(id, withData){
+  const m = dsMeta(id); const info = dsInfo[id] || (dsInfo[id] = {});
+  try {
+    if (!info.q) info.q = await fetchJSON(m.questions);
+    if (!info.q || !Array.isArray(info.q.exercises) || !info.q.exercises.length) throw new Error('no questions');
+    if (withData && !info.data) { info.data = await fetchJSON(m.data); if (!info.data || !Object.keys(info.data).length) { info.data = null; throw new Error('no data'); } }
+    info.status = 'ok'; return info;
+  } catch (err) { info.status = 'fail'; info.q = null; info.data = null; throw err; }
+}
+function probeDatasets(){ for (const m of DS) if (!dsInfo[m.id]) { dsInfo[m.id] = {status:'loading'}; fetchDataset(m.id, false).catch(() => {}).finally(() => renderHome()); } }
+function applyDataset(info){
+  DATA = info.data; Q = info.q;
+  loadState();
+  if (!courses) { courses = {}; for (const c of (Q.courses||[])) courses[c.id] = (Q.default_done||[]).includes(c.id) ? 'done' : (c.id===Q.default_current ? 'current' : 'later'); }
+  resetDb(); chat = []; wu = null; lastRun = null; lastErr = null;
+  backfillReview(); updateBrand();
+}
+async function switchDataset(id){
+  if (id === dsId || switching) return; switching = id; renderHome();
+  let info;
+  try { info = await fetchDataset(id, true); } catch (err) { switching = null; renderHome(); return; }
+  switching = null;
+  if (wu) endWarmupQuiet();
+  dsId = id; store.set('dataset', id);
+  applyDataset(info);
+  if (!$('#tutor').hidden) renderTutor();
+  openEx(curId && exById(curId) ? curId : defaultEx()); renderDrawer(); renderHome();
+}
+let switching = null;
+function updateBrand(){ $('#dsName').textContent = ' · ' + dsShort(); document.title = `SQL Lab · ${dsShort()}`; $('#brandBtn').title = `Home · ${dsMeta().title}`; }
+
+/* ---------- views (#home / #practice) ---------- */
+let view = 'home';
+function go(v){ if (('#' + v) === location.hash) showView(v); else location.hash = v; }
+function showView(v){
+  view = v === 'practice' ? 'practice' : 'home';
+  const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice');
+  $('#home').hidden = view !== 'home';
+  if (view === 'home') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('home'); renderHome(); $('#home').scrollTop = 0; }
+  else { if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice'); if (cm) setTimeout(() => cm.refresh(), 0); }
+}
+function routeFromHash(){ const h = location.hash.replace(/^#/, ''); showView(h === 'practice' ? 'practice' : 'home'); }
+function firstOpen(lessonId){ const exs = allExercises().filter(e => e.lesson === lessonId); const e = exs.find(x => progress[x.id] !== 'done') || exs[0]; if (e) { openEx(e.id); go('practice'); } }
+const ICON = {
+  notes:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>',
+  tutor:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9z"/><path d="M9 10h6M9 13h3"/></svg>',
+  tables:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/></svg>'
+};
+const bar = pct => el('span',{class:'hbar'}, el('i',{style:`width:${pct}%`}));
+function renderHome(){
+  const h = $('#home'); if (!h || !Q || view !== 'home') return;
+  h.textContent = '';
+  const wrap = el('div',{class:'hwrap'}); h.append(wrap);
+  const hr = new Date().getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  const all = allExercises(); const solved = all.filter(e => progress[e.id]==='done').length;
+  const m = dsMeta();
+  wrap.append(el('div',{class:'hhead'}, el('h1',{text:`${hi}, Kennis`}), el('p',{text:`Practicing on ${m.title}. ${m.tagline || ''}`})));
+  const grid = el('div',{class:'hgrid'}); wrap.append(grid);
+  // Continue
+  const e = exById(curId) || exById(defaultEx()); const l = e && lessonOf(e);
+  const cont = el('section',{class:'hcard cont','aria-label':'Continue'});
+  cont.append(el('h2',{text: wu ? 'Warm-up in progress' : 'Continue'}));
+  if (e) {
+    cont.append(el('div',{class:'cmeta',text:`${m.title}${l ? ' · ' + l.title : ''}`}));
+    const t = el('div',{class:'ctitle'}, el('span',{class:'id',text:e.id}), el('span',{text:e.prompt}));
+    cont.append(t);
+  }
+  const pct = all.length ? Math.round(100*solved/all.length) : 0;
+  cont.append(el('div',{class:'cfoot'},
+    el('div',{class:'cprog'}, bar(pct), el('span',{}, el('b',{text:String(solved)}), ` of ${all.length} solved`)),
+    el('button',{class:'btn primary',id:'contBtn',text: wu ? `Resume warm-up (${wu.i+1} of ${wu.ids.length})` : 'Continue practicing →',onclick:()=>go('practice')})));
+  grid.append(cont);
+  // Warm-up
+  const due = dueList(); const inRot = Object.keys(review).filter(id => exById(id)).length; const nd = nextDueDay();
+  const warm = el('section',{class:'hcard warm','aria-label':'Daily warm-up'});
+  warm.append(el('h2',{text:'Daily warm-up'}));
+  if (due.length) {
+    warm.append(el('div',{class:'wbig'}, el('b',{id:'dueCount',text:String(due.length)}), el('span',{text:`question${due.length>1?'s':''} due today`})));
+    warm.append(el('p',{class:'hsub',text:`Rewrite them from memory in a blank editor. Today's set is ${Math.min(5, due.length)}.`}));
+    warm.append(el('button',{class:'btn primary',id:'wuBtn',text: wu ? 'Restart warm-up' : 'Start warm-up',onclick:startWarmup}));
+  } else {
+    warm.append(el('div',{class:'wbig'}, el('b',{id:'dueCount',text:'0'}), el('span',{text:'due today'})));
+    warm.append(el('p',{class:'hsub',id:'wuNone',text: nd ? `Nothing due — next one on ${niceDay(nd)}.` : 'Nothing due yet. Solve a question and it comes back here two days later.'}));
+  }
+  if (inRot) warm.append(el('p',{class:'hsub',style:'margin-top:auto;padding-top:8px',text:`${inRot} question${inRot>1?'s':''} in rotation · spaced 2 → 5 → 12 → 30 → 60 days`}));
+  grid.append(warm);
+  // Lessons
+  const less = el('section',{class:'hcard less','aria-label':'Lessons'});
+  less.append(el('h2',{}, 'Lessons', el('span',{class:'r',text:`${pct}% complete`})));
+  const mods = Q.modules.concat(generated.length ? [{id:'ai', title:'AI practice'}] : []);
+  for (const mod of mods) {
+    const ls = lessonsAll().filter(x => x.module === mod.id); if (!ls.length) continue;
+    const mex = all.filter(x => ls.some(y => y.id === x.lesson)); const md = mex.filter(x => progress[x.id]==='done').length;
+    const box = el('div',{class:'hmod'}, el('h3',{}, mod.title, el('span',{text:`${md}/${mex.length}`})));
+    const g = el('div',{class:'hls'});
+    for (const x of ls) {
+      const exs = all.filter(y => y.lesson === x.id); const d = exs.filter(y => progress[y.id]==='done').length;
+      g.append(el('button',{class:'hl'+(exs.length && d===exs.length ? ' full' : ''),'data-lesson':x.id,title:`Open ${x.title}`,onclick:()=>firstOpen(x.id)},
+        el('span',{class:'t',text:x.title}), el('span',{class:'n',text: exs.length && d===exs.length ? `✓ ${d}/${exs.length}` : `${d}/${exs.length}`}), bar(exs.length ? Math.round(100*d/exs.length) : 0)));
+    }
+    box.append(g); less.append(box);
+  }
+  grid.append(less);
+  // Side: datasets + tools
+  const side = el('div',{class:'hside'});
+  const dsc = el('section',{class:'hcard','aria-label':'Datasets'}, el('h2',{text:'Datasets'}));
+  const list = el('div',{class:'dsl'});
+  for (const d of DS) {
+    const info = dsInfo[d.id] || {}; const on = d.id === dsId; const soon = !on && info.status === 'fail';
+    let st;
+    if (on) st = `${solved} of ${all.length} solved`;
+    else if (switching === d.id) st = 'Loading…';
+    else if (soon) st = 'Coming soon';
+    else if (info.status === 'ok') { const p = dget('progress', {}, d.id); const n = Object.values(p).filter(v => v==='done').length; st = `${n} of ${info.q.exercises.length} solved · tap to switch`; }
+    else st = 'Checking…';
+    list.append(el('button',{class:'dsi'+(on?' on':''),'data-ds':d.id,disabled: soon || (info.status==='loading' && !on),'aria-pressed':on?'true':'false',onclick:()=>switchDataset(d.id)},
+      el('span',{class:'t'}, d.title, el('span',{class:'pill'+(on?' on':''),text: on ? 'Active' : soon ? 'Coming soon' : 'Switch'})),
+      d.tagline ? el('span',{class:'tag',text:d.tagline}) : null, el('span',{class:'st',text:st})));
+  }
+  dsc.append(list); side.append(dsc);
+  const tools = el('section',{class:'hcard','aria-label':'Notes and tutor'}, el('h2',{text:'Study tools'}));
+  const tl = el('div',{class:'htools'});
+  const tool = (icon, title, sub, fn, id) => { const b = el('button',{class:'htool',id,onclick:fn}); b.innerHTML = ICON[icon]; b.append(el('span',{}, title, el('small',{text:sub}))); return b; };
+  tl.append(tool('notes','Notes', l ? `${l.title} · SQL Server habits` : 'Lesson notes and SQL Server habits', () => { go('practice'); openDrawer('notes'); }, 'hNotes'));
+  tl.append(tool('tables','Tables', `${TABLES().length} tables in ${dsShort()}`, () => { go('practice'); openDrawer('tables'); }, 'hTables'));
+  tl.append(tool('tutor','Ask the tutor', sample ? 'Explanations, nudges and new practice questions' : 'Connecting to Claude…', () => openTutor(), 'hTutor'));
+  tools.append(tl); side.append(tools);
+  grid.append(side);
+}
+
+/* ---------- wiring ---------- */
+function wire(){
+  $('#runBtn').onclick = runSQL; $('#checkBtn').onclick = checkSQL;
+  $('#resetBtn').onclick = () => { const e = exById(curId); setSQL(wu ? '' : starter(e)); saveDraft(); };
+  $('#hintBtn').onclick = () => { const e = exById(curId); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };
+  $('#checkHintBtn').onclick = () => { const e = exById(curId); reveal('check', '<strong>Sanity check.</strong> ' + esc(e.check)); };
+  $('#similarBtn').onclick = (ev) => generate({base: exById(curId), level:'easier', count:1, button: ev.currentTarget});
+  const step = d => { const all = allExercises(); const i = all.findIndex(e => e.id===curId); openEx(all[(i + d + all.length) % all.length].id); };
+  $('#doneBtn').onclick = toggleDone;
+  $('#prevBtn').onclick = () => step(-1); $('#nextBtn').onclick = () => step(1);
+  document.querySelectorAll('.seg .tab').forEach(b => b.onclick = () => setPane(b.dataset.pane));
+  document.querySelectorAll('.dtabs .tab').forEach(b => b.onclick = () => setDrawerTab(b.dataset.d));
+  $('#notesBtn').onclick = () => { if (view==='home') { go('practice'); openDrawer('notes'); } else toggleDrawer('notes'); };
+  $('#tablesBtn').onclick = () => { if (view==='home') { go('practice'); openDrawer('tables'); } else toggleDrawer('tables'); };
+  $('#brandBtn').onclick = () => go('home');
+  window.addEventListener('hashchange', routeFromHash);
+  $('#dclose').onclick = closeDrawer; $('#scrim').onclick = () => { closeDrawer(); closeOverlays(); };
+  $('#fab').onclick = () => $('#tutor').hidden ? openTutor() : closeTutor(); $('#tclose').onclick = () => { closeTutor(); if (phone()) setBnav('practice'); };
+  const app = $('#app'); const rw = store.get('railw', 270), dw = store.get('dwidth', 380);
+  app.style.setProperty('--railset', rw + 'px'); app.style.setProperty('--dwidth', dw + 'px');
+  if (store.get('railCollapsed', false)) app.classList.add('rail-collapsed');
+  const setRail = c => { app.classList.toggle('rail-collapsed', c); store.set('railCollapsed', c); };
+  $('#railToggle').onclick = () => setRail(!app.classList.contains('rail-collapsed'));
+  $('#rh').ondblclick = () => setRail(true);
+  const drag = (handle, onMove, onEnd) => handle.addEventListener('pointerdown', ev => {
+    ev.preventDefault(); handle.setPointerCapture(ev.pointerId); handle.classList.add('drag'); document.body.classList.add('dragging');
+    const mv = e => onMove(e); const up = e => { handle.releasePointerCapture(ev.pointerId); handle.classList.remove('drag'); document.body.classList.remove('dragging'); handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); onEnd && onEnd(e); if (cm) cm.refresh(); };
+    handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+  });
+  let railW = rw, drW = dw;
+  drag($('#rh'), e => { const x = e.clientX - app.getBoundingClientRect().left; if (x < 140) { app.classList.add('rail-collapsed'); return; } app.classList.remove('rail-collapsed'); railW = Math.max(200, Math.min(480, Math.round(x))); app.style.setProperty('--railset', railW + 'px'); },
+    () => { store.set('railw', railW); store.set('railCollapsed', app.classList.contains('rail-collapsed')); });
+  drag($('#dh'), e => { drW = Math.max(300, Math.min(Math.round(innerWidth * 0.5), Math.round(innerWidth - e.clientX))); app.style.setProperty('--dwidth', drW + 'px'); }, () => store.set('dwidth', drW));
+  $('#railBtn').onclick = () => { $('#rail').classList.add('open'); $('#scrim').classList.add('on'); };
+  $('#setBtn').onclick = openSettings;
+  document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => { const k = b.dataset.b;
+    if (k==='home') { closeTutor(); go('home'); return; }
+    if (k!=='tutor' && view==='home') go('practice');
+    if (k==='practice') closeOverlays(); else if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
+  $('#themeBtn').onclick = () => { const d = !document.documentElement.classList.contains('theme-dark'); document.documentElement.classList.toggle('theme-dark', d); store.set('theme', d ? 'dark' : 'light'); };
+  $('#askBtn').onclick = () => { const t = $('#ask').value; $('#ask').value=''; askClaude(t); };
+  $('#ask').addEventListener('keydown', ev => { if (ev.key==='Enter' && !ev.shiftKey) { ev.preventDefault(); $('#askBtn').click(); } });
+  setupEditor();
+  document.addEventListener('keydown', ev => { if ((ev.altKey && (ev.code==='KeyX')) || ev.key==='F5') { if (!document.querySelector('.CodeMirror-focused')) { ev.preventDefault(); runSQL(); } return; } });
+  document.addEventListener('keydown', ev => { if (ev.key==='Escape') { if (!$('#modal').hidden) { $('#modal').hidden = true; return; } if (document.querySelector('.CodeMirror-hints')) return; if (!$('#tutor').hidden) { closeTutor(); if (phone()) setBnav('practice'); return; } closeOverlays(); } });
+}
+
+async function boot(){
+  connectAI();
+  try {
+    const sqlP = initSqlJs();
+    try { const list = await fetchJSON('datasets.json'); if (Array.isArray(list) && list.length) DS = list.filter(d => d && d.id && d.data && d.questions); } catch (e) {}
+    if (!DS.some(d => d.id === 'northwind')) DS.unshift({id:'northwind', title:'Northwind Traders', tagline:'', data:'nw.json', questions:'questions.json'});
+    if (!DS.some(d => d.id === dsId)) dsId = 'northwind';
+    let info;
+    try { info = await fetchDataset(dsId, true); }
+    catch (e) { if (dsId === 'northwind') throw e; dsId = 'northwind'; store.set('dataset', dsId); info = await fetchDataset(dsId, true); }
+    SQL = await sqlP;
+    applyDataset(info);
+  } catch (err) { $('#boot').textContent = 'Couldn\'t load the practice database. Reload the page to try again.'; return; }
+  $('#boot').remove(); $('#rail').hidden = false; $('#main').hidden = false; $('#drawer').hidden = false;
+  wire(); openEx(curId && exById(curId) ? curId : defaultEx()); renderDrawer();
+  if (!location.hash) { try { history.replaceState(null, '', '#home'); } catch (e) { location.hash = 'home'; } }
+  routeFromHash(); probeDatasets();
+}
+boot();
+})();
+</script>

@@ -1,0 +1,4 @@
+dl/
+test/*.png
+test/__pycache__/
+backup_*

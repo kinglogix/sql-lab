@@ -1,0 +1,3454 @@
+[
+ {
+  "lesson": "L1",
+  "id": "1.1",
+  "prompt": "How many orders are there in total?",
+  "hint": "",
+  "check": "dbo.Orders has 830 rows.",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders;",
+    "columns": [
+     "order_count"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "830"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L1",
+  "id": "1.2",
+  "prompt": "In one query, return the total, average, minimum and maximum freight across all orders.",
+  "hint": "List several aggregate functions in one SELECT, separated by commas.",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    SUM(Freight) AS total_freight,\n    AVG(Freight) AS avg_freight,\n    MIN(Freight) AS min_freight,\n    MAX(Freight) AS max_freight\nFROM dbo.Orders;",
+    "columns": [
+     "total_freight",
+     "avg_freight",
+     "min_freight",
+     "max_freight"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "64942.69",
+      "78.2442",
+      "0.02",
+      "1007.64"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L1",
+  "id": "1.3",
+  "prompt": "How many different customers have placed orders? How many different countries were orders shipped to?",
+  "hint": "COUNT(DISTINCT column) counts unique values.",
+  "check": "",
+  "note": "89 of the 91 customers have ordered. Two customers exist with no orders, which you can confirm once you learn anti-joins.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    COUNT(DISTINCT CustomerID)  AS customers_with_orders,\n    COUNT(DISTINCT ShipCountry) AS ship_countries\nFROM dbo.Orders;",
+    "columns": [
+     "customers_with_orders",
+     "ship_countries"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "89",
+      "21"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L1",
+  "id": "1.4",
+  "prompt": "From dbo.Orders, return COUNT(*), COUNT(ShippedDate) and COUNT(ShipRegion) side by side. Why are the three numbers different?",
+  "hint": "",
+  "check": "",
+  "note": "COUNT(*) counts rows; COUNT(column) skips NULLs. The gaps are 21 unshipped orders and 507 orders with no region.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    COUNT(*)           AS all_orders,\n    COUNT(ShippedDate) AS shipped_orders,\n    COUNT(ShipRegion)  AS orders_with_region\nFROM dbo.Orders;",
+    "columns": [
+     "all_orders",
+     "shipped_orders",
+     "orders_with_region"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "830",
+      "809",
+      "323"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L1",
+  "id": "1.5",
+  "prompt": "From dbo.[Order Details], return the total units sold and the number of order lines.",
+  "hint": "",
+  "check": "",
+  "note": "2,155 lines across 830 orders: this table is one row per order line, not per order.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    SUM(Quantity) AS total_units,\n    COUNT(*)      AS order_lines\nFROM dbo.[Order Details];",
+    "columns": [
+     "total_units",
+     "order_lines"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "51317",
+      "2155"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L2",
+  "id": "2.1",
+  "prompt": "List every distinct country orders were shipped to, alphabetically.",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT DISTINCT ShipCountry\nFROM dbo.Orders\nORDER BY ShipCountry;",
+    "columns": [
+     "ShipCountry"
+    ],
+    "row_count": 21,
+    "rows": [
+     [
+      "Argentina"
+     ],
+     [
+      "Austria"
+     ],
+     [
+      "Belgium"
+     ],
+     [
+      "Brazil"
+     ],
+     [
+      "Canada"
+     ],
+     [
+      "Denmark"
+     ],
+     [
+      "Finland"
+     ],
+     [
+      "France"
+     ],
+     [
+      "Germany"
+     ],
+     [
+      "Ireland"
+     ],
+     [
+      "Italy"
+     ],
+     [
+      "Mexico"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L2",
+  "id": "2.2",
+  "prompt": "For each ship country, show the number of orders and total freight. Sort by total freight, highest first.",
+  "hint": "",
+  "check": "The order counts add up to 830.",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    ShipCountry,\n    COUNT(*)     AS order_count,\n    SUM(Freight) AS total_freight\nFROM dbo.Orders\nGROUP BY ShipCountry\nORDER BY total_freight DESC;",
+    "columns": [
+     "ShipCountry",
+     "order_count",
+     "total_freight"
+    ],
+    "row_count": 21,
+    "rows": [
+     [
+      "USA",
+      "122",
+      "13771.29"
+     ],
+     [
+      "Germany",
+      "122",
+      "11283.28"
+     ],
+     [
+      "Austria",
+      "40",
+      "7391.5"
+     ],
+     [
+      "Brazil",
+      "83",
+      "4880.19"
+     ],
+     [
+      "France",
+      "77",
+      "4237.84"
+     ],
+     [
+      "Sweden",
+      "37",
+      "3237.6"
+     ],
+     [
+      "UK",
+      "56",
+      "2954.27"
+     ],
+     [
+      "Ireland",
+      "19",
+      "2755.24"
+     ],
+     [
+      "Venezuela",
+      "46",
+      "2735.18"
+     ],
+     [
+      "Canada",
+      "30",
+      "2198.09"
+     ],
+     [
+      "Denmark",
+      "18",
+      "1396.19"
+     ],
+     [
+      "Switzerland",
+      "18",
+      "1368.53"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L2",
+  "id": "2.3",
+  "prompt": "For each employee (EmployeeID), show the number of orders they took. Who took the most?",
+  "hint": "",
+  "check": "The order counts add up to 830.",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    EmployeeID,\n    COUNT(*) AS order_count\nFROM dbo.Orders\nGROUP BY EmployeeID\nORDER BY order_count DESC;",
+    "columns": [
+     "EmployeeID",
+     "order_count"
+    ],
+    "row_count": 9,
+    "rows": [
+     [
+      "4",
+      "156"
+     ],
+     [
+      "3",
+      "127"
+     ],
+     [
+      "1",
+      "123"
+     ],
+     [
+      "8",
+      "104"
+     ],
+     [
+      "2",
+      "96"
+     ],
+     [
+      "7",
+      "72"
+     ],
+     [
+      "6",
+      "67"
+     ],
+     [
+      "9",
+      "43"
+     ],
+     [
+      "5",
+      "42"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L2",
+  "id": "2.4",
+  "prompt": "For each CategoryID in dbo.Products, show the number of products and the average unit price. Then run SELECT * FROM dbo.Categories; to see what each ID means.",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    CategoryID,\n    COUNT(*)       AS product_count,\n    AVG(UnitPrice) AS avg_unit_price\nFROM dbo.Products\nGROUP BY CategoryID\nORDER BY CategoryID;",
+    "columns": [
+     "CategoryID",
+     "product_count",
+     "avg_unit_price"
+    ],
+    "row_count": 8,
+    "rows": [
+     [
+      "1",
+      "12",
+      "37.9792"
+     ],
+     [
+      "2",
+      "12",
+      "23.0625"
+     ],
+     [
+      "3",
+      "13",
+      "25.16"
+     ],
+     [
+      "4",
+      "10",
+      "28.73"
+     ],
+     [
+      "5",
+      "7",
+      "20.25"
+     ],
+     [
+      "6",
+      "6",
+      "54.0067"
+     ],
+     [
+      "7",
+      "5",
+      "32.37"
+     ],
+     [
+      "8",
+      "12",
+      "20.6825"
+     ]
+    ]
+   },
+   {
+    "label": "Category lookup",
+    "tsql": "SELECT CategoryID, CategoryName\nFROM dbo.Categories;",
+    "columns": [
+     "CategoryID",
+     "CategoryName"
+    ],
+    "row_count": 8,
+    "rows": [
+     [
+      "1",
+      "Beverages"
+     ],
+     [
+      "2",
+      "Condiments"
+     ],
+     [
+      "3",
+      "Confections"
+     ],
+     [
+      "4",
+      "Dairy Products"
+     ],
+     [
+      "5",
+      "Grains/Cereals"
+     ],
+     [
+      "6",
+      "Meat/Poultry"
+     ],
+     [
+      "7",
+      "Produce"
+     ],
+     [
+      "8",
+      "Seafood"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L2",
+  "id": "2.5",
+  "prompt": "For each shipper (ShipVia), show the number of orders and average freight.",
+  "hint": "",
+  "check": "The order counts add up to 830.",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    ShipVia,\n    COUNT(*)     AS order_count,\n    AVG(Freight) AS avg_freight\nFROM dbo.Orders\nGROUP BY ShipVia\nORDER BY ShipVia;",
+    "columns": [
+     "ShipVia",
+     "order_count",
+     "avg_freight"
+    ],
+    "row_count": 3,
+    "rows": [
+     [
+      "1",
+      "249",
+      "65.0013"
+     ],
+     [
+      "2",
+      "326",
+      "86.6406"
+     ],
+     [
+      "3",
+      "255",
+      "80.4412"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L3",
+  "id": "3.1",
+  "prompt": "For each combination of ship country and shipper, show the order count and total freight. Sort by country A–Z, then total freight highest first.",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    ShipCountry,\n    ShipVia,\n    COUNT(*)     AS order_count,\n    SUM(Freight) AS total_freight\nFROM dbo.Orders\nGROUP BY ShipCountry, ShipVia\nORDER BY ShipCountry ASC, total_freight DESC;",
+    "columns": [
+     "ShipCountry",
+     "ShipVia",
+     "order_count",
+     "total_freight"
+    ],
+    "row_count": 63,
+    "rows": [
+     [
+      "Argentina",
+      "2",
+      "7",
+      "411.07"
+     ],
+     [
+      "Argentina",
+      "1",
+      "5",
+      "131.97"
+     ],
+     [
+      "Argentina",
+      "3",
+      "4",
+      "55.54"
+     ],
+     [
+      "Austria",
+      "2",
+      "15",
+      "3065.83"
+     ],
+     [
+      "Austria",
+      "1",
+      "12",
+      "2218.57"
+     ],
+     [
+      "Austria",
+      "3",
+      "13",
+      "2107.1"
+     ],
+     [
+      "Belgium",
+      "2",
+      "8",
+      "731.41"
+     ],
+     [
+      "Belgium",
+      "3",
+      "8",
+      "279.73"
+     ],
+     [
+      "Belgium",
+      "1",
+      "3",
+      "269"
+     ],
+     [
+      "Brazil",
+      "2",
+      "35",
+      "2513.43"
+     ],
+     [
+      "Brazil",
+      "1",
+      "31",
+      "1542.92"
+     ],
+     [
+      "Brazil",
+      "3",
+      "17",
+      "823.84"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L3",
+  "id": "3.2",
+  "prompt": "For each order year and employee, show the number of orders.",
+  "hint": "YEAR(OrderDate) must appear in both SELECT and GROUP BY.",
+  "check": "",
+  "note": "The alias order_year can't be used in GROUP BY, which runs before SELECT, so the expression is repeated.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    YEAR(OrderDate) AS order_year,\n    EmployeeID,\n    COUNT(*)        AS order_count\nFROM dbo.Orders\nGROUP BY YEAR(OrderDate), EmployeeID\nORDER BY order_year, EmployeeID;",
+    "columns": [
+     "order_year",
+     "EmployeeID",
+     "order_count"
+    ],
+    "row_count": 27,
+    "rows": [
+     [
+      "1996",
+      "1",
+      "26"
+     ],
+     [
+      "1996",
+      "2",
+      "16"
+     ],
+     [
+      "1996",
+      "3",
+      "18"
+     ],
+     [
+      "1996",
+      "4",
+      "31"
+     ],
+     [
+      "1996",
+      "5",
+      "11"
+     ],
+     [
+      "1996",
+      "6",
+      "15"
+     ],
+     [
+      "1996",
+      "7",
+      "11"
+     ],
+     [
+      "1996",
+      "8",
+      "19"
+     ],
+     [
+      "1996",
+      "9",
+      "5"
+     ],
+     [
+      "1997",
+      "1",
+      "55"
+     ],
+     [
+      "1997",
+      "2",
+      "41"
+     ],
+     [
+      "1997",
+      "3",
+      "71"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L3",
+  "id": "3.3",
+  "prompt": "For each ship city, show the average freight and the order count. Sort by average freight, highest first. Are the top averages based on many orders or just one or two?",
+  "hint": "",
+  "check": "",
+  "note": "Several top averages rest on a handful of orders. That's why the count belongs next to every average.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    ShipCity,\n    COUNT(*)     AS order_count,\n    AVG(Freight) AS avg_freight\nFROM dbo.Orders\nGROUP BY ShipCity\nORDER BY avg_freight DESC;",
+    "columns": [
+     "ShipCity",
+     "order_count",
+     "avg_freight"
+    ],
+    "row_count": 70,
+    "rows": [
+     [
+      "Boise",
+      "31",
+      "215.6032"
+     ],
+     [
+      "Graz",
+      "30",
+      "206.8463"
+     ],
+     [
+      "Cunewalde",
+      "28",
+      "200.2011"
+     ],
+     [
+      "Cork",
+      "19",
+      "145.0126"
+     ],
+     [
+      "Lille",
+      "5",
+      "127.588"
+     ],
+     [
+      "Salzburg",
+      "10",
+      "118.611"
+     ],
+     [
+      "Albuquerque",
+      "18",
+      "118.5672"
+     ],
+     [
+      "Montréal",
+      "13",
+      "107.2477"
+     ],
+     [
+      "Genève",
+      "10",
+      "100.129"
+     ],
+     [
+      "Eugene",
+      "11",
+      "98.8736"
+     ],
+     [
+      "Anchorage",
+      "10",
+      "98.353"
+     ],
+     [
+      "Seattle",
+      "14",
+      "96.6471"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L3",
+  "id": "3.4",
+  "prompt": "Look at your 3.1 results for Germany and Ireland. Does every country use all three shippers? Write a query that lists any country using fewer than 3 distinct shippers. For any missing combination, which reason (data loss, no instances, impossible combination) is most likely?",
+  "hint": "COUNT(DISTINCT ShipVia) per country, then HAVING ... < 3.",
+  "check": "The query returns no rows: every country used all three shippers, so there's nothing missing to explain.",
+  "note": "Trick question: the check returns no rows, so every country used all three shippers. If a pair were missing, the likeliest reason would be \"no instances occurred\". The check uses HAVING from lesson 10; an empty result can be a correct answer.",
+  "queries": [
+   {
+    "label": "Countries missing at least one shipper",
+    "tsql": "SELECT\n    ShipCountry,\n    COUNT(DISTINCT ShipVia) AS shippers_used\nFROM dbo.Orders\nGROUP BY ShipCountry\nHAVING COUNT(DISTINCT ShipVia) < 3\nORDER BY ShipCountry;",
+    "columns": [
+     "ShipCountry",
+     "shippers_used"
+    ],
+    "row_count": 0,
+    "rows": []
+   }
+  ]
+ },
+ {
+  "lesson": "L4",
+  "id": "4.1",
+  "prompt": "From dbo.[Order Details], show each line's OrderID, ProductID and gross amount (UnitPrice × Quantity).",
+  "hint": "",
+  "check": "Still 2,155 rows.",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    OrderID,\n    ProductID,\n    UnitPrice * Quantity AS gross_amount\nFROM dbo.[Order Details];",
+    "columns": [
+     "OrderID",
+     "ProductID",
+     "gross_amount"
+    ],
+    "row_count": 2155,
+    "rows": [
+     [
+      "10248",
+      "11",
+      "168"
+     ],
+     [
+      "10248",
+      "42",
+      "98"
+     ],
+     [
+      "10248",
+      "72",
+      "174"
+     ],
+     [
+      "10249",
+      "14",
+      "167.4"
+     ],
+     [
+      "10249",
+      "51",
+      "1696"
+     ],
+     [
+      "10250",
+      "41",
+      "77"
+     ],
+     [
+      "10250",
+      "51",
+      "1484"
+     ],
+     [
+      "10250",
+      "65",
+      "252"
+     ],
+     [
+      "10251",
+      "22",
+      "100.8"
+     ],
+     [
+      "10251",
+      "57",
+      "234"
+     ],
+     [
+      "10251",
+      "65",
+      "336"
+     ],
+     [
+      "10252",
+      "20",
+      "2592"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L4",
+  "id": "4.2",
+  "prompt": "Building on 4.1 (OrderID, ProductID, gross amount), add two more columns: the discount amount and the net amount after discount.",
+  "hint": "",
+  "check": "gross − discount = net on any row you pick.",
+  "note": "Discount is a real (floating-point) type, so SQL Server shows long decimals. Wrap in CAST(... AS DECIMAL(12,2)) for clean currency.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    OrderID,\n    ProductID,\n    UnitPrice * Quantity                  AS gross_amount,\n    UnitPrice * Quantity * Discount       AS discount_amount,\n    UnitPrice * Quantity * (1 - Discount) AS net_amount\nFROM dbo.[Order Details];",
+    "columns": [
+     "OrderID",
+     "ProductID",
+     "gross_amount",
+     "discount_amount",
+     "net_amount"
+    ],
+    "row_count": 2155,
+    "rows": [
+     [
+      "10248",
+      "11",
+      "168",
+      "0",
+      "168"
+     ],
+     [
+      "10248",
+      "42",
+      "98",
+      "0",
+      "98"
+     ],
+     [
+      "10248",
+      "72",
+      "174",
+      "0",
+      "174"
+     ],
+     [
+      "10249",
+      "14",
+      "167.4",
+      "0",
+      "167.4"
+     ],
+     [
+      "10249",
+      "51",
+      "1696",
+      "0",
+      "1696"
+     ],
+     [
+      "10250",
+      "41",
+      "77",
+      "0",
+      "77"
+     ],
+     [
+      "10250",
+      "51",
+      "1484",
+      "222.6",
+      "1261.4"
+     ],
+     [
+      "10250",
+      "65",
+      "252",
+      "37.8",
+      "214.2"
+     ],
+     [
+      "10251",
+      "22",
+      "100.8",
+      "5.04",
+      "95.76"
+     ],
+     [
+      "10251",
+      "57",
+      "234",
+      "11.7",
+      "222.3"
+     ],
+     [
+      "10251",
+      "65",
+      "336",
+      "0",
+      "336"
+     ],
+     [
+      "10252",
+      "20",
+      "2592",
+      "129.6",
+      "2462.3999"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L4",
+  "id": "4.3",
+  "prompt": "From dbo.Products, show each product's inventory value (UnitPrice × UnitsInStock).",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    ProductID,\n    ProductName,\n    UnitPrice * UnitsInStock AS inventory_value\nFROM dbo.Products;",
+    "columns": [
+     "ProductID",
+     "ProductName",
+     "inventory_value"
+    ],
+    "row_count": 77,
+    "rows": [
+     [
+      "1",
+      "Chai",
+      "702"
+     ],
+     [
+      "2",
+      "Chang",
+      "323"
+     ],
+     [
+      "3",
+      "Aniseed Syrup",
+      "130"
+     ],
+     [
+      "4",
+      "Chef Anton's Cajun Seasoning",
+      "1166"
+     ],
+     [
+      "5",
+      "Chef Anton's Gumbo Mix",
+      "0"
+     ],
+     [
+      "6",
+      "Grandma's Boysenberry Spread",
+      "3000"
+     ],
+     [
+      "7",
+      "Uncle Bob's Organic Dried Pears",
+      "450"
+     ],
+     [
+      "8",
+      "Northwoods Cranberry Sauce",
+      "240"
+     ],
+     [
+      "9",
+      "Mishi Kobe Niku",
+      "2813"
+     ],
+     [
+      "10",
+      "Ikura",
+      "961"
+     ],
+     [
+      "11",
+      "Queso Cabrales",
+      "462"
+     ],
+     [
+      "12",
+      "Queso Manchego La Pastora",
+      "3268"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L4",
+  "id": "4.4",
+  "prompt": "From dbo.Products, calculate the ratio of UnitsOnOrder to UnitsInStock.",
+  "hint": "Some products have 0 in stock (divide by zero), and both columns are whole numbers (decimals dropped).",
+  "check": "",
+  "note": "* 1.0 keeps decimals; NULLIF returns NULL instead of an error for out-of-stock products.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    ProductID,\n    ProductName,\n    UnitsOnOrder,\n    UnitsInStock,\n    UnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0) AS on_order_to_stock\nFROM dbo.Products;",
+    "columns": [
+     "ProductID",
+     "ProductName",
+     "UnitsOnOrder",
+     "UnitsInStock",
+     "on_order_to_stock"
+    ],
+    "row_count": 77,
+    "rows": [
+     [
+      "1",
+      "Chai",
+      "0",
+      "39",
+      "0"
+     ],
+     [
+      "2",
+      "Chang",
+      "40",
+      "17",
+      "2.3529"
+     ],
+     [
+      "3",
+      "Aniseed Syrup",
+      "70",
+      "13",
+      "5.3846"
+     ],
+     [
+      "4",
+      "Chef Anton's Cajun Seasoning",
+      "0",
+      "53",
+      "0"
+     ],
+     [
+      "5",
+      "Chef Anton's Gumbo Mix",
+      "0",
+      "0",
+      "NULL"
+     ],
+     [
+      "6",
+      "Grandma's Boysenberry Spread",
+      "0",
+      "120",
+      "0"
+     ],
+     [
+      "7",
+      "Uncle Bob's Organic Dried Pears",
+      "0",
+      "15",
+      "0"
+     ],
+     [
+      "8",
+      "Northwoods Cranberry Sauce",
+      "0",
+      "6",
+      "0"
+     ],
+     [
+      "9",
+      "Mishi Kobe Niku",
+      "0",
+      "29",
+      "0"
+     ],
+     [
+      "10",
+      "Ikura",
+      "0",
+      "31",
+      "0"
+     ],
+     [
+      "11",
+      "Queso Cabrales",
+      "30",
+      "22",
+      "1.3636"
+     ],
+     [
+      "12",
+      "Queso Manchego La Pastora",
+      "0",
+      "86",
+      "0"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L4",
+  "id": "4.5",
+  "prompt": "From dbo.Orders, calculate the days between OrderDate and ShippedDate for each order. What happens for unshipped orders?",
+  "hint": "DATEDIFF(day, start_date, end_date).",
+  "check": "",
+  "note": "Unshipped orders return NULL: any calculation involving NULL is NULL.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    OrderID,\n    OrderDate,\n    ShippedDate,\n    DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship\nFROM dbo.Orders;",
+    "columns": [
+     "OrderID",
+     "OrderDate",
+     "ShippedDate",
+     "days_to_ship"
+    ],
+    "row_count": 830,
+    "rows": [
+     [
+      "10248",
+      "1996-07-04",
+      "1996-07-16",
+      "12"
+     ],
+     [
+      "10249",
+      "1996-07-05",
+      "1996-07-10",
+      "5"
+     ],
+     [
+      "10250",
+      "1996-07-08",
+      "1996-07-12",
+      "4"
+     ],
+     [
+      "10251",
+      "1996-07-08",
+      "1996-07-15",
+      "7"
+     ],
+     [
+      "10252",
+      "1996-07-09",
+      "1996-07-11",
+      "2"
+     ],
+     [
+      "10253",
+      "1996-07-10",
+      "1996-07-16",
+      "6"
+     ],
+     [
+      "10254",
+      "1996-07-11",
+      "1996-07-23",
+      "12"
+     ],
+     [
+      "10255",
+      "1996-07-12",
+      "1996-07-15",
+      "3"
+     ],
+     [
+      "10256",
+      "1996-07-15",
+      "1996-07-17",
+      "2"
+     ],
+     [
+      "10257",
+      "1996-07-16",
+      "1996-07-22",
+      "6"
+     ],
+     [
+      "10258",
+      "1996-07-17",
+      "1996-07-23",
+      "6"
+     ],
+     [
+      "10259",
+      "1996-07-18",
+      "1996-07-25",
+      "7"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L5",
+  "id": "5.1",
+  "prompt": "Using a CTE: in step 1, calculate each order line's gross and net amounts. In step 2, calculate the savings (gross − net) and savings as a percentage of gross, rounded to 2 decimals.",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "WITH line_amounts AS (\n    SELECT\n        OrderID,\n        ProductID,\n        UnitPrice * Quantity                  AS gross_amount,\n        UnitPrice * Quantity * (1 - Discount) AS net_amount\n    FROM dbo.[Order Details]\n)\nSELECT\n    *,\n    gross_amount - net_amount AS savings,\n    ROUND(100.0 * (gross_amount - net_amount) / NULLIF(gross_amount, 0), 2) AS savings_pct\nFROM line_amounts;",
+    "columns": [
+     "OrderID",
+     "ProductID",
+     "gross_amount",
+     "net_amount",
+     "savings",
+     "savings_pct"
+    ],
+    "row_count": 2155,
+    "rows": [
+     [
+      "10248",
+      "11",
+      "168",
+      "168",
+      "0",
+      "0"
+     ],
+     [
+      "10248",
+      "42",
+      "98",
+      "98",
+      "0",
+      "0"
+     ],
+     [
+      "10248",
+      "72",
+      "174",
+      "174",
+      "0",
+      "0"
+     ],
+     [
+      "10249",
+      "14",
+      "167.4",
+      "167.4",
+      "0",
+      "0"
+     ],
+     [
+      "10249",
+      "51",
+      "1696",
+      "1696",
+      "0",
+      "0"
+     ],
+     [
+      "10250",
+      "41",
+      "77",
+      "77",
+      "0",
+      "0"
+     ],
+     [
+      "10250",
+      "51",
+      "1484",
+      "1261.4",
+      "222.6",
+      "15"
+     ],
+     [
+      "10250",
+      "65",
+      "252",
+      "214.2",
+      "37.8",
+      "15"
+     ],
+     [
+      "10251",
+      "22",
+      "100.8",
+      "95.76",
+      "5.04",
+      "5"
+     ],
+     [
+      "10251",
+      "57",
+      "234",
+      "222.3",
+      "11.7",
+      "5"
+     ],
+     [
+      "10251",
+      "65",
+      "336",
+      "336",
+      "0",
+      "0"
+     ],
+     [
+      "10252",
+      "20",
+      "2592",
+      "2462.3999",
+      "129.6001",
+      "5"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L5",
+  "id": "5.2",
+  "prompt": "Using a scalar subquery, show each order's freight and how far it is above or below the average freight across all orders.",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    OrderID,\n    Freight,\n    Freight - (SELECT AVG(Freight) FROM dbo.Orders) AS freight_vs_avg\nFROM dbo.Orders;",
+    "columns": [
+     "OrderID",
+     "Freight",
+     "freight_vs_avg"
+    ],
+    "row_count": 830,
+    "rows": [
+     [
+      "10248",
+      "32.38",
+      "-45.8642"
+     ],
+     [
+      "10249",
+      "11.61",
+      "-66.6342"
+     ],
+     [
+      "10250",
+      "65.83",
+      "-12.4142"
+     ],
+     [
+      "10251",
+      "41.34",
+      "-36.9042"
+     ],
+     [
+      "10252",
+      "51.3",
+      "-26.9442"
+     ],
+     [
+      "10253",
+      "58.17",
+      "-20.0742"
+     ],
+     [
+      "10254",
+      "22.98",
+      "-55.2642"
+     ],
+     [
+      "10255",
+      "148.33",
+      "70.0858"
+     ],
+     [
+      "10256",
+      "13.97",
+      "-64.2742"
+     ],
+     [
+      "10257",
+      "81.91",
+      "3.6658"
+     ],
+     [
+      "10258",
+      "140.51",
+      "62.2658"
+     ],
+     [
+      "10259",
+      "3.25",
+      "-74.9942"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L5",
+  "id": "5.3",
+  "prompt": "Show each product's share of total inventory value, as a percentage rounded to 2 decimals.",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    ProductID,\n    ProductName,\n    UnitPrice * UnitsInStock AS inventory_value,\n    ROUND(100.0 * UnitPrice * UnitsInStock\n          / NULLIF((SELECT SUM(UnitPrice * UnitsInStock) FROM dbo.Products), 0), 2) AS pct_of_inventory\nFROM dbo.Products\nORDER BY pct_of_inventory DESC;",
+    "columns": [
+     "ProductID",
+     "ProductName",
+     "inventory_value",
+     "pct_of_inventory"
+    ],
+    "row_count": 77,
+    "rows": [
+     [
+      "38",
+      "Côte de Blaye",
+      "4479.5",
+      "6.05"
+     ],
+     [
+      "59",
+      "Raclette Courdavault",
+      "4345",
+      "5.87"
+     ],
+     [
+      "12",
+      "Queso Manchego La Pastora",
+      "3268",
+      "4.41"
+     ],
+     [
+      "20",
+      "Sir Rodney's Marmalade",
+      "3240",
+      "4.38"
+     ],
+     [
+      "61",
+      "Sirop d'érable",
+      "3220.5",
+      "4.35"
+     ],
+     [
+      "6",
+      "Grandma's Boysenberry Spread",
+      "3000",
+      "4.05"
+     ],
+     [
+      "9",
+      "Mishi Kobe Niku",
+      "2813",
+      "3.8"
+     ],
+     [
+      "55",
+      "Pâté chinois",
+      "2760",
+      "3.73"
+     ],
+     [
+      "18",
+      "Carnarvon Tigers",
+      "2625",
+      "3.54"
+     ],
+     [
+      "40",
+      "Boston Crab Meat",
+      "2263.2",
+      "3.06"
+     ],
+     [
+      "22",
+      "Gustaf's Knäckebröd",
+      "2184",
+      "2.95"
+     ],
+     [
+      "27",
+      "Schoggi Schokolade",
+      "2151.1",
+      "2.9"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L5",
+  "id": "5.4",
+  "prompt": "For each ship country, show total freight and that country's share of all freight, as a percentage.",
+  "hint": "",
+  "check": "",
+  "note": "SUM(SUM(Freight)) OVER () is an equivalent denominator, using a window function instead of a subquery.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    ShipCountry,\n    SUM(Freight) AS total_freight,\n    ROUND(100.0 * SUM(Freight) / (SELECT SUM(Freight) FROM dbo.Orders), 2) AS pct_of_freight\nFROM dbo.Orders\nGROUP BY ShipCountry\nORDER BY total_freight DESC;",
+    "columns": [
+     "ShipCountry",
+     "total_freight",
+     "pct_of_freight"
+    ],
+    "row_count": 21,
+    "rows": [
+     [
+      "USA",
+      "13771.29",
+      "21.21"
+     ],
+     [
+      "Germany",
+      "11283.28",
+      "17.37"
+     ],
+     [
+      "Austria",
+      "7391.5",
+      "11.38"
+     ],
+     [
+      "Brazil",
+      "4880.19",
+      "7.51"
+     ],
+     [
+      "France",
+      "4237.84",
+      "6.53"
+     ],
+     [
+      "Sweden",
+      "3237.6",
+      "4.99"
+     ],
+     [
+      "UK",
+      "2954.27",
+      "4.55"
+     ],
+     [
+      "Ireland",
+      "2755.24",
+      "4.24"
+     ],
+     [
+      "Venezuela",
+      "2735.18",
+      "4.21"
+     ],
+     [
+      "Canada",
+      "2198.09",
+      "3.38"
+     ],
+     [
+      "Denmark",
+      "1396.19",
+      "2.15"
+     ],
+     [
+      "Switzerland",
+      "1368.53",
+      "2.11"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L5",
+  "id": "5.5",
+  "prompt": "Verify 5.3: write a query that adds up all the product shares.",
+  "hint": "",
+  "check": "It should equal 100, or within a rounding hair of it.",
+  "note": "In SQL Server you may see 99.99-something, because the money type keeps 4 decimals at each step.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "WITH shares AS (\n    SELECT 100.0 * UnitPrice * UnitsInStock\n           / NULLIF((SELECT SUM(UnitPrice * UnitsInStock) FROM dbo.Products), 0) AS pct_of_inventory\n    FROM dbo.Products\n)\nSELECT SUM(pct_of_inventory) AS total_pct\nFROM shares;",
+    "columns": [
+     "total_pct"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "100"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L6",
+  "id": "6.1",
+  "prompt": "List all orders shipped to Germany.",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT OrderID, CustomerID, OrderDate, ShipCity, Freight\nFROM dbo.Orders\nWHERE ShipCountry = 'Germany';",
+    "columns": [
+     "OrderID",
+     "CustomerID",
+     "OrderDate",
+     "ShipCity",
+     "Freight"
+    ],
+    "row_count": 122,
+    "rows": [
+     [
+      "10249",
+      "TOMSP",
+      "1996-07-05",
+      "Münster",
+      "11.61"
+     ],
+     [
+      "10260",
+      "OTTIK",
+      "1996-07-19",
+      "Köln",
+      "55.09"
+     ],
+     [
+      "10267",
+      "FRANK",
+      "1996-07-29",
+      "München",
+      "208.58"
+     ],
+     [
+      "10273",
+      "QUICK",
+      "1996-08-05",
+      "Cunewalde",
+      "76.07"
+     ],
+     [
+      "10277",
+      "MORGK",
+      "1996-08-09",
+      "Leipzig",
+      "125.77"
+     ],
+     [
+      "10279",
+      "LEHMS",
+      "1996-08-13",
+      "Frankfurt a.M.",
+      "25.83"
+     ],
+     [
+      "10284",
+      "LEHMS",
+      "1996-08-19",
+      "Frankfurt a.M.",
+      "76.56"
+     ],
+     [
+      "10285",
+      "QUICK",
+      "1996-08-20",
+      "Cunewalde",
+      "76.83"
+     ],
+     [
+      "10286",
+      "QUICK",
+      "1996-08-21",
+      "Cunewalde",
+      "229.24"
+     ],
+     [
+      "10301",
+      "WANDK",
+      "1996-09-09",
+      "Stuttgart",
+      "45.08"
+     ],
+     [
+      "10312",
+      "WANDK",
+      "1996-09-23",
+      "Stuttgart",
+      "40.26"
+     ],
+     [
+      "10313",
+      "QUICK",
+      "1996-09-24",
+      "Cunewalde",
+      "1.96"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L6",
+  "id": "6.2",
+  "prompt": "List products with a unit price over $50, most expensive first.",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT ProductName, UnitPrice\nFROM dbo.Products\nWHERE UnitPrice > 50\nORDER BY UnitPrice DESC;",
+    "columns": [
+     "ProductName",
+     "UnitPrice"
+    ],
+    "row_count": 7,
+    "rows": [
+     [
+      "Côte de Blaye",
+      "263.5"
+     ],
+     [
+      "Thüringer Rostbratwurst",
+      "123.79"
+     ],
+     [
+      "Mishi Kobe Niku",
+      "97"
+     ],
+     [
+      "Sir Rodney's Marmalade",
+      "81"
+     ],
+     [
+      "Carnarvon Tigers",
+      "62.5"
+     ],
+     [
+      "Raclette Courdavault",
+      "55"
+     ],
+     [
+      "Manjimup Dried Apples",
+      "53"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L6",
+  "id": "6.3",
+  "prompt": "Find customers whose company name contains \"Market\". Then find customers whose name starts with \"A\".",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "Contains \"Market\"",
+    "tsql": "SELECT CustomerID, CompanyName\nFROM dbo.Customers\nWHERE CompanyName LIKE '%Market%';",
+    "columns": [
+     "CustomerID",
+     "CompanyName"
+    ],
+    "row_count": 4,
+    "rows": [
+     [
+      "BOTTM",
+      "Bottom-Dollar Markets"
+     ],
+     [
+      "GREAL",
+      "Great Lakes Food Market"
+     ],
+     [
+      "SAVEA",
+      "Save-a-lot Markets"
+     ],
+     [
+      "WHITC",
+      "White Clover Markets"
+     ]
+    ]
+   },
+   {
+    "label": "Starts with \"A\"",
+    "tsql": "SELECT CustomerID, CompanyName\nFROM dbo.Customers\nWHERE CompanyName LIKE 'A%';",
+    "columns": [
+     "CustomerID",
+     "CompanyName"
+    ],
+    "row_count": 4,
+    "rows": [
+     [
+      "ALFKI",
+      "Alfreds Futterkiste"
+     ],
+     [
+      "ANATR",
+      "Ana Trujillo Emparedados y helados"
+     ],
+     [
+      "ANTON",
+      "Antonio Moreno Taquería"
+     ],
+     [
+      "AROUT",
+      "Around the Horn"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L6",
+  "id": "6.4",
+  "prompt": "List orders that haven't shipped yet.",
+  "hint": "What does a missing ShippedDate look like?",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT OrderID, OrderDate, RequiredDate\nFROM dbo.Orders\nWHERE ShippedDate IS NULL;",
+    "columns": [
+     "OrderID",
+     "OrderDate",
+     "RequiredDate"
+    ],
+    "row_count": 21,
+    "rows": [
+     [
+      "11008",
+      "1998-04-08",
+      "1998-05-06"
+     ],
+     [
+      "11019",
+      "1998-04-13",
+      "1998-05-11"
+     ],
+     [
+      "11039",
+      "1998-04-21",
+      "1998-05-19"
+     ],
+     [
+      "11040",
+      "1998-04-22",
+      "1998-05-20"
+     ],
+     [
+      "11045",
+      "1998-04-23",
+      "1998-05-21"
+     ],
+     [
+      "11051",
+      "1998-04-27",
+      "1998-05-25"
+     ],
+     [
+      "11054",
+      "1998-04-28",
+      "1998-05-26"
+     ],
+     [
+      "11058",
+      "1998-04-29",
+      "1998-05-27"
+     ],
+     [
+      "11059",
+      "1998-04-29",
+      "1998-06-10"
+     ],
+     [
+      "11061",
+      "1998-04-30",
+      "1998-06-11"
+     ],
+     [
+      "11062",
+      "1998-04-30",
+      "1998-05-28"
+     ],
+     [
+      "11065",
+      "1998-05-01",
+      "1998-05-29"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L6",
+  "id": "6.5",
+  "prompt": "How many customers have a Region, and how many don't?",
+  "hint": "",
+  "check": "The two counts add up to 91.",
+  "note": "= NULL never matches anything; use IS NULL / IS NOT NULL.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    COUNT(Region)            AS with_region,\n    COUNT(*) - COUNT(Region) AS without_region\nFROM dbo.Customers;",
+    "columns": [
+     "with_region",
+     "without_region"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "31",
+      "60"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L7",
+  "id": "7.1",
+  "prompt": "List orders shipped to the USA with freight over $100.",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT OrderID, ShipCountry, Freight\nFROM dbo.Orders\nWHERE ShipCountry = 'USA'\n  AND Freight > 100;",
+    "columns": [
+     "OrderID",
+     "ShipCountry",
+     "Freight"
+    ],
+    "row_count": 40,
+    "rows": [
+     [
+      "10294",
+      "USA",
+      "147.26"
+     ],
+     [
+      "10305",
+      "USA",
+      "257.62"
+     ],
+     [
+      "10316",
+      "USA",
+      "150.15"
+     ],
+     [
+      "10324",
+      "USA",
+      "214.27"
+     ],
+     [
+      "10329",
+      "USA",
+      "191.67"
+     ],
+     [
+      "10346",
+      "USA",
+      "142.08"
+     ],
+     [
+      "10369",
+      "USA",
+      "195.68"
+     ],
+     [
+      "10393",
+      "USA",
+      "126.56"
+     ],
+     [
+      "10452",
+      "USA",
+      "140.26"
+     ],
+     [
+      "10479",
+      "USA",
+      "708.95"
+     ],
+     [
+      "10510",
+      "USA",
+      "367.63"
+     ],
+     [
+      "10555",
+      "USA",
+      "252.49"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L7",
+  "id": "7.2",
+  "prompt": "List orders shipped to France or Germany using OR. Then rewrite it using IN.",
+  "hint": "",
+  "check": "Both versions return the same count.",
+  "note": "",
+  "queries": [
+   {
+    "label": "Using OR (counted)",
+    "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders\nWHERE ShipCountry = 'France' OR ShipCountry = 'Germany';",
+    "columns": [
+     "order_count"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "199"
+     ]
+    ]
+   },
+   {
+    "label": "Using IN (counted)",
+    "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders\nWHERE ShipCountry IN ('France', 'Germany');",
+    "columns": [
+     "order_count"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "199"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L7",
+  "id": "7.3",
+  "prompt": "The AND/OR precedence trap. On dbo.Orders, count the rows (COUNT(*)) for each of these two filters:\nA) WHERE ShipCountry = 'USA' OR ShipCountry = 'Canada' AND Freight > 100\nB) WHERE (ShipCountry = 'USA' OR ShipCountry = 'Canada') AND Freight > 100\nWhy are the counts different, and which one means \"USA or Canada orders with freight over $100\"?",
+  "hint": "SQL runs AND before OR, the way multiplication runs before addition. Read A as: USA  OR  (Canada AND Freight > 100).",
+  "check": "A gives 127 rows, B gives 45. B is the one you meant.",
+  "note": "AND runs before OR. Without parentheses the filter means \"every USA order, plus Canada orders over $100\".",
+  "queries": [
+   {
+    "label": "Without parentheses",
+    "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders\nWHERE ShipCountry = 'USA' OR ShipCountry = 'Canada' AND Freight > 100;",
+    "columns": [
+     "order_count"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "127"
+     ]
+    ]
+   },
+   {
+    "label": "With parentheses",
+    "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders\nWHERE (ShipCountry = 'USA' OR ShipCountry = 'Canada') AND Freight > 100;",
+    "columns": [
+     "order_count"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "45"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L7",
+  "id": "7.4",
+  "prompt": "List products in categories 1 or 2 that are still active (not discontinued) and have fewer than 20 units in stock.",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT ProductName, CategoryID, UnitsInStock\nFROM dbo.Products\nWHERE CategoryID IN (1, 2)\n  AND Discontinued = 0\n  AND UnitsInStock < 20;",
+    "columns": [
+     "ProductName",
+     "CategoryID",
+     "UnitsInStock"
+    ],
+    "row_count": 7,
+    "rows": [
+     [
+      "Chang",
+      "1",
+      "17"
+     ],
+     [
+      "Aniseed Syrup",
+      "2",
+      "13"
+     ],
+     [
+      "Northwoods Cranberry Sauce",
+      "2",
+      "6"
+     ],
+     [
+      "Côte de Blaye",
+      "1",
+      "17"
+     ],
+     [
+      "Ipoh Coffee",
+      "1",
+      "17"
+     ],
+     [
+      "Louisiana Hot Spiced Okra",
+      "2",
+      "4"
+     ],
+     [
+      "Outback Lager",
+      "1",
+      "15"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L7",
+  "id": "7.5",
+  "prompt": "List all orders placed in 1997, using a date range rather than YEAR().",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT OrderID, OrderDate\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01'\n  AND OrderDate <  '1998-01-01';",
+    "columns": [
+     "OrderID",
+     "OrderDate"
+    ],
+    "row_count": 408,
+    "rows": [
+     [
+      "10400",
+      "1997-01-01"
+     ],
+     [
+      "10401",
+      "1997-01-01"
+     ],
+     [
+      "10402",
+      "1997-01-02"
+     ],
+     [
+      "10403",
+      "1997-01-03"
+     ],
+     [
+      "10404",
+      "1997-01-03"
+     ],
+     [
+      "10405",
+      "1997-01-06"
+     ],
+     [
+      "10406",
+      "1997-01-07"
+     ],
+     [
+      "10407",
+      "1997-01-07"
+     ],
+     [
+      "10408",
+      "1997-01-08"
+     ],
+     [
+      "10409",
+      "1997-01-09"
+     ],
+     [
+      "10410",
+      "1997-01-10"
+     ],
+     [
+      "10411",
+      "1997-01-10"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L8",
+  "id": "8.1",
+  "prompt": "Show the 10 orders with the highest freight. Then try TOP 10 WITH TIES.",
+  "hint": "",
+  "check": "",
+  "note": "WITH TIES adds any extra rows tied with the 10th. In this data the 10th value has no tie, so both versions return 10 rows.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT TOP 10 OrderID, ShipCountry, Freight\nFROM dbo.Orders\nORDER BY Freight DESC;",
+    "columns": [
+     "OrderID",
+     "ShipCountry",
+     "Freight"
+    ],
+    "row_count": 10,
+    "rows": [
+     [
+      "10540",
+      "Germany",
+      "1007.64"
+     ],
+     [
+      "10372",
+      "Brazil",
+      "890.78"
+     ],
+     [
+      "11030",
+      "USA",
+      "830.75"
+     ],
+     [
+      "10691",
+      "Germany",
+      "810.05"
+     ],
+     [
+      "10514",
+      "Austria",
+      "789.95"
+     ],
+     [
+      "11017",
+      "Austria",
+      "754.26"
+     ],
+     [
+      "10816",
+      "USA",
+      "719.78"
+     ],
+     [
+      "10479",
+      "USA",
+      "708.95"
+     ],
+     [
+      "10983",
+      "USA",
+      "657.54"
+     ],
+     [
+      "11032",
+      "USA",
+      "606.19"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L8",
+  "id": "8.2",
+  "prompt": "Show the 5 cheapest products.",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT TOP 5 ProductName, UnitPrice\nFROM dbo.Products\nORDER BY UnitPrice ASC;",
+    "columns": [
+     "ProductName",
+     "UnitPrice"
+    ],
+    "row_count": 5,
+    "rows": [
+     [
+      "Geitost",
+      "2.5"
+     ],
+     [
+      "Guaraná Fantástica",
+      "4.5"
+     ],
+     [
+      "Konbu",
+      "6"
+     ],
+     [
+      "Filo Mix",
+      "7"
+     ],
+     [
+      "Tourtière",
+      "7.45"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L8",
+  "id": "8.3",
+  "prompt": "Using a CTE, build three 1/0 condition columns on orders: is_late (shipped after the required date), is_heavy (freight over $100) and is_usa. Then keep orders that are late and either heavy or to the USA.",
+  "hint": "",
+  "check": "Run step 1 alone first and spot-check a few rows by hand.",
+  "note": "Unshipped orders get is_late = 0, because comparing NULL to a date is never true.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "WITH order_flags AS (\n    SELECT\n        OrderID,\n        ShipCountry,\n        Freight,\n        RequiredDate,\n        ShippedDate,\n        CASE WHEN ShippedDate > RequiredDate THEN 1 ELSE 0 END AS is_late,\n        CASE WHEN Freight > 100            THEN 1 ELSE 0 END AS is_heavy,\n        CASE WHEN ShipCountry = 'USA'      THEN 1 ELSE 0 END AS is_usa\n    FROM dbo.Orders\n)\nSELECT *\nFROM order_flags\nWHERE is_late = 1\n  AND (is_heavy = 1 OR is_usa = 1);",
+    "columns": [
+     "OrderID",
+     "ShipCountry",
+     "Freight",
+     "RequiredDate",
+     "ShippedDate",
+     "is_late",
+     "is_heavy",
+     "is_usa"
+    ],
+    "row_count": 14,
+    "rows": [
+     [
+      "10271",
+      "USA",
+      "4.54",
+      "1996-08-29",
+      "1996-08-30",
+      "1",
+      "0",
+      "1"
+     ],
+     [
+      "10451",
+      "Germany",
+      "189.09",
+      "1997-03-05",
+      "1997-03-12",
+      "1",
+      "1",
+      "0"
+     ],
+     [
+      "10483",
+      "USA",
+      "15.28",
+      "1997-04-21",
+      "1997-04-25",
+      "1",
+      "0",
+      "1"
+     ],
+     [
+      "10515",
+      "Germany",
+      "204.47",
+      "1997-05-07",
+      "1997-05-23",
+      "1",
+      "1",
+      "0"
+     ],
+     [
+      "10545",
+      "USA",
+      "11.92",
+      "1997-06-19",
+      "1997-06-26",
+      "1",
+      "0",
+      "1"
+     ],
+     [
+      "10593",
+      "Germany",
+      "174.2",
+      "1997-08-06",
+      "1997-08-13",
+      "1",
+      "1",
+      "0"
+     ],
+     [
+      "10596",
+      "USA",
+      "16.34",
+      "1997-08-08",
+      "1997-08-12",
+      "1",
+      "0",
+      "1"
+     ],
+     [
+      "10660",
+      "USA",
+      "111.29",
+      "1997-10-06",
+      "1997-10-15",
+      "1",
+      "1",
+      "1"
+     ],
+     [
+      "10663",
+      "France",
+      "113.15",
+      "1997-09-24",
+      "1997-10-03",
+      "1",
+      "1",
+      "0"
+     ],
+     [
+      "10687",
+      "Ireland",
+      "296.43",
+      "1997-10-28",
+      "1997-10-30",
+      "1",
+      "1",
+      "0"
+     ],
+     [
+      "10709",
+      "Brazil",
+      "210.8",
+      "1997-11-14",
+      "1997-11-20",
+      "1",
+      "1",
+      "0"
+     ],
+     [
+      "10816",
+      "USA",
+      "719.78",
+      "1998-02-03",
+      "1998-02-04",
+      "1",
+      "1",
+      "1"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L8",
+  "id": "8.4",
+  "prompt": "Using NOT, list orders that are not (shipped to the USA or freight over $100).",
+  "hint": "",
+  "check": "The two counts add up to 830.",
+  "note": "They add to 830 only because neither column has NULLs. A NULL row fails both a condition and its NOT.",
+  "queries": [
+   {
+    "label": "With NOT (counted)",
+    "tsql": "SELECT COUNT(*) AS not_usa_and_not_heavy\nFROM dbo.Orders\nWHERE NOT (ShipCountry = 'USA' OR Freight > 100);",
+    "columns": [
+     "not_usa_and_not_heavy"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "561"
+     ]
+    ]
+   },
+   {
+    "label": "Without NOT (counted)",
+    "tsql": "SELECT COUNT(*) AS usa_or_heavy\nFROM dbo.Orders\nWHERE ShipCountry = 'USA' OR Freight > 100;",
+    "columns": [
+     "usa_or_heavy"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "269"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L8",
+  "id": "8.5",
+  "prompt": "Pick three rows from your 8.3 result and verify each against the conditions by hand. Then pick one excluded order and confirm why.",
+  "hint": "",
+  "check": "",
+  "note": "No single answer: this is a verification habit. Compare ShippedDate with RequiredDate, then Freight and ShipCountry.",
+  "queries": []
+ },
+ {
+  "lesson": "L9",
+  "id": "9.1",
+  "prompt": "Add a freight band to each order: \"High\" for $100 or more, \"Medium\" for $25 or more, otherwise \"Low\".",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    OrderID,\n    Freight,\n    CASE\n        WHEN Freight >= 100 THEN 'High'\n        WHEN Freight >= 25  THEN 'Medium'\n        ELSE 'Low'\n    END AS freight_band\nFROM dbo.Orders;",
+    "columns": [
+     "OrderID",
+     "Freight",
+     "freight_band"
+    ],
+    "row_count": 830,
+    "rows": [
+     [
+      "10248",
+      "32.38",
+      "Medium"
+     ],
+     [
+      "10249",
+      "11.61",
+      "Low"
+     ],
+     [
+      "10250",
+      "65.83",
+      "Medium"
+     ],
+     [
+      "10251",
+      "41.34",
+      "Medium"
+     ],
+     [
+      "10252",
+      "51.3",
+      "Medium"
+     ],
+     [
+      "10253",
+      "58.17",
+      "Medium"
+     ],
+     [
+      "10254",
+      "22.98",
+      "Low"
+     ],
+     [
+      "10255",
+      "148.33",
+      "High"
+     ],
+     [
+      "10256",
+      "13.97",
+      "Low"
+     ],
+     [
+      "10257",
+      "81.91",
+      "Medium"
+     ],
+     [
+      "10258",
+      "140.51",
+      "High"
+     ],
+     [
+      "10259",
+      "3.25",
+      "Low"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L9",
+  "id": "9.2",
+  "prompt": "Rewrite 9.1 with the conditions in the wrong order (the $25 check first). Do any orders still show \"High\"? Why not?",
+  "hint": "",
+  "check": "",
+  "note": "Every order of $100+ also passes \"$25 or more\" and stops there, so nothing reaches the \"High\" check.",
+  "queries": [
+   {
+    "label": "Wrong order, counted by band",
+    "tsql": "WITH banded AS (\n    SELECT\n        CASE\n            WHEN Freight >= 25  THEN 'Medium'\n            WHEN Freight >= 100 THEN 'High'\n            ELSE 'Low'\n        END AS freight_band\n    FROM dbo.Orders\n)\nSELECT freight_band, COUNT(*) AS order_count\nFROM banded\nGROUP BY freight_band;",
+    "columns": [
+     "freight_band",
+     "order_count"
+    ],
+    "row_count": 2,
+    "rows": [
+     [
+      "Low",
+      "308"
+     ],
+     [
+      "Medium",
+      "522"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L9",
+  "id": "9.3",
+  "prompt": "Add a stock status to each product: \"Out of stock\" when units in stock is 0, \"Reorder\" when at or below the reorder level, otherwise \"OK\".",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    ProductName,\n    UnitsInStock,\n    ReorderLevel,\n    CASE\n        WHEN UnitsInStock = 0             THEN 'Out of stock'\n        WHEN UnitsInStock <= ReorderLevel THEN 'Reorder'\n        ELSE 'OK'\n    END AS stock_status\nFROM dbo.Products;",
+    "columns": [
+     "ProductName",
+     "UnitsInStock",
+     "ReorderLevel",
+     "stock_status"
+    ],
+    "row_count": 77,
+    "rows": [
+     [
+      "Chai",
+      "39",
+      "10",
+      "OK"
+     ],
+     [
+      "Chang",
+      "17",
+      "25",
+      "Reorder"
+     ],
+     [
+      "Aniseed Syrup",
+      "13",
+      "25",
+      "Reorder"
+     ],
+     [
+      "Chef Anton's Cajun Seasoning",
+      "53",
+      "0",
+      "OK"
+     ],
+     [
+      "Chef Anton's Gumbo Mix",
+      "0",
+      "0",
+      "Out of stock"
+     ],
+     [
+      "Grandma's Boysenberry Spread",
+      "120",
+      "25",
+      "OK"
+     ],
+     [
+      "Uncle Bob's Organic Dried Pears",
+      "15",
+      "10",
+      "OK"
+     ],
+     [
+      "Northwoods Cranberry Sauce",
+      "6",
+      "0",
+      "OK"
+     ],
+     [
+      "Mishi Kobe Niku",
+      "29",
+      "0",
+      "OK"
+     ],
+     [
+      "Ikura",
+      "31",
+      "0",
+      "OK"
+     ],
+     [
+      "Queso Cabrales",
+      "22",
+      "30",
+      "Reorder"
+     ],
+     [
+      "Queso Manchego La Pastora",
+      "86",
+      "0",
+      "OK"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L9",
+  "id": "9.4",
+  "prompt": "Add a shipping status to each order: \"Not shipped\" when there's no ship date, \"Late\" when shipped after the required date, otherwise \"On time\".",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    OrderID,\n    RequiredDate,\n    ShippedDate,\n    CASE\n        WHEN ShippedDate IS NULL        THEN 'Not shipped'\n        WHEN ShippedDate > RequiredDate THEN 'Late'\n        ELSE 'On time'\n    END AS ship_status\nFROM dbo.Orders;",
+    "columns": [
+     "OrderID",
+     "RequiredDate",
+     "ShippedDate",
+     "ship_status"
+    ],
+    "row_count": 830,
+    "rows": [
+     [
+      "10248",
+      "1996-08-01",
+      "1996-07-16",
+      "On time"
+     ],
+     [
+      "10249",
+      "1996-08-16",
+      "1996-07-10",
+      "On time"
+     ],
+     [
+      "10250",
+      "1996-08-05",
+      "1996-07-12",
+      "On time"
+     ],
+     [
+      "10251",
+      "1996-08-05",
+      "1996-07-15",
+      "On time"
+     ],
+     [
+      "10252",
+      "1996-08-06",
+      "1996-07-11",
+      "On time"
+     ],
+     [
+      "10253",
+      "1996-07-24",
+      "1996-07-16",
+      "On time"
+     ],
+     [
+      "10254",
+      "1996-08-08",
+      "1996-07-23",
+      "On time"
+     ],
+     [
+      "10255",
+      "1996-08-09",
+      "1996-07-15",
+      "On time"
+     ],
+     [
+      "10256",
+      "1996-08-12",
+      "1996-07-17",
+      "On time"
+     ],
+     [
+      "10257",
+      "1996-08-13",
+      "1996-07-22",
+      "On time"
+     ],
+     [
+      "10258",
+      "1996-08-14",
+      "1996-07-23",
+      "On time"
+     ],
+     [
+      "10259",
+      "1996-08-15",
+      "1996-07-25",
+      "On time"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L9",
+  "id": "9.5",
+  "prompt": "Chain two CTEs: step 1 adds the freight band from 9.1; step 2 counts orders per band. Then add each band's share of all orders.",
+  "hint": "",
+  "check": "The counts add up to 830, and the shares to 100%.",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "WITH banded AS (\n    SELECT\n        OrderID,\n        CASE\n            WHEN Freight >= 100 THEN 'High'\n            WHEN Freight >= 25  THEN 'Medium'\n            ELSE 'Low'\n        END AS freight_band\n    FROM dbo.Orders\n),\nband_counts AS (\n    SELECT freight_band, COUNT(*) AS order_count\n    FROM banded\n    GROUP BY freight_band\n)\nSELECT\n    freight_band,\n    order_count,\n    ROUND(100.0 * order_count / (SELECT COUNT(*) FROM dbo.Orders), 2) AS pct_of_orders\nFROM band_counts\nORDER BY order_count DESC;",
+    "columns": [
+     "freight_band",
+     "order_count",
+     "pct_of_orders"
+    ],
+    "row_count": 3,
+    "rows": [
+     [
+      "Medium",
+      "335",
+      "40.36"
+     ],
+     [
+      "Low",
+      "308",
+      "37.11"
+     ],
+     [
+      "High",
+      "187",
+      "22.53"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L10",
+  "id": "10.1",
+  "prompt": "For orders placed in 1997 only, show total freight by ship country. (Filter before grouping.)",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT ShipCountry, SUM(Freight) AS total_freight\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nGROUP BY ShipCountry\nORDER BY total_freight DESC;",
+    "columns": [
+     "ShipCountry",
+     "total_freight"
+    ],
+    "row_count": 21,
+    "rows": [
+     [
+      "Germany",
+      "6232.55"
+     ],
+     [
+      "USA",
+      "5819.37"
+     ],
+     [
+      "Austria",
+      "3745.65"
+     ],
+     [
+      "France",
+      "2467.76"
+     ],
+     [
+      "Brazil",
+      "2226.01"
+     ],
+     [
+      "Sweden",
+      "1787.72"
+     ],
+     [
+      "Canada",
+      "1687.76"
+     ],
+     [
+      "Venezuela",
+      "1420.89"
+     ],
+     [
+      "UK",
+      "1188.55"
+     ],
+     [
+      "Denmark",
+      "1040.85"
+     ],
+     [
+      "Ireland",
+      "980.77"
+     ],
+     [
+      "Switzerland",
+      "937.42"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L10",
+  "id": "10.2",
+  "prompt": "Show countries that received more than 50 orders. (Filter after grouping.)",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT ShipCountry, COUNT(*) AS order_count\nFROM dbo.Orders\nGROUP BY ShipCountry\nHAVING COUNT(*) > 50\nORDER BY order_count DESC;",
+    "columns": [
+     "ShipCountry",
+     "order_count"
+    ],
+    "row_count": 5,
+    "rows": [
+     [
+      "Germany",
+      "122"
+     ],
+     [
+      "USA",
+      "122"
+     ],
+     [
+      "Brazil",
+      "83"
+     ],
+     [
+      "France",
+      "77"
+     ],
+     [
+      "UK",
+      "56"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L10",
+  "id": "10.3",
+  "prompt": "For 1997 orders only, show each ship country's total freight, keeping only countries whose total is over $1,000. (Uses WHERE and HAVING together.)",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT ShipCountry, SUM(Freight) AS total_freight\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nGROUP BY ShipCountry\nHAVING SUM(Freight) > 1000\nORDER BY total_freight DESC;",
+    "columns": [
+     "ShipCountry",
+     "total_freight"
+    ],
+    "row_count": 10,
+    "rows": [
+     [
+      "Germany",
+      "6232.55"
+     ],
+     [
+      "USA",
+      "5819.37"
+     ],
+     [
+      "Austria",
+      "3745.65"
+     ],
+     [
+      "France",
+      "2467.76"
+     ],
+     [
+      "Brazil",
+      "2226.01"
+     ],
+     [
+      "Sweden",
+      "1787.72"
+     ],
+     [
+      "Canada",
+      "1687.76"
+     ],
+     [
+      "Venezuela",
+      "1420.89"
+     ],
+     [
+      "UK",
+      "1188.55"
+     ],
+     [
+      "Denmark",
+      "1040.85"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L10",
+  "id": "10.4",
+  "prompt": "For each ship country, in one row: total orders, late orders, unshipped orders, and the late percentage.",
+  "hint": "COUNT(CASE WHEN ... THEN 1 END)",
+  "check": "",
+  "note": "This divides by all orders. Dividing by COUNT(ShippedDate) (shipped only) is also defensible: choose deliberately and label it.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    ShipCountry,\n    COUNT(*)                                               AS total_orders,\n    COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END) AS late_orders,\n    COUNT(CASE WHEN ShippedDate IS NULL THEN 1 END)        AS unshipped_orders,\n    ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END)\n          / COUNT(*), 2)                                   AS late_pct\nFROM dbo.Orders\nGROUP BY ShipCountry\nORDER BY late_pct DESC, ShipCountry;",
+    "columns": [
+     "ShipCountry",
+     "total_orders",
+     "late_orders",
+     "unshipped_orders",
+     "late_pct"
+    ],
+    "row_count": 21,
+    "rows": [
+     [
+      "Ireland",
+      "19",
+      "3",
+      "0",
+      "15.79"
+     ],
+     [
+      "Sweden",
+      "37",
+      "3",
+      "0",
+      "8.11"
+     ],
+     [
+      "Portugal",
+      "13",
+      "1",
+      "0",
+      "7.69"
+     ],
+     [
+      "Italy",
+      "28",
+      "2",
+      "1",
+      "7.14"
+     ],
+     [
+      "UK",
+      "56",
+      "4",
+      "0",
+      "7.14"
+     ],
+     [
+      "Argentina",
+      "16",
+      "1",
+      "2",
+      "6.25"
+     ],
+     [
+      "USA",
+      "122",
+      "7",
+      "3",
+      "5.74"
+     ],
+     [
+      "Belgium",
+      "19",
+      "1",
+      "0",
+      "5.26"
+     ],
+     [
+      "Finland",
+      "22",
+      "1",
+      "0",
+      "4.55"
+     ],
+     [
+      "Spain",
+      "23",
+      "1",
+      "0",
+      "4.35"
+     ],
+     [
+      "Venezuela",
+      "46",
+      "2",
+      "3",
+      "4.35"
+     ],
+     [
+      "France",
+      "77",
+      "3",
+      "2",
+      "3.9"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L10",
+  "id": "10.5",
+  "prompt": "For each employee, show two averages side by side: the average freight of their USA orders using CASE with no ELSE, and the same CASE with ELSE 0. Why is the ELSE 0 version lower?",
+  "hint": "Without ELSE, non-USA rows become NULL and AVG skips them. With ELSE 0, they count as zeros and pull the average down.",
+  "check": "",
+  "note": "With ELSE 0, every non-USA order is averaged in as $0. Without ELSE, those rows are NULL and ignored.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    EmployeeID,\n    AVG(CASE WHEN ShipCountry = 'USA' THEN Freight END)        AS avg_usa_freight,\n    AVG(CASE WHEN ShipCountry = 'USA' THEN Freight ELSE 0 END) AS avg_diluted\nFROM dbo.Orders\nGROUP BY EmployeeID\nORDER BY EmployeeID;",
+    "columns": [
+     "EmployeeID",
+     "avg_usa_freight",
+     "avg_diluted"
+    ],
+    "row_count": 9,
+    "rows": [
+     [
+      "1",
+      "87.5233",
+      "14.943"
+     ],
+     [
+      "2",
+      "228.75",
+      "21.4453"
+     ],
+     [
+      "3",
+      "95.6852",
+      "15.822"
+     ],
+     [
+      "4",
+      "110.4864",
+      "15.5814"
+     ],
+     [
+      "5",
+      "59.89",
+      "8.5557"
+     ],
+     [
+      "6",
+      "88.1093",
+      "18.4109"
+     ],
+     [
+      "7",
+      "244.2029",
+      "23.7419"
+     ],
+     [
+      "8",
+      "84.8358",
+      "15.4988"
+     ],
+     [
+      "9",
+      "173.43",
+      "12.0998"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "L10",
+  "id": "10.6",
+  "prompt": "From dbo.Customers, return COUNT(*), COUNT(Region) and COUNT(Fax). How many customers are missing each?",
+  "hint": "",
+  "check": "",
+  "note": "",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    COUNT(*)                 AS customers,\n    COUNT(Region)            AS with_region,\n    COUNT(*) - COUNT(Region) AS missing_region,\n    COUNT(Fax)               AS with_fax,\n    COUNT(*) - COUNT(Fax)    AS missing_fax\nFROM dbo.Customers;",
+    "columns": [
+     "customers",
+     "with_region",
+     "missing_region",
+     "with_fax",
+     "missing_fax"
+    ],
+    "row_count": 1,
+    "rows": [
+     [
+      "91",
+      "31",
+      "60",
+      "69",
+      "22"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "CH",
+  "id": "C1",
+  "prompt": "Order size buckets (dbo.[Order Details]). Calculate each order's net value (one row per order). Band orders into \"Large\" ($2,000+), \"Medium\" ($500+) and \"Small\". For each band, show the number of orders, total value, and share of total value.",
+  "hint": "",
+  "check": "Order counts add up to 830, and the shares to 100%.",
+  "note": "Aggregate to one row per order first, then band. Banding the lines would band lines, not orders: the grain question.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "WITH order_values AS (\n    SELECT\n        OrderID,\n        SUM(UnitPrice * Quantity * (1 - Discount)) AS order_value\n    FROM dbo.[Order Details]\n    GROUP BY OrderID\n),\nbanded AS (\n    SELECT\n        OrderID,\n        order_value,\n        CASE\n            WHEN order_value >= 2000 THEN 'Large'\n            WHEN order_value >= 500  THEN 'Medium'\n            ELSE 'Small'\n        END AS size_band\n    FROM order_values\n)\nSELECT\n    size_band,\n    COUNT(*)         AS order_count,\n    SUM(order_value) AS total_value,\n    ROUND(100.0 * SUM(order_value) / SUM(SUM(order_value)) OVER (), 2) AS pct_of_value\nFROM banded\nGROUP BY size_band\nORDER BY total_value DESC;",
+    "columns": [
+     "size_band",
+     "order_count",
+     "total_value",
+     "pct_of_value"
+    ],
+    "row_count": 3,
+    "rows": [
+     [
+      "Large",
+      "185",
+      "736608.3926",
+      "58.19"
+     ],
+     [
+      "Medium",
+      "411",
+      "466861.772",
+      "36.88"
+     ],
+     [
+      "Small",
+      "234",
+      "62322.875",
+      "4.92"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "CH",
+  "id": "C2",
+  "prompt": "Category inventory review (dbo.Products). For each category: number of products, number discontinued, total inventory value, and share of total inventory value. Keep only categories with more than 5 products.",
+  "hint": "Should the share be calculated before or after the \"more than 5\" filter?",
+  "check": "",
+  "note": "The share is calculated before the filter, so it stays a share of the whole inventory. Discontinued is a bit type, which SQL Server can't SUM directly, so the CASE converts it.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "WITH category_stats AS (\n    SELECT\n        CategoryID,\n        COUNT(*)                                          AS product_count,\n        SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued_count,\n        SUM(UnitPrice * UnitsInStock)                     AS inventory_value,\n        100.0 * SUM(UnitPrice * UnitsInStock)\n            / SUM(SUM(UnitPrice * UnitsInStock)) OVER ()  AS pct_of_inventory\n    FROM dbo.Products\n    GROUP BY CategoryID\n)\nSELECT *\nFROM category_stats\nWHERE product_count > 5\nORDER BY inventory_value DESC;",
+    "columns": [
+     "CategoryID",
+     "product_count",
+     "discontinued_count",
+     "inventory_value",
+     "pct_of_inventory"
+    ],
+    "row_count": 7,
+    "rows": [
+     [
+      "8",
+      "12",
+      "0",
+      "13010.35",
+      "17.5695"
+     ],
+     [
+      "1",
+      "12",
+      "1",
+      "12480.25",
+      "16.8536"
+     ],
+     [
+      "2",
+      "12",
+      "1",
+      "12023.55",
+      "16.2369"
+     ],
+     [
+      "4",
+      "10",
+      "0",
+      "11271.2",
+      "15.2209"
+     ],
+     [
+      "3",
+      "13",
+      "0",
+      "10392.2",
+      "14.0339"
+     ],
+     [
+      "6",
+      "6",
+      "4",
+      "5729.45",
+      "7.7372"
+     ],
+     [
+      "5",
+      "7",
+      "1",
+      "5594.5",
+      "7.5549"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "lesson": "CH",
+  "id": "C3",
+  "prompt": "Employee scorecard (dbo.Orders). For each employee: total orders, late-shipment percentage, average days to ship (shipped orders only), and total freight. Sort by late percentage, worst first.",
+  "hint": "Unshipped orders: should they count as late?",
+  "check": "",
+  "note": "Unshipped orders aren't late yet, so the late percentage uses shipped orders as the denominator. DATEDIFF returns whole numbers, so * 1.0 stops AVG from rounding down.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    EmployeeID,\n    COUNT(*) AS total_orders,\n    ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END)\n          / NULLIF(COUNT(ShippedDate), 0), 2)        AS late_pct_of_shipped,\n    AVG(DATEDIFF(day, OrderDate, ShippedDate) * 1.0) AS avg_days_to_ship,\n    SUM(Freight)                                     AS total_freight\nFROM dbo.Orders\nGROUP BY EmployeeID\nORDER BY late_pct_of_shipped DESC;",
+    "columns": [
+     "EmployeeID",
+     "total_orders",
+     "late_pct_of_shipped",
+     "avg_days_to_ship",
+     "total_freight"
+    ],
+    "row_count": 9,
+    "rows": [
+     [
+      "9",
+      "43",
+      "9.52",
+      "10.8571",
+      "3326.26"
+     ],
+     [
+      "4",
+      "156",
+      "6.62",
+      "8.8212",
+      "11346.14"
+     ],
+     [
+      "7",
+      "72",
+      "5.8",
+      "8.3768",
+      "6665.44"
+     ],
+     [
+      "6",
+      "67",
+      "4.62",
+      "9.0923",
+      "3780.47"
+     ],
+     [
+      "2",
+      "96",
+      "4.3",
+      "8.0538",
+      "8696.41"
+     ],
+     [
+      "8",
+      "104",
+      "4",
+      "8.68",
+      "7487.88"
+     ],
+     [
+      "3",
+      "127",
+      "3.94",
+      "8.4252",
+      "10884.74"
+     ],
+     [
+      "5",
+      "42",
+      "2.38",
+      "7.0238",
+      "3918.71"
+     ],
+     [
+      "1",
+      "123",
+      "1.67",
+      "7.7583",
+      "8836.64"
+     ]
+    ]
+   }
+  ]
+ }
+]

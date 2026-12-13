@@ -1,0 +1,8 @@
+{"courses":[{"id":"intro","title":"Intro","concepts":"SELECT, COUNT, SUM"}],"default_done":[],"default_current":"intro",
+ "modules":[{"id":"m1","title":"Basics","course":"intro"}],
+ "lessons":[{"id":"T1","module":"m1","title":"Tiny lesson","notes":"## Tiny notes\nCount things."}],
+ "exercises":[
+  {"lesson":"T1","id":"T.1","prompt":"How many accounts are there?","hint":"COUNT(*)","check":"4","note":"","short":"Count accounts","queries":[{"label":"","tsql":"SELECT COUNT(*) AS n\nFROM dbo.Accounts;"}]},
+  {"lesson":"T1","id":"T.2","prompt":"Total balance by region.","hint":"","check":"","note":"","short":"Balance by region","queries":[{"label":"","tsql":"SELECT Region, SUM(Balance) AS total\nFROM dbo.Accounts\nGROUP BY Region;"}]},
+  {"lesson":"T1","id":"T.3","prompt":"Concept: what does GROUP BY do?","hint":"","check":"","note":"","short":"GROUP BY idea","queries":[]}
+ ]}
