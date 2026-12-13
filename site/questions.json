@@ -8,7 +8,7 @@
   {
    "id": "intermediate",
    "title": "Intermediate SQL",
-   "concepts": "aggregates, GROUP BY, HAVING, calculated columns, safe division with NULLIF, CASE, conditional aggregation, CTEs, scalar subqueries, filtering with AND/OR/IN/LIKE/IS NULL"
+   "concepts": "aggregates, GROUP BY, HAVING, ORDER BY, calculated columns, safe division with NULLIF, filtering with AND/OR/IN/LIKE/IS NULL"
   },
   {
    "id": "joins",
@@ -18,7 +18,7 @@
   {
    "id": "manip",
    "title": "Data Manipulation in SQL",
-   "concepts": "subqueries in WHERE/FROM/SELECT, correlated subqueries, EXISTS, nested subqueries, CTEs"
+   "concepts": "CASE, conditional aggregation, subqueries in WHERE/FROM/SELECT, correlated subqueries, EXISTS, nested subqueries, CTEs, intro to window functions"
   },
   {
    "id": "window",

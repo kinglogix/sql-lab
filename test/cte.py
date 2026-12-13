@@ -5,7 +5,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(); pg=await b.new_page(viewport={'width':1300,'height':850}); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
-        await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_selector('.CodeMirror')
+        await pg.goto('http://localhost:8765/index.html#practice'); await pg.wait_for_selector('.CodeMirror')
         H=lambda: pg.locator('.CodeMirror-hint').all_text_contents()
         await pg.evaluate("const c=document.querySelector('.CodeMirror').CodeMirror; c.setValue('WITH line_amounts AS (\\n    SELECT OrderID, ProductID,\\n        UnitPrice * Quantity AS gross_amount,\\n        UnitPrice * Quantity * (1 - Discount) AS net_amount\\n    FROM dbo.[Order Details]\\n)\\nSELECT '); c.setCursor(c.lineCount(),99); c.focus();")
         await pg.keyboard.type('gro'); await pg.wait_for_timeout(200); print('SELECT gro (before FROM):', await H())

@@ -24,12 +24,12 @@ LESSONS = [
 - Snapshots are stacked months. Summing OutstandingBalance over all dates adds 24 months together, which is meaningless. **Always pick a SnapshotDate** (the latest is `'2025-12-31'`) unless you want a trend.
 ```sql
 SELECT
-    RatingCode,
+    OnWatchList,
     COUNT(*)                AS facility_count,
     SUM(OutstandingBalance) AS total_outstanding
 FROM dbo.MonthlySnapshots
 WHERE SnapshotDate = '2025-12-31'
-GROUP BY RatingCode;
+GROUP BY OnWatchList;
 ```
 - GROUP BY ~ the dimensions on your Tableau view; WHERE ~ a dimension filter (before aggregation); HAVING ~ a measure filter (after aggregation).
 - OnWatchList is 0/1, so `SUM(OnWatchList)` counts flagged rows.
@@ -54,11 +54,11 @@ LEFT JOIN snap AS s
     ('R3', 'cr_manip', 'CASE and risk flags', """**CASE turns rules into columns.** The first true WHEN wins, so order the tests.
 ```sql
 CASE
-    WHEN rs.RegulatoryClass = 'Pass' THEN 'Pass'
-    ELSE 'Criticized'
-END AS credit_flag
+    WHEN s.DaysPastDue >= 90 THEN 'Non-performing'
+    ELSE 'Performing'
+END AS performance_flag
 ```
-- **Criticized** = Special Mention or worse (rating B, CCC, D). **Classified** = Substandard or worse (CCC, D). Investment grade = BBB or better (`IsInvestmentGrade = 1`).
+- **Criticized** = Special Mention or worse (rating B, CCC, D). **Classified** = Substandard or worse (CCC, D). This dataset uses a simplified scale: B maps to Special Mention, CCC to Substandard and D to Doubtful (there is no Loss class). Investment grade = BBB or better (`IsInvestmentGrade = 1`).
 - To GROUP BY a CASE, repeat the whole expression in GROUP BY (SQL Server does not let you group by the alias).
 - **Conditional aggregation** ~ a Tableau calc like `SUM(IF [Criticized] THEN [Balance] END)`:
 ```sql
@@ -94,7 +94,7 @@ LAG(rs.RatingRank) OVER (PARTITION BY s.FacilityID
 - You cannot filter on a window result in the same WHERE (WHERE runs first). Compute it in a CTE, then filter outside.
 - Ratings here are set per borrower, so all facilities of one borrower move together; counts below are facility-level unless the prompt says borrowers."""),
     ('R6', 'cr_dates', 'Month-end time series', """**Dates are month-ends.** Every SnapshotDate is the last day of its month, so the month-end is the natural time key.
-- `YEAR(d)`, `MONTH(d)`; quarter = `CAST((MONTH(d) + 2) / 3 AS INT)`. In SQL Server the CAST is optional (int / int truncates), but this practice engine needs it. DATEPART and DATENAME are not available here.
+- `YEAR(d)`, `MONTH(d)`; quarter = `(MONTH(d) + 2) / 3` (int / int truncates, as in SQL Server). DATEPART and DATENAME are not available in this practice engine.
 - `DATEDIFF(day, start, end)` counts boundaries crossed; `DATEDIFF(month, '2025-01-31', '2025-02-01')` is 1.
 - `EOMONTH(d)` gives the month-end of any date: map an OriginationDate or DefaultDate to the snapshot it first appears in.
 - `DATEADD(month, -12, d)` then `EOMONTH(...)` gives the same month-end a year earlier. `DATEADD(year, -1, '2025-02-28')` returns 2024-02-28, which is not a month-end (2024 was a leap year), so wrap it in EOMONTH.
@@ -585,7 +585,7 @@ ORDER BY pct_of_portfolio DESC;""")
 
 ex('R4', 'Defaulted borrowers',
    'Which borrowers have at least one facility in dbo.Defaults? Use nested IN subqueries (no joins). Return BorrowerID, BorrowerName and Segment, sorted by BorrowerID.',
-   'WHERE BorrowerID IN (SELECT BorrowerID FROM Facilities WHERE FacilityID IN (SELECT FacilityID FROM Defaults)).',
+   'Work inside out: which FacilityIDs defaulted → which BorrowerIDs own those facilities → which borrowers those are.',
    '3 borrowers (4 defaulted facilities: one borrower defaulted on two).',
    """
 SELECT
@@ -601,7 +601,7 @@ ORDER BY b.BorrowerID;""")
 
 ex('R4', 'Watch list in 2025',
    'Using EXISTS, list borrowers that had any facility on the watch list at any 2025 month-end. Return BorrowerID and BorrowerName, sorted by BorrowerID.',
-   "The EXISTS subquery joins Facilities to MonthlySnapshots and checks OnWatchList = 1 AND SnapshotDate >= '2025-01-01', correlated on BorrowerID.",
+   "Inside EXISTS, look for any 2025 watch-list snapshot of a facility that belongs to the outer borrower. The link to the outer query is BorrowerID.",
    '34 borrowers.',
    ["""
 SELECT
@@ -672,7 +672,7 @@ ORDER BY b.Segment, f.CommitmentAmount DESC, f.FacilityID;""")])
 
 ex('R4', 'Exited during 2025',
    'Some facilities left the book (matured or were resolved) before the final month-end. Using a correlated subquery to find each facility\'s latest SnapshotDate, list facilities whose latest snapshot is in 2025 but before 2025-12-31. Return FacilityID, last_snapshot, OutstandingBalance and RatingCode on that last snapshot, sorted by last_snapshot then FacilityID.',
-   'WHERE s.SnapshotDate = (SELECT MAX(s2.SnapshotDate) … WHERE s2.FacilityID = s.FacilityID), then add the date range.',
+   'Keep a snapshot row only if its date equals that facility’s own latest date, found by a subquery that refers back to the outer row’s FacilityID. Then filter to 2025.',
    '24 facilities.',
    """
 SELECT
@@ -768,7 +768,7 @@ GROUP BY r.RatingCode, rs.RatingRank
 ORDER BY rs.RatingRank;""")
 
 ex('R5', 'Prior-month rating',
-   'For facility 1105, show its rating history with the previous month\'s rating alongside. Return SnapshotDate, RatingCode, prior_rating and OnWatchList, oldest first.',
+   'For facility 1105, show its rating history with the previous month\'s rating alongside. Return SnapshotDate, RatingCode, prior_rating and OnWatchList (watch when the watch flag switches on relative to the downgrade), oldest first.',
    'LAG(RatingCode) OVER (ORDER BY SnapshotDate) with WHERE FacilityID = 1105.',
    '24 rows; the first prior_rating is NULL. Watch OnWatchList switch on two months before the BBB → BB move in January 2025.',
    """
@@ -1000,8 +1000,8 @@ FROM with_prior AS w
 ORDER BY w.SnapshotDate;""")
 
 ex('R6', 'Maturing in 180 days',
-   'For facilities on the book at 2025-12-31, list those maturing within 180 days of that date. Return FacilityID, BorrowerName, MaturityDate, days_to_maturity and OutstandingBalance, soonest first (tie-break FacilityID).',
-   "DATEDIFF(day, s.SnapshotDate, f.MaturityDate) <= 180.",
+   'For facilities on the book at 2025-12-31, list those maturing 180 days or fewer after that date. Return FacilityID, BorrowerName, MaturityDate, days_to_maturity and OutstandingBalance, soonest first (tie-break FacilityID).',
+   "Start from the 2025-12-31 snapshots, join to Facilities for the maturity date, and use DATEDIFF in days.",
    '18 facilities; the soonest matures 2026-01-03 (3 days out).',
    """
 SELECT
@@ -1021,20 +1021,20 @@ ORDER BY days_to_maturity, f.FacilityID;""")
 
 ex('R6', 'Originations by quarter',
    'For facilities originated in 2024 or 2025, return orig_year, orig_quarter (1–4), the number of facilities and total commitment. Sort by year, then quarter.',
-   'Quarter = (MONTH(d) + 2) / 3 with integer division, wrapped in CAST(… AS INT) (see the note). Group by both expressions.',
+   'Quarter = (MONTH(d) + 2) / 3; integer division truncates, as in SQL Server. Group by both expressions.',
    '8 rows; 2025 Q3 has the most new commitment (227.5 million).',
    """
 SELECT
     YEAR(f.OriginationDate)              AS orig_year,
-    CAST((MONTH(f.OriginationDate) + 2) / 3 AS INT) AS orig_quarter,
+    (MONTH(f.OriginationDate) + 2) / 3       AS orig_quarter,
     COUNT(*)                             AS facility_count,
     SUM(f.CommitmentAmount)              AS total_commitment
 FROM dbo.Facilities AS f
 WHERE f.OriginationDate >= '2024-01-01'
   AND f.OriginationDate < '2026-01-01'
-GROUP BY YEAR(f.OriginationDate), CAST((MONTH(f.OriginationDate) + 2) / 3 AS INT)
+GROUP BY YEAR(f.OriginationDate), (MONTH(f.OriginationDate) + 2) / 3
 ORDER BY orig_year, orig_quarter;""",
-   note='In SQL Server MONTH() returns an int, so (MONTH(d) + 2) / 3 already truncates; in this practice engine the date functions return decimals, so CAST(… AS INT) is needed here (it is harmless in SQL Server). SQL Server also has DATEPART(quarter, d), which this engine does not support.')
+   note='MONTH() returns a whole number, so (MONTH(d) + 2) / 3 truncates to the quarter, just like in SQL Server. SQL Server also has DATEPART(quarter, d), which this practice engine does not support.')
 
 ex('R6', 'First snapshot = EOMONTH',
    'For facilities originated in 2025, return FacilityID, OriginationDate, EOMONTH(OriginationDate) as orig_month_end, and the facility\'s first SnapshotDate. Sort by FacilityID.',
@@ -1181,7 +1181,7 @@ GROUP BY s.SnapshotDate
 ORDER BY s.SnapshotDate;""")
 
 ex('R7', 'Watch list backtest',
-   'Does the watch list predict downgrades? For every snapshot row that has a snapshot three months later for the same facility (use LEAD(…, 3)), excluding rows already rated D, compare RatingRank now with RatingRank three snapshots later. Return OnWatchList, the number of facility-months, the number downgraded within that window, and percent downgraded rounded to 2 decimals. Sort by OnWatchList.',
+   'Does the watch list predict downgrades? For every snapshot row that has a snapshot three months later for the same facility (use LEAD(…, 3)), excluding rows already rated D, compare RatingRank now with RatingRank three snapshots later. Return OnWatchList, the number of facility-months, the number whose RatingRank three snapshots later is higher (worse) than now, and percent downgraded rounded to 2 decimals. Sort by OnWatchList.',
    'CTE with LEAD(rs.RatingRank, 3) OVER (PARTITION BY FacilityID ORDER BY SnapshotDate); outside, WHERE future_rank IS NOT NULL AND RatingCode <> \'D\'; then conditional aggregation by OnWatchList.',
    '2 rows; flagged facility-months are downgraded far more often (about 28.6% vs 2.4%).',
    """

@@ -227,9 +227,9 @@ LESSONS = [
 out = {
  'courses': [
    {'id': 'intro', 'title': 'Introduction to SQL', 'concepts': 'SELECT, FROM, WHERE, ORDER BY, TOP/LIMIT, aliases, DISTINCT, COUNT'},
-   {'id': 'intermediate', 'title': 'Intermediate SQL', 'concepts': 'aggregates, GROUP BY, HAVING, calculated columns, safe division with NULLIF, CASE, conditional aggregation, CTEs, scalar subqueries, filtering with AND/OR/IN/LIKE/IS NULL'},
+   {'id': 'intermediate', 'title': 'Intermediate SQL', 'concepts': 'aggregates, GROUP BY, HAVING, ORDER BY, calculated columns, safe division with NULLIF, filtering with AND/OR/IN/LIKE/IS NULL'},
    {'id': 'joins', 'title': 'Joining Data in SQL', 'concepts': 'INNER/LEFT/FULL joins, chaining joins, anti-joins, multi-column keys, fan-out, aggregate before joining'},
-   {'id': 'manip', 'title': 'Data Manipulation in SQL', 'concepts': 'subqueries in WHERE/FROM/SELECT, correlated subqueries, EXISTS, nested subqueries, CTEs'},
+   {'id': 'manip', 'title': 'Data Manipulation in SQL', 'concepts': 'CASE, conditional aggregation, subqueries in WHERE/FROM/SELECT, correlated subqueries, EXISTS, nested subqueries, CTEs, intro to window functions'},
    {'id': 'window', 'title': 'Window Functions', 'concepts': 'OVER, PARTITION BY, ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, running totals, share of total'},
    {'id': 'dates', 'title': 'Time Series in SQL Server', 'concepts': 'YEAR, MONTH, DATEDIFF, DATEADD, EOMONTH, month-end grouping, period-over-period'},
  ],
