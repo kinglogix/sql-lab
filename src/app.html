@@ -838,6 +838,7 @@ main.wu .pager{visibility:hidden}
 .hside{grid-area:side}
 .hcard.today>h2 .r{color:var(--muted)}
 .tlead{font-size:18px;font-weight:500;line-height:1.35;margin:0}
+.tlead.tprompt{font-size:16px;line-height:1.45}
 .tlead b{font-variant-numeric:tabular-nums}
 .tlead .id{font-family:var(--mono);font-size:14.5px;color:var(--pinktext);margin-right:8px;font-weight:500}
 .tsub{font-size:13.5px;color:var(--muted);margin:0}
@@ -874,6 +875,8 @@ main.wu .pager{visibility:hidden}
   .dtabs{padding:4px 8px}
   .dtabs .tab{min-height:44px}
   /* Run / Check pinned above the bottom nav (thumb reach) */
+  body.typing #bnav{display:none}
+  body.typing .runset{bottom:0}
   .runset{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:35;display:flex;gap:10px;padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 94%,transparent);border-top:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   .runset .btn{flex:1;min-height:44px;font-size:15px}
   .runset #checkBtn{flex:1.6}
@@ -1671,6 +1674,8 @@ function setupEditor(){
       }});
     cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input') return; const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
+    cm.on('focus', () => { if (matchMedia('(max-width:760px)').matches) document.body.classList.add('typing'); });
+    cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) document.body.classList.remove('typing'); }, 150));
     let tmr; cm.on('change', (ed, ch) => { clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); if (ch && ch.origin !== 'setValue') skyActivity(); });
     const mq = matchMedia('(max-width:760px)'); cm.setOption('lineWrapping', mq.matches); mq.addEventListener && mq.addEventListener('change', e => cm.setOption('lineWrapping', e.matches));
     setSQL(ta.value);
@@ -1781,8 +1786,8 @@ function renderHome(){
     act.append(el('button',{class:'btn primary',id:'wuBtn',text:`Start warm-up · ${set.length} due (~${set.length * 2} min)`,onclick:startWarmup}));
     if (e) act.append(el('button',{class:'link',id:'contBtn',text:`then continue ${contLabel} →`,title:e.prompt,onclick:()=>go('practice')}));
   } else {
-    if (e) td.append(el('div',{class:'cmeta',text: l ? l.title : ''}), el('p',{class:'tlead'}, el('span',{class:'id',text:e.id}), shortOf(e)));
-    act.append(el('button',{class:'btn primary',id:'contBtn',text: e ? `Continue ${contLabel} →` : 'Start practicing →',onclick:()=>go('practice')}));
+    if (e) td.append(el('div',{class:'cmeta',text: (l ? l.title + ' · ' : '') + `${e.id} ${shortOf(e)}`}), el('p',{class:'tlead tprompt',text: e.prompt.length > 160 ? e.prompt.slice(0, 157).replace(/\s+\S*$/, '') + '…' : e.prompt}));
+    act.append(el('button',{class:'btn primary',id:'contBtn',text: e ? 'Continue →' : 'Start practicing →',onclick:()=>go('practice')}));
   }
   td.append(act);
   const note = state === 'continue' ? (inRot ? `Nothing due today. Next warm-up ${niceDay(nd)==='tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}. ${inRot} question${inRot>1?'s':''} come back on a schedule so they stick.`
@@ -1845,7 +1850,7 @@ function syncThemeBtn(){
 /* ---------- Sky, the corgi companion ---------- */
 // store: 'skyShow' (default true), 'skyTalk' speech bubbles (default true). She lives in a nook at the right end of the editor toolbar.
 const SKY_LINES = {
-  pass: ['Nice query!', 'Clean join!', 'That\'s the grain!', 'Spot on!', 'Those rows look right to me!', 'Tidy SQL!', 'You got it!', 'Woof! That matches.'],
+  pass: ['Nice query!', 'Spot on!', 'Those rows look right to me!', 'Tidy SQL!', 'You got it!', 'Woof! That matches.'],
   wupass: ['Remembered it!', 'From memory, too!', 'Warm-up win!'],
   done: ['Ticked off!', 'One more down.', 'Nice and steady.'],
   err: ['Hmm, check the line it mentions?', 'Errors are just clues. Peek at the message?', 'Close! The message usually points the way.', 'Little slip somewhere. Happens to everyone.'],
@@ -1856,6 +1861,18 @@ const SKY_WANDER = [{do:'idle', t:9}, {go:'food'}, {do:'eat', t:5}, {go:'water'}
 const skyS = {inst:null, home:null, homeSpot:null, mode:null, spots:null, gw:0, k:.66, idleMs:180000, idleT:0, bubT:0, resumeT:0, last:{}, ro:null};
 const skyShow = () => store.get('skyShow', true) !== false, skyTalk = () => store.get('skyTalk', true) !== false;
 const skyRM = () => !!(window.Sky && Sky.isReducedMotion());
+// Praise that fits the query: mention a concept only when the query actually uses it (half the time), else a general line.
+function passLine(){
+  const q = (typeof getSQL === 'function' ? getSQL() : '').replace(/--.*$/gm, '').toUpperCase();
+  const fit = [];
+  if (/\bJOIN\b/.test(q)) fit.push('Clean join!');
+  if (/\bGROUP\s+BY\b/.test(q)) fit.push('That\'s the grain!');
+  if (/^\s*WITH\b/.test(q)) fit.push('Nice CTE!');
+  if (/\bOVER\s*\(/.test(q)) fit.push('Window magic!');
+  if (/\bCASE\b/.test(q)) fit.push('Neat CASE!');
+  if (/\(\s*SELECT\b/.test(q)) fit.push('Sneaky subquery!');
+  return fit.length && Math.random() < 0.5 ? fit[Math.floor(Math.random() * fit.length)] : skyLine('pass');
+}
 function skyLine(kind){ const a = SKY_LINES[kind]; let i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === skyS.last[kind]) i = (i + 1) % a.length; skyS.last[kind] = i; return a[i]; }
 function skyActive(){ return !!window.createSky && skyShow() && view === 'practice'; }
 function skyLayout(){
@@ -1916,7 +1933,7 @@ function skyPause(ms){ // sit still for a moment (reactions), then go back to wh
 function skyReact(kind){
   if (!skyS.inst || !skyActive()) return; const s = skyS.inst;
   skyIdleArm(); s.el.classList.remove('is-curious');
-  if (kind === 'pass') { skyPause(4200); s.celebrate(2800); skyBubble(skyLine(wu ? 'wupass' : 'pass')); }
+  if (kind === 'pass') { skyPause(4200); s.celebrate(2800); skyBubble(wu ? skyLine('wupass') : passLine()); }
   else if (kind === 'done') { skyPause(2200); s.jump(); skyBubble(skyLine('done')); }
   else if (kind === 'err' || kind === 'fail') { skyPause(6000); s.setState('idle'); void s.el.offsetWidth; s.el.classList.add('is-curious'); if (kind === 'err') skyBubble(skyLine('err')); }
 }

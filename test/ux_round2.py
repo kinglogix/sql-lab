@@ -46,7 +46,7 @@ async def main():
         await fresh(pg)
         t = pg.locator('.hcard.today')
         check(await t.get_attribute('data-state') == 'continue', 'new user: Today card is in "continue" state')
-        check((await pg.text_content('#contBtn')).startswith('Continue D1'), f"new user: primary is Continue <id> <short title> ({await pg.text_content('#contBtn')!r})")
+        check((await pg.text_content('#contBtn')).strip() == 'Continue →' and 'D1' in (await pg.text_content('.cmeta')), f"new user: Continue button + question shown in card ({await pg.text_content('#contBtn')!r})")
         check('returns in 2 days to rewrite from memory' in await t.text_content(), 'new user: one line explains warm-ups')
         check(await pg.locator('.hcard.warm, .hcard.cont').count() == 0, 'separate Continue / Daily warm-up cards are gone')
         n = await pg.evaluate("[...document.querySelectorAll('#home *')].filter(e => e.offsetParent && /of \\d+ solved/.test(e.textContent) && ![...e.children].some(c => /of \\d+ solved/.test(c.textContent))).length")
