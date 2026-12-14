@@ -256,6 +256,7 @@ function attach(cm, o){
   sep(wordsRow); BAR_WORDS.filter(w => !BAR_LEAD.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
   BAR_SYMBOLS.forEach(s => mk(s, 'sym', s === "'" ? 'quote' : null));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
+  const runKey = mk('Run ▶', 'run', 'Run the query');
   const insertWord = w => {
     cm.focus(); const cur = cm.getCursor(); const line = cm.getLine(cur.line); const before = line.slice(0, cur.ch);
     let txt = w;
@@ -269,6 +270,7 @@ function attach(cm, o){
   const activate = el => {
     if (el.classList.contains('chip')) return insertChip(el.dataset.text);
     if (el === fmtKey) return o.onFormat && o.onFormat();
+    if (el === runKey) { cm.getInputField().blur(); exitSnap(); return o.onRun && o.onRun(); }
     if (el.classList.contains('sym')) insertSym(el.textContent); else insertWord(el.textContent);
   };
 
@@ -427,10 +429,36 @@ function attach(cm, o){
   cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) hide(); }, 150));
   cm.on('focus', schedule);
 
+
+  // ---- snap to keyboard ----
+  // When the page can see the keyboard (visual viewport shrinks), the editor card becomes a panel that exactly fills
+  // the visible area: strip, code, and the key bar sitting right on the keyboard. Inside a frame that cannot see the
+  // keyboard (e.g. the Claude app) nothing changes.
+  let baseH = win.innerHeight, snapped = false;
+  win.addEventListener('resize', () => { if (!focused) baseH = win.innerHeight; });
+  function kbLost(){ const vv = win.visualViewport; return vv ? Math.max(0, baseH - vv.height) : 0; }
+  function exitSnap(){
+    if (!snapped) return; snapped = false; const card = o.card && o.card();
+    if (card) { card.classList.remove('kbsnap'); card.style.top = card.style.height = ''; }
+    doc.body.classList.remove('kbsnap'); o.onLayout && o.onLayout(); schedule();
+  }
+  function snapCheck(){
+    const card = o.card && o.card(); const vv = win.visualViewport;
+    const want = !!(card && vv && focused && coarse.matches && barWanted() && kbLost() > 120);
+    if (!want) return exitSnap();
+    if (!snapped) { snapped = true; card.classList.add('kbsnap'); doc.body.classList.add('kbsnap'); }
+    card.style.top = vv.offsetTop + 'px'; card.style.height = vv.height + 'px';
+    const strip = card.querySelector('.edbar'); const used = (strip ? strip.offsetHeight : 0) + bar.offsetHeight + 4;
+    cm.setSize(null, Math.max(80, Math.round(vv.height - used))); cm.scrollIntoView(null, 24); schedule();
+  }
+  if (win.visualViewport) { win.visualViewport.addEventListener('resize', snapCheck); win.visualViewport.addEventListener('scroll', snapCheck); }
+  cm.on('focus', () => { baseH = Math.max(baseH, win.innerHeight); setTimeout(snapCheck, 50); });
+  cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) exitSnap(); }, 150));
   syncBar();
   return {
     refresh(){ syncBar(); if (o.inline && o.inline()) updateSug(); schedule(); if (!bar.hidden) updateSug(); },
     barShown: () => !bar.hidden,
+    snapped: () => snapped,
     format(){ const v = cm.getValue(); const f = format(v); if (f === v) return false; const last = cm.lastLine(); cm.replaceRange(f, {line: 0, ch: 0}, {line: last, ch: cm.getLine(last).length}, '+format'); cm.setCursor(cm.lastLine(), cm.getLine(cm.lastLine()).length); return true; },
     bar, outline: () => ({svg, tag, shown})
   };

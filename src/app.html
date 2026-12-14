@@ -416,6 +416,13 @@ li.CodeMirror-hint-active {
 .editor-wrap div.CodeMirror span.CodeMirror-matchingbracket{color:var(--pinktext);background:var(--badbg)}
 /* touch editing: room below so the editor can scroll up above the keyboard */
 body.edtouch main{padding-bottom:45vh}
+/* snap to keyboard: the editor card fills the visible area above the keyboard (src/editorkit.js) */
+.editor-wrap.kbsnap{position:fixed!important;left:0;right:0;z-index:70;margin:0!important;border-radius:0!important;display:flex;flex-direction:column;overflow:hidden;box-shadow:none!important}
+.editor-wrap.kbsnap .keybar{margin-top:auto}
+body.kbsnap{overflow:hidden}
+body.kbsnap .runset{display:none!important}
+.keybar .kk.run{display:none;font-family:var(--sans);font-weight:600;color:var(--onprimary);background:var(--sky);border-color:transparent}
+.editor-wrap.kbsnap .keybar .kk.run{display:inline-block}
 /* the code area is contenteditable on phones: no browser focus ring around it */
 .CodeMirror [contenteditable]:focus,.CodeMirror [contenteditable]:focus-visible,.CodeMirror textarea:focus-visible{outline:none!important;box-shadow:none!important}
 /* ---------- editor kit: bracket outline + SQL key bar (src/editorkit.js) ---------- */
@@ -1667,7 +1674,7 @@ function editorToTop(){
   (sc || document.scrollingElement).scrollTop += r.top - top - 8;
 }
 function fitEditor(){
-  if (!cm || !cm.getWrapperElement().offsetParent) return; const lh = cm.defaultTextHeight(), pad = 26;
+  if (!cm || !cm.getWrapperElement().offsetParent || document.body.classList.contains('kbsnap')) return; const lh = cm.defaultTextHeight(), pad = 26;
   const min = Math.round(8 * lh + pad), max = Math.max(min, Math.round(innerHeight * .6));
   let h = Math.min(max, Math.max(min, Math.ceil(cm.getDoc().height + pad + 2)));
   if (document.body.classList.contains('typing') && matchMedia('(pointer:coarse)').matches) h = Math.min(h, Math.max(Math.round(4.5 * lh + pad), Math.round(innerHeight * .2))); // leave room for the key bar + keyboard
@@ -1830,7 +1837,7 @@ function setupEditor(){
         'Tab': ed => { if (ed.somethingSelected()) ed.indentSelection('add'); else ed.replaceSelection('    '); },
         'Shift-Tab': ed => ed.indentSelection('subtract')
       }});
-    if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), onFormat: () => formatSQL(), suggest: ed => sqlHint(ed), suggestOn: () => edHelp() !== 'strict', inline: () => true });
+    if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), onFormat: () => formatSQL(), suggest: ed => sqlHint(ed), suggestOn: () => edHelp() !== 'strict', inline: () => true, card: () => document.querySelector('.editor-wrap'), onRun: () => runSQL(), onLayout: () => fitEditor() });
     if (edkit) { cm.getWrapperElement().after(edkit.bar); edkit.refresh(); } // docked under the code (flick up into it); the editor shortens while typing so the bar stays above the keyboard
     cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (edkit && edkit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);

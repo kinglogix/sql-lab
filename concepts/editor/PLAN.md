@@ -27,3 +27,9 @@ Notes: strip Format button hidden on touch/≤760px (key bar has Format). Full m
 2. [x] Phone: suggestions shown as chips on a top row of the key bar (no CodeMirror popup while the bar is up).
 3. [x] Flick: drag a key or chip upward and let go -> it flies into the editor at the cursor (reduced motion: plain insert).
 4. [x] Tests: test/suggest_scope.py (cases), editorkit.py additions; all suites; publish.
+
+## Round 3 (Dec 14 eve): snap to keyboard
+When the page can see the keyboard (own page / home-screen app: visualViewport shrinks), the editor card becomes a
+fixed panel exactly filling the visible area: room strip, code (flex), two-row bar sitting on the keyboard; a Run key
+appears. Inside the Claude app frame the keyboard is invisible to the page -> today's layout stays. Test by shrinking
+the viewport while focused (test/kbsnap.py).
