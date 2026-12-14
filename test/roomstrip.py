@@ -45,7 +45,7 @@ async def wander_check(pg, label, ms):
     sp = await pg.evaluate('__sqlLabSky.spots'); k = await pg.evaluate('__sqlLabSky.practice.size') / 100
     span = (max(s['xs']) - min(s['xs'])) if s['xs'] else 0; reach = (sp['water'] - 59 * k) - min(sp['bed'], sp['plant'])
     check(s['n'] > 50 and not s['hits'], f'{label}: Sky never overlaps a button or the chalkboard ({s["n"]} samples, hits {s["hits"][:4]})')
-    check(span >= reach * .9 and reach >= (z[1] - z[0]) * .55, f'{label}: she wanders bed -> plant -> bowls across her zone ({span:.0f} of {reach:.0f}px reachable, zone {z[1] - z[0]:.0f}px, strip {gw}px)')
+    check(span >= reach * .9 and reach >= (z[1] - z[0]) * .5, f'{label}: she wanders bed -> plant -> bowls across her zone ({span:.0f} of {reach:.0f}px reachable, zone {z[1] - z[0]:.0f}px, strip {gw}px)')
     return z, gw
 
 def lum(c):

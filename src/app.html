@@ -435,6 +435,8 @@ li.CodeMirror-hint-active {
 body.kbar-on .app{padding-bottom:64px}
 @media (max-width:760px){ body.typing .runset{bottom:var(--kbd,0px)} body.kbar-on.typing .keybar{bottom:calc(var(--kbd,0px) + var(--runseth,60px))} }
 @media (pointer:coarse){ :root #roomStrip #roomChalk{display:none!important} }
+/* phones get Format in the key bar; keep the strip's room for Sky */
+@media (pointer:coarse),(max-width:760px){ :root #roomStrip #fmtBtn{display:none} :root.lofi #roomStrip #resetBtn{margin-left:auto} }
 @media (prefers-reduced-motion:reduce){ .keybar .kk.on{transform:none} }
 .CodeMirror-hints{font-family:var(--mono);font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px var(--shadow);padding:4px;max-height:16em;z-index:60}
 .CodeMirror-hint{color:var(--fg);padding:4px 10px;border-radius:5px;display:flex;gap:14px;justify-content:space-between;white-space:pre}
