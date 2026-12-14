@@ -166,10 +166,10 @@
 .hroom .sky{--sky-zz:var(--sky-zz)}
 /* home band decoration slots (empty; filled by the seasons module), in hero coordinates: see src/ROOM_SLOTS.md */
 .hroom .stage>[data-slot]{position:absolute;pointer-events:none}
-.hroom [data-slot=band-corner]{left:0;top:18px;width:64px;height:116px}
-.hroom [data-slot=band-shelf]{left:70px;top:56px;width:280px;height:53px}
+.hroom [data-slot=band-corner]{left:700px;top:20px;width:62px;height:150px}
+.hroom [data-slot=band-shelf]{left:200px;top:0;width:152px;height:100px}
 .hroom [data-slot=band-window]{left:472px;top:32px;width:176px;height:92px}
-.hroom [data-slot=band-floor]{left:0;top:140px;width:1120px;height:30px}
+.hroom [data-slot=band-floor]{left:940px;top:120px;width:130px;height:50px}
 
 /* ==========================================================================
    Sky's nook: a little cozy corner at the right end of the editor toolbar.

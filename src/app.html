@@ -1020,6 +1020,9 @@ main.wu .pager{visibility:hidden}
 /*SKY*/
 </script>
 <script>
+/*SEASONS*/
+</script>
+<script>
 /*VISUALS*/
 </script>
 <script>
@@ -1514,6 +1517,7 @@ function openSettings(){
   g.append(el('span',{class:'lbl'}, 'Sky\'s speech bubbles', el('small',{text:'Short, friendly reactions to your runs and checks.'})), sw('setTalk', 'Sky\'s speech bubbles', skyTalk(), v => { store.set('skyTalk', v); if (!v) skyBubbleHide(); }));
   g.append(el('span',{class:'lbl'}, 'Let Sky explore the page', el('small',{text:'Now and then she visits a card edge for a minute, then comes back. Never while you type, run a query or warm up.'})), sw('setRoam', 'Let Sky explore the page', roamOn(), v => { store.set('skyRoam', v); roamSync(); }));
   ap.append(g);
+  if (window.Seasons) { const box = el('div',{class:'setseason'}); ap.append(box); try { Seasons.renderSettings(box, seasonSettings(), s => { store.set('seasonMode', s.seasonMode); store.set('specialDays', s.specialDays); seasonsSync(); }); } catch (e) {} }
   // 2. Your courses
   const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
   for (const c of (Q.courses||[])) {
@@ -1979,7 +1983,7 @@ function skyLayout(){
 function skyBuild(){
   if (!skyLayout()) return null;
   if (!skyS.inst) {
-    skyS.inst = createSky($('#skyground'), {coat:'red', size: Math.round(skyS.k * 100), style:'cel', bowls:true, x: skyS.spots.bed, speed: 34});
+    skyS.inst = seasonsDress(createSky($('#skyground'), {coat:'red', size: Math.round(skyS.k * 100), style:'cel', bowls:true, x: skyS.spots.bed, speed: 34}));
     skyS.inst.el.setAttribute('aria-label', 'Sky the corgi. Click to make her hop.');
     skyS.inst.el.addEventListener('click', () => { if (skyS.mode === 'sleep') skyWake(true); });
     skyS.mode = null;
@@ -2071,7 +2075,25 @@ function skyBubble(text){
   skyS.bubT = setTimeout(skyBubbleHide, 4000);
 }
 function skyBubbleHide(){ clearTimeout(skyS.bubT); const b = $('#skybubble'); if (b) b.classList.remove('on'); }
-function skyThemeChanged(){ homeSkyPose(); roamSync(); if (roam.out && roam.perch && roam.perch.name === 'today') roam.inst.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); }
+/* ---------- Seasons: decorations by date (src/seasons.js; see concepts/seasons/INTEGRATION.md) ---------- */
+const seasonSettings = () => ({ seasonMode: store.get('seasonMode', 'auto'), specialDays: store.get('specialDays', []) });
+let seasonCleanups = [], seasonMidnightT = 0;
+function seasonsSync(){
+  if (!window.Seasons) return;
+  seasonCleanups.forEach(f => { try { f(); } catch (e) {} }); seasonCleanups = [];
+  const skies = [skyS.home, skyS.inst, roam && roam.inst].filter(Boolean);
+  const opts = { date: new Date(), settings: seasonSettings(), night: SQLTheme.isNight(), skies };
+  try { seasonCleanups.push(Seasons.apply(document, opts)); } catch (e) {}
+  if (skyS.room && !document.contains(skyS.room)) { try { seasonCleanups.push(Seasons.apply(skyS.room, Object.assign({}, opts, {skies: []}))); } catch (e) {} }
+  clearTimeout(seasonMidnightT); const n = new Date(), mid = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); seasonMidnightT = setTimeout(seasonsSync, mid - n + 1000);
+}
+function seasonsDress(sky){ if (window.Seasons && sky && sky.el) { try { Seasons.dressSky(sky.el, Seasons.current(new Date(), seasonSettings()).id); } catch (e) {} } return sky; }
+function seasonsGreet(){
+  if (!window.Seasons) return; let g = null; try { g = Seasons.greeting(new Date(), seasonSettings()); } catch (e) {}
+  const today = new Date().toDateString();
+  if (g && skyTalk() && store.get('seasonGreeted') !== today) { store.set('seasonGreeted', today); setTimeout(() => skyBubble(g), 2500); }
+}
+function skyThemeChanged(){ seasonsSync(); homeSkyPose(); roamSync(); if (roam.out && roam.perch && roam.perch.name === 'today') roam.inst.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); }
 /* home: a small Sky on a rug in the room band; asleep at night, sitting by day; click to hop */
 function homeRoom(){
   if (!skyS.room) {
@@ -2088,7 +2110,7 @@ function homeSkySync(){
   if (!skyShow()) return;
   if (!skyS.home) {
     spot.innerHTML = Sky.prop('rug', .54);
-    const h = skyS.home = createSky(spot, {coat:'red', size:58, style:'cel', x:0});
+    const h = skyS.home = seasonsDress(createSky(spot, {coat:'red', size:58, style:'cel', x:0}));
     h.el.setAttribute('aria-label', 'Sky the corgi. Click to make her hop.');
     h.el.addEventListener('click', () => { clearTimeout(skyS.homeT); skyS.homeT = setTimeout(homeSkyPose, 3200); });
   }
@@ -2111,7 +2133,7 @@ function roamSync(){ document.documentElement.classList.toggle('sky-roam-on', ro
 function roamBuild(){
   if (roam.inst) return roam.inst;
   const layer = el('div',{class:'skyroam'}), car = el('div',{class:'car'}); layer.append(car); document.body.append(layer);
-  const s = createSky(car, {coat:'red', size:46, style:'cel', bowls:false, x:0, idleVariants:true});
+  const s = seasonsDress(createSky(car, {coat:'red', size:46, style:'cel', bowls:false, x:0, idleVariants:true}));
   s.el.setAttribute('aria-label', 'Sky the corgi, out exploring. Click to make her hop.'); s.el.tabIndex = -1;
   Object.assign(roam, {layer, car, inst:s, dims:{}});
   car.style.transform = 'translate(300px,300px)';
@@ -2518,6 +2540,7 @@ async function boot(){
   wire(); openEx(curId && exById(curId) ? curId : defaultEx()); renderDrawer();
   if (!location.hash) { try { history.replaceState(null, '', '#home'); } catch (e) { location.hash = 'home'; } }
   routeFromHash(); probeDatasets();
+  seasonsSync(); seasonsGreet();
 }
 boot();
 })();
