@@ -6,6 +6,9 @@
      sky.setState('idle'|'sleep'|'walk'|'eat'|'drink'|'celebrate'); sky.jump(); sky.celebrate();
      sky.walkTo(x, cb); sky.setX(x); sky.setFacing(1|-1); sky.setCoat(name); sky.setLift(px)
      sky.wander({spots:{bed:x, food:x, water:x}, bedLift:px, script:[...]}); sky.stopWander(); sky.destroy();
+     reactions: sky.catchTreat(flightMs) (mouth open + hop to meet a tossed treat) -> sky.munch(chews) on arrival (again = 2nd treat);
+       sky.pout() ("aww": droopy ears, puppy eyes) -> sky.perk(); sky.clearMood(); sky.mouthPoint(); sky.treatPhase / sky.mood.
+       Treat art: Sky.prop('treat', k) or Sky.treatSVG.
    `container` must be position:relative; Sky stands on its bottom edge. size = px height of the sitting pose. */
 (function (global) {
   'use strict';
@@ -42,6 +45,21 @@
       '<circle class="k-hl" cx="' + (cx - 1) + '" cy="39.3" r="1.35"/><circle class="k-hl" cx="' + (cx + 1.3) + '" cy="43" r=".55"/>' +
       '<path class="lash" d="M' + (cx - 3.9) + ' 39.8Q' + cx + ' 35.4 ' + (cx + 3.9) + ' 39.8"/>';
   }
+  function pupEye(cx) {
+    return '<ellipse class="k-e" cx="' + cx + '" cy="41.3" rx="3.9" ry="4.5"/>' +
+      f('k-ir', 'M' + (cx - 3.2) + ' 42.6Q' + cx + ' 47 ' + (cx + 3.2) + ' 42.6Q' + cx + ' 44.6 ' + (cx - 3.2) + ' 42.6Z') +
+      '<circle class="k-hl" cx="' + (cx - 1.2) + '" cy="39.3" r="1.75"/><circle class="k-hl" cx="' + (cx + 1.5) + '" cy="43.4" r=".8"/>' +
+      '<circle class="k-hl" cx="' + (cx + 1.7) + '" cy="39.6" r=".45"/>' +
+      '<path class="lash" d="M' + (cx - 4.4) + ' 39.9Q' + cx + ' 35 ' + (cx + 4.4) + ' 39.9"/>';
+  }
+  /* dog biscuit (bone-shaped), in 30x16 units; placed with scale sc at (tx,ty), rotated r deg */
+  var TREAT_D = 'M7.4 4.6C6 1.2 1.4 1.6 1.6 5.2C-.6 7.6 1.4 11.6 4.8 10.4C6.2 13.8 11 13 10.4 10.2L19.6 10.2C19 13 23.8 13.8 25.2 10.4C28.6 11.6 30.6 7.6 28.4 5.2C28.6 1.6 24 1.2 22.6 4.6Z';
+  function treatArt() {
+    return f('tr-f', TREAT_D) + f('tr-s', 'M2.2 8.6C2.6 10.6 4 11 4.8 10.4C6.2 13.8 11 13 10.4 10.2L19.6 10.2C19 13 23.8 13.8 25.2 10.4C27 11 28.4 10 28.8 8.4C27.6 9.6 26 9.4 24.8 8.6C23.6 10.8 21.2 10.6 20.4 8.8L9.6 8.8C8.8 10.6 6.4 10.8 5.2 8.6C4 9.4 2.8 9.4 2.2 8.6Z') +
+      f('tr-h', 'M3.4 4.6Q4.4 3 6 3.6Q5 4 4.6 5.2Z') + f('tr-h', 'M10 5.6L19.4 5.6Q19.6 6.4 19 6.6L10.4 6.6Q9.8 6.4 10 5.6Z') +
+      '<circle class="tr-d" cx="12.4" cy="8" r=".75"/><circle class="tr-d" cx="15" cy="7.7" r=".75"/><circle class="tr-d" cx="17.6" cy="8" r=".75"/>' + ik(TREAT_D);
+  }
+  function treatSVG(sc, tx, ty, r) { return '<g transform="translate(' + tx + ' ' + ty + ') rotate(' + (r || 0) + ') scale(' + sc + ')">' + treatArt() + '</g>'; }
   var SIT = (function () {
     var T = 'M63 86C68 75 78 66 87 67.5C94 69 93 78 87 82.5C81 87 72 89 63 88Z';
     var H1 = el(31, 83, 13, 10), H2 = el(69, 83, 13, 10), P1 = el(23.5, 91.2, 7.5, 3.4), P2 = el(76.5, 91.2, 7.5, 3.4);
@@ -80,7 +98,13 @@
         f('k-b', el(34.8, 48.2, 3.5, 2)) + f('k-b', el(65.2, 48.2, 3.5, 2)) +
         '<path class="hatch" d="M33 49.2l1-1.8M35.2 49.2l1-1.8M63.8 49.2l1-1.8M66 49.2l1-1.8"/>' +
         f('k-n', 'M46.4 45.4Q50 43.6 53.6 45.4Q53.4 48.2 50 49Q46.6 48.2 46.4 45.4Z') + f('k-hl nh', el(48.7, 45.3, 1.1, .5)) +
-        ln('M50 49Q50 51.2 47.5 51.6Q46 51.6 45.5 50.6M50 49Q50 51.2 52.5 51.6Q54 51.6 54.5 50.6') +
+        '<g class="mouth-w">' + ln('M50 49Q50 51.2 47.5 51.6Q46 51.6 45.5 50.6M50 49Q50 51.2 52.5 51.6Q54 51.6 54.5 50.6') + '</g>' +
+        /* "aww" (wrong answer): big shiny puppy eyes, soft brows, tiny pout */
+        '<g class="eyes-pup">' + pupEye(40.5) + pupEye(59.5) + '</g>' +
+        '<g class="brows"><path class="ln" d="M37.6 33.9Q40 32.7 42.6 32.9M62.4 33.9Q60 32.7 57.4 32.9"/></g>' +
+        '<g class="mouth-pout">' + ln('M50 49v1.5') + f('k-tg', el(50, 52.5, 1.55, 1.05)) + '<path class="ink thin" d="M48.2 52.4Q50 51.1 51.8 52.4"/>' + '</g>' +
+        /* treat: a biscuit end poking out of her mouth while she munches */
+        G('munchbit', 52, 52.6, treatSVG(.44, 50.2, 48.6, -14)) +
         '<g class="mouth-open">' + f('k-n', 'M46.8 51Q50 57 53.2 51Q50 52.3 46.8 51Z') + f('k-tg', 'M48.3 53.4Q50 56.4 51.7 53.4Q50 54.2 48.3 53.4Z') + '</g>' +
         '<g class="eyes-shut"><path class="lash" d="M37 41.6Q40.5 44.2 44 41.6M56 41.6Q59.5 44.2 63 41.6"/></g>' +
         G('yawn', 50, 50.4, f('k-n', 'M45.6 50.6Q50 48.8 54.4 50.6Q55 57.8 50 58.2Q45 57.8 45.6 50.6Z') + f('k-tg', 'M47 55.4Q50 53.6 53 55.4Q52.6 57.8 50 57.9Q47.4 57.8 47 55.4Z')))) +
@@ -211,6 +235,8 @@
       f('rug', 'M6 13C6 4 60 2 150 2C240 2 294 4 294 13C294 22 240 24 150 24C60 24 6 22 6 13Z') +
       '<path class="rug-st" d="M20 13C20 7.5 70 6 150 6C230 6 280 7.5 280 13C280 18.5 230 20 150 20C70 20 20 18.5 20 13Z"/>' +
       ik('M6 13C6 4 60 2 150 2C240 2 294 4 294 13C294 22 240 24 150 24C60 24 6 22 6 13Z', 1) },
+    /* dog biscuit treat (tossed on a correct answer), viewBox 0 0 30 16 */
+    treat: { vb: '0 0 30 16', svg: treatArt() },
     /* chew bone toy, viewBox 0 0 30 14 */
     bone: { vb: '0 0 30 14', svg:
       f('bone', 'M7 4.5C5 1 1 2 1.5 5.5C-.5 7.5 1.5 11 4.5 9.5C6 12.5 10 11.5 9.5 9L20.5 9C20 11.5 24 12.5 25.5 9.5C28.5 11 30.5 7.5 28.5 5.5C29 2 25 1 23 4.5L9 4.5C8.4 4.5 7.6 4.5 7 4.5Z') +
@@ -337,6 +363,46 @@
     '@keyframes sk-look{0%,100%{transform:rotate(0)}15%,40%{transform:translateX(-1.5px) rotate(-7deg)}55%,82%{transform:translateX(1.5px) rotate(7deg)}}',
     '@keyframes sk-lookeyes{0%,100%{transform:none}15%,40%{transform:translateX(-2px)}55%,82%{transform:translateX(2px)}}',
     '@keyframes sk-float{0%{opacity:0;transform:translate(0,0) scale(.3) rotate(var(--r,0deg))}18%{opacity:1;transform:translate(0,-8px) scale(1.12) rotate(var(--r,0deg))}60%{opacity:.95;transform:translate(var(--dx,0px),-26px) scale(1) rotate(0deg)}100%{opacity:0;transform:translate(var(--dx,0px),-44px) scale(.8) rotate(0deg)}}',
+    /* ---- treat (correct answer): catch -> munch;  aww (wrong answer): pout -> perk up ---- */
+    '.sky .tr-f,.skyprop .tr-f,.sky-treat .tr-f{fill:#e2ae66}.sky .tr-s,.skyprop .tr-s,.sky-treat .tr-s{fill:#c58a4c}.sky .tr-h,.skyprop .tr-h,.sky-treat .tr-h{fill:#fbe6bd}',
+    '.sky .tr-d,.skyprop .tr-d,.sky-treat .tr-d{fill:#a8703e}',
+    '.sky-treat .ink{fill:none;stroke:#4a2f2a;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}',
+    '.sky .eyes-pup,.sky .brows,.sky .mouth-pout,.sky .munchbit{display:none}',
+    '.sky.is-pout .eyes-pup,.sky.is-pout .brows,.sky.is-pout .mouth-pout{display:inline}.sky.is-pout .p-sit .eyes,.sky.is-pout .p-sit .mouth-w,.sky.is-pout .eyes-happy,.sky.is-pout .mouth-open{opacity:0}',
+    '.sky.is-pout .brows .ln{stroke-width:calc(var(--sk-w)*.6);opacity:.55}.sky.is-pout .k-b{opacity:.85}',
+    '.sky.is-pout[data-state] .p-sit .ear,.sky.is-pout[data-state] .p-sit .hs{transition:transform .5s cubic-bezier(.3,.7,.3,1)}',
+    '.sky.is-pout[data-state] .p-sit .ear-l{animation:none;transform:rotate(-42deg) scale(1,.84)}',
+    '.sky.is-pout[data-state] .p-sit .ear-r{animation:none;transform:rotate(42deg) scale(1,.84)}',
+    '.sky.is-pout[data-state] .p-sit .hs{transform:translateY(2.6px) rotate(-4deg)}',
+    '.sky.is-pout[data-state] .p-sit .head{animation:none}',
+    '.sky.is-pout[data-state] .p-sit .tail{animation:sk-lowwag 1.8s ease-in-out infinite}',
+    '.sky.is-pout[data-state] .p-sit .body{animation:sk-sigh 2.2s ease-in-out}',
+    '.sky.is-pout .eyes-pup{animation:sk-pupblink 2.2s ease-in-out}',
+    '.sky.is-perk[data-state] .p-sit .ear-l{animation:sk-popl .62s cubic-bezier(.3,.9,.4,1)}',
+    '.sky.is-perk[data-state] .p-sit .ear-r{animation:sk-popr .62s cubic-bezier(.3,.9,.4,1)}',
+    '.sky.is-perk[data-state] .p-sit .hs{animation:sk-hsup .4s ease-out}',
+    '.sky.is-perk[data-state] .p-sit .head{animation:sk-shake .62s .12s ease-in-out}',
+    '.sky.tr-on[data-state=celebrate] .sky-rig,.sky.tr-on[data-state=celebrate] .p-sit{animation:none}',
+    '.sky.tr-on.tr-hop[data-state] .sky-rig{animation:sk-catch .56s cubic-bezier(.3,.7,.4,1)}',
+    '.sky.tr-open .mouth-open{display:inline}.sky.tr-open .p-sit .hs{transform:translateY(-1px)}.sky.tr-open .p-sit .eyes{transform:translateY(-.8px) scale(1.06)}',
+    '.sky.tr-munch .eyes-happy,.sky.tr-munch .munchbit{display:inline}.sky.tr-munch .p-sit .eyes,.sky.tr-munch .mouth-open{opacity:0}',
+    '.sky.tr-munch[data-state] .p-sit .head{animation:sk-chew .42s ease-in-out infinite}',
+    '.sky.tr-munch .munchbit{animation:sk-bite 1.26s steps(1,end) forwards}',
+    '.sky.tr-munch .k-b{opacity:.9}',
+    '.sky-pt.pt-crumb{animation:sk-crumb .7s cubic-bezier(.4,0,.8,.6) forwards}',
+    '.sky-pt.pt-puff{animation:sk-puff 1.5s ease-out forwards}',
+    '@keyframes sk-lowwag{0%,100%{transform:rotate(16deg)}50%{transform:rotate(24deg)}}',
+    '@keyframes sk-sigh{0%,100%{transform:none}30%{transform:scale(1.02,1.04)}60%{transform:scale(.995,.97)}}',
+    '@keyframes sk-pupblink{0%,60%,66%,100%{transform:scaleY(1)}63%{transform:scaleY(.1)}}',
+    '@keyframes sk-popl{0%{transform:rotate(-42deg) scale(1,.84)}45%{transform:rotate(7deg) scale(1,1.1)}70%{transform:rotate(-4deg)}100%{transform:none}}',
+    '@keyframes sk-popr{0%{transform:rotate(42deg) scale(1,.84)}45%{transform:rotate(-7deg) scale(1,1.1)}70%{transform:rotate(4deg)}100%{transform:none}}',
+    '@keyframes sk-hsup{0%{transform:translateY(2.6px) rotate(-4deg)}100%{transform:none}}',
+    '@keyframes sk-shake{0%,100%{transform:none}20%{transform:rotate(-8deg)}45%{transform:rotate(7deg)}70%{transform:rotate(-4deg)}88%{transform:rotate(2deg)}}',
+    '@keyframes sk-catch{0%{transform:none}18%{transform:scale(1.08,.9)}48%{transform:translateY(-18%) scale(.95,1.06)}74%{transform:translateY(0) scale(1.1,.9)}88%{transform:scale(.98,1.03)}100%{transform:none}}',
+    '@keyframes sk-chew{0%,100%{transform:none}35%{transform:translateY(1.4px) scale(1.05,.92)}70%{transform:translateY(-.6px) scale(.98,1.03)}}',
+    '@keyframes sk-bite{0%{transform:none}33%{transform:scale(.72)}66%{transform:scale(.42)}100%{transform:scale(0)}}',
+    '@keyframes sk-crumb{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx,0px),14px) scale(.7)}}',
+    '@keyframes sk-puff{0%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:.95;transform:translate(var(--dx,0px),-2px) scale(.9)}100%{opacity:0;transform:translate(calc(var(--dx,0px) * 2.6),-12px) scale(1.25)}}',
     /* pause when hidden; reduced motion = static poses */
     '.sky-paused .sky *,.sky-paused .sky-pt{animation-play-state:paused!important}',
     '.sky-rm .sky *,.sky-rm .sky .sky-rig{animation:none!important;transition:none!important}',
@@ -362,6 +428,8 @@
     '<feMerge><feMergeNode in="d"/><feMergeNode in="gr"/></feMerge></filter>';
 
   var HEART = '<svg viewBox="0 0 24 24"><path d="M12 21C12 21 3 14.5 3 8.6C3 5.6 5.4 3.4 8.3 3.4C10 3.4 11.3 4.4 12 5.6C12.7 4.4 14 3.4 15.7 3.4C18.6 3.4 21 5.6 21 8.6C21 14.5 12 21 12 21Z" fill="#ee8f8f" stroke="#4a2f2a" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.6 7.4q1-1.6 2.6-1.4" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".8"/></svg>';
+  var CRUMB = '<svg viewBox="0 0 10 10"><path d="M5 1.4L8.6 3.6L7.8 8.2L3 8.8L1.4 4.6Z" fill="#d9a45e" stroke="#4a2f2a" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+  var PUFF = '<svg viewBox="0 0 30 20"><path d="M7 17C3 17 1.6 13.4 3.6 11.4C2.6 7.6 6.6 5.4 9.6 7.2C10.8 3.4 16.6 2.6 18.6 6.6C21.6 4.6 26.4 6.6 25.6 10.6C28.8 11.6 28.2 17 24 17Z" fill="#fffaf2" stroke="#4a2f2a" stroke-width="1.5" stroke-linejoin="round" opacity=".92"/><path d="M8 11.6q1.4-2.2 3.8-1.6" stroke="#d8cbbf" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>';
   var SPARKC = ['#f4c96b', '#f3a57c', '#f6d9a0', '#ee9a94'];
   function SPARK(c) { return '<svg viewBox="0 0 24 24"><path d="M12 2Q13.2 10.8 22 12Q13.2 13.2 12 22Q10.8 13.2 2 12Q10.8 10.8 12 2Z" fill="' + c + '" stroke="#4a2f2a" stroke-width="1.3" stroke-linejoin="round"/></svg>'; }
 
@@ -454,6 +522,68 @@
       ct = setTimeout(function () { celebrating = false; root.classList.remove('is-happy'); setState(prev); }, ms || 2600);
       return api;
     }
+    /* ---- treat + aww reactions (timers in mt; clearMood() stops them) ---- */
+    var mood = '', tp = null, mt = [], munchEnd = 0, CH = 420;
+    function later(fn, ms) { mt.push(setTimeout(fn, ms)); }
+    function clr() { for (var i = 0; i < mt.length; i++) clearTimeout(mt[i]); mt = []; }
+    function bit(kind, dx, up, sz, ms) { /* small one-off particle at mouth height: crumb / sigh puff */
+      if (isRM()) return;
+      var p = document.createElement('div'), s = sz * k;
+      p.className = 'sky-pt pt-' + kind; p.innerHTML = kind === 'puff' ? PUFF : CRUMB;
+      p.style.width = s + 'px'; p.style.height = (kind === 'puff' ? s * .67 : s) + 'px';
+      p.style.left = (cbox.offsetWidth / 2 + dx * k - s / 2) + 'px'; p.style.bottom = (up * k) + 'px';
+      p.style.setProperty('--dx', (dx > 0 ? 1 : -1) * (kind === 'puff' ? 5 : 4) * k + 'px');
+      cbox.appendChild(p); setTimeout(function () { p.remove(); }, ms);
+    }
+    function treatOff() { root.classList.remove('tr-on', 'tr-open', 'tr-hop', 'tr-munch'); tp = null; munchEnd = 0; }
+    function clearMood() {
+      var was = tp; clr(); treatOff(); var q = cbox.querySelectorAll('.pt-puff,.pt-crumb'); for (var i = 0; i < q.length; i++) q[i].remove(); root.classList.remove('is-pout', 'is-perk'); mood = '';
+      if (was && celebrating) { celebrating = false; setState(prev === 'celebrate' ? 'idle' : prev); }
+      return api;
+    }
+    function begin() { /* sit up, happy, stop any other reaction */
+      clr(); endVariant(); clearTimeout(ct); clearTimeout(jt); rig.classList.remove('jumping');
+      root.classList.remove('is-happy', 'is-pout', 'is-perk'); mood = '';
+      if (!celebrating) prev = state === 'celebrate' || state === 'walk' ? 'idle' : state;
+      celebrating = true; setState('celebrate'); root.classList.add('tr-on');
+    }
+    /* a treat is on its way: mouth open, then a little hop timed to meet it after flightMs; call munch() on arrival */
+    function catchTreat(flightMs) {
+      var fl = flightMs == null ? 700 : flightMs;
+      begin(); root.classList.remove('tr-munch'); root.classList.add('tr-open'); tp = 'catch';
+      if (!isRM()) later(function () { root.classList.remove('tr-hop'); void rig.offsetWidth; root.classList.add('tr-hop'); }, Math.max(0, fl - 300));
+      later(function () { if (tp === 'catch') munch(); }, fl + 900); /* safety: never left waiting with an open mouth */
+      return api;
+    }
+    /* chomp: mouth closes, n chews with crumbs, a heart, then back to what she was doing. Again while munching = second treat. */
+    function munch(n) {
+      n = n || 3; var again = tp === 'munch', now = Date.now();
+      if (tp !== 'catch' && !again) begin();
+      clr(); tp = 'munch'; root.classList.remove('tr-open');
+      if (again && !isRM()) { root.classList.add('tr-open'); later(function () { root.classList.remove('tr-open'); }, 150); }
+      root.classList.remove('tr-munch'); void root.offsetWidth; root.classList.add('tr-munch');
+      later(function () { root.classList.remove('tr-hop'); }, 600);
+      var len = Math.max(munchEnd - now, n * CH + 250); munchEnd = now + len;
+      if (!isRM()) for (var i = 0; i < n; i++) later(function (j) { return function () { bit('crumb', j % 2 ? 7 : -6, 44, 6.5, 720); if (j % 2 === 0) bit('crumb', 3, 42, 5, 720); }; }(i), 150 + i * CH);
+      later(function () { if (!isRM()) spawn('heart', 0, 22, .85, 0, -16); }, len - 200);
+      later(function () { treatOff(); celebrating = false; setState(prev === 'celebrate' ? 'idle' : prev); }, len + (isRM() ? 900 : 500));
+      return api;
+    }
+    /* "aww": droopy ears, big shiny eyes, tiny pout, a little sigh. perk() pops her back up. */
+    function pout() {
+      clr(); treatOff(); endVariant(); clearTimeout(ct); clearTimeout(jt); rig.classList.remove('jumping'); celebrating = false;
+      root.classList.remove('is-happy', 'is-perk'); setState('idle'); root.classList.add('is-pout'); mood = 'pout';
+      later(function () { bit('puff', 21, 52, 14, 1500); }, 420);
+      return api;
+    }
+    function perk() {
+      clr(); root.classList.remove('is-pout'); mood = '';
+      if (!isRM()) { void root.offsetWidth; root.classList.add('is-perk'); mood = 'perk'; later(function () { root.classList.remove('is-perk'); mood = ''; }, 760); }
+      return api;
+    }
+    function mouthPoint() { /* viewport coords of her mouth (sitting pose) */
+      var r = cbox.getBoundingClientRect(); return { x: r.left + r.width * .5, y: r.top + r.height * .52 };
+    }
     /* movement loop (rAF: pauses on its own in hidden tabs) */
     function frame(t) {
       raf = 0;
@@ -505,7 +635,7 @@
     function endVariant() { clearTimeout(ivEnd); root.classList.remove('iv-yawn', 'iv-look'); }
     function idleVariant(name) {
       name = IV[name] ? name : (Math.random() < .5 ? 'yawn' : 'look');
-      if (state !== 'idle' || celebrating || isRM()) return api;
+      if (state !== 'idle' || celebrating || mood || isRM()) return api;
       endVariant(); void root.offsetWidth; root.classList.add('iv-' + name);
       ivEnd = setTimeout(endVariant, IV[name]); return api;
     }
@@ -513,7 +643,7 @@
       ivT = setTimeout(function () { if (!document.hidden) idleVariant(); scheduleIV(); }, 20000 + Math.random() * 20000);
     }
     function stopWander() { wand = null; target = null; setState('idle'); return api; }
-    function destroy() { stopWander(); clearTimeout(ivT); endVariant(); if (raf) cancelAnimationFrame(raf); root.remove(); }
+    function destroy() { clr(); stopWander(); clearTimeout(ivT); endVariant(); if (raf) cancelAnimationFrame(raf); root.remove(); }
 
     if (opts.clickToJump !== false) {
       root.addEventListener('click', jump);
@@ -521,6 +651,8 @@
     }
     var api = { el: root, setState: setState, jump: jump, celebrate: celebrate, walkTo: walkTo, setX: setX, setFacing: setFacing,
       setLift: setLift, setCoat: setCoat, wander: wander, stopWander: stopWander, destroy: destroy, idleVariant: idleVariant,
+      catchTreat: catchTreat, munch: munch, pout: pout, perk: perk, clearMood: clearMood, mouthPoint: mouthPoint,
+      get treatPhase() { return tp; }, get mood() { return mood; },
       get state() { return state; }, get x() { return x; }, size: size, bowlOffset: 59 * k };
     setCoat(opts.coat || 'red'); setFacing(opts.facing || 1); setX(opts.x || 0); setState(opts.state || 'idle');
     if (opts.idleVariants !== false) scheduleIV();
@@ -528,6 +660,6 @@
   }
 
   global.createSky = createSky;
-  global.Sky = { create: createSky, COATS: COATS, prop: propSVG, isReducedMotion: isRM, syncReducedMotion: syncRM,
+  global.Sky = { create: createSky, COATS: COATS, prop: propSVG, treatSVG: '<svg class="sky-treat" viewBox="-1 -1 32 17" aria-hidden="true" focusable="false">' + treatArt() + '</svg>', isReducedMotion: isRM, syncReducedMotion: syncRM,
     artBytes: SIT.length + SIDE.length + CURL.length + Object.keys(PROPS).reduce(function (n, p) { return n + PROPS[p].svg.length; }, 0) };
 })(window);

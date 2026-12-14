@@ -804,6 +804,10 @@ main.wu .pager{visibility:hidden}
 .skyroam .sky{pointer-events:auto}
 .skyroam.hop .sky .p-side .leg,.skyroam.hop .sky .p-side .bob,.skyroam.hop .sky .p-side .head{animation-play-state:paused}
 .sky.roam-away{visibility:hidden}
+.treatfly{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.treatfly .treat{position:absolute;left:0;top:0;width:26px;height:14px;will-change:transform;filter:drop-shadow(0 2px 2px rgba(60,35,25,.22))}
+.treatfly .treat svg{display:block;width:100%;height:100%;overflow:visible}
+@media (max-width:760px){ .treatfly .treat{width:22px;height:12px} }
 .sky.roam-in{animation:skyroam-in .4s ease both}
 @keyframes skyroam-in{from{opacity:0}to{opacity:1}}
 @media (min-width:761px){ :root.sky-roam-on nav.rail::after{content:'';display:block;height:24px} }
@@ -1876,7 +1880,9 @@ const SKY_LINES = {
   done: ['Ticked off!', 'One more down.', 'Nice and steady.'],
   err: ['Hmm, check the line it mentions?', 'Errors are just clues. Peek at the message?', 'Close! The message usually points the way.', 'Little slip somewhere. Happens to everyone.'],
   wake: ['*yawn* Back to it?', 'Oh! I\'m up, I\'m up.', '*stretch* Ready when you are.'],
-  wu: ['Warm-up time! I\'ll sit right here.', 'From memory? I believe in you.']
+  wu: ['Warm-up time! I\'ll sit right here.', 'From memory? I believe in you.'],
+  aww: ['We\'ll get it!', 'Try again?', 'So close, maybe?', 'Peek at Expected?'],
+  help: ['Want a hint?', 'Want a hint? No shame in it.', 'Peek at Expected output together?']
 };
 const SKY_WANDER = [{do:'idle', t:9}, {go:'food'}, {do:'eat', t:5}, {go:'water'}, {do:'drink', t:4}, {do:'idle', t:7}, {go:'bed'}, {do:'sleep', t:14}, {do:'idle', t:4}];
 const skyS = {inst:null, home:null, homeSpot:null, mode:null, spots:null, gw:0, k:.66, idleMs:180000, idleT:0, bubT:0, resumeT:0, last:{}, ro:null};
@@ -1923,7 +1929,7 @@ function skyBuild(){
 }
 function skyMode(m, force){
   const s = skyS.inst; if (!s) return; if (skyS.mode === m && !force) return; skyS.mode = m;
-  clearTimeout(skyS.resumeT); s.el.classList.remove('is-curious');
+  clearTimeout(skyS.resumeT); clearTimeout(skyS.perkT); s.el.classList.remove('is-curious'); s.clearMood();
   const rm = skyRM(), sp = skyS.spots;
   if (m === 'sleep') { s.wander({spots: sp, bedLift: 9 * skyS.k, script: [{go:'bed'}, {do:'sleep', t:1e9}]}); }
   else if (m === 'attend') { s.stopWander(); s.walkTo(skyS.attendX, () => { if (skyS.mode === 'attend') { s.setState('idle'); s.setFacing(-1); } }); }
@@ -1953,11 +1959,45 @@ function skyPause(ms){ // sit still for a moment (reactions), then go back to wh
 }
 function skyReact(kind){
   if (!skyS.inst || !skyActive()) return; const s = skyS.inst;
-  skyIdleArm(); s.el.classList.remove('is-curious');
-  if (kind === 'pass') { skyPause(4200); s.celebrate(2800); skyBubble(wu ? skyLine('wupass') : passLine()); if (!wu) roamCelebrate(); }
+  skyIdleArm(); s.el.classList.remove('is-curious'); clearTimeout(skyS.perkT); s.clearMood();
+  if (skyS.failId !== curId) { skyS.failId = curId; skyS.failN = 0; }
+  if (kind === 'pass') { skyS.failN = 0;
+    const n = wu && wu.i + 1 >= wu.ids.length ? 2 : 1, total = n > 1 ? 3300 : 2900; // finishing a warm-up (this one recalled): two treats
+    skyPause(Math.max(4200, total + 1000)); skyTreat(n); skyBubble(wu ? skyLine('wupass') : passLine()); if (!wu) roamCelebrate(total); }
   else if (kind === 'done') { skyPause(2200); s.jump(); skyBubble(skyLine('done')); }
-  else if (kind === 'err' || kind === 'fail') { skyPause(6000); s.setState('idle'); void s.el.offsetWidth; s.el.classList.add('is-curious'); if (kind === 'err') skyBubble(skyLine('err')); }
+  else if (kind === 'fail' && ++skyS.failN < 3) { // "aww": a cute pout, then she perks up with encouragement
+    skyPause(6000); s.pout();
+    skyS.perkT = setTimeout(() => { if (skyS.mode !== 'react' || skyS.inst !== s) return; s.perk(); skyBubble(skyLine('aww')); }, skyRM() ? 1600 : 2000); }
+  else { skyPause(6000); s.setState('idle'); void s.el.offsetWidth; s.el.classList.add('is-curious'); // SQL error, or 3+ misses in a row: no more pouting, just support
+    if (kind === 'err') skyBubble(skyLine('err')); else skyBubble(skyLine('help')); }
 }
+/* the treat toss: biscuit(s) arc from the Check button to her mouth on a fixed click-through layer (WAAPI, paused when hidden).
+   No toss with reduced motion, Classic theme, or when the button or her nook is off screen: she just munches. */
+const skyFly = new Set();
+function skyTreat(n){ requestAnimationFrame(() => requestAnimationFrame(() => skyTreatGo(n))); } // after the phone's results scroll settles
+function skyTreatGo(n){
+  const s = skyS.inst, btn = $('#checkBtn'); if (!s || skyS.mode !== 'react') return;
+  const vis = r => r.width > 0 && r.bottom > 4 && r.top < innerHeight - 4 && r.right > 0 && r.left < innerWidth;
+  const b = btn && btn.getBoundingClientRect(), nk = $('#skynook').getBoundingClientRect();
+  if (skyRM() || SQLTheme.classic() || document.hidden || !b || !vis(b) || !vis(nk)) { s.munch(n > 1 ? 5 : 3); return; }
+  const flight = 700; s.catchTreat(flight);
+  for (let i = 0; i < n; i++) setTimeout(() => skyToss(b, i, flight), i * 380);
+}
+function skyToss(b, i, flight){
+  const s = skyS.inst; if (!s || !skyActive()) return;
+  let L = $('#treatfly'); if (!L) { L = el('div',{id:'treatfly',class:'treatfly','aria-hidden':'true'}); document.body.append(L); }
+  const t = el('div',{class:'treat'}); t.innerHTML = Sky.treatSVG; L.append(t);
+  const w = phone() ? 22 : 26, m = s.mouthPoint(), sx = b.left + b.width * (.5 + (i ? .12 : -.08)), sy = b.top + 4;
+  const ex = m.x, ey = m.y, dist = Math.hypot(ex - sx, ey - sy), cx = (sx + ex) / 2, cy = Math.max(12, Math.min(sy, ey) - Math.max(70, dist * .35));
+  const K = [], N = 16, spin = (ex >= sx ? 1 : -1) * 400;
+  for (let j = 0; j <= N; j++) { const u = j / N, x = (1-u)*(1-u)*sx + 2*(1-u)*u*cx + u*u*ex, y = (1-u)*(1-u)*sy + 2*(1-u)*u*cy + u*u*ey;
+    K.push({transform: `translate(${(x - w/2).toFixed(1)}px,${(y - w*.27).toFixed(1)}px) rotate(${(u * spin - 10).toFixed(0)}deg) scale(${(1 - u * .45).toFixed(3)})`, opacity: u > .96 ? 0 : 1}); }
+  const a = t.animate(K, {duration: flight, easing: 'linear', fill: 'forwards'}); skyFly.add(a);
+  const done = () => { skyFly.delete(a); t.remove(); };
+  a.onfinish = () => { done(); if (skyS.inst === s && skyS.mode === 'react' && !s.el.classList.contains('roam-away')) s.munch(3); };
+  a.oncancel = done;
+}
+document.addEventListener('visibilitychange', () => skyFly.forEach(a => document.hidden ? a.pause() : a.play()));
 function skyBubble(text){
   const b = $('#skybubble'), s = skyS.inst; if (!b || !s || !skyTalk() || !skyActive() || (roam.out && roam.where === 'practice')) return;
   clearTimeout(skyS.bubT); b.classList.remove('on', 'l', 'r'); b.textContent = text; b.style.maxWidth = '';
@@ -2295,7 +2335,7 @@ function roamSummary(sh, passed){
   roamDepart(p.route, 'summary'); roam.s = 1; roam.clip = null; roamPlace(p.x, p.y); roam.inst.setState('idle'); roam.car.classList.add('on'); return true;
 }
 /* a correct Check: she celebrates in the nook right by the button first, then trots down to the results edge to admire them */
-function roamCelebrate(){ clearTimeout(roam.celT); if (!roamOK() || wu) return; roam.celT = setTimeout(() => { if (skyS.mode === 'react' && roamCanPractice()) roamGo('results'); }, 2900 / Math.max(1, roam.mult)); }
+function roamCelebrate(after){ clearTimeout(roam.celT); if (!roamOK() || wu) return; roam.celT = setTimeout(() => { if (skyS.mode === 'react' && roamCanPractice()) { skyFly.forEach(a => a.cancel()); skyS.inst.clearMood(); roamGo('results'); } }, ((after || 2600) + 300) / Math.max(1, roam.mult)); }
 /* idle-but-present: no editor focus, the learner has been still for a bit (reading) but not gone, and the last trip was minutes ago */
 function roamTick(){
   if (!roamCanPractice() || skyS.mode !== 'wander') return;
