@@ -1708,6 +1708,33 @@ function scopeTables(text){
 }
 function aliasMap(text){ const map = {}; for (const f of scopeTables(text)) { map[f.table.toLowerCase()] = f; if (f.alias) map[f.alias.toLowerCase()] = f; } return map; }
 const edHelp = () => store.get('edHelp', 'names');
+/* Query levels around a position: innermost first. Each level's "own" text has nested subquery bodies blanked
+   (same length), so FROM/JOIN found there belong to that level only. Unclosed "(" count as open to the end. */
+function queryBlocks(text, ci){
+  const toks = window.EditorKit ? EditorKit.tokenize(text) : []; let pos = 0; const stack = [], groups = [];
+  for (const t of toks) { t.at = pos; pos += t.v.length; if (t.t === '(') stack.push(t.at); else if (t.t === ')') { const o = stack.pop(); if (o != null) groups.push({open:o, close:t.at}); } }
+  while (stack.length) groups.push({open: stack.pop(), close: text.length});
+  const subs = groups.filter(g => /^\s*(select|with)\b/i.test(text.slice(g.open + 1, g.close)));
+  const blocks = [{start:0, end:text.length}].concat(subs.map(g => ({start:g.open + 1, end:g.close})));
+  return blocks.filter(b => ci >= b.start && ci <= b.end).sort((x, y) => (x.end - x.start) - (y.end - y.start)).map(b => {
+    const own = text.slice(b.start, b.end).split('');
+    for (const g of subs) if (g.open + 1 > b.start && g.close <= b.end) for (let k = g.open + 1; k < g.close; k++) own[k - b.start] = ' ';
+    return own.join('');
+  });
+}
+// Sources (tables, CTEs, derived tables) named in one level's own text.
+function blockSources(own, vs){
+  const found = [];
+  const re = /\b(?:FROM|JOIN)\s+(?:\w+\.)?(\[[^\]]+\]|\w+)(?:\s+(?:AS\s+)?(?!ON\b|WHERE\b|LEFT\b|RIGHT\b|INNER\b|FULL\b|CROSS\b|JOIN\b|GROUP\b|ORDER\b|HAVING\b)(\w+))?/gi; let m;
+  while ((m = re.exec(own))) {
+    const t = findTable(m[1]);
+    if (t) { found.push({table:t, alias:m[2] || null, cols: DATA[t].columns, types: DATA[t].types, kind:'table'}); continue; }
+    const v = vs.find(x => !x.isAlias && x.name.toLowerCase() === m[1].replace(/[\[\]]/g,'').toLowerCase());
+    if (v) found.push({table: v.name, alias: m[2] || null, cols: v.cols, kind: 'CTE'});
+  }
+  for (const v of vs) if (v.isAlias && new RegExp('\\)\\s*(?:AS\\s+)?\\[?' + v.name.replace(/\W/g, '\\$&') + '\\]?(?![\\w])', 'i').test(own)) found.push({table: v.name, alias: null, cols: v.cols, kind: 'subquery'});
+  return found;
+}
 let edkit = null;
 function formatSQL(){ if (!edkit) return; const changed = edkit.format(); setStatus('info', changed ? 'Formatted: one clause per line. Undo with Ctrl + Z.' : 'Already tidy.'); }
 function sqlHint(ed){
@@ -1727,7 +1754,9 @@ function sqlHint(ed){
     const q = dot[1].toLowerCase();
     if (q === 'dbo') items = TABLES().map(t => ({text:qn(t), displayText:qn(t), k:'table'}));
     else {
-      let f = aliasMap(text)[q.replace(/[\[\]]/g,'')]; if (!f) { const t = findTable(q); if (t) f = {cols: DATA[t].columns, types: DATA[t].types, kind:'table'}; }
+      const qq = q.replace(/[\[\]]/g,''); const ci0 = ed.indexFromPos(CodeMirror.Pos(cur.line, start)); const vs0 = virtualSources(text);
+      let f = null; for (const own of queryBlocks(text, ci0)) { f = blockSources(own, vs0).find(s => (s.alias || '').toLowerCase() === qq || (!s.alias && s.table.toLowerCase() === qq) || s.table.toLowerCase() === qq); if (f) break; }
+      if (!f) f = aliasMap(text)[qq]; if (!f) { const t = findTable(q); if (t) f = {cols: DATA[t].columns, types: DATA[t].types, kind:'table'}; }
       if (f) items = f.cols.map((c, i) => ({text:c, k: f.types ? f.types[i].toLowerCase() : f.kind + ' column'}));
     }
   } else {
@@ -1742,7 +1771,16 @@ function sqlHint(ed){
       for (const m of text.matchAll(/\bAS\s+(\[[^\]]+\]|\w+)/gi)) { const a = m[1]; if (tAliases.has(a.toLowerCase()) || seenA.has(a.toLowerCase())) continue; seenA.add(a.toLowerCase()); items.push({text:a, k:'column alias'}); }
     }
     if (tableSpot) { for (const v of virtualSources(text)) if (!v.isAlias) items.push({text:v.name, k:'CTE'}); for (const t of TABLES()) items.push({text:qn(t), k:'table'}); }
-    else for (const f of scope.slice().sort((a,b) => (a.kind==='table') - (b.kind==='table'))) for (const c of f.cols) { const key = c+'|'+f.table; if (seen.has(key)) continue; seen.add(key); items.push({text:c, k:(f.alias||f.table)+(f.kind==='table'?' column':' · '+f.kind)}); }
+    else {
+      const vsS = virtualSources(text);
+      const levels = queryBlocks(text, ed.indexFromPos(CodeMirror.Pos(cur.line, start))).map(own => blockSources(own, vsS));
+      const lbl = f => (f.alias || f.table) + (f.kind === 'table' ? ' column' : ' · ' + f.kind);
+      levels.forEach((lv, li) => { for (const f of lv) for (const c of f.cols) { const key = c + '|' + (f.alias || f.table); if (seen.has(key)) continue; seen.add(key); items.push({text:c, k: (li ? 'outer · ' : '') + lbl(f)}); } });
+      if (!items.some(x => x.k !== 'column alias')) { // this level has no FROM yet: offer every table's columns
+        for (const t of TABLES()) DATA[t].columns.forEach(c => { const key = c + '|' + t; if (!seen.has(key)) { seen.add(key); items.push({text:c, k: t + ' column'}); } });
+        for (const v of vsS) if (!v.isAlias) for (const c of v.cols) if (c.toLowerCase() !== w) items.push({text:c, k: v.name + ' · CTE'}); // (a CTE being typed can echo the half-typed word)
+      }
+    }
     if (!tableSpot) { for (const t of TABLES()) items.push({text:qn(t), k:'table'}); for (const k of KEYWORDS) items.push({text:k, k:'keyword'}); }
   }
   items = items.filter(i => rank(i.text) < 9 && (i.k !== 'keyword' || edHelp() === 'full')).sort((a,b) => rank(a.text) - rank(b.text));
@@ -1750,8 +1788,9 @@ function sqlHint(ed){
   if (!items.length) return null;
   if (items.length === 1 && items[0].text.toLowerCase() === w) return null;
   const uniq = []; const seenT = new Set(); for (const i of items) { if (seenT.has(i.text+i.k)) continue; seenT.add(i.text+i.k); uniq.push(i); }
-  return { list: uniq.slice(0, 60).map(i => ({ text:i.text, render:(el)=>{ const a = document.createElement('span'); a.textContent = i.text; const b = document.createElement('span'); b.className='k'; b.textContent = i.k; el.append(a, b); } })), from: CodeMirror.Pos(cur.line, start), to: CodeMirror.Pos(cur.line, cur.ch) };
+  return { list: uniq.slice(0, 60).map(i => ({ text:i.text, k:i.k, render:(el)=>{ const a = document.createElement('span'); a.textContent = i.text; const b = document.createElement('span'); b.className='k'; b.textContent = i.k; el.append(a, b); } })), from: CodeMirror.Pos(cur.line, start), to: CodeMirror.Pos(cur.line, cur.ch) };
 }
+window.__sqlHint = ed => sqlHint(ed); // test hook
 function setupEditor(){
   const ta = $('#sql');
   if (window.CodeMirror) {
