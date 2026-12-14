@@ -1,0 +1,22 @@
+{
+  "format": "sqllab-topics/1",
+  "topics": [
+    {
+      "id": "window-functions",
+      "course": "window",
+      "title": "Window Functions",
+      "summary": "Keep every row and still see totals, ranks, running sums and last period's value: OVER, PARTITION BY, ROW_NUMBER/RANK, frames, LAG/LEAD, share of total and top N per group.",
+      "minutes": 128,
+      "dataset": "northwind",
+      "exercises": "window_exercises.json",
+      "lessons": [
+        "wf-01-what-is-a-window.json",
+        "wf-02-partition-by.json",
+        "wf-03-row-number-rank.json",
+        "wf-04-running-totals.json",
+        "wf-05-lag-lead.json",
+        "wf-06-share-and-top-n.json"
+      ]
+    }
+  ]
+}

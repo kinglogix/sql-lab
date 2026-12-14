@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /* SQL Lab lesson validator.
-   Usage:  node concepts/learn/validate.js <lesson.json> [more.json ...]
+   Usage:  node concepts/learn/validate.js <lesson.json | *_exercises.json> [more.json ...]
+   Exercise banks (format sqllab-exercises/1) are checked separately: schema, ids, 1-60 rows, alternative
+   answers, and determinism (same rows in the same order when the tables are loaded shuffled).
    1. Checks the file against lesson.schema.json (a built-in subset of JSON Schema: type, const, enum,
       required, properties, additionalProperties, items, min/maxItems, uniqueItems, min/maxLength,
       pattern, minimum/maximum, oneOf, $ref). No npm packages needed.
@@ -153,11 +155,12 @@ async function checkLesson(file, SQL, E) {
   const qCache = {};
   const questions = ds => qCache[ds] || (qCache[ds] = JSON.parse(fs.readFileSync(DATASETS[ds].questions, 'utf8')));
   const newIds = new Set((lesson.exercises || []).map(e => e.id));
+  const bankIds = new Set(loadBanks(path.dirname(path.resolve(file)), lesson.dataset).map(e => e.id));
   for (const { b, at } of blocksOf(lesson)) if (b.type === 'practice-ref') {
     const ds = b.dataset || lesson.dataset, have = new Set(questions(ds).exercises.map(e => e.id));
-    for (const id of [...b.exerciseIds, ...(b.interleave || [])]) if (!have.has(id) && !newIds.has(id)) errs.push(`${at}: exercise "${id}" not found in ${ds} questions or lesson.exercises`);
+    for (const id of [...b.exerciseIds, ...(b.interleave || [])]) if (!have.has(id) && !newIds.has(id) && !bankIds.has(id)) errs.push(`${at}: exercise "${id}" not found in ${ds} questions or lesson.exercises`);
     if (b.required > b.exerciseIds.length) errs.push(`${at}: required (${b.required}) > exercises listed`);
-    for (const id of b.exerciseIds) if (have.has(id) && newIds.has(id)) errs.push(`${at}: new exercise id "${id}" clashes with an existing one`);
+    for (const id of b.exerciseIds) if (have.has(id) && (newIds.has(id) || bankIds.has(id))) errs.push(`${at}: new exercise id "${id}" clashes with an existing one`);
   }
 
   // run SQL
@@ -216,6 +219,77 @@ async function checkLesson(file, SQL, E) {
   return { errs, warns, ran };
 }
 
+/* ---------- exercise banks (content/*_exercises.json, format sqllab-exercises/1) ---------- */
+// A bank holds new practice questions for a topic, in questions.json shape, plus lessons[] and a module entry.
+// Lessons in the same folder may list bank ids in practice-ref.
+function loadBanks(dir, dataset) {
+  let out = [];
+  for (const f of fs.readdirSync(dir).filter(f => /_exercises\.json$/.test(f))) {
+    try { const b = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); if (!dataset || (b.dataset || 'northwind') === dataset) out = out.concat(b.exercises || []); } catch (e) { /* reported when the bank itself is validated */ }
+  }
+  return out;
+}
+// Deterministic shuffle (so a failure can be reproduced).
+function shuffled(data, seed) {
+  let x = seed >>> 0; const rnd = () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const copy = {};
+  for (const [t, spec] of Object.entries(data)) {
+    const rows = spec.rows.slice();
+    for (let i = rows.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; }
+    copy[t] = Object.assign({}, spec, { rows });
+  }
+  return copy;
+}
+async function checkBank(file, bank, SQL, E) {
+  const errs = [], warns = []; let ran = 0;
+  const ds = bank.dataset || 'northwind';
+  if (!DATASETS[ds]) return { errs: [`unknown dataset "${ds}"`], warns, ran };
+  const m = bank.module || {};
+  if (!m.id || !m.title || !m.course) errs.push('module needs id, title and course');
+  const lessonIds = new Set((bank.lessons || []).map(l => l.id));
+  (bank.lessons || []).forEach((l, i) => {
+    if (!l.id || !l.title || !l.notes) errs.push(`lessons[${i}]: needs id, title and notes`);
+    if (l.module !== m.id) errs.push(`lessons[${i}]: module "${l.module}" should be "${m.id}"`);
+  });
+  const existing = JSON.parse(fs.readFileSync(DATASETS[ds].questions, 'utf8'));
+  const oldIds = new Set(existing.exercises.map(e => e.id)), oldLessons = new Set(existing.lessons.map(l => l.id));
+  lessonIds.forEach(id => { if (oldLessons.has(id)) errs.push(`lesson id "${id}" already exists in ${ds} questions`); });
+  const raw = JSON.parse(fs.readFileSync(DATASETS[ds].data, 'utf8'));
+  const db = E.load(SQL, raw);
+  const shuffledDbs = [11, 2024, 77777].map(seed => E.load(SQL, shuffled(raw, seed)));
+  const seen = new Set();
+  const key = r => JSON.stringify(r.rows.map(row => row.map(v => typeof v === 'number' ? Math.round(v * 100) / 100 : v)));
+  for (const [i, e] of (bank.exercises || []).entries()) {
+    const at = `exercises[${i}](${e.id})`;
+    const se = []; validate(e, schema.$defs.exercise, at, se); errs.push(...se);
+    if (se.length) continue;
+    if (seen.has(e.id)) errs.push(`${at}: duplicate id`); seen.add(e.id);
+    if (oldIds.has(e.id)) errs.push(`${at}: id clashes with an existing ${ds} question`);
+    if (!lessonIds.has(e.lesson)) errs.push(`${at}: lesson "${e.lesson}" not in lessons[]`);
+    e.concepts.forEach(t => { if (!KNOWN_CONCEPTS.has(t)) warns.push(`${at}: concept tag "${t}" is new`); });
+    if (!e.queries.length) { errs.push(`${at}: needs a reference query`); continue; }
+    let first = null;
+    e.queries.forEach((q, k) => {
+      ran++;
+      let r;
+      try { r = E.run(db, q.tsql); } catch (err) { errs.push(`${at}.queries[${k}]: SQL error: ${err.message}`); return; }
+      if (!/ORDER\s+BY[^()]*;?\s*$/i.test(q.tsql)) warns.push(`${at}.queries[${k}]: no final ORDER BY`);
+      if (!E.compare(r, r).pass) errs.push(`${at}.queries[${k}]: compare(result, result) fails`);
+      if (r.rows.length < 1 || r.rows.length > 60) errs.push(`${at}.queries[${k}]: ${r.rows.length} rows (keep 1-60)`);
+      if (first) { const c = E.compare(r, first); if (!c.pass) errs.push(`${at}.queries[${k}]: differs from queries[0] (${c.why})`); if (key(r) !== key(first)) warns.push(`${at}.queries[${k}]: same rows as queries[0] but in a different order`); }
+      else first = r;
+      // Determinism: same rows in the same order when the tables are loaded in a different physical order.
+      shuffledDbs.forEach((sdb, n) => {
+        ran++;
+        const s = E.run(sdb, q.tsql);
+        if (!E.compare(s, r).pass) errs.push(`${at}.queries[${k}]: result changes with shuffled input (seed ${n})`);
+        else if (key(s) !== key(r)) errs.push(`${at}.queries[${k}]: row order changes with shuffled input (seed ${n}); add a tiebreaker to ORDER BY`);
+      });
+    });
+  }
+  return { errs, warns, ran };
+}
+
 (async () => {
   const files = process.argv.slice(2);
   if (!files.length) { console.log('usage: node validate.js <lesson.json> [...]'); process.exit(2); }
@@ -224,7 +298,8 @@ async function checkLesson(file, SQL, E) {
   const SQL = await initSqlJs();
   let bad = 0;
   for (const f of files) {
-    const { errs, warns, ran } = await checkLesson(f, SQL, E);
+    let doc = null; try { doc = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { /* checkLesson reports it */ }
+    const { errs, warns, ran } = doc && doc.format === 'sqllab-exercises/1' ? await checkBank(f, doc, SQL, E) : await checkLesson(f, SQL, E);
     console.log(`\n${f}\n  ${errs.length ? 'FAIL' : 'OK'}: ${errs.length} error(s), ${warns.length} warning(s), ${ran} queries run`);
     errs.forEach(e => console.log('  ERROR ' + e));
     warns.forEach(w => console.log('  WARN  ' + w));

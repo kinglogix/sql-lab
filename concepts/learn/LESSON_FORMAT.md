@@ -63,6 +63,15 @@ Shared optional fields on checkable blocks: `id` (unique in file; required), `co
 `fill` sizes fade support: `word` → `phrase` → `clause` → `line`. Within a lesson, order guided tasks
 predict → fill (small blanks) → fill (big blanks) → write. The validator warns if this order is reversed.
 
+## Exercise banks (`content/<topic>_exercises.json`, `sqllab-exercises/1`)
+
+A topic's new practice questions can live in one bank instead of in each lesson's `exercises`:
+`{format, dataset, module:{id,title,course}, lessons:[{id,module,title,notes}], exercises:[...questions.json shape...]}`.
+Lessons in the same folder may list bank ids in `practice-ref`. Run the validator on the bank file itself: it checks the
+exercise shape, ids (no clash with the dataset's questions file), 1–60 rows, alternative queries, `compare(r, r)`, and
+**determinism**: every query is re-run on three copies of the data loaded in shuffled row order and must return the same
+rows in the same order.
+
 ## Rules the validator enforces (beyond the schema)
 
 - 5 steps in order; `see` has ≥1 `sql-example`; `try` has ≥2 checkable tasks; `practice` has a `practice-ref`; `remember` has a `recap`.
