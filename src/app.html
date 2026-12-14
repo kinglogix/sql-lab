@@ -429,8 +429,9 @@ li.CodeMirror-hint-active {
 .keybar .kk.chip{height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 12px;border-style:dashed;font:500 14px/1 var(--mono);color:var(--fg);background:var(--card)}
 .keybar .kk.chip small{font:11px/1 var(--sans);color:var(--muted);white-space:nowrap}
 .keybar .kk.lifted{opacity:.35}
-.kbghost{position:fixed;z-index:90;pointer-events:none;margin:0;box-shadow:0 8px 18px -6px var(--shadow),0 2px 0 var(--shadow);background:var(--card)!important;border-color:var(--focus)!important;will-change:transform;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.kbghost{font:600 14px/1 var(--mono);color:var(--kw);border:1.5px solid;border-radius:9px;padding:0 11px;position:fixed;z-index:90;pointer-events:none;margin:0;box-shadow:0 8px 18px -6px var(--shadow),0 2px 0 var(--shadow);background:var(--card)!important;border-color:var(--focus)!important;will-change:transform;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .kbghost small{display:none}
+.kbghost.sym{font-size:17px;color:var(--fg)} .kbghost.chip{color:var(--fg);border-style:dashed;font-weight:500}
 .kbpop{position:fixed;z-index:91;pointer-events:none;color:var(--kw);animation:kbpop .5s ease-out forwards}
 :root.lofi .kbpop{filter:url(#lofi-wob)}
 @keyframes kbpop{from{transform:scale(.35);opacity:1}to{transform:scale(1.25);opacity:0}}
