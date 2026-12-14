@@ -236,14 +236,20 @@ function attach(cm, o){
     } finally { busy = false; }
   });
 
+  const NS = 'http://www.w3.org/2000/svg';
   // ---- key bar ----
+  // [suggestion chips]            <- names for the word being typed (follows the query level; hidden in Strict)
+  // [cursor pad | symbols · keywords · Format]
+  // Tap a key or chip to insert it, or flick it up into the editor.
   const bar = doc.createElement('div'); bar.className = 'keybar'; bar.id = 'keybar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'SQL keys'); bar.hidden = true;
-  const row = doc.createElement('div'); row.className = 'kbrow'; bar.append(row);
+  const sugRow = doc.createElement('div'); sugRow.className = 'kbsug'; sugRow.setAttribute('aria-label', 'Suggestions');
+  const keysLine = doc.createElement('div'); keysLine.className = 'kbkeys';
+  const row = doc.createElement('div'); row.className = 'kbrow'; keysLine.append(row); bar.append(sugRow, keysLine);
   const mk = (label, cls, title) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + (cls || ''); b.textContent = label; if (title) b.setAttribute('aria-label', title); row.append(b); return b; };
-  const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad'); bar.insertBefore(pad, row);
+  const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad'); keysLine.insertBefore(pad, row);
   const sep = () => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); row.append(s); };
-  const symKeys = BAR_SYMBOLS.map(s => mk(s, 'sym', s === "'" ? 'quote' : null));
-  sep(); const wordKeys = BAR_WORDS.map(w => mk(w, 'word'));
+  BAR_SYMBOLS.forEach(s => mk(s, 'sym', s === "'" ? 'quote' : null));
+  sep(); BAR_WORDS.forEach(w => mk(w, 'word'));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const insertWord = w => {
     cm.focus(); const cur = cm.getCursor(); const line = cm.getLine(cur.line); const before = line.slice(0, cur.ch);
@@ -254,23 +260,82 @@ function attach(cm, o){
     else cm.replaceSelection(txt + ' ', 'end', '+kbar');
   };
   const insertSym = s => { cm.focus(); cm.replaceSelection(s, 'end', '+input'); };
-  // tap = pointerup without a scroll; keep the editor focused (no blur, keyboard stays up)
+  const insertChip = text => { cm.focus(); const r = o.suggest && o.suggest(cm); if (r && r.from) cm.replaceRange(text, r.from, r.to, '+complete'); else cm.replaceSelection(text, 'end', '+complete'); updateSug(); };
+  const activate = el => {
+    if (el.classList.contains('chip')) return insertChip(el.dataset.text);
+    if (el === fmtKey) return o.onFormat && o.onFormat();
+    if (el.classList.contains('sym')) insertSym(el.textContent); else insertWord(el.textContent);
+  };
+
+  // suggestion chips
+  let sugT = 0;
+  function sugWanted(){ return !bar.hidden && (!o.suggestOn || o.suggestOn()); }
+  function updateSug(){
+    clearTimeout(sugT); sugT = 0;
+    sugRow.hidden = !(!o.suggestOn || o.suggestOn());
+    if (!sugWanted()) return;
+    const r = o.suggest ? o.suggest(cm) : null; const list = r && r.list ? r.list.slice(0, 12) : [];
+    sugRow.textContent = '';
+    if (!list.length) { const e = doc.createElement('span'); e.className = 'kbsug-empty'; e.textContent = 'Table and column names show up here as you type'; sugRow.append(e); return; }
+    for (const it of list) {
+      const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk chip'; b.dataset.text = it.text;
+      const t = doc.createElement('span'); t.textContent = it.text; b.append(t);
+      if (it.k) { const k = doc.createElement('small'); k.textContent = it.k; b.append(k); }
+      sugRow.append(b);
+    }
+    sugRow.scrollLeft = 0;
+  }
+  const schedSug = () => { if (!bar.hidden && !sugT) sugT = setTimeout(updateSug, 60); };
+  cm.on('changes', schedSug); cm.on('cursorActivity', schedSug);
+
+  // pointer handling: tap, flick up, cursor pad
+  const reduce = win.matchMedia ? win.matchMedia('(prefers-reduced-motion: reduce)') : {matches: false};
   bar.addEventListener('mousedown', e => e.preventDefault());
   let down = null;
-  bar.addEventListener('pointerdown', e => { const b = e.target.closest('.kk'); if (!b) return; e.preventDefault(); down = {b, x: e.clientX, y: e.clientY, id: e.pointerId, moved: 0, acc: 0, accY: 0}; if (b === pad) { try { pad.setPointerCapture(e.pointerId); } catch (er) {} pad.classList.add('on'); } else b.classList.add('on'); });
-  bar.addEventListener('pointermove', e => {
-    if (!down || down.b !== pad || e.pointerId !== down.id) return;
-    const dx = e.clientX - down.x, dy = e.clientY - down.y; down.x = e.clientX; down.y = e.clientY; down.acc += dx; down.accY += dy;
-    while (Math.abs(down.acc) >= 9) { cm.execCommand(down.acc > 0 ? 'goCharRight' : 'goCharLeft'); down.acc -= 9 * Math.sign(down.acc); down.moved++; }
-    while (Math.abs(down.accY) >= 22) { cm.execCommand(down.accY > 0 ? 'goLineDown' : 'goLineUp'); down.accY -= 22 * Math.sign(down.accY); down.moved++; }
+  bar.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.kk'); if (!b) return; e.preventDefault();
+    down = {b, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), id: e.pointerId, moved: 0, acc: 0, accY: 0, flick: null};
+    if (b === pad) { try { pad.setPointerCapture(e.pointerId); } catch (er) {} }
+    b.classList.add('on');
   });
+  bar.addEventListener('pointermove', e => {
+    if (!down || e.pointerId !== down.id) return;
+    if (down.b === pad) {
+      const dx = e.clientX - down.x, dy = e.clientY - down.y; down.x = e.clientX; down.y = e.clientY; down.acc += dx; down.accY += dy;
+      while (Math.abs(down.acc) >= 9) { cm.execCommand(down.acc > 0 ? 'goCharRight' : 'goCharLeft'); down.acc -= 9 * Math.sign(down.acc); down.moved++; }
+      while (Math.abs(down.accY) >= 22) { cm.execCommand(down.accY > 0 ? 'goLineDown' : 'goLineUp'); down.accY -= 22 * Math.sign(down.accY); down.moved++; }
+      return;
+    }
+    const up = down.y0 - e.clientY, side = Math.abs(e.clientX - down.x0);
+    if (!down.flick && up > 12 && up > side) {
+      try { down.b.setPointerCapture(e.pointerId); } catch (er) {}
+      const r = down.b.getBoundingClientRect(); const g = down.b.cloneNode(true); g.className = down.b.className.replace(/\bon\b/, '') + ' kbghost'; g.removeAttribute('aria-label');
+      Object.assign(g.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px'}); doc.body.append(g);
+      down.flick = {g, r}; down.b.classList.add('lifted');
+    }
+    if (down.flick) { down.flick.dx = e.clientX - down.x0; down.flick.dy = e.clientY - down.y0; down.flick.g.style.transform = `translate(${down.flick.dx}px, ${down.flick.dy}px) rotate(${Math.max(-8, Math.min(8, down.flick.dx / 12))}deg)`; down.flick.vy = (down.y - e.clientY) / Math.max(1, e.timeStamp - (down.ts || down.t0)); down.y = e.clientY; down.ts = e.timeStamp; }
+  });
+  function pop(x, y){
+    if (reduce.matches) return;
+    const p = doc.createElementNS(NS, 'svg'); p.setAttribute('class', 'kbpop'); p.setAttribute('width', '44'); p.setAttribute('height', '44'); p.setAttribute('viewBox', '0 0 44 44');
+    p.innerHTML = '<circle cx="22" cy="22" r="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 3v6M22 35v6M3 22h6M35 22h6M8.5 8.5l4 4M31.5 31.5l4 4M35.5 8.5l-4 4M8.5 35.5l4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+    Object.assign(p.style, {left: (x - 22) + 'px', top: (y - 22) + 'px'}); doc.body.append(p); setTimeout(() => p.remove(), 520);
+  }
+  function buzz(){ try { win.navigator.vibrate && win.navigator.vibrate(8); } catch (e) {} }
   const end = (e, cancel) => {
-    if (!down) return; const d = down; down = null; d.b.classList.remove('on');
+    if (!down || e.pointerId !== down.id) return; const d = down; down = null; d.b.classList.remove('on', 'lifted');
+    if (d.b === pad) { if (!cancel && !d.moved) { const r = pad.getBoundingClientRect(); cm.execCommand(e.clientX < r.left + r.width / 2 ? 'goCharLeft' : 'goCharRight'); } cm.focus(); return; }
+    if (d.flick) {
+      const g = d.flick.g; const thrown = !cancel && ((d.y0 - e.clientY) > 44 || (d.flick.vy || 0) > 0.6);
+      if (!thrown) { g.animate ? g.animate([{transform: g.style.transform, opacity: 1}, {transform: 'translate(0,0)', opacity: 0}], {duration: 180, easing: 'ease-out'}).onfinish = () => g.remove() : g.remove(); return; }
+      const c = cm.cursorCoords(null, 'window'); const tx = c.left - d.flick.r.left - d.flick.r.width / 2 + 4, ty = c.top - d.flick.r.top - d.flick.r.height / 2 + (c.bottom - c.top) / 2;
+      const done = () => { g.remove(); activate(d.b); const c2 = cm.cursorCoords(null, 'window'); pop(c2.left, (c2.top + c2.bottom) / 2); buzz(); };
+      if (reduce.matches || !g.animate) return done();
+      const a = g.animate([{transform: g.style.transform, opacity: 1}, {transform: `translate(${tx}px, ${ty}px) scale(.55) rotate(0deg)`, opacity: .35}], {duration: 230, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards'});
+      a.onfinish = done; return;
+    }
     if (cancel) return;
-    if (d.b === pad) { if (!d.moved) { const r = pad.getBoundingClientRect(); cm.execCommand(e.clientX < r.left + r.width / 2 ? 'goCharLeft' : 'goCharRight'); } cm.focus(); return; }
-    const t = d.b.textContent;
-    if (d.b === fmtKey) { o.onFormat ? o.onFormat() : null; return; }
-    if (d.b.classList.contains('sym')) insertSym(t); else insertWord(t);
+    if (Math.abs(e.clientX - d.x0) < 12 && Math.abs(e.clientY - d.y0) < 12) activate(d.b);
   };
   bar.addEventListener('pointerup', e => end(e, false));
   bar.addEventListener('pointercancel', e => end(e, true));
@@ -287,7 +352,7 @@ function attach(cm, o){
     const show = focused && barWanted();
     if (bar.hidden === !show) return;
     bar.hidden = !show; doc.body.classList.toggle('kbar-on', show);
-    if (show) placeBar();
+    if (show) { placeBar(); updateSug(); }
   }
   cm.on('focus', () => { focused = true; syncBar(); });
   cm.on('blur', () => { focused = false; setTimeout(syncBar, 120); });
@@ -296,7 +361,6 @@ function attach(cm, o){
 
   // ---- bracket-group outline ----
   const space = (cm.display && cm.display.lineSpace) || cm.getWrapperElement().querySelector('.CodeMirror-lines > div');
-  const NS = 'http://www.w3.org/2000/svg';
   const svg = doc.createElementNS(NS, 'svg'); svg.setAttribute('class', 'edscope'); svg.setAttribute('aria-hidden', 'true');
   const path = doc.createElementNS(NS, 'path'); svg.append(path);
   const tag = doc.createElement('div'); tag.className = 'edscope-tag'; tag.setAttribute('role', 'status'); tag.setAttribute('aria-live', 'polite');
@@ -359,7 +423,8 @@ function attach(cm, o){
   cm.on('focus', schedule);
 
   return {
-    refresh(){ syncBar(); schedule(); },
+    refresh(){ syncBar(); schedule(); if (!bar.hidden) updateSug(); },
+    barShown: () => !bar.hidden,
     format(){ const v = cm.getValue(); const f = format(v); if (f === v) return false; const last = cm.lastLine(); cm.replaceRange(f, {line: 0, ch: 0}, {line: last, ch: cm.getLine(last).length}, '+format'); cm.setCursor(cm.lastLine(), cm.getLine(cm.lastLine()).length); return true; },
     bar, outline: () => ({svg, tag, shown})
   };

@@ -24,6 +24,6 @@ Notes: strip Format button hidden on touch/≤760px (key bar has Format). Full m
 1. [x] Scope-aware suggestions: queryBlocks(text, ci) -> own text of each query level around the cursor (innermost
        first; nested subquery bodies blanked). Local level's tables/CTEs/derived tables first, outer levels next
        (labelled "outer"), fallback to all columns when the level has no FROM yet. Dot lookups use the chain too.
-2. [ ] Phone: suggestions shown as chips on a top row of the key bar (no CodeMirror popup while the bar is up).
-3. [ ] Flick: drag a key or chip upward and let go -> it flies into the editor at the cursor (reduced motion: plain insert).
+2. [x] Phone: suggestions shown as chips on a top row of the key bar (no CodeMirror popup while the bar is up).
+3. [x] Flick: drag a key or chip upward and let go -> it flies into the editor at the cursor (reduced motion: plain insert).
 4. [ ] Tests: test/suggest_scope.py (cases), editorkit.py additions; all suites; publish.
