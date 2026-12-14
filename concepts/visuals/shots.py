@@ -85,4 +85,38 @@ def main(quick=False):
 
 
 if __name__ == '__main__':
-    main('quick' in sys.argv)
+    if 'lessons' not in sys.argv: main('quick' in sys.argv)
+
+
+def lessons(widths=((1440, 900), (390, 844)), themes=('day', 'night')):
+    """Every visual block in concepts/learn/content/wf-*.json with its real params: final + every step."""
+    import glob
+    files = ','.join(sorted(os.path.basename(f)[:-5] for f in glob.glob(os.path.join(OUT, '../learn/content/wf-*.json'))))
+    errs = []
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for vw, vh in widths:
+            for tn in themes:
+                ctx = b.new_context(viewport={'width': vw, 'height': vh})
+                pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+                pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
+                pg.goto(URL + '?theme=' + THEMES[tn].replace(' ', '+') + '&lessons=' + files)
+                pg.wait_for_function('__ctl.length >= 8'); pg.wait_for_timeout(200)
+                ids = pg.evaluate('__ctl.map(c => c.el.dataset.sqv)')
+                finals = []
+                for i, vid in enumerate(ids):
+                    el = pg.locator(f'section:has(> figure[data-sqv="{vid}"])').first
+                    tot = pg.evaluate(f'__ctl[{i}].phases'); steps = []
+                    for k in range(tot + 1):
+                        pg.evaluate(f'__ctl[{i}].goto({k})'); pg.wait_for_timeout(40)
+                        f = f'{OUT}/shot_lesson_{vid}_{k}_{tn}_{vw}.png'; el.screenshot(path=f); steps.append(f)
+                    finals.append(steps[-1])
+                    sheet(steps, f'sheet_lesson_steps_{vid}_{tn}_{vw}.png', cols=4)
+                sheet(finals, f'sheet_lesson_final_{tn}_{vw}.png', cols=2 if vw > 500 else 4)
+                ctx.close()
+        b.close()
+    print('lesson console errors:', errs or 'none')
+
+
+if __name__ == '__main__' and 'lessons' in sys.argv:
+    lessons()

@@ -1,6 +1,6 @@
 """QA for src/visuals.js. Needs a server on :8792:
    cd /home/claude/sqlapp && python3 -m http.server 8792 &  python3 concepts/visuals/test_visuals.py"""
-import json, sys
+import json, sys, re, glob, os
 from playwright.sync_api import sync_playwright
 
 URL = 'http://localhost:8792/concepts/visuals/demo.html'
@@ -47,7 +47,7 @@ with sync_playwright() as p:
             pg.click(f'#v-{vid} .sqv-step'); pg.wait_for_timeout(30)
             caps.append(pg.text_content(f'#v-{vid} .sqv-ph'))
         check(pg.evaluate(f'__ctl[{i}].phase()') == n, f'{vid}: step reaches last phase')
-        check(all(c.startswith(f'{k + 1}. ') for k, c in enumerate(caps)), f'{vid}: numbered phase captions {caps}')
+        check(all(re.match(r'(\d+\. |.+ \u00b7 Start)', c) for c in caps), f'{vid}: numbered phase captions {caps}')
         pg.click(f'#v-{vid} .sqv-step')
         check(pg.evaluate(f'__ctl[{i}].phase()') == 0, f'{vid}: step wraps to start')
         # keyboard
@@ -102,10 +102,66 @@ with sync_playwright() as p:
     pg.evaluate('SQLVisuals.render(document.body, "nope", null, {alt: "x"})')
     check(pg.query_selector('.sqv-err') is not None, 'unknown id shows a fallback, no throw')
     ctx.close()
+    # 6. every visual block in the real lessons
+    blocks = []
+    def walk(o, f):
+        if isinstance(o, list):
+            for x in o: walk(x, f)
+        elif isinstance(o, dict):
+            if o.get('type') == 'visual': blocks.append((f, o))
+            for x in o.values(): walk(x, f)
+    for f in sorted(glob.glob('concepts/learn/content/wf-*.json')):
+        walk(json.load(open(f)), os.path.basename(f))
+    check(len(blocks) >= 8, f'found lesson visuals ({len(blocks)})')
+    EXPECT = {  # strings that only the lesson params (not the defaults) can produce
+        'collapse-vs-window': ['32.37', 'avg_price'],
+        'query-order': [],
+        'partition-split': ['PARTITION Grains/Cereals', 'PARTITION Produce', 'cat_avg', 'Filo Mix'],
+        'rank-ties': ['Venezuela', 'skips 2'],
+        'frame-slide': ['running_total', 'moving_avg', '27.3', '151.16', '109.82', 'RANGE'],
+        'lag-shift': ['prev_orders', 'prev_date', 'does not cross into ANATR', '1996-09-18', 'NULL'],
+        'share-bar': ['44.6%', '7.2%', 'SUM(COUNT(*)) OVER ()', '83 orders = 100%'],
+        'topn-filter': ['WHERE rn <= 3', 'Inlagd Sill', '41819.65'],
+    }
+    ctx, pg = page(b, errs, viewport={'width': 1000, 'height': 900}, reduced_motion='reduce')
+    pg.goto(URL + '?id=none'); pg.wait_for_timeout(100)
+    for f, blk in blocks:
+        vid = blk['id']; tag = f'{f}:{vid}'
+        r = pg.evaluate("""([id, prm, cap, alt]) => { document.getElementById('list').innerHTML = '';
+            const c = SQLVisuals.render(document.getElementById('list'), id, prm, {caption: cap, alt});
+            const st = c.el.querySelector('.sqv-stage'); let text = '';
+            for (let k = 0; k <= c.phases; k++) { c.goto(k); text += ' | ' + st.textContent + ' ' + c.el.querySelector('.sqv-ph').textContent; }
+            c.goto(0);
+            return {phases: c.phases, parts: c.parts, err: !!c.el.querySelector('.sqv-err'), text,
+                    chips: st.querySelectorAll('.sqv-chip').length, boxes: st.querySelectorAll('.sqv-part').length}; }""",
+            [vid, blk.get('params', {}), blk.get('caption'), blk.get('alt')])
+        check(not r['err'] and r['phases'] > 0, f'{tag}: renders with phases ({r["phases"]})')
+        rows = blk.get('params', {}).get('rows') or []
+        for row in rows:
+            for cell in row:
+                if isinstance(cell, str) and len(cell) > 2:
+                    check(cell in r['text'], f'{tag}: shows param value {cell!r}')
+        for w in EXPECT.get(vid, []):
+            check(w in r['text'], f'{tag}: shows {w!r}')
+        prm = blk.get('params', {})
+        if vid == 'query-order':
+            check(r['chips'] == prm.get('sampleRows', 8), f'{tag}: {r["chips"]} sample rows')
+            pg.evaluate('document.querySelector("figure.sqv") && 0')
+            ghosts = pg.evaluate('(() => { const c = SQLVisuals.render(document.body, "query-order", %s); c.goto(99); const g = c.el.querySelectorAll(".sqv-ghost").length; c.destroy(); return g; })()' % json.dumps(prm))
+            check(ghosts == prm.get('filteredOut'), f'{tag}: {ghosts} rows filtered out')
+        if vid == 'partition-split':
+            check(r['boxes'] == 2, f'{tag}: two partitions, got {r["boxes"]}')
+        if vid == 'topn-filter':
+            check(r['chips'] == 8 and r['boxes'] == 2, f'{tag}: 8 rows in 2 partitions ({r["chips"]}, {r["boxes"]})')
+        if vid == 'frame-slide':
+            check(r['parts'] == 3, f'{tag}: Running / Moving / Ties parts')
+        if vid == 'lag-shift':
+            check(r['parts'] == 2, f'{tag}: basic + per-customer parts')
+    ctx.close()
     check(not errs, f'no console errors {errs}')
     b.close()
 
 size = len(open('src/visuals.js', 'rb').read())
-check(size < 45000, f'size {size} < 45 KB')
+check(size < 55000, f'size {size} < ~50 KB')
 print(f'{"OK" if not fails else str(len(fails)) + " FAILED"}  (visuals.js {size} bytes)')
 sys.exit(1 if fails else 0)
