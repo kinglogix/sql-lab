@@ -218,8 +218,8 @@
     radial-gradient(60% 140% at 22% -10%,rgba(255,196,120,.13),transparent 70%),
     linear-gradient(180deg,var(--deskwall) 0 calc(100% - var(--fl)),var(--deskink) 0 calc(100% - var(--fl) + 1.5px),var(--desktop) 0 calc(100% - var(--fl) * .45),var(--deskfront) 0)}
 :root.lofi #roomStrip>.kbd{display:none}
-:root.lofi #roomStrip #resetBtn{margin-left:auto}
-:root.lofi #roomStrip #resetBtn{position:relative;z-index:3}
+:root.lofi #roomStrip #fmtBtn{margin-left:auto}
+:root.lofi #roomStrip #resetBtn,:root.lofi #roomStrip #fmtBtn{position:relative;z-index:3}
 @media (min-width:761px){ :root.lofi #roomStrip .runset{position:relative;z-index:3} }
 :root.lofi #roomStrip .skynook{position:absolute;inset:0;margin:0;border:0;border-radius:inherit;background:none;z-index:2;pointer-events:none}
 :root.lofi #roomStrip .skynook .sky{pointer-events:auto}
@@ -266,7 +266,7 @@
   :root.lofi .hroom{flex:none;width:100%;height:90px;--hs:.5294;border-radius:18px}
   .skynook{flex:1 1 auto;margin-left:6px}
   :root.lofi #roomStrip{--nh:54px;--fl:8px;padding:6px 12px calc(var(--fl) + 2px)}
-  :root.lofi #roomStrip #resetBtn{margin-left:0}
+  :root.lofi #roomStrip #fmtBtn{margin-left:0}
   :root.lofi #roomStrip .chalk{display:none}
   .skybubble{max-width:190px}
 }

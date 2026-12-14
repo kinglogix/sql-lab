@@ -160,7 +160,212 @@ function cteDefs(text){
   return defs;
 }
 
-const api = {format, tokenize, describeGroup, cteDefs, KW};
+/* ---------- browser: attach to a CodeMirror 5 instance ---------- */
+// The key bar never changes with context: same keys, same order, always. It is a faster keyboard, not a hint.
+const BAR_SYMBOLS = ['(', ')', ',', '.', '*', '=', "'", '<', '>', '_', ';'];
+const BAR_WORDS = ['SELECT','FROM','WHERE','JOIN','LEFT JOIN','ON','AND','OR','AS','GROUP BY','HAVING','ORDER BY','DESC','IN','IS NULL','LIKE',
+  'BETWEEN','DISTINCT','TOP','COUNT','SUM','AVG','MIN','MAX','CASE','WHEN','THEN','ELSE','END','WITH','OVER','PARTITION BY'];
+const NEWLINE_WORDS = new Set(['FROM','WHERE','JOIN','LEFT JOIN','GROUP BY','HAVING','ORDER BY']);
+const FN_WORDS = new Set(['COUNT','SUM','AVG','MIN','MAX','OVER']);
+const OPEN = {'(': ')', '[': ']'};
+
+function attach(cm, o){
+  o = o || {};
+  const opt = k => (o[k] ? o[k]() : true);
+  const doc = cm.getWrapperElement().ownerDocument; const win = doc.defaultView;
+  const autos = []; let busy = false;
+  const isAuto = pos => { for (let i = autos.length - 1; i >= 0; i--) { const f = autos[i].find(); if (!f) { autos.splice(i, 1); continue; } if (f.line === pos.line && f.ch === pos.ch) return autos[i]; } return null; };
+  const addAuto = pos => { autos.push(cm.setBookmark(pos, {insertLeft: true})); if (autos.length > 40) autos.shift().clear(); };
+
+  // ---- typing helpers: closing brackets/quotes, capital keywords ----
+  function upcaseBefore(line, ch){
+    const text = cm.getLine(line); const before = text.slice(0, ch);
+    const m = before.match(/([A-Za-z_]+)$/); if (!m) return;
+    const word = m[1], start = ch - word.length, lw = word.toLowerCase();
+    if (!KW.has(lw) || word === word.toUpperCase()) return;
+    if (start > 0 && /[.\[@#\w]/.test(text[start - 1])) return;
+    const tok = cm.getTokenAt({line, ch: start + 1}, true); if (tok && /string|comment/.test(tok.type || '')) return;
+    const prevWord = before.slice(0, start).match(/(\w+)\s+$/); if (prevWord && prevWord[1].toLowerCase() === 'as') return; // an alias name
+    cm.replaceRange(word.toUpperCase(), {line, ch: start}, {line, ch}, '+upcase');
+  }
+  cm.on('change', (ed, ch) => {
+    if (busy || !opt('helpers')) return;
+    const txt = ch.text.join('\n');
+    if (ch.origin === '+delete' && ch.removed.join('\n').length === 1 && OPEN[ch.removed[0]] ) {
+      const a = isAuto(ch.from); const nx = cm.getLine(ch.from.line)[ch.from.ch];
+      if (a && nx === OPEN[ch.removed[0]]) { busy = true; cm.replaceRange('', ch.from, {line: ch.from.line, ch: ch.from.ch + 1}, '+delete'); a.clear(); busy = false; }
+      return;
+    }
+    if (ch.origin === '+delete' && ch.removed.join('\n') === "'") {
+      const a = isAuto(ch.from); if (a && cm.getLine(ch.from.line)[ch.from.ch] === "'") { busy = true; cm.replaceRange('', ch.from, {line: ch.from.line, ch: ch.from.ch + 1}, '+delete'); a.clear(); busy = false; }
+      return;
+    }
+    if (ch.origin !== '+input') return;
+    const p = ch.from; const isNl = /^\n[ \t]*$/.test(txt);
+    if (txt.length !== 1 && !isNl) return;
+    busy = true;
+    try {
+      cm.operation(() => {
+        if (isNl || /[\s(),;=<>+\-*\/]/.test(txt)) upcaseBefore(p.line, p.ch);
+        if (isNl) return;
+        const line = cm.getLine(p.line); const next = line[p.ch + 1]; const prev = line[p.ch - 1];
+        const tok = cm.getTokenAt({line: p.line, ch: p.ch}, true); const inStrOrCmt = tok && /comment/.test(tok.type || '');
+        if (inStrOrCmt) return;
+        if (txt === ')' || txt === ']') {
+          const a = isAuto({line: p.line, ch: p.ch + 1});
+          if (a && next === txt) { cm.replaceRange('', {line: p.line, ch: p.ch + 1}, {line: p.line, ch: p.ch + 2}, '+input'); a.clear(); }
+          return;
+        }
+        if (txt === "'") {
+          const quotes = (line.slice(0, p.ch).match(/'/g) || []).length;
+          if (quotes % 2 === 1) { // closing a string
+            const a = isAuto({line: p.line, ch: p.ch + 1});
+            if (a && next === "'") { cm.replaceRange('', {line: p.line, ch: p.ch + 1}, {line: p.line, ch: p.ch + 2}, '+input'); a.clear(); }
+            return;
+          }
+          if ((!prev || !/\w/.test(prev)) && (!next || /[\s),;]/.test(next))) {
+            cm.replaceRange("'", {line: p.line, ch: p.ch + 1}, null, '+input'); cm.setCursor({line: p.line, ch: p.ch + 1}); addAuto({line: p.line, ch: p.ch + 1});
+          }
+          return;
+        }
+        if (OPEN[txt]) {
+          const quotes = (line.slice(0, p.ch).match(/'/g) || []).length; if (quotes % 2 === 1) return; // inside a string
+          if (!next || /[\s),;\]]/.test(next)) { cm.replaceRange(OPEN[txt], {line: p.line, ch: p.ch + 1}, null, '+input'); cm.setCursor({line: p.line, ch: p.ch + 1}); addAuto({line: p.line, ch: p.ch + 1}); }
+        }
+      });
+    } finally { busy = false; }
+  });
+
+  // ---- key bar ----
+  const bar = doc.createElement('div'); bar.className = 'keybar'; bar.id = 'keybar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'SQL keys'); bar.hidden = true;
+  const row = doc.createElement('div'); row.className = 'kbrow'; bar.append(row);
+  const mk = (label, cls, title) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + (cls || ''); b.textContent = label; if (title) b.setAttribute('aria-label', title); row.append(b); return b; };
+  const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad');
+  const sep = () => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); row.append(s); };
+  sep(); const symKeys = BAR_SYMBOLS.map(s => mk(s, 'sym', s === "'" ? 'quote' : null));
+  sep(); const wordKeys = BAR_WORDS.map(w => mk(w, 'word'));
+  sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
+  const insertWord = w => {
+    cm.focus(); const cur = cm.getCursor(); const line = cm.getLine(cur.line); const before = line.slice(0, cur.ch);
+    let txt = w;
+    if (NEWLINE_WORDS.has(w) && /\S/.test(before)) { const ind = (line.match(/^\s*/) || [''])[0]; txt = '\n' + ind + w; }
+    else if (before && !/[\s(]$/.test(before)) txt = ' ' + txt;
+    if (FN_WORDS.has(w)) { cm.replaceSelection(w === 'OVER' ? txt + ' ' : txt, 'end', '+kbar'); cm.replaceSelection('(', 'end', '+input'); }
+    else cm.replaceSelection(txt + ' ', 'end', '+kbar');
+  };
+  const insertSym = s => { cm.focus(); cm.replaceSelection(s, 'end', '+input'); };
+  // tap = pointerup without a scroll; keep the editor focused (no blur, keyboard stays up)
+  row.addEventListener('mousedown', e => e.preventDefault());
+  let down = null;
+  row.addEventListener('pointerdown', e => { const b = e.target.closest('.kk'); if (!b) return; e.preventDefault(); down = {b, x: e.clientX, y: e.clientY, id: e.pointerId, moved: 0, acc: 0, accY: 0}; if (b === pad) { try { pad.setPointerCapture(e.pointerId); } catch (er) {} pad.classList.add('on'); } else b.classList.add('on'); });
+  row.addEventListener('pointermove', e => {
+    if (!down || down.b !== pad || e.pointerId !== down.id) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y; down.x = e.clientX; down.y = e.clientY; down.acc += dx; down.accY += dy;
+    while (Math.abs(down.acc) >= 9) { cm.execCommand(down.acc > 0 ? 'goCharRight' : 'goCharLeft'); down.acc -= 9 * Math.sign(down.acc); down.moved++; }
+    while (Math.abs(down.accY) >= 22) { cm.execCommand(down.accY > 0 ? 'goLineDown' : 'goLineUp'); down.accY -= 22 * Math.sign(down.accY); down.moved++; }
+  });
+  const end = (e, cancel) => {
+    if (!down) return; const d = down; down = null; d.b.classList.remove('on');
+    if (cancel) return;
+    if (d.b === pad) { if (!d.moved) { const r = pad.getBoundingClientRect(); cm.execCommand(e.clientX < r.left + r.width / 2 ? 'goCharLeft' : 'goCharRight'); } cm.focus(); return; }
+    const t = d.b.textContent;
+    if (d.b === fmtKey) { o.onFormat ? o.onFormat() : null; return; }
+    if (d.b.classList.contains('sym')) insertSym(t); else insertWord(t);
+  };
+  row.addEventListener('pointerup', e => end(e, false));
+  row.addEventListener('pointercancel', e => end(e, true));
+  doc.body.append(bar);
+
+  const coarse = win.matchMedia ? win.matchMedia('(pointer:coarse)') : {matches: false};
+  let focused = false;
+  function barWanted(){ const m = o.keyBar ? o.keyBar() : 'auto'; return m === 'on' || (m === 'auto' && coarse.matches); }
+  function placeBar(){
+    const vv = win.visualViewport; const kb = vv ? Math.max(0, win.innerHeight - vv.height - vv.offsetTop) : 0;
+    doc.documentElement.style.setProperty('--kbd', Math.round(kb) + 'px');
+  }
+  function syncBar(){
+    const show = focused && barWanted();
+    if (bar.hidden === !show) return;
+    bar.hidden = !show; doc.body.classList.toggle('kbar-on', show);
+    if (show) placeBar();
+  }
+  cm.on('focus', () => { focused = true; syncBar(); });
+  cm.on('blur', () => { focused = false; setTimeout(syncBar, 120); });
+  if (win.visualViewport) { win.visualViewport.addEventListener('resize', placeBar); win.visualViewport.addEventListener('scroll', placeBar); }
+  placeBar();
+
+  // ---- bracket-group outline ----
+  const space = (cm.display && cm.display.lineSpace) || cm.getWrapperElement().querySelector('.CodeMirror-lines > div');
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = doc.createElementNS(NS, 'svg'); svg.setAttribute('class', 'edscope'); svg.setAttribute('aria-hidden', 'true');
+  const path = doc.createElementNS(NS, 'path'); svg.append(path);
+  const tag = doc.createElement('div'); tag.className = 'edscope-tag'; tag.setAttribute('role', 'status'); tag.setAttribute('aria-live', 'polite');
+  space.insertBefore(svg, space.firstChild); space.append(tag);
+  let raf = 0; let shown = null;
+  function hide(){ svg.style.display = 'none'; tag.style.display = 'none'; shown = null; }
+  hide();
+  function findGroup(){
+    if (cm.somethingSelected()) return null;
+    const cur = cm.getCursor();
+    const m = cm.findMatchingBracket ? cm.findMatchingBracket(cur, {bracketRegex: /[()]/}) : null;
+    if (m && m.match && m.to) { const open = m.forward ? m.from : m.to, close = m.forward ? m.to : m.from; return {open, close}; }
+    // on a CTE name?
+    const w = cm.findWordAt(cur); const word = cm.getRange(w.anchor, w.head).replace(/[\[\]]/g, '').toLowerCase();
+    if (!/^\w+$/.test(word)) return null;
+    const text = cm.getValue(); const def = cteDefs(text).find(d => d.name.toLowerCase() === word); if (!def) return null;
+    const open = cm.posFromIndex(def.open); const mm = cm.findMatchingBracket({line: open.line, ch: open.ch + 1}, {bracketRegex: /[()]/});
+    if (!mm || !mm.match || !mm.to) return null;
+    return {open, close: mm.to, cte: true};
+  }
+  function draw(){
+    raf = 0;
+    if (!opt('outline')) return hide();
+    const g = findGroup(); if (!g) return hide();
+    const text = cm.getValue(); const info = describeGroup(text, cm.indexFromPos(g.open));
+    if (info.kind === 'fn' && g.open.line === g.close.line && g.close.ch - g.open.ch < 3) return hide(); // COUNT(*) and friends: nothing to show
+    const base = space.getBoundingClientRect();
+    const xy = (pos, side) => { const c = cm.charCoords(pos, 'window'); return {l: c.left - base.left, r: c.right - base.left, t: c.top - base.top, b: c.bottom - base.top}; };
+    const rows = []; let last = null;
+    for (let ln = g.open.line; ln <= g.close.line; ln++) {
+      const s = cm.getLine(ln); const first = s.search(/\S/);
+      let a = ln === g.open.line ? g.open.ch : (first < 0 ? -1 : first);
+      let z = ln === g.close.line ? g.close.ch : s.replace(/\s+$/, '').length - 1;
+      if (a < 0 || z < a) { const y = xy({line: ln, ch: 0}); if (last) rows.push({l: last.l, r: last.r, t: y.t, b: y.b}); continue; }
+      const A = xy({line: ln, ch: a}), Z = xy({line: ln, ch: z});
+      let r = {l: A.l, r: Z.r, t: A.t, b: Z.b};
+      if (Z.t > A.t + 2) { r.l = Math.min(A.l, 4); r.r = Math.max(Z.r, space.clientWidth - 6); } // wrapped line
+      rows.push(r); last = r;
+    }
+    if (!rows.length) return hide();
+    const px = 3, py = 1; const right = [], left = [];
+    rows.forEach(r => { right.push([r.r + px, r.t - py], [r.r + px, r.b + py]); });
+    rows.slice().reverse().forEach(r => { left.push([r.l - px, r.b + py], [r.l - px, r.t - py]); });
+    const pts = right.concat(left);
+    path.setAttribute('d', 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + ' Z');
+    const tints = ['t0', 't1', 't2', 't3']; svg.setAttribute('class', 'edscope ' + tints[info.depth % 4]); tag.className = 'edscope-tag ' + tints[info.depth % 4];
+    svg.style.display = ''; svg.setAttribute('width', space.scrollWidth); svg.setAttribute('height', space.scrollHeight);
+    const key = info.label + '@' + cm.indexFromPos(g.open);
+    if (shown !== key) tag.textContent = info.label; shown = key;
+    tag.style.display = ''; tag.style.visibility = 'hidden';
+    const tw = tag.offsetWidth, W = space.clientWidth; const lastR = rows[rows.length - 1], firstR = rows[0];
+    let lx = lastR.r + 12, ly = lastR.t + (lastR.b - lastR.t - tag.offsetHeight) / 2;
+    if (lx + tw > W - 4) { lx = firstR.r + 12; ly = firstR.t + (firstR.b - firstR.t - tag.offsetHeight) / 2; }
+    if (lx + tw > W - 4) { tag.style.display = 'none'; }
+    else { tag.style.left = lx + 'px'; tag.style.top = ly + 'px'; tag.style.visibility = ''; }
+  }
+  const schedule = () => { if (!raf) raf = (win.requestAnimationFrame || setTimeout)(draw); };
+  cm.on('cursorActivity', schedule); cm.on('refresh', schedule); cm.on('changes', schedule); win.addEventListener('resize', schedule);
+  cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) hide(); }, 150));
+  cm.on('focus', schedule);
+
+  return {
+    refresh(){ syncBar(); schedule(); },
+    format(){ const v = cm.getValue(); const f = format(v); if (f === v) return false; const last = cm.lastLine(); cm.replaceRange(f, {line: 0, ch: 0}, {line: last, ch: cm.getLine(last).length}, '+format'); cm.setCursor(cm.lastLine(), cm.getLine(cm.lastLine()).length); return true; },
+    bar, outline: () => ({svg, tag, shown})
+  };
+}
+
+const api = {format, tokenize, describeGroup, cteDefs, KW, attach};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.EditorKit = Object.assign(window.EditorKit || {}, api);
 })(typeof window !== 'undefined' ? window : globalThis);

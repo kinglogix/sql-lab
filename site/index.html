@@ -416,6 +416,28 @@ li.CodeMirror-hint-active {
 .cm-s-default .cm-variable-2{color:var(--fg)}
 .cm-s-default .cm-bracket{color:var(--muted)}
 .editor-wrap div.CodeMirror span.CodeMirror-matchingbracket{color:var(--pinktext);background:var(--badbg)}
+/* ---------- editor kit: bracket outline + SQL key bar (src/editorkit.js) ---------- */
+.edscope{position:absolute;left:0;top:0;z-index:1;pointer-events:none;overflow:visible}
+.edscope path{fill:currentColor;fill-opacity:.07;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;stroke-opacity:.85}
+:root.lofi .edscope path{filter:url(#lofi-wob)}
+.edscope.t0,.edscope-tag.t0{color:var(--kw)} .edscope.t1,.edscope-tag.t1{color:var(--sky)} .edscope.t2,.edscope-tag.t2{color:var(--num)} .edscope.t3,.edscope-tag.t3{color:var(--pinktext)}
+.edscope-tag{position:absolute;z-index:5;pointer-events:none;font:500 11px/1.2 var(--sans);letter-spacing:.01em;white-space:nowrap;padding:2px 8px;border-radius:999px;background:var(--card);border:1.5px solid currentColor;box-shadow:0 1px 0 var(--shadow)}
+.keybar{position:fixed;left:0;right:0;bottom:var(--kbd,0px);z-index:60;background:color-mix(in srgb,var(--panel) 96%,transparent);border-top:1.5px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+.keybar .kbrow{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));touch-action:pan-x;-webkit-user-select:none;user-select:none}
+.keybar .kbrow::-webkit-scrollbar{display:none}
+.keybar .kk{flex:none;min-width:38px;height:38px;padding:0 11px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);font:500 14px/1 var(--mono);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.keybar .kk.sym{font-size:17px;min-width:40px;padding:0 6px}
+.keybar .kk.word{color:var(--kw);font-weight:600;font-size:13px}
+.keybar .kk.pad{position:sticky;left:0;z-index:2;box-shadow:6px 0 8px -4px var(--panel);min-width:78px;font-family:var(--sans);color:var(--muted);letter-spacing:.06em;touch-action:none;background:var(--panel2)}
+.keybar .kk.fmt{font-family:var(--sans);color:var(--muted)}
+.keybar .kk.on{background:var(--hover);border-color:var(--focus);transform:translateY(1px)}
+.keybar .kbsep{flex:none;width:1.5px;margin:6px 2px;background:var(--line);border-radius:2px}
+:root.lofi .keybar{border-top:none}
+:root.lofi .keybar::before{content:"";position:absolute;left:0;right:0;top:0;height:2.4px;background:var(--ink);opacity:.55;filter:url(#lofi-wob)}
+body.kbar-on .app{padding-bottom:64px}
+@media (max-width:760px){ body.typing .runset{bottom:var(--kbd,0px)} body.kbar-on.typing .keybar{bottom:calc(var(--kbd,0px) + var(--runseth,60px))} }
+@media (pointer:coarse){ :root #roomStrip #roomChalk{display:none!important} }
+@media (prefers-reduced-motion:reduce){ .keybar .kk.on{transform:none} }
 .CodeMirror-hints{font-family:var(--mono);font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px var(--shadow);padding:4px;max-height:16em;z-index:60}
 .CodeMirror-hint{color:var(--fg);padding:4px 10px;border-radius:5px;display:flex;gap:14px;justify-content:space-between;white-space:pre}
 li.CodeMirror-hint-active{background:var(--sky);color:var(--onprimary)}
@@ -1128,8 +1150,8 @@ main.wu .pager{visibility:hidden}
     radial-gradient(60% 140% at 22% -10%,rgba(255,196,120,.13),transparent 70%),
     linear-gradient(180deg,var(--deskwall) 0 calc(100% - var(--fl)),var(--deskink) 0 calc(100% - var(--fl) + 1.5px),var(--desktop) 0 calc(100% - var(--fl) * .45),var(--deskfront) 0)}
 :root.lofi #roomStrip>.kbd{display:none}
-:root.lofi #roomStrip #resetBtn{margin-left:auto}
-:root.lofi #roomStrip #resetBtn{position:relative;z-index:3}
+:root.lofi #roomStrip #fmtBtn{margin-left:auto}
+:root.lofi #roomStrip #resetBtn,:root.lofi #roomStrip #fmtBtn{position:relative;z-index:3}
 @media (min-width:761px){ :root.lofi #roomStrip .runset{position:relative;z-index:3} }
 :root.lofi #roomStrip .skynook{position:absolute;inset:0;margin:0;border:0;border-radius:inherit;background:none;z-index:2;pointer-events:none}
 :root.lofi #roomStrip .skynook .sky{pointer-events:auto}
@@ -1176,7 +1198,7 @@ main.wu .pager{visibility:hidden}
   :root.lofi .hroom{flex:none;width:100%;height:90px;--hs:.5294;border-radius:18px}
   .skynook{flex:1 1 auto;margin-left:6px}
   :root.lofi #roomStrip{--nh:54px;--fl:8px;padding:6px 12px calc(var(--fl) + 2px)}
-  :root.lofi #roomStrip #resetBtn{margin-left:0}
+  :root.lofi #roomStrip #fmtBtn{margin-left:0}
   :root.lofi #roomStrip .chalk{display:none}
   .skybubble{max-width:190px}
 }
@@ -1711,7 +1733,7 @@ pre.scaffold.reflow{line-height:1.6!important}
         <div class="roomdeco" aria-hidden="true"><div data-slot="wall-left"></div><div data-slot="window"></div><div data-slot="wall-right"></div><div data-slot="ledge-left"></div><div data-slot="ledge-right"></div></div>
         <span class="kbd">Alt + X, F5 or Ctrl/⌘ + Enter runs · Ctrl + Space suggests</span>
         <div class="chalk" id="roomChalk" role="note" aria-label="Keyboard shortcuts"><span><b>Alt + X</b> · run</span><span><b>Ctrl + Space</b> · suggest</span><span><b>Ctrl + Enter</b> · run</span><span><b>Shift + Ctrl + Enter</b> · check</span></div>
-        <button class="btn ghost" id="resetBtn" title="Restore the starter text">Clear</button>
+        <button class="btn ghost" id="fmtBtn" title="Tidy the layout: one clause per line (Shift + Alt + F)">Format</button><button class="btn ghost" id="resetBtn" title="Restore the starter text">Clear</button>
         <span class="runset" id="runset"><button class="btn" id="runBtn">Run</button><button class="btn primary" id="checkBtn">Check answer</button></span>
         <div class="skynook" id="skynook"><div class="ground" id="skyground"></div><div class="skybubble" id="skybubble" role="status" aria-live="polite"></div></div>
       </div>
@@ -3189,6 +3211,380 @@ pre.scaffold.reflow{line-height:1.6!important}
 
 </script>
 <script>
+/* SQL Lab editor kit: help with typing, never with deciding.
+   - format(sql): a conservative T-SQL formatter (keywords upper-case, one clause per line, subqueries indented)
+   - attach(cm, opts): key bar, cursor pad, auto-close brackets/quotes, keyword capitals, bracket-group outline
+   See concepts/editor/PLAN.md. Works in the browser (window.EditorKit) and in node (module.exports) for tests. */
+(function (root) {
+'use strict';
+
+const KW = new Set(('select from where and or not in is null like between exists join inner left right full outer cross on as group by order having ' +
+  'distinct top with case when then else end union all asc desc over partition rows range preceding following current row unbounded ' +
+  'count sum avg min max cast convert coalesce isnull round len upper lower datediff dateadd eomonth datefromparts getdate ' +
+  'rank dense_rank row_number lag lead ntile first_value last_value nullif iif abs floor ceiling substring charindex trim ltrim rtrim replace ' +
+  'insert into values update set delete except intersect').split(/\s+/));
+// words that keep a space before "(" (everything else directly before "(" is a function name)
+const SPACE_PAREN = new Set(['in','as','exists','on','and','or','not','from','join','where','select','then','when','else','over','with','union','all','by','having','case','into','values','is','between','like','top']);
+const CLAUSE = ['SELECT','FROM','WHERE','GROUP BY','HAVING','ORDER BY','UNION ALL','UNION','EXCEPT','INTERSECT',
+  'LEFT OUTER JOIN','RIGHT OUTER JOIN','FULL OUTER JOIN','LEFT JOIN','RIGHT JOIN','FULL JOIN','INNER JOIN','CROSS JOIN','JOIN'];
+
+/* ---------- tokenizer ---------- */
+function tokenize(s){
+  const out = []; let i = 0; const n = s.length;
+  while (i < n) {
+    const c = s[i], c2 = s.slice(i, i + 2);
+    if (/\s/.test(c)) { let j = i; let nl = 0; while (j < n && /\s/.test(s[j])) { if (s[j] === '\n') nl++; j++; } out.push({t:'ws', v:s.slice(i, j), nl}); i = j; continue; }
+    if (c2 === '--') { let j = s.indexOf('\n', i); if (j < 0) j = n; out.push({t:'lc', v:s.slice(i, j).replace(/\s+$/,'')}); i = j; continue; }
+    if (c2 === '/*') { let j = s.indexOf('*/', i + 2); j = j < 0 ? n : j + 2; out.push({t:'bc', v:s.slice(i, j)}); i = j; continue; }
+    if (c === "'" || (c === 'N' && s[i+1] === "'")) { let j = c === 'N' ? i + 2 : i + 1; while (j < n) { if (s[j] === "'") { if (s[j+1] === "'") { j += 2; continue; } j++; break; } j++; } out.push({t:'str', v:s.slice(i, j)}); i = j; continue; }
+    if (c === '"') { let j = s.indexOf('"', i + 1); j = j < 0 ? n : j + 1; out.push({t:'id', v:s.slice(i, j)}); i = j; continue; }
+    if (c === '[') { let j = s.indexOf(']', i + 1); j = j < 0 ? n : j + 1; out.push({t:'id', v:s.slice(i, j)}); i = j; continue; }
+    if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(s[i+1] || ''))) { let j = i; while (j < n && /[0-9.eE]/.test(s[j])) j++; out.push({t:'num', v:s.slice(i, j)}); i = j; continue; }
+    if (/[A-Za-z_@#]/.test(c)) { let j = i; while (j < n && /[\w@#$]/.test(s[j])) j++; out.push({t:'w', v:s.slice(i, j)}); i = j; continue; }
+    if (/^(<=|>=|<>|!=|\|\|)$/.test(c2)) { out.push({t:'op', v:c2}); i += 2; continue; }
+    out.push({t: '(),.;'.includes(c) ? c : 'op', v:c}); i++;
+  }
+  return out;
+}
+
+/* ---------- formatter ---------- */
+function format(sql){
+  const raw = tokenize(String(sql || ''));
+  // drop whitespace, but remember blank lines before line comments that start a line
+  const T = []; let prevNl = 2;
+  for (const tk of raw) { if (tk.t === 'ws') { prevNl += tk.nl; continue; } tk.ownLine = prevNl > 0; tk.blank = prevNl > 1; prevNl = 0; T.push(tk); }
+  const up = w => w.toUpperCase(), low = w => w.toLowerCase();
+  // upper-case keywords (not after "." and not alias names after AS)
+  for (let i = 0; i < T.length; i++) {
+    const tk = T[i]; if (tk.t !== 'w') continue;
+    const prev = T[i-1];
+    if (prev && prev.t === '.') continue;
+    if (prev && prev.t === 'w' && low(prev.v) === 'as' && !(T[i+1] && T[i+1].t === '(') ) continue;
+    if (KW.has(low(tk.v))) tk.v = up(tk.v);
+  }
+  // join multi-word clause keywords into one token
+  const J = [];
+  for (let i = 0; i < T.length; i++) {
+    let hit = null;
+    if (T[i].t === 'w') for (const c of CLAUSE) { const parts = c.split(' '); if (parts.every((p, k) => T[i+k] && T[i+k].t === 'w' && up(T[i+k].v) === p && (k === 0 || !T[i+k].ownLine || true))) { hit = parts.length; J.push(Object.assign({}, T[i], {t:'cl', v:c})); break; } }
+    if (hit) { i += hit - 1; continue; }
+    if (T[i].t === 'w' && ['GROUP','ORDER','PARTITION'].includes(up(T[i].v)) && T[i+1] && T[i+1].t === 'w' && up(T[i+1].v) === 'BY') { J.push(Object.assign({}, T[i], {v: up(T[i].v) + ' BY'})); i++; continue; }
+    J.push(T[i]);
+  }
+  // paren kinds: 'sub' when the next token is SELECT/WITH, otherwise 'inline'
+  const stack = []; const kind = new Map();
+  for (let i = 0; i < J.length; i++) {
+    if (J[i].t === '(') { const nx = J[i+1]; const sub = nx && ((nx.t === 'cl' && nx.v === 'SELECT') || (nx.t === 'w' && nx.v === 'WITH')); stack.push(i); kind.set(i, sub ? 'sub' : 'inline'); }
+    else if (J[i].t === ')') { const o = stack.pop(); if (o != null) kind.set(i, kind.get(o)); }
+  }
+  let out = ''; let indent = 0; const ind = () => '    '.repeat(indent);
+  const ctx = [{sub:true, between:0, caseD:0, inline:0}]; // query levels
+  let lineStart = true; let prev = null;
+  const nl = () => { out = out.replace(/[ \t]+$/,''); if (!lineStart) out += '\n'; lineStart = true; };
+  const emit = (s, spaceBefore) => { if (lineStart) { out += ind(); lineStart = false; } else if (spaceBefore) out += ' '; out += s; };
+  const top = () => ctx[ctx.length-1];
+  for (let i = 0; i < J.length; i++) {
+    const tk = J[i]; const t = tk.t; const v = tk.v; const q = top();
+    const atQuery = q.inline === 0;
+    if (t === 'lc') { if (tk.ownLine) { if (tk.blank && out) { nl(); out += '\n'; } else nl(); emit(v, false); } else emit(v, true); nl(); prev = tk; continue; }
+    if (t === 'bc') { if (tk.ownLine) nl(); emit(v, !lineStart); if (tk.ownLine) nl(); prev = tk; continue; }
+    if (t === ';') { out = out.replace(/[ \t]+$/,''); emit(';', false); nl(); out += '\n'; ctx.length = 1; indent = 0; prev = tk; continue; }
+    if (t === 'cl' && atQuery) { nl(); if (tk.blank && prev && prev.t === 'lc') out += '\n'; emit(v, false); prev = tk; continue; }
+    if (t === 'w' && v === 'WITH' && atQuery && (!prev || prev.t === ';' || prev.t === 'lc' || prev.t === '(')) { nl(); if (tk.blank && prev && prev.t === 'lc') out += '\n'; emit(v, false); prev = tk; continue; }
+    if (t === 'w' && v === 'BETWEEN') q.between++;
+    if (t === 'w' && v === 'CASE') q.caseD++;
+    if (t === 'w' && v === 'END' && q.caseD) q.caseD--;
+    if (t === 'w' && (v === 'AND' || v === 'OR') && atQuery && !q.caseD) {
+      if (v === 'AND' && q.between) { q.between--; emit(v, true); prev = tk; continue; }
+      nl(); indent++; emit(v, false); indent--; prev = tk; continue;
+    }
+    if (t === '(') {
+      const k = kind.get(i);
+      const sp = prev && !(prev.t === '(' || prev.t === '.' || (prev.t === 'op' && /^[-+]$/.test(prev.v) && false)) && !(prev.t === 'w' && !SPACE_PAREN.has(low(prev.v))) && !(prev.t === 'id');
+      emit('(', !!sp && !lineStart);
+      if (k === 'sub') { indent++; ctx.push({sub:true, between:0, caseD:0, inline:0}); nl(); }
+      else q.inline++;
+      prev = tk; continue;
+    }
+    if (t === ')') {
+      const k = kind.get(i);
+      if (k === 'sub') { if (ctx.length > 1) ctx.pop(); indent = Math.max(0, indent - 1); nl(); emit(')', false); }
+      else { if (q.inline) q.inline--; out = out.replace(/[ \t]+$/,''); emit(')', false); }
+      prev = tk; continue;
+    }
+    if (t === ',') { out = out.replace(/[ \t]+$/,''); emit(',', false); prev = tk; continue; }
+    if (t === '.') { out = out.replace(/[ \t]+$/,''); emit('.', false); prev = tk; continue; }
+    // ordinary token
+    let sp = true;
+    if (prev && (prev.t === '(' || prev.t === '.')) sp = false;
+    if (t === 'op' && /^[-+]$/.test(v) && (!prev || ['(',',','op','cl'].includes(prev.t) || (prev.t === 'w' && KW.has(low(prev.v))))) { emit(v, sp); prev = Object.assign({}, tk, {t:'('}); continue; } // unary sign
+    if (t === 'op' && v === '*' && prev && prev.t === '.') sp = false;
+    emit(v, sp); prev = tk;
+  }
+  return out.replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '').replace(/\n*$/, '\n');
+}
+
+/* ---------- bracket-group analysis (pure; used by the outline) ---------- */
+// Given full text and the index of an "(", describe the group: {label, depth, sub}
+function describeGroup(text, open){
+  const after = text.slice(open + 1).replace(/^\s+/, '');
+  const sub = /^(select|with)\b/i.test(after);
+  let depth = 0; { let d = 0; const toks = tokenize(text.slice(0, open)); for (const t of toks) { if (t.t === '(') d++; else if (t.t === ')') d = Math.max(0, d - 1); } depth = d; }
+  const before = tokenize(text.slice(0, open)).filter(t => t.t !== 'ws' && t.t !== 'lc' && t.t !== 'bc');
+  const last = before[before.length-1], last2 = before[before.length-2];
+  const L = t => t ? String(t.v).toLowerCase() : '';
+  if (L(last) === 'as' && last2 && (last2.t === 'w' || last2.t === 'id')) {
+    // CTE: "WITH name AS (" or ", name AS ("
+    return {label: 'CTE ' + last2.v, depth, sub, kind:'cte'};
+  }
+  if (L(last) === 'over') return {label: 'window: OVER ( )', depth, sub, kind:'over'};
+  if (L(last) === 'exists') return {label: 'EXISTS subquery', depth, sub, kind:'sub'};
+  if (last && last.t === 'w' && !SPACE_PAREN.has(L(last)) && !sub) return {label: 'inside ' + last.v.toUpperCase() + '( )', depth, sub, kind:'fn'};
+  if (sub) {
+    // which clause is this subquery in? walk back at the same depth
+    let d = 0, clause = '';
+    for (let i = before.length - 1; i >= 0; i--) {
+      const t = before[i];
+      if (t.t === ')') d++; else if (t.t === '(') { if (d === 0) break; d--; }
+      else if (d === 0 && t.t === 'w') {
+        const w = L(t);
+        if (['select','from','where','having','join','on'].includes(w)) { clause = w.toUpperCase(); break; }
+        if (w === 'by' && before[i-1]) { clause = String(before[i-1].v).toUpperCase() + ' BY'; break; }
+      }
+    }
+    if (L(last) === 'in') return {label: 'subquery in ' + (clause || 'WHERE') + ' … IN', depth, sub, kind:'sub'};
+    if (clause === 'FROM' || clause === 'JOIN') return {label: 'subquery in ' + clause + ' (a derived table)', depth, sub, kind:'sub'};
+    return {label: clause ? 'subquery in ' + clause : 'subquery', depth, sub, kind:'sub'};
+  }
+  if (L(last) === 'in') return {label: 'IN list', depth, sub, kind:'list'};
+  return {label: '( … )', depth, sub, kind:'group'};
+}
+// CTE definitions: [{name, open}] where open is the index of the "(" after AS
+function cteDefs(text){
+  const toks = []; let pos = 0;
+  for (const t of tokenize(text)) { t.at = pos; pos += t.v.length; if (t.t !== 'ws' && t.t !== 'lc' && t.t !== 'bc') toks.push(t); }
+  const defs = [];
+  for (let i = 0; i + 2 < toks.length; i++) {
+    const a = toks[i], b = toks[i+1], c = toks[i+2];
+    const lead = i > 0 ? toks[i-1] : null;
+    if ((a.t === 'w' || a.t === 'id') && b.t === 'w' && b.v.toLowerCase() === 'as' && c.t === '(' && lead && ((lead.t === 'w' && lead.v.toLowerCase() === 'with') || lead.t === ','))
+      defs.push({name: a.v.replace(/^\[|\]$/g, ''), open: c.at});
+  }
+  return defs;
+}
+
+/* ---------- browser: attach to a CodeMirror 5 instance ---------- */
+// The key bar never changes with context: same keys, same order, always. It is a faster keyboard, not a hint.
+const BAR_SYMBOLS = ['(', ')', ',', '.', '*', '=', "'", '<', '>', '_', ';'];
+const BAR_WORDS = ['SELECT','FROM','WHERE','JOIN','LEFT JOIN','ON','AND','OR','AS','GROUP BY','HAVING','ORDER BY','DESC','IN','IS NULL','LIKE',
+  'BETWEEN','DISTINCT','TOP','COUNT','SUM','AVG','MIN','MAX','CASE','WHEN','THEN','ELSE','END','WITH','OVER','PARTITION BY'];
+const NEWLINE_WORDS = new Set(['FROM','WHERE','JOIN','LEFT JOIN','GROUP BY','HAVING','ORDER BY']);
+const FN_WORDS = new Set(['COUNT','SUM','AVG','MIN','MAX','OVER']);
+const OPEN = {'(': ')', '[': ']'};
+
+function attach(cm, o){
+  o = o || {};
+  const opt = k => (o[k] ? o[k]() : true);
+  const doc = cm.getWrapperElement().ownerDocument; const win = doc.defaultView;
+  const autos = []; let busy = false;
+  const isAuto = pos => { for (let i = autos.length - 1; i >= 0; i--) { const f = autos[i].find(); if (!f) { autos.splice(i, 1); continue; } if (f.line === pos.line && f.ch === pos.ch) return autos[i]; } return null; };
+  const addAuto = pos => { autos.push(cm.setBookmark(pos, {insertLeft: true})); if (autos.length > 40) autos.shift().clear(); };
+
+  // ---- typing helpers: closing brackets/quotes, capital keywords ----
+  function upcaseBefore(line, ch){
+    const text = cm.getLine(line); const before = text.slice(0, ch);
+    const m = before.match(/([A-Za-z_]+)$/); if (!m) return;
+    const word = m[1], start = ch - word.length, lw = word.toLowerCase();
+    if (!KW.has(lw) || word === word.toUpperCase()) return;
+    if (start > 0 && /[.\[@#\w]/.test(text[start - 1])) return;
+    const tok = cm.getTokenAt({line, ch: start + 1}, true); if (tok && /string|comment/.test(tok.type || '')) return;
+    const prevWord = before.slice(0, start).match(/(\w+)\s+$/); if (prevWord && prevWord[1].toLowerCase() === 'as') return; // an alias name
+    cm.replaceRange(word.toUpperCase(), {line, ch: start}, {line, ch}, '+upcase');
+  }
+  cm.on('change', (ed, ch) => {
+    if (busy || !opt('helpers')) return;
+    const txt = ch.text.join('\n');
+    if (ch.origin === '+delete' && ch.removed.join('\n').length === 1 && OPEN[ch.removed[0]] ) {
+      const a = isAuto(ch.from); const nx = cm.getLine(ch.from.line)[ch.from.ch];
+      if (a && nx === OPEN[ch.removed[0]]) { busy = true; cm.replaceRange('', ch.from, {line: ch.from.line, ch: ch.from.ch + 1}, '+delete'); a.clear(); busy = false; }
+      return;
+    }
+    if (ch.origin === '+delete' && ch.removed.join('\n') === "'") {
+      const a = isAuto(ch.from); if (a && cm.getLine(ch.from.line)[ch.from.ch] === "'") { busy = true; cm.replaceRange('', ch.from, {line: ch.from.line, ch: ch.from.ch + 1}, '+delete'); a.clear(); busy = false; }
+      return;
+    }
+    if (ch.origin !== '+input') return;
+    const p = ch.from; const isNl = /^\n[ \t]*$/.test(txt);
+    if (txt.length !== 1 && !isNl) return;
+    busy = true;
+    try {
+      cm.operation(() => {
+        if (isNl || /[\s(),;=<>+\-*\/]/.test(txt)) upcaseBefore(p.line, p.ch);
+        if (isNl) return;
+        const line = cm.getLine(p.line); const next = line[p.ch + 1]; const prev = line[p.ch - 1];
+        const tok = cm.getTokenAt({line: p.line, ch: p.ch}, true); const inStrOrCmt = tok && /comment/.test(tok.type || '');
+        if (inStrOrCmt) return;
+        if (txt === ')' || txt === ']') {
+          const a = isAuto({line: p.line, ch: p.ch + 1});
+          if (a && next === txt) { cm.replaceRange('', {line: p.line, ch: p.ch + 1}, {line: p.line, ch: p.ch + 2}, '+input'); a.clear(); }
+          return;
+        }
+        if (txt === "'") {
+          const quotes = (line.slice(0, p.ch).match(/'/g) || []).length;
+          if (quotes % 2 === 1) { // closing a string
+            const a = isAuto({line: p.line, ch: p.ch + 1});
+            if (a && next === "'") { cm.replaceRange('', {line: p.line, ch: p.ch + 1}, {line: p.line, ch: p.ch + 2}, '+input'); a.clear(); }
+            return;
+          }
+          if ((!prev || !/\w/.test(prev)) && (!next || /[\s),;]/.test(next))) {
+            cm.replaceRange("'", {line: p.line, ch: p.ch + 1}, null, '+input'); cm.setCursor({line: p.line, ch: p.ch + 1}); addAuto({line: p.line, ch: p.ch + 1});
+          }
+          return;
+        }
+        if (OPEN[txt]) {
+          const quotes = (line.slice(0, p.ch).match(/'/g) || []).length; if (quotes % 2 === 1) return; // inside a string
+          if (!next || /[\s),;\]]/.test(next)) { cm.replaceRange(OPEN[txt], {line: p.line, ch: p.ch + 1}, null, '+input'); cm.setCursor({line: p.line, ch: p.ch + 1}); addAuto({line: p.line, ch: p.ch + 1}); }
+        }
+      });
+    } finally { busy = false; }
+  });
+
+  // ---- key bar ----
+  const bar = doc.createElement('div'); bar.className = 'keybar'; bar.id = 'keybar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'SQL keys'); bar.hidden = true;
+  const row = doc.createElement('div'); row.className = 'kbrow'; bar.append(row);
+  const mk = (label, cls, title) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + (cls || ''); b.textContent = label; if (title) b.setAttribute('aria-label', title); row.append(b); return b; };
+  const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad');
+  const sep = () => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); row.append(s); };
+  sep(); const symKeys = BAR_SYMBOLS.map(s => mk(s, 'sym', s === "'" ? 'quote' : null));
+  sep(); const wordKeys = BAR_WORDS.map(w => mk(w, 'word'));
+  sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
+  const insertWord = w => {
+    cm.focus(); const cur = cm.getCursor(); const line = cm.getLine(cur.line); const before = line.slice(0, cur.ch);
+    let txt = w;
+    if (NEWLINE_WORDS.has(w) && /\S/.test(before)) { const ind = (line.match(/^\s*/) || [''])[0]; txt = '\n' + ind + w; }
+    else if (before && !/[\s(]$/.test(before)) txt = ' ' + txt;
+    if (FN_WORDS.has(w)) { cm.replaceSelection(w === 'OVER' ? txt + ' ' : txt, 'end', '+kbar'); cm.replaceSelection('(', 'end', '+input'); }
+    else cm.replaceSelection(txt + ' ', 'end', '+kbar');
+  };
+  const insertSym = s => { cm.focus(); cm.replaceSelection(s, 'end', '+input'); };
+  // tap = pointerup without a scroll; keep the editor focused (no blur, keyboard stays up)
+  row.addEventListener('mousedown', e => e.preventDefault());
+  let down = null;
+  row.addEventListener('pointerdown', e => { const b = e.target.closest('.kk'); if (!b) return; e.preventDefault(); down = {b, x: e.clientX, y: e.clientY, id: e.pointerId, moved: 0, acc: 0, accY: 0}; if (b === pad) { try { pad.setPointerCapture(e.pointerId); } catch (er) {} pad.classList.add('on'); } else b.classList.add('on'); });
+  row.addEventListener('pointermove', e => {
+    if (!down || down.b !== pad || e.pointerId !== down.id) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y; down.x = e.clientX; down.y = e.clientY; down.acc += dx; down.accY += dy;
+    while (Math.abs(down.acc) >= 9) { cm.execCommand(down.acc > 0 ? 'goCharRight' : 'goCharLeft'); down.acc -= 9 * Math.sign(down.acc); down.moved++; }
+    while (Math.abs(down.accY) >= 22) { cm.execCommand(down.accY > 0 ? 'goLineDown' : 'goLineUp'); down.accY -= 22 * Math.sign(down.accY); down.moved++; }
+  });
+  const end = (e, cancel) => {
+    if (!down) return; const d = down; down = null; d.b.classList.remove('on');
+    if (cancel) return;
+    if (d.b === pad) { if (!d.moved) { const r = pad.getBoundingClientRect(); cm.execCommand(e.clientX < r.left + r.width / 2 ? 'goCharLeft' : 'goCharRight'); } cm.focus(); return; }
+    const t = d.b.textContent;
+    if (d.b === fmtKey) { o.onFormat ? o.onFormat() : null; return; }
+    if (d.b.classList.contains('sym')) insertSym(t); else insertWord(t);
+  };
+  row.addEventListener('pointerup', e => end(e, false));
+  row.addEventListener('pointercancel', e => end(e, true));
+  doc.body.append(bar);
+
+  const coarse = win.matchMedia ? win.matchMedia('(pointer:coarse)') : {matches: false};
+  let focused = false;
+  function barWanted(){ const m = o.keyBar ? o.keyBar() : 'auto'; return m === 'on' || (m === 'auto' && coarse.matches); }
+  function placeBar(){
+    const vv = win.visualViewport; const kb = vv ? Math.max(0, win.innerHeight - vv.height - vv.offsetTop) : 0;
+    doc.documentElement.style.setProperty('--kbd', Math.round(kb) + 'px');
+  }
+  function syncBar(){
+    const show = focused && barWanted();
+    if (bar.hidden === !show) return;
+    bar.hidden = !show; doc.body.classList.toggle('kbar-on', show);
+    if (show) placeBar();
+  }
+  cm.on('focus', () => { focused = true; syncBar(); });
+  cm.on('blur', () => { focused = false; setTimeout(syncBar, 120); });
+  if (win.visualViewport) { win.visualViewport.addEventListener('resize', placeBar); win.visualViewport.addEventListener('scroll', placeBar); }
+  placeBar();
+
+  // ---- bracket-group outline ----
+  const space = (cm.display && cm.display.lineSpace) || cm.getWrapperElement().querySelector('.CodeMirror-lines > div');
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = doc.createElementNS(NS, 'svg'); svg.setAttribute('class', 'edscope'); svg.setAttribute('aria-hidden', 'true');
+  const path = doc.createElementNS(NS, 'path'); svg.append(path);
+  const tag = doc.createElement('div'); tag.className = 'edscope-tag'; tag.setAttribute('role', 'status'); tag.setAttribute('aria-live', 'polite');
+  space.insertBefore(svg, space.firstChild); space.append(tag);
+  let raf = 0; let shown = null;
+  function hide(){ svg.style.display = 'none'; tag.style.display = 'none'; shown = null; }
+  hide();
+  function findGroup(){
+    if (cm.somethingSelected()) return null;
+    const cur = cm.getCursor();
+    const m = cm.findMatchingBracket ? cm.findMatchingBracket(cur, {bracketRegex: /[()]/}) : null;
+    if (m && m.match && m.to) { const open = m.forward ? m.from : m.to, close = m.forward ? m.to : m.from; return {open, close}; }
+    // on a CTE name?
+    const w = cm.findWordAt(cur); const word = cm.getRange(w.anchor, w.head).replace(/[\[\]]/g, '').toLowerCase();
+    if (!/^\w+$/.test(word)) return null;
+    const text = cm.getValue(); const def = cteDefs(text).find(d => d.name.toLowerCase() === word); if (!def) return null;
+    const open = cm.posFromIndex(def.open); const mm = cm.findMatchingBracket({line: open.line, ch: open.ch + 1}, {bracketRegex: /[()]/});
+    if (!mm || !mm.match || !mm.to) return null;
+    return {open, close: mm.to, cte: true};
+  }
+  function draw(){
+    raf = 0;
+    if (!opt('outline')) return hide();
+    const g = findGroup(); if (!g) return hide();
+    const text = cm.getValue(); const info = describeGroup(text, cm.indexFromPos(g.open));
+    if (info.kind === 'fn' && g.open.line === g.close.line && g.close.ch - g.open.ch < 3) return hide(); // COUNT(*) and friends: nothing to show
+    const base = space.getBoundingClientRect();
+    const xy = (pos, side) => { const c = cm.charCoords(pos, 'window'); return {l: c.left - base.left, r: c.right - base.left, t: c.top - base.top, b: c.bottom - base.top}; };
+    const rows = []; let last = null;
+    for (let ln = g.open.line; ln <= g.close.line; ln++) {
+      const s = cm.getLine(ln); const first = s.search(/\S/);
+      let a = ln === g.open.line ? g.open.ch : (first < 0 ? -1 : first);
+      let z = ln === g.close.line ? g.close.ch : s.replace(/\s+$/, '').length - 1;
+      if (a < 0 || z < a) { const y = xy({line: ln, ch: 0}); if (last) rows.push({l: last.l, r: last.r, t: y.t, b: y.b}); continue; }
+      const A = xy({line: ln, ch: a}), Z = xy({line: ln, ch: z});
+      let r = {l: A.l, r: Z.r, t: A.t, b: Z.b};
+      if (Z.t > A.t + 2) { r.l = Math.min(A.l, 4); r.r = Math.max(Z.r, space.clientWidth - 6); } // wrapped line
+      rows.push(r); last = r;
+    }
+    if (!rows.length) return hide();
+    const px = 3, py = 1; const right = [], left = [];
+    rows.forEach(r => { right.push([r.r + px, r.t - py], [r.r + px, r.b + py]); });
+    rows.slice().reverse().forEach(r => { left.push([r.l - px, r.b + py], [r.l - px, r.t - py]); });
+    const pts = right.concat(left);
+    path.setAttribute('d', 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + ' Z');
+    const tints = ['t0', 't1', 't2', 't3']; svg.setAttribute('class', 'edscope ' + tints[info.depth % 4]); tag.className = 'edscope-tag ' + tints[info.depth % 4];
+    svg.style.display = ''; svg.setAttribute('width', space.scrollWidth); svg.setAttribute('height', space.scrollHeight);
+    const key = info.label + '@' + cm.indexFromPos(g.open);
+    if (shown !== key) tag.textContent = info.label; shown = key;
+    tag.style.display = ''; tag.style.visibility = 'hidden';
+    const tw = tag.offsetWidth, W = space.clientWidth; const lastR = rows[rows.length - 1], firstR = rows[0];
+    let lx = lastR.r + 12, ly = lastR.t + (lastR.b - lastR.t - tag.offsetHeight) / 2;
+    if (lx + tw > W - 4) { lx = firstR.r + 12; ly = firstR.t + (firstR.b - firstR.t - tag.offsetHeight) / 2; }
+    if (lx + tw > W - 4) { tag.style.display = 'none'; }
+    else { tag.style.left = lx + 'px'; tag.style.top = ly + 'px'; tag.style.visibility = ''; }
+  }
+  const schedule = () => { if (!raf) raf = (win.requestAnimationFrame || setTimeout)(draw); };
+  cm.on('cursorActivity', schedule); cm.on('refresh', schedule); cm.on('changes', schedule); win.addEventListener('resize', schedule);
+  cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) hide(); }, 150));
+  cm.on('focus', schedule);
+
+  return {
+    refresh(){ syncBar(); schedule(); },
+    format(){ const v = cm.getValue(); const f = format(v); if (f === v) return false; const last = cm.lastLine(); cm.replaceRange(f, {line: 0, ch: 0}, {line: last, ch: cm.getLine(last).length}, '+format'); cm.setCursor(cm.lastLine(), cm.getLine(cm.lastLine()).length); return true; },
+    bar, outline: () => ({svg, tag, shown})
+  };
+}
+
+const api = {format, tokenize, describeGroup, cteDefs, KW, attach};
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+if (typeof window !== 'undefined') window.EditorKit = Object.assign(window.EditorKit || {}, api);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* SQL Lab visual explainers. SQLVisuals.render(container, id, params, {caption, alt}) -> {replay, step, goto, destroy, phase, phases, parts, el}.
    Params: see the defaults (d) of each visual and concepts/learn/LESSON_FORMAT.md. Plays once on scroll-in; Step walks phases
    (aria-live caption); reduced motion shows the final state. Injects scoped .sqv- CSS; wobbly ink only under :root.lofi. */
@@ -4542,6 +4938,19 @@ function openSettings(){
   g.append(el('span',{class:'lbl'}, 'Let Sky explore the page', el('small',{text:'Now and then she visits a card edge for a minute, then comes back. Never while you type, run a query or warm up.'})), sw('setRoam', 'Let Sky explore the page', roamOn(), v => { store.set('skyRoam', v); roamSync(); }));
   ap.append(g);
   if (window.Seasons) { const box = el('div',{class:'setseason'}); ap.append(box); try { Seasons.renderSettings(box, seasonSettings(), s => { store.set('seasonMode', s.seasonMode); store.set('specialDays', s.specialDays); seasonsSync(); }); } catch (e) {} }
+  // 1b. Editor
+  const ed = sec('setEditor', 'Editor', 'Help with typing, never with deciding: you still write every query yourself.');
+  const eg = el('div',{class:'setgrid'});
+  const segOf = (label, key, def, opts, after) => { const s = el('div',{class:'setseg',role:'group','aria-label':label}); const cur = store.get(key, def);
+    for (const [v, t] of opts) s.append(el('button',{'data-v':v,'aria-pressed':String(cur===v),text:t,onclick:()=>{ store.set(key, v); s.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v===v))); if (after) after(v); }}));
+    return s; };
+  eg.append(el('span',{class:'lbl'}, 'Suggestions', el('small',{text:'Strict: none, like an exam. Names only: table and column names. Full: names and keywords.'})),
+    segOf('Suggestions', 'edHelp', 'names', [['strict','Strict'],['names','Names only'],['full','Full']]));
+  eg.append(el('span',{class:'lbl'}, 'SQL key bar', el('small',{text:'A row of SQL keys and a cursor pad above the phone keyboard. Auto shows it on touch screens.'})),
+    segOf('SQL key bar', 'keyBar', 'auto', [['auto','Auto'],['on','On'],['off','Off']], () => edkit && edkit.refresh()));
+  eg.append(el('span',{class:'lbl'}, 'Typing helpers', el('small',{text:'Closes brackets and quotes for you and capitalizes keywords as you type.'})), sw('setTypeHelp', 'Typing helpers', store.get('typeHelp', true) !== false, v => store.set('typeHelp', v)));
+  eg.append(el('span',{class:'lbl'}, 'Outline bracket groups', el('small',{text:'Put the cursor next to a bracket (or on a CTE name) to see that part of the query outlined.'})), sw('setScope', 'Outline bracket groups', store.get('scopeOutline', true) !== false, v => { store.set('scopeOutline', v); edkit && edkit.refresh(); }));
+  ed.append(eg);
   // 2. Your courses
   const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
   for (const c of (Q.courses||[])) {
@@ -4691,13 +5100,19 @@ function scopeTables(text){
   return found;
 }
 function aliasMap(text){ const map = {}; for (const f of scopeTables(text)) { map[f.table.toLowerCase()] = f; if (f.alias) map[f.alias.toLowerCase()] = f; } return map; }
+const edHelp = () => store.get('edHelp', 'names');
+let edkit = null;
+function formatSQL(){ if (!edkit) return; const changed = edkit.format(); setStatus('info', changed ? 'Formatted: one clause per line. Undo with Ctrl + Z.' : 'Already tidy.'); }
 function sqlHint(ed){
+  if (edHelp() === 'strict') return null;
   const cur = ed.getCursor(); const line = ed.getLine(cur.line); const before = line.slice(0, cur.ch);
   const m = before.match(/(\[[^\]]*|[\w]*)$/); const word = m ? m[1] : ''; const start = cur.ch - word.length;
   const dot = before.slice(0, start).match(/(\[[^\]]+\]|\w+)\.$/);
   const text = ed.getValue(); const w = word.replace(/^\[/,'').toLowerCase();
   const upto = ed.getRange(CodeMirror.Pos(Math.max(0, cur.line-3), 0), CodeMirror.Pos(cur.line, start));
-  if (/\bAS\s+$/i.test(upto) || /\b(?:FROM|JOIN)\s+(?:\w+\.)?(?:\[[^\]]+\]|\w+)\s+$/i.test(upto)) return null;  // naming an alias
+  if (/\bAS\s+$/i.test(upto) || /\b(?:FROM|JOIN)\s+(?:\w+\.)?(?:\[[^\]]+\]|\w+)\s+$/i.test(upto)) { // naming an alias: only Full mode offers keywords here (e.g. WHERE after FROM Orders)
+    if (edHelp() !== 'full' || !w) return null; const ks = KEYWORDS.filter(k => k.toLowerCase().startsWith(w)); if (!ks.length) return null;
+    return { list: ks.map(k => ({ text:k, render:(el)=>{ const a = document.createElement('span'); a.textContent = k; const b = document.createElement('span'); b.className='k'; b.textContent = 'keyword'; el.append(a, b); } })), from: CodeMirror.Pos(cur.line, start), to: CodeMirror.Pos(cur.line, cur.ch) }; }
   const tableSpot = /\b(?:FROM|JOIN)\s+(?:\w+\.)?$/i.test(upto);
   const rank = s => { const x = s.toLowerCase(); return x.startsWith(w) ? 0 : (x.includes(w) ? 1 : 9); };
   let items = [];
@@ -4723,7 +5138,7 @@ function sqlHint(ed){
     else for (const f of scope.slice().sort((a,b) => (a.kind==='table') - (b.kind==='table'))) for (const c of f.cols) { const key = c+'|'+f.table; if (seen.has(key)) continue; seen.add(key); items.push({text:c, k:(f.alias||f.table)+(f.kind==='table'?' column':' · '+f.kind)}); }
     if (!tableSpot) { for (const t of TABLES()) items.push({text:qn(t), k:'table'}); for (const k of KEYWORDS) items.push({text:k, k:'keyword'}); }
   }
-  items = items.filter(i => rank(i.text) < 9).sort((a,b) => rank(a.text) - rank(b.text));
+  items = items.filter(i => rank(i.text) < 9 && (i.k !== 'keyword' || edHelp() === 'full')).sort((a,b) => rank(a.text) - rank(b.text));
   if (dot && !w) items = items.slice(); // show all columns after "alias."
   if (!items.length) return null;
   if (items.length === 1 && items[0].text.toLowerCase() === w) return null;
@@ -4736,11 +5151,13 @@ function setupEditor(){
     cm = CodeMirror.fromTextArea(ta, { mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, indentWithTabs:false, matchBrackets:true, lineWrapping:false, viewportMargin:Infinity,
       extraKeys:{
         'Ctrl-Enter': () => runSQL(), 'Cmd-Enter': () => runSQL(), 'Alt-X': () => runSQL(), 'F5': () => runSQL(), 'Shift-Ctrl-Enter': () => checkSQL(), 'Shift-Cmd-Enter': () => checkSQL(),
-        'Ctrl-Space': ed => ed.showHint({hint:sqlHint, completeSingle:false}),
+        'Ctrl-Space': ed => { if (edHelp() === 'strict') { setStatus('info', 'Suggestions are off: Strict mode (Settings, Editor).'); return; } ed.showHint({hint:sqlHint, completeSingle:false}); },
+        'Shift-Alt-F': () => formatSQL(),
         'Tab': ed => { if (ed.somethingSelected()) ed.indentSelection('add'); else ed.replaceSelection('    '); },
         'Shift-Tab': ed => ed.indentSelection('subtract')
       }});
-    cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input') return; const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
+    if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), onFormat: () => formatSQL() });
+    cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict') return; const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
     cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) document.body.classList.add('typing'); });
     cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) document.body.classList.remove('typing'); }, 150));
@@ -5485,6 +5902,7 @@ window.__sqlLabSky = { get zone(){ return skyS.zone; }, get spots(){ return skyS
 /* ---------- wiring ---------- */
 function wire(){
   $('#runBtn').onclick = runSQL; $('#checkBtn').onclick = checkSQL;
+  $('#fmtBtn').onclick = () => formatSQL();
   $('#resetBtn').onclick = () => { const e = exById(curId); setSQL(wu ? '' : starter(e)); saveDraft(); };
   $('#hintBtn').onclick = () => { const e = exById(curId); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };
   $('#checkHintBtn').onclick = () => { const e = exById(curId); reveal('check', '<strong>Sanity check.</strong> ' + esc(e.check)); };
@@ -5536,7 +5954,7 @@ function wire(){
     const ro = new ResizeObserver(() => { roomLayout(); const w = $('#skyground').clientWidth; if (!w || !skyS.inst || !skyActive()) return;
       const old = skyS.sig, m = skyS.mode, sp = JSON.stringify(skyS.spots); skyLayout(); if (skyS.sig === old || m === 'away') return;
       if (!skyS.inst) skySync(); else if (JSON.stringify(skyS.spots) !== sp) skyMode(m === 'react' || m === 'waking' || !m ? skyBaseMode() : m, true); });
-    for (const e of [$('#skyground'), $('#roomStrip'), $('#resetBtn'), $('#runset'), $('#roomChalk')]) ro.observe(e); }
+    for (const e of [$('#skyground'), $('#roomStrip'), $('#resetBtn'), $('#fmtBtn'), $('#runset'), $('#roomChalk')]) ro.observe(e); }
   $('#askBtn').onclick = () => { const t = $('#ask').value; $('#ask').value=''; askClaude(t); };
   $('#ask').addEventListener('keydown', ev => { if (ev.key==='Enter' && !ev.shiftKey) { ev.preventDefault(); $('#askBtn').click(); } });
   setupEditor(); roamWire();

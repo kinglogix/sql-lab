@@ -414,6 +414,28 @@ li.CodeMirror-hint-active {
 .cm-s-default .cm-variable-2{color:var(--fg)}
 .cm-s-default .cm-bracket{color:var(--muted)}
 .editor-wrap div.CodeMirror span.CodeMirror-matchingbracket{color:var(--pinktext);background:var(--badbg)}
+/* ---------- editor kit: bracket outline + SQL key bar (src/editorkit.js) ---------- */
+.edscope{position:absolute;left:0;top:0;z-index:1;pointer-events:none;overflow:visible}
+.edscope path{fill:currentColor;fill-opacity:.07;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;stroke-opacity:.85}
+:root.lofi .edscope path{filter:url(#lofi-wob)}
+.edscope.t0,.edscope-tag.t0{color:var(--kw)} .edscope.t1,.edscope-tag.t1{color:var(--sky)} .edscope.t2,.edscope-tag.t2{color:var(--num)} .edscope.t3,.edscope-tag.t3{color:var(--pinktext)}
+.edscope-tag{position:absolute;z-index:5;pointer-events:none;font:500 11px/1.2 var(--sans);letter-spacing:.01em;white-space:nowrap;padding:2px 8px;border-radius:999px;background:var(--card);border:1.5px solid currentColor;box-shadow:0 1px 0 var(--shadow)}
+.keybar{position:fixed;left:0;right:0;bottom:var(--kbd,0px);z-index:60;background:color-mix(in srgb,var(--panel) 96%,transparent);border-top:1.5px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+.keybar .kbrow{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));touch-action:pan-x;-webkit-user-select:none;user-select:none}
+.keybar .kbrow::-webkit-scrollbar{display:none}
+.keybar .kk{flex:none;min-width:38px;height:38px;padding:0 11px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);font:500 14px/1 var(--mono);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.keybar .kk.sym{font-size:17px;min-width:40px;padding:0 6px}
+.keybar .kk.word{color:var(--kw);font-weight:600;font-size:13px}
+.keybar .kk.pad{position:sticky;left:0;z-index:2;box-shadow:6px 0 8px -4px var(--panel);min-width:78px;font-family:var(--sans);color:var(--muted);letter-spacing:.06em;touch-action:none;background:var(--panel2)}
+.keybar .kk.fmt{font-family:var(--sans);color:var(--muted)}
+.keybar .kk.on{background:var(--hover);border-color:var(--focus);transform:translateY(1px)}
+.keybar .kbsep{flex:none;width:1.5px;margin:6px 2px;background:var(--line);border-radius:2px}
+:root.lofi .keybar{border-top:none}
+:root.lofi .keybar::before{content:"";position:absolute;left:0;right:0;top:0;height:2.4px;background:var(--ink);opacity:.55;filter:url(#lofi-wob)}
+body.kbar-on .app{padding-bottom:64px}
+@media (max-width:760px){ body.typing .runset{bottom:var(--kbd,0px)} body.kbar-on.typing .keybar{bottom:calc(var(--kbd,0px) + var(--runseth,60px))} }
+@media (pointer:coarse){ :root #roomStrip #roomChalk{display:none!important} }
+@media (prefers-reduced-motion:reduce){ .keybar .kk.on{transform:none} }
 .CodeMirror-hints{font-family:var(--mono);font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px var(--shadow);padding:4px;max-height:16em;z-index:60}
 .CodeMirror-hint{color:var(--fg);padding:4px 10px;border-radius:5px;display:flex;gap:14px;justify-content:space-between;white-space:pre}
 li.CodeMirror-hint-active{background:var(--sky);color:var(--onprimary)}
@@ -957,7 +979,7 @@ main.wu .pager{visibility:hidden}
         <div class="roomdeco" aria-hidden="true"><div data-slot="wall-left"></div><div data-slot="window"></div><div data-slot="wall-right"></div><div data-slot="ledge-left"></div><div data-slot="ledge-right"></div></div>
         <span class="kbd">Alt + X, F5 or Ctrl/⌘ + Enter runs · Ctrl + Space suggests</span>
         <div class="chalk" id="roomChalk" role="note" aria-label="Keyboard shortcuts"><span><b>Alt + X</b> · run</span><span><b>Ctrl + Space</b> · suggest</span><span><b>Ctrl + Enter</b> · run</span><span><b>Shift + Ctrl + Enter</b> · check</span></div>
-        <button class="btn ghost" id="resetBtn" title="Restore the starter text">Clear</button>
+        <button class="btn ghost" id="fmtBtn" title="Tidy the layout: one clause per line (Shift + Alt + F)">Format</button><button class="btn ghost" id="resetBtn" title="Restore the starter text">Clear</button>
         <span class="runset" id="runset"><button class="btn" id="runBtn">Run</button><button class="btn primary" id="checkBtn">Check answer</button></span>
         <div class="skynook" id="skynook"><div class="ground" id="skyground"></div><div class="skybubble" id="skybubble" role="status" aria-live="polite"></div></div>
       </div>
@@ -1021,6 +1043,9 @@ main.wu .pager{visibility:hidden}
 </script>
 <script>
 /*SEASONS*/
+</script>
+<script>
+/*EDKIT*/
 </script>
 <script>
 /*VISUALS*/
@@ -1518,6 +1543,19 @@ function openSettings(){
   g.append(el('span',{class:'lbl'}, 'Let Sky explore the page', el('small',{text:'Now and then she visits a card edge for a minute, then comes back. Never while you type, run a query or warm up.'})), sw('setRoam', 'Let Sky explore the page', roamOn(), v => { store.set('skyRoam', v); roamSync(); }));
   ap.append(g);
   if (window.Seasons) { const box = el('div',{class:'setseason'}); ap.append(box); try { Seasons.renderSettings(box, seasonSettings(), s => { store.set('seasonMode', s.seasonMode); store.set('specialDays', s.specialDays); seasonsSync(); }); } catch (e) {} }
+  // 1b. Editor
+  const ed = sec('setEditor', 'Editor', 'Help with typing, never with deciding: you still write every query yourself.');
+  const eg = el('div',{class:'setgrid'});
+  const segOf = (label, key, def, opts, after) => { const s = el('div',{class:'setseg',role:'group','aria-label':label}); const cur = store.get(key, def);
+    for (const [v, t] of opts) s.append(el('button',{'data-v':v,'aria-pressed':String(cur===v),text:t,onclick:()=>{ store.set(key, v); s.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v===v))); if (after) after(v); }}));
+    return s; };
+  eg.append(el('span',{class:'lbl'}, 'Suggestions', el('small',{text:'Strict: none, like an exam. Names only: table and column names. Full: names and keywords.'})),
+    segOf('Suggestions', 'edHelp', 'names', [['strict','Strict'],['names','Names only'],['full','Full']]));
+  eg.append(el('span',{class:'lbl'}, 'SQL key bar', el('small',{text:'A row of SQL keys and a cursor pad above the phone keyboard. Auto shows it on touch screens.'})),
+    segOf('SQL key bar', 'keyBar', 'auto', [['auto','Auto'],['on','On'],['off','Off']], () => edkit && edkit.refresh()));
+  eg.append(el('span',{class:'lbl'}, 'Typing helpers', el('small',{text:'Closes brackets and quotes for you and capitalizes keywords as you type.'})), sw('setTypeHelp', 'Typing helpers', store.get('typeHelp', true) !== false, v => store.set('typeHelp', v)));
+  eg.append(el('span',{class:'lbl'}, 'Outline bracket groups', el('small',{text:'Put the cursor next to a bracket (or on a CTE name) to see that part of the query outlined.'})), sw('setScope', 'Outline bracket groups', store.get('scopeOutline', true) !== false, v => { store.set('scopeOutline', v); edkit && edkit.refresh(); }));
+  ed.append(eg);
   // 2. Your courses
   const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
   for (const c of (Q.courses||[])) {
@@ -1667,13 +1705,19 @@ function scopeTables(text){
   return found;
 }
 function aliasMap(text){ const map = {}; for (const f of scopeTables(text)) { map[f.table.toLowerCase()] = f; if (f.alias) map[f.alias.toLowerCase()] = f; } return map; }
+const edHelp = () => store.get('edHelp', 'names');
+let edkit = null;
+function formatSQL(){ if (!edkit) return; const changed = edkit.format(); setStatus('info', changed ? 'Formatted: one clause per line. Undo with Ctrl + Z.' : 'Already tidy.'); }
 function sqlHint(ed){
+  if (edHelp() === 'strict') return null;
   const cur = ed.getCursor(); const line = ed.getLine(cur.line); const before = line.slice(0, cur.ch);
   const m = before.match(/(\[[^\]]*|[\w]*)$/); const word = m ? m[1] : ''; const start = cur.ch - word.length;
   const dot = before.slice(0, start).match(/(\[[^\]]+\]|\w+)\.$/);
   const text = ed.getValue(); const w = word.replace(/^\[/,'').toLowerCase();
   const upto = ed.getRange(CodeMirror.Pos(Math.max(0, cur.line-3), 0), CodeMirror.Pos(cur.line, start));
-  if (/\bAS\s+$/i.test(upto) || /\b(?:FROM|JOIN)\s+(?:\w+\.)?(?:\[[^\]]+\]|\w+)\s+$/i.test(upto)) return null;  // naming an alias
+  if (/\bAS\s+$/i.test(upto) || /\b(?:FROM|JOIN)\s+(?:\w+\.)?(?:\[[^\]]+\]|\w+)\s+$/i.test(upto)) { // naming an alias: only Full mode offers keywords here (e.g. WHERE after FROM Orders)
+    if (edHelp() !== 'full' || !w) return null; const ks = KEYWORDS.filter(k => k.toLowerCase().startsWith(w)); if (!ks.length) return null;
+    return { list: ks.map(k => ({ text:k, render:(el)=>{ const a = document.createElement('span'); a.textContent = k; const b = document.createElement('span'); b.className='k'; b.textContent = 'keyword'; el.append(a, b); } })), from: CodeMirror.Pos(cur.line, start), to: CodeMirror.Pos(cur.line, cur.ch) }; }
   const tableSpot = /\b(?:FROM|JOIN)\s+(?:\w+\.)?$/i.test(upto);
   const rank = s => { const x = s.toLowerCase(); return x.startsWith(w) ? 0 : (x.includes(w) ? 1 : 9); };
   let items = [];
@@ -1699,7 +1743,7 @@ function sqlHint(ed){
     else for (const f of scope.slice().sort((a,b) => (a.kind==='table') - (b.kind==='table'))) for (const c of f.cols) { const key = c+'|'+f.table; if (seen.has(key)) continue; seen.add(key); items.push({text:c, k:(f.alias||f.table)+(f.kind==='table'?' column':' · '+f.kind)}); }
     if (!tableSpot) { for (const t of TABLES()) items.push({text:qn(t), k:'table'}); for (const k of KEYWORDS) items.push({text:k, k:'keyword'}); }
   }
-  items = items.filter(i => rank(i.text) < 9).sort((a,b) => rank(a.text) - rank(b.text));
+  items = items.filter(i => rank(i.text) < 9 && (i.k !== 'keyword' || edHelp() === 'full')).sort((a,b) => rank(a.text) - rank(b.text));
   if (dot && !w) items = items.slice(); // show all columns after "alias."
   if (!items.length) return null;
   if (items.length === 1 && items[0].text.toLowerCase() === w) return null;
@@ -1712,11 +1756,13 @@ function setupEditor(){
     cm = CodeMirror.fromTextArea(ta, { mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, indentWithTabs:false, matchBrackets:true, lineWrapping:false, viewportMargin:Infinity,
       extraKeys:{
         'Ctrl-Enter': () => runSQL(), 'Cmd-Enter': () => runSQL(), 'Alt-X': () => runSQL(), 'F5': () => runSQL(), 'Shift-Ctrl-Enter': () => checkSQL(), 'Shift-Cmd-Enter': () => checkSQL(),
-        'Ctrl-Space': ed => ed.showHint({hint:sqlHint, completeSingle:false}),
+        'Ctrl-Space': ed => { if (edHelp() === 'strict') { setStatus('info', 'Suggestions are off: Strict mode (Settings, Editor).'); return; } ed.showHint({hint:sqlHint, completeSingle:false}); },
+        'Shift-Alt-F': () => formatSQL(),
         'Tab': ed => { if (ed.somethingSelected()) ed.indentSelection('add'); else ed.replaceSelection('    '); },
         'Shift-Tab': ed => ed.indentSelection('subtract')
       }});
-    cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input') return; const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
+    if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), onFormat: () => formatSQL() });
+    cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict') return; const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
     cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) document.body.classList.add('typing'); });
     cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) document.body.classList.remove('typing'); }, 150));
@@ -2461,6 +2507,7 @@ window.__sqlLabSky = { get zone(){ return skyS.zone; }, get spots(){ return skyS
 /* ---------- wiring ---------- */
 function wire(){
   $('#runBtn').onclick = runSQL; $('#checkBtn').onclick = checkSQL;
+  $('#fmtBtn').onclick = () => formatSQL();
   $('#resetBtn').onclick = () => { const e = exById(curId); setSQL(wu ? '' : starter(e)); saveDraft(); };
   $('#hintBtn').onclick = () => { const e = exById(curId); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };
   $('#checkHintBtn').onclick = () => { const e = exById(curId); reveal('check', '<strong>Sanity check.</strong> ' + esc(e.check)); };
@@ -2512,7 +2559,7 @@ function wire(){
     const ro = new ResizeObserver(() => { roomLayout(); const w = $('#skyground').clientWidth; if (!w || !skyS.inst || !skyActive()) return;
       const old = skyS.sig, m = skyS.mode, sp = JSON.stringify(skyS.spots); skyLayout(); if (skyS.sig === old || m === 'away') return;
       if (!skyS.inst) skySync(); else if (JSON.stringify(skyS.spots) !== sp) skyMode(m === 'react' || m === 'waking' || !m ? skyBaseMode() : m, true); });
-    for (const e of [$('#skyground'), $('#roomStrip'), $('#resetBtn'), $('#runset'), $('#roomChalk')]) ro.observe(e); }
+    for (const e of [$('#skyground'), $('#roomStrip'), $('#resetBtn'), $('#fmtBtn'), $('#runset'), $('#roomChalk')]) ro.observe(e); }
   $('#askBtn').onclick = () => { const t = $('#ask').value; $('#ask').value=''; askClaude(t); };
   $('#ask').addEventListener('keydown', ev => { if (ev.key==='Enter' && !ev.shiftKey) { ev.preventDefault(); $('#askBtn').click(); } });
   setupEditor(); roamWire();

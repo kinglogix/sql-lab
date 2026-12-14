@@ -14,14 +14,15 @@ eng = (root/'site/engine.js').read_text()
 css = lofi.read_text()
 sky = (root/'src/sky.js').read_text()
 seasons = (root/'src/seasons.js').read_text()
+edkit = (root/'src/editorkit.js').read_text()
 vis = (root/'src/visuals.js').read_text()
 ljs = (root/'src/learn.js').read_text()
 lcss = (root/'src/learn.css').read_text()
-for ph in ('/*ENGINE*/', '/*LOFI*/', '/*SKY*/', '/*SEASONS*/', '/*VISUALS*/', '/*LEARNJS*/', '/*LEARNCSS*/'):
+for ph in ('/*ENGINE*/', '/*LOFI*/', '/*SKY*/', '/*SEASONS*/', '/*EDKIT*/', '/*VISUALS*/', '/*LEARNJS*/', '/*LEARNCSS*/'):
     assert s.count(ph) == 1, ph + ' placeholder missing'
 assert '</script' not in (sky + vis + ljs).lower() and '</style' not in (css + lcss).lower()
 # plain str.replace with a function-free replacement: no backslash processing of the inlined sources
-s = (s.replace('/*LOFI*/', css).replace('/*LEARNCSS*/', lcss).replace('/*SKY*/', sky).replace('/*SEASONS*/', seasons).replace('/*VISUALS*/', vis)
+s = (s.replace('/*LOFI*/', css).replace('/*LEARNCSS*/', lcss).replace('/*SKY*/', sky).replace('/*SEASONS*/', seasons).replace('/*EDKIT*/', edkit).replace('/*VISUALS*/', vis)
       .replace('/*LEARNJS*/', ljs).replace('/*ENGINE*/', eng))
 out = '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' + s
 (root/'site/index.html').write_text(out)
