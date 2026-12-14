@@ -424,7 +424,7 @@ body.edtouch main{padding-bottom:45vh}
 :root.lofi .edscope path{filter:url(#lofi-wob)}
 .edscope.t0,.edscope-tag.t0{color:var(--kw)} .edscope.t1,.edscope-tag.t1{color:var(--sky)} .edscope.t2,.edscope-tag.t2{color:var(--num)} .edscope.t3,.edscope-tag.t3{color:var(--pinktext)}
 .edscope-tag{position:absolute;z-index:5;pointer-events:none;font:500 11px/1.2 var(--sans);letter-spacing:.01em;white-space:nowrap;padding:2px 8px;border-radius:999px;background:var(--card);border:1.5px solid currentColor;box-shadow:0 1px 0 var(--shadow)}
-.keybar{position:relative;z-index:4;background:var(--panel);border-bottom:1.5px solid var(--line);display:flex;flex-direction:column;gap:6px;padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+.keybar{position:relative;z-index:4;background:var(--panel);border-top:1.5px solid var(--line);display:flex;flex-direction:column;gap:6px;padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
 .keybar .kbkeys{display:flex;align-items:center;gap:6px;padding-left:max(10px,env(safe-area-inset-left,0px))}
 .keybar .kbsug{display:flex;align-items:center;gap:6px;min-height:34px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;padding:0 max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));-webkit-user-select:none;user-select:none}
 .keybar .kbsug::-webkit-scrollbar{display:none}
@@ -439,8 +439,10 @@ body.edtouch main{padding-bottom:45vh}
 .kbpop{position:fixed;z-index:91;pointer-events:none;color:var(--kw);animation:kbpop .5s ease-out forwards}
 :root.lofi .kbpop{filter:url(#lofi-wob)}
 @keyframes kbpop{from{transform:scale(.35);opacity:1}to{transform:scale(1.25);opacity:0}}
-.keybar .kbrow{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 max(10px,env(safe-area-inset-right,0px)) 0 8px;border-left:1.5px solid var(--line);touch-action:pan-x;-webkit-user-select:none;user-select:none}
+.keybar .kbrow{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 max(10px,env(safe-area-inset-right,0px)) 0 8px;touch-action:pan-x;-webkit-user-select:none;user-select:none}
 .keybar .kbrow::-webkit-scrollbar{display:none}
+.keybar .kbkeys.syms .kbrow{border-left:1.5px solid var(--line)}
+.keybar .kbkeys.words .kbrow{padding-left:0}
 .keybar .kk{flex:none;min-width:38px;height:38px;padding:0 11px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);font:500 14px/1 var(--mono);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .keybar .kk.sym{font-size:17px;min-width:40px;padding:0 6px}
 .keybar .kk.word{color:var(--kw);font-weight:600;font-size:13px}
@@ -448,8 +450,8 @@ body.edtouch main{padding-bottom:45vh}
 .keybar .kk.fmt{font-family:var(--sans);color:var(--muted)}
 .keybar .kk.on{background:var(--hover);border-color:var(--focus);transform:translateY(1px)}
 .keybar .kbsep{flex:none;width:1.5px;margin:6px 2px;background:var(--line);border-radius:2px}
-:root.lofi .keybar{border-bottom:none}
-:root.lofi .keybar::before{content:"";position:absolute;left:0;right:0;bottom:0;height:2.4px;background:var(--ink);opacity:.55;filter:url(#lofi-wob)}
+:root.lofi .keybar{border-top:none}
+:root.lofi .keybar::before{content:"";position:absolute;left:0;right:0;top:0;height:2.4px;background:var(--ink);opacity:.55;filter:url(#lofi-wob)}
 
 @media (max-width:760px){ body.typing .runset{bottom:var(--kbd,0px)} }
 @media (pointer:coarse){ :root #roomStrip #roomChalk{display:none!important} }
@@ -1668,7 +1670,7 @@ function fitEditor(){
   if (!cm || !cm.getWrapperElement().offsetParent) return; const lh = cm.defaultTextHeight(), pad = 26;
   const min = Math.round(8 * lh + pad), max = Math.max(min, Math.round(innerHeight * .6));
   let h = Math.min(max, Math.max(min, Math.ceil(cm.getDoc().height + pad + 2)));
-  if (document.body.classList.contains('typing') && matchMedia('(pointer:coarse)').matches) h = Math.min(h, Math.max(Math.round(5 * lh + pad), Math.round(innerHeight * .3))); // leave room for the keyboard
+  if (document.body.classList.contains('typing') && matchMedia('(pointer:coarse)').matches) h = Math.min(h, Math.max(Math.round(4.5 * lh + pad), Math.round(innerHeight * .2))); // leave room for the key bar + keyboard
   if (cm.getWrapperElement().offsetHeight !== h) cm.setSize(null, h);
 }
 const KEYWORDS = ['SELECT','FROM','WHERE','GROUP BY','ORDER BY','HAVING','JOIN','LEFT JOIN','INNER JOIN','FULL OUTER JOIN','CROSS JOIN','ON','AND','OR','NOT','IN','EXISTS','BETWEEN','LIKE','IS NULL','IS NOT NULL','AS','DISTINCT','TOP','WITH','CASE','WHEN','THEN','ELSE','END','UNION','UNION ALL','DESC','ASC','OVER','PARTITION BY','COUNT','SUM','AVG','MIN','MAX','ROUND','NULLIF','ISNULL','COALESCE','CAST','YEAR','MONTH','DAY','DATEDIFF','DATEADD','EOMONTH','ROW_NUMBER','RANK','DENSE_RANK','LAG','LEAD'];
@@ -1829,7 +1831,7 @@ function setupEditor(){
         'Shift-Tab': ed => ed.indentSelection('subtract')
       }});
     if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), onFormat: () => formatSQL(), suggest: ed => sqlHint(ed), suggestOn: () => edHelp() !== 'strict', inline: () => true });
-    if (edkit) { $('#roomStrip').after(edkit.bar); edkit.refresh(); } // docked under the room strip: always above the phone keyboard
+    if (edkit) { cm.getWrapperElement().after(edkit.bar); edkit.refresh(); } // docked under the code (flick up into it); the editor shortens while typing so the bar stays above the keyboard
     cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (edkit && edkit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
     cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) { document.body.classList.add('typing'); fitEditor(); } if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(editorToTop, 60); } });

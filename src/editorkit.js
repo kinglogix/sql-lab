@@ -244,15 +244,17 @@ function attach(cm, o){
   // Tap a key or chip to insert it, or flick it up into the editor.
   const bar = doc.createElement('div'); bar.className = 'keybar'; bar.id = 'keybar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'SQL keys'); bar.hidden = true;
   const sugRow = doc.createElement('div'); sugRow.className = 'kbsug'; sugRow.setAttribute('aria-label', 'Suggestions');
-  const keysLine = doc.createElement('div'); keysLine.className = 'kbkeys';
-  const row = doc.createElement('div'); row.className = 'kbrow'; keysLine.append(row); bar.append(sugRow, keysLine);
-  const mk = (label, cls, title) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + (cls || ''); b.textContent = label; if (title) b.setAttribute('aria-label', title); row.append(b); return b; };
+  // two rows, fixed order: keywords on top (nearest the code), cursor pad + symbols + Format below
+  const wordsLine = doc.createElement('div'); wordsLine.className = 'kbkeys words';
+  const wordsRow = doc.createElement('div'); wordsRow.className = 'kbrow'; wordsLine.append(wordsRow);
+  const keysLine = doc.createElement('div'); keysLine.className = 'kbkeys syms';
+  const row = doc.createElement('div'); row.className = 'kbrow'; keysLine.append(row); bar.append(sugRow, wordsLine, keysLine);
+  const mk = (label, cls, title, into) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + (cls || ''); b.textContent = label; if (title) b.setAttribute('aria-label', title); (into || row).append(b); return b; };
   const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad'); keysLine.insertBefore(pad, row);
-  const sep = () => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); row.append(s); };
-  // fixed order: the everyday clause words first, then symbols, then the rest
-  BAR_LEAD.forEach(w => mk(w, 'word'));
-  sep(); BAR_SYMBOLS.forEach(s => mk(s, 'sym', s === "'" ? 'quote' : null));
-  sep(); BAR_WORDS.filter(w => !BAR_LEAD.includes(w)).forEach(w => mk(w, 'word'));
+  const sep = into => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); (into || row).append(s); };
+  BAR_LEAD.forEach(w => mk(w, 'word', null, wordsRow));
+  sep(wordsRow); BAR_WORDS.filter(w => !BAR_LEAD.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
+  BAR_SYMBOLS.forEach(s => mk(s, 'sym', s === "'" ? 'quote' : null));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const insertWord = w => {
     cm.focus(); const cur = cm.getCursor(); const line = cm.getLine(cur.line); const before = line.slice(0, cur.ch);
