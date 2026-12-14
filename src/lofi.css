@@ -164,6 +164,12 @@
 .hroom .spot .sky{pointer-events:auto}
 .hroom .clip{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
 .hroom .sky{--sky-zz:var(--sky-zz)}
+/* home band decoration slots (empty; filled by the seasons module), in hero coordinates: see src/ROOM_SLOTS.md */
+.hroom .stage>[data-slot]{position:absolute;pointer-events:none}
+.hroom [data-slot=band-corner]{left:0;top:18px;width:64px;height:116px}
+.hroom [data-slot=band-shelf]{left:70px;top:56px;width:280px;height:53px}
+.hroom [data-slot=band-window]{left:472px;top:32px;width:176px;height:92px}
+.hroom [data-slot=band-floor]{left:0;top:140px;width:1120px;height:30px}
 
 /* ==========================================================================
    Sky's nook: a little cozy corner at the right end of the editor toolbar.
@@ -194,6 +200,46 @@
 .sky-rm .sky.is-curious[data-state=idle] .p-sit .head{animation:none;transform:rotate(-9deg)}
 :root.sky-hidden :is(.skynook,.hroom .spot){display:none}
 
+/* ==========================================================================
+   Room strip (lofi only): the whole editor toolbar is one continuous little room.
+   Wall + string lights across the full width, a wooden ledge along the bottom,
+   the buttons standing on it at the right, a chalkboard of shortcuts at the
+   left, and Sky's nook stretched to a click-through layer over the whole strip
+   so she can wander between bed, plant and bowls (walk zones avoid the buttons
+   and the chalkboard; see roomZones() in app.html). Classic keeps the plain
+   toolbar. Decoration slots for the seasons module: src/ROOM_SLOTS.md.
+   ========================================================================== */
+.roomdeco,.chalk{display:none}
+:root.lofi #roomStrip{--nh:72px;--fl:10px;position:relative;min-height:var(--nh);align-items:flex-end;gap:8px;
+  padding:16px 14px calc(var(--fl) + 3px);border-bottom:0;
+  background:var(--desklights) 0 -2px/auto 15px repeat-x,
+    linear-gradient(180deg,var(--deskwall) 0 calc(100% - var(--fl)),var(--deskink) 0 calc(100% - var(--fl) + 1.5px),var(--desktop) 0 calc(100% - var(--fl) * .45),var(--deskfront) 0)}
+:root.lofi-night #roomStrip{background:var(--desklights) 0 -2px/auto 15px repeat-x,
+    radial-gradient(60% 140% at 22% -10%,rgba(255,196,120,.13),transparent 70%),
+    linear-gradient(180deg,var(--deskwall) 0 calc(100% - var(--fl)),var(--deskink) 0 calc(100% - var(--fl) + 1.5px),var(--desktop) 0 calc(100% - var(--fl) * .45),var(--deskfront) 0)}
+:root.lofi #roomStrip>.kbd{display:none}
+:root.lofi #roomStrip #resetBtn{margin-left:auto}
+:root.lofi #roomStrip #resetBtn{position:relative;z-index:3}
+@media (min-width:761px){ :root.lofi #roomStrip .runset{position:relative;z-index:3} }
+:root.lofi #roomStrip .skynook{position:absolute;inset:0;margin:0;border:0;border-radius:inherit;background:none;z-index:2;pointer-events:none}
+:root.lofi #roomStrip .skynook .sky{pointer-events:auto}
+/* decoration slots: empty by default, positioned (wall-* / window by roomLayout(), ledge-* here) */
+:root.lofi #roomStrip .roomdeco{display:block;position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit}
+.roomdeco>[data-slot]{position:absolute}
+.roomdeco>[data-slot^=wall],.roomdeco>[data-slot=window]{top:13px;height:26px}
+.roomdeco>[data-slot=ledge-left]{left:0;right:50%;bottom:0;height:var(--fl)}
+.roomdeco>[data-slot=ledge-right]{left:50%;right:0;bottom:0;height:var(--fl)}
+/* chalkboard of shortcuts, standing on the ledge at the left */
+:root.lofi #roomStrip .chalk{display:grid;grid-template-columns:auto auto;gap:1px 16px;position:absolute;left:14px;bottom:calc(var(--fl) - 1px);z-index:1;
+  padding:4px 11px 5px;border-radius:6px;background:#34463d;border:2.5px solid #9a6a45;box-shadow:inset 0 0 0 1px rgba(0,0,0,.22),0 1.5px 0 color-mix(in srgb,var(--deskink) 70%,transparent);
+  font:500 12.5px/16px var(--round);color:#f3ead6;white-space:nowrap;transform:rotate(-1deg);transform-origin:50% 100%}
+:root.lofi #roomStrip .chalk b{font-weight:600;color:#fff6dd}
+:root.lofi #roomStrip .chalk span{color:#e6d6ae}
+:root.lofi-night #roomStrip .chalk{background:#28362f;border-color:#6e4a35;box-shadow:inset 0 0 0 1px rgba(0,0,0,.3),0 2px 0 var(--deskink),0 0 18px -4px rgba(255,196,120,.35)}
+/* narrower strips: the chalkboard stacks to one column of the two most useful lines */
+@container roomstrip (max-width:760px){ :root.lofi #roomStrip .chalk{grid-template-columns:auto} :root.lofi #roomStrip .chalk span:nth-child(n+3){display:none} }
+:root.lofi #roomStrip{container:roomstrip/inline-size}
+
 /* ---------- theme control ---------- */
 #themeBtn .ti{display:none}
 :root[data-themepref=auto] #themeBtn .ti-auto,:root[data-themepref=day] #themeBtn .ti-day,:root[data-themepref=night] #themeBtn .ti-night{display:block}
@@ -219,6 +265,9 @@
   :root.lofi .qcard{padding:16px}
   :root.lofi .hroom{flex:none;width:100%;height:90px;--hs:.5294;border-radius:18px}
   .skynook{flex:1 1 auto;margin-left:6px}
+  :root.lofi #roomStrip{--nh:54px;--fl:8px;padding:6px 12px calc(var(--fl) + 2px)}
+  :root.lofi #roomStrip #resetBtn{margin-left:0}
+  :root.lofi #roomStrip .chalk{display:none}
   .skybubble{max-width:190px}
 }
-@media print{ .skynook,.hroom{display:none!important} }
+@media print{ .skynook,.hroom,.roomdeco,.chalk{display:none!important} }

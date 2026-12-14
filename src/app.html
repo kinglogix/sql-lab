@@ -953,8 +953,10 @@ main.wu .pager{visibility:hidden}
     <section class="qcard lwu" id="lwu" aria-label="Warm-up from a lesson" hidden></section>
 
     <div class="editor-wrap">
-      <div class="edbar">
+      <div class="edbar" id="roomStrip">
+        <div class="roomdeco" aria-hidden="true"><div data-slot="wall-left"></div><div data-slot="window"></div><div data-slot="wall-right"></div><div data-slot="ledge-left"></div><div data-slot="ledge-right"></div></div>
         <span class="kbd">Alt + X, F5 or Ctrl/⌘ + Enter runs · Ctrl + Space suggests</span>
+        <div class="chalk" id="roomChalk" role="note" aria-label="Keyboard shortcuts"><span><b>Alt + X</b> · run</span><span><b>Ctrl + Space</b> · suggest</span><span><b>Ctrl + Enter</b> · run</span><span><b>Shift + Ctrl + Enter</b> · check</span></div>
         <button class="btn ghost" id="resetBtn" title="Restore the starter text">Clear</button>
         <span class="runset" id="runset"><button class="btn" id="runBtn">Run</button><button class="btn primary" id="checkBtn">Check answer</button></span>
         <div class="skynook" id="skynook"><div class="ground" id="skyground"></div><div class="skybubble" id="skybubble" role="status" aria-live="polite"></div></div>
@@ -1884,7 +1886,7 @@ function syncThemeBtn(){
 }
 
 /* ---------- Sky, the corgi companion ---------- */
-// store: 'skyShow' (default true), 'skyTalk' speech bubbles (default true). She lives in a nook at the right end of the editor toolbar.
+// store: 'skyShow' (default true), 'skyTalk' speech bubbles (default true). She lives in the editor toolbar: the whole room strip in lofi, a nook at its right end in Classic.
 const SKY_LINES = {
   pass: ['Nice query!', 'Spot on!', 'Those rows look right to me!', 'Tidy SQL!', 'You got it!', 'Woof! That matches.'],
   wupass: ['Remembered it!', 'From memory, too!', 'Warm-up win!'],
@@ -1895,7 +1897,7 @@ const SKY_LINES = {
   aww: ['We\'ll get it!', 'Try again?', 'So close, maybe?', 'Peek at Expected?'],
   help: ['Want a hint?', 'Want a hint? No shame in it.', 'Peek at Expected output together?']
 };
-const SKY_WANDER = [{do:'idle', t:9}, {go:'food'}, {do:'eat', t:5}, {go:'water'}, {do:'drink', t:4}, {do:'idle', t:7}, {go:'bed'}, {do:'sleep', t:14}, {do:'idle', t:4}];
+const SKY_WANDER = [{do:'idle', t:9}, {go:'plant'}, {do:'idle', t:5}, {go:'food'}, {do:'eat', t:5}, {go:'water'}, {do:'drink', t:4}, {do:'idle', t:7}, {go:'bed'}, {do:'sleep', t:14}, {do:'idle', t:4}];
 const skyS = {inst:null, home:null, homeSpot:null, mode:null, spots:null, gw:0, k:.66, idleMs:180000, idleT:0, bubT:0, resumeT:0, last:{}, ro:null};
 const skyShow = () => store.get('skyShow', true) !== false, skyTalk = () => store.get('skyTalk', true) !== false;
 const skyRM = () => !!(window.Sky && Sky.isReducedMotion());
@@ -1913,19 +1915,65 @@ function passLine(){
 }
 function skyLine(kind){ const a = SKY_LINES[kind]; let i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === skyS.last[kind]) i = (i + 1) % a.length; skyS.last[kind] = i; return a[i]; }
 function skyActive(){ return !!window.createSky && skyShow() && view === 'practice'; }
+/* ---------- the room strip ----------
+   In lofi the whole editor toolbar is one little room: wall + string lights, a chalkboard of shortcuts, a wooden ledge, and the
+   buttons standing on it. Sky walks only on the free stretches of ledge (walk zones = the strip minus every button, the
+   chalkboard and the hint text, padded), recomputed whenever the strip or a button changes size. Classic keeps the plain
+   toolbar with her nook at the right end (the same zone logic then simply yields the nook). Decoration slots: src/ROOM_SLOTS.md. */
+// Mac: the chalkboard says ⌘ for the Enter shortcuts (Ctrl + Space stays Ctrl, as in the editor's keymap)
+if (/Mac|iPhone|iPad/.test(navigator.platform || '')) document.querySelectorAll('#roomChalk b').forEach(b => { if (/Enter/.test(b.textContent)) b.textContent = b.textContent.replace('Ctrl', '⌘'); });
+function roomZones(){
+  const st = $('#roomStrip'); if (!st) return null; const sr = st.getBoundingClientRect(); if (!sr.width) return null;
+  const fixed = getComputedStyle($('#runset')).position === 'fixed', pad = 8, iv = [];
+  for (const e of st.querySelectorAll('button, .chalk, .kbd')) {
+    if (e.closest('.skynook') || !e.offsetParent || (fixed && e.closest('#runset'))) continue;
+    const r = e.getBoundingClientRect(); if (!r.width) continue;
+    iv.push({a: r.left - sr.left - pad, b: r.right - sr.left + pad, btn: e.tagName === 'BUTTON'});
+  }
+  iv.sort((p, q) => p.a - q.a);
+  const edge = SQLTheme.classic() ? 0 : 10, free = []; let x = edge; // lofi: keep off the rounded corners too
+  for (const v of iv) { if (v.a > x) free.push([x, v.a]); x = Math.max(x, v.b); }
+  if (x < sr.width - edge) free.push([x, sr.width - edge]);
+  return {sr, iv, free};
+}
+function roomLayout(){
+  const Z = roomZones(); if (!Z) return null;
+  const [a, b] = Z.free.reduce((m, f) => f[1] - f[0] > m[1] - m[0] ? f : m, [0, 0]), t = (b - a) / 3;
+  const put = (n, l, w) => { const d = document.querySelector(`#roomStrip [data-slot="${n}"]`); if (d) { d.style.left = Math.round(l) + 'px'; d.style.width = Math.max(0, Math.round(w)) + 'px'; } };
+  put('wall-left', a, t); put('window', a + t, t); put('wall-right', a + 2 * t, t);
+  return Z;
+}
 function skyLayout(){
   const g = $('#skyground'); const gw = g.clientWidth; if (!gw) return false;
-  const size = 46, k = size / 100;
+  const size = phone() && !SQLTheme.classic() ? 40 : 46, k = size / 100; // compact on the phone's shorter strip
   if (skyS.inst && skyS.inst.size !== size) { skyS.inst.destroy(); skyS.inst = null; }
   skyS.gw = gw; skyS.k = k;
   g.querySelectorAll('.prop').forEach(p => p.remove());
-  // bed on the left, bowls on the right, a little plant in the corner when there's room
-  const bedW = 150 * k, bedX = 6 + bedW / 2, roomy = gw >= 210;
-  const waterX = gw - 16 * k - (roomy ? 30 : 8), foodX = waterX - 24;
+  // her walk zone: the widest free stretch of ledge inside her ground
+  const Z = roomLayout(), gl = Z ? g.getBoundingClientRect().left - Z.sr.left : 0;
+  let z0 = 0, z1 = gw, best = 0;
+  if (Z) for (const [fa, fb] of Z.free) { const p = Math.max(0, fa - gl), q = Math.min(gw, fb - gl); if (q - p > best) { best = q - p; z0 = p; z1 = q; } }
+  if (best < 120) { z0 = 0; z1 = gw; }
+  const zw = z1 - z0, btnR = !!Z && Z.iv.some(v => v.btn && v.a - gl >= z1 - 1);
+  skyS.zone = [z0, z1];
   const place = (name, x, z, b) => { const d = el('div',{class:'prop'}); d.innerHTML = Sky.prop(name, k); d.style.left = x + 'px'; d.style.bottom = (b || 0) + 'px'; d.style.zIndex = z || 0; g.append(d); return d; };
+  const bedW = 150 * k, plantW = 44 * k; let bedX, foodX, waterX, plantSpot;
+  if (btnR) { // lofi desk: bed by the chalkboard, open ledge in the middle, plant + bowls by the buttons (where the treats come from)
+    bedX = z0 + bedW / 2 + 4; waterX = z1 - 16 * k - 6; foodX = waterX - 24;
+    const px = foodX - 16 * k - 58 - plantW;
+    if (zw >= 300 && px - 30 > bedX + bedW / 2) { place('plant', px, 0); plantSpot = px - 20; } // she sniffs it from the left
+    else plantSpot = (bedX + foodX) / 2;
+  } else { // phone / Classic nook: bed on the left, bowls on the right, a little plant in the corner when there's room
+    const roomy = zw >= 210; bedX = z0 + 6 + bedW / 2;
+    waterX = z1 - 16 * k - (roomy ? 30 : 8); foodX = waterX - 24;
+    if (roomy) place('plant', z1 - plantW - 4, 0);
+    plantSpot = (bedX + foodX) / 2;
+  }
   place('bed', bedX - bedW / 2, 0); place('food', foodX - 16 * k, 2); place('water', waterX - 16 * k, 2);
-  if (roomy) place('plant', gw - 44 * k - 4, 0);
-  skyS.spots = {bed: bedX, food: foodX, water: waterX}; skyS.attendX = Math.min(bedX + bedW / 2 + 22, gw * .45);
+  skyS.spots = {bed: bedX, food: foodX, water: waterX, plant: plantSpot}; skyS.attendX = Math.min(bedX + bedW / 2 + 22, z0 + zw * .45);
+  skyS.sig = [gw, Math.round(z0), Math.round(z1)].join();
+  // the strip changed under her (resize, a button grew): if she now stands outside her zone, she pops back in rather than walk behind a button
+  const si = skyS.inst, hw = 56 * k; if (si && !si.el.classList.contains('roam-away') && (si.x < z0 + hw || si.x > z1 - hw)) si.setX(Math.max(z0 + hw, Math.min(z1 - hw, si.x)));
   return true;
 }
 function skyBuild(){
@@ -1991,7 +2039,8 @@ function skyTreatGo(n){
   const vis = r => r.width > 0 && r.bottom > 4 && r.top < innerHeight - 4 && r.right > 0 && r.left < innerWidth;
   const b = btn && btn.getBoundingClientRect(), nk = $('#skynook').getBoundingClientRect();
   if (skyRM() || SQLTheme.classic() || document.hidden || !b || !vis(b) || !vis(nk)) { s.munch(n > 1 ? 5 : 3); return; }
-  const flight = 700; s.catchTreat(flight);
+  // she may be across the room strip: a longer throw gets a little more air time (and still lands in her mouth)
+  const m = s.mouthPoint(), far = Math.hypot(m.x - (b.left + b.width / 2), m.y - b.top), flight = Math.round(Math.min(1200, 700 + Math.max(0, far - 250) * .9)); s.catchTreat(flight);
   for (let i = 0; i < n; i++) setTimeout(() => skyToss(b, i, flight), i * 380);
 }
 function skyToss(b, i, flight){
@@ -2012,12 +2061,12 @@ document.addEventListener('visibilitychange', () => skyFly.forEach(a => document
 function skyBubble(text){
   const b = $('#skybubble'), s = skyS.inst; if (!b || !s || !skyTalk() || !skyActive() || (roam.out && roam.where === 'practice')) return;
   clearTimeout(skyS.bubT); b.classList.remove('on', 'l', 'r'); b.textContent = text; b.style.maxWidth = '';
-  const gw = skyS.gw, x = s.x, half = 52 * skyS.k + 4, cap = 190;
-  const availR = gw - (x + half) - 6, availL = x - half - 6; const right = availR >= Math.min(cap, 140) || availR >= availL;
+  const [z0, gw] = skyS.zone || [0, skyS.gw], x = s.x, half = 52 * skyS.k + 4, cap = 190; // stays inside her walk zone: never over a button or the chalkboard
+  const availR = gw - (x + half) - 6, availL = x - half - 6 - z0; const right = availR >= Math.min(cap, 140) || availR >= availL;
   const w = Math.max(100, Math.min(cap, right ? availR : availL)); b.style.maxWidth = w + 'px';
   const bw = Math.min(b.offsetWidth, w);
-  const left = right ? Math.min(x + half, gw - bw - 6) : Math.max(6, x - half - bw);
-  b.style.left = Math.max(6, left) + 'px'; b.classList.add(right ? 'l' : 'r');
+  const left = right ? Math.min(x + half, gw - bw - 6) : Math.max(z0 + 6, x - half - bw);
+  b.style.left = Math.max(z0 + 6, left) + 'px'; b.classList.add(right ? 'l' : 'r');
   void b.offsetWidth; b.classList.add('on');
   skyS.bubT = setTimeout(skyBubbleHide, 4000);
 }
@@ -2027,6 +2076,8 @@ function skyThemeChanged(){ homeSkyPose(); roamSync(); if (roam.out && roam.perc
 function homeRoom(){
   if (!skyS.room) {
     const r = el('div',{class:'hroom'}); const clip = el('div',{class:'clip'}); const stage = el('div',{class:'stage'}); const spot = el('div',{class:'spot'});
+    r.id = 'homeBand'; // decoration slots for the seasons module, in the hero art's own 1120x170 coordinates (src/ROOM_SLOTS.md)
+    for (const n of ['band-corner', 'band-shelf', 'band-window', 'band-floor']) stage.append(el('div',{'data-slot': n, 'aria-hidden': 'true'}));
     stage.append(spot); clip.append(stage); r.append(clip); skyS.room = r; skyS.homeSpot = spot;
   }
   return skyS.room;
@@ -2071,15 +2122,15 @@ const roamDim = st => roam.dims[st === 'celebrate' ? 'idle' : st] || roam.dims.i
 /* her box at feet (x,y), scale s, minus whatever a clip hides; null if fully hidden */
 function roamBoxAt(st, x, y, s, clip, head){
   const d = roamDim(st); let l = x - d.w * s / 2, r = x + d.w * s / 2, t = y - d.h * s - (head || 0), b = y;
-  if (clip) { if (clip.below != null) b = Math.min(b, clip.below); if (clip.above != null) t = Math.max(t, clip.above); if (clip.right != null) r = Math.min(r, clip.right); }
+  if (clip) { if (clip.below != null) b = Math.min(b, clip.below); if (clip.above != null) t = Math.max(t, clip.above); if (clip.right != null) r = Math.min(r, clip.right); if (clip.left != null) l = Math.max(l, clip.left); }
   return r - l < 1 || b - t < 1 ? null : {l, t, r, b};
 }
 function roamPlace(x, y){
   roam.x = x; roam.y = y; const s = roam.s, c = roam.clip, car = roam.car;
   car.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s})`;
   if (!c) { car.style.clipPath = ''; return; }
-  const big = -4000, t = c.above != null ? (c.above - y) / s : big, b = c.below != null ? (y - c.below) / s : big, r = c.right != null ? (x - c.right) / s : big;
-  car.style.clipPath = `inset(${t.toFixed(1)}px ${r.toFixed(1)}px ${b.toFixed(1)}px ${big}px)`;
+  const big = -4000, t = c.above != null ? (c.above - y) / s : big, b = c.below != null ? (y - c.below) / s : big, r = c.right != null ? (x - c.right) / s : big, l = c.left != null ? (c.left - x) / s : big;
+  car.style.clipPath = `inset(${t.toFixed(1)}px ${r.toFixed(1)}px ${b.toFixed(1)}px ${l.toFixed(1)}px)`;
 }
 function roamFace(d){ if (d) { roam.face = d < 0 ? -1 : 1; roam.inst.setFacing(roam.face); } }
 /* what she must never cover: text, code, buttons, inputs, results */
@@ -2269,20 +2320,25 @@ function planPeek(){
     {k:'move', x: xp, y: Q.top + d.h - show, dur: 1.1, ease:'out'}, {k:'stay', p:P, dur: roamStay(20, 45)}];
 }
 // 3. curled up at the end of the lesson rail (only when its end is on screen): out the nook's side door, in from the left
+function roomDoor(E){
+  const ch = $('#roomChalk'), c = ch && ch.offsetParent && rectOf(ch), f = skyS.inst && nookFeet();
+  return c && f && f.x > c.right ? {left: c.right - 2} : {right: E.right - 3};
+}
 function planRail(){
   const rl = $('#rail'), R = rectOf(rl), E = rectOf($('.editor-wrap')); if (!R || !E || getComputedStyle(rl).position === 'fixed' || R.width < 160) return roam.skip = 'lesson rail hidden', null;
   const floor = R.top - rl.scrollTop + rl.scrollHeight - 12;
   if (floor > R.bottom - 2 || floor < R.top + 80) return roam.skip = 'end of the lesson rail not on screen', null;
   const f = nookFeet(), avoid = roamAvoid(), dW = roamDim('walk'), xp = R.left + R.width * .4;
   const bc = roamBoxAt('sleep', xp, floor, 1); if (roamHits(bc, avoid) || roamCovered(bc, rl)) return roam.skip = 'no room at the end of the rail', null;
-  const door = {right: E.right - 3}, out = [{k:'clip', c: door}, {k:'walk', x: E.right + dW.w}];
+  // she leaves by the nook's side door: in the lofi room strip that is behind the chalkboard (she lives left of the buttons), else the editor's right edge
+  const door = roomDoor(E), out = [{k:'clip', c: door}, {k:'walk', x: door.left != null ? door.left - dW.w : E.right + dW.w}];
   const enter = [{k:'clip', c:null}, {k:'set', x: -dW.w, y: floor}, {k:'walk', x: xp}];
   if (!roamPathOK(out, f, avoid) || !roamPathOK(enter.slice(2), {x: -dW.w, y: floor}, avoid)) return roam.skip = 'rail path blocked', null;
   const P = {name:'rail', target: () => $('#rail'), x: xp - R.left,
     at(){ const r = rectOf(rl), fl = r && r.top - rl.scrollTop + rl.scrollHeight - 12; return r && fl <= r.bottom - 2 ? {x: r.left + this.x, y: fl} : null; },
     arrive(){ roam.inst.setState('sleep'); roamFace(1); },
-    back(){ const to = nookFeet(), e = rectOf($('.editor-wrap')); if (!e) return null;
-      return [{k:'state', s:'idle'}, {k:'wait', dur: 1.2}, {k:'walk', x: -dW.w}, {k:'wait', dur: 1.6}, {k:'clip', c:{right: e.right - 3}}, {k:'set', x: e.right + dW.w, y: to.y},
+    back(){ const to = nookFeet(), e = rectOf($('.editor-wrap')); if (!e) return null; const d = roomDoor(e);
+      return [{k:'state', s:'idle'}, {k:'wait', dur: 1.2}, {k:'walk', x: -dW.w}, {k:'wait', dur: 1.6}, {k:'clip', c: d}, {k:'set', x: d.left != null ? d.left - dW.w : e.right + dW.w, y: to.y},
         {k:'walk', x: to.x}, {k:'clip', c:null}, {k:'do', f: () => roamHome(false)}]; }};
   return [...out, {k:'wait', dur: 1.8}, ...enter, {k:'stay', p:P, dur: roamStay(30, 60)}];
 }
@@ -2367,7 +2423,7 @@ function roamWire(){
   setInterval(roamTick, 4000);
   roamSync();
 }
-window.__sqlLabSky = { get practice(){ return skyS.inst; }, get home(){ return skyS.home; }, get mode(){ return skyS.mode; },
+window.__sqlLabSky = { get zone(){ return skyS.zone; }, get spots(){ return skyS.spots; }, get practice(){ return skyS.inst; }, get home(){ return skyS.home; }, get mode(){ return skyS.mode; },
   setIdleMs(ms){ skyS.idleMs = ms; skyIdleArm(); }, sync: () => skySync(),
   // test-only hooks for roaming: start a trip to a named perch now, speed everything up, inspect where she is
   roamNow: name => roamGo(name),
@@ -2377,7 +2433,7 @@ window.__sqlLabSky = { get practice(){ return skyS.inst; }, get home(){ return s
     get skip(){ return roam.skip; }, get trips(){ return roam.trips; }, get inst(){ return roam.inst; }, get state(){ return roam.inst && roam.inst.state; },
     box(){ // her visible box on screen right now (clip applied), or null when she's not out
       if (!roam.car || !roam.car.classList.contains('on')) return null; const r = roam.inst.el.querySelector('.sky-c').getBoundingClientRect(), c = roam.clip || {};
-      const b = {l:r.left, t:r.top, r:r.right, b:r.bottom}; if (c.below != null) b.b = Math.min(b.b, c.below); if (c.above != null) b.t = Math.max(b.t, c.above); if (c.right != null) b.r = Math.min(b.r, c.right);
+      const b = {l:r.left, t:r.top, r:r.right, b:r.bottom}; if (c.below != null) b.b = Math.min(b.b, c.below); if (c.above != null) b.t = Math.max(b.t, c.above); if (c.right != null) b.r = Math.min(b.r, c.right); if (c.left != null) b.l = Math.max(b.l, c.left);
       b.l = Math.max(b.l, 0); return b.r - b.l < 1 || b.b - b.t < 1 ? null : b; } } };
 
 /* ---------- wiring ---------- */
@@ -2430,7 +2486,11 @@ function wire(){
   addEventListener('resize', () => { if (!$('#dspop').hidden) closeDsPop(); });
   const hdr = document.querySelector('header'); const setHH = () => document.documentElement.style.setProperty('--hh', hdr.offsetHeight + 'px'); setHH();
   if (window.ResizeObserver) new ResizeObserver(setHH).observe(hdr);
-  if (window.ResizeObserver) { let lw = 0; new ResizeObserver(() => { const w = $('#skyground').clientWidth; if (!w || Math.abs(w - lw) < 4) return; lw = w; if (skyS.inst && skyActive()) { const m = skyS.mode; skyLayout(); if (!skyS.inst) skySync(); else skyMode(m === 'react' || m === 'waking' || !m ? skyBaseMode() : m, true); } }).observe($('#skyground')); }
+  if (window.ResizeObserver) { // the room strip or a button changed size: recompute walk zones + decoration slots, and re-settle Sky
+    const ro = new ResizeObserver(() => { roomLayout(); const w = $('#skyground').clientWidth; if (!w || !skyS.inst || !skyActive()) return;
+      const old = skyS.sig, m = skyS.mode, sp = JSON.stringify(skyS.spots); skyLayout(); if (skyS.sig === old || m === 'away') return;
+      if (!skyS.inst) skySync(); else if (JSON.stringify(skyS.spots) !== sp) skyMode(m === 'react' || m === 'waking' || !m ? skyBaseMode() : m, true); });
+    for (const e of [$('#skyground'), $('#roomStrip'), $('#resetBtn'), $('#runset'), $('#roomChalk')]) ro.observe(e); }
   $('#askBtn').onclick = () => { const t = $('#ask').value; $('#ask').value=''; askClaude(t); };
   $('#ask').addEventListener('keydown', ev => { if (ev.key==='Enter' && !ev.shiftKey) { ev.preventDefault(); $('#askBtn').click(); } });
   setupEditor(); roamWire();
