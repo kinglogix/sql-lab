@@ -1,5 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M3.6%202%20H1.4%20V14%20H3.6%22%20fill%3D%22none%22%20stroke%3D%22%23ad4f37%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M12.4%202%20H14.6%20V14%20H12.4%22%20fill%3D%22none%22%20stroke%3D%22%23ad4f37%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M4.2%2012.4%20C4.2%2010.8%204.6%209.4%205.4%208.4%20L5%205.2%20L7%206.8%20C7.6%206.6%208.4%206.6%209%206.8%20L11%205.2%20L10.6%208.4%20C11.4%209.4%2011.8%2010.8%2011.8%2012.4%20Z%22%20fill%3D%22%23dc8250%22%20stroke%3D%22%234a2f2a%22%20stroke-width%3D%220.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M7.1%209.6%20L8.9%209.6%20L8%2012.4%20Z%22%20fill%3D%22%23fcf1df%22/%3E%3C/svg%3E">
 <title>SQL Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -445,6 +446,9 @@ body.dragging .CodeMirror{pointer-events:none}
 header{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line)}
 .brand{font-weight:700;letter-spacing:.01em;font-size:17px;display:flex;align-items:center;gap:8px}
 .brand .logo{width:28px;height:28px;flex:none;display:block}
+.brand .logo-night{display:none}
+:root:is(.lofi-night,.theme-dark) .brand .logo-day{display:none}
+:root:is(.lofi-night,.theme-dark) .brand .logo-night{display:block}
 .brand small{color:var(--muted);font-weight:500;font-size:13px}
 header .sp{flex:1}
 .prog{font-size:13px;color:var(--muted)}
@@ -793,6 +797,19 @@ main.wu .pager{visibility:hidden}
 .dsopt.on .s{color:var(--fg);font-weight:600}
 .dsopt.home{border-top:1px solid var(--line);border-radius:0 0 9px 9px;margin-top:4px;padding-top:10px;color:var(--muted);font-size:13px}
 .app.v-home #prog,.app.v-home #pbar{display:none}
+/* Sky exploring: a fixed, click-through layer; only Sky herself takes clicks (she hops) */
+.skyroam{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:25}
+.skyroam.top{z-index:85}
+.skyroam .car{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s linear .35s}
+.skyroam .car.on{opacity:1;visibility:visible;transition:opacity .35s ease}
+.skyroam .car.snap{transition:none}
+.skyroam .sky{pointer-events:auto}
+.skyroam.hop .sky .p-side .leg,.skyroam.hop .sky .p-side .bob,.skyroam.hop .sky .p-side .head{animation-play-state:paused}
+.sky.roam-away{visibility:hidden}
+.sky.roam-in{animation:skyroam-in .4s ease both}
+@keyframes skyroam-in{from{opacity:0}to{opacity:1}}
+@media (min-width:761px){ :root.sky-roam-on nav.rail::after{content:'';display:block;height:24px} }
+@media print{ .skyroam{display:none} }
 /* toolbar: Sky's nook sits at the right end */
 .edbar{min-height:48px}
 .runset{display:inline-flex;gap:8px;align-items:center}
@@ -1119,7 +1136,7 @@ main.wu .pager{visibility:hidden}
   <header>
     <button class="btn ghost icon-only" id="railBtn" aria-label="Lessons">☰</button>
     <button class="btn ghost hicon" id="railToggle" aria-label="Hide or show the lesson list" title="Hide / show lessons"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
-    <span class="brandrow"><button class="brand" id="brandBtn" title="Home" aria-label="SQL Lab home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--sky)"/><path d="M10 8v16M10 16.5 20 8M13.5 13.6 21 24" stroke="var(--onprimary)" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="23.5" cy="23.5" r="3" fill="var(--pink)"/></svg><span class="bname">SQL Lab</span></button><button class="dsbtn" id="dsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="dspop" title="Switch dataset"><span class="dsn" id="dsName"></span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
+    <span class="brandrow"><button class="brand" id="brandBtn" title="Home" aria-label="SQL Lab home"><svg class="logo logo-day" aria-hidden="true" focusable="false" viewBox="0 0 32 32"><path d="M6.5 5 H3 V27 H6.5" fill="none" stroke="#ad4f37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M25.5 5 H29 V27 H25.5" fill="none" stroke="#ad4f37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 23 C9 18.5 13 15.8 18 15.8 C22.5 15.8 25 18.2 25 21.6 C25 24 23.6 25 21.2 25 L11 25 C9.8 25 9 24.2 9 23 Z" fill="#dc8250" stroke="#4a2f2a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.4 14.4 C7.6 11.6 8 9 9.2 8 C10.2 7.6 11 8.4 11.6 9.6 C12.2 11 12.4 12.6 12.4 14 Z" fill="#dc8250" stroke="#4a2f2a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.2 13.6 C13.6 11 14.6 9 16 8.6 C17 8.4 17.4 9.4 17.4 10.6 C17.4 12 17 13.6 16.2 14.8 Z" fill="#dc8250" stroke="#4a2f2a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="#dc8250"/><path d="M12.8 13.4 C13.5 13.4 13.7 15.4 13.8 17 C15.8 17.6 17.6 19.2 17.9 20.6 C16.9 22.8 15 24 12.8 24 C10.6 24 8.8 22.8 7.8 20.8 C8.2 19.2 10 17.6 11.8 17 C11.9 15.4 12.1 13.4 12.8 13.4 Z" fill="#fcf1df"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="none" stroke="#4a2f2a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.4 18.6 Q10.4 19.6 11.4 18.6 M14.2 18.6 Q15.2 19.6 16.2 18.6" fill="none" stroke="#3e2a2c" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20.6 H13.6 Q13.5 21.6 12.8 21.7 Q12.1 21.6 12 20.6 Z" fill="#3e2a2c"/></svg><svg class="logo logo-night" aria-hidden="true" focusable="false" viewBox="0 0 32 32"><path d="M6.5 5 H3 V27 H6.5" fill="none" stroke="#e2a65a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M25.5 5 H29 V27 H25.5" fill="none" stroke="#e2a65a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 23 C9 18.5 13 15.8 18 15.8 C22.5 15.8 25 18.2 25 21.6 C25 24 23.6 25 21.2 25 L11 25 C9.8 25 9 24.2 9 23 Z" fill="#dc8250" stroke="#2a1d22" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.4 14.4 C7.6 11.6 8 9 9.2 8 C10.2 7.6 11 8.4 11.6 9.6 C12.2 11 12.4 12.6 12.4 14 Z" fill="#dc8250" stroke="#2a1d22" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.2 13.6 C13.6 11 14.6 9 16 8.6 C17 8.4 17.4 9.4 17.4 10.6 C17.4 12 17 13.6 16.2 14.8 Z" fill="#dc8250" stroke="#2a1d22" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="#dc8250"/><path d="M12.8 13.4 C13.5 13.4 13.7 15.4 13.8 17 C15.8 17.6 17.6 19.2 17.9 20.6 C16.9 22.8 15 24 12.8 24 C10.6 24 8.8 22.8 7.8 20.8 C8.2 19.2 10 17.6 11.8 17 C11.9 15.4 12.1 13.4 12.8 13.4 Z" fill="#f6ead6"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="none" stroke="#2a1d22" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.4 18.6 Q10.4 19.6 11.4 18.6 M14.2 18.6 Q15.2 19.6 16.2 18.6" fill="none" stroke="#2a1d22" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20.6 H13.6 Q13.5 21.6 12.8 21.7 Q12.1 21.6 12 20.6 Z" fill="#2a1d22"/></svg><span class="bname">SQL Lab</span></button><button class="dsbtn" id="dsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="dspop" title="Switch dataset"><span class="dsn" id="dsName"></span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
     <span class="sp"></span>
     <span class="prog" id="prog"></span><span class="pbar" id="pbar" aria-hidden="true"><i></i></span>
     <button class="btn ghost" id="themeBtn" aria-label="Theme" title="Theme"><svg class="ti ti-auto" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><svg class="ti ti-day" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="ti ti-night" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
@@ -2016,6 +2033,7 @@ function endWarmup(early){
   row.append(el('button',{class: early && left.length ? 'btn' : 'btn primary',text:'Back to home',onclick:()=>{ m.hidden = true; go('home'); }}), el('button',{class:'btn ghost',text:'Keep practicing here',onclick:()=>{ m.hidden = true; }}));
   sh.append(row); m.append(sh); m.onclick = ev => { if (ev.target === m) m.hidden = true; };
   renderHome();
+  requestAnimationFrame(() => roamSummary(sh, passed));
 }
 
 /* ---------- markdown-lite for notes and tutor ---------- */
@@ -2200,7 +2218,7 @@ function hintFor(msg){
   return '';
 }
 function runSQL(){
-  saveDraft(); const text = getSQL(); skyBubbleHide();
+  saveDraft(); const text = getSQL(); skyBubbleHide(); roamRecall();
   if (!text.replace(/--.*$/gm,'').trim()) { setStatus('info','Write a query first.'); return null; }
   try {
     const t0 = performance.now(); const r = NWEngine.run(db, text); const ms = Math.round(performance.now()-t0);
@@ -2398,6 +2416,7 @@ function openSettings(){
   g.append(el('span',{class:'lbl'}, 'Classic theme', el('small',{text:'Plain light and dark, without the study-room art.'})), sw('setClassic', 'Classic theme', SQLTheme.classic(), v => setTheme(null, v)));
   g.append(el('span',{class:'lbl'}, 'Show Sky', el('small',{text:'Sky the corgi keeps you company in a little nook by the Run button.'})), sw('setSky', 'Show Sky', skyShow(), v => { store.set('skyShow', v); skySync(); homeSkySync(); }));
   g.append(el('span',{class:'lbl'}, 'Sky\'s speech bubbles', el('small',{text:'Short, friendly reactions to your runs and checks.'})), sw('setTalk', 'Sky\'s speech bubbles', skyTalk(), v => { store.set('skyTalk', v); if (!v) skyBubbleHide(); }));
+  g.append(el('span',{class:'lbl'}, 'Let Sky explore the page', el('small',{text:'Now and then she visits a card edge for a minute, then comes back. Never while you type, run a query or warm up.'})), sw('setRoam', 'Let Sky explore the page', roamOn(), v => { store.set('skyRoam', v); roamSync(); }));
   ap.append(g);
   // 2. Your courses
   const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
@@ -2599,7 +2618,7 @@ function setupEditor(){
       }});
     cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input') return; const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
-    cm.on('focus', () => { if (matchMedia('(max-width:760px)').matches) document.body.classList.add('typing'); });
+    cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) document.body.classList.add('typing'); });
     cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) document.body.classList.remove('typing'); }, 150));
     let tmr; cm.on('change', (ed, ch) => { clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); if (ch && ch.origin !== 'setValue') skyActivity(); });
     const mq = matchMedia('(max-width:760px)'); cm.setOption('lineWrapping', mq.matches); mq.addEventListener && mq.addEventListener('change', e => cm.setOption('lineWrapping', e.matches));
@@ -2667,12 +2686,14 @@ function closeDsPop(){ $('#dspop').hidden = true; $('#dsBtn').setAttribute('aria
 let view = null;
 function go(v){ showView(v); if (location.hash !== '#' + v) location.hash = v; }
 function showView(v){
-  view = v === 'practice' ? 'practice' : 'home';
+  const prev = view; view = v === 'practice' ? 'practice' : 'home'; roamAbort(true);
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice');
   $('#home').hidden = view !== 'home';
   if (view === 'home') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('home'); renderHome(); $('#home').scrollTop = 0; }
   else { if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice'); if (cm) setTimeout(() => { cm.refresh(); fitEditor(); }, 0); }
   skySync();
+  // coming home from practice: Sky is found napping on the Today card (not on first load, at most once a minute)
+  if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
 }
 function routeFromHash(){ const v = location.hash === '#practice' ? 'practice' : 'home'; if (v !== view) showView(v); }
 function firstOpen(lessonId){ const exs = allExercises().filter(e => e.lesson === lessonId); const e = exs.find(x => progress[x.id] !== 'done') || exs[0]; if (e) { openEx(e.id); go('practice'); } }
@@ -2837,14 +2858,14 @@ function skyMode(m, force){
 const skyBaseMode = () => wu ? 'attend' : skyRM() ? 'still' : 'wander';
 function skySync(){
   if (!$('#skynook')) return;
-  document.documentElement.classList.toggle('sky-hidden', !skyShow());
+  document.documentElement.classList.toggle('sky-hidden', !skyShow()); roamSync();
   if (!skyActive()) { if (skyS.inst) { skyS.inst.stopWander(); skyS.mode = null; } skyBubbleHide(); clearTimeout(skyS.idleT); return; }
   if (!skyBuild()) return;
-  if (skyS.mode !== 'sleep' || wu) skyMode(skyBaseMode());
+  if (skyS.mode !== 'away' && (skyS.mode !== 'sleep' || wu)) skyMode(skyBaseMode());
   skyIdleArm();
 }
-function skyIdleArm(){ clearTimeout(skyS.idleT); if (skyActive() && !wu) skyS.idleT = setTimeout(() => { if (skyActive() && !wu) skyMode('sleep'); }, skyS.idleMs); }
-function skyActivity(){ if (!skyS.inst || !skyActive()) return; if (skyS.mode === 'sleep') skyWake(); skyIdleArm(); }
+function skyIdleArm(){ clearTimeout(skyS.idleT); if (skyActive() && !wu) skyS.idleT = setTimeout(() => { if (roam.out) { skyIdleArm(); return; } if (skyActive() && !wu) skyMode('sleep'); }, skyS.idleMs); }
+function skyActivity(){ roamRecall(); if (!skyS.inst || !skyActive()) return; if (skyS.mode === 'sleep') skyWake(); skyIdleArm(); }
 function skyWake(clicked){
   const s = skyS.inst; if (!s) return; skyS.mode = 'waking'; s.stopWander(); s.setState('idle');
   if (!clicked) skyBubble(skyLine('wake'));
@@ -2858,12 +2879,12 @@ function skyPause(ms){ // sit still for a moment (reactions), then go back to wh
 function skyReact(kind){
   if (!skyS.inst || !skyActive()) return; const s = skyS.inst;
   skyIdleArm(); s.el.classList.remove('is-curious');
-  if (kind === 'pass') { skyPause(4200); s.celebrate(2800); skyBubble(wu ? skyLine('wupass') : passLine()); }
+  if (kind === 'pass') { skyPause(4200); s.celebrate(2800); skyBubble(wu ? skyLine('wupass') : passLine()); if (!wu) roamCelebrate(); }
   else if (kind === 'done') { skyPause(2200); s.jump(); skyBubble(skyLine('done')); }
   else if (kind === 'err' || kind === 'fail') { skyPause(6000); s.setState('idle'); void s.el.offsetWidth; s.el.classList.add('is-curious'); if (kind === 'err') skyBubble(skyLine('err')); }
 }
 function skyBubble(text){
-  const b = $('#skybubble'), s = skyS.inst; if (!b || !s || !skyTalk() || !skyActive()) return;
+  const b = $('#skybubble'), s = skyS.inst; if (!b || !s || !skyTalk() || !skyActive() || (roam.out && roam.where === 'practice')) return;
   clearTimeout(skyS.bubT); b.classList.remove('on', 'l', 'r'); b.textContent = text; b.style.maxWidth = '';
   const gw = skyS.gw, x = s.x, half = 52 * skyS.k + 4, cap = 190;
   const availR = gw - (x + half) - 6, availL = x - half - 6; const right = availR >= Math.min(cap, 140) || availR >= availL;
@@ -2875,7 +2896,7 @@ function skyBubble(text){
   skyS.bubT = setTimeout(skyBubbleHide, 4000);
 }
 function skyBubbleHide(){ clearTimeout(skyS.bubT); const b = $('#skybubble'); if (b) b.classList.remove('on'); }
-function skyThemeChanged(){ homeSkyPose(); }
+function skyThemeChanged(){ homeSkyPose(); roamSync(); if (roam.out && roam.perch && roam.perch.name === 'today') roam.inst.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); }
 /* home: a small Sky on a rug in the room band; asleep at night, sitting by day; click to hop */
 function homeRoom(){
   if (!skyS.room) {
@@ -2896,8 +2917,342 @@ function homeSkySync(){
   }
   homeSkyPose();
 }
+/* ---------- Sky explores: "perches, not wandering" ----------
+   store 'skyRoam' (default true). Now and then a travelling Sky leaves the nook for a perch on a card edge: the results panel's
+   top edge (celebrating a correct Check, or just watching), peeking over the question card, curled up at the end of the lesson
+   rail, napping on Home's Today card, sitting beside the warm-up score. She travels only along edges (walks, small hops, or slips
+   behind a card), on a fixed click-through layer; every route and perch is checked against text, code, buttons and inputs first
+   and skipped if anything is in the way. Never while the editor has focus, a query runs or a warm-up is on; never on phones
+   (<=760px), with Classic theme, with Show Sky off or with reduced motion. */
+const roam = {layer:null, car:null, inst:null, dims:null, q:[], seg:null, raf:0, last:0, mult:1, out:false, where:null, perch:null,
+  x:0, y:0, s:1, clip:null, face:1, gap:300000, lastTrip:0, lastInput:Date.now(), celT:0, skip:'', trips:0, homeAt:0};
+roam.lastTrip = Date.now() - roam.gap + 180000; // first idle trip no sooner than ~3 minutes after the page opens
+const ROAM_WALK = 40; // px/s: a calm trot
+const roamOn = () => store.get('skyRoam', true) !== false;
+function roamOK(){ return !!window.createSky && skyShow() && roamOn() && !SQLTheme.classic() && !skyRM() && !matchMedia('(max-width:760px)').matches; }
+function roamSync(){ document.documentElement.classList.toggle('sky-roam-on', roamOK()); if (!roamOK()) roamAbort(true); }
+function roamBuild(){
+  if (roam.inst) return roam.inst;
+  const layer = el('div',{class:'skyroam'}), car = el('div',{class:'car'}); layer.append(car); document.body.append(layer);
+  const s = createSky(car, {coat:'red', size:46, style:'cel', bowls:false, x:0, idleVariants:true});
+  s.el.setAttribute('aria-label', 'Sky the corgi, out exploring. Click to make her hop.'); s.el.tabIndex = -1;
+  Object.assign(roam, {layer, car, inst:s, dims:{}});
+  car.style.transform = 'translate(300px,300px)';
+  for (const st of ['idle', 'walk', 'sleep']) { s.setState(st); const r = s.el.querySelector('.sky-c').getBoundingClientRect(); roam.dims[st] = {w:r.width, h:r.height}; }
+  s.setState('idle'); return s;
+}
+const roamDim = st => roam.dims[st === 'celebrate' ? 'idle' : st] || roam.dims.idle;
+/* her box at feet (x,y), scale s, minus whatever a clip hides; null if fully hidden */
+function roamBoxAt(st, x, y, s, clip, head){
+  const d = roamDim(st); let l = x - d.w * s / 2, r = x + d.w * s / 2, t = y - d.h * s - (head || 0), b = y;
+  if (clip) { if (clip.below != null) b = Math.min(b, clip.below); if (clip.above != null) t = Math.max(t, clip.above); if (clip.right != null) r = Math.min(r, clip.right); }
+  return r - l < 1 || b - t < 1 ? null : {l, t, r, b};
+}
+function roamPlace(x, y){
+  roam.x = x; roam.y = y; const s = roam.s, c = roam.clip, car = roam.car;
+  car.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s})`;
+  if (!c) { car.style.clipPath = ''; return; }
+  const big = -4000, t = c.above != null ? (c.above - y) / s : big, b = c.below != null ? (y - c.below) / s : big, r = c.right != null ? (x - c.right) / s : big;
+  car.style.clipPath = `inset(${t.toFixed(1)}px ${r.toFixed(1)}px ${b.toFixed(1)}px ${big}px)`;
+}
+function roamFace(d){ if (d) { roam.face = d < 0 ? -1 : 1; roam.inst.setFacing(roam.face); } }
+/* what she must never cover: text, code, buttons, inputs, results */
+const ROAM_CTRL = 'button, input, select, textarea:not(.CodeMirror textarea), a[href], [role=button], [role=switch], [role=tab], .chip, .CodeMirror-cursor';
+// cards and panels whose content stays inside them: skipped whole when they are nowhere near the region (keeps re-checks cheap)
+const ROAM_PRUNE = '.results, .qcard, .editor-wrap, .status, nav.rail, aside.drawer, .hcard, .tutor, .sheet, header, .wustrip';
+function roamAvoid(region){
+  const g = region ? {l: region.l - 8, t: region.t - 8, r: region.r + 8, b: region.b + 8} : {l: 0, t: 0, r: innerWidth, b: innerHeight};
+  const out = [], ok = r => r.width > 0 && r.height > 0 && r.right > g.l && r.left < g.r && r.bottom > g.t && r.top < g.b;
+  for (const e of document.querySelectorAll(ROAM_CTRL)) { if (e.closest('.sky, .skyroam, .skynook')) continue; const r = e.getBoundingClientRect(); if (ok(r)) out.push(r); }
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {acceptNode: n => {
+    if (n.nodeType === 1) { if (n.matches('.sky, .skyroam, .skybubble, script, style, svg, .CodeMirror-measure, [hidden]')) return NodeFilter.FILTER_REJECT;
+      if (n.matches(ROAM_PRUNE)) { const r = n.getBoundingClientRect(); if (!(r.right > g.l && r.left < g.r && r.bottom > g.t && r.top < g.b)) return NodeFilter.FILTER_REJECT; }
+      return NodeFilter.FILTER_SKIP; }
+    return n.data.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP; }});
+  const rg = document.createRange();
+  for (let n; (n = w.nextNode());) { rg.selectNodeContents(n); for (const r of rg.getClientRects()) if (ok(r)) out.push(r); }
+  return out;
+}
+const roamHits = (b, avoid, m = 2) => avoid.some(r => b.l < r.right + m && r.left - m < b.r && b.t < r.bottom + m && r.top - m < b.b);
+const ROAM_OVER = '#tutor, #modal, .dspop, .scrim.on, aside.drawer, nav.rail, .CodeMirror-hints, header';
+/* covered by an overlay (tutor, drawer, modal...) or off screen? */
+function roamCovered(b, target){
+  if (b.l < 0 || b.t < 0 || b.r > innerWidth || b.b > innerHeight) return true;
+  for (const [x, y] of [[b.l + 3, b.t + 6], [b.r - 3, b.t + 6], [(b.l + b.r) / 2, (b.t + b.b) / 2], [b.l + 3, b.b - 3], [b.r - 3, b.b - 3]]) {
+    const e = document.elementsFromPoint(x, y).find(n => !n.closest('.skyroam')); if (!e) continue;
+    const o = e.closest(ROAM_OVER); if (o && !o.contains(target) && !(o.tagName === 'HEADER' && !target.closest('main'))) return true;
+  }
+  return false;
+}
+/* the edge she stands on must itself be on screen and not covered */
+function roamEdgeSeen(target, x, y){ const e = document.elementsFromPoint(x, y + 4).find(n => !n.closest('.skyroam')); return !!e && target.contains(e); }
+/* walk a planned route without moving: every sampled box must be clear */
+function roamPathOK(route, from, avoid){
+  let x = from.x, y = from.y, st = 'idle', clip = null; const s = from.s || 1;
+  const test = (px, py, pst) => { const b = roamBoxAt(pst, px, py, s, clip); return !b || (!roamHits(b, avoid) && b.r > -200); };
+  for (const g of route) {
+    if (g.k === 'clip') clip = g.c; else if (g.k === 'set') { x = g.x; y = g.y; } else if (g.k === 'state') st = g.s;
+    else if (g.k === 'walk' || g.k === 'hop' || g.k === 'move') {
+      const tx = g.x, ty = g.y == null ? y : g.y, n = Math.max(2, Math.ceil(Math.hypot(tx - x, ty - y) / 8)), c = roamCtrl(x, y, tx, ty);
+      for (let i = 1; i <= n; i++) { const p = i / n, q = g.k === 'hop' ? roamBez(x, y, c, tx, ty, p) : {x: x + (tx - x) * p, y: y + (ty - y) * p};
+        if (!test(q.x, q.y, g.k === 'move' ? st : 'walk')) return false; }
+      x = tx; y = ty;
+    }
+  }
+  return true;
+}
+const roamCtrl = (x0, y0, x1, y1) => ({x: (x0 + x1) / 2, y: Math.min(y0, y1) - 12 - Math.abs(y1 - y0) * .06});
+function roamBez(x0, y0, c, x1, y1, p){ const u = 1 - p; return {x: u * u * x0 + 2 * u * p * c.x + p * p * x1, y: u * u * y0 + 2 * u * p * c.y + p * p * y1}; }
+const ease = {out: p => 1 - (1 - p) * (1 - p) * (1 - p), in: p => p * p * p, io: p => p < .5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p)};
+
+/* ---- the engine: a queue of small segments run on requestAnimationFrame (pauses by itself in hidden tabs) ---- */
+function roamRun(){ if (!roam.raf) { roam.last = 0; roam.raf = requestAnimationFrame(roamFrame); } }
+function roamFrame(t){
+  roam.raf = 0; let dt = roam.last ? Math.min(.1, (t - roam.last) / 1000) * roam.mult : 0; roam.last = t;
+  if (!roam.out) return;
+  while (roam.out) {
+    let g = roam.seg;
+    if (!g) { g = roam.seg = roam.q.shift(); if (!g) break; g.t = 0; roamBegin(g); if (!roam.out) return; }
+    const left = roamUpdate(g, dt); if (left < 0) break; dt = left; if (roam.seg === g) roam.seg = null;
+  }
+  if (roam.out) roam.raf = requestAnimationFrame(roamFrame);
+}
+function roamBegin(g){
+  const s = roam.inst; g.x0 = roam.x; g.y0 = roam.y;
+  if (g.k === 'walk' || g.k === 'hop') { if (g.y == null) g.y = roam.y; roamFace(Math.abs(g.x - roam.x) > 3 ? g.x - roam.x : 0); s.setState('walk'); }
+  if (g.k === 'hop') { g.c = roamCtrl(g.x0, g.y0, g.x, g.y); g.dur = .42 + Math.hypot(g.x - g.x0, g.y - g.y0) / 800; roam.layer.classList.add('hop'); }
+  if (g.k === 'walk') g.dur = Math.hypot(g.x - g.x0, g.y - g.y0) / (g.sp || ROAM_WALK);
+  if (g.k === 'state') { s.setState(g.s); if (g.face) roamFace(g.face); }
+  if (g.k === 'clip') { roam.clip = g.c; roamPlace(roam.x, roam.y); }
+  if (g.k === 'set') roamPlace(g.x, g.y);
+  if (g.k === 'do') g.f();
+  if (g.k === 'stay') { roam.perch = g.p; g.v = 0; g.p.arrive && g.p.arrive(); }
+}
+function roamUpdate(g, dt){
+  if (g.k === 'walk' || g.k === 'hop' || g.k === 'move' || g.k === 'wait') {
+    g.t += dt; const d = g.dur || 0, p = d ? Math.min(1, g.t / d) : 1;
+    if (g.k === 'walk') roamPlace(g.x0 + (g.x - g.x0) * p, g.y0 + (g.y - g.y0) * p);
+    else if (g.k === 'hop') { const q = roamBez(g.x0, g.y0, g.c, g.x, g.y, p); roamPlace(q.x, q.y); }
+    else if (g.k === 'move') { const e = ease[g.ease || 'io'](p); roamPlace(g.x0 + (g.x - g.x0) * e, g.y0 + (g.y - g.y0) * e); }
+    if (p < 1) return -1;
+    if (g.k === 'hop') roam.layer.classList.remove('hop');
+    return Math.max(0, g.t - d);
+  }
+  if (g.k === 'stay') {
+    const P = g.p, at = P.at(); if (!at) { roamAbort(); return -1; }
+    roam.clip = P.clip ? P.clip() : null; roamPlace(at.x, at.y);
+    g.t += dt; g.v += dt; P.tick && P.tick(g, dt);
+    if (g.v > .7) { g.v = 0; if (!roamValid(P, at)) { roamAbort(); return -1; } }
+    if (g.t < g.dur) return -1;
+    roam.perch = null; const back = P.back(); if (!back) { roamAbort(); return -1; }
+    roam.q = back; return 0;
+  }
+  return dt; // instant segments
+}
+function roamValid(P, at){
+  const tg = P.target(); if (!tg || !tg.isConnected || !tg.getClientRects().length) return false;
+  const b = roamBoxAt(roam.inst.state, at.x, at.y, roam.s, roam.clip); if (!b) return true;
+  return !roamCovered(b, tg) && !roamHits(b, roamAvoid(b)) && (!P.edge || roamEdgeSeen(tg, at.x, P.edge()));
+}
+
+/* ---- leaving and coming home ---- */
+function nookFeet(){ const r = skyS.inst.el.getBoundingClientRect(); return {x:r.left, y:r.top}; }
+function roamDepart(route, where){
+  const s = roamBuild(), n = where === 'home' ? skyS.home : skyS.inst; if (!n) return false;
+  roam.where = where; roam.s = 1; roam.clip = null; roam.q = route; roam.seg = null; roam.perch = null; roam.trips++;
+  roam.layer.classList.toggle('top', where === 'summary'); skyBubbleHide();
+  if (where === 'practice') {
+    const f = nookFeet(); n.stopWander(); skyS.mode = 'away'; clearTimeout(skyS.resumeT); skyBubbleHide();
+    roamPlace(f.x, f.y); s.setState('idle'); roamFace(n.el.classList.contains('face-l') ? -1 : 1);
+    roam.car.classList.add('snap', 'on'); void roam.car.offsetWidth; roam.car.classList.remove('snap');
+  }
+  n.el.classList.add('roam-away');
+  roam.out = true; roam.lastTrip = Date.now(); roamRun(); return true;
+}
+/* back in the nook (or on the rug): the resident Sky takes over exactly where the traveller stands; fade = soft cross-fade */
+function roamHome(fade){
+  if (!roam.inst) return; const was = roam.out, where = roam.where; roam.out = false; roam.q = []; roam.seg = null; roam.perch = null;
+  if (roam.raf) { cancelAnimationFrame(roam.raf); roam.raf = 0; }
+  roam.layer.classList.remove('hop'); roam.car.classList.toggle('snap', !fade); roam.car.classList.remove('on'); void roam.car.offsetWidth; roam.car.classList.remove('snap');
+  roam.lastTrip = Date.now();
+  for (const n of [skyS.inst, skyS.home]) if (n && n.el.classList.contains('roam-away')) {
+    n.el.classList.remove('roam-away'); if (fade) { n.el.classList.remove('roam-in'); void n.el.offsetWidth; n.el.classList.add('roam-in'); }
+  }
+  if (!was) return;
+  if (where === 'practice' && skyS.inst) {
+    const n = skyS.inst;
+    if (!fade) { const g = $('#skyground').getBoundingClientRect(); n.setX(Math.max(8, Math.min(g.width - 8, roam.x - g.left))); n.setLift(0); n.setFacing(roam.face); }
+    if (skyS.mode === 'away') { skyS.mode = null; if (skyActive()) skyMode(skyBaseMode()); }
+  }
+  if (where === 'home') homeSkyPose();
+}
+function roamAbort(instant){ if (roam.out || (roam.car && roam.car.classList.contains('on'))) roamHome(!instant); }
+/* typing, focusing the editor or running a query: she's back in her nook at once (soft fade, no trot across the page) */
+function roamRecall(){ clearTimeout(roam.celT); if (roam.out && roam.where === 'practice') roamAbort(); }
+
+/* ---- perches ---- */
+const rectOf = e => e && e.getClientRects().length ? e.getBoundingClientRect() : null;
+function roamCands(a, b, pref, step){ const xs = []; for (let x = a; x <= b; x += step) xs.push(x); return xs.sort((p, q) => Math.abs(p - pref) - Math.abs(q - pref)); }
+const roamStay = (lo, hi) => (lo + Math.random() * (hi - lo));
+// 1. results panel's top edge: celebrate a correct Check there, or just watch the output for a while
+function planResults(celebrate){
+  const st = $('#status'), avoid = roamAvoid();
+  // when the check/run message card is showing above the results, its top edge is the results area's top edge
+  for (const res of [st && st.classList.contains('show') ? st : null, $('.results')]) { const r = res && planResultsOn(res, celebrate, avoid); if (r) return r; }
+  return roam.skip = 'no clear spot on the results edge', null;
+}
+function planResultsOn(res, celebrate, avoid){
+  const R = rectOf(res); if (!R || R.height < 20) return null;
+  const f = nookFeet(), dI = roamDim('idle'), y = R.top + 1, head = celebrate ? 30 : 0, sel = res.id === 'status' ? '#status' : '.results';
+  const ok = x => { const b = roamBoxAt('idle', x, y, 1, null, head); return !roamHits(b, avoid) && !roamCovered(roamBoxAt('idle', x, y, 1), res) && roamEdgeSeen(res, x, y); };
+  for (const x of roamCands(R.left + 40, R.right - dI.w / 2 - 8, f.x - 24, 12)) {
+    if (!ok(x)) continue;
+    const out = [{k:'hop', x, y}];
+    if (!roamPathOK(out, f, avoid)) continue;
+    const P = {name: celebrate ? 'results' : 'watch', target: () => $(sel), x: x - R.left, ty: 1,
+      at(){ const r = rectOf(this.target()); return r && {x: r.left + this.x, y: r.top + this.ty}; }, edge(){ return rectOf(this.target()).top + 1; },
+      arrive(){ const s = roam.inst; s.setState('idle'); roamFace(-1); if (celebrate) s.celebrate(2600); setTimeout(() => { if (roam.perch === P) { void s.el.offsetWidth; s.el.classList.add('is-curious'); } }, celebrate ? 2700 : 600); },
+      tick(g){ if (g.t > 8 && !g.look) { g.look = 1; roam.inst.el.classList.remove('is-curious'); } },
+      back(){ roam.inst.el.classList.remove('is-curious'); const from = {x: roam.x, y: roam.y}, to = nookFeet(); const r = [{k:'hop', x: to.x, y: to.y}, {k:'do', f: () => roamHome(false)}];
+        return roamPathOK(r, from, roamAvoid()) ? r : null; }};
+    return [...out, {k:'stay', p:P, dur: celebrate ? roamStay(20, 35) : roamStay(25, 50)}];
+  }
+  return null;
+}
+// 2. peeking over the question card's top edge: she slips behind the card from the nook and pops her head up
+function planPeek(){
+  const qc = $('.qcard'), Q = rectOf(qc), M = rectOf($('#main')); if (!Q || !M) return roam.skip = 'no question card', null;
+  const f = nookFeet(), avoid = roamAvoid(), d = roamDim('idle'), show = Math.round(d.h * .48);
+  if (Q.top - show < M.top - 8) return roam.skip = 'question card scrolled away', null;
+  const xh = f.x - 26, behind = {above: Q.bottom};
+  const go = [{k:'clip', c: behind}, {k:'hop', x: xh, y: Q.bottom - 3}];
+  if (!roamPathOK(go, f, avoid)) return roam.skip = 'nook path blocked', null;
+  const free = x => { const b = roamBoxAt('idle', x, Q.top + d.h - show, 1, {below: Q.top}); return b && !roamHits(b, avoid) && !roamCovered(b, qc) && roamEdgeSeen(qc, x, Q.top); };
+  const lo = Q.left + Q.width * .38, hi = Q.right - 160, xs = roamCands(lo, hi, lo + Math.random() * (hi - lo), 14).filter(free);
+  if (!xs.length) return roam.skip = 'no clear spot on the question card', null;
+  const xp = xs[0], hid = Math.min(2.4, Math.max(.9, Math.abs(xp - xh) / 160));
+  const P = {name:'peek', target: () => $('.qcard'), x: xp - Q.left,
+    at(){ const r = rectOf(this.target()); return r && {x: r.left + this.x, y: r.top + d.h - show}; }, clip(){ return {below: rectOf(this.target()).top}; },
+    edge(){ return rectOf(this.target()).top; },
+    arrive(){ roamFace(Math.random() < .5 ? -1 : 1); },
+    tick(g){ if (g.t > 6 && !g.v1) { g.v1 = 1; roam.inst.idleVariant('look'); } if (g.t > 18 && !g.v2) { g.v2 = 1; roam.inst.idleVariant(); } },
+    back(){ const r = rectOf(this.target()); if (!r) return null; const to = nookFeet(), x0 = roam.x;
+      return [{k:'move', x: x0, y: r.top + d.h + 3, dur: .8, ease:'in'}, {k:'wait', dur: hid}, {k:'clip', c:{above: r.bottom}}, {k:'set', x: to.x - 26, y: r.bottom - 3},
+        {k:'hop', x: to.x, y: to.y}, {k:'clip', c:null}, {k:'do', f: () => roamHome(false)}]; }};
+  return [...go, {k:'wait', dur: hid}, {k:'clip', c:{below: Q.top}}, {k:'state', s:'idle'}, {k:'set', x: xp, y: Q.top + d.h + 3},
+    {k:'move', x: xp, y: Q.top + d.h - show, dur: 1.1, ease:'out'}, {k:'stay', p:P, dur: roamStay(20, 45)}];
+}
+// 3. curled up at the end of the lesson rail (only when its end is on screen): out the nook's side door, in from the left
+function planRail(){
+  const rl = $('#rail'), R = rectOf(rl), E = rectOf($('.editor-wrap')); if (!R || !E || getComputedStyle(rl).position === 'fixed' || R.width < 160) return roam.skip = 'lesson rail hidden', null;
+  const floor = R.top - rl.scrollTop + rl.scrollHeight - 12;
+  if (floor > R.bottom - 2 || floor < R.top + 80) return roam.skip = 'end of the lesson rail not on screen', null;
+  const f = nookFeet(), avoid = roamAvoid(), dW = roamDim('walk'), xp = R.left + R.width * .4;
+  const bc = roamBoxAt('sleep', xp, floor, 1); if (roamHits(bc, avoid) || roamCovered(bc, rl)) return roam.skip = 'no room at the end of the rail', null;
+  const door = {right: E.right - 3}, out = [{k:'clip', c: door}, {k:'walk', x: E.right + dW.w}];
+  const enter = [{k:'clip', c:null}, {k:'set', x: -dW.w, y: floor}, {k:'walk', x: xp}];
+  if (!roamPathOK(out, f, avoid) || !roamPathOK(enter.slice(2), {x: -dW.w, y: floor}, avoid)) return roam.skip = 'rail path blocked', null;
+  const P = {name:'rail', target: () => $('#rail'), x: xp - R.left,
+    at(){ const r = rectOf(rl), fl = r && r.top - rl.scrollTop + rl.scrollHeight - 12; return r && fl <= r.bottom - 2 ? {x: r.left + this.x, y: fl} : null; },
+    arrive(){ roam.inst.setState('sleep'); roamFace(1); },
+    back(){ const to = nookFeet(), e = rectOf($('.editor-wrap')); if (!e) return null;
+      return [{k:'state', s:'idle'}, {k:'wait', dur: 1.2}, {k:'walk', x: -dW.w}, {k:'wait', dur: 1.6}, {k:'clip', c:{right: e.right - 3}}, {k:'set', x: e.right + dW.w, y: to.y},
+        {k:'walk', x: to.x}, {k:'clip', c:null}, {k:'do', f: () => roamHome(false)}]; }};
+  return [...out, {k:'wait', dur: 1.8}, ...enter, {k:'stay', p:P, dur: roamStay(30, 60)}];
+}
+// 4. Home: napping on the Today card's top edge (asleep at night, sitting by day and dozing off when you're idle), then home to the rug
+function planToday(){
+  const td = $('#home .hcard.today'), T = rectOf(td), h = skyS.home; if (!T || !h) return roam.skip = 'no Today card', null;
+  const night = SQLTheme.isNight(), pose = night ? 'sleep' : 'idle', hc = h.el.querySelector('.sky-c').getBoundingClientRect();
+  const s = hc.height / roamDim(h.state === 'sleep' ? 'sleep' : 'idle').h || 1, d = roamDim(pose), y = T.top + 1, avoid = roamAvoid(), room = rectOf($('.hroom'));
+  const ok = (x, art) => { const b = roamBoxAt(pose, x, y, s); return !roamHits(b, art && room ? avoid.concat([room]) : avoid) && !roamCovered(b, td) && roamEdgeSeen(td, x, y); };
+  const lo = T.left + 30 + d.w * s / 2, hi = T.right - 30 - d.w * s / 2, pref = room ? room.left - d.w * s / 2 - 12 : (lo + hi) / 2;
+  const xs = roamCands(lo, hi, pref, 12); const xp = xs.find(x => ok(x, true)) || xs.find(x => ok(x, false));
+  if (xp == null) return roam.skip = 'no clear spot on the Today card', null;
+  const P = {name:'today', target: () => $('#home .hcard.today'), x: xp - T.left,
+    at(){ const r = rectOf(this.target()); return r && {x: r.left + this.x, y: r.top + 1}; }, edge(){ return rectOf(this.target()).top + 1; },
+    arrive(){ roam.inst.setState(pose); roamFace(-1); },
+    tick(g){ if (!night && roam.inst.state === 'idle' && Date.now() - roam.lastInput > 12000 && g.t > 10) roam.inst.setState('sleep'); },
+    back(){ const hs = skyS.home; if (!hs || view !== 'home') return null; const hr = hs.el.getBoundingClientRect(), from = {x: roam.x, y: roam.y, s: roam.s};
+      // up into the room at its near corner, then along the room's floor to the rug
+      const rm = rectOf($('.hroom')), w = roamDim('walk').w * roam.s, near = rm && roam.x < rm.left + 20 ? rm.left + w * .6 : rm && roam.x > rm.right - 20 ? rm.right - w * .6 : null;
+      const r = [{k:'state', s:'idle'}, {k:'wait', dur: 1}, ...(near != null && Math.abs(near - hr.left) > w ? [{k:'walk', x: near - Math.sign(hr.left - near) * w * .5}, {k:'hop', x: near, y: hr.top}] : []),
+        {k:'walk', x: hr.left, y: hr.top}, {k:'do', f: () => roamHome(false)}];
+      if (r.length === 4) r.splice(2, 0, {k:'walk', x: hr.left}, {k:'hop', x: hr.left, y: hr.top});
+      return roamPathOK(r, from, roamAvoid()) ? r : null; }};
+  return {s, x: xp, y, route: [{k:'stay', p:P, dur: roamStay(25, 60)}]};
+}
+// 5. warm-up summary: she sits beside the score (and celebrates if anything was recalled)
+function planSummary(sh, passed){
+  const h2 = sh && sh.querySelector('h2'); if (!h2) return null;
+  const rg = document.createRange(); rg.selectNodeContents(h2); const tr = rg.getBoundingClientRect(), S = sh.getBoundingClientRect(), d = roamDim('idle');
+  const ul = sh.querySelector('.wsum'), ur = ul && ul.getBoundingClientRect(); // she sits on the rule under the heading, right beside the score
+  const x = tr.right + 22 + d.w / 2, y = ur && ur.top - tr.bottom < 40 ? ur.top + 1 : tr.bottom + 2, b = roamBoxAt('idle', x, y, 1);
+  if (b.r > S.right - 14 || b.t < S.top + 4 || roamHits(b, roamAvoid())) return roam.skip = 'no room beside the score', null;
+  const P = {name:'summary', target: () => sh, x: x - S.left, y: y - S.top,
+    at(){ const r = rectOf(sh); return r && !$('#modal').hidden && sh.isConnected ? {x: r.left + this.x, y: r.top + this.y} : null; },
+    arrive(){ roam.inst.setState('idle'); roamFace(-1); if (passed) roam.inst.celebrate(2600); },
+    back(){ return [{k:'do', f: () => roamAbort()}]; }};
+  return {x, y, route: [{k:'stay', p:P, dur: 90}]};
+}
+
+/* ---- when she goes ---- */
+function roamCanPractice(){
+  return roamOK() && view === 'practice' && !wu && !roam.out && !!skyS.inst && !document.hidden && !(cm && cm.hasFocus()) && $('#modal').hidden && $('#tutor').hidden;
+}
+function roamGo(name){
+  roam.skip = '';
+  if (name === 'today') return roamToday();
+  if (!roamCanPractice()) { roam.skip = 'not now'; return false; }
+  if (skyS.mode === 'sleep' || skyS.mode === 'waking') { roam.skip = 'she is napping'; return false; }
+  roamBuild();
+  const route = name === 'results' ? planResults(true) : name === 'watch' ? planResults(false) : name === 'peek' ? planPeek() : name === 'rail' ? planRail() : null;
+  return route ? roamDepart(route, 'practice') : false;
+}
+function roamToday(){
+  if (!roamOK() || view !== 'home' || roam.out || document.hidden || !skyS.home) { roam.skip = 'not now'; return false; }
+  roamBuild(); const p = planToday(); if (!p) return false;
+  roam.s = p.s; roamDepart(p.route, 'home'); roam.s = p.s; roam.clip = null; roamPlace(p.x, p.y);
+  roam.inst.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); roamFace(-1); roam.car.classList.add('on'); roam.homeAt = Date.now(); return true;
+}
+function roamSummary(sh, passed){
+  if (!roamOK() || roam.out) return false; roamBuild(); const p = planSummary(sh, passed); if (!p) return false;
+  roamDepart(p.route, 'summary'); roam.s = 1; roam.clip = null; roamPlace(p.x, p.y); roam.inst.setState('idle'); roam.car.classList.add('on'); return true;
+}
+/* a correct Check: she celebrates in the nook right by the button first, then trots down to the results edge to admire them */
+function roamCelebrate(){ clearTimeout(roam.celT); if (!roamOK() || wu) return; roam.celT = setTimeout(() => { if (skyS.mode === 'react' && roamCanPractice()) roamGo('results'); }, 2900 / Math.max(1, roam.mult)); }
+/* idle-but-present: no editor focus, the learner has been still for a bit (reading) but not gone, and the last trip was minutes ago */
+function roamTick(){
+  if (!roamCanPractice() || skyS.mode !== 'wander') return;
+  const now = Date.now(), quiet = now - roam.lastInput;
+  if (quiet < 6000 || quiet > 150000 || now - roam.lastTrip < roam.gap) return;
+  const opts = ['peek', 'watch', 'rail'].filter(n => n !== roam.lastPerch).sort(() => Math.random() - .5);
+  for (const n of opts) if (roamGo(n)) { roam.lastPerch = n; roam.gap = (240 + Math.random() * 180) * 1000 / roam.mult; return; }
+  roam.lastTrip = now - roam.gap + 60000; // nothing clear right now: look again in a minute
+}
+function roamWire(){
+  const seen = () => { roam.lastInput = Date.now(); };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => addEventListener(t, seen, {capture:true, passive:true}));
+  let mv = 0; addEventListener('pointermove', () => { const n = Date.now(); if (n - mv > 500) { mv = n; seen(); } }, {passive:true});
+  // scrolling or resizing mid-trip: she slips home rather than walking on a path that moved (while perched she just follows the card)
+  addEventListener('scroll', () => { seen(); if (roam.out && roam.seg && roam.seg.k !== 'stay') roamAbort(); }, {capture:true, passive:true});
+  addEventListener('resize', () => roamAbort());
+  document.addEventListener('visibilitychange', () => { roam.last = 0; });
+  setInterval(roamTick, 4000);
+  roamSync();
+}
 window.__sqlLabSky = { get practice(){ return skyS.inst; }, get home(){ return skyS.home; }, get mode(){ return skyS.mode; },
-  setIdleMs(ms){ skyS.idleMs = ms; skyIdleArm(); }, sync: () => skySync() };
+  setIdleMs(ms){ skyS.idleMs = ms; skyIdleArm(); }, sync: () => skySync(),
+  // test-only hooks for roaming: start a trip to a named perch now, speed everything up, inspect where she is
+  roamNow: name => roamGo(name),
+  roam: { now: name => roamGo(name), speed(m){ roam.mult = m || 1; }, setGap(ms){ roam.gap = ms; }, tick: () => roamTick(), recall: () => roamRecall(),
+    idle(ms){ roam.lastInput = Date.now() - ms; },
+    get out(){ return roam.out; }, get where(){ return roam.where; }, get perch(){ return roam.perch && roam.perch.name; }, get seg(){ return roam.seg && roam.seg.k; },
+    get skip(){ return roam.skip; }, get trips(){ return roam.trips; }, get inst(){ return roam.inst; }, get state(){ return roam.inst && roam.inst.state; },
+    box(){ // her visible box on screen right now (clip applied), or null when she's not out
+      if (!roam.car || !roam.car.classList.contains('on')) return null; const r = roam.inst.el.querySelector('.sky-c').getBoundingClientRect(), c = roam.clip || {};
+      const b = {l:r.left, t:r.top, r:r.right, b:r.bottom}; if (c.below != null) b.b = Math.min(b.b, c.below); if (c.above != null) b.t = Math.max(b.t, c.above); if (c.right != null) b.r = Math.min(b.r, c.right);
+      b.l = Math.max(b.l, 0); return b.r - b.l < 1 || b.b - b.t < 1 ? null : b; } } };
 
 /* ---------- wiring ---------- */
 function wire(){
@@ -2950,7 +3305,7 @@ function wire(){
   if (window.ResizeObserver) { let lw = 0; new ResizeObserver(() => { const w = $('#skyground').clientWidth; if (!w || Math.abs(w - lw) < 4) return; lw = w; if (skyS.inst && skyActive()) { const m = skyS.mode; skyLayout(); if (!skyS.inst) skySync(); else skyMode(m === 'react' || m === 'waking' || !m ? skyBaseMode() : m, true); } }).observe($('#skyground')); }
   $('#askBtn').onclick = () => { const t = $('#ask').value; $('#ask').value=''; askClaude(t); };
   $('#ask').addEventListener('keydown', ev => { if (ev.key==='Enter' && !ev.shiftKey) { ev.preventDefault(); $('#askBtn').click(); } });
-  setupEditor();
+  setupEditor(); roamWire();
   document.addEventListener('keydown', ev => { if ((ev.altKey && (ev.code==='KeyX')) || ev.key==='F5') { if (!document.querySelector('.CodeMirror-focused')) { ev.preventDefault(); runSQL(); } return; } });
   document.addEventListener('keydown', ev => { if (ev.key==='Escape') { if (!$('#dspop').hidden) { closeDsPop(); $('#dsBtn').focus(); return; } if (!$('#modal').hidden) { $('#modal').hidden = true; return; } if (document.querySelector('.CodeMirror-hints')) return; if (!$('#tutor').hidden) { closeTutor(); if (phone()) setBnav('practice'); return; } closeOverlays(); } });
 }
