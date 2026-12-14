@@ -1,0 +1,114 @@
+# SQL Lab: how learning works
+
+Practice already works: a blank editor, an auto-checker and a daily warm-up. This spec adds the part that comes
+before practice: building the idea, then handing it over to the learner a little at a time. Every topic is **one
+path of five steps**. Content lives in lesson files (`LESSON_FORMAT.md`). The pilot is window functions (`window_functions_outline.md`).
+
+## 1. Principles → features
+
+| Principle | What it means here | Feature |
+|---|---|---|
+| **Worked examples first** | Novices learn faster by studying a solved query than by solving one. | Step 2 *See it*: runnable, editable examples with "try changing…" tweaks. |
+| **Fading guidance** | Remove support one piece at a time. | Step 3 *Try it*: predict → fill a word → fill a clause → blank editor. Blank size grows (`word → phrase → clause → line`). |
+| **Prediction before running** | Committing to a guess makes the real result stick, and a wrong guess shows the misconception. | `predict` blocks; each wrong choice has a `why` that names the misconception. |
+| **Retrieval practice** | Recalling beats rereading. | Step 5 enrols 2–4 items in the existing spaced warm-up (intervals 2/5/12/30/60 days). |
+| **Interleaving** | Mixing old and new topics teaches you *which* tool to reach for. | `practice-ref.interleave` pulls in earlier questions (e.g. redo 5.2 with OVER ()). The warm-up already mixes topics. |
+| **Desirable difficulty** | Effortful, not frustrating. | Practice uses a blank editor with hints on request. Solutions stay locked until 2 attempts or a deliberate "show me". |
+| **One familiar dataset** | Cognitive load goes on the concept, not the schema. | Each lesson is bound to one dataset (Northwind). Credit Portfolio appears only as an optional *At work* bridge. |
+| **Mastery is shown, not assumed** | Finishing a lesson ≠ knowing it. | Per-concept skill levels driven by first-try success and spaced recall (§5). |
+| **Misconceptions named** | Each lesson targets one or two common wrong ideas. | `mistake` callouts with runnable failing queries, and wrong-choice explanations. |
+
+## 2. The five step types
+
+### 1 Understand (2–4 min)
+- **Definition:** a short explanation (≤ 2 text blocks of ~100 words) plus one or two animated visuals on 4–6 row tables.
+- **Purpose:** a correct mental model before any syntax.
+- **UI:** a reading column; the visual has Replay and Step ▸ controls; optional Tableau callout.
+- **Check:** none. Marked seen when the learner scrolls to the end or presses Continue.
+
+### 2 See it (3–5 min)
+- **Definition:** 1–3 worked examples on the lesson dataset, in teaching order (often "the old way, then the new way").
+- **UI:** the existing editor in a compact mode: Run, Reset, highlighted key phrase, result grid, "Try changing…" chips. Mistake and At-work callouts sit between examples; At work is collapsed by default.
+- **Check:** none. Marked seen after at least one example has been run.
+
+### 3 Try it, guided (5–7 min)
+Two to five tasks, ordered from most to least support:
+- **predict**: shows the query, not the result.
+  - `choice`: pick one of 2–5 options.
+  - `rowcount`: enter a number.
+  - `value`: enter one cell (numbers ±0.01, text case-insensitive and trimmed).
+  - After answering, the query runs and the real result is shown with the explanation. One attempt; correctness is recorded.
+- **fill**: a locked scaffold with inline blanks (inputs sized by `size`). The app substitutes the blanks, runs the SQL and compares the result with the solution using the existing `compare()`, plus `mustInclude` patterns, so a subquery can't stand in for a window. Unlimited tries; hint after the first miss; reveal after the second.
+- **write**: a blank editor (or a one-line `starter`), checked exactly like practice questions.
+- **Completion:** every task attempted. Correctness feeds skill tracking but never blocks progress.
+
+### 4 Practice (5–10 min)
+- **Definition:** existing or new questions in `questions.json` format, listed by `practice-ref`.
+- **UI:** the existing practice screen, opened in "path mode" with a back link and a "2 of 3 solved" counter.
+- **Check:** existing checker.
+- **Completion:** `required` questions solved (default 2). At least one must be solved before revealing the solution; revealed answers count as *seen*, not *solved*.
+
+### 5 Remember (1–2 min)
+- **Definition:** a recap (2–5 points), a cheatsheet saved to *My notes*, one retrieval item, and the next-lesson suggestion. Sky appears here.
+- **Check:** the retrieval item as in `predict`.
+- **Completion:** reaching the end. Items flagged `warmup: true` (from any step) plus the solved practice questions are enrolled in the warm-up.
+
+## 3. Completing a topic
+
+- A **lesson** is *complete* when its five steps are complete (above). Order is recommended, not enforced: any step can be opened from the path rail, but completion needs all five.
+- A **topic** is *complete* when all its lessons are complete. It is **mastered** (§5) when its concept tags reach *solid*.
+- The path rail shows each step as ○ not started, ◐ in progress, ● done, or ↷ skipped as known.
+
+## 4. Links to practice and warm-ups
+
+- Lesson files may define **new exercises** (`exercises[]`). The build merges them into the dataset's questions file under the topic's module (e.g. `W1.1` in lesson `W1`, module `window`). They are ordinary questions, still reachable from the practice list, the "similar question" button and the AI tutor.
+- Warm-up items from lessons are stored as review entries keyed `lessonId:blockId` (e.g. `wf-01-what-is-a-window:p-where`) in the same `review` store. The warm-up renders them with the same predict/fill widgets. The existing intervals, due list and backfill logic are reused unchanged, and lesson items count as concept items for ordering.
+- The **Today card** shows one suggestion, chosen in this order: (1) warm-up due → (2) the lesson step in progress → (3) the next recommended step of the current topic → (4) the first lesson of the next topic.
+
+## 5. Skills per concept tag
+
+Each lesson, step, task and exercise carries concept tags (`window`, `partition-by`, `rank`, …). For each tag, per dataset:
+
+- **evidence**: first-try results on predict/fill/write/practice, and warm-up recalls (with date).
+- **level**:
+  - *new*: no evidence.
+  - *learning*: some attempts.
+  - *practised*: ≥ 2 first-try successes in practice or write.
+  - *solid*: practised, plus ≥ 2 successful warm-up recalls on different days, at least 5 days apart.
+  - *rusty*: solid, but the last recall failed, or nothing in 60 days.
+- **Use:** shown as a small skills strip on the topic page ("PARTITION BY: practised"). The warm-up prefers rusty tags, and the tutor gets the levels as context. Levels are never shown as scores or percentages.
+
+## 6. Beginners vs experienced users
+
+- **First run:** one question, "How comfortable are you with SQL?" (New / Some / Comfortable). *New* starts at the first topic with the Today card in path mode. *Some* and *Comfortable* see the topic map and may start anywhere. Kennis's existing progress (`default_done`) sets the starting point automatically.
+- **"I know this" (per lesson):** a button on the lesson header opens the `quickCheck`: 2–4 auto-checked items covering the objectives, at least one of them a `write`.
+  - **Pass (all correct on the first try):** steps 1–3 are marked ↷ *skipped as known*, the learner goes straight to Practice, and the quick-check items count as first-try evidence.
+  - **Fail:** a friendly "Let's take the scenic route": the learner starts at step 1 with the missed items highlighted. No penalty.
+- **Topic placement:** "I know this topic" runs the quick checks of all its lessons in a row and skips the lessons that pass.
+
+## 7. Accessibility
+
+- Every visual has `alt` text describing the whole animation, plus a Step ▸ mode. With `prefers-reduced-motion`, visuals show their end state with numbered annotations.
+- Predict choices and fill blanks are native inputs, reachable by keyboard (Tab between blanks, Enter to check). Results are announced in an `aria-live` region ("Correct: 3 rows").
+- Result grids are real tables with header cells. Never rely on colour alone: partitions in visuals use colour **and** a label or pattern.
+- Contrast ≥ 4.5:1 in both lofi themes. Text is resizable to 200% without breaking the editor.
+- No time limits. Sky's movements pause on focus, typing and while a check runs (existing rule). Sky never carries information.
+
+## 8. Voice and tone for writers
+
+- **Warm and concise.** Talk to one person ("you"). One idea per paragraph. Prefer 60–100 words per text block.
+- **Plain English first, term second:** "the set of rows a row can see, called the *window*". Define every term the first time it appears.
+- **Show, then name.** Show the result before the rule where you can.
+- **Tableau bridges only when they're accurate.** Say where the analogy breaks (e.g. FIXED LODs ignore dimension filters, windows don't).
+- **Mistakes are normal.** Write "A common slip is…", never "Don't be silly". Wrong-answer feedback explains the thinking behind the wrong answer.
+- **At work boxes are optional and short.** Use the Credit Portfolio, describe a real reporting task (concentration, migration, month-end), and never need domain knowledge to finish the lesson.
+- **Original content only.** Write fresh examples on our datasets. Don't adapt course exercises, wording or datasets from other platforms.
+- **Sky:** at most one line at the end of a lesson, on the path marker and in empty states. Playful, never explains SQL, never praises in a way that judges ("You're so smart"). Example: "Sky saved you a spot on the path."
+- **Formatting:** T-SQL uppercase keywords, `dbo.` prefix, one clause per line, aliases with `AS`, explicit `ROUND` for displayed decimals, a deterministic ORDER BY whenever order matters.
+
+## 9. Authoring workflow
+
+1. Draft a lesson JSON from the outline (writer or agent).
+2. Run `node concepts/learn/validate.js <file>`; it must pass with no errors.
+3. A reviewer checks the objectives against the tasks, the misconception coverage, the tone and originality, then sets `review.status`.
+4. The build merges `exercises[]` and publishes the lesson to `site/lessons/<topic>/`.

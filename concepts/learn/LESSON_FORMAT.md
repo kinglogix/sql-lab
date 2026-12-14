@@ -1,0 +1,109 @@
+# Lesson file format (`sqllab-lesson/1`)
+
+One topic sub-lesson = one JSON file, validated by `lesson.schema.json` and `validate.js`.
+Example: `samples/wf-01-what-is-a-window.json`.
+
+```
+node concepts/learn/validate.js path/to/lesson.json [more.json ...]
+```
+
+The validator checks the shape, the lesson rules below, and **runs every query** through `site/engine.js`
+(Northwind or Credit Portfolio). Exit code 1 on any ERROR; WARN lines are for the reviewer.
+
+## Why JSON (not Markdown + frontmatter)
+
+- **Lessons are mostly structured, checkable things** (predict answers, scaffolds with blanks, expected rows,
+  exercise ids). In Markdown these end up as custom fenced blocks with their own mini-syntax, which
+  agents get subtly wrong and no standard tool can validate.
+- **The app already speaks JSON** (`questions.json`, `datasets.json`), so a lesson loads with `fetch()`, with no parser.
+- **Proposed exercises use the exact `questions.json` shape**, so they can be merged without conversion.
+- **Prose stays readable:** every `md` field is Markdown, and SQL can be an **array of lines**, which keeps
+  long queries readable and makes diffs clean. Keep prose blocks short (validator warns above ~120 words).
+
+## Top level
+
+| field | req | notes |
+|---|---|---|
+| `format` | yes | `"sqllab-lesson/1"` |
+| `id` | yes | `wf-01-what-is-a-window`; file name = id. It is the progress key, so never rename a published id. |
+| `topic`, `order` | yes / no | topic = `questions.json` course id (`window`); order = recommended position |
+| `title`, `summary` | yes | title ≤ 60 chars; summary is one sentence for the path card |
+| `dataset` | yes | `northwind` or `credit`; a block may override it (e.g. an `atwork` callout uses `credit`) |
+| `minutes`, `difficulty` | yes | 15–25 min target; difficulty 1–5 (same scale as exercises) |
+| `concepts` | yes | tags taught (see tag list). Skills are tracked per tag. |
+| `prerequisites` | no | `{lessons:[ids], concepts:[tags]}`. Used to suggest the order, never to lock anything. |
+| `objectives` | yes | 1–4 observable "You will be able to…" statements |
+| `quickCheck` | no* | "I know this" skip-ahead: 2–4 `predict`/`fill`/`write` blocks + `passRule` (`all-first-try` recommended). *Required for publishing. |
+| `steps` | yes | exactly 5, in order: `understand`, `see`, `try`, `practice`, `remember` |
+| `exercises` | no | NEW practice questions in `questions.json` format (`lesson, id, prompt, hint, check, note, short, concepts, difficulty, queries`) |
+| `review` | no | `{status: draft/reviewed/published, author, notes}` |
+
+Each step: `{kind, title, minutes?, concepts?, difficulty?, blocks:[...]}`.
+
+## Block types
+
+| type | purpose | key fields | how it is checked in the app |
+|---|---|---|---|
+| `text` | short explanation | `md` | n/a |
+| `callout` | side note | `variant`: `tableau`, `mistake`, `atwork`, `tip`; `title`, `md`; optional runnable `sql` + `expected`; `dataset`; `collapsed` | n/a (SQL runnable) |
+| `sql-example` | worked example | `sql`, `runnable` (default true), `editable` (default true, with Reset), `highlight`, `expected`, `tweaks` | not graded. Viewing counts once the learner runs it. |
+| `visual` | animated explainer | `id` (registered component), `params`, `caption`, **`alt` (required)** | n/a |
+| `predict` | predict the output before running | `sql`, `ask`: `choice` / `rowcount` / `value`; `question`; `choices[{text, correct, why, value?}]` or `answer` (+ `cell{row,column}` for value); `explain` | answer compared with the stored answer (numbers ±0.01). Then the query runs and the real result is shown beside the `explain`. |
+| `fill` | complete a locked scaffold | `scaffold` with `[[name]]` blanks; `blanks[{name, answer, placeholder, hint, size}]`; `solution`; `mustInclude` | blanks are substituted into the scaffold, the SQL runs and the result is compared with `solution` using the existing `compare()`; plus `mustInclude` regexes (so `OVER` can't be dodged with a subquery) |
+| `write` | blank-editor task inside the lesson | `prompt`, optional `starter`, `hint`, `solution`, `mustInclude` | same checker as practice questions, plus `mustInclude` |
+| `practice-ref` | link to practice questions | `exerciseIds`, `required`, `dataset`, `interleave` (earlier-topic ids, optional), `intro` | each id uses the existing practice checker |
+| `recap` | end-of-lesson summary | `points` (2–5), `cheatsheet` SQL, `next` lesson id, `sky` (one line, optional) | n/a |
+
+Shared optional fields on checkable blocks: `id` (unique in file; required), `concepts`, `difficulty`, `expected`,
+`warmup: true` (enroll in the spaced-repetition warm-up after the lesson).
+
+`expected` = any of `rowCount`, `columns` (exact names, in order), `rows` (whole result, order-insensitive, ±0.01),
+`firstRows` (first N rows in order), `error: true` (the query must fail).
+
+`fill` sizes fade support: `word` → `phrase` → `clause` → `line`. Within a lesson, order guided tasks
+predict → fill (small blanks) → fill (big blanks) → write. The validator warns if this order is reversed.
+
+## Rules the validator enforces (beyond the schema)
+
+- 5 steps in order; `see` has ≥1 `sql-example`; `try` has ≥2 checkable tasks; `practice` has a `practice-ref`; `remember` has a `recap`.
+- Ids are unique; every `[[blank]]` is declared and vice versa; `solution` == scaffold with the answers filled in.
+- Every query runs without error unless `expected.error` is set; `expected` matches the real output.
+- `predict` answers match the real result (`rowcount`, `value` via `cell`, `choice` via `cell` + `value`).
+- `practice-ref` ids exist in the dataset's questions file or in `exercises`; new ids don't clash with existing ones.
+- Alternative `queries` of a proposed exercise return the same result.
+- Warnings: unknown concept tags, missing visual, fewer than 2 warm-up items, long text, step minutes ≠ lesson minutes.
+
+## Engine caveats for authors (SQLite underneath, T-SQL on top)
+
+- **SQLite is more permissive than SQL Server.** `SELECT ProductName, AVG(UnitPrice) FROM …` with no GROUP BY *runs*
+  in SQL Lab and returns one arbitrary row; SQL Server raises error 8120. Don't build `expected.error` demos on this;
+  teach it in prose instead.
+- SQLite accepts frames SQL Server rejects (`RANGE BETWEEN 5 PRECEDING…`, `GROUPS`). Only use `ROWS …` and
+  `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` in lessons.
+- Not available: `DATEPART`, `FORMAT`, `STRING_AGG`. Available: `YEAR`, `MONTH`, CTEs, `ROW_NUMBER/RANK/DENSE_RANK/NTILE`, `LAG/LEAD` (with offset and default), `FIRST_VALUE/LAST_VALUE`, `ROWS` frames.
+- Integer division truncates in both. Good for "100 vs 100.0" mistake demos.
+- Always give a deterministic `ORDER BY` (add a tiebreaker like `ProductID`) when `firstRows` or a `cell` row index is checked.
+
+## Concept tags
+
+Existing: `select filter sort aggregate group-by having nulls case conditional-agg safe-divide join anti-join fan-out subquery correlated exists cte dates month-end data-quality window rank lag-lead running-total`
+
+Added for window functions: `over window-vs-groupby window-order-of-ops partition-by row-number dense-rank window-frame share-of-total top-n-per-group moving-average`
+
+New tags need a reviewer's OK; add them here and to `KNOWN_CONCEPTS` in `validate.js`.
+
+## Visual components (registry for the window-functions pilot)
+
+Each visual is one small component, about 4–6 rows, driven by `params`. It animates once on scroll-in, has a Replay
+button and a Step ▸ button, and is static when `prefers-reduced-motion` is set. `alt` describes the full animation.
+
+| id | shows |
+|---|---|
+| `collapse-vs-window` | GROUP BY merges rows into one; OVER () keeps rows and fills a new column |
+| `query-order` | clause strip FROM → WHERE → GROUP BY → HAVING → SELECT(window) → ORDER BY, with rows filtered along the way |
+| `partition-split` | rows sort into coloured partitions; per-partition value drops onto each row |
+| `rank-ties` | the same ordered rows numbered three ways side by side (ROW_NUMBER / RANK / DENSE_RANK) |
+| `frame-slide` | a frame bracket grows (running) or slides (moving N rows) down ordered rows; the sum updates |
+| `lag-shift` | a copy of the value column shifts down one row; the first row gets NULL/default |
+| `share-bar` | each row's value as a segment of a 100% bar; the denominator is highlighted |
+| `topn-filter` | numbered partitions; rows with rn > N fade out in the outer query |

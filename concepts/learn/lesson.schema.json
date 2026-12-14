@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sqllab/lesson.schema.json",
+  "title": "SQL Lab lesson",
+  "description": "One topic = one lesson file = one path of five steps (understand, see, try, practice, remember). See LESSON_FORMAT.md.",
+  "type": "object",
+  "required": ["format", "id", "topic", "title", "summary", "dataset", "minutes", "difficulty", "concepts", "objectives", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "sqllab-lesson/1" },
+    "id": { "type": "string", "pattern": "^[a-z]{2,6}-\\d{2}(-[a-z0-9-]+)?$", "description": "Stable id, e.g. wf-01-what-is-a-window. Used as the progress key; never reuse." },
+    "topic": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Course/topic id this lesson belongs to, matching questions.json courses[].id (e.g. window)." },
+    "order": { "type": "integer", "minimum": 1, "description": "Recommended position within the topic." },
+    "title": { "type": "string", "minLength": 3, "maxLength": 60 },
+    "summary": { "type": "string", "maxLength": 200, "description": "One sentence shown on the path card." },
+    "dataset": { "enum": ["northwind", "credit"], "description": "Dataset every runnable block uses unless a block overrides it." },
+    "minutes": { "type": "integer", "minimum": 5, "maximum": 30 },
+    "difficulty": { "$ref": "#/$defs/difficulty" },
+    "concepts": { "$ref": "#/$defs/conceptList", "description": "Concept tags this lesson teaches (skills are tracked per tag)." },
+    "prerequisites": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "lessons": { "type": "array", "items": { "type": "string" } },
+        "concepts": { "$ref": "#/$defs/conceptList" }
+      }
+    },
+    "objectives": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "type": "string", "maxLength": 140 }, "description": "'You will be able to...' statements, each observable." },
+    "quickCheck": {
+      "type": "object", "additionalProperties": false, "required": ["blocks", "passRule"],
+      "description": "'I know this' skip-ahead: 2-4 checkable blocks. Passing marks steps understand/see/try as known and opens practice.",
+      "properties": {
+        "intro": { "type": "string" },
+        "blocks": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "$ref": "#/$defs/checkableBlock" } },
+        "passRule": { "enum": ["all-first-try", "all"] }
+      }
+    },
+    "steps": {
+      "type": "array", "minItems": 5, "maxItems": 5,
+      "items": { "$ref": "#/$defs/step" },
+      "description": "Exactly five steps in this order: understand, see, try, practice, remember."
+    },
+    "exercises": {
+      "type": "array",
+      "description": "NEW practice questions proposed by this lesson, in the existing questions.json exercise format. The build merges them into the dataset's questions file.",
+      "items": { "$ref": "#/$defs/exercise" }
+    },
+    "review": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "status": { "enum": ["draft", "reviewed", "published"] },
+        "author": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "difficulty": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "concept": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "conceptList": { "type": "array", "items": { "$ref": "#/$defs/concept" }, "uniqueItems": true },
+    "sql": {
+      "description": "T-SQL as one string (with \\n) or as an array of lines (easier to author and diff).",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      ]
+    },
+    "md": { "type": "string", "description": "Markdown: bold, italics, `code`, lists, ```sql fences. No HTML." },
+    "expected": {
+      "type": "object", "additionalProperties": false,
+      "description": "What the SQL must return. The validator runs the SQL and checks it. Any subset of fields.",
+      "properties": {
+        "rowCount": { "type": "integer", "minimum": 0 },
+        "columns": { "type": "array", "items": { "type": "string" } },
+        "rows": { "type": "array", "items": { "type": "array" }, "description": "Full result (order-insensitive, numbers within 0.01)." },
+        "firstRows": { "type": "array", "items": { "type": "array" }, "description": "The first N rows, in order." },
+        "error": { "type": "boolean", "description": "true = this SQL is meant to fail (used for mistake demos)." }
+      }
+    },
+    "step": {
+      "type": "object", "required": ["kind", "title", "blocks"], "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["understand", "see", "try", "practice", "remember"] },
+        "title": { "type": "string", "maxLength": 60 },
+        "minutes": { "type": "integer", "minimum": 1, "maximum": 15 },
+        "concepts": { "$ref": "#/$defs/conceptList" },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "blocks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/block" } }
+      }
+    },
+    "block": {
+      "oneOf": [
+        { "$ref": "#/$defs/text" },
+        { "$ref": "#/$defs/callout" },
+        { "$ref": "#/$defs/sqlExample" },
+        { "$ref": "#/$defs/visual" },
+        { "$ref": "#/$defs/predict" },
+        { "$ref": "#/$defs/fill" },
+        { "$ref": "#/$defs/write" },
+        { "$ref": "#/$defs/practiceRef" },
+        { "$ref": "#/$defs/recap" }
+      ]
+    },
+    "checkableBlock": { "oneOf": [ { "$ref": "#/$defs/predict" }, { "$ref": "#/$defs/fill" }, { "$ref": "#/$defs/write" } ] },
+    "text": {
+      "type": "object", "required": ["type", "md"], "additionalProperties": false,
+      "properties": { "type": { "const": "text" }, "md": { "$ref": "#/$defs/md" } }
+    },
+    "callout": {
+      "type": "object", "required": ["type", "variant", "md"], "additionalProperties": false,
+      "properties": {
+        "type": { "const": "callout" },
+        "variant": { "enum": ["tableau", "mistake", "atwork", "tip"] },
+        "title": { "type": "string", "maxLength": 60 },
+        "md": { "$ref": "#/$defs/md" },
+        "sql": { "$ref": "#/$defs/sql" },
+        "dataset": { "enum": ["northwind", "credit"], "description": "atwork callouts may show Credit Portfolio SQL." },
+        "expected": { "$ref": "#/$defs/expected" },
+        "collapsed": { "type": "boolean", "description": "Default true for atwork (optional reading)." }
+      }
+    },
+    "sqlExample": {
+      "type": "object", "required": ["type", "sql"], "additionalProperties": false,
+      "properties": {
+        "type": { "const": "sql-example" },
+        "id": { "type": "string" },
+        "caption": { "type": "string" },
+        "sql": { "$ref": "#/$defs/sql" },
+        "runnable": { "type": "boolean", "default": true },
+        "editable": { "type": "boolean", "default": true, "description": "Learner may tweak and re-run; a Reset button restores it." },
+        "highlight": { "type": "array", "items": { "type": "string" }, "description": "Substrings to highlight in the SQL (e.g. 'OVER ()')." },
+        "expected": { "$ref": "#/$defs/expected" },
+        "tweaks": { "type": "array", "items": { "type": "string" }, "description": "'Try changing...' suggestions shown under the result." }
+      }
+    },
+    "visual": {
+      "type": "object", "required": ["type", "id", "alt"], "additionalProperties": false,
+      "properties": {
+        "type": { "const": "visual" },
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Name of a registered visual component (see LESSON_FORMAT.md)." },
+        "caption": { "type": "string" },
+        "alt": { "type": "string", "minLength": 20, "description": "Full text description for screen readers and reduced motion." },
+        "params": { "type": "object" }
+      }
+    },
+    "feedback": { "type": "string", "description": "Shown after a wrong answer; should name the misconception." },
+    "predict": {
+      "type": "object", "required": ["type", "id", "sql", "ask", "question", "explain"], "additionalProperties": false,
+      "properties": {
+        "type": { "const": "predict" },
+        "id": { "type": "string" },
+        "sql": { "$ref": "#/$defs/sql" },
+        "ask": { "enum": ["choice", "rowcount", "value"], "description": "choice: pick one option; rowcount: enter a number; value: enter one cell's value." },
+        "question": { "$ref": "#/$defs/md" },
+        "choices": {
+          "type": "array", "minItems": 2, "maxItems": 5,
+          "items": {
+            "type": "object", "required": ["text", "correct"], "additionalProperties": false,
+            "properties": { "text": { "type": "string" }, "correct": { "type": "boolean" }, "why": { "type": "string" }, "value": { "type": ["number", "string"], "description": "Optional machine value of this choice; with 'cell', the validator checks the correct choice's value against the real result." } }
+          }
+        },
+        "answer": { "type": ["number", "string"], "description": "For rowcount/value. The validator checks it against the real result." },
+        "cell": { "type": "object", "additionalProperties": false, "required": ["row", "column"], "properties": { "row": { "type": "integer", "minimum": 0 }, "column": { "type": "string" } } },
+        "tolerance": { "type": "number", "minimum": 0, "default": 0.01 },
+        "expected": { "$ref": "#/$defs/expected", "description": "Use {\"error\": true} for 'what happens?' questions about a query that fails." },
+        "explain": { "$ref": "#/$defs/md", "description": "Shown after answering, right or wrong, next to the real result." },
+        "concepts": { "$ref": "#/$defs/conceptList" },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "warmup": { "type": "boolean", "description": "Enroll in the spaced-repetition warm-up after the lesson." }
+      }
+    },
+    "fill": {
+      "type": "object", "required": ["type", "id", "prompt", "scaffold", "blanks", "solution"], "additionalProperties": false,
+      "properties": {
+        "type": { "const": "fill" },
+        "id": { "type": "string" },
+        "prompt": { "$ref": "#/$defs/md" },
+        "scaffold": { "$ref": "#/$defs/sql", "description": "Locked SQL with blanks written as [[name]]." },
+        "blanks": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["name", "answer"], "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+              "answer": { "type": "string", "description": "Reference text for this blank; used to build the solution." },
+              "placeholder": { "type": "string" },
+              "hint": { "type": "string" },
+              "size": { "enum": ["word", "phrase", "clause", "line"], "description": "Width of the blank; larger = more fading." }
+            }
+          }
+        },
+        "solution": { "$ref": "#/$defs/sql", "description": "Must equal the scaffold with each blank's answer filled in." },
+        "mustInclude": { "type": "array", "items": { "type": "string" }, "description": "Case-insensitive patterns (regex) the filled SQL must contain, e.g. 'OVER\\\\s*\\\\('." },
+        "expected": { "$ref": "#/$defs/expected" },
+        "explain": { "$ref": "#/$defs/md" },
+        "concepts": { "$ref": "#/$defs/conceptList" },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "warmup": { "type": "boolean" }
+      }
+    },
+    "write": {
+      "type": "object", "required": ["type", "id", "prompt", "solution"], "additionalProperties": false,
+      "properties": {
+        "type": { "const": "write" },
+        "id": { "type": "string" },
+        "prompt": { "$ref": "#/$defs/md" },
+        "starter": { "$ref": "#/$defs/sql", "description": "Optional editable starting text (a comment or the FROM line). Omit for a blank editor." },
+        "hint": { "type": "string" },
+        "solution": { "$ref": "#/$defs/sql" },
+        "mustInclude": { "type": "array", "items": { "type": "string" } },
+        "expected": { "$ref": "#/$defs/expected" },
+        "explain": { "$ref": "#/$defs/md" },
+        "concepts": { "$ref": "#/$defs/conceptList" },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "warmup": { "type": "boolean" }
+      }
+    },
+    "practiceRef": {
+      "type": "object", "required": ["type", "exerciseIds", "required"], "additionalProperties": false,
+      "properties": {
+        "type": { "const": "practice-ref" },
+        "dataset": { "enum": ["northwind", "credit"] },
+        "intro": { "$ref": "#/$defs/md" },
+        "exerciseIds": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "required": { "type": "integer", "minimum": 0, "description": "How many must be solved to complete the step." },
+        "interleave": { "type": "array", "items": { "type": "string" }, "description": "Earlier-topic exercise ids mixed in (optional, not required)." }
+      }
+    },
+    "recap": {
+      "type": "object", "required": ["type", "points"], "additionalProperties": false,
+      "properties": {
+        "type": { "const": "recap" },
+        "points": { "type": "array", "minItems": 2, "maxItems": 5, "items": { "type": "string" } },
+        "cheatsheet": { "$ref": "#/$defs/sql", "description": "A small syntax card saved to the learner's notes." },
+        "next": { "type": "string", "description": "Id of the recommended next lesson." },
+        "sky": { "type": "string", "maxLength": 90, "description": "Optional one-line Sky moment at the end of the lesson. Never explains concepts." }
+      }
+    },
+    "exercise": {
+      "type": "object", "required": ["lesson", "id", "prompt", "hint", "check", "note", "queries", "short", "concepts", "difficulty"], "additionalProperties": false,
+      "properties": {
+        "lesson": { "type": "string" },
+        "id": { "type": "string" },
+        "prompt": { "type": "string" },
+        "hint": { "type": "string" },
+        "check": { "type": "string" },
+        "note": { "type": "string" },
+        "short": { "type": "string" },
+        "concepts": { "$ref": "#/$defs/conceptList" },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "queries": {
+          "type": "array",
+          "items": { "type": "object", "required": ["label", "tsql"], "additionalProperties": false, "properties": { "label": { "type": "string" }, "tsql": { "type": "string" } } }
+        }
+      }
+    }
+  }
+}
