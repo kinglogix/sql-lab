@@ -1,0 +1,714 @@
+/* ---------- Learn: Path, lesson reader, lesson warm-ups (inlined into the app's main script by src/build.py) ----------
+   Content: site/learn/index.json (topics + Path) is loaded at boot; lesson files site/learn/<id>.json load when opened.
+   Store (Northwind keys, i.e. unprefixed, through dsKey):
+     'learn'       lessonId -> {steps:{understand|see|try|remember:'done'|'skipped'}, at, startedAt, touched, completedAt, testedOut, tries:{blockId:{first, ok, n}}}
+                   (the Practice step is worked out from 'progress': required questions solved)
+     'learnTopics' topicId -> {testedOut: day}
+     'learnCards'  'lessonId:blockId' -> {lesson, title, block}   (warm-up items enrolled from lessons; their schedule lives in 'review')
+   Routes: #path · #learn (next step) · #learn-<lessonId> · #testout-<lessonId> · #testout-<topicId> */
+const LSTEPS = ['understand', 'see', 'try', 'practice', 'remember'];
+const LLABEL = {understand:'Understand', see:'See it', try:'Try it', practice:'Practice', remember:'Remember'};
+const LDS = 'northwind';
+const LRN = {index:null, files:{}, cur:null, sel:null, ctx:null, vis:[], cms:[], hash:null, cdb:null, showDone:false, skyMap:null, skyMini:null, skyDone:null, justDone:null};
+const lsget = (k, d) => store.get(dsKey(k, LDS), d);
+const lsset = (k, v) => store.set(dsKey(k, LDS), v);
+const lrecAll = () => lsget('learn', {});
+function lrec(lid){ const a = lrecAll(); const r = a[lid] || {}; r.steps = r.steps || {}; r.tries = r.tries || {}; return r; }
+function lsave(lid, r){ const a = lrecAll(); r.touched = Date.now(); if (!r.startedAt) r.startedAt = today(); a[lid] = r; lsset('learn', a); }
+const lcards = () => lsget('learnCards', {});
+const lcard = id => (dsId === LDS && id.includes(':')) ? lcards()[id] || null : null;
+function wuItem(id){ const e = exById(id); if (e) return e; const c = lcard(id); return c ? {id, lessonCard:true, short: c.title + ' · from the lesson', prompt: c.block.question || c.block.prompt || ''} : null; }
+const wuIsConcept = id => { const e = exById(id); return e ? isConcept(e) : true; };
+const nwQ = () => dsId === LDS ? Q : (dsInfo[LDS] && dsInfo[LDS].q) || null;
+const nwProg = () => dsId === LDS ? progress : dget('progress', {}, LDS);
+const nwCourses = () => { if (dsId === LDS) return courses || {}; const c = dget('courses', null, LDS); if (c) return c; const q = nwQ(), o = {}; if (q) for (const x of (q.courses||[])) o[x.id] = (q.default_done||[]).includes(x.id) ? 'done' : x.id === q.default_current ? 'current' : 'later'; return o; };
+const sqlText = s => Array.isArray(s) ? s.join('\n') : String(s || '');
+const lsrc = b => sqlText(b.sql || b.solution);
+
+/* ---------- content ---------- */
+async function learnInit(){ try { LRN.index = await fetchJSON('learn/index.json'); } catch (e) { LRN.index = null; } }
+const topics = () => (LRN.index && LRN.index.topics) || [];
+const topicById = id => topics().find(t => t.id === id);
+const ttl = t => { const s = LRN.index && LRN.index.path && LRN.index.path.stops.find(x => x.topic === t.id); return s ? s.title : t.title; };
+function lmetaOf(lid){ for (const t of topics()) { const i = (t.lessonMeta||[]).findIndex(m => m.id === lid); if (i >= 0) return {t, m:t.lessonMeta[i], i, n:t.lessonMeta.length}; } return null; }
+async function lessonFile(lid){
+  if (LRN.files[lid]) return LRN.files[lid];
+  const j = await fetchJSON('learn/' + lid + '.json'); LRN.files[lid] = j; return j;
+}
+
+/* ---------- progress ---------- */
+function practiceCount(lid){ const x = lmetaOf(lid); if (!x) return {n:0, req:0, of:0}; const p = nwProg(); const n = x.m.practice.filter(id => p[id] === 'done').length; return {n, req: Math.min(x.m.required || 2, x.m.practice.length), of: x.m.practice.length}; }
+function stepState(lid, k, r){
+  r = r || lrec(lid);
+  if (k === 'practice') { const c = practiceCount(lid); return c.n >= c.req && c.req ? 'done' : c.n ? 'part' : ''; }
+  if (k === 'try' && !r.steps.try && Object.keys(r.tries).length) return 'part';
+  return r.steps[k] || '';
+}
+const stepDone = s => s === 'done' || s === 'skipped';
+function lessonComplete(lid){ const r = lrec(lid); return !!r.completedAt; }
+function lessonStarted(lid){ const r = lrecAll()[lid]; return !!r && (Object.keys(r.steps||{}).length > 0 || Object.keys(r.tries||{}).length > 0 || !!r.at); }
+function nextStepOf(lid){ const r = lrec(lid); return LSTEPS.find(k => !stepDone(stepState(lid, k, r))) || null; }
+function lessonMaybeComplete(lid){
+  const r = lrec(lid); if (r.completedAt) return false;
+  if (LSTEPS.every(k => stepDone(stepState(lid, k, r)))) { r.completedAt = today(); lsave(lid, r); LRN.justDone = lid; LRN.homeCheer = true; return true; }
+  return false;
+}
+function markStep(lid, k, v){ const r = lrec(lid); if (stepDone(r.steps[k]) && v !== 'done') return; r.steps[k] = v || 'done'; lsave(lid, r); lessonMaybeComplete(lid); }
+function topicState(t){
+  const tt = lsget('learnTopics', {})[t.id]; const ms = t.lessonMeta || [];
+  const done = ms.filter(m => lessonComplete(m.id)).length;
+  return {done, of: ms.length, testedOut: !!(tt && tt.testedOut), complete: (ms.length && done === ms.length) || !!(tt && tt.testedOut) || nwCourses()[t.course] === 'done'};
+}
+/* Path stops with state: [{stop, i, title, kind, exIds, done, solved, total, topic, ts}] */
+function pathStops(){
+  const P = LRN.index && LRN.index.path; if (!P) return [];
+  const q = nwQ(), p = nwProg(), cs = nwCourses();
+  const out = P.stops.map((s, i) => {
+    const o = {stop:s, i, id:s.id, title:s.title, kind:s.kind};
+    if (s.kind === 'learn') {
+      const t = topicById(s.topic); o.topic = t; o.ts = t ? topicState(t) : {done:0, of:0, complete:false};
+      o.exIds = q ? q.exercises.filter(e => q.lessons.some(l => l.module === (t && t.course) && l.id === e.lesson)).map(e => e.id) : [];
+      o.done = !!(t && o.ts.complete);
+    } else {
+      o.exIds = !q ? [] : s.ids ? s.ids.filter(id => q.exercises.some(e => e.id === id)) : q.exercises.filter(e => (s.lessons||[]).includes(e.lesson)).map(e => e.id);
+      o.done = (s.course && cs[s.course] === 'done') || (o.exIds.length > 0 && o.exIds.every(id => p[id] === 'done'));
+    }
+    o.solved = o.exIds.filter(id => p[id] === 'done').length; o.total = o.exIds.length;
+    return o;
+  });
+  // current stop: the topic of a lesson in progress (most recent), else the first stop not done
+  const rt = recentTopic();
+  let cur = rt ? out.find(o => o.topic && o.topic.id === rt.id && !o.done) : null;
+  if (!cur) cur = out.find(o => !o.done) || out[out.length - 1];
+  if (cur) cur.cur = true;
+  return out;
+}
+function recentTopic(){ const all = lrecAll(); let best = null, bt = -1;
+  for (const [lid, r] of Object.entries(all)) { const x = lmetaOf(lid); if (!x || !lessonStarted(lid) && !r.completedAt) continue; if ((r.touched||0) > bt && !topicState(x.t).complete) { bt = r.touched||0; best = x.t; } }
+  return best; }
+/* The one suggested lesson step (Today card): lesson in progress, else next lesson of the current learn stop. */
+function learnNext(){
+  if (!LRN.index) return null;
+  const all = lrecAll(); let best = null;
+  for (const [lid, r] of Object.entries(all)) { if (r.completedAt || !lessonStarted(lid) || !lmetaOf(lid)) continue; if (!best || (r.touched||0) > (all[best].touched||0)) best = lid; }
+  if (!best) { const rt = recentTopic(); const m = rt && rt.lessonMeta.find(x => !lessonComplete(x.id)); if (m) best = m.id; }
+  if (!best) {
+    const cur = pathStops().find(o => o.cur);
+    if (!cur || cur.kind !== 'learn' || !cur.topic || cur.done) return null;
+    const m = cur.topic.lessonMeta.find(x => !lessonComplete(x.id)); if (!m) return null; best = m.id;
+  }
+  const x = lmetaOf(best); const step = nextStepOf(best) || 'understand';
+  return {lid:best, step, t:x.t, m:x.m, i:x.i, n:x.n, started: lessonStarted(best)};
+}
+
+/* ---------- small renderers ---------- */
+function lmd(s){ // markdown-lite with *italic*
+  return md(s).replace(/(^|[\s(>])\*([^*\s][^*<]*?)\*(?=[\s.,;:!?)<]|$)/g, '$1<em>$2</em>');
+}
+function lmdInline(s){ return lmd(s).replace(/^<p>|<\/p>$/g, ''); }
+const SQLKW = /\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|PARTITION BY|OVER|AS|AND|OR|NOT|IN|IS|NULL|ON|JOIN|LEFT|INNER|WITH|CASE|WHEN|THEN|ELSE|END|DESC|ASC|TOP|DISTINCT|ROWS|RANGE|BETWEEN|UNBOUNDED|PRECEDING|FOLLOWING|CURRENT ROW|LIKE|EXISTS)\b/g;
+function sqlHTML(s, hl){
+  let h = esc(s).replace(/('[^']*')/g, '\u0001$1\u0002').replace(SQLKW, '<span class="kw">$1</span>').replace(/\u0001(.*?)\u0002/g, '<span class="str">$1</span>');
+  for (const x of (hl || [])) { const e = esc(x); const i = h.indexOf(e); if (i >= 0) h = h.slice(0, i) + '<span class="hi">' + e + '</span>' + h.slice(i + e.length); }
+  return h;
+}
+function lpre(s){ const p = el('pre',{class:'lsql'}); p.innerHTML = sqlHTML(s); return p; }
+function runOn(sql, which){ try { return NWEngine.run(which || db, sql); } catch (err) { return {error: err.message, columns:[], rows:[]}; } }
+function resultBox(res, opts={}){
+  const box = el('div',{class:'lres'});
+  if (res.error) { box.append(el('div',{class:'status show err',text:'Error: ' + res.error})); return box; }
+  box.append(gridEl(res, opts.max || 60));
+  const pc = opts.band && res.columns.findIndex(c => c.toLowerCase() === opts.band.toLowerCase());
+  if (pc != null && pc >= 0) { let prev, k = 0; box.querySelectorAll('tbody tr').forEach((tr, i) => { const v = res.rows[i][pc]; if (i && v !== prev) { k++; tr.classList.add('br'); } tr.classList.add(k % 2 ? 'pb' : 'pa'); prev = v; }); }
+  return box;
+}
+function mkEditor(host, value, onRun){
+  if (window.CodeMirror) {
+    const c = CodeMirror(host, {value, mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, matchBrackets:true, viewportMargin:Infinity, lineWrapping: phone(),
+      extraKeys:{'Ctrl-Enter': () => onRun(), 'Cmd-Enter': () => onRun(), 'Alt-X': () => onRun(), 'F5': () => onRun(), 'Tab': ed => ed.replaceSelection('    ')}});
+    LRN.cms.push(c); setTimeout(() => c.refresh(), 0);
+    return {get: () => c.getValue(), set: v => c.setValue(v), cm:c};
+  }
+  const ta = el('textarea',{class:'lta',spellcheck:'false','aria-label':'SQL editor'}); ta.value = value; host.append(ta);
+  ta.addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); onRun(); } });
+  return {get: () => ta.value, set: v => { ta.value = v; }};
+}
+const CALLOUT = {tableau:['If you know Tableau','<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v7M8.5 6.5h7M12 14v7M8.5 17.5h7M5 9.5v5M2.5 12h5M19 9.5v5M16.5 12h5"/></svg>'],
+  mistake:['A common slip','<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></svg>'],
+  atwork:['At work','<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M9 7.5V5.5h6v2M3 12.5h18"/></svg>'],
+  tip:['Tip','<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>']};
+function renderCallout(b){
+  const v = CALLOUT[b.variant] ? b.variant : 'tip'; const [lab, ic] = CALLOUT[v];
+  const box = el('div',{class:'bridge v-' + v}); const icn = el('span',{class:'ic','aria-hidden':'true'}); icn.innerHTML = ic;
+  const body = el('div',{class:'bbody'});
+  const title = el('b',{class:'t',text: v === 'tableau' ? lab : b.title ? (v === 'atwork' && !/^at work/i.test(b.title) ? 'At work: ' + b.title : b.title) : lab});
+  const content = el('div',{class:'bmd'}); content.innerHTML = lmd(b.md || '');
+  if (v === 'tableau' && b.title) content.prepend(el('p',{class:'bsub',text:b.title}));
+  if (b.sql) {
+    const s = sqlText(b.sql); const credit = b.dataset === 'credit';
+    content.append(lpre(s));
+    const out = el('div',{class:'bout'});
+    const run = el('button',{class:'btn ghost sm',text: credit ? 'Run on Credit Portfolio ▶' : 'Run it ▶',onclick: async () => {
+      out.textContent = ''; let which = db;
+      if (credit) { try { which = await creditDb(); } catch (e) { out.append(el('div',{class:'status show err',text:'The Credit Portfolio data could not be loaded here.'})); return; } }
+      out.append(resultBox(runOn(s, which), {max:12}));
+    }});
+    content.append(el('div',{class:'brow'}, run), out);
+  }
+  if (v === 'atwork') {
+    const rid = ((b.md || '').match(/\bR\d+\.\d+\b/) || [])[0];
+    content.append(el('div',{class:'brow'}, el('button',{class:'lnk',text: rid ? `Practise it at work: Credit Portfolio ${rid} →` : 'Practise this at work: Credit Portfolio window questions →',onclick:() => openAtWork(rid || 'R5')}),
+      el('span',{class:'bnote',text:'Switches the dataset to Credit Portfolio. “Back to lesson” brings you here.'})));
+  }
+  body.append(title, content); box.append(icn, body);
+  if (v === 'atwork' || b.collapsed) { const d = el('details',{class:'callout v-' + v}); d.append(el('summary',{}, el('span',{class:'ic','aria-hidden':'true'}), title.cloneNode(true))); d.querySelector('summary .ic').innerHTML = ic; title.remove(); d.append(box); box.classList.add('inner'); return d; }
+  return box;
+}
+async function creditDb(){ if (LRN.cdb) return LRN.cdb; const info = await fetchDataset('credit', true); LRN.cdb = NWEngine.load(SQL, info.data); return LRN.cdb; }
+async function openAtWork(lessonOrId){
+  const back = LRN.cur && LRN.cur.lid; LRN.ctx = {lid: back, step: LRN.cur && LRN.cur.step, ds:'credit', ids:[], required:0};
+  await switchDataset('credit'); if (dsId !== 'credit') { LRN.ctx = null; return; }
+  const ex = exById(lessonOrId); const lesson = ex ? ex.lesson : lessonOrId;
+  LRN.ctx.ids = allExercises().filter(e => e.lesson === lesson).map(e => e.id);
+  if (ex) { openEx(ex.id); go('practice'); } else firstOpen(lesson); learnCrumb();
+}
+function renderVisual(b, host){
+  const box = el('div',{class:'visual'}); host.append(box);
+  if (window.SQLVisuals) { try { LRN.vis.push(SQLVisuals.render(box, b.id, b.params || {}, {caption:b.caption, alt:b.alt})); } catch (e) { box.append(el('p',{class:'vcap',text:b.alt || ''})); } }
+  else box.append(el('p',{class:'vcap',text:b.alt || ''}));
+  return box;
+}
+function renderExample(b, lid, ds){
+  const s = sqlText(b.sql); const wrap = el('div',{class:'lex'});
+  const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:(b.caption ? b.caption + ' · ' : 'Worked example · ') + (ds === 'credit' ? 'Credit Portfolio' : 'Northwind')}));
+  const host = el('div',{class:'lcm'}); const ew = el('div',{class:'editor-wrap'}, bar, host);
+  const res = el('section',{class:'results lresults',hidden:true});
+  const band = (s.match(/PARTITION BY\s+([\w.]+)/i) || [])[1]; const bandCol = band && band.split('.').pop();
+  let ed;
+  const run = () => { res.hidden = false; res.textContent = ''; const r = runOn(ed.get()); res.append(resultBox(r, {band: bandCol}));
+    if (b.tweaks && b.tweaks.length) { const a = el('div',{class:'anno'}, el('span',{class:'ai','aria-hidden':'true',text:'↻'})); const tx = el('div',{}, el('b',{text:'Try changing: '})); b.tweaks.forEach((t, i) => { const sp = el('span',{}); sp.innerHTML = lmdInline(t); if (i) tx.append(' · '); tx.append(sp); }); a.append(tx); res.append(a); }
+    if (lid && LRN.cur && LRN.cur.step === 'see') { markStep(lid, 'see', 'done'); renderStepper(); renderOutline(); }
+    markActive();
+  };
+  const reset = el('button',{class:'btn ghost',text:'Reset',onclick:() => { ed.set(s); }});
+  const runb = el('button',{class:'btn primary runb',text:'Run ▶',onclick:run});
+  bar.append(reset, runb);
+  ed = mkEditor(host, s, run);
+  if (b.highlight && ed.cm) { for (const h of b.highlight) { const i = s.indexOf(h); if (i >= 0) { const a = ed.cm.posFromIndex(i), z = ed.cm.posFromIndex(i + h.length); ed.cm.markText(a, z, {className:'cm-hi'}); } } }
+  if (b.runnable === false) runb.disabled = true;
+  if (b.editable === false && ed.cm) ed.cm.setOption('readOnly', true);
+  wrap.append(ew, res); wrap._run = run;
+  return wrap;
+}
+
+/* ---------- tasks: predict / fill / write (lesson, test out, warm-up) ----------
+   renderTask(b, {onResult(ok, first)}) -> {el, check() -> true|false|null (null = nothing entered), attempted, ok} */
+function close2(a, b){ const x = Number(a), y = Number(b); if (String(a).trim() !== '' && !isNaN(x) && !isNaN(y)) return Math.abs(x - y) <= 0.0101; return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
+function mustOK(b, sql){ return (b.mustInclude || []).every(p => { try { return new RegExp(p, 'i').test(sql); } catch (e) { return true; } }); }
+function renderTask(b, opts={}){
+  const T = {attempted:false, ok:false, n:0}; const box = el('div',{class:'task t-' + b.type,'data-block':b.id || ''});
+  const fb = el('div',{class:'fb','aria-live':'polite'});
+  const finish = (ok, html, res) => {
+    T.n++; const first = !T.attempted; T.attempted = true; T.ok = T.ok || ok;
+    fb.className = 'fb show ' + (ok ? 'ok' : 'no'); fb.innerHTML = html; if (res) fb.append(res);
+    if (again) again.hidden = ok;
+    if (opts.onResult) opts.onResult(ok, first);
+    return ok;
+  };
+  const ask = el('p',{class:'ask'}); ask.innerHTML = lmdInline(b.question || b.prompt || '');
+  box.append(ask);
+  const again = (b.type === 'fill' || b.type === 'write') && !opts.noAgain ? el('button',{class:'btn recheck',hidden:true,text:'Check again',onclick:() => T.check()}) : null;
+  if (b.type === 'predict') {
+    const s = sqlText(b.sql); box.append(lpre(s));
+    let pick = null; const ctl = el('div',{class:'pctl'});
+    if (b.ask === 'choice') {
+      const g = el('div',{class:'choices',role:'radiogroup','aria-label':'Choices'});
+      b.choices.forEach((c, i) => { const btn = el('button',{class:'choice',role:'radio','aria-checked':'false','data-i':String(i),onclick:() => { if (T.attempted) return; pick = i; g.querySelectorAll('.choice').forEach(x => { const on = x === btn; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); }}); btn.innerHTML = '<span class="rd" aria-hidden="true"></span>'; const t = el('span',{}); t.innerHTML = lmdInline(c.text); btn.append(t); g.append(btn); });
+      ctl.append(g);
+    } else {
+      const lab = b.ask === 'rowcount' ? 'Rows returned' : (b.cell ? `${b.cell.column} on row ${b.cell.row + 1}` : 'Value');
+      const inp = el('input',{class:'pin',type: b.ask === 'rowcount' ? 'number' : 'text',inputmode: b.ask === 'rowcount' ? 'numeric' : null,'aria-label':lab,placeholder:'?'});
+      inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); T.check(); } });
+      ctl.append(el('label',{class:'plab'}, el('span',{text:lab}), inp)); pick = () => inp.value;
+    }
+    box.append(ctl, fb);
+    T.check = () => {
+      if (T.attempted) return T.ok;
+      let ok, why = '';
+      if (b.ask === 'choice') { if (pick == null) { fb.className = 'fb show info'; fb.textContent = 'Pick an answer first.'; return null; } const c = b.choices[pick]; ok = !!c.correct; why = c.why || '';
+        box.querySelectorAll('.choice').forEach((x, i) => { x.disabled = true; if (b.choices[i].correct) x.classList.add('right'); else if (i === pick) x.classList.add('wrong'); }); }
+      else { const v = pick(); if (String(v).trim() === '') { fb.className = 'fb show info'; fb.textContent = 'Type your prediction first.'; return null; } ok = close2(v, b.answer); box.querySelector('.pin').disabled = true; }
+      const r = runOn(s);
+      const ans = b.ask === 'choice' ? '' : ` The answer is <b>${esc(String(b.answer))}</b>.`;
+      return finish(ok, (ok ? '<b class="r">✓ Right.</b>' : '<b class="r">✗ Not quite.</b>' + (why ? ' ' + lmdInline(why) : '') + ans) + (b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), el('div',{class:'pres'}, el('p',{class:'hlabel',text: r.error ? 'What actually happens' : 'The real result'}), resultBox(r, {max:12})));
+    };
+  } else if (b.type === 'fill') {
+    const sc = sqlText(b.scaffold); const pre = el('pre',{class:'lsql scaffold'}); const inputs = {};
+    sc.split(/(\[\[\w+\]\])/).forEach(part => { const m = part.match(/^\[\[(\w+)\]\]$/); if (!m) { const sp = el('span'); sp.innerHTML = sqlHTML(part); pre.append(sp); return; }
+      const bl = (b.blanks || []).find(x => x.name === m[1]) || {name:m[1]}; const sz = bl.size || 'word';
+      const inp = el('input',{class:'blank s-' + sz,'aria-label':bl.placeholder || bl.name,placeholder:bl.placeholder || '',spellcheck:'false',autocapitalize:'off',autocomplete:'off'});
+      inp.style.width = Math.max(sz === 'word' ? 7 : sz === 'phrase' ? 11 : 18, Math.min(52, (bl.placeholder || '').length + 2)) + 'ch';
+      inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); T.check(); } });
+      inputs[m[1]] = inp; pre.append(inp); });
+    const hb = el('div',{class:'fhelp'});
+    box.append(pre, fb, hb); if (again) box.append(el('div',{class:'tact2'}, again));
+    const solRes = () => runOn(sqlText(b.solution));
+    T.check = () => {
+      const vals = {}; for (const [k, inp] of Object.entries(inputs)) { if (!inp.value.trim()) { fb.className = 'fb show info'; fb.textContent = 'Fill in every blank, then check.'; inp.focus(); return null; } vals[k] = inp.value; }
+      const sql = sc.replace(/\[\[(\w+)\]\]/g, (_, k) => vals[k]); const r = runOn(sql); const x = solRes();
+      let ok = false, why = '';
+      if (r.error) why = 'The query stopped with an error: ' + esc(r.error);
+      else { const c = NWEngine.compare(r, x); ok = c.pass && mustOK(b, sql); why = c.pass ? 'The result matches, but the query doesn’t use the idea this task is about. Try again with it.' : esc(c.why); }
+      if (!ok) { hb.textContent = ''; const hs = (b.blanks || []).filter(bl => bl.hint);
+        if (hs.length) hb.append(el('div',{class:'hint'}, el('b',{text:'Hint'}), ...hs.map(bl => el('span',{text: bl.hint + ' '}))));
+        if (T.n >= 1) hb.append(el('button',{class:'lnk',text:'Show the answer',onclick:() => { (b.blanks || []).forEach(bl => { if (inputs[bl.name]) inputs[bl.name].value = bl.answer; }); T.revealed = true; hb.textContent = ''; }})); }
+      else { hb.textContent = ''; Object.values(inputs).forEach(i => i.disabled = true); }
+      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (T.revealed ? ' (with the answer shown)' : '') : '<b class="r">✗ Not yet.</b> ' + why) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), r.error ? null : el('div',{class:'pres'}, resultBox(r, {max:12})));
+    };
+  } else if (b.type === 'write') {
+    const host = el('div',{class:'lcm'}); const out = el('div',{class:'wout'}); let ed;
+    const run = () => { out.textContent = ''; out.append(resultBox(runOn(ed.get()), {max:20})); };
+    const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:'Blank editor · Northwind'}), el('button',{class:'btn ghost',text:'Run ▶',onclick:run}));
+    box.append(el('div',{class:'editor-wrap'}, bar, host), fb, out); if (again) box.append(el('div',{class:'tact2'}, again));
+    ed = mkEditor(host, b.starter ? sqlText(b.starter) : '', run);
+    if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));
+    T.check = () => {
+      const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; return null; }
+      const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '';
+      if (r.error) why = 'Error: ' + esc(r.error); else { const c = NWEngine.compare(r, x); ok = c.pass && mustOK(b, sql); why = c.pass ? 'Right numbers, but use a window function (OVER) for this one.' : esc(c.why); }
+      if (!r.error) out.append(resultBox(r, {max:20}));
+      if (!ok && T.n >= 1) fb.dataset.sol = '1';
+      const solBtn = !ok && T.n >= 1 ? `<details class="wsol"><summary>Show a solution</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>` : '';
+      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''));
+    };
+  }
+  T.el = box; return T;
+}
+
+/* ---------- views ---------- */
+function learnRoute(h){
+  if (!LRN.index) { showView('path'); return; }
+  if (h === 'learn') { const n = learnNext(); const lid = n ? n.lid : topics()[0].lessonMeta[0].id; try { history.replaceState(null, '', '#learn-' + lid); } catch (e) {} h = 'learn-' + lid; }
+  if (h === LRN.hash && view === 'learn' && LRN.cur) return;
+  const m = h.match(/^(learn|testout)-([a-z0-9-]+)$/); if (!m) { go('path'); return; }
+  const id = m[2];
+  if (m[1] === 'testout' && topicById(id)) { openLesson(null, {topicTest:id, hash:h}); return; }
+  if (!lmetaOf(id)) { go('path'); return; }
+  openLesson(id, {test: m[1] === 'testout', hash:h});
+}
+function learnGo(h){ if (location.hash !== '#' + h) location.hash = h; else learnRoute(h); }
+async function ensureNorthwind(){ if (dsId !== LDS) { await switchDataset(LDS); } return dsId === LDS; }
+function cleanupReader(){ LRN.vis.forEach(v => { try { v.destroy(); } catch (e) {} }); LRN.vis = []; LRN.cms = []; if (LRN.skyDone) { try { LRN.skyDone.destroy(); } catch (e) {} LRN.skyDone = null; } }
+async function openLesson(lid, o={}){
+  LRN.hash = o.hash || ('learn-' + lid);
+  showView('learn');
+  const L = $('#learnv'); cleanupReader(); L.textContent = ''; L.append(el('div',{class:'reader'}, el('p',{class:'lload',text:'Opening the lesson…'})));
+  if (!(await ensureNorthwind())) { L.textContent = ''; L.append(el('div',{class:'reader'}, el('p',{class:'lload',text:'Lessons use Northwind, which could not be loaded.'}))); return; }
+  if (view !== 'learn') showView('learn');
+  try {
+    if (o.topicTest) { const t = topicById(o.topicTest); const pick = [1, 3, 5].map(i => t.lessonMeta[Math.min(i, t.lessonMeta.length - 1)].id);
+      const files = await Promise.all(pick.map(lessonFile)); lid = t.lessonMeta.find(m => !lessonComplete(m.id)) ? t.lessonMeta.find(m => !lessonComplete(m.id)).id : t.lessonMeta[0].id;
+      const items = files.map(f => Object.assign({_lesson:f.id}, f.quickCheck.blocks[f.quickCheck.blocks.length - 1]));
+      const les = await lessonFile(lid);
+      LRN.cur = {lid, les, step:'test', mode:'test', test:{kind:'topic', topic:t.id, items, i:0, res:[]}};
+    } else {
+      const les = await lessonFile(lid); const r = lrec(lid);
+      const step = o.step || (o.test ? 'test' : (r.at && LSTEPS.includes(r.at) && !(lessonComplete(lid) && r.at === 'remember') ? r.at : nextStepOf(lid) || 'understand'));
+      LRN.cur = {lid, les, step, ti:0, mode: o.test ? 'test' : 'steps', test: o.test ? {kind:'lesson', items: les.quickCheck.blocks.slice(), i:0, res:[]} : null};
+      if (!o.test) { r.at = step; lsave(lid, r); }
+    }
+  } catch (e) { L.textContent = ''; L.append(el('div',{class:'reader'}, el('p',{class:'lload',text:'This lesson could not be loaded. Check your connection and try again.'}), el('button',{class:'btn',text:'Back to the Path',onclick:() => go('path')}))); return; }
+  renderReader();
+}
+function setStep(k, opts={}){
+  const c = LRN.cur; if (!c) return;
+  c.mode = 'steps'; c.test = null; c.step = k; c.ti = opts.ti || 0;
+  const r = lrec(c.lid); r.at = k; lsave(c.lid, r);
+  if (LRN.hash !== 'learn-' + c.lid) { LRN.hash = 'learn-' + c.lid; try { history.replaceState(null, '', '#learn-' + c.lid); } catch (e) {} }
+  renderReader(); const sc = $('#learnv'); if (sc) sc.scrollTop = 0;
+}
+function renderStepper(){
+  const c = LRN.cur; const host = $('#lstepper'); if (!host || !c) return; host.textContent = '';
+  if (c.mode === 'test') { host.append(el('li',{class:'c tst'}, el('span',{text:'Test out · ' + c.test.items.length + ' questions'}))); host.classList.add('tmode'); return; }
+  host.classList.remove('tmode');
+  const r = lrec(c.lid); const due = remDue(c.lid);
+  LSTEPS.forEach(k => { const st = stepState(c.lid, k, r); const cls = [stepDone(st) ? 'd' : '', k === c.step ? 'c' : '', k === 'remember' && !stepDone(st) ? 'later' : '', st === 'skipped' ? 'sk' : ''].filter(Boolean).join(' ');
+    const li = el('li',{class:cls}); const b = el('button',{'aria-current': k === c.step ? 'step' : null,onclick:() => setStep(k)}, el('span',{class:'sl',text:LLABEL[k]}));
+    if (st === 'skipped') b.append(el('small',{text:'skipped as known'})); else if (k === 'remember' && due) b.append(el('small',{text:due})); else if (k === 'practice') { const pc = practiceCount(c.lid); if (pc.n && pc.n < pc.req) b.append(el('small',{text:`${pc.n} of ${pc.req} solved`})); }
+    li.append(b); host.append(li); });
+}
+function remDue(lid){ const t = today(); const ds = Object.entries(review).filter(([id]) => id.startsWith(lid + ':')).map(([, r]) => r.nextDue).sort(); if (!ds.length) return ''; const d = ds[0]; if (d <= t) return 'due today'; const [y,m,dd] = d.split('-').map(Number), [y2,m2,d2] = t.split('-').map(Number); const n = Math.round((new Date(y,m-1,dd) - new Date(y2,m2-1,d2)) / 864e5); return n === 1 ? 'tomorrow' : `in ${n} days`; }
+function renderOutline(){
+  const c = LRN.cur; const R = $('#lrail'); if (!R || !c) return; R.textContent = '';
+  const x = lmetaOf(c.lid); const t = x.t; const ts = topicState(t);
+  const stopN = ((LRN.index.path.stops.findIndex(s => s.topic === t.id)) + 1) || '';
+  const ol = el('div',{class:'ol'}, el('button',{class:'back lnkplain',text:'← Path',onclick:() => go('path')}), el('h3',{text:ttl(t)}), el('div',{class:'om',text:`Topic ${stopN} · ${ts.done} of ${ts.of} lessons done`}));
+  const list = el('ol',{});
+  t.lessonMeta.forEach((m, i) => {
+    const done = lessonComplete(m.id), on = m.id === c.lid;
+    const li = el('li',{class:(done ? 'd' : '') + (on ? ' c' : '')});
+    li.append(el('button',{class:'lrow',onclick:() => { if (!on) learnGo('learn-' + m.id); else if (c.mode === 'test') setStep(nextStepOf(m.id) || 'understand'); }}, el('span',{class:'n',text: done ? '✓' : String(i + 1)}), el('span',{text:m.title})));
+    if (on) { const st = el('ol',{class:'steps'}); const r = lrec(m.id);
+      LSTEPS.forEach(k => { const s = stepState(m.id, k, r); const pc = k === 'practice' ? practiceCount(m.id) : null;
+        st.append(el('li',{class:(stepDone(s) ? 'd' : '') + (k === c.step && c.mode !== 'test' ? ' c' : '') + (s === 'skipped' ? ' sk' : '')}, el('button',{onclick:() => setStep(k)}, LLABEL[k] + (pc ? ` · ${pc.req} questions` : '') + (s === 'skipped' ? ' ↷' : '')))); });
+      li.append(st); }
+    list.append(li);
+  });
+  ol.append(list);
+  const les = c.les; const qn = les.quickCheck ? les.quickCheck.blocks.length : 0;
+  if (qn) { const to = el('div',{class:'testout'}, 'Know this already? ', el('button',{class:'lnk',id:'railTestOut',text:'Test out',onclick:() => learnGo('testout-' + c.lid)}), ` with ${qn} questions, or `, el('button',{class:'lnk',text:'go straight to practice',onclick:() => setStep('practice')}), '.'); ol.append(to); }
+  R.append(ol);
+}
+function lfootBtns(){
+  const c = LRN.cur; const i = LSTEPS.indexOf(c.step); const x = lmetaOf(c.lid);
+  const prev = c.mode === 'test' ? {label:'← Back to the lesson', fn:() => setStep(nextStepOf(c.lid) || 'understand')} : i > 0 ? {label:'← ' + LLABEL[LSTEPS[i - 1]], fn:() => setStep(LSTEPS[i - 1])} : x.i > 0 ? {label:'← Lesson ' + x.i, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i - 1].id)} : {label:'← Path', fn:() => go('path')};
+  let next, hint = '';
+  const nextStep = () => { if (i < LSTEPS.length - 1) setStep(LSTEPS[i + 1]); };
+  if (c.mode === 'test') { const T = c.task; const last = c.test.i >= c.test.items.length - 1;
+    next = T && !T.attempted ? {label:'Check', fn:() => { T.check(); renderFoot(); }} : {label: last ? 'See how you did →' : 'Next question →', fn:() => { if (last) testDone(); else { c.test.i++; renderReader(); } }}; }
+  else if (c.step === 'understand') { next = {label:'Next: See it →', fn:() => { markStep(c.lid, 'understand', 'done'); nextStep(); }}; hint = 'Next you’ll run it on real data'; }
+  else if (c.step === 'see') { next = {label:'Next: Try it →', fn:() => { markStep(c.lid, 'see', 'done'); nextStep(); }}; }
+  else if (c.step === 'try') { const tasks = tryTasks(); const T = c.task; const last = c.ti >= tasks.length - 1;
+    next = T && !T.attempted ? {label:'Check', fn:() => { T.check(); renderFoot(); }} : last ? {label:'Next: Practice →', fn:() => nextStep()} : {label:'Next task →', fn:() => { c.ti++; renderReader(); }};
+    hint = last ? '' : (tasks[c.ti + 1] && tasks[c.ti + 1].type === 'fill' ? 'Next: fill in a missing piece' : tasks[c.ti + 1] && tasks[c.ti + 1].type === 'write' ? 'Next: write it from a blank editor' : ''); }
+  else if (c.step === 'practice') { const pc = practiceCount(c.lid);
+    next = pc.n >= pc.req ? {label:'Next: Remember →', fn:() => nextStep()} : {label: pc.n ? 'Continue practice →' : 'Start practice →', fn:() => startPractice()}; }
+  else { const r = lrec(c.lid);
+    next = stepDone(r.steps.remember) ? (x.i < x.n - 1 ? {label:`Start lesson ${x.i + 2} →`, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i + 1].id)} : {label:'Back to the Path →', fn:() => go('path')}) : {label:'Finish lesson ✓', fn:() => finishLesson()}; }
+  return {prev, next, hint};
+}
+function renderFoot(){
+  const c = LRN.cur; if (!c) return; const f = $('#lfoot'), m = $('#mnext'); if (!f) return;
+  const {prev, next, hint} = lfootBtns(); f.textContent = ''; m.textContent = '';
+  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
+  m.append(el('button',{class:'btn primary',text:next.label,onclick:next.fn}));
+}
+function tryTasks(){ const s = LRN.cur.les.steps.find(x => x.kind === 'try'); return s ? s.blocks.filter(b => ['predict','fill','write'].includes(b.type)) : []; }
+function recordTry(lid, b, ok, first){
+  const r = lrec(lid); const t = r.tries[b.id] || {n:0}; if (t.n === 0) t.first = ok; t.n++; t.ok = t.ok || ok; r.tries[b.id] = t;
+  const tasks = tryTasks(); if (!r.steps.try && tasks.every(x => r.tries[x.id])) r.steps.try = 'done';
+  lsave(lid, r); lessonMaybeComplete(lid); markActive();
+}
+function renderReader(){
+  const c = LRN.cur; if (!c) return; cleanupReader();
+  const L = $('#learnv'); L.textContent = ''; const x = lmetaOf(c.lid); const t = x.t;
+  const R = el('div',{class:'reader','data-step':c.mode === 'test' ? 'test' : c.step});
+  R.append(el('div',{class:'crumb'}, el('a',{href:'#path',text:'Path'}), el('span',{text:'/'}), el('a',{href:'#path',text:ttl(t)}), el('span',{text:'/'}), el('span',{text:`Lesson ${x.i + 1} of ${x.n}`})));
+  R.append(el('div',{class:'mtop'}, el('a',{class:'lnkplain',href:'#path',text:'← ' + ttl(t)}), el('span',{}, `Lesson ${x.i + 1} of ${x.n}`, c.mode !== 'test' && c.les.quickCheck ? el('button',{class:'lnk mto',text:'Test out',onclick:() => learnGo('testout-' + c.lid)}) : null)));
+  R.append(el('ol',{class:'stepper',id:'lstepper','aria-label':'Steps'}));
+  if (c.mode === 'test') renderTest(R); else renderStep(R);
+  R.append(el('div',{class:'lfoot',id:'lfoot'}));
+  L.append(R, el('div',{class:'mnext',id:'mnext'}));
+  renderStepper(); renderOutline(); renderFoot();
+  $('#topnav') && setTopnav('path');
+}
+function stepCard(kick, title, sub){ const s = el('section',{class:'qcard lcard'}, el('div',{class:'kick',text:kick})); if (title) s.append(el('h1',{text:title})); if (sub) { const p = el('p',{}); p.innerHTML = lmdInline(sub); s.append(p); } return s; }
+function renderStep(R){
+  const c = LRN.cur; const les = c.les; const st = les.steps.find(s => s.kind === c.step); const lid = c.lid;
+  const mins = st && st.minutes ? ` · ${st.minutes} min` : '';
+  if (!st) return;
+  if (c.step === 'understand') {
+    const card = stepCard('Understand' + mins, les.title); R.append(card);
+    for (const b of st.blocks) { if (b.type === 'text') { const d = el('div',{class:'lmd'}); d.innerHTML = lmd(b.md); card.append(d); } else if (b.type === 'visual') renderVisual(b, card); else if (b.type === 'callout') card.append(renderCallout(b)); }
+    if (lessonComplete(lid) || stepDone(stepState(lid, 'understand'))) {}
+  } else if (c.step === 'see') {
+    const card = stepCard('See it · run the examples', st.title, 'Run each example and read the result. Change anything and run again: nothing on this step is graded.'); R.append(card);
+    let cur = null;
+    for (const b of st.blocks) {
+      if (b.type === 'text') { cur = el('div',{class:'lmd ltxt'}); cur.innerHTML = lmd(b.md); R.append(cur); }
+      else if (b.type === 'sql-example') R.append(renderExample(b, lid, les.dataset));
+      else if (b.type === 'callout') R.append(renderCallout(b));
+      else if (b.type === 'visual') renderVisual(b, R);
+    }
+  } else if (c.step === 'try') {
+    const tasks = tryTasks(); if (c.ti >= tasks.length) c.ti = 0; const b = tasks[c.ti]; const r = lrec(lid);
+    const kinds = {predict:'predict', fill:'fill in', write:'write'};
+    const card = el('section',{class:'qcard lcard tcard'});
+    const pips = el('span',{class:'pips'}); tasks.forEach((tk, i) => pips.append(el('i',{class: r.tries[tk.id] ? 'd' : i === c.ti ? 'c' : ''})));
+    card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Try it · ' + kinds[b.type]}), pips, el('span',{text:`${c.ti + 1} of ${tasks.length}`})));
+    const T = renderTask(b, {onResult:(ok, first) => { recordTry(lid, b, ok, first); renderStepper(); renderOutline(); renderFoot(); }});
+    c.task = T; card.append(T.el);
+    if (r.tries[b.id]) card.append(el('p',{class:'tprev',text: r.tries[b.id].ok ? 'You got this one before. Try it again if you like.' : 'You tried this one before. Have another go.'}));
+    const nav = el('div',{class:'tnav'}); tasks.forEach((tk, i) => nav.append(el('button',{class:'tdot' + (i === c.ti ? ' on' : '') + (r.tries[tk.id] ? ' d' : ''),'aria-label':`Task ${i + 1}`,onclick:() => { c.ti = i; renderReader(); }}, String(i + 1))));
+    card.append(nav);
+    R.append(card);
+  } else if (c.step === 'practice') {
+    const pr = st.blocks.find(b => b.type === 'practice-ref'); const pc = practiceCount(lid); const p = nwProg();
+    const intro = st.blocks.find(b => b.type === 'text');
+    const card = stepCard('Practice' + mins, st.title, intro ? intro.md : 'Write these from a blank editor. They are checked like every other practice question.'); R.append(card);
+    const ul = el('ul',{class:'plist2'});
+    for (const id of pr.exerciseIds) { const e = exById(id); if (!e) continue; const d = p[id] === 'done';
+      ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + (p[id] || '')}), el('span',{class:'eid',text:id}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? '✓ solved' : 'Open →'})))); }
+    card.append(ul, el('p',{class:'pcount',id:'pcount'}, el('b',{text:`${pc.n} of ${pc.req}`}), ' solved to finish this step' + (pc.of > pc.req ? ` (${pc.of} to choose from)` : '') + '.'));
+    if (pr.interleave && pr.interleave.length) { const bx = el('div',{class:'inter'}); const ip = el('p',{}); ip.innerHTML = lmdInline(pr.intro || 'Bonus: earlier questions to redo with the new idea.'); bx.append(ip);
+      const row = el('div',{class:'chips'}); pr.interleave.forEach(id => { const e = exById(id); if (e) row.append(el('button',{class:'chip',text:id + ' ' + (e.short || ''),onclick:() => startPractice(id)})); }); bx.append(row); card.append(bx); }
+    for (const b of st.blocks) if (b.type === 'callout') R.append(renderCallout(b));
+  } else if (c.step === 'remember') {
+    const rc = st.blocks.find(b => b.type === 'recap'); const r = lrec(lid);
+    const card = stepCard('Remember' + mins, 'Keep it', 'One question from memory, then the key points. Items from this lesson come back in your warm-ups so they stick.'); R.append(card);
+    for (const b of st.blocks.filter(b => b.type === 'predict' || b.type === 'fill')) {
+      const T = renderTask(b, {onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); }});
+      const chk = el('button',{class:'btn',text:'Check',onclick:() => { const v = T.check(); if (v != null) chk.hidden = true; }});
+      const prevT = r.tries[b.id];
+      card.append(el('div',{class:'rtask'}, T.el, prevT ? el('p',{class:'rprev',text: prevT.first ? 'You answered this from memory: right first time. Check again any time.' : 'You tried this one already. Have another go if you like.'}) : null, el('div',{class:'qactions'}, chk)));
+    }
+    if (rc) {
+      const rec = el('section',{class:'qcard lcard recap'}, el('div',{class:'kick',text:'Recap'}));
+      const ul = el('ul',{class:'rpoints'}); rc.points.forEach(pt => { const li = el('li'); li.innerHTML = lmdInline(pt); ul.append(li); }); rec.append(ul);
+      if (rc.cheatsheet) { rec.append(el('p',{class:'hlabel',text:'Cheatsheet'}), lpre(sqlText(rc.cheatsheet)));
+        const wl = (Q.lessons || []).filter(l => l.module === x0course()).map(l => l.id)[lmetaOf(lid).i];
+        if (wl) rec.append(el('p',{class:'nsaved'}, 'Saved in ', el('button',{class:'lnk',text:'Notes',onclick:() => openNotesFor(wl)}), ' under this lesson.')); }
+      R.append(rec);
+    }
+    if (stepDone(r.steps.remember)) R.append(doneCard());
+  }
+}
+const x0course = () => lmetaOf(LRN.cur.lid).t.course;
+function openNotesFor(lessonId){ openDrawer('notes'); setTimeout(() => { const s = document.querySelector('.notesel'); if (s) { s.value = lessonId; s.dispatchEvent(new Event('change')); } }, 0); }
+function doneCard(){
+  const c = LRN.cur; const x = lmetaOf(c.lid); const complete = lessonComplete(c.lid); const pc = practiceCount(c.lid);
+  const rc = (c.les.steps.find(s => s.kind === 'remember') || {blocks:[]}).blocks.find(b => b.type === 'recap');
+  const box = el('section',{class:'qcard lcard ldone' + (complete ? ' ok' : ''),id:'ldone','aria-live':'polite'});
+  const spot = el('div',{class:'dsky','aria-hidden':'true'}); box.append(spot);
+  const tx = el('div',{class:'dtx'});
+  if (complete) { tx.append(el('h2',{text:`Lesson ${x.i + 1} complete`}), el('p',{text: (lrec(c.lid).testedOut ? 'Tested out and practised. ' : '') + `${enrolledCount(c.lid)} items will come back in your warm-ups.`})); if (rc && rc.sky && skyShow()) tx.append(el('p',{class:'skyline',text:rc.sky})); }
+  else tx.append(el('h2',{text:'Almost there'}), el('p',{text:`Solve ${pc.req - pc.n} more practice question${pc.req - pc.n === 1 ? '' : 's'} to complete this lesson.`}), el('button',{class:'btn',text:'Go to Practice →',onclick:() => setStep('practice')}));
+  box.append(tx);
+  if (complete && skyShow() && window.createSky) requestAnimationFrame(() => { try { const s = createSky(spot, {coat:'red', size:46, style:'cel', x:0, bowls:false, clickToJump:false}); LRN.skyDone = s; s.el.setAttribute('aria-hidden','true');
+    if (LRN.justDone === c.lid && !skyRM()) { s.celebrate(1100); } else s.setState('idle'); } catch (e) {} });
+  if (LRN.justDone === c.lid) LRN.justDone = null;
+  return box;
+}
+function enrolledCount(lid){ return Object.keys(review).filter(id => id.startsWith(lid + ':')).length; }
+function enrolLesson(lid, les){
+  const t = today(); const cards = lcards(); let n = 0;
+  for (const st of les.steps) for (const b of st.blocks) if (b.warmup && b.id && (b.type === 'predict' || b.type === 'fill')) {
+    const key = lid + ':' + b.id; cards[key] = {lesson:lid, title:les.title, block:b};
+    if (!review[key]) { review[key] = {solvedAt:t, reviews:0, nextDue:addDays(t, INTERVALS[0]), lesson:true}; n++; }
+  }
+  lsset('learnCards', cards); dset('review', review); return n;
+}
+function finishLesson(){
+  const c = LRN.cur; enrolLesson(c.lid, c.les); markStep(c.lid, 'remember', 'done');
+  if (lessonComplete(c.lid) && !LRN.justDone) LRN.justDone = null;
+  renderReader(); const d = $('#ldone'); if (d) d.scrollIntoView({block:'nearest', behavior: skyRM() ? 'auto' : 'smooth'});
+}
+/* ---------- Test out ---------- */
+function renderTest(R){
+  const c = LRN.cur; const te = c.test; const b = te.items[te.i];
+  const head = te.kind === 'topic' ? `Test out of ${ttl(topicById(te.topic))}` : 'Test out of this lesson';
+  if (te.i === 0 && !te.res.length) { const intro = el('section',{class:'qcard lcard tintro'}, el('div',{class:'kick',text:head}), el('h1',{text: te.kind === 'topic' ? 'Already know window functions?' : c.les.title}));
+    const p = el('p',{}); p.innerHTML = lmdInline(te.kind === 'topic' ? `${te.items.length} mixed questions from across the topic. Get them all right on the first try and the whole topic is marked done; you can still open any lesson.` : (c.les.quickCheck.intro || `Answer these ${te.items.length}. All right on the first try skips Understand, See it and Try it.`)); intro.append(p); R.append(intro); }
+  const card = el('section',{class:'qcard lcard tcard'});
+  const pips = el('span',{class:'pips'}); te.items.forEach((x, i) => pips.append(el('i',{class: te.res[i] != null ? 'd' : i === te.i ? 'c' : ''})));
+  card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Test out'}), pips, el('span',{text:`${te.i + 1} of ${te.items.length}`})));
+  const T = renderTask(b, {onResult:(ok, first) => { if (first) te.res[te.i] = ok; renderFoot(); }});
+  c.task = T; card.append(T.el); R.append(card);
+}
+function testDone(){
+  const c = LRN.cur; const te = c.test; const pass = te.items.every((x, i) => te.res[i] === true);
+  const R = document.querySelector('#learnv .reader'); cleanupReader();
+  R.querySelectorAll('.lcard').forEach(x => x.remove());
+  const card = el('section',{class:'qcard lcard tres','aria-live':'polite'}); R.insertBefore(card, $('#lfoot'));
+  if (te.kind === 'topic') {
+    const t = topicById(te.topic);
+    if (pass) { const tt = lsget('learnTopics', {}); tt[t.id] = {testedOut: today()}; lsset('learnTopics', tt);
+      for (const m of t.lessonMeta) { const r = lrec(m.id); ['understand','see','try'].forEach(k => { if (!stepDone(r.steps[k])) r.steps[k] = 'skipped'; }); r.testedOut = true; lsave(m.id, r); }
+      card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Topic done'}), el('p',{text:`All ${te.items.length} right on the first try, so ${ttl(t)} is marked done on your Path. The lessons stay open if you want a refresher.`}));
+    } else card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Let’s take the scenic route'}), el('p',{text:`${te.res.filter(Boolean).length} of ${te.items.length} right on the first try. Start with the lessons; you can skip any step you already know.`}));
+    const f = $('#lfoot'); f.textContent = ''; f.append(el('span',{class:'sp'}), el('button',{class:'btn primary',id:'lnext',text: pass ? 'Back to the Path →' : 'Start the lessons →',onclick:() => pass ? go('path') : learnGo('learn-' + c.lid)}));
+    $('#mnext').textContent = ''; $('#mnext').append(f.lastChild.cloneNode(true)); $('#mnext').lastChild.onclick = f.lastChild.onclick;
+    return;
+  }
+  const r = lrec(c.lid);
+  if (pass) { ['understand','see','try'].forEach(k => { if (!stepDone(r.steps[k])) r.steps[k] = 'skipped'; }); r.testedOut = true; c.les.quickCheck.blocks.forEach(b => { r.tries['qc:' + b.id] = {first:true, ok:true, n:1}; }); lsave(c.lid, r); lessonMaybeComplete(c.lid);
+    card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Skipped as known'}), el('p',{text:'All right on the first try. Understand, See it and Try it are marked as known; Practice is next.'}));
+  } else { te.items.forEach((b, i) => { if (te.res[i] === false) r.tries['qc:' + b.id] = {first:false, ok:false, n:1}; }); lsave(c.lid, r);
+    card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Let’s take the scenic route'}), el('p',{text:`${te.res.filter(Boolean).length} of ${te.items.length} right on the first try. No problem: the lesson starts at Understand, and the steps are short.`}));
+    const miss = te.items.filter((b, i) => te.res[i] === false); if (miss.length) { const ul = el('ul',{class:'rpoints'}); miss.forEach(b => { const li = el('li'); li.innerHTML = 'Worth a closer look: ' + lmdInline(b.question || b.prompt || ''); ul.append(li); }); card.append(ul); } }
+  const f = $('#lfoot'); f.textContent = '';
+  const go2 = el('button',{class:'btn primary',id:'lnext',text: pass ? 'Go to Practice →' : 'Start at Understand →',onclick:() => setStep(pass ? 'practice' : 'understand')});
+  f.append(el('span',{class:'sp'}), go2); const mn = $('#mnext'); mn.textContent = ''; mn.append(el('button',{class:'btn primary',text:go2.textContent,onclick:go2.onclick}));
+  renderStepper(); renderOutline();
+}
+/* ---------- Practice hand-off ---------- */
+function startPractice(id){
+  const c = LRN.cur; const st = c.les.steps.find(s => s.kind === 'practice'); const pr = st.blocks.find(b => b.type === 'practice-ref');
+  const p = nwProg(); const target = id || pr.exerciseIds.find(x => p[x] !== 'done') || pr.exerciseIds[0];
+  LRN.ctx = {lid:c.lid, step:'practice', ds:LDS, ids:pr.exerciseIds.slice(), extra:(pr.interleave || []).slice(), required:pr.required || 2};
+  openEx(target); go('practice'); learnCrumb();
+}
+function learnCrumb(){
+  const b = $('#lcrumb'); if (!b) return; const x = LRN.ctx;
+  const show = !!(x && !wu && (x.ids.includes(curId) || (x.extra || []).includes(curId)) && dsId === x.ds);
+  b.hidden = !show; b.textContent = ''; if (!show) return;
+  const m = x.lid && lmetaOf(x.lid);
+  b.append(el('button',{class:'btn ghost',id:'backToLesson',text:'← Back to lesson',onclick:backToLesson}), el('span',{class:'lct'}, m ? `${ttl(m.t)} · Lesson ${m.i + 1} · ` : '', el('b',{text:x.ds === LDS ? 'Practice' : 'At work'})));
+  if (x.ds === LDS && x.required) { const pc = practiceCount(x.lid); b.append(el('span',{class:'lcn' + (pc.n >= pc.req ? ' ok' : '')}, `${Math.min(pc.n, pc.req)} of ${pc.req} solved`)); }
+  else b.append(el('span',{class:'lcn',text:'Credit Portfolio · switches back to Northwind'}));
+}
+async function backToLesson(){ const x = LRN.ctx; if (!x) return; LRN.ctx = null; $('#lcrumb').hidden = true; if (dsId !== LDS) await switchDataset(LDS); LRN.hash = null; openLesson(x.lid, {step:x.step, hash:'learn-' + x.lid}); try { history.pushState(null, '', '#learn-' + x.lid); } catch (e) { location.hash = 'learn-' + x.lid; } }
+function learnAfterPass(e){
+  const x = LRN.ctx; if (!x || x.ds !== dsId || !x.lid) { learnCrumb(); return; }
+  if (!x.ids.includes(e.id) && !(x.extra || []).includes(e.id)) return;
+  const done = lessonMaybeComplete(x.lid); learnCrumb();
+  const pc = practiceCount(x.lid);
+  if (x.ds === LDS && pc.n >= pc.req) { const fn = () => backToLesson(); fn.label = 'Back to lesson →'; setStatus('pass', `✓ Correct. ${done ? 'Lesson complete!' : 'Practice step done.'} ${pc.n} of ${pc.req} solved.`, fn); }
+  else { const p = nwProg(); const nx = x.ids.find(id => p[id] !== 'done' && id !== e.id); if (nx) { const fn = () => { openEx(nx); learnCrumb(); }; fn.label = 'Next lesson question →'; setStatus('pass', `✓ Correct. ${pc.n} of ${pc.req} solved for this lesson.`, fn); } }
+}
+/* ---------- Warm-up items from lessons ---------- */
+function learnWu(id){
+  const c = lcard(id); const box = $('#lwu'); const main = $('#main'); main.classList.add('lwu-on'); box.hidden = false; box.textContent = ''; LRN.cms = [];
+  box.append(el('div',{class:'qmeta'}, el('span',{class:'id',text:'Recall'}), el('span',{class:'sep',text:'·'}), el('span',{text:c.title})));
+  const row = el('div',{class:'qactions'});
+  const T = renderTask(c.block, {onResult:(ok) => {
+    row.textContent = ''; const last = wu.i + 1 >= wu.ids.length;
+    if (ok) { const r = wuPass(); row.append(el('span',{class:'wok',text:`✓ Recalled. It comes back ${r ? niceDay(r.nextDue) : 'later'}.`})); }
+    row.append(el('button',{class:'btn primary',id:'lwuNext',text: last ? 'Finish warm-up' : 'Next warm-up →',onclick:() => wuNext(ok ? undefined : 'skip')}));
+  }});
+  row.append(el('button',{class:'btn primary',id:'lwuCheck',text:'Check',onclick:() => T.check()}));
+  box.append(T.el, row); setStatus('', '');
+}
+function learnWuHide(){ const box = $('#lwu'); if (!box) return; box.hidden = true; box.textContent = ''; $('#main').classList.remove('lwu-on'); }
+/* ---------- Path ---------- */
+const MAPPTS = [[80,100],[250,80],[430,110],[600,92],[600,280],[450,305],[295,285],[150,322]];
+const MAPWAY = {3:[[672,180]]}; // extra bend after stop 3 (down the right edge)
+function trailD(pts){ let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+  d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0]} ${p2[1]}`; } return d; }
+function stopSub(o){
+  if (o.kind === 'learn') { const t = o.topic; if (!t) return 'Soon'; const ts = o.ts; if (o.done) return ts.testedOut && ts.done < ts.of ? 'Tested out' : 'Done'; const n = learnNextIn(t); return o.cur && n ? `Lesson ${n.i + 1} of ${ts.of}` : `${ts.of} lessons`; }
+  return o.stop.short || 'Practice';
+}
+function learnNextIn(t){ const ms = t.lessonMeta; let best = null; const all = lrecAll(); for (const m of ms) { const r = all[m.id]; if (r && !r.completedAt && lessonStarted(m.id) && (!best || (r.touched||0) > (all[best.id].touched||0))) best = m; } const m = best || ms.find(x => !lessonComplete(x.id)); return m ? {m, i: ms.indexOf(m)} : null; }
+function markLabel(o){ if (o.done) return '✓'; if (o.cur && o.kind === 'learn' && o.topic) { const ts = o.ts; return `${ts.done}/${ts.of}`; } return String(o.i + 1); }
+function renderPath(){
+  const H = $('#pathv'); if (!H) return; H.textContent = '';
+  const W = el('div',{class:'hwrap'}); H.append(W);
+  if (!LRN.index) { W.append(el('div',{class:'ptop'}, el('div',{}, el('h1',{text:'Path'}), el('p',{text:'The Path could not be loaded. Reload the page to try again.'})))); return; }
+  if (!nwQ()) { fetchDataset(LDS, false).then(() => { if (view === 'path') renderPath(); }).catch(() => {}); }
+  const S = pathStops(); const nd = S.filter(o => o.done).length;
+  if (!LRN.sel || !S.some(o => o.id === LRN.sel)) LRN.sel = (S.find(o => o.cur) || S[0]).id;
+  W.append(el('div',{class:'ptop'}, el('div',{}, el('h1',{text:'Path'}), el('p',{text:'A recommended order through SQL. Jump to any stop; nothing is locked.'})),
+    el('div',{class:'pr'}, el('span',{}, el('b',{text:`${nd} of ${S.length}`}), ' topics done'), dsId !== LDS ? el('span',{class:'pds',text:'The Path uses Northwind; opening a stop switches to it.'}) : null)));
+  const grid = el('div',{class:'pgrid'}); W.append(grid);
+  // map
+  const map = el('section',{class:'hcard pmap','aria-label':'Course map'}); const mi = el('div',{class:'mapin'}); map.append(mi);
+  const ci = Math.max(0, S.findIndex(o => o.cur)); const pts = []; const idx = [];
+  MAPPTS.slice(0, S.length).forEach((p, i) => { idx[i] = pts.length; pts.push(p); (MAPWAY[i] || []).forEach(w => pts.push(w)); });
+  pts.push([66,392]);
+  const solid = trailD(pts.slice(0, idx[ci] + 1).length > 1 ? pts.slice(0, idx[ci] + 1) : [pts[0], pts[0]]);
+  const rest = trailD(pts.slice(idx[ci]));
+  mi.innerHTML = `<svg class="trail" viewBox="0 0 700 470" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-linecap="round" style="filter:var(--wob)">
+    ${ci > 0 ? `<path d="${solid}" stroke="var(--ok)" stroke-width="4"/>` : ''}<path d="${rest}" stroke="var(--ink)" stroke-opacity=".45" stroke-width="2.6" stroke-dasharray="1 9"/></g>
+    <g stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round" opacity=".4"><path d="M150 180 l4 -10 M158 182 l0 -12 M166 180 l-4 -10"/><path d="M515 190 l4 -10 M523 192 l0 -12 M531 190 l-4 -10"/><path d="M372 400 l4 -10 M380 402 l0 -12 M388 400 l-4 -10"/><path d="M640 400 l4 -10 M648 402 l0 -12 M656 400 l-4 -10"/><path d="M330 195 c10 -8 30 -8 40 0"/><path d="M500 425 c10 -8 30 -8 40 0"/></g>
+    <g transform="translate(42 368)" style="filter:var(--wob)"><path d="M0 22 L22 4 L44 22" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="20" width="32" height="24" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><rect class="hwin" x="12" y="26" width="9" height="8" rx="1.5" fill="var(--warn)"/><rect x="25" y="30" width="8" height="14" rx="1.5" fill="var(--panel2)" stroke="var(--ink)" stroke-width="1.6"/></g></svg>`;
+  S.forEach((o, i) => { const [px, py] = MAPPTS[i] || [0,0];
+    const b = el('button',{class:'stop' + (o.done ? ' d' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '') + (o.id === LRN.sel ? ' sel' : ''),'data-stop':o.id,style:`left:${(px / 7).toFixed(2)}%;top:${(py / 4.7).toFixed(2)}%`,'aria-current':o.cur ? 'step' : null,'aria-pressed':String(o.id === LRN.sel),
+      'aria-label':`${o.title}: ${o.done ? 'done' : o.cur ? 'you are here' : 'not started'}`,onclick:() => { LRN.sel = o.id; renderPath(); }}, el('span',{class:'m',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})));
+    mi.append(b); });
+  mi.append(el('div',{class:'mapkey'}, el('span',{}, el('i',{class:'d'}), 'Done'), el('span',{}, el('i',{class:'c'}), 'You are here'), el('span',{}, el('i'), 'Not started')));
+  const cs = S[ci]; if (cs && skyShow() && window.createSky) { const [px, py] = MAPPTS[ci]; mi.append(skyMarker('map', `left:calc(${(px / 7).toFixed(2)}% + 40px);top:calc(${(py / 4.7).toFixed(2)}% - 52px)`, 46)); }
+  grid.append(map);
+  const sel = S.find(o => o.id === LRN.sel); grid.append(topicPanel(sel, S, false));
+  // phone list
+  const pl = el('div',{class:'plist'}); const ol = el('ol',{}); pl.append(ol);
+  let lead = 0; while (lead < S.length && S[lead].done && !S[lead].cur) lead++;
+  if (lead > 1) { ol.append(el('li',{class:'donegrp'}, el('span',{class:'m',text:String(lead)}), el('span',{}, el('b',{text:`${lead} topics done`}), el('small',{text:`${S[0].title} → ${S[lead - 1].title}`})), el('button',{class:'lnk',id:'showDone',text: LRN.showDone ? 'Hide' : 'Show',onclick:() => { LRN.showDone = !LRN.showDone; renderPath(); }}))); }
+  S.forEach((o, i) => {
+    if (lead > 1 && i < lead && !LRN.showDone) return;
+    if (o.cur) { const li = el('li',{class:'cur'}); li.append(topicPanel(o, S, true)); ol.append(li); return; }
+    ol.append(el('li',{class:'st' + (o.done ? ' d' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl',onclick:() => openStop(o)}, el('b',{text:o.title}), el('small',{text: o.kind === 'learn' ? (o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`}))));
+  });
+  ol.append(el('li',{class:'home'}, el('span',{class:'hic','aria-hidden':'true',text:'⌂'}), el('span',{text:'The end of the path: a warm lamp and a nap spot.'})));
+  W.append(pl);
+}
+function skyMarker(key, style, size){
+  const k = key === 'map' ? 'skyMap' : 'skyMini';
+  let w = LRN[k];
+  if (!w) { w = el('div',{class:'skyspot','aria-hidden':'true'}); try { const s = createSky(w, {coat:'red', size, style:'cel', x:0, bowls:false, clickToJump:false}); s.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); w._sky = s; } catch (e) {} LRN[k] = w; }
+  else if (w._sky) { try { w._sky.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); } catch (e) {} }
+  w.setAttribute('style', style); return w;
+}
+function openStop(o){
+  if (o.kind === 'learn' && o.topic) { const n = learnNextIn(o.topic); learnGo('learn-' + (n ? n.m.id : o.topic.lessonMeta[0].id)); return; }
+  practiceStop(o);
+}
+async function practiceStop(o, id){
+  if (!(await ensureNorthwind())) return;
+  const p = progress; const ids = o.exIds; const target = id || ids.find(x => p[x] !== 'done') || ids[0];
+  LRN.ctx = null; if (target) { openEx(target); go('practice'); }
+}
+function topicPanel(o, S, compact){
+  const card = el('section',{class:'hcard topic' + (compact ? ' tcompact' : ''),'aria-label':o.title});
+  const num = S.indexOf(o) + 1;
+  if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{}, el('h2',{class:'tn',text:o.title}), el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
+    if (skyShow() && window.createSky) card.append(skyMarker('mini', 'right:10px;top:-40px', 40));
+    card.append(hd); }
+  else card.append(el('h2',{class:'cap',text:`Topic ${num}`}), el('h2',{class:'tn',text:o.title}));
+  if (o.kind === 'learn' && o.topic) {
+    const t = o.topic; const ms = t.lessonMeta; const n = learnNextIn(t);
+    if (!compact) card.append(el('p',{class:'meta',text:`${ms.length} lessons · about ${Math.round((t.minutes || 0) / 5) * 5} min · then ${o.total} practice questions`}), el('p',{class:'why',text:t.summary}));
+    const ol = el('ol',{class:'llist'});
+    ms.forEach((m, i) => { if (compact && n && (i < n.i - 1 || i > n.i + 1) && !(i === 0 && n.i === 0)) { if (i === n.i + 2) ol.append(el('li',{class:'more'}, el('span',{class:'n',text:'…'}), el('span',{text:`${ms.length - n.i - 2} more lesson${ms.length - n.i - 2 === 1 ? '' : 's'}`}), el('span'))); return; }
+      const done = lessonComplete(m.id), isN = n && n.m.id === m.id && !done; const r = lrec(m.id);
+      const pips = el('span',{class:'pips','aria-hidden':'true'}); ['understand','see','try','practice'].forEach(k => { const s = stepState(m.id, k, r); pips.append(el('i',{class: stepDone(s) ? 'd' : (isN && nextStepOf(m.id) === k) ? 'c' : ''})); });
+      const ns = isN && lessonStarted(m.id) ? nextStepOf(m.id) : null;
+      ol.append(el('li',{class:(done ? 'd' : '') + (isN ? ' c' : '')}, el('button',{class:'lrow','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: done ? '✓' : String(i + 1)}), el('span',{}, m.title, ns ? el('span',{class:'sub',text:'Next: ' + LLABEL[ns]}) : null), pips))); });
+    card.append(ol);
+    const acts = el('div',{class:'acts'});
+    const label = o.done && !n ? 'Review lesson 1 →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
+    acts.append(el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text:label,onclick:() => learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
+    acts.append(el('div',{class:'row'}, el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',text: compact ? 'Test out' : 'Already know this? Test out',onclick:() => learnGo('testout-' + t.id)}), el('button',{class:'lnk',text:'Practice questions',onclick:() => practiceStop(o)})));
+    card.append(acts);
+  } else {
+    const q = nwQ(); const p = nwProg();
+    if (!compact) card.append(...[el('p',{class:'meta',text:`Practice · ${o.total} questions · ${o.solved} solved`}), o.stop.why ? el('p',{class:'why',text:o.stop.why}) : null].filter(Boolean));
+    const ol = el('ol',{class:'llist'});
+    if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? '✓' : '·'}), el('span',{}, `${id} ${e ? e.short || '' : ''}`), el('span')))); }); }
+      else for (const lid of o.stop.lessons) { const l = q.lessons.find(x => x.id === lid); if (!l) continue; const ex = q.exercises.filter(e => e.lesson === lid); const d = ex.filter(e => p[e.id] === 'done').length;
+        ol.append(el('li',{class: ex.length && d === ex.length ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, (ex.find(e => p[e.id] !== 'done') || ex[0] || {}).id)}, el('span',{class:'n',text: ex.length && d === ex.length ? '✓' : '·'}), el('span',{text:l.title}), el('span',{class:'cnt',text:`${d}/${ex.length}`})))); } }
+    card.append(ol);
+    card.append(el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text: o.solved ? 'Continue practising →' : 'Start practising →',onclick:() => practiceStop(o)}),
+      el('div',{class:'row'}, el('span',{class:'pnote',text:'No lesson yet: practice questions only.'}))));
+  }
+  return card;
+}
+/* ---------- Home: Today (learning state) + Your path ---------- */
+function todayLearn(td, n, note){
+  const r = lrec(n.lid); const started = n.started;
+  const mins = LSTEPS.filter(k => !stepDone(stepState(n.lid, k, r))).reduce((a, k) => a + ((n.m.stepMinutes || {})[k] || 0), 0);
+  td.textContent = '';
+  td.append(el('h2',{}, 'Today', mins ? el('span',{class:'r',text:`about ${mins} min`}) : null));
+  const prev = n.i > 0 && n.t.lessonMeta[n.i - 1]; const justDone = !started && prev && lrec(prev.id).completedAt === today();
+  if (justDone && LRN.homeCheer && skyS.home && !skyRM()) { LRN.homeCheer = false; requestAnimationFrame(() => { try { skyS.home.celebrate(1200); } catch (e) {} }); }
+  td.append(el('div',{class:'tstep'}, el('span',{class:'tkind',text: started ? 'Next step · ' + LLABEL[n.step] : justDone ? `Lesson ${n.i} done · up next` : 'Next lesson'}), el('span',{class:'cmeta',text:`${ttl(n.t)} · Lesson ${n.i + 1} of ${n.n}`})));
+  td.append(el('h3',{class:'ttitle',text:n.m.title}));
+  if (!started && n.m.summary) td.append(el('p',{class:'tdesc',text:n.m.summary}));
+  const row = el('ol',{class:'steprow','aria-label':'Lesson steps'});
+  LSTEPS.forEach(k => { const s = stepState(n.lid, k, r); row.append(el('li',{class: stepDone(s) ? 'd' : k === n.step && started ? 'c' : k === 'remember' ? 'later' : ''}, LLABEL[k])); });
+  td.append(row);
+  td.append(el('div',{class:'tact'}, el('button',{class:'btn primary',id:'learnBtn',text: started ? `Continue: ${LLABEL[n.step]} →` : `Start lesson ${n.i + 1} →`,onclick:() => learnGo('learn-' + n.lid)}), el('button',{class:'link',id:'openPath',text:'Open the Path',onclick:() => go('path')})));
+  if (note) td.append(el('div',{class:'tfoot'}, el('div',{class:'tnote'}, el('span',{class:'dot','aria-hidden':'true'}), el('span',{class:'hsub',id:'wuNone'}, note))));
+}
+function pathCard(){
+  const sec = el('section',{class:'hcard pathc','aria-label':'Your path'});
+  sec.append(el('div',{class:'phead'}, el('h2',{class:'cap',text:'Your path'}), el('button',{class:'lnk',id:'seePath',text:'See the whole Path →',onclick:() => go('path')})));
+  const S = pathStops(); if (!S.length) { sec.append(el('p',{class:'hsub',text:'The Path is loading…'})); return sec; }
+  const ci = Math.max(0, S.findIndex(o => o.cur)); let a = Math.max(0, ci - (phone() ? 1 : 3)); const show = S.slice(a, ci + 2); const k = show.findIndex(o => o.cur);
+  const xs = show.length === 1 ? [50] : show.map((o, i) => 8 + i * (84 / (show.length - 1)));
+  const mini = el('div',{class:'mini'}); const X = p => p * 7;
+  const wave = arr => { const o = []; arr.forEach((x, i) => { o.push([X(x), 50]); if (i < arr.length - 1) o.push([X((x + arr[i + 1]) / 2), (i % 2 ? 62 : 34)]); }); return o; };
+  const ptsA = wave(xs.slice(0, k + 1)); const ptsB = wave(xs.slice(k));
+  mini.innerHTML = `<svg class="trail" viewBox="0 0 700 96" preserveAspectRatio="none" aria-hidden="true">${ptsA.length > 1 ? `<path d="${trailD(ptsA)}" fill="none" stroke="var(--ok)" stroke-width="3" stroke-linecap="round"/>` : ''}${ptsB.length > 1 ? `<path d="${trailD(ptsB)}" fill="none" stroke="var(--ink)" stroke-opacity=".4" stroke-width="2.4" stroke-dasharray="2 7" stroke-linecap="round"/>` : ''}</svg>`;
+  show.forEach((o, i) => { const y = 52; mini.append(el('button',{class:'mstop' + (o.done ? ' d' : '') + (o.cur ? ' c' : ''),style:`left:${xs[i]}%;top:${y}%`,onclick:() => { LRN.sel = o.id; go('path'); }}, el('span',{class:'m',text: o.done ? '✓' : ''}), el('span',{class:'lb',text:o.title}))); });
+  if (skyShow() && window.createSky) mini.append(skyMarker('mini', `left:calc(${xs[k]}% - 62px);top:-22px`, 40));
+  sec.append(mini); return sec;
+}
+function learnRailLinks(){
+  if (!LRN.index || dsId !== LDS) return;
+  for (const t of topics()) { const ls = Q.lessons.filter(l => l.module === t.course); ls.forEach((l, i) => { const m = t.lessonMeta[i]; if (!m) return;
+    const btn = document.querySelector(`#rail .lesson [data-lid="${l.id}"]`); if (btn) return;
+    const wrap = [...document.querySelectorAll('#rail .lesson')].find(w => w.querySelector('.exbtn .eid') && w.querySelector('.exbtn .eid').textContent.startsWith(l.id + '.'));
+    if (wrap) wrap.append(el('button',{class:'llink','data-lid':l.id,text:`Lesson ${i + 1}: ${m.title} →`,onclick:() => { closeOverlays(); learnGo('learn-' + m.id); }})); }); }
+}
+function setTopnav(v){ document.querySelectorAll('#topnav a').forEach(a => { const on = a.dataset.v === v; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); }

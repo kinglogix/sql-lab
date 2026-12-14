@@ -69,7 +69,7 @@ async def main():
         check(await pg.evaluate('location.hash') == '#home', 'starts at #home')
         check(await pg.is_visible('#home') and not await pg.is_visible('#main'), 'home visible, practice hidden')
         cont = await pg.text_content('.hcard.today')
-        check('2 of 69 solved' in cont, f'legacy northwind progress shown on home ({cont[-40:]!r})')
+        check('2 of 84 solved' in cont, f'legacy northwind progress shown on home ({cont[-40:]!r})')
         check('then continue 1.3' in cont, 'Today card offers to continue current question 1.3 after the warm-up')
         check(await pg.text_content('#dueCount') == '1', 'one warm-up question due')
         check('SQL Lab' in await pg.text_content('#brandBtn') and 'Northwind' in await pg.text_content('#dsName'), 'brand shows active dataset')
@@ -81,8 +81,9 @@ async def main():
         check(True, 'tiny dataset card offers Switch')
         await pg.screenshot(path='test/phase1_home_desk.png')
 
-        # lesson click -> practice on first unsolved
-        await pg.click('.hl[data-lesson=L1]')
+        # Path stop -> practice on first unsolved (the Home Lessons list became the Path)
+        await pg.click('#seePath'); await pg.wait_for_function("location.hash==='#path'")
+        await pg.click(".stop[data-stop='summarising']"); await pg.click('#pathCont')
         await pg.wait_for_function("location.hash==='#practice'")
         check(await pg.is_visible('#main') and await pg.text_content('#qid') == '1.3', 'lesson card opens first unsolved question (1.3)')
         await pg.click('#brandBtn'); await pg.wait_for_function("location.hash==='#home'")
@@ -143,7 +144,7 @@ async def main():
         await pg.evaluate("location.hash='home'"); await pg.wait_for_selector('#home:not([hidden]) .dsi[data-ds=northwind]')
         await pg.click('.dsi[data-ds=northwind]')
         await pg.wait_for_function("document.querySelector('#dsName').textContent.includes('Northwind')")
-        check('2 of 69 solved' in await pg.text_content('.hcard.today'), 'back on northwind: progress intact')
+        check('2 of 84 solved' in await pg.text_content('.hcard.today'), 'back on northwind: progress intact')
         await nohscroll(pg, 'desktop')
         # dark theme look
         await pg.click('#themeBtn'); await pg.screenshot(path='test/phase1_home_dark.png'); await pg.click('#themeBtn')

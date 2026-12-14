@@ -1134,6 +1134,421 @@ main.wu .pager{visibility:hidden}
 @media print{ .skynook,.hroom{display:none!important} }
 
 </style>
+<style id="learn-css">
+/* SQL Lab — Learn (Path, lesson reader). Base from concepts/learn-ui/src/learn.css (approved mock), adapted to the app. */
+:root.lofi .ttl-r{font-family:var(--round);font-weight:600;letter-spacing:0}
+/* top nav (desktop) */
+.topnav{display:flex;gap:2px;margin-left:18px}
+.topnav a{font-size:14px;color:var(--muted);text-decoration:none;padding:7px 12px;border-radius:10px;font-weight:500}
+.topnav a.on{color:var(--fg);background:color-mix(in srgb,var(--sky) 12%,transparent)}
+.topnav a.on::after{content:"";display:block;height:2px;margin:3px 4px -5px;border-radius:2px;background:var(--sky)}
+@media (max-width:760px){.topnav{display:none}}
+/* step pips (Understand, See it, Try it, Practice) */
+.pips{display:inline-flex;gap:3px;align-items:center}
+.pips i{width:14px;height:5px;border-radius:99px;background:color-mix(in srgb,var(--ink) 16%,transparent)}
+.pips i.d{background:var(--ok)} .pips i.c{background:var(--sky)}
+/* Today card (learning state) */
+.hcard.today .tstep{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 2px}
+.tkind{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sky)}
+.ttitle{font-family:var(--round);font-size:24px;font-weight:600;margin:0;line-height:1.25}
+.tdesc{margin:0;color:var(--muted);font-size:15px;line-height:1.5;max-width:56ch}
+.steprow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;padding:0;list-style:none}
+.steprow li{font-size:12.5px;padding:4px 10px 4px 8px;border-radius:99px;background:var(--panel);color:var(--muted);display:flex;align-items:center;gap:6px}
+.steprow li::before{content:"";width:8px;height:8px;border-radius:50%;border:1.6px solid color-mix(in srgb,var(--ink) 40%,transparent)}
+.steprow li.d{color:var(--ok)} .steprow li.d::before{background:var(--ok);border-color:var(--ok)}
+.steprow li.c{background:color-mix(in srgb,var(--sky) 14%,var(--card));color:var(--fg);font-weight:600}
+.steprow li.c::before{border-color:var(--sky);background:var(--sky)}
+.steprow li.later{background:none;border:1px dashed var(--line)}
+.tact{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.tact .link,.lnk{font-size:14px;color:var(--fg);text-decoration:underline;text-decoration-style:wavy;text-decoration-color:color-mix(in srgb,var(--ink) 35%,transparent);text-underline-offset:4px;background:none;border:0;padding:0;cursor:pointer}
+.tnote{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
+.tnote b{color:var(--fg);font-weight:600}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none}
+/* Path card on Home */
+.hcard.pathc{grid-area:less}
+.pathc .phead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.mini{position:relative;height:96px;margin:8px 0 4px}
+.mini svg.trail{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mstop{position:absolute;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.mstop .m{width:22px;height:22px;border-radius:50%;background:var(--card);border:2px solid color-mix(in srgb,var(--ink) 45%,transparent);display:grid;place-items:center}
+.mstop.d .m{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.mstop.c .m{width:30px;height:30px;border:3px solid var(--sky);box-shadow:0 0 0 5px color-mix(in srgb,var(--sky) 16%,transparent)}
+.mstop.c{color:var(--fg);font-weight:600}
+.mstop .lb{position:absolute;top:calc(100% + 4px)}
+.mstop.c .lb{top:calc(100% + 6px)}
+.skyspot{position:absolute;width:64px;height:64px;pointer-events:none}
+/* Path page */
+.ptop{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:4px 0 18px;flex-wrap:wrap}
+.ptop h1{font-family:var(--round);font-weight:600;font-size:30px;margin:0 0 4px}
+.ptop p{margin:0;color:var(--muted);font-size:15px}
+.ptop .pr{display:flex;align-items:center;gap:16px;font-size:14px;color:var(--muted)}
+.pgrid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);gap:18px;align-items:start}
+.pmap{padding:0!important;overflow:visible}
+.pmap .mapin{position:relative;height:470px;border-radius:20px;overflow:hidden;
+  background:radial-gradient(60% 70% at 30% 40%,color-mix(in srgb,var(--card) 100%,transparent),var(--panel) 120%)}
+.pmap svg.trail{position:absolute;inset:0;width:100%;height:100%}
+.stop{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0;cursor:pointer;color:var(--fg)}
+.stop .m{width:38px;height:38px;border-radius:50%;background:var(--card);border:2.4px solid var(--ink);display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--muted)}
+.stop.d .m{background:var(--ok);border-color:var(--ink);color:var(--card)}
+.stop.c .m{width:50px;height:50px;background:var(--card);border-width:3px;border-color:var(--sky);color:var(--sky);box-shadow:0 0 0 7px color-mix(in srgb,var(--sky) 15%,transparent)}
+.stop.soon .m{border-style:dashed;opacity:.7}
+.stop .lb{position:absolute;top:calc(100% + 6px);text-align:center;white-space:nowrap;font-size:14px;font-weight:600;line-height:1.25}
+.stop .lb small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.stop.c .lb{font-family:var(--round);font-size:16px}
+.stop.soon .lb{color:var(--muted);font-weight:500}
+.mapkey{position:absolute;left:18px;bottom:14px;display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.mapkey span{display:flex;gap:6px;align-items:center}
+.mapkey i{width:10px;height:10px;border-radius:50%;border:1.6px solid var(--ink);background:var(--card)}
+.mapkey i.d{background:var(--ok)} .mapkey i.c{border-color:var(--sky);border-width:2.4px}
+.topic h2.tn{font-family:var(--round);font-size:24px;font-weight:600;margin:2px 0 4px;color:var(--fg);text-transform:none;letter-spacing:0}
+.topic .meta{font-size:13px;color:var(--muted);margin:0 0 10px}
+.topic p.why{margin:0 0 14px;font-size:15px;line-height:1.5}
+.llist{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:2px}
+.llist li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;font-size:14.5px}
+.llist li .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--panel);color:var(--muted)}
+.llist li.d .n{background:var(--ok);color:var(--card)}
+.llist li.c{background:color-mix(in srgb,var(--sky) 10%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sky) 45%,transparent)}
+.llist li.c .n{background:var(--sky);color:var(--onprimary)}
+.llist li .sub{display:block;font-size:12px;color:var(--sky);font-weight:600}
+.topic .acts{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.topic .acts .btn.primary{padding:11px 16px;font-size:15px;text-align:center}
+.topic .acts .row{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.startchk{display:flex;gap:12px;align-items:center;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--panel);font-size:14px}
+.startchk b{display:block}
+.startchk span{color:var(--muted);font-size:13px}
+/* phone path list */
+.plist{display:none}
+@media (max-width:760px){
+  .pgrid{grid-template-columns:minmax(0,1fr)} .pmap,.pgrid>.topic{display:none!important} .plist{display:block}
+  .ptop h1{font-size:26px} .ptop .pr{display:none}
+}
+.plist ol{list-style:none;margin:0;padding:0 0 0 4px;position:relative}
+.plist>ol::before{content:"";position:absolute;left:21px;top:20px;bottom:30px;border-left:2.4px dashed color-mix(in srgb,var(--ink) 40%,transparent)}
+.plist li.st{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0}
+.plist li.st .m{width:34px;height:34px;border-radius:50%;background:var(--card);border:2.4px solid var(--ink);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--muted);position:relative;z-index:1}
+.plist li.st.d .m{background:var(--ok);color:var(--card)}
+.plist li.st.soon .m{border-style:dashed;opacity:.7}
+.plist li.st b{font-size:15.5px;display:block} .plist li.st small{color:var(--muted);font-size:12.5px}
+.plist li.st.soon b{color:var(--muted);font-weight:500}
+.plist li.cur{display:block;padding:8px 0 12px}
+.plist li.cur .hcard{margin-left:0;padding:16px 16px 18px}
+.plist li.cur .hd{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.plist li.cur .hd .m{width:40px;height:40px;border-radius:50%;background:var(--card);border:3px solid var(--sky);display:grid;place-items:center;font-weight:600;color:var(--sky);flex:none}
+.plist .home{display:flex;gap:12px;align-items:center;color:var(--muted);font-size:13px;padding:8px 0 0 2px}
+/* lesson reader */
+#learnv{overflow:auto}
+.reader{max-width:780px;margin:0 auto;padding:8px 0 0;display:flex;flex-direction:column;gap:16px}
+.crumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.crumb a{color:var(--muted);text-decoration:none} .crumb a:hover{color:var(--fg)}
+.stepper{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}
+.stepper li{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--muted);font-weight:500}
+.stepper li::before{content:"";height:5px;border-radius:99px;background:color-mix(in srgb,var(--ink) 15%,transparent)}
+.stepper li.d{color:var(--ok)} .stepper li.d::before{background:var(--ok)}
+.stepper li.c{color:var(--fg);font-weight:600} .stepper li.c::before{background:var(--sky)}
+.stepper li.later::before{background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ink) 18%,transparent) 0 6px,transparent 6px 10px)}
+.stepper li small{font-weight:400;color:var(--muted);font-size:11.5px}
+.lcard h1{font-family:var(--round);font-size:28px;font-weight:600;margin:4px 0 10px;line-height:1.2}
+.lcard .kick{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--sky)}
+.lcard p{font-size:16px;line-height:1.6;margin:0 0 12px;max-width:62ch}
+.lcard code,.bridge code{font-family:var(--mono);font-size:.88em;background:var(--panel2);padding:1px 6px;border-radius:6px}
+.keyline{font-family:var(--mono);font-size:14.5px;background:var(--code);border:1.5px dashed color-mix(in srgb,var(--ink) 40%,transparent);border-radius:12px;padding:10px 14px;margin:4px 0 14px;color:var(--codefg)}
+.kw{color:var(--kw);font-weight:500} .fn{color:var(--num)} .str{color:var(--str)} .hi{background:color-mix(in srgb,var(--warn) 22%,transparent);border-radius:4px;padding:0 3px}
+.visual{border-radius:16px;background:var(--panel);padding:14px 14px 10px;margin:6px 0 14px}
+.visual svg{width:100%;height:auto;display:block}
+.visual .vcap{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);padding:6px 4px 0}
+.bridge{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--kw) 10%,var(--card));border:1.5px solid color-mix(in srgb,var(--kw) 35%,transparent);font-size:14.5px;line-height:1.55}
+.bridge b.t{display:block;color:var(--kw);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.bridge .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--kw) 18%,transparent);color:var(--kw)}
+.lfoot{display:flex;align-items:center;gap:12px;padding-top:14px;margin-top:6px;border-top:1px dashed var(--line)}
+.lfoot .sp{flex:1}
+.lfoot .t{font-size:13px;color:var(--muted)}
+.lfoot .btn.primary{padding:11px 18px;font-size:15px}
+/* See it */
+.fakecm{font-family:var(--mono);font-size:14px;line-height:1.65;background:var(--code);color:var(--codefg);padding:12px 0;border-radius:0 0 19px 19px;display:grid;grid-template-columns:40px minmax(0,1fr)}
+.fakecm .ln{color:var(--muted);text-align:right;padding-right:12px;border-right:1px dashed var(--line);opacity:.7}
+.fakecm pre{margin:0;padding-left:14px;font:inherit;white-space:pre}
+.edbar .note{font-size:13px;color:var(--muted);margin-right:auto}
+.results .gridwrap{max-height:none}
+.grid tr.pa td:first-child{box-shadow:inset 4px 0 0 var(--kw)}
+.grid tr.pb td:first-child{box-shadow:inset 4px 0 0 var(--str)}
+.grid tr.br td{border-top:2px solid color-mix(in srgb,var(--ink) 30%,transparent)}
+.grid td.rn{font-weight:600;color:var(--sky);text-align:center}
+.notice{margin:0;padding-left:20px;font-size:15px;line-height:1.6}
+.anno{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center;padding:8px 2px 0}
+/* Try it */
+.qnum{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.ask{font-size:17px;font-weight:500;margin:6px 0 12px}
+.tryq{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+.predict td.rn{padding:3px 8px}
+.predict input{width:46px;font:600 13px var(--mono);text-align:center;border:1.5px dashed color-mix(in srgb,var(--ink) 45%,transparent);border-radius:8px;background:var(--card);color:var(--fg);padding:3px 0}
+.predict input.f{border-style:solid;border-color:var(--sky);color:var(--sky)}
+.hints{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.hint{font-size:14px;padding:10px 12px;border-radius:12px;background:var(--panel);border-left:4px solid var(--warn)}
+.hint b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--warn);display:block}
+.hint.lock{background:none;border:1.5px dashed var(--line);border-left:4px dashed var(--line);color:var(--muted)}
+.hlabel{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 6px}
+/* outline rail */
+.ol{padding:16px 14px}
+.ol .back{font-size:13px;color:var(--muted);text-decoration:none;display:inline-flex;gap:6px;margin-bottom:12px}
+.ol h3{font-family:var(--round);font-size:19px;font-weight:600;margin:0 0 2px;text-transform:none;letter-spacing:0;color:var(--fg)}
+.ol .om{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+.ol ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.ol li>div{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border-radius:10px;font-size:14px}
+.ol li .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;background:var(--panel2);color:var(--muted)}
+.ol li.d .n{background:var(--ok);color:var(--card)}
+.ol li.c>div{background:var(--card);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 40%,transparent);font-weight:600}
+.ol li.c .n{background:var(--sky);color:var(--onprimary)}
+.ol .steps{list-style:none;margin:4px 0 8px 40px;padding:0;display:flex;flex-direction:column;gap:6px}
+.ol .steps li{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.ol .steps li::before{content:"";width:8px;height:8px;border-radius:50%;border:1.6px solid color-mix(in srgb,var(--ink) 40%,transparent)}
+.ol .steps li.d{color:var(--ok)} .ol .steps li.d::before{background:var(--ok);border-color:var(--ok)}
+.ol .steps li.c{color:var(--fg);font-weight:600} .ol .steps li.c::before{background:var(--sky);border-color:var(--sky)}
+.ol .testout{margin-top:18px;padding-top:14px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted);line-height:1.5}
+/* phone reader */
+.mtop{display:none}
+.mnext{display:none}
+@media (max-width:760px){
+  #learnv{padding:12px 16px calc(150px + env(safe-area-inset-bottom,0px))}
+  .reader{gap:12px}
+  .crumb{display:none} .mtop{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}
+  .stepper li{font-size:0;gap:0} .stepper li.c{font-size:12.5px;gap:6px} .stepper li small{display:none}
+  .stepper{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .lcard h1{font-size:24px}
+  .lcard p{font-size:15.5px}
+  .lfoot{display:none}
+  .tryq{grid-template-columns:minmax(0,1fr)}
+  .mnext{display:flex;position:fixed;left:0;right:0;bottom:64px;z-index:44;padding:10px 16px;gap:10px;background:linear-gradient(180deg,transparent,var(--bg) 30%)}
+  .mnext .btn{flex:1;text-align:center;padding:12px 14px;font-size:15px}
+  .mnext .btn.ghost{flex:0 0 auto}
+}
+:root.lofi .hcard h2.cap{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600;margin:0}
+.mini{height:84px;margin:18px 0 6px}
+:root.lofi .topic h2.tn{color:var(--fg)}
+.lcard .lfoot{position:sticky;bottom:0;z-index:5;background:var(--card);margin:6px -22px -18px;padding:14px 22px 16px;border-radius:0 0 20px 20px}
+.stepv>.lfoot{position:sticky;bottom:0;z-index:5;background:var(--bg);padding:12px 0}
+.predict .grid{width:100%}.predict .grid th,.predict .grid td{padding-left:8px;padding-right:8px}
+.lcard p.hlabel{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 4px}
+.visual .vphone{display:none}
+@media (max-width:760px){.visual .vdesk{display:none}.visual .vphone{display:block}}
+.plist li.donegrp{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0}
+.plist li.donegrp .m{width:34px;height:34px;border-radius:50%;background:var(--ok);color:var(--card);border:2.4px solid var(--ink);display:grid;place-items:center;font-weight:600;position:relative;z-index:1}
+.plist li.donegrp b{font-size:15px;display:block}.plist li.donegrp small{color:var(--muted);font-size:12.5px}
+@media (max-width:760px){
+ .edbar .note,.edbar .runb{display:none} .edbar{justify-content:flex-end}
+ .fakecm{font-size:12.5px;grid-template-columns:30px minmax(0,1fr)} .fakecm pre{padding-left:10px;overflow:auto}
+ .predict .grid{font-size:12px} .predict .grid th,.predict .grid td{padding:5px 6px} .predict td:nth-child(2){max-width:110px}
+ .predict input{width:38px}
+ .results{padding:10px!important}
+}
+
+/* ===== app integration (builder) ===== */
+:root:not(.lofi){--ink:#6e6b64;--round:var(--sans);--wob:none}
+:root.theme-dark:not(.lofi){--ink:#a1a1aa}
+.lnkplain{background:none;border:0;padding:0;cursor:pointer;color:var(--muted);font:inherit;text-decoration:none}
+.lnkplain:hover{color:var(--fg)}
+.lnk{font:inherit;font-size:14px}
+/* views */
+#pathv{grid-column:1/-1;grid-row:2;overflow:auto;min-width:0;padding:30px max(24px,env(safe-area-inset-right,0px)) 110px max(24px,env(safe-area-inset-left,0px))}
+.app:not(.v-path) #pathv,.app:not(.v-learn) #learnv,.app:not(.v-learn) #lrail{display:none}
+.app.v-path nav.rail,.app.v-path #rh,.app.v-path main,.app.v-path #dh,.app.v-path aside.drawer,.app.v-path #railToggle,.app.v-path #railBtn{display:none!important}
+.app.v-learn #rail,.app.v-learn main,.app.v-learn #railBtn{display:none!important}
+#learnv{grid-column:3;grid-row:2;min-width:0;padding:22px 24px 0}
+.app.v-path #prog,.app.v-path #pbar,.app.v-learn #prog,.app.v-learn #pbar{display:none}
+nav.lrail{padding-top:4px}
+@media (max-width:760px){
+  #pathv{padding:18px max(16px,env(safe-area-inset-right,0px)) calc(90px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  #learnv{grid-column:1;padding:12px 16px calc(150px + env(safe-area-inset-bottom,0px))}
+  .app.v-learn #lrail{display:none!important}
+  .app.v-practice header #railBtn{display:inline-block}
+}
+/* top nav: buttons-as-links */
+.topnav a:hover{color:var(--fg)}
+:root:not(.lofi) .topnav a.on{background:var(--panel2)}
+/* step pips / stepper as buttons */
+.stepper li>button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;border-radius:6px}
+.stepper li>button:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:3px}
+.stepper li.sk{color:var(--ok)}
+.stepper.tmode{grid-template-columns:1fr}
+.stepper.tmode li{font-size:12.5px!important;gap:6px!important}
+.stepper li.tst::before{background:repeating-linear-gradient(90deg,var(--sky) 0 14px,transparent 14px 20px)}
+/* outline rail */
+.ol li>.lrow{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border-radius:10px;font-size:14px}
+.ol li>.lrow:hover{background:color-mix(in srgb,var(--card) 70%,transparent)}
+.ol li.c>.lrow{background:var(--card);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 40%,transparent);font-weight:600}
+.ol .steps li>button{all:unset;cursor:pointer}
+.ol .steps li>button:hover{color:var(--fg)}
+.ol .steps li.sk::before{background:none;border-style:dashed;border-color:var(--ok)}
+.ol .lrow:focus-visible,.ol .steps button:focus-visible,.llist .lrow:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
+.llink{display:block;margin:2px 0 8px 8px;background:none;border:0;padding:4px 6px;font:inherit;font-size:12.5px;color:var(--sky);cursor:pointer;text-align:left;border-radius:6px}
+.llink:hover{background:color-mix(in srgb,var(--sky) 10%,transparent)}
+/* path */
+.stop:focus-visible .m{outline:2.5px solid var(--focus,var(--sky));outline-offset:3px}
+.stop.sel:not(.c) .m{box-shadow:0 0 0 5px color-mix(in srgb,var(--ink) 14%,transparent)}
+.stop.sel:not(.c) .lb{text-decoration:underline;text-decoration-style:wavy;text-decoration-color:color-mix(in srgb,var(--ink) 35%,transparent);text-underline-offset:4px}
+.ptop .pds{font-size:12.5px}
+.ptop .pr b{color:var(--fg)}
+:root.lofi-night .pmap .hwin{filter:drop-shadow(0 0 6px var(--warn))}
+:root.lofi-day .pmap .hwin{opacity:.55}
+.skyspot .sky{pointer-events:none}
+.llist li{padding:0;display:block}
+.llist li>.lrow{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;font-size:14.5px}
+.llist li:not(.c)>.lrow:hover{background:color-mix(in srgb,var(--panel) 70%,transparent)}
+.llist li.more{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;color:var(--muted);font-size:14px}
+.llist .cnt{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.topic .pnote{font-size:13px;color:var(--muted)}
+.topic h2.cap{margin:0 0 2px}
+.topic{position:relative}
+.plist li.st .stl{all:unset;cursor:pointer;display:block}
+.plist li.home{display:flex;gap:12px;align-items:center;color:var(--muted);font-size:13px;padding:10px 0 0 6px}
+.plist li.home .hic{width:34px;text-align:center;font-size:20px;position:relative;z-index:1}
+.plist .donegrp .lnk{font-size:13px}
+.mstop{background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
+.mini .skyspot{width:60px;height:56px}
+/* reader */
+.reader{padding-bottom:0}
+.reader .lload{color:var(--muted);padding:40px 0}
+.lcard .lmd p,.ltxt p{font-size:16px;line-height:1.6;margin:0 0 12px;max-width:66ch}
+.lmd ul,.bmd ul,.ltxt ul{margin:0 0 12px;padding-left:20px;line-height:1.6}
+.ltxt{padding:0 4px}
+.ltxt code,.lmd code,.bmd code,.ask code,.fb code{font-family:var(--mono);font-size:.88em;background:var(--panel2);padding:1px 6px;border-radius:6px}
+.reader>.lfoot{position:sticky;bottom:12px;z-index:5;margin:4px 0 12px;padding:10px 12px 10px 14px;border:1.5px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:16px;background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 6px 22px var(--shadow,rgba(0,0,0,.08))}
+.reader>.lfoot .btn.ghost{background:none}
+.lex .editor-wrap{margin-top:0}
+.lex .CodeMirror{height:auto!important}
+.lex .lresults{margin-top:10px;padding:12px 14px}
+.lex .edbar .note{font-size:13px;color:var(--muted);margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lcm .CodeMirror{height:auto;min-height:60px}
+.task .lcm .CodeMirror{min-height:130px}
+.cm-hi{background:color-mix(in srgb,var(--warn) 22%,transparent);border-radius:3px}
+.anno .ai{flex:none}
+.anno span code{font-family:var(--mono);font-size:.9em}
+pre.lsql{font-family:var(--mono);font-size:14px;line-height:1.6;background:var(--code);color:var(--codefg);border:1.5px dashed color-mix(in srgb,var(--ink) 35%,transparent);border-radius:12px;padding:10px 14px;margin:4px 0 12px;white-space:pre;overflow:auto}
+.lres{margin-top:6px}
+.lres .gridwrap{max-height:340px}
+/* callouts */
+.bridge{margin:8px 0 14px}
+.bridge .bbody{min-width:0}
+.bridge .bmd p{margin:0 0 8px;font-size:14.5px;line-height:1.55}
+.bridge .bmd p:last-child{margin-bottom:0}
+.bridge .bsub{font-weight:600}
+.bridge pre.lsql{font-size:13px;margin:8px 0}
+.bridge .brow{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-top:6px}
+.bridge .bnote{font-size:12.5px;color:var(--muted)}
+.btn.sm{font-size:13px;padding:5px 10px}
+.bridge.v-mistake{background:color-mix(in srgb,var(--str) 8%,var(--card));border-color:color-mix(in srgb,var(--str) 35%,transparent)}
+.bridge.v-mistake b.t,.bridge.v-mistake .ic{color:var(--str)} .bridge.v-mistake .ic{background:color-mix(in srgb,var(--str) 16%,transparent)}
+.bridge.v-atwork{background:color-mix(in srgb,var(--num) 8%,var(--card));border-color:color-mix(in srgb,var(--num) 35%,transparent)}
+.bridge.v-atwork b.t,.bridge.v-atwork .ic{color:var(--num)} .bridge.v-atwork .ic{background:color-mix(in srgb,var(--num) 16%,transparent)}
+.bridge.v-tip{background:color-mix(in srgb,var(--ok) 8%,var(--card));border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+.bridge.v-tip b.t,.bridge.v-tip .ic{color:var(--ok)} .bridge.v-tip .ic{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+details.callout{border-radius:14px;border:1.5px solid color-mix(in srgb,var(--num) 35%,transparent);background:color-mix(in srgb,var(--num) 6%,var(--card));margin:8px 0 14px}
+details.callout.v-mistake,details.callout.v-tip,details.callout.v-tableau{border-color:var(--line);background:var(--card)}
+details.callout>summary{cursor:pointer;display:flex;gap:12px;align-items:center;padding:12px 16px;list-style:none;font-size:14px}
+details.callout>summary::-webkit-details-marker{display:none}
+details.callout>summary::after{content:"Show";margin-left:auto;font-size:12.5px;color:var(--muted)}
+details.callout[open]>summary::after{content:"Hide"}
+details.callout>summary .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--num) 16%,transparent);color:var(--num);flex:none}
+details.callout>summary b.t{color:var(--num);font-size:14px}
+details.callout .bridge.inner{border:0;background:none;margin:0;padding:0 16px 14px;grid-template-columns:minmax(0,1fr)}
+details.callout .bridge.inner>.ic{display:none}
+/* tasks */
+.tcard .ask{margin-top:10px}
+.task .ask{font-size:17px;font-weight:500;margin:6px 0 12px;line-height:1.45}
+.choices{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}
+.choice{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;font-size:15px;padding:10px 14px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);color:var(--fg);cursor:pointer}
+.choice:hover:not(:disabled){border-color:color-mix(in srgb,var(--sky) 50%,var(--line))}
+.choice .rd{width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 45%,transparent);flex:none;margin-top:2px}
+.choice.on{border-color:var(--sky);background:color-mix(in srgb,var(--sky) 8%,var(--card))}
+.choice.on .rd{border-color:var(--sky);background:radial-gradient(circle,var(--sky) 45%,transparent 50%)}
+.choice:disabled{cursor:default;opacity:.85}
+.choice.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card));opacity:1}
+.choice.right .rd{border-color:var(--ok);background:radial-gradient(circle,var(--ok) 45%,transparent 50%)}
+.choice.wrong{border-color:var(--pinktext);opacity:1}
+.choice code{font-family:var(--mono);font-size:.9em}
+.plab{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);margin:2px 0 10px}
+.pin{width:120px;font:600 15px var(--mono);padding:7px 10px;border-radius:10px;border:1.5px dashed color-mix(in srgb,var(--ink) 45%,transparent);background:var(--card);color:var(--fg)}
+.pin:focus,.blank:focus{outline:none;border-style:solid;border-color:var(--sky);box-shadow:0 0 0 3px color-mix(in srgb,var(--sky) 18%,transparent)}
+pre.scaffold{white-space:pre-wrap;line-height:2.1}
+.blank{font:500 13.5px var(--mono);padding:2px 6px;border-radius:7px;border:1.5px dashed color-mix(in srgb,var(--ink) 50%,transparent);background:var(--card);color:var(--fg);max-width:100%;vertical-align:baseline}
+.blank:disabled{border-style:solid;border-color:var(--ok);color:var(--ok)}
+.fb{display:none;margin:8px 0 4px;padding:12px 14px;border-radius:12px;font-size:14.5px;line-height:1.5}
+.fb.show{display:block}
+.fb.ok{background:var(--okbg);border-left:4px solid var(--ok)}
+.fb.no{background:var(--badbg);border-left:4px solid var(--pinktext)}
+.fb.info{background:var(--panel);border-left:4px solid var(--warn)}
+.fb .r{font-weight:600}
+.fb.ok .r{color:var(--ok)} .fb.no .r{color:var(--pinktext)}
+.fb .ex{margin-top:6px} .fb .ex p{margin:0 0 6px}
+.fb .pres{margin-top:10px}
+.fb .hlabel{margin:0 0 4px}
+.fb details.wsol{margin-top:8px} .fb details.wsol summary{cursor:pointer;font-size:13.5px}
+.fhelp{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.fhelp .hint{width:100%}
+.whint{margin-top:8px;font-size:14px} .whint summary{cursor:pointer;color:var(--muted)}
+.wout{margin-top:8px}
+.tnav{display:flex;gap:6px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.tdot{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--muted);font:600 12.5px var(--sans);cursor:pointer}
+.tdot.d{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.tdot.on{border-color:var(--sky);box-shadow:0 0 0 3px color-mix(in srgb,var(--sky) 18%,transparent);color:var(--fg)}
+.tprev{font-size:13px;color:var(--muted);margin:8px 0 0}
+.pips i.d{background:var(--ok)}
+/* practice step */
+.plist2{list-style:none;margin:6px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.prow{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:12px auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:14.5px}
+.prow:hover{border-color:color-mix(in srgb,var(--sky) 50%,var(--line))}
+.prow:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
+.prow .st{width:10px;height:10px;border-radius:50%;border:1.6px solid color-mix(in srgb,var(--ink) 40%,transparent)}
+.prow .st.done{background:var(--ok);border-color:var(--ok)} .prow .st.tried{background:var(--warn);border-color:var(--warn)}
+.prow .eid{font-family:var(--mono);font-size:13px;color:var(--pinktext)}
+.prow .go{font-size:13px;color:var(--muted)}
+.plist2 li.d .go{color:var(--ok)}
+.pcount{font-size:14px;color:var(--muted)} .pcount b{color:var(--fg)}
+.inter{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--panel);font-size:14px}
+.inter p{font-size:14px!important;margin:0 0 8px!important}
+/* remember */
+.rtask{margin-top:10px}
+.rtask .qactions{display:flex;justify-content:flex-end;margin-top:4px}
+.rpoints{margin:4px 0 12px;padding-left:20px;font-size:15.5px;line-height:1.6}
+.rpoints li{margin-bottom:4px}
+.nsaved{font-size:13.5px!important;color:var(--muted)}
+.ldone{display:flex;gap:16px;align-items:center}
+.ldone .dsky{position:relative;width:70px;height:62px;flex:none}
+.ldone h2{font-family:var(--round);font-size:22px;margin:0 0 4px}
+.ldone p{margin:0 0 6px!important;font-size:15px!important}
+.ldone.ok{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.ldone .skyline{color:var(--muted);font-style:italic}
+.tres h1,.tintro h1{font-size:24px}
+.mto{margin-left:10px;font-size:13px}
+/* practice crumb + lesson warm-up card */
+.lcrumb{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--sky) 8%,var(--card));border:1.5px solid color-mix(in srgb,var(--sky) 30%,transparent);font-size:14px}
+.lcrumb .lct{color:var(--muted);flex:1 1 auto;min-width:0} .lcrumb .lct b{color:var(--fg)}
+.lcrumb .lcn{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums} .lcrumb .lcn.ok{color:var(--ok);font-weight:600}
+main.lwu-on>.qcard:not(.lwu),main.lwu-on>.editor-wrap,main.lwu-on>.results,main.lwu-on>.status{display:none!important}
+.lwu .qmeta{margin-bottom:6px}
+.lwu .qactions{display:flex;align-items:center;gap:12px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+.lwu .wok{color:var(--ok);font-weight:600;font-size:14px;margin-right:auto}
+@media (max-width:760px){
+  .reader .lex .edbar .note{display:block}
+  .lex .edbar .runb{display:inline-block}
+  .choice{font-size:14.5px}
+  pre.lsql{font-size:12.5px;padding:9px 10px}
+  .ldone{align-items:flex-start}
+  .tnav{flex-wrap:wrap}
+  .plist li.cur .hcard .skyspot{right:12px;top:-40px}
+  .llist li>.lrow{padding:8px}
+  .lcrumb{font-size:13px;padding:6px 10px}
+}
+@media (prefers-reduced-motion:reduce){ .choice,.tdot{transition:none} }
+.tact2{display:flex;justify-content:flex-end;margin-top:6px}
+@media (max-width:760px){ .stepper li:not(.c)>button{display:block;height:26px;margin-top:-15px} .stepper li.c>button{margin-top:-10px;padding-top:10px} }
+.ol li.d.c .n{background:var(--ok);color:var(--card)}
+@media (min-width:761px) and (max-width:1000px){ header{gap:8px} .topnav{margin-left:0} .topnav a{padding:7px 8px} }
+@media (min-width:761px) and (max-width:900px){ header .togg.hicon{font-size:0;gap:0;padding-left:9px;padding-right:9px} header .togg.hicon svg{margin:0} }
+.ldone .dsky{margin-left:12px}
+.rprev{font-size:13px;color:var(--muted);margin:4px 0 0}
+.lcard p.rprev{font-size:13px;color:var(--muted);margin:2px 0 0}
+
+</style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="lofi-wob" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/><feGaussianBlur stdDeviation=".35"/></filter></svg>
 <div class="app" id="app">
@@ -1141,20 +1556,23 @@ main.wu .pager{visibility:hidden}
     <button class="btn ghost icon-only" id="railBtn" aria-label="Lessons">☰</button>
     <button class="btn ghost hicon" id="railToggle" aria-label="Hide or show the lesson list" title="Hide / show lessons"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
     <span class="brandrow"><button class="brand" id="brandBtn" title="Home" aria-label="SQL Lab home"><svg class="logo logo-day" aria-hidden="true" focusable="false" viewBox="0 0 32 32"><path d="M6.5 5 H3 V27 H6.5" fill="none" stroke="#ad4f37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M25.5 5 H29 V27 H25.5" fill="none" stroke="#ad4f37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 23 C9 18.5 13 15.8 18 15.8 C22.5 15.8 25 18.2 25 21.6 C25 24 23.6 25 21.2 25 L11 25 C9.8 25 9 24.2 9 23 Z" fill="#dc8250" stroke="#4a2f2a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.4 14.4 C7.6 11.6 8 9 9.2 8 C10.2 7.6 11 8.4 11.6 9.6 C12.2 11 12.4 12.6 12.4 14 Z" fill="#dc8250" stroke="#4a2f2a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.2 13.6 C13.6 11 14.6 9 16 8.6 C17 8.4 17.4 9.4 17.4 10.6 C17.4 12 17 13.6 16.2 14.8 Z" fill="#dc8250" stroke="#4a2f2a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="#dc8250"/><path d="M12.8 13.4 C13.5 13.4 13.7 15.4 13.8 17 C15.8 17.6 17.6 19.2 17.9 20.6 C16.9 22.8 15 24 12.8 24 C10.6 24 8.8 22.8 7.8 20.8 C8.2 19.2 10 17.6 11.8 17 C11.9 15.4 12.1 13.4 12.8 13.4 Z" fill="#fcf1df"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="none" stroke="#4a2f2a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.4 18.6 Q10.4 19.6 11.4 18.6 M14.2 18.6 Q15.2 19.6 16.2 18.6" fill="none" stroke="#3e2a2c" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20.6 H13.6 Q13.5 21.6 12.8 21.7 Q12.1 21.6 12 20.6 Z" fill="#3e2a2c"/></svg><svg class="logo logo-night" aria-hidden="true" focusable="false" viewBox="0 0 32 32"><path d="M6.5 5 H3 V27 H6.5" fill="none" stroke="#e2a65a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M25.5 5 H29 V27 H25.5" fill="none" stroke="#e2a65a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 23 C9 18.5 13 15.8 18 15.8 C22.5 15.8 25 18.2 25 21.6 C25 24 23.6 25 21.2 25 L11 25 C9.8 25 9 24.2 9 23 Z" fill="#dc8250" stroke="#2a1d22" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.4 14.4 C7.6 11.6 8 9 9.2 8 C10.2 7.6 11 8.4 11.6 9.6 C12.2 11 12.4 12.6 12.4 14 Z" fill="#dc8250" stroke="#2a1d22" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.2 13.6 C13.6 11 14.6 9 16 8.6 C17 8.4 17.4 9.4 17.4 10.6 C17.4 12 17 13.6 16.2 14.8 Z" fill="#dc8250" stroke="#2a1d22" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="#dc8250"/><path d="M12.8 13.4 C13.5 13.4 13.7 15.4 13.8 17 C15.8 17.6 17.6 19.2 17.9 20.6 C16.9 22.8 15 24 12.8 24 C10.6 24 8.8 22.8 7.8 20.8 C8.2 19.2 10 17.6 11.8 17 C11.9 15.4 12.1 13.4 12.8 13.4 Z" fill="#f6ead6"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="none" stroke="#2a1d22" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.4 18.6 Q10.4 19.6 11.4 18.6 M14.2 18.6 Q15.2 19.6 16.2 18.6" fill="none" stroke="#2a1d22" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20.6 H13.6 Q13.5 21.6 12.8 21.7 Q12.1 21.6 12 20.6 Z" fill="#2a1d22"/></svg><span class="bname">SQL Lab</span></button><button class="dsbtn" id="dsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="dspop" title="Switch dataset"><span class="dsn" id="dsName"></span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
+    <nav class="topnav" id="topnav" aria-label="Main"><a href="#home" data-v="home">Home</a><a href="#path" data-v="path">Path</a><a href="#practice" data-v="practice">Practice</a></nav>
     <span class="sp"></span>
     <span class="prog" id="prog"></span><span class="pbar" id="pbar" aria-hidden="true"><i></i></span>
     <button class="btn ghost" id="themeBtn" aria-label="Theme" title="Theme"><svg class="ti ti-auto" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><svg class="ti ti-day" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="ti ti-night" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
     <button class="btn ghost hicon" id="setBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="long">Settings</span></button>
-    <button class="btn togg hicon" id="notesBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Notes</button>
-    <button class="btn togg hicon" id="tablesBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/></svg>Tables</button>
-    <button class="btn togg hicon" id="tutorBtn" aria-pressed="false" aria-controls="tutor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9z"/><path d="M9 10h6M9 13h3"/></svg>Tutor</button>
+    <button class="btn togg hicon" id="notesBtn" aria-pressed="false" title="Notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Notes</button>
+    <button class="btn togg hicon" id="tablesBtn" aria-pressed="false" title="Tables"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/></svg>Tables</button>
+    <button class="btn togg hicon" id="tutorBtn" aria-pressed="false" aria-controls="tutor" title="Tutor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9z"/><path d="M9 10h6M9 13h3"/></svg>Tutor</button>
   </header>
   <div class="dspop" id="dspop" role="menu" aria-label="Datasets" hidden></div>
   <div class="boot" id="boot"><span class="spin"></span>Loading the practice database…</div>
   <section id="home" aria-label="Home" hidden></section>
+  <section id="pathv" aria-label="Path" hidden></section>
   <nav class="rail" id="rail" hidden></nav>
   <div class="resizer" id="rh" role="separator" aria-orientation="vertical" aria-label="Resize lesson list" title="Drag to resize · double-click to hide"></div>
   <main id="main" hidden>
+    <div class="lcrumb" id="lcrumb" hidden></div>
     <div class="wustrip" id="wustrip" hidden></div>
     <section class="qcard">
       <div class="qtop">
@@ -1170,6 +1588,7 @@ main.wu .pager{visibility:hidden}
       </div>
       <div id="reveals"></div>
     </section>
+    <section class="qcard lwu" id="lwu" aria-label="Warm-up from a lesson" hidden></section>
 
     <div class="editor-wrap">
       <div class="edbar">
@@ -1194,6 +1613,8 @@ main.wu .pager{visibility:hidden}
       <div class="tabpane" id="pane"></div>
     </section>
   </main>
+  <nav class="rail lrail" id="lrail" aria-label="Lesson outline" hidden></nav>
+  <section id="learnv" aria-label="Lesson" hidden></section>
   <div class="scrim" id="scrim"></div>
   <div class="resizer" id="dh" role="separator" aria-orientation="vertical" aria-label="Resize side panel" title="Drag to resize"></div>
   <aside class="drawer" id="drawer" hidden>
@@ -1207,7 +1628,7 @@ main.wu .pager{visibility:hidden}
 </div>
 <nav class="bnav" id="bnav" aria-label="Sections">
   <button data-b="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>Home</button>
-  <button data-b="lessons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Lessons</button>
+  <button data-b="path"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h6a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h6" stroke-dasharray="2 2.6"/></svg>Path</button>
   <button data-b="practice" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12"/></svg>Practice</button>
   <button data-b="reference"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 1 4 17z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 0 20 17z"/></svg>Reference</button>
   <button data-b="tutor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9z"/><path d="M9 10h6M9 13h3"/></svg>Tutor</button>
@@ -2066,6 +2487,867 @@ main.wu .pager{visibility:hidden}
 
 </script>
 <script>
+/* SQL Lab visual explainers. SQLVisuals.render(container, id, params, {caption, alt}) -> {replay, step, goto, destroy, phase, phases, parts, el}.
+   Params: see the defaults (d) of each visual and concepts/learn/LESSON_FORMAT.md. Plays once on scroll-in; Step walks phases
+   (aria-live caption); reduced motion shows the final state. Injects scoped .sqv- CSS; wobbly ink only under :root.lofi. */
+(function () {
+'use strict';
+if (window.SQLVisuals) return;
+var D = document;
+var EASE = 'cubic-bezier(.33,0,.2,1)';
+var PC = ['var(--kw,#2b6670)', 'var(--str,#a2452f)', 'var(--num,#76508a)', 'var(--ok,#3f6b45)', 'var(--warn,#a87824)'];
+var ARROW = '<svg viewBox="0 0 48 16" width="48" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h38" stroke-dasharray="2 6"/><path d="M37 3l6 5-6 5"/></svg>';
+
+function E(tag, cls, txt, par) {
+  var e = D.createElement(tag);
+  if (cls) e.className = cls;
+  if (txt != null) e.textContent = txt;
+  if (par) par.appendChild(e);
+  return e;
+}
+function fmt(v, d) {
+  if (v == null || v === '') return 'NULL';
+  if (typeof v !== 'number') return String(v);
+  return String(+v.toFixed(d == null ? 2 : d));
+}
+function N(v) { return typeof v === 'number' ? v : parseFloat(v); }
+function rowsOf(P, keys) {
+  return (P.rows || []).map(function (r) {
+    return Array.isArray(r) ? r : keys.map(function (k) { return r[k]; });
+  });
+}
+function agg(fn, vs) {
+  fn = String(fn || 'SUM').toUpperCase();
+  var s = vs.reduce(function (a, b) { return a + b; }, 0);
+  if (fn === 'AVG') return s / vs.length;
+  if (fn === 'COUNT') return vs.length;
+  if (fn === 'MAX') return Math.max.apply(null, vs);
+  if (fn === 'MIN') return Math.min.apply(null, vs);
+  return s;
+}
+function chip(label, val, c, dec) {
+  var e = E('div', 'sqv-chip');
+  if (c) E('i', 'sqv-dot', null, e).style.background = c;
+  E('span', 'sqv-t', label, e);
+  if (val != null) E('span', 'sqv-n', fmt(val, dec), e);
+  return e;
+}
+function badge(t, off) { var b = E('b', 'sqv-b' + (off ? ' sqv-off' : ''), t); return b; }
+function vbadge(t, off) { return E('b', 'sqv-v' + (off ? ' sqv-off' : ''), t); }
+function code(S, txt) { return E('div', 'sqv-code', txt, S); }
+function head(par, cols, extra) {
+  var h = E('div', 'sqv-rh', null, par);
+  E('span', null, cols.join(' · '), h);
+  return extra == null ? h : (E('span', 'sqv-rhx', extra, h), h);
+}
+function groupParts(R) {
+  var parts = [], idx = {};
+  R.forEach(function (r) {
+    if (!(r.p in idx)) { idx[r.p] = parts.length; parts.push({ k: r.p, rows: [] }); }
+    parts[idx[r.p]].rows.push(r);
+  });
+  return parts;
+}
+function partBox(par, P, pt, pi, first, off) {
+  var bx = E('div', 'sqv-part sqv-ink' + (off ? ' sqv-off' : ''), null, par);
+  bx.style.setProperty('--c', PC[pi % PC.length]);
+  var lb = E('div', 'sqv-plbl', null, bx);
+  E('span', null, (P.label || 'PARTITION') + ' ' + pt.k, lb);
+  if (first && P.column) E('span', 'sqv-colh', P.column, lb);
+  return bx;
+}
+
+/* ---------- motion: state is always set directly; WAAPI only animates *from* the old look ---------- */
+function Motion() {
+  var m = { on: false, L: [] };
+  m.a = function (e, kf, dur, dl, ez) {
+    if (!m.on || !e.animate) return;
+    m.L.push(e.animate(kf, { duration: dur || 450, delay: dl || 0, easing: ez || EASE, fill: 'backwards' }));
+  };
+  m.from = function (e, p, dur, dl) { p.offset = 0; m.a(e, [p], dur, dl); };
+  m.show = function (e, dl, dur, from) {
+    e.classList.remove('sqv-off');
+    m.from(e, from || { opacity: 0, transform: 'translateY(6px)' }, dur || 420, dl);
+  };
+  m.cls = function (e, add, rm, dl, dur) {
+    var o = getComputedStyle(e).opacity;
+    if (add) e.classList.add(add);
+    if (rm) e.classList.remove(rm);
+    m.from(e, { opacity: o }, dur || 450, dl);
+  };
+  m.flip = function (els, mut, dur, stg, base) {
+    var f = els.map(function (e) { return e.getBoundingClientRect(); });
+    mut();
+    if (!m.on) return;
+    els.forEach(function (e, i) {
+      var l = e.getBoundingClientRect(), dx = f[i].left - l.left, dy = f[i].top - l.top;
+      var k = { transform: 'translate(' + dx + 'px,' + dy + 'px)' };
+      if (Math.abs(f[i].width - l.width) > 1) k.width = f[i].width + 'px';
+      if (dx || dy) m.from(e, k, dur || 550, (base || 0) + i * (stg || 0));
+    });
+  };
+  m.stop = function (fin) {
+    m.L.forEach(function (a) { try { fin ? a.finish() : a.cancel(); } catch (_) {} });
+    m.L = [];
+  };
+  return m;
+}
+
+/* ---------- the eight visuals: d = defaults, b(stage, params, motion) -> {s: start caption, ph: [[caption, run]]} ---------- */
+var V = {};
+
+V['collapse-vs-window'] = {
+  d: { rows: [["Uncle Bob's Organic Dried Pears", 30], ['Tofu', 23.25], ['Rössle Sauerkraut', 45.6], ['Manjimup Dried Apples', 53], ['Longlife Tofu', 10]],
+       columns: ['ProductName', 'UnitPrice'], fn: 'AVG', newColumn: 'avg_price', decimals: 2 },
+  b: function (S, P, m) {
+    var R = rowsOf(P, ['label', 'value']), fn = String(P.fn).toUpperCase(), cols = P.columns || ['name', 'value'];
+    var v = P.value != null ? P.value : agg(fn, R.map(function (r) { return N(r[1]); }));
+    var txt = fmt(v, P.decimals), call = fn + '(' + cols[1] + ')';
+    var w = E('div', 'sqv-cw', null, S);
+    var L = E('div', 'sqv-pane sqv-ink', null, w);
+    E('div', 'sqv-ptl', 'GROUP BY', L); E('div', 'sqv-psub', call, L);
+    var ll = E('div', 'sqv-list', null, L);
+    head(ll, cols);
+    var lc = R.map(function (r) { var s = E('div', 'sqv-slot', null, ll); var c = chip(r[0], r[1]); s.appendChild(c); return c; });
+    var res = E('div', 'sqv-res sqv-off', null, ll);
+    E('span', null, call, res); E('b', null, txt, res);
+    var note = E('div', 'sqv-note sqv-off', R.length + ' rows became 1. The names are gone.', ll);
+    var Rp = E('div', 'sqv-pane sqv-ink', null, w);
+    E('div', 'sqv-ptl', 'OVER ()', Rp); E('div', 'sqv-psub', call + ' OVER ()', Rp);
+    var rl = E('div', 'sqv-list sqv-wl', null, Rp);
+    var rh = head(rl, cols, P.newColumn), nh = rh.lastChild; nh.classList.add('sqv-off');
+    var brk = E('i', 'sqv-brk sqv-off', null, rl);
+    var cells = R.map(function (r) {
+      var row = E('div', 'sqv-wrow', null, rl); row.appendChild(chip(r[0], r[1]));
+      var c = E('span', 'sqv-cell', null, row); return c.appendChild(vbadge(txt, 1));
+    });
+    return { s: 'Start: the same ' + R.length + ' rows, two ways', ph: [
+      ['GROUP BY folds all ' + R.length + ' rows into one row', function () {
+        var t0 = lc[0].offsetTop, n = lc.length;
+        lc.forEach(function (c, i) {
+          m.a(c, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(' + (t0 - c.offsetTop) + 'px)', opacity: 0 }], 560, i * 70);
+          c.classList.add('sqv-off');
+        });
+        m.show(res, 560 + n * 70 - 120, 420, { opacity: 0, transform: 'scale(.96)' });
+        m.show(note, 760 + n * 70);
+        return 1180 + n * 70;
+      }],
+      ['OVER () keeps every row. The window is all ' + R.length + ' of them', function () {
+        m.show(brk, 0, 520, { opacity: 0, transform: 'scaleY(.2)' });
+        return 560;
+      }],
+      ['…and writes ' + fn + ' = ' + txt + ' onto each row as ' + P.newColumn, function () {
+        m.show(nh, 0, 360);
+        cells.forEach(function (c, i) { m.show(c, 150 + i * 110, 420, { opacity: 0, transform: 'translateY(-10px)' }); });
+        return 600 + cells.length * 110;
+      }]
+    ] };
+  }
+};
+
+V['query-order'] = {
+  d: { clauses: ['FROM', 'WHERE', 'GROUP BY', 'HAVING', 'SELECT', 'ORDER BY'], windowAt: 'SELECT', sampleRows: 8, filteredOut: 3,
+       noteAt: { WHERE: "Window functions can't be used here: they don't exist yet." },
+       rows: [['Chai', 18], ['Chang', 19], ['Konbu', 6], ['Ikura', 31], ['Geitost', 2.5], ['Tofu', 23.25], ['Pavlova', 17.45], ['Spegesild', 12]] },
+  b: function (S, P, m) {
+    var R = rowsOf(P, ['label', 'value']), n = Math.max(1, Math.min(P.sampleRows || R.length, 12));
+    while (R.length < n) R.push(['row ' + (R.length + 1), (R.length * 7) % 23 + 3]);
+    R = R.slice(0, n);
+    var f = Math.min(P.filteredOut || 0, n - 1), drop = P.drop || [];
+    if (!P.drop) for (var k = 0; k < f; k++) drop.push(Math.floor((k + 0.5) * n / f));
+    var notes = P.noteAt || {}, win = String(P.windowAt || 'SELECT').toUpperCase();
+    var w = E('div', 'sqv-qo', null, S);
+    var strip = E('ol', 'sqv-strip', null, w);
+    var pills = P.clauses.map(function (c, i) {
+      var li = E('li', 'sqv-cl sqv-ink', null, strip); E('i', null, String(i + 1), li); E('span', null, c, li); return li;
+    });
+    var area = E('div', 'sqv-qa', null, w);
+    var keep = E('div', 'sqv-keep', null, area);
+    var wtag = E('span', 'sqv-wtag sqv-off', 'window', keep);
+    var kg = E('div', 'sqv-g', null, keep);
+    var drp = E('div', 'sqv-drop', null, area);
+    var dl = E('div', 'sqv-lbl sqv-off', 'filtered out', drp);
+    var dg = E('div', 'sqv-g', null, drp);
+    var note = E('div', 'sqv-qn sqv-off', null, area);
+    var rows = R.map(function (r, i) { var c = chip(r[0], r[1]); c.classList.add('sqv-off'); kg.appendChild(c); return { c: c, v: N(r[1]), drop: drop.indexOf(i) >= 0 }; });
+    var kept = function () { return rows.filter(function (r) { return !r.drop; }); };
+    var CAP = {
+      'FROM': 'FROM: start with every row of the table',
+      'WHERE': 'WHERE: rows that don’t match are removed',
+      'GROUP BY': 'GROUP BY: no groups in this query, rows pass through',
+      'HAVING': 'HAVING: filters groups, nothing to do here',
+      'ORDER BY': 'ORDER BY: the finished rows are sorted last'
+    };
+    var ph = P.clauses.map(function (c, i) {
+      var C = String(c).toUpperCase(), cap = CAP[C] || (C + ' runs');
+      if (C === win) cap = C + ': window functions run now, over the ' + kept().length + ' rows left';
+      return [cap, function () {
+        var d = 420;
+        pills.forEach(function (p, j) { p.classList.toggle('sqv-done', j < i); p.classList.toggle('sqv-act', j === i); });
+        m.from(pills[i], { transform: 'translateX(-5px)', opacity: 0.6 }, 320);
+        if (C === 'FROM') rows.forEach(function (r, j) { m.show(r.c, 80 + j * 60, 360); d = 500 + j * 60; });
+        if (C === 'WHERE') {
+          var dr = rows.filter(function (r) { return r.drop; });
+          dr.forEach(function (r, j) { m.cls(r.c, 'sqv-ghost', null, j * 80, 400); });
+          m.show(dl, 400);
+          m.flip(rows.map(function (r) { return r.c; }), function () { dr.forEach(function (r) { dg.appendChild(r.c); }); }, 560, 40, 380);
+          d = 1150;
+        }
+        if (C === win) {
+          keep.classList.add('sqv-win'); m.from(keep, { opacity: 0.4 }, 480);
+          m.show(wtag, 150); d = 620;
+        }
+        if (C === 'ORDER BY') {
+          var ks = kept().slice().sort(function (a, b) { return a.v - b.v; });
+          m.flip(ks.map(function (r) { return r.c; }), function () { ks.forEach(function (r) { kg.appendChild(r.c); }); }, 600, 50);
+          d = 650 + ks.length * 50;
+        }
+        if (notes[c] || notes[C]) {
+          note.textContent = ''; E('b', null, c + ' · ', note); note.appendChild(D.createTextNode(notes[c] || notes[C]));
+          m.show(note, 300); d = Math.max(d, 720);
+        }
+        return d;
+      }];
+    });
+    return { s: 'Start: the clauses in the order SQL actually runs them', ph: ph };
+  }
+};
+
+function ci(cols, name, d) { var i = cols && name != null ? cols.indexOf(name) : -1; return i < 0 ? d : i; }
+function decs(vs) { return vs.some(function (v) { return typeof v === 'number' && v % 1; }) ? 2 : 0; }
+function fixed(v, d) { return typeof v === 'number' && d ? v.toFixed(d) : fmt(v); }
+function blocked(par, txt) { var b = E('div', 'sqv-blk sqv-off', null, par); E('s', null, txt[0], b); E('span', null, txt[1], b); return b; }
+
+V['partition-split'] = {
+  d: { rows: [['Germany', '10249'], ['France', '10248'], ['Germany', '10260'], ['France', '10251'], ['Germany', '10267'], ['France', '10265']],
+       source: 'dbo.Orders (mixed)', partitionBy: 'ShipCountry', column: 'rn', label: 'PARTITION', fn: null },
+  b: function (S, P, m) {
+    var cols = P.columns, pi = ci(cols, P.partitionBy, 0), vi = ci(cols, P.valueColumn, cols ? -1 : 2), li = 0;
+    while (li === pi || li === vi) li++;
+    var R = rowsOf(P, ['part', 'label', 'value']).map(function (r) { return { p: r[pi], l: r[li], v: vi >= 0 ? r[vi] : null }; });
+    var fn = P.fn && String(P.fn).toUpperCase() !== 'ROW_NUMBER' ? String(P.fn).toUpperCase() : null;
+    var nc = P.newColumn || P.column, parts = groupParts(R), lab = cols ? cols.filter(function (c, i) { return i !== pi; }) : null;
+    var w = E('div', 'sqv-ps', null, S);
+    var src = E('div', 'sqv-src', null, w);
+    var sh = E('div', 'sqv-rh', null, src);
+    E('span', null, P.source !== V['partition-split'].d.source || !lab ? P.source : lab.join(' \u00b7 ') + ' (mixed)', sh);
+    var shx = E('span', 'sqv-rhx sqv-off', nc, sh);
+    var sl = E('div', 'sqv-slots', null, src);
+    E('div', 'sqv-arr', null, w).innerHTML = ARROW;
+    var dst = E('div', 'sqv-dst', null, w);
+    parts.forEach(function (pt, i) {
+      pt.c = PC[i % PC.length];
+      pt.bx = partBox(dst, { label: P.label, column: nc }, pt, i, i === 0, 1);
+      var a = !fn ? null : P.values && P.values[pt.k] != null ? fmt(P.values[pt.k]) : fmt(agg(fn, pt.rows.map(function (r) { return N(r.v); })));
+      pt.rows.forEach(function (r, j) {
+        r.row = E('div', 'sqv-prow', null, pt.bx);
+        r.t = E('div', 'sqv-tslot', null, r.row);
+        r.b = E('span', 'sqv-cell', null, r.row).appendChild(fn ? vbadge(a, 1) : badge(String(j + 1), 1));
+        r.c = cols ? chip(r.l, r.v, pt.c) : chip(r.p + ' · ' + r.l + (r.v != null ? ' · ' + fmt(r.v) : ''), null, pt.c);
+      });
+    });
+    var slots = R.map(function (r) { var s = E('div', 'sqv-slot', null, sl); s.appendChild(r.c); return s; });
+    var ph = [
+      ['Sort the rows into partitions by ' + P.partitionBy, function () {
+        parts.forEach(function (pt) { m.show(pt.bx, 0, 380, { opacity: 0 }); });
+        m.flip(R.map(function (r) { return r.c; }), function () { R.forEach(function (r) { r.t.appendChild(r.c); }); }, 600, 110, 220);
+        return 820 + R.length * 110;
+      }],
+      [fn ? 'Each partition gets its own ' + fn + ', dropped onto every row as ' + nc : 'Numbering restarts at 1 in each partition', function () {
+        var k = 0;
+        parts.forEach(function (pt, i) { pt.rows.forEach(function (r) { m.show(r.b, (k++ + i) * 120, 380, { opacity: 0, transform: 'scale(.6)' }); }); });
+        return 400 + (k + parts.length) * 120;
+      }]
+    ];
+    if (fn && P.regroup !== false) ph.push(['Back in one table: every row keeps its own ' + P.partitionBy + '’s ' + nc, function () {
+      m.flip(R.map(function (r) { return r.row; }), function () {
+        w.classList.add('sqv-regw');
+        R.forEach(function (r, i) { slots[i].classList.add('sqv-full'); slots[i].appendChild(r.row); });
+      }, 620, 80);
+      m.show(shx, 500);
+      return 700 + R.length * 80;
+    }]);
+    return { s: 'Start: ' + R.length + ' rows, ' + P.partitionBy + ' values mixed together', ph: ph };
+  }
+};
+
+V['rank-ties'] = {
+  d: { rows: [['Gravad lax', 26], ['Chang', 19], ['Inlagd Sill', 19], ['Chai', 18], ['Konbu', 6]],
+       columns: ['ProductName', 'UnitPrice'], fns: ['ROW_NUMBER', 'RANK', 'DENSE_RANK'], order: 'desc' },
+  b: function (S, P, m) {
+    var R = rowsOf(P, ['label', 'value']).map(function (r) { return { l: r[0], v: N(r[1]) }; });
+    var cols = P.columns || ['name', 'value'], given = P.functions;
+    var ob = P.orderBy || cols[1] + (String(P.order).toLowerCase() === 'asc' ? '' : ' DESC'), desc = /desc/i.test(ob);
+    if (!given && P.sort !== false) R.sort(function (a, b) { return desc ? b.v - a.v : a.v - b.v; });
+    var F = (given ? Object.keys(given) : P.fns || V['rank-ties'].d.fns).map(function (f) { return String(f).toUpperCase(); });
+    var better = function (a, b) { return desc ? a > b : a < b; };
+    var calc = {
+      ROW_NUMBER: function (r, i) { return i + 1; },
+      RANK: function (r) { return 1 + R.filter(function (o) { return better(o.v, r.v); }).length; },
+      DENSE_RANK: function (r) { var s = {}; R.forEach(function (o) { if (better(o.v, r.v)) s[o.v] = 1; }); return 1 + Object.keys(s).length; }
+    };
+    var ties = P.tiedRows || R.map(function (r, i) { return R.some(function (o) { return o !== r && o.v === r.v; }) ? i : -1; });
+    code(S, F.map(function (f) { return f + '()'; }).join(' / ') + ' OVER (ORDER BY ' + ob + ')');
+    var g = E('div', 'sqv-rt', null, S);
+    g.style.setProperty('--sqv-n', F.length);
+    E('span', 'sqv-rhc', cols.join(' · '), g);
+    var hs = F.map(function (f) { var h = E('span', 'sqv-rhc sqv-fh', null, g); h.innerHTML = f.replace(/_/g, '_<wbr>'); return h; });
+    var cells = F.map(function () { return []; });
+    R.forEach(function (r, i) {
+      var c = chip(r.l, r.v); g.appendChild(c);
+      if (ties.indexOf(i) >= 0) c.classList.add('sqv-tie');
+      F.forEach(function (f, j) {
+        var v = given ? given[Object.keys(given)[j]][i] : (calc[f] || calc.ROW_NUMBER)(r, i);
+        var b = E('span', 'sqv-cell', null, g).appendChild(badge(String(v), 1));
+        if (P.gapAt && String(P.gapAt.function).toUpperCase() === f && P.gapAt.row === i) b.classList.add('sqv-gap');
+        cells[j].push(b);
+      });
+    });
+    E('span', null, null, g);
+    var foot = F.map(function (f, j) {
+      var nums = cells[j].map(function (b) { return +b.textContent; }), mx = Math.max.apply(null, nums), miss = [];
+      for (var k = 1; k <= mx; k++) if (nums.indexOf(k) < 0) miss.push(k);
+      return E('span', 'sqv-ft sqv-off', f === 'ROW_NUMBER' ? 'ties split' : miss.length ? 'skips ' + miss.join(', ') : 'no gaps', g);
+    });
+    var CAP = {
+      ROW_NUMBER: 'ROW_NUMBER: 1, 2, 3… every row gets its own number, even ties',
+      RANK: 'RANK: ties share a number, then the next number is skipped',
+      DENSE_RANK: 'DENSE_RANK: ties share a number, and nothing is skipped'
+    };
+    return { s: 'Start: rows sorted by ' + ob + '. The highlighted values are ties', ph: F.map(function (f, j) {
+      return [CAP[f] || f, function () {
+        hs.forEach(function (h, k) { h.classList.toggle('sqv-act', k === j); });
+        cells[j].forEach(function (b, i) { m.show(b, i * 110, 360, { opacity: 0, transform: 'scale(.6)' }); });
+        m.show(foot[j], cells[j].length * 110 + 100);
+        return 520 + cells[j].length * 110;
+      }];
+    }) };
+  }
+};
+
+V['frame-slide'] = {
+  d: { rows: [['Jul 1', 10], ['Jul 2', 25], ['Jul 3', 15], ['Jul 4', 30], ['Jul 5', 20]], columns: ['OrderDate', 'amount'],
+       mode: 'running', n: 3, fn: 'SUM', newColumn: null },
+  gap: 130,
+  b: function (S, P, m, part) {
+    var R = rowsOf(P, ['label', 'value']), cols = P.columns || ['date', 'value'];
+    var modes = P.modes || [{ mode: P.mode, size: P.n, newColumn: P.newColumn, fn: P.fn }];
+    var labels = modes.map(function (o) { return o.mode === 'moving' ? 'Moving' : 'Running'; });
+    if (P.tieDemo) labels.push('Ties');
+    if (P.tieDemo && part === modes.length) return tiePart(S, P.tieDemo, m, labels);
+    var M = modes[part || 0], run = M.mode !== 'moving', n = Math.max(1, M.size || P.n || 3);
+    var fn = String(M.fn || (/avg/i.test(M.newColumn || '') ? 'AVG' : P.fn || 'SUM')).toUpperCase();
+    var nc = M.newColumn || (run ? 'running_' + (fn === 'SUM' ? 'total' : fn.toLowerCase()) : 'moving_' + fn.toLowerCase());
+    var frame = M.frame || 'ROWS BETWEEN ' + (run ? 'UNBOUNDED' : n - 1) + ' PRECEDING AND CURRENT ROW';
+    code(S, fn + '(' + cols[1] + ') OVER (ORDER BY ' + cols[0] + ' ' + frame + ')');
+    var w = E('div', 'sqv-fs', null, S);
+    head(w, cols, nc);
+    var br = E('i', 'sqv-fbr sqv-off', null, w);
+    var rows = R.map(function (r) {
+      var row = E('div', 'sqv-wrow', null, w), c = chip(r[0], r[1]); row.appendChild(c);
+      return { row: row, c: c, v: N(r[1]), b: E('span', 'sqv-cell', null, row).appendChild(vbadge('', 1)) };
+    });
+    var cur = -1, fs = 0;
+    function place() {
+      if (cur < 0) return;
+      var a = rows[fs].row, b = rows[cur].row;
+      br.style.top = (a.offsetTop - 3) + 'px';
+      br.style.height = (b.offsetTop + b.offsetHeight - a.offsetTop + 6) + 'px';
+    }
+    return { parts: labels, s: run ? 'Start: rows in ' + cols[0] + ' order. The bracket is the frame' : 'Start: a frame exactly ' + n + ' rows tall', lay: place, ph: rows.map(function (r, i) {
+      var s = run ? 0 : Math.max(0, i - n + 1);
+      var val = M.values && M.values[i] != null ? fmt(M.values[i]) : fmt(agg(fn, rows.slice(s, i + 1).map(function (x) { return x.v; })), 1);
+      var rng = s === i ? 'just row ' + (i + 1) : 'rows ' + (s + 1) + '–' + (i + 1);
+      var verb = i === 0 ? 'the frame is ' : run || i < n ? 'the frame grows to ' : 'the frame slides to ';
+      return ['Row ' + (i + 1) + ': ' + verb + rng + ', ' + fn + ' = ' + val, function () {
+        var ot = br.style.top, oh = br.style.height, was = cur >= 0;
+        cur = i; fs = s; place();
+        rows.forEach(function (x, j) { x.c.classList.toggle('sqv-in', j >= s && j <= i); });
+        if (was) m.from(br, { top: ot, height: oh }, 420); else m.show(br, 0, 380, { opacity: 0 });
+        r.b.textContent = val; m.show(r.b, 220, 340, { opacity: 0, transform: 'translateX(-8px)' });
+        return 520;
+      }];
+    }) };
+  }
+};
+function tiePart(S, T, m, labels) {
+  var cols = T.columns || ['id', 'date', 'value'], R = T.rows || [], tied = T.tiedRows || [];
+  var sumc = cols[cols.length - 1], ordc = cols[1];
+  code(S, 'SUM(' + sumc + ') OVER (ORDER BY ' + ordc + ' RANGE | ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)');
+  var w = E('div', 'sqv-ls sqv-tw', null, S);
+  var h = head(w, [cols[1]].concat(cols.filter(function (x, k) { return k !== 1; })), 'RANGE'); E('span', 'sqv-rhx', 'ROWS', h);
+  var rows = R.map(function (r, i) {
+    var row = E('div', 'sqv-wrow sqv-w3', null, w), c = chip([r[1]].concat(r.slice(0, -1).filter(function (x, k) { return k !== 1; })).join(' \u00b7 '), r[r.length - 1]);
+    row.appendChild(c); if (tied.indexOf(i) >= 0) c.classList.add('sqv-in');
+    return { a: E('span', 'sqv-cell', null, row).appendChild(vbadge(fmt(T.rangeValues[i]), 1)),
+             b: E('span', 'sqv-cell', null, row).appendChild(vbadge(fmt(T.rowsValues[i]), 1)) };
+  });
+  var shown = {};
+  return { parts: labels, s: 'Start: rows ' + tied.map(function (t) { return t + 1; }).join(' and ') + ' share the same ' + ordc, ph: rows.map(function (r, i) {
+    var peer = tied.indexOf(i) >= 0, first = peer && tied[0] === i;
+    var cap = peer ? (first ? 'Row ' + (i + 1) + ' ties on ' + ordc + ': RANGE takes in every tied row (' + fmt(T.rangeValues[i]) + '), ROWS stops here (' + fmt(T.rowsValues[i]) + ')'
+                            : 'Row ' + (i + 1) + ': RANGE already counted it; ROWS adds this row and catches up (' + fmt(T.rowsValues[i]) + ')')
+                   : 'Row ' + (i + 1) + ': both frames end here, total = ' + fmt(T.rowsValues[i]);
+    return [cap, function () {
+      var d = 0;
+      (first ? tied : [i]).forEach(function (t, k) { if (!shown[t]) { shown[t] = 1; m.show(rows[t].a, k * 60, 360, { opacity: 0, transform: 'scale(.7)' }); } });
+      m.show(r.b, 260, 360, { opacity: 0, transform: 'scale(.7)' });
+      return 640 + d;
+    }];
+  }) };
+}
+
+V['lag-shift'] = {
+  d: { rows: [['Jul', 120], ['Aug', 95], ['Sep', 140], ['Oct', 110], ['Nov', 160]], columns: ['month', 'sales'], fn: 'LAG', offset: 1, default: null, newColumn: null },
+  b: function (S, P, m, part) {
+    var labels = P.partitionDemo ? ['One column', 'Per ' + (P.partitionDemo.partitionBy || 'partition')] : null;
+    if (part === 1 && P.partitionDemo) return lagParts(S, P.partitionDemo, m, labels);
+    var R = rowsOf(P, ['label', 'value']), cols = P.columns || ['label', 'value'];
+    var lead = String(P.fn).toUpperCase() === 'LEAD', fn = lead ? 'LEAD' : 'LAG', off = Math.max(1, P.offset || 1), n = R.length;
+    var nc = P.newColumn || (lead ? 'next_' : 'prev_') + cols[1], dflt = P.default == null ? 'NULL' : fmt(P.default);
+    code(S, fn + '(' + cols[1] + (off > 1 || P.default != null ? ', ' + off : '') + (P.default != null ? ', ' + dflt : '') + ') OVER (ORDER BY ' + cols[0] + ')');
+    var w = E('div', 'sqv-ls', null, S);
+    head(w, cols, nc);
+    var spill;
+    function mkSpill() {
+      var row = E('div', 'sqv-wrow sqv-spill', null, w); E('span', 'sqv-sl', lead ? 'falls off the top' : 'falls off the end', row);
+      spill = E('span', 'sqv-cell', null, row).appendChild(vbadge('', 1)); spill.classList.add('sqv-cp');
+    }
+    if (lead) mkSpill();
+    var rows = R.map(function (r) {
+      var row = E('div', 'sqv-wrow', null, w); row.appendChild(chip(r[0], r[1]));
+      var b = E('span', 'sqv-cell sqv-slotc', null, row).appendChild(vbadge(fmt(r[1]), 1)); b.classList.add('sqv-cp');
+      return { row: row, b: b };
+    });
+    if (!lead) mkSpill();
+    var gone = lead ? R.slice(0, off) : R.slice(n - off);
+    var empty = function (i) { return lead ? i >= n - off : i < off; };
+    var out = function (i) { return P.values && P.values[i] !== undefined ? P.values[i] : R[lead ? i + off : i - off][1]; };
+    return { parts: labels, s: 'Start: rows in ' + cols[0] + ' order, ' + nc + ' is empty', ph: [
+      ['Copy the ' + cols[1] + ' column', function () {
+        rows.forEach(function (r, i) { m.show(r.b, i * 70, 420, { opacity: 0, transform: 'translateX(-28px)' }); });
+        return 420 + n * 70;
+      }],
+      ['Shift the copy ' + (lead ? 'up ' : 'down ') + off + ' row' + (off > 1 ? 's' : '') + (lead ? ': each row sees the one after it' : ': each row sees the one before it'), function () {
+        var pitch = (rows[1] ? rows[1].row.offsetTop - rows[0].row.offsetTop : 36) * off * (lead ? 1 : -1);
+        rows.forEach(function (r, i) {
+          if (empty(i)) { r.b.classList.add('sqv-off'); return; }
+          r.b.textContent = fmt(out(i));
+          m.from(r.b, { transform: 'translateY(' + pitch + 'px)' }, 620);
+        });
+        spill.textContent = gone.map(function (x) { return fmt(x[1]); }).join(', ');
+        spill.classList.remove('sqv-off'); spill.classList.add('sqv-gonev');
+        m.a(spill, [{ transform: 'translateY(' + pitch + 'px)', opacity: 1 }, { transform: 'none', opacity: 1, offset: 0.6 }, {}], 1000);
+        return 1050;
+      }],
+      [(lead ? 'The last row has nothing after it' : 'Row 1 has nothing before it') + ', so it gets ' + dflt, function () {
+        var k = 0;
+        rows.forEach(function (r, i) {
+          if (!empty(i)) return;
+          r.b.textContent = dflt; r.b.classList.remove('sqv-cp'); r.b.classList.toggle('sqv-null', P.default == null);
+          m.show(r.b, k++ * 120, 420, { opacity: 0, transform: 'scale(.7)' });
+        });
+        return 520;
+      }]
+    ] };
+  }
+};
+function lagParts(S, Q, m, labels) {
+  var cols = Q.columns || ['part', 'value'], pi = ci(cols, Q.partitionBy, 0), vi = pi ? 0 : 1, nc = Q.newColumn || 'prev_' + cols[vi];
+  var R = (Q.rows || []).map(function (r, i) { return { i: i, p: r[pi], v: r[vi] }; }), parts = groupParts(R);
+  code(S, 'LAG(' + cols[vi] + ') OVER (PARTITION BY ' + cols[pi] + ' ORDER BY ' + cols[vi] + ')');
+  var w = E('div', 'sqv-parts sqv-one', null, S), blk = null, bl = Q.blockedLeak;
+  parts.forEach(function (pt, k) {
+    var bx = partBox(w, { label: cols[pi], column: nc }, pt, k, k === 0, 0), c = PC[k % PC.length];
+    pt.rows.forEach(function (r, j) {
+      r.row = E('div', 'sqv-prow', null, bx); r.row.appendChild(chip(r.p + ' · ' + fmt(r.v), null, c));
+      r.first = j === 0;
+      r.b = E('span', 'sqv-cell sqv-slotc', null, r.row).appendChild(vbadge(fmt(r.v), 1)); r.b.classList.add('sqv-cp');
+    });
+    if (bl && pt.rows.some(function (r) { return r.i === bl.from; }) && R[bl.to])
+      blk = blocked(w, [fmt(R[bl.from].v), '✕ does not cross into ' + R[bl.to].p]);
+  });
+  var out = function (r) { return Q.values && Q.values[r.i] !== undefined ? Q.values[r.i] : null; };
+  return { parts: labels, s: 'Start: the same idea, now with PARTITION BY ' + cols[pi], ph: [
+    ['Copy the ' + cols[vi] + ' column inside each ' + cols[pi], function () {
+      R.forEach(function (r, i) { m.show(r.b, i * 70, 400, { opacity: 0, transform: 'translateX(-28px)' }); });
+      return 400 + R.length * 70;
+    }],
+    ['Shift it down one row, but only within each ' + cols[pi], function () {
+      var pitch = R[1] ? R[1].row.offsetTop - R[0].row.offsetTop : 36;
+      R.forEach(function (r) {
+        var v = out(r);
+        if (r.first || v == null) { r.b.classList.add('sqv-off'); return; }
+        r.b.textContent = fmt(v); m.from(r.b, { transform: 'translateY(' + (-pitch) + 'px)' }, 620);
+      });
+      if (blk) m.show(blk, 520, 420);
+      return 1000;
+    }],
+    ['Each ' + cols[pi] + '’s first row gets NULL: the shift restarts', function () {
+      var k = 0;
+      R.forEach(function (r) {
+        if (!(r.first || out(r) == null)) return;
+        r.b.textContent = 'NULL'; r.b.classList.remove('sqv-cp'); r.b.classList.add('sqv-null');
+        m.show(r.b, k++ * 160, 420, { opacity: 0, transform: 'scale(.7)' });
+      });
+      return 600;
+    }]
+  ] };
+}
+
+V['share-bar'] = {
+  d: { rows: [['Beverages', 120], ['Condiments', 60], ['Produce', 45], ['Seafood', 75]], columns: ['CategoryName', 'sales'], newColumn: 'pct_of_total', decimals: 0 },
+  b: function (S, P, m) {
+    var R = rowsOf(P, ['label', 'value']), cols = P.columns || ['label', 'value'];
+    var tot = P.denominator != null ? N(P.denominator) : R.reduce(function (a, r) { return a + N(r[1]); }, 0);
+    var dec = P.decimals == null ? 0 : P.decimals, dl = P.denominatorLabel || 'SUM(' + cols[1] + ') OVER ()';
+    var pct = function (i) { return P.values && P.values[i] != null ? N(P.values[i]) : tot ? N(R[i][1]) * 100 / tot : 0; };
+    var pt = function (i) { return (P.values && P.values[i] != null ? fmt(P.values[i]) : fmt(pct(i), dec)) + '%'; };
+    code(S, cols[1] + ' * 100.0 / ' + dl + ' AS ' + P.newColumn);
+    var w = E('div', 'sqv-sb', null, S);
+    head(w, cols, P.newColumn);
+    var cells = R.map(function (r, i) {
+      var row = E('div', 'sqv-wrow', null, w); row.appendChild(chip(r[0], r[1], PC[i % PC.length]));
+      return E('span', 'sqv-cell', null, row).appendChild(vbadge(pt(i), 1));
+    });
+    var track = E('div', 'sqv-track sqv-ink', null, S);
+    var segs = R.map(function (r, i) {
+      var s = E('div', 'sqv-seg', null, track); s.style.background = PC[i % PC.length]; s.style.width = '0%';
+      s.dataset.w = pct(i); if (pct(i) < 9) s.classList.add('sqv-sm');
+      return { s: s, l: E('span', 'sqv-off', pct(i) >= 5 ? pt(i) : '', s) };
+    });
+    var den = E('div', 'sqv-den sqv-off', null, S);
+    E('span', null, fmt(tot) + ' ' + cols[1] + ' = 100%', den); E('b', null, dl, den);
+    return { s: 'Start: ' + R.length + ' rows, each with its own ' + cols[1], ph: [
+      ['Each row becomes a slice of one bar', function () {
+        segs.forEach(function (g, i) { g.s.style.width = g.s.dataset.w + '%'; m.from(g.s, { width: '0%' }, 480, i * 240); });
+        return 480 + segs.length * 240;
+      }],
+      ['The whole bar is ' + fmt(tot) + ': the denominator, ' + dl, function () {
+        track.classList.add('sqv-hl'); m.from(track, { opacity: 0.6 }, 400); m.show(den, 150, 420);
+        return 620;
+      }],
+      ['share = ' + cols[1] + ' ÷ ' + fmt(tot) + ', e.g. ' + (R[0] ? fmt(R[0][1]) + ' ÷ ' + fmt(tot) + ' = ' + pt(0) : ''), function () {
+        segs.forEach(function (g, i) { m.show(g.l, i * 120, 380, { opacity: 0 }); });
+        cells.forEach(function (b, i) { m.show(b, 200 + i * 120, 380, { opacity: 0, transform: 'translateY(-8px)' }); });
+        return 600 + cells.length * 120;
+      }]
+    ] };
+  }
+};
+
+V['topn-filter'] = {
+  d: { rows: [['Beverages', 'Côte de Blaye', 263.5], ['Seafood', 'Carnarvon Tigers', 62.5], ['Beverages', 'Ipoh Coffee', 46],
+              ['Seafood', 'Ikura', 31], ['Beverages', 'Chartreuse verte', 18], ['Seafood', 'Gravad lax', 26]],
+       n: 2, partitionBy: 'CategoryName', orderBy: 'UnitPrice DESC', column: 'rn', label: 'PARTITION' },
+  b: function (S, P, m) {
+    var cols = P.columns, pi = ci(cols, P.partitionBy, 0), vi = cols ? cols.length - 1 : 2, li = 0;
+    while (li === pi || li === vi) li++;
+    var R = rowsOf(P, ['part', 'label', 'value']).map(function (r, i) { return { p: r[pi], l: r[li], v: r[vi], num: P.numbers && P.numbers[i] }; });
+    var n = Math.max(1, P.keepN || P.n || 2), parts = groupParts(R), ob = P.orderBy;
+    if (!ob || (cols && ob === V['topn-filter'].d.orderBy)) ob = (cols ? cols[vi] : 'value') + ' DESC';
+    var desc = !/\basc\b/i.test(ob), dd = decs(R.map(function (r) { return r.v; }));
+    if (!P.numbers && P.sort !== false) parts.forEach(function (pt) { pt.rows.sort(function (a, b) { return desc ? N(b.v) - N(a.v) : N(a.v) - N(b.v); }); });
+    var cl = E('div', 'sqv-codes', null, S);
+    code(cl, 'ROW_NUMBER() OVER (PARTITION BY ' + P.partitionBy + ' ORDER BY ' + ob + ') AS ' + P.column);
+    var fl = P.filterLabel || 'WHERE ' + P.column + ' <= ' + n;
+    var flt = code(cl, 'outer query: ' + fl); flt.classList.add('sqv-flt');
+    var w = E('div', 'sqv-parts', null, S), all = [];
+    parts.forEach(function (pt, k) {
+      var bx = partBox(w, P, pt, k, true, 0), col = PC[k % PC.length];
+      pt.rows.forEach(function (r, i) {
+        r.row = E('div', 'sqv-prow', null, bx);
+        var c = chip(r.l, null, col); if (r.v != null) E('span', 'sqv-n', fixed(r.v, dd), c); r.row.appendChild(c);
+        var num = r.num != null ? r.num : i + 1;
+        r.b = E('span', 'sqv-cell', null, r.row).appendChild(badge(String(num), 1));
+        r.out = num > n; all.push(r);
+      });
+    });
+    var out = all.filter(function (r) { return r.out; });
+    return { s: 'Start: rows split by ' + P.partitionBy + ', ordered by ' + ob, ph: [
+      ['Inner query: ROW_NUMBER() numbers each partition from 1', function () {
+        all.forEach(function (r, i) { m.show(r.b, i * 80, 340, { opacity: 0, transform: 'scale(.6)' }); });
+        return 380 + all.length * 80;
+      }],
+      ['Outer query: ' + fl + ' drops every row numbered above ' + n, function () {
+        flt.classList.add('sqv-act'); m.from(flt, { opacity: 0.5 }, 360);
+        out.forEach(function (r, i) { m.cls(r.row, 'sqv-ghost', null, 200 + i * 120, 480); });
+        return 700 + out.length * 120;
+      }],
+      ['Result: the top ' + n + ' rows of each ' + P.partitionBy + ', ' + (all.length - out.length) + ' rows in all', function () {
+        out.forEach(function (r) {
+          var h = r.row.offsetHeight;
+          r.row.classList.add('sqv-shut');
+          m.from(r.row, { height: h + 'px', marginTop: '6px', opacity: 0.35 }, 520);
+        });
+        return 560;
+      }]
+    ] };
+  }
+};
+
+/* ---------- styles (scoped, injected once) ---------- */
+var CSS = [
+'.sqv{--sqv-ink:var(--ink,var(--fg,#3f2c26));--sqv-card:var(--card,#fff);--sqv-pn:var(--panel,#f1efe9);--sqv-fg:var(--fg,#2b2a27);--sqv-mu:var(--muted,#6e6b64);--sqv-ac:var(--sky,#ad4f37);--sqv-on:var(--onprimary,#fff);--sqv-mo:var(--mono,"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace);--sqv-sa:var(--sans,system-ui,-apple-system,"Segoe UI",sans-serif);--sqv-hd:var(--round,$sa);--sqv-soft:color-mix(in srgb,$ink 30%,transparent);',
+' container-type:inline-size;position:relative;margin:6px 0 14px;padding:16px 16px 10px;border-radius:16px;background:$pn;color:$fg;font:14px/1.4 $sa;text-align:left}',
+'.sqv *{box-sizing:border-box}',
+'.sqv-stage{position:relative;min-width:0}',
+'.sqv-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
+'.sqv-off{opacity:0}',
+'.sqv-ink{position:relative;border:1.6px solid var(--sqv-bc,$ink)}',
+':root.lofi .sqv-ink{border-color:transparent}',
+':root.lofi .sqv-ink::after{content:"";position:absolute;inset:-1.6px;border:2px solid var(--sqv-bc,$ink);border-radius:inherit;filter:url(#sqv-wob);pointer-events:none}',
+'.sqv-chip{position:relative;border:1.6px solid $ink;display:flex;align-items:center;gap:8px;min-width:0;height:30px;padding:0 10px;border-radius:8px;background:$card;color:$fg;font:12.5px/1 $mo;white-space:nowrap;z-index:1}',
+'.sqv-chip .sqv-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}',
+'.sqv-chip .sqv-n{flex:none;color:$mu;padding:3px 4px;border-radius:5px}',
+'.sqv-dot{flex:none;width:11px;height:11px;border-radius:3px}',
+'.sqv-tie .sqv-n{color:$fg;background:color-mix(in srgb,var(--warn,#c79a3a) 26%,transparent);font-weight:600}',
+'.sqv-in{background:color-mix(in srgb,$ac 12%,$card)}',
+'.sqv-b{display:inline-grid;place-items:center;min-width:25px;height:25px;padding:0 7px;border-radius:13px;background:$ac;color:$on;font:700 12.5px/1 $sa}',
+'.sqv-v{display:inline-block;padding:5px 8px;border-radius:7px;background:color-mix(in srgb,$ac 16%,$card);color:$fg;font:600 12.5px/1.1 $mo;white-space:nowrap}',
+'.sqv-v.sqv-cp{background:$card;box-shadow:inset 0 0 0 1.5px $soft;font-weight:500}',
+'.sqv-v.sqv-null{background:transparent;box-shadow:inset 0 0 0 1.5px $ac;color:$ac;font-style:italic}',
+'.sqv-gonev{opacity:.45;text-decoration:line-through;text-decoration-thickness:1.5px}',
+'.sqv-cell{display:flex;justify-content:center;align-items:center;min-width:48px;min-height:30px}',
+'.sqv-slotc{border-radius:8px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,$ink 16%,transparent)}',
+'.sqv-slot{min-width:0;height:30px;border-radius:8px;outline:1.5px dashed $soft;outline-offset:-1.5px}',
+'.sqv-slot>.sqv-chip,.sqv-tslot>.sqv-chip{height:100%}',
+'.sqv-tslot{min-width:0;height:30px}',
+'.sqv-lbl,.sqv-rh,.sqv-rhc{font:500 12.5px/1.2 $sa;color:$mu}',
+'.sqv-rh{display:flex;justify-content:space-between;gap:8px;min-height:18px;padding:0 2px}',
+'.sqv-rh>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+'.sqv-rhx{font-family:$mo;color:$fg;min-width:48px;text-align:center}',
+'.sqv-code{font:12.5px/1.5 $mo;color:$fg;background:var(--code,$card);border:1.5px dashed $soft;border-radius:10px;padding:6px 10px;margin:0 0 14px;overflow-wrap:anywhere}',
+'.sqv-codes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}.sqv-codes .sqv-code{margin:0 0 8px}',
+'.sqv-flt.sqv-act{border-style:solid;border-color:$ac;background:color-mix(in srgb,$ac 12%,$card)}',
+'.sqv-ghost{opacity:.38}.sqv-ghost .sqv-t,.sqv-chip.sqv-ghost .sqv-t{text-decoration:line-through}',
+'.sqv-shut{height:0!important;margin-top:0!important;opacity:0;overflow:hidden}',
+/* bar */
+'.sqv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:14px;padding-top:8px;border-top:1.5px dashed color-mix(in srgb,$ink 18%,transparent)}',
+'.sqv-ph{flex:1 1 240px;margin:0;font-size:13.5px;line-height:1.4;color:$fg;min-height:2.8em;display:flex;align-items:center}',
+'.sqv-dots{display:flex;gap:5px}.sqv-dots i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,$ink 22%,transparent)}.sqv-dots i.on{background:$ac}',
+'.sqv-btns{display:flex;gap:4px;margin-left:auto}',
+'.sqv-btn{font:500 13px/1 $sa;color:$mu;background:transparent;border:1.5px solid transparent;border-radius:999px;padding:7px 12px;cursor:pointer;min-height:32px}',
+'.sqv-btn:hover{color:$fg;border-color:$soft}',
+'.sqv-btn:focus-visible{outline:2px solid var(--focus,var(--kw,#2b6670));outline-offset:2px}',
+'.sqv-segs{display:flex;flex-wrap:wrap;gap:4px;margin:-4px 0 12px}.sqv-sb{border-color:$soft;font-size:12.5px;padding:5px 11px;min-height:0}.sqv-sb[aria-pressed=true]{background:$ac;border-color:$ac;color:$on}',
+'.sqv-cap{margin:6px 2px 0;font-size:13px;color:$mu}',
+'.sqv-err{padding:10px;color:$mu;font-size:13px}',
+/* collapse-vs-window */
+'.sqv-cw{display:grid;grid-template-columns:1fr 1fr;gap:16px}',
+'.sqv-pane{border-radius:14px;padding:10px 12px 12px;background:$card;background:color-mix(in srgb,$card 55%,transparent);min-width:0}',
+'.sqv-ptl{font:600 15px/1.2 $hd;color:$fg}',
+'.sqv-psub{font:12px/1.4 $mo;color:$mu;margin:2px 0 8px;overflow-wrap:anywhere}',
+'.sqv-list{position:relative;display:flex;flex-direction:column;gap:6px}',
+'.sqv-res{position:absolute;left:0;right:0;top:24px;height:30px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;border-radius:8px;background:$ac;color:$on;font:600 12.5px/1 $mo;z-index:2}',
+'.sqv-note{position:absolute;left:4px;right:4px;top:64px;font-size:12.5px;color:$mu}',
+'.sqv-wl{padding-left:16px}',
+'.sqv-wrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}',
+'.sqv-brk{position:absolute;left:0;top:24px;bottom:0;width:9px;border:2.2px solid $ac;border-right:0;border-radius:7px 0 0 7px;transform-origin:50% 50%}',
+/* query-order */
+'.sqv-qo{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:start}',
+'.sqv-strip{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}',
+'.sqv-cl{--sqv-bc:$soft;display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;background:$card;font:600 12.5px/1.2 $mo;color:$mu}',
+'.sqv-cl i{font:600 11px/1 $sa;font-style:normal;opacity:.75;min-width:10px}',
+'.sqv-cl.sqv-done{color:$fg}.sqv-cl.sqv-done i::before{content:"\\2713 "}',
+'.sqv-cl.sqv-act{--sqv-bc:$ac;background:$ac;color:$on}',
+'.sqv-qa{display:flex;flex-direction:column;gap:8px;min-width:0}',
+'.sqv-keep{--sqv-bc:transparent;position:relative;border:1.6px solid transparent;border-radius:14px;padding:8px}',
+'.sqv-keep.sqv-win{--sqv-bc:$ac;border-color:$ac;background:color-mix(in srgb,$ac 8%,transparent)}',
+':root.lofi .sqv-keep.sqv-win{border-color:transparent}:root.lofi .sqv-keep.sqv-win::after{content:"";position:absolute;inset:-1.6px;border:2px solid $ac;border-radius:inherit;filter:url(#sqv-wob);pointer-events:none}',
+'.sqv-wtag{position:absolute;right:12px;top:-10px;padding:1px 8px;border-radius:999px;background:$ac;color:$on;font:600 11.5px/1.5 $sa;z-index:2}',
+'.sqv-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}',
+'.sqv-drop{padding:0 8px}.sqv-drop .sqv-lbl{margin-bottom:6px}',
+'.sqv-qn{font-size:13px;line-height:1.4;padding:7px 10px;border-radius:10px;background:var(--badbg,color-mix(in srgb,$ac 10%,transparent));color:$fg}',
+'.sqv-qn b{font-family:$mo;color:var(--pinktext,$ac)}',
+/* partition-split / topn */
+'.sqv-ps{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1.3fr);gap:8px;align-items:start}',
+'.sqv-src .sqv-lbl{margin-bottom:8px}',
+'.sqv-slots{display:flex;flex-direction:column;gap:8px}',
+'.sqv-arr{align-self:center;display:flex;justify-content:center;color:$ink;opacity:.55}',
+'.sqv-dst,.sqv-parts{display:flex;flex-direction:column;gap:10px}',
+'.sqv-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 16px}',
+'.sqv-part{--sqv-bc:var(--c);margin-top:22px;padding:8px 10px;border-radius:14px;background:color-mix(in srgb,var(--c) 9%,transparent)}',
+'.sqv-plbl{position:absolute;left:12px;right:10px;top:-22px;display:flex;justify-content:space-between;font:600 12.5px/1.4 $sa;letter-spacing:.04em;color:var(--c)}',
+'.sqv-plbl>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+'.sqv-colh{font:12px/1.4 $mo;color:$mu;letter-spacing:0;min-width:48px;text-align:center}',
+'.sqv-prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}',
+'.sqv-prow+.sqv-prow{margin-top:6px}',
+/* rank-ties */
+'.sqv-rt{display:grid;grid-template-columns:minmax(0,1fr) repeat($n,minmax(46px,max-content));gap:8px 10px;align-items:center}',
+'.sqv-rhc{align-self:end}.sqv-fh{font:600 11.5px/1.2 $mo;text-align:center;padding:3px 4px;border-radius:7px}',
+'.sqv-fh.sqv-act{background:color-mix(in srgb,$ac 15%,transparent);color:$fg}',
+'.sqv-ft{font-size:11.5px;color:$mu;text-align:center;line-height:1.2}',
+/* frame-slide / lag / share */
+'.sqv-fs,.sqv-ls,.sqv-sb{position:relative;display:flex;flex-direction:column;gap:6px}',
+'.sqv-fs{padding-left:20px}',
+'.sqv-fs,.sqv-ls,.sqv-sb,.sqv-rt,.sqv-track,.sqv-den{max-width:580px}',
+'.sqv-fbr{position:absolute;left:0;width:11px;border:2.4px solid $ac;border-right:0;border-radius:8px 0 0 8px}',
+'.sqv-spill .sqv-sl{font-size:12px;color:$mu;text-align:right;font-style:italic}',
+'.sqv-track{display:flex;height:30px;border-radius:9px;overflow:hidden;background:$card}',
+':root.lofi .sqv-track{overflow:visible}:root.lofi .sqv-seg:first-child{border-radius:8px 0 0 8px}:root.lofi .sqv-seg:last-child{border-radius:0 8px 8px 0}',
+'.sqv-track.sqv-hl{--sqv-bc:$ac;box-shadow:0 0 0 3px color-mix(in srgb,$ac 22%,transparent)}',
+'.sqv-seg{display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;color:$card;font:700 12px/1 $sa;white-space:nowrap}',
+'.sqv-seg+.sqv-seg{box-shadow:inset 1.5px 0 0 $card}',
+'.sqv-den{margin-top:6px;padding-top:5px;border-top:2px solid $ac;border-radius:0 0 4px 4px;font-size:12.5px;color:$fg;text-align:center}',
+'.sqv-regw{grid-template-columns:1fr!important}.sqv-regw .sqv-arr,.sqv-regw .sqv-dst{display:none}.sqv-regw .sqv-slots{display:flex!important;max-width:520px}.sqv-one .sqv-cell{min-width:96px}.sqv-slot.sqv-full{outline:0;height:auto}.sqv-full>.sqv-prow{width:100%}',
+'.sqv-w3,.sqv-tw .sqv-rh{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:8px}.sqv-tw .sqv-rhx{min-width:0}',
+'.sqv-b.sqv-gap{box-shadow:0 0 0 2.5px $pn,0 0 0 4.5px var(--warn,#c79a3a)}',
+'.sqv-blk{display:flex;gap:8px;align-items:center;justify-content:center;font:12.5px/1.3 $sa;color:$mu;margin:-2px 0}.sqv-blk s{font:600 12.5px $mo;color:var(--pinktext,$ac);text-decoration-thickness:2px}',
+'.sqv-parts.sqv-one{grid-template-columns:1fr;max-width:520px}',
+'.sqv-den{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.sqv-den b{font:600 12px $mo;padding:1px 7px;border-radius:6px;background:$ac;color:$on}',
+'@container (max-width:540px){.sqv-seg.sqv-sm span{display:none}.sqv-w3,.sqv-tw .sqv-rh{grid-template-columns:minmax(0,1fr) 58px 58px;gap:5px}.sqv-w3 .sqv-cell{min-width:0}}',
+/* narrow cards: stack */
+'@container (max-width:540px){',
+' .sqv-cw{grid-template-columns:1fr;gap:14px}',
+' .sqv-qo{grid-template-columns:1fr;gap:12px}',
+' .sqv-strip{flex-direction:row;flex-wrap:wrap;gap:6px}.sqv-cl{padding:4px 9px;font-size:12px}',
+' .sqv-ps{grid-template-columns:1fr;gap:4px}.sqv-slots{display:grid;grid-template-columns:1fr 1fr;gap:7px}',
+' .sqv-arr{transform:rotate(90deg);height:40px}',
+' .sqv-chip{font-size:12px;padding:0 8px;gap:6px}',
+' .sqv-g{gap:6px}',
+' .sqv-cell{min-width:40px}.sqv-rhx,.sqv-colh{min-width:40px}',
+' .sqv-parts{grid-template-columns:1fr}',
+' .sqv-btn{padding:7px 9px}',
+' .sqv-ph{flex-basis:100%}',
+' .sqv-rt{grid-template-columns:minmax(0,1fr) repeat($n,40px);gap:8px 6px}.sqv-fh{font-size:10px;padding:2px 1px}.sqv-rt .sqv-cell{min-width:0}',
+'}',
+'@container (max-width:250px){.sqv-g,.sqv-slots{grid-template-columns:1fr}}'
+].join('\n').replace(/\$([a-z]+)/g, 'var(--sqv-$1)'); // $ac = var(--sqv-ac)
+
+function inject() {
+  if (D.getElementById('sqv-css')) return;
+  var st = E('style'); st.id = 'sqv-css'; st.textContent = CSS; D.head.appendChild(st);
+  var div = E('div'); div.setAttribute('aria-hidden', 'true');
+  div.innerHTML = '<svg width="0" height="0" style="position:absolute" focusable="false"><filter id="sqv-wob" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/><feGaussianBlur stdDeviation=".35"/></filter></svg>';
+  D.body.appendChild(div.firstChild);
+}
+function RM() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+
+/* ---------- controller ----------
+   A visual may have several parts (b(stage, P, m, part) returns {parts:[labels], s, ph}): Step walks through
+   every part in turn (each part opens on its own "start" state), a small switch jumps to a part. */
+function render(container, id, params, o) {
+  o = o || {}; inject();
+  if (typeof container === 'string') container = D.querySelector(container);
+  var def = V[id], root = E('figure', 'sqv');
+  root.setAttribute('data-sqv', id);
+  if (!def) {
+    E('div', 'sqv-err', o.alt || ('Unknown visual: ' + id), root); container.appendChild(root);
+    var no = function () {};
+    return { replay: no, step: no, goto: no, phase: function () { return 0; }, destroy: function () { root.remove(); }, el: root, phases: 0 };
+  }
+  E('p', 'sqv-sr', o.alt || '', root);
+  var seg = E('div', 'sqv-segs', null, root);
+  var stage = E('div', 'sqv-stage', null, root); stage.setAttribute('aria-hidden', 'true');
+  var bar = E('div', 'sqv-bar', null, root);
+  var ph = E('p', 'sqv-ph', null, bar); ph.setAttribute('aria-live', 'polite'); ph.setAttribute('aria-atomic', 'true');
+  var dots = E('span', 'sqv-dots', null, bar); dots.setAttribute('aria-hidden', 'true');
+  var btns = E('span', 'sqv-btns', null, bar);
+  var bStep = E('button', 'sqv-btn sqv-step', 'Step ▸', btns), bRep = E('button', 'sqv-btn sqv-replay', '↻ Replay', btns);
+  bStep.type = bRep.type = 'button';
+  if (o.caption) E('figcaption', 'sqv-cap', o.caption, root);
+  container.appendChild(root);
+
+  var P = {}, k, m = Motion(), ctx, n = 0, p = 0, g = 0, T = [], io, ro, labels = [], counts = [], sb = [];
+  for (k in def.d) P[k] = def.d[k];
+  for (k in (params || {})) if (params[k] != null) P[k] = params[k];
+
+  function build() {
+    m.stop(); stage.textContent = '';
+    try { ctx = def.b(stage, P, m, g); } catch (e) {
+      stage.textContent = ''; E('div', 'sqv-err', o.alt || 'This picture could not be drawn.', stage);
+      ctx = { s: '', ph: [] }; if (window.console) console.warn('SQLVisuals', id, e);
+    }
+    n = ctx.ph.length;
+    dots.textContent = ''; for (var i = 0; i < n; i++) E('i', null, null, dots);
+  }
+  // count phases of every part once
+  build(); labels = ctx.parts || [''];
+  for (g = 0; g < labels.length; g++) { build(); counts.push(n); }
+  g = 0;
+  var total = counts.reduce(function (a, c) { return a + c + 1; }, 0) - 1;
+  if (labels.length > 1) {
+    seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Parts');
+    sb = labels.map(function (l, i) {
+      var b = E('button', 'sqv-btn sqv-sb', l, seg); b.type = 'button';
+      b.addEventListener('click', function () { stopIO(); play(i, true); });
+      return b;
+    });
+  } else seg.remove();
+  function flat() { var f = p; for (var i = 0; i < g; i++) f += counts[i] + 1; return f; }
+  function cap() {
+    var pre = labels.length > 1 && !p ? labels[g] + ' · ' : '';
+    ph.textContent = p ? p + '. ' + ctx.ph[p - 1][0] : pre + ctx.s;
+    for (var i = 0; i < dots.children.length; i++) dots.children[i].className = i < p ? 'on' : '';
+    sb.forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === g)); });
+    var f = flat();
+    bStep.setAttribute('aria-label', f >= total ? 'Back to the start' : 'Next step, ' + (f + 1) + ' of ' + total);
+  }
+  function clear() { T.forEach(clearTimeout); T = []; }
+  function go(part, to) {
+    clear(); g = part; build(); m.on = false;
+    for (var i = 0; i < to && i < n; i++) ctx.ph[i][1]();
+    p = Math.min(to, n); cap();
+  }
+  function gotoFlat(f) {
+    var i = 0;
+    while (i < counts.length - 1 && f > counts[i]) { f -= counts[i] + 1; i++; }
+    go(i, Math.max(0, f));
+  }
+  function adv(anim) {
+    if (p >= n) { if (g < labels.length - 1) go(g + 1, 0); else go(0, 0); return 500; }
+    m.stop(true); m.on = anim;
+    var d = 0;
+    try { d = ctx.ph[p][1]() || 0; } finally { m.on = false; }
+    p++; cap();
+    return d;
+  }
+  function play(part, only) {
+    part = part || 0;
+    if (RM()) { go(part, 1e9); return; }
+    go(part, 0);
+    var gap = def.gap || 300;
+    var next = function () {
+      if (p >= n && (only || g >= labels.length - 1)) return;
+      var d = adv(true); T.push(setTimeout(next, d + (p ? gap : 400)));
+    };
+    T.push(setTimeout(next, 250));
+  }
+  function step() { clear(); adv(!RM()); }
+  function stopIO() { if (io) { io.disconnect(); io = null; } }
+  bStep.addEventListener('click', function () { stopIO(); step(); });
+  bRep.addEventListener('click', function () { stopIO(); if (RM()) go(0, 0); else play(0); });
+
+  if (RM()) go(0, 1e9);
+  else {
+    go(0, 0);
+    if ('IntersectionObserver' in window) {
+      io = new IntersectionObserver(function (es) {
+        if (es.some(function (e) { return e.isIntersecting; })) { stopIO(); if (!flat() && !T.length) play(0); }
+      }, { threshold: 0.35 });
+      io.observe(root);
+    } else play(0);
+  }
+  if ('ResizeObserver' in window) { ro = new ResizeObserver(function () { if (ctx && ctx.lay) ctx.lay(); }); ro.observe(stage); }
+
+  return {
+    replay: function () { stopIO(); play(0); },
+    step: function () { stopIO(); step(); },
+    goto: function (f) { stopIO(); gotoFlat(f); },
+    destroy: function () { clear(); m.stop(); stopIO(); if (ro) ro.disconnect(); root.remove(); },
+    phase: flat,
+    phases: total,
+    parts: labels.length,
+    el: root
+  };
+}
+
+window.SQLVisuals = { render: render, ids: Object.keys(V), defaults: function (id) { return V[id] && JSON.parse(JSON.stringify(V[id].d)); } };
+})();
+
+</script>
+<script>
 (function(){
 const $ = s => document.querySelector(s);
 const el = (tag, attrs={}, ...kids) => { const e=document.createElement(tag); for(const [k,v] of Object.entries(attrs)){ if(k==='class') e.className=v; else if(k==='text') e.textContent=v; else if(k.startsWith('on')) e.addEventListener(k.slice(2),v); else if(v!==false&&v!=null) e.setAttribute(k,v===true?'':v);} for(const k of kids){ if(k!=null) e.append(k);} return e; };
@@ -2125,11 +3407,11 @@ function backfillReview(){
 }
 function dueList(){
   const t = today();
-  return Object.entries(review).filter(([id, r]) => r.nextDue <= t && exById(id))
-    .sort(([a, ra], [b, rb]) => (isConcept(exById(a)) - isConcept(exById(b))) || ra.nextDue.localeCompare(rb.nextDue) || ra.solvedAt.localeCompare(rb.solvedAt))
+  return Object.entries(review).filter(([id, r]) => r.nextDue <= t && wuItem(id))
+    .sort(([a, ra], [b, rb]) => (wuIsConcept(a) - wuIsConcept(b)) || ra.nextDue.localeCompare(rb.nextDue) || ra.solvedAt.localeCompare(rb.solvedAt))
     .map(([id]) => id);
 }
-function nextDueDay(){ const t = today(); const f = Object.entries(review).filter(([id, r]) => r.nextDue > t && exById(id)).map(([, r]) => r.nextDue).sort(); return f[0] || null; }
+function nextDueDay(){ const t = today(); const f = Object.entries(review).filter(([id, r]) => r.nextDue > t && wuItem(id)).map(([, r]) => r.nextDue).sort(); return f[0] || null; }
 let wu = null;   // active warm-up: {ids, i, res:[]}  res: 'pass'|'skip'|undefined
 function startWarmup(){
   const ids = dueList().slice(0, 5); if (!ids.length) { renderHome(); return; }
@@ -2139,7 +3421,7 @@ function beginWarmup(ids){
   wu = {ids, i:0, res:[], peek:[], checked:[]}; go('practice'); openWu();
   if (phone()) requestAnimationFrame(() => { $('#main').scrollTop = 0; });
 }
-function openWu(){ openEx(wu.ids[wu.i], {wu:true}); renderWuStrip(); }
+function openWu(){ const id = wu.ids[wu.i]; if (lcard(id)) { learnWu(id); } else { learnWuHide(); openEx(id, {wu:true}); } renderWuStrip(); }
 function renderWuStrip(){
   const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu;
   const ce = exById(curId); $('#similarBtn').hidden = !sample || !!wu || !ce || isConcept(ce); syncSolLock(); const wasAttend = skyS.mode === 'attend'; skySync(); if (wu && !wasAttend && skyS.mode === 'attend') skyBubble(skyLine('wu')); if (!wu) return; s.textContent = '';
@@ -2149,20 +3431,20 @@ function renderWuStrip(){
 }
 function wuPass(){ if (!wu) return null; const id = wu.ids[wu.i]; if (wu.res[wu.i] === 'pass') return review[id]; wu.res[wu.i] = 'pass'; const r = recordReview(id); renderWuStrip(); return r; }
 function wuNext(why){ if (!wu) return; if (!wu.res[wu.i]) wu.res[wu.i] = why || 'skip'; if (wu.i + 1 < wu.ids.length) { wu.i++; openWu(); } else endWarmup(); }
-function endWarmupQuiet(){ wu = null; renderWuStrip(); }
+function endWarmupQuiet(){ wu = null; learnWuHide(); renderWuStrip(); }
 function endWarmup(early){
-  const w = wu; wu = null; renderWuStrip(); if (!w) return;
+  const w = wu; wu = null; learnWuHide(); renderWuStrip(); if (!w) return;
   const e = exById(curId); if (e) { setSQL(drafts[e.id] != null ? drafts[e.id] : starter(e)); updateDoneBtn(e); }
   const passed = w.res.filter(x => x==='pass').length, seen = w.res.filter(Boolean).length;
   const m = $('#modal'); m.textContent = ''; m.hidden = false;
   const sh = el('div',{class:'sheet',role:'dialog','aria-label':'Warm-up summary'});
   const nd = nextDueDay(), more = dueList().length;
-  const left = w.ids.filter((id, i) => w.res[i] !== 'pass' && exById(id));
+  const left = w.ids.filter((id, i) => w.res[i] !== 'pass' && wuItem(id));
   sh.append(el('h2',{text: early ? (passed ? `Nice start — ${passed} of ${w.ids.length} done` : 'Warm-up paused') : 'Warm-up done'}),
     el('p',{text: early ? (left.length ? `${left.length} still due today. They'll keep until you're ready.` : '') :
       `${passed} of ${w.ids.length} recalled${seen-passed ? `, ${seen-passed} skipped` : ''}. ` + (more ? `${more} more due today.` : nd ? `Next one is due ${niceDay(nd)}.` : '')}));
   const ul = el('ul',{class:'wsum'});
-  w.ids.forEach((id, i) => { const x = exById(id); const r = review[id]; ul.append(el('li',{}, el('span',{class:'id',text:id}), el('span',{text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · still due' : 'not reached'}))); });
+  w.ids.forEach((id, i) => { const x = wuItem(id); if (!x) return; const r = review[id]; ul.append(el('li',{}, el('span',{class:'id',text:id}), el('span',{text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · still due' : 'not reached'}))); });
   sh.append(ul);
   const row = el('div',{class:'qactions'});
   if (early && left.length) row.append(el('button',{class:'btn primary',id:'wuFinish',text:`Finish the remaining ${left.length}`,onclick:()=>{ m.hidden = true; beginWarmup(left); }}));
@@ -2248,12 +3530,14 @@ function renderRail(){
   }
   const all = allExercises(); const d = all.filter(e => progress[e.id]==='done').length;
   $('#prog').innerHTML = `<b>${d}</b> of ${all.length} solved`; $('#pbar i').style.width = (all.length ? Math.round(100*d/all.length) : 0) + '%';
+  learnRailLinks();
 }
 
 /* ---------- exercise view ---------- */
 function starter(e){ const t = tablesIn(e.queries.map(q=>q.tsql).join('\n')); return `-- ${e.id}: tables you need: ${t.join(', ')}\n\n`; }
 function openEx(id, opts={}){
   if (wu && !opts.wu) { endWarmupQuiet(); }
+  learnWuHide();
   const e = exById(id) || allExercises()[0];
   curId = e.id; dset('cur', curId); lastRun = null; lastErr = null;
   const l = lessonOf(e);
@@ -2274,6 +3558,7 @@ function openEx(id, opts={}){
   setStatus('', ''); runMeta=''; syncSolLock(); setPane('yours'); renderRail(); skyBubbleHide();
   if (dtab==='notes') renderDrawer();
   if (dtab==='tables') renderDrawer();
+  learnCrumb();
 }
 function reveal(kind, html){ const r = el('div',{class:'reveal '+kind}); r.innerHTML = html; $('#reveals').append(r); }
 function updateDoneBtn(e){ const b = $('#doneBtn');
@@ -2375,7 +3660,7 @@ function checkSQL(){
   for (const x of exps) { const c = NWEngine.compare(r, x); if (c.pass) { best = c; break; } if (!best) best = c; }
   if (best && best.pass) { progress[e.id] = 'done';
     if (wu) { const r = wuPass(); wuStatus(r, 'Correct from memory.'); }
-    else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); }
+    else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     skyReact('pass'); }
   else { if (progress[e.id] !== 'done') progress[e.id] = 'tried'; setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' Open Expected output to compare.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
   dset('progress', progress); renderRail(); updateDoneBtn(e); syncSolLock();
@@ -2611,7 +3896,7 @@ function toggleDrawer(tab){ if ($('#app').classList.contains('drawer-open') && d
 function openTutor(){ if (phone()) { closeDrawer(); $('#rail').classList.remove('open'); setBnav('tutor'); } $('#tutor').hidden = false; setToggles(); renderTutor(); setTimeout(() => { if (!phone()) $('#ask').focus(); }, 30); }
 function closeTutor(){ $('#tutor').hidden = true; setToggles(); }
 function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (tab==='reference') tab = dtab; if (phone()) closeTutor(); if (tab) setDrawerTab(tab); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav('reference'); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on'); }
-function closeOverlays(){ if (narrow()) closeDrawer(); if (phone()) closeTutor(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view==='home' ? 'home' : 'practice'); }
+function closeOverlays(){ if (narrow()) closeDrawer(); if (phone()) closeTutor(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view==='home' ? 'home' : view==='path' || view==='learn' ? 'path' : 'practice'); }
 function setBnav(k){ document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.b===k)); }
 function applyAI(){ document.querySelectorAll('.ai').forEach(b => b.hidden = !sample); const e = Q && exById(curId); $('#similarBtn').hidden = !sample || !!wu || !e || isConcept(e); document.querySelector('#bnav button[data-b=tutor]').hidden = false; if (!$('#tutor').hidden) renderTutor(); if (view==='home') renderHome(); }
 let aiState = 'connecting';
@@ -2822,16 +4107,23 @@ function closeDsPop(){ $('#dspop').hidden = true; $('#dsBtn').setAttribute('aria
 let view = null;
 function go(v){ showView(v); if (location.hash !== '#' + v) location.hash = v; }
 function showView(v){
-  const prev = view; view = v === 'practice' ? 'practice' : 'home'; roamAbort(true);
-  const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice');
-  $('#home').hidden = view !== 'home';
-  if (view === 'home') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('home'); renderHome(); $('#home').scrollTop = 0; }
-  else { if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice'); if (cm) setTimeout(() => { cm.refresh(); fitEditor(); }, 0); }
+  const prev = view; view = ['practice','path','learn'].includes(v) ? v : 'home'; roamAbort(true);
+  const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice'); app.classList.toggle('v-path', view==='path'); app.classList.toggle('v-learn', view==='learn');
+  $('#home').hidden = view !== 'home'; $('#pathv').hidden = view !== 'path'; $('#learnv').hidden = $('#lrail').hidden = view !== 'learn';
+  if (view !== 'learn' && prev === 'learn') { cleanupReader(); LRN.cur = null; LRN.hash = null; $('#learnv').textContent = ''; $('#lrail').textContent = ''; }
+  if (view !== 'path' && prev === 'path') $('#pathv').textContent = '';
+  setTopnav(view === 'learn' ? 'path' : view);
+  if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; } else { renderPath(); $('#pathv').scrollTop = 0; } }
+  else if (view === 'learn') { $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('path'); }
+  else { if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice'); if (cm) setTimeout(() => { cm.refresh(); fitEditor(); }, 0); learnCrumb(); }
   skySync();
   // coming home from practice: Sky is found napping on the Today card (not on first load, at most once a minute)
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
 }
-function routeFromHash(){ const v = location.hash === '#practice' ? 'practice' : 'home'; if (v !== view) showView(v); }
+function routeFromHash(){ const h = location.hash.slice(1);
+  if (h === 'path') { showView('path'); return; }
+  if (/^(learn|testout)(-|$)/.test(h)) { learnRoute(h); return; }
+  const v = h === 'practice' ? 'practice' : 'home'; if (v !== view) showView(v); }
 function firstOpen(lessonId){ const exs = allExercises().filter(e => e.lesson === lessonId); const e = exs.find(x => progress[x.id] !== 'done') || exs[0]; if (e) { openEx(e.id); go('practice'); } }
 const ICON = {
   notes:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>',
@@ -2851,8 +4143,9 @@ function renderHome(){
   const all = allExercises(); const solved = all.filter(e => progress[e.id]==='done').length; const pct = all.length ? Math.round(100*solved/all.length) : 0;
   // ---- Today: one card that adapts (warm-up due / in progress / continue) ----
   const e = exById(curId) || exById(defaultEx()); const l = e && lessonOf(e);
-  const due = dueList(), set = due.slice(0, 5), inRot = Object.keys(review).filter(id => exById(id)).length, nd = nextDueDay();
-  const state = wu ? 'resume' : set.length ? 'due' : 'continue';
+  const due = dueList(), set = due.slice(0, 5), inRot = Object.keys(review).filter(id => wuItem(id)).length, nd = nextDueDay();
+  const ln = dsId === LDS ? learnNext() : null;
+  const state = wu ? 'resume' : set.length ? 'due' : ln ? 'learn' : 'continue';
   const td = el('section',{class:'hcard today','aria-label':'Today','data-state':state});
   const ps = practiceStats();
   td.append(el('h2',{}, 'Today', ps.week ? el('span',{class:'r',id:'streak'}, ps.streak >= 2 ? `${ps.streak}-day streak` : '', el('span',{class: ps.streak >= 2 ? 'wk' : '',text: (ps.streak >= 2 ? ' · ' : '') + `practiced ${ps.week} of the last 7 days`})) : null));
@@ -2866,34 +4159,22 @@ function renderHome(){
     td.append(el('p',{class:'tlead'}, el('b',{id:'dueCount',text:String(due.length)}), ` question${due.length>1?'s':''} to rewrite from memory`),
       el('p',{class:'tsub',text:`A blank editor and no peeking: that's what makes SQL stick.${due.length > 5 ? ` Today's set is the oldest 5.` : ''}`}));
     act.append(el('button',{class:'btn primary',id:'wuBtn',text:`Start warm-up · ${set.length} due (~${set.length * 2} min)`,onclick:startWarmup}));
-    if (e) act.append(el('button',{class:'link',id:'contBtn',text:`then continue ${contLabel} →`,title:e.prompt,onclick:()=>go('practice')}));
+    if (ln) act.append(el('button',{class:'link',id:'thenLearn',text:`Then: ${ln.m.title} · ${LLABEL[ln.started ? ln.step : 'understand']} →`,onclick:()=>learnGo('learn-' + ln.lid)}));
+    else if (e) act.append(el('button',{class:'link',id:'contBtn',text:`then continue ${contLabel} →`,title:e.prompt,onclick:()=>go('practice')}));
+  } else if (state === 'learn') {
+    todayLearn(td, ln, inRot ? (nd ? `${inRot} warm-up${inRot > 1 ? 's' : ''} in rotation · next one ${niceDay(nd)} · nothing due today` : '') : 'Finish a lesson and its key ideas come back as short warm-ups.');
   } else {
     if (e) td.append(el('div',{class:'cmeta',text: (l ? l.title + ' · ' : '') + `${e.id} ${shortOf(e)}`}), el('p',{class:'tlead tprompt',text: e.prompt.length > 160 ? e.prompt.slice(0, 157).replace(/\s+\S*$/, '') + '…' : e.prompt}));
     act.append(el('button',{class:'btn primary',id:'contBtn',text: e ? 'Continue →' : 'Start practicing →',onclick:()=>go('practice')}));
   }
-  td.append(act);
+  if (state !== 'learn') td.append(act);
   const note = state === 'continue' ? (inRot ? `Nothing due today. Next warm-up ${niceDay(nd)==='tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}. ${inRot} question${inRot>1?'s':''} come back on a schedule so they stick.`
       : 'New here? Solve a question and it returns in 2 days to rewrite from memory.') : inRot ? `${inRot} question${inRot>1?'s':''} come back on a schedule so they stick.` : '';
-  td.append(el('div',{class:'tfoot'}, el('div',{class:'cprog'}, bar(pct), el('span',{id:'solvedTxt'}, el('b',{text:String(solved)}), ` of ${all.length} solved`)),
+  if (state !== 'learn') td.append(el('div',{class:'tfoot'}, el('div',{class:'cprog'}, bar(pct), el('span',{id:'solvedTxt'}, el('b',{text:String(solved)}), ` of ${all.length} solved`)),
     note ? el('p',{class:'hsub',id: state === 'continue' ? 'wuNone' : 'wuNote',text:note}) : null));
   grid.append(td);
-  // ---- Lessons ----
-  const less = el('section',{class:'hcard less','aria-label':'Lessons'});
-  less.append(el('h2',{text:'Lessons'}));
-  const mods = Q.modules.concat(generated.length ? [{id:'ai', title:'AI practice'}] : []);
-  for (const mod of mods) {
-    const ls = lessonsAll().filter(x => x.module === mod.id); if (!ls.length) continue;
-    const mex = all.filter(x => ls.some(y => y.id === x.lesson)); const md = mex.filter(x => progress[x.id]==='done').length;
-    const box = el('div',{class:'hmod'}, el('h3',{}, modTitle(mod), el('span',{text:`${md}/${mex.length}`})));
-    const g = el('div',{class:'hls'});
-    for (const x of ls) {
-      const exs = all.filter(y => y.lesson === x.id); const d = exs.filter(y => progress[y.id]==='done').length;
-      g.append(el('button',{class:'hl'+(exs.length && d===exs.length ? ' full' : ''),'data-lesson':x.id,title:`Open ${x.title}`,onclick:()=>firstOpen(x.id)},
-        el('span',{class:'t',text:x.title}), el('span',{class:'n',text: exs.length && d===exs.length ? `✓ ${d}/${exs.length}` : `${d}/${exs.length}`}), bar(exs.length ? Math.round(100*d/exs.length) : 0)));
-    }
-    box.append(g); less.append(box);
-  }
-  grid.append(less);
+  // ---- Your path (replaces the long Lessons list; the full list stays in Practice and on the Path) ----
+  grid.append(pathCard());
   // ---- Side: datasets + tools ----
   const side = el('div',{class:'hside'});
   const dsc = el('section',{class:'hcard','aria-label':'Datasets'}, el('h2',{text:'Datasets'}));
@@ -3438,8 +4719,8 @@ function wire(){
   $('#prevBtn').onclick = () => step(-1); $('#nextBtn').onclick = () => step(1);
   document.querySelectorAll('.seg .tab').forEach(b => b.onclick = () => setPane(b.dataset.pane));
   document.querySelectorAll('.dtabs .tab').forEach(b => b.onclick = () => setDrawerTab(b.dataset.d));
-  $('#notesBtn').onclick = () => { if (view==='home') { go('practice'); openDrawer('notes'); } else toggleDrawer('notes'); };
-  $('#tablesBtn').onclick = () => { if (view==='home') { go('practice'); openDrawer('tables'); } else toggleDrawer('tables'); };
+  $('#notesBtn').onclick = () => { if (view==='home' || view==='path') { go('practice'); openDrawer('notes'); } else toggleDrawer('notes'); };
+  $('#tablesBtn').onclick = () => { if (view==='home' || view==='path') { go('practice'); openDrawer('tables'); } else toggleDrawer('tables'); };
   $('#brandBtn').onclick = () => go('home');
   window.addEventListener('hashchange', routeFromHash);
   $('#dclose').onclick = closeDrawer; $('#scrim').onclick = () => { closeDrawer(); closeOverlays(); };
@@ -3465,7 +4746,9 @@ function wire(){
   $('#setBtn').onclick = openSettings;
   document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => { const k = b.dataset.b;
     if (k==='home') { closeTutor(); go('home'); return; }
-    if (k!=='tutor' && view==='home') go('practice');
+    if (k==='path') { closeTutor(); closeDrawer(); go('path'); return; }
+    if (k==='practice' && view!=='practice') { closeTutor(); closeDrawer(); go('practice'); return; }
+    if (k!=='tutor' && (view==='home' || view==='path')) go('practice');
     if (k==='practice') closeOverlays(); else if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
   $('#themeBtn').onclick = () => setTheme(themeNext()); syncThemeBtn();
   setInterval(() => { const was = document.documentElement.className; SQLTheme.apply(); if (document.documentElement.className !== was) { syncThemeBtn(); skyThemeChanged(); } }, 60000);
@@ -3482,6 +4765,722 @@ function wire(){
   document.addEventListener('keydown', ev => { if (ev.key==='Escape') { if (!$('#dspop').hidden) { closeDsPop(); $('#dsBtn').focus(); return; } if (!$('#modal').hidden) { $('#modal').hidden = true; return; } if (document.querySelector('.CodeMirror-hints')) return; if (!$('#tutor').hidden) { closeTutor(); if (phone()) setBnav('practice'); return; } closeOverlays(); } });
 }
 
+/* ---------- Learn: Path, lesson reader, lesson warm-ups (inlined into the app's main script by src/build.py) ----------
+   Content: site/learn/index.json (topics + Path) is loaded at boot; lesson files site/learn/<id>.json load when opened.
+   Store (Northwind keys, i.e. unprefixed, through dsKey):
+     'learn'       lessonId -> {steps:{understand|see|try|remember:'done'|'skipped'}, at, startedAt, touched, completedAt, testedOut, tries:{blockId:{first, ok, n}}}
+                   (the Practice step is worked out from 'progress': required questions solved)
+     'learnTopics' topicId -> {testedOut: day}
+     'learnCards'  'lessonId:blockId' -> {lesson, title, block}   (warm-up items enrolled from lessons; their schedule lives in 'review')
+   Routes: #path · #learn (next step) · #learn-<lessonId> · #testout-<lessonId> · #testout-<topicId> */
+const LSTEPS = ['understand', 'see', 'try', 'practice', 'remember'];
+const LLABEL = {understand:'Understand', see:'See it', try:'Try it', practice:'Practice', remember:'Remember'};
+const LDS = 'northwind';
+const LRN = {index:null, files:{}, cur:null, sel:null, ctx:null, vis:[], cms:[], hash:null, cdb:null, showDone:false, skyMap:null, skyMini:null, skyDone:null, justDone:null};
+const lsget = (k, d) => store.get(dsKey(k, LDS), d);
+const lsset = (k, v) => store.set(dsKey(k, LDS), v);
+const lrecAll = () => lsget('learn', {});
+function lrec(lid){ const a = lrecAll(); const r = a[lid] || {}; r.steps = r.steps || {}; r.tries = r.tries || {}; return r; }
+function lsave(lid, r){ const a = lrecAll(); r.touched = Date.now(); if (!r.startedAt) r.startedAt = today(); a[lid] = r; lsset('learn', a); }
+const lcards = () => lsget('learnCards', {});
+const lcard = id => (dsId === LDS && id.includes(':')) ? lcards()[id] || null : null;
+function wuItem(id){ const e = exById(id); if (e) return e; const c = lcard(id); return c ? {id, lessonCard:true, short: c.title + ' · from the lesson', prompt: c.block.question || c.block.prompt || ''} : null; }
+const wuIsConcept = id => { const e = exById(id); return e ? isConcept(e) : true; };
+const nwQ = () => dsId === LDS ? Q : (dsInfo[LDS] && dsInfo[LDS].q) || null;
+const nwProg = () => dsId === LDS ? progress : dget('progress', {}, LDS);
+const nwCourses = () => { if (dsId === LDS) return courses || {}; const c = dget('courses', null, LDS); if (c) return c; const q = nwQ(), o = {}; if (q) for (const x of (q.courses||[])) o[x.id] = (q.default_done||[]).includes(x.id) ? 'done' : x.id === q.default_current ? 'current' : 'later'; return o; };
+const sqlText = s => Array.isArray(s) ? s.join('\n') : String(s || '');
+const lsrc = b => sqlText(b.sql || b.solution);
+
+/* ---------- content ---------- */
+async function learnInit(){ try { LRN.index = await fetchJSON('learn/index.json'); } catch (e) { LRN.index = null; } }
+const topics = () => (LRN.index && LRN.index.topics) || [];
+const topicById = id => topics().find(t => t.id === id);
+const ttl = t => { const s = LRN.index && LRN.index.path && LRN.index.path.stops.find(x => x.topic === t.id); return s ? s.title : t.title; };
+function lmetaOf(lid){ for (const t of topics()) { const i = (t.lessonMeta||[]).findIndex(m => m.id === lid); if (i >= 0) return {t, m:t.lessonMeta[i], i, n:t.lessonMeta.length}; } return null; }
+async function lessonFile(lid){
+  if (LRN.files[lid]) return LRN.files[lid];
+  const j = await fetchJSON('learn/' + lid + '.json'); LRN.files[lid] = j; return j;
+}
+
+/* ---------- progress ---------- */
+function practiceCount(lid){ const x = lmetaOf(lid); if (!x) return {n:0, req:0, of:0}; const p = nwProg(); const n = x.m.practice.filter(id => p[id] === 'done').length; return {n, req: Math.min(x.m.required || 2, x.m.practice.length), of: x.m.practice.length}; }
+function stepState(lid, k, r){
+  r = r || lrec(lid);
+  if (k === 'practice') { const c = practiceCount(lid); return c.n >= c.req && c.req ? 'done' : c.n ? 'part' : ''; }
+  if (k === 'try' && !r.steps.try && Object.keys(r.tries).length) return 'part';
+  return r.steps[k] || '';
+}
+const stepDone = s => s === 'done' || s === 'skipped';
+function lessonComplete(lid){ const r = lrec(lid); return !!r.completedAt; }
+function lessonStarted(lid){ const r = lrecAll()[lid]; return !!r && (Object.keys(r.steps||{}).length > 0 || Object.keys(r.tries||{}).length > 0 || !!r.at); }
+function nextStepOf(lid){ const r = lrec(lid); return LSTEPS.find(k => !stepDone(stepState(lid, k, r))) || null; }
+function lessonMaybeComplete(lid){
+  const r = lrec(lid); if (r.completedAt) return false;
+  if (LSTEPS.every(k => stepDone(stepState(lid, k, r)))) { r.completedAt = today(); lsave(lid, r); LRN.justDone = lid; LRN.homeCheer = true; return true; }
+  return false;
+}
+function markStep(lid, k, v){ const r = lrec(lid); if (stepDone(r.steps[k]) && v !== 'done') return; r.steps[k] = v || 'done'; lsave(lid, r); lessonMaybeComplete(lid); }
+function topicState(t){
+  const tt = lsget('learnTopics', {})[t.id]; const ms = t.lessonMeta || [];
+  const done = ms.filter(m => lessonComplete(m.id)).length;
+  return {done, of: ms.length, testedOut: !!(tt && tt.testedOut), complete: (ms.length && done === ms.length) || !!(tt && tt.testedOut) || nwCourses()[t.course] === 'done'};
+}
+/* Path stops with state: [{stop, i, title, kind, exIds, done, solved, total, topic, ts}] */
+function pathStops(){
+  const P = LRN.index && LRN.index.path; if (!P) return [];
+  const q = nwQ(), p = nwProg(), cs = nwCourses();
+  const out = P.stops.map((s, i) => {
+    const o = {stop:s, i, id:s.id, title:s.title, kind:s.kind};
+    if (s.kind === 'learn') {
+      const t = topicById(s.topic); o.topic = t; o.ts = t ? topicState(t) : {done:0, of:0, complete:false};
+      o.exIds = q ? q.exercises.filter(e => q.lessons.some(l => l.module === (t && t.course) && l.id === e.lesson)).map(e => e.id) : [];
+      o.done = !!(t && o.ts.complete);
+    } else {
+      o.exIds = !q ? [] : s.ids ? s.ids.filter(id => q.exercises.some(e => e.id === id)) : q.exercises.filter(e => (s.lessons||[]).includes(e.lesson)).map(e => e.id);
+      o.done = (s.course && cs[s.course] === 'done') || (o.exIds.length > 0 && o.exIds.every(id => p[id] === 'done'));
+    }
+    o.solved = o.exIds.filter(id => p[id] === 'done').length; o.total = o.exIds.length;
+    return o;
+  });
+  // current stop: the topic of a lesson in progress (most recent), else the first stop not done
+  const rt = recentTopic();
+  let cur = rt ? out.find(o => o.topic && o.topic.id === rt.id && !o.done) : null;
+  if (!cur) cur = out.find(o => !o.done) || out[out.length - 1];
+  if (cur) cur.cur = true;
+  return out;
+}
+function recentTopic(){ const all = lrecAll(); let best = null, bt = -1;
+  for (const [lid, r] of Object.entries(all)) { const x = lmetaOf(lid); if (!x || !lessonStarted(lid) && !r.completedAt) continue; if ((r.touched||0) > bt && !topicState(x.t).complete) { bt = r.touched||0; best = x.t; } }
+  return best; }
+/* The one suggested lesson step (Today card): lesson in progress, else next lesson of the current learn stop. */
+function learnNext(){
+  if (!LRN.index) return null;
+  const all = lrecAll(); let best = null;
+  for (const [lid, r] of Object.entries(all)) { if (r.completedAt || !lessonStarted(lid) || !lmetaOf(lid)) continue; if (!best || (r.touched||0) > (all[best].touched||0)) best = lid; }
+  if (!best) { const rt = recentTopic(); const m = rt && rt.lessonMeta.find(x => !lessonComplete(x.id)); if (m) best = m.id; }
+  if (!best) {
+    const cur = pathStops().find(o => o.cur);
+    if (!cur || cur.kind !== 'learn' || !cur.topic || cur.done) return null;
+    const m = cur.topic.lessonMeta.find(x => !lessonComplete(x.id)); if (!m) return null; best = m.id;
+  }
+  const x = lmetaOf(best); const step = nextStepOf(best) || 'understand';
+  return {lid:best, step, t:x.t, m:x.m, i:x.i, n:x.n, started: lessonStarted(best)};
+}
+
+/* ---------- small renderers ---------- */
+function lmd(s){ // markdown-lite with *italic*
+  return md(s).replace(/(^|[\s(>])\*([^*\s][^*<]*?)\*(?=[\s.,;:!?)<]|$)/g, '$1<em>$2</em>');
+}
+function lmdInline(s){ return lmd(s).replace(/^<p>|<\/p>$/g, ''); }
+const SQLKW = /\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|PARTITION BY|OVER|AS|AND|OR|NOT|IN|IS|NULL|ON|JOIN|LEFT|INNER|WITH|CASE|WHEN|THEN|ELSE|END|DESC|ASC|TOP|DISTINCT|ROWS|RANGE|BETWEEN|UNBOUNDED|PRECEDING|FOLLOWING|CURRENT ROW|LIKE|EXISTS)\b/g;
+function sqlHTML(s, hl){
+  let h = esc(s).replace(/('[^']*')/g, '\u0001$1\u0002').replace(SQLKW, '<span class="kw">$1</span>').replace(/\u0001(.*?)\u0002/g, '<span class="str">$1</span>');
+  for (const x of (hl || [])) { const e = esc(x); const i = h.indexOf(e); if (i >= 0) h = h.slice(0, i) + '<span class="hi">' + e + '</span>' + h.slice(i + e.length); }
+  return h;
+}
+function lpre(s){ const p = el('pre',{class:'lsql'}); p.innerHTML = sqlHTML(s); return p; }
+function runOn(sql, which){ try { return NWEngine.run(which || db, sql); } catch (err) { return {error: err.message, columns:[], rows:[]}; } }
+function resultBox(res, opts={}){
+  const box = el('div',{class:'lres'});
+  if (res.error) { box.append(el('div',{class:'status show err',text:'Error: ' + res.error})); return box; }
+  box.append(gridEl(res, opts.max || 60));
+  const pc = opts.band && res.columns.findIndex(c => c.toLowerCase() === opts.band.toLowerCase());
+  if (pc != null && pc >= 0) { let prev, k = 0; box.querySelectorAll('tbody tr').forEach((tr, i) => { const v = res.rows[i][pc]; if (i && v !== prev) { k++; tr.classList.add('br'); } tr.classList.add(k % 2 ? 'pb' : 'pa'); prev = v; }); }
+  return box;
+}
+function mkEditor(host, value, onRun){
+  if (window.CodeMirror) {
+    const c = CodeMirror(host, {value, mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, matchBrackets:true, viewportMargin:Infinity, lineWrapping: phone(),
+      extraKeys:{'Ctrl-Enter': () => onRun(), 'Cmd-Enter': () => onRun(), 'Alt-X': () => onRun(), 'F5': () => onRun(), 'Tab': ed => ed.replaceSelection('    ')}});
+    LRN.cms.push(c); setTimeout(() => c.refresh(), 0);
+    return {get: () => c.getValue(), set: v => c.setValue(v), cm:c};
+  }
+  const ta = el('textarea',{class:'lta',spellcheck:'false','aria-label':'SQL editor'}); ta.value = value; host.append(ta);
+  ta.addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); onRun(); } });
+  return {get: () => ta.value, set: v => { ta.value = v; }};
+}
+const CALLOUT = {tableau:['If you know Tableau','<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v7M8.5 6.5h7M12 14v7M8.5 17.5h7M5 9.5v5M2.5 12h5M19 9.5v5M16.5 12h5"/></svg>'],
+  mistake:['A common slip','<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></svg>'],
+  atwork:['At work','<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M9 7.5V5.5h6v2M3 12.5h18"/></svg>'],
+  tip:['Tip','<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>']};
+function renderCallout(b){
+  const v = CALLOUT[b.variant] ? b.variant : 'tip'; const [lab, ic] = CALLOUT[v];
+  const box = el('div',{class:'bridge v-' + v}); const icn = el('span',{class:'ic','aria-hidden':'true'}); icn.innerHTML = ic;
+  const body = el('div',{class:'bbody'});
+  const title = el('b',{class:'t',text: v === 'tableau' ? lab : b.title ? (v === 'atwork' && !/^at work/i.test(b.title) ? 'At work: ' + b.title : b.title) : lab});
+  const content = el('div',{class:'bmd'}); content.innerHTML = lmd(b.md || '');
+  if (v === 'tableau' && b.title) content.prepend(el('p',{class:'bsub',text:b.title}));
+  if (b.sql) {
+    const s = sqlText(b.sql); const credit = b.dataset === 'credit';
+    content.append(lpre(s));
+    const out = el('div',{class:'bout'});
+    const run = el('button',{class:'btn ghost sm',text: credit ? 'Run on Credit Portfolio ▶' : 'Run it ▶',onclick: async () => {
+      out.textContent = ''; let which = db;
+      if (credit) { try { which = await creditDb(); } catch (e) { out.append(el('div',{class:'status show err',text:'The Credit Portfolio data could not be loaded here.'})); return; } }
+      out.append(resultBox(runOn(s, which), {max:12}));
+    }});
+    content.append(el('div',{class:'brow'}, run), out);
+  }
+  if (v === 'atwork') {
+    const rid = ((b.md || '').match(/\bR\d+\.\d+\b/) || [])[0];
+    content.append(el('div',{class:'brow'}, el('button',{class:'lnk',text: rid ? `Practise it at work: Credit Portfolio ${rid} →` : 'Practise this at work: Credit Portfolio window questions →',onclick:() => openAtWork(rid || 'R5')}),
+      el('span',{class:'bnote',text:'Switches the dataset to Credit Portfolio. “Back to lesson” brings you here.'})));
+  }
+  body.append(title, content); box.append(icn, body);
+  if (v === 'atwork' || b.collapsed) { const d = el('details',{class:'callout v-' + v}); d.append(el('summary',{}, el('span',{class:'ic','aria-hidden':'true'}), title.cloneNode(true))); d.querySelector('summary .ic').innerHTML = ic; title.remove(); d.append(box); box.classList.add('inner'); return d; }
+  return box;
+}
+async function creditDb(){ if (LRN.cdb) return LRN.cdb; const info = await fetchDataset('credit', true); LRN.cdb = NWEngine.load(SQL, info.data); return LRN.cdb; }
+async function openAtWork(lessonOrId){
+  const back = LRN.cur && LRN.cur.lid; LRN.ctx = {lid: back, step: LRN.cur && LRN.cur.step, ds:'credit', ids:[], required:0};
+  await switchDataset('credit'); if (dsId !== 'credit') { LRN.ctx = null; return; }
+  const ex = exById(lessonOrId); const lesson = ex ? ex.lesson : lessonOrId;
+  LRN.ctx.ids = allExercises().filter(e => e.lesson === lesson).map(e => e.id);
+  if (ex) { openEx(ex.id); go('practice'); } else firstOpen(lesson); learnCrumb();
+}
+function renderVisual(b, host){
+  const box = el('div',{class:'visual'}); host.append(box);
+  if (window.SQLVisuals) { try { LRN.vis.push(SQLVisuals.render(box, b.id, b.params || {}, {caption:b.caption, alt:b.alt})); } catch (e) { box.append(el('p',{class:'vcap',text:b.alt || ''})); } }
+  else box.append(el('p',{class:'vcap',text:b.alt || ''}));
+  return box;
+}
+function renderExample(b, lid, ds){
+  const s = sqlText(b.sql); const wrap = el('div',{class:'lex'});
+  const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:(b.caption ? b.caption + ' · ' : 'Worked example · ') + (ds === 'credit' ? 'Credit Portfolio' : 'Northwind')}));
+  const host = el('div',{class:'lcm'}); const ew = el('div',{class:'editor-wrap'}, bar, host);
+  const res = el('section',{class:'results lresults',hidden:true});
+  const band = (s.match(/PARTITION BY\s+([\w.]+)/i) || [])[1]; const bandCol = band && band.split('.').pop();
+  let ed;
+  const run = () => { res.hidden = false; res.textContent = ''; const r = runOn(ed.get()); res.append(resultBox(r, {band: bandCol}));
+    if (b.tweaks && b.tweaks.length) { const a = el('div',{class:'anno'}, el('span',{class:'ai','aria-hidden':'true',text:'↻'})); const tx = el('div',{}, el('b',{text:'Try changing: '})); b.tweaks.forEach((t, i) => { const sp = el('span',{}); sp.innerHTML = lmdInline(t); if (i) tx.append(' · '); tx.append(sp); }); a.append(tx); res.append(a); }
+    if (lid && LRN.cur && LRN.cur.step === 'see') { markStep(lid, 'see', 'done'); renderStepper(); renderOutline(); }
+    markActive();
+  };
+  const reset = el('button',{class:'btn ghost',text:'Reset',onclick:() => { ed.set(s); }});
+  const runb = el('button',{class:'btn primary runb',text:'Run ▶',onclick:run});
+  bar.append(reset, runb);
+  ed = mkEditor(host, s, run);
+  if (b.highlight && ed.cm) { for (const h of b.highlight) { const i = s.indexOf(h); if (i >= 0) { const a = ed.cm.posFromIndex(i), z = ed.cm.posFromIndex(i + h.length); ed.cm.markText(a, z, {className:'cm-hi'}); } } }
+  if (b.runnable === false) runb.disabled = true;
+  if (b.editable === false && ed.cm) ed.cm.setOption('readOnly', true);
+  wrap.append(ew, res); wrap._run = run;
+  return wrap;
+}
+
+/* ---------- tasks: predict / fill / write (lesson, test out, warm-up) ----------
+   renderTask(b, {onResult(ok, first)}) -> {el, check() -> true|false|null (null = nothing entered), attempted, ok} */
+function close2(a, b){ const x = Number(a), y = Number(b); if (String(a).trim() !== '' && !isNaN(x) && !isNaN(y)) return Math.abs(x - y) <= 0.0101; return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
+function mustOK(b, sql){ return (b.mustInclude || []).every(p => { try { return new RegExp(p, 'i').test(sql); } catch (e) { return true; } }); }
+function renderTask(b, opts={}){
+  const T = {attempted:false, ok:false, n:0}; const box = el('div',{class:'task t-' + b.type,'data-block':b.id || ''});
+  const fb = el('div',{class:'fb','aria-live':'polite'});
+  const finish = (ok, html, res) => {
+    T.n++; const first = !T.attempted; T.attempted = true; T.ok = T.ok || ok;
+    fb.className = 'fb show ' + (ok ? 'ok' : 'no'); fb.innerHTML = html; if (res) fb.append(res);
+    if (again) again.hidden = ok;
+    if (opts.onResult) opts.onResult(ok, first);
+    return ok;
+  };
+  const ask = el('p',{class:'ask'}); ask.innerHTML = lmdInline(b.question || b.prompt || '');
+  box.append(ask);
+  const again = (b.type === 'fill' || b.type === 'write') && !opts.noAgain ? el('button',{class:'btn recheck',hidden:true,text:'Check again',onclick:() => T.check()}) : null;
+  if (b.type === 'predict') {
+    const s = sqlText(b.sql); box.append(lpre(s));
+    let pick = null; const ctl = el('div',{class:'pctl'});
+    if (b.ask === 'choice') {
+      const g = el('div',{class:'choices',role:'radiogroup','aria-label':'Choices'});
+      b.choices.forEach((c, i) => { const btn = el('button',{class:'choice',role:'radio','aria-checked':'false','data-i':String(i),onclick:() => { if (T.attempted) return; pick = i; g.querySelectorAll('.choice').forEach(x => { const on = x === btn; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); }}); btn.innerHTML = '<span class="rd" aria-hidden="true"></span>'; const t = el('span',{}); t.innerHTML = lmdInline(c.text); btn.append(t); g.append(btn); });
+      ctl.append(g);
+    } else {
+      const lab = b.ask === 'rowcount' ? 'Rows returned' : (b.cell ? `${b.cell.column} on row ${b.cell.row + 1}` : 'Value');
+      const inp = el('input',{class:'pin',type: b.ask === 'rowcount' ? 'number' : 'text',inputmode: b.ask === 'rowcount' ? 'numeric' : null,'aria-label':lab,placeholder:'?'});
+      inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); T.check(); } });
+      ctl.append(el('label',{class:'plab'}, el('span',{text:lab}), inp)); pick = () => inp.value;
+    }
+    box.append(ctl, fb);
+    T.check = () => {
+      if (T.attempted) return T.ok;
+      let ok, why = '';
+      if (b.ask === 'choice') { if (pick == null) { fb.className = 'fb show info'; fb.textContent = 'Pick an answer first.'; return null; } const c = b.choices[pick]; ok = !!c.correct; why = c.why || '';
+        box.querySelectorAll('.choice').forEach((x, i) => { x.disabled = true; if (b.choices[i].correct) x.classList.add('right'); else if (i === pick) x.classList.add('wrong'); }); }
+      else { const v = pick(); if (String(v).trim() === '') { fb.className = 'fb show info'; fb.textContent = 'Type your prediction first.'; return null; } ok = close2(v, b.answer); box.querySelector('.pin').disabled = true; }
+      const r = runOn(s);
+      const ans = b.ask === 'choice' ? '' : ` The answer is <b>${esc(String(b.answer))}</b>.`;
+      return finish(ok, (ok ? '<b class="r">✓ Right.</b>' : '<b class="r">✗ Not quite.</b>' + (why ? ' ' + lmdInline(why) : '') + ans) + (b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), el('div',{class:'pres'}, el('p',{class:'hlabel',text: r.error ? 'What actually happens' : 'The real result'}), resultBox(r, {max:12})));
+    };
+  } else if (b.type === 'fill') {
+    const sc = sqlText(b.scaffold); const pre = el('pre',{class:'lsql scaffold'}); const inputs = {};
+    sc.split(/(\[\[\w+\]\])/).forEach(part => { const m = part.match(/^\[\[(\w+)\]\]$/); if (!m) { const sp = el('span'); sp.innerHTML = sqlHTML(part); pre.append(sp); return; }
+      const bl = (b.blanks || []).find(x => x.name === m[1]) || {name:m[1]}; const sz = bl.size || 'word';
+      const inp = el('input',{class:'blank s-' + sz,'aria-label':bl.placeholder || bl.name,placeholder:bl.placeholder || '',spellcheck:'false',autocapitalize:'off',autocomplete:'off'});
+      inp.style.width = Math.max(sz === 'word' ? 7 : sz === 'phrase' ? 11 : 18, Math.min(52, (bl.placeholder || '').length + 2)) + 'ch';
+      inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); T.check(); } });
+      inputs[m[1]] = inp; pre.append(inp); });
+    const hb = el('div',{class:'fhelp'});
+    box.append(pre, fb, hb); if (again) box.append(el('div',{class:'tact2'}, again));
+    const solRes = () => runOn(sqlText(b.solution));
+    T.check = () => {
+      const vals = {}; for (const [k, inp] of Object.entries(inputs)) { if (!inp.value.trim()) { fb.className = 'fb show info'; fb.textContent = 'Fill in every blank, then check.'; inp.focus(); return null; } vals[k] = inp.value; }
+      const sql = sc.replace(/\[\[(\w+)\]\]/g, (_, k) => vals[k]); const r = runOn(sql); const x = solRes();
+      let ok = false, why = '';
+      if (r.error) why = 'The query stopped with an error: ' + esc(r.error);
+      else { const c = NWEngine.compare(r, x); ok = c.pass && mustOK(b, sql); why = c.pass ? 'The result matches, but the query doesn’t use the idea this task is about. Try again with it.' : esc(c.why); }
+      if (!ok) { hb.textContent = ''; const hs = (b.blanks || []).filter(bl => bl.hint);
+        if (hs.length) hb.append(el('div',{class:'hint'}, el('b',{text:'Hint'}), ...hs.map(bl => el('span',{text: bl.hint + ' '}))));
+        if (T.n >= 1) hb.append(el('button',{class:'lnk',text:'Show the answer',onclick:() => { (b.blanks || []).forEach(bl => { if (inputs[bl.name]) inputs[bl.name].value = bl.answer; }); T.revealed = true; hb.textContent = ''; }})); }
+      else { hb.textContent = ''; Object.values(inputs).forEach(i => i.disabled = true); }
+      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (T.revealed ? ' (with the answer shown)' : '') : '<b class="r">✗ Not yet.</b> ' + why) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), r.error ? null : el('div',{class:'pres'}, resultBox(r, {max:12})));
+    };
+  } else if (b.type === 'write') {
+    const host = el('div',{class:'lcm'}); const out = el('div',{class:'wout'}); let ed;
+    const run = () => { out.textContent = ''; out.append(resultBox(runOn(ed.get()), {max:20})); };
+    const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:'Blank editor · Northwind'}), el('button',{class:'btn ghost',text:'Run ▶',onclick:run}));
+    box.append(el('div',{class:'editor-wrap'}, bar, host), fb, out); if (again) box.append(el('div',{class:'tact2'}, again));
+    ed = mkEditor(host, b.starter ? sqlText(b.starter) : '', run);
+    if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));
+    T.check = () => {
+      const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; return null; }
+      const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '';
+      if (r.error) why = 'Error: ' + esc(r.error); else { const c = NWEngine.compare(r, x); ok = c.pass && mustOK(b, sql); why = c.pass ? 'Right numbers, but use a window function (OVER) for this one.' : esc(c.why); }
+      if (!r.error) out.append(resultBox(r, {max:20}));
+      if (!ok && T.n >= 1) fb.dataset.sol = '1';
+      const solBtn = !ok && T.n >= 1 ? `<details class="wsol"><summary>Show a solution</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>` : '';
+      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''));
+    };
+  }
+  T.el = box; return T;
+}
+
+/* ---------- views ---------- */
+function learnRoute(h){
+  if (!LRN.index) { showView('path'); return; }
+  if (h === 'learn') { const n = learnNext(); const lid = n ? n.lid : topics()[0].lessonMeta[0].id; try { history.replaceState(null, '', '#learn-' + lid); } catch (e) {} h = 'learn-' + lid; }
+  if (h === LRN.hash && view === 'learn' && LRN.cur) return;
+  const m = h.match(/^(learn|testout)-([a-z0-9-]+)$/); if (!m) { go('path'); return; }
+  const id = m[2];
+  if (m[1] === 'testout' && topicById(id)) { openLesson(null, {topicTest:id, hash:h}); return; }
+  if (!lmetaOf(id)) { go('path'); return; }
+  openLesson(id, {test: m[1] === 'testout', hash:h});
+}
+function learnGo(h){ if (location.hash !== '#' + h) location.hash = h; else learnRoute(h); }
+async function ensureNorthwind(){ if (dsId !== LDS) { await switchDataset(LDS); } return dsId === LDS; }
+function cleanupReader(){ LRN.vis.forEach(v => { try { v.destroy(); } catch (e) {} }); LRN.vis = []; LRN.cms = []; if (LRN.skyDone) { try { LRN.skyDone.destroy(); } catch (e) {} LRN.skyDone = null; } }
+async function openLesson(lid, o={}){
+  LRN.hash = o.hash || ('learn-' + lid);
+  showView('learn');
+  const L = $('#learnv'); cleanupReader(); L.textContent = ''; L.append(el('div',{class:'reader'}, el('p',{class:'lload',text:'Opening the lesson…'})));
+  if (!(await ensureNorthwind())) { L.textContent = ''; L.append(el('div',{class:'reader'}, el('p',{class:'lload',text:'Lessons use Northwind, which could not be loaded.'}))); return; }
+  if (view !== 'learn') showView('learn');
+  try {
+    if (o.topicTest) { const t = topicById(o.topicTest); const pick = [1, 3, 5].map(i => t.lessonMeta[Math.min(i, t.lessonMeta.length - 1)].id);
+      const files = await Promise.all(pick.map(lessonFile)); lid = t.lessonMeta.find(m => !lessonComplete(m.id)) ? t.lessonMeta.find(m => !lessonComplete(m.id)).id : t.lessonMeta[0].id;
+      const items = files.map(f => Object.assign({_lesson:f.id}, f.quickCheck.blocks[f.quickCheck.blocks.length - 1]));
+      const les = await lessonFile(lid);
+      LRN.cur = {lid, les, step:'test', mode:'test', test:{kind:'topic', topic:t.id, items, i:0, res:[]}};
+    } else {
+      const les = await lessonFile(lid); const r = lrec(lid);
+      const step = o.step || (o.test ? 'test' : (r.at && LSTEPS.includes(r.at) && !(lessonComplete(lid) && r.at === 'remember') ? r.at : nextStepOf(lid) || 'understand'));
+      LRN.cur = {lid, les, step, ti:0, mode: o.test ? 'test' : 'steps', test: o.test ? {kind:'lesson', items: les.quickCheck.blocks.slice(), i:0, res:[]} : null};
+      if (!o.test) { r.at = step; lsave(lid, r); }
+    }
+  } catch (e) { L.textContent = ''; L.append(el('div',{class:'reader'}, el('p',{class:'lload',text:'This lesson could not be loaded. Check your connection and try again.'}), el('button',{class:'btn',text:'Back to the Path',onclick:() => go('path')}))); return; }
+  renderReader();
+}
+function setStep(k, opts={}){
+  const c = LRN.cur; if (!c) return;
+  c.mode = 'steps'; c.test = null; c.step = k; c.ti = opts.ti || 0;
+  const r = lrec(c.lid); r.at = k; lsave(c.lid, r);
+  if (LRN.hash !== 'learn-' + c.lid) { LRN.hash = 'learn-' + c.lid; try { history.replaceState(null, '', '#learn-' + c.lid); } catch (e) {} }
+  renderReader(); const sc = $('#learnv'); if (sc) sc.scrollTop = 0;
+}
+function renderStepper(){
+  const c = LRN.cur; const host = $('#lstepper'); if (!host || !c) return; host.textContent = '';
+  if (c.mode === 'test') { host.append(el('li',{class:'c tst'}, el('span',{text:'Test out · ' + c.test.items.length + ' questions'}))); host.classList.add('tmode'); return; }
+  host.classList.remove('tmode');
+  const r = lrec(c.lid); const due = remDue(c.lid);
+  LSTEPS.forEach(k => { const st = stepState(c.lid, k, r); const cls = [stepDone(st) ? 'd' : '', k === c.step ? 'c' : '', k === 'remember' && !stepDone(st) ? 'later' : '', st === 'skipped' ? 'sk' : ''].filter(Boolean).join(' ');
+    const li = el('li',{class:cls}); const b = el('button',{'aria-current': k === c.step ? 'step' : null,onclick:() => setStep(k)}, el('span',{class:'sl',text:LLABEL[k]}));
+    if (st === 'skipped') b.append(el('small',{text:'skipped as known'})); else if (k === 'remember' && due) b.append(el('small',{text:due})); else if (k === 'practice') { const pc = practiceCount(c.lid); if (pc.n && pc.n < pc.req) b.append(el('small',{text:`${pc.n} of ${pc.req} solved`})); }
+    li.append(b); host.append(li); });
+}
+function remDue(lid){ const t = today(); const ds = Object.entries(review).filter(([id]) => id.startsWith(lid + ':')).map(([, r]) => r.nextDue).sort(); if (!ds.length) return ''; const d = ds[0]; if (d <= t) return 'due today'; const [y,m,dd] = d.split('-').map(Number), [y2,m2,d2] = t.split('-').map(Number); const n = Math.round((new Date(y,m-1,dd) - new Date(y2,m2-1,d2)) / 864e5); return n === 1 ? 'tomorrow' : `in ${n} days`; }
+function renderOutline(){
+  const c = LRN.cur; const R = $('#lrail'); if (!R || !c) return; R.textContent = '';
+  const x = lmetaOf(c.lid); const t = x.t; const ts = topicState(t);
+  const stopN = ((LRN.index.path.stops.findIndex(s => s.topic === t.id)) + 1) || '';
+  const ol = el('div',{class:'ol'}, el('button',{class:'back lnkplain',text:'← Path',onclick:() => go('path')}), el('h3',{text:ttl(t)}), el('div',{class:'om',text:`Topic ${stopN} · ${ts.done} of ${ts.of} lessons done`}));
+  const list = el('ol',{});
+  t.lessonMeta.forEach((m, i) => {
+    const done = lessonComplete(m.id), on = m.id === c.lid;
+    const li = el('li',{class:(done ? 'd' : '') + (on ? ' c' : '')});
+    li.append(el('button',{class:'lrow',onclick:() => { if (!on) learnGo('learn-' + m.id); else if (c.mode === 'test') setStep(nextStepOf(m.id) || 'understand'); }}, el('span',{class:'n',text: done ? '✓' : String(i + 1)}), el('span',{text:m.title})));
+    if (on) { const st = el('ol',{class:'steps'}); const r = lrec(m.id);
+      LSTEPS.forEach(k => { const s = stepState(m.id, k, r); const pc = k === 'practice' ? practiceCount(m.id) : null;
+        st.append(el('li',{class:(stepDone(s) ? 'd' : '') + (k === c.step && c.mode !== 'test' ? ' c' : '') + (s === 'skipped' ? ' sk' : '')}, el('button',{onclick:() => setStep(k)}, LLABEL[k] + (pc ? ` · ${pc.req} questions` : '') + (s === 'skipped' ? ' ↷' : '')))); });
+      li.append(st); }
+    list.append(li);
+  });
+  ol.append(list);
+  const les = c.les; const qn = les.quickCheck ? les.quickCheck.blocks.length : 0;
+  if (qn) { const to = el('div',{class:'testout'}, 'Know this already? ', el('button',{class:'lnk',id:'railTestOut',text:'Test out',onclick:() => learnGo('testout-' + c.lid)}), ` with ${qn} questions, or `, el('button',{class:'lnk',text:'go straight to practice',onclick:() => setStep('practice')}), '.'); ol.append(to); }
+  R.append(ol);
+}
+function lfootBtns(){
+  const c = LRN.cur; const i = LSTEPS.indexOf(c.step); const x = lmetaOf(c.lid);
+  const prev = c.mode === 'test' ? {label:'← Back to the lesson', fn:() => setStep(nextStepOf(c.lid) || 'understand')} : i > 0 ? {label:'← ' + LLABEL[LSTEPS[i - 1]], fn:() => setStep(LSTEPS[i - 1])} : x.i > 0 ? {label:'← Lesson ' + x.i, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i - 1].id)} : {label:'← Path', fn:() => go('path')};
+  let next, hint = '';
+  const nextStep = () => { if (i < LSTEPS.length - 1) setStep(LSTEPS[i + 1]); };
+  if (c.mode === 'test') { const T = c.task; const last = c.test.i >= c.test.items.length - 1;
+    next = T && !T.attempted ? {label:'Check', fn:() => { T.check(); renderFoot(); }} : {label: last ? 'See how you did →' : 'Next question →', fn:() => { if (last) testDone(); else { c.test.i++; renderReader(); } }}; }
+  else if (c.step === 'understand') { next = {label:'Next: See it →', fn:() => { markStep(c.lid, 'understand', 'done'); nextStep(); }}; hint = 'Next you’ll run it on real data'; }
+  else if (c.step === 'see') { next = {label:'Next: Try it →', fn:() => { markStep(c.lid, 'see', 'done'); nextStep(); }}; }
+  else if (c.step === 'try') { const tasks = tryTasks(); const T = c.task; const last = c.ti >= tasks.length - 1;
+    next = T && !T.attempted ? {label:'Check', fn:() => { T.check(); renderFoot(); }} : last ? {label:'Next: Practice →', fn:() => nextStep()} : {label:'Next task →', fn:() => { c.ti++; renderReader(); }};
+    hint = last ? '' : (tasks[c.ti + 1] && tasks[c.ti + 1].type === 'fill' ? 'Next: fill in a missing piece' : tasks[c.ti + 1] && tasks[c.ti + 1].type === 'write' ? 'Next: write it from a blank editor' : ''); }
+  else if (c.step === 'practice') { const pc = practiceCount(c.lid);
+    next = pc.n >= pc.req ? {label:'Next: Remember →', fn:() => nextStep()} : {label: pc.n ? 'Continue practice →' : 'Start practice →', fn:() => startPractice()}; }
+  else { const r = lrec(c.lid);
+    next = stepDone(r.steps.remember) ? (x.i < x.n - 1 ? {label:`Start lesson ${x.i + 2} →`, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i + 1].id)} : {label:'Back to the Path →', fn:() => go('path')}) : {label:'Finish lesson ✓', fn:() => finishLesson()}; }
+  return {prev, next, hint};
+}
+function renderFoot(){
+  const c = LRN.cur; if (!c) return; const f = $('#lfoot'), m = $('#mnext'); if (!f) return;
+  const {prev, next, hint} = lfootBtns(); f.textContent = ''; m.textContent = '';
+  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
+  m.append(el('button',{class:'btn primary',text:next.label,onclick:next.fn}));
+}
+function tryTasks(){ const s = LRN.cur.les.steps.find(x => x.kind === 'try'); return s ? s.blocks.filter(b => ['predict','fill','write'].includes(b.type)) : []; }
+function recordTry(lid, b, ok, first){
+  const r = lrec(lid); const t = r.tries[b.id] || {n:0}; if (t.n === 0) t.first = ok; t.n++; t.ok = t.ok || ok; r.tries[b.id] = t;
+  const tasks = tryTasks(); if (!r.steps.try && tasks.every(x => r.tries[x.id])) r.steps.try = 'done';
+  lsave(lid, r); lessonMaybeComplete(lid); markActive();
+}
+function renderReader(){
+  const c = LRN.cur; if (!c) return; cleanupReader();
+  const L = $('#learnv'); L.textContent = ''; const x = lmetaOf(c.lid); const t = x.t;
+  const R = el('div',{class:'reader','data-step':c.mode === 'test' ? 'test' : c.step});
+  R.append(el('div',{class:'crumb'}, el('a',{href:'#path',text:'Path'}), el('span',{text:'/'}), el('a',{href:'#path',text:ttl(t)}), el('span',{text:'/'}), el('span',{text:`Lesson ${x.i + 1} of ${x.n}`})));
+  R.append(el('div',{class:'mtop'}, el('a',{class:'lnkplain',href:'#path',text:'← ' + ttl(t)}), el('span',{}, `Lesson ${x.i + 1} of ${x.n}`, c.mode !== 'test' && c.les.quickCheck ? el('button',{class:'lnk mto',text:'Test out',onclick:() => learnGo('testout-' + c.lid)}) : null)));
+  R.append(el('ol',{class:'stepper',id:'lstepper','aria-label':'Steps'}));
+  if (c.mode === 'test') renderTest(R); else renderStep(R);
+  R.append(el('div',{class:'lfoot',id:'lfoot'}));
+  L.append(R, el('div',{class:'mnext',id:'mnext'}));
+  renderStepper(); renderOutline(); renderFoot();
+  $('#topnav') && setTopnav('path');
+}
+function stepCard(kick, title, sub){ const s = el('section',{class:'qcard lcard'}, el('div',{class:'kick',text:kick})); if (title) s.append(el('h1',{text:title})); if (sub) { const p = el('p',{}); p.innerHTML = lmdInline(sub); s.append(p); } return s; }
+function renderStep(R){
+  const c = LRN.cur; const les = c.les; const st = les.steps.find(s => s.kind === c.step); const lid = c.lid;
+  const mins = st && st.minutes ? ` · ${st.minutes} min` : '';
+  if (!st) return;
+  if (c.step === 'understand') {
+    const card = stepCard('Understand' + mins, les.title); R.append(card);
+    for (const b of st.blocks) { if (b.type === 'text') { const d = el('div',{class:'lmd'}); d.innerHTML = lmd(b.md); card.append(d); } else if (b.type === 'visual') renderVisual(b, card); else if (b.type === 'callout') card.append(renderCallout(b)); }
+    if (lessonComplete(lid) || stepDone(stepState(lid, 'understand'))) {}
+  } else if (c.step === 'see') {
+    const card = stepCard('See it · run the examples', st.title, 'Run each example and read the result. Change anything and run again: nothing on this step is graded.'); R.append(card);
+    let cur = null;
+    for (const b of st.blocks) {
+      if (b.type === 'text') { cur = el('div',{class:'lmd ltxt'}); cur.innerHTML = lmd(b.md); R.append(cur); }
+      else if (b.type === 'sql-example') R.append(renderExample(b, lid, les.dataset));
+      else if (b.type === 'callout') R.append(renderCallout(b));
+      else if (b.type === 'visual') renderVisual(b, R);
+    }
+  } else if (c.step === 'try') {
+    const tasks = tryTasks(); if (c.ti >= tasks.length) c.ti = 0; const b = tasks[c.ti]; const r = lrec(lid);
+    const kinds = {predict:'predict', fill:'fill in', write:'write'};
+    const card = el('section',{class:'qcard lcard tcard'});
+    const pips = el('span',{class:'pips'}); tasks.forEach((tk, i) => pips.append(el('i',{class: r.tries[tk.id] ? 'd' : i === c.ti ? 'c' : ''})));
+    card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Try it · ' + kinds[b.type]}), pips, el('span',{text:`${c.ti + 1} of ${tasks.length}`})));
+    const T = renderTask(b, {onResult:(ok, first) => { recordTry(lid, b, ok, first); renderStepper(); renderOutline(); renderFoot(); }});
+    c.task = T; card.append(T.el);
+    if (r.tries[b.id]) card.append(el('p',{class:'tprev',text: r.tries[b.id].ok ? 'You got this one before. Try it again if you like.' : 'You tried this one before. Have another go.'}));
+    const nav = el('div',{class:'tnav'}); tasks.forEach((tk, i) => nav.append(el('button',{class:'tdot' + (i === c.ti ? ' on' : '') + (r.tries[tk.id] ? ' d' : ''),'aria-label':`Task ${i + 1}`,onclick:() => { c.ti = i; renderReader(); }}, String(i + 1))));
+    card.append(nav);
+    R.append(card);
+  } else if (c.step === 'practice') {
+    const pr = st.blocks.find(b => b.type === 'practice-ref'); const pc = practiceCount(lid); const p = nwProg();
+    const intro = st.blocks.find(b => b.type === 'text');
+    const card = stepCard('Practice' + mins, st.title, intro ? intro.md : 'Write these from a blank editor. They are checked like every other practice question.'); R.append(card);
+    const ul = el('ul',{class:'plist2'});
+    for (const id of pr.exerciseIds) { const e = exById(id); if (!e) continue; const d = p[id] === 'done';
+      ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + (p[id] || '')}), el('span',{class:'eid',text:id}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? '✓ solved' : 'Open →'})))); }
+    card.append(ul, el('p',{class:'pcount',id:'pcount'}, el('b',{text:`${pc.n} of ${pc.req}`}), ' solved to finish this step' + (pc.of > pc.req ? ` (${pc.of} to choose from)` : '') + '.'));
+    if (pr.interleave && pr.interleave.length) { const bx = el('div',{class:'inter'}); const ip = el('p',{}); ip.innerHTML = lmdInline(pr.intro || 'Bonus: earlier questions to redo with the new idea.'); bx.append(ip);
+      const row = el('div',{class:'chips'}); pr.interleave.forEach(id => { const e = exById(id); if (e) row.append(el('button',{class:'chip',text:id + ' ' + (e.short || ''),onclick:() => startPractice(id)})); }); bx.append(row); card.append(bx); }
+    for (const b of st.blocks) if (b.type === 'callout') R.append(renderCallout(b));
+  } else if (c.step === 'remember') {
+    const rc = st.blocks.find(b => b.type === 'recap'); const r = lrec(lid);
+    const card = stepCard('Remember' + mins, 'Keep it', 'One question from memory, then the key points. Items from this lesson come back in your warm-ups so they stick.'); R.append(card);
+    for (const b of st.blocks.filter(b => b.type === 'predict' || b.type === 'fill')) {
+      const T = renderTask(b, {onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); }});
+      const chk = el('button',{class:'btn',text:'Check',onclick:() => { const v = T.check(); if (v != null) chk.hidden = true; }});
+      const prevT = r.tries[b.id];
+      card.append(el('div',{class:'rtask'}, T.el, prevT ? el('p',{class:'rprev',text: prevT.first ? 'You answered this from memory: right first time. Check again any time.' : 'You tried this one already. Have another go if you like.'}) : null, el('div',{class:'qactions'}, chk)));
+    }
+    if (rc) {
+      const rec = el('section',{class:'qcard lcard recap'}, el('div',{class:'kick',text:'Recap'}));
+      const ul = el('ul',{class:'rpoints'}); rc.points.forEach(pt => { const li = el('li'); li.innerHTML = lmdInline(pt); ul.append(li); }); rec.append(ul);
+      if (rc.cheatsheet) { rec.append(el('p',{class:'hlabel',text:'Cheatsheet'}), lpre(sqlText(rc.cheatsheet)));
+        const wl = (Q.lessons || []).filter(l => l.module === x0course()).map(l => l.id)[lmetaOf(lid).i];
+        if (wl) rec.append(el('p',{class:'nsaved'}, 'Saved in ', el('button',{class:'lnk',text:'Notes',onclick:() => openNotesFor(wl)}), ' under this lesson.')); }
+      R.append(rec);
+    }
+    if (stepDone(r.steps.remember)) R.append(doneCard());
+  }
+}
+const x0course = () => lmetaOf(LRN.cur.lid).t.course;
+function openNotesFor(lessonId){ openDrawer('notes'); setTimeout(() => { const s = document.querySelector('.notesel'); if (s) { s.value = lessonId; s.dispatchEvent(new Event('change')); } }, 0); }
+function doneCard(){
+  const c = LRN.cur; const x = lmetaOf(c.lid); const complete = lessonComplete(c.lid); const pc = practiceCount(c.lid);
+  const rc = (c.les.steps.find(s => s.kind === 'remember') || {blocks:[]}).blocks.find(b => b.type === 'recap');
+  const box = el('section',{class:'qcard lcard ldone' + (complete ? ' ok' : ''),id:'ldone','aria-live':'polite'});
+  const spot = el('div',{class:'dsky','aria-hidden':'true'}); box.append(spot);
+  const tx = el('div',{class:'dtx'});
+  if (complete) { tx.append(el('h2',{text:`Lesson ${x.i + 1} complete`}), el('p',{text: (lrec(c.lid).testedOut ? 'Tested out and practised. ' : '') + `${enrolledCount(c.lid)} items will come back in your warm-ups.`})); if (rc && rc.sky && skyShow()) tx.append(el('p',{class:'skyline',text:rc.sky})); }
+  else tx.append(el('h2',{text:'Almost there'}), el('p',{text:`Solve ${pc.req - pc.n} more practice question${pc.req - pc.n === 1 ? '' : 's'} to complete this lesson.`}), el('button',{class:'btn',text:'Go to Practice →',onclick:() => setStep('practice')}));
+  box.append(tx);
+  if (complete && skyShow() && window.createSky) requestAnimationFrame(() => { try { const s = createSky(spot, {coat:'red', size:46, style:'cel', x:0, bowls:false, clickToJump:false}); LRN.skyDone = s; s.el.setAttribute('aria-hidden','true');
+    if (LRN.justDone === c.lid && !skyRM()) { s.celebrate(1100); } else s.setState('idle'); } catch (e) {} });
+  if (LRN.justDone === c.lid) LRN.justDone = null;
+  return box;
+}
+function enrolledCount(lid){ return Object.keys(review).filter(id => id.startsWith(lid + ':')).length; }
+function enrolLesson(lid, les){
+  const t = today(); const cards = lcards(); let n = 0;
+  for (const st of les.steps) for (const b of st.blocks) if (b.warmup && b.id && (b.type === 'predict' || b.type === 'fill')) {
+    const key = lid + ':' + b.id; cards[key] = {lesson:lid, title:les.title, block:b};
+    if (!review[key]) { review[key] = {solvedAt:t, reviews:0, nextDue:addDays(t, INTERVALS[0]), lesson:true}; n++; }
+  }
+  lsset('learnCards', cards); dset('review', review); return n;
+}
+function finishLesson(){
+  const c = LRN.cur; enrolLesson(c.lid, c.les); markStep(c.lid, 'remember', 'done');
+  if (lessonComplete(c.lid) && !LRN.justDone) LRN.justDone = null;
+  renderReader(); const d = $('#ldone'); if (d) d.scrollIntoView({block:'nearest', behavior: skyRM() ? 'auto' : 'smooth'});
+}
+/* ---------- Test out ---------- */
+function renderTest(R){
+  const c = LRN.cur; const te = c.test; const b = te.items[te.i];
+  const head = te.kind === 'topic' ? `Test out of ${ttl(topicById(te.topic))}` : 'Test out of this lesson';
+  if (te.i === 0 && !te.res.length) { const intro = el('section',{class:'qcard lcard tintro'}, el('div',{class:'kick',text:head}), el('h1',{text: te.kind === 'topic' ? 'Already know window functions?' : c.les.title}));
+    const p = el('p',{}); p.innerHTML = lmdInline(te.kind === 'topic' ? `${te.items.length} mixed questions from across the topic. Get them all right on the first try and the whole topic is marked done; you can still open any lesson.` : (c.les.quickCheck.intro || `Answer these ${te.items.length}. All right on the first try skips Understand, See it and Try it.`)); intro.append(p); R.append(intro); }
+  const card = el('section',{class:'qcard lcard tcard'});
+  const pips = el('span',{class:'pips'}); te.items.forEach((x, i) => pips.append(el('i',{class: te.res[i] != null ? 'd' : i === te.i ? 'c' : ''})));
+  card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Test out'}), pips, el('span',{text:`${te.i + 1} of ${te.items.length}`})));
+  const T = renderTask(b, {onResult:(ok, first) => { if (first) te.res[te.i] = ok; renderFoot(); }});
+  c.task = T; card.append(T.el); R.append(card);
+}
+function testDone(){
+  const c = LRN.cur; const te = c.test; const pass = te.items.every((x, i) => te.res[i] === true);
+  const R = document.querySelector('#learnv .reader'); cleanupReader();
+  R.querySelectorAll('.lcard').forEach(x => x.remove());
+  const card = el('section',{class:'qcard lcard tres','aria-live':'polite'}); R.insertBefore(card, $('#lfoot'));
+  if (te.kind === 'topic') {
+    const t = topicById(te.topic);
+    if (pass) { const tt = lsget('learnTopics', {}); tt[t.id] = {testedOut: today()}; lsset('learnTopics', tt);
+      for (const m of t.lessonMeta) { const r = lrec(m.id); ['understand','see','try'].forEach(k => { if (!stepDone(r.steps[k])) r.steps[k] = 'skipped'; }); r.testedOut = true; lsave(m.id, r); }
+      card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Topic done'}), el('p',{text:`All ${te.items.length} right on the first try, so ${ttl(t)} is marked done on your Path. The lessons stay open if you want a refresher.`}));
+    } else card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Let’s take the scenic route'}), el('p',{text:`${te.res.filter(Boolean).length} of ${te.items.length} right on the first try. Start with the lessons; you can skip any step you already know.`}));
+    const f = $('#lfoot'); f.textContent = ''; f.append(el('span',{class:'sp'}), el('button',{class:'btn primary',id:'lnext',text: pass ? 'Back to the Path →' : 'Start the lessons →',onclick:() => pass ? go('path') : learnGo('learn-' + c.lid)}));
+    $('#mnext').textContent = ''; $('#mnext').append(f.lastChild.cloneNode(true)); $('#mnext').lastChild.onclick = f.lastChild.onclick;
+    return;
+  }
+  const r = lrec(c.lid);
+  if (pass) { ['understand','see','try'].forEach(k => { if (!stepDone(r.steps[k])) r.steps[k] = 'skipped'; }); r.testedOut = true; c.les.quickCheck.blocks.forEach(b => { r.tries['qc:' + b.id] = {first:true, ok:true, n:1}; }); lsave(c.lid, r); lessonMaybeComplete(c.lid);
+    card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Skipped as known'}), el('p',{text:'All right on the first try. Understand, See it and Try it are marked as known; Practice is next.'}));
+  } else { te.items.forEach((b, i) => { if (te.res[i] === false) r.tries['qc:' + b.id] = {first:false, ok:false, n:1}; }); lsave(c.lid, r);
+    card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Let’s take the scenic route'}), el('p',{text:`${te.res.filter(Boolean).length} of ${te.items.length} right on the first try. No problem: the lesson starts at Understand, and the steps are short.`}));
+    const miss = te.items.filter((b, i) => te.res[i] === false); if (miss.length) { const ul = el('ul',{class:'rpoints'}); miss.forEach(b => { const li = el('li'); li.innerHTML = 'Worth a closer look: ' + lmdInline(b.question || b.prompt || ''); ul.append(li); }); card.append(ul); } }
+  const f = $('#lfoot'); f.textContent = '';
+  const go2 = el('button',{class:'btn primary',id:'lnext',text: pass ? 'Go to Practice →' : 'Start at Understand →',onclick:() => setStep(pass ? 'practice' : 'understand')});
+  f.append(el('span',{class:'sp'}), go2); const mn = $('#mnext'); mn.textContent = ''; mn.append(el('button',{class:'btn primary',text:go2.textContent,onclick:go2.onclick}));
+  renderStepper(); renderOutline();
+}
+/* ---------- Practice hand-off ---------- */
+function startPractice(id){
+  const c = LRN.cur; const st = c.les.steps.find(s => s.kind === 'practice'); const pr = st.blocks.find(b => b.type === 'practice-ref');
+  const p = nwProg(); const target = id || pr.exerciseIds.find(x => p[x] !== 'done') || pr.exerciseIds[0];
+  LRN.ctx = {lid:c.lid, step:'practice', ds:LDS, ids:pr.exerciseIds.slice(), extra:(pr.interleave || []).slice(), required:pr.required || 2};
+  openEx(target); go('practice'); learnCrumb();
+}
+function learnCrumb(){
+  const b = $('#lcrumb'); if (!b) return; const x = LRN.ctx;
+  const show = !!(x && !wu && (x.ids.includes(curId) || (x.extra || []).includes(curId)) && dsId === x.ds);
+  b.hidden = !show; b.textContent = ''; if (!show) return;
+  const m = x.lid && lmetaOf(x.lid);
+  b.append(el('button',{class:'btn ghost',id:'backToLesson',text:'← Back to lesson',onclick:backToLesson}), el('span',{class:'lct'}, m ? `${ttl(m.t)} · Lesson ${m.i + 1} · ` : '', el('b',{text:x.ds === LDS ? 'Practice' : 'At work'})));
+  if (x.ds === LDS && x.required) { const pc = practiceCount(x.lid); b.append(el('span',{class:'lcn' + (pc.n >= pc.req ? ' ok' : '')}, `${Math.min(pc.n, pc.req)} of ${pc.req} solved`)); }
+  else b.append(el('span',{class:'lcn',text:'Credit Portfolio · switches back to Northwind'}));
+}
+async function backToLesson(){ const x = LRN.ctx; if (!x) return; LRN.ctx = null; $('#lcrumb').hidden = true; if (dsId !== LDS) await switchDataset(LDS); LRN.hash = null; openLesson(x.lid, {step:x.step, hash:'learn-' + x.lid}); try { history.pushState(null, '', '#learn-' + x.lid); } catch (e) { location.hash = 'learn-' + x.lid; } }
+function learnAfterPass(e){
+  const x = LRN.ctx; if (!x || x.ds !== dsId || !x.lid) { learnCrumb(); return; }
+  if (!x.ids.includes(e.id) && !(x.extra || []).includes(e.id)) return;
+  const done = lessonMaybeComplete(x.lid); learnCrumb();
+  const pc = practiceCount(x.lid);
+  if (x.ds === LDS && pc.n >= pc.req) { const fn = () => backToLesson(); fn.label = 'Back to lesson →'; setStatus('pass', `✓ Correct. ${done ? 'Lesson complete!' : 'Practice step done.'} ${pc.n} of ${pc.req} solved.`, fn); }
+  else { const p = nwProg(); const nx = x.ids.find(id => p[id] !== 'done' && id !== e.id); if (nx) { const fn = () => { openEx(nx); learnCrumb(); }; fn.label = 'Next lesson question →'; setStatus('pass', `✓ Correct. ${pc.n} of ${pc.req} solved for this lesson.`, fn); } }
+}
+/* ---------- Warm-up items from lessons ---------- */
+function learnWu(id){
+  const c = lcard(id); const box = $('#lwu'); const main = $('#main'); main.classList.add('lwu-on'); box.hidden = false; box.textContent = ''; LRN.cms = [];
+  box.append(el('div',{class:'qmeta'}, el('span',{class:'id',text:'Recall'}), el('span',{class:'sep',text:'·'}), el('span',{text:c.title})));
+  const row = el('div',{class:'qactions'});
+  const T = renderTask(c.block, {onResult:(ok) => {
+    row.textContent = ''; const last = wu.i + 1 >= wu.ids.length;
+    if (ok) { const r = wuPass(); row.append(el('span',{class:'wok',text:`✓ Recalled. It comes back ${r ? niceDay(r.nextDue) : 'later'}.`})); }
+    row.append(el('button',{class:'btn primary',id:'lwuNext',text: last ? 'Finish warm-up' : 'Next warm-up →',onclick:() => wuNext(ok ? undefined : 'skip')}));
+  }});
+  row.append(el('button',{class:'btn primary',id:'lwuCheck',text:'Check',onclick:() => T.check()}));
+  box.append(T.el, row); setStatus('', '');
+}
+function learnWuHide(){ const box = $('#lwu'); if (!box) return; box.hidden = true; box.textContent = ''; $('#main').classList.remove('lwu-on'); }
+/* ---------- Path ---------- */
+const MAPPTS = [[80,100],[250,80],[430,110],[600,92],[600,280],[450,305],[295,285],[150,322]];
+const MAPWAY = {3:[[672,180]]}; // extra bend after stop 3 (down the right edge)
+function trailD(pts){ let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+  d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0]} ${p2[1]}`; } return d; }
+function stopSub(o){
+  if (o.kind === 'learn') { const t = o.topic; if (!t) return 'Soon'; const ts = o.ts; if (o.done) return ts.testedOut && ts.done < ts.of ? 'Tested out' : 'Done'; const n = learnNextIn(t); return o.cur && n ? `Lesson ${n.i + 1} of ${ts.of}` : `${ts.of} lessons`; }
+  return o.stop.short || 'Practice';
+}
+function learnNextIn(t){ const ms = t.lessonMeta; let best = null; const all = lrecAll(); for (const m of ms) { const r = all[m.id]; if (r && !r.completedAt && lessonStarted(m.id) && (!best || (r.touched||0) > (all[best.id].touched||0))) best = m; } const m = best || ms.find(x => !lessonComplete(x.id)); return m ? {m, i: ms.indexOf(m)} : null; }
+function markLabel(o){ if (o.done) return '✓'; if (o.cur && o.kind === 'learn' && o.topic) { const ts = o.ts; return `${ts.done}/${ts.of}`; } return String(o.i + 1); }
+function renderPath(){
+  const H = $('#pathv'); if (!H) return; H.textContent = '';
+  const W = el('div',{class:'hwrap'}); H.append(W);
+  if (!LRN.index) { W.append(el('div',{class:'ptop'}, el('div',{}, el('h1',{text:'Path'}), el('p',{text:'The Path could not be loaded. Reload the page to try again.'})))); return; }
+  if (!nwQ()) { fetchDataset(LDS, false).then(() => { if (view === 'path') renderPath(); }).catch(() => {}); }
+  const S = pathStops(); const nd = S.filter(o => o.done).length;
+  if (!LRN.sel || !S.some(o => o.id === LRN.sel)) LRN.sel = (S.find(o => o.cur) || S[0]).id;
+  W.append(el('div',{class:'ptop'}, el('div',{}, el('h1',{text:'Path'}), el('p',{text:'A recommended order through SQL. Jump to any stop; nothing is locked.'})),
+    el('div',{class:'pr'}, el('span',{}, el('b',{text:`${nd} of ${S.length}`}), ' topics done'), dsId !== LDS ? el('span',{class:'pds',text:'The Path uses Northwind; opening a stop switches to it.'}) : null)));
+  const grid = el('div',{class:'pgrid'}); W.append(grid);
+  // map
+  const map = el('section',{class:'hcard pmap','aria-label':'Course map'}); const mi = el('div',{class:'mapin'}); map.append(mi);
+  const ci = Math.max(0, S.findIndex(o => o.cur)); const pts = []; const idx = [];
+  MAPPTS.slice(0, S.length).forEach((p, i) => { idx[i] = pts.length; pts.push(p); (MAPWAY[i] || []).forEach(w => pts.push(w)); });
+  pts.push([66,392]);
+  const solid = trailD(pts.slice(0, idx[ci] + 1).length > 1 ? pts.slice(0, idx[ci] + 1) : [pts[0], pts[0]]);
+  const rest = trailD(pts.slice(idx[ci]));
+  mi.innerHTML = `<svg class="trail" viewBox="0 0 700 470" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-linecap="round" style="filter:var(--wob)">
+    ${ci > 0 ? `<path d="${solid}" stroke="var(--ok)" stroke-width="4"/>` : ''}<path d="${rest}" stroke="var(--ink)" stroke-opacity=".45" stroke-width="2.6" stroke-dasharray="1 9"/></g>
+    <g stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round" opacity=".4"><path d="M150 180 l4 -10 M158 182 l0 -12 M166 180 l-4 -10"/><path d="M515 190 l4 -10 M523 192 l0 -12 M531 190 l-4 -10"/><path d="M372 400 l4 -10 M380 402 l0 -12 M388 400 l-4 -10"/><path d="M640 400 l4 -10 M648 402 l0 -12 M656 400 l-4 -10"/><path d="M330 195 c10 -8 30 -8 40 0"/><path d="M500 425 c10 -8 30 -8 40 0"/></g>
+    <g transform="translate(42 368)" style="filter:var(--wob)"><path d="M0 22 L22 4 L44 22" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="20" width="32" height="24" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><rect class="hwin" x="12" y="26" width="9" height="8" rx="1.5" fill="var(--warn)"/><rect x="25" y="30" width="8" height="14" rx="1.5" fill="var(--panel2)" stroke="var(--ink)" stroke-width="1.6"/></g></svg>`;
+  S.forEach((o, i) => { const [px, py] = MAPPTS[i] || [0,0];
+    const b = el('button',{class:'stop' + (o.done ? ' d' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '') + (o.id === LRN.sel ? ' sel' : ''),'data-stop':o.id,style:`left:${(px / 7).toFixed(2)}%;top:${(py / 4.7).toFixed(2)}%`,'aria-current':o.cur ? 'step' : null,'aria-pressed':String(o.id === LRN.sel),
+      'aria-label':`${o.title}: ${o.done ? 'done' : o.cur ? 'you are here' : 'not started'}`,onclick:() => { LRN.sel = o.id; renderPath(); }}, el('span',{class:'m',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})));
+    mi.append(b); });
+  mi.append(el('div',{class:'mapkey'}, el('span',{}, el('i',{class:'d'}), 'Done'), el('span',{}, el('i',{class:'c'}), 'You are here'), el('span',{}, el('i'), 'Not started')));
+  const cs = S[ci]; if (cs && skyShow() && window.createSky) { const [px, py] = MAPPTS[ci]; mi.append(skyMarker('map', `left:calc(${(px / 7).toFixed(2)}% + 40px);top:calc(${(py / 4.7).toFixed(2)}% - 52px)`, 46)); }
+  grid.append(map);
+  const sel = S.find(o => o.id === LRN.sel); grid.append(topicPanel(sel, S, false));
+  // phone list
+  const pl = el('div',{class:'plist'}); const ol = el('ol',{}); pl.append(ol);
+  let lead = 0; while (lead < S.length && S[lead].done && !S[lead].cur) lead++;
+  if (lead > 1) { ol.append(el('li',{class:'donegrp'}, el('span',{class:'m',text:String(lead)}), el('span',{}, el('b',{text:`${lead} topics done`}), el('small',{text:`${S[0].title} → ${S[lead - 1].title}`})), el('button',{class:'lnk',id:'showDone',text: LRN.showDone ? 'Hide' : 'Show',onclick:() => { LRN.showDone = !LRN.showDone; renderPath(); }}))); }
+  S.forEach((o, i) => {
+    if (lead > 1 && i < lead && !LRN.showDone) return;
+    if (o.cur) { const li = el('li',{class:'cur'}); li.append(topicPanel(o, S, true)); ol.append(li); return; }
+    ol.append(el('li',{class:'st' + (o.done ? ' d' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl',onclick:() => openStop(o)}, el('b',{text:o.title}), el('small',{text: o.kind === 'learn' ? (o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`}))));
+  });
+  ol.append(el('li',{class:'home'}, el('span',{class:'hic','aria-hidden':'true',text:'⌂'}), el('span',{text:'The end of the path: a warm lamp and a nap spot.'})));
+  W.append(pl);
+}
+function skyMarker(key, style, size){
+  const k = key === 'map' ? 'skyMap' : 'skyMini';
+  let w = LRN[k];
+  if (!w) { w = el('div',{class:'skyspot','aria-hidden':'true'}); try { const s = createSky(w, {coat:'red', size, style:'cel', x:0, bowls:false, clickToJump:false}); s.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); w._sky = s; } catch (e) {} LRN[k] = w; }
+  else if (w._sky) { try { w._sky.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); } catch (e) {} }
+  w.setAttribute('style', style); return w;
+}
+function openStop(o){
+  if (o.kind === 'learn' && o.topic) { const n = learnNextIn(o.topic); learnGo('learn-' + (n ? n.m.id : o.topic.lessonMeta[0].id)); return; }
+  practiceStop(o);
+}
+async function practiceStop(o, id){
+  if (!(await ensureNorthwind())) return;
+  const p = progress; const ids = o.exIds; const target = id || ids.find(x => p[x] !== 'done') || ids[0];
+  LRN.ctx = null; if (target) { openEx(target); go('practice'); }
+}
+function topicPanel(o, S, compact){
+  const card = el('section',{class:'hcard topic' + (compact ? ' tcompact' : ''),'aria-label':o.title});
+  const num = S.indexOf(o) + 1;
+  if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{}, el('h2',{class:'tn',text:o.title}), el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
+    if (skyShow() && window.createSky) card.append(skyMarker('mini', 'right:10px;top:-40px', 40));
+    card.append(hd); }
+  else card.append(el('h2',{class:'cap',text:`Topic ${num}`}), el('h2',{class:'tn',text:o.title}));
+  if (o.kind === 'learn' && o.topic) {
+    const t = o.topic; const ms = t.lessonMeta; const n = learnNextIn(t);
+    if (!compact) card.append(el('p',{class:'meta',text:`${ms.length} lessons · about ${Math.round((t.minutes || 0) / 5) * 5} min · then ${o.total} practice questions`}), el('p',{class:'why',text:t.summary}));
+    const ol = el('ol',{class:'llist'});
+    ms.forEach((m, i) => { if (compact && n && (i < n.i - 1 || i > n.i + 1) && !(i === 0 && n.i === 0)) { if (i === n.i + 2) ol.append(el('li',{class:'more'}, el('span',{class:'n',text:'…'}), el('span',{text:`${ms.length - n.i - 2} more lesson${ms.length - n.i - 2 === 1 ? '' : 's'}`}), el('span'))); return; }
+      const done = lessonComplete(m.id), isN = n && n.m.id === m.id && !done; const r = lrec(m.id);
+      const pips = el('span',{class:'pips','aria-hidden':'true'}); ['understand','see','try','practice'].forEach(k => { const s = stepState(m.id, k, r); pips.append(el('i',{class: stepDone(s) ? 'd' : (isN && nextStepOf(m.id) === k) ? 'c' : ''})); });
+      const ns = isN && lessonStarted(m.id) ? nextStepOf(m.id) : null;
+      ol.append(el('li',{class:(done ? 'd' : '') + (isN ? ' c' : '')}, el('button',{class:'lrow','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: done ? '✓' : String(i + 1)}), el('span',{}, m.title, ns ? el('span',{class:'sub',text:'Next: ' + LLABEL[ns]}) : null), pips))); });
+    card.append(ol);
+    const acts = el('div',{class:'acts'});
+    const label = o.done && !n ? 'Review lesson 1 →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
+    acts.append(el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text:label,onclick:() => learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
+    acts.append(el('div',{class:'row'}, el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',text: compact ? 'Test out' : 'Already know this? Test out',onclick:() => learnGo('testout-' + t.id)}), el('button',{class:'lnk',text:'Practice questions',onclick:() => practiceStop(o)})));
+    card.append(acts);
+  } else {
+    const q = nwQ(); const p = nwProg();
+    if (!compact) card.append(...[el('p',{class:'meta',text:`Practice · ${o.total} questions · ${o.solved} solved`}), o.stop.why ? el('p',{class:'why',text:o.stop.why}) : null].filter(Boolean));
+    const ol = el('ol',{class:'llist'});
+    if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? '✓' : '·'}), el('span',{}, `${id} ${e ? e.short || '' : ''}`), el('span')))); }); }
+      else for (const lid of o.stop.lessons) { const l = q.lessons.find(x => x.id === lid); if (!l) continue; const ex = q.exercises.filter(e => e.lesson === lid); const d = ex.filter(e => p[e.id] === 'done').length;
+        ol.append(el('li',{class: ex.length && d === ex.length ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, (ex.find(e => p[e.id] !== 'done') || ex[0] || {}).id)}, el('span',{class:'n',text: ex.length && d === ex.length ? '✓' : '·'}), el('span',{text:l.title}), el('span',{class:'cnt',text:`${d}/${ex.length}`})))); } }
+    card.append(ol);
+    card.append(el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text: o.solved ? 'Continue practising →' : 'Start practising →',onclick:() => practiceStop(o)}),
+      el('div',{class:'row'}, el('span',{class:'pnote',text:'No lesson yet: practice questions only.'}))));
+  }
+  return card;
+}
+/* ---------- Home: Today (learning state) + Your path ---------- */
+function todayLearn(td, n, note){
+  const r = lrec(n.lid); const started = n.started;
+  const mins = LSTEPS.filter(k => !stepDone(stepState(n.lid, k, r))).reduce((a, k) => a + ((n.m.stepMinutes || {})[k] || 0), 0);
+  td.textContent = '';
+  td.append(el('h2',{}, 'Today', mins ? el('span',{class:'r',text:`about ${mins} min`}) : null));
+  const prev = n.i > 0 && n.t.lessonMeta[n.i - 1]; const justDone = !started && prev && lrec(prev.id).completedAt === today();
+  if (justDone && LRN.homeCheer && skyS.home && !skyRM()) { LRN.homeCheer = false; requestAnimationFrame(() => { try { skyS.home.celebrate(1200); } catch (e) {} }); }
+  td.append(el('div',{class:'tstep'}, el('span',{class:'tkind',text: started ? 'Next step · ' + LLABEL[n.step] : justDone ? `Lesson ${n.i} done · up next` : 'Next lesson'}), el('span',{class:'cmeta',text:`${ttl(n.t)} · Lesson ${n.i + 1} of ${n.n}`})));
+  td.append(el('h3',{class:'ttitle',text:n.m.title}));
+  if (!started && n.m.summary) td.append(el('p',{class:'tdesc',text:n.m.summary}));
+  const row = el('ol',{class:'steprow','aria-label':'Lesson steps'});
+  LSTEPS.forEach(k => { const s = stepState(n.lid, k, r); row.append(el('li',{class: stepDone(s) ? 'd' : k === n.step && started ? 'c' : k === 'remember' ? 'later' : ''}, LLABEL[k])); });
+  td.append(row);
+  td.append(el('div',{class:'tact'}, el('button',{class:'btn primary',id:'learnBtn',text: started ? `Continue: ${LLABEL[n.step]} →` : `Start lesson ${n.i + 1} →`,onclick:() => learnGo('learn-' + n.lid)}), el('button',{class:'link',id:'openPath',text:'Open the Path',onclick:() => go('path')})));
+  if (note) td.append(el('div',{class:'tfoot'}, el('div',{class:'tnote'}, el('span',{class:'dot','aria-hidden':'true'}), el('span',{class:'hsub',id:'wuNone'}, note))));
+}
+function pathCard(){
+  const sec = el('section',{class:'hcard pathc','aria-label':'Your path'});
+  sec.append(el('div',{class:'phead'}, el('h2',{class:'cap',text:'Your path'}), el('button',{class:'lnk',id:'seePath',text:'See the whole Path →',onclick:() => go('path')})));
+  const S = pathStops(); if (!S.length) { sec.append(el('p',{class:'hsub',text:'The Path is loading…'})); return sec; }
+  const ci = Math.max(0, S.findIndex(o => o.cur)); let a = Math.max(0, ci - (phone() ? 1 : 3)); const show = S.slice(a, ci + 2); const k = show.findIndex(o => o.cur);
+  const xs = show.length === 1 ? [50] : show.map((o, i) => 8 + i * (84 / (show.length - 1)));
+  const mini = el('div',{class:'mini'}); const X = p => p * 7;
+  const wave = arr => { const o = []; arr.forEach((x, i) => { o.push([X(x), 50]); if (i < arr.length - 1) o.push([X((x + arr[i + 1]) / 2), (i % 2 ? 62 : 34)]); }); return o; };
+  const ptsA = wave(xs.slice(0, k + 1)); const ptsB = wave(xs.slice(k));
+  mini.innerHTML = `<svg class="trail" viewBox="0 0 700 96" preserveAspectRatio="none" aria-hidden="true">${ptsA.length > 1 ? `<path d="${trailD(ptsA)}" fill="none" stroke="var(--ok)" stroke-width="3" stroke-linecap="round"/>` : ''}${ptsB.length > 1 ? `<path d="${trailD(ptsB)}" fill="none" stroke="var(--ink)" stroke-opacity=".4" stroke-width="2.4" stroke-dasharray="2 7" stroke-linecap="round"/>` : ''}</svg>`;
+  show.forEach((o, i) => { const y = 52; mini.append(el('button',{class:'mstop' + (o.done ? ' d' : '') + (o.cur ? ' c' : ''),style:`left:${xs[i]}%;top:${y}%`,onclick:() => { LRN.sel = o.id; go('path'); }}, el('span',{class:'m',text: o.done ? '✓' : ''}), el('span',{class:'lb',text:o.title}))); });
+  if (skyShow() && window.createSky) mini.append(skyMarker('mini', `left:calc(${xs[k]}% - 62px);top:-22px`, 40));
+  sec.append(mini); return sec;
+}
+function learnRailLinks(){
+  if (!LRN.index || dsId !== LDS) return;
+  for (const t of topics()) { const ls = Q.lessons.filter(l => l.module === t.course); ls.forEach((l, i) => { const m = t.lessonMeta[i]; if (!m) return;
+    const btn = document.querySelector(`#rail .lesson [data-lid="${l.id}"]`); if (btn) return;
+    const wrap = [...document.querySelectorAll('#rail .lesson')].find(w => w.querySelector('.exbtn .eid') && w.querySelector('.exbtn .eid').textContent.startsWith(l.id + '.'));
+    if (wrap) wrap.append(el('button',{class:'llink','data-lid':l.id,text:`Lesson ${i + 1}: ${m.title} →`,onclick:() => { closeOverlays(); learnGo('learn-' + m.id); }})); }); }
+}
+function setTopnav(v){ document.querySelectorAll('#topnav a').forEach(a => { const on = a.dataset.v === v; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); }
+
+
 async function boot(){
   connectAI();
   try {
@@ -3496,6 +5495,7 @@ async function boot(){
     applyDataset(info);
   } catch (err) { $('#boot').textContent = 'Couldn\'t load the practice database. Reload the page to try again.'; return; }
   $('#boot').remove(); $('#rail').hidden = false; $('#main').hidden = false; $('#drawer').hidden = false;
+  await learnInit();
   wire(); openEx(curId && exById(curId) ? curId : defaultEx()); renderDrawer();
   if (!location.hash) { try { history.replaceState(null, '', '#home'); } catch (e) { location.hash = 'home'; } }
   routeFromHash(); probeDatasets();

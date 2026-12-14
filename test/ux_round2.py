@@ -53,8 +53,8 @@ async def main():
         check(n == 1, f'progress (solved X of Y) shown once on Home ({n})')
         check(not await pg.is_visible('#prog') and not await pg.is_visible('#pbar'), 'header progress hidden on Home')
         check(await pg.locator('.dsi .st').count() == 0 and await pg.locator('.dsi .pill').count() >= 2, 'Datasets card: name, description and Active/Switch only')
-        check('%' not in await pg.text_content('.hcard.less h2'), 'Lessons card: no overall % complete')
-        check('Joining Data in SQL' in await pg.text_content('.hcard.less'), 'Lessons card uses the Settings course name (Joining Data in SQL)')
+        check('%' not in await pg.text_content('.hcard.pathc'), 'Your path card (replaces the Lessons list): no overall % complete')
+        check(await pg.locator('.hcard.pathc .mstop.c').count() == 1 and 'Subqueries' in await pg.text_content('.hcard.pathc .mstop.c'), 'Your path card marks the current stop')
         check('food-import' not in await pg.text_content('.hhead'), 'no dataset tagline under the greeting')
         rb = await pg.locator('.hroom').bounding_box()
         check(110 <= rb['height'] <= 130, f'room band ~120px on desktop ({rb["height"]})')
@@ -196,7 +196,7 @@ async def main():
         check(80 <= rb['height'] <= 100, f'phone: room band ~90px ({rb["height"]})')
         check(wb['y'] + wb['height'] <= bn['y'], 'phone: Today primary button above the fold (above the bottom bar)')
         labels = [x.strip() for x in await pg.locator('#bnav button').all_text_contents()]
-        check(labels == ['Home', 'Lessons', 'Practice', 'Reference', 'Tutor'], f'phone bottom bar: {labels}')
+        check(labels == ['Home', 'Path', 'Practice', 'Reference', 'Tutor'], f'phone bottom bar: {labels}')
         check(not await pg.is_visible('#runset'), 'phone: Run/Check bar not shown on Home')
         await pg.click('#wuBtn'); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(200)
         sb = await pg.locator('#wustrip').bounding_box(); hb = await pg.locator('header').bounding_box()
@@ -219,7 +219,7 @@ async def main():
         check('on' in await pg.get_attribute('.dtabs .tab[data-d=tables]', 'class') and 'Orders' in await pg.text_content('#dbody'), 'phone: Reference reopens the last-used tab (Tables)')
         await pg.click('#dclose'); await pg.wait_for_timeout(250)
         # Lessons panel title row + close
-        await pg.click('#bnav button[data-b=lessons]'); await pg.wait_for_timeout(300)
+        await pg.click('#railBtn'); await pg.wait_for_timeout(300)  # the Lessons tab became Path; the question list opens from ☰ in Practice
         rr = await pg.locator('#rail').bounding_box(); hb = await pg.locator('header').bounding_box()
         check(await pg.is_visible('.railhead') and (await pg.text_content('.railhead b')) == 'Lessons', 'phone: Lessons panel has a title row')
         check(rr['y'] >= hb['y'] + hb['height'] - 1, 'phone: Lessons panel does not cover the header')

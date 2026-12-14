@@ -52,14 +52,28 @@ var META = {
   'topn-filter': ['Top N per group', 'Number inside the CTE, filter outside it.']
 };
 var list = document.getElementById('list'), ctl = [];
-var q = new URLSearchParams(location.search), only = q.get('id'), custom = q.get('params');
+var q = new URLSearchParams(location.search), only = q.get('id'), custom = q.get('params'), les = q.get('lessons');
 SQLVisuals.ids.forEach(function (id) {
-  if (only && only !== id) return;
+  if ((only && only !== id) || les) return;
   var c = document.createElement('section'); c.className = 'card'; c.id = 'v-' + id;
   c.innerHTML = '<h2></h2><p class="id"></p>';
   c.querySelector('h2').textContent = META[id][0]; c.querySelector('.id').textContent = id;
   list.appendChild(c);
   ctl.push(SQLVisuals.render(c, id, custom ? JSON.parse(custom) : null, { caption: META[id][1], alt: 'Animated explainer: ' + META[id][0] }));
+});
+if (les) les.split(',').forEach(function (f) {
+  fetch('../learn/content/' + f + '.json').then(function (r) { return r.json(); }).then(function (d) {
+    (function walk(o) {
+      if (Array.isArray(o)) return o.forEach(walk);
+      if (!o || typeof o !== 'object') return;
+      if (o.type === 'visual') {
+        var c = document.createElement('section'); c.className = 'card'; c.id = 'l-' + o.id;
+        c.innerHTML = '<h2></h2><p class="id"></p>'; c.querySelector('h2').textContent = o.id; c.querySelector('.id').textContent = f;
+        list.appendChild(c); ctl.push(SQLVisuals.render(c, o.id, o.params, { caption: o.caption, alt: o.alt }));
+      }
+      Object.keys(o).forEach(function (k) { walk(o[k]); });
+    })(d);
+  });
 });
 window.__ctl = ctl;
 var th = q.get('theme'); if (th != null) document.documentElement.className = th;

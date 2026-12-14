@@ -1,7 +1,9 @@
-"""Build site/index.html from src/app.html + site/engine.js + src/lofi.css + src/sky.js.
+"""Build site/index.html from src/app.html + site/engine.js + src/lofi.css + src/sky.js + src/visuals.js + src/learn.js/.css,
+and publish the Learn content: concepts/learn/content -> site/learn/ (index.json gains the Path from src/learn/path.json),
+with each topic's exercise bank merged into its dataset's questions file (idempotent; existing questions untouched).
 Usage (from /home/claude/sqlapp):  python3 src/build.py
 (src/lofi.css is generated: python3 src/lofi/gen.py; it is regenerated here if its sources are newer.)"""
-import pathlib, subprocess, sys
+import json, pathlib, subprocess, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 lofi = root/'src/lofi.css'; srcs = [root/'src/lofi/lofi.src.css', root/'src/lofi/scenes.py', root/'src/lofi/gen.py']
 if not lofi.exists() or max(p.stat().st_mtime for p in srcs) > lofi.stat().st_mtime:
@@ -11,11 +13,47 @@ s = s.replace("  if (window.claude && claude.use) claude.use('sample').then(s =>
 eng = (root/'site/engine.js').read_text()
 css = lofi.read_text()
 sky = (root/'src/sky.js').read_text()
-for ph in ('/*ENGINE*/', '/*LOFI*/', '/*SKY*/'):
+vis = (root/'src/visuals.js').read_text()
+ljs = (root/'src/learn.js').read_text()
+lcss = (root/'src/learn.css').read_text()
+for ph in ('/*ENGINE*/', '/*LOFI*/', '/*SKY*/', '/*VISUALS*/', '/*LEARNJS*/', '/*LEARNCSS*/'):
     assert s.count(ph) == 1, ph + ' placeholder missing'
-assert '</script' not in sky.lower() and '</style' not in css.lower()
+assert '</script' not in (sky + vis + ljs).lower() and '</style' not in (css + lcss).lower()
 # plain str.replace with a function-free replacement: no backslash processing of the inlined sources
-s = s.replace('/*LOFI*/', css).replace('/*SKY*/', sky).replace('/*ENGINE*/', eng)
+s = (s.replace('/*LOFI*/', css).replace('/*LEARNCSS*/', lcss).replace('/*SKY*/', sky).replace('/*VISUALS*/', vis)
+      .replace('/*LEARNJS*/', ljs).replace('/*ENGINE*/', eng))
 out = '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' + s
 (root/'site/index.html').write_text(out)
 print('built site/index.html', len(out), 'bytes (lofi.css', len(css), '+ sky.js', len(sky), ')')
+
+# ---- Learn content: lessons are fetched lazily from site/learn/<id>.json ----
+content = root/'concepts/learn/content'; out_dir = root/'site/learn'; out_dir.mkdir(exist_ok=True)
+index = json.loads((content/'index.json').read_text())
+index['path'] = json.loads((root/'src/learn/path.json').read_text())
+dsets = {d['id']: d for d in json.loads((root/'site/datasets.json').read_text())}
+for topic in index['topics']:
+    metas = []
+    for fn in topic['lessons']:
+        les = json.loads((content/fn).read_text())
+        assert les['id'] + '.json' == fn, fn
+        (out_dir/fn).write_text(json.dumps(les, ensure_ascii=False, separators=(',', ':')))
+        st = {x['kind']: x for x in les['steps']}
+        pr = [b for b in st['practice']['blocks'] if b['type'] == 'practice-ref']
+        metas.append({'id': les['id'], 'title': les['title'], 'summary': les.get('summary', ''), 'minutes': les.get('minutes'),
+                      'practice': pr[0]['exerciseIds'] if pr else [], 'required': pr[0].get('required', 2) if pr else 0,
+                      'hasQuickCheck': bool(les.get('quickCheck')), 'stepMinutes': {x['kind']: x.get('minutes', 0) for x in les['steps']}})
+    topic['lessonMeta'] = metas
+    # merge the topic's exercise bank into its dataset's questions file (module/lessons/exercises replaced as a block)
+    if topic.get('exercises'):
+        bank = json.loads((content/topic['exercises']).read_text())
+        qf = root/'site'/dsets[bank['dataset']]['questions']
+        q = json.loads(qf.read_text())
+        mid = bank['module']['id']; lids = {l['id'] for l in bank['lessons']}
+        q['modules'] = [m for m in q['modules'] if m['id'] != mid] + [bank['module']]
+        q['lessons'] = [l for l in q['lessons'] if l['id'] not in lids and l.get('module') != mid] + bank['lessons']
+        q['exercises'] = [e for e in q['exercises'] if e['lesson'] not in lids] + bank['exercises']
+        ids = [e['id'] for e in q['exercises']]; assert len(ids) == len(set(ids)), 'duplicate exercise ids'
+        qf.write_text(json.dumps(q, indent=1, ensure_ascii=False))
+        print('merged', len(bank['exercises']), 'exercises into', qf.relative_to(root))
+(out_dir/'index.json').write_text(json.dumps(index, indent=1, ensure_ascii=False))
+print('learn content ->', out_dir.relative_to(root), len(list(out_dir.glob('*.json'))), 'files')
