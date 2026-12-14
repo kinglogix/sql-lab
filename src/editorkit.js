@@ -240,9 +240,9 @@ function attach(cm, o){
   const bar = doc.createElement('div'); bar.className = 'keybar'; bar.id = 'keybar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'SQL keys'); bar.hidden = true;
   const row = doc.createElement('div'); row.className = 'kbrow'; bar.append(row);
   const mk = (label, cls, title) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + (cls || ''); b.textContent = label; if (title) b.setAttribute('aria-label', title); row.append(b); return b; };
-  const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad');
+  const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad'); bar.insertBefore(pad, row);
   const sep = () => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); row.append(s); };
-  sep(); const symKeys = BAR_SYMBOLS.map(s => mk(s, 'sym', s === "'" ? 'quote' : null));
+  const symKeys = BAR_SYMBOLS.map(s => mk(s, 'sym', s === "'" ? 'quote' : null));
   sep(); const wordKeys = BAR_WORDS.map(w => mk(w, 'word'));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const insertWord = w => {
@@ -255,10 +255,10 @@ function attach(cm, o){
   };
   const insertSym = s => { cm.focus(); cm.replaceSelection(s, 'end', '+input'); };
   // tap = pointerup without a scroll; keep the editor focused (no blur, keyboard stays up)
-  row.addEventListener('mousedown', e => e.preventDefault());
+  bar.addEventListener('mousedown', e => e.preventDefault());
   let down = null;
-  row.addEventListener('pointerdown', e => { const b = e.target.closest('.kk'); if (!b) return; e.preventDefault(); down = {b, x: e.clientX, y: e.clientY, id: e.pointerId, moved: 0, acc: 0, accY: 0}; if (b === pad) { try { pad.setPointerCapture(e.pointerId); } catch (er) {} pad.classList.add('on'); } else b.classList.add('on'); });
-  row.addEventListener('pointermove', e => {
+  bar.addEventListener('pointerdown', e => { const b = e.target.closest('.kk'); if (!b) return; e.preventDefault(); down = {b, x: e.clientX, y: e.clientY, id: e.pointerId, moved: 0, acc: 0, accY: 0}; if (b === pad) { try { pad.setPointerCapture(e.pointerId); } catch (er) {} pad.classList.add('on'); } else b.classList.add('on'); });
+  bar.addEventListener('pointermove', e => {
     if (!down || down.b !== pad || e.pointerId !== down.id) return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y; down.x = e.clientX; down.y = e.clientY; down.acc += dx; down.accY += dy;
     while (Math.abs(down.acc) >= 9) { cm.execCommand(down.acc > 0 ? 'goCharRight' : 'goCharLeft'); down.acc -= 9 * Math.sign(down.acc); down.moved++; }
@@ -272,8 +272,8 @@ function attach(cm, o){
     if (d.b === fmtKey) { o.onFormat ? o.onFormat() : null; return; }
     if (d.b.classList.contains('sym')) insertSym(t); else insertWord(t);
   };
-  row.addEventListener('pointerup', e => end(e, false));
-  row.addEventListener('pointercancel', e => end(e, true));
+  bar.addEventListener('pointerup', e => end(e, false));
+  bar.addEventListener('pointercancel', e => end(e, true));
   doc.body.append(bar);
 
   const coarse = win.matchMedia ? win.matchMedia('(pointer:coarse)') : {matches: false};
