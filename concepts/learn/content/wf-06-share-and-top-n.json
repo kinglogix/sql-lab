@@ -141,7 +141,7 @@
           "type": "visual",
           "id": "topn-filter",
           "caption": "Number inside each partition first; the outer query then keeps rn ≤ 3.",
-          "alt": "Two labelled, coloured partitions of four products each, sorted by revenue. Produce: Manjimup Dried Apples 41819.65, Rössle Sauerkraut 25696.64, Uncle Bob's Organic Dried Pears 22044.30, Tofu 7991.49. Seafood: Carnarvon Tigers 29171.88, Ikura 20867.34, Boston Crab Meat 17910.63, Inlagd Sill 13458.46. An rn column fills in 1, 2, 3, 4 in each partition, restarting at the Seafood boundary. Then a filter bar labelled 'outer query: WHERE rn <= 3' passes over the rows, and the two rows numbered 4 (Tofu and Inlagd Sill) fade out, leaving six rows.",
+          "alt": "Two labelled, coloured partitions of products, sorted by revenue (top 4 of each shown). Produce: Manjimup Dried Apples 41819.65, Rössle Sauerkraut 25696.64, Uncle Bob's Organic Dried Pears 22044.30, Tofu 7991.49. Seafood: Carnarvon Tigers 29171.88, Ikura 20867.34, Boston Crab Meat 17910.63, Inlagd Sill 13458.46. An rn column fills in 1, 2, 3, 4 in each partition, restarting at the Seafood boundary. Then a filter bar labelled 'outer query: WHERE rn <= 3' passes over the rows, and the two rows numbered 4 (Tofu and Inlagd Sill) fade out, leaving six rows.",
           "params": {
             "columns": ["CategoryName", "ProductName", "net_revenue"],
             "partitionBy": "CategoryName",

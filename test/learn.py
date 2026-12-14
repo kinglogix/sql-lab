@@ -4,6 +4,8 @@ import asyncio, sys, json, pathlib
 sys.path.insert(0, 'test'); from ac import route
 from smoke import FAKE
 from playwright.async_api import async_playwright
+import os
+FIX = '/tmp/fix'; os.makedirs(FIX, exist_ok=True)
 ROOT = pathlib.Path('/home/claude/sqlapp'); URL = 'http://localhost:8765/index.html'
 L = {p.stem: json.loads(p.read_text()) for p in (ROOT / 'site/learn').glob('wf-*.json')}
 Q = {e['id']: e for e in json.loads((ROOT / 'site/questions.json').read_text())['exercises']}
@@ -191,7 +193,7 @@ async def main():
         await answer(pg, qc4[0], right=False); await pg.click('#lnext'); await pg.wait_for_timeout(200); await pg.click('#lnext'); await pg.wait_for_timeout(200)
         for blk in qc4[1:]:
             await answer(pg, blk); await pg.click('#lnext'); await pg.wait_for_timeout(250); await pg.click('#lnext'); await pg.wait_for_timeout(250)
-        check('scenic route' in await pg.text_content('.tres'), 'Test out fail: scenic route')
+        tx = await pg.text_content('.tres'); check('Good start' in tx and 'scenic' not in tx, 'Test out fail: warm copy, no scenic route')
         await pg.click('#lnext'); await pg.wait_for_timeout(300)
         check('Understand' in await pg.text_content('#lstepper li.c'), 'fail: starts at Understand')
         # Lesson warm-up due -> rendered with the same widgets
@@ -225,6 +227,109 @@ async def main():
         check(errs == [], f'topic test out: no page errors {errs}')
         await pg.close()
 
+        # ================= review fixes A-H (day/night, desktop/phone) -> /tmp/fix =================
+        items = [L[k]['quickCheck']['blocks'][-1] for k in ('wf-02-partition-by', 'wf-04-running-totals', 'wf-06-share-and-top-n')]
+        seed = """() => { localStorage.setItem('nwlab.learn', JSON.stringify({'wf-01-what-is-a-window': {steps:{understand:'done',see:'done',try:'done',remember:'done'}, completedAt:'2026-12-01', startedAt:'2026-12-01', touched:1, tries:{}},
+            'wf-02-partition-by': {steps:{understand:'done'}, at:'see', startedAt:'2026-12-10', touched:Date.now(), tries:{}}}));
+            localStorage.setItem('nwlab.progress', JSON.stringify({'W1.1':'done','W1.2':'done'})); }"""
+        les1 = L['wf-01-what-is-a-window']; t1 = [x for x in next(s for s in les1['steps'] if s['kind'] == 'try')['blocks'] if x['type'] in ('predict', 'fill', 'write')]
+        for theme, w, h in [('day', 1440, 900), ('night', 1440, 900), ('day', 390, 844), ('night', 390, 844)]:
+            pg, errs = await page(b, w, h, theme); tag = f'{theme}_{w}'; ph = w < 500; nx = '#mnext .btn' if ph else '#lnext'
+            async def fshot(nm): await pg.screenshot(path=f'{FIX}/{nm}_{tag}.png')
+            # A: topic test out, partial credit
+            await goto(pg, 'testout-window-functions'); await pg.wait_for_selector('.tcard .task')
+            for blk, ok in zip(items, (True, False, True)):
+                await answer(pg, blk, right=ok); await pg.click(nx); await pg.wait_for_timeout(250); await pg.click(nx); await pg.wait_for_timeout(250)
+            tx = await pg.text_content('.tres')
+            check('2 of 3 right' in tx and 'scenic' not in tx and 'Lessons 2 and 6 are marked as known' in tx, f'{tag} A: partial result copy ({tx[:90]!r})')
+            check(await pg.locator('.tres .tolist li').count() == 3 and 'lesson by lesson' in tx, f'{tag} A: "Test out lesson by lesson" for lessons 1, 3, 5')
+            check('Go to lesson 4' in await pg.text_content(nx), f'{tag} A: primary goes to the first missed lesson (4)')
+            lr = json.loads(await pg.evaluate("localStorage.getItem('nwlab.learn')"))
+            check(all(lr.get(k, {}).get('steps', {}).get(s) == 'skipped' for k in ('wf-02-partition-by', 'wf-06-share-and-top-n') for s in ('understand', 'see', 'try')) and 'wf-04-running-totals' not in lr, f'{tag} A: passed lessons credited through Try it')
+            await pg.evaluate("document.querySelector('#learnv').scrollTop = 0"); await fshot('A_topic_partial')
+            await pg.click(nx); await pg.wait_for_function("location.hash==='#learn-wf-04-running-totals'"); await pg.wait_for_selector("#learnv .reader[data-step='understand'] #lstepper li.c button"); await pg.wait_for_timeout(200)
+            check('Understand' in await pg.text_content('#lstepper li.c'), f'{tag} A: lands on lesson 4 Understand')
+            if ph:
+                hh = await pg.evaluate("document.querySelector('#lstepper li.c>button').getBoundingClientRect().height")
+                check(hh >= 40, f'{tag} H: current step label tap height {hh:.0f}px')
+            # B: predict without numbered dots
+            await goto(pg, 'learn-wf-01-what-is-a-window'); await pg.click('#lstepper li:nth-child(3) button'); await pg.wait_for_timeout(300)
+            check(await pg.locator('.tnav, .tdot').count() == 0 and await pg.locator('.tcard .qnum .tpip').count() == 5, f'{tag} B: no numbered task dots; 5 small dots in the header')
+            check((await pg.text_content('.tcard .qnum')).replace(' ', '').endswith('Task1of5'), f'{tag} B: header reads "Task … 1 of 5"')
+            if ph:
+                ok = await pg.evaluate("(() => { const p = document.querySelector('.task.t-predict pre.lsql'); return getComputedStyle(p).whiteSpace === 'pre-wrap' && p.scrollWidth <= p.clientWidth + 1; })()")
+                check(ok, f'{tag} E: predict code wraps, nothing cut off')
+            await fshot('B_predict')
+            await pg.click('.tcard .tpip:nth-child(2)'); await pg.wait_for_timeout(250)
+            check('2 of 5' in await pg.text_content('.tcard .qnum'), f'{tag} B: header dots still jump between tasks')
+            # E: fill on phone
+            await pg.click('.tcard .tpip:nth-child(3)'); await pg.wait_for_timeout(250)
+            if ph:
+                nb = len(t1[2]['blanks'])
+                r = await pg.evaluate("(() => { const p = document.querySelector('.task.t-fill pre.scaffold'); const ins = [...document.querySelectorAll('.task.t-fill input.blank')]; return {marks: p.querySelectorAll('.bmark').length, inPre: p.querySelectorAll('input').length, rows: document.querySelectorAll('.task.t-fill .blist li').length, minh: Math.min(...ins.map(i => i.getBoundingClientRect().height)), fit: p.scrollWidth <= p.clientWidth + 1}; })()")
+                check(r['marks'] == nb and r['rows'] == nb and r['inPre'] == 0 and r['minh'] >= 36 and r['fit'], f'{tag} E: fill blanks reflow onto labelled lines {r}')
+                await pg.locator('.task.t-fill input.blank').first.fill('SUM(x)')
+                check(await pg.text_content('.task.t-fill .bmark') == 'SUM(x)', f'{tag} E: marker echoes the typed blank')
+            await fshot('E_fill')
+            # G: small wrong result sizes to content (write task)
+            await pg.click('.tcard .tpip:nth-child(5)'); await pg.wait_for_timeout(300)
+            await answer(pg, t1[4], right=False); await pg.click(nx); await pg.wait_for_timeout(300)
+            gw = await pg.evaluate("(() => { const t = document.querySelector('.task.t-write .wout table.grid'), w = t.closest('.gridwrap'); return [t.getBoundingClientRect().width, w.getBoundingClientRect().width]; })()")
+            check(gw[0] < 160 and gw[0] < gw[1], f'{tag} G: one-cell result sizes to content {gw}')
+            await pg.evaluate("document.querySelector('.task.t-write .wout').scrollIntoView({block:'center'})"); await fshot('G_write_small')
+            # C: welcome back + 2-min recap
+            await pg.evaluate(seed); await goto(pg, 'home')
+            check(await pg.locator('#welcomeBack').count() == 0 and await pg.locator('#recapBtn').count() == 0, f'{tag} C: no welcome back when touched recently')
+            await pg.evaluate("window.__learnAge('wf-02-partition-by', 8)"); await goto(pg, 'home')
+            wb = await pg.text_content('#welcomeBack') if await pg.locator('#welcomeBack').count() else ''
+            check(wb == 'Welcome back — you were on Lesson 2, See it.', f'{tag} C: welcome back line ({wb!r})')
+            check('Continue: See it' in await pg.text_content('#learnBtn') and await pg.is_visible('#recapBtn'), f'{tag} C: Continue primary + 2-min recap secondary')
+            await pg.evaluate("document.querySelector('.hcard.today').scrollIntoView({block:'start'})"); await fshot('C_welcome_back')
+            await pg.click('#recapBtn'); await pg.wait_for_function("location.hash==='#recap-wf-02-partition-by'"); await pg.wait_for_selector('#learnv .rcp')
+            check(await pg.locator('#learnv .rcp .rnotes pre.lsql').count() >= 1 and await pg.locator('#learnv .bridge').count() >= 1, f'{tag} C: recap shows the Notes and key callouts')
+            check('Continue: See it' in await pg.text_content(nx), f'{tag} C: recap footer continues the lesson')
+            await fshot('C_recap')
+            lr = json.loads(await pg.evaluate("localStorage.getItem('nwlab.learn')"))
+            check(lr['wf-02-partition-by']['touched'] < __import__('time').time() * 1000 - 6 * 864e5, f'{tag} C: opening the recap does not count as touching the lesson')
+            await pg.click(nx); await pg.wait_for_timeout(400)
+            check(await pg.get_attribute('#learnv .reader', 'data-step') == 'see', f'{tag} C: Continue opens See it')
+            # D: phone See it spacing
+            if ph:
+                st = await pg.evaluate("document.querySelector('#mnext .btn').classList.contains('soft')")
+                check(st, f'{tag} D: Next is de-emphasised at the top of See it')
+                n = await pg.locator('#learnv .lex').count(); worst = 999
+                endgap = """(() => { const L = document.querySelector('#learnv'); L.scrollTop = L.scrollHeight; const m = document.querySelector('#mnext .btn').getBoundingClientRect(); return Math.min(...[...document.querySelectorAll('#learnv .lex .runb')].map(b => { const r = b.getBoundingClientRect(); return r.bottom <= m.top ? m.top - r.bottom : (r.top >= m.bottom ? 999 : -1); })); })()"""
+                worst = min(worst, await pg.evaluate(endgap)); await pg.wait_for_timeout(100)
+                await pg.evaluate("document.querySelectorAll('#learnv .lex')[document.querySelectorAll('#learnv .lex').length - 1].scrollIntoView({block:'end'})"); await pg.wait_for_timeout(100)
+                if theme == 'day': await fshot('D_see_last_unrun')
+                for k in range(n):
+                    await pg.evaluate(f"document.querySelectorAll('#learnv .lex .runb')[{k}].click()"); await pg.wait_for_timeout(120)
+                    for blk in ('end', 'nearest'):
+                        await pg.evaluate(f"document.querySelectorAll('#learnv .lex')[{k}].scrollIntoView({{block:'{blk}'}})"); await pg.wait_for_timeout(60)
+                        d = await pg.evaluate(f"(() => {{ const r = document.querySelectorAll('#learnv .lex .runb')[{k}].getBoundingClientRect(), m = document.querySelector('#mnext .btn').getBoundingClientRect(); return r.bottom <= m.top ? m.top - r.bottom : (r.top >= m.bottom ? 999 : -1); }})()")
+                        worst = min(worst, d)
+                await pg.evaluate("const L = document.querySelector('#learnv'); L.scrollTop = L.scrollHeight"); await pg.wait_for_timeout(150)
+                d = await pg.evaluate("(() => { const m = document.querySelector('#mnext .btn').getBoundingClientRect(); return Math.min(...[...document.querySelectorAll('#learnv .lex .runb')].map(b => { const r = b.getBoundingClientRect(); return r.bottom <= m.top ? m.top - r.bottom : (r.top >= m.bottom ? 999 : -1); })); })()")
+                worst = min(worst, d)
+                check(worst >= 24, f'{tag} D: example Run buttons stay >= 24px from the sticky Next (min {worst:.0f}px)')
+                check(not await pg.evaluate("document.querySelector('#mnext .btn').classList.contains('soft')"), f'{tag} D: Next back to full strength at the end of the step')
+                await pg.evaluate("document.querySelectorAll('#learnv .lex')[0].scrollIntoView({block:'end'})"); await pg.wait_for_timeout(150); await fshot('D_see_spacing')
+            # H: Notes link on the lesson-done card
+            await goto(pg, 'learn-wf-01-what-is-a-window'); await pg.click('#lstepper li:nth-child(5) button'); await pg.wait_for_timeout(300)
+            if ph and await pg.locator('.nsaved .lnk').count():
+                nh = await pg.evaluate("document.querySelector('.nsaved .lnk').getBoundingClientRect().height")
+                check(nh >= 40, f'{tag} H: Notes link tap height {nh:.0f}px')
+            # F: phone practice pass keeps a way back
+            if ph:
+                await pg.evaluate("localStorage.removeItem('nwlab.progress')"); await goto(pg, 'learn-wf-01-what-is-a-window')
+                await pg.click('#lstepper li:nth-child(4) button'); await pg.wait_for_timeout(300); await pg.click('#mnext .btn'); await pg.wait_for_function("location.hash==='#practice'")
+                await cm_set(pg, Q['W1.1']['queries'][0]['tsql']); await pg.evaluate("document.querySelector('#checkBtn').click()"); await pg.wait_for_timeout(400)
+                check(await pg.is_visible('#status .lback') and 'Back to lesson' in await pg.text_content('#status .lback'), f'{tag} F: pass panel has "← Back to lesson"')
+                await fshot('F_practice_pass')
+                await pg.click('#status .lback'); await pg.wait_for_function("location.hash.startsWith('#learn-wf-01')")
+                check(True, f'{tag} F: back link returns to the lesson')
+            check(errs == [], f'{tag} fixes: no page errors {errs}')
+            await pg.close()
         # ================= screenshots: night desktop, day/night phone =================
         seed = """() => { localStorage.setItem('nwlab.learn', JSON.stringify({'wf-01-what-is-a-window': {steps:{understand:'done',see:'done',try:'done',remember:'done'}, completedAt:'2026-12-01', startedAt:'2026-12-01', touched:1, tries:{}},
             'wf-02-partition-by': {steps:{understand:'done'}, at:'see', startedAt:'2026-12-10', touched:2, tries:{}}}));

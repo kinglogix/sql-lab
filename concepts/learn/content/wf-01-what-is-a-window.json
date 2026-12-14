@@ -436,7 +436,7 @@
           "exerciseIds": ["W1.1", "W1.2", "W1.3"],
           "required": 2,
           "interleave": ["5.2", "5.3"],
-          "intro": "Bonus: you solved 5.2 and 5.3 earlier with a subquery. Try them again with OVER (): you should get the same numbers with less code."
+          "intro": "Bonus: if you solved 5.2 and 5.3 with a subquery, try them again with OVER (): you should get the same numbers with less code."
         },
         {
           "type": "callout",

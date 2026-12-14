@@ -430,3 +430,50 @@ main.lwu-on>.qcard:not(.lwu),main.lwu-on>.editor-wrap,main.lwu-on>.results,main.
 }
 @media (max-width:760px){ .plist .lnk{display:inline-flex;align-items:center;min-height:40px} .plist .llist li>.lrow{min-height:40px} }
 @media (min-width:761px) and (max-width:1000px){ .pgrid{grid-template-columns:minmax(0,1fr)} .pmap .mapin{height:420px} }
+/* ===== review fixes ===== */
+/* B: task progress = small unnumbered dots in the card header, labelled "Task" */
+.qnum .tlab{margin-left:auto;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.tpips{gap:0}
+.tpip{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:8px 3px;border-radius:6px}
+.tpip i{display:block;width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+.tpip.d i{background:var(--ok)} .tpip.c i{background:var(--sky);box-shadow:0 0 0 2px color-mix(in srgb,var(--sky) 30%,transparent)}
+.tpip:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:1px}
+/* A: topic test out, partial */
+.tres .tlbl{font-size:15px;margin:16px 0 2px;font-family:var(--round)}
+.tres p.tlsub{font-size:14px!important;color:var(--muted);margin:0 0 8px}
+.tolist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tolist li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border:1.5px solid var(--line);border-radius:12px;font-size:14.5px}
+.tolist .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:600;background:var(--panel2);color:var(--muted)}
+.tolist .lnk{min-height:36px;padding:0 4px}
+/* C: welcome back + recap */
+.hcard.today .wbmsg{margin:2px 0 10px;font-size:16px;font-weight:600;color:var(--fg)}
+:root .hcard.today .tact #recapBtn{border:1.5px solid color-mix(in srgb,var(--ink) 35%,var(--line));background:var(--card);color:var(--fg);padding:9px 16px;font-size:14.5px;border-radius:12px}
+.rnotes pre.lsql{margin:8px 0 12px}
+.rnotes ul{margin:4px 0 10px}
+.reader .rkeys{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:6px 4px -4px}
+/* G: lesson result grids size to their content (fill the box only when wider) */
+.reader .lres table.grid,#lwu .lres table.grid,.reader .predict .grid{width:max-content;min-width:0}
+/* E/fill reflow (phone) */
+pre.scaffold.reflow{line-height:1.6!important}
+.bmark{display:inline-block;min-width:1.6em;padding:0 5px;border-radius:6px;border:1.5px dashed color-mix(in srgb,var(--sky) 70%,transparent);color:var(--sky);font-weight:600;text-align:center;line-height:1.35}
+.bmark.on{border-style:solid;color:var(--fg);background:color-mix(in srgb,var(--sky) 12%,transparent)}
+.blist{list-style:none;margin:-4px 0 12px;padding:0;display:flex;flex-direction:column;gap:8px}
+.blab{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:center;font-size:13.5px;color:var(--muted)}
+.blab .bn{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--sky);border:1.5px solid color-mix(in srgb,var(--sky) 60%,transparent)}
+.blab .blank{width:100%!important;box-sizing:border-box;min-height:40px;font-size:16px}
+@media (max-width:760px){
+  /* E: predict code wraps instead of cutting off */
+  .reader .task.t-predict pre.lsql,#lwu .task.t-predict pre.lsql{white-space:pre-wrap;overflow-wrap:anywhere}
+  /* D: room under runnable examples so Run never sits by the sticky Next */
+  .reader[data-step=see] .lex{margin-bottom:28px}
+  .reader[data-step=see]{padding-bottom:48px}
+  #learnv:has(.reader[data-step=see]){scroll-padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
+  :root .mnext .btn.primary.soft{background:var(--card);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--sky) 55%,var(--line));box-shadow:none;font-weight:500}
+  /* H: tap heights */
+  .stepper li.c>button{min-height:40px;box-sizing:border-box;justify-content:center}
+  .nsaved .lnk{display:inline-flex;align-items:center;min-height:40px;padding:0 4px}
+  .tolist li{padding:4px 8px}
+  .hcard.today .tact{flex-wrap:wrap}
+  /* F */
+  #status .lback{margin-left:0}
+}

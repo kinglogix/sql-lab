@@ -1795,7 +1795,7 @@ function showView(v){
 }
 function routeFromHash(){ const h = location.hash.slice(1);
   if (h === 'path') { showView('path'); return; }
-  if (/^(learn|testout)(-|$)/.test(h)) { learnRoute(h); return; }
+  if (/^(learn|testout|recap)(-|$)/.test(h)) { learnRoute(h); return; }
   const v = h === 'practice' ? 'practice' : 'home'; if (v !== view) showView(v); }
 function firstOpen(lessonId){ const exs = allExercises().filter(e => e.lesson === lessonId); const e = exs.find(x => progress[x.id] !== 'done') || exs[0]; if (e) { openEx(e.id); go('practice'); } }
 const ICON = {

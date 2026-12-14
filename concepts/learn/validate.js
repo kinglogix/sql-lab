@@ -157,7 +157,7 @@ async function checkLesson(file, SQL, E) {
   const newIds = new Set((lesson.exercises || []).map(e => e.id));
   const bankIds = new Set(loadBanks(path.dirname(path.resolve(file)), lesson.dataset).map(e => e.id));
   for (const { b, at } of blocksOf(lesson)) if (b.type === 'practice-ref') {
-    const ds = b.dataset || lesson.dataset, have = new Set(questions(ds).exercises.map(e => e.id));
+    const ds = b.dataset || lesson.dataset, have = new Set(questions(ds).exercises.map(e => e.id).filter(id => !bankIds.has(id) && !newIds.has(id)));  // ids merged in from banks at build time are not clashes
     for (const id of [...b.exerciseIds, ...(b.interleave || [])]) if (!have.has(id) && !newIds.has(id) && !bankIds.has(id)) errs.push(`${at}: exercise "${id}" not found in ${ds} questions or lesson.exercises`);
     if (b.required > b.exerciseIds.length) errs.push(`${at}: required (${b.required}) > exercises listed`);
     for (const id of b.exerciseIds) if (have.has(id) && (newIds.has(id) || bankIds.has(id))) errs.push(`${at}: new exercise id "${id}" clashes with an existing one`);
@@ -252,7 +252,9 @@ async function checkBank(file, bank, SQL, E) {
     if (l.module !== m.id) errs.push(`lessons[${i}]: module "${l.module}" should be "${m.id}"`);
   });
   const existing = JSON.parse(fs.readFileSync(DATASETS[ds].questions, 'utf8'));
-  const oldIds = new Set(existing.exercises.map(e => e.id)), oldLessons = new Set(existing.lessons.map(l => l.id));
+  // The build merges this bank into the dataset's questions; skip those merged copies when looking for clashes.
+  const mergedEx = new Set((bank.exercises || []).map(e => e.id)), mergedLs = new Set((bank.lessons || []).map(l => l.id));
+  const oldIds = new Set(existing.exercises.map(e => e.id).filter(id => !mergedEx.has(id))), oldLessons = new Set(existing.lessons.map(l => l.id).filter(id => !mergedLs.has(id)));
   lessonIds.forEach(id => { if (oldLessons.has(id)) errs.push(`lesson id "${id}" already exists in ${ds} questions`); });
   const raw = JSON.parse(fs.readFileSync(DATASETS[ds].data, 'utf8'));
   const db = E.load(SQL, raw);

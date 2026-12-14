@@ -259,15 +259,20 @@ function renderTask(b, opts={}){
       return finish(ok, (ok ? '<b class="r">✓ Right.</b>' : '<b class="r">✗ Not quite.</b>' + (why ? ' ' + lmdInline(why) : '') + ans) + (b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), el('div',{class:'pres'}, el('p',{class:'hlabel',text: r.error ? 'What actually happens' : 'The real result'}), resultBox(r, {max:12})));
     };
   } else if (b.type === 'fill') {
-    const sc = sqlText(b.scaffold); const pre = el('pre',{class:'lsql scaffold'}); const inputs = {};
+    // Phone: the scaffold keeps its lines; each blank shows as a numbered marker (echoing what you type) and gets its own labelled full-width input below.
+    const reflow = phone(); const sc = sqlText(b.scaffold); const pre = el('pre',{class:'lsql scaffold' + (reflow ? ' reflow' : '')}); const inputs = {}; const blist = reflow ? el('ol',{class:'blist'}) : null; let bn = 0;
     sc.split(/(\[\[\w+\]\])/).forEach(part => { const m = part.match(/^\[\[(\w+)\]\]$/); if (!m) { const sp = el('span'); sp.innerHTML = sqlHTML(part); pre.append(sp); return; }
-      const bl = (b.blanks || []).find(x => x.name === m[1]) || {name:m[1]}; const sz = bl.size || 'word';
-      const inp = el('input',{class:'blank s-' + sz,'aria-label':bl.placeholder || bl.name,placeholder:bl.placeholder || '',spellcheck:'false',autocapitalize:'off',autocomplete:'off'});
-      inp.style.width = Math.max(sz === 'word' ? 7 : sz === 'phrase' ? 11 : 18, Math.min(52, (bl.placeholder || '').length + 2)) + 'ch';
+      const bl = (b.blanks || []).find(x => x.name === m[1]) || {name:m[1]}; const sz = bl.size || 'word'; const k = ++bn;
+      const inp = el('input',{class:'blank s-' + sz,'aria-label':`Blank ${k}` + (bl.placeholder ? ': ' + bl.placeholder : ''),placeholder:bl.placeholder || '',spellcheck:'false',autocapitalize:'off',autocomplete:'off'});
       inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); T.check(); } });
-      inputs[m[1]] = inp; pre.append(inp); });
+      inputs[m[1]] = inp;
+      if (reflow) { const mk = el('span',{class:'bmark','data-n':String(k),text:String(k)}); pre.append(mk);
+        inp.addEventListener('input', () => { const v = inp.value.trim(); mk.textContent = v || String(k); mk.classList.toggle('on', !!v); });
+        blist.append(el('li',{}, el('label',{class:'blab'}, el('span',{class:'bn',text:String(k)}), el('span',{text:'Blank ' + k}), inp))); return; }
+      inp.style.width = Math.max(sz === 'word' ? 7 : sz === 'phrase' ? 11 : 18, Math.min(52, (bl.placeholder || '').length + 2)) + 'ch';
+      pre.append(inp); });
     const hb = el('div',{class:'fhelp'});
-    box.append(pre, fb, hb); if (again) box.append(el('div',{class:'tact2'}, again));
+    box.append(...[pre, blist, fb, hb].filter(Boolean)); if (again) box.append(el('div',{class:'tact2'}, again));
     const solRes = () => runOn(sqlText(b.solution));
     T.check = () => {
       const vals = {}; for (const [k, inp] of Object.entries(inputs)) { if (!inp.value.trim()) { fb.className = 'fb show info'; fb.textContent = 'Fill in every blank, then check.'; lreveal(fb); inp.focus(); return null; } vals[k] = inp.value; }
@@ -275,9 +280,10 @@ function renderTask(b, opts={}){
       let ok = false, why = '';
       if (r.error) why = 'The query stopped with an error: ' + esc(r.error);
       else { const c = NWEngine.compare(r, x); ok = c.pass && mustOK(b, sql); why = c.pass ? 'The result matches, but the query doesn’t use the idea this task is about. Try again with it.' : esc(c.why); }
+      if (reflow) Object.values(inputs).forEach(i => i.dispatchEvent(new Event('input')));
       if (!ok) { hb.textContent = ''; const hs = (b.blanks || []).filter(bl => bl.hint);
         if (hs.length) hb.append(el('div',{class:'hint'}, el('b',{text:'Hint'}), ...hs.map(bl => el('span',{text: bl.hint + ' '}))));
-        if (T.n >= 1) hb.append(el('button',{class:'lnk',text:'Show the answer',onclick:() => { (b.blanks || []).forEach(bl => { if (inputs[bl.name]) inputs[bl.name].value = bl.answer; }); T.revealed = true; hb.textContent = ''; }})); }
+        if (T.n >= 1) hb.append(el('button',{class:'lnk',text:'Show the answer',onclick:() => { (b.blanks || []).forEach(bl => { if (inputs[bl.name]) { inputs[bl.name].value = bl.answer; inputs[bl.name].dispatchEvent(new Event('input')); } }); T.revealed = true; hb.textContent = ''; }})); }
       else { hb.textContent = ''; Object.values(inputs).forEach(i => i.disabled = true); }
       return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (T.revealed ? ' (with the answer shown)' : '') : '<b class="r">✗ Not yet.</b> ' + why) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), r.error ? null : el('div',{class:'pres'}, resultBox(r, {max:12})));
     };
@@ -306,11 +312,11 @@ function learnRoute(h){
   if (!LRN.index) { showView('path'); return; }
   if (h === 'learn') { const n = learnNext(); const lid = n ? n.lid : topics()[0].lessonMeta[0].id; try { history.replaceState(null, '', '#learn-' + lid); } catch (e) {} h = 'learn-' + lid; }
   if (h === LRN.hash && view === 'learn' && LRN.cur) return;
-  const m = h.match(/^(learn|testout)-([a-z0-9-]+)$/); if (!m) { go('path'); return; }
+  const m = h.match(/^(learn|testout|recap)-([a-z0-9-]+)$/); if (!m) { go('path'); return; }
   const id = m[2];
   if (m[1] === 'testout' && topicById(id)) { openLesson(null, {topicTest:id, hash:h}); return; }
   if (!lmetaOf(id)) { go('path'); return; }
-  openLesson(id, {test: m[1] === 'testout', hash:h});
+  openLesson(id, {test: m[1] === 'testout', recap: m[1] === 'recap', hash:h});
 }
 function learnGo(h){ if (location.hash !== '#' + h) location.hash = h; else learnRoute(h); }
 async function ensureNorthwind(){ if (dsId !== LDS) { await switchDataset(LDS); } return dsId === LDS; }
@@ -329,12 +335,24 @@ async function openLesson(lid, o={}){
       LRN.cur = {lid, les, step:'test', mode:'test', test:{kind:'topic', topic:t.id, items, i:0, res:[]}};
     } else {
       const les = await lessonFile(lid); const r = lrec(lid);
+      if (o.recap) { LRN.cur = {lid, les, step:'recap', mode:'recap', resume: resumeStep(lid)}; renderReader(); const sc = $('#learnv'); if (sc) sc.scrollTop = 0; return; }
       const step = o.step || (o.test ? 'test' : (r.at && LSTEPS.includes(r.at) && !(lessonComplete(lid) && r.at === 'remember') ? r.at : nextStepOf(lid) || 'understand'));
       LRN.cur = {lid, les, step, ti:0, mode: o.test ? 'test' : 'steps', test: o.test ? {kind:'lesson', items: les.quickCheck.blocks.slice(), i:0, res:[]} : null};
       if (!o.test) { r.at = step; lsave(lid, r); }
     }
   } catch (e) { L.textContent = ''; L.append(el('div',{class:'reader'}, el('p',{class:'lload',text:'This lesson could not be loaded. Check your connection and try again.'}), el('button',{class:'btn',text:'Back to the Path',onclick:() => go('path')}))); return; }
   renderReader();
+}
+function resumeStep(lid){ const r = lrec(lid); return r.at && LSTEPS.includes(r.at) && !(lessonComplete(lid) && r.at === 'remember') ? r.at : nextStepOf(lid) || 'understand'; }
+/* 2-min recap (Welcome back): the lesson's Notes from questions.json plus its key callouts; read-only, does not touch progress. */
+function renderRecap(R){
+  const c = LRN.cur; const x = lmetaOf(c.lid); const card = stepCard('2-min recap', c.les.title, `Lesson ${x.i + 1} of ${x.n} · the key ideas before you carry on with ${LLABEL[c.resume]}.`); card.classList.add('rcp'); R.append(card);
+  const q = nwQ(); const wl = q ? (q.lessons || []).filter(l => l.module === x.t.course)[x.i] : null;
+  if (wl && wl.notes) { const d = el('div',{class:'lmd rnotes'}); d.innerHTML = md(wl.notes); d.querySelectorAll('pre.code').forEach(p => p.replaceWith(lpre(p.textContent))); card.append(d); }
+  const rc = (c.les.steps.find(s => s.kind === 'remember') || {blocks:[]}).blocks.find(b => b.type === 'recap');
+  if (!(wl && wl.notes) && rc) { const ul = el('ul',{class:'rpoints'}); rc.points.forEach(pt => { const li = el('li'); li.innerHTML = lmdInline(pt); ul.append(li); }); card.append(ul); }
+  const keys = []; for (const st of c.les.steps) for (const b of st.blocks) if (b.type === 'callout' && ['mistake','tip','tableau'].includes(b.variant)) keys.push(Object.assign({}, b, {collapsed:false, sql:null}));
+  if (keys.length) { R.append(el('h2',{class:'rkeys',text:'Key callouts'})); keys.forEach(b => R.append(renderCallout(b))); }
 }
 function setStep(k, opts={}){
   const c = LRN.cur; if (!c) return;
@@ -346,6 +364,7 @@ function setStep(k, opts={}){
 function renderStepper(){
   const c = LRN.cur; const host = $('#lstepper'); if (!host || !c) return; host.textContent = '';
   if (c.mode === 'test') { host.append(el('li',{class:'c tst'}, el('span',{text:'Test out · ' + c.test.items.length + ' questions'}))); host.classList.add('tmode'); return; }
+  if (c.mode === 'recap') { host.append(el('li',{class:'c tst'}, el('span',{text:'2-min recap · then ' + LLABEL[c.resume]}))); host.classList.add('tmode'); return; }
   host.classList.remove('tmode');
   const r = lrec(c.lid); const due = remDue(c.lid);
   LSTEPS.forEach(k => { const st = stepState(c.lid, k, r); const cls = [stepDone(st) ? 'd' : '', k === c.step ? 'c' : '', k === 'remember' && !stepDone(st) ? 'later' : '', st === 'skipped' ? 'sk' : ''].filter(Boolean).join(' ');
@@ -380,6 +399,7 @@ function lfootBtns(){
   const prev = c.mode === 'test' ? {label:'← Back to the lesson', fn:() => setStep(nextStepOf(c.lid) || 'understand')} : i > 0 ? {label:'← ' + LLABEL[LSTEPS[i - 1]], fn:() => setStep(LSTEPS[i - 1])} : x.i > 0 ? {label:'← Lesson ' + x.i, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i - 1].id)} : {label:'← Path', fn:() => go('path')};
   let next, hint = '';
   const nextStep = () => { if (i < LSTEPS.length - 1) setStep(LSTEPS[i + 1]); };
+  if (c.mode === 'recap') return {prev:{label:'← Home', fn:() => go('home')}, next:{label:`Continue: ${LLABEL[c.resume]} →`, fn:() => setStep(c.resume)}, hint:''};
   if (c.mode === 'test') { const T = c.task; const last = c.test.i >= c.test.items.length - 1;
     next = T && !T.attempted ? {label:'Check', fn:() => { T.check(); renderFoot(); }} : {label: last ? 'See how you did →' : 'Next question →', fn:() => { if (last) testDone(); else { c.test.i++; renderReader(); } }}; }
   else if (c.step === 'understand') { next = {label:'Next: See it →', fn:() => { markStep(c.lid, 'understand', 'done'); nextStep(); }}; hint = 'Next you’ll run it on real data'; }
@@ -398,7 +418,14 @@ function renderFoot(){
   const {prev, next, hint} = lfootBtns(); f.textContent = ''; m.textContent = '';
   f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
   m.append(el('button',{class:'btn primary',text:next.label,onclick:next.fn}));
-  lfootH();
+  lfootH(); requestAnimationFrame(mnextSoft);
+}
+/* Phone See it: the sticky Next stays quiet (outlined) until the step has been scrolled to its end, so it doesn't compete with the examples' Run buttons. */
+function mnextSoft(){
+  const L = $('#learnv'), b = $('#mnext .btn'); if (!L || !b) return; const c = LRN.cur;
+  if (!L._soft) { L._soft = true; L.addEventListener('scroll', () => mnextSoft(), {passive:true}); }
+  const soft = !!(c && c.mode === 'steps' && c.step === 'see' && phone() && L.scrollTop + L.clientHeight < L.scrollHeight - 40);
+  b.classList.toggle('soft', soft);
 }
 function tryTasks(){ const s = LRN.cur.les.steps.find(x => x.kind === 'try'); return s ? s.blocks.filter(b => ['predict','fill','write'].includes(b.type)) : []; }
 function recordTry(lid, b, ok, first){
@@ -413,7 +440,7 @@ function renderReader(){
   R.append(el('div',{class:'crumb'}, el('a',{href:'#path',text:'Path'}), el('span',{text:'/'}), el('a',{href:'#path',text:ttl(t)}), el('span',{text:'/'}), el('span',{text:`Lesson ${x.i + 1} of ${x.n}`})));
   R.append(el('div',{class:'mtop'}, el('a',{class:'lnkplain',href:'#path',text:'← ' + ttl(t)}), el('span',{}, `Lesson ${x.i + 1} of ${x.n}`, c.mode !== 'test' && c.les.quickCheck ? el('button',{class:'lnk mto',text:'Test out',onclick:() => learnGo('testout-' + c.lid)}) : null)));
   R.append(el('ol',{class:'stepper',id:'lstepper','aria-label':'Steps'}));
-  if (c.mode === 'test') renderTest(R); else renderStep(R);
+  if (c.mode === 'test') renderTest(R); else if (c.mode === 'recap') renderRecap(R); else renderStep(R);
   R.append(el('div',{class:'lfoot',id:'lfoot'}));
   L.append(R, el('div',{class:'mnext',id:'mnext'}));
   renderStepper(); renderOutline(); renderFoot();
@@ -441,13 +468,12 @@ function renderStep(R){
     const tasks = tryTasks(); if (c.ti >= tasks.length) c.ti = 0; const b = tasks[c.ti]; const r = lrec(lid);
     const kinds = {predict:'predict', fill:'fill in', write:'write'};
     const card = el('section',{class:'qcard lcard tcard'});
-    const pips = el('span',{class:'pips'}); tasks.forEach((tk, i) => pips.append(el('i',{class: r.tries[tk.id] ? 'd' : i === c.ti ? 'c' : ''})));
-    card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Try it · ' + kinds[b.type]}), pips, el('span',{text:`${c.ti + 1} of ${tasks.length}`})));
+    // task progress lives in the header only: small unnumbered dots (jump between tasks), never next to the answer inputs
+    const pips = el('span',{class:'pips tpips',role:'group','aria-label':'Tasks'}); tasks.forEach((tk, i) => pips.append(el('button',{class:'tpip' + (r.tries[tk.id] ? ' d' : '') + (i === c.ti ? ' c' : ''),'aria-label':`Task ${i + 1}${r.tries[tk.id] ? ', tried' : ''}`,'aria-current': i === c.ti ? 'step' : null,onclick:() => { if (i !== c.ti) { c.ti = i; renderReader(); } }}, el('i'))));
+    card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Try it · ' + kinds[b.type]}), el('span',{class:'tlab',text:'Task'}), pips, el('span',{class:'tof',text:`${c.ti + 1} of ${tasks.length}`})));
     const T = renderTask(b, {onResult:(ok, first) => { recordTry(lid, b, ok, first); renderStepper(); renderOutline(); renderFoot(); }});
     c.task = T; card.append(T.el);
     if (r.tries[b.id]) card.append(el('p',{class:'tprev',text: r.tries[b.id].ok ? 'You got this one before. Try it again if you like.' : 'You tried this one before. Have another go.'}));
-    const nav = el('div',{class:'tnav'}); tasks.forEach((tk, i) => nav.append(el('button',{class:'tdot' + (i === c.ti ? ' on' : '') + (r.tries[tk.id] ? ' d' : ''),'aria-label':`Task ${i + 1}`,onclick:() => { c.ti = i; renderReader(); }}, String(i + 1))));
-    card.append(nav);
     R.append(card);
   } else if (c.step === 'practice') {
     const pr = st.blocks.find(b => b.type === 'practice-ref'); const pc = practiceCount(lid); const p = nwProg();
@@ -522,6 +548,25 @@ function renderTest(R){
   const T = renderTask(b, {onResult:(ok, first) => { if (first) te.res[te.i] = ok; renderFoot(); }});
   c.task = T; card.append(T.el); R.append(card);
 }
+/* Topic test out, not all right: credit the lessons whose question passed (steps through Try it known, like a lesson test out),
+   send the learner to the first lesson they missed, and offer lesson-by-lesson test outs for the rest. Returns {m, i} of that lesson. */
+function topicPartial(card, t, te){
+  const ms = t.lessonMeta; const okL = new Set(), missL = [];
+  te.items.forEach((b, i) => { if (te.res[i] === true) okL.add(b._lesson); else missL.push(b._lesson); });
+  for (const lid of okL) { const r = lrec(lid); ['understand','see','try'].forEach(k => { if (!stepDone(r.steps[k])) r.steps[k] = 'skipped'; }); r.testedOut = true;
+    const b = te.items.find(x => x._lesson === lid); r.tries['qc:' + b.id] = {first:true, ok:true, n:1}; lsave(lid, r); lessonMaybeComplete(lid); }
+  const fi = Math.max(0, ms.findIndex(m => m.id === missL[0])); const tgt = {m:ms[fi], i:fi};
+  const k = okL.size, n = te.items.length; const nums = [...okL].map(id => ms.findIndex(m => m.id === id) + 1).sort((a, b) => a - b);
+  const list = a => a.length === 1 ? String(a[0]) : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  card.classList.add('tpart');
+  card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text: k ? `Nice: ${k} of ${n} right` : 'A good place to start'}),
+    el('p',{text: k ? `Lesson${nums.length > 1 ? 's' : ''} ${list(nums)} ${nums.length > 1 ? 'are' : 'is'} marked as known, so ${nums.length > 1 ? 'they go' : 'it goes'} straight to practice. Pick up at lesson ${fi + 1}, ${tgt.m.title}: it’s the next idea to look at.`
+      : `These are the ideas the lessons cover, so you’re in the right place. Start with lesson ${fi + 1}, ${tgt.m.title}; the steps are short and you can skip any you already know.`}));
+  const rest = ms.map((m, i) => ({m, i})).filter(o => !okL.has(o.m.id) && !lessonComplete(o.m.id) && o.m.id !== tgt.m.id);
+  if (rest.length) { const ul = el('ul',{class:'tolist'}); rest.forEach(o => ul.append(el('li',{}, el('span',{class:'n',text:String(o.i + 1)}), el('span',{class:'tt',text:o.m.title}), el('button',{class:'lnk','data-testout':o.m.id,text:'Test out',onclick:() => learnGo('testout-' + o.m.id)}))));
+    card.append(el('h2',{class:'tlbl',text:'Test out lesson by lesson'}), el('p',{class:'tlsub',text:'Already comfortable with some of the others? A few quick questions each, and any you get right skip straight to practice.'}), ul); }
+  return tgt;
+}
 function testDone(){
   const c = LRN.cur; const te = c.test; const pass = te.items.every((x, i) => te.res[i] === true);
   const R = document.querySelector('#learnv .reader'); cleanupReader();
@@ -532,20 +577,23 @@ function testDone(){
     if (pass) { const tt = lsget('learnTopics', {}); tt[t.id] = {testedOut: today()}; lsset('learnTopics', tt);
       for (const m of t.lessonMeta) { const r = lrec(m.id); ['understand','see','try'].forEach(k => { if (!stepDone(r.steps[k])) r.steps[k] = 'skipped'; }); r.testedOut = true; lsave(m.id, r); }
       card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Topic done'}), el('p',{text:`All ${te.items.length} right on the first try, so ${ttl(t)} is marked done on your Path. The lessons stay open if you want a refresher.`}));
-    } else card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Let’s take the scenic route'}), el('p',{text:`${te.res.filter(Boolean).length} of ${te.items.length} right on the first try. Start with the lessons; you can skip any step you already know.`}));
-    const f = $('#lfoot'); f.textContent = ''; f.append(el('span',{class:'sp'}), el('button',{class:'btn primary',id:'lnext',text: pass ? 'Back to the Path →' : 'Start the lessons →',onclick:() => pass ? go('path') : learnGo('learn-' + c.lid)}));
-    $('#mnext').textContent = ''; $('#mnext').append(f.lastChild.cloneNode(true)); $('#mnext').lastChild.onclick = f.lastChild.onclick;
+    }
+    const tgt = pass ? null : topicPartial(card, t, te);
+    const label = pass ? 'Back to the Path →' : `Go to lesson ${tgt.i + 1} →`, fn = () => pass ? go('path') : learnGo('learn-' + tgt.m.id);
+    const f = $('#lfoot'); f.textContent = ''; f.append(el('span',{class:'sp'}), el('button',{class:'btn primary',id:'lnext',text:label,onclick:fn}));
+    const mn = $('#mnext'); mn.textContent = ''; mn.append(el('button',{class:'btn primary',text:label,onclick:fn}));
     return;
   }
   const r = lrec(c.lid);
   if (pass) { ['understand','see','try'].forEach(k => { if (!stepDone(r.steps[k])) r.steps[k] = 'skipped'; }); r.testedOut = true; c.les.quickCheck.blocks.forEach(b => { r.tries['qc:' + b.id] = {first:true, ok:true, n:1}; }); lsave(c.lid, r); lessonMaybeComplete(c.lid);
     card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Skipped as known'}), el('p',{text:'All right on the first try. Understand, See it and Try it are marked as known; Practice is next.'}));
   } else { te.items.forEach((b, i) => { if (te.res[i] === false) r.tries['qc:' + b.id] = {first:false, ok:false, n:1}; }); lsave(c.lid, r);
-    card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Let’s take the scenic route'}), el('p',{text:`${te.res.filter(Boolean).length} of ${te.items.length} right on the first try. No problem: the lesson starts at Understand, and the steps are short.`}));
+    card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text: te.res.some(Boolean) ? 'Good start' : 'A good place to start'}), el('p',{text:`${te.res.filter(Boolean).length} of ${te.items.length} right on the first try. The lesson starts at Understand, and the steps are short: skip anything that feels familiar.`}));
     const miss = te.items.filter((b, i) => te.res[i] === false); if (miss.length) { const ul = el('ul',{class:'rpoints'}); miss.forEach(b => { const li = el('li'); li.innerHTML = 'Worth a closer look: ' + lmdInline(b.question || b.prompt || ''); ul.append(li); }); card.append(ul); } }
   const f = $('#lfoot'); f.textContent = '';
-  const go2 = el('button',{class:'btn primary',id:'lnext',text: pass ? 'Go to Practice →' : 'Start at Understand →',onclick:() => setStep(pass ? 'practice' : 'understand')});
-  f.append(el('span',{class:'sp'}), go2); const mn = $('#mnext'); mn.textContent = ''; mn.append(el('button',{class:'btn primary',text:go2.textContent,onclick:go2.onclick}));
+  const go2fn = () => setStep(pass ? 'practice' : 'understand');
+  const go2 = el('button',{class:'btn primary',id:'lnext',text: pass ? 'Go to Practice →' : 'Start at Understand →',onclick:go2fn});
+  f.append(el('span',{class:'sp'}), go2); const mn = $('#mnext'); mn.textContent = ''; mn.append(el('button',{class:'btn primary',text:go2.textContent,onclick:go2fn}));
   renderStepper(); renderOutline();
 }
 /* ---------- Practice hand-off ---------- */
@@ -571,7 +619,9 @@ function learnAfterPass(e){
   const done = lessonMaybeComplete(x.lid); learnCrumb();
   const pc = practiceCount(x.lid);
   if (x.ds === LDS && pc.n >= pc.req) { const fn = () => backToLesson(); fn.label = 'Back to lesson →'; setStatus('pass', `✓ Correct. ${done ? 'Lesson complete!' : 'Practice step done.'} ${pc.n} of ${pc.req} solved.`, fn); }
-  else { const p = nwProg(); const nx = x.ids.find(id => p[id] !== 'done' && id !== e.id); if (nx) { const fn = () => { openEx(nx); learnCrumb(); }; fn.label = 'Next lesson question →'; setStatus('pass', `✓ Correct. ${pc.n} of ${pc.req} solved for this lesson.`, fn); } }
+  else { const p = nwProg(); const nx = x.ids.find(id => p[id] !== 'done' && id !== e.id); if (nx) { const fn = () => { openEx(nx); learnCrumb(); }; fn.label = 'Next lesson question →'; setStatus('pass', `✓ Correct. ${pc.n} of ${pc.req} solved for this lesson.`, fn); }
+    // phone: the crumb has scrolled away, so the pass panel carries the way back too
+    const st = $('#status'); if (phone() && st && !st.querySelector('.lback')) st.append(el('button',{class:'btn ghost lback',id:'statusBack',text:'← Back to lesson',onclick:backToLesson})); }
 }
 /* ---------- Warm-up items from lessons ---------- */
 function learnWu(id){
@@ -698,13 +748,17 @@ function todayLearn(td, n, note){
   td.append(el('h2',{}, 'Today', mins ? el('span',{class:'r',text:`about ${mins} min`}) : null));
   const prev = n.i > 0 && n.t.lessonMeta[n.i - 1]; const justDone = !started && prev && lrec(prev.id).completedAt === today();
   if (justDone && LRN.homeCheer && skyS.home && !skyRM()) { LRN.homeCheer = false; requestAnimationFrame(() => { try { skyS.home.celebrate(1200); } catch (e) {} }); }
-  td.append(el('div',{class:'tstep'}, el('span',{class:'tkind',text: started ? 'Next step · ' + LLABEL[n.step] : justDone ? `Lesson ${n.i} done · up next` : 'Next lesson'}), el('span',{class:'cmeta',text:`${ttl(n.t)} · Lesson ${n.i + 1} of ${n.n}`})));
+  const away = started && r.touched && Date.now() - r.touched >= 7 * 864e5;
+  td.classList.toggle('wback', !!away);
+  if (away) {
+    td.append(el('p',{class:'wbmsg',id:'welcomeBack',text:`Welcome back — you were on Lesson ${n.i + 1}, ${LLABEL[n.step]}.`})); }
+  td.append(el('div',{class:'tstep'}, el('span',{class:'tkind',text: away ? 'Pick up where you left off' : started ? 'Next step · ' + LLABEL[n.step] : justDone ? `Lesson ${n.i} done · up next` : 'Next lesson'}), el('span',{class:'cmeta',text:`${ttl(n.t)} · Lesson ${n.i + 1} of ${n.n}`})));
   td.append(el('h3',{class:'ttitle',text:n.m.title}));
   if (!started && n.m.summary) td.append(el('p',{class:'tdesc',text:n.m.summary}));
   const row = el('ol',{class:'steprow','aria-label':'Lesson steps'});
   LSTEPS.forEach(k => { const s = stepState(n.lid, k, r); row.append(el('li',{class: stepDone(s) ? 'd' : k === n.step && started ? 'c' : k === 'remember' ? 'later' : ''}, LLABEL[k])); });
   td.append(row);
-  td.append(el('div',{class:'tact'}, el('button',{class:'btn primary',id:'learnBtn',text: started ? `Continue: ${LLABEL[n.step]} →` : `Start lesson ${n.i + 1} →`,onclick:() => learnGo('learn-' + n.lid)}), el('button',{class:'link',id:'openPath',text:'Open the Path',onclick:() => go('path')})));
+  td.append(el('div',{class:'tact'}, ...[el('button',{class:'btn primary',id:'learnBtn',text: started ? `Continue: ${LLABEL[n.step]} →` : `Start lesson ${n.i + 1} →`,onclick:() => learnGo('learn-' + n.lid)}), away ? el('button',{class:'btn ghost',id:'recapBtn',text:'2-min recap',onclick:() => learnGo('recap-' + n.lid)}) : null, el('button',{class:'link',id:'openPath',text:'Open the Path',onclick:() => go('path')})].filter(Boolean)));
   if (note) td.append(el('div',{class:'tfoot'}, el('div',{class:'tnote'}, el('span',{class:'dot','aria-hidden':'true'}), el('span',{class:'hsub',id:'wuNone'}, note))));
 }
 function pathCard(){
@@ -729,3 +783,5 @@ function learnRailLinks(){
     if (wrap) wrap.append(el('button',{class:'llink','data-lid':l.id,text:`Lesson ${i + 1}: ${m.title} →`,onclick:() => { closeOverlays(); learnGo('learn-' + m.id); }})); }); }
 }
 function setTopnav(v){ document.querySelectorAll('#topnav a').forEach(a => { const on = a.dataset.v === v; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); }
+/* Test hook: pretend lesson lid was last touched `days` ago (Welcome back). */
+window.__learnAge = (lid, days) => { const a = lrecAll(); const r = a[lid] || {steps:{}, tries:{}}; r.touched = Date.now() - days * 864e5; a[lid] = r; lsset('learn', a); };

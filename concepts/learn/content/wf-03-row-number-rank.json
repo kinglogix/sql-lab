@@ -135,7 +135,7 @@
           "type": "callout",
           "variant": "tableau",
           "title": "Tableau: RANK, RANK_DENSE and INDEX",
-          "md": "Tableau's `RANK()` and `RANK_DENSE()` table calcs match SQL's RANK and DENSE_RANK, and `INDEX()` is close to ROW_NUMBER. In SQL the sort direction lives in the ORDER BY inside OVER, and \"Compute Using / Restarting every\" becomes `PARTITION BY`."
+          "md": "Tableau's `RANK()` and `RANK_DENSE()` table calcs match SQL's RANK and DENSE_RANK, and `RANK_UNIQUE()` (or `INDEX()`) ≈ ROW_NUMBER. In SQL the sort direction lives in the ORDER BY inside OVER, and \"Compute Using / Restarting every\" becomes `PARTITION BY`."
         }
       ]
     },
@@ -181,7 +181,7 @@
         },
         {
           "type": "text",
-          "md": "Add `PARTITION BY` and the numbering restarts for each group. Here Beverages are numbered by price, with a four-way tie at 18.00."
+          "md": "One category on its own: Beverages numbered by price, with a four-way tie at 18.00. The tweak below adds PARTITION BY so numbering restarts per category."
         },
         {
           "type": "sql-example",
