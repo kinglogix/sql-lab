@@ -1,0 +1,18 @@
+# Mobile-friendly editor (Dec 14) — plan and status
+Rule: help with typing, never with deciding. Lofi style (hand-drawn outlines via #lofi-wob, app fonts/tokens).
+
+Module: src/editorkit.js (inlined by build.py at /*EDKIT*/), attached in setupEditor(): EditorKit.attach(cm, opts)
+1. [ ] SQL key bar (#keybar): fixed order, never context-filtered; cursor pad (drag = trackpad, tap halves = ‹ ›);
+       symbols ( ) , . * = ' < > _ ; keywords; Format. Shown while editing on touch (setting keyBar auto|on|off).
+       Positioned above the keyboard via visualViewport (--kbd var); runset also uses --kbd.
+2. [ ] Typing helpers (setting typeHelp, default on): auto-close ( [ ' with overtype + paired backspace; uppercase
+       keywords after a space/punct (not in strings/comments/after . [ or AS).
+3. [ ] Format button: conservative formatter (EditorKit.format). Test: every solution query gives same result
+       before/after formatting, and format is idempotent (test/editorkit_fmt.js, node + engine).
+4. [ ] Editor help setting edHelp: strict (no suggestions) | names (tables/columns only, default) | full.
+5. [ ] Bracket outline (setting scopeOutline, default on): cursor next to ( or ), or on a CTE name -> hand-drawn
+       outline around the group, depth tints, label ("subquery in WHERE", "CTE x", "inside COUNT", "window OVER").
+6. [ ] Fold-aware: touch + >760px keeps two-pane layout; chalkboard hidden on touch; key bar on.
+7. [ ] Tests: test/editorkit.py (phone 390, Fold open 840x760, desktop), all old suites; publish; screenshots.
+Next ideas offered (not approved yet): run selection, alias tracking, kinder errors, result diff, lint notes,
+step-through, attempt history, table peek.
