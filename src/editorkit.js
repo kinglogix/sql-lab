@@ -165,6 +165,7 @@ function cteDefs(text){
 const BAR_SYMBOLS = ['(', ')', ',', '.', '*', '=', "'", '<', '>', '_', ';'];
 const BAR_WORDS = ['SELECT','FROM','WHERE','JOIN','LEFT JOIN','ON','AND','OR','AS','GROUP BY','HAVING','ORDER BY','DESC','IN','IS NULL','LIKE',
   'BETWEEN','DISTINCT','TOP','COUNT','SUM','AVG','MIN','MAX','CASE','WHEN','THEN','ELSE','END','WITH','OVER','PARTITION BY'];
+const BAR_LEAD = ['SELECT','FROM','WHERE','JOIN','ON','AND','GROUP BY','ORDER BY'];
 const NEWLINE_WORDS = new Set(['FROM','WHERE','JOIN','LEFT JOIN','GROUP BY','HAVING','ORDER BY']);
 const FN_WORDS = new Set(['COUNT','SUM','AVG','MIN','MAX','OVER']);
 const OPEN = {'(': ')', '[': ']'};
@@ -248,8 +249,10 @@ function attach(cm, o){
   const mk = (label, cls, title) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + (cls || ''); b.textContent = label; if (title) b.setAttribute('aria-label', title); row.append(b); return b; };
   const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad'); keysLine.insertBefore(pad, row);
   const sep = () => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); row.append(s); };
-  BAR_SYMBOLS.forEach(s => mk(s, 'sym', s === "'" ? 'quote' : null));
-  sep(); BAR_WORDS.forEach(w => mk(w, 'word'));
+  // fixed order: the everyday clause words first, then symbols, then the rest
+  BAR_LEAD.forEach(w => mk(w, 'word'));
+  sep(); BAR_SYMBOLS.forEach(s => mk(s, 'sym', s === "'" ? 'quote' : null));
+  sep(); BAR_WORDS.filter(w => !BAR_LEAD.includes(w)).forEach(w => mk(w, 'word'));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const insertWord = w => {
     cm.focus(); const cur = cm.getCursor(); const line = cm.getLine(cur.line); const before = line.slice(0, cur.ch);
@@ -349,9 +352,9 @@ function attach(cm, o){
     doc.documentElement.style.setProperty('--kbd', Math.round(kb) + 'px');
   }
   function syncBar(){
-    const show = focused && barWanted();
+    const show = barWanted() && (focused || (o.inline ? o.inline() : false));
     if (bar.hidden === !show) return;
-    bar.hidden = !show; doc.body.classList.toggle('kbar-on', show);
+    bar.hidden = !show; doc.body.classList.toggle('kbar-on', show && !(o.inline && o.inline()));
     if (show) { placeBar(); updateSug(); }
   }
   cm.on('focus', () => { focused = true; syncBar(); });
@@ -422,8 +425,9 @@ function attach(cm, o){
   cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) hide(); }, 150));
   cm.on('focus', schedule);
 
+  syncBar();
   return {
-    refresh(){ syncBar(); schedule(); if (!bar.hidden) updateSug(); },
+    refresh(){ syncBar(); if (o.inline && o.inline()) updateSug(); schedule(); if (!bar.hidden) updateSug(); },
     barShown: () => !bar.hidden,
     format(){ const v = cm.getValue(); const f = format(v); if (f === v) return false; const last = cm.lastLine(); cm.replaceRange(f, {line: 0, ch: 0}, {line: last, ch: cm.getLine(last).length}, '+format'); cm.setCursor(cm.lastLine(), cm.getLine(cm.lastLine()).length); return true; },
     bar, outline: () => ({svg, tag, shown})
