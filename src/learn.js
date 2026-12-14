@@ -205,12 +205,28 @@ function renderExample(b, lid, ds){
    renderTask(b, {onResult(ok, first)}) -> {el, check() -> true|false|null (null = nothing entered), attempted, ok} */
 function close2(a, b){ const x = Number(a), y = Number(b); if (String(a).trim() !== '' && !isNaN(x) && !isNaN(y)) return Math.abs(x - y) <= 0.0101; return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
 function mustOK(b, sql){ return (b.mustInclude || []).every(p => { try { return new RegExp(p, 'i').test(sql); } catch (e) { return true; } }); }
+/* Scroll e (feedback etc.) into view inside its scroller, clear of the floating lesson footer (#lfoot desktop / #mnext phone). */
+function lreveal(e){
+  requestAnimationFrame(() => {
+    if (!e || !e.isConnected || !e.offsetParent) return;
+    const S = e.closest('#learnv');
+    if (!S) { e.scrollIntoView({block:'nearest'}); return; }
+    const sr = S.getBoundingClientRect(), r0 = e.getBoundingClientRect(), nx = e.nextElementSibling;
+    const r = nx && nx.classList.contains('fhelp') && nx.offsetHeight ? {top:r0.top, bottom:nx.getBoundingClientRect().bottom} : r0;
+    const ft = [...document.querySelectorAll('#lfoot,#mnext')].map(x => x.getBoundingClientRect()).filter(x => x.height > 0 && x.top < sr.bottom).map(x => x.top);
+    const bot = Math.min(sr.bottom, ...ft) - 12, top = sr.top + 12;
+    let d = r.bottom > bot ? r.bottom - bot : 0;
+    if (r.top - d < top) d = r.top - top;
+    if (d > 1) S.scrollBy({top:d, behavior: skyRM() ? 'auto' : 'smooth'});
+  });
+}
+function lfootH(){ const L = $('#learnv'), f = $('#lfoot'); if (L && f) L.style.setProperty('--lfoot-h', (f.offsetHeight || 0) + 'px'); }
 function renderTask(b, opts={}){
   const T = {attempted:false, ok:false, n:0}; const box = el('div',{class:'task t-' + b.type,'data-block':b.id || ''});
   const fb = el('div',{class:'fb','aria-live':'polite'});
   const finish = (ok, html, res) => {
     T.n++; const first = !T.attempted; T.attempted = true; T.ok = T.ok || ok;
-    fb.className = 'fb show ' + (ok ? 'ok' : 'no'); fb.innerHTML = html; if (res) fb.append(res);
+    fb.className = 'fb show ' + (ok ? 'ok' : 'no'); fb.innerHTML = html; if (res) fb.append(res); lreveal(fb);
     if (again) again.hidden = ok;
     if (opts.onResult) opts.onResult(ok, first);
     return ok;
@@ -235,9 +251,9 @@ function renderTask(b, opts={}){
     T.check = () => {
       if (T.attempted) return T.ok;
       let ok, why = '';
-      if (b.ask === 'choice') { if (pick == null) { fb.className = 'fb show info'; fb.textContent = 'Pick an answer first.'; return null; } const c = b.choices[pick]; ok = !!c.correct; why = c.why || '';
+      if (b.ask === 'choice') { if (pick == null) { fb.className = 'fb show info'; fb.textContent = 'Pick an answer first.'; lreveal(fb); return null; } const c = b.choices[pick]; ok = !!c.correct; why = c.why || '';
         box.querySelectorAll('.choice').forEach((x, i) => { x.disabled = true; if (b.choices[i].correct) x.classList.add('right'); else if (i === pick) x.classList.add('wrong'); }); }
-      else { const v = pick(); if (String(v).trim() === '') { fb.className = 'fb show info'; fb.textContent = 'Type your prediction first.'; return null; } ok = close2(v, b.answer); box.querySelector('.pin').disabled = true; }
+      else { const v = pick(); if (String(v).trim() === '') { fb.className = 'fb show info'; fb.textContent = 'Type your prediction first.'; lreveal(fb); return null; } ok = close2(v, b.answer); box.querySelector('.pin').disabled = true; }
       const r = runOn(s);
       const ans = b.ask === 'choice' ? '' : ` The answer is <b>${esc(String(b.answer))}</b>.`;
       return finish(ok, (ok ? '<b class="r">✓ Right.</b>' : '<b class="r">✗ Not quite.</b>' + (why ? ' ' + lmdInline(why) : '') + ans) + (b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), el('div',{class:'pres'}, el('p',{class:'hlabel',text: r.error ? 'What actually happens' : 'The real result'}), resultBox(r, {max:12})));
@@ -254,7 +270,7 @@ function renderTask(b, opts={}){
     box.append(pre, fb, hb); if (again) box.append(el('div',{class:'tact2'}, again));
     const solRes = () => runOn(sqlText(b.solution));
     T.check = () => {
-      const vals = {}; for (const [k, inp] of Object.entries(inputs)) { if (!inp.value.trim()) { fb.className = 'fb show info'; fb.textContent = 'Fill in every blank, then check.'; inp.focus(); return null; } vals[k] = inp.value; }
+      const vals = {}; for (const [k, inp] of Object.entries(inputs)) { if (!inp.value.trim()) { fb.className = 'fb show info'; fb.textContent = 'Fill in every blank, then check.'; lreveal(fb); inp.focus(); return null; } vals[k] = inp.value; }
       const sql = sc.replace(/\[\[(\w+)\]\]/g, (_, k) => vals[k]); const r = runOn(sql); const x = solRes();
       let ok = false, why = '';
       if (r.error) why = 'The query stopped with an error: ' + esc(r.error);
@@ -273,7 +289,7 @@ function renderTask(b, opts={}){
     ed = mkEditor(host, b.starter ? sqlText(b.starter) : '', run);
     if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));
     T.check = () => {
-      const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; return null; }
+      const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }
       const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '';
       if (r.error) why = 'Error: ' + esc(r.error); else { const c = NWEngine.compare(r, x); ok = c.pass && mustOK(b, sql); why = c.pass ? 'Right numbers, but use a window function (OVER) for this one.' : esc(c.why); }
       if (!r.error) out.append(resultBox(r, {max:20}));
@@ -382,6 +398,7 @@ function renderFoot(){
   const {prev, next, hint} = lfootBtns(); f.textContent = ''; m.textContent = '';
   f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
   m.append(el('button',{class:'btn primary',text:next.label,onclick:next.fn}));
+  lfootH();
 }
 function tryTasks(){ const s = LRN.cur.les.steps.find(x => x.kind === 'try'); return s ? s.blocks.filter(b => ['predict','fill','write'].includes(b.type)) : []; }
 function recordTry(lid, b, ok, first){

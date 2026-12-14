@@ -410,3 +410,23 @@ main.lwu-on>.qcard:not(.lwu),main.lwu-on>.editor-wrap,main.lwu-on>.results,main.
 .ldone .dsky{margin-left:12px}
 .rprev{font-size:13px;color:var(--muted);margin:4px 0 0}
 .lcard p.rprev{font-size:13px;color:var(--muted);margin:2px 0 0}
+/* content always scrolls clear of the floating lesson footer: scroll-padding steers focus/scrollIntoView, padding keeps the end reachable */
+#learnv{scroll-padding:16px 0 calc(var(--lfoot-h,68px) + 32px)}
+.reader>.lfoot{scroll-margin:0}
+.reader .task :is(input,button,textarea,.CodeMirror),.reader .fb{scroll-margin-bottom:calc(var(--lfoot-h,68px) + 32px)}
+@media (max-width:760px){
+  #learnv{scroll-padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+  .reader .task :is(input,button,textarea,.CodeMirror),.reader .fb{scroll-margin-bottom:24px}
+}
+/* phone tap targets >= 40px in the reader */
+@media (max-width:760px){
+  .mtop .lnkplain,.mtop .lnk{display:inline-flex;align-items:center;min-height:40px}
+  .stepper li:not(.c)>button{height:40px;margin-top:-22px}
+  .reader .btn,.reader .sqv-btn,.reader .chip,.lcrumb .btn{min-height:40px}
+  .reader .pin{min-height:40px}
+  .reader pre.scaffold{line-height:2.75}
+  .reader .blank{min-height:36px;padding:6px 6px}
+  .reader .lres .gridwrap,.reader .pres .gridwrap{max-width:100%}
+}
+@media (max-width:760px){ .plist .lnk{display:inline-flex;align-items:center;min-height:40px} .plist .llist li>.lrow{min-height:40px} }
+@media (min-width:761px) and (max-width:1000px){ .pgrid{grid-template-columns:minmax(0,1fr)} .pmap .mapin{height:420px} }
