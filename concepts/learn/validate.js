@@ -216,6 +216,7 @@ async function checkLesson(file, SQL, E) {
       if (r && !first) first = r;
     });
   }
+  for (const connection of Object.values(dbs)) connection.close();
   return { errs, warns, ran };
 }
 
@@ -289,6 +290,7 @@ async function checkBank(file, bank, SQL, E) {
       });
     });
   }
+  for (const connection of [db, ...shuffledDbs]) connection.close();
   return { errs, warns, ran };
 }
 

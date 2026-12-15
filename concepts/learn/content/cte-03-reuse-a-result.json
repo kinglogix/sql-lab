@@ -1,0 +1,377 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "cte-03-reuse-a-result",
+  "topic": "manip",
+  "order": 3,
+  "title": "Use one CTE in two places",
+  "summary": "Reuse the same reporting population for both order detail and its comparison benchmark.",
+  "dataset": "northwind",
+  "minutes": 21,
+  "difficulty": 3,
+  "concepts": [
+    "cte",
+    "subquery",
+    "aggregate",
+    "join"
+  ],
+  "prerequisites": {
+    "concepts": [
+      "aggregate",
+      "subquery"
+    ],
+    "lessons": [
+      "cte-02-chain-steps"
+    ]
+  },
+  "objectives": [
+    "Reference one CTE twice in the same statement.",
+    "Explain when a SQL Server temporary table is useful across statements."
+  ],
+  "quickCheck": {
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-benchmark",
+        "ask": "choice",
+        "question": "The three order totals are 27, 49 and 60. What batch_avg does the query show beside order 10249?",
+        "sql": [
+          "WITH order_units AS (",
+          "    SELECT OrderID, SUM(Quantity) AS units",
+          "    FROM dbo.[Order Details]",
+          "    WHERE OrderID BETWEEN 10248 AND 10250",
+          "    GROUP BY OrderID",
+          ")",
+          "SELECT ROUND((",
+          "           SELECT AVG(CAST(units AS decimal(10, 2)))",
+          "           FROM order_units",
+          "       ), 2) AS batch_avg",
+          "FROM order_units",
+          "WHERE OrderID = 10249;"
+        ],
+        "cell": {
+          "row": 0,
+          "column": "batch_avg"
+        },
+        "choices": [
+          {
+            "text": "49",
+            "value": 49,
+            "correct": false,
+            "why": "The outer reference is filtered to order 10249. The inner reference still reads the whole CTE."
+          },
+          {
+            "text": "45.33",
+            "value": 45.33,
+            "correct": true
+          }
+        ],
+        "explain": "The scalar subquery reads all three order totals. The outer WHERE only limits which order displays the benchmark.",
+        "concepts": [
+          "cte",
+          "subquery"
+        ]
+      },
+      {
+        "type": "write",
+        "id": "qc-compare",
+        "prompt": "From orders 10251 through 10253, return OrderID and units for orders above the average number of units per order in that batch. Define the order totals once and reuse them to calculate the benchmark. Sort by OrderID.",
+        "solution": [
+          "WITH order_units AS (",
+          "    SELECT OrderID, SUM(Quantity) AS units",
+          "    FROM dbo.[Order Details]",
+          "    WHERE OrderID BETWEEN 10251 AND 10253",
+          "    GROUP BY OrderID",
+          ")",
+          "SELECT OrderID, units",
+          "FROM order_units",
+          "WHERE units > (",
+          "    SELECT AVG(CAST(units AS decimal(10, 2)))",
+          "    FROM order_units",
+          ")",
+          "ORDER BY OrderID;"
+        ],
+        "expected": {
+          "rowCount": 2,
+          "firstRows": [
+            [
+              10252,
+              105
+            ],
+            [
+              10253,
+              102
+            ]
+          ]
+        },
+        "explain": "Orders at 105 and 102 units beat the average of about 82.67.",
+        "concepts": [
+          "cte",
+          "subquery"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Understand the idea",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "A report can read a CTE in two places. Use one reference to display order totals and another to calculate the average of those totals. Both refer to the same population definition, so changing which orders belong to the batch takes one edit."
+        },
+        {
+          "type": "text",
+          "md": "A CTE’s name lasts for the statement that follows WITH. SQL Server can expand the definition when building the plan. If several statements need to read or index the same saved result, a local temporary table such as `#OrderUnits` can hold the rows in the session."
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Run a worked example",
+      "minutes": 4,
+      "blocks": [
+        {
+          "type": "sql-example",
+          "id": "ex-reuse",
+          "caption": "Compare each order with a benchmark from the same batch",
+          "sql": [
+            "WITH order_units AS (",
+            "    SELECT OrderID, SUM(Quantity) AS units",
+            "    FROM dbo.[Order Details]",
+            "    WHERE OrderID BETWEEN 10248 AND 10252",
+            "    GROUP BY OrderID",
+            ")",
+            "SELECT o.OrderID,",
+            "       o.units,",
+            "       ROUND(b.batch_avg, 2) AS batch_avg",
+            "FROM order_units AS o",
+            "CROSS JOIN (",
+            "    SELECT AVG(CAST(units AS decimal(10, 2))) AS batch_avg",
+            "    FROM order_units",
+            ") AS b",
+            "WHERE o.units > b.batch_avg",
+            "ORDER BY o.OrderID;"
+          ],
+          "expected": {
+            "rowCount": 2,
+            "firstRows": [
+              [
+                10250,
+                60,
+                56.4
+              ],
+              [
+                10252,
+                105,
+                56.4
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change the batch to end at 10251. Check both the average and which orders now qualify."
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "One benchmark row",
+          "md": "AVG without GROUP BY gives one batch average. CROSS JOIN attaches that single value to each detail row. If the benchmark query returned several rows, the same join would repeat each order once per benchmark row."
+        },
+        {
+          "type": "callout",
+          "variant": "atwork",
+          "title": "At work",
+          "md": "Define balances by rating and month once. Read that CTE for October and again for December to compare the two month-ends for each rating. Try **CTC3.1** in Credit Portfolio.",
+          "dataset": "credit",
+          "collapsed": true
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Predict, then write",
+      "minutes": 6,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "p-inner-ref",
+          "ask": "choice",
+          "question": "Orders 10248 and 10249 have 27 and 49 units. What is batch_avg for order 10249?",
+          "sql": [
+            "WITH order_units AS (",
+            "    SELECT OrderID, SUM(Quantity) AS units",
+            "    FROM dbo.[Order Details]",
+            "    WHERE OrderID IN (10248, 10249)",
+            "    GROUP BY OrderID",
+            ")",
+            "SELECT (",
+            "           SELECT AVG(CAST(units AS decimal(10, 2)))",
+            "           FROM order_units",
+            "       ) AS batch_avg",
+            "FROM order_units",
+            "WHERE OrderID = 10249;"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "batch_avg"
+          },
+          "choices": [
+            {
+              "text": "27",
+              "value": 27,
+              "correct": false,
+              "why": "The benchmark includes both orders."
+            },
+            {
+              "text": "38",
+              "value": 38,
+              "correct": true
+            },
+            {
+              "text": "49",
+              "value": 49,
+              "correct": false,
+              "why": "The outer query displays order 10249. The inner query still averages both order totals."
+            }
+          ],
+          "explain": "The outer filter chooses a display row. The two CTE rows still contribute to the benchmark.",
+          "concepts": [
+            "cte",
+            "subquery"
+          ],
+          "warmup": true
+        },
+        {
+          "type": "write",
+          "id": "w-two-references",
+          "prompt": "For orders 10253 through 10257, return OrderID and units for orders with more units than the batch average per order. Define the per-order quantities once and reuse them in the comparison. Sort by OrderID.",
+          "solution": [
+            "WITH order_units AS (",
+            "    SELECT OrderID, SUM(Quantity) AS units",
+            "    FROM dbo.[Order Details]",
+            "    WHERE OrderID BETWEEN 10253 AND 10257",
+            "    GROUP BY OrderID",
+            ")",
+            "SELECT OrderID, units",
+            "FROM order_units",
+            "WHERE units > (",
+            "    SELECT AVG(CAST(units AS decimal(10, 2)))",
+            "    FROM order_units",
+            ")",
+            "ORDER BY OrderID;"
+          ],
+          "expected": {
+            "rowCount": 2,
+            "firstRows": [
+              [
+                10253,
+                102
+              ],
+              [
+                10255,
+                110
+              ]
+            ]
+          },
+          "explain": "Two orders beat the batch average of 68.4 units.",
+          "concepts": [
+            "cte",
+            "subquery"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 6,
+      "blocks": [
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "CT3.1",
+            "CT3.2"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-reuse",
+          "ask": "choice",
+          "question": "The batch contains orders with 27, 49 and 60 units. What number of orders have more units than the batch minimum?",
+          "sql": [
+            "WITH order_units AS (",
+            "    SELECT OrderID, SUM(Quantity) AS units",
+            "    FROM dbo.[Order Details]",
+            "    WHERE OrderID BETWEEN 10248 AND 10250",
+            "    GROUP BY OrderID",
+            ")",
+            "SELECT COUNT(*) AS report_orders",
+            "FROM order_units",
+            "WHERE units > (SELECT MIN(units) FROM order_units);"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "report_orders"
+          },
+          "choices": [
+            {
+              "text": "1",
+              "value": 1,
+              "correct": false,
+              "why": "There is one minimum value, and both other orders exceed it."
+            },
+            {
+              "text": "2",
+              "value": 2,
+              "correct": true
+            },
+            {
+              "text": "3",
+              "value": 3,
+              "correct": false,
+              "why": "The order at the minimum fails the strict comparison."
+            }
+          ],
+          "explain": "One reference finds the minimum of 27. The other supplies the three order totals for comparison.",
+          "concepts": [
+            "cte"
+          ],
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "One statement can refer to the same CTE more than once.",
+            "A filter on one reference can leave the rows in another reference available for a benchmark.",
+            "Use a temporary table in SQL Server when you need stored rows across statements in the session."
+          ],
+          "cheatsheet": [
+            "SELECT OrderID, units",
+            "FROM order_units",
+            "WHERE units > (",
+            "    SELECT AVG(CAST(units AS decimal(10, 2)))",
+            "    FROM order_units",
+            ");"
+          ],
+          "next": "cte-04-rank-and-filter"
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "Codex"
+  }
+}

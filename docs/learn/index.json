@@ -422,6 +422,101 @@
     }
    ],
    "module": "correlated-subqueries"
+  },
+  {
+   "id": "ctes",
+   "course": "manip",
+   "title": "CTEs (WITH)",
+   "summary": "Build a report in named steps. Summarise, rank and filter, then decide when a temporary table makes sense.",
+   "minutes": 84,
+   "dataset": "northwind",
+   "exercises": "cte_exercises.json",
+   "creditExercises": "cte_credit_exercises.json",
+   "lessons": [
+    "cte-01-one-named-result.json",
+    "cte-02-chain-steps.json",
+    "cte-03-reuse-a-result.json",
+    "cte-04-rank-and-filter.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "cte-01-one-named-result",
+     "title": "Name a query step with WITH",
+     "summary": "Give an intermediate result a name and read it in the statement that follows.",
+     "minutes": 21,
+     "practice": [
+      "CT1.1",
+      "CT1.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    },
+    {
+     "id": "cte-02-chain-steps",
+     "title": "Chain named query steps",
+     "summary": "Build a report in stages so that each CTE can use the result of an earlier one.",
+     "minutes": 21,
+     "practice": [
+      "CT2.1",
+      "CT2.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    },
+    {
+     "id": "cte-03-reuse-a-result",
+     "title": "Use one CTE in two places",
+     "summary": "Reuse the same reporting population for both order detail and its comparison benchmark.",
+     "minutes": 21,
+     "practice": [
+      "CT3.1",
+      "CT3.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    },
+    {
+     "id": "cte-04-rank-and-filter",
+     "title": "Aggregate, rank, then filter a report",
+     "summary": "Use staged CTEs to rank the largest orders within each shipping country.",
+     "minutes": 21,
+     "practice": [
+      "CT4.1",
+      "CT4.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    }
+   ],
+   "module": "ctes"
   }
  ],
  "path": {
@@ -503,8 +598,9 @@
    {
     "id": "ctes",
     "title": "CTEs",
-    "kind": "practice",
+    "kind": "learn",
     "course": "manip",
+    "topic": "ctes",
     "ids": [
      "5.1",
      "5.5",
@@ -512,8 +608,7 @@
      "J6",
      "J8",
      "J9"
-    ],
-    "why": "Name a step with WITH, then build on it."
+    ]
    },
    {
     "id": "window-functions",

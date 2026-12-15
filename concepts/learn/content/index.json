@@ -65,6 +65,22 @@
         "corr-03-join-rewrite.json",
         "corr-04-window-rewrite.json"
       ]
+    },
+    {
+      "id": "ctes",
+      "course": "manip",
+      "title": "CTEs (WITH)",
+      "summary": "Build a report in named steps. Summarise, rank and filter, then decide when a temporary table makes sense.",
+      "minutes": 84,
+      "dataset": "northwind",
+      "exercises": "cte_exercises.json",
+      "creditExercises": "cte_credit_exercises.json",
+      "lessons": [
+        "cte-01-one-named-result.json",
+        "cte-02-chain-steps.json",
+        "cte-03-reuse-a-result.json",
+        "cte-04-rank-and-filter.json"
+      ]
     }
   ]
 }

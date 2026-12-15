@@ -1,0 +1,218 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "northwind",
+  "module": {
+    "id": "ctes",
+    "title": "CTEs (WITH)",
+    "course": "manip"
+  },
+  "lessons": [
+    {
+      "id": "CT1",
+      "module": "ctes",
+      "title": "One CTE",
+      "notes": "WITH gives a query result a name for the statement that follows. A derived table puts the same query inside FROM. In SQL Server, a temporary table has its own lifecycle and can be indexed."
+    },
+    {
+      "id": "CT2",
+      "module": "ctes",
+      "title": "Chaining CTEs",
+      "notes": "Use a single WITH and separate the CTE definitions with commas. A later CTE can read an earlier one."
+    },
+    {
+      "id": "CT3",
+      "module": "ctes",
+      "title": "Using a CTE twice",
+      "notes": "A statement can refer to a CTE in two places and give each reference a different alias. SQL Server can expand the definition at each reference."
+    },
+    {
+      "id": "CT4",
+      "module": "ctes",
+      "title": "Aggregate, rank, and filter",
+      "notes": "Build one row per thing you want to rank. Rank those rows in the next step, then apply the cutoff to the ranks."
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "CT1",
+      "id": "CT1.1",
+      "prompt": "For orders placed in the first quarter of 1997, use one CTE to count orders by EmployeeID. Return EmployeeID and order_count for employees with at least 10 orders. Sort by order_count from highest to lowest, then EmployeeID.",
+      "hint": "",
+      "check": "4 rows. EmployeeIDs 3, 8, 4, and 1 appear in that order with 19, 19, 18, and 10 orders.",
+      "note": "The CTE and the derived table expose the same employee totals to the outer query. Here the difference is where you name the totals.",
+      "queries": [
+        {
+          "label": "CTE",
+          "tsql": "WITH employee_orders AS (\n    SELECT EmployeeID, COUNT(*) AS order_count\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1997-04-01'\n    GROUP BY EmployeeID\n)\nSELECT EmployeeID, order_count\nFROM employee_orders\nWHERE order_count >= 10\nORDER BY order_count DESC, EmployeeID;"
+        },
+        {
+          "label": "Derived table",
+          "tsql": "SELECT EmployeeID, order_count\nFROM (\n    SELECT EmployeeID, COUNT(*) AS order_count\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1997-04-01'\n    GROUP BY EmployeeID\n) AS employee_orders\nWHERE order_count >= 10\nORDER BY order_count DESC, EmployeeID;"
+        }
+      ],
+      "short": "Employees with ten or more orders",
+      "concepts": [
+        "cte",
+        "group-by",
+        "filter"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "CT1",
+      "id": "CT1.2",
+      "prompt": "For orders shipped to Austria, use one CTE to calculate the number of days from OrderDate to ShippedDate. Return OrderID, OrderDate, ShippedDate, and days_to_ship for orders that took more than 10 days to ship. Leave out unshipped orders. Sort by days_to_ship from longest to shortest, then OrderID.",
+      "hint": "",
+      "check": "7 rows. Order 10427 took 35 days, the longest. Orders 10353 and 10489 each took 12 days and appear in that order.",
+      "note": "Naming the day calculation lets the outer query use that same value in its output, filter, and sort.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH shipments AS (\n    SELECT OrderID,\n           OrderDate,\n           ShippedDate,\n           DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship\n    FROM dbo.Orders\n    WHERE ShipCountry = 'Austria'\n      AND ShippedDate IS NOT NULL\n)\nSELECT OrderID, OrderDate, ShippedDate, days_to_ship\nFROM shipments\nWHERE days_to_ship > 10\nORDER BY days_to_ship DESC, OrderID;"
+        }
+      ],
+      "short": "Slow shipments to Austria",
+      "concepts": [
+        "cte",
+        "dates",
+        "filter"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "CT2",
+      "id": "CT2.1",
+      "prompt": "For orders placed in January 1997, use chained CTEs to total net sales per order and then per customer. Net sales are UnitPrice × Quantity × (1 − Discount) summed across order details. Return CustomerID, order_count (orders with details), and net_sales rounded to 2 decimals. Keep customers with more than $2,500 in net sales before rounding. Sort by unrounded customer sales from highest to lowest, then CustomerID.",
+      "hint": "",
+      "check": "6 rows. SIMOB leads with 11,188.40 from one order. ERNSH has 8,467.72 from three orders.",
+      "note": "The first CTE has one row per order. The second can count those rows to report the number of orders per customer.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH order_sales AS (\n    SELECT o.CustomerID,\n           o.OrderID,\n           SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS net_sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS od\n        ON od.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-01-01'\n      AND o.OrderDate < '1997-02-01'\n    GROUP BY o.CustomerID, o.OrderID\n),\ncustomer_sales AS (\n    SELECT CustomerID,\n           COUNT(*) AS order_count,\n           SUM(net_sales) AS customer_total\n    FROM order_sales\n    GROUP BY CustomerID\n)\nSELECT CustomerID,\n       order_count,\n       ROUND(customer_total, 2) AS net_sales\nFROM customer_sales\nWHERE customer_total > 2500\nORDER BY customer_total DESC, CustomerID;"
+        }
+      ],
+      "short": "January customer sales",
+      "concepts": [
+        "cte",
+        "group-by",
+        "join",
+        "dates"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "CT2",
+      "id": "CT2.2",
+      "prompt": "For orders placed in January through March 1997, build a freight report using chained CTEs. Return order_month (the month number), ShipVia, carrier_freight, month_freight, and pct_of_month. Compare the carrier’s freight with the total freight across all carriers in the same month. Calculate the percent from unrounded totals and show NULL if the month’s freight is zero. Round both freight totals to 2 decimals and the percent to 1 decimal. Sort by order_month, then ShipVia.",
+      "hint": "",
+      "check": "9 rows. January freight totals 2,238.98. Carrier 1 accounts for 1,005.11, or 44.9% of January’s total.",
+      "note": "The carrier totals are grouped by month and carrier. Summing just those totals by month gives one benchmark per month to attach to each carrier row.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH freight_by_carrier AS (\n    SELECT MONTH(OrderDate) AS order_month,\n           ShipVia,\n           SUM(Freight) AS carrier_total\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1997-04-01'\n    GROUP BY MONTH(OrderDate), ShipVia\n),\nfreight_by_month AS (\n    SELECT order_month, SUM(carrier_total) AS month_total\n    FROM freight_by_carrier\n    GROUP BY order_month\n)\nSELECT c.order_month,\n       c.ShipVia,\n       ROUND(c.carrier_total, 2) AS carrier_freight,\n       ROUND(m.month_total, 2) AS month_freight,\n       ROUND(100.0 * c.carrier_total / NULLIF(m.month_total, 0), 1) AS pct_of_month\nFROM freight_by_carrier AS c\nINNER JOIN freight_by_month AS m\n    ON m.order_month = c.order_month\nORDER BY c.order_month, c.ShipVia;"
+        }
+      ],
+      "short": "Carrier freight share by month",
+      "concepts": [
+        "cte",
+        "group-by",
+        "join",
+        "dates",
+        "safe-divide"
+      ],
+      "difficulty": 3
+    },
+    {
+      "lesson": "CT3",
+      "id": "CT3.1",
+      "prompt": "For carriers that handled orders in both July and August 1997, return ShipVia, july_freight, august_freight, and freight_change (August minus July). Use one CTE that totals freight by month and carrier, and refer to it twice in the final query. Round the three amounts to 2 decimals after calculating the change. Sort by ShipVia.",
+      "hint": "",
+      "check": "3 rows. Carrier 2 drops from 1,412.22 in July to 626.29 in August, a change of −785.93. Carrier 3 rises by 1,353.81.",
+      "note": "Each reference uses the same monthly summary. The month filters decide which row is on the July side and which is on the August side.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH monthly_freight AS (\n    SELECT MONTH(OrderDate) AS order_month,\n           ShipVia,\n           SUM(Freight) AS freight_total\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-07-01'\n      AND OrderDate < '1997-09-01'\n    GROUP BY MONTH(OrderDate), ShipVia\n)\nSELECT july.ShipVia,\n       ROUND(july.freight_total, 2) AS july_freight,\n       ROUND(august.freight_total, 2) AS august_freight,\n       ROUND(august.freight_total - july.freight_total, 2) AS freight_change\nFROM monthly_freight AS july\nINNER JOIN monthly_freight AS august\n    ON august.ShipVia = july.ShipVia\nWHERE july.order_month = 7\n  AND august.order_month = 8\nORDER BY july.ShipVia;"
+        }
+      ],
+      "short": "Compare freight in July and August",
+      "concepts": [
+        "cte",
+        "group-by",
+        "join",
+        "dates"
+      ],
+      "difficulty": 3
+    },
+    {
+      "lesson": "CT3",
+      "id": "CT3.2",
+      "prompt": "For orders placed in 1997, report countries with at least 3 late shipments. An order counts as late when ShippedDate is after RequiredDate. Return ShipCountry, late_orders, and pct_of_all_late, the country’s share of late shipments across all destinations, rounded to 1 decimal. Use a CTE with one row per country and refer to it twice to get the country counts and the overall benchmark. Sort by late_orders from most to fewest, then ShipCountry.",
+      "hint": "",
+      "check": "4 rows. Germany, UK, and USA each have 4 late orders at 18.2% apiece. Brazil has 3 late orders at 13.6%. The full count is 22.",
+      "note": "Compute the total from all country rows. The display cutoff belongs on the country rows in the final report, so smaller countries still count toward the benchmark.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH country_late AS (\n    SELECT ShipCountry,\n           SUM(CASE WHEN ShippedDate > RequiredDate THEN 1 ELSE 0 END) AS late_orders\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1998-01-01'\n    GROUP BY ShipCountry\n)\nSELECT c.ShipCountry,\n       c.late_orders,\n       ROUND(100.0 * c.late_orders / NULLIF(t.all_late, 0), 1) AS pct_of_all_late\nFROM country_late AS c\nCROSS JOIN (\n    SELECT SUM(late_orders) AS all_late\n    FROM country_late\n) AS t\nWHERE c.late_orders >= 3\nORDER BY c.late_orders DESC, c.ShipCountry;"
+        }
+      ],
+      "short": "Country share of late shipments",
+      "concepts": [
+        "cte",
+        "conditional-agg",
+        "group-by",
+        "safe-divide"
+      ],
+      "difficulty": 3
+    },
+    {
+      "lesson": "CT4",
+      "id": "CT4.1",
+      "prompt": "For orders to France and Germany placed in October through December 1997, find the two customers with the highest net sales in each ShipCountry. Net sales are UnitPrice × Quantity × (1 − Discount) summed across order details. Build the report using chained CTEs. Rank by unrounded net sales, break ties by CustomerID, and return ShipCountry, CustomerID, net_sales rounded to 2 decimals, and customer_rank (1 is highest). Sort by ShipCountry, then customer_rank.",
+      "hint": "",
+      "check": "4 rows. FOLIG leads France at 4,303.00, and QUICK leads Germany at 22,690.58. BONAP and KOENE take second place in their destinations.",
+      "note": "One row per destination and customer is the input to the rank. The final filter keeps the top two rows from each destination.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH customer_sales AS (\n    SELECT o.ShipCountry,\n           o.CustomerID,\n           SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS od\n        ON od.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-10-01'\n      AND o.OrderDate < '1998-01-01'\n      AND o.ShipCountry IN ('France', 'Germany')\n    GROUP BY o.ShipCountry, o.CustomerID\n),\nranked AS (\n    SELECT ShipCountry,\n           CustomerID,\n           sales,\n           ROW_NUMBER() OVER (\n               PARTITION BY ShipCountry\n               ORDER BY sales DESC, CustomerID\n           ) AS customer_rank\n    FROM customer_sales\n)\nSELECT ShipCountry,\n       CustomerID,\n       ROUND(sales, 2) AS net_sales,\n       customer_rank\nFROM ranked\nWHERE customer_rank <= 2\nORDER BY ShipCountry, customer_rank;"
+        }
+      ],
+      "short": "Top customer sales by destination",
+      "concepts": [
+        "cte",
+        "row-number",
+        "partition-by",
+        "group-by",
+        "dates"
+      ],
+      "difficulty": 4
+    },
+    {
+      "lesson": "CT4",
+      "id": "CT4.2",
+      "prompt": "For orders placed in 1997, find each carrier’s two busiest month ranks based on number of orders. Months with the same count share a rank, and the next distinct count gets the next consecutive rank. Use chained CTEs. Return ShipVia, order_month (the month number), order_count, and month_rank (1 is busiest). Sort by ShipVia, month_rank, then order_month.",
+      "hint": "",
+      "check": "7 rows. Carrier 1 has rank 1 in December with 16 orders. January and September share rank 2 at 14 orders each.",
+      "note": "DENSE_RANK gives the same position to months with equal counts and keeps the ranks consecutive. More than two months can qualify for a carrier.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH carrier_months AS (\n    SELECT ShipVia,\n           MONTH(OrderDate) AS order_month,\n           COUNT(*) AS order_count\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1998-01-01'\n    GROUP BY ShipVia, MONTH(OrderDate)\n),\nranked AS (\n    SELECT ShipVia,\n           order_month,\n           order_count,\n           DENSE_RANK() OVER (\n               PARTITION BY ShipVia\n               ORDER BY order_count DESC\n           ) AS month_rank\n    FROM carrier_months\n)\nSELECT ShipVia, order_month, order_count, month_rank\nFROM ranked\nWHERE month_rank <= 2\nORDER BY ShipVia, month_rank, order_month;"
+        }
+      ],
+      "short": "Busiest shipping months by carrier",
+      "concepts": [
+        "cte",
+        "dense-rank",
+        "partition-by",
+        "group-by",
+        "dates"
+      ],
+      "difficulty": 4
+    }
+  ]
+}

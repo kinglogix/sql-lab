@@ -70,10 +70,12 @@ async def main():
         check(await pg.locator('.pmap .skyspot .sky').count() == 1, 'Sky marks the current stop')
         check(await nohscroll(pg, '#pathv'), 'path: no horizontal scroll')
         await shot(pg, 'path_day_1440')
-        await pg.locator('.pgrid > .topic').get_by_role('button', name='More practice · 6 questions').click()
-        await pg.wait_for_selector('#main .qcard')
-        check(await pg.text_content('#qid') == 'D1', 'Subqueries still links to the original practice set')
-        await goto(pg, 'path')
+        for stop, first in [('subqueries', 'D1'), ('ctes', '5.1')]:
+            await pg.click(f".stop[data-stop='{stop}']")
+            await pg.locator('.pgrid > .topic').get_by_role('button', name='More practice · 6 questions').click()
+            await pg.wait_for_selector('#main .qcard')
+            check(await pg.text_content('#qid') == first, f'{stop} still links to the original practice set')
+            await goto(pg, 'path')
         # A course can have several topics. Each panel needs its own practice bank.
         for topic in json.loads((ROOT / 'site/learn/index.json').read_text())['topics']:
             if topic['course'] != 'manip':
