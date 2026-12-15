@@ -414,6 +414,17 @@ li.CodeMirror-hint-active {
 .cm-s-default .cm-variable-2{color:var(--fg)}
 .cm-s-default .cm-bracket{color:var(--muted)}
 .editor-wrap div.CodeMirror span.CodeMirror-matchingbracket{color:var(--pinktext);background:var(--badbg)}
+/* run this part (bracket outline) + alias tracking + what's different */
+.edscope-tag{display:inline-flex;align-items:center;gap:8px}
+.edscope-run{pointer-events:auto;font:600 11px/1 var(--sans);color:var(--onprimary);background:var(--sky);border:0;border-radius:999px;padding:4px 9px;cursor:pointer}
+.ed-aliasdef{background:color-mix(in srgb,var(--sky) 24%,transparent);border-radius:3px;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--sky) 55%,transparent)}
+.ed-aliasuse{background:color-mix(in srgb,var(--sky) 13%,transparent);border-bottom:1.5px dashed var(--sky)}
+.edalias-tag{position:absolute;z-index:5;pointer-events:none;font:500 11px/1.2 var(--sans);white-space:nowrap;padding:2px 8px;border-radius:999px;background:var(--card);color:var(--sky);border:1.5px solid currentColor}
+.whatdiff{border:1.5px dashed var(--line);border-radius:12px;padding:10px 14px;margin:0 0 12px;background:var(--card)}
+.whatdiff p{margin:6px 0;font:14px/1.45 var(--sans);color:var(--fg)}
+.whatdiff .wdk{font-weight:600;margin-top:10px}
+.whatdiff .wdh b{font:600 14px var(--sans);color:var(--pinktext)}
+.gridwrap.mini{overflow-x:auto;max-width:100%} table.grid.mini td,table.grid.mini th{font-size:12.5px;padding:4px 8px}
 /* first-run name ask on Home */
 .hname{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 14px;font:15px/1.3 var(--sans);color:var(--muted)}
 .hname input,.setname input{font:15px var(--sans);padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);min-width:0;width:min(220px,100%)}
@@ -1342,11 +1353,31 @@ function syncSolLock(){ const t = $('#solTab'), lk = !solUnlocked(exById(curId))
 function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (wu) wu.peek[wu.i] = true; syncSolLock(); setPane('solution'); }
 const plural = (n, w) => `${n.toLocaleString()} ${w}${n===1?'':'s'}`;
 function expMeta(e){ if (!e || isConcept(e)) return null; const ok = expected(e).filter(r => !r.error); const x = ok.find(r => r.columns.length); return x ? {rows:x.rows.length, cols:x.columns.length} : ok.length ? {rows:0, cols:0} : null; }
+// "What's different" after a failed Check: counts and a few missing / extra rows (the expected rows are already
+// visible in Expected output, so this never reveals the solution query).
+function diffEl(x){
+  const d = x.d; const card = el('div',{class:'whatdiff',role:'note'});
+  card.append(el('div',{class:'wdh'}, el('b',{text:"What's different"})));
+  const line = t => card.append(el('p',{text:t}));
+  if (d.gotCols !== d.expCols) line(`You return ${plural(d.gotCols,'column')}; the expected result has ${plural(d.expCols,'column')}.`);
+  else line(`Rows: yours ${d.gotRows.toLocaleString()} · expected ${d.expRows.toLocaleString()}.`);
+  const mini = (cols, rows) => { const t = el('table',{class:'grid mini'}); const hr = el('tr'); cols.forEach(c => hr.append(el('th',{text:c}))); t.append(el('thead',{},hr));
+    const tb = el('tbody'); rows.forEach(r => { const tr = el('tr'); r.forEach(v => tr.append(el('td',{text: v == null ? 'NULL' : String(v)}))); tb.append(tr); }); t.append(tb); return el('div',{class:'gridwrap mini'}, t); };
+  if (d.compared) {
+    if (d.missingCount) { card.append(el('p',{class:'wdk',text:`Missing from yours: ${plural(d.missingCount,'row')}` + (d.missingCount > d.missing.length ? ` (first ${d.missing.length})` : '')})); card.append(mini(d.expColumns, d.missing)); }
+    if (d.extraCount) { card.append(el('p',{class:'wdk',text:`Extra in yours: ${plural(d.extraCount,'row')}` + (d.extraCount > d.extra.length ? ` (first ${d.extra.length})` : '')})); card.append(mini(x.cols, d.extra)); }
+    if (d.missingCount && d.extraCount && d.gotRows === d.expRows) line('Same number of rows, so some values differ: check a calculation, rounding, or which column you picked.');
+    else if (d.missingCount && !d.extraCount) line('Every row you return is right; some are missing. Is a filter or a JOIN too strict?');
+    else if (d.extraCount && !d.missingCount) line('Every expected row is there, plus extras. Is a filter missing, or a JOIN duplicating rows?');
+  } else if (d.gotCols !== d.expCols) line('Match the columns first (see the Return line in the question), then Check again.');
+  return card;
+}
 function setPane(p){
   pane = p; document.querySelectorAll('.seg .tab').forEach(b => b.classList.toggle('on', b.dataset.pane===p));
   const box = $('#pane'); box.textContent=''; $('#rmeta').textContent='';
   const e = exById(curId);
   if (p==='yours') {
+    if (lastDiff && lastDiff.id === curId && lastRun) box.append(diffEl(lastDiff));
     if (lastRun && !lastRun.columns.length && lastRunSel) { $('#rmeta').textContent = '0 rows' + (runMeta ? ' · ' + runMeta : ''); box.append(el('div',{class:'empty',text:'The query ran but returned no rows. Check your WHERE / JOIN conditions.'})); }
     else if (lastRun) box.append(gridEl(lastRun, 300, {metaTo: $('#rmeta'), extra: runMeta})); else box.append(el('div',{class:'empty',text: lastErr ? 'No result: the query stopped with an error (see above).' : 'Run your query to see its result here.'}));
     const x = expMeta(e);
@@ -1382,31 +1413,37 @@ function hintFor(msg){
   if (m.includes('syntax error')) return '\nTip: look for a missing comma, a stray comma before FROM, or an unclosed parenthesis.';
   return '';
 }
-function runSQL(){
-  saveDraft(); const text = getSQL(); skyBubbleHide(); roamRecall();
+/* Run: the whole query, or only the highlighted text, or a part sent by the bracket outline ("run this part").
+   Check always runs the whole query. */
+let lastDiff = null;
+function selectedSQL(){ return cm && cm.somethingSelected() ? cm.getSelection() : ''; }
+function runSQL(opts = {}){
+  saveDraft(); const sel = opts.part || opts.whole ? '' : selectedSQL(); const isPart = !!(opts.part || sel.trim());
+  const text = opts.part || (sel.trim() ? sel : getSQL()); skyBubbleHide(); roamRecall(); lastDiff = null;
   if (!text.replace(/--.*$/gm,'').trim()) { setStatus('info','Write a query first.'); return null; }
   try {
     const t0 = performance.now(); const r = NWEngine.run(db, text); const ms = Math.round(performance.now()-t0);
     lastRun = r; lastErr = null; lastRunSel = /^\s*(select|with)\b/i.test(text.replace(/--.*$/gm,'').split(';').filter(x => x.trim()).pop() || '');
-    runMeta = `${ms} ms` + (r.notes.length ? ' · ' + r.notes.join(' ') : ''); setStatus('', '');
+    runMeta = (isPart ? 'Selected part · ' : '') + `${ms} ms` + (r.notes.length ? ' · ' + r.notes.join(' ') : ''); setStatus('', '');
     markActive(); setPane('yours'); if (phone()) requestAnimationFrame(() => $('.results').scrollIntoView({block:'nearest'})); skyActivity(); return r;
   } catch (err) {
     lastErr = err.message; lastRun = null;
-    setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
+    setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (isPart && /no such column|no such table/i.test(err.message) ? '\nThis part uses a name from the outer query (for example a correlated alias), so it can\'t run on its own. Try running the whole query.' : '') + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
     markActive(); setPane('yours'); skyActivity(); skyReact('err'); return null;
   }
 }
 function checkSQL(){
-  const r = runSQL(); if (!r) return;
+  const r = runSQL({whole: true}); if (!r) return;
   const e = exById(curId); const exps = expected(e).filter(x => !x.error);
   checked[e.id] = (checked[e.id]||0) + 1; dset('checked', checked); if (wu) wu.checked[wu.i] = true; syncSolLock();
   let best = null;
-  for (const x of exps) { const c = NWEngine.compare(r, x); if (c.pass) { best = c; break; } if (!best) best = c; }
+  let bestX = null;
+  for (const x of exps) { const c = NWEngine.compare(r, x); if (c.pass) { best = c; bestX = x; break; } if (!best) { best = c; bestX = x; } }
   if (best && best.pass) { progress[e.id] = 'done';
     if (wu) { const r = wuPass(); wuStatus(r, 'Correct from memory.'); }
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     skyReact('pass'); }
-  else { if (progress[e.id] !== 'done') progress[e.id] = 'tried'; setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' Open Expected output to compare.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
+  else { if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' See What\'s different below, or open Expected output.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
   dset('progress', progress); renderRail(); updateDoneBtn(e); syncSolLock();
 }
 
@@ -1877,7 +1914,8 @@ function setupEditor(){
         'Tab': ed => { if (ed.somethingSelected()) ed.indentSelection('add'); else ed.replaceSelection('    '); },
         'Shift-Tab': ed => ed.indentSelection('subtract')
       }});
-    if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), onFormat: () => formatSQL(), suggest: ed => sqlHint(ed) || idleNames(ed), suggestOn: () => edHelp() !== 'strict', inline: () => true, card: () => document.querySelector('.editor-wrap'), onRun: () => runSQL(), onLayout: () => fitEditor() });
+    if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), onFormat: () => formatSQL(), suggest: ed => sqlHint(ed) || idleNames(ed), suggestOn: () => edHelp() !== 'strict', inline: () => true, card: () => document.querySelector('.editor-wrap'), onRun: () => runSQL(), onLayout: () => fitEditor(), onRunPart: text => runSQL({part: text}) });
+    cm.on('cursorActivity', () => { const rb = $('#runBtn'); if (rb) { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; if (rb.textContent !== t) rb.textContent = t; } });
     if (edkit) { cm.getWrapperElement().after(edkit.bar); edkit.refresh(); } // docked under the code (flick up into it); the editor shortens while typing so the bar stays above the keyboard
     cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (edkit && edkit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
@@ -2630,7 +2668,7 @@ window.__sqlLabSky = { get zone(){ return skyS.zone; }, get spots(){ return skyS
 
 /* ---------- wiring ---------- */
 function wire(){
-  $('#runBtn').onclick = runSQL; $('#checkBtn').onclick = checkSQL;
+  $('#runBtn').onclick = () => runSQL(); $('#checkBtn').onclick = () => checkSQL();
   $('#fmtBtn').onclick = () => formatSQL();
   $('#resetBtn').onclick = () => { const e = exById(curId); setSQL(wu ? '' : starter(e)); saveDraft(); };
   $('#hintBtn').onclick = () => { const e = exById(curId); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };

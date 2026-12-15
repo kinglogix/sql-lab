@@ -146,6 +146,26 @@
     return { pass: false, why: 'Same shape, but some values differ. Compare a few rows with the expected output.' };
   }
 
+  // What's different between a learner result and the expected one: counts, plus a few rows that are missing / extra.
+  // Rows are matched as whole rows (order ignored, numbers within a cent). Only for showing; compare() decides pass/fail.
+  function diff(got, exp, limit) {
+    limit = limit || 3;
+    const out = { gotRows: got.rows.length, expRows: exp.rows.length, gotCols: got.columns.length, expCols: exp.columns.length,
+                  expColumns: exp.columns.slice(), missing: [], extra: [], missingCount: 0, extraCount: 0, compared: false };
+    if (got.columns.length !== exp.columns.length || got.rows.length > 5000 || exp.rows.length > 5000) return out;
+    out.compared = true;
+    const byKey = new Map();
+    got.rows.forEach((r, i) => { const k = r.map(coarse).join('\u241f'); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(i); });
+    const used = new Set();
+    for (const r of exp.rows) {
+      const k = r.map(coarse).join('\u241f'); const cands = byKey.get(k) || []; let hit = -1;
+      for (const i of cands) if (!used.has(i) && r.every((v, j) => close(v, got.rows[i][j]))) { hit = i; break; }
+      if (hit < 0) { out.missingCount++; if (out.missing.length < limit) out.missing.push(r); } else used.add(hit);
+    }
+    got.rows.forEach((r, i) => { if (!used.has(i)) { out.extraCount++; if (out.extra.length < limit) out.extra.push(r); } });
+    return out;
+  }
+
   function load(SQL, data) {
     const db = new SQL.Database();
     registerFunctions(db);
@@ -160,7 +180,7 @@
     return db;
   }
 
-  const api = { translate, run, compare, load, registerFunctions };
+  const api = { translate, run, compare, diff, load, registerFunctions };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NWEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

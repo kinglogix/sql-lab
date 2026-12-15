@@ -419,10 +419,36 @@ function attach(cm, o){
     if (!mm || !mm.match || !mm.to) return null;
     return {open, close: mm.to, cte: true};
   }
+  // ---- alias tracking: cursor on an alias -> its definition and every use marked ----
+  let aliasMarks = [];
+  const aliasTag = doc.createElement('div'); aliasTag.className = 'edalias-tag'; aliasTag.style.display = 'none'; aliasTag.setAttribute('role', 'status'); space.append(aliasTag);
+  function clearAlias(){ aliasMarks.forEach(m => m.clear()); aliasMarks = []; aliasTag.style.display = 'none'; }
+  function drawAlias(){
+    clearAlias(); if (!opt('outline') || cm.somethingSelected()) return;
+    const cur = cm.getCursor(); const w = cm.findWordAt(cur); const word = cm.getRange(w.anchor, w.head);
+    if (!/^\w+$/.test(word)) return;
+    const tok = cm.getTokenAt(cur, true); if (tok && /string|comment/.test(tok.type || '')) return;
+    const text = cm.getValue(); const lw = word.toLowerCase();
+    const def = aliasDefs(text).find(d => d.alias.toLowerCase() === lw); if (!def) return;
+    const at = i => cm.posFromIndex(i);
+    aliasMarks.push(cm.markText(at(def.at), at(def.at + def.len), {className: 'ed-aliasdef'}));
+    let pos = 0;
+    for (const t of tokenize(text)) {
+      if (t.t === 'w' && t.v.toLowerCase() === lw && pos !== def.at && text[pos + t.v.length] === '.') aliasMarks.push(cm.markText(at(pos), at(pos + t.v.length), {className: 'ed-aliasuse'}));
+      pos += t.v.length;
+    }
+    aliasTag.textContent = def.alias + ' = ' + def.target; aliasTag.style.display = ''; aliasTag.style.visibility = 'hidden';
+    const base = space.getBoundingClientRect(); const end = at(def.at + def.len); const lineEnd = {line: end.line, ch: cm.getLine(end.line).length};
+    const c = cm.charCoords(lineEnd, 'window'); const W = space.clientWidth; let lx = c.right - base.left + 12; const ly = c.top - base.top + (c.bottom - c.top - aliasTag.offsetHeight) / 2;
+    if (lx + aliasTag.offsetWidth > W - 4) { const d0 = cm.charCoords(at(def.at), 'window'); lx = Math.max(4, d0.left - base.left); aliasTag.style.top = (d0.bottom - base.top + 2) + 'px'; }
+    else aliasTag.style.top = ly + 'px';
+    aliasTag.style.left = lx + 'px'; aliasTag.style.visibility = '';
+  }
   function draw(){
     raf = 0;
-    if (!opt('outline')) return hide();
-    const g = findGroup(); if (!g) return hide();
+    if (!opt('outline')) { clearAlias(); return hide(); }
+    const g = findGroup(); if (!g) { hide(); return drawAlias(); }
+    clearAlias();
     const text = cm.getValue(); const info = describeGroup(text, cm.indexFromPos(g.open));
     if (info.kind === 'fn' && g.open.line === g.close.line && g.close.ch - g.open.ch < 3) return hide(); // COUNT(*) and friends: nothing to show
     const base = space.getBoundingClientRect();
@@ -447,7 +473,18 @@ function attach(cm, o){
     const tints = ['t0', 't1', 't2', 't3']; svg.setAttribute('class', 'edscope ' + tints[info.depth % 4]); tag.className = 'edscope-tag ' + tints[info.depth % 4];
     svg.style.display = ''; svg.setAttribute('width', space.scrollWidth); svg.setAttribute('height', space.scrollHeight);
     const key = info.label + '@' + cm.indexFromPos(g.open);
-    if (shown !== key) tag.textContent = info.label; shown = key;
+    if (shown !== key) {
+      tag.textContent = ''; const lbl = doc.createElement('span'); lbl.textContent = info.label; tag.append(lbl);
+      if (info.sub && o.onRunPart) {
+        const rb = doc.createElement('button'); rb.type = 'button'; rb.className = 'edscope-run'; rb.tabIndex = -1; rb.textContent = '▶ run this part';
+        const from = {line: g.open.line, ch: g.open.ch + 1}, to = g.close;
+        rb.addEventListener('mousedown', e => e.preventDefault());
+        rb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
+        rb.addEventListener('click', e => { e.preventDefault(); o.onRunPart(cm.getRange(from, to), info); });
+        tag.append(rb);
+      }
+    }
+    shown = key;
     tag.style.display = ''; tag.style.visibility = 'hidden';
     const tw = tag.offsetWidth, W = space.clientWidth; const lastR = rows[rows.length - 1], firstR = rows[0];
     let lx = lastR.r + 12, ly = lastR.t + (lastR.b - lastR.t - tag.offsetHeight) / 2;
@@ -457,7 +494,7 @@ function attach(cm, o){
   }
   const schedule = () => { if (!raf) raf = (win.requestAnimationFrame || setTimeout)(draw); };
   cm.on('cursorActivity', schedule); cm.on('refresh', schedule); cm.on('changes', schedule); win.addEventListener('resize', schedule);
-  cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) hide(); }, 150));
+  cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) { hide(); clearAlias(); } }, 150));
   cm.on('focus', schedule);
 
 
@@ -495,7 +532,31 @@ function attach(cm, o){
   };
 }
 
-const api = {format, tokenize, describeGroup, cteDefs, KW, attach};
+// Table aliases: FROM/JOIN table [AS] alias, and (subquery) [AS] alias. Returns [{alias, target, at}] (at = index of the alias).
+const NOT_ALIAS = new Set(['on','where','join','left','right','inner','full','cross','outer','group','order','having','union','except','intersect','as','with','select','from','and','or','when','then','else','end','limit','top']);
+function aliasDefs(text){
+  const T = []; let pos = 0;
+  for (const t of tokenize(text)) { t.at = pos; pos += t.v.length; if (t.t !== 'ws' && t.t !== 'lc' && t.t !== 'bc') T.push(t); }
+  const defs = []; const L = t => t && t.t === 'w' ? t.v.toLowerCase() : '';
+  const isName = t => t && (t.t === 'w' || t.t === 'id') && !NOT_ALIAS.has(L(t)) && !KW.has(L(t));
+  for (let i = 0; i < T.length; i++) {
+    if (L(T[i]) === 'from' || L(T[i]) === 'join') {
+      let j = i + 1; if (!T[j] || T[j].t === '(') continue;
+      let target = T[j].v; while (T[j+1] && T[j+1].t === '.' && T[j+2]) { target = T[j+2].v; j += 2; }
+      let k = j + 1; if (L(T[k]) === 'as') k++;
+      if (isName(T[k])) defs.push({alias: T[k].v.replace(/^\[|\]$/g, ''), target: target.replace(/^\[|\]$/g, ''), at: T[k].at, len: T[k].v.length});
+    }
+    if (T[i].t === ')') {
+      let d = 0, o = -1; for (let j = i; j >= 0; j--) { if (T[j].t === ')') d++; else if (T[j].t === '(') { d--; if (!d) { o = j; break; } } }
+      if (o < 0 || !T[o+1] || !/^(select|with)$/.test(L(T[o+1]))) continue;
+      let k = i + 1; if (L(T[k]) === 'as') k++;
+      if (isName(T[k]) && !(T[k+1] && T[k+1].t === '(') && L(T[o-1]) !== 'as') defs.push({alias: T[k].v.replace(/^\[|\]$/g, ''), target: 'a subquery', at: T[k].at, len: T[k].v.length});
+    }
+  }
+  return defs;
+}
+
+const api = {format, tokenize, describeGroup, cteDefs, aliasDefs, KW, attach};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.EditorKit = Object.assign(window.EditorKit || {}, api);
 })(typeof window !== 'undefined' ? window : globalThis);
