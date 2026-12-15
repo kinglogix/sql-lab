@@ -13,7 +13,7 @@ async def main():
             pg=await b.new_page(viewport={'width':vw[0],'height':vw[1]})
             errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
-            await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_selector('.CodeMirror')
+            await pg.goto('http://localhost:8765/index.html#practice'); await pg.wait_for_selector('.CodeMirror')
             await pg.click('.CodeMirror-code'); await pg.keyboard.press('Control+End')
             await pg.keyboard.type('SELECT o.'); await pg.wait_for_timeout(200)
             print('alias before FROM:', await pg.locator('.CodeMirror-hint').count())
@@ -26,12 +26,20 @@ async def main():
             await pg.wait_for_timeout(150); print('o.Cust:', await pg.locator('.CodeMirror-hint').all_text_contents()); await pg.keyboard.press('Enter')
             await pg.keyboard.type(' = c.'); await pg.wait_for_timeout(150); print('c. count:', await pg.locator('.CodeMirror-hint').count()); await pg.keyboard.type('CustomerID'); await pg.keyboard.press('Escape')
             # go back to line with "SELECT o." and finish
-            await pg.keyboard.press('Control+Home'); await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('End')
+            # The starter comment can wrap on narrow screens. Use the SQL line itself.
+            await pg.evaluate("""() => {
+                const cm = document.querySelector('.CodeMirror').CodeMirror;
+                const line = cm.getValue().split('\\n').indexOf('SELECT o.');
+                cm.setCursor(line, cm.getLine(line).length);
+            }""")
             await pg.keyboard.type('Ship'); await pg.wait_for_timeout(150); print('o.Ship:', (await pg.locator('.CodeMirror-hint').all_text_contents())[:4])
             await pg.keyboard.press('Escape'); await pg.keyboard.type('Country, Coun'); await pg.wait_for_timeout(150); print('Coun:', await pg.locator('.CodeMirror-hint').all_text_contents())
-            await pg.keyboard.press('Escape')
+            await pg.locator('.CodeMirror-hint').first.wait_for()
+            await pg.keyboard.press('Enter')
             print('SQL:\n'+await pg.evaluate("document.querySelector('.CodeMirror').CodeMirror.getValue()"))
             await pg.keyboard.press('Control+Enter'); await pg.wait_for_timeout(200); print('status:', await pg.text_content('#status'))
+            assert 'Error:' not in await pg.text_content('#status')
+            assert await pg.locator('.results tbody tr').count() > 0
             print('similar btn text:', await pg.text_content('#similarBtn'), '| scrollW', await pg.evaluate('document.documentElement.scrollWidth'), errs)
             await pg.screenshot(path=f'test/ac_{vw[0]}.png')
         await b.close()

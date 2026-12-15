@@ -8,7 +8,7 @@ async def main():
         pg=await b.new_page(viewport={'width':1440,'height':900}); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
         await pg.add_init_script(FAKE)
-        await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(500)
+        await pg.goto('http://localhost:8765/index.html#practice'); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(500)
         # go to 1.4 (no hint)
         await pg.evaluate("[...document.querySelectorAll('.lesson>button')][0].click()")
         await pg.click('.exbtn >> nth=3'); await pg.wait_for_timeout(200)

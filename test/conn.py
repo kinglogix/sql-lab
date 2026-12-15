@@ -7,8 +7,8 @@ async def run(b, init, label, wait):
     pg=await b.new_page(viewport={'width':1300,'height':850}); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
     if init: await pg.add_init_script(init)
-    await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_selector('.CodeMirror')
-    await pg.click('#fab'); await pg.wait_for_timeout(300); print(label, 'at open:', (await pg.text_content('#tbody'))[:60])
+    await pg.goto('http://localhost:8765/index.html#practice'); await pg.wait_for_selector('.CodeMirror')
+    await pg.click('#tutorBtn'); await pg.wait_for_timeout(300); print(label, 'at open:', (await pg.text_content('#tbody'))[:60])
     await pg.wait_for_timeout(wait); print(label, 'later:', (await pg.text_content('#tbody'))[:80], '| similar visible', await pg.is_visible('#similarBtn'))
     if await pg.is_visible('#ask'):
         await pg.fill('#ask','hi'); await pg.click('#askBtn'); await pg.wait_for_timeout(500); print(label, 'reply:', (await pg.text_content('#chatlog'))[-120:])
