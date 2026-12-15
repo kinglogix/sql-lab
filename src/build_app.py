@@ -87,12 +87,14 @@ html = re.sub(r'^<meta charset="utf-8">\n<meta name="viewport"[^>]*>\n', '', htm
 # shareable: nobody's name or job baked in; the app asks on first open
 assert "const DEFAULT_NAME = 'Kennis', OWNER_PROFILE = true;" in html
 html = html.replace("const DEFAULT_NAME = 'Kennis', OWNER_PROFILE = true;", "const DEFAULT_NAME = '', OWNER_PROFILE = false;")
+assert 'const STANDALONE = false;' in html
+html = html.replace('const STANDALONE = false;', 'const STANDALONE = true;')
 html = re.sub(r"'The learner is Kennis, [^']*'", "''", html)
 assert 'Kennis' not in html, 'personal details left in the shareable app'
 html = head + html
 html = html.replace('</body>', '') if '</body>' in html else html
 html += ("\n<script>/* offline + installable */\n"
-         "if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));\n"
+         "if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { window.__swReg = r; dispatchEvent(new Event('sqllab-sw')); }).catch(() => {}));\n"
          "</script>\n")
 if 'cdn.jsdelivr' in html or 'fonts.googleapis' in html: raise SystemExit('still loading something from the internet')
 (out / 'index.html').write_text(html)
@@ -102,10 +104,11 @@ files = sorted(str(p.relative_to(out)).replace('\\', '/') for p in out.rglob('*'
 h = hashlib.sha1()
 for f in files: h.update(f.encode()); h.update((out / f).read_bytes())
 ver = h.hexdigest()[:10]  # changes whenever any file changes, so installed apps update
-sw = f"""// SQL Lab service worker: works offline; updates quietly in the background.
+sw = f"""// SQL Lab service worker: works offline; a newer version waits until the app says "tap to refresh".
 const CACHE = 'sqllab-{ver}';
 const FILES = {json.dumps(['./'] + files)};
-self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); }});
+self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.registration.active ? null : self.skipWaiting())); }});
+self.addEventListener('message', e => {{ if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); }});
 self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 self.addEventListener('fetch', e => {{
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;

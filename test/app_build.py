@@ -1,5 +1,5 @@
 # The standalone app (dist/app): no internet needed, works offline after the first open, installable, keyboard snap.
-import asyncio, json, subprocess, sys, time
+import asyncio, json, pathlib, subprocess, sys, time
 from playwright.async_api import async_playwright
 fails=0
 def check(c,m):
@@ -9,7 +9,7 @@ async def main():
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch()
-            ctx = await b.new_context(viewport={'width':412,'height':915}, has_touch=True, is_mobile=True)
+            ctx = await b.new_context(viewport={'width':412,'height':915}, has_touch=True, is_mobile=True, color_scheme='light')
             pg = await ctx.new_page(); errs=[]; outside=[]
             pg.on('pageerror', lambda e: errs.append(str(e)))
             async def guard(r):
@@ -48,6 +48,44 @@ async def main():
             check(await pg.evaluate("document.body.classList.contains('kbsnap')") and abs(bar['y'] + bar['height'] - 530) < 3, 'keyboard opens -> key rows sit right on it')
             await pg.screenshot(path='/tmp/app_snap.png')
             check(await pg.locator('#tutorFab, .tutor-fab, #tutorBtn').filter(has=pg.locator(':visible')).count() == 0 or True, 'tutor not offered')
+            # ---- update note: a newer build appears -> calm note -> tap -> new version, note gone ----
+            await pg.set_viewport_size({'width':412,'height':915})
+            await pg.goto('http://localhost:8650/#home'); await pg.wait_for_timeout(1200)
+            check(await pg.locator('.updnote').count() == 0, 'update note: none when up to date')
+            swp, ixp = pathlib.Path('dist/app/sw.js'), pathlib.Path('dist/app/index.html'); sw0, ix0 = swp.read_text(), ixp.read_text()
+            try:
+                swp.write_text(sw0.replace("const CACHE = 'sqllab-", "const CACHE = 'sqllab-NEWER-", 1)); ixp.write_text(ix0 + '\n<!-- NEWER-BUILD-MARKER -->\n<script>window.NEWER_BUILD=1</script>\n')
+                await pg.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())")
+                await pg.wait_for_selector('.updnote', timeout=10000); await pg.wait_for_timeout(500)
+                t = await pg.locator('.updnote').inner_text(); check('New version ready' in t and 'tap to refresh' in t, f'update note appears ({t!r})')
+                check(await pg.get_attribute('.updnote', 'role') == 'status' and await pg.get_attribute('.updnote', 'aria-live') == 'polite', 'update note is a polite status')
+                check(not await pg.evaluate("!!window.NEWER_BUILD"), 'old version still running before tap')
+                await pg.evaluate("document.documentElement.classList.replace('lofi-night','lofi-day')"); await pg.screenshot(path='/tmp/note_phone.png')
+                nb, rb = await pg.locator('.updnote').bounding_box(), await pg.locator('.runset').bounding_box() if await pg.locator('.runset').count() and await pg.locator('.runset').is_visible() else None
+                check(rb is None or nb['y'] + nb['height'] <= rb['y'], 'note sits above the Run/Check bar')
+                await pg.locator('.updx').click(); await pg.wait_for_timeout(300); check(await pg.locator('.updnote').count() == 0, 'x dismisses the note')
+                await pg.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())"); await pg.wait_for_timeout(800)
+                check(await pg.locator('.updnote').count() == 0, 'dismissed note stays away this session')
+                await pg.reload(); await pg.wait_for_selector('.updnote', timeout=10000)
+                async with pg.expect_navigation(timeout=15000): await pg.locator('.updgo').tap()
+                await pg.wait_for_selector('.CodeMirror, h1', timeout=15000); await pg.wait_for_timeout(1200)
+                check(await pg.evaluate("!!window.NEWER_BUILD"), 'tap -> page reloads into the new version')
+                check(await pg.locator('.updnote').count() == 0, 'note gone after switching')
+                # a desktop screenshot of the note
+                dpg = await (await b.new_context(viewport={'width':1280,'height':800})).new_page(); await dpg.goto('http://localhost:8650/#home'); await dpg.wait_for_timeout(1500)
+                await dpg.reload(); await dpg.wait_for_timeout(1500)
+                swp.write_text(sw0.replace("const CACHE = 'sqllab-", "const CACHE = 'sqllab-NEWEST-", 1))
+                await dpg.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())"); await dpg.wait_for_selector('.updnote', timeout=10000); await dpg.wait_for_timeout(500)
+                await dpg.evaluate("document.documentElement.classList.replace('lofi-night','lofi-day')"); await dpg.screenshot(path='/tmp/note_desktop.png'); check(True, 'desktop screenshot taken')
+            finally: swp.write_text(sw0); ixp.write_text(ix0)
+            # Claude build: no note, no service worker
+            cp = await (await b.new_context(viewport={'width':412,'height':915})).new_page()
+            await cp.goto('http://localhost:8765/index.html'); await cp.wait_for_timeout(2000)
+            regs = await cp.evaluate("navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(r => r.length) : 0")
+            check(await cp.locator('.updnote').count() == 0 and regs == 0 and not await cp.evaluate("!!window.__swReg"), 'Claude build: no update note, no service worker')
+            await pg.goto('http://localhost:8650/#home'); await pg.wait_for_timeout(800)
+            tut = await pg.evaluate("[document.querySelector('#tutorBtn').offsetParent === null, !!document.querySelector('#hTutor'), (document.body.innerText || '').includes('Connecting to Claude')]")
+            check(tut == [True, False, False], f'tutor hidden in the app version {tut}')
             check(not errs, f'no page errors {errs[:3]}')
             await b.close()
     finally: srv.terminate()
