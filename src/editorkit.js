@@ -167,7 +167,14 @@ const BAR_WORDS = ['SELECT','FROM','WHERE','JOIN','LEFT JOIN','ON','AND','OR','A
   'BETWEEN','DISTINCT','TOP','COUNT','SUM','AVG','MIN','MAX','CASE','WHEN','THEN','ELSE','END','WITH','OVER','PARTITION BY'];
 const BAR_LEAD = ['SELECT','FROM','WHERE','JOIN','ON','AND','GROUP BY','ORDER BY'];
 const NEWLINE_WORDS = new Set(['FROM','WHERE','JOIN','LEFT JOIN','GROUP BY','HAVING','ORDER BY']);
-const FN_WORDS = new Set(['COUNT','SUM','AVG','MIN','MAX','OVER']);
+const FN_WORDS = new Set(['COUNT','SUM','AVG','MIN','MAX','OVER','CAST','COALESCE','CONVERT','ISNULL','NULLIF','LEN','UPPER','LOWER','ROUND','ABS','DATEADD','DATEDIFF','DATEFROMPARTS','EOMONTH','GETDATE','YEAR','MONTH','DAY','RANK','DENSE_RANK','ROW_NUMBER','NTILE','LAG','LEAD','FIRST_VALUE','LAST_VALUE','SUBSTRING','CHARINDEX','TRIM','REPLACE','IIF','EXISTS']);
+// Words the keyword row can complete while you type (it shows only those that start with what you typed).
+const COMPLETE_WORDS = ['SELECT','FROM','WHERE','JOIN','LEFT JOIN','RIGHT JOIN','INNER JOIN','FULL OUTER JOIN','CROSS JOIN','ON','AND','OR','NOT','AS',
+  'GROUP BY','HAVING','ORDER BY','ASC','DESC','IN','NOT IN','EXISTS','IS NULL','IS NOT NULL','NULL','LIKE','BETWEEN','DISTINCT','TOP','UNION','UNION ALL',
+  'CASE','WHEN','THEN','ELSE','END','WITH','OVER','PARTITION BY','ROWS BETWEEN','UNBOUNDED PRECEDING','CURRENT ROW',
+  'COUNT','SUM','AVG','MIN','MAX','CAST','COALESCE','CONVERT','ISNULL','NULLIF','LEN','UPPER','LOWER','ROUND','ABS','IIF',
+  'DATEADD','DATEDIFF','DATEFROMPARTS','EOMONTH','GETDATE','YEAR','MONTH','DAY',
+  'RANK','DENSE_RANK','ROW_NUMBER','NTILE','LAG','LEAD','FIRST_VALUE','LAST_VALUE','SUBSTRING','CHARINDEX','TRIM','REPLACE'];
 const OPEN = {'(': ')', '[': ']'};
 
 function attach(cm, o){
@@ -252,15 +259,37 @@ function attach(cm, o){
   const mk = (label, cls, title, into) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + (cls || ''); b.textContent = label; if (title) b.setAttribute('aria-label', title); (into || row).append(b); return b; };
   const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad'); keysLine.insertBefore(pad, row);
   const sep = into => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); (into || row).append(s); };
-  BAR_LEAD.forEach(w => mk(w, 'word', null, wordsRow));
-  sep(wordsRow); BAR_WORDS.filter(w => !BAR_LEAD.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
+  let wordsShown = null;
+  function renderWords(prefix){
+    const key = prefix || ''; if (wordsShown === key) return; wordsShown = key;
+    wordsRow.textContent = '';
+    if (prefix) {
+      const P = prefix.toUpperCase();
+      const hits = COMPLETE_WORDS.filter(w => w.startsWith(P) && w !== P);
+      if (hits.length) { hits.forEach(w => mk(w, 'word match', null, wordsRow)); wordsRow.scrollLeft = 0; return; }
+    }
+    BAR_LEAD.forEach(w => mk(w, 'word', null, wordsRow));
+    sep(wordsRow); BAR_WORDS.filter(w => !BAR_LEAD.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
+  }
+  // the word being typed at the cursor (letters only; not after a dot, not in a string or comment)
+  function typedPrefix(){
+    if (cm.somethingSelected()) return '';
+    const cur = cm.getCursor(); const before = cm.getLine(cur.line).slice(0, cur.ch);
+    const m = before.match(/([A-Za-z_]+)$/); if (!m) return '';
+    if (/[.\[@#\w]$/.test(before.slice(0, before.length - m[1].length))) return '';
+    const tok = cm.getTokenAt(cur, true); if (tok && /string|comment/.test(tok.type || '')) return '';
+    return m[1];
+  }
+  renderWords('');
   BAR_SYMBOLS.forEach(s => mk(s, 'sym', s === "'" ? 'quote' : null));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const runKey = mk('Run ▶', 'run', 'Run the query');
   const insertWord = w => {
-    cm.focus(); const cur = cm.getCursor(); const line = cm.getLine(cur.line); const before = line.slice(0, cur.ch);
+    cm.focus(); let cur = cm.getCursor();
+    const pre = typedPrefix(); if (pre && w.startsWith(pre.toUpperCase())) { cm.replaceRange('', {line: cur.line, ch: cur.ch - pre.length}, cur, '+kbar'); cur = cm.getCursor(); }
+    const line = cm.getLine(cur.line); const before = line.slice(0, cur.ch);
     let txt = w;
-    if (NEWLINE_WORDS.has(w) && /\S/.test(before)) { const ind = (line.match(/^\s*/) || [''])[0]; txt = '\n' + ind + w; }
+    if (NEWLINE_WORDS.has(w) && /\S/.test(before)) { const ind = (line.match(/^\s*/) || [''])[0]; const sp = before.match(/[ \t]+$/); if (sp) cm.replaceRange('', {line: cur.line, ch: cur.ch - sp[0].length}, cur, '+kbar'); txt = '\n' + ind + w; }
     else if (before && !/[\s(]$/.test(before)) txt = ' ' + txt;
     if (FN_WORDS.has(w)) { cm.replaceSelection(w === 'OVER' ? txt + ' ' : txt, 'end', '+kbar'); cm.replaceSelection('(', 'end', '+input'); }
     else cm.replaceSelection(txt + ' ', 'end', '+kbar');
@@ -272,6 +301,7 @@ function attach(cm, o){
     if (el === fmtKey) return o.onFormat && o.onFormat();
     if (el === runKey) { cm.getInputField().blur(); exitSnap(); return o.onRun && o.onRun(); }
     if (el.classList.contains('sym')) insertSym(el.textContent); else insertWord(el.textContent);
+    updateSug();
   };
 
   // suggestion chips
@@ -280,6 +310,7 @@ function attach(cm, o){
   function updateSug(){
     clearTimeout(sugT); sugT = 0;
     sugRow.hidden = !(!o.suggestOn || o.suggestOn());
+    renderWords(!bar.hidden && (!o.suggestOn || o.suggestOn()) ? typedPrefix() : '');
     if (!sugWanted()) return;
     const r = o.suggest ? o.suggest(cm) : null; const list = r && r.list ? r.list.slice(0, r.idle ? 60 : 12) : [];
     sugRow.textContent = '';
