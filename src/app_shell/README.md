@@ -42,6 +42,12 @@ is GitHub Pages:
 
 To update later: upload the new files over the old ones; the installed app picks up the update on its next open.
 
+## 3. Share it with a friend
+
+- **Easiest:** once step 2 is done, just send them the address. They open it in Chrome and choose *Add to Home screen*.
+  On first open Sky asks their name, and their progress is saved on their own phone, separate from yours.
+- **Or** send them this zip; they follow step 1 on their own computer.
+
 ## What's inside
 
 - `app/`: the app itself (open source parts are in `app/vendor/`)
