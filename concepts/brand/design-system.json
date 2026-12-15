@@ -1,0 +1,133 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-15T16:52:00Z"
+ },
+ "title": "Sky's Study",
+ "namespace": "SkysStudy",
+ "libraries": [],
+ "sections": {},
+ "groups": [
+  "Controls",
+  "Editor",
+  "Surfaces",
+  "Feedback"
+ ],
+ "assetGroups": {
+  "Logo": {
+   "order": [
+    "sky-mark-day.svg",
+    "sky-mark-night.svg",
+    "sql-lab-lockup-day.svg",
+    "sql-lab-lockup-night.svg"
+   ],
+   "files": {
+    "sky-mark-day.svg": {
+     "name": "sky-mark-day.svg",
+     "blob": "427c128d6cae6e5f3b317b34ce8e6d96",
+     "size": 3010,
+     "type": "image/svg+xml"
+    },
+    "sky-mark-night.svg": {
+     "name": "sky-mark-night.svg",
+     "blob": "45e78782537264a44d9230719726ff61",
+     "size": 3010,
+     "type": "image/svg+xml"
+    },
+    "sql-lab-lockup-day.svg": {
+     "name": "sql-lab-lockup-day.svg",
+     "blob": "6ea63696c602ba90115f499882857dc5",
+     "size": 4376,
+     "type": "image/svg+xml"
+    },
+    "sql-lab-lockup-night.svg": {
+     "name": "sql-lab-lockup-night.svg",
+     "blob": "deb43023fdd72c77bae0d1ce5bc0e851",
+     "size": 4376,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "Sky": {
+   "order": [
+    "sky-model-sheet-day.png",
+    "sky-model-sheet-night.png",
+    "sky-idle-variants.png",
+    "sky-celebrate.png",
+    "sky-eat-drink.png"
+   ],
+   "files": {
+    "sky-model-sheet-day.png": {
+     "name": "sky-model-sheet-day.png",
+     "blob": "5869e5933f07fd2c7f89629df51a81cc",
+     "size": 1084229,
+     "type": "image/png"
+    },
+    "sky-model-sheet-night.png": {
+     "name": "sky-model-sheet-night.png",
+     "blob": "9a704984b98d2129a63f2c868e53c63d",
+     "size": 986755,
+     "type": "image/png"
+    },
+    "sky-idle-variants.png": {
+     "name": "sky-idle-variants.png",
+     "blob": "e453068d01022e3759077e8f86263a80",
+     "size": 803306,
+     "type": "image/png"
+    },
+    "sky-celebrate.png": {
+     "name": "sky-celebrate.png",
+     "blob": "71ff22f189de362bc6468de73a9915f4",
+     "size": 247352,
+     "type": "image/png"
+    },
+    "sky-eat-drink.png": {
+     "name": "sky-eat-drink.png",
+     "blob": "a004fe90ca0560a8baf68a4592505f5c",
+     "size": 938483,
+     "type": "image/png"
+    }
+   }
+  },
+  "Screens": {
+   "order": [
+    "app-home-desktop-day.png",
+    "app-home-phone-night.png",
+    "app-practice-phone-day.png"
+   ],
+   "files": {
+    "app-home-desktop-day.png": {
+     "name": "app-home-desktop-day.png",
+     "blob": "72fb6803c300a2d00e1b995e0fc1ce1f",
+     "size": 594539,
+     "type": "image/png"
+    },
+    "app-home-phone-night.png": {
+     "name": "app-home-phone-night.png",
+     "blob": "9d01897c9e60d3286cfa6c429f65f2ba",
+     "size": 147599,
+     "type": "image/png"
+    },
+    "app-practice-phone-day.png": {
+     "name": "app-practice-phone-day.png",
+     "blob": "c307dba3d35c62f290c5f139610f249a",
+     "size": 134215,
+     "type": "image/png"
+    }
+   }
+  }
+ },
+ "blobs": {},
+ "docs": {
+  "readme": "project/README.md",
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Kennis",
+  "at": "2026-12-15T16:52:00Z",
+  "via": "Claude",
+  "note": "First version of the Sky's Study brand system, from SQL Lab's lofi style."
+ }
+}

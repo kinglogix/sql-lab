@@ -1,0 +1,10 @@
+<!-- @dsCard group="Feedback" height=170 subtitle="Answer feedback: right, not yet, what's different" -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Hanken+Grotesk:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-sans)}.wrap{padding:20px;display:flex;flex-wrap:wrap;gap:14px;align-items:center} .wrap{flex-direction:column;align-items:stretch;max-width:520px;gap:10px}
+.s{font:400 15px/22px var(--font-sans);padding:10px 14px;border-radius:var(--radius-md)}
+.ok{background:var(--okbg);color:var(--ok);font-weight:600}
+.no{background:var(--badbg);color:var(--fg)}
+.no b{color:var(--pinktext)}
+</style>
+<div class="wrap"><div class="s ok">Nice query! 77 rows, all right.</div>
+<div class="s no"><b>What's different:</b> Every row you return is right; some are missing. Is a filter or a JOIN too strict?</div></div>

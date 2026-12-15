@@ -1,0 +1,41 @@
+<!-- @dsCard height=320 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Hanken+Grotesk:wght@400&display=swap">
+<style>
+body{margin:0;background:var(--bg)}
+.cv{position:relative;width:960px;height:320px;overflow:hidden;background:var(--bg)}
+svg{position:absolute;inset:0}
+.sky{fill:var(--sky)} .kw{fill:var(--kw)} .ink{fill:var(--ink)} .tint{fill:var(--pink)} .ok{fill:var(--ok)}
+.warn{fill:var(--warn)} .pink{fill:var(--pink)} .onp{fill:var(--str)}
+.wire{fill:none;stroke:var(--edge);stroke-width:2}
+.slab{rx:var(--radius-lg)} .pill{rx:24px}
+.t{position:absolute;left:48px;bottom:40px;max-width:440px}
+.n{font:600 120px/.95 var(--font-round);color:var(--fg);margin:0}
+.g{font:400 14px/20px var(--font-sans);color:var(--muted);margin:16px 0 0}
+</style>
+<div class="cv">
+<svg viewBox="0 0 960 320" width="960" height="320">
+<!-- blocks: sky slab 160x352 (bleeds top), kw 176x184, ink 128x120, pink tint 96x48 pill, ok 48x48 disc; radius-lg on slabs
+     arrangement: one tall terracotta slab with satellites, bleeding off the top and right edges, all right of x=480
+     pattern: literal motif, a string of lights (12 discs on one wire) because the brand is a lamp-lit lofi study room with string lights
+     scales: space-6 (24) gaps and 48 = 2x space-6 sizes; radius-lg 16 on slabs, pill rx = half of 48 -->
+<rect class="sky slab" x="560" y="-32" width="160" height="352"/>
+<rect class="kw slab" x="744" y="112" width="176" height="184"/>
+<rect class="ink slab" x="864" y="-24" width="128" height="112"/>
+<rect class="tint pill" x="616" y="248" width="96" height="48"/>
+<circle class="ok" cx="520" cy="272" r="24"/>
+<path class="wire" d="M500 46 Q725 130 960 66"/>
+<circle class="warn" cx="500" cy="53" r="7"/>
+<circle class="pink" cx="541" cy="69" r="7"/>
+<circle class="onp" cx="582" cy="82" r="7"/>
+<circle class="warn" cx="623" cy="92" r="7"/>
+<circle class="pink" cx="664" cy="99" r="7"/>
+<circle class="onp" cx="705" cy="104" r="7"/>
+<circle class="warn" cx="745" cy="106" r="7"/>
+<circle class="pink" cx="786" cy="105" r="7"/>
+<circle class="onp" cx="827" cy="101" r="7"/>
+<circle class="warn" cx="868" cy="94" r="7"/>
+<circle class="pink" cx="909" cy="85" r="7"/>
+<circle class="onp" cx="950" cy="73" r="7"/>
+</svg>
+<div class="t"><p class="n">Sky's<br>Study</p><p class="g">Study with Sky. Calm practice rooms for SQL, Python and R.</p></div>
+</div>

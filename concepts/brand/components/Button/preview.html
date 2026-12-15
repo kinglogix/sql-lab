@@ -1,0 +1,11 @@
+<!-- @dsCard group="Controls" height=120 subtitle="Primary, quiet and drawn buttons" -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Hanken+Grotesk:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-sans)}.wrap{padding:20px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.b{font:600 15px/20px var(--font-sans);padding:11px 18px;border-radius:var(--radius-md);border:1.5px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+.b.p{background:var(--sky);color:var(--onprimary);border-color:transparent}
+.b.d{position:relative;background:var(--card);border-color:transparent}
+.b.d::before{content:"";position:absolute;inset:0;border:var(--ink-width) solid var(--ink);border-radius:var(--radius-md);filter:url(#lofi-wob)}
+.b:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+</style>
+<svg width="0" height="0" style="position:absolute"><filter id="lofi-wob"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.8"/><feGaussianBlur stdDeviation=".25"/></filter></svg>
+<div class="wrap"><button class="b p">Check answer</button><button class="b">Run</button><button class="b d">I have 5 minutes</button></div>

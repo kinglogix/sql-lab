@@ -1,0 +1,12 @@
+<!-- @dsCard group="Editor" height=150 subtitle="The SQL key bar: keyword keys and name chips" -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Hanken+Grotesk:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-sans)}.wrap{padding:20px;display:flex;flex-wrap:wrap;gap:14px;align-items:center} .wrap{flex-direction:column;align-items:stretch;gap:8px;max-width:520px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.k{font:600 13px/16px var(--font-mono);padding:9px 12px;border-radius:var(--radius-sm);background:var(--card);border:1.5px solid var(--line);color:var(--kw)}
+.k.up{transform:translateY(-6px) rotate(-3deg);box-shadow:var(--shadow-lift)}
+.c{font:400 13px/16px var(--font-mono);padding:6px 12px;border-radius:var(--radius-pill);background:var(--chipbg);border:1.5px dashed var(--line);color:var(--fg)}
+.cap{font:400 13px/18px var(--font-sans);color:var(--muted)}
+</style>
+<div class="wrap"><div class="row"><span class="k">SELECT</span><span class="k up">COUNT()</span><span class="k">FROM</span><span class="k">WHERE</span><span class="k">GROUP BY</span></div>
+<div class="row"><span class="c">o.OrderID</span><span class="c">c.CompanyName</span><span class="c">Orders</span></div>
+<div class="cap">Table and column names show up here as you type</div></div>
