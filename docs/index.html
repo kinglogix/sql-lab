@@ -2199,6 +2199,176 @@ a.ckentry:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset
 
 </script>
 <script>
+window.__SND_DATA = null;
+</script>
+<script>
+/* SQL Lab sound layer: window.SQLSound.
+   Small, calm UI sounds (src/sounds/*.wav, 22 kHz mono, loudness already evened out) played with Web Audio.
+   - play(name[, {gain, typing}]): 'type' / 'tap' / 'swipe' pick a random variant (never the same twice in a row);
+     any other name plays that file ('button', 'select', 'celebration', 'disabled', 'notification', 'caution',
+     'toggle_on', 'toggle_off', 'transition_up', 'transition_down'). Never throws, never blocks.
+   - Silent until the person has touched or pressed something (autoplay rules, and no sound on page load).
+   - Settings live in localStorage (nwlab.sounds, nwlab.soundsTyping, nwlab.soundsVol; Backup/Restore covers them).
+   - Where the files come from: the app build fetches sounds/<name>.wav (the service worker caches them);
+     the Claude artifact build embeds them as base64 in window.__SND_DATA (src/build.py).
+   - Tests: set SQLSound.onPlay = fn(name) to see every sound that would play (after the on/off and throttle rules).
+   - A delegated click handler gives every ordinary button/link a soft 'tap' (switches get toggle_on/off, disabled
+     controls get 'disabled') unless something already played for that click, or the control opts out with data-nosound. */
+(function () {
+  'use strict';
+  var NAMES = ['button', 'caution', 'celebration', 'disabled', 'notification', 'select', 'toggle_on', 'toggle_off', 'transition_up', 'transition_down'];
+  var VARIANTS = {type: 5, tap: 5, swipe: 5};
+  Object.keys(VARIANTS).forEach(function (g) { for (var i = 1; i <= VARIANTS[g]; i++) NAMES.push(g + '_0' + i); });
+  var LEVELS = {low: 0.22, medium: 0.45, high: 0.75};
+  var JITTER = {type: 1, tap: 1};
+  var THROTTLE_MS = 35;
+
+  var K = {on: 'nwlab.sounds', typing: 'nwlab.soundsTyping', vol: 'nwlab.soundsVol'};
+  function read(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var S = {on: read(K.on, true) !== false, typing: read(K.typing, true) !== false, vol: read(K.vol, 'medium')};
+  if (!LEVELS[S.vol]) S.vol = 'medium';
+
+  var ctx = null, master = null, gestured = false, unsupported = false;
+  var buffers = {}, loading = {}, lastAt = {}, lastVar = {}, lastTry = 0;
+
+  // an iPhone on silent stays silent and the person's own music is not interrupted
+  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
+
+  function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+
+  function ensureCtx() {
+    if (ctx || unsupported) return ctx;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { unsupported = true; return null; }
+      ctx = new AC({latencyHint: 'interactive'});
+      master = ctx.createGain(); master.gain.value = LEVELS[S.vol]; master.connect(ctx.destination);
+    } catch (e) { ctx = null; unsupported = true; }
+    return ctx;
+  }
+  function resume() { try { if (ctx && ctx.state !== 'running' && ctx.resume) { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} }
+
+  function b64ToBuf(b64) {
+    var bin = atob(b64), n = bin.length, u = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
+    return u.buffer;
+  }
+  function decode(ab) {
+    return new Promise(function (ok, no) {
+      try { var p = ctx.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); } catch (e) { no(e); }
+    });
+  }
+  // fetch (app build) or decode embedded data (Claude artifact build); fails silently
+  function load(name) {
+    if (buffers[name] || loading[name] || !ensureCtx()) return loading[name] || null;
+    var src;
+    var emb = window.__SND_DATA;
+    if (emb && emb[name]) src = Promise.resolve().then(function () { return b64ToBuf(emb[name]); });
+    else src = fetch('sounds/' + name + '.wav').then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+    loading[name] = src.then(decode).then(function (b) { buffers[name] = b; delete loading[name]; return b; }, function () { delete loading[name]; });
+    return loading[name];
+  }
+  function preload() {
+    var i = 0;
+    (function next() { if (i >= NAMES.length) return; var p = load(NAMES[i++]); if (p && p.then) p.then(function () { setTimeout(next, 0); }); else setTimeout(next, 0); })();
+  }
+
+  function pickVariant(g) {
+    var n = VARIANTS[g], k, last = lastVar[g] || 0;
+    do { k = 1 + Math.floor(Math.random() * n); } while (n > 1 && k === last);
+    lastVar[g] = k; return g + '_0' + k;
+  }
+
+  function play(name, opts) {
+    try {
+      lastTry = now();
+      opts = opts || {};
+      if (!gestured || !S.on || document.hidden) return;
+      var group = String(name).replace(/_0\d$/, '');
+      if (!VARIANTS[group] && NAMES.indexOf(group) < 0) return;
+      if (!VARIANTS[group]) group = name;
+      if ((group === 'type' || opts.typing) && !S.typing) return;
+      var t = now();
+      if (lastAt[group] != null && t - lastAt[group] < THROTTLE_MS) return;
+      lastAt[group] = t;
+      var file = VARIANTS[group] ? pickVariant(group) : group;
+      if (typeof api.onPlay === 'function') { try { api.onPlay(group, file); } catch (e) {} }
+      if (!ensureCtx()) return;
+      var buf = buffers[file];
+      if (ctx.state !== 'running' || !buf) {
+        // not ready yet (first tap on a page): play once ready, but only if that is quick, so nothing pops late
+        var asked = t; resume();
+        var lp = buf ? Promise.resolve(buf) : load(file);
+        var rp = ctx.state === 'running' ? Promise.resolve() : new Promise(function (ok) { var n = 0; (function w() { if (ctx.state === 'running' || n++ > 10) ok(); else setTimeout(w, 25); })(); });
+        Promise.all([lp || Promise.resolve(), rp]).then(function () { if (buffers[file] && ctx.state === 'running' && now() - asked < 250) start(buffers[file], group, opts); });
+        return;
+      }
+      start(buf, group, opts);
+    } catch (e) { /* silent */ }
+  }
+  function start(buf, group, opts) {
+    try {
+      var src = ctx.createBufferSource(); src.buffer = buf;
+      if (JITTER[group]) src.playbackRate.value = 0.97 + Math.random() * 0.06;
+      var out = src;
+      if (opts.gain != null && opts.gain !== 1) { var g = ctx.createGain(); g.gain.value = opts.gain; src.connect(g); out = g; }
+      out.connect(master); src.start(0);
+    } catch (e) { /* silent */ }
+  }
+
+  // ---- first gesture: create/resume the context (iOS needs this inside the gesture), then preload ----
+  function onGesture(e) {
+    if (e && e.isTrusted === false) return;
+    gestured = true; ensureCtx(); resume();
+    if (ctx && ctx.state === 'running' && !api._pre) { api._pre = true; preload(); }
+    else if (ctx && !api._pre) { /* not running yet: try again on the next gesture */ setTimeout(function () { if (ctx && ctx.state === 'running' && !api._pre) { api._pre = true; preload(); } }, 60); }
+  }
+  ['pointerdown', 'touchend', 'mousedown', 'keydown', 'click'].forEach(function (ev) { document.addEventListener(ev, onGesture, {capture: true, passive: true}); });
+
+  // ---- tap sounds for ordinary controls ----
+  var CLICKABLE = 'button, a[href], [role="button"], [role="tab"], [role="switch"], [role="menuitem"], summary, .chip, .tab';
+  var SKIP = '.CodeMirror, #keybar, [data-nosound], input, textarea, select, option';
+  function isDisabled(c) { return !!(c.disabled || c.getAttribute('aria-disabled') === 'true' || c.classList.contains('disabled')); }
+  document.addEventListener('click', function (e) {
+    try {
+      var t = e.target; if (!t || !t.closest || !api.autoTap || t.closest(SKIP)) return;
+      var c = t.closest(CLICKABLE); if (!c || c.closest('[data-nosound]')) return;
+      if (isDisabled(c)) { play('disabled'); return; }
+      var at = now();
+      setTimeout(function () { // after the control's own handler (and a hash change it caused) had its chance to play something
+        if (lastTry >= at) return;
+        if (c.getAttribute('role') === 'switch') play(c.getAttribute('aria-checked') === 'true' ? 'toggle_on' : 'toggle_off');
+        else play('tap');
+      }, 24);
+    } catch (err) {}
+  }, true);
+  // a really disabled <button> never gets a click: answer its pointerdown instead
+  document.addEventListener('pointerdown', function (e) {
+    try { var t = e.target; if (!t || !t.closest || t.closest(SKIP)) return; var c = t.closest('button:disabled'); if (c && !c.closest('[data-nosound]')) play('disabled'); } catch (err) {}
+  }, true);
+
+  var api = {
+    play: play,
+    names: NAMES.slice(),
+    autoTap: true,
+    onPlay: null,
+    get: function () { return {on: S.on, typing: S.typing, vol: S.vol}; },
+    set: function (key, val) {
+      if (key === 'on') { S.on = !!val; write(K.on, S.on); }
+      else if (key === 'typing') { S.typing = !!val; write(K.typing, S.typing); }
+      else if (key === 'vol' && LEVELS[val]) { S.vol = val; write(K.vol, val); if (master) master.gain.value = LEVELS[val]; }
+    },
+    levels: LEVELS,
+    claim: function () { lastTry = now(); }, // "a sound for this click is coming a bit later": no tap for it
+    unlock: onGesture,
+    ready: function () { return !!ctx && ctx.state === 'running'; }
+  };
+  window.SQLSound = api;
+})();
+
+</script>
+<script>
 /* sky.js — "Sky", an original corgi companion for SQL Lab.
    Vanilla JS, no dependencies, works offline. Injects its own CSS + SVG filters once.
    API:
@@ -3784,9 +3954,11 @@ function attach(cm, o){
   };
   const insertChip = text => { cm.focus(); const r = o.suggest && o.suggest(cm); if (r && r.from) cm.replaceRange(text, r.from, r.to, '+complete'); else cm.replaceSelection(text, 'end', '+complete'); updateSug(); };
   const activate = el => {
-    if (el.classList.contains('chip')) return insertChip(el.dataset.text);
-    if (el === fmtKey) return o.onFormat && o.onFormat();
+    const sfx = (n, x) => { try { win.SQLSound && win.SQLSound.play(n, x); } catch (e) {} };
+    if (el.classList.contains('chip')) { sfx('select'); return insertChip(el.dataset.text); }
+    if (el === fmtKey) { sfx('swipe'); return o.onFormat && o.onFormat(); }
     if (el === runKey) { cm.getInputField().blur(); exitSnap(); return o.onRun && o.onRun(); }
+    if (el !== runKey) sfx('type');
     if (el.classList.contains('sym')) insertSym(el.textContent); else insertWord(el.textContent, el.classList.contains('match'));
     { const c = cm.getCursor(); autoSpace = cm.getLine(c.line)[c.ch - 1] === ' ' ? c : null; }
     updateSug();
@@ -3850,7 +4022,7 @@ function attach(cm, o){
   function buzz(){ try { win.navigator.vibrate && win.navigator.vibrate(8); } catch (e) {} }
   const end = (e, cancel) => {
     if (!down || e.pointerId !== down.id) return; const d = down; down = null; d.b.classList.remove('on', 'lifted');
-    if (d.b === pad) { if (!cancel && !d.moved) { const r = pad.getBoundingClientRect(); cm.execCommand(e.clientX < r.left + r.width / 2 ? 'goCharLeft' : 'goCharRight'); } cm.focus(); return; }
+    if (d.b === pad) { if (!cancel && !d.moved) { const r = pad.getBoundingClientRect(); cm.execCommand(e.clientX < r.left + r.width / 2 ? 'goCharLeft' : 'goCharRight'); try { win.SQLSound && win.SQLSound.play('tap', {typing: true}); } catch (err) {} } cm.focus(); return; }
     if (d.flick) {
       const g = d.flick.g; const thrown = !cancel && ((d.y0 - e.clientY) > 44 || (d.flick.vy || 0) > 0.6);
       if (!thrown) { g.animate ? g.animate([{transform: g.style.transform, opacity: 1}, {transform: 'translate(0,0)', opacity: 0}], {duration: 180, easing: 'ease-out'}).onfinish = () => g.remove() : g.remove(); return; }
@@ -5258,6 +5430,9 @@ window.SQLVisuals = { render: render, ids: Object.keys(V), defaults: function (i
 const $ = s => document.querySelector(s);
 const el = (tag, attrs={}, ...kids) => { const e=document.createElement(tag); for(const [k,v] of Object.entries(attrs)){ if(k==='class') e.className=v; else if(k==='text') e.textContent=v; else if(k.startsWith('on')) e.addEventListener(k.slice(2),v); else if(v!==false&&v!=null) e.setAttribute(k,v===true?'':v);} for(const k of kids){ if(k!=null) e.append(k);} return e; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const snd = (n, o) => { try { window.SQLSound && SQLSound.play(n, o); } catch (e) {} };
+/* typing in a CodeMirror editor: a soft key tick per input change (Backspace = tap); never for programmatic changes */
+const sndTyping = (ed, ch) => { if (!ch || !ed.hasFocus()) return; if (ch.origin === '+input') snd('type'); else if (ch.origin === '+delete') snd('tap', {typing:true}); };
 const store = {
   get(k, d){ try{ const v=localStorage.getItem('nwlab.'+k); return v==null?d:JSON.parse(v);}catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('nwlab.'+k, JSON.stringify(v)); }catch(e){} }
@@ -5676,6 +5851,7 @@ function hintFor(msg){
 let lastDiff = null;
 function selectedSQL(){ return cm && cm.somethingSelected() ? cm.getSelection() : ''; }
 function runSQL(opts = {}){
+  if (!opts.whole) snd('button');
   saveDraft(); const sel = opts.part || opts.whole ? '' : selectedSQL(); const isPart = !!(opts.part || sel.trim());
   const text = opts.part || (sel.trim() ? sel : getSQL()); skyBubbleHide(); roamRecall(); lastDiff = null;
   if (!text.replace(/--.*$/gm,'').trim()) { setStatus('info','Write a query first.'); return null; }
@@ -5687,9 +5863,13 @@ function runSQL(opts = {}){
   } catch (err) {
     lastErr = err.message; lastRun = null;
     setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (isPart && /no such column|no such table/i.test(err.message) ? '\nThis part uses a name from the outer query (for example a correlated alias), so it can\'t run on its own. Try running the whole query.' : '') + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
-    markActive(); setPane('yours'); skyActivity(); skyReact('err'); return null;
+    snd('disabled'); markActive(); setPane('yours'); skyActivity(); skyReact('err'); return null;
   }
 }
+/* the 'celebration' sound lands when Sky catches the treat (skyToss/skyTreatGo call celebrateNow); if she isn't there to catch it, a short fallback */
+let celebT = 0;
+function celebrateNow(){ if (celebT) { clearTimeout(celebT); celebT = 0; snd('celebration'); } }
+function celebrateSoon(){ try { window.SQLSound && SQLSound.claim(); } catch (e) {} clearTimeout(celebT); celebT = setTimeout(celebrateNow, (skyS.inst && skyActive()) ? 1700 : 60); }
 function checkSQL(){
   const r = runSQL({whole: true}); if (!r) return;
   const e = exById(curId); const exps = expected(e).filter(x => !x.error);
@@ -5701,8 +5881,8 @@ function checkSQL(){
     if (wuBlank()) { const r = wuPass(); wuStatus(r, 'Correct from memory.'); }
     else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + best.why, fn); }
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
-    skyReact('pass'); }
-  else { if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' See What\'s different below, or open Expected output.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
+    celebrateSoon(); skyReact('pass'); }
+  else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' See What\'s different below, or open Expected output.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
   dset('progress', progress); renderRail(); updateDoneBtn(e); syncSolLock();
   if (wu && wu.qs) placeSave(true);
 }
@@ -5897,6 +6077,15 @@ function openSettings(){
   eg.append(el('span',{class:'lbl'}, 'Typing helpers', el('small',{text:'Closes brackets and quotes for you and capitalizes keywords as you type.'})), sw('setTypeHelp', 'Typing helpers', store.get('typeHelp', true) !== false, v => store.set('typeHelp', v)));
   eg.append(el('span',{class:'lbl'}, 'Outline bracket groups', el('small',{text:'Put the cursor next to a bracket (or on a CTE name) to see that part of the query outlined.'})), sw('setScope', 'Outline bracket groups', store.get('scopeOutline', true) !== false, v => { store.set('scopeOutline', v); edkit && edkit.refresh(); }));
   ed.append(eg);
+  // 1c. Sounds
+  const sd = sec('setSounds', 'Sounds', 'Soft taps and key ticks. They follow your phone\'s silent switch and never interrupt your music.');
+  const sg = el('div',{class:'setgrid'}); const SS = window.SQLSound ? SQLSound.get() : {on:false, typing:false, vol:'medium'};
+  sg.append(el('span',{class:'lbl'}, 'Sounds', el('small',{text:'Little sounds for keys, buttons and answers. Off keeps everything silent.'})), sw('setSoundsOn', 'Sounds', SS.on, v => { window.SQLSound && SQLSound.set('on', v); }));
+  sg.append(el('span',{class:'lbl'}, 'Typing sounds', el('small',{text:'A soft tick as you type or use the key bar. Only while Sounds is on.'})), sw('setTypingSnd', 'Typing sounds', SS.typing, v => { window.SQLSound && SQLSound.set('typing', v); }));
+  const vseg = el('div',{class:'setseg',role:'group','aria-label':'Volume'});
+  [['low','Low'],['medium','Medium'],['high','High']].forEach(([v, t]) => vseg.append(el('button',{'data-v':v,'aria-pressed':String(SS.vol===v),text:t,onclick:()=>{ window.SQLSound && SQLSound.set('vol', v); vseg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v===v))); }})));
+  sg.append(el('span',{class:'lbl'}, 'Volume', el('small',{text:'Already gentle; Low is a whisper.'})), vseg);
+  sd.append(sg);
   // 2. Your courses
   const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
   for (const c of (Q.courses||[])) {
@@ -6092,7 +6281,7 @@ function blockSources(own, vs){
   return found;
 }
 let edkit = null;
-function formatSQL(){ if (!edkit) return; const changed = edkit.format(); const fb = $('#fmtBtn'); if (fb && changed) { fb.classList.remove('tidied'); void fb.offsetWidth; fb.classList.add('tidied'); } setStatus('info', changed ? 'Formatted: one clause per line. Undo with Ctrl + Z.' : 'Already tidy.'); }
+function formatSQL(){ if (!edkit) return; snd('swipe'); const changed = edkit.format(); const fb = $('#fmtBtn'); if (fb && changed) { fb.classList.remove('tidied'); void fb.offsetWidth; fb.classList.add('tidied'); } setStatus('info', changed ? 'Formatted: one clause per line. Undo with Ctrl + Z.' : 'Already tidy.'); }
 // Phone key bar, before typing anything: what is in scope at the cursor (names only, never "the right" ones).
 function idleNames(ed){
   if (edHelp() === 'strict' || ed.somethingSelected()) return null;
@@ -6187,7 +6376,7 @@ function setupEditor(){
     cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) { document.body.classList.add('typing'); fitEditor(); } if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(editorToTop, 60); } });
     cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) { document.body.classList.remove('typing', 'edtouch'); fitEditor(); } }, 150));
     cm.on('cursorActivity', () => placeSave()); cm.on('scroll', () => placeSave());
-    let tmr; cm.on('change', (ed, ch) => { placeSave(); clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); if (ch && ch.origin !== 'setValue') skyActivity(); });
+    let tmr; cm.on('change', (ed, ch) => { sndTyping(ed, ch); placeSave(); clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); if (ch && ch.origin !== 'setValue') skyActivity(); });
     const mq = matchMedia('(max-width:760px)'); cm.setOption('lineWrapping', mq.matches); mq.addEventListener && mq.addEventListener('change', e => cm.setOption('lineWrapping', e.matches));
     setSQL(ta.value);
   } else {
@@ -6372,6 +6561,7 @@ function go(v){
 function showView(v){
   if (view === 'practice' && v !== 'practice' && wu && wu.qs) { placeSave(true); quickRunAt = 0; }
   const prev = view; view = ['practice','path','learn','cards'].includes(v) ? v : 'home'; roamAbort(true);
+  { const nv = view, deep = x => x === 'learn' || x === 'cards'; if (prev !== nv) { if (deep(nv) && !deep(prev)) snd('transition_up'); else if (deep(prev) && !deep(nv)) snd('transition_down'); } }
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice'); app.classList.toggle('v-path', view==='path'); app.classList.toggle('v-learn', view==='learn'); app.classList.toggle('v-cards', view==='cards');
   $('#home').hidden = view !== 'home'; $('#pathv').hidden = view !== 'path'; $('#learnv').hidden = $('#lrail').hidden = view !== 'learn'; $('#cardsv').hidden = view !== 'cards';
   if (view !== 'cards' && prev === 'cards') cardsCleanup();
@@ -6643,7 +6833,7 @@ function skyTreatGo(n){
   const s = skyS.inst, btn = $('#checkBtn'); if (!s || skyS.mode !== 'react') return;
   const vis = r => r.width > 0 && r.bottom > 4 && r.top < innerHeight - 4 && r.right > 0 && r.left < innerWidth;
   const b = btn && btn.getBoundingClientRect(), nk = $('#skynook').getBoundingClientRect();
-  if (skyRM() || SQLTheme.classic() || document.hidden || !b || !vis(b) || !vis(nk)) { s.munch(n > 1 ? 5 : 3); return; }
+  if (skyRM() || SQLTheme.classic() || document.hidden || !b || !vis(b) || !vis(nk)) { celebrateNow(); s.munch(n > 1 ? 5 : 3); return; }
   // she may be across the room strip: a longer throw gets a little more air time (and still lands in her mouth)
   const m = s.mouthPoint(), far = Math.hypot(m.x - (b.left + b.width / 2), m.y - b.top), flight = Math.round(Math.min(1200, 700 + Math.max(0, far - 250) * .9)); s.catchTreat(flight);
   for (let i = 0; i < n; i++) setTimeout(() => skyToss(b, i, flight), i * 380);
@@ -6659,7 +6849,7 @@ function skyToss(b, i, flight){
     K.push({transform: `translate(${(x - w/2).toFixed(1)}px,${(y - w*.27).toFixed(1)}px) rotate(${(u * spin - 10).toFixed(0)}deg) scale(${(1 - u * .45).toFixed(3)})`, opacity: u > .96 ? 0 : 1}); }
   const a = t.animate(K, {duration: flight, easing: 'linear', fill: 'forwards'}); skyFly.add(a);
   const done = () => { skyFly.delete(a); t.remove(); };
-  a.onfinish = () => { done(); if (skyS.inst === s && skyS.mode === 'react' && !s.el.classList.contains('roam-away')) s.munch(3); };
+  a.onfinish = () => { done(); if (i === 0) celebrateNow(); if (skyS.inst === s && skyS.mode === 'react' && !s.el.classList.contains('roam-away')) s.munch(3); };
   a.oncancel = done;
 }
 document.addEventListener('visibilitychange', () => skyFly.forEach(a => document.hidden ? a.pause() : a.play()));
@@ -7104,7 +7294,7 @@ function wire(){
     if (k==='practice' && view!=='practice') { closeTutor(); closeDrawer(); go('practice'); return; }
     if (k!=='tutor' && (view==='home' || view==='path')) go('practice');
     if (k==='practice') closeOverlays(); else if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
-  $('#themeBtn').onclick = () => setTheme(themeNext()); syncThemeBtn();
+  $('#themeBtn').onclick = () => { setTheme(themeNext()); snd(SQLTheme.isNight() ? 'toggle_off' : 'toggle_on'); }; syncThemeBtn();
   setInterval(() => { const was = document.documentElement.className; SQLTheme.apply(); if (document.documentElement.className !== was) { syncThemeBtn(); skyThemeChanged(); } }, 60000);
   $('#dsBtn').onclick = ev => { ev.stopPropagation(); $('#dspop').hidden ? openDsPop() : closeDsPop(); };
   document.addEventListener('click', ev => { if (!$('#dspop').hidden && !ev.target.closest('#dspop')) closeDsPop(); });
@@ -7258,7 +7448,7 @@ function mkEditor(host, value, onRun){
   if (window.CodeMirror) {
     const c = CodeMirror(host, {value, mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, matchBrackets:true, viewportMargin:Infinity, lineWrapping: phone(),
       extraKeys:{'Ctrl-Enter': () => onRun(), 'Cmd-Enter': () => onRun(), 'Alt-X': () => onRun(), 'F5': () => onRun(), 'Tab': ed => ed.replaceSelection('    ')}});
-    LRN.cms.push(c); setTimeout(() => c.refresh(), 0);
+    LRN.cms.push(c); c.on('change', sndTyping); setTimeout(() => c.refresh(), 0);
     return {get: () => c.getValue(), set: v => c.setValue(v), cm:c};
   }
   const ta = el('textarea',{class:'lta',spellcheck:'false','aria-label':'SQL editor'}); ta.value = value; host.append(ta);
@@ -7357,6 +7547,7 @@ function renderTask(b, opts={}){
   const T = {attempted:false, ok:false, n:0}; const box = el('div',{class:'task t-' + b.type,'data-block':b.id || ''});
   const fb = el('div',{class:'fb','aria-live':'polite'});
   const finish = (ok, html, res) => {
+    snd(ok ? 'notification' : 'disabled');
     T.n++; const first = !T.attempted; T.attempted = true; T.ok = T.ok || ok;
     fb.className = 'fb show ' + (ok ? 'ok' : 'no'); fb.innerHTML = html; if (res) fb.append(res); lreveal(fb);
     if (again) again.hidden = ok;
@@ -7488,6 +7679,7 @@ function renderRecap(R){
 }
 function setStep(k, opts={}){
   const c = LRN.cur; if (!c) return;
+  { const a = LSTEPS.indexOf(c.step), b = LSTEPS.indexOf(k); if (a >= 0 && b >= 0 && a !== b) snd(b > a ? 'transition_up' : 'transition_down'); }
   c.mode = 'steps'; c.test = null; c.step = k; c.ti = opts.ti || 0;
   const r = lrec(c.lid); r.at = k; lsave(c.lid, r);
   if (LRN.hash !== 'learn-' + c.lid) { LRN.hash = 'learn-' + c.lid; try { history.replaceState(null, '', '#learn-' + c.lid); } catch (e) {} }
@@ -8069,6 +8261,7 @@ function ckResolve(first, leadOk, leadBad, extra){
   const fb = CK.fb; fb.className = 'ckfb ' + (first ? 'ok' : 'bad');
   fb.replaceChildren(el('strong',{text:first ? leadOk : leadBad}), ' ', ckHtml('span', '', ckPlain(st.c.explain || '')));
   if (extra) fb.append(extra);
+  setTimeout(() => snd(first ? 'notification' : 'disabled'), 130); // right after the pick's own 'select'
   if (!first) fb.append(el('p',{class:'cknote',text:'No worries, this one comes back in your next deck.'}));
   if (CK.sky) { if (first) { if (!ckRM()) CK.sky.jump(); } else CK.sky.pout(); }
   ckActs(first ? 'rate' : 'next');
@@ -8081,7 +8274,7 @@ function ckRate(r){
   all[c.id] = rec; store.set('cards', all);
   if (r === 'got' && CK.sky && CK.st.c.kind === 'recall' && !ckRM()) CK.sky.jump();
   s.res[s.i] = r; s.i++; ckSave();
-  if (s.i >= s.ids.length) ckEnd(); else ckRender();
+  if (s.i >= s.ids.length) { snd('celebration'); ckEnd(); } else { snd('swipe'); ckRender(); }
 }
 const ckSr = t => el('span',{class:'sr',text:t});
 
@@ -8097,7 +8290,7 @@ function ckPredict(c, card, foot){
   if (c.caption) card.append(el('p',{class:'ckcap',text:c.caption}));
   const short = c.options.every(o => String(o).length <= 5), opts = el('div',{class:'ckopts' + (short ? ' grid' : ''),role:'group','aria-label':'Answers',style:`--n:${c.options.length}`});
   c.options.forEach((o, i) => opts.append(el('button',{class:'ckopt',type:'button',onclick:() => {
-    if (CK.st.done) return; const ok = i === c.answer; ckMark(opts, i, c.answer);
+    if (CK.st.done) return; const ok = i === c.answer; snd('select'); ckMark(opts, i, c.answer);
     ckResolve(ok, 'Nice read.', 'Close. Here is the thinking:');
   }}, String(o))));
   foot.append(opts); ckActs('wait');
@@ -8109,7 +8302,7 @@ function ckMark(opts, picked, answer){
 /* words / which: options in a shuffled (but stable) order */
 function ckChoices(c, card, foot, fill){
   const ord = ckPerm(c.options.length, CK.st.seed), opts = el('div',{class:'ckopts',role:'group','aria-label':'Answers'});
-  ord.forEach(k => { const b = el('button',{class:'ckopt',type:'button','data-k':k,onclick:() => { if (CK.st.done) return; ckMark(opts, k, c.answer); ckResolve(k === c.answer, 'Nice read.', 'Close. Here is the thinking:'); }}); fill(b, c.options[k]); opts.append(b); });
+  ord.forEach(k => { const b = el('button',{class:'ckopt',type:'button','data-k':k,onclick:() => { if (CK.st.done) return; snd('select'); ckMark(opts, k, c.answer); ckResolve(k === c.answer, 'Nice read.', 'Close. Here is the thinking:'); }}); fill(b, c.options[k]); opts.append(b); });
   foot.append(opts); ckActs('wait');
 }
 function ckWords(c, card, foot){ card.append(ckCode(c.sql)); ckChoices(c, card, foot, (b, o) => b.append(ckHtml('span', 'cktxt', ckPlain(o)))); }
@@ -8119,7 +8312,7 @@ function ckWhich(c, card, foot){ ckChoices(c, card, foot, (b, o) => b.append(ckH
 function ckBug(c, card){
   const ls = el('div',{class:'cklines',role:'group','aria-label':'SQL lines, tap the wrong one'});
   c.lines.forEach((ln, i) => { const b = ckHtml('button', 'ckline', ckSqlHTML(ln || ' ')); b.type = 'button'; b.setAttribute('aria-label', `Line ${i + 1}: ${ln.trim()}`);
-    b.onclick = () => { if (CK.st.done) return; const ok = i === c.answer;
+    b.onclick = () => { if (CK.st.done) return; const ok = i === c.answer; snd('select');
       [...ls.children].forEach((x, k) => { x.setAttribute('aria-disabled', 'true'); if (k === c.answer) x.classList.add('ok'); else if (k === i) x.classList.add('bad'); });
       ckResolve(ok, "That's the one.", 'Not that one. This is the line:', c.fix ? ckHtml('p', 'ckfix', '<b>Fix:</b> ' + ckPlain(c.fix)) : null); };
     ls.append(b); });
@@ -8134,13 +8327,13 @@ function ckMatch(c, card){
   const say = t => { msg.textContent = t; };
   const paint = () => { lb.forEach((b, i) => { const done = st.matched.includes(i); b.className = 'ckm l p' + i + (done ? ' done' : '') + (st.sel === i ? ' sel' : ''); b.setAttribute('aria-pressed', String(st.sel === i)); });
     rb.forEach(b => { const k = Number(b.dataset.k), done = st.matched.includes(k); b.className = 'ckm r p' + k + (done ? ' done' : '') + (st.wrong === k ? ' bad' : ''); }); };
-  c.pairs.forEach((p, i) => { const b = el('button',{class:'ckm l',type:'button',text:p[0],onclick:() => { if (st.done || st.matched.includes(i)) return; st.sel = i; st.wrong = -1; say('Now tap its partner on the right.'); paint(); }}); lb.push(b); L.append(b); });
+  c.pairs.forEach((p, i) => { const b = el('button',{class:'ckm l',type:'button',text:p[0],onclick:() => { if (st.done || st.matched.includes(i)) return; snd('select'); st.sel = i; st.wrong = -1; say('Now tap its partner on the right.'); paint(); }}); lb.push(b); L.append(b); });
   ord.forEach(k => { const b = el('button',{class:'ckm r',type:'button','data-k':k,onclick:() => {
     if (st.done || st.matched.includes(k)) return;
     if (st.sel < 0) { say('Tap one on the left first.'); return; }
-    if (st.sel === k) { st.matched.push(k); st.sel = -1; st.wrong = -1; paint();
+    if (st.sel === k) { snd('select'); st.matched.push(k); st.sel = -1; st.wrong = -1; paint();
       if (st.matched.length === n) { say(`All ${n} paired.`); ckResolve(!st.miss, 'Nice read.', 'Got them all. Here is the thinking:'); } else say(`${st.matched.length} of ${n} paired`); }
-    else { st.miss = true; st.wrong = k; if (CK.sky) CK.sky.pout(); say('Not that pair. Try another.'); paint(); setTimeout(() => { if (st.wrong === k) { st.wrong = -1; paint(); } }, 1400); }
+    else { st.miss = true; st.wrong = k; snd('disabled'); if (CK.sky) CK.sky.pout(); say('Not that pair. Try another.'); paint(); setTimeout(() => { if (st.wrong === k) { st.wrong = -1; paint(); } }, 1400); }
   }}); b.append(ckHtml('span', 'cktxt', ckPlain(c.pairs[k][1]))); rb.push(b); R.append(b); });
   grid.append(L, R); card.append(el('p',{class:'ckhint',text:'Tap one on the left, then its partner.'}), grid, msg); say(`0 of ${n} paired`); paint(); ckActs('wait');
 }
@@ -8150,7 +8343,7 @@ function ckRecall(c, card){
   card.append(el('p',{class:'ckhint ckthink',text:'Think it through, then flip the card.'})); ckActs('show');
 }
 function ckShow(){
-  const st = CK.st, c = st.c, card = CK.card; if (st.flipped) return; st.flipped = true;
+  const st = CK.st, c = st.c, card = CK.card; if (st.flipped) return; st.flipped = true; snd('swipe');
   const put = () => {
     const think = card.querySelector('.ckthink'); if (think) think.remove();
     const b = c.back || {}, ans = el('div',{class:'ckans'}, el('span',{class:'cklabel',text:'Answer'}));
@@ -8247,6 +8440,7 @@ boot();
       };
       x.onclick = function(){ dismissed = true; if (note) { note.remove(); note = null; } };
       note.append(go, x); document.body.appendChild(note);
+      try { window.SQLSound && SQLSound.play('notification'); } catch (e) {}
     }
     function watch(w){ if (!w) return; if (w.state === 'installed') show(); else w.addEventListener('statechange', function(){ if (w.state === 'installed') show(); }); }
     if (reg.waiting && navigator.serviceWorker.controller) show();

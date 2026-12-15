@@ -28,6 +28,10 @@ libs = {
   'https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/edit/matchbrackets.js': root / 'dl/cm/package/addon/edit/matchbrackets.js',
 }
 html = (out / 'index.html').read_text()
+# ---- sounds: files in sounds/ (fetched, and cached by the service worker) instead of base64 inside the page ----
+html, n_emb = re.subn(r'window\.__SND_DATA = \{[^;]*\};', 'window.__SND_DATA = null;', html, count=1)
+assert n_emb == 1, 'embedded sound data not found'
+shutil.copytree(root / 'src/sounds', out / 'sounds')
 for url, src in libs.items():
     name = src.name if src.name != 'sql.js' else 'cm-sql.js'
     shutil.copy(src, vend / name)

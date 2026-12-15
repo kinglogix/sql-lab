@@ -1131,6 +1131,12 @@ main.wu .pager{visibility:hidden}
 /*ENGINE*/
 </script>
 <script>
+/*SOUNDDATA*/
+</script>
+<script>
+/*SOUNDS*/
+</script>
+<script>
 /*SKY*/
 </script>
 <script>
@@ -1147,6 +1153,9 @@ main.wu .pager{visibility:hidden}
 const $ = s => document.querySelector(s);
 const el = (tag, attrs={}, ...kids) => { const e=document.createElement(tag); for(const [k,v] of Object.entries(attrs)){ if(k==='class') e.className=v; else if(k==='text') e.textContent=v; else if(k.startsWith('on')) e.addEventListener(k.slice(2),v); else if(v!==false&&v!=null) e.setAttribute(k,v===true?'':v);} for(const k of kids){ if(k!=null) e.append(k);} return e; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const snd = (n, o) => { try { window.SQLSound && SQLSound.play(n, o); } catch (e) {} };
+/* typing in a CodeMirror editor: a soft key tick per input change (Backspace = tap); never for programmatic changes */
+const sndTyping = (ed, ch) => { if (!ch || !ed.hasFocus()) return; if (ch.origin === '+input') snd('type'); else if (ch.origin === '+delete') snd('tap', {typing:true}); };
 const store = {
   get(k, d){ try{ const v=localStorage.getItem('nwlab.'+k); return v==null?d:JSON.parse(v);}catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('nwlab.'+k, JSON.stringify(v)); }catch(e){} }
@@ -1565,6 +1574,7 @@ function hintFor(msg){
 let lastDiff = null;
 function selectedSQL(){ return cm && cm.somethingSelected() ? cm.getSelection() : ''; }
 function runSQL(opts = {}){
+  if (!opts.whole) snd('button');
   saveDraft(); const sel = opts.part || opts.whole ? '' : selectedSQL(); const isPart = !!(opts.part || sel.trim());
   const text = opts.part || (sel.trim() ? sel : getSQL()); skyBubbleHide(); roamRecall(); lastDiff = null;
   if (!text.replace(/--.*$/gm,'').trim()) { setStatus('info','Write a query first.'); return null; }
@@ -1576,9 +1586,13 @@ function runSQL(opts = {}){
   } catch (err) {
     lastErr = err.message; lastRun = null;
     setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (isPart && /no such column|no such table/i.test(err.message) ? '\nThis part uses a name from the outer query (for example a correlated alias), so it can\'t run on its own. Try running the whole query.' : '') + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
-    markActive(); setPane('yours'); skyActivity(); skyReact('err'); return null;
+    snd('disabled'); markActive(); setPane('yours'); skyActivity(); skyReact('err'); return null;
   }
 }
+/* the 'celebration' sound lands when Sky catches the treat (skyToss/skyTreatGo call celebrateNow); if she isn't there to catch it, a short fallback */
+let celebT = 0;
+function celebrateNow(){ if (celebT) { clearTimeout(celebT); celebT = 0; snd('celebration'); } }
+function celebrateSoon(){ try { window.SQLSound && SQLSound.claim(); } catch (e) {} clearTimeout(celebT); celebT = setTimeout(celebrateNow, (skyS.inst && skyActive()) ? 1700 : 60); }
 function checkSQL(){
   const r = runSQL({whole: true}); if (!r) return;
   const e = exById(curId); const exps = expected(e).filter(x => !x.error);
@@ -1590,8 +1604,8 @@ function checkSQL(){
     if (wuBlank()) { const r = wuPass(); wuStatus(r, 'Correct from memory.'); }
     else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + best.why, fn); }
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
-    skyReact('pass'); }
-  else { if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' See What\'s different below, or open Expected output.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
+    celebrateSoon(); skyReact('pass'); }
+  else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' See What\'s different below, or open Expected output.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
   dset('progress', progress); renderRail(); updateDoneBtn(e); syncSolLock();
   if (wu && wu.qs) placeSave(true);
 }
@@ -1786,6 +1800,15 @@ function openSettings(){
   eg.append(el('span',{class:'lbl'}, 'Typing helpers', el('small',{text:'Closes brackets and quotes for you and capitalizes keywords as you type.'})), sw('setTypeHelp', 'Typing helpers', store.get('typeHelp', true) !== false, v => store.set('typeHelp', v)));
   eg.append(el('span',{class:'lbl'}, 'Outline bracket groups', el('small',{text:'Put the cursor next to a bracket (or on a CTE name) to see that part of the query outlined.'})), sw('setScope', 'Outline bracket groups', store.get('scopeOutline', true) !== false, v => { store.set('scopeOutline', v); edkit && edkit.refresh(); }));
   ed.append(eg);
+  // 1c. Sounds
+  const sd = sec('setSounds', 'Sounds', 'Soft taps and key ticks. They follow your phone\'s silent switch and never interrupt your music.');
+  const sg = el('div',{class:'setgrid'}); const SS = window.SQLSound ? SQLSound.get() : {on:false, typing:false, vol:'medium'};
+  sg.append(el('span',{class:'lbl'}, 'Sounds', el('small',{text:'Little sounds for keys, buttons and answers. Off keeps everything silent.'})), sw('setSoundsOn', 'Sounds', SS.on, v => { window.SQLSound && SQLSound.set('on', v); }));
+  sg.append(el('span',{class:'lbl'}, 'Typing sounds', el('small',{text:'A soft tick as you type or use the key bar. Only while Sounds is on.'})), sw('setTypingSnd', 'Typing sounds', SS.typing, v => { window.SQLSound && SQLSound.set('typing', v); }));
+  const vseg = el('div',{class:'setseg',role:'group','aria-label':'Volume'});
+  [['low','Low'],['medium','Medium'],['high','High']].forEach(([v, t]) => vseg.append(el('button',{'data-v':v,'aria-pressed':String(SS.vol===v),text:t,onclick:()=>{ window.SQLSound && SQLSound.set('vol', v); vseg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v===v))); }})));
+  sg.append(el('span',{class:'lbl'}, 'Volume', el('small',{text:'Already gentle; Low is a whisper.'})), vseg);
+  sd.append(sg);
   // 2. Your courses
   const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
   for (const c of (Q.courses||[])) {
@@ -1981,7 +2004,7 @@ function blockSources(own, vs){
   return found;
 }
 let edkit = null;
-function formatSQL(){ if (!edkit) return; const changed = edkit.format(); const fb = $('#fmtBtn'); if (fb && changed) { fb.classList.remove('tidied'); void fb.offsetWidth; fb.classList.add('tidied'); } setStatus('info', changed ? 'Formatted: one clause per line. Undo with Ctrl + Z.' : 'Already tidy.'); }
+function formatSQL(){ if (!edkit) return; snd('swipe'); const changed = edkit.format(); const fb = $('#fmtBtn'); if (fb && changed) { fb.classList.remove('tidied'); void fb.offsetWidth; fb.classList.add('tidied'); } setStatus('info', changed ? 'Formatted: one clause per line. Undo with Ctrl + Z.' : 'Already tidy.'); }
 // Phone key bar, before typing anything: what is in scope at the cursor (names only, never "the right" ones).
 function idleNames(ed){
   if (edHelp() === 'strict' || ed.somethingSelected()) return null;
@@ -2076,7 +2099,7 @@ function setupEditor(){
     cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) { document.body.classList.add('typing'); fitEditor(); } if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(editorToTop, 60); } });
     cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) { document.body.classList.remove('typing', 'edtouch'); fitEditor(); } }, 150));
     cm.on('cursorActivity', () => placeSave()); cm.on('scroll', () => placeSave());
-    let tmr; cm.on('change', (ed, ch) => { placeSave(); clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); if (ch && ch.origin !== 'setValue') skyActivity(); });
+    let tmr; cm.on('change', (ed, ch) => { sndTyping(ed, ch); placeSave(); clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); if (ch && ch.origin !== 'setValue') skyActivity(); });
     const mq = matchMedia('(max-width:760px)'); cm.setOption('lineWrapping', mq.matches); mq.addEventListener && mq.addEventListener('change', e => cm.setOption('lineWrapping', e.matches));
     setSQL(ta.value);
   } else {
@@ -2261,6 +2284,7 @@ function go(v){
 function showView(v){
   if (view === 'practice' && v !== 'practice' && wu && wu.qs) { placeSave(true); quickRunAt = 0; }
   const prev = view; view = ['practice','path','learn','cards'].includes(v) ? v : 'home'; roamAbort(true);
+  { const nv = view, deep = x => x === 'learn' || x === 'cards'; if (prev !== nv) { if (deep(nv) && !deep(prev)) snd('transition_up'); else if (deep(prev) && !deep(nv)) snd('transition_down'); } }
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice'); app.classList.toggle('v-path', view==='path'); app.classList.toggle('v-learn', view==='learn'); app.classList.toggle('v-cards', view==='cards');
   $('#home').hidden = view !== 'home'; $('#pathv').hidden = view !== 'path'; $('#learnv').hidden = $('#lrail').hidden = view !== 'learn'; $('#cardsv').hidden = view !== 'cards';
   if (view !== 'cards' && prev === 'cards') cardsCleanup();
@@ -2532,7 +2556,7 @@ function skyTreatGo(n){
   const s = skyS.inst, btn = $('#checkBtn'); if (!s || skyS.mode !== 'react') return;
   const vis = r => r.width > 0 && r.bottom > 4 && r.top < innerHeight - 4 && r.right > 0 && r.left < innerWidth;
   const b = btn && btn.getBoundingClientRect(), nk = $('#skynook').getBoundingClientRect();
-  if (skyRM() || SQLTheme.classic() || document.hidden || !b || !vis(b) || !vis(nk)) { s.munch(n > 1 ? 5 : 3); return; }
+  if (skyRM() || SQLTheme.classic() || document.hidden || !b || !vis(b) || !vis(nk)) { celebrateNow(); s.munch(n > 1 ? 5 : 3); return; }
   // she may be across the room strip: a longer throw gets a little more air time (and still lands in her mouth)
   const m = s.mouthPoint(), far = Math.hypot(m.x - (b.left + b.width / 2), m.y - b.top), flight = Math.round(Math.min(1200, 700 + Math.max(0, far - 250) * .9)); s.catchTreat(flight);
   for (let i = 0; i < n; i++) setTimeout(() => skyToss(b, i, flight), i * 380);
@@ -2548,7 +2572,7 @@ function skyToss(b, i, flight){
     K.push({transform: `translate(${(x - w/2).toFixed(1)}px,${(y - w*.27).toFixed(1)}px) rotate(${(u * spin - 10).toFixed(0)}deg) scale(${(1 - u * .45).toFixed(3)})`, opacity: u > .96 ? 0 : 1}); }
   const a = t.animate(K, {duration: flight, easing: 'linear', fill: 'forwards'}); skyFly.add(a);
   const done = () => { skyFly.delete(a); t.remove(); };
-  a.onfinish = () => { done(); if (skyS.inst === s && skyS.mode === 'react' && !s.el.classList.contains('roam-away')) s.munch(3); };
+  a.onfinish = () => { done(); if (i === 0) celebrateNow(); if (skyS.inst === s && skyS.mode === 'react' && !s.el.classList.contains('roam-away')) s.munch(3); };
   a.oncancel = done;
 }
 document.addEventListener('visibilitychange', () => skyFly.forEach(a => document.hidden ? a.pause() : a.play()));
@@ -2993,7 +3017,7 @@ function wire(){
     if (k==='practice' && view!=='practice') { closeTutor(); closeDrawer(); go('practice'); return; }
     if (k!=='tutor' && (view==='home' || view==='path')) go('practice');
     if (k==='practice') closeOverlays(); else if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
-  $('#themeBtn').onclick = () => setTheme(themeNext()); syncThemeBtn();
+  $('#themeBtn').onclick = () => { setTheme(themeNext()); snd(SQLTheme.isNight() ? 'toggle_off' : 'toggle_on'); }; syncThemeBtn();
   setInterval(() => { const was = document.documentElement.className; SQLTheme.apply(); if (document.documentElement.className !== was) { syncThemeBtn(); skyThemeChanged(); } }, 60000);
   $('#dsBtn').onclick = ev => { ev.stopPropagation(); $('#dspop').hidden ? openDsPop() : closeDsPop(); };
   document.addEventListener('click', ev => { if (!$('#dspop').hidden && !ev.target.closest('#dspop')) closeDsPop(); });
@@ -3069,6 +3093,7 @@ boot();
       };
       x.onclick = function(){ dismissed = true; if (note) { note.remove(); note = null; } };
       note.append(go, x); document.body.appendChild(note);
+      try { window.SQLSound && SQLSound.play('notification'); } catch (e) {}
     }
     function watch(w){ if (!w) return; if (w.state === 'installed') show(); else w.addEventListener('statechange', function(){ if (w.state === 'installed') show(); }); }
     if (reg.waiting && navigator.serviceWorker.controller) show();

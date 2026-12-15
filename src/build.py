@@ -3,7 +3,7 @@ and publish the Learn content: concepts/learn/content -> site/learn/ (index.json
 with each topic's exercise bank merged into its dataset's questions file (idempotent; existing questions untouched).
 Usage (from /home/claude/sqlapp):  python3 src/build.py
 (src/lofi.css is generated: python3 src/lofi/gen.py; it is regenerated here if its sources are newer.)"""
-import json, pathlib, subprocess, sys
+import base64, json, pathlib, subprocess, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 lofi = root/'src/lofi.css'; srcs = [root/'src/lofi/lofi.src.css', root/'src/lofi/scenes.py', root/'src/lofi/gen.py']
 if not lofi.exists() or max(p.stat().st_mtime for p in srcs) > lofi.stat().st_mtime:
@@ -20,11 +20,14 @@ ljs = (root/'src/learn.js').read_text()
 lcss = (root/'src/learn.css').read_text()
 cjs = (root/'src/cards.js').read_text()
 ccss = (root/'src/cards.css').read_text()
-for ph in ('/*ENGINE*/', '/*LOFI*/', '/*SKY*/', '/*SEASONS*/', '/*EDKIT*/', '/*VISUALS*/', '/*LEARNJS*/', '/*LEARNCSS*/', '/*CARDSJS*/', '/*CARDSCSS*/'):
+snd_js = (root/'src/sounds.js').read_text()
+# the Claude artifact has no files next to it: embed the wavs as base64 (build_app.py swaps this for real files in sounds/)
+snd_data = 'window.__SND_DATA = ' + json.dumps({p.stem: base64.b64encode(p.read_bytes()).decode() for p in sorted((root/'src/sounds').glob('*.wav'))}, separators=(',', ':')) + ';'
+for ph in ('/*SOUNDS*/', '/*SOUNDDATA*/', '/*ENGINE*/', '/*LOFI*/', '/*SKY*/', '/*SEASONS*/', '/*EDKIT*/', '/*VISUALS*/', '/*LEARNJS*/', '/*LEARNCSS*/', '/*CARDSJS*/', '/*CARDSCSS*/'):
     assert s.count(ph) == 1, ph + ' placeholder missing'
 assert '</script' not in (sky + vis + ljs + cjs).lower() and '</style' not in (css + lcss + ccss).lower()
 # plain str.replace with a function-free replacement: no backslash processing of the inlined sources
-s = (s.replace('/*LOFI*/', css).replace('/*LEARNCSS*/', lcss).replace('/*SKY*/', sky).replace('/*SEASONS*/', seasons).replace('/*EDKIT*/', edkit).replace('/*VISUALS*/', vis)
+s = (s.replace('/*SOUNDDATA*/', snd_data).replace('/*SOUNDS*/', snd_js).replace('/*LOFI*/', css).replace('/*LEARNCSS*/', lcss).replace('/*SKY*/', sky).replace('/*SEASONS*/', seasons).replace('/*EDKIT*/', edkit).replace('/*VISUALS*/', vis)
       .replace('/*LEARNJS*/', ljs).replace('/*CARDSJS*/', cjs).replace('/*CARDSCSS*/', ccss).replace('/*ENGINE*/', eng))
 out = '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' + s
 (root/'site/index.html').write_text(out)

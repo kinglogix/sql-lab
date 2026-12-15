@@ -148,6 +148,7 @@ function ckResolve(first, leadOk, leadBad, extra){
   const fb = CK.fb; fb.className = 'ckfb ' + (first ? 'ok' : 'bad');
   fb.replaceChildren(el('strong',{text:first ? leadOk : leadBad}), ' ', ckHtml('span', '', ckPlain(st.c.explain || '')));
   if (extra) fb.append(extra);
+  setTimeout(() => snd(first ? 'notification' : 'disabled'), 130); // right after the pick's own 'select'
   if (!first) fb.append(el('p',{class:'cknote',text:'No worries, this one comes back in your next deck.'}));
   if (CK.sky) { if (first) { if (!ckRM()) CK.sky.jump(); } else CK.sky.pout(); }
   ckActs(first ? 'rate' : 'next');
@@ -160,7 +161,7 @@ function ckRate(r){
   all[c.id] = rec; store.set('cards', all);
   if (r === 'got' && CK.sky && CK.st.c.kind === 'recall' && !ckRM()) CK.sky.jump();
   s.res[s.i] = r; s.i++; ckSave();
-  if (s.i >= s.ids.length) ckEnd(); else ckRender();
+  if (s.i >= s.ids.length) { snd('celebration'); ckEnd(); } else { snd('swipe'); ckRender(); }
 }
 const ckSr = t => el('span',{class:'sr',text:t});
 
@@ -176,7 +177,7 @@ function ckPredict(c, card, foot){
   if (c.caption) card.append(el('p',{class:'ckcap',text:c.caption}));
   const short = c.options.every(o => String(o).length <= 5), opts = el('div',{class:'ckopts' + (short ? ' grid' : ''),role:'group','aria-label':'Answers',style:`--n:${c.options.length}`});
   c.options.forEach((o, i) => opts.append(el('button',{class:'ckopt',type:'button',onclick:() => {
-    if (CK.st.done) return; const ok = i === c.answer; ckMark(opts, i, c.answer);
+    if (CK.st.done) return; const ok = i === c.answer; snd('select'); ckMark(opts, i, c.answer);
     ckResolve(ok, 'Nice read.', 'Close. Here is the thinking:');
   }}, String(o))));
   foot.append(opts); ckActs('wait');
@@ -188,7 +189,7 @@ function ckMark(opts, picked, answer){
 /* words / which: options in a shuffled (but stable) order */
 function ckChoices(c, card, foot, fill){
   const ord = ckPerm(c.options.length, CK.st.seed), opts = el('div',{class:'ckopts',role:'group','aria-label':'Answers'});
-  ord.forEach(k => { const b = el('button',{class:'ckopt',type:'button','data-k':k,onclick:() => { if (CK.st.done) return; ckMark(opts, k, c.answer); ckResolve(k === c.answer, 'Nice read.', 'Close. Here is the thinking:'); }}); fill(b, c.options[k]); opts.append(b); });
+  ord.forEach(k => { const b = el('button',{class:'ckopt',type:'button','data-k':k,onclick:() => { if (CK.st.done) return; snd('select'); ckMark(opts, k, c.answer); ckResolve(k === c.answer, 'Nice read.', 'Close. Here is the thinking:'); }}); fill(b, c.options[k]); opts.append(b); });
   foot.append(opts); ckActs('wait');
 }
 function ckWords(c, card, foot){ card.append(ckCode(c.sql)); ckChoices(c, card, foot, (b, o) => b.append(ckHtml('span', 'cktxt', ckPlain(o)))); }
@@ -198,7 +199,7 @@ function ckWhich(c, card, foot){ ckChoices(c, card, foot, (b, o) => b.append(ckH
 function ckBug(c, card){
   const ls = el('div',{class:'cklines',role:'group','aria-label':'SQL lines, tap the wrong one'});
   c.lines.forEach((ln, i) => { const b = ckHtml('button', 'ckline', ckSqlHTML(ln || ' ')); b.type = 'button'; b.setAttribute('aria-label', `Line ${i + 1}: ${ln.trim()}`);
-    b.onclick = () => { if (CK.st.done) return; const ok = i === c.answer;
+    b.onclick = () => { if (CK.st.done) return; const ok = i === c.answer; snd('select');
       [...ls.children].forEach((x, k) => { x.setAttribute('aria-disabled', 'true'); if (k === c.answer) x.classList.add('ok'); else if (k === i) x.classList.add('bad'); });
       ckResolve(ok, "That's the one.", 'Not that one. This is the line:', c.fix ? ckHtml('p', 'ckfix', '<b>Fix:</b> ' + ckPlain(c.fix)) : null); };
     ls.append(b); });
@@ -213,13 +214,13 @@ function ckMatch(c, card){
   const say = t => { msg.textContent = t; };
   const paint = () => { lb.forEach((b, i) => { const done = st.matched.includes(i); b.className = 'ckm l p' + i + (done ? ' done' : '') + (st.sel === i ? ' sel' : ''); b.setAttribute('aria-pressed', String(st.sel === i)); });
     rb.forEach(b => { const k = Number(b.dataset.k), done = st.matched.includes(k); b.className = 'ckm r p' + k + (done ? ' done' : '') + (st.wrong === k ? ' bad' : ''); }); };
-  c.pairs.forEach((p, i) => { const b = el('button',{class:'ckm l',type:'button',text:p[0],onclick:() => { if (st.done || st.matched.includes(i)) return; st.sel = i; st.wrong = -1; say('Now tap its partner on the right.'); paint(); }}); lb.push(b); L.append(b); });
+  c.pairs.forEach((p, i) => { const b = el('button',{class:'ckm l',type:'button',text:p[0],onclick:() => { if (st.done || st.matched.includes(i)) return; snd('select'); st.sel = i; st.wrong = -1; say('Now tap its partner on the right.'); paint(); }}); lb.push(b); L.append(b); });
   ord.forEach(k => { const b = el('button',{class:'ckm r',type:'button','data-k':k,onclick:() => {
     if (st.done || st.matched.includes(k)) return;
     if (st.sel < 0) { say('Tap one on the left first.'); return; }
-    if (st.sel === k) { st.matched.push(k); st.sel = -1; st.wrong = -1; paint();
+    if (st.sel === k) { snd('select'); st.matched.push(k); st.sel = -1; st.wrong = -1; paint();
       if (st.matched.length === n) { say(`All ${n} paired.`); ckResolve(!st.miss, 'Nice read.', 'Got them all. Here is the thinking:'); } else say(`${st.matched.length} of ${n} paired`); }
-    else { st.miss = true; st.wrong = k; if (CK.sky) CK.sky.pout(); say('Not that pair. Try another.'); paint(); setTimeout(() => { if (st.wrong === k) { st.wrong = -1; paint(); } }, 1400); }
+    else { st.miss = true; st.wrong = k; snd('disabled'); if (CK.sky) CK.sky.pout(); say('Not that pair. Try another.'); paint(); setTimeout(() => { if (st.wrong === k) { st.wrong = -1; paint(); } }, 1400); }
   }}); b.append(ckHtml('span', 'cktxt', ckPlain(c.pairs[k][1]))); rb.push(b); R.append(b); });
   grid.append(L, R); card.append(el('p',{class:'ckhint',text:'Tap one on the left, then its partner.'}), grid, msg); say(`0 of ${n} paired`); paint(); ckActs('wait');
 }
@@ -229,7 +230,7 @@ function ckRecall(c, card){
   card.append(el('p',{class:'ckhint ckthink',text:'Think it through, then flip the card.'})); ckActs('show');
 }
 function ckShow(){
-  const st = CK.st, c = st.c, card = CK.card; if (st.flipped) return; st.flipped = true;
+  const st = CK.st, c = st.c, card = CK.card; if (st.flipped) return; st.flipped = true; snd('swipe');
   const put = () => {
     const think = card.querySelector('.ckthink'); if (think) think.remove();
     const b = c.back || {}, ans = el('div',{class:'ckans'}, el('span',{class:'cklabel',text:'Answer'}));

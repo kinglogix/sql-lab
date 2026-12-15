@@ -331,9 +331,11 @@ function attach(cm, o){
   };
   const insertChip = text => { cm.focus(); const r = o.suggest && o.suggest(cm); if (r && r.from) cm.replaceRange(text, r.from, r.to, '+complete'); else cm.replaceSelection(text, 'end', '+complete'); updateSug(); };
   const activate = el => {
-    if (el.classList.contains('chip')) return insertChip(el.dataset.text);
-    if (el === fmtKey) return o.onFormat && o.onFormat();
+    const sfx = (n, x) => { try { win.SQLSound && win.SQLSound.play(n, x); } catch (e) {} };
+    if (el.classList.contains('chip')) { sfx('select'); return insertChip(el.dataset.text); }
+    if (el === fmtKey) { sfx('swipe'); return o.onFormat && o.onFormat(); }
     if (el === runKey) { cm.getInputField().blur(); exitSnap(); return o.onRun && o.onRun(); }
+    if (el !== runKey) sfx('type');
     if (el.classList.contains('sym')) insertSym(el.textContent); else insertWord(el.textContent, el.classList.contains('match'));
     { const c = cm.getCursor(); autoSpace = cm.getLine(c.line)[c.ch - 1] === ' ' ? c : null; }
     updateSug();
@@ -397,7 +399,7 @@ function attach(cm, o){
   function buzz(){ try { win.navigator.vibrate && win.navigator.vibrate(8); } catch (e) {} }
   const end = (e, cancel) => {
     if (!down || e.pointerId !== down.id) return; const d = down; down = null; d.b.classList.remove('on', 'lifted');
-    if (d.b === pad) { if (!cancel && !d.moved) { const r = pad.getBoundingClientRect(); cm.execCommand(e.clientX < r.left + r.width / 2 ? 'goCharLeft' : 'goCharRight'); } cm.focus(); return; }
+    if (d.b === pad) { if (!cancel && !d.moved) { const r = pad.getBoundingClientRect(); cm.execCommand(e.clientX < r.left + r.width / 2 ? 'goCharLeft' : 'goCharRight'); try { win.SQLSound && win.SQLSound.play('tap', {typing: true}); } catch (err) {} } cm.focus(); return; }
     if (d.flick) {
       const g = d.flick.g; const thrown = !cancel && ((d.y0 - e.clientY) > 44 || (d.flick.vy || 0) > 0.6);
       if (!thrown) { g.animate ? g.animate([{transform: g.style.transform, opacity: 1}, {transform: 'translate(0,0)', opacity: 0}], {duration: 180, easing: 'ease-out'}).onfinish = () => g.remove() : g.remove(); return; }

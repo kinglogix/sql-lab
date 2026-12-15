@@ -131,7 +131,7 @@ function mkEditor(host, value, onRun){
   if (window.CodeMirror) {
     const c = CodeMirror(host, {value, mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, matchBrackets:true, viewportMargin:Infinity, lineWrapping: phone(),
       extraKeys:{'Ctrl-Enter': () => onRun(), 'Cmd-Enter': () => onRun(), 'Alt-X': () => onRun(), 'F5': () => onRun(), 'Tab': ed => ed.replaceSelection('    ')}});
-    LRN.cms.push(c); setTimeout(() => c.refresh(), 0);
+    LRN.cms.push(c); c.on('change', sndTyping); setTimeout(() => c.refresh(), 0);
     return {get: () => c.getValue(), set: v => c.setValue(v), cm:c};
   }
   const ta = el('textarea',{class:'lta',spellcheck:'false','aria-label':'SQL editor'}); ta.value = value; host.append(ta);
@@ -230,6 +230,7 @@ function renderTask(b, opts={}){
   const T = {attempted:false, ok:false, n:0}; const box = el('div',{class:'task t-' + b.type,'data-block':b.id || ''});
   const fb = el('div',{class:'fb','aria-live':'polite'});
   const finish = (ok, html, res) => {
+    snd(ok ? 'notification' : 'disabled');
     T.n++; const first = !T.attempted; T.attempted = true; T.ok = T.ok || ok;
     fb.className = 'fb show ' + (ok ? 'ok' : 'no'); fb.innerHTML = html; if (res) fb.append(res); lreveal(fb);
     if (again) again.hidden = ok;
@@ -361,6 +362,7 @@ function renderRecap(R){
 }
 function setStep(k, opts={}){
   const c = LRN.cur; if (!c) return;
+  { const a = LSTEPS.indexOf(c.step), b = LSTEPS.indexOf(k); if (a >= 0 && b >= 0 && a !== b) snd(b > a ? 'transition_up' : 'transition_down'); }
   c.mode = 'steps'; c.test = null; c.step = k; c.ti = opts.ti || 0;
   const r = lrec(c.lid); r.at = k; lsave(c.lid, r);
   if (LRN.hash !== 'learn-' + c.lid) { LRN.hash = 'learn-' + c.lid; try { history.replaceState(null, '', '#learn-' + c.lid); } catch (e) {} }
