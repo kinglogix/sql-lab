@@ -87,6 +87,33 @@ Phones are first-class: thumb-reachable controls, nothing hidden behind the keyb
 - Every change ships to **both** builds (the web/app build and, while it exists, the Claude artifact).
 - Commit after each piece of work. Update the roadmap when work starts, finishes or a decision lands.
 
+## Agent org (how work is split, and on which model)
+
+The main session is the **senior manager**: it talks to Kennis, plans, splits work into small scoped tasks,
+assigns them, reviews results and ships. It does not do long coding itself. Team (`.claude/agents/`):
+
+| Role | Model | Use for |
+|---|---|---|
+| scout | haiku | finding things in the code, summaries, running one suite and reporting |
+| builder | sonnet | implementing a scoped feature or fix, with tests |
+| designer | sonnet | look and feel, room art, Sky, motion, brand system |
+| content-writer | sonnet | lessons, questions, datasets |
+| tester | sonnet | independent user-style testing (phone + desktop) and all suites; never fixes |
+| reviewer | opus | final review of high-stakes changes only (checker/engine logic, public launch) |
+| Codex (OpenAI) | n/a | self-contained tickets on their own branch + pull request (see AGENTS.md) |
+
+**Budget rules** (Kennis's usage limits matter):
+- Default to the cheapest model that can do the job: haiku to look, sonnet to build, opus only to plan big work
+  and for final reviews. Pass `model` explicitly when delegating; never let helpers silently inherit opus.
+- At most **3 agents at a time**; prefer sequential when tasks touch the same files.
+- Scope tasks tightly (one feature, named files, clear "done" = tests pass). Ask agents for short reports.
+- Tests are scripts: run them instead of re-reading code to "check".
+- Big or visual changes: show Kennis screenshots first. Small fixes: ship after tests pass.
+
+**Work tracking:** each task is a GitHub issue (template in `.github/ISSUE_TEMPLATE/task.md`) on the SQL Lab
+project board, with owner role, model and status; work happens on a branch, lands via pull request, and the
+roadmap Sheet/ROADMAP.md is updated when something finishes. Claude and Codex never edit the same files at once.
+
 ## Open decisions (Kennis's call)
 - Umbrella brand name (family under Sky, or neutral).
 - AI tutor outside Claude: own Anthropic API key on a small server with limits, or launch without it.
