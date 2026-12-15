@@ -49,7 +49,13 @@ var META = {
   'frame-slide': ['Running total frame', 'The frame grows one row at a time; the sum is worked out over the rows inside it.'],
   'lag-shift': ['LAG', 'LAG is a copy of the column, shifted down one row.'],
   'share-bar': ['Share of total', 'Each row divided by the same denominator: the total of every row.'],
-  'topn-filter': ['Top N per group', 'Number inside the CTE, filter outside it.']
+  'topn-filter': ['Top N per group', 'Number inside the CTE, filter outside it.'],
+  'case-bands': ['CASE WHEN', 'Each row is tested against the WHENs from the top; the first true one gives the label.'],
+  'cond-agg': ['Conditional aggregation', 'One CASE per column turns each row into 1s and 0s; SUM adds each column up.'],
+  'subq-feed': ['Subquery in WHERE', 'The inner query runs once; its answer drops into the outer WHERE.'],
+  'exists-probe': ['EXISTS', 'For each customer: is there at least one order? TRUE rows are kept.'],
+  'correlated-rerun': ['Correlated subquery', 'The inner query runs again for every outer row, with that row\u2019s own group.'],
+  'named-steps': ['CTE steps', 'Each step gets a name; later steps read it like a table.']
 };
 var list = document.getElementById('list'), ctl = [];
 var q = new URLSearchParams(location.search), only = q.get('id'), custom = q.get('params'), les = q.get('lessons');
