@@ -8,6 +8,7 @@
     {"id": "summarising",  "title": "Summarising",      "kind": "practice", "course": "intermediate", "lessons": ["L1", "L2", "L3", "L10"], "why": "Aggregates, GROUP BY, HAVING and conditional counts."},
     {"id": "joins",        "title": "Joins",            "kind": "practice", "course": "joins", "lessons": ["J"], "why": "Combine tables without losing or doubling rows."},
     {"id": "subqueries",   "title": "Subqueries",       "kind": "practice", "course": "manip", "lessons": ["D"], "why": "Queries inside queries: IN, scalar, FROM, correlated and EXISTS."},
+    {"id": "case-when",    "title": "CASE WHEN",        "kind": "learn", "course": "manip", "topic": "case-when"},
     {"id": "ctes",         "title": "CTEs",             "kind": "practice", "course": "manip", "ids": ["5.1", "5.5", "9.5", "J6", "J8", "J9"], "why": "Name a step with WITH, then build on it."},
     {"id": "window-functions", "title": "Window functions", "kind": "learn", "course": "window", "topic": "window-functions"},
     {"id": "challenges",   "title": "Challenges",       "kind": "practice", "lessons": ["CH"], "short": "3 mixed", "why": "Mixed questions that pull the earlier stops together."}

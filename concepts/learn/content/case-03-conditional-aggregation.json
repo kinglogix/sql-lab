@@ -1,0 +1,333 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "case-03-conditional-aggregation",
+  "topic": "manip",
+  "order": 3,
+  "title": "Count by condition with SUM and CASE",
+  "summary": "Build several dashboard measures from the same set of order rows.",
+  "dataset": "northwind",
+  "minutes": 21,
+  "difficulty": 3,
+  "concepts": [
+    "case",
+    "conditional-agg",
+    "aggregate",
+    "group-by"
+  ],
+  "prerequisites": {
+    "concepts": [
+      "aggregate",
+      "group-by"
+    ],
+    "lessons": [
+      "case-02-custom-order"
+    ]
+  },
+  "objectives": [
+    "Count orders that meet different conditions in a single grouped query.",
+    "Sum freight for just the orders that meet a condition."
+  ],
+  "quickCheck": {
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-flags",
+        "ask": "choice",
+        "question": "For orders 10248 through 10252, the five ShipVia codes are 3, 1, 2, 1 and 2. What is united_orders?",
+        "sql": [
+          "SELECT SUM(CASE WHEN ShipVia = 2 THEN 1 ELSE 0 END) AS united_orders",
+          "FROM dbo.Orders",
+          "WHERE OrderID BETWEEN 10248 AND 10252;"
+        ],
+        "cell": {
+          "row": 0,
+          "column": "united_orders"
+        },
+        "choices": [
+          {
+            "text": "1",
+            "value": 1,
+            "correct": false,
+            "why": "Each match contributes one. Add the contributions across the five rows."
+          },
+          {
+            "text": "2",
+            "value": 2,
+            "correct": true
+          },
+          {
+            "text": "5",
+            "value": 5,
+            "correct": false,
+            "why": "Only matches contribute to the sum. The other rows contribute zero."
+          }
+        ],
+        "explain": "The two orders with code 2 contribute one each. The total is two.",
+        "concepts": [
+          "conditional-agg"
+        ]
+      },
+      {
+        "type": "write",
+        "id": "qc-count-sum",
+        "prompt": "For orders 10253 through 10257, return one row with total_orders, priority_orders (freight of at least 75) and priority_freight (the freight total for just those priority orders, rounded to two decimals).",
+        "solution": [
+          "SELECT COUNT(*) AS total_orders,",
+          "       SUM(CASE WHEN Freight >= 75 THEN 1 ELSE 0 END) AS priority_orders,",
+          "       ROUND(SUM(CASE WHEN Freight >= 75 THEN Freight ELSE 0 END), 2) AS priority_freight",
+          "FROM dbo.Orders",
+          "WHERE OrderID BETWEEN 10253 AND 10257;"
+        ],
+        "expected": {
+          "rowCount": 1,
+          "firstRows": [
+            [
+              5,
+              2,
+              230.24
+            ]
+          ]
+        },
+        "explain": "Five orders contribute to total_orders. Two meet the freight condition and together cost 230.24.",
+        "concepts": [
+          "conditional-agg"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Understand the idea",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "A daily dashboard might need the total order count, the count of high-freight orders and the freight charged for just those high-freight orders. All three numbers can come from the same rows. Each CASE decides what a row contributes to one measure. SUM adds up those contributions."
+        },
+        {
+          "type": "text",
+          "md": "For a count, give each match 1 and each other row 0. Five contributions of 0, 1, 0, 1, 0 add up to two matches. For a freight total, contribute Freight instead of 1. This is **conditional aggregation**. Add GROUP BY when you need a separate set of numbers for every carrier or country."
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Run a worked example",
+      "minutes": 4,
+      "blocks": [
+        {
+          "type": "sql-example",
+          "id": "ex-flags",
+          "caption": "Order counts and freight totals side by side",
+          "sql": [
+            "SELECT COUNT(*) AS total_orders,",
+            "       SUM(CASE WHEN Freight < 20 THEN 1 ELSE 0 END) AS low_orders,",
+            "       SUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders,",
+            "       ROUND(SUM(CASE WHEN Freight >= 50 THEN Freight ELSE 0 END), 2) AS high_freight",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10248 AND 10252;"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                5,
+                1,
+                2,
+                117.13
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change both 50 thresholds to 60. Which measures change?"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "COUNT includes zero",
+          "md": "`COUNT(CASE WHEN Freight < 20 THEN 1 ELSE 0 END)` counts all five rows because both 1 and 0 are values. SUM adds the ones and zeros to get one match. COUNT also works when unmatched rows return NULL."
+        },
+        {
+          "type": "callout",
+          "variant": "atwork",
+          "title": "At work",
+          "md": "A month-end dashboard can show past-due and watch-list counts beside the balance on accounts 90+ days past due. Each measure uses its own rule on the same snapshot rows. Try **CAC3.1** in Credit Portfolio.",
+          "dataset": "credit",
+          "collapsed": true
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Predict, then write",
+      "minutes": 6,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "p-count-zero",
+          "ask": "choice",
+          "question": "Only order 10249 has freight under 20. What does low_orders show here?",
+          "sql": [
+            "SELECT COUNT(CASE WHEN Freight < 20 THEN 1 ELSE 0 END) AS low_orders",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10248 AND 10252;"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "low_orders"
+          },
+          "choices": [
+            {
+              "text": "1",
+              "value": 1,
+              "correct": false,
+              "why": "That is the number of matches, but COUNT counts the zero values too."
+            },
+            {
+              "text": "5",
+              "value": 5,
+              "correct": true
+            },
+            {
+              "text": "0",
+              "value": 0,
+              "correct": false,
+              "why": "A zero is still a value. COUNT skips NULL."
+            }
+          ],
+          "explain": "COUNT sees five values, including the four zeros. SUM would add the values and return one.",
+          "concepts": [
+            "conditional-agg"
+          ],
+          "warmup": true
+        },
+        {
+          "type": "write",
+          "id": "w-per-carrier",
+          "prompt": "For orders 10248 through 10252, return one row per ShipVia with total_orders, low_orders (freight below 20) and high_orders (freight of at least 50). Keep carriers with zero matches for either count. Sort by ShipVia.",
+          "solution": [
+            "SELECT ShipVia,",
+            "       COUNT(*) AS total_orders,",
+            "       SUM(CASE WHEN Freight < 20 THEN 1 ELSE 0 END) AS low_orders,",
+            "       SUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10248 AND 10252",
+            "GROUP BY ShipVia",
+            "ORDER BY ShipVia;"
+          ],
+          "expected": {
+            "rowCount": 3,
+            "firstRows": [
+              [
+                1,
+                2,
+                1,
+                0
+              ],
+              [
+                2,
+                2,
+                0,
+                2
+              ],
+              [
+                3,
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "explain": "Carrier 3 has one order and zero matches for both bands. It still appears in the report.",
+          "concepts": [
+            "conditional-agg",
+            "group-by"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 6,
+      "blocks": [
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "CA3.1",
+            "CA3.2"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-amount",
+          "ask": "choice",
+          "question": "Orders 10248 and 10249 have freight of 32.38 and 11.61. What is low_freight?",
+          "sql": [
+            "SELECT ROUND(SUM(CASE WHEN Freight < 20 THEN Freight ELSE 0 END), 2) AS low_freight",
+            "FROM dbo.Orders",
+            "WHERE OrderID IN (10248, 10249);"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "low_freight"
+          },
+          "choices": [
+            {
+              "text": "1",
+              "value": 1,
+              "correct": false,
+              "why": "That is the number of matches. The THEN branch contributes Freight here."
+            },
+            {
+              "text": "11.61",
+              "value": 11.61,
+              "correct": true
+            },
+            {
+              "text": "43.99",
+              "value": 43.99,
+              "correct": false,
+              "why": "That sum includes both freight charges. The order above the cutoff contributes zero."
+            }
+          ],
+          "explain": "Only order 10249 contributes its freight. The other contributes zero.",
+          "concepts": [
+            "conditional-agg"
+          ],
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "CASE decides each row’s contribution. SUM adds those contributions.",
+            "Use 1 and 0 to count matches. Use the matching amount and 0 to total amounts.",
+            "COUNT includes zeros and skips NULLs.",
+            "Use GROUP BY for a separate set of measures per group."
+          ],
+          "cheatsheet": [
+            "SUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders,",
+            "ROUND(SUM(CASE WHEN Freight >= 50 THEN Freight ELSE 0 END), 2) AS high_freight"
+          ],
+          "next": "case-04-missing-values"
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "Codex"
+  }
+}

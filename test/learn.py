@@ -64,12 +64,22 @@ async def main():
         pg, errs = await page(b, 1440, 900)
         await goto(pg, 'path')
         order = await pg.evaluate("[...document.querySelectorAll('.pmap .stop')].map(s => s.dataset.stop)")
-        check(order == ['filtering', 'transforming', 'summarising', 'joins', 'subqueries', 'ctes', 'window-functions', 'challenges'], f'Path order {order}')
+        check(order == ['filtering', 'transforming', 'summarising', 'joins', 'subqueries', 'case-when', 'ctes', 'window-functions', 'challenges'], f'Path order {order}')
         check(order.index('ctes') < order.index('window-functions'), 'CTEs come before Window functions')
         check(await pg.locator('.pmap .stop.c').count() == 1 and await pg.get_attribute('.pmap .stop.c', 'data-stop') == 'subqueries', 'current stop = first not done (Subqueries, by default courses)')
         check(await pg.locator('.pmap .skyspot .sky').count() == 1, 'Sky marks the current stop')
         check(await nohscroll(pg, '#pathv'), 'path: no horizontal scroll')
         await shot(pg, 'path_day_1440')
+        # A course can have several topics. Each panel needs its own practice bank.
+        for topic in json.loads((ROOT / 'site/learn/index.json').read_text())['topics']:
+            if topic['course'] != 'manip':
+                continue
+            await pg.click(f".stop[data-stop='{topic['id']}']")
+            panel = pg.locator('.pgrid > .topic')
+            ids = await panel.locator('[data-lesson]').evaluate_all('els => els.map(e => e.dataset.lesson)')
+            check(ids == [m['id'] for m in topic['lessonMeta']], f"{topic['title']}: lessons in order")
+            count = sum(len(m['practice']) for m in topic['lessonMeta'])
+            check(f'{count} practice questions' in await panel.text_content(), f"{topic['title']}: topic practice count")
         await pg.click(".stop[data-stop='window-functions']"); await pg.wait_for_timeout(200)
         check('Window functions' in await pg.text_content('.pgrid > .topic') and await pg.locator('.pgrid > .topic .llist li').count() == 6, 'topic panel lists 6 lessons')
         await pg.click('#pathCont'); await pg.wait_for_selector('#learnv .stepper li')

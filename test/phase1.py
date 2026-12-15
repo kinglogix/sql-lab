@@ -7,6 +7,7 @@ sys.path.insert(0, 'test'); from ac import route
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path('/home/claude/sqlapp')
 URL = 'http://localhost:8765/index.html'
+NORTHWIND_TOTAL = len(json.loads((ROOT / 'site/questions.json').read_text())['exercises'])
 MANIFEST = [
     {"id": "northwind", "title": "Northwind Traders", "tagline": "A small food-import company: orders, customers, products, shippers and employees.", "data": "nw.json", "questions": "questions.json"},
     {"id": "tiny", "title": "Tiny Bank", "tagline": "Four accounts used only by the test.", "data": "fixtures/tiny/data.json", "questions": "fixtures/tiny/questions.json"},
@@ -69,7 +70,7 @@ async def main():
         check(await pg.evaluate('location.hash') == '#home', 'starts at #home')
         check(await pg.is_visible('#home') and not await pg.is_visible('#main'), 'home visible, practice hidden')
         cont = await pg.text_content('.hcard.today')
-        check('2 of 84 solved' in cont, f'legacy northwind progress shown on home ({cont[-40:]!r})')
+        check(f'2 of {NORTHWIND_TOTAL} solved' in cont, f'legacy northwind progress shown on home ({cont[-40:]!r})')
         check('then continue 1.3' in cont, 'Today card offers to continue current question 1.3 after the warm-up')
         check(await pg.text_content('#dueCount') == '1', 'one warm-up question due')
         check('SQL Lab' in await pg.text_content('#brandBtn') and 'Northwind' in await pg.text_content('#dsName'), 'brand shows active dataset')
@@ -144,7 +145,7 @@ async def main():
         await pg.evaluate("location.hash='home'"); await pg.wait_for_selector('#home:not([hidden]) .dsi[data-ds=northwind]')
         await pg.click('.dsi[data-ds=northwind]')
         await pg.wait_for_function("document.querySelector('#dsName').textContent.includes('Northwind')")
-        check('2 of 84 solved' in await pg.text_content('.hcard.today'), 'back on northwind: progress intact')
+        check(f'2 of {NORTHWIND_TOTAL} solved' in await pg.text_content('.hcard.today'), 'back on northwind: progress intact')
         await nohscroll(pg, 'desktop')
         # dark theme look
         await pg.click('#themeBtn'); await pg.screenshot(path='test/phase1_home_dark.png'); await pg.click('#themeBtn')

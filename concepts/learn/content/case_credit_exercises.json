@@ -1,0 +1,121 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "credit",
+  "module": {
+    "id": "case-when-credit",
+    "title": "CASE WHEN",
+    "course": "manip"
+  },
+  "lessons": [
+    {
+      "id": "CAC1",
+      "module": "case-when-credit",
+      "title": "Searched CASE",
+      "notes": "Use searched CASE when a label depends on a condition or a range. The first true condition decides the result."
+    },
+    {
+      "id": "CAC2",
+      "module": "case-when-credit",
+      "title": "Simple CASE and custom sorting",
+      "notes": "Use simple CASE to match one value against several choices. Reports can sort by a business priority using a numeric sort key."
+    },
+    {
+      "id": "CAC3",
+      "module": "case-when-credit",
+      "title": "Conditional aggregation",
+      "notes": "A grouped report can show several counts or totals side by side. Each measure has its own rule for which rows contribute."
+    },
+    {
+      "id": "CAC4",
+      "module": "case-when-credit",
+      "title": "CASE and ISNULL",
+      "notes": "ISNULL supplies a fallback for a missing value. Searched CASE can handle missing values alongside other conditions."
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "CAC1",
+      "id": "CAC1.1",
+      "prompt": "For the December 31, 2025 snapshots of facilities 1035 through 1060 inclusive, return FacilityID, DaysPastDue, and delinquency_band. Use \"Current\" for 0 days, \"1-89 days\" for 1 through 89 days, and \"90+ days\" for 90 days or more. Sort by FacilityID.",
+      "hint": "",
+      "check": "18 rows. Facility 1035 is Current at 0 days. Facility 1041 is in 1-89 days at 60 days. Facility 1045 is in 90+ days at 210 days.",
+      "note": "A month-end band keeps the original DaysPastDue next to the label, so you can check where any facility landed.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT FacilityID,\n       DaysPastDue,\n       CASE\n           WHEN DaysPastDue = 0 THEN 'Current'\n           WHEN DaysPastDue < 90 THEN '1-89 days'\n           ELSE '90+ days'\n       END AS delinquency_band\nFROM dbo.MonthlySnapshots\nWHERE SnapshotDate = '2025-12-31'\n  AND FacilityID BETWEEN 1035 AND 1060\nORDER BY FacilityID;"
+        }
+      ],
+      "short": "December past-due bands",
+      "concepts": [
+        "case",
+        "filter",
+        "month-end"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "CAC2",
+      "id": "CAC2.1",
+      "prompt": "Take the first five ratings from RatingScale for a review sheet. Return RatingCode, RegulatoryClass, and review_queue. Use \"Priority\" for Doubtful, \"Escalated\" for Substandard, \"Monitor\" for Special Mention, and \"Routine\" for all other classes. Sort in that queue order, then by lowest RatingRank within each queue.",
+      "hint": "",
+      "check": "5 rows in this order: D, CCC, B, AAA, AA. The first three queues are Priority, Escalated, and Monitor, followed by two Routine rows.",
+      "note": "The review queue names read naturally on the sheet. A numeric priority keeps them in the order the team works through them.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT TOP 5 RatingCode,\n       RegulatoryClass,\n       CASE RegulatoryClass\n           WHEN 'Doubtful' THEN 'Priority'\n           WHEN 'Substandard' THEN 'Escalated'\n           WHEN 'Special Mention' THEN 'Monitor'\n           ELSE 'Routine'\n       END AS review_queue\nFROM dbo.RatingScale\nORDER BY CASE RegulatoryClass\n             WHEN 'Doubtful' THEN 1\n             WHEN 'Substandard' THEN 2\n             WHEN 'Special Mention' THEN 3\n             ELSE 4\n         END,\n         RatingRank;"
+        }
+      ],
+      "short": "Ratings for a review sheet",
+      "concepts": [
+        "case",
+        "sort"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "CAC3",
+      "id": "CAC3.1",
+      "prompt": "For October through December 2025, return one row per SnapshotDate with SnapshotDate, days_30_plus (the number of facilities at least 30 days past due), watchlist_count (the number on the watch list), both_count (the number that meet both conditions), and balance_90_plus (the total OutstandingBalance for facilities at least 90 days past due, rounded to 2 decimals). Show a zero for any count or balance with no matches. Sort by SnapshotDate.",
+      "hint": "",
+      "check": "3 rows. October has 8 facilities at least 30 days past due, 21 on the watch list, and 7 in both. December has 8, 14, and 7, with a 90+ balance of 29,371,964.25.",
+      "note": "A facility can appear in both counts. The overlap column counts facilities that meet both rules on the same snapshot.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT SnapshotDate,\n       SUM(CASE WHEN DaysPastDue >= 30 THEN 1 ELSE 0 END) AS days_30_plus,\n       SUM(CASE WHEN OnWatchList = 1 THEN 1 ELSE 0 END) AS watchlist_count,\n       SUM(CASE WHEN DaysPastDue >= 30 AND OnWatchList = 1 THEN 1 ELSE 0 END) AS both_count,\n       ROUND(SUM(CASE WHEN DaysPastDue >= 90 THEN OutstandingBalance ELSE 0 END), 2) AS balance_90_plus\nFROM dbo.MonthlySnapshots\nWHERE SnapshotDate >= '2025-10-01'\n  AND SnapshotDate < '2026-01-01'\nGROUP BY SnapshotDate\nORDER BY SnapshotDate;"
+        }
+      ],
+      "short": "Q4 month-end watch dashboard",
+      "concepts": [
+        "case",
+        "conditional-agg",
+        "group-by",
+        "month-end"
+      ],
+      "difficulty": 3
+    },
+    {
+      "lesson": "CAC4",
+      "id": "CAC4.1",
+      "prompt": "For borrowers 191 through 210 inclusive, return BorrowerID, State, Region, region_for_report, and routing_queue. When Region is missing, show \"Unknown\" in region_for_report and route the row to \"Verify region\". For rows with a region, route Texas (State TX) to \"Texas desk\" and all other states to \"Local desk\". Sort by BorrowerID.",
+      "hint": "",
+      "check": "20 rows. Borrowers 198 and 200 show Unknown and go to Verify region. Borrower 201 shows Central and goes to Texas desk. Borrower 191 goes to Local desk.",
+      "note": "The report label fills one gap. The routing queue checks several rules, so a Texas borrower with a missing region goes to verification first.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT BorrowerID,\n       State,\n       Region,\n       ISNULL(Region, 'Unknown') AS region_for_report,\n       CASE\n           WHEN Region IS NULL THEN 'Verify region'\n           WHEN State = 'TX' THEN 'Texas desk'\n           ELSE 'Local desk'\n       END AS routing_queue\nFROM dbo.Borrowers\nWHERE BorrowerID BETWEEN 191 AND 210\nORDER BY BorrowerID;"
+        }
+      ],
+      "short": "Region labels and routing",
+      "concepts": [
+        "case",
+        "nulls",
+        "data-quality"
+      ],
+      "difficulty": 3
+    }
+  ]
+}

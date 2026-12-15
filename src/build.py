@@ -46,8 +46,11 @@ for topic in index['topics']:
                       'hasQuickCheck': bool(les.get('quickCheck')), 'stepMinutes': {x['kind']: x.get('minutes', 0) for x in les['steps']}})
     topic['lessonMeta'] = metas
     # merge the topic's exercise bank into its dataset's questions file (module/lessons/exercises replaced as a block)
-    if topic.get('exercises'):
-        bank = json.loads((content/topic['exercises']).read_text())
+    for key in ('exercises', 'creditExercises'):
+        if not topic.get(key): continue
+        bank = json.loads((content/topic[key]).read_text())
+        if key == 'exercises':
+            topic['module'] = bank['module']['id']
         qf = root/'site'/dsets[bank['dataset']]['questions']
         q = json.loads(qf.read_text())
         mid = bank['module']['id']; lids = {l['id'] for l in bank['lessons']}
