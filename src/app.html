@@ -946,7 +946,8 @@ main.wu .pager{visibility:hidden}
 .htop{display:flex;align-items:center;gap:22px;margin-bottom:18px}
 .htop .hhead{margin:0;flex:0 1 auto;min-width:0}
 .hdate{color:var(--muted);font-size:14px;margin:2px 0 0}
-.hgrid{grid-template-areas:"qs side" "today side" "less side"}
+/* Keep Today next to the room so Sky can hop back without crossing the quick-session button. */
+.hgrid{grid-template-areas:"today side" "qs side" "less side"}
 .hcard.today{grid-area:today;display:flex;flex-direction:column;gap:10px}
 .hcard.less{grid-area:less}
 .hside{grid-area:side}
@@ -976,8 +977,9 @@ main.wu .pager{visibility:hidden}
 .tfoot{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-top:10px;border-top:1px dashed var(--line);margin-top:2px}
 .tfoot .cprog{flex:1 1 220px}
 .tfoot .hsub{flex:1 1 220px}
-@media (max-width:900px){ .hgrid{grid-template-areas:"qs" "today" "less" "side"} }
+@media (max-width:900px){ .hgrid{grid-template-areas:"today" "qs" "less" "side"} }
 @media (max-width:760px){
+  .hgrid{grid-template-areas:"qs" "today" "less" "side"}
   .htop{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:14px}
   .htop .hroom{order:-1}
   .hdate{display:none}
