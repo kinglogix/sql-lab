@@ -1,0 +1,119 @@
+"""Build the standalone, installable SQL Lab app into dist/app/ (run after src/build.py).
+
+What differs from the Claude artifact build (site/):
+- every library and font is bundled (vendor/), so it works with no internet
+- full page head with a viewport that lets the page see the phone keyboard (snap-to-keyboard mode)
+- web app manifest + [Sky] icons + service worker: installable ("Add to Home screen"), opens full-screen, works offline
+- the AI tutor needs Claude, so it is hidden here (the app already handles "no tutor")
+
+Usage:  python3 src/build_app.py      (then serve dist/app over http, e.g. the launchers in dist/)
+"""
+import hashlib, json, re, shutil, subprocess, sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parent.parent
+site, out = root / 'site', root / 'dist' / 'app'
+FONTS = Path('/tmp/fonts')  # npm pack @fontsource/{fredoka,hanken-grotesk,jetbrains-mono}@5 (see README)
+
+if out.exists(): shutil.rmtree(out)
+shutil.copytree(site, out, ignore=shutil.ignore_patterns('*.png', '*.bak', 'engine.js'))
+vend = out / 'vendor'; (vend / 'fonts').mkdir(parents=True)
+
+# ---- libraries ----
+libs = {
+  'https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js': root / 'dl/sqljs/package/dist/sql-asm.js',
+  'https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.js': root / 'dl/cm/package/lib/codemirror.js',
+  'https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/sql/sql.js': root / 'dl/cm/package/mode/sql/sql.js',
+  'https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/hint/show-hint.js': root / 'dl/cm/package/addon/hint/show-hint.js',
+  'https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/edit/matchbrackets.js': root / 'dl/cm/package/addon/edit/matchbrackets.js',
+}
+html = (out / 'index.html').read_text()
+for url, src in libs.items():
+    name = src.name if src.name != 'sql.js' else 'cm-sql.js'
+    shutil.copy(src, vend / name)
+    assert url in html, url
+    html = html.replace(url, 'vendor/' + name)
+
+# ---- fonts ----
+faces = [('Fredoka', 'fredoka', [500, 600]), ('Hanken Grotesk', 'hanken-grotesk', [400, 500, 600, 700]), ('JetBrains Mono', 'jetbrains-mono', [400, 500])]
+css = []
+for fam, slug, weights in faces:
+    pkg = next(FONTS.glob(f'fontsource-{slug}-*/package/files'))
+    for w in weights:
+        f = f'{slug}-latin-{w}-normal.woff2'; shutil.copy(pkg / f, vend / 'fonts' / f)
+        css.append(f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url({f}) format('woff2')}}")
+(vend / 'fonts' / 'fonts.css').write_text('\n'.join(css) + '\n')
+html = re.sub(r'<link rel="preconnect" href="https://fonts.googleapis.com">\n?', '', html)
+html = re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com/css2[^"]*">', '<link rel="stylesheet" href="vendor/fonts/fonts.css">', html)
+
+# ---- icons ([Sky] logo on the paper colour; maskable has a safe margin) ----
+logo = (root / 'concepts/logo/brackets.svg').read_text()
+icons = out / 'icons'; icons.mkdir()
+render = f"""
+import asyncio
+from playwright.async_api import async_playwright
+SVG = {json.dumps(logo)}
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); pg = await b.new_page()
+        for size, pad, name in [(192, .14, 'icon-192.png'), (512, .14, 'icon-512.png'), (512, .24, 'maskable-512.png'), (180, .14, 'apple-touch-icon.png')]:
+            await pg.set_viewport_size({{'width': size, 'height': size}})
+            m = int(size * pad)
+            await pg.set_content(f'<body style="margin:0;background:#f4ead8;width:{{size}}px;height:{{size}}px;display:grid;place-items:center"><div style="width:{{size-2*m}}px;height:{{size-2*m}}px">' + SVG.replace('<svg', '<svg width="100%" height="100%"', 1) + '</div></body>')
+            await pg.screenshot(path=r'{icons}/' + name)
+        await b.close()
+asyncio.run(main())
+"""
+subprocess.run([sys.executable, '-c', render], check=True)
+
+# ---- manifest ----
+manifest = {
+  'name': 'SQL Lab', 'short_name': 'SQL Lab', 'description': 'Write SQL from scratch with Sky, a cosy study-room SQL practice app.',
+  'id': './', 'start_url': './#home', 'scope': './', 'display': 'standalone', 'orientation': 'any',
+  'background_color': '#f4ead8', 'theme_color': '#f4ead8',
+  'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
+            {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
+            {'src': 'icons/maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}],
+}
+(out / 'manifest.webmanifest').write_text(json.dumps(manifest, indent=2))
+
+# ---- head: full page, keyboard-aware viewport, manifest, service worker ----
+head = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">\n'
+        '<title>SQL Lab</title>\n<link rel="manifest" href="manifest.webmanifest">\n'
+        '<meta name="theme-color" content="#f4ead8" media="(prefers-color-scheme: light)">\n<meta name="theme-color" content="#1c1a33" media="(prefers-color-scheme: dark)">\n'
+        '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n')
+html = re.sub(r'^<meta charset="utf-8">\n<meta name="viewport"[^>]*>\n', '', html)
+html = head + html
+html = html.replace('</body>', '') if '</body>' in html else html
+html += ("\n<script>/* offline + installable */\n"
+         "if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));\n"
+         "</script>\n")
+if 'cdn.jsdelivr' in html or 'fonts.googleapis' in html: raise SystemExit('still loading something from the internet')
+(out / 'index.html').write_text(html)
+
+# ---- service worker: precache everything, serve from cache, refresh in the background ----
+files = sorted(str(p.relative_to(out)).replace('\\', '/') for p in out.rglob('*') if p.is_file() and p.name != 'sw.js')
+ver = hashlib.sha1(''.join((out / f).read_bytes().hex()[:64] + f for f in files).encode()).hexdigest()[:10]
+sw = f"""// SQL Lab service worker: works offline; updates quietly in the background.
+const CACHE = 'sqllab-{ver}';
+const FILES = {json.dumps(['./'] + files)};
+self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); }});
+self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
+self.addEventListener('fetch', e => {{
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  e.respondWith(caches.open(CACHE).then(async c => {{
+    const key = u.pathname.endsWith('/') ? './' : e.request;
+    const hit = await c.match(key, {{ignoreSearch: true}});
+    const net = fetch(e.request).then(r => {{ if (r.ok) c.put(key, r.clone()); return r; }}).catch(() => hit);
+    return hit || net;
+  }}));
+}});
+"""
+(out / 'sw.js').write_text(sw)
+print(f'dist/app: {len(files) + 1} files, cache {ver}')
+
+# ---- launcher + guide next to the app ----
+for f in (root / 'src/app_shell').iterdir():
+    shutil.copy(f, out.parent / f.name)
+print('dist/: launcher and README added')
