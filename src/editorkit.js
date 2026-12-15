@@ -281,12 +281,12 @@ function attach(cm, o){
     clearTimeout(sugT); sugT = 0;
     sugRow.hidden = !(!o.suggestOn || o.suggestOn());
     if (!sugWanted()) return;
-    const r = o.suggest ? o.suggest(cm) : null; const list = r && r.list ? r.list.slice(0, 12) : [];
+    const r = o.suggest ? o.suggest(cm) : null; const list = r && r.list ? r.list.slice(0, r.idle ? 60 : 12) : [];
     sugRow.textContent = '';
     if (!list.length) { const e = doc.createElement('span'); e.className = 'kbsug-empty'; e.textContent = 'Table and column names show up here as you type'; sugRow.append(e); return; }
     for (const it of list) {
-      const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk chip'; b.dataset.text = it.text;
-      const t = doc.createElement('span'); t.textContent = it.text; b.append(t);
+      const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk chip' + (r.idle ? ' idle' : ''); b.dataset.text = it.text;
+      const t = doc.createElement('span'); t.textContent = it.text.trim(); b.append(t);
       if (it.k) { const k = doc.createElement('small'); k.textContent = it.k; b.append(k); }
       sugRow.append(b);
     }

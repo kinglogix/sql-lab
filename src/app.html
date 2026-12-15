@@ -440,6 +440,7 @@ body.kbsnap .runset{display:none!important}
 .keybar .kk.chip{height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 12px;border-style:dashed;font:500 14px/1 var(--mono);color:var(--fg);background:var(--card)}
 .keybar .kk.chip small{font:11px/1 var(--sans);color:var(--muted);white-space:nowrap}
 .keybar .kk.lifted{opacity:.35}
+.keybar .kk.chip.idle{border-style:solid;border-color:var(--line)}
 .kbghost{font:600 14px/1 var(--mono);color:var(--kw);border:1.5px solid;border-radius:9px;padding:0 11px;position:fixed;z-index:90;pointer-events:none;margin:0;box-shadow:0 8px 18px -6px var(--shadow),0 2px 0 var(--shadow);background:var(--card)!important;border-color:var(--focus)!important;will-change:transform;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .kbghost small{display:none}
 .kbghost.sym{font-size:17px;color:var(--fg)} .kbghost.chip{color:var(--fg);border-style:dashed;font-weight:500}
@@ -1772,6 +1773,25 @@ function blockSources(own, vs){
 }
 let edkit = null;
 function formatSQL(){ if (!edkit) return; const changed = edkit.format(); setStatus('info', changed ? 'Formatted: one clause per line. Undo with Ctrl + Z.' : 'Already tidy.'); }
+// Phone key bar, before typing anything: what is in scope at the cursor (names only, never "the right" ones).
+function idleNames(ed){
+  if (edHelp() === 'strict' || ed.somethingSelected()) return null;
+  const cur = ed.getCursor(); const line = ed.getLine(cur.line); const prev = line.slice(0, cur.ch);
+  if (/[\w\[.]$/.test(prev)) return null; // in the middle of a word: normal suggestions handle it
+  const tok = ed.getTokenAt(cur, true); if (tok && /string|comment/.test(tok.type || '')) return null;
+  const text = ed.getValue(); const ci = ed.indexFromPos(cur); const before = text.slice(0, ci);
+  const vs = virtualSources(text); const lead = /,$/.test(prev) ? ' ' : '';
+  const tables = () => TABLES().map(t => ({text: lead + qn(t), k: 'table'})).concat(vs.filter(v => !v.isAlias).map(v => ({text: lead + v.name, k: 'CTE'})));
+  let list;
+  if (/\b(FROM|JOIN)\s+$/i.test(before)) list = tables();
+  else {
+    const local = (queryBlocks(text, ci)[0] !== undefined) ? blockSources(queryBlocks(text, ci)[0], vs) : [];
+    if (!local.length) list = tables();
+    else { const many = local.length > 1; list = [];
+      for (const f of local) for (const c of f.cols) list.push({text: lead + (many && (f.alias || f.table) ? (f.alias || qn(f.table)) + '.' : '') + qn(c), k: (f.alias || f.table) + (f.kind === 'table' ? '' : ' · ' + f.kind)}); }
+  }
+  return list && list.length ? {list, from: cur, to: cur, idle: true} : null;
+}
 function sqlHint(ed){
   if (edHelp() === 'strict') return null;
   const cur = ed.getCursor(); const line = ed.getLine(cur.line); const before = line.slice(0, cur.ch);
@@ -1837,7 +1857,7 @@ function setupEditor(){
         'Tab': ed => { if (ed.somethingSelected()) ed.indentSelection('add'); else ed.replaceSelection('    '); },
         'Shift-Tab': ed => ed.indentSelection('subtract')
       }});
-    if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), onFormat: () => formatSQL(), suggest: ed => sqlHint(ed), suggestOn: () => edHelp() !== 'strict', inline: () => true, card: () => document.querySelector('.editor-wrap'), onRun: () => runSQL(), onLayout: () => fitEditor() });
+    if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), onFormat: () => formatSQL(), suggest: ed => sqlHint(ed) || idleNames(ed), suggestOn: () => edHelp() !== 'strict', inline: () => true, card: () => document.querySelector('.editor-wrap'), onRun: () => runSQL(), onLayout: () => fitEditor() });
     if (edkit) { cm.getWrapperElement().after(edkit.bar); edkit.refresh(); } // docked under the code (flick up into it); the editor shortens while typing so the bar stays above the keyboard
     cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (edkit && edkit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);

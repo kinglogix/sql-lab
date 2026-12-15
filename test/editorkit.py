@@ -110,6 +110,15 @@ async def main():
             check(await pg.locator('.kbghost').count() == 0, f'{n}: no ghost left behind')
             await pg.evaluate("localStorage.setItem('nwlab.edHelp', JSON.stringify('strict'))"); await fresh(pg, 'SELECT Ship'); await pg.keyboard.type('C'); await pg.wait_for_timeout(150)
             check(await pg.locator('#keybar .kbsug').is_hidden(), f'{n}: strict hides the suggestion row'); await pg.evaluate("localStorage.removeItem('nwlab.edHelp')")
+            # names before typing
+            async def chips_at(text):
+                await pg.evaluate("t => { const cm = document.querySelector('.CodeMirror').CodeMirror; const i = t.indexOf('|'); cm.setValue(t.replace('|','')); cm.focus(); cm.setCursor(cm.posFromIndex(i)); }", text); await pg.wait_for_timeout(200)
+                return [c.strip() for c in await pg.locator('#keybar .kk.chip span').all_text_contents()]
+            c = await chips_at('SELECT | FROM Customers'); check(c[:2] == ['CustomerID','CompanyName'], f'{n}: before typing, the columns in scope show: {c[:3]}')
+            c = await chips_at('SELECT * FROM |'); check('Orders' in c and 'Customers' in c, f'{n}: after FROM, table names show: {c[:3]}')
+            c = await chips_at('SELECT | FROM Orders o JOIN Customers c ON c.CustomerID = o.CustomerID'); check(c[:2] == ['o.OrderID','o.CustomerID'] and 'c.CompanyName' in c, f'{n}: two tables -> alias-qualified names: {c[:3]}')
+            c = await chips_at('SELECT CompanyName FROM Customers WHERE CustomerID IN (SELECT | FROM Orders)'); check(c[:1] == ['OrderID'] and 'CompanyName' not in c, f'{n}: inside a subquery: only its own table: {c[:3]}')
+            await pg.locator('#keybar .kk.chip').first.tap(); v = await pg.evaluate(val); check(v.startswith('SELECT CompanyName FROM Customers WHERE CustomerID IN (SELECT OrderID'), f'{n}: tapping an idle chip inserts at the cursor')
             check(not pg.errs, f'{n}: no page errors ' + str(pg.errs))
         await b.close()
     print(f'{fails} failure(s)')
