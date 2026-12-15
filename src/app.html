@@ -469,7 +469,13 @@ body.kbsnap .runset{display:none!important}
 @media (max-width:760px){ body.typing .runset{bottom:var(--kbd,0px)} }
 @media (pointer:coarse){ :root #roomStrip #roomChalk{display:none!important} }
 /* phones get Format in the key bar; keep the strip's room for Sky */
-@media (pointer:coarse),(max-width:760px){ :root #roomStrip #fmtBtn{display:none} :root.lofi #roomStrip #resetBtn{margin-left:auto} }
+@media (pointer:coarse),(max-width:1100px){ :root #roomStrip #fmtBtn .fmtlbl{display:none} :root #roomStrip #fmtBtn{padding-left:9px;padding-right:9px} }
+.fmtbtn{display:inline-flex;align-items:center;gap:6px}
+.fmtbtn .fmtico{flex:none;color:var(--fg)}
+:root.lofi .fmtbtn .fmtico{filter:url(#lofi-wob)}
+.fmtbtn.tidied .fmtico{animation:tidy .55s ease-out}
+@keyframes tidy{0%{transform:rotate(0)}35%{transform:rotate(-18deg) scale(1.12)}70%{transform:rotate(10deg)}100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.fmtbtn.tidied .fmtico{animation:none}}
 @media (prefers-reduced-motion:reduce){ .keybar .kk.on{transform:none} }
 .CodeMirror-hints{font-family:var(--mono);font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px var(--shadow);padding:4px;max-height:16em;z-index:60}
 .CodeMirror-hint{color:var(--fg);padding:4px 10px;border-radius:5px;display:flex;gap:14px;justify-content:space-between;white-space:pre}
@@ -1014,7 +1020,7 @@ main.wu .pager{visibility:hidden}
         <div class="roomdeco" aria-hidden="true"><div data-slot="wall-left"></div><div data-slot="window"></div><div data-slot="wall-right"></div><div data-slot="ledge-left"></div><div data-slot="ledge-right"></div></div>
         <span class="kbd">Alt + X, F5 or Ctrl/⌘ + Enter runs · Ctrl + Space suggests</span>
         <div class="chalk" id="roomChalk" role="note" aria-label="Keyboard shortcuts"><span><b>Alt + X</b> · run</span><span><b>Ctrl + Space</b> · suggest</span><span><b>Ctrl + Enter</b> · run</span><span><b>Shift + Ctrl + Enter</b> · check</span></div>
-        <button class="btn ghost" id="fmtBtn" title="Tidy the layout: one clause per line (Shift + Alt + F)">Format</button><button class="btn ghost" id="resetBtn" title="Restore the starter text">Clear</button>
+        <button class="btn ghost fmtbtn" id="fmtBtn" title="Tidy up: one clause per line, indents, capitals (Shift + Alt + F)" aria-label="Format: tidy up the query"><svg class="fmtico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 19.5 L14 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M13 8.2 l1.6 1.6 M15.2 6 l3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17.5 2.5 l.7 1.9 1.9.7 -1.9.7 -.7 1.9 -.7-1.9 -1.9-.7 1.9-.7z" fill="var(--sun,#e3a83b)" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M8 3.5 l.45 1.2 1.2.45 -1.2.45 -.45 1.2 -.45-1.2 -1.2-.45 1.2-.45z" fill="var(--pinktext,#c7607a)" stroke="none"/><path d="M20 13 l.4 1 1 .4 -1 .4 -.4 1 -.4-1 -1-.4 1-.4z" fill="var(--sky,#4f8fa3)" stroke="none"/></svg><span class="fmtlbl">Format</span></button><button class="btn ghost" id="resetBtn" title="Restore the starter text">Clear</button>
         <span class="runset" id="runset"><button class="btn" id="runBtn">Run</button><button class="btn primary" id="checkBtn">Check answer</button></span>
         <div class="skynook" id="skynook"><div class="ground" id="skyground"></div><div class="skybubble" id="skybubble" role="status" aria-live="polite"></div></div>
       </div>
@@ -1786,7 +1792,7 @@ function blockSources(own, vs){
   return found;
 }
 let edkit = null;
-function formatSQL(){ if (!edkit) return; const changed = edkit.format(); setStatus('info', changed ? 'Formatted: one clause per line. Undo with Ctrl + Z.' : 'Already tidy.'); }
+function formatSQL(){ if (!edkit) return; const changed = edkit.format(); const fb = $('#fmtBtn'); if (fb && changed) { fb.classList.remove('tidied'); void fb.offsetWidth; fb.classList.add('tidied'); } setStatus('info', changed ? 'Formatted: one clause per line. Undo with Ctrl + Z.' : 'Already tidy.'); }
 // Phone key bar, before typing anything: what is in scope at the cursor (names only, never "the right" ones).
 function idleNames(ed){
   if (edHelp() === 'strict' || ed.somethingSelected()) return null;
