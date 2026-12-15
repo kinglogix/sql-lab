@@ -17,6 +17,22 @@
         "wf-05-lag-lead.json",
         "wf-06-share-and-top-n.json"
       ]
+    },
+    {
+      "id": "case-when",
+      "course": "manip",
+      "title": "CASE WHEN",
+      "summary": "Give orders a freight band, put urgent rows first, count by condition and decide what to show when a value is missing.",
+      "minutes": 84,
+      "dataset": "northwind",
+      "exercises": "case_exercises.json",
+      "creditExercises": "case_credit_exercises.json",
+      "lessons": [
+        "case-01-freight-bands.json",
+        "case-02-custom-order.json",
+        "case-03-conditional-aggregation.json",
+        "case-04-missing-values.json"
+      ]
     }
   ]
 }

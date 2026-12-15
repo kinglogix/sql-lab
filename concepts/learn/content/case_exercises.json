@@ -1,0 +1,208 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "northwind",
+  "module": {
+    "id": "case-when",
+    "title": "CASE WHEN",
+    "course": "manip"
+  },
+  "lessons": [
+    {
+      "id": "CA1",
+      "module": "case-when",
+      "title": "Searched CASE",
+      "notes": "Use searched CASE when a label depends on a condition or a range. The first true condition decides the result."
+    },
+    {
+      "id": "CA2",
+      "module": "case-when",
+      "title": "Simple CASE and custom sorting",
+      "notes": "Use simple CASE to match one value against several choices. Reports can sort by a business priority using a numeric sort key."
+    },
+    {
+      "id": "CA3",
+      "module": "case-when",
+      "title": "Conditional aggregation",
+      "notes": "A grouped report can show several counts or totals side by side. Each measure has its own rule for which rows contribute."
+    },
+    {
+      "id": "CA4",
+      "module": "case-when",
+      "title": "CASE and ISNULL",
+      "notes": "ISNULL supplies a fallback for a missing value. Searched CASE can handle missing values alongside other conditions."
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "CA1",
+      "id": "CA1.1",
+      "prompt": "For orders placed in July 1996, return OrderID, Freight, and freight_band. Use \"Light\" below $20, \"Standard\" from $20 up to but excluding $75, and \"Heavy\" at $75 or more. Sort by OrderID.",
+      "hint": "",
+      "check": "22 rows. There are 6 Light, 11 Standard, and 5 Heavy orders. Order 10248 has freight 32.38 and is Standard. Order 10255 has freight 148.33 and is Heavy.",
+      "note": "Each order keeps its own row. The band adds a label that makes freight charges easier to scan.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT OrderID,\n       Freight,\n       CASE\n           WHEN Freight < 20 THEN 'Light'\n           WHEN Freight < 75 THEN 'Standard'\n           ELSE 'Heavy'\n       END AS freight_band\nFROM dbo.Orders\nWHERE OrderDate >= '1996-07-01'\n  AND OrderDate < '1996-08-01'\nORDER BY OrderID;"
+        }
+      ],
+      "short": "July freight bands",
+      "concepts": [
+        "case",
+        "filter"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "CA1",
+      "id": "CA1.2",
+      "prompt": "For September 1997 orders going to the USA or Germany, return OrderID, ShipCountry, Freight, and freight_review. Label orders with freight of $125 or more \"Urgent\" in either country. For the remaining orders, use \"Review\" at $60 or more for the USA and at $90 or more for Germany. Label the rest \"Routine\". Sort by ShipCountry, then OrderID.",
+      "hint": "",
+      "check": "15 rows. Germany order 10653 has freight 93.25 and is Review. USA order 10681 has freight 76.13 and is also Review. USA order 10657 has freight 352.69 and is Urgent.",
+      "note": "A USA order costing $125 in freight qualifies for two rules. Putting the urgent rule first gives it the intended label.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT OrderID,\n       ShipCountry,\n       Freight,\n       CASE\n           WHEN Freight >= 125 THEN 'Urgent'\n           WHEN ShipCountry = 'USA' AND Freight >= 60 THEN 'Review'\n           WHEN ShipCountry = 'Germany' AND Freight >= 90 THEN 'Review'\n           ELSE 'Routine'\n       END AS freight_review\nFROM dbo.Orders\nWHERE OrderDate >= '1997-09-01'\n  AND OrderDate < '1997-10-01'\n  AND ShipCountry IN ('USA', 'Germany')\nORDER BY ShipCountry, OrderID;"
+        }
+      ],
+      "short": "Freight review queue",
+      "concepts": [
+        "case",
+        "filter",
+        "sort"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "CA2",
+      "id": "CA2.1",
+      "prompt": "A dispatch sheet uses short carrier labels. For orders placed in August 1996, return OrderID, ShipVia, and carrier_label. Use a simple CASE to label carrier 1 \"Speedy\", carrier 2 \"United\", and carrier 3 \"Federal\". Use \"Unknown\" for any other code. Sort by OrderID.",
+      "hint": "",
+      "check": "25 rows. Orders 10270, 10271, and 10273 show Speedy, United, and Federal, respectively.",
+      "note": "The same code is tested for equality each time, so simple CASE keeps the mapping short.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT OrderID,\n       ShipVia,\n       CASE ShipVia\n           WHEN 1 THEN 'Speedy'\n           WHEN 2 THEN 'United'\n           WHEN 3 THEN 'Federal'\n           ELSE 'Unknown'\n       END AS carrier_label\nFROM dbo.Orders\nWHERE OrderDate >= '1996-08-01'\n  AND OrderDate < '1996-09-01'\nORDER BY OrderID;"
+        }
+      ],
+      "short": "Carrier labels for a dispatch sheet",
+      "concepts": [
+        "case",
+        "filter"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "CA2",
+      "id": "CA2.2",
+      "prompt": "Pull the first 14 orders placed in October 1997 for a delivery review. Put Germany first, Brazil second, and all other destinations together after them. Within each of those three groups, put the highest Freight first. Break freight ties by lowest OrderID. Return OrderID, ShipCountry, and Freight.",
+      "hint": "",
+      "check": "14 rows. The first 8 are Germany orders, beginning with 10691 at 810.05. The next 5 are Brazil orders. The last row is Denmark order 10688 at 299.09.",
+      "note": "The country priority decides which orders make the shortlist, even when an order from another destination has higher freight.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT TOP 14 OrderID,\n       ShipCountry,\n       Freight\nFROM dbo.Orders\nWHERE OrderDate >= '1997-10-01'\n  AND OrderDate < '1997-11-01'\nORDER BY CASE ShipCountry\n             WHEN 'Germany' THEN 1\n             WHEN 'Brazil' THEN 2\n             ELSE 3\n         END,\n         Freight DESC,\n         OrderID;"
+        }
+      ],
+      "short": "Which orders should we review first?",
+      "concepts": [
+        "case",
+        "sort",
+        "filter"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "CA3",
+      "id": "CA3.1",
+      "prompt": "For orders placed in 1997, return one row per ShipVia with ShipVia, total_orders, light_orders (freight below $20), and heavy_orders (freight of $75 or more). Show a zero when no orders match a count. Sort by ShipVia.",
+      "hint": "",
+      "check": "3 rows. Carrier 1 has 133 orders, including 44 light and 38 heavy. Carriers 2 and 3 have 47 and 44 heavy orders, respectively.",
+      "note": "Orders in the middle still count toward total_orders. The light and heavy counts only cover the two ends of the range.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT ShipVia,\n       COUNT(*) AS total_orders,\n       SUM(CASE WHEN Freight < 20 THEN 1 ELSE 0 END) AS light_orders,\n       SUM(CASE WHEN Freight >= 75 THEN 1 ELSE 0 END) AS heavy_orders\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01'\n  AND OrderDate < '1998-01-01'\nGROUP BY ShipVia\nORDER BY ShipVia;"
+        }
+      ],
+      "short": "Freight counts by carrier",
+      "concepts": [
+        "case",
+        "conditional-agg",
+        "group-by"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "CA3",
+      "id": "CA3.2",
+      "prompt": "For orders placed in 1997, return EmployeeID, the total Freight for USA-bound orders (usa_freight), the total Freight for all other destinations (other_freight), and the USA share of that employee’s total Freight as a percent (usa_freight_pct). Use zero for a freight subtotal with no matching orders and NULL for the percent if total Freight is zero. Round the freight totals to 2 decimals and the percent to 1 decimal. Sort by EmployeeID.",
+      "hint": "",
+      "check": "9 rows. Employee 1 has USA freight of 1018.90, other freight of 3565.57, and a USA share of 22.2%. Employee 9 has a USA share of 2.4%.",
+      "note": "The denominator includes all destinations. Adding the two subtotals before rounding gives the employee’s full freight spend.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT EmployeeID,\n       ROUND(SUM(CASE WHEN ShipCountry = 'USA' THEN Freight ELSE 0 END), 2) AS usa_freight,\n       ROUND(SUM(CASE WHEN ShipCountry <> 'USA' THEN Freight ELSE 0 END), 2) AS other_freight,\n       ROUND(\n           100.0 * SUM(CASE WHEN ShipCountry = 'USA' THEN Freight ELSE 0 END)\n           / NULLIF(SUM(Freight), 0), 1\n       ) AS usa_freight_pct\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01'\n  AND OrderDate < '1998-01-01'\nGROUP BY EmployeeID\nORDER BY EmployeeID;"
+        }
+      ],
+      "short": "Freight spend by destination",
+      "concepts": [
+        "case",
+        "conditional-agg",
+        "group-by",
+        "safe-divide"
+      ],
+      "difficulty": 3
+    },
+    {
+      "lesson": "CA4",
+      "id": "CA4.1",
+      "prompt": "For customers in Germany and Mexico, return CustomerID, Country, Fax, and fax_for_export. Keep the number in fax_for_export when Fax is present. Show \"No fax\" when Fax is NULL. Sort by Country, then CustomerID.",
+      "hint": "",
+      "check": "16 rows. Five show No fax, including KOENE and ANTON. ALFKI keeps its fax number, 030-0076545.",
+      "note": "Both expressions give the same labels. ISNULL is a short way to supply one fallback value in SQL Server.",
+      "queries": [
+        {
+          "label": "ISNULL",
+          "tsql": "SELECT CustomerID,\n       Country,\n       Fax,\n       ISNULL(Fax, 'No fax') AS fax_for_export\nFROM dbo.Customers\nWHERE Country IN ('Germany', 'Mexico')\nORDER BY Country, CustomerID;"
+        },
+        {
+          "label": "Searched CASE",
+          "tsql": "SELECT CustomerID,\n       Country,\n       Fax,\n       CASE WHEN Fax IS NULL THEN 'No fax' ELSE Fax END AS fax_for_export\nFROM dbo.Customers\nWHERE Country IN ('Germany', 'Mexico')\nORDER BY Country, CustomerID;"
+        }
+      ],
+      "short": "Fax labels for a contact list",
+      "concepts": [
+        "case",
+        "nulls",
+        "filter"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "CA4",
+      "id": "CA4.2",
+      "prompt": "Review orders placed May 1–6, 1998, as of June 2, 1998. Return OrderID, RequiredDate, ShippedDate, status_date, and ship_status. Use ShippedDate as status_date when it exists and June 2 otherwise. Label orders with a ship date \"Shipped\". For orders with no ship date, use \"Open overdue\" if RequiredDate is before June 2 and \"Open\" otherwise. Sort by OrderID.",
+      "hint": "",
+      "check": "14 rows. Order 11064 is Shipped with status date 1998-05-04. Order 11065 is Open overdue and order 11070 is Open. Both open orders have status date 1998-06-02.",
+      "note": "The fallback date gives open orders a date for the report. The status still uses the original ShippedDate to tell shipped and open orders apart.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT OrderID,\n       RequiredDate,\n       ShippedDate,\n       ISNULL(ShippedDate, '1998-06-02') AS status_date,\n       CASE\n           WHEN ShippedDate IS NOT NULL THEN 'Shipped'\n           WHEN RequiredDate < '1998-06-02' THEN 'Open overdue'\n           ELSE 'Open'\n       END AS ship_status\nFROM dbo.Orders\nWHERE OrderDate >= '1998-05-01'\n  AND OrderDate < '1998-05-07'\nORDER BY OrderID;"
+        }
+      ],
+      "short": "Shipping status at the June cutoff",
+      "concepts": [
+        "case",
+        "nulls",
+        "dates"
+      ],
+      "difficulty": 3
+    }
+  ]
+}

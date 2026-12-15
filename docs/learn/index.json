@@ -135,7 +135,103 @@
       "remember": 2
      }
     }
-   ]
+   ],
+   "module": "window"
+  },
+  {
+   "id": "case-when",
+   "course": "manip",
+   "title": "CASE WHEN",
+   "summary": "Give orders a freight band, put urgent rows first, count by condition and decide what to show when a value is missing.",
+   "minutes": 84,
+   "dataset": "northwind",
+   "exercises": "case_exercises.json",
+   "creditExercises": "case_credit_exercises.json",
+   "lessons": [
+    "case-01-freight-bands.json",
+    "case-02-custom-order.json",
+    "case-03-conditional-aggregation.json",
+    "case-04-missing-values.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "case-01-freight-bands",
+     "title": "Freight bands with searched CASE",
+     "summary": "Turn a freight charge into a reporting band with a rule for each range.",
+     "minutes": 21,
+     "practice": [
+      "CA1.1",
+      "CA1.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    },
+    {
+     "id": "case-02-custom-order",
+     "title": "Simple CASE and custom sorting",
+     "summary": "Translate exact codes into labels and put report rows in the order people need them.",
+     "minutes": 21,
+     "practice": [
+      "CA2.1",
+      "CA2.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    },
+    {
+     "id": "case-03-conditional-aggregation",
+     "title": "Count by condition with SUM and CASE",
+     "summary": "Build several dashboard measures from the same set of order rows.",
+     "minutes": 21,
+     "practice": [
+      "CA3.1",
+      "CA3.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    },
+    {
+     "id": "case-04-missing-values",
+     "title": "Handle missing values with CASE and ISNULL",
+     "summary": "Show a readable fallback for NULL and apply reporting rules when other values matter too.",
+     "minutes": 21,
+     "practice": [
+      "CA4.1",
+      "CA4.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    }
+   ],
+   "module": "case-when"
   }
  ],
  "path": {
@@ -199,6 +295,13 @@
      "D"
     ],
     "why": "Queries inside queries: IN, scalar, FROM, correlated and EXISTS."
+   },
+   {
+    "id": "case-when",
+    "title": "CASE WHEN",
+    "kind": "learn",
+    "course": "manip",
+    "topic": "case-when"
    },
    {
     "id": "ctes",
