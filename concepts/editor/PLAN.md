@@ -35,9 +35,9 @@ appears. Inside the Claude app frame the keyboard is invisible to the page -> to
 the viewport while focused (test/kbsnap.py).
 
 ## Round 4 (Dec 14 eve): three editor upgrades
-1. [ ] Run selection: Run runs only the highlighted text (button says "Run selection"); bracket outline tag gets
+1. [x] Run selection: Run runs only the highlighted text (button says "Run selection"); bracket outline tag gets
        "▶ run this part" for subqueries/CTE bodies; correlated parts explain why they can't run alone.
-2. [ ] Alias tracking: cursor on an alias -> its definition and every use marked, pill "o = Orders".
-3. [ ] What's different on a failed Check: your rows vs expected, column count, a few missing/extra rows
+2. [x] Alias tracking: cursor on an alias -> its definition and every use marked, pill "o = Orders".
+3. [x] What's different on a failed Check: your rows vs expected, column count, a few missing/extra rows
        (expected output is already visible in its tab, so no answer leak; never the solution query).
-4. [ ] Tests (test/editor3.py) + all suites + app build; publish; roadmap.
+4. [x] Tests (test/editor3.py) + all suites + app build; publish; roadmap.
