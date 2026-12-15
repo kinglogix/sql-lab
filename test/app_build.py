@@ -9,7 +9,7 @@ async def main():
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch()
-            ctx = await b.new_context(viewport={'width':412,'height':915}, has_touch=True, is_mobile=True)
+            ctx = await b.new_context(viewport={'width':412,'height':915}, has_touch=True, is_mobile=True, color_scheme='light')
             pg = await ctx.new_page(); errs=[]; outside=[]
             pg.on('pageerror', lambda e: errs.append(str(e)))
             async def guard(r):
@@ -60,7 +60,7 @@ async def main():
                 t = await pg.locator('.updnote').inner_text(); check('New version ready' in t and 'tap to refresh' in t, f'update note appears ({t!r})')
                 check(await pg.get_attribute('.updnote', 'role') == 'status' and await pg.get_attribute('.updnote', 'aria-live') == 'polite', 'update note is a polite status')
                 check(not await pg.evaluate("!!window.NEWER_BUILD"), 'old version still running before tap')
-                await pg.screenshot(path='/tmp/note_phone.png')
+                await pg.evaluate("document.documentElement.classList.replace('lofi-night','lofi-day')"); await pg.screenshot(path='/tmp/note_phone.png')
                 nb, rb = await pg.locator('.updnote').bounding_box(), await pg.locator('.runset').bounding_box() if await pg.locator('.runset').count() and await pg.locator('.runset').is_visible() else None
                 check(rb is None or nb['y'] + nb['height'] <= rb['y'], 'note sits above the Run/Check bar')
                 await pg.locator('.updx').click(); await pg.wait_for_timeout(300); check(await pg.locator('.updnote').count() == 0, 'x dismisses the note')
@@ -76,7 +76,7 @@ async def main():
                 await dpg.reload(); await dpg.wait_for_timeout(1500)
                 swp.write_text(sw0.replace("const CACHE = 'sqllab-", "const CACHE = 'sqllab-NEWEST-", 1))
                 await dpg.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())"); await dpg.wait_for_selector('.updnote', timeout=10000); await dpg.wait_for_timeout(500)
-                await dpg.screenshot(path='/tmp/note_desktop.png'); check(True, 'desktop screenshot taken')
+                await dpg.evaluate("document.documentElement.classList.replace('lofi-night','lofi-day')"); await dpg.screenshot(path='/tmp/note_desktop.png'); check(True, 'desktop screenshot taken')
             finally: swp.write_text(sw0); ixp.write_text(ix0)
             # Claude build: no note, no service worker
             cp = await (await b.new_context(viewport={'width':412,'height':915})).new_page()
