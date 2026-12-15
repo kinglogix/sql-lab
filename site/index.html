@@ -880,6 +880,8 @@ main.wu .pager{visibility:hidden}
 @media (max-width:340px){ .dsbtn .dsn{display:none} .runset .btn{min-width:0;flex:1 1 auto;padding-left:10px;padding-right:10px} }
 @media (max-width:380px){ .dsbtn{font-size:15px;max-width:34vw} header{gap:4px} .seg .tab{padding-left:9px;padding-right:9px;font-size:14px} .seg{max-width:100%} }
 .dsbtn svg{flex:none;opacity:.8}
+/* Settings rows on phones: a wide segmented control sits under its label instead of squeezing every label in the grid */
+@media (max-width:560px){ .setgrid{grid-template-columns:minmax(0,1fr) auto} .setgrid .lbl:has(+ .setseg){grid-column:1/-1;margin-bottom:-4px} .setgrid>.setseg{grid-column:1/-1;justify-self:stretch;display:flex} .setgrid>.setseg button{flex:1 1 0;min-height:36px} }
 .dspop{position:fixed;z-index:70;min-width:240px;max-width:calc(100vw - 24px);background:var(--card);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 14px 36px var(--shadow2);padding:6px;display:flex;flex-direction:column;gap:2px}
 :root.lofi .dspop{border-color:color-mix(in srgb,var(--ink) 55%,transparent)}
 .dsopt{display:flex;align-items:center;gap:10px;background:none;border:0;border-radius:9px;padding:9px 10px;text-align:left;font-size:14px;color:var(--fg)}
@@ -996,7 +998,9 @@ main.wu .pager{visibility:hidden}
 }
 @media (max-width:1180px){ #setBtn .long{display:none} #setBtn{padding:7px 8px} }
 @media (max-width:1000px){ header .prog{display:none} }
-.brandrow,.brand .bname{flex:none}
+.brand .bname{flex:none}
+.brandrow{flex:0 1 auto;min-width:0}
+header>.btn,header>.hicon{flex:none}
 /* wide screens: while the tutor is open, practice content makes room for it, so it never covers Check or "Next question" */
 @media (min-width:1181px){ .app.tutor-open main{padding-right:calc(min(430px, 100vw - 32px) + 40px)} }
 /* rail title row (phone) */
@@ -1481,6 +1485,8 @@ main.wu .pager{visibility:hidden}
   .mnext{display:flex;position:fixed;left:0;right:0;bottom:64px;z-index:44;padding:10px 16px;gap:10px;background:linear-gradient(180deg,transparent,var(--bg) 30%)}
   .mnext .btn{flex:1;text-align:center;padding:12px 14px;font-size:15px}
   .mnext .btn.ghost{flex:0 0 auto}
+  /* nothing may hide under the floating Next bar: room equal to the bar (and the tab bar) under the last block */
+  #learnv .reader{padding-bottom:calc(var(--lfoot-h,0px) + 16px)}
 }
 :root.lofi .hcard h2.cap{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600;margin:0}
 .mini{height:84px;margin:18px 0 6px}
@@ -1784,7 +1790,7 @@ pre.scaffold.reflow{line-height:1.6!important}
 .app.v-cards + .bnav{display:none!important}
 @media (max-width:760px){ .app.v-cards header{display:none} }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.ckwrap{max-width:460px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-bottom:max(20px,env(safe-area-inset-bottom,0px))}
+.ckwrap{max-width:460px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 .ckload{margin:40px 20px;color:var(--muted);text-align:center}
 .cktop{display:flex;align-items:center;gap:12px;padding:12px 14px}
 .ckclose{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;border-radius:12px;color:var(--muted);font-size:22px;cursor:pointer;flex:none}
@@ -1834,7 +1840,10 @@ h2.ckq:focus,h2.ckq:focus-visible,h1.ckdone:focus,h1.ckdone:focus-visible{outlin
 .ckmd{margin:0;font-size:15px;line-height:1.45} .ckmd.muted{color:var(--muted);font-size:14px}
 .cklabel{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .cklabel.sk{color:var(--sky)}
-.ckfoot{margin-top:auto;padding:16px 20px 0;display:flex;flex-direction:column;gap:12px}
+/* thumb zone: the card scrolls under the answers and buttons, which stay pinned (and clear of the home bar) */
+.ckfoot{margin-top:auto;position:sticky;bottom:0;z-index:5;background:var(--bg);box-shadow:0 -12px 12px -6px var(--bg);padding:12px 20px max(16px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+#cardsv{scroll-padding-bottom:var(--ckfoot,150px)}
+.ckstage{margin-bottom:14px}
 .ckopts{display:flex;flex-direction:column;gap:10px}
 .ckopts.grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
 .ckopt{font:inherit;font-size:15px;line-height:1.4;text-align:left;min-height:52px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;min-width:0;overflow-wrap:anywhere}
@@ -5158,7 +5167,7 @@ var CSS = [
 '.sqv-tslot{min-width:0;height:30px}',
 '.sqv-lbl,.sqv-rh,.sqv-rhc{font:500 12.5px/1.2 $sa;color:$mu}',
 '.sqv-rh{display:flex;justify-content:space-between;gap:8px;min-height:18px;padding:0 2px}',
-'.sqv-rh>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+'.sqv-rh>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.sqv-rhx{flex:none}',
 '.sqv-rhx{font-family:$mo;color:$fg;min-width:48px;text-align:center}',
 '.sqv-code{font:12.5px/1.5 $mo;color:$fg;background:var(--code,$card);border:1.5px dashed $soft;border-radius:10px;padding:6px 10px;margin:0 0 14px;overflow-wrap:anywhere}',
 '.sqv-codes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}.sqv-codes .sqv-code{margin:0 0 8px}',
@@ -5233,7 +5242,7 @@ var CSS = [
 '.sqv-seg{display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;color:$card;font:700 12px/1 $sa;white-space:nowrap}',
 '.sqv-seg+.sqv-seg{box-shadow:inset 1.5px 0 0 $card}',
 '.sqv-den{margin-top:6px;padding-top:5px;border-top:2px solid $ac;border-radius:0 0 4px 4px;font-size:12.5px;color:$fg;text-align:center}',
-'.sqv-regw{grid-template-columns:1fr!important}.sqv-regw .sqv-arr,.sqv-regw .sqv-dst{display:none}.sqv-regw .sqv-slots{display:flex!important;max-width:520px}.sqv-one .sqv-cell{min-width:96px}.sqv-slot.sqv-full{outline:0;height:auto}.sqv-full>.sqv-prow{width:100%}',
+'.sqv-regw{grid-template-columns:minmax(0,1fr)!important}.sqv-regw .sqv-arr,.sqv-regw .sqv-dst{display:none}.sqv-regw .sqv-slots{display:flex!important;max-width:520px}.sqv-one .sqv-cell{min-width:96px}.sqv-slot.sqv-full{outline:0;height:auto}.sqv-full>.sqv-prow{width:100%}',
 '.sqv-w3,.sqv-tw .sqv-rh{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:8px}.sqv-tw .sqv-rhx{min-width:0}',
 '.sqv-b.sqv-gap{box-shadow:0 0 0 2.5px $pn,0 0 0 4.5px var(--warn,#c79a3a)}',
 '.sqv-blk{display:flex;gap:8px;align-items:center;justify-content:center;font:12.5px/1.3 $sa;color:$mu;margin:-2px 0}.sqv-blk s{font:600 12.5px $mo;color:var(--pinktext,$ac);text-decoration-thickness:2px}',
@@ -5242,7 +5251,8 @@ var CSS = [
 '@container (max-width:540px){.sqv-seg.sqv-sm span{display:none}.sqv-w3,.sqv-tw .sqv-rh{grid-template-columns:minmax(0,1fr) 58px 58px;gap:5px}.sqv-w3 .sqv-cell{min-width:0}}',
 /* data manipulation visuals */
 '.sqv-tk{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;font:700 13px/1 $sa}.sqv-yes{background:var(--okbg,color-mix(in srgb,var(--ok,#3f6b45) 18%,$card));color:var(--ok,#3f6b45)}.sqv-no{background:var(--badbg,color-mix(in srgb,$ac 12%,$card));color:var(--pinktext,$ac)}',
-'.sqv-case{display:flex;flex-direction:column;gap:2px;max-width:580px}.sqv-wl{display:flex;align-items:center;gap:8px;white-space:pre-wrap}.sqv-wl .sqv-dot{background:var(--c)}',
+'.sqv-case{display:flex;flex-direction:column;gap:2px;max-width:580px}.sqv-wl{display:flex;align-items:center;gap:8px;white-space:pre}.sqv-wl .sqv-dot{background:var(--c);flex:none}.sqv-wl span{white-space:pre}.sqv-code.sqv-case{overflow-x:auto;overflow-y:hidden}',
+'@container (max-width:540px){.sqv-code.sqv-case{font-size:11px;padding-left:8px;padding-right:8px}.sqv-case .sqv-wl{gap:5px}}',
 '.sqv-ct{white-space:nowrap;margin-left:auto;font:600 11.5px/1 $sa;padding:3px 8px;border-radius:999px;background:var(--c);color:$card}',
 '.sqv-band{box-shadow:inset 0 0 0 1.5px var(--c);background:color-mix(in srgb,var(--c) 14%,$card)}',
 '.sqv-cb,.sqv-cr{max-width:580px;display:flex;flex-direction:column;gap:6px}.sqv-cb .sqv-cell{min-width:84px}',
@@ -5271,7 +5281,7 @@ var CSS = [
 ' .sqv-cw{grid-template-columns:1fr;gap:14px}',
 ' .sqv-qo{grid-template-columns:1fr;gap:12px}',
 ' .sqv-strip{flex-direction:row;flex-wrap:wrap;gap:6px}.sqv-cl{padding:4px 9px;font-size:12px}',
-' .sqv-ps{grid-template-columns:1fr;gap:4px}.sqv-slots{display:grid;grid-template-columns:1fr 1fr;gap:7px}',
+' .sqv-ps{grid-template-columns:minmax(0,1fr);gap:4px}.sqv-slots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}',
 ' .sqv-arr{transform:rotate(90deg);height:40px}',
 ' .sqv-chip{font-size:12px;padding:0 8px;gap:6px}',
 ' .sqv-g{gap:6px}',
@@ -7533,7 +7543,14 @@ function lreveal(e){
     if (d > 1) S.scrollBy({top:d, behavior: skyRM() ? 'auto' : 'smooth'});
   });
 }
-function lfootH(){ const L = $('#learnv'), f = $('#lfoot'); if (L && f) L.style.setProperty('--lfoot-h', (f.offsetHeight || 0) + 'px'); }
+/* how much of the bottom of #learnv the floating Next covers: the desktop footer, or on phones the fixed #mnext bar (plus the tab bar under it) */
+function lfootH(){
+  const L = $('#learnv'), f = $('#lfoot'); if (!L || !f) return;
+  const m = $('#mnext'); let h = f.offsetHeight || 0;
+  if (!h && m && m.offsetHeight) h = Math.max(0, Math.round(innerHeight - m.getBoundingClientRect().top));
+  L.style.setProperty('--lfoot-h', h + 'px');
+}
+addEventListener('resize', () => lfootH());
 function renderTask(b, opts={}){
   const T = {attempted:false, ok:false, n:0}; const box = el('div',{class:'task t-' + b.type,'data-block':b.id || ''});
   const fb = el('div',{class:'fb','aria-live':'polite'});
@@ -7733,7 +7750,7 @@ function renderFoot(){
   const {prev, next, hint} = lfootBtns(); f.textContent = ''; m.textContent = '';
   f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
   m.append(el('button',{class:'btn primary',text:next.label,onclick:next.fn}));
-  lfootH(); requestAnimationFrame(mnextSoft);
+  lfootH(); requestAnimationFrame(() => { lfootH(); mnextSoft(); });
 }
 /* Phone See it: the sticky Next stays quiet (outlined) until the step has been scrolled to its end, so it doesn't compete with the examples' Run buttons. */
 function mnextSoft(){
@@ -8108,6 +8125,30 @@ window.__learnAge = (lid, days) => { const a = lrecAll(); const r = a[lid] || {s
 const CK = {files:{}, hash:null, tok:0, prev:null, topic:null, file:null, by:null, sess:null, st:null, sky:null, endSky:null, card:null, foot:null, acts:null, fb:null, dash:null, stage:null, backs:[]};
 const CK_DECK = 5, CK_STALE = 24 * 36e5;
 const CK_PILL = {predict:'PREDICT', bug:'SPOT THE BUG', match:'MATCH', which:'WHICH ONE', words:'IN WORDS', recall:'RECALL'};
+const CK_KIND = {predict:'Predict', bug:'Spot the bug', match:'Match', which:'Which one', words:'In words', recall:'Recall'};
+/* A short, context-free-proof name for a card (end-of-deck list): kind + a hint of its SQL, e.g. "In words · SUM(CASE … ) by ShipCountry".
+   A card can set its own `short`; otherwise it is derived from the SQL it shows. */
+function ckHint(lines){
+  const t = String(sqlText(lines)).replace(/--[^\n]*/g, ' ').replace(/\s+/g, ' ').trim(); if (!t) return '';
+  const by = (t.match(/\b(?:GROUP|PARTITION) BY\s+(?:\w+\.)?(\[?\w+\]?)/i) || [])[1];
+  const m = t.match(/\b(SUM|COUNT|AVG|MIN|MAX|ROW_NUMBER|RANK|DENSE_RANK|LAG|LEAD|NTILE)\s*\(\s*(\*|[\w.]+)?/i);
+  let h = '';
+  if (m) { const arg = m[2] || '', more = t.slice(m.index + m[0].length).trim()[0] !== ')'; h = m[1].toUpperCase() + '(' + arg + (more && arg ? ' … )' : more ? '…)' : ')'); }
+  else if (/\bCASE\b/i.test(t)) h = 'CASE … END';
+  else if (/^WITH\s+(\w+)/i.test(t)) h = 'WITH ' + t.match(/^WITH\s+(\w+)/i)[1] + ' …';
+  else if (/\bEXISTS\b/i.test(t)) h = 'EXISTS (…)';
+  else if (/\bIN\s*\(\s*SELECT/i.test(t)) h = 'IN (SELECT …)';
+  else if (/\(\s*SELECT/i.test(t)) h = '(SELECT …)';
+  else { const f = t.match(/\bFROM\s+(\S+)/i); h = f ? 'FROM ' + f[1].replace(/[;,)]$/, '') : t.slice(0, 30); }
+  return by ? h + ' by ' + by : h;
+}
+function ckShort(c){
+  if (c.short) return String(c.short);
+  const k = CK_KIND[c.kind] || c.kind, src = c.sql || c.lines || (c.options && c.options[c.answer] && c.options[c.answer].sql) || (c.back && c.back.sql);
+  let h = src ? ckHint(src) : c.pairs && c.pairs[0] ? String(c.pairs[0][0]).slice(0, 34) : '';
+  if (!h) h = String(c.q || '').replace(/[`*]/g, '').slice(0, 40);
+  return k + ' · ' + h;
+}
 const ckAll = () => store.get('cards', {});
 const ckTopic = id => topicById(id);
 const ckHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
@@ -8210,6 +8251,7 @@ function ckMount(){
   stage.append(...CK.backs, card); CK.sky = ckSkyMake(stage, 54, 'cksky');
   const foot = el('div',{class:'ckfoot'}), acts = el('div',{class:'ckacts'});
   wrap.append(stage, foot); root.append(wrap);
+  if (window.ResizeObserver) new ResizeObserver(() => root.style.setProperty('--ckfoot', (foot.offsetHeight + 12) + 'px')).observe(foot);
   Object.assign(CK, {dash, card, stage, foot, acts});
   root.onkeydown = e => { if (e.key === 'Escape') ckClose(); };
   if (CK.sess.i >= CK.sess.ids.length) { ckEnd(); return; }
@@ -8291,13 +8333,13 @@ function ckMark(opts, picked, answer){
     if (right) { b.classList.add('ok'); b.append(ckSr(' (the answer)')); } else if (mine) { b.classList.add('bad'); b.append(ckSr(' (not this one)')); } });
 }
 /* words / which: options in a shuffled (but stable) order */
-function ckChoices(c, card, foot, fill){
+function ckChoices(c, card, foot, fill, inCard){
   const ord = ckPerm(c.options.length, CK.st.seed), opts = el('div',{class:'ckopts',role:'group','aria-label':'Answers'});
   ord.forEach(k => { const b = el('button',{class:'ckopt',type:'button','data-k':k,onclick:() => { if (CK.st.done) return; snd('select'); ckMark(opts, k, c.answer); ckResolve(k === c.answer, 'Nice read.', 'Close. Here is the thinking:'); }}); fill(b, c.options[k]); opts.append(b); });
-  foot.append(opts); ckActs('wait');
+  (inCard ? card : foot).append(opts); ckActs('wait');  // SQL answers are tall: they scroll with the card, only the buttons stay pinned
 }
 function ckWords(c, card, foot){ card.append(ckCode(c.sql)); ckChoices(c, card, foot, (b, o) => b.append(ckHtml('span', 'cktxt', ckPlain(o)))); }
-function ckWhich(c, card, foot){ ckChoices(c, card, foot, (b, o) => b.append(ckHtml('span', 'ckcode in', ckSqlHTML(sqlText(o.sql))))); }
+function ckWhich(c, card, foot){ ckChoices(c, card, foot, (b, o) => b.append(ckHtml('span', 'ckcode in', ckSqlHTML(sqlText(o.sql)))), true); }
 
 /* bug: tap the wrong line */
 function ckBug(c, card){
@@ -8359,7 +8401,7 @@ function ckEnd(){
   head.append(el('h1',{class:'ckdone',text:'Deck done',tabindex:'-1'}), el('p',{class:'cksub',text:`${n} card${n > 1 ? 's' : ''} · ${m} right`})); wrap.append(head);
   const boxes = el('div',{class:'ckboxes'}); wrap.append(boxes);
   if (fz.length) {
-    const ul = el('ul',{class:'ckfzl'}); fz.forEach(id => ul.append(ckHtml('li', '', ckPlain((CK.by[id].q || '').length > 80 ? CK.by[id].q.slice(0, 77).replace(/\s+\S*$/, '') + '…' : CK.by[id].q))));
+    const ul = el('ul',{class:'ckfzl'}); fz.forEach(id => ul.append(el('li',{text:ckShort(CK.by[id])})));
     boxes.append(el('section',{class:'ckbox','aria-label':'Coming back in your warm-up'}, el('span',{class:'cklabel',text:'Coming back in your warm-up'}), ul));
   }
   const d = f.desk || {};

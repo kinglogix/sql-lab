@@ -4,6 +4,30 @@
 const CK = {files:{}, hash:null, tok:0, prev:null, topic:null, file:null, by:null, sess:null, st:null, sky:null, endSky:null, card:null, foot:null, acts:null, fb:null, dash:null, stage:null, backs:[]};
 const CK_DECK = 5, CK_STALE = 24 * 36e5;
 const CK_PILL = {predict:'PREDICT', bug:'SPOT THE BUG', match:'MATCH', which:'WHICH ONE', words:'IN WORDS', recall:'RECALL'};
+const CK_KIND = {predict:'Predict', bug:'Spot the bug', match:'Match', which:'Which one', words:'In words', recall:'Recall'};
+/* A short, context-free-proof name for a card (end-of-deck list): kind + a hint of its SQL, e.g. "In words · SUM(CASE … ) by ShipCountry".
+   A card can set its own `short`; otherwise it is derived from the SQL it shows. */
+function ckHint(lines){
+  const t = String(sqlText(lines)).replace(/--[^\n]*/g, ' ').replace(/\s+/g, ' ').trim(); if (!t) return '';
+  const by = (t.match(/\b(?:GROUP|PARTITION) BY\s+(?:\w+\.)?(\[?\w+\]?)/i) || [])[1];
+  const m = t.match(/\b(SUM|COUNT|AVG|MIN|MAX|ROW_NUMBER|RANK|DENSE_RANK|LAG|LEAD|NTILE)\s*\(\s*(\*|[\w.]+)?/i);
+  let h = '';
+  if (m) { const arg = m[2] || '', more = t.slice(m.index + m[0].length).trim()[0] !== ')'; h = m[1].toUpperCase() + '(' + arg + (more && arg ? ' … )' : more ? '…)' : ')'); }
+  else if (/\bCASE\b/i.test(t)) h = 'CASE … END';
+  else if (/^WITH\s+(\w+)/i.test(t)) h = 'WITH ' + t.match(/^WITH\s+(\w+)/i)[1] + ' …';
+  else if (/\bEXISTS\b/i.test(t)) h = 'EXISTS (…)';
+  else if (/\bIN\s*\(\s*SELECT/i.test(t)) h = 'IN (SELECT …)';
+  else if (/\(\s*SELECT/i.test(t)) h = '(SELECT …)';
+  else { const f = t.match(/\bFROM\s+(\S+)/i); h = f ? 'FROM ' + f[1].replace(/[;,)]$/, '') : t.slice(0, 30); }
+  return by ? h + ' by ' + by : h;
+}
+function ckShort(c){
+  if (c.short) return String(c.short);
+  const k = CK_KIND[c.kind] || c.kind, src = c.sql || c.lines || (c.options && c.options[c.answer] && c.options[c.answer].sql) || (c.back && c.back.sql);
+  let h = src ? ckHint(src) : c.pairs && c.pairs[0] ? String(c.pairs[0][0]).slice(0, 34) : '';
+  if (!h) h = String(c.q || '').replace(/[`*]/g, '').slice(0, 40);
+  return k + ' · ' + h;
+}
 const ckAll = () => store.get('cards', {});
 const ckTopic = id => topicById(id);
 const ckHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
@@ -106,6 +130,7 @@ function ckMount(){
   stage.append(...CK.backs, card); CK.sky = ckSkyMake(stage, 54, 'cksky');
   const foot = el('div',{class:'ckfoot'}), acts = el('div',{class:'ckacts'});
   wrap.append(stage, foot); root.append(wrap);
+  if (window.ResizeObserver) new ResizeObserver(() => root.style.setProperty('--ckfoot', (foot.offsetHeight + 12) + 'px')).observe(foot);
   Object.assign(CK, {dash, card, stage, foot, acts});
   root.onkeydown = e => { if (e.key === 'Escape') ckClose(); };
   if (CK.sess.i >= CK.sess.ids.length) { ckEnd(); return; }
@@ -187,13 +212,13 @@ function ckMark(opts, picked, answer){
     if (right) { b.classList.add('ok'); b.append(ckSr(' (the answer)')); } else if (mine) { b.classList.add('bad'); b.append(ckSr(' (not this one)')); } });
 }
 /* words / which: options in a shuffled (but stable) order */
-function ckChoices(c, card, foot, fill){
+function ckChoices(c, card, foot, fill, inCard){
   const ord = ckPerm(c.options.length, CK.st.seed), opts = el('div',{class:'ckopts',role:'group','aria-label':'Answers'});
   ord.forEach(k => { const b = el('button',{class:'ckopt',type:'button','data-k':k,onclick:() => { if (CK.st.done) return; snd('select'); ckMark(opts, k, c.answer); ckResolve(k === c.answer, 'Nice read.', 'Close. Here is the thinking:'); }}); fill(b, c.options[k]); opts.append(b); });
-  foot.append(opts); ckActs('wait');
+  (inCard ? card : foot).append(opts); ckActs('wait');  // SQL answers are tall: they scroll with the card, only the buttons stay pinned
 }
 function ckWords(c, card, foot){ card.append(ckCode(c.sql)); ckChoices(c, card, foot, (b, o) => b.append(ckHtml('span', 'cktxt', ckPlain(o)))); }
-function ckWhich(c, card, foot){ ckChoices(c, card, foot, (b, o) => b.append(ckHtml('span', 'ckcode in', ckSqlHTML(sqlText(o.sql))))); }
+function ckWhich(c, card, foot){ ckChoices(c, card, foot, (b, o) => b.append(ckHtml('span', 'ckcode in', ckSqlHTML(sqlText(o.sql)))), true); }
 
 /* bug: tap the wrong line */
 function ckBug(c, card){
@@ -255,7 +280,7 @@ function ckEnd(){
   head.append(el('h1',{class:'ckdone',text:'Deck done',tabindex:'-1'}), el('p',{class:'cksub',text:`${n} card${n > 1 ? 's' : ''} · ${m} right`})); wrap.append(head);
   const boxes = el('div',{class:'ckboxes'}); wrap.append(boxes);
   if (fz.length) {
-    const ul = el('ul',{class:'ckfzl'}); fz.forEach(id => ul.append(ckHtml('li', '', ckPlain((CK.by[id].q || '').length > 80 ? CK.by[id].q.slice(0, 77).replace(/\s+\S*$/, '') + '…' : CK.by[id].q))));
+    const ul = el('ul',{class:'ckfzl'}); fz.forEach(id => ul.append(el('li',{text:ckShort(CK.by[id])})));
     boxes.append(el('section',{class:'ckbox','aria-label':'Coming back in your warm-up'}, el('span',{class:'cklabel',text:'Coming back in your warm-up'}), ul));
   }
   const d = f.desk || {};

@@ -225,7 +225,14 @@ function lreveal(e){
     if (d > 1) S.scrollBy({top:d, behavior: skyRM() ? 'auto' : 'smooth'});
   });
 }
-function lfootH(){ const L = $('#learnv'), f = $('#lfoot'); if (L && f) L.style.setProperty('--lfoot-h', (f.offsetHeight || 0) + 'px'); }
+/* how much of the bottom of #learnv the floating Next covers: the desktop footer, or on phones the fixed #mnext bar (plus the tab bar under it) */
+function lfootH(){
+  const L = $('#learnv'), f = $('#lfoot'); if (!L || !f) return;
+  const m = $('#mnext'); let h = f.offsetHeight || 0;
+  if (!h && m && m.offsetHeight) h = Math.max(0, Math.round(innerHeight - m.getBoundingClientRect().top));
+  L.style.setProperty('--lfoot-h', h + 'px');
+}
+addEventListener('resize', () => lfootH());
 function renderTask(b, opts={}){
   const T = {attempted:false, ok:false, n:0}; const box = el('div',{class:'task t-' + b.type,'data-block':b.id || ''});
   const fb = el('div',{class:'fb','aria-live':'polite'});
@@ -425,7 +432,7 @@ function renderFoot(){
   const {prev, next, hint} = lfootBtns(); f.textContent = ''; m.textContent = '';
   f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
   m.append(el('button',{class:'btn primary',text:next.label,onclick:next.fn}));
-  lfootH(); requestAnimationFrame(mnextSoft);
+  lfootH(); requestAnimationFrame(() => { lfootH(); mnextSoft(); });
 }
 /* Phone See it: the sticky Next stays quiet (outlined) until the step has been scrolled to its end, so it doesn't compete with the examples' Run buttons. */
 function mnextSoft(){
