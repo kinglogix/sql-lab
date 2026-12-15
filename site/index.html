@@ -416,6 +416,10 @@ li.CodeMirror-hint-active {
 .cm-s-default .cm-variable-2{color:var(--fg)}
 .cm-s-default .cm-bracket{color:var(--muted)}
 .editor-wrap div.CodeMirror span.CodeMirror-matchingbracket{color:var(--pinktext);background:var(--badbg)}
+/* first-run name ask on Home */
+.hname{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 14px;font:15px/1.3 var(--sans);color:var(--muted)}
+.hname input,.setname input{font:15px var(--sans);padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);min-width:0;width:min(220px,100%)}
+.setname{display:grid;gap:6px;margin:0 0 14px}
 /* touch editing: room below so the editor can scroll up above the keyboard */
 body.edtouch main{padding-bottom:45vh}
 /* snap to keyboard: the editor card fills the visible area above the keyboard (src/editorkit.js) */
@@ -4956,7 +4960,7 @@ function renderTutor(){
    .forEach(([t,p]) => quick.append(el('button',{class:'btn',text:t,onclick:()=>quickAsk(p)})));
   body.append(quick);
   const log = el('div',{class:'chat',id:'chatlog'});
-  if (!chat.length) log.append(el('div',{class:'msg ai',text:'Hi Kennis. I can see the current question, your SQL and your last result. Ask anything, or use a button above.'}));
+  if (!chat.length) log.append(el('div',{class:'msg ai',text:(userName() ? 'Hi ' + userName() + '. ' : 'Hi. ') + 'I can see the current question, your SQL and your last result. Ask anything, or use a button above.'}));
   for (const m of chat) { const d = el('div',{class:'msg '+(m.role==='user'?'user':'ai')}); if (m.role==='user') d.textContent = m.show || m.content; else d.innerHTML = md(m.content); log.append(d); }
   body.append(log);
   body.scrollTop = body.scrollHeight;
@@ -4969,7 +4973,7 @@ function context(){
   const ex = expected(e)[0] || {rows:[], columns:[]};
   return `CURRENT QUESTION ${e.id}: ${e.prompt}\nReference solution (T-SQL; don't reveal unless asked or the learner has seen it):\n${e.queries.map(q=>q.tsql).join('\n\n') || '(none: this is a concept question)'}\nExpected result: ${ex.rows.length} rows, columns ${ex.columns.join(', ')}; first rows ${JSON.stringify(ex.rows.slice(0,3))}\nLEARNER SQL:\n${sqlText}\nLEARNER RESULT: ${res}`;
 }
-const tutorRules = () => `You are a patient SQL tutor inside a SQL practice app. The practice database is ${dsText()}. The learner is Kennis, a credit-risk reporting VP who knows Tableau very well and is learning SQL (SQL Server / T-SQL in SSMS). Explain slowly and concretely, using short paragraphs, plain words, and Tableau analogies when they genuinely help (e.g. GROUP BY ~ dimensions on the view, WHERE ~ dimension filter, HAVING ~ measure filter, window functions ~ table calcs / FIXED LOD). Write SQL in T-SQL style with each clause on its own line, 4-space indents, uppercase keywords, table aliases. Prefer portable SQL. Only use concepts from courses finished or currently studied unless asked. By default give hints and explanations rather than the full answer; give the full query when the learner asks for it. Keep answers under about 200 words unless asked for more. Use markdown: **bold**, \`inline code\`, \`\`\`sql blocks, - bullets.`;
+const tutorRules = () => `You are a patient SQL tutor inside a SQL practice app. The practice database is ${dsText()}. ${learnerLine()} Explain slowly and concretely, using short paragraphs and plain words${OWNER_PROFILE && userName() === DEFAULT_NAME ? ', and Tableau analogies when they genuinely help (e.g. GROUP BY ~ dimensions on the view, WHERE ~ dimension filter, HAVING ~ measure filter, window functions ~ table calcs / FIXED LOD)' : ''}. Write SQL in T-SQL style with each clause on its own line, 4-space indents, uppercase keywords, table aliases. Prefer portable SQL. Only use concepts from courses finished or currently studied unless asked. By default give hints and explanations rather than the full answer; give the full query when the learner asks for it. Keep answers under about 200 words unless asked for more. Use markdown: **bold**, \`inline code\`, \`\`\`sql blocks, - bullets.`;
 async function quickAsk(prompt, show){ openTutor(); await askClaude(prompt, show); }
 let aiBusy = false, lastRefresh = Date.now();
 // Ask the viewer for a fresh connection (after an error, or when the tab comes back after a while).
@@ -5056,6 +5060,9 @@ function openSettings(){
   const sec = (id, title, sub) => { const x = el('section',{class:'setsec',id,'aria-label':title}, el('h3',{text:title})); if (sub) x.append(el('p',{class:'setsub',text:sub})); sh.append(x); return x; };
   // 1. Look & Sky
   const ap = sec('setLook', 'Look & Sky');
+  { const inp = el('input',{type:'text',id:'setName',maxlength:'30',autocomplete:'given-name',placeholder:'Your name',value:userName()});
+    inp.addEventListener('change', () => { store.set('userName', inp.value.trim()); store.set('askedName', true); if (location.hash === '#home' || !location.hash) renderHome(); });
+    ap.append(el('label',{class:'setname'}, el('span',{class:'lbl'}, 'What should Sky call you?', el('small',{text:'Used in greetings. Leave empty for none.'})), inp)); }
   const g = el('div',{class:'setgrid'});
   const seg = el('div',{class:'setseg',role:'group','aria-label':'Theme'});
   ['auto','day','night'].forEach(v => seg.append(el('button',{'data-theme':v,'aria-pressed':String(SQLTheme.pref()===v),text:THEME_NAMES[v],onclick:()=>{ setTheme(v); seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme===v))); }})));
@@ -5237,6 +5244,12 @@ function scopeTables(text){
   return found;
 }
 function aliasMap(text){ const map = {}; for (const f of scopeTables(text)) { map[f.table.toLowerCase()] = f; if (f.alias) map[f.alias.toLowerCase()] = f; } return map; }
+/* Who Sky greets. The Claude build defaults to its owner; the standalone app build (src/build_app.py) starts empty and asks. */
+const DEFAULT_NAME = 'Kennis', OWNER_PROFILE = true;
+const userName = () => String(store.get('userName', DEFAULT_NAME) || '').trim().slice(0, 30);
+const learnerLine = () => OWNER_PROFILE && userName() === DEFAULT_NAME
+  ? 'The learner is Kennis, a credit-risk reporting VP who knows Tableau very well and is learning SQL (SQL Server / T-SQL in SSMS).'
+  : `The learner${userName() ? ' is ' + userName() + ' and' : ''} is learning SQL (SQL Server / T-SQL style).`;
 const edHelp = () => store.get('edHelp', 'names');
 /* Query levels around a position: innermost first. Each level's "own" text has nested subquery bodies blanked
    (same length), so FROM/JOIN found there belong to that level only. Unclosed "(" count as open to the end. */
@@ -5453,7 +5466,14 @@ function renderHome(){
   h.textContent = '';
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
   const now = new Date(), hr = now.getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-  wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text:`${hi}, Kennis`}), el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
+  wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
+  if (!userName() && !store.get('askedName', false)) {
+    const inp = el('input',{type:'text',maxlength:'30',placeholder:'Your name',autocomplete:'given-name','aria-label':'Your name'});
+    const save = () => { store.set('userName', inp.value.trim()); store.set('askedName', true); renderHome(); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+    wrap.append(el('div',{class:'hname'}, el('span',{text:'What should Sky call you?'}), inp, el('button',{class:'btn',text:'Save',onclick:save}), el('button',{class:'btn ghost',text:'Skip',onclick:() => { store.set('askedName', true); ask.remove(); }})));
+    const ask = wrap.lastChild;
+  }
   homeSkySync();
   const grid = el('div',{class:'hgrid'}); wrap.append(grid);
   const all = allExercises(); const solved = all.filter(e => progress[e.id]==='done').length; const pct = all.length ? Math.round(100*solved/all.length) : 0;

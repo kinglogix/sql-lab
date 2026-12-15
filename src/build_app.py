@@ -84,6 +84,11 @@ head = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="theme-color" content="#f4ead8" media="(prefers-color-scheme: light)">\n<meta name="theme-color" content="#1c1a33" media="(prefers-color-scheme: dark)">\n'
         '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n')
 html = re.sub(r'^<meta charset="utf-8">\n<meta name="viewport"[^>]*>\n', '', html)
+# shareable: nobody's name or job baked in; the app asks on first open
+assert "const DEFAULT_NAME = 'Kennis', OWNER_PROFILE = true;" in html
+html = html.replace("const DEFAULT_NAME = 'Kennis', OWNER_PROFILE = true;", "const DEFAULT_NAME = '', OWNER_PROFILE = false;")
+html = re.sub(r"'The learner is Kennis, [^']*'", "''", html)
+assert 'Kennis' not in html, 'personal details left in the shareable app'
 html = head + html
 html = html.replace('</body>', '') if '</body>' in html else html
 html += ("\n<script>/* offline + installable */\n"
@@ -94,7 +99,9 @@ if 'cdn.jsdelivr' in html or 'fonts.googleapis' in html: raise SystemExit('still
 
 # ---- service worker: precache everything, serve from cache, refresh in the background ----
 files = sorted(str(p.relative_to(out)).replace('\\', '/') for p in out.rglob('*') if p.is_file() and p.name != 'sw.js')
-ver = hashlib.sha1(''.join((out / f).read_bytes().hex()[:64] + f for f in files).encode()).hexdigest()[:10]
+h = hashlib.sha1()
+for f in files: h.update(f.encode()); h.update((out / f).read_bytes())
+ver = h.hexdigest()[:10]  # changes whenever any file changes, so installed apps update
 sw = f"""// SQL Lab service worker: works offline; updates quietly in the background.
 const CACHE = 'sqllab-{ver}';
 const FILES = {json.dumps(['./'] + files)};
