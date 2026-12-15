@@ -16,7 +16,8 @@
         "wf-04-running-totals.json",
         "wf-05-lag-lead.json",
         "wf-06-share-and-top-n.json"
-      ]
+      ],
+      "cards": "cards/window-functions.json"
     },
     {
       "id": "case-when",
@@ -49,7 +50,8 @@
         "subq-02-derived-tables.json",
         "subq-03-scalar-select.json",
         "subq-04-exists.json"
-      ]
+      ],
+      "cards": "cards/subqueries.json"
     },
     {
       "id": "correlated-subqueries",
@@ -65,7 +67,8 @@
         "corr-02-latest-per-entity.json",
         "corr-03-join-rewrite.json",
         "corr-04-window-rewrite.json"
-      ]
+      ],
+      "cards": "cards/correlated-subqueries.json"
     },
     {
       "id": "ctes",
@@ -81,7 +84,8 @@
         "cte-02-chain-steps.json",
         "cte-03-reuse-a-result.json",
         "cte-04-rank-and-filter.json"
-      ]
+      ],
+      "cards": "cards/ctes.json"
     }
   ]
 }

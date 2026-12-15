@@ -1,0 +1,371 @@
+{
+ "format": "sqllab-cards/1",
+ "topic": "correlated-subqueries",
+ "title": "Correlated subquery cards",
+ "dataset": "northwind",
+ "desk": {
+  "exerciseId": "CO1.2",
+  "prompt": "Find products (ID 45 or less, categories 1 and 2) with more stock than the average for their own category, using a correlated subquery."
+ },
+ "cards": [
+  {
+   "id": "cq-p1",
+   "kind": "predict",
+   "q": "How many rows does this return?",
+   "sql": [
+    "SELECT COUNT(*) AS products",
+    "FROM dbo.Products AS p",
+    "WHERE p.ProductID = 51",
+    "  AND p.UnitsInStock > (",
+    "      SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+    "      FROM dbo.Products AS p2",
+    "      WHERE p2.CategoryID = p.CategoryID",
+    "  );"
+   ],
+   "caption": "Product 51 has 20 units in stock. Its category (Produce) averages exactly 20.",
+   "options": [
+    "0",
+    "1",
+    "2",
+    "5"
+   ],
+   "answer": 0,
+   "explain": "The comparison is strictly greater than, and 20 is not above 20. The product ties its own benchmark, so it drops out."
+  },
+  {
+   "id": "cq-p2",
+   "kind": "predict",
+   "q": "What does cat_avg show for product 47?",
+   "sql": [
+    "SELECT",
+    "  ROUND((",
+    "      SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+    "      FROM dbo.Products AS p2",
+    "      WHERE p2.CategoryID = p.CategoryID",
+    "  ), 2) AS cat_avg",
+    "FROM dbo.Products AS p",
+    "WHERE p.ProductID = 47;"
+   ],
+   "caption": "Product 47 is a Confection with 36 units. All 13 Confections average 29.69, and the whole catalog averages 40.51.",
+   "options": [
+    "29.69",
+    "36",
+    "40.51",
+    "13"
+   ],
+   "answer": 0,
+   "explain": "The link p2.CategoryID = p.CategoryID limits the average to product 47's own category. Without it, every row would show 40.51."
+  },
+  {
+   "id": "cq-p3",
+   "kind": "predict",
+   "q": "Which OrderID does this return?",
+   "sql": [
+    "SELECT TOP 1 o.OrderID",
+    "FROM dbo.Orders AS o",
+    "WHERE o.CustomerID = 'LACOR'",
+    "ORDER BY o.OrderDate DESC, o.OrderID DESC;"
+   ],
+   "caption": "LACOR's latest two orders, 10972 and 10973, share the same date.",
+   "options": [
+    "10971",
+    "10972",
+    "10973",
+    "10974"
+   ],
+   "answer": 2,
+   "explain": "Dates tie, so the second sort key decides. OrderID DESC puts the highest ID first, so TOP 1 takes 10973. Ascending would give 10972."
+  },
+  {
+   "id": "cq-p4",
+   "kind": "predict",
+   "q": "What does category_avg show for product 28?",
+   "sql": [
+    "WITH compared AS (",
+    "  SELECT ProductID,",
+    "    AVG(CAST(UnitsInStock AS decimal(10, 2))) OVER (",
+    "        PARTITION BY CategoryID",
+    "    ) AS category_avg",
+    "  FROM dbo.Products",
+    "  WHERE ProductID IN (24, 28, 47, 51)",
+    ")",
+    "SELECT ROUND(category_avg, 2) AS category_avg",
+    "FROM compared",
+    "WHERE ProductID = 28;"
+   ],
+   "caption": "Produce has five products, so its true average is 20. Only products 28 and 51 from Produce are listed in the filter.",
+   "options": [
+    "20",
+    "23",
+    "26",
+    "29.69"
+   ],
+   "answer": 1,
+   "explain": "A window only sees rows that reach it. The filter inside the CTE leaves just 28 (26 units) and 51 (20 units), so the average is 23, not the true 20."
+  },
+  {
+   "id": "cq-b1",
+   "kind": "bug",
+   "q": "This should keep products above their own category's average stock. One line is wrong. Tap it.",
+   "lines": [
+    "SELECT p.ProductID, p.UnitsInStock",
+    "FROM dbo.Products AS p",
+    "WHERE p.UnitsInStock > (",
+    "    SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+    "    FROM dbo.Products AS p2",
+    "    WHERE p2.CategoryID = p2.CategoryID);"
+   ],
+   "answer": 5,
+   "fix": "WHERE p2.CategoryID = p.CategoryID",
+   "explain": "Comparing p2.CategoryID with itself is always true, so the inner query averages every product. The link must point from the inner alias to the outer one."
+  },
+  {
+   "id": "cq-b2",
+   "kind": "bug",
+   "q": "This should return one latest order per customer, with the highest OrderID winning ties. One line is wrong. Tap it.",
+   "lines": [
+    "SELECT o.CustomerID, o.OrderID",
+    "FROM dbo.Orders AS o",
+    "WHERE o.OrderID = (",
+    "    SELECT TOP 1 o2.OrderID FROM dbo.Orders AS o2",
+    "    WHERE o2.CustomerID = o.CustomerID",
+    "    ORDER BY o2.OrderDate DESC);"
+   ],
+   "answer": 5,
+   "fix": "ORDER BY o2.OrderDate DESC, o2.OrderID DESC",
+   "explain": "When two orders share the latest date, SQL Server may pick either one, and it can change from day to day. A unique last sort key makes the choice repeatable."
+  },
+  {
+   "id": "cq-b3",
+   "kind": "bug",
+   "q": "This should give each product its category's average stock. One line is wrong. Tap it.",
+   "lines": [
+    "SELECT p.ProductID, p.UnitsInStock, b.avg_stock",
+    "FROM dbo.Products AS p",
+    "JOIN (SELECT CategoryID, AVG(CAST(UnitsInStock AS decimal(10, 2))) AS avg_stock",
+    "      FROM dbo.Products GROUP BY CategoryID, SupplierID) AS b",
+    "  ON b.CategoryID = p.CategoryID;"
+   ],
+   "answer": 3,
+   "fix": "FROM dbo.Products GROUP BY CategoryID) AS b",
+   "explain": "Grouping by SupplierID too gives several benchmark rows per category. Joining on CategoryID alone matches each product with all of them, so product 28 shows up five times."
+  },
+  {
+   "id": "cq-m1",
+   "kind": "match",
+   "q": "Pair each piece with what it does",
+   "pairs": [
+    [
+     "p2.CategoryID = p.CategoryID",
+     "Links the inner query to the outer row's own category"
+    ],
+    [
+     "o.OrderDate = (SELECT MAX(o2.OrderDate) …)",
+     "Keeps every order on the latest date, ties included"
+    ],
+    [
+     "ORDER BY o2.OrderDate DESC, o2.OrderID DESC",
+     "Lets TOP 1 pick the same order every time"
+    ],
+    [
+     "CAST(UnitsInStock AS decimal(10, 2))",
+     "Keeps the decimal part of the average"
+    ]
+   ],
+   "explain": "The link makes the subquery correlated. The tiebreaker and the CAST protect the answer from ties and from whole-number averages."
+  },
+  {
+   "id": "cq-m2",
+   "kind": "match",
+   "q": "Pair each SQL pattern with its Tableau cousin",
+   "pairs": [
+    [
+     "(SELECT AVG(…) WHERE p2.CategoryID = p.CategoryID)",
+     "{FIXED [Category] : AVG(…)}"
+    ],
+    [
+     "JOIN (SELECT CategoryID, AVG(…) … GROUP BY CategoryID) AS b",
+     "A small table of category averages joined on Category"
+    ],
+    [
+     "AVG(…) OVER (PARTITION BY CategoryID)",
+     "WINDOW_AVG that restarts for each category"
+    ],
+    [
+     "ROW_NUMBER() OVER (…) with rn = 1",
+     "Keep only the first row in each group"
+    ]
+   ],
+   "explain": "Four ways to get a group benchmark onto each row. They agree on the numbers when the filters sit in the right place."
+  },
+  {
+   "id": "cq-h1",
+   "kind": "which",
+   "q": "Which query keeps products 24, 28, 47 and 51 that have more stock than their own category's average?",
+   "options": [
+    {
+     "sql": [
+      "SELECT p.ProductID",
+      "FROM dbo.Products AS p",
+      "WHERE p.ProductID IN (24, 28, 47, 51)",
+      "  AND p.UnitsInStock > (",
+      "      SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+      "      FROM dbo.Products AS p2",
+      "      WHERE p2.CategoryID = p.CategoryID);"
+     ]
+    },
+    {
+     "sql": [
+      "SELECT p.ProductID",
+      "FROM dbo.Products AS p",
+      "WHERE p.ProductID IN (24, 28, 47, 51)",
+      "  AND p.UnitsInStock > (",
+      "      SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+      "      FROM dbo.Products AS p2);"
+     ]
+    },
+    {
+     "sql": [
+      "SELECT p.ProductID",
+      "FROM dbo.Products AS p",
+      "WHERE p.ProductID IN (24, 28, 47, 51)",
+      "  AND p.UnitsInStock < (",
+      "      SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+      "      FROM dbo.Products AS p2",
+      "      WHERE p2.CategoryID = p.CategoryID);"
+     ]
+    }
+   ],
+   "answer": 0,
+   "explain": "The second has no link, so it uses the catalog average of 40.51 and finds nothing. The third flips the comparison. Only the first is correlated and uses >."
+  },
+  {
+   "id": "cq-h2",
+   "kind": "which",
+   "q": "Which query returns exactly one latest order per customer, with the highest OrderID winning ties?",
+   "options": [
+    {
+     "sql": [
+      "SELECT o.CustomerID, o.OrderID",
+      "FROM dbo.Orders AS o",
+      "WHERE o.CustomerID IN ('ALFKI', 'LACOR')",
+      "  AND o.OrderID = (",
+      "    SELECT TOP 1 o2.OrderID",
+      "    FROM dbo.Orders AS o2",
+      "    WHERE o2.CustomerID = o.CustomerID",
+      "    ORDER BY o2.OrderDate DESC, o2.OrderID DESC);"
+     ]
+    },
+    {
+     "sql": [
+      "SELECT o.CustomerID, o.OrderID",
+      "FROM dbo.Orders AS o",
+      "WHERE o.CustomerID IN ('ALFKI', 'LACOR')",
+      "  AND o.OrderDate = (",
+      "    SELECT MAX(o2.OrderDate)",
+      "    FROM dbo.Orders AS o2",
+      "    WHERE o2.CustomerID = o.CustomerID);"
+     ]
+    },
+    {
+     "sql": [
+      "SELECT o.CustomerID, o.OrderID",
+      "FROM dbo.Orders AS o",
+      "WHERE o.CustomerID IN ('ALFKI', 'LACOR')",
+      "  AND o.OrderID = (",
+      "    SELECT TOP 1 o2.OrderID",
+      "    FROM dbo.Orders AS o2",
+      "    WHERE o2.CustomerID = o.CustomerID",
+      "    ORDER BY o2.OrderDate DESC, o2.OrderID);"
+     ]
+    }
+   ],
+   "answer": 0,
+   "explain": "Matching MAX(OrderDate) keeps both LACOR orders on the tied date. The third breaks the tie the wrong way and picks 10972. Only the first returns LACOR's 10973."
+  },
+  {
+   "id": "cq-w1",
+   "kind": "words",
+   "q": "What does this return?",
+   "sql": [
+    "SELECT p.ProductID, p.UnitsInStock,",
+    "  (SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+    "   FROM dbo.Products AS p2",
+    "   WHERE p2.CategoryID = p.CategoryID) AS cat_avg",
+    "FROM dbo.Products AS p",
+    "WHERE p.ProductID IN (24, 28, 47, 51);"
+   ],
+   "options": [
+    "Four products, each with the average stock of its own whole category",
+    "Four products, each with the average of just those four",
+    "One row per category, with its average stock"
+   ],
+   "answer": 0,
+   "explain": "The inner query runs for each product and reads the full Products table for that product's category. The outer WHERE only picks which rows to show."
+  },
+  {
+   "id": "cq-w2",
+   "kind": "words",
+   "q": "What does this return?",
+   "sql": [
+    "WITH ranked AS (",
+    "  SELECT CustomerID, OrderID, OrderDate,",
+    "    ROW_NUMBER() OVER (",
+    "      PARTITION BY CustomerID",
+    "      ORDER BY OrderDate DESC, OrderID DESC",
+    "    ) AS rn",
+    "  FROM dbo.Orders",
+    ")",
+    "SELECT CustomerID, OrderID, OrderDate",
+    "FROM ranked",
+    "WHERE rn = 1;"
+   ],
+   "options": [
+    "One row per customer: their latest order, highest ID winning a tie",
+    "Every order, numbered from 1 within each customer",
+    "Only the orders that share the overall latest date"
+   ],
+   "answer": 0,
+   "explain": "ROW_NUMBER restarts at 1 for each customer, newest first. Keeping rn = 1 leaves one order per customer, the same pick as the TOP 1 subquery."
+  },
+  {
+   "id": "cq-r1",
+   "kind": "recall",
+   "q": "How do you keep products with more stock than the average of their own category?",
+   "back": {
+    "sql": [
+     "SELECT p.ProductID, p.UnitsInStock",
+     "FROM dbo.Products AS p",
+     "WHERE p.UnitsInStock > (",
+     "    SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+     "    FROM dbo.Products AS p2",
+     "    WHERE p2.CategoryID = p.CategoryID",
+     ");"
+    ],
+    "md": "The inner query links to the outer row with p2.CategoryID = p.CategoryID. The CAST keeps the decimal part of the average."
+   },
+   "explain": "The link makes the benchmark per category instead of one global number."
+  },
+  {
+   "id": "cq-r2",
+   "kind": "recall",
+   "q": "How do you get each product's category average beside it with a window function, then filter?",
+   "back": {
+    "sql": [
+     "WITH compared AS (",
+     "  SELECT ProductID, UnitsInStock,",
+     "    AVG(CAST(UnitsInStock AS decimal(10, 2))) OVER (",
+     "        PARTITION BY CategoryID",
+     "    ) AS category_avg",
+     "  FROM dbo.Products",
+     ")",
+     "SELECT ProductID, UnitsInStock",
+     "FROM compared",
+     "WHERE UnitsInStock > category_avg;"
+    ],
+    "md": "Compute the window over all products in the CTE, then filter outside it. A filter inside the CTE would shrink the benchmark."
+   },
+   "explain": "Compute the window first, filter after, so the average sees the whole category."
+  }
+ ]
+}

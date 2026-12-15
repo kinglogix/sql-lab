@@ -17,6 +17,7 @@
     "wf-05-lag-lead.json",
     "wf-06-share-and-top-n.json"
    ],
+   "cards": "cards/window-functions.json",
    "lessonMeta": [
     {
      "id": "wf-01-what-is-a-window",
@@ -136,6 +137,7 @@
      }
     }
    ],
+   "cardCount": 15,
    "module": "window"
   },
   {
@@ -250,6 +252,7 @@
     "subq-03-scalar-select.json",
     "subq-04-exists.json"
    ],
+   "cards": "cards/subqueries.json",
    "lessonMeta": [
     {
      "id": "subq-01-where-subqueries",
@@ -328,6 +331,7 @@
      }
     }
    ],
+   "cardCount": 15,
    "module": "subqueries"
   },
   {
@@ -345,6 +349,7 @@
     "corr-03-join-rewrite.json",
     "corr-04-window-rewrite.json"
    ],
+   "cards": "cards/correlated-subqueries.json",
    "lessonMeta": [
     {
      "id": "corr-01-own-group-average",
@@ -423,6 +428,7 @@
      }
     }
    ],
+   "cardCount": 15,
    "module": "correlated-subqueries"
   },
   {
@@ -440,6 +446,7 @@
     "cte-03-reuse-a-result.json",
     "cte-04-rank-and-filter.json"
    ],
+   "cards": "cards/ctes.json",
    "lessonMeta": [
     {
      "id": "cte-01-one-named-result",
@@ -518,6 +525,7 @@
      }
     }
    ],
+   "cardCount": 15,
    "module": "ctes"
   }
  ],

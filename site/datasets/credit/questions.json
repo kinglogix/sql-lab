@@ -127,6 +127,12 @@
    "notes": "**Dates are month-ends.** Every SnapshotDate is the last day of its month, so the month-end is the natural time key.\n- `YEAR(d)`, `MONTH(d)`; quarter = `(MONTH(d) + 2) / 3` (int / int truncates, as in SQL Server). DATEPART and DATENAME are not available in this practice engine.\n- `DATEDIFF(day, start, end)` counts boundaries crossed; `DATEDIFF(month, '2025-01-31', '2025-02-01')` is 1.\n- `EOMONTH(d)` gives the month-end of any date: map an OriginationDate or DefaultDate to the snapshot it first appears in.\n- `DATEADD(month, -12, d)` then `EOMONTH(...)` gives the same month-end a year earlier. `DATEADD(year, -1, '2025-02-28')` returns 2024-02-28, which is not a month-end (2024 was a leap year), so wrap it in EOMONTH.\n- Month-over-month: total per month first (CTE), then `LAG(total) OVER (ORDER BY SnapshotDate)`. Tableau analogy: a *percent difference from previous* table calc along SnapshotDate.\n```sql\nWITH m AS (\n    SELECT SnapshotDate, SUM(OutstandingBalance) AS total_outstanding\n    FROM dbo.MonthlySnapshots\n    GROUP BY SnapshotDate\n)\nSELECT SnapshotDate, total_outstanding,\n       total_outstanding - LAG(total_outstanding) OVER (ORDER BY SnapshotDate) AS mom_change\nFROM m;\n```\n- Dates are stored as 'YYYY-MM-DD' text here, so literal comparisons like `>= '2025-01-01'` work as in SQL Server."
   },
   {
+   "id": "R8",
+   "module": "cr_dates",
+   "title": "Trends over time",
+   "notes": "**Trends over time.** Same month-end habit as R6, now with the questions a committee actually asks.\n- **Window frames.** `SUM(x) OVER (PARTITION BY YEAR(d) ORDER BY d ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)` is a year-to-date total; `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` is a rolling 3-month window. Tableau analogy: a running total or moving calculation with a restart.\n- **Filter after the window.** A window is computed over the rows it sees, so a `WHERE` on the same query level changes the answer. Compute in a CTE, filter outside.\n- **Compare two dates** by joining the snapshot table to itself, one copy per month-end.\n- **Per-facility history** uses `LAG(...) OVER (PARTITION BY FacilityID ORDER BY SnapshotDate)`, not a portfolio-wide one.\n- **Gaps:** a month with no activity has no row. Start from the list of month-ends and LEFT JOIN, then `ISNULL(x, 0)`."
+  },
+  {
    "id": "R7",
    "module": "cr_challenge",
    "title": "Committee-pack challenges",
@@ -1193,6 +1199,223 @@
     "lag-lead"
    ],
    "difficulty": 4
+  },
+  {
+   "lesson": "R8",
+   "id": "R8.1",
+   "prompt": "Return one row per quarter-end (March, June, September and December month-ends): SnapshotDate, the number of facilities reported, and total outstanding rounded to 2 decimals. Oldest first.",
+   "hint": "",
+   "check": "8 rows, 2024-03-31 through 2025-12-31.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    s.SnapshotDate,\n    COUNT(*)                            AS facility_count,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding\nFROM dbo.MonthlySnapshots AS s\nWHERE MONTH(s.SnapshotDate) IN (3, 6, 9, 12)\nGROUP BY s.SnapshotDate\nORDER BY s.SnapshotDate;"
+    }
+   ],
+   "short": "Quarter-end snapshots",
+   "concepts": [
+    "month-end",
+    "group-by",
+    "filter"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "R8",
+   "id": "R8.2",
+   "prompt": "For each 2025 month-end return SnapshotDate and outstanding balance in four past-due buckets: current_bal (DaysPastDue = 0), dpd_1_29, dpd_30_89, and dpd_90_plus. Round each to 2 decimals. Oldest first.",
+   "hint": "",
+   "check": "12 rows; the four buckets add up to the month's total outstanding.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    s.SnapshotDate,\n    ROUND(SUM(CASE WHEN s.DaysPastDue = 0 THEN s.OutstandingBalance ELSE 0 END), 2)                   AS current_bal,\n    ROUND(SUM(CASE WHEN s.DaysPastDue BETWEEN 1 AND 29 THEN s.OutstandingBalance ELSE 0 END), 2)       AS dpd_1_29,\n    ROUND(SUM(CASE WHEN s.DaysPastDue BETWEEN 30 AND 89 THEN s.OutstandingBalance ELSE 0 END), 2)      AS dpd_30_89,\n    ROUND(SUM(CASE WHEN s.DaysPastDue >= 90 THEN s.OutstandingBalance ELSE 0 END), 2)                  AS dpd_90_plus\nFROM dbo.MonthlySnapshots AS s\nWHERE YEAR(s.SnapshotDate) = 2025\nGROUP BY s.SnapshotDate\nORDER BY s.SnapshotDate;"
+    }
+   ],
+   "short": "Past-due buckets by month",
+   "concepts": [
+    "month-end",
+    "conditional-agg",
+    "case"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R8",
+   "id": "R8.3",
+   "prompt": "For each month-end from 2024-01-31 through 2025-12-31 return the new commitments (CommitmentAmount of facilities originated that month), the matured commitments (CommitmentAmount of facilities maturing that month), and net_new = new minus matured. Use 0, not NULL, where nothing happened. Oldest first.",
+   "hint": "",
+   "check": "24 rows; a month with no originations shows 0 in new_commitments.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH months AS (\n    SELECT DISTINCT s.SnapshotDate AS month_end\n    FROM dbo.MonthlySnapshots AS s\n),\nnew_c AS (\n    SELECT EOMONTH(f.OriginationDate) AS month_end, SUM(f.CommitmentAmount) AS amt\n    FROM dbo.Facilities AS f\n    GROUP BY EOMONTH(f.OriginationDate)\n),\nmat_c AS (\n    SELECT EOMONTH(f.MaturityDate) AS month_end, SUM(f.CommitmentAmount) AS amt\n    FROM dbo.Facilities AS f\n    GROUP BY EOMONTH(f.MaturityDate)\n)\nSELECT\n    m.month_end,\n    ISNULL(n.amt, 0)                    AS new_commitments,\n    ISNULL(x.amt, 0)                    AS matured_commitments,\n    ISNULL(n.amt, 0) - ISNULL(x.amt, 0) AS net_new\nFROM months AS m\nLEFT JOIN new_c AS n ON n.month_end = m.month_end\nLEFT JOIN mat_c AS x ON x.month_end = m.month_end\nORDER BY m.month_end;"
+    }
+   ],
+   "short": "Net new commitments per month",
+   "concepts": [
+    "dates",
+    "month-end",
+    "cte",
+    "join"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R8",
+   "id": "R8.4",
+   "prompt": "For each month-end return SnapshotDate, criticized outstanding (rating B, CCC or D), the prior month-end's criticized outstanding, and the change. Round money to 2 decimals; the first month has NULL prior and change. Oldest first.",
+   "hint": "",
+   "check": "24 rows; first row has NULL prior and change.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH monthly AS (\n    SELECT\n        s.SnapshotDate,\n        SUM(CASE WHEN s.RatingCode IN ('B', 'CCC', 'D') THEN s.OutstandingBalance ELSE 0 END) AS criticized\n    FROM dbo.MonthlySnapshots AS s\n    GROUP BY s.SnapshotDate\n),\nwith_prior AS (\n    SELECT\n        m.SnapshotDate,\n        m.criticized,\n        LAG(m.criticized) OVER (ORDER BY m.SnapshotDate) AS prior_criticized\n    FROM monthly AS m\n)\nSELECT\n    w.SnapshotDate,\n    ROUND(w.criticized, 2)                     AS criticized,\n    ROUND(w.prior_criticized, 2)               AS prior_criticized,\n    ROUND(w.criticized - w.prior_criticized, 2) AS change\nFROM with_prior AS w\nORDER BY w.SnapshotDate;"
+    }
+   ],
+   "short": "Criticized balance, month over month",
+   "concepts": [
+    "month-end",
+    "lag-lead",
+    "cte",
+    "join"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R8",
+   "id": "R8.5",
+   "prompt": "For each 2025 quarter-end (March, June, September, December) and each rating that has balance, return SnapshotDate, RatingCode, outstanding rounded to 2 decimals, and pct_of_portfolio (that rating's share of the month-end total, as a percent rounded to 2 decimals). Sort by SnapshotDate, then credit order (RatingRank).",
+   "hint": "",
+   "check": "Each quarter-end's percentages add up to about 100.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH by_rating AS (\n    SELECT\n        s.SnapshotDate,\n        s.RatingCode,\n        SUM(s.OutstandingBalance) AS outstanding\n    FROM dbo.MonthlySnapshots AS s\n    WHERE YEAR(s.SnapshotDate) = 2025\n      AND MONTH(s.SnapshotDate) IN (3, 6, 9, 12)\n    GROUP BY s.SnapshotDate, s.RatingCode\n)\nSELECT\n    r.SnapshotDate,\n    r.RatingCode,\n    ROUND(r.outstanding, 2) AS outstanding,\n    ROUND(100.0 * r.outstanding / SUM(r.outstanding) OVER (PARTITION BY r.SnapshotDate), 2) AS pct_of_portfolio\nFROM by_rating AS r\nINNER JOIN dbo.RatingScale AS rs\n    ON rs.RatingCode = r.RatingCode\nORDER BY r.SnapshotDate, rs.RatingRank;"
+    }
+   ],
+   "short": "Rating mix at quarter-ends",
+   "concepts": [
+    "window",
+    "share-of-total",
+    "partition-by",
+    "join"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R8",
+   "id": "R8.6",
+   "prompt": "Build on net new commitments: for each month-end return month_end, net_new (commitments originated that month minus commitments maturing that month, 0 where nothing happened) and ytd_net_new, the running total that restarts each January. Months are 2024-01-31 through 2025-12-31, oldest first.",
+   "hint": "",
+   "check": "24 rows; ytd_net_new on 2025-01-31 equals that month's net_new, not a carry-over from 2024.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH months AS (\n    SELECT DISTINCT s.SnapshotDate AS month_end\n    FROM dbo.MonthlySnapshots AS s\n),\nnew_c AS (\n    SELECT EOMONTH(f.OriginationDate) AS month_end, SUM(f.CommitmentAmount) AS amt\n    FROM dbo.Facilities AS f\n    GROUP BY EOMONTH(f.OriginationDate)\n),\nmat_c AS (\n    SELECT EOMONTH(f.MaturityDate) AS month_end, SUM(f.CommitmentAmount) AS amt\n    FROM dbo.Facilities AS f\n    GROUP BY EOMONTH(f.MaturityDate)\n),\nmonthly AS (\n    SELECT\n        m.month_end,\n        ISNULL(n.amt, 0) - ISNULL(x.amt, 0) AS net_new\n    FROM months AS m\n    LEFT JOIN new_c AS n ON n.month_end = m.month_end\n    LEFT JOIN mat_c AS x ON x.month_end = m.month_end\n)\nSELECT\n    mo.month_end,\n    mo.net_new,\n    SUM(mo.net_new) OVER (\n        PARTITION BY YEAR(mo.month_end)\n        ORDER BY mo.month_end\n        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n    ) AS ytd_net_new\nFROM monthly AS mo\nORDER BY mo.month_end;"
+    }
+   ],
+   "short": "Year-to-date net new commitments",
+   "concepts": [
+    "window",
+    "running-total",
+    "dates",
+    "cte"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "R8",
+   "id": "R8.7",
+   "prompt": "Return SnapshotDate, total outstanding, and the average of total outstanding over that month-end and the two before it (rolling 3-month average). Round both to 2 decimals. Only show month-ends that have a full three months behind them, oldest first.",
+   "hint": "",
+   "check": "22 rows, starting 2024-03-31. Filter after the window is computed, not before.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH monthly AS (\n    SELECT\n        s.SnapshotDate,\n        SUM(s.OutstandingBalance) AS total_outstanding\n    FROM dbo.MonthlySnapshots AS s\n    GROUP BY s.SnapshotDate\n),\nrolled AS (\n    SELECT\n        m.SnapshotDate,\n        m.total_outstanding,\n        AVG(m.total_outstanding) OVER (\n            ORDER BY m.SnapshotDate\n            ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n        ) AS avg_3m,\n        COUNT(*) OVER (\n            ORDER BY m.SnapshotDate\n            ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n        ) AS months_in_window\n    FROM monthly AS m\n)\nSELECT\n    r.SnapshotDate,\n    ROUND(r.total_outstanding, 2) AS total_outstanding,\n    ROUND(r.avg_3m, 2)            AS rolling_3m_avg\nFROM rolled AS r\nWHERE r.months_in_window = 3\nORDER BY r.SnapshotDate;"
+    }
+   ],
+   "short": "Rolling 3-month average",
+   "concepts": [
+    "window",
+    "moving-average",
+    "window-frame",
+    "cte"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "R8",
+   "id": "R8.8",
+   "prompt": "For each borrower that was ever past due (any facility with DaysPastDue > 0 at a month-end), return BorrowerID, BorrowerName and first_past_due_month, the earliest month-end that happened. Oldest first, tie-break BorrowerID.",
+   "hint": "",
+   "check": "One row per borrower, no repeats even when a borrower has several facilities.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    b.BorrowerID,\n    b.BorrowerName,\n    MIN(s.SnapshotDate) AS first_past_due_month\nFROM dbo.MonthlySnapshots AS s\nINNER JOIN dbo.Facilities AS f\n    ON f.FacilityID = s.FacilityID\nINNER JOIN dbo.Borrowers AS b\n    ON b.BorrowerID = f.BorrowerID\nWHERE s.DaysPastDue > 0\nGROUP BY b.BorrowerID, b.BorrowerName\nORDER BY first_past_due_month, b.BorrowerID;"
+    }
+   ],
+   "short": "First month past due",
+   "concepts": [
+    "month-end",
+    "group-by",
+    "join",
+    "dates"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "R8",
+   "id": "R8.9",
+   "prompt": "List facilities whose rating is worse at 2025-12-31 than at 2024-12-31 (compare RatingRank; facilities must be on the book at both dates). Return FacilityID, BorrowerName, rating_2024 and rating_2025 (the codes), notches_down, and OutstandingBalance at 2025-12-31. Biggest drop first, then largest balance, then FacilityID.",
+   "hint": "",
+   "check": "Each row has notches_down of 1 or more.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    f.FacilityID,\n    b.BorrowerName,\n    s0.RatingCode AS rating_2024,\n    s1.RatingCode AS rating_2025,\n    r1.RatingRank - r0.RatingRank AS notches_down,\n    s1.OutstandingBalance\nFROM dbo.MonthlySnapshots AS s0\nINNER JOIN dbo.MonthlySnapshots AS s1\n    ON s1.FacilityID = s0.FacilityID\n   AND s1.SnapshotDate = '2025-12-31'\nINNER JOIN dbo.RatingScale AS r0\n    ON r0.RatingCode = s0.RatingCode\nINNER JOIN dbo.RatingScale AS r1\n    ON r1.RatingCode = s1.RatingCode\nINNER JOIN dbo.Facilities AS f\n    ON f.FacilityID = s0.FacilityID\nINNER JOIN dbo.Borrowers AS b\n    ON b.BorrowerID = f.BorrowerID\nWHERE s0.SnapshotDate = '2024-12-31'\n  AND r1.RatingRank > r0.RatingRank\nORDER BY notches_down DESC, s1.OutstandingBalance DESC, f.FacilityID;"
+    }
+   ],
+   "short": "Downgrades between two month-ends",
+   "concepts": [
+    "join",
+    "dates",
+    "month-end"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "R8",
+   "id": "R8.10",
+   "prompt": "A facility is newly delinquent in a month if it is 30 or more days past due at that month-end but was under 30 days past due (or 0) at the facility's previous month-end. For each month-end that has at least one, return SnapshotDate, the number of newly delinquent facilities, and their total outstanding rounded to 2 decimals. Oldest first.",
+   "hint": "",
+   "check": "Each facility's first month on the book can't count: it has no previous month-end to compare.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH flagged AS (\n    SELECT\n        s.SnapshotDate,\n        s.FacilityID,\n        s.OutstandingBalance,\n        s.DaysPastDue,\n        LAG(s.DaysPastDue) OVER (\n            PARTITION BY s.FacilityID\n            ORDER BY s.SnapshotDate\n        ) AS prior_dpd\n    FROM dbo.MonthlySnapshots AS s\n)\nSELECT\n    fl.SnapshotDate,\n    COUNT(*)                            AS new_delinquent_facilities,\n    ROUND(SUM(fl.OutstandingBalance), 2) AS outstanding\nFROM flagged AS fl\nWHERE fl.DaysPastDue >= 30\n  AND fl.prior_dpd < 30\nGROUP BY fl.SnapshotDate\nORDER BY fl.SnapshotDate;"
+    }
+   ],
+   "short": "New delinquencies each month",
+   "concepts": [
+    "lag-lead",
+    "cte",
+    "window",
+    "month-end"
+   ],
+   "difficulty": 5
   },
   {
    "lesson": "R7",
