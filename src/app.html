@@ -424,7 +424,7 @@ li.CodeMirror-hint-active {
 .whatdiff p{margin:6px 0;font:14px/1.45 var(--sans);color:var(--fg)}
 .whatdiff .wdk{font-weight:600;margin-top:10px}
 .whatdiff .wdh b{font:600 14px var(--sans);color:var(--pinktext)}
-.gridwrap.mini{overflow-x:auto;max-width:100%} table.grid.mini td,table.grid.mini th{font-size:12.5px;padding:4px 8px}
+.gridwrap.mini{overflow-x:auto;overflow-y:visible;max-width:100%;max-height:none!important;height:auto!important;margin:4px 0 6px} table.grid.mini td,table.grid.mini th{font-size:12.5px;padding:4px 8px}
 /* first-run name ask on Home */
 .hname{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 14px;font:15px/1.3 var(--sans);color:var(--muted)}
 .hname input,.setname input{font:15px var(--sans);padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);min-width:0;width:min(220px,100%)}
@@ -1369,7 +1369,8 @@ function diffEl(x){
   if (d.compared) {
     if (d.missingCount) { card.append(el('p',{class:'wdk',text:`Missing from yours: ${plural(d.missingCount,'row')}` + (d.missingCount > d.missing.length ? ` (first ${d.missing.length})` : '')})); card.append(mini(d.expColumns, d.missing)); }
     if (d.extraCount) { card.append(el('p',{class:'wdk',text:`Extra in yours: ${plural(d.extraCount,'row')}` + (d.extraCount > d.extra.length ? ` (first ${d.extra.length})` : '')})); card.append(mini(x.cols, d.extra)); }
-    if (d.missingCount && d.extraCount && d.gotRows === d.expRows) line('Same number of rows, so some values differ: check a calculation, rounding, or which column you picked.');
+    if (d.missingCount && d.missingCount === d.expRows && d.extraCount === d.gotRows) line('None of your rows match the expected ones. Check the WHERE filter, or whether you\'re reading the right table.');
+    else if (d.missingCount && d.extraCount && d.gotRows === d.expRows) line('Same number of rows, so some values differ: check a calculation, rounding, or which column you picked.');
     else if (d.missingCount && !d.extraCount) line('Every row you return is right; some are missing. Is a filter or a JOIN too strict?');
     else if (d.extraCount && !d.missingCount) line('Every expected row is there, plus extras. Is a filter missing, or a JOIN duplicating rows?');
   } else if (d.gotCols !== d.expCols) line('Match the columns first (see the Return line in the question), then Check again.');
