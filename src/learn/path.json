@@ -10,7 +10,7 @@
     {"id": "subqueries",   "title": "Subqueries",       "kind": "learn", "course": "manip", "topic": "subqueries", "lessons": ["D"]},
     {"id": "correlated-subqueries", "title": "Correlated subqueries", "kind": "learn", "course": "manip", "topic": "correlated-subqueries"},
     {"id": "case-when",    "title": "CASE WHEN",        "kind": "learn", "course": "manip", "topic": "case-when"},
-    {"id": "ctes",         "title": "CTEs",             "kind": "practice", "course": "manip", "ids": ["5.1", "5.5", "9.5", "J6", "J8", "J9"], "why": "Name a step with WITH, then build on it."},
+    {"id": "ctes",         "title": "CTEs",             "kind": "learn", "course": "manip", "topic": "ctes", "ids": ["5.1", "5.5", "9.5", "J6", "J8", "J9"]},
     {"id": "window-functions", "title": "Window functions", "kind": "learn", "course": "window", "topic": "window-functions"},
     {"id": "challenges",   "title": "Challenges",       "kind": "practice", "lessons": ["CH"], "short": "3 mixed", "why": "Mixed questions that pull the earlier stops together."}
   ]

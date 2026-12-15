@@ -82,6 +82,11 @@
    "id": "correlated-subqueries-credit",
    "title": "Correlated Subqueries",
    "course": "manip"
+  },
+  {
+   "id": "ctes-credit",
+   "title": "CTEs (WITH)",
+   "course": "manip"
   }
  ],
  "lessons": [
@@ -198,6 +203,30 @@
    "module": "correlated-subqueries-credit",
    "title": "Rewriting with a window",
    "notes": "A partition gives each row a benchmark or position within its group. Choose the rows to keep after the calculation when the benchmark needs the full group."
+  },
+  {
+   "id": "CTC1",
+   "module": "ctes-credit",
+   "title": "One CTE",
+   "notes": "WITH gives a query result a name for the statement that follows. A derived table puts the same query inside FROM. In SQL Server, a temporary table has its own lifecycle and can be indexed."
+  },
+  {
+   "id": "CTC2",
+   "module": "ctes-credit",
+   "title": "Chaining CTEs",
+   "notes": "Use a single WITH and separate the CTE definitions with commas. A later CTE can read an earlier one."
+  },
+  {
+   "id": "CTC3",
+   "module": "ctes-credit",
+   "title": "Using a CTE twice",
+   "notes": "A statement can refer to a CTE in two places and give each reference a different alias. SQL Server can expand the definition at each reference."
+  },
+  {
+   "id": "CTC4",
+   "module": "ctes-credit",
+   "title": "Aggregate, rank, and filter",
+   "notes": "Build one row per thing you want to rank. Rank those rows in the next step, then apply the cutoff to the ranks."
   }
  ],
  "exercises": [
@@ -1531,6 +1560,101 @@
     "partition-by",
     "dates",
     "join"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "CTC1",
+   "id": "CTC1.1",
+   "prompt": "Use one CTE to select the snapshots from December 31, 2025. Then report FacilityType, facility_count, and total_outstanding rounded to 2 decimals for each facility type in those snapshots. Sort by FacilityType.",
+   "hint": "",
+   "check": "3 rows. Revolvers have 49 facilities and 515,370,343.63 outstanding. Term Loans have 75 facilities and 1,689,736,470.08 outstanding.",
+   "note": "The date filter gives the report one snapshot per reported facility. You can express the same filter in a derived table.",
+   "queries": [
+    {
+     "label": "CTE",
+     "tsql": "WITH december AS (\n    SELECT FacilityID, OutstandingBalance\n    FROM dbo.MonthlySnapshots\n    WHERE SnapshotDate = '2025-12-31'\n)\nSELECT f.FacilityType,\n       COUNT(*) AS facility_count,\n       ROUND(SUM(d.OutstandingBalance), 2) AS total_outstanding\nFROM december AS d\nINNER JOIN dbo.Facilities AS f\n    ON f.FacilityID = d.FacilityID\nGROUP BY f.FacilityType\nORDER BY f.FacilityType;"
+    },
+    {
+     "label": "Derived table",
+     "tsql": "SELECT f.FacilityType,\n       COUNT(*) AS facility_count,\n       ROUND(SUM(d.OutstandingBalance), 2) AS total_outstanding\nFROM (\n    SELECT FacilityID, OutstandingBalance\n    FROM dbo.MonthlySnapshots\n    WHERE SnapshotDate = '2025-12-31'\n) AS d\nINNER JOIN dbo.Facilities AS f\n    ON f.FacilityID = d.FacilityID\nGROUP BY f.FacilityType\nORDER BY f.FacilityType;"
+    }
+   ],
+   "short": "December balance by facility type",
+   "concepts": [
+    "cte",
+    "join",
+    "group-by",
+    "month-end"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "CTC2",
+   "id": "CTC2.1",
+   "prompt": "Using December 31, 2025 snapshots, use chained CTEs to total outstanding by borrower, then summarize by the borrower’s Segment. Return Segment, borrower_count, total_outstanding rounded to 2 decimals, and borrowers_over_25m (the count of borrowers with more than $25 million outstanding before rounding). Only include borrowers with a snapshot for that date. Sort by Segment.",
+   "hint": "",
+   "check": "3 rows. Large Corporate has 18 borrowers, 1,131,070,569.84 outstanding, and 17 borrowers above $25 million. Middle Market has 60 borrowers, with 3 above $25 million.",
+   "note": "The threshold is for the borrower’s combined balance. A borrower can exceed it through several facilities that are individually below it.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH borrower_balances AS (\n    SELECT f.BorrowerID,\n           SUM(ms.OutstandingBalance) AS borrower_balance\n    FROM dbo.MonthlySnapshots AS ms\n    INNER JOIN dbo.Facilities AS f\n        ON f.FacilityID = ms.FacilityID\n    WHERE ms.SnapshotDate = '2025-12-31'\n    GROUP BY f.BorrowerID\n),\nsegment_summary AS (\n    SELECT b.Segment,\n           COUNT(*) AS borrower_count,\n           SUM(bb.borrower_balance) AS segment_balance,\n           SUM(CASE WHEN bb.borrower_balance > 25000000 THEN 1 ELSE 0 END) AS borrowers_over_25m\n    FROM borrower_balances AS bb\n    INNER JOIN dbo.Borrowers AS b\n        ON b.BorrowerID = bb.BorrowerID\n    GROUP BY b.Segment\n)\nSELECT Segment,\n       borrower_count,\n       ROUND(segment_balance, 2) AS total_outstanding,\n       borrowers_over_25m\nFROM segment_summary\nORDER BY Segment;"
+    }
+   ],
+   "short": "December segment exposure summary",
+   "concepts": [
+    "cte",
+    "group-by",
+    "join",
+    "conditional-agg",
+    "month-end"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "CTC3",
+   "id": "CTC3.1",
+   "prompt": "Compare October 31 and December 31, 2025 outstanding balances for RatingCodes present on both dates. Return RatingCode, october_outstanding, december_outstanding, and balance_change (December minus October). Use one CTE that totals outstanding by snapshot date and rating and refer to it twice. Round the three amounts to 2 decimals after calculating the change. Sort by RatingCode.",
+   "hint": "",
+   "check": "7 rows. AA rises from 208,983,842.64 to 239,613,880.30, a change of 30,630,037.66. D stays at 29,371,964.25.",
+   "note": "Each side of the join is a different month-end for the same rating. This compares the balances assigned to each rating on those dates.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH rating_balances AS (\n    SELECT SnapshotDate,\n           RatingCode,\n           SUM(OutstandingBalance) AS balance_total\n    FROM dbo.MonthlySnapshots\n    WHERE SnapshotDate IN ('2025-10-31', '2025-12-31')\n    GROUP BY SnapshotDate, RatingCode\n)\nSELECT october.RatingCode,\n       ROUND(october.balance_total, 2) AS october_outstanding,\n       ROUND(december.balance_total, 2) AS december_outstanding,\n       ROUND(december.balance_total - october.balance_total, 2) AS balance_change\nFROM rating_balances AS october\nINNER JOIN rating_balances AS december\n    ON december.RatingCode = october.RatingCode\nWHERE october.SnapshotDate = '2025-10-31'\n  AND december.SnapshotDate = '2025-12-31'\nORDER BY october.RatingCode;"
+    }
+   ],
+   "short": "October and December balances by rating",
+   "concepts": [
+    "cte",
+    "join",
+    "group-by",
+    "month-end"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "CTC4",
+   "id": "CTC4.1",
+   "prompt": "At September 30, 2025, find the two borrowers per Industry with the highest total OutstandingBalance on facilities at least 30 days past due. Include only borrowers with a positive balance on those facilities. Use chained CTEs and rank by the unrounded past-due balance, breaking ties by lowest BorrowerID. Return Industry, BorrowerID, past_due_balance rounded to 2 decimals, and industry_rank (1 is highest). Sort by Industry, then industry_rank.",
+   "hint": "",
+   "check": "7 rows. Technology’s top borrower is 126 at 35,605,466.96. Borrower 224 ranks second at 13,219,293.10.",
+   "note": "Only balances from facilities that meet the past-due rule contribute to the borrower totals. The rank uses those totals within each industry.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH borrower_past_due AS (\n    SELECT b.Industry,\n           b.BorrowerID,\n           SUM(ms.OutstandingBalance) AS total_balance\n    FROM dbo.MonthlySnapshots AS ms\n    INNER JOIN dbo.Facilities AS f\n        ON f.FacilityID = ms.FacilityID\n    INNER JOIN dbo.Borrowers AS b\n        ON b.BorrowerID = f.BorrowerID\n    WHERE ms.SnapshotDate = '2025-09-30'\n      AND ms.DaysPastDue >= 30\n    GROUP BY b.Industry, b.BorrowerID\n    HAVING SUM(ms.OutstandingBalance) > 0\n),\nranked AS (\n    SELECT Industry,\n           BorrowerID,\n           total_balance,\n           ROW_NUMBER() OVER (\n               PARTITION BY Industry\n               ORDER BY total_balance DESC, BorrowerID\n           ) AS industry_rank\n    FROM borrower_past_due\n)\nSELECT Industry,\n       BorrowerID,\n       ROUND(total_balance, 2) AS past_due_balance,\n       industry_rank\nFROM ranked\nWHERE industry_rank <= 2\nORDER BY Industry, industry_rank;"
+    }
+   ],
+   "short": "Largest past-due balances by industry",
+   "concepts": [
+    "cte",
+    "row-number",
+    "partition-by",
+    "group-by",
+    "join",
+    "month-end"
    ],
    "difficulty": 4
   }
