@@ -1,0 +1,237 @@
+{
+ "format": "sqllab-topics/1",
+ "topics": [
+  {
+   "id": "window-functions",
+   "course": "window",
+   "title": "Window Functions",
+   "summary": "Keep every row and still see totals, ranks, running sums and last period's value: OVER, PARTITION BY, ROW_NUMBER/RANK, frames, LAG/LEAD, share of total and top N per group.",
+   "minutes": 128,
+   "dataset": "northwind",
+   "exercises": "window_exercises.json",
+   "lessons": [
+    "wf-01-what-is-a-window.json",
+    "wf-02-partition-by.json",
+    "wf-03-row-number-rank.json",
+    "wf-04-running-totals.json",
+    "wf-05-lag-lead.json",
+    "wf-06-share-and-top-n.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "wf-01-what-is-a-window",
+     "title": "What a window is",
+     "summary": "Summarise without losing your rows: OVER () puts a total or average next to every row.",
+     "minutes": 21,
+     "practice": [
+      "W1.1",
+      "W1.2",
+      "W1.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    },
+    {
+     "id": "wf-02-partition-by",
+     "title": "PARTITION BY: a window per group",
+     "summary": "Give every group its own window, so each row can be compared with its own category, customer or year.",
+     "minutes": 20,
+     "practice": [
+      "W2.1",
+      "W2.2",
+      "W2.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 5,
+      "remember": 2
+     }
+    },
+    {
+     "id": "wf-03-row-number-rank",
+     "title": "Numbering rows: ROW_NUMBER, RANK, DENSE_RANK",
+     "summary": "Put rows in order inside OVER and number them, and choose what happens when two rows tie.",
+     "minutes": 21,
+     "practice": [
+      "W3.1",
+      "W3.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 5,
+      "try": 7,
+      "practice": 5,
+      "remember": 1
+     }
+    },
+    {
+     "id": "wf-04-running-totals",
+     "title": "Running totals and frames",
+     "summary": "Add ORDER BY and a ROWS frame inside OVER to build running totals, year-to-date figures and moving averages.",
+     "minutes": 22,
+     "practice": [
+      "W4.1",
+      "W4.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 4,
+      "see": 5,
+      "try": 6,
+      "practice": 5,
+      "remember": 2
+     }
+    },
+    {
+     "id": "wf-05-lag-lead",
+     "title": "LAG and LEAD: compare with the previous period",
+     "summary": "Bring the previous or next row's value onto the current row to measure change from one period to the next.",
+     "minutes": 20,
+     "practice": [
+      "W5.1",
+      "W5.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 5,
+      "try": 6,
+      "practice": 4,
+      "remember": 2
+     }
+    },
+    {
+     "id": "wf-06-share-and-top-n",
+     "title": "Share of total and top N per group",
+     "summary": "Put windows on top of GROUP BY for shares of the total, and keep the top N rows in every group with a CTE.",
+     "minutes": 24,
+     "practice": [
+      "W6.1",
+      "W6.2",
+      "W6.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 4,
+      "see": 5,
+      "try": 7,
+      "practice": 6,
+      "remember": 2
+     }
+    }
+   ]
+  }
+ ],
+ "path": {
+  "format": "sqllab-path/1",
+  "dataset": "northwind",
+  "note": "The recommended order of Path stops. kind 'practice' = existing questions only (lessons: question-bank lesson ids, or ids: exercise ids); kind 'learn' = a topic from index.json (topic: its id). course = Settings course that, when marked done, marks the stop done.",
+  "stops": [
+   {
+    "id": "filtering",
+    "title": "Filtering",
+    "kind": "practice",
+    "course": "intermediate",
+    "lessons": [
+     "L6",
+     "L7",
+     "L8"
+    ],
+    "why": "WHERE with AND, OR, IN, LIKE and NULLs."
+   },
+   {
+    "id": "transforming",
+    "title": "Transforming",
+    "kind": "practice",
+    "course": "intermediate",
+    "lessons": [
+     "L4",
+     "L5",
+     "L9"
+    ],
+    "why": "Calculated columns, CASE and safe division."
+   },
+   {
+    "id": "summarising",
+    "title": "Summarising",
+    "kind": "practice",
+    "course": "intermediate",
+    "lessons": [
+     "L1",
+     "L2",
+     "L3",
+     "L10"
+    ],
+    "why": "Aggregates, GROUP BY, HAVING and conditional counts."
+   },
+   {
+    "id": "joins",
+    "title": "Joins",
+    "kind": "practice",
+    "course": "joins",
+    "lessons": [
+     "J"
+    ],
+    "why": "Combine tables without losing or doubling rows."
+   },
+   {
+    "id": "subqueries",
+    "title": "Subqueries",
+    "kind": "practice",
+    "course": "manip",
+    "lessons": [
+     "D"
+    ],
+    "why": "Queries inside queries: IN, scalar, FROM, correlated and EXISTS."
+   },
+   {
+    "id": "ctes",
+    "title": "CTEs",
+    "kind": "practice",
+    "course": "manip",
+    "ids": [
+     "5.1",
+     "5.5",
+     "9.5",
+     "J6",
+     "J8",
+     "J9"
+    ],
+    "why": "Name a step with WITH, then build on it."
+   },
+   {
+    "id": "window-functions",
+    "title": "Window functions",
+    "kind": "learn",
+    "course": "window",
+    "topic": "window-functions"
+   },
+   {
+    "id": "challenges",
+    "title": "Challenges",
+    "kind": "practice",
+    "lessons": [
+     "CH"
+    ],
+    "short": "3 mixed",
+    "why": "Mixed questions that pull the earlier stops together."
+   }
+  ]
+ }
+}

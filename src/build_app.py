@@ -124,3 +124,10 @@ print(f'dist/app: {len(files) + 1} files, cache {ver}')
 for f in (root / 'src/app_shell').iterdir():
     shutil.copy(f, out.parent / f.name)
 print('dist/: launcher and README added')
+
+# ---- GitHub Pages copy (served from main /docs) ----
+docs = root / 'docs'
+if docs.exists(): shutil.rmtree(docs)
+shutil.copytree(out, docs)
+(docs / '.nojekyll').write_text('')
+print('docs/: GitHub Pages copy refreshed')

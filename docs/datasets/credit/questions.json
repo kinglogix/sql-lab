@@ -1,0 +1,1189 @@
+{
+ "courses": [
+  {
+   "id": "intro",
+   "title": "Introduction to SQL",
+   "concepts": "SELECT, FROM, WHERE, ORDER BY, TOP/LIMIT, aliases, DISTINCT, COUNT"
+  },
+  {
+   "id": "intermediate",
+   "title": "Intermediate SQL",
+   "concepts": "aggregates, GROUP BY, HAVING, ORDER BY, calculated columns, safe division with NULLIF, filtering with AND/OR/IN/LIKE/IS NULL"
+  },
+  {
+   "id": "joins",
+   "title": "Joining Data in SQL",
+   "concepts": "INNER/LEFT/FULL joins, chaining joins, anti-joins, multi-column keys, fan-out, aggregate before joining"
+  },
+  {
+   "id": "manip",
+   "title": "Data Manipulation in SQL",
+   "concepts": "CASE, conditional aggregation, subqueries in WHERE/FROM/SELECT, correlated subqueries, EXISTS, nested subqueries, CTEs, intro to window functions"
+  },
+  {
+   "id": "window",
+   "title": "Window Functions",
+   "concepts": "OVER, PARTITION BY, ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, running totals, share of total"
+  },
+  {
+   "id": "dates",
+   "title": "Time Series in SQL Server",
+   "concepts": "YEAR, MONTH, DATEDIFF, DATEADD, EOMONTH, month-end grouping, period-over-period"
+  }
+ ],
+ "default_done": [
+  "intro",
+  "intermediate",
+  "joins"
+ ],
+ "default_current": "manip",
+ "modules": [
+  {
+   "id": "cr_basics",
+   "title": "Exposure basics",
+   "course": "intermediate"
+  },
+  {
+   "id": "cr_joins",
+   "title": "Joining the portfolio",
+   "course": "joins"
+  },
+  {
+   "id": "cr_manip",
+   "title": "Flags, subqueries & CTEs",
+   "course": "manip"
+  },
+  {
+   "id": "cr_window",
+   "title": "Rating migration (windows)",
+   "course": "window"
+  },
+  {
+   "id": "cr_dates",
+   "title": "Month-end time series",
+   "course": "dates"
+  },
+  {
+   "id": "cr_challenge",
+   "title": "Credit reporting challenges",
+   "course": "dates"
+  }
+ ],
+ "lessons": [
+  {
+   "id": "R1",
+   "module": "cr_basics",
+   "title": "Exposure basics",
+   "notes": "**The tables.** `Borrowers` (one row per obligor) → `Facilities` (loans, one borrower has 1–3) → `MonthlySnapshots` (one row per facility per month-end, 2024-01-31 to 2025-12-31). `RatingScale` decodes RatingCode; `Defaults` has one row per defaulted facility.\n- **Commitment** lives on `Facilities` (the limit). **Outstanding** lives on `MonthlySnapshots` (the drawn balance at a month-end).\n- Snapshots are stacked months. Summing OutstandingBalance over all dates adds 24 months together, which is meaningless. **Always pick a SnapshotDate** (the latest is `'2025-12-31'`) unless you want a trend.\n```sql\nSELECT\n    OnWatchList,\n    COUNT(*)                AS facility_count,\n    SUM(OutstandingBalance) AS total_outstanding\nFROM dbo.MonthlySnapshots\nWHERE SnapshotDate = '2025-12-31'\nGROUP BY OnWatchList;\n```\n- GROUP BY ~ the dimensions on your Tableau view; WHERE ~ a dimension filter (before aggregation); HAVING ~ a measure filter (after aggregation).\n- OnWatchList is 0/1, so `SUM(OnWatchList)` counts flagged rows.\n- Data wrinkles: two borrowers have a NULL Region; GROUP BY puts NULLs in their own group."
+  },
+  {
+   "id": "R2",
+   "module": "cr_joins",
+   "title": "Joins and the fan-out trap",
+   "notes": "**Join path:** `Borrowers.BorrowerID = Facilities.BorrowerID`, `Facilities.FacilityID = MonthlySnapshots.FacilityID`, `MonthlySnapshots.RatingCode = RatingScale.RatingCode`.\n- RatingCode sorts alphabetically (A, AA, B, BB…). Join `RatingScale` and ORDER BY `RatingRank` to get credit order.\n- **Anti-join** (who is missing): `LEFT JOIN … WHERE right.key IS NULL`. Two new borrowers have no facilities yet, and one facility (originating January 2026) has no snapshots yet.\n- **Fan-out:** a facility has up to 24 snapshot rows. Join Facilities to all snapshots and `SUM(CommitmentAmount)` counts each commitment once per month. Aggregate the many side first (CTE or subquery), then join. Tableau analogy: it is the duplicated-measure problem you get from a row-level join, which relationships/LODs normally hide.\n```sql\nWITH snap AS (\n    SELECT FacilityID, COUNT(*) AS snapshot_rows\n    FROM dbo.MonthlySnapshots\n    GROUP BY FacilityID\n)\nSELECT ...\nFROM dbo.Facilities AS f\nLEFT JOIN snap AS s\n    ON s.FacilityID = f.FacilityID;\n```\n- Joining the same table twice (two aliases) lets you put December 2024 and December 2025 side by side.\n- Put a date filter for the right-hand table of a LEFT JOIN in the ON clause; in WHERE it silently turns the join into an INNER join."
+  },
+  {
+   "id": "R3",
+   "module": "cr_manip",
+   "title": "CASE and risk flags",
+   "notes": "**CASE turns rules into columns.** The first true WHEN wins, so order the tests.\n```sql\nCASE\n    WHEN s.DaysPastDue >= 90 THEN 'Non-performing'\n    ELSE 'Performing'\nEND AS performance_flag\n```\n- **Criticized** = Special Mention or worse (rating B, CCC, D). **Classified** = Substandard or worse (CCC, D). This dataset uses a simplified scale: B maps to Special Mention, CCC to Substandard and D to Doubtful (there is no Loss class). Investment grade = BBB or better (`IsInvestmentGrade = 1`).\n- To GROUP BY a CASE, repeat the whole expression in GROUP BY (SQL Server does not let you group by the alias).\n- **Conditional aggregation** ~ a Tableau calc like `SUM(IF [Criticized] THEN [Balance] END)`:\n```sql\nSUM(CASE WHEN rs.RegulatoryClass <> 'Pass' THEN s.OutstandingBalance ELSE 0 END)\n```\n- Percentages: `100.0 * part / NULLIF(total, 0)`; `100 *` with integers truncates in SQL Server.\n- Labels are compared exactly, so type them as the prompt shows.\n- Sort buckets in a sensible order with `ORDER BY MIN(sort_column)` rather than alphabetically."
+  },
+  {
+   "id": "R4",
+   "module": "cr_manip",
+   "title": "Subqueries and CTEs",
+   "notes": "**Four places a subquery can go.**\n- WHERE, one value: `WHERE f.CommitmentAmount > (SELECT AVG(CommitmentAmount) FROM dbo.Facilities)`\n- WHERE with IN / EXISTS: a list of keys, or \"is there at least one matching row?\"\n- SELECT: one value repeated on every row, handy as a denominator.\n- FROM: a derived table (needs an alias). A **CTE** (`WITH name AS (...)`) is the same thing written first, so the query reads top to bottom.\n**Correlated subquery:** the inner query refers to the outer row and is re-evaluated per row: \"latest snapshot *for this facility*\", \"average *for this borrower's segment*\".\n```sql\nWHERE s.SnapshotDate = (SELECT MAX(s2.SnapshotDate)\n                        FROM dbo.MonthlySnapshots AS s2\n                        WHERE s2.FacilityID = s.FacilityID)\n```\n- Tableau analogy: a correlated aggregate is like `{FIXED [Segment] : AVG([Commitment])}` compared row by row.\n- NOT IN breaks if the list contains a NULL; NOT EXISTS is safer.\n- Not every facility is on the latest month-end: some matured during 2024–2025, so \"latest snapshot\" is per facility, not always 2025-12-31."
+  },
+  {
+   "id": "R5",
+   "module": "cr_window",
+   "title": "Window functions and rating migration",
+   "notes": "**A window function computes across related rows but keeps every row** (GROUP BY collapses them).\n```sql\nLAG(rs.RatingRank) OVER (PARTITION BY s.FacilityID\n                         ORDER BY s.SnapshotDate) AS prior_rank\n```\n- `PARTITION BY` ~ Tableau \"Compute using / restarting every\" (or a FIXED LOD dimension); `ORDER BY` inside OVER ~ the table-calc sort direction.\n- `LAG` / `LEAD` ~ table calc *previous value* / next value. The first row of each partition has a NULL prior.\n- **Downgrade** = higher RatingRank than last month; **upgrade** = lower. A **fallen angel** moves from investment grade (prior IsInvestmentGrade = 1) to non-IG (= 0).\n- `ROW_NUMBER()` numbers rows 1, 2, 3…; `RANK()` leaves gaps after ties; `DENSE_RANK()` doesn't. `ROW_NUMBER() … ORDER BY SnapshotDate DESC` = 1 picks each facility's latest row.\n- Running total: `SUM(x) OVER (ORDER BY …)`; share of total: `x / SUM(x) OVER ()`.\n- You cannot filter on a window result in the same WHERE (WHERE runs first). Compute it in a CTE, then filter outside.\n- Ratings here are set per borrower, so all facilities of one borrower move together; counts below are facility-level unless the prompt says borrowers."
+  },
+  {
+   "id": "R6",
+   "module": "cr_dates",
+   "title": "Month-end time series",
+   "notes": "**Dates are month-ends.** Every SnapshotDate is the last day of its month, so the month-end is the natural time key.\n- `YEAR(d)`, `MONTH(d)`; quarter = `(MONTH(d) + 2) / 3` (int / int truncates, as in SQL Server). DATEPART and DATENAME are not available in this practice engine.\n- `DATEDIFF(day, start, end)` counts boundaries crossed; `DATEDIFF(month, '2025-01-31', '2025-02-01')` is 1.\n- `EOMONTH(d)` gives the month-end of any date: map an OriginationDate or DefaultDate to the snapshot it first appears in.\n- `DATEADD(month, -12, d)` then `EOMONTH(...)` gives the same month-end a year earlier. `DATEADD(year, -1, '2025-02-28')` returns 2024-02-28, which is not a month-end (2024 was a leap year), so wrap it in EOMONTH.\n- Month-over-month: total per month first (CTE), then `LAG(total) OVER (ORDER BY SnapshotDate)`. Tableau analogy: a *percent difference from previous* table calc along SnapshotDate.\n```sql\nWITH m AS (\n    SELECT SnapshotDate, SUM(OutstandingBalance) AS total_outstanding\n    FROM dbo.MonthlySnapshots\n    GROUP BY SnapshotDate\n)\nSELECT SnapshotDate, total_outstanding,\n       total_outstanding - LAG(total_outstanding) OVER (ORDER BY SnapshotDate) AS mom_change\nFROM m;\n```\n- Dates are stored as 'YYYY-MM-DD' text here, so literal comparisons like `>= '2025-01-01'` work as in SQL Server."
+  },
+  {
+   "id": "R7",
+   "module": "cr_challenge",
+   "title": "Committee-pack challenges",
+   "notes": "**Put it together.** Each challenge is a real reporting ask: migration matrix, criticized trend, early-warning backtest, loss on defaults.\n- Build in steps: one CTE per idea (pick the month-ends → attach ratings → compare), and run each step on its own before adding the next.\n- Check grain at every step: one row per facility? per facility-month? per borrower?\n- Reconcile: totals in the challenge should tie back to the simpler queries from earlier lessons (e.g. 2025-12-31 outstanding)."
+  }
+ ],
+ "exercises": [
+  {
+   "lesson": "R1",
+   "id": "R1.1",
+   "prompt": "Give the headline size of the loan book from dbo.Facilities: return the number of facilities, the number of distinct borrowers that have a facility, and the total CommitmentAmount.",
+   "hint": "COUNT(*), COUNT(DISTINCT BorrowerID) and SUM(CommitmentAmount) in one SELECT, no GROUP BY.",
+   "check": "196 facilities across 124 borrowers, about 5.36 billion of commitments.",
+   "note": "dbo.Borrowers has 126 rows but only 124 borrowers appear here: two new borrowers have no facilities yet (you will find them with an anti-join in R2).",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    COUNT(*)                   AS facility_count,\n    COUNT(DISTINCT BorrowerID) AS borrower_count,\n    SUM(CommitmentAmount)      AS total_commitment\nFROM dbo.Facilities;"
+    }
+   ],
+   "short": "Portfolio headline",
+   "concepts": [
+    "aggregate"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "R1",
+   "id": "R1.2",
+   "prompt": "For each FacilityType, return FacilityType, the number of facilities, total commitment, and average commitment rounded to 2 decimals. Sort by total commitment, largest first.",
+   "hint": "GROUP BY FacilityType; ROUND(AVG(CommitmentAmount), 2).",
+   "check": "3 rows; term loans carry the most commitment.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    f.FacilityType,\n    COUNT(*)                         AS facility_count,\n    SUM(f.CommitmentAmount)          AS total_commitment,\n    ROUND(AVG(f.CommitmentAmount), 2) AS avg_commitment\nFROM dbo.Facilities AS f\nGROUP BY f.FacilityType\nORDER BY total_commitment DESC;"
+    }
+   ],
+   "short": "Commitment by type",
+   "concepts": [
+    "group-by",
+    "aggregate"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "R1",
+   "id": "R1.3",
+   "prompt": "Count borrowers by Segment and Region. Return Segment, Region and borrower count, sorted by Segment then Region.",
+   "hint": "Two grouping columns. Look for a row where Region is NULL.",
+   "check": "10 rows, including one Middle Market row with a NULL Region (2 borrowers).",
+   "note": "NULL Region is a data-quality gap: GROUP BY keeps it as its own group. In a report you might show it as ISNULL(b.Region, 'Unknown').",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    b.Segment,\n    b.Region,\n    COUNT(*) AS borrower_count\nFROM dbo.Borrowers AS b\nGROUP BY b.Segment, b.Region\nORDER BY b.Segment, b.Region;"
+    }
+   ],
+   "short": "Borrowers by segment",
+   "concepts": [
+    "group-by",
+    "nulls",
+    "data-quality"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "R1",
+   "id": "R1.4",
+   "prompt": "Using only the 2025-12-31 month-end in dbo.MonthlySnapshots, return RatingCode, the number of facilities, and total OutstandingBalance rounded to 2 decimals. Sort by total outstanding, largest first.",
+   "hint": "Filter WHERE SnapshotDate = '2025-12-31' before grouping.",
+   "check": "7 rating grades, 137 facilities in total at 2025-12-31.",
+   "note": "Without the date filter you would add 24 month-ends together. Sorting by RatingCode would give A, AA, B, BB… (alphabetical, not credit order); R2 fixes that with RatingScale.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    s.RatingCode,\n    COUNT(*)                         AS facility_count,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding\nFROM dbo.MonthlySnapshots AS s\nWHERE s.SnapshotDate = '2025-12-31'\nGROUP BY s.RatingCode\nORDER BY total_outstanding DESC;"
+    }
+   ],
+   "short": "Outstanding by rating",
+   "concepts": [
+    "group-by",
+    "filter",
+    "month-end"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R1",
+   "id": "R1.5",
+   "prompt": "Which industries have at least 10 borrowers? Return Industry and borrower count, largest first (tie-break by Industry).",
+   "hint": "HAVING filters groups after counting.",
+   "check": "6 industries, led by Real Estate with 25 borrowers.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    b.Industry,\n    COUNT(*) AS borrower_count\nFROM dbo.Borrowers AS b\nGROUP BY b.Industry\nHAVING COUNT(*) >= 10\nORDER BY borrower_count DESC, b.Industry;"
+    }
+   ],
+   "short": "Industry concentration",
+   "concepts": [
+    "having",
+    "group-by"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R1",
+   "id": "R1.6",
+   "prompt": "At the 2025-12-31 month-end, which rating grades hold more than 300 million of outstanding balance? Return RatingCode and total outstanding rounded to 2 decimals, largest first.",
+   "hint": "WHERE for the date, HAVING SUM(...) > 300000000 for the threshold.",
+   "check": "3 rows: BBB, BB and A.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    s.RatingCode,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding\nFROM dbo.MonthlySnapshots AS s\nWHERE s.SnapshotDate = '2025-12-31'\nGROUP BY s.RatingCode\nHAVING SUM(s.OutstandingBalance) > 300000000\nORDER BY total_outstanding DESC;"
+    }
+   ],
+   "short": "Grades over 300M",
+   "concepts": [
+    "having",
+    "filter",
+    "group-by"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R1",
+   "id": "R1.7",
+   "prompt": "Return FacilityType, IsSecured, the number of facilities, and the average InterestRate rounded to 2 decimals. Sort by FacilityType, then IsSecured.",
+   "hint": "Group by both columns.",
+   "check": "6 rows; unsecured revolvers price highest.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    f.FacilityType,\n    f.IsSecured,\n    COUNT(*)                      AS facility_count,\n    ROUND(AVG(f.InterestRate), 2) AS avg_rate\nFROM dbo.Facilities AS f\nGROUP BY f.FacilityType, f.IsSecured\nORDER BY f.FacilityType, f.IsSecured;"
+    }
+   ],
+   "short": "Pricing by type",
+   "concepts": [
+    "group-by",
+    "aggregate"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "R2",
+   "id": "R2.1",
+   "prompt": "Join borrowers to facilities. For each Segment return Segment, the number of distinct borrowers, the number of facilities, and total commitment. Sort by total commitment, largest first.",
+   "hint": "COUNT(DISTINCT b.BorrowerID) because a borrower can have several facilities.",
+   "check": "3 rows; Large Corporate has the most commitment despite having the fewest borrowers.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    b.Segment,\n    COUNT(DISTINCT b.BorrowerID) AS borrower_count,\n    COUNT(*)                     AS facility_count,\n    SUM(f.CommitmentAmount)      AS total_commitment\nFROM dbo.Borrowers AS b\nINNER JOIN dbo.Facilities AS f\n    ON f.BorrowerID = b.BorrowerID\nGROUP BY b.Segment\nORDER BY total_commitment DESC;"
+    }
+   ],
+   "short": "Commitment by segment",
+   "concepts": [
+    "join",
+    "group-by",
+    "aggregate"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R2",
+   "id": "R2.2",
+   "prompt": "At 2025-12-31, return RatingCode, RatingRank, the number of facilities and total outstanding (rounded to 2 decimals), sorted from best rating to worst.",
+   "hint": "Join dbo.RatingScale on RatingCode and ORDER BY RatingRank.",
+   "check": "7 rows from AA (rank 2) down to D (rank 8); no AAA facilities.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    s.RatingCode,\n    rs.RatingRank,\n    COUNT(*)                            AS facility_count,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding\nFROM dbo.MonthlySnapshots AS s\nINNER JOIN dbo.RatingScale AS rs\n    ON rs.RatingCode = s.RatingCode\nWHERE s.SnapshotDate = '2025-12-31'\nGROUP BY s.RatingCode, rs.RatingRank\nORDER BY rs.RatingRank;"
+    }
+   ],
+   "short": "Ratings in credit order",
+   "concepts": [
+    "join",
+    "group-by",
+    "month-end"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R2",
+   "id": "R2.3",
+   "prompt": "At 2025-12-31, split outstanding by Segment and investment grade. Return Segment, IsInvestmentGrade, and total outstanding rounded to 2 decimals. Sort by Segment, then IsInvestmentGrade descending.",
+   "hint": "Chain three joins: Borrowers → Facilities → MonthlySnapshots → RatingScale.",
+   "check": "6 rows (3 segments × IG yes/no).",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    b.Segment,\n    rs.IsInvestmentGrade,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding\nFROM dbo.Borrowers AS b\nINNER JOIN dbo.Facilities AS f\n    ON f.BorrowerID = b.BorrowerID\nINNER JOIN dbo.MonthlySnapshots AS s\n    ON s.FacilityID = f.FacilityID\nINNER JOIN dbo.RatingScale AS rs\n    ON rs.RatingCode = s.RatingCode\nWHERE s.SnapshotDate = '2025-12-31'\nGROUP BY b.Segment, rs.IsInvestmentGrade\nORDER BY b.Segment, rs.IsInvestmentGrade DESC;"
+    }
+   ],
+   "short": "IG split by segment",
+   "concepts": [
+    "join",
+    "group-by",
+    "month-end"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R2",
+   "id": "R2.4",
+   "prompt": "Find borrowers that have no facilities at all. Return BorrowerID, BorrowerName and OnboardDate.",
+   "hint": "LEFT JOIN Facilities, then keep rows where the facility key IS NULL.",
+   "check": "2 rows: both onboarded in late 2025.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    b.BorrowerID,\n    b.BorrowerName,\n    b.OnboardDate\nFROM dbo.Borrowers AS b\nLEFT JOIN dbo.Facilities AS f\n    ON f.BorrowerID = b.BorrowerID\nWHERE f.FacilityID IS NULL;"
+    },
+    {
+     "label": "NOT EXISTS version",
+     "tsql": "SELECT\n    b.BorrowerID,\n    b.BorrowerName,\n    b.OnboardDate\nFROM dbo.Borrowers AS b\nWHERE NOT EXISTS (SELECT 1\n                  FROM dbo.Facilities AS f\n                  WHERE f.BorrowerID = b.BorrowerID);"
+    }
+   ],
+   "short": "Borrowers without loans",
+   "concepts": [
+    "anti-join",
+    "nulls",
+    "data-quality"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R2",
+   "id": "R2.5",
+   "prompt": "Find facilities that have no rows in dbo.MonthlySnapshots. Return FacilityID, BorrowerID, OriginationDate and CommitmentAmount.",
+   "hint": "Same anti-join pattern, Facilities LEFT JOIN MonthlySnapshots.",
+   "check": "1 row: facility 1196, originating 2026-01-15 (after the last month-end).",
+   "note": "An INNER JOIN from Facilities to snapshots silently drops this 12.5M commitment. That is why commitment totals from a joined query may not tie to dbo.Facilities.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    f.FacilityID,\n    f.BorrowerID,\n    f.OriginationDate,\n    f.CommitmentAmount\nFROM dbo.Facilities AS f\nLEFT JOIN dbo.MonthlySnapshots AS s\n    ON s.FacilityID = f.FacilityID\nWHERE s.FacilityID IS NULL;"
+    }
+   ],
+   "short": "Facilities never reported",
+   "concepts": [
+    "anti-join",
+    "data-quality"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R2",
+   "id": "R2.6",
+   "prompt": "At 2025-12-31, list the 10 borrowers with the largest total outstanding across all their facilities. Return BorrowerName, Segment and total outstanding rounded to 2 decimals, largest first.",
+   "hint": "Join three tables, group by borrower, TOP 10 with ORDER BY total DESC.",
+   "check": "10 rows; all but one are Large Corporate.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT TOP 10\n    b.BorrowerName,\n    b.Segment,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding\nFROM dbo.Borrowers AS b\nINNER JOIN dbo.Facilities AS f\n    ON f.BorrowerID = b.BorrowerID\nINNER JOIN dbo.MonthlySnapshots AS s\n    ON s.FacilityID = f.FacilityID\nWHERE s.SnapshotDate = '2025-12-31'\nGROUP BY b.BorrowerID, b.BorrowerName, b.Segment\nORDER BY total_outstanding DESC, b.BorrowerName;"
+    }
+   ],
+   "short": "Top 10 borrowers",
+   "concepts": [
+    "join",
+    "group-by",
+    "filter"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R2",
+   "id": "R2.7",
+   "prompt": "For each Segment, return Segment, total commitment (each facility counted once, including facilities with no snapshots) and the total number of monthly snapshot rows for that segment's facilities. Sort by Segment.",
+   "hint": "Count snapshots per facility in a CTE first, then LEFT JOIN it to Facilities and Borrowers. Joining raw snapshots makes SUM(CommitmentAmount) roughly 18× too big.",
+   "check": "3 rows; the commitment column should add up to the same total as R1.1.",
+   "note": "Try the naive version: join Facilities to MonthlySnapshots and SUM(f.CommitmentAmount). Each commitment is added once per month-end it appears in, so the total is inflated by about 18×.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH snap AS (\n    SELECT\n        s.FacilityID,\n        COUNT(*) AS snapshot_rows\n    FROM dbo.MonthlySnapshots AS s\n    GROUP BY s.FacilityID\n)\nSELECT\n    b.Segment,\n    SUM(f.CommitmentAmount)        AS total_commitment,\n    SUM(ISNULL(sn.snapshot_rows, 0)) AS snapshot_rows\nFROM dbo.Borrowers AS b\nINNER JOIN dbo.Facilities AS f\n    ON f.BorrowerID = b.BorrowerID\nLEFT JOIN snap AS sn\n    ON sn.FacilityID = f.FacilityID\nGROUP BY b.Segment\nORDER BY b.Segment;"
+    },
+    {
+     "label": "Count-side join, commitment from a subquery",
+     "tsql": "SELECT\n    b.Segment,\n    (SELECT SUM(f2.CommitmentAmount)\n     FROM dbo.Facilities AS f2\n     INNER JOIN dbo.Borrowers AS b2\n         ON b2.BorrowerID = f2.BorrowerID\n     WHERE b2.Segment = b.Segment) AS total_commitment,\n    COUNT(s.FacilityID)            AS snapshot_rows\nFROM dbo.Borrowers AS b\nINNER JOIN dbo.Facilities AS f\n    ON f.BorrowerID = b.BorrowerID\nLEFT JOIN dbo.MonthlySnapshots AS s\n    ON s.FacilityID = f.FacilityID\nGROUP BY b.Segment\nORDER BY b.Segment;"
+    }
+   ],
+   "short": "Fan-out trap",
+   "concepts": [
+    "fan-out",
+    "cte",
+    "join",
+    "data-quality"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "R2",
+   "id": "R2.8",
+   "prompt": "Compare each facility's rating at 2024-12-31 with its rating at 2025-12-31. List the facilities that were downgraded. Return FacilityID, rating_2024, rating_2025 and notches_down (the increase in RatingRank). Sort by notches_down descending, then FacilityID.",
+   "hint": "Join MonthlySnapshots twice (one alias per date) and RatingScale twice (one per rating).",
+   "check": "16 facilities were downgraded; the worst moved 3 notches.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    s24.FacilityID,\n    s24.RatingCode                    AS rating_2024,\n    s25.RatingCode                    AS rating_2025,\n    r25.RatingRank - r24.RatingRank   AS notches_down\nFROM dbo.MonthlySnapshots AS s24\nINNER JOIN dbo.MonthlySnapshots AS s25\n    ON s25.FacilityID = s24.FacilityID\n   AND s25.SnapshotDate = '2025-12-31'\nINNER JOIN dbo.RatingScale AS r24\n    ON r24.RatingCode = s24.RatingCode\nINNER JOIN dbo.RatingScale AS r25\n    ON r25.RatingCode = s25.RatingCode\nWHERE s24.SnapshotDate = '2024-12-31'\n  AND r25.RatingRank > r24.RatingRank\nORDER BY notches_down DESC, s24.FacilityID;"
+    }
+   ],
+   "short": "Year-on-year downgrades",
+   "concepts": [
+    "join",
+    "month-end",
+    "filter"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R3",
+   "id": "R3.1",
+   "prompt": "At 2025-12-31, label each facility 'Criticized' if its rating is B, CCC or D and 'Pass' otherwise. Return credit_flag, the number of facilities and total outstanding rounded to 2 decimals.",
+   "hint": "GROUP BY the whole CASE expression.",
+   "check": "2 rows: 32 criticized facilities with about 367.3 million outstanding.",
+   "note": "Driving the flag from RatingScale.RegulatoryClass is better practice: if the scale changes, the query does not.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    CASE\n        WHEN s.RatingCode IN ('B', 'CCC', 'D') THEN 'Criticized'\n        ELSE 'Pass'\n    END                                 AS credit_flag,\n    COUNT(*)                            AS facility_count,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding\nFROM dbo.MonthlySnapshots AS s\nWHERE s.SnapshotDate = '2025-12-31'\nGROUP BY\n    CASE\n        WHEN s.RatingCode IN ('B', 'CCC', 'D') THEN 'Criticized'\n        ELSE 'Pass'\n    END;"
+    },
+    {
+     "label": "Using RatingScale",
+     "tsql": "SELECT\n    CASE WHEN rs.RegulatoryClass = 'Pass' THEN 'Pass' ELSE 'Criticized' END AS credit_flag,\n    COUNT(*)                            AS facility_count,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding\nFROM dbo.MonthlySnapshots AS s\nINNER JOIN dbo.RatingScale AS rs\n    ON rs.RatingCode = s.RatingCode\nWHERE s.SnapshotDate = '2025-12-31'\nGROUP BY CASE WHEN rs.RegulatoryClass = 'Pass' THEN 'Pass' ELSE 'Criticized' END;"
+    }
+   ],
+   "short": "Criticized vs Pass",
+   "concepts": [
+    "case",
+    "group-by",
+    "month-end"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R3",
+   "id": "R3.2",
+   "prompt": "Band every facility by CommitmentAmount: 'Small' (under 5,000,000), 'Medium' (5,000,000 up to but not including 25,000,000), 'Large' (25,000,000 or more). Return size_band, the number of facilities and total commitment, sorted from Small to Large.",
+   "hint": "CASE WHEN … < 5000000 THEN … WHEN … < 25000000 THEN … ELSE … END. Sort with ORDER BY MIN(CommitmentAmount).",
+   "check": "3 rows; Large facilities are under a third of the count but most of the commitment.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    CASE\n        WHEN f.CommitmentAmount < 5000000  THEN 'Small'\n        WHEN f.CommitmentAmount < 25000000 THEN 'Medium'\n        ELSE 'Large'\n    END                     AS size_band,\n    COUNT(*)                AS facility_count,\n    SUM(f.CommitmentAmount) AS total_commitment\nFROM dbo.Facilities AS f\nGROUP BY\n    CASE\n        WHEN f.CommitmentAmount < 5000000  THEN 'Small'\n        WHEN f.CommitmentAmount < 25000000 THEN 'Medium'\n        ELSE 'Large'\n    END\nORDER BY MIN(f.CommitmentAmount);"
+    }
+   ],
+   "short": "Commitment size bands",
+   "concepts": [
+    "case",
+    "group-by"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R3",
+   "id": "R3.3",
+   "prompt": "For facilities on the book at 2025-12-31, bucket MaturityDate as 'Matures 2026', 'Matures 2027', 'Matures 2028' or 'Matures 2029+'. Return maturity_bucket, the number of facilities and total outstanding (2025-12-31) rounded to 2 decimals, in date order.",
+   "hint": "Join Facilities to the 2025-12-31 snapshots. CASE on YEAR(f.MaturityDate). ORDER BY MIN(f.MaturityDate).",
+   "check": "4 rows covering 137 facilities.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    CASE\n        WHEN YEAR(f.MaturityDate) = 2026 THEN 'Matures 2026'\n        WHEN YEAR(f.MaturityDate) = 2027 THEN 'Matures 2027'\n        WHEN YEAR(f.MaturityDate) = 2028 THEN 'Matures 2028'\n        ELSE 'Matures 2029+'\n    END                                 AS maturity_bucket,\n    COUNT(*)                            AS facility_count,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding\nFROM dbo.Facilities AS f\nINNER JOIN dbo.MonthlySnapshots AS s\n    ON s.FacilityID = f.FacilityID\nWHERE s.SnapshotDate = '2025-12-31'\nGROUP BY\n    CASE\n        WHEN YEAR(f.MaturityDate) = 2026 THEN 'Matures 2026'\n        WHEN YEAR(f.MaturityDate) = 2027 THEN 'Matures 2027'\n        WHEN YEAR(f.MaturityDate) = 2028 THEN 'Matures 2028'\n        ELSE 'Matures 2029+'\n    END\nORDER BY MIN(f.MaturityDate);"
+    }
+   ],
+   "short": "Maturity buckets",
+   "concepts": [
+    "case",
+    "join",
+    "dates"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R3",
+   "id": "R3.4",
+   "prompt": "At 2025-12-31, for each Segment return Segment, total outstanding, criticized outstanding (rating B, CCC or D) and criticized as a percent of total. Round all three to 2 decimals. Sort by percent criticized, highest first.",
+   "hint": "SUM(CASE WHEN … THEN s.OutstandingBalance ELSE 0 END), then 100.0 * part / NULLIF(total, 0).",
+   "check": "3 rows; overall about 16.2% of the 2025-12-31 book is criticized.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    b.Segment,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding,\n    ROUND(SUM(CASE WHEN s.RatingCode IN ('B', 'CCC', 'D') THEN s.OutstandingBalance ELSE 0 END), 2)\n                                        AS criticized_outstanding,\n    ROUND(100.0 * SUM(CASE WHEN s.RatingCode IN ('B', 'CCC', 'D') THEN s.OutstandingBalance ELSE 0 END)\n          / NULLIF(SUM(s.OutstandingBalance), 0), 2) AS pct_criticized\nFROM dbo.Borrowers AS b\nINNER JOIN dbo.Facilities AS f\n    ON f.BorrowerID = b.BorrowerID\nINNER JOIN dbo.MonthlySnapshots AS s\n    ON s.FacilityID = f.FacilityID\nWHERE s.SnapshotDate = '2025-12-31'\nGROUP BY b.Segment\nORDER BY pct_criticized DESC;"
+    }
+   ],
+   "short": "% criticized by segment",
+   "concepts": [
+    "conditional-agg",
+    "safe-divide",
+    "join"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R3",
+   "id": "R3.5",
+   "prompt": "Across all 24 month-ends, bucket DaysPastDue as 'Current' (0), '1-59 DPD', '60-89 DPD' and '90+ DPD'. Return dpd_bucket, the number of snapshot rows, and the number of distinct facilities that ever appear in that bucket. Sort from Current to 90+.",
+   "hint": "COUNT(*) and COUNT(DISTINCT s.FacilityID); ORDER BY MIN(s.DaysPastDue). Buckets with no rows simply do not appear.",
+   "check": "4 rows; the 90+ bucket holds only the 4 defaulted facilities.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    CASE\n        WHEN s.DaysPastDue = 0  THEN 'Current'\n        WHEN s.DaysPastDue < 60 THEN '1-59 DPD'\n        WHEN s.DaysPastDue < 90 THEN '60-89 DPD'\n        ELSE '90+ DPD'\n    END                          AS dpd_bucket,\n    COUNT(*)                     AS snapshot_rows,\n    COUNT(DISTINCT s.FacilityID) AS facilities\nFROM dbo.MonthlySnapshots AS s\nGROUP BY\n    CASE\n        WHEN s.DaysPastDue = 0  THEN 'Current'\n        WHEN s.DaysPastDue < 60 THEN '1-59 DPD'\n        WHEN s.DaysPastDue < 90 THEN '60-89 DPD'\n        ELSE '90+ DPD'\n    END\nORDER BY MIN(s.DaysPastDue);"
+    }
+   ],
+   "short": "Delinquency buckets",
+   "concepts": [
+    "case",
+    "group-by",
+    "aggregate"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R3",
+   "id": "R3.6",
+   "prompt": "At 2025-12-31, for each RegulatoryClass return RegulatoryClass, the number of facilities, the number on the watch list, and the percent on the watch list rounded to 2 decimals. Sort from best class to worst.",
+   "hint": "SUM(s.OnWatchList) counts flags; ORDER BY MIN(rs.RatingRank).",
+   "check": "4 rows; every Substandard and Doubtful facility is on the watch list.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    rs.RegulatoryClass,\n    COUNT(*)           AS facility_count,\n    SUM(s.OnWatchList) AS on_watch,\n    ROUND(100.0 * SUM(s.OnWatchList) / NULLIF(COUNT(*), 0), 2) AS pct_on_watch\nFROM dbo.MonthlySnapshots AS s\nINNER JOIN dbo.RatingScale AS rs\n    ON rs.RatingCode = s.RatingCode\nWHERE s.SnapshotDate = '2025-12-31'\nGROUP BY rs.RegulatoryClass\nORDER BY MIN(rs.RatingRank);"
+    }
+   ],
+   "short": "Watch list by class",
+   "concepts": [
+    "conditional-agg",
+    "safe-divide",
+    "join"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R4",
+   "id": "R4.1",
+   "prompt": "List facilities whose CommitmentAmount is more than 3 times the average commitment of all facilities. Return FacilityID, BorrowerID, FacilityType and CommitmentAmount, largest first (tie-break by FacilityID).",
+   "hint": "A scalar subquery in WHERE: (SELECT AVG(CommitmentAmount) FROM dbo.Facilities).",
+   "check": "14 facilities; the largest is a 145 million term loan.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    f.FacilityID,\n    f.BorrowerID,\n    f.FacilityType,\n    f.CommitmentAmount\nFROM dbo.Facilities AS f\nWHERE f.CommitmentAmount > 3 * (SELECT AVG(f2.CommitmentAmount)\n                                FROM dbo.Facilities AS f2)\nORDER BY f.CommitmentAmount DESC, f.FacilityID;"
+    }
+   ],
+   "short": "Above 3× average",
+   "concepts": [
+    "subquery",
+    "filter"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R4",
+   "id": "R4.2",
+   "prompt": "At 2025-12-31, return Segment, total outstanding rounded to 2 decimals, and that segment's percent of the whole portfolio's 2025-12-31 outstanding (rounded to 2 decimals). Sort by share, largest first.",
+   "hint": "Use a scalar subquery in SELECT for the portfolio total as the denominator.",
+   "check": "3 rows; the shares add up to 100.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    b.Segment,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding,\n    ROUND(100.0 * SUM(s.OutstandingBalance)\n          / (SELECT SUM(s2.OutstandingBalance)\n             FROM dbo.MonthlySnapshots AS s2\n             WHERE s2.SnapshotDate = '2025-12-31'), 2) AS pct_of_portfolio\nFROM dbo.Borrowers AS b\nINNER JOIN dbo.Facilities AS f\n    ON f.BorrowerID = b.BorrowerID\nINNER JOIN dbo.MonthlySnapshots AS s\n    ON s.FacilityID = f.FacilityID\nWHERE s.SnapshotDate = '2025-12-31'\nGROUP BY b.Segment\nORDER BY pct_of_portfolio DESC;"
+    }
+   ],
+   "short": "Segment share of book",
+   "concepts": [
+    "subquery",
+    "join",
+    "safe-divide"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R4",
+   "id": "R4.3",
+   "prompt": "Which borrowers have at least one facility in dbo.Defaults? Use nested IN subqueries (no joins). Return BorrowerID, BorrowerName and Segment, sorted by BorrowerID.",
+   "hint": "Work inside out: which FacilityIDs defaulted → which BorrowerIDs own those facilities → which borrowers those are.",
+   "check": "3 borrowers (4 defaulted facilities: one borrower defaulted on two).",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    b.BorrowerID,\n    b.BorrowerName,\n    b.Segment\nFROM dbo.Borrowers AS b\nWHERE b.BorrowerID IN (SELECT f.BorrowerID\n                       FROM dbo.Facilities AS f\n                       WHERE f.FacilityID IN (SELECT d.FacilityID\n                                              FROM dbo.Defaults AS d))\nORDER BY b.BorrowerID;"
+    }
+   ],
+   "short": "Defaulted borrowers",
+   "concepts": [
+    "subquery",
+    "filter"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R4",
+   "id": "R4.4",
+   "prompt": "Using EXISTS, list borrowers that had any facility on the watch list at any 2025 month-end. Return BorrowerID and BorrowerName, sorted by BorrowerID.",
+   "hint": "Inside EXISTS, look for any 2025 watch-list snapshot of a facility that belongs to the outer borrower. The link to the outer query is BorrowerID.",
+   "check": "34 borrowers.",
+   "note": "The join version needs DISTINCT because one borrower matches many facility-months. EXISTS stops at the first match and never duplicates.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    b.BorrowerID,\n    b.BorrowerName\nFROM dbo.Borrowers AS b\nWHERE EXISTS (SELECT 1\n              FROM dbo.Facilities AS f\n              INNER JOIN dbo.MonthlySnapshots AS s\n                  ON s.FacilityID = f.FacilityID\n              WHERE f.BorrowerID = b.BorrowerID\n                AND s.OnWatchList = 1\n                AND s.SnapshotDate >= '2025-01-01')\nORDER BY b.BorrowerID;"
+    },
+    {
+     "label": "Join + DISTINCT version",
+     "tsql": "SELECT DISTINCT\n    b.BorrowerID,\n    b.BorrowerName\nFROM dbo.Borrowers AS b\nINNER JOIN dbo.Facilities AS f\n    ON f.BorrowerID = b.BorrowerID\nINNER JOIN dbo.MonthlySnapshots AS s\n    ON s.FacilityID = f.FacilityID\nWHERE s.OnWatchList = 1\n  AND YEAR(s.SnapshotDate) = 2025\nORDER BY b.BorrowerID;"
+    }
+   ],
+   "short": "Watch list in 2025",
+   "concepts": [
+    "exists",
+    "correlated",
+    "join"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R4",
+   "id": "R4.5",
+   "prompt": "Using a correlated subquery, list facilities whose CommitmentAmount is more than twice the average commitment of facilities in the same borrower Segment. Return FacilityID, Segment and CommitmentAmount, sorted by Segment then CommitmentAmount descending (tie-break FacilityID).",
+   "hint": "Inside the subquery join Facilities to Borrowers again (new aliases) and filter b2.Segment = b.Segment.",
+   "check": "17 facilities; none are Large Corporate, where big facilities are the norm.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    f.FacilityID,\n    b.Segment,\n    f.CommitmentAmount\nFROM dbo.Facilities AS f\nINNER JOIN dbo.Borrowers AS b\n    ON b.BorrowerID = f.BorrowerID\nWHERE f.CommitmentAmount > 2 * (SELECT AVG(f2.CommitmentAmount)\n                                FROM dbo.Facilities AS f2\n                                INNER JOIN dbo.Borrowers AS b2\n                                    ON b2.BorrowerID = f2.BorrowerID\n                                WHERE b2.Segment = b.Segment)\nORDER BY b.Segment, f.CommitmentAmount DESC, f.FacilityID;"
+    },
+    {
+     "label": "CTE version",
+     "tsql": "WITH seg_avg AS (\n    SELECT\n        b.Segment,\n        AVG(f.CommitmentAmount) AS avg_commitment\n    FROM dbo.Facilities AS f\n    INNER JOIN dbo.Borrowers AS b\n        ON b.BorrowerID = f.BorrowerID\n    GROUP BY b.Segment\n)\nSELECT\n    f.FacilityID,\n    b.Segment,\n    f.CommitmentAmount\nFROM dbo.Facilities AS f\nINNER JOIN dbo.Borrowers AS b\n    ON b.BorrowerID = f.BorrowerID\nINNER JOIN seg_avg AS sa\n    ON sa.Segment = b.Segment\nWHERE f.CommitmentAmount > 2 * sa.avg_commitment\nORDER BY b.Segment, f.CommitmentAmount DESC, f.FacilityID;"
+    }
+   ],
+   "short": "Big for its segment",
+   "concepts": [
+    "correlated",
+    "subquery",
+    "join"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R4",
+   "id": "R4.6",
+   "prompt": "Some facilities left the book (matured or were resolved) before the final month-end. Using a correlated subquery to find each facility's latest SnapshotDate, list facilities whose latest snapshot is in 2025 but before 2025-12-31. Return FacilityID, last_snapshot, OutstandingBalance and RatingCode on that last snapshot, sorted by last_snapshot then FacilityID.",
+   "hint": "Keep a snapshot row only if its date equals that facility’s own latest date, found by a subquery that refers back to the outer row’s FacilityID. Then filter to 2025.",
+   "check": "24 facilities.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    s.FacilityID,\n    s.SnapshotDate AS last_snapshot,\n    s.OutstandingBalance,\n    s.RatingCode\nFROM dbo.MonthlySnapshots AS s\nWHERE s.SnapshotDate = (SELECT MAX(s2.SnapshotDate)\n                        FROM dbo.MonthlySnapshots AS s2\n                        WHERE s2.FacilityID = s.FacilityID)\n  AND s.SnapshotDate >= '2025-01-01'\n  AND s.SnapshotDate < '2025-12-31'\nORDER BY last_snapshot, s.FacilityID;"
+    }
+   ],
+   "short": "Exited during 2025",
+   "concepts": [
+    "correlated",
+    "subquery",
+    "month-end"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R4",
+   "id": "R4.7",
+   "prompt": "Write a CTE that totals 2025-12-31 outstanding per BorrowerID, then join it to dbo.Borrowers and keep borrowers with more than 75,000,000. Return BorrowerName, Segment and total outstanding rounded to 2 decimals, largest first.",
+   "hint": "CTE: Facilities JOIN MonthlySnapshots, GROUP BY f.BorrowerID. Outer query: JOIN Borrowers, WHERE total > 75000000.",
+   "check": "6 borrowers, all Large Corporate.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH borrower_exposure AS (\n    SELECT\n        f.BorrowerID,\n        SUM(s.OutstandingBalance) AS total_outstanding\n    FROM dbo.Facilities AS f\n    INNER JOIN dbo.MonthlySnapshots AS s\n        ON s.FacilityID = f.FacilityID\n    WHERE s.SnapshotDate = '2025-12-31'\n    GROUP BY f.BorrowerID\n)\nSELECT\n    b.BorrowerName,\n    b.Segment,\n    ROUND(be.total_outstanding, 2) AS total_outstanding\nFROM borrower_exposure AS be\nINNER JOIN dbo.Borrowers AS b\n    ON b.BorrowerID = be.BorrowerID\nWHERE be.total_outstanding > 75000000\nORDER BY be.total_outstanding DESC, b.BorrowerName;"
+    }
+   ],
+   "short": "Borrowers over 75M",
+   "concepts": [
+    "cte",
+    "join",
+    "filter"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R4",
+   "id": "R4.8",
+   "prompt": "Find facilities that were criticized (RatingRank 6 or worse) at some month-end but are back to Pass (RatingRank 5 or better) at 2025-12-31. Return FacilityID, worst_rank (the highest RatingRank they ever had) and current_rating, sorted by FacilityID.",
+   "hint": "CTE 1: worst RatingRank per facility (MAX). CTE 2 or join: the 2025-12-31 snapshot with its rank. Filter worst_rank >= 6 AND current rank <= 5.",
+   "check": "3 facilities, all back to BB.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH worst AS (\n    SELECT\n        s.FacilityID,\n        MAX(rs.RatingRank) AS worst_rank\n    FROM dbo.MonthlySnapshots AS s\n    INNER JOIN dbo.RatingScale AS rs\n        ON rs.RatingCode = s.RatingCode\n    GROUP BY s.FacilityID\n)\nSELECT\n    w.FacilityID,\n    w.worst_rank,\n    s.RatingCode AS current_rating\nFROM worst AS w\nINNER JOIN dbo.MonthlySnapshots AS s\n    ON s.FacilityID = w.FacilityID\n   AND s.SnapshotDate = '2025-12-31'\nINNER JOIN dbo.RatingScale AS rs\n    ON rs.RatingCode = s.RatingCode\nWHERE w.worst_rank >= 6\n  AND rs.RatingRank <= 5\nORDER BY w.FacilityID;"
+    }
+   ],
+   "short": "Recovered credits",
+   "concepts": [
+    "cte",
+    "join",
+    "aggregate"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "R5",
+   "id": "R5.1",
+   "prompt": "Use ROW_NUMBER() to pick each facility's most recent snapshot (whatever its date). Then return RatingCode, the number of facilities whose latest rating is that code, and their total balance on that latest snapshot rounded to 2 decimals, best rating first.",
+   "hint": "ROW_NUMBER() OVER (PARTITION BY FacilityID ORDER BY SnapshotDate DESC) in a CTE; keep rn = 1; then join RatingScale and group.",
+   "check": "195 facilities in total (every facility except the one with no snapshots).",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH ranked AS (\n    SELECT\n        s.FacilityID,\n        s.RatingCode,\n        s.OutstandingBalance,\n        ROW_NUMBER() OVER (PARTITION BY s.FacilityID\n                           ORDER BY s.SnapshotDate DESC) AS rn\n    FROM dbo.MonthlySnapshots AS s\n)\nSELECT\n    r.RatingCode,\n    COUNT(*)                            AS facility_count,\n    ROUND(SUM(r.OutstandingBalance), 2) AS total_balance\nFROM ranked AS r\nINNER JOIN dbo.RatingScale AS rs\n    ON rs.RatingCode = r.RatingCode\nWHERE r.rn = 1\nGROUP BY r.RatingCode, rs.RatingRank\nORDER BY rs.RatingRank;"
+    }
+   ],
+   "short": "Latest row per facility",
+   "concepts": [
+    "window",
+    "rank",
+    "cte"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R5",
+   "id": "R5.2",
+   "prompt": "For facility 1105, show its rating history with the previous month's rating alongside. Return SnapshotDate, RatingCode, prior_rating and OnWatchList (watch when the watch flag switches on relative to the downgrade), oldest first.",
+   "hint": "LAG(RatingCode) OVER (ORDER BY SnapshotDate) with WHERE FacilityID = 1105.",
+   "check": "24 rows; the first prior_rating is NULL. Watch OnWatchList switch on two months before the BBB → BB move in January 2025.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    s.SnapshotDate,\n    s.RatingCode,\n    LAG(s.RatingCode) OVER (PARTITION BY s.FacilityID\n                            ORDER BY s.SnapshotDate) AS prior_rating,\n    s.OnWatchList\nFROM dbo.MonthlySnapshots AS s\nWHERE s.FacilityID = 1105\nORDER BY s.SnapshotDate;"
+    }
+   ],
+   "short": "Prior-month rating",
+   "concepts": [
+    "lag-lead",
+    "window"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R5",
+   "id": "R5.3",
+   "prompt": "Count month-over-month rating moves at facility level. For each calendar year, return the year, the number of downgrades (RatingRank higher than the facility's prior month) and upgrades (lower). Sort by year.",
+   "hint": "CTE with LAG(rs.RatingRank) OVER (PARTITION BY FacilityID ORDER BY SnapshotDate), then SUM(CASE …) grouped by YEAR(SnapshotDate).",
+   "check": "2 rows; downgrades outnumber upgrades in both years.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH moves AS (\n    SELECT\n        s.FacilityID,\n        s.SnapshotDate,\n        rs.RatingRank,\n        LAG(rs.RatingRank) OVER (PARTITION BY s.FacilityID\n                                 ORDER BY s.SnapshotDate) AS prior_rank\n    FROM dbo.MonthlySnapshots AS s\n    INNER JOIN dbo.RatingScale AS rs\n        ON rs.RatingCode = s.RatingCode\n)\nSELECT\n    YEAR(m.SnapshotDate)                                      AS snapshot_year,\n    SUM(CASE WHEN m.RatingRank > m.prior_rank THEN 1 ELSE 0 END) AS downgrades,\n    SUM(CASE WHEN m.RatingRank < m.prior_rank THEN 1 ELSE 0 END) AS upgrades\nFROM moves AS m\nGROUP BY YEAR(m.SnapshotDate)\nORDER BY snapshot_year;"
+    }
+   ],
+   "short": "Upgrades vs downgrades",
+   "concepts": [
+    "lag-lead",
+    "cte",
+    "conditional-agg"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "R5",
+   "id": "R5.4",
+   "prompt": "Find every fallen-angel event: a facility-month where the prior month was investment grade and this month is not. Return FacilityID, BorrowerName, SnapshotDate, prior_rating and RatingCode. Sort by SnapshotDate, then FacilityID.",
+   "hint": "LAG both RatingCode and IsInvestmentGrade in a CTE; filter prior_ig = 1 AND IsInvestmentGrade = 0 outside the CTE.",
+   "check": "19 events (19 facilities at 13 borrowers).",
+   "note": "You cannot write WHERE LAG(...) = 1 directly: WHERE runs before window functions. That is why the LAG lives in a CTE.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH hist AS (\n    SELECT\n        s.FacilityID,\n        s.SnapshotDate,\n        s.RatingCode,\n        rs.IsInvestmentGrade,\n        LAG(s.RatingCode) OVER (PARTITION BY s.FacilityID\n                                ORDER BY s.SnapshotDate) AS prior_rating,\n        LAG(rs.IsInvestmentGrade) OVER (PARTITION BY s.FacilityID\n                                        ORDER BY s.SnapshotDate) AS prior_ig\n    FROM dbo.MonthlySnapshots AS s\n    INNER JOIN dbo.RatingScale AS rs\n        ON rs.RatingCode = s.RatingCode\n)\nSELECT\n    h.FacilityID,\n    b.BorrowerName,\n    h.SnapshotDate,\n    h.prior_rating,\n    h.RatingCode\nFROM hist AS h\nINNER JOIN dbo.Facilities AS f\n    ON f.FacilityID = h.FacilityID\nINNER JOIN dbo.Borrowers AS b\n    ON b.BorrowerID = f.BorrowerID\nWHERE h.prior_ig = 1\n  AND h.IsInvestmentGrade = 0\nORDER BY h.SnapshotDate, h.FacilityID;"
+    }
+   ],
+   "short": "Fallen angels",
+   "concepts": [
+    "lag-lead",
+    "cte",
+    "join"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "R5",
+   "id": "R5.5",
+   "prompt": "At 2025-12-31, rank borrowers by total outstanding within their Segment and keep the top 3 per segment. Return Segment, BorrowerName, total outstanding rounded to 2 decimals and exposure_rank (1 = largest). Sort by Segment, then rank.",
+   "hint": "CTE: borrower totals. Then RANK() OVER (PARTITION BY Segment ORDER BY total DESC) in a second step, filter rank <= 3.",
+   "check": "9 rows, 3 per segment.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH borrower_total AS (\n    SELECT\n        b.Segment,\n        b.BorrowerName,\n        SUM(s.OutstandingBalance) AS total_outstanding\n    FROM dbo.Borrowers AS b\n    INNER JOIN dbo.Facilities AS f\n        ON f.BorrowerID = b.BorrowerID\n    INNER JOIN dbo.MonthlySnapshots AS s\n        ON s.FacilityID = f.FacilityID\n    WHERE s.SnapshotDate = '2025-12-31'\n    GROUP BY b.Segment, b.BorrowerID, b.BorrowerName\n),\nranked AS (\n    SELECT\n        bt.Segment,\n        bt.BorrowerName,\n        bt.total_outstanding,\n        RANK() OVER (PARTITION BY bt.Segment\n                     ORDER BY bt.total_outstanding DESC) AS exposure_rank\n    FROM borrower_total AS bt\n)\nSELECT\n    r.Segment,\n    r.BorrowerName,\n    ROUND(r.total_outstanding, 2) AS total_outstanding,\n    r.exposure_rank\nFROM ranked AS r\nWHERE r.exposure_rank <= 3\nORDER BY r.Segment, r.exposure_rank;"
+    }
+   ],
+   "short": "Top 3 per segment",
+   "concepts": [
+    "rank",
+    "window",
+    "cte"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "R5",
+   "id": "R5.6",
+   "prompt": "By origination year, return the year, the number of facilities originated, their total commitment, and a running total of commitment from the earliest year onward. Sort by year.",
+   "hint": "Group by YEAR(OriginationDate), then SUM(SUM(CommitmentAmount)) OVER (ORDER BY year), or do the grouping in a CTE first.",
+   "check": "9 rows (2018 to 2026); the last running total equals total commitment from R1.1.",
+   "note": "Tableau analogy: a Running Total quick table calc along Year. Spelling out ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW avoids surprises when the ORDER BY has ties.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH by_year AS (\n    SELECT\n        YEAR(f.OriginationDate) AS orig_year,\n        COUNT(*)                AS facility_count,\n        SUM(f.CommitmentAmount) AS total_commitment\n    FROM dbo.Facilities AS f\n    GROUP BY YEAR(f.OriginationDate)\n)\nSELECT\n    y.orig_year,\n    y.facility_count,\n    y.total_commitment,\n    SUM(y.total_commitment) OVER (ORDER BY y.orig_year\n                                  ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_commitment\nFROM by_year AS y\nORDER BY y.orig_year;"
+    },
+    {
+     "label": "Window over an aggregate",
+     "tsql": "SELECT\n    YEAR(f.OriginationDate) AS orig_year,\n    COUNT(*)                AS facility_count,\n    SUM(f.CommitmentAmount) AS total_commitment,\n    SUM(SUM(f.CommitmentAmount)) OVER (ORDER BY YEAR(f.OriginationDate)) AS running_commitment\nFROM dbo.Facilities AS f\nGROUP BY YEAR(f.OriginationDate)\nORDER BY orig_year;"
+    }
+   ],
+   "short": "Running commitments",
+   "concepts": [
+    "running-total",
+    "window",
+    "cte"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R5",
+   "id": "R5.7",
+   "prompt": "At 2025-12-31, return Industry, total outstanding rounded to 2 decimals, and the industry's percent of all 2025-12-31 outstanding rounded to 2 decimals, using a window function (no subquery). Sort by share, largest first.",
+   "hint": "100.0 * SUM(x) / SUM(SUM(x)) OVER () — the empty OVER () means \"all rows of the result\".",
+   "check": "10 industries; Real Estate is the largest.",
+   "note": "Tableau analogy: Percent of Total table calc, or SUM([x]) / {FIXED : SUM([x])}.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    b.Industry,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding,\n    ROUND(100.0 * SUM(s.OutstandingBalance)\n          / SUM(SUM(s.OutstandingBalance)) OVER (), 2) AS pct_of_total\nFROM dbo.Borrowers AS b\nINNER JOIN dbo.Facilities AS f\n    ON f.BorrowerID = b.BorrowerID\nINNER JOIN dbo.MonthlySnapshots AS s\n    ON s.FacilityID = f.FacilityID\nWHERE s.SnapshotDate = '2025-12-31'\nGROUP BY b.Industry\nORDER BY pct_of_total DESC;"
+    }
+   ],
+   "short": "Industry share",
+   "concepts": [
+    "window",
+    "safe-divide",
+    "join"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R5",
+   "id": "R5.8",
+   "prompt": "For Revolver facilities, find the 10 largest month-over-month increases in OutstandingBalance during 2025 (the prior month may be December 2024). Return FacilityID, SnapshotDate, prior_balance, OutstandingBalance and increase, all money rounded to 2 decimals. Sort by increase descending, then FacilityID.",
+   "hint": "LAG(OutstandingBalance) per facility in a CTE over all months; filter to 2025 and Revolver outside; TOP 10.",
+   "check": "10 rows; the largest single draw is about 11.35 million (facility 1039, March 2025).",
+   "note": "Filtering to 2025 inside the CTE would make January 2025 lose its prior month: filter after the LAG.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH bal AS (\n    SELECT\n        s.FacilityID,\n        s.SnapshotDate,\n        s.OutstandingBalance,\n        LAG(s.OutstandingBalance) OVER (PARTITION BY s.FacilityID\n                                        ORDER BY s.SnapshotDate) AS prior_balance\n    FROM dbo.MonthlySnapshots AS s\n)\nSELECT TOP 10\n    b.FacilityID,\n    b.SnapshotDate,\n    ROUND(b.prior_balance, 2)                        AS prior_balance,\n    ROUND(b.OutstandingBalance, 2)                   AS OutstandingBalance,\n    ROUND(b.OutstandingBalance - b.prior_balance, 2) AS increase\nFROM bal AS b\nINNER JOIN dbo.Facilities AS f\n    ON f.FacilityID = b.FacilityID\nWHERE f.FacilityType = 'Revolver'\n  AND b.SnapshotDate >= '2025-01-01'\nORDER BY increase DESC, b.FacilityID;"
+    }
+   ],
+   "short": "Biggest revolver draws",
+   "concepts": [
+    "lag-lead",
+    "cte",
+    "filter"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "R6",
+   "id": "R6.1",
+   "prompt": "Return one row per month-end: SnapshotDate, the number of facilities reported, and total outstanding rounded to 2 decimals, oldest first.",
+   "hint": "GROUP BY SnapshotDate.",
+   "check": "24 rows; the book shrinks from about 2.83 billion to 2.26 billion.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    s.SnapshotDate,\n    COUNT(*)                            AS facility_count,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding\nFROM dbo.MonthlySnapshots AS s\nGROUP BY s.SnapshotDate\nORDER BY s.SnapshotDate;"
+    }
+   ],
+   "short": "Month-end trend",
+   "concepts": [
+    "month-end",
+    "group-by"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "R6",
+   "id": "R6.2",
+   "prompt": "For each month-end return SnapshotDate, total outstanding, prior month total, change, and percent change. Round money and percent to 2 decimals. Oldest first.",
+   "hint": "Total per month in a CTE, then LAG(total) OVER (ORDER BY SnapshotDate).",
+   "check": "24 rows; the first row has NULL prior, change and percent.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH monthly AS (\n    SELECT\n        s.SnapshotDate,\n        SUM(s.OutstandingBalance) AS total_outstanding\n    FROM dbo.MonthlySnapshots AS s\n    GROUP BY s.SnapshotDate\n),\nwith_prior AS (\n    SELECT\n        m.SnapshotDate,\n        m.total_outstanding,\n        LAG(m.total_outstanding) OVER (ORDER BY m.SnapshotDate) AS prior_total\n    FROM monthly AS m\n)\nSELECT\n    w.SnapshotDate,\n    ROUND(w.total_outstanding, 2)                 AS total_outstanding,\n    ROUND(w.prior_total, 2)                       AS prior_total,\n    ROUND(w.total_outstanding - w.prior_total, 2) AS mom_change,\n    ROUND(100.0 * (w.total_outstanding - w.prior_total) / NULLIF(w.prior_total, 0), 2) AS mom_pct\nFROM with_prior AS w\nORDER BY w.SnapshotDate;"
+    }
+   ],
+   "short": "Month-over-month change",
+   "concepts": [
+    "month-end",
+    "lag-lead",
+    "cte",
+    "safe-divide"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R6",
+   "id": "R6.3",
+   "prompt": "For facilities on the book at 2025-12-31, list those maturing 180 days or fewer after that date. Return FacilityID, BorrowerName, MaturityDate, days_to_maturity and OutstandingBalance, soonest first (tie-break FacilityID).",
+   "hint": "Start from the 2025-12-31 snapshots, join to Facilities for the maturity date, and use DATEDIFF in days.",
+   "check": "18 facilities; the soonest matures 2026-01-03 (3 days out).",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    f.FacilityID,\n    b.BorrowerName,\n    f.MaturityDate,\n    DATEDIFF(day, s.SnapshotDate, f.MaturityDate) AS days_to_maturity,\n    s.OutstandingBalance\nFROM dbo.MonthlySnapshots AS s\nINNER JOIN dbo.Facilities AS f\n    ON f.FacilityID = s.FacilityID\nINNER JOIN dbo.Borrowers AS b\n    ON b.BorrowerID = f.BorrowerID\nWHERE s.SnapshotDate = '2025-12-31'\n  AND DATEDIFF(day, s.SnapshotDate, f.MaturityDate) <= 180\nORDER BY days_to_maturity, f.FacilityID;"
+    }
+   ],
+   "short": "Maturing in 180 days",
+   "concepts": [
+    "dates",
+    "join",
+    "filter"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R6",
+   "id": "R6.4",
+   "prompt": "For facilities originated in 2024 or 2025, return orig_year, orig_quarter (1–4), the number of facilities and total commitment. Sort by year, then quarter.",
+   "hint": "Quarter = (MONTH(d) + 2) / 3; integer division truncates, as in SQL Server. Group by both expressions.",
+   "check": "8 rows; 2025 Q3 has the most new commitment (227.5 million).",
+   "note": "MONTH() returns a whole number, so (MONTH(d) + 2) / 3 truncates to the quarter, just like in SQL Server. SQL Server also has DATEPART(quarter, d), which this practice engine does not support.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    YEAR(f.OriginationDate)              AS orig_year,\n    (MONTH(f.OriginationDate) + 2) / 3       AS orig_quarter,\n    COUNT(*)                             AS facility_count,\n    SUM(f.CommitmentAmount)              AS total_commitment\nFROM dbo.Facilities AS f\nWHERE f.OriginationDate >= '2024-01-01'\n  AND f.OriginationDate < '2026-01-01'\nGROUP BY YEAR(f.OriginationDate), (MONTH(f.OriginationDate) + 2) / 3\nORDER BY orig_year, orig_quarter;"
+    }
+   ],
+   "short": "Originations by quarter",
+   "concepts": [
+    "dates",
+    "group-by"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R6",
+   "id": "R6.5",
+   "prompt": "For facilities originated in 2025, return FacilityID, OriginationDate, EOMONTH(OriginationDate) as orig_month_end, and the facility's first SnapshotDate. Sort by FacilityID.",
+   "hint": "MIN(s.SnapshotDate) grouped by facility; EOMONTH on the origination date.",
+   "check": "22 facilities; orig_month_end equals first_snapshot on every row.",
+   "note": "This is a reconciliation check: the first month-end a loan is reported should be the month-end of its booking date. The facility originating 2026-01-15 has no snapshots and is not in 2025, so it does not appear.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    f.FacilityID,\n    f.OriginationDate,\n    EOMONTH(f.OriginationDate) AS orig_month_end,\n    MIN(s.SnapshotDate)        AS first_snapshot\nFROM dbo.Facilities AS f\nINNER JOIN dbo.MonthlySnapshots AS s\n    ON s.FacilityID = f.FacilityID\nWHERE YEAR(f.OriginationDate) = 2025\nGROUP BY f.FacilityID, f.OriginationDate\nORDER BY f.FacilityID;"
+    }
+   ],
+   "short": "First snapshot = EOMONTH",
+   "concepts": [
+    "month-end",
+    "dates",
+    "data-quality"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R6",
+   "id": "R6.6",
+   "prompt": "For each default, return FacilityID, DefaultDate, the month-end of the default (EOMONTH), months_on_book (DATEDIFF in months from OriginationDate to DefaultDate), and loss_pct = 100 × (ExposureAtDefault − RecoveryAmount) / ExposureAtDefault rounded to 2 decimals. Sort by DefaultDate.",
+   "hint": "Join Defaults to Facilities for OriginationDate.",
+   "check": "4 rows; the first default is 2024-10-23.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    d.FacilityID,\n    d.DefaultDate,\n    EOMONTH(d.DefaultDate)                           AS default_month_end,\n    DATEDIFF(month, f.OriginationDate, d.DefaultDate) AS months_on_book,\n    ROUND(100.0 * (d.ExposureAtDefault - d.RecoveryAmount)\n          / NULLIF(d.ExposureAtDefault, 0), 2)      AS loss_pct\nFROM dbo.Defaults AS d\nINNER JOIN dbo.Facilities AS f\n    ON f.FacilityID = d.FacilityID\nORDER BY d.DefaultDate;"
+    }
+   ],
+   "short": "Default timing",
+   "concepts": [
+    "dates",
+    "month-end",
+    "safe-divide"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "R6",
+   "id": "R6.7",
+   "prompt": "For each Segment return Segment, outstanding at 2024-12-31, outstanding at 2025-12-31, and the change, all rounded to 2 decimals. Sort by Segment.",
+   "hint": "Filter both dates with IN, then SUM(CASE WHEN s.SnapshotDate = '2024-12-31' THEN … ELSE 0 END).",
+   "check": "3 rows; every segment shrank.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    b.Segment,\n    ROUND(SUM(CASE WHEN s.SnapshotDate = '2024-12-31' THEN s.OutstandingBalance ELSE 0 END), 2) AS outstanding_2024,\n    ROUND(SUM(CASE WHEN s.SnapshotDate = '2025-12-31' THEN s.OutstandingBalance ELSE 0 END), 2) AS outstanding_2025,\n    ROUND(SUM(CASE WHEN s.SnapshotDate = '2025-12-31' THEN s.OutstandingBalance ELSE 0 END)\n        - SUM(CASE WHEN s.SnapshotDate = '2024-12-31' THEN s.OutstandingBalance ELSE 0 END), 2) AS change\nFROM dbo.Borrowers AS b\nINNER JOIN dbo.Facilities AS f\n    ON f.BorrowerID = b.BorrowerID\nINNER JOIN dbo.MonthlySnapshots AS s\n    ON s.FacilityID = f.FacilityID\nWHERE s.SnapshotDate IN ('2024-12-31', '2025-12-31')\nGROUP BY b.Segment\nORDER BY b.Segment;"
+    }
+   ],
+   "short": "Dec 2024 vs Dec 2025",
+   "concepts": [
+    "conditional-agg",
+    "month-end",
+    "join"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "R6",
+   "id": "R6.8",
+   "prompt": "For each 2025 month-end return SnapshotDate, total outstanding, total outstanding at the same month-end one year earlier, and the year-over-year change, all rounded to 2 decimals. Oldest first.",
+   "hint": "Monthly totals in a CTE, then join the CTE to itself ON prior.SnapshotDate = EOMONTH(DATEADD(month, -12, cur.SnapshotDate)).",
+   "check": "12 rows. February must match 2024-02-29: without EOMONTH, DATEADD lands on 2024-02-28 and February drops out.",
+   "note": "LAG(x, 12) works only because there is exactly one row per month with no gaps; the EOMONTH/DATEADD join is safer when months can be missing.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH monthly AS (\n    SELECT\n        s.SnapshotDate,\n        SUM(s.OutstandingBalance) AS total_outstanding\n    FROM dbo.MonthlySnapshots AS s\n    GROUP BY s.SnapshotDate\n)\nSELECT\n    cur.SnapshotDate,\n    ROUND(cur.total_outstanding, 2)                       AS total_outstanding,\n    ROUND(py.total_outstanding, 2)                        AS prior_year_outstanding,\n    ROUND(cur.total_outstanding - py.total_outstanding, 2) AS yoy_change\nFROM monthly AS cur\nINNER JOIN monthly AS py\n    ON py.SnapshotDate = EOMONTH(DATEADD(month, -12, cur.SnapshotDate))\nWHERE YEAR(cur.SnapshotDate) = 2025\nORDER BY cur.SnapshotDate;"
+    },
+    {
+     "label": "LAG 12 version",
+     "tsql": "WITH monthly AS (\n    SELECT\n        s.SnapshotDate,\n        SUM(s.OutstandingBalance) AS total_outstanding\n    FROM dbo.MonthlySnapshots AS s\n    GROUP BY s.SnapshotDate\n),\nlagged AS (\n    SELECT\n        m.SnapshotDate,\n        m.total_outstanding,\n        LAG(m.total_outstanding, 12) OVER (ORDER BY m.SnapshotDate) AS prior_year_outstanding\n    FROM monthly AS m\n)\nSELECT\n    l.SnapshotDate,\n    ROUND(l.total_outstanding, 2)                            AS total_outstanding,\n    ROUND(l.prior_year_outstanding, 2)                       AS prior_year_outstanding,\n    ROUND(l.total_outstanding - l.prior_year_outstanding, 2) AS yoy_change\nFROM lagged AS l\nWHERE YEAR(l.SnapshotDate) = 2025\nORDER BY l.SnapshotDate;"
+    }
+   ],
+   "short": "Same month last year",
+   "concepts": [
+    "month-end",
+    "dates",
+    "cte",
+    "lag-lead"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "R7",
+   "id": "R7.1",
+   "prompt": "Build a rating migration matrix from 2024-12-31 to 2025-12-31 for facilities reported on both dates, in long form. Return rating_2024, rating_2025 and facility_count. Sort by the 2024 rank, then the 2025 rank.",
+   "hint": "Self-join snapshots on FacilityID (one alias per date), join RatingScale twice, group by both codes and both ranks.",
+   "check": "18 rows covering 115 facilities; 85 of them kept the same rating (the diagonal).",
+   "note": "In Tableau you would put rating_2024 on Rows and rating_2025 on Columns. SQL Server can pivot with SUM(CASE …) per column; the long form is what you would feed Tableau.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    s24.RatingCode AS rating_2024,\n    s25.RatingCode AS rating_2025,\n    COUNT(*)       AS facility_count\nFROM dbo.MonthlySnapshots AS s24\nINNER JOIN dbo.MonthlySnapshots AS s25\n    ON s25.FacilityID = s24.FacilityID\n   AND s25.SnapshotDate = '2025-12-31'\nINNER JOIN dbo.RatingScale AS r24\n    ON r24.RatingCode = s24.RatingCode\nINNER JOIN dbo.RatingScale AS r25\n    ON r25.RatingCode = s25.RatingCode\nWHERE s24.SnapshotDate = '2024-12-31'\nGROUP BY s24.RatingCode, r24.RatingRank, s25.RatingCode, r25.RatingRank\nORDER BY r24.RatingRank, r25.RatingRank;"
+    }
+   ],
+   "short": "Migration matrix",
+   "concepts": [
+    "join",
+    "group-by",
+    "month-end"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "R7",
+   "id": "R7.2",
+   "prompt": "For each 2025 month-end return SnapshotDate, total outstanding, criticized outstanding (Special Mention or worse), classified outstanding (Substandard or worse) and percent criticized. Round all to 2 decimals. Oldest first.",
+   "hint": "Join RatingScale and use SUM(CASE WHEN rs.RegulatoryClass IN (...) …) for each bucket.",
+   "check": "12 rows; percent criticized climbs from about 12.1% in January to about 17.5% in June.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    s.SnapshotDate,\n    ROUND(SUM(s.OutstandingBalance), 2) AS total_outstanding,\n    ROUND(SUM(CASE WHEN rs.RegulatoryClass <> 'Pass' THEN s.OutstandingBalance ELSE 0 END), 2) AS criticized_outstanding,\n    ROUND(SUM(CASE WHEN rs.RegulatoryClass IN ('Substandard', 'Doubtful') THEN s.OutstandingBalance ELSE 0 END), 2) AS classified_outstanding,\n    ROUND(100.0 * SUM(CASE WHEN rs.RegulatoryClass <> 'Pass' THEN s.OutstandingBalance ELSE 0 END)\n          / NULLIF(SUM(s.OutstandingBalance), 0), 2) AS pct_criticized\nFROM dbo.MonthlySnapshots AS s\nINNER JOIN dbo.RatingScale AS rs\n    ON rs.RatingCode = s.RatingCode\nWHERE s.SnapshotDate >= '2025-01-01'\nGROUP BY s.SnapshotDate\nORDER BY s.SnapshotDate;"
+    }
+   ],
+   "short": "Criticized trend 2025",
+   "concepts": [
+    "conditional-agg",
+    "safe-divide",
+    "month-end"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "R7",
+   "id": "R7.3",
+   "prompt": "Does the watch list predict downgrades? For every snapshot row that has a snapshot three months later for the same facility (use LEAD(…, 3)), excluding rows already rated D, compare RatingRank now with RatingRank three snapshots later. Return OnWatchList, the number of facility-months, the number whose RatingRank three snapshots later is higher (worse) than now, and percent downgraded rounded to 2 decimals. Sort by OnWatchList.",
+   "hint": "CTE with LEAD(rs.RatingRank, 3) OVER (PARTITION BY FacilityID ORDER BY SnapshotDate); outside, WHERE future_rank IS NOT NULL AND RatingCode <> 'D'; then conditional aggregation by OnWatchList.",
+   "check": "2 rows; flagged facility-months are downgraded far more often (about 28.6% vs 2.4%).",
+   "note": "This is the same logic as an early-warning backtest: hit rate of the flag versus the base rate. Rows near the end of the window (or near maturity) have no snapshot three months ahead and are excluded.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH fwd AS (\n    SELECT\n        s.FacilityID,\n        s.SnapshotDate,\n        s.OnWatchList,\n        s.RatingCode,\n        rs.RatingRank,\n        LEAD(rs.RatingRank, 3) OVER (PARTITION BY s.FacilityID\n                                     ORDER BY s.SnapshotDate) AS future_rank\n    FROM dbo.MonthlySnapshots AS s\n    INNER JOIN dbo.RatingScale AS rs\n        ON rs.RatingCode = s.RatingCode\n)\nSELECT\n    w.OnWatchList,\n    COUNT(*) AS facility_months,\n    SUM(CASE WHEN w.future_rank > w.RatingRank THEN 1 ELSE 0 END) AS downgraded_3m,\n    ROUND(100.0 * SUM(CASE WHEN w.future_rank > w.RatingRank THEN 1 ELSE 0 END)\n          / NULLIF(COUNT(*), 0), 2) AS pct_downgraded\nFROM fwd AS w\nWHERE w.future_rank IS NOT NULL\n  AND w.RatingCode <> 'D'\nGROUP BY w.OnWatchList\nORDER BY w.OnWatchList;"
+    }
+   ],
+   "short": "Watch list backtest",
+   "concepts": [
+    "lag-lead",
+    "cte",
+    "conditional-agg",
+    "safe-divide"
+   ],
+   "difficulty": 5
+  },
+  {
+   "lesson": "R7",
+   "id": "R7.4",
+   "prompt": "For each defaulted facility return BorrowerName, FacilityID, DefaultDate, ExposureAtDefault, RecoveryAmount, the first month-end the facility was on the watch list (first_watch), and months_of_warning = months from first_watch to the default month-end. Sort by DefaultDate.",
+   "hint": "Correlated subquery (or CTE) for MIN(SnapshotDate) WHERE OnWatchList = 1; DATEDIFF(month, first_watch, EOMONTH(DefaultDate)).",
+   "check": "4 rows; every default was on the watch list 6 to 8 months before the default month-end.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH first_watch AS (\n    SELECT\n        s.FacilityID,\n        MIN(s.SnapshotDate) AS first_watch\n    FROM dbo.MonthlySnapshots AS s\n    WHERE s.OnWatchList = 1\n    GROUP BY s.FacilityID\n)\nSELECT\n    b.BorrowerName,\n    d.FacilityID,\n    d.DefaultDate,\n    d.ExposureAtDefault,\n    d.RecoveryAmount,\n    fw.first_watch,\n    DATEDIFF(month, fw.first_watch, EOMONTH(d.DefaultDate)) AS months_of_warning\nFROM dbo.Defaults AS d\nINNER JOIN dbo.Facilities AS f\n    ON f.FacilityID = d.FacilityID\nINNER JOIN dbo.Borrowers AS b\n    ON b.BorrowerID = f.BorrowerID\nLEFT JOIN first_watch AS fw\n    ON fw.FacilityID = d.FacilityID\nORDER BY d.DefaultDate, d.FacilityID;"
+    }
+   ],
+   "short": "Default post-mortem",
+   "concepts": [
+    "cte",
+    "dates",
+    "month-end",
+    "join"
+   ],
+   "difficulty": 5
+  },
+  {
+   "lesson": "R7",
+   "id": "R7.5",
+   "prompt": "Which borrowers were investment grade at 2024-12-31 and below investment grade at 2025-12-31? Return BorrowerName, Segment, rating_2024, rating_2025 and total 2025-12-31 outstanding rounded to 2 decimals. Sort by outstanding, largest first.",
+   "hint": "Self-join snapshots (2024 and 2025 aliases) through Facilities, join RatingScale twice, filter IG = 1 then IG = 0, group by borrower and the two ratings.",
+   "check": "8 borrowers; two fell all the way to CCC.",
+   "note": "Year-end to year-end comparisons miss facilities that fell and recovered within the year, or that exited before year-end. R5.4 (month by month) catches every event.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    b.BorrowerName,\n    b.Segment,\n    s24.RatingCode                        AS rating_2024,\n    s25.RatingCode                        AS rating_2025,\n    ROUND(SUM(s25.OutstandingBalance), 2) AS outstanding_2025\nFROM dbo.Borrowers AS b\nINNER JOIN dbo.Facilities AS f\n    ON f.BorrowerID = b.BorrowerID\nINNER JOIN dbo.MonthlySnapshots AS s24\n    ON s24.FacilityID = f.FacilityID\n   AND s24.SnapshotDate = '2024-12-31'\nINNER JOIN dbo.MonthlySnapshots AS s25\n    ON s25.FacilityID = f.FacilityID\n   AND s25.SnapshotDate = '2025-12-31'\nINNER JOIN dbo.RatingScale AS r24\n    ON r24.RatingCode = s24.RatingCode\nINNER JOIN dbo.RatingScale AS r25\n    ON r25.RatingCode = s25.RatingCode\nWHERE r24.IsInvestmentGrade = 1\n  AND r25.IsInvestmentGrade = 0\nGROUP BY b.BorrowerID, b.BorrowerName, b.Segment, s24.RatingCode, s25.RatingCode\nORDER BY outstanding_2025 DESC, b.BorrowerName;"
+    }
+   ],
+   "short": "Fallen-angel borrowers",
+   "concepts": [
+    "join",
+    "month-end",
+    "group-by"
+   ],
+   "difficulty": 5
+  }
+ ]
+}
