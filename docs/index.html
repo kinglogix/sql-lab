@@ -4857,17 +4857,27 @@ function dueList(){
 function nextDueDay(){ const t = today(); const f = Object.entries(review).filter(([id, r]) => r.nextDue > t && wuItem(id)).map(([, r]) => r.nextDue).sort(); return f[0] || null; }
 let wu = null;   // active warm-up: {ids, i, res:[]}  res: 'pass'|'skip'|undefined. A quick session ("I have 5 minutes") is a warm-up with wu.qs = {kinds:[], t0}
 const wuKind = () => wu && wu.qs ? wu.qs.kinds[wu.i] : 'review';   // 'review' (due, from memory) | 'recall' (solved before, from memory, schedule untouched) | 'new' (normal question)
-const wuBlank = () => !!wu && wuKind() !== 'new';                   // blank editor, solution locked until Check, nothing saved as a draft
+const wuBlank = () => !!wu && wuKind() !== 'new';                   // from-memory drafts stay separate from regular practice
 const wuLabel = last => wu && wu.qs ? (last ? 'Finish' : 'Next →') : (last ? 'Finish warm-up' : 'Next warm-up →');
 function startWarmup(){
   const ids = dueList().slice(0, 5); if (!ids.length) { renderHome(); return; }
   beginWarmup(ids);
 }
 function beginWarmup(ids){
+  if (wu && wu.qs) { placeSave(true); clearQuickRoute(); }
   wu = {ids, i:0, res:[], peek:[], checked:[]}; go('practice'); openWu();
   if (phone()) requestAnimationFrame(() => { $('#main').scrollTop = 0; });
 }
-function openWu(){ const id = wu.ids[wu.i]; if (lcard(id)) { learnWu(id); } else { learnWuHide(); openEx(id, {wu:true, blank: wuBlank()}); } renderWuStrip(); }
+function openWu(){
+  const id = wu.ids[wu.i];
+  if (lcard(id)) {
+    learnWu(id);
+    if (wu.qs) {
+      const ed = quickEditor(); if (ed) ed.on('change', () => placeSave());
+    }
+  } else openEx(id, {wu:true, blank: wuBlank()});
+  renderWuStrip();
+}
 function renderWuStrip(){
   const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu;
   const ce = exById(curId); $('#similarBtn').hidden = !sample || !!wu || !ce || isConcept(ce); syncSolLock(); const wasAttend = skyS.mode === 'attend'; skySync(); if (wu && !wasAttend && skyS.mode === 'attend') skyBubble(skyLine(wu.qs ? 'qs' : 'wu')); if (!wu) return; s.textContent = '';
@@ -4876,13 +4886,29 @@ function renderWuStrip(){
   s.append(el('span',{}, el('b',{id: q ? 'qsPos' : null,text: q ? `${wu.i+1} of ${wu.ids.length}` : `Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub wsub',text: q ? (k === 'new' ? ' · a new one' : ' · from memory') : ' · from memory'})), dots,
     el('button',{class:'btn',id:'wuSkip',text:'Skip',onclick:()=>wuNext('skip')}), el('button',{class:'btn ghost',id:'wuExit',text: q ? 'Stop' : 'Exit',onclick:()=>endWarmup(true)}));
 }
-function wuPass(){ if (!wu) return null; const id = wu.ids[wu.i]; if (wu.res[wu.i] === 'pass') return review[id]; wu.res[wu.i] = 'pass'; const k = wuKind(); const r = k === 'review' ? recordReview(id) : review[id]; renderWuStrip(); return r; }
-function wuNext(why){ if (!wu) return; if (!wu.res[wu.i]) wu.res[wu.i] = why || 'skip'; if (wu.i + 1 < wu.ids.length) { wu.i++; openWu(); } else endWarmup(); }
-function endWarmupQuiet(){ wu = null; learnWuHide(); renderWuStrip(); }
+function wuPass(){
+  if (!wu) return null;
+  const id = wu.ids[wu.i]; if (wu.res[wu.i] === 'pass') return review[id];
+  wu.res[wu.i] = 'pass';
+  const r = wuKind() === 'review' && (!wu.qs || !review[id] || review[id].nextDue <= today()) ? recordReview(id) : review[id];
+  if (wu.qs) placeSave(true);
+  renderWuStrip(); return r;
+}
+function wuNext(why){
+  if (!wu) return;
+  if (wu.qs) saveDraft();
+  if (!wu.res[wu.i]) wu.res[wu.i] = why || 'skip';
+  if (wu.i + 1 < wu.ids.length) { wu.i++; openWu(); if (wu.qs) placeSave(true); } else endWarmup();
+}
+function endWarmupQuiet(){
+  if (wu && wu.qs) { placeSave(true); clearQuickRoute(); }
+  wu = null; learnWuHide(); renderWuStrip();
+}
 function endWarmup(early){
+  if (wu && wu.qs) { saveDraft(); updateQuickTime(); }
   const w = wu; wu = null; learnWuHide(); renderWuStrip(); if (!w) return;
   const e = exById(curId); if (e) { setSQL(drafts[e.id] != null ? drafts[e.id] : starter(e)); updateDoneBtn(e); }
-  if (w.qs) return endQuick(w, early);
+  if (w.qs) { clearQuickPlace(); return endQuick(w, early); }
   const passed = w.res.filter(x => x==='pass').length, seen = w.res.filter(Boolean).length;
   const m = $('#modal'); m.textContent = ''; m.hidden = false;
   const sh = el('div',{class:'sheet',role:'dialog','aria-label':'Warm-up summary'});
@@ -4925,8 +4951,20 @@ function quickPlan(){
 function startQuick(){
   const items = quickPlan(); if (!items.length) { renderHome(); return; }
   closeModalQuiet();
-  wu = {ids: items.map(x => x.id), i:0, res:[], peek:[], checked:[], qs:{kinds: items.map(x => x.k), t0: Date.now()}}; go('practice'); openWu();
+  wu = {ids: items.map(x => x.id), i:0, res:[], peek:[], checked:[], qs:{kinds: items.map(x => x.k), t0:Date.now(), elapsed:0}};
+  openWu(); go('practice');
   if (phone()) requestAnimationFrame(() => { $('#main').scrollTop = 0; });
+}
+function resumeQuick(){
+  if (wu && wu.qs) { go('practice'); return; }
+  if (!quickPending || !validQuick(quickPending)) { clearQuickPlace(); renderHome(); return; }
+  const {session, draft} = quickPending;
+  wu = session; openWu(); restoreQuickDraft(draft); go('practice');
+  if (wu.res[wu.i] !== 'pass') return;
+  if (lcard(wu.ids[wu.i])) {
+    const next = el('button',{class:'btn primary',id:'lwuNext',text:wuLabel(wu.i + 1 === wu.ids.length),onclick:() => wuNext()});
+    $('#lwuCheck').replaceWith(next);
+  } else wuStatus(review[wu.ids[wu.i]], wuKind() === 'new' ? 'Correct.' : 'Correct from memory.');
 }
 function closeModalQuiet(){ const m = $('#modal'); if (qsSky) { try { qsSky.destroy(); } catch (x) {} qsSky = null; } m.hidden = true; }
 let qsSky = null;
@@ -4938,9 +4976,10 @@ function qsCardText(items){
 function qsHomeCard(){
   const sec = el('section',{class:'hcard qs5','aria-label':'I have 5 minutes',id:'qs5'});
   const ico = el('span',{class:'qsico','aria-hidden':'true'}); ico.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.4l2.8 1.8M9.5 3.5h5"/></svg>';
-  if (wu && wu.qs) {
-    sec.append(el('div',{class:'qsrow'}, ico, el('div',{class:'qstxt'}, el('h2',{class:'qstitle',text:'Your 5 minutes'}), el('p',{class:'tsub',text:`${wu.res.filter(x => x === 'pass').length} done so far, ${wu.ids.length} in this set.`})),
-      el('button',{class:'btn primary',id:'qsBtn',text:`Resume (${wu.i+1} of ${wu.ids.length})`,onclick:() => go('practice')})));
+  const w = wu && wu.qs ? wu : quickPending && validQuick(quickPending) ? quickPending.session : null;
+  if (w) {
+    sec.append(el('div',{class:'qsrow'}, ico, el('div',{class:'qstxt'}, el('h2',{class:'qstitle',text:'Your 5 minutes'}), el('p',{class:'tsub',text:`${w.res.filter(x => x === 'pass').length} done so far, ${w.ids.length} in this set.`})),
+      el('button',{class:'btn primary',id:'qsBtn',text:`Resume (${w.i+1} of ${w.ids.length})`,onclick:resumeQuick})));
     return sec;
   }
   const items = quickPlan(); if (!items.length) return null;
@@ -4949,7 +4988,7 @@ function qsHomeCard(){
   return sec;
 }
 function endQuick(w, early){
-  const done = w.res.filter(x => x === 'pass').length, mins = Math.max(1, Math.round((Date.now() - w.qs.t0) / 60000));
+  const done = w.res.filter(x => x === 'pass').length, mins = Math.max(1, Math.round(w.qs.elapsed / 60000));
   const m = $('#modal'); m.textContent = ''; m.hidden = false;
   const sh = el('div',{class:'sheet qsdone',role:'dialog','aria-label':'Session done'});
   const box = el('div',{class:'qssky','aria-hidden':'true'}), spot = el('div',{class:'spot'}); box.append(spot); sh.append(box);
@@ -5105,7 +5144,7 @@ function solUnlocked(e){
   return !!(checked[e.id] || peeks[e.id] || progress[e.id]==='done');
 }
 function syncSolLock(){ const t = $('#solTab'), lk = !solUnlocked(exById(curId)); t.classList.toggle('locked', lk); t.setAttribute('aria-label', lk ? 'Solution (locked until you press Check)' : 'Solution'); t.title = lk ? 'Unlocks after your first Check' : ''; }
-function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (wu) wu.peek[wu.i] = true; syncSolLock(); setPane('solution'); }
+function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (wu) wu.peek[wu.i] = true; if (wu && wu.qs) placeSave(true); syncSolLock(); setPane('solution'); }
 const plural = (n, w) => `${n.toLocaleString()} ${w}${n===1?'':'s'}`;
 function expMeta(e){ if (!e || isConcept(e)) return null; const ok = expected(e).filter(r => !r.error); const x = ok.find(r => r.columns.length); return x ? {rows:x.rows.length, cols:x.columns.length} : ok.length ? {rows:0, cols:0} : null; }
 // "What's different" after a failed Check: counts and a few missing / extra rows (the expected rows are already
@@ -5202,6 +5241,7 @@ function checkSQL(){
     skyReact('pass'); }
   else { if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' See What\'s different below, or open Expected output.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
   dset('progress', progress); renderRail(); updateDoneBtn(e); syncSolLock();
+  if (wu && wu.qs) placeSave(true);
 }
 
 /* ---------- drawer ---------- */
@@ -5432,7 +5472,7 @@ function openSettings(){
     const cf = el('div',{class:'dzconfirm',id:'dzConfirm'}, el('span',{text:`Make a backup first? Then erase ${dsShort()} progress — this can't be undone.`}));
     const row = el('div',{class:'qactions'});
     row.append(el('button',{class:'btn',id:'dzBackup',text:'Create backup first',onclick:()=>{ makeBackup(); msg.textContent = 'Backup created. Copy it and keep it safe before you erase.'; bk.scrollIntoView({block:'start', behavior:'smooth'}); }}),
-      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ progress = {}; drafts = {}; review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks'].forEach(k => dset(k, {})); endWarmupQuiet(); m.hidden = true; openEx(curId); renderHome(); }}),
+      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); progress = {}; drafts = {}; review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks'].forEach(k => dset(k, {})); m.hidden = true; openEx(curId); renderHome(); }}),
       el('button',{class:'btn ghost',text:'Cancel',onclick:()=>{ cf.remove(); rpBtn.hidden = false; }}));
     cf.append(row); rp.append(cf);
   }});
@@ -5686,7 +5726,7 @@ function setupEditor(){
     const mq = matchMedia('(max-width:760px)'); cm.setOption('lineWrapping', mq.matches); mq.addEventListener && mq.addEventListener('change', e => cm.setOption('lineWrapping', e.matches));
     setSQL(ta.value);
   } else {
-    ta.addEventListener('input', () => { clearTimeout(ta._t); ta._t = setTimeout(saveDraft, 400); });
+    ta.addEventListener('input', () => { placeSave(); clearTimeout(ta._t); ta._t = setTimeout(saveDraft, 400); });
     ta.addEventListener('keydown', ev => {
       if (((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') || (ev.altKey && ev.code==='KeyX') || ev.key==='F5') { ev.preventDefault(); (ev.shiftKey && ev.key==='Enter') ? checkSQL() : runSQL(); ev.stopPropagation(); return; }
       if (ev.key === 'Tab') { ev.preventDefault(); const a = ta.selectionStart, b = ta.selectionEnd; ta.value = ta.value.slice(0,a) + '    ' + ta.value.slice(b); ta.selectionStart = ta.selectionEnd = a + 4; }
@@ -5722,6 +5762,7 @@ async function switchDataset(id){
   try { info = await fetchDataset(id, true); } catch (err) { switching = null; renderHome(); return; }
   switching = null;
   if (wu) endWarmupQuiet();
+  clearQuickPlace();
   dsId = id; store.set('dataset', id);
   applyDataset(info);
   if (!$('#tutor').hidden) renderTutor();
@@ -5745,19 +5786,89 @@ function openDsPop(){
 function closeDsPop(){ $('#dspop').hidden = true; $('#dsBtn').setAttribute('aria-expanded','false'); }
 
 /* ---------- pick up where you left off ---------- */
-/* One small record (nwlab.place): the last practice question (draft cursor + editor scroll) or lesson step the learner was on.
+/* One record (nwlab.place) keeps the last practice question or lesson step and any interrupted quick session.
    Saved on edits, cursor moves, route changes, tab hidden and pagehide; read once at cold start (resumeBoot). */
 const RESUME_MS = 6 * 3600 * 1000;
 let placeOn = false, placeTmr = 0;
+let quickPending = null, quickRunAt = 0;
+function validQuick(p){
+  const w = p && p.session;
+  const now = Date.now();
+  if (!w || p.ds !== dsId || !Number.isFinite(p.t) || p.t > now || now - p.t > RESUME_MS) return false;
+  const q = w.qs, ids = w.ids;
+  if (!q || !Number.isFinite(q.t0) || q.t0 <= 0 || q.t0 > p.t || !Number.isFinite(q.elapsed) || q.elapsed < 0) return false;
+  if (!Array.isArray(ids) || !ids.length || ids.length > 3 || new Set(ids).size !== ids.length || !Number.isInteger(w.i) || w.i < 0 || w.i >= ids.length) return false;
+  if (!Array.isArray(q.kinds) || q.kinds.length !== ids.length || ![w.res, w.peek, w.checked].every(a => Array.isArray(a) && a.length <= w.i + 1)) return false;
+  if (!w.peek.concat(w.checked).every(x => x == null || x === true)) return false;
+  return ids.every((id, i) => {
+    const k = q.kinds[i], r = w.res[i];
+    if (typeof id !== 'string' || !['review', 'recall', 'new'].includes(k)) return false;
+    if (i < w.i && !['pass', 'skip'].includes(r)) return false;
+    if (i >= w.i && r != null && !(i === w.i && r === 'pass')) return false;
+    const card = lcard(id), e = exById(id);
+    return card ? k === 'review' && !!card.block : !!e && !isConcept(e);
+  });
+}
+function quickEditor(){ const node = $('#lwu .CodeMirror'); return node && node.CodeMirror; }
+function quickDraft(){
+  if (!lcard(wu.ids[wu.i])) return getSQL();
+  const ed = quickEditor();
+  if (ed) return ed.getValue();
+  const fields = [...document.querySelectorAll('#lwu input, #lwu textarea')];
+  const choice = $('#lwu .choice[aria-checked="true"]');
+  return choice ? Number(choice.dataset.i) : fields.map(field => field.value);
+}
+function restoreQuickDraft(draft){
+  if (!lcard(wu.ids[wu.i])) { if (typeof draft === 'string') setSQL(draft); return; }
+  const ed = quickEditor();
+  if (ed && typeof draft === 'string') ed.setValue(draft);
+  else if (Array.isArray(draft)) document.querySelectorAll('#lwu input, #lwu textarea').forEach((field, i) => {
+    if (typeof draft[i] === 'string') { field.value = draft[i]; field.dispatchEvent(new Event('input')); }
+  });
+  else if (Number.isInteger(draft)) [...document.querySelectorAll('#lwu .choice')][draft]?.click();
+}
+function updateQuickTime(){
+  if (!quickRunAt) return;
+  const now = Date.now();
+  wu.qs.elapsed += Math.max(0, now - quickRunAt); quickRunAt = now;
+}
+function clearQuickRoute(){
+  quickRunAt = 0;
+  if (history.state && history.state.quickSession) history.replaceState(null, '');
+}
+function clearQuickPlace(){
+  quickPending = null; clearQuickRoute();
+  const p = store.get('place', null);
+  if (p && p.quick) { delete p.quick; store.set('place', p); }
+}
+function quickBoot(p){
+  if (!p || !p.quick) return false;
+  const h = location.hash, quickRoute = h === '#practice' && history.state && history.state.quickSession;
+  if (!validQuick(p.quick)) { clearQuickPlace(); return !!quickRoute; }
+  quickPending = p.quick;
+  return quickRoute === quickPending.session.qs.t0;
+}
 function placeNow(){
   if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
   if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, t:Date.now()};
-  if (view === 'home' || view === 'path') return {k:'home', t:Date.now()};
+  if (view === 'home' || view === 'path' || (view === 'practice' && wu && wu.qs)) return {k:'home', t:Date.now()};
   return null;
 }
 function placeSave(flush){
   if (!placeOn) return; if (flush) { clearTimeout(placeTmr); placeTmr = 0; if (view === 'practice') saveDraft(); } else if (placeTmr) return;
-  const doit = () => { placeTmr = 0; const p = placeNow(); if (p) store.set('place', p); };
+  const doit = () => {
+    placeTmr = 0;
+    if (wu && wu.qs && view === 'practice') {
+      updateQuickTime();
+      // New questions share Practice drafts. Only from-memory work needs a private copy.
+      if (!flush && !wuBlank()) saveDraft();
+      quickPending = {ds:dsId, t:Date.now(), session:wu, draft:wuBlank() ? quickDraft() : undefined};
+    }
+    const p = placeNow();
+    if (!p) return;
+    if (quickPending) p.quick = quickPending;
+    store.set('place', p);
+  };
   if (flush) doit(); else placeTmr = setTimeout(doit, 500);
 }
 function resumeNote(){ const w = el('span',{class:'resumenote'}, el('span',{text:'Picked up where you left off · '}), el('button',{class:'link',text:'Home',onclick:() => go('home')})); return w; }
@@ -5786,8 +5897,15 @@ function resumeBoot(p){
 
 /* ---------- views (#home / #practice) ---------- */
 let view = null;
-function go(v){ showView(v); if (location.hash !== '#' + v) location.hash = v; }
+function go(v){
+  showView(v);
+  if (v === 'practice' && wu && wu.qs) {
+    if (location.hash !== '#practice') history.pushState({quickSession:wu.qs.t0}, '', '#practice');
+    else history.replaceState({quickSession:wu.qs.t0}, '');
+  } else if (location.hash !== '#' + v) location.hash = v;
+}
 function showView(v){
+  if (view === 'practice' && v !== 'practice' && wu && wu.qs) { placeSave(true); quickRunAt = 0; }
   const prev = view; view = ['practice','path','learn'].includes(v) ? v : 'home'; roamAbort(true);
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice'); app.classList.toggle('v-path', view==='path'); app.classList.toggle('v-learn', view==='learn');
   $('#home').hidden = view !== 'home'; $('#pathv').hidden = view !== 'path'; $('#learnv').hidden = $('#lrail').hidden = view !== 'learn';
@@ -5797,6 +5915,7 @@ function showView(v){
   if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; } else { renderPath(); $('#pathv').scrollTop = 0; } }
   else if (view === 'learn') { $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('path'); }
   else { if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice'); if (cm) setTimeout(() => { cm.refresh(); fitEditor(); }, 0); learnCrumb(); }
+  if (view === 'practice' && wu && wu.qs && !quickRunAt && !document.hidden) quickRunAt = Date.now();
   placeSave(true);
   skySync();
   // coming home from practice: Sky is found napping on the Today card (not on first load, at most once a minute)
@@ -6530,6 +6649,8 @@ function wire(){
   $('#askBtn').onclick = () => { const t = $('#ask').value; $('#ask').value=''; askClaude(t); };
   $('#ask').addEventListener('keydown', ev => { if (ev.key==='Enter' && !ev.shiftKey) { ev.preventDefault(); $('#askBtn').click(); } });
   setupEditor(); roamWire();
+  $('#lwu').addEventListener('input', () => { if (wu && wu.qs) placeSave(); });
+  $('#lwu').addEventListener('click', ev => { if (wu && wu.qs && ev.target.closest('.choice')) placeSave(); });
   document.addEventListener('keydown', ev => { if ((ev.altKey && (ev.code==='KeyX')) || ev.key==='F5') { if (!document.querySelector('.CodeMirror-focused')) { ev.preventDefault(); runSQL(); } return; } });
   document.addEventListener('keydown', ev => { if (ev.key==='Escape') { if (!$('#dspop').hidden) { closeDsPop(); $('#dsBtn').focus(); return; } if (!$('#modal').hidden) { $('#modal').hidden = true; return; } if (document.querySelector('.CodeMirror-hints')) return; if (!$('#tutor').hidden) { closeTutor(); if (phone()) setBnav('practice'); return; } closeOverlays(); } });
 }
@@ -7341,13 +7462,18 @@ async function boot(){
   await learnInit();
   const lastPlace = store.get('place', null);
   wire(); openEx(curId && exById(curId) ? curId : defaultEx()); renderDrawer();
-  const resumed = resumeBoot(lastPlace);
+  const reopenQuickHome = quickBoot(lastPlace);
+  if (reopenQuickHome) history.replaceState(null, '', '#home');
+  const resumed = !reopenQuickHome && resumeBoot(lastPlace);
   if (!resumed && !location.hash) { try { history.replaceState(null, '', '#home'); } catch (e) { location.hash = 'home'; } }
   if (!resumed) routeFromHash(); placeOn = true; if (resumed) placeSave(true); probeDatasets();
   seasonsSync(); seasonsGreet();
 }
 window.__sqlLabSaveDraft = saveDraft;
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') placeSave(true); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { placeSave(true); quickRunAt = 0; }
+  else if (view === 'practice' && wu && wu.qs) quickRunAt = Date.now();
+});
 addEventListener('pagehide', () => placeSave(true));
 boot();
 })();
