@@ -445,6 +445,7 @@ function renderReader(){
   L.append(R, el('div',{class:'mnext',id:'mnext'}));
   renderStepper(); renderOutline(); renderFoot();
   $('#topnav') && setTopnav('path');
+  placeSave(true);
 }
 function stepCard(kick, title, sub){ const s = el('section',{class:'qcard lcard'}, el('div',{class:'kick',text:kick})); if (title) s.append(el('h1',{text:title})); if (sub) { const p = el('p',{}); p.innerHTML = lmdInline(sub); s.append(p); } return s; }
 function renderStep(R){
