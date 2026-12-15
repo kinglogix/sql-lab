@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home with quick cards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+body{margin:0}
+.ink{position:relative}
+.ink::after{content:"";position:absolute;inset:0;border:2.4px solid #4a2f2a;border-radius:inherit;filter:url(#wob);pointer-events:none}
+a{color:#ad4f37}a:hover{color:#8a3d2a}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f4ead8; color: #3f2c26; font-family: 'Hanken Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+<svg width="0" height="0" style="position: absolute" aria-hidden="true"><filter id="wob"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="1.8"></feDisplacementMap></filter></svg>
+<div style="display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid #dcc8a8">
+<span style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: #ad4f37; font-size: 18px">[ ]</span>
+<span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 18px">SQL Lab</span>
+<span style="color: #6a5244; font-size: 14px">· Northwind</span>
+</div>
+<div style="flex: 1; padding: 20px 18px 0; display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 28px; line-height: 1.15">Good afternoon, Kennis</h1>
+<section class="ink" style="background: #fbf3e4; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #6a5244">Today</span>
+<h2 style="margin: 0; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 21px">CASE WHEN · Lesson 2</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.45">Simple CASE and custom sorting. About 15 minutes in the editor.</p>
+<a href="Predict.dc.html" style="align-self: flex-start; text-decoration: none; background: #ad4f37; color: #fdf5e8; font-weight: 600; font-size: 15px; padding: 12px 18px; border-radius: 12px; min-height: 20px">Continue in the editor</a>
+</section>
+<a href="Predict.dc.html" style="text-decoration: none; color: #3f2c26; background: #f6ead6; border: 1.5px dashed #c9b08a; border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 14px">
+<div style="position: relative; width: 58px; height: 50px; flex: none">
+<div style="position: absolute; left: 8px; top: 4px; width: 40px; height: 42px; border-radius: 6px; background: #eadbc2; border: 1.5px solid #4a2f2a; transform: rotate(-8deg)"></div>
+<div style="position: absolute; left: 12px; top: 2px; width: 40px; height: 42px; border-radius: 6px; background: #fbf3e4; border: 1.5px solid #4a2f2a; transform: rotate(5deg); display: grid; place-items: center; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; color: #2b6670">CASE</div>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+<span style="font-weight: 600; font-size: 16px">No keyboard? 2-minute cards</span>
+<span style="font-size: 14px; color: #6a5244">5 cards on CASE WHEN · one thumb</span>
+</div>
+<span style="font-size: 20px; color: #ad4f37" aria-hidden="true">→</span>
+</a>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #6a5244">Cards for any topic</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button style="font: 500 13px 'JetBrains Mono', monospace; color: #3f2c26; background: #fbf3e4; border: 1.5px solid #dcc8a8; border-radius: 999px; padding: 9px 13px">Joins</button>
+<button style="font: 500 13px 'JetBrains Mono', monospace; color: #3f2c26; background: #fbf3e4; border: 1.5px solid #dcc8a8; border-radius: 999px; padding: 9px 13px">GROUP BY</button>
+<button style="font: 500 13px 'JetBrains Mono', monospace; color: #3f2c26; background: #fbf3e4; border: 1.5px solid #dcc8a8; border-radius: 999px; padding: 9px 13px">Subqueries</button>
+<button style="font: 500 13px 'JetBrains Mono', monospace; color: #3f2c26; background: #fbf3e4; border: 1.5px solid #dcc8a8; border-radius: 999px; padding: 9px 13px">Window functions</button>
+<button style="font: 500 13px 'Hanken Grotesk', sans-serif; color: #2b6670; background: transparent; border: 1.5px dashed #2b6670; border-radius: 999px; padding: 9px 13px">Mixed review</button>
+</div>
+</section>
+<p style="margin: 0; font-size: 13px; color: #6a5244; line-height: 1.4">Cards keep you sharp between sessions. Writing queries is still what finishes a topic.</p>
+</div>
+<img src="/_blob/a08a26590a3fe7c60a2c9fac9aa0916f" alt="Sky the corgi sitting in her Santa hat" style="position: absolute; right: 14px; bottom: 74px; width: 84px; height: 84px">
+<nav style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid #dcc8a8; background: #efe2cc; padding: 8px 0 14px">
+<a href="Main.dc.html" style="text-decoration: none; text-align: center; font-size: 12px; color: #ad4f37; font-weight: 600; padding: 6px 0">Home</a>
+<a href="Main.dc.html" style="text-decoration: none; text-align: center; font-size: 12px; color: #6a5244; padding: 6px 0">Path</a>
+<a href="Main.dc.html" style="text-decoration: none; text-align: center; font-size: 12px; color: #6a5244; padding: 6px 0">Practice</a>
+<a href="Main.dc.html" style="text-decoration: none; text-align: center; font-size: 12px; color: #6a5244; padding: 6px 0">Reference</a>
+<a href="Main.dc.html" style="text-decoration: none; text-align: center; font-size: 12px; color: #6a5244; padding: 6px 0">Tutor</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

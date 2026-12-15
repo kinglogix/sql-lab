@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Card: predict the result</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+body{margin:0}
+.ink{position:relative}
+.ink::after{content:"";position:absolute;inset:0;border:2.4px solid #4a2f2a;border-radius:inherit;filter:url(#wob);pointer-events:none}
+a{color:#ad4f37}a:hover{color:#8a3d2a}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f4ead8; color: #3f2c26; font-family: 'Hanken Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+<svg width="0" height="0" style="position: absolute" aria-hidden="true"><filter id="wob"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="1.8"></feDisplacementMap></filter></svg>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px">
+<a href="Main.dc.html" aria-label="Close cards" style="text-decoration: none; color: #6a5244; font-size: 22px; width: 44px; height: 44px; display: grid; place-items: center">✕</a>
+<span style="flex: 1; font-weight: 600; font-size: 15px">CASE WHEN cards</span>
+<div style="display: flex; gap: 6px" aria-label="Card 2 of 5">
+<span style="width: 18px; height: 6px; border-radius: 3px; background: #3f6b45"></span>
+<span style="width: 18px; height: 6px; border-radius: 3px; background: #ad4f37"></span>
+<span style="width: 18px; height: 6px; border-radius: 3px; background: #dcc8a8"></span>
+<span style="width: 18px; height: 6px; border-radius: 3px; background: #dcc8a8"></span>
+<span style="width: 18px; height: 6px; border-radius: 3px; background: #dcc8a8"></span>
+</div>
+</div>
+<div style="position: relative; margin: 14px 20px 0">
+<div style="position: absolute; inset: 14px -6px -10px 10px; border-radius: 16px; background: #eadbc2; border: 1.5px solid #c9b08a; transform: rotate(3deg)"></div>
+<div style="position: absolute; inset: 7px 2px -4px 2px; border-radius: 16px; background: #f4e8d4; border: 1.5px solid #c9b08a; transform: rotate(-2deg)"></div>
+<section class="ink" style="position: relative; border-radius: 16px; background: #fbf3e4; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<span style="align-self: flex-start; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: #2b6670; background: #e3eeec; border-radius: 999px; padding: 4px 10px">PREDICT</span>
+<h2 style="margin: 0; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 21px; line-height: 1.25">How many of these orders come back as 'Heavy'?</h2>
+<div style="background: #fcf5e8; border: 1.5px dashed #dcc8a8; border-radius: 10px; padding: 10px 12px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.55; white-space: pre">SELECT OrderID,
+  <span style="color: #2b6670; font-weight: 600">CASE WHEN</span> Freight &lt; <span style="color: #76508a">20</span> <span style="color: #2b6670; font-weight: 600">THEN</span> <span style="color: #a2452f">'Light'</span>
+       <span style="color: #2b6670; font-weight: 600">WHEN</span> Freight &lt; <span style="color: #76508a">50</span> <span style="color: #2b6670; font-weight: 600">THEN</span> <span style="color: #a2452f">'Medium'</span>
+       <span style="color: #2b6670; font-weight: 600">ELSE</span> <span style="color: #a2452f">'Heavy'</span> <span style="color: #2b6670; font-weight: 600">END</span></div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; text-align: center">
+<span style="background: #f4e8d4; border-radius: 8px; padding: 8px 0">32.38</span>
+<span style="background: #f4e8d4; border-radius: 8px; padding: 8px 0">11.61</span>
+<span style="background: #f4e8d4; border-radius: 8px; padding: 8px 0">65.83</span>
+<span style="background: #f4e8d4; border-radius: 8px; padding: 8px 0">41.34</span>
+<span style="background: #f4e8d4; border-radius: 8px; padding: 8px 0">51.30</span>
+</div>
+<span style="font-size: 13px; color: #6a5244">Freight on five Northwind orders</span>
+<sc-if value="{{ answered }}" hint-placeholder-val="{{ false }}">
+<div style="border-radius: 12px; padding: 12px 14px; font-size: 15px; line-height: 1.45; background: {{ fbBg }}; color: {{ fbFg }}">
+<strong>{{ fbTitle }}</strong> 65.83 and 51.30 miss both WHENs, so they land in ELSE.
+</div>
+</sc-if>
+</section>
+<img src="/_blob/a08a26590a3fe7c60a2c9fac9aa0916f" alt="" style="position: absolute; right: -6px; top: -40px; width: 70px; height: 74px">
+</div>
+<div style="margin-top: auto; padding: 0 20px 28px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ opts }}" as="o" hint-placeholder-count="4">
+<button onClick="{{ o.pick }}" style="font: 600 20px Fredoka, sans-serif; height: 58px; border-radius: 14px; border: 2px solid {{ o.border }}; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.n }}</button>
+</sc-for>
+</div>
+<a href="SpotTheBug.dc.html" style="text-decoration: none; text-align: center; font-weight: 600; font-size: 15px; padding: 14px; border-radius: 12px; background: {{ nextBg }}; color: {{ nextFg }}">Next card</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.state.picked, ans = 2;
+    const opts = [1, 2, 3, 5].map(n => {
+      const right = p != null && n === ans, wrong = p === n && n !== ans;
+      return { n, pick: () => this.setState({ picked: n }),
+        bg: right ? '#e9f0dc' : wrong ? '#f9e6dc' : '#fbf3e4',
+        border: right ? '#3f6b45' : wrong ? '#9c4035' : '#dcc8a8',
+        fg: right ? '#3f6b45' : wrong ? '#9c4035' : '#3f2c26' };
+    });
+    const ok = p === ans;
+    return { opts, answered: p != null,
+      fbBg: ok ? '#e9f0dc' : '#f9e6dc', fbFg: ok ? '#3f6b45' : '#3f2c26',
+      fbTitle: ok ? 'Nice read.' : 'Close. Walk each row down the WHENs:',
+      nextBg: p != null ? '#ad4f37' : '#eadbc2', nextFg: p != null ? '#fdf5e8' : '#6a5244' };
+  }
+}
+</script>
+</body>
+</html>

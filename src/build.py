@@ -18,12 +18,14 @@ edkit = (root/'src/editorkit.js').read_text()
 vis = (root/'src/visuals.js').read_text()
 ljs = (root/'src/learn.js').read_text()
 lcss = (root/'src/learn.css').read_text()
-for ph in ('/*ENGINE*/', '/*LOFI*/', '/*SKY*/', '/*SEASONS*/', '/*EDKIT*/', '/*VISUALS*/', '/*LEARNJS*/', '/*LEARNCSS*/'):
+cjs = (root/'src/cards.js').read_text()
+ccss = (root/'src/cards.css').read_text()
+for ph in ('/*ENGINE*/', '/*LOFI*/', '/*SKY*/', '/*SEASONS*/', '/*EDKIT*/', '/*VISUALS*/', '/*LEARNJS*/', '/*LEARNCSS*/', '/*CARDSJS*/', '/*CARDSCSS*/'):
     assert s.count(ph) == 1, ph + ' placeholder missing'
-assert '</script' not in (sky + vis + ljs).lower() and '</style' not in (css + lcss).lower()
+assert '</script' not in (sky + vis + ljs + cjs).lower() and '</style' not in (css + lcss + ccss).lower()
 # plain str.replace with a function-free replacement: no backslash processing of the inlined sources
 s = (s.replace('/*LOFI*/', css).replace('/*LEARNCSS*/', lcss).replace('/*SKY*/', sky).replace('/*SEASONS*/', seasons).replace('/*EDKIT*/', edkit).replace('/*VISUALS*/', vis)
-      .replace('/*LEARNJS*/', ljs).replace('/*ENGINE*/', eng))
+      .replace('/*LEARNJS*/', ljs).replace('/*CARDSJS*/', cjs).replace('/*CARDSCSS*/', ccss).replace('/*ENGINE*/', eng))
 out = '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' + s
 (root/'site/index.html').write_text(out)
 print('built site/index.html', len(out), 'bytes (lofi.css', len(css), '+ sky.js', len(sky), ')')
@@ -45,6 +47,15 @@ for topic in index['topics']:
                       'practice': pr[0]['exerciseIds'] if pr else [], 'required': pr[0].get('required', 2) if pr else 0,
                       'hasQuickCheck': bool(les.get('quickCheck')), 'stepMinutes': {x['kind']: x.get('minutes', 0) for x in les['steps']}})
     topic['lessonMeta'] = metas
+    # Quick cards (optional): validate and publish to site/learn/cards/, the index gains cardCount
+    if topic.get('cards'):
+        cd = json.loads((content/topic['cards']).read_text())
+        assert cd['format'] == 'sqllab-cards/1' and cd['topic'] == topic['id'], topic['cards']
+        cids = [c['id'] for c in cd['cards']]; assert len(cids) == len(set(cids)), 'duplicate card ids in ' + topic['cards']
+        assert all(c['kind'] in ('predict', 'bug', 'match', 'which', 'words', 'recall') for c in cd['cards']), 'unknown card kind'
+        (out_dir/'cards').mkdir(exist_ok=True)
+        (out_dir/topic['cards']).write_text(json.dumps(cd, ensure_ascii=False, separators=(',', ':')))
+        topic['cardCount'] = len(cd['cards'])
     # merge the topic's exercise bank into its dataset's questions file (module/lessons/exercises replaced as a block)
     for key in ('exercises', 'creditExercises'):
         if not topic.get(key): continue

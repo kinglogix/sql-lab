@@ -1,0 +1,274 @@
+/* ---------- Quick cards: two-minute, one-thumb review decks (format: concepts/learn/CARDS_FORMAT.md) ----------
+   Route #cards-<topic-id>. Per-card state lives in nwlab.cards {cardId: {t:topic, seen:ms, fuzzy:bool, right:n}};
+   the deck in progress in nwlab.cards.session {topic, ids, i, res:[], back, t, seed}. Cards never mark lessons done. */
+const CK = {files:{}, hash:null, tok:0, prev:null, topic:null, file:null, by:null, sess:null, st:null, sky:null, endSky:null, card:null, foot:null, acts:null, fb:null, dash:null, stage:null, backs:[]};
+const CK_DECK = 5, CK_STALE = 24 * 36e5;
+const CK_PILL = {predict:'PREDICT', bug:'SPOT THE BUG', match:'MATCH', which:'WHICH ONE', words:'IN WORDS', recall:'RECALL'};
+const ckAll = () => store.get('cards', {});
+const ckTopic = id => topicById(id);
+const ckHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+function ckPerm(n, seed){
+  let a = seed >>> 0; const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const p = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+  return p;
+}
+const ckRM = () => skyRM() || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* SQL with teal uppercase keywords (the Learn keyword list), plus strings and numbers */
+const CK_RX = new RegExp("('[^']*')|(--[^\\n]*)|(\\b\\d+(?:\\.\\d+)?\\b)|" + SQLKW.source, 'g');
+function ckSqlHTML(t){
+  t = String(t); let out = '', last = 0, m; const rx = new RegExp(CK_RX.source, 'g');
+  while ((m = rx.exec(t))) { out += esc(t.slice(last, m.index)) + `<span class="${m[1] ? 'str' : m[2] ? 'cmt' : m[3] ? 'fn' : 'kw'}">${esc(m[0])}</span>`; last = rx.lastIndex; }
+  return out + esc(t.slice(last));
+}
+const ckHtml = (tag, cls, html) => { const e = el(tag, cls ? {class:cls} : {}); e.innerHTML = html; return e; };
+const ckCode = (lines, cls) => ckHtml('pre', 'ckcode' + (cls ? ' ' + cls : ''), ckSqlHTML(sqlText(lines)));
+const ckPlain = s => lmdInline(String(s == null ? '' : s));
+
+/* ---------- storage and dealing ---------- */
+function ckSession(t){
+  const s = store.get('cards.session', null);
+  if (!s || s.topic !== t.id || !Array.isArray(s.ids) || !s.ids.length || s.i >= s.ids.length || Date.now() - (s.t || 0) > CK_STALE) return null;
+  return s;
+}
+function ckDeal(file){
+  const all = ckAll(), c = file.cards, seen = x => (all[x.id] && all[x.id].seen) || 0;
+  const fz = c.filter(x => all[x.id] && all[x.id].fuzzy).sort((a, b) => seen(a) - seen(b));
+  const un = c.filter(x => !seen(x));
+  const rest = c.filter(x => seen(x) && !(all[x.id] && all[x.id].fuzzy)).sort((a, b) => seen(a) - seen(b));
+  return [...fz, ...un, ...rest].slice(0, CK_DECK).map(x => x.id);
+}
+function ckNewSession(back){ return {topic:CK.topic.id, ids:ckDeal(CK.file), i:0, res:[], back:back || 'home', t:Date.now(), seed:Date.now() % 1e6}; }
+const ckSave = () => { if (CK.sess) { CK.sess.t = Date.now(); store.set('cards.session', CK.sess); } };
+function cardsFuzzy(){
+  if (!LRN.index) return {n:0, topic:null};
+  const all = ckAll(), by = {}; let n = 0;
+  for (const r of Object.values(all)) { if (!r || !r.fuzzy) continue; const t = ckTopic(r.t); if (t && t.cards) { n++; by[r.t] = (by[r.t] || 0) + 1; } }
+  return {n, topic: Object.keys(by).sort((a, b) => by[b] - by[a])[0] || null};
+}
+
+/* ---------- entry points ---------- */
+function cardsOpen(id){ const h = 'cards-' + id; if (location.hash === '#' + h) { CK.hash = null; cardsRoute(h); } else location.hash = h; }
+addEventListener('hashchange', e => { const o = ((e.oldURL || '').split('#')[1]) || ''; if (!/^cards-/.test(o)) CK.prev = o || 'home'; });
+function cardsRevisitLine(){
+  const f = cardsFuzzy(); if (!f.n) return null;
+  return el('p',{class:'ckrev'}, el('span',{class:'ckdot','aria-hidden':'true'}), el('button',{class:'link',id:'cardsRevisit',type:'button',text:`${f.n} card${f.n > 1 ? 's' : ''} to revisit →`,onclick:() => cardsOpen(f.topic)}));
+}
+function cardsHomeEntry(ln){
+  if (!LRN.index) return null;
+  let t = ln && ln.t; if (!t) { const cur = pathStops().find(o => o.cur); t = cur && cur.topic; }
+  if (!t || !t.cards) return null;
+  const s = ckSession(t), n = Math.min(CK_DECK, t.cardCount || CK_DECK);
+  const w = ttl(t).split(/\s+/)[0].toUpperCase(), tag = w.length <= 5 ? w : 'SQL';
+  const ico = el('span',{class:'ckico','aria-hidden':'true'}, el('i',{class:'a'}), el('i',{class:'b',text:tag}));
+  return el('a',{class:'ckentry',id:'cardsEntry',href:'#cards-' + t.id}, ico,
+    el('span',{class:'ckentxt'}, el('b',{text:'No keyboard? 2-minute cards'}), el('small',{text: s ? `Pick up your deck · card ${s.i + 1} of ${s.ids.length}` : `${n} cards on ${ttl(t)} · one thumb`})),
+    el('span',{class:'ckarr','aria-hidden':'true',text:'→'}));
+}
+function cardsCleanup(){
+  CK.tok++; CK.hash = null; CK.st = null;
+  [CK.sky, CK.endSky].forEach(s => { if (s) { try { s.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
+  const r = $('#cardsv'); if (r) r.textContent = '';
+}
+async function cardsRoute(h){
+  const m = h.match(/^cards-([a-z0-9-]+)$/), t = m && LRN.index && ckTopic(m[1]);
+  if (!t || !t.cards) { go('home'); return; }
+  if (CK.hash === h && view === 'cards' && CK.sess) return;
+  const prev = CK.prev; CK.prev = null; CK.hash = h;
+  showView('cards');
+  const root = $('#cardsv'), tok = ++CK.tok; root.textContent = '';
+  root.classList.toggle('ckrm', ckRM());
+  root.append(el('div',{class:'ckwrap'}, el('p',{class:'ckload',text:'Shuffling the deck…'})));
+  try { CK.file = CK.files[t.id] || (CK.files[t.id] = await fetchJSON('learn/' + t.cards)); }
+  catch (e) { if (tok !== CK.tok) return; root.textContent = ''; root.append(el('div',{class:'ckwrap'}, el('p',{class:'ckload',text:'These cards could not be loaded. Check your connection and try again.'}), el('div',{class:'ckfoot'}, el('button',{class:'btn',type:'button',text:'Back home',onclick:() => go('home')})))); return; }
+  if (tok !== CK.tok || view !== 'cards') return;
+  CK.topic = t; CK.by = {}; CK.file.cards.forEach(c => CK.by[c.id] = c);
+  let s = ckSession(t); if (s && !s.ids.every(id => CK.by[id])) s = null;
+  const back = prev && !/^cards-/.test(prev) ? prev : null;
+  if (!s) s = ckNewSession(back); else if (back) s.back = back;
+  CK.sess = s; ckSave(); ckMount();
+}
+
+/* ---------- shell (built once per deck; cards swap inside it) ---------- */
+function ckClose(){ const b = (CK.sess && CK.sess.back) || 'home'; location.hash = '#' + (/^cards-/.test(b) ? 'home' : b); }
+function ckSkyMake(host, size, cls){
+  if (!skyShow() || !window.createSky) return null;
+  const w = el('div',{class:cls,'aria-hidden':'true'}); host.append(w);
+  try { const s = createSky(w, {coat:'red', size, style:'cel', x:0, bowls:false, clickToJump:false, idleVariants:false}); s.setState('idle'); s.el.removeAttribute('tabindex'); return s; } catch (e) { return null; }
+}
+function ckMount(){
+  const root = $('#cardsv'); root.textContent = ''; root.classList.toggle('ckrm', ckRM());
+  [CK.sky, CK.endSky].forEach(s => { if (s) { try { s.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
+  const wrap = el('div',{class:'ckwrap'});
+  const dash = el('div',{class:'ckdash',role:'img'}); for (let i = 0; i < CK.sess.ids.length; i++) dash.append(el('i'));
+  wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close cards',title:'Close',text:'✕',onclick:ckClose}), el('span',{class:'cktitle',text:CK.file.title || (CK.topic.title + ' cards')}), dash));
+  const stage = el('div',{class:'ckstage'}), card = el('section',{class:'ckcard','aria-label':'Card'});
+  CK.backs = [el('div',{class:'ckback b2','aria-hidden':'true'}), el('div',{class:'ckback b1','aria-hidden':'true'})];
+  stage.append(...CK.backs, card); CK.sky = ckSkyMake(stage, 54, 'cksky');
+  const foot = el('div',{class:'ckfoot'}), acts = el('div',{class:'ckacts'});
+  wrap.append(stage, foot); root.append(wrap);
+  Object.assign(CK, {dash, card, stage, foot, acts});
+  root.onkeydown = e => { if (e.key === 'Escape') ckClose(); };
+  if (CK.sess.i >= CK.sess.ids.length) { ckEnd(); return; }
+  ckRender(true);
+}
+function ckDash(){
+  const s = CK.sess, kids = CK.dash.children;
+  for (let i = 0; i < kids.length; i++) kids[i].className = s.res[i] === 'got' ? 'got' : s.res[i] === 'fuzzy' ? 'fz' : i === s.i ? 'cur' : '';
+  CK.dash.setAttribute('aria-label', `Card ${Math.min(s.i + 1, kids.length)} of ${kids.length}`);
+}
+
+/* ---------- one card ---------- */
+function ckRender(first){
+  const s = CK.sess, c = CK.by[s.ids[s.i]], card = CK.card, foot = CK.foot;
+  CK.st = {c, done:false, ok:false, miss:false, sel:-1, matched:[], flipped:false, seed:(s.seed ^ ckHash(c.id)) >>> 0};
+  ckDash();
+  const left = s.ids.length - s.i - 1; CK.backs[0].hidden = left < 2; CK.backs[1].hidden = left < 1;
+  card.replaceChildren(); foot.replaceChildren(); CK.acts.replaceChildren();
+  card.className = 'ckcard'; void card.offsetWidth; if (!ckRM()) card.classList.add('enter');
+  const h2 = ckHtml('h2', 'ckq', ckPlain(c.q)); h2.tabIndex = -1;
+  card.append(el('span',{class:'ckpill k-' + c.kind,text:CK_PILL[c.kind] || c.kind.toUpperCase()}), h2);
+  CK.fb = el('div',{class:'ckfb',role:'status','aria-live':'polite'});
+  ({predict:ckPredict, bug:ckBug, match:ckMatch, which:ckWhich, words:ckWords, recall:ckRecall}[c.kind] || ckRecall)(c, card, foot);
+  card.append(CK.fb); foot.append(CK.acts);
+  if (CK.sky && CK.sky.mood === 'pout') CK.sky.perk();
+  if (!first || true) { try { h2.focus({preventScroll:true}); } catch (e) {} }
+  $('#cardsv').scrollTop = 0;
+}
+function ckActs(mode){
+  const a = CK.acts, s = CK.sess, last = s.i === s.ids.length - 1; a.replaceChildren(); a.dataset.mode = mode;
+  const b = (txt, cls, fn) => el('button',{class:'btn ckbtn ' + cls,type:'button',text:txt,onclick:fn,'aria-disabled':cls === 'wait' ? 'true' : null});
+  if (mode === 'wait') a.append(b(last ? 'Finish deck' : 'Next card', 'wait', () => {}));
+  else if (mode === 'show') a.append(b('Show answer', 'primary', ckShow));
+  else if (mode === 'rate') a.append(b('Still fuzzy', 'ghost', () => ckRate('fuzzy')), b(last ? 'Got it · finish' : 'Got it', 'primary', () => ckRate('got')));
+  else a.append(b(last ? 'Finish deck' : 'Next card', 'primary', () => ckRate('fuzzy')));
+}
+/* the card is decided (right = first try right). Kind feedback: moss when right, soft rose + the reason when not. */
+function ckResolve(first, leadOk, leadBad, extra){
+  const st = CK.st; if (st.done) return; st.done = true; st.ok = first;
+  const fb = CK.fb; fb.className = 'ckfb ' + (first ? 'ok' : 'bad');
+  fb.replaceChildren(el('strong',{text:first ? leadOk : leadBad}), ' ', ckHtml('span', '', ckPlain(st.c.explain || '')));
+  if (extra) fb.append(extra);
+  if (!first) fb.append(el('p',{class:'cknote',text:'No worries, this one comes back in your next deck.'}));
+  if (CK.sky) { if (first) { if (!ckRM()) CK.sky.jump(); } else CK.sky.pout(); }
+  ckActs(first ? 'rate' : 'next');
+  requestAnimationFrame(() => { try { fb.scrollIntoView({block:'nearest', behavior: ckRM() ? 'auto' : 'smooth'}); } catch (e) {} });
+}
+function ckRate(r){
+  const s = CK.sess, c = CK.st.c, all = ckAll(), rec = all[c.id] || {right:0};
+  rec.t = CK.topic.id; rec.seen = Date.now();
+  if (r === 'got') { rec.fuzzy = false; rec.right = (rec.right || 0) + 1; } else rec.fuzzy = true;
+  all[c.id] = rec; store.set('cards', all);
+  if (r === 'got' && CK.sky && CK.st.c.kind === 'recall' && !ckRM()) CK.sky.jump();
+  s.res[s.i] = r; s.i++; ckSave();
+  if (s.i >= s.ids.length) ckEnd(); else ckRender();
+}
+const ckSr = t => el('span',{class:'sr',text:t});
+
+/* predict: SQL (+ a small table), tap the answer */
+function ckPredict(c, card, foot){
+  card.append(ckCode(c.sql));
+  if (c.table) {
+    const T = c.table, dec = T.columns.map((_, j) => Math.max(0, ...T.rows.map(r => typeof r[j] === 'number' ? (String(r[j]).split('.')[1] || '').length : 0)));
+    const tb = el('table',{class:'ckgrid'}), hd = el('tr'); T.columns.forEach(x => hd.append(el('th',{text:x}))); tb.append(el('thead',{}, hd));
+    const body = el('tbody'); T.rows.forEach(r => { const tr = el('tr'); r.forEach((v, j) => tr.append(el('td',{class: typeof v === 'number' ? 'n' : '', text: v === null ? 'NULL' : typeof v === 'number' ? v.toFixed(dec[j]) : String(v)}))); body.append(tr); }); tb.append(body);
+    card.append(el('div',{class:'ckgridw',role:'region','aria-label':'Sample rows'}, tb));
+  }
+  if (c.caption) card.append(el('p',{class:'ckcap',text:c.caption}));
+  const short = c.options.every(o => String(o).length <= 5), opts = el('div',{class:'ckopts' + (short ? ' grid' : ''),role:'group','aria-label':'Answers',style:`--n:${c.options.length}`});
+  c.options.forEach((o, i) => opts.append(el('button',{class:'ckopt',type:'button',onclick:() => {
+    if (CK.st.done) return; const ok = i === c.answer; ckMark(opts, i, c.answer);
+    ckResolve(ok, 'Nice read.', 'Close. Here is the thinking:');
+  }}, String(o))));
+  foot.append(opts); ckActs('wait');
+}
+function ckMark(opts, picked, answer){
+  [...opts.children].forEach((b, k) => { b.setAttribute('aria-disabled', 'true'); const right = b.dataset.k != null ? Number(b.dataset.k) === answer : k === answer, mine = b.dataset.k != null ? Number(b.dataset.k) === picked : k === picked;
+    if (right) { b.classList.add('ok'); b.append(ckSr(' (the answer)')); } else if (mine) { b.classList.add('bad'); b.append(ckSr(' (not this one)')); } });
+}
+/* words / which: options in a shuffled (but stable) order */
+function ckChoices(c, card, foot, fill){
+  const ord = ckPerm(c.options.length, CK.st.seed), opts = el('div',{class:'ckopts',role:'group','aria-label':'Answers'});
+  ord.forEach(k => { const b = el('button',{class:'ckopt',type:'button','data-k':k,onclick:() => { if (CK.st.done) return; ckMark(opts, k, c.answer); ckResolve(k === c.answer, 'Nice read.', 'Close. Here is the thinking:'); }}); fill(b, c.options[k]); opts.append(b); });
+  foot.append(opts); ckActs('wait');
+}
+function ckWords(c, card, foot){ card.append(ckCode(c.sql)); ckChoices(c, card, foot, (b, o) => b.append(ckHtml('span', 'cktxt', ckPlain(o)))); }
+function ckWhich(c, card, foot){ ckChoices(c, card, foot, (b, o) => b.append(ckHtml('span', 'ckcode in', ckSqlHTML(sqlText(o.sql))))); }
+
+/* bug: tap the wrong line */
+function ckBug(c, card){
+  const ls = el('div',{class:'cklines',role:'group','aria-label':'SQL lines, tap the wrong one'});
+  c.lines.forEach((ln, i) => { const b = ckHtml('button', 'ckline', ckSqlHTML(ln || ' ')); b.type = 'button'; b.setAttribute('aria-label', `Line ${i + 1}: ${ln.trim()}`);
+    b.onclick = () => { if (CK.st.done) return; const ok = i === c.answer;
+      [...ls.children].forEach((x, k) => { x.setAttribute('aria-disabled', 'true'); if (k === c.answer) x.classList.add('ok'); else if (k === i) x.classList.add('bad'); });
+      ckResolve(ok, "That's the one.", 'Not that one. This is the line:', c.fix ? ckHtml('p', 'ckfix', '<b>Fix:</b> ' + ckPlain(c.fix)) : null); };
+    ls.append(b); });
+  card.append(ls); ckActs('wait');
+}
+
+/* match: tap a SQL piece, then its partner */
+function ckMatch(c, card){
+  const n = c.pairs.length; let ord = ckPerm(n, CK.st.seed); if (ord.every((v, i) => v === i)) ord = ord.slice(1).concat(ord[0]);
+  const msg = el('p',{class:'ckmsg',role:'status','aria-live':'polite'}), grid = el('div',{class:'ckmgrid'}), L = el('div',{class:'ckmcol'}), R = el('div',{class:'ckmcol'}), st = CK.st;
+  const lb = [], rb = [];
+  const say = t => { msg.textContent = t; };
+  const paint = () => { lb.forEach((b, i) => { const done = st.matched.includes(i); b.className = 'ckm l p' + i + (done ? ' done' : '') + (st.sel === i ? ' sel' : ''); b.setAttribute('aria-pressed', String(st.sel === i)); });
+    rb.forEach(b => { const k = Number(b.dataset.k), done = st.matched.includes(k); b.className = 'ckm r p' + k + (done ? ' done' : '') + (st.wrong === k ? ' bad' : ''); }); };
+  c.pairs.forEach((p, i) => { const b = el('button',{class:'ckm l',type:'button',text:p[0],onclick:() => { if (st.done || st.matched.includes(i)) return; st.sel = i; st.wrong = -1; say('Now tap its partner on the right.'); paint(); }}); lb.push(b); L.append(b); });
+  ord.forEach(k => { const b = el('button',{class:'ckm r',type:'button','data-k':k,onclick:() => {
+    if (st.done || st.matched.includes(k)) return;
+    if (st.sel < 0) { say('Tap one on the left first.'); return; }
+    if (st.sel === k) { st.matched.push(k); st.sel = -1; st.wrong = -1; paint();
+      if (st.matched.length === n) { say(`All ${n} paired.`); ckResolve(!st.miss, 'Nice read.', 'Got them all. Here is the thinking:'); } else say(`${st.matched.length} of ${n} paired`); }
+    else { st.miss = true; st.wrong = k; if (CK.sky) CK.sky.pout(); say('Not that pair. Try another.'); paint(); setTimeout(() => { if (st.wrong === k) { st.wrong = -1; paint(); } }, 1400); }
+  }}); b.append(ckHtml('span', 'cktxt', ckPlain(c.pairs[k][1]))); rb.push(b); R.append(b); });
+  grid.append(L, R); card.append(el('p',{class:'ckhint',text:'Tap one on the left, then its partner.'}), grid, msg); say(`0 of ${n} paired`); paint(); ckActs('wait');
+}
+
+/* recall: think, flip, then rate yourself */
+function ckRecall(c, card){
+  card.append(el('p',{class:'ckhint ckthink',text:'Think it through, then flip the card.'})); ckActs('show');
+}
+function ckShow(){
+  const st = CK.st, c = st.c, card = CK.card; if (st.flipped) return; st.flipped = true;
+  const put = () => {
+    const think = card.querySelector('.ckthink'); if (think) think.remove();
+    const b = c.back || {}, ans = el('div',{class:'ckans'}, el('span',{class:'cklabel',text:'Answer'}));
+    if (b.sql) ans.append(ckCode(b.sql)); if (b.md) ans.append(ckHtml('p', 'ckmd', lmdInline(b.md)));
+    if (c.explain && c.explain !== b.md) ans.append(ckHtml('p', 'ckmd muted', ckPlain(c.explain)));
+    card.insertBefore(ans, CK.fb); st.done = true; ckActs('rate');
+    const g = CK.acts.querySelector('.primary'); if (g) try { g.focus({preventScroll:true}); } catch (e) {}
+    requestAnimationFrame(() => { try { ans.scrollIntoView({block:'nearest', behavior: ckRM() ? 'auto' : 'smooth'}); } catch (e) {} });
+  };
+  if (ckRM()) put(); else { card.classList.remove('enter'); void card.offsetWidth; card.classList.add('flip'); setTimeout(put, 190); setTimeout(() => card.classList.remove('flip'), 420); }
+}
+
+/* ---------- end of deck ---------- */
+function ckEnd(){
+  const s = CK.sess, t = CK.topic, f = CK.file, root = $('#cardsv'); store.set('cards.session', null);
+  [CK.sky, CK.endSky].forEach(x => { if (x) { try { x.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
+  const n = s.ids.length, m = s.res.filter(r => r === 'got').length, fz = s.ids.filter((id, i) => s.res[i] === 'fuzzy');
+  root.textContent = ''; root.classList.toggle('ckrm', ckRM());
+  const wrap = el('div',{class:'ckwrap ckend'}); root.append(wrap);
+  wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close cards',title:'Close',text:'✕',onclick:ckClose})));
+  const head = el('div',{class:'ckhead'}), spot = el('div',{class:'ckendsky'}); head.append(spot);
+  head.append(el('h1',{class:'ckdone',text:'Deck done',tabindex:'-1'}), el('p',{class:'cksub',text:`${n} card${n > 1 ? 's' : ''} · ${m} right`})); wrap.append(head);
+  const boxes = el('div',{class:'ckboxes'}); wrap.append(boxes);
+  if (fz.length) {
+    const ul = el('ul',{class:'ckfzl'}); fz.forEach(id => ul.append(ckHtml('li', '', ckPlain((CK.by[id].q || '').length > 80 ? CK.by[id].q.slice(0, 77).replace(/\s+\S*$/, '') + '…' : CK.by[id].q))));
+    boxes.append(el('section',{class:'ckbox','aria-label':'Coming back in your warm-up'}, el('span',{class:'cklabel',text:'Coming back in your warm-up'}), ul));
+  }
+  const d = f.desk || {};
+  if (d.prompt) {
+    const has = d.exerciseId && exById(d.exerciseId);
+    const go1 = has ? async () => { if (!(await ensureNorthwind())) return; LRN.ctx = null; openEx(d.exerciseId); go('practice'); } : () => learnGo('learn-' + t.lessonMeta[0].id);
+    boxes.append(el('section',{class:'ckbox desk','aria-label':'Saved for your desk'}, el('span',{class:'cklabel sk',text:'Saved for your desk'}), el('p',{class:'ckdesk',text:d.prompt}),
+      el('div',{class:'ckdeskrow'}, el('button',{class:'btn',type:'button',id:'cardsDesk',text: has ? 'Open the question' : 'Open lesson 1',onclick:go1}), el('span',{class:'cknote',text:"Open it when you're at a keyboard."}))));
+  }
+  const foot = el('div',{class:'ckfoot'}, el('div',{class:'ckacts col'},
+    el('button',{class:'btn ckbtn primary',type:'button',id:'cardsMore',text:`${CK_DECK} more cards`,onclick:() => { CK.sess = ckNewSession(s.back); ckSave(); ckMount(); }}),
+    el('button',{class:'btn ckbtn ghost',type:'button',id:'cardsHome',text:'Back home',onclick:() => { location.hash = '#home'; }})));
+  wrap.append(foot);
+  CK.endSky = ckSkyMake(spot, 104, 'ckendspot');
+  if (CK.endSky && !ckRM() && m >= Math.ceil(n / 2)) requestAnimationFrame(() => { try { CK.endSky.celebrate(1400); } catch (e) {} });
+  try { wrap.querySelector('.ckdone').focus({preventScroll:true}); } catch (e) {}
+}

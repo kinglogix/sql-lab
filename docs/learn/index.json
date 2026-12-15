@@ -147,6 +147,7 @@
    "dataset": "northwind",
    "exercises": "case_exercises.json",
    "creditExercises": "case_credit_exercises.json",
+   "cards": "cards/case-when.json",
    "lessons": [
     "case-01-freight-bands.json",
     "case-02-custom-order.json",
@@ -231,6 +232,7 @@
      }
     }
    ],
+   "cardCount": 15,
    "module": "case-when"
   },
   {
