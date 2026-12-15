@@ -589,6 +589,9 @@ textarea#sql{display:block;width:100%;min-height:220px;resize:vertical;backgroun
 .status.pass{background:var(--okbg);border:1px solid var(--ok)}
 .status.fail{background:var(--badbg);border:1px solid var(--pink)}
 .status.err{background:var(--badbg);border:1px solid var(--pink);font-family:var(--mono);font-size:13px;white-space:pre-wrap}
+.resumenote{font-size:13.5px;color:var(--muted)}
+.resumepill{display:inline-block;margin:0 0 10px;padding:5px 14px;border-radius:999px;background:var(--panel);border:1px dashed var(--line)}
+.resumepill .resumenote{display:inline}
 .status.info{background:var(--panel);color:var(--muted);border:1px solid var(--line)}
 .tabs{display:flex;gap:4px;margin-top:16px;border-bottom:1px solid var(--line);overflow-x:auto}
 .tab{background:none;border:0;padding:8px 12px;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
@@ -5582,7 +5585,8 @@ function setupEditor(){
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
     cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) { document.body.classList.add('typing'); fitEditor(); } if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(editorToTop, 60); } });
     cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) { document.body.classList.remove('typing', 'edtouch'); fitEditor(); } }, 150));
-    let tmr; cm.on('change', (ed, ch) => { clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); if (ch && ch.origin !== 'setValue') skyActivity(); });
+    cm.on('cursorActivity', () => placeSave()); cm.on('scroll', () => placeSave());
+    let tmr; cm.on('change', (ed, ch) => { placeSave(); clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); if (ch && ch.origin !== 'setValue') skyActivity(); });
     const mq = matchMedia('(max-width:760px)'); cm.setOption('lineWrapping', mq.matches); mq.addEventListener && mq.addEventListener('change', e => cm.setOption('lineWrapping', e.matches));
     setSQL(ta.value);
   } else {
@@ -5644,6 +5648,46 @@ function openDsPop(){
 }
 function closeDsPop(){ $('#dspop').hidden = true; $('#dsBtn').setAttribute('aria-expanded','false'); }
 
+/* ---------- pick up where you left off ---------- */
+/* One small record (nwlab.place): the last practice question (draft cursor + editor scroll) or lesson step the learner was on.
+   Saved on edits, cursor moves, route changes, tab hidden and pagehide; read once at cold start (resumeBoot). */
+const RESUME_MS = 6 * 3600 * 1000;
+let placeOn = false, placeTmr = 0;
+function placeNow(){
+  if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
+  if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, t:Date.now()};
+  if (view === 'home' || view === 'path') return {k:'home', t:Date.now()};
+  return null;
+}
+function placeSave(flush){
+  if (!placeOn) return; if (flush) { clearTimeout(placeTmr); placeTmr = 0; if (view === 'practice') saveDraft(); } else if (placeTmr) return;
+  const doit = () => { placeTmr = 0; const p = placeNow(); if (p) store.set('place', p); };
+  if (flush) doit(); else placeTmr = setTimeout(doit, 500);
+}
+function resumeNote(){ const w = el('span',{class:'resumenote'}, el('span',{text:'Picked up where you left off · '}), el('button',{class:'link',text:'Home',onclick:() => go('home')})); return w; }
+/* Cold start with no explicit link (or #home from the installed app icon): reopen unfinished work. Returns true if it did. */
+function resumeBoot(p){
+  const h = location.hash, standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (!(h === '' || h === '#' || (h === '#home' && standalone))) return false;
+  if (!p || Date.now() - (p.t || 0) > RESUME_MS || Date.now() < (p.t || 0)) return false;
+  if (p.k === 'q') {
+    if (p.ds !== dsId) return false; const e = exById(p.id); if (!e) return false;
+    const d = drafts[e.id]; if (d == null || !d.trim() || d.trim() === starter(e).trim() || progress[e.id] === 'done') return false;
+    openEx(e.id); try { history.replaceState(null, '', '#practice'); } catch (x) {} routeFromHash();
+    const put = () => { if (!cm || curId !== e.id) return; const ln = Math.min(p.line | 0, cm.lastLine()); cm.setCursor({line:ln, ch:Math.min(p.ch | 0, cm.getLine(ln).length)}, null, {scroll:false}); cm.scrollTo(p.left || 0, p.top || 0); };
+    put(); setTimeout(put, 80); setTimeout(put, 300);
+    setStatus('info', ''); $('#status').textContent = ''; $('#status').append(resumeNote());
+    return true;
+  }
+  if (p.k === 'l') {
+    if (!LRN.index || !lmetaOf(p.lid) || !LSTEPS.includes(p.step) || lessonComplete(p.lid) || stepDone(stepState(p.lid, p.step))) return false;
+    try { history.replaceState(null, '', '#learn-' + p.lid); } catch (x) {} routeFromHash();
+    let n = 0; const iv = setInterval(() => { const r = document.querySelector('#learnv .reader'); if (r && LRN.cur && LRN.cur.lid === p.lid && r.querySelector('#lstepper')) { clearInterval(iv); r.prepend(el('div',{class:'resumepill'}, resumeNote())); } else if (++n > 40) clearInterval(iv); }, 150);
+    return true;
+  }
+  return false;
+}
+
 /* ---------- views (#home / #practice) ---------- */
 let view = null;
 function go(v){ showView(v); if (location.hash !== '#' + v) location.hash = v; }
@@ -5657,6 +5701,7 @@ function showView(v){
   if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; } else { renderPath(); $('#pathv').scrollTop = 0; } }
   else if (view === 'learn') { $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('path'); }
   else { if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice'); if (cm) setTimeout(() => { cm.refresh(); fitEditor(); }, 0); learnCrumb(); }
+  placeSave(true);
   skySync();
   // coming home from practice: Sky is found napping on the Today card (not on first load, at most once a minute)
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
@@ -6838,6 +6883,7 @@ function renderReader(){
   L.append(R, el('div',{class:'mnext',id:'mnext'}));
   renderStepper(); renderOutline(); renderFoot();
   $('#topnav') && setTopnav('path');
+  placeSave(true);
 }
 function stepCard(kick, title, sub){ const s = el('section',{class:'qcard lcard'}, el('div',{class:'kick',text:kick})); if (title) s.append(el('h1',{text:title})); if (sub) { const p = el('p',{}); p.innerHTML = lmdInline(sub); s.append(p); } return s; }
 function renderStep(R){
@@ -7195,12 +7241,16 @@ async function boot(){
   } catch (err) { $('#boot').textContent = 'Couldn\'t load the practice database. Reload the page to try again.'; return; }
   $('#boot').remove(); $('#rail').hidden = false; $('#main').hidden = false; $('#drawer').hidden = false;
   await learnInit();
+  const lastPlace = store.get('place', null);
   wire(); openEx(curId && exById(curId) ? curId : defaultEx()); renderDrawer();
-  if (!location.hash) { try { history.replaceState(null, '', '#home'); } catch (e) { location.hash = 'home'; } }
-  routeFromHash(); probeDatasets();
+  const resumed = resumeBoot(lastPlace);
+  if (!resumed && !location.hash) { try { history.replaceState(null, '', '#home'); } catch (e) { location.hash = 'home'; } }
+  if (!resumed) routeFromHash(); placeOn = true; if (resumed) placeSave(true); probeDatasets();
   seasonsSync(); seasonsGreet();
 }
 window.__sqlLabSaveDraft = saveDraft;
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') placeSave(true); });
+addEventListener('pagehide', () => placeSave(true));
 boot();
 })();
 </script>
