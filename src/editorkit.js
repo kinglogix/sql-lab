@@ -162,26 +162,27 @@ function cteDefs(text){
 
 /* ---------- browser: attach to a CodeMirror 5 instance ---------- */
 // The key bar never changes with context: same keys, same order, always. It is a faster keyboard, not a hint.
-const BAR_SYMBOLS = ['(', ')', ',', '.', '*', '=', "'", '<', '>', '_', ';'];
+const BAR_SYMBOLS = ['(', ')', ',', '.', '*', '=', "'", '<', '>', '_', '%', '-', ';'];
 const BAR_WORDS = ['SELECT','FROM','WHERE','JOIN','LEFT JOIN','ON','AND','OR','AS','GROUP BY','HAVING','ORDER BY','DESC','IN','IS NULL','LIKE',
   'BETWEEN','DISTINCT','TOP','COUNT','SUM','AVG','MIN','MAX','CASE','WHEN','THEN','ELSE','END','WITH','OVER','PARTITION BY'];
 const BAR_LEAD = ['SELECT','FROM','WHERE','JOIN','ON','AND','GROUP BY','ORDER BY'];
 const NEWLINE_WORDS = new Set(['FROM','WHERE','JOIN','LEFT JOIN','GROUP BY','HAVING','ORDER BY']);
 const FN_WORDS = new Set(['COUNT','SUM','AVG','MIN','MAX','OVER','CAST','COALESCE','CONVERT','ISNULL','NULLIF','LEN','UPPER','LOWER','ROUND','ABS','DATEADD','DATEDIFF','DATEFROMPARTS','EOMONTH','GETDATE','YEAR','MONTH','DAY','RANK','DENSE_RANK','ROW_NUMBER','NTILE','LAG','LEAD','FIRST_VALUE','LAST_VALUE','SUBSTRING','CHARINDEX','TRIM','REPLACE','IIF','EXISTS']);
 // Words the keyword row can complete while you type (it shows only those that start with what you typed).
-const COMPLETE_WORDS = ['SELECT','FROM','WHERE','JOIN','LEFT JOIN','RIGHT JOIN','INNER JOIN','FULL OUTER JOIN','CROSS JOIN','ON','AND','OR','NOT','AS',
-  'GROUP BY','HAVING','ORDER BY','ASC','DESC','IN','NOT IN','EXISTS','IS NULL','IS NOT NULL','NULL','LIKE','BETWEEN','DISTINCT','TOP','UNION','UNION ALL',
-  'CASE','WHEN','THEN','ELSE','END','WITH','OVER','PARTITION BY','ROWS BETWEEN','UNBOUNDED PRECEDING','CURRENT ROW',
-  'COUNT','SUM','AVG','MIN','MAX','CAST','COALESCE','CONVERT','ISNULL','NULLIF','LEN','UPPER','LOWER','ROUND','ABS','IIF',
-  'DATEADD','DATEDIFF','DATEFROMPARTS','EOMONTH','GETDATE','YEAR','MONTH','DAY',
-  'RANK','DENSE_RANK','ROW_NUMBER','NTILE','LAG','LEAD','FIRST_VALUE','LAST_VALUE','SUBSTRING','CHARINDEX','TRIM','REPLACE'];
+const COMPLETE_WORDS = ['SELECT','FROM','WHERE','JOIN','ON','AND','OR','AS','GROUP BY','ORDER BY','COUNT','SUM','AVG','MIN','MAX',
+  'CASE','WHEN','THEN','ELSE','END','DISTINCT','TOP','IN','NOT','IS NULL','IS NOT NULL','NULL','LIKE','BETWEEN','HAVING',
+  'LEFT JOIN','INNER JOIN','DESC','ASC','WITH','OVER','PARTITION BY','EXISTS','NOT IN','UNION','UNION ALL',
+  'CAST','COALESCE','ISNULL','ROUND','YEAR','MONTH','DAY','DATEDIFF','DATEADD','EOMONTH','GETDATE','DATEFROMPARTS',
+  'ROW_NUMBER','RANK','DENSE_RANK','LAG','LEAD','NTILE','FIRST_VALUE','LAST_VALUE','ROWS BETWEEN','UNBOUNDED PRECEDING','CURRENT ROW',
+  'LEN','UPPER','LOWER','TRIM','SUBSTRING','CHARINDEX','REPLACE','CONVERT','NULLIF','IIF','ABS',
+  'RIGHT JOIN','FULL OUTER JOIN','CROSS JOIN'];
 const OPEN = {'(': ')', '[': ']'};
 
 function attach(cm, o){
   o = o || {};
   const opt = k => (o[k] ? o[k]() : true);
   const doc = cm.getWrapperElement().ownerDocument; const win = doc.defaultView;
-  const autos = []; let busy = false;
+  const autos = []; let busy = false; let autoSpace = null; // where a key-bar insertion ended with a space
   const isAuto = pos => { for (let i = autos.length - 1; i >= 0; i--) { const f = autos[i].find(); if (!f) { autos.splice(i, 1); continue; } if (f.line === pos.line && f.ch === pos.ch) return autos[i]; } return null; };
   const addAuto = pos => { autos.push(cm.setBookmark(pos, {insertLeft: true})); if (autos.length > 40) autos.shift().clear(); };
 
@@ -208,8 +209,13 @@ function attach(cm, o){
       const a = isAuto(ch.from); if (a && cm.getLine(ch.from.line)[ch.from.ch] === "'") { busy = true; cm.replaceRange('', ch.from, {line: ch.from.line, ch: ch.from.ch + 1}, '+delete'); a.clear(); busy = false; }
       return;
     }
-    if (ch.origin !== '+input') return;
+    if (ch.origin !== '+input') { if (ch.origin !== '+kbar') autoSpace = null; return; }
     const p = ch.from; const isNl = /^\n[ \t]*$/.test(txt);
+    if (txt === ' ' && autoSpace && autoSpace.line === p.line && autoSpace.ch === p.ch && cm.getLine(p.line)[p.ch - 1] === ' ') {
+      autoSpace = null; busy = true; try { cm.replaceRange('', p, {line: p.line, ch: p.ch + 1}, '+input'); } finally { busy = false; } return;
+    }
+    autoSpace = null;
+    if (isNl) { const prev = cm.getLine(p.line); const sp = prev.match(/[ \t]+$/); if (sp && prev.length === p.ch) { busy = true; try { cm.replaceRange('', {line: p.line, ch: p.ch - sp[0].length}, {line: p.line, ch: p.ch}, '+input'); } finally { busy = false; } } }
     if (txt.length !== 1 && !isNl) return;
     busy = true;
     try {
@@ -266,7 +272,11 @@ function attach(cm, o){
     if (prefix) {
       const P = prefix.toUpperCase();
       const hits = COMPLETE_WORDS.filter(w => w.startsWith(P) && w !== P);
-      if (hits.length) { hits.forEach(w => mk(w, 'word match', null, wordsRow)); wordsRow.scrollLeft = 0; return; }
+      if (hits.length) {
+        hits.forEach(w => mk(w, 'word match', null, wordsRow)); sep(wordsRow);
+        BAR_LEAD.concat(BAR_WORDS.filter(w => !BAR_LEAD.includes(w))).filter(w => !hits.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
+        wordsRow.scrollLeft = 0; return;
+      }
     }
     BAR_LEAD.forEach(w => mk(w, 'word', null, wordsRow));
     sep(wordsRow); BAR_WORDS.filter(w => !BAR_LEAD.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
@@ -278,29 +288,54 @@ function attach(cm, o){
     const m = before.match(/([A-Za-z_]+)$/); if (!m) return '';
     if (/[.\[@#\w]$/.test(before.slice(0, before.length - m[1].length))) return '';
     const tok = cm.getTokenAt(cur, true); if (tok && /string|comment/.test(tok.type || '')) return '';
+    // naming something, not starting a keyword: "FROM Orders o", "JOIN Customers AS c", "SUM(x) AS f", "WITH t"
+    const lead = cm.getRange({line: 0, ch: 0}, {line: cur.line, ch: cur.ch - m[1].length});
+    if (/\b(?:AS|WITH)\s+$/i.test(lead)) return '';
+    const P = m[1].toUpperCase();
+    // right after a table name: one letter is an alias; two or more that start a keyword (wh -> WHERE) still complete
+    if (/\b(?:FROM|JOIN)\s+[\w.\[\]]+\s+$/i.test(lead) && (P.length < 2 || !COMPLETE_WORDS.some(k => k.startsWith(P)))) return '';
+    const lw = m[1].toLowerCase(); const text = cm.getValue(); const at0 = cm.indexFromPos(cur) - m[1].length;
+    if (aliasDefs(text).some(d => d.alias.toLowerCase() === lw && d.at !== at0) || cteDefs(text).some(d => d.name.toLowerCase() === lw)) return '';
     return m[1];
   }
   renderWords('');
   BAR_SYMBOLS.forEach(s => mk(s, 'sym', s === "'" ? 'quote' : null));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const runKey = mk('Run ▶', 'run', 'Run the query');
-  const insertWord = w => {
+  // inside a non-query bracket, e.g. OVER (...) or COUNT(...)? then clause words stay on the line
+  function inInlineParen(){
+    const text = cm.getRange({line: 0, ch: 0}, cm.getCursor()); const stack = []; let pos = 0;
+    for (const t of tokenize(text)) { if (t.t === '(') stack.push(pos); else if (t.t === ')') stack.pop(); pos += t.v.length; }
+    if (!stack.length) return false;
+    return !describeGroup(cm.getValue(), stack[stack.length - 1]).sub;
+  }
+  const insertWord = (w, finishes) => {
     cm.focus(); let cur = cm.getCursor();
-    const pre = typedPrefix(); if (pre && w.startsWith(pre.toUpperCase())) { cm.replaceRange('', {line: cur.line, ch: cur.ch - pre.length}, cur, '+kbar'); cur = cm.getCursor(); }
+    const pre = finishes ? typedPrefix() : ''; if (pre && w.startsWith(pre.toUpperCase())) { cm.replaceRange('', {line: cur.line, ch: cur.ch - pre.length}, cur, '+kbar'); cur = cm.getCursor(); }
     const line = cm.getLine(cur.line); const before = line.slice(0, cur.ch);
     let txt = w;
-    if (NEWLINE_WORDS.has(w) && /\S/.test(before)) { const ind = (line.match(/^\s*/) || [''])[0]; const sp = before.match(/[ \t]+$/); if (sp) cm.replaceRange('', {line: cur.line, ch: cur.ch - sp[0].length}, cur, '+kbar'); txt = '\n' + ind + w; }
+    if (NEWLINE_WORDS.has(w) && /\S/.test(before) && !inInlineParen()) { const ind = (line.match(/^\s*/) || [''])[0]; const sp = before.match(/[ \t]+$/); if (sp) cm.replaceRange('', {line: cur.line, ch: cur.ch - sp[0].length}, cur, '+kbar'); txt = '\n' + ind + w; }
     else if (before && !/[\s(]$/.test(before)) txt = ' ' + txt;
-    if (FN_WORDS.has(w)) { cm.replaceSelection(w === 'OVER' ? txt + ' ' : txt, 'end', '+kbar'); cm.replaceSelection('(', 'end', '+input'); }
+    if (FN_WORDS.has(w)) { cm.replaceSelection(w === 'OVER' || w === 'EXISTS' ? txt + ' ' : txt, 'end', '+kbar'); cm.replaceSelection('(', 'end', '+input'); }
     else cm.replaceSelection(txt + ' ', 'end', '+kbar');
   };
-  const insertSym = s => { cm.focus(); cm.replaceSelection(s, 'end', '+input'); };
+  const insertSym = s => {
+    cm.focus(); const cur = cm.getCursor(); const before = cm.getLine(cur.line).slice(0, cur.ch);
+    if (s === ',') return cm.replaceSelection(', ', 'end', '+kbar');
+    if (s === '=' || s === '<' || s === '>') {
+      const pair = (s === '=' && /[<>!]\s?$/.test(before)) || (s === '>' && /<\s?$/.test(before));
+      if (pair) { const sp = before.match(/\s$/); if (sp) cm.replaceRange('', {line: cur.line, ch: cur.ch - 1}, cur, '+kbar'); return cm.replaceSelection(s + ' ', 'end', '+kbar'); }
+      return cm.replaceSelection((before === '' || /\s$/.test(before) ? '' : ' ') + s + ' ', 'end', '+kbar');
+    }
+    cm.replaceSelection(s, 'end', '+input');
+  };
   const insertChip = text => { cm.focus(); const r = o.suggest && o.suggest(cm); if (r && r.from) cm.replaceRange(text, r.from, r.to, '+complete'); else cm.replaceSelection(text, 'end', '+complete'); updateSug(); };
   const activate = el => {
     if (el.classList.contains('chip')) return insertChip(el.dataset.text);
     if (el === fmtKey) return o.onFormat && o.onFormat();
     if (el === runKey) { cm.getInputField().blur(); exitSnap(); return o.onRun && o.onRun(); }
-    if (el.classList.contains('sym')) insertSym(el.textContent); else insertWord(el.textContent);
+    if (el.classList.contains('sym')) insertSym(el.textContent); else insertWord(el.textContent, el.classList.contains('match'));
+    { const c = cm.getCursor(); autoSpace = cm.getLine(c.line)[c.ch - 1] === ' ' ? c : null; }
     updateSug();
   };
 
@@ -425,7 +460,7 @@ function attach(cm, o){
   function clearAlias(){ aliasMarks.forEach(m => m.clear()); aliasMarks = []; aliasTag.style.display = 'none'; }
   function drawAlias(){
     clearAlias(); if (!opt('outline') || cm.somethingSelected()) return;
-    const cur = cm.getCursor(); const w = cm.findWordAt(cur); const word = cm.getRange(w.anchor, w.head);
+    const cur = cm.getCursor(); const ln = cm.getLine(cur.line); const word = ((ln.slice(0, cur.ch).match(/\w+$/) || [''])[0]) + ((ln.slice(cur.ch).match(/^\w+/) || [''])[0]);
     if (!/^\w+$/.test(word)) return;
     const tok = cm.getTokenAt(cur, true); if (tok && /string|comment/.test(tok.type || '')) return;
     const text = cm.getValue(); const lw = word.toLowerCase();
@@ -489,8 +524,8 @@ function attach(cm, o){
     const tw = tag.offsetWidth, W = space.clientWidth; const lastR = rows[rows.length - 1], firstR = rows[0];
     let lx = lastR.r + 12, ly = lastR.t + (lastR.b - lastR.t - tag.offsetHeight) / 2;
     if (lx + tw > W - 4) { lx = firstR.r + 12; ly = firstR.t + (firstR.b - firstR.t - tag.offsetHeight) / 2; }
-    if (lx + tw > W - 4) { tag.style.display = 'none'; }
-    else { tag.style.left = lx + 'px'; tag.style.top = ly + 'px'; tag.style.visibility = ''; }
+    if (lx + tw > W - 4) { lx = Math.max(4, Math.min(lastR.l, W - tw - 4)); ly = lastR.b + 5; } // no room beside it: just below the group
+    tag.style.left = lx + 'px'; tag.style.top = ly + 'px'; tag.style.visibility = '';
   }
   const schedule = () => { if (!raf) raf = (win.requestAnimationFrame || setTimeout)(draw); };
   cm.on('cursorActivity', schedule); cm.on('refresh', schedule); cm.on('changes', schedule); win.addEventListener('resize', schedule);

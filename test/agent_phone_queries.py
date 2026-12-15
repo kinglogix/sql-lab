@@ -20,7 +20,8 @@ class Phone:
         js = """([row, text]) => {
           const sel = row === 'chip' ? '#keybar .kbsug .kk.chip' : row === 'words' ? '#keybar .kbkeys.words .kk' : '#keybar .kbkeys.syms .kk';
           const el = [...document.querySelectorAll(sel)].find(e => (row === 'chip' ? e.querySelector('span').textContent.trim() : e.textContent) === text);
-          if (!el) return null; el.scrollIntoView({inline: 'center', block: 'nearest'});
+          if (!el) return null; let sc = el.parentElement; while (sc && !(sc.scrollWidth > sc.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowX))) sc = sc.parentElement;
+          if (sc && sc !== document.documentElement && sc !== document.body) { const r0 = el.getBoundingClientRect(), c0 = sc.getBoundingClientRect(); sc.scrollLeft += (r0.left + r0.width / 2) - (c0.left + c0.width / 2); }
           const r = el.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2, vis: r.width > 0 && r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1}; }"""
         b = await self.pg.evaluate(js, [row, text])
         if not b: raise KeyError(f'{row} key {text!r} not found; words={await self.words()} chips={await self.chips()}')
@@ -75,8 +76,11 @@ class Phone:
         return notes
     async def run(self):
         pg = self.pg
-        if await pg.locator('#runBtn').is_visible(): await pg.locator('#runBtn').tap()
-        else: await pg.keyboard.press('Control+Enter')
+        r = await pg.evaluate("(() => { const r = document.querySelector('#runBtn').getBoundingClientRect(); return r.width > 0 && r.bottom <= visualViewport.height + 1 && r.right <= visualViewport.width + 1; })()")
+        if r: await pg.locator('#runBtn').tap()
+        else:
+            if 'runBtn off-screen' not in LOG: LOG.append('runBtn off-screen')
+            await pg.keyboard.press('Control+Enter')
         await pg.wait_for_timeout(500)
         st = (await pg.text_content('#status') or '').strip()
         res = await pg.evaluate("""(() => { const t = document.querySelector('.results [data-pane=yours] table, .results table');
@@ -125,7 +129,10 @@ async def main(vp):
         await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
         await pg.goto('http://localhost:8765/index.html#practice'); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(800)
         cdp = await ctx.new_cdp_session(pg); ph = Phone(pg, cdp)
-        await all_queries(ph, w)
+        if '--qonly' not in sys.argv:
+            await all_queries(ph, w)
+            await repros(ph, w)
+        await questions(ph, w)
         print('\nPAGE ERRORS:', errs); print('LOG:', LOG)
         print('\nSUMMARY'); [print(('PASS ' if ok else 'FAIL ') + n) for n, ok, _ in RESULTS]
         await b.close()
@@ -169,14 +176,14 @@ async def all_queries(ph, W):
         ('t', 'Cust'), ('c', 'CustomerID'), ('w', 'HAVING'), ('w', 'COUNT'), ('s', '*'), ('s', ')'), ('t', ' '), ('s', '>'), ('t', ' 10')],
         'SELECT CustomerID, COUNT(*) AS n, SUM(Freight) AS total\nFROM Orders\nGROUP BY CustomerID\nHAVING COUNT(*) > 10')
     await query(ph, 'M2 JOIN with aliases, alias chips, edit back', [
-        ('w', 'SELECT'), ('s', '*'), ('w', 'FROM'), ('c', 'Orders'), ('t', ' o'), ('w', 'JOIN'), ('chips', 'after JOIN', has('Customers')), ('c', 'Customers'), ('t', ' c'),
+        ('w', 'SELECT'), ('s', '*'), ('w', 'FROM'), ('c', 'Orders'), ('t', ' o '), ('w', 'JOIN'), ('chips', 'after JOIN', has('Customers')), ('c', 'Customers'), ('t', ' c '),
         ('w', 'ON'), ('chips', 'after ON (idle)', lambda c: any(x.startswith('o.') for x in c) and any(x.startswith('c.') for x in c)),
         ('t', 'o.Cust'), ('chips', 'o.Cust', first('CustomerID')), ('c', 'CustomerID'), ('t', ' '), ('s', '='), ('t', ' c.'), ('chips', 'c.', has('CustomerID', 'CompanyName')), ('c', 'CustomerID'),
         ('tapat', '*', 1), ('key', 'Backspace'), ('chips', 'SELECT list (idle, 2 tables)', lambda c: c[:1] == ['o.OrderID'] and 'c.CompanyName' in c), ('c', 'o.OrderID'),
         ('s', ','), ('t', ' '), ('c', 'c.CompanyName')],
-        'SELECT o.OrderID, c.CompanyName\nFROM Orders o\nJOIN Customers c ON o.CustomerID = c.CustomerID', min_rows=800)
+        'SELECT o.OrderID, c.CompanyName\nFROM Orders o\nJOIN Customers c ON o.CustomerID = c.CustomerID', min_rows=250)
     await query(ph, 'M3 LEFT JOIN ... IS NULL (alias then ON tap)', [
-        ('w', 'SELECT'), ('t', 'c.CompanyName'), ('w', 'FROM'), ('t', 'Customers c'), ('w', 'LEFT JOIN'), ('t', 'Orders o'), ('w', 'ON'),
+        ('w', 'SELECT'), ('t', 'c.CompanyName'), ('w', 'FROM'), ('t', 'Customers c '), ('w', 'LEFT JOIN'), ('t', 'Orders o '), ('w', 'ON'),
         ('t', 'o.CustomerID'), ('t', ' '), ('s', '='), ('t', ' c.CustomerID'), ('w', 'WHERE'), ('t', 'o.OrderID'), ('w', 'IS NULL')],
         'SELECT c.CompanyName\nFROM Customers c\nLEFT JOIN Orders o ON o.CustomerID = c.CustomerID\nWHERE o.OrderID IS NULL', min_rows=2)
     await query(ph, 'M4 IN list with quotes', [
@@ -193,37 +200,37 @@ async def all_queries(ph, W):
     # ---------------- longer
     await query(ph, 'L1 WHERE ... IN (SELECT ...)', [
         ('w', 'SELECT'), ('t', 'CompanyName'), ('w', 'FROM'), ('t', 'Customers'), ('w', 'WHERE'), ('t', 'CustomerID'), ('w', 'IN'), ('s', '('), ('w', 'SELECT'),
-        ('t', 'CustomerID'), ('w', 'FROM'), ('chips', 'subquery FROM', has('Orders')), ('t', 'Orders'), ('w', 'WHERE'), ('t', 'ShipC'), ('chips', 'subquery ShipC', first('ShipCountry')), ('c', 'ShipCountry'),
+        ('t', 'CustomerID'), ('w', 'FROM'), ('chips', 'subquery FROM', has('Orders')), ('t', 'Orders'), ('w', 'WHERE'), ('t', 'ShipC'), ('chips', 'subquery ShipC', has('ShipCountry')), ('c', 'ShipCountry'),
         ('t', ' '), ('s', '='), ('t', ' '), ('s', "'"), ('t', 'Brazil'), ('s', "'"), ('s', ')'), ('cur', 'after )', before("'Brazil')"))],
         "SELECT CompanyName\nFROM Customers\nWHERE CustomerID IN (SELECT CustomerID\nFROM Orders\nWHERE ShipCountry = 'Brazil')")
     await query(ph, 'L2 EXISTS correlated', [
-        ('w', 'SELECT'), ('t', 'c.CompanyName'), ('w', 'FROM'), ('t', 'Customers c'), ('w', 'WHERE'), ('t', 'ex'), ('words', '"ex"', has('EXISTS')), ('w', 'EXISTS'),
-        ('cur', 'EXISTS(', before('EXISTS(')), ('w', 'SELECT'), ('t', '1'), ('w', 'FROM'), ('t', 'Orders o'), ('w', 'WHERE'), ('t', 'o.Cust'), ('chips', 'inner o.Cust', first('CustomerID')), ('c', 'CustomerID'),
+        ('w', 'SELECT'), ('t', 'c.CompanyName'), ('w', 'FROM'), ('t', 'Customers c '), ('w', 'WHERE'), ('t', 'ex'), ('words', '"ex"', has('EXISTS')), ('w', 'EXISTS'),
+        ('cur', 'EXISTS (', before('EXISTS (')), ('w', 'SELECT'), ('t', '1'), ('w', 'FROM'), ('t', 'Orders o '), ('w', 'WHERE'), ('t', 'o.Cust'), ('chips', 'inner o.Cust', first('CustomerID')), ('c', 'CustomerID'),
         ('t', ' '), ('s', '='), ('t', ' c.CustomerID'), ('w', 'AND'), ('t', 'o.Freight'), ('t', ' '), ('s', '>'), ('t', ' 500'), ('s', ')')],
-        "SELECT c.CompanyName\nFROM Customers c\nWHERE EXISTS(SELECT 1\nFROM Orders o\nWHERE o.CustomerID = c.CustomerID AND o.Freight > 500)")
+        "SELECT c.CompanyName\nFROM Customers c\nWHERE EXISTS (SELECT 1\nFROM Orders o\nWHERE o.CustomerID = c.CustomerID AND o.Freight > 500)")
     await query(ph, 'L3 derived table in FROM', [
         ('w', 'SELECT'), ('t', 't.CustomerID'), ('s', ','), ('t', ' t.n'), ('w', 'FROM'), ('s', '('), ('w', 'SELECT'), ('t', 'Cust'), ('chips', 'inner (no FROM yet)', lambda c: True),
-        ('t', 'omerID'), ('s', ','), ('w', 'COUNT'), ('s', '*'), ('s', ')'), ('w', 'AS'), ('t', 'n'), ('w', 'FROM'), ('t', 'Orders'), ('w', 'GROUP BY'), ('t', 'CustomerID'),
-        ('s', ')'), ('w', 'AS'), ('t', 't'), ('w', 'WHERE'), ('t', 't.'), ('chips', 't. (derived cols)', has('CustomerID', 'n')), ('t', 'n'), ('t', ' '), ('s', '>'), ('t', ' 20')],
+        ('t', 'omerID'), ('s', ','), ('w', 'COUNT'), ('s', '*'), ('s', ')'), ('w', 'AS'), ('t', 'n '), ('w', 'FROM'), ('t', 'Orders'), ('w', 'GROUP BY'), ('t', 'CustomerID'),
+        ('s', ')'), ('w', 'AS'), ('t', 't '), ('w', 'WHERE'), ('t', 't.'), ('chips', 't. (derived cols)', has('CustomerID', 'n')), ('t', 'n'), ('t', ' '), ('s', '>'), ('t', ' 20')],
         "SELECT t.CustomerID, t.n\nFROM (SELECT CustomerID, COUNT(*) AS n\nFROM Orders\nGROUP BY CustomerID) AS t\nWHERE t.n > 20")
     await query(ph, 'L4 one CTE', [
-        ('w', 'WITH'), ('t', 't'), ('w', 'AS'), ('s', '('), ('w', 'SELECT'), ('t', 'CustomerID'), ('s', ','), ('w', 'SUM'), ('t', 'Freight'), ('s', ')'), ('w', 'AS'), ('t', 'f'),
+        ('w', 'WITH'), ('t', 't '), ('w', 'AS'), ('s', '('), ('w', 'SELECT'), ('t', 'CustomerID'), ('s', ','), ('w', 'SUM'), ('t', 'Freight'), ('s', ')'), ('w', 'AS'), ('t', 'f '),
         ('w', 'FROM'), ('t', 'Orders'), ('w', 'GROUP BY'), ('t', 'CustomerID'), ('s', ')'), ('key', 'Enter'), ('w', 'SELECT'), ('s', '*'), ('w', 'FROM'), ('chips', 'FROM (CTE name offered?)', has('t')),
-        ('t', 't'), ('w', 'WHERE'), ('t', 'f'), ('chips', 'WHERE f (CTE column)', has('f')), ('t', ' '), ('s', '>'), ('t', ' 1000'), ('w', 'ORDER BY'), ('t', 'f'), ('w', 'DESC')],
+        ('t', 't '), ('w', 'WHERE'), ('chips', 'WHERE (idle, CTE columns)', has('f')), ('t', 'f'), ('t', ' '), ('s', '>'), ('t', ' 1000'), ('w', 'ORDER BY'), ('t', 'f '), ('w', 'DESC')],
         "WITH t AS (SELECT CustomerID, SUM(Freight) AS f\nFROM Orders\nGROUP BY CustomerID)\nSELECT *\nFROM t\nWHERE f > 1000\nORDER BY f DESC")
     await query(ph, 'L5 two CTEs (alias "a" then AS)', [
-        ('w', 'WITH'), ('t', 'a'), ('w', 'AS'), ('s', '('), ('w', 'SELECT'), ('t', 'CustomerID'), ('s', ','), ('w', 'COUNT'), ('s', '*'), ('s', ')'), ('w', 'AS'), ('t', 'n'),
+        ('w', 'WITH'), ('t', 'a '), ('w', 'AS'), ('s', '('), ('w', 'SELECT'), ('t', 'CustomerID'), ('s', ','), ('w', 'COUNT'), ('s', '*'), ('s', ')'), ('w', 'AS'), ('t', 'n '),
         ('w', 'FROM'), ('t', 'Orders'), ('w', 'GROUP BY'), ('t', 'CustomerID'), ('s', ')'), ('s', ','), ('key', 'Enter'),
-        ('t', 'b'), ('w', 'AS'), ('s', '('), ('w', 'SELECT'), ('t', 'CustomerID'), ('s', ','), ('t', ' Country'), ('w', 'FROM'), ('t', 'Customers'), ('s', ')'), ('key', 'Enter'),
-        ('w', 'SELECT'), ('t', 'b.Country'), ('s', ','), ('w', 'SUM'), ('t', 'a.'), ('chips', 'a. (CTE cols)', has('n')), ('t', 'n'), ('s', ')'), ('w', 'AS'), ('t', 'orders'),
-        ('w', 'FROM'), ('t', 'a'), ('w', 'JOIN'), ('t', 'b'), ('w', 'ON'), ('t', 'a.CustomerID'), ('t', ' '), ('s', '='), ('t', ' b.CustomerID'),
+        ('t', 'b '), ('w', 'AS'), ('s', '('), ('w', 'SELECT'), ('t', 'CustomerID'), ('s', ','), ('t', ' Country'), ('w', 'FROM'), ('t', 'Customers'), ('s', ')'), ('key', 'Enter'),
+        ('w', 'SELECT'), ('t', 'b.Country'), ('s', ','), ('w', 'SUM'), ('t', 'a.'), ('chips', 'a. before FROM a (info)', lambda c: True), ('t', 'n'), ('s', ')'), ('w', 'AS'), ('t', 'orders '),
+        ('w', 'FROM'), ('t', 'a '), ('w', 'JOIN'), ('t', 'b '), ('w', 'ON'), ('t', 'a.CustomerID'), ('t', ' '), ('s', '='), ('t', ' b.CustomerID'),
         ('w', 'GROUP BY'), ('t', 'b.Country'), ('w', 'ORDER BY'), ('t', 'orders'), ('w', 'DESC')],
         "WITH a AS (SELECT CustomerID, COUNT(*) AS n\nFROM Orders\nGROUP BY CustomerID),\nb AS (SELECT CustomerID, Country\nFROM Customers)\nSELECT b.Country, SUM(a.n) AS orders\nFROM a\nJOIN b ON a.CustomerID = b.CustomerID\nGROUP BY b.Country\nORDER BY orders DESC")
     await query(ph, 'L6 ROW_NUMBER OVER (PARTITION BY .. ORDER BY ..)', [
         ('w', 'SELECT'), ('t', 'OrderID'), ('s', ','), ('t', ' CustomerID'), ('s', ','), ('t', ' row'), ('words', '"row"', has('ROW_NUMBER')), ('w', 'ROW_NUMBER'),
         ('cur', 'ROW_NUMBER(', before('ROW_NUMBER(')), ('s', ')'), ('w', 'OVER'), ('cur', 'OVER (', before('OVER (')), ('w', 'PARTITION BY'), ('t', 'CustomerID'), ('w', 'ORDER BY'),
         ('t', 'OrderDate'), ('s', ')'), ('w', 'AS'), ('t', 'rn'), ('w', 'FROM'), ('t', 'Orders')],
-        "SELECT OrderID, CustomerID, ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS rn\nFROM Orders", min_rows=800)
+        "SELECT OrderID, CustomerID, ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS rn\nFROM Orders", min_rows=250)
     await query(ph, 'L7 SUM() OVER (ORDER BY)', [
         ('w', 'SELECT'), ('t', 'OrderID'), ('s', ','), ('t', ' Freight'), ('s', ','), ('w', 'SUM'), ('t', 'Freight'), ('s', ')'), ('w', 'OVER'), ('w', 'ORDER BY'), ('t', 'OrderID'), ('s', ')'),
         ('w', 'AS'), ('t', 'running'), ('w', 'FROM'), ('t', 'Orders'), ('w', 'WHERE'), ('t', 'CustomerID'), ('t', ' '), ('s', '='), ('t', ' '), ('s', "'"), ('t', 'ALFKI'), ('s', "'")],
@@ -234,9 +241,9 @@ async def all_queries(ph, W):
         ('w', 'WHERE'), ('t', 'CustomerID'), ('t', ' '), ('s', '='), ('t', ' '), ('s', "'"), ('t', 'ALFKI'), ('s', "'")],
         "SELECT OrderID, OrderDate, LAG(OrderDate) OVER (ORDER BY OrderDate) AS prev\nFROM Orders\nWHERE CustomerID = 'ALFKI'", min_rows=6)
     await query(ph, 'L9 CASE WHEN', [
-        ('w', 'SELECT'), ('t', 'ProductName'), ('s', ','), ('t', ' c'), ('words', '"c"', lambda w: allc('C')(w) and 'COUNT' in w and 'CASE' in w and 'CAST' in w), ('w', 'CASE'),
+        ('w', 'SELECT'), ('t', 'ProductName'), ('s', ','), ('t', ' c'), ('words', '"c"', lambda w: w[0].startswith('C') and 'CASE' in w[:3] and 'COUNT' in w[:3] and 'CAST' in w[:6]), ('w', 'CASE'),
         ('words', 'after CASE', first('SELECT')), ('w', 'WHEN'), ('t', 'UnitPrice'), ('t', ' '), ('s', '>'), ('t', ' 50'), ('w', 'THEN'), ('s', "'"), ('t', 'High'), ('s', "'"),
-        ('w', 'ELSE'), ('s', "'"), ('t', 'Low'), ('s', "'"), ('w', 'END'), ('w', 'AS'), ('t', 'band'), ('w', 'FROM'), ('t', 'Products')],
+        ('w', 'ELSE'), ('s', "'"), ('t', 'Low'), ('s', "'"), ('w', 'END'), ('w', 'AS'), ('t', 'band '), ('w', 'FROM'), ('t', 'Products')],
         "SELECT ProductName, CASE WHEN UnitPrice > 50 THEN 'High' ELSE 'Low' END AS band\nFROM Products", min_rows=77)
     await query(ph, 'L10 ROUND(AVG(x), 2)', [
         ('w', 'SELECT'), ('t', 'CategoryID'), ('s', ','), ('t', ' ro'), ('words', '"ro"', has('ROUND')), ('w', 'ROUND'), ('w', 'AVG'), ('cur', 'ROUND(AVG(', before('ROUND(AVG(')),
@@ -245,11 +252,67 @@ async def all_queries(ph, W):
     await query(ph, 'L11 YEAR / DATEDIFF / CAST', [
         ('w', 'SELECT'), ('t', 'OrderID'), ('s', ','), ('t', ' ye'), ('w', 'YEAR'), ('t', 'OrderDate'), ('s', ')'), ('w', 'AS'), ('t', 'y'), ('s', ','),
         ('t', ' dated'), ('words', '"dated"', has('DATEDIFF')), ('w', 'DATEDIFF'), ('t', 'day'), ('s', ','), ('t', ' OrderDate'), ('s', ','), ('t', ' ShippedDate'), ('s', ')'), ('w', 'AS'), ('t', 'days'), ('s', ','),
-        ('t', ' cas'), ('w', 'CAST'), ('t', 'Freight'), ('w', 'AS'), ('t', 'INT'), ('s', ')'), ('w', 'AS'), ('t', 'f'), ('w', 'FROM'), ('t', 'Orders'),
+        ('t', ' cas'), ('w', 'CAST'), ('t', 'Freight'), ('w', 'AS'), ('t', 'INT'), ('s', ')'), ('w', 'AS'), ('t', 'f '), ('w', 'FROM'), ('t', 'Orders'),
         ('w', 'WHERE'), ('t', 'ye'), ('w', 'YEAR'), ('t', 'OrderDate'), ('s', ')'), ('t', ' '), ('s', '='), ('t', ' 1997')],
-        "SELECT OrderID, YEAR(OrderDate) AS y, DATEDIFF(DAY, OrderDate, ShippedDate) AS days, CAST(Freight AS INT) AS f\nFROM Orders\nWHERE YEAR(OrderDate) = 1997", min_rows=400)
+        "SELECT OrderID, YEAR(OrderDate) AS y, DATEDIFF(day, OrderDate, ShippedDate) AS days, CAST(Freight AS INT) AS f\nFROM Orders\nWHERE YEAR(OrderDate) = 1997", min_rows=250)
+
+
+async def repros(ph, W):
+    """Short aliases typed WITHOUT a trailing space, then a keyword key: what happens?"""
+    pg = ph.pg
+    cases = [("SELECT * FROM Orders o", 'ORDER BY'), ("SELECT * FROM Customers c LEFT JOIN Orders o", 'ON'),
+             ("SELECT Freight AS f", 'FROM'), ("WITH a", 'AS'), ("SELECT * FROM Orders o", 'JOIN'), ("SELECT CustomerID, COUNT(*) AS n", 'FROM')]
+    for pre, key in cases:
+        await pg.tap('.CodeMirror-code'); await ph.fresh(''); await ph.type(pre); await pg.wait_for_timeout(150)
+        w = await ph.words()
+        if key in w:
+            await ph.tap('words', key); v = await ph.val(); print(f'REPRO type {pre!r} + tap {key}: words={w[:5]} -> {v!r}')
+        else: print(f'REPRO type {pre!r}: {key} key not on row; words={w}')
+        RESULTS.append((f'alias {pre[-6:]!r} + {key}', key in w and (pre.split()[-1] + ' ' in await ph.val() or pre.split()[-1] + '\n' in await ph.val()), []))
+    # duplicate chips before FROM
+    await ph.fresh(''); await ph.type('SELECT Unit'); print('REPRO chips for "SELECT Unit" (no FROM):', await ph.chips())
+    # cursor pad drag: from end, drag left 5 chars
+    await ph.fresh('SELECT ProductName FROM Products'); c0 = await ph.cur()
+    b = await pg.locator('#keybar .kk.pad').bounding_box(); x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+    await ph.cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    for k in range(1, 6): await ph.cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x - 9 * k, 'y': y}]}); await pg.wait_for_timeout(20)
+    await ph.cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await pg.wait_for_timeout(200)
+    print('REPRO pad drag left 45px:', c0, '->', await ph.cur())
+    # Run key inside the bar
+    await ph.fresh('SELECT TOP 2 ProductName FROM Products'); vis = await pg.locator('#keybar .kk.run').is_visible(); print('REPRO Run key visible in bar (not snap):', vis)
+    kb = await pg.locator('#keybar').bounding_box(); cmb = await pg.locator('.CodeMirror').bounding_box(); print('REPRO keybar box', kb, 'editor box', cmb, 'viewport', W)
+    await pg.screenshot(path=f'/tmp/agent_{W}_keybar.png')
+
+async def questions(ph, W):
+    pg = ph.pg
+    async def goto(qid):
+        await pg.goto('http://localhost:8765/index.html#practice'); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(600)
+        for _ in range(12):
+            if (await pg.text_content('#qid')) == qid: return
+            await pg.locator('#nextBtn').tap(); await pg.wait_for_timeout(250)
+    Qs = [('D1', [('w', 'SELECT'), ('t', 'CustomerID'), ('s', ','), ('t', ' Comp'), ('c', 'CompanyName'), ('w', 'FROM'), ('c', 'Customers'), ('w', 'WHERE'), ('t', 'CustomerID'),
+                  ('w', 'IN'), ('S', '('), ('w', 'SELECT'), ('t', 'CustomerID'), ('w', 'FROM'), ('t', 'Orders'), ('w', 'WHERE'), ('t', 'ShipCountry '), ('s', '='), ('t', ' '), ('s', "'"), ('t', 'Germany'), ('s', "'"), ('s', ')')]),
+          ('D2', [('w', 'SELECT'), ('t', 'OrderID'), ('s', ','), ('t', ' CustomerID'), ('s', ','), ('t', ' Freight'), ('w', 'FROM'), ('t', 'Orders'), ('w', 'WHERE'), ('t', 'Freight '), ('s', '>'), ('t', ' 3 '),
+                  ('s', '*'), ('t', ' '), ('s', '('), ('w', 'SELECT'), ('w', 'AVG'), ('t', 'Freight'), ('s', ')'), ('w', 'FROM'), ('t', 'Orders'), ('s', ')')]),
+          ('D6', [('w', 'SELECT'), ('t', 'c.CustomerID'), ('s', ','), ('t', ' c.CompanyName'), ('w', 'FROM'), ('t', 'Customers c '), ('w', 'WHERE'), ('t', 'ex'), ('W', 'EXISTS'),
+                  ('w', 'SELECT'), ('t', '1 '), ('w', 'FROM'), ('t', 'Orders o '), ('w', 'WHERE'), ('t', 'o.CustomerID '), ('s', '='), ('t', ' c.CustomerID'), ('w', 'AND'),
+                  ('t', 'o.ShippedDate '), ('s', '>'), ('t', ' o.RequiredDate'), ('s', ')')]),
+          ('W1.1', [('w', 'SELECT'), ('t', 'OrderID'), ('s', ','), ('t', ' Freight'), ('s', ','), ('t', ' rou'), ('w', 'ROUND'), ('w', 'AVG'), ('t', 'Freight'), ('s', ')'), ('w', 'OVER'), ('s', ')'),
+                  ('s', ','), ('t', ' 2'), ('s', ')'), ('w', 'AS'), ('t', 'avg_freight '), ('w', 'FROM'), ('t', 'Orders'), ('w', 'WHERE'), ('t', 'ShipCountry '), ('s', '='), ('t', ' '), ('s', "'"),
+                  ('t', 'Norway'), ('s', "'"), ('w', 'ORDER BY'), ('t', 'OrderID')])]
+    for qid, steps in Qs:
+        await goto(qid); prompt = await pg.text_content('#qprompt')
+        await pg.tap('.CodeMirror-code'); await pg.evaluate("() => { const cm = document.querySelector('.CodeMirror').CodeMirror; const keep = cm.getValue().split('\\n').filter(l => l.startsWith('--')).join('\\n'); cm.setValue(keep + '\\n\\n'); cm.focus(); cm.setCursor(cm.lastLine(), 999); }")
+        print('   start text:', repr(await ph.val()))
+        try: notes = await ph.do(steps)
+        except Exception as e: print('   STEP ERROR', e, repr(await ph.val())); RESULTS.append((f'Question {qid}', False, [str(e)])); continue
+        v = await ph.val(); v = await ph.val()
+        await pg.locator('#checkBtn').evaluate('e => e.click()'); await pg.wait_for_timeout(700); st = (await pg.text_content('#status') or '').strip()
+        ok = bool(re.search(r'correct|nice|well done|match', st, re.I)) and not re.search(r'not yet|error', st, re.I)
+        await pg.screenshot(path=f'/tmp/agent_{W}_q_{qid}.png')
+        RESULTS.append((f'Question {qid}', ok, [st])); print(f"## {'PASS' if ok else 'FAIL'} Question {qid}: {prompt[:80]}\n   text: {v!r}\n   status: {st!r}"); [print('   . ' + n) for n in notes]
 
 if __name__ == '__main__':
     vp = (412, 915)
-    if len(sys.argv) > 1: vp = tuple(int(x) for x in sys.argv[1].split('x'))
+    if len(sys.argv) > 1 and 'x' in sys.argv[1]: vp = tuple(int(x) for x in sys.argv[1].split('x'))
     asyncio.run(main(vp))

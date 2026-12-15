@@ -38,7 +38,7 @@ async def main():
             check(await pg.locator('.edalias-tag').inner_text() == 's = a subquery', f'{n}: derived table alias explained')
             # 3. What's different
             await pg.evaluate("location.hash = 'practice'"); await pg.wait_for_timeout(200)
-            await pg.evaluate(SETV, "SELECT CustomerID, CompanyName FROM Customers WHERE Country = 'Germany'"); await pg.locator('#checkBtn').click(); await pg.wait_for_timeout(600)
+            await pg.evaluate(SETV, "SELECT CustomerID, CompanyName FROM Customers WHERE Country = 'France'"); await pg.locator('#checkBtn').click(); await pg.wait_for_timeout(600)
             card = pg.locator('.whatdiff'); has = await card.count()
             txt = await card.inner_text() if has else ''
             check(has == 1 and 'Rows: yours' in txt or 'columns' in txt, f'{n}: failed Check shows What\'s different: {txt[:120]!r}')

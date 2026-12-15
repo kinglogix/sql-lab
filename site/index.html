@@ -416,6 +416,17 @@ li.CodeMirror-hint-active {
 .cm-s-default .cm-variable-2{color:var(--fg)}
 .cm-s-default .cm-bracket{color:var(--muted)}
 .editor-wrap div.CodeMirror span.CodeMirror-matchingbracket{color:var(--pinktext);background:var(--badbg)}
+/* run this part (bracket outline) + alias tracking + what's different */
+.edscope-tag{display:inline-flex;align-items:center;gap:8px}
+.edscope-run{pointer-events:auto;font:600 11px/1 var(--sans);color:var(--onprimary);background:var(--sky);border:0;border-radius:999px;padding:4px 9px;cursor:pointer}
+.ed-aliasdef{background:color-mix(in srgb,var(--sky) 24%,transparent);border-radius:3px;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--sky) 55%,transparent)}
+.ed-aliasuse{background:color-mix(in srgb,var(--sky) 13%,transparent);border-bottom:1.5px dashed var(--sky)}
+.edalias-tag{position:absolute;z-index:5;pointer-events:none;font:500 11px/1.2 var(--sans);white-space:nowrap;padding:2px 8px;border-radius:999px;background:var(--card);color:var(--sky);border:1.5px solid currentColor}
+.whatdiff{border:1.5px dashed var(--line);border-radius:12px;padding:10px 14px;margin:0 0 12px;background:var(--card)}
+.whatdiff p{margin:6px 0;font:14px/1.45 var(--sans);color:var(--fg)}
+.whatdiff .wdk{font-weight:600;margin-top:10px}
+.whatdiff .wdh b{font:600 14px var(--sans);color:var(--pinktext)}
+.gridwrap.mini{overflow-x:auto;max-width:100%} table.grid.mini td,table.grid.mini th{font-size:12.5px;padding:4px 8px}
 /* first-run name ask on Home */
 .hname{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 14px;font:15px/1.3 var(--sans);color:var(--muted)}
 .hname input,.setname input{font:15px var(--sans);padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);min-width:0;width:min(220px,100%)}
@@ -848,7 +859,10 @@ main.wu .pager{visibility:hidden}
 .brandrow{display:flex;align-items:center;gap:2px;min-width:0}
 .dsbtn{display:inline-flex;align-items:center;gap:2px;background:none;border:0;border-radius:8px;padding:4px 6px 4px 2px;font:inherit;font-size:17px;font-weight:500;color:var(--muted);white-space:nowrap;min-width:0}
 .dsbtn:hover,.dsbtn[aria-expanded=true]{color:var(--fg);background:var(--hover)}
-.dsbtn .dsn{overflow:hidden;text-overflow:ellipsis}
+.dsbtn .dsn{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dsbtn{min-width:0;flex:0 1 auto} .brandrow .brand{flex:none}
+@media (max-width:340px){ .dsbtn .dsn{display:none} .runset .btn{min-width:0;flex:1 1 auto;padding-left:10px;padding-right:10px} }
+@media (max-width:380px){ .dsbtn{font-size:15px;max-width:34vw} header{gap:4px} .seg .tab{padding-left:9px;padding-right:9px;font-size:14px} .seg{max-width:100%} }
 .dsbtn svg{flex:none;opacity:.8}
 .dspop{position:fixed;z-index:70;min-width:240px;max-width:calc(100vw - 24px);background:var(--card);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 14px 36px var(--shadow2);padding:6px;display:flex;flex-direction:column;gap:2px}
 :root.lofi .dspop{border-color:color-mix(in srgb,var(--ink) 55%,transparent)}
@@ -1979,6 +1993,26 @@ pre.scaffold.reflow{line-height:1.6!important}
     return { pass: false, why: 'Same shape, but some values differ. Compare a few rows with the expected output.' };
   }
 
+  // What's different between a learner result and the expected one: counts, plus a few rows that are missing / extra.
+  // Rows are matched as whole rows (order ignored, numbers within a cent). Only for showing; compare() decides pass/fail.
+  function diff(got, exp, limit) {
+    limit = limit || 3;
+    const out = { gotRows: got.rows.length, expRows: exp.rows.length, gotCols: got.columns.length, expCols: exp.columns.length,
+                  expColumns: exp.columns.slice(), missing: [], extra: [], missingCount: 0, extraCount: 0, compared: false };
+    if (got.columns.length !== exp.columns.length || got.rows.length > 5000 || exp.rows.length > 5000) return out;
+    out.compared = true;
+    const byKey = new Map();
+    got.rows.forEach((r, i) => { const k = r.map(coarse).join('\u241f'); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(i); });
+    const used = new Set();
+    for (const r of exp.rows) {
+      const k = r.map(coarse).join('\u241f'); const cands = byKey.get(k) || []; let hit = -1;
+      for (const i of cands) if (!used.has(i) && r.every((v, j) => close(v, got.rows[i][j]))) { hit = i; break; }
+      if (hit < 0) { out.missingCount++; if (out.missing.length < limit) out.missing.push(r); } else used.add(hit);
+    }
+    got.rows.forEach((r, i) => { if (!used.has(i)) { out.extraCount++; if (out.extra.length < limit) out.extra.push(r); } });
+    return out;
+  }
+
   function load(SQL, data) {
     const db = new SQL.Database();
     registerFunctions(db);
@@ -1993,7 +2027,7 @@ pre.scaffold.reflow{line-height:1.6!important}
     return db;
   }
 
-  const api = { translate, run, compare, load, registerFunctions };
+  const api = { translate, run, compare, diff, load, registerFunctions };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NWEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -3416,26 +3450,27 @@ function cteDefs(text){
 
 /* ---------- browser: attach to a CodeMirror 5 instance ---------- */
 // The key bar never changes with context: same keys, same order, always. It is a faster keyboard, not a hint.
-const BAR_SYMBOLS = ['(', ')', ',', '.', '*', '=', "'", '<', '>', '_', ';'];
+const BAR_SYMBOLS = ['(', ')', ',', '.', '*', '=', "'", '<', '>', '_', '%', '-', ';'];
 const BAR_WORDS = ['SELECT','FROM','WHERE','JOIN','LEFT JOIN','ON','AND','OR','AS','GROUP BY','HAVING','ORDER BY','DESC','IN','IS NULL','LIKE',
   'BETWEEN','DISTINCT','TOP','COUNT','SUM','AVG','MIN','MAX','CASE','WHEN','THEN','ELSE','END','WITH','OVER','PARTITION BY'];
 const BAR_LEAD = ['SELECT','FROM','WHERE','JOIN','ON','AND','GROUP BY','ORDER BY'];
 const NEWLINE_WORDS = new Set(['FROM','WHERE','JOIN','LEFT JOIN','GROUP BY','HAVING','ORDER BY']);
 const FN_WORDS = new Set(['COUNT','SUM','AVG','MIN','MAX','OVER','CAST','COALESCE','CONVERT','ISNULL','NULLIF','LEN','UPPER','LOWER','ROUND','ABS','DATEADD','DATEDIFF','DATEFROMPARTS','EOMONTH','GETDATE','YEAR','MONTH','DAY','RANK','DENSE_RANK','ROW_NUMBER','NTILE','LAG','LEAD','FIRST_VALUE','LAST_VALUE','SUBSTRING','CHARINDEX','TRIM','REPLACE','IIF','EXISTS']);
 // Words the keyword row can complete while you type (it shows only those that start with what you typed).
-const COMPLETE_WORDS = ['SELECT','FROM','WHERE','JOIN','LEFT JOIN','RIGHT JOIN','INNER JOIN','FULL OUTER JOIN','CROSS JOIN','ON','AND','OR','NOT','AS',
-  'GROUP BY','HAVING','ORDER BY','ASC','DESC','IN','NOT IN','EXISTS','IS NULL','IS NOT NULL','NULL','LIKE','BETWEEN','DISTINCT','TOP','UNION','UNION ALL',
-  'CASE','WHEN','THEN','ELSE','END','WITH','OVER','PARTITION BY','ROWS BETWEEN','UNBOUNDED PRECEDING','CURRENT ROW',
-  'COUNT','SUM','AVG','MIN','MAX','CAST','COALESCE','CONVERT','ISNULL','NULLIF','LEN','UPPER','LOWER','ROUND','ABS','IIF',
-  'DATEADD','DATEDIFF','DATEFROMPARTS','EOMONTH','GETDATE','YEAR','MONTH','DAY',
-  'RANK','DENSE_RANK','ROW_NUMBER','NTILE','LAG','LEAD','FIRST_VALUE','LAST_VALUE','SUBSTRING','CHARINDEX','TRIM','REPLACE'];
+const COMPLETE_WORDS = ['SELECT','FROM','WHERE','JOIN','ON','AND','OR','AS','GROUP BY','ORDER BY','COUNT','SUM','AVG','MIN','MAX',
+  'CASE','WHEN','THEN','ELSE','END','DISTINCT','TOP','IN','NOT','IS NULL','IS NOT NULL','NULL','LIKE','BETWEEN','HAVING',
+  'LEFT JOIN','INNER JOIN','DESC','ASC','WITH','OVER','PARTITION BY','EXISTS','NOT IN','UNION','UNION ALL',
+  'CAST','COALESCE','ISNULL','ROUND','YEAR','MONTH','DAY','DATEDIFF','DATEADD','EOMONTH','GETDATE','DATEFROMPARTS',
+  'ROW_NUMBER','RANK','DENSE_RANK','LAG','LEAD','NTILE','FIRST_VALUE','LAST_VALUE','ROWS BETWEEN','UNBOUNDED PRECEDING','CURRENT ROW',
+  'LEN','UPPER','LOWER','TRIM','SUBSTRING','CHARINDEX','REPLACE','CONVERT','NULLIF','IIF','ABS',
+  'RIGHT JOIN','FULL OUTER JOIN','CROSS JOIN'];
 const OPEN = {'(': ')', '[': ']'};
 
 function attach(cm, o){
   o = o || {};
   const opt = k => (o[k] ? o[k]() : true);
   const doc = cm.getWrapperElement().ownerDocument; const win = doc.defaultView;
-  const autos = []; let busy = false;
+  const autos = []; let busy = false; let autoSpace = null; // where a key-bar insertion ended with a space
   const isAuto = pos => { for (let i = autos.length - 1; i >= 0; i--) { const f = autos[i].find(); if (!f) { autos.splice(i, 1); continue; } if (f.line === pos.line && f.ch === pos.ch) return autos[i]; } return null; };
   const addAuto = pos => { autos.push(cm.setBookmark(pos, {insertLeft: true})); if (autos.length > 40) autos.shift().clear(); };
 
@@ -3462,8 +3497,13 @@ function attach(cm, o){
       const a = isAuto(ch.from); if (a && cm.getLine(ch.from.line)[ch.from.ch] === "'") { busy = true; cm.replaceRange('', ch.from, {line: ch.from.line, ch: ch.from.ch + 1}, '+delete'); a.clear(); busy = false; }
       return;
     }
-    if (ch.origin !== '+input') return;
+    if (ch.origin !== '+input') { if (ch.origin !== '+kbar') autoSpace = null; return; }
     const p = ch.from; const isNl = /^\n[ \t]*$/.test(txt);
+    if (txt === ' ' && autoSpace && autoSpace.line === p.line && autoSpace.ch === p.ch && cm.getLine(p.line)[p.ch - 1] === ' ') {
+      autoSpace = null; busy = true; try { cm.replaceRange('', p, {line: p.line, ch: p.ch + 1}, '+input'); } finally { busy = false; } return;
+    }
+    autoSpace = null;
+    if (isNl) { const prev = cm.getLine(p.line); const sp = prev.match(/[ \t]+$/); if (sp && prev.length === p.ch) { busy = true; try { cm.replaceRange('', {line: p.line, ch: p.ch - sp[0].length}, {line: p.line, ch: p.ch}, '+input'); } finally { busy = false; } } }
     if (txt.length !== 1 && !isNl) return;
     busy = true;
     try {
@@ -3520,7 +3560,11 @@ function attach(cm, o){
     if (prefix) {
       const P = prefix.toUpperCase();
       const hits = COMPLETE_WORDS.filter(w => w.startsWith(P) && w !== P);
-      if (hits.length) { hits.forEach(w => mk(w, 'word match', null, wordsRow)); wordsRow.scrollLeft = 0; return; }
+      if (hits.length) {
+        hits.forEach(w => mk(w, 'word match', null, wordsRow)); sep(wordsRow);
+        BAR_LEAD.concat(BAR_WORDS.filter(w => !BAR_LEAD.includes(w))).filter(w => !hits.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
+        wordsRow.scrollLeft = 0; return;
+      }
     }
     BAR_LEAD.forEach(w => mk(w, 'word', null, wordsRow));
     sep(wordsRow); BAR_WORDS.filter(w => !BAR_LEAD.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
@@ -3532,29 +3576,54 @@ function attach(cm, o){
     const m = before.match(/([A-Za-z_]+)$/); if (!m) return '';
     if (/[.\[@#\w]$/.test(before.slice(0, before.length - m[1].length))) return '';
     const tok = cm.getTokenAt(cur, true); if (tok && /string|comment/.test(tok.type || '')) return '';
+    // naming something, not starting a keyword: "FROM Orders o", "JOIN Customers AS c", "SUM(x) AS f", "WITH t"
+    const lead = cm.getRange({line: 0, ch: 0}, {line: cur.line, ch: cur.ch - m[1].length});
+    if (/\b(?:AS|WITH)\s+$/i.test(lead)) return '';
+    const P = m[1].toUpperCase();
+    // right after a table name: one letter is an alias; two or more that start a keyword (wh -> WHERE) still complete
+    if (/\b(?:FROM|JOIN)\s+[\w.\[\]]+\s+$/i.test(lead) && (P.length < 2 || !COMPLETE_WORDS.some(k => k.startsWith(P)))) return '';
+    const lw = m[1].toLowerCase(); const text = cm.getValue(); const at0 = cm.indexFromPos(cur) - m[1].length;
+    if (aliasDefs(text).some(d => d.alias.toLowerCase() === lw && d.at !== at0) || cteDefs(text).some(d => d.name.toLowerCase() === lw)) return '';
     return m[1];
   }
   renderWords('');
   BAR_SYMBOLS.forEach(s => mk(s, 'sym', s === "'" ? 'quote' : null));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const runKey = mk('Run ▶', 'run', 'Run the query');
-  const insertWord = w => {
+  // inside a non-query bracket, e.g. OVER (...) or COUNT(...)? then clause words stay on the line
+  function inInlineParen(){
+    const text = cm.getRange({line: 0, ch: 0}, cm.getCursor()); const stack = []; let pos = 0;
+    for (const t of tokenize(text)) { if (t.t === '(') stack.push(pos); else if (t.t === ')') stack.pop(); pos += t.v.length; }
+    if (!stack.length) return false;
+    return !describeGroup(cm.getValue(), stack[stack.length - 1]).sub;
+  }
+  const insertWord = (w, finishes) => {
     cm.focus(); let cur = cm.getCursor();
-    const pre = typedPrefix(); if (pre && w.startsWith(pre.toUpperCase())) { cm.replaceRange('', {line: cur.line, ch: cur.ch - pre.length}, cur, '+kbar'); cur = cm.getCursor(); }
+    const pre = finishes ? typedPrefix() : ''; if (pre && w.startsWith(pre.toUpperCase())) { cm.replaceRange('', {line: cur.line, ch: cur.ch - pre.length}, cur, '+kbar'); cur = cm.getCursor(); }
     const line = cm.getLine(cur.line); const before = line.slice(0, cur.ch);
     let txt = w;
-    if (NEWLINE_WORDS.has(w) && /\S/.test(before)) { const ind = (line.match(/^\s*/) || [''])[0]; const sp = before.match(/[ \t]+$/); if (sp) cm.replaceRange('', {line: cur.line, ch: cur.ch - sp[0].length}, cur, '+kbar'); txt = '\n' + ind + w; }
+    if (NEWLINE_WORDS.has(w) && /\S/.test(before) && !inInlineParen()) { const ind = (line.match(/^\s*/) || [''])[0]; const sp = before.match(/[ \t]+$/); if (sp) cm.replaceRange('', {line: cur.line, ch: cur.ch - sp[0].length}, cur, '+kbar'); txt = '\n' + ind + w; }
     else if (before && !/[\s(]$/.test(before)) txt = ' ' + txt;
-    if (FN_WORDS.has(w)) { cm.replaceSelection(w === 'OVER' ? txt + ' ' : txt, 'end', '+kbar'); cm.replaceSelection('(', 'end', '+input'); }
+    if (FN_WORDS.has(w)) { cm.replaceSelection(w === 'OVER' || w === 'EXISTS' ? txt + ' ' : txt, 'end', '+kbar'); cm.replaceSelection('(', 'end', '+input'); }
     else cm.replaceSelection(txt + ' ', 'end', '+kbar');
   };
-  const insertSym = s => { cm.focus(); cm.replaceSelection(s, 'end', '+input'); };
+  const insertSym = s => {
+    cm.focus(); const cur = cm.getCursor(); const before = cm.getLine(cur.line).slice(0, cur.ch);
+    if (s === ',') return cm.replaceSelection(', ', 'end', '+kbar');
+    if (s === '=' || s === '<' || s === '>') {
+      const pair = (s === '=' && /[<>!]\s?$/.test(before)) || (s === '>' && /<\s?$/.test(before));
+      if (pair) { const sp = before.match(/\s$/); if (sp) cm.replaceRange('', {line: cur.line, ch: cur.ch - 1}, cur, '+kbar'); return cm.replaceSelection(s + ' ', 'end', '+kbar'); }
+      return cm.replaceSelection((before === '' || /\s$/.test(before) ? '' : ' ') + s + ' ', 'end', '+kbar');
+    }
+    cm.replaceSelection(s, 'end', '+input');
+  };
   const insertChip = text => { cm.focus(); const r = o.suggest && o.suggest(cm); if (r && r.from) cm.replaceRange(text, r.from, r.to, '+complete'); else cm.replaceSelection(text, 'end', '+complete'); updateSug(); };
   const activate = el => {
     if (el.classList.contains('chip')) return insertChip(el.dataset.text);
     if (el === fmtKey) return o.onFormat && o.onFormat();
     if (el === runKey) { cm.getInputField().blur(); exitSnap(); return o.onRun && o.onRun(); }
-    if (el.classList.contains('sym')) insertSym(el.textContent); else insertWord(el.textContent);
+    if (el.classList.contains('sym')) insertSym(el.textContent); else insertWord(el.textContent, el.classList.contains('match'));
+    { const c = cm.getCursor(); autoSpace = cm.getLine(c.line)[c.ch - 1] === ' ' ? c : null; }
     updateSug();
   };
 
@@ -3673,10 +3742,36 @@ function attach(cm, o){
     if (!mm || !mm.match || !mm.to) return null;
     return {open, close: mm.to, cte: true};
   }
+  // ---- alias tracking: cursor on an alias -> its definition and every use marked ----
+  let aliasMarks = [];
+  const aliasTag = doc.createElement('div'); aliasTag.className = 'edalias-tag'; aliasTag.style.display = 'none'; aliasTag.setAttribute('role', 'status'); space.append(aliasTag);
+  function clearAlias(){ aliasMarks.forEach(m => m.clear()); aliasMarks = []; aliasTag.style.display = 'none'; }
+  function drawAlias(){
+    clearAlias(); if (!opt('outline') || cm.somethingSelected()) return;
+    const cur = cm.getCursor(); const ln = cm.getLine(cur.line); const word = ((ln.slice(0, cur.ch).match(/\w+$/) || [''])[0]) + ((ln.slice(cur.ch).match(/^\w+/) || [''])[0]);
+    if (!/^\w+$/.test(word)) return;
+    const tok = cm.getTokenAt(cur, true); if (tok && /string|comment/.test(tok.type || '')) return;
+    const text = cm.getValue(); const lw = word.toLowerCase();
+    const def = aliasDefs(text).find(d => d.alias.toLowerCase() === lw); if (!def) return;
+    const at = i => cm.posFromIndex(i);
+    aliasMarks.push(cm.markText(at(def.at), at(def.at + def.len), {className: 'ed-aliasdef'}));
+    let pos = 0;
+    for (const t of tokenize(text)) {
+      if (t.t === 'w' && t.v.toLowerCase() === lw && pos !== def.at && text[pos + t.v.length] === '.') aliasMarks.push(cm.markText(at(pos), at(pos + t.v.length), {className: 'ed-aliasuse'}));
+      pos += t.v.length;
+    }
+    aliasTag.textContent = def.alias + ' = ' + def.target; aliasTag.style.display = ''; aliasTag.style.visibility = 'hidden';
+    const base = space.getBoundingClientRect(); const end = at(def.at + def.len); const lineEnd = {line: end.line, ch: cm.getLine(end.line).length};
+    const c = cm.charCoords(lineEnd, 'window'); const W = space.clientWidth; let lx = c.right - base.left + 12; const ly = c.top - base.top + (c.bottom - c.top - aliasTag.offsetHeight) / 2;
+    if (lx + aliasTag.offsetWidth > W - 4) { const d0 = cm.charCoords(at(def.at), 'window'); lx = Math.max(4, d0.left - base.left); aliasTag.style.top = (d0.bottom - base.top + 2) + 'px'; }
+    else aliasTag.style.top = ly + 'px';
+    aliasTag.style.left = lx + 'px'; aliasTag.style.visibility = '';
+  }
   function draw(){
     raf = 0;
-    if (!opt('outline')) return hide();
-    const g = findGroup(); if (!g) return hide();
+    if (!opt('outline')) { clearAlias(); return hide(); }
+    const g = findGroup(); if (!g) { hide(); return drawAlias(); }
+    clearAlias();
     const text = cm.getValue(); const info = describeGroup(text, cm.indexFromPos(g.open));
     if (info.kind === 'fn' && g.open.line === g.close.line && g.close.ch - g.open.ch < 3) return hide(); // COUNT(*) and friends: nothing to show
     const base = space.getBoundingClientRect();
@@ -3701,17 +3796,28 @@ function attach(cm, o){
     const tints = ['t0', 't1', 't2', 't3']; svg.setAttribute('class', 'edscope ' + tints[info.depth % 4]); tag.className = 'edscope-tag ' + tints[info.depth % 4];
     svg.style.display = ''; svg.setAttribute('width', space.scrollWidth); svg.setAttribute('height', space.scrollHeight);
     const key = info.label + '@' + cm.indexFromPos(g.open);
-    if (shown !== key) tag.textContent = info.label; shown = key;
+    if (shown !== key) {
+      tag.textContent = ''; const lbl = doc.createElement('span'); lbl.textContent = info.label; tag.append(lbl);
+      if (info.sub && o.onRunPart) {
+        const rb = doc.createElement('button'); rb.type = 'button'; rb.className = 'edscope-run'; rb.tabIndex = -1; rb.textContent = '▶ run this part';
+        const from = {line: g.open.line, ch: g.open.ch + 1}, to = g.close;
+        rb.addEventListener('mousedown', e => e.preventDefault());
+        rb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
+        rb.addEventListener('click', e => { e.preventDefault(); o.onRunPart(cm.getRange(from, to), info); });
+        tag.append(rb);
+      }
+    }
+    shown = key;
     tag.style.display = ''; tag.style.visibility = 'hidden';
     const tw = tag.offsetWidth, W = space.clientWidth; const lastR = rows[rows.length - 1], firstR = rows[0];
     let lx = lastR.r + 12, ly = lastR.t + (lastR.b - lastR.t - tag.offsetHeight) / 2;
     if (lx + tw > W - 4) { lx = firstR.r + 12; ly = firstR.t + (firstR.b - firstR.t - tag.offsetHeight) / 2; }
-    if (lx + tw > W - 4) { tag.style.display = 'none'; }
-    else { tag.style.left = lx + 'px'; tag.style.top = ly + 'px'; tag.style.visibility = ''; }
+    if (lx + tw > W - 4) { lx = Math.max(4, Math.min(lastR.l, W - tw - 4)); ly = lastR.b + 5; } // no room beside it: just below the group
+    tag.style.left = lx + 'px'; tag.style.top = ly + 'px'; tag.style.visibility = '';
   }
   const schedule = () => { if (!raf) raf = (win.requestAnimationFrame || setTimeout)(draw); };
   cm.on('cursorActivity', schedule); cm.on('refresh', schedule); cm.on('changes', schedule); win.addEventListener('resize', schedule);
-  cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) hide(); }, 150));
+  cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) { hide(); clearAlias(); } }, 150));
   cm.on('focus', schedule);
 
 
@@ -3749,7 +3855,31 @@ function attach(cm, o){
   };
 }
 
-const api = {format, tokenize, describeGroup, cteDefs, KW, attach};
+// Table aliases: FROM/JOIN table [AS] alias, and (subquery) [AS] alias. Returns [{alias, target, at}] (at = index of the alias).
+const NOT_ALIAS = new Set(['on','where','join','left','right','inner','full','cross','outer','group','order','having','union','except','intersect','as','with','select','from','and','or','when','then','else','end','limit','top']);
+function aliasDefs(text){
+  const T = []; let pos = 0;
+  for (const t of tokenize(text)) { t.at = pos; pos += t.v.length; if (t.t !== 'ws' && t.t !== 'lc' && t.t !== 'bc') T.push(t); }
+  const defs = []; const L = t => t && t.t === 'w' ? t.v.toLowerCase() : '';
+  const isName = t => t && (t.t === 'w' || t.t === 'id') && !NOT_ALIAS.has(L(t)) && !KW.has(L(t));
+  for (let i = 0; i < T.length; i++) {
+    if (L(T[i]) === 'from' || L(T[i]) === 'join') {
+      let j = i + 1; if (!T[j] || T[j].t === '(') continue;
+      let target = T[j].v; while (T[j+1] && T[j+1].t === '.' && T[j+2]) { target = T[j+2].v; j += 2; }
+      let k = j + 1; if (L(T[k]) === 'as') k++;
+      if (isName(T[k])) defs.push({alias: T[k].v.replace(/^\[|\]$/g, ''), target: target.replace(/^\[|\]$/g, ''), at: T[k].at, len: T[k].v.length});
+    }
+    if (T[i].t === ')') {
+      let d = 0, o = -1; for (let j = i; j >= 0; j--) { if (T[j].t === ')') d++; else if (T[j].t === '(') { d--; if (!d) { o = j; break; } } }
+      if (o < 0 || !T[o+1] || !/^(select|with)$/.test(L(T[o+1]))) continue;
+      let k = i + 1; if (L(T[k]) === 'as') k++;
+      if (isName(T[k]) && !(T[k+1] && T[k+1].t === '(') && L(T[o-1]) !== 'as') defs.push({alias: T[k].v.replace(/^\[|\]$/g, ''), target: 'a subquery', at: T[k].at, len: T[k].v.length});
+    }
+  }
+  return defs;
+}
+
+const api = {format, tokenize, describeGroup, cteDefs, aliasDefs, KW, attach};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.EditorKit = Object.assign(window.EditorKit || {}, api);
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -4867,11 +4997,31 @@ function syncSolLock(){ const t = $('#solTab'), lk = !solUnlocked(exById(curId))
 function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (wu) wu.peek[wu.i] = true; syncSolLock(); setPane('solution'); }
 const plural = (n, w) => `${n.toLocaleString()} ${w}${n===1?'':'s'}`;
 function expMeta(e){ if (!e || isConcept(e)) return null; const ok = expected(e).filter(r => !r.error); const x = ok.find(r => r.columns.length); return x ? {rows:x.rows.length, cols:x.columns.length} : ok.length ? {rows:0, cols:0} : null; }
+// "What's different" after a failed Check: counts and a few missing / extra rows (the expected rows are already
+// visible in Expected output, so this never reveals the solution query).
+function diffEl(x){
+  const d = x.d; const card = el('div',{class:'whatdiff',role:'note'});
+  card.append(el('div',{class:'wdh'}, el('b',{text:"What's different"})));
+  const line = t => card.append(el('p',{text:t}));
+  if (d.gotCols !== d.expCols) line(`You return ${plural(d.gotCols,'column')}; the expected result has ${plural(d.expCols,'column')}.`);
+  else line(`Rows: yours ${d.gotRows.toLocaleString()} · expected ${d.expRows.toLocaleString()}.`);
+  const mini = (cols, rows) => { const t = el('table',{class:'grid mini'}); const hr = el('tr'); cols.forEach(c => hr.append(el('th',{text:c}))); t.append(el('thead',{},hr));
+    const tb = el('tbody'); rows.forEach(r => { const tr = el('tr'); r.forEach(v => tr.append(el('td',{text: v == null ? 'NULL' : String(v)}))); tb.append(tr); }); t.append(tb); return el('div',{class:'gridwrap mini'}, t); };
+  if (d.compared) {
+    if (d.missingCount) { card.append(el('p',{class:'wdk',text:`Missing from yours: ${plural(d.missingCount,'row')}` + (d.missingCount > d.missing.length ? ` (first ${d.missing.length})` : '')})); card.append(mini(d.expColumns, d.missing)); }
+    if (d.extraCount) { card.append(el('p',{class:'wdk',text:`Extra in yours: ${plural(d.extraCount,'row')}` + (d.extraCount > d.extra.length ? ` (first ${d.extra.length})` : '')})); card.append(mini(x.cols, d.extra)); }
+    if (d.missingCount && d.extraCount && d.gotRows === d.expRows) line('Same number of rows, so some values differ: check a calculation, rounding, or which column you picked.');
+    else if (d.missingCount && !d.extraCount) line('Every row you return is right; some are missing. Is a filter or a JOIN too strict?');
+    else if (d.extraCount && !d.missingCount) line('Every expected row is there, plus extras. Is a filter missing, or a JOIN duplicating rows?');
+  } else if (d.gotCols !== d.expCols) line('Match the columns first (see the Return line in the question), then Check again.');
+  return card;
+}
 function setPane(p){
   pane = p; document.querySelectorAll('.seg .tab').forEach(b => b.classList.toggle('on', b.dataset.pane===p));
   const box = $('#pane'); box.textContent=''; $('#rmeta').textContent='';
   const e = exById(curId);
   if (p==='yours') {
+    if (lastDiff && lastDiff.id === curId && lastRun) box.append(diffEl(lastDiff));
     if (lastRun && !lastRun.columns.length && lastRunSel) { $('#rmeta').textContent = '0 rows' + (runMeta ? ' · ' + runMeta : ''); box.append(el('div',{class:'empty',text:'The query ran but returned no rows. Check your WHERE / JOIN conditions.'})); }
     else if (lastRun) box.append(gridEl(lastRun, 300, {metaTo: $('#rmeta'), extra: runMeta})); else box.append(el('div',{class:'empty',text: lastErr ? 'No result: the query stopped with an error (see above).' : 'Run your query to see its result here.'}));
     const x = expMeta(e);
@@ -4907,31 +5057,37 @@ function hintFor(msg){
   if (m.includes('syntax error')) return '\nTip: look for a missing comma, a stray comma before FROM, or an unclosed parenthesis.';
   return '';
 }
-function runSQL(){
-  saveDraft(); const text = getSQL(); skyBubbleHide(); roamRecall();
+/* Run: the whole query, or only the highlighted text, or a part sent by the bracket outline ("run this part").
+   Check always runs the whole query. */
+let lastDiff = null;
+function selectedSQL(){ return cm && cm.somethingSelected() ? cm.getSelection() : ''; }
+function runSQL(opts = {}){
+  saveDraft(); const sel = opts.part || opts.whole ? '' : selectedSQL(); const isPart = !!(opts.part || sel.trim());
+  const text = opts.part || (sel.trim() ? sel : getSQL()); skyBubbleHide(); roamRecall(); lastDiff = null;
   if (!text.replace(/--.*$/gm,'').trim()) { setStatus('info','Write a query first.'); return null; }
   try {
     const t0 = performance.now(); const r = NWEngine.run(db, text); const ms = Math.round(performance.now()-t0);
     lastRun = r; lastErr = null; lastRunSel = /^\s*(select|with)\b/i.test(text.replace(/--.*$/gm,'').split(';').filter(x => x.trim()).pop() || '');
-    runMeta = `${ms} ms` + (r.notes.length ? ' · ' + r.notes.join(' ') : ''); setStatus('', '');
+    runMeta = (isPart ? 'Selected part · ' : '') + `${ms} ms` + (r.notes.length ? ' · ' + r.notes.join(' ') : ''); setStatus('', '');
     markActive(); setPane('yours'); if (phone()) requestAnimationFrame(() => $('.results').scrollIntoView({block:'nearest'})); skyActivity(); return r;
   } catch (err) {
     lastErr = err.message; lastRun = null;
-    setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
+    setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (isPart && /no such column|no such table/i.test(err.message) ? '\nThis part uses a name from the outer query (for example a correlated alias), so it can\'t run on its own. Try running the whole query.' : '') + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
     markActive(); setPane('yours'); skyActivity(); skyReact('err'); return null;
   }
 }
 function checkSQL(){
-  const r = runSQL(); if (!r) return;
+  const r = runSQL({whole: true}); if (!r) return;
   const e = exById(curId); const exps = expected(e).filter(x => !x.error);
   checked[e.id] = (checked[e.id]||0) + 1; dset('checked', checked); if (wu) wu.checked[wu.i] = true; syncSolLock();
   let best = null;
-  for (const x of exps) { const c = NWEngine.compare(r, x); if (c.pass) { best = c; break; } if (!best) best = c; }
+  let bestX = null;
+  for (const x of exps) { const c = NWEngine.compare(r, x); if (c.pass) { best = c; bestX = x; break; } if (!best) { best = c; bestX = x; } }
   if (best && best.pass) { progress[e.id] = 'done';
     if (wu) { const r = wuPass(); wuStatus(r, 'Correct from memory.'); }
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     skyReact('pass'); }
-  else { if (progress[e.id] !== 'done') progress[e.id] = 'tried'; setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' Open Expected output to compare.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
+  else { if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' See What\'s different below, or open Expected output.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
   dset('progress', progress); renderRail(); updateDoneBtn(e); syncSolLock();
 }
 
@@ -5402,7 +5558,8 @@ function setupEditor(){
         'Tab': ed => { if (ed.somethingSelected()) ed.indentSelection('add'); else ed.replaceSelection('    '); },
         'Shift-Tab': ed => ed.indentSelection('subtract')
       }});
-    if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), onFormat: () => formatSQL(), suggest: ed => sqlHint(ed) || idleNames(ed), suggestOn: () => edHelp() !== 'strict', inline: () => true, card: () => document.querySelector('.editor-wrap'), onRun: () => runSQL(), onLayout: () => fitEditor() });
+    if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), onFormat: () => formatSQL(), suggest: ed => sqlHint(ed) || idleNames(ed), suggestOn: () => edHelp() !== 'strict', inline: () => true, card: () => document.querySelector('.editor-wrap'), onRun: () => runSQL(), onLayout: () => fitEditor(), onRunPart: text => runSQL({part: text}) });
+    cm.on('cursorActivity', () => { const rb = $('#runBtn'); if (rb) { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; if (rb.textContent !== t) rb.textContent = t; } });
     if (edkit) { cm.getWrapperElement().after(edkit.bar); edkit.refresh(); } // docked under the code (flick up into it); the editor shortens while typing so the bar stays above the keyboard
     cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (edkit && edkit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
@@ -6155,7 +6312,7 @@ window.__sqlLabSky = { get zone(){ return skyS.zone; }, get spots(){ return skyS
 
 /* ---------- wiring ---------- */
 function wire(){
-  $('#runBtn').onclick = runSQL; $('#checkBtn').onclick = checkSQL;
+  $('#runBtn').onclick = () => runSQL(); $('#checkBtn').onclick = () => checkSQL();
   $('#fmtBtn').onclick = () => formatSQL();
   $('#resetBtn').onclick = () => { const e = exById(curId); setSQL(wu ? '' : starter(e)); saveDraft(); };
   $('#hintBtn').onclick = () => { const e = exById(curId); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };

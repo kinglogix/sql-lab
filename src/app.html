@@ -857,7 +857,10 @@ main.wu .pager{visibility:hidden}
 .brandrow{display:flex;align-items:center;gap:2px;min-width:0}
 .dsbtn{display:inline-flex;align-items:center;gap:2px;background:none;border:0;border-radius:8px;padding:4px 6px 4px 2px;font:inherit;font-size:17px;font-weight:500;color:var(--muted);white-space:nowrap;min-width:0}
 .dsbtn:hover,.dsbtn[aria-expanded=true]{color:var(--fg);background:var(--hover)}
-.dsbtn .dsn{overflow:hidden;text-overflow:ellipsis}
+.dsbtn .dsn{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dsbtn{min-width:0;flex:0 1 auto} .brandrow .brand{flex:none}
+@media (max-width:340px){ .dsbtn .dsn{display:none} .runset .btn{min-width:0;flex:1 1 auto;padding-left:10px;padding-right:10px} }
+@media (max-width:380px){ .dsbtn{font-size:15px;max-width:34vw} header{gap:4px} .seg .tab{padding-left:9px;padding-right:9px;font-size:14px} .seg{max-width:100%} }
 .dsbtn svg{flex:none;opacity:.8}
 .dspop{position:fixed;z-index:70;min-width:240px;max-width:calc(100vw - 24px);background:var(--card);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 14px 36px var(--shadow2);padding:6px;display:flex;flex-direction:column;gap:2px}
 :root.lofi .dspop{border-color:color-mix(in srgb,var(--ink) 55%,transparent)}
