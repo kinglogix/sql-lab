@@ -17,6 +17,53 @@ can use, on web, installable app (PWA) and later Play Store / App Store (Capacit
 - Agents are welcome; split work, and have a separate tester check high-stakes work.
 - Talk to Kennis in plain words; he isn't a developer by trade.
 
+## Style and essence (the brand: match this exactly)
+
+**The feeling.** A cosy study room you'd happily sit in for five minutes or an hour: warm paper, soft lamp light,
+string lights, a plant, a corgi napping on her bed. Think lofi hip-hop study stream, hand-drawn, never corporate.
+Learning feels calm and a little playful; mistakes feel safe. Every screen should pass the test "would this feel
+at home on a lofi study poster?" If something looks like a default web app (flat blue, white glare, generic
+icons, loud gradients, confetti), it's wrong.
+
+**Colour** (tokens in `src/lofi/lofi.src.css`; always use tokens, never literals):
+- Day, warm paper: bg `#f4ead8`, card `#fbf3e4`, panel `#f4e8d4`, line `#dcc8a8`, text `#3f2c26`, muted `#6a5244`,
+  primary/brand terracotta `--sky #ad4f37`, keyword teal `--kw #2b6670`, ink outlines `--ink #4a2f2a`.
+- Night, indigo dusk with lamp-amber: bg `#1c1a33`, card `#26223f`, text `#f0e4cf`, primary `--sky #e2a65a`,
+  keyword `--kw #8fd0c4`, ink `#a08679`.
+- Accents: pink `#d98a78` (cheeks, soft alerts), success moss `#3f6b45`, code number plum `#76508a`.
+- No pure white or pure black surfaces. Contrast checked (`concepts/lofi/contrast.py`).
+
+**Line and shape.** Decorative outlines are hand-drawn: ink-coloured strokes (~2.4px) passed through the
+`#lofi-wob` SVG filter (feTurbulence baseFrequency .022, displacement 1.8, slight blur), so borders wobble like
+pen on paper. Use it on card borders, outlines, icons and little pops; never on text, data grids or code.
+Corners are soft (10–16px radius), pills for chips and tags. Dashed borders = "suggested / optional".
+
+**Type.** Hanken Grotesk for UI and reading; Fredoka (500/600) for friendly headings and the wordmark;
+JetBrains Mono for code, keys and table/column names. Uppercase SQL keywords in teal.
+
+**The room.** The editor toolbar is a strip of the room (string lights, shelf/ledge, Sky's bed, bowls, plant,
+chalkboard with shortcuts on desktop). The Home page has a wider room band. Seasons dress the room (Christmas:
+stockings, wreath, tree, snow at the window, Sky's Santa hat) and can be turned off; special days give Sky a party
+hat. Decorations sit in named slots (`src/ROOM_SLOTS.md`) and never cover buttons or text.
+
+**Sky** (`src/sky.js`): a red-and-white corgi in clean cel-anime style. She naps, wanders between bed, plant and
+bowls, perks up when you type, catches a treat tossed when an answer is right, and gives a small soft pout (never
+sad or guilt-tripping) when it isn't. She celebrates small wins and stays out of the way. Respect reduced motion.
+The logo is `[Sky]`: Sky curled between two hand-drawn terracotta SQL brackets.
+
+**Voice.** Short, warm, plain words; encouraging, never pushy or cutesy-overload; no exclamation spam, no
+guilt, no streak pressure. Speak like a kind study buddy who knows SQL Server. Examples in use:
+"Nice query!", "Errors are just clues. Peek at the message?", "Every row you return is right; some are missing.
+Is a filter or a JOIN too strict?", "What should Sky call you?", "Table and column names show up here as you type".
+Explain SQL with SQL Server habits (and, for Kennis's own build, Tableau analogies when they genuinely help).
+
+**Motion and feel.** Small, satisfying, physical: keys flick up into the editor with a tilt and land with an ink
+pop; the Format wand wiggles; Sky hops. Quick (150–500ms), eased, never bouncy-loud; all off under reduced motion.
+Phones are first-class: thumb-reachable controls, nothing hidden behind the keyboard, 5–10 minute sessions.
+
+**Design references in the repo:** `concepts/lofi/` (theme + screenshots), `concepts/sky*/` (Sky concepts),
+`concepts/logo/` (logo set), `concepts/seasons/` (seasonal art), `concepts/editor/PLAN.md` (editor decisions).
+
 ## Layout
 - `src/app.html`: the app (HTML/CSS/JS). `src/build.py` inlines everything into `site/index.html` (the Claude artifact
   build). `src/build_app.py` makes the standalone installable app in `dist/` (bundled libraries/fonts, manifest,
