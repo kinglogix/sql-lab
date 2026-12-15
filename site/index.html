@@ -7091,7 +7091,7 @@ function learnNext({forHome = false} = {}){
     const cur = pathStops().find(o => o.cur);
     if (!cur || cur.kind !== 'learn' || !cur.topic || cur.done) return null;
     // Until the learner starts Learn, keep Home's existing Continue practice action.
-    if (forHome && cur.extraIds.length && !Object.values(all).some(r => r.startedAt || r.completedAt)) return null;
+    if (forHome && !Object.values(all).some(r => r.startedAt || r.completedAt)) return null;
     const m = cur.topic.lessonMeta.find(x => !lessonComplete(x.id)); if (!m) return null; best = m.id;
   }
   const x = lmetaOf(best); const step = nextStepOf(best) || 'understand';

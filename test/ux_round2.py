@@ -54,7 +54,7 @@ async def main():
         check(not await pg.is_visible('#prog') and not await pg.is_visible('#pbar'), 'header progress hidden on Home')
         check(await pg.locator('.dsi .st').count() == 0 and await pg.locator('.dsi .pill').count() >= 2, 'Datasets card: name, description and Active/Switch only')
         check('%' not in await pg.text_content('.hcard.pathc'), 'Your path card (replaces the Lessons list): no overall % complete')
-        check(await pg.locator('.hcard.pathc .mstop.c').count() == 1 and 'Subqueries' in await pg.text_content('.hcard.pathc .mstop.c'), 'Your path card marks the current stop')
+        check(await pg.locator('.hcard.pathc .mstop.c').count() == 1 and 'CASE WHEN' in await pg.text_content('.hcard.pathc .mstop.c'), 'Your path card marks the current stop')
         check('food-import' not in await pg.text_content('.hhead'), 'no dataset tagline under the greeting')
         rb = await pg.locator('.hroom').bounding_box()
         check(110 <= rb['height'] <= 130, f'room band ~120px on desktop ({rb["height"]})')
