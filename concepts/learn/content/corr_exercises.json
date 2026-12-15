@@ -1,0 +1,214 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "northwind",
+  "module": {
+    "id": "correlated-subqueries",
+    "title": "Correlated Subqueries",
+    "course": "manip"
+  },
+  "lessons": [
+    {
+      "id": "CO1",
+      "module": "correlated-subqueries",
+      "title": "Global and group benchmarks",
+      "notes": "A correlated subquery uses a value from the current outer row. A benchmark without that reference is the same for every outer row."
+    },
+    {
+      "id": "CO2",
+      "module": "correlated-subqueries",
+      "title": "Latest rows and ties",
+      "notes": "A latest date can match several rows. Decide whether the report needs every tie or one row chosen by a stated rule."
+    },
+    {
+      "id": "CO3",
+      "module": "correlated-subqueries",
+      "title": "Rewriting with a JOIN",
+      "notes": "A grouped query can calculate a benchmark once per group in the result. Join on the grouping key and check that the match keeps the intended number of rows."
+    },
+    {
+      "id": "CO4",
+      "module": "correlated-subqueries",
+      "title": "Rewriting with a window",
+      "notes": "A partition gives each row a benchmark or position within its group. Choose the rows to keep after the calculation when the benchmark needs the full group."
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "CO1",
+      "id": "CO1.1",
+      "prompt": "For products in CategoryID 1 or 2, return ProductID, CategoryID, UnitPrice, catalog_avg_price, and category_avg_price. The first benchmark is the average UnitPrice of the whole catalog. The second is the average UnitPrice of all products in the current product’s category. Use scalar subqueries and round both benchmarks to 2 decimals. Sort by CategoryID, then ProductID.",
+      "hint": "",
+      "check": "24 rows. The catalog average is 28.87 on every row. The category averages are 37.98 for CategoryID 1 and 23.06 for CategoryID 2.",
+      "note": "The catalog average repeats across both categories. The category average depends on the outer product’s CategoryID.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT p.ProductID,\n       p.CategoryID,\n       p.UnitPrice,\n       (\n           SELECT ROUND(AVG(all_products.UnitPrice), 2)\n           FROM dbo.Products AS all_products\n       ) AS catalog_avg_price,\n       (\n           SELECT ROUND(AVG(peer.UnitPrice), 2)\n           FROM dbo.Products AS peer\n           WHERE peer.CategoryID = p.CategoryID\n       ) AS category_avg_price\nFROM dbo.Products AS p\nWHERE p.CategoryID IN (1, 2)\nORDER BY p.CategoryID, p.ProductID;"
+        }
+      ],
+      "short": "Product prices against two benchmarks",
+      "concepts": [
+        "subquery",
+        "correlated",
+        "aggregate"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "CO1",
+      "id": "CO1.2",
+      "prompt": "For products with CategoryID 1 or 2 and ProductID of 45 or less, find those with UnitsInStock above the average for their own category. The benchmark includes every product in the category, including product IDs above 45. Compare against the unrounded average. Return ProductID, CategoryID, UnitsInStock, and avg_category_stock rounded to 2 decimals. Sort by CategoryID, then ProductID. Use a correlated subquery to calculate the benchmark.",
+      "hint": "",
+      "check": "4 rows. Category 1 has products 34 and 39, each against an average of 46.58 units. Category 2 has products 4 and 6, each against an average of 42.25 units.",
+      "note": "Casting the stock count before AVG preserves the fractional average in SQL Server. Round the displayed value after making the comparison.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT stock.ProductID,\n       stock.CategoryID,\n       stock.UnitsInStock,\n       ROUND(stock.category_stock, 2) AS avg_category_stock\nFROM (\n    SELECT p.ProductID,\n           p.CategoryID,\n           p.UnitsInStock,\n           (\n               SELECT AVG(CAST(peer.UnitsInStock AS DECIMAL(12, 2)))\n               FROM dbo.Products AS peer\n               WHERE peer.CategoryID = p.CategoryID\n           ) AS category_stock\n    FROM dbo.Products AS p\n    WHERE p.CategoryID IN (1, 2)\n      AND p.ProductID <= 45\n) AS stock\nWHERE stock.UnitsInStock > stock.category_stock\nORDER BY stock.CategoryID, stock.ProductID;"
+        }
+      ],
+      "short": "Stock above the category average",
+      "concepts": [
+        "subquery",
+        "correlated",
+        "aggregate",
+        "filter"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "CO2",
+      "id": "CO2.1",
+      "prompt": "For each customer who had an order shipped to France in 1998, return their orders on their latest such order date. Keep every order on a tied latest date. Use a correlated subquery. Return CustomerID, OrderID, and OrderDate. Sort by CustomerID, then OrderID.",
+      "hint": "",
+      "check": "9 rows across 8 customers. LACOR appears twice on 1998-03-24, with OrderIDs 10972 and 10973.",
+      "note": "Matching the maximum date keeps all orders placed on that date. The date alone can identify several rows.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT o.CustomerID, o.OrderID, o.OrderDate\nFROM dbo.Orders AS o\nWHERE o.ShipCountry = 'France'\n  AND o.OrderDate >= '1998-01-01'\n  AND o.OrderDate < '1999-01-01'\n  AND o.OrderDate = (\n      SELECT MAX(peer.OrderDate)\n      FROM dbo.Orders AS peer\n      WHERE peer.CustomerID = o.CustomerID\n        AND peer.ShipCountry = 'France'\n        AND peer.OrderDate >= '1998-01-01'\n        AND peer.OrderDate < '1999-01-01'\n  )\nORDER BY o.CustomerID, o.OrderID;"
+        }
+      ],
+      "short": "Latest French order dates with ties",
+      "concepts": [
+        "subquery",
+        "correlated",
+        "aggregate",
+        "dates"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "CO2",
+      "id": "CO2.2",
+      "prompt": "For each customer who had an order shipped to France in 1998, return one row for their latest such order. If two orders share the latest date, keep the lower OrderID. Return CustomerID, OrderID, and OrderDate. Sort by CustomerID. Use a correlated subquery.",
+      "hint": "",
+      "check": "8 rows, one per customer. LACOR keeps order 10972 on 1998-03-24. BONAP has the most recent order in the report, 11076 on 1998-05-06.",
+      "note": "A candidate loses its place when a peer is newer or has a lower OrderID on the same date. The remaining row is the one to report.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH french_orders AS (\n    SELECT CustomerID, OrderID, OrderDate\n    FROM dbo.Orders\n    WHERE ShipCountry = 'France'\n      AND OrderDate >= '1998-01-01'\n      AND OrderDate < '1999-01-01'\n)\nSELECT o.CustomerID, o.OrderID, o.OrderDate\nFROM french_orders AS o\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM french_orders AS peer\n    WHERE peer.CustomerID = o.CustomerID\n      AND (\n          peer.OrderDate > o.OrderDate\n          OR (peer.OrderDate = o.OrderDate AND peer.OrderID < o.OrderID)\n      )\n)\nORDER BY o.CustomerID;"
+        }
+      ],
+      "short": "One latest French order per customer",
+      "concepts": [
+        "subquery",
+        "correlated",
+        "exists",
+        "dates"
+      ],
+      "difficulty": 3
+    },
+    {
+      "lesson": "CO3",
+      "id": "CO3.1",
+      "prompt": "For products with CategoryID 1 or 2 and ProductID of 45 or less, find those with UnitsInStock above the average for their own category. The benchmark includes every product in the category, including product IDs above 45. Compare against the unrounded average. Return ProductID, CategoryID, UnitsInStock, and avg_category_stock rounded to 2 decimals. Sort by CategoryID, then ProductID. Find the same result as CO1.2 by joining to grouped category averages.",
+      "hint": "",
+      "check": "4 rows. Category 1 has products 34 and 39, each against an average of 46.58 units. Category 2 has products 4 and 6, each against an average of 42.25 units.",
+      "note": "The grouping produces one row for each CategoryID. The join can attach that value to every product without duplicating products.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT p.ProductID,\n       p.CategoryID,\n       p.UnitsInStock,\n       ROUND(stock.category_stock, 2) AS avg_category_stock\nFROM dbo.Products AS p\nINNER JOIN (\n    SELECT CategoryID,\n           AVG(CAST(UnitsInStock AS DECIMAL(12, 2))) AS category_stock\n    FROM dbo.Products\n    GROUP BY CategoryID\n) AS stock\n    ON stock.CategoryID = p.CategoryID\nWHERE p.CategoryID IN (1, 2)\n  AND p.ProductID <= 45\n  AND p.UnitsInStock > stock.category_stock\nORDER BY p.CategoryID, p.ProductID;"
+        }
+      ],
+      "short": "Join to the category stock average",
+      "concepts": [
+        "subquery",
+        "join",
+        "group-by",
+        "aggregate"
+      ],
+      "difficulty": 3
+    },
+    {
+      "lesson": "CO3",
+      "id": "CO3.2",
+      "prompt": "For each customer who had an order shipped to France in 1998, return one row for their latest such order. If two orders share the latest date, keep the lower OrderID. Return CustomerID, OrderID, and OrderDate. Sort by CustomerID. Find the same result as CO2.2 by joining to each customer’s latest date.",
+      "hint": "",
+      "check": "8 rows, one per customer. LACOR keeps order 10972 on 1998-03-24. BONAP has the most recent order in the report, 11076 on 1998-05-06.",
+      "note": "Choose the lowest ID only among orders on the latest date. Taking MAX(OrderDate) and MIN(OrderID) over the same unfiltered group can mix two different orders.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH french_orders AS (\n    SELECT CustomerID, OrderID, OrderDate\n    FROM dbo.Orders\n    WHERE ShipCountry = 'France'\n      AND OrderDate >= '1998-01-01'\n      AND OrderDate < '1999-01-01'\n),\nlatest AS (\n    SELECT CustomerID, MAX(OrderDate) AS OrderDate\n    FROM french_orders\n    GROUP BY CustomerID\n)\nSELECT o.CustomerID,\n       MIN(o.OrderID) AS OrderID,\n       o.OrderDate\nFROM french_orders AS o\nINNER JOIN latest AS l\n    ON l.CustomerID = o.CustomerID\n   AND l.OrderDate = o.OrderDate\nGROUP BY o.CustomerID, o.OrderDate\nORDER BY o.CustomerID;"
+        }
+      ],
+      "short": "Join to each customer’s latest date",
+      "concepts": [
+        "join",
+        "group-by",
+        "aggregate",
+        "dates",
+        "cte"
+      ],
+      "difficulty": 4
+    },
+    {
+      "lesson": "CO4",
+      "id": "CO4.1",
+      "prompt": "For products with CategoryID 1 or 2 and ProductID of 45 or less, find those with UnitsInStock above the average for their own category. The benchmark includes every product in the category, including product IDs above 45. Compare against the unrounded average. Return ProductID, CategoryID, UnitsInStock, and avg_category_stock rounded to 2 decimals. Sort by CategoryID, then ProductID. Find the same result as CO1.2 using a window function.",
+      "hint": "",
+      "check": "4 rows. Category 1 has products 34 and 39, each against an average of 46.58 units. Category 2 has products 4 and 6, each against an average of 42.25 units.",
+      "note": "Keep IDs above 45 in the window calculation. Filtering them out first would change the average for their categories.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH stock AS (\n    SELECT ProductID,\n           CategoryID,\n           UnitsInStock,\n           AVG(CAST(UnitsInStock AS DECIMAL(12, 2)))\n               OVER (PARTITION BY CategoryID) AS category_stock\n    FROM dbo.Products\n    WHERE CategoryID IN (1, 2)\n)\nSELECT ProductID,\n       CategoryID,\n       UnitsInStock,\n       ROUND(category_stock, 2) AS avg_category_stock\nFROM stock\nWHERE ProductID <= 45\n  AND UnitsInStock > category_stock\nORDER BY CategoryID, ProductID;"
+        }
+      ],
+      "short": "Category stock averages with a window",
+      "concepts": [
+        "window",
+        "partition-by",
+        "aggregate",
+        "cte"
+      ],
+      "difficulty": 3
+    },
+    {
+      "lesson": "CO4",
+      "id": "CO4.2",
+      "prompt": "For each customer who had an order shipped to France in 1998, return one row for their latest such order. If two orders share the latest date, keep the lower OrderID. Return CustomerID, OrderID, and OrderDate. Sort by CustomerID. Find the same result as CO2.2 using ROW_NUMBER.",
+      "hint": "",
+      "check": "8 rows, one per customer. LACOR keeps order 10972 on 1998-03-24. BONAP has the most recent order in the report, 11076 on 1998-05-06.",
+      "note": "Sorting by date and ID inside the window gives a clear winner. The final ORDER BY sorts those winners for the report.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH numbered AS (\n    SELECT CustomerID,\n           OrderID,\n           OrderDate,\n           ROW_NUMBER() OVER (\n               PARTITION BY CustomerID\n               ORDER BY OrderDate DESC, OrderID\n           ) AS rn\n    FROM dbo.Orders\n    WHERE ShipCountry = 'France'\n      AND OrderDate >= '1998-01-01'\n      AND OrderDate < '1999-01-01'\n)\nSELECT CustomerID, OrderID, OrderDate\nFROM numbered\nWHERE rn = 1\nORDER BY CustomerID;"
+        }
+      ],
+      "short": "Rank each customer’s French orders",
+      "concepts": [
+        "window",
+        "row-number",
+        "partition-by",
+        "dates",
+        "cte"
+      ],
+      "difficulty": 4
+    }
+  ]
+}

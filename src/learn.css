@@ -37,7 +37,7 @@
 .mstop.d .m{background:var(--ok);border-color:var(--ok);color:var(--card)}
 .mstop.c .m{width:30px;height:30px;border:3px solid var(--sky);box-shadow:0 0 0 5px color-mix(in srgb,var(--sky) 16%,transparent)}
 .mstop.c{color:var(--fg);font-weight:600}
-.mstop .lb{position:absolute;top:calc(100% + 4px)}
+.mstop .lb{position:absolute;top:calc(100% + 4px);white-space:normal;width:max-content;max-width:78px;text-align:center;line-height:1.15}
 .mstop.c .lb{top:calc(100% + 6px)}
 .skyspot{position:absolute;width:64px;height:64px;pointer-events:none}
 /* Path page */
