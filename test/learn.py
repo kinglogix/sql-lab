@@ -64,7 +64,7 @@ async def main():
         pg, errs = await page(b, 1440, 900)
         await goto(pg, 'path')
         order = await pg.evaluate("[...document.querySelectorAll('.pmap .stop')].map(s => s.dataset.stop)")
-        check(order == ['filtering', 'transforming', 'summarising', 'joins', 'subqueries', 'case-when', 'ctes', 'window-functions', 'challenges'], f'Path order {order}')
+        check(order == ['filtering', 'transforming', 'summarising', 'joins', 'subqueries', 'correlated-subqueries', 'case-when', 'ctes', 'window-functions', 'challenges'], f'Path order {order}')
         check(order.index('ctes') < order.index('window-functions'), 'CTEs come before Window functions')
         check(await pg.locator('.pmap .stop.c').count() == 1 and await pg.get_attribute('.pmap .stop.c', 'data-stop') == 'subqueries', 'current stop = first not done (Subqueries, by default courses)')
         check(await pg.locator('.pmap .skyspot .sky').count() == 1, 'Sky marks the current stop')
@@ -350,6 +350,16 @@ async def main():
             localStorage.setItem('nwlab.progress', JSON.stringify({'W1.1':'done','W1.2':'done'})); }"""
         for theme, w, h in [('night', 1440, 900), ('day', 390, 844), ('night', 390, 844)]:
             pg, errs = await page(b, w, h, theme)
+            if w < 500:
+                await pg.wait_for_selector('.pathc .mstop')
+                fits = await pg.evaluate('''() => {
+                    const card = document.querySelector('.pathc').getBoundingClientRect();
+                    return [...document.querySelectorAll('.pathc .mstop .lb')].every(label => {
+                        const rect = label.getBoundingClientRect();
+                        return rect.left >= card.left && rect.right <= card.right && rect.bottom <= card.bottom;
+                    });
+                }''')
+                check(fits, f'{theme}: phone Home path labels fit inside the card')
             await pg.evaluate(seed); tag = f'{theme}_{w}'
             await goto(pg, 'home'); await shot(pg, 'home_' + tag)
             if w < 500: check(await nohscroll(pg, '#home'), f'{tag}: home no horizontal scroll')

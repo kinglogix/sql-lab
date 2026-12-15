@@ -1344,7 +1344,7 @@ main.wu .pager{visibility:hidden}
 .mstop.d .m{background:var(--ok);border-color:var(--ok);color:var(--card)}
 .mstop.c .m{width:30px;height:30px;border:3px solid var(--sky);box-shadow:0 0 0 5px color-mix(in srgb,var(--sky) 16%,transparent)}
 .mstop.c{color:var(--fg);font-weight:600}
-.mstop .lb{position:absolute;top:calc(100% + 4px)}
+.mstop .lb{position:absolute;top:calc(100% + 4px);white-space:normal;width:max-content;max-width:78px;text-align:center;line-height:1.15}
 .mstop.c .lb{top:calc(100% + 6px)}
 .skyspot{position:absolute;width:64px;height:64px;pointer-events:none}
 /* Path page */
@@ -7302,7 +7302,7 @@ function learnWu(id){
 }
 function learnWuHide(){ const box = $('#lwu'); if (!box) return; box.hidden = true; box.textContent = ''; $('#main').classList.remove('lwu-on'); }
 /* ---------- Path ---------- */
-const MAPPTS = [[80,72],[250,60],[430,80],[600,62],[575,208],[350,195],[126,215],[185,348],[390,335]];
+const MAPPTS = [[80,72],[250,60],[430,80],[600,62],[575,208],[350,195],[126,215],[110,348],[312,335],[506,348]];
 const MAPWAY = {3:[[672,132]], 6:[[45,293]]}; // bends between rows
 function trailD(pts){ let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
   d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0]} ${p2[1]}`; } return d; }
@@ -7331,7 +7331,7 @@ function renderPath(){
   const rest = trailD(pts.slice(idx[ci]));
   mi.innerHTML = `<svg class="trail" viewBox="0 0 700 470" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-linecap="round" style="filter:var(--wob)">
     ${ci > 0 ? `<path d="${solid}" stroke="var(--ok)" stroke-width="4"/>` : ''}<path d="${rest}" stroke="var(--ink)" stroke-opacity=".45" stroke-width="2.6" stroke-dasharray="1 9"/></g>
-    <g stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round" opacity=".4"><path d="M150 180 l4 -10 M158 182 l0 -12 M166 180 l-4 -10"/><path d="M515 190 l4 -10 M523 192 l0 -12 M531 190 l-4 -10"/><path d="M272 405 l4 -10 M280 407 l0 -12 M288 405 l-4 -10"/><path d="M640 400 l4 -10 M648 402 l0 -12 M656 400 l-4 -10"/><path d="M275 175 c10 -8 30 -8 40 0"/><path d="M500 425 c10 -8 30 -8 40 0"/></g>
+    <g stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round" opacity=".4"><path d="M150 180 l4 -10 M158 182 l0 -12 M166 180 l-4 -10"/><path d="M515 190 l4 -10 M523 192 l0 -12 M531 190 l-4 -10"/><path d="M198 405 l4 -10 M206 407 l0 -12 M214 405 l-4 -10"/><path d="M640 400 l4 -10 M648 402 l0 -12 M656 400 l-4 -10"/><path d="M275 175 c10 -8 30 -8 40 0"/><path d="M500 425 c10 -8 30 -8 40 0"/></g>
     <g transform="translate(610 336)" style="filter:var(--wob)"><path d="M0 22 L22 4 L44 22" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="20" width="32" height="24" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><rect class="hwin" x="12" y="26" width="9" height="8" rx="1.5" fill="var(--warn)"/><rect x="25" y="30" width="8" height="14" rx="1.5" fill="var(--panel2)" stroke="var(--ink)" stroke-width="1.6"/></g></svg>`;
   S.forEach((o, i) => { const [px, py] = MAPPTS[i] || [0,0];
     const b = el('button',{class:'stop' + (o.done ? ' d' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '') + (o.id === LRN.sel ? ' sel' : ''),'data-stop':o.id,style:`left:${(px / 7).toFixed(2)}%;top:${(py / 4.7).toFixed(2)}%`,'aria-current':o.cur ? 'step' : null,'aria-pressed':String(o.id === LRN.sel),

@@ -8,6 +8,7 @@
     {"id": "summarising",  "title": "Summarising",      "kind": "practice", "course": "intermediate", "lessons": ["L1", "L2", "L3", "L10"], "why": "Aggregates, GROUP BY, HAVING and conditional counts."},
     {"id": "joins",        "title": "Joins",            "kind": "practice", "course": "joins", "lessons": ["J"], "why": "Combine tables without losing or doubling rows."},
     {"id": "subqueries",   "title": "Subqueries",       "kind": "learn", "course": "manip", "topic": "subqueries", "lessons": ["D"]},
+    {"id": "correlated-subqueries", "title": "Correlated subqueries", "kind": "learn", "course": "manip", "topic": "correlated-subqueries"},
     {"id": "case-when",    "title": "CASE WHEN",        "kind": "learn", "course": "manip", "topic": "case-when"},
     {"id": "ctes",         "title": "CTEs",             "kind": "practice", "course": "manip", "ids": ["5.1", "5.5", "9.5", "J6", "J8", "J9"], "why": "Name a step with WITH, then build on it."},
     {"id": "window-functions", "title": "Window functions", "kind": "learn", "course": "window", "topic": "window-functions"},

@@ -49,6 +49,22 @@
         "subq-03-scalar-select.json",
         "subq-04-exists.json"
       ]
+    },
+    {
+      "id": "correlated-subqueries",
+      "course": "manip",
+      "title": "Correlated subqueries",
+      "summary": "Compare each row with its own group, find the latest record for each customer and try a second way to get the same result.",
+      "minutes": 84,
+      "dataset": "northwind",
+      "exercises": "corr_exercises.json",
+      "creditExercises": "corr_credit_exercises.json",
+      "lessons": [
+        "corr-01-own-group-average.json",
+        "corr-02-latest-per-entity.json",
+        "corr-03-join-rewrite.json",
+        "corr-04-window-rewrite.json"
+      ]
     }
   ]
 }

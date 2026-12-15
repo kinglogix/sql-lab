@@ -1,0 +1,125 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "credit",
+  "module": {
+    "id": "correlated-subqueries-credit",
+    "title": "Correlated Subqueries",
+    "course": "manip"
+  },
+  "lessons": [
+    {
+      "id": "COC1",
+      "module": "correlated-subqueries-credit",
+      "title": "Global and group benchmarks",
+      "notes": "A correlated subquery uses a value from the current outer row. A benchmark without that reference is the same for every outer row."
+    },
+    {
+      "id": "COC2",
+      "module": "correlated-subqueries-credit",
+      "title": "Latest rows and ties",
+      "notes": "A latest date can match several rows. Decide whether the report needs every tie or one row chosen by a stated rule."
+    },
+    {
+      "id": "COC3",
+      "module": "correlated-subqueries-credit",
+      "title": "Rewriting with a JOIN",
+      "notes": "A grouped query can calculate a benchmark once per group in the result. Join on the grouping key and check that the match keeps the intended number of rows."
+    },
+    {
+      "id": "COC4",
+      "module": "correlated-subqueries-credit",
+      "title": "Rewriting with a window",
+      "notes": "A partition gives each row a benchmark or position within its group. Choose the rows to keep after the calculation when the benchmark needs the full group."
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "COC1",
+      "id": "COC1.1",
+      "prompt": "For facilities with FacilityID from 1001 through 1040 inclusive, find those whose InterestRate is above the average for their own FacilityType. Use every facility of that type for the benchmark, including IDs outside the report range. Compare against the unrounded average. Return FacilityID, FacilityType, InterestRate, and avg_type_rate rounded to 2 decimals. Sort by FacilityID. Use a correlated subquery.",
+      "hint": "",
+      "check": "25 rows. Facility 1002 has a rate of 7.23 against the Term Loan average of 6.94. Facility 1014 has a rate of 7.71 against the Revolver average of 7.45.",
+      "note": "The report range selects who to show. The comparison group uses the facility type, so peer facilities outside that range still count.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT rates.FacilityID,\n       rates.FacilityType,\n       rates.InterestRate,\n       ROUND(rates.type_rate, 2) AS avg_type_rate\nFROM (\n    SELECT f.FacilityID,\n           f.FacilityType,\n           f.InterestRate,\n           (\n               SELECT AVG(peer.InterestRate)\n               FROM dbo.Facilities AS peer\n               WHERE peer.FacilityType = f.FacilityType\n           ) AS type_rate\n    FROM dbo.Facilities AS f\n    WHERE f.FacilityID BETWEEN 1001 AND 1040\n) AS rates\nWHERE rates.InterestRate > rates.type_rate\nORDER BY rates.FacilityID;"
+        }
+      ],
+      "short": "Interest rates above the facility-type average",
+      "concepts": [
+        "subquery",
+        "correlated",
+        "aggregate"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "COC2",
+      "id": "COC2.1",
+      "prompt": "For each borrower with BorrowerID from 115 through 130 inclusive, return the rating on their latest facility snapshot in 2025. When two facilities share the latest date for a borrower, use the higher OutstandingBalance, then the lower FacilityID if balances tie. Include only borrowers with a 2025 snapshot. Return BorrowerID, FacilityID, SnapshotDate, RatingCode, and OutstandingBalance. Sort by BorrowerID. Use a correlated subquery.",
+      "hint": "",
+      "check": "12 rows. Borrower 122 shows facility 1034, rated BB on 2025-08-31. Borrower 125 shows facility 1040, rated BBB on 2025-12-31, with a balance of 20,017,784.35.",
+      "note": "A borrower can have several facilities in the same monthly file. The balance and ID rules pick one observed facility rating for the report.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH snapshots AS (\n    SELECT f.BorrowerID,\n           ms.FacilityID,\n           ms.SnapshotDate,\n           ms.RatingCode,\n           ms.OutstandingBalance\n    FROM dbo.MonthlySnapshots AS ms\n    INNER JOIN dbo.Facilities AS f\n        ON f.FacilityID = ms.FacilityID\n    WHERE f.BorrowerID BETWEEN 115 AND 130\n      AND ms.SnapshotDate >= '2025-01-01'\n      AND ms.SnapshotDate < '2026-01-01'\n)\nSELECT s.BorrowerID,\n       s.FacilityID,\n       s.SnapshotDate,\n       s.RatingCode,\n       s.OutstandingBalance\nFROM snapshots AS s\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM snapshots AS peer\n    WHERE peer.BorrowerID = s.BorrowerID\n      AND (\n          peer.SnapshotDate > s.SnapshotDate\n          OR (\n              peer.SnapshotDate = s.SnapshotDate\n              AND (\n                  peer.OutstandingBalance > s.OutstandingBalance\n                  OR (\n                      peer.OutstandingBalance = s.OutstandingBalance\n                      AND peer.FacilityID < s.FacilityID\n                  )\n              )\n          )\n      )\n)\nORDER BY s.BorrowerID;"
+        }
+      ],
+      "short": "Latest facility rating per borrower",
+      "concepts": [
+        "subquery",
+        "correlated",
+        "exists",
+        "dates",
+        "join"
+      ],
+      "difficulty": 4
+    },
+    {
+      "lesson": "COC3",
+      "id": "COC3.1",
+      "prompt": "For facilities with FacilityID from 1001 through 1040 inclusive, find those whose InterestRate is above the average for their own FacilityType. Use every facility of that type for the benchmark, including IDs outside the report range. Compare against the unrounded average. Return FacilityID, FacilityType, InterestRate, and avg_type_rate rounded to 2 decimals. Sort by FacilityID. Find the same result as COC1.1 by joining to grouped facility-type averages.",
+      "hint": "",
+      "check": "25 rows. Facility 1002 has a rate of 7.23 against the Term Loan average of 6.94. Facility 1014 has a rate of 7.71 against the Revolver average of 7.45.",
+      "note": "The grouped result has a single row per facility type. The query supplies the same peer benchmark as the correlated version.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT f.FacilityID,\n       f.FacilityType,\n       f.InterestRate,\n       ROUND(rates.type_rate, 2) AS avg_type_rate\nFROM dbo.Facilities AS f\nINNER JOIN (\n    SELECT FacilityType, AVG(InterestRate) AS type_rate\n    FROM dbo.Facilities\n    GROUP BY FacilityType\n) AS rates\n    ON rates.FacilityType = f.FacilityType\nWHERE f.FacilityID BETWEEN 1001 AND 1040\n  AND f.InterestRate > rates.type_rate\nORDER BY f.FacilityID;"
+        }
+      ],
+      "short": "Join to the facility-type rate benchmark",
+      "concepts": [
+        "join",
+        "group-by",
+        "aggregate"
+      ],
+      "difficulty": 3
+    },
+    {
+      "lesson": "COC4",
+      "id": "COC4.1",
+      "prompt": "For each borrower with BorrowerID from 115 through 130 inclusive, return the rating on their latest facility snapshot in 2025. When two facilities share the latest date for a borrower, use the higher OutstandingBalance, then the lower FacilityID if balances tie. Include only borrowers with a 2025 snapshot. Return BorrowerID, FacilityID, SnapshotDate, RatingCode, and OutstandingBalance. Sort by BorrowerID. Find the same result as COC2.1 using ROW_NUMBER.",
+      "hint": "",
+      "check": "12 rows. Borrower 122 shows facility 1034, rated BB on 2025-08-31. Borrower 125 shows facility 1040, rated BBB on 2025-12-31, with a balance of 20,017,784.35.",
+      "note": "The window uses the same ordering rules as the correlated query. All three parts of the ordering help determine the selected snapshot.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH numbered AS (\n    SELECT f.BorrowerID,\n           ms.FacilityID,\n           ms.SnapshotDate,\n           ms.RatingCode,\n           ms.OutstandingBalance,\n           ROW_NUMBER() OVER (\n               PARTITION BY f.BorrowerID\n               ORDER BY ms.SnapshotDate DESC, ms.OutstandingBalance DESC, ms.FacilityID\n           ) AS rn\n    FROM dbo.MonthlySnapshots AS ms\n    INNER JOIN dbo.Facilities AS f\n        ON f.FacilityID = ms.FacilityID\n    WHERE f.BorrowerID BETWEEN 115 AND 130\n      AND ms.SnapshotDate >= '2025-01-01'\n      AND ms.SnapshotDate < '2026-01-01'\n)\nSELECT BorrowerID, FacilityID, SnapshotDate, RatingCode, OutstandingBalance\nFROM numbered\nWHERE rn = 1\nORDER BY BorrowerID;"
+        }
+      ],
+      "short": "Rank facility ratings within each borrower",
+      "concepts": [
+        "window",
+        "row-number",
+        "partition-by",
+        "dates",
+        "join"
+      ],
+      "difficulty": 4
+    }
+  ]
+}

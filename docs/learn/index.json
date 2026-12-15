@@ -327,6 +327,101 @@
     }
    ],
    "module": "subqueries"
+  },
+  {
+   "id": "correlated-subqueries",
+   "course": "manip",
+   "title": "Correlated subqueries",
+   "summary": "Compare each row with its own group, find the latest record for each customer and try a second way to get the same result.",
+   "minutes": 84,
+   "dataset": "northwind",
+   "exercises": "corr_exercises.json",
+   "creditExercises": "corr_credit_exercises.json",
+   "lessons": [
+    "corr-01-own-group-average.json",
+    "corr-02-latest-per-entity.json",
+    "corr-03-join-rewrite.json",
+    "corr-04-window-rewrite.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "corr-01-own-group-average",
+     "title": "Compare a row with its own group",
+     "summary": "Use a correlated subquery to compare each product with an average for its category.",
+     "minutes": 21,
+     "practice": [
+      "CO1.1",
+      "CO1.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    },
+    {
+     "id": "corr-02-latest-per-entity",
+     "title": "Find the latest row per customer",
+     "summary": "Match each customer’s latest date and choose a reliable rule for orders tied on that date.",
+     "minutes": 21,
+     "practice": [
+      "CO2.1",
+      "CO2.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    },
+    {
+     "id": "corr-03-join-rewrite",
+     "title": "Rewrite a group benchmark as a JOIN",
+     "summary": "Summarise each category once in a grouped result and join that result back to the products.",
+     "minutes": 21,
+     "practice": [
+      "CO3.1",
+      "CO3.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    },
+    {
+     "id": "corr-04-window-rewrite",
+     "title": "Rewrite with window functions",
+     "summary": "Attach a group average with AVG OVER or choose a latest row with ROW_NUMBER.",
+     "minutes": 21,
+     "practice": [
+      "CO4.1",
+      "CO4.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    }
+   ],
+   "module": "correlated-subqueries"
   }
  ],
  "path": {
@@ -390,6 +485,13 @@
     "lessons": [
      "D"
     ]
+   },
+   {
+    "id": "correlated-subqueries",
+    "title": "Correlated subqueries",
+    "kind": "learn",
+    "course": "manip",
+    "topic": "correlated-subqueries"
    },
    {
     "id": "case-when",
