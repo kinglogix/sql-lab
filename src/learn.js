@@ -65,12 +65,15 @@ function pathStops(){
   const q = nwQ(), p = nwProg(), cs = nwCourses();
   const out = P.stops.map((s, i) => {
     const o = {stop:s, i, id:s.id, title:s.title, kind:s.kind};
+    // Keep the existing practice set available when a stop gains lessons.
+    const practiceIds = !q ? [] : s.ids ? s.ids.filter(id => q.exercises.some(e => e.id === id)) : q.exercises.filter(e => (s.lessons||[]).includes(e.lesson)).map(e => e.id);
     if (s.kind === 'learn') {
+      o.extraIds = practiceIds;
       const t = topicById(s.topic); o.topic = t; o.ts = t ? topicState(t) : {done:0, of:0, complete:false};
       o.exIds = q ? q.exercises.filter(e => q.lessons.some(l => l.module === (t && t.module) && l.id === e.lesson)).map(e => e.id) : [];
       o.done = !!(t && o.ts.complete);
     } else {
-      o.exIds = !q ? [] : s.ids ? s.ids.filter(id => q.exercises.some(e => e.id === id)) : q.exercises.filter(e => (s.lessons||[]).includes(e.lesson)).map(e => e.id);
+      o.exIds = practiceIds;
       o.done = (s.course && cs[s.course] === 'done') || (o.exIds.length > 0 && o.exIds.every(id => p[id] === 'done'));
     }
     o.solved = o.exIds.filter(id => p[id] === 'done').length; o.total = o.exIds.length;
@@ -87,7 +90,7 @@ function recentTopic(){ const all = lrecAll(); let best = null, bt = -1;
   for (const [lid, r] of Object.entries(all)) { const x = lmetaOf(lid); if (!x || !lessonStarted(lid) && !r.completedAt) continue; if ((r.touched||0) > bt && !topicState(x.t).complete) { bt = r.touched||0; best = x.t; } }
   return best; }
 /* The one suggested lesson step (Today card): lesson in progress, else next lesson of the current learn stop. */
-function learnNext(){
+function learnNext({forHome = false} = {}){
   if (!LRN.index) return null;
   const all = lrecAll(); let best = null;
   for (const [lid, r] of Object.entries(all)) { if (r.completedAt || !lessonStarted(lid) || !lmetaOf(lid)) continue; if (!best || (r.touched||0) > (all[best].touched||0)) best = lid; }
@@ -95,6 +98,8 @@ function learnNext(){
   if (!best) {
     const cur = pathStops().find(o => o.cur);
     if (!cur || cur.kind !== 'learn' || !cur.topic || cur.done) return null;
+    // Until the learner starts Learn, keep Home's existing Continue practice action.
+    if (forHome && cur.extraIds.length && !Object.values(all).some(r => r.startedAt || r.completedAt)) return null;
     const m = cur.topic.lessonMeta.find(x => !lessonComplete(x.id)); if (!m) return null; best = m.id;
   }
   const x = lmetaOf(best); const step = nextStepOf(best) || 'understand';
@@ -725,6 +730,7 @@ function topicPanel(o, S, compact){
     const label = o.done && !n ? 'Review lesson 1 →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
     acts.append(el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text:label,onclick:() => learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
     acts.append(el('div',{class:'row'}, el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',text: compact ? 'Test out' : 'Already know this? Test out',onclick:() => learnGo('testout-' + t.id)}), el('button',{class:'lnk',text:'Practice questions',onclick:() => practiceStop(o)})));
+    if (o.extraIds.length) acts.append(el('button',{class:'lnk',text:`More practice · ${o.extraIds.length} questions`,onclick:() => practiceStop({exIds:o.extraIds})}));
     if (compact) card.append(acts, ol);
     else card.append(ol, acts);
   } else {

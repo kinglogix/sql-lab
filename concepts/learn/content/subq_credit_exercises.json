@@ -1,0 +1,127 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "credit",
+  "module": {
+    "id": "subqueries-credit",
+    "title": "Subqueries",
+    "course": "manip"
+  },
+  "lessons": [
+    {
+      "id": "SQC1",
+      "module": "subqueries-credit",
+      "title": "Subqueries in WHERE",
+      "notes": "IN checks a value against a list of matches. A comparison such as > needs a subquery that returns a single value."
+    },
+    {
+      "id": "SQC2",
+      "module": "subqueries-credit",
+      "title": "Derived tables in FROM",
+      "notes": "Give a derived table an alias. Check what one row represents before you join it to another table."
+    },
+    {
+      "id": "SQC3",
+      "module": "subqueries-credit",
+      "title": "Scalar subqueries in SELECT",
+      "notes": "A scalar subquery gives you one value to display. It can use the current outer row to calculate a value for that row."
+    },
+    {
+      "id": "SQC4",
+      "module": "subqueries-credit",
+      "title": "EXISTS and NOT EXISTS",
+      "notes": "EXISTS checks whether a matching row is present. NOT EXISTS checks whether every row fails to match."
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "SQC1",
+      "id": "SQC1.1",
+      "prompt": "Find facilities whose January 31, 2025 snapshot shows at least 30 DaysPastDue. Use IN with a subquery. Return FacilityID, BorrowerID, FacilityType, and CommitmentAmount from Facilities. Sort by FacilityID.",
+      "hint": "",
+      "check": "9 rows. Facility 1019 is a Revolver with a commitment of 12,250,000. Facility 1158 is a Term Loan with a commitment of 8,500,000.",
+      "note": "The snapshot decides which facility IDs qualify. The facility table gives you the details for those IDs.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT f.FacilityID, f.BorrowerID, f.FacilityType, f.CommitmentAmount\nFROM dbo.Facilities AS f\nWHERE f.FacilityID IN (\n    SELECT ms.FacilityID\n    FROM dbo.MonthlySnapshots AS ms\n    WHERE ms.SnapshotDate = '2025-01-31'\n      AND ms.DaysPastDue >= 30\n)\nORDER BY f.FacilityID;"
+        }
+      ],
+      "short": "Find January delinquent facilities",
+      "concepts": [
+        "subquery",
+        "filter",
+        "month-end"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "SQC2",
+      "id": "SQC2.1",
+      "prompt": "Return one row per FacilityType with FacilityType, facility_count, total_commitment, and q4_snapshot_count. Count every facility and its commitment once, including facilities without snapshots from October through December 2025. Count only snapshots in that quarter in q4_snapshot_count. Use a derived table that counts the quarter’s snapshot rows per facility before joining Facilities. Round total_commitment to 2 decimals. Sort by FacilityType.",
+      "hint": "",
+      "check": "3 rows. Letters of Credit have 30 facilities, a commitment of 225,750,000.00, and 37 snapshots. Term Loans have 105 facilities, a commitment of 3,526,000,000.00, and 230 snapshots.",
+      "note": "A facility can have three snapshots in the quarter. The derived table lets each facility contribute its commitment once while all three snapshots count.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT f.FacilityType,\n       COUNT(*) AS facility_count,\n       ROUND(SUM(f.CommitmentAmount), 2) AS total_commitment,\n       SUM(ISNULL(q.snapshot_count, 0)) AS q4_snapshot_count\nFROM dbo.Facilities AS f\nLEFT JOIN (\n    SELECT ms.FacilityID, COUNT(*) AS snapshot_count\n    FROM dbo.MonthlySnapshots AS ms\n    WHERE ms.SnapshotDate >= '2025-10-01'\n      AND ms.SnapshotDate < '2026-01-01'\n    GROUP BY ms.FacilityID\n) AS q\n    ON q.FacilityID = f.FacilityID\nGROUP BY f.FacilityType\nORDER BY f.FacilityType;"
+        }
+      ],
+      "short": "Fourth-quarter facility coverage",
+      "concepts": [
+        "subquery",
+        "join",
+        "group-by",
+        "fan-out",
+        "month-end"
+      ],
+      "difficulty": 3
+    },
+    {
+      "lesson": "SQC3",
+      "id": "SQC3.1",
+      "prompt": "For Facilities with FacilityID from 1035 through 1060 inclusive, return FacilityID, FacilityType, and first_watch_date. Use a scalar subquery in SELECT to find each facility’s earliest 2025 SnapshotDate with OnWatchList = 1. Keep facilities that had no watch-list flag in 2025 and show NULL for their first_watch_date. Sort by FacilityID.",
+      "hint": "",
+      "check": "26 rows. Facility 1045 first appears on the watch list on 2025-01-31, facility 1035 on 2025-04-30, and facility 1036 has a NULL first_watch_date.",
+      "note": "MIN picks the first qualifying date for each facility. A facility with no matching snapshots stays in the report with NULL.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT f.FacilityID,\n       f.FacilityType,\n       (\n           SELECT MIN(ms.SnapshotDate)\n           FROM dbo.MonthlySnapshots AS ms\n           WHERE ms.FacilityID = f.FacilityID\n             AND ms.SnapshotDate >= '2025-01-01'\n             AND ms.SnapshotDate < '2026-01-01'\n             AND ms.OnWatchList = 1\n       ) AS first_watch_date\nFROM dbo.Facilities AS f\nWHERE f.FacilityID BETWEEN 1035 AND 1060\nORDER BY f.FacilityID;"
+        }
+      ],
+      "short": "First watch-list month in 2025",
+      "concepts": [
+        "subquery",
+        "select",
+        "correlated",
+        "nulls",
+        "month-end"
+      ],
+      "difficulty": 3
+    },
+    {
+      "lesson": "SQC4",
+      "id": "SQC4.1",
+      "prompt": "Find facilities on the watch list at October 31, 2025 that have no watch-list flag in either November or December 2025. Include facilities that have no snapshot in those later months. Use EXISTS and NOT EXISTS. Return FacilityID, BorrowerID, and FacilityType once per facility. Sort by FacilityID.",
+      "hint": "",
+      "check": "9 rows. The list starts at facility 1014 and ends at 1166. Borrower 180 has three qualifying facilities: 1123, 1124, and 1125.",
+      "note": "A missing later flag can mean the facility left the watch list or that no later snapshot was recorded. The follow-up list includes both.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT f.FacilityID, f.BorrowerID, f.FacilityType\nFROM dbo.Facilities AS f\nWHERE EXISTS (\n    SELECT 1\n    FROM dbo.MonthlySnapshots AS ms\n    WHERE ms.FacilityID = f.FacilityID\n      AND ms.SnapshotDate = '2025-10-31'\n      AND ms.OnWatchList = 1\n)\n  AND NOT EXISTS (\n    SELECT 1\n    FROM dbo.MonthlySnapshots AS ms\n    WHERE ms.FacilityID = f.FacilityID\n      AND ms.SnapshotDate >= '2025-11-01'\n      AND ms.SnapshotDate < '2026-01-01'\n      AND ms.OnWatchList = 1\n)\nORDER BY f.FacilityID;"
+        }
+      ],
+      "short": "October watch-list follow-up",
+      "concepts": [
+        "subquery",
+        "exists",
+        "correlated",
+        "anti-join",
+        "month-end"
+      ],
+      "difficulty": 3
+    }
+  ]
+}

@@ -232,6 +232,101 @@
     }
    ],
    "module": "case-when"
+  },
+  {
+   "id": "subqueries",
+   "course": "manip",
+   "title": "Subqueries",
+   "summary": "Compare a value with an average, join a summary to its detail, and check whether a matching row exists.",
+   "minutes": 84,
+   "dataset": "northwind",
+   "exercises": "subq_exercises.json",
+   "creditExercises": "subq_credit_exercises.json",
+   "lessons": [
+    "subq-01-where-subqueries.json",
+    "subq-02-derived-tables.json",
+    "subq-03-scalar-select.json",
+    "subq-04-exists.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "subq-01-where-subqueries",
+     "title": "Filter with a subquery in WHERE",
+     "summary": "Use a list of matching IDs or a single benchmark to decide which rows to keep.",
+     "minutes": 21,
+     "practice": [
+      "SQ1.1",
+      "SQ1.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    },
+    {
+     "id": "subq-02-derived-tables",
+     "title": "Summarise before joining with a derived table",
+     "summary": "Roll detail rows up to one row per order before joining them to the order headers.",
+     "minutes": 21,
+     "practice": [
+      "SQ2.1",
+      "SQ2.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    },
+    {
+     "id": "subq-03-scalar-select",
+     "title": "Add a scalar subquery to SELECT",
+     "summary": "Keep each report row and add one value calculated for that row.",
+     "minutes": 21,
+     "practice": [
+      "SQ3.1",
+      "SQ3.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    },
+    {
+     "id": "subq-04-exists",
+     "title": "Find matches with EXISTS and NOT EXISTS",
+     "summary": "Keep rows with a related record, or find the rows where a related record is missing.",
+     "minutes": 21,
+     "practice": [
+      "SQ4.1",
+      "SQ4.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 4,
+      "try": 6,
+      "practice": 6,
+      "remember": 2
+     }
+    }
+   ],
+   "module": "subqueries"
   }
  ],
  "path": {
@@ -289,12 +384,12 @@
    {
     "id": "subqueries",
     "title": "Subqueries",
-    "kind": "practice",
+    "kind": "learn",
     "course": "manip",
+    "topic": "subqueries",
     "lessons": [
      "D"
-    ],
-    "why": "Queries inside queries: IN, scalar, FROM, correlated and EXISTS."
+    ]
    },
    {
     "id": "case-when",

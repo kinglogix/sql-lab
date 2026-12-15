@@ -1,0 +1,378 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "subq-02-derived-tables",
+  "topic": "manip",
+  "order": 2,
+  "title": "Summarise before joining with a derived table",
+  "summary": "Roll detail rows up to one row per order before joining them to the order headers.",
+  "dataset": "northwind",
+  "minutes": 21,
+  "difficulty": 3,
+  "concepts": [
+    "subquery",
+    "group-by",
+    "join",
+    "fan-out"
+  ],
+  "prerequisites": {
+    "concepts": [
+      "group-by",
+      "join"
+    ],
+    "lessons": [
+      "subq-01-where-subqueries"
+    ]
+  },
+  "objectives": [
+    "Name a subquery in FROM or JOIN with a table alias.",
+    "Group line items by order before joining to order headers."
+  ],
+  "quickCheck": {
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-grouping",
+        "ask": "choice",
+        "question": "Orders 10248 and 10249 have three and two line items respectively. How many order rows does this return?",
+        "sql": [
+          "SELECT COUNT(*) AS order_rows",
+          "FROM dbo.Orders AS o",
+          "JOIN (",
+          "    SELECT OrderID, SUM(Quantity) AS units",
+          "    FROM dbo.[Order Details]",
+          "    WHERE OrderID IN (10248, 10249)",
+          "    GROUP BY OrderID",
+          ") AS d",
+          "    ON d.OrderID = o.OrderID;"
+        ],
+        "cell": {
+          "row": 0,
+          "column": "order_rows"
+        },
+        "choices": [
+          {
+            "text": "2",
+            "value": 2,
+            "correct": true
+          },
+          {
+            "text": "5",
+            "value": 5,
+            "correct": false,
+            "why": "Five is the number of input lines. GROUP BY rolls them up before the join."
+          }
+        ],
+        "explain": "The derived table has one row for each of the two orders. Each matches one header.",
+        "concepts": [
+          "subquery",
+          "group-by"
+        ]
+      },
+      {
+        "type": "write",
+        "id": "qc-order-report",
+        "prompt": "For orders 10251 through 10253, show OrderID, ShipCountry and the total line-item quantity as units. Summarise the line items in a derived table before joining to Orders. Sort by OrderID.",
+        "solution": [
+          "SELECT o.OrderID, o.ShipCountry, d.units",
+          "FROM dbo.Orders AS o",
+          "JOIN (",
+          "    SELECT OrderID, SUM(Quantity) AS units",
+          "    FROM dbo.[Order Details]",
+          "    WHERE OrderID BETWEEN 10251 AND 10253",
+          "    GROUP BY OrderID",
+          ") AS d",
+          "    ON d.OrderID = o.OrderID",
+          "ORDER BY o.OrderID;"
+        ],
+        "expected": {
+          "rowCount": 3,
+          "firstRows": [
+            [
+              10251,
+              "France",
+              41
+            ],
+            [
+              10252,
+              "Belgium",
+              105
+            ],
+            [
+              10253,
+              "Brazil",
+              102
+            ]
+          ]
+        },
+        "explain": "Three order headers match three totals from the derived table.",
+        "concepts": [
+          "subquery",
+          "group-by",
+          "join"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Understand the idea",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "An order header records freight once. Join that header directly to three line items and the same freight appears three times. A total over those joined rows would add that charge three times. For an order-level report, first summarise the lines to one row per order."
+        },
+        {
+          "type": "text",
+          "md": "A subquery in FROM or JOIN produces a **derived table**, a result the outer query can read like a table. SQL Server requires an alias after the closing parenthesis. If you choose `AS d`, the outer query can refer to `d.OrderID` and to any named totals the inner query returns."
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Run a worked example",
+      "minutes": 4,
+      "blocks": [
+        {
+          "type": "sql-example",
+          "id": "ex-order-units",
+          "caption": "One freight charge with one line-item total per order",
+          "sql": [
+            "SELECT o.OrderID, o.Freight, d.units",
+            "FROM dbo.Orders AS o",
+            "JOIN (",
+            "    SELECT OrderID, SUM(Quantity) AS units",
+            "    FROM dbo.[Order Details]",
+            "    WHERE OrderID BETWEEN 10248 AND 10250",
+            "    GROUP BY OrderID",
+            ") AS d",
+            "    ON d.OrderID = o.OrderID",
+            "ORDER BY o.OrderID;"
+          ],
+          "expected": {
+            "rowCount": 3,
+            "firstRows": [
+              [
+                10248,
+                32.38,
+                27
+              ],
+              [
+                10249,
+                11.61,
+                49
+              ],
+              [
+                10250,
+                65.83,
+                60
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change SUM(Quantity) to COUNT(*) to see how many lines each order has. Rename units to line_count in both places."
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Read what one row means",
+          "md": "In the inner result, one row is an OrderID with a total quantity. In the outer result, each row is that same order with its freight and quantity together."
+        },
+        {
+          "type": "callout",
+          "variant": "atwork",
+          "title": "At work",
+          "md": "Roll October through December snapshots up to one row per facility before joining to Facilities. A facility-type report can then add each commitment once. Try **SQC2.1** in Credit Portfolio.",
+          "dataset": "credit",
+          "collapsed": true
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Predict, then write",
+      "minutes": 6,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "p-grain",
+          "ask": "choice",
+          "question": "Order 10248 has quantities 12, 10 and 5 on its three lines. What is units?",
+          "sql": [
+            "SELECT d.units",
+            "FROM (",
+            "    SELECT OrderID, SUM(Quantity) AS units",
+            "    FROM dbo.[Order Details]",
+            "    WHERE OrderID = 10248",
+            "    GROUP BY OrderID",
+            ") AS d;"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "units"
+          },
+          "choices": [
+            {
+              "text": "3",
+              "value": 3,
+              "correct": false,
+              "why": "Three is the number of lines. SUM adds their quantities."
+            },
+            {
+              "text": "27",
+              "value": 27,
+              "correct": true
+            },
+            {
+              "text": "12",
+              "value": 12,
+              "correct": false,
+              "why": "That is one line’s quantity. SUM includes every line in the order."
+            }
+          ],
+          "explain": "The derived table contains one order row, with all 27 units.",
+          "concepts": [
+            "subquery",
+            "group-by"
+          ],
+          "warmup": true
+        },
+        {
+          "type": "write",
+          "id": "w-lines",
+          "prompt": "For orders 10254 through 10257, return OrderID, Freight and line_count. Summarise the number of lines per order in a derived table before joining to Orders. Sort by OrderID.",
+          "solution": [
+            "SELECT o.OrderID, o.Freight, d.line_count",
+            "FROM dbo.Orders AS o",
+            "JOIN (",
+            "    SELECT OrderID, COUNT(*) AS line_count",
+            "    FROM dbo.[Order Details]",
+            "    WHERE OrderID BETWEEN 10254 AND 10257",
+            "    GROUP BY OrderID",
+            ") AS d",
+            "    ON d.OrderID = o.OrderID",
+            "ORDER BY o.OrderID;"
+          ],
+          "expected": {
+            "rowCount": 4,
+            "firstRows": [
+              [
+                10254,
+                22.98,
+                3
+              ],
+              [
+                10255,
+                148.33,
+                4
+              ],
+              [
+                10256,
+                13.97,
+                2
+              ],
+              [
+                10257,
+                81.91,
+                3
+              ]
+            ]
+          },
+          "explain": "Each charge appears once. Order 10255 has the most lines in this batch.",
+          "concepts": [
+            "subquery",
+            "group-by",
+            "join"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 6,
+      "blocks": [
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "SQ2.1",
+            "SQ2.2"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-total",
+          "ask": "choice",
+          "question": "Order 10248 has three lines and freight of 32.38. What is batch_freight?",
+          "sql": [
+            "SELECT ROUND(SUM(o.Freight), 2) AS batch_freight",
+            "FROM dbo.Orders AS o",
+            "JOIN (",
+            "    SELECT OrderID, COUNT(*) AS lines_per_order",
+            "    FROM dbo.[Order Details]",
+            "    WHERE OrderID = 10248",
+            "    GROUP BY OrderID",
+            ") AS d",
+            "    ON d.OrderID = o.OrderID;"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "batch_freight"
+          },
+          "choices": [
+            {
+              "text": "32.38",
+              "value": 32.38,
+              "correct": true
+            },
+            {
+              "text": "97.14",
+              "value": 97.14,
+              "correct": false,
+              "why": "The derived table has one grouped row for this order. It joins to the freight once."
+            }
+          ],
+          "explain": "Grouping first leaves one row per order, so the charge is counted once.",
+          "concepts": [
+            "subquery",
+            "fan-out"
+          ],
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "A derived table is a subquery in FROM or JOIN with its own alias.",
+            "Group detail rows before joining if the outer report needs one row per order.",
+            "Name inner totals so the outer SELECT can refer to them."
+          ],
+          "cheatsheet": [
+            "JOIN (",
+            "    SELECT OrderID, SUM(Quantity) AS units",
+            "    FROM dbo.[Order Details]",
+            "    GROUP BY OrderID",
+            ") AS d",
+            "    ON d.OrderID = o.OrderID"
+          ],
+          "next": "subq-03-scalar-select"
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "Codex"
+  }
+}

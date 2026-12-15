@@ -1,0 +1,388 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "subq-04-exists",
+  "topic": "manip",
+  "order": 4,
+  "title": "Find matches with EXISTS and NOT EXISTS",
+  "summary": "Keep rows with a related record, or find the rows where a related record is missing.",
+  "dataset": "northwind",
+  "minutes": 21,
+  "difficulty": 3,
+  "concepts": [
+    "subquery",
+    "correlated",
+    "anti-join",
+    "exists"
+  ],
+  "prerequisites": {
+    "concepts": [
+      "filter",
+      "join"
+    ],
+    "lessons": [
+      "subq-03-scalar-select"
+    ]
+  },
+  "objectives": [
+    "Filter outer rows by whether a related row satisfies a condition.",
+    "Use NOT EXISTS to find outer rows without a qualifying related record."
+  ],
+  "quickCheck": {
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-no-match",
+        "ask": "choice",
+        "question": "Seafood has twelve active products and no discontinued ones. How many Seafood rows does this return?",
+        "sql": [
+          "SELECT COUNT(*) AS categories",
+          "FROM dbo.Categories AS c",
+          "WHERE c.CategoryName = 'Seafood'",
+          "  AND NOT EXISTS (",
+          "      SELECT 1",
+          "      FROM dbo.Products AS p",
+          "      WHERE p.CategoryID = c.CategoryID",
+          "        AND p.Discontinued = 1",
+          "  );"
+        ],
+        "cell": {
+          "row": 0,
+          "column": "categories"
+        },
+        "choices": [
+          {
+            "text": "0",
+            "value": 0,
+            "correct": false,
+            "why": "No discontinued product matches, so NOT EXISTS is true."
+          },
+          {
+            "text": "1",
+            "value": 1,
+            "correct": true
+          },
+          {
+            "text": "12",
+            "value": 12,
+            "correct": false,
+            "why": "The outer query counts category rows. The products only determine whether that row stays."
+          }
+        ],
+        "explain": "Seafood has no qualifying inner row, so its category row is kept.",
+        "concepts": [
+          "exists",
+          "anti-join"
+        ]
+      },
+      {
+        "type": "write",
+        "id": "qc-has-discontinued",
+        "prompt": "Return CategoryID and CategoryName for categories that have at least one discontinued product. Return each category once and sort by CategoryID.",
+        "solution": [
+          "SELECT c.CategoryID, c.CategoryName",
+          "FROM dbo.Categories AS c",
+          "WHERE EXISTS (",
+          "    SELECT 1",
+          "    FROM dbo.Products AS p",
+          "    WHERE p.CategoryID = c.CategoryID",
+          "      AND p.Discontinued = 1",
+          ")",
+          "ORDER BY c.CategoryID;"
+        ],
+        "expected": {
+          "rowCount": 5,
+          "firstRows": [
+            [
+              1,
+              "Beverages"
+            ],
+            [
+              2,
+              "Condiments"
+            ],
+            [
+              5,
+              "Grains/Cereals"
+            ],
+            [
+              6,
+              "Meat/Poultry"
+            ],
+            [
+              7,
+              "Produce"
+            ]
+          ]
+        },
+        "explain": "Five categories have a discontinued product. Meat/Poultry has several and appears once.",
+        "concepts": [
+          "exists",
+          "correlated"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Understand the idea",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "To find categories with at least one discontinued product, ask whether a matching product row exists. In WHERE, **EXISTS** is true as soon as there is a qualifying row. **NOT EXISTS** is true when there are none. Each category is kept or dropped once, even if several products match."
+        },
+        {
+          "type": "text",
+          "md": "Link the inner table to the outer row using the category ID. Then add the rules for qualifying products inside the subquery. The value in the inner SELECT is immaterial to the existence test. `SELECT 1` makes the intent clear."
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Run a worked example",
+      "minutes": 4,
+      "blocks": [
+        {
+          "type": "sql-example",
+          "id": "ex-no-discontinued",
+          "caption": "Categories with no discontinued products",
+          "sql": [
+            "SELECT c.CategoryID, c.CategoryName",
+            "FROM dbo.Categories AS c",
+            "WHERE NOT EXISTS (",
+            "    SELECT 1",
+            "    FROM dbo.Products AS p",
+            "    WHERE p.CategoryID = c.CategoryID",
+            "      AND p.Discontinued = 1",
+            ")",
+            "ORDER BY c.CategoryID;"
+          ],
+          "expected": {
+            "rowCount": 3,
+            "firstRows": [
+              [
+                3,
+                "Confections"
+              ],
+              [
+                4,
+                "Dairy Products"
+              ],
+              [
+                8,
+                "Seafood"
+              ]
+            ]
+          },
+          "tweaks": [
+            "Remove NOT and run the query again. Compare the two sets of categories."
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "Link the product to its category",
+          "md": "If you leave out p.CategoryID = c.CategoryID, every category asks whether any discontinued product exists anywhere. With the link in place, each category checks only its own products."
+        },
+        {
+          "type": "callout",
+          "variant": "atwork",
+          "title": "At work",
+          "md": "Start with facilities on the October watch list. Find the ones without a watch-list observation in either November or December. Try **SQC4.1** in Credit Portfolio.",
+          "dataset": "credit",
+          "collapsed": true
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Predict, then write",
+      "minutes": 6,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "p-value",
+          "ask": "choice",
+          "question": "Meat/Poultry has four discontinued products. How many rows does this query return?",
+          "sql": [
+            "SELECT COUNT(*) AS categories",
+            "FROM dbo.Categories AS c",
+            "WHERE c.CategoryName = 'Meat/Poultry'",
+            "  AND EXISTS (",
+            "      SELECT 0",
+            "      FROM dbo.Products AS p",
+            "      WHERE p.CategoryID = c.CategoryID",
+            "        AND p.Discontinued = 1",
+            "  );"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "categories"
+          },
+          "choices": [
+            {
+              "text": "0",
+              "value": 0,
+              "correct": false,
+              "why": "EXISTS looks for a row. The zero inside that row has no effect."
+            },
+            {
+              "text": "1",
+              "value": 1,
+              "correct": true
+            },
+            {
+              "text": "4",
+              "value": 4,
+              "correct": false,
+              "why": "Four products match, and EXISTS keeps the single outer category row."
+            }
+          ],
+          "explain": "The four inner rows are enough for EXISTS to be true. The outer row counts once.",
+          "concepts": [
+            "exists"
+          ],
+          "warmup": true
+        },
+        {
+          "type": "write",
+          "id": "w-in-stock",
+          "prompt": "Return CategoryID and CategoryName for categories that have no active products with UnitsInStock = 0. An active product has Discontinued = 0. Sort by CategoryID.",
+          "solution": [
+            "SELECT c.CategoryID, c.CategoryName",
+            "FROM dbo.Categories AS c",
+            "WHERE NOT EXISTS (",
+            "    SELECT 1",
+            "    FROM dbo.Products AS p",
+            "    WHERE p.CategoryID = c.CategoryID",
+            "      AND p.Discontinued = 0",
+            "      AND p.UnitsInStock = 0",
+            ")",
+            "ORDER BY c.CategoryID;"
+          ],
+          "expected": {
+            "rowCount": 7,
+            "firstRows": [
+              [
+                1,
+                "Beverages"
+              ],
+              [
+                2,
+                "Condiments"
+              ],
+              [
+                3,
+                "Confections"
+              ],
+              [
+                5,
+                "Grains/Cereals"
+              ],
+              [
+                6,
+                "Meat/Poultry"
+              ],
+              [
+                7,
+                "Produce"
+              ],
+              [
+                8,
+                "Seafood"
+              ]
+            ]
+          },
+          "explain": "Dairy Products is the only category with an active item at zero stock. Out-of-stock discontinued items stay outside the test.",
+          "concepts": [
+            "exists",
+            "anti-join"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 6,
+      "blocks": [
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "SQ4.1",
+            "SQ4.2"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-correlation",
+          "ask": "choice",
+          "question": "There are discontinued products somewhere in Products. How many categories does this return?",
+          "sql": [
+            "SELECT COUNT(*) AS categories",
+            "FROM dbo.Categories",
+            "WHERE NOT EXISTS (",
+            "    SELECT 1",
+            "    FROM dbo.Products",
+            "    WHERE Discontinued = 1",
+            ");"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "categories"
+          },
+          "choices": [
+            {
+              "text": "0",
+              "value": 0,
+              "correct": true
+            },
+            {
+              "text": "3",
+              "value": 3,
+              "correct": false,
+              "why": "That is the count when each category checks its own products. This query checks all products every time."
+            }
+          ],
+          "explain": "The inner query finds a discontinued product. With no category link, NOT EXISTS is false for every outer row.",
+          "concepts": [
+            "exists",
+            "correlated"
+          ],
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "EXISTS asks whether at least one qualifying row is present.",
+            "NOT EXISTS keeps an outer row when no qualifying inner row is present.",
+            "Correlate the subquery to check matches for each outer row."
+          ],
+          "cheatsheet": [
+            "WHERE NOT EXISTS (",
+            "    SELECT 1",
+            "    FROM dbo.Products AS p",
+            "    WHERE p.CategoryID = c.CategoryID",
+            "      AND p.Discontinued = 1",
+            ")"
+          ]
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "Codex"
+  }
+}
