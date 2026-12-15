@@ -440,7 +440,7 @@ body.kbsnap{overflow:hidden}
 body.kbsnap .runset{display:none!important}
 .keybar .kk.run{display:none;font-family:var(--sans);font-weight:600;color:var(--onprimary);background:var(--sky);border-color:transparent}
 .editor-wrap.kbsnap .keybar .kk.run{display:inline-block}
-/* the code area is contenteditable on phones: no browser focus ring around it */
+/* Keep the browser focus ring off the editor input */
 .CodeMirror [contenteditable]:focus,.CodeMirror [contenteditable]:focus-visible,.CodeMirror textarea:focus-visible{outline:none!important;box-shadow:none!important}
 /* ---------- editor kit: bracket outline + SQL key bar (src/editorkit.js) ---------- */
 .edscope{position:absolute;left:0;top:0;z-index:1;pointer-events:none;overflow:visible}
@@ -5697,7 +5697,9 @@ window.__sqlHint = ed => sqlHint(ed); // test hook
 function setupEditor(){
   const ta = $('#sql');
   if (window.CodeMirror) {
-    cm = CodeMirror.fromTextArea(ta, { mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, indentWithTabs:false, matchBrackets:true, lineWrapping:false, viewportMargin:Infinity,
+    // Mobile contenteditable delays changes until the keyboard commits the word.
+    // The textarea input keeps the suggestion bar current during composition.
+    cm = CodeMirror.fromTextArea(ta, { inputStyle:'textarea', mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, indentWithTabs:false, matchBrackets:true, lineWrapping:false, viewportMargin:Infinity,
       extraKeys:{
         'Ctrl-Enter': () => runSQL(), 'Cmd-Enter': () => runSQL(), 'Alt-X': () => runSQL(), 'F5': () => runSQL(), 'Shift-Ctrl-Enter': () => checkSQL(), 'Shift-Cmd-Enter': () => checkSQL(),
         'Ctrl-Space': ed => { if (edHelp() === 'strict') { setStatus('info', 'Suggestions are off: Strict mode (Settings, Editor).'); return; } ed.showHint({hint:sqlHint, completeSingle:false}); },

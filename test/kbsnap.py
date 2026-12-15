@@ -10,7 +10,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch()
         for (w,h,n) in [(412,915,'phone'),(360,780,'small phone'),(840,760,'fold-open')]:
-            ctx=await b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,device_scale_factor=2); pg=await ctx.new_page(); errs=[]
+            ctx=await b.new_context(user_agent=p.devices['Pixel 5']['user_agent'],viewport={'width':w,'height':h},has_touch=True,is_mobile=True,device_scale_factor=2); pg=await ctx.new_page(); errs=[]
             pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
             await pg.goto('http://localhost:8765/index.html#practice'); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(700)
@@ -25,6 +25,24 @@ async def main():
             check(abs(bar['y'] + bar['height'] - vh) < 3, f'{n}: key bar sits right on the keyboard (bottom {bar["y"]+bar["height"]:.0f} vs {vh})')
             check(cmb['height'] > 60 and cmb['y'] + cmb['height'] <= bar['y'] + 2, f'{n}: code fills the space above the bar ({cmb["height"]:.0f}px)')
             check(await pg.locator('#keybar .kk.run').is_visible(), f'{n}: Run key shows in snap mode')
+            # Android keyboards can leave the current word uncommitted until a space or blur.
+            await pg.evaluate("document.querySelector('.CodeMirror').CodeMirror.setValue('')")
+            await pg.keyboard.type('SELECT ')
+            cdp = await ctx.new_cdp_session(pg)
+            for prefix in ('C', 'Cu'):
+                await cdp.send('Input.imeSetComposition', dict(text=prefix, selectionStart=len(prefix), selectionEnd=len(prefix)))
+                await pg.wait_for_function("""prefix => {
+                    const chips = [...document.querySelectorAll('.kbsug .chip')];
+                    return chips.length && chips.every(b => b.dataset.text.startsWith(prefix));
+                }""", arg=prefix, timeout=3000)
+            chip = pg.locator('.kbsug .chip[data-text="CustomerID"]').first
+            box = await chip.bounding_box()
+            check(box and box['y'] + box['height'] <= vh, f'{n}: suggestions visible during composition')
+            await chip.tap()
+            await pg.wait_for_timeout(200)
+            sql = await pg.evaluate("document.querySelector('.CodeMirror').CodeMirror.getValue()")
+            check(sql.strip() == 'SELECT CustomerID' and await pg.is_visible('.editor-wrap.kbsnap'),
+                  f'{n}: tap replaces the unfinished word and keeps the keyboard open ({sql!r})')
             await pg.evaluate("document.querySelector('.CodeMirror').CodeMirror.setValue('')"); await pg.keyboard.type('SELECT TOP 3 ProductName FROM Products', delay=3); await pg.wait_for_timeout(100)
             caret = await pg.evaluate("(() => { const c = document.querySelector('.CodeMirror').CodeMirror.cursorCoords(null, 'window'); return c.bottom; })()")
             check(caret <= bar['y'], f'{n}: caret stays visible above the bar')
