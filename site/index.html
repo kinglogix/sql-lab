@@ -5282,7 +5282,7 @@ function idleNames(ed){
     const local = (queryBlocks(text, ci)[0] !== undefined) ? blockSources(queryBlocks(text, ci)[0], vs) : [];
     if (!local.length) list = tables();
     else { const many = local.length > 1; list = [];
-      for (const f of local) for (const c of f.cols) list.push({text: lead + (many && (f.alias || f.table) ? (f.alias || qn(f.table)) + '.' : '') + qn(c), k: (f.alias || f.table) + (f.kind === 'table' ? '' : ' · ' + f.kind)}); }
+      for (const f of local) for (const c of f.cols) list.push({text: lead + (many ? (f.alias || qn(f.table)) + '.' : '') + qn(c), k: many ? '' : (f.alias || f.table) + (f.kind === 'table' ? '' : ' · ' + f.kind)}); }
   }
   return list && list.length ? {list, from: cur, to: cur, idle: true} : null;
 }
