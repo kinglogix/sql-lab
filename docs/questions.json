@@ -62,6 +62,11 @@
    "id": "case-when",
    "title": "CASE WHEN",
    "course": "manip"
+  },
+  {
+   "id": "subqueries",
+   "title": "Subqueries",
+   "course": "manip"
   }
  ],
  "lessons": [
@@ -202,6 +207,30 @@
    "module": "case-when",
    "title": "CASE and ISNULL",
    "notes": "ISNULL supplies a fallback for a missing value. Searched CASE can handle missing values alongside other conditions."
+  },
+  {
+   "id": "SQ1",
+   "module": "subqueries",
+   "title": "Subqueries in WHERE",
+   "notes": "IN checks a value against a list of matches. A comparison such as > needs a subquery that returns a single value."
+  },
+  {
+   "id": "SQ2",
+   "module": "subqueries",
+   "title": "Derived tables in FROM",
+   "notes": "Give a derived table an alias. Check what one row represents before you join it to another table."
+  },
+  {
+   "id": "SQ3",
+   "module": "subqueries",
+   "title": "Scalar subqueries in SELECT",
+   "notes": "A scalar subquery gives you one value to display. It can use the current outer row to calculate a value for that row."
+  },
+  {
+   "id": "SQ4",
+   "module": "subqueries",
+   "title": "EXISTS and NOT EXISTS",
+   "notes": "EXISTS checks whether a matching row is present. NOT EXISTS checks whether every row fails to match."
   }
  ],
  "exercises": [
@@ -1751,6 +1780,178 @@
    "concepts": [
     "case",
     "nulls",
+    "dates"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "SQ1",
+   "id": "SQ1.1",
+   "prompt": "Find customers who placed at least one order in July 1997 with Freight of $150 or more. Use a subquery with IN. Return CustomerID and CompanyName once per customer. Sort by CustomerID.",
+   "hint": "",
+   "check": "4 customers in this order: LEHMS, MEREP, QUICK, and SAVEA.",
+   "note": "A customer can have several qualifying orders. Membership in the list still gives one row per customer.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT c.CustomerID, c.CompanyName\nFROM dbo.Customers AS c\nWHERE c.CustomerID IN (\n    SELECT o.CustomerID\n    FROM dbo.Orders AS o\n    WHERE o.OrderDate >= '1997-07-01'\n      AND o.OrderDate < '1997-08-01'\n      AND o.Freight >= 150\n)\nORDER BY c.CustomerID;"
+    }
+   ],
+   "short": "Customers with high-freight July orders",
+   "concepts": [
+    "subquery",
+    "filter"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "SQ1",
+   "id": "SQ1.2",
+   "prompt": "Find USA-bound orders placed in October 1997 whose Freight is greater than the average Freight of all orders placed in October 1997, across every destination. Use a scalar subquery in WHERE and compare against the unrounded average. Return OrderID, ShipCountry, and Freight. Sort by Freight from highest to lowest, then OrderID.",
+   "hint": "",
+   "check": "3 rows. The orders, from highest freight to lowest, are 10713 (167.05), 10693 (139.34), and 10706 (135.63).",
+   "note": "The outer query narrows the list to USA-bound orders. The benchmark covers every destination in the same month.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT o.OrderID, o.ShipCountry, o.Freight\nFROM dbo.Orders AS o\nWHERE o.OrderDate >= '1997-10-01'\n  AND o.OrderDate < '1997-11-01'\n  AND o.ShipCountry = 'USA'\n  AND o.Freight > (\n      SELECT AVG(all_orders.Freight)\n      FROM dbo.Orders AS all_orders\n      WHERE all_orders.OrderDate >= '1997-10-01'\n        AND all_orders.OrderDate < '1997-11-01'\n  )\nORDER BY o.Freight DESC, o.OrderID;"
+    }
+   ],
+   "short": "USA freight above a monthly benchmark",
+   "concepts": [
+    "subquery",
+    "filter",
+    "aggregate"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "SQ2",
+   "id": "SQ2.1",
+   "prompt": "For products in category 8 (Seafood), return ProductID, ProductName, and units_sold, the total Quantity across all order details for that product. Include only products with sales. Use a derived table that totals units per product before joining Products. Sort by units_sold from highest to lowest, then ProductID.",
+   "hint": "",
+   "check": "12 rows. Boston Crab Meat has the most units sold (1,103). Jack’s New England Clam Chowder is second with 981.",
+   "note": "The derived table gives each sold product one row, so the outer query can attach product names without another GROUP BY.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT p.ProductID, p.ProductName, sales.units_sold\nFROM (\n    SELECT od.ProductID, SUM(od.Quantity) AS units_sold\n    FROM dbo.[Order Details] AS od\n    GROUP BY od.ProductID\n) AS sales\nINNER JOIN dbo.Products AS p\n    ON p.ProductID = sales.ProductID\nWHERE p.CategoryID = 8\nORDER BY sales.units_sold DESC, p.ProductID;"
+    }
+   ],
+   "short": "Units sold for seafood products",
+   "concepts": [
+    "subquery",
+    "group-by",
+    "join"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "SQ2",
+   "id": "SQ2.2",
+   "prompt": "For orders placed in 1997, return one row per ShipCountry with ShipCountry, total_orders, net_sales, and total_freight. Net sales are the sum of UnitPrice × Quantity × (1 − Discount). Every order contributes its Freight once. Use a derived table to total net sales per order before joining Orders. Include orders with no details if any, treating their sales as zero. Round both totals to 2 decimals and sort by ShipCountry.",
+   "hint": "",
+   "check": "21 rows. Germany has 64 orders, net sales of 117,320.16, and freight of 6,232.55. The USA has 60 orders, net sales of 114,845.26, and freight of 5,819.37.",
+   "note": "Freight lives on the order header. A direct join to individual order details repeats that freight for each line.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT o.ShipCountry,\n       COUNT(*) AS total_orders,\n       ROUND(SUM(ISNULL(sales.net_sales, 0)), 2) AS net_sales,\n       ROUND(SUM(o.Freight), 2) AS total_freight\nFROM dbo.Orders AS o\nLEFT JOIN (\n    SELECT od.OrderID,\n           SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS net_sales\n    FROM dbo.[Order Details] AS od\n    GROUP BY od.OrderID\n) AS sales\n    ON sales.OrderID = o.OrderID\nWHERE o.OrderDate >= '1997-01-01'\n  AND o.OrderDate < '1998-01-01'\nGROUP BY o.ShipCountry\nORDER BY o.ShipCountry;"
+    }
+   ],
+   "short": "Country sales and freight for 1997",
+   "concepts": [
+    "subquery",
+    "group-by",
+    "join",
+    "fan-out"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "SQ3",
+   "id": "SQ3.1",
+   "prompt": "For products in category 8 (Seafood), return ProductID, ProductName, UnitPrice, and avg_active_price. The benchmark is the average UnitPrice of all active products (Discontinued = 0) across all categories, rounded to 2 decimals. Use a scalar subquery in SELECT. Keep every Seafood product in the output. Sort by ProductID.",
+   "hint": "",
+   "check": "12 Seafood products. All rows show 26.73 for avg_active_price. Product 10, Ikura, has UnitPrice 31.00.",
+   "note": "The benchmark uses the same set of active products for every row. The outer query still shows discontinued Seafood products.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT p.ProductID,\n       p.ProductName,\n       p.UnitPrice,\n       (\n           SELECT ROUND(AVG(active.UnitPrice), 2)\n           FROM dbo.Products AS active\n           WHERE active.Discontinued = 0\n       ) AS avg_active_price\nFROM dbo.Products AS p\nWHERE p.CategoryID = 8\nORDER BY p.ProductID;"
+    }
+   ],
+   "short": "A price benchmark for Seafood",
+   "concepts": [
+    "subquery",
+    "select",
+    "aggregate"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "SQ3",
+   "id": "SQ3.2",
+   "prompt": "For each employee, return EmployeeID, LastName, austria_orders, and last_austria_ship_date. Count every order they took that was headed to Austria. Show the latest non-NULL ShippedDate for those orders. Keep employees with no Austria orders, showing zero for the count and NULL for the date. Use scalar subqueries in SELECT. Sort by EmployeeID.",
+   "hint": "",
+   "check": "9 rows. Davolio has 5 Austria orders and a latest ship date of 1998-04-01. Buchanan has 0 orders and a NULL date.",
+   "note": "COUNT returns zero for an empty set. MAX returns NULL when it has no dates to compare.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT e.EmployeeID,\n       e.LastName,\n       (\n           SELECT COUNT(*)\n           FROM dbo.Orders AS o\n           WHERE o.EmployeeID = e.EmployeeID\n             AND o.ShipCountry = 'Austria'\n       ) AS austria_orders,\n       (\n           SELECT MAX(o.ShippedDate)\n           FROM dbo.Orders AS o\n           WHERE o.EmployeeID = e.EmployeeID\n             AND o.ShipCountry = 'Austria'\n       ) AS last_austria_ship_date\nFROM dbo.Employees AS e\nORDER BY e.EmployeeID;"
+    }
+   ],
+   "short": "Employee shipment history for Austria",
+   "concepts": [
+    "subquery",
+    "select",
+    "correlated",
+    "aggregate",
+    "nulls"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "SQ4",
+   "id": "SQ4.1",
+   "prompt": "Find suppliers who carry at least one active product (Discontinued = 0) with a UnitPrice of $50 or more. Use EXISTS. Return SupplierID and CompanyName once per supplier. Sort by SupplierID.",
+   "hint": "",
+   "check": "5 suppliers. The SupplierID values are 7, 8, 18, 24, and 28.",
+   "note": "EXISTS only checks for a match. A supplier with several qualifying products still appears once.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT s.SupplierID, s.CompanyName\nFROM dbo.Suppliers AS s\nWHERE EXISTS (\n    SELECT 1\n    FROM dbo.Products AS p\n    WHERE p.SupplierID = s.SupplierID\n      AND p.Discontinued = 0\n      AND p.UnitPrice >= 50\n)\nORDER BY s.SupplierID;"
+    }
+   ],
+   "short": "Suppliers with premium active products",
+   "concepts": [
+    "subquery",
+    "exists",
+    "correlated"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "SQ4",
+   "id": "SQ4.2",
+   "prompt": "Make a follow-up list of customers who ordered at least once in 1997 and have no order dated in 1998 in this dataset. Use EXISTS and NOT EXISTS. Return CustomerID and CompanyName once per customer. Sort by CustomerID.",
+   "hint": "",
+   "check": "7 customers. The first is FAMIA, Familia Arquibaldo. The last is VINET, Vins et alcools Chevalier.",
+   "note": "The data ends in May 1998, so the list reflects the orders recorded by that point.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT c.CustomerID, c.CompanyName\nFROM dbo.Customers AS c\nWHERE EXISTS (\n    SELECT 1\n    FROM dbo.Orders AS o\n    WHERE o.CustomerID = c.CustomerID\n      AND o.OrderDate >= '1997-01-01'\n      AND o.OrderDate < '1998-01-01'\n)\n  AND NOT EXISTS (\n    SELECT 1\n    FROM dbo.Orders AS o\n    WHERE o.CustomerID = c.CustomerID\n      AND o.OrderDate >= '1998-01-01'\n      AND o.OrderDate < '1999-01-01'\n)\nORDER BY c.CustomerID;"
+    }
+   ],
+   "short": "Customers with no order yet in 1998",
+   "concepts": [
+    "subquery",
+    "exists",
+    "correlated",
+    "anti-join",
     "dates"
    ],
    "difficulty": 3

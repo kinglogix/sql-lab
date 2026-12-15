@@ -33,6 +33,22 @@
         "case-03-conditional-aggregation.json",
         "case-04-missing-values.json"
       ]
+    },
+    {
+      "id": "subqueries",
+      "course": "manip",
+      "title": "Subqueries",
+      "summary": "Compare a value with an average, join a summary to its detail, and check whether a matching row exists.",
+      "minutes": 84,
+      "dataset": "northwind",
+      "exercises": "subq_exercises.json",
+      "creditExercises": "subq_credit_exercises.json",
+      "lessons": [
+        "subq-01-where-subqueries.json",
+        "subq-02-derived-tables.json",
+        "subq-03-scalar-select.json",
+        "subq-04-exists.json"
+      ]
     }
   ]
 }

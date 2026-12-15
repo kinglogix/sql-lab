@@ -2304,7 +2304,7 @@ function renderHome(){
   // ---- Today: one card that adapts (warm-up due / in progress / continue) ----
   const e = exById(curId) || exById(defaultEx()); const l = e && lessonOf(e);
   const due = dueList(), set = due.slice(0, 5), inRot = Object.keys(review).filter(id => wuItem(id)).length, nd = nextDueDay();
-  const ln = dsId === LDS ? learnNext() : null;
+  const ln = dsId === LDS ? learnNext({forHome:true}) : null;
   const state = wu && !wu.qs ? 'resume' : set.length ? 'due' : ln ? 'learn' : 'continue';
   const td = el('section',{class:'hcard today','aria-label':'Today','data-state':state});
   const ps = practiceStats();
