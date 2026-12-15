@@ -121,7 +121,8 @@
           "correlated"
         ]
       }
-    ]
+    ],
+    "intro": "Used EXISTS before? Get both right on the first try and we'll take you straight to practice."
   },
   "steps": [
     {
@@ -131,12 +132,71 @@
       "blocks": [
         {
           "type": "text",
-          "md": "To find categories with at least one discontinued product, ask whether a matching product row exists. In WHERE, **EXISTS** is true as soon as there is a qualifying row. **NOT EXISTS** is true when there are none. Each category is kept or dropped once, even if several products match."
+          "md": "Sometimes you don't need any data from the related table. You only need to know whether a match **exists**. Which customers have placed at least one order? For each customer, the inner query looks for an order. If it finds one, `EXISTS` is true and the customer stays."
+        },
+        {
+          "type": "visual",
+          "id": "exists-probe",
+          "caption": "Each customer asks one question: is there at least one order of mine? Customers with none are dropped.",
+          "alt": "Four customers are listed on the left and some of their orders on the right: two orders each for ALFKI and ANATR, and none for FISSA or PARIS. For each customer, a probe looks for a matching order. ALFKI and ANATR get TRUE and their matching orders light up. FISSA and PARIS get FALSE. The two FALSE customers slide away, leaving ALFKI and ANATR, each listed once however many orders matched.",
+          "params": {
+            "outerName": "Customers c",
+            "innerName": "Orders o",
+            "key": "CustomerID",
+            "not": false,
+            "outer": [
+              [
+                "ALFKI",
+                "Alfreds Futterkiste"
+              ],
+              [
+                "ANATR",
+                "Ana Trujillo Emparedados"
+              ],
+              [
+                "FISSA",
+                "FISSA Fabrica"
+              ],
+              [
+                "PARIS",
+                "Paris spécialités"
+              ]
+            ],
+            "inner": [
+              [
+                "10643",
+                "ALFKI"
+              ],
+              [
+                "10692",
+                "ALFKI"
+              ],
+              [
+                "10308",
+                "ANATR"
+              ],
+              [
+                "10759",
+                "ANATR"
+              ]
+            ]
+          }
         },
         {
           "type": "text",
-          "md": "Link the inner table to the outer row using the category ID. Then add the rules for qualifying products inside the subquery. The value in the inner SELECT is immaterial to the existence test. `SELECT 1` makes the intent clear."
+          "md": "```sql\nWHERE EXISTS (\n    SELECT 1\n    FROM dbo.Orders AS o\n    WHERE o.CustomerID = c.CustomerID\n)\n```\n\nThe link `o.CustomerID = c.CustomerID` ties the inner query to the current customer. `SELECT 1` is a habit: EXISTS only asks whether a row came back, so the value doesn't matter. Put `NOT` in front to keep customers with **no** match."
+        },
+        {
+          "type": "callout",
+          "variant": "tableau",
+          "title": "Tableau: a COUNT test per customer",
+          "md": "EXISTS is like `{ FIXED [Customer ID] : COUNT([Order ID]) } > 0`, and NOT EXISTS like `= 0`. The catch in Tableau is that customers with no orders need to be in the data source at all. In SQL you start from Customers, so they are always there."
         }
+      ],
+      "concepts": [
+        "exists",
+        "correlated",
+        "anti-join"
       ]
     },
     {
@@ -144,6 +204,46 @@
       "title": "Run a worked example",
       "minutes": 4,
       "blocks": [
+        {
+          "type": "text",
+          "md": "The same four customers as the animation. The real ALFKI has six orders, not two, and EXISTS doesn't mind: it stops caring after the first match."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-has-orders",
+          "caption": "Customers that have at least one order",
+          "sql": [
+            "SELECT c.CustomerID, c.CompanyName",
+            "FROM dbo.Customers AS c",
+            "WHERE c.CustomerID IN ('ALFKI', 'ANATR', 'FISSA', 'PARIS')",
+            "  AND EXISTS (",
+            "      SELECT 1",
+            "      FROM dbo.Orders AS o",
+            "      WHERE o.CustomerID = c.CustomerID",
+            "  )",
+            "ORDER BY c.CustomerID;"
+          ],
+          "expected": {
+            "rowCount": 2,
+            "firstRows": [
+              [
+                "ALFKI",
+                "Alfreds Futterkiste"
+              ],
+              [
+                "ANATR",
+                "Ana Trujillo Emparedados y helados"
+              ]
+            ]
+          },
+          "tweaks": [
+            "Add `NOT` before `EXISTS`. FISSA and PARIS are the customers who never ordered."
+          ]
+        },
+        {
+          "type": "text",
+          "md": "Now the same idea on categories. Which ones have **no** discontinued product?"
+        },
         {
           "type": "sql-example",
           "id": "ex-no-discontinued",
@@ -194,6 +294,11 @@
           "dataset": "credit",
           "collapsed": true
         }
+      ],
+      "concepts": [
+        "exists",
+        "correlated",
+        "anti-join"
       ]
     },
     {
@@ -244,6 +349,123 @@
           "concepts": [
             "exists"
           ],
+          "warmup": true
+        },
+        {
+          "type": "fill",
+          "id": "f-link",
+          "prompt": "Return the suppliers that supply **at least one discontinued product**. Fill in the Suppliers column that the inner query should match.",
+          "scaffold": [
+            "SELECT s.SupplierID, s.CompanyName",
+            "FROM dbo.Suppliers AS s",
+            "WHERE EXISTS (",
+            "    SELECT 1",
+            "    FROM dbo.Products AS p",
+            "    WHERE p.SupplierID = s.[[col]]",
+            "      AND p.Discontinued = 1",
+            ")",
+            "ORDER BY s.SupplierID;"
+          ],
+          "blanks": [
+            {
+              "name": "col",
+              "answer": "SupplierID",
+              "placeholder": "column",
+              "size": "word",
+              "hint": "Which Suppliers column matches p.SupplierID?"
+            }
+          ],
+          "solution": [
+            "SELECT s.SupplierID, s.CompanyName",
+            "FROM dbo.Suppliers AS s",
+            "WHERE EXISTS (",
+            "    SELECT 1",
+            "    FROM dbo.Products AS p",
+            "    WHERE p.SupplierID = s.SupplierID",
+            "      AND p.Discontinued = 1",
+            ")",
+            "ORDER BY s.SupplierID;"
+          ],
+          "mustInclude": [
+            "EXISTS",
+            "p\\.SupplierID\\s*=\\s*s\\.SupplierID"
+          ],
+          "expected": {
+            "rowCount": 7,
+            "firstRows": [
+              [
+                2,
+                "New Orleans Cajun Delights"
+              ],
+              [
+                4,
+                "Tokyo Traders"
+              ]
+            ]
+          },
+          "explain": "Seven suppliers. Tokyo Traders may have several discontinued products and still appears once.",
+          "concepts": [
+            "exists",
+            "correlated"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
+          "id": "f-none",
+          "prompt": "Return the categories with **no product above 100**. This time the blank is the whole inner WHERE condition.",
+          "scaffold": [
+            "SELECT c.CategoryID, c.CategoryName",
+            "FROM dbo.Categories AS c",
+            "WHERE NOT EXISTS (",
+            "    SELECT 1",
+            "    FROM dbo.Products AS p",
+            "    WHERE [[cond]]",
+            ")",
+            "ORDER BY c.CategoryID;"
+          ],
+          "blanks": [
+            {
+              "name": "cond",
+              "answer": "p.CategoryID = c.CategoryID AND p.UnitPrice > 100",
+              "placeholder": "condition",
+              "size": "clause",
+              "hint": "The link to the outer category, plus the price rule."
+            }
+          ],
+          "solution": [
+            "SELECT c.CategoryID, c.CategoryName",
+            "FROM dbo.Categories AS c",
+            "WHERE NOT EXISTS (",
+            "    SELECT 1",
+            "    FROM dbo.Products AS p",
+            "    WHERE p.CategoryID = c.CategoryID AND p.UnitPrice > 100",
+            ")",
+            "ORDER BY c.CategoryID;"
+          ],
+          "mustInclude": [
+            "NOT\\s+EXISTS",
+            "p\\.CategoryID\\s*=\\s*c\\.CategoryID"
+          ],
+          "expected": {
+            "rowCount": 6,
+            "firstRows": [
+              [
+                2,
+                "Condiments"
+              ],
+              [
+                3,
+                "Confections"
+              ]
+            ]
+          },
+          "explain": "Six categories. Beverages (Côte de Blaye) and Meat/Poultry (Thüringer Rostbratwurst) each have a product above 100, so they are dropped.",
+          "concepts": [
+            "anti-join",
+            "exists"
+          ],
+          "difficulty": 2,
           "warmup": true
         },
         {
@@ -301,6 +523,11 @@
             "anti-join"
           ]
         }
+      ],
+      "concepts": [
+        "exists",
+        "correlated",
+        "anti-join"
       ]
     },
     {
@@ -308,6 +535,10 @@
       "title": "Practice from a blank editor",
       "minutes": 6,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve both to finish this step."
+        },
         {
           "type": "practice-ref",
           "dataset": "northwind",
@@ -317,6 +548,11 @@
           ],
           "required": 2
         }
+      ],
+      "concepts": [
+        "exists",
+        "correlated",
+        "anti-join"
       ]
     },
     {
@@ -378,6 +614,10 @@
             ")"
           ]
         }
+      ],
+      "concepts": [
+        "exists",
+        "correlated"
       ]
     }
   ],

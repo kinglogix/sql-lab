@@ -119,8 +119,71 @@
           "md": "Each order carries a shipping company code in ShipVia. When your rules all compare the same column to exact codes, you can put the column once, right after CASE. This is **simple CASE**. `CASE ShipVia WHEN 1 THEN ...` checks whether ShipVia equals 1."
         },
         {
+          "type": "visual",
+          "id": "case-bands",
+          "caption": "The CASE gives every order a sort number; the rows then line up by that number.",
+          "alt": "Five orders with their ShipVia code: 10248 has 3, 10249 has 1, 10250 has 2, 10251 has 1 and 10252 has 2. Beside them is a CASE for the sort order: code 2 gets 1, code 1 gets 2, anything else gets 3. Each order picks up its sort number: 10250 and 10252 get 1, 10249 and 10251 get 2, 10248 gets 3. The rows then re-sort by that number, ending as 10250, 10252, 10249, 10251, 10248.",
+          "params": {
+            "mode": "order",
+            "columns": [
+              "OrderID",
+              "ShipVia"
+            ],
+            "column": "ShipVia",
+            "newColumn": "sort_key",
+            "rows": [
+              [
+                "10248",
+                3
+              ],
+              [
+                "10249",
+                1
+              ],
+              [
+                "10250",
+                2
+              ],
+              [
+                "10251",
+                1
+              ],
+              [
+                "10252",
+                2
+              ]
+            ],
+            "bands": [
+              {
+                "when": "ShipVia = 2",
+                "label": "United",
+                "eq": 2,
+                "key": 1
+              },
+              {
+                "when": "ShipVia = 1",
+                "label": "Speedy",
+                "eq": 1,
+                "key": 2
+              }
+            ],
+            "elseLabel": "Other",
+            "elseKey": 3
+          }
+        },
+        {
+          "type": "text",
+          "md": "`CASE` in `ORDER BY` works like a helper column: each row gets a number, and the rows line up by it. United is first, Speedy second, everything else last. The numbers never have to appear in the result.\n\n```sql\nORDER BY CASE ShipVia\n             WHEN 2 THEN 1\n             WHEN 1 THEN 2\n             ELSE 3\n         END,\n         OrderID\n```\n\nThe second sort column breaks ties: 10250 and 10252 both have number 1."
+        },
+        {
           "type": "text",
           "md": "A report can also have its own reading order. To review one carrier first, use CASE inside ORDER BY to assign numbers like 1, 2 and 3. Sort by those numbers and then by OrderID to break ties. The sort numbers can stay out of SELECT."
+        },
+        {
+          "type": "callout",
+          "variant": "tableau",
+          "title": "Tableau: CASE and manual sort",
+          "md": "Tableau's `CASE [Ship Via] WHEN 1 THEN 'Speedy' ...` is this simple CASE, almost word for word. For the order, you'd drag members in a manual sort or sort by a calculated field. SQL has no saved manual sort, so the priority goes into `ORDER BY` as a CASE."
         }
       ]
     },
@@ -129,6 +192,10 @@
       "title": "Run a worked example",
       "minutes": 4,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Here is the lookup and the queue together. Each order gets a short carrier name, and United orders come first."
+        },
         {
           "type": "sql-example",
           "id": "ex-label",
@@ -183,6 +250,57 @@
           },
           "tweaks": [
             "Swap the priorities for codes 2 and 1 in ORDER BY. Which carrier moves to the front?"
+          ]
+        },
+        {
+          "type": "text",
+          "md": "A searched CASE works in `ORDER BY` too. Here one carrier is pinned to the top and everything else follows by the biggest freight."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-pin",
+          "caption": "Federal first, then the biggest freight",
+          "sql": [
+            "SELECT OrderID,",
+            "       ShipVia,",
+            "       Freight",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10253 AND 10257",
+            "ORDER BY CASE WHEN ShipVia = 3 THEN 0 ELSE 1 END,",
+            "         Freight DESC;"
+          ],
+          "expected": {
+            "rowCount": 5,
+            "firstRows": [
+              [
+                10255,
+                3,
+                148.33
+              ],
+              [
+                10257,
+                3,
+                81.91
+              ],
+              [
+                10253,
+                2,
+                58.17
+              ],
+              [
+                10254,
+                2,
+                22.98
+              ],
+              [
+                10256,
+                2,
+                13.97
+              ]
+            ]
+          },
+          "tweaks": [
+            "Remove the CASE line and run again. Where do the two Federal orders go?"
           ]
         },
         {
@@ -252,6 +370,170 @@
           "warmup": true
         },
         {
+          "type": "predict",
+          "id": "p-else",
+          "ask": "choice",
+          "question": "Order 10248 has ShipVia code 3. What does `carrier` show?",
+          "sql": [
+            "SELECT CASE ShipVia",
+            "           WHEN 1 THEN 'Speedy'",
+            "           WHEN 2 THEN 'United'",
+            "           ELSE 'Other'",
+            "       END AS carrier",
+            "FROM dbo.Orders",
+            "WHERE OrderID = 10248;"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "carrier"
+          },
+          "choices": [
+            {
+              "text": "Other",
+              "value": "Other",
+              "correct": true
+            },
+            {
+              "text": "Federal",
+              "value": "Federal",
+              "correct": false,
+              "why": "SQL only knows the codes you list. Nothing here says 3 means Federal."
+            },
+            {
+              "text": "NULL",
+              "value": "NULL",
+              "correct": false,
+              "why": "There is an ELSE, so unmatched codes get its label."
+            }
+          ],
+          "explain": "Code 3 matches neither WHEN, so ELSE answers. If you want Federal, add `WHEN 3 THEN 'Federal'`.",
+          "concepts": [
+            "case"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "fill",
+          "id": "f-simple",
+          "prompt": "Give orders 10253 to 10257 a carrier name. This is a simple CASE, so the column goes once, right after CASE. Fill it in.",
+          "scaffold": [
+            "SELECT OrderID,",
+            "       CASE [[col]]",
+            "           WHEN 1 THEN 'Speedy'",
+            "           WHEN 2 THEN 'United'",
+            "           WHEN 3 THEN 'Federal'",
+            "           ELSE 'Other'",
+            "       END AS carrier",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10253 AND 10257",
+            "ORDER BY OrderID;"
+          ],
+          "blanks": [
+            {
+              "name": "col",
+              "answer": "ShipVia",
+              "placeholder": "column",
+              "size": "word",
+              "hint": "Which column holds the codes 1, 2 and 3?"
+            }
+          ],
+          "solution": [
+            "SELECT OrderID,",
+            "       CASE ShipVia",
+            "           WHEN 1 THEN 'Speedy'",
+            "           WHEN 2 THEN 'United'",
+            "           WHEN 3 THEN 'Federal'",
+            "           ELSE 'Other'",
+            "       END AS carrier",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10253 AND 10257",
+            "ORDER BY OrderID;"
+          ],
+          "mustInclude": [
+            "CASE\\s+ShipVia\\s+WHEN"
+          ],
+          "expected": {
+            "rowCount": 5,
+            "firstRows": [
+              [
+                10253,
+                "United"
+              ],
+              [
+                10254,
+                "United"
+              ],
+              [
+                10255,
+                "Federal"
+              ]
+            ]
+          },
+          "explain": "Three United orders and two Federal. No Speedy orders in this batch, but the rule is ready for them.",
+          "concepts": [
+            "case"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
+          "id": "f-order",
+          "prompt": "Pick the first three orders to review from 10253 to 10257: Federal orders first, then everyone else, lowest OrderID first. Write the CASE that makes the sort number.",
+          "scaffold": [
+            "SELECT TOP 3 OrderID,",
+            "             ShipVia",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10253 AND 10257",
+            "ORDER BY [[sortcase]],",
+            "         OrderID;"
+          ],
+          "blanks": [
+            {
+              "name": "sortcase",
+              "answer": "CASE ShipVia WHEN 3 THEN 1 ELSE 2 END",
+              "placeholder": "CASE ... END",
+              "size": "phrase",
+              "hint": "Federal is code 3. Give it the smallest number so it sorts first, and everyone else a bigger one."
+            }
+          ],
+          "solution": [
+            "SELECT TOP 3 OrderID,",
+            "             ShipVia",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10253 AND 10257",
+            "ORDER BY CASE ShipVia WHEN 3 THEN 1 ELSE 2 END,",
+            "         OrderID;"
+          ],
+          "mustInclude": [
+            "ORDER\\s+BY\\s+CASE"
+          ],
+          "expected": {
+            "rowCount": 3,
+            "firstRows": [
+              [
+                10255,
+                3
+              ],
+              [
+                10257,
+                3
+              ],
+              [
+                10253,
+                2
+              ]
+            ]
+          },
+          "explain": "Both Federal orders come first, then 10253 as the lowest remaining OrderID. Without the CASE you would get 10253, 10254, 10255.",
+          "concepts": [
+            "case",
+            "sort"
+          ],
+          "difficulty": 2,
+          "warmup": true
+        },
+        {
           "type": "write",
           "id": "w-queue",
           "prompt": "For orders 10248 through 10252, return a two-order review batch with OrderID and carrier. Use Speedy, United and Federal for ShipVia codes 1, 2 and 3, and Other for any remaining code. Review Speedy orders first, Federal next, then the rest. Within each priority, prefer the lower OrderID.",
@@ -298,6 +580,10 @@
       "title": "Practice from a blank editor",
       "minutes": 6,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve both to finish this step."
+        },
         {
           "type": "practice-ref",
           "dataset": "northwind",

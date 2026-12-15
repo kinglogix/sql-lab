@@ -117,8 +117,72 @@
           "md": "A **common table expression**, or **CTE**, gives a query result a name. Write `WITH order_units AS (...)` before the SELECT that reads it. In that SELECT, use the CTE’s name in FROM or JOIN and refer to the columns the CTE returns."
         },
         {
+          "type": "visual",
+          "id": "named-steps",
+          "caption": "The CTE is worked out first and given a name. The final SELECT then reads it like a table.",
+          "alt": "Two boxes, read top to bottom. The first, WITH order_units AS, runs the inner query and fills in three rows: order 10248 with 27 units, order 10249 with 49 and order 10250 with 60. An arrow leads down to the second box, the final SELECT. A tag marks order_units as read, and the box shows the two rows that pass WHERE units > 30: orders 10249 and 10250.",
+          "params": {
+            "keyword": "WITH",
+            "steps": [
+              {
+                "name": "order_units",
+                "sql": "SELECT OrderID, SUM(Quantity) AS units FROM [Order Details] WHERE OrderID BETWEEN 10248 AND 10250 GROUP BY OrderID",
+                "columns": [
+                  "OrderID",
+                  "units"
+                ],
+                "rows": [
+                  [
+                    10248,
+                    27
+                  ],
+                  [
+                    10249,
+                    49
+                  ],
+                  [
+                    10250,
+                    60
+                  ]
+                ]
+              },
+              {
+                "name": null,
+                "sql": "SELECT OrderID, units FROM order_units WHERE units > 30",
+                "uses": [
+                  "order_units"
+                ],
+                "columns": [
+                  "OrderID",
+                  "units"
+                ],
+                "rows": [
+                  [
+                    10249,
+                    49
+                  ],
+                  [
+                    10250,
+                    60
+                  ]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "md": "Read it top to bottom. The first box is the CTE: one row per order, with its unit total. The final SELECT treats that result like a table and keeps the orders above 30.\n\n```sql\nWITH order_units AS (\n    SELECT OrderID, SUM(Quantity) AS units\n    FROM dbo.[Order Details]\n    GROUP BY OrderID\n)\nSELECT OrderID, units\nFROM order_units\nWHERE units > 30;\n```"
+        },
+        {
           "type": "text",
           "md": "A **derived table** puts the same inner query inside FROM, with its alias after the parentheses. A CTE moves the definition to the top so you can read its purpose before reading the report. Both names belong to one statement."
+        },
+        {
+          "type": "callout",
+          "variant": "tableau",
+          "title": "Tableau: a named step in a Prep flow",
+          "md": "A CTE is like a step in Tableau Prep: an Aggregate step rolls the detail up to one row per order, and the next step filters it. In SQL you name the step yourself, and the whole flow stays in one statement."
         }
       ]
     },
@@ -127,6 +191,10 @@
       "title": "Run a worked example",
       "minutes": 4,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Here is the picture as a real query. The CTE sums units per order, and the final SELECT filters that summary."
+        },
         {
           "type": "sql-example",
           "id": "ex-with",
@@ -159,6 +227,10 @@
           "tweaks": [
             "Change the filter to units > 50. Which order stays in the report?"
           ]
+        },
+        {
+          "type": "text",
+          "md": "The same report with a derived table. Same inner query, but it sits inside FROM instead of at the top."
         },
         {
           "type": "sql-example",
@@ -259,6 +331,139 @@
           "warmup": true
         },
         {
+          "type": "predict",
+          "id": "p-rows",
+          "ask": "rowcount",
+          "question": "Orders 10248 to 10252 have 27, 49, 60, 41 and 105 units. How many rows does this return?",
+          "sql": [
+            "WITH order_units AS (",
+            "    SELECT OrderID, SUM(Quantity) AS units",
+            "    FROM dbo.[Order Details]",
+            "    WHERE OrderID BETWEEN 10248 AND 10252",
+            "    GROUP BY OrderID",
+            ")",
+            "SELECT OrderID, units",
+            "FROM order_units",
+            "WHERE units > 40;"
+          ],
+          "answer": 4,
+          "explain": "Four: 49, 60, 41 and 105 pass. Only order 10248, with 27 units, drops out. The WHERE reads the CTE's units column.",
+          "concepts": [
+            "cte"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "fill",
+          "id": "f-from",
+          "prompt": "Count the line items per order, then list orders with at least three. Fill in the name the final SELECT should read.",
+          "scaffold": [
+            "WITH order_lines AS (",
+            "    SELECT OrderID, COUNT(*) AS line_count",
+            "    FROM dbo.[Order Details]",
+            "    WHERE OrderID BETWEEN 10248 AND 10256",
+            "    GROUP BY OrderID",
+            ")",
+            "SELECT OrderID, line_count",
+            "FROM [[name]]",
+            "WHERE line_count >= 3;"
+          ],
+          "blanks": [
+            {
+              "name": "name",
+              "answer": "order_lines",
+              "placeholder": "CTE name",
+              "size": "word",
+              "hint": "The name sits right after WITH."
+            }
+          ],
+          "solution": [
+            "WITH order_lines AS (",
+            "    SELECT OrderID, COUNT(*) AS line_count",
+            "    FROM dbo.[Order Details]",
+            "    WHERE OrderID BETWEEN 10248 AND 10256",
+            "    GROUP BY OrderID",
+            ")",
+            "SELECT OrderID, line_count",
+            "FROM order_lines",
+            "WHERE line_count >= 3;"
+          ],
+          "expected": {
+            "rowCount": 7
+          },
+          "explain": "Seven orders have three or more lines. The CTE name is the table name for the final SELECT.",
+          "concepts": [
+            "cte"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
+          "id": "f-cond",
+          "prompt": "Count Brazil orders per customer, then keep customers with **10 or more**. Fill in the condition the outer query applies.",
+          "scaffold": [
+            "WITH customer_orders AS (",
+            "    SELECT CustomerID, COUNT(*) AS order_count",
+            "    FROM dbo.Orders",
+            "    WHERE ShipCountry = 'Brazil'",
+            "    GROUP BY CustomerID",
+            ")",
+            "SELECT CustomerID, order_count",
+            "FROM customer_orders",
+            "WHERE [[cond]]",
+            "ORDER BY CustomerID;"
+          ],
+          "blanks": [
+            {
+              "name": "cond",
+              "answer": "order_count >= 10",
+              "placeholder": "condition",
+              "size": "phrase",
+              "hint": "Use the column the CTE returns, not COUNT(*)."
+            }
+          ],
+          "solution": [
+            "WITH customer_orders AS (",
+            "    SELECT CustomerID, COUNT(*) AS order_count",
+            "    FROM dbo.Orders",
+            "    WHERE ShipCountry = 'Brazil'",
+            "    GROUP BY CustomerID",
+            ")",
+            "SELECT CustomerID, order_count",
+            "FROM customer_orders",
+            "WHERE order_count >= 10",
+            "ORDER BY CustomerID;"
+          ],
+          "mustInclude": [
+            "WHERE\\s+order_count"
+          ],
+          "expected": {
+            "rowCount": 3,
+            "firstRows": [
+              [
+                "HANAR",
+                14
+              ],
+              [
+                "QUEEN",
+                13
+              ],
+              [
+                "RICAR",
+                11
+              ]
+            ]
+          },
+          "explain": "HANAR, QUEEN and RICAR. The outer WHERE filters the CTE's order_count, so no HAVING is needed.",
+          "concepts": [
+            "cte",
+            "group-by"
+          ],
+          "difficulty": 2,
+          "warmup": true
+        },
+        {
           "type": "write",
           "id": "w-by-order",
           "prompt": "Use a CTE to calculate total units by order for OrderIDs 10254 through 10257. Return OrderID and units for orders with at least 50 units. Sort by OrderID.",
@@ -299,6 +504,10 @@
       "title": "Practice from a blank editor",
       "minutes": 6,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve any two to finish this step."
+        },
         {
           "type": "practice-ref",
           "dataset": "northwind",

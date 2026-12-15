@@ -102,7 +102,8 @@
           "subquery"
         ]
       }
-    ]
+    ],
+    "intro": "Used subqueries in WHERE before? Get both right on the first try and we'll take you straight to practice."
   },
   "steps": [
     {
@@ -112,12 +113,68 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A **subquery** is a query inside another query. In WHERE, you can use it to work out a filter from the data. To find products sold by UK suppliers, ask the inner query for supplier IDs. Then ask the outer query to keep products with one of those IDs."
+          "md": "A **subquery** is a query inside another query. Say you want products from UK suppliers, but Products only stores a SupplierID. Let the inner query find the UK supplier IDs first. The outer query then keeps the products whose SupplierID is on that list."
+        },
+        {
+          "type": "visual",
+          "id": "subq-feed",
+          "caption": "The inner query runs once and returns the UK supplier IDs, 1 and 8. The outer WHERE checks each product against that list.",
+          "alt": "Six products are listed with their supplier IDs: Chai, Chang and Aniseed Syrup from supplier 1, Chef Anton's Cajun Seasoning from supplier 2, Uncle Bob's Organic Dried Pears from supplier 3 and Mishi Kobe Niku from supplier 4. An inner query box runs once and returns the list 1 and 8. That list drops into the outer WHERE clause as if typed by hand. Each product row gets a tick or a cross depending on whether its supplier is on the list, and the three crossed rows slide away, leaving Chai, Chang and Aniseed Syrup.",
+          "params": {
+            "columns": [
+              "ProductName",
+              "SupplierID"
+            ],
+            "mode": "in",
+            "keyColumn": "SupplierID",
+            "list": [
+              1,
+              8
+            ],
+            "value": 1,
+            "innerSql": "SELECT SupplierID FROM dbo.Suppliers WHERE Country = 'UK'",
+            "rows": [
+              [
+                "Chai",
+                1
+              ],
+              [
+                "Chang",
+                1
+              ],
+              [
+                "Aniseed Syrup",
+                1
+              ],
+              [
+                "Chef Anton's Cajun Seasoning",
+                2
+              ],
+              [
+                "Uncle Bob's Organic Dried Pears",
+                3
+              ],
+              [
+                "Mishi Kobe Niku",
+                4
+              ]
+            ]
+          }
         },
         {
           "type": "text",
-          "md": "Use IN when the inner query returns a list with one column. Use a comparison such as `>` when the inner query returns a single value, called a **scalar**. AVG without GROUP BY gives a single result, so it can provide the benchmark for that comparison."
+          "md": "Read it from the inside out:\n\n```sql\nWHERE SupplierID IN (SELECT SupplierID FROM dbo.Suppliers WHERE Country = 'UK')\n```\n\nUse `IN` when the inner query returns a **list**: one column, any number of rows. When it returns a single value, called a **scalar**, such as `AVG(Freight)`, compare with `>`, `=` or `<` instead."
+        },
+        {
+          "type": "callout",
+          "variant": "tableau",
+          "title": "Tableau: a Set, or a FIXED benchmark",
+          "md": "`IN (subquery)` is a Tableau **Set**: the inner query builds the members and the outer filter keeps rows that are *In* the set. A scalar subquery is like `[Freight] > { FIXED : AVG([Freight]) }`. Unlike a normal filter, the inner WHERE decides which rows the benchmark is built from."
         }
+      ],
+      "concepts": [
+        "subquery",
+        "filter"
       ]
     },
     {
@@ -125,6 +182,10 @@
       "title": "Run a worked example",
       "minutes": 4,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Which of the first ten products come from UK suppliers? The inner query returns 1 and 8, and three of the ten products have supplier 1."
+        },
         {
           "type": "sql-example",
           "id": "ex-in",
@@ -160,6 +221,10 @@
           "tweaks": [
             "Change UK to Japan. Which products are kept now?"
           ]
+        },
+        {
+          "type": "text",
+          "md": "Now a single benchmark. The inner query averages freight for orders 10248 to 10252 (about 40.49). The outer query keeps the orders above it."
         },
         {
           "type": "sql-example",
@@ -211,6 +276,10 @@
           "dataset": "credit",
           "collapsed": true
         }
+      ],
+      "concepts": [
+        "subquery",
+        "filter"
       ]
     },
     {
@@ -218,6 +287,29 @@
       "title": "Predict, then write",
       "minutes": 6,
       "blocks": [
+        {
+          "type": "predict",
+          "id": "p-below",
+          "ask": "rowcount",
+          "question": "Same batch, orders 10248 through 10252, with the comparison flipped. The batch average is about 40.49. How many rows does this return?",
+          "sql": [
+            "SELECT OrderID, Freight",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10248 AND 10252",
+            "  AND Freight < (",
+            "      SELECT AVG(Freight)",
+            "      FROM dbo.Orders",
+            "      WHERE OrderID BETWEEN 10248 AND 10252",
+            "  );"
+          ],
+          "answer": 2,
+          "explain": "Two: orders 10248 (32.38) and 10249 (11.61). Together with the three above the average, that's all five orders: nothing equals the average.",
+          "concepts": [
+            "subquery"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
         {
           "type": "predict",
           "id": "p-benchmark",
@@ -260,6 +352,119 @@
           "concepts": [
             "subquery"
           ],
+          "warmup": true,
+          "difficulty": 2
+        },
+        {
+          "type": "fill",
+          "id": "f-list",
+          "prompt": "Show orders 10248 through 10260 that were shipped by **Speedy Express**. Fill in the column the inner query should return.",
+          "scaffold": [
+            "SELECT OrderID, ShipVia",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10248 AND 10260",
+            "  AND ShipVia IN (",
+            "      SELECT [[col]]",
+            "      FROM dbo.Shippers",
+            "      WHERE CompanyName = 'Speedy Express'",
+            "  )",
+            "ORDER BY OrderID;"
+          ],
+          "blanks": [
+            {
+              "name": "col",
+              "answer": "ShipperID",
+              "placeholder": "column",
+              "size": "word",
+              "hint": "ShipVia holds a shipper's ID. Which Shippers column is that?"
+            }
+          ],
+          "solution": [
+            "SELECT OrderID, ShipVia",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10248 AND 10260",
+            "  AND ShipVia IN (",
+            "      SELECT ShipperID",
+            "      FROM dbo.Shippers",
+            "      WHERE CompanyName = 'Speedy Express'",
+            "  )",
+            "ORDER BY OrderID;"
+          ],
+          "mustInclude": [
+            "IN\\s*\\(\\s*SELECT\\s+ShipperID"
+          ],
+          "expected": {
+            "rowCount": 4,
+            "firstRows": [
+              [
+                10249,
+                1
+              ],
+              [
+                10251,
+                1
+              ]
+            ]
+          },
+          "explain": "Speedy Express is shipper 1, so the list is just 1. Four of the thirteen orders used it.",
+          "concepts": [
+            "subquery"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
+          "id": "f-bench",
+          "prompt": "Show Condiments (CategoryID 2) that cost **more than the average Condiment**. This time the blank is the whole inner query.",
+          "scaffold": [
+            "SELECT ProductName, UnitPrice",
+            "FROM dbo.Products",
+            "WHERE CategoryID = 2",
+            "  AND UnitPrice > (",
+            "      [[inner]]",
+            "  )",
+            "ORDER BY ProductID;"
+          ],
+          "blanks": [
+            {
+              "name": "inner",
+              "answer": "SELECT AVG(UnitPrice) FROM dbo.Products WHERE CategoryID = 2",
+              "placeholder": "SELECT ...",
+              "size": "clause",
+              "hint": "One number: the average price, worked out only over Condiments."
+            }
+          ],
+          "solution": [
+            "SELECT ProductName, UnitPrice",
+            "FROM dbo.Products",
+            "WHERE CategoryID = 2",
+            "  AND UnitPrice > (",
+            "      SELECT AVG(UnitPrice) FROM dbo.Products WHERE CategoryID = 2",
+            "  )",
+            "ORDER BY ProductID;"
+          ],
+          "mustInclude": [
+            "UnitPrice\\s*>\\s*\\(\\s*SELECT\\s+AVG"
+          ],
+          "expected": {
+            "rowCount": 4,
+            "firstRows": [
+              [
+                "Grandma's Boysenberry Spread",
+                25
+              ],
+              [
+                "Northwoods Cranberry Sauce",
+                40
+              ]
+            ]
+          },
+          "explain": "The Condiment average is 23.06, so four products pass. Drop the inner WHERE and the benchmark becomes the average of all 77 products.",
+          "concepts": [
+            "subquery",
+            "aggregate"
+          ],
+          "difficulty": 2,
           "warmup": true
         },
         {
@@ -297,6 +502,10 @@
             "subquery"
           ]
         }
+      ],
+      "concepts": [
+        "subquery",
+        "filter"
       ]
     },
     {
@@ -304,6 +513,10 @@
       "title": "Practice from a blank editor",
       "minutes": 6,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve both to finish this step."
+        },
         {
           "type": "practice-ref",
           "dataset": "northwind",
@@ -313,6 +526,10 @@
           ],
           "required": 2
         }
+      ],
+      "concepts": [
+        "subquery",
+        "filter"
       ]
     },
     {
@@ -371,6 +588,9 @@
           ],
           "next": "subq-02-derived-tables"
         }
+      ],
+      "concepts": [
+        "subquery"
       ]
     }
   ],

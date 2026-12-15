@@ -572,6 +572,13 @@
     "why": "Combine tables without losing or doubling rows."
    },
    {
+    "id": "case-when",
+    "title": "CASE WHEN",
+    "kind": "learn",
+    "course": "manip",
+    "topic": "case-when"
+   },
+   {
     "id": "subqueries",
     "title": "Subqueries",
     "kind": "learn",
@@ -587,13 +594,6 @@
     "kind": "learn",
     "course": "manip",
     "topic": "correlated-subqueries"
-   },
-   {
-    "id": "case-when",
-    "title": "CASE WHEN",
-    "kind": "learn",
-    "course": "manip",
-    "topic": "case-when"
    },
    {
     "id": "ctes",

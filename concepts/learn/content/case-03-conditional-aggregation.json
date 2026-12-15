@@ -107,8 +107,58 @@
           "md": "A daily dashboard might need the total order count, the count of high-freight orders and the freight charged for just those high-freight orders. All three numbers can come from the same rows. Each CASE decides what a row contributes to one measure. SUM adds up those contributions."
         },
         {
+          "type": "visual",
+          "id": "cond-agg",
+          "caption": "Each CASE column gives every order a 1 or a 0; SUM adds each column to one number.",
+          "alt": "Five orders, each tagged with a freight band: 10248 Mid, 10249 Low, 10250 High, 10251 Mid and 10252 High. Next to them are two columns, low_orders and high_orders. Every order gets a 1 in the column where its band matches and a 0 where it doesn't. The five rows then fade into one total row, where SUM gives low_orders 1 and high_orders 2.",
+          "params": {
+            "rows": [
+              [
+                "10248",
+                "Mid"
+              ],
+              [
+                "10249",
+                "Low"
+              ],
+              [
+                "10250",
+                "High"
+              ],
+              [
+                "10251",
+                "Mid"
+              ],
+              [
+                "10252",
+                "High"
+              ]
+            ],
+            "label": "OrderID",
+            "test": "band",
+            "fn": "SUM",
+            "elseNull": false,
+            "cols": [
+              {
+                "name": "low_orders",
+                "match": "Low"
+              },
+              {
+                "name": "high_orders",
+                "match": "High"
+              }
+            ]
+          }
+        },
+        {
           "type": "text",
-          "md": "For a count, give each match 1 and each other row 0. Five contributions of 0, 1, 0, 1, 0 add up to two matches. For a freight total, contribute Freight instead of 1. This is **conditional aggregation**. Add GROUP BY when you need a separate set of numbers for every carrier or country."
+          "md": "Read the picture across: every order gets its own 1 or 0 in each column. Then `SUM` goes down each column. In the real query the test is on Freight itself; the picture tags each order with a band first to keep it short.\n\n```sql\nSUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders\n```\n\nFor an amount instead of a count, put the amount where the 1 was: `THEN Freight`. Add `GROUP BY` and you get a full set of numbers for each carrier or country."
+        },
+        {
+          "type": "callout",
+          "variant": "tableau",
+          "title": "Tableau: IF inside an aggregate",
+          "md": "This is `SUM(IF [Freight] >= 50 THEN 1 ELSE 0 END)` in a calculated field. Each CASE column is one measure on Measure Values, and GROUP BY is the dimensions on Rows. Where Tableau builds a pivot by dragging, SQL spells out one column per measure."
         }
       ]
     },
@@ -117,6 +167,10 @@
       "title": "Run a worked example",
       "minutes": 4,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Five orders, three measures side by side: how many orders, how many under 20, how many at 50 or more, and the freight on that last group."
+        },
         {
           "type": "sql-example",
           "id": "ex-flags",
@@ -142,6 +196,51 @@
           },
           "tweaks": [
             "Change both 50 thresholds to 60. Which measures change?"
+          ]
+        },
+        {
+          "type": "text",
+          "md": "Now add `GROUP BY`. The same three measures repeat for each carrier, from one query over ten orders. The freight column puts `Freight` after THEN instead of 1, so it totals the charges."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-by-carrier",
+          "caption": "Counts and freight per carrier",
+          "sql": [
+            "SELECT ShipVia,",
+            "       COUNT(*) AS total_orders,",
+            "       SUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders,",
+            "       ROUND(SUM(CASE WHEN Freight >= 50 THEN Freight ELSE 0 END), 2) AS high_freight",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10253 AND 10262",
+            "GROUP BY ShipVia",
+            "ORDER BY ShipVia;"
+          ],
+          "expected": {
+            "rowCount": 3,
+            "firstRows": [
+              [
+                1,
+                2,
+                2,
+                195.6
+              ],
+              [
+                2,
+                4,
+                1,
+                58.17
+              ],
+              [
+                3,
+                4,
+                2,
+                230.24
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change the freight test from 50 to 100. Which carriers drop to zero?"
           ]
         },
         {
@@ -205,6 +304,136 @@
           "warmup": true
         },
         {
+          "type": "predict",
+          "id": "p-count-null",
+          "ask": "choice",
+          "question": "This time the CASE has no ELSE. Only order 10249 has freight under 20. What does `low_orders` show?",
+          "sql": [
+            "SELECT COUNT(CASE WHEN Freight < 20 THEN 1 END) AS low_orders",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10248 AND 10252;"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "low_orders"
+          },
+          "choices": [
+            {
+              "text": "1",
+              "value": 1,
+              "correct": true
+            },
+            {
+              "text": "5",
+              "value": 5,
+              "correct": false,
+              "why": "That was the ELSE 0 version. With no ELSE, the other four rows are NULL, and COUNT skips NULL."
+            },
+            {
+              "text": "0",
+              "value": 0,
+              "correct": false,
+              "why": "One row does match, and COUNT sees its 1."
+            }
+          ],
+          "explain": "Four rows return NULL and COUNT skips them. Only the 1 for order 10249 is counted.",
+          "concepts": [
+            "conditional-agg"
+          ],
+          "difficulty": 2,
+          "warmup": true
+        },
+        {
+          "type": "fill",
+          "id": "f-amount",
+          "prompt": "For orders 10253 to 10257, add up the freight on the orders of 50 or more. Fill in what the THEN branch should contribute.",
+          "scaffold": [
+            "SELECT COUNT(*) AS total_orders,",
+            "       SUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders,",
+            "       ROUND(SUM(CASE WHEN Freight >= 50 THEN [[amt]] ELSE 0 END), 2) AS high_freight",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10253 AND 10257;"
+          ],
+          "blanks": [
+            {
+              "name": "amt",
+              "answer": "Freight",
+              "placeholder": "value",
+              "size": "word",
+              "hint": "A count uses 1. For a total of charges, what goes there instead?"
+            }
+          ],
+          "solution": [
+            "SELECT COUNT(*) AS total_orders,",
+            "       SUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders,",
+            "       ROUND(SUM(CASE WHEN Freight >= 50 THEN Freight ELSE 0 END), 2) AS high_freight",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10253 AND 10257;"
+          ],
+          "mustInclude": [
+            "THEN\\s+Freight\\s+ELSE"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                5,
+                3,
+                288.41
+              ]
+            ]
+          },
+          "explain": "Three of the five orders are 50 or more, and together they carry 288.41.",
+          "concepts": [
+            "conditional-agg"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
+          "id": "f-measure",
+          "prompt": "Same orders. This time write the whole measure: how many have freight under 20?",
+          "scaffold": [
+            "SELECT COUNT(*) AS total_orders,",
+            "       [[measure]] AS low_orders",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10253 AND 10257;"
+          ],
+          "blanks": [
+            {
+              "name": "measure",
+              "answer": "SUM(CASE WHEN Freight < 20 THEN 1 ELSE 0 END)",
+              "placeholder": "SUM( CASE ... END )",
+              "size": "phrase",
+              "hint": "SUM around a CASE: 1 where the order is under 20, 0 otherwise."
+            }
+          ],
+          "solution": [
+            "SELECT COUNT(*) AS total_orders,",
+            "       SUM(CASE WHEN Freight < 20 THEN 1 ELSE 0 END) AS low_orders",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10253 AND 10257;"
+          ],
+          "mustInclude": [
+            "SUM\\s*\\(\\s*CASE\\s+WHEN\\s+Freight\\s*<\\s*20"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                5,
+                1
+              ]
+            ]
+          },
+          "explain": "Only order 10256 (13.97) is under 20, so low_orders is 1 out of 5.",
+          "concepts": [
+            "conditional-agg"
+          ],
+          "difficulty": 2,
+          "warmup": true
+        },
+        {
           "type": "write",
           "id": "w-per-carrier",
           "prompt": "For orders 10248 through 10252, return one row per ShipVia with total_orders, low_orders (freight below 20) and high_orders (freight of at least 50). Keep carriers with zero matches for either count. Sort by ShipVia.",
@@ -254,6 +483,10 @@
       "title": "Practice from a blank editor",
       "minutes": 6,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve both to finish this step."
+        },
         {
           "type": "practice-ref",
           "dataset": "northwind",

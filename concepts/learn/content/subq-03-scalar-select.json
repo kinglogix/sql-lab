@@ -117,7 +117,8 @@
           "correlated"
         ]
       }
-    ]
+    ],
+    "intro": "Used a subquery in SELECT before? Get both right on the first try and we'll take you straight to practice."
   },
   "steps": [
     {
@@ -127,12 +128,63 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A category report may need one row per category, with a count of matching products beside the name. Put a **scalar subquery** in SELECT to add that one value. Give the output column an alias, just as you would with another expression in SELECT."
+          "md": "So far subqueries sat in WHERE. A **scalar subquery** can also sit in SELECT, where it adds a new column. The inner query returns one number, and that number is written on every row. Give the column an alias, like any other expression."
+        },
+        {
+          "type": "visual",
+          "id": "subq-feed",
+          "caption": "The inner query runs once and returns 28.87. That one value is written beside every product.",
+          "alt": "Five products are listed with their prices: Chai 18, Chang 19, Aniseed Syrup 10, Chef Anton's Cajun Seasoning 22 and Chef Anton's Gumbo Mix 21.35. An inner query box runs once and returns the single value 28.87, the average price of all products. That value drops into the outer SELECT as a new column called avg_price. The same 28.87 then appears on every product row.",
+          "params": {
+            "columns": [
+              "ProductName",
+              "UnitPrice"
+            ],
+            "mode": "column",
+            "column": "UnitPrice",
+            "fn": "AVG",
+            "newColumn": "avg_price",
+            "innerSql": "SELECT ROUND(AVG(UnitPrice), 2) FROM dbo.Products",
+            "value": 28.87,
+            "rows": [
+              [
+                "Chai",
+                18
+              ],
+              [
+                "Chang",
+                19
+              ],
+              [
+                "Aniseed Syrup",
+                10
+              ],
+              [
+                "Chef Anton's Cajun Seasoning",
+                22
+              ],
+              [
+                "Chef Anton's Gumbo Mix",
+                21.35
+              ]
+            ]
+          }
         },
         {
           "type": "text",
-          "md": "The inner query can read the current category’s ID from the outer query. That link makes the subquery **correlated**. With `p.CategoryID = c.CategoryID`, each category gets its own count. Without the link, every category gets the same count from all matching products."
+          "md": "Every row got the same number because the inner query never mentions the outer row. Add a link, such as `p.CategoryID = c.CategoryID`, and the inner query is worked out again for each outer row. That is a **correlated** subquery: each category gets its own count, and the outer rows all stay."
+        },
+        {
+          "type": "callout",
+          "variant": "tableau",
+          "title": "Tableau: FIXED with, or without, a dimension",
+          "md": "The first kind is `{ FIXED : AVG([Unit Price]) }`, one number on every mark. The correlated kind is `{ FIXED [Category] : COUNT([Product]) }`, one value per category. The SQL version can use any WHERE in the inner query, such as active products only."
         }
+      ],
+      "concepts": [
+        "subquery",
+        "correlated",
+        "select"
       ]
     },
     {
@@ -140,6 +192,53 @@
       "title": "Run a worked example",
       "minutes": 4,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Same numbers as the animation. The inner query averages all 77 products, but the outer WHERE keeps only five rows to show."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-benchmark",
+          "caption": "The average price beside each product",
+          "sql": [
+            "SELECT ProductName,",
+            "       UnitPrice,",
+            "       (",
+            "           SELECT ROUND(AVG(UnitPrice), 2)",
+            "           FROM dbo.Products",
+            "       ) AS avg_price",
+            "FROM dbo.Products",
+            "WHERE ProductID BETWEEN 1 AND 5",
+            "ORDER BY ProductID;"
+          ],
+          "expected": {
+            "rowCount": 5,
+            "columns": [
+              "ProductName",
+              "UnitPrice",
+              "avg_price"
+            ],
+            "firstRows": [
+              [
+                "Chai",
+                18,
+                28.87
+              ],
+              [
+                "Chang",
+                19,
+                28.87
+              ]
+            ]
+          },
+          "tweaks": [
+            "Move `WHERE ProductID BETWEEN 1 AND 5` into the inner query too. The benchmark now averages only those five products."
+          ]
+        },
+        {
+          "type": "text",
+          "md": "Now link the inner query to the outer row. Each category gets the count of its own active products, and every category row stays."
+        },
         {
           "type": "sql-example",
           "id": "ex-category-count",
@@ -195,6 +294,11 @@
           "dataset": "credit",
           "collapsed": true
         }
+      ],
+      "concepts": [
+        "subquery",
+        "correlated",
+        "select"
       ]
     },
     {
@@ -245,6 +349,187 @@
           "warmup": true
         },
         {
+          "type": "predict",
+          "id": "p-null",
+          "ask": "choice",
+          "question": "Seafood has no discontinued products. What does highest_discontinued show on its row?",
+          "sql": [
+            "SELECT c.CategoryName,",
+            "       (",
+            "           SELECT MAX(p.UnitPrice)",
+            "           FROM dbo.Products AS p",
+            "           WHERE p.CategoryID = c.CategoryID",
+            "             AND p.Discontinued = 1",
+            "       ) AS highest_discontinued",
+            "FROM dbo.Categories AS c",
+            "WHERE c.CategoryName = 'Seafood';"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "highest_discontinued"
+          },
+          "choices": [
+            {
+              "text": "NULL",
+              "value": "null",
+              "correct": true
+            },
+            {
+              "text": "0",
+              "value": 0,
+              "correct": false,
+              "why": "Only COUNT gives 0 when nothing matches. MAX of no rows is NULL."
+            },
+            {
+              "text": "263.5",
+              "value": 263.5,
+              "correct": false,
+              "why": "That's the Beverages maximum, and the link keeps each category to its own products."
+            }
+          ],
+          "explain": "The category row stays, and MAX of no rows is NULL. COUNT would have shown 0.",
+          "concepts": [
+            "subquery",
+            "correlated",
+            "nulls"
+          ],
+          "difficulty": 2,
+          "warmup": true
+        },
+        {
+          "type": "fill",
+          "id": "f-link",
+          "prompt": "Show each of categories 5 through 8 with its **number of products**. Fill in the column that links the inner query to the outer category.",
+          "scaffold": [
+            "SELECT c.CategoryName,",
+            "       (",
+            "           SELECT COUNT(*)",
+            "           FROM dbo.Products AS p",
+            "           WHERE p.CategoryID = c.[[col]]",
+            "       ) AS product_count",
+            "FROM dbo.Categories AS c",
+            "WHERE c.CategoryID BETWEEN 5 AND 8",
+            "ORDER BY c.CategoryID;"
+          ],
+          "blanks": [
+            {
+              "name": "col",
+              "answer": "CategoryID",
+              "placeholder": "column",
+              "size": "word",
+              "hint": "Which Categories column matches p.CategoryID?"
+            }
+          ],
+          "solution": [
+            "SELECT c.CategoryName,",
+            "       (",
+            "           SELECT COUNT(*)",
+            "           FROM dbo.Products AS p",
+            "           WHERE p.CategoryID = c.CategoryID",
+            "       ) AS product_count",
+            "FROM dbo.Categories AS c",
+            "WHERE c.CategoryID BETWEEN 5 AND 8",
+            "ORDER BY c.CategoryID;"
+          ],
+          "mustInclude": [
+            "p\\.CategoryID\\s*=\\s*c\\.CategoryID"
+          ],
+          "expected": {
+            "rowCount": 4,
+            "firstRows": [
+              [
+                "Grains/Cereals",
+                7
+              ],
+              [
+                "Meat/Poultry",
+                6
+              ],
+              [
+                "Produce",
+                5
+              ],
+              [
+                "Seafood",
+                12
+              ]
+            ]
+          },
+          "explain": "Without the link, every row would show 77. With it, each category counts only its own products.",
+          "concepts": [
+            "correlated",
+            "subquery"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
+          "id": "f-cond",
+          "prompt": "Show each of categories 5 through 8 with its number of **discontinued** products. This time the blank is the whole inner WHERE condition.",
+          "scaffold": [
+            "SELECT c.CategoryName,",
+            "       (",
+            "           SELECT COUNT(*)",
+            "           FROM dbo.Products AS p",
+            "           WHERE [[cond]]",
+            "       ) AS discontinued_products",
+            "FROM dbo.Categories AS c",
+            "WHERE c.CategoryID BETWEEN 5 AND 8",
+            "ORDER BY c.CategoryID;"
+          ],
+          "blanks": [
+            {
+              "name": "cond",
+              "answer": "p.CategoryID = c.CategoryID AND p.Discontinued = 1",
+              "placeholder": "condition",
+              "size": "clause",
+              "hint": "Two parts: the link to the outer category, and the discontinued flag."
+            }
+          ],
+          "solution": [
+            "SELECT c.CategoryName,",
+            "       (",
+            "           SELECT COUNT(*)",
+            "           FROM dbo.Products AS p",
+            "           WHERE p.CategoryID = c.CategoryID AND p.Discontinued = 1",
+            "       ) AS discontinued_products",
+            "FROM dbo.Categories AS c",
+            "WHERE c.CategoryID BETWEEN 5 AND 8",
+            "ORDER BY c.CategoryID;"
+          ],
+          "mustInclude": [
+            "p\\.CategoryID\\s*=\\s*c\\.CategoryID"
+          ],
+          "expected": {
+            "rowCount": 4,
+            "firstRows": [
+              [
+                "Grains/Cereals",
+                1
+              ],
+              [
+                "Meat/Poultry",
+                4
+              ],
+              [
+                "Produce",
+                1
+              ],
+              [
+                "Seafood",
+                0
+              ]
+            ]
+          },
+          "explain": "Seafood keeps its row with a 0, because COUNT of no rows is 0. Meat/Poultry has the most discontinued products.",
+          "concepts": [
+            "correlated",
+            "subquery"
+          ],
+          "difficulty": 2,
+          "warmup": true
+        },
+        {
           "type": "write",
           "id": "w-category-max",
           "prompt": "For categories 1 through 4, return CategoryName and highest_price, the highest price of a product in that category. Keep one row per category and sort by CategoryID.",
@@ -286,6 +571,11 @@
             "correlated"
           ]
         }
+      ],
+      "concepts": [
+        "subquery",
+        "correlated",
+        "select"
       ]
     },
     {
@@ -293,6 +583,10 @@
       "title": "Practice from a blank editor",
       "minutes": 6,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve both to finish this step."
+        },
         {
           "type": "practice-ref",
           "dataset": "northwind",
@@ -302,6 +596,11 @@
           ],
           "required": 2
         }
+      ],
+      "concepts": [
+        "subquery",
+        "correlated",
+        "select"
       ]
     },
     {
@@ -371,6 +670,10 @@
           ],
           "next": "subq-04-exists"
         }
+      ],
+      "concepts": [
+        "subquery",
+        "correlated"
       ]
     }
   ],

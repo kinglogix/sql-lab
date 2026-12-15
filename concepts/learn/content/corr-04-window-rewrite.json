@@ -136,8 +136,68 @@
           "md": "A window function adds a result to every row it reads. Put CategoryID in `PARTITION BY` to make the average use only that product’s category. Put the window in a common table expression, or CTE, so you can filter using the resulting average in the outer query."
         },
         {
+          "type": "visual",
+          "id": "partition-split",
+          "caption": "Each category gets its own average, and every product keeps its row.",
+          "alt": "A table of six products with their stock: Tofu 35, Pavlova 29, Guaraná Fantástica 20, Rössle Sauerkraut 26, Zaanse koeken 36 and Manjimup Dried Apples 20, from three categories. The rows slide apart into three coloured lanes: Produce, Confections and Beverages. Each lane's average stock drops onto every row of that lane: 20 for Produce, 29.69 for Confections and 46.58 for Beverages. The lanes then slide back into one table of six rows, each keeping its category's average in a category_avg column.",
+          "params": {
+            "columns": [
+              "ProductName",
+              "CategoryName",
+              "UnitsInStock"
+            ],
+            "partitionBy": "CategoryName",
+            "rows": [
+              [
+                "Tofu",
+                "Produce",
+                35
+              ],
+              [
+                "Pavlova",
+                "Confections",
+                29
+              ],
+              [
+                "Guaraná Fantástica",
+                "Beverages",
+                20
+              ],
+              [
+                "Rössle Sauerkraut",
+                "Produce",
+                26
+              ],
+              [
+                "Zaanse koeken",
+                "Confections",
+                36
+              ],
+              [
+                "Manjimup Dried Apples",
+                "Produce",
+                20
+              ]
+            ],
+            "fn": "AVG",
+            "valueColumn": "UnitsInStock",
+            "newColumn": "category_avg",
+            "values": {
+              "Produce": 20,
+              "Confections": 29.69,
+              "Beverages": 46.58
+            }
+          }
+        },
+        {
           "type": "text",
-          "md": "The latest-order query can also use a window. Partition by customer and number each order from latest to earliest. Give the window the same date and tiebreaker as the correlated TOP 1 query. Keep row number 1 to get one order per customer."
+          "md": "This is the same benchmark as the correlated query, now sitting on each row as a column. The CTE computes it, and the outer query compares with it:\n\n```sql\nWITH compared AS (\n    SELECT ..., AVG(...) OVER (PARTITION BY CategoryID) AS category_avg\n    FROM dbo.Products\n)\nSELECT ... FROM compared WHERE UnitsInStock > category_avg\n```\n\nThe window can't sit in a WHERE directly, so the CTE gives it a name first."
+        },
+        {
+          "type": "callout",
+          "variant": "tableau",
+          "title": "Tableau: a table calc instead of a LOD",
+          "md": "`WINDOW_AVG(SUM([Units In Stock]))` computed along Product restarts per Category, which is `PARTITION BY`. A FIXED LOD gives the same numbers here, but the window only sees rows that survived the WHERE, and a LOD ignores ordinary filters."
         }
       ]
     },
@@ -146,6 +206,10 @@
       "title": "Run a worked example",
       "minutes": 4,
       "blocks": [
+        {
+          "type": "text",
+          "md": "First the group benchmark. The window gives every product its category's average, and the outer query keeps the ones above it."
+        },
         {
           "type": "sql-example",
           "id": "ex-avg-window",
@@ -183,6 +247,10 @@
           "tweaks": [
             "Move the ProductID filter into the CTE and compare the benchmark values. The partition will only see the sampled products."
           ]
+        },
+        {
+          "type": "text",
+          "md": "The latest-order report works the same way. Number each customer's orders from newest to oldest, then keep number 1."
         },
         {
           "type": "sql-example",
@@ -229,6 +297,41 @@
           "variant": "tip",
           "title": "Compare plans in SQL Server",
           "md": "Check that both queries return the same rows before timing them. SQL Server can transform a correlated subquery into a plan with a join. For representative data and parameters, compare actual execution plans, logical reads with SET STATISTICS IO ON, and CPU and elapsed time with SET STATISTICS TIME ON. Data size, available indexes, and sorts can change which query costs less."
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "Filtering inside the CTE",
+          "md": "A window only sees the rows that reach it. With the ProductID filter inside the CTE, the benchmark is built from the four sampled products only, so Rössle Sauerkraut shows 23 instead of 20 and Zaanse koeken sits alone in its group. Filter the products you report **after** the window.",
+          "sql": [
+            "WITH compared AS (",
+            "    SELECT ProductID,",
+            "           UnitsInStock,",
+            "           AVG(CAST(UnitsInStock AS decimal(10, 2))) OVER (",
+            "               PARTITION BY CategoryID",
+            "           ) AS category_avg",
+            "    FROM dbo.Products",
+            "    WHERE ProductID IN (24, 28, 47, 51)",
+            ")",
+            "SELECT ProductID, UnitsInStock, ROUND(category_avg, 2) AS category_avg",
+            "FROM compared",
+            "ORDER BY ProductID;"
+          ],
+          "expected": {
+            "rowCount": 4,
+            "firstRows": [
+              [
+                24,
+                20,
+                20
+              ],
+              [
+                28,
+                26,
+                23
+              ]
+            ]
+          }
         },
         {
           "type": "callout",
@@ -288,6 +391,139 @@
           "warmup": true
         },
         {
+          "type": "predict",
+          "id": "p-rows",
+          "ask": "rowcount",
+          "question": "Confections has 13 products and Produce has 5. How many rows come back?",
+          "sql": [
+            "SELECT ProductID,",
+            "       AVG(CAST(UnitsInStock AS decimal(10, 2))) OVER (",
+            "           PARTITION BY CategoryID",
+            "       ) AS category_avg",
+            "FROM dbo.Products",
+            "WHERE CategoryID IN (3, 7);"
+          ],
+          "answer": 18,
+          "explain": "Eighteen: one per product. The window adds a column and never collapses rows.",
+          "concepts": [
+            "window",
+            "partition-by"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "fill",
+          "id": "f-part",
+          "prompt": "Keep the products from 1 to 6 that have more stock than their own category's average. Fill in the partition column.",
+          "scaffold": [
+            "WITH compared AS (",
+            "    SELECT ProductID,",
+            "           UnitsInStock,",
+            "           AVG(CAST(UnitsInStock AS decimal(10, 2))) OVER (",
+            "               PARTITION BY [[col]]",
+            "           ) AS category_avg",
+            "    FROM dbo.Products",
+            ")",
+            "SELECT ProductID, UnitsInStock, ROUND(category_avg, 2) AS category_avg",
+            "FROM compared",
+            "WHERE ProductID BETWEEN 1 AND 6",
+            "  AND UnitsInStock > category_avg",
+            "ORDER BY ProductID;"
+          ],
+          "blanks": [
+            {
+              "name": "col",
+              "answer": "CategoryID",
+              "placeholder": "column",
+              "size": "word",
+              "hint": "Which column names the group each product is compared with?"
+            }
+          ],
+          "solution": [
+            "WITH compared AS (",
+            "    SELECT ProductID,",
+            "           UnitsInStock,",
+            "           AVG(CAST(UnitsInStock AS decimal(10, 2))) OVER (",
+            "               PARTITION BY CategoryID",
+            "           ) AS category_avg",
+            "    FROM dbo.Products",
+            ")",
+            "SELECT ProductID, UnitsInStock, ROUND(category_avg, 2) AS category_avg",
+            "FROM compared",
+            "WHERE ProductID BETWEEN 1 AND 6",
+            "  AND UnitsInStock > category_avg",
+            "ORDER BY ProductID;"
+          ],
+          "mustInclude": [
+            "PARTITION\\s+BY\\s+CategoryID"
+          ],
+          "expected": {
+            "rowCount": 2
+          },
+          "explain": "Products 4 and 6 are above their Condiments average of 42.25. Product 1 stays below its Beverages average.",
+          "concepts": [
+            "window",
+            "partition-by"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
+          "id": "f-over",
+          "prompt": "Return one latest order per customer for BERGS and BONAP, highest OrderID winning ties. The blank is the whole window.",
+          "scaffold": [
+            "WITH ranked AS (",
+            "    SELECT CustomerID,",
+            "           OrderID,",
+            "           OrderDate,",
+            "           ROW_NUMBER() OVER ([[win]]) AS rn",
+            "    FROM dbo.Orders",
+            "    WHERE CustomerID IN ('BERGS', 'BONAP')",
+            ")",
+            "SELECT CustomerID, OrderID, OrderDate",
+            "FROM ranked",
+            "WHERE rn = 1",
+            "ORDER BY CustomerID;"
+          ],
+          "blanks": [
+            {
+              "name": "win",
+              "answer": "PARTITION BY CustomerID ORDER BY OrderDate DESC, OrderID DESC",
+              "placeholder": "PARTITION BY ... ORDER BY ...",
+              "size": "phrase",
+              "hint": "Restart per customer, newest first, highest ID first on a tie."
+            }
+          ],
+          "solution": [
+            "WITH ranked AS (",
+            "    SELECT CustomerID,",
+            "           OrderID,",
+            "           OrderDate,",
+            "           ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate DESC, OrderID DESC) AS rn",
+            "    FROM dbo.Orders",
+            "    WHERE CustomerID IN ('BERGS', 'BONAP')",
+            ")",
+            "SELECT CustomerID, OrderID, OrderDate",
+            "FROM ranked",
+            "WHERE rn = 1",
+            "ORDER BY CustomerID;"
+          ],
+          "mustInclude": [
+            "PARTITION\\s+BY\\s+CustomerID",
+            "ORDER\\s+BY\\s+OrderDate\\s+DESC\\s*,\\s*OrderID\\s+DESC"
+          ],
+          "expected": {
+            "rowCount": 2
+          },
+          "explain": "BERGS gives order 10924 and BONAP gives order 11076, the same rows the correlated TOP 1 version picks.",
+          "concepts": [
+            "row-number",
+            "partition-by"
+          ],
+          "difficulty": 2
+        },
+        {
           "type": "write",
           "id": "w-window-stock",
           "prompt": "Use a window function to report ProductID, UnitsInStock and category_avg for products 9 through 16 that are above the average stock of their own category. Include every product in the category benchmark, round the displayed average to two decimals, and sort by ProductID.",
@@ -339,6 +575,10 @@
       "title": "Practice from a blank editor",
       "minutes": 6,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Two exercises from a blank editor. Build the window in a CTE and filter in the outer query."
+        },
         {
           "type": "practice-ref",
           "dataset": "northwind",

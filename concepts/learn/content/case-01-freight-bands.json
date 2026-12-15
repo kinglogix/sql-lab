@@ -131,6 +131,66 @@
           "md": "A freight report can show the exact charge and a band such as Low, Standard or High on each order. Put a **CASE expression** in SELECT to add that label alongside the original charge.\n\nA **searched CASE** checks conditions written after WHEN. SQL reads them from top to bottom and returns the THEN value beside the first true condition. When none match, it uses ELSE."
         },
         {
+          "type": "visual",
+          "id": "case-bands",
+          "caption": "Five orders walk down the WHENs; the first true one gives the band.",
+          "alt": "Five orders with their freight: 10248 at 32.38, 10249 at 11.61, 10250 at 65.83, 10251 at 41.34 and 10252 at 51.30. Beside them is a CASE with three rules: below 20 is Low, below 60 is Standard, anything else is High. Each order in turn gets a coloured band label from the first rule that is true. At the end, each rule shows how many orders it caught: Low 1 order, Standard 3 orders, High 1 order.",
+          "params": {
+            "mode": "group",
+            "columns": [
+              "OrderID",
+              "Freight"
+            ],
+            "column": "Freight",
+            "newColumn": "freight_band",
+            "rows": [
+              [
+                "10248",
+                32.38
+              ],
+              [
+                "10249",
+                11.61
+              ],
+              [
+                "10250",
+                65.83
+              ],
+              [
+                "10251",
+                41.34
+              ],
+              [
+                "10252",
+                51.3
+              ]
+            ],
+            "bands": [
+              {
+                "when": "Freight < 20",
+                "label": "Low",
+                "lt": 20
+              },
+              {
+                "when": "Freight < 60",
+                "label": "Standard",
+                "lt": 60
+              }
+            ],
+            "elseLabel": "High"
+          }
+        },
+        {
+          "type": "text",
+          "md": "Read it top to bottom, like each order does. 11.61 is below 20, so it is **Low** and never reaches the next rule. 41.34 fails the first test and passes the second, so it is **Standard**. 65.83 fails both and lands in `ELSE`.\n\n```sql\nCASE\n    WHEN Freight < 20 THEN 'Low'\n    WHEN Freight < 60 THEN 'Standard'\n    ELSE 'High'\nEND AS freight_band\n```"
+        },
+        {
+          "type": "callout",
+          "variant": "tableau",
+          "title": "Tableau: IF / ELSEIF",
+          "md": "This is a calculated field: `IF [Freight] < 20 THEN 'Low' ELSEIF [Freight] < 60 THEN 'Standard' ELSE 'High' END`, with the same top-to-bottom order. Tableau bins are always the same width; CASE lets each band have any width you like. Tableau's own `CASE` keyword is the simple kind from the next lesson."
+        },
+        {
           "type": "callout",
           "variant": "tip",
           "title": "Check the edges",
@@ -143,6 +203,10 @@
       "title": "Run a worked example",
       "minutes": 4,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Same five orders as the picture. Low is under 20, Standard is under 60, and everything else is High."
+        },
         {
           "type": "sql-example",
           "id": "ex-bands",
@@ -194,6 +258,60 @@
           ]
         },
         {
+          "type": "text",
+          "md": "You can also start from the top end. With `>=` tests, put the **biggest** threshold first, so a 140 doesn't get caught by the 50 rule."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-top-down",
+          "caption": "Reading the bands from the top end",
+          "sql": [
+            "SELECT OrderID,",
+            "       Freight,",
+            "       CASE",
+            "           WHEN Freight >= 100 THEN 'High'",
+            "           WHEN Freight >= 50  THEN 'Standard'",
+            "           ELSE 'Low'",
+            "       END AS freight_band",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10258 AND 10262",
+            "ORDER BY OrderID;"
+          ],
+          "expected": {
+            "rowCount": 5,
+            "firstRows": [
+              [
+                10258,
+                140.51,
+                "High"
+              ],
+              [
+                10259,
+                3.25,
+                "Low"
+              ],
+              [
+                10260,
+                55.09,
+                "Standard"
+              ],
+              [
+                10261,
+                3.05,
+                "Low"
+              ],
+              [
+                10262,
+                48.29,
+                "Low"
+              ]
+            ]
+          },
+          "tweaks": [
+            "Swap the first two WHENs. What happens to order 10258?"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "mistake",
           "title": "Overlapping rules",
@@ -214,6 +332,28 @@
       "title": "Predict, then write",
       "minutes": 6,
       "blocks": [
+        {
+          "type": "predict",
+          "id": "p-rows",
+          "ask": "rowcount",
+          "question": "Five orders sit between 10248 and 10252. How many rows does this return?",
+          "sql": [
+            "SELECT OrderID,",
+            "       CASE",
+            "           WHEN Freight < 20 THEN 'Low'",
+            "           ELSE 'Other'",
+            "       END AS freight_band",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10248 AND 10252;"
+          ],
+          "answer": 5,
+          "explain": "Five. CASE adds a label to each row; it never removes one. Only WHERE decides which rows stay.",
+          "concepts": [
+            "case"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
         {
           "type": "predict",
           "id": "p-boundary",
@@ -250,6 +390,105 @@
           "concepts": [
             "case"
           ],
+          "warmup": true
+        },
+        {
+          "type": "fill",
+          "id": "f-else",
+          "prompt": "Label orders 10263 to 10267: Low under 20, Standard under 60, High for the rest. Fill in the keyword that catches everything left over.",
+          "scaffold": [
+            "SELECT OrderID,",
+            "       Freight,",
+            "       CASE",
+            "           WHEN Freight < 20 THEN 'Low'",
+            "           WHEN Freight < 60 THEN 'Standard'",
+            "           [[kw]] 'High'",
+            "       END AS freight_band",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10263 AND 10267",
+            "ORDER BY OrderID;"
+          ],
+          "blanks": [
+            {
+              "name": "kw",
+              "answer": "ELSE",
+              "placeholder": "keyword",
+              "size": "word",
+              "hint": "Which keyword covers every row that no WHEN matched?"
+            }
+          ],
+          "solution": [
+            "SELECT OrderID,",
+            "       Freight,",
+            "       CASE",
+            "           WHEN Freight < 20 THEN 'Low'",
+            "           WHEN Freight < 60 THEN 'Standard'",
+            "           ELSE 'High'",
+            "       END AS freight_band",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10263 AND 10267",
+            "ORDER BY OrderID;"
+          ],
+          "mustInclude": [
+            "ELSE\\s+'High'"
+          ],
+          "expected": {
+            "rowCount": 5
+          },
+          "explain": "Orders 10263 and 10267 are High (146.06 and 208.58). The 55.28 and 25.73 orders stop at Standard.",
+          "concepts": [
+            "case"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
+          "id": "f-rule",
+          "prompt": "This time read from the top end. High is 100 or more and Low is the rest. Write the middle rule: Standard from 50 up.",
+          "scaffold": [
+            "SELECT OrderID,",
+            "       Freight,",
+            "       CASE",
+            "           WHEN Freight >= 100 THEN 'High'",
+            "           [[rule]]",
+            "           ELSE 'Low'",
+            "       END AS freight_band",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10263 AND 10267",
+            "ORDER BY OrderID;"
+          ],
+          "blanks": [
+            {
+              "name": "rule",
+              "answer": "WHEN Freight >= 50 THEN 'Standard'",
+              "placeholder": "WHEN ... THEN ...",
+              "size": "phrase",
+              "hint": "One more WHEN, the same shape as the other: a test on Freight, then THEN and the label."
+            }
+          ],
+          "solution": [
+            "SELECT OrderID,",
+            "       Freight,",
+            "       CASE",
+            "           WHEN Freight >= 100 THEN 'High'",
+            "           WHEN Freight >= 50 THEN 'Standard'",
+            "           ELSE 'Low'",
+            "       END AS freight_band",
+            "FROM dbo.Orders",
+            "WHERE OrderID BETWEEN 10263 AND 10267",
+            "ORDER BY OrderID;"
+          ],
+          "mustInclude": [
+            "Freight\\s*>=\\s*50"
+          ],
+          "expected": {
+            "rowCount": 5
+          },
+          "explain": "Orders 10263 and 10267 are High, 10265 (55.28) is Standard, the rest are Low. The middle rule sits after the 100 rule so the biggest charges get picked off first.",
+          "concepts": [
+            "case"
+          ],
+          "difficulty": 2,
           "warmup": true
         },
         {
@@ -310,6 +549,10 @@
       "title": "Practice from a blank editor",
       "minutes": 6,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve both to finish this step."
+        },
         {
           "type": "practice-ref",
           "dataset": "northwind",

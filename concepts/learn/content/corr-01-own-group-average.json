@@ -114,8 +114,59 @@
           "md": "Product 47 has 36 units in stock. That’s below the whole catalog average of about 40.51 and above its own category average of about 29.69. What counts as above average depends on which group you compare with."
         },
         {
+          "type": "visual",
+          "id": "correlated-rerun",
+          "caption": "The inner query runs once per product, each time with that product's own CategoryID.",
+          "alt": "Four products with their stock: Guaraná Fantástica 20 in category 1, Rössle Sauerkraut 26 and Manjimup Dried Apples 20 in category 7, and Zaanse koeken 36 in category 3. The first row lights up and its category's average stock, 46.58, appears beside it. The same inner query then runs for each other row with that row's own category: 20 for the two Produce rows and 29.69 for Zaanse koeken. Each stock figure is compared with its own average: only Rössle Sauerkraut and Zaanse koeken pass. The WHERE step then removes the other two rows, leaving two of the four.",
+          "params": {
+            "columns": [
+              "ProductName",
+              "CategoryID",
+              "UnitsInStock"
+            ],
+            "groupBy": "CategoryID",
+            "column": "UnitsInStock",
+            "fn": "AVG",
+            "op": ">",
+            "innerSql": "SELECT AVG(CAST(UnitsInStock AS decimal(10, 2))) FROM dbo.Products AS p2 WHERE p2.CategoryID = {g}",
+            "rows": [
+              [
+                "Guaraná Fantástica",
+                1,
+                20
+              ],
+              [
+                "Rössle Sauerkraut",
+                7,
+                26
+              ],
+              [
+                "Zaanse koeken",
+                3,
+                36
+              ],
+              [
+                "Manjimup Dried Apples",
+                7,
+                20
+              ]
+            ],
+            "values": {
+              "1": 46.58,
+              "3": 29.69,
+              "7": 20
+            }
+          }
+        },
+        {
           "type": "text",
-          "md": "A plain subquery can supply one benchmark to every product. A **correlated subquery** reads a value from the current outer row. In the examples below it uses each product’s CategoryID, so the benchmark changes with the product’s category."
+          "md": "Read it row by row. Each product asks the inner query for the average of **its own** category, then compares its stock with the answer. Rows that fail the comparison drop out. The same inner query gives a different answer for each category.\n\nThe link is one line inside the subquery:\n\n```sql\nWHERE p2.CategoryID = p.CategoryID\n```\n\n`p2` is the inner copy of the table and `p` is the outer row being checked."
+        },
+        {
+          "type": "callout",
+          "variant": "tableau",
+          "title": "Tableau: a FIXED LOD by category",
+          "md": "`{FIXED [Category] : AVG([Units In Stock])}` puts each category's average on every product row, like this subquery. A plain `AVG([Units In Stock])` over the whole view is the global benchmark. In SQL you choose between them with the inner WHERE."
         }
       ]
     },
@@ -124,6 +175,10 @@
       "title": "Run a worked example",
       "minutes": 4,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Start with the two benchmarks side by side. The global average is the same on every row. The category average changes with the product."
+        },
         {
           "type": "sql-example",
           "id": "ex-benchmarks",
@@ -176,6 +231,68 @@
           "variant": "tip",
           "title": "Keep the decimal part of the average",
           "md": "In SQL Server, AVG of an integer returns an integer. Cast UnitsInStock before AVG to keep the fraction. Round only for display so the comparison can use the full benchmark."
+        },
+        {
+          "type": "text",
+          "md": "Now use the category benchmark as a filter. The inner query sits inside the outer WHERE, so each product is compared with its own category."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-above-own",
+          "caption": "Products above their own category's average stock",
+          "sql": [
+            "SELECT p.ProductID, p.UnitsInStock",
+            "FROM dbo.Products AS p",
+            "WHERE p.ProductID IN (24, 28, 47, 51)",
+            "  AND p.UnitsInStock > (",
+            "      SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+            "      FROM dbo.Products AS p2",
+            "      WHERE p2.CategoryID = p.CategoryID",
+            "  )",
+            "ORDER BY p.ProductID;"
+          ],
+          "highlight": [
+            "WHERE p2.CategoryID = p.CategoryID"
+          ],
+          "expected": {
+            "rowCount": 2,
+            "firstRows": [
+              [
+                28,
+                26
+              ],
+              [
+                47,
+                36
+              ]
+            ]
+          },
+          "tweaks": [
+            "Delete the `WHERE p2.CategoryID = p.CategoryID` line. Every product is now compared with 40.51 and none pass."
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "Forgetting the link",
+          "md": "Without the inner WHERE, the subquery is not correlated. It returns the same global average for every row, so the comparison asks a different question. Here no sampled product passes, and the count is 0.",
+          "sql": [
+            "SELECT COUNT(*) AS passing",
+            "FROM dbo.Products AS p",
+            "WHERE p.ProductID IN (24, 28, 47, 51)",
+            "  AND p.UnitsInStock > (",
+            "      SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+            "      FROM dbo.Products AS p2",
+            "  );"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                0
+              ]
+            ]
+          }
         },
         {
           "type": "callout",
@@ -231,6 +348,147 @@
           "warmup": true
         },
         {
+          "type": "predict",
+          "id": "p-value",
+          "ask": "choice",
+          "question": "What does `category_avg` show on the Rössle Sauerkraut row (product 28, 26 units, the second row)?",
+          "sql": [
+            "SELECT p.ProductID,",
+            "       p.UnitsInStock,",
+            "       ROUND((",
+            "           SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+            "           FROM dbo.Products AS p2",
+            "           WHERE p2.CategoryID = p.CategoryID",
+            "       ), 2) AS category_avg",
+            "FROM dbo.Products AS p",
+            "WHERE p.ProductID IN (24, 28, 47, 51)",
+            "ORDER BY p.ProductID;"
+          ],
+          "cell": {
+            "row": 1,
+            "column": "category_avg"
+          },
+          "choices": [
+            {
+              "text": "20",
+              "value": 20,
+              "correct": true
+            },
+            {
+              "text": "26",
+              "value": 26,
+              "correct": false,
+              "why": "That is the product's own stock. The inner query averages every product in its category."
+            },
+            {
+              "text": "40.51",
+              "value": 40.51,
+              "correct": false,
+              "why": "That is the average of all products. The inner WHERE narrows it to Produce."
+            }
+          ],
+          "explain": "Produce has five products with 15, 35, 26, 20 and 4 units. They average 20.",
+          "concepts": [
+            "correlated"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "fill",
+          "id": "f-link",
+          "prompt": "Show the products from 1 to 4 that have more stock than their **own category** average. Fill in the linking column.",
+          "scaffold": [
+            "SELECT p.ProductID, p.UnitsInStock",
+            "FROM dbo.Products AS p",
+            "WHERE p.ProductID IN (1, 2, 3, 4)",
+            "  AND p.UnitsInStock > (",
+            "      SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+            "      FROM dbo.Products AS p2",
+            "      WHERE p2.[[col]] = p.CategoryID",
+            "  )",
+            "ORDER BY p.ProductID;"
+          ],
+          "blanks": [
+            {
+              "name": "col",
+              "answer": "CategoryID",
+              "placeholder": "column",
+              "size": "word",
+              "hint": "Which column says which group both products belong to?"
+            }
+          ],
+          "solution": [
+            "SELECT p.ProductID, p.UnitsInStock",
+            "FROM dbo.Products AS p",
+            "WHERE p.ProductID IN (1, 2, 3, 4)",
+            "  AND p.UnitsInStock > (",
+            "      SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+            "      FROM dbo.Products AS p2",
+            "      WHERE p2.CategoryID = p.CategoryID",
+            "  )",
+            "ORDER BY p.ProductID;"
+          ],
+          "mustInclude": [
+            "p2\\.CategoryID\\s*=\\s*p\\.CategoryID"
+          ],
+          "expected": {
+            "rowCount": 1
+          },
+          "explain": "Only product 4 (53 units) beats its Dairy Products average of 42.25.",
+          "concepts": [
+            "correlated"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
+          "id": "f-line",
+          "prompt": "Show the products from 7 to 13 priced above their own category's average price. This time the blank is the whole link line.",
+          "scaffold": [
+            "SELECT p.ProductID, p.CategoryID, p.UnitPrice",
+            "FROM dbo.Products AS p",
+            "WHERE p.ProductID BETWEEN 7 AND 13",
+            "  AND p.UnitPrice > (",
+            "      SELECT AVG(p2.UnitPrice)",
+            "      FROM dbo.Products AS p2",
+            "      [[link]]",
+            "  )",
+            "ORDER BY p.ProductID;"
+          ],
+          "blanks": [
+            {
+              "name": "link",
+              "answer": "WHERE p2.CategoryID = p.CategoryID",
+              "placeholder": "WHERE ...",
+              "size": "phrase",
+              "hint": "The inner copy should only see products in the outer row's category."
+            }
+          ],
+          "solution": [
+            "SELECT p.ProductID, p.CategoryID, p.UnitPrice",
+            "FROM dbo.Products AS p",
+            "WHERE p.ProductID BETWEEN 7 AND 13",
+            "  AND p.UnitPrice > (",
+            "      SELECT AVG(p2.UnitPrice)",
+            "      FROM dbo.Products AS p2",
+            "      WHERE p2.CategoryID = p.CategoryID",
+            "  )",
+            "ORDER BY p.ProductID;"
+          ],
+          "mustInclude": [
+            "p2\\.CategoryID\\s*=\\s*p\\.CategoryID"
+          ],
+          "expected": {
+            "rowCount": 4
+          },
+          "explain": "Four of the seven are above their own category's average price. Each category brings its own cutoff.",
+          "concepts": [
+            "correlated"
+          ],
+          "difficulty": 2
+        },
+        {
           "type": "write",
           "id": "w-above-own",
           "prompt": "From products 24, 28, 47 and 51, return ProductID and UnitsInStock for products strictly above their own category average stock. Include every product in each category’s benchmark. Sort by ProductID.",
@@ -270,6 +528,10 @@
       "title": "Practice from a blank editor",
       "minutes": 6,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Two exercises from a blank editor. Each one needs a benchmark that belongs to the row's own group."
+        },
         {
           "type": "practice-ref",
           "dataset": "northwind",

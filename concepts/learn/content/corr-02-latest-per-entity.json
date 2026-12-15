@@ -117,8 +117,63 @@
           "md": "A latest-order report answers the same question for every customer. “What is the latest OrderDate for this customer?” Correlate the inner query on CustomerID and compare each order’s date to that customer’s maximum date."
         },
         {
+          "type": "visual",
+          "id": "correlated-rerun",
+          "caption": "For each order, the inner query finds that customer's latest date. Orders on that date stay.",
+          "alt": "Five orders: ALFKI orders 10952 on 16 March 1998 and 11011 on 9 April 1998, and LACOR orders 10927 on 5 March, 10972 and 10973 both on 24 March 1998. The first row lights up and the inner query returns ALFKI's latest date, 9 April 1998. The inner query then runs again for every other row with that row's own customer, returning 24 March for the three LACOR rows. Each order date is compared for equality with its customer's latest date. Orders 11011, 10972 and 10973 pass, and the WHERE step keeps those three rows, so LACOR's tie keeps both orders.",
+          "params": {
+            "columns": [
+              "OrderID",
+              "CustomerID",
+              "OrderDate"
+            ],
+            "groupBy": "CustomerID",
+            "column": "OrderDate",
+            "fn": "MAX",
+            "op": "=",
+            "innerSql": "SELECT MAX(OrderDate) FROM dbo.Orders AS o2 WHERE o2.CustomerID = {g}",
+            "rows": [
+              [
+                "10952",
+                "ALFKI",
+                "1998-03-16"
+              ],
+              [
+                "11011",
+                "ALFKI",
+                "1998-04-09"
+              ],
+              [
+                "10927",
+                "LACOR",
+                "1998-03-05"
+              ],
+              [
+                "10972",
+                "LACOR",
+                "1998-03-24"
+              ],
+              [
+                "10973",
+                "LACOR",
+                "1998-03-24"
+              ]
+            ],
+            "values": {
+              "ALFKI": "1998-04-09",
+              "LACOR": "1998-03-24"
+            }
+          }
+        },
+        {
           "type": "text",
-          "md": "Sometimes several orders share that date. Keep all of them if the report needs the orders on the latest day. If the report needs exactly one, pick a rule for breaking ties. With TOP 1, sort by date first and by a unique value such as OrderID second. Compare the outer row to the chosen ID."
+          "md": "The comparison is `=`, not `>`. An order passes when its date **is** its customer's latest date. LACOR has two orders on 24 March, so both pass. A tie is not a mistake; it is a question about what the report needs.\n\n```sql\nAND o.OrderDate = (\n    SELECT MAX(o2.OrderDate)\n    FROM dbo.Orders AS o2\n    WHERE o2.CustomerID = o.CustomerID\n)\n```"
+        },
+        {
+          "type": "callout",
+          "variant": "tableau",
+          "title": "Tableau: a FIXED LOD for the latest date",
+          "md": "`[Order Date] = {FIXED [Customer ID] : MAX([Order Date])}` as a filter keeps every order on each customer's latest day, ties included, just like this query. To get exactly one row per customer you need a tiebreaker, as in the second example below."
         }
       ]
     },
@@ -127,6 +182,10 @@
       "title": "Run a worked example",
       "minutes": 4,
       "blocks": [
+        {
+          "type": "text",
+          "md": "First, keep every order on each customer's latest date. LACOR has two orders that day, so both come back."
+        },
         {
           "type": "sql-example",
           "id": "ex-ties-by-date",
@@ -167,6 +226,10 @@
           ]
         },
         {
+          "type": "text",
+          "md": "Now ask for exactly one order per customer. Sort the inner query by date, then by OrderID so the winner never depends on luck, and match the chosen ID."
+        },
+        {
           "type": "sql-example",
           "id": "ex-one-per-customer",
           "caption": "One latest order per customer, with highest ID winning ties",
@@ -199,6 +262,18 @@
           },
           "tweaks": [
             "Change the OrderID sort inside TOP 1 to ascending. Which order changes?"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "Sorting only by the date",
+          "md": "If two orders share the latest date, `TOP 1` with only `ORDER BY o2.OrderDate DESC` picks between them in no promised order. SQL Server may give a different row on another day. Add a unique column such as `OrderID` as the last sort key.",
+          "sql": [
+            "SELECT TOP 1 OrderID",
+            "FROM dbo.Orders",
+            "WHERE CustomerID = 'LACOR'",
+            "ORDER BY OrderDate DESC;"
           ]
         },
         {
@@ -252,6 +327,145 @@
           "warmup": true
         },
         {
+          "type": "predict",
+          "id": "p-maxdate",
+          "ask": "choice",
+          "question": "What does the inner query return for LACOR's orders?",
+          "sql": [
+            "SELECT MAX(OrderDate) AS latest",
+            "FROM dbo.Orders",
+            "WHERE CustomerID = 'LACOR';"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "latest"
+          },
+          "choices": [
+            {
+              "text": "1998-03-24",
+              "value": "1998-03-24",
+              "correct": true
+            },
+            {
+              "text": "1998-04-09",
+              "value": "1998-04-09",
+              "correct": false,
+              "why": "That is ALFKI's latest date. The inner query only reads LACOR's orders."
+            },
+            {
+              "text": "1998-03-05",
+              "value": "1998-03-05",
+              "correct": false,
+              "why": "That is an earlier LACOR order. MAX returns the latest date."
+            }
+          ],
+          "explain": "LACOR's orders run from 29 January to 24 March 1998. MAX returns the last date.",
+          "concepts": [
+            "correlated",
+            "dates"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "fill",
+          "id": "f-max",
+          "prompt": "Show every order on each customer's latest date, for ANATR and ANTON. Fill in the aggregate.",
+          "scaffold": [
+            "SELECT o.CustomerID, o.OrderID, o.OrderDate",
+            "FROM dbo.Orders AS o",
+            "WHERE o.CustomerID IN ('ANATR', 'ANTON')",
+            "  AND o.OrderDate = (",
+            "      SELECT [[agg]](o2.OrderDate)",
+            "      FROM dbo.Orders AS o2",
+            "      WHERE o2.CustomerID = o.CustomerID",
+            "  )",
+            "ORDER BY o.CustomerID, o.OrderID;"
+          ],
+          "blanks": [
+            {
+              "name": "agg",
+              "answer": "MAX",
+              "placeholder": "function",
+              "size": "word",
+              "hint": "Which aggregate gives the latest date?"
+            }
+          ],
+          "solution": [
+            "SELECT o.CustomerID, o.OrderID, o.OrderDate",
+            "FROM dbo.Orders AS o",
+            "WHERE o.CustomerID IN ('ANATR', 'ANTON')",
+            "  AND o.OrderDate = (",
+            "      SELECT MAX(o2.OrderDate)",
+            "      FROM dbo.Orders AS o2",
+            "      WHERE o2.CustomerID = o.CustomerID",
+            "  )",
+            "ORDER BY o.CustomerID, o.OrderID;"
+          ],
+          "mustInclude": [
+            "MAX\\s*\\(\\s*o2\\.OrderDate"
+          ],
+          "expected": {
+            "rowCount": 2
+          },
+          "explain": "Each customer has one order on its latest date: ANATR on 4 March 1998, ANTON on 28 January 1998.",
+          "concepts": [
+            "correlated",
+            "dates"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
+          "id": "f-top",
+          "prompt": "Return one latest order per customer for BERGS and BONAP. The highest OrderID breaks ties. The blank is the whole sort.",
+          "scaffold": [
+            "SELECT o.CustomerID, o.OrderID, o.OrderDate",
+            "FROM dbo.Orders AS o",
+            "WHERE o.CustomerID IN ('BERGS', 'BONAP')",
+            "  AND o.OrderID = (",
+            "      SELECT TOP 1 o2.OrderID",
+            "      FROM dbo.Orders AS o2",
+            "      WHERE o2.CustomerID = o.CustomerID",
+            "      [[sort]]",
+            "  )",
+            "ORDER BY o.CustomerID;"
+          ],
+          "blanks": [
+            {
+              "name": "sort",
+              "answer": "ORDER BY o2.OrderDate DESC, o2.OrderID DESC",
+              "placeholder": "ORDER BY ...",
+              "size": "phrase",
+              "hint": "Latest date first, then the highest ID."
+            }
+          ],
+          "solution": [
+            "SELECT o.CustomerID, o.OrderID, o.OrderDate",
+            "FROM dbo.Orders AS o",
+            "WHERE o.CustomerID IN ('BERGS', 'BONAP')",
+            "  AND o.OrderID = (",
+            "      SELECT TOP 1 o2.OrderID",
+            "      FROM dbo.Orders AS o2",
+            "      WHERE o2.CustomerID = o.CustomerID",
+            "      ORDER BY o2.OrderDate DESC, o2.OrderID DESC",
+            "  )",
+            "ORDER BY o.CustomerID;"
+          ],
+          "mustInclude": [
+            "ORDER\\s+BY\\s+o2\\.OrderDate\\s+DESC\\s*,\\s*o2\\.OrderID"
+          ],
+          "expected": {
+            "rowCount": 2
+          },
+          "explain": "BERGS gives order 10924 and BONAP gives order 11076. The second sort key makes the pick repeatable.",
+          "concepts": [
+            "correlated",
+            "sort"
+          ],
+          "difficulty": 2
+        },
+        {
           "type": "write",
           "id": "w-latest",
           "prompt": "For customers ANTON, HANAR and LACOR, return CustomerID, OrderID and OrderDate for one latest order per customer. If orders share the latest date, choose the highest OrderID. Sort by CustomerID.",
@@ -300,6 +514,10 @@
       "title": "Practice from a blank editor",
       "minutes": 6,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Two exercises from a blank editor. Decide first whether the report wants every order on the latest date or exactly one."
+        },
         {
           "type": "practice-ref",
           "dataset": "northwind",

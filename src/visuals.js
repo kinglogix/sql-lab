@@ -629,7 +629,7 @@ V['case-bands'] = {
        bands: [{ when: 'Freight < 20', label: 'Light', lt: 20 }, { when: 'Freight < 50', label: 'Medium', lt: 50 }], elseLabel: 'Heavy' },
   b: function (S, P, m) {
     var vi = ci(P.columns, P.column, 1), li = vi === 0 ? 1 : 0, B = P.bands.slice(), order = P.mode === 'order';
-    B.push({ when: null, label: P.elseLabel, isElse: true });
+    B.push({ when: null, label: P.elseLabel, isElse: true, key: P.elseKey });
     function test(b, v) {
       if (b.isElse) return true;
       if (b.isNull) return v == null;
@@ -649,7 +649,7 @@ V['case-bands'] = {
     var cs = E('div', 'sqv-code sqv-case', null, S), wl = [];
     E('div', null, 'CASE', cs);
     B.forEach(function (b, i) {
-      var t = b.isElse ? '  ELSE ' + q(b.label) : '  WHEN ' + b.when + ' THEN ' + (order ? (b.key != null ? b.key : i + 1) : q(b.label));
+      var t = b.isElse ? '  ELSE ' + (order ? (b.key != null ? b.key : i + 1) : q(b.label)) : '  WHEN ' + b.when + ' THEN ' + (order ? (b.key != null ? b.key : i + 1) : q(b.label));
       var ln = E('div', 'sqv-wl', null, cs); ln.style.setProperty('--c', PC[i % PC.length]);
       E('i', 'sqv-dot', null, ln); E('span', null, t, ln); wl.push(ln);
     });
@@ -741,7 +741,7 @@ V['subq-feed'] = {
        innerSql: 'SELECT AVG(UnitPrice) FROM dbo.Products', value: 28.87, keyColumn: null, list: null, newColumn: 'avg_price' },
   b: function (S, P, m) {
     var cols = P.columns, vi = ci(cols, P.mode === 'in' ? P.keyColumn : P.column, 1), li = vi === 0 ? 1 : 0, isIn = P.mode === 'in', col = P.mode === 'column';
-    var R = rowsOf(P, ['label', 'value']).map(function (r) { return { l: r[li], v: r[vi] }; }), dd = decs(R.map(function (r) { return r.v; }).concat([P.value]));
+    var R = rowsOf(P, ['label', 'value']).map(function (r) { return { l: r[li], v: r[vi] }; }), dd = decs(R.map(function (r) { return r.v; }).concat(P.mode === 'in' ? [] : [P.value]));
     var w = E('div', 'sqv-sf', null, S);
     var inner = E('div', 'sqv-inner sqv-ink', null, w);
     E('div', 'sqv-tag', 'inner query · runs once', inner);
@@ -900,7 +900,8 @@ V['named-steps'] = {
       var st = o.st, uses = (st.uses || []).map(function (n) { return by[n]; }).filter(Boolean);
       var say = st.say || (st.name ? (i ? 'Next step, ' + st.name + ', is built from ' + (uses.length ? uses.map(function (u) { return u.st.name; }).join(' and ') : 'the tables') : 'Step 1: ' + st.name + ' is worked out and given a name')
         : 'The final SELECT reads ' + (uses.length ? uses.map(function (u) { return u.st.name; }).join(' and ') : 'the steps') + (uses.length > 1 ? ' like ordinary tables' : ' like an ordinary table'));
-      return [say + (st.rows ? ' (' + st.rows.length + ' row' + (st.rows.length === 1 ? '' : 's') + ')' : ''), function () {
+      return [say + (st.rows && st.count !== false ? ' (' + (st.count || st.rows.length) + ' row' + ((st.count || st.rows.length) === 1 ? '' : 's') + ')' : ''), function () {
+
         if (i) m.show(St[i - 1].arr, 0, 300, { opacity: 0 });
         uses.forEach(function (u) { m.show(u.used, 100, 300, { opacity: 0, transform: 'scale(.7)' }); m.cls(u.bx, 'sqv-src2', null, 100, 300); });
         m.show(o.bx, 150, 420);
@@ -1032,7 +1033,7 @@ var CSS = [
 '.sqv-nullc .sqv-n{color:$ac;font-style:italic}',
 '.sqv-hot>.sqv-chip,.sqv-chip.sqv-hot,.sqv-hot{--x:1}.sqv-hot .sqv-chip{background:color-mix(in srgb,var(--warn,#c79a3a) 18%,$card)}',
 '.sqv-ca{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--n),minmax(54px,max-content));gap:6px 10px;align-items:center;max-width:620px}',
-'.sqv-ca .sqv-fh{font-weight:600}.sqv-tot{border-top:2px solid $ac;padding-top:6px}.sqv-rhc.sqv-tot{font:600 12.5px/1.2 $mo;color:$fg}',
+'.sqv-ca .sqv-fh{font-weight:600;overflow-wrap:anywhere;line-height:1.15}.sqv-tot{border-top:2px solid $ac;padding-top:6px}.sqv-rhc.sqv-tot{font:600 12.5px/1.2 $mo;color:$fg}',
 '.sqv-sf{display:flex;flex-direction:column;gap:6px;max-width:580px}',
 '.sqv-inner{--sqv-bc:$ac;border-radius:14px;padding:22px 12px 10px;background:color-mix(in srgb,$ac 7%,transparent);margin-top:10px}',
 '.sqv-tag{z-index:3;position:absolute;left:12px;top:-11px;display:flex;gap:6px;align-items:center;padding:1px 9px;border-radius:999px;background:var(--c,$ac);color:$on;font:600 11.5px/1.6 $mo}',

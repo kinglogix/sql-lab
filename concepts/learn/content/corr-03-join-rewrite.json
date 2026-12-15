@@ -126,8 +126,72 @@
           "md": "A correlated comparison describes the benchmark from the perspective of each product. A grouped JOIN describes the same benchmark as a small table with one row per CategoryID. Both give every product in a category the same cutoff."
         },
         {
+          "type": "visual",
+          "id": "named-steps",
+          "caption": "Summarise each category once, then JOIN that small table back to the products.",
+          "alt": "Two boxes read top to bottom. The first is a derived table named b, built from the products grouped by CategoryID, showing three of the eight category benchmarks: category 1 average stock 46.58, category 3 29.69 and category 7 20. An arrow leads to the final SELECT box, which reads b like an ordinary table. Joined on CategoryID and filtered to stock above the benchmark, it shows two products: 28 with 26 units against 20, and 47 with 36 units against 29.69.",
+          "params": {
+            "keyword": "AS",
+            "steps": [
+              {
+                "name": "b",
+                "sql": "SELECT CategoryID, AVG(UnitsInStock) AS avg_stock FROM dbo.Products GROUP BY CategoryID",
+                "columns": [
+                  "CategoryID",
+                  "avg_stock"
+                ],
+                "rows": [
+                  [
+                    1,
+                    46.58
+                  ],
+                  [
+                    3,
+                    29.69
+                  ],
+                  [
+                    7,
+                    20
+                  ]
+                ],
+                "say": "Step 1: the products are grouped by CategoryID and each category's average is worked out once (three of the eight shown)"
+              },
+              {
+                "name": null,
+                "sql": "SELECT p.ProductID, p.UnitsInStock, b.avg_stock FROM dbo.Products AS p JOIN b ON b.CategoryID = p.CategoryID WHERE p.UnitsInStock > b.avg_stock",
+                "uses": [
+                  "b"
+                ],
+                "columns": [
+                  "ProductID",
+                  "UnitsInStock",
+                  "avg_stock"
+                ],
+                "rows": [
+                  [
+                    28,
+                    26,
+                    20
+                  ],
+                  [
+                    47,
+                    36,
+                    29.69
+                  ]
+                ]
+              }
+            ]
+          }
+        },
+        {
           "type": "text",
-          "md": "Start by grouping the products and averaging their stock by category. Join the averages back on CategoryID. Then compare each product’s stock with the average from its joined row. To preserve the result, use the same benchmark filters and keep the group key in both GROUP BY and the join condition."
+          "md": "Read it top to bottom. The grouped query runs **once** and gives one row per category. The JOIN then hands every product the benchmark from its own row of that table. The group key appears twice: in `GROUP BY CategoryID` and in the join condition `b.CategoryID = p.CategoryID`.\n\n```sql\nJOIN (\n    SELECT CategoryID, AVG(...) AS avg_stock\n    FROM dbo.Products\n    GROUP BY CategoryID\n) AS b ON b.CategoryID = p.CategoryID\n```"
+        },
+        {
+          "type": "callout",
+          "variant": "tableau",
+          "title": "Tableau: join to an aggregated source",
+          "md": "This is like building a small aggregated table of category averages and joining it to the products on Category. A `{FIXED [Category] : AVG(...)}` calculation gets the same result without a second source."
         }
       ]
     },
@@ -136,6 +200,46 @@
       "title": "Run a worked example",
       "minutes": 4,
       "blocks": [
+        {
+          "type": "text",
+          "md": "First look at the small table by itself. It has one row per category, and that is why each product gets exactly one match."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-benchmark-table",
+          "caption": "The benchmark table on its own: one row per category",
+          "sql": [
+            "SELECT CategoryID,",
+            "       ROUND(AVG(CAST(UnitsInStock AS decimal(10, 2))), 2) AS avg_stock",
+            "FROM dbo.Products",
+            "GROUP BY CategoryID",
+            "ORDER BY CategoryID;"
+          ],
+          "expected": {
+            "rowCount": 8,
+            "firstRows": [
+              [
+                1,
+                46.58
+              ],
+              [
+                2,
+                42.25
+              ],
+              [
+                3,
+                29.69
+              ]
+            ]
+          },
+          "tweaks": [
+            "Add `COUNT(*) AS products` to the SELECT to see how many products feed each average."
+          ]
+        },
+        {
+          "type": "text",
+          "md": "Now join it back and filter. The outer WHERE decides which products to report, and the grouped table decides the cutoff."
+        },
         {
           "type": "sql-example",
           "id": "ex-join-benchmark",
@@ -180,6 +284,27 @@
           "variant": "tip",
           "title": "Check coverage and duplicates",
           "md": "The benchmark result here has one row per category because it groups by CategoryID. This gives each product one match. If your benchmark filters can leave entire groups out and the report needs those products, use a LEFT JOIN and decide how to display the missing benchmark."
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "Grouping by too much",
+          "md": "If the derived table groups by CategoryID **and** SupplierID, there are several benchmark rows per category. Joining on CategoryID matches product 28 with every one of them, so it appears five times with five different averages. Group only by the key you join on.",
+          "sql": [
+            "SELECT p.ProductID, p.UnitsInStock, ROUND(b.avg_stock, 2) AS category_avg",
+            "FROM dbo.Products AS p",
+            "JOIN (",
+            "    SELECT CategoryID, SupplierID,",
+            "           AVG(CAST(UnitsInStock AS decimal(10, 2))) AS avg_stock",
+            "    FROM dbo.Products",
+            "    GROUP BY CategoryID, SupplierID",
+            ") AS b",
+            "    ON b.CategoryID = p.CategoryID",
+            "WHERE p.ProductID = 28;"
+          ],
+          "expected": {
+            "rowCount": 5
+          }
         },
         {
           "type": "callout",
@@ -238,6 +363,139 @@
           "warmup": true
         },
         {
+          "type": "predict",
+          "id": "p-rows",
+          "ask": "rowcount",
+          "question": "Each product matches one row of the benchmark table. How many rows come back?",
+          "sql": [
+            "SELECT p.ProductID, p.UnitsInStock, ROUND(b.avg_stock, 2) AS category_avg",
+            "FROM dbo.Products AS p",
+            "JOIN (",
+            "    SELECT CategoryID,",
+            "           AVG(CAST(UnitsInStock AS decimal(10, 2))) AS avg_stock",
+            "    FROM dbo.Products",
+            "    GROUP BY CategoryID",
+            ") AS b",
+            "    ON b.CategoryID = p.CategoryID",
+            "WHERE p.ProductID IN (24, 28, 47, 51);"
+          ],
+          "answer": 4,
+          "explain": "Four: one per product. With no comparison in the WHERE, every sampled product keeps its row and shows its benchmark.",
+          "concepts": [
+            "join",
+            "group-by"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "fill",
+          "id": "f-group",
+          "prompt": "Compare products 17 to 22 with the average stock of their own category. Fill in the grouping column.",
+          "scaffold": [
+            "SELECT p.ProductID, p.UnitsInStock, ROUND(b.avg_stock, 2) AS category_avg",
+            "FROM dbo.Products AS p",
+            "JOIN (",
+            "    SELECT CategoryID,",
+            "           AVG(CAST(UnitsInStock AS decimal(10, 2))) AS avg_stock",
+            "    FROM dbo.Products",
+            "    GROUP BY [[col]]",
+            ") AS b",
+            "    ON b.CategoryID = p.CategoryID",
+            "WHERE p.ProductID BETWEEN 17 AND 22",
+            "  AND p.UnitsInStock > b.avg_stock",
+            "ORDER BY p.ProductID;"
+          ],
+          "blanks": [
+            {
+              "name": "col",
+              "answer": "CategoryID",
+              "placeholder": "column",
+              "size": "word",
+              "hint": "Group by the same key the JOIN uses."
+            }
+          ],
+          "solution": [
+            "SELECT p.ProductID, p.UnitsInStock, ROUND(b.avg_stock, 2) AS category_avg",
+            "FROM dbo.Products AS p",
+            "JOIN (",
+            "    SELECT CategoryID,",
+            "           AVG(CAST(UnitsInStock AS decimal(10, 2))) AS avg_stock",
+            "    FROM dbo.Products",
+            "    GROUP BY CategoryID",
+            ") AS b",
+            "    ON b.CategoryID = p.CategoryID",
+            "WHERE p.ProductID BETWEEN 17 AND 22",
+            "  AND p.UnitsInStock > b.avg_stock",
+            "ORDER BY p.ProductID;"
+          ],
+          "mustInclude": [
+            "GROUP\\s+BY\\s+CategoryID"
+          ],
+          "expected": {
+            "rowCount": 2
+          },
+          "explain": "Products 20 and 22 beat their category averages of 29.69 and 44.",
+          "concepts": [
+            "join",
+            "group-by"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
+          "id": "f-on",
+          "prompt": "Same idea for products 1 to 4. This time the blank is the join condition.",
+          "scaffold": [
+            "SELECT p.ProductID, p.UnitsInStock, ROUND(b.avg_stock, 2) AS category_avg",
+            "FROM dbo.Products AS p",
+            "JOIN (",
+            "    SELECT CategoryID,",
+            "           AVG(CAST(UnitsInStock AS decimal(10, 2))) AS avg_stock",
+            "    FROM dbo.Products",
+            "    GROUP BY CategoryID",
+            ") AS b",
+            "    ON [[cond]]",
+            "WHERE p.ProductID IN (1, 2, 3, 4)",
+            "  AND p.UnitsInStock > b.avg_stock",
+            "ORDER BY p.ProductID;"
+          ],
+          "blanks": [
+            {
+              "name": "cond",
+              "answer": "b.CategoryID = p.CategoryID",
+              "placeholder": "condition",
+              "size": "phrase",
+              "hint": "Match each product to the benchmark row for its own category."
+            }
+          ],
+          "solution": [
+            "SELECT p.ProductID, p.UnitsInStock, ROUND(b.avg_stock, 2) AS category_avg",
+            "FROM dbo.Products AS p",
+            "JOIN (",
+            "    SELECT CategoryID,",
+            "           AVG(CAST(UnitsInStock AS decimal(10, 2))) AS avg_stock",
+            "    FROM dbo.Products",
+            "    GROUP BY CategoryID",
+            ") AS b",
+            "    ON b.CategoryID = p.CategoryID",
+            "WHERE p.ProductID IN (1, 2, 3, 4)",
+            "  AND p.UnitsInStock > b.avg_stock",
+            "ORDER BY p.ProductID;"
+          ],
+          "mustInclude": [
+            "ON\\s+b\\.CategoryID\\s*=\\s*p\\.CategoryID"
+          ],
+          "expected": {
+            "rowCount": 1
+          },
+          "explain": "Product 4 has 53 units against a Dairy Products average of 42.25.",
+          "concepts": [
+            "join"
+          ],
+          "difficulty": 2
+        },
+        {
           "type": "write",
           "id": "w-join-bands",
           "prompt": "From products 9 through 16, return ProductID, UnitsInStock and category_avg for products above their own category’s average stock. Use a grouped JOIN and every product in each benchmark. Round category_avg to two decimals for display and sort by ProductID.",
@@ -290,6 +548,10 @@
       "title": "Practice from a blank editor",
       "minutes": 6,
       "blocks": [
+        {
+          "type": "text",
+          "md": "Two exercises from a blank editor. Group by the join key and keep the benchmark filters where they were."
+        },
         {
           "type": "practice-ref",
           "dataset": "northwind",
