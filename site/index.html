@@ -5358,6 +5358,7 @@ function applyAI(){ document.querySelectorAll('.ai').forEach(b => b.hidden = !sa
 let aiState = 'connecting';
 // Connect to Claude: wait up to 30 s for the viewer, retry a few times if it answers "not available".
 function connectAI(manual){
+  if (STANDALONE) { sample = null; aiState = 'unavailable'; return; }
   aiState = 'connecting'; if (!$('#tutor').hidden) renderTutor();
   let waited = 0, attempts = 0;
   const finish = s => { sample = s || null; aiState = sample ? 'ready' : 'unavailable'; applyAI(); };
@@ -5454,6 +5455,8 @@ function scopeTables(text){
 function aliasMap(text){ const map = {}; for (const f of scopeTables(text)) { map[f.table.toLowerCase()] = f; if (f.alias) map[f.alias.toLowerCase()] = f; } return map; }
 /* Who Sky greets. The Claude build defaults to its owner; the standalone app build (src/build_app.py) starts empty and asks. */
 const DEFAULT_NAME = 'Kennis', OWNER_PROFILE = true;
+/* The standalone app (src/build_app.py) has no Claude to talk to yet: the tutor is hidden there until it has its own server. */
+const STANDALONE = false;
 const userName = () => String(store.get('userName', DEFAULT_NAME) || '').trim().slice(0, 30);
 const learnerLine = () => OWNER_PROFILE && userName() === DEFAULT_NAME
   ? 'The learner is Kennis, a credit-risk reporting VP who knows Tableau very well and is learning SQL (SQL Server / T-SQL in SSMS).'
@@ -5737,7 +5740,7 @@ function renderHome(){
   const tool = (icon, title, sub, fn, id) => { const b = el('button',{class:'htool',id,onclick:fn}); b.innerHTML = ICON[icon]; b.append(el('span',{}, title, el('small',{text:sub}))); return b; };
   tl.append(tool('notes','Notes', l ? `${l.title} · SQL Server habits` : 'Lesson notes and SQL Server habits', () => { go('practice'); openDrawer('notes'); }, 'hNotes'));
   tl.append(tool('tables','Tables', `${TABLES().length} tables in ${dsShort()}`, () => { go('practice'); openDrawer('tables'); }, 'hTables'));
-  tl.append(tool('tutor','Ask the tutor', sample ? 'Explanations, nudges and new practice questions' : 'Connecting to Claude…', () => openTutor(), 'hTutor'));
+  if (!STANDALONE) tl.append(tool('tutor','Ask the tutor', sample ? 'Explanations, nudges and new practice questions' : 'Connecting to Claude…', () => openTutor(), 'hTutor'));
   tools.append(tl); side.append(tools);
   grid.append(side);
 }
@@ -6342,6 +6345,7 @@ function wire(){
   $('#brandBtn').onclick = () => go('home');
   window.addEventListener('hashchange', routeFromHash);
   $('#dclose').onclick = closeDrawer; $('#scrim').onclick = () => { closeDrawer(); closeOverlays(); };
+  if (STANDALONE) { $('#tutorBtn').hidden = true; const bt = document.querySelector('#bnav [data-b="tutor"]'); if (bt) bt.hidden = true; }
   $('#tutorBtn').onclick = () => $('#tutor').hidden ? openTutor() : closeTutor(); $('#tclose').onclick = () => { closeTutor(); if (phone()) setBnav('practice'); };
   const app = $('#app'); const rw = store.get('railw', 270), dw = store.get('dwidth', 380);
   app.style.setProperty('--railset', rw + 'px'); app.style.setProperty('--dwidth', dw + 'px');

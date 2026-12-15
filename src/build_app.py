@@ -87,6 +87,8 @@ html = re.sub(r'^<meta charset="utf-8">\n<meta name="viewport"[^>]*>\n', '', htm
 # shareable: nobody's name or job baked in; the app asks on first open
 assert "const DEFAULT_NAME = 'Kennis', OWNER_PROFILE = true;" in html
 html = html.replace("const DEFAULT_NAME = 'Kennis', OWNER_PROFILE = true;", "const DEFAULT_NAME = '', OWNER_PROFILE = false;")
+assert 'const STANDALONE = false;' in html
+html = html.replace('const STANDALONE = false;', 'const STANDALONE = true;')
 html = re.sub(r"'The learner is Kennis, [^']*'", "''", html)
 assert 'Kennis' not in html, 'personal details left in the shareable app'
 html = head + html
