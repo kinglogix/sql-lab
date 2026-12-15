@@ -632,7 +632,7 @@ function learnWu(id){
   const T = renderTask(c.block, {onResult:(ok) => {
     row.textContent = ''; const last = wu.i + 1 >= wu.ids.length;
     if (ok) { const r = wuPass(); row.append(el('span',{class:'wok',text:`✓ Recalled. It comes back ${r ? niceDay(r.nextDue) : 'later'}.`})); }
-    row.append(el('button',{class:'btn primary',id:'lwuNext',text: last ? 'Finish warm-up' : 'Next warm-up →',onclick:() => wuNext(ok ? undefined : 'skip')}));
+    row.append(el('button',{class:'btn primary',id:'lwuNext',text: wuLabel(last),onclick:() => wuNext(ok ? undefined : 'skip')}));
   }});
   row.append(el('button',{class:'btn primary',id:'lwuCheck',text:'Check',onclick:() => T.check()}));
   box.append(T.el, row); setStatus('', '');

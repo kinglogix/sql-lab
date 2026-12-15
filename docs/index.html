@@ -957,10 +957,24 @@ main.wu .pager{visibility:hidden}
 .htop{display:flex;align-items:center;gap:22px;margin-bottom:18px}
 .htop .hhead{margin:0;flex:0 1 auto;min-width:0}
 .hdate{color:var(--muted);font-size:14px;margin:2px 0 0}
-.hgrid{grid-template-areas:"today side" "less side"}
+.hgrid{grid-template-areas:"qs side" "today side" "less side"}
 .hcard.today{grid-area:today;display:flex;flex-direction:column;gap:10px}
 .hcard.less{grid-area:less}
 .hside{grid-area:side}
+.hcard.qs5{grid-area:qs;padding:14px 18px;background:var(--panel)}
+.qsrow{display:flex;align-items:center;gap:14px}
+.qsico{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink,var(--text));background:var(--card)}
+.qsico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qstxt{flex:1 1 0;min-width:0}
+.qstitle{font-family:var(--round,inherit);font-size:19px;font-weight:600;margin:0 0 2px;color:var(--text);letter-spacing:0}
+.qsrow .tsub{margin:0}
+.qsrow .btn.primary{flex:none;padding:10px 16px;font-size:15px}
+.qsdone{text-align:center}
+.qsdone .qssky{position:relative;height:74px;width:100%;margin:0 0 6px}
+.qsdone .spot{position:absolute;left:50%;bottom:4px;width:0;height:70px}
+.qsdone .spot .skyprop{position:absolute;left:-81px;bottom:-5px}
+.qsdone .qactions{justify-content:center;flex-wrap:wrap}
+
 .hcard.today>h2 .r{color:var(--muted)}
 .tlead{font-size:18px;font-weight:500;line-height:1.35;margin:0}
 .tlead.tprompt{font-size:16px;line-height:1.45}
@@ -973,7 +987,7 @@ main.wu .pager{visibility:hidden}
 .tfoot{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-top:10px;border-top:1px dashed var(--line);margin-top:2px}
 .tfoot .cprog{flex:1 1 220px}
 .tfoot .hsub{flex:1 1 220px}
-@media (max-width:900px){ .hgrid{grid-template-areas:"today" "less" "side"} }
+@media (max-width:900px){ .hgrid{grid-template-areas:"qs" "today" "less" "side"} }
 @media (max-width:760px){
   .htop{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:14px}
   .htop .hroom{order:-1}
@@ -981,6 +995,9 @@ main.wu .pager{visibility:hidden}
   #home{padding-top:14px}
   .tlead{font-size:17px}
   .tact .btn.primary{width:100%;text-align:center;padding:12px 16px}
+  .qsrow{flex-wrap:wrap;gap:12px}
+  .qsrow .btn.primary{flex:1 1 100%;padding:13px 16px;min-height:48px}
+  .qsico{width:34px;height:34px}.qsico svg{width:22px;height:22px}
   #streak .wk{display:none}
   .rmeta .rexp{display:block;margin:2px 0 0;padding:0;border:0}
 }
@@ -4836,7 +4853,10 @@ function dueList(){
     .map(([id]) => id);
 }
 function nextDueDay(){ const t = today(); const f = Object.entries(review).filter(([id, r]) => r.nextDue > t && wuItem(id)).map(([, r]) => r.nextDue).sort(); return f[0] || null; }
-let wu = null;   // active warm-up: {ids, i, res:[]}  res: 'pass'|'skip'|undefined
+let wu = null;   // active warm-up: {ids, i, res:[]}  res: 'pass'|'skip'|undefined. A quick session ("I have 5 minutes") is a warm-up with wu.qs = {kinds:[], t0}
+const wuKind = () => wu && wu.qs ? wu.qs.kinds[wu.i] : 'review';   // 'review' (due, from memory) | 'recall' (solved before, from memory, schedule untouched) | 'new' (normal question)
+const wuBlank = () => !!wu && wuKind() !== 'new';                   // blank editor, solution locked until Check, nothing saved as a draft
+const wuLabel = last => wu && wu.qs ? (last ? 'Finish' : 'Next →') : (last ? 'Finish warm-up' : 'Next warm-up →');
 function startWarmup(){
   const ids = dueList().slice(0, 5); if (!ids.length) { renderHome(); return; }
   beginWarmup(ids);
@@ -4845,20 +4865,22 @@ function beginWarmup(ids){
   wu = {ids, i:0, res:[], peek:[], checked:[]}; go('practice'); openWu();
   if (phone()) requestAnimationFrame(() => { $('#main').scrollTop = 0; });
 }
-function openWu(){ const id = wu.ids[wu.i]; if (lcard(id)) { learnWu(id); } else { learnWuHide(); openEx(id, {wu:true}); } renderWuStrip(); }
+function openWu(){ const id = wu.ids[wu.i]; if (lcard(id)) { learnWu(id); } else { learnWuHide(); openEx(id, {wu:true, blank: wuBlank()}); } renderWuStrip(); }
 function renderWuStrip(){
   const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu;
-  const ce = exById(curId); $('#similarBtn').hidden = !sample || !!wu || !ce || isConcept(ce); syncSolLock(); const wasAttend = skyS.mode === 'attend'; skySync(); if (wu && !wasAttend && skyS.mode === 'attend') skyBubble(skyLine('wu')); if (!wu) return; s.textContent = '';
+  const ce = exById(curId); $('#similarBtn').hidden = !sample || !!wu || !ce || isConcept(ce); syncSolLock(); const wasAttend = skyS.mode === 'attend'; skySync(); if (wu && !wasAttend && skyS.mode === 'attend') skyBubble(skyLine(wu.qs ? 'qs' : 'wu')); if (!wu) return; s.textContent = '';
   const dots = el('span',{class:'wdots','aria-hidden':'true'}); wu.ids.forEach((id, i) => dots.append(el('i',{class: wu.res[i] || (i===wu.i ? 'cur' : '')})));
-  s.append(el('span',{}, el('b',{text:`Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub wsub',text:' · from memory'})), dots,
-    el('button',{class:'btn',text:'Skip',onclick:()=>wuNext('skip')}), el('button',{class:'btn ghost',text:'Exit',onclick:()=>endWarmup(true)}));
+  const q = !!wu.qs, k = wuKind();
+  s.append(el('span',{}, el('b',{id: q ? 'qsPos' : null,text: q ? `${wu.i+1} of ${wu.ids.length}` : `Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub wsub',text: q ? (k === 'new' ? ' · a new one' : ' · from memory') : ' · from memory'})), dots,
+    el('button',{class:'btn',id:'wuSkip',text:'Skip',onclick:()=>wuNext('skip')}), el('button',{class:'btn ghost',id:'wuExit',text: q ? 'Stop' : 'Exit',onclick:()=>endWarmup(true)}));
 }
-function wuPass(){ if (!wu) return null; const id = wu.ids[wu.i]; if (wu.res[wu.i] === 'pass') return review[id]; wu.res[wu.i] = 'pass'; const r = recordReview(id); renderWuStrip(); return r; }
+function wuPass(){ if (!wu) return null; const id = wu.ids[wu.i]; if (wu.res[wu.i] === 'pass') return review[id]; wu.res[wu.i] = 'pass'; const k = wuKind(); const r = k === 'review' ? recordReview(id) : review[id]; renderWuStrip(); return r; }
 function wuNext(why){ if (!wu) return; if (!wu.res[wu.i]) wu.res[wu.i] = why || 'skip'; if (wu.i + 1 < wu.ids.length) { wu.i++; openWu(); } else endWarmup(); }
 function endWarmupQuiet(){ wu = null; learnWuHide(); renderWuStrip(); }
 function endWarmup(early){
   const w = wu; wu = null; learnWuHide(); renderWuStrip(); if (!w) return;
   const e = exById(curId); if (e) { setSQL(drafts[e.id] != null ? drafts[e.id] : starter(e)); updateDoneBtn(e); }
+  if (w.qs) return endQuick(w, early);
   const passed = w.res.filter(x => x==='pass').length, seen = w.res.filter(Boolean).length;
   const m = $('#modal'); m.textContent = ''; m.hidden = false;
   const sh = el('div',{class:'sheet',role:'dialog','aria-label':'Warm-up summary'});
@@ -4876,6 +4898,68 @@ function endWarmup(early){
   sh.append(row); m.append(sh); m.onclick = ev => { if (ev.target === m) m.hidden = true; };
   renderHome();
   requestAnimationFrame(() => roamSummary(sh, passed));
+}
+
+/* ---------- "I have 5 minutes": one tap, three short things from the learner's real state ---------- */
+const QS_DONE = ['Nice little session. I\'m proud of you.', 'That was a good five minutes. Tea?', 'Small steps add up. Well done.', 'Cosy and done. See you next time.'];
+const QS_STOP = ['That\'s okay. Everything keeps until you\'re back.', 'Stopping is allowed. I\'ll be here.'];
+function quickPlan(){
+  const all = allExercises(), used = new Set(), items = [], due = dueList();
+  const ok = id => { const e = exById(id); return !!e && !isConcept(e) && !used.has(id); };
+  const add = (id, k) => { used.add(id); items.push({id, k}); };
+  const recent = () => all.filter(e => ok(e.id) && progress[e.id] === 'done').sort((x, y) => { const rx = review[x.id] || {}, ry = review[y.id] || {}; return (ry.lastReview || ry.solvedAt || '').localeCompare(rx.lastReview || rx.solvedAt || ''); })[0];
+  const cur = exById(curId), ci = cur ? all.indexOf(cur) : 0;
+  const order = cur ? all.filter(x => x.lesson === cur.lesson).concat(all.slice(ci), all.slice(0, ci)) : all;
+  const nextNew = () => order.find(e => ok(e.id) && progress[e.id] !== 'done');
+  // (a) a review that is due, else a recent solve to rewrite from memory
+  const a = due.find(ok); if (a) add(a, 'review'); else { const r = recent(); if (r) add(r.id, 'recall'); }
+  // (b) the next new question on their path
+  const b = nextNew(); if (b) add(b.id, 'new');
+  // (c) a due lesson card, else another due review, else another new question, else another recent solve
+  const c = due.find(id => !used.has(id) && lcard(id)); if (c) add(c, 'review');
+  else { const d = due.find(ok); if (d) add(d, 'review'); else { const n = nextNew(); if (n) add(n.id, 'new'); else { const r = recent(); if (r) add(r.id, 'recall'); } } }
+  return items;
+}
+function startQuick(){
+  const items = quickPlan(); if (!items.length) { renderHome(); return; }
+  closeModalQuiet();
+  wu = {ids: items.map(x => x.id), i:0, res:[], peek:[], checked:[], qs:{kinds: items.map(x => x.k), t0: Date.now()}}; go('practice'); openWu();
+  if (phone()) requestAnimationFrame(() => { $('#main').scrollTop = 0; });
+}
+function closeModalQuiet(){ const m = $('#modal'); if (qsSky) { try { qsSky.destroy(); } catch (x) {} qsSky = null; } m.hidden = true; }
+let qsSky = null;
+function qsCardText(items){
+  const lab = {review:'a rewrite from memory', recall:'a rewrite from memory', new:'a new question'}; let seen = {};
+  const parts = items.map(x => { const t = lcard(x.id) ? 'a quick recall' : lab[x.k]; const n = (seen[t] = (seen[t] || 0) + 1); return n > 1 ? 'another ' + t.replace(/^a /, '') : t; });
+  const s = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]; return s.charAt(0).toUpperCase() + s.slice(1) + '.';
+}
+function qsHomeCard(){
+  const sec = el('section',{class:'hcard qs5','aria-label':'I have 5 minutes',id:'qs5'});
+  const ico = el('span',{class:'qsico','aria-hidden':'true'}); ico.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.4l2.8 1.8M9.5 3.5h5"/></svg>';
+  if (wu && wu.qs) {
+    sec.append(el('div',{class:'qsrow'}, ico, el('div',{class:'qstxt'}, el('h2',{class:'qstitle',text:'Your 5 minutes'}), el('p',{class:'tsub',text:`${wu.res.filter(x => x === 'pass').length} done so far, ${wu.ids.length} in this set.`})),
+      el('button',{class:'btn primary',id:'qsBtn',text:`Resume (${wu.i+1} of ${wu.ids.length})`,onclick:() => go('practice')})));
+    return sec;
+  }
+  const items = quickPlan(); if (!items.length) return null;
+  sec.append(el('div',{class:'qsrow'}, ico, el('div',{class:'qstxt'}, el('h2',{class:'qstitle',text:'I have 5 minutes'}), el('p',{class:'tsub',id:'qsSub',text: qsCardText(items) + ' Sky picks, you write.'})),
+    el('button',{class:'btn primary',id:'qsBtn',text:`Start · ${items.length} short thing${items.length > 1 ? 's' : ''}`,onclick:startQuick})));
+  return sec;
+}
+function endQuick(w, early){
+  const done = w.res.filter(x => x === 'pass').length, mins = Math.max(1, Math.round((Date.now() - w.qs.t0) / 60000));
+  const m = $('#modal'); m.textContent = ''; m.hidden = false;
+  const sh = el('div',{class:'sheet qsdone',role:'dialog','aria-label':'Session done'});
+  const box = el('div',{class:'qssky','aria-hidden':'true'}), spot = el('div',{class:'spot'}); box.append(spot); sh.append(box);
+  if (window.Sky) spot.innerHTML = Sky.prop('rug', .54);
+  const line = a => a[Math.floor(Math.random() * a.length)];
+  sh.append(el('h2',{id:'qsDoneTitle',text: done ? `${done} done in ${mins} min` : 'Stopped for now'}), el('p',{id:'qsDoneLine',text: done ? line(QS_DONE) : line(QS_STOP)}));
+  const row = el('div',{class:'qactions'});
+  if (quickPlan().length) row.append(el('button',{class:'btn primary',id:'qsAgain',text:'Another 5 minutes',onclick:startQuick}));
+  row.append(el('button',{class: quickPlan().length ? 'btn' : 'btn primary',id:'qsHome',text:'Back home',onclick:() => { closeModalQuiet(); go('home'); }}));
+  sh.append(row); m.append(sh); m.onclick = ev => { if (ev.target === m) closeModalQuiet(); };
+  if (window.createSky && skyShow()) { try { qsSky = seasonsDress(createSky(spot, {coat:'red', size:64, style:'cel', x:0})); qsSky.el.dataset.qs = '1'; setTimeout(() => { if (qsSky) { qsSky.jump(); if (done && !skyRM()) qsSky.celebrate(1800); } }, 250); } catch (x) {} }
+  renderHome();
 }
 
 /* ---------- markdown-lite for notes and tutor ---------- */
@@ -4978,7 +5062,7 @@ function openEx(id, opts={}){
   $('#reveals').textContent=''; $('#hintBtn').hidden = !e.hint; $('#noHint').hidden = !!e.hint; $('#checkHintBtn').hidden = !e.check;
   $('#similarBtn').hidden = !sample || !!wu || isConcept(e);
   const sib = allExercises().filter(x => x.lesson === e.lesson); $('#qpos').textContent = `${sib.indexOf(e)+1} of ${sib.length}`;
-  setSQL(opts.wu ? '' : (drafts[e.id] != null ? drafts[e.id] : starter(e)));
+  setSQL(opts.blank ? '' : (drafts[e.id] != null ? drafts[e.id] : starter(e)));
   setStatus('', ''); runMeta=''; syncSolLock(); setPane('yours'); renderRail(); skyBubbleHide();
   if (dtab==='notes') renderDrawer();
   if (dtab==='tables') renderDrawer();
@@ -4986,18 +5070,18 @@ function openEx(id, opts={}){
 }
 function reveal(kind, html){ const r = el('div',{class:'reveal '+kind}); r.innerHTML = html; $('#reveals').append(r); }
 function updateDoneBtn(e){ const b = $('#doneBtn');
-  if (wu) { b.hidden = !isConcept(e); const ok = wu.res[wu.i]==='pass'; b.classList.toggle('isdone', ok); b.textContent = ok ? '✓ Recalled' : 'Mark complete'; b.title = 'Counts as recalled for this warm-up'; return; }
+  if (wuBlank()) { b.hidden = !isConcept(e); const ok = wu.res[wu.i]==='pass'; b.classList.toggle('isdone', ok); b.textContent = ok ? '✓ Recalled' : 'Mark complete'; b.title = 'Counts as recalled for this warm-up'; return; }
   const d = progress[e.id]==='done'; b.hidden = !isConcept(e) && !d; b.classList.toggle('isdone', d); b.textContent = d ? '✓ Completed' : 'Mark complete'; b.title = d ? 'Click to mark as not complete' : 'Concept question: mark it complete when you\'ve worked it out'; }
 function toggleDone(){ const e = exById(curId);
-  if (wu) { const r = wuPass(); progress[e.id] = 'done'; dset('progress', progress); updateDoneBtn(e); renderRail(); wuStatus(r); skyReact('done'); return; }
+  if (wuBlank()) { const r = wuPass(); progress[e.id] = 'done'; dset('progress', progress); updateDoneBtn(e); renderRail(); wuStatus(r); skyReact('done'); return; }
   if (progress[e.id]==='done') { progress[e.id] = 'tried'; setStatus('', ''); } else { progress[e.id] = 'done'; recordSolve(e.id); setStatus('pass', '✓ Marked complete.', true); skyReact('done'); } dset('progress', progress); updateDoneBtn(e); renderRail(); }
 function setStatus(kind, text, next){ const s=$('#status'); s.className='status'+(kind?' show '+kind:''); s.textContent=''; s.append(el('span',{text}));
   if (kind && phone()) requestAnimationFrame(() => s.scrollIntoView({block:'nearest'}));
   if (typeof next === 'function') s.append(el('button',{class:'btn primary nextq',text: next.label,onclick:next}));
   else if (next) s.append(el('button',{class:'btn primary nextq',text:'Next question →',onclick:()=>$('#nextBtn').click()})); }
 function wuStatus(r, extra){
-  const last = wu.i + 1 >= wu.ids.length; const fn = () => wuNext(); fn.label = last ? 'Finish warm-up' : 'Next warm-up →';
-  setStatus('pass', `✓ ${extra || 'Recalled.'} It comes back ${r ? niceDay(r.nextDue) : 'later'}.`, fn);
+  const last = wu.i + 1 >= wu.ids.length; const fn = () => wuNext(); fn.label = wuLabel(last);
+  setStatus('pass', `✓ ${extra || 'Recalled.'}` + (wuKind() === 'review' ? ` It comes back ${r ? niceDay(r.nextDue) : 'later'}.` : ''), fn);
 }
 let runMeta = '', lastRunSel = false;
 
@@ -5015,7 +5099,7 @@ function gridEl(res, max=300, opts={}){
 /* Solution tab: locked until the learner has pressed Check on this question (or solved it, or chose to peek). */
 function solUnlocked(e){
   if (!e || isConcept(e)) return true;
-  if (wu) return !!(wu.checked[wu.i] || wu.peek[wu.i]);
+  if (wuBlank()) return !!(wu.checked[wu.i] || wu.peek[wu.i]);
   return !!(checked[e.id] || peeks[e.id] || progress[e.id]==='done');
 }
 function syncSolLock(){ const t = $('#solTab'), lk = !solUnlocked(exById(curId)); t.classList.toggle('locked', lk); t.setAttribute('aria-label', lk ? 'Solution (locked until you press Check)' : 'Solution'); t.title = lk ? 'Unlocks after your first Check' : ''; }
@@ -5073,7 +5157,7 @@ function setPane(p){
 }
 
 /* ---------- run / check ---------- */
-function saveDraft(){ if (wu) return; drafts[curId] = getSQL(); dset('drafts', drafts); }
+function saveDraft(){ if (wuBlank()) return; drafts[curId] = getSQL(); dset('drafts', drafts); }
 function hintFor(msg){
   const m = msg.toLowerCase();
   if (m.includes('no such column')) return '\nTip: check the column name and the alias in front of it. Columns with spaces need [brackets].';
@@ -5110,7 +5194,8 @@ function checkSQL(){
   let bestX = null;
   for (const x of exps) { const c = NWEngine.compare(r, x); if (c.pass) { best = c; bestX = x; break; } if (!best) { best = c; bestX = x; } }
   if (best && best.pass) { progress[e.id] = 'done';
-    if (wu) { const r = wuPass(); wuStatus(r, 'Correct from memory.'); }
+    if (wuBlank()) { const r = wuPass(); wuStatus(r, 'Correct from memory.'); }
+    else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + best.why, fn); }
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     skyReact('pass'); }
   else { if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' See What\'s different below, or open Expected output.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
@@ -5747,7 +5832,7 @@ function renderHome(){
   const e = exById(curId) || exById(defaultEx()); const l = e && lessonOf(e);
   const due = dueList(), set = due.slice(0, 5), inRot = Object.keys(review).filter(id => wuItem(id)).length, nd = nextDueDay();
   const ln = dsId === LDS ? learnNext() : null;
-  const state = wu ? 'resume' : set.length ? 'due' : ln ? 'learn' : 'continue';
+  const state = wu && !wu.qs ? 'resume' : set.length ? 'due' : ln ? 'learn' : 'continue';
   const td = el('section',{class:'hcard today','aria-label':'Today','data-state':state});
   const ps = practiceStats();
   td.append(el('h2',{}, 'Today', ps.week ? el('span',{class:'r',id:'streak'}, ps.streak >= 2 ? `${ps.streak}-day streak` : '', el('span',{class: ps.streak >= 2 ? 'wk' : '',text: (ps.streak >= 2 ? ' · ' : '') + `practiced ${ps.week} of the last 7 days`})) : null));
@@ -5774,6 +5859,7 @@ function renderHome(){
       : 'New here? Solve a question and it returns in 2 days to rewrite from memory.') : inRot ? `${inRot} question${inRot>1?'s':''} come back on a schedule so they stick.` : '';
   if (state !== 'learn') td.append(el('div',{class:'tfoot'}, el('div',{class:'cprog'}, bar(pct), el('span',{id:'solvedTxt'}, el('b',{text:String(solved)}), ` of ${all.length} solved`)),
     note ? el('p',{class:'hsub',id: state === 'continue' ? 'wuNone' : 'wuNote',text:note}) : null));
+  const qc = qsHomeCard(); if (qc) grid.append(qc);
   grid.append(td);
   // ---- Your path (replaces the long Lessons list; the full list stays in Practice and on the Path) ----
   grid.append(pathCard());
@@ -5820,6 +5906,7 @@ const SKY_LINES = {
   done: ['Ticked off!', 'One more down.', 'Nice and steady.'],
   err: ['Hmm, check the line it mentions?', 'Errors are just clues. Peek at the message?', 'Close! The message usually points the way.', 'Little slip somewhere. Happens to everyone.'],
   wake: ['*yawn* Back to it?', 'Oh! I\'m up, I\'m up.', '*stretch* Ready when you are.'],
+  qs: ['Five minutes is plenty. I\'ll sit right here.', 'Just three small things. No rush.'],
   wu: ['Warm-up time! I\'ll sit right here.', 'From memory? I believe in you.'],
   aww: ['We\'ll get it!', 'Try again?', 'So close, maybe?', 'Peek at Expected?'],
   help: ['Want a hint?', 'Want a hint? No shame in it.', 'Peek at Expected output together?']
@@ -6385,7 +6472,7 @@ window.__sqlLabSky = { get zone(){ return skyS.zone; }, get spots(){ return skyS
 function wire(){
   $('#runBtn').onclick = () => runSQL(); $('#checkBtn').onclick = () => checkSQL();
   $('#fmtBtn').onclick = () => formatSQL();
-  $('#resetBtn').onclick = () => { const e = exById(curId); setSQL(wu ? '' : starter(e)); saveDraft(); };
+  $('#resetBtn').onclick = () => { const e = exById(curId); setSQL(wuBlank() ? '' : starter(e)); saveDraft(); };
   $('#hintBtn').onclick = () => { const e = exById(curId); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };
   $('#checkHintBtn').onclick = () => { const e = exById(curId); reveal('check', '<strong>Sanity check.</strong> ' + esc(e.check)); };
   $('#similarBtn').onclick = (ev) => generate({base: exById(curId), level:'easier', count:1, button: ev.currentTarget});
@@ -7079,7 +7166,7 @@ function learnWu(id){
   const T = renderTask(c.block, {onResult:(ok) => {
     row.textContent = ''; const last = wu.i + 1 >= wu.ids.length;
     if (ok) { const r = wuPass(); row.append(el('span',{class:'wok',text:`✓ Recalled. It comes back ${r ? niceDay(r.nextDue) : 'later'}.`})); }
-    row.append(el('button',{class:'btn primary',id:'lwuNext',text: last ? 'Finish warm-up' : 'Next warm-up →',onclick:() => wuNext(ok ? undefined : 'skip')}));
+    row.append(el('button',{class:'btn primary',id:'lwuNext',text: wuLabel(last),onclick:() => wuNext(ok ? undefined : 'skip')}));
   }});
   row.append(el('button',{class:'btn primary',id:'lwuCheck',text:'Check',onclick:() => T.check()}));
   box.append(T.el, row); setStatus('', '');
