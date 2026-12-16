@@ -1822,11 +1822,11 @@ function openSettings(){
   sd.append(sg);
   // 1d. Where you're starting (level + the placement check)
   const lv = sec('setLevel', "Where you're starting", 'Sky uses this to pick your first stop. Changing it never erases progress.');
-  const lg = el('div',{class:'setgrid'});
+  const lg = el('div',{class:'setgrid',style:'grid-template-columns:minmax(0,1fr)'});
   lg.append(el('span',{class:'lbl'}, 'Your level', el('small',{text:'Which sounds most like you?'})), segOf('Your level', 'level', null, [['new','New'],['some','Used before'],['regular','Regularly']]));
   const pr = store.get('placement', null);
   lg.append(el('span',{class:'lbl'}, 'Placement check', el('small',{id:'setPlaceNote',text: pr && pr.start ? `Last time you started at ${plTitle(pr.start)}.` : 'A few quick cards, no typing, find your first stop.'})),
-    el('button',{class:'btn',id:'redoPlacement',type:'button',text:'Redo placement check',onclick:() => { m.hidden = true; const l = store.get('level', null); placementStart(l === 'regular' ? 'regular' : 'some'); }}));
+    el('button',{class:'btn',id:'redoPlacement',type:'button',style:'justify-self:start',text:'Redo placement check',onclick:() => { m.hidden = true; const l = store.get('level', null); placementStart(l === 'regular' ? 'regular' : 'some'); }}));
   lv.append(lg);
   // 2. Your courses
   const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
