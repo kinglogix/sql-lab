@@ -199,12 +199,12 @@ async def main():
             if w < 720:
                 await pg.click('#pickStart'); await pg.wait_for_selector('#setCourses')
                 check(await pg.is_visible('#setCourses select') , 'first open: the link opens Settings at Your courses')
-                await pg.select_option('#setCourses select >> nth=1', 'done'); await pg.click('#setClose'); await pg.wait_for_timeout(300)
+                await pg.select_option('#setCourses select >> nth=0', 'done'); await pg.select_option('#setCourses select >> nth=1', 'done'); await pg.click('#setClose'); await pg.wait_for_timeout(300)
                 check(await pg.locator('#homeFirst').count() == 0 and await pg.locator('#home .upnext').count() == 1, 'first open: picking a course ends the intro')
-                check(await txt(pg, '#upTitle') == 'Practice: Joins', f'first open: Up next follows the picked course ({await txt(pg, "#upTitle")})')
+                check(await txt(pg, '#upTitle') == 'Lesson 1: ' + TOP['joins']['lessonMeta'][0]['title'], f'first open: Up next follows the picked course ({await txt(pg, "#upTitle")})')
             else:
-                await pg.click('#startHere'); await pg.wait_for_selector('#main .qcard')
-                check(await pg.evaluate('location.hash') == '#practice', 'first open: Start opens the first step')
+                await pg.click('#startHere'); await pg.wait_for_selector('#learnv .stepper li')
+                check(await pg.evaluate('location.hash') == '#learn-fq-01-what-is-a-table', 'first open: Start opens the first step (lesson 1)')
             check(not errs, f'first open {w}: no page errors {errs}')
             await ctx.close()
         # the site (Claude artifact) build keeps the owner's own starting courses
