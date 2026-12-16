@@ -74,5 +74,12 @@ for topic in index['topics']:
         ids = [e['id'] for e in q['exercises']]; assert len(ids) == len(set(ids)), 'duplicate exercise ids'
         qf.write_text(json.dumps(q, indent=1, ensure_ascii=False))
         print('merged', len(bank['exercises']), 'exercises into', qf.relative_to(root))
+# Placement check ("Where are you starting?"): one card per Path stop, published next to the topic decks
+pl = json.loads((content/'cards/placement.json').read_text())
+assert pl['format'] == 'sqllab-cards/1' and pl['topic'] == 'placement'
+assert all(c['kind'] in ('predict', 'which', 'words', 'bug') and c.get('stop') for c in pl['cards']), 'placement cards: predict/which/words/bug only, each with a stop'
+assert len({c['id'] for c in pl['cards']}) == len(pl['cards']), 'duplicate placement card ids'
+(out_dir/'cards').mkdir(exist_ok=True)
+(out_dir/'cards/placement.json').write_text(json.dumps(pl, ensure_ascii=False, separators=(',', ':')))
 (out_dir/'index.json').write_text(json.dumps(index, indent=1, ensure_ascii=False))
 print('learn content ->', out_dir.relative_to(root), len(list(out_dir.glob('*.json'))), 'files')

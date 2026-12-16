@@ -1857,6 +1857,23 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hpick{background:none;border:0;font:14px/1.3 var(--sans);color:var(--muted);text-decoration:underline;text-underline-offset:4px;padding:10px 12px;min-height:44px;cursor:pointer}
 .hpick:hover{color:var(--fg)}
 .hfirst .hname{justify-content:center;margin:0}
+/* "Where are you starting?" (first run) */
+.hlvs{align-self:stretch;display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.hlv{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;min-height:64px;padding:13px 16px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;color:var(--fg);font-family:inherit;cursor:pointer;box-shadow:0 1px 2px var(--shadow);transition:background .15s ease,transform .15s ease}
+.hlv b{font-family:var(--round);font-weight:600;font-size:18px;line-height:1.2}
+.hlv small{font-size:14px;line-height:1.35;color:var(--muted)}
+.hlv:hover{background:color-mix(in srgb,var(--sky) 9%,var(--card))}
+.hlv:active{transform:translateY(1px)}
+.hlv:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
+:root.lofi .hlv::after{content:"";position:absolute;inset:-1.2px;border:var(--inkw) solid var(--ink);border-radius:inherit;filter:var(--wob);pointer-events:none;opacity:.8}
+.hlevelbox .hname{margin-top:4px}
+/* tested out on the Path: soft, not the same as done */
+.ttag{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:99px;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line));font:500 11.5px/1.5 var(--sans);color:var(--muted);vertical-align:middle;white-space:nowrap}
+.hstop.d.to .ring{background:color-mix(in srgb,var(--ok) 30%,var(--card));border:1.5px dashed var(--ok);color:var(--ok)}
+.stop.d.to .m{background:color-mix(in srgb,var(--ok) 30%,var(--card));color:var(--ok);border-style:dashed}
+.plist li.st.d.to .m{background:color-mix(in srgb,var(--ok) 30%,var(--card));color:var(--ok);border-style:dashed}
+.plreview{align-self:center;min-height:44px;padding:8px 14px;font-size:14px;color:var(--muted)}
+.plend .ckhead .cknote{max-width:300px}
 /* wide screens: two columns, the path as a fuller overview */
 @media (min-width:720px){
   .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
@@ -6275,6 +6292,14 @@ function openSettings(){
   [['low','Low'],['medium','Medium'],['high','High']].forEach(([v, t]) => vseg.append(el('button',{'data-v':v,'aria-pressed':String(SS.vol===v),text:t,onclick:()=>{ window.SQLSound && SQLSound.set('vol', v); vseg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v===v))); }})));
   sg.append(el('span',{class:'lbl'}, 'Volume', el('small',{text:'Already gentle; Low is a whisper.'})), vseg);
   sd.append(sg);
+  // 1d. Where you're starting (level + the placement check)
+  const lv = sec('setLevel', "Where you're starting", 'Sky uses this to pick your first stop. Changing it never erases progress.');
+  const lg = el('div',{class:'setgrid'});
+  lg.append(el('span',{class:'lbl'}, 'Your level', el('small',{text:'Which sounds most like you?'})), segOf('Your level', 'level', null, [['new','New'],['some','Used before'],['regular','Regularly']]));
+  const pr = store.get('placement', null);
+  lg.append(el('span',{class:'lbl'}, 'Placement check', el('small',{id:'setPlaceNote',text: pr && pr.start ? `Last time you started at ${plTitle(pr.start)}.` : 'A few quick cards, no typing, find your first stop.'})),
+    el('button',{class:'btn',id:'redoPlacement',type:'button',text:'Redo placement check',onclick:() => { m.hidden = true; const l = store.get('level', null); placementStart(l === 'regular' ? 'regular' : 'some'); }}));
+  lv.append(lg);
   // 2. Your courses
   const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
   for (const c of (Q.courses||[])) {
@@ -6804,12 +6829,30 @@ function homeSkyFirst(host){
   if (!skyShow() || !window.createSky) return;
   try { const s = skyS.first = seasonsDress(createSky(host, {coat:'red', size:112, style:'cel', x:0, bowls:false, clickToJump:true})); s.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); } catch (e) { skyS.first = null; }
 }
-function homeNameAsk(){
+function homeNameAsk(onSkip){
   const inp = el('input',{type:'text',maxlength:'30',placeholder:'Your name',autocomplete:'given-name','aria-label':'Your name'});
   const save = () => { store.set('userName', inp.value.trim()); store.set('askedName', true); renderHome(); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
-  const row = el('div',{class:'hname',id:'nameAsk'}, el('span',{text:'What should Sky call you?'}), inp, el('button',{class:'btn',type:'button',text:'Save',onclick:save}), el('button',{class:'btn ghost',type:'button',text:'Skip',onclick:() => { store.set('askedName', true); row.remove(); }}));
+  const row = el('div',{class:'hname',id:'nameAsk'}, el('span',{text:'What should Sky call you?'}), inp, el('button',{class:'btn',type:'button',text:'Save',onclick:save}), el('button',{class:'btn ghost',type:'button',text:'Skip',onclick:() => { store.set('askedName', true); if (onSkip) onSkip(); else row.remove(); }}));
   return row;
+}
+/* The very first run (not the owner's profile): Sky asks the name, then "Where are you starting?" (nwlab.level: new | some | regular | skip).
+   New and Skip go on to the first-open screen below; the other two run the placement check (src/cards.js, #cards-placement). */
+const homeLevelDue = () => dsId === LDS && homeIsFirst() && !store.get('level', null);
+function renderHomeLevel(wrap){
+  wrap.classList.add('hfirstw');
+  const box = el('div',{class:'hfirst hlevelbox',id:'homeLevel'}), spot = el('div',{class:'spot'});
+  box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
+  if (!userName() && !store.get('askedName', false)) {
+    box.append(el('h1',{id:'levelHi',text:"Hi, I'm Sky."}), el('p',{class:'hflead',text:'A calm place to learn SQL, one small step at a time.'}), homeNameAsk(() => renderHome()));
+  } else {
+    box.append(el('h1',{id:'levelTitle',text:'Where are you starting?'}), el('p',{class:'hflead',text:'Pick the one that sounds most like you. You can change it any time.'}));
+    const list = el('div',{class:'hlvs',role:'group','aria-label':'Where are you starting?'});
+    [['new','New to SQL','Start with the very first lesson'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','The same cards, starting a bit further in']].forEach(([v, t, sub]) =>
+      list.append(el('button',{class:'hlv',id:'lv-' + v,type:'button','data-level':v,onclick:() => { snd('select'); if (v === 'new') { store.set('level', v); renderHome(); } else placementStart(v); }}, el('b',{text:t}), el('small',{text:sub}))));
+    box.append(list, el('button',{class:'hpick',id:'lvSkip',type:'button',text:"Skip, I'll pick on the Path",onclick:() => { store.set('level', 'skip'); renderHome(); }}));
+  }
+  wrap.append(box); homeSkyFirst(spot);
 }
 function renderHomeFirst(wrap, n){
   wrap.classList.add('hfirstw');
@@ -6827,6 +6870,7 @@ function renderHome(){
   const h = $('#home'); if (!h || !Q || view !== 'home') return;
   h.textContent = '';
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
+  if (homeLevelDue()) { renderHomeLevel(wrap); return; }
   const nx = dsId === LDS ? homeNext() : homeDataset();
   if (nx && dsId === LDS && homeIsFirst()) { renderHomeFirst(wrap, nx); return; }
   if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
@@ -7533,7 +7577,8 @@ function wire(){
    Store (Northwind keys, i.e. unprefixed, through dsKey):
      'learn'       lessonId -> {steps:{understand|see|try|remember:'done'|'skipped'}, at, startedAt, touched, completedAt, testedOut, tries:{blockId:{first, ok, n}}}
                    (the Practice step is worked out from 'progress': required questions solved)
-     'learnTopics' topicId -> {testedOut: day}
+     'learnTopics' topicId -> {testedOut: day, src?:'placement'}
+     'learnStops'  stopId -> {testedOut: day, src:'placement'}   (tested-out Path stops that have no topic yet; set by the placement check)
      'learnCards'  'lessonId:blockId' -> {lesson, title, block}   (warm-up items enrolled from lessons; their schedule lives in 'review')
    Routes: #path · #learn (next step) · #learn-<lessonId> · #testout-<lessonId> · #testout-<topicId> */
 const LSTEPS = ['understand', 'see', 'try', 'practice', 'remember'];
@@ -7594,7 +7639,7 @@ function topicState(t){
 /* Path stops with state: [{stop, i, title, kind, exIds, done, solved, total, topic, ts}] */
 function pathStops(){
   const P = LRN.index && LRN.index.path; if (!P) return [];
-  const q = nwQ(), p = nwProg(), cs = nwCourses();
+  const q = nwQ(), p = nwProg(), cs = nwCourses(), pst = lsget('learnStops', {});
   const out = P.stops.map((s, i) => {
     const o = {stop:s, i, id:s.id, title:s.title, kind:s.kind};
     // Keep the existing practice set available when a stop gains lessons.
@@ -7604,9 +7649,12 @@ function pathStops(){
       const t = topicById(s.topic); o.topic = t; o.ts = t ? topicState(t) : {done:0, of:0, complete:false};
       o.exIds = q ? q.exercises.filter(e => q.lessons.some(l => l.module === (t && t.module) && l.id === e.lesson)).map(e => e.id) : [];
       o.done = !!(t && o.ts.complete);
+      o.tested = !!(t && o.ts.testedOut && o.ts.done < o.ts.of);   // tested out, lessons not worked through: done on the Path, but not the same as done
     } else {
       o.exIds = practiceIds;
       o.done = (s.course && cs[s.course] === 'done') || (o.exIds.length > 0 && o.exIds.every(id => p[id] === 'done'));
+      o.tested = !o.done && !!(pst[s.id] && pst[s.id].testedOut);
+      if (o.tested) o.done = true;
     }
     o.solved = o.exIds.filter(id => p[id] === 'done').length; o.total = o.exIds.length;
     // all lessons done in this topic, but its practice questions are not all solved yet
@@ -8196,7 +8244,7 @@ function trailD(pts){ let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i = 0; i < 
   d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0]} ${p2[1]}`; } return d; }
 function stopSub(o){
   if (o.kind === 'learn') { const t = o.topic; if (!t) return 'Soon'; const ts = o.ts; if (o.done) return ts.testedOut && ts.done < ts.of ? 'Tested out' : 'Done'; const n = learnNextIn(t); return o.cur && n ? `Lesson ${n.i + 1} of ${ts.of}` : `${ts.of} lessons`; }
-  return o.stop.short || 'Practice';
+  return o.tested ? 'Tested out' : o.stop.short || 'Practice';
 }
 function learnNextIn(t){ const ms = t.lessonMeta; let best = null; const all = lrecAll(); for (const m of ms) { const r = all[m.id]; if (r && !r.completedAt && lessonStarted(m.id) && (!best || (r.touched||0) > (all[best.id].touched||0))) best = m; } const m = best || ms.find(x => !lessonComplete(x.id)); return m ? {m, i: ms.indexOf(m)} : null; }
 function markLabel(o){ if (o.done) return '✓'; if (o.cur && o.kind === 'learn' && o.topic) { const ts = o.ts; return `${ts.done}/${ts.of}`; } return String(o.i + 1); }
@@ -8229,8 +8277,8 @@ function renderPath(){
     <g stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round" opacity=".4"><path d="M150 180 l4 -10 M158 182 l0 -12 M166 180 l-4 -10"/><path d="M515 190 l4 -10 M523 192 l0 -12 M531 190 l-4 -10"/><path d="M198 405 l4 -10 M206 407 l0 -12 M214 405 l-4 -10"/><path d="M640 400 l4 -10 M648 402 l0 -12 M656 400 l-4 -10"/><path d="M275 175 c10 -8 30 -8 40 0"/><path d="M500 425 c10 -8 30 -8 40 0"/></g>
     <g transform="translate(610 336)" style="filter:var(--wob)"><path d="M0 22 L22 4 L44 22" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="20" width="32" height="24" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><rect class="hwin" x="12" y="26" width="9" height="8" rx="1.5" fill="var(--warn)"/><rect x="25" y="30" width="8" height="14" rx="1.5" fill="var(--panel2)" stroke="var(--ink)" stroke-width="1.6"/></g></svg>`;
   S.forEach((o, i) => { const [px, py] = MAPPTS[i] || [0,0];
-    const b = el('button',{class:'stop' + (o.done ? ' d' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '') + (o.id === LRN.sel ? ' sel' : ''),'data-stop':o.id,style:`left:${(px / 7).toFixed(2)}%;top:${(py / 4.7).toFixed(2)}%`,'aria-current':o.cur ? 'step' : null,'aria-pressed':String(o.id === LRN.sel),
-      'aria-label':`${o.title}: ${o.done ? 'done' : o.cur ? 'you are here' : 'not started'}`,onclick:() => pathSelect(o.id, false)}, el('span',{class:'m',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})));
+    const b = el('button',{class:'stop' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '') + (o.id === LRN.sel ? ' sel' : ''),'data-stop':o.id,style:`left:${(px / 7).toFixed(2)}%;top:${(py / 4.7).toFixed(2)}%`,'aria-current':o.cur ? 'step' : null,'aria-pressed':String(o.id === LRN.sel),
+      'aria-label':`${o.title}: ${o.tested ? 'tested out' : o.done ? 'done' : o.cur ? 'you are here' : 'not started'}`,onclick:() => pathSelect(o.id, false)}, el('span',{class:'m',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})));
     mi.append(b); });
   mi.append(el('div',{class:'mapkey'}, el('span',{}, el('i',{class:'d'}), 'Done'), el('span',{}, el('i',{class:'c'}), 'You are here'), el('span',{}, el('i'), 'Not started')));
   const cs = S[ci]; if (cs && skyShow() && window.createSky) { const [px, py] = MAPPTS[ci]; mi.append(skyMarker('map', `left:calc(${(px / 7).toFixed(2)}% + 40px);top:calc(${(py / 4.7).toFixed(2)}% - 52px)`, 46)); }
@@ -8238,14 +8286,15 @@ function renderPath(){
   const sel = S.find(o => o.id === LRN.sel); grid.append(topicPanel(sel, S, false));
   // phone list
   const pl = el('div',{class:'plist'}); const ol = el('ol',{}); pl.append(ol);
-  let lead = 0; while (lead < S.length && S[lead].done && !S[lead].cur) lead++;
+  let lead = 0; while (lead < S.length && S[lead].done && !S[lead].cur && !S[lead].tested) lead++;
   if (lead > 1) { ol.append(el('li',{class:'donegrp'}, el('span',{class:'m',text:String(lead)}), el('span',{}, el('b',{text:`${lead} topics done`}), el('small',{text:`${S[0].title} → ${S[lead - 1].title}`})), el('button',{class:'lnk',id:'showDone',text: LRN.showDone ? 'Hide' : 'Show',onclick:() => { LRN.showDone = !LRN.showDone; renderPath(); }}))); }
   const selI = S.findIndex(o => o.id === LRN.sel); let openLi = null;
   S.forEach((o, i) => {
     if (lead > 1 && i < lead && !LRN.showDone && i !== selI) return;
     if (o.id === LRN.sel) { const li = el('li',{class:'cur open',id:'path-' + o.id,'data-stop':o.id}); li.append(topicPanel(o, S, true)); ol.append(li); openLi = li; return; }
     const sub = o.kind === 'learn' && o.topic ? (o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : o.kind === 'learn' ? 'Lessons coming soon' : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`;
-    ol.append(el('li',{class:'st' + (o.done ? ' d' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl','data-stop':o.id,'aria-expanded':'false',onclick:() => pathSelect(o.id, true)}, el('b',{text:o.title}), el('small',{text:(o.cur ? 'You are here · ' : '') + sub}))));
+    const ttag = o.tested ? el('span',{class:'ttag',text:'Tested out'}) : null;
+    ol.append(el('li',{class:'st' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl','data-stop':o.id,'aria-expanded':'false',onclick:() => pathSelect(o.id, true)}, el('b',{}, o.title, ttag), el('small',{text:(o.cur ? 'You are here · ' : '') + sub}))));
   });
   ol.append(el('li',{class:'home'}, el('span',{class:'hic','aria-hidden':'true',text:'⌂'}), el('span',{text:'The end of the path: a warm lamp and a nap spot.'})));
   W.append(pl);
@@ -8306,6 +8355,41 @@ function topicPanel(o, S, compact){
   }
   return card;
 }
+/* ---------- Placement check ("Where are you starting?"): marks stops as tested out ----------
+   Same mechanism as a topic Test out: a learn stop gets learnTopics[topic].testedOut and its lessons' Understand / See it / Try it
+   marked skipped-as-known (Practice stays open); a stop with no topic yet is kept in 'learnStops'. Everything the check sets carries
+   src:'placement' (lessons: placedSteps), so redoing the check can take back exactly its own marks and nothing else.
+   'placement' (plain nwlab key) -> {at, level, tested:[stopId], start:stopId};  'level' -> new | some | regular | skip */
+function placeUndo(){
+  if (!LRN.index || !LRN.index.path) return;
+  const tt = lsget('learnTopics', {}), ps = lsget('learnStops', {});
+  for (const s of LRN.index.path.stops) {
+    const t = s.kind === 'learn' ? topicById(s.topic) : null;
+    if (t && tt[t.id] && tt[t.id].src === 'placement') { delete tt[t.id]; for (const m of t.lessonMeta) { const r = lrec(m.id), ks = r.placedSteps || []; if (!ks.length) continue;
+      ks.forEach(k => { if (r.steps[k] === 'skipped') delete r.steps[k]; }); delete r.placedSteps; delete r.testedOut; lsave(m.id, r); } }
+    if (ps[s.id] && ps[s.id].src === 'placement') delete ps[s.id];
+  }
+  lsset('learnTopics', tt); lsset('learnStops', ps);
+}
+function placeMark(ids){
+  const tt = lsget('learnTopics', {}), ps = lsget('learnStops', {});
+  for (const id of ids) {
+    const s = LRN.index.path.stops.find(x => x.id === id); if (!s) continue;
+    const t = s.kind === 'learn' ? topicById(s.topic) : null;
+    if (t) { if (tt[t.id] && tt[t.id].testedOut) continue; tt[t.id] = {testedOut: today(), src:'placement'};
+      for (const m of t.lessonMeta) { const r = lrec(m.id), ks = []; ['understand','see','try'].forEach(k => { if (!stepDone(r.steps[k])) { r.steps[k] = 'skipped'; ks.push(k); } }); r.testedOut = true; r.placedSteps = ks; lsave(m.id, r); } }
+    else if (!(ps[id] && ps[id].testedOut)) ps[id] = {testedOut: today(), src:'placement'};
+  }
+  lsset('learnTopics', tt); lsset('learnStops', ps);
+}
+/* tested: stop ids (Path order). Takes back an earlier check's marks, applies these, remembers the result. Returns {start, known} */
+function placeApply(tested, level){
+  placeUndo(); placeMark(tested);
+  const S = pathStops(), st = S.find(o => !o.done) || S[S.length - 1], known = S.filter(o => o.tested && tested.includes(o.id));
+  store.set('level', level); store.set('placement', {at: today(), level, tested, start: st ? st.id : null});
+  return {start: st, known};
+}
+
 /* ---------- Home: one next step, the path strip, and the fuller overview on wide screens ----------
    homeNext() is data-driven from site/learn/index.json (path) + lesson and practice progress: a lesson in progress, else the
    topic's practice once its lessons are done, else the next stop's first lesson. New topics and worlds slot in without code changes. */
@@ -8363,7 +8447,7 @@ function homePathStrip(S){
   const row = el('ol',{class:'hstops'});
   homeWindow(S, Math.max(0, S.findIndex(o => o.cur))).forEach(o => {
     const mark = homeStopMark(o);
-    row.append(el('li',{}, el('button',{type:'button',class:'hstop' + (o.cur ? ' c' : o.done ? ' d' : ''),'data-stop':o.id,'aria-current': o.cur ? 'step' : null,'aria-label':`${o.title}: ${o.cur ? 'you are here' : o.done ? 'done' : 'coming up'}`,onclick:() => pathOpenFromHome(o.id)},
+    row.append(el('li',{}, el('button',{type:'button',class:'hstop' + (o.cur ? ' c' : o.done ? ' d' : '') + (o.tested ? ' to' : ''),'data-stop':o.id,'aria-current': o.cur ? 'step' : null,'aria-label':`${o.title}: ${o.cur ? 'you are here' : o.tested ? 'tested out' : o.done ? 'done' : 'coming up'}`,onclick:() => pathOpenFromHome(o.id)},
       el('span',{class:'ring' + (mark.length > 3 ? ' wide' : ''),text:mark}), el('span',{class:'nm',text:o.title}))));
   });
   sec.append(row); return sec;
@@ -8401,7 +8485,7 @@ window.__learnAge = (lid, days) => { const a = lrecAll(); const r = a[lid] || {s
 /* ---------- Quick cards: two-minute, one-thumb review decks (format: concepts/learn/CARDS_FORMAT.md) ----------
    Route #cards-<topic-id>. Per-card state lives in nwlab.cards {cardId: {t:topic, seen:ms, fuzzy:bool, right:n}};
    the deck in progress in nwlab.cards.session {topic, ids, i, res:[], back, t, seed}. Cards never mark lessons done. */
-const CK = {files:{}, hash:null, tok:0, prev:null, topic:null, file:null, by:null, sess:null, st:null, sky:null, endSky:null, card:null, foot:null, acts:null, fb:null, dash:null, stage:null, backs:[]};
+const CK = {place:false, files:{}, hash:null, tok:0, prev:null, topic:null, file:null, by:null, sess:null, st:null, sky:null, endSky:null, card:null, foot:null, acts:null, fb:null, dash:null, stage:null, backs:[]};
 const CK_DECK = 5, CK_STALE = 24 * 36e5;
 const CK_PILL = {predict:'PREDICT', bug:'SPOT THE BUG', match:'MATCH', which:'WHICH ONE', words:'IN WORDS', recall:'RECALL'};
 const CK_KIND = {predict:'Predict', bug:'Spot the bug', match:'Match', which:'Which one', words:'In words', recall:'Recall'};
@@ -8485,11 +8569,13 @@ function cardsPill(t){
   return el('a',{class:'hpill',id:'cardsEntry',href:'#cards-' + t.id,title: s ? `Pick up your deck: card ${s.i + 1} of ${s.ids.length}` : `${n} cards on ${ttl(t)}, one thumb`}, 'Cards · no keyboard');
 }
 function cardsCleanup(){
-  CK.tok++; CK.hash = null; CK.st = null;
+  CK.tok++; CK.hash = null; CK.st = null; CK.place = false;
   [CK.sky, CK.endSky].forEach(s => { if (s) { try { s.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
   const r = $('#cardsv'); if (r) r.textContent = '';
 }
 async function cardsRoute(h){
+  if (h === 'cards-placement') { plRoute(h); return; }
+  CK.place = false;
   const m = h.match(/^cards-([a-z0-9-]+)$/), t = m && LRN.index && ckTopic(m[1]);
   if (!t || !t.cards) { go('home'); return; }
   if (CK.hash === h && view === 'cards' && CK.sess) return;
@@ -8529,12 +8615,12 @@ function ckMount(){
   if (window.ResizeObserver) new ResizeObserver(() => root.style.setProperty('--ckfoot', (foot.offsetHeight + 12) + 'px')).observe(foot);
   Object.assign(CK, {dash, card, stage, foot, acts});
   root.onkeydown = e => { if (e.key === 'Escape') ckClose(); };
-  if (CK.sess.i >= CK.sess.ids.length) { ckEnd(); return; }
+  if (CK.sess.i >= CK.sess.ids.length) { ckFinish(); return; }
   ckRender(true);
 }
 function ckDash(){
   const s = CK.sess, kids = CK.dash.children;
-  for (let i = 0; i < kids.length; i++) kids[i].className = s.res[i] === 'got' ? 'got' : s.res[i] === 'fuzzy' ? 'fz' : i === s.i ? 'cur' : '';
+  for (let i = 0; i < kids.length; i++) kids[i].className = s.res[i] === 'got' ? 'got' : s.res[i] === 'fuzzy' && !CK.place ? 'fz' : s.res[i] ? '' : i === s.i ? 'cur' : '';
   CK.dash.setAttribute('aria-label', `Card ${Math.min(s.i + 1, kids.length)} of ${kids.length}`);
 }
 
@@ -8557,6 +8643,7 @@ function ckRender(first){
 }
 function ckActs(mode){
   const a = CK.acts, s = CK.sess, last = s.i === s.ids.length - 1; a.replaceChildren(); a.dataset.mode = mode;
+  if (CK.place) { a.append(el('button',{class:'btn ckbtn ' + (mode === 'wait' ? 'wait' : 'primary'),type:'button',id:'plNext',text: last ? 'See where to start' : 'Next card','aria-disabled': mode === 'wait' ? 'true' : null,onclick: mode === 'wait' ? () => {} : plAdvance})); return; }
   const b = (txt, cls, fn) => el('button',{class:'btn ckbtn ' + cls,type:'button',text:txt,onclick:fn,'aria-disabled':cls === 'wait' ? 'true' : null});
   if (mode === 'wait') a.append(b(last ? 'Finish deck' : 'Next card', 'wait', () => {}));
   else if (mode === 'show') a.append(b('Show answer', 'primary', ckShow));
@@ -8570,9 +8657,9 @@ function ckResolve(first, leadOk, leadBad, extra){
   fb.replaceChildren(el('strong',{text:first ? leadOk : leadBad}), ' ', ckHtml('span', '', ckPlain(st.c.explain || '')));
   if (extra) fb.append(extra);
   setTimeout(() => snd(first ? 'notification' : 'disabled'), 130); // right after the pick's own 'select'
-  if (!first) fb.append(el('p',{class:'cknote',text:'No worries, this one comes back in your next deck.'}));
+  if (!first && !CK.place) fb.append(el('p',{class:'cknote',text:'No worries, this one comes back in your next deck.'}));
   if (CK.sky) { if (first) { if (!ckRM()) CK.sky.jump(); } else CK.sky.pout(); }
-  ckActs(first ? 'rate' : 'next');
+  ckActs(first && !CK.place ? 'rate' : 'next');
   requestAnimationFrame(() => { try { fb.scrollIntoView({block:'nearest', behavior: ckRM() ? 'auto' : 'smooth'}); } catch (e) {} });
 }
 function ckRate(r){
@@ -8665,6 +8752,7 @@ function ckShow(){
 }
 
 /* ---------- end of deck ---------- */
+const ckFinish = () => CK.place ? plEnd() : ckEnd();
 function ckEnd(){
   const s = CK.sess, t = CK.topic, f = CK.file, root = $('#cardsv'); store.set('cards.session', null);
   [CK.sky, CK.endSky].forEach(x => { if (x) { try { x.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
@@ -8692,6 +8780,73 @@ function ckEnd(){
   wrap.append(foot);
   CK.endSky = ckSkyMake(spot, 104, 'ckendspot');
   if (CK.endSky && !ckRM() && m >= Math.ceil(n / 2)) requestAnimationFrame(() => { try { CK.endSky.celebrate(1400); } catch (e) {} });
+  try { wrap.querySelector('.ckdone').focus({preventScroll:true}); } catch (e) {}
+}
+
+/* ---------- Placement check: "Where are you starting?" ----------
+   Route #cards-placement runs concepts/learn/content/cards/placement.json (site/learn/cards/placement.json) in this same card UI.
+   One card per Path stop (card.stop = a stop id; cards for stops not on the Path yet are left out, so a new stop slots in by adding its
+   card). No Got it / Still fuzzy, no scores: a first-tap right card marks its stop tested out (learn.js placeApply). It stops at two
+   misses in a row. "I write SQL regularly" (level 'regular') starts at file.regularStart: a right first card also marks the stops before
+   it as known, a miss goes back and deals them first. Session: nwlab.cards.session {topic:'placement', ids, i, res, pl:{level, early, implied, streak}}. */
+const plStops = () => (LRN.index && LRN.index.path && LRN.index.path.stops) || [];
+const plTitle = id => { const s = plStops().find(x => x.id === id); return s ? s.title : id; };
+function plList(a){ return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+function plNewSession(level, back){
+  const on = new Set(plStops().map(x => x.id)), cards = CK.file.cards.filter(c => on.has(c.stop));
+  let at = 0; if (level === 'regular') { const k = cards.findIndex(c => c.stop === CK.file.regularStart); at = k >= 0 ? k : Math.min(2, cards.length - 1); }
+  return {topic:'placement', ids:cards.slice(at).map(c => c.id), i:0, res:[], back:back || 'home', t:Date.now(), seed:Date.now() % 1e6, pl:{level, early:cards.slice(0, at).map(c => c.id), implied:[], streak:0}};
+}
+/* start (or restart) the check for a level: 'some' | 'regular' */
+function placementStart(level){ store.set('level', level); store.set('cards.session', null); cardsOpen('placement'); }
+async function plRoute(h){
+  if (!LRN.index) { go('home'); return; }
+  if (CK.hash === h && view === 'cards' && CK.sess && CK.place) return;
+  const prev = CK.prev; CK.prev = null; CK.hash = h; CK.place = true;
+  showView('cards');
+  const root = $('#cardsv'), tok = ++CK.tok; root.textContent = ''; root.classList.toggle('ckrm', ckRM());
+  root.append(el('div',{class:'ckwrap'}, el('p',{class:'ckload',text:'Shuffling the deck…'})));
+  try { CK.file = CK.files.placement || (CK.files.placement = await fetchJSON('learn/cards/placement.json')); }
+  catch (e) { if (tok !== CK.tok) return; root.textContent = ''; root.append(el('div',{class:'ckwrap'}, el('p',{class:'ckload',text:'These cards could not be loaded. Check your connection and try again.'}), el('div',{class:'ckfoot'}, el('button',{class:'btn',type:'button',text:'Back home',onclick:() => go('home')})))); return; }
+  if (tok !== CK.tok || view !== 'cards') return;
+  CK.topic = {id:'placement', title:CK.file.title}; CK.by = {}; CK.file.cards.forEach(c => CK.by[c.id] = c);
+  let s = ckSession(CK.topic); if (s && !(s.pl && s.ids.every(id => CK.by[id]))) s = null;
+  const back = prev && !/^cards-/.test(prev) ? prev : null;
+  if (!s) { const lv = store.get('level', 'some'); s = plNewSession(lv === 'regular' ? 'regular' : 'some', back); } else if (back) s.back = back;
+  CK.sess = s; ckSave(); ckMount();
+}
+function plDashRebuild(){ const d = CK.dash; d.replaceChildren(); for (let i = 0; i < CK.sess.ids.length; i++) d.append(el('i')); }
+function plAdvance(){
+  const s = CK.sess, pl = s.pl, ok = CK.st.ok; if (!CK.st.done) return;
+  s.res[s.i] = ok ? 'got' : 'fuzzy'; pl.streak = ok ? 0 : pl.streak + 1;
+  if (s.i === 0 && pl.early.length) {   // "regularly" began further in: a right first card says the easier ones are known, a miss deals them first
+    if (ok) pl.implied = pl.early; else { s.ids.splice(1, 0, ...pl.early); plDashRebuild(); }
+    pl.early = [];
+  }
+  s.i++; ckSave();
+  if (pl.streak >= 2 || s.i >= s.ids.length) { snd('swipe'); plEnd(); } else { snd('swipe'); ckRender(); }
+}
+function plEnd(){
+  const s = CK.sess, pl = s.pl, root = $('#cardsv'); store.set('cards.session', null);
+  [CK.sky, CK.endSky].forEach(x => { if (x) { try { x.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
+  const got = new Set(pl.implied.map(id => CK.by[id].stop)); s.ids.forEach((id, i) => { if (s.res[i] === 'got') got.add(CK.by[id].stop); });
+  const tested = plStops().map(x => x.id).filter(id => got.has(id));
+  const r = placeApply(tested, pl.level), known = tested.map(plTitle);
+  root.textContent = ''; root.classList.toggle('ckrm', ckRM());
+  const wrap = el('div',{class:'ckwrap ckend plend'}); root.append(wrap);
+  wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close',title:'Close',text:'✕',onclick:() => { store.set('homeStarted', true); location.hash = '#home'; }})));
+  const head = el('div',{class:'ckhead'}), spot = el('div',{class:'ckendsky'}); head.append(spot);
+  head.append(el('h1',{class:'ckdone',id:'plTitle',text: r.start ? `You're starting at ${r.start.title}` : "You're all set",tabindex:'-1'}),
+    el('p',{class:'cksub',id:'plKnown',text: known.length ? `${plList(known)}: you've ${known.length > 1 ? 'got these' : 'got this one'}.` : 'A fresh start is a good place. No rush.'}));
+  if (known.length) head.append(el('p',{class:'cknote',text:'They stay open on your Path whenever you want a refresher.'}));
+  wrap.append(head);
+  const foot = el('div',{class:'ckfoot'}, el('div',{class:'ckacts col'},
+    el('button',{class:'btn ckbtn primary',type:'button',id:'plContinue',text:'Continue',onclick:() => { store.set('homeStarted', true); snd('transition_up'); location.hash = '#home'; }}),
+    el('button',{class:'link plreview',type:'button',id:'plReview',text:'Review anyway',onclick:() => { placeUndo(); store.set('placement', {at:today(), level:pl.level, tested:[], start:null}); store.set('homeStarted', true); location.hash = '#home'; }})));
+  wrap.append(foot);
+  CK.endSky = ckSkyMake(spot, 104, 'ckendspot');
+  if (CK.endSky && !ckRM() && known.length) requestAnimationFrame(() => { try { CK.endSky.celebrate(1400); } catch (e) {} });
+  setTimeout(() => snd(known.length ? 'notification' : 'swipe'), 120);
   try { wrap.querySelector('.ckdone').focus({preventScroll:true}); } catch (e) {}
 }
 

@@ -3,7 +3,8 @@
    Store (Northwind keys, i.e. unprefixed, through dsKey):
      'learn'       lessonId -> {steps:{understand|see|try|remember:'done'|'skipped'}, at, startedAt, touched, completedAt, testedOut, tries:{blockId:{first, ok, n}}}
                    (the Practice step is worked out from 'progress': required questions solved)
-     'learnTopics' topicId -> {testedOut: day}
+     'learnTopics' topicId -> {testedOut: day, src?:'placement'}
+     'learnStops'  stopId -> {testedOut: day, src:'placement'}   (tested-out Path stops that have no topic yet; set by the placement check)
      'learnCards'  'lessonId:blockId' -> {lesson, title, block}   (warm-up items enrolled from lessons; their schedule lives in 'review')
    Routes: #path · #learn (next step) · #learn-<lessonId> · #testout-<lessonId> · #testout-<topicId> */
 const LSTEPS = ['understand', 'see', 'try', 'practice', 'remember'];
@@ -64,7 +65,7 @@ function topicState(t){
 /* Path stops with state: [{stop, i, title, kind, exIds, done, solved, total, topic, ts}] */
 function pathStops(){
   const P = LRN.index && LRN.index.path; if (!P) return [];
-  const q = nwQ(), p = nwProg(), cs = nwCourses();
+  const q = nwQ(), p = nwProg(), cs = nwCourses(), pst = lsget('learnStops', {});
   const out = P.stops.map((s, i) => {
     const o = {stop:s, i, id:s.id, title:s.title, kind:s.kind};
     // Keep the existing practice set available when a stop gains lessons.
@@ -74,9 +75,12 @@ function pathStops(){
       const t = topicById(s.topic); o.topic = t; o.ts = t ? topicState(t) : {done:0, of:0, complete:false};
       o.exIds = q ? q.exercises.filter(e => q.lessons.some(l => l.module === (t && t.module) && l.id === e.lesson)).map(e => e.id) : [];
       o.done = !!(t && o.ts.complete);
+      o.tested = !!(t && o.ts.testedOut && o.ts.done < o.ts.of);   // tested out, lessons not worked through: done on the Path, but not the same as done
     } else {
       o.exIds = practiceIds;
       o.done = (s.course && cs[s.course] === 'done') || (o.exIds.length > 0 && o.exIds.every(id => p[id] === 'done'));
+      o.tested = !o.done && !!(pst[s.id] && pst[s.id].testedOut);
+      if (o.tested) o.done = true;
     }
     o.solved = o.exIds.filter(id => p[id] === 'done').length; o.total = o.exIds.length;
     // all lessons done in this topic, but its practice questions are not all solved yet
@@ -666,7 +670,7 @@ function trailD(pts){ let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i = 0; i < 
   d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0]} ${p2[1]}`; } return d; }
 function stopSub(o){
   if (o.kind === 'learn') { const t = o.topic; if (!t) return 'Soon'; const ts = o.ts; if (o.done) return ts.testedOut && ts.done < ts.of ? 'Tested out' : 'Done'; const n = learnNextIn(t); return o.cur && n ? `Lesson ${n.i + 1} of ${ts.of}` : `${ts.of} lessons`; }
-  return o.stop.short || 'Practice';
+  return o.tested ? 'Tested out' : o.stop.short || 'Practice';
 }
 function learnNextIn(t){ const ms = t.lessonMeta; let best = null; const all = lrecAll(); for (const m of ms) { const r = all[m.id]; if (r && !r.completedAt && lessonStarted(m.id) && (!best || (r.touched||0) > (all[best.id].touched||0))) best = m; } const m = best || ms.find(x => !lessonComplete(x.id)); return m ? {m, i: ms.indexOf(m)} : null; }
 function markLabel(o){ if (o.done) return '✓'; if (o.cur && o.kind === 'learn' && o.topic) { const ts = o.ts; return `${ts.done}/${ts.of}`; } return String(o.i + 1); }
@@ -699,8 +703,8 @@ function renderPath(){
     <g stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round" opacity=".4"><path d="M150 180 l4 -10 M158 182 l0 -12 M166 180 l-4 -10"/><path d="M515 190 l4 -10 M523 192 l0 -12 M531 190 l-4 -10"/><path d="M198 405 l4 -10 M206 407 l0 -12 M214 405 l-4 -10"/><path d="M640 400 l4 -10 M648 402 l0 -12 M656 400 l-4 -10"/><path d="M275 175 c10 -8 30 -8 40 0"/><path d="M500 425 c10 -8 30 -8 40 0"/></g>
     <g transform="translate(610 336)" style="filter:var(--wob)"><path d="M0 22 L22 4 L44 22" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="20" width="32" height="24" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><rect class="hwin" x="12" y="26" width="9" height="8" rx="1.5" fill="var(--warn)"/><rect x="25" y="30" width="8" height="14" rx="1.5" fill="var(--panel2)" stroke="var(--ink)" stroke-width="1.6"/></g></svg>`;
   S.forEach((o, i) => { const [px, py] = MAPPTS[i] || [0,0];
-    const b = el('button',{class:'stop' + (o.done ? ' d' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '') + (o.id === LRN.sel ? ' sel' : ''),'data-stop':o.id,style:`left:${(px / 7).toFixed(2)}%;top:${(py / 4.7).toFixed(2)}%`,'aria-current':o.cur ? 'step' : null,'aria-pressed':String(o.id === LRN.sel),
-      'aria-label':`${o.title}: ${o.done ? 'done' : o.cur ? 'you are here' : 'not started'}`,onclick:() => pathSelect(o.id, false)}, el('span',{class:'m',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})));
+    const b = el('button',{class:'stop' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '') + (o.id === LRN.sel ? ' sel' : ''),'data-stop':o.id,style:`left:${(px / 7).toFixed(2)}%;top:${(py / 4.7).toFixed(2)}%`,'aria-current':o.cur ? 'step' : null,'aria-pressed':String(o.id === LRN.sel),
+      'aria-label':`${o.title}: ${o.tested ? 'tested out' : o.done ? 'done' : o.cur ? 'you are here' : 'not started'}`,onclick:() => pathSelect(o.id, false)}, el('span',{class:'m',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})));
     mi.append(b); });
   mi.append(el('div',{class:'mapkey'}, el('span',{}, el('i',{class:'d'}), 'Done'), el('span',{}, el('i',{class:'c'}), 'You are here'), el('span',{}, el('i'), 'Not started')));
   const cs = S[ci]; if (cs && skyShow() && window.createSky) { const [px, py] = MAPPTS[ci]; mi.append(skyMarker('map', `left:calc(${(px / 7).toFixed(2)}% + 40px);top:calc(${(py / 4.7).toFixed(2)}% - 52px)`, 46)); }
@@ -708,14 +712,15 @@ function renderPath(){
   const sel = S.find(o => o.id === LRN.sel); grid.append(topicPanel(sel, S, false));
   // phone list
   const pl = el('div',{class:'plist'}); const ol = el('ol',{}); pl.append(ol);
-  let lead = 0; while (lead < S.length && S[lead].done && !S[lead].cur) lead++;
+  let lead = 0; while (lead < S.length && S[lead].done && !S[lead].cur && !S[lead].tested) lead++;
   if (lead > 1) { ol.append(el('li',{class:'donegrp'}, el('span',{class:'m',text:String(lead)}), el('span',{}, el('b',{text:`${lead} topics done`}), el('small',{text:`${S[0].title} → ${S[lead - 1].title}`})), el('button',{class:'lnk',id:'showDone',text: LRN.showDone ? 'Hide' : 'Show',onclick:() => { LRN.showDone = !LRN.showDone; renderPath(); }}))); }
   const selI = S.findIndex(o => o.id === LRN.sel); let openLi = null;
   S.forEach((o, i) => {
     if (lead > 1 && i < lead && !LRN.showDone && i !== selI) return;
     if (o.id === LRN.sel) { const li = el('li',{class:'cur open',id:'path-' + o.id,'data-stop':o.id}); li.append(topicPanel(o, S, true)); ol.append(li); openLi = li; return; }
     const sub = o.kind === 'learn' && o.topic ? (o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : o.kind === 'learn' ? 'Lessons coming soon' : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`;
-    ol.append(el('li',{class:'st' + (o.done ? ' d' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl','data-stop':o.id,'aria-expanded':'false',onclick:() => pathSelect(o.id, true)}, el('b',{text:o.title}), el('small',{text:(o.cur ? 'You are here · ' : '') + sub}))));
+    const ttag = o.tested ? el('span',{class:'ttag',text:'Tested out'}) : null;
+    ol.append(el('li',{class:'st' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl','data-stop':o.id,'aria-expanded':'false',onclick:() => pathSelect(o.id, true)}, el('b',{}, o.title, ttag), el('small',{text:(o.cur ? 'You are here · ' : '') + sub}))));
   });
   ol.append(el('li',{class:'home'}, el('span',{class:'hic','aria-hidden':'true',text:'⌂'}), el('span',{text:'The end of the path: a warm lamp and a nap spot.'})));
   W.append(pl);
@@ -776,6 +781,41 @@ function topicPanel(o, S, compact){
   }
   return card;
 }
+/* ---------- Placement check ("Where are you starting?"): marks stops as tested out ----------
+   Same mechanism as a topic Test out: a learn stop gets learnTopics[topic].testedOut and its lessons' Understand / See it / Try it
+   marked skipped-as-known (Practice stays open); a stop with no topic yet is kept in 'learnStops'. Everything the check sets carries
+   src:'placement' (lessons: placedSteps), so redoing the check can take back exactly its own marks and nothing else.
+   'placement' (plain nwlab key) -> {at, level, tested:[stopId], start:stopId};  'level' -> new | some | regular | skip */
+function placeUndo(){
+  if (!LRN.index || !LRN.index.path) return;
+  const tt = lsget('learnTopics', {}), ps = lsget('learnStops', {});
+  for (const s of LRN.index.path.stops) {
+    const t = s.kind === 'learn' ? topicById(s.topic) : null;
+    if (t && tt[t.id] && tt[t.id].src === 'placement') { delete tt[t.id]; for (const m of t.lessonMeta) { const r = lrec(m.id), ks = r.placedSteps || []; if (!ks.length) continue;
+      ks.forEach(k => { if (r.steps[k] === 'skipped') delete r.steps[k]; }); delete r.placedSteps; delete r.testedOut; lsave(m.id, r); } }
+    if (ps[s.id] && ps[s.id].src === 'placement') delete ps[s.id];
+  }
+  lsset('learnTopics', tt); lsset('learnStops', ps);
+}
+function placeMark(ids){
+  const tt = lsget('learnTopics', {}), ps = lsget('learnStops', {});
+  for (const id of ids) {
+    const s = LRN.index.path.stops.find(x => x.id === id); if (!s) continue;
+    const t = s.kind === 'learn' ? topicById(s.topic) : null;
+    if (t) { if (tt[t.id] && tt[t.id].testedOut) continue; tt[t.id] = {testedOut: today(), src:'placement'};
+      for (const m of t.lessonMeta) { const r = lrec(m.id), ks = []; ['understand','see','try'].forEach(k => { if (!stepDone(r.steps[k])) { r.steps[k] = 'skipped'; ks.push(k); } }); r.testedOut = true; r.placedSteps = ks; lsave(m.id, r); } }
+    else if (!(ps[id] && ps[id].testedOut)) ps[id] = {testedOut: today(), src:'placement'};
+  }
+  lsset('learnTopics', tt); lsset('learnStops', ps);
+}
+/* tested: stop ids (Path order). Takes back an earlier check's marks, applies these, remembers the result. Returns {start, known} */
+function placeApply(tested, level){
+  placeUndo(); placeMark(tested);
+  const S = pathStops(), st = S.find(o => !o.done) || S[S.length - 1], known = S.filter(o => o.tested && tested.includes(o.id));
+  store.set('level', level); store.set('placement', {at: today(), level, tested, start: st ? st.id : null});
+  return {start: st, known};
+}
+
 /* ---------- Home: one next step, the path strip, and the fuller overview on wide screens ----------
    homeNext() is data-driven from site/learn/index.json (path) + lesson and practice progress: a lesson in progress, else the
    topic's practice once its lessons are done, else the next stop's first lesson. New topics and worlds slot in without code changes. */
@@ -833,7 +873,7 @@ function homePathStrip(S){
   const row = el('ol',{class:'hstops'});
   homeWindow(S, Math.max(0, S.findIndex(o => o.cur))).forEach(o => {
     const mark = homeStopMark(o);
-    row.append(el('li',{}, el('button',{type:'button',class:'hstop' + (o.cur ? ' c' : o.done ? ' d' : ''),'data-stop':o.id,'aria-current': o.cur ? 'step' : null,'aria-label':`${o.title}: ${o.cur ? 'you are here' : o.done ? 'done' : 'coming up'}`,onclick:() => pathOpenFromHome(o.id)},
+    row.append(el('li',{}, el('button',{type:'button',class:'hstop' + (o.cur ? ' c' : o.done ? ' d' : '') + (o.tested ? ' to' : ''),'data-stop':o.id,'aria-current': o.cur ? 'step' : null,'aria-label':`${o.title}: ${o.cur ? 'you are here' : o.tested ? 'tested out' : o.done ? 'done' : 'coming up'}`,onclick:() => pathOpenFromHome(o.id)},
       el('span',{class:'ring' + (mark.length > 3 ? ' wide' : ''),text:mark}), el('span',{class:'nm',text:o.title}))));
   });
   sec.append(row); return sec;

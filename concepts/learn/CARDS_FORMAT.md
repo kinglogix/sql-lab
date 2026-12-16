@@ -26,3 +26,9 @@ A session deals **5 cards**: cards marked fuzzy first, then never-seen, then the
 Every card ends with **Got it / Still fuzzy** (for auto-checked kinds, a wrong first tap counts as fuzzy). Fuzzy cards come back first next deck
 and appear in the Home warm-up. Voice: short, warm, plain words (CLAUDE.md). SQL must be SQL Server style and must run on the engine
 (except a `bug` card's broken line); `node test/cards_check.js` runs every query and checks `predict` answers where it can.
+
+## Placement check (`placement.json`, topic `placement`)
+Same card format, run in "placement mode" by `src/cards.js` (route `#cards-placement`). Extra fields: each card has `stop` (a Path stop id; cards for
+stops not on the Path yet are left out, so a new stop slots in by adding its card) and the file has `regularStart` (the stop where "I write SQL
+regularly" begins). Kinds: predict, which, words, bug only. Cards go in Path order, easy to hard. A first-tap right card marks its stop tested out; there is
+no Got it / Still fuzzy and no score. Verified by `node test/cards_check.js` like any deck.
