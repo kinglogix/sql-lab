@@ -788,14 +788,10 @@ button.brand:focus-visible{outline:2px solid var(--pink);outline-offset:4px;bord
 .hhead{margin-bottom:22px}
 .hhead h1{font-size:26px;font-weight:600;letter-spacing:-.015em;margin:0 0 4px;line-height:1.2}
 .hhead p{color:var(--muted);margin:0;font-size:15px}
-.hgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-areas:"cont warm" "less side";gap:16px;align-items:start}
 .hside{grid-area:side;display:flex;flex-direction:column;gap:16px;min-width:0}
 .hcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;box-shadow:0 1px 2px var(--shadow);min-width:0}
 .hcard>h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:8px}
 .hcard>h2 .r{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;font-size:12.5px}
-.hcard.cont{grid-area:cont;display:flex;flex-direction:column;gap:12px;min-height:100%}
-.hcard.warm{grid-area:warm;display:flex;flex-direction:column;gap:6px;min-height:100%}
-.hcard.less{grid-area:less}
 .cmeta{font-size:13px;color:var(--muted)}
 .ctitle{font-size:18px;font-weight:500;line-height:1.4;text-wrap:pretty;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;white-space:pre-line}
 .ctitle .id{font-family:var(--mono);font-size:14px;color:var(--pinktext);margin-right:8px;font-weight:500}
@@ -851,7 +847,6 @@ main.wu .pager{visibility:hidden}
 .wsum .r{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
 .wsum .r.ok{color:var(--ok)}
 @media (max-width:900px){
-  .hgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"cont" "warm" "less" "side"}
 }
 @media (max-width:760px){
   #home{padding:18px max(16px,env(safe-area-inset-right,0px)) calc(90px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
@@ -960,18 +955,6 @@ main.wu .pager{visibility:hidden}
 .htop .hhead{margin:0;flex:0 1 auto;min-width:0}
 .hdate{color:var(--muted);font-size:14px;margin:2px 0 0}
 /* Keep Today next to the room so Sky can hop back without crossing the quick-session button. */
-.hgrid{grid-template-areas:"today side" "cards side" "qs side" "less side"}
-.hcard.today{grid-area:today;display:flex;flex-direction:column;gap:10px}
-.hcard.less{grid-area:less}
-.hside{grid-area:side}
-.hcard.qs5{grid-area:qs;padding:14px 18px;background:var(--panel)}
-.qsrow{display:flex;align-items:center;gap:14px}
-.qsico{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink,var(--text));background:var(--card)}
-.qsico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.qstxt{flex:1 1 0;min-width:0}
-.qstitle{font-family:var(--round,inherit);font-size:19px;font-weight:600;margin:0 0 2px;color:var(--text);letter-spacing:0}
-.qsrow .tsub{margin:0}
-.qsrow .btn.primary{flex:none;padding:10px 16px;font-size:15px}
 .qsdone{text-align:center}
 .qsdone .qssky{position:relative;height:74px;width:100%;margin:0 0 6px}
 .qsdone .spot{position:absolute;left:50%;bottom:4px;width:0;height:70px}
@@ -990,19 +973,13 @@ main.wu .pager{visibility:hidden}
 .tfoot{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-top:10px;border-top:1px dashed var(--line);margin-top:2px}
 .tfoot .cprog{flex:1 1 220px}
 .tfoot .hsub{flex:1 1 220px}
-@media (max-width:900px){ .hgrid{grid-template-areas:"today" "cards" "qs" "less" "side"} }
 @media (max-width:760px){
-  .hgrid{grid-template-areas:"qs" "today" "cards" "less" "side"}
   .htop{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:14px}
   .htop .hroom{order:-1}
   .hdate{display:none}
   #home{padding-top:14px}
   .tlead{font-size:17px}
   .tact .btn.primary{width:100%;text-align:center;padding:12px 16px}
-  .qsrow{flex-wrap:wrap;gap:12px}
-  .qsrow .btn.primary{flex:1 1 100%;padding:13px 16px;min-height:48px}
-  .qsico{width:34px;height:34px}.qsico svg{width:22px;height:22px}
-  #streak .wk{display:none}
   .rmeta .rexp{display:block;margin:2px 0 0;padding:0;border:0}
 }
 @media (max-width:1180px){ #setBtn .long{display:none} #setBtn{padding:7px 8px} }
@@ -1791,6 +1768,83 @@ pre.scaffold.reflow{line-height:1.6!important}
   #status .lback{margin-left:0}
 }
 
+/* ---------- Home: one next step (phone first; two columns from 720px) ---------- */
+.htop .hnext{margin:2px 0 0;font-size:15px;color:var(--muted)}
+.hgrid2{display:flex;flex-direction:column;gap:14px;align-items:stretch}
+.hgrid2>.hcol1,.hgrid2>.hcol2{display:contents}
+.hover{display:none}
+.hcard.upnext{display:flex;flex-direction:column;gap:10px;padding:18px}
+.heyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+:root:root .hcard>h2.hutitle{font-family:var(--round);font-size:23px;line-height:1.2;font-weight:600;letter-spacing:0;text-transform:none;color:var(--fg);margin:0;display:block}
+.hsegs{display:flex;gap:6px}
+.hsegs i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.hsegs i.d{background:var(--ok)} .hsegs i.c{background:var(--sky)}
+.hsub2{margin:0;font-size:14.5px;line-height:1.4;color:var(--muted)}
+.hsub2.hback{color:var(--fg)}
+.hwarm{margin:0;font-size:14.5px;line-height:1.4;color:var(--fg)}
+.btn.primary.hgo{width:100%;min-height:50px;padding:14px 16px;font-size:17px;text-align:center}
+.hrecap{align-self:center;font-size:14px;color:var(--fg);text-decoration:underline;text-decoration-style:wavy;text-decoration-color:color-mix(in srgb,var(--ink) 35%,transparent);text-underline-offset:4px;background:none;border:0;padding:6px;min-height:36px;cursor:pointer;font-family:inherit}
+/* path strip (phone) */
+.hstrip{padding:2px 2px 0}
+.hshead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.hshead h2,.hshort>h2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+.hshead .lnk{color:var(--sky);text-decoration:none;font-size:13.5px;min-height:32px;padding:4px 2px}
+.hstops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.hstop{width:100%;min-height:68px;background:none;border:0;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-family:inherit;color:var(--muted);border-radius:12px}
+.hstop:hover{background:color-mix(in srgb,var(--sky) 8%,transparent)}
+.hstop .ring{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line));font:600 11px var(--mono);color:var(--muted);flex:none}
+.hstop.d .ring{background:var(--ok);border:0;color:var(--card);font-size:13px}
+.hstop.c .ring{width:34px;height:34px;border:2.4px solid var(--sky);background:var(--card);color:var(--sky);box-shadow:0 0 0 4px color-mix(in srgb,var(--sky) 14%,transparent)}
+.hstop .ring.wide{font-size:9.5px;letter-spacing:-.02em}
+.hstop .nm{font-size:11.5px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.hstop.c .nm{color:var(--fg);font-weight:600}
+/* short on time */
+.hshort{display:flex;flex-direction:column;gap:8px}
+.hpills{display:flex;gap:8px}
+.hpill{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 12px;border-radius:999px;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line));background:var(--chipbg);color:var(--fg);font:600 14px/1.2 var(--sans);text-align:center;text-decoration:none;cursor:pointer;transition:border-color .15s}
+.hpill:hover{border-color:var(--sky)}
+.hpill:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
+/* quiet things below the fold */
+.hcard.hquiet{background:var(--panel);display:flex;flex-direction:column;gap:10px;padding:14px 16px}
+.hquiet .cprog{flex:none}
+.hquiet .hsub{margin:0}
+.hquiet .link{align-self:flex-start;font-size:14px;min-height:36px}
+.hquiet .hname{margin:0}
+/* very first open: just Sky and a Start card */
+.hwrap.hfirstw{max-width:480px}
+.hfirst{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-top:6px}
+.hfsky{position:relative;width:100%;height:134px}
+.hfsky .spot{position:absolute;left:50%;bottom:2px;width:0;height:124px}
+.hfirst h1{font-family:var(--round);font-size:28px;line-height:1.15;font-weight:600;margin:0}
+.hflead{margin:0;max-width:320px;font-size:16px;line-height:1.45;color:var(--muted)}
+.hfirst .hcard.upnext{align-self:stretch;text-align:left;margin-top:6px}
+.hpick{background:none;border:0;font:14px/1.3 var(--sans);color:var(--muted);text-decoration:underline;text-underline-offset:4px;padding:10px 12px;min-height:44px;cursor:pointer}
+.hpick:hover{color:var(--fg)}
+.hfirst .hname{justify-content:center;margin:0}
+/* wide screens: two columns, the path as a fuller overview */
+@media (min-width:720px){
+  .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .hgrid2>.hcol1,.hgrid2>.hcol2{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .hstrip{display:none}
+  .hover{display:block}
+  .btn.primary.hgo{width:auto;align-self:flex-start;padding:12px 34px}
+  :root:root .hcard>h2.hutitle{font-size:26px}
+  .hfirst .btn.primary.hgo{align-self:stretch;width:auto}
+  .hover .hshead{margin-bottom:8px}
+  .hotopic{font-family:var(--round);font-size:20px;font-weight:600;margin:4px 0 8px}
+  .holess,.honext{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+  .holess button,.honext button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;text-align:left;background:none;border:0;border-radius:10px;padding:7px 8px;font:15px/1.3 var(--sans);color:var(--fg);cursor:pointer}
+  .holess button:hover,.honext button:hover{background:color-mix(in srgb,var(--sky) 8%,transparent)}
+  .holess li.c button{background:color-mix(in srgb,var(--sky) 13%,var(--card));font-weight:600}
+  .holess .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--mono);border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line));color:var(--muted)}
+  .holess li.d .n{background:var(--ok);border:0;color:var(--card)}
+  .holess li.c .n{border:2px solid var(--sky);color:var(--sky);background:var(--card)}
+  .hocap{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
+  .honext .dash{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line))}
+  .honext small{margin-left:auto;color:var(--muted);font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){ .hpill{transition:none} }
+
 /* ===== Quick cards ===== */
 #cardsv{grid-column:1/-1;grid-row:2;overflow:auto;overflow-x:hidden;min-width:0;padding:0 max(0px,env(safe-area-inset-right,0px)) 0 max(0px,env(safe-area-inset-left,0px))}
 .app:not(.v-cards) #cardsv{display:none}
@@ -1898,17 +1952,6 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
 .ckdeskrow .btn{min-height:44px}
 .ckend .ckfoot{margin-top:auto;padding-top:24px}
 /* Home */
-a.ckentry{grid-area:cards;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:1.5px dashed color-mix(in srgb,var(--ink) 38%,var(--line));background:var(--chipbg);color:var(--fg);text-decoration:none;min-height:64px;min-width:0}
-a.ckentry:hover{border-color:var(--sky)}
-a.ckentry:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
-.ckico{position:relative;width:58px;height:50px;flex:none}
-.ckico i{position:absolute;width:40px;height:42px;border-radius:6px;border:1.5px solid var(--ink);font-style:normal}
-.ckico .a{left:8px;top:4px;background:var(--panel2);transform:rotate(-8deg)}
-.ckico .b{left:12px;top:2px;background:var(--card);transform:rotate(5deg);display:grid;place-items:center;font:600 11px var(--mono);color:var(--kw)}
-.ckentxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.ckentxt b{font-size:16px;font-weight:600}
-.ckentxt small{font-size:14px;color:var(--muted)}
-.ckarr{font-size:20px;color:var(--sky)}
 .ckrev{margin:0;display:flex;align-items:center;gap:8px}
 .ckrev .link{font-size:14px;color:var(--fg)}
 .ckdot{width:8px;height:8px;border-radius:50%;background:var(--pink);flex:none}
@@ -5479,8 +5522,6 @@ function loadState(){
   activity = dget('activity', []);      // ISO days with practice (runs/checks), oldest first
 }
 function markActive(){ const t = today(); if (activity[activity.length-1] !== t) { activity.push(t); if (activity.length > 400) activity = activity.slice(-400); dset('activity', activity); } }
-function practiceStats(){ const t = today(), set = new Set(activity); let n = 0; for (let i = 0; i < 7; i++) if (set.has(addDays(t, -i))) n++;
-  let st = 0, d = set.has(t) ? t : addDays(t, -1); while (set.has(d)) { st++; d = addDays(d, -1); } return {week:n, streak:st}; }
 loadState();
 let lastRun = null, lastErr = null, pane = 'yours', dtab = store.get('dtab', 'notes') === 'tables' ? 'tables' : 'notes';
 let chat = [];
@@ -5517,9 +5558,9 @@ function startWarmup(){
   const ids = dueList().slice(0, 5); if (!ids.length) { renderHome(); return; }
   beginWarmup(ids);
 }
-function beginWarmup(ids){
+function beginWarmup(ids, next){
   if (wu && wu.qs) { placeSave(true); clearQuickRoute(); }
-  wu = {ids, i:0, res:[], peek:[], checked:[]}; go('practice'); openWu();
+  wu = {ids, i:0, res:[], peek:[], checked:[], next: next || null}; go('practice'); openWu();   // next: where Home's Continue lands once the warm-up is finished
   if (phone()) requestAnimationFrame(() => { $('#main').scrollTop = 0; });
 }
 function openWu(){
@@ -5563,6 +5604,7 @@ function endWarmup(early){
   const w = wu; wu = null; learnWuHide(); renderWuStrip(); if (!w) return;
   const e = exById(curId); if (e) { setSQL(drafts[e.id] != null ? drafts[e.id] : starter(e)); updateDoneBtn(e); }
   if (w.qs) { clearQuickPlace(); return endQuick(w, early); }
+  if (w.next && !early) { renderHome(); w.next(); return; }   // Home's Continue: straight on to the lesson or practice, no extra choice
   const passed = w.res.filter(x => x==='pass').length, seen = w.res.filter(Boolean).length;
   const m = $('#modal'); m.textContent = ''; m.hidden = false;
   const sh = el('div',{class:'sheet',role:'dialog','aria-label':'Warm-up summary'});
@@ -5627,19 +5669,11 @@ function qsCardText(items){
   const parts = items.map(x => { const t = lcard(x.id) ? 'a quick recall' : lab[x.k]; const n = (seen[t] = (seen[t] || 0) + 1); return n > 1 ? 'another ' + t.replace(/^a /, '') : t; });
   const s = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]; return s.charAt(0).toUpperCase() + s.slice(1) + '.';
 }
-function qsHomeCard(){
-  const sec = el('section',{class:'hcard qs5','aria-label':'I have 5 minutes',id:'qs5'});
-  const ico = el('span',{class:'qsico','aria-hidden':'true'}); ico.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.4l2.8 1.8M9.5 3.5h5"/></svg>';
+function qsPill(){
   const w = wu && wu.qs ? wu : quickPending && validQuick(quickPending) ? quickPending.session : null;
-  if (w) {
-    sec.append(el('div',{class:'qsrow'}, ico, el('div',{class:'qstxt'}, el('h2',{class:'qstitle',text:'Your 5 minutes'}), el('p',{class:'tsub',text:`${w.res.filter(x => x === 'pass').length} done so far, ${w.ids.length} in this set.`})),
-      el('button',{class:'btn primary',id:'qsBtn',text:`Resume (${w.i+1} of ${w.ids.length})`,onclick:resumeQuick})));
-    return sec;
-  }
+  if (w) return el('button',{class:'hpill',id:'qsBtn',type:'button',text:`Resume 5 min · ${w.i+1} of ${w.ids.length}`,title:`${w.res.filter(x => x === 'pass').length} done so far, ${w.ids.length} in this set.`,onclick:resumeQuick});
   const items = quickPlan(); if (!items.length) return null;
-  sec.append(el('div',{class:'qsrow'}, ico, el('div',{class:'qstxt'}, el('h2',{class:'qstitle',text:'I have 5 minutes'}), el('p',{class:'tsub',id:'qsSub',text: qsCardText(items) + ' Sky picks, you write.'})),
-    el('button',{class:'btn primary',id:'qsBtn',text:`Start · ${items.length} short thing${items.length > 1 ? 's' : ''}`,onclick:startQuick})));
-  return sec;
+  return el('button',{class:'hpill',id:'qsBtn',type:'button',text:'5-min session',title: qsCardText(items) + ' Sky picks, you write.','aria-label':`5-minute session: ${items.length} short thing${items.length > 1 ? 's' : ''}`,onclick:startQuick});
 }
 function endQuick(w, early){
   const done = w.res.filter(x => x === 'pass').length, mins = Math.max(1, Math.round(w.qs.elapsed / 60000));
@@ -6106,7 +6140,7 @@ function openSettings(){
   const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
   for (const c of (Q.courses||[])) {
     const s = el('select',{'aria-label':c.title}, ...['done','current','later'].map(v => el('option',{value:v,text:{done:'Finished',current:'Studying now',later:'Not yet'}[v], selected: courses[c.id]===v})));
-    s.addEventListener('change', () => { courses[c.id] = s.value; dset('courses', courses); });
+    s.addEventListener('change', () => { courses[c.id] = s.value; dset('courses', courses); store.set('homeStarted', true); renderHome(); });
     cs.append(el('div',{class:'course'}, el('strong',{text:c.title}), s, el('span',{class:'c',text:c.concepts||''})));
   }
   // 3. Backup & restore: all lab data in this browser, as text you can copy or paste (downloads are blocked here).
@@ -6423,7 +6457,7 @@ function probeDatasets(){ for (const m of DS) if (!dsInfo[m.id]) { dsInfo[m.id] 
 function applyDataset(info){
   DATA = info.data; Q = info.q;
   loadState();
-  if (!courses) { courses = {}; for (const c of (Q.courses||[])) courses[c.id] = (Q.default_done||[]).includes(c.id) ? 'done' : (c.id===Q.default_current ? 'current' : 'later'); }
+  if (!courses) courses = defaultCourses(Q);
   resetDb(); chat = []; wu = null; lastRun = null; lastErr = null;
   backfillReview(); updateBrand();
 }
@@ -6608,59 +6642,81 @@ const ICON = {
 };
 const bar = pct => el('span',{class:'hbar'}, el('i',{style:`width:${pct}%`}));
 const shortOf = e => e.short || (e.prompt.length > 44 ? e.prompt.slice(0, 42).replace(/\s+\S*$/, '') + '…' : e.prompt);
+/* Home: one next step. Phone: greeting, "Up next", a four-stop path strip, two quiet "Short on time?" pills; everything else sits below the fold.
+   Wide screens: left = greeting, Up next, Short on time; right = path overview, progress, datasets, tools. First open: just Sky and a Start card. */
+function homeWarm(){
+  if (wu && !wu.qs) return {resume:true, done: wu.res.filter(Boolean).length, of: wu.ids.length};
+  const n = Math.min(5, dueList().length); return n ? {n} : null;
+}
+// One flow: warm-ups that are due run first, then the lesson or practice opens by itself.
+function homeContinue(n){
+  if (n.kind === 'finished') { n.run(); return; }
+  if (wu && !wu.qs) { go('practice'); return; }
+  const set = dueList().slice(0, 5);
+  if (set.length) beginWarmup(set, n.run); else n.run();
+}
+// Another dataset is open (Credit Portfolio ...): Up next is simply where you left off there. The Path is Northwind's.
+function homeDataset(){
+  const e = exById(curId) || exById(defaultEx()), S = LRN.index ? pathStops() : [], p = Object.keys(progress).length;
+  return {kind:'dataset', S, stop:S.find(o => o.cur) || null, topic:null, started: p > 0, mins:0, eyebrow:`Up next · ${dsShort()}`, title: e ? `${e.id} ${shortOf(e)}` : 'Practice', segs:[], prompt: e ? e.prompt : '', run: () => go('practice')};
+}
+function homeSkyFirst(host){
+  if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
+  if (!skyShow() || !window.createSky) return;
+  try { const s = skyS.first = seasonsDress(createSky(host, {coat:'red', size:112, style:'cel', x:0, bowls:false, clickToJump:true})); s.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); } catch (e) { skyS.first = null; }
+}
+function homeNameAsk(){
+  const inp = el('input',{type:'text',maxlength:'30',placeholder:'Your name',autocomplete:'given-name','aria-label':'Your name'});
+  const save = () => { store.set('userName', inp.value.trim()); store.set('askedName', true); renderHome(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+  const row = el('div',{class:'hname',id:'nameAsk'}, el('span',{text:'What should Sky call you?'}), inp, el('button',{class:'btn',type:'button',text:'Save',onclick:save}), el('button',{class:'btn ghost',type:'button',text:'Skip',onclick:() => { store.set('askedName', true); row.remove(); }}));
+  return row;
+}
+function renderHomeFirst(wrap, n){
+  wrap.classList.add('hfirstw');
+  const box = el('div',{class:'hfirst',id:'homeFirst'}), spot = el('div',{class:'spot'});
+  box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
+  const mins = Math.max(5, Math.round((n.mins || 5) / 5) * 5);
+  box.append(el('h1',{id:'firstHi',text: userName() ? `Hi ${userName()}, I'm Sky.` : 'Hi, I\'m Sky.'}),
+    el('p',{class:'hflead',text:`We'll learn SQL one small step at a time. Your first ${n.kind === 'lesson' ? 'lesson' : 'step'} takes about ${mins} minutes.`}));
+  box.append(homeNextCard(n, {first:true, onGo: () => { store.set('homeStarted', true); snd('transition_up'); n.run(); }}));
+  box.append(el('button',{class:'hpick',id:'pickStart',type:'button',text:'Already know some SQL? Pick where to start',onclick:() => { openSettings(); setTimeout(() => { const c = $('#setCourses'); if (c) c.scrollIntoView({block:'start'}); }, 0); }}));
+  if (!userName() && !store.get('askedName', false)) box.append(homeNameAsk());
+  wrap.append(box); homeSkyFirst(spot);
+}
 function renderHome(){
   const h = $('#home'); if (!h || !Q || view !== 'home') return;
   h.textContent = '';
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
+  const nx = dsId === LDS ? homeNext() : homeDataset();
+  if (nx && dsId === LDS && homeIsFirst()) { renderHomeFirst(wrap, nx); return; }
+  if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
   const now = new Date(), hr = now.getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-  wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
-  if (!userName() && !store.get('askedName', false)) {
-    const inp = el('input',{type:'text',maxlength:'30',placeholder:'Your name',autocomplete:'given-name','aria-label':'Your name'});
-    const save = () => { store.set('userName', inp.value.trim()); store.set('askedName', true); renderHome(); };
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
-    wrap.append(el('div',{class:'hname'}, el('span',{text:'What should Sky call you?'}), inp, el('button',{class:'btn',text:'Save',onclick:save}), el('button',{class:'btn ghost',text:'Skip',onclick:() => { store.set('askedName', true); ask.remove(); }})));
-    const ask = wrap.lastChild;
-  }
+  wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), el('p',{class:'hnext',text:'Here\'s your next step.'}), el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
   homeSkySync();
-  const grid = el('div',{class:'hgrid'}); wrap.append(grid);
+  const grid = el('div',{class:'hgrid2'}); wrap.append(grid);
+  const hl = el('div',{class:'hcol1'}), hrr = el('div',{class:'hcol2'}); grid.append(hl, hrr);
   const all = allExercises(); const solved = all.filter(e => progress[e.id]==='done').length; const pct = all.length ? Math.round(100*solved/all.length) : 0;
-  // ---- Today: one card that adapts (warm-up due / in progress / continue) ----
-  const e = exById(curId) || exById(defaultEx()); const l = e && lessonOf(e);
-  const due = dueList(), set = due.slice(0, 5), inRot = Object.keys(review).filter(id => wuItem(id)).length, nd = nextDueDay();
-  const ln = dsId === LDS ? learnNext({forHome:true}) : null;
-  const state = wu && !wu.qs ? 'resume' : set.length ? 'due' : ln ? 'learn' : 'continue';
-  const td = el('section',{class:'hcard today','aria-label':'Today','data-state':state});
-  const ps = practiceStats();
-  td.append(el('h2',{}, 'Today', ps.week ? el('span',{class:'r',id:'streak'}, ps.streak >= 2 ? `${ps.streak}-day streak` : '', el('span',{class: ps.streak >= 2 ? 'wk' : '',text: (ps.streak >= 2 ? ' · ' : '') + `practiced ${ps.week} of the last 7 days`})) : null));
-  const contLabel = e ? `${e.id} ${shortOf(e)}` : '';
-  const act = el('div',{class:'tact'});
-  if (state === 'resume') {
-    const done = wu.res.filter(Boolean).length;
-    td.append(el('p',{class:'tlead'}, `Warm-up in progress: ${done} of ${wu.ids.length} done.`), el('p',{class:'tsub',text:'Pick up where you left off, from memory.'}));
-    act.append(el('button',{class:'btn primary',id:'contBtn',text:`Resume warm-up (${wu.i+1} of ${wu.ids.length})`,onclick:()=>go('practice')}));
-  } else if (state === 'due') {
-    td.append(el('p',{class:'tlead'}, el('b',{id:'dueCount',text:String(due.length)}), ` question${due.length>1?'s':''} to rewrite from memory`),
-      el('p',{class:'tsub',text:`A blank editor and no peeking: that's what makes SQL stick.${due.length > 5 ? ` Today's set is the oldest 5.` : ''}`}));
-    act.append(el('button',{class:'btn primary',id:'wuBtn',text:`Start warm-up · ${set.length} due (~${set.length * 2} min)`,onclick:startWarmup}));
-    if (ln) act.append(el('button',{class:'link',id:'thenLearn',text:`Then: ${ln.m.title} · ${LLABEL[ln.started ? ln.step : 'understand']} →`,onclick:()=>learnGo('learn-' + ln.lid)}));
-    else if (e) act.append(el('button',{class:'link',id:'contBtn',text:`then continue ${contLabel} →`,title:e.prompt,onclick:()=>go('practice')}));
-  } else if (state === 'learn') {
-    todayLearn(td, ln, inRot ? (nd ? `${inRot} warm-up${inRot > 1 ? 's' : ''} in rotation · next one ${niceDay(nd)} · nothing due today` : '') : 'Finish a lesson and its key ideas come back as short warm-ups.');
-  } else {
-    if (e) td.append(el('div',{class:'cmeta',text: (l ? l.title + ' · ' : '') + `${e.id} ${shortOf(e)}`}), el('p',{class:'tlead tprompt',text: e.prompt.length > 160 ? e.prompt.slice(0, 157).replace(/\s+\S*$/, '') + '…' : e.prompt}));
-    act.append(el('button',{class:'btn primary',id:'contBtn',text: e ? 'Continue →' : 'Start practicing →',onclick:()=>go('practice')}));
-  }
-  if (state !== 'learn') td.append(act);
-  const note = state === 'continue' ? (inRot ? `Nothing due today. Next warm-up ${niceDay(nd)==='tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}. ${inRot} question${inRot>1?'s':''} come back on a schedule so they stick.`
-      : 'New here? Solve a question and it returns in 2 days to rewrite from memory.') : inRot ? `${inRot} question${inRot>1?'s':''} come back on a schedule so they stick.` : '';
-  if (state !== 'learn') td.append(el('div',{class:'tfoot'}, el('div',{class:'cprog'}, bar(pct), el('span',{id:'solvedTxt'}, el('b',{text:String(solved)}), ` of ${all.length} solved`)),
-    note ? el('p',{class:'hsub',id: state === 'continue' ? 'wuNone' : 'wuNote',text:note}) : null));
-  const qc = qsHomeCard(); if (qc) grid.append(qc);
-  const rv = cardsRevisitLine(); if (rv) td.append(rv);
-  grid.append(td);
-  const ce = cardsHomeEntry(ln); if (ce) grid.append(ce);
-  // ---- Your path (replaces the long Lessons list; the full list stays in Practice and on the Path) ----
-  grid.append(pathCard());
+  const due = dueList(), inRot = Object.keys(review).filter(id => wuItem(id)).length, nd = nextDueDay();
+  const warm = homeWarm();
+  // ---- Up next: the one primary button ----
+  if (nx) hl.append(homeNextCard(nx, {warm: nx.kind === 'finished' ? null : warm, onGo: () => { snd('transition_up'); homeContinue(nx); }}));
+  else hl.append(el('section',{class:'hcard today upnext','aria-label':'Up next'}, el('span',{class:'heyebrow',text:'Up next'}), el('p',{class:'hsub2',text:'Getting your path ready…'})));
+  if (nx) hl.append(homePathStrip(nx.S));
+  // ---- Short on time? two quiet pills ----
+  const pills = [qsPill(), cardsPill(nx && (nx.topic || (nx.stop && nx.stop.topic)))].filter(Boolean);
+  if (pills.length) hl.append(el('section',{class:'hshort','aria-label':'Short on time'}, el('h2',{text:'Short on time?'}), el('div',{class:'hpills'}, ...pills)));
+  // ---- wide screens: the fuller path overview ----
+  if (nx) hrr.append(homePathOverview(nx.S, nx));
+  // ---- below the fold, quiet ----
+  const qt = el('section',{class:'hcard hquiet','aria-label':'Progress'});
+  qt.append(el('div',{class:'cprog'}, bar(pct), el('span',{id:'solvedTxt'}, el('b',{text:String(solved)}), ` of ${all.length} solved`)));
+  const rv = cardsRevisitLine(); if (rv) qt.append(rv);
+  const note = inRot ? (due.length ? '' : `Nothing due today.${nd ? ` Next warm-up ${niceDay(nd)==='tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}.` : ''} `) + `${inRot} question${inRot>1?'s come':' comes'} back on a schedule so they stick.` : 'New here? Solve a question and it returns in 2 days to rewrite from memory.';
+  qt.append(el('p',{class:'hsub',id: due.length ? 'wuNote' : 'wuNone',text:note}));
+  if (due.length && !(wu && !wu.qs)) qt.append(el('button',{class:'link',id:'wuBtn',type:'button',text:`Just the warm-up · ${Math.min(5, due.length)} due (~${Math.min(5, due.length) * 2} min)`,onclick:startWarmup}));
+  if (!userName() && !store.get('askedName', false)) qt.append(homeNameAsk());
+  hrr.append(qt);
   // ---- Side: datasets + tools ----
   const side = el('div',{class:'hside'});
   const dsc = el('section',{class:'hcard','aria-label':'Datasets'}, el('h2',{text:'Datasets'}));
@@ -6673,6 +6729,7 @@ function renderHome(){
       d.tagline ? el('span',{class:'tag',text:d.tagline}) : null));
   }
   dsc.append(list); side.append(dsc);
+  const e = exById(curId) || exById(defaultEx()); const l = e && lessonOf(e);
   const tools = el('section',{class:'hcard','aria-label':'Notes and tutor'}, el('h2',{text:'Study tools'}));
   const tl = el('div',{class:'htools'});
   const tool = (icon, title, sub, fn, id) => { const b = el('button',{class:'htool',id,onclick:fn}); b.innerHTML = ICON[icon]; b.append(el('span',{}, title, el('small',{text:sub}))); return b; };
@@ -6680,7 +6737,7 @@ function renderHome(){
   tl.append(tool('tables','Tables', `${TABLES().length} tables in ${dsShort()}`, () => { go('practice'); openDrawer('tables'); }, 'hTables'));
   if (!STANDALONE) tl.append(tool('tutor','Ask the tutor', sample ? 'Explanations, nudges and new practice questions' : 'Connecting to Claude…', () => openTutor(), 'hTutor'));
   tools.append(tl); side.append(tools);
-  grid.append(side);
+  hrr.append(side);
 }
 
 /* ---------- theme (Auto / Day / Night; Classic in Settings) ---------- */
@@ -7355,7 +7412,9 @@ function wuItem(id){ const e = exById(id); if (e) return e; const c = lcard(id);
 const wuIsConcept = id => { const e = exById(id); return e ? isConcept(e) : true; };
 const nwQ = () => dsId === LDS ? Q : (dsInfo[LDS] && dsInfo[LDS].q) || null;
 const nwProg = () => dsId === LDS ? progress : dget('progress', {}, LDS);
-const nwCourses = () => { if (dsId === LDS) return courses || {}; const c = dget('courses', null, LDS); if (c) return c; const q = nwQ(), o = {}; if (q) for (const x of (q.courses||[])) o[x.id] = (q.default_done||[]).includes(x.id) ? 'done' : x.id === q.default_current ? 'current' : 'later'; return o; };
+/* Starting course marks. The owner's build keeps his own (the first courses done); everyone else starts at the very beginning. */
+function defaultCourses(q){ const o = {}; (q.courses || []).forEach((x, i) => { o[x.id] = OWNER_PROFILE ? ((q.default_done||[]).includes(x.id) ? 'done' : x.id === q.default_current ? 'current' : 'later') : (i === 0 ? 'current' : 'later'); }); return o; }
+const nwCourses = () => { if (dsId === LDS) return courses || {}; const c = dget('courses', null, LDS); if (c) return c; const q = nwQ(); return q ? defaultCourses(q) : {}; };
 const sqlText = s => Array.isArray(s) ? s.join('\n') : String(s || '');
 const lsrc = b => sqlText(b.sql || b.solution);
 
@@ -7411,12 +7470,18 @@ function pathStops(){
       o.done = (s.course && cs[s.course] === 'done') || (o.exIds.length > 0 && o.exIds.every(id => p[id] === 'done'));
     }
     o.solved = o.exIds.filter(id => p[id] === 'done').length; o.total = o.exIds.length;
+    // all lessons done in this topic, but its practice questions are not all solved yet
+    o.practicePending = o.kind === 'learn' && !!o.topic && o.ts.of > 0 && o.ts.done === o.ts.of && o.total > 0 && o.solved < o.total;
     return o;
   });
   // current stop: the topic of a lesson in progress (most recent), else the first stop not done
   const rt = recentTopic();
   let cur = rt ? out.find(o => o.topic && o.topic.id === rt.id && !o.done) : null;
-  if (!cur) cur = out.find(o => !o.done) || out[out.length - 1];
+  if (!cur) {
+    cur = out.find(o => !o.done) || out[out.length - 1];
+    // finished a topic's lessons: its practice comes before moving on (Home says "Practice: <topic>" and the Path agrees)
+    const prev = cur && out[cur.i - 1]; if (prev && prev.practicePending) cur = prev;
+  }
   if (cur) cur.cur = true;
   return out;
 }
@@ -8070,8 +8135,9 @@ function topicPanel(o, S, compact){
       const ns = isN && lessonStarted(m.id) ? nextStepOf(m.id) : null;
       ol.append(el('li',{class:(done ? 'd' : '') + (isN ? ' c' : '')}, el('button',{class:'lrow','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: done ? '✓' : String(i + 1)}), el('span',{}, m.title, ns ? el('span',{class:'sub',text:'Next: ' + LLABEL[ns]}) : null), pips))); });
     const acts = el('div',{class:'acts'});
-    const label = o.done && !n ? 'Review lesson 1 →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
-    acts.append(el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text:label,onclick:() => learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
+    const pend = o.cur && o.practicePending;
+    const label = pend ? 'Practice questions →' : o.done && !n ? 'Review lesson 1 →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
+    acts.append(el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text:label,onclick:() => pend ? practiceStop(o) : learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
     acts.append(el('div',{class:'row'}, el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',text: compact ? 'Test out' : 'Already know this? Test out',onclick:() => learnGo('testout-' + t.id)}), el('button',{class:'lnk',text:'Practice questions',onclick:() => practiceStop(o)}), t.cards ? el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',text:'Cards',title:'Two-minute cards, no keyboard needed',onclick:() => cardsOpen(t.id)}) : null));
     if (o.extraIds.length) acts.append(el('button',{class:'lnk',text:`More practice · ${o.extraIds.length} questions`,onclick:() => practiceStop({exIds:o.extraIds})}));
     if (compact) card.append(acts, ol);
@@ -8089,40 +8155,86 @@ function topicPanel(o, S, compact){
   }
   return card;
 }
-/* ---------- Home: Today (learning state) + Your path ---------- */
-function todayLearn(td, n, note){
-  const r = lrec(n.lid); const started = n.started;
-  const mins = LSTEPS.filter(k => !stepDone(stepState(n.lid, k, r))).reduce((a, k) => a + ((n.m.stepMinutes || {})[k] || 0), 0);
-  td.textContent = '';
-  td.append(el('h2',{}, 'Today', mins ? el('span',{class:'r',text:`about ${mins} min`}) : null));
-  const prev = n.i > 0 && n.t.lessonMeta[n.i - 1]; const justDone = !started && prev && lrec(prev.id).completedAt === today();
-  if (justDone && LRN.homeCheer && skyS.home && !skyRM()) { LRN.homeCheer = false; requestAnimationFrame(() => { try { skyS.home.celebrate(1200); } catch (e) {} }); }
-  const away = started && r.touched && Date.now() - r.touched >= 7 * 864e5;
-  td.classList.toggle('wback', !!away);
-  if (away) {
-    td.append(el('p',{class:'wbmsg',id:'welcomeBack',text:`Welcome back — you were on Lesson ${n.i + 1}, ${LLABEL[n.step]}.`})); }
-  td.append(el('div',{class:'tstep'}, el('span',{class:'tkind',text: away ? 'Pick up where you left off' : started ? 'Next step · ' + LLABEL[n.step] : justDone ? `Lesson ${n.i} done · up next` : 'Next lesson'}), el('span',{class:'cmeta',text:`${ttl(n.t)} · Lesson ${n.i + 1} of ${n.n}`})));
-  td.append(el('h3',{class:'ttitle',text:n.m.title}));
-  if (!started && n.m.summary) td.append(el('p',{class:'tdesc',text:n.m.summary}));
-  const row = el('ol',{class:'steprow','aria-label':'Lesson steps'});
-  LSTEPS.forEach(k => { const s = stepState(n.lid, k, r); row.append(el('li',{class: stepDone(s) ? 'd' : k === n.step && started ? 'c' : k === 'remember' ? 'later' : ''}, LLABEL[k])); });
-  td.append(row);
-  td.append(el('div',{class:'tact'}, ...[el('button',{class:'btn primary',id:'learnBtn',text: started ? `Continue: ${LLABEL[n.step]} →` : `Start lesson ${n.i + 1} →`,onclick:() => learnGo('learn-' + n.lid)}), away ? el('button',{class:'btn ghost',id:'recapBtn',text:'2-min recap',onclick:() => learnGo('recap-' + n.lid)}) : null, el('button',{class:'link',id:'openPath',text:'Open the Path',onclick:() => go('path')})].filter(Boolean)));
-  if (note) td.append(el('div',{class:'tfoot'}, el('div',{class:'tnote'}, el('span',{class:'dot','aria-hidden':'true'}), el('span',{class:'hsub',id:'wuNone'}, note))));
+/* ---------- Home: one next step, the path strip, and the fuller overview on wide screens ----------
+   homeNext() is data-driven from site/learn/index.json (path) + lesson and practice progress: a lesson in progress, else the
+   topic's practice once its lessons are done, else the next stop's first lesson. New topics and worlds slot in without code changes. */
+function homeNext(){
+  if (!LRN.index) return null;
+  const S = pathStops(); if (!S.length) return null;
+  const cur = S.find(o => o.cur); if (!cur) return null;
+  const base = {stop:cur, S, topic:cur.topic || null};
+  if (cur.done && !cur.practicePending) return {...base, kind:'finished', eyebrow:'Up next', title:'You\'ve been all the way round the Path', segs:[], mins:0, run: () => go('path')};
+  if (cur.kind === 'learn' && cur.topic && !cur.done) {
+    const n = learnNextIn(cur.topic);
+    if (n) {
+      const lid = n.m.id, r = lrec(lid), started = lessonStarted(lid), ms = cur.topic.lessonMeta;
+      const mins = LSTEPS.filter(k => !stepDone(stepState(lid, k, r))).reduce((a, k) => a + ((n.m.stepMinutes || {})[k] || 0), 0) || n.m.minutes || 0;
+      const away = started && r.touched && Date.now() - r.touched >= 7 * 864e5;
+      return {...base, kind:'lesson', lid, i:n.i, n:ms.length, started, mins, away, step: nextStepOf(lid), eyebrow:`Up next · ${ttl(cur.topic)}`, title:`Lesson ${n.i + 1}: ${n.m.title}`,
+        segs: ms.map((m, j) => lessonComplete(m.id) ? 'd' : j === n.i ? 'c' : ''), run: () => learnGo('learn-' + lid)};
+    }
+  }
+  // practice: a stop with questions only, or a topic whose lessons are done
+  const p = nwProg(), ids = cur.exIds, left = ids.filter(id => p[id] !== 'done').length;
+  if (!ids.length) return {...base, kind:'open', started:false, mins:0, eyebrow:`Up next · ${cur.title}`, title:cur.title, segs:[], run: () => { LRN.sel = cur.id; go('path'); }};
+  const k = Math.min(6, ids.length); let seen = false;
+  const segs = Array.from({length:k}, (_, j) => { const part = ids.slice(Math.floor(j * ids.length / k), Math.floor((j + 1) * ids.length / k)); const d = part.every(id => p[id] === 'done'); if (d) return 'd'; if (!seen) { seen = true; return 'c'; } return ''; });
+  return {...base, kind:'practice', left, started: cur.solved > 0, mins: Math.min(20, Math.max(4, left * 2)), eyebrow:`Up next · ${cur.title}`, title:`Practice: ${cur.title}`, segs, run: () => practiceStop(cur)};
 }
-function pathCard(){
-  const sec = el('section',{class:'hcard pathc','aria-label':'Your path'});
-  sec.append(el('div',{class:'phead'}, el('h2',{class:'cap',text:'Your path'}), el('button',{class:'lnk',id:'seePath',text:'See the whole Path →',onclick:() => go('path')})));
-  const S = pathStops(); if (!S.length) { sec.append(el('p',{class:'hsub',text:'The Path is loading…'})); return sec; }
-  const ci = Math.max(0, S.findIndex(o => o.cur)); let a = Math.max(0, ci - (phone() ? 1 : 3)); const show = S.slice(a, ci + 2); const k = show.findIndex(o => o.cur);
-  const xs = show.length === 1 ? [50] : show.map((o, i) => 8 + i * (84 / (show.length - 1)));
-  const mini = el('div',{class:'mini'}); const X = p => p * 7;
-  const wave = arr => { const o = []; arr.forEach((x, i) => { o.push([X(x), 50]); if (i < arr.length - 1) o.push([X((x + arr[i + 1]) / 2), (i % 2 ? 62 : 34)]); }); return o; };
-  const ptsA = wave(xs.slice(0, k + 1)); const ptsB = wave(xs.slice(k));
-  mini.innerHTML = `<svg class="trail" viewBox="0 0 700 96" preserveAspectRatio="none" aria-hidden="true">${ptsA.length > 1 ? `<path d="${trailD(ptsA)}" fill="none" stroke="var(--ok)" stroke-width="3" stroke-linecap="round"/>` : ''}${ptsB.length > 1 ? `<path d="${trailD(ptsB)}" fill="none" stroke="var(--ink)" stroke-opacity=".4" stroke-width="2.4" stroke-dasharray="2 7" stroke-linecap="round"/>` : ''}</svg>`;
-  show.forEach((o, i) => { const y = 52; mini.append(el('button',{class:'mstop' + (o.done ? ' d' : '') + (o.cur ? ' c' : ''),style:`left:${xs[i]}%;top:${y}%`,onclick:() => { LRN.sel = o.id; go('path'); }}, el('span',{class:'m',text: o.done ? '✓' : ''}), el('span',{class:'lb',text:o.title}))); });
-  if (skyShow() && window.createSky) mini.append(skyMarker('mini', `left:calc(${xs[k]}% - 62px);top:-22px`, 40));
-  sec.append(mini); return sec;
+function homeIsFirst(){
+  if (OWNER_PROFILE && userName() === DEFAULT_NAME) return false;
+  if (store.get('homeStarted', false)) return false;
+  return !Object.keys(nwProg()).length && !Object.keys(lrecAll()).length && !Object.keys(review).length && !activity.length && !Object.keys(progress).length;
+}
+function homeNextCard(n, {warm, onGo, first}){
+  const card = el('section',{class:'hcard today upnext' + (first ? ' hstart' : ''),'aria-label': first ? 'Start here' : 'Up next','data-state':n.kind});
+  card.append(el('span',{class:'heyebrow',id:'upEyebrow',text: first ? 'Start here' : n.eyebrow}), el('h2',{class:'hutitle',id:'upTitle',text:n.title}));
+  if (n.segs.length && !first) card.append(el('div',{class:'hsegs',role:'img','aria-label': n.kind === 'lesson' ? `Lesson ${n.i + 1} of ${n.n}` : `${n.segs.filter(x => x === 'd').length} of ${n.segs.length} parts done`}, ...n.segs.map(x => el('i',{class:x}))));
+  let sub = '';
+  if (first) { const m = n.kind === 'lesson' ? n.topic.lessonMeta[n.i] : null; sub = (m && m.summary) || (n.stop.stop.why) || ''; }
+  else if (n.kind === 'lesson') sub = (n.started && n.step ? `Next: ${LLABEL[n.step]}. ` : '') + (n.mins ? `About ${n.mins} minute${n.mins === 1 ? '' : 's'}${n.started ? ' left' : ''}.` : '');
+  else if (n.kind === 'practice') sub = `${n.left} question${n.left === 1 ? '' : 's'} left, about ${n.mins} minutes.`;
+  else if (n.kind === 'dataset') sub = (n.prompt || '').length > 150 ? n.prompt.slice(0, 147).replace(/\s+\S*$/, '') + '…' : (n.prompt || '');
+  else if (n.kind === 'finished') sub = 'Every stop is ticked. Revisit any of them from the Path, or keep your skills warm with a short session.';
+  if (n.away && !first) card.append(el('p',{class:'hsub2 hback',id:'welcomeBack',text:`Welcome back. You were on Lesson ${n.i + 1}, ${LLABEL[n.step || 'understand']}.`}));
+  if (sub) card.append(el('p',{class:'hsub2',id:'upSub',text:sub}));
+  if (!first && warm) card.append(el('p',{class:'hwarm',id:'upWarm',text: warm.resume ? `Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.` : `Starts with a ${warm.n * 2}-minute warm-up you're due for.`}));
+  const label = first ? 'Start' : n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume)) ? 'Continue' : 'Start';
+  card.append(el('button',{class:'btn primary hgo',id: first ? 'startHere' : 'upBtn',type:'button',text:label,onclick:onGo}));
+  if (n.away && !first) card.append(el('button',{class:'lnk hrecap',id:'recapBtn',type:'button',text:'2-minute recap first',onclick:() => learnGo('recap-' + n.lid)}));
+  return card;
+}
+const homeWindow = (S, ci) => { const k = Math.min(4, S.length); const a = Math.max(0, Math.min(ci - 1, S.length - k)); return S.slice(a, a + k); };
+function homeStopMark(o){ if (o.done && !o.cur) return '✓'; if (o.cur) return o.kind === 'learn' && o.topic ? `${o.ts.done}/${o.ts.of}` : o.total ? `${o.solved}/${o.total}` : ''; return ''; }
+function homePathStrip(S){
+  const sec = el('section',{class:'hstrip','aria-label':'Your path'});
+  sec.append(el('div',{class:'hshead'}, el('h2',{text:'Your path'}), el('button',{class:'lnk',id:'seePath',type:'button',text:'See all →',onclick:() => { const c = S.find(o => o.cur); if (c) LRN.sel = c.id; go('path'); }})));
+  const row = el('ol',{class:'hstops'});
+  homeWindow(S, Math.max(0, S.findIndex(o => o.cur))).forEach(o => {
+    const mark = homeStopMark(o);
+    row.append(el('li',{}, el('button',{type:'button',class:'hstop' + (o.cur ? ' c' : o.done ? ' d' : ''),'data-stop':o.id,'aria-current': o.cur ? 'step' : null,'aria-label':`${o.title}: ${o.cur ? 'you are here' : o.done ? 'done' : 'coming up'}`,onclick:() => { LRN.sel = o.id; go('path'); }},
+      el('span',{class:'ring' + (mark.length > 3 ? ' wide' : ''),text:mark}), el('span',{class:'nm',text:o.title}))));
+  });
+  sec.append(row); return sec;
+}
+/* Wide screens: the current topic's lessons and what comes next */
+function homePathOverview(S, n){
+  const sec = el('section',{class:'hcard hover','aria-label':'Path overview'});
+  sec.append(el('div',{class:'hshead'}, el('h2',{text:'Your path'}), el('button',{class:'lnk',id:'seePathWide',type:'button',text:'See all →',onclick:() => { const c = S.find(o => o.cur); if (c) LRN.sel = c.id; go('path'); }})));
+  const cur = S.find(o => o.cur);
+  if (cur) {
+    sec.append(el('h3',{class:'hotopic',text:cur.title}));
+    const ol = el('ol',{class:'holess'});
+    if (cur.kind === 'learn' && cur.topic) {
+      cur.topic.lessonMeta.forEach((m, i) => { const d = lessonComplete(m.id), isN = n && n.kind === 'lesson' && n.lid === m.id;
+        ol.append(el('li',{class: (d ? 'd' : '') + (isN ? ' c' : '')}, el('button',{type:'button','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: d ? '✓' : String(i + 1)}), el('span',{text:m.title})))); });
+      if (cur.total) ol.append(el('li',{class: (cur.solved >= cur.total ? 'd' : '') + (n && n.kind === 'practice' ? ' c' : '')}, el('button',{type:'button',onclick:() => practiceStop(cur)}, el('span',{class:'n',text: cur.solved >= cur.total ? '✓' : '·'}), el('span',{text:`Practice questions · ${cur.solved}/${cur.total}`}))));
+    } else ol.append(el('li',{class:'c'}, el('button',{type:'button',onclick:() => practiceStop(cur)}, el('span',{class:'n',text:'·'}), el('span',{text:`Practice · ${cur.solved} of ${cur.total} solved`}))));
+    sec.append(ol);
+    const nx = S.filter(o => o.i > cur.i && !o.done).slice(0, 3);
+    if (nx.length) { sec.append(el('h3',{class:'hocap',text:'Coming up'}), el('ul',{class:'honext'}, ...nx.map(o => el('li',{}, el('button',{type:'button','data-stop':o.id,onclick:() => { LRN.sel = o.id; go('path'); }}, el('span',{class:'dash','aria-hidden':'true'}), el('span',{text:o.title}), el('small',{text: o.kind === 'learn' && o.ts ? `${o.ts.of} lessons` : 'Practice'})))))); }
+  }
+  return sec;
 }
 function learnRailLinks(){
   if (!LRN.index || dsId !== LDS) return;
@@ -8214,16 +8326,12 @@ function cardsRevisitLine(){
   const f = cardsFuzzy(); if (!f.n) return null;
   return el('p',{class:'ckrev'}, el('span',{class:'ckdot','aria-hidden':'true'}), el('button',{class:'link',id:'cardsRevisit',type:'button',text:`${f.n} card${f.n > 1 ? 's' : ''} to revisit →`,onclick:() => cardsOpen(f.topic)}));
 }
-function cardsHomeEntry(ln){
+function cardsPill(t){
   if (!LRN.index) return null;
-  let t = ln && ln.t; if (!t) { const cur = pathStops().find(o => o.cur); t = cur && cur.topic; }
+  if (!t) { const cur = pathStops().find(o => o.cur); t = cur && cur.topic; }
   if (!t || !t.cards) return null;
   const s = ckSession(t), n = Math.min(CK_DECK, t.cardCount || CK_DECK);
-  const w = ttl(t).split(/\s+/)[0].toUpperCase(), tag = w.length <= 5 ? w : 'SQL';
-  const ico = el('span',{class:'ckico','aria-hidden':'true'}, el('i',{class:'a'}), el('i',{class:'b',text:tag}));
-  return el('a',{class:'ckentry',id:'cardsEntry',href:'#cards-' + t.id}, ico,
-    el('span',{class:'ckentxt'}, el('b',{text:'No keyboard? 2-minute cards'}), el('small',{text: s ? `Pick up your deck · card ${s.i + 1} of ${s.ids.length}` : `${n} cards on ${ttl(t)} · one thumb`})),
-    el('span',{class:'ckarr','aria-hidden':'true',text:'→'}));
+  return el('a',{class:'hpill',id:'cardsEntry',href:'#cards-' + t.id,title: s ? `Pick up your deck: card ${s.i + 1} of ${s.ids.length}` : `${n} cards on ${ttl(t)}, one thumb`}, 'Cards · no keyboard');
 }
 function cardsCleanup(){
   CK.tok++; CK.hash = null; CK.st = null;

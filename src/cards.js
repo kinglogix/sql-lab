@@ -77,16 +77,12 @@ function cardsRevisitLine(){
   const f = cardsFuzzy(); if (!f.n) return null;
   return el('p',{class:'ckrev'}, el('span',{class:'ckdot','aria-hidden':'true'}), el('button',{class:'link',id:'cardsRevisit',type:'button',text:`${f.n} card${f.n > 1 ? 's' : ''} to revisit →`,onclick:() => cardsOpen(f.topic)}));
 }
-function cardsHomeEntry(ln){
+function cardsPill(t){
   if (!LRN.index) return null;
-  let t = ln && ln.t; if (!t) { const cur = pathStops().find(o => o.cur); t = cur && cur.topic; }
+  if (!t) { const cur = pathStops().find(o => o.cur); t = cur && cur.topic; }
   if (!t || !t.cards) return null;
   const s = ckSession(t), n = Math.min(CK_DECK, t.cardCount || CK_DECK);
-  const w = ttl(t).split(/\s+/)[0].toUpperCase(), tag = w.length <= 5 ? w : 'SQL';
-  const ico = el('span',{class:'ckico','aria-hidden':'true'}, el('i',{class:'a'}), el('i',{class:'b',text:tag}));
-  return el('a',{class:'ckentry',id:'cardsEntry',href:'#cards-' + t.id}, ico,
-    el('span',{class:'ckentxt'}, el('b',{text:'No keyboard? 2-minute cards'}), el('small',{text: s ? `Pick up your deck · card ${s.i + 1} of ${s.ids.length}` : `${n} cards on ${ttl(t)} · one thumb`})),
-    el('span',{class:'ckarr','aria-hidden':'true',text:'→'}));
+  return el('a',{class:'hpill',id:'cardsEntry',href:'#cards-' + t.id,title: s ? `Pick up your deck: card ${s.i + 1} of ${s.ids.length}` : `${n} cards on ${ttl(t)}, one thumb`}, 'Cards · no keyboard');
 }
 function cardsCleanup(){
   CK.tok++; CK.hash = null; CK.st = null;

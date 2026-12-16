@@ -45,10 +45,10 @@ async def main():
             ctx = await b.new_context(**kw)
             # ---- new user: empty history
             pg, errs = await newpage(ctx)
-            check(await pg.is_visible('#qs5'), 'entry visible on Home (new user)')
-            check('I have 5 minutes' in await pg.text_content('#qs5'), 'entry title')
+            check(await pg.is_visible('#qsBtn'), 'entry visible on Home (new user)')
+            check('5-min session' == (await pg.text_content('#qsBtn')).strip(), 'entry title')
             bb = await pg.eval_on_selector('#qsBtn', "e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom, r.height, r.width, innerHeight, innerWidth]; }")
-            if phone: check(bb[1] < bb[4] * 0.62 and bb[2] >= 44, 'button near the top, thumb-sized %s' % bb)
+            if phone: check(bb[1] < bb[4] - 70 and bb[2] >= 44, 'pill above the bottom bar, thumb-sized %s' % bb)
             if SHOTS and name.startswith('phone 412'):
                 await pg.screenshot(path='/tmp/qs_home_phone_day.png')
             if SHOTS and name == 'desktop': await pg.screenshot(path='/tmp/qs_home_desktop_day.png')
@@ -78,7 +78,7 @@ async def main():
             # ---- seeded: a due review + new question + due-review as third
             ctx = await b.new_context(**kw)
             pg, errs = await newpage(ctx, seed_review({'1.1', '1.2'}, ['1.1', '1.2']))
-            sub = await pg.text_content('#qsSub'); check('rewrite from memory' in sub and 'new question' in sub, 'card says what is inside: ' + sub)
+            sub = await pg.get_attribute('#qsBtn', 'title'); check('rewrite from memory' in sub and 'new question' in sub, 'card says what is inside: ' + sub)
             await pg.click('#qsBtn'); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(500)
             s = await strip(pg); check('1 of 3' in s, 'three items: ' + s)
             check(await qid(pg) == '1.1', 'item 1 is the due review 1.1 (' + await qid(pg) + ')')

@@ -104,21 +104,21 @@ async def interrupted_session(browser, viewport, name, stop=False):
         await page.close()
 
         page = await open_page(context, errors)
-        await expect(page.locator('#qsBtn')).to_have_text('Resume (2 of 3)')
-        await expect(page.locator('#qs5 .tsub')).to_contain_text('1 done so far')
+        await expect(page.locator('#qsBtn')).to_have_text('Resume 5 min · 2 of 3')
+        await expect(page.locator('#qsBtn')).to_have_attribute('title', re.compile('1 done so far'))
         assert await stored(page, 'review') == review_after_first
         if SHOTS and not stop:
             await page.evaluate('document.fonts.ready')
-            await page.locator('#qs5').scroll_into_view_if_needed()
+            await page.locator('#qsBtn').scroll_into_view_if_needed()
             await page.screenshot(path=f'/tmp/resume-{name}.png')
 
         # Leaving Home before resuming also preserves the interrupted session.
         await page.close()
         page = await open_page(context, errors)
-        await expect(page.locator('#qsBtn')).to_have_text('Resume (2 of 3)')
+        await expect(page.locator('#qsBtn')).to_have_text('Resume 5 min · 2 of 3')
         if stop:
             # An edit to the same question in regular Practice takes precedence.
-            await page.locator('#contBtn').click()
+            await page.evaluate("location.hash = 'practice'")
             await expect(page.locator('#qid')).to_have_text(item)
             draft += '-- newer practice edit'
             await page.evaluate(f'sql => {CM}.setValue(sql)', draft)
@@ -127,7 +127,7 @@ async def interrupted_session(browser, viewport, name, stop=False):
             await expect(page.locator('.resumenote')).to_be_visible()
             assert await page.evaluate(f'{CM}.getValue()') == draft
             await page.locator('.resumenote button').click()
-            await expect(page.locator('#qsBtn')).to_have_text('Resume (2 of 3)')
+            await expect(page.locator('#qsBtn')).to_have_text('Resume 5 min · 2 of 3')
         await page.locator('#qsBtn').click()
         await expect(page.locator('#qsPos')).to_have_text('2 of 3')
         await expect(page.locator('#qid')).to_have_text(item)
@@ -152,7 +152,7 @@ async def interrupted_session(browser, viewport, name, stop=False):
             # Rechecking an already passed review after reopening must not reschedule it.
             await page.close()
             page = await open_page(context, errors)
-            await expect(page.locator('#qsBtn')).to_have_text('Resume (3 of 3)')
+            await expect(page.locator('#qsBtn')).to_have_text('Resume 5 min · 3 of 3')
             await page.locator('#qsBtn').click()
             await expect(page.locator('#qid')).to_have_text(LAST_REVIEW)
             await expect(page.locator('#wustrip .wdots i').nth(1)).to_have_class('skip')
@@ -166,10 +166,10 @@ async def interrupted_session(browser, viewport, name, stop=False):
             await expect(page.locator('#qsDoneTitle')).to_have_text(re.compile(r'^2 done in '))
 
         await page.locator('#qsHome').click()
-        await expect(page.locator('#qsBtn')).to_have_text(re.compile(r'^Start'))
+        await expect(page.locator('#qsBtn')).to_have_text('5-min session')
         await page.close()
         page = await open_page(context, errors)
-        await expect(page.locator('#qsBtn')).to_have_text(re.compile(r'^Start'))
+        await expect(page.locator('#qsBtn')).to_have_text('5-min session')
         assert await stored(page, 'review') == expected_review
         assert not errors, errors
         print(f"PASS {name} cold resume and {'stop' if stop else 'finish'}")

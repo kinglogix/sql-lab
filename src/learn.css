@@ -479,3 +479,80 @@ pre.scaffold.reflow{line-height:1.6!important}
   /* F */
   #status .lback{margin-left:0}
 }
+
+/* ---------- Home: one next step (phone first; two columns from 720px) ---------- */
+.htop .hnext{margin:2px 0 0;font-size:15px;color:var(--muted)}
+.hgrid2{display:flex;flex-direction:column;gap:14px;align-items:stretch}
+.hgrid2>.hcol1,.hgrid2>.hcol2{display:contents}
+.hover{display:none}
+.hcard.upnext{display:flex;flex-direction:column;gap:10px;padding:18px}
+.heyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+:root:root .hcard>h2.hutitle{font-family:var(--round);font-size:23px;line-height:1.2;font-weight:600;letter-spacing:0;text-transform:none;color:var(--fg);margin:0;display:block}
+.hsegs{display:flex;gap:6px}
+.hsegs i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.hsegs i.d{background:var(--ok)} .hsegs i.c{background:var(--sky)}
+.hsub2{margin:0;font-size:14.5px;line-height:1.4;color:var(--muted)}
+.hsub2.hback{color:var(--fg)}
+.hwarm{margin:0;font-size:14.5px;line-height:1.4;color:var(--fg)}
+.btn.primary.hgo{width:100%;min-height:50px;padding:14px 16px;font-size:17px;text-align:center}
+.hrecap{align-self:center;font-size:14px;color:var(--fg);text-decoration:underline;text-decoration-style:wavy;text-decoration-color:color-mix(in srgb,var(--ink) 35%,transparent);text-underline-offset:4px;background:none;border:0;padding:6px;min-height:36px;cursor:pointer;font-family:inherit}
+/* path strip (phone) */
+.hstrip{padding:2px 2px 0}
+.hshead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.hshead h2,.hshort>h2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+.hshead .lnk{color:var(--sky);text-decoration:none;font-size:13.5px;min-height:32px;padding:4px 2px}
+.hstops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.hstop{width:100%;min-height:68px;background:none;border:0;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-family:inherit;color:var(--muted);border-radius:12px}
+.hstop:hover{background:color-mix(in srgb,var(--sky) 8%,transparent)}
+.hstop .ring{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line));font:600 11px var(--mono);color:var(--muted);flex:none}
+.hstop.d .ring{background:var(--ok);border:0;color:var(--card);font-size:13px}
+.hstop.c .ring{width:34px;height:34px;border:2.4px solid var(--sky);background:var(--card);color:var(--sky);box-shadow:0 0 0 4px color-mix(in srgb,var(--sky) 14%,transparent)}
+.hstop .ring.wide{font-size:9.5px;letter-spacing:-.02em}
+.hstop .nm{font-size:11.5px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.hstop.c .nm{color:var(--fg);font-weight:600}
+/* short on time */
+.hshort{display:flex;flex-direction:column;gap:8px}
+.hpills{display:flex;gap:8px}
+.hpill{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 12px;border-radius:999px;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line));background:var(--chipbg);color:var(--fg);font:600 14px/1.2 var(--sans);text-align:center;text-decoration:none;cursor:pointer;transition:border-color .15s}
+.hpill:hover{border-color:var(--sky)}
+.hpill:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
+/* quiet things below the fold */
+.hcard.hquiet{background:var(--panel);display:flex;flex-direction:column;gap:10px;padding:14px 16px}
+.hquiet .cprog{flex:none}
+.hquiet .hsub{margin:0}
+.hquiet .link{align-self:flex-start;font-size:14px;min-height:36px}
+.hquiet .hname{margin:0}
+/* very first open: just Sky and a Start card */
+.hwrap.hfirstw{max-width:480px}
+.hfirst{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-top:6px}
+.hfsky{position:relative;width:100%;height:134px}
+.hfsky .spot{position:absolute;left:50%;bottom:2px;width:0;height:124px}
+.hfirst h1{font-family:var(--round);font-size:28px;line-height:1.15;font-weight:600;margin:0}
+.hflead{margin:0;max-width:320px;font-size:16px;line-height:1.45;color:var(--muted)}
+.hfirst .hcard.upnext{align-self:stretch;text-align:left;margin-top:6px}
+.hpick{background:none;border:0;font:14px/1.3 var(--sans);color:var(--muted);text-decoration:underline;text-underline-offset:4px;padding:10px 12px;min-height:44px;cursor:pointer}
+.hpick:hover{color:var(--fg)}
+.hfirst .hname{justify-content:center;margin:0}
+/* wide screens: two columns, the path as a fuller overview */
+@media (min-width:720px){
+  .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .hgrid2>.hcol1,.hgrid2>.hcol2{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .hstrip{display:none}
+  .hover{display:block}
+  .btn.primary.hgo{width:auto;align-self:flex-start;padding:12px 34px}
+  :root:root .hcard>h2.hutitle{font-size:26px}
+  .hfirst .btn.primary.hgo{align-self:stretch;width:auto}
+  .hover .hshead{margin-bottom:8px}
+  .hotopic{font-family:var(--round);font-size:20px;font-weight:600;margin:4px 0 8px}
+  .holess,.honext{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+  .holess button,.honext button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;text-align:left;background:none;border:0;border-radius:10px;padding:7px 8px;font:15px/1.3 var(--sans);color:var(--fg);cursor:pointer}
+  .holess button:hover,.honext button:hover{background:color-mix(in srgb,var(--sky) 8%,transparent)}
+  .holess li.c button{background:color-mix(in srgb,var(--sky) 13%,var(--card));font-weight:600}
+  .holess .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--mono);border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line));color:var(--muted)}
+  .holess li.d .n{background:var(--ok);border:0;color:var(--card)}
+  .holess li.c .n{border:2px solid var(--sky);color:var(--sky);background:var(--card)}
+  .hocap{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
+  .honext .dash{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line))}
+  .honext small{margin-left:auto;color:var(--muted);font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){ .hpill{transition:none} }

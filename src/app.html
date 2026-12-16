@@ -777,14 +777,10 @@ button.brand:focus-visible{outline:2px solid var(--pink);outline-offset:4px;bord
 .hhead{margin-bottom:22px}
 .hhead h1{font-size:26px;font-weight:600;letter-spacing:-.015em;margin:0 0 4px;line-height:1.2}
 .hhead p{color:var(--muted);margin:0;font-size:15px}
-.hgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-areas:"cont warm" "less side";gap:16px;align-items:start}
 .hside{grid-area:side;display:flex;flex-direction:column;gap:16px;min-width:0}
 .hcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;box-shadow:0 1px 2px var(--shadow);min-width:0}
 .hcard>h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:8px}
 .hcard>h2 .r{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;font-size:12.5px}
-.hcard.cont{grid-area:cont;display:flex;flex-direction:column;gap:12px;min-height:100%}
-.hcard.warm{grid-area:warm;display:flex;flex-direction:column;gap:6px;min-height:100%}
-.hcard.less{grid-area:less}
 .cmeta{font-size:13px;color:var(--muted)}
 .ctitle{font-size:18px;font-weight:500;line-height:1.4;text-wrap:pretty;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;white-space:pre-line}
 .ctitle .id{font-family:var(--mono);font-size:14px;color:var(--pinktext);margin-right:8px;font-weight:500}
@@ -840,7 +836,6 @@ main.wu .pager{visibility:hidden}
 .wsum .r{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
 .wsum .r.ok{color:var(--ok)}
 @media (max-width:900px){
-  .hgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"cont" "warm" "less" "side"}
 }
 @media (max-width:760px){
   #home{padding:18px max(16px,env(safe-area-inset-right,0px)) calc(90px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
@@ -949,18 +944,6 @@ main.wu .pager{visibility:hidden}
 .htop .hhead{margin:0;flex:0 1 auto;min-width:0}
 .hdate{color:var(--muted);font-size:14px;margin:2px 0 0}
 /* Keep Today next to the room so Sky can hop back without crossing the quick-session button. */
-.hgrid{grid-template-areas:"today side" "cards side" "qs side" "less side"}
-.hcard.today{grid-area:today;display:flex;flex-direction:column;gap:10px}
-.hcard.less{grid-area:less}
-.hside{grid-area:side}
-.hcard.qs5{grid-area:qs;padding:14px 18px;background:var(--panel)}
-.qsrow{display:flex;align-items:center;gap:14px}
-.qsico{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink,var(--text));background:var(--card)}
-.qsico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.qstxt{flex:1 1 0;min-width:0}
-.qstitle{font-family:var(--round,inherit);font-size:19px;font-weight:600;margin:0 0 2px;color:var(--text);letter-spacing:0}
-.qsrow .tsub{margin:0}
-.qsrow .btn.primary{flex:none;padding:10px 16px;font-size:15px}
 .qsdone{text-align:center}
 .qsdone .qssky{position:relative;height:74px;width:100%;margin:0 0 6px}
 .qsdone .spot{position:absolute;left:50%;bottom:4px;width:0;height:70px}
@@ -979,19 +962,13 @@ main.wu .pager{visibility:hidden}
 .tfoot{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-top:10px;border-top:1px dashed var(--line);margin-top:2px}
 .tfoot .cprog{flex:1 1 220px}
 .tfoot .hsub{flex:1 1 220px}
-@media (max-width:900px){ .hgrid{grid-template-areas:"today" "cards" "qs" "less" "side"} }
 @media (max-width:760px){
-  .hgrid{grid-template-areas:"qs" "today" "cards" "less" "side"}
   .htop{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:14px}
   .htop .hroom{order:-1}
   .hdate{display:none}
   #home{padding-top:14px}
   .tlead{font-size:17px}
   .tact .btn.primary{width:100%;text-align:center;padding:12px 16px}
-  .qsrow{flex-wrap:wrap;gap:12px}
-  .qsrow .btn.primary{flex:1 1 100%;padding:13px 16px;min-height:48px}
-  .qsico{width:34px;height:34px}.qsico svg{width:22px;height:22px}
-  #streak .wk{display:none}
   .rmeta .rexp{display:block;margin:2px 0 0;padding:0;border:0}
 }
 @media (max-width:1180px){ #setBtn .long{display:none} #setBtn{padding:7px 8px} }
@@ -1190,8 +1167,6 @@ function loadState(){
   activity = dget('activity', []);      // ISO days with practice (runs/checks), oldest first
 }
 function markActive(){ const t = today(); if (activity[activity.length-1] !== t) { activity.push(t); if (activity.length > 400) activity = activity.slice(-400); dset('activity', activity); } }
-function practiceStats(){ const t = today(), set = new Set(activity); let n = 0; for (let i = 0; i < 7; i++) if (set.has(addDays(t, -i))) n++;
-  let st = 0, d = set.has(t) ? t : addDays(t, -1); while (set.has(d)) { st++; d = addDays(d, -1); } return {week:n, streak:st}; }
 loadState();
 let lastRun = null, lastErr = null, pane = 'yours', dtab = store.get('dtab', 'notes') === 'tables' ? 'tables' : 'notes';
 let chat = [];
@@ -1228,9 +1203,9 @@ function startWarmup(){
   const ids = dueList().slice(0, 5); if (!ids.length) { renderHome(); return; }
   beginWarmup(ids);
 }
-function beginWarmup(ids){
+function beginWarmup(ids, next){
   if (wu && wu.qs) { placeSave(true); clearQuickRoute(); }
-  wu = {ids, i:0, res:[], peek:[], checked:[]}; go('practice'); openWu();
+  wu = {ids, i:0, res:[], peek:[], checked:[], next: next || null}; go('practice'); openWu();   // next: where Home's Continue lands once the warm-up is finished
   if (phone()) requestAnimationFrame(() => { $('#main').scrollTop = 0; });
 }
 function openWu(){
@@ -1274,6 +1249,7 @@ function endWarmup(early){
   const w = wu; wu = null; learnWuHide(); renderWuStrip(); if (!w) return;
   const e = exById(curId); if (e) { setSQL(drafts[e.id] != null ? drafts[e.id] : starter(e)); updateDoneBtn(e); }
   if (w.qs) { clearQuickPlace(); return endQuick(w, early); }
+  if (w.next && !early) { renderHome(); w.next(); return; }   // Home's Continue: straight on to the lesson or practice, no extra choice
   const passed = w.res.filter(x => x==='pass').length, seen = w.res.filter(Boolean).length;
   const m = $('#modal'); m.textContent = ''; m.hidden = false;
   const sh = el('div',{class:'sheet',role:'dialog','aria-label':'Warm-up summary'});
@@ -1338,19 +1314,11 @@ function qsCardText(items){
   const parts = items.map(x => { const t = lcard(x.id) ? 'a quick recall' : lab[x.k]; const n = (seen[t] = (seen[t] || 0) + 1); return n > 1 ? 'another ' + t.replace(/^a /, '') : t; });
   const s = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]; return s.charAt(0).toUpperCase() + s.slice(1) + '.';
 }
-function qsHomeCard(){
-  const sec = el('section',{class:'hcard qs5','aria-label':'I have 5 minutes',id:'qs5'});
-  const ico = el('span',{class:'qsico','aria-hidden':'true'}); ico.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.4l2.8 1.8M9.5 3.5h5"/></svg>';
+function qsPill(){
   const w = wu && wu.qs ? wu : quickPending && validQuick(quickPending) ? quickPending.session : null;
-  if (w) {
-    sec.append(el('div',{class:'qsrow'}, ico, el('div',{class:'qstxt'}, el('h2',{class:'qstitle',text:'Your 5 minutes'}), el('p',{class:'tsub',text:`${w.res.filter(x => x === 'pass').length} done so far, ${w.ids.length} in this set.`})),
-      el('button',{class:'btn primary',id:'qsBtn',text:`Resume (${w.i+1} of ${w.ids.length})`,onclick:resumeQuick})));
-    return sec;
-  }
+  if (w) return el('button',{class:'hpill',id:'qsBtn',type:'button',text:`Resume 5 min · ${w.i+1} of ${w.ids.length}`,title:`${w.res.filter(x => x === 'pass').length} done so far, ${w.ids.length} in this set.`,onclick:resumeQuick});
   const items = quickPlan(); if (!items.length) return null;
-  sec.append(el('div',{class:'qsrow'}, ico, el('div',{class:'qstxt'}, el('h2',{class:'qstitle',text:'I have 5 minutes'}), el('p',{class:'tsub',id:'qsSub',text: qsCardText(items) + ' Sky picks, you write.'})),
-    el('button',{class:'btn primary',id:'qsBtn',text:`Start · ${items.length} short thing${items.length > 1 ? 's' : ''}`,onclick:startQuick})));
-  return sec;
+  return el('button',{class:'hpill',id:'qsBtn',type:'button',text:'5-min session',title: qsCardText(items) + ' Sky picks, you write.','aria-label':`5-minute session: ${items.length} short thing${items.length > 1 ? 's' : ''}`,onclick:startQuick});
 }
 function endQuick(w, early){
   const done = w.res.filter(x => x === 'pass').length, mins = Math.max(1, Math.round(w.qs.elapsed / 60000));
@@ -1817,7 +1785,7 @@ function openSettings(){
   const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
   for (const c of (Q.courses||[])) {
     const s = el('select',{'aria-label':c.title}, ...['done','current','later'].map(v => el('option',{value:v,text:{done:'Finished',current:'Studying now',later:'Not yet'}[v], selected: courses[c.id]===v})));
-    s.addEventListener('change', () => { courses[c.id] = s.value; dset('courses', courses); });
+    s.addEventListener('change', () => { courses[c.id] = s.value; dset('courses', courses); store.set('homeStarted', true); renderHome(); });
     cs.append(el('div',{class:'course'}, el('strong',{text:c.title}), s, el('span',{class:'c',text:c.concepts||''})));
   }
   // 3. Backup & restore: all lab data in this browser, as text you can copy or paste (downloads are blocked here).
@@ -2134,7 +2102,7 @@ function probeDatasets(){ for (const m of DS) if (!dsInfo[m.id]) { dsInfo[m.id] 
 function applyDataset(info){
   DATA = info.data; Q = info.q;
   loadState();
-  if (!courses) { courses = {}; for (const c of (Q.courses||[])) courses[c.id] = (Q.default_done||[]).includes(c.id) ? 'done' : (c.id===Q.default_current ? 'current' : 'later'); }
+  if (!courses) courses = defaultCourses(Q);
   resetDb(); chat = []; wu = null; lastRun = null; lastErr = null;
   backfillReview(); updateBrand();
 }
@@ -2319,59 +2287,81 @@ const ICON = {
 };
 const bar = pct => el('span',{class:'hbar'}, el('i',{style:`width:${pct}%`}));
 const shortOf = e => e.short || (e.prompt.length > 44 ? e.prompt.slice(0, 42).replace(/\s+\S*$/, '') + '…' : e.prompt);
+/* Home: one next step. Phone: greeting, "Up next", a four-stop path strip, two quiet "Short on time?" pills; everything else sits below the fold.
+   Wide screens: left = greeting, Up next, Short on time; right = path overview, progress, datasets, tools. First open: just Sky and a Start card. */
+function homeWarm(){
+  if (wu && !wu.qs) return {resume:true, done: wu.res.filter(Boolean).length, of: wu.ids.length};
+  const n = Math.min(5, dueList().length); return n ? {n} : null;
+}
+// One flow: warm-ups that are due run first, then the lesson or practice opens by itself.
+function homeContinue(n){
+  if (n.kind === 'finished') { n.run(); return; }
+  if (wu && !wu.qs) { go('practice'); return; }
+  const set = dueList().slice(0, 5);
+  if (set.length) beginWarmup(set, n.run); else n.run();
+}
+// Another dataset is open (Credit Portfolio ...): Up next is simply where you left off there. The Path is Northwind's.
+function homeDataset(){
+  const e = exById(curId) || exById(defaultEx()), S = LRN.index ? pathStops() : [], p = Object.keys(progress).length;
+  return {kind:'dataset', S, stop:S.find(o => o.cur) || null, topic:null, started: p > 0, mins:0, eyebrow:`Up next · ${dsShort()}`, title: e ? `${e.id} ${shortOf(e)}` : 'Practice', segs:[], prompt: e ? e.prompt : '', run: () => go('practice')};
+}
+function homeSkyFirst(host){
+  if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
+  if (!skyShow() || !window.createSky) return;
+  try { const s = skyS.first = seasonsDress(createSky(host, {coat:'red', size:112, style:'cel', x:0, bowls:false, clickToJump:true})); s.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); } catch (e) { skyS.first = null; }
+}
+function homeNameAsk(){
+  const inp = el('input',{type:'text',maxlength:'30',placeholder:'Your name',autocomplete:'given-name','aria-label':'Your name'});
+  const save = () => { store.set('userName', inp.value.trim()); store.set('askedName', true); renderHome(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+  const row = el('div',{class:'hname',id:'nameAsk'}, el('span',{text:'What should Sky call you?'}), inp, el('button',{class:'btn',type:'button',text:'Save',onclick:save}), el('button',{class:'btn ghost',type:'button',text:'Skip',onclick:() => { store.set('askedName', true); row.remove(); }}));
+  return row;
+}
+function renderHomeFirst(wrap, n){
+  wrap.classList.add('hfirstw');
+  const box = el('div',{class:'hfirst',id:'homeFirst'}), spot = el('div',{class:'spot'});
+  box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
+  const mins = Math.max(5, Math.round((n.mins || 5) / 5) * 5);
+  box.append(el('h1',{id:'firstHi',text: userName() ? `Hi ${userName()}, I'm Sky.` : 'Hi, I\'m Sky.'}),
+    el('p',{class:'hflead',text:`We'll learn SQL one small step at a time. Your first ${n.kind === 'lesson' ? 'lesson' : 'step'} takes about ${mins} minutes.`}));
+  box.append(homeNextCard(n, {first:true, onGo: () => { store.set('homeStarted', true); snd('transition_up'); n.run(); }}));
+  box.append(el('button',{class:'hpick',id:'pickStart',type:'button',text:'Already know some SQL? Pick where to start',onclick:() => { openSettings(); setTimeout(() => { const c = $('#setCourses'); if (c) c.scrollIntoView({block:'start'}); }, 0); }}));
+  if (!userName() && !store.get('askedName', false)) box.append(homeNameAsk());
+  wrap.append(box); homeSkyFirst(spot);
+}
 function renderHome(){
   const h = $('#home'); if (!h || !Q || view !== 'home') return;
   h.textContent = '';
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
+  const nx = dsId === LDS ? homeNext() : homeDataset();
+  if (nx && dsId === LDS && homeIsFirst()) { renderHomeFirst(wrap, nx); return; }
+  if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
   const now = new Date(), hr = now.getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-  wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
-  if (!userName() && !store.get('askedName', false)) {
-    const inp = el('input',{type:'text',maxlength:'30',placeholder:'Your name',autocomplete:'given-name','aria-label':'Your name'});
-    const save = () => { store.set('userName', inp.value.trim()); store.set('askedName', true); renderHome(); };
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
-    wrap.append(el('div',{class:'hname'}, el('span',{text:'What should Sky call you?'}), inp, el('button',{class:'btn',text:'Save',onclick:save}), el('button',{class:'btn ghost',text:'Skip',onclick:() => { store.set('askedName', true); ask.remove(); }})));
-    const ask = wrap.lastChild;
-  }
+  wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), el('p',{class:'hnext',text:'Here\'s your next step.'}), el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
   homeSkySync();
-  const grid = el('div',{class:'hgrid'}); wrap.append(grid);
+  const grid = el('div',{class:'hgrid2'}); wrap.append(grid);
+  const hl = el('div',{class:'hcol1'}), hrr = el('div',{class:'hcol2'}); grid.append(hl, hrr);
   const all = allExercises(); const solved = all.filter(e => progress[e.id]==='done').length; const pct = all.length ? Math.round(100*solved/all.length) : 0;
-  // ---- Today: one card that adapts (warm-up due / in progress / continue) ----
-  const e = exById(curId) || exById(defaultEx()); const l = e && lessonOf(e);
-  const due = dueList(), set = due.slice(0, 5), inRot = Object.keys(review).filter(id => wuItem(id)).length, nd = nextDueDay();
-  const ln = dsId === LDS ? learnNext({forHome:true}) : null;
-  const state = wu && !wu.qs ? 'resume' : set.length ? 'due' : ln ? 'learn' : 'continue';
-  const td = el('section',{class:'hcard today','aria-label':'Today','data-state':state});
-  const ps = practiceStats();
-  td.append(el('h2',{}, 'Today', ps.week ? el('span',{class:'r',id:'streak'}, ps.streak >= 2 ? `${ps.streak}-day streak` : '', el('span',{class: ps.streak >= 2 ? 'wk' : '',text: (ps.streak >= 2 ? ' · ' : '') + `practiced ${ps.week} of the last 7 days`})) : null));
-  const contLabel = e ? `${e.id} ${shortOf(e)}` : '';
-  const act = el('div',{class:'tact'});
-  if (state === 'resume') {
-    const done = wu.res.filter(Boolean).length;
-    td.append(el('p',{class:'tlead'}, `Warm-up in progress: ${done} of ${wu.ids.length} done.`), el('p',{class:'tsub',text:'Pick up where you left off, from memory.'}));
-    act.append(el('button',{class:'btn primary',id:'contBtn',text:`Resume warm-up (${wu.i+1} of ${wu.ids.length})`,onclick:()=>go('practice')}));
-  } else if (state === 'due') {
-    td.append(el('p',{class:'tlead'}, el('b',{id:'dueCount',text:String(due.length)}), ` question${due.length>1?'s':''} to rewrite from memory`),
-      el('p',{class:'tsub',text:`A blank editor and no peeking: that's what makes SQL stick.${due.length > 5 ? ` Today's set is the oldest 5.` : ''}`}));
-    act.append(el('button',{class:'btn primary',id:'wuBtn',text:`Start warm-up · ${set.length} due (~${set.length * 2} min)`,onclick:startWarmup}));
-    if (ln) act.append(el('button',{class:'link',id:'thenLearn',text:`Then: ${ln.m.title} · ${LLABEL[ln.started ? ln.step : 'understand']} →`,onclick:()=>learnGo('learn-' + ln.lid)}));
-    else if (e) act.append(el('button',{class:'link',id:'contBtn',text:`then continue ${contLabel} →`,title:e.prompt,onclick:()=>go('practice')}));
-  } else if (state === 'learn') {
-    todayLearn(td, ln, inRot ? (nd ? `${inRot} warm-up${inRot > 1 ? 's' : ''} in rotation · next one ${niceDay(nd)} · nothing due today` : '') : 'Finish a lesson and its key ideas come back as short warm-ups.');
-  } else {
-    if (e) td.append(el('div',{class:'cmeta',text: (l ? l.title + ' · ' : '') + `${e.id} ${shortOf(e)}`}), el('p',{class:'tlead tprompt',text: e.prompt.length > 160 ? e.prompt.slice(0, 157).replace(/\s+\S*$/, '') + '…' : e.prompt}));
-    act.append(el('button',{class:'btn primary',id:'contBtn',text: e ? 'Continue →' : 'Start practicing →',onclick:()=>go('practice')}));
-  }
-  if (state !== 'learn') td.append(act);
-  const note = state === 'continue' ? (inRot ? `Nothing due today. Next warm-up ${niceDay(nd)==='tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}. ${inRot} question${inRot>1?'s':''} come back on a schedule so they stick.`
-      : 'New here? Solve a question and it returns in 2 days to rewrite from memory.') : inRot ? `${inRot} question${inRot>1?'s':''} come back on a schedule so they stick.` : '';
-  if (state !== 'learn') td.append(el('div',{class:'tfoot'}, el('div',{class:'cprog'}, bar(pct), el('span',{id:'solvedTxt'}, el('b',{text:String(solved)}), ` of ${all.length} solved`)),
-    note ? el('p',{class:'hsub',id: state === 'continue' ? 'wuNone' : 'wuNote',text:note}) : null));
-  const qc = qsHomeCard(); if (qc) grid.append(qc);
-  const rv = cardsRevisitLine(); if (rv) td.append(rv);
-  grid.append(td);
-  const ce = cardsHomeEntry(ln); if (ce) grid.append(ce);
-  // ---- Your path (replaces the long Lessons list; the full list stays in Practice and on the Path) ----
-  grid.append(pathCard());
+  const due = dueList(), inRot = Object.keys(review).filter(id => wuItem(id)).length, nd = nextDueDay();
+  const warm = homeWarm();
+  // ---- Up next: the one primary button ----
+  if (nx) hl.append(homeNextCard(nx, {warm: nx.kind === 'finished' ? null : warm, onGo: () => { snd('transition_up'); homeContinue(nx); }}));
+  else hl.append(el('section',{class:'hcard today upnext','aria-label':'Up next'}, el('span',{class:'heyebrow',text:'Up next'}), el('p',{class:'hsub2',text:'Getting your path ready…'})));
+  if (nx) hl.append(homePathStrip(nx.S));
+  // ---- Short on time? two quiet pills ----
+  const pills = [qsPill(), cardsPill(nx && (nx.topic || (nx.stop && nx.stop.topic)))].filter(Boolean);
+  if (pills.length) hl.append(el('section',{class:'hshort','aria-label':'Short on time'}, el('h2',{text:'Short on time?'}), el('div',{class:'hpills'}, ...pills)));
+  // ---- wide screens: the fuller path overview ----
+  if (nx) hrr.append(homePathOverview(nx.S, nx));
+  // ---- below the fold, quiet ----
+  const qt = el('section',{class:'hcard hquiet','aria-label':'Progress'});
+  qt.append(el('div',{class:'cprog'}, bar(pct), el('span',{id:'solvedTxt'}, el('b',{text:String(solved)}), ` of ${all.length} solved`)));
+  const rv = cardsRevisitLine(); if (rv) qt.append(rv);
+  const note = inRot ? (due.length ? '' : `Nothing due today.${nd ? ` Next warm-up ${niceDay(nd)==='tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}.` : ''} `) + `${inRot} question${inRot>1?'s come':' comes'} back on a schedule so they stick.` : 'New here? Solve a question and it returns in 2 days to rewrite from memory.';
+  qt.append(el('p',{class:'hsub',id: due.length ? 'wuNote' : 'wuNone',text:note}));
+  if (due.length && !(wu && !wu.qs)) qt.append(el('button',{class:'link',id:'wuBtn',type:'button',text:`Just the warm-up · ${Math.min(5, due.length)} due (~${Math.min(5, due.length) * 2} min)`,onclick:startWarmup}));
+  if (!userName() && !store.get('askedName', false)) qt.append(homeNameAsk());
+  hrr.append(qt);
   // ---- Side: datasets + tools ----
   const side = el('div',{class:'hside'});
   const dsc = el('section',{class:'hcard','aria-label':'Datasets'}, el('h2',{text:'Datasets'}));
@@ -2384,6 +2374,7 @@ function renderHome(){
       d.tagline ? el('span',{class:'tag',text:d.tagline}) : null));
   }
   dsc.append(list); side.append(dsc);
+  const e = exById(curId) || exById(defaultEx()); const l = e && lessonOf(e);
   const tools = el('section',{class:'hcard','aria-label':'Notes and tutor'}, el('h2',{text:'Study tools'}));
   const tl = el('div',{class:'htools'});
   const tool = (icon, title, sub, fn, id) => { const b = el('button',{class:'htool',id,onclick:fn}); b.innerHTML = ICON[icon]; b.append(el('span',{}, title, el('small',{text:sub}))); return b; };
@@ -2391,7 +2382,7 @@ function renderHome(){
   tl.append(tool('tables','Tables', `${TABLES().length} tables in ${dsShort()}`, () => { go('practice'); openDrawer('tables'); }, 'hTables'));
   if (!STANDALONE) tl.append(tool('tutor','Ask the tutor', sample ? 'Explanations, nudges and new practice questions' : 'Connecting to Claude…', () => openTutor(), 'hTutor'));
   tools.append(tl); side.append(tools);
-  grid.append(side);
+  hrr.append(side);
 }
 
 /* ---------- theme (Auto / Day / Night; Classic in Settings) ---------- */

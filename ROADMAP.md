@@ -9,3 +9,7 @@ Working rules
 - Run all suites before publishing (test/*.py, node test/editorkit_fmt.js, test/app_build.py).
 - Commit after each piece of work; plans for multi-step work live in concepts/*/PLAN.md.
 - Kennis approves big changes before they go live; lofi style, calm UI, Sky never tacky; help with typing, never deciding.
+
+Home declutter (2026-12-16, branch claude/home-declutter, not yet shipped): one "Up next" card with one primary button, a
+four-stop path strip, two quiet "Short on time?" pills, no streak; first-open screen; two columns on desktop. Plan:
+concepts/home/PLAN.md. Tests: test/home2.py. Waiting on: Kennis to review screenshots, then merge and publish.

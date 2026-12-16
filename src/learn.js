@@ -21,7 +21,9 @@ function wuItem(id){ const e = exById(id); if (e) return e; const c = lcard(id);
 const wuIsConcept = id => { const e = exById(id); return e ? isConcept(e) : true; };
 const nwQ = () => dsId === LDS ? Q : (dsInfo[LDS] && dsInfo[LDS].q) || null;
 const nwProg = () => dsId === LDS ? progress : dget('progress', {}, LDS);
-const nwCourses = () => { if (dsId === LDS) return courses || {}; const c = dget('courses', null, LDS); if (c) return c; const q = nwQ(), o = {}; if (q) for (const x of (q.courses||[])) o[x.id] = (q.default_done||[]).includes(x.id) ? 'done' : x.id === q.default_current ? 'current' : 'later'; return o; };
+/* Starting course marks. The owner's build keeps his own (the first courses done); everyone else starts at the very beginning. */
+function defaultCourses(q){ const o = {}; (q.courses || []).forEach((x, i) => { o[x.id] = OWNER_PROFILE ? ((q.default_done||[]).includes(x.id) ? 'done' : x.id === q.default_current ? 'current' : 'later') : (i === 0 ? 'current' : 'later'); }); return o; }
+const nwCourses = () => { if (dsId === LDS) return courses || {}; const c = dget('courses', null, LDS); if (c) return c; const q = nwQ(); return q ? defaultCourses(q) : {}; };
 const sqlText = s => Array.isArray(s) ? s.join('\n') : String(s || '');
 const lsrc = b => sqlText(b.sql || b.solution);
 
@@ -77,12 +79,18 @@ function pathStops(){
       o.done = (s.course && cs[s.course] === 'done') || (o.exIds.length > 0 && o.exIds.every(id => p[id] === 'done'));
     }
     o.solved = o.exIds.filter(id => p[id] === 'done').length; o.total = o.exIds.length;
+    // all lessons done in this topic, but its practice questions are not all solved yet
+    o.practicePending = o.kind === 'learn' && !!o.topic && o.ts.of > 0 && o.ts.done === o.ts.of && o.total > 0 && o.solved < o.total;
     return o;
   });
   // current stop: the topic of a lesson in progress (most recent), else the first stop not done
   const rt = recentTopic();
   let cur = rt ? out.find(o => o.topic && o.topic.id === rt.id && !o.done) : null;
-  if (!cur) cur = out.find(o => !o.done) || out[out.length - 1];
+  if (!cur) {
+    cur = out.find(o => !o.done) || out[out.length - 1];
+    // finished a topic's lessons: its practice comes before moving on (Home says "Practice: <topic>" and the Path agrees)
+    const prev = cur && out[cur.i - 1]; if (prev && prev.practicePending) cur = prev;
+  }
   if (cur) cur.cur = true;
   return out;
 }
@@ -736,8 +744,9 @@ function topicPanel(o, S, compact){
       const ns = isN && lessonStarted(m.id) ? nextStepOf(m.id) : null;
       ol.append(el('li',{class:(done ? 'd' : '') + (isN ? ' c' : '')}, el('button',{class:'lrow','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: done ? '✓' : String(i + 1)}), el('span',{}, m.title, ns ? el('span',{class:'sub',text:'Next: ' + LLABEL[ns]}) : null), pips))); });
     const acts = el('div',{class:'acts'});
-    const label = o.done && !n ? 'Review lesson 1 →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
-    acts.append(el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text:label,onclick:() => learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
+    const pend = o.cur && o.practicePending;
+    const label = pend ? 'Practice questions →' : o.done && !n ? 'Review lesson 1 →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
+    acts.append(el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text:label,onclick:() => pend ? practiceStop(o) : learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
     acts.append(el('div',{class:'row'}, el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',text: compact ? 'Test out' : 'Already know this? Test out',onclick:() => learnGo('testout-' + t.id)}), el('button',{class:'lnk',text:'Practice questions',onclick:() => practiceStop(o)}), t.cards ? el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',text:'Cards',title:'Two-minute cards, no keyboard needed',onclick:() => cardsOpen(t.id)}) : null));
     if (o.extraIds.length) acts.append(el('button',{class:'lnk',text:`More practice · ${o.extraIds.length} questions`,onclick:() => practiceStop({exIds:o.extraIds})}));
     if (compact) card.append(acts, ol);
@@ -755,40 +764,86 @@ function topicPanel(o, S, compact){
   }
   return card;
 }
-/* ---------- Home: Today (learning state) + Your path ---------- */
-function todayLearn(td, n, note){
-  const r = lrec(n.lid); const started = n.started;
-  const mins = LSTEPS.filter(k => !stepDone(stepState(n.lid, k, r))).reduce((a, k) => a + ((n.m.stepMinutes || {})[k] || 0), 0);
-  td.textContent = '';
-  td.append(el('h2',{}, 'Today', mins ? el('span',{class:'r',text:`about ${mins} min`}) : null));
-  const prev = n.i > 0 && n.t.lessonMeta[n.i - 1]; const justDone = !started && prev && lrec(prev.id).completedAt === today();
-  if (justDone && LRN.homeCheer && skyS.home && !skyRM()) { LRN.homeCheer = false; requestAnimationFrame(() => { try { skyS.home.celebrate(1200); } catch (e) {} }); }
-  const away = started && r.touched && Date.now() - r.touched >= 7 * 864e5;
-  td.classList.toggle('wback', !!away);
-  if (away) {
-    td.append(el('p',{class:'wbmsg',id:'welcomeBack',text:`Welcome back — you were on Lesson ${n.i + 1}, ${LLABEL[n.step]}.`})); }
-  td.append(el('div',{class:'tstep'}, el('span',{class:'tkind',text: away ? 'Pick up where you left off' : started ? 'Next step · ' + LLABEL[n.step] : justDone ? `Lesson ${n.i} done · up next` : 'Next lesson'}), el('span',{class:'cmeta',text:`${ttl(n.t)} · Lesson ${n.i + 1} of ${n.n}`})));
-  td.append(el('h3',{class:'ttitle',text:n.m.title}));
-  if (!started && n.m.summary) td.append(el('p',{class:'tdesc',text:n.m.summary}));
-  const row = el('ol',{class:'steprow','aria-label':'Lesson steps'});
-  LSTEPS.forEach(k => { const s = stepState(n.lid, k, r); row.append(el('li',{class: stepDone(s) ? 'd' : k === n.step && started ? 'c' : k === 'remember' ? 'later' : ''}, LLABEL[k])); });
-  td.append(row);
-  td.append(el('div',{class:'tact'}, ...[el('button',{class:'btn primary',id:'learnBtn',text: started ? `Continue: ${LLABEL[n.step]} →` : `Start lesson ${n.i + 1} →`,onclick:() => learnGo('learn-' + n.lid)}), away ? el('button',{class:'btn ghost',id:'recapBtn',text:'2-min recap',onclick:() => learnGo('recap-' + n.lid)}) : null, el('button',{class:'link',id:'openPath',text:'Open the Path',onclick:() => go('path')})].filter(Boolean)));
-  if (note) td.append(el('div',{class:'tfoot'}, el('div',{class:'tnote'}, el('span',{class:'dot','aria-hidden':'true'}), el('span',{class:'hsub',id:'wuNone'}, note))));
+/* ---------- Home: one next step, the path strip, and the fuller overview on wide screens ----------
+   homeNext() is data-driven from site/learn/index.json (path) + lesson and practice progress: a lesson in progress, else the
+   topic's practice once its lessons are done, else the next stop's first lesson. New topics and worlds slot in without code changes. */
+function homeNext(){
+  if (!LRN.index) return null;
+  const S = pathStops(); if (!S.length) return null;
+  const cur = S.find(o => o.cur); if (!cur) return null;
+  const base = {stop:cur, S, topic:cur.topic || null};
+  if (cur.done && !cur.practicePending) return {...base, kind:'finished', eyebrow:'Up next', title:'You\'ve been all the way round the Path', segs:[], mins:0, run: () => go('path')};
+  if (cur.kind === 'learn' && cur.topic && !cur.done) {
+    const n = learnNextIn(cur.topic);
+    if (n) {
+      const lid = n.m.id, r = lrec(lid), started = lessonStarted(lid), ms = cur.topic.lessonMeta;
+      const mins = LSTEPS.filter(k => !stepDone(stepState(lid, k, r))).reduce((a, k) => a + ((n.m.stepMinutes || {})[k] || 0), 0) || n.m.minutes || 0;
+      const away = started && r.touched && Date.now() - r.touched >= 7 * 864e5;
+      return {...base, kind:'lesson', lid, i:n.i, n:ms.length, started, mins, away, step: nextStepOf(lid), eyebrow:`Up next · ${ttl(cur.topic)}`, title:`Lesson ${n.i + 1}: ${n.m.title}`,
+        segs: ms.map((m, j) => lessonComplete(m.id) ? 'd' : j === n.i ? 'c' : ''), run: () => learnGo('learn-' + lid)};
+    }
+  }
+  // practice: a stop with questions only, or a topic whose lessons are done
+  const p = nwProg(), ids = cur.exIds, left = ids.filter(id => p[id] !== 'done').length;
+  if (!ids.length) return {...base, kind:'open', started:false, mins:0, eyebrow:`Up next · ${cur.title}`, title:cur.title, segs:[], run: () => { LRN.sel = cur.id; go('path'); }};
+  const k = Math.min(6, ids.length); let seen = false;
+  const segs = Array.from({length:k}, (_, j) => { const part = ids.slice(Math.floor(j * ids.length / k), Math.floor((j + 1) * ids.length / k)); const d = part.every(id => p[id] === 'done'); if (d) return 'd'; if (!seen) { seen = true; return 'c'; } return ''; });
+  return {...base, kind:'practice', left, started: cur.solved > 0, mins: Math.min(20, Math.max(4, left * 2)), eyebrow:`Up next · ${cur.title}`, title:`Practice: ${cur.title}`, segs, run: () => practiceStop(cur)};
 }
-function pathCard(){
-  const sec = el('section',{class:'hcard pathc','aria-label':'Your path'});
-  sec.append(el('div',{class:'phead'}, el('h2',{class:'cap',text:'Your path'}), el('button',{class:'lnk',id:'seePath',text:'See the whole Path →',onclick:() => go('path')})));
-  const S = pathStops(); if (!S.length) { sec.append(el('p',{class:'hsub',text:'The Path is loading…'})); return sec; }
-  const ci = Math.max(0, S.findIndex(o => o.cur)); let a = Math.max(0, ci - (phone() ? 1 : 3)); const show = S.slice(a, ci + 2); const k = show.findIndex(o => o.cur);
-  const xs = show.length === 1 ? [50] : show.map((o, i) => 8 + i * (84 / (show.length - 1)));
-  const mini = el('div',{class:'mini'}); const X = p => p * 7;
-  const wave = arr => { const o = []; arr.forEach((x, i) => { o.push([X(x), 50]); if (i < arr.length - 1) o.push([X((x + arr[i + 1]) / 2), (i % 2 ? 62 : 34)]); }); return o; };
-  const ptsA = wave(xs.slice(0, k + 1)); const ptsB = wave(xs.slice(k));
-  mini.innerHTML = `<svg class="trail" viewBox="0 0 700 96" preserveAspectRatio="none" aria-hidden="true">${ptsA.length > 1 ? `<path d="${trailD(ptsA)}" fill="none" stroke="var(--ok)" stroke-width="3" stroke-linecap="round"/>` : ''}${ptsB.length > 1 ? `<path d="${trailD(ptsB)}" fill="none" stroke="var(--ink)" stroke-opacity=".4" stroke-width="2.4" stroke-dasharray="2 7" stroke-linecap="round"/>` : ''}</svg>`;
-  show.forEach((o, i) => { const y = 52; mini.append(el('button',{class:'mstop' + (o.done ? ' d' : '') + (o.cur ? ' c' : ''),style:`left:${xs[i]}%;top:${y}%`,onclick:() => { LRN.sel = o.id; go('path'); }}, el('span',{class:'m',text: o.done ? '✓' : ''}), el('span',{class:'lb',text:o.title}))); });
-  if (skyShow() && window.createSky) mini.append(skyMarker('mini', `left:calc(${xs[k]}% - 62px);top:-22px`, 40));
-  sec.append(mini); return sec;
+function homeIsFirst(){
+  if (OWNER_PROFILE && userName() === DEFAULT_NAME) return false;
+  if (store.get('homeStarted', false)) return false;
+  return !Object.keys(nwProg()).length && !Object.keys(lrecAll()).length && !Object.keys(review).length && !activity.length && !Object.keys(progress).length;
+}
+function homeNextCard(n, {warm, onGo, first}){
+  const card = el('section',{class:'hcard today upnext' + (first ? ' hstart' : ''),'aria-label': first ? 'Start here' : 'Up next','data-state':n.kind});
+  card.append(el('span',{class:'heyebrow',id:'upEyebrow',text: first ? 'Start here' : n.eyebrow}), el('h2',{class:'hutitle',id:'upTitle',text:n.title}));
+  if (n.segs.length && !first) card.append(el('div',{class:'hsegs',role:'img','aria-label': n.kind === 'lesson' ? `Lesson ${n.i + 1} of ${n.n}` : `${n.segs.filter(x => x === 'd').length} of ${n.segs.length} parts done`}, ...n.segs.map(x => el('i',{class:x}))));
+  let sub = '';
+  if (first) { const m = n.kind === 'lesson' ? n.topic.lessonMeta[n.i] : null; sub = (m && m.summary) || (n.stop.stop.why) || ''; }
+  else if (n.kind === 'lesson') sub = (n.started && n.step ? `Next: ${LLABEL[n.step]}. ` : '') + (n.mins ? `About ${n.mins} minute${n.mins === 1 ? '' : 's'}${n.started ? ' left' : ''}.` : '');
+  else if (n.kind === 'practice') sub = `${n.left} question${n.left === 1 ? '' : 's'} left, about ${n.mins} minutes.`;
+  else if (n.kind === 'dataset') sub = (n.prompt || '').length > 150 ? n.prompt.slice(0, 147).replace(/\s+\S*$/, '') + '…' : (n.prompt || '');
+  else if (n.kind === 'finished') sub = 'Every stop is ticked. Revisit any of them from the Path, or keep your skills warm with a short session.';
+  if (n.away && !first) card.append(el('p',{class:'hsub2 hback',id:'welcomeBack',text:`Welcome back. You were on Lesson ${n.i + 1}, ${LLABEL[n.step || 'understand']}.`}));
+  if (sub) card.append(el('p',{class:'hsub2',id:'upSub',text:sub}));
+  if (!first && warm) card.append(el('p',{class:'hwarm',id:'upWarm',text: warm.resume ? `Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.` : `Starts with a ${warm.n * 2}-minute warm-up you're due for.`}));
+  const label = first ? 'Start' : n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume)) ? 'Continue' : 'Start';
+  card.append(el('button',{class:'btn primary hgo',id: first ? 'startHere' : 'upBtn',type:'button',text:label,onclick:onGo}));
+  if (n.away && !first) card.append(el('button',{class:'lnk hrecap',id:'recapBtn',type:'button',text:'2-minute recap first',onclick:() => learnGo('recap-' + n.lid)}));
+  return card;
+}
+const homeWindow = (S, ci) => { const k = Math.min(4, S.length); const a = Math.max(0, Math.min(ci - 1, S.length - k)); return S.slice(a, a + k); };
+function homeStopMark(o){ if (o.done && !o.cur) return '✓'; if (o.cur) return o.kind === 'learn' && o.topic ? `${o.ts.done}/${o.ts.of}` : o.total ? `${o.solved}/${o.total}` : ''; return ''; }
+function homePathStrip(S){
+  const sec = el('section',{class:'hstrip','aria-label':'Your path'});
+  sec.append(el('div',{class:'hshead'}, el('h2',{text:'Your path'}), el('button',{class:'lnk',id:'seePath',type:'button',text:'See all →',onclick:() => { const c = S.find(o => o.cur); if (c) LRN.sel = c.id; go('path'); }})));
+  const row = el('ol',{class:'hstops'});
+  homeWindow(S, Math.max(0, S.findIndex(o => o.cur))).forEach(o => {
+    const mark = homeStopMark(o);
+    row.append(el('li',{}, el('button',{type:'button',class:'hstop' + (o.cur ? ' c' : o.done ? ' d' : ''),'data-stop':o.id,'aria-current': o.cur ? 'step' : null,'aria-label':`${o.title}: ${o.cur ? 'you are here' : o.done ? 'done' : 'coming up'}`,onclick:() => { LRN.sel = o.id; go('path'); }},
+      el('span',{class:'ring' + (mark.length > 3 ? ' wide' : ''),text:mark}), el('span',{class:'nm',text:o.title}))));
+  });
+  sec.append(row); return sec;
+}
+/* Wide screens: the current topic's lessons and what comes next */
+function homePathOverview(S, n){
+  const sec = el('section',{class:'hcard hover','aria-label':'Path overview'});
+  sec.append(el('div',{class:'hshead'}, el('h2',{text:'Your path'}), el('button',{class:'lnk',id:'seePathWide',type:'button',text:'See all →',onclick:() => { const c = S.find(o => o.cur); if (c) LRN.sel = c.id; go('path'); }})));
+  const cur = S.find(o => o.cur);
+  if (cur) {
+    sec.append(el('h3',{class:'hotopic',text:cur.title}));
+    const ol = el('ol',{class:'holess'});
+    if (cur.kind === 'learn' && cur.topic) {
+      cur.topic.lessonMeta.forEach((m, i) => { const d = lessonComplete(m.id), isN = n && n.kind === 'lesson' && n.lid === m.id;
+        ol.append(el('li',{class: (d ? 'd' : '') + (isN ? ' c' : '')}, el('button',{type:'button','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: d ? '✓' : String(i + 1)}), el('span',{text:m.title})))); });
+      if (cur.total) ol.append(el('li',{class: (cur.solved >= cur.total ? 'd' : '') + (n && n.kind === 'practice' ? ' c' : '')}, el('button',{type:'button',onclick:() => practiceStop(cur)}, el('span',{class:'n',text: cur.solved >= cur.total ? '✓' : '·'}), el('span',{text:`Practice questions · ${cur.solved}/${cur.total}`}))));
+    } else ol.append(el('li',{class:'c'}, el('button',{type:'button',onclick:() => practiceStop(cur)}, el('span',{class:'n',text:'·'}), el('span',{text:`Practice · ${cur.solved} of ${cur.total} solved`}))));
+    sec.append(ol);
+    const nx = S.filter(o => o.i > cur.i && !o.done).slice(0, 3);
+    if (nx.length) { sec.append(el('h3',{class:'hocap',text:'Coming up'}), el('ul',{class:'honext'}, ...nx.map(o => el('li',{}, el('button',{type:'button','data-stop':o.id,onclick:() => { LRN.sel = o.id; go('path'); }}, el('span',{class:'dash','aria-hidden':'true'}), el('span',{text:o.title}), el('small',{text: o.kind === 'learn' && o.ts ? `${o.ts.of} lessons` : 'Practice'})))))); }
+  }
+  return sec;
 }
 function learnRailLinks(){
   if (!LRN.index || dsId !== LDS) return;

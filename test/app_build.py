@@ -20,7 +20,7 @@ async def main():
             await pg.goto('http://localhost:8650/#home'); await pg.wait_for_timeout(800)
             h1 = await pg.locator('h1').first.inner_text(); check('Kennis' not in h1 and await pg.locator('.hname').count() == 1, f'shareable: no owner name, asks for one ({h1})')
             await pg.locator('.hname input').fill('Sam'); await pg.locator('.hname button', has_text='Save').click(); await pg.wait_for_timeout(400)
-            h1 = await pg.locator('h1').first.inner_text(); check(h1.endswith(', Sam') and await pg.locator('.hname').count() == 0, f'name saved and used ({h1})')
+            h1 = await pg.locator('h1').first.inner_text(); check(h1 == "Hi Sam, I'm Sky." and await pg.locator('.hname').count() == 0, f'name saved and used ({h1})')
             await pg.goto('http://localhost:8650/#practice'); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(500)
             check(not outside, f'nothing loaded from the internet {outside[:3]}')
             fonts = await pg.evaluate("document.fonts.check('16px \"JetBrains Mono\"') && document.fonts.check('16px \"Hanken Grotesk\"')")

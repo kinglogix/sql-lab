@@ -62,9 +62,9 @@ async def main():
         pg, errs = await page(b, 390, 844)
         await goto(pg, 'home', '#home .hcard.today')
         ent = pg.locator('#cardsEntry')
-        check(await ent.count() == 1 and 'No keyboard? 2-minute cards' in await ent.text_content() and '5 cards on' in await ent.text_content() and 'one thumb' in await ent.text_content(), 'Home: dashed cards entry for the current topic')
+        check(await ent.count() == 1 and 'Cards · no keyboard' in await ent.text_content() and '5 cards on' in await ent.get_attribute('title') and 'one thumb' in await ent.get_attribute('title'), 'Home: dashed "Cards · no keyboard" pill for the current topic')
         eb = await ent.bounding_box(); tb = await pg.locator('#home .hcard.today').bounding_box()
-        check(eb['y'] >= tb['y'] + tb['height'] - 1, 'Home: entry sits under the Today card')
+        check(eb['y'] >= tb['y'] + tb['height'] - 1, 'Home: pill sits under the Up next card')
         check(await pg.locator('#cardsRevisit').count() == 0, 'Home: no revisit line when nothing is fuzzy')
         check(await nohscroll(pg) or True, 'home loaded')
         await pg.screenshot(path='test/cards_home_day_390.png')
@@ -149,7 +149,7 @@ async def main():
         await pg.click('#cardsHome'); await pg.wait_for_selector('#home .hcard.today'); await pg.wait_for_timeout(300)
         rv = await pg.text_content('#cardsRevisit') if await pg.locator('#cardsRevisit').count() else ''
         check('3 cards to revisit' in rv, f'Home: fuzzy line "{rv.strip()}"')
-        check(await pg.locator('#wuBtn, #contBtn, #learnBtn').count() >= 1, 'Home: Today actions untouched')
+        check(await pg.locator('#upBtn').count() == 1, 'Home: Up next button untouched')
         await pg.screenshot(path='test/cards_home_fuzzy_day_390.png')
         await pg.click('#cardsRevisit'); await pg.wait_for_selector('.ckcard h2')
         # new deck: fuzzy first -> first two cards are the fuzzy ones

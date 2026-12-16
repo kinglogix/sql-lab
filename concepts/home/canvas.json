@@ -1,0 +1,52 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-16T14:50:00Z"
+ },
+ "title": "SQL Lab home, decluttered",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Home: returning learner",
+   "is_interactive": true
+  },
+  "FirstOpen.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Home: very first open",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "FirstOpen.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Home: one next step",
+   "kind": "title1",
+   "maxW": 860
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Sky's Study",
+   "namespace": "skysstudy",
+   "artifact": "https://claude.ai/artifact/VF1RXERWCYf8MyZ86bgadK",
+   "version": null,
+   "copiedAt": "2026-12-16T14:50:00Z"
+  }
+ ]
+}

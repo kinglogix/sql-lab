@@ -177,9 +177,9 @@ async def main():
         await shot(pg, 'remember_day_1440')
         # Completion shows on Home and Path; persists across reload
         await goto(pg, 'home')
-        check(await pg.get_attribute('.hcard.today', 'data-state') == 'learn' and 'Start lesson 2' in await pg.text_content('#learnBtn'), 'Home Today: next lesson after finishing one')
-        check('Lesson 1 done' in await pg.text_content('.hcard.today .tkind'), 'Home Today: lesson-done kicker')
-        check(await pg.locator('.hcard.pathc .mstop.c').count() == 1 and 'Window functions' in await pg.text_content('.hcard.pathc .mstop.c'), 'Your path: current stop is Window functions')
+        check(await pg.get_attribute('.hcard.today', 'data-state') == 'lesson' and (await pg.text_content('#upTitle')).startswith('Lesson 2:') and (await pg.text_content('#upBtn')).strip() == 'Start', 'Home Up next: next lesson after finishing one')
+        check(await pg.text_content('#upEyebrow') == 'Up next · Window functions', 'Home Up next: eyebrow names the topic')
+        check(await pg.locator('#home .hstrip .hstop.c').count() == 1 and 'Window functions' in await pg.text_content('#home .hstrip .hstop.c'), 'Your path: current stop is Window functions')
         await goto(pg, 'path')
         check((await pg.text_content(".stop[data-stop='window-functions'] .m")).strip() == '1/6', 'Path: Window functions 1/6')
         await pg.reload(); await pg.wait_for_selector('#pathv .pgrid'); await pg.wait_for_timeout(300)
@@ -189,7 +189,7 @@ async def main():
         # Lesson 2: partly started, for the Today "continue" state
         await goto(pg, 'learn-wf-02-partition-by'); await pg.click('#lnext'); await pg.wait_for_timeout(300)
         await goto(pg, 'home')
-        check('Continue: See it' in await pg.text_content('#learnBtn'), f'Today: Continue: See it ({await pg.text_content("#learnBtn")!r})')
+        check((await pg.text_content('#upBtn')).strip() == 'Continue' and 'Next: See it' in await pg.text_content('#upSub'), f'Up next: Continue, next step See it ({await pg.text_content("#upSub")!r})')
         await shot(pg, 'home_day_1440')
         # Test out (lesson 3): pass -> skipped as known, go to practice
         await goto(pg, 'learn-wf-03-row-number-rank'); await pg.click('#railTestOut'); await pg.wait_for_function("location.hash==='#testout-wf-03-row-number-rank'")
@@ -217,7 +217,7 @@ async def main():
             const y = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
             for (const k in r) r[k].nextDue = k === 'wf-01-what-is-a-window:p-where' ? y : '2999-01-01'; localStorage.setItem('nwlab.review', JSON.stringify(r)); }""")
         await goto(pg, 'home')
-        check(await pg.text_content('#dueCount') == '1' and await pg.locator('#thenLearn').count() == 1, 'warm-up due first, then the lesson step')
+        check("2-minute warm-up" in await pg.text_content('#upWarm') and await pg.locator('#wuBtn').count() == 1, 'warm-up due: Up next says it comes first, the warm-up alone stays reachable')
         await pg.click('#wuBtn'); await pg.wait_for_selector('#lwu:not([hidden])')
         check(await pg.is_visible('#lwu .task') and not await pg.is_visible('#main .editor-wrap'), 'lesson warm-up item uses the predict widget')
         await answer(pg, next(x for x in tasks if x['id'] == 'p-where')); await pg.click('#lwuCheck'); await pg.wait_for_timeout(200)
@@ -298,8 +298,8 @@ async def main():
             check(await pg.locator('#welcomeBack').count() == 0 and await pg.locator('#recapBtn').count() == 0, f'{tag} C: no welcome back when touched recently')
             await pg.evaluate("window.__learnAge('wf-02-partition-by', 8)"); await goto(pg, 'home')
             wb = await pg.text_content('#welcomeBack') if await pg.locator('#welcomeBack').count() else ''
-            check(wb == 'Welcome back — you were on Lesson 2, See it.', f'{tag} C: welcome back line ({wb!r})')
-            check('Continue: See it' in await pg.text_content('#learnBtn') and await pg.is_visible('#recapBtn'), f'{tag} C: Continue primary + 2-min recap secondary')
+            check(wb == 'Welcome back. You were on Lesson 2, See it.', f'{tag} C: welcome back line ({wb!r})')
+            check((await pg.text_content('#upBtn')).strip() == 'Continue' and 'Next: See it' in await pg.text_content('#upSub') and await pg.is_visible('#recapBtn'), f'{tag} C: Continue primary + 2-min recap secondary')
             await pg.evaluate("document.querySelector('.hcard.today').scrollIntoView({block:'start'})"); await fshot('C_welcome_back')
             await pg.click('#recapBtn'); await pg.wait_for_function("location.hash==='#recap-wf-02-partition-by'"); await pg.wait_for_selector('#learnv .rcp')
             check(await pg.locator('#learnv .rcp .rnotes pre.lsql').count() >= 1 and await pg.locator('#learnv .bridge').count() >= 1, f'{tag} C: recap shows the Notes and key callouts')
@@ -353,15 +353,15 @@ async def main():
         for theme, w, h in [('night', 1440, 900), ('day', 390, 844), ('night', 390, 844)]:
             pg, errs = await page(b, w, h, theme)
             if w < 500:
-                await pg.wait_for_selector('.pathc .mstop')
+                await pg.wait_for_selector('#home .hstrip .hstop')
                 fits = await pg.evaluate('''() => {
-                    const card = document.querySelector('.pathc').getBoundingClientRect();
-                    return [...document.querySelectorAll('.pathc .mstop .lb')].every(label => {
+                    const card = document.querySelector('.hstrip').getBoundingClientRect();
+                    return [...document.querySelectorAll('.hstrip .hstop .nm')].every(label => {
                         const rect = label.getBoundingClientRect();
                         return rect.left >= card.left && rect.right <= card.right && rect.bottom <= card.bottom;
                     });
                 }''')
-                check(fits, f'{theme}: phone Home path labels fit inside the card')
+                check(fits, f'{theme}: phone Home path strip labels fit inside the strip')
             await pg.evaluate(seed); tag = f'{theme}_{w}'
             await goto(pg, 'home'); await shot(pg, 'home_' + tag)
             if w < 500: check(await nohscroll(pg, '#home'), f'{tag}: home no horizontal scroll')

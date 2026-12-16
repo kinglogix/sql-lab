@@ -105,17 +105,6 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
 .ckdeskrow .btn{min-height:44px}
 .ckend .ckfoot{margin-top:auto;padding-top:24px}
 /* Home */
-a.ckentry{grid-area:cards;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:1.5px dashed color-mix(in srgb,var(--ink) 38%,var(--line));background:var(--chipbg);color:var(--fg);text-decoration:none;min-height:64px;min-width:0}
-a.ckentry:hover{border-color:var(--sky)}
-a.ckentry:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
-.ckico{position:relative;width:58px;height:50px;flex:none}
-.ckico i{position:absolute;width:40px;height:42px;border-radius:6px;border:1.5px solid var(--ink);font-style:normal}
-.ckico .a{left:8px;top:4px;background:var(--panel2);transform:rotate(-8deg)}
-.ckico .b{left:12px;top:2px;background:var(--card);transform:rotate(5deg);display:grid;place-items:center;font:600 11px var(--mono);color:var(--kw)}
-.ckentxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.ckentxt b{font-size:16px;font-weight:600}
-.ckentxt small{font-size:14px;color:var(--muted)}
-.ckarr{font-size:20px;color:var(--sky)}
 .ckrev{margin:0;display:flex;align-items:center;gap:8px}
 .ckrev .link{font-size:14px;color:var(--fg)}
 .ckdot{width:8px;height:8px;border-radius:50%;background:var(--pink);flex:none}
