@@ -533,6 +533,23 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hpick{background:none;border:0;font:14px/1.3 var(--sans);color:var(--muted);text-decoration:underline;text-underline-offset:4px;padding:10px 12px;min-height:44px;cursor:pointer}
 .hpick:hover{color:var(--fg)}
 .hfirst .hname{justify-content:center;margin:0}
+/* "Where are you starting?" (first run) */
+.hlvs{align-self:stretch;display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.hlv{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;min-height:64px;padding:13px 16px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;color:var(--fg);font-family:inherit;cursor:pointer;box-shadow:0 1px 2px var(--shadow);transition:background .15s ease,transform .15s ease}
+.hlv b{font-family:var(--round);font-weight:600;font-size:18px;line-height:1.2}
+.hlv small{font-size:14px;line-height:1.35;color:var(--muted)}
+.hlv:hover{background:color-mix(in srgb,var(--sky) 9%,var(--card))}
+.hlv:active{transform:translateY(1px)}
+.hlv:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
+:root.lofi .hlv::after{content:"";position:absolute;inset:-1.2px;border:var(--inkw) solid var(--ink);border-radius:inherit;filter:var(--wob);pointer-events:none;opacity:.8}
+.hlevelbox .hname{margin-top:4px}
+/* tested out on the Path: soft, not the same as done */
+.ttag{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:99px;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line));font:500 11.5px/1.5 var(--sans);color:var(--muted);vertical-align:middle;white-space:nowrap}
+.hstop.d.to .ring{background:color-mix(in srgb,var(--ok) 30%,var(--card));border:1.5px dashed var(--ok);color:var(--ok)}
+.stop.d.to .m{background:color-mix(in srgb,var(--ok) 30%,var(--card));color:var(--ok);border-style:dashed}
+.plist li.st.d.to .m{background:color-mix(in srgb,var(--ok) 30%,var(--card));color:var(--ok);border-style:dashed}
+.plreview{align-self:center;min-height:44px;padding:8px 14px;font-size:14px;color:var(--muted)}
+.plend .ckhead .cknote{max-width:300px}
 /* wide screens: two columns, the path as a fuller overview */
 @media (min-width:720px){
   .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}

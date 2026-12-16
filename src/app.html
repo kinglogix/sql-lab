@@ -1820,6 +1820,14 @@ function openSettings(){
   [['low','Low'],['medium','Medium'],['high','High']].forEach(([v, t]) => vseg.append(el('button',{'data-v':v,'aria-pressed':String(SS.vol===v),text:t,onclick:()=>{ window.SQLSound && SQLSound.set('vol', v); vseg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v===v))); }})));
   sg.append(el('span',{class:'lbl'}, 'Volume', el('small',{text:'Already gentle; Low is a whisper.'})), vseg);
   sd.append(sg);
+  // 1d. Where you're starting (level + the placement check)
+  const lv = sec('setLevel', "Where you're starting", 'Sky uses this to pick your first stop. Changing it never erases progress.');
+  const lg = el('div',{class:'setgrid',style:'grid-template-columns:minmax(0,1fr)'});
+  lg.append(el('span',{class:'lbl'}, 'Your level', el('small',{text:'Which sounds most like you?'})), segOf('Your level', 'level', null, [['new','New'],['some','Used before'],['regular','Regularly']]));
+  const pr = store.get('placement', null);
+  lg.append(el('span',{class:'lbl'}, 'Placement check', el('small',{id:'setPlaceNote',text: pr && pr.start ? `Last time you started at ${plTitle(pr.start)}.` : 'A few quick cards, no typing, find your first stop.'})),
+    el('button',{class:'btn',id:'redoPlacement',type:'button',style:'justify-self:start',text:'Redo placement check',onclick:() => { m.hidden = true; const l = store.get('level', null); placementStart(l === 'regular' ? 'regular' : 'some'); }}));
+  lv.append(lg);
   // 2. Your courses
   const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
   for (const c of (Q.courses||[])) {
@@ -2349,12 +2357,30 @@ function homeSkyFirst(host){
   if (!skyShow() || !window.createSky) return;
   try { const s = skyS.first = seasonsDress(createSky(host, {coat:'red', size:112, style:'cel', x:0, bowls:false, clickToJump:true})); s.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); } catch (e) { skyS.first = null; }
 }
-function homeNameAsk(){
+function homeNameAsk(onSkip){
   const inp = el('input',{type:'text',maxlength:'30',placeholder:'Your name',autocomplete:'given-name','aria-label':'Your name'});
   const save = () => { store.set('userName', inp.value.trim()); store.set('askedName', true); renderHome(); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
-  const row = el('div',{class:'hname',id:'nameAsk'}, el('span',{text:'What should Sky call you?'}), inp, el('button',{class:'btn',type:'button',text:'Save',onclick:save}), el('button',{class:'btn ghost',type:'button',text:'Skip',onclick:() => { store.set('askedName', true); row.remove(); }}));
+  const row = el('div',{class:'hname',id:'nameAsk'}, el('span',{text:'What should Sky call you?'}), inp, el('button',{class:'btn',type:'button',text:'Save',onclick:save}), el('button',{class:'btn ghost',type:'button',text:'Skip',onclick:() => { store.set('askedName', true); if (onSkip) onSkip(); else row.remove(); }}));
   return row;
+}
+/* The very first run (not the owner's profile): Sky asks the name, then "Where are you starting?" (nwlab.level: new | some | regular | skip).
+   New and Skip go on to the first-open screen below; the other two run the placement check (src/cards.js, #cards-placement). */
+const homeLevelDue = () => dsId === LDS && homeIsFirst() && !store.get('level', null);
+function renderHomeLevel(wrap){
+  wrap.classList.add('hfirstw');
+  const box = el('div',{class:'hfirst hlevelbox',id:'homeLevel'}), spot = el('div',{class:'spot'});
+  box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
+  if (!userName() && !store.get('askedName', false)) {
+    box.append(el('h1',{id:'levelHi',text:"Hi, I'm Sky."}), el('p',{class:'hflead',text:'A calm place to learn SQL, one small step at a time.'}), homeNameAsk(() => renderHome()));
+  } else {
+    box.append(el('h1',{id:'levelTitle',text:'Where are you starting?'}), el('p',{class:'hflead',text:'Pick the one that sounds most like you. You can change it any time.'}));
+    const list = el('div',{class:'hlvs',role:'group','aria-label':'Where are you starting?'});
+    [['new','New to SQL','Start with the very first lesson'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','The same cards, starting a bit further in']].forEach(([v, t, sub]) =>
+      list.append(el('button',{class:'hlv',id:'lv-' + v,type:'button','data-level':v,onclick:() => { snd('select'); if (v === 'new') { store.set('level', v); renderHome(); } else placementStart(v); }}, el('b',{text:t}), el('small',{text:sub}))));
+    box.append(list, el('button',{class:'hpick',id:'lvSkip',type:'button',text:"Skip, I'll pick on the Path",onclick:() => { store.set('level', 'skip'); renderHome(); }}));
+  }
+  wrap.append(box); homeSkyFirst(spot);
 }
 function renderHomeFirst(wrap, n){
   wrap.classList.add('hfirstw');
@@ -2372,6 +2398,7 @@ function renderHome(){
   const h = $('#home'); if (!h || !Q || view !== 'home') return;
   h.textContent = '';
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
+  if (homeLevelDue()) { renderHomeLevel(wrap); return; }
   const nx = dsId === LDS ? homeNext() : homeDataset();
   if (nx && dsId === LDS && homeIsFirst()) { renderHomeFirst(wrap, nx); return; }
   if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }

@@ -51,6 +51,7 @@ async def t_cards(b):
     W, H = 360, 740
     for f in sorted(glob.glob(str(ROOT / 'site/learn/cards/*.json'))):
         D = json.loads(pathlib.Path(f).read_text()); worst = None
+        if D['topic'] == 'placement': continue   # the placement check has its own suite (start_point.py)
         pg, errs = await page(b, W, H, 'night')
         for c in D['cards']:
             sess = json.dumps({'topic': D['topic'], 'ids': [c['id']], 'i': 0, 'res': [], 'back': 'home', 't': 1 << 60, 'seed': 7})

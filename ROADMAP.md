@@ -13,3 +13,10 @@ Working rules
 Home declutter (2026-12-16, branch claude/home-declutter, not yet shipped): one "Up next" card with one primary button, a
 four-stop path strip, two quiet "Short on time?" pills, no streak; first-open screen; two columns on desktop. Plan:
 concepts/home/PLAN.md. Tests: test/home2.py. Waiting on: Kennis to review screenshots, then merge and publish.
+
+"Where are you starting?" (2026-12-16, branch claude/start-point, not yet shipped): first run asks the name, then three choices
+(New to SQL / I've used SQL before / I write SQL regularly, or skip). The last two run an 8-card placement check in the quick-cards
+UI (concepts/learn/content/cards/placement.json; one card per Path stop, predict/which/words/bug); a right card marks its stop
+tested out (learn stops like a topic Test out, others in 'learnStops'); it stops at two misses in a row; Up next becomes the first
+stop not tested out. Settings has the level and "Redo placement check"; the Path shows a soft "Tested out" tag. The owner build skips
+it. Tests: test/start_point.py. Waiting on: Kennis to review screenshots (/tmp/startpt/).

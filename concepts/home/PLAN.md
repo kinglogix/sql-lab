@@ -33,3 +33,10 @@ Test: `test/home2.py`.
 ## Open for Kennis
 - A topic counts as "practice done" only when every question of its set is solved (only Window functions has questions beyond
   what its lessons require). A softer threshold is a one-line change in `pathStops` (`practicePending`).
+
+## First run: "Where are you starting?" (2026-12-16)
+Rule 4 above gains a step in front: Sky asks the name, then one calm screen with three choices (New to SQL / I've used SQL before / I write SQL
+regularly) and a small "Skip, I'll pick on the Path". New and Skip go on to the first-open screen; the other two run the placement check
+(`placementStart`, `plRoute`, `plAdvance`, `plEnd` in `src/cards.js`; `placeApply`, `placeUndo` in `src/learn.js`; `renderHomeLevel` in `src/app.html`).
+Stored: `nwlab.level`, `nwlab.placement`, and tested-out marks (`learnTopics` / `learnStops`, tagged `src:'placement'` so a redo takes back only its own marks).
+Test: `test/start_point.py`.
