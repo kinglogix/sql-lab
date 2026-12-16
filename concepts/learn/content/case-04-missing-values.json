@@ -175,9 +175,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: ISNULL is not ISNULL",
-          "md": "Careful, the names are swapped. Tableau's `ISNULL([Fax])` is a true/false test, like SQL's `Fax IS NULL`. Tableau's `IFNULL([Fax], 'No fax')` is the fallback, which is SQL Server's `ISNULL(Fax, 'No fax')`. Tableau's `ZN()` is the same idea for numbers."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: ISNULL is not ISNULL",
+              "md": "Careful, the names are swapped. Tableau's `ISNULL([Fax])` is a true/false test, like SQL's `Fax IS NULL`. Tableau's `IFNULL([Fax], 'No fax')` is the fallback, which is SQL Server's `ISNULL(Fax, 'No fax')`. Tableau's `ZN()` is the same idea for numbers."
+            },
+            "excel": {
+              "title": "Excel: ISBLANK and IF",
+              "md": "`ISBLANK(B2)` is a true/false test, like `Fax IS NULL`. For a fallback you write `=IF(ISBLANK(B2), \"No fax\", B2)`, which is SQL's `ISNULL(Fax, 'No fax')`."
+            },
+            "powerbi": {
+              "title": "Power BI: ISBLANK and COALESCE",
+              "md": "In DAX, `ISBLANK([Fax])` is the true/false test, like `IS NULL`. `COALESCE([Fax], \"No fax\")` is the fallback, and it's the same COALESCE you can use in SQL."
+            },
+            "pandas": {
+              "title": "pandas: isna and fillna",
+              "md": "`df[\"Fax\"].isna()` is the true/false test, like `Fax IS NULL`. `df[\"Fax\"].fillna(\"No fax\")` is the fallback, which is SQL Server's `ISNULL(Fax, 'No fax')`."
+            }
+          }
         },
         {
           "type": "text",

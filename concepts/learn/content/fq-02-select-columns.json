@@ -151,9 +151,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: choosing fields",
-          "md": "It is like dropping only the fields you need onto the view instead of showing the whole data source. The column list in `SELECT` is that choice, written down."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: choosing fields",
+              "md": "It is like dropping only the fields you need onto the view instead of showing the whole data source. The column list in `SELECT` is that choice, written down."
+            },
+            "excel": {
+              "title": "Excel: choosing columns",
+              "md": "In Microsoft 365, `=CHOOSECOLS(Orders, 1, 4)` returns only the columns you pick. The column list in `SELECT` is that choice, written down."
+            },
+            "powerbi": {
+              "title": "Power BI: Choose Columns",
+              "md": "In Power Query, Choose Columns keeps only the fields you tick. In a visual, you drop only the fields you need. The column list in `SELECT` is that choice, written down."
+            },
+            "pandas": {
+              "title": "pandas: a list of columns",
+              "md": "`df[[\"CustomerID\", \"ShipCountry\"]]` keeps only those columns. Note the double brackets: the inner pair is a list of names. That's the `SELECT` list."
+            }
+          }
         }
       ]
     },

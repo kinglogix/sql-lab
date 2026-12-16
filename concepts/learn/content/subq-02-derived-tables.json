@@ -204,9 +204,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: aggregate first, then blend",
-          "md": "`{ FIXED [Order ID] : SUM([Quantity]) }` does the same job: it works out units at order level so the order-level Freight isn't repeated per line. A derived table is the SQL version, and it also lets you join on the result."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: aggregate first, then blend",
+              "md": "`{ FIXED [Order ID] : SUM([Quantity]) }` does the same job: it works out units at order level so the order-level Freight isn't repeated per line. A derived table is the SQL version, and it also lets you join on the result."
+            },
+            "excel": {
+              "title": "Excel: SUMIFS per order",
+              "md": "`=SUMIFS(Lines[Quantity], Lines[OrderID], A2)` works out units per order on its own column, so the order-level Freight isn't repeated per line. The derived table is the SQL version, and you can also join on it."
+            },
+            "powerbi": {
+              "title": "Power BI: SUMX over RELATEDTABLE",
+              "md": "On the Orders table, `SUMX(RELATEDTABLE(Lines), Lines[Quantity])` works out units per order. The derived table is the SQL version, and you can join on it."
+            },
+            "pandas": {
+              "title": "pandas: groupby, then merge",
+              "md": "`units = lines.groupby(\"OrderID\")[\"Quantity\"].sum()` works out units per order. Then `orders.merge(units, on=\"OrderID\")` brings it next to the order. A derived table does the same in one query."
+            }
+          }
         }
       ],
       "concepts": [

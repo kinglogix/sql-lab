@@ -164,9 +164,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: a FIXED LOD by category",
-          "md": "`{FIXED [Category] : AVG([Units In Stock])}` puts each category's average on every product row, like this subquery. A plain `AVG([Units In Stock])` over the whole view is the global benchmark. In SQL you choose between them with the inner WHERE."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: a FIXED LOD by category",
+              "md": "`{FIXED [Category] : AVG([Units In Stock])}` puts each category's average on every product row, like this subquery. A plain `AVG([Units In Stock])` over the whole view is the global benchmark. In SQL you choose between them with the inner WHERE."
+            },
+            "excel": {
+              "title": "Excel: AVERAGEIFS in a helper column",
+              "md": "`=AVERAGEIFS(E:E, C:C, C2)` puts each product's category average on its own row. Filling it down is the correlated subquery: for every row, look at the rows with the same category."
+            },
+            "powerbi": {
+              "title": "Power BI: ALLEXCEPT",
+              "md": "`CALCULATE(AVERAGE(Products[UnitsInStock]), ALLEXCEPT(Products, Products[Category]))` gives each row its category's average. It keeps only the category filter, which is what the inner WHERE does here."
+            },
+            "pandas": {
+              "title": "pandas: groupby with transform",
+              "md": "`df.groupby(\"Category\")[\"UnitsInStock\"].transform(\"mean\")` gives every product row its category's average, so you can compare row by row. It's the same shape as this subquery."
+            },
+            "r": {
+              "title": "R (dplyr): group_by then mutate",
+              "md": "`df %>% group_by(Category) %>% mutate(avg = mean(UnitsInStock))` puts each category's average on every row. Each row compares itself with its own group, just like the correlated subquery."
+            }
+          }
         }
       ]
     },

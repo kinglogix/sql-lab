@@ -123,9 +123,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: tables and fields",
-          "md": "In Tableau's Data Source tab, the grid you see is a table: the columns are fields and each row is one record. `SELECT *` is the SQL way of saying \"show me that whole grid\"."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: tables and fields",
+              "md": "In Tableau's Data Source tab, the grid you see is a table: the columns are fields and each row is one record. `SELECT *` is the SQL way of saying \"show me that whole grid\"."
+            },
+            "excel": {
+              "title": "Excel: a table of columns and rows",
+              "md": "A worksheet range, or an Excel Table (Ctrl+T), is a table: each column is a field and each row is one record. `SELECT *` is the SQL way of saying \"show me that whole sheet\"."
+            },
+            "powerbi": {
+              "title": "Power BI: Table view",
+              "md": "In Table view, the grid you see is a table: the columns are fields and each row is one record. `SELECT *` is the SQL way of saying \"show me that whole grid\"."
+            },
+            "pandas": {
+              "title": "pandas: a DataFrame",
+              "md": "A DataFrame is a table: columns are fields and each row is one record. Typing `df` on its own shows the whole thing, and `SELECT *` does the same in SQL."
+            }
+          }
         }
       ]
     },

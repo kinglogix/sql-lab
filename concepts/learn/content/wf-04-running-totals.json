@@ -187,9 +187,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: RUNNING_SUM and moving calculations",
-          "md": "`SUM(...) OVER (ORDER BY month ROWS UNBOUNDED PRECEDING)` is Tableau's Running Total quick table calc (`RUNNING_SUM(SUM([Orders]))`). The 3-month moving average is `WINDOW_AVG(SUM([Orders]), -2, 0)`: the -2 and 0 are SQL's `2 PRECEDING` and `CURRENT ROW`. Restarting every year is `PARTITION BY year`."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: RUNNING_SUM and moving calculations",
+              "md": "`SUM(...) OVER (ORDER BY month ROWS UNBOUNDED PRECEDING)` is Tableau's Running Total quick table calc (`RUNNING_SUM(SUM([Orders]))`). The 3-month moving average is `WINDOW_AVG(SUM([Orders]), -2, 0)`: the -2 and 0 are SQL's `2 PRECEDING` and `CURRENT ROW`. Restarting every year is `PARTITION BY year`."
+            },
+            "excel": {
+              "title": "Excel: an anchored range",
+              "md": "`=SUM(D$2:D2)` filled down is a running total: the start is fixed and the end moves. A 3-row moving average is `=AVERAGE(D2:D4)`, a block that slides, like `2 PRECEDING`."
+            },
+            "powerbi": {
+              "title": "Power BI: a running total measure",
+              "md": "`CALCULATE([Total Orders], FILTER(ALL(Dates), Dates[Date] <= MAX(Dates[Date])))` is a running total: for each date, add up everything up to it. Power BI's Quick Measures offers the same."
+            },
+            "pandas": {
+              "title": "pandas: cumsum and rolling",
+              "md": "`df[\"Orders\"].cumsum()` is `ROWS UNBOUNDED PRECEDING`, and `df[\"Orders\"].rolling(3, min_periods=1).mean()` is the 3-month moving average. To restart every year, use `df.groupby(\"Year\")[\"Orders\"].cumsum()`."
+            },
+            "r": {
+              "title": "R (dplyr): cumsum inside group_by",
+              "md": "`df %>% group_by(Year) %>% mutate(running = cumsum(Orders))` is a running total that restarts each year. The `group_by` column is the `PARTITION BY`."
+            }
+          }
         }
       ]
     },

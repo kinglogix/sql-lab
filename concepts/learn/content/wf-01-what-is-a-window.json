@@ -128,9 +128,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Closest Tableau cousin: a table calculation",
-          "md": "`AVG(UnitPrice) OVER ()` behaves like **WINDOW_AVG** or a **Percent of Total** quick table calc: it runs on whatever is already in the view, *after* filters. A `{FIXED}` LOD is different, because it ignores ordinary dimension filters. A window function never does: if WHERE removed a row, the window can't see it."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Closest Tableau cousin: a table calculation",
+              "md": "`AVG(UnitPrice) OVER ()` behaves like **WINDOW_AVG** or a **Percent of Total** quick table calc: it runs on whatever is already in the view, *after* filters. A `{FIXED}` LOD is different, because it ignores ordinary dimension filters. A window function never does: if WHERE removed a row, the window can't see it."
+            },
+            "excel": {
+              "title": "Excel: a benchmark next to every row",
+              "md": "`=AVERAGE($D$2:$D$100)` beside every row keeps the rows and adds the average, like `AVG(...) OVER ()`. A PivotTable is the other kind: it collapses the rows, like `GROUP BY`."
+            },
+            "powerbi": {
+              "title": "Power BI: ALLSELECTED",
+              "md": "`CALCULATE(AVERAGE(Products[UnitPrice]), ALLSELECTED(Products))` is the closest DAX to `AVG(...) OVER ()`. It sees only the rows that survived the filters, as a window only sees rows that survived WHERE."
+            },
+            "pandas": {
+              "title": "pandas: assign keeps rows, groupby collapses",
+              "md": "`df[\"avg\"] = df[\"UnitPrice\"].mean()` keeps every row and adds the average beside it, like `OVER ()`. A `groupby` collapses rows, like `GROUP BY`. Filter `df` first and the mean sees only what's left."
+            },
+            "r": {
+              "title": "R (dplyr): mutate keeps rows, summarise collapses",
+              "md": "`df %>% mutate(avg = mean(UnitPrice))` keeps every row and adds the average beside it, like `OVER ()`. `summarise()` collapses rows, like `GROUP BY`."
+            }
+          }
         }
       ]
     },

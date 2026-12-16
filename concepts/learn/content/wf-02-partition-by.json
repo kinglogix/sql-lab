@@ -124,9 +124,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: Compute Using, or a FIXED LOD",
-          "md": "In a table calculation, PARTITION BY is the dimensions you **don't** compute along: set Compute Using to Product and the calc restarts for every Category. `{FIXED [Category] : AVG([Unit Price])}` gives the same numbers in this lesson. The difference shows up with filters: a FIXED LOD ignores ordinary dimension filters, but a window only ever sees the rows that passed WHERE."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: Compute Using, or a FIXED LOD",
+              "md": "In a table calculation, PARTITION BY is the dimensions you **don't** compute along: set Compute Using to Product and the calc restarts for every Category. `{FIXED [Category] : AVG([Unit Price])}` gives the same numbers in this lesson. The difference shows up with filters: a FIXED LOD ignores ordinary dimension filters, but a window only ever sees the rows that passed WHERE."
+            },
+            "excel": {
+              "title": "Excel: AVERAGEIFS on each row",
+              "md": "`=AVERAGEIFS($D:$D, $B:$B, B2)` gives each row its category's average, which is `PARTITION BY Category`. Each row keeps itself and looks at the others in its group."
+            },
+            "powerbi": {
+              "title": "Power BI: ALLEXCEPT",
+              "md": "`CALCULATE(AVERAGE(Products[UnitPrice]), ALLEXCEPT(Products, Products[Category]))` gives each row its own category's average. `ALLEXCEPT` names the column to keep, which is the `PARTITION BY`."
+            },
+            "pandas": {
+              "title": "pandas: groupby with transform",
+              "md": "`df.groupby(\"Category\")[\"UnitPrice\"].transform(\"mean\")` gives every row its own category's average and keeps all rows. The column in `groupby` is the `PARTITION BY`."
+            },
+            "r": {
+              "title": "R (dplyr): group_by then mutate",
+              "md": "`df %>% group_by(Category) %>% mutate(avg = mean(UnitPrice))` keeps all rows and adds each category's average. The column in `group_by` is the `PARTITION BY`."
+            }
+          }
         }
       ]
     },

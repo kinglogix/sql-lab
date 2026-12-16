@@ -195,9 +195,21 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: a table calc instead of a LOD",
-          "md": "`WINDOW_AVG(SUM([Units In Stock]))` computed along Product restarts per Category, which is `PARTITION BY`. A FIXED LOD gives the same numbers here, but the window only sees rows that survived the WHERE, and a LOD ignores ordinary filters."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: a table calc instead of a LOD",
+              "md": "`WINDOW_AVG(SUM([Units In Stock]))` computed along Product restarts per Category, which is `PARTITION BY`. A FIXED LOD gives the same numbers here, but the window only sees rows that survived the WHERE, and a LOD ignores ordinary filters."
+            },
+            "pandas": {
+              "title": "pandas: transform sees the filtered frame",
+              "md": "`df.groupby(\"Category\")[\"UnitsInStock\"].transform(\"mean\")` restarts per category, which is `PARTITION BY`. If you filter `df` first, the average only sees the rows that survived, just like a window after WHERE."
+            },
+            "r": {
+              "title": "R (dplyr): group_by then mutate",
+              "md": "`df %>% group_by(Category) %>% mutate(avg = mean(UnitsInStock))` is `AVG(...) OVER (PARTITION BY Category)`. A `filter()` before it removes rows first, so the average only sees what's left."
+            }
+          }
         }
       ]
     },
