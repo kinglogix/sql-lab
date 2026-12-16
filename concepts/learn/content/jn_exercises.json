@@ -1,0 +1,79 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "northwind",
+  "module": {
+    "id": "joins",
+    "title": "Joining Data in SQL",
+    "course": "joins"
+  },
+  "lessons": [
+    {
+      "id": "JN1",
+      "module": "joins",
+      "title": "Keys and your first join",
+      "notes": "**A key links a row in one table to a row in another.**\n```sql\nSELECT o.OrderID, c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID;\n```\n- The `ON` line says which columns must match.\n- `o` and `c` are nicknames (aliases) for the tables.\n- Put the nickname before any column that exists in both tables."
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "JN1",
+      "id": "JN1.1",
+      "prompt": "Show each order from 10248 to 10253 next to the company name of the customer who placed it. Return: `OrderID`, `CompanyName`. Sort by OrderID.",
+      "hint": "Orders holds a CustomerID; Customers holds the CompanyName. Join them on CustomerID and give each table a nickname.",
+      "check": "Six rows, one per order. Order 10248 is Vins et alcools Chevalier.",
+      "note": "",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT o.OrderID,\n       c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID\nWHERE o.OrderID BETWEEN 10248 AND 10253\nORDER BY o.OrderID;"
+        }
+      ],
+      "short": "Orders to customers",
+      "concepts": [
+        "join",
+        "select"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "JN1",
+      "id": "JN1.2",
+      "prompt": "List the products in the Seafood category. Return: `ProductName`, `CategoryName`. Sort by ProductName.",
+      "hint": "Products holds a CategoryID; Categories holds the CategoryName. Join them, then WHERE the name is Seafood.",
+      "check": "12 rows, from Boston Crab Meat to Spegesild.",
+      "note": "",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT p.ProductName,\n       c.CategoryName\nFROM dbo.Products AS p\nINNER JOIN dbo.Categories AS c\n    ON p.CategoryID = c.CategoryID\nWHERE c.CategoryName = 'Seafood'\nORDER BY p.ProductName;"
+        }
+      ],
+      "short": "Seafood products",
+      "concepts": [
+        "join",
+        "filter"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "JN1",
+      "id": "JN1.3",
+      "prompt": "Show each order from 10248 to 10252 with the last name of the employee who took it. Return: `OrderID`, `LastName`. Sort by OrderID.",
+      "hint": "Orders has an EmployeeID; Employees has the LastName. Match the two EmployeeID columns.",
+      "check": "Five rows. Order 10248 was taken by Buchanan.",
+      "note": "",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT o.OrderID,\n       e.LastName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Employees AS e\n    ON o.EmployeeID = e.EmployeeID\nWHERE o.OrderID BETWEEN 10248 AND 10252\nORDER BY o.OrderID;"
+        }
+      ],
+      "short": "Orders and their employees",
+      "concepts": [
+        "join",
+        "select"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

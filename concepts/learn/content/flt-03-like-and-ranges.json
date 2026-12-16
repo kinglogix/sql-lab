@@ -1,0 +1,534 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "flt-03-like-and-ranges",
+  "topic": "intermediate",
+  "order": 3,
+  "title": "Patterns and ranges",
+  "summary": "Match text patterns with LIKE and number or date ranges with BETWEEN and comparisons.",
+  "dataset": "northwind",
+  "minutes": 8,
+  "difficulty": 1,
+  "concepts": [
+    "filter"
+  ],
+  "prerequisites": {
+    "lessons": [
+      "flt-02-and-or-in"
+    ],
+    "concepts": [
+      "filter"
+    ]
+  },
+  "objectives": [
+    "Match text that starts with, ends with or contains something, using LIKE and %.",
+    "Filter a range of numbers or dates, and know which ends are included."
+  ],
+  "quickCheck": {
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-like",
+        "ask": "value",
+        "question": "Which CompanyName comes back?",
+        "sql": [
+          "SELECT CompanyName",
+          "FROM dbo.Shippers",
+          "WHERE CompanyName LIKE '%ing';"
+        ],
+        "answer": "Federal Shipping",
+        "cell": {
+          "row": 0,
+          "column": "CompanyName"
+        },
+        "explain": "Only Federal Shipping ends in \"ing\".",
+        "concepts": [
+          "filter"
+        ]
+      },
+      {
+        "type": "write",
+        "id": "qc-write",
+        "prompt": "Show OrderID and OrderDate for orders placed in August 1996. Use >= and <, not BETWEEN.",
+        "solution": [
+          "SELECT OrderID,",
+          "       OrderDate",
+          "FROM dbo.Orders",
+          "WHERE OrderDate >= '1996-08-01'",
+          "  AND OrderDate < '1996-09-01';"
+        ],
+        "mustInclude": [
+          ">=",
+          "<"
+        ],
+        "expected": {
+          "rowCount": 25
+        },
+        "explain": "25 orders. The range starts on the 1st and stops just before the 1st of the next month.",
+        "concepts": [
+          "filter"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Match a pattern, match a range",
+      "minutes": 2,
+      "concepts": [
+        "filter"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "md": "Sometimes you know only part of a value. `LIKE` matches a **pattern**, where `%` stands for \"any run of characters, even none\".\n\n`'Ch%'` means starts with Ch. `'%Tofu%'` means contains Tofu. `'%ing'` means ends with ing. A single `_` stands for exactly one character."
+        },
+        {
+          "type": "visual",
+          "id": "where-filter",
+          "params": {
+            "table": "Products",
+            "columns": [
+              "ProductID",
+              "ProductName",
+              "UnitPrice"
+            ],
+            "rows": [
+              [
+                1,
+                "Chai",
+                18
+              ],
+              [
+                2,
+                "Chang",
+                19
+              ],
+              [
+                3,
+                "Aniseed Syrup",
+                10
+              ],
+              [
+                14,
+                "Tofu",
+                23.25
+              ],
+              [
+                39,
+                "Chartreuse verte",
+                18
+              ],
+              [
+                48,
+                "Chocolade",
+                12.75
+              ]
+            ],
+            "column": "ProductName",
+            "like": "Ch%"
+          },
+          "caption": "LIKE 'Ch%' keeps the names that start with Ch.",
+          "alt": "Six products with ProductID, ProductName and UnitPrice: Chai, Chang, Aniseed Syrup, Tofu, Chartreuse verte and Chocolade. The test ProductName LIKE 'Ch%' is checked on each name. Chai, Chang, Chartreuse verte and Chocolade get a tick because they start with Ch. Aniseed Syrup and Tofu get a cross and are dropped."
+        },
+        {
+          "type": "text",
+          "md": "For a range, `BETWEEN 10 AND 20` keeps values from 10 to 20, **including both ends**. For dates, the safest range uses `>=` for the start and `<` for the day *after* the end. That way no day is missed."
+        },
+        {
+          "type": "callout",
+          "variant": "tableau",
+          "title": "Tableau: wildcard and range filters",
+          "md": "`LIKE 'Ch%'` is a Wildcard match (Starts with Ch) in a filter. `BETWEEN` is the slider for a range of values or a date range. The `%` sign plays the part of the wildcard."
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Patterns, ranges, dates",
+      "minutes": 2,
+      "concepts": [
+        "filter"
+      ],
+      "blocks": [
+        {
+          "type": "sql-example",
+          "id": "ex-like",
+          "caption": "Products that start with Ch",
+          "sql": [
+            "SELECT ProductName,",
+            "       UnitPrice",
+            "FROM dbo.Products",
+            "WHERE ProductName LIKE 'Ch%'",
+            "ORDER BY ProductName;"
+          ],
+          "highlight": [
+            "LIKE 'Ch%'"
+          ],
+          "expected": {
+            "rowCount": 6,
+            "firstRows": [
+              [
+                "Chai",
+                18
+              ],
+              [
+                "Chang",
+                19
+              ],
+              [
+                "Chartreuse verte",
+                18
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change 'Ch%' to '%Tofu%'. What changes?"
+          ]
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-between",
+          "caption": "Prices from 10 to 20, ends included",
+          "sql": [
+            "SELECT ProductName,",
+            "       UnitPrice",
+            "FROM dbo.Products",
+            "WHERE UnitPrice BETWEEN 10 AND 20",
+            "ORDER BY UnitPrice DESC, ProductName;"
+          ],
+          "highlight": [
+            "BETWEEN 10 AND 20"
+          ],
+          "expected": {
+            "rowCount": 29,
+            "firstRows": [
+              [
+                "Maxilaku",
+                20
+              ],
+              [
+                "Ravioli Angelo",
+                19.5
+              ],
+              [
+                "Gula Malacca",
+                19.45
+              ]
+            ]
+          },
+          "tweaks": [
+            "Maxilaku costs exactly 20. Change BETWEEN 10 AND 20 to BETWEEN 10 AND 19.99 and watch it leave."
+          ]
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-dates",
+          "caption": "All orders placed in 1997",
+          "sql": [
+            "SELECT OrderID,",
+            "       OrderDate",
+            "FROM dbo.Orders",
+            "WHERE OrderDate >= '1997-01-01'",
+            "  AND OrderDate < '1998-01-01'",
+            "ORDER BY OrderID;"
+          ],
+          "highlight": [
+            "OrderDate >= '1997-01-01'",
+            "OrderDate < '1998-01-01'"
+          ],
+          "expected": {
+            "rowCount": 408,
+            "firstRows": [
+              [
+                10400,
+                "1997-01-01"
+              ],
+              [
+                10401,
+                "1997-01-01"
+              ],
+              [
+                10402,
+                "1997-01-02"
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change the dates to cover just March 1997."
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "BETWEEN can drop the last day",
+          "md": "`BETWEEN '1997-01-01' AND '1997-12-31'` includes the 31st only up to midnight. Many real date columns also hold a time, and an order at 3 pm on December 31 would be left out. A range that starts with `>=` and stops with `<` the next day never has this problem."
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Predict, then write",
+      "minutes": 2,
+      "concepts": [
+        "filter"
+      ],
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "p-between",
+          "ask": "rowcount",
+          "question": "Shippers has ShipperID 1, 2 and 3. How many rows does this return?",
+          "sql": [
+            "SELECT *",
+            "FROM dbo.Shippers",
+            "WHERE ShipperID BETWEEN 1 AND 2;"
+          ],
+          "answer": 2,
+          "explain": "Two. BETWEEN includes both ends, so 1 and 2 pass and 3 does not.",
+          "concepts": [
+            "filter"
+          ],
+          "warmup": true
+        },
+        {
+          "type": "predict",
+          "id": "p-like",
+          "ask": "value",
+          "question": "Which CompanyName comes back?",
+          "sql": [
+            "SELECT CompanyName",
+            "FROM dbo.Shippers",
+            "WHERE CompanyName LIKE 'U%';"
+          ],
+          "answer": "United Package",
+          "cell": {
+            "row": 0,
+            "column": "CompanyName"
+          },
+          "explain": "\"U%\" means starts with U, and only United Package does.",
+          "concepts": [
+            "filter"
+          ]
+        },
+        {
+          "type": "fill",
+          "id": "f-like",
+          "prompt": "Show the products whose name starts with Ch. Fill in the keyword.",
+          "scaffold": [
+            "SELECT ProductName",
+            "FROM dbo.Products",
+            "WHERE ProductName [[kw]] 'Ch%';"
+          ],
+          "blanks": [
+            {
+              "name": "kw",
+              "answer": "LIKE",
+              "placeholder": "word",
+              "size": "word",
+              "hint": "The keyword for matching a pattern."
+            }
+          ],
+          "solution": [
+            "SELECT ProductName",
+            "FROM dbo.Products",
+            "WHERE ProductName LIKE 'Ch%';"
+          ],
+          "mustInclude": [
+            "\\bLIKE\\b"
+          ],
+          "expected": {
+            "rowCount": 6
+          },
+          "explain": "Six products start with Ch.",
+          "concepts": [
+            "filter"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
+          "id": "f-pattern",
+          "prompt": "Show customers whose company name starts with B. Fill in the pattern.",
+          "scaffold": [
+            "SELECT CompanyName",
+            "FROM dbo.Customers",
+            "WHERE CompanyName LIKE [[pat]];"
+          ],
+          "blanks": [
+            {
+              "name": "pat",
+              "answer": "'B%'",
+              "placeholder": "pattern",
+              "size": "phrase",
+              "hint": "Quotes, the letter, then the wildcard."
+            }
+          ],
+          "solution": [
+            "SELECT CompanyName",
+            "FROM dbo.Customers",
+            "WHERE CompanyName LIKE 'B%';"
+          ],
+          "mustInclude": [
+            "'B%'"
+          ],
+          "expected": {
+            "rowCount": 7
+          },
+          "explain": "Seven customers.",
+          "concepts": [
+            "filter"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
+          "id": "f-range",
+          "prompt": "Show orders placed in July 1996. Fill in the end of the range: the day after July ends.",
+          "scaffold": [
+            "SELECT OrderID,",
+            "       OrderDate",
+            "FROM dbo.Orders",
+            "WHERE OrderDate >= '1996-07-01'",
+            "  AND [[end]];"
+          ],
+          "blanks": [
+            {
+              "name": "end",
+              "answer": "OrderDate < '1996-08-01'",
+              "placeholder": "test",
+              "size": "clause",
+              "hint": "Less than the first day of August."
+            }
+          ],
+          "solution": [
+            "SELECT OrderID,",
+            "       OrderDate",
+            "FROM dbo.Orders",
+            "WHERE OrderDate >= '1996-07-01'",
+            "  AND OrderDate < '1996-08-01';"
+          ],
+          "mustInclude": [
+            "'1996-08-01'"
+          ],
+          "expected": {
+            "rowCount": 22
+          },
+          "explain": "22 orders in July 1996.",
+          "concepts": [
+            "filter"
+          ],
+          "difficulty": 2
+        },
+        {
+          "type": "write",
+          "id": "w-q1",
+          "prompt": "Blank editor now. Show OrderID and OrderDate for orders placed in the first three months of 1998. Use >= and <.",
+          "hint": "The range stops just before 1 April.",
+          "solution": [
+            "SELECT OrderID,",
+            "       OrderDate",
+            "FROM dbo.Orders",
+            "WHERE OrderDate >= '1998-01-01'",
+            "  AND OrderDate < '1998-04-01';"
+          ],
+          "mustInclude": [
+            ">=",
+            "<"
+          ],
+          "expected": {
+            "rowCount": 182
+          },
+          "explain": "182 orders from 1 January up to, but not including, 1 April.",
+          "concepts": [
+            "filter"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 1,
+      "concepts": [
+        "filter"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "md": "Two questions from a blank editor. They are checked for you, and hints are there if you want them."
+        },
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "6.3",
+            "7.5"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 1,
+      "concepts": [
+        "filter"
+      ],
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-ends",
+          "ask": "choice",
+          "question": "Maxilaku costs exactly 20. Is it in this result?",
+          "sql": [
+            "SELECT ProductName,",
+            "       UnitPrice",
+            "FROM dbo.Products",
+            "WHERE UnitPrice BETWEEN 10 AND 20",
+            "ORDER BY UnitPrice DESC, ProductName;"
+          ],
+          "choices": [
+            {
+              "text": "Yes. BETWEEN includes both ends.",
+              "correct": true
+            },
+            {
+              "text": "No. The top end is left out.",
+              "correct": false,
+              "why": "BETWEEN keeps both ends. It is date ranges with times that need `<`."
+            }
+          ],
+          "explain": "Maxilaku is the first row. BETWEEN is inclusive at both ends.",
+          "concepts": [
+            "filter"
+          ],
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "`LIKE` matches patterns: `'Ch%'` starts with, `'%Tofu%'` contains, `'%ing'` ends with.",
+            "`BETWEEN a AND b` includes both a and b.",
+            "For dates, use `>= start AND < day after the end`, so no day is lost."
+          ],
+          "cheatsheet": [
+            "WHERE ProductName LIKE 'Ch%'",
+            "WHERE UnitPrice BETWEEN 10 AND 20",
+            "WHERE OrderDate >= '1997-01-01'",
+            "  AND OrderDate <  '1998-01-01'"
+          ],
+          "next": "flt-04-null-and-not",
+          "sky": "Sky found the right pattern. She likes patterns."
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "content-writer (writer A)",
+    "notes": "Foundations beginner lesson. All SQL checked with validate.js."
+  }
+}
