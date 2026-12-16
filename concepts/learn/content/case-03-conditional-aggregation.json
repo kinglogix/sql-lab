@@ -156,9 +156,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: IF inside an aggregate",
-          "md": "This is `SUM(IF [Freight] >= 50 THEN 1 ELSE 0 END)` in a calculated field. Each CASE column is one measure on Measure Values, and GROUP BY is the dimensions on Rows. Where Tableau builds a pivot by dragging, SQL spells out one column per measure."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: IF inside an aggregate",
+              "md": "This is `SUM(IF [Freight] >= 50 THEN 1 ELSE 0 END)` in a calculated field. Each CASE column is one measure on Measure Values, and GROUP BY is the dimensions on Rows. Where Tableau builds a pivot by dragging, SQL spells out one column per measure."
+            },
+            "excel": {
+              "title": "Excel: COUNTIFS and SUMIFS",
+              "md": "Each CASE column is one conditional formula, like `=COUNTIFS(B:B, \"Brazil\", D:D, \">=50\")`. `GROUP BY` is the Rows area of a PivotTable. A PivotTable builds it by dragging; SQL spells out one column per measure."
+            },
+            "powerbi": {
+              "title": "Power BI: CALCULATE with a filter",
+              "md": "Each CASE column is a measure like `Big = CALCULATE(COUNTROWS(Orders), Orders[Freight] >= 50)`. Put Ship Country on a visual and the measure is worked out once per country, which is what `GROUP BY` does."
+            },
+            "pandas": {
+              "title": "pandas: sum a True/False column",
+              "md": "`df.assign(big=df[\"Freight\"] >= 50).groupby(\"ShipCountry\")[\"big\"].sum()` counts the big orders per country. True counts as 1 and False as 0, the same trick as `CASE WHEN ... THEN 1 ELSE 0 END`."
+            }
+          }
         }
       ]
     },

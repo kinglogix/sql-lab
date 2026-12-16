@@ -186,9 +186,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: IF / ELSEIF",
-          "md": "This is a calculated field: `IF [Freight] < 20 THEN 'Low' ELSEIF [Freight] < 60 THEN 'Standard' ELSE 'High' END`, with the same top-to-bottom order. Tableau bins are always the same width; CASE lets each band have any width you like. Tableau's own `CASE` keyword is the simple kind from the next lesson."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: IF / ELSEIF",
+              "md": "This is a calculated field: `IF [Freight] < 20 THEN 'Low' ELSEIF [Freight] < 60 THEN 'Standard' ELSE 'High' END`, with the same top-to-bottom order. Tableau bins are always the same width; CASE lets each band have any width you like. Tableau's own `CASE` keyword is the simple kind from the next lesson."
+            },
+            "excel": {
+              "title": "Excel: IFS",
+              "md": "`=IFS(D2<20, \"Low\", D2<60, \"Standard\", TRUE, \"High\")` is this CASE: tests run top to bottom and the first one that is true wins. The final `TRUE` plays the part of `ELSE`. An older nested `IF` works the same way."
+            },
+            "powerbi": {
+              "title": "Power BI: SWITCH(TRUE(), ...)",
+              "md": "A calculated column does the same job: `Band = SWITCH(TRUE(), [Freight] < 20, \"Low\", [Freight] < 60, \"Standard\", \"High\")`. The first true test wins, and the last value is the `ELSE`."
+            },
+            "pandas": {
+              "title": "pandas: np.select",
+              "md": "`np.select([df[\"Freight\"] < 20, df[\"Freight\"] < 60], [\"Low\", \"Standard\"], default=\"High\")` is this CASE. The conditions are checked in order and the first match wins, just like the WHENs."
+            }
+          }
         },
         {
           "type": "callout",

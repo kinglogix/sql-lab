@@ -189,9 +189,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: join to an aggregated source",
-          "md": "This is like building a small aggregated table of category averages and joining it to the products on Category. A `{FIXED [Category] : AVG(...)}` calculation gets the same result without a second source."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: join to an aggregated source",
+              "md": "This is like building a small aggregated table of category averages and joining it to the products on Category. A `{FIXED [Category] : AVG(...)}` calculation gets the same result without a second source."
+            },
+            "excel": {
+              "title": "Excel: Power Query Group By, then Merge",
+              "md": "Group the products by Category into a small table of averages, then Merge it back on Category. That's the join to a derived table. Each product row then sits beside its category average."
+            },
+            "sheets": {
+              "title": "Sheets: a summary tab and a lookup",
+              "md": "Sheets has no Power Query. Build the category averages with a pivot table, then pull each one back with `=XLOOKUP(C2, Summary!A:A, Summary!B:B)`. That's the join to a derived table."
+            },
+            "powerbi": {
+              "title": "Power BI: Group By, then Merge Queries",
+              "md": "In Power Query, Group By Category builds the small average table. Merge Queries joins it back to Products on Category, which is the join to a derived table."
+            },
+            "pandas": {
+              "title": "pandas: groupby, then merge",
+              "md": "`avg = df.groupby(\"Category\", as_index=False)[\"UnitsInStock\"].mean()` builds the small table, and `df.merge(avg, on=\"Category\")` joins it back. Same two steps as the SQL."
+            }
+          }
         }
       ]
     },

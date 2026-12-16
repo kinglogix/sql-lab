@@ -138,9 +138,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: wildcard and range filters",
-          "md": "`LIKE 'Ch%'` is a Wildcard match (Starts with Ch) in a filter. `BETWEEN` is the slider for a range of values or a date range. The `%` sign plays the part of the wildcard."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: wildcard and range filters",
+              "md": "`LIKE 'Ch%'` is a Wildcard match (Starts with Ch) in a filter. `BETWEEN` is the slider for a range of values or a date range. The `%` sign plays the part of the wildcard."
+            },
+            "excel": {
+              "title": "Excel: Begins With and Between",
+              "md": "AutoFilter's Text Filters > Begins With is `LIKE 'Ch%'`, and Number Filters > Between is `BETWEEN`. In a formula such as `COUNTIF(A:A, \"Ch*\")`, Excel's `*` plays the part of `%`."
+            },
+            "powerbi": {
+              "title": "Power BI: starts with and Between",
+              "md": "In the Filters pane, Advanced filtering has \"starts with\", which is `LIKE 'Ch%'`. A Between slicer gives you the range for `BETWEEN`."
+            },
+            "pandas": {
+              "title": "pandas: str.startswith and between",
+              "md": "`df[df[\"CompanyName\"].str.startswith(\"Ch\")]` is `LIKE 'Ch%'`. `df[\"Freight\"].between(10, 50)` includes both ends, just like `BETWEEN`."
+            }
+          }
         }
       ]
     },

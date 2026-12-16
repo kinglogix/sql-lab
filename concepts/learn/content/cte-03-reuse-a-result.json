@@ -198,9 +198,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: a table-scoped LOD",
-          "md": "This is like `[Units] - {FIXED : AVG([Units])}`. A FIXED expression with no dimensions gives one number for the whole data set, and every row can use it. The CTE read twice does the same job: one pass for the rows, one pass for the single benchmark."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: a table-scoped LOD",
+              "md": "This is like `[Units] - {FIXED : AVG([Units])}`. A FIXED expression with no dimensions gives one number for the whole data set, and every row can use it. The CTE read twice does the same job: one pass for the rows, one pass for the single benchmark."
+            },
+            "excel": {
+              "title": "Excel: one benchmark cell",
+              "md": "This is like `=D2 - AVERAGE(D:D)` filled down. One number for the whole table, and every row can use it. The CTE read twice does the same job: one pass for the rows, one for the single benchmark."
+            },
+            "powerbi": {
+              "title": "Power BI: AVERAGEX over ALL",
+              "md": "`Products[Units] - AVERAGEX(ALL(Products), Products[Units])` gives every row the gap from the whole-table average. The `ALL` step is the single benchmark number the CTE builds."
+            },
+            "pandas": {
+              "title": "pandas: subtract the mean",
+              "md": "`df[\"Units\"] - df[\"Units\"].mean()` does the same job. The mean is one number for the whole data set, and every row uses it, like the benchmark CTE."
+            }
+          }
         }
       ]
     },

@@ -150,9 +150,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: renaming and filter lists",
-          "md": "`AS` is like renaming a field in the Data pane, only for this one query. `DISTINCT` is like the list of values in a Tableau filter card: each Country shows up once, however many rows it has."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: renaming and filter lists",
+              "md": "`AS` is like renaming a field in the Data pane, only for this one query. `DISTINCT` is like the list of values in a Tableau filter card: each Country shows up once, however many rows it has."
+            },
+            "excel": {
+              "title": "Excel: Remove Duplicates and UNIQUE",
+              "md": "`DISTINCT` is Data > Remove Duplicates, or `=UNIQUE(B2:B100)` in Microsoft 365: each country shows once. `AS` is like retyping a column header, only for this one result."
+            },
+            "powerbi": {
+              "title": "Power BI: Rename for this visual",
+              "md": "`AS` is like \"Rename for this visual\": the new name only lives in that one visual. `DISTINCT` is Remove Duplicates in Power Query, or `DISTINCT(Customers[Country])` in DAX."
+            },
+            "pandas": {
+              "title": "pandas: rename and drop_duplicates",
+              "md": "`df.rename(columns={\"UnitPrice\": \"Price\"})` is `AS`: a new name for this result. `df[\"Country\"].drop_duplicates()` is `DISTINCT`: each country once."
+            }
+          }
         }
       ]
     },

@@ -165,9 +165,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: filters combine with AND",
-          "md": "Two filters on the Filters shelf are combined with AND. For OR you need a calculated field. In SQL, OR is just a word."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: filters combine with AND",
+              "md": "Two filters on the Filters shelf are combined with AND. For OR you need a calculated field. In SQL, OR is just a word."
+            },
+            "excel": {
+              "title": "Excel: filters on columns combine with AND",
+              "md": "Filters on two different columns in AutoFilter are combined with AND. Ticking two values in one column's list is OR, which is `IN`. In SQL both are just words."
+            },
+            "powerbi": {
+              "title": "Power BI: the Filters pane",
+              "md": "Filters on two different fields in the Filters pane combine with AND. Ticking two values in one field is OR, which is `IN`. In SQL you write the words."
+            },
+            "pandas": {
+              "title": "pandas: & | and isin",
+              "md": "`df[(df[\"ShipCountry\"] == \"Germany\") & (df[\"Freight\"] > 50)]` is AND, `|` is OR, and `df[\"ShipCountry\"].isin([\"Germany\", \"France\"])` is `IN`. The brackets are needed, and the words `and` and `or` won't work here."
+            }
+          }
         }
       ]
     },

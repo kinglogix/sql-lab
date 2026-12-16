@@ -188,9 +188,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: a COUNT test per customer",
-          "md": "EXISTS is like `{ FIXED [Customer ID] : COUNT([Order ID]) } > 0`, and NOT EXISTS like `= 0`. The catch in Tableau is that customers with no orders need to be in the data source at all. In SQL you start from Customers, so they are always there."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: a COUNT test per customer",
+              "md": "EXISTS is like `{ FIXED [Customer ID] : COUNT([Order ID]) } > 0`, and NOT EXISTS like `= 0`. The catch in Tableau is that customers with no orders need to be in the data source at all. In SQL you start from Customers, so they are always there."
+            },
+            "excel": {
+              "title": "Excel: COUNTIFS greater than zero",
+              "md": "`=COUNTIFS(Orders[CustomerID], A2) > 0` is `EXISTS`, and `= 0` is `NOT EXISTS`. Start from your customer list and every customer is there, even without orders."
+            },
+            "powerbi": {
+              "title": "Power BI: RELATEDTABLE",
+              "md": "`COUNTROWS(RELATEDTABLE(Orders)) > 0` is `EXISTS`, and `= 0` is `NOT EXISTS`. It works on a calculated column of Customers, so customers with no orders are still there."
+            },
+            "pandas": {
+              "title": "pandas: isin",
+              "md": "`customers[\"CustomerID\"].isin(orders[\"CustomerID\"])` is `EXISTS`, and putting `~` in front is `NOT EXISTS`. Start from the customers table so every customer is there."
+            }
+          }
         }
       ],
       "concepts": [

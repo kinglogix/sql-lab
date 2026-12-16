@@ -173,9 +173,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: calculated fields",
-          "md": "This is a calculated field, `[UnitPrice] * [Quantity]`, except that here it lives inside the query and exists only in that result. Until you group, SQL gives one value per row, not a total."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: calculated fields",
+              "md": "This is a calculated field, `[UnitPrice] * [Quantity]`, except that here it lives inside the query and exists only in that result. Until you group, SQL gives one value per row, not a total."
+            },
+            "excel": {
+              "title": "Excel: a formula column",
+              "md": "This is a column with `=C2*D2` filled down, except that here it lives inside the query and exists only in that result. Until you group, SQL gives one value per row, not a total."
+            },
+            "powerbi": {
+              "title": "Power BI: a calculated column",
+              "md": "This is a calculated column like `LineTotal = Lines[UnitPrice] * Lines[Quantity]`, except that here it lives inside the query and exists only in that result."
+            },
+            "pandas": {
+              "title": "pandas: a new column",
+              "md": "`df[\"LineTotal\"] = df[\"UnitPrice\"] * df[\"Quantity\"]` adds one value per row, same as here. The SQL version exists only in the result."
+            }
+          }
         }
       ]
     },

@@ -162,9 +162,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: Percent of Total and table-calc filters",
-          "md": "The share column is the **Percent of Total** quick table calc. Top N per category is like putting `INDEX()` or `RANK()` (Compute Using: Product, restarting every Category) on the Filters shelf. Table-calc filters run last, after the view is computed, which is exactly the job the outer query does here."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: Percent of Total and table-calc filters",
+              "md": "The share column is the **Percent of Total** quick table calc. Top N per category is like putting `INDEX()` or `RANK()` (Compute Using: Product, restarting every Category) on the Filters shelf. Table-calc filters run last, after the view is computed, which is exactly the job the outer query does here."
+            },
+            "excel": {
+              "title": "Excel: share of a total",
+              "md": "`=D2/SUM(D$2:D$100)` is the share column. In a PivotTable it's Show Values As > % of Column Total. The outer query filters on this result, as with Top N."
+            },
+            "powerbi": {
+              "title": "Power BI: DIVIDE with ALL",
+              "md": "`DIVIDE([Total Sales], CALCULATE([Total Sales], ALL(Products)))` is each row's share of the total. Put the finished number in a visual and filter on it, as the outer query does here."
+            },
+            "pandas": {
+              "title": "pandas: share and top N per group",
+              "md": "`df[\"Sales\"] / df.groupby(\"Category\")[\"Sales\"].transform(\"sum\")` is the share within a category. Top N per category is `df.sort_values(\"Sales\", ascending=False).groupby(\"Category\").head(3)`."
+            },
+            "r": {
+              "title": "R (dplyr): share and slice_max",
+              "md": "`df %>% group_by(Category) %>% mutate(share = Sales / sum(Sales))` is the share within a category, and `slice_max(Sales, n = 3)` is the top 3 per category."
+            }
+          }
         }
       ]
     },

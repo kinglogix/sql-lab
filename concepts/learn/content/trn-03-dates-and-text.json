@@ -146,9 +146,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: date functions",
-          "md": "`YEAR([Order Date])` and `DATEDIFF('day', [Order Date], [Shipped Date])` are the same in Tableau, with the unit in quotes. SQL Server writes it without quotes, and the order is the same: unit, start, end."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: date functions",
+              "md": "`YEAR([Order Date])` and `DATEDIFF('day', [Order Date], [Shipped Date])` are the same in Tableau, with the unit in quotes. SQL Server writes it without quotes, and the order is the same: unit, start, end."
+            },
+            "excel": {
+              "title": "Excel: YEAR and date subtraction",
+              "md": "`=YEAR(B2)` is `YEAR(OrderDate)`. Subtracting dates, `=C2-B2`, gives the days between them. SQL Server's `DATEDIFF(day, start, end)` also goes start first, end last."
+            },
+            "powerbi": {
+              "title": "Power BI: YEAR and DATEDIFF",
+              "md": "`YEAR(Orders[OrderDate])` and `DATEDIFF(Orders[OrderDate], Orders[ShippedDate], DAY)` are close to SQL Server's. The order is start, end, unit, with the unit last."
+            },
+            "pandas": {
+              "title": "pandas: the dt accessor",
+              "md": "`df[\"OrderDate\"].dt.year` is `YEAR(OrderDate)`. `(df[\"ShippedDate\"] - df[\"OrderDate\"]).dt.days` is `DATEDIFF(day, OrderDate, ShippedDate)`."
+            }
+          }
         }
       ]
     },

@@ -180,9 +180,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: a named step in a Prep flow",
-          "md": "A CTE is like a step in Tableau Prep: an Aggregate step rolls the detail up to one row per order, and the next step filters it. In SQL you name the step yourself, and the whole flow stays in one statement."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: a named step in a Prep flow",
+              "md": "A CTE is like a step in Tableau Prep: an Aggregate step rolls the detail up to one row per order, and the next step filters it. In SQL you name the step yourself, and the whole flow stays in one statement."
+            },
+            "excel": {
+              "title": "Excel: Applied Steps in Power Query",
+              "md": "A CTE is like a named step in Power Query's Applied Steps: one step groups the detail to one row per order, and the next filters it. In SQL you name the step yourself and the whole flow stays in one statement."
+            },
+            "sheets": {
+              "title": "Sheets: one tab per step",
+              "md": "A CTE is like a helper tab: one tab rolls the detail up to one row per order, for example with `=QUERY`, and the next tab filters it. In SQL the helper has a name instead of a tab."
+            },
+            "powerbi": {
+              "title": "Power BI: Applied Steps in Power Query",
+              "md": "A CTE is like a step in Power Query's Applied Steps: Group By rolls the detail up to one row per order, and the next step filters it. In SQL you name the step yourself."
+            },
+            "pandas": {
+              "title": "pandas: an intermediate variable",
+              "md": "`per_order = df.groupby(\"OrderID\")[\"Quantity\"].sum()` is the CTE: a named result. The next line, `per_order[per_order > 100]`, uses it. In SQL the name lives inside one statement."
+            }
+          }
         }
       ]
     },

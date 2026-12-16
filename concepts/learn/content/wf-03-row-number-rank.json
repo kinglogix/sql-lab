@@ -133,9 +133,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: RANK, RANK_DENSE and INDEX",
-          "md": "Tableau's `RANK()` and `RANK_DENSE()` table calcs match SQL's RANK and DENSE_RANK, and `RANK_UNIQUE()` (or `INDEX()`) ≈ ROW_NUMBER. In SQL the sort direction lives in the ORDER BY inside OVER, and \"Compute Using / Restarting every\" becomes `PARTITION BY`."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: RANK, RANK_DENSE and INDEX",
+              "md": "Tableau's `RANK()` and `RANK_DENSE()` table calcs match SQL's RANK and DENSE_RANK, and `RANK_UNIQUE()` (or `INDEX()`) ≈ ROW_NUMBER. In SQL the sort direction lives in the ORDER BY inside OVER, and \"Compute Using / Restarting every\" becomes `PARTITION BY`."
+            },
+            "excel": {
+              "title": "Excel: RANK.EQ and COUNTIFS",
+              "md": "`=RANK.EQ(D2, D$2:D$100)` is RANK, and ties share a number. Excel has no dense rank built in. A rank within a group is `=COUNTIFS(B:B, B2, D:D, \">\"&D2)+1`, the same as `PARTITION BY`."
+            },
+            "powerbi": {
+              "title": "Power BI: RANKX",
+              "md": "`RANKX(ALL(Products), [Total Sales])` is RANK: ties share a number and the next one skips. Add `, , DESC, Dense` at the end and it becomes DENSE_RANK."
+            },
+            "pandas": {
+              "title": "pandas: rank with a method",
+              "md": "`df.groupby(\"Category\")[\"UnitPrice\"].rank(method=\"min\", ascending=False)` is RANK. `method=\"dense\"` is DENSE_RANK and `method=\"first\"` is ROW_NUMBER. The `groupby` column is `PARTITION BY`."
+            },
+            "r": {
+              "title": "R (dplyr): min_rank, dense_rank, row_number",
+              "md": "`min_rank(desc(UnitPrice))` is RANK, `dense_rank(desc(UnitPrice))` is DENSE_RANK and `row_number(desc(UnitPrice))` is ROW_NUMBER. Put `group_by(Category)` first for `PARTITION BY`."
+            }
+          }
         }
       ]
     },

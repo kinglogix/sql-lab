@@ -146,9 +146,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: sort by measure",
-          "md": "This is the same as clicking the sort arrow on a measure, or Sort > Field > Count of Orders, descending. In SQL you spell the sort out, and add a second field to break ties."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: sort by measure",
+              "md": "This is the same as clicking the sort arrow on a measure, or Sort > Field > Count of Orders, descending. In SQL you spell the sort out, and add a second field to break ties."
+            },
+            "excel": {
+              "title": "Excel: sort a PivotTable",
+              "md": "This is right-click > Sort > Largest to Smallest on the count column. In SQL you spell the sort out, and add a second field to break ties."
+            },
+            "powerbi": {
+              "title": "Power BI: Sort axis",
+              "md": "This is the visual's ... menu > Sort axis > Count of Order ID, descending. In SQL you spell the sort out, and add a second field to break ties."
+            },
+            "pandas": {
+              "title": "pandas: sort_values",
+              "md": "`.sort_values([\"orders\", \"ShipCountry\"], ascending=[False, True])` sorts by count, then breaks ties by country. In SQL the same two keys go in `ORDER BY`."
+            },
+            "r": {
+              "title": "R (dplyr): arrange",
+              "md": "`df %>% count(ShipCountry) %>% arrange(desc(n), ShipCountry)` sorts by count, then breaks ties by country. In SQL the same two keys go in `ORDER BY`."
+            }
+          }
         }
       ]
     },

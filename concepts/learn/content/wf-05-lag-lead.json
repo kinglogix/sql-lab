@@ -166,9 +166,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: LOOKUP and 'Difference From'",
-          "md": "`LAG(SUM(x)) OVER (ORDER BY month)` matches `LOOKUP(SUM([x]), -1)`, and the **Difference From** / **Percent Difference From → Previous** quick table calcs are the change columns you'll build below. LEAD is `LOOKUP(..., 1)`. As before, Compute Using becomes ORDER BY and Restarting Every becomes PARTITION BY."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: LOOKUP and 'Difference From'",
+              "md": "`LAG(SUM(x)) OVER (ORDER BY month)` matches `LOOKUP(SUM([x]), -1)`, and the **Difference From** / **Percent Difference From → Previous** quick table calcs are the change columns you'll build below. LEAD is `LOOKUP(..., 1)`. As before, Compute Using becomes ORDER BY and Restarting Every becomes PARTITION BY."
+            },
+            "excel": {
+              "title": "Excel: a reference to the row above",
+              "md": "In row 3, `=D2` is LAG: the value from the row above. The change is `=D3-D2`, and the percent change is `=D3/D2-1`. Pointing at the row below is LEAD."
+            },
+            "powerbi": {
+              "title": "Power BI: PREVIOUSMONTH",
+              "md": "`CALCULATE([Total Orders], PREVIOUSMONTH(Dates[Date]))` is the value from the month before, like LAG. It needs a date table in your model."
+            },
+            "pandas": {
+              "title": "pandas: shift, diff, pct_change",
+              "md": "`df[\"Orders\"].shift(1)` is LAG and `shift(-1)` is LEAD. `df[\"Orders\"].diff()` and `df[\"Orders\"].pct_change()` are the change columns you'll build below."
+            },
+            "r": {
+              "title": "R (dplyr): lag and lead",
+              "md": "`mutate(prev = lag(Orders), nxt = lead(Orders))` is LAG and LEAD. Sort with `arrange(month)` first, and use `group_by()` for `PARTITION BY`."
+            }
+          }
         }
       ]
     },

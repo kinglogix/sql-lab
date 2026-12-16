@@ -206,9 +206,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: relationships and joins",
-          "md": "Tableau's new relationships quietly avoid this: each table keeps its own level of detail. A real SQL join does not, so a SUM of an order-level number after joining to lines can count the same order again and again."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: relationships and joins",
+              "md": "Tableau's new relationships quietly avoid this: each table keeps its own level of detail. A real SQL join does not, so a SUM of an order-level number after joining to lines can count the same order again and again."
+            },
+            "excel": {
+              "title": "Excel: expanding a merge",
+              "md": "In Power Query, Merge Queries then Expand the lines column: each order is repeated once per line. A SUM of an order-level number then counts the same order again and again, just like the SQL join."
+            },
+            "sheets": {
+              "title": "Sheets: lookups repeat too",
+              "md": "If you pull each order's Freight onto every line row with a lookup and then `=SUM` that column, each order is counted once per line. A SQL join does the same."
+            },
+            "powerbi": {
+              "title": "Power BI: relationships keep levels apart",
+              "md": "Relationships quietly avoid this: each table keeps its own level of detail. Merging queries in Power Query flattens them like a SQL join, so an order-level number repeats on each line."
+            },
+            "pandas": {
+              "title": "pandas: merge repeats rows",
+              "md": "After `orders.merge(lines, on=\"OrderID\")`, an order's `Freight` appears once per line, so `merged[\"Freight\"].sum()` overcounts. `merged.drop_duplicates(\"OrderID\")` first, as in SQL."
+            }
+          }
         }
       ]
     },
