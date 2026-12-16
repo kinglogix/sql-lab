@@ -143,6 +143,7 @@
               ]
             ],
             "groupBy": false,
+            "where": "OrderID IN (10250, 10253, 10256, 10261)",
             "fn": "SUM",
             "valueColumn": "Freight",
             "groups": 1,

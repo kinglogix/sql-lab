@@ -87,10 +87,11 @@ async def main():
                 if lid == 'sum-01-one-number':
                     codes = await pg.locator('#learnv .visual .sqv-code').all_inner_texts()
                     check(codes and all('GROUP BY' not in c for c in codes), f'sum-01: no GROUP BY line ({codes})')
+                    check(codes and 'WHERE OrderID IN (10250, 10253, 10256, 10261)' in codes[0], 'sum-01: code line matches the four orders shown')
                     try: await pg.wait_for_function("document.querySelector('#learnv .visual').innerText.includes('become 1')", timeout=12000)
                     except Exception: pass
                     tx = ' '.join(await pg.locator('#learnv .visual').all_inner_texts()); check('1 groups' not in tx and 'rows become 1' in tx and 'All rows' in tx, 'sum-01: one group, one result row, wording right')
-                    await pg.locator('#learnv .visual').first.scroll_into_view_if_needed(); await pg.screenshot(path=str(OUT / 'sum-01_visual_390.png'))
+                    await pg.wait_for_timeout(5000); await pg.locator('#learnv .visual').first.scroll_into_view_if_needed(); await pg.screenshot(path=str(OUT / 'sum-01_visual_390.png'))
                 if lid == 'trn-01-calculated-columns':
                     codes = await pg.locator('#learnv .visual .sqv-code').all_inner_texts()
                     check('UnitPrice * Quantity AS gross' in codes[0], f'trn-01: SQL line shows the computed column ({codes[0]})')

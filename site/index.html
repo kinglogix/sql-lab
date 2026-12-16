@@ -5627,7 +5627,7 @@ V['group-collapse'] = {
     var val = function (f, k) { return agg(f, G[k].map(function (o) { return o.v; })); };
     var hf = H && String(H.fn || 'COUNT').toUpperCase(), hcol = H && (H.column || (hf === 'COUNT' ? '*' : P.valueColumn));
     var hv = function (k) { return val(hf, k); }, hok = function (k) { return !H || cmp(hv(k), H.op || '>', H.value); };
-    code(S, 'SELECT ' + (none ? '' : P.groupBy + ', ') + label + ' FROM ' + P.table + (none ? '' : ' GROUP BY ' + P.groupBy) + (H ? ' HAVING ' + call(hf, hcol) + ' ' + (H.op || '>') + ' ' + H.value : ''));
+    code(S, 'SELECT ' + (none ? '' : P.groupBy + ', ') + label + ' FROM ' + P.table + (P.where ? ' WHERE ' + P.where : '') + (none ? '' : ' GROUP BY ' + P.groupBy) + (H ? ' HAVING ' + call(hf, hcol) + ' ' + (H.op || '>') + ' ' + H.value : ''));
     var T = tbl(S, cols, P.rows), gbx = E('div', 'sqv-gbs', null, S), boxes = {};
     var col = function (k) { return PC[keys.indexOf(k) % PC.length]; };
     T.rows.forEach(function (r, i) { r.el.style.setProperty('--c', col(R[i].k)); });
