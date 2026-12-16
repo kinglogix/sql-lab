@@ -1,0 +1,100 @@
+[
+  {
+    "id": "nw-nested3",
+    "dataset": "northwind",
+    "title": "Customers who bought Seafood (3-level nested)",
+    "sql": "SELECT CustomerID, CompanyName, Country\nFROM dbo.Customers\nWHERE CustomerID IN (\n    SELECT o.CustomerID\n    FROM Orders AS o\n    WHERE o.OrderID IN (\n        SELECT od.OrderID\n        FROM [Order Details] AS od\n        WHERE od.ProductID IN (\n            SELECT ProductID FROM Products\n            WHERE CategoryID = (SELECT CategoryID FROM Categories WHERE CategoryName = 'Seafood')\n        )\n    )\n)\nORDER BY Country, CompanyName",
+    "rows": 85
+  },
+  {
+    "id": "nw-correlated",
+    "dataset": "northwind",
+    "title": "Max price per category and above-average products",
+    "sql": "SELECT p.ProductName, p.UnitPrice,\n       (SELECT MAX(p2.UnitPrice)\n        FROM dbo.Products AS p2\n        WHERE p2.CategoryID = p.CategoryID) AS CategoryMax,\n       p.UnitPrice - (SELECT AVG(p3.UnitPrice) FROM Products p3 WHERE p3.CategoryID = p.CategoryID) AS AboveAvgBy\nFROM Products AS p\nWHERE p.UnitPrice > (SELECT AVG(p4.UnitPrice)\n                     FROM Products AS p4\n                     WHERE p4.CategoryID = p.CategoryID)\nORDER BY AboveAvgBy DESC",
+    "rows": 27
+  },
+  {
+    "id": "nw-exists-notexists",
+    "dataset": "northwind",
+    "title": "EXISTS late order but NOT EXISTS big freight",
+    "sql": "SELECT c.CustomerID, c.CompanyName, c.City\nFROM dbo.Customers AS c\nWHERE EXISTS (SELECT 1 FROM Orders AS o\n              WHERE o.CustomerID = c.CustomerID\n                AND o.ShippedDate > o.RequiredDate)\n  AND NOT EXISTS (SELECT 1 FROM dbo.Orders AS o2\n                  WHERE o2.CustomerID = c.CustomerID\n                    AND o2.Freight > 200)\nORDER BY c.CompanyName",
+    "rows": 13
+  },
+  {
+    "id": "nw-derived-join",
+    "dataset": "northwind",
+    "title": "Two derived tables joined",
+    "sql": "SELECT cnt.CustomerID, c.CompanyName, cnt.OrderCount, rev.Revenue,\n       ROUND(rev.Revenue / cnt.OrderCount, 2) AS AvgPerOrder\nFROM (SELECT CustomerID, COUNT(*) AS OrderCount\n      FROM Orders\n      GROUP BY CustomerID) AS cnt\nJOIN (SELECT o.CustomerID, SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS Revenue\n      FROM dbo.Orders o\n      JOIN [Order Details] od ON od.OrderID = o.OrderID\n      GROUP BY o.CustomerID) AS rev ON rev.CustomerID = cnt.CustomerID\nJOIN Customers c ON c.CustomerID = cnt.CustomerID\nWHERE cnt.OrderCount >= 10\nORDER BY AvgPerOrder DESC",
+    "rows": 39
+  },
+  {
+    "id": "cr-cte-chain3",
+    "dataset": "credit",
+    "title": "Three-step CTE chain",
+    "sql": "WITH latest AS (\n    SELECT MAX(SnapshotDate) AS d FROM dbo.MonthlySnapshots\n),\nby_industry AS (\n    SELECT b.Industry, SUM(s.OutstandingBalance) AS Bal, COUNT(*) AS Facs\n    FROM MonthlySnapshots AS s\n    JOIN latest AS l ON s.SnapshotDate = l.d\n    JOIN Facilities AS f ON f.FacilityID = s.FacilityID\n    JOIN Borrowers AS b ON b.BorrowerID = f.BorrowerID\n    GROUP BY b.Industry\n),\ntotal AS (\n    SELECT SUM(Bal) AS TotalBal FROM by_industry\n)\nSELECT i.Industry, i.Facs, i.Bal,\n       ROUND(100.0 * i.Bal / t.TotalBal, 1) AS PctOfBook\nFROM by_industry AS i, total AS t\nORDER BY i.Bal DESC",
+    "rows": 10
+  },
+  {
+    "id": "cr-cte-twice",
+    "dataset": "credit",
+    "title": "CTE used twice (month vs prior month)",
+    "sql": "WITH monthly AS (\n    SELECT SnapshotDate,\n           SUM(OutstandingBalance) AS Bal,\n           ROW_NUMBER() OVER (ORDER BY SnapshotDate) AS rn\n    FROM MonthlySnapshots\n    GROUP BY SnapshotDate\n)\nSELECT cur.SnapshotDate, prev.Bal AS PrevBal, cur.Bal AS CurBal,\n       cur.Bal - prev.Bal AS Change\nFROM monthly AS cur\nJOIN monthly AS prev ON prev.rn = cur.rn - 1\nWHERE cur.Bal < prev.Bal\nORDER BY Change",
+    "rows": 16
+  },
+  {
+    "id": "nw-antijoin5",
+    "dataset": "northwind",
+    "title": "5-table join with anti-join",
+    "sql": "SELECT p.ProductName, c.CategoryName, s.CompanyName AS Supplier, s.Country\nFROM dbo.Products AS p\nJOIN Categories AS c ON c.CategoryID = p.CategoryID\nJOIN Suppliers AS s ON s.SupplierID = p.SupplierID\nLEFT JOIN [Order Details] AS od ON od.ProductID = p.ProductID\nLEFT JOIN dbo.Orders AS o ON o.OrderID = od.OrderID\n                         AND o.OrderDate >= '1998-04-01'\nWHERE o.OrderID IS NULL\n  AND p.Discontinued = 0\nGROUP BY p.ProductName, c.CategoryName, s.CompanyName, s.Country\nORDER BY c.CategoryName, p.ProductName",
+    "rows": 69
+  },
+  {
+    "id": "cr-rownum-topn",
+    "dataset": "credit",
+    "title": "Top 2 facilities per industry (ROW_NUMBER in CTE)",
+    "sql": "WITH ranked AS (\n    SELECT b.Industry, f.FacilityID, s.OutstandingBalance,\n           ROW_NUMBER() OVER (PARTITION BY b.Industry\n                              ORDER BY s.OutstandingBalance DESC) AS rn\n    FROM dbo.MonthlySnapshots AS s\n    JOIN Facilities AS f ON f.FacilityID = s.FacilityID\n    JOIN Borrowers AS b ON b.BorrowerID = f.BorrowerID\n    WHERE s.SnapshotDate = '2025-06-30'\n)\nSELECT Industry, FacilityID, OutstandingBalance, rn\nFROM ranked\nWHERE rn <= 2\nORDER BY Industry, rn",
+    "rows": 20
+  },
+  {
+    "id": "gm-lag-mom",
+    "dataset": "games",
+    "title": "Gem spend month over month with LAG",
+    "sql": "WITH monthly AS (\n    SELECT SUBSTRING(PurchasedAt, 1, 7) AS Mth, SUM(Gems) AS GemsSpent\n    FROM dbo.Purchases\n    WHERE RefundedAt IS NULL\n    GROUP BY SUBSTRING(PurchasedAt, 1, 7)\n)\nSELECT Mth, GemsSpent,\n       LAG(GemsSpent) OVER (ORDER BY Mth) AS PrevMonth,\n       GemsSpent - LAG(GemsSpent) OVER (ORDER BY Mth) AS Change\nFROM monthly\nORDER BY Mth",
+    "rows": 12
+  },
+  {
+    "id": "nw-running-sum",
+    "dataset": "northwind",
+    "title": "Running freight per employee",
+    "sql": "SELECT EmployeeID, OrderID, OrderDate, Freight,\n       SUM(Freight) OVER (PARTITION BY EmployeeID\n                          ORDER BY OrderDate, OrderID) AS RunningFreight\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nORDER BY EmployeeID, OrderDate, OrderID",
+    "rows": 408
+  },
+  {
+    "id": "cr-condagg-having",
+    "dataset": "credit",
+    "title": "Conditional aggregation with HAVING",
+    "sql": "SELECT b.Industry,\n       COUNT(*) AS Rows_,\n       SUM(CASE WHEN s.DaysPastDue >= 30 THEN s.OutstandingBalance ELSE 0 END) AS PastDueBal,\n       COUNT(CASE WHEN s.OnWatchList = 1 THEN 1 END) AS WatchRows,\n       COUNT(CASE WHEN s.DaysPastDue > 0 THEN 1 END) AS LateRows\nFROM dbo.MonthlySnapshots AS s\nJOIN Facilities f ON f.FacilityID = s.FacilityID\nJOIN Borrowers b ON b.BorrowerID = f.BorrowerID\nWHERE s.SnapshotDate >= '2025-01-01'\nGROUP BY b.Industry\nHAVING COUNT(CASE WHEN s.OnWatchList = 1 THEN 1 END) > 0\n   AND SUM(CASE WHEN s.DaysPastDue >= 30 THEN s.OutstandingBalance ELSE 0 END) >= 0\nORDER BY PastDueBal DESC",
+    "rows": 9
+  },
+  {
+    "id": "nw-case-order-quotes",
+    "dataset": "northwind",
+    "title": "CASE in ORDER BY, quotes, NULLs",
+    "sql": "SELECT CompanyName + ' (' + ISNULL(Region, 'no region') + ')' AS Label,\n       COALESCE(Fax, Phone, 'n/a') AS Contact,\n       'Said \"hi\" - it''s open' AS Note\nFROM dbo.Customers\nWHERE Country IN ('UK', 'USA', 'Germany')\n  AND CompanyName <> 'Nobody & Sons'\nORDER BY CASE WHEN Country = 'UK' THEN 0\n              WHEN Country = 'USA' THEN 1\n              ELSE 2 END,\n         CompanyName",
+    "rows": 31
+  },
+  {
+    "id": "nw-long-select",
+    "dataset": "northwind",
+    "title": "Long SELECT list with calculations",
+    "sql": "SELECT o.OrderID AS Ord,\n       o.OrderDate AS Placed,\n       c.CompanyName AS Customer,\n       COUNT(od.ProductID) AS Lines,\n       SUM(od.Quantity) AS Units,\n       SUM(od.UnitPrice * od.Quantity) AS Gross,\n       SUM(od.Discount) AS DiscSum,\n       ROUND(SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)), 2) AS Net,\n       DATEDIFF(day, o.OrderDate, o.ShippedDate) AS DaysToShip\nFROM dbo.Orders AS o\nJOIN Customers AS c ON c.CustomerID = o.CustomerID\nJOIN [Order Details] AS od ON od.OrderID = o.OrderID\nGROUP BY o.OrderID, o.OrderDate, c.CompanyName, o.ShippedDate\nORDER BY Net DESC",
+    "rows": 830
+  },
+  {
+    "id": "gm-char-cte-case",
+    "dataset": "games",
+    "title": "Character stats vs role average, CASE ordering",
+    "sql": "WITH stats AS (\n    SELECT ch.Name, ch.Role,\n           COUNT(*) AS Games,\n           SUM(mp.Kills) AS Kills,\n           SUM(mp.Deaths) AS Deaths,\n           AVG(mp.Won * 1.0) AS WinRate\n    FROM MatchPlayers AS mp\n    JOIN dbo.Characters AS ch ON ch.CharacterID = mp.CharacterID\n    GROUP BY ch.Name, ch.Role\n)\nSELECT s.Name, s.Role, s.Games,\n       ROUND(s.WinRate, 3) AS WinRate,\n       ROUND(1.0 * s.Kills / NULLIF(s.Deaths, 0), 2) AS KD,\n       (SELECT ROUND(AVG(x.WinRate), 3) FROM stats AS x WHERE x.Role = s.Role) AS RoleAvg\nFROM stats AS s\nWHERE s.WinRate > (SELECT AVG(x.WinRate) FROM stats x WHERE x.Role = s.Role)\nORDER BY CASE s.Role WHEN 'Striker' THEN 0 ELSE 1 END, s.WinRate DESC",
+    "rows": 14
+  }
+]

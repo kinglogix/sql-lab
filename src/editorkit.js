@@ -177,12 +177,15 @@ const COMPLETE_WORDS = ['SELECT','FROM','WHERE','JOIN','ON','AND','OR','AS','GRO
   'LEN','UPPER','LOWER','TRIM','SUBSTRING','CHARINDEX','REPLACE','CONVERT','NULLIF','IIF','ABS',
   'RIGHT JOIN','FULL OUTER JOIN','CROSS JOIN'];
 // ---- the one-thumb key bar (opt-in "Try the new key bar", nwlab.kb2) ----
-const CLAUSES2 = [['SELECT','SELECT'],['FROM','FROM'],['JOIN','JOIN'],['WHERE','WHERE'],['GROUP','GROUP BY'],['HAVING','HAVING'],['ORDER','ORDER BY']];
+const CLAUSES2 = ['SELECT','FROM','JOIN','WHERE','GROUP BY','ORDER BY']; // thumb-nearest first (SQL order), so a right-handed bar reads right to left
 const NL2 = new Set(['INNER JOIN','RIGHT JOIN','FULL JOIN','CROSS JOIN']); // new bar only: these start a new line like LEFT JOIN
-const WORDS2 = ['AND','OR','NOT','ON','AS','IN','IS','NULL','LIKE','BETWEEN','DISTINCT','COUNT','SUM','AVG','MIN','MAX','CASE','WHEN','THEN','ELSE','END','OVER','PARTITION BY','WITH','EXISTS','UNION'];
-const SYMS2 = ['<','>','<>','>=','<=','+','-','/','%',"'",';','_','[',']'];
-const VAR2 = {JOIN: ['INNER JOIN','LEFT JOIN','RIGHT JOIN','FULL JOIN','CROSS JOIN'], ORDER: ['ORDER BY','DESC','ASC'], SELECT: ['SELECT DISTINCT','SELECT TOP'],
-  '=': ['<>','>=','<=','>','<'], '(': [')'], '*': ['+','-','/','%'], ',': [';','.']};
+// Press and hold a key for the little words (or symbols) that belong next to it; slide to one and let go.
+const VAR2 = {SELECT: ['AS','DISTINCT','TOP','COUNT','SUM','AVG','MIN','MAX','CASE'], FROM: ['AS'],
+  JOIN: ['ON','INNER JOIN','LEFT JOIN','RIGHT JOIN','FULL JOIN','CROSS JOIN'], WHERE: ['AND','OR','NOT','IN','LIKE','BETWEEN','IS NULL','EXISTS'],
+  'GROUP BY': ['HAVING','OVER','PARTITION BY'], 'ORDER BY': ['DESC','ASC'],
+  AND: ['OR','NOT','IN','LIKE','BETWEEN','IS NULL','IS NOT NULL','EXISTS','ON','AS','DISTINCT','TOP','CASE','WHEN','THEN','ELSE','END','COUNT','SUM','AVG','MIN','MAX','DESC','ASC','OVER','PARTITION BY','HAVING','WITH','UNION','NULL','ISNULL','COALESCE','ROW_NUMBER'],
+  '=': ['<>','>=','<=','>','<'], '(': [')',"'",';','_','[',']'], '*': ['+','-','/','%']};
+const RAIL_THUMB = [',', '(', '.', '=', '*']; // thumb-nearest first
 const SYM_NAMES = {',': 'comma', '.': 'dot', '(': 'open bracket', '*': 'star', '=': 'equals'};
 const LONG_MS = 380;
 const SPACED_OPS = new Set(['+','-','/','%']);
@@ -320,36 +323,39 @@ function attach(cm, o){
   const shelfLine = doc.createElement('div'); shelfLine.className = 'kb2shelf';
   const railLine = doc.createElement('div'); railLine.className = 'kb2rail';
   const thumbLine = doc.createElement('div'); thumbLine.className = 'kb2thumb';
-  const SHELF = ['Names', 'Words', 'Symbols']; let shelfMode = 0;
-  const shelfKey = mk('Names ▾', 'shelfkey', '', shelfLine);
-  const shelfRow = doc.createElement('div'); shelfRow.className = 'kb2scroll'; shelfRow.setAttribute('role', 'group'); shelfLine.append(shelfRow);
-  CLAUSES2.forEach(([lab, ins]) => { const b = mk(lab, 'word clause', '', railLine); b.dataset.ins = ins; const v = VAR2[lab]; b.setAttribute('aria-label', ins + (v ? '. Press and hold for ' + v.join(', ') : '')); });
-  [',', '.', '(', '*', '='].forEach(c => { const b = mk(c, 'sym', '', thumbLine); b.setAttribute('aria-label', SYM_NAMES[c] + (VAR2[c] ? '. Press and hold for ' + VAR2[c].join(' ') : '')); });
-  const pad2 = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad', thumbLine);
+  const varAttr = (b, key) => { const v = VAR2[key]; if (v) { b.dataset.var = v.join('|'); b.classList.add('hasvar'); } return v; };
+  // rows are written thumb-nearest first; CSS direction flips them for the left or right hand
+  const wordsKey = mk('AND', 'word clause', '', shelfLine); wordsKey.dataset.ins = 'AND'; varAttr(wordsKey, 'AND');
+  wordsKey.setAttribute('aria-label', 'AND. Press and hold for more words: OR, NOT, IN, LIKE, CASE, WHEN and others');
+  const shelfRow = doc.createElement('div'); shelfRow.className = 'kb2scroll'; shelfRow.setAttribute('role', 'group'); shelfRow.setAttribute('aria-label', 'Names in scope'); shelfLine.append(shelfRow);
+  CLAUSES2.forEach(ins => { const b = mk(ins, 'word clause', '', railLine); b.dataset.ins = ins; const v = varAttr(b, ins); b.setAttribute('aria-label', ins + (v ? '. Press and hold for ' + v.join(', ') : '')); });
   const runKey2 = mk('Run ▶', 'run', 'Run the query', thumbLine);
-  bar2.append(shelfLine, railLine, thumbLine);
+  RAIL_THUMB.forEach(c => { const b = mk(c, 'sym', '', thumbLine); const v = varAttr(b, c); b.setAttribute('aria-label', SYM_NAMES[c] + (v ? '. Press and hold for ' + v.join(' ') : '')); });
+  const pad2 = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad', thumbLine);
+  bar2.append(railLine, thumbLine, shelfLine); // top to bottom: clause words, symbols, names (the row nearest the thumb is the one used most)
   const A = () => kb2on() ? bar2 : bar;
+  // camel-segment match: "name" finds CompanyName, "id" finds Order_ID
+  const segStarts = (name, P) => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[_\s]+/).slice(1).some(g => g.toUpperCase().startsWith(P));
   function updateShelf(){
-    const k = SHELF[shelfMode]; shelfKey.textContent = k + ' ▾';
-    shelfKey.setAttribute('aria-label', 'Shelf: ' + k + '. Tap to switch to ' + SHELF[(shelfMode + 1) % 3]);
     const on = !o.suggestOn || o.suggestOn(); const prefix = on ? typedPrefix() : '';
-    const P = prefix.toUpperCase(); shelfRow.textContent = ''; shelfRow.setAttribute('aria-label', k);
+    const P = prefix.toUpperCase(); shelfRow.textContent = '';
     const add = (label, cls) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + cls; b.textContent = label; shelfRow.append(b); return b; };
-    if (shelfMode === 1) {
-      let ws = WORDS2; const m = P ? WORDS2.filter(w => w.startsWith(P) && w !== P) : []; if (m.length) ws = m;
-      ws.forEach(w => add(w, 'word' + (m.length ? ' match' : '')));
-    } else if (shelfMode === 2) SYMS2.forEach(c => { const b = add(c, 'sym'); if (c === "'") b.setAttribute('aria-label', 'quote'); });
-    else {
-      if (P) COMPLETE_WORDS.filter(w => w.startsWith(P) && w !== P).slice(0, 4).forEach(w => add(w, 'word match'));
-      const r = on && o.suggest ? o.suggest(cm) : null; const list = r && r.list ? r.list.slice(0, r.idle ? 60 : 30) : [];
-      for (const it of list) {
-        const t = it.text.trim(); const b = add('', 'chip' + (r.idle ? ' idle' : '')); b.dataset.text = it.text;
-        const d = t.lastIndexOf('.'); const pre = d > 0 && d < t.length - 1 ? t.slice(0, d + 1) : '';
-        if (pre) { const i = doc.createElement('i'); i.textContent = pre; b.append(i); }
-        b.append(doc.createTextNode(t.slice(pre.length))); b.setAttribute('aria-label', t + (it.k ? ', ' + it.k : ''));
-      }
-      if (!shelfRow.children.length) { const e = doc.createElement('span'); e.className = 'kbsug-empty'; e.textContent = on ? 'Names show up here as you type' : 'Names are off in Strict mode'; shelfRow.append(e); }
+    if (P) COMPLETE_WORDS.filter(w => w.startsWith(P) && w !== P).slice(0, 4).forEach(w => add(w, 'word match'));
+    const r = on && o.suggest ? o.suggest(cm) : null; let list = r && r.list ? r.list.filter(it => it.k !== 'keyword') : [];
+    const bare = it => it.text.trim().replace(/^.*\.(?=[^.]+$)/, '');
+    if (P) { // names that start with what you typed first, then names with a camel segment that does; same order otherwise
+      const rk = it => { const n = bare(it).replace(/^\[/, '').toUpperCase(); return n.startsWith(P) ? 0 : segStarts(bare(it).replace(/^\[/, ''), P) ? 1 : 2; };
+      list = list.map((it, i) => [rk(it), i, it]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
     }
+    list = list.slice(0, r && r.idle ? 60 : 30);
+    const counts = {}; list.forEach(it => { const n = bare(it).toLowerCase(); counts[n] = (counts[n] || 0) + 1; });
+    for (const it of list) {
+      const t = it.text.trim(); const b = add('', 'chip' + (r.idle ? ' idle' : '')); b.dataset.text = it.text;
+      const n = bare(it); const pre = t.slice(0, t.length - n.length);
+      if (pre && counts[n.toLowerCase()] > 1) { const i = doc.createElement('i'); i.textContent = pre; b.append(i); } // the alias shows only when two columns share a name
+      b.append(doc.createTextNode(n)); b.setAttribute('aria-label', t + (it.k ? ', ' + it.k : ''));
+    }
+    if (!shelfRow.children.length) { const e = doc.createElement('span'); e.className = 'kbsug-empty'; e.textContent = on ? 'Names show up here' : 'Names are off in Strict mode'; shelfRow.append(e); }
     shelfRow.scrollLeft = 0;
   }
   // inside a non-query bracket, e.g. OVER (...) or COUNT(...)? then clause words stay on the line
@@ -392,7 +398,6 @@ function attach(cm, o){
     if (kb2on() && r && r.from) { const bf = cm.getRange({line: r.from.line, ch: 0}, r.from); if (/[\w\]\)']$/.test(bf) && /^[\w\[]/.test(text)) text = ' ' + text; } if (r && r.from) cm.replaceRange(text, r.from, r.to, '+complete'); else cm.replaceSelection(text, 'end', '+complete'); updateSug(); };
   const activate = el => {
     const sfx = (n, x) => { try { win.SQLSound && win.SQLSound.play(n, x); } catch (e) {} };
-    if (el.classList.contains('shelfkey')) { sfx('select'); shelfMode = (shelfMode + 1) % 3; return updateShelf(); }
     if (el.classList.contains('chip')) { sfx('select'); return insertChip(el.dataset.text); }
     if (el === fmtKey) { sfx('swipe'); return o.onFormat && o.onFormat(); }
     if (el === runKey || el === runKey2) { cm.getInputField().blur(); exitSnap(); return o.onRun && o.onRun(); }
@@ -438,9 +443,10 @@ function attach(cm, o){
   function pickVar(key, v){ closeVar(); sfx2('type'); if (key.classList.contains('clause')) insertWord(v, true); else insertSym2(v); afterInsert(); updateSug(); }
   function openVar(b){
     if (!down || down.b !== b) return; down.lp = 0; closeVar();
-    const key = b.textContent; const list = VAR2[key]; if (!list) return;
+    const key = b.dataset.ins || b.textContent; const list = VAR2[key]; if (!list) return;
     const el = doc.createElement('div'); el.className = 'kbvar'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Variants of ' + key);
-    list.forEach(v => { const it = doc.createElement('button'); it.type = 'button'; it.tabIndex = -1; it.className = 'kk vitem ' + (b.classList.contains('clause') ? 'word' : 'sym'); it.dataset.v = v; it.textContent = v; el.append(it); });
+    list.forEach(v => { const it = doc.createElement('button'); it.type = 'button'; it.tabIndex = -1; it.className = 'kk vitem ' + (b.classList.contains('clause') ? 'word' : 'sym'); it.dataset.v = v; it.textContent = v + (b.classList.contains('clause') && FN_WORDS.has(v) && v !== 'OVER' && v !== 'EXISTS' ? '(' : ''); el.append(it); });
+    el.classList.toggle('rtl', !(o.kb2Hand && o.kb2Hand() === 'L')); // first variant on the thumb side
     el.addEventListener('mousedown', ev => ev.preventDefault());
     el.addEventListener('pointerdown', ev => { const it = ev.target.closest('.vitem'); if (!it) return; ev.preventDefault(); ev.stopPropagation(); pickVar(b, it.dataset.v); });
     doc.body.append(el);
@@ -457,8 +463,9 @@ function attach(cm, o){
   onBars('pointerdown', e => {
     const b = e.target.closest('.kk'); if (!b) return; e.preventDefault(); closeVar();
     down = {b, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), id: e.pointerId, moved: 0, acc: 0, accY: 0, flick: null};
-    if (isPad(b)) { try { b.setPointerCapture(e.pointerId); } catch (er) {} }
-    else if (b.closest('.kb2rail, .kb2thumb') && VAR2[b.textContent]) down.lp = setTimeout(() => openVar(b), LONG_MS);
+    try { b.setPointerCapture(e.pointerId); } catch (er) {} // keep hearing the finger after it leaves the bar (the clause rail is now the top row)
+    if (isPad(b)) {}
+    else if (b.dataset.var) down.lp = setTimeout(() => openVar(b), LONG_MS);
     b.classList.add('on');
   });
   onBars('pointermove', e => {
