@@ -35,7 +35,7 @@ async def newpage(b, w=390, h=844, night=False, rm=False, js='', url=APP, hash_=
     await pg.goto(url + hash_); await pg.wait_for_timeout(900)
     return pg, errs, ctx
 
-NAMED = "localStorage.setItem('nwlab.userName', JSON.stringify('Sam')); localStorage.setItem('nwlab.askedName', 'true');"
+NAMED = "localStorage.setItem('nwlab.userName', JSON.stringify('Sam')); localStorage.setItem('nwlab.askedName', 'true'); localStorage.setItem('nwlab.tools', '[]');"   # tools answered: the picker has its own test (bridge_tips.py)
 async def ls(pg, k): return await pg.evaluate("k => { const v = localStorage.getItem('nwlab.' + k); return v === null ? null : JSON.parse(v); }", k)
 async def txt(pg, sel): return ((await pg.text_content(sel)) or '').strip()
 async def nohscroll(pg): return await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
@@ -75,7 +75,7 @@ async def main():
             for night in (False, True):
                 pg, errs, ctx = await newpage(b, night=night)
                 check(await pg.locator('#levelHi').count() == 1 and await pg.is_visible('#nameAsk'), f'first run ({"night" if night else "day"}): Sky asks the name first')
-                await pg.fill('#nameAsk input', 'Sam'); await pg.click('#nameAsk .btn:not(.ghost)'); await pg.wait_for_selector('#homeLevel #levelTitle')
+                await pg.fill('#nameAsk input', 'Sam'); await pg.click('#nameAsk .btn:not(.ghost)'); await pg.wait_for_selector('#toolsTitle'); await pg.click('#toolsSkip'); await pg.wait_for_selector('#homeLevel #levelTitle')
                 check(await txt(pg, '#levelTitle') == 'Where are you starting?', 'choice screen: title')
                 check(await pg.locator('#homeLevel .hlv').count() == 3 and await pg.is_visible('#lvSkip'), 'choice screen: three big choices and a small skip')
                 texts = [await txt(pg, f'#lv-{v} b') for v in ('new', 'some', 'regular')]
@@ -107,7 +107,7 @@ async def main():
             pg, errs, ctx = await newpage(b, js=NAMED); await pg.click('#lvSkip'); await pg.wait_for_selector('#homeFirst')
             check(await ls(pg, 'level') == 'skip', 'skip: level stored as skip'); check(await pg.locator('#placement').count() == 0 and await ls(pg, 'placement') is None, 'skip: no check, nothing marked'); await ctx.close()
             # the name can be skipped too: straight to the choice
-            pg, errs, ctx = await newpage(b); await pg.click('#nameAsk .btn.ghost'); await pg.wait_for_selector('#homeLevel #levelTitle'); await ctx.close()
+            pg, errs, ctx = await newpage(b); await pg.click('#nameAsk .btn.ghost'); await pg.wait_for_selector('#toolsTitle'); await pg.click('#toolsContinue'); await pg.wait_for_selector('#homeLevel #levelTitle'); await ctx.close()
 
             # ===== 4. used before: placement; right right wrong wrong stops after four =====
             pg, errs, ctx = await begin(b, 'some')

@@ -1828,6 +1828,9 @@ function openSettings(){
   lg.append(el('span',{class:'lbl'}, 'Placement check', el('small',{id:'setPlaceNote',text: pr && pr.start ? `Last time you started at ${plTitle(pr.start)}.` : 'A few quick cards, no typing, find your first stop.'})),
     el('button',{class:'btn',id:'redoPlacement',type:'button',style:'justify-self:start',text:'Redo placement check',onclick:() => { m.hidden = true; const l = store.get('level', null); placementStart(l === 'regular' ? 'regular' : 'some'); }}));
   lv.append(lg);
+  { const tk = sec('setTools', 'Tools you know', 'Lesson tips compare SQL to these. The first one you pick comes first; tips for tools you skip stay hidden.');
+    const st = store.get('tools', null); const known = toolsKnown();
+    tk.append(toolPicker(known, Array.isArray(st), (v, none) => { store.set('tools', v); })); }
   // 2. Your courses
   const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
   for (const c of (Q.courses||[])) {
@@ -2357,6 +2360,17 @@ function homeSkyFirst(host){
   if (!skyShow() || !window.createSky) return;
   try { const s = skyS.first = seasonsDress(createSky(host, {coat:'red', size:112, style:'cel', x:0, bowls:false, clickToJump:true})); s.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); } catch (e) { skyS.first = null; }
 }
+/* "Tools you know": multi-select chips. The order of the picks is the order Sky prefers when a tip has several versions. */
+const TOOL_OPTS = [['excel','Excel'],['sheets','Google Sheets'],['tableau','Tableau'],['powerbi','Power BI'],['pandas','Python (pandas)'],['r','R']];
+function toolPicker(start, answered, onChange){
+  let sel = start.slice(), none = answered && !sel.length;
+  const wrap = el('div',{class:'tchips',role:'group','aria-label':'Tools you know'});
+  const paint = () => { wrap.querySelectorAll('button').forEach(b => { const k = b.dataset.tool; const i = sel.indexOf(k); const on = k === 'none' ? none : i >= 0;
+    b.setAttribute('aria-pressed', String(on)); const n = b.querySelector('i'); if (n) n.textContent = i >= 0 && sel.length > 1 ? String(i + 1) : ''; }); };
+  const pick = k => { if (k === 'none') { none = !none; if (none) sel = []; } else { none = false; sel = sel.includes(k) ? sel.filter(x => x !== k) : sel.concat(k); } paint(); onChange(sel.slice(), none); };
+  TOOL_OPTS.concat([['none','None of these']]).forEach(([k, t]) => wrap.append(el('button',{class:'tchip' + (k === 'none' ? ' none' : ''),type:'button','data-tool':k,'aria-pressed':'false',onclick:() => { snd('select'); pick(k); }}, el('span',{text:t}), k === 'none' ? null : el('i',{'aria-hidden':'true'}))));
+  paint(); return wrap;
+}
 function homeNameAsk(onSkip){
   const inp = el('input',{type:'text',maxlength:'30',placeholder:'Your name',autocomplete:'given-name','aria-label':'Your name'});
   const save = () => { store.set('userName', inp.value.trim()); store.set('askedName', true); renderHome(); };
@@ -2373,6 +2387,13 @@ function renderHomeLevel(wrap){
   box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
   if (!userName() && !store.get('askedName', false)) {
     box.append(el('h1',{id:'levelHi',text:"Hi, I'm Sky."}), el('p',{class:'hflead',text:'A calm place to learn SQL, one small step at a time.'}), homeNameAsk(() => renderHome()));
+  } else if (store.get('tools', null) === null) {
+    let picked = [];
+    const done = v => { store.set('tools', v); renderHome(); };
+    box.append(el('h1',{id:'toolsTitle',text:'Already use any of these?'}), el('p',{class:'hflead',text:'Sky will point out where SQL looks like something you know. Pick the first one you like best, then any others. Totally optional.'}),
+      toolPicker([], false, v => { picked = v; }),
+      el('div',{class:'tactions'}, el('button',{class:'btn primary',id:'toolsContinue',type:'button',text:'Continue',onclick:() => { snd('select'); done(picked); }}),
+        el('button',{class:'hpick',id:'toolsSkip',type:'button',text:'Skip',onclick:() => done([])})));
   } else {
     box.append(el('h1',{id:'levelTitle',text:'Where are you starting?'}), el('p',{class:'hflead',text:'Pick the one that sounds most like you. You can change it any time.'}));
     const list = el('div',{class:'hlvs',role:'group','aria-label':'Where are you starting?'});

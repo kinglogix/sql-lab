@@ -21,6 +21,7 @@ const DATASETS = {
   northwind: { data: path.join(SITE, 'nw.json'), questions: path.join(SITE, 'questions.json') },
   credit: { data: path.join(SITE, 'datasets', 'credit', 'data.json'), questions: path.join(SITE, 'datasets', 'credit', 'questions.json') },
 };
+const TOOL_KEYS = ['tableau', 'excel', 'sheets', 'powerbi', 'pandas', 'r'];   // tools a bridge callout may speak to
 // Known concept tags. New tags are allowed but flagged so the tag list stays small and consistent.
 const KNOWN_CONCEPTS = new Set(('select filter sort aggregate group-by having nulls case conditional-agg safe-divide join anti-join fan-out ' +
   'subquery correlated exists cte dates month-end data-quality window over window-vs-groupby window-order-of-ops partition-by row-number rank ' +
@@ -188,6 +189,16 @@ async function checkLesson(file, SQL, E) {
   for (const { b, at } of blocksOf(lesson)) {
     const ds = b.dataset || lesson.dataset, err = !!(b.expected && b.expected.error);
     if (b.type === 'sql-example' && b.runnable !== false) checkExpected(run(ds, sqlText(b.sql), at, err), b.expected, at);
+    if (b.type === 'callout') {
+      if (b.variant === 'bridge') {
+        if (b.md) errs.push(`${at}: a bridge callout keeps its text in tools.<tool>.md, not in md`);
+        const keys = Object.keys(b.tools || {}); if (!keys.length) errs.push(`${at}: a bridge callout needs "tools" with at least one of ${TOOL_KEYS.join(', ')}`);
+        keys.forEach(k => { if (!TOOL_KEYS.includes(k)) errs.push(`${at}.tools: unknown tool "${k}" (allowed: ${TOOL_KEYS.join(', ')})`); });
+      } else {
+        if (b.tools) errs.push(`${at}: "tools" belongs on a bridge callout`);
+        if (!b.md) errs.push(`${at}: missing "md"`);
+      }
+    }
     if (b.type === 'callout' && b.sql) checkExpected(run(ds, sqlText(b.sql), at, err), b.expected, at);
     if (b.type === 'predict') {
       const r = run(ds, sqlText(b.sql), at, err); checkExpected(r, b.expected, at);

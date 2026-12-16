@@ -161,13 +161,38 @@ const CALLOUT = {tableau:['If you know Tableau','<svg viewBox="0 0 24 24" width=
   mistake:['A common slip','<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></svg>'],
   atwork:['At work','<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M9 7.5V5.5h6v2M3 12.5h18"/></svg>'],
   tip:['Tip','<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>']};
+/* Tool bridges ("If you know ..."): the callout carries one text per tool; the learner's own tools (nwlab.tools, in the order they picked them) decide which one shows. */
+const TOOL_KEYS = ['tableau','excel','sheets','powerbi','pandas','r'];
+const TOOL_NAME = {tableau:'Tableau', excel:'Excel', sheets:'Google Sheets', powerbi:'Power BI', pandas:'pandas', r:'R'};
+const TI = d => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+const TOOL_ICON = {tableau: CALLOUT.tableau[1],
+  excel: TI('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.2 4.5v15M14.8 4.5v15"/>'),
+  sheets: TI('<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.8V8.5h4.8M9 12.5h7M9 16h7M11.5 10.5v7"/>'),
+  powerbi: TI('<path d="M6 20.5v-6M12 20.5V8M18 20.5V4"/>'),
+  pandas: TI('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8.5 9.5v10"/>'),
+  r: TI('<path d="M3.5 4.5v16h17"/><path d="M7 15.5l4-4 3 2.5 5-6"/><circle cx="7" cy="15.5" r=".6"/><circle cx="11" cy="11.5" r=".6"/><circle cx="19" cy="8" r=".6"/>')};
+const OWNER_TOOLS = ['tableau','excel','powerbi','pandas'];
+/* Known tools: the learner's pick; the owner's build assumes a sensible set; anyone who was never asked sees no bridges. */
+function toolsKnown(){ const v = store.get('tools', null); if (Array.isArray(v)) return v.filter(t => TOOL_KEYS.includes(t)); return OWNER_PROFILE ? OWNER_TOOLS.slice() : []; }
+/* -> {tool, label, title, md} for the first of the learner's tools this callout covers, else null (nothing is shown). */
+function bridgeFor(b){
+  const tl = b.variant === 'tableau' ? {tableau:{title:b.title, md:b.md}} : b.variant === 'bridge' ? (b.tools || {}) : null; if (!tl) return null;
+  for (const t of toolsKnown()) {
+    if (tl[t]) return {tool:t, label:'If you know ' + TOOL_NAME[t], title:tl[t].title, md:tl[t].md || ''};
+    if (t === 'sheets' && tl.excel) return {tool:'excel', label:'If you know Excel or Sheets', title:tl.excel.title, md:tl.excel.md || ''};
+  }
+  return null;
+}
+window.__bridge = {toolsKnown: () => toolsKnown(), bridgeFor: b => bridgeFor(b), icons: () => TOOL_KEYS.map(k => TOOL_ICON[k])};   // test hook
 function renderCallout(b){
-  const v = CALLOUT[b.variant] ? b.variant : 'tip'; const [lab, ic] = CALLOUT[v];
-  const box = el('div',{class:'bridge v-' + v}); const icn = el('span',{class:'ic','aria-hidden':'true'}); icn.innerHTML = ic;
+  const br = b.variant === 'tableau' || b.variant === 'bridge' ? bridgeFor(b) : null;
+  if ((b.variant === 'tableau' || b.variant === 'bridge') && !br) return document.createDocumentFragment();
+  const v = br ? 'bridge' : CALLOUT[b.variant] ? b.variant : 'tip'; const [lab, ic] = br ? [br.label, TOOL_ICON[br.tool]] : CALLOUT[v];
+  const box = el('div',{class:'bridge v-' + v + (br ? ' v-' + br.tool : '')}); const icn = el('span',{class:'ic','aria-hidden':'true'}); icn.innerHTML = ic;
   const body = el('div',{class:'bbody'});
-  const title = el('b',{class:'t',text: v === 'tableau' ? lab : b.title ? (v === 'atwork' && !/^at work/i.test(b.title) ? 'At work: ' + b.title : b.title) : lab});
-  const content = el('div',{class:'bmd'}); content.innerHTML = lmd(b.md || '');
-  if (v === 'tableau' && b.title) content.prepend(el('p',{class:'bsub',text:b.title}));
+  const title = el('b',{class:'t',text: br ? lab : b.title ? (v === 'atwork' && !/^at work/i.test(b.title) ? 'At work: ' + b.title : b.title) : lab});
+  const content = el('div',{class:'bmd'}); content.innerHTML = lmd(br ? br.md : b.md || '');
+  if (br && br.title) content.prepend(el('p',{class:'bsub',text:br.title}));
   if (b.sql) {
     const s = sqlText(b.sql); const credit = b.dataset === 'credit';
     content.append(lpre(s));
@@ -383,7 +408,7 @@ function renderRecap(R){
   if (wl && wl.notes) { const d = el('div',{class:'lmd rnotes'}); d.innerHTML = md(wl.notes); d.querySelectorAll('pre.code').forEach(p => p.replaceWith(lpre(p.textContent))); card.append(d); }
   const rc = (c.les.steps.find(s => s.kind === 'remember') || {blocks:[]}).blocks.find(b => b.type === 'recap');
   if (!(wl && wl.notes) && rc) { const ul = el('ul',{class:'rpoints'}); rc.points.forEach(pt => { const li = el('li'); li.innerHTML = lmdInline(pt); ul.append(li); }); card.append(ul); }
-  const keys = []; for (const st of c.les.steps) for (const b of st.blocks) if (b.type === 'callout' && ['mistake','tip','tableau'].includes(b.variant)) keys.push(Object.assign({}, b, {collapsed:false, sql:null}));
+  const keys = []; for (const st of c.les.steps) for (const b of st.blocks) if (b.type === 'callout' && ['mistake','tip','tableau','bridge'].includes(b.variant) && (b.variant !== 'tableau' && b.variant !== 'bridge' || bridgeFor(b))) keys.push(Object.assign({}, b, {collapsed:false, sql:null}));
   if (keys.length) { R.append(el('h2',{class:'rkeys',text:'Key callouts'})); keys.forEach(b => R.append(renderCallout(b))); }
 }
 function setStep(k, opts={}){
@@ -760,7 +785,7 @@ function topicPanel(o, S, compact){
   const card = el('section',{class:'hcard topic' + (compact ? ' tcompact' : ''),'aria-label':o.title});
   const num = S.indexOf(o) + 1;
   if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{}, el('h2',{class:'tn',text:o.title}), el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
-    if (o.cur && skyShow() && window.createSky) card.append(skyMarker('mini', 'right:10px;top:-40px', 40));
+    if (o.cur && skyShow() && window.createSky) card.append(skyMarker('mini', 'right:10px;top:auto;bottom:calc(100% - 2px)', 40));
     card.append(hd); }
   else { const sc = pathSections(S).find(x => x.id === o.stop.section); card.append(el('h2',{class:'cap',text:`${sc ? sc.title + ' · ' : ''}Topic ${num}`}), el('h2',{class:'tn',text:o.title})); }
   if (o.kind === 'learn' && o.topic) {

@@ -162,7 +162,7 @@ async def main():
         await fresh(pg, "localStorage.setItem('nwlab.progress', JSON.stringify({'1.1':'done'}))", '#practice')
         await pg.click('#setBtn'); await pg.wait_for_selector('.sheet.settings')
         ids = await pg.evaluate("[...document.querySelectorAll('.sheet .setsec')].map(s => s.id)")
-        check(ids == ['setLook', 'setEditor', 'setSounds', 'setLevel', 'setCourses', 'setBackup', 'setDanger'], f'settings order: Look & Sky, editor, sounds, level, courses, backup, danger ({ids})')
+        check(ids == ['setLook', 'setEditor', 'setSounds', 'setLevel', 'setTools', 'setCourses', 'setBackup', 'setDanger'], f'settings order: Look & Sky, editor, sounds, level, tools, courses, backup, danger ({ids})')
         check('only use these' in await pg.text_content('#setCourses'), 'courses section explains what they are for')
         dz = await pg.evaluate("getComputedStyle(document.querySelector('#setDanger')).backgroundColor")
         check(dz not in ('rgba(0, 0, 0, 0)', await pg.evaluate("getComputedStyle(document.querySelector('.sheet')).backgroundColor")), f'danger zone is visually separated ({dz})')

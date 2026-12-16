@@ -105,11 +105,23 @@
       "type": "object", "required": ["type", "md"], "additionalProperties": false,
       "properties": { "type": { "const": "text" }, "md": { "$ref": "#/$defs/md" } }
     },
+    "toolTip": {
+      "type": "object", "required": ["md"], "additionalProperties": false,
+      "properties": { "title": { "type": "string", "maxLength": 60 }, "md": { "$ref": "#/$defs/md" } }
+    },
     "callout": {
-      "type": "object", "required": ["type", "variant", "md"], "additionalProperties": false,
+      "type": "object", "required": ["type", "variant"], "additionalProperties": false,
       "properties": {
         "type": { "const": "callout" },
-        "variant": { "enum": ["tableau", "mistake", "atwork", "tip"] },
+        "variant": { "enum": ["bridge", "tableau", "mistake", "atwork", "tip"], "description": "bridge = one text per tool the learner may know (see tools); tableau is the older single-tool form and counts as a bridge with only tools.tableau." },
+        "tools": {
+          "type": "object", "additionalProperties": false, "minProperties": 1,
+          "description": "bridge only. Keys: tableau, excel, sheets, powerbi, pandas, r. Shown for the first of the learner's tools that is present; sheets falls back to excel.",
+          "properties": {
+            "tableau": { "$ref": "#/$defs/toolTip" }, "excel": { "$ref": "#/$defs/toolTip" }, "sheets": { "$ref": "#/$defs/toolTip" },
+            "powerbi": { "$ref": "#/$defs/toolTip" }, "pandas": { "$ref": "#/$defs/toolTip" }, "r": { "$ref": "#/$defs/toolTip" }
+          }
+        },
         "title": { "type": "string", "maxLength": 60 },
         "md": { "$ref": "#/$defs/md" },
         "sql": { "$ref": "#/$defs/sql" },

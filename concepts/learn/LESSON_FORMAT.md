@@ -45,7 +45,7 @@ Each step: `{kind, title, minutes?, concepts?, difficulty?, blocks:[...]}`.
 | type | purpose | key fields | how it is checked in the app |
 |---|---|---|---|
 | `text` | short explanation | `md` | n/a |
-| `callout` | side note | `variant`: `tableau`, `mistake`, `atwork`, `tip`; `title`, `md`; optional runnable `sql` + `expected`; `dataset`; `collapsed` | n/a (SQL runnable) |
+| `callout` | side note | `variant`: `bridge`, `tableau`, `mistake`, `atwork`, `tip`; `title`, `md` (not for `bridge`; see below); optional runnable `sql` + `expected`; `dataset`; `collapsed` | n/a (SQL runnable) |
 | `sql-example` | worked example | `sql`, `runnable` (default true), `editable` (default true, with Reset), `highlight`, `expected`, `tweaks` | not graded. Viewing counts once the learner runs it. |
 | `visual` | animated explainer | `id` (registered component), `params`, `caption`, **`alt` (required)** | n/a |
 | `predict` | predict the output before running | `sql`, `ask`: `choice` / `rowcount` / `value`; `question`; `choices[{text, correct, why, value?}]` or `answer` (+ `cell{row,column}` for value); `explain` | answer compared with the stored answer (numbers ±0.01). Then the query runs and the real result is shown beside the `explain`. |
@@ -116,3 +116,21 @@ button and a Step ▸ button, and is static when `prefers-reduced-motion` is set
 | `lag-shift` | a copy of the value column shifts down one row; the first row gets NULL/default |
 | `share-bar` | each row's value as a segment of a 100% bar; the denominator is highlighted |
 | `topn-filter` | numbered partitions; rows with rn > N fade out in the outer query |
+
+## Bridge callouts ("If you know ...")
+
+A bridge compares SQL to a tool the learner already knows. One callout carries one text per tool; the app shows the
+one for the first of the learner's tools (their order of picking, stored in `nwlab.tools`) that the callout has.
+If none match, or they picked "None of these", nothing is shown (also not in the recap).
+
+```json
+{"type":"callout","variant":"bridge","tools":{
+  "tableau":{"title":"optional short heading","md":"..."},
+  "excel":{"md":"..."}, "sheets":{"md":"..."}, "powerbi":{"md":"..."}, "pandas":{"md":"..."}, "r":{"md":"..."}}}
+```
+
+- Allowed tool keys: `tableau`, `excel`, `sheets`, `powerbi`, `pandas`, `r`. Each has `md` (required) and `title` (optional, max 60).
+- `sheets` falls back to the `excel` text (labelled "If you know Excel or Sheets") when it is missing.
+- A bridge has no top-level `md`/`title`. Cover as many tools as make sense; one is fine.
+- The older `{"variant":"tableau","title","md"}` still works and means a bridge with only `tools.tableau`.
+- Optional `sql`/`expected`/`dataset` stay at the callout level and apply whichever tool shows.
