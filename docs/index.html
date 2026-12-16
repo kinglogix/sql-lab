@@ -1880,6 +1880,12 @@ pre.scaffold.reflow{line-height:1.6!important}
   .honext small{margin-left:auto;color:var(--muted);font-size:12.5px}
 }
 @media (prefers-reduced-motion:reduce){ .hpill{transition:none} }
+/* Path: stops open in place (accordion) */
+.plist li.st .stl{min-height:44px;display:flex;flex-direction:column;justify-content:center;width:100%;box-sizing:border-box}
+.plist li.st .stl:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px;border-radius:10px}
+.plist li.st.c .m{border-color:var(--sky);color:var(--sky)}
+.plist li.cur.open{scroll-margin-top:10px}
+.topic .pnote{margin:2px 0 14px;font-size:14px;color:var(--muted)}
 
 /* ===== Quick cards ===== */
 #cardsv{grid-column:1/-1;grid-row:2;overflow:auto;overflow-x:hidden;min-width:0;padding:0 max(0px,env(safe-area-inset-right,0px)) 0 max(0px,env(safe-area-inset-left,0px))}
@@ -6763,7 +6769,7 @@ function showView(v){
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
 }
 function routeFromHash(){ const h = location.hash.slice(1);
-  if (h === 'path') { showView('path'); return; }
+  { const pm = h.match(/^path(?:-([a-z0-9-]+))?$/); if (pm) { const S = pathStops(); const ok = pm[1] && S.some(o => o.id === pm[1]); LRN.sel = ok ? pm[1] : null; if (ok) LRN.pathScroll = true; showView('path'); return; } }
   if (/^(learn|testout|recap)(-|$)/.test(h)) { learnRoute(h); return; }
   if (/^cards-/.test(h)) { cardsRoute(h); return; }
   const v = h === 'practice' ? 'practice' : 'home'; if (v !== view) showView(v); }
@@ -7533,7 +7539,7 @@ function wire(){
 const LSTEPS = ['understand', 'see', 'try', 'practice', 'remember'];
 const LLABEL = {understand:'Understand', see:'See it', try:'Try it', practice:'Practice', remember:'Remember'};
 const LDS = 'northwind';
-const LRN = {index:null, files:{}, cur:null, sel:null, ctx:null, vis:[], cms:[], hash:null, cdb:null, showDone:false, skyMap:null, skyMini:null, skyDone:null, justDone:null};
+const LRN = {index:null, files:{}, cur:null, sel:null, pathScroll:false, ctx:null, vis:[], cms:[], hash:null, cdb:null, showDone:false, skyMap:null, skyMini:null, skyDone:null, justDone:null};
 const lsget = (k, d) => store.get(dsKey(k, LDS), d);
 const lsset = (k, v) => store.set(dsKey(k, LDS), v);
 const lrecAll = () => lsget('learn', {});
@@ -8194,6 +8200,13 @@ function stopSub(o){
 }
 function learnNextIn(t){ const ms = t.lessonMeta; let best = null; const all = lrecAll(); for (const m of ms) { const r = all[m.id]; if (r && !r.completedAt && lessonStarted(m.id) && (!best || (r.touched||0) > (all[best.id].touched||0))) best = m; } const m = best || ms.find(x => !lessonComplete(x.id)); return m ? {m, i: ms.indexOf(m)} : null; }
 function markLabel(o){ if (o.done) return '✓'; if (o.cur && o.kind === 'learn' && o.topic) { const ts = o.ts; return `${ts.done}/${ts.of}`; } return String(o.i + 1); }
+/* One open card at a time (accordion). LRN.sel = the open stop; null = the current stop. Keeps #path-<stopId> in step so a reload or shared link lands on the same card. */
+function pathSelect(id, scroll){
+  LRN.sel = id; LRN.pathScroll = !!scroll; snd('select');
+  try { history.replaceState(null, '', '#path-' + id); } catch (e) {}
+  renderPath();
+}
+function pathOpenFromHome(id){ LRN.sel = id; LRN.pathScroll = true; const h = 'path-' + id; if (location.hash !== '#' + h) location.hash = h; else showView('path'); }
 function renderPath(){
   const H = $('#pathv'); if (!H) return; H.textContent = '';
   const W = el('div',{class:'hwrap'}); H.append(W);
@@ -8217,7 +8230,7 @@ function renderPath(){
     <g transform="translate(610 336)" style="filter:var(--wob)"><path d="M0 22 L22 4 L44 22" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="20" width="32" height="24" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><rect class="hwin" x="12" y="26" width="9" height="8" rx="1.5" fill="var(--warn)"/><rect x="25" y="30" width="8" height="14" rx="1.5" fill="var(--panel2)" stroke="var(--ink)" stroke-width="1.6"/></g></svg>`;
   S.forEach((o, i) => { const [px, py] = MAPPTS[i] || [0,0];
     const b = el('button',{class:'stop' + (o.done ? ' d' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '') + (o.id === LRN.sel ? ' sel' : ''),'data-stop':o.id,style:`left:${(px / 7).toFixed(2)}%;top:${(py / 4.7).toFixed(2)}%`,'aria-current':o.cur ? 'step' : null,'aria-pressed':String(o.id === LRN.sel),
-      'aria-label':`${o.title}: ${o.done ? 'done' : o.cur ? 'you are here' : 'not started'}`,onclick:() => { LRN.sel = o.id; renderPath(); }}, el('span',{class:'m',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})));
+      'aria-label':`${o.title}: ${o.done ? 'done' : o.cur ? 'you are here' : 'not started'}`,onclick:() => pathSelect(o.id, false)}, el('span',{class:'m',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})));
     mi.append(b); });
   mi.append(el('div',{class:'mapkey'}, el('span',{}, el('i',{class:'d'}), 'Done'), el('span',{}, el('i',{class:'c'}), 'You are here'), el('span',{}, el('i'), 'Not started')));
   const cs = S[ci]; if (cs && skyShow() && window.createSky) { const [px, py] = MAPPTS[ci]; mi.append(skyMarker('map', `left:calc(${(px / 7).toFixed(2)}% + 40px);top:calc(${(py / 4.7).toFixed(2)}% - 52px)`, 46)); }
@@ -8227,13 +8240,16 @@ function renderPath(){
   const pl = el('div',{class:'plist'}); const ol = el('ol',{}); pl.append(ol);
   let lead = 0; while (lead < S.length && S[lead].done && !S[lead].cur) lead++;
   if (lead > 1) { ol.append(el('li',{class:'donegrp'}, el('span',{class:'m',text:String(lead)}), el('span',{}, el('b',{text:`${lead} topics done`}), el('small',{text:`${S[0].title} → ${S[lead - 1].title}`})), el('button',{class:'lnk',id:'showDone',text: LRN.showDone ? 'Hide' : 'Show',onclick:() => { LRN.showDone = !LRN.showDone; renderPath(); }}))); }
+  const selI = S.findIndex(o => o.id === LRN.sel); let openLi = null;
   S.forEach((o, i) => {
-    if (lead > 1 && i < lead && !LRN.showDone) return;
-    if (o.cur) { const li = el('li',{class:'cur'}); li.append(topicPanel(o, S, true)); ol.append(li); return; }
-    ol.append(el('li',{class:'st' + (o.done ? ' d' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl',onclick:() => openStop(o)}, el('b',{text:o.title}), el('small',{text: o.kind === 'learn' ? (o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`}))));
+    if (lead > 1 && i < lead && !LRN.showDone && i !== selI) return;
+    if (o.id === LRN.sel) { const li = el('li',{class:'cur open',id:'path-' + o.id,'data-stop':o.id}); li.append(topicPanel(o, S, true)); ol.append(li); openLi = li; return; }
+    const sub = o.kind === 'learn' && o.topic ? (o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : o.kind === 'learn' ? 'Lessons coming soon' : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`;
+    ol.append(el('li',{class:'st' + (o.done ? ' d' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl','data-stop':o.id,'aria-expanded':'false',onclick:() => pathSelect(o.id, true)}, el('b',{text:o.title}), el('small',{text:(o.cur ? 'You are here · ' : '') + sub}))));
   });
   ol.append(el('li',{class:'home'}, el('span',{class:'hic','aria-hidden':'true',text:'⌂'}), el('span',{text:'The end of the path: a warm lamp and a nap spot.'})));
   W.append(pl);
+  if (LRN.pathScroll) { LRN.pathScroll = false; if (openLi && getComputedStyle(pl).display !== 'none') requestAnimationFrame(() => openLi.scrollIntoView({block:'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'})); }
 }
 function skyMarker(key, style, size){
   const k = key === 'map' ? 'skyMap' : 'skyMini';
@@ -8255,23 +8271,23 @@ function topicPanel(o, S, compact){
   const card = el('section',{class:'hcard topic' + (compact ? ' tcompact' : ''),'aria-label':o.title});
   const num = S.indexOf(o) + 1;
   if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{}, el('h2',{class:'tn',text:o.title}), el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
-    if (skyShow() && window.createSky) card.append(skyMarker('mini', 'right:10px;top:-40px', 40));
+    if (o.cur && skyShow() && window.createSky) card.append(skyMarker('mini', 'right:10px;top:-40px', 40));
     card.append(hd); }
   else card.append(el('h2',{class:'cap',text:`Topic ${num}`}), el('h2',{class:'tn',text:o.title}));
   if (o.kind === 'learn' && o.topic) {
     const t = o.topic; const ms = t.lessonMeta; const n = learnNextIn(t);
     if (!compact) card.append(el('p',{class:'meta',text:`${ms.length} lessons · about ${Math.round((t.minutes || 0) / 5) * 5} min · then ${o.total} practice questions`}), el('p',{class:'why',text:t.summary}));
     const ol = el('ol',{class:'llist'});
-    ms.forEach((m, i) => { if (compact && n && (i < n.i - 1 || i > n.i + 1) && !(i === 0 && n.i === 0)) { if (i === n.i + 2) ol.append(el('li',{class:'more'}, el('span',{class:'n',text:'…'}), el('span',{text:`${ms.length - n.i - 2} more lesson${ms.length - n.i - 2 === 1 ? '' : 's'}`}), el('span'))); return; }
+    ms.forEach((m, i) => {
       const done = lessonComplete(m.id), isN = n && n.m.id === m.id && !done; const r = lrec(m.id);
       const pips = el('span',{class:'pips','aria-hidden':'true'}); ['understand','see','try','practice'].forEach(k => { const s = stepState(m.id, k, r); pips.append(el('i',{class: stepDone(s) ? 'd' : (isN && nextStepOf(m.id) === k) ? 'c' : ''})); });
       const ns = isN && lessonStarted(m.id) ? nextStepOf(m.id) : null;
       ol.append(el('li',{class:(done ? 'd' : '') + (isN ? ' c' : '')}, el('button',{class:'lrow','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: done ? '✓' : String(i + 1)}), el('span',{}, m.title, ns ? el('span',{class:'sub',text:'Next: ' + LLABEL[ns]}) : null), pips))); });
     const acts = el('div',{class:'acts'});
     const pend = o.cur && o.practicePending;
-    const label = pend ? 'Practice questions →' : o.done && !n ? 'Review lesson 1 →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
+    const label = pend ? 'Practice questions →' : o.done ? 'Review lessons →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
     acts.append(el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text:label,onclick:() => pend ? practiceStop(o) : learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
-    acts.append(el('div',{class:'row'}, el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',text: compact ? 'Test out' : 'Already know this? Test out',onclick:() => learnGo('testout-' + t.id)}), el('button',{class:'lnk',text:'Practice questions',onclick:() => practiceStop(o)}), t.cards ? el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',text:'Cards',title:'Two-minute cards, no keyboard needed',onclick:() => cardsOpen(t.id)}) : null));
+    acts.append(el('div',{class:'row'}, o.done ? null : el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',text: compact ? 'Test out' : 'Already know this? Test out',onclick:() => learnGo('testout-' + t.id)}), el('button',{class:'lnk',text: o.done ? 'Review practice questions' : 'Practice questions',onclick:() => practiceStop(o)}), t.cards ? el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',text:'Cards',title:'Two-minute cards, no keyboard needed',onclick:() => cardsOpen(t.id)}) : null));
     if (o.extraIds.length) acts.append(el('button',{class:'lnk',text:`More practice · ${o.extraIds.length} questions`,onclick:() => practiceStop({exIds:o.extraIds})}));
     if (compact) card.append(acts, ol);
     else card.append(ol, acts);
@@ -8280,11 +8296,13 @@ function topicPanel(o, S, compact){
     if (!compact) card.append(...[el('p',{class:'meta',text:`Practice · ${o.total} questions · ${o.solved} solved`}), o.stop.why ? el('p',{class:'why',text:o.stop.why}) : null].filter(Boolean));
     const ol = el('ol',{class:'llist'});
     if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? '✓' : '·'}), el('span',{}, `${id} ${e ? e.short || '' : ''}`), el('span')))); }); }
-      else for (const lid of o.stop.lessons) { const l = q.lessons.find(x => x.id === lid); if (!l) continue; const ex = q.exercises.filter(e => e.lesson === lid); const d = ex.filter(e => p[e.id] === 'done').length;
+      else for (const lid of (o.stop.lessons || [])) { const l = q.lessons.find(x => x.id === lid); if (!l) continue; const ex = q.exercises.filter(e => e.lesson === lid); const d = ex.filter(e => p[e.id] === 'done').length;
         ol.append(el('li',{class: ex.length && d === ex.length ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, (ex.find(e => p[e.id] !== 'done') || ex[0] || {}).id)}, el('span',{class:'n',text: ex.length && d === ex.length ? '✓' : '·'}), el('span',{text:l.title}), el('span',{class:'cnt',text:`${d}/${ex.length}`})))); } }
     card.append(ol);
-    card.append(el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text: o.solved ? 'Continue practising →' : 'Start practising →',onclick:() => practiceStop(o)}),
-      el('div',{class:'row'}, el('span',{class:'pnote',text:'No lesson yet: practice questions only.'}))));
+    const pc = o.total ? ` (${o.total})` : '';
+    card.append(el('p',{class:'pnote',text:'Practice only for now. Lessons coming soon.'}));
+    if (o.total) card.append(el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text: (o.done ? 'Review practice questions' : o.solved ? 'Continue practice questions' : 'Practice questions') + pc,onclick:() => practiceStop(o)}),
+      o.stop.cards ? el('div',{class:'row'}, el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',text:'Cards',onclick:() => cardsOpen(o.stop.cards)})) : null));
   }
   return card;
 }
@@ -8341,11 +8359,11 @@ const homeWindow = (S, ci) => { const k = Math.min(4, S.length); const a = Math.
 function homeStopMark(o){ if (o.done && !o.cur) return '✓'; if (o.cur) return o.kind === 'learn' && o.topic ? `${o.ts.done}/${o.ts.of}` : o.total ? `${o.solved}/${o.total}` : ''; return ''; }
 function homePathStrip(S){
   const sec = el('section',{class:'hstrip','aria-label':'Your path'});
-  sec.append(el('div',{class:'hshead'}, el('h2',{text:'Your path'}), el('button',{class:'lnk',id:'seePath',type:'button',text:'See all →',onclick:() => { const c = S.find(o => o.cur); if (c) LRN.sel = c.id; go('path'); }})));
+  sec.append(el('div',{class:'hshead'}, el('h2',{text:'Your path'}), el('button',{class:'lnk',id:'seePath',type:'button',text:'See all →',onclick:() => { const c = S.find(o => o.cur); if (c) pathOpenFromHome(c.id); else go('path'); }})));
   const row = el('ol',{class:'hstops'});
   homeWindow(S, Math.max(0, S.findIndex(o => o.cur))).forEach(o => {
     const mark = homeStopMark(o);
-    row.append(el('li',{}, el('button',{type:'button',class:'hstop' + (o.cur ? ' c' : o.done ? ' d' : ''),'data-stop':o.id,'aria-current': o.cur ? 'step' : null,'aria-label':`${o.title}: ${o.cur ? 'you are here' : o.done ? 'done' : 'coming up'}`,onclick:() => { LRN.sel = o.id; go('path'); }},
+    row.append(el('li',{}, el('button',{type:'button',class:'hstop' + (o.cur ? ' c' : o.done ? ' d' : ''),'data-stop':o.id,'aria-current': o.cur ? 'step' : null,'aria-label':`${o.title}: ${o.cur ? 'you are here' : o.done ? 'done' : 'coming up'}`,onclick:() => pathOpenFromHome(o.id)},
       el('span',{class:'ring' + (mark.length > 3 ? ' wide' : ''),text:mark}), el('span',{class:'nm',text:o.title}))));
   });
   sec.append(row); return sec;
@@ -8353,7 +8371,7 @@ function homePathStrip(S){
 /* Wide screens: the current topic's lessons and what comes next */
 function homePathOverview(S, n){
   const sec = el('section',{class:'hcard hover','aria-label':'Path overview'});
-  sec.append(el('div',{class:'hshead'}, el('h2',{text:'Your path'}), el('button',{class:'lnk',id:'seePathWide',type:'button',text:'See all →',onclick:() => { const c = S.find(o => o.cur); if (c) LRN.sel = c.id; go('path'); }})));
+  sec.append(el('div',{class:'hshead'}, el('h2',{text:'Your path'}), el('button',{class:'lnk',id:'seePathWide',type:'button',text:'See all →',onclick:() => { const c = S.find(o => o.cur); if (c) pathOpenFromHome(c.id); else go('path'); }})));
   const cur = S.find(o => o.cur);
   if (cur) {
     sec.append(el('h3',{class:'hotopic',text:cur.title}));
@@ -8365,7 +8383,7 @@ function homePathOverview(S, n){
     } else ol.append(el('li',{class:'c'}, el('button',{type:'button',onclick:() => practiceStop(cur)}, el('span',{class:'n',text:'·'}), el('span',{text:`Practice · ${cur.solved} of ${cur.total} solved`}))));
     sec.append(ol);
     const nx = S.filter(o => o.i > cur.i && !o.done).slice(0, 3);
-    if (nx.length) { sec.append(el('h3',{class:'hocap',text:'Coming up'}), el('ul',{class:'honext'}, ...nx.map(o => el('li',{}, el('button',{type:'button','data-stop':o.id,onclick:() => { LRN.sel = o.id; go('path'); }}, el('span',{class:'dash','aria-hidden':'true'}), el('span',{text:o.title}), el('small',{text: o.kind === 'learn' && o.ts ? `${o.ts.of} lessons` : 'Practice'})))))); }
+    if (nx.length) { sec.append(el('h3',{class:'hocap',text:'Coming up'}), el('ul',{class:'honext'}, ...nx.map(o => el('li',{}, el('button',{type:'button','data-stop':o.id,onclick:() => pathOpenFromHome(o.id)}, el('span',{class:'dash','aria-hidden':'true'}), el('span',{text:o.title}), el('small',{text: o.kind === 'learn' && o.ts ? `${o.ts.of} lessons` : 'Practice'})))))); }
   }
   return sec;
 }

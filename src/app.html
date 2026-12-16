@@ -2314,7 +2314,7 @@ function showView(v){
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
 }
 function routeFromHash(){ const h = location.hash.slice(1);
-  if (h === 'path') { showView('path'); return; }
+  { const pm = h.match(/^path(?:-([a-z0-9-]+))?$/); if (pm) { const S = pathStops(); const ok = pm[1] && S.some(o => o.id === pm[1]); LRN.sel = ok ? pm[1] : null; if (ok) LRN.pathScroll = true; showView('path'); return; } }
   if (/^(learn|testout|recap)(-|$)/.test(h)) { learnRoute(h); return; }
   if (/^cards-/.test(h)) { cardsRoute(h); return; }
   const v = h === 'practice' ? 'practice' : 'home'; if (v !== view) showView(v); }

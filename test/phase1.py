@@ -82,7 +82,7 @@ async def main():
         await pg.screenshot(path='test/phase1_home_desk.png')
 
         # Path stop -> practice on first unsolved (the Home Lessons list became the Path)
-        await pg.click('#seePathWide'); await pg.wait_for_function("location.hash==='#path'")
+        await pg.click('#seePathWide'); await pg.wait_for_function("location.hash.startsWith('#path')")
         await pg.click(".stop[data-stop='summarising']"); await pg.click('#pathCont')
         await pg.wait_for_function("location.hash==='#practice'")
         check(await pg.is_visible('#main') and await pg.text_content('#qid') == '1.3', 'lesson card opens first unsolved question (1.3)')

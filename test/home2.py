@@ -221,7 +221,7 @@ async def main():
         check(await pg.locator('#home .hover .holess li').count() >= 4 and await pg.locator('#home .hover .honext li').count() >= 1, 'desktop: overview lists the topic lessons and what is next')
         check(len(await primaries(pg)) == 1, 'desktop: exactly one primary')
         await pg.click('#home .hover .honext button >> nth=0'); await pg.wait_for_selector('#pathv .pmap', state='attached')
-        check(await pg.evaluate('location.hash') == '#path', 'desktop: tapping an upcoming stop opens the Path')
+        check((await pg.evaluate('location.hash')).startswith('#path-'), 'desktop: tapping an upcoming stop opens the Path on that stop')
         await pg.context.close()
 
         # ===== G. holistic: everything removed from the top is still reachable =====
@@ -233,7 +233,8 @@ async def main():
         check(await pg.locator('#bnav button[data-b=tutor]').count() == 1, 'bottom nav keeps Tutor')
         await pg.click('#bnav button[data-b=home]'); await pg.wait_for_selector('#home .hstop')
         await pg.click('#home .hstop[data-stop=subqueries]'); await pg.wait_for_selector('#pathv .pmap', state='attached')
-        check(await pg.evaluate('location.hash') == '#path', 'tapping a stop opens the Path')
+        check(await pg.evaluate('location.hash') == '#path-subqueries', 'tapping a stop opens the Path on that stop')
+        check(await pg.locator('#pathv .plist li.open[data-stop=subqueries]').count() == 1 and await pg.locator('#pathv .plist li.open').count() == 1, 'that stop\'s card is the one open')
         await pg.context.close()
     srv.terminate()
     print('\n%d failed' % len(fails)); sys.exit(1 if fails else 0)
