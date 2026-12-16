@@ -106,7 +106,7 @@ async def main():
             g = await flick('#keybar .kk.word:text-is("SELECT")'); v = await pg.evaluate(val)
             check(g == 1 and v == 'SELECT ', f'{n}: flicking SELECT up shoots it into the editor (ghost {g}): ' + repr(v))
             g = await flick('#keybar .kk.word:text-is("FROM")', dist=20); v = await pg.evaluate(val)
-            check(v == 'SELECT ', f'{n}: a short drag that is not a flick inserts nothing: ' + repr(v))
+            check(v == 'SELECT\nFROM ', f'{n}: a 20px upward drift is a tap, not a dropped key: ' + repr(v))
             check(await pg.locator('.kbghost').count() == 0, f'{n}: no ghost left behind')
             await pg.evaluate("localStorage.setItem('nwlab.edHelp', JSON.stringify('strict'))"); await fresh(pg, 'SELECT Ship'); await pg.keyboard.type('C'); await pg.wait_for_timeout(150)
             check(await pg.locator('#keybar .kbsug').is_hidden(), f'{n}: strict hides the suggestion row'); await pg.evaluate("localStorage.removeItem('nwlab.edHelp')")

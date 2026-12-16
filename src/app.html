@@ -436,7 +436,7 @@ body.edtouch main{padding-bottom:45vh}
 .editor-wrap.kbsnap .keybar{margin-top:auto}
 body.kbsnap{overflow:hidden}
 body.kbsnap .runset{display:none!important}
-.keybar .kk.run{display:none;font-family:var(--sans);font-weight:600;color:var(--onprimary);background:var(--sky);border-color:transparent}
+.keybar .kk.run{display:none;margin-right:max(10px,env(safe-area-inset-right,0px));font-family:var(--sans);font-weight:600;color:var(--onprimary);background:var(--sky);border-color:transparent}
 .editor-wrap.kbsnap .keybar .kk.run{display:inline-block}
 /* Keep the browser focus ring off the editor input */
 .CodeMirror [contenteditable]:focus,.CodeMirror [contenteditable]:focus-visible,.CodeMirror textarea:focus-visible{outline:none!important;box-shadow:none!important}
@@ -2061,23 +2061,24 @@ function sqlHint(ed){
       const seenA = new Set();
       for (const m of text.matchAll(/\bAS\s+(\[[^\]]+\]|\w+)/gi)) { const a = m[1]; if (tAliases.has(a.toLowerCase()) || seenA.has(a.toLowerCase())) continue; seenA.add(a.toLowerCase()); items.push({text:a, k:'column alias'}); }
     }
-    if (tableSpot) { for (const v of virtualSources(text)) if (!v.isAlias) items.push({text:v.name, k:'CTE'}); for (const t of TABLES()) items.push({text:qn(t), k:'table'}); }
+    if (tableSpot) { for (const v of virtualSources(text)) if (!v.isAlias) items.push({text:v.name, k:'CTE'}); for (const t of TABLES()) items.push({text:qn(t), k:'table'}); if (w && 'dbo'.startsWith(w)) items.push({text:'dbo.', k:'schema'}); }
     else {
       const vsS = virtualSources(text);
       const levels = queryBlocks(text, ed.indexFromPos(CodeMirror.Pos(cur.line, start))).map(own => blockSources(own, vsS));
       const lbl = f => (f.alias || f.table) + (f.kind === 'table' ? ' column' : ' · ' + f.kind);
       levels.forEach((lv, li) => { for (const f of lv) for (const c of f.cols) { const key = c + '|' + (f.alias || f.table); if (seen.has(key)) continue; seen.add(key); items.push({text:c, k: (li ? 'outer · ' : '') + lbl(f)}); } });
-      if (!items.some(x => x.k !== 'column alias')) { // this level has no FROM yet: offer every table's columns
-        for (const t of TABLES()) DATA[t].columns.forEach(c => { const key = c + '|' + t; if (!seen.has(key)) { seen.add(key); items.push({text:c, k: t + ' column'}); } });
+      if (!items.some(x => x.k !== 'column alias')) { // this level has no FROM yet: every table's columns, once each, in table order
+        const seenName = new Set();
+        for (const t of TABLES()) DATA[t].columns.forEach(c => { if (seenName.has(c.toLowerCase())) return; seenName.add(c.toLowerCase()); items.push({text:c, k: t + ' column'}); });
         for (const v of vsS) if (!v.isAlias) for (const c of v.cols) if (c.toLowerCase() !== w) items.push({text:c, k: v.name + ' · CTE'}); // (a CTE being typed can echo the half-typed word)
       }
     }
-    if (!tableSpot) { for (const t of TABLES()) items.push({text:qn(t), k:'table'}); for (const k of KEYWORDS) items.push({text:k, k:'keyword'}); }
+    if (!tableSpot) { for (const k of KEYWORDS) items.push({text:k, k:'keyword'}); }
   }
   items = items.filter(i => rank(i.text) < 9 && (i.k !== 'keyword' || edHelp() === 'full')).sort((a,b) => rank(a.text) - rank(b.text));
   if (dot && !w) items = items.slice(); // show all columns after "alias."
   if (!items.length) return null;
-  if (items.length === 1 && items[0].text.toLowerCase() === w) return null;
+  if (items.length === 1 && items[0].text === word.replace(/^\[/, '')) return null; // exactly what is typed, same case: nothing to add (a different case still offers the real name)
   const uniq = []; const seenT = new Set(); for (const i of items) { if (seenT.has(i.text+i.k)) continue; seenT.add(i.text+i.k); uniq.push(i); }
   return { list: uniq.slice(0, 60).map(i => ({ text:i.text, k:i.k, render:(el)=>{ const a = document.createElement('span'); a.textContent = i.text; const b = document.createElement('span'); b.className='k'; b.textContent = i.k; el.append(a, b); } })), from: CodeMirror.Pos(cur.line, start), to: CodeMirror.Pos(cur.line, cur.ch) };
 }

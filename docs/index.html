@@ -447,7 +447,7 @@ body.edtouch main{padding-bottom:45vh}
 .editor-wrap.kbsnap .keybar{margin-top:auto}
 body.kbsnap{overflow:hidden}
 body.kbsnap .runset{display:none!important}
-.keybar .kk.run{display:none;font-family:var(--sans);font-weight:600;color:var(--onprimary);background:var(--sky);border-color:transparent}
+.keybar .kk.run{display:none;margin-right:max(10px,env(safe-area-inset-right,0px));font-family:var(--sans);font-weight:600;color:var(--onprimary);background:var(--sky);border-color:transparent}
 .editor-wrap.kbsnap .keybar .kk.run{display:inline-block}
 /* Keep the browser focus ring off the editor input */
 .CodeMirror [contenteditable]:focus,.CodeMirror [contenteditable]:focus-visible,.CodeMirror textarea:focus-visible{outline:none!important;box-shadow:none!important}
@@ -3808,6 +3808,8 @@ const COMPLETE_WORDS = ['SELECT','FROM','WHERE','JOIN','ON','AND','OR','AS','GRO
   'ROW_NUMBER','RANK','DENSE_RANK','LAG','LEAD','NTILE','FIRST_VALUE','LAST_VALUE','ROWS BETWEEN','UNBOUNDED PRECEDING','CURRENT ROW',
   'LEN','UPPER','LOWER','TRIM','SUBSTRING','CHARINDEX','REPLACE','CONVERT','NULLIF','IIF','ABS',
   'RIGHT JOIN','FULL OUTER JOIN','CROSS JOIN'];
+// a flick needs a clear upward drag (24px, mostly vertical); anything smaller is a tap
+const FLICK_MIN = 24, FLICK_VERTICAL = 1.5;
 const OPEN = {'(': ')', '[': ']'};
 
 function attach(cm, o){
@@ -3933,7 +3935,7 @@ function attach(cm, o){
   renderWords('');
   BAR_SYMBOLS.forEach(s => mk(s, 'sym', s === "'" ? 'quote' : null));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
-  const runKey = mk('Run ▶', 'run', 'Run the query');
+  const runKey = mk('Run ▶', 'run', 'Run the query', keysLine); // pinned at the right end, outside the scrolling row
   // inside a non-query bracket, e.g. OVER (...) or COUNT(...)? then clause words stay on the line
   function inInlineParen(){
     const text = cm.getRange({line: 0, ch: 0}, cm.getCursor()); const stack = []; let pos = 0;
@@ -3953,6 +3955,10 @@ function attach(cm, o){
   };
   const insertSym = s => {
     cm.focus(); const cur = cm.getCursor(); const before = cm.getLine(cur.line).slice(0, cur.ch);
+    // punctuation closes up against the word before it: drop the one space the previous key-bar insert added
+    if (',.);'.includes(s) && autoSpace && autoSpace.line === cur.line && autoSpace.ch === cur.ch && /[^\s,(]\s$/.test(before)) {
+      cm.replaceRange('', {line: cur.line, ch: cur.ch - 1}, cur, '+kbar'); autoSpace = null;
+    }
     if (s === ',') return cm.replaceSelection(', ', 'end', '+kbar');
     if (s === '=' || s === '<' || s === '>') {
       const pair = (s === '=' && /[<>!]\s?$/.test(before)) || (s === '>' && /<\s?$/.test(before));
@@ -4014,7 +4020,7 @@ function attach(cm, o){
       return;
     }
     const up = down.y0 - e.clientY, side = Math.abs(e.clientX - down.x0);
-    if (!down.flick && up > 12 && up > side) {
+    if (!down.flick && up > FLICK_MIN && up > FLICK_VERTICAL * side) {
       try { down.b.setPointerCapture(e.pointerId); } catch (er) {}
       const r = down.b.getBoundingClientRect(); const g = down.b.cloneNode(true); g.className = down.b.className.replace(/\bon\b/, '') + ' kbghost'; g.removeAttribute('aria-label');
       Object.assign(g.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px'}); doc.body.append(g);
@@ -4042,7 +4048,7 @@ function attach(cm, o){
       a.onfinish = done; return;
     }
     if (cancel) return;
-    if (Math.abs(e.clientX - d.x0) < 12 && Math.abs(e.clientY - d.y0) < 12) activate(d.b);
+    if (Math.abs(e.clientX - d.x0) < 12 && Math.abs(e.clientY - d.y0) < FLICK_MIN) activate(d.b); // a small thumb drift is still a tap
   };
   bar.addEventListener('pointerup', e => end(e, false));
   bar.addEventListener('pointercancel', e => end(e, true));
@@ -6344,23 +6350,24 @@ function sqlHint(ed){
       const seenA = new Set();
       for (const m of text.matchAll(/\bAS\s+(\[[^\]]+\]|\w+)/gi)) { const a = m[1]; if (tAliases.has(a.toLowerCase()) || seenA.has(a.toLowerCase())) continue; seenA.add(a.toLowerCase()); items.push({text:a, k:'column alias'}); }
     }
-    if (tableSpot) { for (const v of virtualSources(text)) if (!v.isAlias) items.push({text:v.name, k:'CTE'}); for (const t of TABLES()) items.push({text:qn(t), k:'table'}); }
+    if (tableSpot) { for (const v of virtualSources(text)) if (!v.isAlias) items.push({text:v.name, k:'CTE'}); for (const t of TABLES()) items.push({text:qn(t), k:'table'}); if (w && 'dbo'.startsWith(w)) items.push({text:'dbo.', k:'schema'}); }
     else {
       const vsS = virtualSources(text);
       const levels = queryBlocks(text, ed.indexFromPos(CodeMirror.Pos(cur.line, start))).map(own => blockSources(own, vsS));
       const lbl = f => (f.alias || f.table) + (f.kind === 'table' ? ' column' : ' · ' + f.kind);
       levels.forEach((lv, li) => { for (const f of lv) for (const c of f.cols) { const key = c + '|' + (f.alias || f.table); if (seen.has(key)) continue; seen.add(key); items.push({text:c, k: (li ? 'outer · ' : '') + lbl(f)}); } });
-      if (!items.some(x => x.k !== 'column alias')) { // this level has no FROM yet: offer every table's columns
-        for (const t of TABLES()) DATA[t].columns.forEach(c => { const key = c + '|' + t; if (!seen.has(key)) { seen.add(key); items.push({text:c, k: t + ' column'}); } });
+      if (!items.some(x => x.k !== 'column alias')) { // this level has no FROM yet: every table's columns, once each, in table order
+        const seenName = new Set();
+        for (const t of TABLES()) DATA[t].columns.forEach(c => { if (seenName.has(c.toLowerCase())) return; seenName.add(c.toLowerCase()); items.push({text:c, k: t + ' column'}); });
         for (const v of vsS) if (!v.isAlias) for (const c of v.cols) if (c.toLowerCase() !== w) items.push({text:c, k: v.name + ' · CTE'}); // (a CTE being typed can echo the half-typed word)
       }
     }
-    if (!tableSpot) { for (const t of TABLES()) items.push({text:qn(t), k:'table'}); for (const k of KEYWORDS) items.push({text:k, k:'keyword'}); }
+    if (!tableSpot) { for (const k of KEYWORDS) items.push({text:k, k:'keyword'}); }
   }
   items = items.filter(i => rank(i.text) < 9 && (i.k !== 'keyword' || edHelp() === 'full')).sort((a,b) => rank(a.text) - rank(b.text));
   if (dot && !w) items = items.slice(); // show all columns after "alias."
   if (!items.length) return null;
-  if (items.length === 1 && items[0].text.toLowerCase() === w) return null;
+  if (items.length === 1 && items[0].text === word.replace(/^\[/, '')) return null; // exactly what is typed, same case: nothing to add (a different case still offers the real name)
   const uniq = []; const seenT = new Set(); for (const i of items) { if (seenT.has(i.text+i.k)) continue; seenT.add(i.text+i.k); uniq.push(i); }
   return { list: uniq.slice(0, 60).map(i => ({ text:i.text, k:i.k, render:(el)=>{ const a = document.createElement('span'); a.textContent = i.text; const b = document.createElement('span'); b.className='k'; b.textContent = i.k; el.append(a, b); } })), from: CodeMirror.Pos(cur.line, start), to: CodeMirror.Pos(cur.line, cur.ch) };
 }

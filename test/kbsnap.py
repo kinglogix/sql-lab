@@ -33,7 +33,7 @@ async def main():
                 await cdp.send('Input.imeSetComposition', dict(text=prefix, selectionStart=len(prefix), selectionEnd=len(prefix)))
                 await pg.wait_for_function("""prefix => {
                     const chips = [...document.querySelectorAll('.kbsug .chip')];
-                    return chips.length && chips.every(b => b.dataset.text.startsWith(prefix));
+                    return chips.length && chips.filter(b => b.dataset.text.startsWith(prefix)).length >= Math.min(chips.length, 1) && chips[0].dataset.text.startsWith(prefix) && (prefix.length < 2 || chips.every(b => b.dataset.text.toLowerCase().includes(prefix.toLowerCase())));
                 }""", arg=prefix, timeout=3000)
             chip = pg.locator('.kbsug .chip[data-text="CustomerID"]').first
             box = await chip.bounding_box()

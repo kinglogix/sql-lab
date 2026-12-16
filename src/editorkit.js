@@ -176,6 +176,8 @@ const COMPLETE_WORDS = ['SELECT','FROM','WHERE','JOIN','ON','AND','OR','AS','GRO
   'ROW_NUMBER','RANK','DENSE_RANK','LAG','LEAD','NTILE','FIRST_VALUE','LAST_VALUE','ROWS BETWEEN','UNBOUNDED PRECEDING','CURRENT ROW',
   'LEN','UPPER','LOWER','TRIM','SUBSTRING','CHARINDEX','REPLACE','CONVERT','NULLIF','IIF','ABS',
   'RIGHT JOIN','FULL OUTER JOIN','CROSS JOIN'];
+// a flick needs a clear upward drag (24px, mostly vertical); anything smaller is a tap
+const FLICK_MIN = 24, FLICK_VERTICAL = 1.5;
 const OPEN = {'(': ')', '[': ']'};
 
 function attach(cm, o){
@@ -301,7 +303,7 @@ function attach(cm, o){
   renderWords('');
   BAR_SYMBOLS.forEach(s => mk(s, 'sym', s === "'" ? 'quote' : null));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
-  const runKey = mk('Run ▶', 'run', 'Run the query');
+  const runKey = mk('Run ▶', 'run', 'Run the query', keysLine); // pinned at the right end, outside the scrolling row
   // inside a non-query bracket, e.g. OVER (...) or COUNT(...)? then clause words stay on the line
   function inInlineParen(){
     const text = cm.getRange({line: 0, ch: 0}, cm.getCursor()); const stack = []; let pos = 0;
@@ -321,6 +323,10 @@ function attach(cm, o){
   };
   const insertSym = s => {
     cm.focus(); const cur = cm.getCursor(); const before = cm.getLine(cur.line).slice(0, cur.ch);
+    // punctuation closes up against the word before it: drop the one space the previous key-bar insert added
+    if (',.);'.includes(s) && autoSpace && autoSpace.line === cur.line && autoSpace.ch === cur.ch && /[^\s,(]\s$/.test(before)) {
+      cm.replaceRange('', {line: cur.line, ch: cur.ch - 1}, cur, '+kbar'); autoSpace = null;
+    }
     if (s === ',') return cm.replaceSelection(', ', 'end', '+kbar');
     if (s === '=' || s === '<' || s === '>') {
       const pair = (s === '=' && /[<>!]\s?$/.test(before)) || (s === '>' && /<\s?$/.test(before));
@@ -382,7 +388,7 @@ function attach(cm, o){
       return;
     }
     const up = down.y0 - e.clientY, side = Math.abs(e.clientX - down.x0);
-    if (!down.flick && up > 12 && up > side) {
+    if (!down.flick && up > FLICK_MIN && up > FLICK_VERTICAL * side) {
       try { down.b.setPointerCapture(e.pointerId); } catch (er) {}
       const r = down.b.getBoundingClientRect(); const g = down.b.cloneNode(true); g.className = down.b.className.replace(/\bon\b/, '') + ' kbghost'; g.removeAttribute('aria-label');
       Object.assign(g.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px'}); doc.body.append(g);
@@ -410,7 +416,7 @@ function attach(cm, o){
       a.onfinish = done; return;
     }
     if (cancel) return;
-    if (Math.abs(e.clientX - d.x0) < 12 && Math.abs(e.clientY - d.y0) < 12) activate(d.b);
+    if (Math.abs(e.clientX - d.x0) < 12 && Math.abs(e.clientY - d.y0) < FLICK_MIN) activate(d.b); // a small thumb drift is still a tap
   };
   bar.addEventListener('pointerup', e => end(e, false));
   bar.addEventListener('pointercancel', e => end(e, true));
