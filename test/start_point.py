@@ -14,6 +14,11 @@ STOPS = [s['id'] for s in IDX['path']['stops']]
 CARDS = [c for c in PL['cards'] if c['stop'] in STOPS]     # first-query joins in once it is on the Path
 BY = {c['id']: c for c in PL['cards']}
 TITLE = {s['id']: s['title'] for s in IDX['path']['stops']}
+_TOP = {t['id']: t for t in IDX['topics']}
+def UP(stop):
+    # Up next text for a stop: learn stops open on lesson 1, practice-only stops say Practice: <title>
+    s = next(x for x in IDX['path']['stops'] if x['id'] == stop); t = _TOP.get(s.get('topic'))
+    return 'Lesson 1: ' + t['lessonMeta'][0]['title'] if t else 'Practice: ' + s['title']
 fails = []
 def check(cond, msg):
     print(('PASS ' if cond else 'FAIL ') + msg)
@@ -94,7 +99,7 @@ async def main():
             # ===== 2. New to SQL: Home first-open as today =====
             pg, errs, ctx = await newpage(b, js=NAMED); await pg.click('#lv-new'); await pg.wait_for_selector('#homeFirst')
             check(await ls(pg, 'level') == 'new', 'new: level stored')
-            check(await txt(pg, '#upTitle') == 'Practice: Filtering', f'new: first stop first ({await txt(pg, "#upTitle")})')
+            check(await txt(pg, '#upTitle') == UP('first-query'), f'new: first-query lesson 1 first ({await txt(pg, "#upTitle")})')
             check(await pg.locator('#homeLevel').count() == 0, 'new: the choice screen is gone'); await pg.reload(); await pg.wait_for_selector('#homeFirst')
             check(await pg.locator('#homeLevel').count() == 0, 'new: stays on first-open after reload'); await ctx.close()
 
@@ -130,7 +135,7 @@ async def main():
             check(await nohscroll(pg), 'end 390: no horizontal scroll')
             await pg.wait_for_timeout(2000); await pg.screenshot(path=str(OUT / 'end_day_390.png'))
             await pg.click('#plContinue'); await pg.wait_for_selector('#upTitle')
-            check(await txt(pg, '#upTitle') == 'Practice: ' + TITLE[CARDS[2]['stop']], f'Continue opens Home with Up next moved ({await txt(pg, "#upTitle")})')
+            check(await txt(pg, '#upTitle') == UP(CARDS[2]['stop']), f'Continue opens Home with Up next moved ({await txt(pg, "#upTitle")})')
             check(await pg.locator('#homeFirst').count() == 0, 'Continue: no first-open screen again')
             # Home strip: tested stops are ticked, softly
             strip = await pg.evaluate("[...document.querySelectorAll('.hstop')].map(e => e.className + '|' + e.getAttribute('aria-label'))")
@@ -152,7 +157,7 @@ async def main():
             check(await txt(pg, '#plTitle') == f"You're starting at {TITLE[CARDS[0]['stop']]}", 'redo: starts at the first stop')
             check('begin at the first stop' in (await txt(pg, '#plKnown')).lower() or 'fresh start' in (await txt(pg, '#plKnown')).lower(), 'redo: gentle wording when nothing is marked')
             await pg.click('#plContinue'); await pg.wait_for_selector('#upTitle')
-            check(await txt(pg, '#upTitle') == 'Practice: ' + TITLE[CARDS[0]['stop']] and await pg.locator('.hstop.to').count() == 0, 'redo: the old marks were taken back')
+            check(await txt(pg, '#upTitle') == UP(CARDS[0]['stop']) and await pg.locator('.hstop.to').count() == 0, 'redo: the old marks were taken back')
             check(not errs, f'some: no page errors {errs}'); await ctx.close()
 
             # ===== 5. a miss then a hit then misses: only two IN A ROW stop it; learn stops get the lesson marks =====
@@ -186,7 +191,7 @@ async def main():
             # Review anyway takes the marks back
             await pg.evaluate("location.hash = '#cards-placement'"); await pg.wait_for_selector('.ckcard'); await run_check(pg, [True] * len(CARDS))
             await pg.click('#plReview'); await pg.wait_for_selector('#upTitle')
-            check(await txt(pg, '#upTitle') == 'Practice: ' + TITLE[IDX['path']['stops'][0]['id']] and await pg.locator('.hstop.to').count() == 0, 'Review anyway: marks taken back, Home starts at the beginning')
+            check(await txt(pg, '#upTitle') == UP(IDX['path']['stops'][0]['id']) and await pg.locator('.hstop.to').count() == 0, 'Review anyway: marks taken back, Home starts at the beginning')
             check(not (await ls(pg, 'learnTopics')) and not (await ls(pg, 'learnStops')), 'Review anyway: stored marks gone')
             lr = await ls(pg, 'learn') or {}
             check(all(not r.get('testedOut') and not r['steps'] for r in lr.values()), 'Review anyway: lesson marks gone too')

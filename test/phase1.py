@@ -83,9 +83,9 @@ async def main():
 
         # Path stop -> practice on first unsolved (the Home Lessons list became the Path)
         await pg.click('#seePathWide'); await pg.wait_for_function("location.hash.startsWith('#path')")
-        await pg.click(".stop[data-stop='summarising']"); await pg.click('#pathCont')
+        await pg.click(".stop[data-stop='challenges']"); await pg.click('#pathCont')
         await pg.wait_for_function("location.hash==='#practice'")
-        check(await pg.is_visible('#main') and await pg.text_content('#qid') == '1.3', 'lesson card opens first unsolved question (1.3)')
+        check(await pg.is_visible('#main') and await pg.text_content('#qid') == 'C1', 'Challenges card opens its first unsolved question (C1)')
         await pg.click('#brandBtn'); await pg.wait_for_function("location.hash==='#home'")
         check(await pg.is_visible('#home'), 'brand click returns home')
 

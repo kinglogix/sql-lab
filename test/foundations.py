@@ -32,7 +32,7 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             # ===== A. a new user (app build): Up next is lesson 1 of Your first query =====
-            pg, errs = await newpage(b, APP + '#home', 390, 844)
+            pg, errs = await newpage(b, APP + '#home', 390, 844, js="localStorage.setItem('nwlab.level', JSON.stringify('new'));")
             await settle(pg, '#upTitle')
             check((await pg.inner_text('#upEyebrow')).lower() in ('start here', 'up next · your first query'), 'new user: eyebrow names Your first query (%s)' % await pg.inner_text('#upEyebrow'))
             check(await pg.inner_text('#upTitle') == 'Lesson 1: ' + LES['fq-01-what-is-a-table']['title'], 'new user: Up next is fq-01 (%s)' % await pg.inner_text('#upTitle'))

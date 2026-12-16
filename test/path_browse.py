@@ -51,10 +51,9 @@ async def main():
         await pg.go_back(); await pg.wait_for_selector('#pathv .hwrap')
         # practice-only stop
         await pg.goto(URL + '#path'); await pg.wait_for_selector('#pathv .hwrap')
-        await pg.click('#pathv .plist .stl[data-stop=joins], #pathv .donegrp #showDone') if False else None
         if await pg.locator('#showDone').count(): await pg.click('#showDone')
-        await pg.click('#pathv .plist .stl[data-stop=joins]'); await pg.wait_for_timeout(600)
-        check(await pg.evaluate("!document.querySelector('#pathv').hidden") and await opened(pg) == ['joins'], 'practice-only stop: opens in place')
+        await pg.click('#pathv .plist .stl[data-stop=challenges]'); await pg.wait_for_timeout(600)
+        check(await pg.evaluate("!document.querySelector('#pathv').hidden") and await opened(pg) == ['challenges'], 'practice-only stop: opens in place')
         check('Practice only for now. Lessons coming soon.' in await pg.text_content('#pathv li.open .pnote'), 'practice-only stop: says practice only for now')
         pb = (await pg.text_content('#pathContM')).strip()
         check(pb.startswith('Review practice questions (') or pb.startswith('Practice questions (') or pb.startswith('Continue practice questions ('), f'practice-only stop: primary button ({pb})')
@@ -88,7 +87,7 @@ async def main():
             pg = await page(b, 1280, 800, '#path', night)
             await pg.click('#pathv .pmap .stop[data-stop=subqueries]'); await pg.wait_for_timeout(300)
             check(await pg.evaluate("!document.querySelector('#pathv').hidden") and (await pg.text_content('.pgrid > .topic .tn')).strip() == 'Subqueries', f'desktop{" night" if night else ""}: map stop shows its card, no navigation')
-            await pg.click('#pathv .pmap .stop[data-stop=joins]'); await pg.wait_for_timeout(300)
+            await pg.click('#pathv .pmap .stop[data-stop=challenges]'); await pg.wait_for_timeout(300)
             check('Practice only for now' in await pg.text_content('.pgrid > .topic'), f'desktop{" night" if night else ""}: practice-only card')
             await pg.screenshot(path=str(OUT / f'desktop_{"night" if night else "day"}.png'))
             check(not pg.errs, f'no page errors {pg.errs}')
