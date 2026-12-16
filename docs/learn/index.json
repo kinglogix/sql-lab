@@ -527,66 +527,566 @@
    ],
    "cardCount": 15,
    "module": "ctes"
+  },
+  {
+   "id": "first-query",
+   "course": "intro",
+   "title": "Your first query",
+   "summary": "Read a table, ask for the columns you want, sort the result and keep the top few rows, then rename a column and list each value once.",
+   "minutes": 32,
+   "dataset": "northwind",
+   "exercises": "fq_exercises.json",
+   "bankLessons": {
+    "fq-01-what-is-a-table": "FQ1"
+   },
+   "lessons": [
+    "fq-01-what-is-a-table.json",
+    "fq-02-select-columns.json",
+    "fq-03-order-and-top.json",
+    "fq-04-aliases-distinct.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "fq-01-what-is-a-table",
+     "title": "Reading a table",
+     "summary": "Meet tables, rows, columns and cells, then look at a whole table with SELECT *.",
+     "minutes": 8,
+     "practice": [
+      "FQ1.1",
+      "FQ1.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "fq-02-select-columns",
+     "title": "Choosing your columns",
+     "summary": "Ask for just the columns you want, in the order you want them.",
+     "minutes": 8,
+     "practice": [
+      "FQ1.3",
+      "FQ1.4"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "fq-03-order-and-top",
+     "title": "Sorting and the top few",
+     "summary": "Sort the result, then keep only the first few rows.",
+     "minutes": 8,
+     "practice": [
+      "FQ1.5",
+      "FQ1.6",
+      "8.2",
+      "8.1"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "fq-04-aliases-distinct",
+     "title": "Renaming and listing each value once",
+     "summary": "Rename a column in the result and list each value only once.",
+     "minutes": 8,
+     "practice": [
+      "FQ1.7",
+      "FQ1.8",
+      "2.1"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    }
+   ],
+   "module": "intro"
+  },
+  {
+   "id": "filtering",
+   "course": "intermediate",
+   "title": "Filtering",
+   "summary": "Keep only the rows you want with WHERE: one test, AND and OR, IN, LIKE and ranges, and missing values.",
+   "minutes": 32,
+   "dataset": "northwind",
+   "lessons": [
+    "flt-01-where-basics.json",
+    "flt-02-and-or-in.json",
+    "flt-03-like-and-ranges.json",
+    "flt-04-null-and-not.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "flt-01-where-basics",
+     "title": "Keeping only the rows you want",
+     "summary": "Use WHERE to keep only the rows that pass one test.",
+     "minutes": 8,
+     "practice": [
+      "6.1",
+      "6.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "flt-02-and-or-in",
+     "title": "Combining tests: AND, OR and IN",
+     "summary": "Combine tests with AND and OR, shorten lists with IN, and use brackets.",
+     "minutes": 8,
+     "practice": [
+      "7.1",
+      "7.2",
+      "7.4",
+      "7.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "flt-03-like-and-ranges",
+     "title": "Patterns and ranges",
+     "summary": "Match text patterns with LIKE and number or date ranges with BETWEEN and comparisons.",
+     "minutes": 8,
+     "practice": [
+      "6.3",
+      "7.5"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "flt-04-null-and-not",
+     "title": "Missing values and flipping a test",
+     "summary": "Find missing values with IS NULL and flip a test with NOT.",
+     "minutes": 8,
+     "practice": [
+      "6.4",
+      "6.5",
+      "8.4"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "transforming",
+   "course": "intermediate",
+   "title": "Transforming",
+   "summary": "Make new columns from maths, keep NULLs from spoiling the answer, divide safely and work with dates and text.",
+   "minutes": 24,
+   "dataset": "northwind",
+   "exercises": "trn_exercises.json",
+   "bankLessons": {
+    "trn-02-nulls-in-math": "TR2",
+    "trn-03-dates-and-text": "TR3"
+   },
+   "lessons": [
+    "trn-01-calculated-columns.json",
+    "trn-02-nulls-in-math.json",
+    "trn-03-dates-and-text.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "trn-01-calculated-columns",
+     "title": "Calculated columns",
+     "summary": "Make a new column from maths on the columns you already have.",
+     "minutes": 8,
+     "practice": [
+      "4.1",
+      "4.2",
+      "4.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "trn-02-nulls-in-math",
+     "title": "NULLs in maths, and dividing safely",
+     "summary": "Keep NULLs from spoiling a calculation and avoid dividing by zero.",
+     "minutes": 8,
+     "practice": [
+      "4.4",
+      "TR2.1"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "trn-03-dates-and-text",
+     "title": "Parts of a date, gaps and text length",
+     "summary": "Pull parts out of dates, count the days between two dates and measure text.",
+     "minutes": 8,
+     "practice": [
+      "4.5",
+      "TR3.1",
+      "TR3.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    }
+   ],
+   "module": "transform"
+  },
+  {
+   "id": "summarising",
+   "course": "intermediate",
+   "title": "Summarising",
+   "summary": "Squash many rows into one number, one number per group, sort the groups, and filter before or after grouping.",
+   "minutes": 28,
+   "dataset": "northwind",
+   "lessons": [
+    "sum-01-one-number.json",
+    "sum-02-group-by.json",
+    "sum-03-groups-and-sorting.json",
+    "sum-04-where-vs-having.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "sum-01-one-number",
+     "title": "One number from many rows",
+     "summary": "Squash a whole column into a single answer with COUNT, SUM, AVG, MIN and MAX.",
+     "minutes": 7,
+     "practice": [
+      "1.1",
+      "1.2",
+      "1.3",
+      "1.4",
+      "1.5"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "sum-02-group-by",
+     "title": "One number per group",
+     "summary": "Use GROUP BY to get one row, and one answer, for each country, shipper or customer.",
+     "minutes": 7,
+     "practice": [
+      "2.2",
+      "2.3",
+      "2.4",
+      "2.5"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "sum-03-groups-and-sorting",
+     "title": "Two columns, biggest first",
+     "summary": "Group by two columns, then sort the groups by their own totals.",
+     "minutes": 7,
+     "practice": [
+      "3.1",
+      "3.2",
+      "3.3",
+      "3.4"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "sum-04-where-vs-having",
+     "title": "WHERE or HAVING?",
+     "summary": "Filter rows before they are grouped and groups after they are counted.",
+     "minutes": 7,
+     "practice": [
+      "10.1",
+      "10.2",
+      "10.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "joins",
+   "course": "joins",
+   "title": "Joins",
+   "summary": "See why data lives in several tables, join them on a key, keep unmatched rows with LEFT JOIN and avoid double counting.",
+   "minutes": 23,
+   "dataset": "northwind",
+   "exercises": "jn_exercises.json",
+   "bankLessons": {
+    "jn-01-keys-and-why": "JN1"
+   },
+   "lessons": [
+    "jn-01-keys-and-why.json",
+    "jn-02-inner-and-left.json",
+    "jn-03-join-then-count.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "jn-01-keys-and-why",
+     "title": "Keys and your first join",
+     "summary": "See why data lives in separate tables and join two of them on a key.",
+     "minutes": 7,
+     "practice": [
+      "JN1.1",
+      "JN1.2",
+      "JN1.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "jn-02-inner-and-left",
+     "title": "INNER and LEFT joins",
+     "summary": "Keep only the matches, or keep every row on the left and find the ones with no match.",
+     "minutes": 8,
+     "practice": [
+      "J4",
+      "J1",
+      "J5"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "jn-03-join-then-count",
+     "title": "Join, then count",
+     "summary": "Group after a join, and spot the fan-out that makes totals too big.",
+     "minutes": 8,
+     "practice": [
+      "J2",
+      "J3",
+      "J10"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 3,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    }
+   ],
+   "module": "joins-intro"
   }
  ],
  "path": {
   "format": "sqllab-path/1",
   "dataset": "northwind",
-  "note": "The recommended order of Path stops. kind 'practice' = existing questions only (lessons: question-bank lesson ids, or ids: exercise ids); kind 'learn' = a topic from index.json (topic: its id). course = Settings course that, when marked done, marks the stop done.",
+  "note": "The recommended order of Path stops. kind 'practice' = existing questions only (lessons: question-bank lesson ids, or ids: exercise ids); kind 'learn' = a topic from index.json (topic: its id). course = Settings course that, when marked done, marks the stop done. A stop's 'section' is one of 'sections' (the Path shows a header where the section changes).",
+  "sections": [
+   {
+    "id": "foundations",
+    "title": "Foundations"
+   },
+   {
+    "id": "intermediate",
+    "title": "Intermediate"
+   },
+   {
+    "id": "advanced",
+    "title": "Advanced"
+   }
+  ],
   "stops": [
+   {
+    "id": "first-query",
+    "title": "Your first query",
+    "kind": "learn",
+    "course": "intro",
+    "topic": "first-query",
+    "ids": [
+     "8.1",
+     "8.2",
+     "2.1"
+    ],
+    "why": "Read a table, pick columns, sort and keep the top rows.",
+    "section": "foundations"
+   },
    {
     "id": "filtering",
     "title": "Filtering",
-    "kind": "practice",
+    "kind": "learn",
     "course": "intermediate",
+    "topic": "filtering",
     "lessons": [
      "L6",
-     "L7",
-     "L8"
+     "L7"
     ],
-    "why": "WHERE with AND, OR, IN, LIKE and NULLs."
+    "ids": [
+     "8.4"
+    ],
+    "why": "WHERE with AND, OR, IN, LIKE and NULLs.",
+    "section": "foundations"
    },
    {
     "id": "transforming",
     "title": "Transforming",
-    "kind": "practice",
+    "kind": "learn",
     "course": "intermediate",
-    "lessons": [
-     "L4",
-     "L5",
-     "L9"
+    "topic": "transforming",
+    "ids": [
+     "4.1",
+     "4.2",
+     "4.3",
+     "4.4",
+     "4.5"
     ],
-    "why": "Calculated columns, CASE and safe division."
+    "why": "Calculated columns, safe division, dates and text.",
+    "section": "foundations"
    },
    {
     "id": "summarising",
     "title": "Summarising",
-    "kind": "practice",
+    "kind": "learn",
     "course": "intermediate",
+    "topic": "summarising",
     "lessons": [
      "L1",
      "L2",
-     "L3",
-     "L10"
+     "L3"
     ],
-    "why": "Aggregates, GROUP BY, HAVING and conditional counts."
+    "ids": [
+     "10.1",
+     "10.2",
+     "10.3"
+    ],
+    "why": "Aggregates, GROUP BY and HAVING.",
+    "section": "foundations"
    },
    {
     "id": "joins",
     "title": "Joins",
-    "kind": "practice",
+    "kind": "learn",
     "course": "joins",
+    "topic": "joins",
     "lessons": [
      "J"
     ],
-    "why": "Combine tables without losing or doubling rows."
+    "why": "Combine tables without losing or doubling rows.",
+    "section": "foundations"
    },
    {
     "id": "case-when",
     "title": "CASE WHEN",
     "kind": "learn",
     "course": "manip",
-    "topic": "case-when"
+    "topic": "case-when",
+    "section": "intermediate"
    },
    {
     "id": "subqueries",
@@ -596,14 +1096,16 @@
     "topic": "subqueries",
     "lessons": [
      "D"
-    ]
+    ],
+    "section": "intermediate"
    },
    {
     "id": "correlated-subqueries",
     "title": "Correlated subqueries",
     "kind": "learn",
     "course": "manip",
-    "topic": "correlated-subqueries"
+    "topic": "correlated-subqueries",
+    "section": "intermediate"
    },
    {
     "id": "ctes",
@@ -618,14 +1120,16 @@
      "J6",
      "J8",
      "J9"
-    ]
+    ],
+    "section": "intermediate"
    },
    {
     "id": "window-functions",
     "title": "Window functions",
     "kind": "learn",
     "course": "window",
-    "topic": "window-functions"
+    "topic": "window-functions",
+    "section": "intermediate"
    },
    {
     "id": "challenges",
@@ -635,7 +1139,8 @@
      "CH"
     ],
     "short": "3 mixed",
-    "why": "Mixed questions that pull the earlier stops together."
+    "why": "Mixed questions that pull the earlier stops together.",
+    "section": "advanced"
    }
   ]
  }

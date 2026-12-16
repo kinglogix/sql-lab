@@ -1,17 +1,19 @@
 {
   "format": "sqllab-path/1",
   "dataset": "northwind",
-  "note": "The recommended order of Path stops. kind 'practice' = existing questions only (lessons: question-bank lesson ids, or ids: exercise ids); kind 'learn' = a topic from index.json (topic: its id). course = Settings course that, when marked done, marks the stop done.",
+  "note": "The recommended order of Path stops. kind 'practice' = existing questions only (lessons: question-bank lesson ids, or ids: exercise ids); kind 'learn' = a topic from index.json (topic: its id). course = Settings course that, when marked done, marks the stop done. A stop's 'section' is one of 'sections' (the Path shows a header where the section changes).",
+  "sections": [{"id": "foundations", "title": "Foundations"}, {"id": "intermediate", "title": "Intermediate"}, {"id": "advanced", "title": "Advanced"}],
   "stops": [
-    {"id": "filtering",    "title": "Filtering",        "kind": "practice", "course": "intermediate", "lessons": ["L6", "L7", "L8"], "why": "WHERE with AND, OR, IN, LIKE and NULLs."},
-    {"id": "transforming", "title": "Transforming",     "kind": "practice", "course": "intermediate", "lessons": ["L4", "L5", "L9"], "why": "Calculated columns, CASE and safe division."},
-    {"id": "summarising",  "title": "Summarising",      "kind": "practice", "course": "intermediate", "lessons": ["L1", "L2", "L3", "L10"], "why": "Aggregates, GROUP BY, HAVING and conditional counts."},
-    {"id": "joins",        "title": "Joins",            "kind": "practice", "course": "joins", "lessons": ["J"], "why": "Combine tables without losing or doubling rows."},
-    {"id": "case-when",    "title": "CASE WHEN",        "kind": "learn", "course": "manip", "topic": "case-when"},
-    {"id": "subqueries",   "title": "Subqueries",       "kind": "learn", "course": "manip", "topic": "subqueries", "lessons": ["D"]},
-    {"id": "correlated-subqueries", "title": "Correlated subqueries", "kind": "learn", "course": "manip", "topic": "correlated-subqueries"},
-    {"id": "ctes",         "title": "CTEs",             "kind": "learn", "course": "manip", "topic": "ctes", "ids": ["5.1", "5.5", "9.5", "J6", "J8", "J9"]},
-    {"id": "window-functions", "title": "Window functions", "kind": "learn", "course": "window", "topic": "window-functions"},
-    {"id": "challenges",   "title": "Challenges",       "kind": "practice", "lessons": ["CH"], "short": "3 mixed", "why": "Mixed questions that pull the earlier stops together."}
+    {"id": "first-query", "title": "Your first query", "kind": "learn", "course": "intro", "topic": "first-query", "ids": ["8.1", "8.2", "2.1"], "why": "Read a table, pick columns, sort and keep the top rows.", "section": "foundations"},
+    {"id": "filtering", "title": "Filtering", "kind": "learn", "course": "intermediate", "topic": "filtering", "lessons": ["L6", "L7"], "ids": ["8.4"], "why": "WHERE with AND, OR, IN, LIKE and NULLs.", "section": "foundations"},
+    {"id": "transforming", "title": "Transforming", "kind": "learn", "course": "intermediate", "topic": "transforming", "ids": ["4.1", "4.2", "4.3", "4.4", "4.5"], "why": "Calculated columns, safe division, dates and text.", "section": "foundations"},
+    {"id": "summarising", "title": "Summarising", "kind": "learn", "course": "intermediate", "topic": "summarising", "lessons": ["L1", "L2", "L3"], "ids": ["10.1", "10.2", "10.3"], "why": "Aggregates, GROUP BY and HAVING.", "section": "foundations"},
+    {"id": "joins", "title": "Joins", "kind": "learn", "course": "joins", "topic": "joins", "lessons": ["J"], "why": "Combine tables without losing or doubling rows.", "section": "foundations"},
+    {"id": "case-when", "title": "CASE WHEN", "kind": "learn", "course": "manip", "topic": "case-when", "section": "intermediate"},
+    {"id": "subqueries", "title": "Subqueries", "kind": "learn", "course": "manip", "topic": "subqueries", "lessons": ["D"], "section": "intermediate"},
+    {"id": "correlated-subqueries", "title": "Correlated subqueries", "kind": "learn", "course": "manip", "topic": "correlated-subqueries", "section": "intermediate"},
+    {"id": "ctes", "title": "CTEs", "kind": "learn", "course": "manip", "topic": "ctes", "ids": ["5.1", "5.5", "9.5", "J6", "J8", "J9"], "section": "intermediate"},
+    {"id": "window-functions", "title": "Window functions", "kind": "learn", "course": "window", "topic": "window-functions", "section": "intermediate"},
+    {"id": "challenges", "title": "Challenges", "kind": "practice", "lessons": ["CH"], "short": "3 mixed", "why": "Mixed questions that pull the earlier stops together.", "section": "advanced"}
   ]
 }

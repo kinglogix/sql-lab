@@ -142,7 +142,7 @@
                 3.05
               ]
             ],
-            "groupBy": "ShipCountry",
+            "groupBy": false,
             "fn": "SUM",
             "valueColumn": "Freight",
             "groups": 1,

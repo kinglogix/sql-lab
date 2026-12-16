@@ -2,14 +2,14 @@
   "format": "sqllab-exercises/1",
   "dataset": "northwind",
   "module": {
-    "id": "joins",
-    "title": "Joining Data in SQL",
+    "id": "joins-intro",
+    "title": "Your first join",
     "course": "joins"
   },
   "lessons": [
     {
       "id": "JN1",
-      "module": "joins",
+      "module": "joins-intro",
       "title": "Keys and your first join",
       "notes": "**A key links a row in one table to a row in another.**\n```sql\nSELECT o.OrderID, c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID;\n```\n- The `ON` line says which columns must match.\n- `o` and `c` are nicknames (aliases) for the tables.\n- Put the nickname before any column that exists in both tables."
     }

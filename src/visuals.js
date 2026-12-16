@@ -1005,19 +1005,24 @@ V['table-anatomy'] = {
 V['select-pick'] = {
   d: { table: 'Products', columns: ['ProductID', 'ProductName', 'CategoryID', 'UnitPrice', 'UnitsInStock'],
        rows: [[1, 'Chai', 1, 18, 39], [2, 'Chang', 1, 19, 17], [3, 'Aniseed Syrup', 2, 10, 13], [10, 'Ikura', 8, 31, 31], [13, 'Konbu', 8, 6, 24], [14, 'Tofu', 7, 23.25, 35]],
-       select: ['ProductName', 'UnitPrice'], star: false, aliases: null, distinct: false, top: null },
+       select: ['ProductName', 'UnitPrice'], star: false, aliases: null, distinct: false, top: null,
+       computed: null, as: 'result', values: null, nulls: false },
   b: function (S, P, m) {
     var cols = P.columns, sel = P.star ? cols.slice() : P.select.filter(function (c) { return cols.indexOf(c) >= 0; }), al = P.aliases || {};
     var idx = sel.map(function (c) { return cols.indexOf(c); }), top = P.top != null ? P.top | 0 : null;
+    // computed: a new column worked out per row. `values` holds the real result for each row (null = NULL), so nothing is evaluated here.
+    var cmp2 = P.computed ? String(P.computed) : null, nm = P.as || 'result', vals = P.values || [];
     var sql = 'SELECT ' + (P.distinct ? 'DISTINCT ' : '') + (top != null ? 'TOP ' + top + ' ' : '') +
-      (P.star ? '*' : sel.map(function (c) { return al[c] ? c + ' AS ' + al[c] : c; }).join(', ')) + ' FROM ' + P.table;
+      (P.star ? '*' : sel.map(function (c) { return al[c] ? c + ' AS ' + al[c] : c; }).join(', ')) + (cmp2 ? (P.star || sel.length ? ', ' : '') + cmp2 + ' AS ' + nm : '') + ' FROM ' + P.table;
     code(S, sql);
     var w = E('div', 'sqv-sp', null, S);
     var A = E('div', 'sqv-sa', null, w); E('div', 'sqv-lbl', P.table + ' (' + P.rows.length + ' rows, ' + cols.length + ' columns)', A);
     var src = tbl(A, cols, P.rows);
     E('div', 'sqv-arr sqv-sarr', null, w).innerHTML = ARROW;
     var B = E('div', 'sqv-sb2', null, w), nrow = E('div', 'sqv-lbl', 'result', B);
-    var res = tbl(B, sel, P.rows.map(function (r) { return idx.map(function (i) { return r[i]; }); }));
+    var res = tbl(B, cmp2 ? sel.concat([nm]) : sel, P.rows.map(function (r, ri) { var o = idx.map(function (i) { return r[i]; }); if (cmp2) o.push(vals[ri] == null ? null : vals[ri]); return o; }));
+    var nx = sel.length;
+    if (cmp2) { res.hd[nx].classList.add('sqv-off'); res.rows.forEach(function (r) { r.c[nx].classList.add('sqv-off'); }); }
     res.rows.forEach(function (r) { r.el.classList.add('sqv-off'); });
     res.hd.forEach(function (h) { h.classList.add('sqv-off'); });
     var seen = {}, dups = [], keep = [];
@@ -1041,6 +1046,7 @@ V['select-pick'] = {
         res.rows.forEach(function (r, i) {
           r.el.classList.remove('sqv-off');
           r.c.forEach(function (c, j) {
+            if (j >= nx) return;
             var s = src.rows[i].c[idx[j]].getBoundingClientRect(), d = c.getBoundingClientRect();
             m.from(c, { transform: 'translate(' + (s.left - d.left) + 'px,' + (s.top - d.top) + 'px)', opacity: 0.2 }, 650, i * 60);
           });
@@ -1059,6 +1065,18 @@ V['select-pick'] = {
       });
       return 520;
     }]);
+    if (cmp2) {
+      var nn = vals.filter(function (v, i) { return i < P.rows.length && v == null; }).length;
+      ph.push(['A new column, ' + nm + ', is worked out for every row: ' + cmp2 + (P.nulls && nn ? '. ' + nn + (nn === 1 ? ' row has' : ' rows have') + ' no result, so it shows NULL' : '') + '. The table itself is unchanged', function () {
+        res.hd[nx].classList.remove('sqv-off'); res.hd[nx].classList.add('sqv-hc'); res.hd[nx].style.setProperty('--c', PC[2]);
+        m.from(res.hd[nx], { transform: 'translateY(-6px)', opacity: 0.2 }, 450);
+        res.rows.forEach(function (r, i) {
+          var c = r.c[nx]; c.classList.remove('sqv-off'); c.classList.add('sqv-hc'); c.style.setProperty('--c', PC[2]);
+          m.from(c, { transform: 'translateY(-6px)', opacity: 0 }, 420, 120 + i * 90);
+        });
+        return 600 + res.rows.length * 90;
+      }]);
+    }
     if (P.distinct) ph.push([dups.length ? 'DISTINCT folds repeated rows into one: ' + dups.length + (dups.length === 1 ? ' repeat is' : ' repeats are') + ' removed' : 'DISTINCT removes repeated rows. These ones are already different, so nothing goes', function () {
       dups.forEach(function (r) { r.c.forEach(function (c) { c.style.setProperty('--c', PC[4]); }); });
       return dups.length ? fold(m, dups.map(function (r) { return r.el; }), 0, 120) : 300;
@@ -1186,25 +1204,27 @@ V['group-collapse'] = {
        rows: [['Aniseed Syrup', 2, 10], ['Ikura', 8, 31], ['Queso Cabrales', 4, 21], ['Konbu', 8, 6], ['Tofu', 7, 23.25], ['Longlife Tofu', 7, 10]],
        groupBy: 'CategoryID', fn: 'AVG', valueColumn: 'UnitPrice', having: null, decimals: 2 },
   b: function (S, P, m) {
-    var cols = P.columns, gi = ci(cols, P.groupBy, 1), vi = ci(cols, P.valueColumn, -1), fn = String(P.fn || 'COUNT').toUpperCase(), H = P.having;
+    // No grouping at all (groups:1, or groupBy false / ""): the whole table is one group and gives one result row.
+    var none = P.groups === 1 || P.groupBy === false || P.groupBy === '';
+    var cols = P.columns, gi = none ? -1 : ci(cols, P.groupBy, 1), vi = ci(cols, P.valueColumn, -1), fn = String(P.fn || 'COUNT').toUpperCase(), H = none ? null : P.having;
     var call = function (f, c) { return f + '(' + (f === 'COUNT' && (!c || c === '*') ? '*' : c) + ')'; };
-    var label = call(fn, P.valueColumn), R = P.rows.map(function (r, i) { return { r: r, i: i, k: r[gi], v: vi >= 0 ? N(r[vi]) : 1 }; });
+    var label = call(fn, P.valueColumn), R = P.rows.map(function (r, i) { return { r: r, i: i, k: none ? 'all' : r[gi], v: vi >= 0 ? N(r[vi]) : 1 }; });
     var keys = [], G = {}; R.forEach(function (o) { if (!G[o.k]) { G[o.k] = []; keys.push(o.k); } G[o.k].push(o); });
     var val = function (f, k) { return agg(f, G[k].map(function (o) { return o.v; })); };
     var hf = H && String(H.fn || 'COUNT').toUpperCase(), hcol = H && (H.column || (hf === 'COUNT' ? '*' : P.valueColumn));
     var hv = function (k) { return val(hf, k); }, hok = function (k) { return !H || cmp(hv(k), H.op || '>', H.value); };
-    code(S, 'SELECT ' + P.groupBy + ', ' + label + ' FROM ' + P.table + ' GROUP BY ' + P.groupBy + (H ? ' HAVING ' + call(hf, hcol) + ' ' + (H.op || '>') + ' ' + H.value : ''));
+    code(S, 'SELECT ' + (none ? '' : P.groupBy + ', ') + label + ' FROM ' + P.table + (none ? '' : ' GROUP BY ' + P.groupBy) + (H ? ' HAVING ' + call(hf, hcol) + ' ' + (H.op || '>') + ' ' + H.value : ''));
     var T = tbl(S, cols, P.rows), gbx = E('div', 'sqv-gbs', null, S), boxes = {};
     var col = function (k) { return PC[keys.indexOf(k) % PC.length]; };
     T.rows.forEach(function (r, i) { r.el.style.setProperty('--c', col(R[i].k)); });
-    keys.forEach(function (k) { var bx = partBox(gbx, { label: P.groupBy }, { k: k }, keys.indexOf(k), false, 1); bx.classList.add('sqv-gbx'); boxes[k] = bx; });
+    keys.forEach(function (k) { var bx = partBox(gbx, { label: none ? 'All' : P.groupBy }, { k: none ? 'rows' : k }, keys.indexOf(k), false, 1); bx.classList.add('sqv-gbx'); boxes[k] = bx; });
     var fmtv = function (v) { return fmt(v, fn === 'COUNT' ? 0 : P.decimals); };
     var ph = [
-      ['GROUP BY ' + P.groupBy + ': rows with the same ' + P.groupBy + ' share a colour, and the number says which group', function () {
-        T.rows.forEach(function (r, i) { r.el.classList.add('sqv-hr'); r.c[gi].classList.add('sqv-gk'); m.from(r.el, { opacity: 0.45 }, 420, i * 90); });
+      [none ? 'There is no GROUP BY, so all ' + R.length + ' rows count as one group and share one colour' : 'GROUP BY ' + P.groupBy + ': rows with the same ' + P.groupBy + ' share a colour, and the number says which group', function () {
+        T.rows.forEach(function (r, i) { r.el.classList.add('sqv-hr'); if (gi >= 0) r.c[gi].classList.add('sqv-gk'); m.from(r.el, { opacity: 0.45 }, 420, i * 90); });
         return 500 + R.length * 90;
       }],
-      ['Each colour gathers into its own box: ' + keys.length + ' groups', function () {
+      [none ? 'The rows gather into one box: 1 group' : 'Each colour gathers into its own box: ' + keys.length + (keys.length === 1 ? ' group' : ' groups'), function () {
         var els = T.rows.map(function (r) { return r.el; });
         m.flip(els, function () {
           keys.forEach(function (k) { boxes[k].classList.remove('sqv-off'); G[k].forEach(function (o) { boxes[k].appendChild(T.rows[o.i].el); }); });
@@ -1213,7 +1233,7 @@ V['group-collapse'] = {
         keys.forEach(function (k, i) { m.from(boxes[k], { opacity: 0.2 }, 450, 200 + i * 60); });
         return 800 + R.length * 60;
       }],
-      [fn + ' folds each group into a single row: ' + R.length + ' rows become ' + keys.length, function () {
+      [fn + (none ? ' folds the whole table into a single row: ' : ' folds each group into a single row: ') + R.length + (R.length === 1 ? ' row becomes ' : ' rows become ') + keys.length, function () {
         var d = 0;
         keys.forEach(function (k, gi2) {
           var rs = G[k].map(function (o) { return T.rows[o.i].el; }), bx = boxes[k];
@@ -1236,7 +1256,7 @@ V['group-collapse'] = {
         return 1000 + keys.length * 120;
       }]);
     }
-    return { s: 'Start: ' + R.length + ' rows, ' + keys.length + ' different ' + P.groupBy + ' values mixed together', ph: ph };
+    return { s: none ? 'Start: ' + R.length + ' rows, no GROUP BY' : 'Start: ' + R.length + ' rows, ' + keys.length + ' different ' + P.groupBy + ' values mixed together', ph: ph };
   }
 };
 
