@@ -477,6 +477,39 @@ body.kbsnap .runset{display:none!important}
 :root.lofi .keybar{border-top:none}
 :root.lofi .keybar::before{content:"";position:absolute;left:0;right:0;top:0;height:2.4px;background:var(--ink);opacity:.55;filter:url(#lofi-wob)}
 
+
+/* ---------- the one-thumb key bar (opt-in: Settings, Editor, "Try the new key bar") ---------- */
+.keybar.kb2{gap:4px;padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+.keybar.kb2 .kk,.keybar.kb2 .kk.sym,.keybar.kb2 .kk.pad,.keybar.kb2 .kk.chip{min-width:0;height:46px}
+.kb2 .kk{min-width:0;height:46px;padding:0;border-radius:10px;border-color:color-mix(in srgb,var(--ink) 45%,var(--line));display:flex;align-items:center;justify-content:center;direction:ltr;white-space:nowrap;touch-action:none}
+.kb2 .kb2shelf{display:flex;gap:4px;align-items:center;min-width:0}
+.kb2 .kb2shelf .shelfkey{flex:none;width:clamp(72px,21vw,88px);font:600 13.5px/1 var(--sans);color:var(--fg);background:var(--panel2)}
+.kb2 .kb2scroll{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;-webkit-user-select:none;user-select:none}
+.kb2 .kb2scroll::-webkit-scrollbar{display:none}
+.keybar.kb2 .kb2scroll .kk{flex:none;min-width:46px;padding:0 10px;touch-action:pan-x}
+.kb2 .kb2scroll .kk.chip{padding:0 11px;font:500 14px/1 var(--mono);color:var(--fg);background:var(--card);border-style:dashed}
+.kb2 .kb2scroll .kk.chip i{font-style:normal;font-size:.78em;opacity:.55;margin-right:1px}
+.kb2 .kb2scroll .kk.chip.idle{border-style:dashed}
+.kb2 .kb2scroll .kk.sym{font-size:17px}
+.kb2 .kb2scroll .kbsug-empty{align-self:center;padding-left:6px}
+.kb2 .kb2rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.kb2 .kb2rail .kk{font:600 clamp(10.5px,3vw,13px)/1 var(--mono);color:var(--kw);letter-spacing:0;overflow:hidden}
+.kb2 .kb2thumb{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1.9fr);gap:4px}
+.kb2 .kb2thumb .kk.sym{font-size:20px}
+.kb2 .kb2thumb .kk.pad{background:var(--card);font-size:15px;color:var(--muted)}
+.keybar.kb2 .kk.run{display:flex;margin:0;font:600 17px/1 var(--sans);gap:4px;border-color:var(--ink)}
+.kb2.lefty .kb2thumb{direction:rtl}
+.kb2.lefty .kb2shelf{flex-direction:row-reverse}
+.kb2 .kk.on{transform:none;background:var(--hover);border-color:var(--focus)}
+.keybar.kb2 .kk.run.on{background:var(--sky);filter:brightness(.92)}
+.kb2 .kk:focus-visible,.kbvar .kk:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.kbvar{position:fixed;z-index:92;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100vw - 16px);padding:6px;border-radius:14px;background:var(--card);border:2.4px solid var(--ink);box-shadow:0 8px 18px -6px var(--shadow),0 2px 0 var(--shadow);animation:kbvarin .14s ease-out}
+.kbvar .kk{flex:none;min-width:46px;height:46px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--fg);font:600 14px/1 var(--mono);cursor:pointer;touch-action:none}
+.kbvar .kk.word{color:var(--kw)} .kbvar .kk.sym{font-size:18px}
+.kbvar .kk.hot{background:var(--sky);color:var(--onprimary);border-color:var(--ink)}
+@keyframes kbvarin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.kbvar{animation:none}}
+
 @media (max-width:760px){ body.typing .runset{bottom:var(--kbd,0px)} }
 @media (pointer:coarse){ :root #roomStrip #roomChalk{display:none!important} }
 /* phones get Format in the key bar; keep the strip's room for Sky */
@@ -1769,6 +1802,9 @@ function openSettings(){
     segOf('Suggestions', 'edHelp', 'names', [['strict','Strict'],['names','Names only'],['full','Full']]));
   eg.append(el('span',{class:'lbl'}, 'SQL key bar', el('small',{text:'A row of SQL keys and a cursor pad above the phone keyboard. Auto shows it on touch screens.'})),
     segOf('SQL key bar', 'keyBar', 'auto', [['auto','Auto'],['on','On'],['off','Off']], () => edkit && edkit.refresh()));
+  eg.append(el('span',{class:'lbl'}, 'Try the new key bar', el('small',{text:'A three-row bar made for one thumb: names, clause keys (hold for variants) and Run all in reach, nothing sideways to scroll.'})), sw('setKb2', 'Try the new key bar', store.get('kb2', false) === true, v => { store.set('kb2', v); edkit && edkit.refresh(); }));
+  eg.append(el('span',{class:'lbl'}, 'Thumb side', el('small',{text:'For the new key bar: Run and the cursor pad sit by this thumb.'})),
+    segOf('Thumb side', 'kb2hand', 'R', [['R','Right'],['L','Left']], () => edkit && edkit.refresh()));
   eg.append(el('span',{class:'lbl'}, 'Typing helpers', el('small',{text:'Closes brackets and quotes for you and capitalizes keywords as you type.'})), sw('setTypeHelp', 'Typing helpers', store.get('typeHelp', true) !== false, v => store.set('typeHelp', v)));
   eg.append(el('span',{class:'lbl'}, 'Outline bracket groups', el('small',{text:'Put the cursor next to a bracket (or on a CTE name) to see that part of the query outlined.'})), sw('setScope', 'Outline bracket groups', store.get('scopeOutline', true) !== false, v => { store.set('scopeOutline', v); edkit && edkit.refresh(); }));
   ed.append(eg);
@@ -2064,9 +2100,9 @@ function setupEditor(){
         'Tab': ed => { if (ed.somethingSelected()) ed.indentSelection('add'); else ed.replaceSelection('    '); },
         'Shift-Tab': ed => ed.indentSelection('subtract')
       }});
-    if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), onFormat: () => formatSQL(), suggest: ed => sqlHint(ed) || idleNames(ed), suggestOn: () => edHelp() !== 'strict', inline: () => true, card: () => document.querySelector('.editor-wrap'), onRun: () => runSQL(), onLayout: () => fitEditor(), onRunPart: text => runSQL({part: text}) });
+    if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), keyBar2: () => store.get('kb2', false) === true, kb2Hand: () => store.get('kb2hand', 'R'), onFormat: () => formatSQL(), suggest: ed => sqlHint(ed) || idleNames(ed), suggestOn: () => edHelp() !== 'strict', inline: () => true, card: () => document.querySelector('.editor-wrap'), onRun: () => runSQL(), onLayout: () => fitEditor(), onRunPart: text => runSQL({part: text}) });
     cm.on('cursorActivity', () => { const rb = $('#runBtn'); if (rb) { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; if (rb.textContent !== t) rb.textContent = t; } });
-    if (edkit) { cm.getWrapperElement().after(edkit.bar); edkit.refresh(); } // docked under the code (flick up into it); the editor shortens while typing so the bar stays above the keyboard
+    if (edkit) { cm.getWrapperElement().after(edkit.bar); edkit.bar.after(edkit.bar2); edkit.refresh(); } // docked under the code (flick up into it); the editor shortens while typing so the bar stays above the keyboard
     cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (edkit && edkit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
     cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) { document.body.classList.add('typing'); fitEditor(); } if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(editorToTop, 60); } });
