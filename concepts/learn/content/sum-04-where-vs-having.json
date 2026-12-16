@@ -185,9 +185,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: filters on dimensions and on measures",
-          "md": "A filter on a dimension (like Ship Country) happens early, before the numbers are worked out. That is WHERE. A filter on a measure (like Count of Orders > 50) tests the finished numbers. That is HAVING."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: filters on dimensions and on measures",
+              "md": "A filter on a dimension (like Ship Country) happens early, before the numbers are worked out. That is WHERE. A filter on a measure (like Count of Orders > 50) tests the finished numbers. That is HAVING."
+            },
+            "excel": {
+              "title": "Excel: filter before or after",
+              "md": "In a PivotTable, a filter on Ship Country happens early, before the numbers are worked out. That's WHERE. A Value Filter on Count of Orders > 50 tests the finished numbers. That's HAVING."
+            },
+            "powerbi": {
+              "title": "Power BI: filters on fields and measures",
+              "md": "A filter on a field like Ship Country happens early, before the numbers are worked out. That's WHERE. A filter on a measure like Count of Orders > 50 tests the finished numbers. That's HAVING."
+            },
+            "pandas": {
+              "title": "pandas: filter before or after groupby",
+              "md": "Filtering `df` before `groupby` is WHERE. Filtering the result afterward, like `counts[counts > 50]`, tests the finished numbers. That's HAVING."
+            },
+            "r": {
+              "title": "R (dplyr): filter before or after",
+              "md": "A `filter()` before `group_by()` is WHERE. A `filter(n > 50)` after `summarise()` tests the finished numbers. That's HAVING."
+            }
+          }
         }
       ]
     },

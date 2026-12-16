@@ -176,9 +176,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: FIXED with, or without, a dimension",
-          "md": "The first kind is `{ FIXED : AVG([Unit Price]) }`, one number on every mark. The correlated kind is `{ FIXED [Category] : COUNT([Product]) }`, one value per category. The SQL version can use any WHERE in the inner query, such as active products only."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: FIXED with, or without, a dimension",
+              "md": "The first kind is `{ FIXED : AVG([Unit Price]) }`, one number on every mark. The correlated kind is `{ FIXED [Category] : COUNT([Product]) }`, one value per category. The SQL version can use any WHERE in the inner query, such as active products only."
+            },
+            "excel": {
+              "title": "Excel: one cell, or COUNTIFS",
+              "md": "The first kind is `=AVERAGE(C:C)`: one number on every row. The correlated kind is `=COUNTIFS(B:B, B2)`: one value per category. SQL can use any WHERE in the inner query, such as active products only."
+            },
+            "powerbi": {
+              "title": "Power BI: ALL, or ALLEXCEPT",
+              "md": "The first kind is `CALCULATE(AVERAGE(Products[UnitPrice]), ALL(Products))`: one number on every row. The correlated kind is `CALCULATE(COUNTROWS(Products), ALLEXCEPT(Products, Products[Category]))`: one value per category."
+            },
+            "pandas": {
+              "title": "pandas: mean, or transform",
+              "md": "The first kind is `df[\"UnitPrice\"].mean()`: one number. The correlated kind is `df.groupby(\"Category\")[\"ProductID\"].transform(\"count\")`: one value per category, on every row."
+            }
+          }
         }
       ],
       "concepts": [

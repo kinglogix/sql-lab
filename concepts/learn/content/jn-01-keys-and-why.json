@@ -167,9 +167,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: the relationship line",
-          "md": "On the Data Source tab you drag a second table next to the first and Tableau draws a line, with something like `Customer ID = Customer ID` underneath. That line is the join and the text below it is the `ON`. In SQL you type both yourself."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: the relationship line",
+              "md": "On the Data Source tab you drag a second table next to the first and Tableau draws a line, with something like `Customer ID = Customer ID` underneath. That line is the join and the text below it is the `ON`. In SQL you type both yourself."
+            },
+            "excel": {
+              "title": "Excel: a lookup key",
+              "md": "`=XLOOKUP(A2, Customers[CustomerID], Customers[CompanyName])` finds the matching row by key. The matching columns are the `ON`. In SQL you type both sides yourself."
+            },
+            "powerbi": {
+              "title": "Power BI: a relationship",
+              "md": "In Model view you drag `CustomerID` from one table to the other and Power BI draws a line. That line is the join. In SQL you write the `ON` yourself."
+            },
+            "pandas": {
+              "title": "pandas: merge on a key",
+              "md": "`orders.merge(customers, on=\"CustomerID\")` is the join, and `on=` is the `ON`. When the two columns have different names, use `left_on=` and `right_on=`."
+            }
+          }
         }
       ]
     },

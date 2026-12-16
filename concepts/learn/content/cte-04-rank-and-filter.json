@@ -236,9 +236,21 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: a Top N filter within a group",
-          "md": "This is a Top 2 filter on Order ID by SUM(Quantity), computed within each Ship Country. Tableau picks a winner when quantities tie. In SQL you choose the tie-break yourself, here `OrderID`."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: a Top N filter within a group",
+              "md": "This is a Top 2 filter on Order ID by SUM(Quantity), computed within each Ship Country. Tableau picks a winner when quantities tie. In SQL you choose the tie-break yourself, here `OrderID`."
+            },
+            "pandas": {
+              "title": "pandas: sort, then head per group",
+              "md": "`df.sort_values([\"Quantity\", \"OrderID\"], ascending=[False, True]).groupby(\"ShipCountry\").head(2)` keeps the top 2 per country. The second sort key is your tie-break, here `OrderID`."
+            },
+            "r": {
+              "title": "R (dplyr): arrange, then slice per group",
+              "md": "`df %>% arrange(desc(Quantity), OrderID) %>% group_by(ShipCountry) %>% slice_head(n = 2)` keeps the top 2 per country, with `OrderID` as the tie-break."
+            }
+          }
         }
       ]
     },

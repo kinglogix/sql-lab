@@ -150,9 +150,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: the dimension on the view",
-          "md": "You already do this in Tableau. Drag `Ship Country` onto Rows and `Count of Orders` onto the view: Tableau groups by the country and counts inside each one. The field you drop on the view *is* the GROUP BY."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: the dimension on the view",
+              "md": "You already do this in Tableau. Drag `Ship Country` onto Rows and `Count of Orders` onto the view: Tableau groups by the country and counts inside each one. The field you drop on the view *is* the GROUP BY."
+            },
+            "excel": {
+              "title": "Excel: PivotTable rows",
+              "md": "You already do this in a PivotTable. Drag Ship Country to Rows and Order ID to Values as Count: Excel groups by country and counts inside each. The field in Rows *is* the GROUP BY."
+            },
+            "powerbi": {
+              "title": "Power BI: the axis field",
+              "md": "You already do this in a visual. Put Ship Country on the axis and Count of Order ID on the value: Power BI groups by country and counts inside each. The axis field *is* the GROUP BY."
+            },
+            "pandas": {
+              "title": "pandas: groupby",
+              "md": "`df.groupby(\"ShipCountry\")[\"OrderID\"].count()` groups by country and counts inside each one. The column in `groupby` *is* the GROUP BY."
+            },
+            "r": {
+              "title": "R (dplyr): group_by and summarise",
+              "md": "`df %>% group_by(ShipCountry) %>% summarise(orders = n())` groups by country and counts inside each. The column in `group_by` *is* the GROUP BY."
+            }
+          }
         }
       ]
     },

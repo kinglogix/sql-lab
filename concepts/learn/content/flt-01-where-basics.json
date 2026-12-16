@@ -137,9 +137,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: the Filters shelf",
-          "md": "`WHERE` is a Filters shelf you write by hand. `ShipCountry = 'Germany'` is a filter on ShipCountry with Germany ticked, and `Freight > 100` is a filter on a measure."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: the Filters shelf",
+              "md": "`WHERE` is a Filters shelf you write by hand. `ShipCountry = 'Germany'` is a filter on ShipCountry with Germany ticked, and `Freight > 100` is a filter on a measure."
+            },
+            "excel": {
+              "title": "Excel: AutoFilter",
+              "md": "`WHERE` is the Data > Filter dropdown you write by hand. `ShipCountry = 'Germany'` is the dropdown with Germany ticked, and `Freight > 100` is Number Filters > Greater Than."
+            },
+            "powerbi": {
+              "title": "Power BI: the Filters pane",
+              "md": "`WHERE` is a filter in the Filters pane, written by hand. `ShipCountry = 'Germany'` is a filter on Ship Country with Germany ticked, and `Freight > 100` is a number filter."
+            },
+            "pandas": {
+              "title": "pandas: boolean filtering",
+              "md": "`df[df[\"ShipCountry\"] == \"Germany\"]` and `df[df[\"Freight\"] > 100]` are the two examples. The inside part gives True or False for each row, and `df[...]` keeps the True ones."
+            }
+          }
         }
       ]
     },

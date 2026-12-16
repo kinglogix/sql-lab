@@ -135,9 +135,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: the Null checkbox",
-          "md": "A Tableau filter list has a Null item you can tick, and Special options such as Non-null values. `IS NULL` and `IS NOT NULL` are those two choices, written as SQL."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: the Null checkbox",
+              "md": "A Tableau filter list has a Null item you can tick, and Special options such as Non-null values. `IS NULL` and `IS NOT NULL` are those two choices, written as SQL."
+            },
+            "excel": {
+              "title": "Excel: the (Blanks) checkbox",
+              "md": "AutoFilter's list has a (Blanks) item. Tick only that for `IS NULL`, and untick it for `IS NOT NULL`."
+            },
+            "powerbi": {
+              "title": "Power BI: the (Blank) item",
+              "md": "A Filters pane list shows (Blank) as a value you can tick. Ticking it is `IS NULL`. Filtering it out is `IS NOT NULL`."
+            },
+            "pandas": {
+              "title": "pandas: isna and notna",
+              "md": "`df[df[\"Fax\"].isna()]` is `Fax IS NULL`, and `df[df[\"Fax\"].notna()]` is `IS NOT NULL`. A plain `== None` finds nothing, as with SQL's `= NULL`."
+            }
+          }
         }
       ]
     },

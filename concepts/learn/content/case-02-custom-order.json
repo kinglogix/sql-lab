@@ -181,9 +181,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: CASE and manual sort",
-          "md": "Tableau's `CASE [Ship Via] WHEN 1 THEN 'Speedy' ...` is this simple CASE, almost word for word. For the order, you'd drag members in a manual sort or sort by a calculated field. SQL has no saved manual sort, so the priority goes into `ORDER BY` as a CASE."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: CASE and manual sort",
+              "md": "Tableau's `CASE [Ship Via] WHEN 1 THEN 'Speedy' ...` is this simple CASE, almost word for word. For the order, you'd drag members in a manual sort or sort by a calculated field. SQL has no saved manual sort, so the priority goes into `ORDER BY` as a CASE."
+            },
+            "excel": {
+              "title": "Excel: Custom List sort",
+              "md": "In Excel you'd use Sort > Custom List and type the order you want. SQL has no saved custom order, so the priority goes into `ORDER BY` as a CASE that turns each name into a number."
+            },
+            "powerbi": {
+              "title": "Power BI: Sort by column",
+              "md": "In Power BI you add a helper column with the rank numbers, then set the text column to Sort by column. That helper column is what this CASE builds, right inside the query."
+            },
+            "pandas": {
+              "title": "pandas: an ordered Categorical",
+              "md": "`pd.Categorical(df[\"Shipper\"], categories=[\"Speedy\", \"United\", \"Federal\"], ordered=True)` gives the column your own order, and `sort_values` follows it. In SQL, the CASE in `ORDER BY` plays that part."
+            }
+          }
         }
       ]
     },

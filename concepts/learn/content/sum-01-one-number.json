@@ -156,9 +156,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: the measure menu",
-          "md": "Dropping `Freight` on the view as **Sum** is this same idea. Sum, Average, Count, Minimum and Maximum are the five aggregates above. The difference: Tableau shows you one number per mark on the view, while a plain SQL aggregate squashes the *whole* table into one row. (Next lesson adds the marks back, with GROUP BY.)"
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: the measure menu",
+              "md": "Dropping `Freight` on the view as **Sum** is this same idea. Sum, Average, Count, Minimum and Maximum are the five aggregates above. The difference: Tableau shows you one number per mark on the view, while a plain SQL aggregate squashes the *whole* table into one row. (Next lesson adds the marks back, with GROUP BY.)"
+            },
+            "excel": {
+              "title": "Excel: SUM, AVERAGE, COUNT",
+              "md": "`=SUM(D:D)`, `=AVERAGE(D:D)`, `=COUNT(D:D)`, `=MIN(D:D)` and `=MAX(D:D)` are the five aggregates above. Each one squashes the whole column into one cell, just like a plain SQL aggregate."
+            },
+            "powerbi": {
+              "title": "Power BI: the field dropdown",
+              "md": "On a card visual, the dropdown on a field gives Sum, Average, Count, Minimum and Maximum: the five aggregates above. A plain SQL aggregate squashes the whole table to one row, just like a card."
+            },
+            "pandas": {
+              "title": "pandas: Series methods",
+              "md": "`df[\"Freight\"].sum()`, `.mean()`, `.count()`, `.min()` and `.max()` are the five aggregates above. Each one squashes the whole column into one number, like a plain SQL aggregate."
+            }
+          }
         }
       ]
     },

@@ -169,9 +169,29 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: left join",
-          "md": "This is the left join option in the Data Source tab: the left circle is filled and the right is just the overlap. Rows with no match show Null, like the gaps you see in a blended view."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: left join",
+              "md": "This is the left join option in the Data Source tab: the left circle is filled and the right is just the overlap. Rows with no match show Null, like the gaps you see in a blended view."
+            },
+            "excel": {
+              "title": "Excel: Merge with a Left Outer join",
+              "md": "In Power Query, Merge Queries has a join kind. Left Outer keeps every row from the first table, and the unmatched ones show null, like this."
+            },
+            "sheets": {
+              "title": "Sheets: XLOOKUP",
+              "md": "Sheets has no Power Query merge. `=XLOOKUP(A2, Orders!B:B, Orders!A:A)` keeps every row from the left and shows #N/A when there's no match, which is a left join for one match per row."
+            },
+            "powerbi": {
+              "title": "Power BI: Merge Queries",
+              "md": "In Power Query, Merge Queries has a join kind. Left Outer keeps every row from the first table, and the unmatched ones show null, like this."
+            },
+            "pandas": {
+              "title": "pandas: merge with how",
+              "md": "`customers.merge(orders, on=\"CustomerID\", how=\"left\")` keeps every customer, and the unmatched ones get NaN. The default, `how=\"inner\"`, keeps only the matches."
+            }
+          }
         }
       ]
     },

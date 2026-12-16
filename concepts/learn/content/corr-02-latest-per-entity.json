@@ -171,9 +171,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: a FIXED LOD for the latest date",
-          "md": "`[Order Date] = {FIXED [Customer ID] : MAX([Order Date])}` as a filter keeps every order on each customer's latest day, ties included, just like this query. To get exactly one row per customer you need a tiebreaker, as in the second example below."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: a FIXED LOD for the latest date",
+              "md": "`[Order Date] = {FIXED [Customer ID] : MAX([Order Date])}` as a filter keeps every order on each customer's latest day, ties included, just like this query. To get exactly one row per customer you need a tiebreaker, as in the second example below."
+            },
+            "excel": {
+              "title": "Excel: MAXIFS",
+              "md": "`=MAXIFS(C:C, A:A, A2)` finds each customer's latest date on every row. Keep the rows where the order date equals it and ties stay in, just like this query."
+            },
+            "powerbi": {
+              "title": "Power BI: CALCULATE with ALLEXCEPT",
+              "md": "`CALCULATE(MAX(Orders[OrderDate]), ALLEXCEPT(Orders, Orders[CustomerID]))` is each customer's latest date. Compare it with the row's own date to keep the latest orders, ties included."
+            },
+            "pandas": {
+              "title": "pandas: transform(\"max\")",
+              "md": "`df[df[\"OrderDate\"] == df.groupby(\"CustomerID\")[\"OrderDate\"].transform(\"max\")]` keeps every order on each customer's latest day, ties included. That matches this query."
+            }
+          }
         }
       ]
     },

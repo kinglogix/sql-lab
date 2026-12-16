@@ -235,9 +235,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: calculations that build on each other",
-          "md": "A chain of CTEs works like Tableau calculated fields that build on one another. The first step is a filter, much like a context filter. The second is like a `{FIXED [Ship Country] : COUNT([Order ID])}` over those rows. The last filters on that result. In SQL each stage has a name, so you can look at it on its own."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: calculations that build on each other",
+              "md": "A chain of CTEs works like Tableau calculated fields that build on one another. The first step is a filter, much like a context filter. The second is like a `{FIXED [Ship Country] : COUNT([Order ID])}` over those rows. The last filters on that result. In SQL each stage has a name, so you can look at it on its own."
+            },
+            "excel": {
+              "title": "Excel: helper columns that build on each other",
+              "md": "A chain of CTEs works like helper columns where each one uses the column before it. The first step is a filter. The second counts per country. The last filters on that count. In SQL each stage has a name you can look at on its own."
+            },
+            "powerbi": {
+              "title": "Power BI: measures that use measures",
+              "md": "A chain of CTEs works like DAX measures that build on each other: `Order Count = COUNTROWS(Orders)` feeds the next measure, which feeds the one after. In SQL each stage has a name, so you can look at it on its own."
+            },
+            "pandas": {
+              "title": "pandas: method chaining",
+              "md": "`df.query(\"Freight > 20\").groupby(\"ShipCountry\").size()` is a chain where each step works on the result of the one before. A chain of CTEs is the SQL version, with a name on every step."
+            }
+          }
         }
       ]
     },

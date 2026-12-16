@@ -160,9 +160,25 @@
         },
         {
           "type": "callout",
-          "variant": "tableau",
-          "title": "Tableau: ZN and IFNULL",
-          "md": "Tableau's `ZN([x])` and `IFNULL([x], 0)` do what `ISNULL(x, 0)` does here. `NULLIF` has no Tableau twin. In a calculated field you would write an IF to avoid the zero."
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: ZN and IFNULL",
+              "md": "Tableau's `ZN([x])` and `IFNULL([x], 0)` do what `ISNULL(x, 0)` does here. `NULLIF` has no Tableau twin. In a calculated field you would write an IF to avoid the zero."
+            },
+            "excel": {
+              "title": "Excel: blanks count as zero",
+              "md": "Careful, Excel is gentler than SQL: a blank cell counts as 0 in `=A2+B2`, but in SQL a NULL makes the whole answer NULL. To avoid dividing by zero, something like `=IF(B2=0, \"\", A2/B2)` does the job of `NULLIF`."
+            },
+            "powerbi": {
+              "title": "Power BI: COALESCE and DIVIDE",
+              "md": "`COALESCE([x], 0)` does what `ISNULL(x, 0)` does here. `DIVIDE([a], [b])` returns blank when `[b]` is zero, which is what `NULLIF` is for."
+            },
+            "pandas": {
+              "title": "pandas: fillna and replace",
+              "md": "A missing value (NaN) makes the answer NaN, like NULL. `df[\"x\"].fillna(0)` is `ISNULL(x, 0)`. `df[\"a\"] / df[\"b\"].replace(0, np.nan)` is `NULLIF`."
+            }
+          }
         }
       ]
     },
