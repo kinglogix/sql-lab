@@ -1,0 +1,86 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "northwind",
+  "module": {
+    "id": "transform",
+    "title": "Transforming",
+    "course": "intermediate"
+  },
+  "lessons": [
+    {
+      "id": "TR2",
+      "module": "transform",
+      "title": "NULLs in maths and safe division",
+      "notes": "**A NULL spoils maths, and a zero divisor spoils a division. Guard against both.**\n```sql\nISNULL(Region, 'none')                              -- swap a NULL for a value\nUnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0)        -- 0 divisor becomes NULL\nISNULL(x * 1.0 / NULLIF(y, 0), 0)                   -- and then 0 if you want a number\n```\n- 5 + NULL is NULL.\n- On SQL Server, dividing by 0 fails the whole query; NULLIF prevents it.\n- Whole number divided by whole number drops the decimals: 7 / 2 is 3. Use 2.0 or * 1.0.\n- Is 0 honest? Sometimes a NULL is the better answer."
+    },
+    {
+      "id": "TR3",
+      "module": "transform",
+      "title": "Dates and text",
+      "notes": "**Pull parts out of dates, count the gap between two dates, measure text.**\n```sql\nYEAR(OrderDate)  MONTH(OrderDate)\nDATEDIFF(day, OrderDate, ShippedDate)     -- unit, start, end\nLEN(CompanyName)\n```\n- DATEDIFF counts boundaries crossed: DATEDIFF(year, '1996-12-31', '1997-01-01') is 1.\n- Start first, end second, or the answer goes negative.\n- A missing date gives NULL, not 0."
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "TR2",
+      "id": "TR2.1",
+      "prompt": "Beverages (CategoryID 1) are being checked against their reorder levels. Some products have a ReorderLevel of 0.\n\nReturn: ProductName and stock_cover for each beverage, where stock_cover is UnitsInStock divided by ReorderLevel as a decimal, rounded to 2 places, and 0 when ReorderLevel is 0. Sort by ProductID.",
+      "hint": "Multiply by 1.0 so the decimals survive, put NULLIF(ReorderLevel, 0) under the division, and wrap the whole thing in ISNULL(..., 0). ROUND goes around that.",
+      "check": "12 rows. Guaraná Fantástica (ReorderLevel 0) shows 0; Chai shows 3.9.",
+      "note": "NULLIF turns the zero divisor into NULL, so the division cannot fail. ISNULL then replaces that NULL with 0 for the report. Whether 0 is an honest answer is your call.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT ProductName,\n       ROUND(ISNULL(UnitsInStock * 1.0 / NULLIF(ReorderLevel, 0), 0), 2) AS stock_cover\nFROM dbo.Products\nWHERE CategoryID = 1\nORDER BY ProductID;"
+        }
+      ],
+      "short": "Stock cover with safe division",
+      "concepts": [
+        "select",
+        "nulls",
+        "safe-divide"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "TR3",
+      "id": "TR3.1",
+      "prompt": "Which orders took the longest to reach the customer?\n\nReturn: OrderID and days_to_ship (days from OrderDate to ShippedDate) for the 5 orders with the largest days_to_ship. Sort by days_to_ship from highest to lowest, then by OrderID.",
+      "hint": "DATEDIFF(day, start, end), then ORDER BY the new column DESC with OrderID as the tiebreaker, then TOP 5.",
+      "check": "5 rows: 10660 (37), 10777 (37), 10380 (35), 10427 (35), 10545 (35).",
+      "note": "Four orders tie at 35 days. The second sort column (OrderID) decides which three make the cut, so the answer is the same every time. Unshipped orders have a NULL gap and sort last in a DESC sort.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT TOP 5 OrderID,\n       DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship\nFROM dbo.Orders\nORDER BY days_to_ship DESC,\n         OrderID;"
+        }
+      ],
+      "short": "Slowest five shipments",
+      "concepts": [
+        "dates",
+        "sort"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "TR3",
+      "id": "TR3.2",
+      "prompt": "Build a staff reference list.\n\nReturn: LastName, name_length (the number of characters in LastName) and hire_year (the year of HireDate) for every employee. Sort by LastName.",
+      "hint": "LEN(LastName) counts characters; YEAR(HireDate) pulls out the year.",
+      "check": "9 rows. Buchanan has 8 characters and was hired in 1993.",
+      "note": "LEN and YEAR each give one value per row, so every employee stays in the result.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT LastName,\n       LEN(LastName) AS name_length,\n       YEAR(HireDate) AS hire_year\nFROM dbo.Employees\nORDER BY LastName;"
+        }
+      ],
+      "short": "Staff name length and hire year",
+      "concepts": [
+        "dates",
+        "select"
+      ],
+      "difficulty": 1
+    }
+  ]
+}

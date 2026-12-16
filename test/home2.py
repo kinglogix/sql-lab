@@ -129,9 +129,9 @@ async def main():
         await pg.goto(URL + '#path'); await pg.wait_for_selector('#pathv .pmap', state='attached')
         check(await pg.get_attribute('.pmap .stop.c', 'data-stop') == 'subqueries', 'topic done: the Path highlights the same stop')
         await pg.context.close()
-        # 4b. a practice-only stop is current: "Practice: <stop>"
-        pg, errs = await page(b, 390, 844, ls('courses', {'intro': 'current'}))
-        check(await txt(pg, '#upTitle') == 'Practice: Filtering' and await txt(pg, '#upBtn') == 'Start', f'practice stop: {await txt(pg, "#upTitle")}')
+        # 4b. a practice-only stop is current: "Practice: <stop>" (Challenges is the only one left once every course is done)
+        pg, errs = await page(b, 390, 844, ls('courses', {'intro': 'done', 'intermediate': 'done', 'joins': 'done', 'manip': 'done', 'window': 'done'}))
+        check(await txt(pg, '#upTitle') == 'Practice: Challenges' and await txt(pg, '#upBtn') == 'Start', f'practice stop: {await txt(pg, "#upTitle")}')
         await pg.click('#upBtn'); await pg.wait_for_selector('#main .qcard')
         check(await pg.evaluate('location.hash') == '#practice', 'practice stop: Start opens the first question')
         await pg.context.close()
@@ -188,7 +188,7 @@ async def main():
             await pg.goto('http://localhost:8651/index.html#home'); await pg.wait_for_selector('#homeFirst'); await pg.wait_for_timeout(600)
             check(await txt(pg, '#firstHi') == "Hi Sam, I'm Sky.", 'first open: greeting')
             check(len(await primaries(pg)) == 1 and await pg.is_visible('#startHere'), 'first open: one Start button')
-            check(await txt(pg, '#upTitle') == 'Practice: Filtering', f'first open: first stop first ({await txt(pg, "#upTitle")})')
+            check(await txt(pg, '#upTitle') == 'Lesson 1: ' + TOP['first-query']['lessonMeta'][0]['title'], f'first open: first stop first ({await txt(pg, "#upTitle")})')
             check(await pg.locator('#home .hpill, #home .hstrip, #solvedTxt, #home .hquiet').count() == 0, 'first open: no pills, strip or stats')
             check(await pg.locator('#home .hfsky .sky').count() == 1, 'first open: Sky is there')
             check(await pg.is_visible('#pickStart'), 'first open: "Already know some SQL?" link')
@@ -199,12 +199,12 @@ async def main():
             if w < 720:
                 await pg.click('#pickStart'); await pg.wait_for_selector('#setCourses')
                 check(await pg.is_visible('#setCourses select') , 'first open: the link opens Settings at Your courses')
-                await pg.select_option('#setCourses select >> nth=1', 'done'); await pg.click('#setClose'); await pg.wait_for_timeout(300)
+                await pg.select_option('#setCourses select >> nth=0', 'done'); await pg.select_option('#setCourses select >> nth=1', 'done'); await pg.click('#setClose'); await pg.wait_for_timeout(300)
                 check(await pg.locator('#homeFirst').count() == 0 and await pg.locator('#home .upnext').count() == 1, 'first open: picking a course ends the intro')
-                check(await txt(pg, '#upTitle') == 'Practice: Joins', f'first open: Up next follows the picked course ({await txt(pg, "#upTitle")})')
+                check(await txt(pg, '#upTitle') == 'Lesson 1: ' + TOP['joins']['lessonMeta'][0]['title'], f'first open: Up next follows the picked course ({await txt(pg, "#upTitle")})')
             else:
-                await pg.click('#startHere'); await pg.wait_for_selector('#main .qcard')
-                check(await pg.evaluate('location.hash') == '#practice', 'first open: Start opens the first step')
+                await pg.click('#startHere'); await pg.wait_for_selector('#learnv .stepper li')
+                check(await pg.evaluate('location.hash') == '#learn-fq-01-what-is-a-table', 'first open: Start opens the first step (lesson 1)')
             check(not errs, f'first open {w}: no page errors {errs}')
             await ctx.close()
         # the site (Claude artifact) build keeps the owner's own starting courses

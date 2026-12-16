@@ -86,6 +86,87 @@
         "cte-04-rank-and-filter.json"
       ],
       "cards": "cards/ctes.json"
+    },
+    {
+      "id": "first-query",
+      "course": "intro",
+      "title": "Your first query",
+      "summary": "Read a table, ask for the columns you want, sort the result and keep the top few rows, then rename a column and list each value once.",
+      "minutes": 32,
+      "dataset": "northwind",
+      "exercises": "fq_exercises.json",
+      "bankLessons": {
+        "fq-01-what-is-a-table": "FQ1"
+      },
+      "lessons": [
+        "fq-01-what-is-a-table.json",
+        "fq-02-select-columns.json",
+        "fq-03-order-and-top.json",
+        "fq-04-aliases-distinct.json"
+      ]
+    },
+    {
+      "id": "filtering",
+      "course": "intermediate",
+      "title": "Filtering",
+      "summary": "Keep only the rows you want with WHERE: one test, AND and OR, IN, LIKE and ranges, and missing values.",
+      "minutes": 32,
+      "dataset": "northwind",
+      "lessons": [
+        "flt-01-where-basics.json",
+        "flt-02-and-or-in.json",
+        "flt-03-like-and-ranges.json",
+        "flt-04-null-and-not.json"
+      ]
+    },
+    {
+      "id": "transforming",
+      "course": "intermediate",
+      "title": "Transforming",
+      "summary": "Make new columns from maths, keep NULLs from spoiling the answer, divide safely and work with dates and text.",
+      "minutes": 24,
+      "dataset": "northwind",
+      "exercises": "trn_exercises.json",
+      "bankLessons": {
+        "trn-02-nulls-in-math": "TR2",
+        "trn-03-dates-and-text": "TR3"
+      },
+      "lessons": [
+        "trn-01-calculated-columns.json",
+        "trn-02-nulls-in-math.json",
+        "trn-03-dates-and-text.json"
+      ]
+    },
+    {
+      "id": "summarising",
+      "course": "intermediate",
+      "title": "Summarising",
+      "summary": "Squash many rows into one number, one number per group, sort the groups, and filter before or after grouping.",
+      "minutes": 28,
+      "dataset": "northwind",
+      "lessons": [
+        "sum-01-one-number.json",
+        "sum-02-group-by.json",
+        "sum-03-groups-and-sorting.json",
+        "sum-04-where-vs-having.json"
+      ]
+    },
+    {
+      "id": "joins",
+      "course": "joins",
+      "title": "Joins",
+      "summary": "See why data lives in several tables, join them on a key, keep unmatched rows with LEFT JOIN and avoid double counting.",
+      "minutes": 23,
+      "dataset": "northwind",
+      "exercises": "jn_exercises.json",
+      "bankLessons": {
+        "jn-01-keys-and-why": "JN1"
+      },
+      "lessons": [
+        "jn-01-keys-and-why.json",
+        "jn-02-inner-and-left.json",
+        "jn-03-join-then-count.json"
+      ]
     }
   ]
 }

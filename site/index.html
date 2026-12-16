@@ -1878,6 +1878,16 @@ pre.scaffold.reflow{line-height:1.6!important}
 .plist li.cur.open{scroll-margin-top:10px}
 .topic .pnote{margin:2px 0 14px;font-size:14px;color:var(--muted)}
 
+/* Path sections: a legend on wide screens, a header row in the phone list */
+.psecs{list-style:none;margin:-6px 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.psec{display:flex;align-items:baseline;gap:8px;padding:5px 14px;border-radius:999px;background:var(--card);border:1.5px dashed color-mix(in srgb,var(--ink) 45%,transparent);font-size:13px}
+.psec b{font-family:var(--round);font-weight:600;font-size:14px;color:var(--fg)} .psec small{color:var(--muted);font-size:12px}
+.plist li.sechd{display:flex;align-items:baseline;gap:10px;padding:14px 0 2px 46px;position:relative;z-index:1}
+.plist li.sechd h2{margin:0;font-family:var(--round);font-weight:600;font-size:17px;color:var(--fg)}
+.plist li.sechd small{color:var(--muted);font-size:12.5px}
+.plist li.sechd:first-child{padding-top:2px}
+@media (max-width:760px){ .psecs{display:none} }
+
 /* ===== Quick cards ===== */
 #cardsv{grid-column:1/-1;grid-row:2;overflow:auto;overflow-x:hidden;min-width:0;padding:0 max(0px,env(safe-area-inset-right,0px)) 0 max(0px,env(safe-area-inset-left,0px))}
 .app:not(.v-cards) #cardsv{display:none}
@@ -5323,6 +5333,433 @@ V['named-steps'] = {
   }
 };
 
+/* ---------- Foundations visuals: table anatomy, SELECT, WHERE, ORDER BY, GROUP BY, JOIN ---------- */
+function qs(v) { return typeof v === 'number' ? String(v) : "'" + String(v).replace(/'/g, "''") + "'"; }
+function numCol(rows, i) {
+  return rows.some(function (r) { return typeof r[i] === 'number'; }) && rows.every(function (r) { return r[i] == null || typeof r[i] === 'number'; });
+}
+/* a small table: header row + one grid row per data row. -> {el, hd:[th], th:[th text], rows:[{el, c:[cells], x:[tail cells], v}], nc, dc} */
+function tbl(par, cols, rows, o) {
+  o = o || {};
+  var tail = o.tail || [], nc = cols.map(function (c, i) { return numCol(rows, i); });
+  var dc = cols.map(function (c, i) { return nc[i] ? decs(rows.map(function (r) { return r[i]; })) : 0; });
+  var show = function (v, i) { return v == null ? 'NULL' : nc[i] ? fixed(v, dc[i]) : String(v); };
+  var gt = cols.map(function (c, i) {
+    var Hs = Math.max.apply(null, String(c).replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(' ').map(function (x) { return x.length; })), H = Hs * 6.2 + 10, W = 0;
+    rows.forEach(function (r) { W = Math.max(W, show(r[i], i).length); });
+    var need = Math.max(H, Math.min(W, 18) * 7.2 + 10), floor = nc[i] ? W * 7.3 + 10 : Math.min(W, 5) * 7.3 + 10;
+    floor = Math.max(floor, Hs * 5.9 + 8);
+    return 'minmax(' + Math.round(floor) + 'px,' + Math.round(need) + 'fr)';
+  }).concat(tail.map(function (t) { return t.w || '34px'; })).join(' ');
+  var t = E('div', 'sqv-tb', null, par), hd = E('div', 'sqv-tbh', null, t);
+  hd.style.setProperty('--gt', gt);
+  var H = cols.map(function (c, i) {
+    var h = E('span', 'sqv-th' + (nc[i] ? ' sqv-r' : ''), null, hd);
+    E('span', 'sqv-tx', String(c).replace(/([a-z0-9])([A-Z])/g, '$1\u200b$2'), h); return h;
+  });
+  tail.forEach(function (tl) { E('span', 'sqv-th sqv-tl', tl.h || '', hd); });
+  var R = rows.map(function (r) {
+    var row = E('div', 'sqv-tr', null, t); row.style.setProperty('--gt', gt);
+    var c = cols.map(function (cn, i) {
+      return E('span', 'sqv-tc' + (nc[i] ? ' sqv-r' : '') + (r[i] == null ? ' sqv-nl' : ''), show(r[i], i), row);
+    });
+    var x = tail.map(function () { return E('span', 'sqv-tc sqv-tl', null, row); });
+    return { el: row, c: c, x: x, v: r };
+  });
+  return { el: t, hd: H, rows: R, nc: nc, dc: dc, show: show };
+}
+function lite(m, els, cls, base, stg) {
+  els.forEach(function (e, i) { e.classList.add(cls); m.from(e, { opacity: 0.3 }, 420, (base || 0) + i * (stg || 0)); });
+  return (base || 0) + 450 + els.length * (stg || 0);
+}
+/* ghost the row, then fold it away */
+function fold(m, rows, base, stg) {
+  stg = stg == null ? 90 : stg;
+  rows.forEach(function (r, i) {
+    var h = r.offsetHeight; r.classList.add('sqv-shut');
+    m.a(r, [{ height: h + 'px', marginTop: '6px', opacity: 1 }, { height: h + 'px', marginTop: '6px', opacity: 0.38, offset: 0.45 }, { height: '0px', marginTop: '0px', opacity: 0 }], 900, (base || 0) + i * stg);
+  });
+  return (base || 0) + 950 + rows.length * stg;
+}
+function pill(par, num, txt, c) {
+  var p = E('span', 'sqv-pl sqv-off', null, par); p.style.setProperty('--c', c);
+  if (num != null) E('i', null, String(num), p);
+  E('span', null, txt, p); return p;
+}
+
+V['table-anatomy'] = {
+  d: { table: 'Products', columns: ['ProductID', 'ProductName', 'UnitPrice', 'UnitsInStock'],
+       rows: [[1, 'Chai', 18, 39], [2, 'Chang', 19, 17], [3, 'Aniseed Syrup', 10, 13], [10, 'Ikura', 31, 31], [13, 'Konbu', 6, 24]],
+       row: 1, column: 'UnitPrice', rowLabel: 'one product', columnLabel: 'one fact about every product', cellLabel: 'one value' },
+  b: function (S, P, m) {
+    var cols = P.columns, R = P.rows, ri = Math.min(Math.max(P.row | 0, 0), R.length - 1), cj = ci(cols, P.column, 2);
+    var nm = E('div', 'sqv-tbn', null, S); var tag = E('span', null, P.table, nm);
+    var T = tbl(S, cols, R), row = T.rows[ri], colEls = [T.hd[cj]].concat(T.rows.map(function (r) { return r.c[cj]; }));
+    var leg = E('div', 'sqv-legend', null, S);
+    var pT = pill(leg, 1, 'table = ' + P.table, PC[0]), pR = pill(leg, 2, 'row = ' + P.rowLabel, PC[1]),
+        pC = pill(leg, 3, 'column = ' + P.columnLabel, PC[2]), pX = pill(leg, 4, 'cell = ' + P.cellLabel, PC[3]);
+    nm.style.setProperty('--c', PC[0]); row.el.style.setProperty('--c', PC[1]);
+    colEls.forEach(function (e) { e.style.setProperty('--c', PC[2]); });
+    row.c[cj].style.setProperty('--c', PC[3]);
+    var who = R[ri][1] != null ? R[ri][1] : 'this row', val = T.show(R[ri][cj], cj);
+    return { s: 'Start: a table is a grid. Here are ' + R.length + ' rows of ' + P.table, ph: [
+      ['The table has a name: ' + P.table + '. FROM ' + P.table + ' tells SQL which one to read', function () {
+        nm.classList.add('sqv-hot2'); m.from(tag, { transform: 'scale(.9)', opacity: 0.4 }, 380);
+        m.show(pT, 120, 380); return 520;
+      }],
+      ['A row is one thing, here one product: ' + who + '. Every cell on this row belongs to it', function () {
+        row.el.classList.add('sqv-hr'); m.from(row.el, { opacity: 0.4 }, 420);
+        m.show(pR, 150, 380); return 560;
+      }],
+      ['A column is one kind of fact about every row: here ' + cols[cj] + ', one value per product', function () {
+        var d = lite(m, colEls, 'sqv-hc', 0, 50); m.show(pC, 150, 380); return d + 100;
+      }],
+      ['A cell is where a row and a column meet: ' + who + ' has a ' + cols[cj] + ' of ' + val, function () {
+        row.c[cj].classList.add('sqv-hcell'); m.from(row.c[cj], { transform: 'scale(1.18)' }, 420);
+        m.show(pX, 150, 380); return 580;
+      }]
+    ] };
+  }
+};
+
+V['select-pick'] = {
+  d: { table: 'Products', columns: ['ProductID', 'ProductName', 'CategoryID', 'UnitPrice', 'UnitsInStock'],
+       rows: [[1, 'Chai', 1, 18, 39], [2, 'Chang', 1, 19, 17], [3, 'Aniseed Syrup', 2, 10, 13], [10, 'Ikura', 8, 31, 31], [13, 'Konbu', 8, 6, 24], [14, 'Tofu', 7, 23.25, 35]],
+       select: ['ProductName', 'UnitPrice'], star: false, aliases: null, distinct: false, top: null,
+       computed: null, as: 'result', values: null, nulls: false },
+  b: function (S, P, m) {
+    var cols = P.columns, sel = P.star ? cols.slice() : P.select.filter(function (c) { return cols.indexOf(c) >= 0; }), al = P.aliases || {};
+    var idx = sel.map(function (c) { return cols.indexOf(c); }), top = P.top != null ? P.top | 0 : null;
+    // computed: a new column worked out per row. `values` holds the real result for each row (null = NULL), so nothing is evaluated here.
+    var cmp2 = P.computed ? String(P.computed) : null, nm = P.as || 'result', vals = P.values || [];
+    var sql = 'SELECT ' + (P.distinct ? 'DISTINCT ' : '') + (top != null ? 'TOP ' + top + ' ' : '') +
+      (P.star ? '*' : sel.map(function (c) { return al[c] ? c + ' AS ' + al[c] : c; }).join(', ')) + (cmp2 ? (P.star || sel.length ? ', ' : '') + cmp2 + ' AS ' + nm : '') + ' FROM ' + P.table;
+    code(S, sql);
+    var w = E('div', 'sqv-sp', null, S);
+    var A = E('div', 'sqv-sa', null, w); E('div', 'sqv-lbl', P.table + ' (' + P.rows.length + ' rows, ' + cols.length + ' columns)', A);
+    var src = tbl(A, cols, P.rows);
+    E('div', 'sqv-arr sqv-sarr', null, w).innerHTML = ARROW;
+    var B = E('div', 'sqv-sb2', null, w), nrow = E('div', 'sqv-lbl', 'result', B);
+    var res = tbl(B, cmp2 ? sel.concat([nm]) : sel, P.rows.map(function (r, ri) { var o = idx.map(function (i) { return r[i]; }); if (cmp2) o.push(vals[ri] == null ? null : vals[ri]); return o; }));
+    var nx = sel.length;
+    if (cmp2) { res.hd[nx].classList.add('sqv-off'); res.rows.forEach(function (r) { r.c[nx].classList.add('sqv-off'); }); }
+    res.rows.forEach(function (r) { r.el.classList.add('sqv-off'); });
+    res.hd.forEach(function (h) { h.classList.add('sqv-off'); });
+    var seen = {}, dups = [], keep = [];
+    res.rows.forEach(function (r) {
+      var k = JSON.stringify(r.v);
+      if (P.distinct && seen[k]) dups.push(r); else { seen[k] = 1; keep.push(r); }
+    });
+    var cut = top != null ? keep.slice(top) : [];
+    var cnt = function () { return keep.length - cut.length; };
+    var ph = [
+      [P.star ? 'The * means every column: nothing is left behind' : 'SELECT names the columns you want: ' + sel.join(', ') + '. The others stay behind', function () {
+        var els = [];
+        src.hd.forEach(function (h, i) { (P.star || idx.indexOf(i) >= 0 ? els.push(h) : h.classList.add('sqv-dim')); });
+        src.rows.forEach(function (r) { r.c.forEach(function (c, i) { if (P.star || idx.indexOf(i) >= 0) els.push(c); else c.classList.add('sqv-dim'); }); });
+        els.forEach(function (e) { e.style.setProperty('--c', PC[0]); });
+        src.rows.forEach(function (r) { r.c.forEach(function (c, i) { if (!(P.star || idx.indexOf(i) >= 0)) m.from(c, { opacity: 1 }, 420); }); });
+        return lite(m, els, 'sqv-hc', 0, 8);
+      }],
+      [P.star ? 'All ' + cols.length + ' columns come along, in the table’s own order' : 'Only those ' + sel.length + ' columns slide out into a narrower result', function () {
+        res.hd.forEach(function (h) { h.classList.remove('sqv-off'); });
+        res.rows.forEach(function (r, i) {
+          r.el.classList.remove('sqv-off');
+          r.c.forEach(function (c, j) {
+            if (j >= nx) return;
+            var s = src.rows[i].c[idx[j]].getBoundingClientRect(), d = c.getBoundingClientRect();
+            m.from(c, { transform: 'translate(' + (s.left - d.left) + 'px,' + (s.top - d.top) + 'px)', opacity: 0.2 }, 650, i * 60);
+          });
+          m.from(r.el, { opacity: 0 }, 300, i * 60);
+        });
+        m.from(res.el, { opacity: 0.4 }, 300);
+        return 700 + res.rows.length * 60;
+      }]
+    ];
+    var ren = sel.filter(function (c) { return al[c]; });
+    if (ren.length) ph.push(['AS gives ' + (ren.length > 1 ? 'columns' : 'a column') + ' a new name in the result: ' + ren.map(function (c) { return c + ' becomes ' + al[c]; }).join(', ') + '. The table itself is unchanged', function () {
+      sel.forEach(function (c, j) {
+        if (!al[c]) return;
+        res.hd[j].firstChild.textContent = al[c]; res.hd[j].classList.add('sqv-hc'); res.hd[j].style.setProperty('--c', PC[1]);
+        m.from(res.hd[j], { transform: 'translateY(-6px)', opacity: 0.2 }, 450);
+      });
+      return 520;
+    }]);
+    if (cmp2) {
+      var nn = vals.filter(function (v, i) { return i < P.rows.length && v == null; }).length;
+      ph.push(['A new column, ' + nm + ', is worked out for every row: ' + cmp2 + (P.nulls && nn ? '. ' + nn + (nn === 1 ? ' row has' : ' rows have') + ' no result, so it shows NULL' : '') + '. The table itself is unchanged', function () {
+        res.hd[nx].classList.remove('sqv-off'); res.hd[nx].classList.add('sqv-hc'); res.hd[nx].style.setProperty('--c', PC[2]);
+        m.from(res.hd[nx], { transform: 'translateY(-6px)', opacity: 0.2 }, 450);
+        res.rows.forEach(function (r, i) {
+          var c = r.c[nx]; c.classList.remove('sqv-off'); c.classList.add('sqv-hc'); c.style.setProperty('--c', PC[2]);
+          m.from(c, { transform: 'translateY(-6px)', opacity: 0 }, 420, 120 + i * 90);
+        });
+        return 600 + res.rows.length * 90;
+      }]);
+    }
+    if (P.distinct) ph.push([dups.length ? 'DISTINCT folds repeated rows into one: ' + dups.length + (dups.length === 1 ? ' repeat is' : ' repeats are') + ' removed' : 'DISTINCT removes repeated rows. These ones are already different, so nothing goes', function () {
+      dups.forEach(function (r) { r.c.forEach(function (c) { c.style.setProperty('--c', PC[4]); }); });
+      return dups.length ? fold(m, dups.map(function (r) { return r.el; }), 0, 120) : 300;
+    }]);
+    if (top != null) ph.push(['TOP ' + top + ' keeps the first ' + Math.min(top, keep.length) + ' rows and stops' + (cut.length ? '. ' + cut.length + (cut.length === 1 ? ' row is' : ' rows are') + ' cut' : ''), function () {
+      return cut.length ? fold(m, cut.map(function (r) { return r.el; }), 0, 90) : 300;
+    }]);
+    return { s: 'Start: ' + P.rows.length + ' rows, ' + cols.length + ' columns', ph: ph };
+  }
+};
+
+function condText(c) {
+  var n = c.not ? 'NOT ' : '', q = c.column;
+  if (c.isNull) return q + ' IS ' + n + 'NULL';
+  if (c.between) return q + ' ' + n + 'BETWEEN ' + qs(c.between[0]) + ' AND ' + qs(c.between[1]);
+  if (c.in) return q + ' ' + n + 'IN (' + c.in.map(qs).join(', ') + ')';
+  if (c.like != null) return q + ' ' + n + 'LIKE ' + qs(c.like);
+  return q + ' ' + (c.op || '=') + ' ' + qs(c.value);
+}
+function condTest(c, v) {
+  var r;
+  if (c.isNull) return (v == null) !== !!c.not;
+  if (v == null) return false;
+  if (c.between) r = cmp(v, '>=', c.between[0]) && cmp(v, '<=', c.between[1]);
+  else if (c.in) r = c.in.some(function (x) { return String(x) === String(v); });
+  else if (c.like != null) r = new RegExp('^' + String(c.like).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.') + '$', 'i').test(String(v));
+  else r = cmp(v, c.op || '=', c.value);
+  return c.not ? !r : r;
+}
+
+V['where-filter'] = {
+  d: { table: 'Products', columns: ['ProductID', 'ProductName', 'UnitPrice'],
+       rows: [[1, 'Chai', 18], [9, 'Mishi Kobe Niku', 97], [10, 'Ikura', 31], [13, 'Konbu', 6], [14, 'Tofu', 23.25], [16, 'Pavlova', 17.45]],
+       conditions: [{ column: 'UnitPrice', op: '>', value: 20 }], combine: 'AND' },
+  b: function (S, P, m) {
+    var cols = P.columns, C = P.column ? [P] : P.conditions.slice(), comb = String(P.combine || 'AND').toUpperCase();
+    if (P.column && (P.and || P.or)) { C.push(P.and || P.or); comb = P.and ? 'AND' : 'OR'; }
+    var two = C.length > 1, R = P.rows, M = C.map(function (c) { return R.map(function (r) { return condTest(c, r[ci(cols, c.column, 0)]); }); });
+    var ok = R.map(function (r, i) { return two ? (comb === 'AND' ? M[0][i] && M[1][i] : M[0][i] || M[1][i]) : M[0][i]; });
+    var codes = E('div', 'sqv-codes', null, S);
+    var cd = C.map(function (c, i) { var e = code(codes, (two ? (i + 1) + '  ' : 'WHERE ') + condText(c)); if (two) e.style.borderColor = PC[i]; return e; });
+    if (two) code(codes, 'WHERE 1 ' + comb + ' 2');
+    var tail = C.map(function (c, i) { return { h: two ? String(i + 1) : '', w: '30px' }; });
+    if (two) tail.push({ h: comb, w: '38px' });
+    var T = tbl(S, cols, R, { tail: tail });
+    T.hd.forEach(function (h, i) { if (C.some(function (c) { return ci(cols, c.column, 0) === i; })) { h.classList.add('sqv-hc'); h.style.setProperty('--c', PC[0]); } });
+    var ticks = C.map(function (c, k) { return T.rows.map(function (r, i) { var t = tick(M[k][i], 1); r.x[k].appendChild(t); return t; }); });
+    var kt = two ? T.rows.map(function (r, i) { var t = tick(ok[i], 1); r.x[C.length].appendChild(t); return t; }) : null;
+    var nullHit = C.some(function (c, k) { return !c.isNull && R.some(function (r) { return r[ci(cols, c.column, 0)] == null; }); });
+    var pass = ok.filter(Boolean).length, bad = T.rows.filter(function (r, i) { return !ok[i]; });
+    var runTicks = function (k) {
+      T.rows.forEach(function (r, i) { m.show(ticks[k][i], i * 150, 320, { opacity: 0, transform: 'scale(.5)' }); });
+      return 450 + R.length * 150;
+    };
+    var ph = [[(two ? 'Test 1' : 'WHERE') + ' checks the rows one at a time: is ' + condText(C[0]) + '?' + (nullHit && !C[0].isNull ? ' A NULL is never equal to anything, so a NULL row fails' : ''), function () { return runTicks(0); }]];
+    if (two) {
+      ph.push(['Test 2 runs the same way: is ' + condText(C[1]) + '?', function () { return runTicks(1); }]);
+      ph.push([comb + ' ' + (comb === 'AND' ? 'needs both ticks' : 'needs at least one tick') + ': ' + pass + ' of ' + R.length + ' rows pass', function () {
+        kt.forEach(function (t, i) { m.show(t, i * 90, 320, { opacity: 0, transform: 'scale(.5)' }); });
+        return 400 + R.length * 90;
+      }]);
+    }
+    ph.push([bad.length ? 'Rows that fail are dropped; ' + pass + ' of ' + R.length + ' go on to the result' : 'Every row passes, so all ' + R.length + ' go on', function () {
+      var d = drop(m, bad.map(function (r) { return r.el; }), 0);
+      T.rows.forEach(function (r, i) { if (ok[i]) { r.el.classList.add('sqv-hr'); r.el.style.setProperty('--c', PC[3]); m.from(r.el, { opacity: 0.5 }, 420); } });
+      return d;
+    }]);
+    return { s: 'Start: ' + R.length + ' rows, none tested yet', ph: ph };
+  }
+};
+
+V['order-sort'] = {
+  d: { table: 'Products', columns: ['ProductID', 'ProductName', 'CategoryID', 'UnitPrice'],
+       rows: [[1, 'Chai', 1, 18], [2, 'Chang', 1, 19], [10, 'Ikura', 8, 31], [11, 'Queso Cabrales', 4, 21], [13, 'Konbu', 8, 6], [14, 'Tofu', 7, 23.25]],
+       by: 'CategoryID', dir: 'ASC', then: { column: 'UnitPrice', dir: 'DESC' } },
+  b: function (S, P, m) {
+    var cols = P.columns, R = P.rows.map(function (r, i) { return { r: r, i: i }; });
+    var K = [{ c: ci(cols, P.by, 0), d: String(P.dir || 'ASC').toUpperCase() === 'DESC' ? -1 : 1, n: P.by }];
+    if (P.then) K.push({ c: ci(cols, P.then.column, 0), d: String(P.then.dir || 'ASC').toUpperCase() === 'DESC' ? -1 : 1, n: P.then.column });
+    function cmpv(a, b) { if (a == null || b == null) return a == null ? (b == null ? 0 : -1) : 1; return typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b)); }
+    function sorter(k) { return function (a, b) { for (var j = 0; j < k; j++) { var x = cmpv(a.r[K[j].c], b.r[K[j].c]) * K[j].d; if (x) return x; } return a.i - b.i; }; }
+    function ties(k) {
+      var g = {}; R.forEach(function (o) { var key = JSON.stringify(K.slice(0, k).map(function (q) { return o.r[q.c]; })); (g[key] = g[key] || []).push(o); });
+      return Object.keys(g).map(function (x) { return g[x]; }).filter(function (a) { return a.length > 1; });
+    }
+    var word = function (k) { var num = numCol(P.rows, K[k].c); return K[k].d > 0 ? (num ? 'smallest to largest' : 'A to Z') : (num ? 'largest to smallest' : 'Z to A'); };
+    var kw = function (k) { return K[k].n + (K[k].d < 0 ? ' DESC' : ' ASC'); };
+    code(S, 'ORDER BY ' + K.map(function (q, j) { return kw(j); }).join(', '));
+    var hasTie = ties(1).length > 0, T = tbl(S, cols, P.rows, { tail: [{ h: '', w: '40px' }] });
+    R.forEach(function (o, i) { o.row = T.rows[i]; });
+    var arw = K.map(function (q, j) { var a = E('b', 'sqv-arw sqv-off', (K[j].d > 0 ? '▲' : '▼') + (K.length > 1 ? (j + 1) : ''), T.hd[q.c].firstChild); a.title = kw(j); return a; });
+    var setTies = function (k, gap) {
+      var tg = ties(k); T.rows.forEach(function (r) { r.x[0].textContent = ''; r.el.classList.remove('sqv-tieb'); });
+      tg.forEach(function (a, gi) { a.forEach(function (o) {
+        o.row.el.classList.add('sqv-tieb'); o.row.el.style.setProperty('--c', PC[4]);
+        var p = E('b', 'sqv-pl2', 'tie', o.row.x[0]); m.from(p, { opacity: 0, transform: 'scale(.6)' }, 380, gap || 0);
+      }); });
+      return tg.length;
+    };
+    var sortTo = function (k, dly) {
+      var s = R.slice().sort(sorter(k)), els = R.map(function (o) { return o.row.el; });
+      m.flip(els, function () { s.forEach(function (o) { T.el.appendChild(o.row.el); }); }, 650, 70, dly || 0);
+      return 750 + R.length * 70;
+    };
+    var ph = [['ORDER BY ' + K[0].n + ' ' + (K[0].d > 0 ? 'ASC' : 'DESC') + ': rows line up ' + word(0), function () {
+      m.show(arw[0], 0, 350, { opacity: 0, transform: 'translateY(-5px)' });
+      T.hd[K[0].c].classList.add('sqv-hc'); T.hd[K[0].c].style.setProperty('--c', PC[0]);
+      var d = sortTo(1); setTies(1, d - 250); return d + 150;
+    }]];
+    if (hasTie && K.length === 1) ph.push(['Rows with the same ' + K[0].n + ' tie. SQL Server may return them in either order, so add a second sort column to settle it', function () {
+      T.rows.forEach(function (r) { if (r.el.classList.contains('sqv-tieb')) m.from(r.el, { opacity: 0.45 }, 500); });
+      return 550;
+    }]);
+    if (K.length > 1) ph.push([hasTie ? 'The second key, ' + kw(1) + ', settles each tie, here ' + word(1) : 'Then ' + kw(1) + ' for any rows that tie', function () {
+      m.show(arw[1], 0, 350, { opacity: 0, transform: 'translateY(-5px)' });
+      T.hd[K[1].c].classList.add('sqv-hc'); T.hd[K[1].c].style.setProperty('--c', PC[1]);
+      var d = sortTo(2); setTies(2, d - 250); return d + 150;
+    }]);
+    return { s: 'Start: ' + R.length + ' rows in the order the table stores them', ph: ph };
+  }
+};
+
+V['group-collapse'] = {
+  d: { table: 'Products', columns: ['ProductName', 'CategoryID', 'UnitPrice'],
+       rows: [['Aniseed Syrup', 2, 10], ['Ikura', 8, 31], ['Queso Cabrales', 4, 21], ['Konbu', 8, 6], ['Tofu', 7, 23.25], ['Longlife Tofu', 7, 10]],
+       groupBy: 'CategoryID', fn: 'AVG', valueColumn: 'UnitPrice', having: null, decimals: 2 },
+  b: function (S, P, m) {
+    // No grouping at all (groups:1, or groupBy false / ""): the whole table is one group and gives one result row.
+    var none = P.groups === 1 || P.groupBy === false || P.groupBy === '';
+    var cols = P.columns, gi = none ? -1 : ci(cols, P.groupBy, 1), vi = ci(cols, P.valueColumn, -1), fn = String(P.fn || 'COUNT').toUpperCase(), H = none ? null : P.having;
+    var call = function (f, c) { return f + '(' + (f === 'COUNT' && (!c || c === '*') ? '*' : c) + ')'; };
+    var label = call(fn, P.valueColumn), R = P.rows.map(function (r, i) { return { r: r, i: i, k: none ? 'all' : r[gi], v: vi >= 0 ? N(r[vi]) : 1 }; });
+    var keys = [], G = {}; R.forEach(function (o) { if (!G[o.k]) { G[o.k] = []; keys.push(o.k); } G[o.k].push(o); });
+    var val = function (f, k) { return agg(f, G[k].map(function (o) { return o.v; })); };
+    var hf = H && String(H.fn || 'COUNT').toUpperCase(), hcol = H && (H.column || (hf === 'COUNT' ? '*' : P.valueColumn));
+    var hv = function (k) { return val(hf, k); }, hok = function (k) { return !H || cmp(hv(k), H.op || '>', H.value); };
+    code(S, 'SELECT ' + (none ? '' : P.groupBy + ', ') + label + ' FROM ' + P.table + (P.where ? ' WHERE ' + P.where : '') + (none ? '' : ' GROUP BY ' + P.groupBy) + (H ? ' HAVING ' + call(hf, hcol) + ' ' + (H.op || '>') + ' ' + H.value : ''));
+    var T = tbl(S, cols, P.rows), gbx = E('div', 'sqv-gbs', null, S), boxes = {};
+    var col = function (k) { return PC[keys.indexOf(k) % PC.length]; };
+    T.rows.forEach(function (r, i) { r.el.style.setProperty('--c', col(R[i].k)); });
+    keys.forEach(function (k) { var bx = partBox(gbx, { label: none ? 'All' : P.groupBy }, { k: none ? 'rows' : k }, keys.indexOf(k), false, 1); bx.classList.add('sqv-gbx'); boxes[k] = bx; });
+    var fmtv = function (v) { return fmt(v, fn === 'COUNT' ? 0 : P.decimals); };
+    var ph = [
+      [none ? 'There is no GROUP BY, so all ' + R.length + ' rows count as one group and share one colour' : 'GROUP BY ' + P.groupBy + ': rows with the same ' + P.groupBy + ' share a colour, and the number says which group', function () {
+        T.rows.forEach(function (r, i) { r.el.classList.add('sqv-hr'); if (gi >= 0) r.c[gi].classList.add('sqv-gk'); m.from(r.el, { opacity: 0.45 }, 420, i * 90); });
+        return 500 + R.length * 90;
+      }],
+      [none ? 'The rows gather into one box: 1 group' : 'Each colour gathers into its own box: ' + keys.length + (keys.length === 1 ? ' group' : ' groups'), function () {
+        var els = T.rows.map(function (r) { return r.el; });
+        m.flip(els, function () {
+          keys.forEach(function (k) { boxes[k].classList.remove('sqv-off'); G[k].forEach(function (o) { boxes[k].appendChild(T.rows[o.i].el); }); });
+          T.el.classList.add('sqv-hid');
+        }, 700, 60);
+        keys.forEach(function (k, i) { m.from(boxes[k], { opacity: 0.2 }, 450, 200 + i * 60); });
+        return 800 + R.length * 60;
+      }],
+      [fn + (none ? ' folds the whole table into a single row: ' : ' folds each group into a single row: ') + R.length + (R.length === 1 ? ' row becomes ' : ' rows become ') + keys.length, function () {
+        var d = 0;
+        keys.forEach(function (k, gi2) {
+          var rs = G[k].map(function (o) { return T.rows[o.i].el; }), bx = boxes[k];
+          var res = E('div', 'sqv-gres', null, bx); res.style.setProperty('--c', col(k));
+          E('span', null, label, res); E('b', null, fmtv(val(fn, k)), res);
+          bx.classList.add('sqv-done'); bx._res = res;
+          var t = fold(m, rs, gi2 * 140, 60); m.show(res, 300 + gi2 * 140, 420, { opacity: 0, transform: 'translateY(-8px)' }); d = Math.max(d, t);
+        });
+        return d;
+      }]
+    ];
+    if (H) {
+      var failing = keys.filter(function (k) { return !hok(k); });
+      ph.push(['HAVING tests each group, not each row: ' + call(hf, hcol) + ' ' + (H.op || '>') + ' ' + H.value + ' keeps ' + (keys.length - failing.length) + ' of ' + keys.length + ' groups', function () {
+        keys.forEach(function (k, i) {
+          var ok = hok(k), t = tick(ok, 1), tx = call(hf, hcol) === label ? E('span', 'sqv-hv sqv-gone', '', boxes[k]._res) : E('span', 'sqv-hv', call(hf, hcol) + ' = ' + fmt(hv(k), 2), boxes[k]._res);
+          boxes[k]._res.appendChild(t); m.show(t, i * 120, 340, { opacity: 0, transform: 'scale(.5)' }); m.show(tx, i * 120, 340);
+          if (!ok) m.cls(boxes[k], 'sqv-ghost', null, 450 + i * 120, 460);
+        });
+        return 1000 + keys.length * 120;
+      }]);
+    }
+    return { s: none ? 'Start: ' + R.length + ' rows, no GROUP BY' : 'Start: ' + R.length + ' rows, ' + keys.length + ' different ' + P.groupBy + ' values mixed together', ph: ph };
+  }
+};
+
+V['join-match'] = {
+  d: { type: 'inner', key: 'CustomerID',
+       left: { name: 'Customers', columns: ['CustomerID', 'Country'], key: 'CustomerID', rows: [['ALFKI', 'Germany'], ['ANATR', 'Mexico'], ['FISSA', 'Spain'], ['ANTON', 'Mexico']] },
+       right: { name: 'Orders', columns: ['OrderID', 'CustomerID'], key: 'CustomerID', rows: [[10643, 'ALFKI'], [10692, 'ALFKI'], [10308, 'ANATR'], [10365, 'ANTON']] } },
+  b: function (S, P, m) {
+    var Lf = P.left, Rt = P.right, lk = ci(Lf.columns, Lf.key || P.key, 0), rk = ci(Rt.columns, Rt.key || P.key, 0), isLeft = String(P.type).toLowerCase() === 'left';
+    var lo = Lf.columns.map(function (c, i) { return i; }).filter(function (i) { return i !== lk; }).concat([lk]);
+    var ro = [rk].concat(Rt.columns.map(function (c, i) { return i; }).filter(function (i) { return i !== rk; }));
+    var pick = function (r, o) { return o.map(function (i) { return r[i]; }); };
+    var kn = Lf.columns[lk], lhs = String(Lf.name || 'Left').charAt(0).toLowerCase(), rhs = String(Rt.name || 'Right').charAt(0).toLowerCase();
+    if (lhs === rhs) { lhs = 'a'; rhs = 'b'; }
+    code(S, 'FROM ' + Lf.name + ' ' + lhs + ' ' + (isLeft ? 'LEFT' : 'INNER') + ' JOIN ' + Rt.name + ' ' + rhs + ' ON ' + lhs + '.' + kn + ' = ' + rhs + '.' + Rt.columns[rk]);
+    var w = E('div', 'sqv-jm', null, S), jt = E('div', 'sqv-jt', null, w);
+    var pa = E('div', 'sqv-jp', null, jt); E('div', 'sqv-lbl', Lf.name + ' (left)', pa);
+    var svg = D.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'sqv-jl'); svg.setAttribute('aria-hidden', 'true'); jt.appendChild(svg);
+    var pb = E('div', 'sqv-jp', null, jt); E('div', 'sqv-lbl', Rt.name + ' (right)', pb);
+    var A = tbl(pa, lo.map(function (i) { return Lf.columns[i]; }), Lf.rows.map(function (r) { return pick(r, lo); }));
+    var B = tbl(pb, ro.map(function (i) { return Rt.columns[i]; }), Rt.rows.map(function (r) { return pick(r, ro); }));
+    var lc = A.rows[0].c.length - 1;
+    A.hd[lc].classList.add('sqv-hc'); B.hd[0].classList.add('sqv-hc');
+    A.rows.forEach(function (r) { r.c[lc].classList.add('sqv-key'); }); B.rows.forEach(function (r) { r.c[0].classList.add('sqv-key'); });
+    var L = Lf.rows.map(function (r, i) { return { i: i, k: r[lk], hits: [] }; });
+    var pairs = [];
+    Rt.rows.forEach(function (r, j) { L.forEach(function (l) { if (r[rk] != null && String(r[rk]) === String(l.k)) { var p = { l: l, j: j }; l.hits.push(p); pairs.push(p); } }); });
+    var rr = Rt.columns.map(function (c, i) { return i; }).filter(function (i) { return i !== rk; });
+    var rcols = Lf.columns.concat(rr.map(function (i) { return Rt.columns[i]; }));
+    var out = [];
+    L.forEach(function (l) {
+      if (l.hits.length) l.hits.forEach(function (p) { out.push({ v: Lf.rows[l.i].concat(pick(Rt.rows[p.j], rr)), l: l, p: p }); });
+      else if (isLeft) out.push({ v: Lf.rows[l.i].concat(rr.map(function () { return null; })), l: l, nul: true });
+    });
+    var rw = E('div', 'sqv-jr', null, S); E('div', 'sqv-lbl', 'result', rw);
+    var res = tbl(rw, rcols, out.map(function (o) { return o.v; }));
+    res.rows.forEach(function (r, i) { r.el.classList.add('sqv-off'); });
+    var lines = pairs.map(function (p, i) {
+      var pa2 = D.createElementNS('http://www.w3.org/2000/svg', 'path'); pa2.setAttribute('class', 'sqv-jline sqv-off'); pa2.setAttribute('pathLength', '1');
+      pa2.style.setProperty('--c', PC[p.l.i % PC.length]); svg.appendChild(pa2); p.path = pa2; return pa2;
+    });
+    function lay() {
+      var b = jt.getBoundingClientRect();
+      pairs.forEach(function (p) {
+        var a = A.rows[p.l.i].c[lc].getBoundingClientRect(), z = B.rows[p.j].c[0].getBoundingClientRect();
+        var x1 = a.right - b.left - 2, y1 = a.top + a.height / 2 - b.top, x2 = z.left - b.left + 2, y2 = z.top + z.height / 2 - b.top, mx = (x1 + x2) / 2;
+        p.path.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2);
+      });
+    }
+    var dup = L.filter(function (l) { return l.hits.length > 1; }), un = L.filter(function (l) { return !l.hits.length; });
+    var orphans = Rt.rows.map(function (r, j) { return j; }).filter(function (j) { return !pairs.some(function (p) { return p.j === j; }); });
+    var pCount = out.filter(function (o) { return !o.nul; }).length;
+    var ph = [
+      ['JOIN compares the keys. Every left and right row with the same ' + kn + ' gets a line' + (dup.length ? '. ' + dup[0].k + ' matches ' + dup[0].hits.length + ' ' + Rt.name + ' rows, so it gets ' + dup[0].hits.length + ' lines' : ''), function () {
+        lay();
+        pairs.forEach(function (p, i) {
+          p.path.classList.remove('sqv-off'); m.a(p.path, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], 500, i * 130);
+          [A.rows[p.l.i].el, B.rows[p.j].el].forEach(function (e) { e.style.setProperty('--c', PC[p.l.i % PC.length]); e.classList.add('sqv-hr'); m.from(e, { opacity: 0.5 }, 420, i * 130); });
+        });
+        orphans.forEach(function (j) { B.rows[j].el.classList.add('sqv-ghost'); });
+        return 600 + pairs.length * 130;
+      }],
+      [(isLeft ? 'LEFT' : 'INNER') + ' JOIN builds one result row per line' + (dup.length ? ': ' + dup[0].k + ' shows up ' + dup[0].hits.length + ' times, once for each match' : '') , function () {
+        var i = 0;
+        res.rows.forEach(function (r, k) { if (out[k].nul) return; r.el.classList.remove('sqv-off'); m.from(r.el, { opacity: 0, transform: 'translateY(-8px)' }, 420, (i++) * 110); });
+        return 500 + i * 110;
+      }]
+    ];
+    if (un.length) ph.push([isLeft ? 'LEFT JOIN keeps every left row, so ' + un.map(function (l) { return l.k; }).join(', ') + ' stays, with NULL where ' + Rt.name + ' has nothing' :
+      un.map(function (l) { return l.k; }).join(', ') + ' has no match in ' + Rt.name + ', so INNER JOIN leaves ' + (un.length > 1 ? 'them' : 'it') + ' out', function () {
+      un.forEach(function (l) {
+        if (isLeft) res.rows.forEach(function (r, k) { if (out[k].nul && out[k].l === l) { r.el.classList.remove('sqv-off'); m.from(r.el, { opacity: 0, transform: 'translateY(-8px)' }, 420); } });
+        else { A.rows[l.i].el.classList.add('sqv-ghost'); m.from(A.rows[l.i].el, { opacity: 1 }, 460); }
+        if (isLeft) { A.rows[l.i].el.style.setProperty('--c', PC[4]); A.rows[l.i].el.classList.add('sqv-hr'); m.from(A.rows[l.i].el, { opacity: 0.5 }, 420); }
+      });
+      return 600;
+    }]);
+    var ctx = { s: 'Start: two tables that share a key, ' + kn, ph: ph, lay: lay };
+    lay(); if (window.requestAnimationFrame) requestAnimationFrame(lay);
+    return ctx;
+  }
+};
+
 /* ---------- styles (scoped, injected once) ---------- */
 var CSS = [
 '.sqv{--sqv-ink:var(--ink,var(--fg,#3f2c26));--sqv-card:var(--card,#fff);--sqv-pn:var(--panel,#f1efe9);--sqv-fg:var(--fg,#2b2a27);--sqv-mu:var(--muted,#6e6b64);--sqv-ac:var(--sky,#ad4f37);--sqv-on:var(--onprimary,#fff);--sqv-mo:var(--mono,"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace);--sqv-sa:var(--sans,system-ui,-apple-system,"Segoe UI",sans-serif);--sqv-hd:var(--round,$sa);--sqv-soft:color-mix(in srgb,$ink 30%,transparent);',
@@ -5461,6 +5898,42 @@ var CSS = [
 '.sqv-mtr{display:contents}.sqv-mtr>span{background:$card;border-radius:6px;padding:4px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 '.sqv-mtr.sqv-off>span{opacity:0}',
 '@container (max-width:540px){.sqv-ex{grid-template-columns:1fr}.sqv-ex>.sqv-arr{transform:rotate(90deg);height:36px}.sqv-ns{flex-direction:column;align-items:stretch}.sqv-ns>.sqv-arr{transform:rotate(90deg);height:30px}.sqv-step{max-width:none}.sqv-ca{grid-template-columns:minmax(0,1fr) repeat(var(--n),44px);gap:6px}.sqv-crow{gap:6px}}',
+/* foundations visuals */
+'.sqv-tb{display:flex;flex-direction:column;min-width:0;--c:$ac}',
+'.sqv-tbh,.sqv-tr{display:grid;grid-template-columns:var(--gt);align-items:center}',
+'.sqv-tbh{padding:0 1.6px 4px;font:500 10.5px/1.15 $sa;color:$mu;min-height:18px;align-items:end}',
+'.sqv-th{display:flex;align-items:flex-end;gap:3px;min-width:0;padding:2px 5px;border-radius:6px;overflow:hidden}.sqv-th .sqv-tx{min-width:0;white-space:normal;overflow-wrap:normal}.sqv-th.sqv-r{justify-content:flex-end}.sqv-th.sqv-r .sqv-tx{text-align:right}.sqv-th.sqv-tl{justify-content:center;padding:2px 0}',
+'.sqv-th.sqv-hc{background:color-mix(in srgb,var(--c) 22%,transparent);color:$fg;font-weight:600}',
+'.sqv-arw{display:inline-block;margin-left:3px;font:700 8.5px/1 $sa;color:var(--c,$ac);white-space:nowrap}',
+'.sqv-tr{position:relative;height:30px;border:1.6px solid var(--sqv-bc,$ink);border-radius:8px;background:$card;font:12px/1 $mo;color:$fg;overflow:hidden}',
+'.sqv-tr+.sqv-tr{margin-top:6px}',
+'.sqv-tc{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px;line-height:27px}',
+'.sqv-tc+.sqv-tc{box-shadow:inset 1.5px 0 0 color-mix(in srgb,$ink 14%,transparent)}',
+'.sqv-tc.sqv-r{text-align:right}.sqv-tc.sqv-tl{display:grid;place-items:center;padding:0;line-height:1}',
+'.sqv-tc.sqv-nl{color:$mu;font-style:italic}',
+'.sqv-tr.sqv-hr{--sqv-bc:var(--c);background:color-mix(in srgb,var(--c) 14%,$card)}',
+'.sqv-tc.sqv-hc{background:color-mix(in srgb,var(--c) 22%,transparent)}',
+'.sqv-tc.sqv-hcell{box-shadow:inset 0 0 0 2.4px var(--c);background:color-mix(in srgb,var(--c) 30%,transparent);font-weight:600}',
+'.sqv-tc.sqv-gk{background:color-mix(in srgb,var(--c) 32%,transparent);font-weight:700}',
+'.sqv-tc.sqv-key{font-weight:600}',
+'.sqv-dim{opacity:.4}',
+'.sqv-tr.sqv-ghost .sqv-tc:not(.sqv-tl){text-decoration:line-through;text-decoration-thickness:1.5px}',
+'.sqv-tr.sqv-tieb{box-shadow:inset 4px 0 0 var(--c)}',
+'.sqv-pl2{font:600 10.5px/1 $sa;padding:3px 6px;border-radius:999px;background:color-mix(in srgb,var(--c) 28%,$card);box-shadow:inset 0 0 0 1.4px var(--c);color:$fg}',
+'.sqv-tbn{margin:0 0 8px}.sqv-tbn span{display:inline-block;font:600 12.5px/1 $mo;padding:5px 11px;border-radius:999px;border:1.6px dashed $soft;color:$mu}',
+'.sqv-tbn.sqv-hot2 span{border:1.6px solid var(--c);background:color-mix(in srgb,var(--c) 20%,$card);color:$fg}',
+'.sqv-legend{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:12px;min-height:30px}',
+'.sqv-pl{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:999px;border:1.6px solid var(--c);background:color-mix(in srgb,var(--c) 14%,$card);color:$fg;font:500 12px/1.3 $sa}',
+'.sqv-pl i{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;background:var(--c);color:$card;font:700 11px/1 $sa;font-style:normal}',
+'.sqv-sp{display:grid;grid-template-columns:minmax(0,1.55fr) 44px minmax(0,1fr);gap:8px;align-items:start;max-width:680px}.sqv-sp .sqv-lbl{margin-bottom:6px}.sqv-sp .sqv-arr{align-self:center;margin-top:20px}',
+'.sqv-gbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:0 14px;max-width:680px}.sqv-gbx.sqv-off{display:none}.sqv-hid{display:none}',
+'.sqv-gres{margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:5px 9px;border-radius:8px;border:1.6px solid var(--c);background:color-mix(in srgb,var(--c) 20%,$card);color:$fg;font:12px/1.3 $mo}.sqv-gres b{font-weight:700;margin-left:auto}.sqv-hv{font-size:11px;color:$mu}.sqv-hv.sqv-gone{display:none}',
+'.sqv-jm{max-width:680px}.sqv-jt{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}.sqv-jp:last-child{grid-column:3}.sqv-jp .sqv-lbl{margin-bottom:6px}',
+'.sqv-jl{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}',
+'.sqv-jline{fill:none;stroke:var(--c);stroke-width:2.4;stroke-linecap:round}',
+'.sqv-jr{margin-top:14px;max-width:560px}.sqv-jr .sqv-lbl{margin-bottom:6px}',
+'@container (max-width:540px){.sqv-tr{font-size:11.5px}.sqv-sp{grid-template-columns:minmax(0,1fr);gap:2px}.sqv-sp .sqv-arr{margin-top:0}}',
+'@container (min-width:541px){.sqv-jt{grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr)}}',
 /* narrow cards: stack */
 '@container (max-width:540px){',
 ' .sqv-cw{grid-template-columns:1fr;gap:14px}',
@@ -7552,6 +8025,8 @@ const lsrc = b => sqlText(b.sql || b.solution);
 async function learnInit(){ try { LRN.index = await fetchJSON('learn/index.json'); } catch (e) { LRN.index = null; } }
 const topics = () => (LRN.index && LRN.index.topics) || [];
 const topicById = id => topics().find(t => t.id === id);
+/* The question-bank lesson that belongs to lesson number i of a topic: index.json `bankLessons` {lessonId: bankLessonId}, else by position */
+function bankLessonId(t, i){ const m = (t.lessonMeta || [])[i]; if (!m) return null; if (t.bankLessons) return t.bankLessons[m.id] || null; const q = nwQ(); const l = q && (q.lessons || []).filter(x => x.module === t.module)[i]; return l ? l.id : null; }
 const ttl = t => { const s = LRN.index && LRN.index.path && LRN.index.path.stops.find(x => x.topic === t.id); return s ? s.title : t.title; };
 function lmetaOf(lid){ for (const t of topics()) { const i = (t.lessonMeta||[]).findIndex(m => m.id === lid); if (i >= 0) return {t, m:t.lessonMeta[i], i, n:t.lessonMeta.length}; } return null; }
 async function lessonFile(lid){
@@ -7589,11 +8064,15 @@ function pathStops(){
   const out = P.stops.map((s, i) => {
     const o = {stop:s, i, id:s.id, title:s.title, kind:s.kind};
     // Keep the existing practice set available when a stop gains lessons.
-    const practiceIds = !q ? [] : s.ids ? s.ids.filter(id => q.exercises.some(e => e.id === id)) : q.exercises.filter(e => (s.lessons||[]).includes(e.lesson)).map(e => e.id);
+    // (a stop may name question-bank lessons, single ids, or both)
+    const practiceIds = !q ? [] : q.exercises.filter(e => (s.lessons||[]).includes(e.lesson) || (s.ids||[]).includes(e.id)).map(e => e.id);
+    if (s.ids && !s.lessons) practiceIds.sort((a, b) => s.ids.indexOf(a) - s.ids.indexOf(b));
     if (s.kind === 'learn') {
-      o.extraIds = practiceIds;
       const t = topicById(s.topic); o.topic = t; o.ts = t ? topicState(t) : {done:0, of:0, complete:false};
-      o.exIds = q ? q.exercises.filter(e => q.lessons.some(l => l.module === (t && t.module) && l.id === e.lesson)).map(e => e.id) : [];
+      o.exIds = q && t && t.module ? q.exercises.filter(e => q.lessons.some(l => l.module === t.module && l.id === e.lesson)).map(e => e.id) : [];
+      // a topic with no bank of its own practises with the stop's existing questions; otherwise they are the "More practice" link
+      o.extraIds = o.exIds.length ? practiceIds.filter(id => !o.exIds.includes(id)) : [];
+      if (!o.exIds.length) o.exIds = practiceIds;
       o.done = !!(t && o.ts.complete);
     } else {
       o.exIds = practiceIds;
@@ -7636,8 +8115,9 @@ function learnNext({forHome = false} = {}){
 }
 
 /* ---------- small renderers ---------- */
-function lmd(s){ // markdown-lite with *italic*
-  return md(s).replace(/(^|[\s(>])\*([^*\s][^*<]*?)\*(?=[\s.,;:!?)<]|$)/g, '$1<em>$2</em>');
+function lmd(s){ // markdown-lite with *italic*; fenced code blocks look like every other SQL block (pre.lsql, keywords in teal)
+  const unesc = t => t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
+  return md(s).replace(/<pre class="code"><code>([\s\S]*?)<\/code><\/pre>/g, (_, c) => `<pre class="lsql">${sqlHTML(unesc(c))}</pre>`).replace(/(^|[\s(>])\*([^*\s][^*<]*?)\*(?=[\s.,;:!?)<]|$)/g, '$1<em>$2</em>');
 }
 function lmdInline(s){ return lmd(s).replace(/^<p>|<\/p>$/g, ''); }
 const SQLKW = /\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|PARTITION BY|OVER|AS|AND|OR|NOT|IN|IS|NULL|ON|JOIN|LEFT|INNER|WITH|CASE|WHEN|THEN|ELSE|END|DESC|ASC|TOP|DISTINCT|ROWS|RANGE|BETWEEN|UNBOUNDED|PRECEDING|FOLLOWING|CURRENT ROW|LIKE|EXISTS)\b/g;
@@ -7889,7 +8369,7 @@ function resumeStep(lid){ const r = lrec(lid); return r.at && LSTEPS.includes(r.
 /* 2-min recap (Welcome back): the lesson's Notes from questions.json plus its key callouts; read-only, does not touch progress. */
 function renderRecap(R){
   const c = LRN.cur; const x = lmetaOf(c.lid); const card = stepCard('2-min recap', c.les.title, `Lesson ${x.i + 1} of ${x.n} · the key ideas before you carry on with ${LLABEL[c.resume]}.`); card.classList.add('rcp'); R.append(card);
-  const q = nwQ(); const wl = q ? (q.lessons || []).filter(l => l.module === x.t.module)[x.i] : null;
+  const q = nwQ(); const wl = q ? (q.lessons || []).find(l => l.id === bankLessonId(x.t, x.i)) : null;
   if (wl && wl.notes) { const d = el('div',{class:'lmd rnotes'}); d.innerHTML = md(wl.notes); d.querySelectorAll('pre.code').forEach(p => p.replaceWith(lpre(p.textContent))); card.append(d); }
   const rc = (c.les.steps.find(s => s.kind === 'remember') || {blocks:[]}).blocks.find(b => b.type === 'recap');
   if (!(wl && wl.notes) && rc) { const ul = el('ul',{class:'rpoints'}); rc.points.forEach(pt => { const li = el('li'); li.innerHTML = lmdInline(pt); ul.append(li); }); card.append(ul); }
@@ -8043,7 +8523,7 @@ function renderStep(R){
       const rec = el('section',{class:'qcard lcard recap'}, el('div',{class:'kick',text:'Recap'}));
       const ul = el('ul',{class:'rpoints'}); rc.points.forEach(pt => { const li = el('li'); li.innerHTML = lmdInline(pt); ul.append(li); }); rec.append(ul);
       if (rc.cheatsheet) { rec.append(el('p',{class:'hlabel',text:'Cheatsheet'}), lpre(sqlText(rc.cheatsheet)));
-        const x = lmetaOf(lid); const wl = (Q.lessons || []).filter(l => l.module === x.t.module).map(l => l.id)[x.i];
+        const x = lmetaOf(lid); const wl = bankLessonId(x.t, x.i);
         if (wl) rec.append(el('p',{class:'nsaved'}, 'Saved in ', el('button',{class:'lnk',text:'Notes',onclick:() => openNotesFor(wl)}), ' under this lesson.')); }
       R.append(rec);
     }
@@ -8181,8 +8661,10 @@ function learnWu(id){
 }
 function learnWuHide(){ const box = $('#lwu'); if (!box) return; box.hidden = true; box.textContent = ''; $('#main').classList.remove('lwu-on'); }
 /* ---------- Path ---------- */
-const MAPPTS = [[80,72],[250,60],[430,80],[600,62],[575,208],[350,195],[126,215],[110,348],[312,335],[506,348]];
-const MAPWAY = {3:[[672,132]], 6:[[45,293]]}; // bends between rows
+const MAPPTS = [[62,72],[205,60],[350,80],[495,62],[630,76],[575,208],[350,195],[126,215],[110,348],[312,335],[480,348]];
+const MAPWAY = {4:[[688,142]], 7:[[45,293]]}; // bends between rows (after the last stop of a row)
+/* Sections come from the Path data: path.sections [{id,title}] and stop.section. secOf(o) -> {id,title,n,done,first} or null */
+function pathSections(S){ const P = LRN.index && LRN.index.path; const L = (P && P.sections) || []; return L.map(sc => { const m = S.filter(o => o.stop.section === sc.id); return {id:sc.id, title:sc.title, n:m.length, done:m.filter(o => o.done).length, first:m[0] ? m[0].id : null}; }).filter(x => x.n); }
 function trailD(pts){ let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
   d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0]} ${p2[1]}`; } return d; }
 function stopSub(o){
@@ -8207,6 +8689,8 @@ function renderPath(){
   if (!LRN.sel || !S.some(o => o.id === LRN.sel)) LRN.sel = (S.find(o => o.cur) || S[0]).id;
   W.append(el('div',{class:'ptop'}, el('div',{}, el('h1',{text:'Path'}), el('p',{text:'A recommended order through SQL. Jump to any stop; nothing is locked.'})),
     el('div',{class:'pr'}, el('span',{}, el('b',{text:`${nd} of ${S.length}`}), ' topics done'), dsId !== LDS ? el('span',{class:'pds',text:'The Path uses Northwind; opening a stop switches to it.'}) : null)));
+  const SECS = pathSections(S);
+  if (SECS.length) W.append(el('ul',{class:'psecs','aria-label':'Sections of the Path'}, ...SECS.map(x => el('li',{class:'psec','data-section':x.id}, el('b',{text:x.title}), el('small',{text:`${x.done} of ${x.n} done`})))));
   const grid = el('div',{class:'pgrid'}); W.append(grid);
   // map
   const map = el('section',{class:'hcard pmap','aria-label':'Course map'}); const mi = el('div',{class:'mapin'}); map.append(mi);
@@ -8232,8 +8716,11 @@ function renderPath(){
   let lead = 0; while (lead < S.length && S[lead].done && !S[lead].cur) lead++;
   if (lead > 1) { ol.append(el('li',{class:'donegrp'}, el('span',{class:'m',text:String(lead)}), el('span',{}, el('b',{text:`${lead} topics done`}), el('small',{text:`${S[0].title} → ${S[lead - 1].title}`})), el('button',{class:'lnk',id:'showDone',text: LRN.showDone ? 'Hide' : 'Show',onclick:() => { LRN.showDone = !LRN.showDone; renderPath(); }}))); }
   const selI = S.findIndex(o => o.id === LRN.sel); let openLi = null;
+  const secSeen = {};
   S.forEach((o, i) => {
     if (lead > 1 && i < lead && !LRN.showDone && i !== selI) return;
+    const sc = SECS.find(x => x.id === o.stop.section);
+    if (sc && !secSeen[sc.id]) { secSeen[sc.id] = 1; ol.append(el('li',{class:'sechd','data-section':sc.id}, el('h2',{text:sc.title}), el('small',{text:`${sc.done} of ${sc.n} done`}))); }
     if (o.id === LRN.sel) { const li = el('li',{class:'cur open',id:'path-' + o.id,'data-stop':o.id}); li.append(topicPanel(o, S, true)); ol.append(li); openLi = li; return; }
     const sub = o.kind === 'learn' && o.topic ? (o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : o.kind === 'learn' ? 'Lessons coming soon' : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`;
     ol.append(el('li',{class:'st' + (o.done ? ' d' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl','data-stop':o.id,'aria-expanded':'false',onclick:() => pathSelect(o.id, true)}, el('b',{text:o.title}), el('small',{text:(o.cur ? 'You are here · ' : '') + sub}))));
@@ -8264,7 +8751,7 @@ function topicPanel(o, S, compact){
   if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{}, el('h2',{class:'tn',text:o.title}), el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
     if (o.cur && skyShow() && window.createSky) card.append(skyMarker('mini', 'right:10px;top:-40px', 40));
     card.append(hd); }
-  else card.append(el('h2',{class:'cap',text:`Topic ${num}`}), el('h2',{class:'tn',text:o.title}));
+  else { const sc = pathSections(S).find(x => x.id === o.stop.section); card.append(el('h2',{class:'cap',text:`${sc ? sc.title + ' · ' : ''}Topic ${num}`}), el('h2',{class:'tn',text:o.title})); }
   if (o.kind === 'learn' && o.topic) {
     const t = o.topic; const ms = t.lessonMeta; const n = learnNextIn(t);
     if (!compact) card.append(el('p',{class:'meta',text:`${ms.length} lessons · about ${Math.round((t.minutes || 0) / 5) * 5} min · then ${o.total} practice questions`}), el('p',{class:'why',text:t.summary}));
@@ -8380,7 +8867,7 @@ function homePathOverview(S, n){
 }
 function learnRailLinks(){
   if (!LRN.index || dsId !== LDS) return;
-  for (const t of topics()) { const ls = Q.lessons.filter(l => l.module === t.module); ls.forEach((l, i) => { const m = t.lessonMeta[i]; if (!m) return;
+  for (const t of topics()) { (t.lessonMeta || []).forEach((m, i) => { const bid = bankLessonId(t, i); const l = bid && Q.lessons.find(x => x.id === bid); if (!l) return;
     const btn = document.querySelector(`#rail .lesson [data-lid="${l.id}"]`); if (btn) return;
     const wrap = [...document.querySelectorAll('#rail .lesson')].find(w => w.querySelector('.exbtn .eid') && w.querySelector('.exbtn .eid').textContent.startsWith(l.id + '.'));
     if (wrap) wrap.append(el('button',{class:'llink','data-lid':l.id,text:`Lesson ${i + 1}: ${m.title} →`,onclick:() => { closeOverlays(); learnGo('learn-' + m.id); }})); }); }

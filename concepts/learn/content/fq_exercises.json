@@ -1,0 +1,174 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "northwind",
+  "module": {
+    "id": "intro",
+    "title": "Your first query",
+    "course": "intro"
+  },
+  "lessons": [
+    {
+      "id": "FQ1",
+      "module": "intro",
+      "title": "Your first query",
+      "notes": "**A query asks the database a question. SELECT says what to show, FROM says where.**\n```sql\nSELECT *\nFROM dbo.Suppliers;                  -- every column\n\nSELECT CompanyName, Country\nFROM dbo.Suppliers;                  -- only these, in this order\n\nSELECT TOP 3 ProductName, UnitPrice\nFROM dbo.Products\nORDER BY UnitPrice DESC;             -- sort, then keep the first 3\n\nSELECT DISTINCT Country AS HomeCountry\nFROM dbo.Suppliers;                  -- each value once, renamed\n```\n- A table is a grid: a row is one thing, a column is one kind of fact.\n- SELECT only looks; it never changes the data.\n- ORDER BY sorts low to high unless you add DESC.\n- TOP without ORDER BY gives rows in no promised order."
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "FQ1",
+      "id": "FQ1.1",
+      "prompt": "Look at everything we hold about our suppliers.\n\nReturn: every column and every row of dbo.Suppliers.",
+      "hint": "`SELECT *` means every column. `FROM dbo.Suppliers` names the table.",
+      "check": "29 rows and 8 columns (SupplierID through Phone).",
+      "note": "The star is a good first look at a small table. Soon you will ask for only the columns you need. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT *\nFROM dbo.Suppliers\nORDER BY SupplierID;"
+        }
+      ],
+      "short": "All of Suppliers",
+      "concepts": [
+        "select"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "FQ1",
+      "id": "FQ1.2",
+      "prompt": "Open up the Employees table.\n\nReturn: every column and every row of dbo.Employees.",
+      "hint": "Same shape as the last one, with a different table name.",
+      "check": "9 rows and 11 columns (EmployeeID through ReportsTo).",
+      "note": "Each row is one employee and each column is one fact about them. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT *\nFROM dbo.Employees\nORDER BY EmployeeID;"
+        }
+      ],
+      "short": "All of Employees",
+      "concepts": [
+        "select"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "FQ1",
+      "id": "FQ1.3",
+      "prompt": "Build a call list of suppliers.\n\nReturn: CompanyName, City and Country, in that order, for every supplier.",
+      "hint": "List the three column names after SELECT, separated by commas.",
+      "check": "29 rows and 3 columns, in the order CompanyName, City, Country.",
+      "note": "Picking columns never removes rows, so you still get all 29 suppliers. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT CompanyName,\n       City,\n       Country\nFROM dbo.Suppliers\nORDER BY SupplierID;"
+        }
+      ],
+      "short": "Supplier call list",
+      "concepts": [
+        "select"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "FQ1",
+      "id": "FQ1.4",
+      "prompt": "A name badge needs the last name before the first name.\n\nReturn: LastName, FirstName and Title for every employee.",
+      "hint": "The result shows columns in the order you type them, not the table's order.",
+      "check": "9 rows and 3 columns, LastName first.",
+      "note": "You choose the column order. The table's own order does not matter. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT LastName,\n       FirstName,\n       Title\nFROM dbo.Employees\nORDER BY EmployeeID;"
+        }
+      ],
+      "short": "Name badges",
+      "concepts": [
+        "select"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "FQ1",
+      "id": "FQ1.5",
+      "prompt": "Who are the three oldest employees?\n\nReturn: LastName, FirstName and BirthDate for the 3 employees with the earliest BirthDate.",
+      "hint": "Sort by BirthDate (earliest first is the default), then keep the first 3 rows with TOP.",
+      "check": "3 rows: Peacock (1937-09-19), Davolio (1948-12-08), Fuller (1952-02-19).",
+      "note": "ORDER BY puts the rows in order and TOP keeps the first few. Low to high is the default, so no ASC is needed.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT TOP 3 LastName,\n       FirstName,\n       BirthDate\nFROM dbo.Employees\nORDER BY BirthDate;"
+        }
+      ],
+      "short": "Three oldest employees",
+      "concepts": [
+        "select",
+        "sort"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "FQ1",
+      "id": "FQ1.6",
+      "prompt": "Find the most expensive products.\n\nReturn: ProductName and UnitPrice for the 3 products with the highest UnitPrice, most expensive first.",
+      "hint": "Sort from high to low with DESC, then keep the first 3 rows with TOP.",
+      "check": "3 rows: Côte de Blaye (263.5), Thüringer Rostbratwurst (123.79), Mishi Kobe Niku (97).",
+      "note": "Without ORDER BY, TOP 3 would return three rows in no promised order. Sort first, then cut.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT TOP 3 ProductName,\n       UnitPrice\nFROM dbo.Products\nORDER BY UnitPrice DESC;"
+        }
+      ],
+      "short": "Three priciest products",
+      "concepts": [
+        "select",
+        "sort"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "FQ1",
+      "id": "FQ1.7",
+      "prompt": "A report needs friendlier column titles.\n\nReturn: CompanyName shown as Supplier and Country shown as HomeCountry, for every supplier.",
+      "hint": "Put AS and the new name right after each column: `CompanyName AS Supplier`.",
+      "check": "29 rows; the two column headers read Supplier and HomeCountry.",
+      "note": "AS only renames the column in the result. The table itself is unchanged. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT CompanyName AS Supplier,\n       Country AS HomeCountry\nFROM dbo.Suppliers\nORDER BY SupplierID;"
+        }
+      ],
+      "short": "Rename supplier columns",
+      "concepts": [
+        "select"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "FQ1",
+      "id": "FQ1.8",
+      "prompt": "Which countries do our suppliers come from?\n\nReturn: each Country once, sorted A to Z.",
+      "hint": "DISTINCT goes right after SELECT. Sort with ORDER BY Country.",
+      "check": "16 rows, one per country, from Australia to USA.",
+      "note": "29 suppliers but only 16 countries. DISTINCT folds repeated values into one row.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT DISTINCT Country\nFROM dbo.Suppliers\nORDER BY Country;"
+        }
+      ],
+      "short": "Supplier countries",
+      "concepts": [
+        "select",
+        "sort"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

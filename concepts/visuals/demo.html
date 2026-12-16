@@ -55,7 +55,13 @@ var META = {
   'subq-feed': ['Subquery in WHERE', 'The inner query runs once; its answer drops into the outer WHERE.'],
   'exists-probe': ['EXISTS', 'For each customer: is there at least one order? TRUE rows are kept.'],
   'correlated-rerun': ['Correlated subquery', 'The inner query runs again for every outer row, with that row\u2019s own group.'],
-  'named-steps': ['CTE steps', 'Each step gets a name; later steps read it like a table.']
+  'named-steps': ['CTE steps', 'Each step gets a name; later steps read it like a table.'],
+  'table-anatomy': ['Rows, columns, cells', 'A table has a name; a row is one thing, a column is one fact about every row, a cell is where they meet.'],
+  'select-pick': ['SELECT picks columns', 'SELECT names the columns you want; they slide out into a narrower result.'],
+  'where-filter': ['WHERE filters rows', 'Each row is tested against the condition; rows that fail are dropped.'],
+  'order-sort': ['ORDER BY', 'Rows re-order by a column; a second key settles ties.'],
+  'group-collapse': ['GROUP BY', 'Rows with the same key gather into groups, and each group collapses into one row.'],
+  'join-match': ['JOIN', 'Rows whose keys match are paired up. INNER keeps only the pairs; LEFT also keeps unmatched left rows, with NULLs.']
 };
 var list = document.getElementById('list'), ctl = [];
 var q = new URLSearchParams(location.search), only = q.get('id'), custom = q.get('params'), les = q.get('lessons');
