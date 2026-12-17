@@ -8134,7 +8134,7 @@ async function lessonFile(lid){
 function practiceCount(lid){ const x = lmetaOf(lid); if (!x) return {n:0, req:0, of:0}; const p = nwProg(); const n = x.m.practice.filter(id => p[id] === 'done').length; return {n, req: Math.min(x.m.required || 2, x.m.practice.length), of: x.m.practice.length}; }
 function stepState(lid, k, r){
   r = r || lrec(lid);
-  if (k === 'practice') { const c = practiceCount(lid); return c.n >= c.req && c.req ? 'done' : c.n ? 'part' : ''; }
+  if (k === 'practice') { const c = practiceCount(lid); return c.n >= c.req && (c.req || !c.of) ? 'done' : c.n ? 'part' : ''; }
   if (k === 'try' && !r.steps.try && Object.keys(r.tries).length) return 'part';
   return r.steps[k] || '';
 }
@@ -8142,10 +8142,18 @@ const stepDone = s => s === 'done' || s === 'skipped';
 function lessonComplete(lid){ const r = lrec(lid); return !!r.completedAt; }
 function lessonStarted(lid){ const r = lrecAll()[lid]; return !!r && (Object.keys(r.steps||{}).length > 0 || Object.keys(r.tries||{}).length > 0 || !!r.at); }
 function nextStepOf(lid){ const r = lrec(lid); return LSTEPS.find(k => !stepDone(stepState(lid, k, r))) || null; }
-function lessonMaybeComplete(lid){
+function lessonMaybeComplete(lid, quiet){
   const r = lrec(lid); if (r.completedAt) return false;
-  if (LSTEPS.every(k => stepDone(stepState(lid, k, r)))) { r.completedAt = today(); lsave(lid, r); LRN.justDone = lid; LRN.homeCheer = true; return true; }
+  if (LSTEPS.every(k => stepDone(stepState(lid, k, r)))) { r.completedAt = today(); lsave(lid, r); if (!quiet) { LRN.justDone = lid; LRN.homeCheer = true; } return true; }
   return false;
+}
+/* Completion is worked out from current state, not only when a step is ticked: practice solved in the Practice tab,
+   before the lesson existed, or by testing out can satisfy the last requirement with no lesson event. Re-checked on Path/Home/reader renders.
+   The lesson open in the reader gets the gentle celebration (once); the rest complete quietly. */
+function lessonSweep(){
+  if (!LRN.index) return;
+  const open = LRN.cur && LRN.cur.lid;
+  for (const lid of Object.keys(lrecAll())) { if (lmetaOf(lid)) lessonMaybeComplete(lid, lid !== open); }
 }
 function markStep(lid, k, v){ const r = lrec(lid); if (stepDone(r.steps[k]) && v !== 'done') return; r.steps[k] = v || 'done'; lsave(lid, r); lessonMaybeComplete(lid); }
 function topicState(t){
@@ -8155,6 +8163,7 @@ function topicState(t){
 }
 /* Path stops with state: [{stop, i, title, kind, exIds, done, solved, total, topic, ts}] */
 function pathStops(){
+  lessonSweep();
   const P = LRN.index && LRN.index.path; if (!P) return [];
   const q = nwQ(), p = nwProg(), cs = nwCourses(), pst = lsget('learnStops', {});
   const out = P.stops.map((s, i) => {
@@ -8585,7 +8594,7 @@ function recordTry(lid, b, ok, first){
   lsave(lid, r); lessonMaybeComplete(lid); markActive();
 }
 function renderReader(){
-  const c = LRN.cur; if (!c) return; cleanupReader();
+  const c = LRN.cur; if (!c) return; lessonSweep(); cleanupReader();
   const L = $('#learnv'); L.textContent = ''; const x = lmetaOf(c.lid); const t = x.t;
   const R = el('div',{class:'reader','data-step':c.mode === 'test' ? 'test' : c.step});
   R.append(el('div',{class:'crumb'}, el('a',{href:'#path',text:'Path'}), el('span',{text:'/'}), el('a',{href:'#path',text:ttl(t)}), el('span',{text:'/'}), el('span',{text:`Lesson ${x.i + 1} of ${x.n}`})));
@@ -8660,13 +8669,16 @@ function renderStep(R){
 }
 function openNotesFor(lessonId){ openDrawer('notes'); setTimeout(() => { const s = document.querySelector('.notesel'); if (s) { s.value = lessonId; s.dispatchEvent(new Event('change')); } }, 0); }
 function doneCard(){
+  lessonSweep();
   const c = LRN.cur; const x = lmetaOf(c.lid); const complete = lessonComplete(c.lid); const pc = practiceCount(c.lid);
   const rc = (c.les.steps.find(s => s.kind === 'remember') || {blocks:[]}).blocks.find(b => b.type === 'recap');
   const box = el('section',{class:'qcard lcard ldone' + (complete ? ' ok' : ''),id:'ldone','aria-live':'polite'});
   const spot = el('div',{class:'dsky','aria-hidden':'true'}); box.append(spot);
   const tx = el('div',{class:'dtx'});
   if (complete) { tx.append(el('h2',{text:`Lesson ${x.i + 1} complete`}), el('p',{text: (lrec(c.lid).testedOut ? 'Tested out and practised. ' : '') + `${enrolledCount(c.lid)} items will come back in your warm-ups.`})); if (rc && rc.sky && skyShow()) tx.append(el('p',{class:'skyline',text:rc.sky})); }
-  else tx.append(el('h2',{text:'Almost there'}), el('p',{text:`Solve ${pc.req - pc.n} more practice question${pc.req - pc.n === 1 ? '' : 's'} to complete this lesson.`}), el('button',{class:'btn',text:'Go to Practice →',onclick:() => setStep('practice')}));
+  else { const left = pc.req - pc.n, nx = nextStepOf(c.lid);
+    if (left > 0) tx.append(el('h2',{text:'Almost there'}), el('p',{text:`Solve ${left} more practice question${left === 1 ? '' : 's'} to complete this lesson.`}), el('button',{class:'btn',text:'Go to Practice →',onclick:() => setStep('practice')}));
+    else { tx.append(el('h2',{text:'Almost there'}), el('p',{text: nx && nx !== 'remember' ? `One step is left: ${LLABEL[nx]}.` : 'One last step to complete this lesson.'})); if (nx && nx !== 'remember') tx.append(el('button',{class:'btn',text:`Go to ${LLABEL[nx]} →`,onclick:() => setStep(nx)})); } }
   box.append(tx);
   if (complete && skyShow() && window.createSky) requestAnimationFrame(() => { try { const s = createSky(spot, {coat:'red', size:46, style:'cel', x:0, bowls:false, clickToJump:false}); LRN.skyDone = s; s.el.setAttribute('aria-hidden','true');
     if (LRN.justDone === c.lid && !skyRM()) { s.celebrate(1100); } else s.setState('idle'); } catch (e) {} });
