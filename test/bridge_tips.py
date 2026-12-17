@@ -19,17 +19,24 @@ def tools_js(v): return "localStorage.setItem('nwlab.tools', %s);" % json.dumps(
 async def ls(pg, k): return await pg.evaluate("k => { const v = localStorage.getItem('nwlab.' + k); return v === null ? null : JSON.parse(v); }", k)
 async def nohscroll(pg): return await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
-def bridged():
-    """the lesson with its Tableau callout turned into a multi-tool bridge (Tableau, Excel, pandas)"""
+def fixture(callout):
+    """the lesson with its real tool callouts removed and ONE fixture callout put in step 1, so the test never depends on real content"""
     j = json.loads(json.dumps(LES))
     for st in j['steps']:
-        for i, b in enumerate(st['blocks']):
-            if b.get('variant') == 'tableau':
-                st['blocks'][i] = {'type': 'callout', 'variant': 'bridge', 'tools': {
-                    'tableau': {'title': b['title'], 'md': b['md']},
-                    'excel': {'md': 'In Excel this is a running total column: `=SUM($B$2:B2)` dragged down. SQL does it with `ORDER BY` inside `OVER`.'},
-                    'pandas': {'md': 'In pandas this is `df["orders"].cumsum()`. SQL spells it `SUM(orders) OVER (ORDER BY month)`.'}}}
+        st['blocks'] = [b for b in st['blocks'] if not (b.get('type') == 'callout' and b.get('variant') in ('tableau', 'bridge'))]
+    j['steps'][0]['blocks'].insert(min(3, len(j['steps'][0]['blocks'])), callout)
     return j
+
+def tableau_only():
+    """legacy single-tool callout (variant 'tableau')"""
+    return fixture({'type': 'callout', 'variant': 'tableau', 'title': 'If you know Tableau', 'md': 'A running total is a **table calculation** in Tableau. SQL does it with `SUM(...) OVER (ORDER BY ...)`.'})
+
+def bridged():
+    """multi-tool bridge with Excel, Tableau and pandas, but no R and no Power BI"""
+    return fixture({'type': 'callout', 'variant': 'bridge', 'tools': {
+        'tableau': {'title': 'If you know Tableau', 'md': 'In Tableau this is a running-total table calculation.'},
+        'excel': {'md': 'In Excel this is a running total column: `=SUM($B$2:B2)` dragged down. SQL does it with `ORDER BY` inside `OVER`.'},
+        'pandas': {'md': 'In pandas this is `df["orders"].cumsum()`. SQL spells it `SUM(orders) OVER (ORDER BY month)`.'}}})
 
 async def newpage(b, url=APP, w=390, h=844, night=False, rm=False, js='', lesson=None):
     ctx = await b.new_context(viewport={'width': w, 'height': h}, timezone_id='America/Phoenix', has_touch=w < 720, reduced_motion='reduce' if rm else 'no-preference', service_workers='block')
@@ -114,14 +121,14 @@ async def main():
 
         # ===== 3. a Tableau-only callout =====
         for tools, shown, name in ((['tableau'], True, 'Tableau user'), (['pandas'], False, 'pandas-only user'), ([], False, '"none" user'), (['excel', 'tableau'], True, 'Excel then Tableau')):
-            pg, errs, ctx = await newpage(b, js=NAMED + tools_js(tools) + "localStorage.setItem('nwlab.level', '\"new\"');")
+            pg, errs, ctx = await newpage(b, js=NAMED + tools_js(tools) + "localStorage.setItem('nwlab.level', '\"new\"');", lesson=tableau_only())
             await open_lesson(pg); n, lab = await bridge_text(pg)
             check((n == 1 and lab == 'If you know Tableau') if shown else n == 0, f'tableau-only callout, {name}: {"shown as If you know Tableau" if shown else "hidden"} (n={n} {lab!r})')
             check('null' not in (await pg.text_content('#learnv')).split('Key')[0].lower().split(), f'{name}: nothing stray where the callout was')
             if tools == ['tableau']: await pg.screenshot(path=str(OUT / 'lesson_tableau_390.png'))
             check(not errs, f'{name}: no page errors {errs}'); await ctx.close()
         # a user who was never asked (older install): nothing
-        pg, errs, ctx = await newpage(b, js=NAMED + "localStorage.setItem('nwlab.level', '\"new\"');"); await open_lesson(pg)
+        pg, errs, ctx = await newpage(b, js=NAMED + "localStorage.setItem('nwlab.level', '\"new\"');", lesson=tableau_only()); await open_lesson(pg)
         check((await bridge_text(pg))[0] == 0, 'never asked (app build): no bridge'); await ctx.close()
 
         # ===== 4. a multi-tool bridge picks the first matching tool =====
@@ -152,7 +159,7 @@ async def main():
         check(keys == 0, f'recap: no bridge for an R-only learner ({keys})'); await ctx.close()
 
         # ===== 5. owner build: no picker, Tableau shown =====
-        pg, errs, ctx = await newpage(b, url=OWNER)
+        pg, errs, ctx = await newpage(b, url=OWNER, lesson=tableau_only())
         check(await pg.locator('#toolsTitle').count() == 0 and await pg.locator('#homeLevel').count() == 0, 'owner build: no picker, no first-run screens')
         check(await pg.evaluate('JSON.stringify(__bridge.toolsKnown())') == '["tableau","excel","powerbi","pandas"]', 'owner build: tools default to Tableau, Excel, Power BI, pandas')
         await open_lesson(pg); n, lab = await bridge_text(pg)
