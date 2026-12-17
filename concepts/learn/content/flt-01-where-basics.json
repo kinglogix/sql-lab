@@ -38,11 +38,23 @@
         ],
         "table": {
           "caption": "dbo.Shippers (all 3 rows)",
-          "columns": ["ShipperID", "CompanyName"],
+          "columns": [
+            "ShipperID",
+            "CompanyName"
+          ],
           "rows": [
-            [1, "Speedy Express"],
-            [2, "United Package"],
-            [3, "Federal Shipping"]
+            [
+              1,
+              "Speedy Express"
+            ],
+            [
+              2,
+              "United Package"
+            ],
+            [
+              3,
+              "Federal Shipping"
+            ]
           ]
         },
         "cell": {
@@ -336,11 +348,23 @@
           ],
           "table": {
             "caption": "dbo.Shippers (all 3 rows)",
-            "columns": ["ShipperID", "CompanyName"],
+            "columns": [
+              "ShipperID",
+              "CompanyName"
+            ],
             "rows": [
-              [1, "Speedy Express"],
-              [2, "United Package"],
-              [3, "Federal Shipping"]
+              [
+                1,
+                "Speedy Express"
+              ],
+              [
+                2,
+                "United Package"
+              ],
+              [
+                3,
+                "Federal Shipping"
+              ]
             ]
           },
           "answer": 2,
@@ -362,11 +386,23 @@
           ],
           "table": {
             "caption": "dbo.Shippers (all 3 rows)",
-            "columns": ["ShipperID", "CompanyName"],
+            "columns": [
+              "ShipperID",
+              "CompanyName"
+            ],
             "rows": [
-              [1, "Speedy Express"],
-              [2, "United Package"],
-              [3, "Federal Shipping"]
+              [
+                1,
+                "Speedy Express"
+              ],
+              [
+                2,
+                "United Package"
+              ],
+              [
+                3,
+                "Federal Shipping"
+              ]
             ]
           },
           "cell": {
@@ -401,7 +437,27 @@
           "type": "fill",
           "id": "f-text",
           "prompt": "Show the orders shipped to France. ShipCountry stores country names as text, spelled as in the data below. The blank is the country, as text in single quotes.",
-          "table": {"caption": "dbo.Orders (a few rows)", "columns": ["OrderID", "ShipCountry"], "rows": [[10248, "France"], [10249, "Germany"], [10250, "Brazil"]]},
+          "table": {
+            "caption": "dbo.Orders (a few rows)",
+            "columns": [
+              "OrderID",
+              "ShipCountry"
+            ],
+            "rows": [
+              [
+                10248,
+                "France"
+              ],
+              [
+                10249,
+                "Germany"
+              ],
+              [
+                10250,
+                "Brazil"
+              ]
+            ]
+          },
           "scaffold": [
             "SELECT OrderID,",
             "       ShipCountry",
@@ -476,7 +532,31 @@
           "type": "write",
           "id": "w-spain",
           "prompt": "Blank editor now. From `dbo.Customers`, show the CompanyName and City of customers in Spain. Country names are stored as text, as in the data below.",
-          "table": {"caption": "dbo.Customers (a few rows)", "columns": ["CompanyName", "City", "Country"], "rows": [["Alfreds Futterkiste", "Berlin", "Germany"], ["Ana Trujillo Emparedados y helados", "México D.F.", "Mexico"], ["Bólido Comidas preparadas", "Madrid", "Spain"]]},
+          "table": {
+            "caption": "dbo.Customers (a few rows)",
+            "columns": [
+              "CompanyName",
+              "City",
+              "Country"
+            ],
+            "rows": [
+              [
+                "Frankenversand",
+                "München",
+                "Germany"
+              ],
+              [
+                "Romero y tomillo",
+                "Madrid",
+                "Spain"
+              ],
+              [
+                "Wolski  Zajazd",
+                "Warszawa",
+                "Poland"
+              ]
+            ]
+          },
           "hint": "Text needs single quotes around the value.",
           "solution": [
             "SELECT CompanyName,",

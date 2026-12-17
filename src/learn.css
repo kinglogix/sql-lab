@@ -606,3 +606,7 @@ pre.scaffold.reflow{line-height:1.6!important}
 .plist li.sechd small{color:var(--muted);font-size:12.5px}
 .plist li.sechd:first-child{padding-top:2px}
 @media (max-width:760px){ .psecs{display:none} }
+
+/* small data tables inside lesson tasks: long cells truncate so every column stays visible on a phone */
+.pdata td,.pdata th{max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:420px){.pdata td,.pdata th{max-width:8.5em}}
