@@ -2227,7 +2227,7 @@ function worldIcon(m, cls){
 }
 function updateBrand(){
   const one = DS.length < 2, b = $('#dsBtn'), wm = dsMeta(worldId);   // one world: the name is plain text, the switcher appears only when there is a choice
-  $('#dsName').textContent = '· ' + dsShort(wm); document.title = `SQL Lab · ${dsShort(wm)}`; $('#brandBtn').title = 'SQL Lab home';
+  $('#dsName').textContent = dsShort(wm); document.title = `SQL Lab · ${dsShort(wm)}`; $('#brandBtn').title = 'SQL Lab home';
   const old = b.querySelector('.wico'); if (old) old.remove(); b.insertBefore(worldIcon(wm), $('#dsName'));
   b.classList.toggle('single', one); b.disabled = one; b.tabIndex = one ? -1 : 0;
   if (one) { b.removeAttribute('aria-haspopup'); b.removeAttribute('aria-controls'); b.removeAttribute('aria-expanded'); b.removeAttribute('title'); b.removeAttribute('aria-label'); }
