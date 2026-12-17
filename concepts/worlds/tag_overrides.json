@@ -1,0 +1,721 @@
+{
+"3.2": [
+"group-by-many",
+"date-functions",
+"count-rows"
+],
+"5.1": [
+"cte",
+"calculated-columns",
+"null-functions"
+],
+"5.3": [
+"scalar-subquery-select",
+"calculated-columns",
+"null-functions"
+],
+"5.4": [
+"scalar-subquery-select",
+"group-by",
+"calculated-columns"
+],
+"5.5": [
+"cte",
+"scalar-subquery-select",
+"calculated-columns"
+],
+"6.3": [
+"where-like",
+"where-and-or"
+],
+"6.4": [
+"is-null"
+],
+"6.5": [
+"count-rows",
+"is-null"
+],
+"7.2": [
+"where-and-or",
+"count-rows"
+],
+"7.3": [
+"where-and-or",
+"count-rows"
+],
+"7.4": [
+"where-in",
+"where-and-or"
+],
+"7.5": [
+"where-range"
+],
+"8.3": [
+"case-searched",
+"cte",
+"where-and-or"
+],
+"8.4": [
+"where-and-or",
+"count-rows"
+],
+"9.2": [
+"case-searched",
+"group-by",
+"cte"
+],
+"9.5": [
+"cte-chain",
+"case-searched",
+"scalar-subquery-select"
+],
+"10.6": [
+"count-rows",
+"is-null"
+],
+"C1": [
+"cte-chain",
+"case-searched",
+"share-of-total"
+],
+"C2": [
+"cte",
+"case-in-aggregate",
+"share-of-total"
+],
+"C3": [
+"case-in-aggregate",
+"date-functions",
+"null-functions"
+],
+"J1": [
+"left-join",
+"join-aggregate",
+"group-by"
+],
+"J2": [
+"left-join",
+"join-aggregate",
+"group-by"
+],
+"J3": [
+"multi-join",
+"join-aggregate",
+"left-join"
+],
+"J5": [
+"left-join",
+"join-aggregate",
+"group-by"
+],
+"J6": [
+"fan-out",
+"cte",
+"join-aggregate"
+],
+"J7": [
+"left-join",
+"join-aggregate",
+"having"
+],
+"J8": [
+"multi-join",
+"case-in-aggregate",
+"cte"
+],
+"J9": [
+"left-join",
+"case-searched",
+"cte"
+],
+"J10": [
+"fan-out",
+"left-join",
+"scalar-subquery-select"
+],
+"D1": [
+"subquery-in"
+],
+"D2": [
+"scalar-subquery-compare",
+"sum-avg-min-max"
+],
+"D3": [
+"derived-table",
+"fan-out",
+"join-aggregate"
+],
+"D5": [
+"correlated-compare",
+"scalar-subquery-compare"
+],
+"D6": [
+"exists"
+],
+"W1.1": [
+"window-aggregate",
+"where-compare"
+],
+"W1.2": [
+"window-aggregate",
+"calculated-columns"
+],
+"W1.3": [
+"window-aggregate",
+"cte"
+],
+"W2.1": [
+"window-aggregate",
+"inner-join",
+"calculated-columns"
+],
+"W2.3": [
+"window-aggregate",
+"cte"
+],
+"W3.2": [
+"row-number",
+"cte"
+],
+"W4.1": [
+"running-total",
+"where-range"
+],
+"W4.2": [
+"running-total",
+"cte",
+"date-functions"
+],
+"W5.1": [
+"lag-lead",
+"cte-chain",
+"date-functions"
+],
+"W6.1": [
+"share-of-total",
+"group-by",
+"window-aggregate"
+],
+"W6.2": [
+"top-n-per-group",
+"row-number",
+"cte-chain"
+],
+"W6.3": [
+"share-of-total",
+"top-n-per-group",
+"window-aggregate"
+],
+"CA1.1": [
+"case-searched"
+],
+"CA1.2": [
+"case-searched"
+],
+"CA2.1": [
+"case-simple"
+],
+"CA2.2": [
+"case-order-by",
+"case-simple",
+"top"
+],
+"CA3.1": [
+"case-in-aggregate",
+"group-by"
+],
+"CA3.2": [
+"case-in-aggregate",
+"group-by",
+"calculated-columns"
+],
+"CA4.1": [
+"null-functions",
+"where-in"
+],
+"SQ1.1": [
+"subquery-in"
+],
+"SQ1.2": [
+"scalar-subquery-compare",
+"sum-avg-min-max"
+],
+"SQ2.1": [
+"derived-table",
+"join-aggregate"
+],
+"SQ2.2": [
+"derived-table",
+"fan-out",
+"left-join"
+],
+"SQ3.1": [
+"scalar-subquery-select"
+],
+"SQ3.2": [
+"scalar-subquery-select",
+"correlated-compare"
+],
+"SQ4.1": [
+"exists"
+],
+"SQ4.2": [
+"not-exists",
+"exists"
+],
+"CO1.1": [
+"correlated-compare",
+"scalar-subquery-select"
+],
+"CO1.2": [
+"correlated-compare",
+"derived-table"
+],
+"CO2.1": [
+"latest-per-group",
+"correlated-compare"
+],
+"CO2.2": [
+"latest-per-group",
+"not-exists",
+"cte"
+],
+"CO3.1": [
+"correlated-compare",
+"derived-table",
+"inner-join"
+],
+"CO3.2": [
+"latest-per-group",
+"cte-chain",
+"inner-join"
+],
+"CO4.1": [
+"window-aggregate",
+"correlated-compare",
+"cte"
+],
+"CO4.2": [
+"latest-per-group",
+"row-number",
+"cte"
+],
+"CT1.1": [
+"cte",
+"group-by"
+],
+"CT1.2": [
+"cte",
+"date-functions"
+],
+"CT2.1": [
+"cte-chain",
+"join-aggregate"
+],
+"CT2.2": [
+"cte-chain",
+"group-by",
+"date-functions"
+],
+"CT3.1": [
+"cte",
+"self-join"
+],
+"CT3.2": [
+"cte",
+"case-in-aggregate",
+"scalar-subquery-select"
+],
+"CT4.1": [
+"top-n-per-group",
+"cte-chain",
+"row-number"
+],
+"CT4.2": [
+"rank-functions",
+"cte-chain",
+"group-by"
+],
+"FQ1.1": [
+"select-columns"
+],
+"FQ1.2": [
+"select-columns"
+],
+"FQ1.3": [
+"select-columns",
+"order-by"
+],
+"FQ1.4": [
+"select-columns",
+"order-by"
+],
+"FQ1.7": [
+"aliases",
+"select-columns"
+],
+"TR2.1": [
+"null-functions",
+"calculated-columns"
+],
+"TR3.2": [
+"string-functions",
+"date-functions"
+],
+"JN1.1": [
+"inner-join",
+"where-range"
+],
+"JN1.2": [
+"inner-join",
+"where-compare"
+],
+"JN1.3": [
+"inner-join",
+"where-range"
+],
+"cw-p1": [
+"case-searched"
+],
+"cw-b1": [
+"case-searched"
+],
+"cw-m1": [
+"case-searched",
+"case-in-aggregate"
+],
+"cw-w1": [
+"case-in-aggregate"
+],
+"cw-r1": [
+"case-order-by"
+],
+"cw-p2": [
+"case-searched"
+],
+"cw-p3": [
+"case-in-aggregate"
+],
+"cw-p4": [
+"case-order-by"
+],
+"cw-b2": [
+"case-searched"
+],
+"cw-b3": [
+"case-in-aggregate"
+],
+"cw-m2": [
+"null-functions",
+"case-searched",
+"is-null"
+],
+"cw-h1": [
+"case-searched"
+],
+"cw-h2": [
+"case-searched",
+"is-null"
+],
+"cw-w2": [
+"case-in-aggregate"
+],
+"cw-r2": [
+"case-in-aggregate"
+],
+"cq-p1": [
+"correlated-compare"
+],
+"cq-p2": [
+"correlated-compare",
+"scalar-subquery-select"
+],
+"cq-p3": [
+"latest-per-group",
+"top"
+],
+"cq-p4": [
+"window-aggregate",
+"correlated-compare"
+],
+"cq-b1": [
+"correlated-compare"
+],
+"cq-b2": [
+"latest-per-group"
+],
+"cq-b3": [
+"correlated-compare",
+"derived-table"
+],
+"cq-m1": [
+"correlated-compare",
+"latest-per-group"
+],
+"cq-m2": [
+"correlated-compare",
+"window-aggregate",
+"derived-table"
+],
+"cq-h1": [
+"correlated-compare"
+],
+"cq-h2": [
+"latest-per-group"
+],
+"cq-w1": [
+"correlated-compare",
+"scalar-subquery-select"
+],
+"cq-w2": [
+"latest-per-group",
+"row-number"
+],
+"cq-r1": [
+"correlated-compare"
+],
+"cq-r2": [
+"window-aggregate",
+"correlated-compare"
+],
+"ct-p1": [
+"cte"
+],
+"ct-p2": [
+"cte-chain"
+],
+"ct-p3": [
+"cte",
+"scalar-subquery-compare"
+],
+"ct-p4": [
+"cte",
+"row-number"
+],
+"ct-b1": [
+"cte-chain"
+],
+"ct-b2": [
+"cte"
+],
+"ct-b3": [
+"top-n-per-group",
+"row-number"
+],
+"ct-m1": [
+"cte-chain",
+"row-number",
+"cte"
+],
+"ct-m2": [
+"cte-chain"
+],
+"ct-h1": [
+"cte"
+],
+"ct-h2": [
+"cte",
+"scalar-subquery-compare"
+],
+"ct-w1": [
+"cte-chain"
+],
+"ct-w2": [
+"top-n-per-group",
+"cte-chain"
+],
+"ct-r1": [
+"cte-chain"
+],
+"ct-r2": [
+"top-n-per-group",
+"cte-chain"
+],
+"pl-fq": [
+"top",
+"order-by"
+],
+"pl-filter": [
+"where-compare"
+],
+"pl-transform": [
+"date-functions"
+],
+"pl-summarise": [
+"group-by",
+"order-by"
+],
+"pl-join": [
+"anti-join",
+"left-join"
+],
+"pl-case": [
+"case-searched"
+],
+"pl-subq": [
+"scalar-subquery-compare"
+],
+"pl-cte": [
+"cte",
+"group-by"
+],
+"pl-window": [
+"running-total",
+"window-aggregate"
+],
+"sq-p1": [
+"scalar-subquery-compare"
+],
+"sq-p2": [
+"subquery-in"
+],
+"sq-p3": [
+"fan-out",
+"inner-join"
+],
+"sq-p4": [
+"not-exists"
+],
+"sq-b1": [
+"subquery-in",
+"scalar-subquery-compare"
+],
+"sq-b2": [
+"derived-table"
+],
+"sq-b3": [
+"not-exists"
+],
+"sq-m1": [
+"subquery-in",
+"derived-table",
+"exists"
+],
+"sq-m2": [
+"scalar-subquery-select",
+"count-rows"
+],
+"sq-h1": [
+"scalar-subquery-select",
+"correlated-compare"
+],
+"sq-h2": [
+"exists"
+],
+"sq-w1": [
+"derived-table"
+],
+"sq-w2": [
+"not-exists"
+],
+"sq-r1": [
+"subquery-in"
+],
+"sq-r2": [
+"derived-table"
+],
+"wf-p1": [
+"window-aggregate"
+],
+"wf-p2": [
+"window-aggregate"
+],
+"wf-p3": [
+"running-total"
+],
+"wf-p4": [
+"row-number"
+],
+"wf-b1": [
+"window-aggregate"
+],
+"wf-b2": [
+"running-total"
+],
+"wf-b3": [
+"lag-lead"
+],
+"wf-m1": [
+"window-aggregate",
+"running-total"
+],
+"wf-m2": [
+"row-number",
+"rank-functions",
+"lag-lead"
+],
+"wf-h1": [
+"share-of-total"
+],
+"wf-h2": [
+"row-number"
+],
+"wf-w1": [
+"share-of-total"
+],
+"wf-w2": [
+"lag-lead"
+],
+"wf-r1": [
+"window-aggregate"
+],
+"wf-r2": [
+"top-n-per-group"
+],
+"games:G1.1": [
+"where-compare",
+"order-by"
+],
+"games:G1.2": [
+"top",
+"where-and-or",
+"order-by"
+],
+"games:G1.3": [
+"group-by",
+"sum-avg-min-max",
+"count-rows"
+],
+"games:G1.4": [
+"having",
+"group-by",
+"is-null"
+],
+"games:G2.1": [
+"inner-join",
+"where-compare"
+],
+"games:G2.2": [
+"anti-join",
+"left-join"
+],
+"games:G2.3": [
+"self-join",
+"multi-join",
+"where-and-or"
+],
+"games:G3.1": [
+"case-searched",
+"group-by",
+"is-null"
+],
+"games:G3.2": [
+"scalar-subquery-compare",
+"sum-avg-min-max"
+],
+"games:G3.3": [
+"cte",
+"join-aggregate",
+"group-by"
+],
+"games:G3.4": [
+"rank-functions",
+"cte",
+"having"
+],
+"games:G3.5": [
+"join-aggregate",
+"date-functions",
+"count-distinct"
+]
+}
