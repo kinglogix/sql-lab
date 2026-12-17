@@ -344,14 +344,6 @@
               ]
             ]
           }
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "Find the latest 2025 borrower rating with ROW_NUMBER. Keep the same date, balance and facility ID ordering as the correlated version so both choose the same rating. Try **COC4.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ]
     },

@@ -325,14 +325,6 @@
           "expected": {
             "rowCount": 5
           }
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "Build one average interest rate per facility type and join those benchmarks to the sampled facilities. Compare the result with the correlated version. Try **COC3.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ]
     },

@@ -301,14 +301,6 @@
           "variant": "mistake",
           "title": "Link the product to its category",
           "md": "If you leave out p.CategoryID = c.CategoryID, every category asks whether any discontinued product exists anywhere. With the link in place, each category checks only its own products."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "Start with facilities on the October watch list. Find the ones without a watch-list observation in either November or December. Try **SQC4.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ],
       "concepts": [

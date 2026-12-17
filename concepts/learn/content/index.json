@@ -27,7 +27,6 @@
       "minutes": 84,
       "dataset": "northwind",
       "exercises": "case_exercises.json",
-      "creditExercises": "case_credit_exercises.json",
       "cards": "cards/case-when.json",
       "lessons": [
         "case-01-freight-bands.json",
@@ -44,7 +43,6 @@
       "minutes": 84,
       "dataset": "northwind",
       "exercises": "subq_exercises.json",
-      "creditExercises": "subq_credit_exercises.json",
       "lessons": [
         "subq-01-where-subqueries.json",
         "subq-02-derived-tables.json",
@@ -61,7 +59,6 @@
       "minutes": 84,
       "dataset": "northwind",
       "exercises": "corr_exercises.json",
-      "creditExercises": "corr_credit_exercises.json",
       "lessons": [
         "corr-01-own-group-average.json",
         "corr-02-latest-per-entity.json",
@@ -78,7 +75,6 @@
       "minutes": 84,
       "dataset": "northwind",
       "exercises": "cte_exercises.json",
-      "creditExercises": "cte_credit_exercises.json",
       "lessons": [
         "cte-01-one-named-result.json",
         "cte-02-chain-steps.json",

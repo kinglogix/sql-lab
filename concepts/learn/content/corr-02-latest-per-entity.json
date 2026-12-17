@@ -291,14 +291,6 @@
             "WHERE CustomerID = 'LACOR'",
             "ORDER BY OrderDate DESC;"
           ]
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "Pick one latest facility rating per borrower in 2025. On a shared date, choose the highest balance, then the lowest facility ID. Try **COC2.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ]
     },

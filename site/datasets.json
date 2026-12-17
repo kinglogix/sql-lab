@@ -1,4 +1,3 @@
 [
- {"id": "northwind", "title": "Northwind Traders", "tagline": "A small food-import company: orders, customers, products, shippers and employees.", "data": "nw.json", "questions": "questions.json"},
- {"id": "credit", "title": "Credit Portfolio", "tagline": "A made-up commercial loan book: borrowers, facilities, ratings and 24 month-end snapshots.", "data": "datasets/credit/data.json", "questions": "datasets/credit/questions.json"}
+ {"id": "northwind", "title": "Northwind Traders", "tagline": "A small food-import company: orders, customers, products, shippers and employees.", "data": "nw.json", "questions": "questions.json"}
 ]

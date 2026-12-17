@@ -289,14 +289,6 @@
           "variant": "tip",
           "title": "End the preceding statement",
           "md": "In a SQL Server batch, put a semicolon at the end of the statement before WITH. You will also see `;WITH` at the start of a CTE query. The semicolon ends any preceding statement."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "Build a December report with facility counts and outstanding balances per facility type. Try a CTE version and compare its results with a derived table. Try **CTC1.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ]
     },

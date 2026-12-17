@@ -382,14 +382,6 @@
           "variant": "tip",
           "title": "Pick an order for tied quantities",
           "md": "Two orders can have the same total quantity. Ordering by units descending and then OrderID ascending gives those orders a consistent position. The final ORDER BY controls how the report is displayed."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "Total the balance 30 or more days past due for each borrower, then rank borrowers within their industry and keep the top two. Try **CTC4.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ]
     },

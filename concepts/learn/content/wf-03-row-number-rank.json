@@ -237,29 +237,6 @@
           "variant": "mistake",
           "title": "ROW_NUMBER with a tie and no tiebreaker",
           "md": "Chai, Steeleye Stout, Chartreuse verte and Lakkalikööri all cost 18.00. With `ORDER BY UnitPrice DESC` alone, which one gets row 4 is up to the engine and can change between runs, servers or after an index change. A report that keeps \"row 1\" can then quietly pick a different winner. End the ORDER BY with a unique column, such as `ProductID`."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work: largest exposures at month-end",
-          "collapsed": true,
-          "dataset": "credit",
-          "md": "Ranking facilities by outstanding balance is the first step of a concentration report. Credit exercise **R5.5** ranks borrowers within each segment, and **R5.1** uses ROW_NUMBER to find each facility's latest snapshot.",
-          "sql": [
-            "SELECT TOP 5",
-            "       s.FacilityID,",
-            "       s.OutstandingBalance,",
-            "       RANK() OVER (ORDER BY s.OutstandingBalance DESC) AS exposure_rank",
-            "FROM dbo.MonthlySnapshots AS s",
-            "WHERE s.SnapshotDate = '2025-12-31'",
-            "ORDER BY exposure_rank, s.FacilityID;"
-          ],
-          "expected": {
-            "rowCount": 5,
-            "firstRows": [
-              [1121, 95845702.32, 1]
-            ]
-          }
         }
       ]
     },

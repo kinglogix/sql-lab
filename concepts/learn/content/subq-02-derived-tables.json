@@ -327,14 +327,6 @@
           "variant": "tip",
           "title": "Read what one row means",
           "md": "In the inner result, one row is an OrderID with a total quantity. In the outer result, each row is that same order with its freight and quantity together."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "Roll October through December snapshots up to one row per facility before joining to Facilities. A facility-type report can then add each commitment once. Try **SQC2.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ],
       "concepts": [

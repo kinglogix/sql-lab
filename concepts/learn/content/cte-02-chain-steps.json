@@ -350,14 +350,6 @@
           "variant": "tip",
           "title": "Inspect one step at a time",
           "md": "While checking the query, point the final SELECT at an earlier CTE. Inspect its rows and totals before moving the SELECT back to the final stage."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "Roll December balances up to one row per borrower, then summarise by segment. The segment report can count borrowers whose total balance is above a reporting threshold. Try **CTC2.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ]
     },

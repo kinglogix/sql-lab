@@ -270,30 +270,6 @@
               ["Konbu", 24, 43]
             ]
           }
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work: single-name concentration",
-          "collapsed": true,
-          "dataset": "credit",
-          "md": "The same pattern answers \"what share of the book is each facility?\" on the Credit Portfolio dataset. Here are the five largest facilities at the last month-end, each as a percent of total outstanding. Practise it in credit exercise **R5.7** (industry share).",
-          "sql": [
-            "SELECT TOP 5",
-            "       s.FacilityID,",
-            "       s.OutstandingBalance,",
-            "       ROUND(100.0 * s.OutstandingBalance",
-            "             / SUM(s.OutstandingBalance) OVER (), 2) AS pct_of_book",
-            "FROM dbo.MonthlySnapshots AS s",
-            "WHERE s.SnapshotDate = '2025-12-31'",
-            "ORDER BY pct_of_book DESC;"
-          ],
-          "expected": {
-            "rowCount": 5,
-            "firstRows": [
-              [1121, 95845702.32, 4.23]
-            ]
-          }
         }
       ]
     },

@@ -12,7 +12,6 @@ const CARDS_DIR = path.join(ROOT, 'concepts', 'learn', 'content', 'cards');
 const CONTENT_DIR = path.join(ROOT, 'concepts', 'learn', 'content');
 const DATASETS = {
   northwind: { data: path.join(SITE, 'nw.json'), questions: path.join(SITE, 'questions.json') },
-  credit: { data: path.join(SITE, 'datasets', 'credit', 'data.json'), questions: path.join(SITE, 'datasets', 'credit', 'questions.json') },
 };
 const KINDS = ['predict', 'bug', 'match', 'which', 'words', 'recall'];
 const words = s => String(s).trim().split(/\s+/).filter(Boolean).length;

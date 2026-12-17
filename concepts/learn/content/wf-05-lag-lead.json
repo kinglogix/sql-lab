@@ -294,40 +294,6 @@
             "ORDER BY CustomerID, OrderDate, OrderID;"
           ],
           "expected": { "rowCount": 10 }
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work: rating migration",
-          "collapsed": true,
-          "dataset": "credit",
-          "md": "LAG is the engine of rating migration reporting. Here facility 1046's rating is compared with the prior month and only the moves are kept, with the number of notches from RatingRank. It slid from BB to D in 2025. Credit exercises **R5.2** (prior-month rating), **R5.3** (upgrades vs downgrades), **R5.4** (fallen angels) and **R5.8** (biggest revolver draws) all build on this.",
-          "sql": [
-            "WITH moves AS (",
-            "    SELECT s.SnapshotDate,",
-            "           s.RatingCode,",
-            "           LAG(s.RatingCode) OVER (ORDER BY s.SnapshotDate) AS prior_rating,",
-            "           rs.RatingRank - LAG(rs.RatingRank) OVER (ORDER BY s.SnapshotDate) AS notches",
-            "    FROM dbo.MonthlySnapshots AS s",
-            "    INNER JOIN dbo.RatingScale AS rs",
-            "        ON rs.RatingCode = s.RatingCode",
-            "    WHERE s.FacilityID = 1046",
-            ")",
-            "SELECT SnapshotDate,",
-            "       prior_rating,",
-            "       RatingCode,",
-            "       notches",
-            "FROM moves",
-            "WHERE notches <> 0",
-            "ORDER BY SnapshotDate;"
-          ],
-          "expected": {
-            "rows": [
-              ["2025-03-31", "BB", "B", 1],
-              ["2025-06-30", "B", "CCC", 1],
-              ["2025-08-31", "CCC", "D", 1]
-            ]
-          }
         }
       ]
     },

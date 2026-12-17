@@ -1,0 +1,457 @@
+{
+ "case-01-freight-bands": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "A credit report can show days past due beside a band such as Current, 1–89 days or 90+ days. The threshold rules give every facility a consistent label. Try **CAC1.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "case-02-custom-order": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "A credit team can give operational review labels to regulatory classes and sort the list in the order the team works through them. Try **CAC2.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "case-03-conditional-aggregation": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "A month-end dashboard can show past-due and watch-list counts beside the balance on accounts 90+ days past due. Each measure uses its own rule on the same snapshot rows. Try **CAC3.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "case-04-missing-values": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "A borrower report can display a fallback for a missing region and apply a separate set of rules to route borrowers for review. Try **CAC4.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "corr-01-own-group-average": [
+  {
+   "step": "see",
+   "index": 6,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "Compare each sampled facility’s interest rate with the average for its own facility type. The other facility types stay outside that benchmark. Try **COC1.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "corr-02-latest-per-entity": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "Pick one latest facility rating per borrower in 2025. On a shared date, choose the highest balance, then the lowest facility ID. Try **COC2.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "corr-03-join-rewrite": [
+  {
+   "step": "see",
+   "index": 6,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "Build one average interest rate per facility type and join those benchmarks to the sampled facilities. Compare the result with the correlated version. Try **COC3.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "corr-04-window-rewrite": [
+  {
+   "step": "see",
+   "index": 6,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "Find the latest 2025 borrower rating with ROW_NUMBER. Keep the same date, balance and facility ID ordering as the correlated version so both choose the same rating. Try **COC4.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "cte-01-one-named-result": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "Build a December report with facility counts and outstanding balances per facility type. Try a CTE version and compare its results with a derived table. Try **CTC1.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "cte-02-chain-steps": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "Roll December balances up to one row per borrower, then summarise by segment. The segment report can count borrowers whose total balance is above a reporting threshold. Try **CTC2.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "cte-03-reuse-a-result": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "Define balances by rating and month once. Read that CTE for October and again for December to compare the two month-ends for each rating. Try **CTC3.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "cte-04-rank-and-filter": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "Total the balance 30 or more days past due for each borrower, then rank borrowers within their industry and keep the top two. Try **CTC4.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "subq-01-where-subqueries": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "Find facility IDs at least 30 days past due in a January snapshot. Use the list to pull their details from Facilities. Try **SQC1.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "subq-02-derived-tables": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "Roll October through December snapshots up to one row per facility before joining to Facilities. A facility-type report can then add each commitment once. Try **SQC2.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "subq-03-scalar-select": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "Keep a batch of facility rows and show the first month each appeared on the 2025 watch list. A facility never flagged that year can stay in the report with a NULL date. Try **SQC3.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "subq-04-exists": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work",
+    "md": "Start with facilities on the October watch list. Find the ones without a watch-list observation in either November or December. Try **SQC4.1** in Credit Portfolio.",
+    "dataset": "credit",
+    "collapsed": true
+   }
+  }
+ ],
+ "wf-01-what-is-a-window": [
+  {
+   "step": "see",
+   "index": 7,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work: single-name concentration",
+    "collapsed": true,
+    "dataset": "credit",
+    "md": "The same pattern answers \"what share of the book is each facility?\" on the Credit Portfolio dataset. Here are the five largest facilities at the last month-end, each as a percent of total outstanding. Practise it in credit exercise **R5.7** (industry share).",
+    "sql": [
+     "SELECT TOP 5",
+     "       s.FacilityID,",
+     "       s.OutstandingBalance,",
+     "       ROUND(100.0 * s.OutstandingBalance",
+     "             / SUM(s.OutstandingBalance) OVER (), 2) AS pct_of_book",
+     "FROM dbo.MonthlySnapshots AS s",
+     "WHERE s.SnapshotDate = '2025-12-31'",
+     "ORDER BY pct_of_book DESC;"
+    ],
+    "expected": {
+     "rowCount": 5,
+     "firstRows": [
+      [
+       1121,
+       95845702.32,
+       4.23
+      ]
+     ]
+    }
+   }
+  }
+ ],
+ "wf-02-partition-by": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work: facility share of each borrower",
+    "collapsed": true,
+    "dataset": "credit",
+    "md": "On the Credit Portfolio, partition by borrower to see how each borrower's commitment is spread across its facilities. Borrower 107's revolver is more than half of its total. Credit exercise **R5.7** uses the same idea for industry share of outstanding.",
+    "sql": [
+     "SELECT f.BorrowerID,",
+     "       f.FacilityID,",
+     "       f.FacilityType,",
+     "       f.CommitmentAmount,",
+     "       ROUND(100.0 * f.CommitmentAmount",
+     "             / SUM(f.CommitmentAmount) OVER (PARTITION BY f.BorrowerID), 1) AS pct_of_borrower",
+     "FROM dbo.Facilities AS f",
+     "WHERE f.BorrowerID IN (101, 107)",
+     "ORDER BY f.BorrowerID, f.FacilityID;"
+    ],
+    "expected": {
+     "rowCount": 6,
+     "firstRows": [
+      [
+       101,
+       1001,
+       "Term Loan",
+       8250000,
+       27.3
+      ]
+     ]
+    }
+   }
+  }
+ ],
+ "wf-03-row-number-rank": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work: largest exposures at month-end",
+    "collapsed": true,
+    "dataset": "credit",
+    "md": "Ranking facilities by outstanding balance is the first step of a concentration report. Credit exercise **R5.5** ranks borrowers within each segment, and **R5.1** uses ROW_NUMBER to find each facility's latest snapshot.",
+    "sql": [
+     "SELECT TOP 5",
+     "       s.FacilityID,",
+     "       s.OutstandingBalance,",
+     "       RANK() OVER (ORDER BY s.OutstandingBalance DESC) AS exposure_rank",
+     "FROM dbo.MonthlySnapshots AS s",
+     "WHERE s.SnapshotDate = '2025-12-31'",
+     "ORDER BY exposure_rank, s.FacilityID;"
+    ],
+    "expected": {
+     "rowCount": 5,
+     "firstRows": [
+      [
+       1121,
+       95845702.32,
+       1
+      ]
+     ]
+    }
+   }
+  }
+ ],
+ "wf-04-running-totals": [
+  {
+   "step": "see",
+   "index": 6,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work: smoothing a revolver's balance",
+    "collapsed": true,
+    "dataset": "credit",
+    "md": "Revolver balances bounce around month to month. A 3-month moving average shows the trend for facility 1013 through 2025. Credit exercise **R5.6** builds a running total of commitments by origination year.",
+    "sql": [
+     "SELECT s.SnapshotDate,",
+     "       s.OutstandingBalance,",
+     "       ROUND(AVG(s.OutstandingBalance) OVER (ORDER BY s.SnapshotDate",
+     "                                             ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS avg_3m",
+     "FROM dbo.MonthlySnapshots AS s",
+     "WHERE s.FacilityID = 1013",
+     "  AND s.SnapshotDate >= '2025-01-31'",
+     "ORDER BY s.SnapshotDate;"
+    ],
+    "expected": {
+     "rowCount": 12,
+     "firstRows": [
+      [
+       "2025-01-31",
+       5337730.3,
+       5337730.3
+      ]
+     ]
+    }
+   }
+  }
+ ],
+ "wf-05-lag-lead": [
+  {
+   "step": "see",
+   "index": 5,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work: rating migration",
+    "collapsed": true,
+    "dataset": "credit",
+    "md": "LAG is the engine of rating migration reporting. Here facility 1046's rating is compared with the prior month and only the moves are kept, with the number of notches from RatingRank. It slid from BB to D in 2025. Credit exercises **R5.2** (prior-month rating), **R5.3** (upgrades vs downgrades), **R5.4** (fallen angels) and **R5.8** (biggest revolver draws) all build on this.",
+    "sql": [
+     "WITH moves AS (",
+     "    SELECT s.SnapshotDate,",
+     "           s.RatingCode,",
+     "           LAG(s.RatingCode) OVER (ORDER BY s.SnapshotDate) AS prior_rating,",
+     "           rs.RatingRank - LAG(rs.RatingRank) OVER (ORDER BY s.SnapshotDate) AS notches",
+     "    FROM dbo.MonthlySnapshots AS s",
+     "    INNER JOIN dbo.RatingScale AS rs",
+     "        ON rs.RatingCode = s.RatingCode",
+     "    WHERE s.FacilityID = 1046",
+     ")",
+     "SELECT SnapshotDate,",
+     "       prior_rating,",
+     "       RatingCode,",
+     "       notches",
+     "FROM moves",
+     "WHERE notches <> 0",
+     "ORDER BY SnapshotDate;"
+    ],
+    "expected": {
+     "rows": [
+      [
+       "2025-03-31",
+       "BB",
+       "B",
+       1
+      ],
+      [
+       "2025-06-30",
+       "B",
+       "CCC",
+       1
+      ],
+      [
+       "2025-08-31",
+       "CCC",
+       "D",
+       1
+      ]
+     ]
+    }
+   }
+  }
+ ],
+ "wf-06-share-and-top-n": [
+  {
+   "step": "see",
+   "index": 6,
+   "block": {
+    "type": "callout",
+    "variant": "atwork",
+    "title": "At work: segment share of the book",
+    "collapsed": true,
+    "dataset": "credit",
+    "md": "The same window-over-aggregate gives each segment's share of month-end outstanding in one query. Credit exercise **R5.7** does it by industry, and **R5.5** keeps the top 3 borrowers per segment.",
+    "sql": [
+     "SELECT b.Segment,",
+     "       ROUND(SUM(s.OutstandingBalance), 2) AS outstanding,",
+     "       ROUND(100.0 * SUM(s.OutstandingBalance)",
+     "             / SUM(SUM(s.OutstandingBalance)) OVER (), 2) AS pct_of_book",
+     "FROM dbo.MonthlySnapshots AS s",
+     "INNER JOIN dbo.Facilities AS f",
+     "    ON f.FacilityID = s.FacilityID",
+     "INNER JOIN dbo.Borrowers AS b",
+     "    ON b.BorrowerID = f.BorrowerID",
+     "WHERE s.SnapshotDate = '2025-12-31'",
+     "GROUP BY b.Segment",
+     "ORDER BY outstanding DESC;"
+    ],
+    "expected": {
+     "rowCount": 3,
+     "firstRows": [
+      [
+       "Large Corporate",
+       1131070569.84,
+       49.95
+      ]
+     ]
+    }
+   }
+  }
+ ]
+}

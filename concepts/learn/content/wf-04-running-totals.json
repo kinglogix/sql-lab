@@ -341,30 +341,6 @@
           "variant": "tip",
           "title": "Frames that work in SQL Server",
           "md": "Stick to `ROWS BETWEEN …` (with `UNBOUNDED PRECEDING`, `n PRECEDING`, `CURRENT ROW`, `n FOLLOWING`, `UNBOUNDED FOLLOWING`) and `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`. SQL Lab's engine also accepts `RANGE n PRECEDING` and `GROUPS`, but SQL Server rejects them, so they won't appear in this course.\n\nAlso watch the last period: the data ends on 1998-05-06, so May 1998 looks like a collapse. It's just a partial month."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work: smoothing a revolver's balance",
-          "collapsed": true,
-          "dataset": "credit",
-          "md": "Revolver balances bounce around month to month. A 3-month moving average shows the trend for facility 1013 through 2025. Credit exercise **R5.6** builds a running total of commitments by origination year.",
-          "sql": [
-            "SELECT s.SnapshotDate,",
-            "       s.OutstandingBalance,",
-            "       ROUND(AVG(s.OutstandingBalance) OVER (ORDER BY s.SnapshotDate",
-            "                                             ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS avg_3m",
-            "FROM dbo.MonthlySnapshots AS s",
-            "WHERE s.FacilityID = 1013",
-            "  AND s.SnapshotDate >= '2025-01-31'",
-            "ORDER BY s.SnapshotDate;"
-          ],
-          "expected": {
-            "rowCount": 12,
-            "firstRows": [
-              ["2025-01-31", 5337730.3, 5337730.3]
-            ]
-          }
         }
       ]
     },

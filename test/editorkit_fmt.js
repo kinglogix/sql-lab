@@ -3,8 +3,7 @@ const ROOT = '/home/claude/sqlapp';
 const initSqlJs = require(ROOT + '/dl/sql-asm.js');
 const E = require(ROOT + '/site/engine.js');
 const K = require(ROOT + '/src/editorkit.js');
-const sets = [['northwind', require(ROOT + '/site/nw.json'), require(ROOT + '/site/questions.json')],
-              ['credit', require(ROOT + '/site/datasets/credit/data.json'), require(ROOT + '/site/datasets/credit/questions.json')]];
+const sets = [['northwind', require(ROOT + '/site/nw.json'), require(ROOT + '/site/questions.json')]];   // (Credit Portfolio is archived: see archive/README.md)
 (async () => {
   const SQL = await initSqlJs(); let n = 0, bad = 0;
   for (const [name, data, Q] of sets) {

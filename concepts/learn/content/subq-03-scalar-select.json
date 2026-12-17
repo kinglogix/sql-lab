@@ -301,14 +301,6 @@
           "variant": "mistake",
           "title": "One value per outer row",
           "md": "The inner query in SELECT must return one column and at most one row. SQL Server raises an error if it returns multiple rows. COUNT without GROUP BY gives one value even when many detail rows match. MIN and MAX also give one value and return NULL when nothing matches."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "Keep a batch of facility rows and show the first month each appeared on the 2025 watch list. A facility never flagged that year can stay in the report with a NULL date. Try **SQC3.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ],
       "concepts": [

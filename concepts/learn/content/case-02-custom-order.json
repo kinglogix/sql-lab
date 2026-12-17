@@ -324,14 +324,6 @@
           "variant": "tip",
           "title": "Give ties a steady order",
           "md": "Both United orders get priority 1. The extra OrderID sort puts 10250 before 10252 every time."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "A credit team can give operational review labels to regulatory classes and sort the list in the order the team works through them. Try **CAC2.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ]
     },

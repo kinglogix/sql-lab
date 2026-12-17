@@ -74,8 +74,11 @@ Phones are first-class: thumb-reachable controls, nothing hidden behind the keyb
 - `src/editorkit.js`: formatter, key bar (two rows, flick up to insert, suggestion chips), typing helpers, bracket
   outline (+ "run this part"), alias tracking, snap-to-keyboard. `src/sky.js` (Sky), `src/seasons.js` (seasonal rooms,
   special days), `src/visuals.js` (lesson visuals), `src/learn.js` + `concepts/learn/` (lessons; window functions done).
-- Data: `site/nw.json` + `site/questions.json` (Northwind, 84 questions incl. W1–W6), `site/datasets/credit/`
-  (Credit Portfolio, 50 questions). Storage: localStorage keys prefixed `nwlab.` (Backup/Restore in Settings).
+- Data: `site/nw.json` + `site/questions.json` (Northwind, 84 questions incl. W1–W6), registered in `site/datasets.json`.
+  Credit Portfolio is **archived** (2026-12-16, Kennis's decision) in `archive/`: see `archive/README.md` for what is there and how
+  to restore it as a "world" later. The app supports several datasets (header switcher and Home picker appear only when
+  `datasets.json` lists more than one). Storage: localStorage keys prefixed `nwlab.` (Backup/Restore in Settings); saved
+  `nwlab.credit.*` keys are kept.
 - `ROADMAP.md` + the roadmap Sheet (https://claude.ai/artifact/1AFw2eGWmifs3Cuwte7urB): status of everything.
   `concepts/*/PLAN.md`: plans for multi-step work; tick items as they finish.
 

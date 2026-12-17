@@ -332,14 +332,6 @@
           "variant": "mistake",
           "title": "Overlapping rules",
           "md": "11.61 is below both 20 and 60. Checking “below 20” first gives it the Low label. Swap those tests and the broader rule catches it first."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "A credit report can show days past due beside a band such as Current, 1–89 days or 90+ days. The threshold rules give every facility a consistent label. Try **CAC1.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ]
     },

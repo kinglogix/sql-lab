@@ -313,14 +313,6 @@
               ]
             ]
           }
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "Compare each sampled facility’s interest rate with the average for its own facility type. The other facility types stay outside that benchmark. Try **COC1.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ]
     },

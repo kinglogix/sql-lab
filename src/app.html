@@ -909,6 +909,7 @@ main.wu .pager{visibility:hidden}
 @media (max-width:340px){ .dsbtn .dsn{display:none} .runset .btn{min-width:0;flex:1 1 auto;padding-left:10px;padding-right:10px} }
 @media (max-width:380px){ .dsbtn{font-size:15px;max-width:34vw} header{gap:4px} .seg .tab{padding-left:9px;padding-right:9px;font-size:14px} .seg{max-width:100%} }
 .dsbtn svg{flex:none;opacity:.8}
+.dsbtn.single{cursor:default;pointer-events:none;background:none} .dsbtn.single svg{display:none} .dsbtn.single .dsn{padding-right:4px}
 /* Settings rows on phones: a wide segmented control sits under its label instead of squeezing every label in the grid */
 @media (max-width:560px){ .setgrid{grid-template-columns:minmax(0,1fr) auto} .setgrid .lbl:has(+ .setseg){grid-column:1/-1;margin-bottom:-4px} .setgrid>.setseg{grid-column:1/-1;justify-self:stretch;display:flex} .setgrid>.setseg button{flex:1 1 0;min-height:36px} }
 .dspop{position:fixed;z-index:70;min-width:240px;max-width:calc(100vw - 24px);background:var(--card);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 14px 36px var(--shadow2);padding:6px;display:flex;flex-direction:column;gap:2px}
@@ -1180,7 +1181,7 @@ const store = {
 
 let SQL, DATA, Q, db, sample=null;
 /* Datasets. Per-dataset keys: Northwind keeps the original un-prefixed keys (nwlab.progress …);
-   any other dataset uses "<id>.<key>" (nwlab.credit.progress …). Theme, panel widths and the
+   any other dataset uses "<id>.<key>" (nwlab.<id>.progress …). Theme, panel widths and the
    chosen dataset ('dataset') are global. */
 let DS = [{id:'northwind', title:'Northwind Traders', tagline:'A small food-import company: orders, customers, products, shippers and employees.', data:'nw.json', questions:'questions.json'}];
 let dsId = store.get('dataset', 'northwind');
@@ -2169,7 +2170,13 @@ async function switchDataset(id){
   openEx(curId && exById(curId) ? curId : defaultEx()); renderDrawer(); renderHome();
 }
 let switching = null;
-function updateBrand(){ $('#dsName').textContent = '· ' + dsShort(); document.title = `SQL Lab · ${dsShort()}`; $('#brandBtn').title = 'SQL Lab home'; $('#dsBtn').title = `Dataset: ${dsMeta().title} · switch`; }
+function updateBrand(){
+  const one = DS.length < 2, b = $('#dsBtn');   // one dataset: the name is plain text, the switcher appears only when there is a choice
+  $('#dsName').textContent = '· ' + dsShort(); document.title = `SQL Lab · ${dsShort()}`; $('#brandBtn').title = 'SQL Lab home';
+  b.classList.toggle('single', one); b.disabled = one; b.tabIndex = one ? -1 : 0;
+  if (one) { b.removeAttribute('aria-haspopup'); b.removeAttribute('aria-controls'); b.removeAttribute('aria-expanded'); b.removeAttribute('title'); }
+  else { b.setAttribute('aria-haspopup','true'); b.setAttribute('aria-controls','dspop'); b.setAttribute('aria-expanded','false'); b.title = `Dataset: ${dsMeta().title} · switch`; }
+}
 /* header dataset popover */
 function openDsPop(){
   const p = $('#dspop'), b = $('#dsBtn'); p.textContent = '';
@@ -2350,7 +2357,7 @@ function homeContinue(n){
   const set = dueList().slice(0, 5);
   if (set.length) beginWarmup(set, n.run); else n.run();
 }
-// Another dataset is open (Credit Portfolio ...): Up next is simply where you left off there. The Path is Northwind's.
+// Another dataset is open (when a second one exists): Up next is simply where you left off there. The Path is Northwind's.
 function homeDataset(){
   const e = exById(curId) || exById(defaultEx()), S = LRN.index ? pathStops() : [], p = Object.keys(progress).length;
   return {kind:'dataset', S, stop:S.find(o => o.cur) || null, topic:null, started: p > 0, mins:0, eyebrow:`Up next · ${dsShort()}`, title: e ? `${e.id} ${shortOf(e)}` : 'Practice', segs:[], prompt: e ? e.prompt : '', run: () => go('practice')};
@@ -2460,7 +2467,7 @@ function renderHome(){
       el('span',{class:'t'}, d.title, el('span',{class:'pill'+(on?' on':''),text:pill})),
       d.tagline ? el('span',{class:'tag',text:d.tagline}) : null));
   }
-  dsc.append(list); side.append(dsc);
+  dsc.append(list); if (DS.length > 1) side.append(dsc);   // a single dataset needs no picker
   const e = exById(curId) || exById(defaultEx()); const l = e && lessonOf(e);
   const tools = el('section',{class:'hcard','aria-label':'Notes and tutor'}, el('h2',{text:'Study tools'}));
   const tl = el('div',{class:'htools'});
@@ -3130,7 +3137,7 @@ async function boot(){
     const sqlP = initSqlJs();
     try { const list = await fetchJSON('datasets.json'); if (Array.isArray(list) && list.length) DS = list.filter(d => d && d.id && d.data && d.questions); } catch (e) {}
     if (!DS.some(d => d.id === 'northwind')) DS.unshift({id:'northwind', title:'Northwind Traders', tagline:'', data:'nw.json', questions:'questions.json'});
-    if (!DS.some(d => d.id === dsId)) dsId = 'northwind';
+    if (!DS.some(d => d.id === dsId)) { dsId = 'northwind'; store.set('dataset', dsId); }   // a stored dataset this build no longer has (e.g. an archived one): quietly back to Northwind; its saved progress keys stay untouched
     let info;
     try { info = await fetchDataset(dsId, true); }
     catch (e) { if (dsId === 'northwind') throw e; dsId = 'northwind'; store.set('dataset', dsId); info = await fetchDataset(dsId, true); }

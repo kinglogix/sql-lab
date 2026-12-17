@@ -1525,7 +1525,7 @@
    "prompt": "For orders shipped to Germany, return each customer's first order: CustomerID, OrderID and OrderDate. If a customer placed two orders on their first day, keep the lower OrderID. Use ROW_NUMBER. Sort by CustomerID.",
    "hint": "ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate, OrderID) in a CTE, then keep rn = 1.",
    "check": "11 rows. ALFKI starts with order 10643 on 1997-08-25.",
-   "note": "This \"keep row 1 per group\" shape is how you pick the latest snapshot per facility at work (credit exercise R5.1).",
+   "note": "This \"keep row 1 per group\" shape is how you pick the latest snapshot per facility at work.",
    "queries": [
     {
      "label": "",

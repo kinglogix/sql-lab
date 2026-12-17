@@ -292,14 +292,6 @@
           "variant": "tip",
           "title": "Check the benchmark by itself",
           "md": "Run the inner average query on its own. It returns about 40.49. The outer WHERE limits the orders on display and the inner WHERE limits the orders used for that average."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "Find facility IDs at least 30 days past due in a January snapshot. Use the list to pull their details from Facilities. Try **SQC1.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ],
       "concepts": [

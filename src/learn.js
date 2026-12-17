@@ -194,6 +194,7 @@ function bridgeFor(b){
 }
 window.__bridge = {toolsKnown: () => toolsKnown(), bridgeFor: b => bridgeFor(b), icons: () => TOOL_KEYS.map(k => TOOL_ICON[k])};   // test hook
 function renderCallout(b){
+  if (b.dataset && b.dataset !== LDS && !DS.some(d => d.id === b.dataset)) return document.createDocumentFragment();   // a lesson block for a dataset this build doesn't have
   const br = b.variant === 'tableau' || b.variant === 'bridge' ? bridgeFor(b) : null;
   if ((b.variant === 'tableau' || b.variant === 'bridge') && !br) return document.createDocumentFragment();
   const v = br ? 'bridge' : CALLOUT[b.variant] ? b.variant : 'tip'; const [lab, ic] = br ? [br.label, TOOL_ICON[br.tool]] : CALLOUT[v];
@@ -202,30 +203,31 @@ function renderCallout(b){
   const title = el('b',{class:'t',text: br ? lab : b.title ? (v === 'atwork' && !/^at work/i.test(b.title) ? 'At work: ' + b.title : b.title) : lab});
   const content = el('div',{class:'bmd'}); content.innerHTML = lmd(br ? br.md : b.md || '');
   if (br && br.title) content.prepend(el('p',{class:'bsub',text:br.title}));
+  const other = b.dataset && b.dataset !== LDS ? b.dataset : null;
   if (b.sql) {
-    const s = sqlText(b.sql); const credit = b.dataset === 'credit';
+    const s = sqlText(b.sql);
     content.append(lpre(s));
     const out = el('div',{class:'bout'});
-    const run = el('button',{class:'btn ghost sm',text: credit ? 'Run on Credit Portfolio ▶' : 'Run it ▶',onclick: async () => {
+    const run = el('button',{class:'btn ghost sm',text: other ? `Run on ${dsMeta(other).title} ▶` : 'Run it ▶',onclick: async () => {
       out.textContent = ''; let which = db;
-      if (credit) { try { which = await creditDb(); } catch (e) { out.append(el('div',{class:'status show err',text:'The Credit Portfolio data could not be loaded here.'})); return; } }
+      if (other) { try { which = await otherDb(other); } catch (e) { out.append(el('div',{class:'status show err',text:`The ${dsMeta(other).title} data could not be loaded here.`})); return; } }
       out.append(resultBox(runOn(s, which), {max:12}));
     }});
     content.append(el('div',{class:'brow'}, run), out);
   }
-  if (v === 'atwork') {
+  if (v === 'atwork' && other) {
     const rid = ((b.md || '').match(/\b[A-Z]+\d+\.\d+\b/) || [])[0];
-    content.append(el('div',{class:'brow'}, el('button',{class:'lnk',text: rid ? `Practise it at work: Credit Portfolio ${rid} →` : 'Practise this at work: Credit Portfolio window questions →',onclick:() => openAtWork(rid || 'R5')}),
-      el('span',{class:'bnote',text:'Switches the dataset to Credit Portfolio. “Back to lesson” brings you here.'})));
+    content.append(el('div',{class:'brow'}, el('button',{class:'lnk',text: rid ? `Practise it at work: ${dsMeta(b.dataset).title} ${rid} →` : `Practise this at work: ${dsMeta(b.dataset).title} questions →`,onclick:() => openAtWork(b.dataset, rid)}),
+      el('span',{class:'bnote',text:`Switches the dataset to ${dsMeta(b.dataset).title}. “Back to lesson” brings you here.`})));
   }
   body.append(title, content); box.append(icn, body);
   if (v === 'atwork' || b.collapsed) { const d = el('details',{class:'callout v-' + v}); d.append(el('summary',{}, el('span',{class:'ic','aria-hidden':'true'}), title.cloneNode(true))); d.querySelector('summary .ic').innerHTML = ic; title.remove(); d.append(box); box.classList.add('inner'); return d; }
   return box;
 }
-async function creditDb(){ if (LRN.cdb) return LRN.cdb; const info = await fetchDataset('credit', true); LRN.cdb = NWEngine.load(SQL, info.data); return LRN.cdb; }
-async function openAtWork(lessonOrId){
-  const back = LRN.cur && LRN.cur.lid; LRN.ctx = {lid: back, step: LRN.cur && LRN.cur.step, ds:'credit', ids:[], required:0};
-  await switchDataset('credit'); if (dsId !== 'credit') { LRN.ctx = null; return; }
+async function otherDb(id){ LRN.odb = LRN.odb || {}; if (LRN.odb[id]) return LRN.odb[id]; const info = await fetchDataset(id, true); LRN.odb[id] = NWEngine.load(SQL, info.data); return LRN.odb[id]; }
+async function openAtWork(ds, lessonOrId){
+  const back = LRN.cur && LRN.cur.lid; LRN.ctx = {lid: back, step: LRN.cur && LRN.cur.step, ds, ids:[], required:0};
+  await switchDataset(ds); if (dsId !== ds) { LRN.ctx = null; return; }
   const ex = exById(lessonOrId); const lesson = ex ? ex.lesson : lessonOrId;
   LRN.ctx.ids = allExercises().filter(e => e.lesson === lesson).map(e => e.id);
   if (ex) { openEx(ex.id); go('practice'); } else firstOpen(lesson); learnCrumb();
@@ -238,7 +240,7 @@ function renderVisual(b, host){
 }
 function renderExample(b, lid, ds){
   const s = sqlText(b.sql); const wrap = el('div',{class:'lex'});
-  const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:(b.caption ? b.caption + ' · ' : 'Worked example · ') + (ds === 'credit' ? 'Credit Portfolio' : 'Northwind')}));
+  const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:(b.caption ? b.caption + ' · ' : 'Worked example · ') + (ds && ds !== LDS ? dsMeta(ds).title : 'Northwind')}));
   const host = el('div',{class:'lcm'}); const ew = el('div',{class:'editor-wrap'}, bar, host);
   const res = el('section',{class:'results lresults',hidden:true});
   const band = (s.match(/PARTITION BY\s+([\w.]+)/i) || [])[1]; const bandCol = band && band.split('.').pop();
@@ -684,7 +686,7 @@ function learnCrumb(){
   const m = x.lid && lmetaOf(x.lid);
   b.append(el('button',{class:'btn ghost',id:'backToLesson',text:'← Back to lesson',onclick:backToLesson}), el('span',{class:'lct'}, m ? `${ttl(m.t)} · Lesson ${m.i + 1} · ` : '', el('b',{text:x.ds === LDS ? 'Practice' : 'At work'})));
   if (x.ds === LDS && x.required) { const pc = practiceCount(x.lid); b.append(el('span',{class:'lcn' + (pc.n >= pc.req ? ' ok' : '')}, `${Math.min(pc.n, pc.req)} of ${pc.req} solved`)); }
-  else b.append(el('span',{class:'lcn',text:'Credit Portfolio · switches back to Northwind'}));
+  else b.append(el('span',{class:'lcn',text:`${dsMeta(x.ds).title} · switches back to Northwind`}));
 }
 async function backToLesson(){ const x = LRN.ctx; if (!x) return; LRN.ctx = null; $('#lcrumb').hidden = true; if (dsId !== LDS) await switchDataset(LDS); LRN.hash = null; openLesson(x.lid, {step:x.step, hash:'learn-' + x.lid}); try { history.pushState(null, '', '#learn-' + x.lid); } catch (e) { location.hash = 'learn-' + x.lid; } }
 function learnAfterPass(e){

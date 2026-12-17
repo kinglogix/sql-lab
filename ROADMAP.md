@@ -10,6 +10,11 @@ Working rules
 - Commit after each piece of work; plans for multi-step work live in concepts/*/PLAN.md.
 - Kennis approves big changes before they go live; lofi style, calm UI, Sky never tacky; help with typing, never deciding.
 
+Credit Portfolio archived (2026-12-16, Kennis's decision: focus on Northwind): dataset, credit exercise banks, lesson "At work"
+callouts, generator scripts and the credit-only walk test moved to archive/ (nothing deleted); the app shows Northwind only, hides
+the dataset switcher while there is one dataset, and falls back to Northwind if a learner's stored dataset is credit (saved credit
+progress kept). Plan to bring it back as a "world" in the choose-your-own-dataset feature: archive/README.md. Tests: test/no_credit.py.
+
 Home declutter (2026-12-16, branch claude/home-declutter, not yet shipped): one "Up next" card with one primary button, a
 four-stop path strip, two quiet "Short on time?" pills, no streak; first-open screen; two columns on desktop. Plan:
 concepts/home/PLAN.md. Tests: test/home2.py. Waiting on: Kennis to review screenshots, then merge and publish.

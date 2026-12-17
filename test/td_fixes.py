@@ -25,8 +25,8 @@ async def t_header(b):
     for w in (360, 390, 412):
         pg, _ = await page(b, w, 780)
         await pg.goto(URL + '#practice'); await pg.wait_for_selector('.CodeMirror')
-        for ds in ('northwind', 'credit'):
-            await pg.click('#dsBtn'); await pg.click(f'#dspop .dsopt[data-ds={ds}]'); await pg.wait_for_timeout(400)
+        for ds in ('northwind',):
+            await pg.wait_for_timeout(400)
             r = await pg.evaluate("({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, set: document.querySelector('#setBtn').getBoundingClientRect().right})")
             check(r['sw'] <= r['cw'] and r['set'] <= r['cw'] - 8, f'header {ds} @{w}: no sideways scroll, gear on screen ({r})')
             await pg.screenshot(path=str(OUT / f'after_hdr_{ds}_{w}.png'), clip={'x': 0, 'y': 0, 'width': w, 'height': 70})

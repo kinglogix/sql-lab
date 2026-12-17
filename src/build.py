@@ -60,7 +60,7 @@ for topic in index['topics']:
         (out_dir/topic['cards']).write_text(json.dumps(cd, ensure_ascii=False, separators=(',', ':')))
         topic['cardCount'] = len(cd['cards'])
     # merge the topic's exercise bank into its dataset's questions file (module/lessons/exercises replaced as a block)
-    for key in ('exercises', 'creditExercises'):
+    for key in ('exercises',):   # (a second dataset's bank would be listed here as e.g. 'creditExercises': see archive/README.md)
         if not topic.get(key): continue
         bank = json.loads((content/topic[key]).read_text())
         if key == 'exercises':

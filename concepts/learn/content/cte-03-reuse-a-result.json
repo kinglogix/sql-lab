@@ -319,14 +319,6 @@
           "variant": "tip",
           "title": "One benchmark row",
           "md": "AVG without GROUP BY gives one batch average. CROSS JOIN attaches that single value to each detail row. If the benchmark query returned several rows, the same join would repeat each order once per benchmark row."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "Define balances by rating and month once. Read that CTE for October and again for December to compare the two month-ends for each rating. Try **CTC3.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ]
     },

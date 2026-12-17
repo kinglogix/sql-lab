@@ -238,31 +238,6 @@
               ["Tofu", 23.25, 23.25]
             ]
           }
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work: facility share of each borrower",
-          "collapsed": true,
-          "dataset": "credit",
-          "md": "On the Credit Portfolio, partition by borrower to see how each borrower's commitment is spread across its facilities. Borrower 107's revolver is more than half of its total. Credit exercise **R5.7** uses the same idea for industry share of outstanding.",
-          "sql": [
-            "SELECT f.BorrowerID,",
-            "       f.FacilityID,",
-            "       f.FacilityType,",
-            "       f.CommitmentAmount,",
-            "       ROUND(100.0 * f.CommitmentAmount",
-            "             / SUM(f.CommitmentAmount) OVER (PARTITION BY f.BorrowerID), 1) AS pct_of_borrower",
-            "FROM dbo.Facilities AS f",
-            "WHERE f.BorrowerID IN (101, 107)",
-            "ORDER BY f.BorrowerID, f.FacilityID;"
-          ],
-          "expected": {
-            "rowCount": 6,
-            "firstRows": [
-              [101, 1001, "Term Loan", 8250000, 27.3]
-            ]
-          }
         }
       ]
     },

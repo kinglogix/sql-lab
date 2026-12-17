@@ -264,14 +264,6 @@
           "variant": "mistake",
           "title": "COUNT includes zero",
           "md": "`COUNT(CASE WHEN Freight < 20 THEN 1 ELSE 0 END)` counts all five rows because both 1 and 0 are values. SUM adds the ones and zeros to get one match. COUNT also works when unmatched rows return NULL."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "A month-end dashboard can show past-due and watch-list counts beside the balance on accounts 90+ days past due. Each measure uses its own rule on the same snapshot rows. Try **CAC3.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ]
     },

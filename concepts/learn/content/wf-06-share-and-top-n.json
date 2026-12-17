@@ -298,34 +298,6 @@
           "variant": "tip",
           "title": "ROW_NUMBER or RANK for top N?",
           "md": "ROW_NUMBER returns **exactly** N rows per group; a tie at the cut-off is settled by your tiebreaker. RANK keeps every tied row, so a group can return more than N. Pick on purpose: \"top 3 products to feature\" wants ROW_NUMBER; \"everyone who placed in the top 3\" wants RANK."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work: segment share of the book",
-          "collapsed": true,
-          "dataset": "credit",
-          "md": "The same window-over-aggregate gives each segment's share of month-end outstanding in one query. Credit exercise **R5.7** does it by industry, and **R5.5** keeps the top 3 borrowers per segment.",
-          "sql": [
-            "SELECT b.Segment,",
-            "       ROUND(SUM(s.OutstandingBalance), 2) AS outstanding,",
-            "       ROUND(100.0 * SUM(s.OutstandingBalance)",
-            "             / SUM(SUM(s.OutstandingBalance)) OVER (), 2) AS pct_of_book",
-            "FROM dbo.MonthlySnapshots AS s",
-            "INNER JOIN dbo.Facilities AS f",
-            "    ON f.FacilityID = s.FacilityID",
-            "INNER JOIN dbo.Borrowers AS b",
-            "    ON b.BorrowerID = f.BorrowerID",
-            "WHERE s.SnapshotDate = '2025-12-31'",
-            "GROUP BY b.Segment",
-            "ORDER BY outstanding DESC;"
-          ],
-          "expected": {
-            "rowCount": 3,
-            "firstRows": [
-              ["Large Corporate", 1131070569.84, 49.95]
-            ]
-          }
         }
       ]
     },

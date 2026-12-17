@@ -317,14 +317,6 @@
           "variant": "mistake",
           "title": "Use IS NULL to test for missing values",
           "md": "`Fax = NULL` evaluates to unknown, and WHEN needs a true condition. A simple CASE branch written as `CASE Fax WHEN NULL` also uses equality. Use `CASE WHEN Fax IS NULL` to match missing fax numbers."
-        },
-        {
-          "type": "callout",
-          "variant": "atwork",
-          "title": "At work",
-          "md": "A borrower report can display a fallback for a missing region and apply a separate set of rules to route borrowers for review. Try **CAC4.1** in Credit Portfolio.",
-          "dataset": "credit",
-          "collapsed": true
         }
       ]
     },
