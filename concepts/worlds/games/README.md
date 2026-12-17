@@ -24,3 +24,6 @@ Dates are ISO text. Brawl mode starts in January 2026. Gems paid can differ from
 Deliberate NULLs/gaps: some players with no Country, 12 with no Tier, 21 who never played, 40 who never bought,
 5 characters with no items, 1 character (released 2026-09-22) with no matches, 8 universal items.
 `data.json` is about 267 KB.
+
+## Questions (100, all 49 skills, 2+ each)
+`site/datasets/games/questions.json` is built by `python3 concepts/worlds/games/build_questions.py` (sections G1-G11 follow the Path order; the 12 original hand-written questions are kept in `old_questions.json` and re-homed). `node concepts/worlds/games/verify.js [--checks]` runs every reference query through `site/engine.js`, checks rows, determinism (reversed table order, ORDER BY ties), unique ids and 2+ primary-skill questions per skill. Skill tags live in `tags.json` -> `tag_overrides.json` (`games:` keys) -> `skill_tags.json` and `site/skills.json`.

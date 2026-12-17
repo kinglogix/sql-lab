@@ -663,59 +663,361 @@
 "top-n-per-group"
 ],
 "games:G1.1": [
-"where-compare",
-"order-by"
+"select-columns"
 ],
 "games:G1.2": [
+"select-columns"
+],
+"games:G1.3": [
+"aliases"
+],
+"games:G1.4": [
+"aliases"
+],
+"games:G1.5": [
+"distinct",
+"order-by"
+],
+"games:G1.6": [
+"distinct",
+"order-by"
+],
+"games:G1.7": [
+"order-by"
+],
+"games:G1.8": [
+"order-by"
+],
+"games:G1.9": [
+"top",
+"order-by"
+],
+"games:G1.10": [
 "top",
 "where-and-or",
 "order-by"
 ],
-"games:G1.3": [
+"games:G2.1": [
+"where-compare"
+],
+"games:G2.2": [
+"where-compare",
+"order-by"
+],
+"games:G2.3": [
+"where-and-or"
+],
+"games:G2.4": [
+"where-and-or"
+],
+"games:G2.5": [
+"where-in"
+],
+"games:G2.6": [
+"where-in"
+],
+"games:G2.7": [
+"where-like"
+],
+"games:G2.8": [
+"where-like"
+],
+"games:G2.9": [
+"where-range"
+],
+"games:G2.10": [
+"where-range"
+],
+"games:G2.11": [
+"is-null"
+],
+"games:G2.12": [
+"is-null",
+"where-and-or"
+],
+"games:G3.1": [
+"calculated-columns",
+"top"
+],
+"games:G3.2": [
+"calculated-columns"
+],
+"games:G3.3": [
+"null-functions"
+],
+"games:G3.4": [
+"null-functions",
+"calculated-columns"
+],
+"games:G3.5": [
+"date-functions"
+],
+"games:G3.6": [
+"date-functions"
+],
+"games:G3.7": [
+"string-functions"
+],
+"games:G3.8": [
+"string-functions"
+],
+"games:G4.1": [
+"count-rows"
+],
+"games:G4.2": [
+"count-rows",
+"is-null"
+],
+"games:G4.3": [
+"sum-avg-min-max"
+],
+"games:G4.4": [
+"sum-avg-min-max"
+],
+"games:G4.5": [
+"count-distinct"
+],
+"games:G4.6": [
+"count-distinct"
+],
+"games:G4.7": [
+"group-by",
+"sum-avg-min-max"
+],
+"games:G4.8": [
 "group-by",
 "sum-avg-min-max",
 "count-rows"
 ],
-"games:G1.4": [
+"games:G4.9": [
+"group-by-many"
+],
+"games:G4.10": [
+"group-by-many",
+"where-in"
+],
+"games:G4.11": [
+"having",
+"group-by"
+],
+"games:G4.12": [
 "having",
 "group-by",
 "is-null"
 ],
-"games:G2.1": [
+"games:G5.1": [
+"inner-join"
+],
+"games:G5.2": [
 "inner-join",
 "where-compare"
 ],
-"games:G2.2": [
+"games:G5.3": [
+"left-join"
+],
+"games:G5.4": [
+"left-join",
+"group-by"
+],
+"games:G5.5": [
 "anti-join",
 "left-join"
 ],
-"games:G2.3": [
+"games:G5.6": [
+"anti-join",
+"left-join"
+],
+"games:G5.7": [
+"multi-join"
+],
+"games:G5.8": [
+"multi-join"
+],
+"games:G5.9": [
+"self-join"
+],
+"games:G5.10": [
 "self-join",
 "multi-join",
 "where-and-or"
 ],
-"games:G3.1": [
+"games:G5.11": [
+"join-aggregate"
+],
+"games:G5.12": [
+"join-aggregate",
+"date-functions",
+"count-distinct"
+],
+"games:G5.13": [
+"fan-out",
+"join-aggregate"
+],
+"games:G5.14": [
+"fan-out",
+"multi-join"
+],
+"games:G6.1": [
+"case-searched",
+"top"
+],
+"games:G6.2": [
 "case-searched",
 "group-by",
 "is-null"
 ],
-"games:G3.2": [
+"games:G6.3": [
+"case-simple"
+],
+"games:G6.4": [
+"case-simple"
+],
+"games:G6.5": [
+"case-order-by",
+"is-null"
+],
+"games:G6.6": [
+"case-order-by"
+],
+"games:G6.7": [
+"case-in-aggregate",
+"group-by"
+],
+"games:G6.8": [
+"case-in-aggregate",
+"join-aggregate"
+],
+"games:G7.1": [
+"subquery-in"
+],
+"games:G7.2": [
+"subquery-in"
+],
+"games:G7.3": [
+"scalar-subquery-compare"
+],
+"games:G7.4": [
 "scalar-subquery-compare",
 "sum-avg-min-max"
 ],
-"games:G3.3": [
+"games:G7.5": [
+"derived-table",
+"group-by"
+],
+"games:G7.6": [
+"derived-table"
+],
+"games:G7.7": [
+"scalar-subquery-select"
+],
+"games:G7.8": [
+"scalar-subquery-select",
+"group-by"
+],
+"games:G7.9": [
+"exists"
+],
+"games:G7.10": [
+"exists"
+],
+"games:G7.11": [
+"not-exists"
+],
+"games:G7.12": [
+"not-exists"
+],
+"games:G8.1": [
+"correlated-compare"
+],
+"games:G8.2": [
+"correlated-compare"
+],
+"games:G8.3": [
+"latest-per-group",
+"correlated-compare"
+],
+"games:G8.4": [
+"latest-per-group"
+],
+"games:G9.1": [
+"cte",
+"join-aggregate"
+],
+"games:G9.2": [
 "cte",
 "join-aggregate",
 "group-by"
 ],
-"games:G3.4": [
+"games:G9.3": [
+"cte-chain",
+"join-aggregate"
+],
+"games:G9.4": [
+"cte-chain",
+"date-functions"
+],
+"games:G10.1": [
+"window-aggregate"
+],
+"games:G10.2": [
+"window-aggregate"
+],
+"games:G10.3": [
+"row-number"
+],
+"games:G10.4": [
+"row-number"
+],
+"games:G10.5": [
+"rank-functions",
+"group-by"
+],
+"games:G10.6": [
 "rank-functions",
 "cte",
 "having"
 ],
-"games:G3.5": [
+"games:G10.7": [
+"running-total",
+"cte"
+],
+"games:G10.8": [
+"running-total"
+],
+"games:G10.9": [
+"lag-lead",
+"cte"
+],
+"games:G10.10": [
+"lag-lead"
+],
+"games:G10.11": [
+"share-of-total",
+"group-by"
+],
+"games:G10.12": [
+"top-n-per-group",
+"row-number",
+"cte"
+],
+"games:G10.13": [
+"top-n-per-group",
+"row-number",
+"cte"
+],
+"games:G11.1": [
+"share-of-total",
+"cte",
+"join-aggregate"
+],
+"games:G11.2": [
+"top-n-per-group",
 "join-aggregate",
-"date-functions",
-"count-distinct"
+"cte"
+],
+"games:G11.3": [
+"top-n-per-group",
+"share-of-total",
+"cte-chain"
 ]
 }

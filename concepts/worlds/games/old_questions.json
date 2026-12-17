@@ -1,0 +1,246 @@
+[
+ {
+  "lesson": "G1",
+  "id": "G1.2",
+  "prompt": "Find the 10 longest Ranked matches that ran past 14 minutes (840 seconds). Return: MatchID, PlayedAt, Map, DurationSec, longest first (break ties by MatchID).",
+  "hint": "TOP 10 goes right after SELECT. Two conditions joined with AND.",
+  "check": "10 rows, the longest at 977 seconds.",
+  "note": "TOP without ORDER BY gives you an arbitrary 10, so the ORDER BY is what makes it meaningful.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT TOP 10 MatchID, PlayedAt, Map, DurationSec\nFROM dbo.Matches\nWHERE Mode = 'Ranked'\n  AND DurationSec > 840\nORDER BY DurationSec DESC, MatchID;"
+   }
+  ],
+  "short": "Longest Ranked matches",
+  "concepts": [
+   "select",
+   "filter",
+   "sort"
+  ],
+  "difficulty": 1
+ },
+ {
+  "lesson": "G1",
+  "id": "G1.1",
+  "prompt": "List the Legendary items in dbo.Items. Return: ItemID, Name, PriceGems, most expensive first (break ties by Name).",
+  "hint": "Filter on Rarity, then sort on two columns.",
+  "check": "4 Legendary items; the priciest costs 3,100 gems.",
+  "note": "A WHERE on text needs quotes: 'Legendary'. ORDER BY accepts a second column for ties.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT ItemID, Name, PriceGems\nFROM dbo.Items\nWHERE Rarity = 'Legendary'\nORDER BY PriceGems DESC, Name;"
+   }
+  ],
+  "short": "Legendary items",
+  "concepts": [
+   "select",
+   "filter",
+   "sort"
+  ],
+  "difficulty": 1
+ },
+ {
+  "lesson": "G1",
+  "id": "G1.3",
+  "prompt": "For each Mode in dbo.Matches, return: Mode, matches (the count), avg_duration_sec (average DurationSec, rounded to 1 decimal), with the busiest mode first.",
+  "hint": "Multiply by 1.0 inside AVG so it keeps the decimals.",
+  "check": "3 modes; Ranked is busiest with 368 matches.",
+  "note": "AVG over a whole-number column can round down in SQL Server. 1.0 * DurationSec keeps the decimals.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    Mode,\n    COUNT(*)                          AS matches,\n    ROUND(AVG(1.0 * DurationSec), 1)  AS avg_duration_sec\nFROM dbo.Matches\nGROUP BY Mode\nORDER BY matches DESC;"
+   }
+  ],
+  "short": "Matches by mode",
+  "concepts": [
+   "aggregate",
+   "group-by",
+   "sort"
+  ],
+  "difficulty": 1
+ },
+ {
+  "lesson": "G1",
+  "id": "G1.4",
+  "prompt": "Which countries have at least 10 players? Return: Country, players (the count), biggest first (break ties by Country). Leave out players with no Country.",
+  "hint": "WHERE filters rows before grouping; HAVING filters groups after.",
+  "check": "7 countries, led by US with 39.",
+  "note": "A few players have a NULL Country. Without the IS NOT NULL filter they would form a group of their own (though here it is too small to pass HAVING).",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT Country, COUNT(*) AS players\nFROM dbo.Players\nWHERE Country IS NOT NULL\nGROUP BY Country\nHAVING COUNT(*) >= 10\nORDER BY players DESC, Country;"
+   }
+  ],
+  "short": "Bigger player bases",
+  "concepts": [
+   "group-by",
+   "having",
+   "nulls"
+  ],
+  "difficulty": 2
+ },
+ {
+  "lesson": "G2",
+  "id": "G2.1",
+  "prompt": "List every Epic item that belongs to a character. Return: item (Items.Name), character_name (Characters.Name), PriceGems, priciest first (break ties by item name).",
+  "hint": "Items.CharacterID points at Characters.CharacterID. INNER JOIN drops the universal items on its own.",
+  "check": "11 rows.",
+  "note": "Universal items (like Neon Halo) have a NULL CharacterID, so an INNER JOIN leaves them out. That is what we want here.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT i.Name AS item, c.Name AS character_name, i.PriceGems\nFROM dbo.Items AS i\nINNER JOIN dbo.Characters AS c\n    ON c.CharacterID = i.CharacterID\nWHERE i.Rarity = 'Epic'\nORDER BY i.PriceGems DESC, i.Name;"
+   }
+  ],
+  "short": "Epic skins and their characters",
+  "concepts": [
+   "join"
+  ],
+  "difficulty": 2
+ },
+ {
+  "lesson": "G2",
+  "id": "G2.2",
+  "prompt": "Which characters have no items in the shop? Return: CharacterID, Name, Role, sorted by Name.",
+  "hint": "LEFT JOIN from Characters to Items, then keep the rows where the Items side is NULL.",
+  "check": "5 characters, including the newest one.",
+  "note": "This is an anti-join: LEFT JOIN, then WHERE the right table's key IS NULL. Check the key column, not a column that could be NULL for other reasons.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT c.CharacterID, c.Name, c.Role\nFROM dbo.Characters AS c\nLEFT JOIN dbo.Items AS i\n    ON i.CharacterID = c.CharacterID\nWHERE i.ItemID IS NULL\nORDER BY c.Name;"
+   }
+  ],
+  "short": "Characters with no items yet",
+  "concepts": [
+   "join",
+   "anti-join",
+   "nulls"
+  ],
+  "difficulty": 2
+ },
+ {
+  "lesson": "G2",
+  "id": "G2.3",
+  "prompt": "Friendships stores each pair once (PlayerID is the smaller ID). List friendships that began on or after 2026-08-01 where the two players live in different countries. Return: player, player_country, friend, friend_country, Since, ordered by Since then player.",
+  "hint": "Join Players twice, once for PlayerID and once for FriendID, with two different aliases.",
+  "check": "60 rows. Players with a NULL Country never match the <> test.",
+  "note": "Self-referencing tables need the same table twice under different aliases. A NULL Country makes a <> test unknown, so those pairs drop out.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    a.Handle  AS player,\n    a.Country AS player_country,\n    b.Handle  AS friend,\n    b.Country AS friend_country,\n    f.Since\nFROM dbo.Friendships AS f\nINNER JOIN dbo.Players AS a ON a.PlayerID = f.PlayerID\nINNER JOIN dbo.Players AS b ON b.PlayerID = f.FriendID\nWHERE a.Country <> b.Country\n  AND f.Since >= '2026-08-01'\nORDER BY f.Since, a.Handle;"
+   }
+  ],
+  "short": "Friends across borders",
+  "concepts": [
+   "join"
+  ],
+  "difficulty": 3
+ },
+ {
+  "lesson": "G3",
+  "id": "G3.5",
+  "prompt": "For each season, return: Name, season_days (days from StartsOn to EndsOn, both included), matches and active_players (distinct players who played), in season order.",
+  "hint": "DATEDIFF(day, start, end) is one short of both-ends-included. COUNT(DISTINCT ...) avoids double counting after the joins.",
+  "check": "4 seasons; the busiest has 196 matches... check your own rows against 125, 200, 179 and 196.",
+  "note": "Joining Matches to MatchPlayers repeats each match six times, so count DISTINCT MatchID.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    s.Name,\n    DATEDIFF(day, s.StartsOn, s.EndsOn) + 1 AS season_days,\n    COUNT(DISTINCT m.MatchID)                 AS matches,\n    COUNT(DISTINCT mp.PlayerID)               AS active_players\nFROM dbo.Seasons AS s\nINNER JOIN dbo.Matches AS m\n    ON m.SeasonID = s.SeasonID\nINNER JOIN dbo.MatchPlayers AS mp\n    ON mp.MatchID = m.MatchID\nGROUP BY s.SeasonID, s.Name, s.StartsOn, s.EndsOn\nORDER BY s.SeasonID;"
+   }
+  ],
+  "short": "Seasons at a glance",
+  "concepts": "4 seasons with 125, 200, 179 and 196 matches.",
+  "difficulty": 4
+ },
+ {
+  "lesson": "G3",
+  "id": "G3.1",
+  "prompt": "Using only purchases that were not refunded, sort them into size bands by Gems: under 300 is 'Small', 300 to 999 is 'Medium', 1000 or more is 'Large'. Return: size_band, purchases (count), total_gems (sum of Gems), biggest total first.",
+  "hint": "CASE goes in SELECT and again in GROUP BY. A refund leaves a RefundedAt date; a kept purchase leaves it NULL.",
+  "check": "3 bands; Large has 255 purchases.",
+  "note": "SQL Server does not let GROUP BY use the alias from SELECT, so the CASE is repeated (or wrapped in a CTE).",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT\n    CASE\n        WHEN Gems < 300  THEN 'Small'\n        WHEN Gems < 1000 THEN 'Medium'\n        ELSE 'Large'\n    END AS size_band,\n    COUNT(*)  AS purchases,\n    SUM(Gems) AS total_gems\nFROM dbo.Purchases\nWHERE RefundedAt IS NULL\nGROUP BY\n    CASE\n        WHEN Gems < 300  THEN 'Small'\n        WHEN Gems < 1000 THEN 'Medium'\n        ELSE 'Large'\n    END\nORDER BY total_gems DESC;"
+   }
+  ],
+  "short": "Purchase size bands",
+  "concepts": [
+   "case",
+   "aggregate",
+   "group-by",
+   "nulls"
+  ],
+  "difficulty": 3
+ },
+ {
+  "lesson": "G3",
+  "id": "G3.2",
+  "prompt": "Which items cost more than the average item? Return: Name, Rarity, PriceGems, priciest first (break ties by Name).",
+  "hint": "A subquery in WHERE can return the average as a single number.",
+  "check": "22 items.",
+  "note": "A scalar subquery runs once and gives back one value, so you can compare each row to it. 1.0 * keeps the average exact.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "SELECT Name, Rarity, PriceGems\nFROM dbo.Items\nWHERE PriceGems > (SELECT AVG(1.0 * PriceGems) FROM dbo.Items)\nORDER BY PriceGems DESC, Name;"
+   }
+  ],
+  "short": "Pricier than average",
+  "concepts": [
+   "subquery"
+  ],
+  "difficulty": 3
+ },
+ {
+  "lesson": "G3",
+  "id": "G3.3",
+  "prompt": "Add up what players spent, ignoring refunded purchases, and show the 5 countries that spent the most gems. Return: Country, buyers (players who bought something), total_gems, biggest first. Leave out players with no Country.",
+  "hint": "Build per-player spend in a CTE first, then join it to Players and group by Country.",
+  "check": "US leads with 33 buyers and 205,250 gems.",
+  "note": "Totalling per player first, then per country, keeps buyers = players and avoids counting purchase rows twice.",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "WITH player_spend AS (\n    SELECT PlayerID, SUM(Gems) AS gems_spent\n    FROM dbo.Purchases\n    WHERE RefundedAt IS NULL\n    GROUP BY PlayerID\n)\nSELECT TOP 5\n    p.Country,\n    COUNT(*)           AS buyers,\n    SUM(s.gems_spent)  AS total_gems\nFROM player_spend AS s\nINNER JOIN dbo.Players AS p\n    ON p.PlayerID = s.PlayerID\nWHERE p.Country IS NOT NULL\nGROUP BY p.Country\nORDER BY total_gems DESC, p.Country;"
+   }
+  ],
+  "short": "Top spending countries",
+  "concepts": [
+   "cte",
+   "join",
+   "aggregate"
+  ],
+  "difficulty": 4
+ },
+ {
+  "lesson": "G3",
+  "id": "G3.4",
+  "prompt": "For each character with at least 100 games in dbo.MatchPlayers, return: Name, games, win_pct (percent of games won, 1 decimal) and win_rank (1 = highest win_pct, ties share a rank), ordered by win_rank then Name.",
+  "hint": "MatchPlayers.Won is 0 or 1, so SUM(Won) counts wins. Put the aggregate in a CTE, then RANK() OVER (ORDER BY ...) on top.",
+  "check": "17 characters. Two characters tie for 3rd.",
+  "note": "RANK leaves a gap after a tie (3, 3, 5); DENSE_RANK would not (3, 3, 4).",
+  "queries": [
+   {
+    "label": "",
+    "tsql": "WITH per_character AS (\n    SELECT\n        c.Name,\n        COUNT(*)                          AS games,\n        ROUND(100.0 * SUM(mp.Won) / COUNT(*), 1) AS win_pct\n    FROM dbo.MatchPlayers AS mp\n    INNER JOIN dbo.Characters AS c\n        ON c.CharacterID = mp.CharacterID\n    GROUP BY c.Name\n    HAVING COUNT(*) >= 100\n)\nSELECT\n    Name,\n    games,\n    win_pct,\n    RANK() OVER (ORDER BY win_pct DESC) AS win_rank\nFROM per_character\nORDER BY win_rank, Name;"
+   }
+  ],
+  "short": "Win rate rank",
+  "concepts": [
+   "window",
+   "rank",
+   "cte",
+   "aggregate"
+  ],
+  "difficulty": 4
+ }
+]

@@ -855,60 +855,362 @@
   "games": {
    "questions": {
     "G1.1": [
-     "where-compare",
-     "order-by"
+     "select-columns"
     ],
     "G1.2": [
+     "select-columns"
+    ],
+    "G1.3": [
+     "aliases"
+    ],
+    "G1.4": [
+     "aliases"
+    ],
+    "G1.5": [
+     "distinct",
+     "order-by"
+    ],
+    "G1.6": [
+     "distinct",
+     "order-by"
+    ],
+    "G1.7": [
+     "order-by"
+    ],
+    "G1.8": [
+     "order-by"
+    ],
+    "G1.9": [
+     "top",
+     "order-by"
+    ],
+    "G1.10": [
      "top",
      "where-and-or",
      "order-by"
     ],
-    "G1.3": [
+    "G2.1": [
+     "where-compare"
+    ],
+    "G2.2": [
+     "where-compare",
+     "order-by"
+    ],
+    "G2.3": [
+     "where-and-or"
+    ],
+    "G2.4": [
+     "where-and-or"
+    ],
+    "G2.5": [
+     "where-in"
+    ],
+    "G2.6": [
+     "where-in"
+    ],
+    "G2.7": [
+     "where-like"
+    ],
+    "G2.8": [
+     "where-like"
+    ],
+    "G2.9": [
+     "where-range"
+    ],
+    "G2.10": [
+     "where-range"
+    ],
+    "G2.11": [
+     "is-null"
+    ],
+    "G2.12": [
+     "is-null",
+     "where-and-or"
+    ],
+    "G3.1": [
+     "calculated-columns",
+     "top"
+    ],
+    "G3.2": [
+     "calculated-columns"
+    ],
+    "G3.3": [
+     "null-functions"
+    ],
+    "G3.4": [
+     "null-functions",
+     "calculated-columns"
+    ],
+    "G3.5": [
+     "date-functions"
+    ],
+    "G3.6": [
+     "date-functions"
+    ],
+    "G3.7": [
+     "string-functions"
+    ],
+    "G3.8": [
+     "string-functions"
+    ],
+    "G4.1": [
+     "count-rows"
+    ],
+    "G4.2": [
+     "count-rows",
+     "is-null"
+    ],
+    "G4.3": [
+     "sum-avg-min-max"
+    ],
+    "G4.4": [
+     "sum-avg-min-max"
+    ],
+    "G4.5": [
+     "count-distinct"
+    ],
+    "G4.6": [
+     "count-distinct"
+    ],
+    "G4.7": [
+     "group-by",
+     "sum-avg-min-max"
+    ],
+    "G4.8": [
      "group-by",
      "sum-avg-min-max",
      "count-rows"
     ],
-    "G1.4": [
+    "G4.9": [
+     "group-by-many"
+    ],
+    "G4.10": [
+     "group-by-many",
+     "where-in"
+    ],
+    "G4.11": [
+     "having",
+     "group-by"
+    ],
+    "G4.12": [
      "having",
      "group-by",
      "is-null"
     ],
-    "G2.1": [
+    "G5.1": [
+     "inner-join"
+    ],
+    "G5.2": [
      "inner-join",
      "where-compare"
     ],
-    "G2.2": [
+    "G5.3": [
+     "left-join"
+    ],
+    "G5.4": [
+     "left-join",
+     "group-by"
+    ],
+    "G5.5": [
      "anti-join",
      "left-join"
     ],
-    "G2.3": [
+    "G5.6": [
+     "anti-join",
+     "left-join"
+    ],
+    "G5.7": [
+     "multi-join"
+    ],
+    "G5.8": [
+     "multi-join"
+    ],
+    "G5.9": [
+     "self-join"
+    ],
+    "G5.10": [
      "self-join",
      "multi-join",
      "where-and-or"
     ],
-    "G3.1": [
+    "G5.11": [
+     "join-aggregate"
+    ],
+    "G5.12": [
+     "join-aggregate",
+     "date-functions",
+     "count-distinct"
+    ],
+    "G5.13": [
+     "fan-out",
+     "join-aggregate"
+    ],
+    "G5.14": [
+     "fan-out",
+     "multi-join"
+    ],
+    "G6.1": [
+     "case-searched",
+     "top"
+    ],
+    "G6.2": [
      "case-searched",
      "group-by",
      "is-null"
     ],
-    "G3.2": [
+    "G6.3": [
+     "case-simple"
+    ],
+    "G6.4": [
+     "case-simple"
+    ],
+    "G6.5": [
+     "case-order-by",
+     "is-null"
+    ],
+    "G6.6": [
+     "case-order-by"
+    ],
+    "G6.7": [
+     "case-in-aggregate",
+     "group-by"
+    ],
+    "G6.8": [
+     "case-in-aggregate",
+     "join-aggregate"
+    ],
+    "G7.1": [
+     "subquery-in"
+    ],
+    "G7.2": [
+     "subquery-in"
+    ],
+    "G7.3": [
+     "scalar-subquery-compare"
+    ],
+    "G7.4": [
      "scalar-subquery-compare",
      "sum-avg-min-max"
     ],
-    "G3.3": [
+    "G7.5": [
+     "derived-table",
+     "group-by"
+    ],
+    "G7.6": [
+     "derived-table"
+    ],
+    "G7.7": [
+     "scalar-subquery-select"
+    ],
+    "G7.8": [
+     "scalar-subquery-select",
+     "group-by"
+    ],
+    "G7.9": [
+     "exists"
+    ],
+    "G7.10": [
+     "exists"
+    ],
+    "G7.11": [
+     "not-exists"
+    ],
+    "G7.12": [
+     "not-exists"
+    ],
+    "G8.1": [
+     "correlated-compare"
+    ],
+    "G8.2": [
+     "correlated-compare"
+    ],
+    "G8.3": [
+     "latest-per-group",
+     "correlated-compare"
+    ],
+    "G8.4": [
+     "latest-per-group"
+    ],
+    "G9.1": [
+     "cte",
+     "join-aggregate"
+    ],
+    "G9.2": [
      "cte",
      "join-aggregate",
      "group-by"
     ],
-    "G3.4": [
+    "G9.3": [
+     "cte-chain",
+     "join-aggregate"
+    ],
+    "G9.4": [
+     "cte-chain",
+     "date-functions"
+    ],
+    "G10.1": [
+     "window-aggregate"
+    ],
+    "G10.2": [
+     "window-aggregate"
+    ],
+    "G10.3": [
+     "row-number"
+    ],
+    "G10.4": [
+     "row-number"
+    ],
+    "G10.5": [
+     "rank-functions",
+     "group-by"
+    ],
+    "G10.6": [
      "rank-functions",
      "cte",
      "having"
     ],
-    "G3.5": [
+    "G10.7": [
+     "running-total",
+     "cte"
+    ],
+    "G10.8": [
+     "running-total"
+    ],
+    "G10.9": [
+     "lag-lead",
+     "cte"
+    ],
+    "G10.10": [
+     "lag-lead"
+    ],
+    "G10.11": [
+     "share-of-total",
+     "group-by"
+    ],
+    "G10.12": [
+     "top-n-per-group",
+     "row-number",
+     "cte"
+    ],
+    "G10.13": [
+     "top-n-per-group",
+     "row-number",
+     "cte"
+    ],
+    "G11.1": [
+     "share-of-total",
+     "cte",
+     "join-aggregate"
+    ],
+    "G11.2": [
+     "top-n-per-group",
      "join-aggregate",
-     "date-functions",
-     "count-distinct"
+     "cte"
+    ],
+    "G11.3": [
+     "top-n-per-group",
+     "share-of-total",
+     "cte-chain"
     ]
    }
   }
