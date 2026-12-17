@@ -331,7 +331,7 @@
           "type": "predict",
           "id": "p-notnull",
           "ask": "rowcount",
-          "question": "How many rows does this return?",
+          "question": "Suppliers has 29 rows, and 20 of them have no Region. How many rows does this return?",
           "sql": [
             "SELECT CompanyName,",
             "       Region",

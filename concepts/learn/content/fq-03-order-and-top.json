@@ -38,6 +38,18 @@
           "FROM dbo.Products",
           "ORDER BY UnitPrice DESC;"
         ],
+        "table": {
+          "caption": "dbo.Products (6 of the 77 rows)",
+          "columns": ["ProductName", "UnitPrice"],
+          "rows": [
+            ["Chai", 18],
+            ["Geitost", 2.5],
+            ["Guaraná Fantástica", 4.5],
+            ["Mishi Kobe Niku", 97],
+            ["Thüringer Rostbratwurst", 123.79],
+            ["Côte de Blaye", 263.5]
+          ]
+        },
         "choices": [
           {
             "text": "Côte de Blaye",
@@ -425,6 +437,18 @@
             "FROM dbo.Products",
             "ORDER BY UnitPrice;"
           ],
+          "table": {
+            "caption": "dbo.Products (6 of the 77 rows)",
+            "columns": ["ProductName", "UnitPrice"],
+            "rows": [
+              ["Chai", 18],
+              ["Geitost", 2.5],
+              ["Guaraná Fantástica", 4.5],
+              ["Mishi Kobe Niku", 97],
+              ["Thüringer Rostbratwurst", 123.79],
+              ["Côte de Blaye", 263.5]
+            ]
+          },
           "choices": [
             {
               "text": "The cheapest: 2.5",
@@ -457,6 +481,15 @@
             "SELECT TOP 10 *",
             "FROM dbo.Shippers;"
           ],
+          "table": {
+            "caption": "dbo.Shippers (all 3 rows)",
+            "columns": ["ShipperID", "CompanyName"],
+            "rows": [
+              [1, "Speedy Express"],
+              [2, "United Package"],
+              [3, "Federal Shipping"]
+            ]
+          },
           "answer": 3,
           "explain": "3. TOP 10 is a ceiling, not a promise. If the table has fewer rows, you get them all.",
           "concepts": [
@@ -654,6 +687,18 @@
             "FROM dbo.Products",
             "ORDER BY UnitPrice;"
           ],
+          "table": {
+            "caption": "dbo.Products (6 of the 77 rows)",
+            "columns": ["ProductName", "UnitPrice"],
+            "rows": [
+              ["Chai", 18],
+              ["Geitost", 2.5],
+              ["Guaraná Fantástica", 4.5],
+              ["Mishi Kobe Niku", 97],
+              ["Thüringer Rostbratwurst", 123.79],
+              ["Côte de Blaye", 263.5]
+            ]
+          },
           "choices": [
             {
               "text": "The 2 cheapest products",

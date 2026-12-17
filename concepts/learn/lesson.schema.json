@@ -170,6 +170,8 @@
             "properties": { "text": { "type": "string" }, "correct": { "type": "boolean" }, "why": { "type": "string" }, "value": { "type": ["number", "string"], "description": "Optional machine value of this choice; with 'cell', the validator checks the correct choice's value against the real result." } }
           }
         },
+        "table": { "type": "object", "required": ["columns", "rows"], "additionalProperties": false, "description": "Optional small data table shown under the SQL, for predictions that depend on rows the learner cannot otherwise see. At most 6 rows, only the columns needed; include the rows the query skips.",
+          "properties": { "caption": { "type": "string", "description": "Label above the table, e.g. 'dbo.Shippers (all 3 rows)'. Default: 'The data'." }, "columns": { "type": "array", "minItems": 1, "items": { "type": "string" } }, "rows": { "type": "array", "minItems": 1, "items": { "type": "array" } } } },
         "answer": { "type": ["number", "string"], "description": "For rowcount/value. The validator checks it against the real result." },
         "cell": { "type": "object", "additionalProperties": false, "required": ["row", "column"], "properties": { "row": { "type": "integer", "minimum": 0 }, "column": { "type": "string" } } },
         "tolerance": { "type": "number", "minimum": 0, "default": 0.01 },

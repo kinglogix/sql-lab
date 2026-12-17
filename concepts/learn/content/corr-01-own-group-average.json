@@ -30,7 +30,7 @@
         "type": "predict",
         "id": "qc-scope",
         "ask": "choice",
-        "question": "Which average appears for product 47?",
+        "question": "Product 47 is a Confection with 36 units. All 13 Confections average 29.69 in stock; the whole catalogue averages 40.51. Which average appears for product 47?",
         "sql": [
           "SELECT ROUND((",
           "           SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
@@ -384,6 +384,17 @@
             "WHERE p.ProductID IN (24, 28, 47, 51)",
             "ORDER BY p.ProductID;"
           ],
+          "table": {
+            "caption": "The five Produce products (CategoryID 7)",
+            "columns": ["ProductID", "ProductName", "CategoryID", "UnitsInStock"],
+            "rows": [
+              [7, "Uncle Bob's Organic Dried Pears", 7, 15],
+              [14, "Tofu", 7, 35],
+              [28, "Rössle Sauerkraut", 7, 26],
+              [51, "Manjimup Dried Apples", 7, 20],
+              [74, "Longlife Tofu", 7, 4]
+            ]
+          },
           "cell": {
             "row": 1,
             "column": "category_avg"
@@ -572,7 +583,7 @@
           "type": "predict",
           "id": "r-filter-scope",
           "ask": "choice",
-          "question": "How many products can this inner query use to compute average stock for product 28?",
+          "question": "Product 28 is a Produce product, and Produce has five products. How many products can this inner query use to compute the average stock for product 28?",
           "sql": [
             "SELECT (",
             "           SELECT COUNT(*)",

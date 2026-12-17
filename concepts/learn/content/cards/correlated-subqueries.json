@@ -93,6 +93,16 @@
     "FROM compared",
     "WHERE ProductID = 28;"
    ],
+   "table": {
+    "caption": "The four products the filter keeps",
+    "columns": ["ProductID", "CategoryID", "UnitsInStock"],
+    "rows": [
+     [24, 1, 20],
+     [28, 7, 26],
+     [47, 3, 36],
+     [51, 7, 20]
+    ]
+   },
    "caption": "Produce has five products, so its true average is 20. Only products 28 and 51 from Produce are listed in the filter.",
    "options": [
     "20",

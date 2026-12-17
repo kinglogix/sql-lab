@@ -293,6 +293,7 @@ function renderTask(b, opts={}){
   const again = (b.type === 'fill' || b.type === 'write') && !opts.noAgain ? el('button',{class:'btn recheck',hidden:true,text:'Check again',onclick:() => T.check()}) : null;
   if (b.type === 'predict') {
     const s = sqlText(b.sql); box.append(lpre(s));
+    if (b.table) box.append(el('div',{class:'pdata'}, el('p',{class:'hlabel',text:b.table.caption || 'The data'}), gridEl({columns:b.table.columns, rows:b.table.rows}, 20, {metaTo:el('span')})));
     let pick = null; const ctl = el('div',{class:'pctl'});
     if (b.ask === 'choice') {
       const g = el('div',{class:'choices',role:'radiogroup','aria-label':'Choices'});

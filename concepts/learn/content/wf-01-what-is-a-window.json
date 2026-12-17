@@ -30,9 +30,20 @@
           "       COUNT(*) OVER () AS shipper_count",
           "FROM dbo.Shippers;"
         ],
+        "table": {
+          "caption": "dbo.Shippers (all 3 rows)",
+          "columns": ["ShipperID", "CompanyName"],
+          "rows": [
+            [1, "Speedy Express"],
+            [2, "United Package"],
+            [3, "Federal Shipping"]
+          ]
+        },
         "answer": 3,
         "explain": "Three. dbo.Shippers has three rows and a window function never removes rows. Each row gets `shipper_count = 3`.",
-        "concepts": ["window-vs-groupby"]
+        "concepts": [
+          "window-vs-groupby"
+        ]
       },
       {
         "type": "predict",
@@ -296,7 +307,7 @@
           "type": "predict",
           "id": "p-rows",
           "ask": "rowcount",
-          "question": "Before you run it: how many rows come back?",
+          "question": "Produce (CategoryID 7) has 5 products. Before you run it: how many rows come back?",
           "sql": [
             "SELECT ProductName, UnitPrice,",
             "       MAX(UnitPrice) OVER () AS top_price",
@@ -305,7 +316,9 @@
           ],
           "answer": 5,
           "explain": "Five, one for each Produce product. MAX() on its own would return one row; **with OVER () it returns one value per row**, so the row count is whatever FROM and WHERE leave.",
-          "concepts": ["window-vs-groupby"],
+          "concepts": [
+            "window-vs-groupby"
+          ],
           "difficulty": 1
         },
         {

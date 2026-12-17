@@ -279,7 +279,7 @@
           "type": "predict",
           "id": "p-rows",
           "ask": "rowcount",
-          "question": "Three countries are picked. How many rows does this return?",
+          "question": "Three countries are picked, and each of them has orders. How many rows does this return?",
           "sql": [
             "SELECT ShipCountry,",
             "       COUNT(*) AS orders",
@@ -299,7 +299,7 @@
           "type": "predict",
           "id": "p-germany",
           "ask": "choice",
-          "question": "What number sits next to Germany?",
+          "question": "France has 77 orders and Germany has 122. What number sits next to Germany?",
           "sql": [
             "SELECT ShipCountry,",
             "       COUNT(*) AS orders",

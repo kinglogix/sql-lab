@@ -41,6 +41,15 @@
           "      WHERE Country = 'UK'",
           "  );"
         ],
+        "table": {
+          "caption": "dbo.Products (rows 1 to 3)",
+          "columns": ["ProductID", "ProductName", "SupplierID"],
+          "rows": [
+            [1, "Chai", 1],
+            [2, "Chang", 1],
+            [3, "Aniseed Syrup", 1]
+          ]
+        },
         "cell": {
           "row": 0,
           "column": "products"
@@ -318,6 +327,17 @@
             "      WHERE OrderID BETWEEN 10248 AND 10252",
             "  );"
           ],
+          "table": {
+            "caption": "dbo.Orders (orders 10248 to 10252)",
+            "columns": ["OrderID", "Freight"],
+            "rows": [
+              [10248, 32.38],
+              [10249, 11.61],
+              [10250, 65.83],
+              [10251, 41.34],
+              [10252, 51.3]
+            ]
+          },
           "answer": 2,
           "explain": "Two: orders 10248 (32.38) and 10249 (11.61). Together with the three above the average, that's all five orders: nothing equals the average.",
           "concepts": [

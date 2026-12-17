@@ -340,6 +340,15 @@
             "    ON o.CustomerID = c.CustomerID",
             "WHERE o.OrderID = 10250;"
           ],
+          "table": {
+            "caption": "dbo.Customers (3 of the 91 rows)",
+            "columns": ["CustomerID", "CompanyName"],
+            "rows": [
+              ["HANAR", "Hanari Carnes"],
+              ["TOMSP", "Toms Spezialitäten"],
+              ["VINET", "Vins et alcools Chevalier"]
+            ]
+          },
           "cell": {
             "row": 0,
             "column": "CompanyName"

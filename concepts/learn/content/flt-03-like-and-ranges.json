@@ -29,18 +29,45 @@
       {
         "type": "predict",
         "id": "qc-like",
-        "ask": "value",
+        "ask": "choice",
         "question": "Which CompanyName comes back?",
         "sql": [
           "SELECT CompanyName",
           "FROM dbo.Shippers",
           "WHERE CompanyName LIKE '%ing';"
         ],
-        "answer": "Federal Shipping",
+        "table": {
+          "caption": "dbo.Shippers (all 3 rows)",
+          "columns": ["ShipperID", "CompanyName"],
+          "rows": [
+            [1, "Speedy Express"],
+            [2, "United Package"],
+            [3, "Federal Shipping"]
+          ]
+        },
         "cell": {
           "row": 0,
           "column": "CompanyName"
         },
+        "choices": [
+          {
+            "text": "Speedy Express",
+            "correct": false,
+            "why": "\"Speedy Express\" ends in \"ess\", not \"ing\".",
+            "value": "Speedy Express"
+          },
+          {
+            "text": "United Package",
+            "correct": false,
+            "why": "\"United Package\" ends in \"age\", not \"ing\".",
+            "value": "United Package"
+          },
+          {
+            "text": "Federal Shipping",
+            "correct": true,
+            "value": "Federal Shipping"
+          }
+        ],
         "explain": "Only Federal Shipping ends in \"ing\".",
         "concepts": [
           "filter"
@@ -301,6 +328,15 @@
             "FROM dbo.Shippers",
             "WHERE ShipperID BETWEEN 1 AND 2;"
           ],
+          "table": {
+            "caption": "dbo.Shippers (all 3 rows)",
+            "columns": ["ShipperID", "CompanyName"],
+            "rows": [
+              [1, "Speedy Express"],
+              [2, "United Package"],
+              [3, "Federal Shipping"]
+            ]
+          },
           "answer": 2,
           "explain": "Two. BETWEEN includes both ends, so 1 and 2 pass and 3 does not.",
           "concepts": [
@@ -311,18 +347,45 @@
         {
           "type": "predict",
           "id": "p-like",
-          "ask": "value",
+          "ask": "choice",
           "question": "Which CompanyName comes back?",
           "sql": [
             "SELECT CompanyName",
             "FROM dbo.Shippers",
             "WHERE CompanyName LIKE 'U%';"
           ],
-          "answer": "United Package",
+          "table": {
+            "caption": "dbo.Shippers (all 3 rows)",
+            "columns": ["ShipperID", "CompanyName"],
+            "rows": [
+              [1, "Speedy Express"],
+              [2, "United Package"],
+              [3, "Federal Shipping"]
+            ]
+          },
           "cell": {
             "row": 0,
             "column": "CompanyName"
           },
+          "choices": [
+            {
+              "text": "Speedy Express",
+              "correct": false,
+              "why": "\"Speedy Express\" starts with S, not U.",
+              "value": "Speedy Express"
+            },
+            {
+              "text": "United Package",
+              "correct": true,
+              "value": "United Package"
+            },
+            {
+              "text": "Federal Shipping",
+              "correct": false,
+              "why": "\"Federal Shipping\" starts with F, not U.",
+              "value": "Federal Shipping"
+            }
+          ],
           "explain": "\"U%\" means starts with U, and only United Package does.",
           "concepts": [
             "filter"

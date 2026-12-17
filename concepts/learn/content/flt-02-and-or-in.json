@@ -338,6 +338,15 @@
             "WHERE ShipperID > 1",
             "  AND ShipperID < 3;"
           ],
+          "table": {
+            "caption": "dbo.Shippers (all 3 rows)",
+            "columns": ["ShipperID", "CompanyName"],
+            "rows": [
+              [1, "Speedy Express"],
+              [2, "United Package"],
+              [3, "Federal Shipping"]
+            ]
+          },
           "answer": 1,
           "explain": "One: only ShipperID 2 passes both tests. With OR instead of AND, all three would pass.",
           "concepts": [

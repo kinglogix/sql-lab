@@ -34,9 +34,27 @@
           "WHERE OrderDate < '1996-07-10'",
           "ORDER BY OrderDate, OrderID;"
         ],
-        "cell": { "row": 2, "column": "running_freight" },
+        "table": {
+          "caption": "dbo.Orders before 1996-07-10",
+          "columns": ["OrderID", "OrderDate", "Freight"],
+          "rows": [
+            [10248, "1996-07-04", 32.38],
+            [10249, "1996-07-05", 11.61],
+            [10250, "1996-07-08", 65.83],
+            [10251, "1996-07-08", 41.34],
+            [10252, "1996-07-09", 51.3]
+          ]
+        },
+        "cell": {
+          "row": 2,
+          "column": "running_freight"
+        },
         "choices": [
-          { "text": "151.16, the same as the next row", "correct": true, "value": 151.16 },
+          {
+            "text": "151.16, the same as the next row",
+            "correct": true,
+            "value": 151.16
+          },
           {
             "text": "109.82",
             "correct": false,
@@ -51,7 +69,9 @@
           }
         ],
         "explain": "Without a ROWS clause the frame is RANGE … CURRENT ROW, which treats both 1996-07-08 orders as one step. Both rows show 151.16.",
-        "concepts": ["window-frame"]
+        "concepts": [
+          "window-frame"
+        ]
       },
       {
         "type": "fill",
@@ -358,7 +378,7 @@
           "type": "predict",
           "id": "p-tie",
           "ask": "choice",
-          "question": "Orders 10260 and 10261 were both placed on 1996-07-19. With no ROWS clause, what is `running_freight` on order 10260 (row 13)?",
+          "question": "Orders 10260 and 10261 were both placed on 1996-07-19. The running total through order 10259 is 671.58. With no ROWS clause, what is `running_freight` on order 10260 (row 13)?",
           "sql": [
             "SELECT OrderID,",
             "       OrderDate,",
@@ -368,9 +388,25 @@
             "WHERE OrderDate < '1996-08-01'",
             "ORDER BY OrderDate, OrderID;"
           ],
-          "cell": { "row": 12, "column": "running_freight" },
+          "table": {
+            "caption": "Orders 10259 to 10261",
+            "columns": ["OrderID", "OrderDate", "Freight"],
+            "rows": [
+              [10259, "1996-07-18", 3.25],
+              [10260, "1996-07-19", 55.09],
+              [10261, "1996-07-19", 3.05]
+            ]
+          },
+          "cell": {
+            "row": 12,
+            "column": "running_freight"
+          },
           "choices": [
-            { "text": "729.72, the same as order 10261", "correct": true, "value": 729.72 },
+            {
+              "text": "729.72, the same as order 10261",
+              "correct": true,
+              "value": 729.72
+            },
             {
               "text": "726.67",
               "correct": false,
@@ -385,7 +421,10 @@
             }
           ],
           "explain": "Both 1996-07-19 orders show 729.72. Add `OrderID` to the ORDER BY and `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` to step one order at a time.",
-          "concepts": ["window-frame", "running-total"],
+          "concepts": [
+            "window-frame",
+            "running-total"
+          ],
           "difficulty": 3,
           "warmup": true
         },
@@ -563,9 +602,28 @@
             "WHERE CustomerID = 'ALFKI'",
             "ORDER BY OrderID;"
           ],
-          "cell": { "row": 0, "column": "running" },
+          "table": {
+            "caption": "ALFKI's orders (all 6)",
+            "columns": ["OrderID", "Freight"],
+            "rows": [
+              [10643, 29.46],
+              [10692, 61.02],
+              [10702, 23.94],
+              [10835, 69.53],
+              [10952, 40.42],
+              [11011, 1.21]
+            ]
+          },
+          "cell": {
+            "row": 0,
+            "column": "running"
+          },
           "choices": [
-            { "text": "225.58, ALFKI's total freight", "correct": true, "value": 225.58 },
+            {
+              "text": "225.58, ALFKI's total freight",
+              "correct": true,
+              "value": 225.58
+            },
             {
               "text": "29.46, the first order's freight",
               "correct": false,
@@ -574,7 +632,9 @@
             }
           ],
           "explain": "No ORDER BY inside OVER means no running total: every row gets the full sum. The outer ORDER BY only sorts the output.",
-          "concepts": ["running-total"],
+          "concepts": [
+            "running-total"
+          ],
           "difficulty": 2,
           "warmup": true
         },

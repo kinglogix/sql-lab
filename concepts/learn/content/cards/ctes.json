@@ -93,7 +93,7 @@
   {
    "id": "ct-p3",
    "kind": "predict",
-   "q": "The batch average is about 67.7 units. How many rows does this return?",
+   "q": "Orders 10258 to 10266 have 121, 11, 102, 40, 29, 184, 60, 50 and 12 units. The average is about 67.7. How many rows does this return?",
    "sql": [
     "WITH order_units AS (",
     "    SELECT OrderID, SUM(Quantity) AS units",
@@ -129,20 +129,31 @@
     "               ORDER BY Freight DESC, OrderID",
     "           ) AS pos",
     "    FROM dbo.Orders",
-    "    WHERE OrderID BETWEEN 10258 AND 10267",
+    "    WHERE OrderID BETWEEN 10258 AND 10263",
     ")",
     "SELECT ShipCountry, OrderID",
     "FROM ranked",
     "WHERE pos = 1;"
    ],
+   "table": {
+    "columns": ["OrderID", "ShipCountry"],
+    "rows": [
+     [10258, "Austria"],
+     [10259, "Mexico"],
+     [10260, "Germany"],
+     [10261, "Brazil"],
+     [10262, "USA"],
+     [10263, "Austria"]
+    ]
+   },
    "options": [
     "1",
-    "8",
-    "10",
-    "2"
+    "2",
+    "5",
+    "6"
    ],
-   "answer": 1,
-   "explain": "Numbering restarts in each country, so each one has a position 1. The ten orders ship to eight countries, so eight rows come back."
+   "answer": 2,
+   "explain": "Numbering restarts in each country, so every country has a position 1. Six orders ship to five countries (Austria has two), so five rows come back."
   },
   {
    "id": "ct-b1",

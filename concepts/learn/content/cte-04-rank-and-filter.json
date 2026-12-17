@@ -419,6 +419,15 @@
             "FROM ranked",
             "WHERE pos = 2;"
           ],
+          "table": {
+            "caption": "Units per Brazil order",
+            "columns": ["OrderID", "units"],
+            "rows": [
+              [10250, 60],
+              [10253, 102],
+              [10256, 27]
+            ]
+          },
           "cell": {
             "row": 0,
             "column": "OrderID"

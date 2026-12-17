@@ -288,12 +288,23 @@
           "type": "predict",
           "id": "p-more",
           "ask": "choice",
-          "question": "The last query returned 21 countries. How many rows will this return?",
+          "question": "The last query returned 21 countries. Germany alone has several different cities, as in these rows. How many rows will this return?",
           "sql": [
             "SELECT DISTINCT Country,",
             "       City",
             "FROM dbo.Customers;"
           ],
+          "table": {
+            "caption": "dbo.Customers (5 of the 91 rows)",
+            "columns": ["Country", "City"],
+            "rows": [
+              ["Germany", "Berlin"],
+              ["Germany", "München"],
+              ["Germany", "Köln"],
+              ["France", "Paris"],
+              ["UK", "London"]
+            ]
+          },
           "choices": [
             {
               "text": "Fewer than 21",

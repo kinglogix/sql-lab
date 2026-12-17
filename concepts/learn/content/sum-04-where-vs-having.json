@@ -43,6 +43,15 @@
           "GROUP BY ShipCountry",
           "HAVING ShipCountry = 'France';"
         ],
+        "table": {
+          "caption": "France: its 77 orders by shipper",
+          "columns": ["ShipVia", "orders"],
+          "rows": [
+            [1, 27],
+            [2, 29],
+            [3, 21]
+          ]
+        },
         "cell": {
           "row": 0,
           "column": "orders"
@@ -423,6 +432,16 @@
             "GROUP BY ShipCountry",
             "HAVING COUNT(*) > 10;"
           ],
+          "table": {
+            "caption": "Orders per country (before any filter)",
+            "columns": ["ShipCountry", "orders"],
+            "rows": [
+              ["Norway", 6],
+              ["Poland", 7],
+              ["Portugal", 13],
+              ["France", 77]
+            ]
+          },
           "answer": 2,
           "explain": "Two: France (77) and Portugal (13). Norway has 6 and Poland has 7, so HAVING drops them.",
           "concepts": [
@@ -444,6 +463,15 @@
             "GROUP BY ShipCountry",
             "HAVING ShipCountry = 'Germany';"
           ],
+          "table": {
+            "caption": "Germany: its 122 orders by shipper",
+            "columns": ["ShipVia", "orders"],
+            "rows": [
+              [1, 41],
+              [2, 53],
+              [3, 28]
+            ]
+          },
           "cell": {
             "row": 0,
             "column": "orders"
@@ -663,6 +691,18 @@
             "GROUP BY ShipCountry",
             "HAVING COUNT(*) > 10;"
           ],
+          "table": {
+            "caption": "Orders with freight over 100, by country (the biggest six)",
+            "columns": ["ShipCountry", "orders over 100 freight"],
+            "rows": [
+              ["USA", 40],
+              ["Austria", 23],
+              ["Sweden", 14],
+              ["Venezuela", 10],
+              ["UK", 9],
+              ["Ireland", 7]
+            ]
+          },
           "answer": 6,
           "explain": "Six: Austria, Brazil, France, Germany, Sweden and USA. Countries like Venezuela (10) fall just short.",
           "concepts": [

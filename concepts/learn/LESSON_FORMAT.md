@@ -54,6 +54,11 @@ Each step: `{kind, title, minutes?, concepts?, difficulty?, blocks:[...]}`.
 | `practice-ref` | link to practice questions | `exerciseIds`, `required`, `dataset`, `interleave` (earlier-topic ids, optional), `intro` | each id uses the existing practice checker |
 | `recap` | end-of-lesson summary | `points` (2–5), `cheatsheet` SQL, `next` lesson id, `sky` (one line, optional) | n/a |
 
+A `predict` may carry an optional `table: {caption?, columns, rows}` (at most 6 rows, only the columns the query needs, plus
+the rows the query skips). It shows under the SQL as "The data". **Fairness rule:** every predict must be answerable from what
+is on the screen (the SQL, the question and the table), or be pure reasoning about the SQL. Never ask for a value the learner
+would have to remember from the dataset.
+
 Shared optional fields on checkable blocks: `id` (unique in file; required), `concepts`, `difficulty`, `expected`,
 `warmup: true` (enroll in the spaced-repetition warm-up after the lesson).
 

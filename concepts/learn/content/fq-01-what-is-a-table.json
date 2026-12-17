@@ -262,6 +262,15 @@
             "SELECT *",
             "FROM dbo.Shippers;"
           ],
+          "table": {
+            "caption": "dbo.Shippers (all 3 rows)",
+            "columns": ["ShipperID", "CompanyName", "Phone"],
+            "rows": [
+              [1, "Speedy Express", "(503) 555-9831"],
+              [2, "United Package", "(503) 555-3199"],
+              [3, "Federal Shipping", "(503) 555-9931"]
+            ]
+          },
           "choices": [
             {
               "text": "ShipperID",

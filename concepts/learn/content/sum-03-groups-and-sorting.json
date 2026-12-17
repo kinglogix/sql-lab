@@ -299,7 +299,7 @@
           "type": "predict",
           "id": "p-rows",
           "ask": "rowcount",
-          "question": "Three countries, three shippers. How many rows does this return?",
+          "question": "Three countries, and each was shipped with all three shippers. How many rows does this return?",
           "sql": [
             "SELECT ShipCountry,",
             "       ShipVia,",
@@ -320,7 +320,7 @@
           "type": "predict",
           "id": "p-first",
           "ask": "choice",
-          "question": "Which country is on the first row?",
+          "question": "Norway has 6 orders, Poland 7 and Portugal 13. Which country is on the first row?",
           "sql": [
             "SELECT ShipCountry,",
             "       COUNT(*) AS orders",
@@ -556,7 +556,7 @@
           "type": "predict",
           "id": "r-top",
           "ask": "choice",
-          "question": "From memory: which ShipVia is on the first row?",
+          "question": "From memory: ShipVia 1 has 249 orders, 2 has 326 and 3 has 255. Which ShipVia is on the first row?",
           "sql": [
             "SELECT ShipVia,",
             "       COUNT(*) AS orders",

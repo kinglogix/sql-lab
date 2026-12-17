@@ -1660,6 +1660,8 @@ pre.scaffold{white-space:pre-wrap;line-height:2.1}
 .fb.ok .r{color:var(--ok)} .fb.no .r{color:var(--pinktext)}
 .fb .ex{margin-top:6px} .fb .ex p{margin:0 0 6px}
 .fb .pres{margin-top:10px}
+.task .pdata{margin:0 0 12px}
+.task .pdata .hlabel{margin:0 0 4px}
 .fb .hlabel{margin:0 0 4px}
 .fb details.wsol{margin-top:8px} .fb details.wsol summary{cursor:pointer;font-size:13.5px}
 .fhelp{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
@@ -8367,6 +8369,7 @@ function renderTask(b, opts={}){
   const again = (b.type === 'fill' || b.type === 'write') && !opts.noAgain ? el('button',{class:'btn recheck',hidden:true,text:'Check again',onclick:() => T.check()}) : null;
   if (b.type === 'predict') {
     const s = sqlText(b.sql); box.append(lpre(s));
+    if (b.table) box.append(el('div',{class:'pdata'}, el('p',{class:'hlabel',text:b.table.caption || 'The data'}), gridEl({columns:b.table.columns, rows:b.table.rows}, 20, {metaTo:el('span')})));
     let pick = null; const ctl = el('div',{class:'pctl'});
     if (b.ask === 'choice') {
       const g = el('div',{class:'choices',role:'radiogroup','aria-label':'Choices'});

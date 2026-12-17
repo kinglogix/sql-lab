@@ -353,9 +353,24 @@
             "WHERE CustomerID IN ('ALFKI', 'ANATR')",
             "ORDER BY CustomerID, OrderDate, OrderID;"
           ],
-          "cell": { "row": 6, "column": "days_since_prev" },
+          "table": {
+            "caption": "Rows 6 and 7 of the sorted result",
+            "columns": ["CustomerID", "OrderID", "OrderDate"],
+            "rows": [
+              ["ALFKI", 11011, "1998-04-09"],
+              ["ANATR", 10308, "1996-09-18"]
+            ]
+          },
+          "cell": {
+            "row": 6,
+            "column": "days_since_prev"
+          },
           "choices": [
-            { "text": "A gap measured from ALFKI's last order (-568)", "correct": true, "value": -568 },
+            {
+              "text": "A gap measured from ALFKI's last order (-568)",
+              "correct": true,
+              "value": -568
+            },
             {
               "text": "NULL, because it's ANATR's first order",
               "correct": false,
@@ -369,7 +384,10 @@
             }
           ],
           "explain": "The row above is ALFKI's order from 1998-04-09, so ANATR gets -568 days. Adding `PARTITION BY CustomerID` turns it into NULL.",
-          "concepts": ["lag-lead", "partition-by"],
+          "concepts": [
+            "lag-lead",
+            "partition-by"
+          ],
           "difficulty": 2,
           "warmup": true
         },

@@ -29,18 +29,45 @@
       {
         "type": "predict",
         "id": "qc-value",
-        "ask": "value",
+        "ask": "choice",
         "question": "Which ShipperID comes back?",
         "sql": [
           "SELECT ShipperID",
           "FROM dbo.Shippers",
           "WHERE CompanyName = 'Federal Shipping';"
         ],
-        "answer": 3,
+        "table": {
+          "caption": "dbo.Shippers (all 3 rows)",
+          "columns": ["ShipperID", "CompanyName"],
+          "rows": [
+            [1, "Speedy Express"],
+            [2, "United Package"],
+            [3, "Federal Shipping"]
+          ]
+        },
         "cell": {
           "row": 0,
           "column": "ShipperID"
         },
+        "choices": [
+          {
+            "text": "1",
+            "correct": false,
+            "why": "ShipperID 1 is Speedy Express, not Federal Shipping.",
+            "value": 1
+          },
+          {
+            "text": "2",
+            "correct": false,
+            "why": "ShipperID 2 is United Package.",
+            "value": 2
+          },
+          {
+            "text": "3",
+            "correct": true,
+            "value": 3
+          }
+        ],
         "explain": "Federal Shipping is the third row, ShipperID 3. WHERE keeps only that row.",
         "concepts": [
           "filter"
@@ -307,6 +334,15 @@
             "FROM dbo.Shippers",
             "WHERE ShipperID > 1;"
           ],
+          "table": {
+            "caption": "dbo.Shippers (all 3 rows)",
+            "columns": ["ShipperID", "CompanyName"],
+            "rows": [
+              [1, "Speedy Express"],
+              [2, "United Package"],
+              [3, "Federal Shipping"]
+            ]
+          },
           "answer": 2,
           "explain": "Two: ShipperID 2 and 3 pass. 1 is not more than 1, so it is dropped.",
           "concepts": [
@@ -317,18 +353,45 @@
         {
           "type": "predict",
           "id": "p-value",
-          "ask": "value",
+          "ask": "choice",
           "question": "Which ShipperID comes back?",
           "sql": [
             "SELECT ShipperID",
             "FROM dbo.Shippers",
             "WHERE CompanyName = 'United Package';"
           ],
-          "answer": 2,
+          "table": {
+            "caption": "dbo.Shippers (all 3 rows)",
+            "columns": ["ShipperID", "CompanyName"],
+            "rows": [
+              [1, "Speedy Express"],
+              [2, "United Package"],
+              [3, "Federal Shipping"]
+            ]
+          },
           "cell": {
             "row": 0,
             "column": "ShipperID"
           },
+          "choices": [
+            {
+              "text": "1",
+              "correct": false,
+              "why": "ShipperID 1 is Speedy Express, not United Package.",
+              "value": 1
+            },
+            {
+              "text": "2",
+              "correct": true,
+              "value": 2
+            },
+            {
+              "text": "3",
+              "correct": false,
+              "why": "ShipperID 3 is Federal Shipping.",
+              "value": 3
+            }
+          ],
           "explain": "United Package is ShipperID 2. The test keeps only that row.",
           "concepts": [
             "filter"

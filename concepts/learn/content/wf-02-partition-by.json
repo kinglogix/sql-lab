@@ -304,9 +304,28 @@
             "WHERE ProductID IN (22, 42, 52, 7, 51, 74)",
             "ORDER BY CategoryID, UnitPrice DESC;"
           ],
-          "cell": { "row": 5, "column": "cat_avg" },
+          "table": {
+            "caption": "The six products (all rows the WHERE keeps)",
+            "columns": ["ProductName", "CategoryID", "UnitPrice"],
+            "rows": [
+              ["Gustaf's Knäckebröd", 5, 21],
+              ["Singaporean Hokkien Fried Mee", 5, 14],
+              ["Filo Mix", 5, 7],
+              ["Manjimup Dried Apples", 7, 53],
+              ["Uncle Bob's Organic Dried Pears", 7, 30],
+              ["Longlife Tofu", 7, 10]
+            ]
+          },
+          "cell": {
+            "row": 5,
+            "column": "cat_avg"
+          },
           "choices": [
-            { "text": "31", "correct": true, "value": 31 },
+            {
+              "text": "31",
+              "correct": true,
+              "value": 31
+            },
             {
               "text": "22.5",
               "correct": false,
@@ -327,7 +346,10 @@
             }
           ],
           "explain": "Produce rows left after WHERE: 53, 30 and 10. Their average is 31. Notice the last wrong answer: WHERE still runs first, partitions or not.",
-          "concepts": ["partition-by", "window-order-of-ops"],
+          "concepts": [
+            "partition-by",
+            "window-order-of-ops"
+          ],
           "difficulty": 2,
           "warmup": true
         },

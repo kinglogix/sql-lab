@@ -352,6 +352,16 @@
             "FROM dbo.Orders",
             "WHERE CustomerID = 'LACOR';"
           ],
+          "table": {
+            "caption": "LACOR's orders (all 4)",
+            "columns": ["OrderID", "OrderDate"],
+            "rows": [
+              [10858, "1998-01-29"],
+              [10927, "1998-03-05"],
+              [10972, "1998-03-24"],
+              [10973, "1998-03-24"]
+            ]
+          },
           "cell": {
             "row": 0,
             "column": "latest"

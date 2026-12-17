@@ -73,6 +73,17 @@
     "      WHERE Country = 'Japan'",
     "  );"
    ],
+   "table": {
+    "columns": ["ProductID", "ProductName", "SupplierID"],
+    "rows": [
+     [4, "Chef Anton's Cajun Seasoning", 2],
+     [5, "Chef Anton's Gumbo Mix", 2],
+     [6, "Grandma's Boysenberry Spread", 3],
+     [7, "Uncle Bob's Organic Dried Pears", 3],
+     [8, "Northwoods Cranberry Sauce", 3],
+     [9, "Mishi Kobe Niku", 4]
+    ]
+   },
    "options": [
     "0",
     "1",
@@ -104,27 +115,28 @@
    "explain": "Joining straight to the lines repeats the freight once per line: 3 x 32.38. Summing the lines in a derived table first gives one row per order."
   },
   {
-   "id": "sq-p4",
-   "kind": "predict",
-   "q": "How many rows come back?",
-   "sql": [
-    "SELECT c.CustomerID",
-    "FROM dbo.Customers AS c",
-    "WHERE c.CustomerID IN ('ALFKI', 'ANATR', 'FISSA', 'PARIS')",
-    "  AND NOT EXISTS (",
-    "      SELECT 1",
-    "      FROM dbo.Orders AS o",
-    "      WHERE o.CustomerID = c.CustomerID",
-    "  );"
-   ],
-   "options": [
-    "0",
-    "1",
-    "2",
-    "4"
-   ],
-   "answer": 2,
-   "explain": "FISSA and PARIS never placed an order, so NOT EXISTS keeps them. ALFKI and ANATR each have orders and drop out."
+    "id": "sq-p4",
+    "kind": "predict",
+    "q": "How many rows come back?",
+    "sql": [
+      "SELECT c.CustomerID",
+      "FROM dbo.Customers AS c",
+      "WHERE c.CustomerID IN ('ALFKI', 'ANATR', 'FISSA', 'PARIS')",
+      "  AND NOT EXISTS (",
+      "      SELECT 1",
+      "      FROM dbo.Orders AS o",
+      "      WHERE o.CustomerID = c.CustomerID",
+      "  );"
+    ],
+    "caption": "ALFKI has 6 orders and ANATR has 4. FISSA and PARIS have never placed one.",
+    "options": [
+      "0",
+      "1",
+      "2",
+      "4"
+    ],
+    "answer": 2,
+    "explain": "FISSA and PARIS never placed an order, so NOT EXISTS keeps them. ALFKI and ANATR each have orders and drop out."
   },
   {
    "id": "sq-b1",
