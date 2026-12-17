@@ -57,14 +57,14 @@
     {
       "lesson": "CAC2",
       "id": "CAC2.1",
-      "prompt": "Take the first five ratings from RatingScale for a review sheet. Return RatingCode, RegulatoryClass, and review_queue. Use \"Priority\" for Doubtful, \"Escalated\" for Substandard, \"Monitor\" for Special Mention, and \"Routine\" for all other classes. Sort in that queue order, then by lowest RatingRank within each queue.",
+      "prompt": "Build a review sheet from RatingScale with all eight ratings. Return RatingCode, RegulatoryClass, and review_queue. Use \"Priority\" for Doubtful, \"Escalated\" for Substandard, \"Monitor\" for Special Mention, and \"Routine\" for all other classes. Sort in that queue order, then by lowest RatingRank within each queue.",
       "hint": "",
-      "check": "5 rows in this order: D, CCC, B, AAA, AA. The first three queues are Priority, Escalated, and Monitor, followed by two Routine rows.",
+      "check": "8 rows in this order: D, CCC, B, AAA, AA, A, BBB, BB. The first three queues are Priority, Escalated, and Monitor, followed by five Routine rows.",
       "note": "The review queue names read naturally on the sheet. A numeric priority keeps them in the order the team works through them.",
       "queries": [
         {
           "label": "",
-          "tsql": "SELECT TOP 5 RatingCode,\n       RegulatoryClass,\n       CASE RegulatoryClass\n           WHEN 'Doubtful' THEN 'Priority'\n           WHEN 'Substandard' THEN 'Escalated'\n           WHEN 'Special Mention' THEN 'Monitor'\n           ELSE 'Routine'\n       END AS review_queue\nFROM dbo.RatingScale\nORDER BY CASE RegulatoryClass\n             WHEN 'Doubtful' THEN 1\n             WHEN 'Substandard' THEN 2\n             WHEN 'Special Mention' THEN 3\n             ELSE 4\n         END,\n         RatingRank;"
+          "tsql": "SELECT RatingCode,\n       RegulatoryClass,\n       CASE RegulatoryClass\n           WHEN 'Doubtful' THEN 'Priority'\n           WHEN 'Substandard' THEN 'Escalated'\n           WHEN 'Special Mention' THEN 'Monitor'\n           ELSE 'Routine'\n       END AS review_queue\nFROM dbo.RatingScale\nORDER BY CASE RegulatoryClass\n             WHEN 'Doubtful' THEN 1\n             WHEN 'Substandard' THEN 2\n             WHEN 'Special Mention' THEN 3\n             ELSE 4\n         END,\n         RatingRank;"
         }
       ],
       "short": "Ratings for a review sheet",
