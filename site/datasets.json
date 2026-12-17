@@ -1,3 +1,4 @@
 [
- {"id": "northwind", "title": "Northwind Traders", "tagline": "A small food-import company: orders, customers, products, shippers and employees.", "data": "nw.json", "questions": "questions.json"}
+ {"id": "northwind", "title": "Northwind Traders", "tagline": "A small food-import company: orders, customers, products, shippers and employees.", "data": "nw.json", "questions": "questions.json"},
+ {"id": "games", "title": "Starfall Arena", "tagline": "A cosy 3v3 arena game: players, characters, matches, a gem shop and a few friendships.", "data": "datasets/games/data.json", "questions": "datasets/games/questions.json"}
 ]
