@@ -76,7 +76,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Show OrderID and OrderDate for orders placed in August 1996. Use >= and <, not BETWEEN.",
+        "prompt": "From `dbo.Orders`, show OrderID and OrderDate for orders placed in August 1996. Use >= and <, not BETWEEN. Dates are text written 'YYYY-MM-DD', like '1996-07-01'.",
         "solution": [
           "SELECT OrderID,",
           "       OrderDate",
@@ -429,7 +429,7 @@
         {
           "type": "fill",
           "id": "f-pattern",
-          "prompt": "Show customers whose company name starts with B. Fill in the pattern.",
+          "prompt": "Show customers whose company name starts with B. The pattern is text, so it goes in single quotes.",
           "scaffold": [
             "SELECT CompanyName",
             "FROM dbo.Customers",
@@ -464,7 +464,7 @@
         {
           "type": "fill",
           "id": "f-range",
-          "prompt": "Show orders placed in July 1996. Fill in the end of the range: the day after July ends.",
+          "prompt": "Show orders placed in July 1996. Fill in the end of the range: the day after July ends, written as text like the date above, 'YYYY-MM-DD'.",
           "scaffold": [
             "SELECT OrderID,",
             "       OrderDate",
@@ -503,7 +503,7 @@
         {
           "type": "write",
           "id": "w-q1",
-          "prompt": "Blank editor now. Show OrderID and OrderDate for orders placed in the first three months of 1998. Use >= and <.",
+          "prompt": "Blank editor now. From `dbo.Orders`, show OrderID and OrderDate for orders placed in the first three months of 1998. Use >= and <. Dates are text written 'YYYY-MM-DD', like '1996-07-01'.",
           "hint": "The range stops just before 1 April.",
           "solution": [
             "SELECT OrderID,",

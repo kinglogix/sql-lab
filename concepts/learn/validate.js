@@ -136,15 +136,15 @@ async function checkLesson(file, SQL, E) {
   if (enrolled < 2) warns.push(`only ${enrolled} block(s) have warmup:true; aim for 2-4`);
   for (const { b, at } of blocksOf(lesson)) {
     if (b.type === 'text' && b.md.split(/\s+/).length > 130) warns.push(`${at}: text block is ${b.md.split(/\s+/).length} words; keep under ~120 or split`);
+    if (b.table) {
+      if ((b.table.rows || []).some(r => r.length !== (b.table.columns || []).length)) errs.push(`${at}: table rows must each have ${(b.table.columns || []).length} cells`);
+      if ((b.table.rows || []).length > 6) warns.push(`${at}: table has ${b.table.rows.length} rows; keep it to 6 or fewer`);
+    }
     if (b.type === 'predict') {
       if (b.ask === 'choice' && !(b.choices || []).some(c => c.correct)) errs.push(`${at}: choice predict needs a correct choice`);
       if (b.ask === 'choice' && (b.choices || []).filter(c => c.correct).length > 1) warns.push(`${at}: more than one correct choice`);
       if (b.ask !== 'choice' && b.answer == null) errs.push(`${at}: ${b.ask} predict needs "answer"`);
       if (b.ask === 'value' && !b.cell) errs.push(`${at}: value predict needs "cell"`);
-      if (b.table) {
-        if ((b.table.rows || []).some(r => r.length !== (b.table.columns || []).length)) errs.push(`${at}: table rows must each have ${(b.table.columns || []).length} cells`);
-        if ((b.table.rows || []).length > 6) warns.push(`${at}: table has ${b.table.rows.length} rows; keep it to 6 or fewer`);
-      }
       if (b.ask === 'choice' && (b.choices || []).some(c => !c.correct && !c.why)) warns.push(`${at}: wrong choices should have a "why" naming the misconception`);
     }
     if (b.type === 'fill') {

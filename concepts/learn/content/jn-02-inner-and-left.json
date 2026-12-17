@@ -53,7 +53,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "List the customers who have never placed an order. Return: `CustomerID`. Sort by CustomerID.",
+        "prompt": "List the customers who have never placed an order. Tables: `dbo.Customers` and `dbo.Orders`. Return: `CustomerID`. Sort by CustomerID.",
         "solution": [
           "SELECT c.CustomerID",
           "FROM dbo.Customers AS c",
@@ -464,7 +464,7 @@
         {
           "type": "fill",
           "id": "f-null",
-          "prompt": "Customers who never ordered. Fill in the test on the right table's key.",
+          "prompt": "Customers who never ordered. Fill in the test on the right table's own ID column, OrderID, so it is NULL when there is no match.",
           "scaffold": [
             "SELECT c.CustomerID,",
             "       c.CompanyName",
@@ -517,7 +517,7 @@
         {
           "type": "write",
           "id": "w-anti",
-          "prompt": "Which customers from Spain or France have never placed an order? Return: `CompanyName`. Sort by CompanyName.",
+          "prompt": "Which customers from Spain or France have never placed an order? Tables: `dbo.Customers` (Country holds text like 'Spain') and `dbo.Orders`. Return: `CompanyName`. Sort by CompanyName.",
           "solution": [
             "SELECT c.CompanyName",
             "FROM dbo.Customers AS c",

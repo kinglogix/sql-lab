@@ -18,7 +18,7 @@
     {
       "lesson": "JN1",
       "id": "JN1.1",
-      "prompt": "Show each order from 10248 to 10253 next to the company name of the customer who placed it. Return: `OrderID`, `CompanyName`. Sort by OrderID.",
+      "prompt": "Using dbo.Orders and dbo.Customers, show each order from 10248 to 10253 next to the company name of the customer who placed it. Return: `OrderID`, `CompanyName`. Sort by OrderID.",
       "hint": "Orders holds a CustomerID; Customers holds the CompanyName. Join them on CustomerID and give each table a nickname.",
       "check": "Six rows, one per order. Order 10248 is Vins et alcools Chevalier.",
       "note": "",
@@ -38,7 +38,7 @@
     {
       "lesson": "JN1",
       "id": "JN1.2",
-      "prompt": "List the products in the Seafood category. Return: `ProductName`, `CategoryName`. Sort by ProductName.",
+      "prompt": "Using dbo.Products and dbo.Categories, list the products in the Seafood category (CategoryName is text, spelled 'Seafood'). Return: `ProductName`, `CategoryName`. Sort by ProductName.",
       "hint": "Products holds a CategoryID; Categories holds the CategoryName. Join them, then WHERE the name is Seafood.",
       "check": "12 rows, from Boston Crab Meat to Spegesild.",
       "note": "",
@@ -58,7 +58,7 @@
     {
       "lesson": "JN1",
       "id": "JN1.3",
-      "prompt": "Show each order from 10248 to 10252 with the last name of the employee who took it. Return: `OrderID`, `LastName`. Sort by OrderID.",
+      "prompt": "Using dbo.Orders and dbo.Employees, show each order from 10248 to 10252 with the last name of the employee who took it. Return: `OrderID`, `LastName`. Sort by OrderID.",
       "hint": "Orders has an EmployeeID; Employees has the LastName. Match the two EmployeeID columns.",
       "check": "Five rows. Order 10248 was taken by Buchanan.",
       "note": "",

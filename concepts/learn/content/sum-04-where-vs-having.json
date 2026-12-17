@@ -85,7 +85,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Which countries have at least 20 orders with freight over 100? Return: `ShipCountry` and `orders`, biggest first, ties by ShipCountry.",
+        "prompt": "From `dbo.Orders`, which countries (ShipCountry) have at least 20 orders with freight over 100? Return: `ShipCountry` and `orders`, biggest first, ties by ShipCountry.",
         "solution": [
           "SELECT ShipCountry,",
           "       COUNT(*) AS orders",
@@ -612,7 +612,7 @@
         {
           "type": "write",
           "id": "w-customers",
-          "prompt": "Which customers have at least 5 orders with freight over 50? Return: `CustomerID` and `orders`, biggest first, ties by CustomerID.",
+          "prompt": "From `dbo.Orders`, which customers have at least 5 orders with freight over 50? Return: `CustomerID` and `orders`, biggest first, ties by CustomerID.",
           "solution": [
             "SELECT CustomerID,",
             "       COUNT(*) AS orders",

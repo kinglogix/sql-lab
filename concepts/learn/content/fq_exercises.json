@@ -75,7 +75,7 @@
     {
       "lesson": "FQ1",
       "id": "FQ1.4",
-      "prompt": "A name badge needs the last name before the first name.\n\nReturn: LastName, FirstName and Title for every employee.",
+      "prompt": "A name badge needs the last name before the first name.\n\nReturn: LastName, FirstName and Title for every employee (table dbo.Employees).",
       "hint": "The result shows columns in the order you type them, not the table's order.",
       "check": "9 rows and 3 columns, LastName first.",
       "note": "You choose the column order. The table's own order does not matter. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
@@ -94,7 +94,7 @@
     {
       "lesson": "FQ1",
       "id": "FQ1.5",
-      "prompt": "Who are the three oldest employees?\n\nReturn: LastName, FirstName and BirthDate for the 3 employees with the earliest BirthDate.",
+      "prompt": "Who are the three oldest employees?\n\nReturn: LastName, FirstName and BirthDate (table dbo.Employees) for the 3 employees with the earliest BirthDate.",
       "hint": "Sort by BirthDate (earliest first is the default), then keep the first 3 rows with TOP.",
       "check": "3 rows: Peacock (1937-09-19), Davolio (1948-12-08), Fuller (1952-02-19).",
       "note": "ORDER BY puts the rows in order and TOP keeps the first few. Low to high is the default, so no ASC is needed.",
@@ -114,7 +114,7 @@
     {
       "lesson": "FQ1",
       "id": "FQ1.6",
-      "prompt": "Find the most expensive products.\n\nReturn: ProductName and UnitPrice for the 3 products with the highest UnitPrice, most expensive first.",
+      "prompt": "Find the most expensive products.\n\nReturn: ProductName and UnitPrice (table dbo.Products) for the 3 products with the highest UnitPrice, most expensive first.",
       "hint": "Sort from high to low with DESC, then keep the first 3 rows with TOP.",
       "check": "3 rows: Côte de Blaye (263.5), Thüringer Rostbratwurst (123.79), Mishi Kobe Niku (97).",
       "note": "Without ORDER BY, TOP 3 would return three rows in no promised order. Sort first, then cut.",
@@ -153,7 +153,7 @@
     {
       "lesson": "FQ1",
       "id": "FQ1.8",
-      "prompt": "Which countries do our suppliers come from?\n\nReturn: each Country once, sorted A to Z.",
+      "prompt": "Which countries do our suppliers come from?\n\nReturn: each Country once from dbo.Suppliers, sorted A to Z.",
       "hint": "DISTINCT goes right after SELECT. Sort with ORDER BY Country.",
       "check": "16 rows, one per country, from Australia to USA.",
       "note": "29 suppliers but only 16 countries. DISTINCT folds repeated values into one row.",

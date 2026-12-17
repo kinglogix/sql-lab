@@ -81,7 +81,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Show ProductName and UnitPrice for the 2 most expensive products, most expensive first.",
+        "prompt": "From `dbo.Products`, show ProductName and UnitPrice for the 2 most expensive products, most expensive first.",
         "solution": [
           "SELECT TOP 2 ProductName,",
           "       UnitPrice",
@@ -603,7 +603,7 @@
         {
           "type": "write",
           "id": "w-hired",
-          "prompt": "Blank editor now. Show LastName and HireDate for the 3 employees hired most recently, newest first.",
+          "prompt": "Blank editor now. From `dbo.Employees`, show LastName and HireDate for the 3 employees hired most recently, newest first.",
           "hint": "Sort so the latest date is first, then keep 3 rows.",
           "solution": [
             "SELECT TOP 3 LastName,",

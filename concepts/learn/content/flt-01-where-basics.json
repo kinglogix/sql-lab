@@ -76,7 +76,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Show ProductName and UnitPrice for products that cost more than 80.",
+        "prompt": "From `dbo.Products`, show ProductName and UnitPrice for products that cost more than 80.",
         "solution": [
           "SELECT ProductName,",
           "       UnitPrice",
@@ -400,7 +400,8 @@
         {
           "type": "fill",
           "id": "f-text",
-          "prompt": "Show the orders shipped to France. Fill in the value, with its quotes.",
+          "prompt": "Show the orders shipped to France. ShipCountry stores country names as text, spelled as in the data below. The blank is the country, as text in single quotes.",
+          "table": {"caption": "dbo.Orders (a few rows)", "columns": ["OrderID", "ShipCountry"], "rows": [[10248, "France"], [10249, "Germany"], [10250, "Brazil"]]},
           "scaffold": [
             "SELECT OrderID,",
             "       ShipCountry",
@@ -437,7 +438,7 @@
         {
           "type": "fill",
           "id": "f-test",
-          "prompt": "Show orders with freight over 200. Fill in the whole test.",
+          "prompt": "Show orders with freight over 200. Freight is a number column, and the blank is the whole test.",
           "scaffold": [
             "SELECT OrderID,",
             "       Freight",
@@ -474,7 +475,8 @@
         {
           "type": "write",
           "id": "w-spain",
-          "prompt": "Blank editor now. Show the CompanyName and City of customers in Spain.",
+          "prompt": "Blank editor now. From `dbo.Customers`, show the CompanyName and City of customers in Spain. Country names are stored as text, as in the data below.",
+          "table": {"caption": "dbo.Customers (a few rows)", "columns": ["CompanyName", "City", "Country"], "rows": [["Alfreds Futterkiste", "Berlin", "Germany"], ["Ana Trujillo Emparedados y helados", "México D.F.", "Mexico"], ["Bólido Comidas preparadas", "Madrid", "Spain"]]},
           "hint": "Text needs single quotes around the value.",
           "solution": [
             "SELECT CompanyName,",

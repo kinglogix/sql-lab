@@ -291,9 +291,10 @@ function renderTask(b, opts={}){
   const ask = el('p',{class:'ask'}); ask.innerHTML = lmdInline(b.question || b.prompt || '');
   box.append(ask);
   const again = (b.type === 'fill' || b.type === 'write') && !opts.noAgain ? el('button',{class:'btn recheck',hidden:true,text:'Check again',onclick:() => T.check()}) : null;
+  const peek = () => b.table ? el('div',{class:'pdata'}, el('p',{class:'hlabel',text:b.table.caption || 'The data'}), gridEl({columns:b.table.columns, rows:b.table.rows}, 20, {metaTo:el('span')})) : null;
   if (b.type === 'predict') {
     const s = sqlText(b.sql); box.append(lpre(s));
-    if (b.table) box.append(el('div',{class:'pdata'}, el('p',{class:'hlabel',text:b.table.caption || 'The data'}), gridEl({columns:b.table.columns, rows:b.table.rows}, 20, {metaTo:el('span')})));
+    if (b.table) box.append(peek());
     let pick = null; const ctl = el('div',{class:'pctl'});
     if (b.ask === 'choice') {
       const g = el('div',{class:'choices',role:'radiogroup','aria-label':'Choices'});
@@ -330,7 +331,7 @@ function renderTask(b, opts={}){
       inp.style.width = Math.max(sz === 'word' ? 7 : sz === 'phrase' ? 11 : 18, Math.min(52, (bl.placeholder || '').length + 2)) + 'ch';
       pre.append(inp); });
     const hb = el('div',{class:'fhelp'});
-    box.append(...[pre, blist, fb, hb].filter(Boolean)); if (again) box.append(el('div',{class:'tact2'}, again));
+    box.append(...[peek(), pre, blist, fb, hb].filter(Boolean)); if (again) box.append(el('div',{class:'tact2'}, again));
     const solRes = () => runOn(sqlText(b.solution));
     T.check = () => {
       const vals = {}; for (const [k, inp] of Object.entries(inputs)) { if (!inp.value.trim()) { fb.className = 'fb show info'; fb.textContent = 'Fill in every blank, then check.'; lreveal(fb); inp.focus(); return null; } vals[k] = inp.value; }
@@ -349,6 +350,8 @@ function renderTask(b, opts={}){
     const host = el('div',{class:'lcm'}); const out = el('div',{class:'wout'}); let ed;
     const run = () => { out.textContent = ''; out.append(resultBox(runOn(ed.get()), {max:20})); };
     const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:'Blank editor · Northwind'}), el('button',{class:'btn ghost',text:'Run ▶',onclick:run}));
+    if (b.table) box.append(peek());
+    { const tn = b.tables || tablesIn(sqlText(b.solution)); if (tn.length) { const tc = el('div',{class:'chips ltables'}, el('span',{class:'lbl',text:'Tables:'})); tn.forEach(t => tc.append(el('button',{class:'chip',text:t,title:'Peek at this table: its columns and a few rows',onclick:() => showTable(t)}))); box.append(tc); } }
     box.append(el('div',{class:'editor-wrap'}, bar, host), fb, out); if (again) box.append(el('div',{class:'tact2'}, again));
     ed = mkEditor(host, b.starter ? sqlText(b.starter) : '', run);
     if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));

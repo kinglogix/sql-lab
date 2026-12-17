@@ -64,7 +64,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Show LastName and boss_id for every employee, where boss_id is ReportsTo with a NULL replaced by 0.",
+        "prompt": "From `dbo.Employees`, show LastName and boss_id for every employee, where boss_id is ReportsTo with a NULL replaced by 0.",
         "solution": [
           "SELECT LastName,",
           "       ISNULL(ReportsTo, 0) AS boss_id",
@@ -495,7 +495,7 @@
         {
           "type": "write",
           "id": "w-ratio",
-          "prompt": "Blank editor now. Show ProductName and stock_ratio: UnitsInStock divided by ReorderLevel as a decimal, with NULL (not an error) where ReorderLevel is 0.",
+          "prompt": "Blank editor now. From `dbo.Products`, show ProductName and stock_ratio: UnitsInStock divided by ReorderLevel as a decimal, with NULL (not an error) where ReorderLevel is 0.",
           "hint": "Multiply by 1.0 so the division keeps its decimals, and wrap the divisor in NULLIF.",
           "solution": [
             "SELECT ProductName,",

@@ -47,7 +47,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Show CompanyName and Phone for customers that have no Fax number.",
+        "prompt": "From `dbo.Customers`, show CompanyName and Phone for customers that have no Fax number (the column is Fax).",
         "solution": [
           "SELECT CompanyName,",
           "       Phone",
@@ -419,7 +419,7 @@
         {
           "type": "write",
           "id": "w-keep",
-          "prompt": "Blank editor now. Show CompanyName and Region for suppliers whose Region is not MI, but keep the ones with no Region too.",
+          "prompt": "Blank editor now. From `dbo.Suppliers`, show CompanyName and Region for suppliers whose Region is not MI (Region holds short codes as text, like 'MI'), but keep the ones with no Region too.",
           "hint": "Two tests joined by OR: one for not MI, one for no Region.",
           "solution": [
             "SELECT CompanyName,",

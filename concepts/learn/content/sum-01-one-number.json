@@ -69,7 +69,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "How many orders went to Spain, and what was the total freight? Return: `orders` and `total_freight` (one row).",
+        "prompt": "How many orders went to Spain, and what was the total freight? Use `dbo.Orders` (columns Freight and ShipCountry; country names are text). Return: `orders` and `total_freight` (one row).",
         "solution": [
           "SELECT COUNT(*) AS orders,",
           "       SUM(Freight) AS total_freight",
@@ -415,7 +415,7 @@
         {
           "type": "write",
           "id": "w-france",
-          "prompt": "Find the cheapest and the dearest freight charge on orders shipped to France. Return: `min_freight` and `max_freight` (one row).",
+          "prompt": "Find the cheapest and the dearest freight charge on orders shipped to France. Use `dbo.Orders` (columns Freight and ShipCountry; country names are text, like 'France'). Return: `min_freight` and `max_freight` (one row).",
           "solution": [
             "SELECT MIN(Freight) AS min_freight,",
             "       MAX(Freight) AS max_freight",

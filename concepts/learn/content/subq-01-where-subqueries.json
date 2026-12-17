@@ -395,6 +395,7 @@
           "type": "fill",
           "id": "f-list",
           "prompt": "Show orders 10248 through 10260 that were shipped by **Speedy Express**. Fill in the column the inner query should return.",
+          "table": {"caption": "dbo.Shippers (all 3 rows)", "columns": ["ShipperID", "CompanyName"], "rows": [[1, "Speedy Express"], [2, "United Package"], [3, "Federal Shipping"]]},
           "scaffold": [
             "SELECT OrderID, ShipVia",
             "FROM dbo.Orders",

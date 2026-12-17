@@ -24,7 +24,7 @@
     {
       "lesson": "TR2",
       "id": "TR2.1",
-      "prompt": "Beverages (CategoryID 1) are being checked against their reorder levels. Some products have a ReorderLevel of 0.\n\nReturn: ProductName and stock_cover for each beverage, where stock_cover is UnitsInStock divided by ReorderLevel as a decimal, rounded to 2 places, and 0 when ReorderLevel is 0. Sort by ProductID.",
+      "prompt": "Beverages (CategoryID 1) are being checked against their reorder levels. Some products have a ReorderLevel of 0.\n\nReturn: ProductName and stock_cover (table dbo.Products) for each beverage, where stock_cover is UnitsInStock divided by ReorderLevel as a decimal, rounded to 2 places, and 0 when ReorderLevel is 0. Sort by ProductID.",
       "hint": "Multiply by 1.0 so the decimals survive, put NULLIF(ReorderLevel, 0) under the division, and wrap the whole thing in ISNULL(..., 0). ROUND goes around that.",
       "check": "12 rows. Guaraná Fantástica (ReorderLevel 0) shows 0; Chai shows 3.9.",
       "note": "NULLIF turns the zero divisor into NULL, so the division cannot fail. ISNULL then replaces that NULL with 0 for the report. Whether 0 is an honest answer is your call.",
@@ -45,7 +45,7 @@
     {
       "lesson": "TR3",
       "id": "TR3.1",
-      "prompt": "Which orders took the longest to reach the customer?\n\nReturn: OrderID and days_to_ship (days from OrderDate to ShippedDate) for the 5 orders with the largest days_to_ship. Sort by days_to_ship from highest to lowest, then by OrderID.",
+      "prompt": "Which orders took the longest to reach the customer?\n\nReturn: OrderID and days_to_ship (table dbo.Orders; days from OrderDate to ShippedDate) for the 5 orders with the largest days_to_ship. Sort by days_to_ship from highest to lowest, then by OrderID.",
       "hint": "DATEDIFF(day, start, end), then ORDER BY the new column DESC with OrderID as the tiebreaker, then TOP 5.",
       "check": "5 rows: 10660 (37), 10777 (37), 10380 (35), 10427 (35), 10545 (35).",
       "note": "Four orders tie at 35 days. The second sort column (OrderID) decides which three make the cut, so the answer is the same every time. Unshipped orders have a NULL gap and sort last in a DESC sort.",
@@ -65,7 +65,7 @@
     {
       "lesson": "TR3",
       "id": "TR3.2",
-      "prompt": "Build a staff reference list.\n\nReturn: LastName, name_length (the number of characters in LastName) and hire_year (the year of HireDate) for every employee. Sort by LastName.",
+      "prompt": "Build a staff reference list.\n\nReturn: LastName, name_length (table dbo.Employees; the number of characters in LastName) and hire_year (the year of HireDate) for every employee. Sort by LastName.",
       "hint": "LEN(LastName) counts characters; YEAR(HireDate) pulls out the year.",
       "check": "9 rows. Buchanan has 8 characters and was hired in 1993.",
       "note": "LEN and YEAR each give one value per row, so every employee stays in the result.",

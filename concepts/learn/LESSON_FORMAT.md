@@ -59,6 +59,12 @@ the rows the query skips). It shows under the SQL as "The data". **Fairness rule
 is on the screen (the SQL, the question and the table), or be pure reasoning about the SQL. Never ask for a value the learner
 would have to remember from the dataset.
 
+`fill` and `write` blocks accept the same optional `table`, shown above the scaffold or editor. **Fairness rule for tasks:** everything
+the task needs that is not the skill being practised must be visible or stated: exact stored values with their spelling and case
+(`ShipCountry` holds names like 'France'), table and column names the lesson hasn't taught the learner to look up, formats (dates
+as 'YYYY-MM-DD'), and what a blank stands for. Use a short sentence or a tiny peek table, never the finished query.
+Every `write` block also shows a "Tables:" row of chips (default: the tables its solution reads from; override with `tables:[...]`). Tapping a chip opens that table in the Tables drawer, the same peek as the practice editor.
+
 Shared optional fields on checkable blocks: `id` (unique in file; required), `concepts`, `difficulty`, `expected`,
 `warmup: true` (enroll in the spaced-repetition warm-up after the lesson).
 

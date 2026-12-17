@@ -2471,7 +2471,7 @@
   {
    "lesson": "FQ1",
    "id": "FQ1.4",
-   "prompt": "A name badge needs the last name before the first name.\n\nReturn: LastName, FirstName and Title for every employee.",
+   "prompt": "A name badge needs the last name before the first name.\n\nReturn: LastName, FirstName and Title for every employee (table dbo.Employees).",
    "hint": "The result shows columns in the order you type them, not the table's order.",
    "check": "9 rows and 3 columns, LastName first.",
    "note": "You choose the column order. The table's own order does not matter. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
@@ -2490,7 +2490,7 @@
   {
    "lesson": "FQ1",
    "id": "FQ1.5",
-   "prompt": "Who are the three oldest employees?\n\nReturn: LastName, FirstName and BirthDate for the 3 employees with the earliest BirthDate.",
+   "prompt": "Who are the three oldest employees?\n\nReturn: LastName, FirstName and BirthDate (table dbo.Employees) for the 3 employees with the earliest BirthDate.",
    "hint": "Sort by BirthDate (earliest first is the default), then keep the first 3 rows with TOP.",
    "check": "3 rows: Peacock (1937-09-19), Davolio (1948-12-08), Fuller (1952-02-19).",
    "note": "ORDER BY puts the rows in order and TOP keeps the first few. Low to high is the default, so no ASC is needed.",
@@ -2510,7 +2510,7 @@
   {
    "lesson": "FQ1",
    "id": "FQ1.6",
-   "prompt": "Find the most expensive products.\n\nReturn: ProductName and UnitPrice for the 3 products with the highest UnitPrice, most expensive first.",
+   "prompt": "Find the most expensive products.\n\nReturn: ProductName and UnitPrice (table dbo.Products) for the 3 products with the highest UnitPrice, most expensive first.",
    "hint": "Sort from high to low with DESC, then keep the first 3 rows with TOP.",
    "check": "3 rows: Côte de Blaye (263.5), Thüringer Rostbratwurst (123.79), Mishi Kobe Niku (97).",
    "note": "Without ORDER BY, TOP 3 would return three rows in no promised order. Sort first, then cut.",
@@ -2549,7 +2549,7 @@
   {
    "lesson": "FQ1",
    "id": "FQ1.8",
-   "prompt": "Which countries do our suppliers come from?\n\nReturn: each Country once, sorted A to Z.",
+   "prompt": "Which countries do our suppliers come from?\n\nReturn: each Country once from dbo.Suppliers, sorted A to Z.",
    "hint": "DISTINCT goes right after SELECT. Sort with ORDER BY Country.",
    "check": "16 rows, one per country, from Australia to USA.",
    "note": "29 suppliers but only 16 countries. DISTINCT folds repeated values into one row.",
@@ -2569,7 +2569,7 @@
   {
    "lesson": "TR2",
    "id": "TR2.1",
-   "prompt": "Beverages (CategoryID 1) are being checked against their reorder levels. Some products have a ReorderLevel of 0.\n\nReturn: ProductName and stock_cover for each beverage, where stock_cover is UnitsInStock divided by ReorderLevel as a decimal, rounded to 2 places, and 0 when ReorderLevel is 0. Sort by ProductID.",
+   "prompt": "Beverages (CategoryID 1) are being checked against their reorder levels. Some products have a ReorderLevel of 0.\n\nReturn: ProductName and stock_cover (table dbo.Products) for each beverage, where stock_cover is UnitsInStock divided by ReorderLevel as a decimal, rounded to 2 places, and 0 when ReorderLevel is 0. Sort by ProductID.",
    "hint": "Multiply by 1.0 so the decimals survive, put NULLIF(ReorderLevel, 0) under the division, and wrap the whole thing in ISNULL(..., 0). ROUND goes around that.",
    "check": "12 rows. Guaraná Fantástica (ReorderLevel 0) shows 0; Chai shows 3.9.",
    "note": "NULLIF turns the zero divisor into NULL, so the division cannot fail. ISNULL then replaces that NULL with 0 for the report. Whether 0 is an honest answer is your call.",
@@ -2590,7 +2590,7 @@
   {
    "lesson": "TR3",
    "id": "TR3.1",
-   "prompt": "Which orders took the longest to reach the customer?\n\nReturn: OrderID and days_to_ship (days from OrderDate to ShippedDate) for the 5 orders with the largest days_to_ship. Sort by days_to_ship from highest to lowest, then by OrderID.",
+   "prompt": "Which orders took the longest to reach the customer?\n\nReturn: OrderID and days_to_ship (table dbo.Orders; days from OrderDate to ShippedDate) for the 5 orders with the largest days_to_ship. Sort by days_to_ship from highest to lowest, then by OrderID.",
    "hint": "DATEDIFF(day, start, end), then ORDER BY the new column DESC with OrderID as the tiebreaker, then TOP 5.",
    "check": "5 rows: 10660 (37), 10777 (37), 10380 (35), 10427 (35), 10545 (35).",
    "note": "Four orders tie at 35 days. The second sort column (OrderID) decides which three make the cut, so the answer is the same every time. Unshipped orders have a NULL gap and sort last in a DESC sort.",
@@ -2610,7 +2610,7 @@
   {
    "lesson": "TR3",
    "id": "TR3.2",
-   "prompt": "Build a staff reference list.\n\nReturn: LastName, name_length (the number of characters in LastName) and hire_year (the year of HireDate) for every employee. Sort by LastName.",
+   "prompt": "Build a staff reference list.\n\nReturn: LastName, name_length (table dbo.Employees; the number of characters in LastName) and hire_year (the year of HireDate) for every employee. Sort by LastName.",
    "hint": "LEN(LastName) counts characters; YEAR(HireDate) pulls out the year.",
    "check": "9 rows. Buchanan has 8 characters and was hired in 1993.",
    "note": "LEN and YEAR each give one value per row, so every employee stays in the result.",
@@ -2630,7 +2630,7 @@
   {
    "lesson": "JN1",
    "id": "JN1.1",
-   "prompt": "Show each order from 10248 to 10253 next to the company name of the customer who placed it. Return: `OrderID`, `CompanyName`. Sort by OrderID.",
+   "prompt": "Using dbo.Orders and dbo.Customers, show each order from 10248 to 10253 next to the company name of the customer who placed it. Return: `OrderID`, `CompanyName`. Sort by OrderID.",
    "hint": "Orders holds a CustomerID; Customers holds the CompanyName. Join them on CustomerID and give each table a nickname.",
    "check": "Six rows, one per order. Order 10248 is Vins et alcools Chevalier.",
    "note": "",
@@ -2650,7 +2650,7 @@
   {
    "lesson": "JN1",
    "id": "JN1.2",
-   "prompt": "List the products in the Seafood category. Return: `ProductName`, `CategoryName`. Sort by ProductName.",
+   "prompt": "Using dbo.Products and dbo.Categories, list the products in the Seafood category (CategoryName is text, spelled 'Seafood'). Return: `ProductName`, `CategoryName`. Sort by ProductName.",
    "hint": "Products holds a CategoryID; Categories holds the CategoryName. Join them, then WHERE the name is Seafood.",
    "check": "12 rows, from Boston Crab Meat to Spegesild.",
    "note": "",
@@ -2670,7 +2670,7 @@
   {
    "lesson": "JN1",
    "id": "JN1.3",
-   "prompt": "Show each order from 10248 to 10252 with the last name of the employee who took it. Return: `OrderID`, `LastName`. Sort by OrderID.",
+   "prompt": "Using dbo.Orders and dbo.Employees, show each order from 10248 to 10252 with the last name of the employee who took it. Return: `OrderID`, `LastName`. Sort by OrderID.",
    "hint": "Orders has an EmployeeID; Employees has the LastName. Match the two EmployeeID columns.",
    "check": "Five rows. Order 10248 was taken by Buchanan.",
    "note": "",

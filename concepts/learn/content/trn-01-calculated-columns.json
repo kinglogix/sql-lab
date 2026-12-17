@@ -66,7 +66,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Show ProductName and stock_value, which is UnitPrice times UnitsInStock, for every product.",
+        "prompt": "From `dbo.Products`, show ProductName and stock_value, which is UnitPrice times UnitsInStock, for every product.",
         "solution": [
           "SELECT ProductName,",
           "       UnitPrice * UnitsInStock AS stock_value",
@@ -464,7 +464,8 @@
         {
           "type": "fill",
           "id": "f-net",
-          "prompt": "Show each order line's net amount: gross, reduced by the discount share. Fill in the calculation.",
+          "prompt": "Show each order line's net amount: gross (UnitPrice times Quantity), reduced by the discount share. Discount is a fraction, so 0.15 means 15%. Fill in the calculation.",
+          "table": {"caption": "dbo.[Order Details] (a few rows)", "columns": ["OrderID", "ProductID", "UnitPrice", "Quantity", "Discount"], "rows": [[10248, 11, 14.0, 12, 0.0], [10250, 51, 42.4, 35, 0.15], [10251, 22, 16.8, 6, 0.05]]},
           "scaffold": [
             "SELECT OrderID,",
             "       ProductID,",
@@ -501,7 +502,7 @@
         {
           "type": "write",
           "id": "w-line",
-          "prompt": "Blank editor now. For order 10250, show OrderID, ProductID and line_total: UnitPrice times Quantity times (1 - Discount), rounded to 2 decimals.",
+          "prompt": "Blank editor now. From `dbo.[Order Details]` (the table name has a space, so it needs square brackets), for order 10250 show OrderID, ProductID and line_total: UnitPrice times Quantity times (1 - Discount), rounded to 2 decimals.",
           "hint": "Three order lines. ROUND(x, 2) wraps the whole calculation.",
           "solution": [
             "SELECT OrderID,",

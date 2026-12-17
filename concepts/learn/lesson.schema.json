@@ -188,6 +188,8 @@
         "type": { "const": "fill" },
         "id": { "type": "string" },
         "prompt": { "$ref": "#/$defs/md" },
+        "table": { "type": "object", "required": ["columns", "rows"], "additionalProperties": false, "description": "Optional small data table shown under the SQL, for predictions that depend on rows the learner cannot otherwise see. At most 6 rows, only the columns needed; include the rows the query skips.",
+          "properties": { "caption": { "type": "string", "description": "Label above the table, e.g. 'dbo.Shippers (all 3 rows)'. Default: 'The data'." }, "columns": { "type": "array", "minItems": 1, "items": { "type": "string" } }, "rows": { "type": "array", "minItems": 1, "items": { "type": "array" } } } },
         "scaffold": { "$ref": "#/$defs/sql", "description": "Locked SQL with blanks written as [[name]]." },
         "blanks": {
           "type": "array", "minItems": 1,
@@ -217,6 +219,9 @@
         "type": { "const": "write" },
         "id": { "type": "string" },
         "prompt": { "$ref": "#/$defs/md" },
+        "table": { "type": "object", "required": ["columns", "rows"], "additionalProperties": false, "description": "Optional small data table shown under the SQL, for predictions that depend on rows the learner cannot otherwise see. At most 6 rows, only the columns needed; include the rows the query skips.",
+          "properties": { "caption": { "type": "string", "description": "Label above the table, e.g. 'dbo.Shippers (all 3 rows)'. Default: 'The data'." }, "columns": { "type": "array", "minItems": 1, "items": { "type": "string" } }, "rows": { "type": "array", "minItems": 1, "items": { "type": "array" } } } },
+        "tables": { "type": "array", "items": { "type": "string" }, "description": "Optional. Table chips shown above the editor (tap to peek at columns and rows). Default: the tables the solution reads from." },
         "starter": { "$ref": "#/$defs/sql", "description": "Optional editable starting text (a comment or the FROM line). Omit for a blank editor." },
         "hint": { "type": "string" },
         "solution": { "$ref": "#/$defs/sql" },

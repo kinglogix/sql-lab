@@ -49,7 +49,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Show products 1 to 3 with the name of their category. Return: `ProductName`, `CategoryName`. Sort by ProductID.",
+        "prompt": "Show products 1 to 3 with the name of their category. Tables: `dbo.Products` and `dbo.Categories`. Return: `ProductName`, `CategoryName`. Sort by ProductID.",
         "solution": [
           "SELECT p.ProductName,",
           "       c.CategoryName",
@@ -382,7 +382,8 @@
         {
           "type": "fill",
           "id": "f-on",
-          "prompt": "Show each product with its supplier. Fill in the whole ON line.",
+          "prompt": "Show each product with its supplier. Fill in the whole ON line: the columns that match a product to its supplier, using the aliases p and s.",
+          "table": {"caption": "dbo.Products (first 3 rows)", "columns": ["ProductID", "ProductName", "SupplierID"], "rows": [[1, "Chai", 1], [2, "Chang", 1], [3, "Aniseed Syrup", 1]]},
           "scaffold": [
             "SELECT p.ProductName,",
             "       s.CompanyName AS supplier",
@@ -439,7 +440,7 @@
         {
           "type": "write",
           "id": "w-join",
-          "prompt": "Show the first five products with their supplier's name. Return: `ProductName` and `supplier` (the supplier's CompanyName). Sort by ProductID.",
+          "prompt": "Show the first five products with their supplier's name. Tables: `dbo.Products` and `dbo.Suppliers`. Return: `ProductName` and `supplier` (the supplier's CompanyName). Sort by ProductID.",
           "solution": [
             "SELECT p.ProductName,",
             "       s.CompanyName AS supplier",

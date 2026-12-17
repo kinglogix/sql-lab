@@ -50,7 +50,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Which shipper carried the most orders to Spain? Return: `ShipVia` and `orders` for Spain only, biggest first.",
+        "prompt": "Which shipper carried the most orders to Spain? Use `dbo.Orders` (columns ShipVia and ShipCountry). Return: `ShipVia` and `orders` for Spain only, biggest first.",
         "solution": [
           "SELECT ShipVia,",
           "       COUNT(*) AS orders",
@@ -476,7 +476,7 @@
         {
           "type": "write",
           "id": "w-combo",
-          "prompt": "For Austria, Belgium and Denmark, show how many orders each country and shipper pair has. Return: `ShipCountry`, `ShipVia`, `orders`. Biggest first; break ties by ShipCountry, then ShipVia.",
+          "prompt": "From `dbo.Orders`, for Austria, Belgium and Denmark (country names are text in ShipCountry), show how many orders each country and shipper pair has. Return: `ShipCountry`, `ShipVia`, `orders`. Biggest first; break ties by ShipCountry, then ShipVia.",
           "solution": [
             "SELECT ShipCountry,",
             "       ShipVia,",

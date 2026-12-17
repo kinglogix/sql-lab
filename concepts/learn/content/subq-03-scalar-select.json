@@ -481,7 +481,7 @@
         {
           "type": "fill",
           "id": "f-cond",
-          "prompt": "Show each of categories 5 through 8 with its number of **discontinued** products. This time the blank is the whole inner WHERE condition.",
+          "prompt": "Show each of categories 5 through 8 with its number of **discontinued** products (Discontinued is 1 for those, 0 for the rest). This time the blank is the whole inner WHERE condition.",
           "scaffold": [
             "SELECT c.CategoryName,",
             "       (",

@@ -51,7 +51,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Show LastName and hire_year, the year of HireDate, for every employee.",
+        "prompt": "From `dbo.Employees`, show LastName and hire_year, the year of HireDate, for every employee.",
         "solution": [
           "SELECT LastName,",
           "       YEAR(HireDate) AS hire_year",
@@ -481,7 +481,8 @@
         {
           "type": "fill",
           "id": "f-diff",
-          "prompt": "Count the days from order to shipment. Fill in the two dates, start first.",
+          "prompt": "Count the days from order to shipment. Fill in the two date columns, start first, separated by a comma.",
+          "table": {"caption": "dbo.Orders (a few rows)", "columns": ["OrderID", "OrderDate", "ShippedDate"], "rows": [[10248, "1996-07-04", "1996-07-16"], [10249, "1996-07-05", "1996-07-10"], [10250, "1996-07-08", "1996-07-12"]]},
           "scaffold": [
             "SELECT OrderID,",
             "       DATEDIFF(day, [[args]]) AS days_to_ship",
@@ -518,7 +519,7 @@
         {
           "type": "write",
           "id": "w-orders",
-          "prompt": "Blank editor now. For orders 10250 to 10254, show OrderID, order_year (YEAR of OrderDate) and days_to_ship (days from OrderDate to ShippedDate).",
+          "prompt": "Blank editor now. From `dbo.Orders`, for orders 10250 to 10254, show OrderID, order_year (YEAR of OrderDate) and days_to_ship (days from OrderDate to ShippedDate).",
           "hint": "Two calculated columns, each with its own AS.",
           "solution": [
             "SELECT OrderID,",

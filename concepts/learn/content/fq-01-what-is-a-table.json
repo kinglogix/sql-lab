@@ -50,7 +50,7 @@
       {
         "type": "write",
         "id": "qc-all",
-        "prompt": "Show every column and every row of the Categories table.",
+        "prompt": "Show every column and every row of the Categories table (`dbo.Categories`).",
         "solution": [
           "SELECT *",
           "FROM dbo.Categories;"
@@ -368,7 +368,7 @@
         {
           "type": "write",
           "id": "w-customers",
-          "prompt": "Blank editor now. Show every column and every row of the Customers table.",
+          "prompt": "Blank editor now. Show every column and every row of the Customers table (`dbo.Customers`).",
           "hint": "Same shape as the Shippers query. Only the table name changes.",
           "solution": [
             "SELECT *",

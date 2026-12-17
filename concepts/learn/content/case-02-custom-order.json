@@ -432,7 +432,8 @@
         {
           "type": "fill",
           "id": "f-simple",
-          "prompt": "Give orders 10253 to 10257 a carrier name. This is a simple CASE, so the column goes once, right after CASE. Fill it in.",
+          "prompt": "Give orders 10253 to 10257 a carrier name. The carrier code is stored as a number, as in the data below. This is a simple CASE, so the column goes once, right after CASE. Fill it in.",
+          "table": {"caption": "dbo.Orders (a few rows)", "columns": ["OrderID", "ShipVia"], "rows": [[10248, 3], [10249, 1], [10250, 2]]},
           "scaffold": [
             "SELECT OrderID,",
             "       CASE [[col]]",

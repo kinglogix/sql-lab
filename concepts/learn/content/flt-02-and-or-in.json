@@ -63,7 +63,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Show OrderID, ShipCountry and Freight for orders shipped to Spain or Portugal with freight over 50.",
+        "prompt": "From `dbo.Orders`, show OrderID, ShipCountry and Freight for orders shipped to Spain or Portugal with freight over 50. Country names are text, like 'Brazil'.",
         "solution": [
           "SELECT OrderID,",
           "       ShipCountry,",
@@ -430,7 +430,7 @@
         {
           "type": "fill",
           "id": "f-in",
-          "prompt": "Show orders shipped to France, Germany or Spain. Fill in the whole list test.",
+          "prompt": "Show orders shipped to France, Germany or Spain. ShipCountry stores names as text with a capital first letter, like 'Brazil'. Fill in the whole list test.",
           "scaffold": [
             "SELECT OrderID,",
             "       ShipCountry",
@@ -515,7 +515,7 @@
         {
           "type": "write",
           "id": "w-products",
-          "prompt": "Blank editor now. Using IN, show ProductName, CategoryID and UnitPrice for products in category 3 or 4 that cost more than 30.",
+          "prompt": "Blank editor now. From `dbo.Products`, using IN, show ProductName, CategoryID and UnitPrice for products in category 3 or 4 that cost more than 30.",
           "hint": "IN for the two categories, AND for the price test.",
           "solution": [
             "SELECT ProductName,",

@@ -64,7 +64,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "List each Country that employees live in, once.",
+        "prompt": "From `dbo.Employees`, list each Country that employees live in, once.",
         "solution": [
           "SELECT DISTINCT Country",
           "FROM dbo.Employees;"
@@ -450,7 +450,7 @@
         {
           "type": "write",
           "id": "w-countries",
-          "prompt": "Blank editor now. List each Country that customers live in, once, with the column named CustomerCountry, sorted A to Z.",
+          "prompt": "Blank editor now. From `dbo.Customers`, list each Country that customers live in, once, with the column named CustomerCountry, sorted A to Z.",
           "hint": "DISTINCT after SELECT, AS after the column, ORDER BY at the end.",
           "solution": [
             "SELECT DISTINCT Country AS CustomerCountry",

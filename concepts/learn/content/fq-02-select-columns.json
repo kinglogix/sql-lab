@@ -45,7 +45,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Show CompanyName and then Country for every customer.",
+        "prompt": "Show CompanyName and then Country for every customer (table `dbo.Customers`).",
         "solution": [
           "SELECT CompanyName,",
           "       Country",
@@ -381,7 +381,8 @@
         {
           "type": "fill",
           "id": "f-cols",
-          "prompt": "Show each supplier's company name and country. Fill in the column list.",
+          "prompt": "Show each supplier's company name and country. Fill in the column list: the column names, separated by commas, as in the data below.",
+          "table": {"caption": "dbo.Suppliers (first 3 rows)", "columns": ["SupplierID", "CompanyName", "City", "Country"], "rows": [[1, "Exotic Liquids", "London", "UK"], [2, "New Orleans Cajun Delights", "New Orleans", "USA"], [3, "Grandma Kelly's Homestead", "Ann Arbor", "USA"]]},
           "scaffold": [
             "SELECT [[cols]]",
             "FROM dbo.Suppliers;"

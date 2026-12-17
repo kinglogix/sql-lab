@@ -48,7 +48,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "How many products are in each category? Return: `CategoryID` and `products` (one row per category).",
+        "prompt": "How many products are in each category? Use `dbo.Products` (it has a CategoryID column). Return: `CategoryID` and `products` (one row per category).",
         "solution": [
           "SELECT CategoryID,",
           "       COUNT(*) AS products",
@@ -443,7 +443,7 @@
         {
           "type": "write",
           "id": "w-shipper",
-          "prompt": "For each shipper (ShipVia), show how many orders it carried and its biggest freight charge. Return: `ShipVia`, `orders`, `max_freight`. Sort by ShipVia.",
+          "prompt": "From `dbo.Orders`, for each shipper (ShipVia), show how many orders it carried and its biggest freight charge. Return: `ShipVia`, `orders`, `max_freight`. Sort by ShipVia.",
           "solution": [
             "SELECT ShipVia,",
             "       COUNT(*) AS orders,",

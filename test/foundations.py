@@ -110,6 +110,28 @@ async def main():
                 if await pg.locator('#learnv .bridge.v-mistake').count(): break
             n = await pg.locator('#learnv .bridge.v-mistake pre.lsql').count(); nc = await pg.locator('#learnv .bridge.v-mistake pre.code').count()
             check(n >= 1 and nc == 0, f'flt-04: mistake callout SQL renders as lsql blocks ({n}, plain code {nc})')
+            # lesson write tasks: a "Tables:" chip row that opens the table peek; fill/write tasks can carry a data table
+            pg, errs = await newpage(b, APP + '#path', 390, 844); await settle(pg, '#pathv .plist')
+            await pg.goto('about:blank'); await pg.goto(APP + '#learn-flt-01-where-basics'); await settle(pg, '#learnv #lstepper li')
+            await pg.click('#lstepper li:nth-child(3)'); await pg.wait_for_timeout(400)
+            async def goto_task(txt):
+                n = await pg.locator('#learnv .tpip').count()
+                for k in range(n):
+                    await pg.locator('#learnv .tpip').nth(k).click(); await pg.wait_for_timeout(250)
+                    if txt in await pg.inner_text('#learnv .tcard'): return pg.locator('#learnv .tcard')
+                return None
+            fl = await goto_task('Show the orders shipped to France')
+            check(fl is not None and await fl.locator('.pdata table').count() == 1, 'flt-01: the France fill task shows a small data table')
+            await pg.screenshot(path='/tmp/fill_fix.png')
+            tsk = await goto_task('CompanyName and City of customers in Spain')
+            check(tsk is not None, 'flt-01: found the Spain write task')
+            check((await tsk.locator('.ltables').inner_text()).replace('\n', ' ').strip().startswith('Tables: Customers'), 'flt-01: Spain task shows Tables: Customers')
+            check(await tsk.locator('.pdata table').count() == 1, 'flt-01: Spain task shows a few Customers rows')
+            await pg.screenshot(path='/tmp/write_fix.png')
+            await tsk.locator('.ltables .chip', has_text='Customers').click(); await pg.wait_for_timeout(600)
+            check(await pg.locator('#drawer.open').count() == 1 and 'Customers' in (await pg.locator('#drawer').inner_text()), 'flt-01: tapping the chip opens the Customers table peek')
+            await pg.screenshot(path='/tmp/write_peek.png')
+            check(not errs, f'write tasks: no console errors {errs[:3]}')
             await b.close()
     finally:
         srv.terminate()
