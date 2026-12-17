@@ -185,6 +185,9 @@
   .mnext .btn.ghost{flex:0 0 auto}
   /* nothing may hide under the floating Next bar: room equal to the bar (and the tab bar) under the last block */
   #learnv .reader{padding-bottom:calc(var(--lfoot-h,0px) + 16px)}
+  /* typing in a lesson editor: the Next/Check bar steps out of the way (in the page flow, under the task) so the key bar and keyboard never sit under it */
+  body.typing #learnv .mnext{position:static;background:none;padding:6px 0 0}
+  body.edtouch #learnv{padding-bottom:calc(45vh + env(safe-area-inset-bottom,0px))}
 }
 :root.lofi .hcard h2.cap{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600;margin:0}
 .mini{height:84px;margin:18px 0 6px}
@@ -610,3 +613,7 @@ pre.scaffold.reflow{line-height:1.6!important}
 /* small data tables inside lesson tasks: long cells truncate so every column stays visible on a phone */
 .pdata td,.pdata th{max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:420px){.pdata td,.pdata th{max-width:8.5em}}
+
+/* lesson editors: key bar docked under the focused editor, Format in the strip */
+.lcm+.keybar,.lcm~.keybar{margin:0}
+.edbar .fmtbtn{padding:5px 12px;font-size:13px}

@@ -10,7 +10,7 @@
 const LSTEPS = ['understand', 'see', 'try', 'practice', 'remember'];
 const LLABEL = {understand:'Understand', see:'See it', try:'Try it', practice:'Practice', remember:'Remember'};
 const LDS = 'northwind';
-const LRN = {index:null, files:{}, cur:null, sel:null, pathScroll:false, ctx:null, vis:[], cms:[], hash:null, cdb:null, showDone:false, skyMap:null, skyMini:null, skyDone:null, justDone:null};
+const LRN = {index:null, files:{}, cur:null, sel:null, pathScroll:false, ctx:null, vis:[], cms:[], kits:[], hash:null, cdb:null, showDone:false, skyMap:null, skyMini:null, skyDone:null, justDone:null};
 const lsget = (k, d) => store.get(dsKey(k, LDS), d);
 const lsset = (k, v) => store.set(dsKey(k, LDS), v);
 const lrecAll = () => lsget('learn', {});
@@ -155,12 +155,35 @@ function resultBox(res, opts={}){
   if (pc != null && pc >= 0) { let prev, k = 0; box.querySelectorAll('tbody tr').forEach((tr, i) => { const v = res.rows[i][pc]; if (i && v !== prev) { k++; tr.classList.add('br'); } tr.classList.add(k % 2 ? 'pb' : 'pa'); prev = v; }); }
   return box;
 }
-function mkEditor(host, value, onRun){
+/* The lesson editor is the Practice editor: same mount (mountSqlEditor in app.html), Northwind suggestions whatever world is active.
+   The key bar shows only for the focused editor (one bar at a time), docked under that editor, never fixed over the lesson. */
+function lessonReveal(wrap){   // keep the focused editor (with its key bar) above the on-screen keyboard and below the header
+  if (!wrap || !wrap.isConnected) return; const vv = window.visualViewport; const bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+  const sc = wrap.closest('#learnv') || document.scrollingElement; const r = wrap.getBoundingClientRect(); const sr = sc.getBoundingClientRect();
+  const top = Math.max(sr.top, 0) + 6; let d = r.bottom - (bottom - 8); if (d <= 0) return;
+  d = Math.min(d, r.top - top); if (d > 0) sc.scrollTop += d;
+}
+function mkEditor(host, value, onRun, o){
+  o = o || {};
   if (window.CodeMirror) {
-    const c = CodeMirror(host, {value, mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, matchBrackets:true, viewportMargin:Infinity, lineWrapping: phone(),
-      extraKeys:{'Ctrl-Enter': () => onRun(), 'Cmd-Enter': () => onRun(), 'Alt-X': () => onRun(), 'F5': () => onRun(), 'Tab': ed => ed.replaceSelection('    ')}});
+    const wrap = () => host.closest('.editor-wrap') || host; let kit = null;
+    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, cm:{lineWrapping: phone()}, onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: () => null,
+      onStrictHint: () => {}});
+    const c = m.cm; kit = m.kit;
     LRN.cms.push(c); c.on('change', sndTyping); setTimeout(() => c.refresh(), 0);
-    return {get: () => c.getValue(), set: v => c.setValue(v), cm:c};
+    if (kit) {
+      LRN.kits.push(kit);
+      kit.bar.removeAttribute('id'); kit.bar2.removeAttribute('id');   // the Practice bar owns #keybar / #keybar2
+      c.on('focus', () => { LRN.kits.forEach(k => { if (k !== kit) k.refresh(); });   // only one key bar at a time
+        if (phone()) document.body.classList.add('typing');
+        if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(() => lessonReveal(wrap()), 80); setTimeout(() => lessonReveal(wrap()), 400); } });
+      c.on('blur', () => setTimeout(() => { if (!document.querySelector('.reader .CodeMirror-focused')) document.body.classList.remove('typing', 'edtouch'); }, 150));
+      if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (c.hasFocus()) lessonReveal(wrap()); });
+      // Format (desktop has no key bar): a small wand button in the editor strip, like Practice
+      const strip = wrap().querySelector('.edbar');
+      if (strip && !strip.querySelector('.fmtbtn')) { const fb = el('button',{class:'btn ghost fmtbtn',type:'button',title:'Tidy up: one clause per line, indents, capitals (Shift + Alt + F)','aria-label':'Format: tidy up the query',text:'Format',onclick:() => { snd('swipe'); kit.format(); }}); strip.insertBefore(fb, strip.querySelector('.runb, .btn:last-child')); }
+    }
+    return {get: () => c.getValue(), set: v => c.setValue(v), cm:c, kit};
   }
   const ta = el('textarea',{class:'lta',spellcheck:'false','aria-label':'SQL editor'}); ta.value = value; host.append(ta);
   ta.addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); onRun(); } });
@@ -192,6 +215,7 @@ function bridgeFor(b){
   }
   return null;
 }
+window.__lessonEd = {lrn: () => LRN, renderReader: () => renderReader(), renderTask: (b, o) => renderTask(b, o)};   // test hook
 window.__bridge = {toolsKnown: () => toolsKnown(), bridgeFor: b => bridgeFor(b), icons: () => TOOL_KEYS.map(k => TOOL_ICON[k])};   // test hook
 function renderCallout(b){
   if (b.dataset && b.dataset !== LDS && !DS.some(d => d.id === b.dataset)) return document.createDocumentFragment();   // a lesson block for a dataset this build doesn't have
@@ -245,7 +269,7 @@ function renderExample(b, lid, ds){
   const res = el('section',{class:'results lresults',hidden:true});
   const band = (s.match(/PARTITION BY\s+([\w.]+)/i) || [])[1]; const bandCol = band && band.split('.').pop();
   let ed;
-  const run = () => { res.hidden = false; res.textContent = ''; const r = runOn(ed.get()); res.append(resultBox(r, {band: bandCol}));
+  const run = part => { res.hidden = false; res.textContent = ''; const r = runOn(typeof part === 'string' ? part : ed.get()); res.append(resultBox(r, {band: bandCol}));
     if (b.tweaks && b.tweaks.length) { const a = el('div',{class:'anno'}, el('span',{class:'ai','aria-hidden':'true',text:'↻'})); const tx = el('div',{}, el('b',{text:'Try changing: '})); b.tweaks.forEach((t, i) => { const sp = el('span',{}); sp.innerHTML = lmdInline(t); if (i) tx.append(' · '); tx.append(sp); }); a.append(tx); res.append(a); }
     if (lid && LRN.cur && LRN.cur.step === 'see') { markStep(lid, 'see', 'done'); renderStepper(); renderOutline(); }
     markActive();
@@ -253,7 +277,7 @@ function renderExample(b, lid, ds){
   const reset = el('button',{class:'btn ghost',text:'Reset',onclick:() => { ed.set(s); }});
   const runb = el('button',{class:'btn primary runb',text:'Run ▶',onclick:run});
   bar.append(reset, runb);
-  ed = mkEditor(host, s, run);
+  ed = mkEditor(host, s, run, {readOnly: b.editable === false});
   if (b.highlight && ed.cm) { for (const h of b.highlight) { const i = s.indexOf(h); if (i >= 0) { const a = ed.cm.posFromIndex(i), z = ed.cm.posFromIndex(i + h.length); ed.cm.markText(a, z, {className:'cm-hi'}); } } }
   if (b.runnable === false) runb.disabled = true;
   if (b.editable === false && ed.cm) ed.cm.setOption('readOnly', true);
@@ -359,7 +383,7 @@ function renderTask(b, opts={}){
     };
   } else if (b.type === 'write') {
     const host = el('div',{class:'lcm'}); const out = el('div',{class:'wout'}); let ed;
-    const run = () => { out.textContent = ''; out.append(resultBox(runOn(ed.get()), {max:20})); };
+    const run = part => { out.textContent = ''; out.append(resultBox(runOn(typeof part === 'string' ? part : ed.get()), {max:20})); };
     const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:'Blank editor · Northwind'}), el('button',{class:'btn ghost',text:'Run ▶',onclick:run}));
     if (b.table) box.append(peek());
     { const tn = b.tables || tablesIn(sqlText(b.solution)); if (tn.length) { const tc = el('div',{class:'chips ltables'}, el('span',{class:'lbl',text:'Tables:'})); tn.forEach(t => tc.append(el('button',{class:'chip',text:t,title:'Peek at this table: its columns and a few rows',onclick:() => showTable(t)}))); box.append(tc); } }
@@ -392,7 +416,7 @@ function learnRoute(h){
 }
 function learnGo(h){ if (location.hash !== '#' + h) location.hash = h; else learnRoute(h); }
 async function ensureNorthwind(){ if (dsId !== LDS) { await switchDataset(LDS); } return dsId === LDS; }
-function cleanupReader(){ LRN.vis.forEach(v => { try { v.destroy(); } catch (e) {} }); LRN.vis = []; LRN.cms = []; if (LRN.skyDone) { try { LRN.skyDone.destroy(); } catch (e) {} LRN.skyDone = null; } }
+function cleanupReader(){ LRN.vis.forEach(v => { try { v.destroy(); } catch (e) {} }); LRN.vis = []; LRN.cms = []; LRN.kits = []; if (LRN.skyDone) { try { LRN.skyDone.destroy(); } catch (e) {} LRN.skyDone = null; } }
 async function openLesson(lid, o={}){
   LRN.hash = o.hash || ('learn-' + lid);
   showView('learn');
@@ -702,7 +726,7 @@ function learnAfterPass(e){
 }
 /* ---------- Warm-up items from lessons ---------- */
 function learnWu(id){
-  const c = lcard(id); const box = $('#lwu'); const main = $('#main'); main.classList.add('lwu-on'); box.hidden = false; box.textContent = ''; LRN.cms = [];
+  const c = lcard(id); const box = $('#lwu'); const main = $('#main'); main.classList.add('lwu-on'); box.hidden = false; box.textContent = ''; LRN.cms = []; LRN.kits = [];
   box.append(el('div',{class:'qmeta'}, el('span',{class:'id',text:'Recall'}), el('span',{class:'sep',text:'·'}), el('span',{text:c.title})));
   const row = el('div',{class:'qactions'});
   const T = renderTask(c.block, {onResult:(ok) => {

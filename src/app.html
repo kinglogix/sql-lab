@@ -2145,23 +2145,41 @@ function sqlHint(ed){
   return { list: uniq.slice(0, 60).map(i => ({ text:i.text, k:i.k, render:(el)=>{ const a = document.createElement('span'); a.textContent = i.text; const b = document.createElement('span'); b.className='k'; b.textContent = i.k; el.append(a, b); } })), from: CodeMirror.Pos(cur.line, start), to: CodeMirror.Pos(cur.line, cur.ch) };
 }
 window.__sqlHint = ed => sqlHint(ed); // test hook
+/* Shared editor mount, used by Practice and by lessons (one copy of the editor logic): CodeMirror + the EditorKit (key bar, suggestion chips,
+   typing helpers, bracket outline, snap-to-keyboard) wired to the same settings (key bar v1/v2, strict mode, typing helpers).
+   o: {value | textarea, cm:{extra CodeMirror options}, extraKeys, schema:'northwind' (dataset id the suggestions read; default = active world),
+   onRun(partText?), onRunPart, onFormat, card(), onLayout, inline(), readOnly}. Returns {cm, kit}. */
+function withSchema(id, fn){ if (!id || id === dsId) return fn(); const info = dsInfo[id]; if (!info || !info.data) return fn(); const keep = DATA; DATA = info.data; try { return fn(); } finally { DATA = keep; } }
+function mountSqlEditor(host, o){
+  o = o || {}; let kit = null;
+  const run = () => o.onRun && o.onRun();
+  const hint = ed => withSchema(o.schema, () => sqlHint(ed));
+  const keys = Object.assign({
+    'Ctrl-Enter': run, 'Cmd-Enter': run, 'Alt-X': run, 'F5': run,
+    'Ctrl-Space': ed => { if (edHelp() === 'strict') { if (o.onStrictHint) o.onStrictHint(); return; } ed.showHint({hint, completeSingle:false}); },
+    'Shift-Alt-F': () => o.onFormat ? o.onFormat() : (kit && (snd('swipe'), kit.format())),
+    'Tab': ed => { if (ed.somethingSelected()) ed.indentSelection('add'); else ed.replaceSelection('    '); },
+    'Shift-Tab': ed => ed.indentSelection('subtract')
+  }, o.extraKeys || {});
+  const opts = Object.assign({mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, indentWithTabs:false, matchBrackets:true, lineWrapping:false, viewportMargin:Infinity, extraKeys:keys}, o.cm || {});
+  const c = o.textarea ? CodeMirror.fromTextArea(o.textarea, opts) : CodeMirror(host, Object.assign({value:o.value || ''}, opts));
+  if (o.readOnly) { c.setOption('readOnly', true); return {cm:c, kit:null}; }
+  if (window.EditorKit) kit = EditorKit.attach(c, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), keyBar2: () => store.get('kb2', false) === true, kb2Hand: () => store.get('kb2hand', 'R'),
+    onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), suggest: ed => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed)), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onLayout: o.onLayout, onRunPart: o.onRunPart });
+  if (kit) { c.getWrapperElement().after(kit.bar); kit.bar.after(kit.bar2); kit.refresh(); } // docked under the code (flick up into it)
+  c.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (kit && kit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
+  return {cm:c, kit};
+}
 function setupEditor(){
   const ta = $('#sql');
   if (window.CodeMirror) {
     // Mobile contenteditable delays changes until the keyboard commits the word.
     // The textarea input keeps the suggestion bar current during composition.
-    cm = CodeMirror.fromTextArea(ta, { inputStyle:'textarea', mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, indentWithTabs:false, matchBrackets:true, lineWrapping:false, viewportMargin:Infinity,
-      extraKeys:{
-        'Ctrl-Enter': () => runSQL(), 'Cmd-Enter': () => runSQL(), 'Alt-X': () => runSQL(), 'F5': () => runSQL(), 'Shift-Ctrl-Enter': () => checkSQL(), 'Shift-Cmd-Enter': () => checkSQL(),
-        'Ctrl-Space': ed => { if (edHelp() === 'strict') { setStatus('info', 'Suggestions are off: Strict mode (Settings, Editor).'); return; } ed.showHint({hint:sqlHint, completeSingle:false}); },
-        'Shift-Alt-F': () => formatSQL(),
-        'Tab': ed => { if (ed.somethingSelected()) ed.indentSelection('add'); else ed.replaceSelection('    '); },
-        'Shift-Tab': ed => ed.indentSelection('subtract')
-      }});
-    if (window.EditorKit) edkit = EditorKit.attach(cm, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), keyBar2: () => store.get('kb2', false) === true, kb2Hand: () => store.get('kb2hand', 'R'), onFormat: () => formatSQL(), suggest: ed => sqlHint(ed) || idleNames(ed), suggestOn: () => edHelp() !== 'strict', inline: () => true, card: () => document.querySelector('.editor-wrap'), onRun: () => runSQL(), onLayout: () => fitEditor(), onRunPart: text => runSQL({part: text}) });
+    const m = mountSqlEditor(null, {textarea: ta, cm:{inputStyle:'textarea'}, extraKeys:{'Shift-Ctrl-Enter': () => checkSQL(), 'Shift-Cmd-Enter': () => checkSQL()},
+      onRun: () => runSQL(), onStrictHint: () => setStatus('info', 'Suggestions are off: Strict mode (Settings, Editor).'), onFormat: () => formatSQL(), onRunPart: text => runSQL({part: text}),
+      inline: () => true, card: () => document.querySelector('.editor-wrap'), onLayout: () => fitEditor()});
+    cm = m.cm; edkit = m.kit;
     cm.on('cursorActivity', () => { const rb = $('#runBtn'); if (rb) { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; if (rb.textContent !== t) rb.textContent = t; } });
-    if (edkit) { cm.getWrapperElement().after(edkit.bar); edkit.bar.after(edkit.bar2); edkit.refresh(); } // docked under the code (flick up into it); the editor shortens while typing so the bar stays above the keyboard
-    cm.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (edkit && edkit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint:sqlHint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
     cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) { document.body.classList.add('typing'); fitEditor(); } if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(editorToTop, 60); } });
     cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) { document.body.classList.remove('typing', 'edtouch'); fitEditor(); } }, 150));
