@@ -112,15 +112,15 @@ async def main():
             await ctx.close()
         # ---- skills: a games solve counts with a Northwind solve ----
         for night in (False, True):
-            pg, errs, ctx = await newpage(b, OWNER + '#path-summarising', night=night, js=IN_GAMES + "localStorage.setItem('nwlab.games.cur', JSON.stringify('G1.3')); localStorage.setItem('nwlab.progress', JSON.stringify({'%s':'done'}));" % NW_GB)
+            pg, errs, ctx = await newpage(b, OWNER + '#path-summarising', night=night, js=IN_GAMES + "localStorage.setItem('nwlab.games.cur', JSON.stringify('G4.7')); localStorage.setItem('nwlab.progress', JSON.stringify({'%s':'done'}));" % NW_GB)
             await pg.wait_for_selector(SK, timeout=8000)
             before = await txt(pg, SK + ' b')
             check(before.startswith('0 of'), 'one Northwind solve alone: group-by not yet practised (%s)' % before)
             await pg.evaluate("location.hash = '#practice'"); await pg.wait_for_timeout(900)
             await pg.evaluate("window.__sqlLabSaveDraft && 0"); 
-            check((await txt(pg, '#qid')) == 'G1.3', 'opened G1.3')
-            await set_sql(pg, GQ['G1.3']['queries'][0]['tsql']); await pg.click('#checkBtn'); await pg.wait_for_timeout(800)
-            check('Correct' in await txt(pg, '#status'), 'G1.3 checks right')
+            check((await txt(pg, '#qid')) == 'G4.7', 'opened G4.7')
+            await set_sql(pg, GQ['G4.7']['queries'][0]['tsql']); await pg.click('#checkBtn'); await pg.wait_for_timeout(800)
+            check('Correct' in await txt(pg, '#status'), 'G4.7 checks right')
             await pg.evaluate("location.hash = '#path-summarising'"); await pg.wait_for_selector(SK, timeout=8000); await pg.wait_for_timeout(500)
             after = await txt(pg, SK + ' b')
             check(after.startswith('1 of'), 'a Starfall solve plus a Northwind solve practises group-by (%s)' % after)
@@ -146,4 +146,8 @@ async def main():
             await ctx.close()
         await b.close()
     print('\n%d failed' % len(fails) if fails else '\nall passed'); sys.exit(1 if fails else 0)
-asyncio.run(main())
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8663', '-d', str(ROOT / 'dist/app')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+try:
+    asyncio.run(main())
+finally:
+    srv.terminate()
