@@ -23,6 +23,8 @@ async def page(b, w, h):
     pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort()); await make_concept(pg)
+    # single-world mode: this test is about one registered dataset, so serve a datasets.json with only Northwind (Starfall Arena is tested in test/worlds.py)
+    await pg.route('**/datasets.json', lambda r: r.fulfill(content_type='application/json', body=json.dumps(json.loads(open('site/datasets.json').read())[:1])))
     await pg.add_init_script(FAKE); await pg.clock.set_fixed_time('2026-12-13T10:00:00')
     return pg, errs
 

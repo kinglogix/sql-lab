@@ -909,7 +909,40 @@ main.wu .pager{visibility:hidden}
 @media (max-width:340px){ .dsbtn .dsn{display:none} .runset .btn{min-width:0;flex:1 1 auto;padding-left:10px;padding-right:10px} }
 @media (max-width:380px){ .dsbtn{font-size:15px;max-width:34vw} header{gap:4px} .seg .tab{padding-left:9px;padding-right:9px;font-size:14px} .seg{max-width:100%} }
 .dsbtn svg{flex:none;opacity:.8}
-.dsbtn.single{cursor:default;pointer-events:none;background:none} .dsbtn.single svg{display:none} .dsbtn.single .dsn{padding-right:4px}
+.dsbtn.single{cursor:default;pointer-events:none;background:none;border-color:transparent} .dsbtn.single svg{display:none} .dsbtn.single .dsn{padding-right:4px} .dsbtn.single .wico{display:none}
+/* worlds: the header chip, the switcher, the first-run cards and the Settings rows share one small hand-drawn icon */
+.wico{display:inline-flex;flex:none;width:18px;height:18px;color:var(--sky)}
+.wico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:root.lofi .wico svg{filter:var(--wob)} :root.lofi .hcard .wico svg{filter:none}
+.dsbtn:not(.single){border:1px solid var(--line);border-radius:999px;padding:3px 8px 3px 7px;margin-left:4px;gap:6px;background:color-mix(in srgb,var(--card) 70%,transparent)}
+.dsbtn:not(.single) .dsn{font-size:.82em}
+.dsopt .t small{display:block;font-weight:400;font-size:12px;line-height:1.35;color:var(--muted);white-space:normal}
+.dsopt .wico{width:24px;height:24px}
+.dsopt{min-height:48px}
+@media (max-width:760px){
+  #dspop{left:8px !important;right:8px;margin:0;top:auto !important;bottom:0;min-width:0;max-width:none;border-radius:18px;padding:12px 10px;box-shadow:0 -10px 30px var(--shadow2)}
+  .dspop::before{content:"";align-self:center;width:38px;height:4px;border-radius:4px;background:var(--line);margin:0 0 6px}
+  #dspop .dsopt{min-height:58px;padding:10px 12px}
+  #dspop{z-index:90}
+}
+@media (max-width:430px){ .app.v-practice .brandrow:has(.dsbtn:not(.single)) .bname, .app.v-learn .brandrow:has(.dsbtn:not(.single)) .bname{display:none} }
+.hlv.hworld{flex-direction:row;align-items:center;gap:14px}
+.hworld .wico{width:34px;height:34px}
+.hworld .wtx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.hworld.on{border-color:var(--sky)}
+.worldrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.worldrow:first-of-type{border-top:0}
+.worldrow .wico{width:26px;height:26px}
+.worldrow .tx{flex:1;min-width:0;font-weight:600}
+.worldrow .tx small{display:block;font-weight:400;font-size:12.5px;color:var(--muted);line-height:1.4}
+.worldrow .btn{min-height:40px;flex:none}
+.wnote{margin:0 0 10px;padding:6px 12px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:13px;line-height:1.4}
+.skl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0 2px;font-size:13px;color:var(--muted)}
+.skl b{color:var(--fg);font-weight:600}
+.skl small{font-size:12px}
+.sdots{display:inline-flex;gap:4px;align-items:center}
+.sdots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--line);background:none}
+.sdots i.d{background:var(--ok);border-color:var(--ok)}
 /* Settings rows on phones: a wide segmented control sits under its label instead of squeezing every label in the grid */
 @media (max-width:560px){ .setgrid{grid-template-columns:minmax(0,1fr) auto} .setgrid .lbl:has(+ .setseg){grid-column:1/-1;margin-bottom:-4px} .setgrid>.setseg{grid-column:1/-1;justify-self:stretch;display:flex} .setgrid>.setseg button{flex:1 1 0;min-height:36px} }
 .dspop{position:fixed;z-index:70;min-width:240px;max-width:calc(100vw - 24px);background:var(--card);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 14px 36px var(--shadow2);padding:6px;display:flex;flex-direction:column;gap:2px}
@@ -1048,7 +1081,7 @@ header>.btn,header>.hicon{flex:none}
   <header>
     <button class="btn ghost icon-only" id="railBtn" aria-label="Lessons">☰</button>
     <button class="btn ghost hicon" id="railToggle" aria-label="Hide or show the lesson list" title="Hide / show lessons"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
-    <span class="brandrow"><button class="brand" id="brandBtn" title="Home" aria-label="SQL Lab home"><svg class="logo logo-day" aria-hidden="true" focusable="false" viewBox="0 0 32 32"><path d="M6.5 5 H3 V27 H6.5" fill="none" stroke="#ad4f37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M25.5 5 H29 V27 H25.5" fill="none" stroke="#ad4f37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 23 C9 18.5 13 15.8 18 15.8 C22.5 15.8 25 18.2 25 21.6 C25 24 23.6 25 21.2 25 L11 25 C9.8 25 9 24.2 9 23 Z" fill="#dc8250" stroke="#4a2f2a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.4 14.4 C7.6 11.6 8 9 9.2 8 C10.2 7.6 11 8.4 11.6 9.6 C12.2 11 12.4 12.6 12.4 14 Z" fill="#dc8250" stroke="#4a2f2a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.2 13.6 C13.6 11 14.6 9 16 8.6 C17 8.4 17.4 9.4 17.4 10.6 C17.4 12 17 13.6 16.2 14.8 Z" fill="#dc8250" stroke="#4a2f2a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="#dc8250"/><path d="M12.8 13.4 C13.5 13.4 13.7 15.4 13.8 17 C15.8 17.6 17.6 19.2 17.9 20.6 C16.9 22.8 15 24 12.8 24 C10.6 24 8.8 22.8 7.8 20.8 C8.2 19.2 10 17.6 11.8 17 C11.9 15.4 12.1 13.4 12.8 13.4 Z" fill="#fcf1df"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="none" stroke="#4a2f2a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.4 18.6 Q10.4 19.6 11.4 18.6 M14.2 18.6 Q15.2 19.6 16.2 18.6" fill="none" stroke="#3e2a2c" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20.6 H13.6 Q13.5 21.6 12.8 21.7 Q12.1 21.6 12 20.6 Z" fill="#3e2a2c"/></svg><svg class="logo logo-night" aria-hidden="true" focusable="false" viewBox="0 0 32 32"><path d="M6.5 5 H3 V27 H6.5" fill="none" stroke="#e2a65a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M25.5 5 H29 V27 H25.5" fill="none" stroke="#e2a65a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 23 C9 18.5 13 15.8 18 15.8 C22.5 15.8 25 18.2 25 21.6 C25 24 23.6 25 21.2 25 L11 25 C9.8 25 9 24.2 9 23 Z" fill="#dc8250" stroke="#2a1d22" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.4 14.4 C7.6 11.6 8 9 9.2 8 C10.2 7.6 11 8.4 11.6 9.6 C12.2 11 12.4 12.6 12.4 14 Z" fill="#dc8250" stroke="#2a1d22" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.2 13.6 C13.6 11 14.6 9 16 8.6 C17 8.4 17.4 9.4 17.4 10.6 C17.4 12 17 13.6 16.2 14.8 Z" fill="#dc8250" stroke="#2a1d22" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="#dc8250"/><path d="M12.8 13.4 C13.5 13.4 13.7 15.4 13.8 17 C15.8 17.6 17.6 19.2 17.9 20.6 C16.9 22.8 15 24 12.8 24 C10.6 24 8.8 22.8 7.8 20.8 C8.2 19.2 10 17.6 11.8 17 C11.9 15.4 12.1 13.4 12.8 13.4 Z" fill="#f6ead6"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="none" stroke="#2a1d22" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.4 18.6 Q10.4 19.6 11.4 18.6 M14.2 18.6 Q15.2 19.6 16.2 18.6" fill="none" stroke="#2a1d22" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20.6 H13.6 Q13.5 21.6 12.8 21.7 Q12.1 21.6 12 20.6 Z" fill="#2a1d22"/></svg><span class="bname">SQL Lab</span></button><button class="dsbtn" id="dsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="dspop" title="Switch dataset"><span class="dsn" id="dsName"></span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
+    <span class="brandrow"><button class="brand" id="brandBtn" title="Home" aria-label="SQL Lab home"><svg class="logo logo-day" aria-hidden="true" focusable="false" viewBox="0 0 32 32"><path d="M6.5 5 H3 V27 H6.5" fill="none" stroke="#ad4f37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M25.5 5 H29 V27 H25.5" fill="none" stroke="#ad4f37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 23 C9 18.5 13 15.8 18 15.8 C22.5 15.8 25 18.2 25 21.6 C25 24 23.6 25 21.2 25 L11 25 C9.8 25 9 24.2 9 23 Z" fill="#dc8250" stroke="#4a2f2a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.4 14.4 C7.6 11.6 8 9 9.2 8 C10.2 7.6 11 8.4 11.6 9.6 C12.2 11 12.4 12.6 12.4 14 Z" fill="#dc8250" stroke="#4a2f2a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.2 13.6 C13.6 11 14.6 9 16 8.6 C17 8.4 17.4 9.4 17.4 10.6 C17.4 12 17 13.6 16.2 14.8 Z" fill="#dc8250" stroke="#4a2f2a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="#dc8250"/><path d="M12.8 13.4 C13.5 13.4 13.7 15.4 13.8 17 C15.8 17.6 17.6 19.2 17.9 20.6 C16.9 22.8 15 24 12.8 24 C10.6 24 8.8 22.8 7.8 20.8 C8.2 19.2 10 17.6 11.8 17 C11.9 15.4 12.1 13.4 12.8 13.4 Z" fill="#fcf1df"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="none" stroke="#4a2f2a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.4 18.6 Q10.4 19.6 11.4 18.6 M14.2 18.6 Q15.2 19.6 16.2 18.6" fill="none" stroke="#3e2a2c" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20.6 H13.6 Q13.5 21.6 12.8 21.7 Q12.1 21.6 12 20.6 Z" fill="#3e2a2c"/></svg><svg class="logo logo-night" aria-hidden="true" focusable="false" viewBox="0 0 32 32"><path d="M6.5 5 H3 V27 H6.5" fill="none" stroke="#e2a65a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M25.5 5 H29 V27 H25.5" fill="none" stroke="#e2a65a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 23 C9 18.5 13 15.8 18 15.8 C22.5 15.8 25 18.2 25 21.6 C25 24 23.6 25 21.2 25 L11 25 C9.8 25 9 24.2 9 23 Z" fill="#dc8250" stroke="#2a1d22" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.4 14.4 C7.6 11.6 8 9 9.2 8 C10.2 7.6 11 8.4 11.6 9.6 C12.2 11 12.4 12.6 12.4 14 Z" fill="#dc8250" stroke="#2a1d22" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.2 13.6 C13.6 11 14.6 9 16 8.6 C17 8.4 17.4 9.4 17.4 10.6 C17.4 12 17 13.6 16.2 14.8 Z" fill="#dc8250" stroke="#2a1d22" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="#dc8250"/><path d="M12.8 13.4 C13.5 13.4 13.7 15.4 13.8 17 C15.8 17.6 17.6 19.2 17.9 20.6 C16.9 22.8 15 24 12.8 24 C10.6 24 8.8 22.8 7.8 20.8 C8.2 19.2 10 17.6 11.8 17 C11.9 15.4 12.1 13.4 12.8 13.4 Z" fill="#f6ead6"/><path d="M12.8 12.6 C16.4 12.6 18.2 15.2 18.2 18.4 C18.2 21.6 15.8 24 12.8 24 C9.6 24 7.4 21.8 7.4 18.4 C7.4 15.2 9.4 12.6 12.8 12.6 Z" fill="none" stroke="#2a1d22" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.4 18.6 Q10.4 19.6 11.4 18.6 M14.2 18.6 Q15.2 19.6 16.2 18.6" fill="none" stroke="#2a1d22" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20.6 H13.6 Q13.5 21.6 12.8 21.7 Q12.1 21.6 12 20.6 Z" fill="#2a1d22"/></svg><span class="bname">SQL Lab</span></button><button class="dsbtn" id="dsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="dspop" title="Switch world"><span class="dsn" id="dsName"></span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
     <nav class="topnav" id="topnav" aria-label="Main"><a href="#home" data-v="home">Home</a><a href="#path" data-v="path">Path</a><a href="#practice" data-v="practice">Practice</a></nav>
     <span class="sp"></span>
     <span class="prog" id="prog"></span><span class="pbar" id="pbar" aria-hidden="true"><i></i></span>
@@ -1058,7 +1091,7 @@ header>.btn,header>.hicon{flex:none}
     <button class="btn togg hicon" id="tablesBtn" aria-pressed="false" title="Tables"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/></svg>Tables</button>
     <button class="btn togg hicon" id="tutorBtn" aria-pressed="false" aria-controls="tutor" title="Tutor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9z"/><path d="M9 10h6M9 13h3"/></svg>Tutor</button>
   </header>
-  <div class="dspop" id="dspop" role="menu" aria-label="Datasets" hidden></div>
+  <div class="dspop" id="dspop" role="menu" aria-label="Worlds" hidden></div>
   <div class="boot" id="boot"><span class="spin"></span>Loading the practice database…</div>
   <section id="home" aria-label="Home" hidden></section>
   <section id="pathv" aria-label="Path" hidden></section>
@@ -1185,6 +1218,7 @@ let SQL, DATA, Q, db, sample=null;
    chosen dataset ('dataset') are global. */
 let DS = [{id:'northwind', title:'Northwind Traders', tagline:'A small food-import company: orders, customers, products, shippers and employees.', data:'nw.json', questions:'questions.json'}];
 let dsId = store.get('dataset', 'northwind');
+let worldId = dsId;       // the learner's world (lessons always run on Northwind: dsId is what is loaded right now, worldId is what Practice, warm-ups and 5-minute sessions follow)
 const dsInfo = {};        // id -> {status:'ok'|'fail'|'loading', q, data}
 const dsKey = (k, id = dsId) => id === 'northwind' ? k : id + '.' + k;
 const dget = (k, d, id) => store.get(dsKey(k, id), d);
@@ -1832,14 +1866,23 @@ function openSettings(){
   { const tk = sec('setTools', 'Tools you know', 'Lesson tips compare SQL to these. The first one you pick comes first; tips for tools you skip stay hidden.');
     const st = store.get('tools', null); const known = toolsKnown();
     tk.append(toolPicker(known, Array.isArray(st), (v, none) => { store.set('tools', v); })); }
-  // 2. Your courses
+  // 2. Your worlds (only when there is a choice)
+  if (DS.length > 1) {
+    const ws = sec('setWorlds', 'Your worlds', 'Practice, warm-ups and 5-minute sessions follow your world. Lessons always use Northwind. Skills you practise count in every world.');
+    for (const d of DS) {
+      const on = d.id === worldId, n = Object.values(d.id === dsId ? progress : dget('progress', {}, d.id)).filter(v => v === 'done').length;
+      ws.append(el('div',{class:'worldrow','data-world':d.id}, worldIcon(d), el('div',{class:'tx'}, d.title, el('small',{text:`${n} solved` + (d.blurb ? ' · ' + d.blurb : '')})),
+        el('button',{class:'btn' + (on ? ' ghost' : ''),type:'button',disabled:on,'aria-pressed':String(on),text: on ? 'Active' : 'Switch',onclick:async ev => { ev.target.disabled = true; await switchWorld(d.id); if (!m.hidden) openSettings(); }})));
+    }
+  }
+  // 3. Your courses
   const cs = sec('setCourses', 'Your courses', 'The tutor and question generator only use these: concepts from courses you have finished or are studying now.');
   for (const c of (Q.courses||[])) {
     const s = el('select',{'aria-label':c.title}, ...['done','current','later'].map(v => el('option',{value:v,text:{done:'Finished',current:'Studying now',later:'Not yet'}[v], selected: courses[c.id]===v})));
     s.addEventListener('change', () => { courses[c.id] = s.value; dset('courses', courses); store.set('homeStarted', true); renderHome(); });
     cs.append(el('div',{class:'course'}, el('strong',{text:c.title}), s, el('span',{class:'c',text:c.concepts||''})));
   }
-  // 3. Backup & restore: all lab data in this browser, as text you can copy or paste (downloads are blocked here).
+  // 4. Backup & restore: all lab data in this browser, as text you can copy or paste (downloads are blocked here).
   const bk = sec('setBackup', 'Backup & restore', 'Your progress lives only in this browser. Copy the backup text and keep it somewhere safe (a note or a file); paste it here on another device, or after clearing your browser, to restore everything: all datasets, drafts and warm-up schedules.');
   const ta = el('textarea',{class:'bktext',rows:'4',spellcheck:'false','aria-label':'Backup text'});
   const msg = el('p',{class:'bkmsg setsub'});
@@ -1857,7 +1900,7 @@ function openSettings(){
     msg.textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 600);
   }}));
   bk.append(ta, btns, msg);
-  // 4. Danger zone
+  // 5. Danger zone
   const dz = sec('setDanger', 'Danger zone', 'These can\'t be undone.'); dz.classList.add('danger');
   const dzrow = (title, sub, btn) => { const r = el('div',{class:'dzrow'}, el('div',{class:'tx'}, title, el('small',{text:sub})), btn); dz.append(r); return r; };
   dzrow('Reset the database', `Reload ${dsShort()}, undoing any INSERT, UPDATE or DROP you ran. Progress is kept.`,
@@ -2170,23 +2213,52 @@ async function switchDataset(id){
   openEx(curId && exById(curId) ? curId : defaultEx()); renderDrawer(); renderHome();
 }
 let switching = null;
-function updateBrand(){
-  const one = DS.length < 2, b = $('#dsBtn');   // one dataset: the name is plain text, the switcher appears only when there is a choice
-  $('#dsName').textContent = '· ' + dsShort(); document.title = `SQL Lab · ${dsShort()}`; $('#brandBtn').title = 'SQL Lab home';
-  b.classList.toggle('single', one); b.disabled = one; b.tabIndex = one ? -1 : 0;
-  if (one) { b.removeAttribute('aria-haspopup'); b.removeAttribute('aria-controls'); b.removeAttribute('aria-expanded'); b.removeAttribute('title'); }
-  else { b.setAttribute('aria-haspopup','true'); b.setAttribute('aria-controls','dspop'); b.setAttribute('aria-expanded','false'); b.title = `Dataset: ${dsMeta().title} · switch`; }
+const WORLD_ICONS = {
+  crate:'<path d="M3.5 8.5 12 4l8.5 4.5v8L12 21l-8.5-4.5z"/><path d="M3.5 8.5 12 13l8.5-4.5M12 13v8M7.8 6.3l8.4 4.5"/>',
+  star:'<path d="M13 3.5l2.2 4.9 5.3.6-3.9 3.7 1 5.3-4.6-2.6-4.7 2.6 1-5.3-3.9-3.7 5.3-.6z" transform="translate(-1 1)"/><path d="M3.5 4.5l2.8 1.4M2.8 9.5l2.2.8"/>',
+  dot:'<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/>'
+};
+/* a world's small hand-drawn icon, tinted with its accent token (datasets.json: icon, accent) */
+function worldIcon(m, cls){
+  const s = el('span',{class:'wico' + (cls ? ' ' + cls : ''),'aria-hidden':'true'});
+  s.innerHTML = '<svg viewBox="0 0 24 24" focusable="false">' + (WORLD_ICONS[m.icon] || WORLD_ICONS.dot) + '</svg>';
+  if (m.accent && /^--[a-z]+$/.test(m.accent)) s.style.color = 'var(' + m.accent + ')';
+  return s;
 }
+function updateBrand(){
+  const one = DS.length < 2, b = $('#dsBtn'), wm = dsMeta(worldId);   // one world: the name is plain text, the switcher appears only when there is a choice
+  $('#dsName').textContent = '· ' + dsShort(wm); document.title = `SQL Lab · ${dsShort(wm)}`; $('#brandBtn').title = 'SQL Lab home';
+  const old = b.querySelector('.wico'); if (old) old.remove(); b.insertBefore(worldIcon(wm), $('#dsName'));
+  b.classList.toggle('single', one); b.disabled = one; b.tabIndex = one ? -1 : 0;
+  if (one) { b.removeAttribute('aria-haspopup'); b.removeAttribute('aria-controls'); b.removeAttribute('aria-expanded'); b.removeAttribute('title'); b.removeAttribute('aria-label'); }
+  else { b.setAttribute('aria-haspopup','true'); b.setAttribute('aria-controls','dspop'); b.setAttribute('aria-expanded','false'); b.title = `World: ${wm.title} · switch`; b.setAttribute('aria-label', `World: ${wm.title}. Switch world`); }
+  const note = $('#lessonWorldNote'); if (note) { const t = worldNoteText(); note.hidden = !t; note.textContent = t; }
+}
+/* Lessons always run on Northwind; Practice, warm-ups and 5-minute sessions follow the world. Say so gently while another world is active. */
+const worldNoteText = () => DS.length > 1 && worldId !== 'northwind' ? `Lessons use Northwind. Your practice stays in ${dsShort(dsMeta(worldId))}.` : '';
+/* Switch the learner's world. In a lesson (or a lesson's practice) the data stays Northwind; the world takes over when they leave. */
+async function switchWorld(id){
+  if (!DS.some(d => d.id === id)) return false;
+  if (id === worldId && id === dsId) return true;
+  const prev = worldId; worldId = id; store.set('world', id);
+  if (view === 'learn' || (view === 'practice' && LRN.ctx && dsId === LDS && !wu)) { updateBrand(); return true; }
+  await switchDataset(id);
+  if (dsId !== id) { worldId = prev; store.set('world', prev); }
+  updateBrand(); return worldId === id;
+}
+/* coming back from a lesson or a Path stop: the data follows the learner's world again */
+function syncWorld(){ return dsId !== worldId && !switching ? switchDataset(worldId) : Promise.resolve(); }
 /* header dataset popover */
 function openDsPop(){
   const p = $('#dspop'), b = $('#dsBtn'); p.textContent = '';
   for (const d of DS) {
-    const info = dsInfo[d.id] || {}, on = d.id === dsId, soon = !on && info.status === 'fail';
+    const info = dsInfo[d.id] || {}, on = d.id === worldId, soon = !on && info.status === 'fail';
     p.append(el('button',{class:'dsopt'+(on?' on':''),role:'menuitemradio','aria-checked':String(on),'data-ds':d.id,disabled: soon,
-      onclick:()=>{ closeDsPop(); if (!on) switchDataset(d.id); }}, el('span',{class:'t',text:d.title}), el('span',{class:'s',text: on ? '✓ Active' : soon ? 'Coming soon' : 'Switch'})));
+      onclick:()=>{ closeDsPop(); if (!on) switchWorld(d.id); }}, worldIcon(d), el('span',{class:'t'}, d.title, d.blurb ? el('small',{text:d.blurb}) : null), el('span',{class:'s',text: on ? '✓ Active' : soon ? 'Coming soon' : 'Switch'})));
   }
-  p.append(el('button',{class:'dsopt home',role:'menuitem',text:'All datasets on Home →',onclick:()=>{ closeDsPop(); go('home'); }}));
+  p.append(el('button',{class:'dsopt home',role:'menuitem',text:'Your worlds on Home →',onclick:()=>{ closeDsPop(); go('home'); }}));
   p.hidden = false; b.setAttribute('aria-expanded','true');
+  const bn = $('#bnav'), onPhone = phone() && bn && getComputedStyle(bn).display !== 'none'; p.style.bottom = onPhone ? (innerHeight - bn.getBoundingClientRect().top + 6) + 'px' : '';   // a phone sheet rests on top of the bottom bar
   const r = b.getBoundingClientRect(); p.style.top = (r.bottom + 6) + 'px'; p.style.left = Math.max(12, Math.min(r.left, innerWidth - p.offsetWidth - 12)) + 'px';
   const first = p.querySelector('.dsopt:not(:disabled)'); if (first) first.focus({preventScroll:true});
 }
@@ -2321,7 +2393,7 @@ function showView(v){
   if (view !== 'learn' && prev === 'learn') { cleanupReader(); LRN.cur = null; LRN.hash = null; $('#learnv').textContent = ''; $('#lrail').textContent = ''; }
   if (view !== 'path' && prev === 'path') $('#pathv').textContent = '';
   setTopnav(view === 'learn' ? 'path' : view === 'cards' ? '' : view);
-  if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; } else { renderPath(); $('#pathv').scrollTop = 0; } }
+  if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; syncWorld(); } else { renderPath(); $('#pathv').scrollTop = 0; } }
   else if (view === 'learn') { $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('path'); }
   else if (view === 'cards') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); }
   else { if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice'); if (cm) setTimeout(() => { cm.refresh(); fitEditor(); }, 0); learnCrumb(); }
@@ -2335,7 +2407,9 @@ function routeFromHash(){ const h = location.hash.slice(1);
   { const pm = h.match(/^path(?:-([a-z0-9-]+))?$/); if (pm) { const S = pathStops(); const ok = pm[1] && S.some(o => o.id === pm[1]); LRN.sel = ok ? pm[1] : null; if (ok) LRN.pathScroll = true; showView('path'); return; } }
   if (/^(learn|testout|recap)(-|$)/.test(h)) { learnRoute(h); return; }
   if (/^cards-/.test(h)) { cardsRoute(h); return; }
-  const v = h === 'practice' ? 'practice' : 'home'; if (v !== view) showView(v); }
+  const v = h === 'practice' ? 'practice' : 'home';
+  if (v === 'practice' && view !== 'practice' && !LRN.ctx && dsId !== worldId) { syncWorld().then(() => { if (location.hash === '#practice' && view !== 'practice') showView('practice'); }); return; }
+  if (v !== view) showView(v); }
 function firstOpen(lessonId){ const exs = allExercises().filter(e => e.lesson === lessonId); const e = exs.find(x => progress[x.id] !== 'done') || exs[0]; if (e) { openEx(e.id); go('practice'); } }
 const ICON = {
   notes:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>',
@@ -2410,6 +2484,19 @@ function renderHomeLevel(wrap){
   }
   wrap.append(box); homeSkyFirst(spot);
 }
+/* First run, after the name and "Where are you starting?": "What are you into?" lists the worlds as cards. Needs two or more worlds; the owner's build skips it. */
+const homeWorldDue = () => !OWNER_PROFILE && DS.length > 1 && !store.get('worldAsked', false) && !!store.get('level', null) && !activity.length && !Object.keys(progress).length && !Object.keys(lrecAll()).length;
+function renderHomeWorld(wrap){
+  wrap.classList.add('hfirstw');
+  const box = el('div',{class:'hfirst hlevelbox',id:'homeWorld'}), spot = el('div',{class:'spot'});
+  box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
+  box.append(el('h1',{id:'worldTitle',text:'What are you into?'}), el('p',{class:'hflead',text:'Pick a world to practise in. Same SQL, different tables. You can change it any time.'}));
+  const pick = async id => { snd('select'); store.set('worldAsked', true); if (id !== worldId || id !== dsId) await switchWorld(id); renderHome(); };
+  const list = el('div',{class:'hlvs',role:'group','aria-label':'What are you into?'});
+  DS.forEach(d => list.append(el('button',{class:'hlv hworld',type:'button','data-world':d.id,onclick:() => pick(d.id)}, worldIcon(d), el('span',{class:'wtx'}, el('b',{text:d.title}), el('small',{text:d.blurb || d.tagline || ''})))));
+  box.append(list, el('button',{class:'hpick',id:'worldSkip',type:'button',text:'Not sure, start with Northwind',onclick:() => pick('northwind')}));
+  wrap.append(box); homeSkyFirst(spot);
+}
 function renderHomeFirst(wrap, n){
   wrap.classList.add('hfirstw');
   const box = el('div',{class:'hfirst',id:'homeFirst'}), spot = el('div',{class:'spot'});
@@ -2427,6 +2514,7 @@ function renderHome(){
   h.textContent = '';
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
   if (homeLevelDue()) { renderHomeLevel(wrap); return; }
+  if (homeWorldDue()) { renderHomeWorld(wrap); return; }
   const nx = dsId === LDS ? homeNext() : homeDataset();
   if (nx && dsId === LDS && homeIsFirst()) { renderHomeFirst(wrap, nx); return; }
   if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
@@ -2450,6 +2538,7 @@ function renderHome(){
   // ---- below the fold, quiet ----
   const qt = el('section',{class:'hcard hquiet','aria-label':'Progress'});
   qt.append(el('div',{class:'cprog'}, bar(pct), el('span',{id:'solvedTxt'}, el('b',{text:String(solved)}), ` of ${all.length} solved`)));
+  { const so = skillsOverall(); if (so.total && so.done) qt.append(el('p',{class:'hsub',id:'skillsTxt',text:`Skills practised: ${so.done} of ${so.total}${DS.length > 1 ? ', across your worlds' : ''}.`})); }
   const rv = cardsRevisitLine(); if (rv) qt.append(rv);
   const note = inRot ? (due.length ? '' : `Nothing due today.${nd ? ` Next warm-up ${niceDay(nd)==='tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}.` : ''} `) + `${inRot} question${inRot>1?'s come':' comes'} back on a schedule so they stick.` : 'New here? Solve a question and it returns in 2 days to rewrite from memory.';
   qt.append(el('p',{class:'hsub',id: due.length ? 'wuNote' : 'wuNone',text:note}));
@@ -2458,14 +2547,14 @@ function renderHome(){
   hrr.append(qt);
   // ---- Side: datasets + tools ----
   const side = el('div',{class:'hside'});
-  const dsc = el('section',{class:'hcard','aria-label':'Datasets'}, el('h2',{text:'Datasets'}));
+  const dsc = el('section',{class:'hcard','aria-label':'Your worlds',id:'homeWorlds'}, el('h2',{text:'Your worlds'}));
   const list = el('div',{class:'dsl'});
   for (const d of DS) {
-    const info = dsInfo[d.id] || {}; const on = d.id === dsId; const soon = !on && info.status === 'fail';
+    const info = dsInfo[d.id] || {}; const on = d.id === worldId; const soon = !on && info.status === 'fail';
     const pill = on ? 'Active' : switching === d.id ? 'Loading…' : soon ? 'Coming soon' : info.status === 'ok' ? 'Switch' : 'Checking…';
-    list.append(el('button',{class:'dsi'+(on?' on':''),'data-ds':d.id,disabled: soon || (info.status==='loading' && !on),'aria-pressed':on?'true':'false',onclick:()=>switchDataset(d.id)},
-      el('span',{class:'t'}, d.title, el('span',{class:'pill'+(on?' on':''),text:pill})),
-      d.tagline ? el('span',{class:'tag',text:d.tagline}) : null));
+    list.append(el('button',{class:'dsi'+(on?' on':''),'data-ds':d.id,disabled: soon || (info.status==='loading' && !on),'aria-pressed':on?'true':'false',onclick:()=>switchWorld(d.id)},
+      el('span',{class:'t'}, worldIcon(d), d.title, el('span',{class:'pill'+(on?' on':''),text:pill})),
+      (d.blurb || d.tagline) ? el('span',{class:'tag',text:d.blurb || d.tagline}) : null));
   }
   dsc.append(list); if (DS.length > 1) side.append(dsc);   // a single dataset needs no picker
   const e = exById(curId) || exById(defaultEx()); const l = e && lessonOf(e);
@@ -3104,7 +3193,7 @@ function wire(){
   document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => { const k = b.dataset.b;
     if (k==='home') { closeTutor(); go('home'); return; }
     if (k==='path') { closeTutor(); closeDrawer(); go('path'); return; }
-    if (k==='practice' && view!=='practice') { closeTutor(); closeDrawer(); go('practice'); return; }
+    if (k==='practice' && view!=='practice') { closeTutor(); closeDrawer(); (LRN.ctx ? Promise.resolve() : syncWorld()).then(() => go('practice')); return; }
     if (k!=='tutor' && (view==='home' || view==='path')) go('practice');
     if (k==='practice') closeOverlays(); else if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
   $('#themeBtn').onclick = () => { setTheme(themeNext()); snd(SQLTheme.isNight() ? 'toggle_off' : 'toggle_on'); }; syncThemeBtn();
@@ -3128,6 +3217,8 @@ function wire(){
   document.addEventListener('keydown', ev => { if (ev.key==='Escape') { if (!$('#dspop').hidden) { closeDsPop(); $('#dsBtn').focus(); return; } if (!$('#modal').hidden) { $('#modal').hidden = true; return; } if (document.querySelector('.CodeMirror-hints')) return; if (!$('#tutor').hidden) { closeTutor(); if (phone()) setBnav('practice'); return; } closeOverlays(); } });
 }
 
+/*SKILLDATA*/
+/*SKILLSJS*/
 /*LEARNJS*/
 /*CARDSJS*/
 
@@ -3137,10 +3228,11 @@ async function boot(){
     const sqlP = initSqlJs();
     try { const list = await fetchJSON('datasets.json'); if (Array.isArray(list) && list.length) DS = list.filter(d => d && d.id && d.data && d.questions); } catch (e) {}
     if (!DS.some(d => d.id === 'northwind')) DS.unshift({id:'northwind', title:'Northwind Traders', tagline:'', data:'nw.json', questions:'questions.json'});
+    worldId = store.get('world', null) || dsId; if (!DS.some(d => d.id === worldId)) worldId = 'northwind'; dsId = worldId; if (store.get('dataset', null) !== dsId && store.get('dataset', null) !== null) store.set('dataset', dsId);   // the world is what Practice follows; lessons switch the loaded data to Northwind on their own
     if (!DS.some(d => d.id === dsId)) { dsId = 'northwind'; store.set('dataset', dsId); }   // a stored dataset this build no longer has (e.g. an archived one): quietly back to Northwind; its saved progress keys stay untouched
     let info;
     try { info = await fetchDataset(dsId, true); }
-    catch (e) { if (dsId === 'northwind') throw e; dsId = 'northwind'; store.set('dataset', dsId); info = await fetchDataset(dsId, true); }
+    catch (e) { if (dsId === 'northwind') throw e; dsId = worldId = 'northwind'; store.set('dataset', dsId); store.set('world', dsId); info = await fetchDataset(dsId, true); }
     SQL = await sqlP;
     applyDataset(info);
   } catch (err) { $('#boot').textContent = 'Couldn\'t load the practice database. Reload the page to try again.'; return; }

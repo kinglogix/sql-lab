@@ -35,7 +35,7 @@ async def newpage(b, w=390, h=844, night=False, rm=False, js='', url=APP, hash_=
     await pg.goto(url + hash_); await pg.wait_for_timeout(900)
     return pg, errs, ctx
 
-NAMED = "localStorage.setItem('nwlab.userName', JSON.stringify('Sam')); localStorage.setItem('nwlab.askedName', 'true'); localStorage.setItem('nwlab.tools', '[]');"   # tools answered: the picker has its own test (bridge_tips.py)
+NAMED = "localStorage.setItem('nwlab.userName', JSON.stringify('Sam')); localStorage.setItem('nwlab.askedName', 'true'); localStorage.setItem('nwlab.tools', '[]'); localStorage.setItem('nwlab.worldAsked', 'true');"   # tools answered: the picker has its own test (bridge_tips.py)
 async def ls(pg, k): return await pg.evaluate("k => { const v = localStorage.getItem('nwlab.' + k); return v === null ? null : JSON.parse(v); }", k)
 async def txt(pg, sel): return ((await pg.text_content(sel)) or '').strip()
 async def nohscroll(pg): return await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")

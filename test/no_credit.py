@@ -14,6 +14,8 @@ async def run(b, w, h):
     ctx = await b.new_context(viewport={'width': w, 'height': h}, has_touch=w < 800)
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
+    # single-world mode: this test is about one registered dataset, so serve a datasets.json with only Northwind (Starfall Arena is tested in test/worlds.py)
+    await pg.route('**/datasets.json', lambda r: r.fulfill(content_type='application/json', body=json.dumps(json.loads(open('site/datasets.json').read())[:1])))
     await pg.goto(URL + '#home')
     # a returning learner who last used Credit Portfolio, with saved credit progress and a due credit review
     await pg.evaluate("""() => { localStorage.clear(); localStorage.setItem('nwlab.askedName', 'true'); localStorage.setItem('nwlab.dataset', JSON.stringify('credit'));

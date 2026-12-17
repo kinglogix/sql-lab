@@ -850,5 +850,67 @@
   "wf-r2": [
    "top-n-per-group"
   ]
+ },
+ "worlds": {
+  "games": {
+   "questions": {
+    "G1.1": [
+     "where-compare",
+     "order-by"
+    ],
+    "G1.2": [
+     "top",
+     "where-and-or",
+     "order-by"
+    ],
+    "G1.3": [
+     "group-by",
+     "sum-avg-min-max",
+     "count-rows"
+    ],
+    "G1.4": [
+     "having",
+     "group-by",
+     "is-null"
+    ],
+    "G2.1": [
+     "inner-join",
+     "where-compare"
+    ],
+    "G2.2": [
+     "anti-join",
+     "left-join"
+    ],
+    "G2.3": [
+     "self-join",
+     "multi-join",
+     "where-and-or"
+    ],
+    "G3.1": [
+     "case-searched",
+     "group-by",
+     "is-null"
+    ],
+    "G3.2": [
+     "scalar-subquery-compare",
+     "sum-avg-min-max"
+    ],
+    "G3.3": [
+     "cte",
+     "join-aggregate",
+     "group-by"
+    ],
+    "G3.4": [
+     "rank-functions",
+     "cte",
+     "having"
+    ],
+    "G3.5": [
+     "join-aggregate",
+     "date-functions",
+     "count-distinct"
+    ]
+   }
+  }
  }
 }

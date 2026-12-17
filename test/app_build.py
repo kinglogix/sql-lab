@@ -24,6 +24,8 @@ async def main():
             await pg.locator('#toolsSkip').click(); await pg.wait_for_timeout(400)
             h1 = await pg.locator('h1').first.inner_text(); check(h1 == 'Where are you starting?', f'then the level choice ({h1})')
             await pg.locator('#lv-new').click(); await pg.wait_for_timeout(400)
+            h1 = await pg.locator('h1').first.inner_text(); check(h1 == 'What are you into?', f'then the world choice ({h1})')
+            await pg.locator('#worldSkip').click(); await pg.wait_for_timeout(600)
             h1 = await pg.locator('h1').first.inner_text(); check(h1 == "Hi Sam, I'm Sky.", f'name saved and used ({h1})')
             await pg.goto('http://localhost:8650/#practice'); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(500)
             check(not outside, f'nothing loaded from the internet {outside[:3]}')

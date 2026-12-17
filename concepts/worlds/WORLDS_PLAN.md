@@ -26,3 +26,6 @@ A world is "ready" when every skill in the Path has at least 3 questions (see `c
 6. **Settings "Your worlds"**: list, per-world skills practised, add/remove, reset a world's progress.
 7. **Warm-up and cards by skill** from the chosen world (cards for the 5 foundation stops are new work, see `coverage.md`).
 8. **Fill Starfall Arena** to the coverage target, then test (tester role, phone + desktop), then ship with `tag_skills.py` run in CI.
+
+## Status (branch claude/worlds, awaiting Kennis's screenshots review; not merged)
+Built: steps 4, 5 and the Path part of 3 (user-facing "world", header chip + phone sheet, first-run "What are you into?", Settings "Your worlds", lessons stay on Northwind with a gentle note, `src/skills.js`: a skill is practised at 2 solved questions with that primary skill in any world; Path stop card shows "Skills practised x of y"). Skill state is worked out from each world's progress (nothing new stored). Not done: warm-up/cards by skill (7), per-world reset in Settings (6), filling Starfall Arena (8). Tests: `test/worlds.py`. Screenshots: /tmp/worlds/.

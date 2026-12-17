@@ -19,16 +19,22 @@ vis = (root/'src/visuals.js').read_text()
 ljs = (root/'src/learn.js').read_text()
 lcss = (root/'src/learn.css').read_text()
 cjs = (root/'src/cards.js').read_text()
+skjs = (root/'src/skills.js').read_text()
+# skills data: the skill map + each world's question tags, compact. Inlined (artifact build) and published as site/skills.json
+_sk = json.loads((root/'concepts/worlds/skills.json').read_text()); _tg = json.loads((root/'concepts/worlds/skill_tags.json').read_text())
+skdata = {'skills': [{'id': k['id'], 'title': k['title'], 'stop': k['stop']} for k in _sk['skills']], 'tags': dict({_tg['dataset']: _tg['questions']}, **{w: v['questions'] for w, v in _tg.get('worlds', {}).items()})}
+(root/'site/skills.json').write_text(json.dumps(skdata, separators=(',', ':')))
+sk_data = 'window.__SKILLS = ' + json.dumps(skdata, separators=(',', ':')) + ';'
 ccss = (root/'src/cards.css').read_text()
 snd_js = (root/'src/sounds.js').read_text()
 # the Claude artifact has no files next to it: embed the wavs as base64 (build_app.py swaps this for real files in sounds/)
 snd_data = 'window.__SND_DATA = ' + json.dumps({p.stem: base64.b64encode(p.read_bytes()).decode() for p in sorted((root/'src/sounds').glob('*.wav'))}, separators=(',', ':')) + ';'
-for ph in ('/*SOUNDS*/', '/*SOUNDDATA*/', '/*ENGINE*/', '/*LOFI*/', '/*SKY*/', '/*SEASONS*/', '/*EDKIT*/', '/*VISUALS*/', '/*LEARNJS*/', '/*LEARNCSS*/', '/*CARDSJS*/', '/*CARDSCSS*/'):
+for ph in ('/*SOUNDS*/', '/*SOUNDDATA*/', '/*ENGINE*/', '/*LOFI*/', '/*SKY*/', '/*SEASONS*/', '/*EDKIT*/', '/*VISUALS*/', '/*SKILLDATA*/', '/*SKILLSJS*/', '/*LEARNJS*/', '/*LEARNCSS*/', '/*CARDSJS*/', '/*CARDSCSS*/'):
     assert s.count(ph) == 1, ph + ' placeholder missing'
-assert '</script' not in (sky + vis + ljs + cjs).lower() and '</style' not in (css + lcss + ccss).lower()
+assert '</script' not in (sky + vis + ljs + cjs + skjs + sk_data).lower() and '</style' not in (css + lcss + ccss).lower()
 # plain str.replace with a function-free replacement: no backslash processing of the inlined sources
 s = (s.replace('/*SOUNDDATA*/', snd_data).replace('/*SOUNDS*/', snd_js).replace('/*LOFI*/', css).replace('/*LEARNCSS*/', lcss).replace('/*SKY*/', sky).replace('/*SEASONS*/', seasons).replace('/*EDKIT*/', edkit).replace('/*VISUALS*/', vis)
-      .replace('/*LEARNJS*/', ljs).replace('/*CARDSJS*/', cjs).replace('/*CARDSCSS*/', ccss).replace('/*ENGINE*/', eng))
+      .replace('/*SKILLDATA*/', sk_data).replace('/*SKILLSJS*/', skjs).replace('/*LEARNJS*/', ljs).replace('/*CARDSJS*/', cjs).replace('/*CARDSCSS*/', ccss).replace('/*ENGINE*/', eng))
 out = '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' + s
 (root/'site/index.html').write_text(out)
 print('built site/index.html', len(out), 'bytes (lofi.css', len(css), '+ sky.js', len(sky), ')')
