@@ -44,3 +44,18 @@ async def main():
             await pg.screenshot(path=f'test/ac_{vw[0]}.png')
         await b.close()
 if __name__=="__main__": asyncio.run(main())
+
+
+async def make_concept(pg, qid='8.5'):
+    """Northwind no longer has a concept (no-SQL) question; serve question `qid` without a solution so the
+    'Mark complete' flow, which the app still supports, can be tested. Call before pg.goto()."""
+    import json, pathlib
+    root = pathlib.Path(__file__).resolve().parent.parent
+    data = json.loads((root / 'site' / 'questions.json').read_text())
+    for e in data['exercises']:
+        if e['id'] == qid: e['queries'] = []
+    body = json.dumps(data)
+    async def handler(r):
+        if '/datasets/' in r.request.url: await r.continue_()
+        else: await r.fulfill(status=200, content_type='application/json', body=body)
+    await pg.route('**/questions.json', handler)

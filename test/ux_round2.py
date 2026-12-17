@@ -2,7 +2,7 @@
 header dataset switch, expected counts, Sky's toolbar nook, tutor header button, phone Reference tab + sticky Run bar.
 Run:  cd /home/claude/sqlapp && test/serve.sh && python3 test/ux_round2.py"""
 import asyncio, sys, json, pathlib
-sys.path.insert(0, 'test'); from ac import route; from smoke import FAKE
+sys.path.insert(0, 'test'); from ac import route, make_concept; from smoke import FAKE
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path('/home/claude/sqlapp')
 URL = 'http://localhost:8765/index.html'
@@ -22,7 +22,7 @@ async def page(b, w, h):
     ctx = await b.new_context(viewport={'width': w, 'height': h}, timezone_id='America/Phoenix')
     pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
+    await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort()); await make_concept(pg)
     await pg.add_init_script(FAKE); await pg.clock.set_fixed_time('2026-12-13T10:00:00')
     return pg, errs
 

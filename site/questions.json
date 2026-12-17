@@ -908,12 +908,17 @@
   {
    "lesson": "L8",
    "id": "8.5",
-   "prompt": "Pick three rows from your 8.3 result and verify each against the conditions by hand. Then pick one excluded order and confirm why.",
+   "prompt": "Using the is_late idea from 8.3, return every late order (shipped after its required date) with OrderID, ShipCountry, RequiredDate, ShippedDate and days_late (how many days after the required date it shipped). Sort by days_late descending, then OrderID.",
    "hint": "",
-   "check": "",
-   "note": "No single answer: this is a verification habit. Compare ShippedDate with RequiredDate, then Freight and ShipCountry.",
-   "queries": [],
-   "short": "Verify flags by hand"
+   "check": "37 late orders; the worst was 23 days late (order 10777).",
+   "note": "Unshipped orders have no ShippedDate, so they never count as late. Spot-check two rows by hand: ShippedDate minus RequiredDate should match days_late.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID, ShipCountry, RequiredDate, ShippedDate,\n       DATEDIFF(day, RequiredDate, ShippedDate) AS days_late\nFROM dbo.Orders\nWHERE ShippedDate > RequiredDate\nORDER BY days_late DESC, OrderID;"
+    }
+   ],
+   "short": "Late orders by days late"
   },
   {
    "lesson": "L9",

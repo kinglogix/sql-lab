@@ -334,7 +334,7 @@
   {
    "lesson": "L1",
    "id": "1.1",
-   "prompt": "How many orders are there in total?",
+   "prompt": "How many orders are there in total? Return: one number, order_count.",
    "hint": "",
    "check": "dbo.Orders has 830 rows.",
    "note": "",
@@ -349,7 +349,7 @@
   {
    "lesson": "L1",
    "id": "1.2",
-   "prompt": "In one query, return the total, average, minimum and maximum freight across all orders.",
+   "prompt": "In one query, return the total, average, minimum and maximum freight across all orders. Return: total_freight, avg_freight, min_freight, max_freight (one row). Rounding to 2 decimals is fine.",
    "hint": "List several aggregate functions in one SELECT, separated by commas.",
    "check": "",
    "note": "",
@@ -364,7 +364,7 @@
   {
    "lesson": "L1",
    "id": "1.3",
-   "prompt": "How many different customers have placed orders? How many different countries were orders shipped to?",
+   "prompt": "How many different customers have placed orders, and how many different countries were orders shipped to (ShipCountry)? Return: customers_with_orders, ship_countries (one row).",
    "hint": "COUNT(DISTINCT column) counts unique values.",
    "check": "",
    "note": "89 of the 91 customers have ordered. Two customers exist with no orders, which you can confirm once you learn anti-joins.",
@@ -379,7 +379,7 @@
   {
    "lesson": "L1",
    "id": "1.4",
-   "prompt": "From dbo.Orders, return COUNT(*), COUNT(ShippedDate) and COUNT(ShipRegion) side by side. Why are the three numbers different?",
+   "prompt": "From dbo.Orders, count three things side by side: all orders, orders with a ShippedDate, and orders with a ShipRegion. Return: all_orders, shipped_orders, orders_with_region (one row). Then ask yourself why the three numbers differ.",
    "hint": "",
    "check": "",
    "note": "COUNT(*) counts rows; COUNT(column) skips NULLs. The gaps are 21 unshipped orders and 507 orders with no region.",
@@ -394,7 +394,7 @@
   {
    "lesson": "L1",
    "id": "1.5",
-   "prompt": "From dbo.[Order Details], return the total units sold and the number of order lines.",
+   "prompt": "From dbo.[Order Details], return the total units sold and the number of order lines. Return: total_units, order_lines (one row).",
    "hint": "",
    "check": "",
    "note": "2,155 lines across 830 orders: this table is one row per order line, not per order.",
@@ -409,7 +409,7 @@
   {
    "lesson": "L2",
    "id": "2.1",
-   "prompt": "List every distinct country orders were shipped to, alphabetically.",
+   "prompt": "List every distinct country orders were shipped to (ShipCountry), alphabetically. Return: ShipCountry.",
    "hint": "",
    "check": "",
    "note": "",
@@ -424,7 +424,7 @@
   {
    "lesson": "L2",
    "id": "2.2",
-   "prompt": "For each ship country, show the number of orders and total freight. Sort by total freight, highest first.",
+   "prompt": "For each ship country, show the number of orders and the total freight. Return: ShipCountry, order_count, total_freight. Sort by total freight, highest first.",
    "hint": "",
    "check": "The order counts add up to 830.",
    "note": "",
@@ -439,7 +439,7 @@
   {
    "lesson": "L2",
    "id": "2.3",
-   "prompt": "For each employee (EmployeeID), show the number of orders they took. Who took the most?",
+   "prompt": "For each employee (EmployeeID), count the orders they took. Return: EmployeeID, order_count. Sort so the busiest employee is first.",
    "hint": "",
    "check": "The order counts add up to 830.",
    "note": "",
@@ -454,18 +454,14 @@
   {
    "lesson": "L2",
    "id": "2.4",
-   "prompt": "For each CategoryID in dbo.Products, show the number of products and the average unit price. Then run SELECT * FROM dbo.Categories; to see what each ID means.",
+   "prompt": "For each CategoryID in dbo.Products, show the number of products and the average unit price. Return: CategoryID, product_count, avg_unit_price. (To see what each ID means, take a look at dbo.Categories afterwards.)",
    "hint": "",
    "check": "",
    "note": "",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    CategoryID,\n    COUNT(*)       AS product_count,\n    AVG(UnitPrice) AS avg_unit_price\nFROM dbo.Products\nGROUP BY CategoryID\nORDER BY CategoryID;"
-    },
-    {
-     "label": "Category lookup",
-     "tsql": "SELECT CategoryID, CategoryName\nFROM dbo.Categories;"
+     "tsql": "SELECT CategoryID,\n       COUNT(*)       AS product_count,\n       AVG(UnitPrice) AS avg_unit_price\nFROM dbo.Products\nGROUP BY CategoryID\nORDER BY CategoryID;"
     }
    ],
    "short": "Products per category"
@@ -473,7 +469,7 @@
   {
    "lesson": "L2",
    "id": "2.5",
-   "prompt": "For each shipper (ShipVia), show the number of orders and average freight.",
+   "prompt": "For each shipper (ShipVia), show the number of orders and the average freight. Return: ShipVia, order_count, avg_freight. Rounding to 2 decimals is fine.",
    "hint": "",
    "check": "The order counts add up to 830.",
    "note": "",
@@ -488,7 +484,7 @@
   {
    "lesson": "L3",
    "id": "3.1",
-   "prompt": "For each combination of ship country and shipper, show the order count and total freight. Sort by country A–Z, then total freight highest first.",
+   "prompt": "For each combination of ship country and shipper (ShipVia), show the order count and total freight. Return: ShipCountry, ShipVia, order_count, total_freight. Sort by country A-Z, then total freight highest first.",
    "hint": "",
    "check": "",
    "note": "",
@@ -503,7 +499,7 @@
   {
    "lesson": "L3",
    "id": "3.2",
-   "prompt": "For each order year and employee, show the number of orders.",
+   "prompt": "For each order year and employee, show the number of orders. Return: order_year, EmployeeID, order_count.",
    "hint": "YEAR(OrderDate) must appear in both SELECT and GROUP BY.",
    "check": "",
    "note": "The alias order_year can't be used in GROUP BY, which runs before SELECT, so the expression is repeated.",
@@ -518,10 +514,10 @@
   {
    "lesson": "L3",
    "id": "3.3",
-   "prompt": "For each ship city, show the average freight and the order count. Sort by average freight, highest first. Are the top averages based on many orders or just one or two?",
+   "prompt": "For each ship city, show the number of orders and the average freight. Return: ShipCity, order_count, avg_freight. Sort by average freight, highest first, and check how many orders sit behind the top averages. Rounding to 2 decimals is fine.",
    "hint": "",
    "check": "",
-   "note": "Several top averages rest on a handful of orders. That's why the count belongs next to every average.",
+   "note": "The top three cities (Boise, Graz, Cunewalde) each have around 30 orders, so those averages are solid. Further down, Lille's average rests on only 5 orders. That's why the count belongs next to every average.",
    "queries": [
     {
      "label": "",
@@ -533,7 +529,7 @@
   {
    "lesson": "L3",
    "id": "3.4",
-   "prompt": "Look at your 3.1 results for Germany and Ireland. Does every country use all three shippers? Write a query that lists any country using fewer than 3 distinct shippers. For any missing combination, which reason (data loss, no instances, impossible combination) is most likely?",
+   "prompt": "Does every ship country use all three shippers (ShipVia)? Write a query that lists any country that used fewer than 3 distinct shippers. Return: ShipCountry, shippers_used. (An empty result can be the right answer.)",
    "hint": "COUNT(DISTINCT ShipVia) per country, then HAVING ... < 3.",
    "check": "The query returns no rows: every country used all three shippers, so there's nothing missing to explain.",
    "note": "Trick question: the check returns no rows, so every country used all three shippers. If a pair were missing, the likeliest reason would be \"no instances occurred\". The check uses HAVING from lesson 10; an empty result can be a correct answer.",
@@ -548,7 +544,7 @@
   {
    "lesson": "L4",
    "id": "4.1",
-   "prompt": "From dbo.[Order Details], show each line's OrderID, ProductID and gross amount (UnitPrice × Quantity).",
+   "prompt": "From dbo.[Order Details], show each line's gross amount (UnitPrice x Quantity). Return: OrderID, ProductID, gross_amount.",
    "hint": "",
    "check": "Still 2,155 rows.",
    "note": "",
@@ -563,7 +559,7 @@
   {
    "lesson": "L4",
    "id": "4.2",
-   "prompt": "Building on 4.1 (OrderID, ProductID, gross amount), add two more columns: the discount amount and the net amount after discount.",
+   "prompt": "Building on 4.1, add two more columns: the discount amount (UnitPrice x Quantity x Discount) and the net amount after discount (gross minus discount). Return: OrderID, ProductID, gross_amount, discount_amount, net_amount. Rounding to 2 decimals is fine.",
    "hint": "",
    "check": "gross − discount = net on any row you pick.",
    "note": "Discount is a real (floating-point) type, so SQL Server shows long decimals. Wrap in CAST(... AS DECIMAL(12,2)) for clean currency.",
@@ -578,7 +574,7 @@
   {
    "lesson": "L4",
    "id": "4.3",
-   "prompt": "From dbo.Products, show each product's inventory value (UnitPrice × UnitsInStock).",
+   "prompt": "From dbo.Products, show each product's inventory value (UnitPrice x UnitsInStock). Return: ProductID, ProductName, inventory_value.",
    "hint": "",
    "check": "",
    "note": "",
@@ -593,8 +589,8 @@
   {
    "lesson": "L4",
    "id": "4.4",
-   "prompt": "From dbo.Products, calculate the ratio of UnitsOnOrder to UnitsInStock.",
-   "hint": "Some products have 0 in stock (divide by zero), and both columns are whole numbers (decimals dropped).",
+   "prompt": "From dbo.Products, calculate the ratio of UnitsOnOrder to UnitsInStock as a decimal (for example 40 / 17 = 2.35, not 2). Products with nothing in stock should show NULL, not an error. Return: ProductID, ProductName, UnitsOnOrder, UnitsInStock, on_order_to_stock. Rounding to 2 decimals is fine.",
+   "hint": "Some products have 0 in stock (divide by zero), and both columns are whole numbers, so SQL drops the decimals. Multiplying one side by 1.0 keeps them.",
    "check": "",
    "note": "* 1.0 keeps decimals; NULLIF returns NULL instead of an error for out-of-stock products.",
    "queries": [
@@ -608,7 +604,7 @@
   {
    "lesson": "L4",
    "id": "4.5",
-   "prompt": "From dbo.Orders, calculate the days between OrderDate and ShippedDate for each order. What happens for unshipped orders?",
+   "prompt": "From dbo.Orders, calculate the days between OrderDate and ShippedDate for each order. Return: OrderID, OrderDate, ShippedDate, days_to_ship. Unshipped orders should give NULL. (Why does that happen?)",
    "hint": "DATEDIFF(day, start_date, end_date).",
    "check": "",
    "note": "Unshipped orders return NULL: any calculation involving NULL is NULL.",
@@ -623,14 +619,14 @@
   {
    "lesson": "L5",
    "id": "5.1",
-   "prompt": "Using a CTE: in step 1, calculate each order line's gross and net amounts. In step 2, calculate the savings (gross − net) and savings as a percentage of gross, rounded to 2 decimals.",
+   "prompt": "Using a CTE: in step 1, calculate each order line's gross amount (UnitPrice x Quantity) and net amount (after Discount). In step 2, add the savings (gross minus net) and the savings as a percent of gross, rounded to 2 decimals. Return: OrderID, ProductID, gross_amount, net_amount, savings, savings_pct.",
    "hint": "",
    "check": "",
    "note": "",
    "queries": [
     {
      "label": "",
-     "tsql": "WITH line_amounts AS (\n    SELECT\n        OrderID,\n        ProductID,\n        UnitPrice * Quantity                  AS gross_amount,\n        UnitPrice * Quantity * (1 - Discount) AS net_amount\n    FROM dbo.[Order Details]\n)\nSELECT\n    *,\n    gross_amount - net_amount AS savings,\n    ROUND(100.0 * (gross_amount - net_amount) / NULLIF(gross_amount, 0), 2) AS savings_pct\nFROM line_amounts;"
+     "tsql": "WITH line_amounts AS (\n    SELECT OrderID, ProductID,\n           UnitPrice * Quantity                  AS gross_amount,\n           UnitPrice * Quantity * (1 - Discount) AS net_amount\n    FROM dbo.[Order Details]\n)\nSELECT OrderID, ProductID, gross_amount, net_amount,\n       gross_amount - net_amount AS savings,\n       ROUND(100.0 * (gross_amount - net_amount) / NULLIF(gross_amount, 0), 2) AS savings_pct\nFROM line_amounts;"
     }
    ],
    "short": "Savings with a CTE"
@@ -638,7 +634,7 @@
   {
    "lesson": "L5",
    "id": "5.2",
-   "prompt": "Using a scalar subquery, show each order's freight and how far it is above or below the average freight across all orders.",
+   "prompt": "Using a scalar subquery, show each order's freight and how far it is above or below the average freight across all orders (freight minus average). Return: OrderID, Freight, freight_vs_avg. Rounding to 2 decimals is fine.",
    "hint": "",
    "check": "",
    "note": "",
@@ -653,7 +649,7 @@
   {
    "lesson": "L5",
    "id": "5.3",
-   "prompt": "Show each product's share of total inventory value, as a percentage rounded to 2 decimals.",
+   "prompt": "Show each product's share of total inventory value (UnitPrice x UnitsInStock), as a percentage rounded to 2 decimals. Return: ProductID, ProductName, inventory_value, pct_of_inventory.",
    "hint": "",
    "check": "",
    "note": "",
@@ -668,7 +664,7 @@
   {
    "lesson": "L5",
    "id": "5.4",
-   "prompt": "For each ship country, show total freight and that country's share of all freight, as a percentage.",
+   "prompt": "For each ship country, show total freight and that country's share of all freight as a percentage, rounded to 2 decimals. Return: ShipCountry, total_freight, pct_of_freight.",
    "hint": "",
    "check": "",
    "note": "SUM(SUM(Freight)) OVER () is an equivalent denominator, using a window function instead of a subquery.",
@@ -683,7 +679,7 @@
   {
    "lesson": "L5",
    "id": "5.5",
-   "prompt": "Verify 5.3: write a query that adds up all the product shares.",
+   "prompt": "Verify 5.3: add up all the product shares from 5.3 (use the unrounded shares). Return: one number, total_pct.",
    "hint": "",
    "check": "It should equal 100, or within a rounding hair of it.",
    "note": "In SQL Server you may see 99.99-something, because the money type keeps 4 decimals at each step.",
@@ -698,7 +694,7 @@
   {
    "lesson": "L6",
    "id": "6.1",
-   "prompt": "List all orders shipped to Germany.",
+   "prompt": "List all orders shipped to Germany (ShipCountry = 'Germany'). Return: OrderID, CustomerID, OrderDate, ShipCity, Freight.",
    "hint": "",
    "check": "",
    "note": "",
@@ -713,7 +709,7 @@
   {
    "lesson": "L6",
    "id": "6.2",
-   "prompt": "List products with a unit price over $50, most expensive first.",
+   "prompt": "List products with a unit price over $50, most expensive first. Return: ProductName, UnitPrice.",
    "hint": "",
    "check": "",
    "note": "",
@@ -728,18 +724,14 @@
   {
    "lesson": "L6",
    "id": "6.3",
-   "prompt": "Find customers whose company name contains \"Market\". Then find customers whose name starts with \"A\".",
-   "hint": "",
+   "prompt": "Find customers whose company name contains \"Market\" or starts with \"A\". Return: CustomerID, CompanyName.",
+   "hint": "LIKE with % as a wildcard: '%Market%' means contains, 'A%' means starts with.",
    "check": "",
    "note": "",
    "queries": [
     {
-     "label": "Contains \"Market\"",
-     "tsql": "SELECT CustomerID, CompanyName\nFROM dbo.Customers\nWHERE CompanyName LIKE '%Market%';"
-    },
-    {
-     "label": "Starts with \"A\"",
-     "tsql": "SELECT CustomerID, CompanyName\nFROM dbo.Customers\nWHERE CompanyName LIKE 'A%';"
+     "label": "",
+     "tsql": "SELECT CustomerID, CompanyName\nFROM dbo.Customers\nWHERE CompanyName LIKE '%Market%'\n   OR CompanyName LIKE 'A%';"
     }
    ],
    "short": "LIKE name search"
@@ -747,7 +739,7 @@
   {
    "lesson": "L6",
    "id": "6.4",
-   "prompt": "List orders that haven't shipped yet.",
+   "prompt": "List orders that haven't shipped yet (no ShippedDate). Return: OrderID, OrderDate, RequiredDate.",
    "hint": "What does a missing ShippedDate look like?",
    "check": "",
    "note": "",
@@ -762,7 +754,7 @@
   {
    "lesson": "L6",
    "id": "6.5",
-   "prompt": "How many customers have a Region, and how many don't?",
+   "prompt": "How many customers have a Region, and how many don't? Return: with_region, without_region (one row).",
    "hint": "",
    "check": "The two counts add up to 91.",
    "note": "= NULL never matches anything; use IS NULL / IS NOT NULL.",
@@ -777,7 +769,7 @@
   {
    "lesson": "L7",
    "id": "7.1",
-   "prompt": "List orders shipped to the USA with freight over $100.",
+   "prompt": "List orders shipped to the USA (ShipCountry = 'USA') with freight over $100. Return: OrderID, ShipCountry, Freight.",
    "hint": "",
    "check": "",
    "note": "",
@@ -792,7 +784,7 @@
   {
    "lesson": "L7",
    "id": "7.2",
-   "prompt": "List orders shipped to France or Germany using OR. Then rewrite it using IN.",
+   "prompt": "Count the orders shipped to France or Germany. Write it with OR, then rewrite it with IN. Return: order_count (one number).",
    "hint": "",
    "check": "Both versions return the same count.",
    "note": "",
@@ -811,18 +803,14 @@
   {
    "lesson": "L7",
    "id": "7.3",
-   "prompt": "The AND/OR precedence trap. On dbo.Orders, count the rows (COUNT(*)) for each of these two filters:\nA) WHERE ShipCountry = 'USA' OR ShipCountry = 'Canada' AND Freight > 100\nB) WHERE (ShipCountry = 'USA' OR ShipCountry = 'Canada') AND Freight > 100\nWhy are the counts different, and which one means \"USA or Canada orders with freight over $100\"?",
+   "prompt": "The AND/OR precedence trap. Count the orders shipped to the USA or Canada that have freight over $100. Return: order_count (one number). If your count looks too big, check how AND and OR group.",
    "hint": "SQL runs AND before OR, the way multiplication runs before addition. Read A as: USA  OR  (Canada AND Freight > 100).",
-   "check": "A gives 127 rows, B gives 45. B is the one you meant.",
-   "note": "AND runs before OR. Without parentheses the filter means \"every USA order, plus Canada orders over $100\".",
+   "check": "45 orders. If you got 127, the AND ran before the OR: the filter meant every USA order, plus Canada orders over $100.",
+   "note": "AND runs before OR. Without parentheses, ShipCountry = 'USA' OR ShipCountry = 'Canada' AND Freight > 100 means \"every USA order, plus Canada orders over $100\" (127 rows). With parentheses around the OR you get the 45 you meant.",
    "queries": [
     {
-     "label": "Without parentheses",
-     "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders\nWHERE ShipCountry = 'USA' OR ShipCountry = 'Canada' AND Freight > 100;"
-    },
-    {
-     "label": "With parentheses",
-     "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders\nWHERE (ShipCountry = 'USA' OR ShipCountry = 'Canada') AND Freight > 100;"
+     "label": "",
+     "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders\nWHERE (ShipCountry = 'USA' OR ShipCountry = 'Canada')\n  AND Freight > 100;"
     }
    ],
    "short": "AND/OR precedence trap"
@@ -830,7 +818,7 @@
   {
    "lesson": "L7",
    "id": "7.4",
-   "prompt": "List products in categories 1 or 2 that are still active (not discontinued) and have fewer than 20 units in stock.",
+   "prompt": "List products in categories 1 or 2 that are still active (Discontinued = 0) and have fewer than 20 units in stock. Return: ProductName, CategoryID, UnitsInStock.",
    "hint": "",
    "check": "",
    "note": "",
@@ -845,7 +833,7 @@
   {
    "lesson": "L7",
    "id": "7.5",
-   "prompt": "List all orders placed in 1997, using a date range rather than YEAR().",
+   "prompt": "List all orders placed in 1997, using a date range rather than YEAR(). Dates look like '1997-01-01'. Return: OrderID, OrderDate.",
    "hint": "",
    "check": "",
    "note": "",
@@ -860,10 +848,10 @@
   {
    "lesson": "L8",
    "id": "8.1",
-   "prompt": "Show the 10 orders with the highest freight. Then try TOP 10 WITH TIES.",
+   "prompt": "Show the 10 orders with the highest freight. Return: OrderID, ShipCountry, Freight.",
    "hint": "",
    "check": "",
-   "note": "WITH TIES adds any extra rows tied with the 10th. In this data the 10th value has no tie, so both versions return 10 rows.",
+   "note": "In SQL Server you can add WITH TIES to TOP to include extra rows tied with the 10th. In this data the 10th value has no tie, so the result would be the same 10 rows.",
    "queries": [
     {
      "label": "",
@@ -875,7 +863,7 @@
   {
    "lesson": "L8",
    "id": "8.2",
-   "prompt": "Show the 5 cheapest products.",
+   "prompt": "Show the 5 cheapest products. Return: ProductName, UnitPrice.",
    "hint": "",
    "check": "",
    "note": "",
@@ -890,14 +878,14 @@
   {
    "lesson": "L8",
    "id": "8.3",
-   "prompt": "Using a CTE, build three 1/0 condition columns on orders: is_late (shipped after the required date), is_heavy (freight over $100) and is_usa. Then keep orders that are late and either heavy or to the USA.",
+   "prompt": "Using a CTE: in step 1, build three 1/0 flag columns on orders: is_late (shipped after the required date), is_heavy (freight over $100) and is_usa (ShipCountry = 'USA'). Step 2: keep orders that are late and either heavy or to the USA. Return everything from step 1: OrderID, ShipCountry, Freight, RequiredDate, ShippedDate, is_late, is_heavy, is_usa.",
    "hint": "",
    "check": "Run step 1 alone first and spot-check a few rows by hand.",
    "note": "Unshipped orders get is_late = 0, because comparing NULL to a date is never true.",
    "queries": [
     {
      "label": "",
-     "tsql": "WITH order_flags AS (\n    SELECT\n        OrderID,\n        ShipCountry,\n        Freight,\n        RequiredDate,\n        ShippedDate,\n        CASE WHEN ShippedDate > RequiredDate THEN 1 ELSE 0 END AS is_late,\n        CASE WHEN Freight > 100            THEN 1 ELSE 0 END AS is_heavy,\n        CASE WHEN ShipCountry = 'USA'      THEN 1 ELSE 0 END AS is_usa\n    FROM dbo.Orders\n)\nSELECT *\nFROM order_flags\nWHERE is_late = 1\n  AND (is_heavy = 1 OR is_usa = 1);"
+     "tsql": "WITH order_flags AS (\n    SELECT OrderID, ShipCountry, Freight, RequiredDate, ShippedDate,\n           CASE WHEN ShippedDate > RequiredDate THEN 1 ELSE 0 END AS is_late,\n           CASE WHEN Freight > 100              THEN 1 ELSE 0 END AS is_heavy,\n           CASE WHEN ShipCountry = 'USA'        THEN 1 ELSE 0 END AS is_usa\n    FROM dbo.Orders\n)\nSELECT OrderID, ShipCountry, Freight, RequiredDate, ShippedDate, is_late, is_heavy, is_usa\nFROM order_flags\nWHERE is_late = 1 AND (is_heavy = 1 OR is_usa = 1);"
     }
    ],
    "short": "1/0 flag columns"
@@ -905,18 +893,14 @@
   {
    "lesson": "L8",
    "id": "8.4",
-   "prompt": "Using NOT, list orders that are not (shipped to the USA or freight over $100).",
+   "prompt": "Using NOT, count the orders that are not (shipped to the USA or with freight over $100). Return: not_usa_and_not_heavy (one number).",
    "hint": "",
-   "check": "The two counts add up to 830.",
+   "check": "561 orders. Without the NOT (USA or heavy) you'd get 269, and 561 + 269 = 830.",
    "note": "They add to 830 only because neither column has NULLs. A NULL row fails both a condition and its NOT.",
    "queries": [
     {
-     "label": "With NOT (counted)",
+     "label": "",
      "tsql": "SELECT COUNT(*) AS not_usa_and_not_heavy\nFROM dbo.Orders\nWHERE NOT (ShipCountry = 'USA' OR Freight > 100);"
-    },
-    {
-     "label": "Without NOT (counted)",
-     "tsql": "SELECT COUNT(*) AS usa_or_heavy\nFROM dbo.Orders\nWHERE ShipCountry = 'USA' OR Freight > 100;"
     }
    ],
    "short": "Filtering with NOT"
@@ -924,17 +908,22 @@
   {
    "lesson": "L8",
    "id": "8.5",
-   "prompt": "Pick three rows from your 8.3 result and verify each against the conditions by hand. Then pick one excluded order and confirm why.",
+   "prompt": "Using the is_late idea from 8.3, return every late order (shipped after its required date) with OrderID, ShipCountry, RequiredDate, ShippedDate and days_late (how many days after the required date it shipped). Sort by days_late descending, then OrderID.",
    "hint": "",
-   "check": "",
-   "note": "No single answer: this is a verification habit. Compare ShippedDate with RequiredDate, then Freight and ShipCountry.",
-   "queries": [],
-   "short": "Verify flags by hand"
+   "check": "37 late orders; the worst was 23 days late (order 10777).",
+   "note": "Unshipped orders have no ShippedDate, so they never count as late. Spot-check two rows by hand: ShippedDate minus RequiredDate should match days_late.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID, ShipCountry, RequiredDate, ShippedDate,\n       DATEDIFF(day, RequiredDate, ShippedDate) AS days_late\nFROM dbo.Orders\nWHERE ShippedDate > RequiredDate\nORDER BY days_late DESC, OrderID;"
+    }
+   ],
+   "short": "Late orders by days late"
   },
   {
    "lesson": "L9",
    "id": "9.1",
-   "prompt": "Add a freight band to each order: \"High\" for $100 or more, \"Medium\" for $25 or more, otherwise \"Low\".",
+   "prompt": "Add a freight band to each order: \"High\" for $100 or more, \"Medium\" for $25 or more, otherwise \"Low\". Return: OrderID, Freight, freight_band.",
    "hint": "",
    "check": "",
    "note": "",
@@ -949,7 +938,7 @@
   {
    "lesson": "L9",
    "id": "9.2",
-   "prompt": "Rewrite 9.1 with the conditions in the wrong order (the $25 check first). Do any orders still show \"High\"? Why not?",
+   "prompt": "Take your 9.1 CASE and put the $25 check first (so the conditions are in the wrong order). Count orders per band. Return: freight_band, order_count. Does any order still land in \"High\"? Why not?",
    "hint": "",
    "check": "",
    "note": "Every order of $100+ also passes \"$25 or more\" and stops there, so nothing reaches the \"High\" check.",
@@ -964,7 +953,7 @@
   {
    "lesson": "L9",
    "id": "9.3",
-   "prompt": "Add a stock status to each product: \"Out of stock\" when units in stock is 0, \"Reorder\" when at or below the reorder level, otherwise \"OK\".",
+   "prompt": "Add a stock status to each product: \"Out of stock\" when UnitsInStock is 0, \"Reorder\" when at or below ReorderLevel, otherwise \"OK\". Return: ProductName, UnitsInStock, ReorderLevel, stock_status.",
    "hint": "",
    "check": "",
    "note": "",
@@ -979,7 +968,7 @@
   {
    "lesson": "L9",
    "id": "9.4",
-   "prompt": "Add a shipping status to each order: \"Not shipped\" when there's no ship date, \"Late\" when shipped after the required date, otherwise \"On time\".",
+   "prompt": "Add a shipping status to each order: \"Not shipped\" when there's no ShippedDate, \"Late\" when shipped after the RequiredDate, otherwise \"On time\". Return: OrderID, RequiredDate, ShippedDate, ship_status.",
    "hint": "",
    "check": "",
    "note": "",
@@ -994,7 +983,7 @@
   {
    "lesson": "L9",
    "id": "9.5",
-   "prompt": "Chain two CTEs: step 1 adds the freight band from 9.1; step 2 counts orders per band. Then add each band's share of all orders.",
+   "prompt": "Chain two CTEs: step 1 adds the freight band from 9.1; step 2 counts orders per band. Then add each band's share of all orders as a percent, rounded to 2 decimals. Return: freight_band, order_count, pct_of_orders.",
    "hint": "",
    "check": "The counts add up to 830, and the shares to 100%.",
    "note": "",
@@ -1009,7 +998,7 @@
   {
    "lesson": "L10",
    "id": "10.1",
-   "prompt": "For orders placed in 1997 only, show total freight by ship country. (Filter before grouping.)",
+   "prompt": "For orders placed in 1997 only, show total freight by ship country. Filter before grouping. Return: ShipCountry, total_freight.",
    "hint": "",
    "check": "",
    "note": "",
@@ -1024,7 +1013,7 @@
   {
    "lesson": "L10",
    "id": "10.2",
-   "prompt": "Show countries that received more than 50 orders. (Filter after grouping.)",
+   "prompt": "Show the countries (ShipCountry) that received more than 50 orders. Filter after grouping. Return: ShipCountry, order_count.",
    "hint": "",
    "check": "",
    "note": "",
@@ -1039,7 +1028,7 @@
   {
    "lesson": "L10",
    "id": "10.3",
-   "prompt": "For 1997 orders only, show each ship country's total freight, keeping only countries whose total is over $1,000. (Uses WHERE and HAVING together.)",
+   "prompt": "For 1997 orders only, show each ship country's total freight, keeping only countries whose total is over $1,000 (WHERE and HAVING together). Return: ShipCountry, total_freight.",
    "hint": "",
    "check": "",
    "note": "",
@@ -1054,7 +1043,7 @@
   {
    "lesson": "L10",
    "id": "10.4",
-   "prompt": "For each ship country, in one row: total orders, late orders, unshipped orders, and the late percentage.",
+   "prompt": "For each ship country, in one row: total orders, late orders (ShippedDate after RequiredDate), unshipped orders (no ShippedDate), and the late percentage of ALL the country's orders, rounded to 2 decimals. Return: ShipCountry, total_orders, late_orders, unshipped_orders, late_pct.",
    "hint": "COUNT(CASE WHEN ... THEN 1 END)",
    "check": "",
    "note": "This divides by all orders. Dividing by COUNT(ShippedDate) (shipped only) is also defensible: choose deliberately and label it.",
@@ -1069,14 +1058,14 @@
   {
    "lesson": "L10",
    "id": "10.5",
-   "prompt": "For each employee, show two averages side by side: the average freight of their USA orders using CASE with no ELSE, and the same CASE with ELSE 0. Why is the ELSE 0 version lower?",
+   "prompt": "For each employee, show two averages side by side: the average freight of their USA orders using a CASE with no ELSE, and the same CASE with ELSE 0. Return: EmployeeID, avg_usa_freight, avg_with_else_0. Rounding to 2 decimals is fine. Why is the ELSE 0 version lower?",
    "hint": "Without ELSE, non-USA rows become NULL and AVG skips them. With ELSE 0, they count as zeros and pull the average down.",
    "check": "",
    "note": "With ELSE 0, every non-USA order is averaged in as $0. Without ELSE, those rows are NULL and ignored.",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    EmployeeID,\n    AVG(CASE WHEN ShipCountry = 'USA' THEN Freight END)        AS avg_usa_freight,\n    AVG(CASE WHEN ShipCountry = 'USA' THEN Freight ELSE 0 END) AS avg_diluted\nFROM dbo.Orders\nGROUP BY EmployeeID\nORDER BY EmployeeID;"
+     "tsql": "SELECT EmployeeID,\n       AVG(CASE WHEN ShipCountry = 'USA' THEN Freight END)        AS avg_usa_freight,\n       AVG(CASE WHEN ShipCountry = 'USA' THEN Freight ELSE 0 END) AS avg_with_else_0\nFROM dbo.Orders\nGROUP BY EmployeeID\nORDER BY EmployeeID;"
     }
    ],
    "short": "AVG with/without ELSE"
@@ -1084,7 +1073,7 @@
   {
    "lesson": "L10",
    "id": "10.6",
-   "prompt": "From dbo.Customers, return COUNT(*), COUNT(Region) and COUNT(Fax). How many customers are missing each?",
+   "prompt": "From dbo.Customers, count the customers, those with a Region and those with a Fax, and also how many are missing each. Return: customers, with_region, missing_region, with_fax, missing_fax (one row).",
    "hint": "",
    "check": "",
    "note": "",
@@ -1099,7 +1088,7 @@
   {
    "lesson": "CH",
    "id": "C1",
-   "prompt": "Order size buckets (dbo.[Order Details]). Calculate each order's net value (one row per order). Band orders into \"Large\" ($2,000+), \"Medium\" ($500+) and \"Small\". For each band, show the number of orders, total value, and share of total value.",
+   "prompt": "Order size buckets. Step 1: net value per order from dbo.[Order Details] (UnitPrice x Quantity x (1 - Discount), summed so there is one row per order). Step 2: band each order: \"Large\" for $2,000 or more, \"Medium\" for $500 or more, otherwise \"Small\". Step 3: for each band show the number of orders, the total value and its share of all value as a percent. Round the share to 2 decimals. Return: size_band, order_count, total_value, pct_of_value.",
    "hint": "",
    "check": "Order counts add up to 830, and the shares to 100%.",
    "note": "Aggregate to one row per order first, then band. Banding the lines would band lines, not orders: the grain question.",
@@ -1114,14 +1103,14 @@
   {
    "lesson": "CH",
    "id": "C2",
-   "prompt": "Category inventory review (dbo.Products). For each category: number of products, number discontinued, total inventory value, and share of total inventory value. Keep only categories with more than 5 products.",
-   "hint": "Should the share be calculated before or after the \"more than 5\" filter?",
+   "prompt": "Category inventory review (dbo.Products). For each category: number of products, number discontinued, total inventory value (UnitPrice x UnitsInStock), and its share of the whole inventory (all categories) as a percent, rounded to 2 decimals. Then keep only categories with more than 5 products; the share stays a share of everything. Return: CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory.",
+   "hint": "Work out the share before you filter on product count, then filter.",
    "check": "",
    "note": "The share is calculated before the filter, so it stays a share of the whole inventory. Discontinued is a bit type, which SQL Server can't SUM directly, so the CASE converts it.",
    "queries": [
     {
      "label": "",
-     "tsql": "WITH category_stats AS (\n    SELECT\n        CategoryID,\n        COUNT(*)                                          AS product_count,\n        SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued_count,\n        SUM(UnitPrice * UnitsInStock)                     AS inventory_value,\n        100.0 * SUM(UnitPrice * UnitsInStock)\n            / SUM(SUM(UnitPrice * UnitsInStock)) OVER ()  AS pct_of_inventory\n    FROM dbo.Products\n    GROUP BY CategoryID\n)\nSELECT *\nFROM category_stats\nWHERE product_count > 5\nORDER BY inventory_value DESC;"
+     "tsql": "WITH category_stats AS (\n    SELECT CategoryID,\n           COUNT(*)                                          AS product_count,\n           SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued_count,\n           SUM(UnitPrice * UnitsInStock)                     AS inventory_value,\n           ROUND(100.0 * SUM(UnitPrice * UnitsInStock) / SUM(SUM(UnitPrice * UnitsInStock)) OVER (), 2) AS pct_of_inventory\n    FROM dbo.Products\n    GROUP BY CategoryID\n)\nSELECT CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory\nFROM category_stats\nWHERE product_count > 5\nORDER BY inventory_value DESC;"
     }
    ],
    "short": "Category inventory review"
@@ -1129,21 +1118,21 @@
   {
    "lesson": "CH",
    "id": "C3",
-   "prompt": "Employee scorecard (dbo.Orders). For each employee: total orders, late-shipment percentage, average days to ship (shipped orders only), and total freight. Sort by late percentage, worst first.",
-   "hint": "Unshipped orders: should they count as late?",
+   "prompt": "Employee scorecard (dbo.Orders). For each employee: total orders (all of them), late percentage, average days from OrderDate to ShippedDate (shipped orders only, with decimals), and total freight. Late = ShippedDate after RequiredDate, as a percent of that employee's shipped orders (unshipped orders aren't late yet). Round both percentages and averages to 2 decimals. Return: EmployeeID, total_orders, late_pct_of_shipped, avg_days_to_ship, total_freight.",
+   "hint": "DATEDIFF returns whole numbers; multiply by 1.0 before AVG if you want decimals.",
    "check": "",
    "note": "Unshipped orders aren't late yet, so the late percentage uses shipped orders as the denominator. DATEDIFF returns whole numbers, so * 1.0 stops AVG from rounding down.",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    EmployeeID,\n    COUNT(*) AS total_orders,\n    ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END)\n          / NULLIF(COUNT(ShippedDate), 0), 2)        AS late_pct_of_shipped,\n    AVG(DATEDIFF(day, OrderDate, ShippedDate) * 1.0) AS avg_days_to_ship,\n    SUM(Freight)                                     AS total_freight\nFROM dbo.Orders\nGROUP BY EmployeeID\nORDER BY late_pct_of_shipped DESC;"
+     "tsql": "SELECT EmployeeID,\n       COUNT(*) AS total_orders,\n       ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END)\n             / NULLIF(COUNT(ShippedDate), 0), 2)        AS late_pct_of_shipped,\n       ROUND(AVG(DATEDIFF(day, OrderDate, ShippedDate) * 1.0), 2) AS avg_days_to_ship,\n       SUM(Freight)                                     AS total_freight\nFROM dbo.Orders\nGROUP BY EmployeeID\nORDER BY late_pct_of_shipped DESC;"
     }
    ],
    "short": "Employee scorecard"
   },
   {
    "id": "J1",
-   "prompt": "Count orders by the customer's country (Customers.Country, not ShipCountry), highest first.",
+   "prompt": "Count orders by the customer's country (Customers.Country, not ShipCountry). Return: Country, OrderCount. Sort highest first.",
    "hint": "Orders + Customers on CustomerID. Group by the customer table's Country.",
    "check": "Germany and USA tie at 122; counts add to 830.",
    "note": "",
@@ -1158,8 +1147,8 @@
   },
   {
    "id": "J2",
-   "prompt": "Top 5 products by total units sold, showing the product name.",
-   "hint": "Units sold is SUM(Quantity), not price times quantity.",
+   "prompt": "Top 5 products by total units sold, showing the product name. Units sold is SUM(Quantity). Return: ProductName, TotalUnitsSold.",
+   "hint": "Order Details has ProductID; Products has the name. Match them, then group by product.",
    "check": "#1 is Camembert Pierrot with 1,577 units.",
    "note": "Both tables have UnitPrice: od.UnitPrice is the price charged on the order; p.UnitPrice is the current list price.",
    "queries": [
@@ -1173,7 +1162,7 @@
   },
   {
    "id": "J3",
-   "prompt": "Net sales by category name, highest first. (Two joins.)",
+   "prompt": "Net sales by category name, highest first. Net sales = UnitPrice x Quantity x (1 - Discount), rounded to 2 decimals. Return: CategoryName, NetSales. (Two joins.)",
    "hint": "Order Details has no CategoryID: go through Products to reach Categories.",
    "check": "Beverages leads at about $267,868; all categories add to about $1,265,793.",
    "note": "",
@@ -1188,7 +1177,7 @@
   },
   {
    "id": "J4",
-   "prompt": "List customers who have never placed an order.",
+   "prompt": "List customers who have never placed an order. Return: CustomerID, CompanyName.",
    "hint": "Put Customers in FROM, LEFT JOIN Orders, then keep rows where the Orders key IS NULL.",
    "check": "2 customers: PARIS and FISSA.",
    "note": "",
@@ -1203,7 +1192,7 @@
   },
   {
    "id": "J5",
-   "prompt": "For each shipper's company name: order count and average freight, rounded to 2 decimals.",
+   "prompt": "For each shipper's company name: the order count and the average freight, rounded to 2 decimals. Return: CompanyName, OrderCount, AvgFreight.",
    "hint": "The key columns have different names: o.ShipVia = s.ShipperID.",
    "check": "United Package has the most orders (326), average freight $86.64.",
    "note": "",
@@ -1218,7 +1207,7 @@
   },
   {
    "id": "J6",
-   "prompt": "Average order value by ship country, top 3. Step 1: net value per order (keep ShipCountry). Step 2: average by country.",
+   "prompt": "Average order value by ship country, top 3. Step 1: net value per order (UnitPrice x Quantity x (1 - Discount), summed per order, keeping ShipCountry). Step 2: average by country, rounded to 2 decimals, with the number of orders. Return: ShipCountry, OrderCount, AvgOrderValue. Keep the 3 countries with the highest average.",
    "hint": "Group by OrderID and ShipCountry in the CTE so each order keeps its country.",
    "check": "Austria first, about $3,200 across 40 orders.",
    "note": "",
@@ -1233,7 +1222,7 @@
   },
   {
    "id": "J7",
-   "prompt": "Categories whose average product price is over $30, with product count.",
+   "prompt": "Categories whose average product price is over $30, with the product count. Round the average to 2 decimals. Return: CategoryID, CategoryName, ProductCount, AvgUnitPrice.",
    "hint": "A filter on an average goes in HAVING.",
    "check": "3 categories; Meat/Poultry highest at about $54.01.",
    "note": "",
@@ -1248,7 +1237,7 @@
   },
   {
    "id": "J8",
-   "prompt": "For each category: the percentage of order lines that had any discount. (Two joins + CASE.)",
+   "prompt": "For each category: the percentage of order lines that had any discount (Discount above 0), rounded to 2 decimals. Return: CategoryID, CategoryName, PctLinesDiscounted. (Two joins + CASE.)",
    "hint": "A 1/0 flag for Discount > 0, then SUM(flag) * 100.0 / COUNT(*).",
    "check": "Meat/Poultry about 43.9%; Grains/Cereals about 32.1%.",
    "note": "",
@@ -1263,7 +1252,7 @@
   },
   {
    "id": "J9",
-   "prompt": "For each customer country: order count and late-shipment %, using shipped orders as the denominator.",
+   "prompt": "For each customer country: the order count (all orders) and the late-shipment percentage, rounded to 2 decimals. Late = ShippedDate after RequiredDate; use shipped orders only as the denominator. Return: Country, OrderCount, LateShipmentPct.",
    "hint": "Unshipped orders get 0 in both flags, so late + on time = shipped orders. Wrap the denominator in NULLIF.",
    "check": "Ireland worst at about 15.79%.",
    "note": "",
@@ -1278,18 +1267,14 @@
   },
   {
    "id": "J10",
-   "prompt": "The fan-out trap: join Orders to Order Details and SUM(o.Freight). Compare with SUM(Freight) from Orders alone. Which is right?",
+   "prompt": "The fan-out trap. In one query, return two numbers: FreightAfterJoin, the SUM(o.Freight) after joining Orders to Order Details (LEFT JOIN), and FreightCorrect, the SUM(Freight) from Orders alone. Return: FreightAfterJoin, FreightCorrect (one row). Which is right?",
    "hint": "",
    "check": "About $207,306 after the join vs $64,942.69 correct.",
    "note": "Each order appears once per order line after the join, so its freight is repeated and summed several times. Freight belongs to the order: sum it at order grain.",
    "queries": [
     {
-     "label": "After the join (inflated)",
-     "tsql": "SELECT SUM(o.Freight) AS FreightAfterJoin\nFROM dbo.Orders AS o\nLEFT JOIN dbo.[Order Details] AS od\n    ON o.OrderID = od.OrderID;"
-    },
-    {
-     "label": "Orders alone (correct)",
-     "tsql": "SELECT SUM(Freight) AS FreightCorrect\nFROM dbo.Orders;"
+     "label": "",
+     "tsql": "SELECT SUM(o.Freight)                       AS FreightAfterJoin,\n       (SELECT SUM(Freight) FROM dbo.Orders) AS FreightCorrect\nFROM dbo.Orders AS o\nLEFT JOIN dbo.[Order Details] AS od\n       ON o.OrderID = od.OrderID;"
     }
    ],
    "lesson": "J",
@@ -1297,7 +1282,7 @@
   },
   {
    "id": "D1",
-   "prompt": "Using a subquery with IN: list customers (ID and name) who placed at least one order shipped to Germany.",
+   "prompt": "Using a subquery with IN: list customers who placed at least one order shipped to Germany. Return: CustomerID, CompanyName.",
    "hint": "The subquery returns a list of CustomerIDs from Orders.",
    "check": "Each customer appears once, with no DISTINCT needed.",
    "note": "",
@@ -1312,7 +1297,7 @@
   },
   {
    "id": "D2",
-   "prompt": "Using a scalar subquery in WHERE: list orders (ID, customer, freight) with freight more than 3 times the average freight.",
+   "prompt": "Using a scalar subquery in WHERE: list orders with freight more than 3 times the average freight. Return: OrderID, CustomerID, Freight.",
    "hint": "The subquery returns one number: 3 × the average.",
    "check": "",
    "note": "",
@@ -1327,7 +1312,7 @@
   },
   {
    "id": "D3",
-   "prompt": "Using a subquery in FROM: average order value per order first, then show only countries whose average order value is above $2,000.",
+   "prompt": "Using a subquery in FROM: first work out each order's net value (UnitPrice x Quantity x (1 - Discount), summed per order, keeping ShipCountry), then show the countries whose average order value is above $2,000, rounded to 2 decimals. Return: ShipCountry, AvgOrderValue.",
    "hint": "The inner query is one row per order. The outer query groups by country.",
    "check": "",
    "note": "",
@@ -1342,7 +1327,7 @@
   },
   {
    "id": "D4",
-   "prompt": "Using a subquery in SELECT: for each ship country show average freight, the overall average freight, and the difference.",
+   "prompt": "Using a subquery in SELECT: for each ship country show the average freight, the overall average freight (all orders) and the difference. Round all three to 2 decimals. Return: ShipCountry, CountryAvg, OverallAvg, DiffFromOverall.",
    "hint": "The SELECT subquery shows the same overall average on every row.",
    "check": "",
    "note": "",
@@ -1357,7 +1342,7 @@
   },
   {
    "id": "D5",
-   "prompt": "Correlated subquery: list orders whose freight is above that customer's own average freight.",
+   "prompt": "Correlated subquery: list orders whose freight is above that customer's own average freight. Return: OrderID, CustomerID, Freight.",
    "hint": "Give the inner copy of Orders its own alias, and link it to the outer row on CustomerID.",
    "check": "",
    "note": "The subquery reruns for each outer row, using that row's customer. A window function (AVG(Freight) OVER (PARTITION BY CustomerID)) gives the same result.",
@@ -1372,7 +1357,7 @@
   },
   {
    "id": "D6",
-   "prompt": "Using EXISTS: list customers who have at least one order that shipped late.",
+   "prompt": "Using EXISTS: list customers who have at least one order that shipped late (ShippedDate after RequiredDate). Return: CustomerID, CompanyName.",
    "hint": "EXISTS is true if the correlated subquery returns any row.",
    "check": "",
    "note": "",

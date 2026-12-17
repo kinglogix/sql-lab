@@ -239,7 +239,7 @@
   {
    "lesson": "R1",
    "id": "R1.1",
-   "prompt": "Give the headline size of the loan book from dbo.Facilities: return the number of facilities, the number of distinct borrowers that have a facility, and the total CommitmentAmount.",
+   "prompt": "Give the headline size of the credit portfolio from dbo.Facilities: return the number of facilities, the number of distinct borrowers that have a facility, and the total CommitmentAmount.",
    "hint": "COUNT(*), COUNT(DISTINCT BorrowerID) and SUM(CommitmentAmount) in one SELECT, no GROUP BY.",
    "check": "196 facilities across 124 borrowers, about 5.36 billion of commitments.",
    "note": "dbo.Borrowers has 126 rows but only 124 borrowers appear here: two new borrowers have no facilities yet (you will find them with an anti-join in R2).",
@@ -361,7 +361,7 @@
   {
    "lesson": "R1",
    "id": "R1.7",
-   "prompt": "Return FacilityType, IsSecured, the number of facilities, and the average InterestRate rounded to 2 decimals. Sort by FacilityType, then IsSecured.",
+   "prompt": "Return FacilityType, IsSecured, the number of facilities, and the average InterestRate (already a percent, so 7.23 means 7.23%) rounded to 2 decimals. Sort by FacilityType, then IsSecured.",
    "hint": "Group by both columns.",
    "check": "6 rows; unsecured revolvers price highest.",
    "note": "",
@@ -423,7 +423,7 @@
   {
    "lesson": "R2",
    "id": "R2.3",
-   "prompt": "At 2025-12-31, split outstanding by Segment and investment grade. Return Segment, IsInvestmentGrade, and total outstanding rounded to 2 decimals. Sort by Segment, then IsInvestmentGrade descending.",
+   "prompt": "At 2025-12-31, split outstanding by Segment and investment grade. Return Segment, IsInvestmentGrade (1 = investment grade, 0 = below), and total outstanding rounded to 2 decimals. Sort by Segment, then investment grade first.",
    "hint": "Chain three joins: Borrowers → Facilities → MonthlySnapshots → RatingScale.",
    "check": "6 rows (3 segments × IG yes/no).",
    "note": "",
@@ -536,7 +536,7 @@
   {
    "lesson": "R2",
    "id": "R2.8",
-   "prompt": "Compare each facility's rating at 2024-12-31 with its rating at 2025-12-31. List the facilities that were downgraded. Return FacilityID, rating_2024, rating_2025 and notches_down (the increase in RatingRank). Sort by notches_down descending, then FacilityID.",
+   "prompt": "Compare each facility's rating at 2024-12-31 with its rating at 2025-12-31, using facilities reported at both dates. List the facilities that were downgraded (RatingRank is higher in 2025). Return FacilityID, rating_2024, rating_2025 and notches_down (the increase in RatingRank). Sort by notches_down descending, then FacilityID.",
    "hint": "Join MonthlySnapshots twice (one alias per date) and RatingScale twice (one per rating).",
    "check": "16 facilities were downgraded; the worst moved 3 notches.",
    "note": "",
@@ -557,7 +557,7 @@
   {
    "lesson": "R3",
    "id": "R3.1",
-   "prompt": "At 2025-12-31, label each facility 'Criticized' if its rating is B, CCC or D and 'Pass' otherwise. Return credit_flag, the number of facilities and total outstanding rounded to 2 decimals.",
+   "prompt": "At 2025-12-31, label each facility 'Criticized' if its rating is B, CCC or D (Special Mention or worse) and 'Pass' otherwise. Return credit_flag, the number of facilities and total outstanding rounded to 2 decimals.",
    "hint": "GROUP BY the whole CASE expression.",
    "check": "2 rows: 32 criticized facilities with about 367.3 million outstanding.",
    "note": "Driving the flag from RatingScale.RegulatoryClass is better practice: if the scale changes, the query does not.",
@@ -602,7 +602,7 @@
   {
    "lesson": "R3",
    "id": "R3.3",
-   "prompt": "For facilities on the book at 2025-12-31, bucket MaturityDate as 'Matures 2026', 'Matures 2027', 'Matures 2028' or 'Matures 2029+'. Return maturity_bucket, the number of facilities and total outstanding (2025-12-31) rounded to 2 decimals, in date order.",
+   "prompt": "For facilities on the book at 2025-12-31 (they have a snapshot on that date), bucket MaturityDate as 'Matures 2026', 'Matures 2027', 'Matures 2028' or 'Matures 2029+'. Return maturity_bucket, the number of facilities and total outstanding (at 2025-12-31) rounded to 2 decimals, in date order.",
    "hint": "Join Facilities to the 2025-12-31 snapshots. CASE on YEAR(f.MaturityDate). ORDER BY MIN(f.MaturityDate).",
    "check": "4 rows covering 137 facilities.",
    "note": "",
@@ -623,7 +623,7 @@
   {
    "lesson": "R3",
    "id": "R3.4",
-   "prompt": "At 2025-12-31, for each Segment return Segment, total outstanding, criticized outstanding (rating B, CCC or D) and criticized as a percent of total. Round all three to 2 decimals. Sort by percent criticized, highest first.",
+   "prompt": "At 2025-12-31, for each Segment return Segment, total outstanding, criticized outstanding (rating B, CCC or D: Special Mention or worse) and criticized as a percent of total outstanding. Round all three to 2 decimals. Sort by percent criticized, highest first.",
    "hint": "SUM(CASE WHEN … THEN s.OutstandingBalance ELSE 0 END), then 100.0 * part / NULLIF(total, 0).",
    "check": "3 rows; overall about 16.2% of the 2025-12-31 book is criticized.",
    "note": "",
@@ -644,14 +644,14 @@
   {
    "lesson": "R3",
    "id": "R3.5",
-   "prompt": "Across all 24 month-ends, bucket DaysPastDue as 'Current' (0), '1-59 DPD', '60-89 DPD' and '90+ DPD'. Return dpd_bucket, the number of snapshot rows, and the number of distinct facilities that ever appear in that bucket. Sort from Current to 90+.",
+   "prompt": "Across all 24 month-ends, bucket DaysPastDue as 'Current' (0), '1-29 DPD', '30-59 DPD', '60-89 DPD' and '90+ DPD'. Return dpd_bucket, the number of snapshot rows, and the number of distinct facilities that ever appear in that bucket. Sort from Current to 90+.",
    "hint": "COUNT(*) and COUNT(DISTINCT s.FacilityID); ORDER BY MIN(s.DaysPastDue). Buckets with no rows simply do not appear.",
-   "check": "4 rows; the 90+ bucket holds only the 4 defaulted facilities.",
+   "check": "4 rows. No snapshot is 1 to 29 days past due in this data, so that bucket does not appear. The 90+ bucket holds only the 4 defaulted facilities.",
    "note": "",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    CASE\n        WHEN s.DaysPastDue = 0  THEN 'Current'\n        WHEN s.DaysPastDue < 60 THEN '1-59 DPD'\n        WHEN s.DaysPastDue < 90 THEN '60-89 DPD'\n        ELSE '90+ DPD'\n    END                          AS dpd_bucket,\n    COUNT(*)                     AS snapshot_rows,\n    COUNT(DISTINCT s.FacilityID) AS facilities\nFROM dbo.MonthlySnapshots AS s\nGROUP BY\n    CASE\n        WHEN s.DaysPastDue = 0  THEN 'Current'\n        WHEN s.DaysPastDue < 60 THEN '1-59 DPD'\n        WHEN s.DaysPastDue < 90 THEN '60-89 DPD'\n        ELSE '90+ DPD'\n    END\nORDER BY MIN(s.DaysPastDue);"
+     "tsql": "SELECT\n    CASE\n        WHEN s.DaysPastDue = 0  THEN 'Current'\n        WHEN s.DaysPastDue < 30 THEN '1-29 DPD'\n        WHEN s.DaysPastDue < 60 THEN '30-59 DPD'\n        WHEN s.DaysPastDue < 90 THEN '60-89 DPD'\n        ELSE '90+ DPD'\n    END                          AS dpd_bucket,\n    COUNT(*)                     AS snapshot_rows,\n    COUNT(DISTINCT s.FacilityID) AS facilities\nFROM dbo.MonthlySnapshots AS s\nGROUP BY\n    CASE\n        WHEN s.DaysPastDue = 0  THEN 'Current'\n        WHEN s.DaysPastDue < 30 THEN '1-29 DPD'\n        WHEN s.DaysPastDue < 60 THEN '30-59 DPD'\n        WHEN s.DaysPastDue < 90 THEN '60-89 DPD'\n        ELSE '90+ DPD'\n    END\nORDER BY MIN(s.DaysPastDue);"
     }
    ],
    "short": "Delinquency buckets",
@@ -881,9 +881,9 @@
   {
    "lesson": "R5",
    "id": "R5.2",
-   "prompt": "For facility 1105, show its rating history with the previous month's rating alongside. Return SnapshotDate, RatingCode, prior_rating and OnWatchList (watch when the watch flag switches on relative to the downgrade), oldest first.",
+   "prompt": "For facility 1105, show its rating history with the previous month's rating alongside. Return SnapshotDate, RatingCode, prior_rating and OnWatchList, oldest first.",
    "hint": "LAG(RatingCode) OVER (ORDER BY SnapshotDate) with WHERE FacilityID = 1105.",
-   "check": "24 rows; the first prior_rating is NULL. Watch OnWatchList switch on two months before the BBB → BB move in January 2025.",
+   "check": "24 rows; the first prior_rating is NULL. The watch flag turns on in November 2024, two months before the BBB → BB downgrade in January 2025.",
    "note": "",
    "queries": [
     {
@@ -990,7 +990,7 @@
    "lesson": "R5",
    "id": "R5.7",
    "prompt": "At 2025-12-31, return Industry, total outstanding rounded to 2 decimals, and the industry's percent of all 2025-12-31 outstanding rounded to 2 decimals, using a window function (no subquery). Sort by share, largest first.",
-   "hint": "100.0 * SUM(x) / SUM(SUM(x)) OVER () — the empty OVER () means \"all rows of the result\".",
+   "hint": "A window can wrap an aggregate: SUM over the grouped totals, with an empty OVER () meaning \"all rows of the result\".",
    "check": "10 industries; Real Estate is the largest.",
    "note": "Tableau analogy: Percent of Total table calc, or SUM([x]) / {FIXED : SUM([x])}.",
    "queries": [
@@ -1073,7 +1073,7 @@
   {
    "lesson": "R6",
    "id": "R6.3",
-   "prompt": "For facilities on the book at 2025-12-31, list those maturing 180 days or fewer after that date. Return FacilityID, BorrowerName, MaturityDate, days_to_maturity and OutstandingBalance, soonest first (tie-break FacilityID).",
+   "prompt": "For facilities on the book at 2025-12-31 (they have a snapshot on that date), list those maturing 180 days or fewer after that date. Return FacilityID, BorrowerName, MaturityDate, days_to_maturity and OutstandingBalance, soonest first (tie-break FacilityID).",
    "hint": "Start from the 2025-12-31 snapshots, join to Facilities for the maturity date, and use DATEDIFF in days.",
    "check": "18 facilities; the soonest matures 2026-01-03 (3 days out).",
    "note": "",
@@ -1135,7 +1135,7 @@
   {
    "lesson": "R6",
    "id": "R6.6",
-   "prompt": "For each default, return FacilityID, DefaultDate, the month-end of the default (EOMONTH), months_on_book (DATEDIFF in months from OriginationDate to DefaultDate), and loss_pct = 100 × (ExposureAtDefault − RecoveryAmount) / ExposureAtDefault rounded to 2 decimals. Sort by DefaultDate.",
+   "prompt": "For each default, return FacilityID, DefaultDate, the month-end of the default (EOMONTH), months_on_book (DATEDIFF in months from OriginationDate to DefaultDate), and loss_pct, the loss given default as a percent: 100 × (ExposureAtDefault − RecoveryAmount) / ExposureAtDefault, rounded to 2 decimals. Sort by DefaultDate.",
    "hint": "Join Defaults to Facilities for OriginationDate.",
    "check": "4 rows; the first default is 2024-10-23.",
    "note": "",
@@ -1178,7 +1178,7 @@
    "lesson": "R6",
    "id": "R6.8",
    "prompt": "For each 2025 month-end return SnapshotDate, total outstanding, total outstanding at the same month-end one year earlier, and the year-over-year change, all rounded to 2 decimals. Oldest first.",
-   "hint": "Monthly totals in a CTE, then join the CTE to itself ON prior.SnapshotDate = EOMONTH(DATEADD(month, -12, cur.SnapshotDate)).",
+   "hint": "Monthly totals in a CTE, then join the CTE to itself so each month-end meets the one 12 months earlier. DATEADD can land on the 28th in February, so wrap it in EOMONTH.",
    "check": "12 rows. February must match 2024-02-29: without EOMONTH, DATEADD lands on 2024-02-28 and February drops out.",
    "note": "LAG(x, 12) works only because there is exactly one row per month with no gaps; the EOMONTH/DATEADD join is safer when months can be missing.",
    "queries": [
@@ -1224,9 +1224,9 @@
   {
    "lesson": "R8",
    "id": "R8.2",
-   "prompt": "For each 2025 month-end return SnapshotDate and outstanding balance in four past-due buckets: current_bal (DaysPastDue = 0), dpd_1_29, dpd_30_89, and dpd_90_plus. Round each to 2 decimals. Oldest first.",
+   "prompt": "For each 2025 month-end return SnapshotDate and outstanding balance in four past-due buckets: current_bal (DaysPastDue = 0), dpd_1_29 (1 to 29 days), dpd_30_89 (30 to 89 days) and dpd_90_plus (90 days or more). Round each to 2 decimals. Oldest first.",
    "hint": "",
-   "check": "12 rows; the four buckets add up to the month's total outstanding.",
+   "check": "12 rows; the four buckets add up to the month's total outstanding. No snapshot is 1 to 29 days past due in this data, so dpd_1_29 is 0 every month.",
    "note": "",
    "queries": [
     {
@@ -1267,7 +1267,7 @@
   {
    "lesson": "R8",
    "id": "R8.4",
-   "prompt": "For each month-end return SnapshotDate, criticized outstanding (rating B, CCC or D), the prior month-end's criticized outstanding, and the change. Round money to 2 decimals; the first month has NULL prior and change. Oldest first.",
+   "prompt": "For each month-end return SnapshotDate, criticized outstanding (rating B, CCC or D: Special Mention or worse), the prior month-end's criticized outstanding, and the change. Round money to 2 decimals; the first month has NULL prior and change. Oldest first.",
    "hint": "",
    "check": "24 rows; first row has NULL prior and change.",
    "note": "",
@@ -1377,30 +1377,30 @@
   {
    "lesson": "R8",
    "id": "R8.9",
-   "prompt": "List facilities whose rating is worse at 2025-12-31 than at 2024-12-31 (compare RatingRank; facilities must be on the book at both dates). Return FacilityID, BorrowerName, rating_2024 and rating_2025 (the codes), notches_down, and OutstandingBalance at 2025-12-31. Biggest drop first, then largest balance, then FacilityID.",
-   "hint": "",
-   "check": "Each row has notches_down of 1 or more.",
+   "prompt": "How did the criticized share move over the last quarter? For each Industry, return the percent of outstanding that is criticized (rating B, CCC or D: Special Mention or worse) at 2025-09-30 as pct_criticized_sep, the same at 2025-12-31 as pct_criticized_dec, and change_pts (December minus September, in percentage points). Round all three to 2 decimals. Biggest increase first, then Industry.",
+   "hint": "Conditional SUMs by month-end give each industry's criticized and total outstanding in one pass; divide only at the end.",
+   "check": "10 industries; Retail rose the most, about 10.4 points.",
    "note": "",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    f.FacilityID,\n    b.BorrowerName,\n    s0.RatingCode AS rating_2024,\n    s1.RatingCode AS rating_2025,\n    r1.RatingRank - r0.RatingRank AS notches_down,\n    s1.OutstandingBalance\nFROM dbo.MonthlySnapshots AS s0\nINNER JOIN dbo.MonthlySnapshots AS s1\n    ON s1.FacilityID = s0.FacilityID\n   AND s1.SnapshotDate = '2025-12-31'\nINNER JOIN dbo.RatingScale AS r0\n    ON r0.RatingCode = s0.RatingCode\nINNER JOIN dbo.RatingScale AS r1\n    ON r1.RatingCode = s1.RatingCode\nINNER JOIN dbo.Facilities AS f\n    ON f.FacilityID = s0.FacilityID\nINNER JOIN dbo.Borrowers AS b\n    ON b.BorrowerID = f.BorrowerID\nWHERE s0.SnapshotDate = '2024-12-31'\n  AND r1.RatingRank > r0.RatingRank\nORDER BY notches_down DESC, s1.OutstandingBalance DESC, f.FacilityID;"
+     "tsql": "WITH by_industry AS (\n    SELECT\n        b.Industry,\n        SUM(CASE WHEN s.SnapshotDate = '2025-09-30' THEN s.OutstandingBalance ELSE 0 END) AS total_sep,\n        SUM(CASE WHEN s.SnapshotDate = '2025-09-30' AND r.RatingRank >= 6 THEN s.OutstandingBalance ELSE 0 END) AS crit_sep,\n        SUM(CASE WHEN s.SnapshotDate = '2025-12-31' THEN s.OutstandingBalance ELSE 0 END) AS total_dec,\n        SUM(CASE WHEN s.SnapshotDate = '2025-12-31' AND r.RatingRank >= 6 THEN s.OutstandingBalance ELSE 0 END) AS crit_dec\n    FROM dbo.MonthlySnapshots AS s\n    INNER JOIN dbo.RatingScale AS r\n        ON r.RatingCode = s.RatingCode\n    INNER JOIN dbo.Facilities AS f\n        ON f.FacilityID = s.FacilityID\n    INNER JOIN dbo.Borrowers AS b\n        ON b.BorrowerID = f.BorrowerID\n    WHERE s.SnapshotDate IN ('2025-09-30', '2025-12-31')\n    GROUP BY b.Industry\n)\nSELECT\n    Industry,\n    ROUND(100.0 * crit_sep / total_sep, 2)                            AS pct_criticized_sep,\n    ROUND(100.0 * crit_dec / total_dec, 2)                            AS pct_criticized_dec,\n    ROUND(100.0 * crit_dec / total_dec - 100.0 * crit_sep / total_sep, 2) AS change_pts\nFROM by_industry\nORDER BY change_pts DESC, Industry;"
     }
    ],
-   "short": "Downgrades between two month-ends",
+   "short": "3-month change in criticized share",
    "concepts": [
-    "join",
-    "dates",
-    "month-end"
+    "month-end",
+    "conditional-agg",
+    "group-by"
    ],
    "difficulty": 4
   },
   {
    "lesson": "R8",
    "id": "R8.10",
-   "prompt": "A facility is newly delinquent in a month if it is 30 or more days past due at that month-end but was under 30 days past due (or 0) at the facility's previous month-end. For each month-end that has at least one, return SnapshotDate, the number of newly delinquent facilities, and their total outstanding rounded to 2 decimals. Oldest first.",
+   "prompt": "A facility is newly delinquent in a month if it is 30 or more days past due at that month-end but under 30 days past due at the facility's previous month-end. A facility's first month on the book has no previous month-end, so it never counts. For each month-end that has at least one, return SnapshotDate, the number of newly delinquent facilities, and their total outstanding rounded to 2 decimals. Oldest first.",
    "hint": "",
-   "check": "Each facility's first month on the book can't count: it has no previous month-end to compare.",
+   "check": "21 rows (the months that have at least one newly delinquent facility).",
    "note": "",
    "queries": [
     {
@@ -1462,7 +1462,7 @@
   {
    "lesson": "R7",
    "id": "R7.3",
-   "prompt": "Does the watch list predict downgrades? For every snapshot row that has a snapshot three months later for the same facility (use LEAD(…, 3)), excluding rows already rated D, compare RatingRank now with RatingRank three snapshots later. Return OnWatchList, the number of facility-months, the number whose RatingRank three snapshots later is higher (worse) than now, and percent downgraded rounded to 2 decimals. Sort by OnWatchList.",
+   "prompt": "Does the watch list predict downgrades? Use every snapshot row that has a snapshot three month-ends later for the same facility (LEAD(…, 3)), leaving out rows already rated D. Compare RatingRank now with RatingRank three month-ends later. Return OnWatchList, the number of facility-months, the number that were downgraded (RatingRank higher three month-ends later), and the percent downgraded rounded to 2 decimals. Sort by OnWatchList.",
    "hint": "CTE with LEAD(rs.RatingRank, 3) OVER (PARTITION BY FacilityID ORDER BY SnapshotDate); outside, WHERE future_rank IS NOT NULL AND RatingCode <> 'D'; then conditional aggregation by OnWatchList.",
    "check": "2 rows; flagged facility-months are downgraded far more often (about 28.6% vs 2.4%).",
    "note": "This is the same logic as an early-warning backtest: hit rate of the flag versus the base rate. Rows near the end of the window (or near maturity) have no snapshot three months ahead and are excluded.",
@@ -1548,14 +1548,14 @@
   {
    "lesson": "CAC2",
    "id": "CAC2.1",
-   "prompt": "Take the first five ratings from RatingScale for a review sheet. Return RatingCode, RegulatoryClass, and review_queue. Use \"Priority\" for Doubtful, \"Escalated\" for Substandard, \"Monitor\" for Special Mention, and \"Routine\" for all other classes. Sort in that queue order, then by lowest RatingRank within each queue.",
+   "prompt": "Build a review sheet from RatingScale with all eight ratings. Return RatingCode, RegulatoryClass, and review_queue. Use \"Priority\" for Doubtful, \"Escalated\" for Substandard, \"Monitor\" for Special Mention, and \"Routine\" for all other classes. Sort in that queue order, then by lowest RatingRank within each queue.",
    "hint": "",
-   "check": "5 rows in this order: D, CCC, B, AAA, AA. The first three queues are Priority, Escalated, and Monitor, followed by two Routine rows.",
+   "check": "8 rows in this order: D, CCC, B, AAA, AA, A, BBB, BB. The first three queues are Priority, Escalated, and Monitor, followed by five Routine rows.",
    "note": "The review queue names read naturally on the sheet. A numeric priority keeps them in the order the team works through them.",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT TOP 5 RatingCode,\n       RegulatoryClass,\n       CASE RegulatoryClass\n           WHEN 'Doubtful' THEN 'Priority'\n           WHEN 'Substandard' THEN 'Escalated'\n           WHEN 'Special Mention' THEN 'Monitor'\n           ELSE 'Routine'\n       END AS review_queue\nFROM dbo.RatingScale\nORDER BY CASE RegulatoryClass\n             WHEN 'Doubtful' THEN 1\n             WHEN 'Substandard' THEN 2\n             WHEN 'Special Mention' THEN 3\n             ELSE 4\n         END,\n         RatingRank;"
+     "tsql": "SELECT RatingCode,\n       RegulatoryClass,\n       CASE RegulatoryClass\n           WHEN 'Doubtful' THEN 'Priority'\n           WHEN 'Substandard' THEN 'Escalated'\n           WHEN 'Special Mention' THEN 'Monitor'\n           ELSE 'Routine'\n       END AS review_queue\nFROM dbo.RatingScale\nORDER BY CASE RegulatoryClass\n             WHEN 'Doubtful' THEN 1\n             WHEN 'Substandard' THEN 2\n             WHEN 'Special Mention' THEN 3\n             ELSE 4\n         END,\n         RatingRank;"
     }
    ],
    "short": "Ratings for a review sheet",

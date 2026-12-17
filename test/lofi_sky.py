@@ -2,7 +2,7 @@
 Run:  cd /home/claude/sqlapp && test/serve.sh && python3 test/lofi_sky.py
 Also writes the review screenshots test/lofi_{day,night}_{home,practice}_{1440,390}.png"""
 import asyncio, sys, json, pathlib
-sys.path.insert(0, 'test'); from ac import route
+sys.path.insert(0, 'test'); from ac import route, make_concept
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path('/home/claude/sqlapp')
 URL = 'http://localhost:8765/index.html'
@@ -17,7 +17,7 @@ async def page(b, w, h, at='2026-12-13T10:00:00', reduced=False):
     ctx = await b.new_context(viewport={'width': w, 'height': h}, timezone_id='America/Phoenix', reduced_motion='reduce' if reduced else 'no-preference')
     pg = await ctx.new_page()
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
+    await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort()); await make_concept(pg)
     await pg.clock.set_fixed_time(at)
     return pg, errs
 
