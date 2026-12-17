@@ -1,0 +1,456 @@
+{
+ "format": "sqllab-skills/1",
+ "note": "Ordered skill map. Progress follows the skill, not the world. 'stop' is a Path stop id from src/learn/path.json. The challenges stop adds no skills of its own; its questions tag the skills they combine.",
+ "skills": [
+  {
+   "id": "select-columns",
+   "title": "Pick columns",
+   "stop": "first-query",
+   "prereqs": [],
+   "plainDescription": "Ask for just the columns you want, or * for all of them."
+  },
+  {
+   "id": "aliases",
+   "title": "Rename with AS",
+   "stop": "first-query",
+   "prereqs": [
+    "select-columns"
+   ],
+   "plainDescription": "Give a column a friendlier name in the result."
+  },
+  {
+   "id": "distinct",
+   "title": "Each value once",
+   "stop": "first-query",
+   "prereqs": [
+    "select-columns"
+   ],
+   "plainDescription": "List the different values in a column without repeats."
+  },
+  {
+   "id": "order-by",
+   "title": "Sort rows",
+   "stop": "first-query",
+   "prereqs": [
+    "select-columns"
+   ],
+   "plainDescription": "Put the rows in the order you want, biggest first or smallest first."
+  },
+  {
+   "id": "top",
+   "title": "Keep the first few rows",
+   "stop": "first-query",
+   "prereqs": [
+    "order-by"
+   ],
+   "plainDescription": "Keep only the first few rows, like the top 5."
+  },
+  {
+   "id": "where-compare",
+   "title": "Filter with one test",
+   "stop": "filtering",
+   "prereqs": [
+    "select-columns"
+   ],
+   "plainDescription": "Keep only the rows that pass a simple test like a country or a price."
+  },
+  {
+   "id": "where-and-or",
+   "title": "Combine tests",
+   "stop": "filtering",
+   "prereqs": [
+    "where-compare"
+   ],
+   "plainDescription": "Join tests with AND, OR and NOT, and use brackets to say which goes first."
+  },
+  {
+   "id": "where-in",
+   "title": "Match a list of values",
+   "stop": "filtering",
+   "prereqs": [
+    "where-compare"
+   ],
+   "plainDescription": "Keep rows whose value is any one of a short list."
+  },
+  {
+   "id": "where-like",
+   "title": "Match text patterns",
+   "stop": "filtering",
+   "prereqs": [
+    "where-compare"
+   ],
+   "plainDescription": "Find text that starts with, ends with or contains something."
+  },
+  {
+   "id": "where-range",
+   "title": "Ranges of numbers and dates",
+   "stop": "filtering",
+   "prereqs": [
+    "where-compare"
+   ],
+   "plainDescription": "Keep rows between two numbers or inside a date window like one year."
+  },
+  {
+   "id": "is-null",
+   "title": "Find missing values",
+   "stop": "filtering",
+   "prereqs": [
+    "where-compare"
+   ],
+   "plainDescription": "Find rows where a value is empty (NULL), or make sure it is not."
+  },
+  {
+   "id": "calculated-columns",
+   "title": "Build a new column with math",
+   "stop": "transforming",
+   "prereqs": [
+    "aliases"
+   ],
+   "plainDescription": "Make a new column by doing maths on old ones, like price times quantity."
+  },
+  {
+   "id": "null-functions",
+   "title": "Handle NULL and zero safely",
+   "stop": "transforming",
+   "prereqs": [
+    "calculated-columns",
+    "is-null"
+   ],
+   "plainDescription": "Swap a missing value for a default and stop divide-by-zero errors."
+  },
+  {
+   "id": "date-functions",
+   "title": "Dates: parts and gaps",
+   "stop": "transforming",
+   "prereqs": [
+    "calculated-columns"
+   ],
+   "plainDescription": "Pull the year or month out of a date and count the days between two dates."
+  },
+  {
+   "id": "string-functions",
+   "title": "Text functions",
+   "stop": "transforming",
+   "prereqs": [
+    "calculated-columns"
+   ],
+   "plainDescription": "Measure, cut up and tidy text, like the length of a name."
+  },
+  {
+   "id": "count-rows",
+   "title": "Count rows",
+   "stop": "summarising",
+   "prereqs": [
+    "where-compare"
+   ],
+   "plainDescription": "Count how many rows there are, and see how COUNT(column) skips empty values."
+  },
+  {
+   "id": "sum-avg-min-max",
+   "title": "Total, average, smallest, biggest",
+   "stop": "summarising",
+   "prereqs": [
+    "count-rows"
+   ],
+   "plainDescription": "Squash many rows into one number with SUM, AVG, MIN or MAX."
+  },
+  {
+   "id": "count-distinct",
+   "title": "Count different values",
+   "stop": "summarising",
+   "prereqs": [
+    "count-rows",
+    "distinct"
+   ],
+   "plainDescription": "Count how many different values there are, not how many rows."
+  },
+  {
+   "id": "group-by",
+   "title": "One number per group",
+   "stop": "summarising",
+   "prereqs": [
+    "sum-avg-min-max"
+   ],
+   "plainDescription": "Split rows into groups and get one summary row for each group."
+  },
+  {
+   "id": "group-by-many",
+   "title": "Group by two or more columns",
+   "stop": "summarising",
+   "prereqs": [
+    "group-by"
+   ],
+   "plainDescription": "Group by a pair of columns, like country and year, for one row per combination."
+  },
+  {
+   "id": "having",
+   "title": "Filter the groups",
+   "stop": "summarising",
+   "prereqs": [
+    "group-by"
+   ],
+   "plainDescription": "Keep only the groups that pass a test, after the summing is done."
+  },
+  {
+   "id": "inner-join",
+   "title": "INNER JOIN",
+   "stop": "joins",
+   "prereqs": [
+    "where-compare"
+   ],
+   "plainDescription": "Match rows from two tables using a shared key and keep only the matches."
+  },
+  {
+   "id": "left-join",
+   "title": "LEFT JOIN",
+   "stop": "joins",
+   "prereqs": [
+    "inner-join"
+   ],
+   "plainDescription": "Keep every row from the first table, even when nothing matches in the second."
+  },
+  {
+   "id": "anti-join",
+   "title": "Find what has no match",
+   "stop": "joins",
+   "prereqs": [
+    "left-join",
+    "is-null"
+   ],
+   "plainDescription": "Find rows with no partner in another table, like customers with no orders."
+  },
+  {
+   "id": "multi-join",
+   "title": "Join three or more tables",
+   "stop": "joins",
+   "prereqs": [
+    "inner-join"
+   ],
+   "plainDescription": "Chain one join after another to walk across several tables."
+  },
+  {
+   "id": "self-join",
+   "title": "Join a table to itself",
+   "stop": "joins",
+   "prereqs": [
+    "multi-join"
+   ],
+   "plainDescription": "Join a table to itself, like a pair of friends who are both rows in the same table."
+  },
+  {
+   "id": "join-aggregate",
+   "title": "Join, then summarise",
+   "stop": "joins",
+   "prereqs": [
+    "inner-join",
+    "group-by"
+   ],
+   "plainDescription": "Combine tables and then group and total the result."
+  },
+  {
+   "id": "fan-out",
+   "title": "Avoid double counting",
+   "stop": "joins",
+   "prereqs": [
+    "join-aggregate"
+   ],
+   "plainDescription": "Spot when a join repeats rows and fix it by summarising before you join."
+  },
+  {
+   "id": "case-searched",
+   "title": "CASE WHEN",
+   "stop": "case-when",
+   "prereqs": [
+    "where-and-or"
+   ],
+   "plainDescription": "Give each row a label by checking tests in order, like Light, Medium, Heavy."
+  },
+  {
+   "id": "case-simple",
+   "title": "CASE on one column",
+   "stop": "case-when",
+   "prereqs": [
+    "case-searched"
+   ],
+   "plainDescription": "Swap one column's values for other labels, like 1 becomes Speedy."
+  },
+  {
+   "id": "case-order-by",
+   "title": "Custom sort order",
+   "stop": "case-when",
+   "prereqs": [
+    "case-searched",
+    "order-by"
+   ],
+   "plainDescription": "Sort in your own order, like Germany first, using CASE in ORDER BY."
+  },
+  {
+   "id": "case-in-aggregate",
+   "title": "Count or sum by condition",
+   "stop": "case-when",
+   "prereqs": [
+    "case-searched",
+    "group-by"
+   ],
+   "plainDescription": "Count or add up only the rows that meet a condition, in one pass."
+  },
+  {
+   "id": "subquery-in",
+   "title": "Subquery in a list test",
+   "stop": "subqueries",
+   "prereqs": [
+    "where-in"
+   ],
+   "plainDescription": "Use a small query to build the list for IN."
+  },
+  {
+   "id": "scalar-subquery-compare",
+   "title": "Compare with one computed value",
+   "stop": "subqueries",
+   "prereqs": [
+    "sum-avg-min-max",
+    "where-compare"
+   ],
+   "plainDescription": "Keep rows that beat a value worked out by another query, like the average."
+  },
+  {
+   "id": "derived-table",
+   "title": "Query inside FROM",
+   "stop": "subqueries",
+   "prereqs": [
+    "group-by",
+    "inner-join"
+   ],
+   "plainDescription": "Summarise first in a query inside FROM, then use the result like a table."
+  },
+  {
+   "id": "scalar-subquery-select",
+   "title": "One value beside every row",
+   "stop": "subqueries",
+   "prereqs": [
+    "scalar-subquery-compare"
+   ],
+   "plainDescription": "Show one computed number next to each row, such as the overall average."
+  },
+  {
+   "id": "exists",
+   "title": "EXISTS",
+   "stop": "subqueries",
+   "prereqs": [
+    "subquery-in"
+   ],
+   "plainDescription": "Keep rows that have at least one matching row somewhere else."
+  },
+  {
+   "id": "not-exists",
+   "title": "NOT EXISTS",
+   "stop": "subqueries",
+   "prereqs": [
+    "exists"
+   ],
+   "plainDescription": "Keep rows that have no matching row somewhere else."
+  },
+  {
+   "id": "correlated-compare",
+   "title": "Compare with your own group",
+   "stop": "correlated-subqueries",
+   "prereqs": [
+    "scalar-subquery-compare"
+   ],
+   "plainDescription": "Compare each row with a number worked out for its own group, like its own category average."
+  },
+  {
+   "id": "latest-per-group",
+   "title": "Latest row per group",
+   "stop": "correlated-subqueries",
+   "prereqs": [
+    "correlated-compare"
+   ],
+   "plainDescription": "Pick each customer's most recent order or each group's biggest row."
+  },
+  {
+   "id": "cte",
+   "title": "CTE: name a step",
+   "stop": "ctes",
+   "prereqs": [
+    "derived-table"
+   ],
+   "plainDescription": "Give a query a name with WITH, then build on it."
+  },
+  {
+   "id": "cte-chain",
+   "title": "Chain several CTEs",
+   "stop": "ctes",
+   "prereqs": [
+    "cte"
+   ],
+   "plainDescription": "Break a hard question into steps where each step builds on the last."
+  },
+  {
+   "id": "window-aggregate",
+   "title": "Totals beside every row",
+   "stop": "window-functions",
+   "prereqs": [
+    "group-by",
+    "scalar-subquery-select"
+   ],
+   "plainDescription": "Show an average or total next to each row, for everyone or for each group, without squashing rows."
+  },
+  {
+   "id": "row-number",
+   "title": "Number the rows",
+   "stop": "window-functions",
+   "prereqs": [
+    "window-aggregate"
+   ],
+   "plainDescription": "Number rows in an order you choose, restarting for each group."
+  },
+  {
+   "id": "rank-functions",
+   "title": "Rank with ties",
+   "stop": "window-functions",
+   "prereqs": [
+    "row-number"
+   ],
+   "plainDescription": "Rank rows so ties share a place, with or without gaps."
+  },
+  {
+   "id": "running-total",
+   "title": "Running total",
+   "stop": "window-functions",
+   "prereqs": [
+    "window-aggregate"
+   ],
+   "plainDescription": "Add up a number row by row to get a running total."
+  },
+  {
+   "id": "lag-lead",
+   "title": "Previous and next row",
+   "stop": "window-functions",
+   "prereqs": [
+    "row-number",
+    "date-functions"
+   ],
+   "plainDescription": "Look at the row before or after, like last month's value."
+  },
+  {
+   "id": "share-of-total",
+   "title": "Share of the total",
+   "stop": "window-functions",
+   "prereqs": [
+    "window-aggregate"
+   ],
+   "plainDescription": "Show each row as a percent of the total or of its group."
+  },
+  {
+   "id": "top-n-per-group",
+   "title": "Top N per group",
+   "stop": "window-functions",
+   "prereqs": [
+    "row-number",
+    "cte"
+   ],
+   "plainDescription": "Keep the best few rows in each group, like the 3 priciest per category."
+  }
+ ]
+}
