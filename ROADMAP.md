@@ -25,3 +25,5 @@ UI (concepts/learn/content/cards/placement.json; one card per Path stop, predict
 tested out (learn stops like a topic Test out, others in 'learnStops'); it stops at two misses in a row; Up next becomes the first
 stop not tested out. Settings has the level and "Redo placement check"; the Path shows a soft "Tested out" tag. The owner build skips
 it. Tests: test/start_point.py. Waiting on: Kennis to review screenshots (/tmp/startpt/).
+
+- 2026-12-17: **Worlds live.** World picker ("What are you into?"), header switcher, Settings "Your worlds"; lessons stay Northwind; skills count across worlds (2 solves per skill). Starfall Arena filled to 100 questions covering all 49 skills. Credit archived (archive/README.md).
