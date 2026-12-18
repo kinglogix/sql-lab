@@ -138,7 +138,7 @@ async def main():
             check(await txt(pg, '#upTitle') == UP(CARDS[2]['stop']), f'Continue opens Home with Up next moved ({await txt(pg, "#upTitle")})')
             check(await pg.locator('#homeFirst').count() == 0, 'Continue: no first-open screen again')
             # Home strip: tested stops are ticked, softly
-            strip = await pg.evaluate("[...document.querySelectorAll('.hstop')].map(e => e.className + '|' + e.getAttribute('aria-label'))")
+            strip = await pg.evaluate("[...document.querySelectorAll('.hstop')].map(e => e.className + '|' + (e.getAttribute('aria-label') || e.textContent))")
             check(any('to' in s.split('|')[0].split() and 'tested out' in s for s in strip), f'Home strip: tested-out stops marked softly ({strip})')
             # the Path: soft "Tested out" tags
             await pg.evaluate("location.hash = '#path'"); await pg.wait_for_selector('.plist .stl')

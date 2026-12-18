@@ -10,7 +10,7 @@
 const LSTEPS = ['understand', 'see', 'try', 'practice', 'remember'];
 const LLABEL = {understand:'Understand', see:'See it', try:'Try it', practice:'Practice', remember:'Remember'};
 const LDS = 'northwind';
-const LRN = {index:null, files:{}, cur:null, sel:null, pathScroll:false, ctx:null, vis:[], cms:[], kits:[], hash:null, cdb:null, showDone:false, skyMap:null, skyMini:null, skyDone:null, justDone:null};
+const LRN = {index:null, files:{}, cur:null, sel:null, pathScroll:false, ctx:null, vis:[], cms:[], kits:[], disposers:[], hash:null, cdb:null, showDone:false, skyMap:null, skyMini:null, skyDone:null, justDone:null};
 const lsget = (k, d) => store.get(dsKey(k, LDS), d);
 const lsset = (k, v) => store.set(dsKey(k, LDS), v);
 const lrecAll = () => lsget('learn', {});
@@ -178,7 +178,8 @@ function mkEditor(host, value, onRun, o){
         if (phone()) document.body.classList.add('typing');
         if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(() => lessonReveal(wrap()), 80); setTimeout(() => lessonReveal(wrap()), 400); } });
       c.on('blur', () => setTimeout(() => { if (!document.querySelector('.reader .CodeMirror-focused')) document.body.classList.remove('typing', 'edtouch'); }, 150));
-      if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (c.hasFocus()) lessonReveal(wrap()); });
+      if (window.visualViewport) { const onVV = () => { if (c.hasFocus()) lessonReveal(wrap()); }; visualViewport.addEventListener('resize', onVV); LRN.disposers.push(() => visualViewport.removeEventListener('resize', onVV)); }
+      LRN.disposers.push(() => m.dispose());
       // Format (desktop has no key bar): a small wand button in the editor strip, like Practice
       const strip = wrap().querySelector('.edbar');
       if (strip && !strip.querySelector('.fmtbtn')) { const fb = el('button',{class:'btn ghost fmtbtn',type:'button',title:'Tidy up: one clause per line, indents, capitals (Shift + Alt + F)','aria-label':'Format: tidy up the query',text:'Format',onclick:() => { snd('swipe'); kit.format(); }}); strip.insertBefore(fb, strip.querySelector('.runb, .btn:last-child')); }
@@ -416,7 +417,9 @@ function learnRoute(h){
 }
 function learnGo(h){ if (location.hash !== '#' + h) location.hash = h; else learnRoute(h); }
 async function ensureNorthwind(){ if (dsId !== LDS) { await switchDataset(LDS); } return dsId === LDS; }
-function cleanupReader(){ LRN.vis.forEach(v => { try { v.destroy(); } catch (e) {} }); LRN.vis = []; LRN.cms = []; LRN.kits = []; if (LRN.skyDone) { try { LRN.skyDone.destroy(); } catch (e) {} LRN.skyDone = null; } }
+/* Editors leave with the lesson view: their key bars and window/visualViewport listeners are removed, so moving between lessons does not pile them up. */
+function disposeEditors(){ (LRN.disposers || []).splice(0).forEach(f => { try { f(); } catch (e) {} }); LRN.cms = []; LRN.kits = []; }
+function cleanupReader(){ LRN.vis.forEach(v => { try { v.destroy(); } catch (e) {} }); LRN.vis = []; disposeEditors(); if (LRN.skyDone) { try { LRN.skyDone.destroy(); } catch (e) {} LRN.skyDone = null; } }
 async function openLesson(lid, o={}){
   LRN.hash = o.hash || ('learn-' + lid);
   showView('learn');
@@ -726,7 +729,7 @@ function learnAfterPass(e){
 }
 /* ---------- Warm-up items from lessons ---------- */
 function learnWu(id){
-  const c = lcard(id); const box = $('#lwu'); const main = $('#main'); main.classList.add('lwu-on'); box.hidden = false; box.textContent = ''; LRN.cms = []; LRN.kits = [];
+  const c = lcard(id); const box = $('#lwu'); const main = $('#main'); main.classList.add('lwu-on'); box.hidden = false; box.textContent = ''; disposeEditors();
   box.append(el('div',{class:'qmeta'}, el('span',{class:'id',text:'Recall'}), el('span',{class:'sep',text:'·'}), el('span',{text:c.title})));
   const row = el('div',{class:'qactions'});
   const T = renderTask(c.block, {onResult:(ok) => {
@@ -783,7 +786,7 @@ function renderPath(){
     <g transform="translate(610 336)" style="filter:var(--wob)"><path d="M0 22 L22 4 L44 22" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="20" width="32" height="24" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><rect class="hwin" x="12" y="26" width="9" height="8" rx="1.5" fill="var(--warn)"/><rect x="25" y="30" width="8" height="14" rx="1.5" fill="var(--panel2)" stroke="var(--ink)" stroke-width="1.6"/></g></svg>`;
   S.forEach((o, i) => { const [px, py] = MAPPTS[i] || [0,0];
     const b = el('button',{class:'stop' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '') + (o.id === LRN.sel ? ' sel' : ''),'data-stop':o.id,style:`left:${(px / 7).toFixed(2)}%;top:${(py / 4.7).toFixed(2)}%`,'aria-current':o.cur ? 'step' : null,'aria-pressed':String(o.id === LRN.sel),
-      'aria-label':`${o.title}: ${o.tested ? 'tested out' : o.done ? 'done' : o.cur ? 'you are here' : 'not started'}`,onclick:() => pathSelect(o.id, false)}, el('span',{class:'m',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})));
+      onclick:() => pathSelect(o.id, false)}, el('span',{class:'m','aria-hidden':'true',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})), el('span',{class:'sr',text:` (${o.tested ? 'tested out' : o.done ? 'done' : o.cur ? 'you are here' : 'not started'})`}));
     mi.append(b); });
   mi.append(el('div',{class:'mapkey'}, el('span',{}, el('i',{class:'d'}), 'Done'), el('span',{}, el('i',{class:'c'}), 'You are here'), el('span',{}, el('i'), 'Not started')));
   const cs = S[ci]; if (cs && skyShow() && window.createSky) { const [px, py] = MAPPTS[ci]; mi.append(skyMarker('map', `left:calc(${(px / 7).toFixed(2)}% + 40px);top:calc(${(py / 4.7).toFixed(2)}% - 52px)`, 46)); }
@@ -957,8 +960,8 @@ function homePathStrip(S){
   const row = el('ol',{class:'hstops'});
   homeWindow(S, Math.max(0, S.findIndex(o => o.cur))).forEach(o => {
     const mark = homeStopMark(o);
-    row.append(el('li',{}, el('button',{type:'button',class:'hstop' + (o.cur ? ' c' : o.done ? ' d' : '') + (o.tested ? ' to' : ''),'data-stop':o.id,'aria-current': o.cur ? 'step' : null,'aria-label':`${o.title}: ${o.cur ? 'you are here' : o.tested ? 'tested out' : o.done ? 'done' : 'coming up'}`,onclick:() => pathOpenFromHome(o.id)},
-      el('span',{class:'ring' + (mark.length > 3 ? ' wide' : ''),text:mark}), el('span',{class:'nm',text:o.title}))));
+    row.append(el('li',{}, el('button',{type:'button',class:'hstop' + (o.cur ? ' c' : o.done ? ' d' : '') + (o.tested ? ' to' : ''),'data-stop':o.id,'aria-current': o.cur ? 'step' : null,onclick:() => pathOpenFromHome(o.id)},
+      el('span',{class:'ring' + (mark.length > 3 ? ' wide' : ''),'aria-hidden':'true',text:mark}), el('span',{class:'nm',text:o.title}), el('span',{class:'sr',text:` (${o.cur ? 'you are here' : o.tested ? 'tested out' : o.done ? 'done' : 'coming up'})`}))));
   });
   sec.append(row); return sec;
 }

@@ -27,3 +27,9 @@ stop not tested out. Settings has the level and "Redo placement check"; the Path
 it. Tests: test/start_point.py. Waiting on: Kennis to review screenshots (/tmp/startpt/).
 
 - 2026-12-17: **Worlds live.** World picker ("What are you into?"), header switcher, Settings "Your worlds"; lessons stay Northwind; skills count across worlds (2 solves per skill). Starfall Arena filled to 100 questions covering all 49 skills. Credit archived (archive/README.md).
+
+- 2026-12-17: **Accessibility basics** (branch claude/a11y-basics, not yet shipped). Focus rings everywhere (teal `--focus`, day and night), accessible names
+  (key bar symbols, suggestion chips "Insert Orders table", path stops), Sky and room art hidden from screen readers, results announced politely,
+  dialogs/sheets/panels move focus in and give it back on Escape, closed off-canvas lesson list out of the Tab order, placeholder contrast.
+  Lesson editors now dispose their key bars and window/visualViewport listeners. axe-core: serious/critical 0 (was 8 kinds). Tests: test/a11y.py
+  (needs `npm install axe-core` in /tmp/axe, not shipped), test/lesson_dispose.py. Waiting on: Kennis to review.
