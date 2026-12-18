@@ -1,0 +1,69 @@
+name: sqlserver-bench
+
+# Runs every corpus query against a real SQL Server 2022 and commits bench/sqlserver/results/sqlserver.json back.
+on:
+  push:
+    branches: [claude/sqlserver-bench]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sqlserver-bench
+  cancel-in-progress: true
+
+env:
+  # Throwaway password for a container that only lives for this job. Not a secret.
+  BENCH_SA_PASSWORD: 'Bench-Only-2022-pw!'
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_SA_PASSWORD: 'Bench-Only-2022-pw!'
+        ports:
+          - 1433:1433
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install drivers
+        run: |
+          pip install pymssql pyodbc
+          # ODBC Driver 18 is only a fallback if pymssql cannot connect
+          (curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg \
+            && curl -fsSL https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list \
+               | sed 's#deb \[#deb [signed-by=/usr/share/keyrings/microsoft-prod.gpg #' | sudo tee /etc/apt/sources.list.d/mssql-release.list \
+            && sudo apt-get update -qq && sudo ACCEPT_EULA=Y apt-get install -y -qq msodbcsql18) || echo "ODBC driver install skipped"
+
+      - name: Run corpus against SQL Server
+        id: run
+        run: |
+          mkdir -p bench/sqlserver/results
+          set -o pipefail
+          python3 bench/sqlserver/run_sqlserver.py 2>&1 | tee bench/sqlserver/results/run.log
+
+      - name: Commit results back
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "run ${{ github.run_id }} outcome: ${{ steps.run.outcome }}" > bench/sqlserver/results/run_status.txt
+          tail -n 60 bench/sqlserver/results/run.log >> bench/sqlserver/results/run_status.txt || true
+          rm -f bench/sqlserver/results/run.log
+          git add bench/sqlserver/results
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "bench: SQL Server results (run ${{ github.run_id }}) [skip ci]"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push origin HEAD:${{ github.ref_name }}
