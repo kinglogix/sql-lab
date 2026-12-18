@@ -3,6 +3,9 @@
 The live board is the Sheet "SQL Lab roadmap": https://claude.ai/artifact/1AFw2eGWmifs3Cuwte7urB
 (Status: Your call / Now / Next / Later / Idea / Done). Update it whenever work starts, finishes or a decision lands.
 
+Gate 1B · First use (in review). Try a real query from welcome, keep setup optional, resume placement,
+and keep the first writing line and keyboard focus visible. Pending visual approval and physical Fold testing.
+
 Working rules
 - Every change ships to both builds: the Claude artifact (python3 src/build.py, publish site/index.html) and the
   standalone app (python3 src/build_app.py -> dist/, re-zip for Kennis / later push to GitHub Pages).
