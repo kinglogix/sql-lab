@@ -467,7 +467,7 @@
     var size = opts.size || 96, k = size / 100;
     var root = document.createElement('div');
     root.className = 'sky st-' + (opts.style || 'cel') + (opts.bowls === false ? ' no-bowls' : '');
-    root.setAttribute('role', 'img'); root.setAttribute('aria-label', 'Sky the corgi'); root.tabIndex = 0;
+    root.setAttribute('aria-hidden', 'true'); /* decorative: Sky is a companion, not a control (no tab stop, hidden from screen readers) */
     root.innerHTML = '<div class="sky-c"><div class="sky-rig"><div class="sky-flip">' +
       svg('sit', 100, 100, k, SIT) + svg('side', 146, 90, k, SIDE) + svg('curl', 120, 80, k, CURL) + '</div></div></div>';
     container.appendChild(root);

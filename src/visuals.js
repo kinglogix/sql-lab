@@ -1599,7 +1599,7 @@ function render(container, id, params, o) {
     for (var i = 0; i < dots.children.length; i++) dots.children[i].className = i < p ? 'on' : '';
     sb.forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === g)); });
     var f = flat();
-    bStep.setAttribute('aria-label', f >= total ? 'Back to the start' : 'Next step, ' + (f + 1) + ' of ' + total);
+    bStep.setAttribute('aria-label', f >= total ? 'Step: back to the start' : 'Next step, ' + (f + 1) + ' of ' + total);
   }
   function clear() { T.forEach(clearTimeout); T = []; }
   function go(part, to) {

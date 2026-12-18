@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <script>
 /* Theme before first paint. store 'theme': 'auto' (default; day 7am-7pm) | 'day' | 'night'; 'classicTheme': plain light/dark. */
-(function(){var r=document.documentElement;
+(function(){var r=document.documentElement; if(!r.getAttribute('lang'))r.setAttribute('lang','en');
 function g(k,d){try{var v=localStorage.getItem('nwlab.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 var T=window.SQLTheme={
   pref:function(){var p=g('theme','auto');return p==='dark'?'night':(p==='day'||p==='night')?p:'auto'},
@@ -581,7 +581,8 @@ header .sp{flex:1}
 .btn.primary{background:var(--sky);color:var(--onprimary);border-color:var(--sky);font-weight:600}
 .btn.pink{background:var(--badbg);border-color:var(--pink);color:var(--pinktext)}
 .btn.ghost{background:transparent}
-.btn:disabled{opacity:.5;cursor:default}
+.btn:disabled{opacity:.62;cursor:default}
+::placeholder{color:var(--muted);opacity:1}   /* the browser default grey was ~3.3:1 on the night cards; --muted is 5.3:1 or better in both themes */
 .icon-only{display:none}
 .short{display:none}
 /* rail */
@@ -721,8 +722,8 @@ main{padding-bottom:96px}
   .resizer,#railToggle,.togg{display:none!important}
   .app.rail-collapsed nav.rail{display:block}
   .tutor{top:0;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));width:100%;height:auto;border-radius:0;border:0;box-shadow:none;padding-top:env(safe-area-inset-top,0px)}
-  nav.rail{position:fixed;top:0;left:0;bottom:0;width:min(320px,88%);z-index:40;background:var(--side);transform:translateX(-100%);transition:transform .2s;padding-top:calc(12px + env(safe-area-inset-top,0px))}
-  nav.rail.open{transform:none;box-shadow:20px 0 40px var(--shadow)}
+  nav.rail{position:fixed;visibility:hidden;top:0;left:0;bottom:0;width:min(320px,88%);z-index:40;background:var(--side);transform:translateX(-100%);transition:transform .2s;padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  nav.rail.open{transform:none;visibility:visible;box-shadow:20px 0 40px var(--shadow)}   /* closed off-canvas rail: out of the Tab order and the screen-reader tree */
   main{padding:14px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}
   .brand small,.prog{display:none}
   .icon-only{display:inline-block}
@@ -804,7 +805,7 @@ main{padding-bottom:96px}
 
 /* brand as home link */
 button.brand{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;font-size:17px;cursor:pointer;min-width:0;text-align:left}
-button.brand:focus-visible{outline:2px solid var(--pink);outline-offset:4px;border-radius:8px}
+button.brand:focus-visible{outline:2px solid var(--focus,var(--kw));outline-offset:4px;border-radius:8px}
 .brand .bname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .brand .dsn{font-weight:500;color:var(--muted)}
 /* views */
@@ -885,7 +886,8 @@ main.wu .pager{visibility:hidden}
   .bnav button{font-size:11px}
 }
 /* UX pass: focus, rail wrap, tablet header, phone tap targets */
-:where(button,select,input,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+:where(button,select,input,textarea,summary,[tabindex],a[href],[role=button],[role=tab],[role=menuitem],[role=option]):focus-visible{outline:2px solid var(--focus,var(--kw));outline-offset:2px}
+#modal .sheet:focus,#drawer:focus,#rail:focus,#tutor:focus{outline:none!important;box-shadow:none!important}   /* focus lands on the panel itself for screen readers; the controls inside show the ring */
 .lesson>button>span:first-child{flex:1 1 0;min-width:0}
 .prog{white-space:nowrap}
 @media (max-width:1180px){ header .brand small,header .pbar{display:none} }
@@ -1200,7 +1202,7 @@ header>.btn,header>.hicon{flex:none}
 :root.lofi .seg{border-radius:13px;padding:4px;background:var(--panel2)}
 :root.lofi .seg .tab{border-radius:10px}
 :root.lofi .seg .tab.on{background:var(--card);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 50%,transparent)}
-:root.lofi :where(button,select,input,textarea,summary,[tabindex]):focus-visible{
+:root.lofi :where(button,select,input,textarea,summary,[tabindex],a[href],[role=button],[role=tab],[role=menuitem],[role=option]):focus-visible{
   outline:2.5px solid var(--focus);outline-offset:3px;box-shadow:0 0 0 7px var(--focushalo)}
 :root.lofi :is(.notesel,.composer textarea,.gen input,.gen select,.course select,.bktext){border:1.5px solid color-mix(in srgb,var(--ink) 40%,transparent);border-radius:12px}
 
@@ -2098,11 +2100,12 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
   </header>
   <div class="dspop" id="dspop" role="menu" aria-label="Worlds" hidden></div>
   <div class="boot" id="boot"><span class="spin"></span>Loading the practice database…</div>
-  <section id="home" aria-label="Home" hidden></section>
-  <section id="pathv" aria-label="Path" hidden></section>
-  <nav class="rail" id="rail" hidden></nav>
-  <div class="resizer" id="rh" role="separator" aria-orientation="vertical" aria-label="Resize lesson list" title="Drag to resize · double-click to hide"></div>
+  <section id="home" role="main" aria-label="Home" hidden></section>
+  <section id="pathv" role="main" aria-label="Path" hidden></section>
+  <nav class="rail" id="rail" aria-label="Lessons" hidden></nav>
+  <div class="resizer" id="rh" aria-hidden="true" title="Drag to resize · double-click to hide"></div>
   <main id="main" hidden>
+    <h1 class="sr">SQL Lab practice</h1>
     <div class="lcrumb" id="lcrumb" hidden></div>
     <div class="wustrip" id="wustrip" hidden></div>
     <section class="qcard">
@@ -2132,14 +2135,14 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
       </div>
       <textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL editor"></textarea>
     </div>
-    <div class="status" id="status"></div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
 
     <section class="results">
       <div class="rhead">
-        <div class="seg" role="tablist">
-          <button class="tab on" data-pane="yours">Your result</button>
-          <button class="tab" data-pane="expected">Expected output</button>
-          <button class="tab" data-pane="solution" id="solTab">Solution<svg class="lock" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <div class="seg" role="group" aria-label="Result view">
+          <button class="tab on" aria-pressed="true" data-pane="yours">Your result</button>
+          <button class="tab" aria-pressed="false" data-pane="expected">Expected output</button>
+          <button class="tab" aria-pressed="false" data-pane="solution" id="solTab">Solution<svg class="lock" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
         </div>
         <span class="rmeta" id="rmeta"></span>
       </div>
@@ -2147,14 +2150,14 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
     </section>
   </main>
   <nav class="rail lrail" id="lrail" aria-label="Lesson outline" hidden></nav>
-  <section id="learnv" aria-label="Lesson" hidden></section>
+  <section id="learnv" role="main" aria-label="Lesson" hidden></section>
   <section id="cardsv" aria-label="Quick cards" hidden></section>
   <div class="scrim" id="scrim"></div>
-  <div class="resizer" id="dh" role="separator" aria-orientation="vertical" aria-label="Resize side panel" title="Drag to resize"></div>
+  <div class="resizer" id="dh" aria-hidden="true" title="Drag to resize"></div>
   <aside class="drawer" id="drawer" hidden>
     <div class="dtabs">
-      <button class="tab on" data-d="notes">Notes</button>
-      <button class="tab" data-d="tables">Tables</button>
+      <button class="tab on" aria-pressed="true" data-d="notes">Notes</button>
+      <button class="tab" aria-pressed="false" data-d="tables">Tables</button>
       <button class="btn ghost dclose" id="dclose" aria-label="Close panel" title="Close">✕</button>
     </div>
     <div class="dbody" id="dbody"></div>
@@ -3012,7 +3015,7 @@ window.__SND_DATA = {"button":"UklGRogRAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAT
     var size = opts.size || 96, k = size / 100;
     var root = document.createElement('div');
     root.className = 'sky st-' + (opts.style || 'cel') + (opts.bowls === false ? ' no-bowls' : '');
-    root.setAttribute('role', 'img'); root.setAttribute('aria-label', 'Sky the corgi'); root.tabIndex = 0;
+    root.setAttribute('aria-hidden', 'true'); /* decorative: Sky is a companion, not a control (no tab stop, hidden from screen readers) */
     root.innerHTML = '<div class="sky-c"><div class="sky-rig"><div class="sky-flip">' +
       svg('sit', 100, 100, k, SIT) + svg('side', 146, 90, k, SIDE) + svg('curl', 120, 80, k, CURL) + '</div></div></div>';
     container.appendChild(root);
@@ -3983,7 +3986,7 @@ const VAR2 = {SELECT: ['AS','DISTINCT','TOP','COUNT','SUM','AVG','MIN','MAX','CA
   AND: ['OR','NOT','IN','LIKE','BETWEEN','IS NULL','IS NOT NULL','EXISTS','ON','AS','DISTINCT','TOP','CASE','WHEN','THEN','ELSE','END','COUNT','SUM','AVG','MIN','MAX','DESC','ASC','OVER','PARTITION BY','HAVING','WITH','UNION','NULL','ISNULL','COALESCE','ROW_NUMBER'],
   '=': ['<>','>=','<=','>','<'], '(': [')',"'",';','_','[',']'], '*': ['+','-','/','%']};
 const RAIL_THUMB = [',', '(', '.', '=', '*']; // thumb-nearest first
-const SYM_NAMES = {',': 'comma', '.': 'dot', '(': 'open bracket', '*': 'star', '=': 'equals'};
+const SYM_NAMES = {',': 'comma', '.': 'dot', '(': 'open bracket', ')': 'close bracket', '*': 'star', '=': 'equals', "'": 'quote', '<': 'less than', '>': 'greater than', '_': 'underscore', '%': 'percent', '-': 'minus', ';': 'semicolon'};
 const LONG_MS = 380;
 const SPACED_OPS = new Set(['+','-','/','%']);
 // a flick needs a clear upward drag (24px, mostly vertical); anything smaller is a tap
@@ -4111,7 +4114,7 @@ function attach(cm, o){
     return m[1];
   }
   renderWords('');
-  BAR_SYMBOLS.forEach(s => mk(s, 'sym', s === "'" ? 'quote' : null));
+  BAR_SYMBOLS.forEach(s => mk(s, 'sym', SYM_NAMES[s] || null));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const runKey = mk('Run ▶', 'run', 'Run the query', keysLine); // pinned at the right end, outside the scrolling row
   // ---- the one-thumb bar: shelf (names / words / symbols), clause rail, thumb row ----
@@ -4127,7 +4130,7 @@ function attach(cm, o){
   const shelfRow = doc.createElement('div'); shelfRow.className = 'kb2scroll'; shelfRow.setAttribute('role', 'group'); shelfRow.setAttribute('aria-label', 'Names in scope'); shelfLine.append(shelfRow);
   CLAUSES2.forEach(ins => { const b = mk(ins, 'word clause', '', railLine); b.dataset.ins = ins; const v = varAttr(b, ins); b.setAttribute('aria-label', ins + (v ? '. Press and hold for ' + v.join(', ') : '')); });
   const runKey2 = mk('Run ▶', 'run', 'Run the query', thumbLine);
-  RAIL_THUMB.forEach(c => { const b = mk(c, 'sym', '', thumbLine); const v = varAttr(b, c); b.setAttribute('aria-label', SYM_NAMES[c] + (v ? '. Press and hold for ' + v.join(' ') : '')); });
+  RAIL_THUMB.forEach(c => { const b = mk(c, 'sym', '', thumbLine); const v = varAttr(b, c); b.setAttribute('aria-label', (SYM_NAMES[c] || c) + (v ? '. Press and hold for ' + v.join(' ') : '')); });
   const pad2 = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad', thumbLine);
   bar2.append(railLine, thumbLine, shelfLine); // top to bottom: clause words, symbols, names (the row nearest the thumb is the one used most)
   const A = () => kb2on() ? bar2 : bar;
@@ -4150,7 +4153,7 @@ function attach(cm, o){
       const t = it.text.trim(); const b = add('', 'chip' + (r.idle ? ' idle' : '')); b.dataset.text = it.text;
       const n = bare(it); const pre = t.slice(0, t.length - n.length);
       if (pre && counts[n.toLowerCase()] > 1) { const i = doc.createElement('i'); i.textContent = pre; b.append(i); } // the alias shows only when two columns share a name
-      b.append(doc.createTextNode(n)); b.setAttribute('aria-label', t + (it.k ? ', ' + it.k : ''));
+      b.append(doc.createTextNode(n)); b.setAttribute('aria-label', 'Insert ' + t + (it.k ? ' ' + it.k : ''));
     }
     if (!shelfRow.children.length) { const e = doc.createElement('span'); e.className = 'kbsug-empty'; e.textContent = on ? 'Names show up here' : 'Names are off in Strict mode'; shelfRow.append(e); }
     shelfRow.scrollLeft = 0;
@@ -4219,7 +4222,8 @@ function attach(cm, o){
     for (const it of list) {
       const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk chip' + (r.idle ? ' idle' : ''); b.dataset.text = it.text;
       const t = doc.createElement('span'); t.textContent = it.text.trim(); b.append(t);
-      if (it.k) { const k = doc.createElement('small'); k.textContent = it.k; b.append(k); }
+      if (it.k) { const k = doc.createElement('small'); k.textContent = it.k; b.append(doc.createTextNode(' '), k); }
+      b.setAttribute('aria-label', 'Insert ' + it.text.trim() + (it.k ? ' ' + it.k : ''));   // e.g. "Insert Orders table" (starts with the words on the chip)
       sugRow.append(b);
     }
     sugRow.scrollLeft = 0;
@@ -4229,6 +4233,9 @@ function attach(cm, o){
 
   // pointer handling: tap, flick up, cursor pad
   const reduce = win.matchMedia ? win.matchMedia('(prefers-reduced-motion: reduce)') : {matches: false};
+  // Global (window / document / visualViewport) listeners are registered through here so dispose() can remove every one.
+  const disposers = []; let disposed = false;
+  const onGlobal = (t, ev, fn, opt) => { if (!t) return; t.addEventListener(ev, fn, opt); disposers.push(() => t.removeEventListener(ev, fn, opt)); };
   const onBars = (ev, fn) => { bar.addEventListener(ev, fn); bar2.addEventListener(ev, fn); };
   onBars('mousedown', e => e.preventDefault()); bar2.addEventListener('contextmenu', e => e.preventDefault());
   const isPad = b => b === pad || b === pad2;
@@ -4256,7 +4263,7 @@ function attach(cm, o){
     if (!pop2) return; const t = doc.elementFromPoint(x, y); const it = t && t.closest ? t.closest('.kbvar .vitem') : null;
     pop2.el.querySelectorAll('.vitem').forEach(n => n.classList.toggle('hot', n === it)); pop2.hot = it;
   }
-  doc.addEventListener('pointerdown', e => { if (pop2 && !pop2.el.contains(e.target) && !(down && down.pop)) closeVar(); }, true);
+  onGlobal(doc, 'pointerdown', e => { if (pop2 && !pop2.el.contains(e.target) && !(down && down.pop)) closeVar(); }, true);
   onBars('pointerdown', e => {
     const b = e.target.closest('.kk'); if (!b) return; e.preventDefault(); closeVar();
     down = {b, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), id: e.pointerId, moved: 0, acc: 0, accY: 0, flick: null};
@@ -4307,6 +4314,8 @@ function attach(cm, o){
     if (cancel) return;
     if (Math.abs(e.clientX - d.x0) < 12 && Math.abs(e.clientY - d.y0) < FLICK_MIN) activate(d.b); // a small thumb drift is still a tap
   };
+  // Screen readers and keyboards activate a control with a click that carries no pointer position (detail 0): treat that as a tap.
+  onBars('click', e => { if (e.detail !== 0) return; const b = e.target.closest('.kk'); if (!b || isPad(b)) return; e.preventDefault(); activate(b); try { cm.focus(); } catch (er) {} });
   onBars('pointerup', e => end(e, false));
   onBars('pointercancel', e => end(e, true));
   doc.body.append(bar, bar2);
@@ -4328,7 +4337,7 @@ function attach(cm, o){
   }
   cm.on('focus', () => { focused = true; syncBar(); });
   cm.on('blur', () => { focused = false; setTimeout(syncBar, 120); });
-  if (win.visualViewport) { win.visualViewport.addEventListener('resize', placeBar); win.visualViewport.addEventListener('scroll', placeBar); }
+  onGlobal(win.visualViewport, 'resize', placeBar); onGlobal(win.visualViewport, 'scroll', placeBar);
   placeBar();
 
   // ---- bracket-group outline ----
@@ -4427,7 +4436,7 @@ function attach(cm, o){
     tag.style.left = lx + 'px'; tag.style.top = ly + 'px'; tag.style.visibility = '';
   }
   const schedule = () => { if (!raf) raf = (win.requestAnimationFrame || setTimeout)(draw); };
-  cm.on('cursorActivity', schedule); cm.on('refresh', schedule); cm.on('changes', schedule); win.addEventListener('resize', schedule);
+  cm.on('cursorActivity', schedule); cm.on('refresh', schedule); cm.on('changes', schedule); onGlobal(win, 'resize', schedule);
   cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) { hide(); clearAlias(); } }, 150));
   cm.on('focus', schedule);
 
@@ -4437,7 +4446,7 @@ function attach(cm, o){
   // the visible area: strip, code, and the key bar sitting right on the keyboard. Inside a frame that cannot see the
   // keyboard (e.g. the Claude app) nothing changes.
   let baseH = win.innerHeight, snapped = false;
-  win.addEventListener('resize', () => { if (!focused) baseH = win.innerHeight; });
+  onGlobal(win, 'resize', () => { if (!focused) baseH = win.innerHeight; });
   function kbLost(){ const vv = win.visualViewport; return vv ? Math.max(0, baseH - vv.height) : 0; }
   function exitSnap(){
     if (!snapped) return; snapped = false; const card = o.card && o.card();
@@ -4453,7 +4462,7 @@ function attach(cm, o){
     const strip = card.querySelector('.edbar'); const used = (strip ? strip.offsetHeight : 0) + A().offsetHeight + 4;
     cm.setSize(null, Math.max(80, Math.round(vv.height - used))); cm.scrollIntoView(null, 24); schedule();
   }
-  if (win.visualViewport) { win.visualViewport.addEventListener('resize', snapCheck); win.visualViewport.addEventListener('scroll', snapCheck); }
+  onGlobal(win.visualViewport, 'resize', snapCheck); onGlobal(win.visualViewport, 'scroll', snapCheck);
   cm.on('focus', () => { baseH = Math.max(baseH, win.innerHeight); setTimeout(snapCheck, 50); });
   cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) exitSnap(); }, 150));
   syncBar();
@@ -4462,7 +4471,14 @@ function attach(cm, o){
     barShown: () => !A().hidden,
     snapped: () => snapped,
     format(){ const v = cm.getValue(); const f = format(v); if (f === v) return false; const last = cm.lastLine(); cm.replaceRange(f, {line: 0, ch: 0}, {line: last, ch: cm.getLine(last).length}, '+format'); cm.setCursor(cm.lastLine(), cm.getLine(cm.lastLine()).length); return true; },
-    bar, bar2, outline: () => ({svg, tag, shown})
+    bar, bar2, outline: () => ({svg, tag, shown}),
+    // Teardown for an editor that is leaving the page (lesson changes): removes every global listener and the key bars. Safe to call twice.
+    dispose(){
+      if (disposed) return; disposed = true; focused = false;
+      disposers.splice(0).forEach(f => f()); closeVar(); exitSnap();
+      if (raf) { try { (win.cancelAnimationFrame || clearTimeout)(raf); } catch (e) {} raf = 0; }
+      bar.remove(); bar2.remove(); svg.remove(); tag.remove();
+    }
   };
 }
 
@@ -6098,7 +6114,7 @@ function render(container, id, params, o) {
     for (var i = 0; i < dots.children.length; i++) dots.children[i].className = i < p ? 'on' : '';
     sb.forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === g)); });
     var f = flat();
-    bStep.setAttribute('aria-label', f >= total ? 'Back to the start' : 'Next step, ' + (f + 1) + ' of ' + total);
+    bStep.setAttribute('aria-label', f >= total ? 'Step: back to the start' : 'Next step, ' + (f + 1) + ' of ' + total);
   }
   function clear() { T.forEach(clearTimeout); T = []; }
   function go(part, to) {
@@ -6353,7 +6369,7 @@ function qsPill(){
   const w = wu && wu.qs ? wu : quickPending && validQuick(quickPending) ? quickPending.session : null;
   if (w) return el('button',{class:'hpill',id:'qsBtn',type:'button',text:`Resume 5 min · ${w.i+1} of ${w.ids.length}`,title:`${w.res.filter(x => x === 'pass').length} done so far, ${w.ids.length} in this set.`,onclick:resumeQuick});
   const items = quickPlan(); if (!items.length) return null;
-  return el('button',{class:'hpill',id:'qsBtn',type:'button',text:'5-min session',title: qsCardText(items) + ' Sky picks, you write.','aria-label':`5-minute session: ${items.length} short thing${items.length > 1 ? 's' : ''}`,onclick:startQuick});
+  return el('button',{class:'hpill',id:'qsBtn',type:'button',text:'5-min session',title: qsCardText(items) + ' Sky picks, you write.','aria-label':`5-min session: ${items.length} short thing${items.length > 1 ? 's' : ''}`,onclick:startQuick});
 }
 function endQuick(w, early){
   const done = w.res.filter(x => x === 'pass').length, mins = Math.max(1, Math.round(w.qs.elapsed / 60000));
@@ -6536,7 +6552,7 @@ function diffEl(x){
   return card;
 }
 function setPane(p){
-  pane = p; document.querySelectorAll('.seg .tab').forEach(b => b.classList.toggle('on', b.dataset.pane===p));
+  pane = p; document.querySelectorAll('.seg .tab').forEach(b => { b.classList.toggle('on', b.dataset.pane===p); b.setAttribute('aria-pressed', String(b.dataset.pane===p)); });
   const box = $('#pane'); box.textContent=''; $('#rmeta').textContent='';
   const e = exById(curId);
   if (p==='yours') {
@@ -6618,7 +6634,7 @@ function checkSQL(){
 }
 
 /* ---------- drawer ---------- */
-function setDrawerTab(d){ dtab = d; store.set('dtab', d); document.querySelectorAll('.dtabs .tab').forEach(b => b.classList.toggle('on', b.dataset.d===d)); renderDrawer(); setToggles(); }
+function setDrawerTab(d){ dtab = d; store.set('dtab', d); document.querySelectorAll('.dtabs .tab').forEach(b => { b.classList.toggle('on', b.dataset.d===d); b.setAttribute('aria-pressed', String(b.dataset.d===d)); }); renderDrawer(); setToggles(); }
 function renderDrawer(){
   const body = $('#dbody'); body.textContent = '';
   if (dtab==='notes') {
@@ -6777,7 +6793,7 @@ function openSettings(){
   const m = $('#modal'); m.textContent=''; m.hidden = false;
   const sh = el('div',{class:'sheet settings',role:'dialog','aria-label':'Settings'});
   sh.append(el('div',{class:'shead'}, el('h2',{text:'Settings'}), el('button',{class:'iconbtn',id:'setClose','aria-label':'Close settings',title:'Close',text:'✕',onclick:()=>{ m.hidden = true; }})));
-  const sec = (id, title, sub) => { const x = el('section',{class:'setsec',id,'aria-label':title}, el('h3',{text:title})); if (sub) x.append(el('p',{class:'setsub',text:sub})); sh.append(x); return x; };
+  const sec = (id, title, sub) => { const x = el('section',{class:'setsec',id,'aria-label':title + ' settings'}, el('h3',{text:title})); if (sub) x.append(el('p',{class:'setsub',text:sub})); sh.append(x); return x; };
   // 1. Look & Sky
   const ap = sec('setLook', 'Look & Sky');
   { const inp = el('input',{type:'text',id:'setName',maxlength:'30',autocomplete:'given-name',placeholder:'Your name',value:userName()});
@@ -6898,6 +6914,38 @@ function closeTutor(){ $('#tutor').hidden = true; setToggles(); }
 function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (tab==='reference') tab = dtab; if (phone()) closeTutor(); if (tab) setDrawerTab(tab); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav('reference'); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on'); }
 function closeOverlays(){ if (narrow()) closeDrawer(); if (phone()) closeTutor(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view==='home' ? 'home' : view==='path' || view==='learn' ? 'path' : 'practice'); }
 function setBnav(k){ document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.b===k)); }
+/* Overlay focus (keyboard + screen reader): when a dialog, sheet or panel opens, remember what had focus and move focus in;
+   when it closes (Escape, the close button, a scrim tap) give focus back. Tab stays inside the modal. Focus is only moved back
+   when it is still inside the overlay (or nowhere), so it never steals focus from something the person picked next. */
+(function(){
+  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  const visible = n => n.getClientRects().length > 0;
+  function watch(elm, attr, isOpen, enter){
+    if (!elm) return; let opener = null, was = isOpen();
+    new MutationObserver(() => {
+      const now = isOpen(); if (now === was) return; was = now;
+      if (now) {
+        const a = document.activeElement; opener = a && a !== document.body && !elm.contains(a) ? a : null;
+        if (!elm.contains(document.activeElement)) { const t = enter(); if (t) { if (!t.hasAttribute('tabindex') && !t.matches(FOCUSABLE)) t.tabIndex = -1; try { t.focus({preventScroll:true}); } catch (e) {} } }
+      } else {
+        const a = document.activeElement, back = opener; opener = null;
+        if (back && back.isConnected && visible(back) && (!a || a === document.body || elm.contains(a))) { try { back.focus({preventScroll:true}); } catch (e) {} }
+      }
+    }).observe(elm, {attributes:true, attributeFilter:[attr]});
+  }
+  const modal = document.getElementById('modal');
+  watch(modal, 'hidden', () => !modal.hidden, () => { const sh = modal.firstElementChild; if (!sh) return null; sh.setAttribute('aria-modal', 'true'); if (!sh.getAttribute('role')) sh.setAttribute('role', 'dialog'); return sh; });
+  modal.addEventListener('keydown', ev => {   // keep Tab inside the open dialog
+    if (ev.key !== 'Tab' || modal.hidden) return;
+    const f = [...modal.querySelectorAll(FOCUSABLE)].filter(visible); if (!f.length) return;
+    const a = document.activeElement, first = f[0], last = f[f.length - 1];
+    if (ev.shiftKey && (a === first || a === modal.firstElementChild)) { ev.preventDefault(); last.focus(); }
+    else if (!ev.shiftKey && a === last) { ev.preventDefault(); first.focus(); }
+  });
+  const tutor = document.getElementById('tutor'); watch(tutor, 'hidden', () => !tutor.hidden, () => null);
+  const drawer = document.getElementById('drawer'); watch(drawer, 'class', () => drawer.classList.contains('open'), () => drawer.querySelector('.dtabs .tab.on') || drawer);
+  const rail = document.getElementById('rail'); watch(rail, 'class', () => rail.classList.contains('open'), () => rail.querySelector('button, a[href]') || rail);
+})();
 function applyAI(){ document.querySelectorAll('.ai').forEach(b => b.hidden = !sample); const e = Q && exById(curId); $('#similarBtn').hidden = !sample || !!wu || !e || isConcept(e); document.querySelector('#bnav button[data-b=tutor]').hidden = false; if (!$('#tutor').hidden) renderTutor(); if (view==='home') renderHome(); }
 let aiState = 'connecting';
 // Connect to Claude: wait up to 30 s for the viewer, retry a few times if it answers "not available".
@@ -7127,12 +7175,14 @@ function mountSqlEditor(host, o){
   }, o.extraKeys || {});
   const opts = Object.assign({mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, indentWithTabs:false, matchBrackets:true, lineWrapping:false, viewportMargin:Infinity, extraKeys:keys}, o.cm || {});
   const c = o.textarea ? CodeMirror.fromTextArea(o.textarea, opts) : CodeMirror(host, Object.assign({value:o.value || ''}, opts));
-  if (o.readOnly) { c.setOption('readOnly', true); return {cm:c, kit:null}; }
+  c.getInputField().setAttribute('aria-label', o.label || (o.readOnly ? 'SQL example, read only' : 'SQL editor')); { const sc = c.getScrollerElement(), sync = () => { const need = sc.scrollWidth > sc.clientWidth + 1 || sc.scrollHeight > sc.clientHeight + 1; if (sc.tabIndex !== (need ? 0 : -1)) sc.tabIndex = need ? 0 : -1; }; sc.tabIndex = -1; c.on('update', sync); }   // CodeMirror's hidden field needs a name; the scrolling pane is a Tab stop only while it actually scrolls (keyboard users can then scroll it)
+  const dispose = () => { if (kit) kit.dispose(); };   // teardown when the editor leaves the page (lessons)
+  if (o.readOnly) { c.setOption('readOnly', true); return {cm:c, kit:null, dispose}; }
   if (window.EditorKit) kit = EditorKit.attach(c, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), keyBar2: () => store.get('kb2', false) === true, kb2Hand: () => store.get('kb2hand', 'R'),
     onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), suggest: ed => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed)), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onLayout: o.onLayout, onRunPart: o.onRunPart });
   if (kit) { c.getWrapperElement().after(kit.bar); kit.bar.after(kit.bar2); kit.refresh(); } // docked under the code (flick up into it)
   c.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (kit && kit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
-  return {cm:c, kit};
+  return {cm:c, kit, dispose};
 }
 function setupEditor(){
   const ta = $('#sql');
@@ -8196,7 +8246,12 @@ function wire(){
   $('#lwu').addEventListener('input', () => { if (wu && wu.qs) placeSave(); });
   $('#lwu').addEventListener('click', ev => { if (wu && wu.qs && ev.target.closest('.choice')) placeSave(); });
   document.addEventListener('keydown', ev => { if ((ev.altKey && (ev.code==='KeyX')) || ev.key==='F5') { if (!document.querySelector('.CodeMirror-focused')) { ev.preventDefault(); runSQL(); } return; } });
-  document.addEventListener('keydown', ev => { if (ev.key==='Escape') { if (!$('#dspop').hidden) { closeDsPop(); $('#dsBtn').focus(); return; } if (!$('#modal').hidden) { $('#modal').hidden = true; return; } if (document.querySelector('.CodeMirror-hints')) return; if (!$('#tutor').hidden) { closeTutor(); if (phone()) setBnav('practice'); return; } closeOverlays(); } });
+  $('#dspop').addEventListener('keydown', ev => {   // the world menu: arrow keys move between worlds
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp' && ev.key !== 'Home' && ev.key !== 'End') return;
+    const o = [...$('#dspop').querySelectorAll('.dsopt:not(:disabled)')]; if (!o.length) return; ev.preventDefault();
+    let i = o.indexOf(document.activeElement); i = ev.key === 'Home' ? 0 : ev.key === 'End' ? o.length - 1 : (i + (ev.key === 'ArrowDown' ? 1 : -1) + o.length) % o.length; o[i].focus();
+  });
+  document.addEventListener('keydown', ev => { if (ev.key==='Escape') { if (!$('#dspop').hidden) { closeDsPop(); $('#dsBtn').focus(); return; } if (!$('#modal').hidden) { $('#modal').hidden = true; return; } if (document.querySelector('.CodeMirror-hints')) return; if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#drawer') && $('#app').classList.contains('drawer-open')) { closeDrawer(); return; } if (!$('#tutor').hidden) { closeTutor(); if (phone()) setBnav('practice'); return; } closeOverlays(); } });
 }
 
 window.__SKILLS = {"skills":[{"id":"select-columns","title":"Pick columns","stop":"first-query"},{"id":"aliases","title":"Rename with AS","stop":"first-query"},{"id":"distinct","title":"Each value once","stop":"first-query"},{"id":"order-by","title":"Sort rows","stop":"first-query"},{"id":"top","title":"Keep the first few rows","stop":"first-query"},{"id":"where-compare","title":"Filter with one test","stop":"filtering"},{"id":"where-and-or","title":"Combine tests","stop":"filtering"},{"id":"where-in","title":"Match a list of values","stop":"filtering"},{"id":"where-like","title":"Match text patterns","stop":"filtering"},{"id":"where-range","title":"Ranges of numbers and dates","stop":"filtering"},{"id":"is-null","title":"Find missing values","stop":"filtering"},{"id":"calculated-columns","title":"Build a new column with math","stop":"transforming"},{"id":"null-functions","title":"Handle NULL and zero safely","stop":"transforming"},{"id":"date-functions","title":"Dates: parts and gaps","stop":"transforming"},{"id":"string-functions","title":"Text functions","stop":"transforming"},{"id":"count-rows","title":"Count rows","stop":"summarising"},{"id":"sum-avg-min-max","title":"Total, average, smallest, biggest","stop":"summarising"},{"id":"count-distinct","title":"Count different values","stop":"summarising"},{"id":"group-by","title":"One number per group","stop":"summarising"},{"id":"group-by-many","title":"Group by two or more columns","stop":"summarising"},{"id":"having","title":"Filter the groups","stop":"summarising"},{"id":"inner-join","title":"INNER JOIN","stop":"joins"},{"id":"left-join","title":"LEFT JOIN","stop":"joins"},{"id":"anti-join","title":"Find what has no match","stop":"joins"},{"id":"multi-join","title":"Join three or more tables","stop":"joins"},{"id":"self-join","title":"Join a table to itself","stop":"joins"},{"id":"join-aggregate","title":"Join, then summarise","stop":"joins"},{"id":"fan-out","title":"Avoid double counting","stop":"joins"},{"id":"case-searched","title":"CASE WHEN","stop":"case-when"},{"id":"case-simple","title":"CASE on one column","stop":"case-when"},{"id":"case-order-by","title":"Custom sort order","stop":"case-when"},{"id":"case-in-aggregate","title":"Count or sum by condition","stop":"case-when"},{"id":"subquery-in","title":"Subquery in a list test","stop":"subqueries"},{"id":"scalar-subquery-compare","title":"Compare with one computed value","stop":"subqueries"},{"id":"derived-table","title":"Query inside FROM","stop":"subqueries"},{"id":"scalar-subquery-select","title":"One value beside every row","stop":"subqueries"},{"id":"exists","title":"EXISTS","stop":"subqueries"},{"id":"not-exists","title":"NOT EXISTS","stop":"subqueries"},{"id":"correlated-compare","title":"Compare with your own group","stop":"correlated-subqueries"},{"id":"latest-per-group","title":"Latest row per group","stop":"correlated-subqueries"},{"id":"cte","title":"CTE: name a step","stop":"ctes"},{"id":"cte-chain","title":"Chain several CTEs","stop":"ctes"},{"id":"window-aggregate","title":"Totals beside every row","stop":"window-functions"},{"id":"row-number","title":"Number the rows","stop":"window-functions"},{"id":"rank-functions","title":"Rank with ties","stop":"window-functions"},{"id":"running-total","title":"Running total","stop":"window-functions"},{"id":"lag-lead","title":"Previous and next row","stop":"window-functions"},{"id":"share-of-total","title":"Share of the total","stop":"window-functions"},{"id":"top-n-per-group","title":"Top N per group","stop":"window-functions"}],"tags":{"northwind":{"1.1":["count-rows"],"1.2":["sum-avg-min-max"],"1.3":["count-distinct","count-rows"],"1.4":["count-rows"],"1.5":["sum-avg-min-max","count-rows"],"2.1":["distinct","order-by"],"2.2":["group-by","sum-avg-min-max","count-rows"],"2.3":["group-by","count-rows","order-by"],"2.4":["group-by","sum-avg-min-max","count-rows"],"2.5":["group-by","sum-avg-min-max","count-rows"],"3.1":["group-by-many","group-by","sum-avg-min-max"],"3.2":["group-by-many","date-functions","count-rows"],"3.3":["group-by","sum-avg-min-max","count-rows"],"3.4":["having","group-by","count-distinct"],"4.1":["calculated-columns"],"4.2":["calculated-columns"],"4.3":["calculated-columns"],"4.4":["null-functions","calculated-columns"],"4.5":["date-functions"],"5.1":["cte","calculated-columns","null-functions"],"5.2":["scalar-subquery-select","sum-avg-min-max"],"5.3":["scalar-subquery-select","calculated-columns","null-functions"],"5.4":["scalar-subquery-select","group-by","calculated-columns"],"5.5":["cte","scalar-subquery-select","calculated-columns"],"6.1":["where-compare"],"6.2":["where-compare","order-by"],"6.3":["where-like","where-and-or"],"6.4":["is-null"],"6.5":["count-rows","is-null"],"7.1":["where-and-or","where-compare"],"7.2":["where-and-or","count-rows"],"7.3":["where-and-or","count-rows"],"7.4":["where-in","where-and-or"],"7.5":["where-range"],"8.1":["top","order-by"],"8.2":["top","order-by"],"8.3":["case-searched","cte","where-and-or"],"8.4":["where-and-or","count-rows"],"8.5":["date-functions","where-compare","order-by"],"9.1":["case-searched"],"9.2":["case-searched","group-by","cte"],"9.3":["case-searched"],"9.4":["case-searched","is-null"],"9.5":["cte-chain","case-searched","scalar-subquery-select"],"10.1":["group-by","sum-avg-min-max","where-range"],"10.2":["having","group-by","count-rows"],"10.3":["having","group-by","sum-avg-min-max"],"10.4":["case-in-aggregate","case-searched","group-by"],"10.5":["case-in-aggregate","case-searched","group-by"],"10.6":["count-rows","is-null"],"C1":["cte-chain","case-searched","share-of-total"],"C2":["cte","case-in-aggregate","share-of-total"],"C3":["case-in-aggregate","date-functions","null-functions"],"J1":["left-join","join-aggregate","group-by"],"J2":["left-join","join-aggregate","group-by"],"J3":["multi-join","join-aggregate","left-join"],"J4":["anti-join","left-join","is-null"],"J5":["left-join","join-aggregate","group-by"],"J6":["fan-out","cte","join-aggregate"],"J7":["left-join","join-aggregate","having"],"J8":["multi-join","case-in-aggregate","cte"],"J9":["left-join","case-searched","cte"],"J10":["fan-out","left-join","scalar-subquery-select"],"D1":["subquery-in"],"D2":["scalar-subquery-compare","sum-avg-min-max"],"D3":["derived-table","fan-out","join-aggregate"],"D4":["scalar-subquery-select","group-by","sum-avg-min-max"],"D5":["correlated-compare","scalar-subquery-compare"],"D6":["exists"],"W1.1":["window-aggregate","where-compare"],"W1.2":["window-aggregate","calculated-columns"],"W1.3":["window-aggregate","cte"],"W2.1":["window-aggregate","inner-join","calculated-columns"],"W2.2":["share-of-total","window-aggregate","cte"],"W2.3":["window-aggregate","cte"],"W3.1":["rank-functions","group-by","count-rows"],"W3.2":["row-number","cte"],"W4.1":["running-total","where-range"],"W4.2":["running-total","cte","date-functions"],"W5.1":["lag-lead","cte-chain","date-functions"],"W5.2":["lag-lead","cte","date-functions"],"W6.1":["share-of-total","group-by","window-aggregate"],"W6.2":["top-n-per-group","row-number","cte-chain"],"W6.3":["share-of-total","top-n-per-group","window-aggregate"],"CA1.1":["case-searched"],"CA1.2":["case-searched"],"CA2.1":["case-simple"],"CA2.2":["case-order-by","case-simple","top"],"CA3.1":["case-in-aggregate","group-by"],"CA3.2":["case-in-aggregate","group-by","calculated-columns"],"CA4.1":["null-functions","where-in"],"CA4.2":["case-searched","null-functions","is-null"],"SQ1.1":["subquery-in"],"SQ1.2":["scalar-subquery-compare","sum-avg-min-max"],"SQ2.1":["derived-table","join-aggregate"],"SQ2.2":["derived-table","fan-out","left-join"],"SQ3.1":["scalar-subquery-select"],"SQ3.2":["scalar-subquery-select","correlated-compare"],"SQ4.1":["exists"],"SQ4.2":["not-exists","exists"],"CO1.1":["correlated-compare","scalar-subquery-select"],"CO1.2":["correlated-compare","derived-table"],"CO2.1":["latest-per-group","correlated-compare"],"CO2.2":["latest-per-group","not-exists","cte"],"CO3.1":["correlated-compare","derived-table","inner-join"],"CO3.2":["latest-per-group","cte-chain","inner-join"],"CO4.1":["window-aggregate","correlated-compare","cte"],"CO4.2":["latest-per-group","row-number","cte"],"CT1.1":["cte","group-by"],"CT1.2":["cte","date-functions"],"CT2.1":["cte-chain","join-aggregate"],"CT2.2":["cte-chain","group-by","date-functions"],"CT3.1":["cte","self-join"],"CT3.2":["cte","case-in-aggregate","scalar-subquery-select"],"CT4.1":["top-n-per-group","cte-chain","row-number"],"CT4.2":["rank-functions","cte-chain","group-by"],"FQ1.1":["select-columns"],"FQ1.2":["select-columns"],"FQ1.3":["select-columns","order-by"],"FQ1.4":["select-columns","order-by"],"FQ1.5":["top","order-by"],"FQ1.6":["top","order-by"],"FQ1.7":["aliases","select-columns"],"FQ1.8":["distinct","order-by"],"TR2.1":["null-functions","calculated-columns"],"TR3.1":["date-functions","top","order-by"],"TR3.2":["string-functions","date-functions"],"JN1.1":["inner-join","where-range"],"JN1.2":["inner-join","where-compare"],"JN1.3":["inner-join","where-range"]},"games":{"G1.1":["select-columns"],"G1.2":["select-columns"],"G1.3":["aliases"],"G1.4":["aliases"],"G1.5":["distinct","order-by"],"G1.6":["distinct","order-by"],"G1.7":["order-by"],"G1.8":["order-by"],"G1.9":["top","order-by"],"G1.10":["top","where-and-or","order-by"],"G2.1":["where-compare"],"G2.2":["where-compare","order-by"],"G2.3":["where-and-or"],"G2.4":["where-and-or"],"G2.5":["where-in"],"G2.6":["where-in"],"G2.7":["where-like"],"G2.8":["where-like"],"G2.9":["where-range"],"G2.10":["where-range"],"G2.11":["is-null"],"G2.12":["is-null","where-and-or"],"G3.1":["calculated-columns","top"],"G3.2":["calculated-columns"],"G3.3":["null-functions"],"G3.4":["null-functions","calculated-columns"],"G3.5":["date-functions"],"G3.6":["date-functions"],"G3.7":["string-functions"],"G3.8":["string-functions"],"G4.1":["count-rows"],"G4.2":["count-rows","is-null"],"G4.3":["sum-avg-min-max"],"G4.4":["sum-avg-min-max"],"G4.5":["count-distinct"],"G4.6":["count-distinct"],"G4.7":["group-by","sum-avg-min-max"],"G4.8":["group-by","sum-avg-min-max","count-rows"],"G4.9":["group-by-many"],"G4.10":["group-by-many","where-in"],"G4.11":["having","group-by"],"G4.12":["having","group-by","is-null"],"G5.1":["inner-join"],"G5.2":["inner-join","where-compare"],"G5.3":["left-join"],"G5.4":["left-join","group-by"],"G5.5":["anti-join","left-join"],"G5.6":["anti-join","left-join"],"G5.7":["multi-join"],"G5.8":["multi-join"],"G5.9":["self-join"],"G5.10":["self-join","multi-join","where-and-or"],"G5.11":["join-aggregate"],"G5.12":["join-aggregate","date-functions","count-distinct"],"G5.13":["fan-out","join-aggregate"],"G5.14":["fan-out","multi-join"],"G6.1":["case-searched","top"],"G6.2":["case-searched","group-by","is-null"],"G6.3":["case-simple"],"G6.4":["case-simple"],"G6.5":["case-order-by","is-null"],"G6.6":["case-order-by"],"G6.7":["case-in-aggregate","group-by"],"G6.8":["case-in-aggregate","join-aggregate"],"G7.1":["subquery-in"],"G7.2":["subquery-in"],"G7.3":["scalar-subquery-compare"],"G7.4":["scalar-subquery-compare","sum-avg-min-max"],"G7.5":["derived-table","group-by"],"G7.6":["derived-table"],"G7.7":["scalar-subquery-select"],"G7.8":["scalar-subquery-select","group-by"],"G7.9":["exists"],"G7.10":["exists"],"G7.11":["not-exists"],"G7.12":["not-exists"],"G8.1":["correlated-compare"],"G8.2":["correlated-compare"],"G8.3":["latest-per-group","correlated-compare"],"G8.4":["latest-per-group"],"G9.1":["cte","join-aggregate"],"G9.2":["cte","join-aggregate","group-by"],"G9.3":["cte-chain","join-aggregate"],"G9.4":["cte-chain","date-functions"],"G10.1":["window-aggregate"],"G10.2":["window-aggregate"],"G10.3":["row-number"],"G10.4":["row-number"],"G10.5":["rank-functions","group-by"],"G10.6":["rank-functions","cte","having"],"G10.7":["running-total","cte"],"G10.8":["running-total"],"G10.9":["lag-lead","cte"],"G10.10":["lag-lead"],"G10.11":["share-of-total","group-by"],"G10.12":["top-n-per-group","row-number","cte"],"G10.13":["top-n-per-group","row-number","cte"],"G11.1":["share-of-total","cte","join-aggregate"],"G11.2":["top-n-per-group","join-aggregate","cte"],"G11.3":["top-n-per-group","share-of-total","cte-chain"]}}};
@@ -8251,7 +8306,7 @@ function skillsLine(o){
 const LSTEPS = ['understand', 'see', 'try', 'practice', 'remember'];
 const LLABEL = {understand:'Understand', see:'See it', try:'Try it', practice:'Practice', remember:'Remember'};
 const LDS = 'northwind';
-const LRN = {index:null, files:{}, cur:null, sel:null, pathScroll:false, ctx:null, vis:[], cms:[], kits:[], hash:null, cdb:null, showDone:false, skyMap:null, skyMini:null, skyDone:null, justDone:null};
+const LRN = {index:null, files:{}, cur:null, sel:null, pathScroll:false, ctx:null, vis:[], cms:[], kits:[], disposers:[], hash:null, cdb:null, showDone:false, skyMap:null, skyMini:null, skyDone:null, justDone:null};
 const lsget = (k, d) => store.get(dsKey(k, LDS), d);
 const lsset = (k, v) => store.set(dsKey(k, LDS), v);
 const lrecAll = () => lsget('learn', {});
@@ -8419,7 +8474,8 @@ function mkEditor(host, value, onRun, o){
         if (phone()) document.body.classList.add('typing');
         if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(() => lessonReveal(wrap()), 80); setTimeout(() => lessonReveal(wrap()), 400); } });
       c.on('blur', () => setTimeout(() => { if (!document.querySelector('.reader .CodeMirror-focused')) document.body.classList.remove('typing', 'edtouch'); }, 150));
-      if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (c.hasFocus()) lessonReveal(wrap()); });
+      if (window.visualViewport) { const onVV = () => { if (c.hasFocus()) lessonReveal(wrap()); }; visualViewport.addEventListener('resize', onVV); LRN.disposers.push(() => visualViewport.removeEventListener('resize', onVV)); }
+      LRN.disposers.push(() => m.dispose());
       // Format (desktop has no key bar): a small wand button in the editor strip, like Practice
       const strip = wrap().querySelector('.edbar');
       if (strip && !strip.querySelector('.fmtbtn')) { const fb = el('button',{class:'btn ghost fmtbtn',type:'button',title:'Tidy up: one clause per line, indents, capitals (Shift + Alt + F)','aria-label':'Format: tidy up the query',text:'Format',onclick:() => { snd('swipe'); kit.format(); }}); strip.insertBefore(fb, strip.querySelector('.runb, .btn:last-child')); }
@@ -8657,7 +8713,9 @@ function learnRoute(h){
 }
 function learnGo(h){ if (location.hash !== '#' + h) location.hash = h; else learnRoute(h); }
 async function ensureNorthwind(){ if (dsId !== LDS) { await switchDataset(LDS); } return dsId === LDS; }
-function cleanupReader(){ LRN.vis.forEach(v => { try { v.destroy(); } catch (e) {} }); LRN.vis = []; LRN.cms = []; LRN.kits = []; if (LRN.skyDone) { try { LRN.skyDone.destroy(); } catch (e) {} LRN.skyDone = null; } }
+/* Editors leave with the lesson view: their key bars and window/visualViewport listeners are removed, so moving between lessons does not pile them up. */
+function disposeEditors(){ (LRN.disposers || []).splice(0).forEach(f => { try { f(); } catch (e) {} }); LRN.cms = []; LRN.kits = []; }
+function cleanupReader(){ LRN.vis.forEach(v => { try { v.destroy(); } catch (e) {} }); LRN.vis = []; disposeEditors(); if (LRN.skyDone) { try { LRN.skyDone.destroy(); } catch (e) {} LRN.skyDone = null; } }
 async function openLesson(lid, o={}){
   LRN.hash = o.hash || ('learn-' + lid);
   showView('learn');
@@ -8967,7 +9025,7 @@ function learnAfterPass(e){
 }
 /* ---------- Warm-up items from lessons ---------- */
 function learnWu(id){
-  const c = lcard(id); const box = $('#lwu'); const main = $('#main'); main.classList.add('lwu-on'); box.hidden = false; box.textContent = ''; LRN.cms = []; LRN.kits = [];
+  const c = lcard(id); const box = $('#lwu'); const main = $('#main'); main.classList.add('lwu-on'); box.hidden = false; box.textContent = ''; disposeEditors();
   box.append(el('div',{class:'qmeta'}, el('span',{class:'id',text:'Recall'}), el('span',{class:'sep',text:'·'}), el('span',{text:c.title})));
   const row = el('div',{class:'qactions'});
   const T = renderTask(c.block, {onResult:(ok) => {
@@ -9024,7 +9082,7 @@ function renderPath(){
     <g transform="translate(610 336)" style="filter:var(--wob)"><path d="M0 22 L22 4 L44 22" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="20" width="32" height="24" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><rect class="hwin" x="12" y="26" width="9" height="8" rx="1.5" fill="var(--warn)"/><rect x="25" y="30" width="8" height="14" rx="1.5" fill="var(--panel2)" stroke="var(--ink)" stroke-width="1.6"/></g></svg>`;
   S.forEach((o, i) => { const [px, py] = MAPPTS[i] || [0,0];
     const b = el('button',{class:'stop' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '') + (o.id === LRN.sel ? ' sel' : ''),'data-stop':o.id,style:`left:${(px / 7).toFixed(2)}%;top:${(py / 4.7).toFixed(2)}%`,'aria-current':o.cur ? 'step' : null,'aria-pressed':String(o.id === LRN.sel),
-      'aria-label':`${o.title}: ${o.tested ? 'tested out' : o.done ? 'done' : o.cur ? 'you are here' : 'not started'}`,onclick:() => pathSelect(o.id, false)}, el('span',{class:'m',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})));
+      onclick:() => pathSelect(o.id, false)}, el('span',{class:'m','aria-hidden':'true',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})), el('span',{class:'sr',text:` (${o.tested ? 'tested out' : o.done ? 'done' : o.cur ? 'you are here' : 'not started'})`}));
     mi.append(b); });
   mi.append(el('div',{class:'mapkey'}, el('span',{}, el('i',{class:'d'}), 'Done'), el('span',{}, el('i',{class:'c'}), 'You are here'), el('span',{}, el('i'), 'Not started')));
   const cs = S[ci]; if (cs && skyShow() && window.createSky) { const [px, py] = MAPPTS[ci]; mi.append(skyMarker('map', `left:calc(${(px / 7).toFixed(2)}% + 40px);top:calc(${(py / 4.7).toFixed(2)}% - 52px)`, 46)); }
@@ -9198,8 +9256,8 @@ function homePathStrip(S){
   const row = el('ol',{class:'hstops'});
   homeWindow(S, Math.max(0, S.findIndex(o => o.cur))).forEach(o => {
     const mark = homeStopMark(o);
-    row.append(el('li',{}, el('button',{type:'button',class:'hstop' + (o.cur ? ' c' : o.done ? ' d' : '') + (o.tested ? ' to' : ''),'data-stop':o.id,'aria-current': o.cur ? 'step' : null,'aria-label':`${o.title}: ${o.cur ? 'you are here' : o.tested ? 'tested out' : o.done ? 'done' : 'coming up'}`,onclick:() => pathOpenFromHome(o.id)},
-      el('span',{class:'ring' + (mark.length > 3 ? ' wide' : ''),text:mark}), el('span',{class:'nm',text:o.title}))));
+    row.append(el('li',{}, el('button',{type:'button',class:'hstop' + (o.cur ? ' c' : o.done ? ' d' : '') + (o.tested ? ' to' : ''),'data-stop':o.id,'aria-current': o.cur ? 'step' : null,onclick:() => pathOpenFromHome(o.id)},
+      el('span',{class:'ring' + (mark.length > 3 ? ' wide' : ''),'aria-hidden':'true',text:mark}), el('span',{class:'nm',text:o.title}), el('span',{class:'sr',text:` (${o.cur ? 'you are here' : o.tested ? 'tested out' : o.done ? 'done' : 'coming up'})`}))));
   });
   sec.append(row); return sec;
 }

@@ -186,7 +186,7 @@ const VAR2 = {SELECT: ['AS','DISTINCT','TOP','COUNT','SUM','AVG','MIN','MAX','CA
   AND: ['OR','NOT','IN','LIKE','BETWEEN','IS NULL','IS NOT NULL','EXISTS','ON','AS','DISTINCT','TOP','CASE','WHEN','THEN','ELSE','END','COUNT','SUM','AVG','MIN','MAX','DESC','ASC','OVER','PARTITION BY','HAVING','WITH','UNION','NULL','ISNULL','COALESCE','ROW_NUMBER'],
   '=': ['<>','>=','<=','>','<'], '(': [')',"'",';','_','[',']'], '*': ['+','-','/','%']};
 const RAIL_THUMB = [',', '(', '.', '=', '*']; // thumb-nearest first
-const SYM_NAMES = {',': 'comma', '.': 'dot', '(': 'open bracket', '*': 'star', '=': 'equals'};
+const SYM_NAMES = {',': 'comma', '.': 'dot', '(': 'open bracket', ')': 'close bracket', '*': 'star', '=': 'equals', "'": 'quote', '<': 'less than', '>': 'greater than', '_': 'underscore', '%': 'percent', '-': 'minus', ';': 'semicolon'};
 const LONG_MS = 380;
 const SPACED_OPS = new Set(['+','-','/','%']);
 // a flick needs a clear upward drag (24px, mostly vertical); anything smaller is a tap
@@ -314,7 +314,7 @@ function attach(cm, o){
     return m[1];
   }
   renderWords('');
-  BAR_SYMBOLS.forEach(s => mk(s, 'sym', s === "'" ? 'quote' : null));
+  BAR_SYMBOLS.forEach(s => mk(s, 'sym', SYM_NAMES[s] || null));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const runKey = mk('Run ▶', 'run', 'Run the query', keysLine); // pinned at the right end, outside the scrolling row
   // ---- the one-thumb bar: shelf (names / words / symbols), clause rail, thumb row ----
@@ -330,7 +330,7 @@ function attach(cm, o){
   const shelfRow = doc.createElement('div'); shelfRow.className = 'kb2scroll'; shelfRow.setAttribute('role', 'group'); shelfRow.setAttribute('aria-label', 'Names in scope'); shelfLine.append(shelfRow);
   CLAUSES2.forEach(ins => { const b = mk(ins, 'word clause', '', railLine); b.dataset.ins = ins; const v = varAttr(b, ins); b.setAttribute('aria-label', ins + (v ? '. Press and hold for ' + v.join(', ') : '')); });
   const runKey2 = mk('Run ▶', 'run', 'Run the query', thumbLine);
-  RAIL_THUMB.forEach(c => { const b = mk(c, 'sym', '', thumbLine); const v = varAttr(b, c); b.setAttribute('aria-label', SYM_NAMES[c] + (v ? '. Press and hold for ' + v.join(' ') : '')); });
+  RAIL_THUMB.forEach(c => { const b = mk(c, 'sym', '', thumbLine); const v = varAttr(b, c); b.setAttribute('aria-label', (SYM_NAMES[c] || c) + (v ? '. Press and hold for ' + v.join(' ') : '')); });
   const pad2 = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad', thumbLine);
   bar2.append(railLine, thumbLine, shelfLine); // top to bottom: clause words, symbols, names (the row nearest the thumb is the one used most)
   const A = () => kb2on() ? bar2 : bar;
@@ -353,7 +353,7 @@ function attach(cm, o){
       const t = it.text.trim(); const b = add('', 'chip' + (r.idle ? ' idle' : '')); b.dataset.text = it.text;
       const n = bare(it); const pre = t.slice(0, t.length - n.length);
       if (pre && counts[n.toLowerCase()] > 1) { const i = doc.createElement('i'); i.textContent = pre; b.append(i); } // the alias shows only when two columns share a name
-      b.append(doc.createTextNode(n)); b.setAttribute('aria-label', t + (it.k ? ', ' + it.k : ''));
+      b.append(doc.createTextNode(n)); b.setAttribute('aria-label', 'Insert ' + t + (it.k ? ' ' + it.k : ''));
     }
     if (!shelfRow.children.length) { const e = doc.createElement('span'); e.className = 'kbsug-empty'; e.textContent = on ? 'Names show up here' : 'Names are off in Strict mode'; shelfRow.append(e); }
     shelfRow.scrollLeft = 0;
@@ -422,7 +422,8 @@ function attach(cm, o){
     for (const it of list) {
       const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk chip' + (r.idle ? ' idle' : ''); b.dataset.text = it.text;
       const t = doc.createElement('span'); t.textContent = it.text.trim(); b.append(t);
-      if (it.k) { const k = doc.createElement('small'); k.textContent = it.k; b.append(k); }
+      if (it.k) { const k = doc.createElement('small'); k.textContent = it.k; b.append(doc.createTextNode(' '), k); }
+      b.setAttribute('aria-label', 'Insert ' + it.text.trim() + (it.k ? ' ' + it.k : ''));   // e.g. "Insert Orders table" (starts with the words on the chip)
       sugRow.append(b);
     }
     sugRow.scrollLeft = 0;
@@ -432,6 +433,9 @@ function attach(cm, o){
 
   // pointer handling: tap, flick up, cursor pad
   const reduce = win.matchMedia ? win.matchMedia('(prefers-reduced-motion: reduce)') : {matches: false};
+  // Global (window / document / visualViewport) listeners are registered through here so dispose() can remove every one.
+  const disposers = []; let disposed = false;
+  const onGlobal = (t, ev, fn, opt) => { if (!t) return; t.addEventListener(ev, fn, opt); disposers.push(() => t.removeEventListener(ev, fn, opt)); };
   const onBars = (ev, fn) => { bar.addEventListener(ev, fn); bar2.addEventListener(ev, fn); };
   onBars('mousedown', e => e.preventDefault()); bar2.addEventListener('contextmenu', e => e.preventDefault());
   const isPad = b => b === pad || b === pad2;
@@ -459,7 +463,7 @@ function attach(cm, o){
     if (!pop2) return; const t = doc.elementFromPoint(x, y); const it = t && t.closest ? t.closest('.kbvar .vitem') : null;
     pop2.el.querySelectorAll('.vitem').forEach(n => n.classList.toggle('hot', n === it)); pop2.hot = it;
   }
-  doc.addEventListener('pointerdown', e => { if (pop2 && !pop2.el.contains(e.target) && !(down && down.pop)) closeVar(); }, true);
+  onGlobal(doc, 'pointerdown', e => { if (pop2 && !pop2.el.contains(e.target) && !(down && down.pop)) closeVar(); }, true);
   onBars('pointerdown', e => {
     const b = e.target.closest('.kk'); if (!b) return; e.preventDefault(); closeVar();
     down = {b, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), id: e.pointerId, moved: 0, acc: 0, accY: 0, flick: null};
@@ -510,6 +514,8 @@ function attach(cm, o){
     if (cancel) return;
     if (Math.abs(e.clientX - d.x0) < 12 && Math.abs(e.clientY - d.y0) < FLICK_MIN) activate(d.b); // a small thumb drift is still a tap
   };
+  // Screen readers and keyboards activate a control with a click that carries no pointer position (detail 0): treat that as a tap.
+  onBars('click', e => { if (e.detail !== 0) return; const b = e.target.closest('.kk'); if (!b || isPad(b)) return; e.preventDefault(); activate(b); try { cm.focus(); } catch (er) {} });
   onBars('pointerup', e => end(e, false));
   onBars('pointercancel', e => end(e, true));
   doc.body.append(bar, bar2);
@@ -531,7 +537,7 @@ function attach(cm, o){
   }
   cm.on('focus', () => { focused = true; syncBar(); });
   cm.on('blur', () => { focused = false; setTimeout(syncBar, 120); });
-  if (win.visualViewport) { win.visualViewport.addEventListener('resize', placeBar); win.visualViewport.addEventListener('scroll', placeBar); }
+  onGlobal(win.visualViewport, 'resize', placeBar); onGlobal(win.visualViewport, 'scroll', placeBar);
   placeBar();
 
   // ---- bracket-group outline ----
@@ -630,7 +636,7 @@ function attach(cm, o){
     tag.style.left = lx + 'px'; tag.style.top = ly + 'px'; tag.style.visibility = '';
   }
   const schedule = () => { if (!raf) raf = (win.requestAnimationFrame || setTimeout)(draw); };
-  cm.on('cursorActivity', schedule); cm.on('refresh', schedule); cm.on('changes', schedule); win.addEventListener('resize', schedule);
+  cm.on('cursorActivity', schedule); cm.on('refresh', schedule); cm.on('changes', schedule); onGlobal(win, 'resize', schedule);
   cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) { hide(); clearAlias(); } }, 150));
   cm.on('focus', schedule);
 
@@ -640,7 +646,7 @@ function attach(cm, o){
   // the visible area: strip, code, and the key bar sitting right on the keyboard. Inside a frame that cannot see the
   // keyboard (e.g. the Claude app) nothing changes.
   let baseH = win.innerHeight, snapped = false;
-  win.addEventListener('resize', () => { if (!focused) baseH = win.innerHeight; });
+  onGlobal(win, 'resize', () => { if (!focused) baseH = win.innerHeight; });
   function kbLost(){ const vv = win.visualViewport; return vv ? Math.max(0, baseH - vv.height) : 0; }
   function exitSnap(){
     if (!snapped) return; snapped = false; const card = o.card && o.card();
@@ -656,7 +662,7 @@ function attach(cm, o){
     const strip = card.querySelector('.edbar'); const used = (strip ? strip.offsetHeight : 0) + A().offsetHeight + 4;
     cm.setSize(null, Math.max(80, Math.round(vv.height - used))); cm.scrollIntoView(null, 24); schedule();
   }
-  if (win.visualViewport) { win.visualViewport.addEventListener('resize', snapCheck); win.visualViewport.addEventListener('scroll', snapCheck); }
+  onGlobal(win.visualViewport, 'resize', snapCheck); onGlobal(win.visualViewport, 'scroll', snapCheck);
   cm.on('focus', () => { baseH = Math.max(baseH, win.innerHeight); setTimeout(snapCheck, 50); });
   cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) exitSnap(); }, 150));
   syncBar();
@@ -665,7 +671,14 @@ function attach(cm, o){
     barShown: () => !A().hidden,
     snapped: () => snapped,
     format(){ const v = cm.getValue(); const f = format(v); if (f === v) return false; const last = cm.lastLine(); cm.replaceRange(f, {line: 0, ch: 0}, {line: last, ch: cm.getLine(last).length}, '+format'); cm.setCursor(cm.lastLine(), cm.getLine(cm.lastLine()).length); return true; },
-    bar, bar2, outline: () => ({svg, tag, shown})
+    bar, bar2, outline: () => ({svg, tag, shown}),
+    // Teardown for an editor that is leaving the page (lesson changes): removes every global listener and the key bars. Safe to call twice.
+    dispose(){
+      if (disposed) return; disposed = true; focused = false;
+      disposers.splice(0).forEach(f => f()); closeVar(); exitSnap();
+      if (raf) { try { (win.cancelAnimationFrame || clearTimeout)(raf); } catch (e) {} raf = 0; }
+      bar.remove(); bar2.remove(); svg.remove(); tag.remove();
+    }
   };
 }
 
