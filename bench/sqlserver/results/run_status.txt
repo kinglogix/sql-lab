@@ -1,7 +1,7 @@
-run 50200084648 outcome: success
+run 50200356412 outcome: success
 connected with pymssql after 0 retries: Microsoft SQL Server 2022 (RTM-CU28-GDR) (KB5133578) - 16.0.4335.5 (X64) 
 loaded northwind -> NorthwindLab in 0.7s
-loaded games -> StarfallLab in 1.0s
+loaded games -> StarfallLab in 0.9s
 /home/runner/work/sql-lab/sql-lab/bench/sqlserver/run_sqlserver.py:138: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
   json.dump({'version': version, 'driver': DRIVER, 'finished': datetime.datetime.utcnow().isoformat() + 'Z',
 done: 725 ok of 749
