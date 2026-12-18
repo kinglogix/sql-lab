@@ -80,7 +80,7 @@ None.
 - `lesson:cte-02-chain-steps:05` **SQLSERVER-ERROR** (block sql): SQL Server: Invalid object name 'country_totals' (engine also errors: no such table: country_totals)  
   `SELECT ShipCountry, order_count, total_freight FROM country_totals WHERE order_count >= 2`
 - `lesson:cte-03-reuse-a-result:04` **SQLSERVER-ERROR** (block sql): SQL Server: Invalid object name 'order_units' (engine also errors: no such table: order_units)  
-  `SELECT o.OrderID, o.units, b.batch_avg FROM order_units o CROSS JOIN (SELECT AVG(units) AS batch_avg FROM ord...`
+  `SELECT o.OrderID, o.units, b.batch_avg FROM order_units o CROSS JOIN (SELECT AVG(CAST(units AS decimal(10, 2)...`
 - `lesson:subq-02-derived-tables:04` **SQLSERVER-ERROR** (block sql): SQL Server: Invalid object name 'd' (engine also errors: no such table: d)  
   `SELECT o.OrderID, o.Freight, d.units FROM dbo.Orders AS o JOIN d ON d.OrderID = o.OrderID`
 
@@ -105,7 +105,7 @@ None.
 | `round-basic` | MATCH | ROUND is half away from zero in SQL Server (SQLite too, but check) |  |
 | `round-avg` | MATCH | ROUND of AVG(MONEY): scale of result |  |
 | `round-trunc` | MATCH | third argument truncates |  |
-| `null-arith` | SQLSERVER-ERROR | NULL = NULL is not valid as a column in T-SQL (expected error) | SQL Server: Incorrect syntax near '=' (engine also errors: near "AS": syntax error) |
+| `null-arith` | SQLSERVER-ERROR | NULL = NULL is not valid as a column in T-SQL (expected error) | SQL Server: Incorrect syntax near '=' (engine also errors: Incorrect syntax near '='. In SQL Server a comparison isn't ) |
 | `null-arith2` | MATCH | NULL propagates through arithmetic; NULL = NULL is not true |  |
 | `null-agg` | MATCH | COUNT(*) vs COUNT(col) vs COUNT(DISTINCT col) |  |
 | `null-sum-avg` | MATCH | aggregates skip NULL; SQL Server prints a warning but succeeds |  |
