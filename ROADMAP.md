@@ -33,3 +33,5 @@ it. Tests: test/start_point.py. Waiting on: Kennis to review screenshots (/tmp/s
   dialogs/sheets/panels move focus in and give it back on Escape, closed off-canvas lesson list out of the Tab order, placeholder contrast.
   Lesson editors now dispose their key bars and window/visualViewport listeners. axe-core: serious/critical 0 (was 8 kinds). Tests: test/a11y.py
   (needs `npm install axe-core` in /tmp/axe, not shipped), test/lesson_dispose.py. Waiting on: Kennis to review.
+
+- 2026-12-17: **Independent review + Gate 1 (product integrity).** External review answered in the doc https://claude.ai/artifact/UmW7R3PWLgfq18D9fT6ytC (plan = five evidence gates). Gate 1 done: SQL Server reference benchmark (bench/sqlserver, real SQL Server 2022 via GitHub workflow; all 230 reference answers valid and matching), engine made SQL Server-like + friendly errors for invalid T-SQL (independent opus review, 5 defects fixed), lessons showing integer AVG corrected, basic accessibility (axe: 0 serious/critical; focus rings, labels, Escape/focus return), lesson editor listener leak fixed. Next: Gate 2 mobile coding study (needs testers; MUFG check on recruiting).

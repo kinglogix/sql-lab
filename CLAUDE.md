@@ -69,8 +69,12 @@ Phones are first-class: thumb-reachable controls, nothing hidden behind the keyb
   build). `src/build_app.py` makes the standalone installable app in `dist/` (bundled libraries/fonts, manifest,
   icons, service worker, launcher, README). The app build has no personal details (name asked on first run).
 - `site/engine.js`: SQL engine = sql.js (SQLite) + T-SQL translation (TOP, ISNULL, LEN, DATEADD/DATEDIFF/EOMONTH…),
-  `compare` (order-insensitive, numbers within a cent) and `diff`. Known gaps vs SQL Server: AVG of ints returns a
-  decimal; DATEPART, FORMAT, STRING_AGG unsupported.
+  `compare` (order-insensitive, numbers within a cent) and `diff`. Behaves like SQL Server's default setup
+  (case-insensitive text, integer AVG, DECIMAL rounding, LEFT/DATEPART/CONVERT/STRING_AGG/TOP WITH TIES/OFFSET…) and
+  rejects invalid T-SQL with friendly errors (alias in WHERE, ungrouped columns, LIMIT, divide by zero…). Checked
+  against real SQL Server: `bench/sqlserver/` (GitHub workflow runs the corpus on SQL Server 2022; REPORT.md;
+  remaining gaps in KNOWN_DIFFERENCES.md, e.g. FORMAT gives a clear "not supported" error). Engine changes need
+  `test/engine_tsql.js` green and an independent review.
 - `src/editorkit.js`: formatter, key bar (two rows, flick up to insert, suggestion chips), typing helpers, bracket
   outline (+ "run this part"), alias tracking, snap-to-keyboard. `src/sky.js` (Sky), `src/seasons.js` (seasonal rooms,
   special days), `src/visuals.js` (lesson visuals), `src/learn.js` + `concepts/learn/` (lessons; window functions done).
