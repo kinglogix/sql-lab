@@ -181,7 +181,7 @@ function ckResolve(first, leadOk, leadBad, extra){
   else if (!first) fb.append(el('p',{class:'cknote',text:'No worries, this one comes back in your next deck.'}));
   if (CK.sky) { if (first) { if (!ckRM()) CK.sky.jump(); } else CK.sky.pout(); }
   ckActs(first && !CK.place ? 'rate' : 'next');
-  requestAnimationFrame(() => { try { fb.scrollIntoView({block:'nearest', behavior: ckRM() ? 'auto' : 'smooth'}); } catch (e) {} });
+  requestAnimationFrame(() => { if (!fb.isConnected || CK.st !== st) return; try { fb.scrollIntoView({block:'nearest', behavior: ckRM() ? 'auto' : 'smooth'}); } catch (e) {} });
 }
 function ckRate(r){
   const s = CK.sess, c = CK.st.c, all = ckAll(), rec = all[c.id] || {right:0};
@@ -301,6 +301,7 @@ function ckEnd(){
   wrap.append(foot);
   CK.endSky = ckSkyMake(spot, 104, 'ckendspot');
   if (CK.endSky && !ckRM() && m >= Math.ceil(n / 2)) requestAnimationFrame(() => { try { CK.endSky.celebrate(1400); } catch (e) {} });
+  root.scrollTop = 0;
   try { wrap.querySelector('.ckdone').focus({preventScroll:true}); } catch (e) {}
 }
 
@@ -420,5 +421,6 @@ function plEnd(){
   CK.endSky = ckSkyMake(spot, 104, 'ckendspot');
   if (first && CK.endSky && !ckRM() && known.length) requestAnimationFrame(() => { try { CK.endSky.celebrate(1400); } catch (e) {} });
   if (first) setTimeout(() => snd(known.length ? 'notification' : 'swipe'), 120);
+  root.scrollTop = 0;
   try { wrap.querySelector('.ckdone').focus({preventScroll:true}); } catch (e) {}
 }

@@ -1281,12 +1281,12 @@ function startWarmup(){
 function beginWarmup(ids, next){
   if (wu && wu.qs) { placeSave(true); clearQuickRoute(); }
   wu = {ids, i:0, res:[], peek:[], checked:[], next: next || null}; go('practice'); openWu();   // next: where Home's Continue lands once the warm-up is finished
-  if (phone()) requestAnimationFrame(() => { $('#main').scrollTop = 0; });
 }
 function openWu(){
   const id = wu.ids[wu.i];
   if (lcard(id)) {
     learnWu(id);
+    startPracticeTask();
     if (wu.qs) {
       const ed = quickEditor(); if (ed) ed.on('change', () => placeSave());
     }
@@ -1369,7 +1369,6 @@ function startQuick(){
   closeModalQuiet();
   wu = {ids: items.map(x => x.id), i:0, res:[], peek:[], checked:[], qs:{kinds: items.map(x => x.k), t0:Date.now(), elapsed:0}};
   openWu(); go('practice');
-  if (phone()) requestAnimationFrame(() => { $('#main').scrollTop = 0; });
 }
 function resumeQuick(){
   if (wu && wu.qs) { go('practice'); return; }
@@ -1477,7 +1476,7 @@ function renderRail(){
       wrap.append(el('button',{onclick:()=>wrap.classList.toggle('open')}, el('span',{text:l.title}), el('span',{class:'cnt',text:`${done}/${exs.length}`}), bar));
       const list = el('div',{class:'exlist'});
       for (const e of exs) {
-        list.append(el('button',{class:'exbtn'+(e.id===curId?' cur':''), onclick:()=>{ openEx(e.id); closeOverlays(); }},
+        list.append(el('button',{class:'exbtn'+(e.id===curId?' cur':''), onclick:()=>{ if (wu || e.id !== curId) openEx(e.id); closeOverlays(); }},
           el('span',{class:'st '+(progress[e.id]||'')}), el('span',{class:'eid',text:e.id}), el('span',{class:'t',text:e.short || e.prompt})));
         list.lastChild.title = e.prompt;
       }
@@ -1492,9 +1491,49 @@ function renderRail(){
 
 /* ---------- exercise view ---------- */
 function starter(e){ const t = tablesIn(e.queries.map(q=>q.tsql).join('\n')); return `-- ${e.id}: tables you need: ${t.join(', ')}\n\n`; }
+// Practice reuses a single scrollport, even when a new question is prepared offscreen.
+// Only a task change owns the next reset. Returning from a panel or another tab does not.
+let practiceFrame = 0, practicePending = false;
+function startPracticeTask(){
+  practicePending = true;
+  positionPractice();
+}
+function positionPractice(){
+  cancelAnimationFrame(practiceFrame);
+  practiceFrame = requestAnimationFrame(() => {
+    if (view !== 'practice' || !practicePending) return;
+    practicePending = false;
+    $('#main').scrollTop = 0;
+    // Keep the session strip and the lesson breadcrumb visible when present.
+    if (phone() && !wu && $('#lcrumb').hidden) {
+      revealStarterLine();
+      if (document.fonts && document.fonts.status === 'loading') {
+        const frame = practiceFrame;
+        document.fonts.ready.then(() => {
+          if (frame === practiceFrame && $('#lcrumb').hidden) revealStarterLine();
+        });
+      }
+    }
+  });
+}
+function showPracticeFeedback(target){
+  if (view !== 'practice') return;
+  practicePending = false;
+  cancelAnimationFrame(practiceFrame);
+  practiceFrame = requestAnimationFrame(() => {
+    if (view !== 'practice' || !target.getClientRects().length) return;
+    const main = $('#main'), bounds = main.getBoundingClientRect(), r = target.getBoundingClientRect();
+    const bar = $('#runset').getBoundingClientRect();
+    const top = bounds.top + 10, bottom = (phone() && bar.height ? bar.top : bounds.bottom) - 10;
+    // Align tall results at their beginning. Short messages need only the minimum movement.
+    if (r.top < top || (r.bottom > bottom && r.height > bottom - top)) main.scrollTop += r.top - top;
+    else if (r.bottom > bottom) main.scrollTop += r.bottom - bottom;
+  });
+}
 function openEx(id, opts={}){
   if (wu && !opts.wu) { endWarmupQuiet(); }
   learnWuHide();
+  if (cm && cm.hasFocus()) cm.getInputField().blur();
   const e = exById(id) || allExercises()[0];
   curId = e.id; dset('cur', curId); lastRun = null; lastErr = null;
   const l = lessonOf(e);
@@ -1521,9 +1560,9 @@ function openEx(id, opts={}){
   const sib = allExercises().filter(x => x.lesson === e.lesson); $('#qpos').textContent = `${sib.indexOf(e)+1} of ${sib.length}`;
   setSQL(opts.blank ? '' : (drafts[e.id] != null ? drafts[e.id] : starter(e)));
   setStatus('', ''); runMeta=''; syncSolLock(); setPane('yours'); renderRail(); skyBubbleHide();
-  if (dtab==='notes') renderDrawer();
-  if (dtab==='tables') renderDrawer();
+  renderDrawer();
   learnCrumb();
+  startPracticeTask();
 }
 function reveal(kind, html){ const r = el('div',{class:'reveal '+kind}); r.innerHTML = html; $('#reveals').append(r); }
 function updateDoneBtn(e){ const b = $('#doneBtn');
@@ -1533,7 +1572,7 @@ function toggleDone(){ const e = exById(curId);
   if (wuBlank()) { const r = wuPass(); progress[e.id] = 'done'; dset('progress', progress); updateDoneBtn(e); renderRail(); wuStatus(r); skyReact('done'); return; }
   if (progress[e.id]==='done') { progress[e.id] = 'tried'; setStatus('', ''); } else { progress[e.id] = 'done'; recordSolve(e.id); setStatus('pass', '✓ Marked complete.', true); skyReact('done'); } dset('progress', progress); updateDoneBtn(e); renderRail(); }
 function setStatus(kind, text, next){ const s=$('#status'); s.className='status'+(kind?' show '+kind:''); s.textContent=''; s.append(el('span',{text}));
-  if (kind && phone()) requestAnimationFrame(() => s.scrollIntoView({block:'nearest'}));
+  if (kind && text) showPracticeFeedback(s);
   if (typeof next === 'function') s.append(el('button',{class:'btn primary nextq',text: next.label,onclick:next}));
   else if (next) s.append(el('button',{class:'btn primary nextq',text:'Next question →',onclick:()=>$('#nextBtn').click()})); }
 function wuStatus(r, extra){
@@ -1585,7 +1624,7 @@ function diffEl(x){
 }
 function setPane(p){
   pane = p; document.querySelectorAll('.seg .tab').forEach(b => { b.classList.toggle('on', b.dataset.pane===p); b.setAttribute('aria-pressed', String(b.dataset.pane===p)); });
-  const box = $('#pane'); box.textContent=''; $('#rmeta').textContent='';
+  const box = $('#pane'); box.textContent=''; box.scrollTop = box.scrollLeft = 0; $('#rmeta').textContent='';
   const e = exById(curId);
   if (p==='yours') {
     if (lastDiff && lastDiff.id === curId && lastRun) box.append(diffEl(lastDiff));
@@ -1605,7 +1644,7 @@ function setPane(p){
   } else {
     e.queries.forEach(q => { if (q.label) box.append(el('div',{class:'gridmeta',text:q.label})); box.append(el('pre',{class:'code',text:q.tsql})); });
     const btns = el('div',{class:'qactions'});
-    btns.append(el('button',{class:'btn',text:'Copy solution into editor',onclick:()=>{ setSQL(e.queries[0].tsql); saveDraft(); }}));
+    btns.append(el('button',{class:'btn',text:'Copy solution into editor',onclick:()=>{ setSQL(e.queries[0].tsql); saveDraft(); showPracticeFeedback($('.editor-wrap')); }}));
     if (sample) btns.append(el('button',{class:'btn pink',text:'Ask Claude to explain it',onclick:()=>quickAsk('Explain the solution to this question step by step, in the order SQL runs it.')}));
     box.append(btns);
     if (e.note) { const n = el('div',{class:'reveal note'}); n.innerHTML = md(e.note); box.append(n); }
@@ -1637,7 +1676,7 @@ function runSQL(opts = {}){
     const t0 = performance.now(); const r = NWEngine.run(db, text); const ms = Math.round(performance.now()-t0);
     lastRun = r; lastErr = null; lastRunSel = /^\s*(select|with)\b/i.test(text.replace(/--.*$/gm,'').split(';').filter(x => x.trim()).pop() || '');
     runMeta = (isPart ? 'Selected part · ' : '') + `${ms} ms` + (r.notes.length ? ' · ' + r.notes.join(' ') : ''); setStatus('', '');
-    markActive(); setPane('yours'); if (phone()) requestAnimationFrame(() => $('.results').scrollIntoView({block:'nearest'})); skyActivity(); return r;
+    markActive(); setPane('yours'); if (!opts.whole) showPracticeFeedback($('.results')); skyActivity(); return r;
   } catch (err) {
     lastErr = err.message; lastRun = null;
     setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (isPart && /no such column|no such table/i.test(err.message) ? '\nThis part uses a name from the outer query (for example a correlated alias), so it can\'t run on its own. Try running the whole query.' : '') + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
@@ -1666,9 +1705,9 @@ function checkSQL(){
 }
 
 /* ---------- drawer ---------- */
-function setDrawerTab(d){ dtab = d; store.set('dtab', d); document.querySelectorAll('.dtabs .tab').forEach(b => { b.classList.toggle('on', b.dataset.d===d); b.setAttribute('aria-pressed', String(b.dataset.d===d)); }); renderDrawer(); setToggles(); }
+function setDrawerTab(d){ const changed = d !== dtab; dtab = d; store.set('dtab', d); document.querySelectorAll('.dtabs .tab').forEach(b => { b.classList.toggle('on', b.dataset.d===d); b.setAttribute('aria-pressed', String(b.dataset.d===d)); }); if (changed) renderDrawer(); setToggles(); }
 function renderDrawer(){
-  const body = $('#dbody'); body.textContent = '';
+  const body = $('#dbody'); body.textContent = ''; body.scrollTop = 0;
   if (dtab==='notes') {
     const e = exById(curId); const ls = lessonsAll();
     const sel = el('select',{class:'notesel','aria-label':'Choose notes'});
@@ -1676,7 +1715,7 @@ function renderDrawer(){
     sel.append(el('option',{value:'_habits',text:'SQL Server habits & run order'}));
     const box = el('div',{class:'notes'});
     const show = id => { box.innerHTML = md(id==='_habits' ? HABITS : (ls.find(l=>l.id===id)||{}).notes || ''); };
-    sel.addEventListener('change', () => show(sel.value));
+    sel.addEventListener('change', () => { show(sel.value); body.scrollTop = 0; });
     body.append(sel, box); show(sel.value);
   } else if (dtab==='tables') {
     const e = exById(curId); const used = e ? tablesIn(e.queries.map(q=>q.tsql).join('\n')) : [];
@@ -2231,6 +2270,15 @@ function mountSqlEditor(host, o){
 }
 function setupEditor(){
   const ta = $('#sql');
+  let draftTimer;
+  function draftChanged(){
+    placeSave();
+    if (!placeOn || !curId || wuBlank()) return;
+    // Capture before a fast Next tap can change the active question. Debounce only storage.
+    drafts[curId] = getSQL();
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => dset('drafts', drafts), 400);
+  }
   if (window.CodeMirror) {
     // Mobile contenteditable delays changes until the keyboard commits the word.
     // The textarea input keeps the suggestion bar current during composition.
@@ -2240,14 +2288,14 @@ function setupEditor(){
     cm = m.cm; edkit = m.kit;
     cm.on('cursorActivity', () => { const rb = $('#runBtn'); if (rb) { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; if (rb.textContent !== t) rb.textContent = t; } });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
-    cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) { document.body.classList.add('typing'); fitEditor(); } if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(editorToTop, 60); } });
+    cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) { document.body.classList.add('typing'); fitEditor(); } if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(() => { if (view === 'practice' && cm.hasFocus()) editorToTop(); }, 60); } });
     cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) { document.body.classList.remove('typing', 'edtouch'); fitEditor(); } }, 150));
     cm.on('cursorActivity', () => placeSave()); cm.on('scroll', () => placeSave());
-    let tmr; cm.on('change', (ed, ch) => { sndTyping(ed, ch); placeSave(); clearTimeout(tmr); tmr = setTimeout(saveDraft, 400); if (ch && ch.origin !== 'setValue') skyActivity(); });
+    cm.on('change', (ed, ch) => { sndTyping(ed, ch); draftChanged(); if (ch && ch.origin !== 'setValue') skyActivity(); });
     const mq = matchMedia('(max-width:760px)'); cm.setOption('lineWrapping', mq.matches); mq.addEventListener && mq.addEventListener('change', e => cm.setOption('lineWrapping', e.matches));
     setSQL(ta.value);
   } else {
-    ta.addEventListener('input', () => { placeSave(); clearTimeout(ta._t); ta._t = setTimeout(saveDraft, 400); });
+    ta.addEventListener('input', draftChanged);
     ta.addEventListener('keydown', ev => {
       if (((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') || (ev.altKey && ev.code==='KeyX') || ev.key==='F5') { ev.preventDefault(); (ev.shiftKey && ev.key==='Enter') ? checkSQL() : runSQL(); ev.stopPropagation(); return; }
       if (ev.key === 'Tab') { ev.preventDefault(); const a = ta.selectionStart, b = ta.selectionEnd; ta.value = ta.value.slice(0,a) + '    ' + ta.value.slice(b); ta.selectionStart = ta.selectionEnd = a + 4; }
@@ -2288,6 +2336,7 @@ async function switchDataset(id){
   switching = null;
   if (wu) endWarmupQuiet();
   clearQuickPlace();
+  dset('drafts', drafts);
   dsId = id; store.set('dataset', id);
   applyDataset(info);
   if (!$('#tutor').hidden) renderTutor();
@@ -2466,7 +2515,12 @@ function go(v){
 }
 function showView(v){
   if (view === 'practice' && v !== 'practice' && wu && wu.qs) { placeSave(true); quickRunAt = 0; }
-  const prev = view; view = ['practice','path','learn','cards'].includes(v) ? v : 'home'; roamAbort(true);
+  const prev = view;
+  if (prev !== v) {
+    rememberLearnPosition(prev);
+    if (prev === 'practice') cancelAnimationFrame(practiceFrame);
+  }
+  view = ['practice','path','learn','cards'].includes(v) ? v : 'home'; roamAbort(true);
   { const nv = view, deep = x => x === 'learn' || x === 'cards'; if (prev !== nv) { if (deep(nv) && !deep(prev)) snd('transition_up'); else if (deep(prev) && !deep(nv)) snd('transition_down'); } }
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice'); app.classList.toggle('v-path', view==='path'); app.classList.toggle('v-learn', view==='learn'); app.classList.toggle('v-cards', view==='cards');
   $('#home').hidden = view !== 'home'; $('#pathv').hidden = view !== 'path'; $('#learnv').hidden = $('#lrail').hidden = view !== 'learn'; $('#cardsv').hidden = view !== 'cards';
@@ -2474,21 +2528,13 @@ function showView(v){
   if (view !== 'learn' && prev === 'learn') { cleanupReader(); LRN.cur = null; LRN.hash = null; $('#learnv').textContent = ''; $('#lrail').textContent = ''; }
   if (view !== 'path' && prev === 'path') $('#pathv').textContent = '';
   setTopnav(view === 'learn' ? 'path' : view === 'cards' ? '' : view);
-  if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; syncWorld(); } else { renderPath(); $('#pathv').scrollTop = 0; } }
+  if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; syncWorld(); } else { renderPath(); } }
   else if (view === 'learn') { $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('path'); }
   else if (view === 'cards') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); }
   else {
     if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice');
-    if (cm) setTimeout(() => {
-      // CodeMirror may have scrolled the hidden Practice view during initialisation.
-      const e = exById(curId);
-      if (phone() && prev === 'home' && !wu && e && !isConcept(e) && !cm.hasFocus() && getSQL() === starter(e)) $('#main').scrollTop = 0;
-      cm.refresh(); fitEditor();
-      if (prev !== 'practice' && phone()) {
-        if (document.fonts) document.fonts.ready.then(revealStarterLine);
-        else revealStarterLine();
-      }
-    }, 0);
+    if (cm) { cm.refresh(); fitEditor(); }
+    if (practicePending) positionPractice();
     learnCrumb();
   }
   if (view === 'practice' && wu && wu.qs && !quickRunAt && !document.hidden) quickRunAt = Date.now();
@@ -2498,7 +2544,7 @@ function showView(v){
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
 }
 function routeFromHash(){ const h = location.hash.slice(1);
-  { const pm = h.match(/^path(?:-([a-z0-9-]+))?$/); if (pm) { const S = pathStops(); const ok = pm[1] && S.some(o => o.id === pm[1]); LRN.sel = ok ? pm[1] : null; if (ok) LRN.pathScroll = true; showView('path'); return; } }
+  { const pm = h.match(/^path(?:-([a-z0-9-]+))?$/); if (pm) { const S = pathStops(); const ok = pm[1] && S.some(o => o.id === pm[1]); routePathPosition(ok ? pm[1] : null); showView('path'); return; } }
   if (/^(learn|testout|recap)(-|$)/.test(h)) { learnRoute(h); return; }
   if (/^cards-/.test(h)) { cardsRoute(h); return; }
   const v = h === 'practice' ? 'practice' : 'home';
