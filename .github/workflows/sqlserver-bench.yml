@@ -3,7 +3,7 @@ name: sqlserver-bench
 # Runs every corpus query against a real SQL Server 2022 and commits bench/sqlserver/results/sqlserver.json back.
 on:
   push:
-    branches: [claude/sqlserver-bench]
+    branches: [claude/sqlserver-bench, claude/engine-fixes]
   workflow_dispatch:
 
 permissions:

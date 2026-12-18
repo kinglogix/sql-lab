@@ -6077,8 +6077,8 @@
   "id": "probe:window-running-ties",
   "world": "northwind",
   "source": "bench/sqlserver/build_corpus.py",
-  "sql": "SELECT TOP 6 OrderID, ShipVia, SUM(ShipVia) OVER (ORDER BY ShipVia) AS running_range, SUM(ShipVia) OVER (ORDER BY ShipVia ROWS UNBOUNDED PRECEDING) AS running_rows FROM dbo.Orders ORDER BY ShipVia, OrderID",
-  "note": "RANGE vs ROWS frame with ties",
+  "sql": "SELECT TOP 6 OrderID, ShipVia, SUM(ShipVia) OVER (ORDER BY ShipVia) AS running_range, SUM(ShipVia) OVER (ORDER BY ShipVia, OrderID ROWS UNBOUNDED PRECEDING) AS running_rows FROM dbo.Orders ORDER BY ShipVia, OrderID",
+  "note": "RANGE (default, ties share a total) vs ROWS frame; the ROWS frame has a tie-breaker so it is deterministic",
   "kind": "probe"
  },
  {
@@ -6319,6 +6319,342 @@
   "source": "bench/sqlserver/build_corpus.py",
   "sql": "SELECT ShipCountry, COUNT(*) * 100.0 / (SELECT COUNT(*) FROM dbo.Orders) AS pct FROM dbo.Orders GROUP BY ShipCountry HAVING COUNT(*) > 100 ORDER BY ShipCountry",
   "note": "percentage with decimal literal",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:collation-in",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT COUNT(*) AS n FROM dbo.Customers WHERE Country IN ('germany', 'FRANCE')",
+  "note": "IN is case-insensitive in the default collation",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:collation-left",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT COUNT(*) AS n FROM dbo.Customers WHERE LEFT(CompanyName, 1) = 'a'",
+  "note": "comparison of a function result with a literal is case-insensitive",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:collation-distinct",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT COUNT(DISTINCT x) AS n FROM (VALUES ('a'), ('A'), ('b')) AS t(x)",
+  "note": "DISTINCT treats a and A as the same",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:collation-groupby",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT COUNT(*) AS g FROM (SELECT x FROM (VALUES ('a'), ('A'), ('b')) AS t(x) GROUP BY x) AS q",
+  "note": "GROUP BY treats a and A as the same",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:collation-literals",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT CASE WHEN 'abc' = 'ABC' THEN 1 ELSE 0 END AS a, CASE WHEN 'abc' < 'ABD' THEN 1 ELSE 0 END AS b, CASE WHEN UPPER(CompanyName) = 'speedy express' THEN 1 ELSE 0 END AS c FROM dbo.Shippers WHERE ShipperID = 1",
+  "note": "literal and function comparisons ignore case",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:avg-int-expr",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT AVG(Quantity * 2) AS a, AVG(Quantity + 0.0) AS b, AVG(CAST(Quantity AS FLOAT)) AS c, AVG(Quantity) AS d FROM dbo.[Order Details]",
+  "note": "integer expressions truncate, decimal or float expressions do not",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:avg-int-case",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT AVG(CASE WHEN Quantity > 10 THEN 1 ELSE 0 END) AS a, AVG(CASE WHEN Quantity > 10 THEN 1.0 ELSE 0 END) AS b FROM dbo.[Order Details]",
+  "note": "AVG of a 0/1 CASE is an integer average (0), 1.0 makes it decimal",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:avg-int-window",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT TOP 4 OrderID, AVG(Quantity) OVER (PARTITION BY OrderID) AS a FROM dbo.[Order Details] ORDER BY OrderID, ProductID",
+  "note": "windowed AVG over an integer column truncates too",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:avg-int-cte",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "WITH t AS (SELECT OrderID, SUM(Quantity) AS u FROM dbo.[Order Details] GROUP BY OrderID) SELECT AVG(u) AS a FROM t",
+  "note": "AVG over a SUM of integers (an integer) truncates",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:cast-dec-more",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT CAST(-10.555 AS DECIMAL(10,2)) AS a, CAST(2.5 AS DECIMAL(10,0)) AS b, CAST(-2.5 AS DECIMAL(10,0)) AS c, CAST('12.345' AS DECIMAL(10,2)) AS d, CAST(7 AS DECIMAL(5,2)) AS e",
+  "note": "DECIMAL rounds half away from zero, also for text input",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:convert-types",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT CONVERT(INT, '42') AS a, CONVERT(DECIMAL(10,2), '3.14159') AS b, CONVERT(VARCHAR(10), 12345678) AS c, CONVERT(NVARCHAR(10), 5) AS d, CONVERT(DATE, '2024-03-05') AS e, CONVERT(FLOAT, '2.5') AS f",
+  "note": "CONVERT to common types",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:convert-styles",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT CONVERT(VARCHAR(10), CAST('2024-03-05' AS DATE), 23) AS s23, CONVERT(VARCHAR(10), CAST('2024-03-05' AS DATE), 101) AS s101, CONVERT(VARCHAR(10), CAST('2024-03-05' AS DATE), 103) AS s103, CONVERT(VARCHAR(8), CAST('2024-03-05' AS DATE), 112) AS s112, CONVERT(VARCHAR(19), CAST('2024-03-05 14:07:09' AS DATETIME), 120) AS s120, CONVERT(VARCHAR(10), CAST('2024-03-05' AS DATE), 111) AS s111, CONVERT(VARCHAR(10), CAST('2024-03-05' AS DATE), 104) AS s104, CONVERT(VARCHAR(10), CAST('2024-03-05' AS DATE), 110) AS s110",
+  "note": "date styles",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:convert-parse",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT CONVERT(DATE, '05/03/2024', 103) AS a, CONVERT(DATE, '03/05/2024', 101) AS b, CONVERT(DATE, '20240305', 112) AS c",
+  "note": "CONVERT from text with a style",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:round-neg",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT ROUND(1234.5678, -1) AS a, ROUND(1250, -2) AS b, ROUND(-1250.5, -2) AS c, ROUND(2.5, 0, 1) AS d, ROUND(-2.567, 2, 1) AS e, ROUND(1234.5678, 2, 1) AS f",
+  "note": "ROUND with negative length and the truncate flag",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:left-right-edge",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT LEFT('abc', 0) AS a, RIGHT('abc', 0) AS b, RIGHT('abc', 10) AS c, LEFT(CompanyName, 3) AS d, RIGHT(CompanyName, 3) AS e FROM dbo.Shippers WHERE ShipperID = 1",
+  "note": "LEFT / RIGHT edges",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:datepart-all",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT DATEPART(year, '2024-03-05 14:07:09') AS y, DATEPART(quarter, '2024-03-05 14:07:09') AS q, DATEPART(month, '2024-03-05 14:07:09') AS m, DATEPART(day, '2024-03-05 14:07:09') AS d, DATEPART(week, '2024-03-05 14:07:09') AS w, DATEPART(weekday, '2024-03-05 14:07:09') AS wd, DATEPART(hour, '2024-03-05 14:07:09') AS h, DATEPART(minute, '2024-03-05 14:07:09') AS mi, DATEPART(second, '2024-03-05 14:07:09') AS s, DATEPART(dayofyear, '2024-03-05 14:07:09') AS dy, DATEPART(iso_week, '2021-01-03') AS iw",
+  "note": "every DATEPART we support",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:datename-all",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT DATENAME(month, '2024-03-05') AS a, DATENAME(weekday, '2024-03-05') AS b, DATENAME(year, '2024-03-05') AS c, DATENAME(day, '2024-03-05') AS d, DATENAME(dw, '2024-03-10') AS e, DATENAME(quarter, '2024-03-05') AS f",
+  "note": "DATENAME names are English",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:datepart-week-edges",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT DATEPART(week, '2023-01-01') AS a, DATEPART(week, '2023-12-31') AS b, DATEPART(week, '2024-12-31') AS c, DATEPART(weekday, '2024-03-09') AS d, DATEPART(weekday, '2024-03-10') AS e",
+  "note": "week numbers and weekday with DATEFIRST 7",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:eomonth-offset",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT EOMONTH('2024-01-31', 1) AS a, EOMONTH('2024-03-15', -1) AS b, EOMONTH('2024-12-05', 2) AS c, EOMONTH(OrderDate, 1) AS d FROM dbo.Orders WHERE OrderID = 10248",
+  "note": "EOMONTH with an offset",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:datediff-more",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT DATEDIFF(week, '2024-03-02', '2024-03-03') AS a, DATEDIFF(week, '2024-03-03', '2024-03-09') AS b, DATEDIFF(hour, '2024-01-01 23:59', '2024-01-02 00:01') AS c, DATEDIFF(minute, '2024-01-01 10:00', '2024-01-01 10:45:59') AS d, DATEDIFF(quarter, '2023-12-31', '2024-01-01') AS e, DATEDIFF(second, '2024-01-01 00:00:00', '2024-01-01 00:01:30') AS f, DATEDIFF(month, '2024-03-31', '2024-04-01') AS g, DATEDIFF(day, '2024-03-31 23:59', '2024-04-01 00:01') AS h",
+  "note": "DATEDIFF counts boundaries crossed",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:dateadd-more",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT DATEADD(week, 2, '2024-01-01') AS a, DATEADD(quarter, 1, '2024-01-31') AS b, DATEADD(hour, 5, '2024-01-01 10:00:00') AS c, DATEADD(minute, -30, '2024-01-01 00:10:00') AS d, DATEADD(month, -1, '2024-03-31') AS e, DATEADD(year, 1, '2024-02-29') AS f, DATEADD(day, 1, '2024-12-31') AS g",
+  "note": "DATEADD with other parts",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:choose-edge",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT CHOOSE(0, 'a', 'b') AS a, CHOOSE(3, 'a', 'b') AS b, CHOOSE(2, 10, 20, 30) AS c",
+  "note": "CHOOSE out of range is NULL",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:top-percent-fraction",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT TOP 33 PERCENT ProductName FROM dbo.Products ORDER BY ProductName",
+  "note": "TOP 33 PERCENT of 77 rows is 26 (rounded up)",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:top-percent-small",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT TOP 0.5 PERCENT ProductName FROM dbo.Products ORDER BY ProductName",
+  "note": "a tiny percentage still returns one row",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:top-with-ties-alias",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT TOP 2 WITH TIES CategoryID, COUNT(*) AS n FROM dbo.Products GROUP BY CategoryID ORDER BY n DESC",
+  "note": "WITH TIES ordered by an alias of an aggregate",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:offset-rest",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT ProductName FROM dbo.Products ORDER BY ProductID OFFSET 74 ROWS",
+  "note": "OFFSET without FETCH returns the rest",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:offset-first",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT ProductName FROM dbo.Products ORDER BY ProductID OFFSET 0 ROWS FETCH FIRST 2 ROWS ONLY",
+  "note": "FETCH FIRST",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:string-agg-order",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT STRING_AGG(CAST(CategoryID AS VARCHAR(5)), ',') WITHIN GROUP (ORDER BY CategoryID DESC) AS a FROM dbo.Categories",
+  "note": "WITHIN GROUP orders the list",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:like-classes",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT SUM(CASE WHEN CompanyName LIKE '[A-C]%' THEN 1 ELSE 0 END) AS a, SUM(CASE WHEN CompanyName LIKE '[^A-C]%' THEN 1 ELSE 0 END) AS b, SUM(CASE WHEN CompanyName LIKE '%[0-9]%' THEN 1 ELSE 0 END) AS c, SUM(CASE WHEN Phone LIKE '(5_5)%' THEN 1 ELSE 0 END) AS d, SUM(CASE WHEN CompanyName NOT LIKE '[a-m]%' THEN 1 ELSE 0 END) AS e FROM dbo.Customers",
+  "note": "LIKE character classes, negation, NOT LIKE, case-insensitive",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:plus-concat",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT TOP 3 CompanyName + ' (' + Country + ')' AS label, ContactName + NULL AS n, 'Order #' + CAST(CustomerID AS VARCHAR(10)) AS o FROM dbo.Customers ORDER BY CustomerID",
+  "note": "string + string, NULL propagates",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:plus-numbers",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT 1 + 2 + 3 AS a, '1' + '2' AS b, 1 + '2' AS c, '1' + 2 AS d, 10 / 4 + 1 AS e",
+  "note": "text + text joins, number + text adds",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:plus-date",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT OrderDate + 1 AS d FROM dbo.Orders WHERE OrderID = 10248",
+  "note": "DATETIME + number adds days",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:alias-equals",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT TOP 2 total = Freight * 2 FROM dbo.Orders ORDER BY OrderID",
+  "note": "T-SQL alias = expression syntax",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:cte-alias-ok",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "WITH x AS (SELECT Freight * 2 AS f2 FROM dbo.Orders) SELECT COUNT(*) AS n FROM x WHERE f2 > 100",
+  "note": "an alias from a CTE can be used in WHERE (valid)",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:alias-same-as-column",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT COUNT(*) AS n FROM (SELECT UnitPrice * 2 AS UnitPrice FROM dbo.Products WHERE UnitPrice > 50) AS q",
+  "note": "WHERE sees the column, not the alias, so this is valid",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:dq-alias-ok",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT CompanyName AS \"Name\" FROM dbo.Shippers ORDER BY \"Name\"",
+  "note": "double quotes as an identifier are valid",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:nongrouped-expr",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT YEAR(OrderDate) AS y, ShipCountry, COUNT(*) AS n FROM dbo.Orders GROUP BY YEAR(OrderDate)",
+  "note": "non-grouped column next to a grouped expression: error",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:grouped-expr-ok",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT YEAR(OrderDate) + 1 AS y, COUNT(*) AS n FROM dbo.Orders GROUP BY YEAR(OrderDate) ORDER BY y",
+  "note": "an expression built on a grouped expression is valid",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:nongrouped-agg-only",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT ShipCountry, COUNT(*) AS n FROM dbo.Orders",
+  "note": "aggregate with a bare column and no GROUP BY: error",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:bit-avg",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT AVG(Discontinued) AS a FROM dbo.Products",
+  "note": "AVG over BIT is an error in SQL Server",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:boolean-is-null",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT TOP 2 ShipRegion IS NULL AS r FROM dbo.Orders",
+  "note": "IS NULL is not a value either",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:div-zero-case-ok",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT SUM(CASE WHEN Quantity > 0 THEN Quantity / Quantity ELSE 0 END) AS a FROM dbo.[Order Details]",
+  "note": "division guarded by CASE is fine",
   "kind": "probe"
  }
 ]
