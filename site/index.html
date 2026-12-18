@@ -2422,7 +2422,7 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
     if (ta === 'number' && tb === 'number') return a + b;
     const s = ta === 'string' ? a : b, n = ta === 'string' ? b : a;
     if (looksDate(s) && pdt(s)) return dateadd('day', n, s);
-    if (NUMRE.test(s)) return Number(s) + n;
+    if (NUMRE.test(s) || s.trim() === '') return Number(s) + n;
     return rt(`Conversion failed when converting the varchar value '${s}' to data type int. Use CAST(number AS VARCHAR(20)) to join text and numbers.`);
   }
   function catIf(a, b) {  // for operands of unknown type: join only when both are text; numbers fall through to the real +
@@ -2432,7 +2432,7 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
     if (ta !== 'string' && tb !== 'string') return null;
     const s = ta === 'string' ? a : b;
     if (looksDate(s) && pdt(s)) return dateadd('day', ta === 'string' ? b : a, s);
-    if (NUMRE.test(s)) return null;
+    if (NUMRE.test(s) || s.trim() === '') return null;
     return rt(`Conversion failed when converting the varchar value '${s}' to data type int. Use CAST(number AS VARCHAR(20)) to join text and numbers.`);
   }
   const charindex = (f, s, st) => { if (f == null || s == null) return null; f = String(f); s = String(s); if (f === '') return 0; const k = Math.max(1, Math.trunc(Number(st == null ? 1 : st))); return s.toLowerCase().indexOf(f.toLowerCase(), k - 1) + 1; };
@@ -2777,8 +2777,16 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
         let b = i + 1; while (b < out.length && !isDelimAt(out, b)) b++;
         const right = out.slice(i + 1, b);
         if (!right.some(isSig)) continue;
-        if (isPlainCol(left) || isPlainCol(right)) continue;
         const lc = classify(left, ctx), rc = classify(right, ctx);
+        if (isPlainCol(left) || isPlainCol(right)) {
+          // a column on one side: text columns already ignore case, but a column that came out of a subquery (or the
+          // other side) may not, so say so explicitly; a quoted literal with trailing spaces is trimmed like SQL Server does
+          if (lc === 'num' || rc === 'num' || lc === 'dt' || rc === 'dt') continue;
+          const lit = r_ => { const q = r_.filter(isSig); return q.length === 1 && q[0].k === 'str' && /\s'$/.test(q[0].v); };
+          if (lit(left) || lit(right)) out = spliceRun(out, a, b, `RTRIM(${txt(left)}) ${x.v} (RTRIM(${txt(right)})) COLLATE NOCASE`);
+          else out = spliceRun(out, a, b, `${txt(left)} ${x.v} (${txt(right)}) COLLATE NOCASE`);
+          continue;
+        }
         if (lc !== 'str' && rc !== 'str') continue;
         out = spliceRun(out, a, b, `RTRIM(${txt(left)}) ${x.v} (RTRIM(${txt(right)})) COLLATE NOCASE`);
       }
@@ -3023,6 +3031,69 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
       return out;
     });
   }
+  // (SELECT a, b ...) AS d(x, y)  ->  (SELECT a AS x, b AS y ...) AS d   (SQLite has no column list after a derived table's alias)
+  function passDerivedCols(items) {
+    return mapLists(items, l => {
+      const out = l.slice();
+      for (let i = 0; i < out.length; i++) {
+        const g = out[i]; if (!g.g || !isSubquery(g)) continue;
+        let j = nextSig(out, i + 1); if (W(out[j]) === 'AS') j = nextSig(out, j + 1);
+        if (!isId(out[j]) || (out[j].k === 'w' && KW.has(out[j].v.toUpperCase()))) continue;
+        const cg = out[nextSig(out, j + 1)]; if (!cg || !cg.g || isSubquery(cg)) continue;
+        const names = splitCommas(cg.items).map(c => c.filter(isSig)); if (!names.every(n => n.length === 1 && isId(n[0]))) continue;
+        const scopes = splitScopes(g.items); if (scopes.length !== 1) continue;
+        const sc = scopes[0]; if (g.items.some(x => !x.g && SETOPS.has(W(x) || ''))) continue;
+        const ls = listStart(sc), le = listEnd(sc), parts = splitCommas(g.items.slice(ls, le));
+        if (parts.length !== names.length || parts.some(it => { const e = it.filter(isSig); return !e.length || isOp(e[e.length - 1], '*'); })) continue;
+        const rebuilt = parts.map((it, n) => { const inf = itemInfo(it); const tail = it.length && !isSig(it[it.length - 1]) ? [it[it.length - 1]] : []; return [{ k: 'ws', v: ' ' }, ...P(`${txt(inf.expr)} AS ${emit([names[n][0]])}`), ...tail]; });
+        const flatList = rebuilt.reduce((acc, it, n) => acc.concat(n ? [{ k: 'op', v: ',' }] : [], it), []);
+        out[i] = Object.assign({}, g, { items: g.items.slice(0, ls).concat(flatList, g.items.slice(le)) });
+        out.splice(nextSig(out, j + 1), 1);
+      }
+      return out;
+    });
+  }
+  // GROUP BY / DISTINCT / UNION over computed text: SQLite would treat 'a' and 'A' as different, SQL Server does not
+  function passCase(items, ctx) {
+    const prevSig = (l, i) => { i--; while (i >= 0 && !isSig(l[i])) i--; return i; };
+    const wrapList = (out, ls, le, wrapItem) => {
+      const parts = splitCommas(out.slice(ls, le)); let any = false;
+      const rebuilt = parts.map(it => { const r = wrapItem(it); if (!r) return it; any = true; const tail = it.length && !isSig(it[it.length - 1]) ? [it[it.length - 1]] : []; return [{ k: 'ws', v: ' ' }, ...P(r), ...tail]; });
+      if (!any) return out;
+      return out.slice(0, ls).concat(rebuilt.reduce((acc, it, n) => acc.concat(n ? [{ k: 'op', v: ',' }] : [], it), []), out.slice(le));
+    };
+    return mapLists(items, l => {
+      let out = l; const n = splitScopes(out).length;
+      for (let i = n - 1; i >= 0; i--) {
+        const sc = splitScopes(out)[i]; if (!sc) continue;
+        const g = clause(sc, 'group');
+        if (g) {
+          const gs = splitCommas(out.slice(g[0], g[1])).map(it => it.filter(isSig)[0]);
+          if (!gs.some(x => x && ['ROLLUP', 'CUBE', 'GROUPING'].includes(W(x)))) out = wrapList(out, g[0], g[1], it => {
+            const sg = it.filter(isSig); if (!sg.length || (sg.length === 1 && sg[0].k === 'num')) return null;
+            const c = classify(it, ctx); if (c === 'num' || c === 'dt') return null;
+            return `${txt(it)} COLLATE NOCASE`;
+          });
+        }
+        const sc2 = splitScopes(out)[i]; if (!sc2) continue;
+        let dedupe = W(out[nextSig(out, sc2.s + 1)]) === 'DISTINCT';
+        const after = nextSig(out, sc2.e), before = prevSig(out, sc2.s);
+        if (after < out.length && SETOPS.has(W(out[after])) && !(W(out[after]) === 'UNION' && W(out[nextSig(out, after + 1)]) === 'ALL')) dedupe = true;
+        if (before >= 0) { const b = W(out[before]); if (b === 'ALL' && SETOPS.has(W(out[prevSig(out, before)]))) { /* UNION ALL */ } else if (SETOPS.has(b)) dedupe = true; }
+        if (!dedupe) continue;
+        const ls = listStart(sc2), le = listEnd(sc2);
+        if (ls >= le) continue;
+        out = wrapList(out, ls, le, it => {
+          const inf = itemInfo(it); if (isPlainCol(inf.expr) || inf.eq) return null;
+          const sg = inf.expr.filter(isSig); if (!sg.length || (sg.length === 1 && W(sg[0]) === '*')) return null;
+          if (classify(inf.expr, ctx) !== 'str') return null;
+          const e = txt(inf.expr);
+          return `${e} COLLATE NOCASE AS ${inf.alias ? emit([inf.alias]) : '[' + e.replace(/\]/g, ']]') + ']'}`;
+        });
+      }
+      return out;
+    });
+  }
   function passSelect(items) {
     return mapLists(items, l => {
       let out = l; const scopes = splitScopes(out);
@@ -3113,8 +3184,8 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
         let j = nextSig(l, i), alias = null;
         if (W(l[j]) === 'AS') { j = nextSig(l, j + 1); if (isId(l[j])) { alias = lname(l[j]); i = j + 1; } }
         else if (isId(l[j]) && !(l[j].k === 'w' && (STOP.has(l[j].v.toUpperCase()) || KW.has(l[j].v.toUpperCase())))) { alias = lname(l[j]); i = j + 1; }
-        const k = nextSig(l, i); if (alias && l[k] && l[k].g && !isSubquery(l[k])) i = k + 1;
-        src.alias = alias || src.name; src.cols = colsOf(src); out.push(src); expect = false; continue;
+        const k = nextSig(l, i); if (alias && l[k] && l[k].g && !isSubquery(l[k])) { i = k + 1; const dn = splitCommas(l[k].items).map(c => c.filter(isSig)[0]).filter(isId); if (dn.length) { src.dcols = new Set(dn.map(lname)); } }
+        src.alias = alias || src.name; src.cols = colsOf(src); if (src.dcols) src.cols = { names: src.dcols, wild: false }; out.push(src); expect = false; continue;
       }
       if (isOp(x, ',') || U === 'JOIN' || U === 'APPLY') expect = true;
       i++;
@@ -3258,11 +3329,17 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
       if (W(F[i]) === 'LIMIT' && F[i].k === 'w' && !isOp(F[i - 1], '.') && W(F[i - 1]) !== 'AS' && F[i + 1] && (F[i + 1].k === 'num' || isOp(F[i + 1], '(') || (F[i + 1].k === 'w' && F[i + 1].v[0] === '@')))
         throw tsqlError("Incorrect syntax near 'LIMIT'. SQL Server has no LIMIT: use SELECT TOP n ..., or ORDER BY ... OFFSET n ROWS FETCH NEXT m ROWS ONLY.");
     }
+    // FORMAT: SQLite has its own format() that prints differently, so say plainly that it isn't there yet
+    for (let i = 0; i < F.length; i++) if (F[i].k === 'w' && F[i].v.toUpperCase() === 'FORMAT' && isOp(F[i + 1], '(') && !isOp(F[i - 1], '.') && W(F[i - 1]) !== 'AS')
+      throw tsqlError("SQL Lab doesn't support FORMAT yet. Try CONVERT(varchar(7), OrderDate, 120) or YEAR() / MONTH() instead.");
     // double-quoted text
     const known = new Set(), aliasDq = new Set();
     for (const x of F) if (x.k === 'w' || x.k === 'br') known.add(lname(x));
     if (meta) { for (const t of meta.tables.keys()) known.add(t); for (const c of meta.cols.keys()) known.add(c); }
-    F.forEach((x, i) => { if (x.k === 'dq' && W(F[i - 1]) === 'AS') aliasDq.add(lname(x)); });
+    F.forEach((x, i) => {
+      if (x.k !== 'dq') return; const p = F[i - 1];
+      if (W(p) === 'AS' || (p && (isOp(p, ')') || p.k === 'str' || p.k === 'num' || p.k === 'dq' || p.k === 'br' || (p.k === 'w' && !KW.has(p.v.toUpperCase()))))) aliasDq.add(lname(x));
+    });
     for (const x of F) if (x.k === 'dq' && !aliasDq.has(lname(x)) && !known.has(lname(x)))
       throw tsqlError(`Invalid column name '${idName(x)}'. In SQL Server, double quotes mean a name, not text. Use single quotes for text: '${idName(x)}'.`);
     // SUM / AVG over a BIT column
@@ -3289,6 +3366,8 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
     if (ctx.checked) { ctx.ctes = collectCtes(items); checkStatement(items, ctx); }
     items = passNormalize(items, ctx);
     items = passAliasEq(items);
+    items = passDerivedCols(items);
+    items = passCase(items, ctx);
     items = passDivide(items);
     items = passPlus(items, ctx);
     items = passCompare(items, ctx);

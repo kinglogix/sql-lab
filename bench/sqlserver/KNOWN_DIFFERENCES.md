@@ -10,10 +10,10 @@ The engine is SQLite underneath, taught to act like SQL Server. These are the di
 ## Text types
 - **ISNULL cuts to the first argument's length in SQL Server.** `ISNULL(CAST(NULL AS VARCHAR(3)), 'abcdef')` gives `abc` there and `abcdef` here. COALESCE (which keeps the whole text in both) is the safer habit.
 - **No fixed-length types.** Text has no declared length, so trailing-space padding of CHAR columns and "string or binary data would be truncated" errors do not happen.
-- **Trailing spaces and `=`.** SQL Server ignores them (`'a' = 'a   '`). The engine copies that when neither side is a plain column; between two columns it compares exactly.
+- **Trailing spaces and `=`.** SQL Server ignores them (`'a' = 'a   '`). The engine copies that for text built by an expression, and when a column is compared with a quoted text that ends in spaces (`CustomerID = 'ALFKI '`). Between two plain columns it compares exactly.
 
 ## FORMAT
-- **FORMAT with .NET format strings** (`'yyyy-MM'`, `'N2'`, `'P0'`) is not supported. The engine does not stop you: SQLite has its own, different FORMAT, so the result is wrong rather than an error. Use CONVERT with a style, DATEPART, or `ROUND` instead.
+- **FORMAT** (`'yyyy-MM'`, `'N2'`, `'P0'`) is not supported. The engine stops with a clear message instead of guessing: use `CONVERT(varchar(7), OrderDate, 120)`, `YEAR()` / `MONTH()`, or `ROUND`.
 
 ## Smaller things
 - Dates are stored as text. `GETDATE()` gives today's date without a time.

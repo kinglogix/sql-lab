@@ -139,6 +139,22 @@ initSqlJs().then(SQL => {
 
   // ---- 3. Tier B: SQL Server would say no
   const rejects = (name, sql, part) => { ran++; try { E.run(nw, sql); fail(name, 'ran, but SQL Server rejects it'); } catch (e) { if (!String(e.message || e).includes(part)) fail(name, `wrong message: ${e.message || e}`); } };
+  // reviewer fixes
+  eq('= ignores case, computed text on the left of a join', val("SELECT COUNT(*) FROM dbo.Customers c JOIN (SELECT LOWER(CustomerID) AS id FROM dbo.Orders) o ON o.id = c.CustomerID"), 830);
+  eq('= ignores case, swapped sides', val("SELECT COUNT(*) FROM dbo.Customers c JOIN (SELECT LOWER(CustomerID) AS id FROM dbo.Orders) o ON c.CustomerID = o.id"), 830);
+  eq('GROUP BY computed text ignores case', val("SELECT COUNT(*) FROM (SELECT LOWER(x) AS y FROM (VALUES ('a'), ('A')) AS t(x) GROUP BY LOWER(x)) q"), 1);
+  eq('GROUP BY computed text, one group per case-insensitive value', val("SELECT COUNT(*) FROM (SELECT UPPER(Country) AS u FROM dbo.Customers GROUP BY UPPER(Country)) q"), val("SELECT COUNT(DISTINCT Country) FROM dbo.Customers"));
+  eq('DISTINCT computed text ignores case', val("SELECT COUNT(*) FROM (SELECT DISTINCT 'a' + '' AS y UNION ALL SELECT DISTINCT 'A' + '') q"), 2);
+  eq('DISTINCT computed text ignores case, one query', val("SELECT COUNT(*) FROM (SELECT DISTINCT LOWER(x) AS y FROM (VALUES ('a'), ('A')) AS t(x)) q"), 1);
+  eq('UNION computed text ignores case', val("SELECT COUNT(*) FROM (SELECT LOWER('a') AS y UNION SELECT UPPER('a')) q"), 1);
+  eq('UNION ALL keeps both', val("SELECT COUNT(*) FROM (SELECT LOWER('a') AS y UNION ALL SELECT UPPER('a')) q"), 2);
+  eq('double-quoted alias without AS', q('SELECT Country "Ctry" FROM dbo.Customers').columns, ['Ctry']);
+  eq('double-quoted alias after a function', q('SELECT COUNT(*) "n" FROM dbo.Customers').columns, ['n']);
+  eq('derived table column list is known', val("SELECT n FROM (SELECT COUNT(*) FROM dbo.Orders) d(n) WHERE n > 0"), 830);
+  eq('number + blank text is the number', val("SELECT OrderID + '' FROM dbo.Orders WHERE OrderID = 10248"), 10248);
+  eq('trailing spaces in a literal are ignored', val("SELECT COUNT(*) FROM dbo.Customers WHERE CustomerID = 'ALFKI '"), 1);
+  eq('trailing spaces, literal on the left', val("SELECT COUNT(*) FROM dbo.Customers WHERE 'ALFKI ' = CustomerID"), 1);
+  rejects('FORMAT says it is not supported', "SELECT FORMAT(OrderDate, 'yyyy-MM') FROM dbo.Orders", "doesn't support FORMAT");
   rejects('alias in WHERE', 'SELECT Freight * 2 AS f2 FROM dbo.Orders WHERE f2 > 100', "Invalid column name 'f2'");
   rejects('alias in GROUP BY', 'SELECT YEAR(OrderDate) AS y, COUNT(*) FROM dbo.Orders GROUP BY y', "Invalid column name 'y'");
   rejects('alias in HAVING', 'SELECT ShipCountry, COUNT(*) AS n FROM dbo.Orders GROUP BY ShipCountry HAVING n > 100', "Invalid column name 'n'");

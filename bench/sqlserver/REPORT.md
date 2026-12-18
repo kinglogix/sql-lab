@@ -11,8 +11,8 @@ Classes: **MATCH** same columns and values; **MATCH-BY-APP-RULES** differs, but 
 | reference | 216 | 14 | 0 | 0 | 0 | 230 |
 | alternative | 4 | 0 | 0 | 0 | 0 | 4 |
 | lesson | 384 | 26 | 0 | 0 | 6 | 416 |
-| probe | 115 | 5 | 5 | 0 | 16 | 141 |
-| **all** | 719 | 45 | 5 | 0 | 22 | 791 |
+| probe | 115 | 5 | 3 | 2 | 16 | 141 |
+| **all** | 719 | 45 | 3 | 2 | 22 | 791 |
 
 Notes: DATETIME values that are exactly midnight are compared as plain dates (the engine stores dates as text). In Starfall Arena `MatchPlayers.Won` is TINYINT, not BIT, because SQL Server cannot `SUM()` a BIT (the reference answers do `SUM(Won)`); Northwind uses the real column types (MONEY prices, DATETIME dates, BIT `Discontinued`).
 
@@ -86,7 +86,7 @@ None.
 
 ## 7. Probes: where SQL Server and our engine really differ
 
-115 of 141 probes agree. 5 give a different answer (a learner who gets the SQL Server answer right could be marked wrong, or the reverse), 0 are valid T-SQL the engine cannot run, 16 are rejected by SQL Server (the engine accepts most of these: it is too permissive, so a wrong-in-SQL-Server query can pass).
+115 of 141 probes agree. 3 give a different answer (a learner who gets the SQL Server answer right could be marked wrong, or the reverse), 2 are valid T-SQL the engine cannot run, 16 are rejected by SQL Server (the engine accepts most of these: it is too permissive, so a wrong-in-SQL-Server query can pass).
 
 | probe | class | what it tests | detail |
 |---|---|---|---|
@@ -148,8 +148,8 @@ None.
 | `year-groupby` | MATCH | orders per year |  |
 | `datepart` | MATCH | DATEPART / DATENAME (weekday depends on DATEFIRST) |  |
 | `datepart-col` | MATCH | DATEPART on a column |  |
-| `format-date` | MISMATCH | FORMAT with .NET format strings | value: SQL Server '2024-03' vs engine '2024-03-05' (sorted row 1, col 1)  [app says: Same shape, but some values differ. Compare a few rows with the ... |
-| `format-col` | MISMATCH | FORMAT on a column | value: SQL Server '1996-07' vs engine '1996-07-04' (sorted row 1, col 1)  [app says: Same shape, but some values differ. Compare a few rows with the ... |
+| `format-date` | ENGINE-UNSUPPORTED | FORMAT with .NET format strings | engine: SQL Lab doesn't support FORMAT yet. Try CONVERT(varchar(7), OrderDate, 120) or YEAR() / MONTH() instead. |
+| `format-col` | ENGINE-UNSUPPORTED | FORMAT on a column | engine: SQL Lab doesn't support FORMAT yet. Try CONVERT(varchar(7), OrderDate, 120) or YEAR() / MONTH() instead. |
 | `convert-style` | MATCH | CONVERT with date styles |  |
 | `getdate-type` | MATCH | GETDATE comparison |  |
 | `string-agg` | MATCH | STRING_AGG |  |
