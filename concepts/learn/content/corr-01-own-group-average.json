@@ -250,7 +250,7 @@
           "type": "callout",
           "variant": "tip",
           "title": "Keep the decimal part of the average",
-          "md": "In SQL Server, AVG of an integer returns an integer. Cast UnitsInStock before AVG to keep the fraction. Round only for display so the comparison can use the full benchmark."
+          "md": "In SQL Server, AVG of an integer returns an integer: the Beverages average is 46, not 46.58. Cast UnitsInStock before AVG to keep the fraction (or multiply by 1.0: `AVG(UnitsInStock * 1.0)`). Round only for display so the comparison can use the full benchmark."
         },
         {
           "type": "text",

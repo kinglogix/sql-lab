@@ -135,7 +135,7 @@
             "steps": [
               {
                 "name": "b",
-                "sql": "SELECT CategoryID, AVG(UnitsInStock) AS avg_stock FROM dbo.Products GROUP BY CategoryID",
+                "sql": "SELECT CategoryID, AVG(CAST(UnitsInStock AS decimal(10, 2))) AS avg_stock FROM dbo.Products GROUP BY CategoryID",
                 "columns": [
                   "CategoryID",
                   "avg_stock"
@@ -154,7 +154,7 @@
                     20
                   ]
                 ],
-                "say": "Step 1: the products are grouped by CategoryID and each category's average is worked out once (three of the eight shown)"
+                "say": "Step 1: the products are grouped by CategoryID and each category's average is worked out once (three of the eight shown). UnitsInStock is a whole number, so it is cast first: a plain AVG would round down in SQL Server (46, not 46.58)"
               },
               {
                 "name": null,

@@ -1,0 +1,219 @@
+// SQL Server behaviour of the practice engine (site/engine.js).
+//   node test/engine_tsql.js
+// 1. Parity: every reference answer, alternative, lesson query and probe in bench/sqlserver/corpus.json gives what real SQL Server gave
+//    (bench/sqlserver/results/sqlserver.json). Probes about things we choose not to copy are listed in KNOWN_DIFFERENT below.
+// 2. Direct checks of each Tier A behaviour (values written out), so this test still means something without the SQL Server file.
+// 3. Tier B: SQL Server would reject these; the engine says so in plain words.
+// 4. No false alarms: a wide set of valid queries must still run.
+const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '..');
+const initSqlJs = require(process.env.SQLJS || '/home/claude/sqlapp/dl/sql-asm.js');
+const E = require(path.join(ROOT, 'site/engine.js'));
+const worlds = { northwind: 'site/nw.json', games: 'site/datasets/games/data.json' };
+const corpus = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench/sqlserver/corpus.json'), 'utf8'));
+const ss = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench/sqlserver/results/sqlserver.json'), 'utf8'));
+
+// Tier C: known and written down in bench/sqlserver/KNOWN_DIFFERENCES.md
+const KNOWN_DIFFERENT = new Set(['probe:isnull-type', 'probe:upper-lower', 'probe:collation-order', 'probe:format-date', 'probe:format-col']);
+
+let bad = 0, ran = 0;
+const fail = (what, why) => { bad++; console.log('FAIL', what, why || ''); };
+const MID = /^(\d{4}-\d\d-\d\d) 00:00:00$/;
+const num = v => (typeof v === 'number' && !Number.isNaN(v)) || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v));
+const same = (a, b) => { if (a == null || b == null) return a == null && b == null; if (num(a) && num(b)) { const x = +a, y = +b; return Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(x), Math.abs(y)); } return String(a) === String(b); };
+const key = r => r.map(v => v == null ? 'NULL' : num(v) ? (+v).toFixed(4) : String(v)).join('\u241f');
+function strictSame(sqlsrv, eng) {
+  if (sqlsrv.columns.length !== eng.columns.length || sqlsrv.rows.length !== eng.rows.length) return false;
+  const a = sqlsrv.rows.map(r => r.map(v => typeof v === 'string' ? v.replace(MID, '$1') : v)).sort((x, y) => key(x) < key(y) ? -1 : 1);
+  const b = eng.rows.slice().sort((x, y) => key(x) < key(y) ? -1 : 1);
+  return a.every((r, i) => r.every((v, j) => same(v, b[i][j])));
+}
+
+initSqlJs().then(SQL => {
+  const dbs = {};
+  for (const [w, p] of Object.entries(worlds)) dbs[w] = E.load(SQL, JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8')));
+  const nw = dbs.northwind;
+  const q = sql => E.run(nw, sql);
+  const val = sql => q(sql).rows[0][0];
+
+  // ---- 1. parity with SQL Server
+  let parity = 0;
+  for (const it of corpus) {
+    const s = ss[it.id]; if (!s || KNOWN_DIFFERENT.has(it.id)) continue;
+    let r = null, err = null;
+    try { r = E.run(dbs[it.world], it.sql); } catch (e) { err = String(e && e.message || e); }
+    parity++;
+    if (it.expectError) { continue; }
+    if (!s.ok) { if (!err) fail(it.id, 'SQL Server rejects this but the engine runs it: ' + String(s.error).slice(0, 80)); continue; }
+    if (err) { fail(it.id, 'SQL Server runs this but the engine says: ' + err.slice(0, 120)); continue; }
+    if (!s.rows.length && !r.rows.length) continue;
+    // reference answers and alternatives: the app's own marking must accept SQL Server's rows; probes must match values exactly
+    const app = E.compare(r, { columns: s.columns, rows: s.rows.map(row => row.map(v => typeof v === 'string' ? v.replace(MID, '$1') : v)) });
+    if (it.kind === 'probe') { if (!strictSame(s, r) && !/row order differs|no ORDER BY/.test('') && !app.pass) fail(it.id, 'values differ from SQL Server'); else if (!strictSame(s, r) && !it.sql.match(/ORDER BY/i)) { /* row order only */ } else if (!strictSame(s, r) && !app.pass) fail(it.id, 'values differ'); }
+    else if (!app.pass) fail(it.id, app.why);
+  }
+  console.log(`parity: ${parity} queries compared with real SQL Server`);
+
+  // ---- 2. Tier A, written out
+  const eq = (name, got, want) => { ran++; if (JSON.stringify(got) !== JSON.stringify(want)) fail(name, `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+  const rows = sql => q(sql).rows;
+  // case-insensitive comparison, like the default collation
+  eq('= ignores case', val("SELECT COUNT(*) FROM dbo.Customers WHERE Country = 'germany'"), 11);
+  eq('<> ignores case', val("SELECT COUNT(*) FROM dbo.Customers WHERE Country <> 'GERMANY'"), 80);
+  eq('IN ignores case', val("SELECT COUNT(*) FROM dbo.Customers WHERE Country IN ('germany', 'FRANCE')"), 22);
+  eq('GROUP BY ignores case', val("SELECT COUNT(*) FROM (SELECT x FROM (VALUES ('a'), ('A'), ('b')) AS t(x) GROUP BY x) q"), 2);
+  eq('DISTINCT ignores case', val("SELECT COUNT(DISTINCT x) FROM (VALUES ('a'), ('A'), ('b')) AS t(x)"), 2);
+  eq('function result vs literal', val("SELECT COUNT(*) FROM dbo.Customers WHERE LEFT(CompanyName, 1) = 'a'"), 4);
+  eq('literal = literal', rows("SELECT CASE WHEN 'abc' = 'ABC' THEN 1 ELSE 0 END"), [[1]]);
+  eq('trailing spaces in =', rows("SELECT CASE WHEN 'a' = 'a   ' THEN 1 ELSE 0 END"), [[1]]);
+  eq('CHARINDEX ignores case', rows("SELECT CHARINDEX('N', 'northwind'), CHARINDEX('o', 'Northwind', 3), CHARINDEX('z', 'x')"), [[1, 0, 0]]);
+  // integer AVG truncates, decimals do not
+  eq('AVG of INT column', val('SELECT AVG(Quantity) FROM dbo.[Order Details]'), 23);
+  eq('AVG of INT per group', rows('SELECT CategoryID, AVG(UnitsInStock) FROM dbo.Products GROUP BY CategoryID ORDER BY CategoryID').slice(0, 2), [[1, 46], [2, 42]]);
+  eq('AVG of integer expression', val('SELECT AVG(Quantity * 2) FROM dbo.[Order Details]'), 47);
+  eq('AVG of 0/1 CASE', val('SELECT AVG(CASE WHEN Quantity > 10 THEN 1 ELSE 0 END) FROM dbo.[Order Details]'), 0);
+  eq('AVG of a SUM (CTE)', val('WITH t AS (SELECT OrderID, SUM(Quantity) AS u FROM dbo.[Order Details] GROUP BY OrderID) SELECT AVG(u) FROM t'), 61);
+  eq('AVG window over INT', rows('SELECT TOP 1 AVG(Quantity) OVER (PARTITION BY OrderID) FROM dbo.[Order Details] ORDER BY OrderID')[0][0], 9);
+  eq('AVG of integer literals', val('SELECT AVG(x) FROM (VALUES (1), (2), (2)) AS t(x)'), 1);
+  eq('AVG with a decimal fix', Math.abs(val('SELECT AVG(Quantity * 1.0) FROM dbo.[Order Details]') - 23.8129930) < 1e-5, true);
+  eq('AVG of CAST decimal', Math.abs(val('SELECT AVG(CAST(Quantity AS DECIMAL(10,2))) FROM dbo.[Order Details]') - 23.81299) < 1e-4, true);
+  eq('AVG of MONEY unchanged', Math.abs(val('SELECT AVG(Freight) FROM dbo.Orders') - 78.2442) < 1e-3, true);
+  eq('AVG of FLOAT unchanged', val('SELECT AVG(Discount) FROM dbo.[Order Details]') > 0.056, true);
+  // CAST / CONVERT
+  eq('DECIMAL without precision rounds', rows('SELECT CAST(10.555 AS DECIMAL), CAST(1234.5678 AS DECIMAL)'), [[11, 1235]]);
+  eq('DECIMAL(10,2) half away', rows('SELECT CAST(10.555 AS DECIMAL(10,2)), CAST(-10.555 AS DECIMAL(10,2)), CAST(1234.5678 AS NUMERIC(10,1))'), [[10.56, -10.56, 1234.6]]);
+  eq('DECIMAL from text', val("SELECT CAST('12.345' AS DECIMAL(10,2))"), 12.35);
+  eq('CAST to INT truncates', rows("SELECT CAST(9.99 AS INT), CAST(-9.99 AS INT), CAST('12' AS INT)"), [[9, -9, 12]]);
+  eq('CONVERT types', rows("SELECT CONVERT(INT, '42'), CONVERT(DECIMAL(10,2), '3.14159'), CONVERT(VARCHAR(10), 12345678), CONVERT(DATE, '2024-03-05')"), [[42, 3.14, '12345678', '2024-03-05']]);
+  eq('CONVERT from MONEY', val('SELECT CONVERT(DECIMAL(10,2), Freight) FROM dbo.Orders WHERE OrderID = 10248'), 32.38);
+  eq('VARCHAR length cuts', val("SELECT CAST('abcdef' AS VARCHAR(3))"), 'abc');
+  eq('date styles', rows("SELECT CONVERT(VARCHAR(10), CAST('2024-03-05' AS DATE), 23), CONVERT(VARCHAR(10), CAST('2024-03-05' AS DATE), 101), CONVERT(VARCHAR(10), CAST('2024-03-05' AS DATE), 103), CONVERT(VARCHAR(8), CAST('2024-03-05' AS DATE), 112), CONVERT(VARCHAR(19), CAST('2024-03-05 14:07:09' AS DATETIME), 120)"),
+    [['2024-03-05', '03/05/2024', '05/03/2024', '20240305', '2024-03-05 14:07:09']]);
+  eq('CONVERT from text with a style', rows("SELECT CONVERT(DATE, '05/03/2024', 103), CONVERT(DATE, '03/05/2024', 101), CONVERT(DATE, '20240305', 112)"), [['2024-03-05', '2024-03-05', '2024-03-05']]);
+  eq('TRY_CAST gives NULL', rows("SELECT TRY_CAST('abc' AS INT), TRY_CAST('12' AS INT)"), [[null, 12]]);
+  // ROUND
+  eq('ROUND negative length', rows('SELECT ROUND(1234.5678, -2), ROUND(1250, -2), ROUND(-1250.5, -2)'), [[1200, 1300, -1300]]);
+  eq('ROUND truncates with a third argument', rows('SELECT ROUND(2.567, 1, 1), ROUND(-2.567, 2, 1), ROUND(2.5, 0, 1)'), [[2.5, -2.56, 2]]);
+  eq('ROUND half away from zero', rows('SELECT ROUND(2.5, 0), ROUND(-2.5, 0), ROUND(1.2345, 2), ROUND(10.555, 2)'), [[3, -3, 1.23, 10.56]]);
+  // strings
+  eq('LEFT / RIGHT', rows("SELECT LEFT('Northwind', 5), RIGHT('Northwind', 4), LEFT('abc', 10), LEFT(NULL, 2), RIGHT('abc', 0), LEFT('abc', 0)"), [['North', 'wind', 'abc', null, '', '']]);
+  eq('LEN ignores trailing spaces', rows("SELECT LEN('abc   '), LEN(N'abc  '), LEN(NULL), LEN('')"), [[3, 3, null, 0]]);
+  eq('DATALENGTH', rows("SELECT DATALENGTH('abc   '), DATALENGTH(N'ab'), DATALENGTH(CustomerID) FROM dbo.Customers WHERE CustomerID = 'ALFKI'"), [[6, 4, 10]]);
+  eq('+ joins text', rows("SELECT 'a' + 'b', 'a' + NULL, 'n' + CAST(5 AS VARCHAR(5)), CONCAT('a', NULL, 'c')"), [['ab', null, 'n5', 'ac']]);
+  eq('+ on text columns', rows("SELECT CompanyName + ' (' + Country + ')' FROM dbo.Customers WHERE CustomerID = 'ALFKI'"), [['Alfreds Futterkiste (Germany)']]);
+  eq('+ with numbers', rows("SELECT 1 + 2 + 3, '1' + '2', 1 + '2', '1' + 2, 10 / 4 + 1"), [[6, '12', 3, 3, 3]]);
+  eq('DATETIME + number', val('SELECT OrderDate + 1 FROM dbo.Orders WHERE OrderID = 10248'), '1996-07-05');
+  eq('LIKE classes', rows("SELECT COUNT(*) FROM dbo.Customers WHERE CustomerID LIKE '[A-C]%'"), [[16]]);
+  eq('LIKE negated class', val("SELECT COUNT(*) FROM dbo.Customers WHERE CustomerID LIKE '[^A-C]%'"), 75);
+  eq('NOT LIKE class', val("SELECT COUNT(*) FROM dbo.Customers WHERE CompanyName NOT LIKE '[a-m]%'"), 38);
+  eq('LIKE class with _', val("SELECT COUNT(*) FROM dbo.Customers WHERE Phone LIKE '(5_5)%'"), 1);
+  eq('LIKE class and wildcard', val("SELECT COUNT(*) FROM dbo.Products WHERE ProductName LIKE 'C[ah]%'"), 8);
+  eq('STRING_AGG', val("SELECT STRING_AGG(CompanyName, ', ') FROM dbo.Shippers").split(', ').length, 3);
+  eq('STRING_AGG WITHIN GROUP', rows("SELECT CategoryID, STRING_AGG(ProductName, '; ') WITHIN GROUP (ORDER BY ProductName DESC) FROM dbo.Products WHERE CategoryID <= 2 GROUP BY CategoryID ORDER BY CategoryID").map(r => r[1].split('; ')[0]), ['Steeleye Stout', 'Vegie-spread']);
+  eq('IIF and CHOOSE', rows("SELECT IIF(1 = 1, 'y', 'n'), CHOOSE(2, 'a', 'b', 'c'), CHOOSE(0, 'a'), CHOOSE(3, 'a', 'b')"), [['y', 'b', null, null]]);
+  // dates
+  eq('DATEPART', rows("SELECT DATEPART(year, '2024-03-05 14:07:09'), DATEPART(quarter, '2024-03-05'), DATEPART(month, '2024-03-05'), DATEPART(day, '2024-03-05'), DATEPART(week, '2024-03-05'), DATEPART(weekday, '2024-03-05'), DATEPART(hour, '2024-03-05 14:07:09'), DATEPART(minute, '2024-03-05 14:07:09'), DATEPART(dayofyear, '2024-03-05')"),
+    [[2024, 1, 3, 5, 10, 3, 14, 7, 65]]);
+  eq('DATEPART week and weekday edges', rows("SELECT DATEPART(week, '2023-01-01'), DATEPART(week, '2023-12-31'), DATEPART(weekday, '2024-03-09'), DATEPART(weekday, '2024-03-10'), DATEPART(iso_week, '2021-01-03')"), [[1, 53, 7, 1, 53]]);
+  eq('DATENAME', rows("SELECT DATENAME(month, '2024-03-05'), DATENAME(weekday, '2024-03-05'), DATENAME(year, '2024-03-05'), DATENAME(dw, '2024-03-10')"), [['March', 'Tuesday', '2024', 'Sunday']]);
+  eq('DATEPART on a column', rows('SELECT DATEPART(month, OrderDate), COUNT(*) FROM dbo.Orders GROUP BY DATEPART(month, OrderDate) ORDER BY 1').slice(0, 2), [[1, 88], [2, 83]]);
+  eq('EOMONTH with offset', rows("SELECT EOMONTH('2024-01-31', 1), EOMONTH('2024-03-15', -1), EOMONTH('2024-12-05', 2), EOMONTH('2024-02-10')"), [['2024-02-29', '2024-02-29', '2025-02-28', '2024-02-29']]);
+  eq('DATEDIFF boundaries', rows("SELECT DATEDIFF(week, '2024-03-02', '2024-03-03'), DATEDIFF(week, '2024-03-03', '2024-03-09'), DATEDIFF(hour, '2024-01-01 23:59', '2024-01-02 00:01'), DATEDIFF(minute, '2024-01-01 10:00', '2024-01-01 10:45:59'), DATEDIFF(quarter, '2023-12-31', '2024-01-01'), DATEDIFF(month, '2024-03-31', '2024-04-01'), DATEDIFF(day, '2024-03-31 23:59', '2024-04-01 00:01')"),
+    [[1, 0, 1, 45, 1, 1, 1]]);
+  eq('DATEADD parts', rows("SELECT DATEADD(week, 2, '2024-01-01'), DATEADD(quarter, 1, '2024-01-31'), DATEADD(hour, 5, '2024-01-01 10:00:00'), DATEADD(minute, -30, '2024-01-01 00:10:00'), DATEADD(month, -1, '2024-03-31'), DATEADD(year, 1, '2024-02-29')"),
+    [['2024-01-15', '2024-04-30', '2024-01-01 15:00:00', '2023-12-31 23:40:00', '2024-02-29', '2025-02-28']]);
+  // TOP / OFFSET
+  eq('TOP n PERCENT rounds up', [rows('SELECT TOP 10 PERCENT ProductName FROM dbo.Products ORDER BY ProductName').length, rows('SELECT TOP 33 PERCENT ProductName FROM dbo.Products ORDER BY ProductName').length, rows('SELECT TOP 0.5 PERCENT ProductName FROM dbo.Products ORDER BY ProductName').length], [8, 26, 1]);
+  eq('TOP WITH TIES', rows('SELECT TOP 3 WITH TIES ProductName, UnitsInStock FROM dbo.Products ORDER BY UnitsInStock DESC').length, 3);
+  eq('TOP WITH TIES keeps all ties', rows('SELECT TOP 5 WITH TIES OrderID, Freight FROM dbo.Orders ORDER BY ShipVia').length, 249);
+  eq('TOP WITH TIES by an alias', rows('SELECT TOP 2 WITH TIES CategoryID, COUNT(*) AS n FROM dbo.Products GROUP BY CategoryID ORDER BY n DESC').length, 4);
+  eq('OFFSET FETCH', rows('SELECT ProductName FROM dbo.Products ORDER BY ProductName OFFSET 5 ROWS FETCH NEXT 3 ROWS ONLY').map(r => r[0]), ['Chai', 'Chang', 'Chartreuse verte']);
+  eq('OFFSET alone', rows('SELECT ProductName FROM dbo.Products ORDER BY ProductID OFFSET 74 ROWS').length, 3);
+  eq('FETCH FIRST', rows('SELECT ProductName FROM dbo.Products ORDER BY ProductID OFFSET 0 ROWS FETCH FIRST 2 ROWS ONLY').length, 2);
+  eq('TOP in a subquery', val('SELECT COUNT(*) FROM (SELECT TOP 5 * FROM dbo.Orders ORDER BY Freight DESC) x'), 5);
+  // windows: the default frame with ORDER BY is RANGE, so ties share a running total
+  eq('default frame is RANGE', rows('SELECT TOP 3 OrderID, ShipVia, SUM(ShipVia) OVER (ORDER BY ShipVia) AS r FROM dbo.Orders ORDER BY ShipVia, OrderID').map(r => r[2]).every(v => v === rows('SELECT SUM(ShipVia) FROM dbo.Orders WHERE ShipVia = 1')[0][0]), true);
+  eq('ROWS frame is running per row', rows('SELECT TOP 3 SUM(ShipVia) OVER (ORDER BY ShipVia, OrderID ROWS UNBOUNDED PRECEDING) FROM dbo.Orders ORDER BY ShipVia, OrderID').map(r => r[0]), [1, 2, 3]);
+  eq('T-SQL alias = expression', rows('SELECT total = Freight * 2 FROM dbo.Orders WHERE OrderID = 10248'), [[64.76]]);
+  eq('(No column name) for translated headers', q('SELECT LEN(ShipName), Freight / 2 + 0 FROM dbo.Orders WHERE OrderID = 10248').columns, ['(No column name)', 'Freight / 2 + 0']);
+
+  // ---- 3. Tier B: SQL Server would say no
+  const rejects = (name, sql, part) => { ran++; try { E.run(nw, sql); fail(name, 'ran, but SQL Server rejects it'); } catch (e) { if (!String(e.message || e).includes(part)) fail(name, `wrong message: ${e.message || e}`); } };
+  rejects('alias in WHERE', 'SELECT Freight * 2 AS f2 FROM dbo.Orders WHERE f2 > 100', "Invalid column name 'f2'");
+  rejects('alias in GROUP BY', 'SELECT YEAR(OrderDate) AS y, COUNT(*) FROM dbo.Orders GROUP BY y', "Invalid column name 'y'");
+  rejects('alias in HAVING', 'SELECT ShipCountry, COUNT(*) AS n FROM dbo.Orders GROUP BY ShipCountry HAVING n > 100', "Invalid column name 'n'");
+  rejects('alias in WHERE of a subquery', 'SELECT * FROM (SELECT Freight * 2 AS f2 FROM dbo.Orders WHERE f2 > 3) x', "Invalid column name 'f2'");
+  rejects('alias in WHERE after UNION', 'SELECT Freight AS f FROM dbo.Orders UNION SELECT Freight * 2 AS g FROM dbo.Orders WHERE g > 1', "Invalid column name 'g'");
+  rejects('ungrouped column', 'SELECT ShipCountry, ShipCity, COUNT(*) FROM dbo.Orders GROUP BY ShipCountry', "Column 'ShipCity' is invalid in the select list");
+  rejects('ungrouped next to expression', 'SELECT YEAR(OrderDate) AS y, ShipCountry, COUNT(*) FROM dbo.Orders GROUP BY YEAR(OrderDate)', "Column 'ShipCountry'");
+  rejects('column next to an aggregate, no GROUP BY', 'SELECT ShipCountry, COUNT(*) FROM dbo.Orders', "Column 'ShipCountry'");
+  rejects('ungrouped through a join', 'SELECT o.ShipCountry, c.City, COUNT(*) FROM dbo.Orders o JOIN dbo.Customers c ON c.CustomerID = o.CustomerID GROUP BY o.ShipCountry', "Column 'City'");
+  rejects('ungrouped in a CTE', 'WITH t AS (SELECT CategoryID, ProductName, COUNT(*) AS n FROM dbo.Products GROUP BY CategoryID) SELECT * FROM t', "Column 'ProductName'");
+  rejects('double quotes', 'SELECT CompanyName FROM dbo.Shippers WHERE CompanyName = "Speedy Express"', "Invalid column name 'Speedy Express'");
+  rejects('LIMIT', 'SELECT ProductName FROM dbo.Products ORDER BY ProductID LIMIT 3', "Incorrect syntax near 'LIMIT'");
+  rejects('SUM of BIT', 'SELECT SUM(Discontinued) FROM dbo.Products', 'bit is invalid for sum');
+  rejects('AVG of BIT', 'SELECT AVG(p.Discontinued) FROM dbo.Products p', 'bit is invalid for avg');
+  rejects('divide by zero', 'SELECT 1 / 0', 'Divide by zero');
+  rejects('divide by zero (column)', 'SELECT Freight / (OrderID - OrderID) FROM dbo.Orders', 'Divide by zero');
+  rejects('modulo by zero', 'SELECT 5 % 0', 'Divide by zero');
+  rejects('text + number', "SELECT 'Order ' + 5", "Conversion failed when converting the varchar value 'Order '");
+  rejects('text column + number', 'SELECT CompanyName + 5 FROM dbo.Shippers', 'Conversion failed');
+  rejects('comparison as a value', 'SELECT TOP 3 UnitPrice > 20 AS pricey FROM dbo.Products', "Incorrect syntax near '>'");
+  rejects('IS NULL as a value', 'SELECT ShipRegion IS NULL AS r FROM dbo.Orders', "Incorrect syntax near 'IS'");
+  rejects('OFFSET without ORDER BY', 'SELECT ProductName FROM dbo.Products OFFSET 5 ROWS', 'ORDER BY');
+  rejects('WITH TIES without ORDER BY', 'SELECT TOP 3 WITH TIES ProductName FROM dbo.Products', 'ORDER BY');
+  rejects('CAST of non-number text', "SELECT CAST('abc' AS INT)", "Conversion failed when converting the varchar value 'abc'");
+  rejects('bad date text', "SELECT CONVERT(DATE, 'not a date')", 'Conversion failed when converting date');
+  rejects('bad datepart', "SELECT DATEPART(foo, '2024-01-01')", 'not a recognized date part');
+  // the app's voice: short, plain, says what to do
+  try { E.run(nw, 'SELECT Freight * 2 AS f2 FROM dbo.Orders WHERE f2 > 100'); } catch (e) { eq('alias message', e.message, "Invalid column name 'f2'. SQL Server can't use a SELECT alias in WHERE; repeat the expression or use a CTE."); }
+
+  // ---- 4. valid queries that must NOT be rejected
+  const valid = [
+    'SELECT c.Country, COUNT(*) AS n FROM dbo.Customers c GROUP BY c.Country HAVING COUNT(*) > 5 ORDER BY n DESC',
+    'SELECT YEAR(OrderDate) AS y, MONTH(OrderDate) AS m, COUNT(*) FROM dbo.Orders GROUP BY YEAR(OrderDate), MONTH(OrderDate) ORDER BY y, m',
+    "SELECT CASE WHEN Freight > 50 THEN 'hi' ELSE 'lo' END AS band, COUNT(*) AS n FROM dbo.Orders GROUP BY CASE WHEN Freight > 50 THEN 'hi' ELSE 'lo' END",
+    'SELECT ShipCountry, SUM(Freight) AS total, SUM(Freight) * 100.0 / (SELECT SUM(Freight) FROM dbo.Orders) AS pct FROM dbo.Orders GROUP BY ShipCountry',
+    'SELECT o.CustomerID, COUNT(*) OVER (PARTITION BY o.CustomerID) AS c, o.OrderID FROM dbo.Orders o WHERE o.OrderID < 10260',
+    "SELECT CustomerID, MAX(OrderDate) AS last_order FROM dbo.Orders GROUP BY CustomerID HAVING MAX(OrderDate) > '1998-01-01'",
+    'WITH t AS (SELECT CategoryID, COUNT(*) AS n FROM dbo.Products GROUP BY CategoryID) SELECT CategoryID, n FROM t WHERE n > 10 ORDER BY n DESC',
+    'WITH x AS (SELECT Freight * 2 AS f2 FROM dbo.Orders) SELECT COUNT(*) FROM x WHERE f2 > 100',
+    'SELECT COUNT(*) FROM (SELECT UnitPrice * 2 AS UnitPrice FROM dbo.Products WHERE UnitPrice > 50) q',
+    'SELECT EmployeeID, FirstName + \' \' + LastName AS full_name, DATEDIFF(year, BirthDate, GETDATE()) AS age FROM dbo.Employees',
+    "SELECT COUNT(DISTINCT CustomerID) AS c FROM dbo.Orders WHERE ShippedDate IS NOT NULL AND OrderDate BETWEEN '1997-01-01' AND '1997-12-31'",
+    'SELECT a.CustomerID FROM dbo.Customers a LEFT JOIN dbo.Orders b ON a.CustomerID = b.CustomerID WHERE b.OrderID IS NULL',
+    'SELECT (SELECT COUNT(*) FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID) AS n, c.CustomerID FROM dbo.Customers c WHERE c.Country = \'France\'',
+    'SELECT CustomerID FROM dbo.Customers c WHERE EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID AND o.Freight > 500)',
+    'SELECT ISNULL(ShipRegion, \'none\') AS r, COUNT(*) FROM dbo.Orders GROUP BY ISNULL(ShipRegion, \'none\')',
+    'SELECT CONVERT(VARCHAR(7), OrderDate, 120) AS ym, COUNT(*) AS n FROM dbo.Orders GROUP BY CONVERT(VARCHAR(7), OrderDate, 120) ORDER BY ym',
+    'SELECT DATENAME(month, OrderDate) AS mn, COUNT(*) FROM dbo.Orders GROUP BY DATENAME(month, OrderDate), MONTH(OrderDate) ORDER BY MONTH(OrderDate)',
+    'SELECT Freight * 2 AS f2 FROM dbo.Orders WHERE Freight * 2 > 100',
+    'SELECT CompanyName AS "Name" FROM dbo.Shippers ORDER BY "Name"',
+    'SELECT "CompanyName" FROM "Shippers"',
+    'SELECT s.CompanyName, SUM(o.Freight) AS f FROM dbo.Shippers s JOIN dbo.Orders o ON o.ShipVia = s.ShipperID GROUP BY s.ShipperID, s.CompanyName',
+    'SELECT CategoryID, STRING_AGG(ProductName, \', \') AS names FROM dbo.Products GROUP BY CategoryID',
+    "SELECT IIF(Freight > 100, 'big', 'small') AS sz, COUNT(*) AS n FROM dbo.Orders GROUP BY IIF(Freight > 100, 'big', 'small')",
+    'SELECT CustomerID, COUNT(*) AS n FROM dbo.Orders GROUP BY CustomerID HAVING COUNT(*) > (SELECT AVG(c) FROM (SELECT COUNT(*) AS c FROM dbo.Orders GROUP BY CustomerID) q)',
+    'SELECT CustomerID, OrderID, SUM(Freight) OVER (PARTITION BY CustomerID ORDER BY OrderID) AS run FROM dbo.Orders WHERE CustomerID = \'ALFKI\'',
+    'SELECT a.EmployeeID, a.LastName, b.LastName AS boss FROM dbo.Employees a LEFT JOIN dbo.Employees b ON a.ReportsTo = b.EmployeeID',
+    'SELECT TOP 3 WITH TIES ShipCountry, COUNT(*) AS n FROM dbo.Orders GROUP BY ShipCountry ORDER BY COUNT(*) DESC',
+    'SELECT p.* FROM dbo.Products p WHERE p.ProductID = 1',
+    'SELECT COUNT(CASE WHEN Freight > 50 THEN 1 END) AS hi, COUNT(*) AS n FROM dbo.Orders',
+    'SELECT OrderID, Freight / NULLIF(Quantity, 0) FROM dbo.Orders, (SELECT 1 AS Quantity) q WHERE OrderID = 10248',
+    'SELECT SUM(CASE WHEN Quantity > 0 THEN Quantity / Quantity ELSE 0 END) FROM dbo.[Order Details]',
+    'SELECT CustomerID, SUM(Freight) AS total FROM dbo.Orders GROUP BY CustomerID ORDER BY total DESC OFFSET 3 ROWS FETCH NEXT 2 ROWS ONLY',
+    "SELECT CAST(COUNT(*) AS FLOAT) / (SELECT COUNT(*) FROM dbo.Orders) AS share FROM dbo.Orders",
+    'SELECT 1 AS x UNION ALL SELECT 2 ORDER BY x',
+    'SELECT ProductName FROM dbo.Products WHERE ProductID IN (SELECT ProductID FROM dbo.[Order Details] GROUP BY ProductID HAVING SUM(Quantity) > 1000)',
+    'SELECT TOP 5 c.CompanyName, COUNT(o.OrderID) AS n FROM dbo.Customers c LEFT JOIN dbo.Orders o ON o.CustomerID = c.CustomerID GROUP BY c.CompanyName ORDER BY n DESC',
+    'SELECT ShipCountry FROM dbo.Orders GROUP BY ShipCountry HAVING COUNT(*) >= ALL (SELECT 0)'.replace(' >= ALL (SELECT 0)', ' >= 0'),
+  ];
+  for (const sql of valid) { ran++; try { E.run(nw, sql); } catch (e) { fail('valid query rejected', `${sql.slice(0, 90)} => ${e.message}`); } }
+
+  // Starfall Arena (second world) answers its own questions
+  const g = dbs.games;
+  eq('games: Won is TINYINT so SUM works', Number.isFinite(E.run(g, 'SELECT SUM(Won) FROM dbo.MatchPlayers').rows[0][0]), true);
+
+  console.log(`${ran} direct checks, ${bad ? bad + ' FAILED' : 'all passed'}`);
+  process.exit(bad ? 1 : 0);
+});

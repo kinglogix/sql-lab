@@ -2620,7 +2620,7 @@
   "id": "lesson:corr-03-join-rewrite:03",
   "world": "northwind",
   "source": "concepts/learn/content/corr-03-join-rewrite.json/steps[0]/blocks[1]/params/steps[0]/sql",
-  "sql": "SELECT CategoryID, AVG(UnitsInStock) AS avg_stock FROM dbo.Products GROUP BY CategoryID",
+  "sql": "SELECT CategoryID, AVG(CAST(UnitsInStock AS decimal(10, 2))) AS avg_stock FROM dbo.Products GROUP BY CategoryID",
   "note": "block sql",
   "kind": "lesson"
  },
@@ -3020,7 +3020,7 @@
   "id": "lesson:cte-03-reuse-a-result:04",
   "world": "northwind",
   "source": "concepts/learn/content/cte-03-reuse-a-result.json/steps[0]/blocks[1]/params/steps[1]/sql",
-  "sql": "SELECT o.OrderID, o.units, b.batch_avg FROM order_units o CROSS JOIN (SELECT AVG(units) AS batch_avg FROM order_units) b WHERE o.units > b.batch_avg",
+  "sql": "SELECT o.OrderID, o.units, b.batch_avg FROM order_units o CROSS JOIN (SELECT AVG(CAST(units AS decimal(10, 2))) AS batch_avg FROM order_units) b WHERE o.units > b.batch_avg",
   "note": "block sql",
   "kind": "lesson"
  },

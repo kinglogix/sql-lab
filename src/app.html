@@ -1680,7 +1680,7 @@ function tableCard(t, isUsed, open){
   const cols = el('div',{class:'cols'}); spec.columns.forEach((c,i) => { cols.append(el('span',{text:c}), el('span',{class:'ty',text:spec.types[i].toLowerCase()})); });
   const slot = el('div');
   const acts = el('div',{class:'acts'},
-    el('button',{class:'btn',text:'Preview 25 rows',onclick:()=>{ slot.textContent=''; slot.append(gridEl(NWEngine.run(db, `SELECT * FROM ${nm} LIMIT 25`), 25)); }}),
+    el('button',{class:'btn',text:'Preview 25 rows',onclick:()=>{ slot.textContent=''; slot.append(gridEl(NWEngine.run(db, `SELECT TOP 25 * FROM ${nm}`), 25)); }}),
     el('button',{class:'btn',text:'Insert name',onclick:()=>insertAtCursor(`dbo.${nm}`)}));
   d.append(cols, acts, slot); return d;
 }

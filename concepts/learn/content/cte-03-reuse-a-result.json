@@ -162,7 +162,7 @@
               },
               {
                 "name": null,
-                "sql": "SELECT o.OrderID, o.units, b.batch_avg FROM order_units o CROSS JOIN (SELECT AVG(units) AS batch_avg FROM order_units) b WHERE o.units > b.batch_avg",
+                "sql": "SELECT o.OrderID, o.units, b.batch_avg FROM order_units o CROSS JOIN (SELECT AVG(CAST(units AS decimal(10, 2))) AS batch_avg FROM order_units) b WHERE o.units > b.batch_avg",
                 "uses": [
                   "order_units"
                 ],
