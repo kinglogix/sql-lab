@@ -159,7 +159,11 @@ function ckRender(first){
 }
 function ckActs(mode){
   const a = CK.acts, s = CK.sess, last = s.i === s.ids.length - 1; a.replaceChildren(); a.dataset.mode = mode;
-  if (CK.place) { a.append(el('button',{class:'btn ckbtn ' + (mode === 'wait' ? 'wait' : 'primary'),type:'button',id:'plNext',text: last ? 'See where to start' : 'Next card','aria-disabled': mode === 'wait' ? 'true' : null,onclick: mode === 'wait' ? () => {} : plAdvance})); return; }
+  if (CK.place) {
+    const finish = last || (CK.st.done && !CK.st.ok && s.pl.streak === 1);
+    a.append(el('button',{class:'btn ckbtn ' + (mode === 'wait' ? 'wait' : 'primary'),type:'button',id:'plNext',text: finish ? 'See where to start' : 'Next card','aria-disabled': mode === 'wait' ? 'true' : null,onclick: mode === 'wait' ? () => {} : plAdvance}));
+    return;
+  }
   const b = (txt, cls, fn) => el('button',{class:'btn ckbtn ' + cls,type:'button',text:txt,onclick:fn,'aria-disabled':cls === 'wait' ? 'true' : null});
   if (mode === 'wait') a.append(b(last ? 'Finish deck' : 'Next card', 'wait', () => {}));
   else if (mode === 'show') a.append(b('Show answer', 'primary', ckShow));
@@ -173,7 +177,8 @@ function ckResolve(first, leadOk, leadBad, extra){
   fb.replaceChildren(el('strong',{text:first ? leadOk : leadBad}), ' ', ckHtml('span', '', ckPlain(st.c.explain || '')));
   if (extra) fb.append(extra);
   setTimeout(() => snd(first ? 'notification' : 'disabled'), 130); // right after the pick's own 'select'
-  if (!first && !CK.place) fb.append(el('p',{class:'cknote',text:'No worries, this one comes back in your next deck.'}));
+  if (CK.place) fb.append(el('p',{class:'cknote',text:plMemory ? 'Storage is unavailable. Keep this tab open to finish.' : 'Your answer is saved when you move on.'}));
+  else if (!first) fb.append(el('p',{class:'cknote',text:'No worries, this one comes back in your next deck.'}));
   if (CK.sky) { if (first) { if (!ckRM()) CK.sky.jump(); } else CK.sky.pout(); }
   ckActs(first && !CK.place ? 'rate' : 'next');
   requestAnimationFrame(() => { try { fb.scrollIntoView({block:'nearest', behavior: ckRM() ? 'auto' : 'smooth'}); } catch (e) {} });
@@ -304,17 +309,39 @@ function ckEnd(){
    One card per Path stop (card.stop = a stop id; cards for stops not on the Path yet are left out, so a new stop slots in by adding its
    card). No Got it / Still fuzzy, no scores: a first-tap right card marks its stop tested out (learn.js placeApply). It stops at two
    misses in a row. "I write SQL regularly" (level 'regular') starts at file.regularStart: a right first card also marks the stops before
-   it as known, a miss goes back and deals them first. Session: nwlab.cards.session {topic:'placement', ids, i, res, pl:{level, early, implied, streak}}. */
+   it as known, a miss goes back and deals them first. nwlab.placement.session holds the attempt and its
+   recommendation until the learner chooses what to do. Quick-card decks can run independently. */
 const plStops = () => (LRN.index && LRN.index.path && LRN.index.path.stops) || [];
 const plTitle = id => { const s = plStops().find(x => x.id === id); return s ? s.title : id; };
 function plList(a){ return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+// A blocked or full store should not prevent answering the next card in this tab.
+let plMemory;
+function migratePlacement(){
+  if (store.get('placement.session', undefined) !== undefined) return;
+  const previous = store.get('cards.session', null);
+  if (previous && previous.topic === 'placement' && previous.pl) plSave(previous);
+}
+function placementSession(){
+  const s = plMemory === undefined ? store.get('placement.session', null) : plMemory;
+  return s && s.topic === 'placement' && s.pl && Array.isArray(s.ids) ? s : null;
+}
+function plSave(s){
+  plMemory = store.set('placement.session', s) ? undefined : s;
+  const cards = store.get('cards.session', null);
+  // Earlier builds used the quick-card slot for active attempts. Keep it readable without displacing another deck.
+  if (!cards || cards.topic === 'placement') store.set('cards.session', s && !s.pl.result ? s : null);
+}
+function plIsCurrent(s){
+  const saved = placementSession();
+  return saved && saved.pl.attempt === s.pl.attempt && saved.i === s.i;
+}
 function plNewSession(level, back){
   const on = new Set(plStops().map(x => x.id)), cards = CK.file.cards.filter(c => on.has(c.stop));
   let at = 0; if (level === 'regular') { const k = cards.findIndex(c => c.stop === CK.file.regularStart); at = k >= 0 ? k : Math.min(2, cards.length - 1); }
   return {topic:'placement', ids:cards.slice(at).map(c => c.id), i:0, res:[], back:back || 'home', t:Date.now(), seed:Date.now() % 1e6, pl:{level, early:cards.slice(0, at).map(c => c.id), implied:[], streak:0}};
 }
-/* start (or restart) the check for a level: 'some' | 'regular' */
-function placementStart(level){ store.set('level', level); store.set('cards.session', null); cardsOpen('placement'); }
+/* Start a new attempt from the level picker or an explicit redo in Settings. */
+function placementStart(level){ store.set('level', level); plSave(null); cardsOpen('placement'); }
 async function plRoute(h){
   if (!LRN.index) { go('home'); return; }
   if (CK.hash === h && view === 'cards' && CK.sess && CK.place) return;
@@ -326,42 +353,72 @@ async function plRoute(h){
   catch (e) { if (tok !== CK.tok) return; root.textContent = ''; root.append(el('div',{class:'ckwrap'}, el('p',{class:'ckload',text:'These cards could not be loaded. Check your connection and try again.'}), el('div',{class:'ckfoot'}, el('button',{class:'btn',type:'button',text:'Back home',onclick:() => go('home')})))); return; }
   if (tok !== CK.tok || view !== 'cards') return;
   CK.topic = {id:'placement', title:CK.file.title}; CK.by = {}; CK.file.cards.forEach(c => CK.by[c.id] = c);
-  let s = ckSession(CK.topic); if (s && !(s.pl && s.ids.every(id => CK.by[id]))) s = null;
+  let s = placementSession();
+  if (s && !s.pl.result && ![...s.ids, ...s.pl.early, ...s.pl.implied].every(id => CK.by[id])) s = null;
   const back = prev && !/^cards-/.test(prev) ? prev : null;
   if (!s) { const lv = store.get('level', 'some'); s = plNewSession(lv === 'regular' ? 'regular' : 'some', back); } else if (back) s.back = back;
-  CK.sess = s; ckSave(); ckMount();
+  if (!s.pl.attempt) s.pl.attempt = Date.now() + '-' + Math.random();
+  CK.sess = s;
+  plSave(s);
+  if (s.pl.result || s.pl.streak >= 2 || s.i >= s.ids.length) plEnd(); else ckMount();
 }
 function plDashRebuild(){ const d = CK.dash; d.replaceChildren(); for (let i = 0; i < CK.sess.ids.length; i++) d.append(el('i')); }
 function plAdvance(){
-  const s = CK.sess, pl = s.pl, ok = CK.st.ok; if (!CK.st.done) return;
+  if (!CK.st || !CK.st.done) return;
+  const s = CK.sess, pl = s.pl, ok = CK.st.ok;
+  if (!plIsCurrent(s)) {
+    if (placementSession()) cardsOpen('placement'); else location.hash = '#home';
+    return;
+  }
   s.res[s.i] = ok ? 'got' : 'fuzzy'; pl.streak = ok ? 0 : pl.streak + 1;
   if (s.i === 0 && pl.early.length) {   // "regularly" began further in: a right first card says the easier ones are known, a miss deals them first
     if (ok) pl.implied = pl.early; else { s.ids.splice(1, 0, ...pl.early); plDashRebuild(); }
     pl.early = [];
   }
-  s.i++; ckSave();
+  s.i++; plSave(s);
   if (pl.streak >= 2 || s.i >= s.ids.length) { snd('swipe'); plEnd(); } else { snd('swipe'); ckRender(); }
 }
 function plEnd(){
-  const s = CK.sess, pl = s.pl, root = $('#cardsv'); store.set('cards.session', null);
+  const s = CK.sess, pl = s.pl, root = $('#cardsv');
+  const first = !pl.result;
+  if (first) {
+    const got = new Set(pl.implied.map(id => CK.by[id].stop));
+    s.ids.forEach((id, i) => { if (s.res[i] === 'got') got.add(CK.by[id].stop); });
+    const tested = plStops().map(x => x.id).filter(id => got.has(id));
+    const r = placeApply(tested, pl.level);
+    pl.result = {tested, start: r.start ? r.start.id : null};
+    plSave(s);
+  }
+  const {tested, start} = pl.result, known = tested.map(plTitle);
+  const leave = review => {
+    if (plIsCurrent(s)) {
+      if (review) {
+        placeUndo();
+        store.set('placement', {at:today(), level:pl.level, tested:[], start:null});
+      }
+      plSave(null);
+      store.set('homeStarted', true);
+      if (!review) snd('transition_up');
+    }
+    location.replace('#home');
+  };
+  CK.st = null;
   [CK.sky, CK.endSky].forEach(x => { if (x) { try { x.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
-  const got = new Set(pl.implied.map(id => CK.by[id].stop)); s.ids.forEach((id, i) => { if (s.res[i] === 'got') got.add(CK.by[id].stop); });
-  const tested = plStops().map(x => x.id).filter(id => got.has(id));
-  const r = placeApply(tested, pl.level), known = tested.map(plTitle);
   root.textContent = ''; root.classList.toggle('ckrm', ckRM());
   const wrap = el('div',{class:'ckwrap ckend plend'}); root.append(wrap);
-  wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close',title:'Close',text:'✕',onclick:() => { store.set('homeStarted', true); location.hash = '#home'; }})));
+  root.onkeydown = e => { if (e.key === 'Escape') location.hash = '#home'; };
+  wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close',title:'Close',text:'✕',onclick:() => { location.hash = '#home'; }})));
   const head = el('div',{class:'ckhead'}), spot = el('div',{class:'ckendsky'}); head.append(spot);
-  head.append(el('h1',{class:'ckdone',id:'plTitle',text: r.start ? `You're starting at ${r.start.title}` : "You're all set",tabindex:'-1'}),
+  head.append(el('h1',{class:'ckdone',id:'plTitle',text: start ? `You're starting at ${plTitle(start)}` : "You're all set",tabindex:'-1'}),
     el('p',{class:'cksub',id:'plKnown',text: known.length ? `${plList(known)}: you've ${known.length > 1 ? 'got these' : 'got this one'}.` : 'A fresh start is a good place. No rush.'}));
   if (known.length) head.append(el('p',{class:'cknote',text:'They stay open on your Path whenever you want a refresher.'}));
   wrap.append(head);
   const foot = el('div',{class:'ckfoot'}, el('div',{class:'ckacts col'},
-    el('button',{class:'btn ckbtn primary',type:'button',id:'plContinue',text:'Continue',onclick:() => { store.set('homeStarted', true); snd('transition_up'); location.hash = '#home'; }}),
-    el('button',{class:'link plreview',type:'button',id:'plReview',text:'Review anyway',onclick:() => { placeUndo(); store.set('placement', {at:today(), level:pl.level, tested:[], start:null}); store.set('homeStarted', true); location.hash = '#home'; }})));
+    el('button',{class:'btn ckbtn primary',type:'button',id:'plContinue',text:'Continue',onclick:() => leave(false)}),
+    el('button',{class:'link plreview',type:'button',id:'plReview',text:'Review anyway',onclick:() => leave(true)})));
   wrap.append(foot);
   CK.endSky = ckSkyMake(spot, 104, 'ckendspot');
-  if (CK.endSky && !ckRM() && known.length) requestAnimationFrame(() => { try { CK.endSky.celebrate(1400); } catch (e) {} });
-  setTimeout(() => snd(known.length ? 'notification' : 'swipe'), 120);
+  if (first && CK.endSky && !ckRM() && known.length) requestAnimationFrame(() => { try { CK.endSky.celebrate(1400); } catch (e) {} });
+  if (first) setTimeout(() => snd(known.length ? 'notification' : 'swipe'), 120);
   try { wrap.querySelector('.ckdone').focus({preventScroll:true}); } catch (e) {}
 }

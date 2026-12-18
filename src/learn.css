@@ -537,7 +537,22 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hfirst .hcard.upnext{align-self:stretch;text-align:left;margin-top:6px}
 .hpick{background:none;border:0;font:14px/1.3 var(--sans);color:var(--muted);text-decoration:underline;text-underline-offset:4px;padding:10px 12px;min-height:44px;cursor:pointer}
 .hpick:hover{color:var(--fg)}
-.hfirst .hname{justify-content:center;margin:0}
+.hfirst .hname{justify-content:center;margin:0;max-width:100%}
+.hfirst .hname span{flex-basis:100%}
+.hname input{border-color:var(--muted)}
+@media(max-height:500px){
+  .hfirst .hfsky{height:68px}
+  .hfirst .hfsky .spot{transform:scale(.54);transform-origin:bottom}
+  .hfirst{gap:8px;padding-top:0}
+}
+.hsetup{display:flex;align-items:center;gap:12px;align-self:stretch;margin-top:12px;color:var(--muted);font-size:15px}
+.hsetup::before,.hsetup::after{content:"";flex:1;height:1px;background:var(--line)}
+#tryQuery{min-width:180px;min-height:46px;margin-top:4px}
+#resumePlacement{display:block;margin:0 auto 16px;min-height:44px}
+@media(max-width:760px){
+  /* Keep the scrollport itself above the fixed navigation, including when tabbing. */
+  .v-home #home{margin-bottom:calc(60px + env(safe-area-inset-bottom,0px));padding-bottom:30px;scroll-padding-block:10px}
+}
 /* "Where are you starting?" (first run) */
 .hlvs{align-self:stretch;display:flex;flex-direction:column;gap:10px;margin-top:4px}
 .hlv{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;min-height:64px;padding:13px 16px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;color:var(--fg);font-family:inherit;cursor:pointer;box-shadow:0 1px 2px var(--shadow);transition:background .15s ease,transform .15s ease}

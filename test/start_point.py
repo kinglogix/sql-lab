@@ -71,6 +71,45 @@ async def main():
         b = await p.chromium.launch()
         srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8663', '-d', str(ROOT / 'dist/app')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
         try:
+            # Fresh first use, with no preselected World or starting point.
+            pg, errs, ctx = await newpage(b, w=360, h=640)
+            await pg.tap('#tryQuery')
+            await pg.wait_for_selector('#app.v-practice')
+            check(await txt(pg, '#qid') == 'FQ1.1', 'Try a query opens a one-table task')
+            check(await ls(pg, 'level') is None, 'trying the editor does not choose a level')
+            await pg.click('.firstColumns summary')
+            check(await pg.locator('.firstColumns .rcol:visible').count() == 8, 'all eight return columns are available')
+            await ctx.close()
+
+            for level, finish in [('some', '#plContinue'), ('regular', '#plReview')]:
+                pg, errs, ctx = await newpage(b, w=320, h=400)
+                await pg.focus('#tryQuery')
+                for target in ['#nameAsk input', '#nameAsk .btn:not(.ghost)', '#nameAsk .ghost']:
+                    await pg.keyboard.press('Tab')
+                    visible = await pg.locator(target).evaluate("""e => {
+                        const r = e.getBoundingClientRect();
+                        return e === document.activeElement && r.top >= document.querySelector('header').getBoundingClientRect().bottom
+                            && r.bottom <= document.querySelector('#bnav').getBoundingClientRect().top;
+                    }""")
+                    check(visible, f'{target} focused above navigation')
+                await pg.keyboard.press('Enter')
+                await pg.wait_for_selector('#toolsTitle:focus')
+                await pg.click('#toolsSkip')
+                await pg.wait_for_selector('#levelTitle:focus')
+                await pg.click('#lv-' + level)
+                await pg.wait_for_selector('.ckcard')
+                await run_check(pg, [True, False, False])
+                await pg.reload()
+                await pg.click(finish)
+                await pg.wait_for_selector('#worldTitle:focus')
+                check(await ls(pg, 'worldAsked') is False, f'{level} still offers World after {finish}')
+                await pg.click('#worldSkip')
+                await pg.wait_for_selector('#upTitle')
+                await pg.reload()
+                await pg.wait_for_selector('#upTitle')
+                check(await ls(pg, 'worldAsked') is True and not errs, 'World decision survives reopening')
+                await ctx.close()
+
             # ===== 1. first run: Sky asks the name, then the choice screen =====
             for night in (False, True):
                 pg, errs, ctx = await newpage(b, night=night)

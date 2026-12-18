@@ -734,6 +734,7 @@ main{padding-bottom:96px}
 }
 
 .returns{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 10px}
+.firstColumns summary{cursor:pointer;color:var(--kw);padding:11px 0;font-weight:600;font-size:14px;min-height:44px}
 .returns .lbl{font-size:12px;color:var(--muted);margin-right:2px}
 .rcol{font-family:var(--mono);font-size:12px;border:1px dashed var(--muted);border-radius:6px;padding:2px 8px;color:var(--fg);background:var(--card)}
 .returns .note{font-size:12px;color:var(--muted);margin-left:4px}
@@ -1888,7 +1889,22 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hfirst .hcard.upnext{align-self:stretch;text-align:left;margin-top:6px}
 .hpick{background:none;border:0;font:14px/1.3 var(--sans);color:var(--muted);text-decoration:underline;text-underline-offset:4px;padding:10px 12px;min-height:44px;cursor:pointer}
 .hpick:hover{color:var(--fg)}
-.hfirst .hname{justify-content:center;margin:0}
+.hfirst .hname{justify-content:center;margin:0;max-width:100%}
+.hfirst .hname span{flex-basis:100%}
+.hname input{border-color:var(--muted)}
+@media(max-height:500px){
+  .hfirst .hfsky{height:68px}
+  .hfirst .hfsky .spot{transform:scale(.54);transform-origin:bottom}
+  .hfirst{gap:8px;padding-top:0}
+}
+.hsetup{display:flex;align-items:center;gap:12px;align-self:stretch;margin-top:12px;color:var(--muted);font-size:15px}
+.hsetup::before,.hsetup::after{content:"";flex:1;height:1px;background:var(--line)}
+#tryQuery{min-width:180px;min-height:46px;margin-top:4px}
+#resumePlacement{display:block;margin:0 auto 16px;min-height:44px}
+@media(max-width:760px){
+  /* Keep the scrollport itself above the fixed navigation, including when tabbing. */
+  .v-home #home{margin-bottom:calc(60px + env(safe-area-inset-bottom,0px));padding-bottom:30px;scroll-padding-block:10px}
+}
 /* "Where are you starting?" (first run) */
 .hlvs{align-self:stretch;display:flex;flex-direction:column;gap:10px;margin-top:4px}
 .hlv{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;min-height:64px;padding:13px 16px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;color:var(--fg);font-family:inherit;cursor:pointer;box-shadow:0 1px 2px var(--shadow);transition:background .15s ease,transform .15s ease}
@@ -7281,7 +7297,7 @@ const snd = (n, o) => { try { window.SQLSound && SQLSound.play(n, o); } catch (e
 const sndTyping = (ed, ch) => { if (!ch || !ed.hasFocus()) return; if (ch.origin === '+input') snd('type'); else if (ch.origin === '+delete') snd('tap', {typing:true}); };
 const store = {
   get(k, d){ try{ const v=localStorage.getItem('nwlab.'+k); return v==null?d:JSON.parse(v);}catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem('nwlab.'+k, JSON.stringify(v)); }catch(e){} }
+  set(k, v){ try{ localStorage.setItem('nwlab.'+k, JSON.stringify(v)); return true; }catch(e){ return false; } }
 };
 
 let SQL, DATA, Q, db, sample=null;
@@ -7572,6 +7588,14 @@ function openEx(id, opts={}){
   if (ex0) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(el('span',{class:'rcol',text:c}))); rb.append(el('span',{class:'note',text: e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
   else if (isConcept(e)) { rb.append(el('span',{class:'note',text:'Concept question: work it out, then use Mark complete.'})); }
   else { rb.append(el('span',{class:'note',text:'Write the query and press Check. (An empty result can be the right answer here.)'})); }
+  // The first prompt already asks for every column. Keep the list available without
+  // letting eight column chips crowd the actual task off a short phone screen.
+  if (e.id === 'FQ1.1' && ex0 && phone()) {
+    const columns = el('details',{class:'firstColumns'},
+      el('summary',{text:'View all ' + ex0.columns.length + ' columns'}),
+      el('div',{class:'returns'}, ...rb.childNodes));
+    rb.append(columns);
+  }
   const chips = $('#qtables'); chips.textContent='';
   chips.append(el('span',{class:'lbl',text:'Tables:'}));
   for (const t of tablesIn(e.queries.map(q=>q.tsql).join('\n'))) chips.append(el('button',{class:'chip',text:t,title:'Show this table',onclick:()=>showTable(t)}));
@@ -8068,6 +8092,19 @@ function editorToTop(){
   let sc = $('#roomStrip').parentElement; while (sc && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight)) sc = sc.parentElement;
   (sc || document.scrollingElement).scrollTop += r.top - top - 8;
 }
+// On a short phone screen the fixed actions can cover the first blank line of the starter.
+function revealStarterLine(){
+  const main = $('#main');
+  if (view !== 'practice' || wu || !phone() || main.scrollTop || !cm || cm.hasFocus()) return;
+  const e = exById(curId);
+  if (!e || isConcept(e) || getSQL() !== starter(e)) return;
+  const line = cm.charCoords({line:cm.lastLine(), ch:0}, 'window');
+  const actionsTop = $('#runset').getBoundingClientRect().top;
+  // On very short screens keep the task visible first and allow normal scrolling.
+  const clearance = $('#qprompt').getBoundingClientRect().top - main.getBoundingClientRect().top;
+  const shift = Math.min(line.bottom - actionsTop + 4, clearance);
+  if (shift > 0) main.scrollTop += shift;
+}
 function fitEditor(){
   if (!cm || !cm.getWrapperElement().offsetParent || document.body.classList.contains('kbsnap')) return; const lh = cm.defaultTextHeight(), pad = 26;
   const min = Math.round(8 * lh + pad), max = Math.max(min, Math.round(innerHeight * .6));
@@ -8303,7 +8340,11 @@ function setupEditor(){
 }
 
 /* ---------- datasets ---------- */
-function defaultEx(){ const d = dsId==='northwind' && Q.exercises.find(e => e.lesson==='D'); return (d || Q.exercises[0]).id; }
+function defaultEx(){
+  // A new standalone learner gets a single-table prompt. Keep the owner's starting point.
+  const first = dsId === 'northwind' && Q.exercises.find(e => OWNER_PROFILE ? e.lesson === 'D' : e.id === 'FQ1.1');
+  return (first || Q.exercises[0]).id;
+}
 function resetDb(){ if (db) { try { db.close(); } catch (e) {} } db = NWEngine.load(SQL, DATA); for (const k in expectedCache) delete expectedCache[k]; colCache.clear(); }
 async function fetchJSON(url){ const r = await fetch(url, {cache:'no-cache'}); if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }
 // Load questions (and optionally data) for a dataset; remembers the result for the home cards.
@@ -8520,7 +8561,20 @@ function showView(v){
   if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; syncWorld(); } else { renderPath(); $('#pathv').scrollTop = 0; } }
   else if (view === 'learn') { $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('path'); }
   else if (view === 'cards') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); }
-  else { if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice'); if (cm) setTimeout(() => { cm.refresh(); fitEditor(); }, 0); learnCrumb(); }
+  else {
+    if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice');
+    if (cm) setTimeout(() => {
+      // CodeMirror may have scrolled the hidden Practice view during initialisation.
+      const e = exById(curId);
+      if (phone() && prev === 'home' && !wu && e && !isConcept(e) && !cm.hasFocus() && getSQL() === starter(e)) $('#main').scrollTop = 0;
+      cm.refresh(); fitEditor();
+      if (prev !== 'practice' && phone()) {
+        if (document.fonts) document.fonts.ready.then(revealStarterLine);
+        else revealStarterLine();
+      }
+    }, 0);
+    learnCrumb();
+  }
   if (view === 'practice' && wu && wu.qs && !quickRunAt && !document.hidden) quickRunAt = Date.now();
   placeSave(true);
   skySync();
@@ -8591,7 +8645,11 @@ function renderHomeLevel(wrap){
   const box = el('div',{class:'hfirst hlevelbox',id:'homeLevel'}), spot = el('div',{class:'spot'});
   box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
   if (!userName() && !store.get('askedName', false)) {
-    box.append(el('h1',{id:'levelHi',text:"Hi, I'm Sky."}), el('p',{class:'hflead',text:'A calm place to learn SQL, one small step at a time.'}), homeNameAsk(() => renderHome()));
+    box.append(el('h1',{id:'levelHi',text:"Hi, I'm Sky."}),
+      el('p',{class:'hflead',text:'Write and run real SQL, even on your phone. We’ll take it one small step at a time.'}),
+      el('button',{class:'btn primary',id:'tryQuery',type:'button',text:'Try a query',onclick:() => go('practice')}),
+      el('div',{class:'hsetup',text:'Or set up your lessons'}),
+      homeNameAsk(() => renderHome()));
   } else if (store.get('tools', null) === null) {
     let picked = [];
     const done = v => { store.set('tools', v); renderHome(); };
@@ -8602,24 +8660,35 @@ function renderHomeLevel(wrap){
   } else {
     box.append(el('h1',{id:'levelTitle',text:'Where are you starting?'}), el('p',{class:'hflead',text:'Pick the one that sounds most like you. You can change it any time.'}));
     const list = el('div',{class:'hlvs',role:'group','aria-label':'Where are you starting?'});
+    const chooseLevel = v => {
+      snd('select');
+      if (DS.length > 1 && store.get('worldAsked', null) === null) store.set('worldAsked', false);
+      if (v === 'new' || v === 'skip') { store.set('level', v); renderHome(); }
+      else placementStart(v);
+    };
     [['new','New to SQL','Start with the very first lesson'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','The same cards, starting a bit further in']].forEach(([v, t, sub]) =>
-      list.append(el('button',{class:'hlv',id:'lv-' + v,type:'button','data-level':v,onclick:() => { snd('select'); if (v === 'new') { store.set('level', v); renderHome(); } else placementStart(v); }}, el('b',{text:t}), el('small',{text:sub}))));
-    box.append(list, el('button',{class:'hpick',id:'lvSkip',type:'button',text:"Skip, I'll pick on the Path",onclick:() => { store.set('level', 'skip'); renderHome(); }}));
+      list.append(el('button',{class:'hlv',id:'lv-' + v,type:'button','data-level':v,onclick:() => chooseLevel(v)}, el('b',{text:t}), el('small',{text:sub}))));
+    box.append(list, el('button',{class:'hpick',id:'lvSkip',type:'button',text:"Skip this step",onclick:() => chooseLevel('skip')}));
   }
-  wrap.append(box); homeSkyFirst(spot);
+  wrap.append(box); finishFirstStep(box, spot);
 }
 /* First run, after the name and "Where are you starting?": "What are you into?" lists the worlds as cards. Needs two or more worlds; the owner's build skips it. */
-const homeWorldDue = () => !OWNER_PROFILE && DS.length > 1 && !store.get('worldAsked', false) && !!store.get('level', null) && !activity.length && !Object.keys(progress).length && !Object.keys(lrecAll()).length;
+function homeWorldDue(){
+  if (OWNER_PROFILE || DS.length < 2 || !store.get('level', null)) return false;
+  // A pending first-run choice survives placement marks. Older profiles have no flag.
+  const asked = store.get('worldAsked', null);
+  return asked === null ? homeIsFirst() : !asked;
+}
 function renderHomeWorld(wrap){
   wrap.classList.add('hfirstw');
   const box = el('div',{class:'hfirst hlevelbox',id:'homeWorld'}), spot = el('div',{class:'spot'});
   box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
-  box.append(el('h1',{id:'worldTitle',text:'What are you into?'}), el('p',{class:'hflead',text:'Pick a world to practise in. Same SQL, different tables. You can change it any time.'}));
+  box.append(el('h1',{id:'worldTitle',text:'What are you into?'}), el('p',{class:'hflead',text:'Lessons use Northwind. Pick a world for Practice. You can switch any time.'}));
   const pick = async id => { snd('select'); store.set('worldAsked', true); if (id !== worldId || id !== dsId) await switchWorld(id); renderHome(); };
   const list = el('div',{class:'hlvs',role:'group','aria-label':'What are you into?'});
   DS.forEach(d => list.append(el('button',{class:'hlv hworld',type:'button','data-world':d.id,onclick:() => pick(d.id)}, worldIcon(d), el('span',{class:'wtx'}, el('b',{text:d.title}), el('small',{text:d.blurb || d.tagline || ''})))));
   box.append(list, el('button',{class:'hpick',id:'worldSkip',type:'button',text:'Not sure, start with Northwind',onclick:() => pick('northwind')}));
-  wrap.append(box); homeSkyFirst(spot);
+  wrap.append(box); finishFirstStep(box, spot);
 }
 function renderHomeFirst(wrap, n){
   wrap.classList.add('hfirstw');
@@ -8631,14 +8700,26 @@ function renderHomeFirst(wrap, n){
   box.append(homeNextCard(n, {first:true, onGo: () => { store.set('homeStarted', true); snd('transition_up'); n.run(); }}));
   box.append(el('button',{class:'hpick',id:'pickStart',type:'button',text:'Already know some SQL? Pick where to start',onclick:() => { openSettings(); setTimeout(() => { const c = $('#setCourses'); if (c) c.scrollIntoView({block:'start'}); }, 0); }}));
   if (!userName() && !store.get('askedName', false)) box.append(homeNameAsk());
-  wrap.append(box); homeSkyFirst(spot);
+  wrap.append(box); finishFirstStep(box, spot);
+}
+function finishFirstStep(box, spot){
+  homeSkyFirst(spot);
+  const title = box.querySelector('h1');
+  if (title.id === 'levelHi' || $('#resumePlacement')) return;
+  title.tabIndex = -1;
+  title.focus({preventScroll:true});
+  $('#home').scrollTop = 0;
 }
 function renderHome(){
   const h = $('#home'); if (!h || !Q || view !== 'home') return;
   h.textContent = '';
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
   if (homeLevelDue()) { renderHomeLevel(wrap); return; }
-  if (homeWorldDue()) { renderHomeWorld(wrap); return; }
+  const pending = placementSession();
+  if (pending) {
+    wrap.append(el('button',{id:'resumePlacement',class:'btn primary',type:'button',
+      text:pending.pl.result ? 'See placement result' : 'Resume placement',onclick:() => cardsOpen('placement')}));
+  } else if (homeWorldDue()) { renderHomeWorld(wrap); return; }
   const nx = dsId === LDS ? homeNext() : homeDataset();
   if (nx && dsId === LDS && homeIsFirst()) { renderHomeFirst(wrap, nx); return; }
   if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
@@ -10544,7 +10625,11 @@ function ckRender(first){
 }
 function ckActs(mode){
   const a = CK.acts, s = CK.sess, last = s.i === s.ids.length - 1; a.replaceChildren(); a.dataset.mode = mode;
-  if (CK.place) { a.append(el('button',{class:'btn ckbtn ' + (mode === 'wait' ? 'wait' : 'primary'),type:'button',id:'plNext',text: last ? 'See where to start' : 'Next card','aria-disabled': mode === 'wait' ? 'true' : null,onclick: mode === 'wait' ? () => {} : plAdvance})); return; }
+  if (CK.place) {
+    const finish = last || (CK.st.done && !CK.st.ok && s.pl.streak === 1);
+    a.append(el('button',{class:'btn ckbtn ' + (mode === 'wait' ? 'wait' : 'primary'),type:'button',id:'plNext',text: finish ? 'See where to start' : 'Next card','aria-disabled': mode === 'wait' ? 'true' : null,onclick: mode === 'wait' ? () => {} : plAdvance}));
+    return;
+  }
   const b = (txt, cls, fn) => el('button',{class:'btn ckbtn ' + cls,type:'button',text:txt,onclick:fn,'aria-disabled':cls === 'wait' ? 'true' : null});
   if (mode === 'wait') a.append(b(last ? 'Finish deck' : 'Next card', 'wait', () => {}));
   else if (mode === 'show') a.append(b('Show answer', 'primary', ckShow));
@@ -10558,7 +10643,8 @@ function ckResolve(first, leadOk, leadBad, extra){
   fb.replaceChildren(el('strong',{text:first ? leadOk : leadBad}), ' ', ckHtml('span', '', ckPlain(st.c.explain || '')));
   if (extra) fb.append(extra);
   setTimeout(() => snd(first ? 'notification' : 'disabled'), 130); // right after the pick's own 'select'
-  if (!first && !CK.place) fb.append(el('p',{class:'cknote',text:'No worries, this one comes back in your next deck.'}));
+  if (CK.place) fb.append(el('p',{class:'cknote',text:plMemory ? 'Storage is unavailable. Keep this tab open to finish.' : 'Your answer is saved when you move on.'}));
+  else if (!first) fb.append(el('p',{class:'cknote',text:'No worries, this one comes back in your next deck.'}));
   if (CK.sky) { if (first) { if (!ckRM()) CK.sky.jump(); } else CK.sky.pout(); }
   ckActs(first && !CK.place ? 'rate' : 'next');
   requestAnimationFrame(() => { try { fb.scrollIntoView({block:'nearest', behavior: ckRM() ? 'auto' : 'smooth'}); } catch (e) {} });
@@ -10689,17 +10775,39 @@ function ckEnd(){
    One card per Path stop (card.stop = a stop id; cards for stops not on the Path yet are left out, so a new stop slots in by adding its
    card). No Got it / Still fuzzy, no scores: a first-tap right card marks its stop tested out (learn.js placeApply). It stops at two
    misses in a row. "I write SQL regularly" (level 'regular') starts at file.regularStart: a right first card also marks the stops before
-   it as known, a miss goes back and deals them first. Session: nwlab.cards.session {topic:'placement', ids, i, res, pl:{level, early, implied, streak}}. */
+   it as known, a miss goes back and deals them first. nwlab.placement.session holds the attempt and its
+   recommendation until the learner chooses what to do. Quick-card decks can run independently. */
 const plStops = () => (LRN.index && LRN.index.path && LRN.index.path.stops) || [];
 const plTitle = id => { const s = plStops().find(x => x.id === id); return s ? s.title : id; };
 function plList(a){ return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+// A blocked or full store should not prevent answering the next card in this tab.
+let plMemory;
+function migratePlacement(){
+  if (store.get('placement.session', undefined) !== undefined) return;
+  const previous = store.get('cards.session', null);
+  if (previous && previous.topic === 'placement' && previous.pl) plSave(previous);
+}
+function placementSession(){
+  const s = plMemory === undefined ? store.get('placement.session', null) : plMemory;
+  return s && s.topic === 'placement' && s.pl && Array.isArray(s.ids) ? s : null;
+}
+function plSave(s){
+  plMemory = store.set('placement.session', s) ? undefined : s;
+  const cards = store.get('cards.session', null);
+  // Earlier builds used the quick-card slot for active attempts. Keep it readable without displacing another deck.
+  if (!cards || cards.topic === 'placement') store.set('cards.session', s && !s.pl.result ? s : null);
+}
+function plIsCurrent(s){
+  const saved = placementSession();
+  return saved && saved.pl.attempt === s.pl.attempt && saved.i === s.i;
+}
 function plNewSession(level, back){
   const on = new Set(plStops().map(x => x.id)), cards = CK.file.cards.filter(c => on.has(c.stop));
   let at = 0; if (level === 'regular') { const k = cards.findIndex(c => c.stop === CK.file.regularStart); at = k >= 0 ? k : Math.min(2, cards.length - 1); }
   return {topic:'placement', ids:cards.slice(at).map(c => c.id), i:0, res:[], back:back || 'home', t:Date.now(), seed:Date.now() % 1e6, pl:{level, early:cards.slice(0, at).map(c => c.id), implied:[], streak:0}};
 }
-/* start (or restart) the check for a level: 'some' | 'regular' */
-function placementStart(level){ store.set('level', level); store.set('cards.session', null); cardsOpen('placement'); }
+/* Start a new attempt from the level picker or an explicit redo in Settings. */
+function placementStart(level){ store.set('level', level); plSave(null); cardsOpen('placement'); }
 async function plRoute(h){
   if (!LRN.index) { go('home'); return; }
   if (CK.hash === h && view === 'cards' && CK.sess && CK.place) return;
@@ -10711,43 +10819,73 @@ async function plRoute(h){
   catch (e) { if (tok !== CK.tok) return; root.textContent = ''; root.append(el('div',{class:'ckwrap'}, el('p',{class:'ckload',text:'These cards could not be loaded. Check your connection and try again.'}), el('div',{class:'ckfoot'}, el('button',{class:'btn',type:'button',text:'Back home',onclick:() => go('home')})))); return; }
   if (tok !== CK.tok || view !== 'cards') return;
   CK.topic = {id:'placement', title:CK.file.title}; CK.by = {}; CK.file.cards.forEach(c => CK.by[c.id] = c);
-  let s = ckSession(CK.topic); if (s && !(s.pl && s.ids.every(id => CK.by[id]))) s = null;
+  let s = placementSession();
+  if (s && !s.pl.result && ![...s.ids, ...s.pl.early, ...s.pl.implied].every(id => CK.by[id])) s = null;
   const back = prev && !/^cards-/.test(prev) ? prev : null;
   if (!s) { const lv = store.get('level', 'some'); s = plNewSession(lv === 'regular' ? 'regular' : 'some', back); } else if (back) s.back = back;
-  CK.sess = s; ckSave(); ckMount();
+  if (!s.pl.attempt) s.pl.attempt = Date.now() + '-' + Math.random();
+  CK.sess = s;
+  plSave(s);
+  if (s.pl.result || s.pl.streak >= 2 || s.i >= s.ids.length) plEnd(); else ckMount();
 }
 function plDashRebuild(){ const d = CK.dash; d.replaceChildren(); for (let i = 0; i < CK.sess.ids.length; i++) d.append(el('i')); }
 function plAdvance(){
-  const s = CK.sess, pl = s.pl, ok = CK.st.ok; if (!CK.st.done) return;
+  if (!CK.st || !CK.st.done) return;
+  const s = CK.sess, pl = s.pl, ok = CK.st.ok;
+  if (!plIsCurrent(s)) {
+    if (placementSession()) cardsOpen('placement'); else location.hash = '#home';
+    return;
+  }
   s.res[s.i] = ok ? 'got' : 'fuzzy'; pl.streak = ok ? 0 : pl.streak + 1;
   if (s.i === 0 && pl.early.length) {   // "regularly" began further in: a right first card says the easier ones are known, a miss deals them first
     if (ok) pl.implied = pl.early; else { s.ids.splice(1, 0, ...pl.early); plDashRebuild(); }
     pl.early = [];
   }
-  s.i++; ckSave();
+  s.i++; plSave(s);
   if (pl.streak >= 2 || s.i >= s.ids.length) { snd('swipe'); plEnd(); } else { snd('swipe'); ckRender(); }
 }
 function plEnd(){
-  const s = CK.sess, pl = s.pl, root = $('#cardsv'); store.set('cards.session', null);
+  const s = CK.sess, pl = s.pl, root = $('#cardsv');
+  const first = !pl.result;
+  if (first) {
+    const got = new Set(pl.implied.map(id => CK.by[id].stop));
+    s.ids.forEach((id, i) => { if (s.res[i] === 'got') got.add(CK.by[id].stop); });
+    const tested = plStops().map(x => x.id).filter(id => got.has(id));
+    const r = placeApply(tested, pl.level);
+    pl.result = {tested, start: r.start ? r.start.id : null};
+    plSave(s);
+  }
+  const {tested, start} = pl.result, known = tested.map(plTitle);
+  const leave = review => {
+    if (plIsCurrent(s)) {
+      if (review) {
+        placeUndo();
+        store.set('placement', {at:today(), level:pl.level, tested:[], start:null});
+      }
+      plSave(null);
+      store.set('homeStarted', true);
+      if (!review) snd('transition_up');
+    }
+    location.replace('#home');
+  };
+  CK.st = null;
   [CK.sky, CK.endSky].forEach(x => { if (x) { try { x.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
-  const got = new Set(pl.implied.map(id => CK.by[id].stop)); s.ids.forEach((id, i) => { if (s.res[i] === 'got') got.add(CK.by[id].stop); });
-  const tested = plStops().map(x => x.id).filter(id => got.has(id));
-  const r = placeApply(tested, pl.level), known = tested.map(plTitle);
   root.textContent = ''; root.classList.toggle('ckrm', ckRM());
   const wrap = el('div',{class:'ckwrap ckend plend'}); root.append(wrap);
-  wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close',title:'Close',text:'✕',onclick:() => { store.set('homeStarted', true); location.hash = '#home'; }})));
+  root.onkeydown = e => { if (e.key === 'Escape') location.hash = '#home'; };
+  wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close',title:'Close',text:'✕',onclick:() => { location.hash = '#home'; }})));
   const head = el('div',{class:'ckhead'}), spot = el('div',{class:'ckendsky'}); head.append(spot);
-  head.append(el('h1',{class:'ckdone',id:'plTitle',text: r.start ? `You're starting at ${r.start.title}` : "You're all set",tabindex:'-1'}),
+  head.append(el('h1',{class:'ckdone',id:'plTitle',text: start ? `You're starting at ${plTitle(start)}` : "You're all set",tabindex:'-1'}),
     el('p',{class:'cksub',id:'plKnown',text: known.length ? `${plList(known)}: you've ${known.length > 1 ? 'got these' : 'got this one'}.` : 'A fresh start is a good place. No rush.'}));
   if (known.length) head.append(el('p',{class:'cknote',text:'They stay open on your Path whenever you want a refresher.'}));
   wrap.append(head);
   const foot = el('div',{class:'ckfoot'}, el('div',{class:'ckacts col'},
-    el('button',{class:'btn ckbtn primary',type:'button',id:'plContinue',text:'Continue',onclick:() => { store.set('homeStarted', true); snd('transition_up'); location.hash = '#home'; }}),
-    el('button',{class:'link plreview',type:'button',id:'plReview',text:'Review anyway',onclick:() => { placeUndo(); store.set('placement', {at:today(), level:pl.level, tested:[], start:null}); store.set('homeStarted', true); location.hash = '#home'; }})));
+    el('button',{class:'btn ckbtn primary',type:'button',id:'plContinue',text:'Continue',onclick:() => leave(false)}),
+    el('button',{class:'link plreview',type:'button',id:'plReview',text:'Review anyway',onclick:() => leave(true)})));
   wrap.append(foot);
   CK.endSky = ckSkyMake(spot, 104, 'ckendspot');
-  if (CK.endSky && !ckRM() && known.length) requestAnimationFrame(() => { try { CK.endSky.celebrate(1400); } catch (e) {} });
-  setTimeout(() => snd(known.length ? 'notification' : 'swipe'), 120);
+  if (first && CK.endSky && !ckRM() && known.length) requestAnimationFrame(() => { try { CK.endSky.celebrate(1400); } catch (e) {} });
+  if (first) setTimeout(() => snd(known.length ? 'notification' : 'swipe'), 120);
   try { wrap.querySelector('.ckdone').focus({preventScroll:true}); } catch (e) {}
 }
 
@@ -10769,6 +10907,7 @@ async function boot(){
   $('#boot').remove(); $('#rail').hidden = false; $('#main').hidden = false; $('#drawer').hidden = false;
   await learnInit();
   const lastPlace = store.get('place', null);
+  migratePlacement();
   wire(); openEx(curId && exById(curId) ? curId : defaultEx()); renderDrawer();
   const reopenQuickHome = quickBoot(lastPlace);
   if (reopenQuickHome) history.replaceState(null, '', '#home');
