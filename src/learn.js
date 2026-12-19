@@ -185,9 +185,18 @@ function mkEditor(host, value, onRun, o={}){
       LRN.kits.push(kit);
       kit.bar.removeAttribute('id'); kit.bar2.removeAttribute('id');   // the Practice bar owns #keybar / #keybar2
       c.on('focus', () => { LRN.kits.forEach(k => { if (k !== kit) k.refresh(); });   // only one key bar at a time
-        if (phone()) document.body.classList.add('typing');
+        if (phone()) {
+          document.body.classList.add('typing');
+          const foot = $('#app > #mnext');
+          if (foot) $('#learnv').append(foot);
+        }
         if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); const reveal = () => { if (c.hasFocus()) lessonReveal(wrap()); }; setTimeout(reveal, 80); setTimeout(reveal, 400); } });
-      c.on('blur', () => setTimeout(() => { if (!document.querySelector('.reader .CodeMirror-focused')) document.body.classList.remove('typing', 'edtouch'); }, 150));
+      c.on('blur', () => setTimeout(() => {
+        if (document.querySelector('.reader .CodeMirror-focused')) return;
+        document.body.classList.remove('typing', 'edtouch');
+        const foot = $('#learnv > #mnext');
+        if (foot) $('#app').append(foot);
+      }, 150));
       if (window.visualViewport) { const onVV = () => { if (c.hasFocus()) lessonReveal(wrap()); }; visualViewport.addEventListener('resize', onVV); LRN.disposers.push(() => visualViewport.removeEventListener('resize', onVV)); }
       LRN.disposers.push(() => m.dispose());
       // Format (desktop has no key bar): a small wand button in the editor strip, like Practice
@@ -309,7 +318,7 @@ function renderExample(b, lid, ds){
    renderTask(b, {onResult(ok, first)}) -> {el, check() -> true|false|null (null = nothing entered), attempted, ok} */
 function close2(a, b){ const x = Number(a), y = Number(b); if (String(a).trim() !== '' && !isNaN(x) && !isNaN(y)) return Math.abs(x - y) <= 0.0101; return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
 function mustOK(b, sql){ return (b.mustInclude || []).every(p => { try { return new RegExp(p, 'i').test(sql); } catch (e) { return true; } }); }
-/* Scroll e (feedback etc.) into view inside its scroller, clear of the floating lesson footer (#lfoot desktop / #mnext phone). */
+/* Scroll feedback into view inside its scroller, clear of the sticky desktop footer. */
 function lreveal(e){
   requestAnimationFrame(() => {
     if (!e || !e.isConnected || !e.offsetParent) return;
@@ -317,19 +326,17 @@ function lreveal(e){
     if (!S) { e.scrollIntoView({block:'nearest'}); return; }
     const sr = S.getBoundingClientRect(), r0 = e.getBoundingClientRect(), nx = e.nextElementSibling;
     const r = nx && nx.classList.contains('fhelp') && nx.offsetHeight ? {top:r0.top, bottom:nx.getBoundingClientRect().bottom} : r0;
-    const ft = [...document.querySelectorAll('#lfoot,#mnext')].map(x => x.getBoundingClientRect()).filter(x => x.height > 0 && x.top < sr.bottom).map(x => x.top);
-    const bot = Math.min(sr.bottom, ...ft) - 12, top = sr.top + 12;
+    const ft = $('#lfoot').getBoundingClientRect();
+    const bot = (ft.height ? Math.min(sr.bottom, ft.top) : sr.bottom) - 12, top = sr.top + 12;
     let d = r.bottom > bot ? r.bottom - bot : 0;
     if (r.top - d < top) d = r.top - top;
     if (Math.abs(d) > 1) S.scrollBy({top:d, behavior: skyRM() ? 'auto' : 'smooth'});
   });
 }
-/* how much of the bottom of #learnv the floating Next covers: the desktop footer, or on phones the fixed #mnext bar (plus the tab bar under it) */
+/* Measure how much room the sticky desktop footer needs inside the scroller. */
 function lfootH(){
   const L = $('#learnv'), f = $('#lfoot'); if (!L || !f) return;
-  const m = $('#mnext'); let h = f.offsetHeight || 0;
-  if (!h && m && m.offsetHeight) h = Math.max(0, Math.round(innerHeight - m.getBoundingClientRect().top));
-  L.style.setProperty('--lfoot-h', h + 'px');
+  L.style.setProperty('--lfoot-h', f.offsetHeight + 'px');
 }
 addEventListener('resize', () => lfootH());
 function renderTask(b, opts={}){
@@ -454,7 +461,7 @@ function startReaderAtHeading(R){
   L.scrollTop = 0;
   const heading = R.querySelector('.lcard h1, .tcard .ask');
   if (heading) {
-    const footer = (phone() ? $('#mnext') : $('#lfoot')).getBoundingClientRect();
+    const footer = $('#lfoot').getBoundingClientRect();
     const viewport = L.getBoundingClientRect();
     const bottom = footer.height ? Math.min(footer.top, viewport.bottom) : viewport.bottom;
     const rect = heading.getBoundingClientRect();
@@ -465,7 +472,7 @@ function startReaderAtHeading(R){
 }
 /* Editors leave with the lesson view: their key bars and window/visualViewport listeners are removed, so moving between lessons does not pile them up. */
 function disposeEditors(){ (LRN.disposers || []).splice(0).forEach(f => { try { f(); } catch (e) {} }); LRN.cms = []; LRN.kits = []; }
-function cleanupReader(){ LRN.vis.forEach(v => { try { v.destroy(); } catch (e) {} }); LRN.vis = []; disposeEditors(); if (LRN.skyDone) { try { LRN.skyDone.destroy(); } catch (e) {} LRN.skyDone = null; } }
+function cleanupReader(keepFooter = false){ LRN.vis.forEach(v => { try { v.destroy(); } catch (e) {} }); LRN.vis = []; disposeEditors(); if (LRN.skyDone) { try { LRN.skyDone.destroy(); } catch (e) {} LRN.skyDone = null; } if (!keepFooter) $('#mnext')?.remove(); }
 async function openLesson(lid, o={}){
   if (view === 'learn') rememberLearnPosition(view);
   const request = {};
@@ -605,7 +612,8 @@ function renderReader(position){
   R.append(el('ol',{class:'stepper',id:'lstepper','aria-label':'Steps'}));
   if (c.mode === 'test') renderTest(R); else if (c.mode === 'recap') renderRecap(R); else renderStep(R);
   R.append(el('div',{class:'lfoot',id:'lfoot'}));
-  L.append(R, el('div',{class:'mnext',id:'mnext'}));
+  L.append(R);
+  $('#app').append(el('div',{class:'mnext',id:'mnext'}));
   renderStepper(); renderOutline(); renderFoot();
   if (position) {
     // Measure the mounted editors before restoring a position near the end of the reader.
@@ -741,7 +749,7 @@ function topicPartial(card, t, te){
 }
 function testDone(){
   const c = LRN.cur; const te = c.test; const pass = te.items.every((x, i) => te.res[i] === true);
-  const R = document.querySelector('#learnv .reader'); cleanupReader();
+  const R = document.querySelector('#learnv .reader'); cleanupReader(true);
   R.querySelectorAll('.lcard').forEach(x => x.remove());
   const card = el('section',{class:'qcard lcard tres','aria-live':'polite'}); R.insertBefore(card, $('#lfoot'));
   if (te.kind === 'topic') {

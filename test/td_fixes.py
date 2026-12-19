@@ -80,7 +80,7 @@ async def t_settings(b):
     for w, th in ((390, 'day'), (360, 'night'), (1440, 'day')):
         pg, _ = await page(b, w, 844, th, touch=w < 800)
         await pg.goto(URL + '#home'); await pg.wait_for_selector('#home'); await pg.click('#setBtn'); await pg.wait_for_selector('#setSounds'); await pg.wait_for_timeout(500)
-        rows = await pg.evaluate("""() => [...document.querySelectorAll('.setgrid .lbl')].map(l => { const g = l.parentElement.getBoundingClientRect(); return {t: l.firstChild.textContent, ratio: l.getBoundingClientRect().width / g.width, inSounds: !!l.closest('#setSounds, section:has(#setSoundsOn)') || !!l.parentElement.querySelector('#setSoundsOn')}; })""")
+        rows = await pg.evaluate("""() => [...document.querySelectorAll('.setgrid .lbl')].filter(l => l.getClientRects().length).map(l => { const g = l.parentElement.getBoundingClientRect(); return {t: l.firstChild.textContent, ratio: l.getBoundingClientRect().width / g.width, inSounds: !!l.closest('#setSounds, section:has(#setSoundsOn)') || !!l.parentElement.querySelector('#setSoundsOn')}; })""")
         snd = [r for r in rows if r['t'] in ('Sounds', 'Typing sounds', 'Volume')]
         check(len(snd) == 3 and all(r['ratio'] >= .6 for r in snd), f'settings @{w}: Sounds / Typing sounds / Volume labels use >=60% of the row ({[(r["t"], round(r["ratio"], 2)) for r in snd]})')
         check(all(r['ratio'] >= .6 for r in rows), f'settings @{w}: every row label >=60% ({[(r["t"], round(r["ratio"], 2)) for r in rows if r["ratio"] < .6]})')
@@ -104,9 +104,9 @@ async def t_floatbar(b):
     ok = await pg.locator('.task .recheck:visible').count()
     check(ok == 1, 'a Try task with a visible "Check again" is on screen')
     await pg.evaluate("document.querySelector('#learnv').scrollTop = 1e6"); await pg.wait_for_timeout(400)
-    r = await pg.evaluate("() => { const b = document.querySelector('.task .recheck').getBoundingClientRect(), m = document.querySelector('#mnext').getBoundingClientRect(); return {btn: b.bottom, bar: m.top, pad: getComputedStyle(document.querySelector('.reader')).paddingBottom}; }")
+    r = await pg.evaluate("() => { const b = document.querySelector('.task .recheck').getBoundingClientRect(), m = document.querySelector('#mnext').getBoundingClientRect(); return {btn: b.bottom, bar: m.top, scrollBottom: document.querySelector('#learnv').getBoundingClientRect().bottom}; }")
     check(r['btn'] <= r['bar'] - 4, f"Check again clear of the Next bar at 360x740 ({r})")
-    check(float(r['pad'][:-2]) >= 740 - r['bar'], 'lesson content has bottom padding at least the Next bar height + tab bar')
+    check(r['scrollBottom'] <= r['bar'] + 1, 'lesson scroll area ends above the docked Next bar')
     await pg.screenshot(path=str(OUT / 'after_try_360.png'))
     await pg.close()
 

@@ -4,6 +4,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <script>
+// The preview is a second app document. Give every script, including sound
+// and theme initialization, a private store before the first preference read.
+const startupPreview = window !== window.parent && window.frameElement?.id === 'startupFrame';
+if (startupPreview) {
+  const data = new Map();
+  Object.defineProperty(window, 'localStorage', {value:{
+    get length(){ return data.size; },
+    key(i){ return [...data.keys()][i] ?? null; },
+    getItem(k){ return data.get(k) ?? null; },
+    setItem(k,v){ data.set(k,String(v)); },
+    removeItem(k){ data.delete(k); },
+    clear(){ data.clear(); }
+  }});
+}
 /* Theme before first paint. store 'theme': 'auto' (default; day 7am-7pm) | 'day' | 'night'; 'classicTheme': plain light/dark. */
 (function(){var r=document.documentElement; if(!r.getAttribute('lang'))r.setAttribute('lang','en');
 function g(k,d){try{var v=localStorage.getItem('nwlab.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
@@ -428,6 +442,7 @@ li.CodeMirror-hint-active {
 /* first-run name ask on Home */
 .hname{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 14px;font:15px/1.3 var(--sans);color:var(--muted)}
 .hname input,.setname input{font:15px var(--sans);padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);min-width:0;width:min(220px,100%)}
+.setname small{display:block;color:var(--muted);font-size:12.5px}
 .setname{display:grid;gap:6px;margin:0 0 14px}
 /* touch editing: room below so the editor can scroll up above the keyboard */
 body.edtouch main{padding-bottom:45vh}
@@ -478,7 +493,7 @@ body.kbsnap .runset{display:none!important}
 :root.lofi .keybar::before{content:"";position:absolute;left:0;right:0;top:0;height:2.4px;background:var(--ink);opacity:.55;filter:url(#lofi-wob)}
 
 
-/* ---------- the one-thumb key bar (opt-in: Settings, Editor, "Try the new key bar") ---------- */
+/* ---------- the one-thumb key bar (opt-in: Settings, Editor, "One-thumb key bar") ---------- */
 .keybar.kb2{gap:4px;padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
 .keybar.kb2 .kk,.keybar.kb2 .kk.sym,.keybar.kb2 .kk.pad,.keybar.kb2 .kk.chip{min-width:0;height:46px}
 .kb2 .kk{position:relative;min-width:0;height:46px;padding:0;border-radius:10px;border-color:color-mix(in srgb,var(--ink) 45%,var(--line));display:flex;align-items:center;justify-content:center;direction:ltr;white-space:nowrap;touch-action:none}
@@ -1010,6 +1025,16 @@ main.wu .pager{visibility:hidden}
 .btn.danger.solid{background:var(--pinktext);border-color:var(--pinktext);color:var(--onprimary);font-weight:600}
 :root.lofi-night .btn.danger.solid,:root.theme-dark .btn.danger.solid{color:#2a1d22}
 .dzconfirm{flex-basis:100%;display:flex;flex-direction:column;gap:8px;background:var(--card);border-radius:10px;padding:10px 12px;font-size:13.5px}
+#startupPreview{width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:var(--card);color:var(--fg)}
+#startupPreview[open]{display:flex;flex-direction:column}
+#startupPreview header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;font-size:14px}
+#startupFrame{width:100%;flex:1;min-height:0;border:0}
+.settings summary{cursor:pointer;font-weight:600;padding:10px 0}
+.settings #setDanger summary{color:var(--pinktext)}
+.settings details .setsub{font-size:13px;color:var(--muted);margin:0 0 10px}
+#previewStartup{margin:12px 0 6px}
+#setSky[aria-checked=false] ~ *, #setKb2[aria-checked=false] ~ .lbl:has(+ [aria-label="Thumb side"]),
+#setKb2[aria-checked=false] ~ [aria-label="Thumb side"]{display:none}
 .dzconfirm .qactions{margin-top:0}
 .setfoot{display:flex;justify-content:flex-end;padding:0 20px 18px}
 /* home */
@@ -1211,9 +1236,24 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const snd = (n, o) => { try { window.SQLSound && SQLSound.play(n, o); } catch (e) {} };
 /* typing in a CodeMirror editor: a soft key tick per input change (Backspace = tap); never for programmatic changes */
 const sndTyping = (ed, ch) => { if (!ch || !ed.hasFocus()) return; if (ch.origin === '+input') snd('type'); else if (ch.origin === '+delete') snd('tap', {typing:true}); };
+// This browser-only marker stays outside the portable nwlab.* backup.
+const resetKey = 'sql-lab.reset';
+function resetVersion(){ try { return localStorage.getItem(resetKey); } catch { return null; } }
+const openedVersion = resetVersion();
+let restarting = false;
+function reloadAfterReset(){
+  restarting = true;
+  history.replaceState(null,'','#home');
+  location.reload();
+}
+function checkReset(){
+  if (!startupPreview && !restarting && openedVersion !== resetVersion()) reloadAfterReset();
+}
+addEventListener('storage', ev => { if (ev.key === resetKey) checkReset(); });
+addEventListener('pageshow', checkReset);
 const store = {
   get(k, d){ try{ const v=localStorage.getItem('nwlab.'+k); return v==null?d:JSON.parse(v);}catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem('nwlab.'+k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+  set(k, v){ if (restarting || openedVersion !== resetVersion()) return false; try{ localStorage.setItem('nwlab.'+k, JSON.stringify(v)); return true; }catch(e){ return false; } }
 };
 
 let SQL, DATA, Q, db, sample=null;
@@ -1860,6 +1900,35 @@ async function askJSON(prompt){ const to = withTimeout({modelTier:'default'}); l
 function tryRun(tsql){ try { const r = NWEngine.run(db, String(tsql||'')); if (!r.columns.length || !r.rows.length) return {ok:false, error:'query returned no rows'}; return {ok:true, r}; } catch(e){ return {ok:false, error:e.message}; } }
 
 /* ---------- settings ---------- */
+function previewStartup(){
+  const dialog = el('dialog',{id:'startupPreview','aria-label':'Startup preview'});
+  dialog.append(el('header',{}, 'Preview · Nothing is saved',
+    el('button',{class:'btn',id:'exitPreview',text:'Exit preview',onclick:()=>dialog.close()})),
+    el('iframe',{id:'startupFrame',title:'First launch',src:'./?preview=1#home'}));
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+// Use an allowlist so preferences, archived worlds and unrelated site data survive.
+function restartLearning(){
+  const keys = ['userName','askedName','tools','level','homeStarted','world','worldAsked','dataset',
+    'learn','learnTopics','learnStops','learnCards','placement','placement.session','cards','cards.session','place','seasonGreeted'];
+  for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
+    for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])
+      keys.push(dsKey(key,id));
+  }
+  restarting = true; // Ignore draft and resume saves during pagehide.
+  try {
+    for (const k of keys) localStorage.removeItem('nwlab.'+k);
+    localStorage.setItem(resetKey, String(Date.now()));
+    reloadAfterReset();
+  } catch (err) {
+    restarting = false;
+    throw err;
+  }
+}
+
 function openSettings(){
   const m = $('#modal'); m.textContent=''; m.hidden = false;
   const sh = el('div',{class:'sheet settings',role:'dialog','aria-label':'Settings'});
@@ -1891,8 +1960,8 @@ function openSettings(){
     segOf('Suggestions', 'edHelp', 'names', [['strict','Strict'],['names','Names only'],['full','Full']]));
   eg.append(el('span',{class:'lbl'}, 'SQL key bar', el('small',{text:'A row of SQL keys and a cursor pad above the phone keyboard. Auto shows it on touch screens.'})),
     segOf('SQL key bar', 'keyBar', 'auto', [['auto','Auto'],['on','On'],['off','Off']], () => edkit && edkit.refresh()));
-  eg.append(el('span',{class:'lbl'}, 'Try the new key bar', el('small',{text:'Three rows made for one thumb: clause words (hold a key for AS, AND, ON, DESC and friends), symbols with Run, and your names. Only the names row slides sideways.'})), sw('setKb2', 'Try the new key bar', store.get('kb2', false) === true, v => { store.set('kb2', v); edkit && edkit.refresh(); }));
-  eg.append(el('span',{class:'lbl'}, 'Thumb side', el('small',{text:'For the new key bar: Run and the cursor pad sit by this thumb.'})),
+  eg.append(el('span',{class:'lbl'}, 'One-thumb key bar', el('small',{text:'Three rows made for one thumb: clause words (hold a key for AS, AND, ON, DESC and friends), symbols with Run, and your names. Only the names row slides sideways.'})), sw('setKb2', 'One-thumb key bar', store.get('kb2', false) === true, v => { store.set('kb2', v); edkit && edkit.refresh(); }));
+  eg.append(el('span',{class:'lbl'}, 'Thumb side', el('small',{text:'Run and the cursor pad sit by this thumb.'})),
     segOf('Thumb side', 'kb2hand', 'R', [['R','Right'],['L','Left']], () => edkit && edkit.refresh()));
   eg.append(el('span',{class:'lbl'}, 'Typing helpers', el('small',{text:'Closes brackets and quotes for you and capitalizes keywords as you type.'})), sw('setTypeHelp', 'Typing helpers', store.get('typeHelp', true) !== false, v => store.set('typeHelp', v)));
   eg.append(el('span',{class:'lbl'}, 'Outline bracket groups', el('small',{text:'Put the cursor next to a bracket (or on a CTE name) to see that part of the query outlined.'})), sw('setScope', 'Outline bracket groups', store.get('scopeOutline', true) !== false, v => { store.set('scopeOutline', v); edkit && edkit.refresh(); }));
@@ -1914,6 +1983,8 @@ function openSettings(){
   lg.append(el('span',{class:'lbl'}, 'Placement check', el('small',{id:'setPlaceNote',text: pr && pr.start ? `Last time you started at ${plTitle(pr.start)}.` : 'A few quick cards, no typing, find your first stop.'})),
     el('button',{class:'btn',id:'redoPlacement',type:'button',style:'justify-self:start',text:'Redo placement check',onclick:() => { m.hidden = true; const l = store.get('level', null); placementStart(l === 'regular' ? 'regular' : 'some'); }}));
   lv.append(lg);
+  if (!OWNER_PROFILE && !startupPreview) lv.append(el('button',{class:'btn',id:'previewStartup',text:'Preview startup',onclick:previewStartup}),
+    el('p',{class:'setsub',text:'Try the first visit without changing your progress.'}));
   { const tk = sec('setTools', 'Tools you know', 'Lesson tips compare SQL to these. The first one you pick comes first; tips for tools you skip stay hidden.');
     const st = store.get('tools', null); const known = toolsKnown();
     tk.append(toolPicker(known, Array.isArray(st), (v, none) => { store.set('tools', v); })); }
@@ -1933,11 +2004,22 @@ function openSettings(){
     s.addEventListener('change', () => { courses[c.id] = s.value; dset('courses', courses); store.set('homeStarted', true); renderHome(); });
     cs.append(el('div',{class:'course'}, el('strong',{text:c.title}), s, el('span',{class:'c',text:c.concepts||''})));
   }
+  // Keep less frequent actions within their existing sections.
+  const fold = section => {
+    const details = el('details',{},el('summary',{text:section.firstChild.textContent}));
+    section.firstChild.remove();
+    details.append(...section.childNodes);
+    section.append(details);
+  };
+  if (!OWNER_PROFILE) {
+    cs.querySelector('p').textContent = 'Finished courses count as complete on your Path.';
+    fold(cs);
+  }
   // 4. Backup & restore: all lab data in this browser, as text you can copy or paste (downloads are blocked here).
-  const bk = sec('setBackup', 'Backup & restore', 'Your progress lives only in this browser. Copy the backup text and keep it somewhere safe (a note or a file); paste it here on another device, or after clearing your browser, to restore everything: all datasets, drafts and warm-up schedules.');
+  const bk = sec('setBackup', 'Backup & restore', 'Progress stays in this browser. Copy the backup text somewhere safe. Paste it here to restore your progress, drafts and settings.');
   const ta = el('textarea',{class:'bktext',rows:'4',spellcheck:'false','aria-label':'Backup text'});
   const msg = el('p',{class:'bkmsg setsub'});
-  const dump = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.')) o[k] = localStorage.getItem(k); } } catch (e) {} return JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:o}); };
+  const dump = () => { placeSave(true); const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.')) o[k] = localStorage.getItem(k); } } catch (e) {} return JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:o}); };
   const makeBackup = () => { ta.value = dump(); ta.select(); msg.textContent = 'Backup created. Copy it and save it somewhere safe.'; };
   const btns = el('div',{class:'qactions'});
   btns.append(el('button',{class:'btn',text:'Create backup',onclick:makeBackup}));
@@ -1948,6 +2030,7 @@ function openSettings(){
     if (!ev.target.dataset.sure) { ev.target.dataset.sure = 1; ev.target.textContent = 'Tap again to replace this browser\'s progress'; return; }
     try { const rm = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.')) rm.push(k); } rm.forEach(k => localStorage.removeItem(k)); for (const [k, v] of Object.entries(o.data)) if (k.startsWith('nwlab.')) localStorage.setItem(k, v); }
     catch (e) { msg.textContent = 'Couldn\'t write to this browser\'s storage.'; return; }
+    restarting = true; // Do not overwrite restored drafts and place during unload.
     msg.textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 600);
   }}));
   bk.append(ta, btns, msg);
@@ -1956,8 +2039,8 @@ function openSettings(){
   const dzrow = (title, sub, btn) => { const r = el('div',{class:'dzrow'}, el('div',{class:'tx'}, title, el('small',{text:sub})), btn); dz.append(r); return r; };
   dzrow('Reset the database', `Reload ${dsShort()}, undoing any INSERT, UPDATE or DROP you ran. Progress is kept.`,
     el('button',{class:'btn danger',id:'dzDb',text:'Reset database',onclick:()=>{ resetDb(); setStatus('info',`${dsShort()} reloaded.`); m.hidden = true; }}));
-  if (generated.length) dzrow('Remove AI questions', `Delete the ${generated.length} questions Claude wrote for you.`,
-    el('button',{class:'btn danger',id:'dzAI',text:`Remove ${generated.length} AI questions`,onclick:()=>{ generated = []; dset('generated', generated); m.hidden = true; if (exById(curId)==null) curId = defaultEx(); openEx(curId); renderHome(); }}));
+  if (generated.length) dzrow('AI-generated practice', `${generated.length} saved ${generated.length === 1 ? 'question' : 'questions'} in this world.`,
+    el('button',{class:'btn danger',id:'dzAI',text:`Remove ${generated.length} AI ${generated.length === 1 ? 'question' : 'questions'}`,onclick:()=>{ generated = []; dset('generated', generated); m.hidden = true; if (exById(curId)==null) curId = defaultEx(); openEx(curId); renderHome(); }}));
   const rp = dzrow('Reset progress', `Erase solved marks, drafts and warm-up schedules for ${dsShort()}.`, null);
   const rpBtn = el('button',{class:'btn danger',id:'dzProgress',text:'Reset progress…',onclick:()=>{
     rpBtn.hidden = true;
@@ -1969,6 +2052,29 @@ function openSettings(){
     cf.append(row); rp.append(cf);
   }});
   rp.append(rpBtn);
+  if (!OWNER_PROFILE && !startupPreview) {
+    rp.querySelector('.tx').firstChild.textContent = dsShort() + ' practice only';
+    rpBtn.textContent = 'Reset practice…';
+    const start = el('button',{class:'btn danger',id:'restartApp',text:'Start over…'});
+    const row = dzrow('All learning progress', 'Return to the first visit in every world. Keep appearance, sound and editor settings.', start);
+    start.onclick = () => {
+      start.hidden = true;
+      const warning = el('span',{role:'alert',text:'Erase your name, starting choices, lessons, practice, drafts, saved questions and reviews across all active worlds on this device? You can only undo this with a backup.'});
+      const close = () => { panel.remove(); start.hidden = false; start.focus(); };
+      const cancel = el('button',{class:'btn',id:'cancelRestart',text:'Cancel',onclick:close});
+      const panel = el('div',{class:'dzconfirm'},warning,el('div',{class:'qactions'},cancel,
+        el('button',{class:'btn',id:'restartBackup',text:'Create backup first',onclick:()=>{ close(); makeBackup(); bk.scrollIntoView({block:'start'}); }}),
+        el('button',{class:'btn danger solid',id:'confirmRestart',text:'Erase and start over',onclick:()=>{
+          try { restartLearning(); } catch (err) { warning.textContent = 'Restart failed. Check browser storage before trying again.'; }
+        }})));
+      row.append(panel);
+      cancel.focus();
+      panel.scrollIntoView({block:'nearest'});
+    };
+    dz.querySelector('h3').textContent = 'Reset options';
+    fold(dz);
+  }
+  if (startupPreview) { bk.remove(); dz.remove(); }
   sh.append(el('div',{class:'setfoot'}, el('button',{class:'btn primary',text:'Done',onclick:()=>{ m.hidden = true; }})));
   m.append(sh);
   m.onclick = ev => { if (ev.target === m) m.hidden = true; };
@@ -2660,7 +2766,7 @@ function renderHomeFirst(wrap, n){
   box.append(el('h1',{id:'firstHi',text: userName() ? `Hi ${userName()}, I'm Sky.` : 'Hi, I\'m Sky.'}),
     el('p',{class:'hflead',text:`We'll learn SQL one small step at a time. Your first ${n.kind === 'lesson' ? 'lesson' : 'step'} takes about ${mins} minutes.`}));
   box.append(homeNextCard(n, {first:true, onGo: () => { store.set('homeStarted', true); snd('transition_up'); n.run(); }}));
-  box.append(el('button',{class:'hpick',id:'pickStart',type:'button',text:'Already know some SQL? Pick where to start',onclick:() => { openSettings(); setTimeout(() => { const c = $('#setCourses'); if (c) c.scrollIntoView({block:'start'}); }, 0); }}));
+  box.append(el('button',{class:'hpick',id:'pickStart',type:'button',text:'Already know some SQL? Pick where to start',onclick:() => { openSettings(); setTimeout(() => { const c = $('#setCourses'); if (c) { const d = c.querySelector('details'); if (d) d.open = true; c.scrollIntoView({block:'start'}); } }, 0); }}));
   if (!userName() && !store.get('askedName', false)) box.append(homeNameAsk());
   wrap.append(box); finishFirstStep(box, spot);
 }

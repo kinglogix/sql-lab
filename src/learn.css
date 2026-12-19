@@ -171,7 +171,10 @@
 .mtop{display:none}
 .mnext{display:none}
 @media (max-width:760px){
-  #learnv{padding:12px 16px calc(150px + env(safe-area-inset-bottom,0px))}
+  /* The lesson scrolls between the header and the actions. The navigation keeps its own safe-area padding. */
+  body:has(>.app.v-learn){display:flex;flex-direction:column;height:100vh;height:100dvh}
+  .app.v-learn{flex:1;min-height:0;height:auto;grid-template-rows:auto minmax(0,1fr) auto}
+  .app.v-learn + #bnav{position:relative;flex:none}
   .reader{gap:12px}
   .crumb{display:none} .mtop{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}
   .stepper li{font-size:0;gap:0} .stepper li.c{font-size:12.5px;gap:6px} .stepper li small{display:none}
@@ -180,13 +183,11 @@
   .lcard p{font-size:15.5px}
   .lfoot{display:none}
   .tryq{grid-template-columns:minmax(0,1fr)}
-  .mnext{display:flex;position:fixed;left:0;right:0;bottom:64px;z-index:44;padding:10px 16px;gap:10px;background:linear-gradient(180deg,transparent,var(--bg) 30%)}
+  .app.v-learn .mnext{display:flex;grid-column:1/-1;grid-row:3;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));gap:10px;background:var(--bg);border-top:1px solid var(--line)}
   .mnext .btn{flex:1;text-align:center;padding:12px 14px;font-size:15px}
   .mnext .btn.ghost{flex:0 0 auto}
-  /* nothing may hide under the floating Next bar: room equal to the bar (and the tab bar) under the last block */
-  #learnv .reader{padding-bottom:calc(var(--lfoot-h,0px) + 16px)}
-  /* typing in a lesson editor: the Next/Check bar steps out of the way (in the page flow, under the task) so the key bar and keyboard never sit under it */
-  body.typing #learnv .mnext{position:static;background:none;padding:6px 0 0}
+  /* While typing, the action follows the task in the same scroll area. */
+  #learnv .mnext{background:none;border:0;padding:12px 0 0}
   body.edtouch #learnv{padding-bottom:calc(45vh + env(safe-area-inset-bottom,0px))}
 }
 :root.lofi .hcard h2.cap{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600;margin:0}
@@ -225,7 +226,7 @@
 nav.lrail{padding-top:4px}
 @media (max-width:760px){
   #pathv{padding:18px max(16px,env(safe-area-inset-right,0px)) calc(90px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-  #learnv{grid-column:1;padding:12px 16px calc(150px + env(safe-area-inset-bottom,0px))}
+  #learnv{grid-column:1;padding:12px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
   .app.v-learn #lrail{display:none!important}
   .app.v-practice header #railBtn{display:inline-block}
 }
@@ -417,12 +418,12 @@ main.lwu-on>.qcard:not(.lwu),main.lwu-on>.editor-wrap,main.lwu-on>.results,main.
 .ldone .dsky{margin-left:12px}
 .rprev{font-size:13px;color:var(--muted);margin:4px 0 0}
 .lcard p.rprev{font-size:13px;color:var(--muted);margin:2px 0 0}
-/* content always scrolls clear of the floating lesson footer: scroll-padding steers focus/scrollIntoView, padding keeps the end reachable */
+/* Desktop content scrolls clear of the sticky lesson footer. */
 #learnv{scroll-padding:16px 0 calc(var(--lfoot-h,68px) + 32px)}
 .reader>.lfoot{scroll-margin:0}
 .reader .task :is(input,button,textarea,.CodeMirror),.reader .fb{scroll-margin-bottom:calc(var(--lfoot-h,68px) + 32px)}
 @media (max-width:760px){
-  #learnv{scroll-padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+  #learnv{scroll-padding-bottom:16px}
   .reader .task :is(input,button,textarea,.CodeMirror),.reader .fb{scroll-margin-bottom:24px}
 }
 /* phone tap targets >= 40px in the reader */
@@ -471,10 +472,8 @@ pre.scaffold.reflow{line-height:1.6!important}
 @media (max-width:760px){
   /* E: predict code wraps instead of cutting off */
   .reader .task.t-predict pre.lsql,#lwu .task.t-predict pre.lsql{white-space:pre-wrap;overflow-wrap:anywhere}
-  /* D: room under runnable examples so Run never sits by the sticky Next */
-  .reader[data-step=see] .lex{margin-bottom:28px}
-  .reader[data-step=see]{padding-bottom:48px}
-  #learnv:has(.reader[data-step=see]){scroll-padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
+  /* Keep space between runnable examples and the Next action when bringing an example into view. */
+  .reader[data-step=see] .lex{scroll-margin-bottom:12px}
   :root .mnext .btn.primary.soft{background:var(--card);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--sky) 55%,var(--line));box-shadow:none;font-weight:500}
   /* H: tap heights */
   .stepper li.c>button{min-height:40px;box-sizing:border-box;justify-content:center}

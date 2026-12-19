@@ -6,6 +6,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <script>
+// The preview is a second app document. Give every script, including sound
+// and theme initialization, a private store before the first preference read.
+const startupPreview = window !== window.parent && window.frameElement?.id === 'startupFrame';
+if (startupPreview) {
+  const data = new Map();
+  Object.defineProperty(window, 'localStorage', {value:{
+    get length(){ return data.size; },
+    key(i){ return [...data.keys()][i] ?? null; },
+    getItem(k){ return data.get(k) ?? null; },
+    setItem(k,v){ data.set(k,String(v)); },
+    removeItem(k){ data.delete(k); },
+    clear(){ data.clear(); }
+  }});
+}
 /* Theme before first paint. store 'theme': 'auto' (default; day 7am-7pm) | 'day' | 'night'; 'classicTheme': plain light/dark. */
 (function(){var r=document.documentElement; if(!r.getAttribute('lang'))r.setAttribute('lang','en');
 function g(k,d){try{var v=localStorage.getItem('nwlab.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
@@ -430,6 +444,7 @@ li.CodeMirror-hint-active {
 /* first-run name ask on Home */
 .hname{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 14px;font:15px/1.3 var(--sans);color:var(--muted)}
 .hname input,.setname input{font:15px var(--sans);padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);min-width:0;width:min(220px,100%)}
+.setname small{display:block;color:var(--muted);font-size:12.5px}
 .setname{display:grid;gap:6px;margin:0 0 14px}
 /* touch editing: room below so the editor can scroll up above the keyboard */
 body.edtouch main{padding-bottom:45vh}
@@ -480,7 +495,7 @@ body.kbsnap .runset{display:none!important}
 :root.lofi .keybar::before{content:"";position:absolute;left:0;right:0;top:0;height:2.4px;background:var(--ink);opacity:.55;filter:url(#lofi-wob)}
 
 
-/* ---------- the one-thumb key bar (opt-in: Settings, Editor, "Try the new key bar") ---------- */
+/* ---------- the one-thumb key bar (opt-in: Settings, Editor, "One-thumb key bar") ---------- */
 .keybar.kb2{gap:4px;padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
 .keybar.kb2 .kk,.keybar.kb2 .kk.sym,.keybar.kb2 .kk.pad,.keybar.kb2 .kk.chip{min-width:0;height:46px}
 .kb2 .kk{position:relative;min-width:0;height:46px;padding:0;border-radius:10px;border-color:color-mix(in srgb,var(--ink) 45%,var(--line));display:flex;align-items:center;justify-content:center;direction:ltr;white-space:nowrap;touch-action:none}
@@ -1012,6 +1027,16 @@ main.wu .pager{visibility:hidden}
 .btn.danger.solid{background:var(--pinktext);border-color:var(--pinktext);color:var(--onprimary);font-weight:600}
 :root.lofi-night .btn.danger.solid,:root.theme-dark .btn.danger.solid{color:#2a1d22}
 .dzconfirm{flex-basis:100%;display:flex;flex-direction:column;gap:8px;background:var(--card);border-radius:10px;padding:10px 12px;font-size:13.5px}
+#startupPreview{width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:var(--card);color:var(--fg)}
+#startupPreview[open]{display:flex;flex-direction:column}
+#startupPreview header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;font-size:14px}
+#startupFrame{width:100%;flex:1;min-height:0;border:0}
+.settings summary{cursor:pointer;font-weight:600;padding:10px 0}
+.settings #setDanger summary{color:var(--pinktext)}
+.settings details .setsub{font-size:13px;color:var(--muted);margin:0 0 10px}
+#previewStartup{margin:12px 0 6px}
+#setSky[aria-checked=false] ~ *, #setKb2[aria-checked=false] ~ .lbl:has(+ [aria-label="Thumb side"]),
+#setKb2[aria-checked=false] ~ [aria-label="Thumb side"]{display:none}
 .dzconfirm .qactions{margin-top:0}
 .setfoot{display:flex;justify-content:flex-end;padding:0 20px 18px}
 /* home */
@@ -1523,7 +1548,10 @@ header>.btn,header>.hicon{flex:none}
 .mtop{display:none}
 .mnext{display:none}
 @media (max-width:760px){
-  #learnv{padding:12px 16px calc(150px + env(safe-area-inset-bottom,0px))}
+  /* The lesson scrolls between the header and the actions. The navigation keeps its own safe-area padding. */
+  body:has(>.app.v-learn){display:flex;flex-direction:column;height:100vh;height:100dvh}
+  .app.v-learn{flex:1;min-height:0;height:auto;grid-template-rows:auto minmax(0,1fr) auto}
+  .app.v-learn + #bnav{position:relative;flex:none}
   .reader{gap:12px}
   .crumb{display:none} .mtop{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}
   .stepper li{font-size:0;gap:0} .stepper li.c{font-size:12.5px;gap:6px} .stepper li small{display:none}
@@ -1532,13 +1560,11 @@ header>.btn,header>.hicon{flex:none}
   .lcard p{font-size:15.5px}
   .lfoot{display:none}
   .tryq{grid-template-columns:minmax(0,1fr)}
-  .mnext{display:flex;position:fixed;left:0;right:0;bottom:64px;z-index:44;padding:10px 16px;gap:10px;background:linear-gradient(180deg,transparent,var(--bg) 30%)}
+  .app.v-learn .mnext{display:flex;grid-column:1/-1;grid-row:3;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));gap:10px;background:var(--bg);border-top:1px solid var(--line)}
   .mnext .btn{flex:1;text-align:center;padding:12px 14px;font-size:15px}
   .mnext .btn.ghost{flex:0 0 auto}
-  /* nothing may hide under the floating Next bar: room equal to the bar (and the tab bar) under the last block */
-  #learnv .reader{padding-bottom:calc(var(--lfoot-h,0px) + 16px)}
-  /* typing in a lesson editor: the Next/Check bar steps out of the way (in the page flow, under the task) so the key bar and keyboard never sit under it */
-  body.typing #learnv .mnext{position:static;background:none;padding:6px 0 0}
+  /* While typing, the action follows the task in the same scroll area. */
+  #learnv .mnext{background:none;border:0;padding:12px 0 0}
   body.edtouch #learnv{padding-bottom:calc(45vh + env(safe-area-inset-bottom,0px))}
 }
 :root.lofi .hcard h2.cap{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600;margin:0}
@@ -1577,7 +1603,7 @@ header>.btn,header>.hicon{flex:none}
 nav.lrail{padding-top:4px}
 @media (max-width:760px){
   #pathv{padding:18px max(16px,env(safe-area-inset-right,0px)) calc(90px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-  #learnv{grid-column:1;padding:12px 16px calc(150px + env(safe-area-inset-bottom,0px))}
+  #learnv{grid-column:1;padding:12px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
   .app.v-learn #lrail{display:none!important}
   .app.v-practice header #railBtn{display:inline-block}
 }
@@ -1769,12 +1795,12 @@ main.lwu-on>.qcard:not(.lwu),main.lwu-on>.editor-wrap,main.lwu-on>.results,main.
 .ldone .dsky{margin-left:12px}
 .rprev{font-size:13px;color:var(--muted);margin:4px 0 0}
 .lcard p.rprev{font-size:13px;color:var(--muted);margin:2px 0 0}
-/* content always scrolls clear of the floating lesson footer: scroll-padding steers focus/scrollIntoView, padding keeps the end reachable */
+/* Desktop content scrolls clear of the sticky lesson footer. */
 #learnv{scroll-padding:16px 0 calc(var(--lfoot-h,68px) + 32px)}
 .reader>.lfoot{scroll-margin:0}
 .reader .task :is(input,button,textarea,.CodeMirror),.reader .fb{scroll-margin-bottom:calc(var(--lfoot-h,68px) + 32px)}
 @media (max-width:760px){
-  #learnv{scroll-padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+  #learnv{scroll-padding-bottom:16px}
   .reader .task :is(input,button,textarea,.CodeMirror),.reader .fb{scroll-margin-bottom:24px}
 }
 /* phone tap targets >= 40px in the reader */
@@ -1823,10 +1849,8 @@ pre.scaffold.reflow{line-height:1.6!important}
 @media (max-width:760px){
   /* E: predict code wraps instead of cutting off */
   .reader .task.t-predict pre.lsql,#lwu .task.t-predict pre.lsql{white-space:pre-wrap;overflow-wrap:anywhere}
-  /* D: room under runnable examples so Run never sits by the sticky Next */
-  .reader[data-step=see] .lex{margin-bottom:28px}
-  .reader[data-step=see]{padding-bottom:48px}
-  #learnv:has(.reader[data-step=see]){scroll-padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
+  /* Keep space between runnable examples and the Next action when bringing an example into view. */
+  .reader[data-step=see] .lex{scroll-margin-bottom:12px}
   :root .mnext .btn.primary.soft{background:var(--card);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--sky) 55%,var(--line));box-shadow:none;font-weight:500}
   /* H: tap heights */
   .stepper li.c>button{min-height:40px;box-sizing:border-box;justify-content:center}
@@ -7295,9 +7319,24 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const snd = (n, o) => { try { window.SQLSound && SQLSound.play(n, o); } catch (e) {} };
 /* typing in a CodeMirror editor: a soft key tick per input change (Backspace = tap); never for programmatic changes */
 const sndTyping = (ed, ch) => { if (!ch || !ed.hasFocus()) return; if (ch.origin === '+input') snd('type'); else if (ch.origin === '+delete') snd('tap', {typing:true}); };
+// This browser-only marker stays outside the portable nwlab.* backup.
+const resetKey = 'sql-lab.reset';
+function resetVersion(){ try { return localStorage.getItem(resetKey); } catch { return null; } }
+const openedVersion = resetVersion();
+let restarting = false;
+function reloadAfterReset(){
+  restarting = true;
+  history.replaceState(null,'','#home');
+  location.reload();
+}
+function checkReset(){
+  if (!startupPreview && !restarting && openedVersion !== resetVersion()) reloadAfterReset();
+}
+addEventListener('storage', ev => { if (ev.key === resetKey) checkReset(); });
+addEventListener('pageshow', checkReset);
 const store = {
   get(k, d){ try{ const v=localStorage.getItem('nwlab.'+k); return v==null?d:JSON.parse(v);}catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem('nwlab.'+k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+  set(k, v){ if (restarting || openedVersion !== resetVersion()) return false; try{ localStorage.setItem('nwlab.'+k, JSON.stringify(v)); return true; }catch(e){ return false; } }
 };
 
 let SQL, DATA, Q, db, sample=null;
@@ -7944,6 +7983,35 @@ async function askJSON(prompt){ const to = withTimeout({modelTier:'default'}); l
 function tryRun(tsql){ try { const r = NWEngine.run(db, String(tsql||'')); if (!r.columns.length || !r.rows.length) return {ok:false, error:'query returned no rows'}; return {ok:true, r}; } catch(e){ return {ok:false, error:e.message}; } }
 
 /* ---------- settings ---------- */
+function previewStartup(){
+  const dialog = el('dialog',{id:'startupPreview','aria-label':'Startup preview'});
+  dialog.append(el('header',{}, 'Preview · Nothing is saved',
+    el('button',{class:'btn',id:'exitPreview',text:'Exit preview',onclick:()=>dialog.close()})),
+    el('iframe',{id:'startupFrame',title:'First launch',src:'./?preview=1#home'}));
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+// Use an allowlist so preferences, archived worlds and unrelated site data survive.
+function restartLearning(){
+  const keys = ['userName','askedName','tools','level','homeStarted','world','worldAsked','dataset',
+    'learn','learnTopics','learnStops','learnCards','placement','placement.session','cards','cards.session','place','seasonGreeted'];
+  for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
+    for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])
+      keys.push(dsKey(key,id));
+  }
+  restarting = true; // Ignore draft and resume saves during pagehide.
+  try {
+    for (const k of keys) localStorage.removeItem('nwlab.'+k);
+    localStorage.setItem(resetKey, String(Date.now()));
+    reloadAfterReset();
+  } catch (err) {
+    restarting = false;
+    throw err;
+  }
+}
+
 function openSettings(){
   const m = $('#modal'); m.textContent=''; m.hidden = false;
   const sh = el('div',{class:'sheet settings',role:'dialog','aria-label':'Settings'});
@@ -7975,8 +8043,8 @@ function openSettings(){
     segOf('Suggestions', 'edHelp', 'names', [['strict','Strict'],['names','Names only'],['full','Full']]));
   eg.append(el('span',{class:'lbl'}, 'SQL key bar', el('small',{text:'A row of SQL keys and a cursor pad above the phone keyboard. Auto shows it on touch screens.'})),
     segOf('SQL key bar', 'keyBar', 'auto', [['auto','Auto'],['on','On'],['off','Off']], () => edkit && edkit.refresh()));
-  eg.append(el('span',{class:'lbl'}, 'Try the new key bar', el('small',{text:'Three rows made for one thumb: clause words (hold a key for AS, AND, ON, DESC and friends), symbols with Run, and your names. Only the names row slides sideways.'})), sw('setKb2', 'Try the new key bar', store.get('kb2', false) === true, v => { store.set('kb2', v); edkit && edkit.refresh(); }));
-  eg.append(el('span',{class:'lbl'}, 'Thumb side', el('small',{text:'For the new key bar: Run and the cursor pad sit by this thumb.'})),
+  eg.append(el('span',{class:'lbl'}, 'One-thumb key bar', el('small',{text:'Three rows made for one thumb: clause words (hold a key for AS, AND, ON, DESC and friends), symbols with Run, and your names. Only the names row slides sideways.'})), sw('setKb2', 'One-thumb key bar', store.get('kb2', false) === true, v => { store.set('kb2', v); edkit && edkit.refresh(); }));
+  eg.append(el('span',{class:'lbl'}, 'Thumb side', el('small',{text:'Run and the cursor pad sit by this thumb.'})),
     segOf('Thumb side', 'kb2hand', 'R', [['R','Right'],['L','Left']], () => edkit && edkit.refresh()));
   eg.append(el('span',{class:'lbl'}, 'Typing helpers', el('small',{text:'Closes brackets and quotes for you and capitalizes keywords as you type.'})), sw('setTypeHelp', 'Typing helpers', store.get('typeHelp', true) !== false, v => store.set('typeHelp', v)));
   eg.append(el('span',{class:'lbl'}, 'Outline bracket groups', el('small',{text:'Put the cursor next to a bracket (or on a CTE name) to see that part of the query outlined.'})), sw('setScope', 'Outline bracket groups', store.get('scopeOutline', true) !== false, v => { store.set('scopeOutline', v); edkit && edkit.refresh(); }));
@@ -7998,6 +8066,8 @@ function openSettings(){
   lg.append(el('span',{class:'lbl'}, 'Placement check', el('small',{id:'setPlaceNote',text: pr && pr.start ? `Last time you started at ${plTitle(pr.start)}.` : 'A few quick cards, no typing, find your first stop.'})),
     el('button',{class:'btn',id:'redoPlacement',type:'button',style:'justify-self:start',text:'Redo placement check',onclick:() => { m.hidden = true; const l = store.get('level', null); placementStart(l === 'regular' ? 'regular' : 'some'); }}));
   lv.append(lg);
+  if (!OWNER_PROFILE && !startupPreview) lv.append(el('button',{class:'btn',id:'previewStartup',text:'Preview startup',onclick:previewStartup}),
+    el('p',{class:'setsub',text:'Try the first visit without changing your progress.'}));
   { const tk = sec('setTools', 'Tools you know', 'Lesson tips compare SQL to these. The first one you pick comes first; tips for tools you skip stay hidden.');
     const st = store.get('tools', null); const known = toolsKnown();
     tk.append(toolPicker(known, Array.isArray(st), (v, none) => { store.set('tools', v); })); }
@@ -8017,11 +8087,22 @@ function openSettings(){
     s.addEventListener('change', () => { courses[c.id] = s.value; dset('courses', courses); store.set('homeStarted', true); renderHome(); });
     cs.append(el('div',{class:'course'}, el('strong',{text:c.title}), s, el('span',{class:'c',text:c.concepts||''})));
   }
+  // Keep less frequent actions within their existing sections.
+  const fold = section => {
+    const details = el('details',{},el('summary',{text:section.firstChild.textContent}));
+    section.firstChild.remove();
+    details.append(...section.childNodes);
+    section.append(details);
+  };
+  if (!OWNER_PROFILE) {
+    cs.querySelector('p').textContent = 'Finished courses count as complete on your Path.';
+    fold(cs);
+  }
   // 4. Backup & restore: all lab data in this browser, as text you can copy or paste (downloads are blocked here).
-  const bk = sec('setBackup', 'Backup & restore', 'Your progress lives only in this browser. Copy the backup text and keep it somewhere safe (a note or a file); paste it here on another device, or after clearing your browser, to restore everything: all datasets, drafts and warm-up schedules.');
+  const bk = sec('setBackup', 'Backup & restore', 'Progress stays in this browser. Copy the backup text somewhere safe. Paste it here to restore your progress, drafts and settings.');
   const ta = el('textarea',{class:'bktext',rows:'4',spellcheck:'false','aria-label':'Backup text'});
   const msg = el('p',{class:'bkmsg setsub'});
-  const dump = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.')) o[k] = localStorage.getItem(k); } } catch (e) {} return JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:o}); };
+  const dump = () => { placeSave(true); const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.')) o[k] = localStorage.getItem(k); } } catch (e) {} return JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:o}); };
   const makeBackup = () => { ta.value = dump(); ta.select(); msg.textContent = 'Backup created. Copy it and save it somewhere safe.'; };
   const btns = el('div',{class:'qactions'});
   btns.append(el('button',{class:'btn',text:'Create backup',onclick:makeBackup}));
@@ -8032,6 +8113,7 @@ function openSettings(){
     if (!ev.target.dataset.sure) { ev.target.dataset.sure = 1; ev.target.textContent = 'Tap again to replace this browser\'s progress'; return; }
     try { const rm = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.')) rm.push(k); } rm.forEach(k => localStorage.removeItem(k)); for (const [k, v] of Object.entries(o.data)) if (k.startsWith('nwlab.')) localStorage.setItem(k, v); }
     catch (e) { msg.textContent = 'Couldn\'t write to this browser\'s storage.'; return; }
+    restarting = true; // Do not overwrite restored drafts and place during unload.
     msg.textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 600);
   }}));
   bk.append(ta, btns, msg);
@@ -8040,8 +8122,8 @@ function openSettings(){
   const dzrow = (title, sub, btn) => { const r = el('div',{class:'dzrow'}, el('div',{class:'tx'}, title, el('small',{text:sub})), btn); dz.append(r); return r; };
   dzrow('Reset the database', `Reload ${dsShort()}, undoing any INSERT, UPDATE or DROP you ran. Progress is kept.`,
     el('button',{class:'btn danger',id:'dzDb',text:'Reset database',onclick:()=>{ resetDb(); setStatus('info',`${dsShort()} reloaded.`); m.hidden = true; }}));
-  if (generated.length) dzrow('Remove AI questions', `Delete the ${generated.length} questions Claude wrote for you.`,
-    el('button',{class:'btn danger',id:'dzAI',text:`Remove ${generated.length} AI questions`,onclick:()=>{ generated = []; dset('generated', generated); m.hidden = true; if (exById(curId)==null) curId = defaultEx(); openEx(curId); renderHome(); }}));
+  if (generated.length) dzrow('AI-generated practice', `${generated.length} saved ${generated.length === 1 ? 'question' : 'questions'} in this world.`,
+    el('button',{class:'btn danger',id:'dzAI',text:`Remove ${generated.length} AI ${generated.length === 1 ? 'question' : 'questions'}`,onclick:()=>{ generated = []; dset('generated', generated); m.hidden = true; if (exById(curId)==null) curId = defaultEx(); openEx(curId); renderHome(); }}));
   const rp = dzrow('Reset progress', `Erase solved marks, drafts and warm-up schedules for ${dsShort()}.`, null);
   const rpBtn = el('button',{class:'btn danger',id:'dzProgress',text:'Reset progress…',onclick:()=>{
     rpBtn.hidden = true;
@@ -8053,6 +8135,29 @@ function openSettings(){
     cf.append(row); rp.append(cf);
   }});
   rp.append(rpBtn);
+  if (!OWNER_PROFILE && !startupPreview) {
+    rp.querySelector('.tx').firstChild.textContent = dsShort() + ' practice only';
+    rpBtn.textContent = 'Reset practice…';
+    const start = el('button',{class:'btn danger',id:'restartApp',text:'Start over…'});
+    const row = dzrow('All learning progress', 'Return to the first visit in every world. Keep appearance, sound and editor settings.', start);
+    start.onclick = () => {
+      start.hidden = true;
+      const warning = el('span',{role:'alert',text:'Erase your name, starting choices, lessons, practice, drafts, saved questions and reviews across all active worlds on this device? You can only undo this with a backup.'});
+      const close = () => { panel.remove(); start.hidden = false; start.focus(); };
+      const cancel = el('button',{class:'btn',id:'cancelRestart',text:'Cancel',onclick:close});
+      const panel = el('div',{class:'dzconfirm'},warning,el('div',{class:'qactions'},cancel,
+        el('button',{class:'btn',id:'restartBackup',text:'Create backup first',onclick:()=>{ close(); makeBackup(); bk.scrollIntoView({block:'start'}); }}),
+        el('button',{class:'btn danger solid',id:'confirmRestart',text:'Erase and start over',onclick:()=>{
+          try { restartLearning(); } catch (err) { warning.textContent = 'Restart failed. Check browser storage before trying again.'; }
+        }})));
+      row.append(panel);
+      cancel.focus();
+      panel.scrollIntoView({block:'nearest'});
+    };
+    dz.querySelector('h3').textContent = 'Reset options';
+    fold(dz);
+  }
+  if (startupPreview) { bk.remove(); dz.remove(); }
   sh.append(el('div',{class:'setfoot'}, el('button',{class:'btn primary',text:'Done',onclick:()=>{ m.hidden = true; }})));
   m.append(sh);
   m.onclick = ev => { if (ev.target === m) m.hidden = true; };
@@ -8744,7 +8849,7 @@ function renderHomeFirst(wrap, n){
   box.append(el('h1',{id:'firstHi',text: userName() ? `Hi ${userName()}, I'm Sky.` : 'Hi, I\'m Sky.'}),
     el('p',{class:'hflead',text:`We'll learn SQL one small step at a time. Your first ${n.kind === 'lesson' ? 'lesson' : 'step'} takes about ${mins} minutes.`}));
   box.append(homeNextCard(n, {first:true, onGo: () => { store.set('homeStarted', true); snd('transition_up'); n.run(); }}));
-  box.append(el('button',{class:'hpick',id:'pickStart',type:'button',text:'Already know some SQL? Pick where to start',onclick:() => { openSettings(); setTimeout(() => { const c = $('#setCourses'); if (c) c.scrollIntoView({block:'start'}); }, 0); }}));
+  box.append(el('button',{class:'hpick',id:'pickStart',type:'button',text:'Already know some SQL? Pick where to start',onclick:() => { openSettings(); setTimeout(() => { const c = $('#setCourses'); if (c) { const d = c.querySelector('details'); if (d) d.open = true; c.scrollIntoView({block:'start'}); } }, 0); }}));
   if (!userName() && !store.get('askedName', false)) box.append(homeNameAsk());
   wrap.append(box); finishFirstStep(box, spot);
 }
@@ -9700,9 +9805,18 @@ function mkEditor(host, value, onRun, o={}){
       LRN.kits.push(kit);
       kit.bar.removeAttribute('id'); kit.bar2.removeAttribute('id');   // the Practice bar owns #keybar / #keybar2
       c.on('focus', () => { LRN.kits.forEach(k => { if (k !== kit) k.refresh(); });   // only one key bar at a time
-        if (phone()) document.body.classList.add('typing');
+        if (phone()) {
+          document.body.classList.add('typing');
+          const foot = $('#app > #mnext');
+          if (foot) $('#learnv').append(foot);
+        }
         if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); const reveal = () => { if (c.hasFocus()) lessonReveal(wrap()); }; setTimeout(reveal, 80); setTimeout(reveal, 400); } });
-      c.on('blur', () => setTimeout(() => { if (!document.querySelector('.reader .CodeMirror-focused')) document.body.classList.remove('typing', 'edtouch'); }, 150));
+      c.on('blur', () => setTimeout(() => {
+        if (document.querySelector('.reader .CodeMirror-focused')) return;
+        document.body.classList.remove('typing', 'edtouch');
+        const foot = $('#learnv > #mnext');
+        if (foot) $('#app').append(foot);
+      }, 150));
       if (window.visualViewport) { const onVV = () => { if (c.hasFocus()) lessonReveal(wrap()); }; visualViewport.addEventListener('resize', onVV); LRN.disposers.push(() => visualViewport.removeEventListener('resize', onVV)); }
       LRN.disposers.push(() => m.dispose());
       // Format (desktop has no key bar): a small wand button in the editor strip, like Practice
@@ -9824,7 +9938,7 @@ function renderExample(b, lid, ds){
    renderTask(b, {onResult(ok, first)}) -> {el, check() -> true|false|null (null = nothing entered), attempted, ok} */
 function close2(a, b){ const x = Number(a), y = Number(b); if (String(a).trim() !== '' && !isNaN(x) && !isNaN(y)) return Math.abs(x - y) <= 0.0101; return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
 function mustOK(b, sql){ return (b.mustInclude || []).every(p => { try { return new RegExp(p, 'i').test(sql); } catch (e) { return true; } }); }
-/* Scroll e (feedback etc.) into view inside its scroller, clear of the floating lesson footer (#lfoot desktop / #mnext phone). */
+/* Scroll feedback into view inside its scroller, clear of the sticky desktop footer. */
 function lreveal(e){
   requestAnimationFrame(() => {
     if (!e || !e.isConnected || !e.offsetParent) return;
@@ -9832,19 +9946,17 @@ function lreveal(e){
     if (!S) { e.scrollIntoView({block:'nearest'}); return; }
     const sr = S.getBoundingClientRect(), r0 = e.getBoundingClientRect(), nx = e.nextElementSibling;
     const r = nx && nx.classList.contains('fhelp') && nx.offsetHeight ? {top:r0.top, bottom:nx.getBoundingClientRect().bottom} : r0;
-    const ft = [...document.querySelectorAll('#lfoot,#mnext')].map(x => x.getBoundingClientRect()).filter(x => x.height > 0 && x.top < sr.bottom).map(x => x.top);
-    const bot = Math.min(sr.bottom, ...ft) - 12, top = sr.top + 12;
+    const ft = $('#lfoot').getBoundingClientRect();
+    const bot = (ft.height ? Math.min(sr.bottom, ft.top) : sr.bottom) - 12, top = sr.top + 12;
     let d = r.bottom > bot ? r.bottom - bot : 0;
     if (r.top - d < top) d = r.top - top;
     if (Math.abs(d) > 1) S.scrollBy({top:d, behavior: skyRM() ? 'auto' : 'smooth'});
   });
 }
-/* how much of the bottom of #learnv the floating Next covers: the desktop footer, or on phones the fixed #mnext bar (plus the tab bar under it) */
+/* Measure how much room the sticky desktop footer needs inside the scroller. */
 function lfootH(){
   const L = $('#learnv'), f = $('#lfoot'); if (!L || !f) return;
-  const m = $('#mnext'); let h = f.offsetHeight || 0;
-  if (!h && m && m.offsetHeight) h = Math.max(0, Math.round(innerHeight - m.getBoundingClientRect().top));
-  L.style.setProperty('--lfoot-h', h + 'px');
+  L.style.setProperty('--lfoot-h', f.offsetHeight + 'px');
 }
 addEventListener('resize', () => lfootH());
 function renderTask(b, opts={}){
@@ -9969,7 +10081,7 @@ function startReaderAtHeading(R){
   L.scrollTop = 0;
   const heading = R.querySelector('.lcard h1, .tcard .ask');
   if (heading) {
-    const footer = (phone() ? $('#mnext') : $('#lfoot')).getBoundingClientRect();
+    const footer = $('#lfoot').getBoundingClientRect();
     const viewport = L.getBoundingClientRect();
     const bottom = footer.height ? Math.min(footer.top, viewport.bottom) : viewport.bottom;
     const rect = heading.getBoundingClientRect();
@@ -9980,7 +10092,7 @@ function startReaderAtHeading(R){
 }
 /* Editors leave with the lesson view: their key bars and window/visualViewport listeners are removed, so moving between lessons does not pile them up. */
 function disposeEditors(){ (LRN.disposers || []).splice(0).forEach(f => { try { f(); } catch (e) {} }); LRN.cms = []; LRN.kits = []; }
-function cleanupReader(){ LRN.vis.forEach(v => { try { v.destroy(); } catch (e) {} }); LRN.vis = []; disposeEditors(); if (LRN.skyDone) { try { LRN.skyDone.destroy(); } catch (e) {} LRN.skyDone = null; } }
+function cleanupReader(keepFooter = false){ LRN.vis.forEach(v => { try { v.destroy(); } catch (e) {} }); LRN.vis = []; disposeEditors(); if (LRN.skyDone) { try { LRN.skyDone.destroy(); } catch (e) {} LRN.skyDone = null; } if (!keepFooter) $('#mnext')?.remove(); }
 async function openLesson(lid, o={}){
   if (view === 'learn') rememberLearnPosition(view);
   const request = {};
@@ -10120,7 +10232,8 @@ function renderReader(position){
   R.append(el('ol',{class:'stepper',id:'lstepper','aria-label':'Steps'}));
   if (c.mode === 'test') renderTest(R); else if (c.mode === 'recap') renderRecap(R); else renderStep(R);
   R.append(el('div',{class:'lfoot',id:'lfoot'}));
-  L.append(R, el('div',{class:'mnext',id:'mnext'}));
+  L.append(R);
+  $('#app').append(el('div',{class:'mnext',id:'mnext'}));
   renderStepper(); renderOutline(); renderFoot();
   if (position) {
     // Measure the mounted editors before restoring a position near the end of the reader.
@@ -10256,7 +10369,7 @@ function topicPartial(card, t, te){
 }
 function testDone(){
   const c = LRN.cur; const te = c.test; const pass = te.items.every((x, i) => te.res[i] === true);
-  const R = document.querySelector('#learnv .reader'); cleanupReader();
+  const R = document.querySelector('#learnv .reader'); cleanupReader(true);
   R.querySelectorAll('.lcard').forEach(x => x.remove());
   const card = el('section',{class:'qcard lcard tres','aria-live':'polite'}); R.insertBefore(card, $('#lfoot'));
   if (te.kind === 'topic') {
