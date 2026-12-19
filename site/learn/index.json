@@ -545,7 +545,7 @@
     {
      "id": "fq-01-what-is-a-table",
      "title": "Reading a table",
-     "summary": "Meet tables, rows, columns and cells, then look at a whole table with SELECT *.",
+     "summary": "Follow an order to its shipping company, then use SQL to ask for information from a table.",
      "minutes": 8,
      "practice": [
       "FQ1.1",
