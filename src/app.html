@@ -2039,8 +2039,8 @@ function openSettings(){
   const dzrow = (title, sub, btn) => { const r = el('div',{class:'dzrow'}, el('div',{class:'tx'}, title, el('small',{text:sub})), btn); dz.append(r); return r; };
   dzrow('Reset the database', `Reload ${dsShort()}, undoing any INSERT, UPDATE or DROP you ran. Progress is kept.`,
     el('button',{class:'btn danger',id:'dzDb',text:'Reset database',onclick:()=>{ resetDb(); setStatus('info',`${dsShort()} reloaded.`); m.hidden = true; }}));
-  if (generated.length) dzrow('Remove AI questions', `Delete the ${generated.length} questions Claude wrote for you.`,
-    el('button',{class:'btn danger',id:'dzAI',text:`Remove ${generated.length} AI questions`,onclick:()=>{ generated = []; dset('generated', generated); m.hidden = true; if (exById(curId)==null) curId = defaultEx(); openEx(curId); renderHome(); }}));
+  if (generated.length) dzrow('AI-generated practice', `${generated.length} saved ${generated.length === 1 ? 'question' : 'questions'} in this world.`,
+    el('button',{class:'btn danger',id:'dzAI',text:`Remove ${generated.length} AI ${generated.length === 1 ? 'question' : 'questions'}`,onclick:()=>{ generated = []; dset('generated', generated); m.hidden = true; if (exById(curId)==null) curId = defaultEx(); openEx(curId); renderHome(); }}));
   const rp = dzrow('Reset progress', `Erase solved marks, drafts and warm-up schedules for ${dsShort()}.`, null);
   const rpBtn = el('button',{class:'btn danger',id:'dzProgress',text:'Reset progress…',onclick:()=>{
     rpBtn.hidden = true;
