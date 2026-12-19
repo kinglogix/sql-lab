@@ -79,7 +79,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A **database** is a set of **tables**, a bit like the sheets in a spreadsheet. Each table holds one kind of thing: products, customers, orders. The tables in this app belong to Northwind, a pretend food-trading company.\n\nA table is a grid. Each **row** is one thing, such as one shipping company. Each **column** is one kind of fact about every row, such as a phone number. A **cell** is where one row and one column meet: a single value."
+          "md": "A **database** is a collection of **tables**. Each table holds one kind of thing: products, customers, orders. The tables in this app belong to Northwind, a pretend food-trading company.\n\nA table is a grid. Each **row** is one thing, such as one shipping company. Each **column** is one kind of fact about every row, such as a phone number. A **cell** is where one row and one column meet: a single value."
         },
         {
           "type": "visual",
@@ -195,7 +195,7 @@
         },
         {
           "type": "text",
-          "md": "Read it as three small pieces. `SELECT` means \"show me\". `*` means \"every column\". `FROM dbo.Shippers` says which table. The `dbo.` part is the table's home, called a **schema**; all of ours live in `dbo`. The `;` marks the end.\n\nThe tables you can ask about here: `Categories`, `Customers`, `Employees`, `Orders`, `Products`, `Shippers`, `Suppliers` and `Order Details`. The last one has a space in its name, so it needs a little extra care, which comes next lesson."
+          "md": "Read it in two parts. `SELECT *` shows every column. `FROM dbo.Shippers` names the table. The prefix `dbo.` tells SQL which group of tables to look in. That group is called a **schema**. The semicolon (`;`) marks the end of the query.\n\nThe tables you can ask about here: `Categories`, `Customers`, `Employees`, `Orders`, `Products`, `Shippers`, `Suppliers` and `Order Details`. The last one has a space in its name, so it needs a little extra care, which comes next lesson."
         },
         {
           "type": "sql-example",
@@ -257,7 +257,7 @@
           "type": "predict",
           "id": "p-key",
           "ask": "choice",
-          "question": "Which column is the key of Shippers, the one that is different on every row?",
+          "question": "Which column is the key that gives each shipping company its own ID?",
           "sql": [
             "SELECT *",
             "FROM dbo.Shippers;"
@@ -301,8 +301,45 @@
         },
         {
           "type": "fill",
+          "id": "f-from",
+          "prompt": "Change the query to show the whole Categories table. Fill in just the table name in the blank.",
+          "coach": "The star (`*`) means every column. To read a different table, change the name after `dbo.`.",
+          "example": "To see the shipping companies, use `SELECT * FROM dbo.Shippers;`.",
+          "scaffold": [
+            "SELECT *",
+            "FROM dbo.[[from]];"
+          ],
+          "blanks": [
+            {
+              "name": "from",
+              "answer": "Categories",
+              "placeholder": "?",
+              "size": "word",
+              "hint": "Keep FROM dbo. and use the table name from the question."
+            }
+          ],
+          "solution": [
+            "SELECT *",
+            "FROM dbo.Categories;"
+          ],
+          "mustInclude": [
+            "FROM\\s+dbo\\.Categories"
+          ],
+          "expected": {
+            "rowCount": 8
+          },
+          "explain": "The FROM line tells SQL which table to read.",
+          "concepts": [
+            "select"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "fill",
           "id": "f-star",
           "prompt": "Show every column of the Suppliers table. Fill in the one character that means \"every column\".",
+          "coach": "The part after `SELECT` says which columns to show.",
+          "example": "To see every column of Products, use `SELECT * FROM dbo.Products;`.",
           "scaffold": [
             "SELECT [[star]]",
             "FROM dbo.Suppliers;"
@@ -333,43 +370,9 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
-          "id": "f-from",
-          "prompt": "Now fill in the whole FROM line: the Categories table, with its dbo schema.",
-          "scaffold": [
-            "SELECT *",
-            "[[from]];"
-          ],
-          "blanks": [
-            {
-              "name": "from",
-              "answer": "FROM dbo.Categories",
-              "placeholder": "FROM ...",
-              "size": "phrase",
-              "hint": "Start with the word that introduces the table, then dbo., then the table name."
-            }
-          ],
-          "solution": [
-            "SELECT *",
-            "FROM dbo.Categories;"
-          ],
-          "mustInclude": [
-            "FROM\\s+dbo\\.Categories"
-          ],
-          "expected": {
-            "rowCount": 8
-          },
-          "explain": "The FROM line tells SQL which table to read.",
-          "concepts": [
-            "select"
-          ],
-          "difficulty": 1
-        },
-        {
           "type": "write",
           "id": "w-customers",
-          "prompt": "Blank editor now. Show every column and every row of the Customers table (`dbo.Customers`).",
-          "hint": "Same shape as the Shippers query. Only the table name changes.",
+          "prompt": "Show every column and every row of the Customers table (`dbo.Customers`).",
           "solution": [
             "SELECT *",
             "FROM dbo.Customers;"

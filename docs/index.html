@@ -2018,6 +2018,12 @@ pre.scaffold.reflow{line-height:1.6!important}
 .lcm+.keybar,.lcm~.keybar{margin:0}
 .edbar .fmtbtn{padding:5px 12px;font-size:13px}
 
+/* Optional teaching within Try it. Keep worked examples compact until requested. */
+.task-coach,.task-example{margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.tcard .task-coach p,.tcard .task-example p{margin:0}
+.task-example summary{min-height:28px;line-height:28px;color:var(--fg)}
+.task-example .lmd{margin-top:6px}
+
 /* ===== Quick cards ===== */
 #cardsv{grid-column:1/-1;grid-row:2;overflow:auto;overflow-x:hidden;min-width:0;padding:0 max(0px,env(safe-area-inset-right,0px)) 0 max(0px,env(safe-area-inset-left,0px))}
 .app:not(.v-cards) #cardsv{display:none}
@@ -10278,6 +10284,17 @@ function renderStep(R){
     const pips = el('span',{class:'pips tpips',role:'group','aria-label':'Tasks'}); tasks.forEach((tk, i) => pips.append(el('button',{class:'tpip' + (r.tries[tk.id] ? ' d' : '') + (i === c.ti ? ' c' : ''),'aria-label':`Task ${i + 1}${r.tries[tk.id] ? ', tried' : ''}`,'aria-current': i === c.ti ? 'step' : null,onclick:() => { if (i !== c.ti) { c.ti = i; renderReader(); } }}, el('i'))));
     card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Try it · ' + kinds[b.type]}), el('span',{class:'tlab',text:'Task'}), pips, el('span',{class:'tof',text:`${c.ti + 1} of ${tasks.length}`})));
     const T = renderTask(b, {keepDraft:true, onResult:(ok, first) => { recordTry(lid, b, ok, first); renderStepper(); renderOutline(); renderFoot(); }});
+    if (b.coach) {
+      const reminder = el('div', {class:'lmd task-coach'});
+      reminder.innerHTML = lmd(b.coach);
+      card.append(reminder);
+    }
+    if (b.example) {
+      const example = el('div', {class:'lmd'});
+      example.innerHTML = lmd(b.example);
+      card.append(el('details', {class:'whint task-example'},
+        el('summary', {text:'Show example'}), example));
+    }
     c.task = T; card.append(T.el);
     if (r.tries[b.id]) card.append(el('p',{class:'tprev',text: r.tries[b.id].ok ? 'You got this one before. Try it again if you like.' : 'You tried this one before. Have another go.'}));
     R.append(card);

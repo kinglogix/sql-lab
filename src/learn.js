@@ -649,6 +649,17 @@ function renderStep(R){
     const pips = el('span',{class:'pips tpips',role:'group','aria-label':'Tasks'}); tasks.forEach((tk, i) => pips.append(el('button',{class:'tpip' + (r.tries[tk.id] ? ' d' : '') + (i === c.ti ? ' c' : ''),'aria-label':`Task ${i + 1}${r.tries[tk.id] ? ', tried' : ''}`,'aria-current': i === c.ti ? 'step' : null,onclick:() => { if (i !== c.ti) { c.ti = i; renderReader(); } }}, el('i'))));
     card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Try it · ' + kinds[b.type]}), el('span',{class:'tlab',text:'Task'}), pips, el('span',{class:'tof',text:`${c.ti + 1} of ${tasks.length}`})));
     const T = renderTask(b, {keepDraft:true, onResult:(ok, first) => { recordTry(lid, b, ok, first); renderStepper(); renderOutline(); renderFoot(); }});
+    if (b.coach) {
+      const reminder = el('div', {class:'lmd task-coach'});
+      reminder.innerHTML = lmd(b.coach);
+      card.append(reminder);
+    }
+    if (b.example) {
+      const example = el('div', {class:'lmd'});
+      example.innerHTML = lmd(b.example);
+      card.append(el('details', {class:'whint task-example'},
+        el('summary', {text:'Show example'}), example));
+    }
     c.task = T; card.append(T.el);
     if (r.tries[b.id]) card.append(el('p',{class:'tprev',text: r.tries[b.id].ok ? 'You got this one before. Try it again if you like.' : 'You tried this one before. Have another go.'}));
     R.append(card);

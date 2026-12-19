@@ -347,6 +347,8 @@
           "type": "fill",
           "id": "f-from",
           "prompt": "Show each customer's company name and country. Fill in the keyword that points at the table.",
+          "coach": "The keyword on the second line tells SQL where to find the columns.",
+          "example": "To read the product names, use `SELECT ProductName FROM dbo.Products;`.",
           "scaffold": [
             "SELECT CompanyName,",
             "       Country",
@@ -382,6 +384,8 @@
           "type": "fill",
           "id": "f-cols",
           "prompt": "Show each supplier's company name and country. Fill in the column list: the column names, separated by commas, as in the data below.",
+          "coach": "List just the requested columns in the order you want to see them. Put a comma between them.",
+          "example": "To show the ID and name of each product, use `SELECT ProductID, ProductName FROM dbo.Products;`.",
           "table": {"caption": "dbo.Suppliers (first 3 rows)", "columns": ["SupplierID", "CompanyName", "City", "Country"], "rows": [[1, "Exotic Liquids", "London", "UK"], [2, "New Orleans Cajun Delights", "New Orleans", "USA"], [3, "Grandma Kelly's Homestead", "Ann Arbor", "USA"]]},
           "scaffold": [
             "SELECT [[cols]]",
@@ -419,8 +423,7 @@
         {
           "type": "write",
           "id": "w-details",
-          "prompt": "Blank editor now. From the Order Details table, return OrderID, ProductID and Quantity, in that order.",
-          "hint": "The table name has a space, so wrap it in square brackets.",
+          "prompt": "From the Order Details table, return OrderID, ProductID and Quantity, in that order.",
           "solution": [
             "SELECT OrderID,",
             "       ProductID,",

@@ -145,3 +145,11 @@ If none match, or they picked "None of these", nothing is shown (also not in the
 - A bridge has no top-level `md`/`title`. Cover as many tools as make sense; one is fine.
 - The older `{"variant":"tableau","title","md"}` still works and means a bridge with only `tools.tableau`.
 - Optional `sql`/`expected`/`dataset` stay at the callout level and apply whichever tool shows.
+
+### Guidance within Try it
+
+A predict, fill, or write task may include a short `coach` reminder and an optional `example`
+in the same Markdown format as lesson text. Use a reminder when a learner first applies a rule.
+Use a worked example with different inputs when they need to reconstruct the pattern. Examples
+start collapsed and can be opened before checking. Leave the final task room for independent
+practice. The guidance appears only in Try it.
