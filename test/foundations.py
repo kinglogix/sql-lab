@@ -85,6 +85,7 @@ async def main():
                 if lid == 'fq-01-what-is-a-table':
                     await pg.click('#lstepper li:nth-child(1)'); await pg.wait_for_timeout(300); await pg.locator('#learnv .visual').first.scroll_into_view_if_needed(); await pg.screenshot(path=str(OUT / 'fq-01_understand_390.png'))
                 if lid == 'sum-01-one-number':
+                    await pg.locator('#learnv .visual').first.scroll_into_view_if_needed()
                     codes = await pg.locator('#learnv .visual .sqv-code').all_inner_texts()
                     check(codes and all('GROUP BY' not in c for c in codes), f'sum-01: no GROUP BY line ({codes})')
                     check(codes and 'WHERE OrderID IN (10250, 10253, 10256, 10261)' in codes[0], 'sum-01: code line matches the four orders shown')
