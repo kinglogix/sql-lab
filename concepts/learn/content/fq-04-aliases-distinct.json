@@ -369,6 +369,8 @@
           "type": "fill",
           "id": "f-distinct",
           "prompt": "List each country that suppliers come from, once. Fill in the keyword.",
+          "coach": "When several rows have the same country, ask SQL to show the value just once.",
+          "example": "To list each employee city once, use `SELECT DISTINCT City FROM dbo.Employees;`.",
           "scaffold": [
             "SELECT [[kw]] Country",
             "FROM dbo.Suppliers",
@@ -415,6 +417,8 @@
           "type": "fill",
           "id": "f-as",
           "prompt": "Same list, but with the header HomeCountry. Fill in the column and its new name.",
+          "coach": "A column has a name in the table and can have a different heading in the result.",
+          "example": "To list employee cities once under the heading WorkCity, use `SELECT DISTINCT City AS WorkCity FROM dbo.Employees;`.",
           "scaffold": [
             "SELECT DISTINCT [[col]]",
             "FROM dbo.Suppliers;"
@@ -450,8 +454,7 @@
         {
           "type": "write",
           "id": "w-countries",
-          "prompt": "Blank editor now. From `dbo.Customers`, list each Country that customers live in, once, with the column named CustomerCountry, sorted A to Z.",
-          "hint": "DISTINCT after SELECT, AS after the column, ORDER BY at the end.",
+          "prompt": "From `dbo.Customers`, list each Country that customers live in, once, with the column named CustomerCountry, sorted A to Z.",
           "solution": [
             "SELECT DISTINCT Country AS CustomerCountry",
             "FROM dbo.Customers",

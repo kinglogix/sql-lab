@@ -159,6 +159,8 @@
       "type": "object", "required": ["type", "id", "sql", "ask", "question", "explain"], "additionalProperties": false,
       "properties": {
         "type": { "const": "predict" },
+        "coach": { "type": "string", "minLength": 1, "description": "Optional short reminder shown before a Try it task." },
+        "example": { "type": "string", "minLength": 1, "description": "Optional worked example with a different answer, available in Try it before Check." },
         "id": { "type": "string" },
         "sql": { "$ref": "#/$defs/sql" },
         "ask": { "enum": ["choice", "rowcount", "value"], "description": "choice: pick one option; rowcount: enter a number; value: enter one cell's value." },
@@ -186,6 +188,8 @@
       "type": "object", "required": ["type", "id", "prompt", "scaffold", "blanks", "solution"], "additionalProperties": false,
       "properties": {
         "type": { "const": "fill" },
+        "coach": { "type": "string", "minLength": 1, "description": "Optional short reminder shown before a Try it task." },
+        "example": { "type": "string", "minLength": 1, "description": "Optional worked example with a different answer, available in Try it before Check." },
         "id": { "type": "string" },
         "prompt": { "$ref": "#/$defs/md" },
         "table": { "type": "object", "required": ["columns", "rows"], "additionalProperties": false, "description": "Optional small data table shown under the SQL, for predictions that depend on rows the learner cannot otherwise see. At most 6 rows, only the columns needed; include the rows the query skips.",
@@ -217,6 +221,8 @@
       "type": "object", "required": ["type", "id", "prompt", "solution"], "additionalProperties": false,
       "properties": {
         "type": { "const": "write" },
+        "coach": { "type": "string", "minLength": 1, "description": "Optional short reminder shown before a Try it task." },
+        "example": { "type": "string", "minLength": 1, "description": "Optional worked example with a different answer, available in Try it before Check." },
         "id": { "type": "string" },
         "prompt": { "$ref": "#/$defs/md" },
         "table": { "type": "object", "required": ["columns", "rows"], "additionalProperties": false, "description": "Optional small data table shown under the SQL, for predictions that depend on rows the learner cannot otherwise see. At most 6 rows, only the columns needed; include the rows the query skips.",

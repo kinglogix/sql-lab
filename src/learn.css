@@ -631,3 +631,9 @@ pre.scaffold.reflow{line-height:1.6!important}
 /* lesson editors: key bar docked under the focused editor, Format in the strip */
 .lcm+.keybar,.lcm~.keybar{margin:0}
 .edbar .fmtbtn{padding:5px 12px;font-size:13px}
+
+/* Optional teaching within Try it. Keep worked examples compact until requested. */
+.task-coach,.task-example{margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.tcard .task-coach p,.tcard .task-example p{margin:0}
+.task-example summary{min-height:28px;line-height:28px;color:var(--fg)}
+.task-example .lmd{margin-top:6px}

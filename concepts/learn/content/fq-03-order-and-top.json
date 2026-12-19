@@ -430,7 +430,7 @@
           "type": "predict",
           "id": "p-dir",
           "ask": "choice",
-          "question": "No DESC this time. Is the price in the first row the cheapest or the dearest?",
+          "question": "No DESC this time. Is the price in the first row the lowest or the highest?",
           "sql": [
             "SELECT TOP 1 ProductName,",
             "       UnitPrice",
@@ -451,12 +451,12 @@
           },
           "choices": [
             {
-              "text": "The cheapest: 2.5",
+              "text": "Lowest price (2.5)",
               "value": 2.5,
               "correct": true
             },
             {
-              "text": "The dearest: 263.5",
+              "text": "Highest price (263.5)",
               "value": 263.5,
               "correct": false,
               "why": "That needs DESC. Without it, ORDER BY goes low to high."
@@ -501,6 +501,8 @@
           "type": "fill",
           "id": "f-dir",
           "prompt": "List products from the most expensive to the cheapest. Fill in the word that flips the sort.",
+          "coach": "Find the column to sort by, then check which end of the list should come first.",
+          "example": "To show the newest employees first, use `SELECT HireDate FROM dbo.Employees ORDER BY HireDate DESC;`.",
           "scaffold": [
             "SELECT ProductName,",
             "       UnitPrice",
@@ -551,7 +553,9 @@
         {
           "type": "fill",
           "id": "f-top",
-          "prompt": "Keep just the 3 best-stocked products. Fill in the part that goes right after SELECT.",
+          "prompt": "Show only the 3 products with the most units in stock. Fill in the part that goes right after SELECT.",
+          "coach": "The sort decides which rows come first. A limit right after `SELECT` decides how many to keep.",
+          "example": "To see the first two employees hired, use `SELECT TOP 2 LastName FROM dbo.Employees ORDER BY HireDate;`.",
           "scaffold": [
             "SELECT [[top]] ProductName,",
             "       UnitsInStock",
@@ -603,8 +607,7 @@
         {
           "type": "write",
           "id": "w-hired",
-          "prompt": "Blank editor now. From `dbo.Employees`, show LastName and HireDate for the 3 employees hired most recently, newest first.",
-          "hint": "Sort so the latest date is first, then keep 3 rows.",
+          "prompt": "From `dbo.Employees`, show LastName and HireDate for the 3 employees hired most recently, newest first.",
           "solution": [
             "SELECT TOP 3 LastName,",
             "       HireDate",
