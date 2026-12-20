@@ -969,25 +969,24 @@ function renderDataStart(){
     const list = samples.slice(0,count);
     const selected = list.find(row=>row[0] === state.receipt);
     return {
-      ready:count === 2 && state.dates === true,
-      message:selected ? 'This row came from the confirmation shown below. Each cell holds one recorded value.' :
-        state.dates ? 'July 5 came before July 8. Dates have a time order. An order number is a label, even though it looks like a number.' :
-        count ? 'Each row is one order. Each column holds the same kind of fact for both orders.' : '',
+      ready:count === 2,
+      message:count === 2 ? 'Both orders are in the table. Read down Order date. July 5 comes before July 8, so order 10249 came first.' :
+        count ? 'The first order fills one row. Add order 10251 to see the dates line up in one column.' : '',
       content:[
-        el('p',{text:'A table lines up similar records so you can compare them. Each row goes across for one order. Read down a column to compare one fact, like the date. Add both confirmations.'}),
+        el('p',{text:count === 2 ? '2 of 2 orders added. Each row describes one order. Each column shows the same kind of fact about both orders.' :
+          count ? '1 of 2 orders added. Add the second confirmation to finish your list.' :
+          'Let’s turn two confirmations into a table. Add each order to the delivery list, one at a time. Each gets its own row.'}),
         count < 2 ? receipt(samples[count]) : null,
-        choices(count < 2 ? button('record-order','Record order ' + samples[count][0],ev=>update(ev,{recorded:count + 1})) : null,
-          count > 0 ? button('undo-record','Undo last record',ev=>update(ev,{recorded:count - 1,receipt:null,dates:false}),{class:'btn ghost'}) : null),
+        count < 2 ? button('record-order','Add order ' + samples[count][0] + ' to list',ev=>update(ev,{recorded:count + 1,receipt:null}),{class:'btn primary'}) : null,
         count ? dataChapterTable('Delivery list', [
-          'Order number',
-          count === 2 ? button('compare-dates','Compare dates',ev=>update(ev,{dates:true,receipt:null}),pressed(state.dates === true)) : 'Order date',
-          'Carrier'
+          'Order number','Order date','Carrier'
         ],list.map(([id,date,shipper])=>[
-          button('show-receipt',String(id),ev=>update(ev,{receipt:id}),{
+          button('show-receipt',String(id),ev=>update(ev,{receipt:state.receipt === id ? null : id}),{
             ...pressed(state.receipt === id),'aria-label':'Show receipt for order ' + id
           }),date,DATA_SHIPPERS[shipper - 1][1]
         ])) : null,
-        selected ? receipt(selected) : null
+        selected ? receipt(selected) : null,
+        count ? button('undo-record','Undo last order',ev=>update(ev,{recorded:count - 1,receipt:null}),{class:'btn ghost'}) : null
       ]
     };
   }
@@ -1009,7 +1008,10 @@ function renderDataStart(){
       ready:stage === 3,
       message:stageFeedback[stage],
       content:[
-        el('p',{text:'We copied the same phone number onto two orders. Speedy Express just changed its number. Try updating one copy and watch the other.'}),
+        el('p',{text:stage === 3 ? 'Both orders now use one shared phone number.' :
+          shared ? 'Update the carrier phone once. Watch both orders below.' :
+          disagreement ? 'The numbers disagree. Choose “Keep one carrier contact” to give both orders a single source.' :
+          'We copied the same phone number onto two orders. Speedy Express just changed its number. Try updating one copy and watch the other.'}),
         shared ? dataChapterTable('Carrier contact', ['Company name','Current phone'],[[DATA_SHIPPERS[0][1],stage === 3 ? DATA_NEW_PHONE : old]]) : null,
         dataChapterTable(shared ? 'Orders looking up the carrier contact' : 'Phone copied onto both orders', ['Order','Order date','Carrier phone'],
           samples.map(([id,date],i)=>[id,date,(stage === 3 || (disagreement && i === 0)) ? DATA_NEW_PHONE : old])),
@@ -1029,13 +1031,13 @@ function renderDataStart(){
     const order = orders.find(row=>row[0] === state.follow);
     const shipper = order && DATA_SHIPPERS[order[2] - 1];
     let message = shipper ? 'Order ' + order[0] + ' leads to ' + shipper[1] + '. ' : '';
-    if (state.change === 'Orders') message += 'Changing Orders would change the delivery record. Shippers would still show the old phone number.';
+    if (state.change === 'Orders') message += 'Changing Orders would change the delivery record. Shippers would still show the old phone number. Try the table that stores the phone.';
     else if (state.change === 'Shippers') message += 'Change the number once in Shippers. Every order linking to that carrier can look it up.';
     return {
       ready:state.transfer === true && state.change === 'Shippers',
       message,
       content:[
-        el('p',{text:state.follow ? 'An extra order arrived. Follow its carrier ID too.' : 'A carrier ID is a label shared by two tables. For example, 1 in Orders points to 1 in Shippers. Tap an ID to follow the link.'}),
+        el('p',{text:state.transfer ? 'Use the linked tables to answer the question below.' : state.follow ? 'Order 10248 just arrived. Tap its carrier ID (3) in Orders to find the shipping company.' : 'A carrier ID is a label shared by two tables. For example, 1 in Orders points to 1 in Shippers. Tap an ID to follow the link.'}),
         dataChapterTable('Orders',['Order',field('Carrier ID','ShipVia')],orders.map(([id,,carrier])=>[
           id,button('follow-' + id,String(carrier),ev=>update(ev,{follow:id,transfer:state.transfer || id === 10248}),{
             'aria-label':'Follow carrier ID ' + carrier + ' for order ' + id,...pressed(state.follow === id)
@@ -1052,7 +1054,8 @@ function renderDataStart(){
   function chooseSource(){
     return {
       ready:state.source === 'Shippers' && state.row === 'company',
-      message:state.source === 'Orders' ? 'One row here means one delivery. Carrier ID 1 appears twice.' :
+      message:state.source === 'Shippers' && state.row !== 'company' ? 'Shippers lists each carrier once. Choose what each line should represent above the table.' :
+        state.source === 'Orders' ? 'One row here means one delivery. Carrier ID 1 appears twice.' :
         state.source === 'Shippers' ? 'One row here means one carrier. The company name and phone are recorded together.' :
           state.row === 'delivery' ? 'A carrier can handle more than one delivery. Look at both tables to see where each carrier appears once.' :
             state.row === 'company' ? 'A phone list needs one row per company. Look for a table with that structure.' : '',
@@ -1072,16 +1075,16 @@ function renderDataStart(){
     const columns = [1,2].filter(i=>i === 1 ? state.company : state.phone);
     return {
       ready:columns.length === 2 && state.fresh === true,
-      message:state.fresh ? 'Save the request and run it again on Monday. It reads the data that is there then. A database language lets us write that request down.' :
-        state.inspect ? 'The source still has all three columns. Changing the request changes only the result.' :
-          columns.length ? 'A query is a request for information. The result below is the answer to your current request.' : '',
+      message:columns.length === 1 ? 'Select ' + (state.company ? 'Phone' : 'Company name') + ' too, so each contact has a name and number.' :
+        !columns.length ? '' : state.fresh ? 'Save the request and run it again on Monday. It reads the data that is there then. A database language lets us write that request down.' :
+        'Your list is ready. Choose “Run the same request again” to see how to keep it up to date.',
       content:[
         el('p',{text:'Your source is Shippers. Pick the two columns your colleague wants on the phone list.'}),
         choices(button('column-company','Company name',ev=>update(ev,{company:!state.company}),pressed(!!state.company)),
           button('column-phone','Phone',ev=>update(ev,{phone:!state.phone}),pressed(!!state.phone))),
         columns.length ? dataChapterTable('Your result',columns.map(i=>labels[i]),DATA_SHIPPERS.map(row=>columns.map(i=>row[i]))) : null,
-        columns.length ? el('p',{text:'Try removing Phone, then inspect the source and add Phone back.'}) : null,
-        state.company || state.phone || state.inspect ? button('inspect-source',state.inspect ? 'Hide source table' : 'Inspect source table',
+        state.inspect ? el('p',{text:'Changing your result leaves all three source columns intact.'}) : null,
+        state.company || state.phone || state.inspect ? button('inspect-source',state.inspect ? 'Hide source table' : 'Optional: inspect source table',
           ev=>update(ev,{inspect:!state.inspect}),{'aria-expanded':String(!!state.inspect)}) : null,
         state.inspect ? dataChapterTable('Source: Shippers',labels,DATA_SHIPPERS) : null,
         columns.length === 2 ? el('div',{class:'data-repeat'},el('p',{text:'What if you needed a fresh list every Monday?'}),
@@ -1119,7 +1122,7 @@ function renderDataStart(){
       title.focus({preventScroll:true});
     } else {
       const target = Array.from(body.querySelectorAll('[data-chapter-action]')).filter(b=>b.dataset.chapterAction === action)[index];
-      const focus = target || body.querySelector('[data-chapter-action=keep-one-contact], [data-chapter-action=edit-shared-phone]') ||
+      const focus = target || body.querySelector('[data-chapter-action=record-order]') || body.querySelector('[data-chapter-action=keep-one-contact], [data-chapter-action=edit-shared-phone]') ||
         (scene.ready ? next : body.querySelector('[data-chapter-action=show-receipt], [data-chapter-action=undo-record]')) || title;
       focus.focus({preventScroll:!!target});
     }
