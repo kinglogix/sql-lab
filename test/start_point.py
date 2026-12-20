@@ -1,4 +1,4 @@
-"""Where are you starting?: first-run level choice, the placement check (cards), tested-out marks, Settings, owner build.
+"""How familiar are you with SQL?: first-run level choice, the placement check (cards), tested-out marks, Settings, owner build.
 Run:  cd /home/claude/sqlapp && test/serve.sh && python3 test/start_point.py
 Screenshots go to /tmp/startpt/."""
 import asyncio, sys, json, pathlib, subprocess, time
@@ -35,7 +35,7 @@ async def newpage(b, w=390, h=844, night=False, rm=False, js='', url=APP, hash_=
     await pg.goto(url + hash_); await pg.wait_for_timeout(900)
     return pg, errs, ctx
 
-NAMED = "localStorage.setItem('nwlab.userName', JSON.stringify('Sam')); localStorage.setItem('nwlab.askedName', 'true'); localStorage.setItem('nwlab.tools', '[]'); localStorage.setItem('nwlab.worldAsked', 'true');"   # tools answered: the picker has its own test (bridge_tips.py)
+NAMED = "localStorage.setItem('nwlab.userName', JSON.stringify('Sam')); localStorage.setItem('nwlab.askedName', 'true'); localStorage.setItem('nwlab.tools', '[]'); localStorage.setItem('nwlab.worldAsked', 'true');"
 async def ls(pg, k): return await pg.evaluate("k => { const v = localStorage.getItem('nwlab.' + k); return v === null ? null : JSON.parse(v); }", k)
 async def txt(pg, sel): return ((await pg.text_content(sel)) or '').strip()
 async def nohscroll(pg): return await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
@@ -73,9 +73,11 @@ async def main():
         try:
             # Fresh first use, with no preselected World or starting point.
             pg, errs, ctx = await newpage(b, w=360, h=640)
-            await pg.tap('#tryQuery')
+            check(await pg.locator('#tryQuery, .data-start').count() == 0, 'no extra welcome routes')
+            check(await pg.locator('#nameAsk button').all_text_contents() == ['Continue'], 'one welcome action')
+            await pg.goto(APP + '#practice')
             await pg.wait_for_selector('#app.v-practice')
-            check(await txt(pg, '#qid') == 'FQ1.1', 'Try a query opens a one-table task')
+            check(await txt(pg, '#qid') == 'FQ1.1', 'Direct Practice opens a one-table task')
             check(await ls(pg, 'level') is None, 'trying the editor does not choose a level')
             await pg.click('.firstColumns summary')
             check(await pg.locator('.firstColumns .rcol:visible').count() == 8, 'all eight return columns are available')
@@ -83,9 +85,10 @@ async def main():
 
             for level, finish in [('some', '#plContinue'), ('regular', '#plReview')]:
                 pg, errs, ctx = await newpage(b, w=320, h=400)
-                await pg.focus('#tryQuery')
-                for target in ['#nameAsk input', '#nameAsk .btn:not(.ghost)', '#nameAsk .ghost']:
-                    await pg.keyboard.press('Tab')
+                await pg.focus('#nameAsk input')
+                for target in ['#nameAsk input', '#nameAsk button']:
+                    if target.endswith('button'):
+                        await pg.keyboard.press('Tab')
                     visible = await pg.locator(target).evaluate("""e => {
                         const r = e.getBoundingClientRect();
                         return e === document.activeElement && r.top >= document.querySelector('header').getBoundingClientRect().bottom
@@ -93,20 +96,20 @@ async def main():
                     }""")
                     check(visible, f'{target} focused above navigation')
                 await pg.keyboard.press('Enter')
-                await pg.wait_for_selector('#toolsTitle:focus')
-                await pg.click('#toolsSkip')
                 await pg.wait_for_selector('#levelTitle:focus')
                 await pg.click('#lv-' + level)
                 await pg.wait_for_selector('.ckcard')
                 await run_check(pg, [True, False, False])
                 await pg.reload()
                 await pg.click(finish)
+                await pg.wait_for_selector('#upTitle')
+                check(not await pg.is_visible('#homeWorld'), f'{level} returns Home after {finish}')
+                await pg.click('#bnav [data-b=practice]')
                 await pg.wait_for_selector('#worldTitle:focus')
-                check(await ls(pg, 'worldAsked') is False, f'{level} still offers World after {finish}')
                 await pg.click('#worldSkip')
-                await pg.wait_for_selector('#upTitle')
+                await pg.wait_for_selector('#app.v-practice')
                 await pg.reload()
-                await pg.wait_for_selector('#upTitle')
+                await pg.wait_for_selector('#app.v-practice')
                 check(await ls(pg, 'worldAsked') is True and not errs, 'World decision survives reopening')
                 await ctx.close()
 
@@ -114,8 +117,8 @@ async def main():
             for night in (False, True):
                 pg, errs, ctx = await newpage(b, night=night)
                 check(await pg.locator('#levelHi').count() == 1 and await pg.is_visible('#nameAsk'), f'first run ({"night" if night else "day"}): Sky asks the name first')
-                await pg.fill('#nameAsk input', 'Sam'); await pg.click('#nameAsk .btn:not(.ghost)'); await pg.wait_for_selector('#toolsTitle'); await pg.click('#toolsSkip'); await pg.wait_for_selector('#homeLevel #levelTitle')
-                check(await txt(pg, '#levelTitle') == 'Where are you starting?', 'choice screen: title')
+                await pg.fill('#nameAsk input', 'Sam'); await pg.press('#nameAsk input', 'Enter'); await pg.wait_for_selector('#homeLevel #levelTitle')
+                check(await txt(pg, '#levelTitle') == 'How familiar are you with SQL?', 'choice screen: title')
                 check(await pg.locator('#homeLevel .hlv').count() == 3 and await pg.is_visible('#lvSkip'), 'choice screen: three big choices and a small skip')
                 texts = [await txt(pg, f'#lv-{v} b') for v in ('new', 'some', 'regular')]
                 check(texts == ['New to SQL', "I've used SQL before", 'I write SQL regularly'], f'choice screen: the three choices ({texts})')
@@ -135,18 +138,31 @@ async def main():
             pg, errs, ctx = await newpage(b, js=NAMED, rm=True); await pg.wait_for_selector('#homeLevel')
             check(await pg.is_visible('#lv-new'), 'choice screen: fine with reduced motion'); await ctx.close()
 
-            # ===== 2. New to SQL: Home first-open as today =====
-            pg, errs, ctx = await newpage(b, js=NAMED); await pg.click('#lv-new'); await pg.wait_for_selector('#homeFirst')
-            check(await ls(pg, 'level') == 'new', 'new: level stored')
-            check(await txt(pg, '#upTitle') == UP('first-query'), f'new: first-query lesson 1 first ({await txt(pg, "#upTitle")})')
-            check(await pg.locator('#homeLevel').count() == 0, 'new: the choice screen is gone'); await pg.reload(); await pg.wait_for_selector('#homeFirst')
-            check(await pg.locator('#homeLevel').count() == 0, 'new: stays on first-open after reload'); await ctx.close()
+            # New and undecided learners both see the introduction and resume their place.
+            for choice, level in [('#lv-new', 'new'), ('#lvSkip', 'skip')]:
+                pg, errs, ctx = await newpage(b, js=NAMED)
+                await pg.click(choice)
+                intro = pg.locator('.data-start[data-scene="why"]')
+                await intro.get_by_role('heading', name='Why learn SQL?', exact=True).wait_for()
+                check(await ls(pg, 'level') == level, f'{level}: level stored')
+                await intro.locator('[data-chapter-action="continue"]').click()
+                northwind = pg.locator('.data-start[data-scene="northwind"]')
+                await northwind.get_by_role('heading', name='Meet Northwind', exact=True).wait_for()
+                check(await ls(pg, 'placement') is None, f'{level}: no placement marks')
+                await pg.reload()
+                await northwind.wait_for()
+                check(not await pg.is_visible('#homeLevel') and not errs, f'{level}: reload resumes Meet Northwind')
+                await northwind.locator('[data-chapter-action="continue"]').click()
+                check('10249' in await txt(pg, '.data-start[data-scene="1"]'), f'{level}: reaches the delivery request')
+                await ctx.close()
 
-            # ===== 3. skip =====
-            pg, errs, ctx = await newpage(b, js=NAMED); await pg.click('#lvSkip'); await pg.wait_for_selector('#homeFirst')
-            check(await ls(pg, 'level') == 'skip', 'skip: level stored as skip'); check(await pg.locator('#placement').count() == 0 and await ls(pg, 'placement') is None, 'skip: no check, nothing marked'); await ctx.close()
-            # the name can be skipped too: straight to the choice
-            pg, errs, ctx = await newpage(b); await pg.click('#nameAsk .btn.ghost'); await pg.wait_for_selector('#toolsTitle'); await pg.click('#toolsContinue'); await pg.wait_for_selector('#homeLevel #levelTitle'); await ctx.close()
+            pg, errs, ctx = await newpage(b)
+            await pg.press('#nameAsk input', 'Enter')
+            await pg.wait_for_selector('#levelTitle')
+            await pg.reload()
+            await pg.wait_for_selector('#levelTitle')
+            check(not await ls(pg, 'userName'), 'blank Enter continues without assigning a name')
+            await ctx.close()
 
             # ===== 4. used before: placement; right right wrong wrong stops after four =====
             pg, errs, ctx = await begin(b, 'some')

@@ -442,6 +442,10 @@ li.CodeMirror-hint-active {
 .whatdiff .wdh b{font:600 14px var(--sans);color:var(--pinktext)}
 .gridwrap.mini{overflow-x:auto;overflow-y:visible;max-width:100%;max-height:none!important;height:auto!important;margin:4px 0 6px} table.grid.mini td,table.grid.mini th{font-size:12.5px;padding:4px 8px}
 /* first-run name ask on Home */
+#homeLevel form.hname{display:grid;width:min(100%,310px);gap:10px}
+#homeLevel form.hname input{width:100%;min-height:46px;font-size:16px}
+#homeLevel form.hname button{min-height:46px}
+#homeLevel small{color:var(--muted)}
 .hname{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 14px;font:15px/1.3 var(--sans);color:var(--muted)}
 .hname input,.setname input{font:15px var(--sans);padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);min-width:0;width:min(220px,100%)}
 .setname small{display:block;color:var(--muted);font-size:12.5px}
@@ -2015,17 +2019,41 @@ pre.scaffold.reflow{line-height:1.6!important}
 .task-example summary{min-height:28px;line-height:28px;color:var(--fg)}
 .task-example .lmd{margin-top:6px}
 
-/* The introductory data activities use the Path scroll area. */
-.data-start{max-width:640px;margin:0 auto;padding:20px;line-height:1.5}
-.data-start h1{margin:.15em 0}
-.data-start .btn,.data-start select,.data-start label{min-height:44px}
-.data-start fieldset{border:1px solid var(--line);border-radius:8px;margin:10px 0}
-.data-start label{display:flex;align-items:center;gap:8px}
-.data-start button[aria-pressed=true]{outline:2px solid var(--focus)}
-.data-grid{overflow-x:auto;margin:12px 0}
+/* The opening chapter uses the Path scroll area. */
+.data-start{max-width:690px;margin:0 auto;padding:clamp(14px,4vw,24px);line-height:1.5}
+.data-start h1{margin:.1em 0 .45em}
+.data-start .btn,.data-start .data-path{min-height:44px}
+.data-start button[aria-pressed=true]{outline:2px solid var(--focus);outline-offset:-2px;background:var(--panel2)}
+.data-start fieldset{min-inline-size:0;border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 12px}
+.data-start legend{font-weight:600}
+.data-top,.data-choices{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.data-start > .data-choices{margin-block-start:16px}
+.data-top{justify-content:space-between}
+.data-top .kick{margin:0}
+.data-path{display:inline-flex;align-items:center;padding:0 8px;color:var(--fg)}
+.data-receipts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.data-receipt{min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:0 0 8px}
+.data-receipt h2{font-size:1.05em;margin:0 0 4px}
+.data-start .data-receipt p{margin:0}
+.data-receipt[data-match=true]{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.data-match-label{color:var(--ok);font-weight:600}
+.data-start .data-feedback{padding:10px 12px;border-inline-start:3px solid var(--focus);background:var(--panel);border-radius:0 8px 8px 0}
+.data-start .data-feedback:empty{margin:0;padding:0;border:0}
+.data-grid{margin:12px 0}
 .data-grid table{border-collapse:collapse;width:100%}
 .data-grid caption{text-align:left;font-weight:600;padding-bottom:4px}
-.data-grid th,.data-grid td{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+.data-grid th,.data-grid td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:middle}
+.data-grid th{color:var(--muted)}
+.data-grid th:has(.btn){padding:3px}
+.data-grid .btn{padding:5px 8px}
+.data-grid tr[data-match=true]{background:var(--panel2)}
+.data-field{display:block;font-weight:400}
+.data-repeat{margin-top:12px}
+@media(max-width:400px){
+  .data-start .data-grid :is(th,td){padding-inline:4px}
+  .data-start .data-grid .btn{padding-inline:5px}
+  .data-start .data-receipt{padding-inline:8px}
+}
 
 /* ===== Quick cards ===== */
 #cardsv{grid-column:1/-1;grid-row:2;overflow:auto;overflow-x:hidden;min-width:0;padding:0 max(0px,env(safe-area-inset-right,0px)) 0 max(0px,env(safe-area-inset-left,0px))}
@@ -8014,7 +8042,7 @@ function previewStartup(){
 // Use an allowlist so preferences, archived worlds and unrelated site data survive.
 function restartLearning(){
   const keys = ['userName','askedName','tools','level','homeStarted','world','worldAsked','dataset',
-    'learn','learnTopics','learnStops','learnCards','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart'];
+    'learn','learnTopics','learnStops','learnCards','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter'];
   for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
     for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])
       keys.push(dsKey(key,id));
@@ -8665,8 +8693,8 @@ function quickBoot(p){
   return quickRoute === quickPending.session.qs.t0;
 }
 function placeNow(){
-  // The optional data activities have their own checkpoint.
-  if (view === 'path' && location.hash === '#' + DATA_START) return null;
+  // The opening chapter saves each choice in its own checkpoint.
+  if (view === 'path' && location.hash === '#' + DATA_START) return {k:'opening',t:Date.now()};
   if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
   if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, t:Date.now()};
   if (view === 'home' || view === 'path' || (view === 'practice' && wu && wu.qs)) return {k:'home', t:Date.now()};
@@ -8695,6 +8723,11 @@ function resumeBoot(p){
   const h = location.hash, standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   if (!(h === '' || h === '#' || (h === '#home' && standalone))) return false;
   if (!p || Date.now() - (p.t || 0) > RESUME_MS || Date.now() < (p.t || 0)) return false;
+  if (p.k === 'opening' && !dataChapterState().done) {
+    history.replaceState(null, '', '#' + DATA_START);
+    routeFromHash();
+    return true;
+  }
   if (p.k === 'q') {
     if (p.ds !== dsId) return false; const e = exById(p.id); if (!e) return false;
     const d = drafts[e.id]; if (d == null || !d.trim() || d.trim() === starter(e).trim() || progress[e.id] === 'done') return false;
@@ -8817,47 +8850,55 @@ function renderHomeLevel(wrap){
   const box = el('div',{class:'hfirst hlevelbox',id:'homeLevel'}), spot = el('div',{class:'spot'});
   box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
   if (!userName() && !store.get('askedName', false)) {
+    const name = el('input',{id:'welcomeName',type:'text',maxlength:'30',autocomplete:'given-name',placeholder:'Name or nickname'});
+    const form = el('form',{class:'hname',id:'nameAsk',onsubmit:ev=>{
+      ev.preventDefault();
+      store.set('userName',name.value.trim());
+      store.set('askedName',true);
+      renderHome();
+    }},el('label',{for:'welcomeName',text:'What should I call you?'}),
+      name,el('button',{class:'btn primary',type:'submit',text:'Continue'}));
     box.append(el('h1',{id:'levelHi',text:"Hi, I'm Sky."}),
-      el('p',{class:'hflead',text:'Write and run real SQL, even on your phone. We’ll take it one small step at a time.'}),
-      dataStartLink(true),
-      el('button',{class:'btn ghost',id:'tryQuery',type:'button',text:'Try a query',onclick:() => go('practice')}),
-      el('div',{class:'hsetup',text:'Or set up your lessons'}),
-      homeNameAsk(() => renderHome()));
-  } else if (store.get('tools', null) === null) {
-    let picked = [];
-    const done = v => { store.set('tools', v); renderHome(); };
-    box.append(el('h1',{id:'toolsTitle',text:'Already use any of these?'}), el('p',{class:'hflead',text:'Sky will point out where SQL looks like something you know. Pick the first one you like best, then any others. Totally optional.'}),
-      toolPicker([], false, v => { picked = v; }),
-      el('div',{class:'tactions'}, el('button',{class:'btn primary',id:'toolsContinue',type:'button',text:'Continue',onclick:() => { snd('select'); done(picked); }}),
-        el('button',{class:'hpick',id:'toolsSkip',type:'button',text:'Skip',onclick:() => done([])})));
+      el('p',{class:'hflead',text:'We’ll start with a real question and learn how to find the answer in data.'}),
+      form,el('small',{text:'You can leave your name blank.'}));
   } else {
-    box.append(el('h1',{id:'levelTitle',text:'Where are you starting?'}), el('p',{class:'hflead',text:'Pick the one that sounds most like you. You can change it any time.'}));
+    box.append(el('h1',{id:'levelTitle',text:'How familiar are you with SQL?'}), el('p',{class:'hflead',text:'Pick the one that sounds most like you. You can change it any time.'}));
     const list = el('div',{class:'hlvs',role:'group','aria-label':'Where are you starting?'});
     const chooseLevel = v => {
       snd('select');
       if (DS.length > 1 && store.get('worldAsked', null) === null) store.set('worldAsked', false);
-      if (v === 'new' || v === 'skip') { store.set('level', v); renderHome(); }
+      if (v === 'new' || v === 'skip') { store.set('level', v);
+        if (store.get('dataStart',0) === 3 || store.get('dataChapter',{})?.done) learnGo('learn-' + DATA_LESSON + '-from-data');
+        else openDataStart(); }
       else placementStart(v);
     };
     [['new','New to SQL','Start with the very first lesson'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','The same cards, starting a bit further in']].forEach(([v, t, sub]) =>
       list.append(el('button',{class:'hlv',id:'lv-' + v,type:'button','data-level':v,onclick:() => chooseLevel(v)}, el('b',{text:t}), el('small',{text:sub}))));
-    box.append(list, el('button',{class:'hpick',id:'lvSkip',type:'button',text:"Skip this step",onclick:() => chooseLevel('skip')}));
+    list.append(el('button',{class:'hpick',id:'choosePath',text:'Choose a lesson from the Path',onclick:()=>{
+      if (DS.length > 1 && store.get('worldAsked', null) === null) store.set('worldAsked', false);
+      store.set('level','skip');
+      store.set('homeStarted',true);
+      go('path');
+    }}));
+    box.append(list, el('button',{class:'hpick',id:'lvSkip',type:'button',text:'I’m unsure · Start at the beginning',onclick:() => chooseLevel('skip')}));
   }
   wrap.append(box); finishFirstStep(box, spot);
 }
-/* First run, after the name and "Where are you starting?": "What are you into?" lists the worlds as cards. Needs two or more worlds; the owner's build skips it. */
-function homeWorldDue(){
-  if (OWNER_PROFILE || DS.length < 2 || !store.get('level', null)) return false;
-  // A pending first-run choice survives placement marks. Older profiles have no flag.
-  const asked = store.get('worldAsked', null);
-  return asked === null ? homeIsFirst() : !asked;
+// Ask for a practice world only when a new learner chooses Practice.
+function choosePracticeWorld(){
+  if (OWNER_PROFILE || DS.length < 2 || store.get('worldAsked', null) !== false || LRN.ctx || wu) return false;
+  go('home');
+  const wrap = $('#home .hwrap');
+  wrap.replaceChildren();
+  renderHomeWorld(wrap);
+  return true;
 }
 function renderHomeWorld(wrap){
   wrap.classList.add('hfirstw');
   const box = el('div',{class:'hfirst hlevelbox',id:'homeWorld'}), spot = el('div',{class:'spot'});
   box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
   box.append(el('h1',{id:'worldTitle',text:'What are you into?'}), el('p',{class:'hflead',text:'Lessons use Northwind. Pick a world for Practice. You can switch any time.'}));
-  const pick = async id => { snd('select'); store.set('worldAsked', true); if (id !== worldId || id !== dsId) await switchWorld(id); renderHome(); };
+  const pick = async id => { snd('select'); store.set('worldAsked', true); if (id !== worldId || id !== dsId) await switchWorld(id); go('practice'); };
   const list = el('div',{class:'hlvs',role:'group','aria-label':'What are you into?'});
   DS.forEach(d => list.append(el('button',{class:'hlv hworld',type:'button','data-world':d.id,onclick:() => pick(d.id)}, worldIcon(d), el('span',{class:'wtx'}, el('b',{text:d.title}), el('small',{text:d.blurb || d.tagline || ''})))));
   box.append(list, el('button',{class:'hpick',id:'worldSkip',type:'button',text:'Not sure, start with Northwind',onclick:() => pick('northwind')}));
@@ -8870,7 +8911,7 @@ function renderHomeFirst(wrap, n){
   const mins = Math.max(5, Math.round((n.mins || 5) / 5) * 5);
   box.append(el('h1',{id:'firstHi',text: userName() ? `Hi ${userName()}, I'm Sky.` : 'Hi, I\'m Sky.'}),
     el('p',{class:'hflead',text:`We'll learn SQL one small step at a time. Your first ${n.kind === 'lesson' ? 'lesson' : 'step'} takes about ${mins} minutes.`}));
-  if (!OWNER_PROFILE && !['some','regular'].includes(store.get('level',null))) box.append(dataStartLink());
+
   box.append(homeNextCard(n, {first:true, onGo: () => { store.set('homeStarted', true); snd('transition_up'); n.run(); }}));
   box.append(el('button',{class:'hpick',id:'pickStart',type:'button',text:'Already know some SQL? Pick where to start',onclick:() => { openSettings(); setTimeout(() => { const c = $('#setCourses'); if (c) { const d = c.querySelector('details'); if (d) d.open = true; c.scrollIntoView({block:'start'}); } }, 0); }}));
   if (!userName() && !store.get('askedName', false)) box.append(homeNameAsk());
@@ -8893,8 +8934,17 @@ function renderHome(){
   if (pending) {
     wrap.append(el('button',{id:'resumePlacement',class:'btn primary',type:'button',
       text:pending.pl.result ? 'See placement result' : 'Resume placement',onclick:() => cardsOpen('placement')}));
-  } else if (homeWorldDue()) { renderHomeWorld(wrap); return; }
+  }
   const nx = dsId === LDS ? homeNext() : homeDataset();
+  if (!pending && !OWNER_PROFILE && homeIsFirst() && ['new','skip'].includes(store.get('level',null)) && !dataChapterState().done) {
+    const spot = el('div',{class:'spot'});
+    const card = el('div',{class:'hfirst',id:'homeFirst'},el('div',{class:'hfsky','aria-hidden':'true'},spot),
+      el('h1',{text:'Your first query'}),dataStartLink(true));
+    wrap.classList.add('hfirstw');
+    wrap.append(card);
+    finishFirstStep(card,spot);
+    return;
+  }
   if (nx && dsId === LDS && homeIsFirst()) { renderHomeFirst(wrap, nx); return; }
   if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
   const now = new Date(), hr = now.getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
@@ -9569,10 +9619,13 @@ function wire(){
   drag($('#dh'), e => { drW = Math.max(300, Math.min(Math.round(innerWidth * 0.5), Math.round(innerWidth - e.clientX))); app.style.setProperty('--dwidth', drW + 'px'); }, () => store.set('dwidth', drW));
   $('#railBtn').onclick = () => { $('#rail').classList.add('open'); $('#scrim').classList.add('on'); };
   $('#setBtn').onclick = openSettings;
+  $('#topnav [data-v="practice"]').addEventListener('click', ev=>{
+    if (!ev.ctrlKey && !ev.metaKey && !ev.shiftKey && choosePracticeWorld()) ev.preventDefault();
+  });
   document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => { const k = b.dataset.b;
     if (k==='home') { closeTutor(); go('home'); return; }
     if (k==='path') { closeTutor(); closeDrawer(); go('path'); return; }
-    if (k==='practice' && view!=='practice') { closeTutor(); closeDrawer(); (LRN.ctx ? Promise.resolve() : syncWorld()).then(() => go('practice')); return; }
+    if (k==='practice' && view!=='practice') { if (choosePracticeWorld()) return; closeTutor(); closeDrawer(); (LRN.ctx ? Promise.resolve() : syncWorld()).then(() => go('practice')); return; }
     if (k!=='tutor' && (view==='home' || view==='path')) go('practice');
     if (k==='practice') closeOverlays(); else if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
   $('#themeBtn').onclick = () => { setTheme(themeNext()); snd(SQLTheme.isNight() ? 'toggle_off' : 'toggle_on'); }; syncThemeBtn();
@@ -10078,6 +10131,7 @@ function learnRoute(h){
   if (!LRN.index) { showView('path'); return; }
   if (h === 'learn') { const n = learnNext(); const lid = n ? n.lid : topics()[0].lessonMeta[0].id; try { history.replaceState(null, '', '#learn-' + lid); } catch (e) {} h = 'learn-' + lid; }
   if (h === 'learn-' + DATA_LESSON + '-from-data') {
+    markStep(DATA_LESSON, 'understand', 'done');
     history.replaceState(null, '', '#learn-' + DATA_LESSON);
     openLesson(DATA_LESSON, {step:'see'});
     return;
@@ -10499,82 +10553,275 @@ function pathSelect(id, scroll){
 function pathOpenFromHome(id){ LRN.sel = id; LRN.pathScroll = true; const h = 'path-' + id; if (location.hash !== '#' + h) location.hash = h; else showView('path'); }
 const DATA_START = 'before-first-query';
 const DATA_LESSON = 'fq-01-what-is-a-table';
+const DATA_TITLES = ['The call', 'Make a record', 'The changed number', 'Follow the ID', 'Choose the source', 'Build the answer'];
+const DATA_ORDERS = [[10249, 'July 5, 1996', 1], [10251, 'July 8, 1996', 1], [10248, 'July 4, 1996', 3]];
+const DATA_SHIPPERS = [
+  [1, 'Speedy Express', '(503) 555-9831'],
+  [2, 'United Package', '(503) 555-3199'],
+  [3, 'Federal Shipping', '(503) 555-9931']
+];
+const DATA_NEW_PHONE = '(503) 555-0146';
+
+function dataChapterState(){
+  const saved = store.get('dataChapter', null);
+  if (Number.isInteger(saved?.step) && saved.step >= 0 && saved.step < DATA_TITLES.length) return saved;
+  const old = store.get('dataStart', 0);
+  return {intro: old ? null : 'why', step: old === 1 ? 2 : old === 2 ? 4 : old === 3 ? 5 : 0, done: old === 3};
+}
 function openDataStart(){ location.hash = DATA_START; }
 function dataStartLink(primary = false){
-  const stage = store.get('dataStart', 0);
-  return el('button',{class:'btn' + (primary ? ' primary' : ''),type:'button',onclick:openDataStart,
-    text:stage === 3 ? 'Revisit data basics' : stage > 0 ? 'Continue data basics' : 'Before your first query'});
+  const state = dataChapterState();
+  const label = state.done ? 'Revisit the opening chapter' : store.get('dataChapter', null) || state.step ? 'Continue the opening chapter' : 'Start the opening chapter';
+  return el('button',{class:'btn' + (primary ? ' primary' : ''),type:'button',text:label,onclick:()=>{
+    if (state.done) store.set('dataChapter', {...state,step:0,intro:'why'});
+    openDataStart();
+  }});
+}
+function dataChapterTable(title, headers, rows, matches = []){
+  const cell = (tag, value, attrs = {}) => el(tag, attrs, value instanceof Node ? value : String(value));
+  return el('div',{class:'data-grid'},el('table',{},
+    el('caption',{text:title}),
+    el('thead',{},el('tr',{},...headers.map(value=>cell('th',value,{scope:'col'})))),
+    el('tbody',{},...rows.map((row,i)=>el('tr',{'data-match':matches.includes(i) ? 'true' : null},
+      ...row.map(value=>cell('td',value)))))));
 }
 function renderDataStart(){
   const host = $('#pathv');
-  const saved = store.get('dataStart', 0);
-  let step = saved === 1 || saved === 2 ? saved : 0;
-  let orders = 0, carrier = null, source = '', columns = new Set();
-  const shippers = [
-    [1, 'Speedy Express', '(503) 555-9831'],
-    [2, 'United Package', '(503) 555-3199'],
-    [3, 'Federal Shipping', '(503) 555-9931']
-  ];
-  const sample = [[10249,'July 5',1],[10251,'July 8',1]];
-  function table(title, headers, rows){
-    return el('div',{class:'data-grid'}, el('table',{},
-      el('caption',{text:title}),
-      el('thead',{},el('tr',{},...headers.map(text=>el('th',{scope:'col',text})))),
-      el('tbody',{},...rows.map(row=>el('tr',{},...row.map(text=>el('td',{text:String(text)})))))));
+  const state = dataChapterState();
+  const samples = DATA_ORDERS.slice(0,2);
+  const receipt = ([id,date,shipper],match = false) => el('article',{class:'data-receipt','data-match':match ? 'true' : null},
+    el('h2',{text:'Order ' + id}),el('p',{text:date}),el('p',{text:DATA_SHIPPERS[shipper - 1][1]}),
+    match ? el('p',{class:'data-match-label',text:'Matches'}) : null);
+  const button = (action,text,onclick,attrs = {}) => el('button',{
+    class:'btn',type:'button','data-chapter-action':action,text,onclick,...attrs
+  });
+  const kicker = el('p',{class:'kick'});
+  const title = el('h1',{id:'data-chapter-title',tabindex:'-1'});
+  const content = el('div',{});
+  const status = el('p',{class:'data-feedback',role:'status','aria-atomic':'true'});
+  const actions = el('div',{class:'data-choices'});
+  const body = el('section',{class:'hcard data-start','aria-labelledby':'data-chapter-title'},
+    el('div',{class:'data-top'},kicker,el('a',{href:'#path',class:'data-path',text:'Path'})),
+    title,content,status,actions);
+
+  const save = () => store.set('dataChapter',state);
+  const choices = (...items) => el('div',{class:'data-choices'},...items);
+  const field = (label, name) => el('span',{},label,el('small',{class:'data-field',text:name}));
+  const pressed = value => ({'aria-pressed':String(value)});
+  function select(action,text,key,value){
+    return button(action,text,ev=>update(ev,{[key]:value}),pressed(state[key] === value));
   }
-  function draw(focus){
-    const title = el('h1',{tabindex:'-1',text:['Turn an event into data','Connect two tables','Build a list'][step]});
-    const feedback = el('p',{role:'status'});
-    const body = el('section',{class:'hcard data-start'},el('p',{text:'Before your first query · ' + (step+1) + ' of 3'}),title);
-    const advance = el('button',{class:'btn primary',type:'button',disabled:true,
-      text:step < 2 ? 'Continue' : 'See this list in SQL',onclick:()=>{
-        if (step === 2) { store.set('dataStart',3); learnGo('learn-' + DATA_LESSON + '-from-data'); return; }
-        step++; if (store.get('dataStart',0) < step) store.set('dataStart',step); draw(true);
-      }});
-    if (step === 0){
-      const grid = el('div',{});
-      const record = el('button',{class:'btn',type:'button',text:'Record order 10249',onclick:()=>{
-        orders++; grid.replaceChildren(table('Orders',['Order','Date','Carrier ID'],sample.slice(0,orders)));
-        feedback.textContent = orders === 1
-          ? 'Those recorded facts are data. The order is one row. Each column holds one kind of fact.'
-          : 'The second order fits the same columns. This shared structure makes it easier to compare and find orders later.';
-        record.textContent = orders === 1 ? 'Record order 10251' : 'Both orders recorded';
-        if (orders === 2) { advance.disabled = false; advance.focus(); record.disabled = true; }
-      }});
-      body.append(el('p',{text:'Northwind wants to remember what happened. On July 5 it sent order 10249 with carrier 1. On July 8 it sent order 10251 with the same carrier. Record both deliveries.'}),record,grid);
-    } else if (step === 1){
-      body.append(el('p',{text:'Both orders point to carrier 1. Which shipping company delivered them?'}),table('Orders',['Order','Carrier ID'],sample.map(([id,,c])=>[id,c])),table('Shippers',['Carrier ID','Company name','Phone'],shippers));
-      const picks = el('div',{class:'qactions'});
-      for (const [id,name] of shippers) picks.append(el('button',{class:'btn',type:'button','aria-pressed':'false',text:name,onclick:ev=>{
-        carrier=id; picks.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===ev.currentTarget)));
-        advance.disabled=carrier!==1;
-        feedback.textContent=carrier===1
-          ? 'Both orders use Speedy Express. Its phone number lives in one row, so a new number needs only one update. The carrier ID is the key that links these tables in a relational database.'
-          : 'Look again at Carrier ID. Both orders point to the company with ID 1.';
-      }}));
-      body.append(picks);
+  function update(ev,changes){
+    Object.assign(state,changes);
+    const current = ev.currentTarget;
+    const index = Array.from(body.querySelectorAll('[data-chapter-action]')).filter(
+      b=>b.dataset.chapterAction === current.dataset.chapterAction).indexOf(current);
+    save();
+    draw(false,current.dataset.chapterAction,index);
+  }
+  function move(step){
+    state.step = step;
+    save();
+    draw(true);
+  }
+
+  function introduction(){
+    const name = userName();
+    const why = state.intro === 'why';
+    return {
+      ready:true, message:'',
+      content:why ? [
+        el('p',{text:(name ? name + ', imagine' : 'Imagine') + ' you’re waiting for a package. You open your order history and see this.'}),
+        el('article',{class:'data-receipt'},el('h2',{text:'Your delivery'}),el('p',{text:'Carrier · Speedy Express'})),
+        el('p',{text:'How did the app know who was bringing it? Someone recorded the carrier when the order shipped. Facts we save like this are called data.'}),
+        el('p',{text:'A database keeps that data organized. The app can ask it a question, called a query. SQL is a language for writing those questions.'}),
+        el('p',{text:'We’ll follow one order into a table, see how tables connect, then use SQL to get a list of carriers and their phone numbers.'})
+      ] : [
+        el('p',{text:'Northwind is a fictional food supplier. It sells to shops and restaurants and hires shipping companies, called carriers, to deliver orders.'}),
+        el('p',{text:'You’re helping at the order desk. Each time someone fills in an order form, Northwind saves a record. Here’s one confirmation.'}),
+        receipt(samples[0]),
+        el('p',{text:'Read it with me. On July 5, Northwind recorded order 10249. Speedy Express is the carrier. Those three facts together describe one order.'}),
+        el('p',{text:'Now a customer calls. Let’s find their order among two confirmations.'})
+      ]
+    };
+  }
+
+  function call(){
+    const find = state.find;
+    return {
+      ready:find === 'order',
+      message:find === 'company' ? 'Speedy Express carried both orders. The company name gives us two matches. Try the order number.' :
+        find === 'order' ? 'The order number finds one confirmation. A fact becomes data when we record it for later use. These records came from the order-entry system. A form, file, or another system could also supply data.' : '',
+      content:[
+        el('p',{text:'Sky asks, “A customer is calling about order 10249. What would help us find their delivery?”'}),
+        el('div',{class:'data-receipts'},...samples.map((row,i)=>receipt(row,find === 'company' || (find === 'order' && i === 0)))),
+        choices(select('find-company','Company name','find','company'),select('find-order','Order number','find','order'))
+      ]
+    };
+  }
+
+  function makeRecord(){
+    const count = state.recorded || 0;
+    const list = samples.slice(0,count);
+    const selected = list.find(row=>row[0] === state.receipt);
+    return {
+      ready:count === 2 && state.dates === true,
+      message:selected ? 'This row came from the confirmation shown below. Each cell holds one recorded value.' :
+        state.dates ? 'July 5 came before July 8. Dates have a time order. An order number is a label, even though it looks like a number.' :
+        count ? 'Each row is one order. Each column holds the same kind of fact for both orders.' : '',
+      content:[
+        el('p',{text:'A table lines up similar records so you can compare them. Each row goes across for one order. Read down a column to compare one fact, like the date. Add both confirmations.'}),
+        count < 2 ? receipt(samples[count]) : null,
+        choices(count < 2 ? button('record-order','Record order ' + samples[count][0],ev=>update(ev,{recorded:count + 1})) : null,
+          count > 0 ? button('undo-record','Undo last record',ev=>update(ev,{recorded:count - 1,receipt:null,dates:false}),{class:'btn ghost'}) : null),
+        count ? dataChapterTable('Delivery list', [
+          'Order number',
+          count === 2 ? button('compare-dates','Compare dates',ev=>update(ev,{dates:true,receipt:null}),pressed(state.dates === true)) : 'Order date',
+          'Carrier'
+        ],list.map(([id,date,shipper])=>[
+          button('show-receipt',String(id),ev=>update(ev,{receipt:id}),{
+            ...pressed(state.receipt === id),'aria-label':'Show receipt for order ' + id
+          }),date,DATA_SHIPPERS[shipper - 1][1]
+        ])) : null,
+        selected ? receipt(selected) : null
+      ]
+    };
+  }
+
+  function changedNumber(){
+    const stage = state.phoneStage || 0;
+    const old = DATA_SHIPPERS[0][2];
+    const disagreement = stage === 1;
+    const shared = stage >= 2;
+    const stageFeedback = [
+      '',
+      state.phoneChoice === 'new' ? 'You found the new number, but someone reading the other order would still see the old one.' :
+        state.phoneChoice === 'old' ? 'That number is still listed on order 10251, but it has been replaced on order 10249.' :
+          'The two orders now disagree. One copy changed while the other still shows the old number.',
+      'Both orders can look up the number in the same carrier contact. Try changing it again.',
+      'One edit updated what both orders show. The date still belongs on each order because the orders happened on different days.'
+    ];
+    return {
+      ready:stage === 3,
+      message:stageFeedback[stage],
+      content:[
+        el('p',{text:'We copied the same phone number onto two orders. Speedy Express just changed its number. Try updating one copy and watch the other.'}),
+        shared ? dataChapterTable('Carrier contact', ['Company name','Current phone'],[[DATA_SHIPPERS[0][1],stage === 3 ? DATA_NEW_PHONE : old]]) : null,
+        dataChapterTable(shared ? 'Orders looking up the carrier contact' : 'Phone copied onto both orders', ['Order','Order date','Carrier phone'],
+          samples.map(([id,date],i)=>[id,date,(stage === 3 || (disagreement && i === 0)) ? DATA_NEW_PHONE : old])),
+        disagreement ? el('fieldset',{},el('legend',{text:'Which number would you call?'}),
+          choices(select('call-new',DATA_NEW_PHONE,'phoneChoice','new'),select('call-original',old,'phoneChoice','old'))) : null,
+        choices(
+          stage === 0 ? button('edit-phone','Update phone on order 10249',ev=>update(ev,{phoneStage:1})) : null,
+          disagreement ? button('keep-one-contact','Keep one carrier contact',ev=>update(ev,{phoneStage:2})) : null,
+          stage === 2 ? button('edit-shared-phone','Update carrier phone',ev=>update(ev,{phoneStage:3})) : null,
+          stage > 0 ? button('reset-phone','Reset practice copy',ev=>update(ev,{phoneStage:0,phoneChoice:null}),{class:'btn ghost'}) : null)
+      ]
+    };
+  }
+
+  function followId(){
+    const orders = state.follow ? DATA_ORDERS : samples;
+    const order = orders.find(row=>row[0] === state.follow);
+    const shipper = order && DATA_SHIPPERS[order[2] - 1];
+    let message = shipper ? 'Order ' + order[0] + ' leads to ' + shipper[1] + '. ' : '';
+    if (state.change === 'Orders') message += 'Changing Orders would change the delivery record. Shippers would still show the old phone number.';
+    else if (state.change === 'Shippers') message += 'Change the number once in Shippers. Every order linking to that carrier can look it up.';
+    return {
+      ready:state.transfer === true && state.change === 'Shippers',
+      message,
+      content:[
+        el('p',{text:state.follow ? 'An extra order arrived. Follow its carrier ID too.' : 'A carrier ID is a label shared by two tables. For example, 1 in Orders points to 1 in Shippers. Tap an ID to follow the link.'}),
+        dataChapterTable('Orders',['Order',field('Carrier ID','ShipVia')],orders.map(([id,,carrier])=>[
+          id,button('follow-' + id,String(carrier),ev=>update(ev,{follow:id,transfer:state.transfer || id === 10248}),{
+            'aria-label':'Follow carrier ID ' + carrier + ' for order ' + id,...pressed(state.follow === id)
+          })
+        ])),
+        dataChapterTable('Shippers',[field('Carrier ID','ShipperID'),'Company name','Phone'],DATA_SHIPPERS,shipper ? [shipper[0] - 1] : []),
+        state.follow ? el('p',{text:'A key is the agreed identifier for a row. A relational database holds tables whose values can connect related records. Orders calls its carrier ID ShipVia. Shippers calls its key ShipperID.'}) : null,
+        state.transfer ? el('div',{},el('p',{text:'Which table would you change if the carrier got a new phone number?'}),
+          choices(select('change-orders','Orders','change','Orders'),select('change-shippers','Shippers','change','Shippers'))) : null
+      ]
+    };
+  }
+
+  function chooseSource(){
+    return {
+      ready:state.source === 'Shippers' && state.row === 'company',
+      message:state.source === 'Orders' ? 'One row here means one delivery. Carrier ID 1 appears twice.' :
+        state.source === 'Shippers' ? 'One row here means one carrier. The company name and phone are recorded together.' :
+          state.row === 'delivery' ? 'A carrier can handle more than one delivery. Look at both tables to see where each carrier appears once.' :
+            state.row === 'company' ? 'A phone list needs one row per company. Look for a table with that structure.' : '',
+      content:[
+        el('p',{text:'A query starts with a question. How can we reach every carrier by phone? What should one line on the list represent?'}),
+        choices(select('row-delivery','One delivery','row','delivery'),select('row-company','One company','row','company')),
+        el('fieldset',{},el('legend',{text:'Inspect and choose the source table'}),
+          choices(select('source-orders','Orders','source','Orders'),select('source-shippers','Shippers','source','Shippers')),
+          state.source === 'Orders' ? dataChapterTable('Orders',['Order','Carrier ID'],DATA_ORDERS.map(([id,,carrier])=>[id,carrier]),[0,1]) :
+            state.source === 'Shippers' ? dataChapterTable('Shippers',['Carrier ID','Company name','Phone'],DATA_SHIPPERS) : null)
+      ]
+    };
+  }
+
+  function buildAnswer(){
+    const labels = ['Carrier ID','Company name','Phone'];
+    const columns = [1,2].filter(i=>i === 1 ? state.company : state.phone);
+    return {
+      ready:columns.length === 2 && state.fresh === true,
+      message:state.fresh ? 'Save the request and run it again on Monday. It reads the data that is there then. A database language lets us write that request down.' :
+        state.inspect ? 'The source still has all three columns. Changing the request changes only the result.' :
+          columns.length ? 'A query is a request for information. The result below is the answer to your current request.' : '',
+      content:[
+        el('p',{text:'Your source is Shippers. Pick the two columns your colleague wants on the phone list.'}),
+        choices(button('column-company','Company name',ev=>update(ev,{company:!state.company}),pressed(!!state.company)),
+          button('column-phone','Phone',ev=>update(ev,{phone:!state.phone}),pressed(!!state.phone))),
+        columns.length ? dataChapterTable('Your result',columns.map(i=>labels[i]),DATA_SHIPPERS.map(row=>columns.map(i=>row[i]))) : null,
+        columns.length ? el('p',{text:'Try removing Phone, then inspect the source and add Phone back.'}) : null,
+        state.company || state.phone || state.inspect ? button('inspect-source',state.inspect ? 'Hide source table' : 'Inspect source table',
+          ev=>update(ev,{inspect:!state.inspect}),{'aria-expanded':String(!!state.inspect)}) : null,
+        state.inspect ? dataChapterTable('Source: Shippers',labels,DATA_SHIPPERS) : null,
+        columns.length === 2 ? el('div',{class:'data-repeat'},el('p',{text:'What if you needed a fresh list every Monday?'}),
+          button('fresh-list','Run the same request again',ev=>update(ev,{fresh:true}),pressed(state.fresh === true))) : null
+      ]
+    };
+  }
+
+  function draw(newScene, action, index){
+    const intro = state.intro;
+    const why = intro === 'why';
+    const scene = intro ? introduction() : [call,makeRecord,changedNumber,followId,chooseSource,buildAnswer][state.step]();
+    const next = button('continue',why ? 'Meet Northwind' : intro ? 'Take the call' : state.step === 5 ? 'See this list in SQL' : 'Continue',()=>{
+      if (intro) {
+        state.intro = why ? 'northwind' : null;
+        move(0);
+        return;
+      }
+      if (state.step < 5) { move(state.step + 1); return; }
+      state.done = true;
+      save();
+      learnGo('learn-' + DATA_LESSON + '-from-data');
+    },{class:'btn primary',disabled:!scene.ready});
+    body.dataset.scene = intro || state.step + 1;
+    kicker.textContent = intro ? 'Your first query · Introduction' : 'Lesson ' + (Math.floor(state.step / 2) + 1) + ' · Activity ' + (state.step + 1) + ' of 6';
+    title.textContent = why ? 'Why learn SQL?' : intro ? 'Meet Northwind' : DATA_TITLES[state.step];
+    content.replaceChildren(...scene.content.filter(Boolean));
+    actions.replaceChildren(...[why ? null : button('back','Back',()=>{
+      if (!state.step) state.intro = intro ? 'why' : 'northwind';
+      move(Math.max(0,state.step - 1));
+    },{class:'btn ghost'}),next].filter(Boolean));
+    status.textContent = scene.message;
+    if (newScene) {
+      host.scrollTop = 0;
+      title.focus({preventScroll:true});
     } else {
-      const preview=el('div',{});
-      const update=()=>{
-        const labels=['Carrier ID','Company name','Phone'];
-        const indices=[0,1,2].filter(i=>columns.has(i));
-        advance.disabled=source!=='Shippers'||!columns.has(1)||!columns.has(2)||columns.has(0);
-        preview.replaceChildren(...(source==='Shippers' && indices.length ? [table('Your result',indices.map(i=>labels[i]),shippers.map(row=>indices.map(i=>row[i])))] : []));
-        feedback.textContent=!source ? 'Choose where to look.' : source==='Orders' ? 'Orders points to carriers by ID. Try the table that stores the company names and phone numbers.' : advance.disabled ? 'Choose just the company name and phone columns.' : 'Your result has one row per company. You can now ask for the same list using SQL.';
-      };
-      const select=el('select',{'aria-label':'Source table',onchange:ev=>{source=ev.target.value; update();}},
-        el('option',{value:'',text:'Choose a table'}),...['Orders','Shippers'].map(text=>el('option',{text})));
-      const choices=el('fieldset',{},el('legend',{text:'Columns to show'}));
-      ['Carrier ID','Company name','Phone'].forEach((label,i)=>choices.append(el('label',{},
-        el('input',{type:'checkbox',onchange:ev=>{if(ev.target.checked) columns.add(i);else columns.delete(i);update();}}),label)));
-      body.append(el('p',{text:'Make a contact list with the shipping company names and phone numbers.'}),select,choices,preview);
+      const target = Array.from(body.querySelectorAll('[data-chapter-action]')).filter(b=>b.dataset.chapterAction === action)[index];
+      const focus = target || body.querySelector('[data-chapter-action=keep-one-contact], [data-chapter-action=edit-shared-phone]') ||
+        (scene.ready ? next : body.querySelector('[data-chapter-action=show-receipt], [data-chapter-action=undo-record]')) || title;
+      focus.focus({preventScroll:!!target});
     }
-    body.append(feedback,el('div',{class:'qactions'},
-      step ? el('button',{type:'button',class:'btn ghost',text:'Back',onclick:()=>{step--;orders=0;carrier=null;source='';columns.clear();draw(true);}}) : null,
-      advance,el('button',{type:'button',class:'btn ghost',text:'Skip to first query',onclick:()=>learnGo('learn-' + DATA_LESSON)})));
-    host.replaceChildren(el('div',{class:'hwrap'},body)); host.scrollTop=0;
-    if(focus) title.focus({preventScroll:true});
   }
+  save();
+  host.replaceChildren(el('div',{class:'hwrap'},body));
   draw(true);
 }
 

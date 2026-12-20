@@ -163,7 +163,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "**How can we get a list of shipping company names and phone numbers?** The information lives in two columns in Shippers. **SQL** is a language for asking a database for data. A request for data is called a **query**. After `SELECT`, list the columns with a comma between them. After `FROM`, name the source table. In SQL Lab the Shippers table is written as `dbo.Shippers`."
+          "md": "**How can we get the latest contact list every Monday?** A query is a request for data. Save the request and you can run it again when the contact details change. We write it in **Structured Query Language (SQL)**.\n\nThe two lines below form one instruction, called a **statement**. Read them together. `SELECT CompanyName, Phone` asks for two columns, separated by a comma. `FROM dbo.Shippers` says which table to read. Here `dbo` is the group of tables, called a schema, that Shippers belongs to.\n\nPress **Run**. Look for three companies and the two columns you asked for."
         },
         {
           "type": "sql-example",
@@ -195,16 +195,16 @@
             "dbo.Shippers"
           ],
           "tweaks": [
-            "Remove the comma and `Phone`, then run again. The same three companies come back with one column."
+            "Remove the comma and `Phone`. Predict how many rows and columns you’ll see, then run again."
           ]
         },
         {
           "type": "text",
-          "md": "**Press Run.** Look for two columns and one row per company. If you made the contact list in the data activities, this is the same result. Try removing the phone column to see how changing the request changes the grid."
+          "md": "**Your turn.** In the editor, remove the comma and `Phone`. What will disappear from the result? Run again. The phone numbers still exist in Shippers. You changed the question. Use **Reset** to bring back the original request."
         },
         {
           "type": "text",
-          "md": "**What if you want every column?** Keep the same table and replace the column list with a star (`*`). Run the next query and see which extra column appears."
+          "md": "**What if you want every column?** In the next query the star (`*`) takes the place of the column list. Run it and find the extra ID column. Then try asking for just the phone numbers by replacing the star with `Phone`."
         },
         {
           "type": "sql-example",

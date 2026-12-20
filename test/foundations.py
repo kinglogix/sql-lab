@@ -33,12 +33,17 @@ async def main():
             b = await p.chromium.launch()
             # ===== A. a new user (app build): Up next is lesson 1 of Your first query =====
             pg, errs = await newpage(b, APP + '#home', 390, 844, js="localStorage.setItem('nwlab.level', JSON.stringify('new')); localStorage.setItem('nwlab.worldAsked', 'true');")
-            await settle(pg, '#upTitle')
-            check((await pg.inner_text('#upEyebrow')).lower() in ('start here', 'up next · your first query'), 'new user: eyebrow names Your first query (%s)' % await pg.inner_text('#upEyebrow'))
-            check(await pg.inner_text('#upTitle') == 'Lesson 1: ' + LES['fq-01-what-is-a-table']['title'], 'new user: Up next is fq-01 (%s)' % await pg.inner_text('#upTitle'))
+            await settle(pg, '#homeFirst')
+            check('Your first query' in await pg.inner_text('#homeFirst'), 'new user: Home names the opening chapter')
             await pg.screenshot(path=str(OUT / 'home_new_390.png'))
-            await pg.click('#upBtn, #startHere'); await pg.wait_for_function("location.hash === '#learn-fq-01-what-is-a-table'")
-            check(True, 'new user: Start opens fq-01'); check(not errs, 'home: no console errors %s' % errs[:2])
+            await pg.get_by_role('button', name='Start the opening chapter').click()
+            for scene, title in [('why', 'Why learn SQL?'), ('northwind', 'Meet Northwind')]:
+                intro = pg.locator(f'.data-start[data-scene="{scene}"]')
+                await intro.get_by_role('heading', name=title, exact=True).wait_for()
+                await intro.locator('[data-chapter-action="continue"]').click()
+            await settle(pg, '.data-start[data-scene="1"]')
+            check('10249' in await pg.inner_text('.data-start'), 'new user: the introduction leads to the delivery request')
+            check(not errs, 'home: no console errors %s' % errs[:2])
             # ===== B. Path: three section headers, phone and desktop, day and night =====
             for night in (False, True):
                 tag = 'night' if night else 'day'

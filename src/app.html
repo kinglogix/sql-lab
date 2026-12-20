@@ -440,6 +440,10 @@ li.CodeMirror-hint-active {
 .whatdiff .wdh b{font:600 14px var(--sans);color:var(--pinktext)}
 .gridwrap.mini{overflow-x:auto;overflow-y:visible;max-width:100%;max-height:none!important;height:auto!important;margin:4px 0 6px} table.grid.mini td,table.grid.mini th{font-size:12.5px;padding:4px 8px}
 /* first-run name ask on Home */
+#homeLevel form.hname{display:grid;width:min(100%,310px);gap:10px}
+#homeLevel form.hname input{width:100%;min-height:46px;font-size:16px}
+#homeLevel form.hname button{min-height:46px}
+#homeLevel small{color:var(--muted)}
 .hname{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 14px;font:15px/1.3 var(--sans);color:var(--muted)}
 .hname input,.setname input{font:15px var(--sans);padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);min-width:0;width:min(220px,100%)}
 .setname small{display:block;color:var(--muted);font-size:12.5px}
@@ -1913,7 +1917,7 @@ function previewStartup(){
 // Use an allowlist so preferences, archived worlds and unrelated site data survive.
 function restartLearning(){
   const keys = ['userName','askedName','tools','level','homeStarted','world','worldAsked','dataset',
-    'learn','learnTopics','learnStops','learnCards','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart'];
+    'learn','learnTopics','learnStops','learnCards','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter'];
   for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
     for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])
       keys.push(dsKey(key,id));
@@ -2564,8 +2568,8 @@ function quickBoot(p){
   return quickRoute === quickPending.session.qs.t0;
 }
 function placeNow(){
-  // The optional data activities have their own checkpoint.
-  if (view === 'path' && location.hash === '#' + DATA_START) return null;
+  // The opening chapter saves each choice in its own checkpoint.
+  if (view === 'path' && location.hash === '#' + DATA_START) return {k:'opening',t:Date.now()};
   if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
   if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, t:Date.now()};
   if (view === 'home' || view === 'path' || (view === 'practice' && wu && wu.qs)) return {k:'home', t:Date.now()};
@@ -2594,6 +2598,11 @@ function resumeBoot(p){
   const h = location.hash, standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   if (!(h === '' || h === '#' || (h === '#home' && standalone))) return false;
   if (!p || Date.now() - (p.t || 0) > RESUME_MS || Date.now() < (p.t || 0)) return false;
+  if (p.k === 'opening' && !dataChapterState().done) {
+    history.replaceState(null, '', '#' + DATA_START);
+    routeFromHash();
+    return true;
+  }
   if (p.k === 'q') {
     if (p.ds !== dsId) return false; const e = exById(p.id); if (!e) return false;
     const d = drafts[e.id]; if (d == null || !d.trim() || d.trim() === starter(e).trim() || progress[e.id] === 'done') return false;
@@ -2716,47 +2725,55 @@ function renderHomeLevel(wrap){
   const box = el('div',{class:'hfirst hlevelbox',id:'homeLevel'}), spot = el('div',{class:'spot'});
   box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
   if (!userName() && !store.get('askedName', false)) {
+    const name = el('input',{id:'welcomeName',type:'text',maxlength:'30',autocomplete:'given-name',placeholder:'Name or nickname'});
+    const form = el('form',{class:'hname',id:'nameAsk',onsubmit:ev=>{
+      ev.preventDefault();
+      store.set('userName',name.value.trim());
+      store.set('askedName',true);
+      renderHome();
+    }},el('label',{for:'welcomeName',text:'What should I call you?'}),
+      name,el('button',{class:'btn primary',type:'submit',text:'Continue'}));
     box.append(el('h1',{id:'levelHi',text:"Hi, I'm Sky."}),
-      el('p',{class:'hflead',text:'Write and run real SQL, even on your phone. We’ll take it one small step at a time.'}),
-      dataStartLink(true),
-      el('button',{class:'btn ghost',id:'tryQuery',type:'button',text:'Try a query',onclick:() => go('practice')}),
-      el('div',{class:'hsetup',text:'Or set up your lessons'}),
-      homeNameAsk(() => renderHome()));
-  } else if (store.get('tools', null) === null) {
-    let picked = [];
-    const done = v => { store.set('tools', v); renderHome(); };
-    box.append(el('h1',{id:'toolsTitle',text:'Already use any of these?'}), el('p',{class:'hflead',text:'Sky will point out where SQL looks like something you know. Pick the first one you like best, then any others. Totally optional.'}),
-      toolPicker([], false, v => { picked = v; }),
-      el('div',{class:'tactions'}, el('button',{class:'btn primary',id:'toolsContinue',type:'button',text:'Continue',onclick:() => { snd('select'); done(picked); }}),
-        el('button',{class:'hpick',id:'toolsSkip',type:'button',text:'Skip',onclick:() => done([])})));
+      el('p',{class:'hflead',text:'We’ll start with a real question and learn how to find the answer in data.'}),
+      form,el('small',{text:'You can leave your name blank.'}));
   } else {
-    box.append(el('h1',{id:'levelTitle',text:'Where are you starting?'}), el('p',{class:'hflead',text:'Pick the one that sounds most like you. You can change it any time.'}));
+    box.append(el('h1',{id:'levelTitle',text:'How familiar are you with SQL?'}), el('p',{class:'hflead',text:'Pick the one that sounds most like you. You can change it any time.'}));
     const list = el('div',{class:'hlvs',role:'group','aria-label':'Where are you starting?'});
     const chooseLevel = v => {
       snd('select');
       if (DS.length > 1 && store.get('worldAsked', null) === null) store.set('worldAsked', false);
-      if (v === 'new' || v === 'skip') { store.set('level', v); renderHome(); }
+      if (v === 'new' || v === 'skip') { store.set('level', v);
+        if (store.get('dataStart',0) === 3 || store.get('dataChapter',{})?.done) learnGo('learn-' + DATA_LESSON + '-from-data');
+        else openDataStart(); }
       else placementStart(v);
     };
     [['new','New to SQL','Start with the very first lesson'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','The same cards, starting a bit further in']].forEach(([v, t, sub]) =>
       list.append(el('button',{class:'hlv',id:'lv-' + v,type:'button','data-level':v,onclick:() => chooseLevel(v)}, el('b',{text:t}), el('small',{text:sub}))));
-    box.append(list, el('button',{class:'hpick',id:'lvSkip',type:'button',text:"Skip this step",onclick:() => chooseLevel('skip')}));
+    list.append(el('button',{class:'hpick',id:'choosePath',text:'Choose a lesson from the Path',onclick:()=>{
+      if (DS.length > 1 && store.get('worldAsked', null) === null) store.set('worldAsked', false);
+      store.set('level','skip');
+      store.set('homeStarted',true);
+      go('path');
+    }}));
+    box.append(list, el('button',{class:'hpick',id:'lvSkip',type:'button',text:'I’m unsure · Start at the beginning',onclick:() => chooseLevel('skip')}));
   }
   wrap.append(box); finishFirstStep(box, spot);
 }
-/* First run, after the name and "Where are you starting?": "What are you into?" lists the worlds as cards. Needs two or more worlds; the owner's build skips it. */
-function homeWorldDue(){
-  if (OWNER_PROFILE || DS.length < 2 || !store.get('level', null)) return false;
-  // A pending first-run choice survives placement marks. Older profiles have no flag.
-  const asked = store.get('worldAsked', null);
-  return asked === null ? homeIsFirst() : !asked;
+// Ask for a practice world only when a new learner chooses Practice.
+function choosePracticeWorld(){
+  if (OWNER_PROFILE || DS.length < 2 || store.get('worldAsked', null) !== false || LRN.ctx || wu) return false;
+  go('home');
+  const wrap = $('#home .hwrap');
+  wrap.replaceChildren();
+  renderHomeWorld(wrap);
+  return true;
 }
 function renderHomeWorld(wrap){
   wrap.classList.add('hfirstw');
   const box = el('div',{class:'hfirst hlevelbox',id:'homeWorld'}), spot = el('div',{class:'spot'});
   box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
   box.append(el('h1',{id:'worldTitle',text:'What are you into?'}), el('p',{class:'hflead',text:'Lessons use Northwind. Pick a world for Practice. You can switch any time.'}));
-  const pick = async id => { snd('select'); store.set('worldAsked', true); if (id !== worldId || id !== dsId) await switchWorld(id); renderHome(); };
+  const pick = async id => { snd('select'); store.set('worldAsked', true); if (id !== worldId || id !== dsId) await switchWorld(id); go('practice'); };
   const list = el('div',{class:'hlvs',role:'group','aria-label':'What are you into?'});
   DS.forEach(d => list.append(el('button',{class:'hlv hworld',type:'button','data-world':d.id,onclick:() => pick(d.id)}, worldIcon(d), el('span',{class:'wtx'}, el('b',{text:d.title}), el('small',{text:d.blurb || d.tagline || ''})))));
   box.append(list, el('button',{class:'hpick',id:'worldSkip',type:'button',text:'Not sure, start with Northwind',onclick:() => pick('northwind')}));
@@ -2769,7 +2786,7 @@ function renderHomeFirst(wrap, n){
   const mins = Math.max(5, Math.round((n.mins || 5) / 5) * 5);
   box.append(el('h1',{id:'firstHi',text: userName() ? `Hi ${userName()}, I'm Sky.` : 'Hi, I\'m Sky.'}),
     el('p',{class:'hflead',text:`We'll learn SQL one small step at a time. Your first ${n.kind === 'lesson' ? 'lesson' : 'step'} takes about ${mins} minutes.`}));
-  if (!OWNER_PROFILE && !['some','regular'].includes(store.get('level',null))) box.append(dataStartLink());
+
   box.append(homeNextCard(n, {first:true, onGo: () => { store.set('homeStarted', true); snd('transition_up'); n.run(); }}));
   box.append(el('button',{class:'hpick',id:'pickStart',type:'button',text:'Already know some SQL? Pick where to start',onclick:() => { openSettings(); setTimeout(() => { const c = $('#setCourses'); if (c) { const d = c.querySelector('details'); if (d) d.open = true; c.scrollIntoView({block:'start'}); } }, 0); }}));
   if (!userName() && !store.get('askedName', false)) box.append(homeNameAsk());
@@ -2792,8 +2809,17 @@ function renderHome(){
   if (pending) {
     wrap.append(el('button',{id:'resumePlacement',class:'btn primary',type:'button',
       text:pending.pl.result ? 'See placement result' : 'Resume placement',onclick:() => cardsOpen('placement')}));
-  } else if (homeWorldDue()) { renderHomeWorld(wrap); return; }
+  }
   const nx = dsId === LDS ? homeNext() : homeDataset();
+  if (!pending && !OWNER_PROFILE && homeIsFirst() && ['new','skip'].includes(store.get('level',null)) && !dataChapterState().done) {
+    const spot = el('div',{class:'spot'});
+    const card = el('div',{class:'hfirst',id:'homeFirst'},el('div',{class:'hfsky','aria-hidden':'true'},spot),
+      el('h1',{text:'Your first query'}),dataStartLink(true));
+    wrap.classList.add('hfirstw');
+    wrap.append(card);
+    finishFirstStep(card,spot);
+    return;
+  }
   if (nx && dsId === LDS && homeIsFirst()) { renderHomeFirst(wrap, nx); return; }
   if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
   const now = new Date(), hr = now.getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
@@ -3468,10 +3494,13 @@ function wire(){
   drag($('#dh'), e => { drW = Math.max(300, Math.min(Math.round(innerWidth * 0.5), Math.round(innerWidth - e.clientX))); app.style.setProperty('--dwidth', drW + 'px'); }, () => store.set('dwidth', drW));
   $('#railBtn').onclick = () => { $('#rail').classList.add('open'); $('#scrim').classList.add('on'); };
   $('#setBtn').onclick = openSettings;
+  $('#topnav [data-v="practice"]').addEventListener('click', ev=>{
+    if (!ev.ctrlKey && !ev.metaKey && !ev.shiftKey && choosePracticeWorld()) ev.preventDefault();
+  });
   document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => { const k = b.dataset.b;
     if (k==='home') { closeTutor(); go('home'); return; }
     if (k==='path') { closeTutor(); closeDrawer(); go('path'); return; }
-    if (k==='practice' && view!=='practice') { closeTutor(); closeDrawer(); (LRN.ctx ? Promise.resolve() : syncWorld()).then(() => go('practice')); return; }
+    if (k==='practice' && view!=='practice') { if (choosePracticeWorld()) return; closeTutor(); closeDrawer(); (LRN.ctx ? Promise.resolve() : syncWorld()).then(() => go('practice')); return; }
     if (k!=='tutor' && (view==='home' || view==='path')) go('practice');
     if (k==='practice') closeOverlays(); else if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
   $('#themeBtn').onclick = () => { setTheme(themeNext()); snd(SQLTheme.isNight() ? 'toggle_off' : 'toggle_on'); }; syncThemeBtn();

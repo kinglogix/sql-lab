@@ -95,8 +95,10 @@ def assert_practice(page):
 
 
 def assert_welcome(page):
-    expect(page.locator('#levelHi')).to_have_text("Hi, I'm Sky.")
-    expect(page.locator('#tryQuery')).to_be_visible()
+    expect(page.locator('#levelHi')).to_contain_text('Sky')
+    expect(page.locator('#nameAsk input')).to_have_value('')
+    expect(page.locator('#nameAsk button')).to_have_text('Continue')
+    expect(page.locator('#tryQuery')).to_have_count(0)
     expect(page.locator('#resumePlacement')).to_have_count(0)
     expect(page.locator('#qsBtn')).to_have_count(0)
 
@@ -163,10 +165,14 @@ def exercise(browser, origin, device, width, height):
         assert_welcome(preview)
         screenshot(page, f'{device}-startup-preview')
         preview.locator('#nameAsk input').fill('Preview Learner')
-        preview.locator('#nameAsk').get_by_role('button', name='Save').click()
-        expect(preview.locator('#toolsTitle')).to_be_visible()
-        preview.locator('#toolsSkip').click()
-        expect(preview.locator('#levelTitle')).to_be_visible()
+        preview.locator('#nameAsk input').press('Enter')
+        expect(preview.locator('#levelTitle')).to_have_text('How familiar are you with SQL?')
+        preview.locator('#lv-new').click()
+        intro = preview.locator('.data-start[data-scene="why"]')
+        expect(intro.get_by_role('heading', name='Why learn SQL?', exact=True)).to_be_visible()
+        intro.locator('[data-chapter-action="continue"]').click()
+        northwind = preview.locator('.data-start[data-scene="northwind"]')
+        expect(northwind.get_by_role('heading', name='Meet Northwind', exact=True)).to_be_visible()
         assert_values(page, before)
         page.locator('#exitPreview').click()
         assert_practice(page)
