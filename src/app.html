@@ -2564,6 +2564,8 @@ function quickBoot(p){
   return quickRoute === quickPending.session.qs.t0;
 }
 function placeNow(){
+  // The optional data activities have their own checkpoint.
+  if (view === 'path' && location.hash === '#' + DATA_START) return null;
   if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
   if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, t:Date.now()};
   if (view === 'home' || view === 'path' || (view === 'practice' && wu && wu.qs)) return {k:'home', t:Date.now()};
