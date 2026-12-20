@@ -646,6 +646,7 @@ pre.scaffold.reflow{line-height:1.6!important}
 .data-start fieldset{min-inline-size:0;border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 12px}
 .data-start legend{font-weight:600}
 .data-top,.data-choices{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.data-start > .data-choices{margin-block-start:16px}
 .data-top{justify-content:space-between}
 .data-top .kick{margin:0}
 .data-path{display:inline-flex;align-items:center;padding:0 8px;color:var(--fg)}

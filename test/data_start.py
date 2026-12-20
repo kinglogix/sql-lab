@@ -91,6 +91,12 @@ async def reopen_chapter(page, url):
     await expect(page).to_have_url(re.compile(r'#before-first-query$'))
 
 
+async def check_action_gap(scene):
+    option = await action(scene, 'find-order').bounding_box()
+    next_button = await action(scene, 'continue').bounding_box()
+    assert next_button['y'] - (option['y'] + option['height']) >= 12, 'Continue crowds the answers'
+
+
 async def chapter(page, device, url):
     name = page.locator('#nameAsk input')
     await expect(name).to_be_visible()
@@ -122,10 +128,12 @@ async def chapter(page, device, url):
 
     scene = await scene_at(page, 1)
     await expect(action(scene, 'continue')).to_be_disabled()
+    await check_action_gap(scene)
     await screenshot(page, device, '01-the-call')
     await action(scene, 'find-company').click()
     await expect(scene.locator('.data-receipts [data-match=true]')).to_have_count(2)
     await action(scene, 'find-order').click()
+    await check_action_gap(scene)
     matches = scene.locator('.data-receipts [data-match=true]')
     await expect(matches).to_have_count(1)
     await expect(matches).to_contain_text('10249')
