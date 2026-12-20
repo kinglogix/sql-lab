@@ -91,6 +91,63 @@ async def reopen_chapter(page, url):
     await expect(page).to_have_url(re.compile(r'#before-first-query$'))
 
 
+async def carrier_activity(page, device):
+    scene = await scene_at(page, 3)
+    copied = scene.get_by_role('table', name='Phone copied onto both orders')
+    linked = scene.get_by_role('table', name='Orders looking up the carrier contact')
+    contact = scene.get_by_role('table', name='Carrier contact', exact=True)
+    advance = action(scene, 'continue')
+    replay = action(scene, 'reset-phone')
+    old = CONTACTS[0][1]
+
+    async def check(table, first, second, statuses, next_action):
+        await expect(table.locator('th')).to_have_text(['Order', 'Carrier phone', 'Status'])
+        await expect(table.locator('tbody td:nth-child(2)')).to_have_text([first, second])
+        await expect(table.locator('tbody td:nth-child(3)')).to_have_text(statuses)
+        await expect(action(scene, next_action)).to_be_enabled()
+        if next_action != 'continue':
+            await expect(advance).to_have_count(0)
+            await expect(replay).to_have_count(0)
+        await expect(scene.get_by_role('group', name='Which number would you call?')).to_have_count(0)
+        await expect(scene).not_to_contain_text(re.compile(r'\bnull\b', re.I))
+
+    await check(copied, old, old, ['Old', 'Old'], 'edit-phone')
+    await expect(contact).to_have_count(0)
+    await screenshot(page, device, '03-0-original')
+    await action(scene, 'edit-phone').click()
+    await check(copied, UPDATED_PHONE, old, ['New', 'Old'], 'keep-one-contact')
+    await expect(contact).to_have_count(0)
+    await screenshot(page, device, '03-1-disagreement')
+
+    await page.reload()
+    await scene_at(page, 3)
+    await check(copied, UPDATED_PHONE, old, ['New', 'Old'], 'keep-one-contact')
+    await action(scene, 'keep-one-contact').click()
+    await check(linked, old, old, ['Old', 'Old'], 'edit-shared-phone')
+    assert await rows(contact) == [['Speedy Express', old]]
+    await screenshot(page, device, '03-2-shared')
+
+    await action(scene, 'edit-shared-phone').click()
+    await check(linked, UPDATED_PHONE, UPDATED_PHONE, ['New', 'New'], 'continue')
+    assert await rows(contact) == [['Speedy Express', UPDATED_PHONE]]
+    await expect(scene).to_contain_text('One edit updated the phone number shown for both orders')
+    await expect(scene.get_by_role('status')).to_contain_text('a separate table')
+    await expect(replay).to_be_enabled()
+    await screenshot(page, device, '03-3-updated')
+
+    await page.reload()
+    await scene_at(page, 3)
+    await check(linked, UPDATED_PHONE, UPDATED_PHONE, ['New', 'New'], 'continue')
+    await replay.click()
+    await check(copied, old, old, ['Old', 'Old'], 'edit-phone')
+    await expect(contact).to_have_count(0)
+    await action(scene, 'edit-phone').click()
+    await action(scene, 'keep-one-contact').click()
+    await action(scene, 'edit-shared-phone').click()
+    await check(linked, UPDATED_PHONE, UPDATED_PHONE, ['New', 'New'], 'continue')
+    await advance.click()
+
+
 async def check_action_gap(scene):
     option = await action(scene, 'find-order').bounding_box()
     next_button = await action(scene, 'continue').bounding_box()
@@ -181,24 +238,7 @@ async def chapter(page, device, url):
         await expect(advance).to_be_enabled()
     await advance.click()
 
-    scene = await scene_at(page, 3)
-    await action(scene, 'edit-phone').click()
-    copied = scene.get_by_role('table', name='Phone copied onto both orders')
-    await expect(copied.locator('tbody tr').nth(0)).to_contain_text(UPDATED_PHONE)
-    await expect(copied.locator('tbody tr').nth(1)).to_contain_text(CONTACTS[0][1])
-    await action(scene, 'call-new').click()
-    await expect(action(scene, 'keep-one-contact')).to_be_enabled()
-    await expect(action(scene, 'continue')).to_be_disabled()
-    await expect(scene).not_to_contain_text(re.compile(r'\bnull\b', re.I))
-    await screenshot(page, device, '03-the-changed-number')
-    await action(scene, 'reset-phone').click()
-    await action(scene, 'edit-phone').click()
-    await action(scene, 'keep-one-contact').click()
-    await action(scene, 'edit-shared-phone').click()
-    await expect(scene.get_by_role('status')).to_contain_text(re.compile(r'both|one edit', re.I))
-    orders = scene.get_by_role('table', name='Orders looking up the carrier contact')
-    await expect(orders.locator('tbody td:last-child')).to_have_text([UPDATED_PHONE, UPDATED_PHONE])
-    await action(scene, 'continue').click()
+    await carrier_activity(page, device)
 
     scene = await scene_at(page, 4)
     for order in ('10249', '10251'):

@@ -10689,35 +10689,48 @@ function renderDataStart(){
 
   function changedNumber(){
     const stage = state.phoneStage || 0;
-    const old = DATA_SHIPPERS[0][2];
-    const disagreement = stage === 1;
+    const [ ,company,old] = DATA_SHIPPERS[0];
     const shared = stage >= 2;
-    const stageFeedback = [
-      '',
-      state.phoneChoice === 'new' ? 'You found the new number, but someone reading the other order would still see the old one.' :
-        state.phoneChoice === 'old' ? 'That number is still listed on order 10251, but it has been replaced on order 10249.' :
-          'The two orders now disagree. One copy changed while the other still shows the old number.',
-      'Both orders can look up the number in the same carrier contact. Try changing it again.',
-      'One edit updated what both orders show. The date still belongs on each order because the orders happened on different days.'
+    const done = stage === 3;
+    const steps = [
+      {
+        prompt:'Speedy Express handles both orders. Imagine it changes its phone number to ' + DATA_NEW_PHONE + '. We copied the old number onto each order.',
+        message:'Try updating just the first order. Watch what happens to the second one.',
+        action:'edit-phone', label:'Update order 10249'
+      },
+      {
+        prompt:'Same carrier, two different numbers. Someone using order 10251 would still call the old number.',
+        message:'What if we kept the phone number in one place? Let’s rewind and try the same change using a shared contact.',
+        action:'keep-one-contact', label:'Try a shared contact'
+      },
+      {
+        prompt:'We’re back before the change. This time, only the Speedy Express contact stores the number. Both orders look it up there.',
+        message:'Change the contact to ' + DATA_NEW_PHONE + ' once. Watch both orders.',
+        action:'edit-shared-phone', label:'Update shared contact'
+      },
+      {
+        prompt:'One edit updated the phone number shown for both orders. Even if there were 100 orders, you’d still edit just one contact.',
+        message:'That’s why we keep carrier details in a separate table. Next, see how an order finds its carrier.'
+      }
     ];
+    const step = steps[stage];
+    function showStage(value){
+      state.phoneStage = value;
+      move(state.step);
+    }
     return {
-      ready:stage === 3,
-      message:stageFeedback[stage],
+      ready:done,
+      next:done ? null : button(step.action,step.label,()=>showStage(stage + 1),{class:'btn primary'}),
+      message:step.message,
       content:[
-        el('p',{text:stage === 3 ? 'Both orders now use one shared phone number.' :
-          shared ? 'Update the carrier phone once. Watch both orders below.' :
-          disagreement ? 'The numbers disagree. Choose “Keep one carrier contact” to give both orders a single source.' :
-          'We copied the same phone number onto two orders. Speedy Express just changed its number. Try updating one copy and watch the other.'}),
-        shared ? dataChapterTable('Carrier contact', ['Company name','Current phone'],[[DATA_SHIPPERS[0][1],stage === 3 ? DATA_NEW_PHONE : old]]) : null,
-        dataChapterTable(shared ? 'Orders looking up the carrier contact' : 'Phone copied onto both orders', ['Order','Order date','Carrier phone'],
-          samples.map(([id,date],i)=>[id,date,(stage === 3 || (disagreement && i === 0)) ? DATA_NEW_PHONE : old])),
-        disagreement ? el('fieldset',{},el('legend',{text:'Which number would you call?'}),
-          choices(select('call-new',DATA_NEW_PHONE,'phoneChoice','new'),select('call-original',old,'phoneChoice','old'))) : null,
-        choices(
-          stage === 0 ? button('edit-phone','Update phone on order 10249',ev=>update(ev,{phoneStage:1})) : null,
-          disagreement ? button('keep-one-contact','Keep one carrier contact',ev=>update(ev,{phoneStage:2})) : null,
-          stage === 2 ? button('edit-shared-phone','Update carrier phone',ev=>update(ev,{phoneStage:3})) : null,
-          stage > 0 ? button('reset-phone','Reset practice copy',ev=>update(ev,{phoneStage:0,phoneChoice:null}),{class:'btn ghost'}) : null)
+        el('p',{text:step.prompt}),
+        shared ? dataChapterTable('Carrier contact',['Company name','Current phone'],[[company,done ? DATA_NEW_PHONE : old]]) : null,
+        dataChapterTable(shared ? 'Orders looking up the carrier contact' : 'Phone copied onto both orders',
+          ['Order','Carrier phone','Status'],samples.map(([id],i)=>{
+            const changed = done || (stage === 1 && i === 0);
+            return [id,changed ? DATA_NEW_PHONE : old,changed ? 'New' : 'Old'];
+          }),done ? [0,1] : stage === 1 ? [0] : []),
+        done ? button('reset-phone','Replay comparison',()=>showStage(0),{class:'btn ghost'}) : null
       ]
     };
   }
@@ -10793,7 +10806,7 @@ function renderDataStart(){
     const intro = state.intro;
     const why = intro === 'why';
     const scene = intro ? introduction() : [call,makeRecord,changedNumber,followId,chooseSource,buildAnswer][state.step]();
-    const next = button('continue',why ? 'Meet Northwind' : intro ? 'Take the call' : state.step === 5 ? 'See this list in SQL' : 'Continue',()=>{
+    const next = scene.next || button('continue',why ? 'Meet Northwind' : intro ? 'Take the call' : state.step === 5 ? 'See this list in SQL' : 'Continue',()=>{
       if (intro) {
         state.intro = why ? 'northwind' : null;
         move(0);
@@ -10818,7 +10831,7 @@ function renderDataStart(){
       title.focus({preventScroll:true});
     } else {
       const target = Array.from(body.querySelectorAll('[data-chapter-action]')).filter(b=>b.dataset.chapterAction === action)[index];
-      const focus = target || body.querySelector('[data-chapter-action=record-order]') || body.querySelector('[data-chapter-action=keep-one-contact], [data-chapter-action=edit-shared-phone]') ||
+      const focus = target || body.querySelector('[data-chapter-action=record-order]') ||
         (scene.ready ? next : body.querySelector('[data-chapter-action=show-receipt], [data-chapter-action=undo-record]')) || title;
       focus.focus({preventScroll:!!target});
     }
