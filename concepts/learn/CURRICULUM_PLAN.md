@@ -2,13 +2,25 @@
 
 The goal is for a new learner to turn a question into a query, inspect the result, and explain why it answers the question. Assume the learner has no SQL or spreadsheet background. Use familiar decisions such as finding a delivery company, sorting prices, or counting orders. Teach technical terms as soon as learners have something concrete to attach them to.
 
-## Proposed first stop
+## Before your first query
 
-Treat the work in PR #26 as prototype material. Make **Read the data**, **Ask with SQL**, and **Change the request** distinct learning milestones. They can live inside the same stop. The first milestone has no typing requirement.
+Add a short Foundations stop ahead of **Your first query**. A first-time learner sees three hands-on activities with no SQL, editor, or typing. Learners who already understand tables can skip straight to the first query and revisit this stop from the Path.
 
-1. **Read the data.** Inspect Orders and Shippers. Identify what one row and one column mean in each. Follow two orders to the same shipping company. Compare where a phone-number change would go if it were copied onto every order. Introduce relational database and key after the lookup.
-2. **Ask with SQL.** Turn “What are the shipping company names?” into a request. Choose the source table and the desired column before seeing the editor. Introduce the statement as an instruction, show how `SELECT` and `FROM` express the choices, run it, and compare the result with the source. Explain editable text, Run, and the result grid as separate things.
-3. **Change the request.** Swap one column, add a second column, then use `*` and compare the width of the result. Swap the source table with an appropriate column list. Transfer the pattern to a new question. Introduce sorting and result labels only after the learner can explain the basic request.
+| Activity | What the learner does | What they should be able to explain |
+| --- | --- | --- |
+| Turn an event into data | Northwind needs to remember a new order tomorrow. Choose the facts worth recording, then add another order using the same fields. | Data is recorded information. A table gives similar records a shared structure. One row represents one order, and each column stores one kind of fact. |
+| Decide what belongs together | Look at two orders shipped by the same carrier. Suppose the carrier changes its phone number. Compare updating copies on both orders with updating the carrier's row once. Follow the carrier ID from each order to that row. | Orders and Shippers describe different things. An ID identifies a carrier and lets multiple orders refer to it. A relational database stores information in tables that can be connected through matching values. |
+| Build a list | Given “Show shipping company names and phone numbers,” choose the source table and the two columns. Inspect the grid and try dropping the phone column. | The table tells us where to look, and the selected columns tell us what to show. Each result row still represents one company. |
+
+Use the same small Northwind dataset across all three activities. Let learners change a choice and see the result before continuing. Use labeled buttons and readable grids that work on a phone and with a keyboard. A short explanation belongs beside the action that makes it relevant.
+
+## Your first query
+
+Carry the last activity's table, column choices, and expected grid into the first SQL lesson. Treat PR #26 as prototype material for this handoff.
+
+1. Show the SQL for the list they just built. Connect `FROM` to the source and `SELECT` to the columns they chose. Run the query and compare the result with the grid from the previous activity.
+2. Change one part of the request. Remove a column and run it again. Then use `*` to ask for every column and compare the width of the result. This is the first “I asked the database and understood its answer” moment.
+3. Give learners a fresh request with the worked example still available. Introduce sorting and result labels once they can explain what the basic query asks for and where the result comes from.
 
 ## How a lesson should work
 
@@ -24,7 +36,7 @@ The rows correspond to every lesson currently published in the Path. The prerequ
 
 | Lesson | Bring forward | Build and inspect |
 | --- | --- | --- |
-| fq-01 · Reading a table | Everyday lists and IDs | Trace an order to a shipper, explain the separate tables, then run names → phones → all columns. |
+| fq-01 · Reading a table | SQL-free practice choosing a table and columns | Run the query for the list already built, change one column, then ask for all columns. |
 | fq-02 · Choosing columns | A table source and one selected column | Add one requested column, swap the two, and check the headers before addressing spaces in table names. |
 | fq-03 · Sorting and top rows | Rows and selected columns | Sort a short price list by hand, run the sort, then add a limit. Compare with tied values and decide a tie-breaker. |
 | fq-04 · Renaming and unique values | Result headers and sorting | Rename a header and verify the values stay put. Separately collapse repeated countries, then add city and inspect what counts as a duplicate row. |
@@ -69,7 +81,7 @@ The rows correspond to every lesson currently published in the Path. The prerequ
 ## Sequencing decisions and rollout
 
 1. **Fix prerequisite crossings.** The current Path places the correlated window rewrite and CTE rank-and-filter lesson before windows. Keep basic CTEs before windows, since early window content can use them. Surface both advanced combinations after learners can calculate a window value and filter it in an outer query. Preserve lesson IDs, routes, and completion records. Check placement and Test out behavior before moving any lesson.
-2. **Pilot two ends of the curriculum.** Reuse PR #26 for the introductory data-to-SQL prototype. Build one intermediate prototype in WHERE subqueries with visible intermediate results. Use those pilots to verify the interaction and decide whether existing editable examples are enough or whether learners need a way to carry a query into the next checkpoint.
+2. **Pilot two ends of the curriculum.** Prototype the SQL-free stop and reuse PR #26 for the handoff into runnable SQL. Verify that new learners are offered the new stop, experienced learners can skip it, and returning learners keep their saved place. Build one intermediate prototype in WHERE subqueries with visible intermediate results. Use those pilots to verify the interaction and decide whether existing editable examples are enough or whether learners need a way to carry a query into the next checkpoint.
 3. **Roll out in Path order.** First revise the foundations, then CASE and nested queries, then windows and cross-topic synthesis. Reuse effective visuals and working examples. Review the first task and the final write of each lesson for open-book support.
 4. **Validate learning and app behavior.** Observe whether a first-time learner can explain why Orders and Shippers are separate, choose the first query's source and output, and solve a similar question with help available in place. For the nesting pilot, ask what the inner query returns and what changes when it is placed inside the outer query. Include a phone run with the keyboard open and record where people lose their place or go back for help. For implementation PRs, run the lesson validator, both builds, Learn and Foundations regressions, and targeted checks for any changed navigation or assessment behavior.
 
