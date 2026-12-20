@@ -637,3 +637,15 @@ pre.scaffold.reflow{line-height:1.6!important}
 .tcard .task-coach p,.tcard .task-example p{margin:0}
 .task-example summary{min-height:28px;line-height:28px;color:var(--fg)}
 .task-example .lmd{margin-top:6px}
+
+/* The introductory data activities use the Path scroll area. */
+.data-start{max-width:640px;margin:0 auto;padding:20px;line-height:1.5}
+.data-start h1{margin:.15em 0}
+.data-start .btn,.data-start select,.data-start label{min-height:44px}
+.data-start fieldset{border:1px solid var(--line);border-radius:8px;margin:10px 0}
+.data-start label{display:flex;align-items:center;gap:8px}
+.data-start button[aria-pressed=true]{outline:2px solid var(--focus)}
+.data-grid{overflow-x:auto;margin:12px 0}
+.data-grid table{border-collapse:collapse;width:100%}
+.data-grid caption{text-align:left;font-weight:600;padding-bottom:4px}
+.data-grid th,.data-grid td{border-bottom:1px solid var(--line);padding:6px;text-align:left}

@@ -34,6 +34,18 @@ async def main():
                 assert any(task.get('coach') for task in tasks)
                 assert tasks[-1]['type'] == 'write' and not tasks[-1].get('coach')
                 await page.goto(URL + '#learn-' + lesson['id'])
+                if lesson['id'] == 'fq-01-what-is-a-table':
+                    await expect(page.locator('#learnv')).to_contain_text('relational database')
+                    await expect(page.locator('#learnv')).to_contain_text('ShipVia')
+                    await page.locator('#lstepper li').nth(1).get_by_role('button').click()
+                    first = page.locator('#learnv .lex').first
+                    await first.get_by_role('button', name='Run ▶').click()
+                    await expect(first.locator('.lresults th')).to_have_text(['CompanyName', 'Phone'])
+                    await expect(first.locator('.lresults tbody tr')).to_have_count(3)
+                    await first.locator('.CodeMirror').evaluate(
+                        r"node => node.CodeMirror.setValue('SELECT Phone\nFROM dbo.Shippers;')")
+                    await first.get_by_role('button', name='Run ▶').click()
+                    await expect(first.locator('.lresults th')).to_have_text(['Phone'])
                 await page.locator('#lstepper li').nth(2).get_by_role('button').click()
                 await page.get_by_role('button', name=f'Task {example_index + 1}', exact=True).click()
                 details = page.locator('.task-example')
