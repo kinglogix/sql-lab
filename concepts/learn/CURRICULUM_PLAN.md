@@ -2,25 +2,66 @@
 
 The goal is for a new learner to turn a question into a query, inspect the result, and explain why it answers the question. Assume the learner has no SQL or spreadsheet background. Use familiar decisions such as finding a delivery company, sorting prices, or counting orders. Teach technical terms as soon as learners have something concrete to attach them to.
 
-## Before your first query
+## One welcome, then a starting point
 
-Add a short Foundations stop ahead of **Your first query**. A first-time learner sees three hands-on activities with no SQL, editor, or typing. Learners who already understand tables can skip straight to the first query and revisit this stop from the Path.
+**First screen.** Sky says “Hi, I’m Sky. What should I call you?” Show one name field and one **Continue** button. A nickname is fine. Let a blank name continue through the same screen sequence. Remove both **Try a query** and **Before your first query** from welcome. A learner should be able to enter their name and press Enter on a phone.
 
-| Activity | What the learner does | What they should be able to explain |
+**Second screen.** “How familiar are you with SQL?” Keep the existing experience choices. Use the answer to pick the next helpful experience. Move familiar-tool preferences to Settings and offer world selection when a learner first chooses practice. All opening lessons use Northwind.
+
+| Choice | Next screen | Way to change course |
 | --- | --- | --- |
-| Turn an event into data | Northwind needs to remember a new order tomorrow. Choose the facts worth recording, then add another order using the same fields. | Data is recorded information. A table gives similar records a shared structure. One row represents one order, and each column stores one kind of fact. |
-| Decide what belongs together | Look at two orders shipped by the same carrier. Suppose the carrier changes its phone number. Compare updating copies on both orders with updating the carrier's row once. Follow the carrier ID from each order to that row. | Orders and Shippers describe different things. An ID identifies a carrier and lets multiple orders refer to it. A relational database stores information in tables that can be connected through matching values. |
-| Build a list | Given “Show shipping company names and phone numbers,” choose the source table and the two columns. Inspect the grid and try dropping the phone column. | The table tells us where to look, and the selected columns tell us what to show. Each result row still represents one company. |
+| New to SQL or unsure | Lesson 1 opens with a customer request. The first action is to inspect a delivery record. | A quiet Path link lets someone who misjudged their level move ahead. |
+| Used SQL before or write SQL regularly | Offer the existing placement check and explain how it recommends a starting point. | Allow choosing a lesson directly from Path. Preserve interrupted placement. |
+| Returning learner | Resume the saved activity or lesson. | Path always provides access to the whole opening chapter. |
 
-Use the same small Northwind dataset across all three activities. Let learners change a choice and see the result before continuing. Use labeled buttons and readable grids that work on a phone and with a keyboard. A short explanation belongs beside the action that makes it relevant.
+Keep direct lesson links and the Practice tab available. The old introduction link should open the corresponding activity in Lesson 1. Bring existing activity checkpoints forward and preserve completed lessons, drafts, placement results, and the chosen practice world. A learner who finished the old introduction can resume at the contact-list query. Preview startup should exercise this same flow with isolated data.
 
-## Your first query
+## Opening chapter storyboard
 
-Carry the last activity's table, column choices, and expected grid into the first SQL lesson. Treat PR #26 as prototype material for this handoff.
+Use one continuous Northwind story, **“A customer needs help with a delivery.”** The chapter opens inside Lesson 1. The following scenes are short interactions that can share a screen or span several screens. Avoid six separate welcome cards or a vocabulary quiz before the learner can do anything. Scenes 1–6 use ordinary language and data, with no SQL statements. Save each checkpoint and selections. Let the learner look back without losing work.
 
-1. Show the SQL for the list they just built. Connect `FROM` to the source and `SELECT` to the columns they chose. Run the query and compare the result with the grid from the previous activity.
-2. Change one part of the request. Remove a column and run it again. Then use `*` to ask for every column and compare the width of the result. This is the first “I asked the database and understood its answer” moment.
-3. Give learners a fresh request with the worked example still available. Introduce sorting and result labels once they can explain what the basic query asks for and where the result comes from.
+### Lesson 1 · Where information comes from
+
+**1 · The call.** Sky asks “A customer is calling about order 10249. What would help us find their delivery?” Show two short order confirmations from the same carrier, 10249 and 10251. Let the learner try the company name or the order number. Highlight both receipts for the shared company and one for the order number. Explain that a fact becomes data when we record it for later use. The order-entry system is the source of these records. A form, a file, or another system could also supply data.
+
+**2 · Make a record.** Ask learners to put the order number, order date, and carrier on a delivery list. Populate the second row from the other receipt. Tap a row to see its original receipt, then a column to compare both dates. A single cell is one recorded value. Dates can be placed in time order. An order number is a label even though it looks numeric. Let learners undo and retry a choice.
+
+### Lesson 2 · Why information lives in separate tables
+
+**3 · The changed number.** Show the carrier’s current phone number copied onto both orders. Ask learners to update it in a practice copy. After the first edit, reveal that the two records now disagree. Ask which number someone would call. Offer “Keep one carrier contact” and replay the change. One edit now updates both lookups. Explain why the actual date of each order still belongs on that order. This is a simulation of current contact information, with the original records available to reset.
+
+**4 · Follow the ID.** Place Orders above Shippers. Tap the carrier ID on either order to highlight the corresponding shipper. Both orders lead to Speedy Express. Add order 10248 as a transfer task. Its carrier ID 3 leads to Federal Shipping. Reveal the labels ShipVia and ShipperID beside the friendly names so the learner sees that linked columns can have different names. Introduce a key as the agreed identifier for a row and a relational database as a collection of tables whose values can connect related records. Ask “Which table would you change if the carrier got a new phone number?” Show the consequence of either choice.
+
+### Lesson 3 · Asking for information
+
+**5 · Choose the source.** A colleague wants a phone list for every carrier. Ask whether one line on that list should represent a delivery or a company. Let learners inspect both tables. Selecting Orders reveals repeated carrier IDs. Selecting Shippers reveals one record per carrier. Bring the source choice back into view without marking an exploratory tap wrong.
+
+**6 · Build the answer.** Select company name and phone. Update a three-row result immediately. Remove Phone, inspect the source table, and add Phone back. The original values are still there. Explain that a query is a request for information and the result is the answer. Then ask “What if you needed a fresh list every Monday?” A saved request can be run again as data changes. That is the reason to learn a database language.
+
+### First SQL lesson · Express the request
+
+**7 · Recognize the query.** Bring the contact list forward. Sky says “You picked the table and the columns. Here’s how to ask the database for that list again.” Introduce Structured Query Language (SQL). Place the two choices beside their matching lines.
+
+```sql
+SELECT CompanyName, Phone
+FROM dbo.Shippers;
+```
+
+Explain that the whole instruction is a statement. SELECT names the output, the comma separates columns, and FROM identifies the table. Explain dbo as the group containing the table and the semicolon as the statement ending. Keep those last two details available on tap. Press Run. Compare the names, numbers and row count with the learner’s list. Show where to edit, where the result appears, and how to restore the example.
+
+**8 · Change one decision.** Predict which part of the list will change when Phone is removed. Run it, then replace the selected names with a star to request every column. Point out the new ID column. Ask the learner to build a fresh phone-only request. Keep the previous example a tap away before Check. If the query fails, help them inspect one line at a time. If it runs, ask whether the result answers the request.
+
+**9 · Return later.** In the next lesson, ask for product names and prices. Let the learner choose a source and columns before writing. Offer a reminder of the earlier contact list. A learner who can explain why Products is the source has transferred the idea even if they look up the comma.
+
+## How to evaluate the opening
+
+Observe a first-time learner starting at the name field, a learner familiar with spreadsheets, and someone who already writes queries. Give each the delivery request without coaching. Record the first point at which the app asks them to make a decision they cannot explain. Distinguish trouble understanding a concept from difficulty reading a grid or operating the phone.
+
+- Can a beginner reach the delivery story without selecting a separate introduction? Can an experienced learner reach placement without repeating it?
+- Can the learner explain why two orders can lead to one shipper and identify where a current phone number belongs?
+- Before Run, can they predict which columns will appear? After Run, can they identify the source and explain why the original phone values survived a change to the request?
+- Can they use a reminder without losing an edit and return after closing the app? Check folded and unfolded phone layouts, keyboard navigation, focus order, screen-reader labels, and visible feedback.
+- If the learner can complete a task by following highlighted buttons alone, try a new example without the highlights. Use the explanation and the new attempt to decide what needs more teaching.
 
 ## How a lesson should work
 
@@ -36,7 +77,7 @@ The rows correspond to every lesson currently published in the Path. The prerequ
 
 | Lesson | Bring forward | Build and inspect |
 | --- | --- | --- |
-| fq-01 · Reading a table | SQL-free practice choosing a table and columns | Run the query for the list already built, change one column, then ask for all columns. |
+| fq-01 · Reading a table | Opening chapter on data, relationships and requests | Run the query for the list already built, change one column, then ask for all columns. |
 | fq-02 · Choosing columns | A table source and one selected column | Add one requested column, swap the two, and check the headers before addressing spaces in table names. |
 | fq-03 · Sorting and top rows | Rows and selected columns | Sort a short price list by hand, run the sort, then add a limit. Compare with tied values and decide a tie-breaker. |
 | fq-04 · Renaming and unique values | Result headers and sorting | Rename a header and verify the values stay put. Separately collapse repeated countries, then add city and inspect what counts as a duplicate row. |
@@ -81,8 +122,8 @@ The rows correspond to every lesson currently published in the Path. The prerequ
 ## Sequencing decisions and rollout
 
 1. **Fix prerequisite crossings.** The current Path places the correlated window rewrite and CTE rank-and-filter lesson before windows. Keep basic CTEs before windows, since early window content can use them. Surface both advanced combinations after learners can calculate a window value and filter it in an outer query. Preserve lesson IDs, routes, and completion records. Check placement and Test out behavior before moving any lesson.
-2. **Pilot two ends of the curriculum.** Prototype the SQL-free stop and reuse PR #26 for the handoff into runnable SQL. Verify that new learners are offered the new stop, experienced learners can skip it, and returning learners keep their saved place. Build one intermediate prototype in WHERE subqueries with visible intermediate results. Use those pilots to verify the interaction and decide whether existing editable examples are enough or whether learners need a way to carry a query into the next checkpoint.
+2. **Pilot two ends of the curriculum.** Integrate the activities shipped in PR #28 into the opening chapter. Keep existing lesson IDs stable and add checkpoints for the new scenes. Verify the name-to-experience route, placement, and resume before expanding. Build one intermediate prototype in WHERE subqueries with visible intermediate results. Use those pilots to verify the interaction and decide whether existing editable examples are enough or whether learners need a way to carry a query into the next checkpoint.
 3. **Roll out in Path order.** First revise the foundations, then CASE and nested queries, then windows and cross-topic synthesis. Reuse effective visuals and working examples. Review the first task and the final write of each lesson for open-book support.
 4. **Validate learning and app behavior.** Observe whether a first-time learner can explain why Orders and Shippers are separate, choose the first query's source and output, and solve a similar question with help available in place. For the nesting pilot, ask what the inner query returns and what changes when it is placed inside the outer query. Include a phone run with the keyboard open and record where people lose their place or go back for help. For implementation PRs, run the lesson validator, both builds, Learn and Foundations regressions, and targeted checks for any changed navigation or assessment behavior.
 
-This plan changes no deployed lessons. PR #26 remains a focused prototype pending the sequencing decision.
+This is a design proposal. The existing 40-lesson map below the storyboard is an inventory for revision. The opening chapter takes precedence over the current numbering when planning the new learner experience.
