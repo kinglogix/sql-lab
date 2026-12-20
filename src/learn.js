@@ -434,6 +434,11 @@ function renderTask(b, opts={}){
 function learnRoute(h){
   if (!LRN.index) { showView('path'); return; }
   if (h === 'learn') { const n = learnNext(); const lid = n ? n.lid : topics()[0].lessonMeta[0].id; try { history.replaceState(null, '', '#learn-' + lid); } catch (e) {} h = 'learn-' + lid; }
+  if (h === 'learn-' + DATA_LESSON + '-from-data') {
+    history.replaceState(null, '', '#learn-' + DATA_LESSON);
+    openLesson(DATA_LESSON, {step:'see'});
+    return;
+  }
   if (h === LRN.hash && view === 'learn' && LRN.cur) return;
   const m = h.match(/^(learn|testout|recap)-([a-z0-9-]+)$/); if (!m) { go('path'); return; }
   const id = m[2];
@@ -849,7 +854,89 @@ function pathSelect(id, scroll){
   renderPath();
 }
 function pathOpenFromHome(id){ LRN.sel = id; LRN.pathScroll = true; const h = 'path-' + id; if (location.hash !== '#' + h) location.hash = h; else showView('path'); }
+const DATA_START = 'before-first-query';
+const DATA_LESSON = 'fq-01-what-is-a-table';
+function openDataStart(){ location.hash = DATA_START; }
+function dataStartLink(primary = false){
+  const stage = store.get('dataStart', 0);
+  return el('button',{class:'btn' + (primary ? ' primary' : ''),type:'button',onclick:openDataStart,
+    text:stage === 3 ? 'Revisit data basics' : stage > 0 ? 'Continue data basics' : 'Before your first query'});
+}
+function renderDataStart(){
+  const host = $('#pathv');
+  const saved = store.get('dataStart', 0);
+  let step = saved === 1 || saved === 2 ? saved : 0;
+  let orders = 0, carrier = null, source = '', columns = new Set();
+  const shippers = [
+    [1, 'Speedy Express', '(503) 555-9831'],
+    [2, 'United Package', '(503) 555-3199'],
+    [3, 'Federal Shipping', '(503) 555-9931']
+  ];
+  const sample = [[10249,'July 5',1],[10251,'July 8',1]];
+  function table(title, headers, rows){
+    return el('div',{class:'data-grid'}, el('table',{},
+      el('caption',{text:title}),
+      el('thead',{},el('tr',{},...headers.map(text=>el('th',{scope:'col',text})))),
+      el('tbody',{},...rows.map(row=>el('tr',{},...row.map(text=>el('td',{text:String(text)})))))));
+  }
+  function draw(focus){
+    const title = el('h1',{tabindex:'-1',text:['Turn an event into data','Connect two tables','Build a list'][step]});
+    const feedback = el('p',{role:'status'});
+    const body = el('section',{class:'hcard data-start'},el('p',{text:'Before your first query · ' + (step+1) + ' of 3'}),title);
+    const advance = el('button',{class:'btn primary',type:'button',disabled:true,
+      text:step < 2 ? 'Continue' : 'See this list in SQL',onclick:()=>{
+        if (step === 2) { store.set('dataStart',3); learnGo('learn-' + DATA_LESSON + '-from-data'); return; }
+        step++; if (store.get('dataStart',0) < step) store.set('dataStart',step); draw(true);
+      }});
+    if (step === 0){
+      const grid = el('div',{});
+      const record = el('button',{class:'btn',type:'button',text:'Record order 10249',onclick:()=>{
+        orders++; grid.replaceChildren(table('Orders',['Order','Date','Carrier ID'],sample.slice(0,orders)));
+        feedback.textContent = orders === 1
+          ? 'Those recorded facts are data. The order is one row. Each column holds one kind of fact.'
+          : 'The second order fits the same columns. This shared structure makes it easier to compare and find orders later.';
+        record.textContent = orders === 1 ? 'Record order 10251' : 'Both orders recorded';
+        if (orders === 2) { advance.disabled = false; advance.focus(); record.disabled = true; }
+      }});
+      body.append(el('p',{text:'Northwind wants to remember what happened. On July 5 it sent order 10249 with carrier 1. On July 8 it sent order 10251 with the same carrier. Record both deliveries.'}),record,grid);
+    } else if (step === 1){
+      body.append(el('p',{text:'Both orders point to carrier 1. Which shipping company delivered them?'}),table('Orders',['Order','Carrier ID'],sample.map(([id,,c])=>[id,c])),table('Shippers',['Carrier ID','Company name','Phone'],shippers));
+      const picks = el('div',{class:'qactions'});
+      for (const [id,name] of shippers) picks.append(el('button',{class:'btn',type:'button','aria-pressed':'false',text:name,onclick:ev=>{
+        carrier=id; picks.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===ev.currentTarget)));
+        advance.disabled=carrier!==1;
+        feedback.textContent=carrier===1
+          ? 'Both orders use Speedy Express. Its phone number lives in one row, so a new number needs only one update. The carrier ID is the key that links these tables in a relational database.'
+          : 'Look again at Carrier ID. Both orders point to the company with ID 1.';
+      }}));
+      body.append(picks);
+    } else {
+      const preview=el('div',{});
+      const update=()=>{
+        const labels=['Carrier ID','Company name','Phone'];
+        const indices=[0,1,2].filter(i=>columns.has(i));
+        advance.disabled=source!=='Shippers'||!columns.has(1)||!columns.has(2)||columns.has(0);
+        preview.replaceChildren(...(source==='Shippers' && indices.length ? [table('Your result',indices.map(i=>labels[i]),shippers.map(row=>indices.map(i=>row[i])))] : []));
+        feedback.textContent=!source ? 'Choose where to look.' : source==='Orders' ? 'Orders points to carriers by ID. Try the table that stores the company names and phone numbers.' : advance.disabled ? 'Choose just the company name and phone columns.' : 'Your result has one row per company. You can now ask for the same list using SQL.';
+      };
+      const select=el('select',{'aria-label':'Source table',onchange:ev=>{source=ev.target.value; update();}},
+        el('option',{value:'',text:'Choose a table'}),...['Orders','Shippers'].map(text=>el('option',{text})));
+      const choices=el('fieldset',{},el('legend',{text:'Columns to show'}));
+      ['Carrier ID','Company name','Phone'].forEach((label,i)=>choices.append(el('label',{},
+        el('input',{type:'checkbox',onchange:ev=>{if(ev.target.checked) columns.add(i);else columns.delete(i);update();}}),label)));
+      body.append(el('p',{text:'Make a contact list with the shipping company names and phone numbers.'}),select,choices,preview);
+    }
+    body.append(feedback,el('div',{class:'qactions'},
+      step ? el('button',{type:'button',class:'btn ghost',text:'Back',onclick:()=>{step--;orders=0;carrier=null;source='';columns.clear();draw(true);}}) : null,
+      advance,el('button',{type:'button',class:'btn ghost',text:'Skip to first query',onclick:()=>learnGo('learn-' + DATA_LESSON)})));
+    host.replaceChildren(el('div',{class:'hwrap'},body)); host.scrollTop=0;
+    if(focus) title.focus({preventScroll:true});
+  }
+  draw(true);
+}
+
 function renderPath(){
+  if (location.hash === "#" + DATA_START) { renderDataStart(); return; }
   const H = $('#pathv'); if (!H) return;
   const top = H.firstElementChild ? H.scrollTop : pathPosition?.top || 0;
   H.textContent = '';
@@ -860,6 +947,7 @@ function renderPath(){
   if (!LRN.sel || !S.some(o => o.id === LRN.sel)) LRN.sel = (S.find(o => o.cur) || S[0]).id;
   W.append(el('div',{class:'ptop'}, el('div',{}, el('h1',{text:'Path'}), el('p',{text:'A recommended order through SQL. Jump to any stop; nothing is locked.'})),
     el('div',{class:'pr'}, el('span',{}, el('b',{text:`${nd} of ${S.length}`}), ' topics done'), (worldId !== LDS && DS.length > 1) ? el('span',{class:'pds',text:'Lessons and the Path use Northwind.'}) : null)));
+  W.append(dataStartLink());
   const SECS = pathSections(S);
   if (SECS.length) W.append(el('ul',{class:'psecs','aria-label':'Sections of the Path'}, ...SECS.map(x => el('li',{class:'psec','data-section':x.id}, el('b',{text:x.title}), el('small',{text:`${x.done} of ${x.n} done`})))));
   const grid = el('div',{class:'pgrid'}); W.append(grid);

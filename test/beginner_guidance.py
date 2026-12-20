@@ -40,7 +40,7 @@ async def main():
                     await page.locator('#lstepper li').nth(1).get_by_role('button').click()
                     first = page.locator('#learnv .lex').first
                     await first.get_by_role('button', name='Run ▶').click()
-                    await expect(first.locator('.lresults th')).to_have_text(['CompanyName'])
+                    await expect(first.locator('.lresults th')).to_have_text(['CompanyName', 'Phone'])
                     await expect(first.locator('.lresults tbody tr')).to_have_count(3)
                     await first.locator('.CodeMirror').evaluate(
                         r"node => node.CodeMirror.setValue('SELECT Phone\nFROM dbo.Shippers;')")

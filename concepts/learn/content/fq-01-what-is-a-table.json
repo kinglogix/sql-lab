@@ -163,27 +163,30 @@
       "blocks": [
         {
           "type": "text",
-          "md": "**What are the names of our shipping companies?** You already know where to look: the `CompanyName` column in `Shippers`. **SQL** is a language you use to tell a database what information you want. A request for data is called a **query**.\n\nStart with two parts. After `SELECT`, name what you want to see. After `FROM`, name the table it comes from. SQL Lab uses `dbo.` in front of the table name."
+          "md": "**How can we get a list of shipping company names and phone numbers?** The information lives in two columns in Shippers. **SQL** is a language for asking a database for data. A request for data is called a **query**. After `SELECT`, list the columns with a comma between them. After `FROM`, name the source table. In SQL Lab the Shippers table is written as `dbo.Shippers`."
         },
         {
           "type": "sql-example",
           "id": "ex-shipper-names",
-          "caption": "Show the shipping company names",
+          "caption": "Build the shipping contacts list",
           "sql": [
-            "SELECT CompanyName",
+            "SELECT CompanyName, Phone",
             "FROM dbo.Shippers;"
           ],
           "expected": {
             "rowCount": 3,
             "firstRows": [
               [
-                "Speedy Express"
+                "Speedy Express",
+                "(503) 555-9831"
               ],
               [
-                "United Package"
+                "United Package",
+                "(503) 555-3199"
               ],
               [
-                "Federal Shipping"
+                "Federal Shipping",
+                "(503) 555-9931"
               ]
             ]
           },
@@ -192,16 +195,16 @@
             "dbo.Shippers"
           ],
           "tweaks": [
-            "Change `CompanyName` to `Phone` and run again. The same three companies are represented, now by their phone numbers."
+            "Remove the comma and `Phone`, then run again. The same three companies come back with one column."
           ]
         },
         {
           "type": "text",
-          "md": "**Press Run** on the first query and look for one column with three names. The result is what the database sends back. Try the suggested change to see how changing the request changes the result."
+          "md": "**Press Run.** Look for two columns and one row per company. If you made the contact list in the data activities, this is the same result. Try removing the phone column to see how changing the request changes the grid."
         },
         {
           "type": "text",
-          "md": "**What if you want every column?** Keep the same table and replace the column name with a star (`*`). Run the next query. Compare its three columns with the single column above."
+          "md": "**What if you want every column?** Keep the same table and replace the column list with a star (`*`). Run the next query and see which extra column appears."
         },
         {
           "type": "sql-example",
