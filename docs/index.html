@@ -2056,12 +2056,34 @@ pre.scaffold.reflow{line-height:1.6!important}
 .data-grid th:has(.btn){padding:3px}
 .data-grid .btn{padding:5px 8px}
 .data-grid tr[data-match=true]{background:var(--panel2)}
-.data-field{display:block;font-weight:400}
+.data-grid [data-chapter-action^="follow-"]{min-width:48px}
 .data-repeat{margin-top:12px}
 @media(max-width:400px){
   .data-start .data-grid :is(th,td){padding-inline:4px}
   .data-start .data-grid .btn{padding-inline:5px}
   .data-start .data-receipt{padding-inline:8px}
+}
+
+/* One shared contact, two order references. */
+.carrier-map{text-align:center;margin:16px 0}
+.carrier-contact,.carrier-order{display:grid;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 4px}
+.carrier-contact{max-width:260px;margin:auto;border-color:var(--focus)}
+.carrier-orders{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.carrier-links{position:relative;height:36px;color:var(--focus)}
+.carrier-links::before,.carrier-links::after{content:"";position:absolute}
+.carrier-links::before{inset:0 50% 50% auto;border-left:2px solid}
+.carrier-links::after{inset:calc(50% - 1px) calc(25% - 3px) 0;border:2px solid;border-bottom:none;border-radius:8px 8px 0 0}
+.updated .carrier-contact,.updated .carrier-order{border-color:var(--ok)}
+.updated .carrier-links,.updated .carrier-contact b{color:var(--ok)}
+.carrier-match{font-weight:600}
+.carrier-terms{margin-top:12px}
+.carrier-terms summary{cursor:pointer;padding:10px 0;min-height:44px}
+@media (prefers-reduced-motion:no-preference){
+  .carrier-map.trace .carrier-contact,.carrier-map.trace .carrier-order{animation:carrierPulse .65s ease-out}
+  .carrier-map.trace .carrier-order{animation-delay:.45s}
+  .carrier-map.trace .carrier-links{transform-origin:top;animation:carrierTrace .35s .15s ease-out backwards}
+  @keyframes carrierTrace{from{transform:scaleY(0)}}
+  @keyframes carrierPulse{40%{box-shadow:0 0 0 3px var(--ok)}}
 }
 
 /* ===== Quick cards ===== */
@@ -10615,7 +10637,6 @@ function renderDataStart(){
 
   const save = () => store.set('dataChapter',state);
   const choices = (...items) => el('div',{class:'data-choices'},...items);
-  const field = (label, name) => el('span',{},label,el('small',{class:'data-field',text:name}));
   const pressed = value => ({'aria-pressed':String(value)});
   function select(action,text,key,value){
     return button(action,text,ev=>update(ev,{[key]:value}),pressed(state[key] === value));
@@ -10696,9 +10717,24 @@ function renderDataStart(){
     };
   }
 
+  // Both orders point to one contact. Keep the phone visible in just one place.
+  function carrierMap(updated){
+    const [id,company,phone] = DATA_SHIPPERS[0];
+    return el('div',{class:'carrier-map' + (updated ? ' updated' : '') + (updated && !skyRM() ? ' trace' : '')},
+      el('div',{class:'carrier-contact'},
+        el('strong',{text:company}),
+        el('span',{text:'Carrier ID ' + id}),
+        el('b',{text:(updated ? 'New' : 'Old') + ' phone · ' + (updated ? DATA_NEW_PHONE : phone)})),
+      el('div',{class:'carrier-links','aria-hidden':'true'}),
+      el('div',{class:'carrier-orders'},...samples.map(([order,,carrier])=>
+        el('div',{class:'carrier-order'},
+          el('strong',{text:'Order ' + order}),
+          el('span',{text:'Carrier ID ' + carrier})))));
+  }
+
   function changedNumber(){
     const stage = state.phoneStage || 0;
-    const [ ,company,old] = DATA_SHIPPERS[0];
+    const old = DATA_SHIPPERS[0][2];
     const shared = stage >= 2;
     const done = stage === 3;
     const steps = [
@@ -10708,18 +10744,18 @@ function renderDataStart(){
         action:'edit-phone', label:'Update order 10249'
       },
       {
-        prompt:'Same carrier, two different numbers. Someone using order 10251 would still call the old number.',
-        message:'What if we kept the phone number in one place? Let’s rewind and try the same change using a shared contact.',
+        prompt:'Order 10251 still has the old number. Imagine checking 500 orders to fix every copy.',
+        message:'Could we change it just once? Let’s go back and try keeping the phone number in one shared contact.',
         action:'keep-one-contact', label:'Try a shared contact'
       },
       {
-        prompt:'We’re back before the change. This time, only the Speedy Express contact stores the number. Both orders look it up there.',
-        message:'Change the contact to ' + DATA_NEW_PHONE + ' once. Watch both orders.',
+        prompt:'Here’s the old number again. This time, each order stores a label called a carrier ID. The 1 on both orders points to Speedy Express.',
+        message:'Update the phone number. Watch what changes and what stays the same.',
         action:'edit-shared-phone', label:'Update shared contact'
       },
       {
-        prompt:'One edit updated the phone number shown for both orders. Even if there were 100 orders, you’d still edit just one contact.',
-        message:'That’s why we keep carrier details in a separate table. Next, see how an order finds its carrier.'
+        prompt:'The phone number changed. Both orders still point to contact 1, so either order leads to the new number.',
+        message:'Even with 500 orders, we’d edit one contact. Next, follow the same link in two tables.'
       }
     ];
     const step = steps[stage];
@@ -10733,12 +10769,11 @@ function renderDataStart(){
       message:step.message,
       content:[
         el('p',{text:step.prompt}),
-        shared ? dataChapterTable('Carrier contact',['Company name','Current phone'],[[company,done ? DATA_NEW_PHONE : old]]) : null,
-        dataChapterTable(shared ? 'Orders looking up the carrier contact' : 'Phone copied onto both orders',
+        shared ? carrierMap(done) : dataChapterTable('Phone copied onto both orders',
           ['Order','Carrier phone','Status'],samples.map(([id],i)=>{
-            const changed = done || (stage === 1 && i === 0);
+            const changed = stage === 1 && i === 0;
             return [id,changed ? DATA_NEW_PHONE : old,changed ? 'New' : 'Old'];
-          }),done ? [0,1] : stage === 1 ? [0] : []),
+          }),stage === 1 ? [0] : []),
         done ? button('reset-phone','Replay comparison',()=>showStage(0),{class:'btn ghost'}) : null
       ]
     };
@@ -10748,23 +10783,30 @@ function renderDataStart(){
     const orders = state.follow ? DATA_ORDERS : samples;
     const order = orders.find(row=>row[0] === state.follow);
     const shipper = order && DATA_SHIPPERS[order[2] - 1];
-    let message = shipper ? 'Order ' + order[0] + ' leads to ' + shipper[1] + '. ' : '';
-    if (state.change === 'Orders') message += 'Changing Orders would change the delivery record. Shippers would still show the old phone number. Try the table that stores the phone.';
-    else if (state.change === 'Shippers') message += 'Change the number once in Shippers. Every order linking to that carrier can look it up.';
+    // The practice edit lasts through this activity. Leave the real query data intact.
+    const contacts = DATA_SHIPPERS.map(([id,name,phone])=>[id,name,id === 1 ? DATA_NEW_PHONE : phone]);
+    const ready = state.transfer === true && state.change === 'Shippers';
+    const prompt = !order ? 'Who delivers these orders? The Shippers table lists our carriers. Tap either 1 in Orders to see which carrier matches.' :
+      state.transfer ? 'Follow the matching numbers. Each order points to one carrier.' :
+      'The first two orders use Speedy Express. Now try order 10248. Tap its 3 to find the carrier.';
     return {
-      ready:state.transfer === true && state.change === 'Shippers',
-      message,
+      ready, waitForMatch:!state.transfer,
+      message:ready ? 'Yes. Shippers keeps one phone number per carrier. Orders only needs the carrier ID.' :
+        state.change === 'Orders' ? 'Orders has the ID. Look for the table with a Phone column and try again.' : '',
       content:[
-        el('p',{text:state.transfer ? 'Use the linked tables to answer the question below.' : state.follow ? 'Order 10248 just arrived. Tap its carrier ID (3) in Orders to find the shipping company.' : 'A carrier ID is a label shared by two tables. For example, 1 in Orders points to 1 in Shippers. Tap an ID to follow the link.'}),
-        dataChapterTable('Orders',['Order',field('Carrier ID','ShipVia')],orders.map(([id,,carrier])=>[
+        el('p',{text:prompt}),
+        dataChapterTable('Orders',['Order','Carrier ID'],orders.map(([id,,carrier])=>[
           id,button('follow-' + id,String(carrier),ev=>update(ev,{follow:id,transfer:state.transfer || id === 10248}),{
             'aria-label':'Follow carrier ID ' + carrier + ' for order ' + id,...pressed(state.follow === id)
           })
-        ])),
-        dataChapterTable('Shippers',[field('Carrier ID','ShipperID'),'Company name','Phone'],DATA_SHIPPERS,shipper ? [shipper[0] - 1] : []),
-        state.follow ? el('p',{text:'A key is the agreed identifier for a row. A relational database holds tables whose values can connect related records. Orders calls its carrier ID ShipVia. Shippers calls its key ShipperID.'}) : null,
-        state.transfer ? el('div',{},el('p',{text:'Which table would you change if the carrier got a new phone number?'}),
-          choices(select('change-orders','Orders','change','Orders'),select('change-shippers','Shippers','change','Shippers'))) : null
+        ]),order ? [orders.indexOf(order)] : []),
+        dataChapterTable('Shippers',['Carrier ID','Company name','Phone'],contacts,shipper ? [shipper[0] - 1] : []),
+        order ? el('p',{class:'carrier-match',text:'Order ' + order[0] + ' → Carrier ID ' + shipper[0] + ' → ' + shipper[1]}) : null,
+        state.transfer ? el('div',{},el('p',{text:'If a carrier changes its phone number, which table should we update?'}),
+          choices(select('change-orders','Orders','change','Orders'),select('change-shippers','Shippers','change','Shippers'))) : null,
+        ready ? el('details',{class:'carrier-terms'},el('summary',{text:'What are these columns called in Northwind?'}),
+          el('p',{text:'In Shippers, each carrier has a unique ID called ShipperID. That ID is a key. In Orders, the ShipVia column holds the ID of the carrier for that order.'}),
+          el('p',{text:'Matching those values connects the two tables. This is one way a relational database organizes information.'})) : null
       ]
     };
   }
@@ -10778,7 +10820,7 @@ function renderDataStart(){
           state.row === 'delivery' ? 'A carrier can handle more than one delivery. Look at both tables to see where each carrier appears once.' :
             state.row === 'company' ? 'A phone list needs one row per company. Look for a table with that structure.' : '',
       content:[
-        el('p',{text:'A query starts with a question. How can we reach every carrier by phone? What should one line on the list represent?'}),
+        el('p',{text:'The practice phone change is over. We’re back to Northwind’s original numbers. Let’s make a phone list for all carriers. What should each line represent?'}),
         choices(select('row-delivery','One delivery','row','delivery'),select('row-company','One company','row','company')),
         el('fieldset',{},el('legend',{text:'Inspect and choose the source table'}),
           choices(select('source-orders','Orders','source','Orders'),select('source-shippers','Shippers','source','Shippers')),
@@ -10833,7 +10875,7 @@ function renderDataStart(){
     actions.replaceChildren(...[why ? null : button('back','Back',()=>{
       if (!state.step) state.intro = intro ? 'why' : 'northwind';
       move(Math.max(0,state.step - 1));
-    },{class:'btn ghost'}),next].filter(Boolean));
+    },{class:'btn ghost'}),scene.waitForMatch ? null : next].filter(Boolean));
     status.textContent = scene.message;
     if (newScene) {
       host.scrollTop = 0;
@@ -10843,6 +10885,17 @@ function renderDataStart(){
       const focus = target || body.querySelector('[data-chapter-action=record-order]') ||
         (scene.ready ? next : body.querySelector('[data-chapter-action=show-receipt], [data-chapter-action=undo-record]')) || title;
       focus.focus({preventScroll:!!target});
+      // A match or answer can add content below the phone navigation bar.
+      if (action.startsWith('follow-') || action.startsWith('change-')) {
+        const end = state.transfer ? actions : content.querySelector('.carrier-match');
+        requestAnimationFrame(()=>{
+          if (!end?.isConnected) return;
+          const nav = $('#bnav').getBoundingClientRect();
+          const bottom = Math.min(host.getBoundingClientRect().bottom, nav.height ? nav.top : innerHeight);
+          const overflow = end.getBoundingClientRect().bottom + 16 - bottom;
+          if (overflow > 0) host.scrollBy({top:overflow,behavior:skyRM() ? 'auto' : 'smooth'});
+        });
+      }
     }
   }
   save();
