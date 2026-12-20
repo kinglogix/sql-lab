@@ -1,4 +1,4 @@
-"""Worlds: first-run "What are you into?", world switcher, lessons stay on Northwind, skills follow across worlds, single-world mode.
+"""Worlds: first Practice choice, world switcher, lessons stay on Northwind, skills follow across worlds, single-world mode.
 Run:  ./test/serve.sh && python3 test/worlds.py      (also serves dist/app on :8663 for the no-owner build)
 Screenshots (390px, day and night) go to /tmp/worlds/."""
 import asyncio, sys, json, pathlib, subprocess, time
@@ -41,11 +41,15 @@ async def shot(pg, name, night): await pg.screenshot(path=str(OUT / f'{name}-{"n
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        # ---- first run: name and level answered, then "What are you into?" (app build) ----
+        # ---- Practice offers a world after the opening lesson starts (app build) ----
         for night in (False, True):
             pg, errs, ctx = await newpage(b, APP + '#home', night=night, js=NAMED)
             check(await pg.locator('#homeLevel').count() == 1, 'first run asks where you are starting')
-            await pg.click('#lv-new'); await pg.wait_for_selector('#homeWorld', timeout=5000)
+            await pg.click('#lv-new'); await pg.wait_for_selector('.data-start')
+            check(not await pg.is_visible('#homeWorld'), 'no picker before the opening lesson')
+            await pg.goto(APP + '#home')
+            await pg.click('#bnav [data-b=practice]')
+            await pg.wait_for_selector('#homeWorld', timeout=5000)
             check((await txt(pg, '#worldTitle')) == 'What are you into?', 'then "What are you into?"')
             cards = await pg.locator('#homeWorld .hworld').count()
             check(cards == 2, 'both worlds listed as cards (%d)' % cards)
@@ -54,18 +58,31 @@ async def main():
             check(await pg.locator('#homeWorld .hworld .wico svg').count() == 2, 'each card has its small icon')
             check(await overflow(pg) <= 0, 'picker fits 390px without sideways scroll')
             await shot(pg, '1-first-run-picker', night)
-            await pg.click('.hworld[data-world="games"]'); await pg.wait_for_timeout(1500)
+            await pg.click('.hworld[data-world="games"]')
+            await pg.wait_for_selector('#app.v-practice')
+            check((await txt(pg, '#qid')).startswith('G'), 'picked world opens a Starfall question')
             check(await ls(pg, 'world') == 'games' and await ls(pg, 'worldAsked') is True, 'picking a card stores the world')
             check('Starfall Arena' in await txt(pg, '#dsBtn'), 'header chip shows the picked world')
-            check(await pg.locator('#homeWorld').count() == 0, 'the step is gone once answered')
+            check(not await pg.is_visible('#homeWorld'), 'the step is gone once answered')
             await pg.reload(); await pg.wait_for_timeout(1200)
-            check(await pg.locator('#homeWorld').count() == 0 and 'Starfall Arena' in await txt(pg, '#dsBtn'), 'world and answer survive a reload')
+            check(not await pg.is_visible('#homeWorld') and 'Starfall Arena' in await txt(pg, '#dsBtn'), 'world and answer survive a reload')
             check(not errs, 'no page errors on first run %s' % errs)
             await ctx.close()
+        # Learners who choose Path directly still get a choice on their first Practice visit.
+        pg, errs, ctx = await newpage(b, APP + '#home', js=NAMED, w=1280, h=800)
+        await pg.click('#choosePath')
+        await pg.wait_for_selector('#app.v-path')
+        check(await ls(pg, 'placement') is None, 'choosing Path bypasses placement')
+        await pg.click('#topnav [data-v=practice]')
+        await pg.wait_for_selector('#homeWorld')
+        await pg.click('#worldSkip')
+        await pg.wait_for_selector('#app.v-practice')
+        check(await txt(pg, '#qid') == 'FQ1.1' and not errs, 'desktop Practice opens Northwind after choosing Path')
+        await ctx.close()
         # ---- single world: nothing about worlds shows ----
         pg, errs, ctx = await newpage(b, APP + '#home', js=NAMED, one_world=True)
         await pg.click('#lv-new'); await pg.wait_for_timeout(800)
-        check(await pg.locator('#homeWorld').count() == 0 and await pg.locator('#homeFirst').count() == 1, 'one world: no picker, straight to the first step')
+        check(not await pg.is_visible('#homeWorld') and await pg.is_visible('.data-start'), 'one world: no picker, straight to the first step')
         check(await pg.locator('#dsBtn.single').count() == 1 and await pg.locator('#dsBtn .wico').is_hidden(), 'one world: no chip (plain name, no icon)')
         await pg.evaluate("localStorage.setItem('nwlab.homeStarted','true'); location.hash = '#path'"); await pg.wait_for_timeout(500); await pg.evaluate("location.hash = '#home'"); await pg.wait_for_timeout(800)
         check(await pg.locator('#homeWorlds').count() == 0, 'one world: no worlds card on Home')

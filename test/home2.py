@@ -178,13 +178,13 @@ async def main():
         check((await pg.evaluate('location.hash')).startswith('#cards-case-when'), 'pill: Cards opens the current topic deck')
         await pg.context.close()
 
-        # ===== E. first open (no progress, not the owner's seeded profile) =====
+        # ===== E. first SQL card for a learner who finished the original data intro =====
         for w, h, name in [(390, 844, 'phone_first'), (1280, 800, 'desktop_first')]:
             ctx = await b.new_context(viewport={'width': w, 'height': h}, timezone_id='America/Phoenix')
             pg = await ctx.new_page(); errs = []
             pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
-            await pg.add_init_script("if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s','1'); localStorage.setItem('nwlab.userName', JSON.stringify('Sam')); localStorage.setItem('nwlab.askedName', 'true'); localStorage.setItem('nwlab.level', JSON.stringify('new')); localStorage.setItem('nwlab.worldAsked', 'true'); }")
+            await pg.add_init_script("if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s','1'); localStorage.setItem('nwlab.dataStart','3'); localStorage.setItem('nwlab.userName', JSON.stringify('Sam')); localStorage.setItem('nwlab.askedName', 'true'); localStorage.setItem('nwlab.level', JSON.stringify('new')); localStorage.setItem('nwlab.worldAsked', 'true'); }")
             await pg.goto('http://localhost:8651/index.html#home'); await pg.wait_for_selector('#homeFirst'); await pg.wait_for_timeout(600)
             check(await txt(pg, '#firstHi') == "Hi Sam, I'm Sky.", 'first open: greeting')
             check(len(await primaries(pg)) == 1 and await pg.is_visible('#startHere'), 'first open: one Start button')

@@ -638,14 +638,37 @@ pre.scaffold.reflow{line-height:1.6!important}
 .task-example summary{min-height:28px;line-height:28px;color:var(--fg)}
 .task-example .lmd{margin-top:6px}
 
-/* The introductory data activities use the Path scroll area. */
-.data-start{max-width:640px;margin:0 auto;padding:20px;line-height:1.5}
-.data-start h1{margin:.15em 0}
-.data-start .btn,.data-start select,.data-start label{min-height:44px}
-.data-start fieldset{border:1px solid var(--line);border-radius:8px;margin:10px 0}
-.data-start label{display:flex;align-items:center;gap:8px}
-.data-start button[aria-pressed=true]{outline:2px solid var(--focus)}
-.data-grid{overflow-x:auto;margin:12px 0}
+/* The opening chapter uses the Path scroll area. */
+.data-start{max-width:690px;margin:0 auto;padding:clamp(14px,4vw,24px);line-height:1.5}
+.data-start h1{margin:.1em 0 .45em}
+.data-start .btn,.data-start .data-path{min-height:44px}
+.data-start button[aria-pressed=true]{outline:2px solid var(--focus);outline-offset:-2px;background:var(--panel2)}
+.data-start fieldset{min-inline-size:0;border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 12px}
+.data-start legend{font-weight:600}
+.data-top,.data-choices{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.data-top{justify-content:space-between}
+.data-top .kick{margin:0}
+.data-path{display:inline-flex;align-items:center;padding:0 8px;color:var(--fg)}
+.data-receipts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.data-receipt{min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:0 0 8px}
+.data-receipt h2{font-size:1.05em;margin:0 0 4px}
+.data-start .data-receipt p{margin:0}
+.data-receipt[data-match=true]{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.data-match-label{color:var(--ok);font-weight:600}
+.data-start .data-feedback{padding:10px 12px;border-inline-start:3px solid var(--focus);background:var(--panel);border-radius:0 8px 8px 0}
+.data-start .data-feedback:empty{margin:0;padding:0;border:0}
+.data-grid{margin:12px 0}
 .data-grid table{border-collapse:collapse;width:100%}
 .data-grid caption{text-align:left;font-weight:600;padding-bottom:4px}
-.data-grid th,.data-grid td{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+.data-grid th,.data-grid td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:middle}
+.data-grid th{color:var(--muted)}
+.data-grid th:has(.btn){padding:3px}
+.data-grid .btn{padding:5px 8px}
+.data-grid tr[data-match=true]{background:var(--panel2)}
+.data-field{display:block;font-weight:400}
+.data-repeat{margin-top:12px}
+@media(max-width:400px){
+  .data-start .data-grid :is(th,td){padding-inline:4px}
+  .data-start .data-grid .btn{padding-inline:5px}
+  .data-start .data-receipt{padding-inline:8px}
+}

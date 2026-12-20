@@ -1,70 +1,240 @@
-"""Exercise the SQL-free introduction and its handoff to the first query."""
+"""Drive the opening chapter from a fresh standalone app through its first query.
+
+Set DATA_START_URL to use an already served standalone build and DATA_START_SHOTS
+to save viewport screenshots. With no URL override, serve dist/app on a free port.
+"""
 import asyncio
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
+import re
+from threading import Thread
 
 from playwright.async_api import async_playwright, expect
 
-from beginner_guidance import ac, FAKE, URL
+
+ROOT = Path(__file__).resolve().parents[1]
+SHOTS = os.environ.get('DATA_START_SHOTS')
+VIEWPORTS = [('phone', 412, 915), ('unfolded', 884, 1104), ('desktop', 1440, 900)]
+SCENES = ['The call', 'Make a record', 'The changed number', 'Follow the ID',
+          'Choose the source', 'Build the answer']
+CONTACTS = [
+    ['Speedy Express', '(503) 555-9831'],
+    ['United Package', '(503) 555-3199'],
+    ['Federal Shipping', '(503) 555-9931'],
+]
+UPDATED_PHONE = '(503) 555-0146'
 
 
-async def exercise(browser, width):
-    page = await browser.new_page(viewport={'width': width, 'height': 844},
-                                  is_mobile=width < 500, has_touch=width < 500)
-    errors = []
-    page.on('pageerror', lambda err: errors.append(str(err)))
-    await page.route('https://cdn.jsdelivr.net/**', ac.route)
-    await page.route('https://fonts.googleapis.com/**', lambda route: route.abort())
-    await page.add_init_script(FAKE)
-    await page.goto(URL + '#path')
-    await page.get_by_role('button', name='Before your first query').click()
-    activity = page.locator('.data-start')
-    await expect(activity.get_by_role('heading')).to_have_text('Turn an event into data')
-    await expect(activity.get_by_role('button', name='Continue', exact=True)).to_be_disabled()
-    for order in ('10249', '10251'):
-        await activity.get_by_role('button', name=f'Record order {order}').click()
-    await expect(activity.locator('tbody tr')).to_have_count(2)
-    await activity.get_by_role('button', name='Continue', exact=True).click()
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, _format, *_args):
+        pass
+
+
+@contextmanager
+def standalone_url():
+    url = os.environ.get('DATA_START_URL')
+    if url:
+        yield url
+        return
+    root = ROOT / 'dist' / 'app'
+    assert (root / 'index.html').is_file(), f'Build the standalone app at {root} first'
+    handler = partial(QuietHandler, directory=str(root))
+    with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f'http://127.0.0.1:{server.server_port}/index.html'
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def action(scene, name):
+    return scene.locator(f'[data-chapter-action="{name}"]')
+
+
+async def screenshot(page, device, name):
+    if SHOTS:
+        directory = Path(SHOTS)
+        directory.mkdir(parents=True, exist_ok=True)
+        await page.evaluate('document.fonts.ready')
+        await page.screenshot(path=directory / f'{device}-{name}.png', animations='disabled')
+
+
+async def scene_at(page, number):
+    scene = page.locator(f'.data-start[data-scene="{number}"]')
+    await expect(scene.get_by_role('heading', name=SCENES[number - 1], exact=True)).to_be_visible()
+    await expect(scene.locator('.CodeMirror, pre')).to_have_count(0)
+    await expect(scene).not_to_contain_text(re.compile(r'\bnull\b', re.I))
+    assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+    return scene
+
+
+async def rows(table):
+    return [await row.locator('td').all_inner_texts() for row in await table.locator('tbody tr').all()]
+
+
+async def chapter(page, device, url):
+    name = page.locator('#nameAsk input')
+    await expect(name).to_be_visible()
+    await expect(page.locator('#tryQuery')).to_have_count(0)
+    await expect(page.get_by_role('button', name='Before your first query', exact=True)).to_have_count(0)
+    await screenshot(page, device, '00-welcome')
+    await name.fill('Casey')
+    await name.press('Enter')
+    await expect(page.get_by_role('heading', name='How familiar are you with SQL?')).to_be_visible()
+    await expect(page.locator('#toolsTitle, #worldTitle')).to_have_count(0)
+    await screenshot(page, device, '00-experience')
+    await page.locator('#lv-new').click()
+    await expect(page).to_have_url(re.compile(r'#before-first-query$'))
+
+    scene = await scene_at(page, 1)
+    await expect(action(scene, 'continue')).to_be_disabled()
+    await screenshot(page, device, '01-the-call')
+    await action(scene, 'find-company').click()
+    await expect(scene.locator('.data-receipts [data-match=true]')).to_have_count(2)
+    await action(scene, 'find-order').click()
+    matches = scene.locator('.data-receipts [data-match=true]')
+    await expect(matches).to_have_count(1)
+    await expect(matches).to_contain_text('10249')
+    await action(scene, 'continue').click()
+
+    scene = await scene_at(page, 2)
+    await action(scene, 'record-order').click()
+    await action(scene, 'record-order').click()
+    receipts = action(scene, 'show-receipt')
+    await expect(receipts).to_have_count(2)
+    await action(scene, 'undo-record').click()
+    await expect(receipts).to_have_count(1)
     await page.reload()
-    await expect(activity.get_by_role('heading')).to_have_text('Connect two tables')
-    await activity.get_by_role('button', name='Federal Shipping').click()
-    await expect(activity.get_by_role('button', name='Continue', exact=True)).to_be_disabled()
-    await activity.get_by_role('button', name='Speedy Express').click()
-    await expect(activity.get_by_role('status')).to_contain_text('relational database')
-    await activity.get_by_role('button', name='Continue', exact=True).click()
-    await activity.get_by_role('combobox', name='Source table').select_option('Orders')
-    await expect(activity.get_by_role('status')).to_contain_text('Try the table')
-    await activity.get_by_role('combobox', name='Source table').select_option('Shippers')
-    await activity.get_by_role('checkbox', name='Company name').check()
-    await activity.get_by_role('checkbox', name='Phone').check()
-    shots = os.environ.get('DATA_START_SHOTS')
-    if shots:
-        Path(shots).mkdir(parents=True, exist_ok=True)
-        await page.screenshot(path=Path(shots) / f'contact-list-{width}.png')
-    rows = await activity.locator('tbody tr').all_inner_texts()
-    assert len(rows) == 3
-    await expect(activity.locator('.CodeMirror')).to_have_count(0)
-    await activity.get_by_role('button', name='See this list in SQL').click()
+    scene = await scene_at(page, 2)
+    await expect(action(scene, 'show-receipt')).to_have_count(1)
+    await action(scene, 'record-order').click()
+    await action(scene, 'show-receipt').first.click()
+    await action(scene, 'compare-dates').click()
+    await expect(scene.get_by_role('status')).to_contain_text(re.compile(r'date|July', re.I))
+    await screenshot(page, device, '02-make-a-record')
+    await action(scene, 'continue').click()
+
+    scene = await scene_at(page, 3)
+    await action(scene, 'edit-phone').click()
+    copied = scene.get_by_role('table', name='Phone copied onto both orders')
+    await expect(copied.locator('tbody tr').nth(0)).to_contain_text(UPDATED_PHONE)
+    await expect(copied.locator('tbody tr').nth(1)).to_contain_text(CONTACTS[0][1])
+    await action(scene, 'call-new').click()
+    await expect(action(scene, 'keep-one-contact')).to_be_enabled()
+    await expect(action(scene, 'continue')).to_be_disabled()
+    await expect(scene).not_to_contain_text(re.compile(r'\bnull\b', re.I))
+    await screenshot(page, device, '03-the-changed-number')
+    await action(scene, 'reset-phone').click()
+    await action(scene, 'edit-phone').click()
+    await action(scene, 'keep-one-contact').click()
+    await action(scene, 'edit-shared-phone').click()
+    await expect(scene.get_by_role('status')).to_contain_text(re.compile(r'both|one edit', re.I))
+    orders = scene.get_by_role('table', name='Orders looking up the carrier contact')
+    await expect(orders.locator('tbody td:last-child')).to_have_text([UPDATED_PHONE, UPDATED_PHONE])
+    await action(scene, 'continue').click()
+
+    scene = await scene_at(page, 4)
+    for order in ('10249', '10251'):
+        await action(scene, f'follow-{order}').click()
+        await expect(scene.locator('.data-grid tr[data-match=true]').filter(has_text='Speedy Express')).to_have_count(1)
+    await action(scene, 'follow-10248').click()
+    await expect(scene.locator('.data-grid tr[data-match=true]').filter(has_text='Federal Shipping')).to_have_count(1)
+    await expect(scene).to_contain_text('ShipVia')
+    await expect(scene).to_contain_text('ShipperID')
+    await action(scene, 'change-orders').click()
+    await expect(action(scene, 'continue')).to_be_disabled()
+    await action(scene, 'change-shippers').click()
+    await screenshot(page, device, '04-follow-the-id')
+    await action(scene, 'continue').click()
+
+    scene = await scene_at(page, 5)
+    await action(scene, 'row-delivery').click()
+    await action(scene, 'source-orders').click()
+    await expect(action(scene, 'continue')).to_be_disabled()
+    await expect(scene.get_by_role('status')).to_contain_text('Carrier ID 1 appears twice')
+    await screenshot(page, device, '05-choose-the-source')
+    await action(scene, 'row-company').click()
+    await action(scene, 'source-shippers').click()
+    await action(scene, 'continue').click()
+
+    await page.goto('about:blank')
+    await page.goto(url)
+    await expect(page).to_have_url(re.compile(r'#before-first-query$'))
+    scene = await scene_at(page, 6)
+    await action(scene, 'column-company').click()
+    await action(scene, 'column-phone').click()
+    result = scene.get_by_role('table', name='Your result', exact=True)
+    await expect(result.locator('th')).to_have_text(['Company name', 'Phone'])
+    await expect(result.locator('tbody tr')).to_have_count(3)
+    assert await rows(result) == CONTACTS
+    await action(scene, 'column-phone').click()
+    await expect(result.locator('th')).to_have_text(['Company name'])
+    await action(scene, 'inspect-source').click()
+    source = scene.get_by_role('table', name='Source: Shippers')
+    await expect(source.get_by_text(CONTACTS[0][1], exact=True)).to_be_visible()
+    await action(scene, 'inspect-source').click()
+    await action(scene, 'column-phone').click()
+    await action(scene, 'fresh-list').click()
+    await action(scene, 'back').click()
+    scene = await scene_at(page, 5)
+    await expect(action(scene, 'continue')).to_be_enabled()
+    await action(scene, 'continue').click()
+    await page.reload()
+    scene = await scene_at(page, 6)
+    assert await rows(scene.get_by_role('table', name='Your result', exact=True)) == CONTACTS
+    await expect(action(scene, 'continue')).to_be_enabled()
+    await screenshot(page, device, '06-build-the-answer')
+    await action(scene, 'continue').click()
+
+    await expect(page).to_have_url(re.compile(r'#learn-fq-01-what-is-a-table$'))
     query = page.locator('#learnv .lex').first
-    await query.get_by_role('button', name='Run ▶').click()
-    await expect(query.locator('.lresults th')).to_have_text(['CompanyName','Phone'])
-    result = await query.locator('.lresults tbody tr').all_inner_texts()
-    assert [row.split() for row in rows] == [row.split() for row in result]
-    await page.goto(URL + '#before-first-query')
-    await activity.get_by_role('button', name='Skip to first query').click()
-    await expect(page.locator('#lstepper')).to_be_visible()
-    assert not errors, errors
-    await page.close()
-    print(f'PASS data activities and SQL handoff at {width}px')
+    await expect(query).to_be_visible()
+    await expect(query.locator('.CodeMirror-code')).to_contain_text('CompanyName, Phone')
+    await expect(query.locator('.CodeMirror-code')).to_contain_text('dbo.Shippers')
+    await query.get_by_role('button', name='Run ▶', exact=True).click()
+    result = query.locator('.lresults')
+    await expect(result.locator('th')).to_have_text(['CompanyName', 'Phone'])
+    await expect(result.locator('tbody tr')).to_have_count(3)
+    assert await rows(result) == CONTACTS
+    await screenshot(page, device, '07-first-query')
+    await page.reload()
+    await expect(query).to_be_visible()
+    await query.get_by_role('button', name='Run ▶', exact=True).click()
+    await expect(result.locator('tbody tr')).to_have_count(3)
+    assert await rows(result) == CONTACTS
 
 
-async def main():
+async def exercise(browser, url, device, width, height):
+    context = await browser.new_context(viewport={'width': width, 'height': height},
+                                        is_mobile=device != 'desktop', has_touch=device != 'desktop',
+                                        reduced_motion='reduce', service_workers='block')
+    try:
+        page = await context.new_page()
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        await page.goto(url + '#home')
+        await chapter(page, device, url)
+        assert not errors, errors
+        print(f'PASS opening chapter, checkpoint reload and first query at {device} {width}×{height}', flush=True)
+    finally:
+        await context.close()
+
+
+async def main(url):
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
-        for width in (390, 1280):
-            await exercise(browser, width)
-        await browser.close()
+        try:
+            for device, width, height in VIEWPORTS:
+                await exercise(browser, url, device, width, height)
+        finally:
+            await browser.close()
 
 
 if __name__ == '__main__':
-    asyncio.run(main())
+    with standalone_url() as app_url:
+        asyncio.run(main(app_url))

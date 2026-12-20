@@ -1,4 +1,4 @@
-"""Tool bridges: "Already use any of these?" first-run picker, Settings -> Tools you know, and the "If you know <Tool>" callouts that follow it.
+"""Tool bridges: Settings -> Tools you know, and the "If you know <Tool>" callouts that follow it.
 Run:  cd /home/claude/sqlapp && ./test/serve.sh && python3 test/bridge_tips.py      (screenshots -> /tmp/bridge/)
 The owner site build is served by test/serve.sh (8765); the installable app build (a new user) is served here from dist/app."""
 import asyncio, sys, json, pathlib, os, subprocess, time
@@ -62,22 +62,28 @@ async def main():
     try:
       async with async_playwright() as p:
         b = await p.chromium.launch()
-        # ===== 1. first run: name -> "Already use any of these?" -> level =====
+        # First run goes directly to experience. Familiar tools are optional in Settings.
+        async def open_tools(pg):
+            await pg.wait_for_selector('#levelTitle')
+            await pg.click('#setBtn')
+            await pg.wait_for_selector('#setTools .tchip')
+            await pg.locator('#setTools').scroll_into_view_if_needed()
+
         for night in (False, True):
             tag = 'night' if night else 'day'
             pg, errs, ctx = await newpage(b, night=night)
-            await pg.fill('#nameAsk input', 'Sam'); await pg.click('#nameAsk .btn:not(.ghost)'); await pg.wait_for_selector('#toolsTitle')
-            check((await pg.text_content('#toolsTitle')) == 'Already use any of these?', f'picker ({tag}): title')
-            labels = [(await t.text_content()).strip() for t in await pg.locator('#homeLevel .tchip').all()]
+            await pg.fill('#nameAsk input', 'Sam')
+            await pg.click('#nameAsk button')
+            await pg.wait_for_selector('#levelTitle')
+            check(await ls(pg, 'tools') is None and not await pg.is_visible('#toolsTitle'), 'no tool preference required')
+            await open_tools(pg)
+            labels = [(await t.text_content()).strip() for t in await pg.locator('#setTools .tchip').all()]
             check(labels == ['Excel', 'Google Sheets', 'Tableau', 'Power BI', 'Python (pandas)', 'R', 'None of these'], f'picker ({tag}): chips {labels}')
-            check(await pg.locator('#homeLevel .hfsky .sky').count() == 1, f'picker ({tag}): Sky is there')
-            hs = [(await c.bounding_box())['height'] for c in await pg.locator('#homeLevel .tchip').all()] + [(await pg.locator('#toolsContinue').bounding_box())['height'], (await pg.locator('#toolsSkip').bounding_box())['height']]
+            hs = [(await c.bounding_box())['height'] for c in await pg.locator('#setTools .tchip').all()]
             check(all(h >= 44 for h in hs), f'picker ({tag}): 44px targets ({min(hs)})')
             check(await nohscroll(pg), f'picker ({tag}) 390: no horizontal scroll')
             await pg.click('.tchip[data-tool=tableau]'); await pg.click('.tchip[data-tool=excel]'); await pg.wait_for_timeout(200)
             check(await pg.get_attribute('.tchip[data-tool=tableau]', 'aria-pressed') == 'true' and (await pg.text_content('.tchip[data-tool=tableau] i')) == '1' and (await pg.text_content('.tchip[data-tool=excel] i')) == '2', f'picker ({tag}): order of picks is numbered')
-            cb = await pg.locator('#toolsContinue').bounding_box(); bn = await pg.locator('#bnav').bounding_box()
-            check(cb['y'] + cb['height'] <= bn['y'] + 1, f'picker ({tag}) 390: Continue is above the tab bar')
             await pg.screenshot(path=str(OUT / f'picker_{tag}_390.png'))
             if not night:
                 await pg.click('.tchip[data-tool=none]'); await pg.wait_for_timeout(150)
@@ -85,23 +91,20 @@ async def main():
                 await pg.click('.tchip[data-tool=r]'); await pg.click('.tchip[data-tool=pandas]'); await pg.wait_for_timeout(150)
                 check(await pg.get_attribute('.tchip[data-tool=none]', 'aria-pressed') == 'false', 'picker: picking a tool un-picks None')
                 await pg.click('.tchip[data-tool=r]')
-            await pg.click('#toolsContinue'); await pg.wait_for_selector('#levelTitle')
-            want = ['tableau', 'excel'] if night else ['pandas', 'tableau', 'excel'] if False else ['pandas']
-            if night: check(await ls(pg, 'tools') == ['tableau', 'excel'], f'picker ({tag}): Continue stores the picks in order ({await ls(pg, "tools")})')
-            else: check(await ls(pg, 'tools') == ['pandas'], f'picker ({tag}): Continue stores the final picks ({await ls(pg, "tools")})')
-            check(await pg.text_content('#levelTitle') == 'Where are you starting?', f'picker ({tag}): then Where are you starting?')
+            want = ['tableau', 'excel'] if night else ['pandas']
+            check(await ls(pg, 'tools') == want, f'settings ({tag}): saves selections in order')
             check(not errs, f'picker ({tag}): no page errors {errs}')
             await ctx.close()
-        pg, errs, ctx = await newpage(b, w=360, h=740, js=NAMED); await pg.wait_for_selector('#toolsTitle')
+        pg, errs, ctx = await newpage(b, w=360, h=740, js=NAMED); await open_tools(pg)
         check(await nohscroll(pg), 'picker 360: no horizontal scroll'); await ctx.close()
-        pg, errs, ctx = await newpage(b, js=NAMED, rm=True); await pg.wait_for_selector('#toolsTitle')
+        pg, errs, ctx = await newpage(b, js=NAMED, rm=True); await open_tools(pg)
         check(await pg.evaluate("getComputedStyle(document.querySelector('.tchip')).transitionDuration") in ('0s', '0.0s'), 'picker: no motion with reduced motion'); await ctx.close()
         pg, errs, ctx = await newpage(b, js=NAMED)
-        await pg.click('#toolsSkip'); await pg.wait_for_selector('#levelTitle')
-        check(await ls(pg, 'tools') == [], 'Skip: stores an empty list and goes on to the level screen')
-        await pg.reload(); await pg.wait_for_selector('#levelTitle'); check(await pg.locator('#toolsTitle').count() == 0, 'Skip: the picker is not asked again'); await ctx.close()
+        await pg.reload(); await pg.wait_for_selector('#levelTitle')
+        check(await ls(pg, 'tools') is None, 'returning to the level screen leaves tools unset')
+        await ctx.close()
         # sound on chips
-        pg, errs, ctx = await newpage(b, js=NAMED); await pg.wait_for_selector('#toolsTitle')
+        pg, errs, ctx = await newpage(b, js=NAMED); await open_tools(pg)
         await pg.evaluate("window.__snd = []; const o = SQLSound.play; SQLSound.play = (n, x) => { window.__snd.push(n); return o.call(SQLSound, n, x); }")
         await pg.click('.tchip[data-tool=excel]'); check('select' in await pg.evaluate('window.__snd'), 'picker: chip tap plays the select sound'); await ctx.close()
 
