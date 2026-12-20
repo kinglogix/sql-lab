@@ -94,16 +94,13 @@ async def reopen_chapter(page, url):
 async def carrier_activity(page, device):
     scene = await scene_at(page, 3)
     copied = scene.get_by_role('table', name='Phone copied onto both orders')
-    linked = scene.get_by_role('table', name='Orders looking up the carrier contact')
-    contact = scene.get_by_role('table', name='Carrier contact', exact=True)
+    diagram = scene.locator('.carrier-map')
+    linked_orders = diagram.locator('.carrier-order')
     advance = action(scene, 'continue')
     replay = action(scene, 'reset-phone')
     old = CONTACTS[0][1]
 
-    async def check(table, first, second, statuses, next_action):
-        await expect(table.locator('th')).to_have_text(['Order', 'Carrier phone', 'Status'])
-        await expect(table.locator('tbody td:nth-child(2)')).to_have_text([first, second])
-        await expect(table.locator('tbody td:nth-child(3)')).to_have_text(statuses)
+    async def check_actions(next_action):
         await expect(action(scene, next_action)).to_be_enabled()
         if next_action != 'continue':
             await expect(advance).to_have_count(0)
@@ -111,40 +108,54 @@ async def carrier_activity(page, device):
         await expect(scene.get_by_role('group', name='Which number would you call?')).to_have_count(0)
         await expect(scene).not_to_contain_text(re.compile(r'\bnull\b', re.I))
 
-    await check(copied, old, old, ['Old', 'Old'], 'edit-phone')
-    await expect(contact).to_have_count(0)
+    async def check_copies(first, second, statuses, next_action):
+        await expect(copied.locator('th')).to_have_text(['Order', 'Carrier phone', 'Status'])
+        await expect(copied.locator('tbody td:nth-child(2)')).to_have_text([first, second])
+        await expect(copied.locator('tbody td:nth-child(3)')).to_have_text(statuses)
+        await expect(diagram).to_have_count(0)
+        await check_actions(next_action)
+
+    async def check_shared(phone, next_action):
+        await expect(scene.get_by_role('table')).to_have_count(0)
+        await expect(diagram).to_contain_text('Speedy Express')
+        await expect(diagram).to_contain_text(phone)
+        assert (await diagram.inner_text()).count(phone) == 1
+        await expect(linked_orders).to_have_count(2)
+        for row, order in enumerate(('10249', '10251')):
+            await expect(linked_orders.nth(row)).to_contain_text(order)
+            await expect(linked_orders.nth(row)).to_contain_text(re.compile(r'Carrier ID\s*1'))
+            await expect(linked_orders.nth(row)).not_to_contain_text(phone)
+        await check_actions(next_action)
+
+    await check_copies(old, old, ['Old', 'Old'], 'edit-phone')
     await screenshot(page, device, '03-0-original')
     await action(scene, 'edit-phone').click()
-    await check(copied, UPDATED_PHONE, old, ['New', 'Old'], 'keep-one-contact')
-    await expect(contact).to_have_count(0)
+    await check_copies(UPDATED_PHONE, old, ['New', 'Old'], 'keep-one-contact')
     await screenshot(page, device, '03-1-disagreement')
 
     await page.reload()
     await scene_at(page, 3)
-    await check(copied, UPDATED_PHONE, old, ['New', 'Old'], 'keep-one-contact')
+    await check_copies(UPDATED_PHONE, old, ['New', 'Old'], 'keep-one-contact')
     await action(scene, 'keep-one-contact').click()
-    await check(linked, old, old, ['Old', 'Old'], 'edit-shared-phone')
-    assert await rows(contact) == [['Speedy Express', old]]
+    await check_shared(old, 'edit-shared-phone')
     await screenshot(page, device, '03-2-shared')
 
     await action(scene, 'edit-shared-phone').click()
-    await check(linked, UPDATED_PHONE, UPDATED_PHONE, ['New', 'New'], 'continue')
-    assert await rows(contact) == [['Speedy Express', UPDATED_PHONE]]
-    await expect(scene).to_contain_text('One edit updated the phone number shown for both orders')
-    await expect(scene.get_by_role('status')).to_contain_text('a separate table')
+    await check_shared(UPDATED_PHONE, 'continue')
+    await expect(diagram).not_to_contain_text(old)
+    await expect(scene.get_by_role('status')).to_contain_text('edit one contact')
     await expect(replay).to_be_enabled()
     await screenshot(page, device, '03-3-updated')
 
     await page.reload()
     await scene_at(page, 3)
-    await check(linked, UPDATED_PHONE, UPDATED_PHONE, ['New', 'New'], 'continue')
+    await check_shared(UPDATED_PHONE, 'continue')
     await replay.click()
-    await check(copied, old, old, ['Old', 'Old'], 'edit-phone')
-    await expect(contact).to_have_count(0)
+    await check_copies(old, old, ['Old', 'Old'], 'edit-phone')
     await action(scene, 'edit-phone').click()
     await action(scene, 'keep-one-contact').click()
     await action(scene, 'edit-shared-phone').click()
-    await check(linked, UPDATED_PHONE, UPDATED_PHONE, ['New', 'New'], 'continue')
+    await check_shared(UPDATED_PHONE, 'continue')
     await advance.click()
 
 
@@ -241,20 +252,52 @@ async def chapter(page, device, url):
     await carrier_activity(page, device)
 
     scene = await scene_at(page, 4)
+    shippers = scene.get_by_role('table', name='Shippers', exact=True)
+    speedys_contact = shippers.get_by_role('row').filter(has_text='Speedy Express')
+    await expect(speedys_contact).to_contain_text(UPDATED_PHONE)
+    await expect(speedys_contact).not_to_contain_text(CONTACTS[0][1])
+    await expect(scene).not_to_contain_text(re.compile(r'ShipVia|ShipperID'))
+    await expect(action(scene, 'continue')).to_have_count(0)
+    await screenshot(page, device, '04-0-initial')
     for order in ('10249', '10251'):
         await action(scene, f'follow-{order}').click()
         await expect(scene.locator('.data-grid tr[data-match=true]').filter(has_text='Speedy Express')).to_have_count(1)
+        await expect(speedys_contact).to_contain_text(UPDATED_PHONE)
+        await expect(action(scene, 'continue')).to_have_count(0)
+        if order == '10249':
+            await screenshot(page, device, '04-1-first-match')
     await action(scene, 'follow-10248').click()
     await expect(scene.locator('.data-grid tr[data-match=true]').filter(has_text='Federal Shipping')).to_have_count(1)
-    await expect(scene).to_contain_text('ShipVia')
-    await expect(scene).to_contain_text('ShipperID')
+    await expect(scene).not_to_contain_text(re.compile(r'ShipVia|ShipperID'))
+    await expect(action(scene, 'change-shippers')).to_be_enabled()
+    await expect(action(scene, 'continue')).to_be_disabled()
+    await screenshot(page, device, '04-2-question')
     await action(scene, 'change-orders').click()
     await expect(action(scene, 'continue')).to_be_disabled()
     await action(scene, 'change-shippers').click()
-    await screenshot(page, device, '04-follow-the-id')
+    await expect(action(scene, 'continue')).to_be_enabled()
+    await page.wait_for_function('''() => {
+        const next = document.querySelector('.data-start [data-chapter-action="continue"]');
+        const nav = document.querySelector('#bnav');
+        const box = next.getBoundingClientRect();
+        const bottom = nav.getClientRects().length ? nav.getBoundingClientRect().top : innerHeight;
+        return box.height > 0 && box.top >= 0 && box.bottom <= bottom;
+    }''')
+    await expect(speedys_contact).to_contain_text(UPDATED_PHONE)
+    details = scene.locator('details').filter(has_text='ShipVia')
+    await expect(details).to_be_visible()
+    await expect(details.locator('summary')).to_be_visible()
+    await expect(details.locator('summary')).not_to_contain_text(re.compile(r'ShipVia|ShipperID'))
+    await expect(scene.get_by_text(re.compile(r'ShipVia|ShipperID')).first).to_be_hidden()
+    await screenshot(page, device, '04-3-success')
+    await details.locator('summary').click()
+    await expect(details.get_by_text(re.compile(r'ShipVia|ShipperID')).first).to_be_visible()
+    await expect(details).to_contain_text('ShipVia')
+    await expect(details).to_contain_text('ShipperID')
     await action(scene, 'continue').click()
 
     scene = await scene_at(page, 5)
+    await expect(scene).to_contain_text('The practice phone change is over')
     await action(scene, 'row-delivery').click()
     await action(scene, 'source-orders').click()
     await expect(action(scene, 'continue')).to_be_disabled()
@@ -262,6 +305,10 @@ async def chapter(page, device, url):
     await screenshot(page, device, '05-choose-the-source')
     await action(scene, 'row-company').click()
     await action(scene, 'source-shippers').click()
+    original_contact = scene.get_by_role('table', name='Shippers', exact=True).get_by_role('row').filter(has_text='Speedy Express')
+    await expect(original_contact).to_contain_text(CONTACTS[0][1])
+    await expect(scene).not_to_contain_text(UPDATED_PHONE)
+    await screenshot(page, device, '05-reset')
     await action(scene, 'continue').click()
 
     await reopen_chapter(page, url)

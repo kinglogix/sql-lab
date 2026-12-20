@@ -8,6 +8,10 @@ path of five steps**. Content lives in lesson files (`LESSON_FORMAT.md`). The pi
 
 Use this sequence across the curriculum. These are teaching moves that can share a screen. Give each one as much space as the idea needs.
 
+**Let learners experience the problem before introducing the solution.** Give them a familiar task and let them see where their first approach breaks down. Change one thing at a time. Keep the same records in view, show what stayed the same and name the concept after they can see it. If practice changes are temporary, explain when the original data returns.
+
+For example, let a learner update one of two copied phone numbers and see the missed copy. Then show the two orders pointing to one shared contact. For filtering, start with the difficulty of finding a single customer in a long list. For grouping, let learners total a few orders by hand before asking how they would repeat that for every customer.
+
 1. **Orient.** Start with a question the learner can picture. Who needs the answer? What will they do with it?
 2. **Explain.** Name the idea in everyday words at the point of need. For example, two orders can share a carrier. If its phone number changes, how many copies must we fix?
 3. **Demonstrate.** Work through one example. Point to the relevant values and describe what changes and what stays the same.
