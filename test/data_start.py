@@ -18,8 +18,16 @@ from playwright.async_api import async_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = os.environ.get('DATA_START_SHOTS')
 VIEWPORTS = [('phone', 412, 915), ('unfolded', 884, 1104), ('desktop', 1440, 900)]
-SCENES = ['The call', 'Make a record', 'The changed number', 'Follow the ID',
-          'Choose the source', 'Build the answer']
+SCENES = {
+    'why': 'Why learn SQL?',
+    'northwind': 'Meet Northwind',
+    1: 'The call',
+    2: 'Make a record',
+    3: 'The changed number',
+    4: 'Follow the ID',
+    5: 'Choose the source',
+    6: 'Build the answer',
+}
 CONTACTS = [
     ['Speedy Express', '(503) 555-9831'],
     ['United Package', '(503) 555-3199'],
@@ -64,9 +72,9 @@ async def screenshot(page, device, name):
         await page.screenshot(path=directory / f'{device}-{name}.png', animations='disabled')
 
 
-async def scene_at(page, number):
-    scene = page.locator(f'.data-start[data-scene="{number}"]')
-    await expect(scene.get_by_role('heading', name=SCENES[number - 1], exact=True)).to_be_visible()
+async def scene_at(page, scene_id):
+    scene = page.locator(f'.data-start[data-scene="{scene_id}"]')
+    await expect(scene.get_by_role('heading', name=SCENES[scene_id], exact=True)).to_be_visible()
     await expect(scene.locator('.CodeMirror, pre')).to_have_count(0)
     await expect(scene).not_to_contain_text(re.compile(r'\bnull\b', re.I))
     assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
@@ -75,6 +83,12 @@ async def scene_at(page, number):
 
 async def rows(table):
     return [await row.locator('td').all_inner_texts() for row in await table.locator('tbody tr').all()]
+
+
+async def reopen_chapter(page, url):
+    await page.goto('about:blank')
+    await page.goto(url)
+    await expect(page).to_have_url(re.compile(r'#before-first-query$'))
 
 
 async def chapter(page, device, url):
@@ -90,6 +104,21 @@ async def chapter(page, device, url):
     await screenshot(page, device, '00-experience')
     await page.locator('#lv-new').click()
     await expect(page).to_have_url(re.compile(r'#before-first-query$'))
+
+    scene = await scene_at(page, 'why')
+    await screenshot(page, device, '00-why')
+    await action(scene, 'continue').click()
+    scene = await scene_at(page, 'northwind')
+    await expect(scene).to_contain_text('10249')
+    await screenshot(page, device, '00-northwind')
+    await action(scene, 'back').click()
+    scene = await scene_at(page, 'why')
+    await action(scene, 'continue').click()
+    await scene_at(page, 'northwind')
+    await reopen_chapter(page, url)
+    scene = await scene_at(page, 'northwind')
+    await expect(scene).to_contain_text('10249')
+    await action(scene, 'continue').click()
 
     scene = await scene_at(page, 1)
     await expect(action(scene, 'continue')).to_be_disabled()
@@ -162,9 +191,7 @@ async def chapter(page, device, url):
     await action(scene, 'source-shippers').click()
     await action(scene, 'continue').click()
 
-    await page.goto('about:blank')
-    await page.goto(url)
-    await expect(page).to_have_url(re.compile(r'#before-first-query$'))
+    await reopen_chapter(page, url)
     scene = await scene_at(page, 6)
     await action(scene, 'column-company').click()
     await action(scene, 'column-phone').click()

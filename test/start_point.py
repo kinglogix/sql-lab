@@ -138,17 +138,22 @@ async def main():
             pg, errs, ctx = await newpage(b, js=NAMED, rm=True); await pg.wait_for_selector('#homeLevel')
             check(await pg.is_visible('#lv-new'), 'choice screen: fine with reduced motion'); await ctx.close()
 
-            # New and undecided learners both start with the delivery request.
+            # New and undecided learners both see the introduction and resume their place.
             for choice, level in [('#lv-new', 'new'), ('#lvSkip', 'skip')]:
                 pg, errs, ctx = await newpage(b, js=NAMED)
                 await pg.click(choice)
-                await pg.wait_for_selector('.data-start')
+                intro = pg.locator('.data-start[data-scene="why"]')
+                await intro.get_by_role('heading', name='Why learn SQL?', exact=True).wait_for()
                 check(await ls(pg, 'level') == level, f'{level}: level stored')
-                check('10249' in await txt(pg, '.data-start'), f'{level}: opens the delivery request')
+                await intro.locator('[data-chapter-action="continue"]').click()
+                northwind = pg.locator('.data-start[data-scene="northwind"]')
+                await northwind.get_by_role('heading', name='Meet Northwind', exact=True).wait_for()
                 check(await ls(pg, 'placement') is None, f'{level}: no placement marks')
                 await pg.reload()
-                await pg.wait_for_selector('.data-start')
-                check(not await pg.is_visible('#homeLevel') and not errs, f'{level}: reload stays in the lesson')
+                await northwind.wait_for()
+                check(not await pg.is_visible('#homeLevel') and not errs, f'{level}: reload resumes Meet Northwind')
+                await northwind.locator('[data-chapter-action="continue"]').click()
+                check('10249' in await txt(pg, '.data-start[data-scene="1"]'), f'{level}: reaches the delivery request')
                 await ctx.close()
 
             pg, errs, ctx = await newpage(b)

@@ -37,8 +37,12 @@ async def main():
             check('Your first query' in await pg.inner_text('#homeFirst'), 'new user: Home names the opening chapter')
             await pg.screenshot(path=str(OUT / 'home_new_390.png'))
             await pg.get_by_role('button', name='Start the opening chapter').click()
+            for scene, title in [('why', 'Why learn SQL?'), ('northwind', 'Meet Northwind')]:
+                intro = pg.locator(f'.data-start[data-scene="{scene}"]')
+                await intro.get_by_role('heading', name=title, exact=True).wait_for()
+                await intro.locator('[data-chapter-action="continue"]').click()
             await settle(pg, '.data-start[data-scene="1"]')
-            check('10249' in await pg.inner_text('.data-start'), 'new user: start opens the delivery request')
+            check('10249' in await pg.inner_text('.data-start'), 'new user: the introduction leads to the delivery request')
             check(not errs, 'home: no console errors %s' % errs[:2])
             # ===== B. Path: three section headers, phone and desktop, day and night =====
             for night in (False, True):

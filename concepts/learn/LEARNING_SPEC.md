@@ -4,6 +4,20 @@ Practice already works: a blank editor, an auto-checker and a daily warm-up. Thi
 before practice: building the idea, then handing it over to the learner a little at a time. Every topic is **one
 path of five steps**. Content lives in lesson files (`LESSON_FORMAT.md`). The pilot is window functions (`window_functions_outline.md`).
 
+## Teaching a new idea
+
+Use this sequence across the curriculum. These are teaching moves that can share a screen. Give each one as much space as the idea needs.
+
+1. **Orient.** Start with a question the learner can picture. Who needs the answer? What will they do with it?
+2. **Explain.** Name the idea in everyday words at the point of need. For example, two orders can share a carrier. If its phone number changes, how many copies must we fix?
+3. **Demonstrate.** Work through one example. Point to the relevant values and describe what changes and what stays the same.
+4. **Participate.** Invite one small action on familiar data. Show its effect and explain why it happened. Keep a reminder or worked example close enough to consult without losing progress.
+5. **Practice independently.** Gradually remove prompts. Change one detail, then ask for a fresh solution. Reserve unaided recall for a learner who has already succeeded with guidance.
+
+Carry the same question and data through the first demonstration and guided attempt. Bring the explanation back when a new step depends on it. For example, when introducing a nested query, run the inner query alone, inspect its result, then wrap it in the outer query and trace how that result is used. Let learners try the two pieces together before asking them to write both from scratch.
+
+When reviewing a lesson, pause at each task. Could a first-time learner explain what they are trying to find, see a relevant example and recover from a mistake without restarting? If the task introduces a second unfamiliar idea, teach that part first.
+
 ## 1. Principles → features
 
 | Principle | What it means here | Feature |

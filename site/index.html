@@ -10565,14 +10565,14 @@ function dataChapterState(){
   const saved = store.get('dataChapter', null);
   if (Number.isInteger(saved?.step) && saved.step >= 0 && saved.step < DATA_TITLES.length) return saved;
   const old = store.get('dataStart', 0);
-  return {step: old === 1 ? 2 : old === 2 ? 4 : old === 3 ? 5 : 0, done: old === 3};
+  return {intro: old ? null : 'why', step: old === 1 ? 2 : old === 2 ? 4 : old === 3 ? 5 : 0, done: old === 3};
 }
 function openDataStart(){ location.hash = DATA_START; }
 function dataStartLink(primary = false){
   const state = dataChapterState();
   const label = state.done ? 'Revisit the opening chapter' : store.get('dataChapter', null) || state.step ? 'Continue the opening chapter' : 'Start the opening chapter';
   return el('button',{class:'btn' + (primary ? ' primary' : ''),type:'button',text:label,onclick:()=>{
-    if (state.done) store.set('dataChapter', {...state,step:0});
+    if (state.done) store.set('dataChapter', {...state,step:0,intro:'why'});
     openDataStart();
   }});
 }
@@ -10624,6 +10624,27 @@ function renderDataStart(){
     draw(true);
   }
 
+  function introduction(){
+    const name = userName();
+    const why = state.intro === 'why';
+    return {
+      ready:true, message:'',
+      content:why ? [
+        el('p',{text:(name ? name + ', imagine' : 'Imagine') + ' you’re waiting for a package. You open your order history and see this.'}),
+        el('article',{class:'data-receipt'},el('h2',{text:'Your delivery'}),el('p',{text:'Carrier · Speedy Express'})),
+        el('p',{text:'How did the app know who was bringing it? Someone recorded the carrier when the order shipped. Facts we save like this are called data.'}),
+        el('p',{text:'A database keeps that data organized. The app can ask it a question, called a query. SQL is a language for writing those questions.'}),
+        el('p',{text:'We’ll follow one order into a table, see how tables connect, then use SQL to get a list of carriers and their phone numbers.'})
+      ] : [
+        el('p',{text:'Northwind is a fictional food supplier. It sells to shops and restaurants and hires shipping companies, called carriers, to deliver orders.'}),
+        el('p',{text:'You’re helping at the order desk. Each time someone fills in an order form, Northwind saves a record. Here’s one confirmation.'}),
+        receipt(samples[0]),
+        el('p',{text:'Read it with me. On July 5, Northwind recorded order 10249. Speedy Express is the carrier. Those three facts together describe one order.'}),
+        el('p',{text:'Now a customer calls. Let’s find their order among two confirmations.'})
+      ]
+    };
+  }
+
   function call(){
     const find = state.find;
     return {
@@ -10648,7 +10669,7 @@ function renderDataStart(){
         state.dates ? 'July 5 came before July 8. Dates have a time order. An order number is a label, even though it looks like a number.' :
         count ? 'Each row is one order. Each column holds the same kind of fact for both orders.' : '',
       content:[
-        el('p',{text:'Make a delivery list. Record the order number, date and carrier from each confirmation.'}),
+        el('p',{text:'A table lines up similar records so you can compare them. Each row goes across for one order. Read down a column to compare one fact, like the date. Add both confirmations.'}),
         count < 2 ? receipt(samples[count]) : null,
         choices(count < 2 ? button('record-order','Record order ' + samples[count][0],ev=>update(ev,{recorded:count + 1})) : null,
           count > 0 ? button('undo-record','Undo last record',ev=>update(ev,{recorded:count - 1,receipt:null,dates:false}),{class:'btn ghost'}) : null),
@@ -10683,7 +10704,7 @@ function renderDataStart(){
       ready:stage === 3,
       message:stageFeedback[stage],
       content:[
-        el('p',{text:'Speedy Express has a new phone number. Update it in this practice copy.'}),
+        el('p',{text:'We copied the same phone number onto two orders. Speedy Express just changed its number. Try updating one copy and watch the other.'}),
         shared ? dataChapterTable('Carrier contact', ['Company name','Current phone'],[[DATA_SHIPPERS[0][1],stage === 3 ? DATA_NEW_PHONE : old]]) : null,
         dataChapterTable(shared ? 'Orders looking up the carrier contact' : 'Phone copied onto both orders', ['Order','Order date','Carrier phone'],
           samples.map(([id,date],i)=>[id,date,(stage === 3 || (disagreement && i === 0)) ? DATA_NEW_PHONE : old])),
@@ -10709,7 +10730,7 @@ function renderDataStart(){
       ready:state.transfer === true && state.change === 'Shippers',
       message,
       content:[
-        el('p',{text:state.follow ? 'An extra order arrived. Follow its carrier ID too.' : 'Tap the carrier ID beside either order to find the matching shipping company.'}),
+        el('p',{text:state.follow ? 'An extra order arrived. Follow its carrier ID too.' : 'A carrier ID is a label shared by two tables. For example, 1 in Orders points to 1 in Shippers. Tap an ID to follow the link.'}),
         dataChapterTable('Orders',['Order',field('Carrier ID','ShipVia')],orders.map(([id,,carrier])=>[
           id,button('follow-' + id,String(carrier),ev=>update(ev,{follow:id,transfer:state.transfer || id === 10248}),{
             'aria-label':'Follow carrier ID ' + carrier + ' for order ' + id,...pressed(state.follow === id)
@@ -10731,7 +10752,7 @@ function renderDataStart(){
           state.row === 'delivery' ? 'A carrier can handle more than one delivery. Look at both tables to see where each carrier appears once.' :
             state.row === 'company' ? 'A phone list needs one row per company. Look for a table with that structure.' : '',
       content:[
-        el('p',{text:'A colleague wants a phone list for every carrier. What should one line on the list represent?'}),
+        el('p',{text:'A query starts with a question. How can we reach every carrier by phone? What should one line on the list represent?'}),
         choices(select('row-delivery','One delivery','row','delivery'),select('row-company','One company','row','company')),
         el('fieldset',{},el('legend',{text:'Inspect and choose the source table'}),
           choices(select('source-orders','Orders','source','Orders'),select('source-shippers','Shippers','source','Shippers')),
@@ -10765,18 +10786,28 @@ function renderDataStart(){
   }
 
   function draw(newScene, action, index){
-    const scene = [call,makeRecord,changedNumber,followId,chooseSource,buildAnswer][state.step]();
-    const next = button('continue',state.step === 5 ? 'See this list in SQL' : 'Continue',()=>{
+    const intro = state.intro;
+    const why = intro === 'why';
+    const scene = intro ? introduction() : [call,makeRecord,changedNumber,followId,chooseSource,buildAnswer][state.step]();
+    const next = button('continue',why ? 'Meet Northwind' : intro ? 'Take the call' : state.step === 5 ? 'See this list in SQL' : 'Continue',()=>{
+      if (intro) {
+        state.intro = why ? 'northwind' : null;
+        move(0);
+        return;
+      }
       if (state.step < 5) { move(state.step + 1); return; }
       state.done = true;
       save();
       learnGo('learn-' + DATA_LESSON + '-from-data');
     },{class:'btn primary',disabled:!scene.ready});
-    body.dataset.scene = state.step + 1;
-    kicker.textContent = 'Lesson ' + (Math.floor(state.step / 2) + 1) + ' · Activity ' + (state.step + 1) + ' of 6';
-    title.textContent = DATA_TITLES[state.step];
+    body.dataset.scene = intro || state.step + 1;
+    kicker.textContent = intro ? 'Your first query · Introduction' : 'Lesson ' + (Math.floor(state.step / 2) + 1) + ' · Activity ' + (state.step + 1) + ' of 6';
+    title.textContent = why ? 'Why learn SQL?' : intro ? 'Meet Northwind' : DATA_TITLES[state.step];
     content.replaceChildren(...scene.content.filter(Boolean));
-    actions.replaceChildren(...[state.step ? button('back','Back',()=>move(state.step - 1),{class:'btn ghost'}) : null,next].filter(Boolean));
+    actions.replaceChildren(...[why ? null : button('back','Back',()=>{
+      if (!state.step) state.intro = intro ? 'why' : 'northwind';
+      move(Math.max(0,state.step - 1));
+    },{class:'btn ghost'}),next].filter(Boolean));
     status.textContent = scene.message;
     if (newScene) {
       host.scrollTop = 0;
