@@ -287,6 +287,7 @@
         {
           "type": "predict",
           "id": "p-rows",
+          "coach": "Think of one receipt for the whole pile of orders. A single row can hold several totals.",
           "ask": "rowcount",
           "question": "This adds up 830 orders. How many rows does it return?",
           "sql": [
@@ -305,6 +306,7 @@
         {
           "type": "predict",
           "id": "p-shipped",
+          "coach": "A count of a column skips rows where that column is missing.",
           "ask": "choice",
           "question": "Orders has 830 rows, and 21 of them have no ShippedDate. What does this return?",
           "sql": [
@@ -378,6 +380,7 @@
         {
           "type": "fill",
           "id": "f-sum",
+          "example": "A count tells you how many products there are. Adding their quantities tells you how many units are on the shelves.\n\n`SELECT COUNT(*) AS products, SUM(UnitsInStock) AS units FROM dbo.Products;`",
           "prompt": "How many orders went to Norway, and what was the total freight? Fill in the second answer.",
           "scaffold": [
             "SELECT COUNT(*) AS orders,",
@@ -415,6 +418,7 @@
         {
           "type": "write",
           "id": "w-france",
+          "example": "Find the lowest and highest prices in a single category by filtering the products first.\n\n`SELECT MIN(UnitPrice) AS cheapest, MAX(UnitPrice) AS highest FROM dbo.Products WHERE CategoryID = 2;`",
           "prompt": "Find the cheapest and the dearest freight charge on orders shipped to France. Use `dbo.Orders` (columns Freight and ShipCountry; country names are text, like 'France'). Return: `min_freight` and `max_freight` (one row).",
           "solution": [
             "SELECT MIN(Freight) AS min_freight,",

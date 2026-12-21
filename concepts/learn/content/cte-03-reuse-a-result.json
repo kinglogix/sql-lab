@@ -330,6 +330,7 @@
         {
           "type": "predict",
           "id": "p-inner-ref",
+          "coach": "Read the name after FROM in each query. Does the average use the entire named set or just the current row?",
           "ask": "choice",
           "question": "Orders 10248 and 10249 have 27 and 49 units. What is batch_avg for order 10249?",
           "sql": [
@@ -407,6 +408,7 @@
         {
           "type": "fill",
           "id": "f-reuse-name",
+          "coach": "A fair comparison uses the same set twice. Check where the rows for the report came from.",
           "prompt": "List the orders below the batch average. Fill in the CTE the benchmark should read.",
           "scaffold": [
             "WITH order_units AS (",
@@ -470,6 +472,7 @@
         {
           "type": "fill",
           "id": "f-reuse-join",
+          "example": "The summary has one row. Pairing each product with it puts the same average beside every product.\n\n```sql\nWITH prices AS (\n  SELECT ProductID, UnitPrice\n  FROM dbo.Products WHERE CategoryID = 1\n), benchmark AS (\n  SELECT AVG(UnitPrice) AS cost FROM prices\n)\nSELECT p.ProductID, b.cost\nFROM prices AS p CROSS JOIN benchmark AS b;\n```",
           "prompt": "Show every order with how far it is from the batch average. Fill in the join that attaches the one-row benchmark to each order.",
           "scaffold": [
             "WITH order_units AS (",
@@ -540,6 +543,7 @@
         {
           "type": "write",
           "id": "w-two-references",
+          "example": "Use the same list of French orders once for the report and again to calculate the average.\n\n```sql\nWITH trips AS (\n  SELECT OrderID, Freight\n  FROM dbo.Orders WHERE ShipCountry = 'France'\n)\nSELECT OrderID, Freight FROM trips\nWHERE Freight < (SELECT AVG(Freight) FROM trips);\n```",
           "prompt": "For orders 10253 through 10257, return OrderID and units for orders with more units than the batch average per order. Define the per-order quantities once and reuse them in the comparison. Sort by OrderID.",
           "solution": [
             "WITH order_units AS (",

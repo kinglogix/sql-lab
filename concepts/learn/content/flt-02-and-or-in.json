@@ -360,6 +360,7 @@
         {
           "type": "predict",
           "id": "p-rows",
+          "coach": "Try one ID at a time. With `AND`, that same ID must pass both tests.",
           "ask": "rowcount",
           "question": "Shippers has ShipperID 1, 2 and 3. How many rows does this return?",
           "sql": [
@@ -472,6 +473,7 @@
         {
           "type": "fill",
           "id": "f-in",
+          "example": "One list can stand for several choices. Either city passes this test.\n\n`SELECT CompanyName FROM dbo.Customers WHERE City IN ('London', 'Paris');`",
           "prompt": "Show orders shipped to France, Germany or Spain. ShipCountry stores names as text with a capital first letter, like 'Brazil'. Fill in the whole list test.",
           "scaffold": [
             "SELECT OrderID,",
@@ -595,6 +597,7 @@
         {
           "type": "write",
           "id": "w-products",
+          "example": "These orders can go to either country, but each must also meet the freight limit.\n\n`SELECT OrderID FROM dbo.Orders WHERE ShipCountry IN ('Italy', 'Spain') AND Freight < 20;`",
           "prompt": "Blank editor now. From `dbo.Products`, using IN, show ProductName, CategoryID and UnitPrice for products in category 3 or 4 that cost more than 30.",
           "hint": "IN for the two categories, AND for the price test.",
           "solution": [

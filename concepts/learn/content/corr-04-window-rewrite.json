@@ -480,6 +480,7 @@
         {
           "type": "predict",
           "id": "p-rn",
+          "coach": "Number the orders in the order written inside OVER. Use the second sort column when dates tie.",
           "ask": "choice",
           "question": "Orders 10972 and 10973 share LACOR’s latest day. What row number does order 10972 get?",
           "sql": [
@@ -544,6 +545,7 @@
         {
           "type": "fill",
           "id": "f-part",
+          "coach": "Which products should share one average? A partition lets each product keep its row while sharing that calculation.",
           "prompt": "Keep the products from 1 to 6 that have more stock than their own category's average. Fill in the partition column.",
           "scaffold": [
             "WITH compared AS (",
@@ -600,6 +602,7 @@
         {
           "type": "fill",
           "id": "f-over",
+          "example": "Restart at one for each supplier. Rank expensive items first and use the lower ID for ties.\n\n```sql\nSELECT ProductID, SupplierID,\n  ROW_NUMBER() OVER (\n    PARTITION BY SupplierID\n    ORDER BY UnitPrice DESC, ProductID\n  ) AS pos\nFROM dbo.Products;\n```",
           "prompt": "Return one latest order per customer for BERGS and BONAP, highest OrderID winning ties. The blank is the whole window.",
           "scaffold": [
             "WITH ranked AS (",
@@ -655,6 +658,7 @@
         {
           "type": "write",
           "id": "w-window-stock",
+          "example": "Calculate the country average while all the orders are visible. Then filter the rows in a separate SELECT.\n\n```sql\nWITH costs AS (\n  SELECT OrderID, Freight,\n    AVG(Freight) OVER (\n      PARTITION BY ShipCountry\n    ) AS country_avg\n  FROM dbo.Orders\n)\nSELECT OrderID, country_avg\nFROM costs\nWHERE Freight < country_avg;\n```",
           "prompt": "Use a window function to report ProductID, UnitsInStock and category_avg for products 9 through 16 that are above the average stock of their own category. Include every product in the category benchmark, round the displayed average to two decimals, and sort by ProductID.",
           "solution": [
             "WITH compared AS (",

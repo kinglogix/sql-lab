@@ -353,6 +353,7 @@
         {
           "type": "predict",
           "id": "p-tie",
+          "coach": "When two orders share a date, check whether the total advances one order at a time or includes everyone on that date.",
           "ask": "choice",
           "question": "Orders 10260 and 10261 were both placed on 1996-07-19. The running total through order 10259 is 671.58. With no ROWS clause, what is `running_freight` on order 10260 (row 13)?",
           "sql": [
@@ -407,6 +408,7 @@
         {
           "type": "fill",
           "id": "f-frame",
+          "example": "For a four-day average with one row per day, use `ROWS BETWEEN 3 PRECEDING AND CURRENT ROW`. Today fills the fourth spot.",
           "prompt": "A 3-month moving average of 1997 order counts. Fill in the number of rows **before** the current one.",
           "scaffold": [
             "WITH monthly AS (",
@@ -463,6 +465,7 @@
         {
           "type": "fill",
           "id": "f-ytd",
+          "coach": "Build the window in three pieces. Where does the total restart? What puts rows in sequence? How far back should it reach?",
           "prompt": "Year-to-date order counts. This time the blank is the **whole window**: restart each year, run in month order, one row at a time.",
           "scaffold": [
             "WITH monthly AS (",
@@ -513,6 +516,7 @@
         {
           "type": "write",
           "id": "w-alfki",
+          "example": "To track units sold so far for each product, add one order at a time.\n\n```sql\nSUM(Quantity) OVER (\n  PARTITION BY ProductID\n  ORDER BY OrderID\n  ROWS UNBOUNDED PRECEDING\n)\n```",
           "prompt": "Blank editor now. For customer ALFKI, return OrderID, OrderDate, Freight and a running total of Freight in date order (`running_freight`, rounded to 2 decimals). Use OrderID as a tiebreaker and a ROWS frame. Sort by OrderDate, then OrderID.",
           "hint": "SUM(Freight) OVER (ORDER BY OrderDate, OrderID ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)",
           "solution": [

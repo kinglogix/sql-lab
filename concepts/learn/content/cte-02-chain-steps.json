@@ -405,6 +405,7 @@
         {
           "type": "predict",
           "id": "p-grain",
+          "coach": "After each step, finish the sentence “Each row now represents one …” before counting the rows.",
           "ask": "rowcount",
           "question": "The batch has five orders: Brazil twice, Switzerland twice and Venezuela once. How many rows does `country_totals` hold?",
           "sql": [
@@ -429,6 +430,7 @@
         {
           "type": "fill",
           "id": "f-chain-from",
+          "coach": "Trace the rows you want to group. Which earlier step already selected those rows?",
           "prompt": "Roll the batch up by country and keep countries with more than 100 in freight. Fill in what the second step reads from.",
           "scaffold": [
             "WITH batch AS (",
@@ -493,6 +495,7 @@
         {
           "type": "fill",
           "id": "f-chain-where",
+          "example": "First keep active products. Then count them by supplier. Only now can the last query check the count.\n\n```sql\nWITH active_items AS (\n  SELECT SupplierID FROM dbo.Products\n  WHERE Discontinued = 0\n), sizes AS (\n  SELECT SupplierID, COUNT(*) AS items\n  FROM active_items\n  GROUP BY SupplierID\n)\nSELECT SupplierID FROM sizes\nWHERE items >= 3;\n```",
           "prompt": "Same batch, now report each country's order count and freight. Fill in the condition that keeps countries with at least two orders.",
           "scaffold": [
             "WITH batch AS (",
@@ -568,6 +571,7 @@
         {
           "type": "write",
           "id": "w-chain",
+          "example": "Name a set of low prices, then find the highest of those prices per category.\n\n```sql\nWITH budget AS (\n  SELECT CategoryID, UnitPrice\n  FROM dbo.Products WHERE UnitPrice < 20\n), limits AS (\n  SELECT CategoryID, MAX(UnitPrice) AS high\n  FROM budget GROUP BY CategoryID\n)\nSELECT CategoryID, high FROM limits\nORDER BY high DESC;\n```",
           "prompt": "For orders 10253 through 10262, build a report with ShipCountry, order_count and total_freight rounded to two decimals. Define the batch and the country totals in separate CTEs. Show only countries with at least two orders and sort by ShipCountry.",
           "solution": [
             "WITH batch AS (",

@@ -345,6 +345,7 @@
         {
           "type": "predict",
           "id": "p-rows",
+          "coach": "Read the named query first. Now test each total against the condition in the last SELECT.",
           "ask": "rowcount",
           "question": "Orders 10248 to 10252 have 27, 49, 60, 41 and 105 units. How many rows does this return?",
           "sql": [
@@ -369,6 +370,7 @@
         {
           "type": "fill",
           "id": "f-from",
+          "coach": "The name after WITH is a temporary name for the rows produced inside the parentheses.",
           "prompt": "Count the line items per order, then list orders with at least three. Fill in the name the final SELECT should read.",
           "scaffold": [
             "WITH order_lines AS (",
@@ -413,6 +415,7 @@
         {
           "type": "fill",
           "id": "f-cond",
+          "example": "Count each supplier’s products first. The last query can use that count like any other column.\n\n```sql\nWITH sizes AS (\n  SELECT SupplierID, COUNT(*) AS items\n  FROM dbo.Products\n  GROUP BY SupplierID\n)\nSELECT SupplierID FROM sizes\nWHERE items > 3;\n```",
           "prompt": "Count Brazil orders per customer, then keep customers with **10 or more**. Fill in the condition the outer query applies.",
           "scaffold": [
             "WITH customer_orders AS (",
@@ -478,6 +481,7 @@
         {
           "type": "write",
           "id": "w-by-order",
+          "example": "First find a price per category. Read those results by name to choose which categories appear.\n\n```sql\nWITH prices AS (\n  SELECT CategoryID, MIN(UnitPrice) AS low\n  FROM dbo.Products\n  GROUP BY CategoryID\n)\nSELECT CategoryID, low FROM prices\nWHERE low < 10;\n```",
           "prompt": "Use a CTE to calculate total units by order for OrderIDs 10254 through 10257. Return OrderID and units for orders with at least 50 units. Sort by OrderID.",
           "solution": [
             "WITH order_units AS (",

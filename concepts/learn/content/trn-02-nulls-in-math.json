@@ -334,6 +334,7 @@
         {
           "type": "predict",
           "id": "p-null",
+          "coach": "Think of a missing number as a price nobody has entered yet. Can you know the total?",
           "ask": "choice",
           "question": "What does this return?",
           "sql": [
@@ -460,6 +461,8 @@
         {
           "type": "fill",
           "id": "f-nullif",
+          "coach": "Look at the number after the division sign. What should happen if it is zero?",
+          "example": "`NULLIF` returns NULL when its inputs match. Here 4 stays 4, while 0 becomes NULL.\n\n`SELECT NULLIF(4, 0) AS available, NULLIF(0, 0) AS missing;`",
           "prompt": "Divide units on order by units in stock without ever dividing by zero. Fill in the divisor.",
           "scaffold": [
             "SELECT ProductName,",
@@ -495,6 +498,7 @@
         {
           "type": "write",
           "id": "w-ratio",
+          "example": "For a price per item, make the division decimal and protect the item count. Five dollars for two items gives 2.50 each.\n\n`SELECT 5 * 1.0 / NULLIF(2, 0) AS price_each;`",
           "prompt": "Blank editor now. From `dbo.Products`, show ProductName and stock_ratio: UnitsInStock divided by ReorderLevel as a decimal, with NULL (not an error) where ReorderLevel is 0.",
           "hint": "Multiply by 1.0 so the division keeps its decimals, and wrap the divisor in NULLIF.",
           "solution": [

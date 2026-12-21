@@ -317,6 +317,7 @@
         {
           "type": "predict",
           "id": "p-shared",
+          "coach": "Imagine moving to the next category. Does anything inside the parentheses change with it?",
           "ask": "choice",
           "question": "There are 77 products in all. What count appears on the Beverages row?",
           "sql": [
@@ -407,6 +408,7 @@
         {
           "type": "fill",
           "id": "f-link",
+          "coach": "The outer row supplies one ID. Look for the column in the inner table that records that same ID.",
           "prompt": "Show each of categories 5 through 8 with its **number of products**. Fill in the column that links the inner query to the outer category.",
           "scaffold": [
             "SELECT c.CategoryName,",
@@ -473,6 +475,7 @@
         {
           "type": "fill",
           "id": "f-cond",
+          "example": "Each customer gets a count. Inside the parentheses, match that customer first and then restrict the destination.\n\n```sql\nSELECT c.CustomerID,\n  (SELECT COUNT(*)\n   FROM dbo.Orders AS o\n   WHERE o.CustomerID = c.CustomerID\n     AND o.ShipCountry = 'France') AS trips\nFROM dbo.Customers AS c;\n```",
           "prompt": "Show each of categories 5 through 8 with its number of **discontinued** products (Discontinued is 1 for those, 0 for the rest). This time the blank is the whole inner WHERE condition.",
           "scaffold": [
             "SELECT c.CategoryName,",
@@ -540,6 +543,7 @@
         {
           "type": "write",
           "id": "w-category-max",
+          "example": "For each supplier, the inner query returns one lowest price beside the company name.\n\n```sql\nSELECT s.CompanyName,\n  (SELECT MIN(p.UnitPrice)\n   FROM dbo.Products AS p\n   WHERE p.SupplierID = s.SupplierID) AS low\nFROM dbo.Suppliers AS s;\n```",
           "prompt": "For categories 1 through 4, return CategoryName and highest_price, the highest price of a product in that category. Keep one row per category and sort by CategoryID.",
           "solution": [
             "SELECT c.CategoryName,",

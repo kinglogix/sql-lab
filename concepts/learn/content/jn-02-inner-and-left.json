@@ -413,6 +413,7 @@
         {
           "type": "predict",
           "id": "p-left",
+          "coach": "Sketch one line for every match. A left join also keeps a line for a customer with no matches.",
           "ask": "rowcount",
           "question": "Those same four customers (CENTC 1 order, FISSA 0, GROSR 2, LAZYK 2). How many rows does the LEFT JOIN return?",
           "sql": [
@@ -506,6 +507,8 @@
         {
           "type": "fill",
           "id": "f-null",
+          "coach": "Look on the side where the match might be missing. An ID that is always filled in there makes a useful check.",
+          "example": "Which employees have no matching manager? The second copy of Employees holds the managers.\n\n`SELECT e.LastName FROM dbo.Employees AS e LEFT JOIN dbo.Employees AS m ON e.ReportsTo = m.EmployeeID WHERE m.EmployeeID IS NULL;`",
           "prompt": "Customers who never ordered. Fill in the test on the right table's own ID column, OrderID, so it is NULL when there is no match.",
           "scaffold": [
             "SELECT c.CustomerID,",

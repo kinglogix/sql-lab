@@ -309,6 +309,7 @@
         {
           "type": "predict",
           "id": "p-rows",
+          "coach": "Follow one order to its customer. Each matching pair makes one result row.",
           "ask": "rowcount",
           "question": "Five orders are picked, and each has exactly one customer. How many rows does this return?",
           "sql": [
@@ -382,6 +383,8 @@
         {
           "type": "fill",
           "id": "f-on",
+          "coach": "Find the ID both tables use for the same thing. The short name before each dot tells SQL which table to read.",
+          "example": "An order stores its carrier in `ShipVia`. The carrier list calls that same number `ShipperID`.\n\n`SELECT o.OrderID, s.CompanyName FROM dbo.Orders AS o INNER JOIN dbo.Shippers AS s ON o.ShipVia = s.ShipperID;`",
           "prompt": "Show each product with its supplier. Fill in the whole ON line: the columns that match a product to its supplier, using the aliases p and s.",
           "table": {"caption": "dbo.Products (first 3 rows)", "columns": ["ProductID", "ProductName", "SupplierID"], "rows": [[1, "Chai", 1], [2, "Chang", 1], [3, "Aniseed Syrup", 1]]},
           "scaffold": [
@@ -440,6 +443,7 @@
         {
           "type": "write",
           "id": "w-join",
+          "example": "To show a product alongside its category name, follow its category ID to the Categories table.\n\n`SELECT p.ProductName, c.CategoryName FROM dbo.Products AS p INNER JOIN dbo.Categories AS c ON p.CategoryID = c.CategoryID;`",
           "prompt": "Show the first five products with their supplier's name. Tables: `dbo.Products` and `dbo.Suppliers`. Return: `ProductName` and `supplier` (the supplier's CompanyName). Sort by ProductID.",
           "solution": [
             "SELECT p.ProductName,",

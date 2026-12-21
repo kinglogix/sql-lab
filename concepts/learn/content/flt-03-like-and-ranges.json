@@ -321,6 +321,7 @@
         {
           "type": "predict",
           "id": "p-between",
+          "coach": "Picture a number line. `BETWEEN` includes the two endpoints.",
           "ask": "rowcount",
           "question": "Shippers has ShipperID 1, 2 and 3. How many rows does this return?",
           "sql": [
@@ -429,6 +430,8 @@
         {
           "type": "fill",
           "id": "f-pattern",
+          "coach": "The percent sign stands for any number of characters, including none.",
+          "example": "To find names ending in ss, leave room for letters before the ss.\n\n`SELECT CompanyName FROM dbo.Shippers WHERE CompanyName LIKE '%ss';`",
           "prompt": "Show customers whose company name starts with B. The pattern is text, so it goes in single quotes.",
           "scaffold": [
             "SELECT CompanyName",
@@ -503,6 +506,7 @@
         {
           "type": "write",
           "id": "w-q1",
+          "example": "For May, include the first moment in May and stop just before June starts.\n\n`SELECT OrderID FROM dbo.Orders WHERE OrderDate >= '1997-05-01' AND OrderDate < '1997-06-01';`",
           "prompt": "Blank editor now. From `dbo.Orders`, show OrderID and OrderDate for orders placed in the first three months of 1998. Use >= and <. Dates are text written 'YYYY-MM-DD', like '1996-07-01'.",
           "hint": "The range stops just before 1 April.",
           "solution": [

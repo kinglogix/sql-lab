@@ -343,6 +343,7 @@
         {
           "type": "predict",
           "id": "p-tiebreak",
+          "coach": "When two dates tie, move to the next sort column. Check which end of that list comes first.",
           "ask": "choice",
           "question": "LACOR’s latest two orders have the same date. Which OrderID does this return?",
           "sql": [
@@ -444,6 +445,7 @@
         {
           "type": "fill",
           "id": "f-max",
+          "coach": "The inner result must be a date. Which summary picks the latest date even if several orders share it?",
           "prompt": "Show every order on each customer's latest date, for ANATR and ANTON. Fill in the aggregate.",
           "scaffold": [
             "SELECT o.CustomerID, o.OrderID, o.OrderDate",
@@ -492,6 +494,7 @@
         {
           "type": "fill",
           "id": "f-top",
+          "example": "Choose the cheapest product per supplier. The lower ID wins a price tie.\n\n```sql\nSELECT p.ProductName\nFROM dbo.Products AS p\nWHERE p.ProductID = (\n  SELECT TOP 1 q.ProductID\n  FROM dbo.Products AS q\n  WHERE q.SupplierID = p.SupplierID\n  ORDER BY q.UnitPrice, q.ProductID\n);\n```",
           "prompt": "Return one latest order per customer for BERGS and BONAP. The highest OrderID breaks ties. The blank is the whole sort.",
           "scaffold": [
             "SELECT o.CustomerID, o.OrderID, o.OrderDate",
@@ -542,6 +545,7 @@
         {
           "type": "write",
           "id": "w-latest",
+          "example": "First sort one category by stock. Then let each product supply the category for that search.\n\n```sql\nSELECT p.ProductID, p.UnitsInStock\nFROM dbo.Products AS p\nWHERE p.ProductID = (\n  SELECT TOP 1 q.ProductID\n  FROM dbo.Products AS q\n  WHERE q.CategoryID = p.CategoryID\n  ORDER BY q.UnitsInStock DESC, q.ProductID\n);\n```",
           "prompt": "For customers ANTON, HANAR and LACOR, return CustomerID, OrderID and OrderDate for one latest order per customer. If orders share the latest date, choose the highest OrderID. Sort by CustomerID.",
           "solution": [
             "SELECT o.CustomerID, o.OrderID, o.OrderDate",

@@ -282,6 +282,7 @@
         {
           "type": "predict",
           "id": "p-rows",
+          "coach": "Picture one line per product. A window adds information beside each line. A grouped summary combines lines.",
           "ask": "rowcount",
           "question": "Produce (CategoryID 7) has 5 products. Before you run it: how many rows come back?",
           "sql": [
@@ -338,6 +339,7 @@
         {
           "type": "fill",
           "id": "f-min",
+          "example": "To put the highest freight beside every order, use `MAX(Freight) OVER ()`. The empty parentheses put all the selected orders in one group.",
           "prompt": "Show each Produce product's price next to the **cheapest** Produce price. Fill in the two blanks.",
           "scaffold": [
             "SELECT ProductName,",
@@ -378,6 +380,8 @@
         {
           "type": "fill",
           "id": "f-share",
+          "coach": "Find the total first. Then divide one product’s stock by that total and turn the fraction into a percentage.",
+          "example": "If a shipment weighs 3 kg out of 12 kg, its share is `100.0 * 3 / 12`, or 25%. Use a decimal so SQL keeps fractions.",
           "prompt": "For Seafood (CategoryID 8), show each product's stock as a **percent of all Seafood stock**, rounded to 1 decimal. This time the blank is the whole expression.",
           "scaffold": [
             "SELECT ProductName,",
@@ -412,6 +416,7 @@
         {
           "type": "write",
           "id": "w-bev",
+          "example": "Suppose a delivery costs 12 and the average is 9. It costs 3 more than average. The difference for each order is `Freight - AVG(Freight) OVER ()`.",
           "prompt": "Blank editor now. List every **Beverages** product (CategoryID 1) with its price and how far its price is from the average Beverages price, rounded to 2 decimals.",
           "hint": "Same shape as the Produce example you ran: price minus AVG(...) OVER ().",
           "solution": [

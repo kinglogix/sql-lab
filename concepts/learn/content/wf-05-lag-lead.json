@@ -306,6 +306,7 @@
         {
           "type": "predict",
           "id": "p-leak",
+          "coach": "Trace the sorted list with your finger. At the start of a new customer, can the calculation still see the row just above?",
           "ask": "choice",
           "question": "There's no PARTITION BY here. What does `days_since_prev` show on ANATR's first order (row 7)?",
           "sql": [
@@ -360,6 +361,7 @@
         {
           "type": "fill",
           "id": "f-default",
+          "example": "`LAG(Freight, 1, 0) OVER (ORDER BY OrderID)` reads the freight one row back. The last argument supplies zero if there is no previous row.",
           "prompt": "Show last month's order count, with **0** instead of NULL on the first month. Fill in the column to look back at.",
           "scaffold": [
             "WITH monthly AS (",
@@ -415,6 +417,8 @@
         {
           "type": "fill",
           "id": "f-pct",
+          "coach": "First find the change in units. Compare that change with the starting amount. If the starting amount is zero, a percentage is undefined.",
+          "example": "A rise from 40 to 50 is a gain of 10. Divide 10 by 40 and multiply by 100 to get 25%. `NULLIF(40, 0)` keeps 40 but would turn a zero into NULL.",
           "prompt": "Percent change in orders from the previous month, rounded to 1 decimal. Fill in the whole calculation; `prev_orders` is already there from the CTE.",
           "scaffold": [
             "WITH monthly AS (",
@@ -478,6 +482,7 @@
         {
           "type": "write",
           "id": "w-spain",
+          "example": "To see the next order for the same carrier, use `LEAD(OrderID) OVER (PARTITION BY ShipVia ORDER BY OrderDate, OrderID)`. Change the partition when you want a different set of neighbours.",
           "prompt": "Blank editor now. For orders shipped to Spain, return CustomerID, OrderID, OrderDate and `days_since_prev`: the days since that **customer's** previous order (NULL on their first). Order each customer's orders by OrderDate, then OrderID, and sort the result the same way, starting with CustomerID.",
           "hint": "DATEDIFF(day, LAG(OrderDate) OVER (PARTITION BY … ORDER BY …), OrderDate)",
           "solution": [

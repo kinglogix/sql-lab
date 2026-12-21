@@ -370,6 +370,7 @@
         {
           "type": "predict",
           "id": "p-days",
+          "coach": "Count the midnights you cross from the first date to the second.",
           "ask": "value",
           "question": "Order 10249 was placed on 1996-07-05 and shipped on 1996-07-10. What is days_to_ship?",
           "sql": [
@@ -481,6 +482,8 @@
         {
           "type": "fill",
           "id": "f-diff",
+          "coach": "Read `DATEDIFF` as a journey. Choose the unit, then the starting point, then the destination.",
+          "example": "From Monday to Wednesday you cross two day boundaries.\n\n`SELECT DATEDIFF(day, '1997-01-06', '1997-01-08') AS days_apart;`",
           "prompt": "Count the days from order to shipment. Fill in the two date columns, start first, separated by a comma.",
           "table": {"caption": "dbo.Orders (a few rows)", "columns": ["OrderID", "OrderDate", "ShippedDate"], "rows": [[10248, "1996-07-04", "1996-07-16"], [10249, "1996-07-05", "1996-07-10"], [10250, "1996-07-08", "1996-07-12"]]},
           "scaffold": [
@@ -519,6 +522,7 @@
         {
           "type": "write",
           "id": "w-orders",
+          "example": "One date can supply several columns. Here we give each part its own heading.\n\n`SELECT OrderID, YEAR(RequiredDate) AS due_year, MONTH(RequiredDate) AS due_month FROM dbo.Orders WHERE OrderID = 10248;`",
           "prompt": "Blank editor now. From `dbo.Orders`, for orders 10250 to 10254, show OrderID, order_year (YEAR of OrderDate) and days_to_ship (days from OrderDate to ShippedDate).",
           "hint": "Two calculated columns, each with its own AS.",
           "solution": [

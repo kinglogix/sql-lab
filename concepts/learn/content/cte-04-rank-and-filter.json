@@ -467,6 +467,7 @@
         {
           "type": "predict",
           "id": "p-after-filter",
+          "coach": "Sort the orders inside one country. Number them from one before deciding which positions to keep.",
           "ask": "choice",
           "question": "The Brazil orders have 60, 102 and 27 units. Which OrderID gets position 2?",
           "sql": [
@@ -569,6 +570,7 @@
         {
           "type": "fill",
           "id": "f-partition",
+          "coach": "Imagine starting a new list. Which change in the data tells you to restart numbering?",
           "prompt": "Find the order with the highest freight in each of three countries. Fill in the column that restarts the numbering.",
           "scaffold": [
             "WITH ranked AS (",
@@ -643,6 +645,7 @@
         {
           "type": "fill",
           "id": "f-keep",
+          "example": "Start by numbering all products. Filter those positions in the outer query to see the third cheapest item.\n\n```sql\nWITH prices AS (\n  SELECT ProductID, ROW_NUMBER() OVER (\n    ORDER BY UnitPrice, ProductID\n  ) AS pos FROM dbo.Products\n)\nSELECT ProductID FROM prices WHERE pos = 3;\n```",
           "prompt": "Same ranking, but keep the top **two** orders per country. Fill in the outer filter.",
           "scaffold": [
             "WITH ranked AS (",
@@ -720,6 +723,7 @@
         {
           "type": "write",
           "id": "w-top-two",
+          "example": "Rank products within each supplier first. Then keep one winner per supplier.\n\n```sql\nWITH ranked AS (\n  SELECT ProductID, SupplierID,\n    ROW_NUMBER() OVER (\n      PARTITION BY SupplierID\n      ORDER BY UnitsInStock DESC, ProductID\n    ) AS pos\n  FROM dbo.Products\n)\nSELECT SupplierID, ProductID FROM ranked\nWHERE pos = 1;\n```",
           "prompt": "For orders 10258 through 10271 shipped to Austria, Germany or USA, return ShipCountry, OrderID, units and country_position for the top two orders by quantity per country. Break ties by smaller OrderID. Sort by ShipCountry, then country_position.",
           "solution": [
             "WITH order_units AS (",

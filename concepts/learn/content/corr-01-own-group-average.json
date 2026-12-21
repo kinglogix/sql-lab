@@ -362,6 +362,7 @@
         {
           "type": "predict",
           "id": "p-value",
+          "coach": "Pick one product. Its category determines which other rows go into the average.",
           "ask": "choice",
           "question": "What does `category_avg` show on the Rössle Sauerkraut row (product 28, 26 units, the second row)?",
           "sql": [
@@ -420,6 +421,7 @@
         {
           "type": "fill",
           "id": "f-link",
+          "coach": "Read the aliases as two roles. One is the current product. The other searches for its peers.",
           "prompt": "Show the products from 1 to 4 that have more stock than their **own category** average. Fill in the linking column.",
           "scaffold": [
             "SELECT p.ProductID, p.UnitsInStock",
@@ -467,6 +469,7 @@
         {
           "type": "fill",
           "id": "f-line",
+          "example": "One order supplies the destination. The inner query averages freight for all orders going to that country.\n\n```sql\nSELECT o.OrderID,\n  (SELECT AVG(p.Freight)\n   FROM dbo.Orders AS p\n   WHERE p.ShipCountry = o.ShipCountry)\n   AS country_avg\nFROM dbo.Orders AS o;\n```",
           "prompt": "Show the products from 7 to 13 priced above their own category's average price. This time the blank is the whole link line.",
           "scaffold": [
             "SELECT p.ProductID, p.CategoryID, p.UnitPrice",
@@ -514,6 +517,7 @@
         {
           "type": "write",
           "id": "w-above-own",
+          "example": "The outer list shows only early orders. The inner comparison still uses every order for that customer.\n\n```sql\nSELECT o.OrderID, o.Freight\nFROM dbo.Orders AS o\nWHERE o.OrderID < 10260\n  AND o.Freight < (\n    SELECT AVG(p.Freight)\n    FROM dbo.Orders AS p\n    WHERE p.CustomerID = o.CustomerID\n  );\n```",
           "prompt": "From products 24, 28, 47 and 51, return ProductID and UnitsInStock for products strictly above their own category average stock. Include every product in each category’s benchmark. Sort by ProductID.",
           "solution": [
             "SELECT p.ProductID, p.UnitsInStock",

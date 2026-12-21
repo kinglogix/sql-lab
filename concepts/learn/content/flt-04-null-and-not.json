@@ -342,6 +342,7 @@
         {
           "type": "predict",
           "id": "p-neq",
+          "coach": "A missing value is unknown. A comparison with it cannot pass the filter on its own.",
           "ask": "rowcount",
           "question": "Suppliers has 29 rows. One supplier has Region MI, and 20 have no Region. How many rows does this return?",
           "sql": [
@@ -412,6 +413,7 @@
         {
           "type": "fill",
           "id": "f-notnull",
+          "example": "An order with a recorded shipping date has already shipped.\n\n`SELECT OrderID FROM dbo.Orders WHERE ShippedDate IS NOT NULL;`",
           "prompt": "Show suppliers that do have a Region. Fill in the whole test.",
           "scaffold": [
             "SELECT CompanyName,",
@@ -485,6 +487,7 @@
         {
           "type": "write",
           "id": "w-keep",
+          "example": "Here we keep orders that shipped before March 1997, plus orders with no shipping date. Each group has its own test.\n\n`SELECT OrderID FROM dbo.Orders WHERE ShippedDate < '1997-03-01' OR ShippedDate IS NULL;`",
           "prompt": "Blank editor now. From `dbo.Suppliers`, show CompanyName and Region for suppliers whose Region is not MI (Region holds short codes as text, like 'MI'), but keep the ones with no Region too.",
           "hint": "Two tests joined by OR: one for not MI, one for no Region.",
           "solution": [
