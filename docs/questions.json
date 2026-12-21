@@ -2399,8 +2399,8 @@
   {
    "lesson": "FQ1",
    "id": "FQ1.1",
-   "prompt": "Look at everything we hold about our suppliers.\n\nReturn: every column and every row of dbo.Suppliers.",
-   "hint": "`SELECT *` means every column. `FROM dbo.Suppliers` names the table.",
+   "prompt": "Which companies supply Northwind? Show every row and column of dbo.Suppliers.",
+   "hint": "Use `SELECT *` for every column. On the next line use `FROM` and the full table name `dbo.Suppliers`. End with a semicolon.",
    "check": "29 rows and 8 columns (SupplierID through Phone).",
    "note": "The star is a good first look at a small table. Soon you will ask for only the columns you need. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
    "queries": [
@@ -2418,8 +2418,8 @@
   {
    "lesson": "FQ1",
    "id": "FQ1.2",
-   "prompt": "Open up the Employees table.\n\nReturn: every column and every row of dbo.Employees.",
-   "hint": "Same shape as the last one, with a different table name.",
+   "prompt": "Northwind keeps one record per staff member in dbo.Employees. Show every row and column.",
+   "hint": "For suppliers we used `SELECT * FROM dbo.Suppliers;`. Keep the star and change the table after `FROM` to `dbo.Employees`.",
    "check": "9 rows and 11 columns (EmployeeID through ReportsTo).",
    "note": "Each row is one employee and each column is one fact about them. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
    "queries": [

@@ -119,11 +119,11 @@
         },
         {
           "type": "text",
-          "md": "**Follow the order.** Order 10248 has `ShipVia` set to **3**. Find `ShipperID` **3** in the Shippers table above. That row gives you the carrier: **Federal Shipping**. Order 10249 has `ShipVia` set to **1**. Try looking up that carrier too."
+          "md": "**Follow the order.** In Orders, the column called `ShipVia` tells us which company delivered an order. For order 10248 it holds **3**. Find **3** under `ShipperID` above. Read across to **Federal Shipping**. Try the same lookup for order 10249, which has ID **1**."
         },
         {
           "type": "text",
-          "md": "**Why use two tables?** Orders tracks purchases. Shippers keeps each company’s details in one place. If a company changes its phone number, Northwind updates its Shippers row once. All orders that point to that company still use the same ID."
+          "md": "**Why use two tables?** ID 1 leads to Speedy Express. Imagine the company changes its phone number. Instead of fixing every order, Northwind updates one row in Shippers. The orders still point to ID 1."
         },
         {
           "type": "text",
@@ -163,7 +163,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "**How can we get the latest contact list every Monday?** A query is a request for data. Save the request and you can run it again when the contact details change. We write it in **Structured Query Language (SQL)**.\n\nThe two lines below form one instruction, called a **statement**. Read them together. `SELECT CompanyName, Phone` asks for two columns, separated by a comma. `FROM dbo.Shippers` says which table to read. Here `dbo` is the group of tables, called a schema, that Shippers belongs to.\n\nPress **Run**. Look for three companies and the two columns you asked for."
+          "md": "**How can we get a fresh phone list every Monday?** A query asks the database for information. We write it in SQL (Structured Query Language). Run the same query next week to get the latest numbers.\n\nRead these two lines as one request.\n\n**What do I want?** `SELECT CompanyName, Phone` asks for two columns. The comma separates their names.\n\n**Where is it?** `FROM dbo.Shippers` points to the table of shipping companies. Think of `dbo` as a folder. The dot separates it from the table name. The semicolon ends the request.\n\nPress **Run** and look for three companies and their phone numbers."
         },
         {
           "type": "sql-example",
@@ -193,18 +193,15 @@
           "highlight": [
             "CompanyName",
             "dbo.Shippers"
-          ],
-          "tweaks": [
-            "Remove the comma and `Phone`. Predict how many rows and columns you’ll see, then run again."
           ]
         },
         {
           "type": "text",
-          "md": "**Your turn.** In the editor, remove the comma and `Phone`. What will disappear from the result? Run again. The phone numbers still exist in Shippers. You changed the question. Use **Reset** to bring back the original request."
+          "md": "**Try a smaller list.** Remove `, Phone` from the first line and run it again. You still get three companies. Only the names appear because you changed what you asked for. **Reset** restores the original query."
         },
         {
           "type": "text",
-          "md": "**What if you want every column?** In the next query the star (`*`) takes the place of the column list. Run it and find the extra ID column. Then try asking for just the phone numbers by replacing the star with `Phone`."
+          "md": "**What if we also need the carrier ID?** A star (`*`) asks for every column. Run the example and find `ShipperID`. It’s the number that connects an order to its carrier."
         },
         {
           "type": "sql-example",
@@ -239,17 +236,17 @@
             ]
           },
           "tweaks": [
-            "Change Shippers to Categories and run it again. New table, new columns."
+            "Replace `*` with `Phone` and run again. Which column do you see?"
           ]
         },
         {
           "type": "text",
-          "md": "The semicolon (`;`) marks the end of the statement. Next, notice what happens when you keep `SELECT *` and change the table after `FROM`."
+          "md": "**Where can we find product groups like Beverages?** Northwind keeps one row per product group in a table named `Categories`. Table names come from the database. You can look them up any time.\n\nCompare the two examples. Keep `SELECT *` and switch from `dbo.Shippers` to `dbo.Categories`. Run this one and find **Beverages** under `CategoryName`."
         },
         {
           "type": "sql-example",
           "id": "ex-categories",
-          "caption": "A different table, same shape of query",
+          "caption": "Explore the product groups",
           "sql": [
             "SELECT *",
             "FROM dbo.Categories;"
@@ -268,7 +265,10 @@
                 "Sweet and savory sauces, relishes, spreads, and seasonings"
               ]
             ]
-          }
+          },
+          "highlight": [
+            "Categories"
+          ]
         },
         {
           "type": "callout",
@@ -290,24 +290,24 @@
           "type": "predict",
           "id": "p-rows",
           "ask": "rowcount",
-          "question": "Northwind has 9 employees, and the Employees table has one row for each. How many rows does this query return?",
+          "question": "Northwind keeps one row for each person who works there in a table called Employees. There are 9 employees. How many rows will you see?",
           "sql": [
             "SELECT *",
             "FROM dbo.Employees;"
           ],
           "answer": 9,
-          "explain": "Nine: one row per employee. The `*` only decides which columns you get. You still get every row.",
+          "explain": "9 rows, one per employee. Changing the columns you ask for here would still give you 9 rows.",
           "concepts": [
             "select"
           ],
           "warmup": true,
-          "coach": "A row is one record. The star asks for every column. This query has no instruction to leave out any rows."
+          "coach": "In Shippers, three companies gave us three rows. The star chooses columns. This query keeps every row."
         },
         {
           "type": "predict",
           "id": "p-key",
           "ask": "choice",
-          "question": "Which column contains the ID Northwind assigns to each shipping company?",
+          "question": "Look at the column headings. Which column holds the carrier IDs 1, 2 and 3?",
           "sql": [
             "SELECT *",
             "FROM dbo.Shippers;"
@@ -360,18 +360,18 @@
               "Phone"
             ]
           },
-          "explain": "ShipperID is there for exactly this job: one number per company, never repeated.",
+          "explain": "ShipperID is the key. Each company gets its own ID, even if its other details change.",
           "concepts": [
             "select"
           ],
-          "coach": "Northwind assigns each shipping company an ID, like a school assigns each student a student ID. A key identifies the row even if a company changes its name or phone number."
+          "coach": "Imagine Speedy Express changes its phone number. Its ID stays the same so orders can still find it."
         },
         {
           "type": "fill",
           "id": "f-from",
-          "prompt": "Change the query to show the whole Categories table. Fill in just the table name in the blank.",
-          "coach": "The star (`*`) means every column. To read a different table, change the name after `dbo.`.",
-          "example": "To see the shipping companies, use `SELECT * FROM dbo.Shippers;`.",
+          "prompt": "Which table lists product groups like Beverages? Type just its name in the blank.",
+          "coach": "After `FROM dbo.` comes a table name. Use the guide below to look it up.",
+          "example": "For shipping companies, look up **Shippers**. In `FROM dbo.Shippers;` the only word you would type in this blank is `Shippers`.",
           "scaffold": [
             "SELECT *",
             "FROM dbo.[[from]];"
@@ -380,9 +380,9 @@
             {
               "name": "from",
               "answer": "Categories",
-              "placeholder": "?",
+              "placeholder": "Table name",
               "size": "word",
-              "hint": "Keep FROM dbo. and use the table name from the question."
+              "hint": "Find Product groups in the guide and read across to Categories. Type Categories alone. The dot and semicolon are already in place."
             }
           ],
           "solution": [
@@ -395,18 +395,39 @@
           "expected": {
             "rowCount": 8
           },
-          "explain": "The FROM line tells SQL which table to read.",
+          "explain": "Categories holds 8 product groups. Find Beverages in the result. You changed where SQL looked by changing the name after `dbo.`.",
           "concepts": [
             "select"
           ],
-          "difficulty": 1
+          "difficulty": 1,
+          "table": {
+            "caption": "Northwind tables",
+            "columns": [
+              "What you need",
+              "Table name"
+            ],
+            "rows": [
+              [
+                "Carriers",
+                "Shippers"
+              ],
+              [
+                "Product groups",
+                "Categories"
+              ],
+              [
+                "Buyers",
+                "Customers"
+              ]
+            ]
+          }
         },
         {
           "type": "fill",
           "id": "f-star",
-          "prompt": "Show every column of the Suppliers table. Fill in the one character that means \"every column\".",
-          "coach": "The part after `SELECT` says which columns to show.",
-          "example": "To see every column of Products, use `SELECT * FROM dbo.Products;`.",
+          "prompt": "Show every column. Type the one symbol that replaces a list of column names.",
+          "coach": "Suppliers lists the companies that sell goods to Northwind. The table is already in place. This time choose what to show.",
+          "example": "In `SELECT * FROM dbo.Shippers;`, the star (`*`) asks for every column. That same symbol works with any table.",
           "scaffold": [
             "SELECT [[star]]",
             "FROM dbo.Suppliers;"
@@ -415,9 +436,9 @@
             {
               "name": "star",
               "answer": "*",
-              "placeholder": "?",
+              "placeholder": "Symbol",
               "size": "word",
-              "hint": "One character that stands for every column."
+              "hint": "Use the star (*) after SELECT. You only need to type * here."
             }
           ],
           "solution": [
@@ -430,7 +451,7 @@
           "expected": {
             "rowCount": 29
           },
-          "explain": "29 suppliers, and every column of each.",
+          "explain": "The star asks for every column. Each of the 29 rows describes one supplier.",
           "concepts": [
             "select"
           ],
@@ -439,7 +460,7 @@
         {
           "type": "write",
           "id": "w-customers",
-          "prompt": "Show every column and every row of the Customers table (`dbo.Customers`).",
+          "prompt": "Who buys from Northwind? Write the full query to show every row and column of `dbo.Customers`. Tap **Customers** to see a sample. **Run** previews your result and **Check** checks your answer.",
           "solution": [
             "SELECT *",
             "FROM dbo.Customers;"
@@ -451,11 +472,11 @@
           "expected": {
             "rowCount": 91
           },
-          "explain": "91 customers, 11 columns. Same shape as before, with a new table name.",
+          "explain": "You asked for all columns from Customers. The result has 91 rows, one per customer. The next two questions use this same pattern.",
           "concepts": [
             "select"
           ],
-          "example": "To see every column of the Shippers table, use `SELECT * FROM dbo.Shippers;`. Start with the same two parts and use the table from this task."
+          "example": "For carriers, use `SELECT * FROM dbo.Shippers;`. Keep the first part and change the table after `FROM`. Include `dbo.` this time because you’re writing both lines."
         }
       ]
     },
@@ -469,7 +490,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Two questions from a blank editor. They are checked for you, and hints are there if you want them."
+          "md": "Write two queries from scratch. First look up suppliers, then employees. For each, decide **what to show** and **where to find it**. Use **Show hint** if you need a reminder, then press **Check**."
         },
         {
           "type": "practice-ref",
@@ -526,7 +547,7 @@
           "points": [
             "A table is a grid. Each row is one thing, each column is one kind of fact, and a cell is one value.",
             "A key column holds a different value on every row, so rows can be told apart.",
-            "`SELECT * FROM dbo.TableName;` shows every column and every row, and never changes anything."
+            "`SELECT` says what to show. A star (`*`) asks for every column. `FROM` names the table. Running this query leaves the table unchanged."
           ],
           "cheatsheet": [
             "SELECT *",

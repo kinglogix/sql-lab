@@ -1587,9 +1587,9 @@ function openEx(id, opts={}){
   if (ex0) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(el('span',{class:'rcol',text:c}))); rb.append(el('span',{class:'note',text: e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
   else if (isConcept(e)) { rb.append(el('span',{class:'note',text:'Concept question: work it out, then use Mark complete.'})); }
   else { rb.append(el('span',{class:'note',text:'Write the query and press Check. (An empty result can be the right answer here.)'})); }
-  // The first prompt already asks for every column. Keep the list available without
-  // letting eight column chips crowd the actual task off a short phone screen.
-  if (e.id === 'FQ1.1' && ex0 && phone()) {
+  // Each opening practice prompt already asks for every column. Keep the list available without
+  // letting the column chips crowd the actual task off a short phone screen.
+  if (['FQ1.1','FQ1.2'].includes(e.id) && ex0 && phone()) {
     const columns = el('details',{class:'firstColumns'},
       el('summary',{text:'View all ' + ex0.columns.length + ' columns'}),
       el('div',{class:'returns'}, ...rb.childNodes));
