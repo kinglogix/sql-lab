@@ -1235,6 +1235,51 @@
     return { pass: false, why: 'Same shape, but some values differ. Compare a few rows with the expected output.' };
   }
 
+  // Apply only the constraints named in a practice prompt. Leave general
+  // result comparison (including alternate solution orders) unchanged.
+  function comparePractice(got, exp, sql, rule) {
+    const result = compare(got, exp);
+    if (!rule || !result.pass) return result;
+    const retry = why => ({pass:false, requirement:true, why});
+    if (rule.headers) {
+      const names = got.columns.map(c => c.toLowerCase());
+      const positions = exp.columns.map(c => names.indexOf(c.toLowerCase()));
+      if (positions.includes(-1) || !sameRows(got.rows.map(row => positions.map(i => row[i])), exp.rows))
+        return retry(rule.headers);
+    }
+    if (rule.columns && !sameRows(got.rows, exp.rows)) return retry(rule.columns);
+    if (rule.method || rule.rows) {
+      // Ignore comments and quoted text, and check only the final statement.
+      const parts = [];
+      for (const t of tokenize(sql)) {
+        if (t.k === 'ws' || t.k === 'cm') continue;
+        if (t.v === ';') { if (parts.length) parts.push(';'); continue; }
+        parts.push(t.k === 'w' || t.k === 'op' ? t.v.toUpperCase() : '?');
+      }
+      while (parts[parts.length - 1] === ';') parts.pop();
+      const tokens = parts.slice(parts.lastIndexOf(';') + 1);
+      if (rule.method && !rule.method.test(tokens.join(' '))) return retry(rule.feedback);
+      if (rule.rows) {
+        let depth = 0;
+        const sorted = tokens.some((word, i) => {
+          if (word === '(') depth++;
+          if (word === ')') depth--;
+          return !depth && word === 'ORDER' && tokens[i+1] === 'BY';
+        });
+        if (!sorted) return retry(rule.rows);
+        // A prompt may specify row order while allowing columns in any order.
+        const available = new Set(exp.columns.map((_, i) => i));
+        for (let j = 0; j < got.columns.length; j++) {
+          const match = [...available].find(k => (!rule.columns || j === k) &&
+            got.rows.every((row,i) => close(row[j], exp.rows[i][k])));
+          if (match === undefined) return retry(rule.rows);
+          available.delete(match);
+        }
+      }
+    }
+    return result;
+  }
+
   // What's different between a learner result and the expected one: counts, plus a few rows that are missing / extra.
   // Rows are matched as whole rows (order ignored, numbers within a cent). Only for showing; compare() decides pass/fail.
   function diff(got, exp, limit) {
@@ -1272,7 +1317,7 @@
     return db;
   }
 
-  const api = { translate, run, compare, diff, load, registerFunctions, cleanColumns };
+  const api = { translate, run, compare, comparePractice, diff, load, registerFunctions, cleanColumns };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NWEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

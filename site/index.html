@@ -3532,6 +3532,51 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
     return { pass: false, why: 'Same shape, but some values differ. Compare a few rows with the expected output.' };
   }
 
+  // Apply only the constraints named in a practice prompt. Leave general
+  // result comparison (including alternate solution orders) unchanged.
+  function comparePractice(got, exp, sql, rule) {
+    const result = compare(got, exp);
+    if (!rule || !result.pass) return result;
+    const retry = why => ({pass:false, requirement:true, why});
+    if (rule.headers) {
+      const names = got.columns.map(c => c.toLowerCase());
+      const positions = exp.columns.map(c => names.indexOf(c.toLowerCase()));
+      if (positions.includes(-1) || !sameRows(got.rows.map(row => positions.map(i => row[i])), exp.rows))
+        return retry(rule.headers);
+    }
+    if (rule.columns && !sameRows(got.rows, exp.rows)) return retry(rule.columns);
+    if (rule.method || rule.rows) {
+      // Ignore comments and quoted text, and check only the final statement.
+      const parts = [];
+      for (const t of tokenize(sql)) {
+        if (t.k === 'ws' || t.k === 'cm') continue;
+        if (t.v === ';') { if (parts.length) parts.push(';'); continue; }
+        parts.push(t.k === 'w' || t.k === 'op' ? t.v.toUpperCase() : '?');
+      }
+      while (parts[parts.length - 1] === ';') parts.pop();
+      const tokens = parts.slice(parts.lastIndexOf(';') + 1);
+      if (rule.method && !rule.method.test(tokens.join(' '))) return retry(rule.feedback);
+      if (rule.rows) {
+        let depth = 0;
+        const sorted = tokens.some((word, i) => {
+          if (word === '(') depth++;
+          if (word === ')') depth--;
+          return !depth && word === 'ORDER' && tokens[i+1] === 'BY';
+        });
+        if (!sorted) return retry(rule.rows);
+        // A prompt may specify row order while allowing columns in any order.
+        const available = new Set(exp.columns.map((_, i) => i));
+        for (let j = 0; j < got.columns.length; j++) {
+          const match = [...available].find(k => (!rule.columns || j === k) &&
+            got.rows.every((row,i) => close(row[j], exp.rows[i][k])));
+          if (match === undefined) return retry(rule.rows);
+          available.delete(match);
+        }
+      }
+    }
+    return result;
+  }
+
   // What's different between a learner result and the expected one: counts, plus a few rows that are missing / extra.
   // Rows are matched as whole rows (order ignored, numbers within a cent). Only for showing; compare() decides pass/fail.
   function diff(got, exp, limit) {
@@ -3569,7 +3614,7 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
     return db;
   }
 
-  const api = { translate, run, compare, diff, load, registerFunctions, cleanColumns };
+  const api = { translate, run, compare, comparePractice, diff, load, registerFunctions, cleanColumns };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NWEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -7731,7 +7776,7 @@ function openEx(id, opts={}){
   $('#qid').textContent = e.id; $('#qlesson').textContent = l ? l.title : '';
   $('#qprompt').textContent = e.prompt;
   const rb = $('#qreturns'); rb.textContent = ''; const ex0 = expected(e).find(x => x.columns && x.columns.length);
-  if (ex0) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(el('span',{class:'rcol',text:c}))); rb.append(el('span',{class:'note',text: e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
+  if (ex0) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(el('span',{class:'rcol',text:c}))); rb.append(el('span',{class:'note',text: practiceRule(e.id) ? '(follow the requirements above)' : e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
   else if (isConcept(e)) { rb.append(el('span',{class:'note',text:'Concept question: work it out, then use Mark complete.'})); }
   else { rb.append(el('span',{class:'note',text:'Write the query and press Check. (An empty result can be the right answer here.)'})); }
   // Each opening practice prompt already asks for every column. Keep the list available without
@@ -7878,19 +7923,55 @@ function runSQL(opts = {}){
 let celebT = 0;
 function celebrateNow(){ if (celebT) { clearTimeout(celebT); celebT = 0; snd('celebration'); } }
 function celebrateSoon(){ try { window.SQLSound && SQLSound.claim(); } catch (e) {} clearTimeout(celebT); celebT = setTimeout(celebrateNow, (skyS.inst && skyActive()) ? 1700 : 60); }
+const practiceRules = {
+  northwind: {
+    'FQ1.3': {columns:'You found the right values. Put CompanyName first, then City, then Country.'},
+    'FQ1.7': {headers:'Give CompanyName the heading Supplier and Country the heading HomeCountry. Use AS after each column.'},
+    '8.4': {method:/(?<!\bIS )\bNOT\b/, feedback:'Use NOT to exclude the two conditions together. Count the remaining orders.'},
+    'CO4.2': {method:/\bROW_NUMBER \( \) OVER \(/, feedback:'The rows match. This time use ROW_NUMBER() to number each customer’s orders, starting with the latest.',
+      rows:'Sort the final rows by CustomerID. The order inside OVER only sets the row numbers.'}
+  },
+  games: {
+    'G1.7': {columns:'Return Name, Role and ReleasedOn in that order.', rows:'Sort by ReleasedOn from newest to oldest, then by Name for characters released together.'}
+  }
+};
+function practiceRule(id){ return practiceRules[dsId]?.[id]; }
+
+// An answer printed in the sanity check can match the count by accident.
+// Verify the same request against a small independent set with a $100 boundary.
+// Reverse insertion order for ranking so date ties need an explicit tie-breaker.
+function checkOrders(sql, reference, id){
+  let probe;
+  try {
+    const orders = DATA.Orders;
+    const rows = id === 'CO4.2' ? orders.rows.slice().reverse() : orders.rows.slice(0,4).map((row,i)=>{
+      const copy = row.slice();
+      copy[orders.columns.indexOf('Freight')] = [100,100.01,75,80][i];
+      copy[orders.columns.indexOf('ShipCountry')] = ['France','Germany','USA','Canada'][i];
+      return copy;
+    });
+    probe = NWEngine.load(SQL, {...DATA, Orders:{...orders,rows}});
+    return NWEngine.compare(NWEngine.run(probe,sql), NWEngine.run(probe,reference)).pass;
+  } catch (_) { return false; }
+  finally { if (probe) probe.close(); }
+}
 function checkSQL(){
   const r = runSQL({whole: true}); if (!r) return;
   const e = exById(curId); const exps = expected(e).filter(x => !x.error);
   checked[e.id] = (checked[e.id]||0) + 1; dset('checked', checked); if (wu) wu.checked[wu.i] = true; syncSolLock();
   let best = null;
   let bestX = null;
-  for (const x of exps) { const c = NWEngine.compare(r, x); if (c.pass) { best = c; bestX = x; break; } if (!best) { best = c; bestX = x; } }
+  for (const x of exps) { const c = NWEngine.comparePractice(r, x, getSQL(), practiceRule(e.id)); if (c.pass) { best = c; bestX = x; break; } if (!best) { best = c; bestX = x; } }
+  if (best?.pass && dsId === 'northwind' && e.id === '8.4' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
+    best = {pass:false, requirement:true, why:'The count matches here but changes incorrectly on another set of orders. Count rows from Orders and include non-USA orders at exactly $100.'};
+  if (best?.pass && dsId === 'northwind' && e.id === 'CO4.2' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
+    best = {pass:false, requirement:true, why:'Two orders can share the latest date. Inside OVER, sort by OrderDate descending, then OrderID ascending to keep the lower ID.'};
   if (best && best.pass) { progress[e.id] = 'done';
     if (wuBlank()) { const r = wuPass(); wuStatus(r, 'Correct from memory.'); }
     else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + best.why, fn); }
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     celebrateSoon(); skyReact('pass'); }
-  else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + ' See What\'s different below, or open Expected output.' + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
+  else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + (best?.requirement ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
   dset('progress', progress); renderRail(); updateDoneBtn(e); syncSolLock();
   if (wu && wu.qs) placeSave(true);
 }
@@ -10057,6 +10138,7 @@ function lfootH(){
   L.style.setProperty('--lfoot-h', f.offsetHeight + 'px');
 }
 addEventListener('resize', () => lfootH());
+function guidedRetry(lid, b){ return lid === DATA_LESSON && (b.type === 'fill' || b.type === 'write'); }
 function renderTask(b, opts={}){
   const T = {attempted:false, ok:false, n:0}; const box = el('div',{class:'task t-' + b.type,'data-block':b.id || ''});
   const fb = el('div',{class:'fb','aria-live':'polite'});
@@ -10144,7 +10226,16 @@ function renderTask(b, opts={}){
     T.check = () => {
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }
       const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '';
-      if (r.error) why = 'Error: ' + esc(r.error); else { const c = NWEngine.compare(r, x); ok = c.pass && mustOK(b, sql); why = c.pass ? 'Right numbers, but use a window function (OVER) for this one.' : esc(c.why); }
+      if (r.error) why = 'Error: ' + esc(r.error);
+      else {
+        const c = NWEngine.compare(r, x);
+        if (!c.pass) why = esc(c.why);
+        else if (!mustOK(b, sql)) {
+          why = /\bOVER\s*\(/i.test(sqlText(b.solution)) && !/\bOVER\s*\(/i.test(sql)
+            ? 'Your result matches. Try using a window function (OVER) for this one.'
+            : 'Your result matches. Check the task for the SQL technique to practise, then try again.';
+        } else ok = true;
+      }
       if (!r.error) out.append(resultBox(r, {max:20}));
       if (!ok && T.n >= 1) fb.dataset.sol = '1';
       const solBtn = !ok && T.n >= 1 ? `<details class="wsol"><summary>Show a solution</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>` : '';
@@ -10304,7 +10395,7 @@ function lfootBtns(){
   else if (c.step === 'understand') { next = {label:'Next: See it →', fn:() => { markStep(c.lid, 'understand', 'done'); nextStep(); }}; hint = 'Next you’ll run it on real data'; }
   else if (c.step === 'see') { next = {label:'Next: Try it →', fn:() => { markStep(c.lid, 'see', 'done'); nextStep(); }}; }
   else if (c.step === 'try') { const tasks = tryTasks(); const T = c.task; const last = c.ti >= tasks.length - 1;
-    if (T && T.attempted && !T.ok && c.lid === DATA_LESSON && tasks[c.ti].type === 'fill') {
+    if (T && T.attempted && !T.ok && guidedRetry(c.lid, tasks[c.ti])) {
       return {prev, next:{label:'Check again', fn:() => T.check()}, hint:''};
     }
     next = T && !T.attempted ? {label:'Check', fn:() => { T.check(); renderFoot(); }} : last ? {label:'Next: Practice →', fn:() => nextStep()} : {label:'Next task →', fn:() => { c.ti++; renderReader(); }};
@@ -10382,7 +10473,7 @@ function renderStep(R){
     const pips = el('span',{class:'pips tpips',role:'group','aria-label':'Tasks'}); tasks.forEach((tk, i) => pips.append(el('button',{class:'tpip' + (r.tries[tk.id] ? ' d' : '') + (i === c.ti ? ' c' : ''),'aria-label':`Task ${i + 1}${r.tries[tk.id] ? ', tried' : ''}`,'aria-current': i === c.ti ? 'step' : null,onclick:() => { if (i !== c.ti) { c.ti = i; renderReader(); } }}, el('i'))));
     card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Try it · ' + kinds[b.type]}), el('span',{class:'tlab',text:'Task'}), pips, el('span',{class:'tof',text:`${c.ti + 1} of ${tasks.length}`})));
     const guidedFill = lid === DATA_LESSON && b.type === 'fill';
-    const T = renderTask(b, {keepDraft:true, guidedFill, noAgain:guidedFill, onResult:(ok, first) => { recordTry(lid, b, ok, first); renderStepper(); renderOutline(); renderFoot(); }});
+    const T = renderTask(b, {keepDraft:true, guidedFill, noAgain:guidedRetry(lid, b), onResult:(ok, first) => { recordTry(lid, b, ok, first); renderStepper(); renderOutline(); renderFoot(); }});
     if (b.coach) {
       const reminder = el('div', {class:'lmd task-coach'});
       reminder.innerHTML = lmd(b.coach);

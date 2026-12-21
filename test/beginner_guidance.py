@@ -22,6 +22,10 @@ async def screenshot(page, width, name):
         await page.screenshot(path=Path(SHOTS) / f'{name}-{width}.png')
 
 
+async def enter_query(editor, sql):
+    await editor.evaluate('(node, sql) => node.CodeMirror.setValue(sql)', sql)
+
+
 async def check_table_guide(page, width):
     await page.get_by_role('button', name='Task 3', exact=True).click()
     card = page.locator('#learnv .tcard')
@@ -79,6 +83,42 @@ async def check_table_guide(page, width):
     assert await editor.evaluate('node => node.CodeMirror.getValue()') == ''
     await screenshot(page, width, 'task-5-blank-editor')
 
+    await enter_query(editor, 'SELECT CompanyName FROM dbo.Customers;')
+    await page.get_by_role('button', name='Check', exact=True).click()
+    await expect(card.locator('.fb.no')).to_contain_text('column')
+    await expect(retry).to_be_visible()
+    await expect(page.get_by_role('button', name='Next: Practice →', exact=True)).to_have_count(0)
+    await retry.click()
+    await card.locator('.wsol summary').click()
+    await expect(card.locator('.wsol pre')).to_contain_text('SELECT *')
+    await screenshot(page, width, 'task-5-retry')
+    await enter_query(editor, 'SELECT CustomerID, CompanyName, ContactName, ContactTitle, '
+                              'Address, City, Region, PostalCode, Country, Phone, Fax FROM dbo.Customers;')
+    await retry.click()
+    await expect(card.locator('.fb.ok')).to_contain_text('SELECT *')
+    await expect(card.locator('.fb.ok')).to_contain_text('91')
+    await expect(retry).to_be_hidden()
+    await screenshot(page, width, 'task-5-complete')
+    await page.get_by_role('button', name='Next: Practice →', exact=True).click()
+    await expect(page.locator('#learnv .plist2')).to_be_visible()
+
+
+async def check_method_feedback(page, lesson_id, sql, window):
+    lesson = json.loads((ROOT / 'site/learn' / f'{lesson_id}.json').read_text())
+    tasks = lesson['steps'][2]['blocks']
+    await page.goto(URL + '#learn-' + lesson_id)
+    await page.locator('#lstepper li').nth(2).get_by_role('button').click()
+    await page.get_by_role('button', name=f'Task {len(tasks)}', exact=True).click()
+    card = page.locator('#learnv .tcard')
+    await enter_query(card.locator('.CodeMirror'), sql)
+    await page.get_by_role('button', name='Check', exact=True).click()
+    feedback = card.locator('.fb.no')
+    await expect(feedback).to_contain_text('Your result matches')
+    if window:
+        await expect(feedback).to_contain_text('OVER')
+    else:
+        await expect(feedback).not_to_contain_text('OVER')
+
 
 async def main():
     lessons = sorted((ROOT / 'site/learn').glob('fq-0*.json'))
@@ -128,6 +168,12 @@ async def main():
                 await expect(page.locator('#lstepper')).to_contain_text('Test out')
                 await expect(page.locator('.task-example, .task-coach')).to_have_count(0)
                 print(f'PASS {width}px {lesson["id"]}')
+            await check_method_feedback(page, 'fq-04-aliases-distinct',
+                'SELECT DISTINCT Country CustomerCountry FROM dbo.Customers ORDER BY Country;', False)
+            await check_method_feedback(page, 'wf-01-what-is-a-window',
+                'SELECT ProductName, UnitPrice, ROUND(UnitPrice - (SELECT AVG(UnitPrice) '
+                'FROM dbo.Products WHERE CategoryID = 1), 2) AS vs_avg '
+                'FROM dbo.Products WHERE CategoryID = 1;', True)
             await page.close()
         await browser.close()
 

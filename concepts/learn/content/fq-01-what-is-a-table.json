@@ -465,14 +465,10 @@
             "SELECT *",
             "FROM dbo.Customers;"
           ],
-          "mustInclude": [
-            "SELECT\\s+\\*",
-            "dbo\\.Customers"
-          ],
           "expected": {
             "rowCount": 91
           },
-          "explain": "You asked for all columns from Customers. The result has 91 rows, one per customer. The next two questions use this same pattern.",
+          "explain": "You returned all 91 customers, one per row. You can list every column by name or use the shortcut `SELECT *` to ask for them all.",
           "concepts": [
             "select"
           ],
