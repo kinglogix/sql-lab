@@ -11712,16 +11712,36 @@ boot();
   function start(reg){
     if (!reg || window.__updNoteOn) return; window.__updNoteOn = true;
     var note = null, dismissed = false, asked = false;
-    function show(){
-      if (dismissed || note || !reg.waiting) return;
+    // Ask the installed worker which release it has already downloaded.
+    function request(w, type){
+      return new Promise(function(resolve){
+        var channel = new MessageChannel();
+        var timeout = setTimeout(function(){ channel.port1.close(); resolve(null); }, 2000);
+        channel.port1.onmessage = function(e){
+          clearTimeout(timeout); channel.port1.close(); resolve(e.data);
+        };
+        w.postMessage({type:type}, [channel.port2]);
+      });
+    }
+    async function show(){
+      var candidate = reg.waiting;
+      if (dismissed || note || !candidate) return;
+      var selected = await request(candidate, 'IS_SELECTED');
+      // Chrome activates the waiting worker when the last tab closes.
+      // Until then the current worker serves the approved release.
+      if (selected || dismissed || note || candidate !== reg.waiting) return;
       note = document.createElement('div'); note.className = 'updnote in'; note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
       var go = document.createElement('button'); go.type = 'button'; go.className = 'updgo'; go.setAttribute('aria-label', 'New version ready. Refresh to switch to it');
       go.innerHTML = 'New version ready \u00b7 <b>tap to refresh</b>';
       var x = document.createElement('button'); x.type = 'button'; x.className = 'updx'; x.setAttribute('aria-label', 'Dismiss for now'); x.textContent = '\u00d7';
-      go.onclick = function(){
+      go.onclick = async function(){
         var w = reg.waiting; if (!w) return; asked = true; go.disabled = true;
         try { window.__sqlLabSaveDraft && window.__sqlLabSaveDraft(); } catch (e) {}
-        w.postMessage({type: 'SKIP_WAITING'});
+        // Switch the complete offline release without waiting for Chrome
+        // to retire a worker that still controls open tabs.
+        var ready = await request(w, 'SELECT_RELEASE');
+        if (ready && reg.waiting === w) reloadOnce();
+        else if (!reloaded) { asked = false; go.disabled = false; }
       };
       x.onclick = function(){ dismissed = true; if (note) { note.remove(); note = null; } };
       note.append(go, x); document.body.appendChild(note);
@@ -11734,10 +11754,11 @@ boot();
     document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') check(); });
     setInterval(check, 30 * 60 * 1000);
     var reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', function(){
+    function reloadOnce(){
       if (!asked || reloaded) return;  /* only reload for a switch the user asked for; never loops */
       reloaded = true; try { window.__sqlLabSaveDraft && window.__sqlLabSaveDraft(); } catch (e) {} location.reload();
-    });
+    }
+    navigator.serviceWorker.addEventListener('controllerchange', reloadOnce);
   }
   if (!('serviceWorker' in navigator)) return;
   if (window.__swReg) start(window.__swReg); else addEventListener('sqllab-sw', function(e){ start(window.__swReg); });
