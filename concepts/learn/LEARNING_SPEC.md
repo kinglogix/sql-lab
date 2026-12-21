@@ -130,3 +130,43 @@ Each lesson, step, task and exercise carries concept tags (`window`, `partition-
 2. Run `node concepts/learn/validate.js <file>`; it must pass with no errors.
 3. A reviewer checks the objectives against the tasks, the misconception coverage, the tone and originality, then sets `review.status`.
 4. The build merges `exercises[]` and publishes the lesson to `site/lessons/<topic>/`.
+
+## Curriculum review and teaching priorities
+
+Design for someone opening a database for the first time, whether they are a
+high school student or an adult returning to study. A learner should be able
+to pause for a day, return on a phone and understand the next action without
+going back to the first screen.
+
+- Begin with a human question. Let the learner inspect a few records, make a
+  prediction and see why a table, relationship or new operation helps.
+  Introduce the language for that idea after the learner has seen it.
+- Change one thing at a time. With a nested query, run the inner question,
+  inspect the result, then use that result in the outer question.
+- Keep table and column names discoverable. Choosing a source is a skill.
+  Remembering how Northwind spells a name is incidental.
+- Repeat the important idea when it becomes useful. Move from a worked
+  example to a guided change and then to writing from scratch. Keep help
+  optional and nearby. Preserve independent Practice and Test out.
+- Distinguish running a query, checking it and earning credit. A wrong answer
+  should leave the work intact with a specific next action. Accept equivalent
+  SQL unless the task explicitly requires a particular technique or layout.
+- Check each transition with a plausible mistake, a valid alternative and a
+  retry. On folded and unfolded phones check the keyboard, visible feedback,
+  button spacing and where the next task starts. Include a return visit.
+
+### Order of work from the curriculum audit
+
+1. Restore trust in grading and retries. Start with the first query and
+   Practice FQ1.3, FQ1.7, 8.4, CO4.2 and Games G1.7. Check other prompts
+   for explicit constraints before expanding strict grading.
+2. Repair prerequisites. Filtering 6.5 and 8.4 use COUNT before Summarising.
+   Check corr-04-window-rewrite and cte-04-rank-and-filter against the timing
+   of window instruction. Teach the dependency or move the task.
+3. Extend guided practice where learners have to recall a new idea unaided.
+   At review time, 11 of the first 20 tasks had inline coaching or examples
+   and none of the next 178 did. Existing hints and previews still matter.
+   Prioritize jumps in difficulty over adding the same panel everywhere.
+4. Check transfer. Give learners a new business question with discoverable
+   data, then ask what the result means. Track independent success separately
+   from attempts and review mobile recovery across the full path.

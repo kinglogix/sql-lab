@@ -339,6 +339,7 @@ function lfootH(){
   L.style.setProperty('--lfoot-h', f.offsetHeight + 'px');
 }
 addEventListener('resize', () => lfootH());
+function guidedRetry(lid, b){ return lid === DATA_LESSON && (b.type === 'fill' || b.type === 'write'); }
 function renderTask(b, opts={}){
   const T = {attempted:false, ok:false, n:0}; const box = el('div',{class:'task t-' + b.type,'data-block':b.id || ''});
   const fb = el('div',{class:'fb','aria-live':'polite'});
@@ -402,11 +403,17 @@ function renderTask(b, opts={}){
       if (r.error) why = 'The query stopped with an error: ' + esc(r.error);
       else { const c = NWEngine.compare(r, x); ok = c.pass && mustOK(b, sql); why = c.pass ? 'The result matches, but the query doesn’t use the idea this task is about. Try again with it.' : esc(c.why); }
       if (reflow) Object.values(inputs).forEach(i => i.dispatchEvent(new Event('input')));
+      // Keep a first-time learner's correction beside the blank, above any query output.
+      if (!ok && opts.guidedFill) {
+        const blank = b.blanks[0];
+        const duplicate = /^dbo\./i.test(vals[blank.name].trim()) && /dbo\.\[\[/.test(sc);
+        why = duplicate ? 'The query already includes <code>dbo.</code> Type only the table name, <code>' + esc(blank.answer) + '</code>.' : esc(blank.hint);
+      }
       if (!ok) { hb.textContent = ''; const hs = (b.blanks || []).filter(bl => bl.hint);
-        if (hs.length) hb.append(el('div',{class:'hint'}, el('b',{text:'Hint'}), ...hs.map(bl => el('span',{text: bl.hint + ' '}))));
+        if (hs.length && !opts.guidedFill) hb.append(el('div',{class:'hint'}, el('b',{text:'Hint'}), ...hs.map(bl => el('span',{text: bl.hint + ' '}))));
         if (T.n >= 1) hb.append(el('button',{class:'lnk',text:'Show the answer',onclick:() => { (b.blanks || []).forEach(bl => { if (inputs[bl.name]) { inputs[bl.name].value = bl.answer; inputs[bl.name].dispatchEvent(new Event('input')); } }); T.revealed = true; hb.textContent = ''; }})); }
       else { hb.textContent = ''; Object.values(inputs).forEach(i => i.disabled = true); }
-      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (T.revealed ? ' (with the answer shown)' : '') : '<b class="r">✗ Not yet.</b> ' + why) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), r.error ? null : el('div',{class:'pres'}, resultBox(r, {max:12})));
+      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (T.revealed ? ' (with the answer shown)' : '') : '<b class="r">✗ Not yet.</b> ' + why) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), r.error || (!ok && opts.guidedFill) ? null : el('div',{class:'pres'}, resultBox(r, {max:12})));
     };
   } else if (b.type === 'write') {
     const host = el('div',{class:'lcm'}); const out = el('div',{class:'wout'}); let ed;
@@ -420,7 +427,16 @@ function renderTask(b, opts={}){
     T.check = () => {
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }
       const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '';
-      if (r.error) why = 'Error: ' + esc(r.error); else { const c = NWEngine.compare(r, x); ok = c.pass && mustOK(b, sql); why = c.pass ? 'Right numbers, but use a window function (OVER) for this one.' : esc(c.why); }
+      if (r.error) why = 'Error: ' + esc(r.error);
+      else {
+        const c = NWEngine.compare(r, x);
+        if (!c.pass) why = esc(c.why);
+        else if (!mustOK(b, sql)) {
+          why = /\bOVER\s*\(/i.test(sqlText(b.solution)) && !/\bOVER\s*\(/i.test(sql)
+            ? 'Your result matches. Try using a window function (OVER) for this one.'
+            : 'Your result matches. Check the task for the SQL technique to practise, then try again.';
+        } else ok = true;
+      }
       if (!r.error) out.append(resultBox(r, {max:20}));
       if (!ok && T.n >= 1) fb.dataset.sol = '1';
       const solBtn = !ok && T.n >= 1 ? `<details class="wsol"><summary>Show a solution</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>` : '';
@@ -580,6 +596,9 @@ function lfootBtns(){
   else if (c.step === 'understand') { next = {label:'Next: See it →', fn:() => { markStep(c.lid, 'understand', 'done'); nextStep(); }}; hint = 'Next you’ll run it on real data'; }
   else if (c.step === 'see') { next = {label:'Next: Try it →', fn:() => { markStep(c.lid, 'see', 'done'); nextStep(); }}; }
   else if (c.step === 'try') { const tasks = tryTasks(); const T = c.task; const last = c.ti >= tasks.length - 1;
+    if (T && T.attempted && !T.ok && guidedRetry(c.lid, tasks[c.ti])) {
+      return {prev, next:{label:'Check again', fn:() => T.check()}, hint:''};
+    }
     next = T && !T.attempted ? {label:'Check', fn:() => { T.check(); renderFoot(); }} : last ? {label:'Next: Practice →', fn:() => nextStep()} : {label:'Next task →', fn:() => { c.ti++; renderReader(); }};
     hint = last ? '' : (tasks[c.ti + 1] && tasks[c.ti + 1].type === 'fill' ? 'Next: fill in a missing piece' : tasks[c.ti + 1] && tasks[c.ti + 1].type === 'write' ? 'Next: write it from a blank editor' : ''); }
   else if (c.step === 'practice') { const pc = practiceCount(c.lid);
@@ -654,7 +673,8 @@ function renderStep(R){
     // task progress lives in the header only: small unnumbered dots (jump between tasks), never next to the answer inputs
     const pips = el('span',{class:'pips tpips',role:'group','aria-label':'Tasks'}); tasks.forEach((tk, i) => pips.append(el('button',{class:'tpip' + (r.tries[tk.id] ? ' d' : '') + (i === c.ti ? ' c' : ''),'aria-label':`Task ${i + 1}${r.tries[tk.id] ? ', tried' : ''}`,'aria-current': i === c.ti ? 'step' : null,onclick:() => { if (i !== c.ti) { c.ti = i; renderReader(); } }}, el('i'))));
     card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Try it · ' + kinds[b.type]}), el('span',{class:'tlab',text:'Task'}), pips, el('span',{class:'tof',text:`${c.ti + 1} of ${tasks.length}`})));
-    const T = renderTask(b, {keepDraft:true, onResult:(ok, first) => { recordTry(lid, b, ok, first); renderStepper(); renderOutline(); renderFoot(); }});
+    const guidedFill = lid === DATA_LESSON && b.type === 'fill';
+    const T = renderTask(b, {keepDraft:true, guidedFill, noAgain:guidedRetry(lid, b), onResult:(ok, first) => { recordTry(lid, b, ok, first); renderStepper(); renderOutline(); renderFoot(); }});
     if (b.coach) {
       const reminder = el('div', {class:'lmd task-coach'});
       reminder.innerHTML = lmd(b.coach);
