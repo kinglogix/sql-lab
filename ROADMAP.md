@@ -2,7 +2,11 @@
 
 The live board is the Sheet "SQL Lab roadmap": https://claude.ai/artifact/1AFw2eGWmifs3Cuwte7urB
 (Status: Your call / Now / Next / Later / Idea / Done). Update it whenever work starts, finishes or a decision lands.
-Curriculum review (in review, PR #33). First-query retries and five Practice checks.
+
+Curriculum review
+- Phase 1 deployed in PR #33. First-query retries and five Practice checks.
+- Phase 2 in review. Introduce counts, group filters, joined totals, named results and window calculations before learners use them in Practice.
+
 See [teaching priorities](concepts/learn/LEARNING_SPEC.md#curriculum-review-and-teaching-priorities) for the follow-up sequence.
 
 

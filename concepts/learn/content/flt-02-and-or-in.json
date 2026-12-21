@@ -9,7 +9,8 @@
   "minutes": 8,
   "difficulty": 1,
   "concepts": [
-    "filter"
+    "filter",
+    "aggregate"
   ],
   "prerequisites": {
     "lessons": [
@@ -21,7 +22,8 @@
   },
   "objectives": [
     "Combine tests with AND and OR and say which you need.",
-    "Use IN for a list of values and brackets when mixing AND with OR."
+    "Use IN for a list of values and brackets when mixing AND with OR.",
+    "Use COUNT(*) to answer “How many rows passed the filter?”"
   ],
   "quickCheck": {
     "passRule": "all-first-try",
@@ -192,7 +194,8 @@
       "title": "AND, OR, IN and brackets",
       "minutes": 2,
       "concepts": [
-        "filter"
+        "filter",
+        "aggregate"
       ],
       "blocks": [
         {
@@ -316,6 +319,32 @@
               ]
             ]
           }
+        },
+        {
+          "type": "text",
+          "md": "The shipping team already has the list. How many orders are on it? Keep the same filter. Replace the column list with `COUNT(*)` and remove `ORDER BY` because there will be just one result to read.\n\nEach order that passes the filter adds one to the count. `AS order_count` gives that number a heading."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-filter-count",
+          "caption": "Count the same French and German orders",
+          "sql": [
+            "SELECT COUNT(*) AS order_count",
+            "FROM dbo.Orders",
+            "WHERE (ShipCountry = 'France' OR ShipCountry = 'Germany')",
+            "  AND Freight > 100;"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                45
+              ]
+            ]
+          },
+          "tweaks": [
+            "Look for 45. Replace the test in brackets with ShipCountry IN ('France', 'Germany'). Do you get the same count?"
+          ]
         }
       ]
     },
@@ -324,7 +353,8 @@
       "title": "Predict, then write",
       "minutes": 2,
       "concepts": [
-        "filter"
+        "filter",
+        "aggregate"
       ],
       "blocks": [
         {
@@ -340,11 +370,23 @@
           ],
           "table": {
             "caption": "dbo.Shippers (all 3 rows)",
-            "columns": ["ShipperID", "CompanyName"],
+            "columns": [
+              "ShipperID",
+              "CompanyName"
+            ],
             "rows": [
-              [1, "Speedy Express"],
-              [2, "United Package"],
-              [3, "Federal Shipping"]
+              [
+                1,
+                "Speedy Express"
+              ],
+              [
+                2,
+                "United Package"
+              ],
+              [
+                3,
+                "Federal Shipping"
+              ]
             ]
           },
           "answer": 1,
@@ -513,6 +555,44 @@
           "difficulty": 2
         },
         {
+          "type": "fill",
+          "id": "f-count",
+          "coach": "Use `SELECT *` to see every column. To count matching rows, put the star inside `COUNT( )` instead.",
+          "prompt": "How many shipping companies have ID 2 or 3? Type the expression that counts the matching rows. The heading is already there.",
+          "scaffold": [
+            "SELECT [[count]] AS companies",
+            "FROM dbo.Shippers",
+            "WHERE ShipperID IN (2, 3);"
+          ],
+          "blanks": [
+            {
+              "name": "count",
+              "answer": "COUNT(*)",
+              "placeholder": "count expression",
+              "size": "phrase",
+              "hint": "Type COUNT with a star between the parentheses."
+            }
+          ],
+          "solution": [
+            "SELECT COUNT(*) AS companies",
+            "FROM dbo.Shippers",
+            "WHERE ShipperID IN (2, 3);"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                2
+              ]
+            ]
+          },
+          "explain": "The filter keeps companies 2 and 3. The single result row shows 2, the number of companies that passed.",
+          "concepts": [
+            "aggregate"
+          ],
+          "difficulty": 1
+        },
+        {
           "type": "write",
           "id": "w-products",
           "prompt": "Blank editor now. From `dbo.Products`, using IN, show ProductName, CategoryID and UnitPrice for products in category 3 or 4 that cost more than 30.",
@@ -544,12 +624,13 @@
       "title": "Practice from a blank editor",
       "minutes": 1,
       "concepts": [
-        "filter"
+        "filter",
+        "aggregate"
       ],
       "blocks": [
         {
           "type": "text",
-          "md": "Start with 7.1 and 7.2. 7.3 uses COUNT(*), which comes in a later lesson, so treat it as a stretch."
+          "md": "Solve any two. Try listing orders in 7.1, then counting matches with `COUNT(*)` in 7.2. Keep the filter when you switch from a list to a count."
         },
         {
           "type": "practice-ref",
@@ -569,7 +650,8 @@
       "title": "Keep it",
       "minutes": 1,
       "concepts": [
-        "filter"
+        "filter",
+        "aggregate"
       ],
       "blocks": [
         {
@@ -614,7 +696,8 @@
           "points": [
             "`AND` needs both tests to pass. `OR` needs at least one.",
             "`IN (...)` is a shorter way to write several ORs on one column.",
-            "`AND` runs before `OR`. Use brackets to be sure."
+            "`AND` runs before `OR`. Use brackets to be sure.",
+            "`COUNT(*)` after `SELECT` gives one number for all rows that pass `WHERE`."
           ],
           "cheatsheet": [
             "WHERE ShipCountry IN ('France', 'Germany')",

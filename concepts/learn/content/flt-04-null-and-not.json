@@ -10,7 +10,8 @@
   "difficulty": 1,
   "concepts": [
     "filter",
-    "nulls"
+    "nulls",
+    "aggregate"
   ],
   "prerequisites": {
     "lessons": [
@@ -22,7 +23,8 @@
   },
   "objectives": [
     "Find rows with a missing value using IS NULL and IS NOT NULL.",
-    "Explain why = NULL and <> can both hide rows, and fix it."
+    "Explain why = NULL and <> can both hide rows, and fix it.",
+    "Count rows with and without a value in one result."
   ],
   "quickCheck": {
     "passRule": "all-first-try",
@@ -163,7 +165,8 @@
       "minutes": 2,
       "concepts": [
         "filter",
-        "nulls"
+        "nulls",
+        "aggregate"
       ],
       "blocks": [
         {
@@ -297,6 +300,32 @@
               ]
             ]
           }
+        },
+        {
+          "type": "text",
+          "md": "How many suppliers are missing a Region? Start with all 29 suppliers. `COUNT(*)` counts every row. `COUNT(Region)` counts only the 9 rows with a recorded Region.\n\nSubtract those 9 from 29 to find the gaps. SQL can do that subtraction with `-`. A comma lets you show both answers side by side."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-count-missing",
+          "caption": "Count recorded and missing regions",
+          "sql": [
+            "SELECT COUNT(Region) AS recorded,",
+            "       COUNT(*) - COUNT(Region) AS missing",
+            "FROM dbo.Suppliers;"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                9,
+                20
+              ]
+            ]
+          },
+          "tweaks": [
+            "Check that the two numbers add up to 29. Change Suppliers to Employees and run again. Do the counts add up to 9?"
+          ]
         }
       ]
     },
@@ -306,7 +335,8 @@
       "minutes": 2,
       "concepts": [
         "filter",
-        "nulls"
+        "nulls",
+        "aggregate"
       ],
       "blocks": [
         {
@@ -417,6 +447,42 @@
           "difficulty": 1
         },
         {
+          "type": "fill",
+          "id": "f-count",
+          "coach": "Start with every employee and subtract the people whose Region is recorded. `COUNT(Region)` skips NULLs.",
+          "prompt": "How many employees have no Region? Fill in the count to subtract from the total.",
+          "scaffold": [
+            "SELECT COUNT(*) - [[count]] AS missing",
+            "FROM dbo.Employees;"
+          ],
+          "blanks": [
+            {
+              "name": "count",
+              "answer": "COUNT(Region)",
+              "placeholder": "count expression",
+              "size": "phrase",
+              "hint": "Put the column name inside COUNT( )."
+            }
+          ],
+          "solution": [
+            "SELECT COUNT(*) - COUNT(Region) AS missing",
+            "FROM dbo.Employees;"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                4
+              ]
+            ]
+          },
+          "explain": "There are 9 employees. Five have a Region, so 9 minus 5 leaves 4 with no Region. You saw those four names in the first example.",
+          "concepts": [
+            "aggregate"
+          ],
+          "difficulty": 1
+        },
+        {
           "type": "write",
           "id": "w-keep",
           "prompt": "Blank editor now. From `dbo.Suppliers`, show CompanyName and Region for suppliers whose Region is not MI (Region holds short codes as text, like 'MI'), but keep the ones with no Region too.",
@@ -449,12 +515,13 @@
       "minutes": 1,
       "concepts": [
         "filter",
-        "nulls"
+        "nulls",
+        "aggregate"
       ],
       "blocks": [
         {
           "type": "text",
-          "md": "Two questions from a blank editor. 8.4 uses NOT with brackets."
+          "md": "Solve any two. In 6.5, keep all customers so you can count both groups. In 8.4, use `NOT (...)` to filter first, then count the rows left."
         },
         {
           "type": "practice-ref",
@@ -474,7 +541,8 @@
       "minutes": 1,
       "concepts": [
         "filter",
-        "nulls"
+        "nulls",
+        "aggregate"
       ],
       "blocks": [
         {
@@ -502,7 +570,8 @@
             "NULL means \"no value\". It is unknown, so nothing is equal to it.",
             "Use `IS NULL` and `IS NOT NULL`, never `= NULL`.",
             "`<>` also hides NULL rows. Add `OR col IS NULL` to keep them.",
-            "`NOT (...)` flips a whole test."
+            "`NOT (...)` flips a whole test.",
+            "`COUNT(*)` counts all rows. Subtract `COUNT(Region)` to count the rows missing a Region."
           ],
           "cheatsheet": [
             "WHERE Region IS NULL",
