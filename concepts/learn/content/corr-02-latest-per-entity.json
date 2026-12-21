@@ -281,6 +281,47 @@
           ]
         },
         {
+          "type": "text",
+          "md": "What if both the candidate and its competitors must come from the same short list? Repeating a filter in two places makes it easy to miss one. Give the list a name with `WITH`. SQL calls this a common table expression (CTE). The name lasts for one statement."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-name-orders",
+          "caption": "Read the same list twice",
+          "sql": [
+            "WITH recent AS (",
+            "    SELECT OrderID, OrderDate",
+            "    FROM dbo.Orders",
+            "    WHERE CustomerID = 'LACOR'",
+            "      AND OrderDate >= '1998-03-01'",
+            ")",
+            "SELECT OrderID, OrderDate",
+            "FROM recent",
+            "WHERE OrderDate = (SELECT MAX(OrderDate) FROM recent)",
+            "ORDER BY OrderID;"
+          ],
+          "expected": {
+            "rowCount": 2,
+            "firstRows": [
+              [
+                10972,
+                "1998-03-24"
+              ],
+              [
+                10973,
+                "1998-03-24"
+              ]
+            ]
+          },
+          "tweaks": [
+            "Run just the SELECT inside the first parentheses to see all three orders. Restore the full query and run again."
+          ]
+        },
+        {
+          "type": "text",
+          "md": "Both uses of `recent` read the same three orders. The inner query finds the latest date. The outer query keeps both orders on that date. For several customers, match each candidate to its own customer inside the subquery."
+        },
+        {
           "type": "callout",
           "variant": "mistake",
           "title": "Sorting only by the date",
@@ -346,12 +387,27 @@
           ],
           "table": {
             "caption": "LACOR's orders (all 4)",
-            "columns": ["OrderID", "OrderDate"],
+            "columns": [
+              "OrderID",
+              "OrderDate"
+            ],
             "rows": [
-              [10858, "1998-01-29"],
-              [10927, "1998-03-05"],
-              [10972, "1998-03-24"],
-              [10973, "1998-03-24"]
+              [
+                10858,
+                "1998-01-29"
+              ],
+              [
+                10927,
+                "1998-03-05"
+              ],
+              [
+                10972,
+                "1998-03-24"
+              ],
+              [
+                10973,
+                "1998-03-24"
+              ]
             ]
           },
           "cell": {
@@ -534,7 +590,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Two exercises from a blank editor. Decide first whether the report wants every order on the latest date or exactly one."
+          "md": "CO2.1 keeps ties. CO2.2 needs just one winner. Compare only eligible orders on both sides. You can name that set with `WITH` or repeat its filters."
         },
         {
           "type": "practice-ref",

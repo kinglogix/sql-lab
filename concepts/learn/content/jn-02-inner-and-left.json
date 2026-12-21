@@ -311,6 +311,48 @@
         },
         {
           "type": "text",
+          "md": "GROSR appears twice in the matches. Did we find two customers or two orders? Keep the same join and group its rows by customer. Each match represents one order, so `COUNT(*)` counts orders in that group."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-orders-per-customer",
+          "caption": "From five matches to three customers",
+          "sql": [
+            "SELECT c.CustomerID, COUNT(*) AS orders",
+            "FROM dbo.Customers AS c",
+            "INNER JOIN dbo.Orders AS o",
+            "    ON c.CustomerID = o.CustomerID",
+            "WHERE c.CustomerID IN ('CENTC', 'FISSA', 'GROSR', 'LAZYK')",
+            "GROUP BY c.CustomerID",
+            "ORDER BY c.CustomerID;"
+          ],
+          "expected": {
+            "rowCount": 3,
+            "firstRows": [
+              [
+                "CENTC",
+                1
+              ],
+              [
+                "GROSR",
+                2
+              ],
+              [
+                "LAZYK",
+                2
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change INNER to LEFT. What count does FISSA get? Now replace `COUNT(*)` with `COUNT(o.OrderID)`."
+          ]
+        },
+        {
+          "type": "text",
+          "md": "The two orders for GROSR now share one row. With a left join, FISSA gets an empty match. `COUNT(*)` counts that row, but `COUNT(o.OrderID)` skips the missing ID and returns zero."
+        },
+        {
+          "type": "text",
           "md": "The gap is useful. To find rows with **no match**, keep only the rows where the right table's key is NULL."
         },
         {
@@ -558,7 +600,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Real practice now: a blank editor, auto-checked, with hints if you want them. Solve any two to finish this step."
+          "md": "Solve any two. For J4, decide whose rows must stay. For J1 or J5, picture one joined row per order, then group by the label you want in the report."
         },
         {
           "type": "practice-ref",

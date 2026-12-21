@@ -17,8 +17,8 @@
   ],
   "prerequisites": {
     "concepts": [
-      "cte",
-      "window",
+      "group-by",
+      "subquery",
       "sort"
     ],
     "lessons": [
@@ -133,13 +133,13 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A window function adds a result to every row it reads. Put CategoryID in `PARTITION BY` to make the average use only that product’s category. Put the window in a common table expression, or CTE, so you can filter using the resulting average in the outer query."
+          "md": "Which products have more stock than usual for their category? Last time you joined the category averages back to the products. What if you could put the average beside each product in one step?\n\nA **window** is the set of rows a calculation can see from the current row. `OVER` defines that window. Here, `PARTITION BY CategoryID` puts products from the same category together. Each product keeps its own row."
         },
         {
           "type": "visual",
           "id": "partition-split",
-          "caption": "Each category gets its own average, and every product keeps its row.",
-          "alt": "A table of six products with their stock: Tofu 35, Pavlova 29, Guaraná Fantástica 20, Rössle Sauerkraut 26, Zaanse koeken 36 and Manjimup Dried Apples 20, from three categories. The rows slide apart into three coloured lanes: Produce, Confections and Beverages. Each lane's average stock drops onto every row of that lane: 20 for Produce, 29.69 for Confections and 46.58 for Beverages. The lanes then slide back into one table of six rows, each keeping its category's average in a category_avg column.",
+          "caption": "Watch Tofu keep its 35 units and gain a second number, 20. The average includes every Produce product, even those missing from this short preview.",
+          "alt": "These six example products show averages calculated across their full categories. A table of six products with their stock: Tofu 35, Pavlova 29, Guaraná Fantástica 20, Rössle Sauerkraut 26, Zaanse koeken 36 and Manjimup Dried Apples 20, from three categories. The rows slide apart into three coloured lanes: Produce, Confections and Beverages. Each lane's average stock drops onto every row of that lane: 20 for Produce, 29.69 for Confections and 46.58 for Beverages. The lanes then slide back into one table of six rows, each keeping its category's average in a category_avg column.",
           "params": {
             "columns": [
               "ProductName",
@@ -191,7 +191,7 @@
         },
         {
           "type": "text",
-          "md": "This is the same benchmark as the correlated query, now sitting on each row as a column. The CTE computes it, and the outer query compares with it:\n\n```sql\nWITH compared AS (\n    SELECT ..., AVG(...) OVER (PARTITION BY CategoryID) AS category_avg\n    FROM dbo.Products\n)\nSELECT ... FROM compared WHERE UnitsInStock > category_avg\n```\n\nThe window can't sit in a WHERE directly, so the CTE gives it a name first."
+          "md": "Tofu is above average because 35 is greater than 20. How do we keep just those rows? SQL applies `WHERE` before it calculates a window, so we need two steps.\n\nFirst calculate the average. Then give the result a temporary name with `WITH compared AS (...)`. This named query is a **common table expression** (CTE). The next `SELECT` can read `FROM compared` and filter on the new column. The name lasts for that statement only."
         },
         {
           "type": "callout",
@@ -220,7 +220,43 @@
       "blocks": [
         {
           "type": "text",
-          "md": "First the group benchmark. The window gives every product its category's average, and the outer query keeps the ones above it."
+          "md": "Try a tiny sample first. Products 28 and 51 belong to Produce. With only these rows in the calculation, what average should appear next to both 26 and 20?"
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-sample-average",
+          "caption": "Keep both products and add their shared average",
+          "sql": [
+            "SELECT ProductID, UnitsInStock,",
+            "       AVG(CAST(UnitsInStock AS decimal(10, 2))) OVER (",
+            "           PARTITION BY CategoryID",
+            "       ) AS category_avg",
+            "FROM dbo.Products",
+            "WHERE ProductID IN (28, 51)",
+            "ORDER BY ProductID;"
+          ],
+          "expected": {
+            "rowCount": 2,
+            "firstRows": [
+              [
+                28,
+                26,
+                23
+              ],
+              [
+                51,
+                20,
+                23
+              ]
+            ]
+          },
+          "tweaks": [
+            "Both rows show 23. Remove WHERE to include the full categories. Find product 28 again and check its average."
+          ]
+        },
+        {
+          "type": "text",
+          "md": "For the real report, every product should count toward its category average. Put the calculation inside `compared` and move the filter outside. Check how product 28 compares with the full Produce average."
         },
         {
           "type": "sql-example",
@@ -262,7 +298,96 @@
         },
         {
           "type": "text",
-          "md": "The latest-order report works the same way. Number each customer's orders from newest to oldest, then keep number 1."
+          "md": "Now find each customer’s latest order. `ROW_NUMBER()` gives each order a position called `rn`. `PARTITION BY CustomerID` restarts at 1 for each customer. Inside `OVER`, sort newest first. When dates tie, the larger order ID goes first here.\n\nRun it and look for two orders on March 24. Which gets number 1?"
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-number-orders",
+          "caption": "See every order before choosing the latest",
+          "sql": [
+            "SELECT CustomerID,",
+            "       OrderID,",
+            "       OrderDate,",
+            "       ROW_NUMBER() OVER (",
+            "           PARTITION BY CustomerID",
+            "           ORDER BY OrderDate DESC, OrderID DESC",
+            "       ) AS rn",
+            "FROM dbo.Orders",
+            "WHERE CustomerID IN ('ALFKI', 'LACOR')",
+            "ORDER BY CustomerID, rn;"
+          ],
+          "expected": {
+            "rowCount": 10,
+            "firstRows": [
+              [
+                "ALFKI",
+                11011,
+                "1998-04-09",
+                1
+              ],
+              [
+                "ALFKI",
+                10952,
+                "1998-03-16",
+                2
+              ],
+              [
+                "ALFKI",
+                10835,
+                "1998-01-15",
+                3
+              ],
+              [
+                "ALFKI",
+                10702,
+                "1997-10-13",
+                4
+              ],
+              [
+                "ALFKI",
+                10692,
+                "1997-10-03",
+                5
+              ],
+              [
+                "ALFKI",
+                10643,
+                "1997-08-25",
+                6
+              ],
+              [
+                "LACOR",
+                10973,
+                "1998-03-24",
+                1
+              ],
+              [
+                "LACOR",
+                10972,
+                "1998-03-24",
+                2
+              ],
+              [
+                "LACOR",
+                10927,
+                "1998-03-05",
+                3
+              ],
+              [
+                "LACOR",
+                10858,
+                "1998-01-29",
+                4
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change the last line to `ORDER BY CustomerID, rn DESC;`. The display order changes, but the same orders still carry number 1."
+          ]
+        },
+        {
+          "type": "text",
+          "md": "Order 10973 wins the tie with 10972. Now put the numbering query inside `WITH ranked AS (...)`. The outer query keeps only `rn = 1`. Predict how many rows will remain."
         },
         {
           "type": "sql-example",

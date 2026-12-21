@@ -283,6 +283,39 @@
           ]
         },
         {
+          "type": "text",
+          "md": "Which countries handled more than 100 orders? France has 77 and Germany has 122. Predict which country stays. SQL has to count each group before it can check the total. That is what `HAVING` does."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-filter-groups",
+          "caption": "Keep groups that meet a target",
+          "sql": [
+            "SELECT ShipCountry, COUNT(*) AS orders",
+            "FROM dbo.Orders",
+            "WHERE ShipCountry IN ('France', 'Germany')",
+            "GROUP BY ShipCountry",
+            "HAVING COUNT(*) > 100",
+            "ORDER BY ShipCountry;"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                "Germany",
+                122
+              ]
+            ]
+          },
+          "tweaks": [
+            "Lower the target to 70 and run again. Which country joins Germany?"
+          ]
+        },
+        {
+          "type": "text",
+          "md": "`WHERE` chooses individual orders first. `HAVING` checks the group totals afterward. For a question about different shippers, count distinct shipper IDs instead of orders."
+        },
+        {
           "type": "callout",
           "variant": "mistake",
           "title": "Piles only exist where rows exist",
@@ -532,7 +565,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Real practice now: a blank editor, auto-checked, with hints if you want them. Solve any two to finish this step."
+          "md": "Solve any two. Start with 3.1 and 3.2 to practise grouping. For an extra challenge, 3.4 asks which groups pass a test. An empty result can be meaningful."
         },
         {
           "type": "practice-ref",

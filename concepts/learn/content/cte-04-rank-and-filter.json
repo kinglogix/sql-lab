@@ -13,13 +13,15 @@
     "group-by",
     "window",
     "row-number",
-    "top-n-per-group"
+    "top-n-per-group",
+    "dense-rank"
   ],
   "prerequisites": {
     "concepts": [
       "group-by",
       "join",
-      "row-number"
+      "cte",
+      "sort"
     ],
     "lessons": [
       "cte-03-reuse-a-result"
@@ -27,7 +29,8 @@
   },
   "objectives": [
     "Aggregate line items to the reporting level before applying ROW_NUMBER.",
-    "Filter rankings in a later query step and use a stable tiebreaker."
+    "Filter rankings in a later query step and use a stable tiebreaker.",
+    "Choose between numbering individual rows and keeping ties together."
   ],
   "quickCheck": {
     "passRule": "all-first-try",
@@ -172,7 +175,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A report for the largest orders can make three decisions in order. **Aggregate** detail lines so each row is one order with a quantity total. **Rank** those rows within each country using ROW_NUMBER. **Filter** the ranked result to keep the requested number of orders per country."
+          "md": "Which two orders shipped the most units to each country? An order can have several lines. If we rank the lines, a large order split across small items could disappear from the report. Add up each order first so one row means one order."
         },
         {
           "type": "visual",
@@ -228,11 +231,11 @@
         },
         {
           "type": "text",
-          "md": "CTEs let each decision have a name. The first returns quantities per order. The second adds each order’s position. The final SELECT can use that position in WHERE because it is already a column of the ranked result."
+          "md": "Brazil and France both have a first place. `ROW_NUMBER()` adds a position to each order. `OVER` tells SQL which orders to number together and in what order."
         },
         {
           "type": "text",
-          "md": "```sql\nROW_NUMBER() OVER (\n    PARTITION BY ShipCountry\n    ORDER BY units DESC, OrderID\n) AS country_position\n```\n\nThen the final SELECT filters with `WHERE country_position <= 2`. You can't put a window function straight into WHERE, which is why the numbering gets its own CTE first."
+          "md": "```sql\nROW_NUMBER() OVER (\n    PARTITION BY ShipCountry\n    ORDER BY units DESC, OrderID\n) AS country_position\n```\n\n`PARTITION BY ShipCountry` restarts numbering in each country. `ORDER BY units DESC` puts the largest total first. If two totals match, the smaller `OrderID` goes first. All five orders are still visible until we filter."
         },
         {
           "type": "callout",
@@ -261,7 +264,78 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Three steps, each with its own job. `order_units` totals the quantities per order. `ranked` numbers the orders inside each country. The last SELECT keeps the top two."
+          "md": "Run the totals and numbering together. The first CTE adds up the lines. The second gives each order a position. Look for the point where numbering restarts."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-all-positions",
+          "caption": "Check all five positions before filtering",
+          "sql": [
+            "WITH order_units AS (",
+            "    SELECT o.ShipCountry, o.OrderID, SUM(d.Quantity) AS units",
+            "    FROM dbo.Orders AS o",
+            "    JOIN dbo.[Order Details] AS d",
+            "        ON d.OrderID = o.OrderID",
+            "    WHERE o.OrderID BETWEEN 10248 AND 10257",
+            "      AND o.ShipCountry IN ('Brazil', 'France')",
+            "    GROUP BY o.ShipCountry, o.OrderID",
+            "),",
+            "ranked AS (",
+            "    SELECT ShipCountry,",
+            "           OrderID,",
+            "           units,",
+            "           ROW_NUMBER() OVER (",
+            "               PARTITION BY ShipCountry",
+            "               ORDER BY units DESC, OrderID",
+            "           ) AS country_position",
+            "    FROM order_units",
+            ")",
+            "SELECT ShipCountry AS country, OrderID, units, country_position AS pos",
+            "FROM ranked",
+            "ORDER BY ShipCountry, country_position;"
+          ],
+          "expected": {
+            "rowCount": 5,
+            "firstRows": [
+              [
+                "Brazil",
+                10253,
+                102,
+                1
+              ],
+              [
+                "Brazil",
+                10250,
+                60,
+                2
+              ],
+              [
+                "Brazil",
+                10256,
+                27,
+                3
+              ],
+              [
+                "France",
+                10251,
+                41,
+                1
+              ],
+              [
+                "France",
+                10248,
+                27,
+                2
+              ]
+            ]
+          },
+          "tweaks": [
+            "Try sorting the final display by OrderID. The positions stay the same because the ORDER BY inside OVER sets them."
+          ]
+        },
+        {
+          "type": "text",
+          "md": "Brazil has three orders and France has two. Which order would drop out if we kept two per country? SQL calculates positions after its `WHERE` step, so use the next query to filter the column that `ranked` just created."
         },
         {
           "type": "sql-example",
@@ -287,7 +361,7 @@
             "           ) AS country_position",
             "    FROM order_units",
             ")",
-            "SELECT ShipCountry, OrderID, units, country_position",
+            "SELECT ShipCountry AS country, OrderID, units, country_position AS pos",
             "FROM ranked",
             "WHERE country_position <= 2",
             "ORDER BY ShipCountry, country_position;"
@@ -413,11 +487,23 @@
           ],
           "table": {
             "caption": "Units per Brazil order",
-            "columns": ["OrderID", "units"],
+            "columns": [
+              "OrderID",
+              "units"
+            ],
             "rows": [
-              [10250, 60],
-              [10253, 102],
-              [10256, 27]
+              [
+                10250,
+                60
+              ],
+              [
+                10253,
+                102
+              ],
+              [
+                10256,
+                27
+              ]
             ]
           },
           "cell": {
@@ -717,7 +803,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve any two to finish this step."
+          "md": "Solve both reports. First choose two customers per country with `ROW_NUMBER()`. Then keep **all months tied** for the two busiest places per carrier.\n\nWhat if three totals are 15, 15 and 10? `ROW_NUMBER()` assigns 1, 2, 3. To give both 15s first place and 10 second place, use `DENSE_RANK()`.\n\n```sql\nDENSE_RANK() OVER (\n    PARTITION BY ShipCountry\n    ORDER BY units DESC\n)\n```\n\nOnly the total goes in the window’s sort here. Adding an ID would separate the ties. A filter for ranks 1 and 2 now keeps all three rows."
         },
         {
           "type": "practice-ref",
