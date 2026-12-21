@@ -103,25 +103,54 @@ html += ("\n<script>/* offline + installable */\n"
 if 'cdn.jsdelivr' in html or 'fonts.googleapis' in html: raise SystemExit('still loading something from the internet')
 (out / 'index.html').write_text(html)
 
-# ---- service worker: precache everything, serve from cache, refresh in the background ----
+# ---- service worker: install a complete release and keep it stable until activation ----
 files = sorted(str(p.relative_to(out)).replace('\\', '/') for p in out.rglob('*') if p.is_file() and p.name != 'sw.js')
 h = hashlib.sha1()
 for f in files: h.update(f.encode()); h.update((out / f).read_bytes())
 ver = h.hexdigest()[:10]  # changes whenever any file changes, so installed apps update
 sw = f"""// SQL Lab service worker: works offline; a newer version waits until the app says "tap to refresh".
-const CACHE = 'sqllab-{ver}';
+const CACHE = 'sqllab-v2-{ver}';
 const FILES = {json.dumps(['./'] + files)};
-self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.registration.active ? null : self.skipWaiting())); }});
-self.addEventListener('message', e => {{ if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); }});
-self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
+// Bypass the HTTP cache so the waiting worker cannot install yesterday's HTML.
+self.addEventListener('install', e => {{
+  const requests = FILES.map(path => new Request(path, {{cache: 'reload'}}));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(requests))
+    .then(() => self.registration.active ? null : self.skipWaiting()));
+}});
+// A waiting release can be selected explicitly if browser activation stalls.
+// Activation removes the temporary selection along with the previous release.
+const CHOICE = new URL('__selected_release', self.registration.scope).href;
+async function selectedRelease(){{
+  const choice = await caches.match(CHOICE, {{cacheName:'sqllab-selection'}});
+  return choice ? choice.text() : CACHE;
+}}
+self.addEventListener('message', e => {{
+  const type = e.data && e.data.type;
+  if (type === 'SKIP_WAITING') e.waitUntil(self.skipWaiting());
+  if (!e.ports[0]) return;
+  if (type === 'IS_SELECTED') e.waitUntil((async () => {{
+    const choice = await caches.match(CHOICE, {{cacheName:'sqllab-selection'}});
+    e.ports[0].postMessage(!!choice && await choice.text() === CACHE);
+  }})());
+  if (type === 'SELECT_RELEASE') e.waitUntil((async () => {{
+    const ready = await caches.match('./', {{cacheName:CACHE}});
+    if (ready) {{
+      const selection = await caches.open('sqllab-selection');
+      await selection.put(CHOICE, new Response(CACHE));
+    }}
+    e.ports[0].postMessage(!!ready);
+  }})());
+}});
+self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sqllab-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 self.addEventListener('fetch', e => {{
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(caches.open(CACHE).then(async c => {{
-    const key = u.pathname.endsWith('/') ? './' : e.request;
-    const hit = await c.match(key, {{ignoreSearch: true}});
-    const net = fetch(e.request).then(r => {{ if (r.ok) c.put(key, r.clone()); return r; }}).catch(() => hit);
-    return hit || net;
-  }}));
+  e.respondWith((async () => {{
+    const release = self.registration.waiting ? await selectedRelease() : CACHE;
+    const c = await caches.open(release);
+    // Never replace individual files in the active release while an update waits.
+    const hit = await c.match(e.request, {{ignoreSearch: true}});
+    return hit || fetch(e.request);
+  }})());
 }});
 """
 (out / 'sw.js').write_text(sw)

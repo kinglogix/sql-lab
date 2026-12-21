@@ -98,3 +98,4 @@ async def main():
     finally: srv.terminate()
     print(f'{fails} failure(s)')
 asyncio.run(main())
+sys.exit(bool(fails))
