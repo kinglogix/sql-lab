@@ -125,7 +125,7 @@ async def main():
     assert len(lessons) == 4
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
-        for width in (390, 1280):
+        for width in (390, 884, 1280):
             page = await browser.new_page(viewport={'width': width, 'height': 844},
                                           is_mobile=width < 500, has_touch=width < 500)
             await page.route('https://cdn.jsdelivr.net/**', ac.route)
@@ -164,7 +164,10 @@ async def main():
                 await expect(details.locator('.lmd')).to_be_hidden()
                 if lesson['id'] == 'fq-01-what-is-a-table':
                     await check_table_guide(page, width)
-                await page.locator('#learnv .mto' if width < 500 else '#railTestOut').click()
+                # Mid-sized screens start with the lesson outline collapsed.
+                if await page.locator('.rail-collapsed #railToggle:visible').count():
+                    await page.locator('#railToggle').click()
+                await page.locator('#learnv .mto:visible, #railTestOut:visible').click()
                 await expect(page.locator('#lstepper')).to_contain_text('Test out')
                 await expect(page.locator('.task-example, .task-coach')).to_have_count(0)
                 print(f'PASS {width}px {lesson["id"]}')
