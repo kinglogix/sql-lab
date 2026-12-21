@@ -365,6 +365,7 @@
         {
           "type": "predict",
           "id": "p-boundary",
+          "coach": "Read each test in order. For an exact boundary, look closely at whether the sign includes equality.",
           "ask": "choice",
           "question": "Order 11039 has freight of exactly 65. Which label will it get?",
           "sql": [
@@ -403,6 +404,7 @@
         {
           "type": "fill",
           "id": "f-else",
+          "example": "A product with 12 units misses the first test, so it gets the fallback label.\n\n```sql\nSELECT ProductName,\n  CASE WHEN UnitsInStock = 0\n       THEN 'Empty'\n       ELSE 'Available' END AS stock\nFROM dbo.Products;\n```",
           "prompt": "Label orders 10263 to 10267: Low under 20, Standard under 60, High for the rest. Fill in the keyword that catches everything left over.",
           "scaffold": [
             "SELECT OrderID,",
@@ -452,6 +454,7 @@
         {
           "type": "fill",
           "id": "f-rule",
+          "coach": "A row reaches the second test only if it missed the first. Which freight amounts would still be possible after the first test?",
           "prompt": "This time read from the top end. High is 100 or more and Low is the rest. Write the middle rule: Standard from 50 up.",
           "scaffold": [
             "SELECT OrderID,",
@@ -502,6 +505,7 @@
         {
           "type": "write",
           "id": "w-band",
+          "example": "A price of 20 gets the middle label. The first true test wins.\n\n```sql\nSELECT ProductName,\n  CASE WHEN UnitPrice < 10 THEN 'Low'\n       WHEN UnitPrice < 30 THEN 'Mid'\n       ELSE 'High' END AS tier\nFROM dbo.Products;\n```",
           "prompt": "For orders 10253 through 10257, return OrderID, Freight and freight_band. Use Economy below 25, Standard from 25 up to but excluding 75, and Priority from 75 upward. Sort by OrderID.",
           "solution": [
             "SELECT OrderID,",

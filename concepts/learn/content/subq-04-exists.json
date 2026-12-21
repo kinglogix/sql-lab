@@ -317,6 +317,7 @@
         {
           "type": "predict",
           "id": "p-value",
+          "coach": "Pick one outer row. EXISTS asks whether the search finds any match for that row.",
           "ask": "choice",
           "question": "Meat/Poultry has four discontinued products. How many rows does this query return?",
           "sql": [
@@ -362,6 +363,7 @@
         {
           "type": "fill",
           "id": "f-link",
+          "example": "One order is enough for a customer to qualify. The two IDs connect that order to the current customer.\n\n```sql\nSELECT c.CompanyName\nFROM dbo.Customers AS c\nWHERE EXISTS (\n  SELECT 1 FROM dbo.Orders AS o\n  WHERE o.CustomerID = c.CustomerID\n);\n```",
           "prompt": "Return the suppliers that supply **at least one discontinued product**. Fill in the Suppliers column that the inner query should match.",
           "scaffold": [
             "SELECT s.SupplierID, s.CompanyName",
@@ -421,6 +423,7 @@
         {
           "type": "fill",
           "id": "f-none",
+          "coach": "Describe one product that would rule a category out. The inner search needs both the link and the test.",
           "prompt": "Return the categories with **no product above 100**. This time the blank is the whole inner WHERE condition.",
           "scaffold": [
             "SELECT c.CategoryID, c.CategoryName",
@@ -479,6 +482,7 @@
         {
           "type": "write",
           "id": "w-in-stock",
+          "example": "Search for one order shipped to Spain for this customer. Keep the customer when the search finds none.\n\n```sql\nSELECT c.CompanyName\nFROM dbo.Customers AS c\nWHERE NOT EXISTS (\n  SELECT 1 FROM dbo.Orders AS o\n  WHERE o.CustomerID = c.CustomerID\n    AND o.ShipCountry = 'Spain'\n);\n```",
           "prompt": "Return CategoryID and CategoryName for categories that have no active products with UnitsInStock = 0. An active product has Discontinued = 0. Sort by CategoryID.",
           "solution": [
             "SELECT c.CategoryID, c.CategoryName",

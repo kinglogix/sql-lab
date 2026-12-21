@@ -453,6 +453,7 @@
         {
           "type": "predict",
           "id": "p-value",
+          "coach": "Trace the rows in stages. First take out any orders that fail `WHERE`, then count what remains in each group.",
           "ask": "choice",
           "question": "Germany has 122 orders in total. What does `orders` show for Germany here?",
           "sql": [
@@ -506,6 +507,8 @@
         {
           "type": "fill",
           "id": "f-having",
+          "coach": "Could you make this decision by looking at one order, or do you need the whole group?",
+          "example": "Count products by category, then keep the groups with fewer than ten products.\n\n`SELECT CategoryID, COUNT(*) AS products FROM dbo.Products GROUP BY CategoryID HAVING COUNT(*) < 10;`",
           "prompt": "Keep only countries with more than 50 orders. Fill in the word.",
           "scaffold": [
             "SELECT ShipCountry,",
@@ -612,6 +615,7 @@
         {
           "type": "write",
           "id": "w-customers",
+          "example": "First keep suppliers with a known region. Then keep countries with at least two of those suppliers.\n\n`SELECT Country, COUNT(*) AS suppliers FROM dbo.Suppliers WHERE Region IS NOT NULL GROUP BY Country HAVING COUNT(*) >= 2;`",
           "prompt": "From `dbo.Orders`, which customers have at least 5 orders with freight over 50? Return: `CustomerID` and `orders`, biggest first, ties by CustomerID.",
           "solution": [
             "SELECT CustomerID,",

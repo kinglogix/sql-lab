@@ -275,6 +275,7 @@
         {
           "type": "predict",
           "id": "p-count-zero",
+          "coach": "Write down the value each row gives to COUNT. It skips missing values, but zero is a value.",
           "ask": "choice",
           "question": "Only order 10249 has freight under 20. What does low_orders show here?",
           "sql": [
@@ -354,6 +355,7 @@
         {
           "type": "fill",
           "id": "f-amount",
+          "coach": "Ask what each qualifying order contributes. Are you adding money or counting orders?",
           "prompt": "For orders 10253 to 10257, add up the freight on the orders of 50 or more. Fill in what the THEN branch should contribute.",
           "scaffold": [
             "SELECT COUNT(*) AS total_orders,",
@@ -400,6 +402,7 @@
         {
           "type": "fill",
           "id": "f-measure",
+          "example": "Give each empty shelf one point and every other shelf zero. The sum counts empty shelves.\n\n```sql\nSELECT SUM(CASE WHEN UnitsInStock = 0\n                THEN 1 ELSE 0 END)\n       AS empty_shelves\nFROM dbo.Products;\n```",
           "prompt": "Same orders. This time write the whole measure: how many have freight under 20?",
           "scaffold": [
             "SELECT COUNT(*) AS total_orders,",
@@ -444,6 +447,7 @@
         {
           "type": "write",
           "id": "w-per-carrier",
+          "example": "Within each category, count all products and add only the stock of active products.\n\n```sql\nSELECT CategoryID, COUNT(*) AS items,\n  SUM(CASE WHEN Discontinued = 0\n           THEN UnitsInStock ELSE 0 END)\n    AS active_stock\nFROM dbo.Products\nGROUP BY CategoryID;\n```",
           "prompt": "For orders 10248 through 10252, return one row per ShipVia with total_orders, low_orders (freight below 20) and high_orders (freight of at least 50). Keep carriers with zero matches for either count. Sort by ShipVia.",
           "solution": [
             "SELECT ShipVia,",

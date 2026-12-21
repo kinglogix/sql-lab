@@ -388,6 +388,7 @@
         {
           "type": "predict",
           "id": "p-int",
+          "coach": "Check the types of both numbers. SQL Server drops the fractional part when it divides two integers.",
           "ask": "choice",
           "question": "What does this return?",
           "sql": [
@@ -464,6 +465,8 @@
         {
           "type": "fill",
           "id": "f-net",
+          "coach": "Start with the full amount. Then work out the fraction the buyer still pays.",
+          "example": "A 20% discount leaves 80% to pay. On a bill of $50, that gives 40.\n\n`SELECT 50 * (1 - 0.20) AS amount_due;`",
           "prompt": "Show each order line's net amount: gross (UnitPrice times Quantity), reduced by the discount share. Discount is a fraction, so 0.15 means 15%. Fill in the calculation.",
           "table": {"caption": "dbo.[Order Details] (a few rows)", "columns": ["OrderID", "ProductID", "UnitPrice", "Quantity", "Discount"], "rows": [[10248, 11, 14.0, 12, 0.0], [10250, 51, 42.4, 35, 0.15], [10251, 22, 16.8, 6, 0.05]]},
           "scaffold": [
@@ -502,6 +505,7 @@
         {
           "type": "write",
           "id": "w-line",
+          "example": "Here each product gets its own calculation. `AS` labels the result.\n\n`SELECT ProductName, UnitPrice * UnitsInStock AS stock_value FROM dbo.Products WHERE CategoryID = 1;`",
           "prompt": "Blank editor now. From `dbo.[Order Details]` (the table name has a space, so it needs square brackets), for order 10250 show OrderID, ProductID and line_total: UnitPrice times Quantity times (1 - Discount), rounded to 2 decimals.",
           "hint": "Three order lines. ROUND(x, 2) wraps the whole calculation.",
           "solution": [

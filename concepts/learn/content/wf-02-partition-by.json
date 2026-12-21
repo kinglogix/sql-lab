@@ -268,6 +268,7 @@
         {
           "type": "predict",
           "id": "p-value",
+          "coach": "Imagine separating the products into baskets by category. Only the products in the same basket contribute to an average.",
           "ask": "choice",
           "question": "These are the six products from the animation. What is `cat_avg` on the Longlife Tofu row (the last row)?",
           "sql": [
@@ -331,6 +332,7 @@
         {
           "type": "fill",
           "id": "f-col",
+          "example": "For each order, `MAX(Freight) OVER (PARTITION BY ShipCountry)` shows the highest freight among orders going to the same country.",
           "prompt": "Show each Beverages and Condiments product next to the **highest price in its own category**. Fill in the partition column.",
           "scaffold": [
             "SELECT ProductName,",
@@ -366,6 +368,7 @@
         {
           "type": "fill",
           "id": "f-share",
+          "coach": "Before you divide, ask which products belong in the total. A product in another category should have no effect.",
           "prompt": "Show each product's stock as a **percent of its own category's stock**, rounded to 1 decimal. This time the blank is the whole window.",
           "scaffold": [
             "SELECT ProductName,",
@@ -402,6 +405,7 @@
         {
           "type": "write",
           "id": "w-denmark",
+          "example": "To count products in each category while keeping every product visible, add `COUNT(*) OVER (PARTITION BY CategoryID)` to the column list.",
           "prompt": "Blank editor now. For orders shipped to Denmark, return CustomerID, OrderID, Freight and each order's freight as a **percent of that customer's total freight**, rounded to 1 decimal, as `pct_of_customer`. Sort by CustomerID, then OrderID.",
           "hint": "Same shape as the stock share above. Which column names the group this time?",
           "solution": [

@@ -343,6 +343,7 @@
         {
           "type": "predict",
           "id": "p-fan",
+          "coach": "Trace one order to each matching line. How many times will its order number appear?",
           "ask": "rowcount",
           "question": "Orders 10248 and 10249 have three and two line items. Join them straight to Order Details, with no grouping. How many rows come back?",
           "sql": [
@@ -408,6 +409,7 @@
         {
           "type": "fill",
           "id": "f-group",
+          "coach": "What should one row of the inner result stand for? Keep the ID that lets you join it back.",
           "prompt": "Show each order's freight next to its **total units**, for orders 10252 through 10255. Fill in what the inner query groups by.",
           "scaffold": [
             "SELECT o.OrderID, o.Freight, d.units",
@@ -470,6 +472,7 @@
         {
           "type": "fill",
           "id": "f-derived",
+          "example": "Run the inner SELECT alone. Each supplier gets one highest price. Give that result a name to use it as a table.\n\n```sql\nSELECT costs.SupplierID, costs.high\nFROM (\n  SELECT SupplierID, MAX(UnitPrice) AS high\n  FROM dbo.Products\n  GROUP BY SupplierID\n) AS costs;\n```",
           "prompt": "Show each order's freight next to its **biggest single line quantity**, for orders 10248 through 10251. This time the blank is the whole derived table's query.",
           "scaffold": [
             "SELECT o.OrderID, o.Freight, d.biggest_line",
@@ -530,6 +533,7 @@
         {
           "type": "write",
           "id": "w-lines",
+          "example": "Count the products first. Join each count to the supplier with the same ID.\n\n```sql\nSELECT s.CompanyName, totals.items\nFROM dbo.Suppliers AS s\nJOIN (\n  SELECT SupplierID, COUNT(*) AS items\n  FROM dbo.Products\n  GROUP BY SupplierID\n) AS totals\nON totals.SupplierID = s.SupplierID;\n```",
           "prompt": "For orders 10254 through 10257, return OrderID, Freight and line_count. Summarise the number of lines per order in a derived table before joining to Orders. Sort by OrderID.",
           "solution": [
             "SELECT o.OrderID, o.Freight, d.line_count",

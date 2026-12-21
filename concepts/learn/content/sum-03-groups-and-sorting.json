@@ -331,6 +331,7 @@
         {
           "type": "predict",
           "id": "p-rows",
+          "coach": "Write down the pairs for one country first. A change in either value starts a new group.",
           "ask": "rowcount",
           "question": "Three countries, and each was shipped with all three shippers. How many rows does this return?",
           "sql": [
@@ -449,6 +450,8 @@
         {
           "type": "fill",
           "id": "f-group",
+          "coach": "Which two details must match for two orders to belong together?",
+          "example": "Two customers share this group only if both their country and city match.\n\n`SELECT Country, City, COUNT(*) AS customers FROM dbo.Customers GROUP BY Country, City;`",
           "prompt": "Spanish orders by shipper. Fill in the whole GROUP BY line.",
           "scaffold": [
             "SELECT ShipCountry,",
@@ -509,6 +512,7 @@
         {
           "type": "write",
           "id": "w-combo",
+          "example": "Here we count products in selected categories. If two counts match, the smaller category ID comes first.\n\n`SELECT CategoryID, COUNT(*) AS products FROM dbo.Products WHERE CategoryID IN (1, 2, 3) GROUP BY CategoryID ORDER BY COUNT(*) DESC, CategoryID;`",
           "prompt": "From `dbo.Orders`, for Austria, Belgium and Denmark (country names are text in ShipCountry), show how many orders each country and shipper pair has. Return: `ShipCountry`, `ShipVia`, `orders`. Biggest first; break ties by ShipCountry, then ShipVia.",
           "solution": [
             "SELECT ShipCountry,",

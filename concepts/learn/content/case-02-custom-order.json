@@ -335,6 +335,7 @@
         {
           "type": "predict",
           "id": "p-sort",
+          "coach": "Give each row its sort number first. If two rows tie, compare the next column in the sort.",
           "ask": "choice",
           "question": "These five orders have ShipVia codes 3, 1, 2, 1 and 2 in OrderID order. Which OrderID comes first here?",
           "sql": [
@@ -424,6 +425,7 @@
         {
           "type": "fill",
           "id": "f-simple",
+          "example": "A simple CASE compares one column with each value in turn.\n\n```sql\nSELECT ProductName,\n  CASE CategoryID\n    WHEN 1 THEN 'Beverages'\n    WHEN 2 THEN 'Condiments'\n    ELSE 'Other'\n  END AS section\nFROM dbo.Products;\n```",
           "prompt": "Give orders 10253 to 10257 a carrier name. The carrier code is stored as a number, as in the data below. This is a simple CASE, so the column goes once, right after CASE. Fill it in.",
           "table": {"caption": "dbo.Orders (a few rows)", "columns": ["OrderID", "ShipVia"], "rows": [[10248, 3], [10249, 1], [10250, 2]]},
           "scaffold": [
@@ -488,6 +490,7 @@
         {
           "type": "fill",
           "id": "f-order",
+          "coach": "Imagine putting urgent items in pile 1 and the rest in pile 2. An ascending sort reads pile 1 first.",
           "prompt": "Pick the first three orders to review from 10253 to 10257: Federal orders first, then everyone else, lowest OrderID first. Write the CASE that makes the sort number.",
           "scaffold": [
             "SELECT TOP 3 OrderID,",
@@ -545,6 +548,7 @@
         {
           "type": "write",
           "id": "w-queue",
+          "example": "For a stock check, bring empty shelves to the front. Product ID settles ties before we take three.\n\n```sql\nSELECT TOP 3 ProductID, UnitsInStock\nFROM dbo.Products\nORDER BY CASE WHEN UnitsInStock = 0\n              THEN 1 ELSE 2 END,\n         ProductID;\n```",
           "prompt": "For orders 10248 through 10252, return a two-order review batch with OrderID and carrier. Use Speedy, United and Federal for ShipVia codes 1, 2 and 3, and Other for any remaining code. Review Speedy orders first, Federal next, then the rest. Within each priority, prefer the lower OrderID.",
           "solution": [
             "SELECT TOP 2 OrderID,",

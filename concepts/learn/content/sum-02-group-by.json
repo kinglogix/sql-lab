@@ -278,6 +278,7 @@
         {
           "type": "predict",
           "id": "p-rows",
+          "coach": "Imagine sorting orders into piles. Each different group label starts a new pile.",
           "ask": "rowcount",
           "question": "Three countries are picked, and each of them has orders. How many rows does this return?",
           "sql": [
@@ -392,6 +393,8 @@
         {
           "type": "fill",
           "id": "f-clause",
+          "coach": "Look for the label you want beside each count. That label tells SQL which rows belong together.",
+          "example": "To give each country its own customer count, use the country as the group label.\n\n`SELECT Country, COUNT(*) AS customers FROM dbo.Customers GROUP BY Country;`",
           "prompt": "Orders per customer. Fill in the whole last line.",
           "scaffold": [
             "SELECT CustomerID,",
@@ -443,6 +446,7 @@
         {
           "type": "write",
           "id": "w-shipper",
+          "example": "The same pile can answer two questions. Here we count products and find the lowest price in each category.\n\n`SELECT CategoryID, COUNT(*) AS products, MIN(UnitPrice) AS cheapest FROM dbo.Products GROUP BY CategoryID;`",
           "prompt": "From `dbo.Orders`, for each shipper (ShipVia), show how many orders it carried and its biggest freight charge. Return: `ShipVia`, `orders`, `max_freight`. Sort by ShipVia.",
           "solution": [
             "SELECT ShipVia,",

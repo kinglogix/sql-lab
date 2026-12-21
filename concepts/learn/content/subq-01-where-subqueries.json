@@ -307,6 +307,7 @@
         {
           "type": "predict",
           "id": "p-below",
+          "coach": "Read the inner query first. Write down its one number, then compare each order with that number.",
           "ask": "rowcount",
           "question": "Same batch, orders 10248 through 10252, with the comparison flipped. The batch average is about 40.49. How many rows does this return?",
           "sql": [
@@ -386,6 +387,7 @@
         {
           "type": "fill",
           "id": "f-list",
+          "coach": "Read the value just before IN. The inner list must contain the same kind of value.",
           "prompt": "Show orders 10248 through 10260 that were shipped by **Speedy Express**. Fill in the column the inner query should return.",
           "table": {"caption": "dbo.Shippers (all 3 rows)", "columns": ["ShipperID", "CompanyName"], "rows": [[1, "Speedy Express"], [2, "United Package"], [3, "Federal Shipping"]]},
           "scaffold": [
@@ -444,6 +446,7 @@
         {
           "type": "fill",
           "id": "f-bench",
+          "example": "First find one average for all orders. Compare each freight charge with it.\n\n```sql\nSELECT OrderID\nFROM dbo.Orders\nWHERE Freight < (\n  SELECT AVG(Freight)\n  FROM dbo.Orders\n);\n```",
           "prompt": "Show Condiments (CategoryID 2) that cost **more than the average Condiment**. This time the blank is the whole inner query.",
           "scaffold": [
             "SELECT ProductName, UnitPrice",
@@ -499,6 +502,7 @@
         {
           "type": "write",
           "id": "w-suppliers",
+          "example": "The inner list contains customer IDs. The outer query keeps orders whose customer appears in that list.\n\n```sql\nSELECT OrderID, CustomerID\nFROM dbo.Orders\nWHERE CustomerID IN (\n  SELECT CustomerID\n  FROM dbo.Customers\n  WHERE Country = 'Spain'\n);\n```",
           "prompt": "Within products 1 through 10, return ProductID, ProductName and SupplierID for products from suppliers in Japan. Use the supplier country from Suppliers and sort by ProductID.",
           "solution": [
             "SELECT ProductID, ProductName, SupplierID",

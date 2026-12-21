@@ -353,6 +353,7 @@
         {
           "type": "predict",
           "id": "p-sum",
+          "coach": "Freight belongs to the whole order. Check how many times each charge appears after the join.",
           "ask": "choice",
           "question": "The three orders have freight 32.38, 11.61 and 65.83. What is `freight_joined`?",
           "sql": [
@@ -395,6 +396,8 @@
         {
           "type": "fill",
           "id": "f-distinct",
+          "coach": "If an ID appears on several lines, should those lines count as one order or several?",
+          "example": "A customer can place several orders. Count different customer IDs to find the number of buyers.\n\n`SELECT COUNT(DISTINCT CustomerID) AS buyers FROM dbo.Orders;`",
           "prompt": "Count each order once. Fill in the missing keyword.",
           "scaffold": [
             "SELECT COUNT([[kw]] o.OrderID) AS orders",
@@ -503,6 +506,7 @@
         {
           "type": "write",
           "id": "w-categories",
+          "example": "Here a joined row represents one order. Grouping by carrier name gives each carrier a count.\n\n`SELECT s.CompanyName, COUNT(*) AS orders FROM dbo.Shippers AS s INNER JOIN dbo.Orders AS o ON o.ShipVia = s.ShipperID GROUP BY s.CompanyName;`",
           "prompt": "How many products does each category have? Tables: `dbo.Products` and `dbo.Categories`. Return: `CategoryName` and `products`. Biggest first, ties by CategoryName.",
           "solution": [
             "SELECT c.CategoryName,",

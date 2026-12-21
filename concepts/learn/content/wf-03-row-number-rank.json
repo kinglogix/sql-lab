@@ -249,6 +249,7 @@
         {
           "type": "predict",
           "id": "p-brazil",
+          "coach": "Imagine a finish line. For RANK, count how many competitors finished ahead and add one.",
           "ask": "choice",
           "question": "Germany and the USA tie for first. What does RANK give Brazil, the third row?",
           "sql": [
@@ -283,6 +284,7 @@
         {
           "type": "predict",
           "id": "p-dense",
+          "example": "With scores of 90, 80, 80 and 70, dense ranks are 1, 2, 2 and 3. Each new score moves the rank by just one.",
           "ask": "value",
           "question": "Same Beverages tie as before. What is Outback Lager's (15.00) `dense_rnk`? It's row 8.",
           "sql": [
@@ -302,6 +304,8 @@
         {
           "type": "fill",
           "id": "f-top-per-cat",
+          "coach": "Decide where numbering restarts. Then decide which row should get number one.",
+          "example": "For the earliest order per customer, number orders with `ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate, OrderID)`. The ID settles ties on the same day.",
           "prompt": "Find the most expensive product in each category. Fill in the partition column, then the order, with a tiebreaker.",
           "scaffold": [
             "WITH numbered AS (",
@@ -367,6 +371,7 @@
         {
           "type": "write",
           "id": "w-cheapest",
+          "example": "To rank the largest freight amounts first, use `DENSE_RANK() OVER (ORDER BY Freight DESC)`. Equal amounts share a rank. Decide which end of the price list should come first here.",
           "prompt": "Blank editor now. For Beverages (CategoryID 1), return ProductName, UnitPrice and `cheap_rank`: a DENSE_RANK where the **cheapest** product is 1. Sort by cheap_rank, then ProductName.",
           "hint": "Flip the direction inside OVER: ORDER BY UnitPrice (ascending).",
           "solution": [

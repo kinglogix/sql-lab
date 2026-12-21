@@ -339,6 +339,7 @@
         {
           "type": "predict",
           "id": "p-rows",
+          "coach": "Read the test after `WHERE` once for each ID. Count only the IDs that pass.",
           "ask": "rowcount",
           "question": "Shippers has 3 rows, with ShipperID 1, 2 and 3. How many rows does this return?",
           "sql": [
@@ -436,6 +437,8 @@
         {
           "type": "fill",
           "id": "f-text",
+          "coach": "Single quotes tell SQL where a piece of text begins and ends.",
+          "example": "To find suppliers in London, compare City with a text value.\n\n`SELECT CompanyName FROM dbo.Suppliers WHERE City = 'London';`",
           "prompt": "Show the orders shipped to France. ShipCountry stores country names as text, spelled as in the data below. The blank is the country, as text in single quotes.",
           "table": {
             "caption": "dbo.Orders (a few rows)",
@@ -531,6 +534,7 @@
         {
           "type": "write",
           "id": "w-spain",
+          "example": "Here the two names after `SELECT` choose what you see. The last line chooses which products appear.\n\n`SELECT ProductName, UnitPrice FROM dbo.Products WHERE CategoryID = 2;`",
           "prompt": "Blank editor now. From `dbo.Customers`, show the CompanyName and City of customers in Spain. Country names are stored as text, as in the data below.",
           "table": {
             "caption": "dbo.Customers (a few rows)",

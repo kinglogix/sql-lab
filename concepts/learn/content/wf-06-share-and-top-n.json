@@ -310,6 +310,7 @@
         {
           "type": "predict",
           "id": "p-sum",
+          "coach": "Read the inner query first. Which rows were present when the shares were calculated? Only then look at the outer filter.",
           "ask": "value",
           "question": "The CTE holds the share of orders for **all 21** ship countries, unrounded. What does the outer query return?",
           "sql": [
@@ -331,6 +332,7 @@
         {
           "type": "fill",
           "id": "f-agg",
+          "example": "A shop sells 4, 6 and 10 units across three departments. First sum sales per department. Then `SUM(SUM(Quantity)) OVER ()` adds those totals to get 20.",
           "prompt": "Each ship country's share of all orders. Fill in what the window should add up.",
           "scaffold": [
             "SELECT ShipCountry,",
@@ -373,6 +375,8 @@
         {
           "type": "fill",
           "id": "f-topn",
+          "coach": "Start with all the rows numbered. Once you can see the positions, use the outer query to decide which ones to keep.",
+          "example": "For the first three deliveries per carrier, assign positions in date order within each carrier. In the outer query, keep positions 1 through 3.",
           "prompt": "The 2 highest-freight orders in each Nordic country. Fill in the numbering window and the outer filter.",
           "scaffold": [
             "WITH ranked AS (",
@@ -440,6 +444,7 @@
         {
           "type": "write",
           "id": "w-top-customers",
+          "example": "To find the best-selling products by category, total units per product first. Rank those totals within each category. Filter the ranks last. Ranking individual sales would answer a different question.",
           "prompt": "Blank editor now. In each Nordic ship country (Denmark, Finland, Norway, Sweden), find the 2 customers with the highest **total** Freight. Return ShipCountry, CustomerID, total_freight (rounded to 2 decimals) and rn (1 = highest; break ties by CustomerID). Sort by ShipCountry, then rn.",
           "hint": "CTE 1: GROUP BY ShipCountry, CustomerID with SUM(Freight). CTE 2: ROW_NUMBER over that. Outer query: rn <= 2. Norway has only one customer.",
           "solution": [

@@ -328,6 +328,7 @@
         {
           "type": "predict",
           "id": "p-null-equality",
+          "coach": "A missing value means unknown. A WHEN branch runs only when its test is true.",
           "ask": "choice",
           "question": "ANTON has no fax number. Which label does this query produce?",
           "sql": [
@@ -416,6 +417,7 @@
         {
           "type": "fill",
           "id": "f-test",
+          "example": "This test finds orders that have no recorded shipping date.\n\n```sql\nSELECT OrderID,\n  CASE WHEN ShippedDate IS NULL\n       THEN 'Waiting'\n       ELSE 'Sent' END AS status\nFROM dbo.Orders;\n```",
           "prompt": "Mark customers with no fax as Get fax. Fill in the test that matches a missing value.",
           "scaffold": [
             "SELECT CustomerID,",
@@ -480,6 +482,7 @@
         {
           "type": "fill",
           "id": "f-rule",
+          "coach": "Think about a customer who needs two fixes. Which fix should appear first?",
           "prompt": "Add a second rule. After the fax check, customers with no Region should say Check region. Write that rule.",
           "scaffold": [
             "SELECT CustomerID,",
@@ -543,6 +546,7 @@
         {
           "type": "write",
           "id": "w-routing",
+          "example": "Check for a missing date first. Only shipped orders reach the late check.\n\n```sql\nSELECT OrderID,\n  CASE WHEN ShippedDate IS NULL\n         THEN 'Waiting'\n       WHEN ShippedDate > RequiredDate\n         THEN 'Late'\n       ELSE 'On time' END AS status\nFROM dbo.Orders;\n```",
           "prompt": "For customers ALFKI, ANTON and BOTTM, return CustomerID, fax_display and follow_up. Show the recorded Fax or No fax on file. Route missing fax numbers to Get fax, other customers with no Region to Check region, and everyone else to Ready. Sort by CustomerID.",
           "solution": [
             "SELECT CustomerID,",

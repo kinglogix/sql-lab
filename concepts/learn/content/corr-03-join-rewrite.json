@@ -336,6 +336,7 @@
         {
           "type": "predict",
           "id": "p-cohort",
+          "coach": "Look inside the grouped query. Which rows can it see before the outer filter runs?",
           "ask": "choice",
           "question": "Product 28 has 26 units. The average across all five Produce products is 20. What benchmark appears here?",
           "sql": [
@@ -403,6 +404,7 @@
         {
           "type": "fill",
           "id": "f-group",
+          "coach": "A benchmark row needs one label that identifies its whole group. Use that label to reconnect it to the details.",
           "prompt": "Compare products 17 to 22 with the average stock of their own category. Fill in the grouping column.",
           "scaffold": [
             "SELECT p.ProductID, p.UnitsInStock, ROUND(b.avg_stock, 2) AS category_avg",
@@ -457,6 +459,7 @@
         {
           "type": "fill",
           "id": "f-on",
+          "example": "The inner result has one row per customer. Each order needs the total for its own customer.\n\n```sql\nSELECT o.OrderID, t.orders\nFROM dbo.Orders AS o\nJOIN (\n  SELECT CustomerID, COUNT(*) AS orders\n  FROM dbo.Orders\n  GROUP BY CustomerID\n) AS t ON t.CustomerID = o.CustomerID;\n```",
           "prompt": "Same idea for products 1 to 4. This time the blank is the join condition.",
           "scaffold": [
             "SELECT p.ProductID, p.UnitsInStock, ROUND(b.avg_stock, 2) AS category_avg",
@@ -510,6 +513,7 @@
         {
           "type": "write",
           "id": "w-join-bands",
+          "example": "Calculate supplier averages first. Attach one average to each product and compare prices before rounding.\n\n```sql\nSELECT p.ProductID, ROUND(t.cost, 2) AS mean\nFROM dbo.Products AS p\nJOIN (\n  SELECT SupplierID, AVG(UnitPrice) AS cost\n  FROM dbo.Products\n  GROUP BY SupplierID\n) AS t ON t.SupplierID = p.SupplierID\nWHERE p.UnitPrice < t.cost;\n```",
           "prompt": "From products 9 through 16, return ProductID, UnitsInStock and category_avg for products above their own category’s average stock. Use a grouped JOIN and every product in each benchmark. Round category_avg to two decimals for display and sort by ProductID.",
           "solution": [
             "SELECT p.ProductID,",
