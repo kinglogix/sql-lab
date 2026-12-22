@@ -1,7 +1,8 @@
 /* ---------- Learn: Path, lesson reader, lesson warm-ups (inlined into the app's main script by src/build.py) ----------
    Content: site/learn/index.json (topics + Path) is loaded at boot; lesson files site/learn/<id>.json load when opened.
    Store (Northwind keys, i.e. unprefixed, through dsKey):
-     'learn'       lessonId -> {steps:{understand|see|try|remember:'done'|'skipped'}, at, startedAt, touched, completedAt, testedOut, tries:{blockId:{first, ok, n}}}
+     'learn'       lessonId -> {steps:{understand|see|try|remember:'done'|'skipped'}, at, startedAt, touched, completedAt, testedOut,
+                              tries:{blockId:{first, ok, n}}, tryResume:{blockId, drafts:{[blockId]:{sql, cursor}}}}
                    (the Practice step is worked out from 'progress': required questions solved)
      'learnTopics' topicId -> {testedOut: day, src?:'placement'}
      'learnStops'  stopId -> {testedOut: day, src:'placement'}   (tested-out Path stops that have no topic yet; set by the placement check)
@@ -169,7 +170,7 @@ function lessonReveal(wrap){   // keep the focused editor (with its key bar) abo
 const readerDrafts = new WeakMap();
 function mkEditor(host, value, onRun, o={}){
   const key = !o.readOnly && o.draftKey;
-  const draft = key && readerDrafts.get(key);
+  const draft = o.draft || (key && readerDrafts.get(key));
   if (draft) value = draft.sql;
   if (window.CodeMirror) {
     const wrap = () => host.closest('.editor-wrap') || host; let kit = null;
@@ -188,10 +189,12 @@ function mkEditor(host, value, onRun, o={}){
       },
       onStrictHint: () => {}});
     const c = m.cm; kit = m.kit;
-    if (key) {
-      if (draft) c.setCursor(draft.cursor, null, {scroll:false});
-      LRN.disposers.push(() => readerDrafts.set(key, {sql:c.getValue(), cursor:c.getCursor()}));
-    }
+    if (draft?.cursor) c.setCursor(draft.cursor, null, {scroll:false});
+    const readDraft = () => ({sql:c.getValue(), cursor:c.getCursor()});
+    if (o.onDraft) {
+      c.on('change', () => o.onDraft(readDraft(), true));
+      c.on('cursorActivity', () => o.onDraft(readDraft(), false));
+    } else if (key) LRN.disposers.push(() => readerDrafts.set(key, readDraft()));
     LRN.cms.push(c); c.on('change', sndTyping); setTimeout(() => c.refresh(), 0);
     if (kit) {
       LRN.kits.push(kit);
@@ -215,7 +218,21 @@ function mkEditor(host, value, onRun, o={}){
     return {get: () => c.getValue(), set: v => c.setValue(v), cm:c, kit};
   }
   const ta = el('textarea',{class:'lta',spellcheck:'false','aria-label':'SQL editor'}); ta.value = value; host.append(ta);
-  if (key) LRN.disposers.push(() => readerDrafts.set(key, {sql:ta.value}));
+  if (draft?.cursor) {
+    const lines = ta.value.split('\n');
+    const line = Math.max(0, Math.min(draft.cursor.line, lines.length - 1));
+    const at = lines.slice(0, line).reduce((offset, text) => offset + text.length + 1, 0);
+    const cursor = at + Math.max(0, Math.min(draft.cursor.ch, lines[line].length));
+    ta.setSelectionRange(cursor, cursor);
+  }
+  const readDraft = () => {
+    const before = ta.value.slice(0, ta.selectionStart).split('\n');
+    return {sql:ta.value, cursor:{line:before.length - 1, ch:before[before.length - 1].length}};
+  };
+  if (o.onDraft) {
+    ta.addEventListener('input', () => o.onDraft(readDraft(), true));
+    for (const event of ['select', 'keyup', 'click']) ta.addEventListener(event, () => o.onDraft(readDraft(), false));
+  } else if (key) LRN.disposers.push(() => readerDrafts.set(key, readDraft()));
   ta.addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); onRun(); } });
   return {get: () => ta.value, set: v => { ta.value = v; }};
 }
@@ -431,21 +448,21 @@ function renderTask(b, opts={}){
     if (b.table) box.append(peek());
     { const tn = b.tables || tablesIn(sqlText(b.solution)); if (tn.length) { const tc = el('div',{class:'chips ltables'}, el('span',{class:'lbl',text:'Tables:'})); tn.forEach(t => tc.append(el('button',{class:'chip',text:t,title:'Peek at this table: its columns and a few rows',onclick:() => showTable(t)}))); box.append(tc); } }
     box.append(el('div',{class:'editor-wrap'}, bar, host), fb, out); if (again) box.append(el('div',{class:'tact2'}, again));
-    ed = mkEditor(host, b.starter ? sqlText(b.starter) : '', run, {draftKey:opts.keepDraft && b});
-    // A checked answer belongs to the SQL that was checked. Keep earned
-    // credit, but let a learner check their edited version before moving on.
-    if (opts.keepDraft) {
-      const edited = () => {
-        if (!T.attempted || !T.ok) return;
+    const starter = sqlText(b.starter);
+    const onDraft = opts.saveDraft && ((draft, changed) => {
+      // Keep earned credit and let a learner check their edited version before moving on.
+      if (changed && T.attempted && T.ok) {
         T.attempted = T.ok = false;
         fb.className = 'fb';
         fb.replaceChildren();
         out.replaceChildren();
         renderFoot();
-      };
-      if (ed.cm) ed.cm.on('change',edited);
-      else host.addEventListener('input',edited);
-    }
+      }
+      if (T.ok) return;
+      const sql = draft.sql.trim();
+      opts.saveDraft(sql && sql !== starter.trim() ? draft : null);
+    });
+    ed = mkEditor(host, starter, run, {draft:opts.draft, onDraft});
     if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));
     T.check = () => {
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }
@@ -491,7 +508,7 @@ async function ensureNorthwind(){ if (dsId !== LDS) { await switchDataset(LDS); 
 function rememberLearnPosition(v){
   const c = LRN.cur;
   if (v === 'learn' && c && c.mode === 'steps') {
-    lessonPositions.set(c.lid, {step:c.step, applying:c.applying, ti:c.ti, top:$('#learnv').scrollTop});
+    lessonPositions.set(c.lid, {step:c.step, applying:c.applying, top:$('#learnv').scrollTop});
   } else if (v === 'path') {
     pathPosition = {sel:LRN.sel, top:$('#pathv').scrollTop};
   }
@@ -546,7 +563,7 @@ async function openLesson(lid, o={}){
       const applying = !o.test && !o.step && (saved ? saved.applying : pendingReport(lid, store.get('place', null)));
       const step = applying ? 'practice' : o.step || (o.test ? 'test' : saved ? saved.step : resumeStep(lid));
       if (!o.test && saved && saved.step === step) position = saved;
-      LRN.cur = {lid, les, step, applying, ti:position?.ti || 0, mode: o.test ? 'test' : 'steps', test: o.test ? {kind:'lesson', items: les.quickCheck.blocks.slice(), i:0, res:[]} : null};
+      LRN.cur = {lid, les, step, applying, ti:step === 'try' ? tryTaskIndex(les, r.tryResume) : 0, mode: o.test ? 'test' : 'steps', test: o.test ? {kind:'lesson', items: les.quickCheck.blocks.slice(), i:0, res:[]} : null};
       if (!o.test) { r.at = step; lsave(lid, r); }
     }
   } catch (e) { if (!active()) return; L.textContent = ''; L.append(el('div',{class:'reader'}, el('p',{class:'lload',text:'This lesson could not be loaded. Check your connection and try again.'}), el('button',{class:'btn',text:'Back to the Path',onclick:() => go('path')}))); return; }
@@ -568,8 +585,8 @@ function setStep(k, position){
   if (c.mode === 'steps' && c.step === k && !c.applying) return;
   c.applying = false;
   { const a = LSTEPS.indexOf(c.step), b = LSTEPS.indexOf(k); if (a >= 0 && b >= 0 && a !== b) snd(b > a ? 'transition_up' : 'transition_down'); }
-  c.mode = 'steps'; c.test = null; c.step = k; c.ti = position?.ti || 0;
   const r = lrec(c.lid); r.at = k; lsave(c.lid, r);
+  c.mode = 'steps'; c.test = null; c.step = k; c.ti = k === 'try' ? tryTaskIndex(c.les, r.tryResume) : 0;
   if (LRN.hash !== 'learn-' + c.lid) { LRN.hash = 'learn-' + c.lid; try { history.replaceState(null, '', '#learn-' + c.lid); } catch (e) {} }
   renderReader(position);
 }
@@ -647,9 +664,23 @@ function mnextSoft(){
   const soft = !!(c && c.mode === 'steps' && c.step === 'see' && phone() && L.scrollTop + L.clientHeight < L.scrollHeight - 40);
   b.classList.toggle('soft', soft);
 }
-function tryTasks(){ const s = LRN.cur.les.steps.find(x => x.kind === 'try'); return s ? s.blocks.filter(b => ['predict','fill','write'].includes(b.type)) : []; }
+function tryTasks(les = LRN.cur.les){ const s = les.steps.find(x => x.kind === 'try'); return s ? s.blocks.filter(b => ['predict','fill','write'].includes(b.type)) : []; }
+function tryTaskIndex(les, resume){ return Math.max(0, tryTasks(les).findIndex(b => b.id === resume?.blockId)); }
+function saveTryDraft(lid, b, draft){
+  const r = lrec(lid);
+  const saved = r.tryResume;
+  if (saved?.blockId !== b.id) return;
+  const old = saved.drafts[b.id];
+  if (!draft && !old) return;
+  if (draft && old?.sql === draft.sql && old.cursor?.line === draft.cursor.line && old.cursor?.ch === draft.cursor.ch) return;
+  if (draft) saved.drafts[b.id] = draft;
+  else delete saved.drafts[b.id];
+  lsave(lid, r);
+  placeSave(false);
+}
 function recordTry(lid, b, ok, first){
   const r = lrec(lid); const t = r.tries[b.id] || {n:0}; if (t.n === 0) t.first = ok; t.n++; t.ok = t.ok || ok; r.tries[b.id] = t;
+  if (ok && r.tryResume?.blockId === b.id) delete r.tryResume.drafts[b.id];
   const tasks = tryTasks(); if (!r.steps.try && tasks.every(x => r.tries[x.id])) r.steps.try = 'done';
   lsave(lid, r); lessonMaybeComplete(lid); markActive();
 }
@@ -695,13 +726,18 @@ function renderStep(R){
     }
   } else if (c.step === 'try') {
     const tasks = tryTasks(); if (c.ti >= tasks.length) c.ti = 0; const b = tasks[c.ti]; const r = lrec(lid);
+    if (r.tryResume?.blockId !== b.id) {
+      // Looking back at a different task must not erase unfinished SQL.
+      r.tryResume = {blockId:b.id, drafts:r.tryResume?.drafts || {}};
+      lsave(lid, r);
+    }
     const kinds = {predict:'predict', fill:'fill in', write:'write'};
     const card = el('section',{class:'qcard lcard tcard'});
     // task progress lives in the header only: small unnumbered dots (jump between tasks), never next to the answer inputs
     const pips = el('span',{class:'pips tpips',role:'group','aria-label':'Tasks'}); tasks.forEach((tk, i) => pips.append(el('button',{class:'tpip' + (r.tries[tk.id] ? ' d' : '') + (i === c.ti ? ' c' : ''),'aria-label':`Task ${i + 1}${r.tries[tk.id] ? ', tried' : ''}`,'aria-current': i === c.ti ? 'step' : null,onclick:() => { if (i !== c.ti) { c.ti = i; renderReader(); } }}, el('i'))));
     card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Try it · ' + kinds[b.type]}), el('span',{class:'tlab',text:'Task'}), pips, el('span',{class:'tof',text:`${c.ti + 1} of ${tasks.length}`})));
     const guidedFill = lid === DATA_LESSON && b.type === 'fill';
-    const T = renderTask(b, {keepDraft:true, guidedFill, noAgain:guidedRetry(lid, b), onResult:(ok, first) => { recordTry(lid, b, ok, first); renderStepper(); renderOutline(); renderFoot(); }});
+    const T = renderTask(b, {draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:guidedRetry(lid, b), onResult:(ok, first) => { recordTry(lid, b, ok, first); renderStepper(); renderOutline(); renderFoot(); }});
     if (b.coach) {
       const reminder = el('div', {class:'lmd task-coach'});
       reminder.innerHTML = lmd(b.coach);
@@ -1163,7 +1199,7 @@ function renderDataStart(){
     return {
       ready:columns.length === 2 && state.fresh === true,
       message:columns.length === 1 ? 'Select ' + (state.company ? 'Phone' : 'Company name') + ' too, so each contact has a name and number.' :
-        !columns.length ? '' : state.fresh ? 'Save the request and run it again on Monday. It reads the data that is there then. A database language lets us write that request down.' :
+        !columns.length ? '' : state.fresh ? 'Run the same request on Monday to read the latest data. In Lesson 1, you’ll run this request in SQL.' :
         'Your list is ready. Choose “Run the same request again” to see how to keep it up to date.',
       content:[
         el('p',{text:'Your source is Shippers. Pick the two columns your colleague wants on the phone list.'}),
@@ -1196,7 +1232,7 @@ function renderDataStart(){
       learnGo('learn-' + DATA_LESSON + '-from-data');
     },{class:'btn primary',disabled:!scene.ready});
     body.dataset.scene = intro || state.step + 1;
-    kicker.textContent = intro ? 'Your first query · Introduction' : 'Lesson ' + (Math.floor(state.step / 2) + 1) + ' · Activity ' + (state.step + 1) + ' of 6';
+    kicker.textContent = 'Opening chapter · ' + (intro ? 'Introduction' : 'Activity ' + (state.step + 1) + ' of 6');
     title.textContent = why ? 'Why learn SQL?' : intro ? 'Meet Northwind' : DATA_TITLES[state.step];
     content.replaceChildren(...scene.content.filter(Boolean));
     actions.replaceChildren(...[why ? null : button('back','Back',()=>{
@@ -1213,8 +1249,10 @@ function renderDataStart(){
         (scene.ready ? next : body.querySelector('[data-chapter-action=show-receipt], [data-chapter-action=undo-record]')) || title;
       focus.focus({preventScroll:!!target});
       // A match or answer can add content below the phone navigation bar.
-      if (action.startsWith('follow-') || action.startsWith('change-')) {
-        const end = state.transfer ? actions : content.querySelector('.carrier-match');
+      const carrierAction = action.startsWith('follow-') || action.startsWith('change-');
+      const finalAnswer = scene.ready && /^(row-|source-|column-|fresh-list$)/.test(action);
+      if (carrierAction || finalAnswer) {
+        const end = carrierAction && !state.transfer ? content.querySelector('.carrier-match') : actions;
         requestAnimationFrame(()=>{
           if (!end?.isConnected) return;
           const nav = $('#bnav').getBoundingClientRect();

@@ -163,7 +163,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "**How can we get a fresh phone list every Monday?** A query asks the database for information. We write it in SQL (Structured Query Language). Run the same query next week to get the latest numbers.\n\nRead these two lines as one request.\n\n**What do I want?** `SELECT CompanyName, Phone` asks for two columns. The comma separates their names.\n\n**Where is it?** `FROM dbo.Shippers` points to the table of shipping companies. Think of `dbo` as a folder. The dot separates it from the table name. The semicolon ends the request.\n\nPress **Run** and look for three companies and their phone numbers."
+          "md": "Need a fresh phone list? Press **Run** to see three carriers and their phone numbers."
         },
         {
           "type": "sql-example",
@@ -194,6 +194,10 @@
             "CompanyName",
             "dbo.Shippers"
           ]
+        },
+        {
+          "type": "text",
+          "md": "A **query** asks the database for information. Run the same query next Monday to get the latest numbers. Read these two lines as one request.\n\n**What do I want?** `SELECT CompanyName, Phone` asks for two columns. The comma separates their names.\n\n**Where is it?** `FROM dbo.Shippers` points to the table of shipping companies. Think of `dbo` as a folder. The dot separates it from the table name. The semicolon ends the request."
         },
         {
           "type": "text",

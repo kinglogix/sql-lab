@@ -170,3 +170,18 @@ going back to the first screen.
 4. Check transfer. Give learners a new business question with discoverable
    data, then ask what the result means. Track independent success separately
    from attempts and review mobile recovery across the full path.
+
+### Learning continuity and cumulative writing
+
+Phase 5 (#39) protects the path through a first example, an interrupted attempt
+and an independent report. Verify that a phone learner can find Run and Continue,
+resume an unfinished write after a retry, and distinguish exact thresholds and
+ties using a second set of rows. Keep previous credit and normal previews intact.
+
+For the next pilot, give the learner a reason to rebuild a familiar query.
+Start with the same table and ask for one meaningful change. Run it, inspect
+which rows or columns changed, then write a variation on another table without
+starter SQL. For a nested calculation, get the inner answer working first,
+then wrap it in the outer question. Keep optional examples close by and let
+learners use typing aids. Measure independent reconstruction and explanation on
+a later visit, including a changed question, before extending the pilot.
