@@ -468,7 +468,7 @@ async function ensureNorthwind(){ if (dsId !== LDS) { await switchDataset(LDS); 
 function rememberLearnPosition(v){
   const c = LRN.cur;
   if (v === 'learn' && c && c.mode === 'steps') {
-    lessonPositions.set(c.lid, {step:c.step, ti:c.ti, top:$('#learnv').scrollTop});
+    lessonPositions.set(c.lid, {step:c.step, applying:c.applying, ti:c.ti, top:$('#learnv').scrollTop});
   } else if (v === 'path') {
     pathPosition = {sel:LRN.sel, top:$('#pathv').scrollTop};
   }
@@ -520,9 +520,10 @@ async function openLesson(lid, o={}){
       const saved = lessonPositions.get(lid);
       if (o.recap) { LRN.cur = {lid, les, step:'recap', mode:'recap', resume: saved?.step || resumeStep(lid)}; renderReader(); return; }
       const r = lrec(lid);
-      const step = o.step || (o.test ? 'test' : saved ? saved.step : resumeStep(lid));
+      const applying = !o.test && !o.step && (saved ? saved.applying : pendingReport(lid, store.get('place', null)));
+      const step = applying ? 'practice' : o.step || (o.test ? 'test' : saved ? saved.step : resumeStep(lid));
       if (!o.test && saved && saved.step === step) position = saved;
-      LRN.cur = {lid, les, step, ti:position?.ti || 0, mode: o.test ? 'test' : 'steps', test: o.test ? {kind:'lesson', items: les.quickCheck.blocks.slice(), i:0, res:[]} : null};
+      LRN.cur = {lid, les, step, applying, ti:position?.ti || 0, mode: o.test ? 'test' : 'steps', test: o.test ? {kind:'lesson', items: les.quickCheck.blocks.slice(), i:0, res:[]} : null};
       if (!o.test) { r.at = step; lsave(lid, r); }
     }
   } catch (e) { if (!active()) return; L.textContent = ''; L.append(el('div',{class:'reader'}, el('p',{class:'lload',text:'This lesson could not be loaded. Check your connection and try again.'}), el('button',{class:'btn',text:'Back to the Path',onclick:() => go('path')}))); return; }
@@ -541,7 +542,8 @@ function renderRecap(R){
 }
 function setStep(k, position){
   const c = LRN.cur; if (!c) return;
-  if (c.mode === 'steps' && c.step === k) return;
+  if (c.mode === 'steps' && c.step === k && !c.applying) return;
+  c.applying = false;
   { const a = LSTEPS.indexOf(c.step), b = LSTEPS.indexOf(k); if (a >= 0 && b >= 0 && a !== b) snd(b > a ? 'transition_up' : 'transition_down'); }
   c.mode = 'steps'; c.test = null; c.step = k; c.ti = position?.ti || 0;
   const r = lrec(c.lid); r.at = k; lsave(c.lid, r);
@@ -586,6 +588,7 @@ function renderOutline(){
   R.append(ol);
 }
 function lfootBtns(){
+  if (LRN.cur.applying) return reportActions(LRN.cur);
   const c = LRN.cur; const i = LSTEPS.indexOf(c.step); const x = lmetaOf(c.lid);
   const prev = c.mode === 'test' ? {label:'← Back to the lesson', fn:() => resumeReaderStep(nextStepOf(c.lid) || 'understand')} : i > 0 ? {label:'← ' + LLABEL[LSTEPS[i - 1]], fn:() => setStep(LSTEPS[i - 1])} : x.i > 0 ? {label:'← Lesson ' + x.i, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i - 1].id)} : {label:'← Path', fn:() => go('path')};
   let next, hint = '';
@@ -653,6 +656,7 @@ function renderStep(R){
   const c = LRN.cur; const les = c.les; const st = les.steps.find(s => s.kind === c.step); const lid = c.lid;
   const mins = st && st.minutes ? ` · ${st.minutes} min` : '';
   if (!st) return;
+  if (c.applying) return renderReport(R,c);
   if (c.step === 'understand') {
     const card = stepCard('Understand' + mins, les.title); R.append(card);
     for (const b of st.blocks) { if (b.type === 'text') { const d = el('div',{class:'lmd'}); d.innerHTML = lmd(b.md); card.append(d); } else if (b.type === 'visual') renderVisual(b, card); else if (b.type === 'callout') card.append(renderCallout(b)); }
@@ -697,6 +701,12 @@ function renderStep(R){
     for (const id of pr.exerciseIds) { const e = exById(id); if (!e) continue; const d = p[id] === 'done';
       ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + (p[id] || '')}), el('span',{class:'eid',text:id}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? '✓ solved' : 'Open →'})))); }
     card.append(ul, el('p',{class:'pcount',id:'pcount'}, el('b',{text:`${pc.n} of ${pc.req}`}), ' solved to finish this step' + (pc.of > pc.req ? ` (${pc.of} to choose from)` : '') + '.'));
+    if (reports[lid]) {
+      const status = lrec(lid).apply || {};
+      const label = status.done ? '✓ Report complete' : status.sqlOK ? 'Query solved · Interpret the result' : 'Optional · Apply it';
+      card.append(el('section',{class:'apply-invite'},el('div',{class:'kick',text:label}),
+        el('p',{text:reports[lid].title}),reportButton(lid)));
+    }
     if (pr.interleave && pr.interleave.length) { const bx = el('div',{class:'inter'}); const ip = el('p',{}); ip.innerHTML = lmdInline(pr.intro || 'Bonus: earlier questions to redo with the new idea.'); bx.append(ip);
       const row = el('div',{class:'chips'}); pr.interleave.forEach(id => { const e = exById(id); if (e) row.append(el('button',{class:'chip',text:id + ' ' + (e.short || ''),onclick:() => startPractice(id)})); }); bx.append(row); card.append(bx); }
     for (const b of st.blocks) if (b.type === 'callout') R.append(renderCallout(b));
@@ -732,6 +742,7 @@ function doneCard(){
   else { const left = pc.req - pc.n, nx = nextStepOf(c.lid);
     if (left > 0) tx.append(el('h2',{text:'Almost there'}), el('p',{text:`Solve ${left} more practice question${left === 1 ? '' : 's'} to complete this lesson.`}), el('button',{class:'btn',text:'Go to Practice →',onclick:() => setStep('practice')}));
     else { tx.append(el('h2',{text:'Almost there'}), el('p',{text: nx && nx !== 'remember' ? `One step is left: ${LLABEL[nx]}.` : 'One last step to complete this lesson.'})); if (nx && nx !== 'remember') tx.append(el('button',{class:'btn',text:`Go to ${LLABEL[nx]} →`,onclick:() => setStep(nx)})); } }
+  if (complete && reports[c.lid]) tx.append(reportButton(c.lid));
   box.append(tx);
   if (complete && skyShow() && window.createSky) requestAnimationFrame(() => { try { const s = createSky(spot, {coat:'red', size:46, style:'cel', x:0, bowls:false, clickToJump:false}); LRN.skyDone = s; s.el.setAttribute('aria-hidden','true');
     if (LRN.justDone === c.lid && !skyRM()) { s.celebrate(1100); } else s.setState('idle'); } catch (e) {} });

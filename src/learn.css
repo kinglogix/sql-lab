@@ -695,3 +695,14 @@ pre.scaffold.reflow{line-height:1.6!important}
   @keyframes carrierTrace{from{transform:scaleY(0)}}
   @keyframes carrierPulse{40%{box-shadow:0 0 0 3px var(--ok)}}
 }
+
+/* End-of-topic reports use the lesson reader and its existing action bar. */
+.apply-invite{border-top:1px dashed var(--line);padding-top:16px;margin-top:18px}
+.apply-card .choice{min-height:44px}
+.apply-card .apply-query,.apply-card .ltables,.apply-card .lres{margin:14px 0}
+.apply-card .apply-back{display:none}
+.apply-card .editor-wrap,.apply-card .wout{margin-top:12px}
+.apply-card .choice:disabled{opacity:.62}
+@media (max-width:760px){
+  .apply-card .apply-back{display:inline-flex;align-items:center;margin-top:12px;min-height:44px}
+}

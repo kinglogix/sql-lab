@@ -2607,7 +2607,7 @@ function placeNow(){
   // The opening chapter saves each choice in its own checkpoint.
   if (view === 'path' && location.hash === '#' + DATA_START) return {k:'opening',t:Date.now()};
   if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
-  if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, t:Date.now()};
+  if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, applying:LRN.cur.applying || undefined, t:Date.now()};
   if (view === 'home' || view === 'path' || (view === 'practice' && wu && wu.qs)) return {k:'home', t:Date.now()};
   return null;
 }
@@ -2649,7 +2649,8 @@ function resumeBoot(p){
     return true;
   }
   if (p.k === 'l') {
-    if (!LRN.index || !lmetaOf(p.lid) || !LSTEPS.includes(p.step) || lessonComplete(p.lid) || stepDone(stepState(p.lid, p.step))) return false;
+    if (!LRN.index || !lmetaOf(p.lid) || !LSTEPS.includes(p.step)) return false;
+    if (!pendingReport(p.lid, p) && (lessonComplete(p.lid) || stepDone(stepState(p.lid, p.step)))) return false;
     try { history.replaceState(null, '', '#learn-' + p.lid); } catch (x) {} routeFromHash();
     let n = 0; const iv = setInterval(() => { const r = document.querySelector('#learnv .reader'); if (r && LRN.cur && LRN.cur.lid === p.lid && r.querySelector('#lstepper')) { clearInterval(iv); r.prepend(el('div',{class:'resumepill'}, resumeNote())); } else if (++n > 40) clearInterval(iv); }, 150);
     return true;
