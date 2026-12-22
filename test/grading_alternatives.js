@@ -127,6 +127,27 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
 
   near('fq-01:f-from', 'SELECT * FROM dbo.dbo.Categories', /dbo\. twice/);
 
+  // ---- review follow-ups
+  const outer = 'SELECT OrderID, CustomerID, Freight FROM Orders WHERE Freight > (SELECT AVG(o2.Freight) FROM Orders o2 WHERE o2.CustomerID = Orders.CustomerID)';
+  hand('D5', outer);
+  hand('CO1.2', 'SELECT ProductID, CategoryID, UnitsInStock, (SELECT ROUND(AVG(a.UnitsInStock * 1.0), 2) FROM Products AS a WHERE a.CategoryID = Products.CategoryID) FROM Products WHERE CategoryID IN (1, 2) AND ProductID <= 45 AND UnitsInStock > (SELECT AVG(b.UnitsInStock * 1.0) FROM Products b WHERE b.CategoryID = Products.CategoryID) ORDER BY CategoryID, ProductID');
+  const france = "ShipCountry = 'France' AND OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'";
+  hand('CO2.1', `SELECT CustomerID, OrderID, OrderDate FROM Orders WHERE ${france} AND OrderDate = (SELECT MAX(o2.OrderDate) FROM Orders o2 WHERE o2.CustomerID = Orders.CustomerID AND o2.ShipCountry = 'France' AND YEAR(o2.OrderDate) = 1998) ORDER BY CustomerID, OrderID`);
+  hand('CO2.2', `SELECT CustomerID, OrderID, OrderDate FROM Orders WHERE ${france} AND OrderID = (SELECT TOP 1 o2.OrderID FROM Orders o2 WHERE o2.CustomerID = Orders.CustomerID AND o2.ShipCountry = 'France' AND YEAR(o2.OrderDate) = 1998 ORDER BY o2.OrderDate DESC, o2.OrderID) ORDER BY CustomerID`);
+  near('D5', 'SELECT OrderID, CustomerID, Freight FROM Orders WHERE Freight > (SELECT AVG(o2.Freight) FROM Orders o2 WHERE o2.CustomerID = o2.CustomerID) ORDER BY Freight DESC', /rows?; the expected|correlated subquery/);
+  checks++;
+  { const t = task('D5'), exp = run(t.ds, t.ref), c = E.grade(exp, exp, { ...t, db: db[t.ds], sql: 'SELECT OrderID FROM Orders WHERE Freight > (SELECT AVG(Orders.Freight) FROM Orders) ORDER BY Freight DESC' });
+    if (c.pass || !/correlated subquery/.test(c.why)) fail('D5', 'uncorrelated subquery accepted', c.why); }
+  hand('W6.1', 'WITH c AS (SELECT ShipCountry, COUNT(*) AS orders FROM Orders GROUP BY ShipCountry) SELECT ShipCountry, orders, ROUND(100.0*orders/SUM(orders) OVER (),1) AS pct_of_orders FROM c ORDER BY orders DESC, ShipCountry');
+  near('W6.1', 'SELECT ShipCountry, COUNT(*), ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM Orders), 1) FROM Orders GROUP BY ShipCountry ORDER BY COUNT(*) DESC, ShipCountry', /practises a window function rather than a subquery:/);
+  for (const part of ['yyyy', 'year', 'yy']) near('7.5', `SELECT OrderID, OrderDate FROM Orders WHERE DATEPART(${part}, OrderDate) = 1997`, /date range instead of YEAR/);
+  near('7.5', "SELECT OrderID, OrderDate FROM Orders WHERE DATENAME(year, OrderDate) = '1997'", /date range instead of YEAR/);
+  for (const id of ['G3.1', 'G6.1']) {
+    checks++; const t = task(id), exp = run(t.ds, t.ref);
+    const c = E.grade({ columns: exp.columns, rows: exp.rows.slice().reverse() }, exp, { ...t, db: db[t.ds], sql: t.ref });
+    if (!c.pass) fail(id, 'order enforced on a row pick:', c.why);
+  }
+
   // ---- errors come with a next step
   const tip = (sql, message) => {
     checks++; let why = '';

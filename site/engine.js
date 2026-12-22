@@ -1289,8 +1289,9 @@
       if (W(x) === 'FROM' || W(x) === 'JOIN') {
         let k = i + 1; if (!isId(F[k])) return;
         let name = lname(F[k]); while (isOp(F[k + 1], '.') && isId(F[k + 2])) { k += 2; name = lname(F[k]); }
-        own.add(name); k++; if (W(F[k]) === 'AS') k++;
-        if (isId(F[k]) && !KW.has(F[k].v.toUpperCase())) own.add(lname(F[k]));
+        k++; if (W(F[k]) === 'AS') k++;
+        // Once a table is aliased, only the alias is this subquery's: the table name then points outside.
+        own.add(isId(F[k]) && !KW.has(F[k].v.toUpperCase()) ? lname(F[k]) : name);
       }
       if (isOp(x, ')') && (W(F[i + 1]) === 'AS' ? isId(F[i + 2]) : isId(F[i + 1]))) own.add(lname(F[W(F[i + 1]) === 'AS' ? i + 2 : i + 1]));
       if (isId(x) && isOp(F[i + 1], '.') && lname(x) !== 'dbo') used.push(lname(x));
@@ -1312,7 +1313,10 @@
   }
   function meets(r, sql, T) {
     if (r.fn) return T.some((t, i) => t.u === r.fn && T[i + 1] && T[i + 1].v === '(');
-    if (r.without) return r.without === 'subquery' ? !subqueries(sql).length : !T.some(t => t.u === r.without);
+    // A top-level CTE body (no clause) is not the subquery a prompt rules out.
+    if (r.without === 'subquery') return !subqueries(sql).some(s => s.clause);
+    if (r.without) return !T.some((t, i) => t.u === r.without ||
+      (r.without === 'YEAR' && /^DATE(PART|NAME)$/.test(t.u) && T[i + 1] && T[i + 1].v === '(' && T[i + 2] && /^(YEAR|YY|YYYY)$/.test(T[i + 2].u)));
     if (r.noDates) return !T.some(t => t.k === 'str' && /^'\d{4}/.test(t.v));
     if (r.tiebreak) { const [col, dir] = r.tiebreak.toUpperCase().split(' '); return T.some((t, i) => t.v.replace(/^\[|\]$/g, '').toUpperCase() === col && T[i + 1] && T[i + 1].u === dir); }
     const u = r.uses;
@@ -1438,7 +1442,9 @@
     if (task.requires) {
       const T = sigTokens(task.sql);
       const miss = task.requires.filter(r => !meets(r, task.sql, T));
-      if (miss.length) return retry(why.method || `Your result is right. This task practises ${[...new Set(miss.map(ruleName))].join(' and ')}: try it with that.`);
+      // "a window function rather than a subquery" already names the window function.
+      const named = miss.some(r => r.without === 'subquery') ? miss.filter(r => r.uses !== 'OVER') : miss;
+      if (miss.length) return retry(why.method || `Your result is right. This task practises ${[...new Set(named.map(ruleName))].join(' and ')}: try it with that.`);
     }
     return result;
   }

@@ -46,6 +46,8 @@
   "W6.2": {"requires": [{"fn": "ROW_NUMBER"}]}
  },
  "games": {
+  "G3.1": {"order": false},
+  "G6.1": {"order": false},
   "G1.3": {"names": true},
   "G1.4": {"names": true},
   "G7.3": {"requires": [{"noDates": true}]},
