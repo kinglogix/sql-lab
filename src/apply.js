@@ -33,6 +33,29 @@ function reportActions(c){
   return {prev:state.sqlOK ? {label:'← Your query',fn:() => lreveal($('#learnv .apply-query'))} : back,next};
 }
 
+function checkReportResult(sql, got, report){
+  const unavailable = {pass:false,why:'The report check couldn’t finish. Please try again.'};
+  const expected = runOn(report.solution);
+  if (expected.error) return unavailable;
+  const check = NWEngine.compare(got,expected);
+  if (!check.pass || !report.probe) return check;
+
+  // Use a disposable copy so only the grader sees the boundary or tie.
+  let probe;
+  try {
+    probe = NWEngine.load(SQL,dsInfo[LDS].data);
+    probe.run(report.probe.setup);
+    const reference = NWEngine.run(probe,report.solution);
+    const actual = runOn(sql,probe);
+    if (!actual.error && NWEngine.compare(actual,reference).pass) return check;
+  } catch (_) {
+    return unavailable;
+  } finally {
+    if (probe) probe.close();
+  }
+  return {pass:false,why:'Your query gave a different result than expected on a second set of data. ' + report.probe.feedback};
+}
+
 function renderReport(R, c){
   const lid = c.lid, report = reports[lid];
   const state = lrec(lid).apply || {attempts:0};
@@ -121,8 +144,7 @@ function renderReport(R, c){
       const got = runOn(sql);
       if (got.error) message = got.error;
       else {
-        const expected = runOn(report.solution);
-        const check = NWEngine.compare(got,expected);
+        const check = checkReportResult(sql,got,report);
         if (check.pass) {
           state.sqlOK = true;
           state.result = {columns:got.columns,rows:got.rows};

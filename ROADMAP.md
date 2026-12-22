@@ -8,7 +8,12 @@ Curriculum review
 - Phase 2 deployed in PR #34. Introduce counts, group filters, joined totals, named results and window calculations before learners use them in Practice.
 - Phase 3 deployed in PR #35. Bring optional worked examples and short reminders into Try it across the path. Keep final writing free of automatic prompts and preserve independent assessments.
 - Phase 4 deployed in PR #37. Each topic ends with an optional Northwind report. A matching query opens a decision about the evidence. Track query attempts and interpretation separately from required Practice.
-- Mobile follow-up in PR #38. Check keyboard suggestions, editing after success and bottom navigation. Continue reviewing retries and return visits across the full path.
+- Mobile follow-up deployed in PR #38. Check keyboard suggestions, editing after success and bottom navigation. Continue reviewing retries and return visits across the full path.
+
+- Phase 5 in progress in #39. Reopen interrupted Try it writes, keep the first Run and introductory actions visible on phones and check report answers against ties and exact thresholds.
+- Phase 6 proposed. Pilot cumulative writing in the first four lessons. Rebuild a familiar query, change one requirement, then apply the same skill on a fresh table.
+- Phase 7 proposed. Revisit writing in existing warm-ups with spaced variations.
+- Phase 8 proposed. Observe beginners on real devices, including a return after several days.
 
 See [teaching priorities](concepts/learn/LEARNING_SPEC.md#curriculum-review-and-teaching-priorities) for the follow-up sequence.
 

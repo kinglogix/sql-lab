@@ -57,6 +57,10 @@
       "Orders"
     ],
     "solution": "SELECT ShipCountry, COUNT(*) AS deliveries\nFROM dbo.Orders\nGROUP BY ShipCountry\nHAVING COUNT(*) >= 50;",
+    "probe": {
+      "setup": "UPDATE Orders SET ShipCountry = 'Venezuela' WHERE OrderID IN (10289, 10315, 10318, 10321);",
+      "feedback": "Check that a destination with exactly 50 orders appears in the report."
+    },
     "question": "Which destinations share the highest volume?",
     "choices": [
       "Brazil and France",
@@ -127,6 +131,10 @@
       "Products"
     ],
     "solution": "SELECT p.CategoryID, p.ProductName, p.UnitPrice\nFROM dbo.Products AS p\nWHERE p.CategoryID IN (1, 3, 4, 7) AND p.UnitPrice = (\n    SELECT MIN(other.UnitPrice) FROM dbo.Products AS other\n    WHERE other.CategoryID = p.CategoryID\n);",
+    "probe": {
+      "setup": "UPDATE Products SET UnitPrice = 10 WHERE ProductID = 14;",
+      "feedback": "Check that the report includes every product tied for the lowest price in its category."
+    },
     "question": "Which category needs the largest budget for even its cheapest item?",
     "choices": [
       "Category 4",
@@ -144,6 +152,10 @@
       "Order Details"
     ],
     "solution": "WITH batches AS (\n    SELECT OrderID, SUM(Quantity) AS units\n    FROM dbo.[Order Details]\n    WHERE OrderID BETWEEN 10248 AND 10252\n    GROUP BY OrderID\n)\nSELECT OrderID, units, units - 40 AS extra_units\nFROM batches\nWHERE units > 40;",
+    "probe": {
+      "setup": "UPDATE [Order Details] SET Quantity = 19 WHERE OrderID = 10251 AND ProductID = 65;",
+      "feedback": "Check that an order that fills exactly one cart stays out of the report."
+    },
     "question": "Which order needs at least three carts in total?",
     "choices": [
       "10252",

@@ -17,7 +17,7 @@ from playwright.async_api import async_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = os.environ.get('DATA_START_SHOTS')
-VIEWPORTS = [('phone', 412, 915), ('unfolded', 884, 1104), ('desktop', 1440, 900)]
+VIEWPORTS = [('compact', 360, 740), ('phone', 412, 915), ('unfolded', 884, 1104), ('desktop', 1440, 900)]
 SCENES = {
     'why': 'Why learn SQL?',
     'northwind': 'Meet Northwind',
@@ -75,10 +75,25 @@ async def screenshot(page, device, name):
 async def scene_at(page, scene_id):
     scene = page.locator(f'.data-start[data-scene="{scene_id}"]')
     await expect(scene.get_by_role('heading', name=SCENES[scene_id], exact=True)).to_be_visible()
+    chapter_label = f'Activity {scene_id} of 6' if isinstance(scene_id, int) else 'Introduction'
+    await expect(scene.locator('.kick')).to_have_text(f'Opening chapter · {chapter_label}')
     await expect(scene.locator('.CodeMirror, pre')).to_have_count(0)
     await expect(scene).not_to_contain_text(re.compile(r'\bnull\b', re.I))
     assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
     return scene
+
+
+async def check_reachable(page, selector, scroll_area):
+    await page.wait_for_function('''([selector, scrollArea]) => {
+        const button = document.querySelector(selector);
+        if (!button || button.disabled) return false;
+        const box = button.getBoundingClientRect();
+        const area = document.querySelector(scrollArea).getBoundingClientRect();
+        const nav = document.querySelector('#bnav').getBoundingClientRect();
+        const bottom = Math.min(area.bottom, nav.height ? nav.top : innerHeight);
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return box.height > 0 && box.top >= area.top && box.bottom <= bottom && button.contains(hit);
+    }''', arg=[selector, scroll_area])
 
 
 async def rows(table):
@@ -276,13 +291,7 @@ async def chapter(page, device, url):
     await expect(action(scene, 'continue')).to_be_disabled()
     await action(scene, 'change-shippers').click()
     await expect(action(scene, 'continue')).to_be_enabled()
-    await page.wait_for_function('''() => {
-        const next = document.querySelector('.data-start [data-chapter-action="continue"]');
-        const nav = document.querySelector('#bnav');
-        const box = next.getBoundingClientRect();
-        const bottom = nav.getClientRects().length ? nav.getBoundingClientRect().top : innerHeight;
-        return box.height > 0 && box.top >= 0 && box.bottom <= bottom;
-    }''')
+    await check_reachable(page, '.data-start [data-chapter-action="continue"]', '#pathv')
     await expect(speedys_contact).to_contain_text(UPDATED_PHONE)
     details = scene.locator('details').filter(has_text='ShipVia')
     await expect(details).to_be_visible()
@@ -308,6 +317,7 @@ async def chapter(page, device, url):
     original_contact = scene.get_by_role('table', name='Shippers', exact=True).get_by_role('row').filter(has_text='Speedy Express')
     await expect(original_contact).to_contain_text(CONTACTS[0][1])
     await expect(scene).not_to_contain_text(UPDATED_PHONE)
+    await check_reachable(page, '.data-start [data-chapter-action="continue"]', '#pathv')
     await screenshot(page, device, '05-reset')
     await action(scene, 'continue').click()
 
@@ -327,6 +337,8 @@ async def chapter(page, device, url):
     await action(scene, 'inspect-source').click()
     await action(scene, 'column-phone').click()
     await action(scene, 'fresh-list').click()
+    await check_reachable(page, '.data-start [data-chapter-action="continue"]', '#pathv')
+    await screenshot(page, device, '06-ready')
     await action(scene, 'back').click()
     scene = await scene_at(page, 5)
     await expect(action(scene, 'continue')).to_be_enabled()
@@ -343,6 +355,8 @@ async def chapter(page, device, url):
     await expect(query).to_be_visible()
     await expect(query.locator('.CodeMirror-code')).to_contain_text('CompanyName, Phone')
     await expect(query.locator('.CodeMirror-code')).to_contain_text('dbo.Shippers')
+    await check_reachable(page, '#learnv .lex .runb', '#learnv')
+    await screenshot(page, device, '07-see-it-ready')
     await query.get_by_role('button', name='Run ▶', exact=True).click()
     result = query.locator('.lresults')
     await expect(result.locator('th')).to_have_text(['CompanyName', 'Phone'])
