@@ -158,9 +158,9 @@ function resultBox(res, opts={}){
   return box;
 }
 /* The lesson editor is the Practice editor: same mount (mountSqlEditor in app.html), Northwind suggestions whatever world is active.
-   The key bar shows only for the focused editor (one bar at a time), docked under that editor, never fixed over the lesson. */
+   The key bar shows only for the focused editor (one bar at a time), docked under the code in both lesson and keyboard views. */
 function lessonReveal(wrap){   // keep the focused editor (with its key bar) above the on-screen keyboard and below the header
-  if (!wrap || !wrap.isConnected) return; const vv = window.visualViewport; const bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+  if (!wrap || !wrap.isConnected || wrap.classList.contains('kbsnap')) return; const vv = window.visualViewport; const bottom = vv ? vv.offsetTop + vv.height : innerHeight;
   const sc = wrap.closest('#learnv') || document.scrollingElement; const r = wrap.getBoundingClientRect(); const sr = sc.getBoundingClientRect();
   const top = Math.max(sr.top, 0) + 6; let d = r.bottom - (bottom - 8); if (d <= 0) return;
   d = Math.min(d, r.top - top); if (d > 0) sc.scrollTop += d;
@@ -173,7 +173,19 @@ function mkEditor(host, value, onRun, o={}){
   if (draft) value = draft.sql;
   if (window.CodeMirror) {
     const wrap = () => host.closest('.editor-wrap') || host; let kit = null;
-    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, cm:{lineWrapping: phone()}, onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: () => null,
+    function restoreReader(){
+      document.body.classList.remove('typing', 'edtouch');
+      const foot = $('#learnv > #mnext');
+      if (foot) $('#app').append(foot);
+    }
+    // Match Practice's textarea input so Android sends unfinished words to suggestions.
+    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, cm:{lineWrapping: phone(), inputStyle:'textarea'}, onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: wrap,
+      onLayout: () => {
+        // EditorKit sized the editor for the keyboard. Return to content height.
+        c.getWrapperElement().style.height = '';
+        c.refresh();
+        if (c.hasFocus()) restoreReader(); // Android Back can leave focus in the editor
+      },
       onStrictHint: () => {}});
     const c = m.cm; kit = m.kit;
     if (key) {
@@ -192,10 +204,7 @@ function mkEditor(host, value, onRun, o={}){
         }
         if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); const reveal = () => { if (c.hasFocus()) lessonReveal(wrap()); }; setTimeout(reveal, 80); setTimeout(reveal, 400); } });
       c.on('blur', () => setTimeout(() => {
-        if (document.querySelector('.reader .CodeMirror-focused')) return;
-        document.body.classList.remove('typing', 'edtouch');
-        const foot = $('#learnv > #mnext');
-        if (foot) $('#app').append(foot);
+        if (!document.querySelector('.CodeMirror-focused')) restoreReader();
       }, 150));
       if (window.visualViewport) { const onVV = () => { if (c.hasFocus()) lessonReveal(wrap()); }; visualViewport.addEventListener('resize', onVV); LRN.disposers.push(() => visualViewport.removeEventListener('resize', onVV)); }
       LRN.disposers.push(() => m.dispose());
@@ -423,6 +432,20 @@ function renderTask(b, opts={}){
     { const tn = b.tables || tablesIn(sqlText(b.solution)); if (tn.length) { const tc = el('div',{class:'chips ltables'}, el('span',{class:'lbl',text:'Tables:'})); tn.forEach(t => tc.append(el('button',{class:'chip',text:t,title:'Peek at this table: its columns and a few rows',onclick:() => showTable(t)}))); box.append(tc); } }
     box.append(el('div',{class:'editor-wrap'}, bar, host), fb, out); if (again) box.append(el('div',{class:'tact2'}, again));
     ed = mkEditor(host, b.starter ? sqlText(b.starter) : '', run, {draftKey:opts.keepDraft && b});
+    // A checked answer belongs to the SQL that was checked. Keep earned
+    // credit, but let a learner check their edited version before moving on.
+    if (opts.keepDraft) {
+      const edited = () => {
+        if (!T.attempted || !T.ok) return;
+        T.attempted = T.ok = false;
+        fb.className = 'fb';
+        fb.replaceChildren();
+        out.replaceChildren();
+        renderFoot();
+      };
+      if (ed.cm) ed.cm.on('change',edited);
+      else host.addEventListener('input',edited);
+    }
     if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));
     T.check = () => {
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }

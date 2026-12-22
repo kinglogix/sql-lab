@@ -811,6 +811,8 @@ main{padding-bottom:96px}
   main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   nav.rail,aside.drawer{width:100%;bottom:calc(58px + env(safe-area-inset-bottom,0px));box-shadow:none!important;transition:transform .18s}
   aside.drawer{top:0}
+  /* Reference overlays the current section on phones. */
+  #app.drawer-open aside.drawer.open{display:flex!important}
   .scrim.on{display:none!important}
   .qcard{padding:14px}
   .qactions .btn{padding:9px 12px}
@@ -1093,7 +1095,7 @@ header>.btn,header>.hicon{flex:none}
   .dtabs{padding:4px 8px}
   .dtabs .tab{min-height:44px}
   /* Run / Check pinned above the bottom nav (thumb reach) */
-  body.typing #bnav{display:none}
+  body.kbsnap #bnav,body.typing #bnav{display:none}
   body.typing .runset{bottom:0}
   .runset{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:35;display:flex;gap:10px;padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 94%,transparent);border-top:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   .runset .btn{flex:1;min-height:44px;font-size:15px}
@@ -1556,6 +1558,7 @@ header>.btn,header>.hicon{flex:none}
   body:has(>.app.v-learn){display:flex;flex-direction:column;height:100vh;height:100dvh}
   .app.v-learn{flex:1;min-height:0;height:auto;grid-template-rows:auto minmax(0,1fr) auto}
   .app.v-learn + #bnav{position:relative;flex:none}
+  body.kbsnap .app.v-learn + #bnav,body.kbsnap .app.v-learn .mnext{display:none}
   .reader{gap:12px}
   .crumb{display:none} .mtop{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}
   .stepper li{font-size:0;gap:0} .stepper li.c{font-size:12.5px;gap:6px} .stepper li small{display:none}
@@ -2010,7 +2013,10 @@ pre.scaffold.reflow{line-height:1.6!important}
 @media (max-width:420px){.pdata td,.pdata th{max-width:8.5em}}
 
 /* lesson editors: key bar docked under the focused editor, Format in the strip */
-.lcm+.keybar,.lcm~.keybar{margin:0}
+.lcm>.keybar{margin:0}
+.editor-wrap.kbsnap .lcm{display:flex;flex-direction:column;flex:1;min-height:0}
+.editor-wrap.kbsnap .lcm .CodeMirror{flex:1;min-height:0;height:0!important}
+.editor-wrap.kbsnap :is(.edbar,.keybar){flex:none}
 .edbar .fmtbtn{padding:5px 12px;font-size:13px}
 
 /* Optional teaching within Try it. Keep worked examples compact until requested. */
@@ -8327,13 +8333,21 @@ function openSettings(){
 const narrow = () => matchMedia('(max-width:1180px)').matches, phone = () => matchMedia('(max-width:760px)').matches;
 function setToggles(){ const open = $('#app').classList.contains('drawer-open'); [['notesBtn','notes'],['tablesBtn','tables']].forEach(([id,k]) => { const on = open && dtab===k; $('#'+id).classList.toggle('on', on); $('#'+id).setAttribute('aria-pressed', on); });
   const t = !$('#tutor').hidden; $('#tutorBtn').classList.toggle('on', t); $('#tutorBtn').setAttribute('aria-pressed', t); $('#app').classList.toggle('tutor-open', t); }
-function closeDrawer(){ $('#app').classList.remove('drawer-open'); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('on'); setToggles(); }
+function currentSection(){ return view === 'home' ? 'home' : view === 'path' || view === 'learn' ? 'path' : 'practice'; }
+function closeDrawer(){ if (phone()) setBnav(currentSection()); $('#app').classList.remove('drawer-open'); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('on'); setToggles(); }
 function toggleDrawer(tab){ if ($('#app').classList.contains('drawer-open') && dtab===tab) closeDrawer(); else openDrawer(tab); }
 function openTutor(){ if (phone()) { closeDrawer(); $('#rail').classList.remove('open'); setBnav('tutor'); } $('#tutor').hidden = false; setToggles(); renderTutor(); setTimeout(() => { if (!phone()) $('#ask').focus(); }, 30); }
 function closeTutor(){ $('#tutor').hidden = true; setToggles(); }
 function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (tab==='reference') tab = dtab; if (phone()) closeTutor(); if (tab) setDrawerTab(tab); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav('reference'); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on'); }
-function closeOverlays(){ if (narrow()) closeDrawer(); if (phone()) closeTutor(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view==='home' ? 'home' : view==='path' || view==='learn' ? 'path' : 'practice'); }
-function setBnav(k){ document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.b===k)); }
+function closeOverlays(){ if (narrow()) closeDrawer(); if (phone()) closeTutor(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(currentSection()); }
+function setBnav(k){
+  document.querySelectorAll('#bnav button').forEach(b => {
+    const active = b.dataset.b === k;
+    b.classList.toggle('on', active);
+    if (active) b.setAttribute('aria-current','page');
+    else b.removeAttribute('aria-current');
+  });
+}
 /* Overlay focus (keyboard + screen reader): when a dialog, sheet or panel opens, remember what had focus and move focus in;
    when it closes (Escape, the close button, a scrim tap) give focus back. Tab stays inside the modal. Focus is only moved back
    when it is still inside the overlay (or nowhere), so it never steals focus from something the person picked next. */
@@ -8633,7 +8647,7 @@ function setupEditor(){
     // The textarea input keeps the suggestion bar current during composition.
     const m = mountSqlEditor(null, {textarea: ta, cm:{inputStyle:'textarea'}, extraKeys:{'Shift-Ctrl-Enter': () => checkSQL(), 'Shift-Cmd-Enter': () => checkSQL()},
       onRun: () => runSQL(), onStrictHint: () => setStatus('info', 'Suggestions are off: Strict mode (Settings, Editor).'), onFormat: () => formatSQL(), onRunPart: text => runSQL({part: text}),
-      inline: () => true, card: () => document.querySelector('.editor-wrap'), onLayout: () => fitEditor()});
+      inline: () => true, card: () => document.querySelector('.editor-wrap'), onLayout: () => { document.body.classList.remove('typing', 'edtouch'); fitEditor(); }});
     cm = m.cm; edkit = m.kit;
     cm.on('cursorActivity', () => { const rb = $('#runBtn'); if (rb) { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; if (rb.textContent !== t) rb.textContent = t; } });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
@@ -9738,10 +9752,14 @@ function wire(){
     if (!ev.ctrlKey && !ev.metaKey && !ev.shiftKey && choosePracticeWorld()) ev.preventDefault();
   });
   document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => { const k = b.dataset.b;
+    if (k==='reference') {
+      if ($('#drawer').classList.contains('open')) closeDrawer();
+      else openDrawer('reference');
+      return;
+    }
     if (k==='home') { closeTutor(); go('home'); return; }
     if (k==='path') { closeTutor(); closeDrawer(); go('path'); return; }
-    if (k==='practice' && view!=='practice') { if (choosePracticeWorld()) return; closeTutor(); closeDrawer(); (LRN.ctx ? Promise.resolve() : syncWorld()).then(() => go('practice')); return; }
-    if (k!=='tutor' && (view==='home' || view==='path')) go('practice');
+    if (k==='practice' && view!=='practice') { closeDrawer(); if (choosePracticeWorld()) return; closeTutor(); (LRN.ctx ? Promise.resolve() : syncWorld()).then(() => go('practice')); return; }
     if (k==='practice') closeOverlays(); else if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
   $('#themeBtn').onclick = () => { setTheme(themeNext()); snd(SQLTheme.isNight() ? 'toggle_off' : 'toggle_on'); }; syncThemeBtn();
   setInterval(() => { const was = document.documentElement.className; SQLTheme.apply(); if (document.documentElement.className !== was) { syncThemeBtn(); skyThemeChanged(); } }, 60000);
@@ -9969,9 +9987,9 @@ function resultBox(res, opts={}){
   return box;
 }
 /* The lesson editor is the Practice editor: same mount (mountSqlEditor in app.html), Northwind suggestions whatever world is active.
-   The key bar shows only for the focused editor (one bar at a time), docked under that editor, never fixed over the lesson. */
+   The key bar shows only for the focused editor (one bar at a time), docked under the code in both lesson and keyboard views. */
 function lessonReveal(wrap){   // keep the focused editor (with its key bar) above the on-screen keyboard and below the header
-  if (!wrap || !wrap.isConnected) return; const vv = window.visualViewport; const bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+  if (!wrap || !wrap.isConnected || wrap.classList.contains('kbsnap')) return; const vv = window.visualViewport; const bottom = vv ? vv.offsetTop + vv.height : innerHeight;
   const sc = wrap.closest('#learnv') || document.scrollingElement; const r = wrap.getBoundingClientRect(); const sr = sc.getBoundingClientRect();
   const top = Math.max(sr.top, 0) + 6; let d = r.bottom - (bottom - 8); if (d <= 0) return;
   d = Math.min(d, r.top - top); if (d > 0) sc.scrollTop += d;
@@ -9984,7 +10002,19 @@ function mkEditor(host, value, onRun, o={}){
   if (draft) value = draft.sql;
   if (window.CodeMirror) {
     const wrap = () => host.closest('.editor-wrap') || host; let kit = null;
-    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, cm:{lineWrapping: phone()}, onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: () => null,
+    function restoreReader(){
+      document.body.classList.remove('typing', 'edtouch');
+      const foot = $('#learnv > #mnext');
+      if (foot) $('#app').append(foot);
+    }
+    // Match Practice's textarea input so Android sends unfinished words to suggestions.
+    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, cm:{lineWrapping: phone(), inputStyle:'textarea'}, onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: wrap,
+      onLayout: () => {
+        // EditorKit sized the editor for the keyboard. Return to content height.
+        c.getWrapperElement().style.height = '';
+        c.refresh();
+        if (c.hasFocus()) restoreReader(); // Android Back can leave focus in the editor
+      },
       onStrictHint: () => {}});
     const c = m.cm; kit = m.kit;
     if (key) {
@@ -10003,10 +10033,7 @@ function mkEditor(host, value, onRun, o={}){
         }
         if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); const reveal = () => { if (c.hasFocus()) lessonReveal(wrap()); }; setTimeout(reveal, 80); setTimeout(reveal, 400); } });
       c.on('blur', () => setTimeout(() => {
-        if (document.querySelector('.reader .CodeMirror-focused')) return;
-        document.body.classList.remove('typing', 'edtouch');
-        const foot = $('#learnv > #mnext');
-        if (foot) $('#app').append(foot);
+        if (!document.querySelector('.CodeMirror-focused')) restoreReader();
       }, 150));
       if (window.visualViewport) { const onVV = () => { if (c.hasFocus()) lessonReveal(wrap()); }; visualViewport.addEventListener('resize', onVV); LRN.disposers.push(() => visualViewport.removeEventListener('resize', onVV)); }
       LRN.disposers.push(() => m.dispose());
@@ -10234,6 +10261,20 @@ function renderTask(b, opts={}){
     { const tn = b.tables || tablesIn(sqlText(b.solution)); if (tn.length) { const tc = el('div',{class:'chips ltables'}, el('span',{class:'lbl',text:'Tables:'})); tn.forEach(t => tc.append(el('button',{class:'chip',text:t,title:'Peek at this table: its columns and a few rows',onclick:() => showTable(t)}))); box.append(tc); } }
     box.append(el('div',{class:'editor-wrap'}, bar, host), fb, out); if (again) box.append(el('div',{class:'tact2'}, again));
     ed = mkEditor(host, b.starter ? sqlText(b.starter) : '', run, {draftKey:opts.keepDraft && b});
+    // A checked answer belongs to the SQL that was checked. Keep earned
+    // credit, but let a learner check their edited version before moving on.
+    if (opts.keepDraft) {
+      const edited = () => {
+        if (!T.attempted || !T.ok) return;
+        T.attempted = T.ok = false;
+        fb.className = 'fb';
+        fb.replaceChildren();
+        out.replaceChildren();
+        renderFoot();
+      };
+      if (ed.cm) ed.cm.on('change',edited);
+      else host.addEventListener('input',edited);
+    }
     if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));
     T.check = () => {
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }

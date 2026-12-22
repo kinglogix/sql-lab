@@ -175,6 +175,7 @@
   body:has(>.app.v-learn){display:flex;flex-direction:column;height:100vh;height:100dvh}
   .app.v-learn{flex:1;min-height:0;height:auto;grid-template-rows:auto minmax(0,1fr) auto}
   .app.v-learn + #bnav{position:relative;flex:none}
+  body.kbsnap .app.v-learn + #bnav,body.kbsnap .app.v-learn .mnext{display:none}
   .reader{gap:12px}
   .crumb{display:none} .mtop{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}
   .stepper li{font-size:0;gap:0} .stepper li.c{font-size:12.5px;gap:6px} .stepper li small{display:none}
@@ -629,7 +630,10 @@ pre.scaffold.reflow{line-height:1.6!important}
 @media (max-width:420px){.pdata td,.pdata th{max-width:8.5em}}
 
 /* lesson editors: key bar docked under the focused editor, Format in the strip */
-.lcm+.keybar,.lcm~.keybar{margin:0}
+.lcm>.keybar{margin:0}
+.editor-wrap.kbsnap .lcm{display:flex;flex-direction:column;flex:1;min-height:0}
+.editor-wrap.kbsnap .lcm .CodeMirror{flex:1;min-height:0;height:0!important}
+.editor-wrap.kbsnap :is(.edbar,.keybar){flex:none}
 .edbar .fmtbtn{padding:5px 12px;font-size:13px}
 
 /* Optional teaching within Try it. Keep worked examples compact until requested. */

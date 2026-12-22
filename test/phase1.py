@@ -175,7 +175,7 @@ async def main():
         await pg.click('#bnav button[data-b=home]'); await pg.wait_for_function("location.hash==='#home'")
         check('paused at 1 of 3' in await pg.text_content('#upWarm'), 'phone: home offers to resume warm-up')
         await pg.click('#bnav button[data-b=reference]'); await pg.wait_for_timeout(250)
-        check(await pg.evaluate("location.hash") == '#practice' and await pg.is_visible('#drawer'), 'phone: Reference tab from home opens notes/tables')
+        check(await pg.evaluate("location.hash") == '#home' and await pg.is_visible('#drawer'), 'phone: Reference opens over Home without starting Practice')
         await pg.click('#bnav button[data-b=practice]'); await pg.wait_for_timeout(250)
         check('Warm-up 2 of 3' in await pg.text_content('#wustrip'), 'phone: warm-up still active in practice')
         await pg.click('#wustrip .btn >> text=Exit'); await pg.wait_for_selector('#modal:not([hidden])')
