@@ -475,7 +475,7 @@
               "answer": "LEFT",
               "placeholder": "join type",
               "size": "word",
-              "hint": "Which join keeps every row from the left table?"
+              "hint": "The join is named after the side whose rows must all stay."
             }
           ],
           "solution": [

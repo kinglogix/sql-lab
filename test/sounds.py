@@ -147,7 +147,7 @@ async def main():
         else: check(False, 'a suggestion chip appeared')
         await pg.locator('#keybar .kk.fmt').tap(); await pg.wait_for_timeout(150); c = await calls(pg); check(c == ['swipe'], f'Format key plays swipe ({c})')
         if await pg.locator('#keybar .kk.run').is_visible(): await pg.locator('#keybar .kk.run').tap(); await pg.wait_for_timeout(250); c = await calls(pg); check(c == ['button'], f'Run key plays button ({c})')
-        else: await pg.tap('#runBtn'); await pg.wait_for_timeout(250); c = await calls(pg); check(c == ['button'], f'phone Run button plays button ({c})')
+        else: await pg.locator('#runBtn:visible, #main .tyrun:visible').first.tap(); await pg.wait_for_timeout(250); c = await calls(pg); check(c == ['button'], f'phone Run button plays button ({c})')
         check(not pg.errs, 'no console errors (phone) ' + str(pg.errs[:3]))
         # ---------- real audio path: a context is created on gesture and a buffer decodes ----------
         pg = await page(b)

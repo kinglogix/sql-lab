@@ -475,7 +475,7 @@
               "answer": "NULLIF(UnitsInStock, 0)",
               "placeholder": "divisor",
               "size": "phrase",
-              "hint": "NULLIF, with the column and the 0."
+              "hint": "The function that turns one chosen value into NULL. Give it the column and the value to blank out."
             }
           ],
           "solution": [

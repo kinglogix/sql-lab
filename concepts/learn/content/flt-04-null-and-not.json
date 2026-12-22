@@ -427,7 +427,7 @@
               "answer": "Region IS NOT NULL",
               "placeholder": "test",
               "size": "phrase",
-              "hint": "The column, IS, NOT, then NULL."
+              "hint": "Start with the column, then the NULL test turned around."
             }
           ],
           "solution": [

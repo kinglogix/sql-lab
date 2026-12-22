@@ -459,7 +459,7 @@
               "answer": "YEAR",
               "placeholder": "function",
               "size": "word",
-              "hint": "It pulls the year out of a date."
+              "hint": "A date function named after the part of the date you want."
             }
           ],
           "solution": [

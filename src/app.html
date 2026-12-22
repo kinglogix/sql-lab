@@ -455,6 +455,24 @@ body.edtouch main{padding-bottom:45vh}
 .editor-wrap.kbsnap .keybar{margin-top:auto}
 body.kbsnap{overflow:hidden}
 body.kbsnap .runset{display:none!important}
+/* typing bar: the question in one line and Check, only while typing (see typingBar) */
+.tybar{display:none;position:relative;flex:none;align-items:center;gap:8px;padding:5px 8px;background:var(--card);border-bottom:1.5px solid var(--line)}
+.tysum{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;min-height:40px;padding:0 4px;background:none;border:0;text-align:left;font:14px/1.3 var(--sans);color:var(--fg);cursor:pointer;align-items:center}
+.tysum b{flex:none;font-weight:600;color:var(--sky);font-size:12.5px}
+.tyline{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tysum::after{content:"▾";flex:none;margin-left:auto;color:var(--muted)} .tysum[aria-expanded="true"]::after{content:"▴"}
+.tybar .btn{flex:none;min-height:40px;padding:0 14px}
+.tyfull{position:absolute;left:0;right:0;top:100%;z-index:8;max-height:28vh;overflow:auto;padding:10px 14px;background:var(--card);border-bottom:1.5px solid var(--ink);box-shadow:0 8px 14px -8px var(--shadow);font:14.5px/1.45 var(--sans);color:var(--fg)}
+.editor-wrap.kbsnap>.tybar{display:flex}
+.editor-wrap.kbsnap>.tybar .tyrun{display:none}
+@media (max-width:760px){
+  body.edtouch.typing .editor-wrap.tyon>.tybar{display:flex}
+  body.edtouch.typing .editor-wrap.tyon{overflow:clip}
+  body.edtouch.typing .editor-wrap.tyon:not(.kbsnap)>.tybar{position:sticky;top:0;z-index:9}
+  body.edtouch.typing .runset{display:none}
+}
+.helpnote{display:block;margin-top:4px;font-size:13.5px;color:var(--muted)}
+.exbtn .st.done.helped,:root.lofi .exbtn .st.done.helped{background:transparent}
 .keybar .kk.run{display:none;margin-right:max(10px,env(safe-area-inset-right,0px));font-family:var(--sans);font-weight:600;color:var(--onprimary);background:var(--sky);border-color:transparent}
 .editor-wrap.kbsnap .keybar .kk.run{display:inline-block}
 /* Keep the browser focus ring off the editor input */
@@ -1316,6 +1334,16 @@ function dueList(){
     .map(([id]) => id);
 }
 function nextDueDay(){ const t = today(); const f = Object.entries(review).filter(([id, r]) => r.nextDue > t && wuItem(id)).map(([, r]) => r.nextDue).sort(); return f[0] || null; }
+/* Solved, or solved with help (nwlab.help: key -> {helpAt, solvedAt, with}). Practice keys are question ids (per world);
+   lesson tasks are 'lessonId:blockId'. "With help" only marks the item and brings it back sooner: it never blocks anything. */
+const helpStore = k => k.includes(':') ? 'help' : dsKey('help');
+const helpRec = k => store.get(helpStore(k), {})[k] || null;
+function helpPut(k, f){ const a = store.get(helpStore(k), {}); const r = a[k] || {}; f(r); a[k] = r; store.set(helpStore(k), a); }
+const withHelp = k => { const r = helpRec(k); return !!(r && r.with && r.solvedAt); };
+function noteHelp(k){ helpPut(k, r => { if (!r.solvedAt) { r.with = true; r.helpAt = today(); } }); }
+function reviewSoon(k){ const t = today(), soon = addDays(t, 1); const r = review[k] || {solvedAt:t, reviews:0, nextDue:soon, lesson:k.includes(':')}; if (r.nextDue > soon || r.nextDue <= t) r.nextDue = soon; review[k] = r; dset('review', review); return r; }
+function solvedMark(k){ helpPut(k, r => { if (!r.solvedAt) r.solvedAt = today(); }); if (withHelp(k) && review[k] && review[k].nextDue > addDays(today(), 1)) reviewSoon(k); }
+const stClass = id => (progress[id] || '') + (progress[id] === 'done' && withHelp(id) ? ' helped' : '');
 let wu = null;   // active warm-up: {ids, i, res:[]}  res: 'pass'|'skip'|undefined. A quick session ("I have 5 minutes") is a warm-up with wu.qs = {kinds:[], t0}
 const wuKind = () => wu && wu.qs ? wu.qs.kinds[wu.i] : 'review';   // 'review' (due, from memory) | 'recall' (solved before, from memory, schedule untouched) | 'new' (normal question)
 const wuBlank = () => !!wu && wuKind() !== 'new';                   // from-memory drafts stay separate from regular practice
@@ -1351,7 +1379,9 @@ function wuPass(){
   if (!wu) return null;
   const id = wu.ids[wu.i]; if (wu.res[wu.i] === 'pass') return review[id];
   wu.res[wu.i] = 'pass';
-  const r = wuKind() === 'review' && (!wu.qs || !review[id] || review[id].nextDue <= today()) ? recordReview(id) : review[id];
+  const helped = !!wu.peek[wu.i];   // peeked or shown the answer: it comes back tomorrow instead of moving further out
+  const r = wuKind() === 'review' && (!wu.qs || !review[id] || review[id].nextDue <= today()) ? (helped ? reviewSoon(id) : recordReview(id)) : review[id];
+  if (wuKind() !== 'new') helpPut(id, x => { x.solvedAt = x.solvedAt || today(); x.with = helped; });
   if (wu.qs) placeSave(true);
   renderWuStrip(); return r;
 }
@@ -1523,7 +1553,7 @@ function renderRail(){
       const list = el('div',{class:'exlist'});
       for (const e of exs) {
         list.append(el('button',{class:'exbtn'+(e.id===curId?' cur':''), onclick:()=>{ if (wu || e.id !== curId) openEx(e.id); closeOverlays(); }},
-          el('span',{class:'st '+(progress[e.id]||'')}), el('span',{class:'eid',text:e.id}), el('span',{class:'t',text:e.short || e.prompt})));
+          el('span',{class:'st '+stClass(e.id),title: withHelp(e.id) ? 'Solved with a little help' : null}), el('span',{class:'eid',text:e.id}), el('span',{class:'t',text:e.short || e.prompt})));
         list.lastChild.title = e.prompt;
       }
       wrap.append(list); box.append(wrap);
@@ -1536,6 +1566,7 @@ function renderRail(){
 }
 
 /* ---------- exercise view ---------- */
+let setTypingQuestion = null;
 function starter(e){ const t = tablesIn(e.queries.map(q=>q.tsql).join('\n')); return `-- ${e.id}: tables you need: ${t.join(', ')}\n\n`; }
 // Practice reuses a single scrollport, even when a new question is prepared offscreen.
 // Only a task change owns the next reset. Returning from a panel or another tab does not.
@@ -1585,6 +1616,7 @@ function openEx(id, opts={}){
   const l = lessonOf(e);
   $('#qid').textContent = e.id; $('#qlesson').textContent = l ? l.title : '';
   $('#qprompt').textContent = e.prompt;
+  if (setTypingQuestion) setTypingQuestion(e.id, e.prompt);
   const rb = $('#qreturns'); rb.textContent = ''; const ex0 = expected(e).find(x => x.columns && x.columns.length);
   if (ex0) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(el('span',{class:'rcol',text:c}))); rb.append(el('span',{class:'note',text: practiceRule(e.id) ? '(follow the requirements above)' : e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
   else if (isConcept(e)) { rb.append(el('span',{class:'note',text:'Concept question: work it out, then use Mark complete.'})); }
@@ -1641,11 +1673,11 @@ function gridEl(res, max=300, opts={}){
 /* Solution tab: locked until the learner has pressed Check on this question (or solved it, or chose to peek). */
 function solUnlocked(e){
   if (!e || isConcept(e)) return true;
-  if (wuBlank()) return !!(wu.checked[wu.i] || wu.peek[wu.i]);
-  return !!(checked[e.id] || peeks[e.id] || progress[e.id]==='done');
+  if (wuBlank()) return !!(wu.peek[wu.i] || wu.res[wu.i]==='pass');
+  return !!(peeks[e.id] || progress[e.id]==='done');
 }
-function syncSolLock(){ const t = $('#solTab'), lk = !solUnlocked(exById(curId)); t.classList.toggle('locked', lk); t.setAttribute('aria-label', lk ? 'Solution (locked until you press Check)' : 'Solution'); t.title = lk ? 'Unlocks after your first Check' : ''; }
-function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (wu) wu.peek[wu.i] = true; if (wu && wu.qs) placeSave(true); syncSolLock(); setPane('solution'); }
+function syncSolLock(){ const t = $('#solTab'), lk = !solUnlocked(exById(curId)); t.classList.toggle('locked', lk); t.setAttribute('aria-label', lk ? 'Solution (asks first)' : 'Solution'); t.title = lk ? 'Asks first: a peek counts as solved with help' : ''; }
+function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (progress[e.id] !== 'done') noteHelp(e.id); if (wu) wu.peek[wu.i] = true; if (wu && wu.qs) placeSave(true); syncSolLock(); setPane('solution'); }
 const plural = (n, w) => `${n.toLocaleString()} ${w}${n===1?'':'s'}`;
 function expMeta(e){ if (!e || isConcept(e)) return null; const ok = expected(e).filter(r => !r.error); const x = ok.find(r => r.columns.length); return x ? {rows:x.rows.length, cols:x.columns.length} : ok.length ? {rows:0, cols:0} : null; }
 // "What's different" after a failed Check: counts and a few missing / extra rows (the expected rows are already
@@ -1681,8 +1713,8 @@ function setPane(p){
       $('#rmeta').append(el('span',{class:'rexp'+(ok?' match':''),id:'rexp',title:'Size of the expected result',text:`Expected: ${plural(x.rows,'row')}` + (x.cols ? ` · ${plural(x.cols,'col')}` : '')})); }
   } else if (p==='solution' && !solUnlocked(e)) {
     const lm = el('div',{class:'lockmsg',id:'lockmsg'}); lm.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-    lm.append(el('div',{class:'tx'}, el('b',{text:'Try a Check first — or peek anyway'}), el('span',{text:'Writing it yourself is what makes it stick. The solution unlocks after your first Check.'})),
-      el('button',{class:'btn',id:'peekBtn',text:'Peek anyway',onclick:peekAnyway}));
+    lm.append(el('div',{class:'tx'}, el('b',{text:'Peek at the solution?'}), el('span',{text:'It’s fine to; it’ll count as solved with help.'})),
+      el('button',{class:'btn',id:'peekBtn',text:'Show the answer',onclick:peekAnyway}), el('button',{class:'btn ghost',id:'peekNo',text:'Not yet',onclick:() => setPane('yours')}));
     box.append(lm);
   } else if (p==='expected') {
     const ex = expected(e);
@@ -1690,7 +1722,7 @@ function setPane(p){
   } else {
     e.queries.forEach(q => { if (q.label) box.append(el('div',{class:'gridmeta',text:q.label})); box.append(el('pre',{class:'code',text:q.tsql})); });
     const btns = el('div',{class:'qactions'});
-    btns.append(el('button',{class:'btn',text:'Copy solution into editor',onclick:()=>{ setSQL(e.queries[0].tsql); saveDraft(); showPracticeFeedback($('.editor-wrap')); }}));
+    btns.append(el('button',{class:'btn',text:'Copy solution into editor',onclick:()=>{ if (progress[e.id] !== 'done') noteHelp(e.id); setSQL(e.queries[0].tsql); saveDraft(); showPracticeFeedback($('.editor-wrap')); }}));
     if (sample) btns.append(el('button',{class:'btn pink',text:'Ask Claude to explain it',onclick:()=>quickAsk('Explain the solution to this question step by step, in the order SQL runs it.')}));
     box.append(btns);
     if (e.note) { const n = el('div',{class:'reveal note'}); n.innerHTML = md(e.note); box.append(n); }
@@ -1782,8 +1814,17 @@ function checkSQL(){
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     celebrateSoon(); skyReact('pass'); }
   else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + (best?.requirement ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
-  dset('progress', progress); renderRail(); updateDoneBtn(e); syncSolLock();
+  dset('progress', progress); helpAfterCheck(e, !!(best && best.pass)); renderRail(); updateDoneBtn(e); syncSolLock();
   if (wu && wu.qs) placeSave(true);
+}
+
+// Help after a Check, beside the verdict: the first miss has What's different to look at; from the second, the question's hint.
+function helpAfterCheck(e, pass){
+  const note = text => $('#status').append(el('span',{class:'helpnote',text}));
+  if (!pass) { if (checked[e.id] >= 2 && e.hint) note('Hint: ' + e.hint); return; }
+  if (wuBlank()) return;
+  solvedMark(e.id);
+  if (withHelp(e.id)) note('Solved with a little help. It comes round again soon.');
 }
 
 /* ---------- drawer ---------- */
@@ -2089,7 +2130,7 @@ function openSettings(){
     const cf = el('div',{class:'dzconfirm',id:'dzConfirm'}, el('span',{text:`Make a backup first? Then erase ${dsShort()} progress — this can't be undone.`}));
     const row = el('div',{class:'qactions'});
     row.append(el('button',{class:'btn',id:'dzBackup',text:'Create backup first',onclick:()=>{ makeBackup(); msg.textContent = 'Backup created. Copy it and keep it safe before you erase.'; bk.scrollIntoView({block:'start', behavior:'smooth'}); }}),
-      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); progress = {}; drafts = {}; review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks'].forEach(k => dset(k, {})); m.hidden = true; openEx(curId); renderHome(); }}),
+      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); progress = {}; drafts = {}; review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks','help'].forEach(k => dset(k, {})); m.hidden = true; openEx(curId); renderHome(); }}),
       el('button',{class:'btn ghost',text:'Cancel',onclick:()=>{ cf.remove(); rpBtn.hidden = false; }}));
     cf.append(row); rp.append(cf);
   }});
@@ -2198,10 +2239,18 @@ function setSQL(v){ if (cm) { cm.setValue(v); cm.setCursor(cm.lineCount(), 0); c
 // The editor grows with its content: at least ~8 lines, at most 60% of the screen height, then it scrolls.
 // Touch screens: bring the room strip (with the key bar under it) near the top, so strip, keys and code sit above the keyboard.
 function editorToTop(){
-  const r = $('#roomStrip').getBoundingClientRect(); const hd = document.querySelector('.topbar, header'); const top = hd && getComputedStyle(hd).position.match(/sticky|fixed/) ? hd.getBoundingClientRect().bottom : 0;
+  const bar = $('#main .tybar'), from = bar && bar.offsetHeight ? bar : $('#roomStrip'); const r = from.getBoundingClientRect(); const hd = document.querySelector('.topbar, header'); const top = hd && getComputedStyle(hd).position.match(/sticky|fixed/) ? hd.getBoundingClientRect().bottom : 0;
   if (!(r.top < top || r.top > innerHeight * .2)) return;
   let sc = $('#roomStrip').parentElement; while (sc && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight)) sc = sc.parentElement;
-  (sc || document.scrollingElement).scrollTop += r.top - top - 8;
+  (sc || document.scrollingElement).scrollTop += r.top - top - (from === bar ? 2 : 8);
+}
+function clearRunBar(){
+  const keys = document.querySelector('#main .editor-wrap .keybar:not([hidden])'); const main = $('#main');
+  if (!keys || !keys.offsetHeight || document.body.classList.contains('typing')) return;
+  // Measured as if at the top of the page, so scrolling never changes the editor's height.
+  const over = keys.getBoundingClientRect().bottom + main.scrollTop - $('#runset').getBoundingClientRect().top;
+  const h = cm.getWrapperElement().offsetHeight, floor = Math.round(3 * cm.defaultTextHeight() + 26);
+  if (over > 0 && h - over >= floor) cm.setSize(null, h - Math.ceil(over));
 }
 // On a short phone screen the fixed actions can cover the first blank line of the starter.
 function revealStarterLine(){
@@ -2211,6 +2260,7 @@ function revealStarterLine(){
   if (!e || isConcept(e) || getSQL() !== starter(e)) return;
   const line = cm.charCoords({line:cm.lastLine(), ch:0}, 'window');
   const actionsTop = $('#runset').getBoundingClientRect().top;
+  clearRunBar();
   // On very short screens keep the task visible first and allow normal scrolling.
   const clearance = $('#qprompt').getBoundingClientRect().top - main.getBoundingClientRect().top;
   const shift = Math.min(line.bottom - actionsTop + 4, clearance);
@@ -2220,8 +2270,13 @@ function fitEditor(){
   if (!cm || !cm.getWrapperElement().offsetParent || document.body.classList.contains('kbsnap')) return; const lh = cm.defaultTextHeight(), pad = 26;
   const min = Math.round(8 * lh + pad), max = Math.max(min, Math.round(innerHeight * .6));
   let h = Math.min(max, Math.max(min, Math.ceil(cm.getDoc().height + pad + 2)));
-  if (document.body.classList.contains('typing') && matchMedia('(pointer:coarse)').matches) h = Math.min(h, Math.max(Math.round(4.5 * lh + pad), Math.round(innerHeight * .2))); // leave room for the key bar + keyboard
+  if (document.body.classList.contains('typing') && matchMedia('(pointer:coarse)').matches) h = Math.min(h, Math.max(Math.round(4.5 * lh + pad), Math.round(innerHeight * .2) - 30)); // leave room for the key bar + keyboard
+  if (document.body.classList.contains('typing') && document.body.classList.contains('edtouch')) {
+    const wrap = cm.getWrapperElement().closest('.editor-wrap'), room = $('#main').clientHeight - (wrap.offsetHeight - cm.getWrapperElement().offsetHeight) - 6;
+    h = Math.min(h, Math.max(Math.round(3 * lh + pad), room));
+  }
   if (cm.getWrapperElement().offsetHeight !== h) cm.setSize(null, h);
+  if (view === 'practice' && !wu && phone() && !cm.hasFocus()) clearRunBar();
 }
 const KEYWORDS = ['SELECT','FROM','WHERE','GROUP BY','ORDER BY','HAVING','JOIN','LEFT JOIN','INNER JOIN','FULL OUTER JOIN','CROSS JOIN','ON','AND','OR','NOT','IN','EXISTS','BETWEEN','LIKE','IS NULL','IS NOT NULL','AS','DISTINCT','TOP','WITH','CASE','WHEN','THEN','ELSE','END','UNION','UNION ALL','DESC','ASC','OVER','PARTITION BY','COUNT','SUM','AVG','MIN','MAX','ROUND','NULLIF','ISNULL','COALESCE','CAST','YEAR','MONTH','DAY','DATEDIFF','DATEADD','EOMONTH','ROW_NUMBER','RANK','DENSE_RANK','LAG','LEAD'];
 const qn = t => t.includes(' ') ? `[${t}]` : t;
@@ -2402,6 +2457,24 @@ window.__sqlHint = ed => sqlHint(ed); // test hook
    o: {value | textarea, cm:{extra CodeMirror options}, extraKeys, schema:'northwind' (dataset id the suggestions read; default = active world),
    onRun(partText?), onRunPart, onFormat, card(), onLayout, inline(), readOnly}. Returns {cm, kit}. */
 function withSchema(id, fn){ if (!id || id === dsId) return fn(); const info = dsInfo[id]; if (!info || !info.data) return fn(); const keep = DATA; DATA = info.data; try { return fn(); } finally { DATA = keep; } }
+/* The typing bar: one line of the question (tap to read it all) with Check, shown above the editor only while typing
+   (CSS). Its buttons keep the editor focused, so the keyboard stays up until Check needs the room for the verdict. */
+function typingBar(wrap, o){
+  const full = el('div',{class:'tyfull',hidden:true});
+  const label = el('b',{}), line = el('span',{class:'tyline'});
+  const more = el('button',{class:'tysum',type:'button','aria-expanded':'false',onclick:() => { full.hidden = !full.hidden; more.setAttribute('aria-expanded', String(!full.hidden)); }}, label, line);
+  const act = (cls, text, fn) => el('button',{class:'btn ' + cls,type:'button',text,onclick:fn});
+  const run = o.run ? act('tyrun', 'Run', o.run) : null;
+  const check = o.check ? act('primary tycheck', 'Check', () => {
+    const input = o.cm().getInputField(), up = document.activeElement === input;
+    if (up) input.blur();
+    setTimeout(o.check, up ? 220 : 0);   // after the editor leaves its keyboard layout, so the verdict can scroll into view
+  }) : null;
+  const bar = el('div',{class:'tybar'}, more, ...[run, check, full].filter(Boolean));
+  bar.addEventListener('pointerdown', ev => ev.preventDefault()); bar.addEventListener('mousedown', ev => ev.preventDefault());
+  wrap.prepend(bar);
+  return (name, text) => { label.textContent = name; const plain = text.replace(/[*`]/g, ''); line.textContent = plain; full.textContent = plain; full.hidden = true; more.setAttribute('aria-expanded', 'false'); };
+}
 function mountSqlEditor(host, o){
   o = o || {}; let kit = null;
   const run = () => o.onRun && o.onRun();
@@ -2442,7 +2515,10 @@ function setupEditor(){
       onRun: () => runSQL(), onStrictHint: () => setStatus('info', 'Suggestions are off: Strict mode (Settings, Editor).'), onFormat: () => formatSQL(), onRunPart: text => runSQL({part: text}),
       inline: () => true, card: () => document.querySelector('.editor-wrap'), onLayout: () => { document.body.classList.remove('typing', 'edtouch'); fitEditor(); }});
     cm = m.cm; edkit = m.kit;
-    cm.on('cursorActivity', () => { const rb = $('#runBtn'); if (rb) { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; if (rb.textContent !== t) rb.textContent = t; } });
+    const pwrap = document.querySelector('#main .editor-wrap'); pwrap.classList.add('tyon');
+    setTypingQuestion = typingBar(pwrap, {cm:() => cm, run:() => runSQL(), check:() => checkSQL()});
+    { const e = exById(curId); if (e) setTypingQuestion(e.id, e.prompt); }
+    cm.on('cursorActivity', () => { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; for (const rb of document.querySelectorAll('#runBtn, #main .tyrun')) if (rb.textContent !== t) rb.textContent = t; });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
     cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) { document.body.classList.add('typing'); fitEditor(); } if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(() => { if (view === 'practice' && cm.hasFocus()) editorToTop(); }, 60); } });
     cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) { document.body.classList.remove('typing', 'edtouch'); fitEditor(); } }, 150));
@@ -2616,7 +2692,7 @@ function quickBoot(p){
 function placeNow(){
   // The opening chapter saves each choice in its own checkpoint.
   if (view === 'path' && location.hash === '#' + DATA_START) return {k:'opening',t:Date.now()};
-  if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
+  if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, ctx: LRN.ctx && lessonPractice(LRN.ctx, curId) ? LRN.ctx : undefined, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
   if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, applying:LRN.cur.applying || undefined, t:Date.now()};
   if (view === 'home' || view === 'path' || (view === 'practice' && wu && wu.qs)) return {k:'home', t:Date.now()};
   return null;
@@ -2638,10 +2714,13 @@ function placeSave(flush){
   };
   if (flush) doit(); else placeTmr = setTimeout(doit, 500);
 }
+const lessonPractice = (x, id) => !!(x && x.ds === dsId && x.lid && lmetaOf(x.lid) && Array.isArray(x.ids) && (x.ids.includes(id) || (x.extra || []).includes(id)));
 function resumeNote(){ const w = el('span',{class:'resumenote'}, el('span',{text:'Picked up where you left off · '}), el('button',{class:'link',text:'Home',onclick:() => go('home')})); return w; }
 /* Cold start with no explicit link (or #home from the installed app icon): reopen unfinished work. Returns true if it did. */
 function resumeBoot(p){
   const h = location.hash, standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  // A reload on #practice keeps the question; give it back its lesson too.
+  if (h === '#practice' && p && p.k === 'q' && p.ds === dsId && p.id === curId && Date.now() - (p.t || 0) <= RESUME_MS && lessonPractice(p.ctx, curId)) { LRN.ctx = p.ctx; learnCrumb(); }
   if (!(h === '' || h === '#' || (h === '#home' && standalone))) return false;
   if (!p || Date.now() - (p.t || 0) > RESUME_MS || Date.now() < (p.t || 0)) return false;
   if (p.k === 'opening' && !dataChapterState().done) {
@@ -2652,6 +2731,7 @@ function resumeBoot(p){
   if (p.k === 'q') {
     if (p.ds !== dsId) return false; const e = exById(p.id); if (!e) return false;
     const d = drafts[e.id]; if (d == null || !d.trim() || d.trim() === starter(e).trim() || progress[e.id] === 'done') return false;
+    if (lessonPractice(p.ctx, e.id)) LRN.ctx = p.ctx;
     openEx(e.id); try { history.replaceState(null, '', '#practice'); } catch (x) {} routeFromHash();
     const put = () => { if (!cm || curId !== e.id) return; const ln = Math.min(p.line | 0, cm.lastLine()); cm.setCursor({line:ln, ch:Math.min(p.ch | 0, cm.getLine(ln).length)}, null, {scroll:false}); cm.scrollTo(p.left || 0, p.top || 0); };
     put(); setTimeout(put, 80); setTimeout(put, 300);

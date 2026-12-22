@@ -374,6 +374,7 @@ pre.scaffold{white-space:pre-wrap;line-height:2.1}
 .prow .eid{font-family:var(--mono);font-size:13px;color:var(--pinktext)}
 .prow .go{font-size:13px;color:var(--muted)}
 .plist2 li.d .go{color:var(--ok)}
+.prow .st.done.helped{background:transparent}
 .pcount{font-size:14px;color:var(--muted)} .pcount b{color:var(--fg)}
 .inter{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--panel);font-size:14px}
 .inter p{font-size:14px!important;margin:0 0 8px!important}
@@ -446,6 +447,8 @@ main.lwu-on>.qcard:not(.lwu),main.lwu-on>.editor-wrap,main.lwu-on>.results,main.
 .tpip{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:8px 3px;border-radius:6px}
 .tpip i{display:block;width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--ink) 22%,transparent)}
 .tpip.d i{background:var(--ok)} .tpip.c i{background:var(--sky);box-shadow:0 0 0 2px color-mix(in srgb,var(--sky) 30%,transparent)}
+.tpip.d.h i{background:transparent;box-shadow:inset 0 0 0 1.6px var(--ok)} .tpip.d.h.c i{box-shadow:inset 0 0 0 1.6px var(--sky),0 0 0 2px color-mix(in srgb,var(--sky) 30%,transparent)}
+.topic .treport{display:block;text-align:left;margin:-8px 0 12px 8px;min-height:40px}
 .tpip:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:1px}
 /* A: topic test out, partial */
 .tres .tlbl{font-size:15px;margin:16px 0 2px;font-family:var(--round)}

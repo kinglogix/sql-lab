@@ -386,7 +386,7 @@
               "answer": "Categories",
               "placeholder": "Table name",
               "size": "word",
-              "hint": "Find Product groups in the guide and read across to Categories. Type Categories alone. The dot and semicolon are already in place."
+              "hint": "Find the guide row for product groups; its table name goes in the blank. Just the name: the dot and semicolon are already in place."
             }
           ],
           "solution": [
@@ -442,7 +442,7 @@
               "answer": "*",
               "placeholder": "Symbol",
               "size": "word",
-              "hint": "Use the star (*) after SELECT. You only need to type * here."
+              "hint": "One symbol stands for every column. The Shippers query earlier used it right after SELECT."
             }
           ],
           "solution": [

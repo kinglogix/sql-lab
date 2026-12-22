@@ -515,7 +515,7 @@
               "answer": "DESC",
               "placeholder": "word",
               "size": "word",
-              "hint": "Short for descending: high to low."
+              "hint": "The short keyword for high-to-low order."
             }
           ],
           "solution": [

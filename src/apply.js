@@ -119,7 +119,7 @@ function renderReport(R, c){
     el('button',{class:'btn ghost',text:'Run ▶',onclick:preview}));
   const back = el('button',{class:'lnk apply-back',text:'Back to practice',onclick:() => reportActions(c).prev.fn()});
   card.append(tables,el('div',{class:'editor-wrap'},bar,host),feedback,out,back);
-  const editor = mkEditor(host,state.draft || '',preview);
+  const editor = mkEditor(host,state.draft || '',preview,{typing:{label:'Report', text:report.prompt, check:() => c.reportCheck()}});
   function persist(){
     if (!state.sqlOK && editor.get() !== (state.draft || '')) {
       state.draft = editor.get();
