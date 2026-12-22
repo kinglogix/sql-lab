@@ -53,7 +53,7 @@ def challenge(page, url, lid, case, width):
 
     if lid.startswith('fq-') and width == 412:
         card.locator('.ltables .chip').first.click()
-        expect(page.locator('#drawer .tbl[open]')).to_contain_text('City')
+        expect(page.locator('#drawer .tbl[open]').filter(has_text='Employees')).to_contain_text('City')
         page.locator('#dclose').click()
         editor.evaluate('(e) => e.CodeMirror.setValue("SELECT City")')
         page.reload()
