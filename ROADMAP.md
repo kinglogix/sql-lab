@@ -7,7 +7,8 @@ Curriculum review
 - Phase 1 deployed in PR #33. First-query retries and five Practice checks.
 - Phase 2 deployed in PR #34. Introduce counts, group filters, joined totals, named results and window calculations before learners use them in Practice.
 - Phase 3 deployed in PR #35. Bring optional worked examples and short reminders into Try it across the path. Keep final writing free of automatic prompts and preserve independent assessments.
-- Phase 4 in review. Each topic ends with an optional Northwind report. A matching query opens a decision about the evidence. Track query attempts and interpretation separately from required Practice.
+- Phase 4 deployed in PR #37. Each topic ends with an optional Northwind report. A matching query opens a decision about the evidence. Track query attempts and interpretation separately from required Practice.
+- Mobile follow-up in PR #38. Check keyboard suggestions, editing after success and bottom navigation. Continue reviewing retries and return visits across the full path.
 
 See [teaching priorities](concepts/learn/LEARNING_SPEC.md#curriculum-review-and-teaching-priorities) for the follow-up sequence.
 
