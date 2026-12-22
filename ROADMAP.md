@@ -6,7 +6,8 @@ The live board is the Sheet "SQL Lab roadmap": https://claude.ai/artifact/1AFw2e
 Curriculum review
 - Phase 1 deployed in PR #33. First-query retries and five Practice checks.
 - Phase 2 deployed in PR #34. Introduce counts, group filters, joined totals, named results and window calculations before learners use them in Practice.
-- Phase 3 in review. Bring optional worked examples and short reminders into Try it across the path. Keep final writing free of automatic prompts and preserve independent assessments.
+- Phase 3 deployed in PR #35. Bring optional worked examples and short reminders into Try it across the path. Keep final writing free of automatic prompts and preserve independent assessments.
+- Phase 4 in review. Each topic ends with an optional Northwind report. A matching query opens a decision about the evidence. Track query attempts and interpretation separately from required Practice.
 
 See [teaching priorities](concepts/learn/LEARNING_SPEC.md#curriculum-review-and-teaching-priorities) for the follow-up sequence.
 

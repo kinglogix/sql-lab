@@ -1,0 +1,174 @@
+{
+  "fq-04-aliases-distinct": {
+    "title": "Plan the staff meetups",
+    "prompt": "HR wants one meeting in each city where employees live. Return City and Country for every location in Employees. Show each city and country pair just once.",
+    "tables": [
+      "Employees"
+    ],
+    "solution": "SELECT DISTINCT City, Country\nFROM dbo.Employees;",
+    "question": "How many meetings should HR plan in the USA and the UK?",
+    "choices": [
+      "One in each country",
+      "Four in the USA and one in the UK",
+      "Five in the USA and four in the UK"
+    ],
+    "answer": 1,
+    "explain": "Seattle, Tacoma, Kirkland and Redmond each need a US meeting. London needs one UK meeting. Several employees can share a meeting.",
+    "retry": "Each row represents one meeting location. Count the cities for each country, even if several employees live there."
+  },
+  "flt-04-null-and-not": {
+    "title": "Check the pantry",
+    "prompt": "A buyer wants active products with 15 units or fewer in stock and no units on order. In Products, Discontinued is 0 for active items. Return ProductName and UnitsInStock.",
+    "tables": [
+      "Products"
+    ],
+    "solution": "SELECT ProductName, UnitsInStock\nFROM dbo.Products\nWHERE Discontinued = 0 AND UnitsInStock <= 15 AND UnitsOnOrder = 0;",
+    "question": "The buyer can call about one item today. Which has the fewest units left?",
+    "choices": [
+      "Northwoods Cranberry Sauce",
+      "Nord-Ost Matjeshering",
+      "Mozzarella di Giovanni"
+    ],
+    "answer": 0,
+    "explain": "Northwoods Cranberry Sauce has just 6 units. The next lowest is Nord-Ost Matjeshering with 10. Neither has a delivery on order.",
+    "retry": "Compare the stock numbers across all the rows. Which product has the smallest number?"
+  },
+  "trn-03-dates-and-text": {
+    "title": "Check the shipping promise",
+    "prompt": "We promise to ship within seven calendar days of the order date. For orders 10248 through 10252, return OrderID and the number of days from OrderDate to ShippedDate. Same-day shipping counts as zero.",
+    "tables": [
+      "Orders"
+    ],
+    "solution": "SELECT OrderID, DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship\nFROM dbo.Orders\nWHERE OrderID BETWEEN 10248 AND 10252;",
+    "question": "Which orders missed the promise?",
+    "choices": [
+      "10248 and 10251",
+      "10251 only",
+      "10248 only"
+    ],
+    "answer": 2,
+    "explain": "Order 10248 took 12 days. Order 10251 shipped on day seven, which still meets the promise.",
+    "retry": "Seven days still meets the promise. Look for every order that took longer."
+  },
+  "sum-04-where-vs-having": {
+    "title": "Choose warehouse locations",
+    "prompt": "The logistics team is considering warehouses in countries with at least 50 orders sent there. Return ShipCountry and the number of orders for each qualifying destination.",
+    "tables": [
+      "Orders"
+    ],
+    "solution": "SELECT ShipCountry, COUNT(*) AS deliveries\nFROM dbo.Orders\nGROUP BY ShipCountry\nHAVING COUNT(*) >= 50;",
+    "question": "Which destinations share the highest volume?",
+    "choices": [
+      "Brazil and France",
+      "Germany and the USA",
+      "The UK and France"
+    ],
+    "answer": 1,
+    "explain": "Germany and the USA each have 122 orders. The order counts alone cannot tell us which location would cost less.",
+    "retry": "Find the largest order count, then check whether another country has exactly that many."
+  },
+  "jn-03-join-then-count": {
+    "title": "Review the Italy route",
+    "prompt": "We need to review the carrier handling the most orders to Italy. Orders records the carrier in ShipVia. Return each carrier’s CompanyName and number of orders going to Italy.",
+    "tables": [
+      "Orders",
+      "Shippers"
+    ],
+    "solution": "SELECT s.CompanyName, COUNT(*) AS orders_handled\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nWHERE o.ShipCountry = 'Italy'\nGROUP BY s.CompanyName;",
+    "question": "Which carrier handled exactly half of these orders?",
+    "choices": [
+      "United Package",
+      "Federal Shipping",
+      "Speedy Express"
+    ],
+    "answer": 2,
+    "explain": "There are 28 orders across the three carriers. Speedy Express handled 14, exactly half. This measures volume, not delivery speed.",
+    "retry": "Add the three counts and divide by two. Which carrier handled that many orders?"
+  },
+  "case-04-missing-values": {
+    "title": "Prepare a shelf check",
+    "prompt": "For every product in CategoryID 4, return ProductName and a shelf label. Use 'Empty' for zero units in stock, 'Low' for positive stock below ReorderLevel and 'Ready' for everything else.",
+    "tables": [
+      "Products"
+    ],
+    "solution": "SELECT ProductName, CASE WHEN UnitsInStock = 0 THEN 'Empty' WHEN UnitsInStock < ReorderLevel THEN 'Low' ELSE 'Ready' END AS shelf\nFROM dbo.Products\nWHERE CategoryID = 4;",
+    "question": "Which list covers every shelf marked Low or Empty?",
+    "choices": [
+      "Queso Cabrales, Mascarpone Fabioli and Gorgonzola Telino",
+      "Gorgonzola Telino alone",
+      "Queso Cabrales and Mascarpone Fabioli alone"
+    ],
+    "answer": 0,
+    "explain": "Queso Cabrales and Mascarpone Fabioli have low stock. Gorgonzola Telino is empty, so all three need attention.",
+    "retry": "Read the labels one at a time. Include both Low and Empty, and skip every Ready shelf."
+  },
+  "subq-04-exists": {
+    "title": "Review a produce promotion",
+    "prompt": "The sales team tried a produce promotion during orders 10248 through 10257. Produce has CategoryID 7. Return ProductName for each produce item absent from every order in that range.",
+    "tables": [
+      "Products",
+      "Order Details"
+    ],
+    "solution": "SELECT ProductName\nFROM dbo.Products AS p\nWHERE p.CategoryID = 7\n  AND NOT EXISTS (\n    SELECT 1 FROM dbo.[Order Details] AS d\n    WHERE d.ProductID = p.ProductID AND d.OrderID BETWEEN 10248 AND 10257\n);",
+    "question": "What can you tell the sales team?",
+    "choices": [
+      "Those products have never sold.",
+      "Two produce items were absent from this batch.",
+      "Two customers ordered produce."
+    ],
+    "answer": 1,
+    "explain": "Uncle Bob’s Organic Dried Pears and Rössle Sauerkraut were missing from these ten orders. Other orders could still include them.",
+    "retry": "Check which orders the promotion covered. Can those ten orders tell you about purchases outside that range?"
+  },
+  "corr-04-window-rewrite": {
+    "title": "Build a sample box",
+    "prompt": "A buyer needs the lowest-priced item in each of categories 1, 3, 4 and 7. Return CategoryID, ProductName and UnitPrice for each category’s cheapest product. Keep any tied items.",
+    "tables": [
+      "Products"
+    ],
+    "solution": "SELECT p.CategoryID, p.ProductName, p.UnitPrice\nFROM dbo.Products AS p\nWHERE p.CategoryID IN (1, 3, 4, 7) AND p.UnitPrice = (\n    SELECT MIN(other.UnitPrice) FROM dbo.Products AS other\n    WHERE other.CategoryID = p.CategoryID\n);",
+    "question": "Which category needs the largest budget for even its cheapest item?",
+    "choices": [
+      "Category 4",
+      "Category 3",
+      "Category 7"
+    ],
+    "answer": 2,
+    "explain": "Longlife Tofu costs 10 in category 7. The other categories each have an option costing less than 10.",
+    "retry": "Each price is already the cheapest in its category. Compare those minimum prices to see which is highest."
+  },
+  "cte-04-rank-and-filter": {
+    "title": "Book overflow space",
+    "prompt": "One cart holds 40 units. For orders 10248 through 10252, return only orders that need more space. Show OrderID, total units across all lines and units left after filling the first cart.",
+    "tables": [
+      "Order Details"
+    ],
+    "solution": "WITH batches AS (\n    SELECT OrderID, SUM(Quantity) AS units\n    FROM dbo.[Order Details]\n    WHERE OrderID BETWEEN 10248 AND 10252\n    GROUP BY OrderID\n)\nSELECT OrderID, units, units - 40 AS extra_units\nFROM batches\nWHERE units > 40;",
+    "question": "Which order needs at least three carts in total?",
+    "choices": [
+      "10252",
+      "10249 and 10250",
+      "Every order in the report"
+    ],
+    "answer": 0,
+    "explain": "Order 10252 has 105 units. After loading 40, the remaining 65 need two more carts. Every other order fits on at most two carts.",
+    "retry": "Two full carts hold 80 units. Look at the order totals and find any above that limit."
+  },
+  "wf-06-share-and-top-n": {
+    "title": "Trace a stock shortage",
+    "prompt": "We set aside 80 units of product 11. For orders below 10400 containing that product, return OrderID, Quantity and cumulative units requested through each order, counting from lowest OrderID to highest.",
+    "tables": [
+      "Order Details"
+    ],
+    "solution": "SELECT OrderID, Quantity, SUM(Quantity) OVER (ORDER BY OrderID ROWS UNBOUNDED PRECEDING) AS running_units\nFROM dbo.[Order Details]\nWHERE ProductID = 11 AND OrderID < 10400;",
+    "question": "Which order would first take demand beyond the 80 units?",
+    "choices": [
+      "10327",
+      "10353",
+      "10365"
+    ],
+    "answer": 1,
+    "explain": "Demand reaches 74 units at order 10327. The next order adds 12, bringing demand to 86. That leaves a shortage of 6 units.",
+    "retry": "Read the running totals in order of OrderID. Where does the total first cross 80?"
+  }
+}
