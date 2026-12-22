@@ -8173,6 +8173,9 @@ function checkSQL(){
   let bestX = null;
   const all = expected(e);
   for (const x of exps) { const c = NWEngine.grade(r, x, practiceTask(e, getSQL(), all.indexOf(x))); if (c.pass) { best = c; bestX = x; break; } if (!best) { best = c; bestX = x; } }
+  // A silently swallowed comma is worth naming when the answer is short a column.
+  const comma = best && !best.pass && !best.requirement && r.columns.length < exps[0].columns.length ? NWEngine.missingComma(getSQL(), DATA) : '';
+  if (comma) best = {...best, why: best.why + ' ' + comma};
   if (best?.pass && dsId === 'northwind' && e.id === '8.4' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
     best = {pass:false, requirement:true, why:'The count matches here but changes incorrectly on another set of orders. Count rows from Orders and include non-USA orders at exactly $100.'};
   if (best?.pass && dsId === 'northwind' && e.id === 'CO4.2' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
@@ -8182,7 +8185,7 @@ function checkSQL(){
     else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + best.why, fn); }
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     celebrateSoon(); skyReact('pass'); }
-  else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + (best?.requirement ? '' : (c => c ? ' ' + c : '')(exps.length && r.columns.length < exps[0].columns.length ? NWEngine.missingComma(getSQL(), DATA) : '') + ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
+  else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + (best?.requirement ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
   dset('progress', progress); renderRail(); updateDoneBtn(e); syncSolLock();
   if (wu && wu.qs) placeSave(true);
 }
