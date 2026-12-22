@@ -75,7 +75,7 @@
       {
         "type": "write",
         "id": "qc-country-totals",
-        "prompt": "For orders 10248 through 10252 shipped to Brazil or France, return ShipCountry and total_freight rounded to two decimals. Use one CTE to define the order batch and another to total freight by country. Sort by ShipCountry.",
+        "prompt": "For orders 10248 through 10252 shipped to Brazil or France, return ShipCountry and total_freight rounded to two decimals. Use one CTE to define the order batch and another to total freight by country. Sort by ShipCountry.", "requires": [{"uses": "CTE", "min": 2}],
         "solution": [
           "WITH batch AS (",
           "    SELECT OrderID, ShipCountry, Freight",
@@ -542,9 +542,6 @@
             "WHERE order_count >= 2",
             "ORDER BY ShipCountry;"
           ],
-          "mustInclude": [
-            "WHERE\\s+order_count"
-          ],
           "expected": {
             "rowCount": 2,
             "firstRows": [
@@ -572,7 +569,7 @@
           "type": "write",
           "id": "w-chain",
           "example": "Name a set of low prices, then find the highest of those prices per category.\n\n```sql\nWITH budget AS (\n  SELECT CategoryID, UnitPrice\n  FROM dbo.Products WHERE UnitPrice < 20\n), limits AS (\n  SELECT CategoryID, MAX(UnitPrice) AS high\n  FROM budget GROUP BY CategoryID\n)\nSELECT CategoryID, high FROM limits\nORDER BY high DESC;\n```",
-          "prompt": "For orders 10253 through 10262, build a report with ShipCountry, order_count and total_freight rounded to two decimals. Define the batch and the country totals in separate CTEs. Show only countries with at least two orders and sort by ShipCountry.",
+          "prompt": "For orders 10253 through 10262, build a report with ShipCountry, order_count and total_freight rounded to two decimals. Define the batch and the country totals in separate CTEs. Show only countries with at least two orders and sort by ShipCountry.", "requires": [{"uses": "CTE", "min": 2}],
           "solution": [
             "WITH batch AS (",
             "    SELECT OrderID, ShipCountry, Freight",

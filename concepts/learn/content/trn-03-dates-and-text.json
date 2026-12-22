@@ -57,9 +57,6 @@
           "       YEAR(HireDate) AS hire_year",
           "FROM dbo.Employees;"
         ],
-        "mustInclude": [
-          "YEAR\\s*\\(\\s*HireDate\\s*\\)"
-        ],
         "expected": {
           "rowCount": 9,
           "columns": [
@@ -467,9 +464,6 @@
             "       YEAR(OrderDate) AS order_year",
             "FROM dbo.Orders;"
           ],
-          "mustInclude": [
-            "YEAR"
-          ],
           "expected": {
             "rowCount": 830
           },
@@ -507,9 +501,6 @@
             "FROM dbo.Orders",
             "WHERE OrderID BETWEEN 10248 AND 10252;"
           ],
-          "mustInclude": [
-            "day,\\s*OrderDate\\s*,\\s*ShippedDate"
-          ],
           "expected": {
             "rowCount": 5
           },
@@ -531,10 +522,6 @@
             "       DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship",
             "FROM dbo.Orders",
             "WHERE OrderID BETWEEN 10250 AND 10254;"
-          ],
-          "mustInclude": [
-            "YEAR",
-            "DATEDIFF"
           ],
           "expected": {
             "rowCount": 5,

@@ -75,7 +75,7 @@
       {
         "type": "write",
         "id": "qc-compare",
-        "prompt": "From orders 10251 through 10253, return OrderID and units for orders above the average number of units per order in that batch. Define the order totals once and reuse them to calculate the benchmark. Sort by OrderID.",
+        "prompt": "From orders 10251 through 10253, return OrderID and units for orders above the average number of units per order in that batch. Define the order totals once and reuse them to calculate the benchmark. Sort by OrderID.", "requires": [{"uses": "CTE"}],
         "solution": [
           "WITH order_units AS (",
           "    SELECT OrderID, SUM(Quantity) AS units",
@@ -544,7 +544,7 @@
           "type": "write",
           "id": "w-two-references",
           "example": "Use the same list of French orders once for the report and again to calculate the average.\n\n```sql\nWITH trips AS (\n  SELECT OrderID, Freight\n  FROM dbo.Orders WHERE ShipCountry = 'France'\n)\nSELECT OrderID, Freight FROM trips\nWHERE Freight < (SELECT AVG(Freight) FROM trips);\n```",
-          "prompt": "For orders 10253 through 10257, return OrderID and units for orders with more units than the batch average per order. Define the per-order quantities once and reuse them in the comparison. Sort by OrderID.",
+          "prompt": "For orders 10253 through 10257, return OrderID and units for orders with more units than the batch average per order. Define the per-order quantities once and reuse them in the comparison. Sort by OrderID.", "requires": [{"uses": "CTE"}],
           "solution": [
             "WITH order_units AS (",
             "    SELECT OrderID, SUM(Quantity) AS units",

@@ -68,7 +68,7 @@
       {
         "type": "write",
         "id": "qc-order-counts",
-        "prompt": "For orders 10251 through 10253, use a CTE to summarise the number of line items by order. Return OrderID and line_count for counts of at least three, sorted by OrderID.",
+        "prompt": "For orders 10251 through 10253, use a CTE to summarise the number of line items by order. Return OrderID and line_count for counts of at least three, sorted by OrderID.", "requires": [{"uses": "CTE"}],
         "solution": [
           "WITH order_lines AS (",
           "    SELECT OrderID, COUNT(*) AS line_count",
@@ -450,9 +450,6 @@
             "WHERE order_count >= 10",
             "ORDER BY CustomerID;"
           ],
-          "mustInclude": [
-            "WHERE\\s+order_count"
-          ],
           "expected": {
             "rowCount": 3,
             "firstRows": [
@@ -482,7 +479,7 @@
           "type": "write",
           "id": "w-by-order",
           "example": "First find a price per category. Read those results by name to choose which categories appear.\n\n```sql\nWITH prices AS (\n  SELECT CategoryID, MIN(UnitPrice) AS low\n  FROM dbo.Products\n  GROUP BY CategoryID\n)\nSELECT CategoryID, low FROM prices\nWHERE low < 10;\n```",
-          "prompt": "Use a CTE to calculate total units by order for OrderIDs 10254 through 10257. Return OrderID and units for orders with at least 50 units. Sort by OrderID.",
+          "prompt": "Use a CTE to calculate total units by order for OrderIDs 10254 through 10257. Return OrderID and units for orders with at least 50 units. Sort by OrderID.", "requires": [{"uses": "CTE"}],
           "solution": [
             "WITH order_units AS (",
             "    SELECT OrderID, SUM(Quantity) AS units",

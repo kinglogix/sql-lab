@@ -1,0 +1,146 @@
+// One grading policy (NWEngine.grade) for every lesson fill/write, report and practice question with a stated requirement:
+// the reference passes, other honest ways of writing it pass, and near misses fail with the specific message.
+// Run: node test/grading_alternatives.js
+const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '..');
+const E = require(ROOT + '/site/engine.js');
+const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+const text = s => Array.isArray(s) ? s.join('\n') : String(s || '');
+const RULES = read('concepts/learn/grading.json');
+let bad = 0, checks = 0, alts = 0, tasks = 0;
+const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail || ''); };
+
+(async () => {
+  const SQL = await require(ROOT + '/dl/sql-asm.js')();
+  const data = { northwind: read('site/nw.json'), games: read('site/datasets/games/data.json') };
+  const db = { northwind: E.load(SQL, data.northwind), games: E.load(SQL, data.games) };
+  const run = (ds, sql) => E.run(db[ds], sql);
+
+  const all = [];
+  for (const [ds, file] of [['northwind', 'site/questions.json'], ['games', 'site/datasets/games/questions.json']])
+    for (const q of read(file).exercises) if (q.queries.length) all.push({ id: q.id, ds, prompt: q.prompt, ref: q.queries[0].tsql, ...RULES[ds][q.id] });
+  const walk = (o, f) => {
+    if (Array.isArray(o)) return o.forEach(x => walk(x, f));
+    if (!o || typeof o !== 'object') return;
+    if (o.type === 'fill' || o.type === 'write') return all.push({ id: f + ':' + o.id, ds: 'northwind', lesson: true, prompt: o.prompt, ref: text(o.solution), order: o.order, columns: o.columns, names: o.names, requires: o.requires });
+    Object.values(o).forEach(x => walk(x, f));
+  };
+  for (const f of fs.readdirSync(ROOT + '/concepts/learn/content')) if (/^[a-z]+-\d\d.*\.json$/.test(f)) walk(read('concepts/learn/content/' + f), f.match(/^[a-z]+-\d\d/)[0]);
+  for (const [k, r] of Object.entries(read('concepts/learn/apply.json'))) all.push({ id: 'report:' + k, ds: 'northwind', prompt: r.prompt, ref: r.solution });
+  const task = id => { const t = all.find(x => x.id === id); if (!t) throw new Error('no task ' + id); return t; };
+  for (const ds of Object.keys(RULES)) for (const id of Object.keys(RULES[ds])) if (!all.some(t => t.ds === ds && t.id === id)) fail(id, 'grading.json names a question that does not exist');
+
+  const grade = (t, sql, got) => {
+    const exp = run(t.ds, t.ref);
+    got = got || run(t.ds, sql);
+    return E.grade(got, exp, { ...t, db: db[t.ds], sql });
+  };
+  const ordered = t => /\bORDER\s+BY\b/i.test(t.ref) && (t.order ?? E.asksOrder(t.prompt));
+  const passes = (t, sql, label) => {
+    checks++;
+    try { const c = grade(t, sql); if (!c.pass) fail(t.id, label + ' should pass:', c.why + ' :: ' + sql); }
+    catch (e) { fail(t.id, label + ' error:', e.message + ' :: ' + sql); }
+  };
+  const fails = (id, sql, message) => {
+    checks++; const t = task(id);
+    try { const c = grade(t, sql); if (c.pass || !message.test(c.why)) fail(id, `near miss should fail with ${message}:`, `${c.pass} ${c.why} :: ${sql}`); }
+    catch (e) { fail(id, 'near miss error:', e.message + ' :: ' + sql); }
+  };
+
+  // Mechanical rewrites that never change the meaning. Each must still pass wherever it changes the text.
+  const rewrites = {
+    'LEFT OUTER JOIN': s => s.replace(/\bLEFT JOIN\b/g, 'LEFT OUTER JOIN'),
+    'INNER JOIN as JOIN': s => s.replace(/\bINNER JOIN\b/g, 'JOIN'),
+    'TOP (n)': s => s.replace(/\bTOP (\d+)/g, 'TOP ($1)'),
+    "N'' strings": s => s.replace(/(^|[=(,<>]\s*|\b(?:LIKE|THEN|ELSE|AND)\s+)'/g, "$1N'"),
+    'aliases without AS': s => s.replace(/(?<!CAST\([^()]*)\bAS ([A-Za-z_]\w*)\b(?!\s*\()/g, (m, a) => /^(decimal|int|float|date|varchar|numeric)$/i.test(a) ? m : a),
+    'lower case': s => s.split(/('(?:[^']|'')*')/).map((p, i) => i % 2 ? p : p.toLowerCase()).join(''),
+    'no dbo.': s => s.replace(/\bdbo\./g, ''),
+    'comment naming other words': s => '-- ORDER BY ASC, not a BETWEEN or a subquery\n' + s,
+  };
+  for (const t of all) {
+    const stated = ordered(t) || t.columns || t.names || t.requires;
+    if (!t.lesson && !stated && !t.id.startsWith('report:')) continue;
+    tasks++;
+    passes(t, t.ref, 'reference');
+    for (const [label, f] of Object.entries(rewrites)) {
+      const sql = f(t.ref);
+      if (sql === t.ref) continue;
+      if (label === 'lower case' && (t.names || /\bAS\s+[A-Z]/.test(t.ref) && t.names)) continue;
+      alts++; passes(t, sql, label);
+    }
+    const exp = run(t.ds, t.ref);
+    // A required sort: leaving it out, or turning the first key round, must be named.
+    if (ordered(t) && exp.rows.length > 1) {
+      checks++;
+      const c = E.grade(exp, exp, { ...t, db: db[t.ds], sql: 'SELECT 1' });
+      if (c.pass || !/sorted by/.test(c.why)) fail(t.id, 'missing sort not named', c.why);
+      checks++;
+      const back = E.grade({ columns: exp.columns, rows: exp.rows.slice().reverse() }, exp, { ...t, db: db[t.ds], sql: t.ref });
+      if (back.pass || !/the other way|sorted by/.test(back.why)) fail(t.id, 'reversed rows not named', back.why);
+    }
+    // A stated technique: right rows from a query that does not use it must be told so.
+    if (t.requires) {
+      checks++;
+      const plain = "SELECT x FROM y WHERE d = '1999-01-01' AND e BETWEEN 1 AND 2 AND YEAR(f) = 1 AND g IN (SELECT 1) ORDER BY x";
+      const sql = t.requires.some(r => r.without || r.noDates) ? plain : 'SELECT x FROM y ORDER BY x';
+      const c = E.grade(exp, exp, { ...t, order: false, db: db[t.ds], sql });
+      if (c.pass || !/^Your result is right\. This task practises .+: try it with that\.$/.test(c.why)) fail(t.id, 'missing technique not named', c.why);
+    }
+  }
+
+  // ---- the observed cases, and other honest answers written by hand
+  const hand = (id, sql) => { alts++; passes(task(id), sql, 'alternative'); };
+  hand('flt-01:w-spain', "SELECT c.CompanyName, c.City FROM dbo.Customers AS c WHERE c.Country = 'Spain';");
+  hand('flt-01:w-spain', "SELECT c.City, c.CompanyName FROM Customers c WHERE c.Country = N'Spain'");
+  hand('flt-01:qc-write', 'SELECT p.ProductName, p.UnitPrice FROM dbo.Products p WHERE 80 < p.UnitPrice');
+  hand('fq-01:qc-all', 'SELECT c.* FROM dbo.Categories AS c');
+  hand('fq-02:f-cols', 'SELECT s.CompanyName, s.Country FROM dbo.Suppliers s');
+  hand('fq-02:f-cols', 'SELECT Country, CompanyName FROM dbo.Suppliers');
+  hand('fq-03:w-hired', 'SELECT TOP (3) e.LastName, e.HireDate Hired FROM dbo.Employees e ORDER BY Hired DESC');
+  hand('fq-03:f-top', 'SELECT TOP (3) ProductName, UnitsInStock FROM dbo.Products ORDER BY 2 DESC');
+  hand('fq-04:f-as', 'SELECT DISTINCT s.Country HomeCountry FROM dbo.Suppliers s');
+  hand('fq-04:w-countries', 'SELECT DISTINCT c.Country CustomerCountry FROM dbo.Customers c ORDER BY c.Country ASC');
+  hand('fq-04:w-countries', 'SELECT Country AS CustomerCountry FROM dbo.Customers GROUP BY Country ORDER BY 1');
+  hand('jn-02:w-anti', "SELECT c.CompanyName FROM Customers c LEFT OUTER JOIN Orders o ON o.CustomerID = c.CustomerID WHERE o.OrderID IS NULL AND (c.Country = N'France' OR c.Country = N'Spain') ORDER BY CompanyName");
+  hand('sum-03:w-combo', "SELECT o.ShipCountry, o.ShipVia, COUNT(*) n FROM dbo.Orders o WHERE o.ShipCountry IN ('Austria','Belgium','Denmark') GROUP BY o.ShipVia, o.ShipCountry ORDER BY n DESC, o.ShipCountry, o.ShipVia");
+  hand('sum-03:qc-write', "SELECT ShipVia, COUNT(OrderID) AS orders FROM dbo.Orders WHERE ShipCountry = 'Spain' GROUP BY ShipVia ORDER BY orders DESC");
+  hand('trn-02:qc-write', 'SELECT LastName, COALESCE(ReportsTo, 0) AS boss_id FROM dbo.Employees');
+  hand('2.3', 'SELECT EmployeeID, COUNT(*) n FROM dbo.Orders GROUP BY EmployeeID ORDER BY COUNT(*) DESC, EmployeeID DESC');   // ties in any order
+  hand('2.3', 'SELECT EmployeeID, COUNT(*) n FROM dbo.Orders GROUP BY EmployeeID ORDER BY n DESC');
+  hand('FQ1.3', 'SELECT s.CompanyName, s.City, s.Country FROM dbo.Suppliers s ORDER BY s.City');
+
+  const near = (id, sql, message) => fails(id, sql, message);
+  near('fq-03:f-dir', 'SELECT ProductName, UnitPrice FROM dbo.Products ORDER BY UnitPrice ASC', /^Right rows, sorted the other way: the task asks for highest first \(UnitPrice\)\.$/);
+  near('fq-04:w-countries', 'SELECT DISTINCT Country AS CustomerCountry FROM dbo.Customers', /^Right rows; the task asks for them sorted by CustomerCountry, A to Z/);
+  near('fq-04:w-countries', 'SELECT DISTINCT Country FROM dbo.Customers ORDER BY Country', /CustomerCountry/);
+  near('FQ1.8', 'SELECT DISTINCT Country FROM dbo.Suppliers', /sorted by Country, A to Z/);
+  near('FQ1.8', 'SELECT DISTINCT Country FROM dbo.Suppliers ORDER BY Country DESC', /other way/);
+  near('case-01:w-band', "SELECT OrderID, Freight, CASE WHEN Freight < 25 THEN 'Economy' WHEN Freight < 75 THEN 'Standard' ELSE 'Priority' END FROM dbo.Orders WHERE OrderID BETWEEN 10253 AND 10257", /sorted by OrderID/);
+  near('FQ1.3', 'SELECT Country, City, CompanyName FROM dbo.Suppliers', /Put CompanyName first/);
+  near('fq-02:qc-write', 'SELECT Country, CompanyName FROM dbo.Customers', /order the task asks: CompanyName, Country/);
+  near('jn-02:w-anti', "SELECT CompanyName FROM dbo.Customers c WHERE Country IN ('Spain','France') AND NOT EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID) ORDER BY CompanyName", /practises LEFT JOIN/);
+  near('wf-01:qc-write', 'SELECT ProductName, UnitPrice, (SELECT MAX(UnitPrice) FROM dbo.Products WHERE CategoryID = 4) FROM dbo.Products WHERE CategoryID = 4', /window function \(OVER\)/);
+  near('flt-02:w-products', 'SELECT ProductName, CategoryID, UnitPrice FROM dbo.Products WHERE (CategoryID = 3 OR CategoryID = 4) AND UnitPrice > 30', /practises IN:/);
+  near('flt-01:w-spain', "SELECT CompanyName, City FROM dbo.Customers WHERE Country = 'France'", /rows?; the expected|values differ/);
+  near('SQ4.2', "SELECT c.CustomerID, c.CompanyName FROM dbo.Customers c WHERE EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID AND o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01') AND c.CustomerID NOT IN (SELECT CustomerID FROM dbo.Orders WHERE OrderDate >= '1998-01-01') ORDER BY c.CustomerID", /NOT EXISTS/);
+
+  near('fq-01:f-from', 'SELECT * FROM dbo.dbo.Categories', /dbo\. twice/);
+
+  // ---- errors come with a next step
+  const tip = (sql, message) => {
+    checks++; let why = '';
+    try { run('northwind', sql); why = E.missingComma(sql, data.northwind); } catch (e) { why = E.errorTip(e.message, sql, data.northwind); }
+    if (!message.test(why)) fail('tip', sql, why);
+  };
+  tip('SELECT * FROM dbo.Custmers', /^Did you mean Customers\?$/);
+  tip('SELECT CompanyNme FROM dbo.Suppliers', /^Did you mean CompanyName\?$/);
+  tip('SELECT CompanyName SupplierID, ContactName FROM dbo.Suppliers', /comma may be missing between CompanyName and SupplierID/);
+  tip('SELECT OrderID FROM dbo.Order Details', /\[Order Details\]/);
+  tip('SELECT CompanyName FROM dbo.Customers WHERE Country = Spain', /single quotes around it: 'Spain'/);
+  tip('SELECT CompanyName FROM dbo.Customers WHERE Country IN (France, Spain)', /single quotes/);
+  tip('SELECT CompanyName Supplier FROM dbo.Suppliers', /^$/);
+
+  console.log(`${tasks} tasks, ${alts} alternatives, ${checks} checks, ${bad} failures`);
+  process.exit(bad ? 1 : 0);
+})();

@@ -380,9 +380,6 @@
             "FROM dbo.Orders",
             "WHERE OrderID BETWEEN 10253 AND 10257;"
           ],
-          "mustInclude": [
-            "THEN\\s+Freight\\s+ELSE"
-          ],
           "expected": {
             "rowCount": 1,
             "firstRows": [
@@ -424,9 +421,6 @@
             "       SUM(CASE WHEN Freight < 20 THEN 1 ELSE 0 END) AS low_orders",
             "FROM dbo.Orders",
             "WHERE OrderID BETWEEN 10253 AND 10257;"
-          ],
-          "mustInclude": [
-            "SUM\\s*\\(\\s*CASE\\s+WHEN\\s+Freight\\s*<\\s*20"
           ],
           "expected": {
             "rowCount": 1,

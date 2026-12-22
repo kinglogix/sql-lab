@@ -116,14 +116,13 @@
           "FROM monthly",
           "ORDER BY order_month;"
         ],
-        "mustInclude": ["ROWS\\s+BETWEEN\\s+2\\s+PRECEDING"],
         "expected": { "rowCount": 6 },
         "concepts": ["moving-average", "window-frame"]
       },
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "For customer ALFKI, return OrderID, OrderDate, Freight and a running total of Freight in date order (`running_freight`, rounded to 2 decimals). Use OrderID as a tiebreaker. Sort by OrderDate, then OrderID.",
+        "prompt": "For customer ALFKI, return OrderID, OrderDate, Freight and a running total of Freight in date order (`running_freight`, rounded to 2 decimals). Use OrderID as a tiebreaker. Sort by OrderDate, then OrderID. Use a window function (OVER).", "requires": [{"uses": "OVER"}],
         "solution": [
           "SELECT OrderID,",
           "       OrderDate,",
@@ -134,7 +133,6 @@
           "WHERE CustomerID = 'ALFKI'",
           "ORDER BY OrderDate, OrderID;"
         ],
-        "mustInclude": ["OVER\\s*\\(\\s*ORDER\\s+BY"],
         "expected": {
           "rowCount": 6,
           "firstRows": [
@@ -449,7 +447,6 @@
             "FROM monthly",
             "ORDER BY order_month;"
           ],
-          "mustInclude": ["ROWS\\s+BETWEEN\\s+2\\s+PRECEDING"],
           "expected": {
             "rowCount": 12,
             "firstRows": [
@@ -506,7 +503,6 @@
             "FROM monthly",
             "ORDER BY order_year, order_month;"
           ],
-          "mustInclude": ["PARTITION\\s+BY\\s+order_year", "ORDER\\s+BY\\s+order_month\\s+ROWS"],
           "expected": { "rowCount": 23 },
           "explain": "1996 ends at 152, 1997 at 408, and 1998 starts again at 55. `ROWS UNBOUNDED PRECEDING` is a valid short form of the same frame.",
           "concepts": ["running-total", "partition-by", "window-frame"],
@@ -517,7 +513,7 @@
           "type": "write",
           "id": "w-alfki",
           "example": "To track units sold so far for each product, add one order at a time.\n\n```sql\nSUM(Quantity) OVER (\n  PARTITION BY ProductID\n  ORDER BY OrderID\n  ROWS UNBOUNDED PRECEDING\n)\n```",
-          "prompt": "Blank editor now. For customer ALFKI, return OrderID, OrderDate, Freight and a running total of Freight in date order (`running_freight`, rounded to 2 decimals). Use OrderID as a tiebreaker and a ROWS frame. Sort by OrderDate, then OrderID.",
+          "prompt": "Blank editor now. For customer ALFKI, return OrderID, OrderDate, Freight and a running total of Freight in date order (`running_freight`, rounded to 2 decimals). Use OrderID as a tiebreaker and a ROWS frame. Sort by OrderDate, then OrderID.", "requires": [{"uses": "OVER"}, {"uses": "ROWS"}],
           "hint": "SUM(Freight) OVER (ORDER BY OrderDate, OrderID ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)",
           "solution": [
             "SELECT OrderID,",
@@ -529,7 +525,6 @@
             "WHERE CustomerID = 'ALFKI'",
             "ORDER BY OrderDate, OrderID;"
           ],
-          "mustInclude": ["ROWS\\s+(BETWEEN\\s+)?UNBOUNDED\\s+PRECEDING"],
           "expected": {
             "rowCount": 6,
             "firstRows": [

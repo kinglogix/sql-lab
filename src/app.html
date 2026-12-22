@@ -1144,7 +1144,7 @@ header>.btn,header>.hicon{flex:none}
       <div class="returns" id="qreturns"></div>
       <div class="qfoot">
         <div class="chips" id="qtables"></div>
-        <div class="links"><button class="link" id="hintBtn">Show hint</button><span class="nohint" id="noHint" hidden>No hint for this one</span><button class="link" id="checkHintBtn" title="A quick way to tell if your result is plausible">Sanity check</button></div>
+        <div class="links"><button class="link" id="hintBtn">Show hint</button><span class="nohint" id="noHint" hidden>No hint for this one</span><button class="link" id="checkHintBtn" title="Numbers to compare your result with">What to expect</button></div>
         <span class="qbtns"><button class="btn" id="doneBtn" title="For concept questions">Mark complete</button><button class="btn ai" id="similarBtn" hidden>Similar question</button></span>
       </div>
       <div id="reveals"></div>
@@ -1586,7 +1586,7 @@ function openEx(id, opts={}){
   $('#qid').textContent = e.id; $('#qlesson').textContent = l ? l.title : '';
   $('#qprompt').textContent = e.prompt;
   const rb = $('#qreturns'); rb.textContent = ''; const ex0 = expected(e).find(x => x.columns && x.columns.length);
-  if (ex0) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(el('span',{class:'rcol',text:c}))); rb.append(el('span',{class:'note',text: practiceRule(e.id) ? '(follow the requirements above)' : e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
+  if (ex0) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(el('span',{class:'rcol',text:c}))); rb.append(el('span',{class:'note',text: practiceRule(e.id) ? '(follow the requirements above)' : orderAsked(e) ? '(names can differ · sort as the task asks)' : e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
   else if (isConcept(e)) { rb.append(el('span',{class:'note',text:'Concept question: work it out, then use Mark complete.'})); }
   else { rb.append(el('span',{class:'note',text:'Write the query and press Check. (An empty result can be the right answer here.)'})); }
   // Each opening practice prompt already asks for every column. Keep the list available without
@@ -1700,15 +1700,6 @@ function setPane(p){
 
 /* ---------- run / check ---------- */
 function saveDraft(){ if (wuBlank()) return; drafts[curId] = getSQL(); dset('drafts', drafts); }
-function hintFor(msg){
-  const m = msg.toLowerCase();
-  if (m.includes('no such column')) return '\nTip: check the column name and the alias in front of it. Columns with spaces need [brackets].';
-  if (m.includes('no such table')) { const sp = spacedTables(); return '\nTip: check the name in the Tables panel.' + (sp.length ? ` Names with a space need brackets, e.g. ${sp[0]}.` : ''); }
-  if (m.includes('ambiguous column')) return '\nTip: that column exists in two joined tables. Put the table alias in front, e.g. o.OrderID.';
-  if (m.includes('misuse of aggregate')) return '\nTip: aggregates (SUM, COUNT, AVG) can\'t go in WHERE. Filter them in HAVING.';
-  if (m.includes('syntax error')) return '\nTip: look for a missing comma, a stray comma before FROM, or an unclosed parenthesis.';
-  return '';
-}
 /* Run: the whole query, or only the highlighted text, or a part sent by the bracket outline ("run this part").
    Check always runs the whole query. */
 let lastDiff = null;
@@ -1725,7 +1716,7 @@ function runSQL(opts = {}){
     markActive(); setPane('yours'); if (!opts.whole) showPracticeFeedback($('.results')); skyActivity(); return r;
   } catch (err) {
     lastErr = err.message; lastRun = null;
-    setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (isPart && /no such column|no such table/i.test(err.message) ? '\nThis part uses a name from the outer query (for example a correlated alias), so it can\'t run on its own. Try running the whole query.' : '') + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
+    setStatus('err', 'Error: ' + err.message + (tip => tip ? '\nTip: ' + tip : '')(errorTip(err.message, text)) + (isPart && /no such column|no such table/i.test(err.message) ? '\nThis part uses a name from the outer query (for example a correlated alias), so it can\'t run on its own. Try running the whole query.' : '') + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
     snd('disabled'); markActive(); setPane('yours'); skyActivity(); skyReact('err'); return null;
   }
 }
@@ -1733,19 +1724,14 @@ function runSQL(opts = {}){
 let celebT = 0;
 function celebrateNow(){ if (celebT) { clearTimeout(celebT); celebT = 0; snd('celebration'); } }
 function celebrateSoon(){ try { window.SQLSound && SQLSound.claim(); } catch (e) {} clearTimeout(celebT); celebT = setTimeout(celebrateNow, (skyS.inst && skyActive()) ? 1700 : 60); }
-const practiceRules = {
-  northwind: {
-    'FQ1.3': {columns:'You found the right values. Put CompanyName first, then City, then Country.'},
-    'FQ1.7': {headers:'Give CompanyName the heading Supplier and Country the heading HomeCountry. Use AS after each column.'},
-    '8.4': {method:/(?<!\bIS )\bNOT\b/, feedback:'Use NOT to exclude the two conditions together. Count the remaining orders.'},
-    'CO4.2': {method:/\bROW_NUMBER \( \) OVER \(/, feedback:'The rows match. This time use ROW_NUMBER() to number each customer’s orders, starting with the latest.',
-      rows:'Sort the final rows by CustomerID. The order inside OVER only sets the row numbers.'}
-  },
-  games: {
-    'G1.7': {columns:'Return Name, Role and ReleasedOn in that order.', rows:'Sort by ReleasedOn from newest to oldest, then by Name for characters released together.'}
-  }
-};
+// What each practice prompt states beyond its rows (concepts/learn/grading.json, inlined by src/build.py).
+const practiceRules = /*PRACTICERULES*/{};
 function practiceRule(id){ return practiceRules[dsId]?.[id]; }
+// The same verdict as lessons and reports: NWEngine.grade.
+const practiceTask = (e, sql, k) => ({db, sql, ref:e.queries[k]?.tsql, prompt:e.prompt, ...practiceRule(e.id)});
+const orderAsked = e => { const r = practiceRule(e.id); return /\bORDER\s+BY\b/i.test(e.queries[0]?.tsql || '') && (r?.order ?? NWEngine.asksOrder(e.prompt)); };
+// Errors come with a next step, never the answer.
+function errorTip(msg, sql, data){ return NWEngine.errorTip(msg, sql, data || DATA, phone() ? 'Reference → Tables' : 'the Tables panel'); }
 
 // An answer printed in the sanity check can match the count by accident.
 // Verify the same request against a small independent set with a $100 boundary.
@@ -1771,7 +1757,8 @@ function checkSQL(){
   checked[e.id] = (checked[e.id]||0) + 1; dset('checked', checked); if (wu) wu.checked[wu.i] = true; syncSolLock();
   let best = null;
   let bestX = null;
-  for (const x of exps) { const c = NWEngine.comparePractice(r, x, getSQL(), practiceRule(e.id)); if (c.pass) { best = c; bestX = x; break; } if (!best) { best = c; bestX = x; } }
+  const all = expected(e);
+  for (const x of exps) { const c = NWEngine.grade(r, x, practiceTask(e, getSQL(), all.indexOf(x))); if (c.pass) { best = c; bestX = x; break; } if (!best) { best = c; bestX = x; } }
   if (best?.pass && dsId === 'northwind' && e.id === '8.4' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
     best = {pass:false, requirement:true, why:'The count matches here but changes incorrectly on another set of orders. Count rows from Orders and include non-USA orders at exactly $100.'};
   if (best?.pass && dsId === 'northwind' && e.id === 'CO4.2' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
@@ -1781,7 +1768,7 @@ function checkSQL(){
     else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + best.why, fn); }
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     celebrateSoon(); skyReact('pass'); }
-  else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + (best?.requirement ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
+  else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + (best?.requirement ? '' : (c => c ? ' ' + c : '')(exps.length && r.columns.length < exps[0].columns.length ? NWEngine.missingComma(getSQL(), DATA) : '') + ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
   dset('progress', progress); renderRail(); updateDoneBtn(e); syncSolLock();
   if (wu && wu.qs) placeSave(true);
 }
@@ -3509,7 +3496,7 @@ function wire(){
   $('#fmtBtn').onclick = () => formatSQL();
   $('#resetBtn').onclick = () => { const e = exById(curId); setSQL(wuBlank() ? '' : starter(e)); saveDraft(); };
   $('#hintBtn').onclick = () => { const e = exById(curId); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };
-  $('#checkHintBtn').onclick = () => { const e = exById(curId); reveal('check', '<strong>Sanity check.</strong> ' + esc(e.check)); };
+  $('#checkHintBtn').onclick = () => { const e = exById(curId); reveal('check', '<strong>What to expect.</strong> ' + esc(e.check)); };
   $('#similarBtn').onclick = (ev) => generate({base: exById(curId), level:'easier', count:1, button: ev.currentTarget});
   const step = d => { const all = allExercises(); const i = all.findIndex(e => e.id===curId); openEx(all[(i + d + all.length) % all.length].id); };
   $('#doneBtn').onclick = toggleDone;

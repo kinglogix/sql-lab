@@ -454,9 +454,6 @@
             "  )",
             "ORDER BY p.ProductID;"
           ],
-          "mustInclude": [
-            "p2\\.CategoryID\\s*=\\s*p\\.CategoryID"
-          ],
           "expected": {
             "rowCount": 1
           },
@@ -501,9 +498,6 @@
             "      WHERE p2.CategoryID = p.CategoryID",
             "  )",
             "ORDER BY p.ProductID;"
-          ],
-          "mustInclude": [
-            "p2\\.CategoryID\\s*=\\s*p\\.CategoryID"
           ],
           "expected": {
             "rowCount": 4

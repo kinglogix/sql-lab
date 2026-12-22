@@ -82,10 +82,7 @@
           "group-by",
           "sort"
         ],
-        "difficulty": 1,
-        "mustInclude": [
-          "ORDER\\s+BY\\s+COUNT\\s*\\(\\s*\\*\\s*\\)\\s+DESC"
-        ]
+        "difficulty": 1
       }
     ]
   },
@@ -442,10 +439,7 @@
           "concepts": [
             "sort"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "DESC"
-          ]
+          "difficulty": 1
         },
         {
           "type": "fill",
@@ -504,10 +498,7 @@
           "concepts": [
             "group-by"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "GROUP\\s+BY\\s+ShipCountry\\s*,\\s*ShipVia"
-          ]
+          "difficulty": 1
         },
         {
           "type": "write",
@@ -554,11 +545,7 @@
             "group-by",
             "sort"
           ],
-          "difficulty": 2,
-          "mustInclude": [
-            "GROUP\\s+BY\\s+ShipCountry\\s*,\\s*ShipVia",
-            "DESC"
-          ]
+          "difficulty": 2
         }
       ]
     },

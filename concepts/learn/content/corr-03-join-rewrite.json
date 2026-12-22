@@ -79,7 +79,7 @@
       {
         "type": "write",
         "id": "qc-joined-aggs",
-        "prompt": "For products 24, 28, 47 and 51, return ProductID and UnitsInStock for the products strictly above their category’s average stock. Use a grouped result joined to the products. Use the full category in the benchmark and sort by ProductID.",
+        "prompt": "For products 24, 28, 47 and 51, return ProductID and UnitsInStock for the products strictly above their category’s average stock. Use a grouped result joined to the products. Use the full category in the benchmark and sort by ProductID.", "requires": [{"uses": "JOIN"}, {"uses": "GROUP BY"}],
         "solution": [
           "SELECT p.ProductID, p.UnitsInStock",
           "FROM dbo.Products AS p",
@@ -443,9 +443,6 @@
             "  AND p.UnitsInStock > b.avg_stock",
             "ORDER BY p.ProductID;"
           ],
-          "mustInclude": [
-            "GROUP\\s+BY\\s+CategoryID"
-          ],
           "expected": {
             "rowCount": 2
           },
@@ -498,9 +495,6 @@
             "  AND p.UnitsInStock > b.avg_stock",
             "ORDER BY p.ProductID;"
           ],
-          "mustInclude": [
-            "ON\\s+b\\.CategoryID\\s*=\\s*p\\.CategoryID"
-          ],
           "expected": {
             "rowCount": 1
           },
@@ -514,7 +508,7 @@
           "type": "write",
           "id": "w-join-bands",
           "example": "Calculate supplier averages first. Attach one average to each product and compare prices before rounding.\n\n```sql\nSELECT p.ProductID, ROUND(t.cost, 2) AS mean\nFROM dbo.Products AS p\nJOIN (\n  SELECT SupplierID, AVG(UnitPrice) AS cost\n  FROM dbo.Products\n  GROUP BY SupplierID\n) AS t ON t.SupplierID = p.SupplierID\nWHERE p.UnitPrice < t.cost;\n```",
-          "prompt": "From products 9 through 16, return ProductID, UnitsInStock and category_avg for products above their own category’s average stock. Use a grouped JOIN and every product in each benchmark. Round category_avg to two decimals for display and sort by ProductID.",
+          "prompt": "From products 9 through 16, return ProductID, UnitsInStock and category_avg for products above their own category’s average stock. Use a grouped JOIN and every product in each benchmark. Round category_avg to two decimals for display and sort by ProductID.", "requires": [{"uses": "JOIN"}, {"uses": "GROUP BY"}],
           "solution": [
             "SELECT p.ProductID,",
             "       p.UnitsInStock,",

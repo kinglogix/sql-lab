@@ -88,10 +88,6 @@
           "FROM dbo.Products",
           "ORDER BY UnitPrice DESC;"
         ],
-        "mustInclude": [
-          "TOP\\s+2",
-          "ORDER\\s+BY\\s+UnitPrice\\s+DESC"
-        ],
         "expected": {
           "rowCount": 2,
           "firstRows": [
@@ -524,9 +520,6 @@
             "FROM dbo.Products",
             "ORDER BY UnitPrice DESC;"
           ],
-          "mustInclude": [
-            "UnitPrice\\s+DESC"
-          ],
           "expected": {
             "rowCount": 77,
             "firstRows": [
@@ -577,9 +570,6 @@
             "FROM dbo.Products",
             "ORDER BY UnitsInStock DESC;"
           ],
-          "mustInclude": [
-            "TOP\\s+3"
-          ],
           "expected": {
             "rowCount": 3,
             "firstRows": [
@@ -613,10 +603,6 @@
             "       HireDate",
             "FROM dbo.Employees",
             "ORDER BY HireDate DESC;"
-          ],
-          "mustInclude": [
-            "TOP\\s+3",
-            "HireDate\\s+DESC"
           ],
           "expected": {
             "rowCount": 3,

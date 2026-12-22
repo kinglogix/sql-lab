@@ -90,11 +90,7 @@
         "concepts": [
           "aggregate"
         ],
-        "difficulty": 1,
-        "mustInclude": [
-          "COUNT",
-          "SUM"
-        ]
+        "difficulty": 1
       }
     ]
   },
@@ -372,10 +368,7 @@
           "concepts": [
             "aggregate"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "MAX\\s*\\(\\s*Freight"
-          ]
+          "difficulty": 1
         },
         {
           "type": "fill",
@@ -410,10 +403,7 @@
           "concepts": [
             "aggregate"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "SUM\\s*\\(\\s*Freight"
-          ]
+          "difficulty": 1
         },
         {
           "type": "write",
@@ -440,11 +430,7 @@
           "concepts": [
             "aggregate"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "MIN",
-            "MAX"
-          ]
+          "difficulty": 1
         }
       ]
     },

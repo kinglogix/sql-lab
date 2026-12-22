@@ -149,10 +149,10 @@ function sqlHTML(s, hl){
   return h;
 }
 function lpre(s){ const p = el('pre',{class:'lsql'}); p.innerHTML = sqlHTML(s); return p; }
-function runOn(sql, which){ try { return NWEngine.run(which || db, sql); } catch (err) { return {error: err.message, columns:[], rows:[]}; } }
+function runOn(sql, which){ try { return NWEngine.run(which || db, sql); } catch (err) { return {error: err.message, sql, columns:[], rows:[]}; } }
 function resultBox(res, opts={}){
   const box = el('div',{class:'lres'});
-  if (res.error) { box.append(el('div',{class:'status show err',text:'Error: ' + res.error})); return box; }
+  if (res.error) { const tip = errorTip(res.error, res.sql, dsInfo[LDS]?.data); box.append(el('div',{class:'status show err',text:'Error: ' + res.error + (tip ? '\nTip: ' + tip : '')})); return box; }
   box.append(gridEl(res, opts.max || 60));
   const pc = opts.band && res.columns.findIndex(c => c.toLowerCase() === opts.band.toLowerCase());
   if (pc != null && pc >= 0) { let prev, k = 0; box.querySelectorAll('tbody tr').forEach((tr, i) => { const v = res.rows[i][pc]; if (i && v !== prev) { k++; tr.classList.add('br'); } tr.classList.add(k % 2 ? 'pb' : 'pa'); prev = v; }); }
@@ -343,7 +343,10 @@ function renderExample(b, lid, ds){
 /* ---------- tasks: predict / fill / write (lesson, test out, warm-up) ----------
    renderTask(b, {onResult(ok, first)}) -> {el, check() -> true|false|null (null = nothing entered), attempted, ok} */
 function close2(a, b){ const x = Number(a), y = Number(b); if (String(a).trim() !== '' && !isNaN(x) && !isNaN(y)) return Math.abs(x - y) <= 0.0101; return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
-function mustOK(b, sql){ return (b.mustInclude || []).every(p => { try { return new RegExp(p, 'i').test(sql); } catch (e) { return true; } }); }
+// One verdict everywhere: the rows, plus what the prompt states (order, headings, a named technique).
+function gradeTask(b, r, x, sql){ return NWEngine.grade(r, x, {db, sql, ref:sqlText(b.solution), prompt:b.prompt || b.question, order:b.order, columns:b.columns, names:b.names, requires:b.requires}); }
+function lessonTip(msg, sql){ const t = errorTip(msg, sql, dsInfo[LDS].data); return t ? '<br>' + esc(t) : ''; }
+function lessonComma(r, x, sql){ const t = r.columns.length < x.columns.length ? NWEngine.missingComma(sql, dsInfo[LDS].data) : ''; return t ? ' ' + esc(t) : ''; }
 /* Scroll feedback into view inside its scroller, clear of the sticky desktop footer. */
 function lreveal(e){
   requestAnimationFrame(() => {
@@ -426,8 +429,8 @@ function renderTask(b, opts={}){
       const vals = {}; for (const [k, inp] of Object.entries(inputs)) { if (!inp.value.trim()) { fb.className = 'fb show info'; fb.textContent = 'Fill in every blank, then check.'; lreveal(fb); inp.focus(); return null; } vals[k] = inp.value; }
       const sql = sc.replace(/\[\[(\w+)\]\]/g, (_, k) => vals[k]); const r = runOn(sql); const x = solRes();
       let ok = false, why = '';
-      if (r.error) why = 'The query stopped with an error: ' + esc(r.error);
-      else { const c = NWEngine.compare(r, x); ok = c.pass && mustOK(b, sql); why = c.pass ? 'The result matches, but the query doesn’t use the idea this task is about. Try again with it.' : esc(c.why); }
+      if (r.error) why = 'The query stopped with an error: ' + esc(r.error) + lessonTip(r.error, sql);
+      else { const c = gradeTask(b, r, x, sql); ok = c.pass; why = c.pass ? '' : esc(c.why) + (c.requirement ? '' : lessonComma(r, x, sql)); }
       if (reflow) Object.values(inputs).forEach(i => i.dispatchEvent(new Event('input')));
       // Keep a first-time learner's correction beside the blank, above any query output.
       if (!ok && opts.guidedFill) {
@@ -467,16 +470,8 @@ function renderTask(b, opts={}){
     T.check = () => {
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }
       const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '';
-      if (r.error) why = 'Error: ' + esc(r.error);
-      else {
-        const c = NWEngine.compare(r, x);
-        if (!c.pass) why = esc(c.why);
-        else if (!mustOK(b, sql)) {
-          why = /\bOVER\s*\(/i.test(sqlText(b.solution)) && !/\bOVER\s*\(/i.test(sql)
-            ? 'Your result matches. Try using a window function (OVER) for this one.'
-            : 'Your result matches. Check the task for the SQL technique to practise, then try again.';
-        } else ok = true;
-      }
+      if (r.error) why = 'Error: ' + esc(r.error) + lessonTip(r.error, sql);
+      else { const c = gradeTask(b, r, x, sql); ok = c.pass; if (!ok) why = esc(c.why) + (c.requirement ? '' : lessonComma(r, x, sql)); }
       if (!r.error) out.append(resultBox(r, {max:20}));
       if (!ok && T.n >= 1) fb.dataset.sol = '1';
       const solBtn = !ok && T.n >= 1 ? `<details class="wsol"><summary>Show a solution</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>` : '';

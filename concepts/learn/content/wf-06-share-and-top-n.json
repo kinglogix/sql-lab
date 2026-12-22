@@ -73,7 +73,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "For each Nordic ship country (Denmark, Finland, Norway, Sweden), return the 2 orders with the highest Freight: ShipCountry, OrderID, Freight and `rn` (1 = highest; break ties by OrderID). Sort by ShipCountry, then rn.",
+        "prompt": "For each Nordic ship country (Denmark, Finland, Norway, Sweden), return the 2 orders with the highest Freight: ShipCountry, OrderID, Freight and `rn` (1 = highest; break ties by OrderID). Sort by ShipCountry, then rn. Use a window function (OVER).", "requires": [{"uses": "OVER"}],
         "solution": [
           "WITH ranked AS (",
           "    SELECT ShipCountry,",
@@ -92,7 +92,6 @@
           "WHERE rn <= 2",
           "ORDER BY ShipCountry, rn;"
         ],
-        "mustInclude": ["ROW_NUMBER\\s*\\(\\s*\\)\\s*OVER|RANK\\s*\\(\\s*\\)\\s*OVER"],
         "expected": {
           "rowCount": 8,
           "firstRows": [
@@ -359,7 +358,6 @@
             "GROUP BY ShipCountry",
             "ORDER BY orders DESC, ShipCountry;"
           ],
-          "mustInclude": ["SUM\\s*\\(\\s*COUNT\\s*\\(\\s*\\*\\s*\\)\\s*\\)\\s*OVER"],
           "expected": {
             "rowCount": 21,
             "firstRows": [
@@ -428,7 +426,6 @@
             "WHERE rn <= 2",
             "ORDER BY ShipCountry, rn;"
           ],
-          "mustInclude": ["PARTITION\\s+BY\\s+ShipCountry"],
           "expected": {
             "rowCount": 8,
             "firstRows": [
@@ -445,7 +442,7 @@
           "type": "write",
           "id": "w-top-customers",
           "example": "To find the best-selling products by category, total units per product first. Rank those totals within each category. Filter the ranks last. Ranking individual sales would answer a different question.",
-          "prompt": "Blank editor now. In each Nordic ship country (Denmark, Finland, Norway, Sweden), find the 2 customers with the highest **total** Freight. Return ShipCountry, CustomerID, total_freight (rounded to 2 decimals) and rn (1 = highest; break ties by CustomerID). Sort by ShipCountry, then rn.",
+          "prompt": "Blank editor now. In each Nordic ship country (Denmark, Finland, Norway, Sweden), find the 2 customers with the highest **total** Freight. Return ShipCountry, CustomerID, total_freight (rounded to 2 decimals) and rn (1 = highest; break ties by CustomerID). Sort by ShipCountry, then rn. Use a window function (OVER).", "requires": [{"uses": "OVER"}],
           "hint": "CTE 1: GROUP BY ShipCountry, CustomerID with SUM(Freight). CTE 2: ROW_NUMBER over that. Outer query: rn <= 2. Norway has only one customer.",
           "solution": [
             "WITH cust AS (",
@@ -472,7 +469,6 @@
             "WHERE rn <= 2",
             "ORDER BY ShipCountry, rn;"
           ],
-          "mustInclude": ["OVER\\s*\\(\\s*PARTITION\\s+BY"],
           "expected": {
             "rowCount": 7,
             "firstRows": [

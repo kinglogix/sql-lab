@@ -108,7 +108,7 @@ async def main():
         h2 = (await pg.locator('.CodeMirror').bounding_box())['height']
         check(170 <= h0 <= 230 and h1 > h0 + 100 and h2 <= 900 * .6 + 2, f'editor grows: {h0:.0f} -> {h1:.0f} -> capped {h2:.0f}')
         # labels
-        check(await pg.text_content('#checkHintBtn') == 'Sanity check', 'label: Sanity check')
+        check(await pg.text_content('#checkHintBtn') == 'What to expect', 'label: What to expect')
         await open_q(pg, '5.4')
         check(await pg.is_visible('#noHint') and not await pg.is_visible('#hintBtn'), 'muted "No hint for this one" when there is no hint')
         # Expected counts in results header

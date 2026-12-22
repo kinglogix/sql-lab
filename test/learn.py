@@ -134,7 +134,7 @@ async def main():
         # fill with a subquery-shaped answer that matches the numbers but not the required OVER
         await pg.fill(".task input.blank", "ROUND(100.0 * UnitsInStock / (SELECT SUM(UnitsInStock) FROM dbo.Products WHERE CategoryID = 8), 1)")
         await pg.click('#lnext'); await pg.wait_for_timeout(200)
-        check('doesn’t use the idea' in await pg.text_content('.task .fb'), 'fill: right numbers without OVER are not accepted (mustInclude)')
+        check('practises a window function' in await pg.text_content('.task .fb'), 'fill: right numbers without OVER are not accepted (stated technique)')
         await answer(pg, tasks[3]); await pg.click('.task .recheck'); await pg.wait_for_timeout(200)
         check('Correct' in await pg.text_content('.task .fb'), 'fill (clause) correct')
         await pg.click('#lnext'); await pg.wait_for_timeout(300)

@@ -72,9 +72,6 @@
           "       UnitPrice * UnitsInStock AS stock_value",
           "FROM dbo.Products;"
         ],
-        "mustInclude": [
-          "UnitPrice\\s*\\*\\s*UnitsInStock"
-        ],
         "expected": {
           "rowCount": 77,
           "columns": [
@@ -446,9 +443,6 @@
             "       UnitPrice * UnitsInStock AS stock_value",
             "FROM dbo.Products;"
           ],
-          "mustInclude": [
-            "\\bAS\\s+stock_value"
-          ],
           "expected": {
             "rowCount": 77,
             "columns": [
@@ -490,9 +484,6 @@
             "       UnitPrice * Quantity * (1 - Discount) AS net",
             "FROM dbo.[Order Details];"
           ],
-          "mustInclude": [
-            "\\(\\s*1\\s*-\\s*Discount\\s*\\)"
-          ],
           "expected": {
             "rowCount": 2155
           },
@@ -514,10 +505,6 @@
             "       ROUND(UnitPrice * Quantity * (1 - Discount), 2) AS line_total",
             "FROM dbo.[Order Details]",
             "WHERE OrderID = 10250;"
-          ],
-          "mustInclude": [
-            "ROUND",
-            "\\(\\s*1\\s*-\\s*Discount\\s*\\)"
           ],
           "expected": {
             "rowCount": 3,

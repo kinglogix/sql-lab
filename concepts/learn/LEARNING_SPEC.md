@@ -56,7 +56,7 @@ Two to five tasks, ordered from most to least support:
   - `rowcount`: enter a number.
   - `value`: enter one cell (numbers ±0.01, text case-insensitive and trimmed).
   - After answering, the query runs and the real result is shown with the explanation. One attempt; correctness is recorded.
-- **fill**: a locked scaffold with inline blanks (inputs sized by `size`). The app substitutes the blanks, runs the SQL and compares the result with the solution using the existing `compare()`, plus `mustInclude` patterns, so a subquery can't stand in for a window. Unlimited tries; hint after the first miss; reveal after the second.
+- **fill**: a locked scaffold with inline blanks (inputs sized by `size`). The app substitutes the blanks, runs the SQL and grades it with `NWEngine.grade` (see LESSON_FORMAT.md): the rows, plus what the prompt states. Unlimited tries; hint after the first miss; reveal after the second.
 - **write**: a blank editor (or a one-line `starter`), checked exactly like practice questions.
 - **Completion:** every task attempted. Correctness feeds skill tracking but never blocks progress.
 

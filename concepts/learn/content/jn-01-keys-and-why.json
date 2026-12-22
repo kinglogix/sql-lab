@@ -81,11 +81,7 @@
         "concepts": [
           "join"
         ],
-        "difficulty": 1,
-        "mustInclude": [
-          "JOIN",
-          "ON"
-        ]
+        "difficulty": 1
       }
     ]
   },
@@ -435,10 +431,7 @@
           "concepts": [
             "join"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "ON\\s+p\\.SupplierID\\s*=\\s*s\\.SupplierID"
-          ]
+          "difficulty": 1
         },
         {
           "type": "write",
@@ -484,11 +477,7 @@
           "concepts": [
             "join"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "JOIN",
-            "ON"
-          ]
+          "difficulty": 1
         }
       ]
     },

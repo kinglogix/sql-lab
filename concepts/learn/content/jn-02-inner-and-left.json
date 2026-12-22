@@ -53,7 +53,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "List the customers who have never placed an order. Tables: `dbo.Customers` and `dbo.Orders`. Return: `CustomerID`. Sort by CustomerID.",
+        "prompt": "List the customers who have never placed an order. Tables: `dbo.Customers` and `dbo.Orders`. Return: `CustomerID`. Sort by CustomerID. Use a LEFT JOIN.", "requires": [{"uses": "LEFT JOIN"}],
         "solution": [
           "SELECT c.CustomerID",
           "FROM dbo.Customers AS c",
@@ -79,11 +79,7 @@
           "anti-join",
           "nulls"
         ],
-        "difficulty": 2,
-        "mustInclude": [
-          "LEFT\\s+JOIN",
-          "IS\\s+NULL"
-        ]
+        "difficulty": 2
       }
     ]
   },
@@ -499,10 +495,7 @@
           "concepts": [
             "join"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "LEFT\\s+JOIN"
-          ]
+          "difficulty": 1
         },
         {
           "type": "fill",
@@ -554,15 +547,12 @@
           "concepts": [
             "anti-join"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "IS\\s+NULL"
-          ]
+          "difficulty": 1
         },
         {
           "type": "write",
           "id": "w-anti",
-          "prompt": "Which customers from Spain or France have never placed an order? Tables: `dbo.Customers` (Country holds text like 'Spain') and `dbo.Orders`. Return: `CompanyName`. Sort by CompanyName.",
+          "prompt": "Which customers from Spain or France have never placed an order? Tables: `dbo.Customers` (Country holds text like 'Spain') and `dbo.Orders`. Return: `CompanyName`. Sort by CompanyName. Use a LEFT JOIN.", "requires": [{"uses": "LEFT JOIN"}],
           "solution": [
             "SELECT c.CompanyName",
             "FROM dbo.Customers AS c",
@@ -588,11 +578,7 @@
           "concepts": [
             "anti-join"
           ],
-          "difficulty": 2,
-          "mustInclude": [
-            "LEFT\\s+JOIN",
-            "IS\\s+NULL"
-          ]
+          "difficulty": 2
         }
       ]
     },

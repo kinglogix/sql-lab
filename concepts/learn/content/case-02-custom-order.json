@@ -461,9 +461,6 @@
             "WHERE OrderID BETWEEN 10253 AND 10257",
             "ORDER BY OrderID;"
           ],
-          "mustInclude": [
-            "CASE\\s+ShipVia\\s+WHEN"
-          ],
           "expected": {
             "rowCount": 5,
             "firstRows": [
@@ -516,9 +513,6 @@
             "WHERE OrderID BETWEEN 10253 AND 10257",
             "ORDER BY CASE ShipVia WHEN 3 THEN 1 ELSE 2 END,",
             "         OrderID;"
-          ],
-          "mustInclude": [
-            "ORDER\\s+BY\\s+CASE"
           ],
           "expected": {
             "rowCount": 3,

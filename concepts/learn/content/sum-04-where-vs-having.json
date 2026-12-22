@@ -117,11 +117,7 @@
         "concepts": [
           "having"
         ],
-        "difficulty": 2,
-        "mustInclude": [
-          "WHERE",
-          "HAVING"
-        ]
+        "difficulty": 2
       }
     ]
   },
@@ -554,10 +550,7 @@
           "concepts": [
             "having"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "HAVING"
-          ]
+          "difficulty": 1
         },
         {
           "type": "fill",
@@ -607,10 +600,7 @@
           "concepts": [
             "filter"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "WHERE\\s+Freight\\s*>\\s*100"
-          ]
+          "difficulty": 1
         },
         {
           "type": "write",
@@ -648,11 +638,7 @@
           "concepts": [
             "having"
           ],
-          "difficulty": 2,
-          "mustInclude": [
-            "WHERE",
-            "HAVING"
-          ]
+          "difficulty": 2
         }
       ]
     },

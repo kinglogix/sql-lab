@@ -112,12 +112,11 @@ async def check_method_feedback(page, lesson_id, sql, window):
     card = page.locator('#learnv .tcard')
     await enter_query(card.locator('.CodeMirror'), sql)
     await page.get_by_role('button', name='Check', exact=True).click()
-    feedback = card.locator('.fb.no')
-    await expect(feedback).to_contain_text('Your result matches')
     if window:
-        await expect(feedback).to_contain_text('OVER')
+        await expect(card.locator('.fb.no')).to_contain_text('Your result is right')
+        await expect(card.locator('.fb.no')).to_contain_text('OVER')
     else:
-        await expect(feedback).not_to_contain_text('OVER')
+        await expect(card.locator('.fb.ok')).to_contain_text('Correct')
 
 
 async def main():

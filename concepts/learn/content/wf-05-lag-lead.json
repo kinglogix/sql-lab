@@ -88,14 +88,13 @@
           "WHERE CustomerID IN ('ALFKI', 'ANATR')",
           "ORDER BY CustomerID, OrderDate, OrderID;"
         ],
-        "mustInclude": ["PARTITION\\s+BY\\s+CustomerID"],
         "expected": { "rowCount": 10 },
         "concepts": ["lag-lead", "partition-by"]
       },
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "For customer ALFKI, return OrderID, OrderDate and the date of their **next** order as `next_date`. Sort by OrderDate, then OrderID.",
+        "prompt": "For customer ALFKI, return OrderID, OrderDate and the date of their **next** order as `next_date`. Sort by OrderDate, then OrderID. Use LEAD.", "requires": [{"fn": "LEAD"}],
         "solution": [
           "SELECT OrderID,",
           "       OrderDate,",
@@ -104,7 +103,6 @@
           "WHERE CustomerID = 'ALFKI'",
           "ORDER BY OrderDate, OrderID;"
         ],
-        "mustInclude": ["LEAD\\s*\\("],
         "expected": {
           "rowCount": 6,
           "firstRows": [
@@ -402,7 +400,6 @@
             "FROM monthly",
             "ORDER BY order_year, order_month;"
           ],
-          "mustInclude": ["LAG\\s*\\(\\s*orders\\s*,\\s*1\\s*,\\s*0\\s*\\)"],
           "expected": {
             "rowCount": 23,
             "firstRows": [
@@ -483,7 +480,7 @@
           "type": "write",
           "id": "w-spain",
           "example": "To see the next order for the same carrier, use `LEAD(OrderID) OVER (PARTITION BY ShipVia ORDER BY OrderDate, OrderID)`. Change the partition when you want a different set of neighbours.",
-          "prompt": "Blank editor now. For orders shipped to Spain, return CustomerID, OrderID, OrderDate and `days_since_prev`: the days since that **customer's** previous order (NULL on their first). Order each customer's orders by OrderDate, then OrderID, and sort the result the same way, starting with CustomerID.",
+          "prompt": "Blank editor now. For orders shipped to Spain, return CustomerID, OrderID, OrderDate and `days_since_prev`: the days since that **customer's** previous order (NULL on their first). Order each customer's orders by OrderDate, then OrderID, and sort the result the same way, starting with CustomerID. Use LAG.", "requires": [{"fn": "LAG"}],
           "hint": "DATEDIFF(day, LAG(OrderDate) OVER (PARTITION BY … ORDER BY …), OrderDate)",
           "solution": [
             "SELECT CustomerID,",
@@ -496,7 +493,6 @@
             "WHERE ShipCountry = 'Spain'",
             "ORDER BY CustomerID, OrderDate, OrderID;"
           ],
-          "mustInclude": ["LAG\\s*\\(", "PARTITION\\s+BY\\s+CustomerID"],
           "expected": {
             "rowCount": 23,
             "firstRows": [

@@ -6,7 +6,7 @@
    2. A small tokenizer + bracket tree. The translator rewrites T-SQL into SQLite with passes over that tree.
    3. check(): a parse-aware pre-check that raises friendly SQL Server-style errors for things SQL Server rejects
       but SQLite quietly accepts (SELECT alias in WHERE, ungrouped columns, double-quoted text, LIMIT, ...).
-   4. compare() / diff(): how an answer is marked. Unchanged by the T-SQL work.
+   4. compare() / grade() / diff(): how an answer is marked. errorTip(): a next step after an error.
    Known gaps are written down in bench/sqlserver/KNOWN_DIFFERENCES.md. */
 (function (root) {
   'use strict';
@@ -1235,51 +1235,6 @@
     return { pass: false, why: 'Same shape, but some values differ. Compare a few rows with the expected output.' };
   }
 
-  // Apply only the constraints named in a practice prompt. Leave general
-  // result comparison (including alternate solution orders) unchanged.
-  function comparePractice(got, exp, sql, rule) {
-    const result = compare(got, exp);
-    if (!rule || !result.pass) return result;
-    const retry = why => ({pass:false, requirement:true, why});
-    if (rule.headers) {
-      const names = got.columns.map(c => c.toLowerCase());
-      const positions = exp.columns.map(c => names.indexOf(c.toLowerCase()));
-      if (positions.includes(-1) || !sameRows(got.rows.map(row => positions.map(i => row[i])), exp.rows))
-        return retry(rule.headers);
-    }
-    if (rule.columns && !sameRows(got.rows, exp.rows)) return retry(rule.columns);
-    if (rule.method || rule.rows) {
-      // Ignore comments and quoted text, and check only the final statement.
-      const parts = [];
-      for (const t of tokenize(sql)) {
-        if (t.k === 'ws' || t.k === 'cm') continue;
-        if (t.v === ';') { if (parts.length) parts.push(';'); continue; }
-        parts.push(t.k === 'w' || t.k === 'op' ? t.v.toUpperCase() : '?');
-      }
-      while (parts[parts.length - 1] === ';') parts.pop();
-      const tokens = parts.slice(parts.lastIndexOf(';') + 1);
-      if (rule.method && !rule.method.test(tokens.join(' '))) return retry(rule.feedback);
-      if (rule.rows) {
-        let depth = 0;
-        const sorted = tokens.some((word, i) => {
-          if (word === '(') depth++;
-          if (word === ')') depth--;
-          return !depth && word === 'ORDER' && tokens[i+1] === 'BY';
-        });
-        if (!sorted) return retry(rule.rows);
-        // A prompt may specify row order while allowing columns in any order.
-        const available = new Set(exp.columns.map((_, i) => i));
-        for (let j = 0; j < got.columns.length; j++) {
-          const match = [...available].find(k => (!rule.columns || j === k) &&
-            got.rows.every((row,i) => close(row[j], exp.rows[i][k])));
-          if (match === undefined) return retry(rule.rows);
-          available.delete(match);
-        }
-      }
-    }
-    return result;
-  }
-
   // What's different between a learner result and the expected one: counts, plus a few rows that are missing / extra.
   // Rows are matched as whole rows (order ignored, numbers within a cent). Only for showing; compare() decides pass/fail.
   function diff(got, exp, limit) {
@@ -1301,6 +1256,249 @@
   }
 
 
+  // ---------------------------------------------------------------- grading (one policy: lessons, practice, reports)
+  // Pass = the result answers the question (compare) AND every requirement the prompt states.
+  // Significant tokens of the last statement. `u` is the upper-cased word; OUTER is dropped so LEFT OUTER JOIN = LEFT JOIN.
+  function sigTokens(sql) {
+    const all = tokenize(String(sql)).filter(t => t.k !== 'ws' && t.k !== 'cm');
+    while (all.length && all[all.length - 1].v === ';') all.pop();
+    const out = all.slice(all.map(t => t.v).lastIndexOf(';') + 1).filter((t, i, a) => !(t.k === 'w' && t.v.toUpperCase() === 'OUTER' && i && /^(LEFT|RIGHT|FULL)$/i.test(a[i - 1].v)));
+    let depth = 0;
+    return out.map(t => { if (t.v === ')') depth--; const x = { k: t.k, v: t.v, u: t.k === 'w' || t.k === 'op' ? t.v.toUpperCase() : '', d: depth }; if (t.v === '(') depth++; return x; });
+  }
+  const has = (T, words) => T.some((_, i) => words.every((w, j) => T[i + j] && T[i + j].u === w));
+  // Every subquery, with the clause it sits in (SELECT, FROM, WHERE, HAVING...; null for a CTE body).
+  function subqueries(sql) {
+    const found = [];
+    const visit = (items, clause) => {
+      let cur = clause;
+      for (const x of items) {
+        const U = W(x);
+        if (U && ['SELECT', 'FROM', 'WHERE', 'HAVING', 'ORDER', 'GROUP', 'ON', 'WITH'].includes(U)) cur = U === 'WITH' ? null : U;
+        else if (U === 'JOIN' || U === 'APPLY') cur = 'FROM';
+        if (x.g) { const sub = isSubquery(x); if (sub) found.push({ clause: cur, group: x }); visit(x.items, sub ? null : cur); }
+      }
+    };
+    visit(P(String(sql)), null);
+    return found;
+  }
+  // Correlated: the subquery qualifies a column with a name it does not define itself.
+  function correlated(group) {
+    const F = flat(group.items), own = new Set(), used = [];
+    F.forEach((x, i) => {
+      if (W(x) === 'FROM' || W(x) === 'JOIN') {
+        let k = i + 1; if (!isId(F[k])) return;
+        let name = lname(F[k]); while (isOp(F[k + 1], '.') && isId(F[k + 2])) { k += 2; name = lname(F[k]); }
+        own.add(name); k++; if (W(F[k]) === 'AS') k++;
+        if (isId(F[k]) && !KW.has(F[k].v.toUpperCase())) own.add(lname(F[k]));
+      }
+      if (isOp(x, ')') && (W(F[i + 1]) === 'AS' ? isId(F[i + 2]) : isId(F[i + 1]))) own.add(lname(F[W(F[i + 1]) === 'AS' ? i + 2 : i + 1]));
+      if (isId(x) && isOp(F[i + 1], '.') && lname(x) !== 'dbo') used.push(lname(x));
+    });
+    return used.some(q => !own.has(q));
+  }
+  // requires: [{uses:'LEFT JOIN'|'CTE'|'derived table'|...}, {fn:'DENSE_RANK'}, {without:'BETWEEN'}], optional `name` (what the learner reads).
+  const SUB_IN = { 'subquery in WHERE': 'WHERE', 'subquery in SELECT': 'SELECT', 'derived table': 'FROM' };
+  const RULE_NAMES = { CTE: 'a CTE (WITH)', OVER: 'a window function (OVER)', ROWS: 'a ROWS frame', 'simple CASE': 'a simple CASE (the column right after CASE)', 'correlated subquery': 'a correlated subquery',
+    subquery: 'a subquery', 'subquery in WHERE': 'a subquery in WHERE', 'subquery in SELECT': 'a subquery in SELECT', 'derived table': 'a derived table (a subquery in FROM)', 'IN subquery': 'IN with a subquery' };
+  function ruleName(r) {
+    if (r.name) return r.name;
+    if (r.without) return 'working without ' + r.without;
+    if (r.tiebreak) return 'the tie-breaker the task states';
+    if (r.noDates) return 'looking the date up in the query';
+    if (r.fn) return r.fn;
+    if (r.min > 1 && r.uses === 'CTE') return r.min + ' CTEs';
+    return RULE_NAMES[r.uses] || r.uses;
+  }
+  function meets(r, sql, T) {
+    if (r.fn) return T.some((t, i) => t.u === r.fn && T[i + 1] && T[i + 1].v === '(');
+    if (r.without) return r.without === 'subquery' ? !subqueries(sql).length : !T.some(t => t.u === r.without);
+    if (r.noDates) return !T.some(t => t.k === 'str' && /^'\d{4}/.test(t.v));
+    if (r.tiebreak) { const [col, dir] = r.tiebreak.toUpperCase().split(' '); return T.some((t, i) => t.v.replace(/^\[|\]$/g, '').toUpperCase() === col && T[i + 1] && T[i + 1].u === dir); }
+    const u = r.uses;
+    if (u === 'CTE') return !!T.length && T[0].u === 'WITH' && collectCtes(P(String(sql))).size >= (r.min || 1);
+    if (u === 'OVER') return T.some((t, i) => t.u === 'OVER' && T[i + 1] && T[i + 1].v === '(');
+    if (u === 'simple CASE') return T.some((t, i) => t.u === 'CASE' && T[i + 1] && T[i + 1].u !== 'WHEN');
+    if (u === 'EXISTS') return T.some((t, i) => t.u === 'EXISTS' && !(T[i - 1] && T[i - 1].u === 'NOT'));
+    if (u === 'NOT') return T.some((t, i) => t.u === 'NOT' && !(T[i - 1] && T[i - 1].u === 'IS'));
+    if (u === 'IN subquery') return T.some((t, i) => t.u === 'IN' && T[i + 1] && T[i + 1].v === '(' && T[i + 2] && /^(SELECT|WITH)$/.test(T[i + 2].u));
+    if (u === 'subquery') return subqueries(sql).length > 0;
+    if (u === 'correlated subquery') return subqueries(sql).some(s => correlated(s.group));
+    if (SUB_IN[u]) return subqueries(sql).some(s => s.clause === SUB_IN[u]);
+    return has(T, u.split(' '));
+  }
+
+  // Does the prompt ask for an order? ("in that order" is about columns, not rows.)
+  const asksOrder = prompt => {
+    const p = String(prompt || '').replace(/[*`]/g, '').replace(/in (that|this) order/gi, '');
+    return /\bsort(ed|ing)?\b|\border(ed)? by\b|\balphabetical|\bA (to|-) ?Z\b|\bA-Z\b|\bfirst(?=\s*[.,;:)(]|\s*$)|\bfrom the most [\w ]+ to the \w+est\b|\bat the top\b|\bin (\w+ )?order(?=\s*[.,;:)]|\s*$)/i.test(p);
+  };
+  // The reference query's final ORDER BY, resolved to result columns (hidden ones are added when a key isn't shown).
+  function referenceOrder(db, ref, exp) {
+    const all = tokenize(String(ref)); let depth = 0, sel = -1, from = -1, order = -1, end = all.length;
+    all.forEach((t, i) => {
+      if (t.v === '(') depth++; else if (t.v === ')') depth--;
+      else if (!depth) {
+        const u = t.k === 'w' ? t.v.toUpperCase() : t.v;
+        if (u === 'SELECT') { sel = i; from = -1; order = -1; }
+        else if (u === 'FROM' && from < 0) from = i;
+        else if (u === 'ORDER') order = i;
+        else if ((u === ';' || u === 'OFFSET') && order >= 0 && end === all.length) end = i;
+      }
+    });
+    if (order < 0 || sel < 0) return null;
+    const split = (a, b) => { const out = [[]]; let d = 0; for (let i = a; i < b; i++) { const t = all[i]; if (t.v === '(') d++; if (t.v === ')') d--; if (!d && t.v === ',') out.push([]); else out[out.length - 1].push(t); } return out; };
+    const sig = l => l.filter(t => t.k !== 'ws' && t.k !== 'cm');
+    const bare = t => t.replace(/^\[|\]$/g, '').toLowerCase();
+    const text = l => { const out = []; for (let i = 0; i < l.length; i++) { if (l[i + 1] && l[i + 1].v === '.') { i++; continue; } out.push(bare(l[i].v)); } return out.join(' '); };
+    const items = split(sel + 1, from < 0 ? order : from).map(sig);
+    for (let l = items[0]; l.length; l.shift()) { const u = l[0].v.toUpperCase(); if (u === 'DISTINCT' || u === 'ALL') continue; if (u === 'TOP') { l.shift(); if (l[0].v === '(') while (l.length && l[0].v !== ')') l.shift(); continue; } break; }
+    const cols = items.map(l => {
+      let k = l.length, alias = null;
+      if (k > 2 && l[k - 2].v.toUpperCase() === 'AS') { alias = bare(l[k - 1].v); k -= 2; }
+      else if (k > 1 && /^(w|br)$/.test(l[k - 1].k) && l[k - 2].v !== '.' && (/^(w|br|num|str)$/.test(l[k - 2].k) || l[k - 2].v === ')') && l[k - 1].v.toUpperCase() !== 'END') { alias = bare(l[k - 1].v); k -= 1; }
+      return { alias, expr: text(l.slice(0, k)) };
+    });
+    const star = items.some(l => l.length && l[l.length - 1].v === '*');
+    const by = all.findIndex((t, i) => i > order && t.k === 'w' && t.v.toUpperCase() === 'BY');
+    const extra = [];
+    const keys = split(by + 1, end).map(raw => {
+      let l = sig(raw), desc = false;
+      const last = l.length && l[l.length - 1].v.toUpperCase();
+      if (last === 'DESC' || last === 'ASC') { desc = last === 'DESC'; l = l.slice(0, -1); }
+      const t = text(l);
+      let col = star ? -1 : cols.findIndex(c => c.alias === t || c.expr === t || (!c.alias && c.expr === t));
+      if (col < 0 && l.length === 1 && l[0].k === 'num') col = Number(l[0].v) - 1;
+      const plain = l.length === 1 || (l.length === 3 && l[1].v === '.');
+      let name = plain ? l[l.length - 1].v.replace(/^\[|\]$/g, '') : null;
+      if (col >= 0 && exp.columns[col]) name = exp.columns[col];
+      if (col < 0) { col = exp.columns.length + extra.length; extra.push(l.map(x => x.v).join(' ').replace(/ \. /g, '.')); }
+      return { col, desc, name, words: t };
+    });
+    let rows = exp.rows;
+    if (extra.length) {
+      const before = from < 0 ? order : from;
+      const sql = emit(all.slice(0, before)) + extra.map((x, i) => `, ${x} AS __ok${i} `).join('') + emit(all.slice(before));
+      rows = run(db, sql, { unchecked: true }).rows;
+      if (rows.length !== exp.rows.length) return null;
+    }
+    return { keys, rows, width: exp.columns.length };
+  }
+  const sameKey = (a, b) => a == null || b == null ? a == null && b == null : isNum(a) && isNum(b) ? norm(a) === norm(b) : String(a).toLowerCase() === String(b).toLowerCase();
+  // Do the learner rows follow the reference order, allowing any order among rows tied on the first n keys?
+  function inOrder(got, o, n) {
+    const direct = sameRows(got, o.rows.map(r => r.slice(0, o.width)));
+    const fix = direct ? r => r : r => r.slice().sort((x, y) => norm(x) < norm(y) ? -1 : norm(x) > norm(y) ? 1 : 0);
+    const G = got.map(fix), E = o.rows.map(r => fix(r.slice(0, o.width)));
+    for (let a = 0, b = 1; a < E.length; a = b++) {
+      while (b < E.length && o.keys.slice(0, n).every(k => sameKey(o.rows[a][k.col], o.rows[b][k.col]))) b++;
+      if (!sameRows(G.slice(a, b), E.slice(a, b))) return false;
+    }
+    return true;
+  }
+  function keyWords(o, k) {
+    if (!k.name) return 'the order it describes';
+    const v = (o.rows.find(r => r[k.col] != null) || [])[k.col];
+    const dir = typeof v === 'number' || isNum(v) ? (k.desc ? 'highest first' : 'lowest first') : looksDate(v) ? (k.desc ? 'newest first' : 'oldest first') : (k.desc ? 'Z to A' : 'A to Z');
+    return `${k.name}, ${dir}`;
+  }
+  function orderProblem(db, got, exp, sql, ref, maxKeys) {
+    if (exp.rows.length < 2) return null;
+    const o = referenceOrder(db, ref, exp); if (!o) return null;
+    const n = maxKeys || o.keys.length, wanted = o.keys.slice(0, n).map(k => keyWords(o, k)).join(', then ');
+    const T = sigTokens(sql), sorted = T.some((t, i) => !t.d && t.u === 'ORDER' && T[i + 1] && T[i + 1].u === 'BY');
+    if (!sorted) return `Right rows; the task asks for them sorted by ${wanted}. Use ORDER BY: SQL Server promises no order without it.`;
+    if (inOrder(got.rows, o, n)) return null;
+    const back = got.rows.slice().reverse();
+    if (inOrder(back, o, n) || (inOrder(back, o, 1) && !inOrder(got.rows, o, 1))) {
+      const k = o.keys[0];
+      return `Right rows, sorted the other way: the task asks for ${k.name ? keyWords(o, k).split(', ').reverse().join(' (') + ')' : 'the order it describes'}.`;
+    }
+    return `Right rows; the task asks for them sorted by ${wanted}.`;
+  }
+  // task: {db, sql, ref, prompt, order?, keys?, columns?, names?, requires?, why?:{columns,names,method}}
+  function grade(got, exp, task) {
+    task = task || {};
+    const result = compare(got, exp);
+    if (!result.pass) return result;
+    const why = task.why || {}, retry = w => ({ pass: false, requirement: true, why: w });
+    // The practice engine forgives a doubled schema name; SQL Server does not.
+    if (/\bdbo \. dbo \./i.test(sigTokens(task.sql || '').map(t => t.v).join(' '))) return retry('The query says dbo. twice. Write it once, before the table name.');
+    if (task.names) {
+      const names = got.columns.map(c => c.toLowerCase());
+      const at = exp.columns.map(c => names.indexOf(c.toLowerCase()));
+      if (at.includes(-1) || !sameRows(got.rows.map(row => at.map(i => row[i])), exp.rows))
+        return retry(why.names || `Right values. The task names the column${exp.columns.length > 1 ? 's' : ''}: ${exp.columns.join(', ')}. Use those headings.`);
+    }
+    if (task.columns && !sameRows(got.rows, exp.rows)) return retry(why.columns || `Right values. Put the columns in the order the task asks: ${exp.columns.join(', ')}.`);
+    if (task.ref && (task.order != null ? task.order : asksOrder(task.prompt))) {
+      const bad = orderProblem(task.db, got, exp, task.sql, task.ref, task.keys);
+      if (bad) return retry(bad);
+    }
+    if (task.requires) {
+      const T = sigTokens(task.sql);
+      const miss = task.requires.filter(r => !meets(r, task.sql, T));
+      if (miss.length) return retry(why.method || `Your result is right. This task practises ${[...new Set(miss.map(ruleName))].join(' and ')}: try it with that.`);
+    }
+    return result;
+  }
+
+  // ---------------------------------------------------------------- a next step for an error (never the answer)
+  function distance(a, b) {
+    a = a.toLowerCase(); b = b.toLowerCase();
+    let prev = null, row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) {
+        next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (prev && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], prev[j - 2] + 1);
+      }
+      prev = row; row = next;
+    }
+    return row[b.length];
+  }
+  function closest(name, list) {
+    let best = null, d = Infinity;
+    for (const c of list) { const k = distance(name, c); if (k < d) { d = k; best = c; } }
+    return d > 0 && d <= (name.length > 5 ? 2 : name.length > 2 ? 1 : 0) ? best : null;
+  }
+  // `SELECT CompanyName SupplierID` runs: SupplierID silently becomes a heading. Say so when the answer is short a column.
+  function missingComma(sql, data) {
+    const cols = new Set(); for (const t of Object.values(data || {})) for (const c of t.columns) cols.add(c.toLowerCase());
+    const T = sigTokens(sql); let inSelect = false;
+    for (let i = 0; i < T.length; i++) {
+      if (T[i].u === 'SELECT') inSelect = true; else if (T[i].u === 'FROM') inSelect = false;
+      const a = T[i], b = T[i + 1];
+      if (inSelect && b && (a.k === 'w' || a.k === 'br') && (b.k === 'w' || b.k === 'br') && !KW.has(a.u) && a.u !== 'TOP' && cols.has(idName(a).toLowerCase()) && cols.has(idName(b).toLowerCase()))
+        return `A comma may be missing between ${idName(a)} and ${idName(b)}: without it, ${idName(b)} becomes a new heading for ${idName(a)}.`;
+    }
+    return '';
+  }
+  function errorTip(msg, sql, data, where) {
+    const m = String(msg), tables = Object.keys(data || {}), T = sigTokens(sql || '');
+    for (const t of tables.filter(t => t.includes(' '))) if (has(T, t.toUpperCase().split(' '))) return `${t} has a space in its name, so it needs square brackets: [${t}].`;
+    let x = /no such table: ([^\n]+)/i.exec(m) || /Invalid object name '([^']+)'/i.exec(m);
+    if (x) {
+      const name = x[1].trim().split('.').pop(), near = closest(name, tables);
+      return near ? `Did you mean ${near.includes(' ') ? '[' + near + ']' : near}?` : `Check the table name in ${where || 'the Tables panel'}.`;
+    }
+    x = /no such column: ([^\n]+)/i.exec(m) || /Invalid column name '([^']+)'/i.exec(m);
+    if (x && !/SELECT alias|double quotes/i.test(m)) {
+      const full = x[1].trim().replace(/\.$/, ''), name = full.split('.').pop();
+      const i = T.findIndex(t => t.v.toLowerCase() === name.toLowerCase());
+      const asValue = i > 0 && !full.includes('.') && (/^(=|<>|!=|<|>|<=|>=|LIKE)$/.test(T[i - 1].u) || ((T[i - 1].v === '(' || T[i - 1].v === ',') && T.slice(0, i).some(t => t.u === 'IN')));
+      const cols = [...new Set(tables.flatMap(t => data[t].columns))], near = closest(name, cols);
+      if (near) return `Did you mean ${near}?`;
+      if (asValue) return `If ${name} is a piece of text, put single quotes around it: '${name}'.`;
+      return 'Check the spelling of that column name.' + (full.includes('.') ? ' Check the short name before the dot too.' : ' Names with spaces need [brackets].');
+    }
+    const comma = missingComma(sql || '', data); if (comma) return comma;
+    if (/ambiguous column/i.test(m)) return 'That column exists in two joined tables. Put the table name or its short name in front, e.g. Orders.OrderID.';
+    if (/misuse of aggregate/i.test(m)) return 'SUM, COUNT and AVG can\'t go in WHERE. Filter them in HAVING.';
+    if (/syntax error/i.test(m)) return 'Look for a missing comma, a stray comma before FROM, or an unclosed bracket or quote.';
+    return '';
+  }
+
   function load(SQL, data) {
     const db = new SQL.Database();
     registerFunctions(db);
@@ -1317,7 +1515,7 @@
     return db;
   }
 
-  const api = { translate, run, compare, comparePractice, diff, load, registerFunctions, cleanColumns };
+  const api = { translate, run, compare, grade, asksOrder, errorTip, missingComma, diff, load, registerFunctions, cleanColumns };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NWEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

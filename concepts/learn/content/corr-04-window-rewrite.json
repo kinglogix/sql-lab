@@ -79,7 +79,7 @@
       {
         "type": "write",
         "id": "qc-rank",
-        "prompt": "Use a window function to return CustomerID, OrderID and OrderDate for the latest order for each of AROUT, BERGS and LACOR. On a date tie, choose the lowest OrderID. Sort by CustomerID.",
+        "prompt": "Use a window function to return CustomerID, OrderID and OrderDate for the latest order for each of AROUT, BERGS and LACOR. On a date tie, choose the lowest OrderID. Sort by CustomerID.", "requires": [{"uses": "OVER"}],
         "solution": [
           "WITH ranked AS (",
           "    SELECT CustomerID,",
@@ -586,9 +586,6 @@
             "  AND UnitsInStock > category_avg",
             "ORDER BY ProductID;"
           ],
-          "mustInclude": [
-            "PARTITION\\s+BY\\s+CategoryID"
-          ],
           "expected": {
             "rowCount": 2
           },
@@ -603,7 +600,7 @@
           "type": "fill",
           "id": "f-over",
           "example": "Restart at one for each supplier. Rank expensive items first and use the lower ID for ties.\n\n```sql\nSELECT ProductID, SupplierID,\n  ROW_NUMBER() OVER (\n    PARTITION BY SupplierID\n    ORDER BY UnitPrice DESC, ProductID\n  ) AS pos\nFROM dbo.Products;\n```",
-          "prompt": "Return one latest order per customer for BERGS and BONAP, highest OrderID winning ties. The blank is the whole window.",
+          "prompt": "Return one latest order per customer for BERGS and BONAP, highest OrderID winning ties. The blank is the whole window.", "requires": [{"tiebreak": "OrderID DESC", "name": "breaking ties with the highest OrderID"}],
           "scaffold": [
             "WITH ranked AS (",
             "    SELECT CustomerID,",
@@ -641,10 +638,6 @@
             "WHERE rn = 1",
             "ORDER BY CustomerID;"
           ],
-          "mustInclude": [
-            "PARTITION\\s+BY\\s+CustomerID",
-            "ORDER\\s+BY\\s+OrderDate\\s+DESC\\s*,\\s*OrderID\\s+DESC"
-          ],
           "expected": {
             "rowCount": 2
           },
@@ -659,7 +652,7 @@
           "type": "write",
           "id": "w-window-stock",
           "example": "Calculate the country average while all the orders are visible. Then filter the rows in a separate SELECT.\n\n```sql\nWITH costs AS (\n  SELECT OrderID, Freight,\n    AVG(Freight) OVER (\n      PARTITION BY ShipCountry\n    ) AS country_avg\n  FROM dbo.Orders\n)\nSELECT OrderID, country_avg\nFROM costs\nWHERE Freight < country_avg;\n```",
-          "prompt": "Use a window function to report ProductID, UnitsInStock and category_avg for products 9 through 16 that are above the average stock of their own category. Include every product in the category benchmark, round the displayed average to two decimals, and sort by ProductID.",
+          "prompt": "Use a window function to report ProductID, UnitsInStock and category_avg for products 9 through 16 that are above the average stock of their own category. Include every product in the category benchmark, round the displayed average to two decimals, and sort by ProductID.", "requires": [{"uses": "OVER"}],
           "solution": [
             "WITH compared AS (",
             "    SELECT ProductID,",

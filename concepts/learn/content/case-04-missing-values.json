@@ -448,9 +448,6 @@
             "WHERE CustomerID IN ('COMMI', 'BERGS', 'HANAR', 'ISLAT')",
             "ORDER BY CustomerID;"
           ],
-          "mustInclude": [
-            "Fax\\s+IS\\s+NULL"
-          ],
           "expected": {
             "rowCount": 4,
             "firstRows": [
@@ -514,9 +511,6 @@
             "FROM dbo.Customers",
             "WHERE CustomerID IN ('BERGS', 'COMMI', 'HANAR')",
             "ORDER BY CustomerID;"
-          ],
-          "mustInclude": [
-            "Region\\s+IS\\s+NULL"
           ],
           "expected": {
             "rowCount": 3,

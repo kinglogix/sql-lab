@@ -37,7 +37,7 @@ function checkReportResult(sql, got, report){
   const unavailable = {pass:false,why:'The report check couldn’t finish. Please try again.'};
   const expected = runOn(report.solution);
   if (expected.error) return unavailable;
-  const check = NWEngine.compare(got,expected);
+  const check = NWEngine.grade(got,expected,{db,sql,ref:report.solution,prompt:report.prompt});
   if (!check.pass || !report.probe) return check;
 
   // Use a disposable copy so only the grader sees the boundary or tie.
