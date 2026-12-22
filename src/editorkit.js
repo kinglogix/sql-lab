@@ -659,7 +659,7 @@ function attach(cm, o){
     if (!want) return exitSnap();
     if (!snapped) { snapped = true; card.classList.add('kbsnap'); doc.body.classList.add('kbsnap'); }
     card.style.top = vv.offsetTop + 'px'; card.style.height = vv.height + 'px';
-    const strip = card.querySelector('.edbar'); const used = (strip ? strip.offsetHeight : 0) + A().offsetHeight + 4;
+    const strip = card.querySelector('.edbar'); const ask = card.querySelector('.tybar'); const used = (ask ? ask.offsetHeight : 0) + (strip ? strip.offsetHeight : 0) + A().offsetHeight + 4;
     cm.setSize(null, Math.max(80, Math.round(vv.height - used))); cm.scrollIntoView(null, 24); schedule();
   }
   onGlobal(win.visualViewport, 'resize', snapCheck); onGlobal(win.visualViewport, 'scroll', snapCheck);
