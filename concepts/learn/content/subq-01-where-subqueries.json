@@ -421,9 +421,6 @@
             "  )",
             "ORDER BY OrderID;"
           ],
-          "mustInclude": [
-            "IN\\s*\\(\\s*SELECT\\s+ShipperID"
-          ],
           "expected": {
             "rowCount": 4,
             "firstRows": [
@@ -474,9 +471,6 @@
             "      SELECT AVG(UnitPrice) FROM dbo.Products WHERE CategoryID = 2",
             "  )",
             "ORDER BY ProductID;"
-          ],
-          "mustInclude": [
-            "UnitPrice\\s*>\\s*\\(\\s*SELECT\\s+AVG"
           ],
           "expected": {
             "rowCount": 4,

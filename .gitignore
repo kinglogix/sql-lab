@@ -1,6 +1,6 @@
 dl/
 test/*.png
-test/__pycache__/
 backup_*
 test/ux/*.png
 dist/
+__pycache__/

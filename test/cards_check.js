@@ -134,7 +134,12 @@ function checkDeck(file, SQL, E) {
       if (!Array.isArray(c.options) || c.options.length < 2 || c.options.length > 3) err(at, 'options needs 2-3 items');
       else {
         idx(c.answer, c.options.length, 'answer');
-        c.options.forEach((o, k) => { if (!o || !Array.isArray(o.sql) || !o.sql.length) err(at, `options[${k}].sql must be an array of lines`); else run(`${at}.options[${k}]`, o.sql); });
+        c.options.forEach((o, k) => {
+          if (!o || !Array.isArray(o.sql) || !o.sql.length) return err(at, `options[${k}].sql must be an array of lines`);
+          // A wrong option may be invalid SQL on purpose (SQL Server rejects it too); only the right answer must run.
+          if (k !== c.answer) { ran++; try { E.run(db, sqlText(o.sql)); } catch (e) { /* deliberately invalid distractor */ } }
+          else run(`${at}.options[${k}]`, o.sql);
+        });
         // Every option should run and the options should not all give the same rows (else the card has no clear answer).
         const sig = c.options.map(o => { try { return JSON.stringify(E.run(db, sqlText(o.sql)).rows); } catch (e) { return null; } });
         if (sig.every(Boolean) && new Set(sig).size < sig.length) err(at, 'two options return exactly the same rows, so there is no single right answer');

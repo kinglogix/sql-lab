@@ -478,9 +478,6 @@
             "  )",
             "ORDER BY o.CustomerID, o.OrderID;"
           ],
-          "mustInclude": [
-            "MAX\\s*\\(\\s*o2\\.OrderDate"
-          ],
           "expected": {
             "rowCount": 2
           },
@@ -495,7 +492,7 @@
           "type": "fill",
           "id": "f-top",
           "example": "Choose the cheapest product per supplier. The lower ID wins a price tie.\n\n```sql\nSELECT p.ProductName\nFROM dbo.Products AS p\nWHERE p.ProductID = (\n  SELECT TOP 1 q.ProductID\n  FROM dbo.Products AS q\n  WHERE q.SupplierID = p.SupplierID\n  ORDER BY q.UnitPrice, q.ProductID\n);\n```",
-          "prompt": "Return one latest order per customer for BERGS and BONAP. The highest OrderID breaks ties. The blank is the whole sort.",
+          "prompt": "Return one latest order per customer for BERGS and BONAP. The highest OrderID breaks ties. The blank is the whole sort.", "requires": [{"tiebreak": "OrderID DESC", "name": "breaking ties with the highest OrderID"}],
           "scaffold": [
             "SELECT o.CustomerID, o.OrderID, o.OrderDate",
             "FROM dbo.Orders AS o",
@@ -528,9 +525,6 @@
             "      ORDER BY o2.OrderDate DESC, o2.OrderID DESC",
             "  )",
             "ORDER BY o.CustomerID;"
-          ],
-          "mustInclude": [
-            "ORDER\\s+BY\\s+o2\\.OrderDate\\s+DESC\\s*,\\s*o2\\.OrderID"
           ],
           "expected": {
             "rowCount": 2

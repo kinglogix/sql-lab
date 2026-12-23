@@ -457,6 +457,24 @@ body.edtouch main{padding-bottom:45vh}
 .editor-wrap.kbsnap .keybar{margin-top:auto}
 body.kbsnap{overflow:hidden}
 body.kbsnap .runset{display:none!important}
+/* typing bar: the question in one line and Check, only while typing (see typingBar) */
+.tybar{display:none;position:relative;flex:none;align-items:center;gap:8px;padding:5px 8px;background:var(--card);border-bottom:1.5px solid var(--line)}
+.tysum{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;min-height:40px;padding:0 4px;background:none;border:0;text-align:left;font:14px/1.3 var(--sans);color:var(--fg);cursor:pointer;align-items:center}
+.tysum b{flex:none;font-weight:600;color:var(--sky);font-size:12.5px}
+.tyline{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tysum::after{content:"▾";flex:none;margin-left:auto;color:var(--muted)} .tysum[aria-expanded="true"]::after{content:"▴"}
+.tybar .btn{flex:none;min-height:40px;padding:0 14px}
+.tyfull{position:absolute;left:0;right:0;top:100%;z-index:8;max-height:28vh;overflow:auto;padding:10px 14px;background:var(--card);border-bottom:1.5px solid var(--ink);box-shadow:0 8px 14px -8px var(--shadow);font:14.5px/1.45 var(--sans);color:var(--fg)}
+.editor-wrap.kbsnap>.tybar{display:flex}
+.editor-wrap.kbsnap>.tybar .tyrun{display:none}
+@media (max-width:760px){
+  body.edtouch.typing .editor-wrap.tyon>.tybar{display:flex}
+  body.edtouch.typing .editor-wrap.tyon{overflow:clip}
+  body.edtouch.typing .editor-wrap.tyon:not(.kbsnap)>.tybar{position:sticky;top:0;z-index:9}
+  body.edtouch.typing .runset{display:none}
+}
+.helpnote{display:block;margin-top:4px;font-size:13.5px;color:var(--muted)}
+.exbtn .st.done.helped,:root.lofi .exbtn .st.done.helped{background:transparent}
 .keybar .kk.run{display:none;margin-right:max(10px,env(safe-area-inset-right,0px));font-family:var(--sans);font-weight:600;color:var(--onprimary);background:var(--sky);border-color:transparent}
 .editor-wrap.kbsnap .keybar .kk.run{display:inline-block}
 /* Keep the browser focus ring off the editor input */
@@ -1730,6 +1748,8 @@ pre.scaffold{white-space:pre-wrap;line-height:2.1}
 .fb.no{background:var(--badbg);border-left:4px solid var(--pinktext)}
 .fb.info{background:var(--panel);border-left:4px solid var(--warn)}
 .fb .r{font-weight:600}
+.fb .helpd{font-size:12.5px;color:var(--muted);margin-left:4px}
+.lnk.lskip{flex:0 0 auto;min-height:44px;font-size:13.5px;color:var(--muted)}
 .fb.ok .r{color:var(--ok)} .fb.no .r{color:var(--pinktext)}
 .fb .ex{margin-top:6px} .fb .ex p{margin:0 0 6px}
 .fb .pres{margin-top:10px}
@@ -1757,6 +1777,7 @@ pre.scaffold{white-space:pre-wrap;line-height:2.1}
 .prow .eid{font-family:var(--mono);font-size:13px;color:var(--pinktext)}
 .prow .go{font-size:13px;color:var(--muted)}
 .plist2 li.d .go{color:var(--ok)}
+.prow .st.done.helped{background:transparent}
 .pcount{font-size:14px;color:var(--muted)} .pcount b{color:var(--fg)}
 .inter{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--panel);font-size:14px}
 .inter p{font-size:14px!important;margin:0 0 8px!important}
@@ -1829,6 +1850,8 @@ main.lwu-on>.qcard:not(.lwu),main.lwu-on>.editor-wrap,main.lwu-on>.results,main.
 .tpip{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:8px 3px;border-radius:6px}
 .tpip i{display:block;width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--ink) 22%,transparent)}
 .tpip.d i{background:var(--ok)} .tpip.c i{background:var(--sky);box-shadow:0 0 0 2px color-mix(in srgb,var(--sky) 30%,transparent)}
+.tpip.d.h i{background:transparent;box-shadow:inset 0 0 0 1.6px var(--ok)} .tpip.d.h.c i{box-shadow:inset 0 0 0 1.6px var(--sky),0 0 0 2px color-mix(in srgb,var(--sky) 30%,transparent)}
+.topic .treport{display:block;text-align:left;margin:-8px 0 12px 8px;min-height:40px}
 .tpip:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:1px}
 /* A: topic test out, partial */
 .tres .tlbl{font-size:15px;margin:16px 0 2px;font-family:var(--round)}
@@ -2242,7 +2265,7 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
       <div class="returns" id="qreturns"></div>
       <div class="qfoot">
         <div class="chips" id="qtables"></div>
-        <div class="links"><button class="link" id="hintBtn">Show hint</button><span class="nohint" id="noHint" hidden>No hint for this one</span><button class="link" id="checkHintBtn" title="A quick way to tell if your result is plausible">Sanity check</button></div>
+        <div class="links"><button class="link" id="hintBtn">Show hint</button><span class="nohint" id="noHint" hidden>No hint for this one</span><button class="link" id="checkHintBtn" title="Numbers to compare your result with">What to expect</button></div>
         <span class="qbtns"><button class="btn" id="doneBtn" title="For concept questions">Mark complete</button><button class="btn ai" id="similarBtn" hidden>Similar question</button></span>
       </div>
       <div id="reveals"></div>
@@ -2320,7 +2343,7 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
    2. A small tokenizer + bracket tree. The translator rewrites T-SQL into SQLite with passes over that tree.
    3. check(): a parse-aware pre-check that raises friendly SQL Server-style errors for things SQL Server rejects
       but SQLite quietly accepts (SELECT alias in WHERE, ungrouped columns, double-quoted text, LIMIT, ...).
-   4. compare() / diff(): how an answer is marked. Unchanged by the T-SQL work.
+   4. compare() / grade() / diff(): how an answer is marked. errorTip(): a next step after an error.
    Known gaps are written down in bench/sqlserver/KNOWN_DIFFERENCES.md. */
 (function (root) {
   'use strict';
@@ -3549,51 +3572,6 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
     return { pass: false, why: 'Same shape, but some values differ. Compare a few rows with the expected output.' };
   }
 
-  // Apply only the constraints named in a practice prompt. Leave general
-  // result comparison (including alternate solution orders) unchanged.
-  function comparePractice(got, exp, sql, rule) {
-    const result = compare(got, exp);
-    if (!rule || !result.pass) return result;
-    const retry = why => ({pass:false, requirement:true, why});
-    if (rule.headers) {
-      const names = got.columns.map(c => c.toLowerCase());
-      const positions = exp.columns.map(c => names.indexOf(c.toLowerCase()));
-      if (positions.includes(-1) || !sameRows(got.rows.map(row => positions.map(i => row[i])), exp.rows))
-        return retry(rule.headers);
-    }
-    if (rule.columns && !sameRows(got.rows, exp.rows)) return retry(rule.columns);
-    if (rule.method || rule.rows) {
-      // Ignore comments and quoted text, and check only the final statement.
-      const parts = [];
-      for (const t of tokenize(sql)) {
-        if (t.k === 'ws' || t.k === 'cm') continue;
-        if (t.v === ';') { if (parts.length) parts.push(';'); continue; }
-        parts.push(t.k === 'w' || t.k === 'op' ? t.v.toUpperCase() : '?');
-      }
-      while (parts[parts.length - 1] === ';') parts.pop();
-      const tokens = parts.slice(parts.lastIndexOf(';') + 1);
-      if (rule.method && !rule.method.test(tokens.join(' '))) return retry(rule.feedback);
-      if (rule.rows) {
-        let depth = 0;
-        const sorted = tokens.some((word, i) => {
-          if (word === '(') depth++;
-          if (word === ')') depth--;
-          return !depth && word === 'ORDER' && tokens[i+1] === 'BY';
-        });
-        if (!sorted) return retry(rule.rows);
-        // A prompt may specify row order while allowing columns in any order.
-        const available = new Set(exp.columns.map((_, i) => i));
-        for (let j = 0; j < got.columns.length; j++) {
-          const match = [...available].find(k => (!rule.columns || j === k) &&
-            got.rows.every((row,i) => close(row[j], exp.rows[i][k])));
-          if (match === undefined) return retry(rule.rows);
-          available.delete(match);
-        }
-      }
-    }
-    return result;
-  }
-
   // What's different between a learner result and the expected one: counts, plus a few rows that are missing / extra.
   // Rows are matched as whole rows (order ignored, numbers within a cent). Only for showing; compare() decides pass/fail.
   function diff(got, exp, limit) {
@@ -3615,6 +3593,255 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
   }
 
 
+  // ---------------------------------------------------------------- grading (one policy: lessons, practice, reports)
+  // Pass = the result answers the question (compare) AND every requirement the prompt states.
+  // Significant tokens of the last statement. `u` is the upper-cased word; OUTER is dropped so LEFT OUTER JOIN = LEFT JOIN.
+  function sigTokens(sql) {
+    const all = tokenize(String(sql)).filter(t => t.k !== 'ws' && t.k !== 'cm');
+    while (all.length && all[all.length - 1].v === ';') all.pop();
+    const out = all.slice(all.map(t => t.v).lastIndexOf(';') + 1).filter((t, i, a) => !(t.k === 'w' && t.v.toUpperCase() === 'OUTER' && i && /^(LEFT|RIGHT|FULL)$/i.test(a[i - 1].v)));
+    let depth = 0;
+    return out.map(t => { if (t.v === ')') depth--; const x = { k: t.k, v: t.v, u: t.k === 'w' || t.k === 'op' ? t.v.toUpperCase() : '', d: depth }; if (t.v === '(') depth++; return x; });
+  }
+  const has = (T, words) => T.some((_, i) => words.every((w, j) => T[i + j] && T[i + j].u === w));
+  // Every subquery, with the clause it sits in (SELECT, FROM, WHERE, HAVING...; null for a CTE body).
+  function subqueries(sql) {
+    const found = [];
+    const visit = (items, clause) => {
+      let cur = clause;
+      for (const x of items) {
+        const U = W(x);
+        if (U && ['SELECT', 'FROM', 'WHERE', 'HAVING', 'ORDER', 'GROUP', 'ON', 'WITH'].includes(U)) cur = U === 'WITH' ? null : U;
+        else if (U === 'JOIN' || U === 'APPLY') cur = 'FROM';
+        if (x.g) { const sub = isSubquery(x); if (sub) found.push({ clause: cur, group: x }); visit(x.items, sub ? null : cur); }
+      }
+    };
+    visit(P(String(sql)), null);
+    return found;
+  }
+  // Correlated: the subquery qualifies a column with a name it does not define itself.
+  function correlated(group) {
+    const F = flat(group.items), own = new Set(), used = [];
+    F.forEach((x, i) => {
+      if (W(x) === 'FROM' || W(x) === 'JOIN') {
+        let k = i + 1; if (!isId(F[k])) return;
+        let name = lname(F[k]); while (isOp(F[k + 1], '.') && isId(F[k + 2])) { k += 2; name = lname(F[k]); }
+        k++; if (W(F[k]) === 'AS') k++;
+        // Once a table is aliased, only the alias is this subquery's: the table name then points outside.
+        own.add(isId(F[k]) && !KW.has(F[k].v.toUpperCase()) ? lname(F[k]) : name);
+      }
+      if (isOp(x, ')') && (W(F[i + 1]) === 'AS' ? isId(F[i + 2]) : isId(F[i + 1]))) own.add(lname(F[W(F[i + 1]) === 'AS' ? i + 2 : i + 1]));
+      if (isId(x) && isOp(F[i + 1], '.') && lname(x) !== 'dbo') used.push(lname(x));
+    });
+    return used.some(q => !own.has(q));
+  }
+  // requires: [{uses:'LEFT JOIN'|'CTE'|'derived table'|...}, {fn:'DENSE_RANK'}, {without:'BETWEEN'}], optional `name` (what the learner reads).
+  const SUB_IN = { 'subquery in WHERE': 'WHERE', 'subquery in SELECT': 'SELECT', 'derived table': 'FROM' };
+  const RULE_NAMES = { CTE: 'a CTE (WITH)', OVER: 'a window function (OVER)', ROWS: 'a ROWS frame', 'simple CASE': 'a simple CASE (the column right after CASE)', 'correlated subquery': 'a correlated subquery',
+    subquery: 'a subquery', 'subquery in WHERE': 'a subquery in WHERE', 'subquery in SELECT': 'a subquery in SELECT', 'derived table': 'a derived table (a subquery in FROM)', 'IN subquery': 'IN with a subquery' };
+  function ruleName(r) {
+    if (r.name) return r.name;
+    if (r.without) return 'working without ' + r.without;
+    if (r.tiebreak) return 'the tie-breaker the task states';
+    if (r.noDates) return 'looking the date up in the query';
+    if (r.fn) return r.fn;
+    if (r.min > 1 && r.uses === 'CTE') return r.min + ' CTEs';
+    return RULE_NAMES[r.uses] || r.uses;
+  }
+  function meets(r, sql, T) {
+    if (r.fn) return T.some((t, i) => t.u === r.fn && T[i + 1] && T[i + 1].v === '(');
+    // A top-level CTE body (no clause) is not the subquery a prompt rules out.
+    if (r.without === 'subquery') return !subqueries(sql).some(s => s.clause);
+    if (r.without) return !T.some((t, i) => t.u === r.without ||
+      (r.without === 'YEAR' && /^DATE(PART|NAME)$/.test(t.u) && T[i + 1] && T[i + 1].v === '(' && T[i + 2] && /^(YEAR|YY|YYYY)$/.test(T[i + 2].u)));
+    if (r.noDates) return !T.some(t => t.k === 'str' && /^'\d{4}/.test(t.v));
+    if (r.tiebreak) { const [col, dir] = r.tiebreak.toUpperCase().split(' '); return T.some((t, i) => t.v.replace(/^\[|\]$/g, '').toUpperCase() === col && T[i + 1] && T[i + 1].u === dir); }
+    const u = r.uses;
+    if (u === 'CTE') return !!T.length && T[0].u === 'WITH' && collectCtes(P(String(sql))).size >= (r.min || 1);
+    if (u === 'OVER') return T.some((t, i) => t.u === 'OVER' && T[i + 1] && T[i + 1].v === '(');
+    if (u === 'simple CASE') return T.some((t, i) => t.u === 'CASE' && T[i + 1] && T[i + 1].u !== 'WHEN');
+    if (u === 'EXISTS') return T.some((t, i) => t.u === 'EXISTS' && !(T[i - 1] && T[i - 1].u === 'NOT'));
+    if (u === 'NOT') return T.some((t, i) => t.u === 'NOT' && !(T[i - 1] && T[i - 1].u === 'IS'));
+    if (u === 'IN subquery') return T.some((t, i) => t.u === 'IN' && T[i + 1] && T[i + 1].v === '(' && T[i + 2] && /^(SELECT|WITH)$/.test(T[i + 2].u));
+    if (u === 'subquery') return subqueries(sql).length > 0;
+    if (u === 'correlated subquery') return subqueries(sql).some(s => correlated(s.group));
+    if (SUB_IN[u]) return subqueries(sql).some(s => s.clause === SUB_IN[u]);
+    return has(T, u.split(' '));
+  }
+
+  // Does the prompt ask for an order? ("in that order" is about columns, not rows.)
+  const asksOrder = prompt => {
+    const p = String(prompt || '').replace(/[*`]/g, '').replace(/in (that|this) order/gi, '');
+    return /\bsort(ed|ing)?\b|\border(ed)? by\b|\balphabetical|\bA (to|-) ?Z\b|\bA-Z\b|\bfirst(?=\s*[.,;:)(]|\s*$)|\bfrom the most [\w ]+ to the \w+est\b|\bat the top\b|\bin (\w+ )?order(?=\s*[.,;:)]|\s*$)/i.test(p);
+  };
+  // The reference query's final ORDER BY, resolved to result columns (hidden ones are added when a key isn't shown).
+  function referenceOrder(db, ref, exp) {
+    const all = tokenize(String(ref)); let depth = 0, sel = -1, from = -1, order = -1, end = all.length;
+    all.forEach((t, i) => {
+      if (t.v === '(') depth++; else if (t.v === ')') depth--;
+      else if (!depth) {
+        const u = t.k === 'w' ? t.v.toUpperCase() : t.v;
+        if (u === 'SELECT') { sel = i; from = -1; order = -1; }
+        else if (u === 'FROM' && from < 0) from = i;
+        else if (u === 'ORDER') order = i;
+        else if ((u === ';' || u === 'OFFSET') && order >= 0 && end === all.length) end = i;
+      }
+    });
+    if (order < 0 || sel < 0) return null;
+    const split = (a, b) => { const out = [[]]; let d = 0; for (let i = a; i < b; i++) { const t = all[i]; if (t.v === '(') d++; if (t.v === ')') d--; if (!d && t.v === ',') out.push([]); else out[out.length - 1].push(t); } return out; };
+    const sig = l => l.filter(t => t.k !== 'ws' && t.k !== 'cm');
+    const bare = t => t.replace(/^\[|\]$/g, '').toLowerCase();
+    const text = l => { const out = []; for (let i = 0; i < l.length; i++) { if (l[i + 1] && l[i + 1].v === '.') { i++; continue; } out.push(bare(l[i].v)); } return out.join(' '); };
+    const items = split(sel + 1, from < 0 ? order : from).map(sig);
+    for (let l = items[0]; l.length; l.shift()) { const u = l[0].v.toUpperCase(); if (u === 'DISTINCT' || u === 'ALL') continue; if (u === 'TOP') { l.shift(); if (l[0].v === '(') while (l.length && l[0].v !== ')') l.shift(); continue; } break; }
+    const cols = items.map(l => {
+      let k = l.length, alias = null;
+      if (k > 2 && l[k - 2].v.toUpperCase() === 'AS') { alias = bare(l[k - 1].v); k -= 2; }
+      else if (k > 1 && /^(w|br)$/.test(l[k - 1].k) && l[k - 2].v !== '.' && (/^(w|br|num|str)$/.test(l[k - 2].k) || l[k - 2].v === ')') && l[k - 1].v.toUpperCase() !== 'END') { alias = bare(l[k - 1].v); k -= 1; }
+      return { alias, expr: text(l.slice(0, k)) };
+    });
+    const star = items.some(l => l.length && l[l.length - 1].v === '*');
+    const by = all.findIndex((t, i) => i > order && t.k === 'w' && t.v.toUpperCase() === 'BY');
+    const extra = [];
+    const keys = split(by + 1, end).map(raw => {
+      let l = sig(raw), desc = false;
+      const last = l.length && l[l.length - 1].v.toUpperCase();
+      if (last === 'DESC' || last === 'ASC') { desc = last === 'DESC'; l = l.slice(0, -1); }
+      const t = text(l);
+      let col = star ? -1 : cols.findIndex(c => c.alias === t || c.expr === t || (!c.alias && c.expr === t));
+      if (col < 0 && l.length === 1 && l[0].k === 'num') col = Number(l[0].v) - 1;
+      const plain = l.length === 1 || (l.length === 3 && l[1].v === '.');
+      let name = plain ? l[l.length - 1].v.replace(/^\[|\]$/g, '') : null;
+      if (col >= 0 && exp.columns[col]) name = exp.columns[col];
+      if (col < 0) { col = exp.columns.length + extra.length; extra.push(l.map(x => x.v).join(' ').replace(/ \. /g, '.')); }
+      return { col, desc, name, words: t };
+    });
+    let rows = exp.rows;
+    if (extra.length) {
+      const before = from < 0 ? order : from;
+      const sql = emit(all.slice(0, before)) + extra.map((x, i) => `, ${x} AS __ok${i} `).join('') + emit(all.slice(before));
+      rows = run(db, sql, { unchecked: true }).rows;
+      if (rows.length !== exp.rows.length) return null;
+    }
+    return { keys, rows, width: exp.columns.length };
+  }
+  const sameKey = (a, b) => a == null || b == null ? a == null && b == null : isNum(a) && isNum(b) ? norm(a) === norm(b) : String(a).toLowerCase() === String(b).toLowerCase();
+  // Do the learner rows follow the reference order, allowing any order among rows tied on the first n keys?
+  function inOrder(got, o, n) {
+    const direct = sameRows(got, o.rows.map(r => r.slice(0, o.width)));
+    const fix = direct ? r => r : r => r.slice().sort((x, y) => norm(x) < norm(y) ? -1 : norm(x) > norm(y) ? 1 : 0);
+    const G = got.map(fix), E = o.rows.map(r => fix(r.slice(0, o.width)));
+    for (let a = 0, b = 1; a < E.length; a = b++) {
+      while (b < E.length && o.keys.slice(0, n).every(k => sameKey(o.rows[a][k.col], o.rows[b][k.col]))) b++;
+      if (!sameRows(G.slice(a, b), E.slice(a, b))) return false;
+    }
+    return true;
+  }
+  function keyWords(o, k) {
+    if (!k.name) return 'the order it describes';
+    const v = (o.rows.find(r => r[k.col] != null) || [])[k.col];
+    const dir = typeof v === 'number' || isNum(v) ? (k.desc ? 'highest first' : 'lowest first') : looksDate(v) ? (k.desc ? 'newest first' : 'oldest first') : (k.desc ? 'Z to A' : 'A to Z');
+    return `${k.name}, ${dir}`;
+  }
+  function orderProblem(db, got, exp, sql, ref, maxKeys) {
+    if (exp.rows.length < 2) return null;
+    const o = referenceOrder(db, ref, exp); if (!o) return null;
+    const n = maxKeys || o.keys.length, wanted = o.keys.slice(0, n).map(k => keyWords(o, k)).join(', then ');
+    const T = sigTokens(sql), sorted = T.some((t, i) => !t.d && t.u === 'ORDER' && T[i + 1] && T[i + 1].u === 'BY');
+    if (!sorted) return `Right rows; the task asks for them sorted by ${wanted}. Use ORDER BY: SQL Server promises no order without it.`;
+    if (inOrder(got.rows, o, n)) return null;
+    const back = got.rows.slice().reverse();
+    if (inOrder(back, o, n) || (inOrder(back, o, 1) && !inOrder(got.rows, o, 1))) {
+      const k = o.keys[0];
+      return `Right rows, sorted the other way: the task asks for ${k.name ? keyWords(o, k).split(', ').reverse().join(' (') + ')' : 'the order it describes'}.`;
+    }
+    return `Right rows; the task asks for them sorted by ${wanted}.`;
+  }
+  // task: {db, sql, ref, prompt, order?, keys?, columns?, names?, requires?, why?:{columns,names,method}}
+  function grade(got, exp, task) {
+    task = task || {};
+    const result = compare(got, exp);
+    if (!result.pass) return result;
+    const why = task.why || {}, retry = w => ({ pass: false, requirement: true, why: w });
+    // The practice engine forgives a doubled schema name; SQL Server does not.
+    if (/\bdbo \. dbo \./i.test(sigTokens(task.sql || '').map(t => t.v).join(' '))) return retry('The query says dbo. twice. Write it once, before the table name.');
+    if (task.names) {
+      const names = got.columns.map(c => c.toLowerCase());
+      const at = exp.columns.map(c => names.indexOf(c.toLowerCase()));
+      if (at.includes(-1) || !sameRows(got.rows.map(row => at.map(i => row[i])), exp.rows))
+        return retry(why.names || `Right values. The task names the column${exp.columns.length > 1 ? 's' : ''}: ${exp.columns.join(', ')}. Use those headings.`);
+    }
+    if (task.columns && !sameRows(got.rows, exp.rows)) return retry(why.columns || `Right values. Put the columns in the order the task asks: ${exp.columns.join(', ')}.`);
+    if (task.ref && (task.order != null ? task.order : asksOrder(task.prompt))) {
+      const bad = orderProblem(task.db, got, exp, task.sql, task.ref, task.keys);
+      if (bad) return retry(bad);
+    }
+    if (task.requires) {
+      const T = sigTokens(task.sql);
+      const miss = task.requires.filter(r => !meets(r, task.sql, T));
+      // "a window function rather than a subquery" already names the window function.
+      const named = miss.some(r => r.without === 'subquery') ? miss.filter(r => r.uses !== 'OVER') : miss;
+      if (miss.length) return retry(why.method || `Your result is right. This task practises ${[...new Set(named.map(ruleName))].join(' and ')}: try it with that.`);
+    }
+    return result;
+  }
+
+  // ---------------------------------------------------------------- a next step for an error (never the answer)
+  function distance(a, b) {
+    a = a.toLowerCase(); b = b.toLowerCase();
+    let prev = null, row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) {
+        next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (prev && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], prev[j - 2] + 1);
+      }
+      prev = row; row = next;
+    }
+    return row[b.length];
+  }
+  function closest(name, list) {
+    let best = null, d = Infinity;
+    for (const c of list) { const k = distance(name, c); if (k < d) { d = k; best = c; } }
+    return d > 0 && d <= (name.length > 5 ? 2 : name.length > 2 ? 1 : 0) ? best : null;
+  }
+  // `SELECT CompanyName SupplierID` runs: SupplierID silently becomes a heading. Say so when the answer is short a column.
+  function missingComma(sql, data) {
+    const cols = new Set(); for (const t of Object.values(data || {})) for (const c of t.columns) cols.add(c.toLowerCase());
+    const T = sigTokens(sql); let inSelect = false;
+    for (let i = 0; i < T.length; i++) {
+      if (T[i].u === 'SELECT') inSelect = true; else if (T[i].u === 'FROM') inSelect = false;
+      const a = T[i], b = T[i + 1];
+      if (inSelect && b && (a.k === 'w' || a.k === 'br') && (b.k === 'w' || b.k === 'br') && !KW.has(a.u) && a.u !== 'TOP' && cols.has(idName(a).toLowerCase()) && cols.has(idName(b).toLowerCase()))
+        return `A comma may be missing between ${idName(a)} and ${idName(b)}: without it, ${idName(b)} becomes a new heading for ${idName(a)}.`;
+    }
+    return '';
+  }
+  function errorTip(msg, sql, data, where) {
+    const m = String(msg), tables = Object.keys(data || {}), T = sigTokens(sql || '');
+    for (const t of tables.filter(t => t.includes(' '))) if (has(T, t.toUpperCase().split(' '))) return `${t} has a space in its name, so it needs square brackets: [${t}].`;
+    let x = /no such table: ([^\n]+)/i.exec(m) || /Invalid object name '([^']+)'/i.exec(m);
+    if (x) {
+      const name = x[1].trim().split('.').pop(), near = closest(name, tables);
+      return near ? `Did you mean ${near.includes(' ') ? '[' + near + ']' : near}?` : `Check the table name in ${where || 'the Tables panel'}.`;
+    }
+    x = /no such column: ([^\n]+)/i.exec(m) || /Invalid column name '([^']+)'/i.exec(m);
+    if (x && !/SELECT alias|double quotes/i.test(m)) {
+      const full = x[1].trim().replace(/\.$/, ''), name = full.split('.').pop();
+      const i = T.findIndex(t => t.v.toLowerCase() === name.toLowerCase());
+      const asValue = i > 0 && !full.includes('.') && (/^(=|<>|!=|<|>|<=|>=|LIKE)$/.test(T[i - 1].u) || ((T[i - 1].v === '(' || T[i - 1].v === ',') && T.slice(0, i).some(t => t.u === 'IN')));
+      const cols = [...new Set(tables.flatMap(t => data[t].columns))], near = closest(name, cols);
+      if (near) return `Did you mean ${near}?`;
+      if (asValue) return `If ${name} is a piece of text, put single quotes around it: '${name}'.`;
+      return 'Check the spelling of that column name.' + (full.includes('.') ? ' Check the short name before the dot too.' : ' Names with spaces need [brackets].');
+    }
+    const comma = missingComma(sql || '', data); if (comma) return comma;
+    if (/ambiguous column/i.test(m)) return 'That column exists in two joined tables. Put the table name or its short name in front, e.g. Orders.OrderID.';
+    if (/misuse of aggregate/i.test(m)) return 'SUM, COUNT and AVG can\'t go in WHERE. Filter them in HAVING.';
+    if (/syntax error/i.test(m)) return 'Look for a missing comma, a stray comma before FROM, or an unclosed bracket or quote.';
+    return '';
+  }
+
   function load(SQL, data) {
     const db = new SQL.Database();
     registerFunctions(db);
@@ -3631,7 +3858,7 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
     return db;
   }
 
-  const api = { translate, run, compare, comparePractice, diff, load, registerFunctions, cleanColumns };
+  const api = { translate, run, compare, grade, asksOrder, errorTip, missingComma, diff, load, registerFunctions, cleanColumns };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NWEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -5580,6 +5807,9 @@ function attach(cm, o){
   onBars('click', e => { if (e.detail !== 0) return; const b = e.target.closest('.kk'); if (!b || isPad(b)) return; e.preventDefault(); activate(b); try { cm.focus(); } catch (er) {} });
   onBars('pointerup', e => end(e, false));
   onBars('pointercancel', e => end(e, true));
+  // A tap on a key is finished at pointerup. Cancelling touchend stops the browser's follow-up click, which would
+  // otherwise land on whatever moved under the finger (Run closes the keyboard, and the bottom nav returns there).
+  onBars('touchend', e => { if (e.cancelable && e.target.closest('.kk')) e.preventDefault(); });
   doc.body.append(bar, bar2);
 
   const coarse = win.matchMedia ? win.matchMedia('(pointer:coarse)') : {matches: false};
@@ -5721,7 +5951,7 @@ function attach(cm, o){
     if (!want) return exitSnap();
     if (!snapped) { snapped = true; card.classList.add('kbsnap'); doc.body.classList.add('kbsnap'); }
     card.style.top = vv.offsetTop + 'px'; card.style.height = vv.height + 'px';
-    const strip = card.querySelector('.edbar'); const used = (strip ? strip.offsetHeight : 0) + A().offsetHeight + 4;
+    const strip = card.querySelector('.edbar'); const ask = card.querySelector('.tybar'); const used = (ask ? ask.offsetHeight : 0) + (strip ? strip.offsetHeight : 0) + A().offsetHeight + 4;
     cm.setSize(null, Math.max(80, Math.round(vv.height - used))); cm.scrollIntoView(null, 24); schedule();
   }
   onGlobal(win.visualViewport, 'resize', snapCheck); onGlobal(win.visualViewport, 'scroll', snapCheck);
@@ -7523,6 +7753,16 @@ function dueList(){
     .map(([id]) => id);
 }
 function nextDueDay(){ const t = today(); const f = Object.entries(review).filter(([id, r]) => r.nextDue > t && wuItem(id)).map(([, r]) => r.nextDue).sort(); return f[0] || null; }
+/* Solved, or solved with help (nwlab.help: key -> {helpAt, solvedAt, with}). Practice keys are question ids (per world);
+   lesson tasks are 'lessonId:blockId'. "With help" only marks the item and brings it back sooner: it never blocks anything. */
+const helpStore = k => k.includes(':') ? 'help' : dsKey('help');
+const helpRec = k => store.get(helpStore(k), {})[k] || null;
+function helpPut(k, f){ const a = store.get(helpStore(k), {}); const r = a[k] || {}; f(r); a[k] = r; store.set(helpStore(k), a); }
+const withHelp = k => { const r = helpRec(k); return !!(r && r.with && r.solvedAt); };
+function noteHelp(k){ helpPut(k, r => { if (!r.solvedAt) { r.with = true; r.helpAt = today(); } }); }
+function reviewSoon(k){ const t = today(), soon = addDays(t, 1); const r = review[k] || {solvedAt:t, reviews:0, nextDue:soon, lesson:k.includes(':')}; if (r.nextDue > soon || r.nextDue <= t) r.nextDue = soon; review[k] = r; dset('review', review); return r; }
+function solvedMark(k){ helpPut(k, r => { if (!r.solvedAt) r.solvedAt = today(); }); if (withHelp(k) && review[k] && review[k].nextDue > addDays(today(), 1)) reviewSoon(k); }
+const stClass = id => (progress[id] || '') + (progress[id] === 'done' && withHelp(id) ? ' helped' : '');
 let wu = null;   // active warm-up: {ids, i, res:[]}  res: 'pass'|'skip'|undefined. A quick session ("I have 5 minutes") is a warm-up with wu.qs = {kinds:[], t0}
 const wuKind = () => wu && wu.qs ? wu.qs.kinds[wu.i] : 'review';   // 'review' (due, from memory) | 'recall' (solved before, from memory, schedule untouched) | 'new' (normal question)
 const wuBlank = () => !!wu && wuKind() !== 'new';                   // from-memory drafts stay separate from regular practice
@@ -7558,7 +7798,9 @@ function wuPass(){
   if (!wu) return null;
   const id = wu.ids[wu.i]; if (wu.res[wu.i] === 'pass') return review[id];
   wu.res[wu.i] = 'pass';
-  const r = wuKind() === 'review' && (!wu.qs || !review[id] || review[id].nextDue <= today()) ? recordReview(id) : review[id];
+  const helped = !!wu.peek[wu.i];   // peeked or shown the answer: it comes back tomorrow instead of moving further out
+  const r = wuKind() === 'review' && (!wu.qs || !review[id] || review[id].nextDue <= today()) ? (helped ? reviewSoon(id) : recordReview(id)) : review[id];
+  if (wuKind() !== 'new') helpPut(id, x => { x.solvedAt = x.solvedAt || today(); x.with = helped; });
   if (wu.qs) placeSave(true);
   renderWuStrip(); return r;
 }
@@ -7730,7 +7972,7 @@ function renderRail(){
       const list = el('div',{class:'exlist'});
       for (const e of exs) {
         list.append(el('button',{class:'exbtn'+(e.id===curId?' cur':''), onclick:()=>{ if (wu || e.id !== curId) openEx(e.id); closeOverlays(); }},
-          el('span',{class:'st '+(progress[e.id]||'')}), el('span',{class:'eid',text:e.id}), el('span',{class:'t',text:e.short || e.prompt})));
+          el('span',{class:'st '+stClass(e.id),title: withHelp(e.id) ? 'Solved with a little help' : null}), el('span',{class:'eid',text:e.id}), el('span',{class:'t',text:e.short || e.prompt})));
         list.lastChild.title = e.prompt;
       }
       wrap.append(list); box.append(wrap);
@@ -7743,6 +7985,7 @@ function renderRail(){
 }
 
 /* ---------- exercise view ---------- */
+let setTypingQuestion = null;
 function starter(e){ const t = tablesIn(e.queries.map(q=>q.tsql).join('\n')); return `-- ${e.id}: tables you need: ${t.join(', ')}\n\n`; }
 // Practice reuses a single scrollport, even when a new question is prepared offscreen.
 // Only a task change owns the next reset. Returning from a panel or another tab does not.
@@ -7792,8 +8035,9 @@ function openEx(id, opts={}){
   const l = lessonOf(e);
   $('#qid').textContent = e.id; $('#qlesson').textContent = l ? l.title : '';
   $('#qprompt').textContent = e.prompt;
+  if (setTypingQuestion) setTypingQuestion(e.id, e.prompt);
   const rb = $('#qreturns'); rb.textContent = ''; const ex0 = expected(e).find(x => x.columns && x.columns.length);
-  if (ex0) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(el('span',{class:'rcol',text:c}))); rb.append(el('span',{class:'note',text: practiceRule(e.id) ? '(follow the requirements above)' : e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
+  if (ex0) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(el('span',{class:'rcol',text:c}))); rb.append(el('span',{class:'note',text: practiceRule(e.id) ? '(follow the requirements above)' : orderAsked(e) ? '(names can differ · sort as the task asks)' : e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
   else if (isConcept(e)) { rb.append(el('span',{class:'note',text:'Concept question: work it out, then use Mark complete.'})); }
   else { rb.append(el('span',{class:'note',text:'Write the query and press Check. (An empty result can be the right answer here.)'})); }
   // Each opening practice prompt already asks for every column. Keep the list available without
@@ -7848,11 +8092,12 @@ function gridEl(res, max=300, opts={}){
 /* Solution tab: locked until the learner has pressed Check on this question (or solved it, or chose to peek). */
 function solUnlocked(e){
   if (!e || isConcept(e)) return true;
-  if (wuBlank()) return !!(wu.checked[wu.i] || wu.peek[wu.i]);
-  return !!(checked[e.id] || peeks[e.id] || progress[e.id]==='done');
+  if (wuBlank()) return !!(wu.peek[wu.i] || wu.res[wu.i]==='pass');
+  return !!(peeks[e.id] || progress[e.id]==='done');
 }
-function syncSolLock(){ const t = $('#solTab'), lk = !solUnlocked(exById(curId)); t.classList.toggle('locked', lk); t.setAttribute('aria-label', lk ? 'Solution (locked until you press Check)' : 'Solution'); t.title = lk ? 'Unlocks after your first Check' : ''; }
-function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (wu) wu.peek[wu.i] = true; if (wu && wu.qs) placeSave(true); syncSolLock(); setPane('solution'); }
+function syncSolLock(){ const t = $('#solTab'), lk = !solUnlocked(exById(curId)); t.classList.toggle('locked', lk); t.setAttribute('aria-label', lk ? 'Solution (asks first)' : 'Solution'); t.title = lk ? 'Asks first: a peek counts as solved with help' : ''; }
+function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (progress[e.id] !== 'done') noteHelp(e.id); calmAfterReveal(); if (wu) wu.peek[wu.i] = true; if (wu && wu.qs) placeSave(true); syncSolLock(); setPane('solution'); }
+function calmAfterReveal(){ const s = $('#status'); if (s.classList.contains('fail')) { s.className = 'status show info'; s.textContent = ''; s.append(el('span',{text:'Answer shown. Take your time, then write or copy it and Check.'})); } }
 const plural = (n, w) => `${n.toLocaleString()} ${w}${n===1?'':'s'}`;
 function expMeta(e){ if (!e || isConcept(e)) return null; const ok = expected(e).filter(r => !r.error); const x = ok.find(r => r.columns.length); return x ? {rows:x.rows.length, cols:x.columns.length} : ok.length ? {rows:0, cols:0} : null; }
 // "What's different" after a failed Check: counts and a few missing / extra rows (the expected rows are already
@@ -7888,8 +8133,8 @@ function setPane(p){
       $('#rmeta').append(el('span',{class:'rexp'+(ok?' match':''),id:'rexp',title:'Size of the expected result',text:`Expected: ${plural(x.rows,'row')}` + (x.cols ? ` · ${plural(x.cols,'col')}` : '')})); }
   } else if (p==='solution' && !solUnlocked(e)) {
     const lm = el('div',{class:'lockmsg',id:'lockmsg'}); lm.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-    lm.append(el('div',{class:'tx'}, el('b',{text:'Try a Check first — or peek anyway'}), el('span',{text:'Writing it yourself is what makes it stick. The solution unlocks after your first Check.'})),
-      el('button',{class:'btn',id:'peekBtn',text:'Peek anyway',onclick:peekAnyway}));
+    lm.append(el('div',{class:'tx'}, el('b',{text:'Peek at the solution?'}), el('span',{text:'It’s fine to; it’ll count as solved with help.'})),
+      el('button',{class:'btn',id:'peekBtn',text:'Show the answer',onclick:peekAnyway}), el('button',{class:'btn ghost',id:'peekNo',text:'Not yet',onclick:() => setPane('yours')}));
     box.append(lm);
   } else if (p==='expected') {
     const ex = expected(e);
@@ -7897,7 +8142,7 @@ function setPane(p){
   } else {
     e.queries.forEach(q => { if (q.label) box.append(el('div',{class:'gridmeta',text:q.label})); box.append(el('pre',{class:'code',text:q.tsql})); });
     const btns = el('div',{class:'qactions'});
-    btns.append(el('button',{class:'btn',text:'Copy solution into editor',onclick:()=>{ setSQL(e.queries[0].tsql); saveDraft(); showPracticeFeedback($('.editor-wrap')); }}));
+    btns.append(el('button',{class:'btn',text:'Copy solution into editor',onclick:()=>{ if (progress[e.id] !== 'done') noteHelp(e.id); calmAfterReveal(); setSQL(e.queries[0].tsql); saveDraft(); showPracticeFeedback($('.editor-wrap')); }}));
     if (sample) btns.append(el('button',{class:'btn pink',text:'Ask Claude to explain it',onclick:()=>quickAsk('Explain the solution to this question step by step, in the order SQL runs it.')}));
     box.append(btns);
     if (e.note) { const n = el('div',{class:'reveal note'}); n.innerHTML = md(e.note); box.append(n); }
@@ -7907,15 +8152,6 @@ function setPane(p){
 
 /* ---------- run / check ---------- */
 function saveDraft(){ if (wuBlank()) return; drafts[curId] = getSQL(); dset('drafts', drafts); }
-function hintFor(msg){
-  const m = msg.toLowerCase();
-  if (m.includes('no such column')) return '\nTip: check the column name and the alias in front of it. Columns with spaces need [brackets].';
-  if (m.includes('no such table')) { const sp = spacedTables(); return '\nTip: check the name in the Tables panel.' + (sp.length ? ` Names with a space need brackets, e.g. ${sp[0]}.` : ''); }
-  if (m.includes('ambiguous column')) return '\nTip: that column exists in two joined tables. Put the table alias in front, e.g. o.OrderID.';
-  if (m.includes('misuse of aggregate')) return '\nTip: aggregates (SUM, COUNT, AVG) can\'t go in WHERE. Filter them in HAVING.';
-  if (m.includes('syntax error')) return '\nTip: look for a missing comma, a stray comma before FROM, or an unclosed parenthesis.';
-  return '';
-}
 /* Run: the whole query, or only the highlighted text, or a part sent by the bracket outline ("run this part").
    Check always runs the whole query. */
 let lastDiff = null;
@@ -7932,7 +8168,7 @@ function runSQL(opts = {}){
     markActive(); setPane('yours'); if (!opts.whole) showPracticeFeedback($('.results')); skyActivity(); return r;
   } catch (err) {
     lastErr = err.message; lastRun = null;
-    setStatus('err', 'Error: ' + err.message + hintFor(err.message) + (isPart && /no such column|no such table/i.test(err.message) ? '\nThis part uses a name from the outer query (for example a correlated alias), so it can\'t run on its own. Try running the whole query.' : '') + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
+    setStatus('err', 'Error: ' + err.message + (tip => tip ? '\nTip: ' + tip : '')(errorTip(err.message, text)) + (isPart && /no such column|no such table/i.test(err.message) ? '\nThis part uses a name from the outer query (for example a correlated alias), so it can\'t run on its own. Try running the whole query.' : '') + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
     snd('disabled'); markActive(); setPane('yours'); skyActivity(); skyReact('err'); return null;
   }
 }
@@ -7940,19 +8176,14 @@ function runSQL(opts = {}){
 let celebT = 0;
 function celebrateNow(){ if (celebT) { clearTimeout(celebT); celebT = 0; snd('celebration'); } }
 function celebrateSoon(){ try { window.SQLSound && SQLSound.claim(); } catch (e) {} clearTimeout(celebT); celebT = setTimeout(celebrateNow, (skyS.inst && skyActive()) ? 1700 : 60); }
-const practiceRules = {
-  northwind: {
-    'FQ1.3': {columns:'You found the right values. Put CompanyName first, then City, then Country.'},
-    'FQ1.7': {headers:'Give CompanyName the heading Supplier and Country the heading HomeCountry. Use AS after each column.'},
-    '8.4': {method:/(?<!\bIS )\bNOT\b/, feedback:'Use NOT to exclude the two conditions together. Count the remaining orders.'},
-    'CO4.2': {method:/\bROW_NUMBER \( \) OVER \(/, feedback:'The rows match. This time use ROW_NUMBER() to number each customer’s orders, starting with the latest.',
-      rows:'Sort the final rows by CustomerID. The order inside OVER only sets the row numbers.'}
-  },
-  games: {
-    'G1.7': {columns:'Return Name, Role and ReleasedOn in that order.', rows:'Sort by ReleasedOn from newest to oldest, then by Name for characters released together.'}
-  }
-};
+// What each practice prompt states beyond its rows (concepts/learn/grading.json, inlined by src/build.py).
+const practiceRules = {"northwind":{"FQ1.3":{"columns":true,"why":{"columns":"You found the right values. Put CompanyName first, then City, then Country."}},"FQ1.4":{"columns":true},"FQ1.7":{"names":true,"why":{"names":"Give CompanyName the heading Supplier and Country the heading HomeCountry. Use AS after each column."}},"5.1":{"requires":[{"uses":"CTE"}]},"5.2":{"requires":[{"uses":"subquery"}]},"7.5":{"requires":[{"without":"YEAR","name":"a date range instead of YEAR()"}]},"8.3":{"requires":[{"uses":"CTE"}]},"8.4":{"requires":[{"uses":"NOT"}]},"9.5":{"requires":[{"uses":"CTE","min":2}]},"D1":{"requires":[{"uses":"IN subquery"}]},"D2":{"requires":[{"uses":"subquery in WHERE"}]},"D3":{"requires":[{"uses":"derived table"}]},"D4":{"requires":[{"uses":"subquery in SELECT"}]},"D5":{"requires":[{"uses":"correlated subquery"}]},"D6":{"requires":[{"uses":"EXISTS"}]},"CA2.1":{"requires":[{"uses":"simple CASE"}]},"SQ1.1":{"requires":[{"uses":"IN subquery"}]},"SQ1.2":{"requires":[{"uses":"subquery in WHERE"}]},"SQ2.1":{"requires":[{"uses":"derived table"}]},"SQ2.2":{"requires":[{"uses":"derived table"}]},"SQ3.1":{"requires":[{"uses":"subquery in SELECT"}]},"SQ3.2":{"requires":[{"uses":"subquery in SELECT"}]},"SQ4.1":{"requires":[{"uses":"EXISTS"}]},"SQ4.2":{"requires":[{"uses":"EXISTS"},{"uses":"NOT EXISTS"}]},"CO1.2":{"requires":[{"uses":"correlated subquery"}]},"CO2.1":{"requires":[{"uses":"correlated subquery"}]},"CO2.2":{"requires":[{"uses":"correlated subquery"}]},"CO3.1":{"requires":[{"uses":"JOIN"},{"uses":"GROUP BY"}]},"CO3.2":{"requires":[{"uses":"JOIN"},{"uses":"GROUP BY"}]},"CO4.1":{"requires":[{"uses":"OVER"}]},"CO4.2":{"requires":[{"fn":"ROW_NUMBER"}]},"CT1.1":{"requires":[{"uses":"CTE"}]},"CT1.2":{"requires":[{"uses":"CTE"}]},"CT2.1":{"requires":[{"uses":"CTE","min":2}]},"CT2.2":{"requires":[{"uses":"CTE","min":2}]},"CT3.1":{"requires":[{"uses":"CTE"}]},"CT3.2":{"requires":[{"uses":"CTE"}]},"CT4.1":{"requires":[{"uses":"CTE","min":2}]},"CT4.2":{"requires":[{"uses":"CTE","min":2}]},"W1.3":{"requires":[{"uses":"OVER"}]},"W3.1":{"requires":[{"fn":"RANK"},{"fn":"DENSE_RANK"}]},"W3.2":{"requires":[{"fn":"ROW_NUMBER"}]},"W6.1":{"requires":[{"uses":"OVER"},{"without":"subquery","name":"a window function rather than a subquery"}]},"W6.2":{"requires":[{"fn":"ROW_NUMBER"}]}},"games":{"G3.1":{"order":false},"G6.1":{"order":false},"G1.3":{"names":true},"G1.4":{"names":true},"G7.3":{"requires":[{"noDates":true}]},"G7.9":{"requires":[{"uses":"EXISTS"}]},"G7.10":{"requires":[{"uses":"EXISTS"}]},"G7.11":{"requires":[{"uses":"NOT EXISTS"}]},"G7.12":{"requires":[{"uses":"NOT EXISTS"}]},"G9.1":{"requires":[{"uses":"CTE"}]},"G9.3":{"requires":[{"uses":"CTE","min":2}]},"G9.4":{"requires":[{"uses":"CTE","min":2}]},"G9.2":{"keys":1},"G11.1":{"keys":1},"G10.5":{"requires":[{"fn":"DENSE_RANK"}]}}};
 function practiceRule(id){ return practiceRules[dsId]?.[id]; }
+// The same verdict as lessons and reports: NWEngine.grade.
+const practiceTask = (e, sql, k) => ({db, sql, ref:e.queries[k]?.tsql, prompt:e.prompt, ...practiceRule(e.id)});
+const orderAsked = e => { const r = practiceRule(e.id); return /\bORDER\s+BY\b/i.test(e.queries[0]?.tsql || '') && (r?.order ?? NWEngine.asksOrder(e.prompt)); };
+// Errors come with a next step, never the answer.
+function errorTip(msg, sql, data){ return NWEngine.errorTip(msg, sql, data || DATA, phone() ? 'Reference → Tables' : 'the Tables panel'); }
 
 // An answer printed in the sanity check can match the count by accident.
 // Verify the same request against a small independent set with a $100 boundary.
@@ -7978,7 +8209,11 @@ function checkSQL(){
   checked[e.id] = (checked[e.id]||0) + 1; dset('checked', checked); if (wu) wu.checked[wu.i] = true; syncSolLock();
   let best = null;
   let bestX = null;
-  for (const x of exps) { const c = NWEngine.comparePractice(r, x, getSQL(), practiceRule(e.id)); if (c.pass) { best = c; bestX = x; break; } if (!best) { best = c; bestX = x; } }
+  const all = expected(e);
+  for (const x of exps) { const c = NWEngine.grade(r, x, practiceTask(e, getSQL(), all.indexOf(x))); if (c.pass) { best = c; bestX = x; break; } if (!best) { best = c; bestX = x; } }
+  // A silently swallowed comma is worth naming when the answer is short a column.
+  const comma = best && !best.pass && !best.requirement && r.columns.length < exps[0].columns.length ? NWEngine.missingComma(getSQL(), DATA) : '';
+  if (comma) best = {...best, why: best.why + ' ' + comma};
   if (best?.pass && dsId === 'northwind' && e.id === '8.4' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
     best = {pass:false, requirement:true, why:'The count matches here but changes incorrectly on another set of orders. Count rows from Orders and include non-USA orders at exactly $100.'};
   if (best?.pass && dsId === 'northwind' && e.id === 'CO4.2' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
@@ -7989,8 +8224,17 @@ function checkSQL(){
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     celebrateSoon(); skyReact('pass'); }
   else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + (best?.requirement ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
-  dset('progress', progress); renderRail(); updateDoneBtn(e); syncSolLock();
+  dset('progress', progress); helpAfterCheck(e, !!(best && best.pass)); renderRail(); updateDoneBtn(e); syncSolLock();
   if (wu && wu.qs) placeSave(true);
+}
+
+// Help after a Check, beside the verdict: the first miss has What's different to look at; from the second, the question's hint.
+function helpAfterCheck(e, pass){
+  const note = text => $('#status').append(el('span',{class:'helpnote',text}));
+  if (!pass) { if (checked[e.id] >= 2 && e.hint) note('Hint: ' + e.hint); return; }
+  if (wuBlank()) return;
+  solvedMark(e.id);
+  if (withHelp(e.id)) note('Solved with a little help. It comes round again soon.');
 }
 
 /* ---------- drawer ---------- */
@@ -8296,7 +8540,7 @@ function openSettings(){
     const cf = el('div',{class:'dzconfirm',id:'dzConfirm'}, el('span',{text:`Make a backup first? Then erase ${dsShort()} progress — this can't be undone.`}));
     const row = el('div',{class:'qactions'});
     row.append(el('button',{class:'btn',id:'dzBackup',text:'Create backup first',onclick:()=>{ makeBackup(); msg.textContent = 'Backup created. Copy it and keep it safe before you erase.'; bk.scrollIntoView({block:'start', behavior:'smooth'}); }}),
-      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); progress = {}; drafts = {}; review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks'].forEach(k => dset(k, {})); m.hidden = true; openEx(curId); renderHome(); }}),
+      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); progress = {}; drafts = {}; review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks','help'].forEach(k => dset(k, {})); m.hidden = true; openEx(curId); renderHome(); }}),
       el('button',{class:'btn ghost',text:'Cancel',onclick:()=>{ cf.remove(); rpBtn.hidden = false; }}));
     cf.append(row); rp.append(cf);
   }});
@@ -8405,10 +8649,18 @@ function setSQL(v){ if (cm) { cm.setValue(v); cm.setCursor(cm.lineCount(), 0); c
 // The editor grows with its content: at least ~8 lines, at most 60% of the screen height, then it scrolls.
 // Touch screens: bring the room strip (with the key bar under it) near the top, so strip, keys and code sit above the keyboard.
 function editorToTop(){
-  const r = $('#roomStrip').getBoundingClientRect(); const hd = document.querySelector('.topbar, header'); const top = hd && getComputedStyle(hd).position.match(/sticky|fixed/) ? hd.getBoundingClientRect().bottom : 0;
+  const bar = $('#main .tybar'), from = bar && bar.offsetHeight ? bar : $('#roomStrip'); const r = from.getBoundingClientRect(); const hd = document.querySelector('.topbar, header'); const top = hd && getComputedStyle(hd).position.match(/sticky|fixed/) ? hd.getBoundingClientRect().bottom : 0;
   if (!(r.top < top || r.top > innerHeight * .2)) return;
   let sc = $('#roomStrip').parentElement; while (sc && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight)) sc = sc.parentElement;
-  (sc || document.scrollingElement).scrollTop += r.top - top - 8;
+  (sc || document.scrollingElement).scrollTop += r.top - top - (from === bar ? 2 : 8);
+}
+function clearRunBar(){
+  const keys = document.querySelector('#main .editor-wrap .keybar:not([hidden])'); const main = $('#main');
+  if (!keys || !keys.offsetHeight || document.body.classList.contains('typing')) return;
+  // Measured as if at the top of the page, so scrolling never changes the editor's height.
+  const over = keys.getBoundingClientRect().bottom + main.scrollTop - $('#runset').getBoundingClientRect().top;
+  const h = cm.getWrapperElement().offsetHeight, floor = Math.round(3 * cm.defaultTextHeight() + 26);
+  if (over > 0 && h - over >= floor) cm.setSize(null, h - Math.ceil(over));
 }
 // On a short phone screen the fixed actions can cover the first blank line of the starter.
 function revealStarterLine(){
@@ -8418,6 +8670,7 @@ function revealStarterLine(){
   if (!e || isConcept(e) || getSQL() !== starter(e)) return;
   const line = cm.charCoords({line:cm.lastLine(), ch:0}, 'window');
   const actionsTop = $('#runset').getBoundingClientRect().top;
+  clearRunBar();
   // On very short screens keep the task visible first and allow normal scrolling.
   const clearance = $('#qprompt').getBoundingClientRect().top - main.getBoundingClientRect().top;
   const shift = Math.min(line.bottom - actionsTop + 4, clearance);
@@ -8427,8 +8680,13 @@ function fitEditor(){
   if (!cm || !cm.getWrapperElement().offsetParent || document.body.classList.contains('kbsnap')) return; const lh = cm.defaultTextHeight(), pad = 26;
   const min = Math.round(8 * lh + pad), max = Math.max(min, Math.round(innerHeight * .6));
   let h = Math.min(max, Math.max(min, Math.ceil(cm.getDoc().height + pad + 2)));
-  if (document.body.classList.contains('typing') && matchMedia('(pointer:coarse)').matches) h = Math.min(h, Math.max(Math.round(4.5 * lh + pad), Math.round(innerHeight * .2))); // leave room for the key bar + keyboard
+  if (document.body.classList.contains('typing') && matchMedia('(pointer:coarse)').matches) h = Math.min(h, Math.max(Math.round(4.5 * lh + pad), Math.round(innerHeight * .2) - 30)); // leave room for the key bar + keyboard
+  if (document.body.classList.contains('typing') && document.body.classList.contains('edtouch')) {
+    const wrap = cm.getWrapperElement().closest('.editor-wrap'), room = $('#main').clientHeight - (wrap.offsetHeight - cm.getWrapperElement().offsetHeight) - 6;
+    h = Math.min(h, Math.max(Math.round(3 * lh + pad), room));
+  }
   if (cm.getWrapperElement().offsetHeight !== h) cm.setSize(null, h);
+  if (view === 'practice' && !wu && phone() && !cm.hasFocus()) clearRunBar();
 }
 const KEYWORDS = ['SELECT','FROM','WHERE','GROUP BY','ORDER BY','HAVING','JOIN','LEFT JOIN','INNER JOIN','FULL OUTER JOIN','CROSS JOIN','ON','AND','OR','NOT','IN','EXISTS','BETWEEN','LIKE','IS NULL','IS NOT NULL','AS','DISTINCT','TOP','WITH','CASE','WHEN','THEN','ELSE','END','UNION','UNION ALL','DESC','ASC','OVER','PARTITION BY','COUNT','SUM','AVG','MIN','MAX','ROUND','NULLIF','ISNULL','COALESCE','CAST','YEAR','MONTH','DAY','DATEDIFF','DATEADD','EOMONTH','ROW_NUMBER','RANK','DENSE_RANK','LAG','LEAD'];
 const qn = t => t.includes(' ') ? `[${t}]` : t;
@@ -8609,6 +8867,24 @@ window.__sqlHint = ed => sqlHint(ed); // test hook
    o: {value | textarea, cm:{extra CodeMirror options}, extraKeys, schema:'northwind' (dataset id the suggestions read; default = active world),
    onRun(partText?), onRunPart, onFormat, card(), onLayout, inline(), readOnly}. Returns {cm, kit}. */
 function withSchema(id, fn){ if (!id || id === dsId) return fn(); const info = dsInfo[id]; if (!info || !info.data) return fn(); const keep = DATA; DATA = info.data; try { return fn(); } finally { DATA = keep; } }
+/* The typing bar: one line of the question (tap to read it all) with Check, shown above the editor only while typing
+   (CSS). Its buttons keep the editor focused, so the keyboard stays up until Check needs the room for the verdict. */
+function typingBar(wrap, o){
+  const full = el('div',{class:'tyfull',hidden:true});
+  const label = el('b',{}), line = el('span',{class:'tyline'});
+  const more = el('button',{class:'tysum',type:'button','aria-expanded':'false',onclick:() => { full.hidden = !full.hidden; more.setAttribute('aria-expanded', String(!full.hidden)); }}, label, line);
+  const act = (cls, text, fn) => el('button',{class:'btn ' + cls,type:'button',text,onclick:fn});
+  const run = o.run ? act('tyrun', 'Run', o.run) : null;
+  const check = o.check ? act('primary tycheck', 'Check', () => {
+    const input = o.cm().getInputField(), up = document.activeElement === input;
+    if (up) input.blur();
+    setTimeout(o.check, up ? 220 : 0);   // after the editor leaves its keyboard layout, so the verdict can scroll into view
+  }) : null;
+  const bar = el('div',{class:'tybar'}, more, ...[run, check, full].filter(Boolean));
+  bar.addEventListener('pointerdown', ev => ev.preventDefault()); bar.addEventListener('mousedown', ev => ev.preventDefault());
+  wrap.prepend(bar);
+  return (name, text) => { label.textContent = name; const plain = text.replace(/[*`]/g, ''); line.textContent = plain; full.textContent = plain; full.hidden = true; more.setAttribute('aria-expanded', 'false'); };
+}
 function mountSqlEditor(host, o){
   o = o || {}; let kit = null;
   const run = () => o.onRun && o.onRun();
@@ -8649,7 +8925,10 @@ function setupEditor(){
       onRun: () => runSQL(), onStrictHint: () => setStatus('info', 'Suggestions are off: Strict mode (Settings, Editor).'), onFormat: () => formatSQL(), onRunPart: text => runSQL({part: text}),
       inline: () => true, card: () => document.querySelector('.editor-wrap'), onLayout: () => { document.body.classList.remove('typing', 'edtouch'); fitEditor(); }});
     cm = m.cm; edkit = m.kit;
-    cm.on('cursorActivity', () => { const rb = $('#runBtn'); if (rb) { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; if (rb.textContent !== t) rb.textContent = t; } });
+    const pwrap = document.querySelector('#main .editor-wrap'); pwrap.classList.add('tyon');
+    setTypingQuestion = typingBar(pwrap, {cm:() => cm, run:() => runSQL(), check:() => checkSQL()});
+    { const e = exById(curId); if (e) setTypingQuestion(e.id, e.prompt); }
+    cm.on('cursorActivity', () => { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; for (const rb of document.querySelectorAll('#runBtn, #main .tyrun')) if (rb.textContent !== t) rb.textContent = t; });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
     cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) { document.body.classList.add('typing'); fitEditor(); } if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(() => { if (view === 'practice' && cm.hasFocus()) editorToTop(); }, 60); } });
     cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) { document.body.classList.remove('typing', 'edtouch'); fitEditor(); } }, 150));
@@ -8718,8 +8997,10 @@ function worldIcon(m, cls){
   if (m.accent && /^--[a-z]+$/.test(m.accent)) s.style.color = 'var(' + m.accent + ')';
   return s;
 }
+/* The header and world menu name what is on screen: a practice question opened from a lesson runs on the lesson's data. */
+const shownWorld = () => view === 'practice' && LRN.ctx && !wu ? dsId : worldId;
 function updateBrand(){
-  const one = DS.length < 2, b = $('#dsBtn'), wm = dsMeta(worldId);   // one world: the name is plain text, the switcher appears only when there is a choice
+  const one = DS.length < 2, b = $('#dsBtn'), wm = dsMeta(shownWorld());   // one world: the name is plain text, the switcher appears only when there is a choice
   $('#dsName').textContent = dsShort(wm); document.title = `SQL Lab · ${dsShort(wm)}`; $('#brandBtn').title = 'SQL Lab home';
   const old = b.querySelector('.wico'); if (old) old.remove(); b.insertBefore(worldIcon(wm), $('#dsName'));
   b.classList.toggle('single', one); b.disabled = one; b.tabIndex = one ? -1 : 0;
@@ -8733,8 +9014,10 @@ const worldNoteText = () => DS.length > 1 && worldId !== 'northwind' ? `Lessons 
 async function switchWorld(id){
   if (!DS.some(d => d.id === id)) return false;
   if (id === worldId && id === dsId) return true;
+  // picking another world from a lesson's practice question leaves the lesson behind, so header and question agree
+  if (view === 'practice' && LRN.ctx && !wu && id !== dsId) { LRN.ctx = null; $('#lcrumb').hidden = true; }
   const prev = worldId; worldId = id; store.set('world', id);
-  if (view === 'learn' || (view === 'practice' && LRN.ctx && dsId === LDS && !wu)) { updateBrand(); return true; }
+  if (view === 'learn' || (view === 'practice' && LRN.ctx && !wu)) { updateBrand(); return true; }
   await switchDataset(id);
   if (dsId !== id) { worldId = prev; store.set('world', prev); }
   updateBrand(); return worldId === id;
@@ -8745,7 +9028,7 @@ function syncWorld(){ return dsId !== worldId && !switching ? switchDataset(worl
 function openDsPop(){
   const p = $('#dspop'), b = $('#dsBtn'); p.textContent = '';
   for (const d of DS) {
-    const info = dsInfo[d.id] || {}, on = d.id === worldId, soon = !on && info.status === 'fail';
+    const info = dsInfo[d.id] || {}, on = d.id === shownWorld(), soon = !on && info.status === 'fail';
     p.append(el('button',{class:'dsopt'+(on?' on':''),role:'menuitemradio','aria-checked':String(on),'data-ds':d.id,disabled: soon,
       onclick:()=>{ closeDsPop(); if (!on) switchWorld(d.id); }}, worldIcon(d), el('span',{class:'t'}, d.title, d.blurb ? el('small',{text:d.blurb}) : null), el('span',{class:'s',text: on ? '✓ Active' : soon ? 'Coming soon' : 'Switch'})));
   }
@@ -8823,7 +9106,7 @@ function quickBoot(p){
 function placeNow(){
   // The opening chapter saves each choice in its own checkpoint.
   if (view === 'path' && location.hash === '#' + DATA_START) return {k:'opening',t:Date.now()};
-  if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
+  if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, ctx: LRN.ctx && lessonPractice(LRN.ctx, curId) ? LRN.ctx : undefined, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
   if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, applying:LRN.cur.applying || undefined, t:Date.now()};
   if (view === 'home' || view === 'path' || (view === 'practice' && wu && wu.qs)) return {k:'home', t:Date.now()};
   return null;
@@ -8845,10 +9128,13 @@ function placeSave(flush){
   };
   if (flush) doit(); else placeTmr = setTimeout(doit, 500);
 }
+const lessonPractice = (x, id) => !!(x && x.ds === dsId && x.lid && lmetaOf(x.lid) && Array.isArray(x.ids) && (x.ids.includes(id) || (x.extra || []).includes(id)));
 function resumeNote(){ const w = el('span',{class:'resumenote'}, el('span',{text:'Picked up where you left off · '}), el('button',{class:'link',text:'Home',onclick:() => go('home')})); return w; }
 /* Cold start with no explicit link (or #home from the installed app icon): reopen unfinished work. Returns true if it did. */
 function resumeBoot(p){
   const h = location.hash, standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  // A reload on #practice keeps the question; give it back its lesson too.
+  if (h === '#practice' && p && p.k === 'q' && p.ds === dsId && p.id === curId && Date.now() - (p.t || 0) <= RESUME_MS && lessonPractice(p.ctx, curId)) { LRN.ctx = p.ctx; learnCrumb(); }
   if (!(h === '' || h === '#' || (h === '#home' && standalone))) return false;
   if (!p || Date.now() - (p.t || 0) > RESUME_MS || Date.now() < (p.t || 0)) return false;
   if (p.k === 'opening' && !dataChapterState().done) {
@@ -8859,6 +9145,7 @@ function resumeBoot(p){
   if (p.k === 'q') {
     if (p.ds !== dsId) return false; const e = exById(p.id); if (!e) return false;
     const d = drafts[e.id]; if (d == null || !d.trim() || d.trim() === starter(e).trim() || progress[e.id] === 'done') return false;
+    if (lessonPractice(p.ctx, e.id)) LRN.ctx = p.ctx;
     openEx(e.id); try { history.replaceState(null, '', '#practice'); } catch (x) {} routeFromHash();
     const put = () => { if (!cm || curId !== e.id) return; const ln = Math.min(p.line | 0, cm.lastLine()); cm.setCursor({line:ln, ch:Math.min(p.ch | 0, cm.getLine(ln).length)}, null, {scroll:false}); cm.scrollTo(p.left || 0, p.top || 0); };
     put(); setTimeout(put, 80); setTimeout(put, 300);
@@ -8911,6 +9198,7 @@ function showView(v){
   }
   if (view === 'practice' && wu && wu.qs && !quickRunAt && !document.hidden) quickRunAt = Date.now();
   placeSave(true);
+  updateBrand();
   skySync();
   // coming home from practice: Sky is found napping on the Today card (not on first load, at most once a minute)
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
@@ -9716,7 +10004,7 @@ function wire(){
   $('#fmtBtn').onclick = () => formatSQL();
   $('#resetBtn').onclick = () => { const e = exById(curId); setSQL(wuBlank() ? '' : starter(e)); saveDraft(); };
   $('#hintBtn').onclick = () => { const e = exById(curId); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };
-  $('#checkHintBtn').onclick = () => { const e = exById(curId); reveal('check', '<strong>Sanity check.</strong> ' + esc(e.check)); };
+  $('#checkHintBtn').onclick = () => { const e = exById(curId); reveal('check', '<strong>What to expect.</strong> ' + esc(e.check)); };
   $('#similarBtn').onclick = (ev) => generate({base: exById(curId), level:'easier', count:1, button: ev.currentTarget});
   const step = d => { const all = allExercises(); const i = all.findIndex(e => e.id===curId); openEx(all[(i + d + all.length) % all.length].id); };
   $('#doneBtn').onclick = toggleDone;
@@ -9979,10 +10267,10 @@ function sqlHTML(s, hl){
   return h;
 }
 function lpre(s){ const p = el('pre',{class:'lsql'}); p.innerHTML = sqlHTML(s); return p; }
-function runOn(sql, which){ try { return NWEngine.run(which || db, sql); } catch (err) { return {error: err.message, columns:[], rows:[]}; } }
+function runOn(sql, which){ try { return NWEngine.run(which || db, sql); } catch (err) { return {error: err.message, sql, columns:[], rows:[]}; } }
 function resultBox(res, opts={}){
   const box = el('div',{class:'lres'});
-  if (res.error) { box.append(el('div',{class:'status show err',text:'Error: ' + res.error})); return box; }
+  if (res.error) { const tip = errorTip(res.error, res.sql, dsInfo[LDS]?.data); box.append(el('div',{class:'status show err',text:'Error: ' + res.error + (tip ? '\nTip: ' + tip : '')})); return box; }
   box.append(gridEl(res, opts.max || 60));
   const pc = opts.band && res.columns.findIndex(c => c.toLowerCase() === opts.band.toLowerCase());
   if (pc != null && pc >= 0) { let prev, k = 0; box.querySelectorAll('tbody tr').forEach((tr, i) => { const v = res.rows[i][pc]; if (i && v !== prev) { k++; tr.classList.add('br'); } tr.classList.add(k % 2 ? 'pb' : 'pa'); prev = v; }); }
@@ -10006,6 +10294,7 @@ function mkEditor(host, value, onRun, o={}){
     const wrap = () => host.closest('.editor-wrap') || host; let kit = null;
     function restoreReader(){
       document.body.classList.remove('typing', 'edtouch');
+      wrap().classList.remove('tyon');
       const foot = $('#learnv > #mnext');
       if (foot) $('#app').append(foot);
     }
@@ -10019,6 +10308,7 @@ function mkEditor(host, value, onRun, o={}){
       },
       onStrictHint: () => {}});
     const c = m.cm; kit = m.kit;
+    if (o.typing) typingBar(wrap(), {cm:() => c, check:o.typing.check})(o.typing.label, o.typing.text);
     if (draft?.cursor) c.setCursor(draft.cursor, null, {scroll:false});
     const readDraft = () => ({sql:c.getValue(), cursor:c.getCursor()});
     if (o.onDraft) {
@@ -10032,6 +10322,7 @@ function mkEditor(host, value, onRun, o={}){
       c.on('focus', () => { LRN.kits.forEach(k => { if (k !== kit) k.refresh(); });   // only one key bar at a time
         if (phone()) {
           document.body.classList.add('typing');
+          if (o.typing) wrap().classList.add('tyon');
           const foot = $('#app > #mnext');
           if (foot) $('#learnv').append(foot);
         }
@@ -10173,7 +10464,13 @@ function renderExample(b, lid, ds){
 /* ---------- tasks: predict / fill / write (lesson, test out, warm-up) ----------
    renderTask(b, {onResult(ok, first)}) -> {el, check() -> true|false|null (null = nothing entered), attempted, ok} */
 function close2(a, b){ const x = Number(a), y = Number(b); if (String(a).trim() !== '' && !isNaN(x) && !isNaN(y)) return Math.abs(x - y) <= 0.0101; return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
-function mustOK(b, sql){ return (b.mustInclude || []).every(p => { try { return new RegExp(p, 'i').test(sql); } catch (e) { return true; } }); }
+// One verdict everywhere: the rows, plus what the prompt states (order, headings, a named technique).
+function gradeTask(b, r, x, sql){ const c = NWEngine.grade(r, x, {db, sql, ref:sqlText(b.solution), prompt:b.prompt || b.question, order:b.order, columns:b.columns, names:b.names, requires:b.requires});
+  // lessons show no Expected output tab, so point back at the task
+  if (!c.pass) c.why = c.why.replace('Compare a few rows with the expected output.', 'Compare your rows with the task: which rows it asks for, and sorted which way.');
+  return c; }
+function lessonTip(msg, sql){ const t = errorTip(msg, sql, dsInfo[LDS].data); return t ? '<br>' + esc(t) : ''; }
+function lessonComma(r, x, sql){ const t = r.columns.length < x.columns.length ? NWEngine.missingComma(sql, dsInfo[LDS].data) : ''; return t ? ' ' + esc(t) : ''; }
 /* Scroll feedback into view inside its scroller, clear of the sticky desktop footer. */
 function lreveal(e){
   requestAnimationFrame(() => {
@@ -10199,11 +10496,18 @@ function guidedRetry(lid, b){ return lid === DATA_LESSON && (b.type === 'fill' |
 function renderTask(b, opts={}){
   const T = {attempted:false, ok:false, n:0}; const box = el('div',{class:'task t-' + b.type,'data-block':b.id || ''});
   const fb = el('div',{class:'fb','aria-live':'polite'});
+  const key = opts.help && opts.help.key;
+  const usedAnswer = () => { if (key) noteHelp(key); if (opts.onHelp) opts.onHelp(); };
+  // Once the answer is on show the red "Not yet" gives way to a calm note; a correct check afterwards is marked "with help".
+  const calm = (text, keep) => { T.revealed = true; fb.className = 'fb show info'; [...fb.childNodes].forEach(n => { if (n !== keep) n.remove(); }); fb.prepend(el('span',{text})); };
+  fb.addEventListener('toggle', ev => { const d = ev.target; if (d.open && d.classList.contains('wsol') && !d.dataset.seen) { d.dataset.seen = '1'; usedAnswer(); calm('Answer shown. Take your time, then write it in and check.', d); } }, true);
+  const helped = () => T.revealed ? ' <span class="helpd">with help</span>' : '';
   const finish = (ok, html, res) => {
     snd(ok ? 'notification' : 'disabled');
     T.n++; const first = !T.attempted; T.attempted = true; T.ok = T.ok || ok;
     fb.className = 'fb show ' + (ok ? 'ok' : 'no'); fb.innerHTML = html; if (res) fb.append(res); lreveal(fb);
     if (again) again.hidden = ok;
+    if (ok && key) taskSolved(b, opts.help);
     if (opts.onResult) opts.onResult(ok, first);
     return ok;
   };
@@ -10255,21 +10559,22 @@ function renderTask(b, opts={}){
     T.check = () => {
       const vals = {}; for (const [k, inp] of Object.entries(inputs)) { if (!inp.value.trim()) { fb.className = 'fb show info'; fb.textContent = 'Fill in every blank, then check.'; lreveal(fb); inp.focus(); return null; } vals[k] = inp.value; }
       const sql = sc.replace(/\[\[(\w+)\]\]/g, (_, k) => vals[k]); const r = runOn(sql); const x = solRes();
-      let ok = false, why = '';
-      if (r.error) why = 'The query stopped with an error: ' + esc(r.error);
-      else { const c = NWEngine.compare(r, x); ok = c.pass && mustOK(b, sql); why = c.pass ? 'The result matches, but the query doesn’t use the idea this task is about. Try again with it.' : esc(c.why); }
+      let ok = false, why = '', specific = false;
+      if (r.error) { const tip = lessonTip(r.error, sql); specific = !!tip; why = 'The query stopped with an error: ' + esc(r.error) + tip; }
+      else { const c = gradeTask(b, r, x, sql); ok = c.pass; const comma = c.pass || c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = c.pass ? '' : esc(c.why) + comma; }
       if (reflow) Object.values(inputs).forEach(i => i.dispatchEvent(new Event('input')));
       // Keep a first-time learner's correction beside the blank, above any query output.
       if (!ok && opts.guidedFill) {
         const blank = b.blanks[0];
         const duplicate = /^dbo\./i.test(vals[blank.name].trim()) && /dbo\.\[\[/.test(sc);
-        why = duplicate ? 'The query already includes <code>dbo.</code> Type only the table name, <code>' + esc(blank.answer) + '</code>.' : esc(blank.hint);
+        why = duplicate ? 'The query already includes <code>dbo.</code> Type only the table name.' : esc(T.n ? blank.hint : 'Look at the guide above the query. Which row matches what the question asks for?');
       }
       if (!ok) { hb.textContent = ''; const hs = (b.blanks || []).filter(bl => bl.hint);
-        if (hs.length && !opts.guidedFill) hb.append(el('div',{class:'hint'}, el('b',{text:'Hint'}), ...hs.map(bl => el('span',{text: bl.hint + ' '}))));
-        if (T.n >= 1) hb.append(el('button',{class:'lnk',text:'Show the answer',onclick:() => { (b.blanks || []).forEach(bl => { if (inputs[bl.name]) { inputs[bl.name].value = bl.answer; inputs[bl.name].dispatchEvent(new Event('input')); } }); T.revealed = true; hb.textContent = ''; }})); }
+        if (!T.n) { if (!opts.guidedFill && !specific) hb.append(el('div',{class:'hint nudge'}, el('span',{text:'Read the question again, then the words either side of the blank. What belongs between them?'}))); }
+        else if (hs.length && !opts.guidedFill) hb.append(el('div',{class:'hint'}, el('b',{text:'Hint'}), ...hs.map(bl => el('span',{text: bl.hint + ' '}))));
+        if (T.n >= 1) hb.append(el('button',{class:'lnk',text:'Show the answer',onclick:() => { (b.blanks || []).forEach(bl => { if (inputs[bl.name]) { inputs[bl.name].value = bl.answer; inputs[bl.name].dispatchEvent(new Event('input')); } }); usedAnswer(); hb.textContent = ''; calm('Answer filled in. Read it through, then check.'); }})); }
       else { hb.textContent = ''; Object.values(inputs).forEach(i => i.disabled = true); }
-      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (T.revealed ? ' (with the answer shown)' : '') : '<b class="r">✗ Not yet.</b> ' + why) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), r.error || (!ok && opts.guidedFill) ? null : el('div',{class:'pres'}, resultBox(r, {max:12})));
+      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + helped() : '<b class="r">✗ Not yet.</b> ' + why) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), r.error || (!ok && opts.guidedFill) ? null : el('div',{class:'pres'}, resultBox(r, {max:12})));
     };
   } else if (b.type === 'write') {
     const host = el('div',{class:'lcm'}); const out = el('div',{class:'wout'}); let ed;
@@ -10292,29 +10597,30 @@ function renderTask(b, opts={}){
       const sql = draft.sql.trim();
       opts.saveDraft(sql && sql !== starter.trim() ? draft : null);
     });
-    ed = mkEditor(host, starter, run, {draft:opts.draft, onDraft});
+    ed = mkEditor(host, starter, run, {draft:opts.draft, onDraft, typing:{label:opts.label || 'Task', text:b.prompt || b.question || '', check:() => T.check()}});
     if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));
     T.check = () => {
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }
-      const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '';
-      if (r.error) why = 'Error: ' + esc(r.error);
-      else {
-        const c = NWEngine.compare(r, x);
-        if (!c.pass) why = esc(c.why);
-        else if (!mustOK(b, sql)) {
-          why = /\bOVER\s*\(/i.test(sqlText(b.solution)) && !/\bOVER\s*\(/i.test(sql)
-            ? 'Your result matches. Try using a window function (OVER) for this one.'
-            : 'Your result matches. Check the task for the SQL technique to practise, then try again.';
-        } else ok = true;
-      }
+      const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '', specific = false;
+      if (r.error) { const tip = lessonTip(r.error, sql); specific = !!tip; why = 'Error: ' + esc(r.error) + tip; }
+      else { const c = gradeTask(b, r, x, sql); ok = c.pass; if (!ok) { const comma = c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = esc(c.why) + comma; } }
       if (!r.error) out.append(resultBox(r, {max:20}));
       if (!ok && T.n >= 1) fb.dataset.sol = '1';
-      const solBtn = !ok && T.n >= 1 ? `<details class="wsol"><summary>Show a solution</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>` : '';
-      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''));
+      const solBtn = ok ? '' : !T.n ? (specific ? '' : '<div class="ex nudge">Read the question once more, then compare it with your result: which rows, and which columns?</div>')
+        : (b.hint || !specific ? `<div class="ex stronger">${b.hint ? 'Hint: ' + lmdInline(b.hint) : 'Take it one clause at a time: which table, then which rows to keep, then what to show.'}</div>` : '') + `<details class="wsol"><summary>Show the answer</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>`;
+      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + helped() : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''));
     };
   }
   T.el = box; return T;
 }
+
+// A solve with help still counts for the step; the item just joins the warm-ups and comes back tomorrow.
+function taskSolved(b, h){
+  solvedMark(h.key);
+  if (!withHelp(h.key) || !h.lid || (b.type !== 'fill' && b.type !== 'write')) return;
+  const cards = lcards(); cards[h.key] = {lesson:h.lid, title:h.title, block:b}; lsset('learnCards', cards); reviewSoon(h.key);
+}
+function markHelped(pip){ if (!pip) return; pip.classList.add('d', 'h'); pip.title = 'Solved with a little help'; }
 
 /* ---------- views ---------- */
 function learnRoute(h){
@@ -10390,7 +10696,7 @@ async function openLesson(lid, o={}){
       const saved = lessonPositions.get(lid);
       if (o.recap) { LRN.cur = {lid, les, step:'recap', mode:'recap', resume: saved?.step || resumeStep(lid)}; renderReader(); return; }
       const r = lrec(lid);
-      const applying = !o.test && !o.step && (saved ? saved.applying : pendingReport(lid, store.get('place', null)));
+      const applying = o.apply || (!o.test && !o.step && (saved ? saved.applying : pendingReport(lid, store.get('place', null))));
       const step = applying ? 'practice' : o.step || (o.test ? 'test' : saved ? saved.step : resumeStep(lid));
       if (!o.test && saved && saved.step === step) position = saved;
       LRN.cur = {lid, les, step, applying, ti:step === 'try' ? tryTaskIndex(les, r.tryResume) : 0, mode: o.test ? 'test' : 'steps', test: o.test ? {kind:'lesson', items: les.quickCheck.blocks.slice(), i:0, res:[]} : null};
@@ -10469,8 +10775,10 @@ function lfootBtns(){
   else if (c.step === 'understand') { next = {label:'Next: See it →', fn:() => { markStep(c.lid, 'understand', 'done'); nextStep(); }}; hint = 'Next you’ll run it on real data'; }
   else if (c.step === 'see') { next = {label:'Next: Try it →', fn:() => { markStep(c.lid, 'see', 'done'); nextStep(); }}; }
   else if (c.step === 'try') { const tasks = tryTasks(); const T = c.task; const last = c.ti >= tasks.length - 1;
-    if (T && T.attempted && !T.ok && guidedRetry(c.lid, tasks[c.ti])) {
-      return {prev, next:{label:'Check again', fn:() => T.check()}, hint:''};
+    // after a wrong Check the main button checks again; moving on stays possible, quietly (not offered in the guided first tasks)
+    if (T && T.attempted && !T.ok && tasks[c.ti].type !== 'predict') {
+      const skip = guidedRetry(c.lid, tasks[c.ti]) ? null : {label: last ? 'Practice →' : 'Next task →', fn: last ? () => nextStep() : () => { c.ti++; renderReader(); }};
+      return {prev, next:{label:'Check again', fn:() => T.check()}, skip, hint:''};
     }
     next = T && !T.attempted ? {label:'Check', fn:() => { T.check(); renderFoot(); }} : last ? {label:'Next: Practice →', fn:() => nextStep()} : {label:'Next task →', fn:() => { c.ti++; renderReader(); }};
     hint = last ? '' : (tasks[c.ti + 1] && tasks[c.ti + 1].type === 'fill' ? 'Next: fill in a missing piece' : tasks[c.ti + 1] && tasks[c.ti + 1].type === 'write' ? 'Next: write it from a blank editor' : ''); }
@@ -10482,8 +10790,9 @@ function lfootBtns(){
 }
 function renderFoot(){
   const c = LRN.cur; if (!c) return; const f = $('#lfoot'), m = $('#mnext'); if (!f) return;
-  const {prev, next, hint} = lfootBtns(); f.textContent = ''; m.textContent = '';
-  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
+  const {prev, next, hint, skip} = lfootBtns(); f.textContent = ''; m.textContent = '';
+  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, skip ? el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
+  if (skip) m.append(el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}));
   m.append(el('button',{class:'btn primary',text:next.label,onclick:next.fn}));
   lfootH(); requestAnimationFrame(() => { lfootH(); mnextSoft(); });
 }
@@ -10565,9 +10874,10 @@ function renderStep(R){
     const card = el('section',{class:'qcard lcard tcard'});
     // task progress lives in the header only: small unnumbered dots (jump between tasks), never next to the answer inputs
     const pips = el('span',{class:'pips tpips',role:'group','aria-label':'Tasks'}); tasks.forEach((tk, i) => pips.append(el('button',{class:'tpip' + (r.tries[tk.id] ? ' d' : '') + (i === c.ti ? ' c' : ''),'aria-label':`Task ${i + 1}${r.tries[tk.id] ? ', tried' : ''}`,'aria-current': i === c.ti ? 'step' : null,onclick:() => { if (i !== c.ti) { c.ti = i; renderReader(); } }}, el('i'))));
+    tasks.forEach((tk, i) => { if (withHelp(lid + ':' + tk.id)) markHelped(pips.children[i]); });
     card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Try it · ' + kinds[b.type]}), el('span',{class:'tlab',text:'Task'}), pips, el('span',{class:'tof',text:`${c.ti + 1} of ${tasks.length}`})));
     const guidedFill = lid === DATA_LESSON && b.type === 'fill';
-    const T = renderTask(b, {draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:guidedRetry(lid, b), onResult:(ok, first) => { recordTry(lid, b, ok, first); renderStepper(); renderOutline(); renderFoot(); }});
+    const T = renderTask(b, {draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
     if (b.coach) {
       const reminder = el('div', {class:'lmd task-coach'});
       reminder.innerHTML = lmd(b.coach);
@@ -10588,7 +10898,7 @@ function renderStep(R){
     const card = stepCard('Practice' + mins, st.title, intro ? intro.md : 'Write these from a blank editor. They are checked like every other practice question.'); R.append(card);
     const ul = el('ul',{class:'plist2'});
     for (const id of pr.exerciseIds) { const e = exById(id); if (!e) continue; const d = p[id] === 'done';
-      ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + (p[id] || '')}), el('span',{class:'eid',text:id}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? '✓ solved' : 'Open →'})))); }
+      ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + stClass(id),title: withHelp(id) ? 'Solved with a little help' : null}), el('span',{class:'eid',text:id}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? (withHelp(id) ? '○ solved' : '✓ solved') : 'Open →'})))); }
     card.append(ul, el('p',{class:'pcount',id:'pcount'}, el('b',{text:`${pc.n} of ${pc.req}`}), ' solved to finish this step' + (pc.of > pc.req ? ` (${pc.of} to choose from)` : '') + '.'));
     if (reports[lid]) {
       const status = lrec(lid).apply || {};
@@ -10603,7 +10913,7 @@ function renderStep(R){
     const rc = st.blocks.find(b => b.type === 'recap'); const r = lrec(lid);
     const card = stepCard('Remember' + mins, 'Keep it', 'One question from memory, then the key points. Items from this lesson come back in your warm-ups so they stick.'); R.append(card);
     for (const b of st.blocks.filter(b => b.type === 'predict' || b.type === 'fill')) {
-      const T = renderTask(b, {onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); }});
+      const T = renderTask(b, {help:{key:lid + ':' + b.id, lid, title:les.title}, onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); }});
       const chk = el('button',{class:'btn',text:'Check',onclick:() => { const v = T.check(); if (v != null) chk.hidden = true; }});
       const prevT = r.tries[b.id];
       card.append(el('div',{class:'rtask'}, T.el, prevT ? el('p',{class:'rprev',text: prevT.first ? 'You answered this from memory: right first time. Check again any time.' : 'You tried this one already. Have another go if you like.'}) : null, el('div',{class:'qactions'}, chk)));
@@ -10662,7 +10972,7 @@ function renderTest(R){
   const card = el('section',{class:'qcard lcard tcard'});
   const pips = el('span',{class:'pips'}); te.items.forEach((x, i) => pips.append(el('i',{class: te.res[i] != null ? 'd' : i === te.i ? 'c' : ''})));
   card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Test out'}), pips, el('span',{text:`${te.i + 1} of ${te.items.length}`})));
-  const T = renderTask(b, {onResult:(ok, first) => { if (first) te.res[te.i] = ok; renderFoot(); }});
+  const T = renderTask(b, {label:`Test out ${te.i + 1} of ${te.items.length}`, onResult:(ok, first) => { if (first) te.res[te.i] = ok; renderFoot(); }});
   c.task = T; card.append(T.el); R.append(card);
 }
 /* Topic test out, not all right: credit the lessons whose question passed (steps through Try it known, like a lesson test out),
@@ -10714,6 +11024,10 @@ function testDone(){
   f.append(el('span',{class:'sp'}), go2); const mn = $('#mnext'); mn.textContent = ''; mn.append(el('button',{class:'btn primary',text:go2.textContent,onclick:go2fn}));
   renderStepper(); renderOutline(); startReaderAtHeading(R);
 }
+async function openReport(lid){
+  LRN.hash = null; await openLesson(lid, {apply:true, hash:'learn-' + lid});
+  try { history.pushState(null, '', '#learn-' + lid); } catch (e) { location.hash = 'learn-' + lid; }
+}
 /* ---------- Practice hand-off ---------- */
 function startPractice(id){
   const c = LRN.cur; const st = c.les.steps.find(s => s.kind === 'practice'); const pr = st.blocks.find(b => b.type === 'practice-ref');
@@ -10746,7 +11060,7 @@ function learnWu(id){
   const c = lcard(id); const box = $('#lwu'); const main = $('#main'); main.classList.add('lwu-on'); box.hidden = false; box.textContent = ''; disposeEditors();
   box.append(el('div',{class:'qmeta'}, el('span',{class:'id',text:'Recall'}), el('span',{class:'sep',text:'·'}), el('span',{text:c.title})));
   const row = el('div',{class:'qactions'});
-  const T = renderTask(c.block, {onResult:(ok) => {
+  const T = renderTask(c.block, {help:{key:id}, label:'Recall', onHelp:() => { if (wu) wu.peek[wu.i] = true; }, onResult:(ok) => {
     row.textContent = ''; const last = wu.i + 1 >= wu.ids.length;
     if (ok) { const r = wuPass(); row.append(el('span',{class:'wok',text:`✓ Recalled. It comes back ${r ? niceDay(r.nextDue) : 'later'}.`})); }
     row.append(el('button',{class:'btn primary',id:'lwuNext',text: wuLabel(last),onclick:() => wuNext(ok ? undefined : 'skip')}));
@@ -11186,20 +11500,21 @@ function topicPanel(o, S, compact){
       const pips = el('span',{class:'pips','aria-hidden':'true'}); ['understand','see','try','practice'].forEach(k => { const s = stepState(m.id, k, r); pips.append(el('i',{class: stepDone(s) ? 'd' : (isN && nextStepOf(m.id) === k) ? 'c' : ''})); });
       const ns = isN && lessonStarted(m.id) ? nextStepOf(m.id) : null;
       ol.append(el('li',{class:(done ? 'd' : '') + (isN ? ' c' : '')}, el('button',{class:'lrow','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: done ? '✓' : String(i + 1)}), el('span',{}, m.title, ns ? el('span',{class:'sub',text:'Next: ' + LLABEL[ns]}) : null), pips))); });
+    const reportLinks = ms.filter(m => reports[m.id]).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(lrec(m.id).apply?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)}));
     const acts = el('div',{class:'acts'});
     const pend = o.cur && o.practicePending;
     const label = pend ? 'Practice questions →' : o.done ? 'Review lessons →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
     acts.append(el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text:label,onclick:() => pend ? practiceStop(o) : learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
     acts.append(el('div',{class:'row'}, o.done ? null : el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',text: compact ? 'Test out' : 'Already know this? Test out',onclick:() => learnGo('testout-' + t.id)}), el('button',{class:'lnk',text: o.done ? 'Review practice questions' : 'Practice questions',onclick:() => practiceStop(o)}), t.cards ? el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',text:'Cards',title:'Two-minute cards, no keyboard needed',onclick:() => cardsOpen(t.id)}) : null));
     if (o.extraIds.length) acts.append(el('button',{class:'lnk',text:`More practice · ${o.extraIds.length} questions`,onclick:() => practiceStop({exIds:o.extraIds})}));
-    if (compact) card.append(acts, ol);
-    else card.append(ol, acts);
+    if (compact) card.append(acts, ol, ...reportLinks);
+    else card.append(ol, ...reportLinks, acts);
   } else {
     const q = nwQ(); const p = nwProg();
     if (!compact) card.append(...[el('p',{class:'meta',text:`Practice · ${o.total} questions · ${o.solved} solved`}), o.stop.why ? el('p',{class:'why',text:o.stop.why}) : null].filter(Boolean));
     { const sk = skillsLine(o); if (sk) card.append(sk); }
     const ol = el('ol',{class:'llist'});
-    if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? '✓' : '·'}), el('span',{}, `${id} ${e ? e.short || '' : ''}`), el('span')))); }); }
+    if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? (withHelp(id) ? '○' : '✓') : '·',title: p[id] === 'done' && withHelp(id) ? 'Solved with a little help' : null}), el('span',{}, `${id} ${e ? e.short || '' : ''}`), el('span')))); }); }
       else for (const lid of (o.stop.lessons || [])) { const l = q.lessons.find(x => x.id === lid); if (!l) continue; const ex = q.exercises.filter(e => e.lesson === lid); const d = ex.filter(e => p[e.id] === 'done').length;
         ol.append(el('li',{class: ex.length && d === ex.length ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, (ex.find(e => p[e.id] !== 'done') || ex[0] || {}).id)}, el('span',{class:'n',text: ex.length && d === ex.length ? '✓' : '·'}), el('span',{text:l.title}), el('span',{class:'cnt',text:`${d}/${ex.length}`})))); } }
     card.append(ol);
@@ -11376,7 +11691,7 @@ function checkReportResult(sql, got, report){
   const unavailable = {pass:false,why:'The report check couldn’t finish. Please try again.'};
   const expected = runOn(report.solution);
   if (expected.error) return unavailable;
-  const check = NWEngine.compare(got,expected);
+  const check = NWEngine.grade(got,expected,{db,sql,ref:report.solution,prompt:report.prompt});
   if (!check.pass || !report.probe) return check;
 
   // Use a disposable copy so only the grader sees the boundary or tie.
@@ -11458,7 +11773,7 @@ function renderReport(R, c){
     el('button',{class:'btn ghost',text:'Run ▶',onclick:preview}));
   const back = el('button',{class:'lnk apply-back',text:'Back to practice',onclick:() => reportActions(c).prev.fn()});
   card.append(tables,el('div',{class:'editor-wrap'},bar,host),feedback,out,back);
-  const editor = mkEditor(host,state.draft || '',preview);
+  const editor = mkEditor(host,state.draft || '',preview,{typing:{label:'Report', text:report.prompt, check:() => c.reportCheck()}});
   function persist(){
     if (!state.sqlOK && editor.get() !== (state.draft || '')) {
       state.draft = editor.get();

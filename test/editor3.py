@@ -19,7 +19,7 @@ async def main():
             await pg.evaluate("() => { const cm = document.querySelector('.CodeMirror').CodeMirror; cm.setSelection({line:0,ch:0},{line:0,ch:'SELECT CompanyName FROM Customers'.length}); }")
             await pg.wait_for_timeout(100)
             check((await pg.locator('#runBtn').inner_text()).strip() == 'Run selection', f'{n}: Run button says Run selection')
-            await pg.locator('#runBtn').click(); await pg.wait_for_timeout(400)
+            await pg.locator('#runBtn:visible, #main .tyrun:visible').first.click(); await pg.wait_for_timeout(400)
             meta = await pg.locator('#rmeta').inner_text(); check('91 rows' in meta and 'Selected part' in meta, f'{n}: runs only the selection ({meta[:60]})')
             # run this part from the outline
             q = "SELECT CompanyName FROM Customers WHERE CustomerID IN (|SELECT CustomerID FROM Orders WHERE ShipCountry = 'France')"
@@ -38,7 +38,7 @@ async def main():
             check(await pg.locator('.edalias-tag').inner_text() == 's = a subquery', f'{n}: derived table alias explained')
             # 3. What's different
             await pg.evaluate("location.hash = 'practice'"); await pg.wait_for_timeout(200)
-            await pg.evaluate(SETV, "SELECT CustomerID, CompanyName FROM Customers WHERE Country = 'France'"); await pg.locator('#checkBtn').click(); await pg.wait_for_timeout(600)
+            await pg.evaluate(SETV, "SELECT CustomerID, CompanyName FROM Customers WHERE Country = 'France'"); await pg.locator('#checkBtn:visible, #main .tycheck:visible').first.click(); await pg.wait_for_timeout(600)
             card = pg.locator('.whatdiff'); has = await card.count()
             txt = await card.inner_text() if has else ''
             check(has == 1 and 'Rows: yours' in txt or 'columns' in txt, f'{n}: failed Check shows What\'s different: {txt[:120]!r}')

@@ -56,9 +56,6 @@
           "FROM dbo.Customers",
           "WHERE Fax IS NULL;"
         ],
-        "mustInclude": [
-          "Fax\\s+IS\\s+NULL"
-        ],
         "expected": {
           "rowCount": 22
         },
@@ -398,9 +395,6 @@
             "FROM dbo.Employees",
             "WHERE Region IS NULL;"
           ],
-          "mustInclude": [
-            "\\bIS\\s+NULL"
-          ],
           "expected": {
             "rowCount": 4
           },
@@ -427,7 +421,7 @@
               "answer": "Region IS NOT NULL",
               "placeholder": "test",
               "size": "phrase",
-              "hint": "The column, IS, NOT, then NULL."
+              "hint": "Start with the column, then the NULL test turned around."
             }
           ],
           "solution": [
@@ -435,9 +429,6 @@
             "       Region",
             "FROM dbo.Suppliers",
             "WHERE Region IS NOT NULL;"
-          ],
-          "mustInclude": [
-            "IS\\s+NOT\\s+NULL"
           ],
           "expected": {
             "rowCount": 9
@@ -496,9 +487,6 @@
             "FROM dbo.Suppliers",
             "WHERE Region <> 'MI'",
             "   OR Region IS NULL;"
-          ],
-          "mustInclude": [
-            "IS\\s+NULL"
           ],
           "expected": {
             "rowCount": 28

@@ -84,9 +84,40 @@ def walkthrough(browser, url, width, height, sequential):
     print('PASS', width, 'sequential' if sequential else 'direct', 'Try it resume and retry')
 
 
+def practice_keeps_way_back(browser, url):
+    """F10: a Practice draft started from a lesson reopens with its way back to that lesson."""
+    context = browser.new_context(viewport=dict(width=412, height=915), is_mobile=True,
+                                  has_touch=True, reduced_motion='reduce')
+    context.add_init_script("if (location.protocol === 'http:') localStorage.setItem('nwlab.worldAsked', 'true')")
+    page = context.new_page()
+    page.goto(url)
+    page.evaluate("""l => localStorage.setItem('nwlab.learn', JSON.stringify({[l]:
+        {steps:{understand:'done', see:'done', try:'done'}, tries:{}, at:'practice', startedAt:'2026-12-20'}}))""", LESSON)
+    page.goto('about:blank')
+    page.goto(url + '#learn-' + LESSON)
+    page.locator('.prow', has_text='FQ1.2').tap()
+    expect(page.locator('#backToLesson')).to_be_visible()
+    banner = page.locator('#lcrumb').inner_text()
+    page.locator('#main .CodeMirror').evaluate("e => e.CodeMirror.setValue('SELECT Comp')")
+    page.wait_for_timeout(700)
+    for target in (url, url + '#practice'):
+        page.goto('about:blank')
+        page.close()
+        page = context.new_page()
+        page.goto(target)
+        expect(page.locator('#backToLesson')).to_be_visible()
+        assert page.locator('#lcrumb').inner_text() == banner
+        assert page.locator('#main .CodeMirror').evaluate('e => e.CodeMirror.getValue()') == 'SELECT Comp'
+    page.locator('#backToLesson').tap()
+    expect(page.locator('.plist2')).to_be_visible()
+    context.close()
+    print('PASS practice resume keeps the lesson banner')
+
+
 if __name__ == '__main__':
     with standalone_url() as url, sync_playwright() as pw:
         browser = pw.chromium.launch()
         walkthrough(browser, url, 412, 915, True)
         walkthrough(browser, url, 884, 1104, False)
+        practice_keeps_way_back(browser, url)
         browser.close()

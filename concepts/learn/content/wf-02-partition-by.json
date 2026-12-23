@@ -70,7 +70,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "For Confections and Dairy Products (CategoryID 3 and 4), return ProductName, CategoryID, UnitPrice and the highest price in the product's own category as `cat_max`.",
+        "prompt": "For Confections and Dairy Products (CategoryID 3 and 4), return ProductName, CategoryID, UnitPrice and the highest price in the product's own category as `cat_max`. Use a window function (OVER).", "requires": [{"uses": "OVER"}],
         "solution": [
           "SELECT ProductName,",
           "       CategoryID,",
@@ -79,7 +79,6 @@
           "FROM dbo.Products",
           "WHERE CategoryID IN (3, 4);"
         ],
-        "mustInclude": ["PARTITION\\s+BY"],
         "expected": { "rowCount": 23 },
         "concepts": ["partition-by"]
       }
@@ -359,7 +358,6 @@
             "FROM dbo.Products",
             "WHERE CategoryID IN (1, 2);"
           ],
-          "mustInclude": ["PARTITION\\s+BY\\s+CategoryID"],
           "expected": { "rowCount": 24 },
           "explain": "Beverages rows show 263.50 (Côte de Blaye); Condiments rows show 43.90 (Vegie-spread).",
           "concepts": ["partition-by"],
@@ -395,7 +393,6 @@
             "FROM dbo.Products",
             "WHERE CategoryID IN (5, 7);"
           ],
-          "mustInclude": ["SUM\\s*\\(\\s*UnitsInStock\\s*\\)\\s*OVER\\s*\\(\\s*PARTITION\\s+BY"],
           "expected": { "rowCount": 12 },
           "explain": "Gustaf's Knäckebröd holds 33.8% of Grains/Cereals stock. Each category's percents add up to 100 on their own.",
           "concepts": ["partition-by", "share-of-total"],
@@ -406,7 +403,7 @@
           "type": "write",
           "id": "w-denmark",
           "example": "To count products in each category while keeping every product visible, add `COUNT(*) OVER (PARTITION BY CategoryID)` to the column list.",
-          "prompt": "Blank editor now. For orders shipped to Denmark, return CustomerID, OrderID, Freight and each order's freight as a **percent of that customer's total freight**, rounded to 1 decimal, as `pct_of_customer`. Sort by CustomerID, then OrderID.",
+          "prompt": "Blank editor now. For orders shipped to Denmark, return CustomerID, OrderID, Freight and each order's freight as a **percent of that customer's total freight**, rounded to 1 decimal, as `pct_of_customer`. Sort by CustomerID, then OrderID. Use a window function (OVER).", "requires": [{"uses": "OVER"}],
           "hint": "Same shape as the stock share above. Which column names the group this time?",
           "solution": [
             "SELECT CustomerID,",
@@ -417,7 +414,6 @@
             "WHERE ShipCountry = 'Denmark'",
             "ORDER BY CustomerID, OrderID;"
           ],
-          "mustInclude": ["PARTITION\\s+BY\\s+CustomerID"],
           "expected": {
             "rowCount": 18,
             "firstRows": [

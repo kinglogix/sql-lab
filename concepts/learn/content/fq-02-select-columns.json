@@ -45,14 +45,11 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Show CompanyName and then Country for every customer (table `dbo.Customers`).",
+        "prompt": "Show CompanyName and then Country for every customer (table `dbo.Customers`).", "columns": true,
         "solution": [
           "SELECT CompanyName,",
           "       Country",
           "FROM dbo.Customers;"
-        ],
-        "mustInclude": [
-          "CompanyName\\s*,\\s*Country"
         ],
         "expected": {
           "rowCount": 91,
@@ -368,9 +365,6 @@
             "       Country",
             "FROM dbo.Customers;"
           ],
-          "mustInclude": [
-            "\\bFROM\\s+dbo\\.Customers"
-          ],
           "expected": {
             "rowCount": 91
           },
@@ -404,9 +398,6 @@
             "SELECT CompanyName, Country",
             "FROM dbo.Suppliers;"
           ],
-          "mustInclude": [
-            "CompanyName\\s*,\\s*Country"
-          ],
           "expected": {
             "rowCount": 29,
             "columns": [
@@ -423,15 +414,12 @@
         {
           "type": "write",
           "id": "w-details",
-          "prompt": "From the Order Details table, return OrderID, ProductID and Quantity, in that order.",
+          "prompt": "From the Order Details table, return OrderID, ProductID and Quantity, in that order.", "columns": true,
           "solution": [
             "SELECT OrderID,",
             "       ProductID,",
             "       Quantity",
             "FROM dbo.[Order Details];"
-          ],
-          "mustInclude": [
-            "\\[Order Details\\]"
           ],
           "expected": {
             "rowCount": 2155,

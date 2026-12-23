@@ -76,17 +76,13 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "From `dbo.Orders`, show OrderID and OrderDate for orders placed in August 1996. Use >= and <, not BETWEEN. Dates are text written 'YYYY-MM-DD', like '1996-07-01'.",
+        "prompt": "From `dbo.Orders`, show OrderID and OrderDate for orders placed in August 1996. Use >= and <, not BETWEEN. Dates are text written 'YYYY-MM-DD', like '1996-07-01'.", "requires": [{"uses": ">=", "name": ">= and <"}, {"uses": "<", "name": ">= and <"}, {"without": "BETWEEN"}],
         "solution": [
           "SELECT OrderID,",
           "       OrderDate",
           "FROM dbo.Orders",
           "WHERE OrderDate >= '1996-08-01'",
           "  AND OrderDate < '1996-09-01';"
-        ],
-        "mustInclude": [
-          ">=",
-          "<"
         ],
         "expected": {
           "rowCount": 25
@@ -415,9 +411,6 @@
             "FROM dbo.Products",
             "WHERE ProductName LIKE 'Ch%';"
           ],
-          "mustInclude": [
-            "\\bLIKE\\b"
-          ],
           "expected": {
             "rowCount": 6
           },
@@ -451,9 +444,6 @@
             "SELECT CompanyName",
             "FROM dbo.Customers",
             "WHERE CompanyName LIKE 'B%';"
-          ],
-          "mustInclude": [
-            "'B%'"
           ],
           "expected": {
             "rowCount": 7
@@ -491,9 +481,6 @@
             "WHERE OrderDate >= '1996-07-01'",
             "  AND OrderDate < '1996-08-01';"
           ],
-          "mustInclude": [
-            "'1996-08-01'"
-          ],
           "expected": {
             "rowCount": 22
           },
@@ -507,7 +494,7 @@
           "type": "write",
           "id": "w-q1",
           "example": "For May, include the first moment in May and stop just before June starts.\n\n`SELECT OrderID FROM dbo.Orders WHERE OrderDate >= '1997-05-01' AND OrderDate < '1997-06-01';`",
-          "prompt": "Blank editor now. From `dbo.Orders`, show OrderID and OrderDate for orders placed in the first three months of 1998. Use >= and <. Dates are text written 'YYYY-MM-DD', like '1996-07-01'.",
+          "prompt": "Blank editor now. From `dbo.Orders`, show OrderID and OrderDate for orders placed in the first three months of 1998. Use >= and <. Dates are text written 'YYYY-MM-DD', like '1996-07-01'.", "requires": [{"uses": ">=", "name": ">= and <"}, {"uses": "<", "name": ">= and <"}],
           "hint": "The range stops just before 1 April.",
           "solution": [
             "SELECT OrderID,",
@@ -515,10 +502,6 @@
             "FROM dbo.Orders",
             "WHERE OrderDate >= '1998-01-01'",
             "  AND OrderDate < '1998-04-01';"
-          ],
-          "mustInclude": [
-            ">=",
-            "<"
           ],
           "expected": {
             "rowCount": 182

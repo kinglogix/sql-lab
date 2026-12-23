@@ -72,7 +72,7 @@
       {
         "type": "write",
         "id": "qc-order-report",
-        "prompt": "For orders 10251 through 10253, show OrderID, ShipCountry and the total line-item quantity as units. Summarise the line items in a derived table before joining to Orders. Sort by OrderID.",
+        "prompt": "For orders 10251 through 10253, show OrderID, ShipCountry and the total line-item quantity as units. Summarise the line items in a derived table before joining to Orders. Sort by OrderID.", "requires": [{"uses": "derived table"}],
         "solution": [
           "SELECT o.OrderID, o.ShipCountry, d.units",
           "FROM dbo.Orders AS o",
@@ -444,9 +444,6 @@
             "    ON d.OrderID = o.OrderID",
             "ORDER BY o.OrderID;"
           ],
-          "mustInclude": [
-            "GROUP\\s+BY\\s+OrderID"
-          ],
           "expected": {
             "rowCount": 4,
             "firstRows": [
@@ -503,9 +500,6 @@
             "WHERE o.OrderID BETWEEN 10248 AND 10251",
             "ORDER BY o.OrderID;"
           ],
-          "mustInclude": [
-            "GROUP\\s+BY\\s+OrderID"
-          ],
           "expected": {
             "rowCount": 4,
             "firstRows": [
@@ -534,7 +528,7 @@
           "type": "write",
           "id": "w-lines",
           "example": "Count the products first. Join each count to the supplier with the same ID.\n\n```sql\nSELECT s.CompanyName, totals.items\nFROM dbo.Suppliers AS s\nJOIN (\n  SELECT SupplierID, COUNT(*) AS items\n  FROM dbo.Products\n  GROUP BY SupplierID\n) AS totals\nON totals.SupplierID = s.SupplierID;\n```",
-          "prompt": "For orders 10254 through 10257, return OrderID, Freight and line_count. Summarise the number of lines per order in a derived table before joining to Orders. Sort by OrderID.",
+          "prompt": "For orders 10254 through 10257, return OrderID, Freight and line_count. Summarise the number of lines per order in a derived table before joining to Orders. Sort by OrderID.", "requires": [{"uses": "derived table"}],
           "solution": [
             "SELECT o.OrderID, o.Freight, d.line_count",
             "FROM dbo.Orders AS o",

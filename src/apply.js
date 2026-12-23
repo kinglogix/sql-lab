@@ -37,7 +37,7 @@ function checkReportResult(sql, got, report){
   const unavailable = {pass:false,why:'The report check couldn’t finish. Please try again.'};
   const expected = runOn(report.solution);
   if (expected.error) return unavailable;
-  const check = NWEngine.compare(got,expected);
+  const check = NWEngine.grade(got,expected,{db,sql,ref:report.solution,prompt:report.prompt});
   if (!check.pass || !report.probe) return check;
 
   // Use a disposable copy so only the grader sees the boundary or tie.
@@ -119,7 +119,7 @@ function renderReport(R, c){
     el('button',{class:'btn ghost',text:'Run ▶',onclick:preview}));
   const back = el('button',{class:'lnk apply-back',text:'Back to practice',onclick:() => reportActions(c).prev.fn()});
   card.append(tables,el('div',{class:'editor-wrap'},bar,host),feedback,out,back);
-  const editor = mkEditor(host,state.draft || '',preview);
+  const editor = mkEditor(host,state.draft || '',preview,{typing:{label:'Report', text:report.prompt, check:() => c.reportCheck()}});
   function persist(){
     if (!state.sqlOK && editor.get() !== (state.draft || '')) {
       state.draft = editor.get();

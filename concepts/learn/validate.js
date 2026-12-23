@@ -217,7 +217,7 @@ async function checkLesson(file, SQL, E) {
     }
     if (b.type === 'fill' || b.type === 'write') {
       const sol = sqlText(b.solution), r = run(ds, sol, at + '.solution', false); checkExpected(r, b.expected, at);
-      (b.mustInclude || []).forEach(p => { if (!new RegExp(p, 'i').test(sol)) errs.push(`${at}: solution does not contain /${p}/i`); });
+      if (r) { const c = E.grade(r, r, { db: db(ds), sql: sol, ref: sol, prompt: b.prompt, order: b.order, columns: b.columns, names: b.names, requires: b.requires }); if (!c.pass) errs.push(`${at}: the solution does not pass its own check (${c.why})`); }
       if (b.type === 'write' && b.starter && r) { /* starter is just text; nothing to run */ }
     }
   }

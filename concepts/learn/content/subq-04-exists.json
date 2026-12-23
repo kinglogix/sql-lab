@@ -396,10 +396,6 @@
             ")",
             "ORDER BY s.SupplierID;"
           ],
-          "mustInclude": [
-            "EXISTS",
-            "p\\.SupplierID\\s*=\\s*s\\.SupplierID"
-          ],
           "expected": {
             "rowCount": 7,
             "firstRows": [
@@ -453,10 +449,6 @@
             "    WHERE p.CategoryID = c.CategoryID AND p.UnitPrice > 100",
             ")",
             "ORDER BY c.CategoryID;"
-          ],
-          "mustInclude": [
-            "NOT\\s+EXISTS",
-            "p\\.CategoryID\\s*=\\s*c\\.CategoryID"
           ],
           "expected": {
             "rowCount": 6,

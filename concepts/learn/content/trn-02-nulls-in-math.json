@@ -70,9 +70,6 @@
           "       ISNULL(ReportsTo, 0) AS boss_id",
           "FROM dbo.Employees;"
         ],
-        "mustInclude": [
-          "ISNULL"
-        ],
         "expected": {
           "rowCount": 9,
           "columns": [
@@ -446,9 +443,6 @@
             "       ISNULL(ReportsTo, 0) AS boss_id",
             "FROM dbo.Employees;"
           ],
-          "mustInclude": [
-            "ISNULL"
-          ],
           "expected": {
             "rowCount": 9
           },
@@ -475,16 +469,13 @@
               "answer": "NULLIF(UnitsInStock, 0)",
               "placeholder": "divisor",
               "size": "phrase",
-              "hint": "NULLIF, with the column and the 0."
+              "hint": "The function that turns one chosen value into NULL. Give it the column and the value to blank out."
             }
           ],
           "solution": [
             "SELECT ProductName,",
             "       UnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0) AS on_order_ratio",
             "FROM dbo.Products;"
-          ],
-          "mustInclude": [
-            "NULLIF\\s*\\(\\s*UnitsInStock\\s*,\\s*0\\s*\\)"
           ],
           "expected": {
             "rowCount": 77
@@ -505,9 +496,6 @@
             "SELECT ProductName,",
             "       UnitsInStock * 1.0 / NULLIF(ReorderLevel, 0) AS stock_ratio",
             "FROM dbo.Products;"
-          ],
-          "mustInclude": [
-            "NULLIF"
           ],
           "expected": {
             "rowCount": 77,

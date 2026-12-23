@@ -118,7 +118,7 @@
    }
   ],
   "answer": 0,
-  "explain": "GROUP BY gives one row per country, and ORDER BY COUNT(*) DESC puts the biggest count first. The default sort runs smallest first."
+  "explain": "GROUP BY gives one row per country, and ORDER BY COUNT(*) DESC puts the biggest first. Without DESC it runs smallest first; without GROUP BY, SQL Server stops with an error."
  },
  {
   "id": "pl-join",

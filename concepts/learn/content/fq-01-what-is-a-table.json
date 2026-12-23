@@ -55,9 +55,6 @@
           "SELECT *",
           "FROM dbo.Categories;"
         ],
-        "mustInclude": [
-          "SELECT\\s+\\*"
-        ],
         "expected": {
           "rowCount": 8
         },
@@ -349,12 +346,12 @@
             {
               "text": "CompanyName",
               "correct": false,
-              "why": "A name is a fact about a shipper. Names can repeat or change, so they make a poor key."
+              "why": "A name is a fact about a shipper. Names can repeat or change, so the IDs are kept elsewhere."
             },
             {
               "text": "Phone",
               "correct": false,
-              "why": "Phone numbers can change or be shared, so they make a poor key."
+              "why": "That column holds phone numbers. Look for the one holding 1, 2 and 3."
             }
           ],
           "expected": {
@@ -364,7 +361,7 @@
               "Phone"
             ]
           },
-          "explain": "ShipperID is the key. Each company gets its own ID, even if its other details change.",
+          "explain": "ShipperID holds them. Each company gets its own ID, even if its other details change.",
           "concepts": [
             "select"
           ],
@@ -386,15 +383,12 @@
               "answer": "Categories",
               "placeholder": "Table name",
               "size": "word",
-              "hint": "Find Product groups in the guide and read across to Categories. Type Categories alone. The dot and semicolon are already in place."
+              "hint": "Find the guide row for product groups; its table name goes in the blank. Just the name: the dot and semicolon are already in place."
             }
           ],
           "solution": [
             "SELECT *",
             "FROM dbo.Categories;"
-          ],
-          "mustInclude": [
-            "FROM\\s+dbo\\.Categories"
           ],
           "expected": {
             "rowCount": 8
@@ -442,15 +436,12 @@
               "answer": "*",
               "placeholder": "Symbol",
               "size": "word",
-              "hint": "Use the star (*) after SELECT. You only need to type * here."
+              "hint": "One symbol stands for every column. The Shippers query earlier used it right after SELECT."
             }
           ],
           "solution": [
             "SELECT *",
             "FROM dbo.Suppliers;"
-          ],
-          "mustInclude": [
-            "SELECT\\s+\\*"
           ],
           "expected": {
             "rowCount": 29

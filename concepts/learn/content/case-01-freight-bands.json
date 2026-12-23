@@ -439,9 +439,6 @@
             "WHERE OrderID BETWEEN 10263 AND 10267",
             "ORDER BY OrderID;"
           ],
-          "mustInclude": [
-            "ELSE\\s+'High'"
-          ],
           "expected": {
             "rowCount": 5
           },
@@ -488,9 +485,6 @@
             "FROM dbo.Orders",
             "WHERE OrderID BETWEEN 10263 AND 10267",
             "ORDER BY OrderID;"
-          ],
-          "mustInclude": [
-            "Freight\\s*>=\\s*50"
           ],
           "expected": {
             "rowCount": 5

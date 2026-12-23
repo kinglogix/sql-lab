@@ -93,7 +93,7 @@
       {
         "type": "write",
         "id": "qc-largest",
-        "prompt": "For orders 10248 through 10257, return ShipCountry, OrderID, units and country_position for the largest order by quantity in each shipping country. Rank the per-order totals in a separate CTE. Break ties by smaller OrderID and sort by ShipCountry.",
+        "prompt": "For orders 10248 through 10257, return ShipCountry, OrderID, units and country_position for the largest order by quantity in each shipping country. Rank the per-order totals in a separate CTE. Break ties by smaller OrderID and sort by ShipCountry.", "requires": [{"uses": "CTE"}],
         "solution": [
           "WITH order_units AS (",
           "    SELECT o.ShipCountry, o.OrderID, SUM(d.Quantity) AS units",
@@ -617,9 +617,6 @@
             "WHERE pos = 1",
             "ORDER BY ShipCountry;"
           ],
-          "mustInclude": [
-            "PARTITION\\s+BY\\s+ShipCountry"
-          ],
           "expected": {
             "rowCount": 3,
             "firstRows": [
@@ -691,9 +688,6 @@
             "FROM ranked",
             "WHERE pos <= 2",
             "ORDER BY ShipCountry, pos;"
-          ],
-          "mustInclude": [
-            "WHERE\\s+pos\\s*<="
           ],
           "expected": {
             "rowCount": 6,

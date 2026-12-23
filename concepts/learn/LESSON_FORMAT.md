@@ -49,8 +49,8 @@ Each step: `{kind, title, minutes?, concepts?, difficulty?, blocks:[...]}`.
 | `sql-example` | worked example | `sql`, `runnable` (default true), `editable` (default true, with Reset), `highlight`, `expected`, `tweaks` | not graded. Viewing counts once the learner runs it. |
 | `visual` | animated explainer | `id` (registered component), `params`, `caption`, **`alt` (required)** | n/a |
 | `predict` | predict the output before running | `sql`, `ask`: `choice` / `rowcount` / `value`; `question`; `choices[{text, correct, why, value?}]` or `answer` (+ `cell{row,column}` for value); `explain` | answer compared with the stored answer (numbers ±0.01). Then the query runs and the real result is shown beside the `explain`. |
-| `fill` | complete a locked scaffold | `scaffold` with `[[name]]` blanks; `blanks[{name, answer, placeholder, hint, size}]`; `solution`; `mustInclude` | blanks are substituted into the scaffold, the SQL runs and the result is compared with `solution` using the existing `compare()`; plus `mustInclude` regexes (so `OVER` can't be dodged with a subquery) |
-| `write` | blank-editor task inside the lesson | `prompt`, optional `starter`, `hint`, `solution`, `mustInclude` | same checker as practice questions, plus `mustInclude` |
+| `fill` | complete a locked scaffold | `scaffold` with `[[name]]` blanks; `blanks[{name, answer, placeholder, hint, size}]`; `solution`; optional `requires`, `order`, `columns`, `names` | blanks are substituted into the scaffold, then graded like a write |
+| `write` | blank-editor task inside the lesson | `prompt`, optional `starter`, `hint`, `solution`, optional `requires`, `order`, `columns`, `names` | `NWEngine.grade`, the same checker as practice |
 | `practice-ref` | link to practice questions | `exerciseIds`, `required`, `dataset`, `interleave` (earlier-topic ids, optional), `intro` | each id uses the existing practice checker |
 | `recap` | end-of-lesson summary | `points` (2–5), `cheatsheet` SQL, `next` lesson id, `sky` (one line, optional) | n/a |
 
@@ -153,3 +153,12 @@ in the same Markdown format as lesson text. Use a reminder when a learner first 
 Use a worked example with different inputs when they need to reconstruct the pattern. Examples
 start collapsed and can be opened before checking. Leave the final task room for independent
 practice. The guidance appears only in Try it.
+
+## Grading (lessons, practice and reports)
+
+Pass = the rows answer the question (column names and row order ignored) and every requirement the **prompt states**.
+
+- Order: checked when `solution` has a final ORDER BY and the prompt asks for a sort (`NWEngine.asksOrder`; `order: true/false` overrides). Rows tied on the sort keys may come in any order.
+- `columns: true` (stated column order), `names: true` (stated headings).
+- `requires`: only when the point is the method and the result can't show it, and the prompt says so in plain words. `{"uses": "LEFT JOIN"}`, `{"uses": "CTE", "min": 2}`, `{"uses": "OVER"}`, `{"uses": "derived table"}`, `{"fn": "DENSE_RANK"}`, `{"without": "BETWEEN"}`; optional `name` is what the learner reads.
+- Practice questions keep theirs in `concepts/learn/grading.json`.

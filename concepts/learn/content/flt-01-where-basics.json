@@ -95,9 +95,6 @@
           "FROM dbo.Products",
           "WHERE UnitPrice > 80;"
         ],
-        "mustInclude": [
-          "WHERE\\s+UnitPrice\\s*>\\s*80"
-        ],
         "expected": {
           "rowCount": 4
         },
@@ -482,9 +479,6 @@
             "FROM dbo.Orders",
             "WHERE ShipCountry = 'France';"
           ],
-          "mustInclude": [
-            "'France'"
-          ],
           "expected": {
             "rowCount": 77
           },
@@ -518,9 +512,6 @@
             "       Freight",
             "FROM dbo.Orders",
             "WHERE Freight > 200;"
-          ],
-          "mustInclude": [
-            "Freight\\s*>\\s*200"
           ],
           "expected": {
             "rowCount": 73
@@ -567,9 +558,6 @@
             "       City",
             "FROM dbo.Customers",
             "WHERE Country = 'Spain';"
-          ],
-          "mustInclude": [
-            "WHERE\\s+Country\\s*=\\s*'Spain'"
           ],
           "expected": {
             "rowCount": 5

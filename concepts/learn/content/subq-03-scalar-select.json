@@ -441,9 +441,6 @@
             "WHERE c.CategoryID BETWEEN 5 AND 8",
             "ORDER BY c.CategoryID;"
           ],
-          "mustInclude": [
-            "p\\.CategoryID\\s*=\\s*c\\.CategoryID"
-          ],
           "expected": {
             "rowCount": 4,
             "firstRows": [
@@ -507,9 +504,6 @@
             "FROM dbo.Categories AS c",
             "WHERE c.CategoryID BETWEEN 5 AND 8",
             "ORDER BY c.CategoryID;"
-          ],
-          "mustInclude": [
-            "p\\.CategoryID\\s*=\\s*c\\.CategoryID"
           ],
           "expected": {
             "rowCount": 4,

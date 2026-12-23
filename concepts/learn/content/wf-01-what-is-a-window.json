@@ -77,14 +77,13 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "For the Dairy Products category (CategoryID 4), return ProductName, UnitPrice, and the highest Dairy price on every row as `top_price`.",
+        "prompt": "For the Dairy Products category (CategoryID 4), return ProductName, UnitPrice, and the highest Dairy price on every row as `top_price`. Use a window function (OVER).", "requires": [{"uses": "OVER"}],
         "solution": [
           "SELECT ProductName, UnitPrice,",
           "       MAX(UnitPrice) OVER () AS top_price",
           "FROM dbo.Products",
           "WHERE CategoryID = 4;"
         ],
-        "mustInclude": ["OVER\\s*\\("],
         "expected": { "rowCount": 10 },
         "concepts": ["over"]
       }
@@ -371,7 +370,6 @@
             "FROM dbo.Products",
             "WHERE CategoryID = 7;"
           ],
-          "mustInclude": ["OVER\\s*\\(\\s*\\)"],
           "expected": { "rowCount": 5 },
           "explain": "Every row shows 10, the price of Longlife Tofu.",
           "concepts": ["over"],
@@ -382,7 +380,7 @@
           "id": "f-share",
           "coach": "Find the total first. Then divide one product’s stock by that total and turn the fraction into a percentage.",
           "example": "If a shipment weighs 3 kg out of 12 kg, its share is `100.0 * 3 / 12`, or 25%. Use a decimal so SQL keeps fractions.",
-          "prompt": "For Seafood (CategoryID 8), show each product's stock as a **percent of all Seafood stock**, rounded to 1 decimal. This time the blank is the whole expression.",
+          "prompt": "For Seafood (CategoryID 8), show each product's stock as a **percent of all Seafood stock**, rounded to 1 decimal. Use a window function (OVER). This time the blank is the whole expression.", "requires": [{"uses": "OVER"}],
           "scaffold": [
             "SELECT ProductName,",
             "       UnitsInStock,",
@@ -406,7 +404,6 @@
             "FROM dbo.Products",
             "WHERE CategoryID = 8;"
           ],
-          "mustInclude": ["SUM\\s*\\(.*\\)\\s*OVER\\s*\\("],
           "expected": { "rowCount": 12 },
           "explain": "Twelve rows. Boston Crab Meat has the largest share at 17.5%. If you got whole numbers, check for `100` instead of `100.0`.",
           "concepts": ["over", "share-of-total"],
@@ -417,7 +414,7 @@
           "type": "write",
           "id": "w-bev",
           "example": "Suppose a delivery costs 12 and the average is 9. It costs 3 more than average. The difference for each order is `Freight - AVG(Freight) OVER ()`.",
-          "prompt": "Blank editor now. List every **Beverages** product (CategoryID 1) with its price and how far its price is from the average Beverages price, rounded to 2 decimals.",
+          "prompt": "Blank editor now. List every **Beverages** product (CategoryID 1) with its price and how far its price is from the average Beverages price, rounded to 2 decimals. Use a window function (OVER).", "requires": [{"uses": "OVER"}],
           "hint": "Same shape as the Produce example you ran: price minus AVG(...) OVER ().",
           "solution": [
             "SELECT ProductName,",
@@ -426,7 +423,6 @@
             "FROM dbo.Products",
             "WHERE CategoryID = 1;"
           ],
-          "mustInclude": ["OVER\\s*\\("],
           "expected": { "rowCount": 12 },
           "explain": "Almost every beverage is **below** average. One very expensive wine (Côte de Blaye, 263.50) pulls the average up to about 37.98. An average next to each row makes outliers like that easy to spot.",
           "concepts": ["over"],

@@ -77,10 +77,7 @@
         "concepts": [
           "group-by"
         ],
-        "difficulty": 1,
-        "mustInclude": [
-          "GROUP\\s+BY"
-        ]
+        "difficulty": 1
       }
     ]
   },
@@ -385,10 +382,7 @@
           "concepts": [
             "group-by"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "GROUP\\s+BY\\s+ShipVia"
-          ]
+          "difficulty": 1
         },
         {
           "type": "fill",
@@ -438,10 +432,7 @@
           "concepts": [
             "group-by"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "GROUP\\s+BY\\s+CustomerID"
-          ]
+          "difficulty": 1
         },
         {
           "type": "write",
@@ -481,10 +472,7 @@
           "concepts": [
             "group-by"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "GROUP\\s+BY"
-          ]
+          "difficulty": 1
         }
       ]
     },

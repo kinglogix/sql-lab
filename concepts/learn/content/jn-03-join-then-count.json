@@ -108,11 +108,7 @@
           "join",
           "group-by"
         ],
-        "difficulty": 2,
-        "mustInclude": [
-          "JOIN",
-          "GROUP\\s+BY"
-        ]
+        "difficulty": 2
       }
     ]
   },
@@ -434,10 +430,7 @@
           "concepts": [
             "fan-out"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "DISTINCT"
-          ]
+          "difficulty": 1
         },
         {
           "type": "fill",
@@ -498,10 +491,7 @@
             "group-by",
             "join"
           ],
-          "difficulty": 1,
-          "mustInclude": [
-            "GROUP\\s+BY\\s+c\\."
-          ]
+          "difficulty": 1
         },
         {
           "type": "write",
@@ -540,11 +530,7 @@
             "join",
             "group-by"
           ],
-          "difficulty": 2,
-          "mustInclude": [
-            "JOIN",
-            "GROUP\\s+BY"
-          ]
+          "difficulty": 2
         }
       ]
     },

@@ -108,7 +108,7 @@ async def main():
         h2 = (await pg.locator('.CodeMirror').bounding_box())['height']
         check(170 <= h0 <= 230 and h1 > h0 + 100 and h2 <= 900 * .6 + 2, f'editor grows: {h0:.0f} -> {h1:.0f} -> capped {h2:.0f}')
         # labels
-        check(await pg.text_content('#checkHintBtn') == 'Sanity check', 'label: Sanity check')
+        check(await pg.text_content('#checkHintBtn') == 'What to expect', 'label: What to expect')
         await open_q(pg, '5.4')
         check(await pg.is_visible('#noHint') and not await pg.is_visible('#hintBtn'), 'muted "No hint for this one" when there is no hint')
         # Expected counts in results header
@@ -125,15 +125,15 @@ async def main():
         await open_q(pg, 'D2')
         check('locked' in await pg.get_attribute('#solTab', 'class'), 'Solution tab shows a lock before any Check')
         await pg.click('#solTab')
-        check(await pg.is_visible('#lockmsg') and 'Try a Check first' in await pg.text_content('#lockmsg') and await pg.locator('#pane pre.code').count() == 0, 'locked Solution shows the inline note, no code')
+        check(await pg.is_visible('#lockmsg') and 'Peek at the solution?' in await pg.text_content('#lockmsg') and await pg.locator('#pane pre.code').count() == 0, 'locked Solution shows the inline note, no code')
         await pg.click('#peekBtn')
         check(await ls(pg, 'peeks') == {'D2': 1}, f"peek recorded per dataset ({await ls(pg, 'peeks')})")
-        check(await pg.locator('#pane pre.code').count() >= 1 and 'locked' not in await pg.get_attribute('#solTab', 'class'), 'Peek anyway unlocks the solution')
+        check(await pg.locator('#pane pre.code').count() >= 1 and 'locked' not in await pg.get_attribute('#solTab', 'class'), 'Show the answer unlocks the solution')
         await pg.click('.seg .tab[data-pane=expected]')
         check(await pg.locator('#pane .grid').count() >= 1, 'Expected output stays available')
         await open_q(pg, 'D3')
         await cm_set(pg, 'SELECT 1 AS x'); await pg.click('#checkBtn')
-        check('locked' not in await pg.get_attribute('#solTab', 'class') and (await ls(pg, 'peeks')).get('D3') is None, 'a Check (even wrong) unlocks the Solution without a peek')
+        check('locked' in await pg.get_attribute('#solTab', 'class') and (await ls(pg, 'peeks')).get('D3') is None, 'a wrong Check does not open the Solution: it still asks')
         # Sky bubble cleared on each run
         await cm_set(pg, 'SELECT nope FROM dbo.Orders'); await pg.click('#runBtn'); await pg.wait_for_timeout(100)
         on1 = await pg.evaluate("document.querySelector('#skybubble').classList.contains('on')")
