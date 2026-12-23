@@ -79,6 +79,35 @@ with standalone_url() as url, sync_playwright() as pw:
         context.close()
         print('PASS typing bar', width, how)
 
+    # Key-bar Run with the keyboard up: the tap runs the query. Its follow-up click must not reach the bottom nav
+    # (or any button) that moves under the finger as the keyboard closes.
+    for width, height, visible in ((360, 740, 420), (412, 915, 560), (884, 1104, 700)):
+        context, page, errors = open_phone(browser, width, height)
+        for where in ('practice', 'lesson'):
+            page.set_viewport_size(dict(width=width, height=height))
+            if where == 'practice':
+                page.goto(url + '#practice')
+                page.wait_for_selector('#main:not([hidden]) .CodeMirror')
+                wrap = page.locator('#main .editor-wrap')
+            else:
+                open_try(page, url, 'w-customers')
+                wrap = page.locator('#learnv .editor-wrap')
+            wrap.locator('.CodeMirror-code').tap()
+            page.wait_for_timeout(200)
+            page.set_viewport_size(dict(width=width, height=visible))
+            page.wait_for_timeout(600)
+            wrap.locator('.CodeMirror').evaluate("e => e.CodeMirror.setValue('')")
+            page.keyboard.insert_text('SELECT CompanyName FROM dbo.Customers;')
+            route = page.url
+            page.locator('.keybar:visible .kk.run').tap()
+            page.wait_for_timeout(700)
+            assert page.url == route, (where, width, page.url)
+            expect(page.locator('#drawer.open')).to_have_count(0)
+            expect(page.locator('#pane table.grid' if where == 'practice' else '#learnv .wout table.grid')).to_be_visible()
+        assert not errors, errors
+        context.close()
+        print('PASS key-bar Run stays put', width)
+
     # 412x915 at rest: the fixed Run / Check bar does not sit on the key bar
     context, page, errors = open_phone(browser, 412, 915)
     page.goto(url + '#practice')

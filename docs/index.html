@@ -1757,6 +1757,8 @@ pre.scaffold{white-space:pre-wrap;line-height:2.1}
 .fb.no{background:var(--badbg);border-left:4px solid var(--pinktext)}
 .fb.info{background:var(--panel);border-left:4px solid var(--warn)}
 .fb .r{font-weight:600}
+.fb .helpd{font-size:12.5px;color:var(--muted);margin-left:4px}
+.lnk.lskip{flex:0 0 auto;min-height:44px;font-size:13.5px;color:var(--muted)}
 .fb.ok .r{color:var(--ok)} .fb.no .r{color:var(--pinktext)}
 .fb .ex{margin-top:6px} .fb .ex p{margin:0 0 6px}
 .fb .pres{margin-top:10px}
@@ -5814,6 +5816,9 @@ function attach(cm, o){
   onBars('click', e => { if (e.detail !== 0) return; const b = e.target.closest('.kk'); if (!b || isPad(b)) return; e.preventDefault(); activate(b); try { cm.focus(); } catch (er) {} });
   onBars('pointerup', e => end(e, false));
   onBars('pointercancel', e => end(e, true));
+  // A tap on a key is finished at pointerup. Cancelling touchend stops the browser's follow-up click, which would
+  // otherwise land on whatever moved under the finger (Run closes the keyboard, and the bottom nav returns there).
+  onBars('touchend', e => { if (e.cancelable && e.target.closest('.kk')) e.preventDefault(); });
   doc.body.append(bar, bar2);
 
   const coarse = win.matchMedia ? win.matchMedia('(pointer:coarse)') : {matches: false};
@@ -8100,7 +8105,8 @@ function solUnlocked(e){
   return !!(peeks[e.id] || progress[e.id]==='done');
 }
 function syncSolLock(){ const t = $('#solTab'), lk = !solUnlocked(exById(curId)); t.classList.toggle('locked', lk); t.setAttribute('aria-label', lk ? 'Solution (asks first)' : 'Solution'); t.title = lk ? 'Asks first: a peek counts as solved with help' : ''; }
-function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (progress[e.id] !== 'done') noteHelp(e.id); if (wu) wu.peek[wu.i] = true; if (wu && wu.qs) placeSave(true); syncSolLock(); setPane('solution'); }
+function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (progress[e.id] !== 'done') noteHelp(e.id); calmAfterReveal(); if (wu) wu.peek[wu.i] = true; if (wu && wu.qs) placeSave(true); syncSolLock(); setPane('solution'); }
+function calmAfterReveal(){ const s = $('#status'); if (s.classList.contains('fail')) { s.className = 'status show info'; s.textContent = ''; s.append(el('span',{text:'Answer shown. Take your time, then write or copy it and Check.'})); } }
 const plural = (n, w) => `${n.toLocaleString()} ${w}${n===1?'':'s'}`;
 function expMeta(e){ if (!e || isConcept(e)) return null; const ok = expected(e).filter(r => !r.error); const x = ok.find(r => r.columns.length); return x ? {rows:x.rows.length, cols:x.columns.length} : ok.length ? {rows:0, cols:0} : null; }
 // "What's different" after a failed Check: counts and a few missing / extra rows (the expected rows are already
@@ -8145,7 +8151,7 @@ function setPane(p){
   } else {
     e.queries.forEach(q => { if (q.label) box.append(el('div',{class:'gridmeta',text:q.label})); box.append(el('pre',{class:'code',text:q.tsql})); });
     const btns = el('div',{class:'qactions'});
-    btns.append(el('button',{class:'btn',text:'Copy solution into editor',onclick:()=>{ if (progress[e.id] !== 'done') noteHelp(e.id); setSQL(e.queries[0].tsql); saveDraft(); showPracticeFeedback($('.editor-wrap')); }}));
+    btns.append(el('button',{class:'btn',text:'Copy solution into editor',onclick:()=>{ if (progress[e.id] !== 'done') noteHelp(e.id); calmAfterReveal(); setSQL(e.queries[0].tsql); saveDraft(); showPracticeFeedback($('.editor-wrap')); }}));
     if (sample) btns.append(el('button',{class:'btn pink',text:'Ask Claude to explain it',onclick:()=>quickAsk('Explain the solution to this question step by step, in the order SQL runs it.')}));
     box.append(btns);
     if (e.note) { const n = el('div',{class:'reveal note'}); n.innerHTML = md(e.note); box.append(n); }
@@ -9000,8 +9006,10 @@ function worldIcon(m, cls){
   if (m.accent && /^--[a-z]+$/.test(m.accent)) s.style.color = 'var(' + m.accent + ')';
   return s;
 }
+/* The header and world menu name what is on screen: a practice question opened from a lesson runs on the lesson's data. */
+const shownWorld = () => view === 'practice' && LRN.ctx && !wu ? dsId : worldId;
 function updateBrand(){
-  const one = DS.length < 2, b = $('#dsBtn'), wm = dsMeta(worldId);   // one world: the name is plain text, the switcher appears only when there is a choice
+  const one = DS.length < 2, b = $('#dsBtn'), wm = dsMeta(shownWorld());   // one world: the name is plain text, the switcher appears only when there is a choice
   $('#dsName').textContent = dsShort(wm); document.title = `SQL Lab · ${dsShort(wm)}`; $('#brandBtn').title = 'SQL Lab home';
   const old = b.querySelector('.wico'); if (old) old.remove(); b.insertBefore(worldIcon(wm), $('#dsName'));
   b.classList.toggle('single', one); b.disabled = one; b.tabIndex = one ? -1 : 0;
@@ -9015,8 +9023,10 @@ const worldNoteText = () => DS.length > 1 && worldId !== 'northwind' ? `Lessons 
 async function switchWorld(id){
   if (!DS.some(d => d.id === id)) return false;
   if (id === worldId && id === dsId) return true;
+  // picking another world from a lesson's practice question leaves the lesson behind, so header and question agree
+  if (view === 'practice' && LRN.ctx && !wu && id !== dsId) { LRN.ctx = null; $('#lcrumb').hidden = true; }
   const prev = worldId; worldId = id; store.set('world', id);
-  if (view === 'learn' || (view === 'practice' && LRN.ctx && dsId === LDS && !wu)) { updateBrand(); return true; }
+  if (view === 'learn' || (view === 'practice' && LRN.ctx && !wu)) { updateBrand(); return true; }
   await switchDataset(id);
   if (dsId !== id) { worldId = prev; store.set('world', prev); }
   updateBrand(); return worldId === id;
@@ -9027,7 +9037,7 @@ function syncWorld(){ return dsId !== worldId && !switching ? switchDataset(worl
 function openDsPop(){
   const p = $('#dspop'), b = $('#dsBtn'); p.textContent = '';
   for (const d of DS) {
-    const info = dsInfo[d.id] || {}, on = d.id === worldId, soon = !on && info.status === 'fail';
+    const info = dsInfo[d.id] || {}, on = d.id === shownWorld(), soon = !on && info.status === 'fail';
     p.append(el('button',{class:'dsopt'+(on?' on':''),role:'menuitemradio','aria-checked':String(on),'data-ds':d.id,disabled: soon,
       onclick:()=>{ closeDsPop(); if (!on) switchWorld(d.id); }}, worldIcon(d), el('span',{class:'t'}, d.title, d.blurb ? el('small',{text:d.blurb}) : null), el('span',{class:'s',text: on ? '✓ Active' : soon ? 'Coming soon' : 'Switch'})));
   }
@@ -9197,6 +9207,7 @@ function showView(v){
   }
   if (view === 'practice' && wu && wu.qs && !quickRunAt && !document.hidden) quickRunAt = Date.now();
   placeSave(true);
+  updateBrand();
   skySync();
   // coming home from practice: Sky is found napping on the Today card (not on first load, at most once a minute)
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
@@ -10463,7 +10474,10 @@ function renderExample(b, lid, ds){
    renderTask(b, {onResult(ok, first)}) -> {el, check() -> true|false|null (null = nothing entered), attempted, ok} */
 function close2(a, b){ const x = Number(a), y = Number(b); if (String(a).trim() !== '' && !isNaN(x) && !isNaN(y)) return Math.abs(x - y) <= 0.0101; return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
 // One verdict everywhere: the rows, plus what the prompt states (order, headings, a named technique).
-function gradeTask(b, r, x, sql){ return NWEngine.grade(r, x, {db, sql, ref:sqlText(b.solution), prompt:b.prompt || b.question, order:b.order, columns:b.columns, names:b.names, requires:b.requires}); }
+function gradeTask(b, r, x, sql){ const c = NWEngine.grade(r, x, {db, sql, ref:sqlText(b.solution), prompt:b.prompt || b.question, order:b.order, columns:b.columns, names:b.names, requires:b.requires});
+  // lessons show no Expected output tab, so point back at the task
+  if (!c.pass) c.why = c.why.replace('Compare a few rows with the expected output.', 'Compare your rows with the task: which rows it asks for, and sorted which way.');
+  return c; }
 function lessonTip(msg, sql){ const t = errorTip(msg, sql, dsInfo[LDS].data); return t ? '<br>' + esc(t) : ''; }
 function lessonComma(r, x, sql){ const t = r.columns.length < x.columns.length ? NWEngine.missingComma(sql, dsInfo[LDS].data) : ''; return t ? ' ' + esc(t) : ''; }
 /* Scroll feedback into view inside its scroller, clear of the sticky desktop footer. */
@@ -10493,7 +10507,10 @@ function renderTask(b, opts={}){
   const fb = el('div',{class:'fb','aria-live':'polite'});
   const key = opts.help && opts.help.key;
   const usedAnswer = () => { if (key) noteHelp(key); if (opts.onHelp) opts.onHelp(); };
-  fb.addEventListener('toggle', ev => { if (ev.target.open && ev.target.classList.contains('wsol')) usedAnswer(); }, true);
+  // Once the answer is on show the red "Not yet" gives way to a calm note; a correct check afterwards is marked "with help".
+  const calm = (text, keep) => { T.revealed = true; fb.className = 'fb show info'; [...fb.childNodes].forEach(n => { if (n !== keep) n.remove(); }); fb.prepend(el('span',{text})); };
+  fb.addEventListener('toggle', ev => { const d = ev.target; if (d.open && d.classList.contains('wsol') && !d.dataset.seen) { d.dataset.seen = '1'; usedAnswer(); calm('Answer shown. Take your time, then write it in and check.', d); } }, true);
+  const helped = () => T.revealed ? ' <span class="helpd">with help</span>' : '';
   const finish = (ok, html, res) => {
     snd(ok ? 'notification' : 'disabled');
     T.n++; const first = !T.attempted; T.attempted = true; T.ok = T.ok || ok;
@@ -10551,9 +10568,9 @@ function renderTask(b, opts={}){
     T.check = () => {
       const vals = {}; for (const [k, inp] of Object.entries(inputs)) { if (!inp.value.trim()) { fb.className = 'fb show info'; fb.textContent = 'Fill in every blank, then check.'; lreveal(fb); inp.focus(); return null; } vals[k] = inp.value; }
       const sql = sc.replace(/\[\[(\w+)\]\]/g, (_, k) => vals[k]); const r = runOn(sql); const x = solRes();
-      let ok = false, why = '';
-      if (r.error) why = 'The query stopped with an error: ' + esc(r.error) + lessonTip(r.error, sql);
-      else { const c = gradeTask(b, r, x, sql); ok = c.pass; why = c.pass ? '' : esc(c.why) + (c.requirement ? '' : lessonComma(r, x, sql)); }
+      let ok = false, why = '', specific = false;
+      if (r.error) { const tip = lessonTip(r.error, sql); specific = !!tip; why = 'The query stopped with an error: ' + esc(r.error) + tip; }
+      else { const c = gradeTask(b, r, x, sql); ok = c.pass; const comma = c.pass || c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = c.pass ? '' : esc(c.why) + comma; }
       if (reflow) Object.values(inputs).forEach(i => i.dispatchEvent(new Event('input')));
       // Keep a first-time learner's correction beside the blank, above any query output.
       if (!ok && opts.guidedFill) {
@@ -10562,11 +10579,11 @@ function renderTask(b, opts={}){
         why = duplicate ? 'The query already includes <code>dbo.</code> Type only the table name.' : esc(T.n ? blank.hint : 'Look at the guide above the query. Which row matches what the question asks for?');
       }
       if (!ok) { hb.textContent = ''; const hs = (b.blanks || []).filter(bl => bl.hint);
-        if (!T.n) { if (!opts.guidedFill) hb.append(el('div',{class:'hint nudge'}, el('span',{text:'Read the question again, then the words either side of the blank. What belongs between them?'}))); }
+        if (!T.n) { if (!opts.guidedFill && !specific) hb.append(el('div',{class:'hint nudge'}, el('span',{text:'Read the question again, then the words either side of the blank. What belongs between them?'}))); }
         else if (hs.length && !opts.guidedFill) hb.append(el('div',{class:'hint'}, el('b',{text:'Hint'}), ...hs.map(bl => el('span',{text: bl.hint + ' '}))));
-        if (T.n >= 1) hb.append(el('button',{class:'lnk',text:'Show the answer',onclick:() => { (b.blanks || []).forEach(bl => { if (inputs[bl.name]) { inputs[bl.name].value = bl.answer; inputs[bl.name].dispatchEvent(new Event('input')); } }); T.revealed = true; usedAnswer(); hb.textContent = ''; }})); }
+        if (T.n >= 1) hb.append(el('button',{class:'lnk',text:'Show the answer',onclick:() => { (b.blanks || []).forEach(bl => { if (inputs[bl.name]) { inputs[bl.name].value = bl.answer; inputs[bl.name].dispatchEvent(new Event('input')); } }); usedAnswer(); hb.textContent = ''; calm('Answer filled in. Read it through, then check.'); }})); }
       else { hb.textContent = ''; Object.values(inputs).forEach(i => i.disabled = true); }
-      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (T.revealed ? ' (with the answer shown)' : '') : '<b class="r">✗ Not yet.</b> ' + why) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), r.error || (!ok && opts.guidedFill) ? null : el('div',{class:'pres'}, resultBox(r, {max:12})));
+      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + helped() : '<b class="r">✗ Not yet.</b> ' + why) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), r.error || (!ok && opts.guidedFill) ? null : el('div',{class:'pres'}, resultBox(r, {max:12})));
     };
   } else if (b.type === 'write') {
     const host = el('div',{class:'lcm'}); const out = el('div',{class:'wout'}); let ed;
@@ -10593,14 +10610,14 @@ function renderTask(b, opts={}){
     if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));
     T.check = () => {
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }
-      const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '';
-      if (r.error) why = 'Error: ' + esc(r.error) + lessonTip(r.error, sql);
-      else { const c = gradeTask(b, r, x, sql); ok = c.pass; if (!ok) why = esc(c.why) + (c.requirement ? '' : lessonComma(r, x, sql)); }
+      const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '', specific = false;
+      if (r.error) { const tip = lessonTip(r.error, sql); specific = !!tip; why = 'Error: ' + esc(r.error) + tip; }
+      else { const c = gradeTask(b, r, x, sql); ok = c.pass; if (!ok) { const comma = c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = esc(c.why) + comma; } }
       if (!r.error) out.append(resultBox(r, {max:20}));
       if (!ok && T.n >= 1) fb.dataset.sol = '1';
-      const solBtn = ok ? '' : !T.n ? '<div class="ex nudge">Read the question once more, then compare it with your result: which rows, and which columns?</div>'
-        : `<div class="ex stronger">${b.hint ? 'Hint: ' + lmdInline(b.hint) : 'Take it one clause at a time: which table, then which rows to keep, then what to show.'}</div><details class="wsol"><summary>Show the answer</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>`;
-      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''));
+      const solBtn = ok ? '' : !T.n ? (specific ? '' : '<div class="ex nudge">Read the question once more, then compare it with your result: which rows, and which columns?</div>')
+        : (b.hint || !specific ? `<div class="ex stronger">${b.hint ? 'Hint: ' + lmdInline(b.hint) : 'Take it one clause at a time: which table, then which rows to keep, then what to show.'}</div>` : '') + `<details class="wsol"><summary>Show the answer</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>`;
+      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + helped() : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''));
     };
   }
   T.el = box; return T;
@@ -10767,8 +10784,10 @@ function lfootBtns(){
   else if (c.step === 'understand') { next = {label:'Next: See it →', fn:() => { markStep(c.lid, 'understand', 'done'); nextStep(); }}; hint = 'Next you’ll run it on real data'; }
   else if (c.step === 'see') { next = {label:'Next: Try it →', fn:() => { markStep(c.lid, 'see', 'done'); nextStep(); }}; }
   else if (c.step === 'try') { const tasks = tryTasks(); const T = c.task; const last = c.ti >= tasks.length - 1;
-    if (T && T.attempted && !T.ok && guidedRetry(c.lid, tasks[c.ti])) {
-      return {prev, next:{label:'Check again', fn:() => T.check()}, hint:''};
+    // after a wrong Check the main button checks again; moving on stays possible, quietly (not offered in the guided first tasks)
+    if (T && T.attempted && !T.ok && tasks[c.ti].type !== 'predict') {
+      const skip = guidedRetry(c.lid, tasks[c.ti]) ? null : {label: last ? 'Practice →' : 'Next task →', fn: last ? () => nextStep() : () => { c.ti++; renderReader(); }};
+      return {prev, next:{label:'Check again', fn:() => T.check()}, skip, hint:''};
     }
     next = T && !T.attempted ? {label:'Check', fn:() => { T.check(); renderFoot(); }} : last ? {label:'Next: Practice →', fn:() => nextStep()} : {label:'Next task →', fn:() => { c.ti++; renderReader(); }};
     hint = last ? '' : (tasks[c.ti + 1] && tasks[c.ti + 1].type === 'fill' ? 'Next: fill in a missing piece' : tasks[c.ti + 1] && tasks[c.ti + 1].type === 'write' ? 'Next: write it from a blank editor' : ''); }
@@ -10780,8 +10799,9 @@ function lfootBtns(){
 }
 function renderFoot(){
   const c = LRN.cur; if (!c) return; const f = $('#lfoot'), m = $('#mnext'); if (!f) return;
-  const {prev, next, hint} = lfootBtns(); f.textContent = ''; m.textContent = '';
-  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
+  const {prev, next, hint, skip} = lfootBtns(); f.textContent = ''; m.textContent = '';
+  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, skip ? el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
+  if (skip) m.append(el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}));
   m.append(el('button',{class:'btn primary',text:next.label,onclick:next.fn}));
   lfootH(); requestAnimationFrame(() => { lfootH(); mnextSoft(); });
 }
@@ -10866,7 +10886,7 @@ function renderStep(R){
     tasks.forEach((tk, i) => { if (withHelp(lid + ':' + tk.id)) markHelped(pips.children[i]); });
     card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Try it · ' + kinds[b.type]}), el('span',{class:'tlab',text:'Task'}), pips, el('span',{class:'tof',text:`${c.ti + 1} of ${tasks.length}`})));
     const guidedFill = lid === DATA_LESSON && b.type === 'fill';
-    const T = renderTask(b, {draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:guidedRetry(lid, b), help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
+    const T = renderTask(b, {draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
     if (b.coach) {
       const reminder = el('div', {class:'lmd task-coach'});
       reminder.innerHTML = lmd(b.coach);

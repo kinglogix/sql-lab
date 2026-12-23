@@ -347,6 +347,8 @@ pre.scaffold{white-space:pre-wrap;line-height:2.1}
 .fb.no{background:var(--badbg);border-left:4px solid var(--pinktext)}
 .fb.info{background:var(--panel);border-left:4px solid var(--warn)}
 .fb .r{font-weight:600}
+.fb .helpd{font-size:12.5px;color:var(--muted);margin-left:4px}
+.lnk.lskip{flex:0 0 auto;min-height:44px;font-size:13.5px;color:var(--muted)}
 .fb.ok .r{color:var(--ok)} .fb.no .r{color:var(--pinktext)}
 .fb .ex{margin-top:6px} .fb .ex p{margin:0 0 6px}
 .fb .pres{margin-top:10px}

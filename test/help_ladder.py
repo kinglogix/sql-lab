@@ -29,8 +29,10 @@ with standalone_url() as url, sync_playwright() as pw:
     assert 'Categories' not in said()
     card.get_by_role('button', name='Show the answer').tap()
     expect(blank).to_have_value('Categories')
+    expect(card.locator('.fb.no')).to_have_count(0)
+    expect(card.locator('.fb.info')).to_contain_text('Answer filled in')
     check()
-    expect(card.locator('.fb.ok')).to_be_visible()
+    expect(card.locator('.fb.ok .helpd')).to_have_text('with help')
     key = LESSON + ':f-from'
     assert stored(page, 'help')[key]['with'] and stored(page, 'help')[key]['solvedAt']
     assert stored(page, 'review')[key]['nextDue'] == tomorrow
@@ -55,7 +57,11 @@ with standalone_url() as url, sync_playwright() as pw:
     assert LESSON + ':w-customers' not in stored(page, 'help')
     card.locator('.wsol summary').tap()
     expect(card.locator('.wsol pre')).to_be_visible()
+    expect(card.locator('.fb.no')).to_have_count(0)
+    expect(card.locator('.fb.info')).to_contain_text('Answer shown')
     write('SELECT * FROM dbo.Customers;')
+    expect(card.locator('.fb.ok .helpd')).to_have_text('with help')
+    expect(page.locator('.tpip.h')).to_have_count(2)
     assert stored(page, 'help')[LESSON + ':w-customers']['with']
     print('PASS write ladder')
 
@@ -80,6 +86,8 @@ with standalone_url() as url, sync_playwright() as pw:
     page.locator('#solTab').tap()
     page.locator('#peekBtn').tap()
     expect(page.locator('#pane pre.code')).to_be_visible()
+    expect(page.locator('#status.fail')).to_have_count(0)
+    expect(page.locator('#status')).to_contain_text('Answer shown')
     page.get_by_role('button', name='Copy solution into editor').tap()
     page.locator('#solTab').tap()
     expect(page.locator('#lockmsg')).to_have_count(0)

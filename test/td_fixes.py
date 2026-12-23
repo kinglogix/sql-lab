@@ -95,17 +95,16 @@ async def t_floatbar(b):
     await pg.evaluate("localStorage.setItem('nwlab.learn', JSON.stringify({'wf-01-what-is-a-window': {steps:{understand:'done',see:'done'}, startedAt:'2026-12-01', touched:1, tries:{}}}))")
     await pg.goto('about:blank'); await pg.goto(URL + '#learn-wf-01-what-is-a-window'); await pg.wait_for_selector('#learnv .reader'); await pg.wait_for_timeout(600)
     for _ in range(14):
-        if await pg.locator('.task .recheck:visible').count(): break
+        if await pg.locator('#mnext .lskip:visible').count(): break
         if await pg.locator('.task input.blank:enabled').count():
             for k in range(await pg.locator('.task input.blank:enabled').count()): await pg.locator('.task input.blank:enabled').nth(k).fill('NOPE')
         elif await pg.locator('.task .choice:enabled').count(): await pg.locator('.task .choice:enabled').first.click()
         elif await pg.locator('.task .pin:enabled').count(): await pg.locator('.task .pin:enabled').first.fill('0')
         await pg.locator('#mnext .btn').click(); await pg.wait_for_timeout(350)
-    ok = await pg.locator('.task .recheck:visible').count()
-    check(ok == 1, 'a Try task with a visible "Check again" is on screen')
+    check(await pg.locator('#mnext .btn').inner_text() == 'Check again' and await pg.locator('.task .recheck').count() == 0, 'after a wrong Check the one "Check again" is the main button, with a quiet way on')
     await pg.evaluate("document.querySelector('#learnv').scrollTop = 1e6"); await pg.wait_for_timeout(400)
-    r = await pg.evaluate("() => { const b = document.querySelector('.task .recheck').getBoundingClientRect(), m = document.querySelector('#mnext').getBoundingClientRect(); return {btn: b.bottom, bar: m.top, scrollBottom: document.querySelector('#learnv').getBoundingClientRect().bottom}; }")
-    check(r['btn'] <= r['bar'] - 4, f"Check again clear of the Next bar at 360x740 ({r})")
+    r = await pg.evaluate("() => { const b = document.querySelector('.task .fb').getBoundingClientRect(), m = document.querySelector('#mnext').getBoundingClientRect(); return {fb: b.bottom, bar: m.top, scrollBottom: document.querySelector('#learnv').getBoundingClientRect().bottom}; }")
+    check(r['fb'] <= r['bar'] - 4, f"feedback clear of the Next bar at 360x740 ({r})")
     check(r['scrollBottom'] <= r['bar'] + 1, 'lesson scroll area ends above the docked Next bar')
     await pg.screenshot(path=str(OUT / 'after_try_360.png'))
     await pg.close()

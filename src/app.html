@@ -1677,7 +1677,8 @@ function solUnlocked(e){
   return !!(peeks[e.id] || progress[e.id]==='done');
 }
 function syncSolLock(){ const t = $('#solTab'), lk = !solUnlocked(exById(curId)); t.classList.toggle('locked', lk); t.setAttribute('aria-label', lk ? 'Solution (asks first)' : 'Solution'); t.title = lk ? 'Asks first: a peek counts as solved with help' : ''; }
-function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (progress[e.id] !== 'done') noteHelp(e.id); if (wu) wu.peek[wu.i] = true; if (wu && wu.qs) placeSave(true); syncSolLock(); setPane('solution'); }
+function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (progress[e.id] !== 'done') noteHelp(e.id); calmAfterReveal(); if (wu) wu.peek[wu.i] = true; if (wu && wu.qs) placeSave(true); syncSolLock(); setPane('solution'); }
+function calmAfterReveal(){ const s = $('#status'); if (s.classList.contains('fail')) { s.className = 'status show info'; s.textContent = ''; s.append(el('span',{text:'Answer shown. Take your time, then write or copy it and Check.'})); } }
 const plural = (n, w) => `${n.toLocaleString()} ${w}${n===1?'':'s'}`;
 function expMeta(e){ if (!e || isConcept(e)) return null; const ok = expected(e).filter(r => !r.error); const x = ok.find(r => r.columns.length); return x ? {rows:x.rows.length, cols:x.columns.length} : ok.length ? {rows:0, cols:0} : null; }
 // "What's different" after a failed Check: counts and a few missing / extra rows (the expected rows are already
@@ -1722,7 +1723,7 @@ function setPane(p){
   } else {
     e.queries.forEach(q => { if (q.label) box.append(el('div',{class:'gridmeta',text:q.label})); box.append(el('pre',{class:'code',text:q.tsql})); });
     const btns = el('div',{class:'qactions'});
-    btns.append(el('button',{class:'btn',text:'Copy solution into editor',onclick:()=>{ if (progress[e.id] !== 'done') noteHelp(e.id); setSQL(e.queries[0].tsql); saveDraft(); showPracticeFeedback($('.editor-wrap')); }}));
+    btns.append(el('button',{class:'btn',text:'Copy solution into editor',onclick:()=>{ if (progress[e.id] !== 'done') noteHelp(e.id); calmAfterReveal(); setSQL(e.queries[0].tsql); saveDraft(); showPracticeFeedback($('.editor-wrap')); }}));
     if (sample) btns.append(el('button',{class:'btn pink',text:'Ask Claude to explain it',onclick:()=>quickAsk('Explain the solution to this question step by step, in the order SQL runs it.')}));
     box.append(btns);
     if (e.note) { const n = el('div',{class:'reveal note'}); n.innerHTML = md(e.note); box.append(n); }
@@ -2577,8 +2578,10 @@ function worldIcon(m, cls){
   if (m.accent && /^--[a-z]+$/.test(m.accent)) s.style.color = 'var(' + m.accent + ')';
   return s;
 }
+/* The header and world menu name what is on screen: a practice question opened from a lesson runs on the lesson's data. */
+const shownWorld = () => view === 'practice' && LRN.ctx && !wu ? dsId : worldId;
 function updateBrand(){
-  const one = DS.length < 2, b = $('#dsBtn'), wm = dsMeta(worldId);   // one world: the name is plain text, the switcher appears only when there is a choice
+  const one = DS.length < 2, b = $('#dsBtn'), wm = dsMeta(shownWorld());   // one world: the name is plain text, the switcher appears only when there is a choice
   $('#dsName').textContent = dsShort(wm); document.title = `SQL Lab · ${dsShort(wm)}`; $('#brandBtn').title = 'SQL Lab home';
   const old = b.querySelector('.wico'); if (old) old.remove(); b.insertBefore(worldIcon(wm), $('#dsName'));
   b.classList.toggle('single', one); b.disabled = one; b.tabIndex = one ? -1 : 0;
@@ -2592,8 +2595,10 @@ const worldNoteText = () => DS.length > 1 && worldId !== 'northwind' ? `Lessons 
 async function switchWorld(id){
   if (!DS.some(d => d.id === id)) return false;
   if (id === worldId && id === dsId) return true;
+  // picking another world from a lesson's practice question leaves the lesson behind, so header and question agree
+  if (view === 'practice' && LRN.ctx && !wu && id !== dsId) { LRN.ctx = null; $('#lcrumb').hidden = true; }
   const prev = worldId; worldId = id; store.set('world', id);
-  if (view === 'learn' || (view === 'practice' && LRN.ctx && dsId === LDS && !wu)) { updateBrand(); return true; }
+  if (view === 'learn' || (view === 'practice' && LRN.ctx && !wu)) { updateBrand(); return true; }
   await switchDataset(id);
   if (dsId !== id) { worldId = prev; store.set('world', prev); }
   updateBrand(); return worldId === id;
@@ -2604,7 +2609,7 @@ function syncWorld(){ return dsId !== worldId && !switching ? switchDataset(worl
 function openDsPop(){
   const p = $('#dspop'), b = $('#dsBtn'); p.textContent = '';
   for (const d of DS) {
-    const info = dsInfo[d.id] || {}, on = d.id === worldId, soon = !on && info.status === 'fail';
+    const info = dsInfo[d.id] || {}, on = d.id === shownWorld(), soon = !on && info.status === 'fail';
     p.append(el('button',{class:'dsopt'+(on?' on':''),role:'menuitemradio','aria-checked':String(on),'data-ds':d.id,disabled: soon,
       onclick:()=>{ closeDsPop(); if (!on) switchWorld(d.id); }}, worldIcon(d), el('span',{class:'t'}, d.title, d.blurb ? el('small',{text:d.blurb}) : null), el('span',{class:'s',text: on ? '✓ Active' : soon ? 'Coming soon' : 'Switch'})));
   }
@@ -2774,6 +2779,7 @@ function showView(v){
   }
   if (view === 'practice' && wu && wu.qs && !quickRunAt && !document.hidden) quickRunAt = Date.now();
   placeSave(true);
+  updateBrand();
   skySync();
   // coming home from practice: Sky is found napping on the Today card (not on first load, at most once a minute)
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));

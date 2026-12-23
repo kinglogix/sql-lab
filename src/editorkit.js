@@ -518,6 +518,9 @@ function attach(cm, o){
   onBars('click', e => { if (e.detail !== 0) return; const b = e.target.closest('.kk'); if (!b || isPad(b)) return; e.preventDefault(); activate(b); try { cm.focus(); } catch (er) {} });
   onBars('pointerup', e => end(e, false));
   onBars('pointercancel', e => end(e, true));
+  // A tap on a key is finished at pointerup. Cancelling touchend stops the browser's follow-up click, which would
+  // otherwise land on whatever moved under the finger (Run closes the keyboard, and the bottom nav returns there).
+  onBars('touchend', e => { if (e.cancelable && e.target.closest('.kk')) e.preventDefault(); });
   doc.body.append(bar, bar2);
 
   const coarse = win.matchMedia ? win.matchMedia('(pointer:coarse)') : {matches: false};
