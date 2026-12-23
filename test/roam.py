@@ -186,6 +186,21 @@ async def main():
         WALK = """() => new Promise(ok => { const R = __sqlLabSky.roam; R.speed(200); const w = () => { if (R.seg === 'walk' || R.seg === 'hop') { R.speed(0.02); ok(true); } else if (!R.out) ok(false); else requestAnimationFrame(w); }; w(); })"""
         pg, errs = await page(b, 1440, 900)
         await fresh(pg, '#home'); await pg.evaluate(SAMPLER)
+        # every spot she could nap on, with the invitation there: she may only take one where lying, sitting and standing up to walk all clear it
+        await pg.evaluate("document.querySelector('#worldInvite')?.remove()"); await pg.evaluate(INVITE)
+        SPOTS = """() => { const R = __sqlLabSky.roam, T = document.querySelector('#home .hcard.today').getBoundingClientRect(), good = [], bad = [];
+          for (let x = T.left; x <= T.right; x += 2) { const p = R.todayAt(x); if (!p) continue; good.push(p.x);
+            for (const st of ['sleep', 'idle', 'walk']) { const b = R.boxAt(st, p.x, p.y, p.s); const hit = __avoid().find(a => b.l < a.r.right - 1 && a.r.left + 1 < b.r && b.t < a.r.bottom - 1 && a.r.top + 1 < b.b);
+              if (hit) { bad.push([Math.round(x), st, hit.what]); break; } } }
+          return {good, bad}; }"""
+        spots = await pg.evaluate(SPOTS)
+        check(not spots['bad'], f'every Today spot she would take is clear in all her poses ({len(spots["good"])} spots; bad {spots["bad"][:4]})')
+        # and the whole trip from a spread of them, the ones nearest the invitation included
+        for x in spots['good'][::max(1, len(spots['good']) // 6)] + spots['good'][-1:]:
+            await pg.wait_for_function('!__sqlLabSky.roam.out'); await samp_reset(pg)
+            if not await pg.evaluate("x => __sqlLabSky.roam.now('today', x)", x): continue
+            await pg.wait_for_timeout(200); await pg.evaluate(WALK); await pg.evaluate('__sqlLabSky.roam.speed(8)'); await wait_home(pg); await pg.evaluate('__sqlLabSky.roam.speed(1)')
+            s = await samp(pg); check(not s['bad'], f'trip from x {x:.0f}: never on a control {s["bad"]}')
         async def nap():
             await pg.evaluate("document.querySelector('#late')?.remove(); document.querySelector('#worldInvite')?.remove(); __sqlLabSky.roam.speed(1)")
             if await R(pg, 'out'): await pg.evaluate("dispatchEvent(new Event('resize'))")

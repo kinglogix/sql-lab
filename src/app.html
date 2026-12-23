@@ -3665,7 +3665,9 @@ function roamCovered(b, target){
 }
 /* the edge she stands on must itself be on screen and not covered */
 function roamEdgeSeen(target, x, y){ const e = document.elementsFromPoint(x, y + 4).find(n => !n.closest('.skyroam')); return !!e && target.contains(e); }
-/* walk a planned route without moving: every sampled box must be clear */
+/* A resting spot must be clear for every pose she takes there, not only the one she arrives in: standing up to walk is wider than lying down. */
+const roamClear = (poses, x, y, s, avoid, head) => poses.every(st => { const b = roamBoxAt(st, x, y, s, null, head); return !b || !roamHits(b, avoid); });
+/* walk a planned route without moving: every sampled box must be clear, the first one included (she changes pose where she stands) */
 function roamPathOK(route, from, avoid){
   let x = from.x, y = from.y, st = 'idle', clip = null; const s = from.s || 1;
   const test = (px, py, pst) => { const b = roamBoxAt(pst, px, py, s, clip); return !b || (!roamHits(b, avoid) && b.r > -200); };
@@ -3673,7 +3675,7 @@ function roamPathOK(route, from, avoid){
     if (g.k === 'clip') clip = g.c; else if (g.k === 'set') { x = g.x; y = g.y; } else if (g.k === 'state') st = g.s;
     else if (g.k === 'walk' || g.k === 'hop' || g.k === 'move') {
       const tx = g.x, ty = g.y == null ? y : g.y, n = Math.max(2, Math.ceil(Math.hypot(tx - x, ty - y) / 8)), c = roamCtrl(x, y, tx, ty);
-      for (let i = 1; i <= n; i++) { const p = i / n, q = g.k === 'hop' ? roamBez(x, y, c, tx, ty, p) : {x: x + (tx - x) * p, y: y + (ty - y) * p};
+      for (let i = 0; i <= n; i++) { const p = i / n, q = g.k === 'hop' ? roamBez(x, y, c, tx, ty, p) : {x: x + (tx - x) * p, y: y + (ty - y) * p};
         if (!test(q.x, q.y, g.k === 'move' ? st : 'walk')) return false; }
       x = tx; y = ty;
     }
@@ -3810,7 +3812,7 @@ function planResults(celebrate){
 function planResultsOn(res, celebrate, avoid){
   const R = rectOf(res); if (!R || R.height < 20) return null;
   const f = nookFeet(), dI = roamDim('idle'), head = celebrate ? 30 : 0, sel = res.id === 'status' ? '#status' : '.results';
-  const ok = (x, y) => { const b = roamBoxAt('idle', x, y, 1, null, head), body = roamBoxAt('idle', x, y, 1); return !roamHits(b, avoid) && !roamCrosses(body) && !roamCovered(body, res) && roamEdgeSeen(res, x, y < R.top ? R.top : y - 6); };
+  const ok = (x, y) => { const b = roamBoxAt('idle', x, y, 1, null, head), body = roamBoxAt('idle', x, y, 1); return !roamHits(b, avoid) && roamClear(['idle', 'walk'], x, y, 1, avoid) && !roamCrosses(body) && !roamCovered(body, res) && roamEdgeSeen(res, x, y < R.top ? R.top : y - 6); };
   for (const ty of [-3, R.height - 6]) for (const x of roamCands(R.left + 40, R.right - dI.w / 2 - 8, f.x - 24, 12)) {
     const y = R.top + ty; if (!ok(x, y)) continue;
     const out = [{k:'hop', x, y}];
@@ -3831,7 +3833,7 @@ function planRail(){
   const floor = R.top - rl.scrollTop + rl.scrollHeight - 12;
   if (floor > R.bottom - 2 || floor < R.top + 80) return roam.skip = 'end of the lesson rail not on screen', null;
   const avoid = roamAvoid(), xp = R.left + R.width * .4;
-  const bc = roamBoxAt('sleep', xp, floor, 1); if (roamHits(bc, avoid) || roamCovered(bc, rl)) return roam.skip = 'no room at the end of the rail', null;
+  const bc = roamBoxAt('sleep', xp, floor, 1); if (!roamClear(['sleep', 'idle'], xp, floor, 1, avoid) || roamCovered(bc, rl)) return roam.skip = 'no room at the end of the rail', null;
   // she fades out of the nook and in at the end of the rail: no card edge ever cuts across her
   const fade = on => ({k:'do', f: () => roam.car.classList.toggle('on', on)});
   const P = {name:'rail', target: () => $('#rail'), x: xp - R.left,
@@ -3841,14 +3843,14 @@ function planRail(){
   return [fade(false), {k:'wait', dur: .5}, {k:'set', x: xp, y: floor}, fade(true), {k:'stay', p:P, dur: roamStay(30, 60)}];
 }
 // 4. Home: napping on the Today card's top edge (asleep at night, sitting by day and dozing off when you're idle), then home to the rug
-function planToday(){
+function planToday(only){   // only: a test tries one x
   const td = $('#home .hcard.today'), T = rectOf(td), h = skyS.home; if (!T || !h) return roam.skip = 'no Today card', null;
   const night = SQLTheme.isNight(), pose = night ? 'sleep' : 'idle', hc = h.el.querySelector('.sky-c').getBoundingClientRect();
   const s = hc.height / roamDim(h.state === 'sleep' ? 'sleep' : 'idle').h || 1, d = roamDim(pose), avoid = roamAvoid(), room = rectOf($('.hroom'));
-  const ok = (x, y) => { const b = roamBoxAt(pose, x, y, s); return !roamHits(b, avoid) && !roamCrosses(b) && !roamCovered(b, td) && roamEdgeSeen(td, x, y < T.top ? T.top : y - 6); };
+  const ok = (x, y) => { const b = roamBoxAt(pose, x, y, s); return roamClear(['sleep', 'idle', 'walk'], x, y, s, avoid) && !roamCrosses(b) && !roamCovered(b, td) && roamEdgeSeen(td, x, y < T.top ? T.top : y - 6); };
   const lo = T.left + 30 + d.w * s / 2, hi = T.right - 30 - d.w * s / 2, pref = room ? room.left - d.w * s / 2 - 12 : (lo + hi) / 2;
   let xp = null, ty = 0;
-  for (const t of [-3, T.height - 6]) { const x = roamCands(lo, hi, t < 0 ? pref : hi, 12).find(x => ok(x, T.top + t)); if (x != null) { xp = x; ty = t; break; } }
+  for (const t of [-3, T.height - 6]) { const x = (only != null ? [only] : roamCands(lo, hi, t < 0 ? pref : hi, 12)).find(x => ok(x, T.top + t)); if (x != null) { xp = x; ty = t; break; } }
   const y = T.top + ty;
   if (xp == null) return roam.skip = 'no clear spot on the Today card', null;
   const P = {name:'today', target: () => $('#home .hcard.today'), x: xp - T.left,
@@ -3891,9 +3893,9 @@ function roamGo(name){
   const route = name === 'results' ? planResults(true) : name === 'watch' ? planResults(false) : name === 'rail' ? planRail() : null;
   return route ? roamDepart(route, 'practice') : false;
 }
-function roamToday(){
+function roamToday(only){
   if (!roamOK() || view !== 'home' || roam.out || document.hidden || !skyS.home) { roam.skip = 'not now'; return false; }
-  roamBuild(); const p = planToday(); if (!p) return false;
+  roamBuild(); const p = planToday(only); if (!p) return false;
   roam.s = p.s; roamDepart(p.route, 'home'); roam.s = p.s; roam.clip = null; roamPlace(p.x, p.y);
   roam.inst.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); roamFace(-1); roam.car.classList.add('on'); roam.homeAt = Date.now(); return true;
 }
@@ -3930,7 +3932,9 @@ window.__sqlLabSky = { say: t => skyBubble(t), get zone(){ return skyS.zone; }, 
   setIdleMs(ms){ skyS.idleMs = ms; skyIdleArm(); }, sync: () => skySync(),
   // test-only hooks for roaming: start a trip to a named perch now, speed everything up, inspect where she is
   roamNow: name => roamGo(name),
-  roam: { now: name => roamGo(name), speed(m){ roam.mult = m || 1; }, setGap(ms){ roam.gap = ms; }, tick: () => roamTick(), recall: () => roamRecall(),
+  roam: { now: (name, x) => x == null ? roamGo(name) : roamToday(x),
+    todayAt(x){ roamBuild(); const p = planToday(x); return p && {x: p.x, y: p.y, s: p.s}; }, boxAt: (st, x, y, s) => roamBoxAt(st, x, y, s),
+    speed(m){ roam.mult = m || 1; }, setGap(ms){ roam.gap = ms; }, tick: () => roamTick(), recall: () => roamRecall(),
     idle(ms){ roam.lastInput = Date.now() - ms; },
     get out(){ return roam.out; }, get where(){ return roam.where; }, get perch(){ return roam.perch && roam.perch.name; }, get seg(){ return roam.seg && roam.seg.k; },
     get skip(){ return roam.skip; }, get trips(){ return roam.trips; }, get inst(){ return roam.inst; }, get state(){ return roam.inst && roam.inst.state; },
