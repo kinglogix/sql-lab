@@ -13,6 +13,7 @@ import re
 from threading import Thread
 
 from playwright.async_api import async_playwright, expect
+from first_run import past_first_query
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -188,6 +189,7 @@ async def chapter(page, device, url):
     await screenshot(page, device, '00-welcome')
     await name.fill('Casey')
     await name.press('Enter')
+    await past_first_query(page)
     await expect(page.get_by_role('heading', name='How familiar are you with SQL?')).to_be_visible()
     await expect(page.locator('#toolsTitle, #worldTitle')).to_have_count(0)
     await screenshot(page, device, '00-experience')

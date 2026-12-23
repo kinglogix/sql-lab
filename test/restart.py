@@ -9,6 +9,7 @@ from threading import Thread
 from time import time
 
 from playwright.sync_api import expect, sync_playwright
+from first_run import past_first_query_sync
 
 
 APP_DIR = Path(__file__).resolve().parents[1] / 'dist' / 'app'
@@ -57,6 +58,8 @@ def learner_data():
         'nwlab.tools': ['tableau'],
         'nwlab.level': 'some',
         'nwlab.homeStarted': True,
+        'nwlab.firstQuery': 'done',
+        'nwlab.firstQueryDraft': 'SELECT *',
         'nwlab.world': 'games',
         'nwlab.dataset': 'games',
         'nwlab.worldAsked': True,
@@ -168,6 +171,7 @@ def exercise(browser, origin, device, width, height):
         screenshot(page, f'{device}-startup-preview')
         preview.locator('#nameAsk input').fill('Preview Learner')
         preview.locator('#nameAsk input').press('Enter')
+        past_first_query_sync(preview)
         expect(preview.locator('#levelTitle')).to_have_text('How familiar are you with SQL?')
         preview.locator('#lv-new').click()
         intro = preview.locator('.data-start[data-scene="why"]')
@@ -208,6 +212,7 @@ def exercise(browser, origin, device, width, height):
         screenshot(page, f'{device}-after-restart')
         # Settings (and Restore) appear once a start is chosen.
         page.locator('#nameAsk input').press('Enter')
+        past_first_query_sync(page)
         page.locator('#choosePath').click()
         page.locator('#setBtn').click()
         page.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)")

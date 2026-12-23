@@ -575,6 +575,32 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hlv:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
 :root.lofi .hlv::after{content:"";position:absolute;inset:-1.2px;border:var(--inkw) solid var(--ink);border-radius:inherit;filter:var(--wob);pointer-events:none;opacity:.8}
 .hlevelbox .hname{margin-top:4px}
+/* first query (first run, between name and level): Sky beside the heading so the editor, keys and Run fit a small phone */
+.hfirst.fqbox{gap:10px;padding-top:0}
+.fqbox>*{align-self:stretch;min-width:0}
+.fqhead{display:flex;align-items:center;justify-content:center;gap:4px}
+.fqhead .hfsky{flex:none;width:78px;height:64px}
+.fqhead .hfsky .spot{transform:scale(.54);transform-origin:bottom}
+.fqhead h1{font-size:23px;text-align:left}
+.fqbox .hflead{max-width:none;font-size:15px}
+.fqbox .editor-wrap{margin-top:0;text-align:left}
+.fqbox .fqsample{padding:8px 14px;background:var(--card);border-bottom:1.5px dashed var(--line);border-radius:19px 19px 0 0}
+.fqsample small{display:block;font-size:13px;color:var(--muted)}
+.fqsample pre{margin:2px 0 0;font:14px/1.45 var(--mono);color:var(--fg)}
+.fqsample pre b{font-weight:600;color:var(--kw)}
+.fqbox .editor-wrap .CodeMirror{height:108px;border-radius:0}
+.fqbox .fqsample[hidden]+.fqhost .CodeMirror{border-radius:19px 19px 0 0}
+.fqbox .fqsample[hidden],.fqbox .hflead[hidden]{display:none}
+.fqbox .keybar{border-radius:0 0 19px 19px}
+.fqbox .editor-wrap.kbsnap{align-self:auto}
+.fqbox .editor-wrap.kbsnap .keybar{border-radius:0}
+.fqout{text-align:left}
+.fqout:empty{display:none}
+.fqout .gridwrap{max-width:100%;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.fqout .status{margin:0}
+.fqwin{margin:8px 0 0;text-align:center;font-weight:600;color:var(--ok)}
+.fqact{display:flex;align-items:center;gap:8px}
+.fqact .btn.primary{flex:1;min-height:46px;font-size:16px}
 /* "Already use any of these?" chips (first run + Settings) */
 .tchips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-self:stretch;margin:4px 0}
 .setsec .tchips{justify-content:flex-start;margin-top:2px}

@@ -2137,7 +2137,7 @@ function previewStartup(){
 // Use an allowlist so preferences, archived worlds and unrelated site data survive.
 function restartLearning(){
   const keys = ['userName','askedName','tools','level','homeStarted','world','worldAsked','dataset',
-    'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter'];
+    'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','firstQuery','firstQueryDraft'];
   for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
     for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])
       keys.push(dsKey(key,id));
@@ -2653,7 +2653,7 @@ function typingBar(wrap, o){
   wrap.prepend(bar);
   return (name, text) => { label.textContent = name; const plain = text.replace(/[*`]/g, ''); line.textContent = plain; full.textContent = plain; full.hidden = true; more.setAttribute('aria-expanded', 'false'); };
 }
-function mountSqlEditor(host, o){
+function mountSqlEditor(host, o){ // o.keys: 'on' shows the key bar whatever the device
   o = o || {}; let kit = null;
   const run = () => o.onRun && o.onRun();
   const hint = ed => withSchema(o.schema, () => sqlHint(ed));
@@ -2669,7 +2669,7 @@ function mountSqlEditor(host, o){
   c.getInputField().setAttribute('aria-label', o.label || (o.readOnly ? 'SQL example, read only' : 'SQL editor')); { const sc = c.getScrollerElement(), sync = () => { const need = sc.scrollWidth > sc.clientWidth + 1 || sc.scrollHeight > sc.clientHeight + 1; if (sc.tabIndex !== (need ? 0 : -1)) sc.tabIndex = need ? 0 : -1; }; sc.tabIndex = -1; c.on('update', sync); }   // CodeMirror's hidden field needs a name; the scrolling pane is a Tab stop only while it actually scrolls (keyboard users can then scroll it)
   const dispose = () => { if (kit) kit.dispose(); };   // teardown when the editor leaves the page (lessons)
   if (o.readOnly) { c.setOption('readOnly', true); return {cm:c, kit:null, dispose}; }
-  if (window.EditorKit) kit = EditorKit.attach(c, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), keyBar2: () => store.get('kb2', false) === true, kb2Hand: () => store.get('kb2hand', 'R'),
+  if (window.EditorKit) kit = EditorKit.attach(c, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => o.keys || store.get('keyBar', 'auto'), keyBar2: () => store.get('kb2', false) === true, kb2Hand: () => store.get('kb2hand', 'R'),
     onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), suggest: ed => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed)), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onLayout: o.onLayout, onRunPart: o.onRunPart });
   if (kit) { c.getWrapperElement().after(kit.bar); kit.bar.after(kit.bar2); kit.refresh(); } // docked under the code (flick up into it)
   c.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (kit && kit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
@@ -2961,7 +2961,7 @@ function showView(v){
     if (prev === 'practice') cancelAnimationFrame(practiceFrame);
   }
   view = ['practice','path','learn','cards'].includes(v) ? v : 'home'; roamAbort(true);
-  if (view !== 'home') $('#app').classList.remove('firstrun');
+  if (view !== 'home') { $('#app').classList.remove('firstrun'); fqDispose(); }
   { const nv = view, deep = x => x === 'learn' || x === 'cards'; if (prev !== nv) { if (deep(nv) && !deep(prev)) snd('transition_up'); else if (deep(prev) && !deep(nv)) snd('transition_down'); } }
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice'); app.classList.toggle('v-path', view==='path'); app.classList.toggle('v-learn', view==='learn'); app.classList.toggle('v-cards', view==='cards');
   $('#home').hidden = view !== 'home'; $('#pathv').hidden = view !== 'path'; $('#learnv').hidden = $('#lrail').hidden = view !== 'learn'; $('#cardsv').hidden = view !== 'cards';
@@ -3055,16 +3055,91 @@ function homeNameAsk(onSkip){
 /* The very first run (not the owner's profile): Sky asks the name, then "Where are you starting?" (nwlab.level: new | some | regular | skip).
    New and Skip go on to the first-open screen below; the other two run the placement check (src/cards.js, #cards-placement). */
 const homeLevelDue = () => dsId === LDS && homeIsFirst() && !store.get('level', null);
+/* One minute with the real editor, between the name and level questions (nwlab.firstQuery: done | skipped). Its own throwaway database: nothing
+   typed here counts as progress or touches Practice. The half-typed query survives a reload (nwlab.firstQueryDraft); Back returns to the name. */
+const firstQueryDue = () => homeLevelDue() && !store.get('firstQuery', null) && (userName() || store.get('askedName', false));
+let fq = null, nameAgain = '';
+function fqDispose(){
+  if (!fq) return;
+  const f = fq; fq = null;
+  clearTimeout(f.skyT); f.ed.dispose(); try { f.db.close(); } catch (e) {}
+  f.box.remove();
+}
+function fqLeave(how){
+  store.set('firstQuery', how);
+  try { localStorage.removeItem('nwlab.firstQueryDraft'); } catch (e) {}
+  fqDispose(); renderHome();
+  if (history.state && history.state.fq) history.back();   // drop the entry Back would have used
+}
+addEventListener('popstate', ev => {
+  if (!fq || (ev.state && ev.state.fq)) return;
+  nameAgain = userName(); store.set('userName', ''); store.set('askedName', false);
+  fqDispose(); renderHome();
+});
+function renderFirstQuery(wrap){
+  wrap.classList.add('hfirstw');
+  const box = el('div',{class:'hfirst fqbox',id:'firstQuery'}), spot = el('div',{class:'spot'});
+  const lead = el('p',{class:'hflead',id:'fqLead',text:'This shop buys from suppliers around the world. Ask the database who they are.'});
+  const kw = t => el('b',{text:t});
+  const sample = el('div',{class:'fqsample','data-kbkeep':''}, el('small',{text:'Build this with the keys below'}),
+    el('pre',{id:'fqQuery'}, el('code',{}, kw('SELECT'), ' *\n', kw('FROM'), ' dbo.Suppliers')));
+  const host = el('div',{class:'fqhost'});
+  const card = el('div',{class:'editor-wrap'}, sample, host);
+  const out = el('div',{class:'fqout',id:'fqOut',role:'status'});
+  const main = el('button',{class:'btn primary',id:'fqRun',type:'button',text:'Run'});
+  box.append(el('div',{class:'fqhead'}, el('div',{class:'hfsky','aria-hidden':'true'}, spot), el('h1',{id:'fqTitle',text:'Ask your first question'})),
+    lead, card, out, el('div',{class:'fqact'}, main, el('button',{class:'hpick',id:'fqSkip',type:'button',text:'Skip',onclick:() => fqLeave('skipped')})));
+  wrap.append(box);
+  const mine = fq = {box, db: NWEngine.load(SQL, DATA), done: false, skyT: 0};
+  const sky = (kind) => {
+    const s = skyS.first; if (!s) return;
+    clearTimeout(mine.skyT); s.clearMood();
+    if (kind === 'err') { s.pout(); mine.skyT = setTimeout(() => s.perk(), 2000); }
+    else if (skyRM()) s.munch(1);
+    else { s.catchTreat(300); mine.skyT = setTimeout(() => s.munch(3), 300); }
+  };
+  const say = (cls, text) => el('p',{class:cls,text});
+  const run = () => {
+    const c = mine.ed.cm, text = c.somethingSelected() ? c.getSelection() : c.getValue();
+    snd('button'); out.textContent = '';
+    if (!text.replace(/--.*$/gm,'').trim()) { out.append(say('status show info', 'Write a query first.')); return; }
+    let r;
+    try { r = NWEngine.run(mine.db, text); }
+    catch (err) {
+      out.append(say('status show err', 'Error: ' + err.message + (tip => tip ? '\n' + tip : '')(errorTip(err.message, text))));
+      snd('disabled'); sky('err'); out.scrollIntoView({block:'nearest'}); return;
+    }
+    const n = r.rows.length;
+    if (!n) { out.append(gridEl(r, 4, {plain: true})); return; }
+    out.append(gridEl(r, 4));
+    const suppliers = /\bSuppliers\b/i.test(text) && n === DATA.Suppliers.rows.length;
+    out.append(say('fqwin', `That's a real query. ${suppliers ? `${n} suppliers answered.` : `${plural(n,'row')} came back.`}`));
+    mine.done = true; main.textContent = 'Continue'; lead.hidden = sample.hidden = true;
+    sky('pass'); main.scrollIntoView({block:'nearest'});
+  };
+  main.addEventListener('click', () => mine.done ? fqLeave('done') : run());
+  mine.ed = mountSqlEditor(host, {value: String(store.get('firstQueryDraft', '')), schema: LDS, keys: 'on', cm: {lineWrapping: true, inputStyle: 'textarea'},
+    onRun: run, onRunPart: run, inline: () => true, card: () => card, onLayout: () => mine.ed && mine.ed.cm.setSize(null, '')});
+  const c = mine.ed.cm, field = c.getInputField();
+  // Key taps focus the editor; keep the phone keyboard down for them until the learner touches the code itself.
+  field.setAttribute('inputmode', 'none');
+  c.getWrapperElement().addEventListener('pointerdown', () => field.removeAttribute('inputmode'), true);
+  c.on('changes', () => { store.set('firstQueryDraft', c.getValue()); if (mine.done) { mine.done = false; main.textContent = 'Run'; } });
+  c.setCursor(c.lineCount(), 0);
+  requestAnimationFrame(() => { if (fq === mine) { c.refresh(); if (mine.ed.kit) mine.ed.kit.refresh(); } });
+  finishFirstStep(box, spot);
+}
 function renderHomeLevel(wrap){
   wrap.classList.add('hfirstw');
   const box = el('div',{class:'hfirst hlevelbox',id:'homeLevel'}), spot = el('div',{class:'spot'});
   box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
   if (!userName() && !store.get('askedName', false)) {
-    const name = el('input',{id:'welcomeName',type:'text',maxlength:'30',autocomplete:'given-name',placeholder:'Name or nickname'});
+    const name = el('input',{id:'welcomeName',type:'text',maxlength:'30',autocomplete:'given-name',placeholder:'Name or nickname',value:nameAgain});
     const form = el('form',{class:'hname',id:'nameAsk',onsubmit:ev=>{
       ev.preventDefault();
       store.set('userName',name.value.trim());
       store.set('askedName',true);
+      if (firstQueryDue()) history.pushState({fq: 1}, '');
       renderHome();
     }},el('label',{for:'welcomeName',text:'What should I call you?'}),
       name,el('button',{class:'btn primary',type:'submit',text:'Continue'}));
@@ -3117,7 +3192,7 @@ function renderHomeWorld(wrap){
 function finishFirstStep(box, spot){
   homeSkyFirst(spot);
   const title = box.querySelector('h1');
-  $('#app').classList.toggle('firstrun', box.id === 'homeLevel');
+  $('#app').classList.toggle('firstrun', box.id === 'homeLevel' || box.id === 'firstQuery');
   if (box.id === 'homeWorld') { setTopnav('practice'); setBnav('practice'); }   // the world question is Practice's first screen
   if (title.id === 'levelHi' || $('#resumePlacement')) return;
   title.tabIndex = -1;
@@ -3126,10 +3201,12 @@ function finishFirstStep(box, spot){
 }
 function renderHome(){
   const h = $('#home'); if (!h || !Q || view !== 'home') return;
+  if (fq && fq.box.isConnected && firstQueryDue()) return;   // a late re-render must not rebuild the editor under the learner's thumbs
+  fqDispose();
   h.textContent = '';
   $('#app').classList.remove('firstrun');   // the name and level questions put it back: no navigation until a start is chosen
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
-  if (homeLevelDue()) { renderHomeLevel(wrap); return; }
+  if (homeLevelDue()) { if (firstQueryDue()) renderFirstQuery(wrap); else renderHomeLevel(wrap); return; }
   refreshCards();
   const pending = placementSession();
   if (pending) {

@@ -4,6 +4,7 @@ Screenshots go to /tmp/startpt/."""
 import asyncio, sys, json, pathlib, subprocess, time
 sys.path.insert(0, 'test'); from ac import route; from smoke import FAKE
 from playwright.async_api import async_playwright
+from first_run import past_first_query
 ROOT = pathlib.Path('/home/claude/sqlapp')
 APP = 'http://localhost:8663/index.html'      # the installable app build (no owner profile)
 OWNER = 'http://localhost:8765/index.html'    # the site build (owner's profile)
@@ -63,7 +64,7 @@ async def run_check(pg, plan):
 
 async def begin(b, level, **kw):
     pg, errs, ctx = await newpage(b, js=NAMED, **kw)
-    await pg.wait_for_selector('#homeLevel'); await pg.click('#lv-' + level); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(400)
+    await past_first_query(pg); await pg.click('#lv-' + level); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(400)
     return pg, errs, ctx
 
 async def main():
@@ -96,6 +97,7 @@ async def main():
                     }""")
                     check(visible, f'{target} focused above navigation')
                 await pg.keyboard.press('Enter')
+                await past_first_query(pg)
                 await pg.wait_for_selector('#levelTitle:focus')
                 await pg.click('#lv-' + level)
                 await pg.wait_for_selector('.ckcard')
@@ -117,7 +119,7 @@ async def main():
             for night in (False, True):
                 pg, errs, ctx = await newpage(b, night=night)
                 check(await pg.locator('#levelHi').count() == 1 and await pg.is_visible('#nameAsk'), f'first run ({"night" if night else "day"}): Sky asks the name first')
-                await pg.fill('#nameAsk input', 'Sam'); await pg.press('#nameAsk input', 'Enter'); await pg.wait_for_selector('#homeLevel #levelTitle')
+                await pg.fill('#nameAsk input', 'Sam'); await pg.press('#nameAsk input', 'Enter'); await past_first_query(pg); await pg.wait_for_selector('#homeLevel #levelTitle')
                 check(await txt(pg, '#levelTitle') == 'How familiar are you with SQL?', 'choice screen: title')
                 check(await pg.locator('#homeLevel .hlv').count() == 3 and await pg.is_visible('#choosePath') and await pg.locator('#lvSkip').count() == 0 and not await pg.is_visible('#bnav') and not await pg.is_visible('#dsBtn'), 'choice screen: three big choices, one quiet link, no navigation')
                 texts = [await txt(pg, f'#lv-{v} b') for v in ('new', 'some', 'regular')]
@@ -131,16 +133,17 @@ async def main():
                 await pg.screenshot(path=str(OUT / f'choice_{"night" if night else "day"}_390.png'))
                 check(not errs, f'choice screen: no page errors {errs}')
                 await ctx.close()
-            pg, errs, ctx = await newpage(b, w=360, h=740, js=NAMED); await pg.wait_for_selector('#homeLevel')
+            pg, errs, ctx = await newpage(b, w=360, h=740, js=NAMED); await past_first_query(pg)
             check(await nohscroll(pg), 'choice screen 360: no horizontal scroll'); await ctx.close()
-            pg, errs, ctx = await newpage(b, w=1280, h=800, js=NAMED); await pg.wait_for_selector('#homeLevel')
+            pg, errs, ctx = await newpage(b, w=1280, h=800, js=NAMED); await past_first_query(pg)
             check(await nohscroll(pg), 'choice screen desktop: no horizontal scroll'); await pg.screenshot(path=str(OUT / 'choice_day_1280.png')); await ctx.close()
-            pg, errs, ctx = await newpage(b, js=NAMED, rm=True); await pg.wait_for_selector('#homeLevel')
+            pg, errs, ctx = await newpage(b, js=NAMED, rm=True); await past_first_query(pg)
             check(await pg.is_visible('#lv-new'), 'choice screen: fine with reduced motion'); await ctx.close()
 
             # New and undecided learners both see the introduction and resume their place.
             for choice, level in [('#lv-new', 'new')]:
                 pg, errs, ctx = await newpage(b, js=NAMED)
+                await past_first_query(pg)
                 await pg.click(choice)
                 intro = pg.locator('.data-start[data-scene="why"]')
                 await intro.get_by_role('heading', name='Why learn SQL?', exact=True).wait_for()
@@ -158,6 +161,7 @@ async def main():
 
             pg, errs, ctx = await newpage(b)
             await pg.press('#nameAsk input', 'Enter')
+            await past_first_query(pg)
             await pg.wait_for_selector('#levelTitle')
             await pg.reload()
             await pg.wait_for_selector('#levelTitle')
@@ -271,7 +275,7 @@ async def main():
 
             # ===== 8. phone/desktop/night/reduced motion on a card and the end screen =====
             for w, h, night, rm, tag in [(1280, 800, False, False, 'day_1280'), (390, 844, True, False, 'night_390'), (360, 740, False, True, 'rm_360')]:
-                pg, errs, ctx = await newpage(b, w=w, h=h, night=night, rm=rm, js=NAMED); await pg.click('#lv-some'); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(400)
+                pg, errs, ctx = await newpage(b, w=w, h=h, night=night, rm=rm, js=NAMED); await past_first_query(pg); await pg.click('#lv-some'); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(400)
                 check(await nohscroll(pg), f'card {tag}: no horizontal scroll')
                 await pg.screenshot(path=str(OUT / f'card_{tag}.png'))
                 await answer(pg, True); await run_check(pg, [True, False, False]); await pg.wait_for_selector('#plTitle')

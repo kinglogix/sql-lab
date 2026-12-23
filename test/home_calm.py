@@ -8,6 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 from playwright.async_api import async_playwright
+from first_run import past_first_query
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = Path(os.environ.get('CALM_SHOTS', '/tmp/home_calm'))
@@ -81,7 +82,7 @@ async def main(url):
             hidden = ['#bnav', '#dsBtn', '#topnav', '#notesBtn', '#tablesBtn', '#setBtn']
             check(not any([await seen(pg, s) for s in hidden]) and await seen(pg, '#themeBtn'), f'{size}: name question shows only logo and theme')
             await shot(pg, f'{size}-name')
-            await pg.fill('#welcomeName', 'Sam'); await pg.press('#welcomeName', 'Enter'); await pg.wait_for_selector('#levelTitle')
+            await pg.fill('#welcomeName', 'Sam'); await pg.press('#welcomeName', 'Enter'); await past_first_query(pg); await pg.wait_for_selector('#levelTitle')
             check(not any([await seen(pg, s) for s in hidden]), f'{size}: level question too')
             check(await pg.locator('#homeLevel .hlv').count() == 3 and 'New to SQL, or not sure' in await pg.text_content('#lv-new')
                   and await pg.text_content('#choosePath') == 'Just look around' and not await pg.locator('#lvSkip').count(), f'{size}: three choices and one quiet link')
