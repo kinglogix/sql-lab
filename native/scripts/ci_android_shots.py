@@ -135,6 +135,7 @@ try:
     else:
         log('the keyboard did not open')
     page.js('document.activeElement.blur()')
+    page.send('Emulation.setTouchEmulationEnabled', enabled=False)
     for _ in range(3):
         if not page.js('SQLTheme.isNight()'):
             page.tap('#themeBtn')
@@ -143,8 +144,18 @@ try:
     back()
     check(page.js('location.hash') == '#home' and in_front(), 'back goes to Home')
     shot('android-5-home-night')
+    state = """JSON.stringify({view: location.hash, open: [...document.querySelectorAll('dialog[open], #rail.open, #app.drawer-open, #modal:not([hidden]), #tutor:not([hidden]), #aboutv')].map(e => e.id), snapped: document.body.classList.contains('kbsnap')})"""
+    log('before the last back ' + str(page.js(state)))
     back()
-    check(not in_front(), 'back on Home leaves the app')
+    for _ in range(10):   # a slow emulator can take a while to put the launcher in front
+        if not in_front():
+            break
+        time.sleep(2)
+    gone = not in_front()
+    asked = 'methodName: exitApp' in adb('logcat', '-d')
+    if not gone:
+        log('still in front; page now ' + str(page.js(state)) + f'; exitApp asked: {asked}')
+    check(gone, 'back on Home leaves the app')
     # purge localStorage the way an OS might, keeping Preferences (shared_prefs)
     page.ws.close()
     adb('shell', 'am', 'force-stop', APP)
