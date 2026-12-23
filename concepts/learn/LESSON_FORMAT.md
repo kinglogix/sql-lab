@@ -162,3 +162,5 @@ Pass = the rows answer the question (column names and row order ignored) and eve
 - `columns: true` (stated column order), `names: true` (stated headings).
 - `requires`: only when the point is the method and the result can't show it, and the prompt says so in plain words. `{"uses": "LEFT JOIN"}`, `{"uses": "CTE", "min": 2}`, `{"uses": "OVER"}`, `{"uses": "derived table"}`, `{"fn": "DENSE_RANK"}`, `{"without": "BETWEEN"}`; optional `name` is what the learner reads.
 - Practice questions keep theirs in `concepts/learn/grading.json`.
+
+**Sorting in the check.** `order: true` makes the sort a requirement: use it only where sorting is the skill (plus any `fill`, where the blank may be the sort word). When a prompt merely mentions a sort, a right answer passes with a "finishing touch" note. `order: false` ignores order.

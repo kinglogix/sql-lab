@@ -102,7 +102,7 @@ async def main():
             await ev(pg, "openEx('J3')"); check(await ev(pg, 'curId') == 'J3', 'Foundations question opens')
             await ev(pg, "go('practice')"); await pg.wait_for_timeout(300)
             for _ in range(6):
-                await ev(pg, "document.querySelector('#nextBtn').click()")
+                await ev(pg, "openEx(nextQuestion())")
                 if not await ev(pg, 'UN.canQ(curId)'): check(False, 'Next landed on a locked question'); break
             check(not await sheet_up(pg), 'Next steps over locked questions without a pop-up')
             # Cards stay free

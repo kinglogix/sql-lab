@@ -73,7 +73,7 @@
       },
       {
         "type": "write",
-        "id": "qc-priority",
+        "id": "qc-priority", "order": true,
         "prompt": "The Norway desk has time for two carrier reviews. From `dbo.Orders`, return OrderID and ShipVia for the first two orders shipped to Norway (ShipCountry 'Norway'). Put ShipVia 3 first, ShipVia 2 next and all other values last. Within each priority, put the lowest OrderID first.",
         "solution": [
           "SELECT TOP 2 OrderID,",
@@ -477,7 +477,7 @@
         },
         {
           "type": "write",
-          "id": "f-order",
+          "id": "f-order", "order": true,
           "prompt": "United Package is collecting from the Norway desk first today. Rebuild the pinned-carrier list from See it (OrderID, ShipVia and Freight from `dbo.Orders`; the pinned carrier first, then highest Freight first), this time for orders shipped to Norway (ShipCountry 'Norway'). The change to make: pin ShipVia 2 instead of ShipVia 3, then sort as before.",
           "review": "United Package is collecting from the Norway desk first today. From `dbo.Orders`, for orders shipped to Norway (ShipCountry 'Norway'), return OrderID, ShipVia and Freight. List the orders with ShipVia 2 ahead of all others, then sort by highest Freight first.",
           "solution": [
@@ -504,7 +504,7 @@
         },
         {
           "type": "write",
-          "id": "w-queue",
+          "id": "w-queue", "order": true,
           "example": "For a stock check, bring empty shelves to the front. Product ID settles ties before we take three.\n\n```sql\nSELECT TOP 3 ProductID, UnitsInStock\nFROM dbo.Products\nORDER BY CASE WHEN UnitsInStock = 0\n              THEN 1 ELSE 2 END,\n         ProductID;\n```",
           "prompt": "The Switzerland desk has time to review two orders. From `dbo.Orders`, for orders shipped to Switzerland (ShipCountry 'Switzerland'), return the first two with OrderID and carrier. Use Speedy, United and Federal for ShipVia codes 1, 2 and 3, and Other for any remaining code. Review Speedy orders first, Federal next, then the rest. Within each priority, prefer the lower OrderID.",
           "solution": [

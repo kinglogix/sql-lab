@@ -80,7 +80,7 @@
       },
       {
         "type": "write",
-        "id": "qc-write",
+        "id": "qc-write", "order": true,
         "prompt": "The catalogue team wants to feature its premium items. From `dbo.Products`, show ProductName and UnitPrice for the 2 most expensive products, most expensive first.",
         "solution": [
           "SELECT TOP 2 ProductName,",
@@ -537,7 +537,7 @@
         },
         {
           "type": "write",
-          "id": "f-top",
+          "id": "f-top", "order": true,
           "prompt": "The pricing team wants to review only the dearest items. Rebuild the price list you just sorted (ProductName and UnitPrice from `dbo.Products`, most expensive first), with one change: keep only the first 3 rows.",
           "review": "The pricing team wants to review only the dearest items. From `dbo.Products`, show ProductName and UnitPrice for the 3 most expensive products, most expensive first.",
           "solution": [
@@ -562,7 +562,7 @@
         },
         {
           "type": "write",
-          "id": "w-hired",
+          "id": "w-hired", "order": true,
           "prompt": "HR is planning check-ins with the newest staff. From `dbo.Employees`, show LastName and HireDate for the 3 employees hired most recently, newest first.",
           "solution": [
             "SELECT TOP 3 LastName,",

@@ -420,7 +420,7 @@
         },
         {
           "type": "write",
-          "id": "w-countries",
+          "id": "w-countries", "order": true,
           "prompt": "Marketing is deciding which countries the newsletter should cover. From `dbo.Customers`, list each Country that customers live in, once, with the column named CustomerCountry, sorted A to Z.",
           "names": true,
           "solution": [

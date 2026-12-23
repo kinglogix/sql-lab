@@ -58,13 +58,14 @@ def check_case(browser, url, eid, wrong, valid):
                          'fail', 'tried', 'another set of orders'))
         attempts.append((valid.replace('> 100', '> 100.20'), 'fail', 'tried', 'another set of orders'))
     if eid == 'CO4.2':
-        attempts.append((valid.replace('ORDER BY CustomerID;', '/* ORDER BY CustomerID */'),
-                         'fail', 'tried', 'sorted by CustomerID'))
         attempts.append((valid.replace('OrderDate DESC, OrderID', 'OrderDate DESC'),
                          'fail', 'tried', 'lower ID'))
         attempts.append((valid.replace('CustomerID, OrderID', 'OrderID, CustomerID', 1),
                          'pass', 'done', 'Correct'))
     attempts.append((valid, 'pass', 'done', 'Correct'))
+    if eid == 'CO4.2':   # the sort is not what this question teaches: right, with a note
+        attempts.append((valid.replace('ORDER BY CustomerID;', '/* ORDER BY CustomerID */'),
+                         'pass', 'done', 'sorted by CustomerID'))
     for index, (sql, verdict, credit, message) in enumerate(attempts):
         editor.evaluate('(e, sql) => e.CodeMirror.setValue(sql)', sql)
         page.locator('#checkBtn').click()
