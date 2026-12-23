@@ -953,7 +953,7 @@ main.wu .pager{visibility:hidden}
 .dsbtn .dsn{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .dsbtn{min-width:0;flex:0 1 auto} .brandrow .brand{flex:none}
 @media (max-width:340px){ .dsbtn .dsn{display:none} .runset .btn{min-width:0;flex:1 1 auto;padding-left:10px;padding-right:10px} }
-@media (max-width:380px){ .dsbtn{font-size:15px;max-width:34vw} header{gap:4px} .seg .tab{padding-left:9px;padding-right:9px;font-size:14px} .seg{max-width:100%} }
+@media (max-width:380px){ .dsbtn{font-size:15px;max-width:34vw} header{gap:4px} .seg .tab{padding-left:6px;padding-right:6px;font-size:13.5px;white-space:nowrap} .seg{gap:0} #solTab .lock{margin-left:3px} .seg{max-width:100%} }
 .dsbtn svg{flex:none;opacity:.8}
 .dsbtn.single{cursor:default;pointer-events:none;background:none;border-color:transparent} .dsbtn.single svg{display:none} .dsbtn.single .dsn{padding-right:4px} .dsbtn.single .wico{display:none}
 /* worlds: the header chip, the switcher, the first-run cards and the Settings rows share one small hand-drawn icon */
@@ -2565,7 +2565,8 @@ function idleNames(ed){
   const vs = virtualSources(text); const lead = /,$/.test(prev) ? ' ' : '';
   const tables = () => TABLES().map(t => ({text: lead + qn(t), k: 'table'})).concat(vs.filter(v => !v.isAlias).map(v => ({text: lead + v.name, k: 'CTE'})));
   let list;
-  if (/\b(FROM|JOIN)\s+$/i.test(before)) list = tables();
+  // Lessons write dbo.Suppliers, and dbo. is fiddly to type on a phone: it leads the row where a table name goes, then the tables follow it.
+  if (/\b(FROM|JOIN)\s+$/i.test(before)) list = [{text: 'dbo.', k: 'schema'}].concat(tables());
   else {
     const local = (queryBlocks(text, ci)[0] !== undefined) ? blockSources(queryBlocks(text, ci)[0], vs) : [];
     if (!local.length) list = tables();

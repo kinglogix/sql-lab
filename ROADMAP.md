@@ -68,3 +68,5 @@ it. Tests: test/start_point.py. Waiting on: Kennis to review screenshots (/tmp/s
 - 2026-12-23: **Errors in plain words** (reported by Kennis: "no tables specified"). `plainProblem` in site/engine.js names the first thing wrong and where; raw database wording never reaches a learner. Also refused now, as SQL Server does: `OR 'USA'` without a column, JOIN without ON, `==`, an unnamed inner query in FROM, ranking without ORDER BY. INSERT/UPDATE/DELETE/DROP no longer run (they changed the shared practice data). Curly quotes and long dashes from phone keyboards work. Tests: test/plain_errors.js (9,000+ broken queries).
 
 - 2026-12-23: **Solutions match the question** (reported by Kennis, FQ1.1). 27 Northwind solutions no longer sort unless the question asks or TOP needs it. Guard in test/grading_alternatives.js.
+
+- 2026-12-23: **`dbo.` leads the suggestions after FROM / JOIN** (Kennis's idea), then the tables follow; padlock on the Solution tab fits narrow phones. iPhone build passes on CI (simulator). Test: test/dbo_chip.py.
