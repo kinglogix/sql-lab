@@ -2270,7 +2270,7 @@ function groupSettings(sh){
     ['grpSeasons', 'Seasons & special days', [seasons], () => { const s = q('#ssnMode'), n = seasonSettings().specialDays.length; return (s ? s.options[s.selectedIndex].text : 'Auto') + (n ? ` · ${plural(n, 'special day')}` : ''); }],
     ['grpEditor', 'Editor', [q('#setEditor')], () => 'Suggestions: ' + pressed('#setEditor [aria-label=Suggestions]', 'Names only')],
     ['grpSounds', 'Sounds', [q('#setSounds')], () => on('#setSoundsOn') ? 'On' : 'Off'],
-    ['grpProgress', 'Your progress', [tryIt, q('#setBackup'), q('#setDanger')], () => { const n = Object.values(progress).filter(v => v === 'done').length; return `${n} ${n === 1 ? 'query' : 'queries'} solved · backup and reset`; }]
+    ['grpProgress', 'Your progress', [tryIt, q('#setBackup'), q('#setDanger')], () => `${Object.values(progress).filter(v => v === 'done').length} solved`]
   ];
   const lines = [];
   for (const [id, title, parts, now] of groups) {
@@ -3347,7 +3347,13 @@ document.addEventListener('visibilitychange', () => skyFly.forEach(a => document
 function skyBubble(text){
   const b = $('#skybubble'), s = skyS.inst; if (!b || !s || !skyTalk() || !skyActive() || (roam.out && roam.where === 'practice')) return;
   clearTimeout(skyS.bubT); b.classList.remove('on', 'l', 'r'); b.textContent = text; b.style.maxWidth = '';
-  const [z0, gw] = skyS.zone || [0, skyS.gw], x = s.x, half = 52 * skyS.k + 4, cap = 190; // stays inside her walk zone: never over a button or the chalkboard
+  const [z0, gw] = skyS.zone || [0, skyS.gw], half = 52 * skyS.k + 4, cap = 190; // stays inside her walk zone: never over a button or the chalkboard
+  // it never covers her: she holds still while it shows, and on a narrow ledge steps to the nearer end to make room beside her
+  if (skyS.mode === 'wander') skyPause(4200);
+  let x = s.x;
+  const room = () => Math.max(gw - (x + half) - 6, x - half - 6 - z0);
+  if (room() < 100) { s.stopWander(); s.setX(x - z0 < gw - x ? z0 : gw); x = s.x; s.setState('idle'); }
+  if (room() < 100) return;
   const availR = gw - (x + half) - 6, availL = x - half - 6 - z0; const right = availR >= Math.min(cap, 140) || availR >= availL;
   const w = Math.max(100, Math.min(cap, right ? availR : availL)); b.style.maxWidth = w + 'px';
   const bw = Math.min(b.offsetWidth, w);
@@ -3706,7 +3712,7 @@ function roamWire(){
   setInterval(roamTick, 4000);
   roamSync();
 }
-window.__sqlLabSky = { get zone(){ return skyS.zone; }, get attendX(){ return skyS.attendX; }, get spots(){ return skyS.spots; }, get practice(){ return skyS.inst; }, get home(){ return skyS.home; }, get mode(){ return skyS.mode; },
+window.__sqlLabSky = { say: t => skyBubble(t), get zone(){ return skyS.zone; }, get attendX(){ return skyS.attendX; }, get spots(){ return skyS.spots; }, get practice(){ return skyS.inst; }, get home(){ return skyS.home; }, get mode(){ return skyS.mode; },
   setIdleMs(ms){ skyS.idleMs = ms; skyIdleArm(); }, sync: () => skySync(),
   // test-only hooks for roaming: start a trip to a named perch now, speed everything up, inspect where she is
   roamNow: name => roamGo(name),

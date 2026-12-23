@@ -177,6 +177,18 @@ async def main(url):
         await pg.reload(); await pg.wait_for_selector('#learnv .reader[data-step]'); await pg.wait_for_timeout(700)
         check(await pg.get_attribute('#learnv .reader', 'data-step') == 'remember' and await pg.locator('#ldone').count() == 1, f"reload after finishing: still at the end ({await pg.get_attribute('#learnv .reader', 'data-step')})")
         await pg.context.close()
+        # at 360 the speech bubble sits beside Sky, never over her
+        pg = await open_(b, url, '360', MID, 'practice'); await pg.wait_for_selector('#roomStrip .sky', state='attached'); await pg.wait_for_timeout(800)
+        for frac in (0, .5, 1):
+            await pg.evaluate("f => { const h = window.__sqlLabSky, s = h.practice; s.stopWander(); s.setState('idle'); s.setX(h.zone[0] + f * (h.zone[1] - h.zone[0])); }", frac)
+            await pg.evaluate("window.__sqlLabSky.say('From memory, too!')"); await pg.wait_for_timeout(500)
+            r = await pg.evaluate("""(() => { const b = document.querySelector('#skybubble'), a = b.getBoundingClientRect(), c = document.querySelector('#roomStrip .sky .sky-c').getBoundingClientRect();
+                return {shown: b.classList.contains('on'), over: Math.min(a.right, c.right) - Math.max(a.left, c.left)}; })()""")
+            check(r['shown'] and r['over'] <= 4, f'360: speech bubble beside Sky, not over her (start {frac}: {r})')
+        await pg.click('#setBtn'); await pg.wait_for_selector('.setgrp')
+        t = await pg.eval_on_selector('.setgrp:last-of-type summary small, #grpProgress summary small', "e => [e.textContent, e.scrollWidth <= e.clientWidth + 1]")
+        check(t[0].endswith(' solved') and '·' not in t[0] and t[1], f'360: progress summary is short and whole ({t})')
+        await pg.context.close()
         # Sky sits up by day and curls up at night: in both she stays clear of the "Chapter done" title
         for size in ('360', '412', '1366'):
             for theme in ('day', 'night'):
