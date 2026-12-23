@@ -350,6 +350,13 @@ async def chapter(page, device, url):
     await screenshot(page, device, '06-build-the-answer')
     await action(scene, 'continue').click()
 
+    done = page.locator('.data-start[data-scene="done"]')
+    await expect(done.get_by_role('heading', name='Chapter done', exact=True)).to_be_visible()
+    await expect(done).to_contain_text('You can now find one record')
+    await expect(done.locator('button')).to_have_count(1)
+    await screenshot(page, device, '06-done')
+    await done.get_by_role('button', name='Start Lesson 1', exact=True).click()
+
     await expect(page).to_have_url(re.compile(r'#learn-fq-01-what-is-a-table$'))
     query = page.locator('#learnv .lex').first
     await expect(query).to_be_visible()

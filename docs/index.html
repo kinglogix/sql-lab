@@ -2077,6 +2077,11 @@ pre.scaffold.reflow{line-height:1.6!important}
 .data-start legend{font-weight:600}
 .data-top,.data-choices{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .data-start > .data-choices{margin-block-start:16px}
+.data-dots{margin:6px 0 2px}
+.data-start:is([data-scene=why],[data-scene=northwind],[data-scene=done]) .data-actions .btn.primary,.data-start .data-actions .btn.primary:only-child{flex:1 1 100%;width:100%;min-height:50px;font-size:17px}
+.data-start:is([data-scene=why],[data-scene=northwind]) .data-actions .btn.ghost{order:2;flex:1 1 100%}
+.data-start[data-scene=done]{text-align:center}
+.data-start .data-done{margin:8px auto;max-width:34ch}
 .data-top{justify-content:space-between}
 .data-top .kick{margin:0}
 .data-path{display:inline-flex;align-items:center;padding:0 8px;color:var(--fg)}
@@ -11252,7 +11257,7 @@ function dataStartLink(primary = false){
   const state = dataChapterState();
   const label = state.done ? 'Revisit the opening chapter' : store.get('dataChapter', null) || state.step ? 'Continue the opening chapter' : 'Start the opening chapter';
   return el('button',{class:'btn' + (primary ? ' primary' : ''),type:'button',text:label,onclick:()=>{
-    if (state.done) store.set('dataChapter', {...state,step:0,intro:'why'});
+    if (state.done) store.set('dataChapter', {...state,step:0,intro:'why',wrap:false});
     openDataStart();
   }});
 }
@@ -11278,10 +11283,12 @@ function renderDataStart(){
   const title = el('h1',{id:'data-chapter-title',tabindex:'-1'});
   const content = el('div',{});
   const status = el('p',{class:'data-feedback',role:'status','aria-atomic':'true'});
-  const actions = el('div',{class:'data-choices'});
+  const actions = el('div',{class:'data-choices data-actions'});
+  const path = el('a',{href:'#path',class:'data-path',text:'Path'});
+  const dots = el('div',{class:'hsegs data-dots','aria-hidden':'true'},...DATA_TITLES.map(() => el('i')));
   const body = el('section',{class:'hcard data-start','aria-labelledby':'data-chapter-title'},
-    el('div',{class:'data-top'},kicker,el('a',{href:'#path',class:'data-path',text:'Path'})),
-    title,content,status,actions);
+    el('div',{class:'data-top'},kicker,path),
+    dots,title,content,status,actions);
 
   const save = () => store.set('dataChapter',state);
   const choices = (...items) => el('div',{class:'data-choices'},...items);
@@ -11309,11 +11316,9 @@ function renderDataStart(){
     return {
       ready:true, message:'',
       content:why ? [
-        el('p',{text:(name ? name + ', imagine' : 'Imagine') + ' you’re waiting for a package. You open your order history and see this.'}),
+        el('p',{text:(name ? name + ', imagine' : 'Imagine') + ' you’re waiting for a package. Your order history shows this.'}),
         el('article',{class:'data-receipt'},el('h2',{text:'Your delivery'}),el('p',{text:'Carrier · Speedy Express'})),
-        el('p',{text:'How did the app know who was bringing it? Someone recorded the carrier when the order shipped. Facts we save like this are called data.'}),
-        el('p',{text:'A database keeps that data organized. The app can ask it a question, called a query. SQL is a language for writing those questions.'}),
-        el('p',{text:'We’ll follow one order into a table, see how tables connect, then use SQL to get a list of carriers and their phone numbers.'})
+        el('p',{text:'How did the app know the carrier? Someone saved it when the order shipped. That’s data. SQL is how you ask for it.'})
       ] : [
         el('p',{text:'Northwind is a fictional food supplier. It sells to shops and restaurants and hires shipping companies, called carriers, to deliver orders.'}),
         el('p',{text:'You’re helping at the order desk. Each time someone fills in an order form, Northwind saves a record. Here’s one confirmation.'}),
@@ -11327,7 +11332,7 @@ function renderDataStart(){
   function call(){
     const find = state.find;
     return {
-      ready:find === 'order',
+      ready:find === 'order', need:'Pick a way to find the order to continue.',
       message:find === 'company' ? 'Speedy Express carried both orders. The company name gives us two matches. Try the order number.' :
         find === 'order' ? 'The order number finds one confirmation. A fact becomes data when we record it for later use. These records came from the order-entry system. A form, file, or another system could also supply data.' : '',
       content:[
@@ -11343,7 +11348,7 @@ function renderDataStart(){
     const list = samples.slice(0,count);
     const selected = list.find(row=>row[0] === state.receipt);
     return {
-      ready:count === 2,
+      ready:count === 2, need:'Add both orders to continue.',
       message:count === 2 ? 'Both orders are in the table. Read down Order date. July 5 comes before July 8, so order 10249 came first.' :
         count ? 'The first order fills one row. Add order 10251 to see the dates line up in one column.' : '',
       content:[
@@ -11461,7 +11466,7 @@ function renderDataStart(){
 
   function chooseSource(){
     return {
-      ready:state.source === 'Shippers' && state.row === 'company',
+      ready:state.source === 'Shippers' && state.row === 'company', need:'Choose what one line is, and its source table, to continue.',
       message:state.source === 'Shippers' && state.row !== 'company' ? 'Shippers lists each carrier once. Choose what each line should represent above the table.' :
         state.source === 'Orders' ? 'One row here means one delivery. Carrier ID 1 appears twice.' :
         state.source === 'Shippers' ? 'One row here means one carrier. The company name and phone are recorded together.' :
@@ -11482,7 +11487,7 @@ function renderDataStart(){
     const labels = ['Carrier ID','Company name','Phone'];
     const columns = [1,2].filter(i=>i === 1 ? state.company : state.phone);
     return {
-      ready:columns.length === 2 && state.fresh === true,
+      ready:columns.length === 2 && state.fresh === true, need:'Pick both columns to continue.',
       message:columns.length === 1 ? 'Select ' + (state.company ? 'Phone' : 'Company name') + ' too, so each contact has a name and number.' :
         !columns.length ? '' : state.fresh ? 'Run the same request on Monday to read the latest data. In Lesson 1, you’ll run this request in SQL.' :
         'Your list is ready. Choose “Run the same request again” to see how to keep it up to date.',
@@ -11501,7 +11506,24 @@ function renderDataStart(){
     };
   }
 
+  // A short, calm close before Lesson 1: what you can do now, Sky, one button.
+  function drawDone(newScene){
+    body.dataset.scene = 'done';
+    kicker.textContent = 'Opening chapter · Done';
+    path.hidden = true; dots.hidden = true;
+    title.textContent = 'Chapter done';
+    const spot = el('div',{class:'spot'});
+    content.replaceChildren(el('div',{class:'hfsky','aria-hidden':'true'},spot),
+      el('p',{class:'data-done',text:'You can now find one record, follow an ID to another table, and pick the columns you need.'}));
+    status.textContent = '';
+    actions.replaceChildren(button('lesson','Start Lesson 1',()=>learnGo('learn-' + DATA_LESSON + '-from-data'),{class:'btn primary'}));
+    homeSkyFirst(spot);
+    if (newScene) { host.scrollTop = 0; title.focus({preventScroll:true}); }
+  }
+
   function draw(newScene, action, index){
+    if (state.wrap && state.done) { drawDone(newScene); return; }
+    path.hidden = false; dots.hidden = false;
     const intro = state.intro;
     const why = intro === 'why';
     const scene = intro ? introduction() : [call,makeRecord,changedNumber,followId,chooseSource,buildAnswer][state.step]();
@@ -11513,8 +11535,9 @@ function renderDataStart(){
       }
       if (state.step < 5) { move(state.step + 1); return; }
       state.done = true;
+      state.wrap = true;
       save();
-      learnGo('learn-' + DATA_LESSON + '-from-data');
+      draw(true);
     },{class:'btn primary',disabled:!scene.ready});
     body.dataset.scene = intro || state.step + 1;
     kicker.textContent = 'Opening chapter · ' + (intro ? 'Introduction' : 'Activity ' + (state.step + 1) + ' of 6');
@@ -11524,7 +11547,8 @@ function renderDataStart(){
       if (!state.step) state.intro = intro ? 'why' : 'northwind';
       move(Math.max(0,state.step - 1));
     },{class:'btn ghost'}),scene.waitForMatch ? null : next].filter(Boolean));
-    status.textContent = scene.message;
+    status.textContent = scene.message || (!scene.ready && !scene.next && !scene.waitForMatch ? scene.need || '' : '');
+    [...dots.children].forEach((d, i) => { d.className = intro ? '' : i < state.step ? 'd' : i === state.step ? 'c' : ''; });
     if (newScene) {
       host.scrollTop = 0;
       title.focus({preventScroll:true});
