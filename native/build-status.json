@@ -1,13 +1,13 @@
 {
-  "run": "51430348261",
-  "commit": "c90b3855887d0114d8fb782cbbe63933e41d9c52",
+  "run": "51433455384",
+  "commit": "d084838989bd49b5b00c73b2462db02d4a368d98",
   "android": {
-    "result": "failure",
+    "result": "success",
     "steps": {
       "web": "success",
       "build": "success",
       "lint": "failure",
-      "emulator": "failure"
+      "emulator": "success"
     },
     "versions": {
       "node": "v24.24.0",
@@ -15,8 +15,8 @@
       "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
     },
     "sizes": {
-      "apk_bytes": 6691301,
-      "aab_bytes": 5831453
+      "apk_bytes": 6691341,
+      "aab_bytes": 5831508
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -59,9 +59,7 @@
       "Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.",
       ""
     ],
-    "app_log": [
-      "12-23 20:32:04.902   519  2031 W ActivityTaskManager: Force removing ActivityRecord{38c0398 u0 com.skysstudy.sqllab/.MainActivity t8 f}}: app died, no saved state"
-    ],
+    "app_log": [],
     "checks": [
       "webview Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36",
       "ok   the first screen appears",
@@ -84,8 +82,7 @@
       "ok   back goes to Home",
       "screenshot android-5-home-night",
       "before the last back {\"view\":\"#home\",\"open\":[],\"snapped\":false}",
-      "still in front; page now {\"view\":\"#cards-placement\",\"open\":[],\"snapped\":false}; exitApp asked: False",
-      "FAIL back on Home leaves the app",
+      "ok   back on Home leaves the app",
       "ok   progress restored after deleting localStorage",
       "screenshot android-6-after-storage-purge",
       "warm-up: {\"day\":\"2026-12-25\",\"done\":false}",
@@ -97,27 +94,7 @@
       "pending reminders: [{\"id\":1,\"at\":\"Fri Dec 25 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 6093",
-      "FAIL back on Home leaves the app"
-    ],
-    "errors": [
-      "FAIL back on Home leaves the app",
-      "FAIL back on Home leaves the app",
-      "still in front; page now {\"view\":\"#cards-placement\",\"open\":[],\"snapped\":false}; exitApp asked: False",
-      "FAIL back on Home leaves the app",
-      "ok   progress restored after deleting localStorage",
-      "screenshot android-6-after-storage-purge",
-      "warm-up: {\"day\":\"2026-12-25\",\"done\":false}",
-      "tapped #setBtn",
-      "tapped #grpRemind summary",
-      "tapped #setRemind",
-      "ok   the reminder switches on",
-      "screenshot android-7-reminder-setting",
-      "pending reminders: [{\"id\":1,\"at\":\"Fri Dec 25 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
-      "ok   exactly one reminder is waiting",
-      "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 6093",
-      "FAIL back on Home leaves the app"
+      "app process at the end: 5114"
     ]
   },
   "ios": {
