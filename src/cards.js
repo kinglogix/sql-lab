@@ -284,7 +284,7 @@ function ckEnd(){
   const d = f.desk || {};
   if (d.prompt) {
     const has = d.exerciseId && exById(d.exerciseId);
-    const go1 = has ? async () => { if (!(await ensureNorthwind())) return; LRN.ctx = null; openEx(d.exerciseId); go('practice'); } : () => learnGo('learn-' + t.lessonMeta[0].id);
+    const go1 = has ? async () => { if (!(await ensureNorthwind())) return; LRN.ctx = null; if (openEx(d.exerciseId) !== false) go('practice'); } : () => learnGo('learn-' + t.lessonMeta[0].id);
     boxes.append(el('section',{class:'ckbox desk','aria-label':'Saved for your desk'}, el('span',{class:'cklabel sk',text:'Saved for your desk'}), el('p',{class:'ckdesk',text:d.prompt}),
       el('div',{class:'ckdeskrow'}, el('button',{class:'btn',type:'button',id:'cardsDesk',text: has ? 'Open the question' : 'Open lesson 1',onclick:go1}), el('span',{class:'cknote',text:"Open it when you're at a keyboard."}))));
   }

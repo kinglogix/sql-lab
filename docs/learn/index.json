@@ -987,11 +987,13 @@
   "sections": [
    {
     "id": "foundations",
-    "title": "Foundations"
+    "title": "Foundations",
+    "done": "You can now pull rows from several tables, filter them and total them up."
    },
    {
     "id": "intermediate",
-    "title": "Intermediate"
+    "title": "Intermediate",
+    "done": "You can now build an answer in steps, and rank or total rows without losing them."
    },
    {
     "id": "advanced",
