@@ -668,7 +668,7 @@ pre.scaffold.reflow{line-height:1.6!important}
 .data-start:is([data-scene=why],[data-scene=northwind]) .data-actions .btn.ghost{order:2;flex:1 1 100%}
 .data-start[data-scene=done]{text-align:center}
 .data-start .data-done{margin:8px auto;max-width:34ch}
-.data-start .hfsky{height:88px}
+.data-start .hfsky{height:128px}
 .data-top{justify-content:space-between}
 .data-top .kick{margin:0}
 .data-path{display:inline-flex;align-items:center;padding:0 8px;color:var(--fg)}

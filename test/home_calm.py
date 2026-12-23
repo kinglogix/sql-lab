@@ -103,6 +103,16 @@ async def main(url):
             await pg.click('[data-chapter-action=lesson]'); await pg.wait_for_selector('#learnv .lex')
             check('fq-01' in await pg.evaluate('location.hash'), f'{size}: goes to Lesson 1')
             check(not pg.errs, f'{size}: chapter without errors {pg.errs}'); await pg.context.close()
+        # Sky sits up by day and curls up at night: in both she stays clear of the "Chapter done" title
+        for size in ('360', '412', '1366'):
+            for theme in ('day', 'night'):
+                pg = await open_(b, url, size, dict(LEARNER, dataChapter={'intro': None, 'step': 5, 'done': True, 'wrap': True}), 'before-first-query', theme)
+                await pg.wait_for_selector('.data-start[data-scene=done] .sky .sky-c'); await pg.wait_for_timeout(600)
+                gap, pose = await pg.evaluate("""(() => { const sky = document.querySelector('.data-start .sky'), art = [...sky.querySelectorAll('svg')].filter(e => e.getClientRects().length);
+                    const title = [...document.querySelectorAll('.data-start h1, .data-start h2')].find(e => e.getClientRects().length);
+                    return [art.length && title ? Math.min(...art.map(e => e.getBoundingClientRect().top)) - title.getBoundingClientRect().bottom : null, sky.dataset.pose]; })()""")
+                check(gap is not None and gap >= 0 and pose == ('curl' if theme == 'night' else 'sit'), f'{size} {theme}: Sky ({pose}) clear of the Chapter done title ({gap}px)')
+                await pg.context.close()
         # 3. Home
         for size in ('360', '412', '1366'):
             for name, state, title in [('home-new', LEARNER, 'Opening chapter'), ('home-mid', MID, 'Lesson 1:')]:
