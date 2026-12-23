@@ -676,15 +676,20 @@ function lfootBtns(){
   else if (c.step === 'practice') { const pc = practiceCount(c.lid);
     next = pc.n >= pc.req ? {label:'Next: Remember →', fn:() => nextStep()} : {label: pc.n ? 'Continue practice →' : 'Start practice →', fn:() => startPractice()}; }
   else { const r = lrec(c.lid);
-    next = stepDone(r.steps.remember) ? (x.i < x.n - 1 ? {label:`Start lesson ${x.i + 2} →`, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i + 1].id)} : {label:'Back to the Path →', fn:() => go('path')}) : {label:'Finish lesson ✓', fn:() => finishLesson()}; }
+    next = stepDone(r.steps.remember) ? (x.i < x.n - 1 ? {label:`Start lesson ${x.i + 2} →`, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i + 1].id)} : {label:'Back to the Path →', fn:() => go('path')}) : memoryAnswered(c, r) ? {label:'Finish lesson ✓', fn:() => finishLesson()} : {label:'Skip for now', quiet:true, fn:() => finishLesson()}; }
   return {prev, next, hint};
+}
+/* Remember: until the question from memory has had a go, moving on is offered quietly ("Skip for now"), not as the big button. */
+function memoryAnswered(c, r){
+  const q = (c.les.steps.find(s => s.kind === 'remember') || {blocks:[]}).blocks.filter(b => b.type === 'predict' || b.type === 'fill');
+  return !q.length || q.some(b => r.tries[b.id]);
 }
 function renderFoot(){
   const c = LRN.cur; if (!c) return; const f = $('#lfoot'), m = $('#mnext'); if (!f) return;
   const {prev, next, hint, skip} = lfootBtns(); f.textContent = ''; m.textContent = '';
-  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, skip ? el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
+  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, skip ? el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}) : null, el('button',{class:'btn primary' + (next.quiet ? ' soft' : ''),id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
   if (skip) m.append(el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}));
-  m.append(el('button',{class:'btn primary',text:next.label,onclick:next.fn}));
+  m.append(el('button',{class:'btn primary' + (next.quiet ? ' soft quiet' : ''),text:next.label,onclick:next.fn}));
   lfootH(); requestAnimationFrame(() => { lfootH(); mnextSoft(); });
 }
 /* Phone See it: the sticky Next stays quiet (outlined) until the step has been scrolled to its end, so it doesn't compete with the examples' Run buttons. */
@@ -692,7 +697,7 @@ function mnextSoft(){
   const L = $('#learnv'), b = $('#mnext .btn'); if (!L || !b) return; const c = LRN.cur;
   if (!L._soft) { L._soft = true; L.addEventListener('scroll', () => mnextSoft(), {passive:true}); }
   const soft = !!(c && c.mode === 'steps' && c.step === 'see' && phone() && L.scrollTop + L.clientHeight < L.scrollHeight - 40);
-  b.classList.toggle('soft', soft);
+  b.classList.toggle('soft', soft || b.classList.contains('quiet'));
 }
 function tryTasks(les = LRN.cur.les){ const s = les.steps.find(x => x.kind === 'try'); return s ? s.blocks.filter(b => ['predict','fill','write'].includes(b.type)) : []; }
 function tryTaskIndex(les, resume){ return Math.max(0, tryTasks(les).findIndex(b => b.id === resume?.blockId)); }
@@ -806,7 +811,7 @@ function renderStep(R){
     const rc = st.blocks.find(b => b.type === 'recap'); const r = lrec(lid);
     const card = stepCard('Remember' + mins, 'Keep it', 'One question from memory, then the key points. Items from this lesson come back in your warm-ups so they stick.'); R.append(card);
     for (const b of st.blocks.filter(b => b.type === 'predict' || b.type === 'fill')) {
-      const T = renderTask(b, {help:{key:lid + ':' + b.id, lid, title:les.title}, onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); }});
+      const T = renderTask(b, {help:{key:lid + ':' + b.id, lid, title:les.title}, onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); renderFoot(); }});
       const chk = el('button',{class:'btn',text:'Check',onclick:() => { const v = T.check(); if (v != null) chk.hidden = true; }});
       const prevT = r.tries[b.id];
       card.append(el('div',{class:'rtask'}, T.el, prevT ? el('p',{class:'rprev',text: prevT.first ? 'You answered this from memory: right first time. Check again any time.' : 'You tried this one already. Have another go if you like.'}) : null, el('div',{class:'qactions'}, chk)));

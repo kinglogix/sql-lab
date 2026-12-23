@@ -158,6 +158,19 @@ async def main(url):
             await pg.locator('.hworld').nth(1).click(); await pg.wait_for_selector('#app.v-practice'); await pg.wait_for_timeout(800)
             check(set(await pg.evaluate(ON)) == {'Practice'} and await pg.evaluate('location.hash') == '#practice', f'{size}: choosing a world lands on Practice')
             await pg.context.close()
+        # Remember: skipping is quiet until the question from memory has had a go
+        AT = {'fq-01-what-is-a-table': {'steps': {k: 'done' for k in ('understand', 'see', 'try')}, 'tries': {}, 'at': 'remember'}}
+        for size, bar in (('412', '#mnext'), ('1366', '#lfoot')):
+            pg = await open_(b, url, size, dict(MID, learn=AT), 'learn-fq-01-what-is-a-table')
+            btn = pg.locator(bar + ' .btn.primary'); await btn.wait_for(); await pg.wait_for_timeout(500)
+            check(await btn.text_content() == 'Skip for now' and 'soft' in await btn.get_attribute('class'), f'{size}: before answering, a quiet "Skip for now"')
+            await shot(pg, f'{size}-remember-unanswered')
+            await pg.locator('#learnv .rtask').get_by_text('Nothing. The query only shows you the rows.').click()
+            chk = pg.locator('#learnv .rtask .qactions .btn')
+            if await chk.is_visible(): await chk.click()
+            await pg.wait_for_timeout(600)
+            check('Finish lesson' in await btn.text_content() and 'soft' not in await btn.get_attribute('class'), f'{size}: after answering, the primary Finish lesson')
+            await pg.context.close()
         # Sky sits up by day and curls up at night: in both she stays clear of the "Chapter done" title
         for size in ('360', '412', '1366'):
             for theme in ('day', 'night'):

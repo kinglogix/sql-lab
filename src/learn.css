@@ -479,7 +479,7 @@ pre.scaffold.reflow{line-height:1.6!important}
   .reader .task.t-predict pre.lsql,#lwu .task.t-predict pre.lsql{white-space:pre-wrap;overflow-wrap:anywhere}
   /* Keep space between runnable examples and the Next action when bringing an example into view. */
   .reader[data-step=see] .lex{scroll-margin-bottom:12px}
-  :root .mnext .btn.primary.soft{background:var(--card);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--sky) 55%,var(--line));box-shadow:none;font-weight:500}
+  :root .mnext .btn.primary.soft,:root .lfoot .btn.primary.soft{background:var(--card);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--sky) 55%,var(--line));box-shadow:none;font-weight:500}
   /* H: tap heights */
   .stepper li.c>button{min-height:40px;box-sizing:border-box;justify-content:center}
   .nsaved .lnk{display:inline-flex;align-items:center;min-height:40px;padding:0 4px}
