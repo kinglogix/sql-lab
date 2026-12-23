@@ -1,13 +1,13 @@
 {
-  "run": "51278607034",
-  "commit": "732473a9d766825b8d0eeaa725e382bf032afaaa",
+  "run": "51281583322",
+  "commit": "12776965deb4134e10fa42fc5083bc2d4bf00576",
   "android": {
-    "result": "success",
+    "result": "failure",
     "steps": {
       "web": "success",
       "build": "success",
       "lint": "failure",
-      "emulator": "success"
+      "emulator": "failure"
     },
     "versions": {
       "node": "v24.24.0",
@@ -16,7 +16,7 @@
     },
     "sizes": {
       "apk_bytes": 6614895,
-      "aab_bytes": 5761743
+      "aab_bytes": 5761742
     },
     "lint": [
       "/home/runner/work/sql-lab/sql-lab/native/android/gradle/wrapper/gradle-wrapper.properties:3: Warning: A newer version of Gradle than 9.8.2 is available: 9.9.4 [AndroidGradlePluginVersion]",
@@ -31,9 +31,7 @@
       "0 errors, 9 warnings"
     ],
     "app_log": [
-      "12-23 07:47:53.393  2323  2323 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#33233338) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-23 07:47:53.393  2323  2323 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-23 07:47:53.393  2323  2323 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)"
+      "12-23 08:06:08.812   518  2397 W ActivityTaskManager: Force removing ActivityRecord{39b767b u0 com.skysstudy.sqllab/.MainActivity t8 f}}: app died, no saved state"
     ],
     "checks": [
       "webview Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36",
@@ -45,60 +43,44 @@
       "tapped #lv-regular",
       "screenshot android-2-after-welcome",
       "ok   Practice opens",
-      "before keyboard {\"inner\": 842, \"visual\": 842, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": null, \"view\": \"#practice\"}",
+      "before keyboard {\"inner\": 842, \"visual\": 842, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": null, \"view\": \"#practice\", \"coarsePointer\": false, \"touchPoints\": 5}",
+      "emulator reports a mouse pointer: asked for touch, coarse now True",
       "tapped .CodeMirror-code",
-      "keyboard open {\"inner\": 530, \"visual\": 530, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": null, \"view\": \"#practice\"}",
+      "keyboard open {\"inner\": 530, \"visual\": 530, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": true, \"keyBarBottom\": 530, \"view\": \"#practice\", \"coarsePointer\": true, \"touchPoints\": 5}",
       "screenshot android-3-keyboard",
+      "ok   the SQL key bar is above the keyboard",
       "ok   back with the keyboard up only closes it",
       "tapped #themeBtn",
       "screenshot android-4-practice-night",
       "ok   back goes to Home",
       "screenshot android-5-home-night",
-      "ok   back on Home leaves the app",
+      "FAIL back on Home leaves the app",
       "ok   progress restored after deleting localStorage",
-      "screenshot android-6-after-storage-purge"
+      "screenshot android-6-after-storage-purge",
+      "FAIL back on Home leaves the app"
+    ],
+    "errors": [
+      "FAIL back on Home leaves the app",
+      "FAIL back on Home leaves the app",
+      "before keyboard {\"inner\": 842, \"visual\": 842, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": null, \"view\": \"#practice\", \"coarsePointer\": false, \"touchPoints\": 5}",
+      "emulator reports a mouse pointer: asked for touch, coarse now True",
+      "tapped .CodeMirror-code",
+      "keyboard open {\"inner\": 530, \"visual\": 530, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": true, \"keyBarBottom\": 530, \"view\": \"#practice\", \"coarsePointer\": true, \"touchPoints\": 5}",
+      "screenshot android-3-keyboard",
+      "ok   the SQL key bar is above the keyboard",
+      "ok   back with the keyboard up only closes it",
+      "tapped #themeBtn",
+      "screenshot android-4-practice-night",
+      "ok   back goes to Home",
+      "screenshot android-5-home-night",
+      "FAIL back on Home leaves the app",
+      "ok   progress restored after deleting localStorage",
+      "screenshot android-6-after-storage-purge",
+      "FAIL back on Home leaves the app"
     ]
   },
   "ios": {
-    "result": "failure",
-    "steps": {
-      "web": "success",
-      "build": "success",
-      "emulator": "failure"
-    },
-    "versions": {
-      "node": "v24.24.0",
-      "capacitor": "9.2.1",
-      "xcode": "Xcode 27.1"
-    },
-    "sizes": {
-      "simulator_app_bytes": 10294417
-    },
-    "app_log": [],
-    "checks": [],
-    "errors": [
-      "RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Capacitor_Capacitor.bundle (in target 'Capacitor_Capacitor' from project 'Capacitor')",
-      "    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Capacitor_Capacitor.bundle",
-      "RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/App.app (in target 'App' from project 'App')",
-      "    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/App.app",
-      "Traceback (most recent call last):",
-      "subprocess.CalledProcessError: Command '['xcrun', 'simctl', 'io', '76F23A9A-4125-41F1-BB30-303F85A79E46', 'screenshot', '/Users/runner/work/sql-lab/sql-lab/ci-out/shots/ios-1-first-screen.png']' returned non-zero exit status 22.",
-      "simctl bootstatus 76F23A9A-4125-41F1-BB30-303F85A79E46 -b",
-      "simctl install 76F23A9A-4125-41F1-BB30-303F85A79E46 /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/App.app",
-      "simctl launch 76F23A9A-4125-41F1-BB30-303F85A79E46 com.skysstudy.sqllab",
-      "simctl io 76F23A9A-4125-41F1-BB30-303F85A79E46 screenshot /Users/runner/work/sql-lab/sql-lab/ci-out/shots/ios-1-first-screen.png",
-      "Traceback (most recent call last):",
-      "  File \"/Users/runner/work/sql-lab/sql-lab/native/scripts/ci_ios_shots.py\", line 31, in <module>",
-      "    shot('ios-1-first-screen')",
-      "  File \"/Users/runner/work/sql-lab/sql-lab/native/scripts/ci_ios_shots.py\", line 25, in shot",
-      "    sim('io', udid, 'screenshot', str(path))",
-      "  File \"/Users/runner/work/sql-lab/sql-lab/native/scripts/ci_ios_shots.py\", line 13, in sim",
-      "    return subprocess.run(['xcrun', 'simctl', *args], capture_output=True, text=True, check=check, timeout=600).stdout",
-      "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
-      "  File \"/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py\", line 571, in run",
-      "    raise CalledProcessError(retcode, process.args,",
-      "subprocess.CalledProcessError: Command '['xcrun', 'simctl', 'io', '76F23A9A-4125-41F1-BB30-303F85A79E46', 'screenshot', '/Users/runner/work/sql-lab/sql-lab/ci-out/shots/ios-1-first-screen.png']' returned non-zero exit status 22."
-    ]
+    "result": "no report"
   },
   "screenshots": [
     "android-1-first-screen.png",
