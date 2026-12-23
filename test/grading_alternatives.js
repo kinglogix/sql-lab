@@ -167,6 +167,13 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
     if (!c.pass) fail(id, 'order enforced on a row pick:', c.why);
   }
 
+  // ---- a practice solution never sorts unless the question asks (or TOP needs it): a learner who peeks would feel misled
+  for (const t of all.filter(t => !t.lesson && !t.id.startsWith('report:'))) {
+    checks++; let d = 0, order = false, top = false;
+    for (const w of t.ref.replace(/'[^']*'|\[[^\]]*\]/g, '').match(/[()]|\w+/g)) { if (w === '(') d++; else if (w === ')') d--; else if (!d) { if (/^ORDER$/i.test(w)) order = true; if (/^(TOP|OFFSET)$/i.test(w)) top = true; } }
+    if (order && !top && !E.asksOrder(t.prompt)) fail(t.id, 'solution sorts but the question never asks', t.prompt);
+  }
+
   // ---- errors come with a next step
   const tip = (sql, message) => {
     checks++; let why = '';
