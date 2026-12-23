@@ -448,7 +448,7 @@ function renderTask(b, opts={}){
       const vals = {}; for (const [k, inp] of Object.entries(inputs)) { if (!inp.value.trim()) { fb.className = 'fb show info'; fb.textContent = 'Fill in every blank, then check.'; lreveal(fb); inp.focus(); return null; } vals[k] = inp.value; }
       const sql = sc.replace(/\[\[(\w+)\]\]/g, (_, k) => vals[k]); const r = runOn(sql); const x = solRes();
       let ok = false, why = '', specific = false;
-      if (r.error) { const tip = lessonTip(r.error, sql); specific = !!tip; why = 'The query stopped with an error: ' + esc(r.error) + tip; }
+      if (r.error) { const tip = lessonTip(r.error, sql); specific = true; why = 'The query stopped with an error: ' + esc(r.error) + tip; }
       else { const c = gradeTask(b, r, x, sql); ok = c.pass; const comma = c.pass || c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = c.pass ? '' : esc(c.why) + comma; }
       if (reflow) Object.values(inputs).forEach(i => i.dispatchEvent(new Event('input')));
       // Keep a first-time learner's correction beside the blank, above any query output.
@@ -496,7 +496,7 @@ function renderTask(b, opts={}){
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }
       if (opts.onSubmit) opts.onSubmit(sql);
       const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '', touch = '', specific = false;
-      if (r.error) { const tip = lessonTip(r.error, sql); specific = !!tip; why = 'Error: ' + esc(r.error) + tip; }
+      if (r.error) { const tip = lessonTip(r.error, sql); specific = true; why = 'Error: ' + esc(r.error) + tip; }
       else { const c = gradeTask(b, r, x, sql); ok = c.pass; touch = c.touch || ''; if (!ok) { const comma = c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = esc(c.why) + comma; } }
       if (!r.error) out.append(resultBox(r, {max:20}));
       if (!ok && T.n >= 1) fb.dataset.sol = '1';
