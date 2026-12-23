@@ -316,6 +316,7 @@
       }
       if (c === '"') { let j = i + 1; while (j < n) { if (s[j] === '"') { if (s[j + 1] === '"') { j += 2; continue; } break; } j++; } out.push({ k: 'dq', v: s.slice(i, Math.min(j + 1, n)) }); i = j + 1; continue; }
       if (c === '[') { let j = i + 1; while (j < n) { if (s[j] === ']') { if (s[j + 1] === ']') { j += 2; continue; } break; } j++; } out.push({ k: 'br', v: s.slice(i, Math.min(j + 1, n)) }); i = j + 1; continue; }
+      if (c === '$' && /[\d.]/.test(s[i + 1] || '')) { i++; continue; }   // $10 is the number 10
       if (/\d/.test(c) || (c === '.' && /\d/.test(s[i + 1] || '') && !(lastSig() && (lastSig().k === 'w' || lastSig().k === 'br' || lastSig().k === 'dq' || lastSig().v === ')')))) {
         const m = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?/.exec(s.slice(i)); out.push({ k: 'num', v: m[0] }); i += m[0].length; continue;
       }
@@ -1198,10 +1199,239 @@
   const cleanName = c => /__[A-Z]|typeof\(|LENGTH\(RTRIM\(|^SUBSTR\(|IFNULL\(|COALESCE\(__|^\(CASE WHEN/.test(c) ? '(No column name)' : c;
   const cleanColumns = cols => cols.map(cleanName);
 
+  // ---------------------------------------------------------------- plain words for a query that can't run
+  // plainProblem names the first thing wrong with how the query is put together, in words a beginner knows. It points at the
+  // spot; it never writes the answer. ran: false = the database refused the query (raw is what it said). ran: null = asked
+  // before running, so only things SQL Server always refuses may be named (SQLite would quietly return wrong rows).
+  const CLAUSE = { FROM: 1, WHERE: 2, GROUP: 3, HAVING: 4, ORDER: 5 };
+  const SAY = { FROM: 'FROM', WHERE: 'WHERE', GROUP: 'GROUP BY', HAVING: 'HAVING', ORDER: 'ORDER BY', JOIN: 'JOIN', ON: 'ON', SELECT: 'SELECT' };
+  const NEED_CALL = { COUNT: 'COUNT needs brackets after it, such as COUNT(*).', SUM: 0, AVG: 0, MIN: 0, MAX: 0, YEAR: 0, MONTH: 0, DAY: 0, LEN: 0, UPPER: 0, LOWER: 0, ROUND: 0,
+    ROW_NUMBER: 'ROW_NUMBER needs empty brackets: ROW_NUMBER() OVER ( … ).', RANK: 'RANK needs empty brackets: RANK() OVER ( … ).', DENSE_RANK: 'DENSE_RANK needs empty brackets: DENSE_RANK() OVER ( … ).' };
+  const OTHER_NAME = { AVERAGE: 'AVG', MEAN: 'AVG', TOTAL: 'SUM', ADD: 'SUM', LENGTH: 'LEN', SUBSTR: 'SUBSTRING', CEIL: 'CEILING', IFNULL: 'ISNULL', NVL: 'ISNULL', NOW: 'GETDATE', MAXIMUM: 'MAX', MINIMUM: 'MIN', UCASE: 'UPPER', LCASE: 'LOWER', TRUNC: 'ROUND', STRFTIME: 'FORMAT or DATEPART' };
+  const USAGE = { DATEDIFF: 'DATEDIFF takes three things in order: the unit, the start, then the end, such as DATEDIFF(day, start, end).', DATEADD: 'DATEADD takes three things in order: the unit, how many, then the date, such as DATEADD(day, 7, date).',
+    DATEPART: 'DATEPART takes two things: the part, then the date, such as DATEPART(month, date).', ISNULL: 'ISNULL takes two things: what to check, then what to show when it is missing.', ROUND: 'ROUND takes two things: the number, then how many decimals to keep.',
+    LEFT: 'LEFT takes two things: the text, then how many characters.', RIGHT: 'RIGHT takes two things: the text, then how many characters.', COALESCE: 'COALESCE needs at least two things to choose between.' };
+  const ONE_ARG = new Set(['SUM', 'AVG', 'MIN', 'MAX']), RANKERS = new Set(['ROW_NUMBER', 'RANK', 'DENSE_RANK', 'NTILE', 'LAG', 'LEAD']);
+  const COMPARE = new Set(['=', '<>', '!=', '<', '>', '<=', '>=']);
+  const TYPO = ['SELECT', 'FROM', 'WHERE', 'GROUP', 'ORDER', 'HAVING', 'JOIN', 'DISTINCT', 'BETWEEN', 'LIKE', 'DESC'];
+
+  function plainProblem(sql, meta, raw, before) {
+    const all = tokenize(String(sql)).filter(t => t.k !== 'ws' && t.k !== 'cm');
+    while (all.length && all[all.length - 1].v === ';') all.pop();
+    if (!all.length) return '';
+    const T = sigTokens(sql), n = T.length, U = i => (T[i] ? T[i].u : ''), D = i => (T[i] ? T[i].d : -1);
+    const tables = [...(meta ? meta.tables.keys() : [])], isTable = i => !!T[i] && (T[i].k === 'w' || T[i].k === 'br') && tables.includes(idName(T[i]).toLowerCase()) && !(U(i + 1) === '.' || (T[i + 1] && T[i + 1].v === '.'));
+    const isCol = i => !!T[i] && (T[i].k === 'w' || T[i].k === 'br') && !!meta && meta.cols.has(idName(T[i]).toLowerCase());
+    const v = i => (T[i] ? T[i].v : ''), name = i => !!T[i] && (T[i].k === 'br' || T[i].k === 'dq' || (T[i].k === 'w' && !KW.has(T[i].u)));
+    const value = i => !!T[i] && (T[i].k === 'str' || T[i].k === 'num' || name(i));
+    const clauseAt = i => !!CLAUSE[U(i)] && !(U(i) === 'ORDER' && inside[i]) && !(U(i) === 'GROUP' && inside[i]);
+    // ORDER BY and PARTITION BY inside OVER ( ) or WITHIN GROUP ( ) are not clauses of the query.
+    const inside = T.map(() => false);
+    for (let i = 0; i < n; i++) if ((U(i) === 'OVER' || U(i) === 'GROUP') && v(i + 1) === '(') { const d = D(i + 1); for (let j = i + 2; j < n && !(v(j) === ')' && D(j) === d); j++) inside[j] = true; if (U(i) === 'GROUP') inside[i] = true; }
+    const ends = i => i >= n || v(i) === ')' || clauseAt(i) || /^(UNION|EXCEPT|INTERSECT)$/.test(U(i));
+
+    if (!before) {
+      const open = all.find(t => t.k === 'str' && (t.v.length < 2 || !t.v.endsWith("'")));
+      if (open) return "A single quote is opened but never closed. Text needs one on each side, like 'this'.";
+      const semi = all.findIndex(t => t.v === ';');
+      if (semi >= 0 && !/^(SELECT|WITH)$/i.test(all[semi + 1].v)) return 'A semicolon ends the query, but there is more after it. Is it meant to be a comma?';
+      let depth = 0; for (const t of all) { if (t.v === '(') depth++; if (t.v === ')' && --depth < 0) return 'There is a closing bracket ) without an opening one before it.'; }
+      const first = U(0);
+      for (const t of tables) if (t.includes(' ') && has(T, t.toUpperCase().split(' '))) { const i = T.findIndex((x, k) => t.toUpperCase().split(' ').every((w, j) => U(k + j) === w)), full = T.slice(i, i + t.split(' ').length).map(x => x.v).join(' '); return `${full} has a space in its name, so it needs square brackets: [${full}].`; }
+      // A misspelt SQL word, only where a name would not make sense.
+      const near = /near "([^"]+)"/.exec(raw), at = near ? T.findIndex(t => t.v === near[1]) : -1;
+      for (const i of [0, at, at - 1]) {
+        const w = U(i); if (!w || i < 0 || KW.has(w) || T[i].k !== 'w' || isTable(i) || isCol(i) || w.length < 3 || /^(ORDER|GROUP)BY$/.test(w)) continue;
+        const like = TYPO.find(k => distance(w, k) <= (w.length > 4 ? 2 : 1) && Math.abs(w.length - k.length) < 3); if (like && (i !== 0 || like === 'SELECT')) return `Is ${v(i)} meant to be ${like}?`;
+      }
+      if (!T.some(t => t.u === 'FROM')) { const i = T.findIndex((t, k) => k && t.k === 'w' && !KW.has(t.u) && !isTable(k) && !isCol(k) && t.u.length > 2 && t.u.length < 6 && v(k - 1) !== '.' && distance(t.u, 'FROM') <= 1); if (i > 0) return `Is ${v(i)} meant to be FROM?`; }
+      if (first !== 'SELECT' && first !== 'WITH' && v(0) !== '(') {
+        if (CLAUSE[first] || first === 'JOIN') return `A query starts with SELECT and what to show. ${SAY[first]} comes after that.`;
+        return 'A query starts with SELECT, then what to show, then FROM and a table name.';
+      }
+      if (first === 'WITH') { if (U(1) === 'AS') return 'A CTE needs a name between WITH and AS.'; for (let i = 1; i < n - 2; i++) if (D(i) === 0 && U(i) === 'AS' && v(i + 1) === '(' && !/^(SELECT|WITH)$/.test(U(i + 2)) && v(i + 2) !== '(' && !T.slice(0, i).some(t => t.u === 'SELECT' && t.d === 0)) return 'The brackets after AS need a whole query inside, starting with SELECT.'; }
+      if (depth > 0) return 'A bracket ( is opened but never closed. Each one needs a matching ).';
+    }
+
+    // Each SELECT on its own: the words at its own bracket depth, up to where it ends.
+    for (let s = 0; s < n; s++) {
+      if (U(s) !== 'SELECT') continue;
+      const d = D(s); let e = s + 1; while (e < n && D(e) >= d && !(D(e) === d && /^(UNION|EXCEPT|INTERSECT)$/.test(U(e))) && !(v(e) === ')' && D(e) < d) && !(D(e) === d && U(e) === 'SELECT')) e++;
+      const own = []; for (let i = s; i < e; i++) if (D(i) === d && !inside[i]) own.push(i);
+      const find = w => own.find(i => U(i) === w), from = find('FROM');
+      if (!before) {
+        if (U(e) === 'SELECT' && D(e) === d) {
+          if (e === s + 1) return 'SELECT is there twice in a row.';
+          const p = v(e - 1); if (COMPARE.has(p) || U(e - 1) === 'IN') return 'A query inside another query needs brackets around it: ( SELECT … ).';
+          return U(0) === 'WITH' ? 'The query inside a CTE needs brackets: WITH name AS ( SELECT … ), then the main SELECT.' : 'There are two queries here. Run one at a time, or put a semicolon between them.';
+        }
+        if (s && COMPARE.has(v(s - 1))) return 'A query inside another query needs brackets around it: ( SELECT … ).';
+        if (U(0) === 'WITH' && s && v(s - 1) === ',') return 'There is a comma right before SELECT. After the last CTE, go straight to the main query.';
+        if (U(0) === 'WITH' && s && U(s - 1) === 'AS') return 'The query inside a CTE needs brackets: WITH name AS ( SELECT … ), then the main SELECT.';
+        if (U(0) === 'WITH' && s === 3 && v(2) === '(') return 'After the name of a CTE, write AS and then the query in brackets.';
+      }
+      // what to show
+      let i = s + 1; if (/^(DISTINCT|ALL)$/.test(U(i))) i++;
+      if (U(i) === 'TOP') {
+        if (T[i + 1] && T[i + 1].k !== 'num' && v(i + 1) !== '(' && T[i + 1].k !== 'op') return 'TOP needs a number after it, such as TOP 5.';
+        if (T[i + 1] && T[i + 1].k === 'num') { if (v(i + 2) === ',') return `No comma is needed after TOP ${v(i + 1)}. The columns come straight after the number.`; i += 2; }
+      }
+      if (!before) {
+        const listEnd = own.find(k => k > s && clauseAt(k)) ?? e;
+        if (v(i) === ',') return 'There is an extra comma right after SELECT.';
+        if (i >= listEnd) return listEnd < n && U(listEnd) === 'FROM' ? 'SELECT needs something to show before FROM: column names, or * for every column.' : 'SELECT needs what to show, then FROM and a table name.';
+        for (const k of own) {
+          if (k > i && k < listEnd && U(k) === 'TOP' && T[k + 1]?.k === 'num') return 'TOP goes straight after SELECT, before the columns.';
+          if (k > i && k < listEnd && U(k) === 'DISTINCT') return 'DISTINCT goes straight after SELECT, before the columns.';
+          if (k < listEnd && U(k) === 'AND' && !own.some(x => x < listEnd && COMPARE.has(v(x))) && !own.some(x => x < listEnd && U(x) === 'BETWEEN')) return 'Between column names, use a comma instead of AND.';
+          if (k >= i && k < listEnd && v(k) === '*' && v(k + 1) === '*') return 'One * is enough. It already means every column.';
+          if (k < listEnd && U(k) === 'AS' && (k === s + 1 || v(k - 1) === ',')) return 'AS goes after the column it renames. There is nothing before this one.';
+          if (k < listEnd && U(k) === 'AS' && (ends(k + 1) || v(k + 1) === ',')) return 'AS needs a new name after it.';
+          if (k < listEnd && U(k) === 'AS' && name(k + 1) && name(k + 2)) return `A name with a space needs square brackets: [${v(k + 1)} ${v(k + 2)}].`;
+        }
+        if (/row value/i.test(raw) && v(i) === '(') return 'The list of columns after SELECT does not go in brackets.';
+        const limit = own.find(k => k > listEnd && U(k) === 'TOP'); if (limit && T[limit + 1]?.k === 'num') return 'TOP goes straight after SELECT, before the columns.';
+        for (const k of own) if (k > s && v(k) === ',' && (ends(k + 1) || v(k + 1) === ',')) return v(k + 1) === ',' ? 'There are two commas in a row.' : k + 1 >= n ? 'The query ends with a comma. Remove it, or add what comes next.' : `There is an extra comma before ${SAY[U(k + 1)] || v(k + 1)}.`;
+        for (const k of own) if (/^(ORDERBY|GROUPBY)$/.test(U(k))) return `${U(k).slice(0, 5)} BY is two words.`;
+        for (const k of own) if (U(k) === 'SORT' && U(k + 1) === 'BY') return 'In SQL, sorting is written ORDER BY.';
+        // no FROM, or FROM in the wrong place
+        const shown = own.filter(k => k > s && k < listEnd);
+        if (from === undefined && (/no tables|no such column|syntax|incomplete/i.test(raw))) {
+          const wh = find('WHERE'), t = wh !== undefined && (isTable(wh + 1) || (U(wh + 1) === 'DBO' && isTable(wh + 3)));
+          if (t) return 'WHERE is for choosing rows. The table name goes after FROM.';
+          if (own.some(k => U(k) === 'JOIN')) return 'This query has no FROM. Name the first table with FROM, then JOIN the second one to it.';
+          const tb = shown.find(k => isTable(k) || (U(k) === 'DBO' && isTable(k + 2)));
+          if (tb !== undefined) return 'The table name needs FROM in front of it.';
+          if (listEnd < e) return `This query has no FROM, so it doesn't know which table to read. FROM and the table name go before ${SAY[U(listEnd)]}.`;
+          return "This query has no FROM yet, so it doesn't know which table to read.";
+        }
+      }
+      if (before && from === undefined) { const tb = own.find(k => k > s && U(k) === 'DBO' && v(k + 1) === '.' && isTable(k + 2)); if (tb !== undefined && v(tb - 1) !== '.' && find('WHERE') === undefined) return 'The table name needs FROM in front of it.'; }
+      // clauses, in the order SQL needs them
+      const seq = own.filter(k => clauseAt(k));
+      for (let q = 1; q < seq.length; q++) {
+        const a = U(seq[q - 1]), b = U(seq[q]);
+        if (a === b) return seq[q] === seq[q - 1] + 1 ? `${SAY[a]} is there twice in a row.` : a === 'WHERE' ? 'There are two WHEREs. Join the conditions with AND or OR under one WHERE.' : `${SAY[a]} is there twice. A query has only one.`;
+        if (CLAUSE[a] > CLAUSE[b]) return a === 'GROUP' && b === 'WHERE' && T.slice(seq[q]).some(t => /^(COUNT|SUM|AVG|MIN|MAX)$/.test(t.u)) ? 'WHERE goes before GROUP BY. To filter on a count or a total, use HAVING after GROUP BY.' : `${SAY[b]} goes before ${SAY[a]}. The order is SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY.`;
+      }
+      const wh = find('WHERE'), jn = own.find(k => U(k) === 'JOIN' && wh !== undefined && k > wh);
+      if (jn !== undefined) return 'JOIN goes before WHERE, right after the first table.';
+      const joins = own.filter(k => U(k) === 'JOIN' && U(k - 1) !== 'CROSS'), ons = own.filter(k => U(k) === 'ON');
+      for (const k of own) {
+        const w = U(k), next = v(k + 1);
+        if ((w === 'ORDER' || w === 'GROUP') && !inside[k] && U(k + 1) !== 'BY') return `${w} needs BY after it: ${w} BY, then the column.`;
+        const after = w === 'ORDER' || w === 'GROUP' ? k + 2 : k + 1;
+        if (!before && COMPARE.has(v(k)) && (ends(k + 1) || /^(AND|OR|THEN|ELSE|END)$/.test(U(k + 1)))) return `${v(k)} needs something after it to compare with.`;
+        if (!before && w === 'BY' && !/^(ORDER|GROUP|PARTITION)$/.test(U(k - 1))) return 'BY needs ORDER or GROUP in front of it.';
+        if (!before && w === 'AS' && KW.has(U(k + 1))) return 'AS needs a new name after it.';
+        if (!before && ends(after)) {
+          const clash = U(after) === w && clauseAt(after); if (clash) return `${SAY[w]} is there twice in a row.`;
+          if (w === 'FROM' || w === 'JOIN') return `${w} needs a table name after it.`;
+          if (w === 'WHERE' || w === 'HAVING' || w === 'ON') return `${w} needs a condition after it, such as a column compared with a value.`;
+          if (w === 'ORDER' || w === 'GROUP') return `${SAY[w]} needs a column after it.`;
+          if (w === 'AND' || w === 'OR' || w === 'NOT') return `${w} needs a condition after it.`;
+          if (w === 'LIKE') return 'LIKE needs a pattern in single quotes after it.';
+          if (w === 'IN') return 'IN needs a list in brackets after it.';
+          if (w === 'BETWEEN') return 'BETWEEN needs two values with AND between them.';
+        }
+        if (!before && w === 'JOIN' && U(k + 1) === 'ON') return 'JOIN needs a table name before ON.';
+        if (!before && w === 'FROM' && next === '.') return 'Write dbo before the dot, or leave out both.';
+        if (!before && w === 'FROM' && U(k + 1) === 'DBO' && next && v(k + 2) !== '.') return 'dbo and the table name are joined by a dot, with no space or comma.';
+        if (!before && w === 'FROM' && U(k + 1) === 'DBO' && ends(k + 3)) return 'dbo. needs a table name right after the dot.';
+        if (COMPARE.has(v(k)) && v(k + 1) === '=' && v(k) === '=') return 'Use a single = to compare in SQL.';
+        if (!before && v(k) === '=' && (next === '>' || next === '<')) return `Write the = second: ${next}=.`;
+        if (!before && COMPARE.has(v(k)) && (/^(WHERE|AND|OR|ON|HAVING|NOT)$/.test(U(k - 1)))) return `${U(k - 1)} needs a full condition. Name the column before the ${v(k)}, even if you named it earlier.`;
+        if (w === 'IS' && U(k + 1) !== 'NULL' && !(U(k + 1) === 'NOT' && U(k + 2) === 'NULL')) return 'IS only works with NULL and NOT NULL. To compare with a value, use =.';
+        if (!before && w === 'NOT' && U(k + 1) === 'NULL' && U(k - 1) !== 'IS') return 'Put the column first, then IS NOT NULL.';
+        if (w === 'IN' && next && next !== '(' && T[k + 1]) return 'IN needs brackets around its list, even for one value.';
+        if (!before && w === 'LIKE' && T[k + 1].k !== 'str' && next !== '(' && !name(k + 1)) return 'LIKE needs its pattern in single quotes.';
+        if (!before && w === 'LIKE' && name(k + 1) && next && (v(k + 2) === '%' || v(k + 2) === '_')) return 'LIKE needs its pattern in single quotes, with the % inside them.';
+        if (!before && w === 'BETWEEN' && !own.some(x => x > k && x < k + 12 && U(x) === 'AND')) return 'BETWEEN needs the word AND between its two values.';
+      }
+      if (!before) {
+        // conditions
+        const zone = own.filter(k => (wh !== undefined && k > wh && !own.some(x => x > wh && x < k && clauseAt(x))));
+        for (const k of zone) {
+          if (v(k) === ',') return 'In WHERE, join conditions with AND or OR instead of a comma.';
+          if (name(k) && T[k + 1] && (T[k + 1].k === 'str' || T[k + 1].k === 'num') && D(k + 1) === d) return `Something is missing between ${v(k)} and ${v(k + 1)}, such as =, > or LIKE.`;
+        }
+        const next = from === undefined ? undefined : own.find(k => k > from && (clauseAt(k) || U(k) === 'ON'));
+        if (from !== undefined && own.some(k => k > from && k < (next ?? e) && COMPARE.has(v(k))) ) return joins.length ? 'JOIN needs ON before the condition that matches the two tables.' : 'A condition needs WHERE in front of it.';
+        if (from !== undefined && own.some(k => k > from && k < (next ?? e) && U(k) === 'AND')) return 'To read from two tables, JOIN them. AND is for conditions.';
+        const ob = find('ORDER');
+        if (ob !== undefined) for (const k of own) if (k > ob + 1) {
+          if (/^(ASC|DESC)$/.test(U(k)) && (v(k - 1) === ',' || U(k - 1) === 'BY')) return `${U(k)} goes straight after the column it sorts, with no comma.`;
+          if (name(k) && name(k + 1) && D(k + 1) === d) return `After a column, ORDER BY takes only ASC or DESC. ${v(k + 1)} isn't one of them.`;
+        }
+      }
+      if (joins.length > ons.length && !own.some(k => U(k) === 'APPLY')) return 'JOIN needs ON after the table name, to say which columns match.';
+      // what SQL Server refuses and SQLite lets through
+      if (wh !== undefined || find('HAVING') !== undefined || ons.length) for (const k of own) {
+        const w = U(k); if (!/^(WHERE|HAVING|ON|AND|OR)$/.test(w)) continue;
+        if (w === 'AND') { let b = false; for (const x of own) if (x < k) { if (U(x) === 'BETWEEN') b = true; else if (U(x) === 'AND') b = false; } if (b) continue; }
+        if (own.some(x => U(x) === 'CASE' && x < k && !own.some(y => y > x && y < k && U(y) === 'END'))) continue;
+        let j = k + 1; while (U(j) === 'NOT') j++;
+        if (name(j) && v(j + 1) === '.' && name(j + 2)) j += 2;
+        const stop = j + 1; if (!value(j) || !(ends(stop) || /^(AND|OR|JOIN|INNER|LEFT|RIGHT|FULL|CROSS)$/.test(U(stop)))) continue;
+        if (T[j].k !== 'str' && T[j].k !== 'num' && isTable(j) && w === 'WHERE') return 'WHERE is for choosing rows, so it needs a condition. Table names go after FROM.';
+        if (w === 'ON') return 'ON needs a comparison: a column from one table = the matching column from the other.';
+        return w === 'AND' || w === 'OR' ? `${w} ${v(j)} isn't a full condition. Name the column again, or use IN ( … ) for a list of values.` : `${w} needs a comparison, such as ${name(j) ? v(j) : 'a column'} = a value.`;
+      }
+      if (from !== undefined && v(from + 1) === '(' && /^(SELECT|WITH)$/.test(U(from + 2))) { let c = from + 2; while (c < n && !(v(c) === ')' && D(c) === d)) c++; if (c < n && (ends(c + 1) || /^(JOIN|INNER|LEFT|RIGHT|FULL|CROSS|ON)$/.test(U(c + 1)) || v(c + 1) === ',')) return 'The query inside FROM needs a name. Add a short one after its closing bracket.'; }
+    }
+
+    // functions, windows and CASE, anywhere
+    for (let i = 0; i < n; i++) {
+      const w = U(i), call = v(i + 1) === '(';
+      if (RANKERS.has(w) && call) { let c = i + 1; while (c < n && !(v(c) === ')' && D(c) === D(i))) c++;
+        if (U(c + 1) !== 'OVER' && c < n) { if (!before) return `${w} needs OVER ( … ) after it, to say how the rows are ordered.`; }
+        else if (v(c + 2) === '(') { let o = c + 3, sorted = false; while (o < n && !(v(o) === ')' && D(o) === D(i))) { if (U(o) === 'ORDER') sorted = true; o++; } if (!sorted && o < n) return `${w} needs ORDER BY inside OVER ( … ), so it knows which row comes first.`; } }
+      if (w === 'COUNT' && call && v(i + 2) === ')') return 'COUNT needs something inside its brackets: * for rows, or a column.';
+      if (USAGE[w] && call) { let c = i + 2, commas = 0; while (c < n && !(v(c) === ')' && D(c) === D(i))) { if (v(c) === ',' && D(c) === D(i) + 1) commas++; c++; } if (c < n && commas < (/^DATE(DIFF|ADD)$/.test(w) ? 2 : 1)) return USAGE[w]; }
+      if (before) continue;
+      if (ONE_ARG.has(w) && call && v(i + 2) === '*') return `${w} needs a column inside its brackets. Only COUNT can use *.`;
+      if (w === 'PARTITION' && U(i - 2) !== 'OVER') return 'PARTITION BY goes inside OVER ( … ).';
+      if (w === 'OVER' && !call) return 'OVER needs brackets after it: OVER ( … ).';
+      if (w === 'OVER' && call && name(i + 2)) return 'Inside OVER ( … ), start with PARTITION BY or ORDER BY.';
+      if (w in NEED_CALL && !call && !isCol(i) && v(i - 1) !== '.' && U(i - 1) !== 'AS' && !(v(i - 1) === '(' && /^DATE/.test(U(i - 2))) && /no such column|syntax|incomplete/i.test(raw)) return NEED_CALL[w] || `${w} needs brackets after it, with a column inside.`;
+      if (w === 'CASE') { let c = i + 1; while (c < n && !(U(c) === 'END' && D(c) === D(i)) && D(c) >= D(i)) c++; if (U(c) !== 'END') return 'CASE needs END to finish it.'; }
+      if (w === 'CASE' && U(i + 1) !== 'WHEN') { let c = i + 1; while (c < n && U(c) !== 'WHEN' && U(c) !== 'THEN') c++; if (U(c) === 'THEN') return 'Inside CASE, each condition starts with WHEN.'; }
+      if (w === 'WHEN') { let c = i + 1; while (c < n && !/^(THEN|WHEN|ELSE|END)$/.test(U(c))) c++; if (U(c) !== 'THEN') return 'Each WHEN needs THEN after its condition.'; }
+      if (/^(THEN|ELSE)$/.test(w) && name(i + 1) && !isCol(i + 1) && v(i + 2) !== '(' && v(i + 2) !== '.' && /no such column/i.test(raw)) return `If ${v(i + 1)} is a piece of text, put single quotes around it: '${v(i + 1)}'.`;
+    }
+    if (before) return '';
+    if (U(0) === 'WITH' && !T.some(t => t.u === 'SELECT' && t.d === 0)) return 'The CTE is ready, but nothing uses it yet. Write the main SELECT after it.';
+    if (/aggregate/i.test(raw)) { const q = T.findIndex((t, i) => t.u === 'SELECT' && t.d > 0 && T[i - 1] && T[i - 1].v === '('); if (q > 0) { let c = q; while (c < n && D(c) >= D(q)) { if (U(c) === 'FROM') break; c++; } if (U(c) !== 'FROM') return 'The inner query needs its own FROM.'; } }
+    if (/misuse of aggregate/i.test(raw)) return 'COUNT, SUM, AVG, MIN and MAX can\'t go in WHERE, because WHERE looks at one row at a time. To filter groups, use HAVING. To compare each row with an overall figure, work it out in an inner query.';
+    if (/misuse of window function/i.test(raw)) return 'A window function (OVER) can\'t go in WHERE. Work it out in an inner query or a CTE, then filter on its column.';
+    let x = /no such function: (\w+)/i.exec(raw) || /wrong number of arguments to function (\w+)/i.exec(raw);
+    if (x) { const f = x[1].toUpperCase(); return OTHER_NAME[f] ? `SQL Server doesn't have ${f}. Use ${OTHER_NAME[f]}.` : USAGE[f] || (/wrong number/i.test(raw) ? `${f} has too many or too few things inside its brackets.` : `There is no function called ${f}. Check its spelling.`); }
+    x = /no such table: ([^\n]+)/i.exec(raw); if (x) return `There is no table called ${x[1].trim().split('.').pop()}.`;
+    x = /no such column: ([^\n]+)/i.exec(raw); if (x && /double quotes|alias/i.test(raw)) return ''; if (x) return `There is no column called ${x[1].trim()} in this query.`;
+    if (/ambiguous column name: (\S+)/i.test(raw)) return `${/name: (\S+)/i.exec(raw)[1]} is in more than one of these tables, so the query can't tell which one you mean.`;
+    if (/incomplete input/i.test(raw)) return 'The query stops before it is finished. Look at the last line: what is still missing?';
+    x = /near "([^"]*)": syntax error/i.exec(raw);
+    if (x && T.some(t => t.v === x[1])) return `The query makes sense up to "${x[1]}", then SQL gets lost. Look just before it for a missing comma, word, bracket or quote.`;
+    if (/syntax error|unrecognized token/i.test(raw)) return 'Something in the query is out of place. Check the commas, brackets and quotes one line at a time.';
+    return '';
+  }
+  // Phone keyboards swap in curly quotes and long dashes; SQL needs the plain ones.
+  const plainMarks = s => String(s).replace(/[\u2018\u2019\u201B\u2032]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2014/g, '--').replace(/[\u2013\u2212]/g, '-').replace(/\u00A0/g, ' ');
+
   // Run one query; returns {columns, rows, notes} for the last statement that returns rows.
   function run(db, input, opts) {
-    const { sql, notes } = translate(input, Object.assign({ db }, opts));
-    const res = db.exec(sql);
+    input = plainMarks(input);
+    const meta = METAS.get(db) || LAST_META, plain = (opts && opts.unchecked) ? () => '' : plainProblem;
+    // The practice tables are shared by every question, so nothing a learner runs may change them.
+    const verb = !(opts && opts.unchecked) && tokenize(input).map((t, i, l) => t.k === 'w' && !l.slice(0, i).some((x, j) => x.k !== 'ws' && x.k !== 'cm' && !l.slice(j, i).some(y => y.v === ';')) ? t.v.toUpperCase() : '').find(w => /^(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCATE|MERGE|EXEC|EXECUTE|PRAGMA|ATTACH|BEGIN|COMMIT|ROLLBACK|REPLACE|VACUUM)$/.test(w));
+    if (verb) throw new Error(`${verb} changes a database. SQL Lab is for reading data, so queries here start with SELECT.`);
+    let stop = plain(input, meta, '', true); if (stop) throw new Error(plain(input, meta, 'syntax error', false) || stop);
+    let sql, notes, res;
+    try { ({ sql, notes } = translate(input, Object.assign({ db }, opts))); res = db.exec(sql); }
+    catch (e) {
+      const said = plain(input, meta, e.message, false); if (!said || /^[A-Z].*\. /.test(e.message) && !/^(Between column names|This query has no FROM|The table name needs FROM|Inside CASE|GROUP BY needs|BY needs|AS needs|AS goes|[=<>]+ needs)/.test(said)) throw e;
+      const err = new Error(said); err.raw = e.message; throw err;
+    }
     const last = res.length ? res[res.length - 1] : { columns: [], values: [] };
     let columns = last.columns;
     // sql.js hands back nothing at all for a SELECT with no rows; ask for its headings so they can still be shown.
@@ -1496,19 +1726,21 @@
   }
   function errorTip(msg, sql, data, where) {
     const m = String(msg), tables = Object.keys(data || {}), T = sigTokens(sql || '');
+    if (/^[A-Z=<>.]/.test(m) && !/^(Invalid|There is no|Column )/.test(m)) return '';   // already in plain words
     for (const t of tables.filter(t => t.includes(' '))) if (has(T, t.toUpperCase().split(' '))) return `${t} has a space in its name, so it needs square brackets: [${t}].`;
-    let x = /no such table: ([^\n]+)/i.exec(m) || /Invalid object name '([^']+)'/i.exec(m);
+    let x = /no such table: ([^\n]+)/i.exec(m) || /There is no table called ([^\n]+)\.$/.exec(m) || /Invalid object name '([^']+)'/i.exec(m);
     if (x) {
       const name = x[1].trim().split('.').pop(), near = closest(name, tables);
       return near ? `Did you mean ${near.includes(' ') ? '[' + near + ']' : near}?` : `Check the table name in ${where || 'the Tables panel'}.`;
     }
-    x = /no such column: ([^\n]+)/i.exec(m) || /Invalid column name '([^']+)'/i.exec(m);
+    x = /no such column: ([^\n]+)/i.exec(m) || /There is no column called (.+) in this query\.$/.exec(m) || /Invalid column name '([^']+)'/i.exec(m);
     if (x && !/SELECT alias|double quotes/i.test(m)) {
       const full = x[1].trim().replace(/\.$/, ''), name = full.split('.').pop();
       const i = T.findIndex(t => t.v.toLowerCase() === name.toLowerCase());
       const asValue = i > 0 && !full.includes('.') && (/^(=|<>|!=|<|>|<=|>=|LIKE)$/.test(T[i - 1].u) || ((T[i - 1].v === '(' || T[i - 1].v === ',') && T.slice(0, i).some(t => t.u === 'IN')));
       const cols = [...new Set(tables.flatMap(t => data[t].columns))], near = closest(name, cols);
-      if (near) return `Did you mean ${near}?`;
+      const split = i >= 0 && T[i + 1] && cols.find(c => c.toLowerCase() === (name + T[i + 1].v).toLowerCase());
+      if (near || split) return `Did you mean ${split || near}?`;
       if (asValue) return `If ${name} is a piece of text, put single quotes around it: '${name}'.`;
       return 'Check the spelling of that column name.' + (full.includes('.') ? ' Check the short name before the dot too.' : ' Names with spaces need [brackets].');
     }

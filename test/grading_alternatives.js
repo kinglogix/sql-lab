@@ -170,7 +170,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
   // ---- errors come with a next step
   const tip = (sql, message) => {
     checks++; let why = '';
-    try { run('northwind', sql); why = E.missingComma(sql, data.northwind); } catch (e) { why = E.errorTip(e.message, sql, data.northwind); }
+    try { run('northwind', sql); why = E.missingComma(sql, data.northwind); } catch (e) { why = E.errorTip(e.message, sql, data.northwind) || e.message; }
     if (!message.test(why)) fail('tip', sql, why);
   };
   tip('SELECT * FROM dbo.Custmers', /^Did you mean Customers\?$/);

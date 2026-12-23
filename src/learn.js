@@ -155,7 +155,7 @@ function lpre(s){ const p = el('pre',{class:'lsql'}); p.innerHTML = sqlHTML(s); 
 function runOn(sql, which){ try { return NWEngine.run(which || db, sql); } catch (err) { return {error: err.message, sql, columns:[], rows:[]}; } }
 function resultBox(res, opts={}){
   const box = el('div',{class:'lres'});
-  if (res.error) { const tip = errorTip(res.error, res.sql, dsInfo[LDS]?.data); box.append(el('div',{class:'status show err',text:'Error: ' + res.error + (tip ? '\nTip: ' + tip : '')})); return box; }
+  if (res.error) { const tip = errorTip(res.error, res.sql, dsInfo[LDS]?.data); box.append(el('div',{class:'status show err',text:'Error: ' + res.error + (tip ? '\n' + tip : '')})); return box; }
   box.append(gridEl(res, opts.max || 60, {plain:opts.plain}));
   const pc = opts.band && res.columns.findIndex(c => c.toLowerCase() === opts.band.toLowerCase());
   if (pc != null && pc >= 0) { let prev, k = 0; box.querySelectorAll('tbody tr').forEach((tr, i) => { const v = res.rows[i][pc]; if (i && v !== prev) { k++; tr.classList.add('br'); } tr.classList.add(k % 2 ? 'pb' : 'pa'); prev = v; }); }

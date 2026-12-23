@@ -660,7 +660,7 @@ textarea#sql{display:block;width:100%;min-height:220px;resize:vertical;backgroun
 .status.show{display:block}
 .status.pass{background:var(--okbg);border:1px solid var(--ok)}
 .status.fail{background:var(--badbg);border:1px solid var(--pink)}
-.status.err{background:var(--badbg);border:1px solid var(--pink);font-family:var(--mono);font-size:13px;white-space:pre-wrap}
+.status.err{background:var(--badbg);border:1px solid var(--pink);font-size:15px;line-height:1.5;white-space:pre-wrap}
 .resumenote{font-size:13.5px;color:var(--muted)}
 .resumepill{display:inline-block;margin:0 0 10px;padding:5px 14px;border-radius:999px;background:var(--panel);border:1px dashed var(--line)}
 .resumepill .resumenote{display:inline}
@@ -1887,7 +1887,7 @@ function runSQL(opts = {}){
     markActive(); setPane('yours'); if (!opts.whole) showPracticeFeedback($('.results')); skyActivity(); return r;
   } catch (err) {
     lastErr = err.message; lastRun = null;
-    setStatus('err', 'Error: ' + err.message + (tip => tip ? '\nTip: ' + tip : '')(errorTip(err.message, text)) + (isPart && /no such column|no such table/i.test(err.message) ? '\nThis part uses a name from the outer query (for example a correlated alias), so it can\'t run on its own. Try running the whole query.' : '') + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
+    setStatus('err', 'Error: ' + err.message + (tip => tip ? '\n' + tip : '')(errorTip(err.message, text)) + (isPart && /no such column|no such table|There is no (column|table)/i.test(err.message) ? '\nThis part uses a name from the outer query (for example a correlated alias), so it can\'t run on its own. Try running the whole query.' : '') + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
     snd('disabled'); markActive(); setPane('yours'); skyActivity(); skyReact('err'); return null;
   }
 }
