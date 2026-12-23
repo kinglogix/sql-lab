@@ -1,6 +1,6 @@
 {
-  "run": "51286614311",
-  "commit": "14e73fef8246de802ee7f8baa50ebb428f6c4a25",
+  "run": "51289551916",
+  "commit": "0a7f7599fc223baf473cc84e549088dd0f990af6",
   "android": {
     "result": "success",
     "steps": {
@@ -16,7 +16,7 @@
     },
     "sizes": {
       "apk_bytes": 6614895,
-      "aab_bytes": 5761741
+      "aab_bytes": 5761740
     },
     "lint": [
       "/home/runner/work/sql-lab/sql-lab/native/android/gradle/wrapper/gradle-wrapper.properties:3: Warning: A newer version of Gradle than 9.8.2 is available: 9.9.4 [AndroidGradlePluginVersion]",
@@ -29,6 +29,23 @@
       "/home/runner/work/sql-lab/sql-lab/native/android/app/build.gradle:27: Warning: If enabling minification, also set shrinkResources = true [NotShrinkingResources]",
       "/home/runner/work/sql-lab/sql-lab/native/android/app/capacitor.build.gradle:27: Warning: If enabling minification, also set shrinkResources = true [NotShrinkingResources]",
       "0 errors, 9 warnings"
+    ],
+    "lint_failure": [
+      "* What went wrong:",
+      "Execution failed for task ':app:lintReportDebug' (registered by plugin 'com.android.internal.application').",
+      "> A failure occurred while executing com.android.build.gradle.internal.lint.AndroidLintTask$AndroidLintLauncherWorkAction",
+      "   > There was a failure while executing work items",
+      "      > A failure occurred while executing com.android.build.gradle.internal.lint.AndroidLintWorkAction",
+      "         > Index 24 out of bounds for length 23",
+      "",
+      "* Try:",
+      "> Run with --stacktrace option to get the stack trace.",
+      "> Run with --info or --debug option to get more log output.",
+      "> Run with --scan to get full insights from a Build Scan (powered by Develocity).",
+      "> Get more help at https://help.gradle.org.",
+      "",
+      "Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.",
+      ""
     ],
     "app_log": [],
     "checks": [
@@ -44,9 +61,9 @@
       "before keyboard {\"inner\": 842, \"visual\": 842, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": null, \"view\": \"#practice\", \"coarsePointer\": false, \"touchPoints\": 5}",
       "emulator reports a mouse pointer: asked for touch, coarse now True",
       "tapped .CodeMirror-code",
-      "keyboard open {\"inner\": 842, \"visual\": 842, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": 445, \"view\": \"#practice\", \"coarsePointer\": true, \"touchPoints\": 5}",
+      "keyboard open {\"inner\": 530, \"visual\": 530, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": true, \"keyBarBottom\": 530, \"view\": \"#practice\", \"coarsePointer\": true, \"touchPoints\": 5}",
       "screenshot android-3-keyboard",
-      "ok   the SQL key bar is above the keyboard",
+      "ok   the SQL key bar sits on the keyboard",
       "ok   back with the keyboard up only closes it",
       "tapped #themeBtn",
       "screenshot android-4-practice-night",
@@ -59,7 +76,50 @@
     ]
   },
   "ios": {
-    "result": "no report"
+    "result": "failure",
+    "steps": {
+      "web": "success",
+      "build": "success",
+      "emulator": "failure"
+    },
+    "versions": {
+      "node": "v24.24.0",
+      "capacitor": "9.2.1",
+      "xcode": "Xcode 27.1"
+    },
+    "sizes": {
+      "simulator_app_bytes": 10294417
+    },
+    "app_log": [],
+    "checks": [],
+    "errors": [
+      "RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Capacitor_Capacitor.bundle (in target 'Capacitor_Capacitor' from project 'Capacitor')",
+      "    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Capacitor_Capacitor.bundle",
+      "RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/App.app (in target 'App' from project 'App')",
+      "    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/App.app",
+      "error: simctl io exit 22: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):",
+      "error: simctl io exit 22: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):",
+      "error: simctl io exit 22: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):",
+      "error: simctl io exit 22: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):",
+      "error: simctl io exit 22: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):",
+      "error: simctl io exit 22: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):",
+      "error: no screenshot after 6 tries",
+      "    --display=1  LCD (primary) 1398x2034",
+      "Invalid argument",
+      "simctl io 76F23A9A-4125-41F1-BB30-303F85A79E46 screenshot --type=png /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmph6b_5elb/ios-1-first-screen.png",
+      "error: simctl io exit 22: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):",
+      "Cannot choose between 2 displays. Specify one with --display:",
+      "    --display=3  LCD-1 (primary-1) 2007x2853",
+      "    --display=1  LCD (primary) 1398x2034",
+      "Invalid argument",
+      "simctl io 76F23A9A-4125-41F1-BB30-303F85A79E46 screenshot --type=png /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/tmph6b_5elb/ios-1-first-screen.png",
+      "error: simctl io exit 22: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):",
+      "Cannot choose between 2 displays. Specify one with --display:",
+      "    --display=3  LCD-1 (primary-1) 2007x2853",
+      "    --display=1  LCD (primary) 1398x2034",
+      "Invalid argument",
+      "error: no screenshot after 6 tries"
+    ]
   },
   "screenshots": [
     "android-1-first-screen.png",
