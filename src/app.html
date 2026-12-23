@@ -3343,6 +3343,14 @@ function roamAvoid(region){
   for (let n; (n = w.nextNode());) { rg.selectNodeContents(n); for (const r of rg.getClientRects()) if (ok(r)) out.push(r); }
   return out;
 }
+/* A resting spot never straddles a card's outline: she sits wholly inside a card, or wholly clear of it. */
+const ROAM_CARDS = '.hcard, .qcard, .results, .editor-wrap, .status.show, .hroom, .sheet, .tutor';
+function roamCrosses(b){
+  return [...document.querySelectorAll(ROAM_CARDS)].some(e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false;
+    const clear = b.r <= r.left - 1 || b.l >= r.right + 1 || b.b <= r.top - 2 || b.t >= r.bottom + 2;
+    const inside = b.l >= r.left + 2 && b.r <= r.right - 2 && b.t >= r.top + 2 && b.b <= r.bottom - 2;
+    return !clear && !inside; });
+}
 const roamHits = (b, avoid, m = 2) => avoid.some(r => b.l < r.right + m && r.left - m < b.r && b.t < r.bottom + m && r.top - m < b.b);
 const ROAM_OVER = '#tutor, #modal, .dspop, .scrim.on, aside.drawer, nav.rail, .CodeMirror-hints, header';
 /* covered by an overlay (tutor, drawer, modal...) or off screen? */
@@ -3422,7 +3430,7 @@ function roamUpdate(g, dt){
 function roamValid(P, at){
   const tg = P.target(); if (!tg || !tg.isConnected || !tg.getClientRects().length) return false;
   const b = roamBoxAt(roam.inst.state, at.x, at.y, roam.s, roam.clip); if (!b) return true;
-  return !roamCovered(b, tg) && !roamHits(b, roamAvoid(b)) && (!P.edge || roamEdgeSeen(tg, at.x, P.edge()));
+  return !roamCovered(b, tg) && !roamCrosses(b) && !roamHits(b, roamAvoid(b)) && (!P.edge || roamEdgeSeen(tg, at.x, P.edge()));
 }
 
 /* ---- leaving and coming home ---- */
@@ -3473,14 +3481,14 @@ function planResults(celebrate){
 }
 function planResultsOn(res, celebrate, avoid){
   const R = rectOf(res); if (!R || R.height < 20) return null;
-  const f = nookFeet(), dI = roamDim('idle'), y = R.top + 1, head = celebrate ? 30 : 0, sel = res.id === 'status' ? '#status' : '.results';
-  const ok = x => { const b = roamBoxAt('idle', x, y, 1, null, head); return !roamHits(b, avoid) && !roamCovered(roamBoxAt('idle', x, y, 1), res) && roamEdgeSeen(res, x, y); };
-  for (const x of roamCands(R.left + 40, R.right - dI.w / 2 - 8, f.x - 24, 12)) {
-    if (!ok(x)) continue;
+  const f = nookFeet(), dI = roamDim('idle'), head = celebrate ? 30 : 0, sel = res.id === 'status' ? '#status' : '.results';
+  const ok = (x, y) => { const b = roamBoxAt('idle', x, y, 1, null, head), body = roamBoxAt('idle', x, y, 1); return !roamHits(b, avoid) && !roamCrosses(body) && !roamCovered(body, res) && roamEdgeSeen(res, x, y < R.top ? R.top : y - 6); };
+  for (const ty of [-3, R.height - 6]) for (const x of roamCands(R.left + 40, R.right - dI.w / 2 - 8, f.x - 24, 12)) {
+    const y = R.top + ty; if (!ok(x, y)) continue;
     const out = [{k:'hop', x, y}];
     if (!roamPathOK(out, f, avoid)) continue;
-    const P = {name: celebrate ? 'results' : 'watch', target: () => $(sel), x: x - R.left, ty: 1,
-      at(){ const r = rectOf(this.target()); return r && {x: r.left + this.x, y: r.top + this.ty}; }, edge(){ return rectOf(this.target()).top + 1; },
+    const P = {name: celebrate ? 'results' : 'watch', target: () => $(sel), x: x - R.left, ty,
+      at(){ const r = rectOf(this.target()); return r && {x: r.left + this.x, y: r.top + this.ty}; }, edge(){ const r = rectOf(this.target()); return ty < 0 ? r.top : r.top + ty - 6; },
       arrive(){ const s = roam.inst; s.setState('idle'); roamFace(-1); if (celebrate) s.celebrate(2600); setTimeout(() => { if (roam.perch === P) { void s.el.offsetWidth; s.el.classList.add('is-curious'); } }, celebrate ? 2700 : 600); },
       tick(g){ if (g.t > 8 && !g.look) { g.look = 1; roam.inst.el.classList.remove('is-curious'); } },
       back(){ roam.inst.el.classList.remove('is-curious'); const from = {x: roam.x, y: roam.y}, to = nookFeet(); const r = [{k:'hop', x: to.x, y: to.y}, {k:'do', f: () => roamHome(false)}];
@@ -3489,63 +3497,34 @@ function planResultsOn(res, celebrate, avoid){
   }
   return null;
 }
-// 2. peeking over the question card's top edge: she slips behind the card from the nook and pops her head up
-function planPeek(){
-  const qc = $('.qcard'), Q = rectOf(qc), M = rectOf($('#main')); if (!Q || !M) return roam.skip = 'no question card', null;
-  const f = nookFeet(), avoid = roamAvoid(), d = roamDim('idle'), show = Math.round(d.h * .48);
-  if (Q.top - show < M.top - 8) return roam.skip = 'question card scrolled away', null;
-  const xh = f.x - 26, behind = {above: Q.bottom};
-  const go = [{k:'clip', c: behind}, {k:'hop', x: xh, y: Q.bottom - 3}];
-  if (!roamPathOK(go, f, avoid)) return roam.skip = 'nook path blocked', null;
-  const free = x => { const b = roamBoxAt('idle', x, Q.top + d.h - show, 1, {below: Q.top}); return b && !roamHits(b, avoid) && !roamCovered(b, qc) && roamEdgeSeen(qc, x, Q.top); };
-  const lo = Q.left + Q.width * .38, hi = Q.right - 160, xs = roamCands(lo, hi, lo + Math.random() * (hi - lo), 14).filter(free);
-  if (!xs.length) return roam.skip = 'no clear spot on the question card', null;
-  const xp = xs[0], hid = Math.min(2.4, Math.max(.9, Math.abs(xp - xh) / 160));
-  const P = {name:'peek', target: () => $('.qcard'), x: xp - Q.left,
-    at(){ const r = rectOf(this.target()); return r && {x: r.left + this.x, y: r.top + d.h - show}; }, clip(){ return {below: rectOf(this.target()).top}; },
-    edge(){ return rectOf(this.target()).top; },
-    arrive(){ roamFace(Math.random() < .5 ? -1 : 1); },
-    tick(g){ if (g.t > 6 && !g.v1) { g.v1 = 1; roam.inst.idleVariant('look'); } if (g.t > 18 && !g.v2) { g.v2 = 1; roam.inst.idleVariant(); } },
-    back(){ const r = rectOf(this.target()); if (!r) return null; const to = nookFeet(), x0 = roam.x;
-      return [{k:'move', x: x0, y: r.top + d.h + 3, dur: .8, ease:'in'}, {k:'wait', dur: hid}, {k:'clip', c:{above: r.bottom}}, {k:'set', x: to.x - 26, y: r.bottom - 3},
-        {k:'hop', x: to.x, y: to.y}, {k:'clip', c:null}, {k:'do', f: () => roamHome(false)}]; }};
-  return [...go, {k:'wait', dur: hid}, {k:'clip', c:{below: Q.top}}, {k:'state', s:'idle'}, {k:'set', x: xp, y: Q.top + d.h + 3},
-    {k:'move', x: xp, y: Q.top + d.h - show, dur: 1.1, ease:'out'}, {k:'stay', p:P, dur: roamStay(20, 45)}];
-}
 // 3. curled up at the end of the lesson rail (only when its end is on screen): out the nook's side door, in from the left
-function roomDoor(E){
-  const ch = $('#roomChalk'), c = ch && ch.offsetParent && rectOf(ch), f = skyS.inst && nookFeet();
-  return c && f && f.x > c.right ? {left: c.right - 2} : {right: E.right - 3};
-}
 function planRail(){
   const rl = $('#rail'), R = rectOf(rl), E = rectOf($('.editor-wrap')); if (!R || !E || getComputedStyle(rl).position === 'fixed' || R.width < 160) return roam.skip = 'lesson rail hidden', null;
   const floor = R.top - rl.scrollTop + rl.scrollHeight - 12;
   if (floor > R.bottom - 2 || floor < R.top + 80) return roam.skip = 'end of the lesson rail not on screen', null;
-  const f = nookFeet(), avoid = roamAvoid(), dW = roamDim('walk'), xp = R.left + R.width * .4;
+  const avoid = roamAvoid(), xp = R.left + R.width * .4;
   const bc = roamBoxAt('sleep', xp, floor, 1); if (roamHits(bc, avoid) || roamCovered(bc, rl)) return roam.skip = 'no room at the end of the rail', null;
-  // she leaves by the nook's side door: in the lofi room strip that is behind the chalkboard (she lives left of the buttons), else the editor's right edge
-  const door = roomDoor(E), out = [{k:'clip', c: door}, {k:'walk', x: door.left != null ? door.left - dW.w : E.right + dW.w}];
-  const enter = [{k:'clip', c:null}, {k:'set', x: -dW.w, y: floor}, {k:'walk', x: xp}];
-  if (!roamPathOK(out, f, avoid) || !roamPathOK(enter.slice(2), {x: -dW.w, y: floor}, avoid)) return roam.skip = 'rail path blocked', null;
+  // she fades out of the nook and in at the end of the rail: no card edge ever cuts across her
+  const fade = on => ({k:'do', f: () => roam.car.classList.toggle('on', on)});
   const P = {name:'rail', target: () => $('#rail'), x: xp - R.left,
     at(){ const r = rectOf(rl), fl = r && r.top - rl.scrollTop + rl.scrollHeight - 12; return r && fl <= r.bottom - 2 ? {x: r.left + this.x, y: fl} : null; },
     arrive(){ roam.inst.setState('sleep'); roamFace(1); },
-    back(){ const to = nookFeet(), e = rectOf($('.editor-wrap')); if (!e) return null; const d = roomDoor(e);
-      return [{k:'state', s:'idle'}, {k:'wait', dur: 1.2}, {k:'walk', x: -dW.w}, {k:'wait', dur: 1.6}, {k:'clip', c: d}, {k:'set', x: d.left != null ? d.left - dW.w : e.right + dW.w, y: to.y},
-        {k:'walk', x: to.x}, {k:'clip', c:null}, {k:'do', f: () => roamHome(false)}]; }};
-  return [...out, {k:'wait', dur: 1.8}, ...enter, {k:'stay', p:P, dur: roamStay(30, 60)}];
+    back(){ const to = nookFeet(); return [{k:'state', s:'idle'}, {k:'wait', dur: 1.2}, fade(false), {k:'wait', dur: .5}, {k:'set', x: to.x, y: to.y}, fade(true), {k:'wait', dur: .4}, {k:'do', f: () => roamHome(false)}]; }};
+  return [fade(false), {k:'wait', dur: .5}, {k:'set', x: xp, y: floor}, fade(true), {k:'stay', p:P, dur: roamStay(30, 60)}];
 }
 // 4. Home: napping on the Today card's top edge (asleep at night, sitting by day and dozing off when you're idle), then home to the rug
 function planToday(){
   const td = $('#home .hcard.today'), T = rectOf(td), h = skyS.home; if (!T || !h) return roam.skip = 'no Today card', null;
   const night = SQLTheme.isNight(), pose = night ? 'sleep' : 'idle', hc = h.el.querySelector('.sky-c').getBoundingClientRect();
-  const s = hc.height / roamDim(h.state === 'sleep' ? 'sleep' : 'idle').h || 1, d = roamDim(pose), y = T.top + 1, avoid = roamAvoid(), room = rectOf($('.hroom'));
-  const ok = (x, art) => { const b = roamBoxAt(pose, x, y, s); return !roamHits(b, art && room ? avoid.concat([room]) : avoid) && !roamCovered(b, td) && roamEdgeSeen(td, x, y); };
+  const s = hc.height / roamDim(h.state === 'sleep' ? 'sleep' : 'idle').h || 1, d = roamDim(pose), avoid = roamAvoid(), room = rectOf($('.hroom'));
+  const ok = (x, y) => { const b = roamBoxAt(pose, x, y, s); return !roamHits(b, avoid) && !roamCrosses(b) && !roamCovered(b, td) && roamEdgeSeen(td, x, y < T.top ? T.top : y - 6); };
   const lo = T.left + 30 + d.w * s / 2, hi = T.right - 30 - d.w * s / 2, pref = room ? room.left - d.w * s / 2 - 12 : (lo + hi) / 2;
-  const xs = roamCands(lo, hi, pref, 12); const xp = xs.find(x => ok(x, true)) || xs.find(x => ok(x, false));
+  let xp = null, ty = 0;
+  for (const t of [-3, T.height - 6]) { const x = roamCands(lo, hi, t < 0 ? pref : hi, 12).find(x => ok(x, T.top + t)); if (x != null) { xp = x; ty = t; break; } }
+  const y = T.top + ty;
   if (xp == null) return roam.skip = 'no clear spot on the Today card', null;
   const P = {name:'today', target: () => $('#home .hcard.today'), x: xp - T.left,
-    at(){ const r = rectOf(this.target()); return r && {x: r.left + this.x, y: r.top + 1}; }, edge(){ return rectOf(this.target()).top + 1; },
+    at(){ const r = rectOf(this.target()); return r && {x: r.left + this.x, y: r.top + ty}; }, edge(){ const r = rectOf(this.target()); return ty < 0 ? r.top : r.top + ty - 6; },
     arrive(){ roam.inst.setState(pose); roamFace(-1); },
     tick(g){ if (!night && roam.inst.state === 'idle' && Date.now() - roam.lastInput > 12000 && g.t > 10) roam.inst.setState('sleep'); },
     back(){ const hs = skyS.home; if (!hs || view !== 'home') return null; const hr = hs.el.getBoundingClientRect(), from = {x: roam.x, y: roam.y, s: roam.s};
@@ -3581,7 +3560,7 @@ function roamGo(name){
   if (!roamCanPractice()) { roam.skip = 'not now'; return false; }
   if (skyS.mode === 'sleep' || skyS.mode === 'waking') { roam.skip = 'she is napping'; return false; }
   roamBuild();
-  const route = name === 'results' ? planResults(true) : name === 'watch' ? planResults(false) : name === 'peek' ? planPeek() : name === 'rail' ? planRail() : null;
+  const route = name === 'results' ? planResults(true) : name === 'watch' ? planResults(false) : name === 'rail' ? planRail() : null;
   return route ? roamDepart(route, 'practice') : false;
 }
 function roamToday(){
@@ -3601,7 +3580,7 @@ function roamTick(){
   if (!roamCanPractice() || skyS.mode !== 'wander') return;
   const now = Date.now(), quiet = now - roam.lastInput;
   if (quiet < 6000 || quiet > 150000 || now - roam.lastTrip < roam.gap) return;
-  const opts = ['peek', 'watch', 'rail'].filter(n => n !== roam.lastPerch).sort(() => Math.random() - .5);
+  const opts = ['watch', 'rail'].filter(n => n !== roam.lastPerch).sort(() => Math.random() - .5);
   for (const n of opts) if (roamGo(n)) { roam.lastPerch = n; roam.gap = (240 + Math.random() * 180) * 1000 / roam.mult; return; }
   roam.lastTrip = now - roam.gap + 60000; // nothing clear right now: look again in a minute
 }

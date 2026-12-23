@@ -409,7 +409,6 @@ main.lwu-on>.qcard:not(.lwu),main.lwu-on>.editor-wrap,main.lwu-on>.results,main.
   pre.lsql{font-size:12.5px;padding:9px 10px}
   .ldone{align-items:flex-start}
   .tnav{flex-wrap:wrap}
-  .plist li.cur .hcard .skyspot{right:12px;top:auto;bottom:calc(100% - 2px)}
   .llist li>.lrow{padding:8px}
   .lcrumb{font-size:13px;padding:6px 10px}
 }
@@ -743,3 +742,12 @@ pre.scaffold.reflow{line-height:1.6!important}
   .hcard.upnext{gap:8px;padding:14px}
   .btn.primary.hgo{min-height:46px;padding:11px 16px}
 }
+
+/* Path header: Sky's seat beside the title (never on a card edge) */
+.ptitle{display:flex;align-items:flex-end;gap:10px}
+.psky{position:relative;width:56px;height:52px;flex:none}
+/* topic card: title and progress, one button, lesson rows, one quiet footer */
+.topic .skl{margin:0 0 12px}
+.topic .llist{margin:14px 0 0}
+.topic .tfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
+.topic .tfoot .lnk{min-height:36px;margin:0;padding:0;text-align:left}
