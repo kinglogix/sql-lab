@@ -41,7 +41,7 @@ async def main():
             ctx.on('request', lambda r: None if r.url.startswith((url, 'data:')) else outside.append(r.url))
             await pg.goto(url + '#home'); await pg.wait_for_selector('#home:not([hidden])')
             await pg.click('#setBtn'); row = pg.locator('#setAbout')
-            check(await row.inner_text() != '' and await pg.evaluate("document.querySelector('.sheet.settings').lastElementChild.id") == 'setAbout', 'Settings: About is the very last row')
+            check(await row.inner_text() != '' and await pg.evaluate("document.querySelector('.sheet.settings .setfoot').previousElementSibling.id") == 'setAbout', 'Settings: About is the last row, just above Done')
             await row.click(); await pg.wait_for_selector('#aboutv')
             check(pg.url.endswith('#about') and await pg.locator('#modal').is_hidden(), 'row opens #about')
             heads = await pg.locator('#aboutv h1, #aboutv h2').all_inner_texts()

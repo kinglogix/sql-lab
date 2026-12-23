@@ -72,7 +72,8 @@ async def check_table_guide(page, width):
     await expect(reminder).to_contain_text('*')
     await expect(reminder).to_contain_text('every column')
     await screenshot(page, width, 'task-4-star-guide')
-    await card.locator('input.blank').fill('*')
+    # Task 4 is a short blank-editor rebuild now (was a fill-in): same star, new table.
+    await enter_query(card.locator('.CodeMirror'), 'SELECT * FROM dbo.Suppliers;')
     await page.get_by_role('button', name='Check', exact=True).click()
     await expect(card.locator('.fb.ok')).to_contain_text('Correct')
     await page.get_by_role('button', name='Next task →', exact=True).click()

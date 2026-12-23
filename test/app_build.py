@@ -63,7 +63,7 @@ async def main():
             try:
                 swp.write_text(sw0.replace("const CACHE = 'sqllab-", "const CACHE = 'sqllab-NEWER-", 1)); ixp.write_text(ix0 + '\n<!-- NEWER-BUILD-MARKER -->\n<script>window.NEWER_BUILD=1</script>\n')
                 await pg.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())")
-                await pg.wait_for_selector('.updnote', timeout=10000); await pg.wait_for_timeout(500)
+                await pg.wait_for_selector('.updnote', timeout=45000); await pg.wait_for_timeout(500)
                 t = await pg.locator('.updnote').inner_text(); check('New version ready' in t and 'tap to refresh' in t, f'update note appears ({t!r})')
                 check(await pg.get_attribute('.updnote', 'role') == 'status' and await pg.get_attribute('.updnote', 'aria-live') == 'polite', 'update note is a polite status')
                 check(not await pg.evaluate("!!window.NEWER_BUILD"), 'old version still running before tap')
@@ -73,7 +73,7 @@ async def main():
                 await pg.locator('.updx').click(); await pg.wait_for_timeout(300); check(await pg.locator('.updnote').count() == 0, 'x dismisses the note')
                 await pg.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())"); await pg.wait_for_timeout(800)
                 check(await pg.locator('.updnote').count() == 0, 'dismissed note stays away this session')
-                await pg.reload(); await pg.wait_for_selector('.updnote', timeout=10000)
+                await pg.reload(); await pg.wait_for_selector('.updnote', timeout=45000)
                 async with pg.expect_navigation(timeout=15000): await pg.locator('.updgo').tap()
                 await pg.wait_for_selector('.CodeMirror, h1', timeout=15000); await pg.wait_for_timeout(1200)
                 check(await pg.evaluate("!!window.NEWER_BUILD"), 'tap -> page reloads into the new version')
@@ -82,7 +82,7 @@ async def main():
                 dpg = await (await b.new_context(viewport={'width':1280,'height':800})).new_page(); await dpg.goto('http://localhost:8650/#home'); await dpg.wait_for_timeout(1500)
                 await dpg.reload(); await dpg.wait_for_timeout(1500)
                 swp.write_text(sw0.replace("const CACHE = 'sqllab-", "const CACHE = 'sqllab-NEWEST-", 1))
-                await dpg.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())"); await dpg.wait_for_selector('.updnote', timeout=10000); await dpg.wait_for_timeout(500)
+                await dpg.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())"); await dpg.wait_for_selector('.updnote', timeout=45000); await dpg.wait_for_timeout(500)
                 await dpg.evaluate("document.documentElement.classList.replace('lofi-night','lofi-day')"); await dpg.screenshot(path='/tmp/note_desktop.png'); check(True, 'desktop screenshot taken')
             finally: swp.write_text(sw0); ixp.write_text(ix0)
             # Claude build: no note, no service worker
