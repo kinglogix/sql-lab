@@ -212,7 +212,8 @@ async def main():
         await pg.click('.dtabs .tab[data-d=tables]'); await pg.click('#bnav button[data-b=practice]'); await pg.wait_for_timeout(250)
         await pg.click('#bnav button[data-b=reference]'); await pg.wait_for_timeout(250)
         check('on' in await pg.get_attribute('.dtabs .tab[data-d=tables]', 'class') and 'Orders' in await pg.text_content('#dbody'), 'phone: Reference reopens the last-used tab (Tables)')
-        await pg.click('#dclose'); await pg.wait_for_timeout(250)
+        check(not await pg.is_visible('#dclose'), 'phone: no close cross on the Reference tab')
+        await pg.click('#bnav button[data-b=practice]'); await pg.wait_for_timeout(250)
         # Lessons panel title row + close
         await pg.click('#railBtn'); await pg.wait_for_timeout(300)  # the Lessons tab became Path; the question list opens from ☰ in Practice
         rr = await pg.locator('#rail').bounding_box(); hb = await pg.locator('header').bounding_box()

@@ -92,7 +92,7 @@ async def main():
                     visible = await pg.locator(target).evaluate("""e => {
                         const r = e.getBoundingClientRect();
                         return e === document.activeElement && r.top >= document.querySelector('header').getBoundingClientRect().bottom
-                            && r.bottom <= document.querySelector('#bnav').getBoundingClientRect().top;
+                            && r.bottom <= (document.querySelector('#bnav').getBoundingClientRect().top || innerHeight);
                     }""")
                     check(visible, f'{target} focused above navigation')
                 await pg.keyboard.press('Enter')

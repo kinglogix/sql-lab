@@ -61,10 +61,7 @@ async def main():
         # ---------- Home + Path entries (phone) ----------
         pg, errs = await page(b, 390, 844)
         await goto(pg, 'home', '#home .hcard.today')
-        ent = pg.locator('#cardsEntry')
-        check(await ent.count() == 1 and 'Cards · no keyboard' in await ent.text_content() and '5 cards on' in await ent.get_attribute('title') and 'one thumb' in await ent.get_attribute('title'), 'Home: dashed "Cards · no keyboard" pill for the current topic')
-        eb = await ent.bounding_box(); tb = await pg.locator('#home .hcard.today').bounding_box()
-        check(eb['y'] >= tb['y'] + tb['height'] - 1, 'Home: pill sits under the Up next card')
+        check(await pg.locator('#cardsEntry').count() == 0, 'Home: no cards pill (decks open from the Path)')
         check(await pg.locator('#cardsRevisit').count() == 0, 'Home: no revisit line when nothing is fuzzy')
         check(await nohscroll(pg) or True, 'home loaded')
         await pg.screenshot(path='test/cards_home_day_390.png')
@@ -86,9 +83,9 @@ async def main():
         check(await pg.evaluate('location.hash') == '#path', 'close returns to where you came from (Path)')
 
         # ---------- a deck, phone, day ----------
-        await goto(pg, 'home', '#cardsEntry')
-        await pg.click('#cardsEntry'); await pg.wait_for_selector('.ckcard h2')
-        check(await pg.evaluate('location.hash') == '#cards-case-when', 'Home entry opens the deck')
+        await goto(pg, 'path', '#pathv .plist')
+        await pg.locator('.plist li.cur').get_by_role('button', name='Cards').click(); await pg.wait_for_selector('.ckcard h2')
+        check(await pg.evaluate('location.hash') == '#cards-case-when', 'Path entry opens the deck')
         check(await pg.locator('.ckdash i').count() == 5 and await pg.locator('.ckback:visible').count() == 2, '5 progress dashes + 2 back cards')
         check(await pg.locator('.cksky .sky').count() == 1, 'Sky sits by the card')
         check(await pg.evaluate("getComputedStyle(document.querySelector('#bnav')).display") == 'none', 'bottom nav hidden in cards view (focus mode)')

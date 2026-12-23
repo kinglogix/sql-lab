@@ -77,13 +77,6 @@ function cardsRevisitLine(){
   const f = cardsFuzzy(); if (!f.n) return null;
   return el('p',{class:'ckrev'}, el('span',{class:'ckdot','aria-hidden':'true'}), el('button',{class:'link',id:'cardsRevisit',type:'button',text:`${f.n} card${f.n > 1 ? 's' : ''} to revisit →`,onclick:() => cardsOpen(f.topic)}));
 }
-function cardsPill(t){
-  if (!LRN.index) return null;
-  if (!t) { const cur = pathStops().find(o => o.cur); t = cur && cur.topic; }
-  if (!t || !t.cards) return null;
-  const s = ckSession(t), n = Math.min(CK_DECK, t.cardCount || CK_DECK);
-  return el('a',{class:'hpill',id:'cardsEntry',href:'#cards-' + t.id,title: s ? `Pick up your deck: card ${s.i + 1} of ${s.ids.length}` : `${n} cards on ${ttl(t)}, one thumb`}, 'Cards · no keyboard');
-}
 function cardsCleanup(){
   CK.tok++; CK.hash = null; CK.st = null; CK.place = false;
   [CK.sky, CK.endSky].forEach(s => { if (s) { try { s.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;

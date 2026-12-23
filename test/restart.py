@@ -206,6 +206,9 @@ def exercise(browser, origin, device, width, height):
             leftovers = {key: value for key, value in remaining.items() if value}
             assert not leftovers, leftovers
         screenshot(page, f'{device}-after-restart')
+        # Settings (and Restore) appear once a start is chosen.
+        page.locator('#nameAsk input').press('Enter')
+        page.locator('#choosePath').click()
         page.locator('#setBtn').click()
         page.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)")
         expect(page.locator('#setLook [data-theme=night]')).to_have_attribute('aria-pressed', 'true')
