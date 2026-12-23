@@ -1,13 +1,13 @@
 {
-  "run": "51276646140",
-  "commit": "6d8cba35d42f394ab058ee2371c46548030aaf7e",
+  "run": "51278607034",
+  "commit": "732473a9d766825b8d0eeaa725e382bf032afaaa",
   "android": {
-    "result": "failure",
+    "result": "success",
     "steps": {
       "web": "success",
       "build": "success",
       "lint": "failure",
-      "emulator": "failure"
+      "emulator": "success"
     },
     "versions": {
       "node": "v24.24.0",
@@ -16,10 +16,9 @@
     },
     "sizes": {
       "apk_bytes": 6614895,
-      "aab_bytes": 5761740
+      "aab_bytes": 5761743
     },
     "lint": [
-      "/home/runner/work/sql-lab/sql-lab/native/android/app/src/main/AndroidManifest.xml:32: Warning: <uses-permission> tag appears after <application> tag [ManifestOrder]",
       "/home/runner/work/sql-lab/sql-lab/native/android/gradle/wrapper/gradle-wrapper.properties:3: Warning: A newer version of Gradle than 9.8.2 is available: 9.9.4 [AndroidGradlePluginVersion]",
       "/home/runner/work/sql-lab/sql-lab/native/android/app/build.gradle:36: Warning: A newer version of androidx.coordinatorlayout:coordinatorlayout than 1.3.0 is available: 1.4.0 [GradleDependency]",
       "/home/runner/work/sql-lab/sql-lab/native/android/app/src/main/res/mipmap-anydpi-v26: Warning: This folder configuration (v26) is unnecessary; minSdkVersion is 26. Merge all the resources in this folder into mipmap-anydpi. [ObsoleteSdkInt]",
@@ -29,51 +28,35 @@
       "/home/runner/work/sql-lab/sql-lab/native/android/app/src/main/res/values/strings.xml:6: Warning: The resource R.string.custom_url_scheme appears to be unused [UnusedResources]",
       "/home/runner/work/sql-lab/sql-lab/native/android/app/build.gradle:27: Warning: If enabling minification, also set shrinkResources = true [NotShrinkingResources]",
       "/home/runner/work/sql-lab/sql-lab/native/android/app/capacitor.build.gradle:27: Warning: If enabling minification, also set shrinkResources = true [NotShrinkingResources]",
-      "0 errors, 10 warnings"
+      "0 errors, 9 warnings"
     ],
     "app_log": [
-      "12-23 07:35:28.202  2811  3082 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:35:28.202  2811  3082 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:35:28.271  2811  3082 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:35:28.271  2811  3082 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:35:28.326  2811  3082 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:35:28.326  2811  3082 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:35:31.655  2811  3082 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:35:31.656  2811  3082 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:35:31.682  2811  3082 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:35:31.682  2811  3082 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:40:13.410  7353  7400 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:40:13.410  7353  7400 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:40:13.426  7353  7400 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:40:13.426  7353  7400 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:40:13.912  7353  7400 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:40:13.912  7353  7400 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:40:13.918  7353  7400 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw",
-      "12-23 07:40:13.919  7353  7400 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw"
+      "12-23 07:47:53.393  2323  2323 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#33233338) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
+      "12-23 07:47:53.393  2323  2323 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
+      "12-23 07:47:53.393  2323  2323 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)"
     ],
-    "errors": [
-      "FAIL the first screen never appeared",
-      "FAIL not on screen: .*",
-      "FAIL not on screen: ^Continue$",
-      "FAIL not on screen: ^Practice$",
-      "FAIL not on screen: .*",
-      "FAIL not on screen: ^Theme:",
-      "FAIL name not restored after deleting localStorage",
-      "screenshot android-2-home",
-      "not on screen: ^Practice$; texts: ['Wed, Dec 23', 'Gmail', 'Photos', 'YouTube', 'Home', 'Phone', 'Messages', 'Chrome', 'SQL Lab', 'Search', 'Google app', 'Voice search', 'Google Lens']",
-      "not on screen: .*; texts: ['Wed, Dec 23', 'Gmail', 'Photos', 'YouTube', 'Home', 'Phone', 'Messages', 'Chrome', 'SQL Lab', 'Search', 'Google app', 'Voice search', 'Google Lens']",
-      "not on screen: ^Theme:; texts: ['Wed, Dec 23', 'Gmail', 'Photos', 'YouTube', 'Home', 'Phone', 'Messages', 'Chrome', 'SQL Lab', 'Search', 'Google app', 'Voice search', 'Google Lens']",
-      "screenshot android-4-practice-theme-toggled",
-      "back left the app after 1 presses",
-      "webview storage: Cookies Cookies-journal Local Storage Session Storage Web Data Web Data-journal blob_storage ",
-      "screenshot android-5-after-storage-purge",
-      "FAIL the first screen never appeared",
-      "FAIL not on screen: .*",
-      "FAIL not on screen: ^Continue$",
-      "FAIL not on screen: ^Practice$",
-      "FAIL not on screen: .*",
-      "FAIL not on screen: ^Theme:",
-      "FAIL name not restored after deleting localStorage"
+    "checks": [
+      "webview Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36",
+      "ok   the first screen appears",
+      "screenshot android-1-first-screen",
+      "ok   the native layer is running",
+      "ok   no service worker",
+      "tapped #nameAsk button",
+      "tapped #lv-regular",
+      "screenshot android-2-after-welcome",
+      "ok   Practice opens",
+      "before keyboard {\"inner\": 842, \"visual\": 842, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": null, \"view\": \"#practice\"}",
+      "tapped .CodeMirror-code",
+      "keyboard open {\"inner\": 530, \"visual\": 530, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": null, \"view\": \"#practice\"}",
+      "screenshot android-3-keyboard",
+      "ok   back with the keyboard up only closes it",
+      "tapped #themeBtn",
+      "screenshot android-4-practice-night",
+      "ok   back goes to Home",
+      "screenshot android-5-home-night",
+      "ok   back on Home leaves the app",
+      "ok   progress restored after deleting localStorage",
+      "screenshot android-6-after-storage-purge"
     ]
   },
   "ios": {
@@ -92,17 +75,18 @@
       "simulator_app_bytes": 10294417
     },
     "app_log": [],
+    "checks": [],
     "errors": [
       "RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Capacitor_Capacitor.bundle (in target 'Capacitor_Capacitor' from project 'Capacitor')",
       "    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Capacitor_Capacitor.bundle",
       "RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/App.app (in target 'App' from project 'App')",
       "    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/App.app",
       "Traceback (most recent call last):",
-      "subprocess.CalledProcessError: Command '['xcrun', 'simctl', 'io', '76F23A9A-4125-41F1-BB30-303F85A79E46', 'screenshot', 'ci-out/shots/ios-1-first-screen.png']' returned non-zero exit status 22.",
+      "subprocess.CalledProcessError: Command '['xcrun', 'simctl', 'io', '76F23A9A-4125-41F1-BB30-303F85A79E46', 'screenshot', '/Users/runner/work/sql-lab/sql-lab/ci-out/shots/ios-1-first-screen.png']' returned non-zero exit status 22.",
       "simctl bootstatus 76F23A9A-4125-41F1-BB30-303F85A79E46 -b",
       "simctl install 76F23A9A-4125-41F1-BB30-303F85A79E46 /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/App.app",
       "simctl launch 76F23A9A-4125-41F1-BB30-303F85A79E46 com.skysstudy.sqllab",
-      "simctl io 76F23A9A-4125-41F1-BB30-303F85A79E46 screenshot ci-out/shots/ios-1-first-screen.png",
+      "simctl io 76F23A9A-4125-41F1-BB30-303F85A79E46 screenshot /Users/runner/work/sql-lab/sql-lab/ci-out/shots/ios-1-first-screen.png",
       "Traceback (most recent call last):",
       "  File \"/Users/runner/work/sql-lab/sql-lab/native/scripts/ci_ios_shots.py\", line 31, in <module>",
       "    shot('ios-1-first-screen')",
@@ -113,13 +97,15 @@
       "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  File \"/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py\", line 571, in run",
       "    raise CalledProcessError(retcode, process.args,",
-      "subprocess.CalledProcessError: Command '['xcrun', 'simctl', 'io', '76F23A9A-4125-41F1-BB30-303F85A79E46', 'screenshot', 'ci-out/shots/ios-1-first-screen.png']' returned non-zero exit status 22."
+      "subprocess.CalledProcessError: Command '['xcrun', 'simctl', 'io', '76F23A9A-4125-41F1-BB30-303F85A79E46', 'screenshot', '/Users/runner/work/sql-lab/sql-lab/ci-out/shots/ios-1-first-screen.png']' returned non-zero exit status 22."
     ]
   },
   "screenshots": [
     "android-1-first-screen.png",
-    "android-2-home.png",
-    "android-4-practice-theme-toggled.png",
-    "android-5-after-storage-purge.png"
+    "android-2-after-welcome.png",
+    "android-3-keyboard.png",
+    "android-4-practice-night.png",
+    "android-5-home-night.png",
+    "android-6-after-storage-purge.png"
   ]
 }
