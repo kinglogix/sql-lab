@@ -5,6 +5,8 @@
   "FQ1.6": {"order": true},
   "FQ1.8": {"order": true},
   "FQ1.7": {"names": true, "why": {"names": "Give CompanyName the heading Supplier and Country the heading HomeCountry. Use AS after each column."}},
+  "3.1": {"order": true},
+  "3.3": {"order": true},
   "5.1": {"requires": [{"uses": "CTE"}]},
   "5.2": {"requires": [{"uses": "subquery"}]},
   "7.5": {"requires": [{"without": "YEAR", "name": "a date range instead of YEAR()"}]},

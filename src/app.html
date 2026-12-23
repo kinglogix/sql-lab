@@ -782,7 +782,7 @@ main{padding-bottom:96px}
 .iconbtn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
 .iconbtn:hover{border-color:var(--muted)}
 .qfoot{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;margin-top:4px}
-.qfoot .links{display:flex;gap:16px;flex-wrap:wrap}
+.qfoot .links{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .qfoot .qbtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 #doneBtn.isdone{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
 .link{background:none;border:0;padding:4px 0;font-size:13.5px;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
@@ -1630,6 +1630,7 @@ function courseText(){
 // Module names: when a module is one of the Settings courses (Northwind: "Joining Data" = "Joining Data in SQL"), use the course name.
 function modTitle(mod){ const c = (Q.courses||[]).find(x => x.id === mod.course); return c && c.title.toLowerCase().startsWith(mod.title.toLowerCase()) ? c.title : mod.title; }
 function renderRail(){
+  $('#prevBtn').disabled = !siblingAt(-1); $('#nextBtn').disabled = !siblingAt(1);
   const rail = $('#rail'); rail.textContent='';
   rail.append(el('div',{class:'railhead'}, el('b',{text:'Lessons'}), el('button',{class:'iconbtn',id:'railClose','aria-label':'Close lessons',title:'Close',text:'✕',onclick:()=>closeOverlays()})));
   const mods = pathOrder(Q.modules).concat(generated.length ? [{id:'ai', title:'AI practice'}] : []);
@@ -1772,7 +1773,6 @@ function openEx(id, opts={}){
   $('#reveals').textContent=''; $('#hintBtn').hidden = !e.hint; $('#noHint').hidden = !!e.hint; $('#checkHintBtn').hidden = !e.check;
   $('#similarBtn').hidden = !sample || !!wu || isConcept(e);
   const sib = allExercises().filter(x => x.lesson === e.lesson); $('#qpos').textContent = `${sib.indexOf(e)+1} of ${sib.length}`;
-  $('#prevBtn').disabled = !siblingAt(-1); $('#nextBtn').disabled = !siblingAt(1);
   setSQL(opts.blank ? '' : (drafts[e.id] != null ? drafts[e.id] : starter(e)));
   setStatus('', ''); runMeta=''; syncSolLock(); setPane('yours'); renderRail(); skyBubbleHide();
   renderDrawer();
@@ -1938,7 +1938,7 @@ function checkSQL(){
   if (best?.pass && dsId === 'northwind' && e.id === 'CO4.2' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
     best = {pass:false, requirement:true, why:'Two orders can share the latest date. Inside OVER, sort by OrderDate descending, then OrderID ascending to keep the lower ID.'};
   if (best && best.pass) { progress[e.id] = 'done';
-    if (wuBlank()) { const mix = wuKind() === 'mix', r = wuPass(); wuStatus(r, mix ? 'Correct. You picked the way in.' : 'Correct from memory.'); }
+    if (wuBlank()) { const mix = wuKind() === 'mix', r = wuPass(); wuStatus(r, (mix ? 'Correct. You picked the way in.' : 'Correct from memory.') + (best.touch ? ' ' + best.touch : '')); }
     else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + best.why, fn); }
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     celebrateSoon(); skyReact('pass'); }

@@ -287,9 +287,10 @@ async def questions(ph, W):
     pg = ph.pg
     async def goto(qid):
         await pg.goto('http://localhost:8765/index.html#practice'); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(600)
-        for _ in range(12):
-            if (await pg.text_content('#qid')) == qid: return
-            await pg.locator('#nextBtn').tap(); await pg.wait_for_timeout(250)
+        # The arrows stay inside a section, so pick the question from the lesson list as a learner would.
+        await pg.click('#railBtn'); await pg.wait_for_timeout(300)
+        await pg.evaluate("id => [...document.querySelectorAll('#rail .exbtn')].find(b => b.textContent.includes(id)).click()", qid); await pg.wait_for_timeout(400)
+        assert (await pg.text_content('#qid')) == qid
     Qs = [('D1', [('w', 'SELECT'), ('t', 'CustomerID'), ('s', ','), ('t', ' Comp'), ('c', 'CompanyName'), ('w', 'FROM'), ('c', 'Customers'), ('w', 'WHERE'), ('t', 'CustomerID'),
                   ('w', 'IN'), ('S', '('), ('w', 'SELECT'), ('t', 'CustomerID'), ('w', 'FROM'), ('t', 'Orders'), ('w', 'WHERE'), ('t', 'ShipCountry '), ('s', '='), ('t', ' '), ('s', "'"), ('t', 'Germany'), ('s', "'"), ('s', ')')]),
           ('D2', [('w', 'SELECT'), ('t', 'OrderID'), ('s', ','), ('t', ' CustomerID'), ('s', ','), ('t', ' Freight'), ('w', 'FROM'), ('t', 'Orders'), ('w', 'WHERE'), ('t', 'Freight '), ('s', '>'), ('t', ' 3 '),
