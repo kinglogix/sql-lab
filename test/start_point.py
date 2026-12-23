@@ -74,6 +74,7 @@ async def main():
         try:
             # Fresh first use, with no preselected World or starting point.
             pg, errs, ctx = await newpage(b, w=360, h=640)
+            await past_first_query(pg)
             check(await pg.locator('#tryQuery, .data-start').count() == 0, 'no extra welcome routes')
             check(await pg.locator('#nameAsk button').all_text_contents() == ['Continue'], 'one welcome action')
             await pg.goto(APP + '#practice')
@@ -86,6 +87,7 @@ async def main():
 
             for level, finish in [('some', '#plContinue'), ('regular', '#plReview')]:
                 pg, errs, ctx = await newpage(b, w=320, h=400)
+                await past_first_query(pg)
                 await pg.focus('#nameAsk input')
                 for target in ['#nameAsk input', '#nameAsk button']:
                     if target.endswith('button'):
@@ -118,6 +120,7 @@ async def main():
             # ===== 1. first run: Sky asks the name, then the choice screen =====
             for night in (False, True):
                 pg, errs, ctx = await newpage(b, night=night)
+                await past_first_query(pg)
                 check(await pg.locator('#levelHi').count() == 1 and await pg.is_visible('#nameAsk'), f'first run ({"night" if night else "day"}): Sky asks the name first')
                 await pg.fill('#nameAsk input', 'Sam'); await pg.press('#nameAsk input', 'Enter'); await past_first_query(pg); await pg.wait_for_selector('#homeLevel #levelTitle')
                 check(await txt(pg, '#levelTitle') == 'How familiar are you with SQL?', 'choice screen: title')
@@ -160,6 +163,7 @@ async def main():
                 await ctx.close()
 
             pg, errs, ctx = await newpage(b)
+            await past_first_query(pg)
             await pg.press('#nameAsk input', 'Enter')
             await past_first_query(pg)
             await pg.wait_for_selector('#levelTitle')

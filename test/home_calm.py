@@ -79,10 +79,11 @@ async def main(url):
         # 1. first run: only the logo, theme and the question
         for size in ('360', '412', '1366'):
             pg = await open_(b, url, size)
+            await past_first_query(pg)
             hidden = ['#bnav', '#dsBtn', '#topnav', '#notesBtn', '#tablesBtn', '#setBtn']
             check(not any([await seen(pg, s) for s in hidden]) and await seen(pg, '#themeBtn'), f'{size}: name question shows only logo and theme')
             await shot(pg, f'{size}-name')
-            await pg.fill('#welcomeName', 'Sam'); await pg.press('#welcomeName', 'Enter'); await past_first_query(pg); await pg.wait_for_selector('#levelTitle')
+            await pg.fill('#welcomeName', 'Sam'); await pg.press('#welcomeName', 'Enter'); await pg.wait_for_selector('#levelTitle')
             check(not any([await seen(pg, s) for s in hidden]), f'{size}: level question too')
             check(await pg.locator('#homeLevel .hlv').count() == 3 and 'New to SQL, or not sure' in await pg.text_content('#lv-new')
                   and await pg.text_content('#choosePath') == 'Just look around' and not await pg.locator('#lvSkip').count(), f'{size}: three choices and one quiet link')

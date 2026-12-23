@@ -74,9 +74,9 @@ async def main():
         for night in (False, True):
             tag = 'night' if night else 'day'
             pg, errs, ctx = await newpage(b, night=night)
+            await past_first_query(pg)
             await pg.fill('#nameAsk input', 'Sam')
             await pg.click('#nameAsk button')
-            await past_first_query(pg)
             await pg.wait_for_selector('#levelTitle')
             check(await ls(pg, 'tools') is None and not await pg.is_visible('#toolsTitle'), 'no tool preference required')
             await open_tools(pg)

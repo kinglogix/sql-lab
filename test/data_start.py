@@ -182,6 +182,7 @@ async def check_action_gap(scene):
 
 
 async def chapter(page, device, url):
+    await past_first_query(page)
     name = page.locator('#nameAsk input')
     await expect(name).to_be_visible()
     await expect(page.locator('#tryQuery')).to_have_count(0)
@@ -189,7 +190,6 @@ async def chapter(page, device, url):
     await screenshot(page, device, '00-welcome')
     await name.fill('Casey')
     await name.press('Enter')
-    await past_first_query(page)
     await expect(page.get_by_role('heading', name='How familiar are you with SQL?')).to_be_visible()
     await expect(page.locator('#toolsTitle, #worldTitle')).to_have_count(0)
     await screenshot(page, device, '00-experience')

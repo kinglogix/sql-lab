@@ -575,25 +575,33 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hlv:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
 :root.lofi .hlv::after{content:"";position:absolute;inset:-1.2px;border:var(--inkw) solid var(--ink);border-radius:inherit;filter:var(--wob);pointer-events:none;opacity:.8}
 .hlevelbox .hname{margin-top:4px}
-/* first query (first run, between name and level): Sky beside the heading so the editor, keys and Run fit a small phone */
+/* first query (the very first screen): the Practice room on top of the editor, so editor, keys and Run fit a small phone */
 .hfirst.fqbox{gap:10px;padding-top:0}
 .fqbox>*{align-self:stretch;min-width:0}
-.fqhead{display:flex;align-items:center;justify-content:center;gap:4px}
-.fqhead .hfsky{flex:none;width:78px;height:64px}
-.fqhead .hfsky .spot{transform:scale(.54);transform-origin:bottom}
-.fqhead h1{font-size:23px;text-align:left}
-.fqbox .hflead{max-width:none;font-size:15px}
+.fqbox h1{font-size:23px}
 .fqbox .editor-wrap{margin-top:0;text-align:left}
-.fqbox .fqsample{padding:8px 14px;background:var(--card);border-bottom:1.5px dashed var(--line);border-radius:19px 19px 0 0}
+#firstQuery .fqroom{--nh:76px;flex:none;height:76px;min-height:0;margin:0;border:0;border-radius:19px 19px 0 0}
+:root.lofi .fqroom .roomdeco{display:block;position:absolute;inset:0;pointer-events:none}
+.fqroom [data-slot=wall-left]{left:29%;width:19%}
+.fqroom [data-slot=window]{left:48%;width:20%}
+.fqroom [data-slot=wall-right]{left:68%;width:14%}
+.fqbox .fqsample{padding:6px 14px 8px;background:var(--card);border-bottom:1.5px dashed var(--line)}
 .fqsample small{display:block;font-size:13px;color:var(--muted)}
 .fqsample pre{margin:2px 0 0;font:14px/1.45 var(--mono);color:var(--fg)}
 .fqsample pre b{font-weight:600;color:var(--kw)}
-.fqbox .editor-wrap .CodeMirror{height:108px;border-radius:0}
-.fqbox .fqsample[hidden]+.fqhost .CodeMirror{border-radius:19px 19px 0 0}
-.fqbox .fqsample[hidden],.fqbox .hflead[hidden]{display:none}
+.fqbox .editor-wrap .CodeMirror{height:92px;border-radius:0}
 .fqbox .keybar{border-radius:0 0 19px 19px}
+.fqbox.won .keybar{display:none}
+.fqbox.won .editor-wrap .CodeMirror{height:70px;border-radius:0 0 19px 19px}
+.fqbox .fqsample[hidden]{display:none}
 .fqbox .editor-wrap.kbsnap{align-self:auto}
 .fqbox .editor-wrap.kbsnap .keybar{border-radius:0}
+#firstQuery .editor-wrap.kbsnap .fqroom{display:none}
+#firstQuery .fqnext{border-color:var(--sky);box-shadow:inset 0 0 0 1.5px var(--sky),inset 0 0 12px color-mix(in srgb,var(--sky) 55%,transparent);animation:fqglow 1.6s ease-in-out infinite}
+#firstQuery #fqRun.fqnext{box-shadow:0 0 0 3px color-mix(in srgb,var(--sky) 45%,transparent)}
+@keyframes fqglow{50%{box-shadow:inset 0 0 0 1.5px var(--sky),inset 0 0 4px color-mix(in srgb,var(--sky) 30%,transparent)}}
+@media (prefers-reduced-motion:reduce){#firstQuery .fqnext{animation:none}}
+.sky-rm #firstQuery .fqnext{animation:none}
 .fqout{text-align:left}
 .fqout:empty{display:none}
 .fqout .gridwrap{max-width:100%;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}

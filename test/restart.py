@@ -98,7 +98,8 @@ def assert_practice(page):
 
 
 def assert_welcome(page):
-    expect(page.locator('#levelHi')).to_contain_text('Sky')
+    past_first_query_sync(page)
+    expect(page.locator('#levelHi')).to_have_text('Nice to meet you.')
     expect(page.locator('#nameAsk input')).to_have_value('')
     expect(page.locator('#nameAsk button')).to_have_text('Continue')
     expect(page.locator('#tryQuery')).to_have_count(0)
@@ -171,7 +172,6 @@ def exercise(browser, origin, device, width, height):
         screenshot(page, f'{device}-startup-preview')
         preview.locator('#nameAsk input').fill('Preview Learner')
         preview.locator('#nameAsk input').press('Enter')
-        past_first_query_sync(preview)
         expect(preview.locator('#levelTitle')).to_have_text('How familiar are you with SQL?')
         preview.locator('#lv-new').click()
         intro = preview.locator('.data-start[data-scene="why"]')
@@ -206,13 +206,13 @@ def exercise(browser, origin, device, width, height):
             remaining = saved(page, state)
             assert remaining.pop('nwlab.cur') in (None, 'FQ1.1'), remaining
             place = remaining.pop('nwlab.place')
+            assert remaining.pop('nwlab.firstQuery') in (None, 'skipped'), remaining   # the welcome helper taps Skip
             assert place is None or (place['k'] == 'home' and 'quick' not in place), place
             leftovers = {key: value for key, value in remaining.items() if value}
             assert not leftovers, leftovers
         screenshot(page, f'{device}-after-restart')
         # Settings (and Restore) appear once a start is chosen.
         page.locator('#nameAsk input').press('Enter')
-        past_first_query_sync(page)
         page.locator('#choosePath').click()
         page.locator('#setBtn').click()
         page.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)")
