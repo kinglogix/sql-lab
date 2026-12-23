@@ -1093,6 +1093,9 @@ main.wu .pager{visibility:hidden}
 .unacts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .unacts .btn{min-height:44px;justify-content:center}
 .unrow{display:flex;gap:8px} .unrow .btn{flex:1}
+.secdone .secsub{color:var(--muted);font-size:14px}
+.mixhide .qmeta .sep,.mixhide #qlesson{display:none}
+.plist li.donegrp .donacts{display:flex;gap:12px;align-items:center}
 .qsdone{text-align:center}
 .qsdone .qssky{position:relative;height:74px;width:100%;margin:0 0 6px}
 .qsdone .spot{position:absolute;left:50%;bottom:4px;width:0;height:70px}
@@ -1406,7 +1409,8 @@ function reviewSoon(k){ const t = today(), soon = addDays(t, 1); const r = revie
 function solvedMark(k){ helpPut(k, r => { if (!r.solvedAt) r.solvedAt = today(); }); if (withHelp(k) && review[k] && review[k].nextDue > addDays(today(), 1)) reviewSoon(k); }
 const stClass = id => (progress[id] || '') + (progress[id] === 'done' && withHelp(id) ? ' helped' : '');
 let wu = null;   // active warm-up: {ids, i, res:[]}  res: 'pass'|'skip'|undefined. A quick session ("I have 5 minutes") is a warm-up with wu.qs = {kinds:[], t0}
-const wuKind = () => wu && wu.qs ? wu.qs.kinds[wu.i] : 'review';   // 'review' (due, from memory) | 'recall' (solved before, from memory, schedule untouched) | 'new' (normal question)
+const wuKind = () => wu && wu.qs ? wu.qs.kinds[wu.i] : 'review';   // 'review' (due, from memory) | 'recall' (solved before, from memory, schedule untouched) | 'new' (normal question) | 'mix' (blank, topic hidden until solved)
+const mixHidden = () => !!wu && wuKind() === 'mix' && wu.res[wu.i] !== 'pass';
 const wuBlank = () => !!wu && wuKind() !== 'new';                   // from-memory drafts stay separate from regular practice
 const wuLabel = last => wu && wu.qs ? (last ? 'Finish' : 'Next →') : (last ? 'Finish warm-up' : 'Next warm-up →');
 function startWarmup(){
@@ -1426,21 +1430,30 @@ function openWu(){
       const ed = quickEditor(); if (ed) ed.on('change', () => placeSave());
     }
   } else {
-    const blank = wuBlank(), note = blank ? wuNotes()[id] : null, show = blank ? wuServe(id) : id;
+    const blank = wuBlank(), note = blank ? wuNotes()[id] : null, show = blank && wuKind() !== 'mix' ? wuServe(id) : id;
     openEx(show, {wu:true, blank});
     if (note && note.peek === today()) { wu.peek[wu.i] = true; syncSolLock(); }
     if (note && note.sql) setSQL(note.sql);
     if (show !== id) { $('#qcousin').textContent = `A cousin of ${id}: same skill, a new question.`; $('#qcousin').hidden = false; }
   }
-  renderWuStrip();
+  renderWuStrip(); mixVeil();
   if (!wu.qs) placeSave(true);
 }
+/* Mixed practice: no topic, lesson, id or notes that would say which technique to use, until it is solved. */
+function mixVeil(){
+  const hide = mixHidden(); $('#app').classList.toggle('mixhide', hide);
+  const e = exById(curId); if (!e || !wu || wuKind() !== 'mix') return;
+  const l = lessonOf(e), sib = allExercises().filter(x => x.lesson === e.lesson);
+  $('#qid').textContent = hide ? `Mixed ${wu.i+1}` : e.id; $('#qlesson').textContent = hide ? '' : l ? l.title : ''; $('#qpos').textContent = hide ? '' : `${sib.indexOf(e)+1} of ${sib.length}`;
+  if (setTypingQuestion) setTypingQuestion(hide ? `Mixed ${wu.i+1}` : e.id, e.prompt);
+  renderRail(); renderDrawer();
+}
 function renderWuStrip(){
-  const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu;
+  const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu; if (!mixHidden()) $('#app').classList.remove('mixhide');
   const ce = exById(curId); $('#similarBtn').hidden = !sample || !!wu || !ce || isConcept(ce); syncSolLock(); const wasAttend = skyS.mode === 'attend'; skySync(); if (wu && !wasAttend && skyS.mode === 'attend') skyBubble(skyLine(wu.qs ? 'qs' : 'wu')); if (!wu) return; s.textContent = '';
   const dots = el('span',{class:'wdots','aria-hidden':'true'}); wu.ids.forEach((id, i) => dots.append(el('i',{class: wu.res[i] || (i===wu.i ? 'cur' : '')})));
-  const q = !!wu.qs, k = wuKind();
-  s.append(el('span',{}, el('b',{id: q ? 'qsPos' : null,text: q ? `${wu.i+1} of ${wu.ids.length}` : `Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub wsub',text: q ? (k === 'new' ? ' · a new one' : ' · from memory') : ' · from memory'})), dots,
+  const q = !!wu.qs, k = wuKind(), mix = q && !!wu.qs.mix;
+  s.append(el('span',{}, el('b',{id: q ? 'qsPos' : null,text: q ? `${mix ? 'Mix it up · ' : ''}${wu.i+1} of ${wu.ids.length}` : `Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub wsub',text: mix ? '' : q ? (k === 'new' ? ' · a new one' : ' · from memory') : ' · from memory'})), dots,
     el('button',{class:'btn',id:'wuSkip',text:'Skip',onclick:()=>wuNext('skip')}), el('button',{class:'btn ghost',id:'wuExit',text: q ? 'Stop' : 'Exit',onclick:()=>endWarmup(true)}));
 }
 function wuPass(){
@@ -1450,6 +1463,7 @@ function wuPass(){
   const first = (review[id] || helpRec(id) || {}).solvedAt, card = lcard(id), rewrite = card ? card.block.type === 'write' : !isConcept(exById(id));
   const helped = !!wu.peek[wu.i];   // peeked or shown the answer: it comes back tomorrow instead of moving further out
   const r = wuKind() === 'review' && (!wu.qs || !review[id] || review[id].nextDue <= today()) ? (helped ? reviewSoon(id) : recordReview(id)) : review[id];
+  if (wuKind() === 'mix') { progress[id] = 'done'; dset('progress', progress); recordSolve(id); }
   if (wuKind() !== 'new') {
     helpPut(id, x => { x.solvedAt = x.solvedAt || today(); x.with = helped; if (!helped && rewrite && first && first < today()) x.again = today(); });
     wuForget(id);
@@ -1457,7 +1471,7 @@ function wuPass(){
     if (show !== id) { progress[show] = 'done'; dset('progress', progress); recordSolve(show); helpPut(show, x => { x.solvedAt = x.solvedAt || today(); x.with = helped; }); }
   }
   if (wu.qs) placeSave(true);
-  renderWuStrip(); return r;
+  renderWuStrip(); if (wuKind() === 'mix') mixVeil(); return r;
 }
 function wuNext(why){
   if (!wu) return;
@@ -1531,7 +1545,7 @@ function resumeQuick(){
   if (lcard(wu.ids[wu.i])) {
     const next = el('button',{class:'btn primary',id:'lwuNext',text:wuLabel(wu.i + 1 === wu.ids.length),onclick:() => wuNext()});
     $('#lwuCheck').replaceWith(next);
-  } else wuStatus(review[wu.ids[wu.i]], wuKind() === 'new' ? 'Correct.' : 'Correct from memory.');
+  } else wuStatus(review[wu.ids[wu.i]], ['new', 'mix'].includes(wuKind()) ? 'Correct.' : 'Correct from memory.');
 }
 function closeModalQuiet(){ const m = $('#modal'); if (qsSky) { try { qsSky.destroy(); } catch (x) {} qsSky = null; } m.hidden = true; }
 let qsSky = null;
@@ -1542,7 +1556,7 @@ function qsCardText(items){
 }
 function qsPill(){
   const w = wu && wu.qs ? wu : quickPending && validQuick(quickPending) ? quickPending.session : null;
-  if (w) return el('button',{class:'hpill',id:'qsBtn',type:'button',text:`Resume 5 min · ${w.i+1} of ${w.ids.length}`,title:`${w.res.filter(x => x === 'pass').length} done so far, ${w.ids.length} in this set.`,onclick:resumeQuick});
+  if (w) return el('button',{class:'hpill',id:'qsBtn',type:'button',text:`Resume ${w.qs.mix ? 'mix' : '5 min'} · ${w.i+1} of ${w.ids.length}`,title:`${w.res.filter(x => x === 'pass').length} done so far, ${w.ids.length} in this set.`,onclick:resumeQuick});
   const items = quickPlan(); if (!items.length) return null;
   return el('button',{class:'hpill',id:'qsBtn',type:'button',text:'5-min session',title: qsCardText(items) + ' Sky picks, you write.','aria-label':`5-min session: ${items.length} short thing${items.length > 1 ? 's' : ''}`,onclick:startQuick});
 }
@@ -1553,10 +1567,11 @@ function endQuick(w, early){
   const box = el('div',{class:'qssky','aria-hidden':'true'}), spot = el('div',{class:'spot'}); box.append(spot); sh.append(box);
   if (window.Sky) spot.innerHTML = Sky.prop('rug', .54);
   const line = a => a[Math.floor(Math.random() * a.length)];
-  sh.append(el('h2',{id:'qsDoneTitle',text: done ? `${done} done in ${mins} min` : 'Stopped for now'}), el('p',{id:'qsDoneLine',text: done ? line(QS_DONE) : line(QS_STOP)}));
+  sh.append(el('h2',{id:'qsDoneTitle',text: done ? `${done} done in ${mins} min` : w.qs.mix && !early ? 'Saved for another time' : 'Stopped for now'}), el('p',{id:'qsDoneLine',text: done ? line(QS_DONE) : line(QS_STOP)}));
   const row = el('div',{class:'qactions'});
-  if (quickPlan().length) row.append(el('button',{class:'btn primary',id:'qsAgain',text:'Another 5 minutes',onclick:startQuick}));
-  row.append(el('button',{class: quickPlan().length ? 'btn' : 'btn primary',id:'qsHome',text:'Back home',onclick:() => { closeModalQuiet(); go('home'); }}));
+  const again = w.qs.mix ? mixPool(w.qs.mix).length > 0 : quickPlan().length > 0;
+  if (again) row.append(el('button',{class:'btn primary',id:'qsAgain',text: w.qs.mix ? 'Mix again' : 'Another 5 minutes',onclick: w.qs.mix ? () => startMix(w.qs.mix) : startQuick}));
+  row.append(el('button',{class: again ? 'btn' : 'btn primary',id:'qsHome',text:'Back home',onclick:() => { closeModalQuiet(); go('home'); }}));
   sh.append(row); m.append(sh); m.onclick = ev => { if (ev.target === m) closeModalQuiet(); };
   if (window.createSky && skyShow()) { try { qsSky = seasonsDress(createSky(spot, {coat:'red', size:64, style:'cel', x:0})); qsSky.el.dataset.qs = '1'; setTimeout(() => { if (qsSky) { qsSky.jump(); if (done && !skyRM()) qsSky.celebrate(1800); } }, 250); } catch (x) {} }
   renderHome();
@@ -1623,12 +1638,12 @@ function renderRail(){
       const exs = allExercises().filter(e => e.lesson === l.id);
       const done = exs.filter(e => progress[e.id]==='done').length;
       const cur = exById(curId);
-      const wrap = el('div',{class:'lesson'+(cur && cur.lesson===l.id ? ' open':'')});
+      const wrap = el('div',{class:'lesson'+(cur && cur.lesson===l.id && !mixHidden() ? ' open':'')});
       const bar = el('span',{class:'lbar'}, el('i',{style:`width:${exs.length?Math.round(100*done/exs.length):0}%`}));
       wrap.append(el('button',{onclick:()=>wrap.classList.toggle('open')}, el('span',{text:l.title}), el('span',{class:'cnt',text:`${done}/${exs.length}`}), bar));
       const list = el('div',{class:'exlist'});
       for (const e of exs) {
-        list.append(el('button',{class:'exbtn'+(e.id===curId?' cur':''), onclick:()=>{ if ((wu || e.id !== curId) && openEx(e.id) === false) return; closeOverlays(); }},
+        list.append(el('button',{class:'exbtn'+(e.id===curId && !mixHidden()?' cur':''), onclick:()=>{ if ((wu || e.id !== curId) && openEx(e.id) === false) return; closeOverlays(); }},
           el('span',{class:'st '+stClass(e.id),title: withHelp(e.id) ? 'Solved with a little help' : null}), el('span',{class:'eid',text:e.id}), el('span',{class:'t',text:e.short || e.prompt}), UN.canQ(e.id) ? null : UN.lock()));
         list.lastChild.title = e.prompt;
       }
@@ -1899,7 +1914,7 @@ function checkSQL(){
   if (best?.pass && dsId === 'northwind' && e.id === 'CO4.2' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
     best = {pass:false, requirement:true, why:'Two orders can share the latest date. Inside OVER, sort by OrderDate descending, then OrderID ascending to keep the lower ID.'};
   if (best && best.pass) { progress[e.id] = 'done';
-    if (wuBlank()) { const r = wuPass(); wuStatus(r, 'Correct from memory.'); }
+    if (wuBlank()) { const mix = wuKind() === 'mix', r = wuPass(); wuStatus(r, mix ? 'Correct. You picked the way in.' : 'Correct from memory.'); }
     else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + best.why, fn); }
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     celebrateSoon(); skyReact('pass'); }
@@ -1936,8 +1951,8 @@ function renderDrawer(){
   if (dtab==='notes') {
     const e = exById(curId); const ls = lessonsAll();
     const sel = el('select',{class:'notesel','aria-label':'Choose notes'});
-    for (const l of ls) sel.append(el('option',{value:l.id,text:l.title, selected: e && l.id===e.lesson}));
-    sel.append(el('option',{value:'_habits',text:'SQL Server habits & run order'}));
+    for (const l of ls) sel.append(el('option',{value:l.id,text:l.title, selected: e && !mixHidden() && l.id===e.lesson}));
+    sel.append(el('option',{value:'_habits',text:'SQL Server habits & run order', selected: mixHidden()}));
     const box = el('div',{class:'notes'});
     const show = id => { const src = id==='_habits' ? HABITS : (ls.find(l=>l.id===id)||{}).notes || ''; box.innerHTML = md(phone() || store.get('dwidth', 380) < 520 ? commentsAbove(src) : src); };   // the drawer is narrow unless dragged wide
     sel.addEventListener('change', () => { show(sel.value); body.scrollTop = 0; });
@@ -2098,7 +2113,7 @@ function previewStartup(){
 // Use an allowlist so preferences, archived worlds and unrelated site data survive.
 function restartLearning(){
   const keys = ['userName','askedName','tools','level','homeStarted','world','worldAsked','dataset',
-    'learn','learnTopics','learnStops','learnCards','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter'];
+    'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter'];
   for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
     for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])
       keys.push(dsKey(key,id));
@@ -2727,7 +2742,7 @@ function worldIcon(m, cls){
   return s;
 }
 /* The header and world menu name what is on screen: a practice question opened from a lesson runs on the lesson's data. */
-const shownWorld = () => view === 'practice' && LRN.ctx && !wu ? dsId : worldId;
+const shownWorld = () => view === 'practice' && ((LRN.ctx && !wu) || (wu && wu.qs && wu.qs.mix)) ? dsId : worldId;
 function updateBrand(){
   const one = DS.length < 2, b = $('#dsBtn'), wm = dsMeta(shownWorld());   // one world: the name is plain text, the switcher appears only when there is a choice
   $('#dsName').textContent = dsShort(wm); document.title = `SQL Lab · ${dsShort(wm)}`; $('#brandBtn').title = 'SQL Lab home';
@@ -2786,7 +2801,7 @@ function validQuick(p){
   if (!w.peek.concat(w.checked).every(x => x == null || x === true)) return false;
   return ids.every((id, i) => {
     const k = q.kinds[i], r = w.res[i];
-    if (typeof id !== 'string' || !['review', 'recall', 'new'].includes(k)) return false;
+    if (typeof id !== 'string' || !['review', 'recall', 'new', 'mix'].includes(k)) return false;
     if (i < w.i && !['pass', 'skip'].includes(r)) return false;
     if (i >= w.i && r != null && !(i === w.i && r === 'pass')) return false;
     const card = lcard(id), e = exById(id);
@@ -2942,6 +2957,7 @@ function showView(v){
   placeSave(true);
   updateBrand();
   skySync();
+  if (view === 'home' || view === 'path') setTimeout(sectionMoment, 600);
   // coming home from practice: Sky is found napping on the Today card (not on first load, at most once a minute)
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
 }
