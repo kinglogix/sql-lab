@@ -50,7 +50,7 @@ async def advance(page, right):
 
 
 async def redo(page):
-    await page.locator('#setBtn').click()
+    await page.locator('#setBtn').click(); await page.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)")
     await page.locator('#redoPlacement').click()
     await expect(page.locator('.ckcard')).to_be_visible()
 

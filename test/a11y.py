@@ -21,7 +21,7 @@ async def new_page(b, w, h, night):
     await pg.evaluate("""night => { Object.keys(localStorage).filter(k => k.startsWith('nwlab.')).forEach(k => localStorage.removeItem(k));
       localStorage.setItem('nwlab.userName', JSON.stringify('Sam')); localStorage.setItem('nwlab.askedName', 'true'); localStorage.setItem('nwlab.tools', '[]'); localStorage.setItem('nwlab.level', JSON.stringify('new')); localStorage.setItem('nwlab.skyRoam', 'false'); }""", night)
     await pg.goto('about:blank'); await pg.goto(URL + '#home'); await pg.wait_for_selector('#home .hcard.today')
-    await pg.click('#setBtn'); await pg.click('.sheet.settings [data-theme=%s]' % ('night' if night else 'day')); await pg.click('#setClose'); await pg.wait_for_timeout(300)
+    await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.click('.sheet.settings [data-theme=%s]' % ('night' if night else 'day')); await pg.click('#setClose'); await pg.wait_for_timeout(300)
     return ctx, pg
 
 async def go(pg, view):
@@ -31,7 +31,7 @@ async def go(pg, view):
     elif view == 'lesson': await pg.goto(URL + '#learn-' + LID); await pg.wait_for_selector('#learnv .stepper')
     elif view == 'settings':
         await pg.goto(URL + '#home'); await pg.wait_for_selector('#home .hcard.today')
-        await pg.click('#setBtn'); await pg.wait_for_selector('.sheet.settings')
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('.sheet.settings')
     await pg.wait_for_timeout(400)
 
 async def axe(pg, label):

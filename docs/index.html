@@ -850,6 +850,7 @@ main{padding-bottom:96px}
   .gridwrap{max-height:55vh}
   .composer textarea{font-size:16px}
   .gen input,.gen select,.notesel{font-size:16px}
+  #dclose{display:none}
 }
 
 /* brand as home link */
@@ -1047,6 +1048,17 @@ main.wu .pager{visibility:hidden}
 .shead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px;background:var(--card);border-bottom:1px solid var(--line)}
 .shead h2{margin:0}
 .setsec{padding:16px 20px;border-top:1px solid var(--line)}
+.setgrp{border-top:1px solid var(--line)}
+.shead+.setgrp{border-top:0}
+.settings .setgrp>summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 20px;font-size:15.5px;list-style:none}
+.setgrp>summary::-webkit-details-marker{display:none}
+.setgrp>summary::after{content:"";flex:none;width:7px;height:7px;margin-left:auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.setgrp[open]>summary::after{transform:rotate(45deg)}
+.setgrp>summary small{flex:1 1 0;min-width:0;text-align:right;font-weight:400;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setgrp[open]>summary small{visibility:hidden}
+.setgrp>.setsec{padding-top:6px;border-top:0}
+.setgrp.one>.setsec>h3{display:none}
+#setSeasons .setseason{margin-top:0}
 .shead+.setsec{border-top:0}
 .setsec>h3{margin:0 0 2px;font-size:15.5px}
 .setsec>.setsub{margin:0 0 10px;font-size:13px;color:var(--muted)}
@@ -8341,6 +8353,12 @@ function helpAfterCheck(e, pass){
 
 /* ---------- drawer ---------- */
 function setDrawerTab(d){ const changed = d !== dtab; dtab = d; store.set('dtab', d); document.querySelectorAll('.dtabs .tab').forEach(b => { b.classList.toggle('on', b.dataset.d===d); b.setAttribute('aria-pressed', String(b.dataset.d===d)); }); if (changed) renderDrawer(); setToggles(); }
+/* Inside fenced code, "code;   -- why" becomes the comment on its own line, then the code. Quotes are left alone. */
+function commentsAbove(src){
+  return String(src).split('```').map((part, i) => i % 2 ? part.split('\n').map(line => {
+    const m = line.match(/^(\s*)((?:'[^']*'|(?!--)[^'])*?\S)[ \t]+(--.*)$/);
+    return m ? m[1] + m[3] + '\n' + m[1] + m[2] : line; }).join('\n') : part).join('```');
+}
 function renderDrawer(){
   const body = $('#dbody'); body.textContent = ''; body.scrollTop = 0;
   if (dtab==='notes') {
@@ -8349,7 +8367,7 @@ function renderDrawer(){
     for (const l of ls) sel.append(el('option',{value:l.id,text:l.title, selected: e && l.id===e.lesson}));
     sel.append(el('option',{value:'_habits',text:'SQL Server habits & run order'}));
     const box = el('div',{class:'notes'});
-    const show = id => { box.innerHTML = md(id==='_habits' ? HABITS : (ls.find(l=>l.id===id)||{}).notes || ''); };
+    const show = id => { const src = id==='_habits' ? HABITS : (ls.find(l=>l.id===id)||{}).notes || ''; box.innerHTML = md(phone() || store.get('dwidth', 380) < 520 ? commentsAbove(src) : src); };   // the drawer is narrow unless dragged wide
     sel.addEventListener('change', () => { show(sel.value); body.scrollTop = 0; });
     body.append(sel, box); show(sel.value);
   } else if (dtab==='tables') {
@@ -8606,10 +8624,8 @@ function openSettings(){
     details.append(...section.childNodes);
     section.append(details);
   };
-  if (!OWNER_PROFILE) {
-    cs.querySelector('p').textContent = 'Finished courses count as complete on your Path.';
-    fold(cs);
-  }
+  if (!OWNER_PROFILE) cs.querySelector('p').textContent = 'Finished courses count as complete on your Path.';
+  fold(cs);
   // 4. Backup & restore: all lab data in this browser, as text you can copy or paste (downloads are blocked here).
   const bk = sec('setBackup', 'Backup & restore', 'Progress stays in this browser. Copy the backup text somewhere safe. Paste it here to restore your progress, drafts and settings.');
   const ta = el('textarea',{class:'bktext',rows:'4',spellcheck:'false','aria-label':'Backup text'});
@@ -8670,9 +8686,42 @@ function openSettings(){
     fold(dz);
   }
   if (startupPreview) { bk.remove(); dz.remove(); }
+  groupSettings(sh);
   sh.append(el('div',{class:'setfoot'}, el('button',{class:'btn primary',text:'Done',onclick:()=>{ m.hidden = true; }})));
   m.append(sh);
   m.onclick = ev => { if (ev.target === m) m.hidden = true; };
+}
+
+/* Settings in short collapsible groups: the first is open, the rest show their current value in one line. Section ids stay. */
+function groupSettings(sh){
+  const q = s => sh.querySelector(s);
+  if (STANDALONE && q('#setCourses')) q('#setCourses').remove();
+  const seasons = el('section',{class:'setsec',id:'setSeasons','aria-label':'Seasons settings'});
+  if (q('.setseason')) seasons.append(q('.setseason'));
+  const name = el('section',{class:'setsec',id:'setYou','aria-label':'Your name'});
+  if (q('.setname')) name.append(q('.setname'));
+  const preview = q('#previewStartup');
+  const tryIt = preview ? el('section',{class:'setsec',id:'setPreview','aria-label':'Preview startup'}, preview, preview.nextElementSibling) : null;
+  const pressed = (sel, d) => { const b = q(sel + ' [aria-pressed=true]'); return b ? b.textContent : d; };
+  const on = id => q(id) && q(id).getAttribute('aria-checked') === 'true';
+  const groups = [
+    ['grpYou', 'You', [name, q('#setLevel'), q('#setTools'), q('#setCourses')], () => [userName() || 'No name', pressed('#setLevel', 'Level not set'), (toolsKnown().length ? plural(toolsKnown().length, 'tool') : 'no tools')].join(' · ')],
+    ['grpWorlds', 'Your worlds', [q('#setWorlds')], () => dsShort(dsMeta(worldId))],
+    ['grpLook', 'Look & Sky', [q('#setLook')], () => `${THEME_NAMES[SQLTheme.pref()]} theme${SQLTheme.classic() ? ' (classic)' : ''} · Sky ${on('#setSky') ? 'on' : 'off'}`],
+    ['grpSeasons', 'Seasons & special days', [seasons], () => { const s = q('#ssnMode'), n = seasonSettings().specialDays.length; return (s ? s.options[s.selectedIndex].text : 'Auto') + (n ? ` · ${plural(n, 'special day')}` : ''); }],
+    ['grpEditor', 'Editor', [q('#setEditor')], () => 'Suggestions: ' + pressed('#setEditor [aria-label=Suggestions]', 'Names only')],
+    ['grpSounds', 'Sounds', [q('#setSounds')], () => on('#setSoundsOn') ? 'On' : 'Off'],
+    ['grpProgress', 'Your progress', [tryIt, q('#setBackup'), q('#setDanger')], () => { const n = Object.values(progress).filter(v => v === 'done').length; return `${n} ${n === 1 ? 'query' : 'queries'} solved · backup and reset`; }]
+  ];
+  const lines = [];
+  for (const [id, title, parts, now] of groups) {
+    const kids = parts.filter(x => x && x.childNodes.length); if (!kids.length) continue;
+    const line = el('small'); lines.push(() => { line.textContent = now(); });
+    sh.append(el('details',{class:'setgrp' + (kids.length === 1 ? ' one' : ''),id, open: id === 'grpYou'}, el('summary',{}, el('span',{text:title}), line), ...kids));
+  }
+  const refresh = () => lines.forEach(f => f());
+  sh.addEventListener('click', () => setTimeout(refresh)); sh.addEventListener('change', () => setTimeout(refresh));
+  refresh();
 }
 
 /* ---------- overlays (narrow screens) ---------- */
@@ -8680,11 +8729,14 @@ const narrow = () => matchMedia('(max-width:1180px)').matches, phone = () => mat
 function setToggles(){ const open = $('#app').classList.contains('drawer-open'); [['notesBtn','notes'],['tablesBtn','tables']].forEach(([id,k]) => { const on = open && dtab===k; $('#'+id).classList.toggle('on', on); $('#'+id).setAttribute('aria-pressed', on); });
   const t = !$('#tutor').hidden; $('#tutorBtn').classList.toggle('on', t); $('#tutorBtn').setAttribute('aria-pressed', t); $('#app').classList.toggle('tutor-open', t); }
 function currentSection(){ return view === 'home' ? 'home' : view === 'path' || view === 'learn' ? 'path' : 'practice'; }
-function closeDrawer(){ if (phone()) setBnav(currentSection()); $('#app').classList.remove('drawer-open'); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('on'); setToggles(); }
+let refFrom = '', refRouting = false;   // the address Reference was opened over, so closing it puts that back
+function closeDrawer(){ if (phone()) setBnav(currentSection()); $('#app').classList.remove('drawer-open'); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('on'); setToggles();
+  if (!refRouting && location.hash === '#reference') history.replaceState(history.state, '', refFrom || '#' + currentSection()); }
 function toggleDrawer(tab){ if ($('#app').classList.contains('drawer-open') && dtab===tab) closeDrawer(); else openDrawer(tab); }
 function openTutor(){ if (phone()) { closeDrawer(); $('#rail').classList.remove('open'); setBnav('tutor'); } $('#tutor').hidden = false; setToggles(); renderTutor(); setTimeout(() => { if (!phone()) $('#ask').focus(); }, 30); }
 function closeTutor(){ $('#tutor').hidden = true; setToggles(); }
-function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (tab==='reference') tab = dtab; if (phone()) closeTutor(); if (tab) setDrawerTab(tab); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav('reference'); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on'); }
+function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (tab==='reference') tab = dtab; if (phone()) closeTutor(); if (tab) setDrawerTab(tab); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav('reference'); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on');
+  if (phone() && location.hash !== '#reference') { refFrom = location.hash; history.pushState(null, '', '#reference'); } }
 function closeOverlays(){ if (narrow()) closeDrawer(); if (phone()) closeTutor(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(currentSection()); }
 function setBnav(k){
   document.querySelectorAll('#bnav button').forEach(b => {
@@ -8698,7 +8750,7 @@ function setBnav(k){
    when it closes (Escape, the close button, a scrim tap) give focus back. Tab stays inside the modal. Focus is only moved back
    when it is still inside the overlay (or nowhere), so it never steals focus from something the person picked next. */
 (function(){
-  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
   const visible = n => n.getClientRects().length > 0;
   function watch(elm, attr, isOpen, enter){
     if (!elm) return; let opener = null, was = isOpen();
@@ -9318,6 +9370,14 @@ function showView(v){
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
 }
 function routeFromHash(){ const h = location.hash.slice(1);
+  const drawerUp = $('#drawer').classList.contains('open');
+  if (h === 'reference') {
+    refRouting = true;
+    if (!view || (!phone() && view !== 'practice')) showView(phone() ? 'home' : 'practice');
+    if (!drawerUp) openDrawer('reference'); else setBnav('reference');
+    refRouting = false; return;
+  }
+  if (drawerUp && (phone() || refFrom)) { const same = location.hash === refFrom; closeDrawer(); refFrom = ''; if (same) return; }
   if (h === DATA_START) { showView('path'); return; }
   { const pm = h.match(/^path(?:-([a-z0-9-]+))?$/); if (pm) { const S = pathStops(); const ok = pm[1] && S.some(o => o.id === pm[1]); routePathPosition(ok ? pm[1] : null); showView('path'); return; } }
   if (/^(learn|testout|recap)(-|$)/.test(h)) { learnRoute(h); return; }
@@ -10122,8 +10182,7 @@ function wire(){
   });
   document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => { const k = b.dataset.b;
     if (k==='reference') {
-      if ($('#drawer').classList.contains('open')) closeDrawer();
-      else openDrawer('reference');
+      if (!$('#drawer').classList.contains('open')) openDrawer('reference');
       return;
     }
     if (k==='home') { closeTutor(); go('home'); return; }

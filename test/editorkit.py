@@ -59,7 +59,7 @@ async def main():
         check(tag.startswith('CTE t') and not tag.endswith('none'), 'cursor on a CTE name outlines its definition: ' + tag)
         await pg.locator('.editor-wrap').screenshot(path='/tmp/ek_desk_cte.png')
         check(await pg.locator('#keybar').is_hidden(), 'desktop: key bar hidden by default')
-        await pg.click('#setBtn'); await pg.wait_for_timeout(300); check(await pg.locator('#setEditor').count() == 1, 'Settings has an Editor section')
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_timeout(300); check(await pg.locator('#setEditor').count() == 1, 'Settings has an Editor section')
         await pg.locator('#setEditor').screenshot(path='/tmp/ek_settings.png')
         check(not pg.errs, 'desktop: no page errors ' + str(pg.errs))
         # ---------- phone + Fold open ----------

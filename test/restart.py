@@ -111,8 +111,9 @@ def screenshot(page, name):
 
 
 def open_restart(page):
-    if not page.locator('#setDanger summary').is_visible():
+    if not page.locator('.sheet.settings').is_visible():
         page.locator('#setBtn').click()
+    page.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)")
     if not page.locator('#restartApp').is_visible():
         page.locator('#setDanger summary').click()
     page.locator('#restartApp').click()
@@ -158,8 +159,9 @@ def exercise(browser, origin, device, width, height):
                 assert json.loads(backup['data'][key]) == value, key
         assert_values(page, before)
 
-        if not page.locator('#previewStartup').is_visible():
+        if not page.locator('.sheet.settings').is_visible():
             page.locator('#setBtn').click()
+        page.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)")
         page.locator('#previewStartup').click()
         preview = page.frame_locator('#startupFrame')
         assert_welcome(preview)
@@ -205,6 +207,7 @@ def exercise(browser, origin, device, width, height):
             assert not leftovers, leftovers
         screenshot(page, f'{device}-after-restart')
         page.locator('#setBtn').click()
+        page.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)")
         expect(page.locator('#setLook [data-theme=night]')).to_have_attribute('aria-pressed', 'true')
         expect(page.locator('#setSoundsOn')).to_have_attribute('aria-checked', 'false')
         expect(page.get_by_role('group', name='Suggestions').get_by_role('button', name='Strict')).to_have_attribute(

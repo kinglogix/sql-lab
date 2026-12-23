@@ -79,7 +79,7 @@ async def t_cards(b):
 async def t_settings(b):
     for w, th in ((390, 'day'), (360, 'night'), (1440, 'day')):
         pg, _ = await page(b, w, 844, th, touch=w < 800)
-        await pg.goto(URL + '#home'); await pg.wait_for_selector('#home'); await pg.click('#setBtn'); await pg.wait_for_selector('#setSounds'); await pg.wait_for_timeout(500)
+        await pg.goto(URL + '#home'); await pg.wait_for_selector('#home'); await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('#setSounds'); await pg.wait_for_timeout(500)
         rows = await pg.evaluate("""() => [...document.querySelectorAll('.setgrid .lbl')].filter(l => l.getClientRects().length).map(l => { const g = l.parentElement.getBoundingClientRect(); return {t: l.firstChild.textContent, ratio: l.getBoundingClientRect().width / g.width, inSounds: !!l.closest('#setSounds, section:has(#setSoundsOn)') || !!l.parentElement.querySelector('#setSoundsOn')}; })""")
         snd = [r for r in rows if r['t'] in ('Sounds', 'Typing sounds', 'Volume')]
         check(len(snd) == 3 and all(r['ratio'] >= .6 for r in snd), f'settings @{w}: Sounds / Typing sounds / Volume labels use >=60% of the row ({[(r["t"], round(r["ratio"], 2)) for r in snd]})')

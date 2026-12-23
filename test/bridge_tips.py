@@ -65,7 +65,7 @@ async def main():
         # First run goes directly to experience. Familiar tools are optional in Settings.
         async def open_tools(pg):
             await pg.wait_for_selector('#levelTitle')
-            await pg.click('#setBtn')
+            await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)")
             await pg.wait_for_selector('#setTools .tchip')
             await pg.locator('#setTools').scroll_into_view_if_needed()
 
@@ -112,7 +112,7 @@ async def main():
         for night in (False, True):
             tag = 'night' if night else 'day'
             pg, errs, ctx = await newpage(b, night=night, js=NAMED + tools_js(['excel']) + "localStorage.setItem('nwlab.level', '\"new\"');")
-            await pg.click('#setBtn'); await pg.wait_for_selector('#setTools .tchip')
+            await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('#setTools .tchip')
             check(await pg.get_attribute('#setTools .tchip[data-tool=excel]', 'aria-pressed') == 'true' and await pg.locator('#setTools .tchip[aria-pressed=true]').count() == 1, f'settings ({tag}): current pick shown')
             await pg.click('#setTools .tchip[data-tool=powerbi]'); await pg.click('#setTools .tchip[data-tool=excel]'); await pg.wait_for_timeout(200)
             check(await ls(pg, 'tools') == ['powerbi'], f'settings ({tag}): change is saved at once ({await ls(pg, "tools")})')

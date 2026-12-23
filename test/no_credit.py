@@ -37,7 +37,7 @@ async def run(b, w, h):
     for h in ('#home', '#path', '#practice'):
         await pg.evaluate("h => { location.hash = h }", h); await pg.wait_for_timeout(500)
         texts.append(await pg.evaluate("document.body.innerText"))
-    await pg.evaluate("document.querySelector('#setBtn').click()"); await pg.wait_for_selector('.sheet.settings'); texts.append(await pg.evaluate("document.querySelector('.sheet').innerText"))
+    await pg.evaluate("document.querySelector('#setBtn').click()"); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('.sheet.settings'); texts.append(await pg.evaluate("document.querySelector('.sheet').innerText"))
     check(not any(re.search(r'credit portfolio|dbo\.Facilities|dbo\.Borrowers', t, re.I) for t in texts), f'{tag} no Credit Portfolio text on Home, Path, Practice or Settings')
     # Up next never points to a credit question
     await pg.keyboard.press('Escape'); await pg.evaluate("location.hash = '#home'"); await pg.wait_for_timeout(500)

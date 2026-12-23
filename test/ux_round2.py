@@ -155,9 +155,9 @@ async def main():
         check((await pg.title()) == 'SQL Lab · Northwind', f'page title SQL Lab · Northwind ({await pg.title()!r})')
         # settings sections + danger zone
         await fresh(pg, "localStorage.setItem('nwlab.progress', JSON.stringify({'1.1':'done'}))", '#practice')
-        await pg.click('#setBtn'); await pg.wait_for_selector('.sheet.settings')
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('.sheet.settings')
         ids = await pg.evaluate("[...document.querySelectorAll('.sheet .setsec')].map(s => s.id)")
-        check(ids == ['setLook', 'setEditor', 'setSounds', 'setLevel', 'setTools', 'setCourses', 'setBackup', 'setDanger'], f'settings order: Look & Sky, editor, sounds, level, tools, courses, backup, danger ({ids})')
+        check(ids == ['setYou', 'setLevel', 'setTools', 'setCourses', 'setLook', 'setSeasons', 'setEditor', 'setSounds', 'setBackup', 'setDanger'], f'settings order: You, look, seasons, editor, sounds, progress ({ids})')
         check('only use these' in await pg.text_content('#setCourses'), 'courses section explains what they are for')
         dz = await pg.evaluate("getComputedStyle(document.querySelector('#setDanger')).backgroundColor")
         check(dz not in ('rgba(0, 0, 0, 0)', await pg.evaluate("getComputedStyle(document.querySelector('.sheet')).backgroundColor")), f'danger zone is visually separated ({dz})')

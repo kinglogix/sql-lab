@@ -203,7 +203,7 @@ async def main():
             check(await pg.locator('.plist li.cur.open').get_attribute('data-stop') == CARDS[2]['stop'], 'Path: you-are-here is the first stop not tested out')
             await pg.screenshot(path=str(OUT / 'path_tags_390.png'))
             # redo from Settings with two misses undoes the earlier marks (and only those)
-            await pg.click('#setBtn'); await pg.wait_for_selector('#setLevel')
+            await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('#setLevel')
             check(await pg.is_visible('#redoPlacement') and 'started at' in await txt(pg, '#setPlaceNote'), 'Settings: Redo placement check row remembers the last result')
             await pg.click('#redoPlacement'); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(300)
             check(await pg.evaluate('location.hash') == '#cards-placement' and (await cur_card(pg))['id'] == CARDS[0]['id'], 'redo: a new check from the top')
@@ -280,14 +280,14 @@ async def main():
 
             # ===== 9. Settings: the level row =====
             pg, errs, ctx = await newpage(b, js=NAMED + "localStorage.setItem('nwlab.homeStarted','true');")
-            await pg.click('#setBtn'); await pg.wait_for_selector('#setLevel')
+            await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('#setLevel')
             check(await pg.locator('#setLevel .setseg button').count() == 3, 'Settings: level choice')
             await pg.click('#setLevel .setseg button[data-v="regular"]'); check(await ls(pg, 'level') == 'regular', 'Settings: level saved')
             await pg.click('#redoPlacement'); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(300)
             check((await cur_card(pg))['stop'] == PL['regularStart'], 'Settings: redo uses the chosen level (regular starts further in)')
             await ctx.close()
             pg, errs, ctx = await newpage(b, js=NAMED + "localStorage.setItem('nwlab.homeStarted','true');")
-            await pg.click('#setBtn'); await pg.wait_for_selector('#setLevel'); await pg.click('#redoPlacement'); await pg.wait_for_selector('.ckcard')
+            await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('#setLevel'); await pg.click('#redoPlacement'); await pg.wait_for_selector('.ckcard')
             check((await ls(pg, 'level')) == 'some' and (await cur_card(pg))['id'] == CARDS[0]['id'], 'Settings: redo with no level set runs the full check'); await ctx.close()
 
             # ===== 10. who gets it: returning learners and the owner build do not =====
