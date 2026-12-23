@@ -1,13 +1,13 @@
 {
-  "run": "51295381945",
-  "commit": "25be7673f97c5fa2039c5ab33d814d6f3f4edc79",
+  "run": "51300242846",
+  "commit": "e3a220b48d95850816fccdd2c9a8f031413fc8a3",
   "android": {
-    "result": "failure",
+    "result": "success",
     "steps": {
       "web": "success",
       "build": "success",
       "lint": "failure",
-      "emulator": "failure"
+      "emulator": "success"
     },
     "versions": {
       "node": "v24.24.0",
@@ -16,7 +16,7 @@
     },
     "sizes": {
       "apk_bytes": 6671745,
-      "aab_bytes": 5815358
+      "aab_bytes": 5815357
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -60,10 +60,9 @@
       ""
     ],
     "app_log": [
-      "12-23 09:21:11.477  2749  2749 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#12881995) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-23 09:21:11.477  2749  2749 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-23 09:21:11.477  2749  2749 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)",
-      "12-23 09:21:41.343   519  1187 W ActivityTaskManager: Force removing ActivityRecord{bd5671a u0 com.skysstudy.sqllab/.MainActivity t9 f}}: app died, no saved state"
+      "12-23 09:45:37.560  2557  2557 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#126994819) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
+      "12-23 09:45:37.560  2557  2557 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
+      "12-23 09:45:37.560  2557  2557 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)"
     ],
     "checks": [
       "webview Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36",
@@ -91,35 +90,16 @@
       "ok   back on Home leaves the app",
       "ok   progress restored after deleting localStorage",
       "screenshot android-6-after-storage-purge",
+      "warm-up: {\"day\":\"2026-12-25\",\"done\":false}",
       "tapped #setBtn",
       "tapped #grpRemind summary",
       "tapped #setRemind",
       "ok   the reminder switches on",
       "screenshot android-7-reminder-setting",
-      "pending reminders: []",
-      "FAIL exactly one reminder is waiting",
+      "pending reminders: [{\"id\":1,\"at\":\"Fri Dec 25 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
+      "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 5749",
-      "FAIL exactly one reminder is waiting"
-    ],
-    "errors": [
-      "FAIL exactly one reminder is waiting",
-      "FAIL exactly one reminder is waiting",
-      "screenshot android-5-home-night",
-      "before the last back {\"view\":\"#home\",\"open\":[],\"snapped\":false}",
-      "ok   back on Home leaves the app",
-      "ok   progress restored after deleting localStorage",
-      "screenshot android-6-after-storage-purge",
-      "tapped #setBtn",
-      "tapped #grpRemind summary",
-      "tapped #setRemind",
-      "ok   the reminder switches on",
-      "screenshot android-7-reminder-setting",
-      "pending reminders: []",
-      "FAIL exactly one reminder is waiting",
-      "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 5749",
-      "FAIL exactly one reminder is waiting"
+      "app process at the end: 5530"
     ]
   },
   "ios": {
