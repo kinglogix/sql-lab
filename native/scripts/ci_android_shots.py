@@ -97,7 +97,7 @@ def metrics(page, when):
     log(when + ' ' + json.dumps(page.js("""(() => { const bar = [...document.querySelectorAll('.keybar')].find(k => !k.hidden && k.offsetHeight);
       return {inner: innerHeight, visual: Math.round(visualViewport.height), headerPad: getComputedStyle(document.querySelector('#app>header')).paddingTop,
         insetTop: SQLNative.insetTop(), snapped: document.body.classList.contains('kbsnap'), keyBarBottom: bar ? Math.round(bar.getBoundingClientRect().bottom) : null,
-        view: location.hash}; })()""")))
+        view: location.hash, coarsePointer: matchMedia('(pointer:coarse)').matches, touchPoints: navigator.maxTouchPoints}; })()""")))
 
 try:
     adb('install', '-r', APK, check=True)
@@ -120,11 +120,15 @@ try:
     check(page.wait("!!document.querySelector('.CodeMirror')", 30), 'Practice opens')
     time.sleep(2)
     metrics(page, 'before keyboard')
+    if not page.js("matchMedia('(pointer:coarse)').matches"):   # the emulator may call itself a mouse device; phones are touch
+        page.send('Emulation.setTouchEmulationEnabled', enabled=True, maxTouchPoints=5)
+        log('emulator reports a mouse pointer: asked for touch, coarse now ' + str(page.js("matchMedia('(pointer:coarse)').matches")))
     full = page.js('innerHeight')
     page.tap('.CodeMirror-code')
     time.sleep(4)
     metrics(page, 'keyboard open')
     shot('android-3-keyboard')   # the key bar should sit on the keyboard, below the status bar
+    check(page.js("[...document.querySelectorAll('.keybar')].some(k => !k.hidden && k.offsetHeight && k.getBoundingClientRect().bottom <= innerHeight + 1)"), 'the SQL key bar is above the keyboard')
     if page.js('innerHeight') < full - 120:
         back()   # hides the keyboard
         check(in_front() and page.js('location.hash') == '#practice', 'back with the keyboard up only closes it')
