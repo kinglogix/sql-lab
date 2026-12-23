@@ -63,6 +63,15 @@ CARDS = """() => { const bad = [];
       const r = p.getBoundingClientRect(); if (b.left < r.left - 1 || b.right > r.right + 1 || b.top < r.top - 1 || b.bottom > r.bottom + 1) bad.push('clipped by ' + (p.id || p.className)); break; } }
   return bad; }"""
 
+# decorations, bed, bowls and Sky that overlap a toolbar button or the chalkboard
+ROOM = r"""() => { const st = document.querySelector('#roomStrip'); const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  const fixed = getComputedStyle(document.querySelector('#runset')).position === 'fixed';
+  const blocks = [...st.querySelectorAll('button, #roomChalk')].filter(e => vis(e) && !e.closest('.skynook') && !(fixed && e.closest('#runset')));
+  const art = [...st.querySelectorAll('.skynook .sky-c, .skynook .prop > *, .roomdeco [data-slot^=wall] > *, .roomdeco [data-slot=window] > *')].filter(vis);
+  const bad = []; for (const a of art) for (const b of blocks) if (hit(a.getBoundingClientRect(), b.getBoundingClientRect())) bad.push((a.closest('[data-slot]')?.dataset.slot || a.closest('.prop')?.firstElementChild?.getAttribute('class') || a.getAttribute('class')) + ' x ' + (b.id || b.textContent.trim().slice(0,12)));
+  return {w: Math.round(st.getBoundingClientRect().width), cls: st.className.replace('edbar','').trim(), art: art.length, bad: [...new Set(bad)]}; }"""
+
 async def main(url):
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -119,6 +128,21 @@ async def main(url):
             if action and r['feedback'] and action not in ('continue',):
                 check(r['feedback'][1] >= 0, f'360x640 chapter step {i} ({action}): feedback sits above the action bar {r["feedback"]}')
         await pg.context.close()
+        # the editor's toolbar room: whatever its width, nothing sits on a button or the chalk writing
+        for theme in ('day', 'night'):
+            pg = await open_(b, url, '1366', MID, 'practice', theme)
+            await pg.wait_for_selector('#roomStrip .sky', state='attached'); await pg.wait_for_timeout(500)
+            bad = []
+            for w in range(480, 1101, 40):
+                await pg.evaluate("w => { const e = document.querySelector('.editor-wrap'); e.style.width = e.style.maxWidth = w + 'px'; }", w); await pg.wait_for_timeout(500)
+                for pose in ('bed', 'food', 'water', 'plant', 'attend'):
+                    await pg.evaluate("""p => { const h = window.__sqlLabSky, s = h.practice, k = s.size / 100, sp = h.spots; s.stopWander();
+                        s.setX(p === 'food' ? sp.food + 59 * k : p === 'water' ? sp.water - 59 * k : p === 'attend' ? h.attendX : sp[p]);
+                        s.setState({bed: 'sleep', food: 'eat', water: 'drink', plant: 'walk', attend: 'idle'}[p]); }""", pose)
+                    await pg.wait_for_timeout(120)
+                    bad += [f'{w} {pose}: {x}' for x in (await pg.evaluate(ROOM))['bad']]
+            check(not bad, f'{theme}: nothing overlaps a button or the chalkboard at editor widths 480-1100 {bad[:6]}')
+            await pg.context.close()
         # Sky sits up by day and curls up at night: in both she stays clear of the "Chapter done" title
         for size in ('360', '412', '1366'):
             for theme in ('day', 'night'):

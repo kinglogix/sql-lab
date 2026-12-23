@@ -3188,7 +3188,7 @@ function roomFit(){
   st.classList.remove('nochalk', 'tight', 'nodecor', 'nosky');
   let Z = roomZones(); if (!Z || SQLTheme.classic()) return Z;
   const width = () => { const [a, b] = roomWidest(Z); return b - a; };
-  for (const [cls, need] of [['nochalk', 230], ['tight', 150]]) if (width() < need) { st.classList.add(cls); Z = roomZones(); }
+  for (const [cls, need] of [['nochalk', 190], ['tight', 150]]) if (width() < need) { st.classList.add(cls); Z = roomZones(); }
   if (width() < 130) st.classList.add('nodecor');
   if (width() < 80) st.classList.add('nosky');
   return Z;
@@ -3682,7 +3682,7 @@ function roamWire(){
   setInterval(roamTick, 4000);
   roamSync();
 }
-window.__sqlLabSky = { get zone(){ return skyS.zone; }, get spots(){ return skyS.spots; }, get practice(){ return skyS.inst; }, get home(){ return skyS.home; }, get mode(){ return skyS.mode; },
+window.__sqlLabSky = { get zone(){ return skyS.zone; }, get attendX(){ return skyS.attendX; }, get spots(){ return skyS.spots; }, get practice(){ return skyS.inst; }, get home(){ return skyS.home; }, get mode(){ return skyS.mode; },
   setIdleMs(ms){ skyS.idleMs = ms; skyIdleArm(); }, sync: () => skySync(),
   // test-only hooks for roaming: start a trip to a named perch now, speed everything up, inspect where she is
   roamNow: name => roamGo(name),
