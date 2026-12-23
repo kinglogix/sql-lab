@@ -1,6 +1,7 @@
 # src/native.js in the standalone build, with a mocked window.Capacitor; and proof that browsers are untouched.
 # Run after both builds:  python3 test/native.py     (own server on a free port)
 import asyncio, pathlib, sys, threading
+sys.path.insert(0, str(pathlib.Path(__file__).parent)); from first_run import past_first_query
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from playwright.async_api import async_playwright
@@ -38,7 +39,7 @@ async def main(url):
 
         # ---------- an ordinary browser ----------
         ctx = await b.new_context(**phone); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto(url + '#home'); await pg.wait_for_selector('#nameAsk')
+        await pg.goto(url + '#home'); await past_first_query(pg); await pg.wait_for_selector('#nameAsk')
         check(await pg.evaluate("!window.SQLNative && !document.documentElement.classList.contains('native')"), 'browser: no native layer')
         check(await pg.evaluate("Storage.prototype.setItem.toString().includes('[native code]') && history.pushState.toString().includes('[native code]')"), 'browser: storage and history not patched')
         check(await pg.evaluate("navigator.serviceWorker.ready.then(() => true)"), 'browser: service worker registered')
@@ -52,7 +53,7 @@ async def main(url):
         prefs = lambda: pg.evaluate("JSON.parse(sessionStorage.getItem('mockPrefs') || '{}')")
         back = lambda: pg.evaluate("__on.backButton()")
         here = lambda: pg.evaluate("location.hash")
-        await pg.goto(url + '#home'); await pg.wait_for_selector('#nameAsk'); await pg.wait_for_timeout(900)
+        await pg.goto(url + '#home'); await past_first_query(pg); await pg.wait_for_selector('#nameAsk'); await pg.wait_for_timeout(900)
         check(await pg.evaluate("navigator.serviceWorker.getRegistrations().then(r => r.length)") == 0, 'app: no service worker')
         check(await pg.locator('.updnote').count() == 0, 'app: no update note')
         check(len(await calls('splash')) == 1, 'app: splash hidden once the app is ready')

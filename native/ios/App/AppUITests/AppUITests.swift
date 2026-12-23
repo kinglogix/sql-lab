@@ -104,6 +104,19 @@ final class AppUITests: XCTestCase {
         app = XCUIApplication()
         app.launch()
 
+        // the opening: a real query built from the glowing keys, before any question about the learner
+        let skip = button("Skip")
+        check(skip.waitForExistence(timeout: 120), "the first screen is the editor")
+        shot("ios-0-opening")
+        tap(button("SELECT"), "SELECT key"); tap(button("*"), "* key"); tap(button("FROM"), "FROM key")
+        tap(button(containing: "Insert dbo."), "dbo. suggestion"); tap(button(containing: "Insert Products"), "Products suggestion")
+        shot("ios-0a-built")
+        tap(button("Run"), "Run")
+        let done = button("Continue")
+        check(done.waitForExistence(timeout: 30), "Run brings back the products")
+        shot("ios-0b-first-answer")
+        if done.exists { tap(done, "Continue") } else if skip.exists { tap(skip, "Skip") }
+
         // welcome: name
         let name = web.textFields.firstMatch
         check(name.waitForExistence(timeout: 120), "the welcome screen appears")

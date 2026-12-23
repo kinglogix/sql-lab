@@ -5,6 +5,7 @@ import asyncio, sys, json, pathlib, os, subprocess, time
 sys.path.insert(0, 'test'); from ac import route
 from smoke import FAKE
 from playwright.async_api import async_playwright
+from first_run import past_first_query
 ROOT = pathlib.Path(os.environ.get('SQLLAB_ROOT') or pathlib.Path(__file__).resolve().parent.parent)
 OWNER = 'http://localhost:8765/index.html'; APP_PORT = 8664; APP = f'http://localhost:{APP_PORT}/index.html'
 OUT = pathlib.Path('/tmp/bridge'); OUT.mkdir(exist_ok=True)
@@ -64,6 +65,7 @@ async def main():
         b = await p.chromium.launch()
         # First run goes directly to experience. Familiar tools are optional in Settings.
         async def open_tools(pg):
+            await past_first_query(pg)
             await pg.wait_for_selector('#levelTitle')
             await pg.click('#choosePath'); await pg.wait_for_selector('#app.v-path')   # Settings appears once a start is chosen
             await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)")
@@ -73,6 +75,7 @@ async def main():
         for night in (False, True):
             tag = 'night' if night else 'day'
             pg, errs, ctx = await newpage(b, night=night)
+            await past_first_query(pg)
             await pg.fill('#nameAsk input', 'Sam')
             await pg.click('#nameAsk button')
             await pg.wait_for_selector('#levelTitle')
@@ -101,6 +104,7 @@ async def main():
         pg, errs, ctx = await newpage(b, js=NAMED, rm=True); await open_tools(pg)
         check(await pg.evaluate("getComputedStyle(document.querySelector('.tchip')).transitionDuration") in ('0s', '0.0s'), 'picker: no motion with reduced motion'); await ctx.close()
         pg, errs, ctx = await newpage(b, js=NAMED)
+        await past_first_query(pg)
         await pg.reload(); await pg.wait_for_selector('#levelTitle')
         check(await ls(pg, 'tools') is None, 'returning to the level screen leaves tools unset')
         await ctx.close()

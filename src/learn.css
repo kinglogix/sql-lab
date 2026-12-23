@@ -575,6 +575,66 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hlv:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
 :root.lofi .hlv::after{content:"";position:absolute;inset:-1.2px;border:var(--inkw) solid var(--ink);border-radius:inherit;filter:var(--wob);pointer-events:none;opacity:.8}
 .hlevelbox .hname{margin-top:4px}
+/* first query (the very first screen): the Practice room on top of the editor, so editor, keys and Run fit a small phone */
+.hfirst.fqbox{gap:10px;padding-top:0}
+.fqbox>*{align-self:stretch;min-width:0}
+.fqbox h1{font-size:min(23px,6.4vw);white-space:nowrap}   /* one line in any font, so the first-paint poster lines up */
+.fqbox .editor-wrap{margin-top:0;text-align:left}
+#firstQuery .fqroom{--nh:76px;flex:none;height:76px;min-height:0;margin:0;border:0;border-radius:19px 19px 0 0}
+:root.lofi .fqroom .roomdeco{display:block;position:absolute;inset:0;pointer-events:none}
+.fqroom [data-slot=wall-left]{left:29%;width:19%}
+.fqroom [data-slot=window]{left:48%;width:20%}
+.fqroom [data-slot=wall-right]{left:68%;width:14%}
+.fqbox .fqsample{padding:6px 14px 8px;background:var(--card);border-bottom:1.5px dashed var(--line)}
+.fqsample small{display:block;font-size:13px;color:var(--muted)}
+.fqsample pre{margin:2px 0 0;font:14px/1.45 var(--mono);color:var(--fg)}
+.fqsample pre b{font-weight:600;color:var(--kw)}
+.fqbox .editor-wrap .CodeMirror{height:92px;border-radius:0}
+.fqbox .keybar{border-radius:0 0 19px 19px}
+.fqbox.won .keybar{display:none}
+.fqbox.won .editor-wrap .CodeMirror{height:70px;border-radius:0 0 19px 19px}
+.fqbox .fqsample[hidden]{display:none}
+.fqbox .editor-wrap.kbsnap{align-self:auto}
+.fqbox .editor-wrap.kbsnap .keybar{border-radius:0}
+#firstQuery .editor-wrap.kbsnap .fqroom{display:none}
+#firstQuery .fqnext{border-color:var(--sky);box-shadow:inset 0 0 0 1.5px var(--sky),inset 0 0 12px color-mix(in srgb,var(--sky) 55%,transparent);animation:fqglow 1.6s ease-in-out infinite}
+#firstQuery #fqRun.fqnext{box-shadow:0 0 0 3px color-mix(in srgb,var(--sky) 45%,transparent)}
+@keyframes fqglow{50%{box-shadow:inset 0 0 0 1.5px var(--sky),inset 0 0 4px color-mix(in srgb,var(--sky) 30%,transparent)}}
+@media (prefers-reduced-motion:reduce){#firstQuery .fqnext{animation:none}}
+.sky-rm #firstQuery .fqnext{animation:none}
+.fqout{text-align:left}
+.fqout:empty{display:none}
+.fqout .gridwrap{max-width:100%;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.fqout .status{margin:0}
+.fqwin{margin:8px 0 0;text-align:center;font-weight:600;color:var(--ok)}
+.fqact{display:flex;align-items:center;gap:8px}
+.fqact .btn.primary{flex:1;min-height:46px;font-size:16px}
+/* wider than a phone: the block sits in the middle of the screen instead of hugging the top */
+@media (min-width:761px){
+  .app.firstrun #home:has(>.fqwrap){display:flex;flex-direction:column}
+  .app.firstrun #home>.hwrap.fqwrap{margin:auto;width:100%;max-width:660px}
+}
+/* and with height to spare (the Fold open, a desktop) it grows: the room, the code, the keys and the rows (same query as FQ_ROOMY) */
+@media (min-width:761px) and (min-height:800px){
+  .hfirst.fqbox{gap:16px}
+  .fqbox h1{font-size:32px}
+  #firstQuery .fqroom{--nh:116px;--fl:13px;height:116px}
+  #firstQuery .fqroom [data-slot^=wall],#firstQuery .fqroom [data-slot=window]{top:18px;height:42px}
+  .fqbox .fqsample{padding:10px 18px 12px}
+  .fqsample small{font-size:15px}
+  .fqsample pre{font-size:18px}
+  #firstQuery .editor-wrap .CodeMirror{font-size:18px;height:140px}
+  #firstQuery.won .editor-wrap .CodeMirror{height:88px}
+  #firstQuery .keybar{gap:8px;padding-top:9px;padding-bottom:10px}
+  #firstQuery .keybar .kk{height:46px;min-width:44px;font-size:16px}
+  #firstQuery .keybar .kk.sym{font-size:19px}
+  #firstQuery .keybar .kk.chip{height:40px;font-size:16px}
+  #firstQuery .keybar .kbsug{min-height:40px}
+  #firstQuery .fqout table.grid{font-size:14.5px}
+  #firstQuery .fqout .grid td{padding:7px 12px}
+  #firstQuery .fqwin{font-size:18px}
+  .fqact .btn.primary{min-height:54px;font-size:18px}
+}
 /* "Already use any of these?" chips (first run + Settings) */
 .tchips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-self:stretch;margin:4px 0}
 .setsec .tchips{justify-content:flex-start;margin-top:2px}

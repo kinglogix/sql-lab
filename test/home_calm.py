@@ -8,6 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 from playwright.async_api import async_playwright
+from first_run import past_first_query
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = Path(os.environ.get('CALM_SHOTS', '/tmp/home_calm'))
@@ -78,6 +79,7 @@ async def main(url):
         # 1. first run: only the logo, theme and the question
         for size in ('360', '412', '1366'):
             pg = await open_(b, url, size)
+            await past_first_query(pg)
             hidden = ['#bnav', '#dsBtn', '#topnav', '#notesBtn', '#tablesBtn', '#setBtn']
             check(not any([await seen(pg, s) for s in hidden]) and await seen(pg, '#themeBtn'), f'{size}: name question shows only logo and theme')
             await shot(pg, f'{size}-name')

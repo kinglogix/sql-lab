@@ -663,7 +663,8 @@ function attach(cm, o){
     if (!snapped) { snapped = true; card.classList.add('kbsnap'); doc.body.classList.add('kbsnap'); }
     const inset = win.SQLNative ? win.SQLNative.insetTop() : 0;   // the app draws under the status bar
     card.style.top = (vv.offsetTop + inset) + 'px'; card.style.height = (vv.height - inset) + 'px';
-    const strip = card.querySelector('.edbar'); const ask = card.querySelector('.tybar'); const used = (ask ? ask.offsetHeight : 0) + (strip ? strip.offsetHeight : 0) + A().offsetHeight + 4;
+    const strip = card.querySelector('.edbar'); const ask = card.querySelector('.tybar'); const kept = [...card.querySelectorAll('[data-kbkeep]')].reduce((n, x) => n + x.offsetHeight, 0);   // anything the card wants left on screen
+    const used = kept + (ask ? ask.offsetHeight : 0) + (strip ? strip.offsetHeight : 0) + A().offsetHeight + 4;
     cm.setSize(null, Math.max(80, Math.round(vv.height - inset - used))); cm.scrollIntoView(null, 24); schedule();
   }
   onGlobal(win.visualViewport, 'resize', snapCheck); onGlobal(win.visualViewport, 'scroll', snapCheck);
