@@ -488,7 +488,9 @@
       state = s; root.dataset.state = s; root.dataset.pose = POSE[s];
       return api;
     }
-    function setX(v) { x = v; root.style.transform = 'translateX(' + v.toFixed(1) + 'px)'; return api; }
+    var range = null; /* optional [min, max] she may stand between (the toolbar keeps her off its buttons) */
+    function inRange(v) { return range ? Math.max(range[0], Math.min(range[1], v)) : v; }
+    function setX(v) { x = v = inRange(v); root.style.transform = 'translateX(' + v.toFixed(1) + 'px)'; return api; }
     function setFacing(d) { facing = d < 0 ? -1 : 1; root.classList.toggle('face-l', facing < 0); return api; }
     function setLift(px) { root.style.bottom = (px || 0) + 'px'; return api; }
     function spawn(kind, delay, ox, sc, ci, up) {
@@ -601,6 +603,7 @@
     }
     function run() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
     function walkTo(tx, cb) {
+      tx = inRange(tx);
       if (Math.abs(tx - x) < 1) { target = null; if (cb) cb(); return api; }
       dir = tx > x ? 1 : -1; setFacing(dir); setLift(0);
       if (isRM()) { setX(tx); if (cb) setTimeout(cb, 400); return api; }
@@ -649,7 +652,8 @@
       root.addEventListener('click', jump);
       root.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(); } });
     }
-    var api = { el: root, setState: setState, jump: jump, celebrate: celebrate, walkTo: walkTo, setX: setX, setFacing: setFacing,
+    function setRange(lo, hi) { range = lo == null ? null : [lo, Math.max(lo, hi)]; setX(x); if (target !== null) target = inRange(target); return api; }
+    var api = { el: root, setRange: setRange, setState: setState, jump: jump, celebrate: celebrate, walkTo: walkTo, setX: setX, setFacing: setFacing,
       setLift: setLift, setCoat: setCoat, wander: wander, stopWander: stopWander, destroy: destroy, idleVariant: idleVariant,
       catchTreat: catchTreat, munch: munch, pout: pout, perk: perk, clearMood: clearMood, mouthPoint: mouthPoint,
       get treatPhase() { return tp; }, get mood() { return mood; },

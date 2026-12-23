@@ -479,7 +479,7 @@ pre.scaffold.reflow{line-height:1.6!important}
   .reader .task.t-predict pre.lsql,#lwu .task.t-predict pre.lsql{white-space:pre-wrap;overflow-wrap:anywhere}
   /* Keep space between runnable examples and the Next action when bringing an example into view. */
   .reader[data-step=see] .lex{scroll-margin-bottom:12px}
-  :root .mnext .btn.primary.soft{background:var(--card);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--sky) 55%,var(--line));box-shadow:none;font-weight:500}
+  :root .mnext .btn.primary.soft,:root .lfoot .btn.primary.soft{background:var(--card);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--sky) 55%,var(--line));box-shadow:none;font-weight:500}
   /* H: tap heights */
   .stepper li.c>button{min-height:40px;box-sizing:border-box;justify-content:center}
   .nsaved .lnk{display:inline-flex;align-items:center;min-height:40px;padding:0 4px}
@@ -662,10 +662,20 @@ pre.scaffold.reflow{line-height:1.6!important}
 .data-start fieldset{min-inline-size:0;border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 12px}
 .data-start legend{font-weight:600}
 .data-top,.data-choices{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.data-start > .data-choices{margin-block-start:16px}
 .data-dots{margin:6px 0 2px}
 .data-start:is([data-scene=why],[data-scene=northwind],[data-scene=done]) .data-actions .btn.primary,.data-start .data-actions .btn.primary:only-child{flex:1 1 100%;width:100%;min-height:50px;font-size:17px}
 .data-start:is([data-scene=why],[data-scene=northwind]) .data-actions .btn.ghost{order:2;flex:1 1 100%}
+.data-why{margin:0 0 6px;font-size:13px;color:var(--muted);text-align:center}
+.data-why:empty{display:none}
+.data-dock{margin-top:16px}
+/* Phones: the next step is docked above the tabs, like a lesson's Finish bar. */
+@media (max-width:760px){
+  .data-dock{position:fixed;left:0;right:0;bottom:60px;z-index:44;margin:0;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line)}
+  .data-dock .data-actions{flex-wrap:nowrap}
+  .data-start .data-dock .data-actions .btn.primary{flex:1 1 0;width:auto;min-height:48px;order:2}
+  .data-start .data-dock .data-actions .btn.ghost{flex:0 0 auto;order:1}
+  .data-start[data-scene] .data-dock .data-actions .btn.ghost{order:1;flex:0 0 auto}
+}
 .data-start[data-scene=done]{text-align:center}
 .data-start .data-done{margin:8px auto;max-width:34ch}
 .data-start .hfsky{height:128px}
