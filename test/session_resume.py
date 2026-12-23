@@ -68,9 +68,19 @@ async def stored(page, key):
     return await page.evaluate('key => JSON.parse(localStorage.getItem(key))', f'nwlab.{key}')
 
 
-async def solve_review(page, item):
+async def served(page, item):
+    """The question shown for a due item: itself, or a cousin labelled with it."""
+    cousin = page.locator('#qcousin')
+    if await cousin.is_visible():
+        await expect(cousin).to_contain_text(f'A cousin of {item}')
+        return await page.locator('#qid').inner_text()
     await expect(page.locator('#qid')).to_have_text(item)
-    sql = EXERCISES[item]['queries'][0]['tsql']
+    return item
+
+
+async def solve_review(page, item):
+    await expect(page.locator('#qsPos')).to_be_visible()
+    sql = EXERCISES[await served(page, item)]['queries'][0]['tsql']
     await page.evaluate(f'sql => {CM}.setValue(sql)', sql)
     await page.locator('#checkBtn').click()
     await expect(page.locator('#status.pass')).to_be_visible()
@@ -154,11 +164,11 @@ async def interrupted_session(browser, viewport, name, stop=False):
             page = await open_page(context, errors)
             await expect(page.locator('#qsBtn')).to_have_text('Resume 5 min · 3 of 3')
             await page.locator('#qsBtn').click()
-            await expect(page.locator('#qid')).to_have_text(LAST_REVIEW)
+            last = await served(page, LAST_REVIEW)
             await expect(page.locator('#wustrip .wdots i').nth(1)).to_have_class('skip')
             await expect(page.locator('#wustrip .wdots i').nth(2)).to_have_class('pass')
             await expect(page.locator('#status .nextq')).to_have_text('Finish')
-            assert await page.evaluate(f'{CM}.getValue()') == EXERCISES[LAST_REVIEW]['queries'][0]['tsql']
+            assert await page.evaluate(f'{CM}.getValue()') == EXERCISES[last]['queries'][0]['tsql']
             await page.locator('#checkBtn').click()
             await expect(page.locator('#status.pass')).to_be_visible()
             assert await stored(page, 'review') == expected_review

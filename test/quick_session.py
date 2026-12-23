@@ -29,6 +29,10 @@ def seed_review(due_ids, solved_ids):
     return {'nwlab.progress': json.dumps(prog), 'nwlab.review': json.dumps(rev), 'nwlab.cur': json.dumps('1.3')}
 async def strip(pg): return (await pg.text_content('#wustrip')).replace('\n', ' ')
 async def qid(pg): return await pg.text_content('#qid')
+async def item(pg):
+    """The item being reviewed: the served question, or the original when it came back as a cousin."""
+    if await pg.is_visible('#qcousin'): return (await pg.text_content('#qcousin')).split('A cousin of ')[1].split(':')[0]
+    return await qid(pg)
 async def solve_current(pg):
     i = await qid(pg)
     await pg.evaluate(CM + ".setValue(%s)" % json.dumps(sol(i))); await pg.click('#checkBtn'); await pg.wait_for_selector('#status.pass')
@@ -81,7 +85,7 @@ async def main():
             sub = await pg.get_attribute('#qsBtn', 'title'); check('rewrite from memory' in sub and 'new question' in sub, 'card says what is inside: ' + sub)
             await pg.click('#qsBtn'); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(500)
             s = await strip(pg); check('1 of 3' in s, 'three items: ' + s)
-            check(await qid(pg) == '1.1', 'item 1 is the due review 1.1 (' + await qid(pg) + ')')
+            check(await item(pg) == '1.1', 'item 1 is the due review 1.1 (served ' + await qid(pg) + ')')
             check((await pg.evaluate(CM + ".getValue()")).strip() == '', 'review starts blank (write from scratch)')
             check(await pg.evaluate("document.querySelector('#solTab').classList.contains('locked')"), 'solution locked')
             if SHOTS and name.startswith('phone 412'): await pg.screenshot(path='/tmp/qs_mid_phone_day.png')
@@ -98,7 +102,7 @@ async def main():
             await pg.click('#wuSkip'); await pg.wait_for_timeout(400)
             s = await strip(pg); check('3 of 3' in s, 'skip advances: ' + s)
             check(await pg.evaluate("JSON.parse(localStorage.getItem('nwlab.progress'))['%s']" % q2) != 'done', 'skipped question not marked done')
-            q3 = await qid(pg); check(q3 == '1.2', 'item 3 is the other due review: ' + q3)
+            q3 = await item(pg); check(q3 == '1.2', 'item 3 is the other due review: ' + q3)
             await solve_current(pg); await next_btn(pg); await pg.wait_for_selector('.qsdone')
             t = await pg.text_content('#qsDoneTitle'); check(t.startswith('2 done in '), 'end card counts only finished: ' + t)
             if SHOTS and name.startswith('phone 412'): await pg.screenshot(path='/tmp/qs_end_phone_day.png'); 
@@ -117,9 +121,10 @@ async def main():
             ctx = await b.new_context(**kw)
             pg, errs = await newpage(ctx, seed_review(set(), ['1.1', '1.2']))
             await pg.click('#qsBtn'); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(400)
-            check(await qid(pg) in ('1.1', '1.2') and (await pg.evaluate(CM + ".getValue()")).strip() == '', 'nothing due -> rewrite a recent solve from memory: ' + await qid(pg))
+            orig = await item(pg)
+            check(orig in ('1.1', '1.2') and (await pg.evaluate(CM + ".getValue()")).strip() == '', 'nothing due -> rewrite a recent solve from memory: ' + orig)
             await solve_current(pg)
-            rv = await pg.evaluate("JSON.parse(localStorage.getItem('nwlab.review'))['%s']" % await qid(pg))
+            rv = await pg.evaluate("JSON.parse(localStorage.getItem('nwlab.review'))['%s']" % orig)
             check(rv['reviews'] == 1 and rv['nextDue'] == '2999-01-01', 'schedule untouched when not due')
             check(not errs, 'no page errors %s' % errs)
             await ctx.close()

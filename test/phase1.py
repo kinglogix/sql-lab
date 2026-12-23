@@ -40,6 +40,8 @@ async def setup(b, w, h):
     await pg.add_init_script(FAKE)
     return pg, errs
 
+# Seed flag: a peeked question is never served as a cousin, so these due items come back as themselves.
+NO_COUSINS = "localStorage.setItem('nwlab.peeks', JSON.stringify(Object.fromEntries(%s.map(i => [i, 1]))));" % json.dumps([e['id'] for e in json.loads((ROOT / 'site/questions.json').read_text())['exercises']])
 async def cm_set(pg, text):
     await pg.evaluate("t => document.querySelector('.CodeMirror').CodeMirror.setValue(t)", text)
 
@@ -57,7 +59,7 @@ async def main():
         pg, errs = await setup(b, 1440, 900)
         await pg.goto(URL); await pg.wait_for_selector('#home .hcard')
         await pg.evaluate("""() => {
-          localStorage.clear();
+          localStorage.clear(); """ + NO_COUSINS + """
           const d = n => { const x = new Date(); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
           localStorage.setItem('nwlab.progress', JSON.stringify({'1.1':'done','1.2':'done','1.3':'tried'}));
           localStorage.setItem('nwlab.drafts', JSON.stringify({'1.1':'-- my old draft'}));
@@ -154,7 +156,7 @@ async def main():
         # ---------------- phone ----------------
         pg, errs = await setup(b, 390, 844)
         await pg.goto(URL); await pg.wait_for_selector('#home .hcard')
-        await pg.evaluate("""() => { localStorage.clear();
+        await pg.evaluate("""() => { localStorage.clear(); """ + NO_COUSINS + """
           const d = n => { const x = new Date(); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
           localStorage.setItem('nwlab.progress', JSON.stringify({'1.1':'done','1.4':'done','2.1':'done'}));
           localStorage.setItem('nwlab.review', JSON.stringify({'1.1':{solvedAt:d(-9),reviews:0,nextDue:d(-1)},'1.4':{solvedAt:d(-9),reviews:1,nextDue:d(0)},'2.1':{solvedAt:d(-20),reviews:2,nextDue:d(-4)}})); }""")
