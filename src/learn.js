@@ -1538,22 +1538,22 @@ function homeIsFirst(){
   if (store.get('homeStarted', false)) return false;
   return !Object.keys(nwProg()).length && !Object.keys(lrecAll()).length && !Object.keys(review).length && !activity.length && !Object.keys(progress).length;
 }
-function homeNextCard(n, {warm, onGo, first}){
-  const card = el('section',{class:'hcard today upnext' + (first ? ' hstart' : ''),'aria-label': first ? 'Start here' : 'Up next','data-state':n.kind});
-  card.append(el('span',{class:'heyebrow',id:'upEyebrow',text: first ? 'Start here' : n.eyebrow}), el('h2',{class:'hutitle',id:'upTitle',text:n.title}));
-  if (n.segs.length && !first) card.append(el('div',{class:'hsegs',role:'img','aria-label': n.kind === 'lesson' ? `Lesson ${n.i + 1} of ${n.n}` : `${n.segs.filter(x => x === 'd').length} of ${n.segs.length} parts done`}, ...n.segs.map(x => el('i',{class:x}))));
+function homeNextCard(n, {warm, onGo}){
+  const card = el('section',{class:'hcard today upnext','aria-label':'Up next','data-state':n.kind});
+  card.append(el('span',{class:'heyebrow',id:'upEyebrow',text:n.eyebrow}), el('h2',{class:'hutitle',id:'upTitle',text:n.title}));
+  if (n.segs.length) card.append(el('div',{class:'hsegs',role:'img','aria-label': n.kind === 'lesson' ? `Lesson ${n.i + 1} of ${n.n}` : `${n.segs.filter(x => x === 'd').length} of ${n.segs.length} parts done`}, ...n.segs.map(x => el('i',{class:x}))));
   let sub = '';
-  if (first) { const m = n.kind === 'lesson' ? n.topic.lessonMeta[n.i] : null; sub = (m && m.summary) || (n.stop.stop.why) || ''; }
+  if (n.kind === 'chapter') sub = 'About 5 minutes. No SQL to type yet.';
   else if (n.kind === 'lesson') sub = (n.started && n.step ? `Next: ${LLABEL[n.step]}. ` : '') + (n.mins ? `About ${n.mins} minute${n.mins === 1 ? '' : 's'}${n.started ? ' left' : ''}.` : '');
   else if (n.kind === 'practice') sub = `${n.left} question${n.left === 1 ? '' : 's'} left, about ${n.mins} minutes.`;
   else if (n.kind === 'dataset') sub = (n.prompt || '').length > 150 ? n.prompt.slice(0, 147).replace(/\s+\S*$/, '') + '…' : (n.prompt || '');
   else if (n.kind === 'finished') sub = 'Every stop is ticked. Revisit any of them from the Path, or keep your skills warm with a short session.';
-  if (n.away && !first) card.append(el('p',{class:'hsub2 hback',id:'welcomeBack',text:`Welcome back. You were on Lesson ${n.i + 1}, ${LLABEL[n.step || 'understand']}.`}));
+  if (n.away) card.append(el('p',{class:'hsub2 hback',id:'welcomeBack',text:`Welcome back. You were on Lesson ${n.i + 1}, ${LLABEL[n.step || 'understand']}.`}));
   if (sub) card.append(el('p',{class:'hsub2',id:'upSub',text:sub}));
-  if (!first && warm) card.append(el('p',{class:'hwarm',id:'upWarm',text: warm.resume ? `Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.` : `Starts with a ${warm.n * 2}-minute warm-up you're due for.`}));
-  const label = first ? 'Start' : n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume)) ? 'Continue' : 'Start';
-  card.append(el('button',{class:'btn primary hgo',id: first ? 'startHere' : 'upBtn',type:'button',text:label,onclick:onGo}));
-  if (n.away && !first) card.append(el('button',{class:'lnk hrecap',id:'recapBtn',type:'button',text:'2-minute recap first',onclick:() => learnGo('recap-' + n.lid)}));
+  if (warm) card.append(el('p',{class:'hwarm',id:'upWarm',text: warm.resume ? `Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.` : `Starts with a ${warm.n * 2}-minute warm-up you're due for.`}));
+  const label = n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume)) ? 'Continue' : 'Start';
+  card.append(el('button',{class:'btn primary hgo',id:'upBtn',type:'button',text:label,onclick:onGo}));
+  if (n.away) card.append(el('button',{class:'lnk hrecap',id:'recapBtn',type:'button',text:'2-minute recap first',onclick:() => learnGo('recap-' + n.lid)}));
   return card;
 }
 const homeWindow = (S, ci) => { const k = Math.min(4, S.length); const a = Math.max(0, Math.min(ci - 1, S.length - k)); return S.slice(a, a + k); };

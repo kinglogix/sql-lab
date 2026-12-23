@@ -145,7 +145,6 @@ async def main():
             check(await overflow(pg) <= 0, 'Path stop fits 390px')
             await shot(pg, '5-path-stop-skills', night)
             await pg.evaluate("location.hash = '#home'"); await pg.wait_for_timeout(800)
-            check('Skills practised: 1 of' in await txt(pg, '#skillsTxt'), 'Home progress mentions skills practised')
             await pg.click('#setBtn'); await pg.wait_for_selector('#setWorlds')
             check(await pg.locator('#setWorlds .worldrow').count() == 2, 'Settings has "Your worlds" with a row per world')
             await pg.locator('#setWorlds').scroll_into_view_if_needed(); await pg.wait_for_timeout(300)

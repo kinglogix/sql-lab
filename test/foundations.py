@@ -33,10 +33,10 @@ async def main():
             b = await p.chromium.launch()
             # ===== A. a new user (app build): Up next is lesson 1 of Your first query =====
             pg, errs = await newpage(b, APP + '#home', 390, 844, js="localStorage.setItem('nwlab.level', JSON.stringify('new')); localStorage.setItem('nwlab.worldAsked', 'true');")
-            await settle(pg, '#homeFirst')
-            check('Your first query' in await pg.inner_text('#homeFirst'), 'new user: Home names the opening chapter')
+            await settle(pg, '#upBtn')
+            check('Opening chapter' == await pg.inner_text('#upTitle'), 'new user: Up next is the opening chapter')
             await pg.screenshot(path=str(OUT / 'home_new_390.png'))
-            await pg.get_by_role('button', name='Start the opening chapter').click()
+            await pg.click('#upBtn')
             for scene, title in [('why', 'Why learn SQL?'), ('northwind', 'Meet Northwind')]:
                 intro = pg.locator(f'.data-start[data-scene="{scene}"]')
                 await intro.get_by_role('heading', name=title, exact=True).wait_for()

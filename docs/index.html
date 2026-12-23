@@ -1937,20 +1937,18 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hpill{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 12px;border-radius:999px;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line));background:var(--chipbg);color:var(--fg);font:600 14px/1.2 var(--sans);text-align:center;text-decoration:none;cursor:pointer;transition:border-color .15s}
 .hpill:hover{border-color:var(--sky)}
 .hpill:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
-/* quiet things below the fold */
-.hcard.hquiet{background:var(--panel);display:flex;flex-direction:column;gap:10px;padding:14px 16px}
-.hquiet .cprog{flex:none}
-.hquiet .hsub{margin:0}
-.hquiet .link{align-self:flex-start;font-size:14px;min-height:36px}
-.hquiet .hname{margin:0}
-/* very first open: just Sky and a Start card */
+/* one quiet progress line, and the once-only world invitation */
+.hline{margin:0;text-align:center;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.hline .link{font-size:13.5px;min-height:32px}
+.hinvite{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;font-size:14px;color:var(--muted)}
+.hinvite .iconbtn{flex:none}
+/* the name and level questions: Sky, a question, the answers */
 .hwrap.hfirstw{max-width:480px}
 .hfirst{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-top:6px}
 .hfsky{position:relative;width:100%;height:134px}
 .hfsky .spot{position:absolute;left:50%;bottom:2px;width:0;height:124px}
 .hfirst h1{font-family:var(--round);font-size:28px;line-height:1.15;font-weight:600;margin:0}
 .hflead{margin:0;max-width:320px;font-size:16px;line-height:1.45;color:var(--muted)}
-.hfirst .hcard.upnext{align-self:stretch;text-align:left;margin-top:6px}
 .hpick{background:none;border:0;font:14px/1.3 var(--sans);color:var(--muted);text-decoration:underline;text-underline-offset:4px;padding:10px 12px;min-height:44px;cursor:pointer}
 .hpick:hover{color:var(--fg)}
 .hfirst .hname{justify-content:center;margin:0;max-width:100%}
@@ -2013,13 +2011,13 @@ pre.scaffold.reflow{line-height:1.6!important}
 .plend .ckhead .cknote{max-width:300px}
 /* wide screens: two columns, the path as a fuller overview */
 @media (min-width:720px){
-  .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:stretch}
+  .hcol1>.upnext{flex:1 0 auto;justify-content:center}
   .hgrid2>.hcol1,.hgrid2>.hcol2{display:flex;flex-direction:column;gap:16px;min-width:0}
   .hstrip{display:none}
   .hover{display:block}
   .btn.primary.hgo{width:auto;align-self:flex-start;padding:12px 34px}
   :root:root .hcard>h2.hutitle{font-size:26px}
-  .hfirst .btn.primary.hgo{align-self:stretch;width:auto}
   .hover .hshead{margin-bottom:8px}
   .hotopic{font-family:var(--round);font-size:20px;font-weight:600;margin:4px 0 8px}
   .holess,.honext{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
@@ -2144,6 +2142,18 @@ pre.scaffold.reflow{line-height:1.6!important}
 
 /* quiet: brings the learner's own earlier query into the editor */
 .task .bring{margin:0 0 8px;font-size:14px}
+
+/* Home fits one phone screen */
+@media (max-width:760px){
+  .v-home #home{padding-top:10px}
+  .hgrid2{gap:12px}
+  .htop{margin-bottom:12px;gap:8px}
+}
+@media (max-width:760px) and (max-height:800px){
+  .htop .hnext{display:none}
+  .hcard.upnext{gap:8px;padding:14px}
+  .btn.primary.hgo{min-height:46px;padding:11px 16px}
+}
 
 /* ===== Quick cards ===== */
 #cardsv{grid-column:1/-1;grid-row:2;overflow:auto;overflow-x:hidden;min-width:0;padding:0 max(0px,env(safe-area-inset-right,0px)) 0 max(0px,env(safe-area-inset-left,0px))}
@@ -8490,7 +8500,7 @@ function previewStartup(){
 // Use an allowlist so preferences, archived worlds and unrelated site data survive.
 function restartLearning(){
   const keys = ['userName','askedName','tools','level','homeStarted','world','worldAsked','dataset',
-    'learn','learnTopics','learnStops','learnCards','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter'];
+    'learn','learnTopics','learnStops','learnCards','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter'];
   for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
     for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])
       keys.push(dsKey(key,id));
@@ -9117,7 +9127,7 @@ function openDsPop(){
     p.append(el('button',{class:'dsopt'+(on?' on':''),role:'menuitemradio','aria-checked':String(on),'data-ds':d.id,disabled: soon,
       onclick:()=>{ closeDsPop(); if (!on) switchWorld(d.id); }}, worldIcon(d), el('span',{class:'t'}, d.title, d.blurb ? el('small',{text:d.blurb}) : null), el('span',{class:'s',text: on ? '✓ Active' : soon ? 'Coming soon' : 'Switch'})));
   }
-  p.append(el('button',{class:'dsopt home',role:'menuitem',text:'Your worlds on Home →',onclick:()=>{ closeDsPop(); go('home'); }}));
+  p.append(el('button',{class:'dsopt home',role:'menuitem',text:'Your worlds in Settings →',onclick:()=>{ closeDsPop(); openSettings(); const w = $('#setWorlds'); if (w) { const d = w.closest('details'); if (d) d.open = true; w.scrollIntoView({block:'start'}); } }}));
   p.hidden = false; b.setAttribute('aria-expanded','true');
   const bn = $('#bnav'), onPhone = phone() && bn && getComputedStyle(bn).display !== 'none'; p.style.bottom = onPhone ? (innerHeight - bn.getBoundingClientRect().top + 6) + 'px' : '';   // a phone sheet rests on top of the bottom bar
   const r = b.getBoundingClientRect(); p.style.top = (r.bottom + 6) + 'px'; p.style.left = Math.max(12, Math.min(r.left, innerWidth - p.offsetWidth - 12)) + 'px';
@@ -9418,19 +9428,6 @@ function renderHomeWorld(wrap){
   box.append(list, el('button',{class:'hpick',id:'worldSkip',type:'button',text:'Not sure, start with Northwind',onclick:() => pick('northwind')}));
   wrap.append(box); finishFirstStep(box, spot);
 }
-function renderHomeFirst(wrap, n){
-  wrap.classList.add('hfirstw');
-  const box = el('div',{class:'hfirst',id:'homeFirst'}), spot = el('div',{class:'spot'});
-  box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
-  const mins = Math.max(5, Math.round((n.mins || 5) / 5) * 5);
-  box.append(el('h1',{id:'firstHi',text: userName() ? `Hi ${userName()}, I'm Sky.` : 'Hi, I\'m Sky.'}),
-    el('p',{class:'hflead',text:`We'll learn SQL one small step at a time. Your first ${n.kind === 'lesson' ? 'lesson' : 'step'} takes about ${mins} minutes.`}));
-
-  box.append(homeNextCard(n, {first:true, onGo: () => { store.set('homeStarted', true); snd('transition_up'); n.run(); }}));
-  box.append(el('button',{class:'hpick',id:'pickStart',type:'button',text:'Already know some SQL? Pick where to start',onclick:() => { openSettings(); setTimeout(() => { const c = $('#setCourses'); if (c) { const d = c.querySelector('details'); if (d) d.open = true; c.scrollIntoView({block:'start'}); } }, 0); }}));
-  if (!userName() && !store.get('askedName', false)) box.append(homeNameAsk());
-  wrap.append(box); finishFirstStep(box, spot);
-}
 function finishFirstStep(box, spot){
   homeSkyFirst(spot);
   const title = box.querySelector('h1');
@@ -9452,67 +9449,63 @@ function renderHome(){
     wrap.append(el('button',{id:'resumePlacement',class:'btn primary',type:'button',
       text:pending.pl.result ? 'See placement result' : 'Resume placement',onclick:() => cardsOpen('placement')}));
   }
-  const nx = dsId === LDS ? homeNext() : homeDataset();
-  if (!pending && !OWNER_PROFILE && homeIsFirst() && ['new','skip'].includes(store.get('level',null)) && !dataChapterState().done) {
-    const spot = el('div',{class:'spot'});
-    const card = el('div',{class:'hfirst',id:'homeFirst'},el('div',{class:'hfsky','aria-hidden':'true'},spot),
-      el('h1',{text:'Your first query'}),dataStartLink(true));
-    wrap.classList.add('hfirstw');
-    wrap.append(card);
-    finishFirstStep(card,spot);
-    return;
-  }
-  if (nx && dsId === LDS && homeIsFirst()) { renderHomeFirst(wrap, nx); return; }
+  // One layout in every state: room, greeting, Up next, path, one short-session row, one progress line.
+  let nx = dsId === LDS ? homeNext() : homeDataset();
+  if (nx && dsId === LDS && !pending && chapterDue()) nx = chapterNext(nx);
   if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
   const now = new Date(), hr = now.getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
   wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), el('p',{class:'hnext',text:'Here\'s your next step.'}), el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
   homeSkySync();
+  const invite = worldInvite(nx); if (invite) wrap.append(invite);
   const grid = el('div',{class:'hgrid2'}); wrap.append(grid);
   const hl = el('div',{class:'hcol1'}), hrr = el('div',{class:'hcol2'}); grid.append(hl, hrr);
-  const all = allExercises(); const solved = all.filter(e => progress[e.id]==='done').length; const pct = all.length ? Math.round(100*solved/all.length) : 0;
-  const due = dueList(), inRot = Object.keys(review).filter(id => wuItem(id)).length, nd = nextDueDay();
   const warm = homeWarm();
   // ---- Up next: the one primary button ----
-  if (nx) hl.append(homeNextCard(nx, {warm: nx.kind === 'finished' ? null : warm, onGo: () => { snd('transition_up'); homeContinue(nx); }}));
+  if (nx) hl.append(homeNextCard(nx, {warm: ['finished','chapter'].includes(nx.kind) ? null : warm, onGo: () => { store.set('homeStarted', true); snd('transition_up'); nx.kind === 'chapter' ? nx.run() : homeContinue(nx); }}));
   else hl.append(el('section',{class:'hcard today upnext','aria-label':'Up next'}, el('span',{class:'heyebrow',text:'Up next'}), el('p',{class:'hsub2',text:'Getting your path ready…'})));
   if (nx) hl.append(homePathStrip(nx.S));
-  // ---- Short on time? two quiet pills ----
-  const pills = [qsPill(), cardsPill(nx && (nx.topic || (nx.stop && nx.stop.topic)))].filter(Boolean);
-  if (pills.length) hl.append(el('section',{class:'hshort','aria-label':'Short on time'}, el('h2',{text:'Short on time?'}), el('div',{class:'hpills'}, ...pills)));
+  // ---- one quiet row: the warm-up when one is due, otherwise a 5-minute session ----
+  const due = wu && !wu.qs ? 0 : warmupSet().length, resuming = !!(wu && wu.qs) || !!quickPending;
+  const short = due && !resuming && !(nx && nx.kind === 'chapter')
+    ? el('button',{class:'hpill',id:'wuBtn',type:'button',text:`Warm-up · ${due} due`,title:`About ${due * 2} minutes, from memory`,onclick:startWarmup}) : qsPill();
+  if (short) hl.append(el('section',{class:'hshort','aria-label':'Short on time'}, el('div',{class:'hpills'}, short)));
+  const line = homeProgress(due); if (line) hl.append(line);
+  if (!userName() && !store.get('askedName', false)) hl.append(homeNameAsk());
   // ---- wide screens: the fuller path overview ----
   if (nx) hrr.append(homePathOverview(nx.S, nx));
-  // ---- below the fold, quiet ----
-  const qt = el('section',{class:'hcard hquiet','aria-label':'Progress'});
-  qt.append(el('div',{class:'cprog'}, bar(pct), el('span',{id:'solvedTxt'}, el('b',{text:String(solved)}), ` of ${all.length} solved`)));
-  { const so = skillsOverall(); if (so.total && so.done) qt.append(el('p',{class:'hsub',id:'skillsTxt',text:`Skills practised: ${so.done} of ${so.total}${DS.length > 1 ? ', across your worlds' : ''}.`})); }
-  { const n = rewrittenThisWeek(); if (n) qt.append(el('p',{class:'hsub',id:'againTxt',text:`${n} quer${n === 1 ? 'y' : 'ies'} rewritten from memory this week.`})); }
-  const rv = cardsRevisitLine(); if (rv) qt.append(rv);
-  const note = inRot ? (due.length ? '' : `Nothing due today.${nd ? ` Next warm-up ${niceDay(nd)==='tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}.` : ''} `) + `${inRot} question${inRot>1?'s come':' comes'} back on a schedule so they stick.` : 'New here? Solve a question and it returns in 2 days to rewrite from memory.';
-  qt.append(el('p',{class:'hsub',id: due.length ? 'wuNote' : 'wuNone',text:note}));
-  if (due.length && !(wu && !wu.qs)) qt.append(el('button',{class:'link',id:'wuBtn',type:'button',text:`Just the warm-up · ${warmupSet().length} due (~${warmupSet().length * 2} min)`,onclick:startWarmup}));
-  if (!userName() && !store.get('askedName', false)) qt.append(homeNameAsk());
-  hrr.append(qt);
-  // ---- Side: datasets + tools ----
-  const side = el('div',{class:'hside'});
-  const dsc = el('section',{class:'hcard','aria-label':'Your worlds',id:'homeWorlds'}, el('h2',{text:'Your worlds'}));
-  const list = el('div',{class:'dsl'});
-  for (const d of DS) {
-    const info = dsInfo[d.id] || {}; const on = d.id === worldId; const soon = !on && info.status === 'fail';
-    const pill = on ? 'Active' : switching === d.id ? 'Loading…' : soon ? 'Coming soon' : info.status === 'ok' ? 'Switch' : 'Checking…';
-    list.append(el('button',{class:'dsi'+(on?' on':''),'data-ds':d.id,disabled: soon || (info.status==='loading' && !on),'aria-pressed':on?'true':'false',onclick:()=>switchWorld(d.id)},
-      el('span',{class:'t'}, worldIcon(d), d.title, el('span',{class:'pill'+(on?' on':''),text:pill})),
-      (d.blurb || d.tagline) ? el('span',{class:'tag',text:d.blurb || d.tagline}) : null));
-  }
-  dsc.append(list); if (DS.length > 1) side.append(dsc);   // a single dataset needs no picker
-  const e = exById(curId) || exById(defaultEx()); const l = e && lessonOf(e);
-  const tools = el('section',{class:'hcard','aria-label':'Notes and tutor'}, el('h2',{text:'Study tools'}));
-  const tl = el('div',{class:'htools'});
-  const tool = (icon, title, sub, fn, id) => { const b = el('button',{class:'htool',id,onclick:fn}); b.innerHTML = ICON[icon]; b.append(el('span',{}, title, el('small',{text:sub}))); return b; };
-  tl.append(tool('notes','Notes', l ? `${l.title} · SQL Server habits` : 'Lesson notes and SQL Server habits', () => { go('practice'); openDrawer('notes'); }, 'hNotes'));
-  tl.append(tool('tables','Tables', `${TABLES().length} tables in ${dsShort()}`, () => { go('practice'); openDrawer('tables'); }, 'hTables'));
-  if (!STANDALONE) tl.append(tool('tutor','Ask the tutor', sample ? 'Explanations, nudges and new practice questions' : 'Connecting to Claude…', () => openTutor(), 'hTutor'));
-  tools.append(tl); side.append(tools);
-  hrr.append(side);
+}
+/* The opening chapter is Up next until it has been worked through (new and undecided learners only). */
+function chapterDue(){
+  return !OWNER_PROFILE && ['new','skip'].includes(store.get('level', null)) && !dataChapterState().done &&
+    !Object.keys(nwProg()).length && !Object.keys(lrecAll()).length;
+}
+function chapterNext(n){
+  const st = dataChapterState(), started = !!store.get('dataChapter', null) || !!st.step;
+  return {...n, kind:'chapter', started, away:false, segs:[], eyebrow: n.topic ? `Up next · ${ttl(n.topic)}` : 'Up next', title:'Opening chapter', run: openDataStart};
+}
+/* One quiet line: nothing until there is something solved, and never "x of 130". */
+function homeProgress(due){
+  const solved = allExercises().filter(e => progress[e.id] === 'done').length, rv = cardsRevisitLine();
+  const again = rewrittenThisWeek();
+  if (!solved && !rv && !again) return null;
+  const p = el('p',{class:'hline',id:'progLine'});
+  if (solved) p.append(el('span',{id:'solvedTxt',text:`${solved} ${solved === 1 ? 'query' : 'queries'} solved`}));
+  const nd = !due && nextDueDay();
+  const tail = rv ? rv.querySelector('button')
+    : again ? el('span',{id:'againTxt',text:`${again} rewritten from memory this week`})
+    : nd ? el('span',{id:'wuNone',text:`next warm-up ${niceDay(nd) === 'tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}`}) : null;
+  if (tail) { if (solved) p.append(' · '); p.append(tail); }
+  return p;
+}
+/* After the first finished Path topic: one dismissible line, once, about the other practice world. */
+function worldInvite(nx){
+  const other = DS.find(d => d.id !== 'northwind' && (dsInfo[d.id] || {}).status !== 'fail');
+  if (!other || !nx || worldId !== 'northwind' || store.get('worldInvite', null) === 'closed' || !nx.S.some(o => o.kind === 'learn' && o.done && !o.tested)) return null;
+  const line = el('div',{class:'hinvite',id:'worldInvite'});
+  const close = () => { store.set('worldInvite', 'closed'); line.remove(); };
+  line.append(el('span',{text:'Topic finished. '}, el('button',{class:'lnk',id:'worldTry',type:'button',text:`Practise it in ${other.title}`,onclick:() => { close(); switchWorld(other.id); }})),
+    el('button',{class:'iconbtn',id:'worldDismiss',type:'button','aria-label':'Dismiss',text:'✕',onclick:close}));
+  return line;
 }
 
 /* ---------- theme (Auto / Day / Night; Classic in Settings) ---------- */
@@ -11756,22 +11749,22 @@ function homeIsFirst(){
   if (store.get('homeStarted', false)) return false;
   return !Object.keys(nwProg()).length && !Object.keys(lrecAll()).length && !Object.keys(review).length && !activity.length && !Object.keys(progress).length;
 }
-function homeNextCard(n, {warm, onGo, first}){
-  const card = el('section',{class:'hcard today upnext' + (first ? ' hstart' : ''),'aria-label': first ? 'Start here' : 'Up next','data-state':n.kind});
-  card.append(el('span',{class:'heyebrow',id:'upEyebrow',text: first ? 'Start here' : n.eyebrow}), el('h2',{class:'hutitle',id:'upTitle',text:n.title}));
-  if (n.segs.length && !first) card.append(el('div',{class:'hsegs',role:'img','aria-label': n.kind === 'lesson' ? `Lesson ${n.i + 1} of ${n.n}` : `${n.segs.filter(x => x === 'd').length} of ${n.segs.length} parts done`}, ...n.segs.map(x => el('i',{class:x}))));
+function homeNextCard(n, {warm, onGo}){
+  const card = el('section',{class:'hcard today upnext','aria-label':'Up next','data-state':n.kind});
+  card.append(el('span',{class:'heyebrow',id:'upEyebrow',text:n.eyebrow}), el('h2',{class:'hutitle',id:'upTitle',text:n.title}));
+  if (n.segs.length) card.append(el('div',{class:'hsegs',role:'img','aria-label': n.kind === 'lesson' ? `Lesson ${n.i + 1} of ${n.n}` : `${n.segs.filter(x => x === 'd').length} of ${n.segs.length} parts done`}, ...n.segs.map(x => el('i',{class:x}))));
   let sub = '';
-  if (first) { const m = n.kind === 'lesson' ? n.topic.lessonMeta[n.i] : null; sub = (m && m.summary) || (n.stop.stop.why) || ''; }
+  if (n.kind === 'chapter') sub = 'About 5 minutes. No SQL to type yet.';
   else if (n.kind === 'lesson') sub = (n.started && n.step ? `Next: ${LLABEL[n.step]}. ` : '') + (n.mins ? `About ${n.mins} minute${n.mins === 1 ? '' : 's'}${n.started ? ' left' : ''}.` : '');
   else if (n.kind === 'practice') sub = `${n.left} question${n.left === 1 ? '' : 's'} left, about ${n.mins} minutes.`;
   else if (n.kind === 'dataset') sub = (n.prompt || '').length > 150 ? n.prompt.slice(0, 147).replace(/\s+\S*$/, '') + '…' : (n.prompt || '');
   else if (n.kind === 'finished') sub = 'Every stop is ticked. Revisit any of them from the Path, or keep your skills warm with a short session.';
-  if (n.away && !first) card.append(el('p',{class:'hsub2 hback',id:'welcomeBack',text:`Welcome back. You were on Lesson ${n.i + 1}, ${LLABEL[n.step || 'understand']}.`}));
+  if (n.away) card.append(el('p',{class:'hsub2 hback',id:'welcomeBack',text:`Welcome back. You were on Lesson ${n.i + 1}, ${LLABEL[n.step || 'understand']}.`}));
   if (sub) card.append(el('p',{class:'hsub2',id:'upSub',text:sub}));
-  if (!first && warm) card.append(el('p',{class:'hwarm',id:'upWarm',text: warm.resume ? `Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.` : `Starts with a ${warm.n * 2}-minute warm-up you're due for.`}));
-  const label = first ? 'Start' : n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume)) ? 'Continue' : 'Start';
-  card.append(el('button',{class:'btn primary hgo',id: first ? 'startHere' : 'upBtn',type:'button',text:label,onclick:onGo}));
-  if (n.away && !first) card.append(el('button',{class:'lnk hrecap',id:'recapBtn',type:'button',text:'2-minute recap first',onclick:() => learnGo('recap-' + n.lid)}));
+  if (warm) card.append(el('p',{class:'hwarm',id:'upWarm',text: warm.resume ? `Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.` : `Starts with a ${warm.n * 2}-minute warm-up you're due for.`}));
+  const label = n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume)) ? 'Continue' : 'Start';
+  card.append(el('button',{class:'btn primary hgo',id:'upBtn',type:'button',text:label,onclick:onGo}));
+  if (n.away) card.append(el('button',{class:'lnk hrecap',id:'recapBtn',type:'button',text:'2-minute recap first',onclick:() => learnGo('recap-' + n.lid)}));
   return card;
 }
 const homeWindow = (S, ci) => { const k = Math.min(4, S.length); const a = Math.max(0, Math.min(ci - 1, S.length - k)); return S.slice(a, a + k); };
@@ -12438,6 +12431,7 @@ async function boot(){
   seasonsSync(); seasonsGreet();
 }
 window.__sqlLabSaveDraft = saveDraft;
+window.__sqlLabQuick = () => startQuick();   // test hook: Home offers the warm-up instead while one is due
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { placeSave(true); quickRunAt = 0; }
   else if (view === 'practice' && wu && wu.qs) quickRunAt = Date.now();

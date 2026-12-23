@@ -60,7 +60,7 @@ async def open_page(context, errors, seed=False):
         """)
     await page.goto(URL)
     await expect(page.locator('#home')).to_be_visible()
-    await expect(page.locator('#qsBtn')).to_be_visible()
+    await expect(page.locator('#home .hpill')).to_be_visible()
     return page
 
 
@@ -93,7 +93,8 @@ async def interrupted_session(browser, viewport, name, stop=False):
         await context.route('https://cdn.jsdelivr.net/**', vendor_route)
         await context.route('https://fonts.googleapis.com/**', lambda route: route.fulfill(content_type='text/css', body=''))
         page = await open_page(context, errors, seed=True)
-        await page.locator('#qsBtn').click()
+        await expect(page.locator('#wuBtn')).to_have_text('Warm-up · 2 due')
+        await page.evaluate('window.__sqlLabQuick()')
         await expect(page.locator('#qsPos')).to_have_text('1 of 3')
         await solve_review(page, FIRST_REVIEW)
         review_after_first = await stored(page, 'review')
@@ -176,10 +177,11 @@ async def interrupted_session(browser, viewport, name, stop=False):
             await expect(page.locator('#qsDoneTitle')).to_have_text(re.compile(r'^2 done in '))
 
         await page.locator('#qsHome').click()
-        await expect(page.locator('#qsBtn')).to_have_text('5-min session')
+        row = 'Warm-up · 1 due' if stop else '5-min session'
+        await expect(page.locator('#home .hpill')).to_have_text(row)
         await page.close()
         page = await open_page(context, errors)
-        await expect(page.locator('#qsBtn')).to_have_text('5-min session')
+        await expect(page.locator('#home .hpill')).to_have_text(row)
         assert await stored(page, 'review') == expected_review
         assert not errors, errors
         print(f"PASS {name} cold resume and {'stop' if stop else 'finish'}")
