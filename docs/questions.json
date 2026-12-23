@@ -461,7 +461,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT CategoryID,\n       COUNT(*)       AS product_count,\n       AVG(UnitPrice) AS avg_unit_price\nFROM dbo.Products\nGROUP BY CategoryID\nORDER BY CategoryID;"
+     "tsql": "SELECT CategoryID,\n       COUNT(*)       AS product_count,\n       AVG(UnitPrice) AS avg_unit_price\nFROM dbo.Products\nGROUP BY CategoryID;"
     }
    ],
    "short": "Products per category"
@@ -476,7 +476,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    ShipVia,\n    COUNT(*)     AS order_count,\n    AVG(Freight) AS avg_freight\nFROM dbo.Orders\nGROUP BY ShipVia\nORDER BY ShipVia;"
+     "tsql": "SELECT\n    ShipVia,\n    COUNT(*)     AS order_count,\n    AVG(Freight) AS avg_freight\nFROM dbo.Orders\nGROUP BY ShipVia;"
     }
    ],
    "short": "Orders per shipper"
@@ -506,7 +506,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    YEAR(OrderDate) AS order_year,\n    EmployeeID,\n    COUNT(*)        AS order_count\nFROM dbo.Orders\nGROUP BY YEAR(OrderDate), EmployeeID\nORDER BY order_year, EmployeeID;"
+     "tsql": "SELECT\n    YEAR(OrderDate) AS order_year,\n    EmployeeID,\n    COUNT(*)        AS order_count\nFROM dbo.Orders\nGROUP BY YEAR(OrderDate), EmployeeID;"
     }
    ],
    "short": "Orders by year & employee"
@@ -536,7 +536,7 @@
    "queries": [
     {
      "label": "Countries missing at least one shipper",
-     "tsql": "SELECT\n    ShipCountry,\n    COUNT(DISTINCT ShipVia) AS shippers_used\nFROM dbo.Orders\nGROUP BY ShipCountry\nHAVING COUNT(DISTINCT ShipVia) < 3\nORDER BY ShipCountry;"
+     "tsql": "SELECT\n    ShipCountry,\n    COUNT(DISTINCT ShipVia) AS shippers_used\nFROM dbo.Orders\nGROUP BY ShipCountry\nHAVING COUNT(DISTINCT ShipVia) < 3;"
     }
    ],
    "short": "Spot the missing combos"
@@ -656,7 +656,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    ProductID,\n    ProductName,\n    UnitPrice * UnitsInStock AS inventory_value,\n    ROUND(100.0 * UnitPrice * UnitsInStock\n          / NULLIF((SELECT SUM(UnitPrice * UnitsInStock) FROM dbo.Products), 0), 2) AS pct_of_inventory\nFROM dbo.Products\nORDER BY pct_of_inventory DESC;"
+     "tsql": "SELECT\n    ProductID,\n    ProductName,\n    UnitPrice * UnitsInStock AS inventory_value,\n    ROUND(100.0 * UnitPrice * UnitsInStock\n          / NULLIF((SELECT SUM(UnitPrice * UnitsInStock) FROM dbo.Products), 0), 2) AS pct_of_inventory\nFROM dbo.Products;"
     }
    ],
    "short": "Share of inventory"
@@ -671,7 +671,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    ShipCountry,\n    SUM(Freight) AS total_freight,\n    ROUND(100.0 * SUM(Freight) / (SELECT SUM(Freight) FROM dbo.Orders), 2) AS pct_of_freight\nFROM dbo.Orders\nGROUP BY ShipCountry\nORDER BY total_freight DESC;"
+     "tsql": "SELECT\n    ShipCountry,\n    SUM(Freight) AS total_freight,\n    ROUND(100.0 * SUM(Freight) / (SELECT SUM(Freight) FROM dbo.Orders), 2) AS pct_of_freight\nFROM dbo.Orders\nGROUP BY ShipCountry;"
     }
    ],
    "short": "Share of freight"
@@ -990,7 +990,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "WITH banded AS (\n    SELECT\n        OrderID,\n        CASE\n            WHEN Freight >= 100 THEN 'High'\n            WHEN Freight >= 25  THEN 'Medium'\n            ELSE 'Low'\n        END AS freight_band\n    FROM dbo.Orders\n),\nband_counts AS (\n    SELECT freight_band, COUNT(*) AS order_count\n    FROM banded\n    GROUP BY freight_band\n)\nSELECT\n    freight_band,\n    order_count,\n    ROUND(100.0 * order_count / (SELECT COUNT(*) FROM dbo.Orders), 2) AS pct_of_orders\nFROM band_counts\nORDER BY order_count DESC;"
+     "tsql": "WITH banded AS (\n    SELECT\n        OrderID,\n        CASE\n            WHEN Freight >= 100 THEN 'High'\n            WHEN Freight >= 25  THEN 'Medium'\n            ELSE 'Low'\n        END AS freight_band\n    FROM dbo.Orders\n),\nband_counts AS (\n    SELECT freight_band, COUNT(*) AS order_count\n    FROM banded\n    GROUP BY freight_band\n)\nSELECT\n    freight_band,\n    order_count,\n    ROUND(100.0 * order_count / (SELECT COUNT(*) FROM dbo.Orders), 2) AS pct_of_orders\nFROM band_counts;"
     }
    ],
    "short": "Chained CTEs: band counts"
@@ -1005,7 +1005,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT ShipCountry, SUM(Freight) AS total_freight\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nGROUP BY ShipCountry\nORDER BY total_freight DESC;"
+     "tsql": "SELECT ShipCountry, SUM(Freight) AS total_freight\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nGROUP BY ShipCountry;"
     }
    ],
    "short": "WHERE before grouping"
@@ -1020,7 +1020,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT ShipCountry, COUNT(*) AS order_count\nFROM dbo.Orders\nGROUP BY ShipCountry\nHAVING COUNT(*) > 50\nORDER BY order_count DESC;"
+     "tsql": "SELECT ShipCountry, COUNT(*) AS order_count\nFROM dbo.Orders\nGROUP BY ShipCountry\nHAVING COUNT(*) > 50;"
     }
    ],
    "short": "HAVING after grouping"
@@ -1035,7 +1035,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT ShipCountry, SUM(Freight) AS total_freight\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nGROUP BY ShipCountry\nHAVING SUM(Freight) > 1000\nORDER BY total_freight DESC;"
+     "tsql": "SELECT ShipCountry, SUM(Freight) AS total_freight\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nGROUP BY ShipCountry\nHAVING SUM(Freight) > 1000;"
     }
    ],
    "short": "WHERE + HAVING"
@@ -1050,7 +1050,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    ShipCountry,\n    COUNT(*)                                               AS total_orders,\n    COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END) AS late_orders,\n    COUNT(CASE WHEN ShippedDate IS NULL THEN 1 END)        AS unshipped_orders,\n    ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END)\n          / COUNT(*), 2)                                   AS late_pct\nFROM dbo.Orders\nGROUP BY ShipCountry\nORDER BY late_pct DESC, ShipCountry;"
+     "tsql": "SELECT\n    ShipCountry,\n    COUNT(*)                                               AS total_orders,\n    COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END) AS late_orders,\n    COUNT(CASE WHEN ShippedDate IS NULL THEN 1 END)        AS unshipped_orders,\n    ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END)\n          / COUNT(*), 2)                                   AS late_pct\nFROM dbo.Orders\nGROUP BY ShipCountry;"
     }
    ],
    "short": "Late % by country"
@@ -1065,7 +1065,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT EmployeeID,\n       AVG(CASE WHEN ShipCountry = 'USA' THEN Freight END)        AS avg_usa_freight,\n       AVG(CASE WHEN ShipCountry = 'USA' THEN Freight ELSE 0 END) AS avg_with_else_0\nFROM dbo.Orders\nGROUP BY EmployeeID\nORDER BY EmployeeID;"
+     "tsql": "SELECT EmployeeID,\n       AVG(CASE WHEN ShipCountry = 'USA' THEN Freight END)        AS avg_usa_freight,\n       AVG(CASE WHEN ShipCountry = 'USA' THEN Freight ELSE 0 END) AS avg_with_else_0\nFROM dbo.Orders\nGROUP BY EmployeeID;"
     }
    ],
    "short": "AVG with/without ELSE"
@@ -1095,7 +1095,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "WITH order_values AS (\n    SELECT\n        OrderID,\n        SUM(UnitPrice * Quantity * (1 - Discount)) AS order_value\n    FROM dbo.[Order Details]\n    GROUP BY OrderID\n),\nbanded AS (\n    SELECT\n        OrderID,\n        order_value,\n        CASE\n            WHEN order_value >= 2000 THEN 'Large'\n            WHEN order_value >= 500  THEN 'Medium'\n            ELSE 'Small'\n        END AS size_band\n    FROM order_values\n)\nSELECT\n    size_band,\n    COUNT(*)         AS order_count,\n    SUM(order_value) AS total_value,\n    ROUND(100.0 * SUM(order_value) / SUM(SUM(order_value)) OVER (), 2) AS pct_of_value\nFROM banded\nGROUP BY size_band\nORDER BY total_value DESC;"
+     "tsql": "WITH order_values AS (\n    SELECT\n        OrderID,\n        SUM(UnitPrice * Quantity * (1 - Discount)) AS order_value\n    FROM dbo.[Order Details]\n    GROUP BY OrderID\n),\nbanded AS (\n    SELECT\n        OrderID,\n        order_value,\n        CASE\n            WHEN order_value >= 2000 THEN 'Large'\n            WHEN order_value >= 500  THEN 'Medium'\n            ELSE 'Small'\n        END AS size_band\n    FROM order_values\n)\nSELECT\n    size_band,\n    COUNT(*)         AS order_count,\n    SUM(order_value) AS total_value,\n    ROUND(100.0 * SUM(order_value) / SUM(SUM(order_value)) OVER (), 2) AS pct_of_value\nFROM banded\nGROUP BY size_band;"
     }
    ],
    "short": "Order size buckets"
@@ -1110,7 +1110,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "WITH category_stats AS (\n    SELECT CategoryID,\n           COUNT(*)                                          AS product_count,\n           SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued_count,\n           SUM(UnitPrice * UnitsInStock)                     AS inventory_value,\n           ROUND(100.0 * SUM(UnitPrice * UnitsInStock) / SUM(SUM(UnitPrice * UnitsInStock)) OVER (), 2) AS pct_of_inventory\n    FROM dbo.Products\n    GROUP BY CategoryID\n)\nSELECT CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory\nFROM category_stats\nWHERE product_count > 5\nORDER BY inventory_value DESC;"
+     "tsql": "WITH category_stats AS (\n    SELECT CategoryID,\n           COUNT(*)                                          AS product_count,\n           SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued_count,\n           SUM(UnitPrice * UnitsInStock)                     AS inventory_value,\n           ROUND(100.0 * SUM(UnitPrice * UnitsInStock) / SUM(SUM(UnitPrice * UnitsInStock)) OVER (), 2) AS pct_of_inventory\n    FROM dbo.Products\n    GROUP BY CategoryID\n)\nSELECT CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory\nFROM category_stats\nWHERE product_count > 5;"
     }
    ],
    "short": "Category inventory review"
@@ -1125,7 +1125,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT EmployeeID,\n       COUNT(*) AS total_orders,\n       ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END)\n             / NULLIF(COUNT(ShippedDate), 0), 2)        AS late_pct_of_shipped,\n       ROUND(AVG(DATEDIFF(day, OrderDate, ShippedDate) * 1.0), 2) AS avg_days_to_ship,\n       SUM(Freight)                                     AS total_freight\nFROM dbo.Orders\nGROUP BY EmployeeID\nORDER BY late_pct_of_shipped DESC;"
+     "tsql": "SELECT EmployeeID,\n       COUNT(*) AS total_orders,\n       ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END)\n             / NULLIF(COUNT(ShippedDate), 0), 2)        AS late_pct_of_shipped,\n       ROUND(AVG(DATEDIFF(day, OrderDate, ShippedDate) * 1.0), 2) AS avg_days_to_ship,\n       SUM(Freight)                                     AS total_freight\nFROM dbo.Orders\nGROUP BY EmployeeID;"
     }
    ],
    "short": "Employee scorecard"
@@ -1199,7 +1199,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    s.CompanyName,\n    COUNT(o.OrderID)         AS OrderCount,\n    ROUND(AVG(o.Freight), 2) AS AvgFreight\nFROM dbo.Orders AS o\nLEFT JOIN dbo.Shippers AS s\n    ON o.ShipVia = s.ShipperID\nGROUP BY s.CompanyName\nORDER BY OrderCount DESC;"
+     "tsql": "SELECT\n    s.CompanyName,\n    COUNT(o.OrderID)         AS OrderCount,\n    ROUND(AVG(o.Freight), 2) AS AvgFreight\nFROM dbo.Orders AS o\nLEFT JOIN dbo.Shippers AS s\n    ON o.ShipVia = s.ShipperID\nGROUP BY s.CompanyName;"
     }
    ],
    "lesson": "J",
@@ -1229,7 +1229,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    c.CategoryID,\n    c.CategoryName,\n    COUNT(p.ProductID)         AS ProductCount,\n    ROUND(AVG(p.UnitPrice), 2) AS AvgUnitPrice\nFROM dbo.Products AS p\nLEFT JOIN dbo.Categories AS c\n    ON p.CategoryID = c.CategoryID\nGROUP BY c.CategoryID, c.CategoryName\nHAVING AVG(p.UnitPrice) > 30\nORDER BY AvgUnitPrice DESC;"
+     "tsql": "SELECT\n    c.CategoryID,\n    c.CategoryName,\n    COUNT(p.ProductID)         AS ProductCount,\n    ROUND(AVG(p.UnitPrice), 2) AS AvgUnitPrice\nFROM dbo.Products AS p\nLEFT JOIN dbo.Categories AS c\n    ON p.CategoryID = c.CategoryID\nGROUP BY c.CategoryID, c.CategoryName\nHAVING AVG(p.UnitPrice) > 30;"
     }
    ],
    "lesson": "J",
@@ -1244,7 +1244,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "WITH discount_check AS (\n    SELECT\n        c.CategoryID,\n        c.CategoryName,\n        CASE WHEN od.Discount > 0 THEN 1 ELSE 0 END AS HasDiscount\n    FROM dbo.[Order Details] AS od\n    LEFT JOIN dbo.Products   AS p ON od.ProductID = p.ProductID\n    LEFT JOIN dbo.Categories AS c ON p.CategoryID = c.CategoryID\n)\nSELECT\n    CategoryID,\n    CategoryName,\n    ROUND(100.0 * SUM(HasDiscount) / COUNT(*), 2) AS PctLinesDiscounted\nFROM discount_check\nGROUP BY CategoryID, CategoryName\nORDER BY PctLinesDiscounted DESC;"
+     "tsql": "WITH discount_check AS (\n    SELECT\n        c.CategoryID,\n        c.CategoryName,\n        CASE WHEN od.Discount > 0 THEN 1 ELSE 0 END AS HasDiscount\n    FROM dbo.[Order Details] AS od\n    LEFT JOIN dbo.Products   AS p ON od.ProductID = p.ProductID\n    LEFT JOIN dbo.Categories AS c ON p.CategoryID = c.CategoryID\n)\nSELECT\n    CategoryID,\n    CategoryName,\n    ROUND(100.0 * SUM(HasDiscount) / COUNT(*), 2) AS PctLinesDiscounted\nFROM discount_check\nGROUP BY CategoryID, CategoryName;"
     }
    ],
    "lesson": "J",
@@ -1259,7 +1259,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "WITH shipping_check AS (\n    SELECT\n        o.OrderID,\n        c.Country,\n        CASE WHEN o.ShippedDate >  o.RequiredDate THEN 1 ELSE 0 END AS ShippedLate,\n        CASE WHEN o.ShippedDate <= o.RequiredDate THEN 1 ELSE 0 END AS ShippedOnTime\n    FROM dbo.Orders AS o\n    LEFT JOIN dbo.Customers AS c\n        ON o.CustomerID = c.CustomerID\n)\nSELECT\n    Country,\n    COUNT(*) AS OrderCount,\n    ROUND(100.0 * SUM(ShippedLate)\n          / NULLIF(SUM(ShippedLate) + SUM(ShippedOnTime), 0), 2) AS LateShipmentPct\nFROM shipping_check\nGROUP BY Country\nORDER BY LateShipmentPct DESC;"
+     "tsql": "WITH shipping_check AS (\n    SELECT\n        o.OrderID,\n        c.Country,\n        CASE WHEN o.ShippedDate >  o.RequiredDate THEN 1 ELSE 0 END AS ShippedLate,\n        CASE WHEN o.ShippedDate <= o.RequiredDate THEN 1 ELSE 0 END AS ShippedOnTime\n    FROM dbo.Orders AS o\n    LEFT JOIN dbo.Customers AS c\n        ON o.CustomerID = c.CustomerID\n)\nSELECT\n    Country,\n    COUNT(*) AS OrderCount,\n    ROUND(100.0 * SUM(ShippedLate)\n          / NULLIF(SUM(ShippedLate) + SUM(ShippedOnTime), 0), 2) AS LateShipmentPct\nFROM shipping_check\nGROUP BY Country;"
     }
    ],
    "lesson": "J",
@@ -1304,7 +1304,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    OrderID,\n    CustomerID,\n    Freight\nFROM dbo.Orders\nWHERE Freight > (SELECT 3 * AVG(Freight) FROM dbo.Orders)\nORDER BY Freight DESC;"
+     "tsql": "SELECT\n    OrderID,\n    CustomerID,\n    Freight\nFROM dbo.Orders\nWHERE Freight > (SELECT 3 * AVG(Freight) FROM dbo.Orders);"
     }
    ],
    "lesson": "D",
@@ -1319,7 +1319,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    s.ShipCountry,\n    ROUND(AVG(s.order_value), 2) AS AvgOrderValue\nFROM (\n    SELECT\n        o.OrderID,\n        o.ShipCountry,\n        SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS order_value\n    FROM dbo.Orders AS o\n    LEFT JOIN dbo.[Order Details] AS od\n        ON o.OrderID = od.OrderID\n    GROUP BY o.OrderID, o.ShipCountry\n) AS s\nGROUP BY s.ShipCountry\nHAVING AVG(s.order_value) > 2000\nORDER BY AvgOrderValue DESC;"
+     "tsql": "SELECT\n    s.ShipCountry,\n    ROUND(AVG(s.order_value), 2) AS AvgOrderValue\nFROM (\n    SELECT\n        o.OrderID,\n        o.ShipCountry,\n        SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS order_value\n    FROM dbo.Orders AS o\n    LEFT JOIN dbo.[Order Details] AS od\n        ON o.OrderID = od.OrderID\n    GROUP BY o.OrderID, o.ShipCountry\n) AS s\nGROUP BY s.ShipCountry\nHAVING AVG(s.order_value) > 2000;"
     }
    ],
    "lesson": "D",
@@ -1334,7 +1334,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    ShipCountry,\n    ROUND(AVG(Freight), 2) AS CountryAvg,\n    ROUND((SELECT AVG(Freight) FROM dbo.Orders), 2) AS OverallAvg,\n    ROUND(AVG(Freight) - (SELECT AVG(Freight) FROM dbo.Orders), 2) AS DiffFromOverall\nFROM dbo.Orders\nGROUP BY ShipCountry\nORDER BY DiffFromOverall DESC;"
+     "tsql": "SELECT\n    ShipCountry,\n    ROUND(AVG(Freight), 2) AS CountryAvg,\n    ROUND((SELECT AVG(Freight) FROM dbo.Orders), 2) AS OverallAvg,\n    ROUND(AVG(Freight) - (SELECT AVG(Freight) FROM dbo.Orders), 2) AS DiffFromOverall\nFROM dbo.Orders\nGROUP BY ShipCountry;"
     }
    ],
    "lesson": "D",
@@ -2402,11 +2402,11 @@
    "prompt": "Which companies supply Northwind? Show every row and column of dbo.Suppliers.",
    "hint": "Use `SELECT *` for every column. On the next line use `FROM` and the full table name `dbo.Suppliers`. End with a semicolon.",
    "check": "29 rows and 8 columns (SupplierID through Phone).",
-   "note": "The star is a good first look at a small table. Soon you will ask for only the columns you need. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+   "note": "The star is a good first look at a small table. Soon you will ask for only the columns you need.",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT *\nFROM dbo.Suppliers\nORDER BY SupplierID;"
+     "tsql": "SELECT *\nFROM dbo.Suppliers;"
     }
    ],
    "short": "All of Suppliers",
@@ -2421,11 +2421,11 @@
    "prompt": "Northwind keeps one record per staff member in dbo.Employees. Show every row and column.",
    "hint": "For suppliers we used `SELECT * FROM dbo.Suppliers;`. Keep the star and change the table after `FROM` to `dbo.Employees`.",
    "check": "9 rows and 11 columns (EmployeeID through ReportsTo).",
-   "note": "Each row is one employee and each column is one fact about them. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+   "note": "Each row is one employee and each column is one fact about them.",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT *\nFROM dbo.Employees\nORDER BY EmployeeID;"
+     "tsql": "SELECT *\nFROM dbo.Employees;"
     }
    ],
    "short": "All of Employees",
@@ -2440,11 +2440,11 @@
    "prompt": "Build a call list of suppliers.\n\nReturn: CompanyName, City and Country, in that order, for every supplier.",
    "hint": "List the three column names after SELECT, separated by commas.",
    "check": "29 rows and 3 columns, in the order CompanyName, City, Country.",
-   "note": "Picking columns never removes rows, so you still get all 29 suppliers. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+   "note": "Picking columns never removes rows, so you still get all 29 suppliers.",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT CompanyName,\n       City,\n       Country\nFROM dbo.Suppliers\nORDER BY SupplierID;"
+     "tsql": "SELECT CompanyName,\n       City,\n       Country\nFROM dbo.Suppliers;"
     }
    ],
    "short": "Supplier call list",
@@ -2459,11 +2459,11 @@
    "prompt": "A name badge needs the last name before the first name.\n\nReturn: LastName, FirstName and Title for every employee (table dbo.Employees).",
    "hint": "The result shows columns in the order you type them, not the table's order.",
    "check": "9 rows and 3 columns, LastName first.",
-   "note": "You choose the column order. The table's own order does not matter. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+   "note": "You choose the column order. The table's own order does not matter.",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT LastName,\n       FirstName,\n       Title\nFROM dbo.Employees\nORDER BY EmployeeID;"
+     "tsql": "SELECT LastName,\n       FirstName,\n       Title\nFROM dbo.Employees;"
     }
    ],
    "short": "Name badges",
@@ -2518,11 +2518,11 @@
    "prompt": "A report needs friendlier column titles.\n\nReturn: CompanyName shown as Supplier and Country shown as HomeCountry, for every supplier.",
    "hint": "Put AS and the new name right after each column: `CompanyName AS Supplier`.",
    "check": "29 rows; the two column headers read Supplier and HomeCountry.",
-   "note": "AS only renames the column in the result. The table itself is unchanged. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+   "note": "AS only renames the column in the result. The table itself is unchanged.",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT CompanyName AS Supplier,\n       Country AS HomeCountry\nFROM dbo.Suppliers\nORDER BY SupplierID;"
+     "tsql": "SELECT CompanyName AS Supplier,\n       Country AS HomeCountry\nFROM dbo.Suppliers;"
     }
    ],
    "short": "Rename supplier columns",

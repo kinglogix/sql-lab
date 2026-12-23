@@ -21,11 +21,11 @@
       "prompt": "Which companies supply Northwind? Show every row and column of dbo.Suppliers.",
       "hint": "Use `SELECT *` for every column. On the next line use `FROM` and the full table name `dbo.Suppliers`. End with a semicolon.",
       "check": "29 rows and 8 columns (SupplierID through Phone).",
-      "note": "The star is a good first look at a small table. Soon you will ask for only the columns you need. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+      "note": "The star is a good first look at a small table. Soon you will ask for only the columns you need.",
       "queries": [
         {
           "label": "",
-          "tsql": "SELECT *\nFROM dbo.Suppliers\nORDER BY SupplierID;"
+          "tsql": "SELECT *\nFROM dbo.Suppliers;"
         }
       ],
       "short": "All of Suppliers",
@@ -40,11 +40,11 @@
       "prompt": "Northwind keeps one record per staff member in dbo.Employees. Show every row and column.",
       "hint": "For suppliers we used `SELECT * FROM dbo.Suppliers;`. Keep the star and change the table after `FROM` to `dbo.Employees`.",
       "check": "9 rows and 11 columns (EmployeeID through ReportsTo).",
-      "note": "Each row is one employee and each column is one fact about them. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+      "note": "Each row is one employee and each column is one fact about them.",
       "queries": [
         {
           "label": "",
-          "tsql": "SELECT *\nFROM dbo.Employees\nORDER BY EmployeeID;"
+          "tsql": "SELECT *\nFROM dbo.Employees;"
         }
       ],
       "short": "All of Employees",
@@ -59,11 +59,11 @@
       "prompt": "Build a call list of suppliers.\n\nReturn: CompanyName, City and Country, in that order, for every supplier.",
       "hint": "List the three column names after SELECT, separated by commas.",
       "check": "29 rows and 3 columns, in the order CompanyName, City, Country.",
-      "note": "Picking columns never removes rows, so you still get all 29 suppliers. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+      "note": "Picking columns never removes rows, so you still get all 29 suppliers.",
       "queries": [
         {
           "label": "",
-          "tsql": "SELECT CompanyName,\n       City,\n       Country\nFROM dbo.Suppliers\nORDER BY SupplierID;"
+          "tsql": "SELECT CompanyName,\n       City,\n       Country\nFROM dbo.Suppliers;"
         }
       ],
       "short": "Supplier call list",
@@ -78,11 +78,11 @@
       "prompt": "A name badge needs the last name before the first name.\n\nReturn: LastName, FirstName and Title for every employee (table dbo.Employees).",
       "hint": "The result shows columns in the order you type them, not the table's order.",
       "check": "9 rows and 3 columns, LastName first.",
-      "note": "You choose the column order. The table's own order does not matter. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+      "note": "You choose the column order. The table's own order does not matter.",
       "queries": [
         {
           "label": "",
-          "tsql": "SELECT LastName,\n       FirstName,\n       Title\nFROM dbo.Employees\nORDER BY EmployeeID;"
+          "tsql": "SELECT LastName,\n       FirstName,\n       Title\nFROM dbo.Employees;"
         }
       ],
       "short": "Name badges",
@@ -137,11 +137,11 @@
       "prompt": "A report needs friendlier column titles.\n\nReturn: CompanyName shown as Supplier and Country shown as HomeCountry, for every supplier.",
       "hint": "Put AS and the new name right after each column: `CompanyName AS Supplier`.",
       "check": "29 rows; the two column headers read Supplier and HomeCountry.",
-      "note": "AS only renames the column in the result. The table itself is unchanged. The reference answer adds `ORDER BY` only so the rows always come back in the same order; your answer is checked without regard to row order.",
+      "note": "AS only renames the column in the result. The table itself is unchanged.",
       "queries": [
         {
           "label": "",
-          "tsql": "SELECT CompanyName AS Supplier,\n       Country AS HomeCountry\nFROM dbo.Suppliers\nORDER BY SupplierID;"
+          "tsql": "SELECT CompanyName AS Supplier,\n       Country AS HomeCountry\nFROM dbo.Suppliers;"
         }
       ],
       "short": "Rename supplier columns",
