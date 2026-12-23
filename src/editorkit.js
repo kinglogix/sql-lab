@@ -497,7 +497,7 @@ function attach(cm, o){
     p.innerHTML = '<circle cx="22" cy="22" r="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 3v6M22 35v6M3 22h6M35 22h6M8.5 8.5l4 4M31.5 31.5l4 4M35.5 8.5l-4 4M8.5 35.5l4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
     Object.assign(p.style, {left: (x - 22) + 'px', top: (y - 22) + 'px'}); doc.body.append(p); setTimeout(() => p.remove(), 520);
   }
-  function buzz(){ try { win.navigator.vibrate && win.navigator.vibrate(8); } catch (e) {} }
+  function buzz(){ if (win.SQLNative) return win.SQLNative.haptic(); try { win.navigator.vibrate && win.navigator.vibrate(8); } catch (e) {} }
   const end = (e, cancel) => {
     if (!down || e.pointerId !== down.id) return; const d = down; down = null; d.b.classList.remove('on', 'lifted'); clearTimeout(d.lp);
     if (d.pop) { const hot = pop2 && pop2.hot; if (hot && !cancel) pickVar(d.b, hot.dataset.v); else if (cancel) closeVar(); return; }
@@ -661,9 +661,10 @@ function attach(cm, o){
     const want = !!(card && vv && focused && coarse.matches && barWanted() && kbLost() > 120);
     if (!want) return exitSnap();
     if (!snapped) { snapped = true; card.classList.add('kbsnap'); doc.body.classList.add('kbsnap'); }
-    card.style.top = vv.offsetTop + 'px'; card.style.height = vv.height + 'px';
+    const inset = win.SQLNative ? win.SQLNative.insetTop() : 0;   // the app draws under the status bar
+    card.style.top = (vv.offsetTop + inset) + 'px'; card.style.height = (vv.height - inset) + 'px';
     const strip = card.querySelector('.edbar'); const ask = card.querySelector('.tybar'); const used = (ask ? ask.offsetHeight : 0) + (strip ? strip.offsetHeight : 0) + A().offsetHeight + 4;
-    cm.setSize(null, Math.max(80, Math.round(vv.height - used))); cm.scrollIntoView(null, 24); schedule();
+    cm.setSize(null, Math.max(80, Math.round(vv.height - inset - used))); cm.scrollIntoView(null, 24); schedule();
   }
   onGlobal(win.visualViewport, 'resize', snapCheck); onGlobal(win.visualViewport, 'scroll', snapCheck);
   cm.on('focus', () => { baseH = Math.max(baseH, win.innerHeight); setTimeout(snapCheck, 50); });

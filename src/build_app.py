@@ -123,10 +123,13 @@ html = html.replace('<div class="app" id="app">', '<noscript><style>body{backgro
 failed = "$('#boot').textContent = 'Couldn\\'t load the practice database. Reload the page to try again.';"
 assert html.count(failed) == 1, 'load-failure line not found'
 html = html.replace(failed, "$('#boot').replaceChildren(el('div',{class:'bootfail',role:'alert'}, el('p',{text:'The practice data didn\\u2019t arrive. Your progress is safe. Check your connection, then try again.'}), el('button',{class:'btn primary',type:'button',text:'Try again',onclick:() => location.reload()})));")
-html = head + html
+# the Capacitor app's shell layer (does nothing in a browser); first in the page so it sees every storage write
+native = (root / 'src/native.js').read_text()
+assert '</script' not in native.lower()
+html = head + '<script>\n' + native + '</script>\n' + html
 html = html.replace('</body>', '') if '</body>' in html else html
 html += ("\n<script>/* offline + installable */\n"
-         "if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { window.__swReg = r; dispatchEvent(new Event('sqllab-sw')); }).catch(() => {}));\n"
+         "if ('serviceWorker' in navigator && location.protocol !== 'file:' && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { window.__swReg = r; dispatchEvent(new Event('sqllab-sw')); }).catch(() => {}));\n"
          "</script>\n")
 if 'cdn.jsdelivr' in html or 'fonts.googleapis' in html: raise SystemExit('still loading something from the internet')
 (out / 'index.html').write_text(html)

@@ -1,0 +1,11 @@
+{
+  "appId": "com.skysstudy.sqllab",
+  "appName": "SQL Lab",
+  "webDir": "www",
+  "backgroundColor": "#f4ead8",
+  "plugins": {
+    "Keyboard": { "resize": "native" },
+    "SplashScreen": { "launchAutoHide": false },
+    "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover" }
+  }
+}

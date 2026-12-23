@@ -3792,7 +3792,7 @@ document.addEventListener('visibilitychange', () => {
   else if (view === 'practice' && wu && wu.qs) quickRunAt = Date.now();
 });
 addEventListener('pagehide', () => placeSave(true));
-boot();
+if (window.SQLNative) SQLNative.ready.then(boot); else boot();   // the app build restores saved data first (src/native.js)
 })();
 </script>
 <script>
