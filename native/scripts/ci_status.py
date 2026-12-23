@@ -37,6 +37,7 @@ def record(platform, out, steps):
         if app.exists():
             status['sizes']['simulator_app_bytes'] = sum(p.stat().st_size for p in app.rglob('*') if p.is_file())
     status['app_log'] = read(out / 'app.log')[-30:]
+    status['checks'] = [l[:400] for l in read(out / 'shots.log')][-45:]
     if not ok:
         lines = read(out / 'build.log') + read(out / 'sim.log') + read(out / 'shots.log')
         bad = [l for l in lines if re.search(r'error:|\berror\b|FAIL|Exception|went wrong|Traceback', l, re.I)]

@@ -31,7 +31,7 @@ jobs:
         id: web
         run: |
           set -o pipefail; mkdir -p ci-out/shots
-          { pip install playwright pillow && python3 -m playwright install --with-deps chromium \
+          { pip install playwright pillow websocket-client && python3 -m playwright install --with-deps chromium \
             && cd native && npm ci && npm run sync; } 2>&1 | tee ci-out/build.log
       - name: Build debug APK and AAB
         id: build

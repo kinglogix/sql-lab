@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""CI only: install the debug APK in the running emulator, use the first screens, screenshot them, then
+"""CI only: install the debug APK in the running emulator, use the first screens (driven through the WebView's
+debugging port; taps are real touch events), screenshot them, then
 delete the WebView's localStorage and check the progress comes back from Preferences.
 Usage: ci_android_shots.py <apk> <out-dir>"""
-import io, re, subprocess, sys, time
-import xml.etree.ElementTree as ET
+import io, json, re, subprocess, sys, time, urllib.request
 from pathlib import Path
+import websocket   # pip install websocket-client
 from PIL import Image
 
 APP = 'com.skysstudy.sqllab'
@@ -21,39 +22,60 @@ def adb(*args, check=False, binary=False):
     r = subprocess.run(['adb', *args], capture_output=True, timeout=180, check=check)
     return r.stdout if binary else r.stdout.decode(errors='replace')
 
-def nodes():
-    adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
-    try:
-        root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/ui.xml'))
-    except ET.ParseError:
-        return []
-    out = []
-    for n in root.iter('node'):
-        x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', n.get('bounds', '[0,0][0,0]')))
-        out.append((n.get('text') or n.get('content-desc') or '', n.get('class', ''), ((x1 + x2) // 2, (y1 + y2) // 2), (x2 - x1) * (y2 - y1)))
-    return out
+class Page:
+    """The app's WebView over the DevTools protocol (open in debug builds only)."""
+    def __init__(self):
+        for _ in range(60):
+            pid = adb('shell', 'pidof', APP).strip()
+            if pid:
+                adb('forward', 'tcp:9222', f'localabstract:webview_devtools_remote_{pid}')
+                try:
+                    with urllib.request.urlopen('http://127.0.0.1:9222/json', timeout=10) as r:
+                        pages = [p for p in json.load(r) if p.get('type') == 'page']
+                    self.ws = websocket.create_connection(pages[0]['webSocketDebuggerUrl'], timeout=60, suppress_origin=True)
+                    self.n = 0
+                    return
+                except Exception as e:
+                    log(f'waiting for the WebView: {e}')
+            time.sleep(2)
+        raise RuntimeError('no WebView to talk to')
 
-def find(pattern, wait=30, cls=None):
-    end = time.time() + wait
-    while True:
-        for text, c, mid, area in nodes():
-            if area > 0 and re.search(pattern, text, re.I) and (not cls or cls in c):
-                return mid
-        if time.time() > end:
-            return None
-        time.sleep(2)
+    def send(self, method, **params):
+        self.n += 1
+        self.ws.send(json.dumps({'id': self.n, 'method': method, 'params': params}))
+        while True:
+            m = json.loads(self.ws.recv())
+            if m.get('id') == self.n:
+                return m.get('result', {})
 
-def tap(pattern, wait=30, cls=None, required=True):
-    at = find(pattern, wait, cls)
-    if not at:
-        if required:
-            failures.append(f'not on screen: {pattern}')
-            log(f'not on screen: {pattern}; texts: {[n[0] for n in nodes() if n[0]][:40]}')
+    def js(self, expr):
+        return self.send('Runtime.evaluate', expression=expr, returnByValue=True, awaitPromise=True).get('result', {}).get('value')
+
+    def wait(self, expr, seconds=60):
+        end = time.time() + seconds
+        while time.time() < end:
+            if self.js(expr):
+                return True
+            time.sleep(1)
         return False
-    adb('shell', 'input', 'tap', str(at[0]), str(at[1]))
-    log(f'tapped {pattern} at {at}')
-    time.sleep(3)
-    return True
+
+    def tap(self, selector):
+        at = self.js(f"""(() => {{ const e = document.querySelector({json.dumps(selector)}); if (!e) return null;
+            e.scrollIntoView({{block: 'nearest'}}); const r = e.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + Math.min(r.height / 2, 30)] : null; }})()""")
+        if not at:
+            failures.append(f'not on screen: {selector}')
+            log(f'FAIL not on screen: {selector}')
+            return False
+        self.send('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': at[0], 'y': at[1]}])
+        self.send('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
+        log(f'tapped {selector}')
+        time.sleep(3)
+        return True
+
+def check(ok, what):
+    log(('ok   ' if ok else 'FAIL ') + what)
+    if not ok:
+        failures.append(what)
 
 def shot(name):
     img = Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p', binary=True))).convert('RGB')
@@ -63,64 +85,75 @@ def shot(name):
 def launch():
     adb('shell', 'am', 'start', '-W', '-n', f'{APP}/.MainActivity', check=True)
     time.sleep(12)
-    tap(r'^Wait$', wait=0, required=False)   # a slow emulator sometimes says System UI is not responding
 
-def alive():
-    return bool(adb('shell', 'pidof', APP).strip())
+def in_front():
+    return bool(re.search(r'(topResumedActivity|mResumedActivity).*' + APP, adb('shell', 'dumpsys', 'activity', 'activities')))
+
+def back():
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    time.sleep(3)
+
+def metrics(page, when):
+    log(when + ' ' + json.dumps(page.js("""(() => { const bar = [...document.querySelectorAll('.keybar')].find(k => !k.hidden && k.offsetHeight);
+      return {inner: innerHeight, visual: Math.round(visualViewport.height), headerPad: getComputedStyle(document.querySelector('#app>header')).paddingTop,
+        insetTop: SQLNative.insetTop(), snapped: document.body.classList.contains('kbsnap'), keyBarBottom: bar ? Math.round(bar.getBoundingClientRect().bottom) : null,
+        view: location.hash}; })()""")))
 
 try:
     adb('install', '-r', APK, check=True)
     adb('logcat', '-c')
     launch()
+    page = Page()
+    log('webview ' + str(page.js('navigator.userAgent')))
+    check(page.wait("!!document.querySelector('#nameAsk input')"), 'the first screen appears')
     shot('android-1-first-screen')
-    if find(r'What should Sky call you', wait=60) is None:
-        failures.append('the first screen never appeared')
-    if tap(r'.*', cls='EditText'):
-        adb('shell', 'input', 'text', 'Sam')
-        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')   # closes the keyboard
-        time.sleep(2)
-    tap(r'^Continue$')
-    tap(r'Regularly|regular', required=False)
-    time.sleep(4)
-    shot('android-2-home')
-    tap(r'^Practice$')
-    if tap(r'.*', cls='EditText', wait=15):
-        time.sleep(3)
-        shot('android-3-keyboard')   # the key bar should sit on the keyboard, below the status bar
-        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-        time.sleep(2)
-    if tap(r'^Theme:'):
-        time.sleep(2)
-    shot('android-4-practice-theme-toggled')
-    # Back walks the views and finally leaves the app
-    for i in range(6):
-        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-        time.sleep(2)
-        top = adb('shell', 'dumpsys', 'activity', 'activities')
-        if not re.search(r'(topResumedActivity|mResumedActivity).*' + APP, top):
-            log(f'back left the app after {i + 1} presses')
-            break
-    else:
-        failures.append('back never left the app')
-    # purge localStorage the way an OS might, keeping Preferences (shared_prefs)
+    check(page.js("!!window.SQLNative && document.documentElement.classList.contains('native-android')"), 'the native layer is running')
+    check(page.js("navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(r => r.length === 0) : true"), 'no service worker')
+    page.js("document.querySelector('#nameAsk input').value = 'Sam'")
+    page.tap('#nameAsk button')
+    page.tap('#lv-regular')
+    time.sleep(3)
+    shot('android-2-after-welcome')
+    page.js("location.hash = 'home'")
     time.sleep(2)
+    page.js("location.hash = 'practice'")
+    check(page.wait("!!document.querySelector('.CodeMirror')", 30), 'Practice opens')
+    time.sleep(2)
+    metrics(page, 'before keyboard')
+    full = page.js('innerHeight')
+    page.tap('.CodeMirror-code')
+    time.sleep(4)
+    metrics(page, 'keyboard open')
+    shot('android-3-keyboard')   # the key bar should sit on the keyboard, below the status bar
+    if page.js('innerHeight') < full - 120:
+        back()   # hides the keyboard
+        check(in_front() and page.js('location.hash') == '#practice', 'back with the keyboard up only closes it')
+    else:
+        log('the keyboard did not open')
+    page.js('document.activeElement.blur()')
+    for _ in range(3):
+        if not page.js('SQLTheme.isNight()'):
+            page.tap('#themeBtn')
+    time.sleep(2)
+    shot('android-4-practice-night')
+    back()
+    check(page.js('location.hash') == '#home' and in_front(), 'back goes to Home')
+    shot('android-5-home-night')
+    back()
+    check(not in_front(), 'back on Home leaves the app')
+    # purge localStorage the way an OS might, keeping Preferences (shared_prefs)
+    page.ws.close()
     adb('shell', 'am', 'force-stop', APP)
-    log('webview storage: ' + adb('shell', 'run-as', APP, 'ls', 'app_webview/Default').replace('\n', ' '))
     adb('shell', 'run-as', APP, 'rm', '-rf', 'app_webview/Default/Local\\ Storage', check=True)
     launch()
-    adb('shell', 'am', 'start', '-n', f'{APP}/.MainActivity')
     time.sleep(5)
-    shot('android-5-after-storage-purge')
-    if find(r'\bSam\b', wait=30):
-        log('restore after purge: OK')
-    else:
-        failures.append('name not restored after deleting localStorage')
-    if not alive():
-        failures.append('app is not running at the end')
+    page = Page()
+    check(page.wait("localStorage.getItem('nwlab.userName') === JSON.stringify('Sam')", 30), 'progress restored after deleting localStorage')
+    time.sleep(4)
+    shot('android-6-after-storage-purge')
 finally:
     lines = adb('logcat', '-d').splitlines()
-    keep = [l[:250] for l in lines if re.search(r'Capacitor|chromium.*(CONSOLE|ERROR)|AndroidRuntime|' + APP + '.*(Exception|died)', l)
-            and re.search(r'\bE\b|Error|Exception|Uncaught|FATAL', l)]
+    keep = [l[:250] for l in lines if re.search(r'FATAL|AndroidRuntime|Capacitor.*\bE\b|chromium.*CONSOLE|Renderer process|' + APP + r'.*(died|crash|ANR)', l)]
     (OUT / 'app.log').write_text('\n'.join(keep[-30:]))
     for f in failures:
         log('FAIL ' + f)

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- The only permission: the key-flick and right-answer haptics. No internet: the app is fully offline. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- allowBackup: a learner's progress moves with them to a new phone. No cleartext (unencrypted) traffic. -->
     <application
         android:allowBackup="true"
@@ -27,7 +30,4 @@
 
         </activity>
     </application>
-
-    <!-- The only permission: the key-flick and right-answer haptics. No internet: the app is fully offline. -->
-    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image
 
 APP_ID = 'com.skysstudy.sqllab'
-APP, OUT = sys.argv[1], Path(sys.argv[2])
+APP, OUT = sys.argv[1], Path(sys.argv[2]).resolve()   # simctl needs absolute paths
 (OUT / 'shots').mkdir(parents=True, exist_ok=True)
 
 def sim(*args, check=True):
