@@ -93,7 +93,7 @@ async def main(url):
             check(w > .85 and await above_nav(pg, '[data-chapter-action=continue]') and await pg.locator('.data-dots i').count() == 6, f'{size}: full-width button on screen, six dots')
             await shot(pg, f'{size}-chapter-intro')
             await pg.click('[data-chapter-action=continue]'); await pg.click('[data-chapter-action=continue]')
-            check(await pg.is_disabled('[data-chapter-action=continue]') and (await pg.text_content('.data-feedback')).strip() != '', f'{size}: disabled Continue says why')
+            check(await pg.is_disabled('[data-chapter-action=continue]') and (await pg.text_content('.data-why')).strip() != '', f'{size}: disabled Continue says why')
             await shot(pg, f'{size}-chapter-call')
             await pg.evaluate("localStorage.setItem('nwlab.dataChapter', JSON.stringify({intro:null, step:5, done:true, wrap:true}))"); await pg.reload()
             await pg.wait_for_selector('.data-start[data-scene=done]'); await pg.wait_for_timeout(400)
@@ -103,6 +103,22 @@ async def main(url):
             await pg.click('[data-chapter-action=lesson]'); await pg.wait_for_selector('#learnv .lex')
             check('fq-01' in await pg.evaluate('location.hash'), f'{size}: goes to Lesson 1')
             check(not pg.errs, f'{size}: chapter without errors {pg.errs}'); await pg.context.close()
+        # every chapter activity keeps its next step docked above the tabs on a small phone
+        SIZES.setdefault('360s', (360, 640))
+        pg = await open_(b, url, '360s', LEARNER, 'before-first-query')
+        STATE = """(() => { const nav = document.querySelector('#bnav').getBoundingClientRect(), dock = document.querySelector('.data-dock').getBoundingClientRect(), btn = document.querySelector('.data-dock .btn.primary'), r = btn && btn.getBoundingClientRect(), f = document.querySelector('.data-feedback');
+            const fr = f.getBoundingClientRect(), words = [...document.querySelectorAll('.data-start p')].map(e => e.textContent.trim().split(/\\s+/).length);
+            return {shown: !!r && r.bottom <= nav.top + 1 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === btn, why: !!r && (!btn.disabled || !!document.querySelector('.data-why').textContent.trim()), feedback: f.textContent ? [fr.top, dock.top - fr.bottom] : null, words: Math.max(...words)}; })()"""
+        steps = [None, 'continue', 'continue', 'find-order', 'continue', 'record-order', 'record-order', 'continue', 'edit-phone', 'keep-one-contact', 'edit-shared-phone', 'continue',
+                 'follow-10249', 'follow-10248', 'change-shippers', 'continue', 'row-company', 'source-shippers', 'continue', 'column-company', 'column-phone', 'fresh-list']
+        for i, action in enumerate(steps):
+            if action:
+                await pg.click(f'[data-chapter-action="{action}"]'); await pg.wait_for_timeout(600)
+            r = await pg.evaluate(STATE)
+            check(r['shown'] and r['why'] and r['words'] <= 30, f'360x640 chapter step {i} ({action}): action bar visible, reason when disabled, short text {r}')
+            if action and r['feedback'] and action not in ('continue',):
+                check(r['feedback'][1] >= 0, f'360x640 chapter step {i} ({action}): feedback sits above the action bar {r["feedback"]}')
+        await pg.context.close()
         # Sky sits up by day and curls up at night: in both she stays clear of the "Chapter done" title
         for size in ('360', '412', '1366'):
             for theme in ('day', 'night'):

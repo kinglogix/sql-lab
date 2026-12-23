@@ -1066,11 +1066,13 @@ function renderDataStart(){
   const content = el('div',{});
   const status = el('p',{class:'data-feedback',role:'status','aria-atomic':'true'});
   const actions = el('div',{class:'data-choices data-actions'});
+  const reason = el('p',{class:'data-why','aria-live':'polite'});
+  const dock = el('div',{class:'data-dock'},reason,actions);
   const path = el('a',{href:'#path',class:'data-path',text:'Path'});
   const dots = el('div',{class:'hsegs data-dots','aria-hidden':'true'},...DATA_TITLES.map(() => el('i')));
   const body = el('section',{class:'hcard data-start','aria-labelledby':'data-chapter-title'},
     el('div',{class:'data-top'},kicker,path),
-    dots,title,content,status,actions);
+    dots,title,content,status,dock);
 
   const save = () => store.set('dataChapter',state);
   const choices = (...items) => el('div',{class:'data-choices'},...items);
@@ -1116,7 +1118,7 @@ function renderDataStart(){
     return {
       ready:find === 'order', need:'Pick a way to find the order to continue.',
       message:find === 'company' ? 'Speedy Express carried both orders. The company name gives us two matches. Try the order number.' :
-        find === 'order' ? 'The order number finds one confirmation. A fact becomes data when we record it for later use. These records came from the order-entry system. A form, file, or another system could also supply data.' : '',
+        find === 'order' ? 'One match. A fact we record for later is data. These came from order entry; forms, files or other systems supply data too.' : '',
       content:[
         el('p',{text:'Sky asks, “A customer is calling about order 10249. What would help us find their delivery?”'}),
         el('div',{class:'data-receipts'},...samples.map((row,i)=>receipt(row,find === 'company' || (find === 'order' && i === 0)))),
@@ -1225,7 +1227,7 @@ function renderDataStart(){
       state.transfer ? 'Follow the matching numbers. Each order points to one carrier.' :
       'The first two orders use Speedy Express. Now try order 10248. Tap its 3 to find the carrier.';
     return {
-      ready, waitForMatch:!state.transfer,
+      ready, need:!state.transfer ? 'Tap the 3 beside order 10248 to continue.' : 'Choose the table to update to continue.',
       message:ready ? 'Yes. Shippers keeps one phone number per carrier. Orders only needs the carrier ID.' :
         state.change === 'Orders' ? 'Orders has the ID. Look for the table with a Phone column and try again.' : '',
       content:[
@@ -1297,7 +1299,7 @@ function renderDataStart(){
     const spot = el('div',{class:'spot'});
     content.replaceChildren(el('div',{class:'hfsky','aria-hidden':'true'},spot),
       el('p',{class:'data-done',text:'You can now find one record, follow an ID to another table, and pick the columns you need.'}));
-    status.textContent = '';
+    status.textContent = ''; reason.textContent = '';
     actions.replaceChildren(button('lesson','Start Lesson 1',()=>learnGo('learn-' + DATA_LESSON + '-from-data'),{class:'btn primary'}));
     homeSkyFirst(spot);
     if (newScene) { host.scrollTop = 0; title.focus({preventScroll:true}); }
@@ -1328,31 +1330,37 @@ function renderDataStart(){
     actions.replaceChildren(...[why ? null : button('back','Back',()=>{
       if (!state.step) state.intro = intro ? 'why' : 'northwind';
       move(Math.max(0,state.step - 1));
-    },{class:'btn ghost'}),scene.waitForMatch ? null : next].filter(Boolean));
-    status.textContent = scene.message || (!scene.ready && !scene.next && !scene.waitForMatch ? scene.need || '' : '');
+    },{class:'btn ghost'}),next].filter(Boolean));
+    status.textContent = scene.message || '';
+    reason.textContent = !scene.ready && !scene.next ? scene.need || '' : '';
     [...dots.children].forEach((d, i) => { d.className = intro ? '' : i < state.step ? 'd' : i === state.step ? 'c' : ''; });
+    let end = status.textContent ? status : null;
     if (newScene) {
       host.scrollTop = 0;
       title.focus({preventScroll:true});
+      if (!state.phoneStage || state.step !== 2 || intro) end = null;   // only the phone-number stages arrive with feedback
     } else {
       const target = Array.from(body.querySelectorAll('[data-chapter-action]')).filter(b=>b.dataset.chapterAction === action)[index];
       const focus = target || body.querySelector('[data-chapter-action=record-order]') ||
         (scene.ready ? next : body.querySelector('[data-chapter-action=show-receipt], [data-chapter-action=undo-record]')) || title;
       focus.focus({preventScroll:!!target});
-      // A match or answer can add content below the phone navigation bar.
-      const carrierAction = action.startsWith('follow-') || action.startsWith('change-');
-      const finalAnswer = scene.ready && /^(row-|source-|column-|fresh-list$)/.test(action);
-      if (carrierAction || finalAnswer) {
-        const end = carrierAction && !state.transfer ? content.querySelector('.carrier-match') : actions;
-        requestAnimationFrame(()=>{
-          if (!end?.isConnected) return;
-          const nav = $('#bnav').getBoundingClientRect();
-          const bottom = Math.min(host.getBoundingClientRect().bottom, nav.height ? nav.top : innerHeight);
-          const overflow = end.getBoundingClientRect().bottom + 16 - bottom;
-          if (overflow > 0) host.scrollBy({top:overflow,behavior:skyRM() ? 'auto' : 'smooth'});
-        });
-      }
+      if (action.startsWith('follow-') && !state.transfer) end = content.querySelector('.carrier-match');
     }
+    requestAnimationFrame(()=>{
+      if (!body.isConnected) return;
+      // phones: the action bar is fixed above the tabs, so leave room for it and keep feedback clear of it
+      const fixed = getComputedStyle(dock).position === 'fixed';
+      const nav = $('#bnav').getBoundingClientRect();
+      dock.style.bottom = fixed && nav.height ? (innerHeight - nav.top) + 'px' : '';
+      body.style.marginBottom = fixed ? dock.offsetHeight + 'px' : '';
+      // where the buttons sit in the page (wider screens), a finished answer brings them into view too
+      if (!fixed && !newScene && scene.ready && /^(change-|row-|source-|column-|fresh-list$)/.test(action)) end = actions;
+      if (!end?.isConnected) return;
+      const bottom = fixed ? dock.getBoundingClientRect().top : host.getBoundingClientRect().bottom;
+      const r = end.getBoundingClientRect();
+      const overflow = Math.min(r.bottom + 12 - bottom, r.top - host.getBoundingClientRect().top - 8);
+      if (overflow > 0) host.scrollBy({top:overflow,behavior:skyRM() ? 'auto' : 'smooth'});
+    });
   }
   save();
   host.replaceChildren(el('div',{class:'hwrap'},body));
