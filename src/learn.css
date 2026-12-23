@@ -558,6 +558,16 @@ pre.scaffold.reflow{line-height:1.6!important}
   /* Keep the scrollport itself above the fixed navigation, including when tabbing. */
   .v-home #home{margin-bottom:calc(60px + env(safe-area-inset-bottom,0px));padding-bottom:30px;scroll-padding-block:10px}
 }
+/* first run: only the logo, the theme button and the question */
+.app.firstrun + #bnav,.app.firstrun #dsBtn,.app.firstrun .topnav,.app.firstrun #notesBtn,.app.firstrun #tablesBtn,.app.firstrun #tutorBtn,.app.firstrun #setBtn{display:none!important}
+.app.firstrun header #themeBtn{margin-left:auto}
+.app.firstrun #home{margin-bottom:0;padding-bottom:24px}
+@media(max-width:760px){
+  .app.firstrun #home{display:flex;flex-direction:column}
+  .app.firstrun #home>.hwrap{margin:auto;width:100%}
+}
+/* headings that a script focuses (for screen readers) get no box; real controls keep their focus ring */
+:root h1[tabindex="-1"]:focus,:root h2[tabindex="-1"]:focus,:root.lofi h1[tabindex="-1"]:focus-visible,:root.lofi h2[tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
 /* "Where are you starting?" (first run) */
 .hlvs{align-self:stretch;display:flex;flex-direction:column;gap:10px;margin-top:4px}
 .hlv{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;min-height:64px;padding:13px 16px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;color:var(--fg);font-family:inherit;cursor:pointer;box-shadow:0 1px 2px var(--shadow);transition:background .15s ease,transform .15s ease}

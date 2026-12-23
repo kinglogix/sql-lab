@@ -119,13 +119,13 @@ async def main():
                 check(await pg.locator('#levelHi').count() == 1 and await pg.is_visible('#nameAsk'), f'first run ({"night" if night else "day"}): Sky asks the name first')
                 await pg.fill('#nameAsk input', 'Sam'); await pg.press('#nameAsk input', 'Enter'); await pg.wait_for_selector('#homeLevel #levelTitle')
                 check(await txt(pg, '#levelTitle') == 'How familiar are you with SQL?', 'choice screen: title')
-                check(await pg.locator('#homeLevel .hlv').count() == 3 and await pg.is_visible('#lvSkip'), 'choice screen: three big choices and a small skip')
+                check(await pg.locator('#homeLevel .hlv').count() == 3 and await pg.is_visible('#choosePath') and await pg.locator('#lvSkip').count() == 0 and not await pg.is_visible('#bnav') and not await pg.is_visible('#dsBtn'), 'choice screen: three big choices, one quiet link, no navigation')
                 texts = [await txt(pg, f'#lv-{v} b') for v in ('new', 'some', 'regular')]
-                check(texts == ['New to SQL', "I've used SQL before", 'I write SQL regularly'], f'choice screen: the three choices ({texts})')
+                check(texts == ['New to SQL, or not sure', "I've used SQL before", 'I write SQL regularly'], f'choice screen: the three choices ({texts})')
                 check(await pg.locator('#homeLevel .hfsky .sky').count() == 1, 'choice screen: Sky is there')
                 check(await nohscroll(pg), 'choice screen 390: no horizontal scroll')
-                bn = await pg.locator('#bnav').bounding_box(); sb = await pg.locator('#lvSkip').bounding_box()
-                check(sb['y'] + sb['height'] <= bn['y'] + 1, 'choice screen 390: fits above the tab bar, one thumb')
+                bn = {'y': 844}; sb = await pg.locator('#choosePath').bounding_box()
+                check(sb['y'] + sb['height'] <= bn['y'] + 1, 'choice screen 390: fits on one screen, one thumb')
                 heights = [(await pg.locator(f'#lv-{v}').bounding_box())['height'] for v in ('new', 'some', 'regular')]
                 check(all(h >= 56 for h in heights), f'choice screen: big touch targets ({heights})')
                 await pg.screenshot(path=str(OUT / f'choice_{"night" if night else "day"}_390.png'))
@@ -139,7 +139,7 @@ async def main():
             check(await pg.is_visible('#lv-new'), 'choice screen: fine with reduced motion'); await ctx.close()
 
             # New and undecided learners both see the introduction and resume their place.
-            for choice, level in [('#lv-new', 'new'), ('#lvSkip', 'skip')]:
+            for choice, level in [('#lv-new', 'new')]:
                 pg, errs, ctx = await newpage(b, js=NAMED)
                 await pg.click(choice)
                 intro = pg.locator('.data-start[data-scene="why"]')

@@ -2823,6 +2823,7 @@ function showView(v){
     if (prev === 'practice') cancelAnimationFrame(practiceFrame);
   }
   view = ['practice','path','learn','cards'].includes(v) ? v : 'home'; roamAbort(true);
+  if (view !== 'home') $('#app').classList.remove('firstrun');
   { const nv = view, deep = x => x === 'learn' || x === 'cards'; if (prev !== nv) { if (deep(nv) && !deep(prev)) snd('transition_up'); else if (deep(prev) && !deep(nv)) snd('transition_down'); } }
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice'); app.classList.toggle('v-path', view==='path'); app.classList.toggle('v-learn', view==='learn'); app.classList.toggle('v-cards', view==='cards');
   $('#home').hidden = view !== 'home'; $('#pathv').hidden = view !== 'path'; $('#learnv').hidden = $('#lrail').hidden = view !== 'learn'; $('#cardsv').hidden = view !== 'cards';
@@ -2933,15 +2934,15 @@ function renderHomeLevel(wrap){
         else openDataStart(); }
       else placementStart(v);
     };
-    [['new','New to SQL','Start with the very first lesson'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','The same cards, starting a bit further in']].forEach(([v, t, sub]) =>
+    [['new','New to SQL, or not sure','Start with the very first lesson'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','The same cards, starting a bit further in']].forEach(([v, t, sub]) =>
       list.append(el('button',{class:'hlv',id:'lv-' + v,type:'button','data-level':v,onclick:() => chooseLevel(v)}, el('b',{text:t}), el('small',{text:sub}))));
-    list.append(el('button',{class:'hpick',id:'choosePath',text:'Choose a lesson from the Path',onclick:()=>{
+    list.append(el('button',{class:'hpick',id:'choosePath',type:'button',text:'Just look around',onclick:()=>{
       if (DS.length > 1 && store.get('worldAsked', null) === null) store.set('worldAsked', false);
       store.set('level','skip');
       store.set('homeStarted',true);
       go('path');
     }}));
-    box.append(list, el('button',{class:'hpick',id:'lvSkip',type:'button',text:'I’m unsure · Start at the beginning',onclick:() => chooseLevel('skip')}));
+    box.append(list);
   }
   wrap.append(box); finishFirstStep(box, spot);
 }
@@ -2981,6 +2982,7 @@ function renderHomeFirst(wrap, n){
 function finishFirstStep(box, spot){
   homeSkyFirst(spot);
   const title = box.querySelector('h1');
+  $('#app').classList.toggle('firstrun', box.id === 'homeLevel');
   if (title.id === 'levelHi' || $('#resumePlacement')) return;
   title.tabIndex = -1;
   title.focus({preventScroll:true});
@@ -2989,6 +2991,7 @@ function finishFirstStep(box, spot){
 function renderHome(){
   const h = $('#home'); if (!h || !Q || view !== 'home') return;
   h.textContent = '';
+  $('#app').classList.remove('firstrun');   // the name and level questions put it back: no navigation until a start is chosen
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
   if (homeLevelDue()) { renderHomeLevel(wrap); return; }
   refreshCards();
