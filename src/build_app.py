@@ -9,6 +9,7 @@ What differs from the Claude artifact build (site/):
 Usage:  python3 src/build_app.py      (then serve dist/app over http, e.g. the launchers in dist/)
 """
 import hashlib, json, re, shutil, subprocess, sys
+import licenses
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
@@ -70,9 +71,16 @@ asyncio.run(main())
 """
 subprocess.run([sys.executable, '-c', render], check=True)
 
+# ---- link-preview image (drawn by src/share/make_share.py); not needed offline, so not cached ----
+shutil.copy(root / 'src/share/share.png', out / 'share.png')
+SITE_URL = 'https://kinglogix.github.io/sql-lab/'
+TITLE = 'SQL Lab: learn SQL by writing it'
+DESC = 'Learn SQL by writing it. Short lessons and real queries on a sample trading company, SQL Server style, in a cosy study room with Sky the corgi.'
+ALT = 'SQL Lab by Sky\'s Study. Small screen. Real SQL. Cosy learning.'
+
 # ---- manifest ----
 manifest = {
-  'name': 'SQL Lab', 'short_name': 'SQL Lab', 'description': 'Write SQL from scratch with Sky, a cosy study-room SQL practice app.',
+  'name': 'SQL Lab', 'short_name': 'SQL Lab', 'description': DESC, 'lang': 'en', 'categories': ['education', 'productivity'],
   'id': './', 'start_url': './#home', 'scope': './', 'display': 'standalone', 'orientation': 'any',
   'background_color': '#f4ead8', 'theme_color': '#f4ead8',
   'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
@@ -84,7 +92,13 @@ manifest = {
 # ---- head: full page, keyboard-aware viewport, manifest, service worker ----
 head = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">\n'
-        '<title>SQL Lab</title>\n<link rel="manifest" href="manifest.webmanifest">\n'
+        f'<title>{TITLE}</title>\n<meta name="description" content="{DESC}">\n'
+        f'<meta property="og:type" content="website">\n<meta property="og:site_name" content="SQL Lab">\n<meta property="og:title" content="{TITLE}">\n'
+        f'<meta property="og:description" content="{DESC}">\n<meta property="og:url" content="{SITE_URL}">\n<meta property="og:image" content="{SITE_URL}share.png">\n'
+        f'<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="{ALT}">\n'
+        f'<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="{TITLE}">\n<meta name="twitter:description" content="{DESC}">\n'
+        f'<meta name="twitter:image" content="{SITE_URL}share.png">\n<meta name="twitter:image:alt" content="{ALT}">\n'
+        '<link rel="manifest" href="manifest.webmanifest">\n'
         '<meta name="theme-color" content="#f4ead8" media="(prefers-color-scheme: light)">\n<meta name="theme-color" content="#1c1a33" media="(prefers-color-scheme: dark)">\n'
         '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n')
 html = re.sub(r'^<meta charset="utf-8">\n<meta name="viewport"[^>]*>\n', '', html)
@@ -95,6 +109,20 @@ assert 'const STANDALONE = false;' in html
 html = html.replace('const STANDALONE = false;', 'const STANDALONE = true;')
 html = re.sub(r"'The learner is Kennis, [^']*'", "''", html)
 assert 'Kennis' not in html, 'personal details left in the shareable app'
+assert html.count('"standalone":false,"version"') == 1
+html = html.replace('"standalone":false,"version"', '"standalone":true,"version"')
+# one title only: the page head above replaces the one app.html carries for the Claude build
+assert html.count('<title>SQL Lab</title>\n') == 1
+html = html.replace('<title>SQL Lab</title>\n', '')
+# no JavaScript: say so kindly instead of an endless spinner (no script means no theme class,
+# so the paper colours, the same values as the theme-color tags, are written out here)
+assert html.count('<div class="app" id="app">') == 1
+html = html.replace('<div class="app" id="app">', '<noscript><style>body{background:#f4ead8;color:#3f2c26}@media (prefers-color-scheme:dark){body{background:#1c1a33;color:#f0e4cf}}.app,.bnav{display:none!important}.nojs{max-width:30em;margin:18vh auto;padding:0 24px;text-align:center}</style>'
+    '<div class="nojs"><h1>SQL Lab needs JavaScript</h1><p>The practice database runs right in your browser. Turn JavaScript on, then reload, and Sky will be here.</p></div></noscript>\n<div class="app" id="app">')
+# the practice data or a library did not arrive: a kinder note with a way to try again
+failed = "$('#boot').textContent = 'Couldn\\'t load the practice database. Reload the page to try again.';"
+assert html.count(failed) == 1, 'load-failure line not found'
+html = html.replace(failed, "$('#boot').replaceChildren(el('div',{class:'bootfail',role:'alert'}, el('p',{text:'The practice data didn\\u2019t arrive. Your progress is safe. Check your connection, then try again.'}), el('button',{class:'btn primary',type:'button',text:'Try again',onclick:() => location.reload()})));")
 html = head + html
 html = html.replace('</body>', '') if '</body>' in html else html
 html += ("\n<script>/* offline + installable */\n"
@@ -103,8 +131,12 @@ html += ("\n<script>/* offline + installable */\n"
 if 'cdn.jsdelivr' in html or 'fonts.googleapis' in html: raise SystemExit('still loading something from the internet')
 (out / 'index.html').write_text(html)
 
+# ---- third-party licence texts: beside the app (served and cached) and beside the launchers ----
+(out / 'THIRD_PARTY_LICENSES.txt').write_text(licenses.notices(), encoding='utf-8')
+(out.parent / 'THIRD_PARTY_LICENSES.txt').write_text(licenses.notices(), encoding='utf-8')
+
 # ---- service worker: install a complete release and keep it stable until activation ----
-files = sorted(str(p.relative_to(out)).replace('\\', '/') for p in out.rglob('*') if p.is_file() and p.name != 'sw.js')
+files = sorted(str(p.relative_to(out)).replace('\\', '/') for p in out.rglob('*') if p.is_file() and p.name not in ('sw.js', 'share.png'))
 h = hashlib.sha1()
 for f in files: h.update(f.encode()); h.update((out / f).read_bytes())
 ver = h.hexdigest()[:10]  # changes whenever any file changes, so installed apps update

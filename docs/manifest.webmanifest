@@ -1,7 +1,12 @@
 {
   "name": "SQL Lab",
   "short_name": "SQL Lab",
-  "description": "Write SQL from scratch with Sky, a cosy study-room SQL practice app.",
+  "description": "Learn SQL by writing it. Short lessons and real queries on a sample trading company, SQL Server style, in a cosy study room with Sky the corgi.",
+  "lang": "en",
+  "categories": [
+    "education",
+    "productivity"
+  ],
   "id": "./",
   "start_url": "./#home",
   "scope": "./",

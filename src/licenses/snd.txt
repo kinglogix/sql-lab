@@ -1,0 +1,3 @@
+SND01 "sine" by Yasuhiro Tsuchiya, from SND (snd.dev), Dentsu Inc.
+
+Free for personal and commercial use under SND's terms of use; copyright stays with the sound designer. Adapted (resampled and levelled) for SQL Lab.

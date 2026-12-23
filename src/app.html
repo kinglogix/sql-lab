@@ -2218,6 +2218,7 @@ function openSettings(){
   }
   if (startupPreview) { bk.remove(); dz.remove(); }
   groupSettings(sh);
+  window.About && About.settingsRow(sh, m);
   sh.append(el('div',{class:'setfoot'}, el('button',{class:'btn primary',text:'Done',onclick:()=>{ m.hidden = true; }})));
   m.append(sh);
   m.onclick = ev => { if (ev.target === m) m.hidden = true; };
@@ -2901,6 +2902,7 @@ function showView(v){
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
 }
 function routeFromHash(){ const h = location.hash.slice(1);
+  if (window.About && About.route(h)) { if (!view) showView('home'); document.title = 'About · SQL Lab'; return; }
   const drawerUp = $('#drawer').classList.contains('open');
   if (h === 'reference') {
     refRouting = true;
