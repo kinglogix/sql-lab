@@ -1,0 +1,126 @@
+name: mobile
+
+# Test builds of the Capacitor app (native/). No signing, no secrets, nothing goes to any store.
+# Job logs cannot be read from where the app is built, so the result, screenshots and last error lines
+# are committed back to the branch (native/build-status.json, native/ci-shots/).
+on:
+  push:
+    branches: ['claude/native*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Build the web app and sync
+        id: web
+        run: |
+          set -o pipefail; mkdir -p ci-out/shots
+          { pip install playwright pillow && python3 -m playwright install --with-deps chromium \
+            && cd native && npm ci && npm run sync; } 2>&1 | tee ci-out/build.log
+      - name: Build debug APK and AAB
+        id: build
+        run: |
+          set -o pipefail
+          cd native/android && ./gradlew --no-daemon assembleDebug bundleDebug 2>&1 | tee -a ../../ci-out/build.log
+      - name: Lint (does not fail the build)
+        id: lint
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cd native/android && ./gradlew --no-daemon lintDebug 2>&1 | tee ../../ci-out/lint.log
+      - uses: actions/upload-artifact@v4
+        if: steps.build.outcome == 'success'
+        with:
+          name: sql-lab-debug-apk
+          path: native/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Run it in an emulator and take screenshots
+        id: emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: python3 native/scripts/ci_android_shots.py native/android/app/build/outputs/apk/debug/app-debug.apk ci-out
+      - name: Record the result
+        if: always()
+        run: python3 native/scripts/ci_status.py android ci-out web=${{ steps.web.outcome }} build=${{ steps.build.outcome }} lint=${{ steps.lint.outcome }} emulator=${{ steps.emulator.outcome }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: report-android, path: ci-out}
+
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Build the web app and sync
+        id: web
+        run: |
+          set -o pipefail; mkdir -p ci-out/shots
+          { pip install playwright pillow && python3 -m playwright install chromium \
+            && cd native && npm ci && npm run sync; } 2>&1 | tee ci-out/build.log
+      - name: Build for the simulator (no signing)
+        id: build
+        run: |
+          set -o pipefail
+          xcodebuild -project native/ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee -a ci-out/build.log
+      - name: Run it in the simulator and take screenshots
+        id: emulator
+        run: |
+          set -o pipefail
+          python3 native/scripts/ci_ios_shots.py "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" ci-out 2>&1 | tee ci-out/sim.log
+      - name: Record the result
+        if: always()
+        run: python3 native/scripts/ci_status.py ios ci-out web=${{ steps.web.outcome }} build=${{ steps.build.outcome }} emulator=${{ steps.emulator.outcome }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: report-ios, path: ci-out}
+
+  report:
+    needs: [android, ios]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: {path: reports, pattern: report-*}
+      - name: Commit status and screenshots back
+        run: |
+          python3 native/scripts/ci_status.py merge reports
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A native/build-status.json native/ci-shots
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "mobile: build status and screenshots (run ${{ github.run_id }}) [skip ci]"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push origin HEAD:${{ github.ref_name }}
