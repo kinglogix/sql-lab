@@ -1603,7 +1603,7 @@ function modTitle(mod){ const c = (Q.courses||[]).find(x => x.id === mod.course)
 function renderRail(){
   const rail = $('#rail'); rail.textContent='';
   rail.append(el('div',{class:'railhead'}, el('b',{text:'Lessons'}), el('button',{class:'iconbtn',id:'railClose','aria-label':'Close lessons',title:'Close',text:'✕',onclick:()=>closeOverlays()})));
-  const mods = Q.modules.concat(generated.length ? [{id:'ai', title:'AI practice'}] : []);
+  const mods = pathOrder(Q.modules).concat(generated.length ? [{id:'ai', title:'AI practice'}] : []);
   for (const mod of mods) {
     const box = el('div',{class:'mod'}, el('h3',{text:modTitle(mod)}));
     for (const l of lessonsAll().filter(l => l.module === mod.id)) {
@@ -1626,6 +1626,27 @@ function renderRail(){
   const all = allExercises(); const d = all.filter(e => progress[e.id]==='done').length;
   $('#prog').innerHTML = `<b>${d}</b> of ${all.length} solved`; $('#pbar i').style.width = (all.length ? Math.round(100*d/all.length) : 0) + '%';
   learnRailLinks();
+  railReveal();
+}
+
+// Modules in the order the Path meets them: a topic's own bank counts from its stop, a borrowed one from the first stop that uses it
+// (after that stop's own bank). Anything the Path never uses keeps its place at the end.
+function pathOrder(mods){
+  const P = typeof LRN !== 'undefined' && LRN.index && LRN.index.path; if (!P || dsId !== LDS) return mods;
+  const own = {}, used = {}, lessonOf = Object.fromEntries(allExercises().map(e => [e.id, e.lesson])), modOf = Object.fromEntries(lessonsAll().map(l => [l.id, l.module]));
+  P.stops.forEach((s, i) => { const t = topicById(s.topic); if (!t) return;
+    if (t.module && !(t.module in own)) own[t.module] = i;
+    for (const m of t.lessonMeta) for (const id of m.practice) { const mod = modOf[lessonOf[id]]; if (mod && !(mod in used)) used[mod] = i + .5; } });
+  const rank = m => m.id in own ? own[m.id] : m.id in used ? used[m.id] : 1e6;
+  return mods.map((m, i) => [m, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+}
+// The current question's lesson is on screen in the lessons rail (only the rail scrolls, never the page).
+function railReveal(){
+  requestAnimationFrame(() => {
+    const rail = $('#rail'), c = rail.querySelector('.exbtn.cur'); if (!c || !rail.clientHeight) return;
+    const R = rail.getBoundingClientRect(), r = c.getBoundingClientRect(), top = c.closest('.lesson').getBoundingClientRect().top;
+    if (r.top < R.top || r.bottom > R.bottom) rail.scrollTop += Math.max(top - R.top - 44, r.bottom - R.bottom + 24);
+  });
 }
 
 /* ---------- exercise view ---------- */
@@ -3039,6 +3060,7 @@ function finishFirstStep(box, spot){
   homeSkyFirst(spot);
   const title = box.querySelector('h1');
   $('#app').classList.toggle('firstrun', box.id === 'homeLevel');
+  if (box.id === 'homeWorld') { setTopnav('practice'); setBnav('practice'); }   // the world question is Practice's first screen
   if (title.id === 'levelHi' || $('#resumePlacement')) return;
   title.tabIndex = -1;
   title.focus({preventScroll:true});
@@ -3732,7 +3754,7 @@ function wire(){
   drag($('#rh'), e => { const x = e.clientX - app.getBoundingClientRect().left; if (x < 140) { app.classList.add('rail-collapsed'); return; } app.classList.remove('rail-collapsed'); railW = Math.max(200, Math.min(480, Math.round(x))); app.style.setProperty('--railset', railW + 'px'); },
     () => { store.set('railw', railW); store.set('railCollapsed', app.classList.contains('rail-collapsed')); });
   drag($('#dh'), e => { drW = Math.max(300, Math.min(Math.round(innerWidth * 0.5), Math.round(innerWidth - e.clientX))); app.style.setProperty('--dwidth', drW + 'px'); }, () => store.set('dwidth', drW));
-  $('#railBtn').onclick = () => { $('#rail').classList.add('open'); $('#scrim').classList.add('on'); };
+  $('#railBtn').onclick = () => { $('#rail').classList.add('open'); $('#scrim').classList.add('on'); railReveal(); };
   $('#setBtn').onclick = openSettings;
   $('#topnav [data-v="practice"]').addEventListener('click', ev=>{
     if (!ev.ctrlKey && !ev.metaKey && !ev.shiftKey && choosePracticeWorld()) ev.preventDefault();

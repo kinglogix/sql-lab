@@ -143,6 +143,21 @@ async def main(url):
                     bad += [f'{w} {pose}: {x}' for x in (await pg.evaluate(ROOM))['bad']]
             check(not bad, f'{theme}: nothing overlaps a button or the chalkboard at editor widths 480-1100 {bad[:6]}')
             await pg.context.close()
+        # the Practice rail follows the Path, with the current lesson on screen
+        pg = await open_(b, url, '1366', LEARNER, 'practice'); await pg.wait_for_selector('#rail .exbtn.cur'); await pg.wait_for_timeout(600)
+        heads = await pg.eval_on_selector_all('#rail .mod h3', 'e => e.map(x => x.textContent)')
+        check(heads[0] == 'Your first query' and heads.index('Transforming') < heads.index('CASE WHEN'), f'rail modules follow the Path ({heads[:5]})')
+        check(await pg.evaluate("(() => { const r = document.querySelector('#rail').getBoundingClientRect(), c = document.querySelector('#rail .exbtn.cur').getBoundingClientRect(); return c.top >= r.top && c.bottom <= r.bottom; })()"), 'rail: current question is scrolled into view')
+        await pg.context.close()
+        # the one-time world question belongs to Practice
+        ON = "[...document.querySelectorAll('#bnav button.on, .topnav .on')].map(e => e.textContent.trim())"
+        for size in ('412', '1366'):
+            pg = await open_(b, url, size, dict(LEARNER, worldAsked=False, homeStarted=True), 'home')
+            await pg.click(('#topnav' if size == '1366' else '#bnav') + ' >> text=Practice'); await pg.wait_for_selector('#homeWorld'); await pg.wait_for_timeout(600)
+            check(set(await pg.evaluate(ON)) == {'Practice'}, f'{size}: world question shows Practice highlighted {await pg.evaluate(ON)}')
+            await pg.locator('.hworld').nth(1).click(); await pg.wait_for_selector('#app.v-practice'); await pg.wait_for_timeout(800)
+            check(set(await pg.evaluate(ON)) == {'Practice'} and await pg.evaluate('location.hash') == '#practice', f'{size}: choosing a world lands on Practice')
+            await pg.context.close()
         # Sky sits up by day and curls up at night: in both she stays clear of the "Chapter done" title
         for size in ('360', '412', '1366'):
             for theme in ('day', 'night'):
