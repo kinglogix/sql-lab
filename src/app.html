@@ -3024,7 +3024,7 @@ function renderHomeLevel(wrap){
         else openDataStart(); }
       else placementStart(v);
     };
-    [['new','New to SQL, or not sure','Start with the very first lesson'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','The same cards, starting a bit further in']].forEach(([v, t, sub]) =>
+    [['new','New to SQL, or not sure','Start with the very first lesson'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','The same quick cards, to skip what you know']].forEach(([v, t, sub]) =>
       list.append(el('button',{class:'hlv',id:'lv-' + v,type:'button','data-level':v,onclick:() => chooseLevel(v)}, el('b',{text:t}), el('small',{text:sub}))));
     list.append(el('button',{class:'hpick',id:'choosePath',type:'button',text:'Just look around',onclick:()=>{
       if (DS.length > 1 && store.get('worldAsked', null) === null) store.set('worldAsked', false);

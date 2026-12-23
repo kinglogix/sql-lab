@@ -252,22 +252,22 @@ async def main():
             check(all(not r.get('testedOut') and not r['steps'] for r in lr.values()), 'Review anyway: lesson marks gone too')
             check(not errs, f'perfect run: no page errors {errs}'); await ctx.close()
 
-            # ===== 7. regularly: starts further in =====
-            pg, errs, ctx = await begin(b, 'regular')
-            start = await cur_card(pg); k = [c['id'] for c in CARDS].index(start['id'])
-            check(start['stop'] == PL['regularStart'] and k >= 1, f'regular: starts at a harder card ({start["id"]})')
-            check(await pg.locator('.ckdash i').count() == len(CARDS) - k, 'regular: the easier cards are not dealt')
-            await run_check(pg, [True, False, False])
-            pl = await ls(pg, 'placement'); want = [c['stop'] for c in CARDS[:k + 1]]
-            check(pl['tested'] == want, f'regular: a right first card marks it and the easier stops as known ({pl["tested"]})')
-            await ctx.close()
-            pg, errs, ctx = await begin(b, 'regular')
-            await answer(pg, False)
-            check((await cur_card(pg))['id'] == CARDS[0]['id'], 'regular: a miss goes back and deals the easier cards first')
-            check(await pg.locator('.ckdash i').count() == len(CARDS), 'regular: the dots grow back to the whole check')
-            await run_check(pg, [True] * 20)
-            pl = await ls(pg, 'placement'); check(pl['tested'] == [c['stop'] for c in CARDS if c['id'] != start['id']], f'regular: the missed card is the only stop not marked ({pl["tested"]})')
-            await ctx.close()
+            # ===== 7. regularly: the same cards; a stop is known only when its own card was answered right =====
+            ids = [c['id'] for c in CARDS]
+            for plan in ([True, False, True, False, False], [False, True, True, False, True, True, False, True, True]):
+                pg, errs, ctx = await begin(b, 'regular')
+                check((await cur_card(pg))['id'] == CARDS[0]['id'] and await pg.locator('.ckdash i').count() == len(CARDS), 'regular: starts at the first card, all dealt')
+                await run_check(pg, plan)
+                seen, streak = [], 0
+                for c, ok in zip(CARDS, plan):
+                    if ok: seen.append(c['stop'])
+                    streak = 0 if ok else streak + 1
+                    if streak >= 2: break
+                pl = await ls(pg, 'placement')
+                check(pl['tested'] == seen, f'mixed answers: only the stops answered right are known ({pl["tested"]})')
+                said = await txt(pg, '#plKnown')
+                check(all((TITLE[c['stop']] in said) == (c['stop'] in seen) for c in CARDS), f'mixed answers: the wording names exactly those ({said})')
+                await ctx.close()
 
             # ===== 8. phone/desktop/night/reduced motion on a card and the end screen =====
             for w, h, night, rm, tag in [(1280, 800, False, False, 'day_1280'), (390, 844, True, False, 'night_390'), (360, 740, False, True, 'rm_360')]:
@@ -284,7 +284,7 @@ async def main():
             check(await pg.locator('#setLevel .setseg button').count() == 3, 'Settings: level choice')
             await pg.click('#setLevel .setseg button[data-v="regular"]'); check(await ls(pg, 'level') == 'regular', 'Settings: level saved')
             await pg.click('#redoPlacement'); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(300)
-            check((await cur_card(pg))['stop'] == PL['regularStart'], 'Settings: redo uses the chosen level (regular starts further in)')
+            check((await cur_card(pg))['id'] == CARDS[0]['id'], 'Settings: redo starts from the first card')
             await ctx.close()
             pg, errs, ctx = await newpage(b, js=NAMED + "localStorage.setItem('nwlab.homeStarted','true');")
             await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('#setLevel'); await pg.click('#redoPlacement'); await pg.wait_for_selector('.ckcard')
