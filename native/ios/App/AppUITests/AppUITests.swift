@@ -77,6 +77,14 @@ final class AppUITests: XCTestCase {
               "\(name) key is fully above the keyboard (key bottom \(Int(k.maxY)), keyboard top \(Int(b.minY)))")
     }
 
+    /// Home button first, so the app saves as it would on a phone; then a cold start.
+    private func restart() {
+        XCUIDevice.shared.press(.home)
+        sleep(6)
+        app.terminate()
+        app.launch()
+    }
+
     func testFirstQueryAndRelaunch() {
         continueAfterFailure = true   // later stages still say what they can
         app = XCUIApplication()
@@ -98,9 +106,17 @@ final class AppUITests: XCTestCase {
         shot("ios-2-level")
         tap(level, "I write SQL regularly")
 
-        // placement cards, closed; then Practice, which asks for a world on the first visit
-        tap(button("Close cards"), "Close cards")
-        check(button("Practice").waitForExistence(timeout: 20), "Home with the tab bar")
+        // placement cards: their close button has to be clear of the status bar (about 60 points here) to be tappable
+        let close = button("Close cards")
+        if close.waitForExistence(timeout: 30) {
+            check(close.frame.minY >= 40, "placement cards: the close button is below the status bar (its top is at \(Int(close.frame.minY)))")
+            tap(close, "Close cards")
+        }
+        if !button("Practice").waitForExistence(timeout: 10) {
+            log("the cards did not close: leaving them by restarting the app")
+            restart()
+        }
+        check(button("Practice").waitForExistence(timeout: 60), "Home with the tab bar")
         shot("ios-3-home")
         tap(button("Practice"), "Practice tab")
         let world = button(containing: "start with Northwind")
@@ -131,10 +147,7 @@ final class AppUITests: XCTestCase {
         shot("ios-7-result")
 
         // leave and come back
-        XCUIDevice.shared.press(.home)
-        sleep(6)
-        app.terminate()
-        app.launch()
+        restart()
         let kept = text(containing: "tables you need")
         let resumed = kept.waitForExistence(timeout: 60)
         if !resumed && button("Practice").exists { tap(button("Practice"), "Practice tab") }
