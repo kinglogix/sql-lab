@@ -38,7 +38,7 @@
           "WITH batch AS (",
           "    SELECT OrderID, ShipCountry",
           "    FROM dbo.Orders",
-          "    WHERE OrderID BETWEEN 10250 AND 10253",
+          "    WHERE OrderDate >= '1996-07-08' AND OrderDate < '1996-07-11'",
           "      AND ShipCountry IN ('Brazil', 'France')",
           "),",
           "countries AS (",
@@ -130,7 +130,7 @@
             "steps": [
               {
                 "name": "batch",
-                "sql": "SELECT OrderID, ShipCountry, Freight FROM Orders WHERE OrderID BETWEEN 10253 AND 10257",
+                "sql": "SELECT OrderID, ShipCountry, Freight FROM Orders WHERE OrderDate >= '1996-07-10' AND OrderDate < '1996-07-17'",
                 "columns": [
                   "OrderID",
                   "ShipCountry",
@@ -261,7 +261,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Two steps, then the report. `batch` picks the orders. `country_totals` rolls them up by country. The final SELECT keeps countries with at least two orders."
+          "md": "Two steps, then the report. `batch` picks one week of orders, 10 to 16 July 1996. `country_totals` rolls them up by country. The final SELECT keeps countries with at least two orders."
         },
         {
           "type": "sql-example",
@@ -271,7 +271,7 @@
             "WITH batch AS (",
             "    SELECT OrderID, ShipCountry, Freight",
             "    FROM dbo.Orders",
-            "    WHERE OrderID BETWEEN 10253 AND 10257",
+            "    WHERE OrderDate >= '1996-07-10' AND OrderDate < '1996-07-17'",
             "),",
             "country_totals AS (",
             "    SELECT ShipCountry,",
@@ -302,7 +302,7 @@
           },
           "tweaks": [
             "Change `order_count >= 2` to `>= 1`. Venezuela joins the report.",
-            "Widen the batch to `BETWEEN 10253 AND 10262`. Which countries gain orders?"
+            "Widen the batch to `OrderDate < '1996-07-23'`. Which countries gain orders?"
           ]
         },
         {
@@ -317,7 +317,7 @@
             "WITH batch AS (",
             "    SELECT OrderID, ShipCountry, Freight",
             "    FROM dbo.Orders",
-            "    WHERE OrderID BETWEEN 10253 AND 10257",
+            "    WHERE OrderDate >= '1996-07-10' AND OrderDate < '1996-07-17'",
             ")",
             "SELECT OrderID, ShipCountry, Freight",
             "FROM batch",
@@ -364,7 +364,7 @@
             "WITH batch AS (",
             "    SELECT ShipCountry",
             "    FROM dbo.Orders",
-            "    WHERE OrderID BETWEEN 10248 AND 10257",
+            "    WHERE OrderDate < '1996-07-17'",
             "),",
             "country_totals AS (",
             "    SELECT ShipCountry, COUNT(*) AS order_count",
@@ -409,7 +409,7 @@
             "WITH batch AS (",
             "    SELECT OrderID, ShipCountry",
             "    FROM dbo.Orders",
-            "    WHERE OrderID BETWEEN 10253 AND 10257",
+            "    WHERE OrderDate >= '1996-07-10' AND OrderDate < '1996-07-17'",
             ")",
             "SELECT ShipCountry, COUNT(*) AS order_count",
             "FROM batch",
@@ -428,12 +428,12 @@
           "type": "fill",
           "id": "f-chain-from",
           "coach": "Trace the rows you want to group. Which earlier step already selected those rows?",
-          "prompt": "Roll the batch up by country and keep countries with more than 100 in freight. Fill in what the second step reads from.",
+          "prompt": "Finance is reviewing orders placed 17 to 29 July 1996. Roll that batch up by country and keep countries with more than 100 in freight. Fill in what the second step reads from.",
           "scaffold": [
             "WITH batch AS (",
             "    SELECT OrderID, ShipCountry, Freight",
             "    FROM dbo.Orders",
-            "    WHERE OrderID BETWEEN 10258 AND 10267",
+            "    WHERE OrderDate >= '1996-07-17' AND OrderDate < '1996-07-30'",
             "),",
             "country_totals AS (",
             "    SELECT ShipCountry, SUM(Freight) AS total_freight",
@@ -458,7 +458,7 @@
             "WITH batch AS (",
             "    SELECT OrderID, ShipCountry, Freight",
             "    FROM dbo.Orders",
-            "    WHERE OrderID BETWEEN 10258 AND 10267",
+            "    WHERE OrderDate >= '1996-07-17' AND OrderDate < '1996-07-30'",
             "),",
             "country_totals AS (",
             "    SELECT ShipCountry, SUM(Freight) AS total_freight",
@@ -606,7 +606,7 @@
             "WITH batch AS (",
             "    SELECT ShipCountry",
             "    FROM dbo.Orders",
-            "    WHERE OrderID BETWEEN 10250 AND 10257",
+            "    WHERE OrderDate >= '1996-07-08' AND OrderDate < '1996-07-17'",
             "      AND ShipCountry IN ('Brazil', 'Venezuela')",
             "),",
             "country_totals AS (",
@@ -658,7 +658,7 @@
             "WITH batch AS (",
             "    SELECT ShipCountry",
             "    FROM dbo.Orders",
-            "    WHERE OrderID BETWEEN 10248 AND 10257",
+            "    WHERE OrderDate < '1996-07-17'",
             "),",
             "country_totals AS (",
             "    SELECT ShipCountry, COUNT(*) AS order_count",

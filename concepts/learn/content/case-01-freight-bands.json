@@ -197,7 +197,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Same five orders as the picture. Low is under 20, Standard is under 60, and everything else is High."
+          "md": "The five orders from the picture, all placed before 10 July 1996. Low is under 20, Standard is under 60, and everything else is High."
         },
         {
           "type": "sql-example",
@@ -212,7 +212,7 @@
             "           ELSE 'High'",
             "       END AS freight_band",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252",
+            "WHERE OrderDate < '1996-07-10'",
             "ORDER BY OrderID;"
           ],
           "expected": {
@@ -266,7 +266,7 @@
             "           ELSE 'Low'",
             "       END AS freight_band",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10258 AND 10262",
+            "WHERE OrderDate >= '1996-07-17' AND OrderDate < '1996-07-23'",
             "ORDER BY OrderID;"
           ],
           "expected": {
@@ -320,7 +320,7 @@
           "type": "predict",
           "id": "p-rows",
           "ask": "rowcount",
-          "question": "Five orders sit between 10248 and 10252. How many rows does this return?",
+          "question": "Five orders came in before 10 July 1996. How many rows does this return?",
           "sql": [
             "SELECT OrderID,",
             "       CASE",
@@ -328,7 +328,7 @@
             "           ELSE 'Other'",
             "       END AS freight_band",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252;"
+            "WHERE OrderDate < '1996-07-10';"
           ],
           "answer": 5,
           "explain": "Five. CASE adds a label to each row; it never removes one. Only WHERE decides which rows stay.",
@@ -381,7 +381,7 @@
           "type": "fill",
           "id": "f-else",
           "example": "A product with 12 units misses the first test, so it gets the fallback label.\n\n```sql\nSELECT ProductName,\n  CASE WHEN UnitsInStock = 0\n       THEN 'Empty'\n       ELSE 'Available' END AS stock\nFROM dbo.Products;\n```",
-          "prompt": "Label orders 10263 to 10267: Low under 20, Standard under 60, High for the rest. Fill in the keyword that catches everything left over.",
+          "prompt": "Finance checks freight weekly. Label the orders placed 23 to 29 July 1996: Low under 20, Standard under 60, High for the rest. Fill in the keyword that catches everything left over.",
           "scaffold": [
             "SELECT OrderID,",
             "       Freight,",
@@ -391,7 +391,7 @@
             "           [[kw]] 'High'",
             "       END AS freight_band",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10263 AND 10267",
+            "WHERE OrderDate >= '1996-07-23' AND OrderDate < '1996-07-30'",
             "ORDER BY OrderID;"
           ],
           "blanks": [
@@ -412,7 +412,7 @@
             "           ELSE 'High'",
             "       END AS freight_band",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10263 AND 10267",
+            "WHERE OrderDate >= '1996-07-23' AND OrderDate < '1996-07-30'",
             "ORDER BY OrderID;"
           ],
           "expected": {

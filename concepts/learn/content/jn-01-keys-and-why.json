@@ -30,17 +30,17 @@
         "type": "predict",
         "id": "qc-rows",
         "ask": "rowcount",
-        "question": "Each product belongs to exactly one supplier. Products 1 to 4 are picked. How many rows does this return?",
+        "question": "Each product belongs to exactly one supplier. Exotic Liquids supplies three products. How many rows does this return?",
         "sql": [
           "SELECT p.ProductName,",
           "       s.CompanyName",
           "FROM dbo.Products AS p",
           "INNER JOIN dbo.Suppliers AS s",
           "    ON p.SupplierID = s.SupplierID",
-          "WHERE p.ProductID <= 4;"
+          "WHERE s.CompanyName = 'Exotic Liquids';"
         ],
-        "answer": 4,
-        "explain": "Four: one per product. Each product matches exactly one supplier.",
+        "answer": 3,
+        "explain": "Three: one per product. Each product matches exactly one supplier.",
         "concepts": [
           "join"
         ],
@@ -194,7 +194,7 @@
             "FROM dbo.Orders AS o",
             "INNER JOIN dbo.Customers AS c",
             "    ON o.CustomerID = c.CustomerID",
-            "WHERE o.OrderID BETWEEN 10248 AND 10251",
+            "WHERE o.OrderDate < '1996-07-09'",
             "ORDER BY o.OrderID;"
           ],
           "expected": {
@@ -228,12 +228,12 @@
         },
         {
           "type": "text",
-          "md": "Same shape with different tables: each product with its category name."
+          "md": "Same shape with different tables: each product with its category name. These are the ones that have run out of stock."
         },
         {
           "type": "sql-example",
           "id": "ex-products",
-          "caption": "Products with their category",
+          "caption": "Out-of-stock products with their category",
           "sql": [
             "SELECT p.ProductID,",
             "       p.ProductName,",
@@ -241,37 +241,17 @@
             "FROM dbo.Products AS p",
             "INNER JOIN dbo.Categories AS c",
             "    ON p.CategoryID = c.CategoryID",
-            "WHERE p.ProductID <= 5",
+            "WHERE p.UnitsInStock = 0",
             "ORDER BY p.ProductID;"
           ],
           "expected": {
             "rowCount": 5,
             "firstRows": [
-              [
-                1,
-                "Chai",
-                "Beverages"
-              ],
-              [
-                2,
-                "Chang",
-                "Beverages"
-              ],
-              [
-                3,
-                "Aniseed Syrup",
-                "Condiments"
-              ],
-              [
-                4,
-                "Chef Anton's Cajun Seasoning",
-                "Condiments"
-              ],
-              [
-                5,
-                "Chef Anton's Gumbo Mix",
-                "Condiments"
-              ]
+              [5, "Chef Anton's Gumbo Mix", "Condiments"],
+              [17, "Alice Mutton", "Meat/Poultry"],
+              [29, "Thüringer Rostbratwurst", "Meat/Poultry"],
+              [31, "Gorgonzola Telino", "Dairy Products"],
+              [53, "Perth Pasties", "Meat/Poultry"]
             ]
           },
           "tweaks": [
@@ -303,7 +283,7 @@
             "FROM dbo.Orders AS o",
             "INNER JOIN dbo.Customers AS c",
             "    ON o.CustomerID = c.CustomerID",
-            "WHERE o.OrderID BETWEEN 10248 AND 10252;"
+            "WHERE o.OrderDate < '1996-07-10';"
           ],
           "answer": 5,
           "explain": "Five. Each order finds exactly one customer, so nothing is added or lost.",

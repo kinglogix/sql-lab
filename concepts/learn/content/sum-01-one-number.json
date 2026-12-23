@@ -176,7 +176,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Here are the four Brazil orders from the picture. Run it and check the total against the animation."
+          "md": "Here are the four Brazil orders from the picture, from the first three weeks of trading. Run it and check the total against the animation."
         },
         {
           "type": "sql-example",
@@ -187,7 +187,7 @@
             "       SUM(Freight) AS total_freight",
             "FROM dbo.Orders",
             "WHERE ShipCountry = 'Brazil'",
-            "  AND OrderID < 10262;"
+            "  AND OrderDate < '1996-07-22';"
           ],
           "expected": {
             "rowCount": 1,

@@ -224,7 +224,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "The orders come from one read of the CTE. The benchmark, the batch average, comes from a second read. A CROSS JOIN puts that single value next to every order."
+          "md": "Here are the shop's first five orders, few enough to check by hand. They come from one read of the CTE. The benchmark, the batch average, comes from a second read. A CROSS JOIN puts that single value next to every order."
         },
         {
           "type": "sql-example",
@@ -378,12 +378,12 @@
           "type": "predict",
           "id": "p-below",
           "ask": "rowcount",
-          "question": "Orders 10253 to 10260 have 102, 57, 110, 27, 46, 121, 11 and 102 units. Their average is 72. How many rows does this return?",
+          "question": "Chocolade (ProductID 48) sits in six orders, with 70, 15, 15, 6, 24 and 8 units. Their average is 23. How many rows does this return?",
           "sql": [
             "WITH order_units AS (",
             "    SELECT OrderID, SUM(Quantity) AS units",
             "    FROM dbo.[Order Details]",
-            "    WHERE OrderID BETWEEN 10253 AND 10260",
+            "    WHERE ProductID = 48",
             "    GROUP BY OrderID",
             ")",
             "SELECT OrderID, units",
@@ -394,7 +394,7 @@
             ");"
           ],
           "answer": 4,
-          "explain": "Four orders sit below 72: 57, 27, 46 and 11. The inner SELECT reads the same eight orders as the outer one.",
+          "explain": "Four orders sit below 23: 15, 15, 6 and 8. The inner SELECT reads the same six orders as the outer one.",
           "concepts": [
             "cte",
             "subquery"
@@ -406,12 +406,12 @@
           "type": "fill",
           "id": "f-reuse-name",
           "coach": "A fair comparison uses the same set twice. Check where the rows for the report came from.",
-          "prompt": "List the orders below the batch average. Fill in the CTE the benchmark should read.",
+          "prompt": "The buyer for Mishi Kobe Niku (ProductID 9) wants the orders below the typical size. Fill in the CTE the benchmark should read.",
           "scaffold": [
             "WITH order_units AS (",
             "    SELECT OrderID, SUM(Quantity) AS units",
             "    FROM dbo.[Order Details]",
-            "    WHERE OrderID BETWEEN 10253 AND 10260",
+            "    WHERE ProductID = 9",
             "    GROUP BY OrderID",
             ")",
             "SELECT OrderID, units",
@@ -435,7 +435,7 @@
             "WITH order_units AS (",
             "    SELECT OrderID, SUM(Quantity) AS units",
             "    FROM dbo.[Order Details]",
-            "    WHERE OrderID BETWEEN 10253 AND 10260",
+            "    WHERE ProductID = 9",
             "    GROUP BY OrderID",
             ")",
             "SELECT OrderID, units",
@@ -447,19 +447,13 @@
             "ORDER BY OrderID;"
           ],
           "expected": {
-            "rowCount": 4,
+            "rowCount": 3,
             "firstRows": [
-              [
-                10254,
-                57
-              ],
-              [
-                10256,
-                27
-              ]
+              [10515, 16],
+              [10693, 6]
             ]
           },
-          "explain": "The inner query reuses the CTE, so the average covers exactly the same eight orders.",
+          "explain": "The inner query reuses the CTE, so the average covers exactly the same five orders.",
           "concepts": [
             "cte",
             "subquery"
