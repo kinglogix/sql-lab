@@ -1630,15 +1630,15 @@ function renderRail(){
 }
 
 // Modules in the order the Path meets them: a topic's own bank counts from its stop, a borrowed one from the first stop that uses it
-// (after that stop's own bank). Anything the Path never uses keeps its place at the end.
+// (after that stop's own bank). A module the Path never uses stays behind the one it followed.
 function pathOrder(mods){
   const P = typeof LRN !== 'undefined' && LRN.index && LRN.index.path; if (!P || dsId !== LDS) return mods;
   const own = {}, used = {}, lessonOf = Object.fromEntries(allExercises().map(e => [e.id, e.lesson])), modOf = Object.fromEntries(lessonsAll().map(l => [l.id, l.module]));
   P.stops.forEach((s, i) => { const t = topicById(s.topic); if (!t) return;
     if (t.module && !(t.module in own)) own[t.module] = i;
     for (const m of t.lessonMeta) for (const id of m.practice) { const mod = modOf[lessonOf[id]]; if (mod && !(mod in used)) used[mod] = i + .5; } });
-  const rank = m => m.id in own ? own[m.id] : m.id in used ? used[m.id] : 1e6;
-  return mods.map((m, i) => [m, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+  let last = 0; const rank = mods.map(m => last = m.id in own ? own[m.id] : m.id in used ? used[m.id] : last);
+  return mods.map((m, i) => [m, i]).sort((a, b) => rank[a[1]] - rank[b[1]] || a[1] - b[1]).map(x => x[0]);
 }
 // The current question's lesson is on screen in the lessons rail (only the rail scrolls, never the page).
 function railReveal(){
