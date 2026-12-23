@@ -3,7 +3,7 @@
    Free: the Foundations section of the Path (lessons and practice, in every world), the opening chapter, cards,
    warm-ups, reference, editor, tools, backup. Full: everything after Foundations. It is worked out from path.json
    sections and the skill tags, never from a list of ids. Anything already started or finished stays open.
-   Store adapter (web: unavailable; the native app plugs its own in with UN.use):
+   Store adapter (web: unavailable). A native build sets window.SQLLabStore to its own before this script runs:
      getProduct() -> Promise<{price}|null>          buy() / restore() -> Promise<{status}>
      onEntitlement(cb)  cb(true|false) whenever the store says what this person owns
      status: purchased | none | cancelled | pending | failed | offline | unavailable
@@ -137,6 +137,6 @@ const UN = (() => {
     else { LRN.sel = stopId || null; try { history.replaceState(null, '', stopId ? '#path-' + stopId : '#path'); } catch (e) {} showView('path'); }
     sheet();
   }
-  if (enabled && hook && hook.adapter) use(hook.adapter);
+  use((hook && hook.adapter) || window.SQLLabStore);   // does nothing while switched off
   return {enabled, KEY:'nwlab.' + KEY, active, owned: () => owned, use, canLesson, canQ, paidQ, paidLesson, openable, lock, sheet, settings, bounce, counts};
 })();
