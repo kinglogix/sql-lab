@@ -4,7 +4,7 @@
 .app.v-cards nav.rail,.app.v-cards #rh,.app.v-cards main,.app.v-cards #dh,.app.v-cards aside.drawer,.app.v-cards #railToggle,.app.v-cards #railBtn{display:none!important}
 .app.v-cards #prog,.app.v-cards #pbar{display:none}
 .app.v-cards + .bnav{display:none!important}
-@media (max-width:760px){ .app.v-cards header{display:none} }
+@media (max-width:760px){ .app.v-cards header{display:none} #cardsv{padding-top:env(safe-area-inset-top,0px)} }   /* no header here, so the cards clear the clock and notch themselves */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ckwrap{max-width:460px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 .ckload{margin:40px 20px;color:var(--muted);text-align:center}
