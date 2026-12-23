@@ -1,6 +1,6 @@
 {
-  "run": "51396125622",
-  "commit": "50d19c7571e8deb774f7f624ac9e7d73ae261199",
+  "run": "51407814566",
+  "commit": "f7e390018583fc21f317814221bacea1274ed61b",
   "android": {
     "result": "success",
     "steps": {
@@ -15,8 +15,8 @@
       "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
     },
     "sizes": {
-      "apk_bytes": 6691381,
-      "aab_bytes": 5831483
+      "apk_bytes": 6691301,
+      "aab_bytes": 5831459
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -59,11 +59,7 @@
       "Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.",
       ""
     ],
-    "app_log": [
-      "12-23 17:42:15.730  2362  2362 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#22666403) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-23 17:42:15.730  2362  2362 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-23 17:42:15.730  2362  2362 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)"
-    ],
+    "app_log": [],
     "checks": [
       "webview Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36",
       "ok   the first screen appears",
@@ -99,7 +95,7 @@
       "pending reminders: [{\"id\":1,\"at\":\"Fri Dec 25 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 5344"
+      "app process at the end: 5029"
     ]
   },
   "ios": {
@@ -115,7 +111,7 @@
       "xcode": "Xcode 27.1"
     },
     "sizes": {
-      "simulator_app_bytes": 10878555
+      "simulator_app_bytes": 10877364
     },
     "app_log": [
       "app running at the end: True"
