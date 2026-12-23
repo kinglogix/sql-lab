@@ -78,7 +78,8 @@ Phones are first-class: thumb-reachable controls, nothing hidden behind the keyb
 - `src/editorkit.js`: formatter, key bar (two rows, flick up to insert, suggestion chips), typing helpers, bracket
   outline (+ "run this part"), alias tracking, snap-to-keyboard. `src/sky.js` (Sky), `src/seasons.js` (seasonal rooms,
   special days), `src/visuals.js` (lesson visuals), `src/learn.js` + `concepts/learn/` (lessons; window functions done).
-- Data: `site/nw.json` + `site/questions.json` (Northwind, 84 questions incl. W1–W6), registered in `site/datasets.json`.
+- Data: `site/nw.json` + `site/questions.json` (Northwind, 130 questions) and the Starfall Arena world (100 questions), registered in `site/datasets.json`;
+  40 lessons plus the opening chapter.
   Credit Portfolio is **archived** (2026-12-16, Kennis's decision) in `archive/`: see `archive/README.md` for what is there and how
   to restore it as a "world" later. The app supports several datasets (header switcher and Home picker appear only when
   `datasets.json` lists more than one). Storage: localStorage keys prefixed `nwlab.` (Backup/Restore in Settings); saved
@@ -90,7 +91,7 @@ Phones are first-class: thumb-reachable controls, nothing hidden behind the keyb
 - `python3 src/build.py` then `python3 src/build_app.py`.
 - Tests: Playwright suites in `test/*.py` (start the server in the same command: `./test/serve.sh && python3 test/X.py`;
   helper `test/ac.py` serves CDN files offline), `node test/editorkit_fmt.js`, `python3 test/app_build.py`.
-  Run them all before shipping.
+  Run them all before shipping with `test/run_all.sh <out-dir>` (honest exit codes, resumable; stop leftover servers first).
 - Every change ships to **both** builds (the web/app build and, while it exists, the Claude artifact).
 - Commit after each piece of work. Update the roadmap when work starts, finishes or a decision lands.
 
@@ -132,6 +133,7 @@ formal trademark search and register the domain.
 - MUFG outside-activity check before anything goes public.
 
 ## Next up
+Launch prep (2026-12-23): `concepts/launch/STORE_LISTING.md`; About, licences and privacy live in `src/about.js`.
 See ROADMAP.md / the Sheet. Recently: three editor upgrades (run selection / run this part, alias tracking, What's
 different on a failed Check); then "I have 5 minutes" + resume where you left off; an "update ready" note in the app;
 brand system (Design System artifact) once the name is chosen.

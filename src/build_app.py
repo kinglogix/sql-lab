@@ -73,6 +73,7 @@ subprocess.run([sys.executable, '-c', render], check=True)
 
 # ---- link-preview image (drawn by src/share/make_share.py); not needed offline, so not cached ----
 shutil.copy(root / 'src/share/share.png', out / 'share.png')
+shutil.copy(root / 'src/privacy.html', out / 'privacy.html')   # public page both app stores ask for
 SITE_URL = 'https://kinglogix.github.io/sql-lab/'
 TITLE = 'SQL Lab: learn SQL by writing it'
 DESC = 'Learn SQL by writing it. Short lessons and real queries on a sample trading company, SQL Server style, in a cosy study room with Sky the corgi.'
@@ -136,7 +137,7 @@ if 'cdn.jsdelivr' in html or 'fonts.googleapis' in html: raise SystemExit('still
 (out.parent / 'THIRD_PARTY_LICENSES.txt').write_text(licenses.notices(), encoding='utf-8')
 
 # ---- service worker: install a complete release and keep it stable until activation ----
-files = sorted(str(p.relative_to(out)).replace('\\', '/') for p in out.rglob('*') if p.is_file() and p.name not in ('sw.js', 'share.png'))
+files = sorted(str(p.relative_to(out)).replace('\\', '/') for p in out.rglob('*') if p.is_file() and p.name not in ('sw.js', 'share.png', 'privacy.html'))
 h = hashlib.sha1()
 for f in files: h.update(f.encode()); h.update((out / f).read_bytes())
 ver = h.hexdigest()[:10]  # changes whenever any file changes, so installed apps update
