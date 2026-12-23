@@ -6,7 +6,6 @@ from pathlib import Path
 from PIL import Image
 
 NATIVE = Path(__file__).resolve().parents[1]
-APP_ID = 'com.skysstudy.sqllab'
 DERIVED, OUT = sys.argv[1], Path(sys.argv[2]).resolve()   # the simulator needs absolute paths
 SHOTS = OUT / 'shots'
 SHOTS.mkdir(parents=True, exist_ok=True)
@@ -43,6 +42,4 @@ code = subprocess.run(['xcodebuild', 'test', '-project', str(NATIVE / 'ios/App/A
 for path in SHOTS.glob('*.png'):
     img = Image.open(path).convert('RGB')
     img.resize((img.width // 2, img.height // 2), Image.LANCZOS).save(path, optimize=True)
-running = sim('spawn', udid, 'launchctl', 'list', check=False)
-(OUT / 'app.log').write_text('app running at the end: %s\n' % (APP_ID in running))
 sys.exit(code)

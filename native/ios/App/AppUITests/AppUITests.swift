@@ -77,6 +77,20 @@ final class AppUITests: XCTestCase {
               "\(name) key is fully above the keyboard (key bottom \(Int(k.maxY)), keyboard top \(Int(b.minY)))")
     }
 
+    /// The first button with this label that is on screen between the status bar and the keyboard.
+    private func buttonAboveKeyboard(_ label: String) -> XCUIElement? {
+        let top = keyboard.exists ? keyboard.frame.minY : app.frame.maxY
+        return web.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.first {
+            $0.frame.height > 0 && $0.frame.minY >= 40 && $0.frame.maxY <= top + 1
+        }
+    }
+
+    /// The HTML that shows before the app has started has a Tutor tab; the started app takes it away.
+    private func waitUntilStarted() {
+        for _ in 0..<30 where button("Tutor").exists { sleep(1) }
+        sleep(3)
+    }
+
     /// Home button first, so the app saves as it would on a phone; then a cold start.
     private func restart() {
         XCUIDevice.shared.press(.home)
@@ -117,22 +131,31 @@ final class AppUITests: XCTestCase {
             restart()
         }
         check(button("Practice").waitForExistence(timeout: 60), "Home with the tab bar")
+        waitUntilStarted()
         shot("ios-3-home")
         tap(button("Practice"), "Practice tab")
         let world = button(containing: "start with Northwind")
         if world.waitForExistence(timeout: 8) { tap(world, "Northwind world") }
 
-        // the editor: tap below the starter comment so the query starts on its own line
+        // the editor: tap the empty line just under the starter comment, well clear of the key bar's chips
         let comment = text(containing: "tables you need")
         check(comment.waitForExistence(timeout: 30), "Practice shows the editor")
         if !comment.isHittable { web.swipeUp(); sleep(2) }
         shot("ios-4-practice")
-        comment.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: 80)).tap()
+        var y = comment.frame.maxY + 35
+        if button("SELECT").exists {
+            log("note the key bar is already showing before the editor is tapped (keyboard up: \(keyboard.exists))")
+            y = min(y, button("SELECT").frame.minY - 75)
+        }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: comment.frame.midX, dy: y)).tap()
         check(keyboard.waitForExistence(timeout: 20), "the software keyboard appears in the editor")
         sleep(3)
         shot("ios-5-keyboard")
         checkAbove(button("SELECT"), "SELECT")
-        checkAbove(button("Run the query"), "Run")
+        // Run is on the key bar when the editor snaps to the keyboard, else on the strip above the editor
+        let barRun = buttonAboveKeyboard("Run the query")
+        log("note Run on the key bar itself: \(barRun == nil ? "no" : "yes")")
+        check(barRun != nil || buttonAboveKeyboard("Run") != nil, "a Run button is visible with the keyboard up")
 
         // SELECT * FROM Suppliers, from the key bar; three letters on the keyboard bring up the table's chip
         tap(button("SELECT"), "SELECT key", wait: 5)
@@ -142,7 +165,11 @@ final class AppUITests: XCTestCase {
         sleep(2)
         tap(button("Insert Suppliers table"), "Suppliers chip", wait: 10)
         shot("ios-6-typed")
-        tap(button("Run the query"), "Run", wait: 5)
+        if let run = buttonAboveKeyboard("Run the query") ?? buttonAboveKeyboard("Run") {
+            tap(run, "Run")
+        } else {
+            check(false, "a Run button is visible after typing")
+        }
         check(text(containing: "29 rows · 8 columns").waitForExistence(timeout: 30), "Run returns 29 rows")
         shot("ios-7-result")
 
@@ -154,6 +181,7 @@ final class AppUITests: XCTestCase {
         check(kept.waitForExistence(timeout: 20), "after relaunch the question is open again" + (resumed ? "" : " (from the Practice tab)"))
         check(text(containing: "SELECT").exists && text(containing: "FROM").exists, "after relaunch the draft query is still there")
         check(!web.textFields["Name or nickname"].exists, "after relaunch it does not start over")
+        waitUntilStarted()
         shot("ios-8-relaunch")
     }
 }
