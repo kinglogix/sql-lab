@@ -13,10 +13,13 @@ for t in test/*.py; do
   grep -q "playwright\|def main" "$t" || continue
   grep -q "^$name " "$S" && continue
   timeout 900 python3 "$t" >"$OUT/$name.log" 2>&1; code=$?   # save the code first: any $(...) in the echo would reset it
-  echo "$name rc=$code" >>"$S"
+  # some older suites print failures without exiting non-zero, so read what they printed too
+  if [ "$code" = 0 ] && grep -qE "^FAIL +[^:]|^FAIL:|(^|[^0-9])[1-9][0-9]* failure\(s\)|^Traceback" "$OUT/$name.log"; then code=printed-failure; fi
+  note=""; grep -qE "sys\.exit|SystemExit|assert |failure\(s\)" "$t" || note=" (prints only: proves nothing by itself)"
+  echo "$name rc=$code$note" >>"$S"
 done
 for n in test/*.js concepts/worlds/games/verify.js; do
   name=$(basename "$n"); grep -q "^$name " "$S" && continue
   node "$n" >"$OUT/$name.log" 2>&1; code=$?; echo "$name rc=$code" >>"$S"
 done
-bad=$(grep -vc " rc=0$" "$S"); echo "$(grep -c " rc=" "$S") suites, $bad failing"; grep -v " rc=0$" "$S"; exit "$bad"
+bad=$(grep -vcE " rc=0( |$)" "$S"); echo "$(grep -c " rc=" "$S") suites, $bad failing"; grep -vE " rc=0( |$)" "$S"; echo "$(grep -c "prints only" "$S") of them only print observations"; exit "$bad"
