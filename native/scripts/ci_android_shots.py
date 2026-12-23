@@ -3,7 +3,7 @@
 debugging port; taps are real touch events), screenshot them, then
 delete the WebView's localStorage and check the progress comes back from Preferences.
 Usage: ci_android_shots.py <apk> <out-dir>"""
-import io, json, re, subprocess, sys, time, urllib.request
+import io, json, re, subprocess, sys, time, traceback, urllib.request
 from pathlib import Path
 import websocket   # pip install websocket-client
 from PIL import Image
@@ -192,9 +192,13 @@ try:
     log(f'pending reminders: {pending}')
     check(pending is not None and len(json.loads(pending)) == 1, 'exactly one reminder is waiting')
     check(in_front(), 'no system "exact alarms" screen opened')
+except Exception:
+    log('FAIL the script stopped: ' + traceback.format_exc()[-1500:])
+    failures.append('the script stopped early')
 finally:
+    log('app process at the end: ' + (adb('shell', 'pidof', APP).strip() or 'none'))
     lines = adb('logcat', '-d').splitlines()
-    keep = [l[:250] for l in lines if re.search(r'FATAL|AndroidRuntime|Capacitor.*\bE\b|chromium.*CONSOLE|Renderer process|' + APP + r'.*(died|crash|ANR)', l)]
+    keep = [l[:250] for l in lines if re.search(r'FATAL|Fatal signal|lowmemorykiller.*sqllab|AndroidRuntime|Capacitor.*\bE\b|chromium.*CONSOLE|Renderer process|' + APP + r'.*(died|crash|ANR)', l)]
     (OUT / 'app.log').write_text('\n'.join(keep[-30:]))
     for f in failures:
         log('FAIL ' + f)
