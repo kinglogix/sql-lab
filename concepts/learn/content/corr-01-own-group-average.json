@@ -152,7 +152,7 @@
         },
         {
           "type": "text",
-          "md": "Read it row by row. Each product asks the inner query for the average of **its own** category, then compares its stock with the answer. Rows that fail the comparison drop out. The same inner query gives a different answer for each category.\n\nThe link is one line inside the subquery:\n\n```sql\nWHERE p2.CategoryID = p.CategoryID\n```\n\n`p2` is the inner copy of the table and `p` is the outer row being checked."
+          "md": "Each product asks the inner query for the average of **its own** category, then compares its stock with that. Rows that fail drop out.\n\nThe link is one line inside the subquery:\n\n```sql\nWHERE p2.CategoryID = p.CategoryID\n```\n\n`p2` is the inner copy of the table and `p` is the row being checked."
         },
         {
           "type": "callout",

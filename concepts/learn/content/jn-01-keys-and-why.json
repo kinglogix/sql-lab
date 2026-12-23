@@ -82,7 +82,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Look at an order: it has a **CustomerID** like `VINET`, but not the customer's name. The names live in a different table, `Customers`.\n\nWhy split them? Write each name **once**, and every order just carries the short code. Fix a typo in one place and it is fixed everywhere.\n\nThe code is a **key**: a column that identifies a row. `CustomerID` is the key of `Customers` (one row per value). In `Orders` the same column points back at it."
+          "md": "An order holds a **CustomerID** like `VINET`, but not the customer’s name. Names live in another table, `Customers`.\n\nThat way each name is written **once**, and one fix updates it everywhere.\n\nThe code is a **key**: it identifies one row in `Customers`, and `Orders` points back at it."
         },
         {
           "type": "visual",

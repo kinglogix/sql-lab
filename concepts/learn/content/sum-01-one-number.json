@@ -97,7 +97,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "So far every query gave you **rows**. Sometimes you want one **number** instead: how many orders, how much freight in total.\n\nA function that squashes many rows into one value is an **aggregate function**. (A function is a little machine with a name: you hand it something in brackets and it hands back an answer.)\n\nThe five to know: `COUNT` (how many), `SUM` (add up), `AVG` (average), `MIN` (smallest), `MAX` (biggest)."
+          "md": "Sometimes you want one **number** instead of rows: how many orders, or how much freight in total.\n\nAn **aggregate function** squashes many rows into one value. You hand it something in brackets and it hands back an answer.\n\nThe five to know: `COUNT` (how many), `SUM` (add up), `AVG` (average), `MIN` (smallest), `MAX` (biggest)."
         },
         {
           "type": "visual",
@@ -143,7 +143,7 @@
         },
         {
           "type": "text",
-          "md": "In SQL you write the aggregate right after `SELECT`:\n\n```sql\nSELECT COUNT(*) AS orders,\n       SUM(Freight) AS total_freight\nFROM dbo.Orders;\n```\n\n`COUNT(*)` counts rows, whatever is in them. `AS orders` is just a name for the answer column. You get **one row back**, however many rows went in."
+          "md": "In SQL you write the aggregate right after `SELECT`:\n\n```sql\nSELECT COUNT(*) AS orders,\n       SUM(Freight) AS total_freight\nFROM dbo.Orders;\n```\n\n`COUNT(*)` counts rows. `AS` names the answer column. However many rows go in, **one row** comes back."
         },
         {
           "type": "callout",

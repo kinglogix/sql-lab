@@ -104,7 +104,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A freight report can show the exact charge and a band such as Low, Standard or High on each order. Put a **CASE expression** in SELECT to add that label alongside the original charge.\n\nA **searched CASE** checks conditions written after WHEN. SQL reads them from top to bottom and returns the THEN value beside the first true condition. When none match, it uses ELSE."
+          "md": "A freight report can label each order’s charge Low, Standard or High. A **CASE expression** in SELECT adds that label.\n\nA **searched CASE** tests each WHEN from the top and returns the THEN beside the first true one. If none match, you get ELSE."
         },
         {
           "type": "visual",
@@ -158,7 +158,7 @@
         },
         {
           "type": "text",
-          "md": "Read it top to bottom, like each order does. 11.61 is below 20, so it is **Low** and never reaches the next rule. 41.34 fails the first test and passes the second, so it is **Standard**. 65.83 fails both and lands in `ELSE`.\n\n```sql\nCASE\n    WHEN Freight < 20 THEN 'Low'\n    WHEN Freight < 60 THEN 'Standard'\n    ELSE 'High'\nEND AS freight_band\n```"
+          "md": "11.61 is below 20, so it is **Low** and stops there. 41.34 fails the first test and passes the second: **Standard**. 65.83 fails both and lands in `ELSE`.\n\n```sql\nCASE\n    WHEN Freight < 20 THEN 'Low'\n    WHEN Freight < 60 THEN 'Standard'\n    ELSE 'High'\nEND AS freight_band\n```"
         },
         {
           "type": "callout",

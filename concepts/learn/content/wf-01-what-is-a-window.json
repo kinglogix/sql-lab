@@ -105,7 +105,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "You already know how to summarise with **GROUP BY**: many rows go in, one row per group comes out. The total is right, but the detail is gone.\n\nA **window function** does the same maths and gives the answer back to **every row**. Nothing collapses. Each row keeps its own columns and gains a new one that was worked out from other rows."
+          "md": "With **GROUP BY**, many rows go in and one row per group comes out. The total is right, but the detail is gone.\n\nA **window function** does the same maths and writes the answer on **every row**. Nothing collapses."
         },
         {
           "type": "visual",
@@ -128,7 +128,7 @@
         },
         {
           "type": "text",
-          "md": "The **window** is the set of rows a row can look at when its value is worked out. You describe it inside `OVER ( )`.\n\nEmpty brackets mean the widest window there is: every row in the result. So every row gets the same answer. Later lessons narrow the window (`PARTITION BY`) and put it in order (`ORDER BY`)."
+          "md": "The **window** is the set of rows used to work out a row’s value. You describe it inside `OVER ( )`.\n\nEmpty brackets mean every row in the result, so each row gets the same answer. Later lessons narrow the window (`PARTITION BY`) and order it (`ORDER BY`)."
         },
         {
           "type": "visual",
