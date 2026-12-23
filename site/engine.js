@@ -1224,7 +1224,8 @@
     const isCol = i => !!T[i] && (T[i].k === 'w' || T[i].k === 'br') && !!meta && meta.cols.has(idName(T[i]).toLowerCase());
     const v = i => (T[i] ? T[i].v : ''), name = i => !!T[i] && (T[i].k === 'br' || T[i].k === 'dq' || (T[i].k === 'w' && !KW.has(T[i].u)));
     const value = i => !!T[i] && (T[i].k === 'str' || T[i].k === 'num' || name(i));
-    const clauseAt = i => !!CLAUSE[U(i)] && !(U(i) === 'ORDER' && inside[i]) && !(U(i) === 'GROUP' && inside[i]);
+    const distinctFrom = i => U(i) === 'FROM' && U(i - 1) === 'DISTINCT' && (U(i - 2) === 'IS' || (U(i - 2) === 'NOT' && U(i - 3) === 'IS'));
+    const clauseAt = i => !!CLAUSE[U(i)] && !distinctFrom(i) && !(U(i) === 'ORDER' && inside[i]) && !(U(i) === 'GROUP' && inside[i]);
     // ORDER BY and PARTITION BY inside OVER ( ) or WITHIN GROUP ( ) are not clauses of the query.
     const inside = T.map(() => false);
     for (let i = 0; i < n; i++) if ((U(i) === 'OVER' || U(i) === 'GROUP') && v(i + 1) === '(') { const d = D(i + 1); for (let j = i + 2; j < n && !(v(j) === ')' && D(j) === d); j++) inside[j] = true; if (U(i) === 'GROUP') inside[i] = true; }
@@ -1258,11 +1259,11 @@
       if (U(s) !== 'SELECT') continue;
       const d = D(s); let e = s + 1; while (e < n && D(e) >= d && !(D(e) === d && /^(UNION|EXCEPT|INTERSECT)$/.test(U(e))) && !(v(e) === ')' && D(e) < d) && !(D(e) === d && U(e) === 'SELECT')) e++;
       const own = []; for (let i = s; i < e; i++) if (D(i) === d && !inside[i]) own.push(i);
-      const find = w => own.find(i => U(i) === w), from = find('FROM');
+      const find = w => own.find(i => U(i) === w && !distinctFrom(i)), from = find('FROM');
       if (!before) {
         if (U(e) === 'SELECT' && D(e) === d) {
           if (e === s + 1) return 'SELECT is there twice in a row.';
-          const p = v(e - 1); if (COMPARE.has(p) || U(e - 1) === 'IN') return 'A query inside another query needs brackets around it: ( SELECT … ).';
+          const p = v(e - 1); if (COMPARE.has(p) || /^(IN|EXISTS)$/.test(U(e - 1))) return 'A query inside another query needs brackets around it: ( SELECT … ).';
           return U(0) === 'WITH' ? 'The query inside a CTE needs brackets: WITH name AS ( SELECT … ), then the main SELECT.' : 'There are two queries here. Run one at a time, or put a semicolon between them.';
         }
         if (s && COMPARE.has(v(s - 1))) return 'A query inside another query needs brackets around it: ( SELECT … ).';
@@ -1318,7 +1319,7 @@
       if (jn !== undefined) return 'JOIN goes before WHERE, right after the first table.';
       const joins = own.filter(k => U(k) === 'JOIN' && U(k - 1) !== 'CROSS'), ons = own.filter(k => U(k) === 'ON');
       for (const k of own) {
-        const w = U(k), next = v(k + 1);
+        const w = distinctFrom(k) ? '' : U(k), next = v(k + 1);
         if ((w === 'ORDER' || w === 'GROUP') && !inside[k] && U(k + 1) !== 'BY') return `${w} needs BY after it: ${w} BY, then the column.`;
         const after = w === 'ORDER' || w === 'GROUP' ? k + 2 : k + 1;
         if (!before && COMPARE.has(v(k)) && (ends(k + 1) || /^(AND|OR|THEN|ELSE|END)$/.test(U(k + 1)))) return `${v(k)} needs something after it to compare with.`;
@@ -1341,7 +1342,7 @@
         if (COMPARE.has(v(k)) && v(k + 1) === '=' && v(k) === '=') return 'Use a single = to compare in SQL.';
         if (!before && v(k) === '=' && (next === '>' || next === '<')) return `Write the = second: ${next}=.`;
         if (!before && COMPARE.has(v(k)) && (/^(WHERE|AND|OR|ON|HAVING|NOT)$/.test(U(k - 1)))) return `${U(k - 1)} needs a full condition. Name the column before the ${v(k)}, even if you named it earlier.`;
-        if (w === 'IS' && U(k + 1) !== 'NULL' && !(U(k + 1) === 'NOT' && U(k + 2) === 'NULL')) return 'IS only works with NULL and NOT NULL. To compare with a value, use =.';
+        if (w === 'IS' && U(k + 1) !== 'NULL' && !(U(k + 1) === 'DISTINCT' || (U(k + 1) === 'NOT' && U(k + 2) === 'DISTINCT')) && !(U(k + 1) === 'NOT' && U(k + 2) === 'NULL')) return 'IS only works with NULL and NOT NULL. To compare with a value, use =.';
         if (!before && w === 'NOT' && U(k + 1) === 'NULL' && U(k - 1) !== 'IS') return 'Put the column first, then IS NOT NULL.';
         if (w === 'IN' && next && next !== '(' && T[k + 1]) return 'IN needs brackets around its list, even for one value.';
         if (!before && w === 'LIKE' && T[k + 1].k !== 'str' && next !== '(' && !name(k + 1)) return 'LIKE needs its pattern in single quotes.';
@@ -1368,7 +1369,7 @@
       // what SQL Server refuses and SQLite lets through
       if (wh !== undefined || find('HAVING') !== undefined || ons.length) for (const k of own) {
         const w = U(k); if (!/^(WHERE|HAVING|ON|AND|OR)$/.test(w)) continue;
-        if (w === 'AND') { let b = false; for (const x of own) if (x < k) { if (U(x) === 'BETWEEN') b = true; else if (U(x) === 'AND') b = false; } if (b) continue; }
+        if (w === 'AND') { let b = false, cs = 0; for (const x of own) if (x < k) { if (U(x) === 'CASE') cs++; else if (U(x) === 'END') cs--; else if (cs) continue; else if (U(x) === 'BETWEEN') b = true; else if (U(x) === 'AND') b = false; } if (b) continue; }
         if (own.some(x => U(x) === 'CASE' && x < k && !own.some(y => y > x && y < k && U(y) === 'END'))) continue;
         let j = k + 1; while (U(j) === 'NOT') j++;
         if (name(j) && v(j + 1) === '.' && name(j + 2)) j += 2;
@@ -1387,13 +1388,14 @@
         if (U(c + 1) !== 'OVER' && c < n) { if (!before) return `${w} needs OVER ( … ) after it, to say how the rows are ordered.`; }
         else if (v(c + 2) === '(') { let o = c + 3, sorted = false; while (o < n && !(v(o) === ')' && D(o) === D(i))) { if (U(o) === 'ORDER') sorted = true; o++; } if (!sorted && o < n) return `${w} needs ORDER BY inside OVER ( … ), so it knows which row comes first.`; } }
       if (w === 'COUNT' && call && v(i + 2) === ')') return 'COUNT needs something inside its brackets: * for rows, or a column.';
+      if (/^DATE(DIFF|ADD|PART|NAME)$/.test(w) && call && !before && /no such|syntax|function/i.test(raw) && (isCol(i + 2) || T[i + 2]?.k === 'num') && v(i + 3) === ',' ) return USAGE[w] || USAGE.DATEPART;
       if (USAGE[w] && call) { let c = i + 2, commas = 0; while (c < n && !(v(c) === ')' && D(c) === D(i))) { if (v(c) === ',' && D(c) === D(i) + 1) commas++; c++; } if (c < n && commas < (/^DATE(DIFF|ADD)$/.test(w) ? 2 : 1)) return USAGE[w]; }
       if (before) continue;
       if (ONE_ARG.has(w) && call && v(i + 2) === '*') return `${w} needs a column inside its brackets. Only COUNT can use *.`;
       if (w === 'PARTITION' && U(i - 2) !== 'OVER') return 'PARTITION BY goes inside OVER ( … ).';
       if (w === 'OVER' && !call) return 'OVER needs brackets after it: OVER ( … ).';
       if (w === 'OVER' && call && name(i + 2)) return 'Inside OVER ( … ), start with PARTITION BY or ORDER BY.';
-      if (w in NEED_CALL && !call && !isCol(i) && v(i - 1) !== '.' && U(i - 1) !== 'AS' && !(v(i - 1) === '(' && /^DATE/.test(U(i - 2))) && /no such column|syntax|incomplete/i.test(raw)) return NEED_CALL[w] || `${w} needs brackets after it, with a column inside.`;
+      if (w in NEED_CALL && !call && !isCol(i) && v(i - 1) !== '.' && U(i - 1) !== 'AS' && !(/no such column: (?!\S*$)|no such column: /i.test(raw) && !new RegExp('no such column: "?' + w + '"?\\s*$', 'i').test(raw)) && !(v(i - 1) === '(' && /^DATE/.test(U(i - 2))) && /no such column|syntax|incomplete/i.test(raw)) return NEED_CALL[w] || `${w} needs brackets after it, with a column inside.`;
       if (w === 'CASE') { let c = i + 1; while (c < n && !(U(c) === 'END' && D(c) === D(i)) && D(c) >= D(i)) c++; if (U(c) !== 'END') return 'CASE needs END to finish it.'; }
       if (w === 'CASE' && U(i + 1) !== 'WHEN') { let c = i + 1; while (c < n && U(c) !== 'WHEN' && U(c) !== 'THEN') c++; if (U(c) === 'THEN') return 'Inside CASE, each condition starts with WHEN.'; }
       if (w === 'WHEN') { let c = i + 1; while (c < n && !/^(THEN|WHEN|ELSE|END)$/.test(U(c))) c++; if (U(c) !== 'THEN') return 'Each WHEN needs THEN after its condition.'; }
@@ -1412,11 +1414,26 @@
     if (/incomplete input/i.test(raw)) return 'The query stops before it is finished. Look at the last line: what is still missing?';
     x = /near "([^"]*)": syntax error/i.exec(raw);
     if (x && T.some(t => t.v === x[1])) return `The query makes sense up to "${x[1]}", then SQL gets lost. Look just before it for a missing comma, word, bracket or quote.`;
+    if (/row value/i.test(raw)) return 'A list in brackets needs IN before it, not =.';
     if (/syntax error|unrecognized token/i.test(raw)) return 'Something in the query is out of place. Check the commas, brackets and quotes one line at a time.';
     return '';
   }
   // Phone keyboards swap in curly quotes and long dashes; SQL needs the plain ones.
-  const plainMarks = s => String(s).replace(/[\u2018\u2019\u201B\u2032]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2014/g, '--').replace(/[\u2013\u2212]/g, '-').replace(/\u00A0/g, ' ');
+  // Only outside text, names and comments: a curly quote or long dash inside 'O’Brien' is part of the text.
+  function plainMarks(s) {
+    s = String(s); if (!/[\u2018\u2019\u201B\u2032\u201C\u201D\u2013\u2014\u2212\u00A0]/.test(s)) return s;
+    let out = '', i = 0; const n = s.length, curly = /[\u2018\u2019\u201B\u2032]/, until = (from, end) => { const k = s.indexOf(end, from); return k < 0 ? n : k + end.length; };
+    while (i < n) {
+      const c = s[i], two = s.slice(i, i + 2); let j;
+      if (c === "'" || c === '"' || c === '[' || two === '--' || two === '/*') {
+        j = c === "'" ? until(i + 1, "'") : c === '"' ? until(i + 1, '"') : c === '[' ? until(i + 1, ']') : two === '--' ? until(i, '\n') : until(i + 2, '*/');
+        out += s.slice(i, j); i = j;
+      } else if (curly.test(c)) { j = i + 1; while (j < n && !curly.test(s[j]) && s[j] !== "'" && s[j] !== '\n') j++; out += "'" + s.slice(i + 1, j) + (j < n && s[j] !== '\n' ? "'" : ''); i = j < n && s[j] !== '\n' ? j + 1 : j; }
+      else if (c === '\u2014') { j = until(i, '\n'); out += '--' + s.slice(i + 1, j); i = j; }
+      else { out += c === '\u201C' || c === '\u201D' ? '"' : c === '\u2013' || c === '\u2212' ? '-' : c === '\u00A0' ? ' ' : c; i++; }
+    }
+    return out;
+  }
 
   // Run one query; returns {columns, rows, notes} for the last statement that returns rows.
   function run(db, input, opts) {
@@ -1424,14 +1441,16 @@
     const meta = METAS.get(db) || LAST_META, plain = (opts && opts.unchecked) ? () => '' : plainProblem;
     // The practice tables are shared by every question, so nothing a learner runs may change them.
     const verb = !(opts && opts.unchecked) && tokenize(input).map((t, i, l) => t.k === 'w' && !l.slice(0, i).some((x, j) => x.k !== 'ws' && x.k !== 'cm' && !l.slice(j, i).some(y => y.v === ';')) ? t.v.toUpperCase() : '').find(w => /^(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCATE|MERGE|EXEC|EXECUTE|PRAGMA|ATTACH|BEGIN|COMMIT|ROLLBACK|REPLACE|VACUUM)$/.test(w));
+    const later = !verb && !(opts && opts.unchecked) && /^\s*WITH$/i.test((sigTokens(input)[0] || {}).v || '') && sigTokens(input).find(t => t.d === 0 && /^(INSERT|UPDATE|DELETE|MERGE)$/.test(t.u)); if (later) throw new Error(`${later.u} changes a database. SQL Lab is for reading data, so queries here only SELECT.`);
     if (verb) throw new Error(`${verb} changes a database. SQL Lab is for reading data, so queries here start with SELECT.`);
     let stop = plain(input, meta, '', true); if (stop) throw new Error(plain(input, meta, 'syntax error', false) || stop);
     let sql, notes, res;
-    try { ({ sql, notes } = translate(input, Object.assign({ db }, opts))); res = db.exec(sql); }
+    try { ({ sql, notes } = translate(input, Object.assign({ db }, opts))); db.exec('PRAGMA query_only = ON'); res = db.exec(sql); }
     catch (e) {
+      if (/readonly|read-only/i.test(e.message)) throw new Error('This changes a database. SQL Lab is for reading data, so queries here only SELECT.');
       const said = plain(input, meta, e.message, false); if (!said || /^[A-Z].*\. /.test(e.message) && !/^(Between column names|This query has no FROM|The table name needs FROM|Inside CASE|GROUP BY needs|BY needs|AS needs|AS goes|[=<>]+ needs)/.test(said)) throw e;
       const err = new Error(said); err.raw = e.message; throw err;
-    }
+    } finally { db.exec('PRAGMA query_only = OFF'); }   // our own test copies are still allowed to change
     const last = res.length ? res[res.length - 1] : { columns: [], values: [] };
     let columns = last.columns;
     // sql.js hands back nothing at all for a SELECT with no rows; ask for its headings so they can still be shown.
@@ -1726,7 +1745,7 @@
   }
   function errorTip(msg, sql, data, where) {
     const m = String(msg), tables = Object.keys(data || {}), T = sigTokens(sql || '');
-    if (/^[A-Z=<>.]/.test(m) && !/^(Invalid|There is no|Column )/.test(m)) return '';   // already in plain words
+    if (/^[A-Z=<>.]/.test(m) && !/^(Invalid|There is no|Column |The query makes sense)/.test(m)) return '';   // already in plain words
     for (const t of tables.filter(t => t.includes(' '))) if (has(T, t.toUpperCase().split(' '))) return `${t} has a space in its name, so it needs square brackets: [${t}].`;
     let x = /no such table: ([^\n]+)/i.exec(m) || /There is no table called ([^\n]+)\.$/.exec(m) || /Invalid object name '([^']+)'/i.exec(m);
     if (x) {

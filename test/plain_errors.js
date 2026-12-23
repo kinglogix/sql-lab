@@ -185,10 +185,18 @@ const SAYS = [
   // nothing a learner runs may change the shared practice tables
   const count = () => E.run(db.n, 'SELECT COUNT(*) FROM Suppliers').rows[0][0], before = count();
   for (const q of ["DELETE FROM dbo.Suppliers WHERE Country = 'UK'", "UPDATE Suppliers SET City = 'x'", 'DROP TABLE Suppliers', '-- tidy\nDELETE FROM Suppliers', 'SELECT 1; DELETE FROM Suppliers', 'CREATE TABLE x (a int)', "INSERT INTO Suppliers VALUES (1)"]) ok(/for reading data/.test(say(q)), q + ' => ' + say(q));
+  for (const q of ['WITH x AS (SELECT 1 AS a) DELETE FROM Suppliers WHERE SupplierID = 3', "WITH x AS (SELECT 1 AS a) UPDATE Suppliers SET City = 'x'", 'WITH x AS (SELECT 1 AS a) INSERT INTO Suppliers SELECT * FROM Suppliers']) ok(/reading data/.test(say(q)), q + ' => ' + say(q));
   ok(count() === before, 'practice tables unchanged');
   // phone keyboards
   for (const q of ['SELECT * FROM Suppliers WHERE Country = \u2018UK\u2019', 'SELECT * FROM Suppliers WHERE Country = \u2019UK\u2019 \u2014 only the UK']) ok(say(q) === '' && E.run(db.n, q).rows.length === 2, 'curly quotes and long dashes work: ' + say(q));
   ok(E.run(db.n, 'SELECT * FROM Products WHERE UnitPrice > $10').rows.length === E.run(db.n, 'SELECT * FROM Products WHERE UnitPrice > 10').rows.length, '$10 means 10');
+  ok(E.run(db.n, "SELECT 'O\u2019Brien' AS a, '5\u201310' AS b, '\u2014' AS c").rows[0].join('|') === 'O\u2019Brien|5\u201310|\u2014', 'marks inside text are left alone');
+  // valid SQL Server that must never be refused
+  for (const q of ["SELECT OrderID FROM Orders WHERE ShipRegion IS DISTINCT FROM 'RJ'", 'SELECT o.OrderID FROM Orders o JOIN Customers c ON o.CustomerID IS NOT DISTINCT FROM c.CustomerID',
+    'SELECT ProductID FROM Products WHERE UnitPrice BETWEEN CASE WHEN CategoryID = 1 AND SupplierID = 1 THEN 5 ELSE 10 END AND 20', "SELECT 'DELETE FROM x' AS a", '-- UPDATE this later\nSELECT 1 AS a',
+    'SELECT o.OrderID FROM Orders o, Customers c WHERE o.CustomerID = c.CustomerID', 'SELECT OrderID FROM Orders ORDER BY OrderID OFFSET 5 ROWS FETCH NEXT 5 ROWS ONLY', 'SELECT COUNT(*) AS Count FROM Orders']) ok(!say(q), 'valid but refused: ' + q + ' => ' + say(q));
+  for (const [q, re] of [['SELECT ShipVia, COUNT(*) AS Count, Freigt FROM Orders GROUP BY ShipVia ORDER BY Count DESC', /Freigt/], ['SELECT DATEDIFF(OrderDate, ShippedDate, month) FROM Orders', /unit, the start, then the end/],
+    ['SELECT * FROM Orders WHERE EXISTS SELECT 1 FROM Customers', /needs brackets around it/], ['SELECT OrderID Freight ShipVia FROM Orders', /comma may be missing/], ['SELECT * FROM Orders WHERE ShipVia = (1,2)', /needs IN/]]) ok(re.test(say(q)), q + ' => ' + say(q));
   // every reference in both worlds still runs
   for (const [d, f] of [['n', 'site/questions.json'], ['g', 'site/datasets/games/questions.json']]) for (const x of L(f).exercises) for (const q of x.queries) ok(!say(q.tsql, d), x.id + ' reference refused: ' + say(q.tsql, d));
   console.log(n + ' checks, ' + bad + ' failure(s)'); process.exit(bad ? 1 : 0);
