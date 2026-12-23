@@ -1,6 +1,7 @@
 # The standalone app (dist/app): no internet needed, works offline after the first open, installable, keyboard snap.
 import asyncio, json, pathlib, subprocess, sys, time
 from playwright.async_api import async_playwright
+from first_run import past_first_query
 fails=0
 def check(c,m):
     global fails; print(('ok   ' if c else 'FAIL ')+m); fails += (not c)
@@ -18,6 +19,7 @@ async def main():
             await ctx.route('**/*', guard)
             await pg.goto('http://localhost:8650/#practice'); await pg.wait_for_selector('.CodeMirror', timeout=15000); await pg.wait_for_timeout(1500)
             await pg.goto('http://localhost:8650/#home'); await pg.wait_for_timeout(800)
+            await past_first_query(pg)
             h1 = await pg.locator('h1').first.inner_text(); check('Kennis' not in h1 and await pg.locator('.hname').count() == 1, f'shareable: no owner name, asks for one ({h1})')
             await pg.fill('#nameAsk input', 'Sam')
             await pg.get_by_role('button', name='Continue', exact=True).click()

@@ -1,6 +1,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M3.6%202%20H1.4%20V14%20H3.6%22%20fill%3D%22none%22%20stroke%3D%22%23ad4f37%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M12.4%202%20H14.6%20V14%20H12.4%22%20fill%3D%22none%22%20stroke%3D%22%23ad4f37%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M4.2%2012.4%20C4.2%2010.8%204.6%209.4%205.4%208.4%20L5%205.2%20L7%206.8%20C7.6%206.6%208.4%206.6%209%206.8%20L11%205.2%20L10.6%208.4%20C11.4%209.4%2011.8%2010.8%2011.8%2012.4%20Z%22%20fill%3D%22%23dc8250%22%20stroke%3D%22%234a2f2a%22%20stroke-width%3D%220.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M7.1%209.6%20L8.9%209.6%20L8%2012.4%20Z%22%20fill%3D%22%23fcf1df%22/%3E%3C/svg%3E">
 <title>SQL Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<!--FIRSTPAINT-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <script>
@@ -1257,7 +1258,7 @@ header>.btn,header>.hicon{flex:none}
 </section>
 <div class="modal" id="modal" hidden></div>
 
-<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js"></script>
+<script type="text/plain" id="sqljs" data-src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js"></script><!-- the engine: boot() loads it, so the first screen need not wait -->
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/sql/sql.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/hint/show-hint.js"></script>
@@ -2137,7 +2138,7 @@ function previewStartup(){
 // Use an allowlist so preferences, archived worlds and unrelated site data survive.
 function restartLearning(){
   const keys = ['userName','askedName','tools','level','homeStarted','world','worldAsked','dataset',
-    'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter'];
+    'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','firstQuery','firstQueryDraft'];
   for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
     for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])
       keys.push(dsKey(key,id));
@@ -2653,7 +2654,7 @@ function typingBar(wrap, o){
   wrap.prepend(bar);
   return (name, text) => { label.textContent = name; const plain = text.replace(/[*`]/g, ''); line.textContent = plain; full.textContent = plain; full.hidden = true; more.setAttribute('aria-expanded', 'false'); };
 }
-function mountSqlEditor(host, o){
+function mountSqlEditor(host, o){ // o.keys: 'on' shows the key bar whatever the device
   o = o || {}; let kit = null;
   const run = () => o.onRun && o.onRun();
   const hint = ed => withSchema(o.schema, () => sqlHint(ed));
@@ -2669,7 +2670,7 @@ function mountSqlEditor(host, o){
   c.getInputField().setAttribute('aria-label', o.label || (o.readOnly ? 'SQL example, read only' : 'SQL editor')); { const sc = c.getScrollerElement(), sync = () => { const need = sc.scrollWidth > sc.clientWidth + 1 || sc.scrollHeight > sc.clientHeight + 1; if (sc.tabIndex !== (need ? 0 : -1)) sc.tabIndex = need ? 0 : -1; }; sc.tabIndex = -1; c.on('update', sync); }   // CodeMirror's hidden field needs a name; the scrolling pane is a Tab stop only while it actually scrolls (keyboard users can then scroll it)
   const dispose = () => { if (kit) kit.dispose(); };   // teardown when the editor leaves the page (lessons)
   if (o.readOnly) { c.setOption('readOnly', true); return {cm:c, kit:null, dispose}; }
-  if (window.EditorKit) kit = EditorKit.attach(c, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => store.get('keyBar', 'auto'), keyBar2: () => store.get('kb2', false) === true, kb2Hand: () => store.get('kb2hand', 'R'),
+  if (window.EditorKit) kit = EditorKit.attach(c, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => o.keys || store.get('keyBar', 'auto'), keyBar2: () => store.get('kb2', false) === true, kb2Hand: () => store.get('kb2hand', 'R'),
     onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), suggest: ed => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed)), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onLayout: o.onLayout, onRunPart: o.onRunPart });
   if (kit) { c.getWrapperElement().after(kit.bar); kit.bar.after(kit.bar2); kit.refresh(); } // docked under the code (flick up into it)
   c.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (kit && kit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
@@ -2726,9 +2727,10 @@ async function fetchJSON(url){ const r = await fetch(url, {cache:'no-cache'}); i
 async function fetchDataset(id, withData){
   const m = dsMeta(id); const info = dsInfo[id] || (dsInfo[id] = {});
   try {
-    if (!info.q) info.q = await fetchJSON(m.questions);
+    const [q, data] = await Promise.all([info.q || fetchJSON(m.questions), withData && !info.data ? fetchJSON(m.data) : info.data]);   // side by side: one wait, not two
+    info.q = q;
     if (!info.q || !Array.isArray(info.q.exercises) || !info.q.exercises.length) throw new Error('no questions');
-    if (withData && !info.data) { info.data = await fetchJSON(m.data); if (!info.data || !Object.keys(info.data).length) { info.data = null; throw new Error('no data'); } }
+    if (withData) { info.data = data; if (!info.data || !Object.keys(info.data).length) { info.data = null; throw new Error('no data'); } }
     info.status = 'ok'; return info;
   } catch (err) { info.status = 'fail'; info.q = null; info.data = null; throw err; }
 }
@@ -2961,7 +2963,7 @@ function showView(v){
     if (prev === 'practice') cancelAnimationFrame(practiceFrame);
   }
   view = ['practice','path','learn','cards'].includes(v) ? v : 'home'; roamAbort(true);
-  if (view !== 'home') $('#app').classList.remove('firstrun');
+  if (view !== 'home') { $('#app').classList.remove('firstrun'); fqDispose(); }
   { const nv = view, deep = x => x === 'learn' || x === 'cards'; if (prev !== nv) { if (deep(nv) && !deep(prev)) snd('transition_up'); else if (deep(prev) && !deep(nv)) snd('transition_down'); } }
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice'); app.classList.toggle('v-path', view==='path'); app.classList.toggle('v-learn', view==='learn'); app.classList.toggle('v-cards', view==='cards');
   $('#home').hidden = view !== 'home'; $('#pathv').hidden = view !== 'path'; $('#learnv').hidden = $('#lrail').hidden = view !== 'learn'; $('#cardsv').hidden = view !== 'cards';
@@ -3055,6 +3057,130 @@ function homeNameAsk(onSkip){
 /* The very first run (not the owner's profile): Sky asks the name, then "Where are you starting?" (nwlab.level: new | some | regular | skip).
    New and Skip go on to the first-open screen below; the other two run the placement check (src/cards.js, #cards-placement). */
 const homeLevelDue = () => dsId === LDS && homeIsFirst() && !store.get('level', null);
+/* The first thing a new learner sees (before the name and level questions): one real query on the real editor, copied with the keys
+   (nwlab.firstQuery: done | skipped). Its own throwaway database, so nothing here counts as progress. It is on screen before the SQL engine
+   has loaded (boot), so only Run ever waits. The half-typed query survives a reload (nwlab.firstQueryDraft). The glowing "next key" lives
+   here and nowhere else: this is a copy-along demo, never a graded task. */
+const firstQueryDue = () => homeLevelDue() && !store.get('firstQuery', null);
+const FQ_STEPS = ['SELECT', '*', 'FROM', 'dbo.', 'Products'];
+const FQ_ROOMY = '(min-width:761px) and (min-height:800px)';   // unfolded and desktop: a bigger card (learn.css) and more rows
+/* the next key for what is in the editor; 'run' when the query is all there; null once they go their own way */
+function fqNext(value){
+  let rest = value.trim().toUpperCase();
+  for (const step of FQ_STEPS) {
+    const S = step.toUpperCase();
+    if (!rest) return step;
+    if (rest.startsWith(S)) rest = rest.slice(S.length).trimStart();
+    else if (S.startsWith(rest)) return step;
+    else if (step !== 'dbo.') return null;   // dbo. is optional
+  }
+  return rest === '' || rest === ';' ? 'run' : null;
+}
+let fq = null, engineUp, bootUp;
+const engineReady = new Promise(r => { engineUp = r; }), booted = new Promise(r => { bootUp = r; });
+function fqDispose(){
+  if (!fq) return;
+  const f = fq; fq = null;
+  clearTimeout(f.skyT); if (f.watch) f.watch.disconnect(); if (f.ed) f.ed.dispose(); try { if (f.db) f.db.close(); } catch (e) {}
+  if (f.sky) { try { f.sky.destroy(); } catch (e) {} if (skyS.first === f.sky) skyS.first = null; }
+  f.box.remove();
+}
+function fqLeave(how){
+  store.set('firstQuery', how);
+  try { localStorage.removeItem('nwlab.firstQueryDraft'); } catch (e) {}
+  // tapped through before the rest of the app has loaded: boot draws the next screen when it is ready
+  if (fq) for (const b of fq.box.querySelectorAll('.fqact button')) { b.disabled = true; b.textContent = 'One moment…'; }
+  booted.then(() => { fqDispose(); renderHome(); });
+}
+/* her corner of the Practice room: lights, the season's decorations, bed and bowl */
+function fqRoom(mine){
+  const room = mine.box.querySelector('.fqroom'), ground = room.querySelector('.ground');
+  if (!window.createSky || !skyShow()) return;
+  const size = matchMedia(FQ_ROOMY).matches ? 84 : 54, k = size / 100, w = ground.clientWidth;
+  const place = (name, x, z) => { const d = el('div',{class:'prop'}); d.innerHTML = Sky.prop(name, k); d.style.left = x + 'px'; d.style.zIndex = z || 0; ground.append(d); };
+  const bedX = 10 + 75 * k;
+  place('bed', bedX - 75 * k, 0); place('food', w - 32 * k - 14, 2); place('plant', w - 100 * k - 20, 0);
+  try {
+    const sky = mine.sky = skyS.first = seasonsDress(createSky(ground, {coat:'red', size, style:'cel', bowls:false, x: bedX, clickToJump:true}));
+    sky.setLift(9 * k); sky.setState('idle');   // awake even at night: she is watching them try
+  } catch (e) {}
+  seasonsSync();
+}
+function renderFirstQuery(wrap){
+  wrap.classList.add('hfirstw', 'fqwrap');
+  const box = el('div',{class:'hfirst fqbox',id:'firstQuery'});
+  const kw = t => el('b',{text:t});
+  const room = el('div',{class:'skynook fqroom','aria-hidden':'true'},
+    el('div',{class:'roomdeco'}, ...['wall-left','window','wall-right'].map(n => el('div',{'data-slot':n}))), el('div',{class:'ground'}));
+  const sample = el('div',{class:'fqsample','data-kbkeep':''}, el('small',{text:'Tap the glowing keys to ask.'}),
+    el('pre',{id:'fqQuery'}, el('code',{}, kw('SELECT'), ' *\n', kw('FROM'), ' dbo.Products')));
+  const host = el('div',{class:'fqhost'});
+  const card = el('div',{class:'editor-wrap'}, room, sample, host);
+  const out = el('div',{class:'fqout',id:'fqOut',role:'status'});
+  const main = el('button',{class:'btn primary',id:'fqRun',type:'button',text:'Run'});
+  const skip = el('button',{class:'hpick',id:'fqSkip',type:'button',text:'Skip',onclick:() => fqLeave('skipped')});
+  box.append(el('h1',{id:'fqTitle',text:"Hi, I'm Sky. What's in the shop?"}), card, out, el('div',{class:'fqact'}, main, skip));
+  wrap.append(box);
+  const mine = fq = {box, db: null, done: false, waiting: false, skyT: 0, sky: null, watch: null};
+  const react = kind => {
+    const s = mine.sky; if (!s) { if (kind === 'pass') snd('celebration'); return; }
+    clearTimeout(mine.skyT); s.clearMood();
+    if (kind === 'err') { s.pout(); mine.skyT = setTimeout(() => s.perk(), 2000); return; }
+    if (skyRM()) { snd('celebration'); s.munch(3); return; }
+    requestAnimationFrame(() => { if (fq !== mine) return; const flight = 700; s.catchTreat(flight); skyToss(main.getBoundingClientRect(), 0, flight, s); });
+    mine.skyT = setTimeout(() => snd('celebration'), 700);
+  };
+  const say = (cls, text) => el('p',{class:cls,text});
+  const run = async () => {
+    if (mine.done || mine.waiting) return;
+    snd('button');
+    if (!SQL) { mine.waiting = true; main.textContent = 'One moment…'; await engineReady; if (fq !== mine) return; mine.waiting = false; main.textContent = 'Run'; }
+    const c = mine.ed.cm, text = c.somethingSelected() ? c.getSelection() : c.getValue();
+    out.textContent = '';
+    if (!text.replace(/--.*$/gm,'').trim()) { out.append(say('status show info', 'Write a query first.')); return; }
+    let r;
+    try { mine.db = mine.db || NWEngine.load(SQL, DATA); r = NWEngine.run(mine.db, text); }
+    catch (err) {
+      out.append(say('status show err', 'Error: ' + err.message + (tip => tip ? '\n' + tip : '')(errorTip(err.message, text))));
+      snd('disabled'); react('err'); out.scrollIntoView({block:'nearest'}); return;
+    }
+    const n = r.rows.length;
+    if (!n) { out.append(gridEl(r, 4, {plain: true})); return; }
+    out.append(gridEl(r, matchMedia(FQ_ROOMY).matches ? 8 : 4));
+    const shop = /\bProducts\b/i.test(text) && n === DATA.Products.rows.length;
+    out.append(say('fqwin', `Your first real query. ${shop ? `${n} products answered.` : `${plural(n,'row')} came back.`}`));
+    mine.done = true; main.textContent = 'Continue'; skip.hidden = sample.hidden = true; box.classList.add('won'); glow();
+    $('#home').scrollTop = 0; react('pass');
+  };
+  main.addEventListener('click', () => mine.done ? fqLeave('done') : run());
+  mine.ed = mountSqlEditor(host, {value: String(store.get('firstQueryDraft', '')), schema: LDS, keys: 'on', cm: {lineWrapping: true, inputStyle: 'textarea'},
+    onRun: run, onRunPart: run, inline: () => true, card: () => card, onLayout: () => mine.ed && mine.ed.cm.setSize(null, '')});
+  const c = mine.ed.cm, field = c.getInputField();
+  function glow(){
+    const next = mine.done ? null : fqNext(c.getValue());
+    box.querySelectorAll('.fqnext').forEach(x => x.classList.remove('fqnext'));
+    if (next === 'run') { main.classList.add('fqnext'); return; }
+    if (!next || !mine.ed.kit) return;
+    const keys = [...box.querySelectorAll('.keybar:not([hidden]) .kk')];
+    const key = keys.find(x => (x.dataset.text || '').trim() === next) || keys.find(x => !x.classList.contains('chip') && x.textContent === next);
+    if (!key) return;
+    key.classList.add('fqnext');
+    const row = key.parentElement, r = row.getBoundingClientRect(), k = key.getBoundingClientRect();   // bring it into its row; never scroll the page
+    if (k.left < r.left + 8 || k.right > r.right - 16) row.scrollLeft += k.left - r.left - (r.width - k.width) / 2;
+  }
+  // Key taps focus the editor; keep the phone keyboard down for them until the learner touches the code itself.
+  field.setAttribute('inputmode', 'none');
+  c.getWrapperElement().addEventListener('pointerdown', () => field.removeAttribute('inputmode'), true);
+  c.on('changes', () => { store.set('firstQueryDraft', c.getValue());
+    if (mine.done) { mine.done = false; main.textContent = 'Run'; skip.hidden = false; box.classList.remove('won'); }
+    glow(); });
+  if (mine.ed.kit) { mine.watch = new MutationObserver(glow); mine.watch.observe(mine.ed.kit.bar, {childList: true, subtree: true}); }   // the rows redraw (and rewind) after each insert
+  c.setCursor(c.lineCount(), 0);
+  $('#app').classList.add('firstrun');
+  fqRoom(mine);
+  requestAnimationFrame(() => { if (fq === mine) { c.refresh(); if (mine.ed.kit) mine.ed.kit.refresh(); glow(); } });
+  const title = box.querySelector('h1'); title.tabIndex = -1; title.focus({preventScroll:true}); $('#home').scrollTop = 0;
+}
 function renderHomeLevel(wrap){
   wrap.classList.add('hfirstw');
   const box = el('div',{class:'hfirst hlevelbox',id:'homeLevel'}), spot = el('div',{class:'spot'});
@@ -3068,7 +3194,7 @@ function renderHomeLevel(wrap){
       renderHome();
     }},el('label',{for:'welcomeName',text:'What should I call you?'}),
       name,el('button',{class:'btn primary',type:'submit',text:'Continue'}));
-    box.append(el('h1',{id:'levelHi',text:"Hi, I'm Sky."}),
+    box.append(el('h1',{id:'levelHi',text:'Nice to meet you.'}),
       el('p',{class:'hflead',text:'We’ll start with a real question and learn how to find the answer in data.'}),
       form,el('small',{text:'You can leave your name blank.'}));
   } else {
@@ -3126,10 +3252,12 @@ function finishFirstStep(box, spot){
 }
 function renderHome(){
   const h = $('#home'); if (!h || !Q || view !== 'home') return;
+  if (fq && fq.box.isConnected && firstQueryDue()) return;   // a late re-render must not rebuild the editor under the learner's thumbs
+  fqDispose();
   h.textContent = '';
   $('#app').classList.remove('firstrun');   // the name and level questions put it back: no navigation until a start is chosen
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
-  if (homeLevelDue()) { renderHomeLevel(wrap); return; }
+  if (homeLevelDue()) { if (firstQueryDue()) renderFirstQuery(wrap); else renderHomeLevel(wrap); return; }
   refreshCards();
   const pending = placementSession();
   if (pending) {
@@ -3385,8 +3513,8 @@ function skyTreatGo(n){
   const m = s.mouthPoint(), far = Math.hypot(m.x - (b.left + b.width / 2), m.y - b.top), flight = Math.round(Math.min(1200, 700 + Math.max(0, far - 250) * .9)); s.catchTreat(flight);
   for (let i = 0; i < n; i++) setTimeout(() => skyToss(b, i, flight), i * 380);
 }
-function skyToss(b, i, flight){
-  const s = skyS.inst; if (!s || !skyActive()) return;
+function skyToss(b, i, flight, guest){   // guest: a Sky outside the Practice strip
+  const s = guest || skyS.inst; if (!s || (!guest && !skyActive())) return;
   let L = $('#treatfly'); if (!L) { L = el('div',{id:'treatfly',class:'treatfly','aria-hidden':'true'}); document.body.append(L); }
   const t = el('div',{class:'treat'}); t.innerHTML = Sky.treatSVG; L.append(t);
   const w = phone() ? 22 : 26, m = s.mouthPoint(), sx = b.left + b.width * (.5 + (i ? .12 : -.08)), sy = b.top + 4;
@@ -3396,7 +3524,7 @@ function skyToss(b, i, flight){
     K.push({transform: `translate(${(x - w/2).toFixed(1)}px,${(y - w*.27).toFixed(1)}px) rotate(${(u * spin - 10).toFixed(0)}deg) scale(${(1 - u * .45).toFixed(3)})`, opacity: u > .96 ? 0 : 1}); }
   const a = t.animate(K, {duration: flight, easing: 'linear', fill: 'forwards'}); skyFly.add(a);
   const done = () => { skyFly.delete(a); t.remove(); };
-  a.onfinish = () => { done(); if (i === 0) celebrateNow(); if (skyS.inst === s && skyS.mode === 'react' && !s.el.classList.contains('roam-away')) s.munch(3); };
+  a.onfinish = () => { done(); if (i === 0) celebrateNow(); if (guest ? s.el.isConnected : skyS.inst === s && skyS.mode === 'react' && !s.el.classList.contains('roam-away')) s.munch(3); };
   a.oncancel = done;
 }
 document.addEventListener('visibilitychange', () => skyFly.forEach(a => document.hidden ? a.pause() : a.play()));
@@ -3537,7 +3665,9 @@ function roamCovered(b, target){
 }
 /* the edge she stands on must itself be on screen and not covered */
 function roamEdgeSeen(target, x, y){ const e = document.elementsFromPoint(x, y + 4).find(n => !n.closest('.skyroam')); return !!e && target.contains(e); }
-/* walk a planned route without moving: every sampled box must be clear */
+/* A resting spot must be clear for every pose she takes there, not only the one she arrives in: standing up to walk is wider than lying down. */
+const roamClear = (poses, x, y, s, avoid, head) => poses.every(st => { const b = roamBoxAt(st, x, y, s, null, head); return !b || !roamHits(b, avoid); });
+/* walk a planned route without moving: every sampled box must be clear, the first one included (she changes pose where she stands) */
 function roamPathOK(route, from, avoid){
   let x = from.x, y = from.y, st = 'idle', clip = null; const s = from.s || 1;
   const test = (px, py, pst) => { const b = roamBoxAt(pst, px, py, s, clip); return !b || (!roamHits(b, avoid) && b.r > -200); };
@@ -3545,7 +3675,7 @@ function roamPathOK(route, from, avoid){
     if (g.k === 'clip') clip = g.c; else if (g.k === 'set') { x = g.x; y = g.y; } else if (g.k === 'state') st = g.s;
     else if (g.k === 'walk' || g.k === 'hop' || g.k === 'move') {
       const tx = g.x, ty = g.y == null ? y : g.y, n = Math.max(2, Math.ceil(Math.hypot(tx - x, ty - y) / 8)), c = roamCtrl(x, y, tx, ty);
-      for (let i = 1; i <= n; i++) { const p = i / n, q = g.k === 'hop' ? roamBez(x, y, c, tx, ty, p) : {x: x + (tx - x) * p, y: y + (ty - y) * p};
+      for (let i = 0; i <= n; i++) { const p = i / n, q = g.k === 'hop' ? roamBez(x, y, c, tx, ty, p) : {x: x + (tx - x) * p, y: y + (ty - y) * p};
         if (!test(q.x, q.y, g.k === 'move' ? st : 'walk')) return false; }
       x = tx; y = ty;
     }
@@ -3606,6 +3736,33 @@ function roamValid(P, at){
   return !roamCovered(b, tg) && !roamCrosses(b) && !roamHits(b, roamAvoid(b)) && (!P.edge || roamEdgeSeen(tg, at.x, P.edge()));
 }
 
+/* A walk is checked when it is planned, but the page can change under it (the once-only world invitation, a late status line, a note).
+   So any change outside her own bits re-checks, at once and before the next paint, where she is and the way she still has to go. */
+function roamRecheck(){
+  if (!roam.out) return;
+  const g = roam.seg;
+  if (g && g.k === 'stay') {   // resting: follow her card, then the usual resting-spot rules
+    const at = g.p.at(); if (!at) return roamAbort();
+    roam.clip = g.p.clip ? g.p.clip() : null; roamPlace(at.x, at.y);
+    if (!roamValid(g.p, at)) { const b = roam.car.classList.contains('on') && roamBoxAt(roam.inst.state, at.x, at.y, roam.s, roam.clip); roamAbort(!!b && roamHits(b, roamAvoid(b), 0)); }
+    return;
+  }
+  if (roam.car.classList.contains('on')) { const b = roamBoxAt(roam.inst.state, roam.x, roam.y, roam.s, roam.clip); if (b && roamHits(b, roamAvoid(b), 0)) return roamAbort(true); }   // on top of it: gone, no fade over it
+  const avoid = roamAvoid(), rest = [];
+  let from = {x: roam.x, y: roam.y, s: roam.s};
+  if (g && (g.k === 'walk' || g.k === 'hop' || g.k === 'move')) {   // the rest of this step, along the curve she is really on
+    const n = 24;
+    for (let i = Math.ceil(n * Math.min(1, g.dur ? g.t / g.dur : 1)); i <= n; i++) {
+      const p = i / n, e = g.k === 'move' ? ease[g.ease || 'io'](p) : p, q = g.k === 'hop' ? roamBez(g.x0, g.y0, g.c, g.x, g.y, p) : {x: g.x0 + (g.x - g.x0) * e, y: g.y0 + (g.y - g.y0) * e};
+      const b = roamBoxAt(g.k === 'move' ? roam.inst.state : 'walk', q.x, q.y, roam.s, roam.clip); if (b && roamHits(b, avoid)) return roamAbort();
+    }
+    from = {x: g.x, y: g.y, s: roam.s};
+  }
+  rest.push(...roam.q);
+  if (!roamPathOK(rest, from, avoid)) roamAbort();
+}
+const ROAM_OWN = '.sky, .skyroam, .skybubble, .skynook, .treatfly, .CodeMirror';
+
 /* ---- leaving and coming home ---- */
 function nookFeet(){ const r = skyS.inst.el.getBoundingClientRect(); return {x:r.left, y:r.top}; }
 function roamDepart(route, where){
@@ -3655,7 +3812,7 @@ function planResults(celebrate){
 function planResultsOn(res, celebrate, avoid){
   const R = rectOf(res); if (!R || R.height < 20) return null;
   const f = nookFeet(), dI = roamDim('idle'), head = celebrate ? 30 : 0, sel = res.id === 'status' ? '#status' : '.results';
-  const ok = (x, y) => { const b = roamBoxAt('idle', x, y, 1, null, head), body = roamBoxAt('idle', x, y, 1); return !roamHits(b, avoid) && !roamCrosses(body) && !roamCovered(body, res) && roamEdgeSeen(res, x, y < R.top ? R.top : y - 6); };
+  const ok = (x, y) => { const b = roamBoxAt('idle', x, y, 1, null, head), body = roamBoxAt('idle', x, y, 1); return !roamHits(b, avoid) && roamClear(['idle', 'walk'], x, y, 1, avoid) && !roamCrosses(body) && !roamCovered(body, res) && roamEdgeSeen(res, x, y < R.top ? R.top : y - 6); };
   for (const ty of [-3, R.height - 6]) for (const x of roamCands(R.left + 40, R.right - dI.w / 2 - 8, f.x - 24, 12)) {
     const y = R.top + ty; if (!ok(x, y)) continue;
     const out = [{k:'hop', x, y}];
@@ -3676,7 +3833,7 @@ function planRail(){
   const floor = R.top - rl.scrollTop + rl.scrollHeight - 12;
   if (floor > R.bottom - 2 || floor < R.top + 80) return roam.skip = 'end of the lesson rail not on screen', null;
   const avoid = roamAvoid(), xp = R.left + R.width * .4;
-  const bc = roamBoxAt('sleep', xp, floor, 1); if (roamHits(bc, avoid) || roamCovered(bc, rl)) return roam.skip = 'no room at the end of the rail', null;
+  const bc = roamBoxAt('sleep', xp, floor, 1); if (!roamClear(['sleep', 'idle'], xp, floor, 1, avoid) || roamCovered(bc, rl)) return roam.skip = 'no room at the end of the rail', null;
   // she fades out of the nook and in at the end of the rail: no card edge ever cuts across her
   const fade = on => ({k:'do', f: () => roam.car.classList.toggle('on', on)});
   const P = {name:'rail', target: () => $('#rail'), x: xp - R.left,
@@ -3686,14 +3843,14 @@ function planRail(){
   return [fade(false), {k:'wait', dur: .5}, {k:'set', x: xp, y: floor}, fade(true), {k:'stay', p:P, dur: roamStay(30, 60)}];
 }
 // 4. Home: napping on the Today card's top edge (asleep at night, sitting by day and dozing off when you're idle), then home to the rug
-function planToday(){
+function planToday(only){   // only: a test tries one x
   const td = $('#home .hcard.today'), T = rectOf(td), h = skyS.home; if (!T || !h) return roam.skip = 'no Today card', null;
   const night = SQLTheme.isNight(), pose = night ? 'sleep' : 'idle', hc = h.el.querySelector('.sky-c').getBoundingClientRect();
   const s = hc.height / roamDim(h.state === 'sleep' ? 'sleep' : 'idle').h || 1, d = roamDim(pose), avoid = roamAvoid(), room = rectOf($('.hroom'));
-  const ok = (x, y) => { const b = roamBoxAt(pose, x, y, s); return !roamHits(b, avoid) && !roamCrosses(b) && !roamCovered(b, td) && roamEdgeSeen(td, x, y < T.top ? T.top : y - 6); };
+  const ok = (x, y) => { const b = roamBoxAt(pose, x, y, s); return roamClear(['sleep', 'idle', 'walk'], x, y, s, avoid) && !roamCrosses(b) && !roamCovered(b, td) && roamEdgeSeen(td, x, y < T.top ? T.top : y - 6); };
   const lo = T.left + 30 + d.w * s / 2, hi = T.right - 30 - d.w * s / 2, pref = room ? room.left - d.w * s / 2 - 12 : (lo + hi) / 2;
   let xp = null, ty = 0;
-  for (const t of [-3, T.height - 6]) { const x = roamCands(lo, hi, t < 0 ? pref : hi, 12).find(x => ok(x, T.top + t)); if (x != null) { xp = x; ty = t; break; } }
+  for (const t of [-3, T.height - 6]) { const x = (only != null ? [only] : roamCands(lo, hi, t < 0 ? pref : hi, 12)).find(x => ok(x, T.top + t)); if (x != null) { xp = x; ty = t; break; } }
   const y = T.top + ty;
   if (xp == null) return roam.skip = 'no clear spot on the Today card', null;
   const P = {name:'today', target: () => $('#home .hcard.today'), x: xp - T.left,
@@ -3736,9 +3893,9 @@ function roamGo(name){
   const route = name === 'results' ? planResults(true) : name === 'watch' ? planResults(false) : name === 'rail' ? planRail() : null;
   return route ? roamDepart(route, 'practice') : false;
 }
-function roamToday(){
+function roamToday(only){
   if (!roamOK() || view !== 'home' || roam.out || document.hidden || !skyS.home) { roam.skip = 'not now'; return false; }
-  roamBuild(); const p = planToday(); if (!p) return false;
+  roamBuild(); const p = planToday(only); if (!p) return false;
   roam.s = p.s; roamDepart(p.route, 'home'); roam.s = p.s; roam.clip = null; roamPlace(p.x, p.y);
   roam.inst.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); roamFace(-1); roam.car.classList.add('on'); roam.homeAt = Date.now(); return true;
 }
@@ -3766,13 +3923,18 @@ function roamWire(){
   addEventListener('resize', () => roamAbort());
   document.addEventListener('visibilitychange', () => { roam.last = 0; });
   setInterval(roamTick, 4000);
+  new MutationObserver(list => {
+    if (roam.out && list.some(m => !(m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest(ROAM_OWN))) roamRecheck();
+  }).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']});
   roamSync();
 }
 window.__sqlLabSky = { say: t => skyBubble(t), get zone(){ return skyS.zone; }, get attendX(){ return skyS.attendX; }, get spots(){ return skyS.spots; }, get practice(){ return skyS.inst; }, get home(){ return skyS.home; }, get mode(){ return skyS.mode; },
   setIdleMs(ms){ skyS.idleMs = ms; skyIdleArm(); }, sync: () => skySync(),
   // test-only hooks for roaming: start a trip to a named perch now, speed everything up, inspect where she is
   roamNow: name => roamGo(name),
-  roam: { now: name => roamGo(name), speed(m){ roam.mult = m || 1; }, setGap(ms){ roam.gap = ms; }, tick: () => roamTick(), recall: () => roamRecall(),
+  roam: { now: (name, x) => x == null ? roamGo(name) : roamToday(x),
+    todayAt(x){ roamBuild(); const p = planToday(x); return p && {x: p.x, y: p.y, s: p.s}; }, boxAt: (st, x, y, s) => roamBoxAt(st, x, y, s),
+    speed(m){ roam.mult = m || 1; }, setGap(ms){ roam.gap = ms; }, tick: () => roamTick(), recall: () => roamRecall(),
     idle(ms){ roam.lastInput = Date.now() - ms; },
     get out(){ return roam.out; }, get where(){ return roam.where; }, get perch(){ return roam.perch && roam.perch.name; }, get seg(){ return roam.seg && roam.seg.k; },
     get skip(){ return roam.skip; }, get trips(){ return roam.trips; }, get inst(){ return roam.inst; }, get state(){ return roam.inst && roam.inst.state; },
@@ -3865,10 +4027,41 @@ function wire(){
 /*LEARNJS*/
 /*CARDSJS*/
 
+/* The first-paint poster (src/poster.py) stands in front until the live screen is drawn under it. Keys tapped on it are replayed into
+   the live ones, one a frame (the bar redraws after each insert), and only then does it go. */
+const posterDrop = () => { const p = window.fqPoster; if (p && !p.handing) p.drop(); };
+async function posterHandoff(){
+  const p = window.fqPoster; if (!p) return;
+  p.handing = true;
+  const frame = () => new Promise(r => requestAnimationFrame(r));
+  await frame(); await frame();   // the live screen has sized itself and lit its key
+  for (let i = 0; i < p.keys.length && fq; i++) {   // the length is read each time round: taps made meanwhile join the queue
+    const label = p.keys[i];
+    if (label === 'Run' || label === 'Skip') { fq.box.querySelector('#fq' + label).click(); continue; }
+    const keys = [...fq.box.querySelectorAll('.keybar:not([hidden]) .kk')];
+    const key = keys.find(x => (x.dataset.text || '').trim() === label) || keys.find(x => !x.classList.contains('chip') && x.textContent === label);
+    if (key) key.click();
+    await frame();
+  }
+  p.drop();
+}
+/* a brand-new learner gets the first-query screen as soon as the tables are here, while the engine is still on its way */
+function firstQueryEarly(info){
+  if (dsId !== LDS || (location.hash && location.hash !== '#home')) return posterDrop();
+  DATA = info.data; Q = info.q; loadState();
+  if (!firstQueryDue()) return posterDrop();
+  $('#boot').remove(); view = 'home'; $('#app').classList.add('v-home'); const h = $('#home'); h.hidden = false;
+  const wrap = el('div',{class:'hwrap'}); h.append(wrap); renderFirstQuery(wrap);
+  posterHandoff();
+}
 async function boot(){
   connectAI();
   try {
-    const sqlP = initSqlJs();
+    // A brand-new learner's tables come first (they make the first screen); everyone else fetches the engine alongside.
+    let sqlP = null;
+    const loadEngine = () => { sqlP = sqlP || new Promise((ok, no) => { const tag = el('script',{src: $('#sqljs').dataset.src}); tag.onload = () => ok(initSqlJs()); tag.onerror = no; document.head.append(tag); });
+      sqlP.catch(() => {}); };   // a failure is reported where it is awaited
+    if (store.get('level', null) || store.get('firstQuery', null)) loadEngine();
     try { const list = await fetchJSON('datasets.json'); if (Array.isArray(list) && list.length) DS = list.filter(d => d && d.id && d.data && d.questions); } catch (e) {}
     if (!DS.some(d => d.id === 'northwind')) DS.unshift({id:'northwind', title:'Northwind Traders', tagline:'', data:'nw.json', questions:'questions.json'});
     worldId = store.get('world', null) || dsId; if (!DS.some(d => d.id === worldId)) worldId = 'northwind'; dsId = worldId; if (store.get('dataset', null) !== dsId && store.get('dataset', null) !== null) store.set('dataset', dsId);   // the world is what Practice follows; lessons switch the loaded data to Northwind on their own
@@ -3876,10 +4069,16 @@ async function boot(){
     let info;
     try { info = await fetchDataset(dsId, true); }
     catch (e) { if (dsId === 'northwind') throw e; dsId = worldId = 'northwind'; store.set('dataset', dsId); store.set('world', dsId); info = await fetchDataset(dsId, true); }
+    firstQueryEarly(info);
+    loadEngine();
     SQL = await sqlP;
+    engineUp();
     applyDataset(info);
-  } catch (err) { $('#boot').textContent = 'Couldn\'t load the practice database. Reload the page to try again.'; return; }
-  $('#boot').remove(); $('#rail').hidden = false; $('#main').hidden = false; $('#drawer').hidden = false;
+  } catch (err) { if (window.fqPoster) window.fqPoster.drop();   // the failure message must be seen
+    if (!$('#boot')) { fqDispose(); $('#home').hidden = true; $('#home').before(el('div',{class:'boot',id:'boot'})); }   // the first-query screen was already up
+    $('#boot').textContent = 'Couldn\'t load the practice database. Reload the page to try again.'; return; }
+  posterDrop();
+  if ($('#boot')) $('#boot').remove(); $('#rail').hidden = false; $('#main').hidden = false; $('#drawer').hidden = false;
   await learnInit();
   const lastPlace = store.get('place', null);
   migratePlacement();
@@ -3890,6 +4089,7 @@ async function boot(){
   if (!resumed && !location.hash) { try { history.replaceState(null, '', '#home'); } catch (e) { location.hash = 'home'; } }
   if (!resumed) routeFromHash(); placeOn = true; if (resumed) placeSave(true); probeDatasets();
   seasonsSync(); seasonsGreet();
+  bootUp();
 }
 window.__sqlLabSaveDraft = saveDraft;
 window.__sqlLabQuick = () => startQuick();   // test hook: Home offers the warm-up instead while one is due

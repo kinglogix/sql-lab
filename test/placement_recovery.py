@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 from playwright.async_api import async_playwright, expect
+from first_run import past_first_query
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = os.environ.get('SQL_LAB_SITE_URL', 'http://localhost:8765/index.html')
@@ -87,6 +88,7 @@ async def main():
             };
         })()""")
         await page.goto(f'{APP}#home')
+        await past_first_query(page)
         await page.locator('#lv-some').click()
         await expect(page.locator('.ckcard')).to_be_visible()
 

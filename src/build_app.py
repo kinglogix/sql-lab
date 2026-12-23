@@ -49,7 +49,8 @@ for fam, slug, weights in faces:
         css.append(f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url({f}) format('woff2')}}")
 (vend / 'fonts' / 'fonts.css').write_text('\n'.join(css) + '\n')
 html = re.sub(r'<link rel="preconnect" href="https://fonts.googleapis.com">\n?', '', html)
-html = re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com/css2[^"]*">', '<link rel="stylesheet" href="vendor/fonts/fonts.css">', html)
+# inline, not a stylesheet request: a <link> this high in the page would hold back the first paint by a round trip
+html = re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com/css2[^"]*">', lambda m: '<style>' + ''.join(css).replace('url(', 'url(vendor/fonts/') + '</style>', html)
 
 # ---- icons ([Sky] logo on the paper colour; maskable has a safe margin) ----
 logo = (root / 'concepts/logo/brackets.svg').read_text()
@@ -106,6 +107,8 @@ html = re.sub(r'^<meta charset="utf-8">\n<meta name="viewport"[^>]*>\n', '', htm
 # shareable: nobody's name or job baked in; the app asks on first open
 assert "const DEFAULT_NAME = 'Kennis', OWNER_PROFILE = true;" in html
 html = html.replace("const DEFAULT_NAME = 'Kennis', OWNER_PROFILE = true;", "const DEFAULT_NAME = '', OWNER_PROFILE = false;")
+assert html.count('var OWNER = /*POSTEROWNER*/true;') == 1
+html = html.replace('var OWNER = /*POSTEROWNER*/true;', 'var OWNER = false;')   # the first-paint poster is for new visitors of the app
 assert 'const STANDALONE = false;' in html
 html = html.replace('const STANDALONE = false;', 'const STANDALONE = true;')
 html = re.sub(r"'The learner is Kennis, [^']*'", "''", html)

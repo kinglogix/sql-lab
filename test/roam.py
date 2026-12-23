@@ -172,6 +172,59 @@ async def main():
         check(errs == [], f'desktop: no page errors {errs}')
         await pg.context.close()
 
+        # ---------- a control that turns up later (the once-only world invitation): before a trip, on the card, mid-walk ----------
+        # The same line Home builds (worldInvite), put where Home puts it.
+        INVITE = """(() => { document.querySelector('#worldInvite')?.remove(); const d = document.createElement('div'); d.className = 'hinvite'; d.id = 'worldInvite';
+          d.innerHTML = '<span>Topic finished. <button class="lnk" id="worldTry" type="button">Practise it in Starfall</button></span><button class="iconbtn" aria-label="Dismiss">x</button>';
+          const g = document.querySelector('#home .hgrid2'); g.parentNode.insertBefore(d, g); })()"""
+        # put a button somewhere and say, in the same breath (no frame in between), whether she is on it
+        DROP = """async at => { const R = __sqlLabSky.roam, was = R.box(); const x = at === 'ahead' ? (was.l + was.r) / 2 + (__sqlLabSky.home.el.getBoundingClientRect().left > was.l ? 1 : -1) * 90 : (was.l + was.r) / 2;
+          const k = document.createElement('button'); k.id = 'late'; k.textContent = 'Late'; k.style.cssText = 'position:fixed;z-index:1;width:40px;height:30px;left:' + (x - 20) + 'px;top:' + (was.b - 34) + 'px';
+          document.body.append(k); await Promise.resolve(); const b = R.box(), r = k.getBoundingClientRect();
+          return {out: R.out, on: !!b && b.l < r.right && r.left < b.r && b.t < r.bottom && r.top < b.b}; }"""
+        # speed to the walk home, then nearly stop her in it
+        WALK = """() => new Promise(ok => { const R = __sqlLabSky.roam; R.speed(200); const w = () => { if (R.seg === 'walk' || R.seg === 'hop') { R.speed(0.02); ok(true); } else if (!R.out) ok(false); else requestAnimationFrame(w); }; w(); })"""
+        pg, errs = await page(b, 1440, 900)
+        await fresh(pg, '#home'); await pg.evaluate(SAMPLER)
+        # every spot she could nap on, with the invitation there: she may only take one where lying, sitting and standing up to walk all clear it
+        await pg.evaluate("document.querySelector('#worldInvite')?.remove()"); await pg.evaluate(INVITE)
+        SPOTS = """() => { const R = __sqlLabSky.roam, T = document.querySelector('#home .hcard.today').getBoundingClientRect(), good = [], bad = [];
+          for (let x = T.left; x <= T.right; x += 2) { const p = R.todayAt(x); if (!p) continue; good.push(p.x);
+            for (const st of ['sleep', 'idle', 'walk']) { const b = R.boxAt(st, p.x, p.y, p.s); const hit = __avoid().find(a => b.l < a.r.right - 1 && a.r.left + 1 < b.r && b.t < a.r.bottom - 1 && a.r.top + 1 < b.b);
+              if (hit) { bad.push([Math.round(x), st, hit.what]); break; } } }
+          return {good, bad}; }"""
+        spots = await pg.evaluate(SPOTS)
+        check(not spots['bad'], f'every Today spot she would take is clear in all her poses ({len(spots["good"])} spots; bad {spots["bad"][:4]})')
+        # and the whole trip from a spread of them, the ones nearest the invitation included
+        for x in spots['good'][::max(1, len(spots['good']) // 6)] + spots['good'][-1:]:
+            await pg.wait_for_function('!__sqlLabSky.roam.out'); await samp_reset(pg)
+            if not await pg.evaluate("x => __sqlLabSky.roam.now('today', x)", x): continue
+            await pg.wait_for_timeout(200); await pg.evaluate(WALK); await pg.evaluate('__sqlLabSky.roam.speed(8)'); await wait_home(pg); await pg.evaluate('__sqlLabSky.roam.speed(1)')
+            s = await samp(pg); check(not s['bad'], f'trip from x {x:.0f}: never on a control {s["bad"]}')
+        async def nap():
+            await pg.evaluate("document.querySelector('#late')?.remove(); document.querySelector('#worldInvite')?.remove(); __sqlLabSky.roam.speed(1)")
+            if await R(pg, 'out'): await pg.evaluate("dispatchEvent(new Event('resize'))")
+            await pg.wait_for_timeout(500)
+            return await pg.evaluate("__sqlLabSky.roamNow('today')")
+        await pg.evaluate(INVITE); await samp_reset(pg)
+        await pg.evaluate("__sqlLabSky.roamNow('today')"); await pg.wait_for_timeout(300)
+        if await R(pg, 'out'): await pg.evaluate(WALK); await pg.evaluate('__sqlLabSky.roam.speed(30)'); await wait_home(pg)
+        s = await samp(pg); check(not s['bad'], f'invitation already there: trip stays clear of it {s["bad"]}')
+        check(await nap(), f'a fresh nap on the Today card ({await R(pg, "skip")})')
+        await samp_reset(pg); await pg.evaluate(INVITE); await pg.wait_for_timeout(1200)
+        s = await samp(pg); check(not s['bad'], f'invitation arrives while she rests: never on it {s["bad"]}')
+        for where in ('on her', 'ahead'):
+            check(await nap() and await pg.evaluate(WALK), f'walking home ({where})')
+            await pg.wait_for_timeout(100)
+            got = await pg.evaluate(DROP, where)
+            check(not got['on'] and not got['out'], f'a button appears {where} mid-walk: she goes straight home, never over it {got}')
+        check(await nap() and await pg.evaluate(WALK), 'walking home (invitation)')
+        await samp_reset(pg); await pg.evaluate(INVITE); await pg.evaluate('__sqlLabSky.roam.speed(1)'); await pg.wait_for_timeout(2500)
+        s = await samp(pg); check(not s['bad'], f'invitation arrives mid-walk: never on it {s["bad"]}')
+        check(await pg.evaluate("!__sqlLabSky.home.el.classList.contains('roam-away') || __sqlLabSky.roam.out"), 'one Sky at a time afterwards')
+        check(errs == [], f'late controls: no page errors {errs}')
+        await pg.context.close()
+
         # ---------- warm-up: never during, sits beside the score after ----------
         pg, errs = await page(b, 1440, 900)
         await fresh(pg, '#home', NO_COUSINS + "localStorage.setItem('nwlab.review', JSON.stringify({'D1': {solvedAt:'2026-12-01', reviews:0, nextDue:'2026-12-10'}})); localStorage.setItem('nwlab.progress', JSON.stringify({'D1':'done'}));")

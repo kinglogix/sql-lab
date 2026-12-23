@@ -13,6 +13,7 @@ import re
 from threading import Thread
 
 from playwright.async_api import async_playwright, expect
+from first_run import past_first_query
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -181,6 +182,7 @@ async def check_action_gap(scene):
 
 
 async def chapter(page, device, url):
+    await past_first_query(page)
     name = page.locator('#nameAsk input')
     await expect(name).to_be_visible()
     await expect(page.locator('#tryQuery')).to_have_count(0)

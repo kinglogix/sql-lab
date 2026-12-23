@@ -70,3 +70,5 @@ it. Tests: test/start_point.py. Waiting on: Kennis to review screenshots (/tmp/s
 - 2026-12-23: **Solutions match the question** (reported by Kennis, FQ1.1). 27 Northwind solutions no longer sort unless the question asks or TOP needs it. Guard in test/grading_alternatives.js.
 
 - 2026-12-23: **`dbo.` leads the suggestions after FROM / JOIN** (Kennis's idea), then the tables follow; padlock on the Solution tab fits narrow phones. iPhone build passes on CI (simulator). Test: test/dbo_chip.py.
+
+- 2026-12-23: **The editor is the first thing a new visitor sees** (REV-004). First screen: "Hi, I'm Sky. What's in the shop?", five glowing keys, Run, real rows; then name, level. A static poster (src/poster.py) paints with the first bytes and keeps taps. Sky only rests where every pose is clear of controls. Tests: test/first_query.py, test/roam.py.

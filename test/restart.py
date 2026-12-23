@@ -9,6 +9,7 @@ from threading import Thread
 from time import time
 
 from playwright.sync_api import expect, sync_playwright
+from first_run import past_first_query_sync
 
 
 APP_DIR = Path(__file__).resolve().parents[1] / 'dist' / 'app'
@@ -57,6 +58,8 @@ def learner_data():
         'nwlab.tools': ['tableau'],
         'nwlab.level': 'some',
         'nwlab.homeStarted': True,
+        'nwlab.firstQuery': 'done',
+        'nwlab.firstQueryDraft': 'SELECT *',
         'nwlab.world': 'games',
         'nwlab.dataset': 'games',
         'nwlab.worldAsked': True,
@@ -95,7 +98,8 @@ def assert_practice(page):
 
 
 def assert_welcome(page):
-    expect(page.locator('#levelHi')).to_contain_text('Sky')
+    past_first_query_sync(page)
+    expect(page.locator('#levelHi')).to_have_text('Nice to meet you.')
     expect(page.locator('#nameAsk input')).to_have_value('')
     expect(page.locator('#nameAsk button')).to_have_text('Continue')
     expect(page.locator('#tryQuery')).to_have_count(0)
@@ -202,6 +206,7 @@ def exercise(browser, origin, device, width, height):
             remaining = saved(page, state)
             assert remaining.pop('nwlab.cur') in (None, 'FQ1.1'), remaining
             place = remaining.pop('nwlab.place')
+            assert remaining.pop('nwlab.firstQuery') in (None, 'skipped'), remaining   # the welcome helper taps Skip
             assert place is None or (place['k'] == 'home' and 'quick' not in place), place
             leftovers = {key: value for key, value in remaining.items() if value}
             assert not leftovers, leftovers

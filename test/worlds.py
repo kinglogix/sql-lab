@@ -4,6 +4,7 @@ Screenshots (390px, day and night) go to /tmp/worlds/."""
 import asyncio, sys, json, pathlib, subprocess, time
 sys.path.insert(0, 'test'); from ac import route; from smoke import FAKE
 from playwright.async_api import async_playwright
+from first_run import past_first_query
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OWNER = 'http://localhost:8765/index.html'    # the site build (owner's profile: no first-run steps)
 APP = 'http://localhost:8663/index.html'      # the installable app build (first run asks)
@@ -44,6 +45,7 @@ async def main():
         # ---- Practice offers a world after the opening lesson starts (app build) ----
         for night in (False, True):
             pg, errs, ctx = await newpage(b, APP + '#home', night=night, js=NAMED)
+            await past_first_query(pg)
             check(await pg.locator('#homeLevel').count() == 1, 'first run asks where you are starting')
             await pg.click('#lv-new'); await pg.wait_for_selector('.data-start')
             check(not await pg.is_visible('#homeWorld'), 'no picker before the opening lesson')
@@ -70,6 +72,7 @@ async def main():
             await ctx.close()
         # Learners who choose Path directly still get a choice on their first Practice visit.
         pg, errs, ctx = await newpage(b, APP + '#home', js=NAMED, w=1280, h=800)
+        await past_first_query(pg)
         await pg.click('#choosePath')
         await pg.wait_for_selector('#app.v-path')
         check(await ls(pg, 'placement') is None, 'choosing Path bypasses placement')
@@ -81,6 +84,7 @@ async def main():
         await ctx.close()
         # ---- single world: nothing about worlds shows ----
         pg, errs, ctx = await newpage(b, APP + '#home', js=NAMED, one_world=True)
+        await past_first_query(pg)
         await pg.click('#lv-new'); await pg.wait_for_timeout(800)
         check(not await pg.is_visible('#homeWorld') and await pg.is_visible('.data-start'), 'one world: no picker, straight to the first step')
         check(await pg.locator('#dsBtn.single').count() == 1 and await pg.locator('#dsBtn .wico').is_hidden(), 'one world: no chip (plain name, no icon)')
