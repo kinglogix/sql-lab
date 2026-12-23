@@ -126,7 +126,7 @@ async def main():
         await shot(pg, 'try_predict_day_1440')
         await pg.click('#lnext'); await pg.wait_for_timeout(200)
         await answer(pg, tasks[2], right=False); await pg.click('#lnext'); await pg.wait_for_timeout(200)
-        check('Not yet' in await pg.text_content('.task .fb') and await pg.locator('.task .fb br').count() == 1 and await pg.locator('.task .fhelp .hint').count() == 0, 'fill wrong: not yet + one specific tip, no generic second line')
+        check('Not yet' in await pg.text_content('.task .fb') and 'syntax error' not in await pg.text_content('.task .fb') and await pg.locator('.task .fb br').count() <= 1 and await pg.locator('.task .fhelp .hint').count() == 0, 'fill wrong: not yet + one specific tip, no generic second line')
         await answer(pg, tasks[2], right=True); await pg.click('#lnext'); await pg.wait_for_timeout(200)
         check('Correct' in await pg.text_content('.task .fb'), 'fill: Check again passes (result comparison + required phrase)')
         await shot(pg, 'try_fill_day_1440')

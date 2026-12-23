@@ -39,7 +39,7 @@ async def main():
             print(' check:', await status.text_content())
             await set_sql(pg, "SELECT TOP 3 * FROM dbo.Orders WHERE x=1")
             await pg.click('#runBtn')
-            await expect(status).to_contain_text('no such column: x')
+            await expect(status).to_contain_text('There is no column called x')
             print(' err:', (await status.text_content())[:120])
             await pg.click('.seg .tab[data-pane=expected]')
             await expect(pg.locator('#rmeta')).to_contain_text('2 columns')

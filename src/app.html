@@ -660,7 +660,7 @@ textarea#sql{display:block;width:100%;min-height:220px;resize:vertical;backgroun
 .status.show{display:block}
 .status.pass{background:var(--okbg);border:1px solid var(--ok)}
 .status.fail{background:var(--badbg);border:1px solid var(--pink)}
-.status.err{background:var(--badbg);border:1px solid var(--pink);font-family:var(--mono);font-size:13px;white-space:pre-wrap}
+.status.err{background:var(--badbg);border:1px solid var(--pink);font-size:15px;line-height:1.5;white-space:pre-wrap}
 .resumenote{font-size:13.5px;color:var(--muted)}
 .resumepill{display:inline-block;margin:0 0 10px;padding:5px 14px;border-radius:999px;background:var(--panel);border:1px dashed var(--line)}
 .resumepill .resumenote{display:inline}
@@ -777,11 +777,12 @@ main{padding-bottom:96px}
 .qtop .qmeta{margin:0}
 .qmeta .sep{opacity:.5}
 .pager{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.pager .iconbtn:disabled{opacity:.4;cursor:default}
 .pager #qpos{margin-right:6px;font-variant-numeric:tabular-nums}
 .iconbtn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
 .iconbtn:hover{border-color:var(--muted)}
 .qfoot{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;margin-top:4px}
-.qfoot .links{display:flex;gap:16px;flex-wrap:wrap}
+.qfoot .links{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .qfoot .qbtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 #doneBtn.isdone{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
 .link{background:none;border:0;padding:4px 0;font-size:13.5px;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
@@ -1629,6 +1630,7 @@ function courseText(){
 // Module names: when a module is one of the Settings courses (Northwind: "Joining Data" = "Joining Data in SQL"), use the course name.
 function modTitle(mod){ const c = (Q.courses||[]).find(x => x.id === mod.course); return c && c.title.toLowerCase().startsWith(mod.title.toLowerCase()) ? c.title : mod.title; }
 function renderRail(){
+  $('#prevBtn').disabled = !siblingAt(-1); $('#nextBtn').disabled = !siblingAt(1);
   const rail = $('#rail'); rail.textContent='';
   rail.append(el('div',{class:'railhead'}, el('b',{text:'Lessons'}), el('button',{class:'iconbtn',id:'railClose','aria-label':'Close lessons',title:'Close',text:'✕',onclick:()=>closeOverlays()})));
   const mods = pathOrder(Q.modules).concat(generated.length ? [{id:'ai', title:'AI practice'}] : []);
@@ -1667,6 +1669,28 @@ function pathOrder(mods){
     for (const m of t.lessonMeta) for (const id of m.practice) { const mod = modOf[lessonOf[id]]; if (mod && !(mod in used)) used[mod] = i + .5; } });
   let last = 0; const rank = mods.map(m => last = m.id in own ? own[m.id] : m.id in used ? used[m.id] : last);
   return mods.map((m, i) => [m, i]).sort((a, b) => rank[a[1]] - rank[b[1]] || a[1] - b[1]).map(x => x[0]);
+}
+// The next or previous open question in the current section, or '' at its ends.
+function siblingAt(d){
+  const e = exById(curId); if (!e) return '';
+  const sib = allExercises().filter(x => x.lesson === e.lesson);
+  for (let i = sib.indexOf(e) + d; sib[i]; i += d) if (UN.canQ(sib[i].id)) return sib[i].id;
+  return '';
+}
+// Every question in the order the Path and the lessons rail show them.
+function questionsInOrder(){
+  const by = {}; for (const x of allExercises()) (by[x.lesson] = by[x.lesson] || []).push(x);
+  const mods = pathOrder(Q.modules).concat(generated.length ? [{id:'ai'}] : []), ls = lessonsAll();
+  return mods.flatMap(m => ls.filter(l => l.module === m.id)).flatMap(l => by[l.id] || []);
+}
+function nextQuestion(){
+  const all = questionsInOrder(), i = all.findIndex(x => x.id === curId);
+  for (let k = 1; k <= all.length; k++) { const x = all[(i + k) % all.length]; if (UN.canQ(x.id)) return x.id; }
+  return '';
+}
+function nextLabel(){
+  const here = exById(curId), to = exById(nextQuestion());
+  return here && to && here.lesson !== to.lesson ? `Next: ${lessonOf(to)?.title || 'next section'} →` : 'Next question →';
 }
 // The current question's lesson is on screen in the lessons rail (only the rail scrolls, never the page).
 function railReveal(){
@@ -1765,7 +1789,7 @@ function toggleDone(){ const e = exById(curId);
 function setStatus(kind, text, next){ const s=$('#status'); s.className='status'+(kind?' show '+kind:''); s.textContent=''; s.append(el('span',{text}));
   if (kind && text) showPracticeFeedback(s);
   if (typeof next === 'function') s.append(el('button',{class:'btn primary nextq',text: next.label,onclick:next}));
-  else if (next) s.append(el('button',{class:'btn primary nextq',text:'Next question →',onclick:()=>$('#nextBtn').click()})); }
+  else if (next) s.append(el('button',{class:'btn primary nextq',text: nextLabel(),onclick:()=>{ const id = nextQuestion(); if (id) openEx(id); }})); }
 function wuStatus(r, extra){
   const last = wu.i + 1 >= wu.ids.length; const fn = () => wuNext(); fn.label = wuLabel(last);
   setStatus('pass', `✓ ${extra || 'Recalled.'}` + (wuKind() === 'review' ? ` It comes back ${r ? niceDay(r.nextDue) : 'later'}.` : ''), fn);
@@ -1863,7 +1887,7 @@ function runSQL(opts = {}){
     markActive(); setPane('yours'); if (!opts.whole) showPracticeFeedback($('.results')); skyActivity(); return r;
   } catch (err) {
     lastErr = err.message; lastRun = null;
-    setStatus('err', 'Error: ' + err.message + (tip => tip ? '\nTip: ' + tip : '')(errorTip(err.message, text)) + (isPart && /no such column|no such table/i.test(err.message) ? '\nThis part uses a name from the outer query (for example a correlated alias), so it can\'t run on its own. Try running the whole query.' : '') + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
+    setStatus('err', 'Error: ' + err.message + (tip => tip ? '\n' + tip : '')(errorTip(err.message, text)) + (isPart && /no such column|no such table|There is no (column|table)/i.test(err.message) ? '\nThis part uses a name from the outer query (for example a correlated alias), so it can\'t run on its own. Try running the whole query.' : '') + (sample ? '\nStuck? Ask the tutor to explain the error.' : ''));
     snd('disabled'); markActive(); setPane('yours'); skyActivity(); skyReact('err'); return null;
   }
 }
@@ -1914,7 +1938,7 @@ function checkSQL(){
   if (best?.pass && dsId === 'northwind' && e.id === 'CO4.2' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
     best = {pass:false, requirement:true, why:'Two orders can share the latest date. Inside OVER, sort by OrderDate descending, then OrderID ascending to keep the lower ID.'};
   if (best && best.pass) { progress[e.id] = 'done';
-    if (wuBlank()) { const mix = wuKind() === 'mix', r = wuPass(); wuStatus(r, mix ? 'Correct. You picked the way in.' : 'Correct from memory.'); }
+    if (wuBlank()) { const mix = wuKind() === 'mix', r = wuPass(); wuStatus(r, (mix ? 'Correct. You picked the way in.' : 'Correct from memory.') + (best.touch ? ' ' + best.touch : '')); }
     else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + best.why, fn); }
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     celebrateSoon(); skyReact('pass'); }
@@ -3764,7 +3788,8 @@ function wire(){
   $('#hintBtn').onclick = () => { const e = exById(curId); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };
   $('#checkHintBtn').onclick = () => { const e = exById(curId); reveal('check', '<strong>What to expect.</strong> ' + esc(e.check)); };
   $('#similarBtn').onclick = (ev) => generate({base: exById(curId), level:'easier', count:1, button: ev.currentTarget});
-  const step = d => { const all = allExercises(); const i = all.findIndex(e => e.id===curId); for (let k = 1; k <= all.length; k++) { const x = all[((i + d * k) % all.length + all.length) % all.length]; if (UN.canQ(x.id)) { openEx(x.id); return; } } };
+  // The arrows stay inside the section on screen ("2 of 5"); Next question carries on along the Path.
+  const step = d => { const id = d > 0 ? siblingAt(1) : siblingAt(-1); if (id) openEx(id); };
   $('#doneBtn').onclick = toggleDone;
   $('#prevBtn').onclick = () => step(-1); $('#nextBtn').onclick = () => step(1);
   document.querySelectorAll('.seg .tab').forEach(b => b.onclick = () => setPane(b.dataset.pane));

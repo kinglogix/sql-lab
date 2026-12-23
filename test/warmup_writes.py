@@ -12,7 +12,7 @@ SHOTS = os.environ.get('SHOTS')
 LID = 'fq-01-what-is-a-table'
 PROMPT = 'Rebuild the shippers list from memory, but show **only the company name**, sorted A to Z.'
 SOL = 'SELECT CompanyName FROM dbo.Shippers ORDER BY CompanyName;'
-BLOCK = {'type': 'write', 'id': 'wu-w1', 'warmup': True, 'prompt': PROMPT, 'starter': '-- a starter the warm-up must not show', 'solution': SOL}
+BLOCK = {'type': 'write', 'id': 'wu-w1', 'warmup': True, 'order': True, 'prompt': PROMPT, 'starter': '-- a starter the warm-up must not show', 'solution': SOL}
 TITLE = 'What is a table'
 KEY = LID + ':wu-w1'
 TODAY = "(() => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); })()"
@@ -71,7 +71,7 @@ async def grading(ctx):
     check(await pg.locator('#lwu .chip', has_text='Shippers').count() > 0 and await pg.get_by_role('button', name='Run ▶').first.is_visible(), 'table chips and Run')
     await pg.click('#lwuCheck'); check('Write a query first' in await pg.text_content('#lwu .fb'), 'empty check is not an attempt')
     await put(pg, 'SELECT CompanyName FROM dbo.Shippers ORDER BY CompanyName DESC'); await pg.click('#lwuCheck')
-    check('Not yet' in await pg.text_content('#lwu .fb'), 'wrong sort order fails when the prompt asks for order')
+    check('Not yet' in await pg.text_content('#lwu .fb'), 'wrong sort order fails where sorting is the skill')
     check(await pg.locator('#lwuCheck').count() == 1 and await pg.locator('#lwuNext').is_visible(), 'Check stays, Next offered')
     check(await pg.locator('#lwu .wsol').count() == 0, 'no answer offered on the first miss')
     await pg.click('#lwuCheck')
