@@ -1,6 +1,6 @@
 {
-  "run": "51292281981",
-  "commit": "1e2c183652fa3e7b7102ea870773c52946c8a847",
+  "run": "51295381945",
+  "commit": "25be7673f97c5fa2039c5ab33d814d6f3f4edc79",
   "android": {
     "result": "failure",
     "steps": {
@@ -16,7 +16,7 @@
     },
     "sizes": {
       "apk_bytes": 6671745,
-      "aab_bytes": 5815356
+      "aab_bytes": 5815358
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -60,16 +60,10 @@
       ""
     ],
     "app_log": [
-      "12-23 09:02:22.504  2880  2880 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.keys (#70862403) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-23 09:02:22.504  2880  2880 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-23 09:02:22.504  2880  2880 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)",
-      "12-23 09:02:22.506  2880  2880 I chromium: [INFO:CONSOLE(338)] \"%cnative %cApp.addListener (#70862404) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-23 09:02:22.506  2880  2880 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-23 09:02:22.506  2880  2880 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)",
-      "12-23 09:02:22.507  2880  2880 I chromium: [INFO:CONSOLE(338)] \"%cnative %cApp.addListener (#70862405) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-23 09:02:22.507  2880  2880 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-23 09:02:22.507  2880  2880 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)",
-      "12-23 09:02:56.226   521  2259 W ActivityTaskManager: Force removing ActivityRecord{3bdcf09 u0 com.skysstudy.sqllab/.MainActivity t8}: app died, no saved state"
+      "12-23 09:21:11.477  2749  2749 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#12881995) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
+      "12-23 09:21:11.477  2749  2749 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
+      "12-23 09:21:11.477  2749  2749 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)",
+      "12-23 09:21:41.343   519  1187 W ActivityTaskManager: Force removing ActivityRecord{bd5671a u0 com.skysstudy.sqllab/.MainActivity t9 f}}: app died, no saved state"
     ],
     "checks": [
       "webview Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36",
@@ -83,24 +77,49 @@
       "ok   Practice opens",
       "before keyboard {\"inner\": 842, \"visual\": 842, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": null, \"view\": \"#practice\", \"coarsePointer\": false, \"touchPoints\": 5}",
       "emulator reports a mouse pointer: asked for touch, coarse now True",
-      "tapped .CodeMirror-code"
+      "tapped .CodeMirror-code",
+      "keyboard open {\"inner\": 530, \"visual\": 530, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": true, \"keyBarBottom\": 530, \"view\": \"#practice\", \"coarsePointer\": true, \"touchPoints\": 5}",
+      "screenshot android-3-keyboard",
+      "ok   the SQL key bar sits on the keyboard",
+      "ok   back with the keyboard up only closes it",
+      "tapped #themeBtn",
+      "screenshot android-4-practice-night",
+      "ok   Run / Check are docked above the tabs (gap 7px)",
+      "ok   back goes to Home",
+      "screenshot android-5-home-night",
+      "before the last back {\"view\":\"#home\",\"open\":[],\"snapped\":false}",
+      "ok   back on Home leaves the app",
+      "ok   progress restored after deleting localStorage",
+      "screenshot android-6-after-storage-purge",
+      "tapped #setBtn",
+      "tapped #grpRemind summary",
+      "tapped #setRemind",
+      "ok   the reminder switches on",
+      "screenshot android-7-reminder-setting",
+      "pending reminders: []",
+      "FAIL exactly one reminder is waiting",
+      "ok   no system \"exact alarms\" screen opened",
+      "app process at the end: 5749",
+      "FAIL exactly one reminder is waiting"
     ],
     "errors": [
-      "BUILD SUCCESSFUL in 1m 15s",
-      "239 actionable tasks: 239 executed",
-      "Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.2/userguide/configuration_cache_enabling.html",
-      "webview Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36",
-      "ok   the first screen appears",
-      "screenshot android-1-first-screen",
-      "ok   the native layer is running",
-      "ok   no service worker",
-      "tapped #nameAsk button",
-      "tapped #lv-regular",
-      "screenshot android-2-after-welcome",
-      "ok   Practice opens",
-      "before keyboard {\"inner\": 842, \"visual\": 842, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": null, \"view\": \"#practice\", \"coarsePointer\": false, \"touchPoints\": 5}",
-      "emulator reports a mouse pointer: asked for touch, coarse now True",
-      "tapped .CodeMirror-code"
+      "FAIL exactly one reminder is waiting",
+      "FAIL exactly one reminder is waiting",
+      "screenshot android-5-home-night",
+      "before the last back {\"view\":\"#home\",\"open\":[],\"snapped\":false}",
+      "ok   back on Home leaves the app",
+      "ok   progress restored after deleting localStorage",
+      "screenshot android-6-after-storage-purge",
+      "tapped #setBtn",
+      "tapped #grpRemind summary",
+      "tapped #setRemind",
+      "ok   the reminder switches on",
+      "screenshot android-7-reminder-setting",
+      "pending reminders: []",
+      "FAIL exactly one reminder is waiting",
+      "ok   no system \"exact alarms\" screen opened",
+      "app process at the end: 5749",
+      "FAIL exactly one reminder is waiting"
     ]
   },
   "ios": {
@@ -108,6 +127,11 @@
   },
   "screenshots": [
     "android-1-first-screen.png",
-    "android-2-after-welcome.png"
+    "android-2-after-welcome.png",
+    "android-3-keyboard.png",
+    "android-4-practice-night.png",
+    "android-5-home-night.png",
+    "android-6-after-storage-purge.png",
+    "android-7-reminder-setting.png"
   ]
 }
