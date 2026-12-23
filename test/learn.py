@@ -115,7 +115,7 @@ async def main():
         await pg.evaluate("document.querySelector('#learnv .lex:nth-of-type(2), #learnv .lex').scrollIntoView()")
         await shot(pg, 'see_day_1440')
         await pg.click('#lnext'); await pg.wait_for_timeout(300)
-        # Try it: predict wrong, predict right, fill wrong then right, fill, write
+        # Try it: predict wrong, predict right, fill wrong then right, rebuild write, write
         les = L['wf-01-what-is-a-window']; tasks = [x for x in next(s for s in les['steps'] if s['kind'] == 'try')['blocks'] if x['type'] in ('predict', 'fill', 'write')]
         await answer(pg, tasks[0], right=False); await pg.click('#lnext'); await pg.wait_for_timeout(200)
         check('Not quite' in await pg.text_content('.task .fb') and await pg.locator('.task .fb .grid').count() == 1, 'predict (rowcount) wrong: feedback + real result')
@@ -131,12 +131,12 @@ async def main():
         check('Correct' in await pg.text_content('.task .fb'), 'fill: Check again passes (result comparison + required phrase)')
         await shot(pg, 'try_fill_day_1440')
         await pg.click('#lnext'); await pg.wait_for_timeout(200)
-        # fill with a subquery-shaped answer that matches the numbers but not the required OVER
-        await pg.fill(".task input.blank", "ROUND(100.0 * UnitsInStock / (SELECT SUM(UnitsInStock) FROM dbo.Products WHERE CategoryID = 8), 1)")
+        # rebuild write: a subquery-shaped answer matches the numbers but not the required OVER
+        await pg.evaluate("v => document.querySelector('.task .CodeMirror').CodeMirror.setValue(v)", "SELECT ProductName, UnitsInStock, (SELECT SUM(UnitsInStock) FROM dbo.Products WHERE CategoryID = 8), ROUND(100.0 * UnitsInStock / (SELECT SUM(UnitsInStock) FROM dbo.Products WHERE CategoryID = 8), 1) FROM dbo.Products WHERE CategoryID = 8")
         await pg.click('#lnext'); await pg.wait_for_timeout(200)
-        check('practises a window function' in await pg.text_content('.task .fb'), 'fill: right numbers without OVER are not accepted (stated technique)')
+        check('practises a window function' in await pg.text_content('.task .fb'), 'write: right numbers without OVER are not accepted (stated technique)')
         await answer(pg, tasks[3]); await pg.click('#lnext'); await pg.wait_for_timeout(200)
-        check('Correct' in await pg.text_content('.task .fb'), 'fill (clause) correct')
+        check('Correct' in await pg.text_content('.task .fb'), 'rebuild write correct')
         await pg.click('#lnext'); await pg.wait_for_timeout(300)
         await answer(pg, tasks[4]); await pg.click('#lnext'); await pg.wait_for_timeout(300)
         check('Correct' in await pg.text_content('.task .fb'), 'write task checked like practice')
@@ -167,10 +167,11 @@ async def main():
         check('Lesson 1 complete' in await pg.text_content('#ldone'), 'lesson complete card')
         rv = json.loads(await pg.evaluate("localStorage.getItem('nwlab.review')") or '{}')
         keys = sorted(k for k in rv if k.startswith('wf-01-what-is-a-window:'))
-        check(keys == ['wf-01-what-is-a-window:f-share', 'wf-01-what-is-a-window:p-where', 'wf-01-what-is-a-window:r-where'], f'Remember enrols warm-up items {keys}')
+        # f-share is now a warmup-flagged write; it joins this list once write warm-ups are supported.
+        check([k for k in keys if not k.endswith(':f-share')] == ['wf-01-what-is-a-window:p-where', 'wf-01-what-is-a-window:r-where'], f'Remember enrols warm-up items {keys}')
         check('W1.1' in rv and 'W1.2' in rv, 'solved practice questions are in the warm-up too')
         cards = json.loads(await pg.evaluate("localStorage.getItem('nwlab.learnCards')") or '{}')
-        check(len(cards) == 3, 'lesson warm-up cards stored')
+        check(len(cards) == len(keys), 'lesson warm-up cards stored')
         lr = json.loads(await pg.evaluate("localStorage.getItem('nwlab.learn')"))
         check(lr['wf-01-what-is-a-window'].get('completedAt'), 'store: learn.completedAt set')
         await pg.evaluate("document.querySelector('#ldone').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(400)

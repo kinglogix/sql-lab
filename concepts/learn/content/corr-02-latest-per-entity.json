@@ -70,7 +70,7 @@
       {
         "type": "write",
         "id": "qc-latest-oldest-id",
-        "prompt": "For customers ANATR and LACOR, return CustomerID, OrderID and OrderDate for one latest order per customer. If orders share the latest date, choose the lowest OrderID. Sort by CustomerID.",
+        "prompt": "The account manager is following up with ANATR and LACOR. From `dbo.Orders`, return CustomerID, OrderID and OrderDate for one latest order per customer. If orders share the latest date, choose the lowest OrderID. Sort by CustomerID.",
         "solution": [
           "SELECT o.CustomerID, o.OrderID, o.OrderDate",
           "FROM dbo.Orders AS o",
@@ -86,23 +86,12 @@
         "expected": {
           "rowCount": 2,
           "firstRows": [
-            [
-              "ANATR",
-              10926,
-              "1998-03-04"
-            ],
-            [
-              "LACOR",
-              10972,
-              "1998-03-24"
-            ]
+            ["ANATR", 10926, "1998-03-04"],
+            ["LACOR", 10972, "1998-03-24"]
           ]
         },
         "explain": "The date determines the latest set. The lower ID wins within a tied date.",
-        "concepts": [
-          "correlated",
-          "sort"
-        ]
+        "concepts": ["correlated", "sort"]
       }
     ]
   },
@@ -489,58 +478,33 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-top",
-          "example": "Choose the cheapest product per supplier. The lower ID wins a price tie.\n\n```sql\nSELECT p.ProductName\nFROM dbo.Products AS p\nWHERE p.ProductID = (\n  SELECT TOP 1 q.ProductID\n  FROM dbo.Products AS q\n  WHERE q.SupplierID = p.SupplierID\n  ORDER BY q.UnitPrice, q.ProductID\n);\n```",
-          "prompt": "Return one latest order per customer for BERGS and BONAP. The highest OrderID breaks ties. The blank is the whole sort.", "requires": [{"tiebreak": "OrderID DESC", "name": "breaking ties with the highest OrderID"}],
-          "scaffold": [
-            "SELECT o.CustomerID, o.OrderID, o.OrderDate",
-            "FROM dbo.Orders AS o",
-            "WHERE o.CustomerID IN ('BERGS', 'BONAP')",
-            "  AND o.OrderID = (",
-            "      SELECT TOP 1 o2.OrderID",
-            "      FROM dbo.Orders AS o2",
-            "      WHERE o2.CustomerID = o.CustomerID",
-            "      [[sort]]",
-            "  )",
-            "ORDER BY o.CustomerID;"
-          ],
-          "blanks": [
-            {
-              "name": "sort",
-              "answer": "ORDER BY o2.OrderDate DESC, o2.OrderID DESC",
-              "placeholder": "ORDER BY ...",
-              "size": "phrase",
-              "hint": "Latest date first, then the highest ID."
-            }
-          ],
+          "prompt": "The account manager wants LACOR's single latest order. Rebuild the TOP 1 query from the prediction you made (one OrderID for LACOR from `dbo.Orders`, latest OrderDate first), with one change: when two orders share the date, the highest OrderID wins. This is the search your next inner query will run for each customer.",
+          "review": "The account manager wants the single latest order for customer LACOR. From `dbo.Orders`, return only that one OrderID, with the latest OrderDate first, then the highest OrderID first.",
           "solution": [
-            "SELECT o.CustomerID, o.OrderID, o.OrderDate",
-            "FROM dbo.Orders AS o",
-            "WHERE o.CustomerID IN ('BERGS', 'BONAP')",
-            "  AND o.OrderID = (",
-            "      SELECT TOP 1 o2.OrderID",
-            "      FROM dbo.Orders AS o2",
-            "      WHERE o2.CustomerID = o.CustomerID",
-            "      ORDER BY o2.OrderDate DESC, o2.OrderID DESC",
-            "  )",
-            "ORDER BY o.CustomerID;"
+            "SELECT TOP 1 OrderID",
+            "FROM dbo.Orders",
+            "WHERE CustomerID = 'LACOR'",
+            "ORDER BY OrderDate DESC, OrderID DESC;"
           ],
+          "example": "Choose the cheapest product per supplier. The lower ID wins a price tie.\n\n```sql\nSELECT p.ProductName\nFROM dbo.Products AS p\nWHERE p.ProductID = (\n  SELECT TOP 1 q.ProductID\n  FROM dbo.Products AS q\n  WHERE q.SupplierID = p.SupplierID\n  ORDER BY q.UnitPrice, q.ProductID\n);\n```",
+          "concepts": ["correlated", "sort"],
+          "difficulty": 2,
+          "warmup": true,
           "expected": {
-            "rowCount": 2
-          },
-          "explain": "BERGS gives order 10924 and BONAP gives order 11076. The second sort key makes the pick repeatable.",
-          "concepts": [
-            "correlated",
-            "sort"
-          ],
-          "difficulty": 2
+            "rowCount": 1,
+            "firstRows": [
+              [10973]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-latest",
           "example": "First sort one category by stock. Then let each product supply the category for that search.\n\n```sql\nSELECT p.ProductID, p.UnitsInStock\nFROM dbo.Products AS p\nWHERE p.ProductID = (\n  SELECT TOP 1 q.ProductID\n  FROM dbo.Products AS q\n  WHERE q.CategoryID = p.CategoryID\n  ORDER BY q.UnitsInStock DESC, q.ProductID\n);\n```",
-          "prompt": "For customers ANTON, HANAR and LACOR, return CustomerID, OrderID and OrderDate for one latest order per customer. If orders share the latest date, choose the highest OrderID. Sort by CustomerID.",
+          "prompt": "The account manager is calling ANTON, HANAR and LACOR this week. From `dbo.Orders`, return CustomerID, OrderID and OrderDate for one latest order per customer. If orders share the latest date, choose the highest OrderID. Sort by CustomerID.",
+          "buildsOn": "f-top",
           "solution": [
             "SELECT o.CustomerID, o.OrderID, o.OrderDate",
             "FROM dbo.Orders AS o",
@@ -556,28 +520,13 @@
           "expected": {
             "rowCount": 3,
             "firstRows": [
-              [
-                "ANTON",
-                10856,
-                "1998-01-28"
-              ],
-              [
-                "HANAR",
-                11052,
-                "1998-04-27"
-              ],
-              [
-                "LACOR",
-                10973,
-                "1998-03-24"
-              ]
+              ["ANTON", 10856, "1998-01-28"],
+              ["HANAR", 11052, "1998-04-27"],
+              ["LACOR", 10973, "1998-03-24"]
             ]
           },
           "explain": "The descending ID sort selects order 10973 in the only date tie among these customers.",
-          "concepts": [
-            "correlated",
-            "sort"
-          ]
+          "concepts": ["correlated", "sort"]
         }
       ]
     },

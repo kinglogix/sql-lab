@@ -42,10 +42,13 @@ def walkthrough(browser, url, width, height, sequential):
         page.get_by_role('radio', name='ShipperID').tap()
         action('Check')
         action('Next task →')
-        for answer in ('Categories', '*'):
-            page.locator('#learnv input.blank').fill(answer)
-            action('Check')
-            action('Next task →')
+        page.locator('#learnv input.blank').fill('Categories')
+        action('Check')
+        action('Next task →')
+        # f-star is now a blank-editor rebuild of the query just completed.
+        editor().evaluate("e => e.CodeMirror.setValue('SELECT * FROM dbo.Suppliers;')")
+        action('Check')
+        action('Next task →')
     else:
         page.get_by_role('button', name='Task 5', exact=True).tap()
 

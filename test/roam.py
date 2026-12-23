@@ -50,6 +50,8 @@ async def page(b, w, h, at='2026-12-13T10:00:00', reduced=False):
     await pg.clock.set_fixed_time(at)
     return pg, errs
 
+# Seed flag: a peeked question is never served as a cousin, so these due items come back as themselves.
+NO_COUSINS = "localStorage.setItem('nwlab.peeks', JSON.stringify(Object.fromEntries(%s.map(i => [i, 1]))));" % json.dumps([e['id'] for e in json.loads((ROOT / 'site/questions.json').read_text())['exercises']])
 async def fresh(pg, hash='#practice', extra=''):
     await pg.goto(URL + '#home'); await pg.wait_for_selector('#home .hcard')
     await pg.evaluate("x => { localStorage.clear(); " + extra + " }", None)
@@ -185,7 +187,7 @@ async def main():
 
         # ---------- warm-up: never during, sits beside the score after ----------
         pg, errs = await page(b, 1440, 900)
-        await fresh(pg, '#home', "localStorage.setItem('nwlab.review', JSON.stringify({'D1': {solvedAt:'2026-12-01', reviews:0, nextDue:'2026-12-10'}})); localStorage.setItem('nwlab.progress', JSON.stringify({'D1':'done'}));")
+        await fresh(pg, '#home', NO_COUSINS + "localStorage.setItem('nwlab.review', JSON.stringify({'D1': {solvedAt:'2026-12-01', reviews:0, nextDue:'2026-12-10'}})); localStorage.setItem('nwlab.progress', JSON.stringify({'D1':'done'}));")
         await pg.evaluate(SAMPLER)
         await pg.click('#wuBtn'); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(300)
         check(not await pg.evaluate("__sqlLabSky.roamNow('watch')"), 'warm-up (attentive mode) -> no trips')

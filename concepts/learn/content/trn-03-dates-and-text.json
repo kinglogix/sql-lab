@@ -51,7 +51,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "From `dbo.Employees`, show LastName and hire_year, the year of HireDate, for every employee.",
+        "prompt": "HR is preparing long-service awards. From `dbo.Employees`, show LastName and hire_year, the year of HireDate, for every employee.",
         "solution": [
           "SELECT LastName,",
           "       YEAR(HireDate) AS hire_year",
@@ -59,15 +59,10 @@
         ],
         "expected": {
           "rowCount": 9,
-          "columns": [
-            "LastName",
-            "hire_year"
-          ]
+          "columns": ["LastName", "hire_year"]
         },
         "explain": "YEAR pulls the year out of a date.",
-        "concepts": [
-          "dates"
-        ]
+        "concepts": ["dates"]
       }
     ]
   },
@@ -474,67 +469,51 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-diff",
-          "coach": "Read `DATEDIFF` as a journey. Choose the unit, then the starting point, then the destination.",
-          "example": "From Monday to Wednesday you cross two day boundaries.\n\n`SELECT DATEDIFF(day, '1997-01-06', '1997-01-08') AS days_apart;`",
-          "prompt": "Count the days from order to shipment. Fill in the two date columns, start first, separated by a comma.",
-          "table": {"caption": "dbo.Orders (a few rows)", "columns": ["OrderID", "OrderDate", "ShippedDate"], "rows": [[10248, "1996-07-04", "1996-07-16"], [10249, "1996-07-05", "1996-07-10"], [10250, "1996-07-08", "1996-07-12"]]},
-          "scaffold": [
-            "SELECT OrderID,",
-            "       DATEDIFF(day, [[args]]) AS days_to_ship",
-            "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252;"
-          ],
-          "blanks": [
-            {
-              "name": "args",
-              "answer": "OrderDate, ShippedDate",
-              "placeholder": "start, end",
-              "size": "phrase",
-              "hint": "Where you start counting, then where you stop."
-            }
-          ],
+          "prompt": "The shipping lead wants to know how long Norway waits. Rebuild the days-to-ship query from See it (OrderID, OrderDate, ShippedDate and `days_to_ship` from `dbo.Orders`, sorted by OrderID), with one change: show the orders shipped to Norway (ShipCountry 'Norway') instead of the five picked orders.",
+          "review": "The shipping lead wants to know how long Norway waits. From `dbo.Orders`, for orders shipped to Norway (ShipCountry 'Norway'), return OrderID, OrderDate, ShippedDate and `days_to_ship` (days from OrderDate to ShippedDate). Sort by OrderID.",
           "solution": [
             "SELECT OrderID,",
+            "       OrderDate,",
+            "       ShippedDate,",
             "       DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252;"
+            "WHERE ShipCountry = 'Norway'",
+            "ORDER BY OrderID;"
           ],
+          "coach": "Read `DATEDIFF` as a journey. Choose the unit, then the starting point, then the destination.",
+          "example": "From Monday to Wednesday you cross two day boundaries.\n\n`SELECT DATEDIFF(day, '1997-01-06', '1997-01-08') AS days_apart;`",
+          "concepts": ["dates"],
+          "difficulty": 1,
+          "warmup": true,
           "expected": {
-            "rowCount": 5
-          },
-          "explain": "Start first, end second.",
-          "concepts": [
-            "dates"
-          ],
-          "difficulty": 1
+            "rowCount": 6,
+            "firstRows": [
+              [10387, "1996-12-18", "1996-12-20", 2],
+              [10520, "1997-04-29", "1997-05-01", 2],
+              [10639, "1997-08-20", "1997-08-27", 7]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-orders",
           "example": "One date can supply several columns. Here we give each part its own heading.\n\n`SELECT OrderID, YEAR(RequiredDate) AS due_year, MONTH(RequiredDate) AS due_month FROM dbo.Orders WHERE OrderID = 10248;`",
-          "prompt": "Blank editor now. From `dbo.Orders`, for orders 10250 to 10254, show OrderID, order_year (YEAR of OrderDate) and days_to_ship (days from OrderDate to ShippedDate).",
+          "prompt": "The shipping lead now wants Poland's delivery times by year. From `dbo.Orders`, for orders shipped to Poland (ShipCountry 'Poland'), show OrderID, order_year (YEAR of OrderDate) and days_to_ship (days from OrderDate to ShippedDate).",
           "hint": "Two calculated columns, each with its own AS.",
           "solution": [
             "SELECT OrderID,",
             "       YEAR(OrderDate) AS order_year,",
             "       DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10250 AND 10254;"
+            "WHERE ShipCountry = 'Poland';"
           ],
           "expected": {
-            "rowCount": 5,
-            "columns": [
-              "OrderID",
-              "order_year",
-              "days_to_ship"
-            ]
+            "rowCount": 7
           },
-          "explain": "All five were placed in 1996 and took 2 to 12 days.",
-          "concepts": [
-            "dates"
-          ]
+          "explain": "Two calculated columns come from the same two dates.",
+          "concepts": ["dates"]
         }
       ]
     },

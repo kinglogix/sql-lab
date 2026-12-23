@@ -70,7 +70,7 @@
       {
         "type": "write",
         "id": "qc-label",
-        "prompt": "For orders 10248 through 10252, return OrderID, Freight and freight_band. Use Low below 30, Standard from 30 up to but excluding 60, and High from 60 upward. Sort by OrderID.",
+        "prompt": "The sales rep for Poland wants parcels labelled by cost. From `dbo.Orders`, return OrderID, Freight and freight_band for orders shipped to Poland (ShipCountry 'Poland'). Use Low below 30, Standard from 30 up to but excluding 60, and High from 60 upward. Sort by OrderID.",
         "solution": [
           "SELECT OrderID,",
           "       Freight,",
@@ -80,43 +80,19 @@
           "           ELSE 'High'",
           "       END AS freight_band",
           "FROM dbo.Orders",
-          "WHERE OrderID BETWEEN 10248 AND 10252",
+          "WHERE ShipCountry = 'Poland'",
           "ORDER BY OrderID;"
         ],
         "expected": {
-          "rowCount": 5,
+          "rowCount": 7,
           "firstRows": [
-            [
-              10248,
-              32.38,
-              "Standard"
-            ],
-            [
-              10249,
-              11.61,
-              "Low"
-            ],
-            [
-              10250,
-              65.83,
-              "High"
-            ],
-            [
-              10251,
-              41.34,
-              "Standard"
-            ],
-            [
-              10252,
-              51.3,
-              "Standard"
-            ]
+            [10374, 3.94, "Low"],
+            [10611, 80.65, "High"],
+            [10792, 23.79, "Low"]
           ]
         },
-        "explain": "Charges of exactly 30 enter the middle band. Charges of exactly 60 fall through to the last band.",
-        "concepts": [
-          "case"
-        ]
+        "explain": "Charges of exactly 30 belong to the middle band. Charges of exactly 60 belong to High.",
+        "concepts": ["case"]
       }
     ]
   },
@@ -449,58 +425,40 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-rule",
-          "coach": "A row reaches the second test only if it missed the first. Which freight amounts would still be possible after the first test?",
-          "prompt": "This time read from the top end. High is 100 or more and Low is the rest. Write the middle rule: Standard from 50 up.",
-          "scaffold": [
-            "SELECT OrderID,",
-            "       Freight,",
-            "       CASE",
-            "           WHEN Freight >= 100 THEN 'High'",
-            "           [[rule]]",
-            "           ELSE 'Low'",
-            "       END AS freight_band",
-            "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10263 AND 10267",
-            "ORDER BY OrderID;"
-          ],
-          "blanks": [
-            {
-              "name": "rule",
-              "answer": "WHEN Freight >= 50 THEN 'Standard'",
-              "placeholder": "WHEN ... THEN ...",
-              "size": "phrase",
-              "hint": "One more WHEN, the same shape as the other: a test on Freight, then THEN and the label."
-            }
-          ],
+          "prompt": "The shipping lead wants Norway's charges sorted into bands. Rebuild the first banding query from See it (OrderID, Freight and freight_band from `dbo.Orders`: Low under 20, Standard under 60, High for the rest, sorted by OrderID), with one change: band the orders shipped to Norway (ShipCountry 'Norway').",
+          "review": "The shipping lead wants Norway's freight charges sorted into bands. From `dbo.Orders`, for orders shipped to Norway (ShipCountry 'Norway'), return OrderID, Freight and a column called `freight_band`: Low when Freight is under 20, Standard when it is under 60, and High for the rest. Sort by OrderID.",
           "solution": [
             "SELECT OrderID,",
             "       Freight,",
             "       CASE",
-            "           WHEN Freight >= 100 THEN 'High'",
-            "           WHEN Freight >= 50 THEN 'Standard'",
-            "           ELSE 'Low'",
+            "           WHEN Freight < 20 THEN 'Low'",
+            "           WHEN Freight < 60 THEN 'Standard'",
+            "           ELSE 'High'",
             "       END AS freight_band",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10263 AND 10267",
+            "WHERE ShipCountry = 'Norway'",
             "ORDER BY OrderID;"
           ],
-          "expected": {
-            "rowCount": 5
-          },
-          "explain": "Orders 10263 and 10267 are High, 10265 (55.28) is Standard, the rest are Low. The middle rule sits after the 100 rule so the biggest charges get picked off first.",
-          "concepts": [
-            "case"
-          ],
+          "coach": "A row reaches the second test only if it missed the first. Write the tests from the lowest limit upward, then catch what is left.",
+          "concepts": ["case"],
           "difficulty": 2,
-          "warmup": true
+          "warmup": true,
+          "expected": {
+            "rowCount": 6,
+            "firstRows": [
+              [10387, 93.63, "High"],
+              [10520, 13.37, "Low"],
+              [10639, 38.64, "Standard"]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-band",
           "example": "A price of 20 gets the middle label. The first true test wins.\n\n```sql\nSELECT ProductName,\n  CASE WHEN UnitPrice < 10 THEN 'Low'\n       WHEN UnitPrice < 30 THEN 'Mid'\n       ELSE 'High' END AS tier\nFROM dbo.Products;\n```",
-          "prompt": "For orders 10253 through 10257, return OrderID, Freight and freight_band. Use Economy below 25, Standard from 25 up to but excluding 75, and Priority from 75 upward. Sort by OrderID.",
+          "prompt": "The account manager is reviewing what customer BOTTM's parcels cost. From `dbo.Orders`, return OrderID, Freight and freight_band for the orders with CustomerID 'BOTTM'. Use Economy below 25, Standard from 25 up to but excluding 75, and Priority from 75 upward. Sort by OrderID.",
           "solution": [
             "SELECT OrderID,",
             "       Freight,",
@@ -510,43 +468,19 @@
             "           ELSE 'Priority'",
             "       END AS freight_band",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10253 AND 10257",
+            "WHERE CustomerID = 'BOTTM'",
             "ORDER BY OrderID;"
           ],
           "expected": {
-            "rowCount": 5,
+            "rowCount": 14,
             "firstRows": [
-              [
-                10253,
-                58.17,
-                "Standard"
-              ],
-              [
-                10254,
-                22.98,
-                "Economy"
-              ],
-              [
-                10255,
-                148.33,
-                "Priority"
-              ],
-              [
-                10256,
-                13.97,
-                "Economy"
-              ],
-              [
-                10257,
-                81.91,
-                "Priority"
-              ]
+              [10389, 47.42, "Standard"],
+              [10410, 2.4, "Economy"],
+              [10411, 23.65, "Economy"]
             ]
           },
-          "explain": "Orders 10255 and 10257 have freight of at least 75, so both are in Priority.",
-          "concepts": [
-            "case"
-          ]
+          "explain": "Each order takes the first band whose test it passes, so the order of the WHEN lines matters.",
+          "concepts": ["case"]
         }
       ]
     },

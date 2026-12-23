@@ -77,7 +77,7 @@
       {
         "type": "write",
         "id": "qc-price",
-        "prompt": "For categories 5 through 8, show CategoryName and the lowest price of an active product in that category as min_active_price. Use Discontinued = 0 to identify active products. Sort by CategoryID.",
+        "prompt": "The marketing team wants an entry price for every category. Show CategoryName and the lowest UnitPrice of an active product in that category as min_active_price. Use Discontinued = 0 to identify active products. Sort by CategoryID.",
         "solution": [
           "SELECT c.CategoryName,",
           "       (",
@@ -87,35 +87,18 @@
           "             AND p.Discontinued = 0",
           "       ) AS min_active_price",
           "FROM dbo.Categories AS c",
-          "WHERE c.CategoryID BETWEEN 5 AND 8",
           "ORDER BY c.CategoryID;"
         ],
         "expected": {
-          "rowCount": 4,
+          "rowCount": 8,
           "firstRows": [
-            [
-              "Grains/Cereals",
-              7
-            ],
-            [
-              "Meat/Poultry",
-              7.45
-            ],
-            [
-              "Produce",
-              10
-            ],
-            [
-              "Seafood",
-              6
-            ]
+            ["Beverages", 7.75],
+            ["Condiments", 10],
+            ["Confections", 9.2]
           ]
         },
         "explain": "Each minimum uses only the active products for that category.",
-        "concepts": [
-          "subquery",
-          "correlated"
-        ]
+        "concepts": ["subquery", "correlated"]
       }
     ],
     "intro": "Used a subquery in SELECT before? Get both right on the first try and we'll take you straight to practice."
@@ -470,112 +453,60 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-cond",
-          "example": "Each customer gets a count. Inside the parentheses, match that customer first and then restrict the destination.\n\n```sql\nSELECT c.CustomerID,\n  (SELECT COUNT(*)\n   FROM dbo.Orders AS o\n   WHERE o.CustomerID = c.CustomerID\n     AND o.ShipCountry = 'France') AS trips\nFROM dbo.Customers AS c;\n```",
-          "prompt": "Show each of categories 5 through 8 with its number of **discontinued** products (Discontinued is 1 for those, 0 for the rest). This time the blank is the whole inner WHERE condition.",
-          "scaffold": [
-            "SELECT c.CategoryName,",
-            "       (",
-            "           SELECT COUNT(*)",
-            "           FROM dbo.Products AS p",
-            "           WHERE [[cond]]",
-            "       ) AS discontinued_products",
-            "FROM dbo.Categories AS c",
-            "WHERE c.CategoryID BETWEEN 5 AND 8",
-            "ORDER BY c.CategoryID;"
-          ],
-          "blanks": [
-            {
-              "name": "cond",
-              "answer": "p.CategoryID = c.CategoryID AND p.Discontinued = 1",
-              "placeholder": "condition",
-              "size": "clause",
-              "hint": "Two parts: the link to the outer category, and the discontinued flag."
-            }
-          ],
+          "prompt": "The buying team wants to see where products have been dropped. Rebuild the category count from See it (CategoryName beside a count from an inner query, sorted by CategoryID) for every category, with one change: count discontinued products (Discontinued = 1) as `discontinued_products`.",
+          "review": "The buying team wants to see where products have been dropped. Return CategoryName from `dbo.Categories` and `discontinued_products`: the number of products in that category with Discontinued = 1, counted by a subquery in the SELECT list from `dbo.Products`. Keep every category and sort by CategoryID.",
           "solution": [
             "SELECT c.CategoryName,",
             "       (",
             "           SELECT COUNT(*)",
             "           FROM dbo.Products AS p",
-            "           WHERE p.CategoryID = c.CategoryID AND p.Discontinued = 1",
+            "           WHERE p.CategoryID = c.CategoryID",
+            "             AND p.Discontinued = 1",
             "       ) AS discontinued_products",
             "FROM dbo.Categories AS c",
-            "WHERE c.CategoryID BETWEEN 5 AND 8",
             "ORDER BY c.CategoryID;"
           ],
-          "expected": {
-            "rowCount": 4,
-            "firstRows": [
-              [
-                "Grains/Cereals",
-                1
-              ],
-              [
-                "Meat/Poultry",
-                4
-              ],
-              [
-                "Produce",
-                1
-              ],
-              [
-                "Seafood",
-                0
-              ]
-            ]
-          },
-          "explain": "Seafood keeps its row with a 0, because COUNT of no rows is 0. Meat/Poultry has the most discontinued products.",
-          "concepts": [
-            "correlated",
-            "subquery"
-          ],
+          "example": "Each customer gets a count. Inside the parentheses, match that customer first and then restrict the destination.\n\n```sql\nSELECT c.CustomerID,\n  (SELECT COUNT(*)\n   FROM dbo.Orders AS o\n   WHERE o.CustomerID = c.CustomerID\n     AND o.ShipCountry = 'France') AS trips\nFROM dbo.Customers AS c;\n```",
+          "concepts": ["correlated", "subquery"],
           "difficulty": 2,
-          "warmup": true
+          "warmup": true,
+          "expected": {
+            "rowCount": 8,
+            "firstRows": [
+              ["Beverages", 1],
+              ["Condiments", 1],
+              ["Confections", 0]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-category-max",
           "example": "For each supplier, the inner query returns one lowest price beside the company name.\n\n```sql\nSELECT s.CompanyName,\n  (SELECT MIN(p.UnitPrice)\n   FROM dbo.Products AS p\n   WHERE p.SupplierID = s.SupplierID) AS low\nFROM dbo.Suppliers AS s;\n```",
-          "prompt": "For categories 1 through 4, return CategoryName and highest_price, the highest price of a product in that category. Keep one row per category and sort by CategoryID.",
+          "prompt": "The pricing team wants the top current price in every category. Return CategoryName and highest_price, the highest UnitPrice of an active product (Discontinued = 0) in that category. Keep one row per category, taking names from `dbo.Categories`, and sort by CategoryID.",
           "solution": [
             "SELECT c.CategoryName,",
             "       (",
             "           SELECT MAX(p.UnitPrice)",
             "           FROM dbo.Products AS p",
             "           WHERE p.CategoryID = c.CategoryID",
+            "             AND p.Discontinued = 0",
             "       ) AS highest_price",
             "FROM dbo.Categories AS c",
-            "WHERE c.CategoryID BETWEEN 1 AND 4",
             "ORDER BY c.CategoryID;"
           ],
           "expected": {
-            "rowCount": 4,
+            "rowCount": 8,
             "firstRows": [
-              [
-                "Beverages",
-                263.5
-              ],
-              [
-                "Condiments",
-                43.9
-              ],
-              [
-                "Confections",
-                81
-              ],
-              [
-                "Dairy Products",
-                55
-              ]
+              ["Beverages", 263.5],
+              ["Condiments", 43.9],
+              ["Confections", 81]
             ]
           },
-          "explain": "The category condition gives each row its own maximum. Beverages has the highest of these four prices.",
-          "concepts": [
-            "subquery",
-            "correlated"
-          ]
+          "explain": "The inner query runs for one category at a time and skips discontinued products.",
+          "concepts": ["subquery", "correlated"]
         }
       ],
       "concepts": [

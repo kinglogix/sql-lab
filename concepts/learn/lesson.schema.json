@@ -228,6 +228,8 @@
         "example": { "type": "string", "minLength": 1, "description": "Optional worked example with a different answer, available in Try it before Check." },
         "id": { "type": "string" },
         "prompt": { "$ref": "#/$defs/md" },
+        "review": { "$ref": "#/$defs/md", "description": "Warm-up wording for a warmup:true write: it must stand alone days later (business reason, table, columns, filter, sort). Grading still follows prompt and solution." },
+        "buildsOn": { "type": "string", "description": "Id of an earlier write in this lesson. Offers the learner their own last checked SQL from it." },
         "table": { "type": "object", "required": ["columns", "rows"], "additionalProperties": false, "description": "Optional small data table shown under the SQL, for predictions that depend on rows the learner cannot otherwise see. At most 6 rows, only the columns needed; include the rows the query skips.",
           "properties": { "caption": { "type": "string", "description": "Label above the table, e.g. 'dbo.Shippers (all 3 rows)'. Default: 'The data'." }, "columns": { "type": "array", "minItems": 1, "items": { "type": "string" } }, "rows": { "type": "array", "minItems": 1, "items": { "type": "array" } } } },
         "tables": { "type": "array", "items": { "type": "string" }, "description": "Optional. Table chips shown above the editor (tap to peek at columns and rows). Default: the tables the solution reads from." },

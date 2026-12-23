@@ -78,7 +78,7 @@
       {
         "type": "write",
         "id": "qc-has-discontinued",
-        "prompt": "Return CategoryID and CategoryName for categories that have at least one discontinued product. Return each category once and sort by CategoryID.",
+        "prompt": "The catalogue team needs to know which pages mention a dropped product. Return CategoryID and CategoryName for categories that have at least one discontinued product (Discontinued = 1). Return each category once and sort by CategoryID.",
         "solution": [
           "SELECT c.CategoryID, c.CategoryName",
           "FROM dbo.Categories AS c",
@@ -93,33 +93,15 @@
         "expected": {
           "rowCount": 5,
           "firstRows": [
-            [
-              1,
-              "Beverages"
-            ],
-            [
-              2,
-              "Condiments"
-            ],
-            [
-              5,
-              "Grains/Cereals"
-            ],
-            [
-              6,
-              "Meat/Poultry"
-            ],
-            [
-              7,
-              "Produce"
-            ]
+            [1, "Beverages"],
+            [2, "Condiments"],
+            [5, "Grains/Cereals"],
+            [6, "Meat/Poultry"],
+            [7, "Produce"]
           ]
         },
         "explain": "Five categories have a discontinued product. Meat/Poultry has several and appears once.",
-        "concepts": [
-          "exists",
-          "correlated"
-        ]
+        "concepts": ["exists", "correlated"]
       }
     ],
     "intro": "Used EXISTS before? Get both right on the first try and we'll take you straight to practice."
@@ -417,29 +399,10 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-none",
-          "coach": "Describe one product that would rule a category out. The inner search needs both the link and the test.",
-          "prompt": "Return the categories with **no product above 100**. This time the blank is the whole inner WHERE condition.",
-          "scaffold": [
-            "SELECT c.CategoryID, c.CategoryName",
-            "FROM dbo.Categories AS c",
-            "WHERE NOT EXISTS (",
-            "    SELECT 1",
-            "    FROM dbo.Products AS p",
-            "    WHERE [[cond]]",
-            ")",
-            "ORDER BY c.CategoryID;"
-          ],
-          "blanks": [
-            {
-              "name": "cond",
-              "answer": "p.CategoryID = c.CategoryID AND p.UnitPrice > 100",
-              "placeholder": "condition",
-              "size": "clause",
-              "hint": "The link to the outer category, plus the price rule."
-            }
-          ],
+          "prompt": "The budget team wants the categories without any luxury item. Rebuild the NOT EXISTS query from See it (CategoryID and CategoryName from `dbo.Categories`, sorted by CategoryID), with one change: rule out a category when it has a product with UnitPrice above 100, instead of a discontinued one.",
+          "review": "The budget team wants the categories without any luxury item. Using NOT EXISTS, return CategoryID and CategoryName from `dbo.Categories` for categories that have no product in `dbo.Products` with UnitPrice above 100. Sort by CategoryID.",
           "solution": [
             "SELECT c.CategoryID, c.CategoryName",
             "FROM dbo.Categories AS c",
@@ -450,32 +413,24 @@
             ")",
             "ORDER BY c.CategoryID;"
           ],
+          "coach": "Describe one product that would rule a category out. The inner search needs both the link and the test.",
+          "concepts": ["anti-join", "exists"],
+          "difficulty": 2,
+          "warmup": true,
           "expected": {
             "rowCount": 6,
             "firstRows": [
-              [
-                2,
-                "Condiments"
-              ],
-              [
-                3,
-                "Confections"
-              ]
+              [2, "Condiments"],
+              [3, "Confections"],
+              [4, "Dairy Products"]
             ]
-          },
-          "explain": "Six categories. Beverages (Côte de Blaye) and Meat/Poultry (Thüringer Rostbratwurst) each have a product above 100, so they are dropped.",
-          "concepts": [
-            "anti-join",
-            "exists"
-          ],
-          "difficulty": 2,
-          "warmup": true
+          }
         },
         {
           "type": "write",
           "id": "w-in-stock",
           "example": "Search for one order shipped to Spain for this customer. Keep the customer when the search finds none.\n\n```sql\nSELECT c.CompanyName\nFROM dbo.Customers AS c\nWHERE NOT EXISTS (\n  SELECT 1 FROM dbo.Orders AS o\n  WHERE o.CustomerID = c.CustomerID\n    AND o.ShipCountry = 'Spain'\n);\n```",
-          "prompt": "Return CategoryID and CategoryName for categories that have no active products with UnitsInStock = 0. An active product has Discontinued = 0. Sort by CategoryID.",
+          "prompt": "Before the Friday stock meeting, the buyer wants the categories with nothing sold out. Return CategoryID and CategoryName from `dbo.Categories` for categories that have no active products with UnitsInStock = 0. An active product has Discontinued = 0. Sort by CategoryID.",
           "solution": [
             "SELECT c.CategoryID, c.CategoryName",
             "FROM dbo.Categories AS c",
@@ -491,41 +446,17 @@
           "expected": {
             "rowCount": 7,
             "firstRows": [
-              [
-                1,
-                "Beverages"
-              ],
-              [
-                2,
-                "Condiments"
-              ],
-              [
-                3,
-                "Confections"
-              ],
-              [
-                5,
-                "Grains/Cereals"
-              ],
-              [
-                6,
-                "Meat/Poultry"
-              ],
-              [
-                7,
-                "Produce"
-              ],
-              [
-                8,
-                "Seafood"
-              ]
+              [1, "Beverages"],
+              [2, "Condiments"],
+              [3, "Confections"],
+              [5, "Grains/Cereals"],
+              [6, "Meat/Poultry"],
+              [7, "Produce"],
+              [8, "Seafood"]
             ]
           },
           "explain": "Dairy Products is the only category with an active item at zero stock. Out-of-stock discontinued items stay outside the test.",
-          "concepts": [
-            "exists",
-            "anti-join"
-          ]
+          "concepts": ["exists", "anti-join"]
         }
       ],
       "concepts": [

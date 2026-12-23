@@ -1084,7 +1084,7 @@
       // 2. columns that are neither grouped nor inside an aggregate
       const itemsFlat = listItems.map(it => flat(itemInfo(it).expr)).filter(F => F.length);
       const grp = clause(sc, 'group'), hav = clause(sc, 'having');
-      const grouped = !!grp || itemsFlat.some(hasAggF) || (hav && hasAggF(flat(sc.l.slice(hav[0], hav[1]))));
+      const grouped = !!grp || !!hav || itemsFlat.some(hasAggF);
       if (grouped && sc.sources.length) {
         const gexprs = []; let skipAll = false;
         if (grp) {
@@ -1092,14 +1092,17 @@
           if (/\b(ROLLUP|CUBE|GROUPING\s+SETS)\b/i.test(emit(gl))) skipAll = true;
           for (const g of splitCommas(gl)) { const f = flat(g); if (!f.length) continue; if (f.length === 1 && f[0].k === 'num') skipAll = true; gexprs.push(canon(f).seq); }
         }
-        if (!skipAll) for (const F0 of itemsFlat) {
-          const F = F0; const c = canon(F), covered = new Array(F.length).fill(false);
+        // HAVING filters groups, so it is held to the same rule as the list (and checked first, to name the right clause)
+        const havF = hav ? flat(sc.l.slice(hav[0], hav[1])) : [];
+        if (!skipAll) for (const [F, inHaving] of [[havF, true], ...itemsFlat.map(x => [x, false])]) {
+          const c = canon(F), covered = new Array(F.length).fill(false);
           for (const g of gexprs) for (let k = 0; k + g.length <= c.seq.length; k++) {
             if (g.every((s, n) => c.seq[k + n] === s)) for (let m = c.mapS[k]; m <= c.mapE[k + g.length - 1]; m++) covered[m] = true;
           }
           for (const ref of scanRefs(F, { aggSkip: true, covered })) {
             const key = ref.name.toLowerCase();
             const mine = ref.qual ? sc.sources.some(s => (s.alias === ref.qual || s.name === ref.qual) && s.cols.names.has(key)) : sc.sources.some(s => s.cols.names.has(key));
+            if (mine && inHaving) throw tsqlError(`Column '${ref.name}' is invalid in the HAVING clause: it isn't in the GROUP BY or inside an aggregate (COUNT, SUM, MIN, MAX). HAVING filters groups; a test on single rows belongs in WHERE.`);
             if (mine) throw tsqlError(`Column '${ref.name}' is invalid in the select list: it isn't in the GROUP BY or inside an aggregate (COUNT, SUM, MIN, MAX). Add it to GROUP BY, or wrap it in an aggregate.`);
           }
         }
@@ -1200,7 +1203,10 @@
     const { sql, notes } = translate(input, Object.assign({ db }, opts));
     const res = db.exec(sql);
     const last = res.length ? res[res.length - 1] : { columns: [], values: [] };
-    return { columns: cleanColumns(last.columns), rows: last.values, notes, translated: sql };
+    let columns = last.columns;
+    // sql.js hands back nothing at all for a SELECT with no rows; ask for its headings so they can still be shown.
+    if (!res.length && /^\s*(SELECT|WITH)\b/i.test(sql.replace(/^(\s*(--[^\n]*\n|\/\*[\s\S]*?\*\/))+/, ''))) { const st = db.prepare(sql); columns = st.getColumnNames(); st.free(); }
+    return { columns: cleanColumns(columns), rows: last.values, notes, translated: sql };
   }
   function norm(v) {
     if (v == null) return 'NULL';

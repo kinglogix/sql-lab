@@ -69,7 +69,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "How many orders went to Spain, and what was the total freight? Use `dbo.Orders` (columns Freight and ShipCountry; country names are text). Return: `orders` and `total_freight` (one row).",
+        "prompt": "Finance is checking what shipping to Spain has cost. How many orders went there, and what was the total freight? Use `dbo.Orders` (columns Freight and ShipCountry; country names are text). Return: `orders` and `total_freight` (one row).",
         "solution": [
           "SELECT COUNT(*) AS orders,",
           "       SUM(Freight) AS total_freight",
@@ -80,16 +80,11 @@
         "expected": {
           "rowCount": 1,
           "firstRows": [
-            [
-              23,
-              861.89
-            ]
+            [23, 861.89]
           ]
         },
         "explain": "One row, 23 orders. The WHERE runs first, then the aggregates squash what is left.",
-        "concepts": [
-          "aggregate"
-        ],
+        "concepts": ["aggregate"],
         "difficulty": 1
       }
     ]
@@ -371,45 +366,32 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-sum",
-          "example": "A count tells you how many products there are. Adding their quantities tells you how many units are on the shelves.\n\n`SELECT COUNT(*) AS products, SUM(UnitsInStock) AS units FROM dbo.Products;`",
-          "prompt": "How many orders went to Norway, and what was the total freight? Fill in the second answer.",
-          "scaffold": [
-            "SELECT COUNT(*) AS orders,",
-            "       [[agg]] AS total_freight",
-            "FROM dbo.Orders",
-            "WHERE ShipCountry = 'Norway';"
-          ],
-          "blanks": [
-            {
-              "name": "agg",
-              "answer": "SUM(Freight)",
-              "placeholder": "aggregate",
-              "size": "phrase",
-              "hint": "Add up the Freight column."
-            }
-          ],
+          "prompt": "The shipping lead is reviewing Norway. Rebuild the Brazil summary from See it (`orders` and `total_freight` from `dbo.Orders`, one row), with one change: summarise every order shipped to Norway (ShipCountry 'Norway').",
+          "review": "The shipping lead is reviewing Norway. From `dbo.Orders`, for orders shipped to Norway (ShipCountry 'Norway'), return one row with `orders` (how many) and `total_freight` (all their Freight added up).",
           "solution": [
             "SELECT COUNT(*) AS orders,",
             "       SUM(Freight) AS total_freight",
             "FROM dbo.Orders",
             "WHERE ShipCountry = 'Norway';"
           ],
+          "example": "A count tells you how many products there are. Adding their quantities tells you how many units are on the shelves.\n\n`SELECT COUNT(*) AS products, SUM(UnitsInStock) AS units FROM dbo.Products;`",
+          "concepts": ["aggregate"],
+          "difficulty": 1,
+          "warmup": true,
           "expected": {
-            "rowCount": 1
-          },
-          "explain": "6 orders, 275.50 in total.",
-          "concepts": [
-            "aggregate"
-          ],
-          "difficulty": 1
+            "rowCount": 1,
+            "firstRows": [
+              [6, 275.5]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-france",
           "example": "Find the lowest and highest prices in a single category by filtering the products first.\n\n`SELECT MIN(UnitPrice) AS cheapest, MAX(UnitPrice) AS highest FROM dbo.Products WHERE CategoryID = 2;`",
-          "prompt": "Find the cheapest and the dearest freight charge on orders shipped to France. Use `dbo.Orders` (columns Freight and ShipCountry; country names are text, like 'France'). Return: `min_freight` and `max_freight` (one row).",
+          "prompt": "The shipping lead wants to know the range of charges to France. Find the cheapest and the dearest freight charge on orders shipped there. Use `dbo.Orders` (columns Freight and ShipCountry; country names are text, like 'France'). Return: `min_freight` and `max_freight` (one row).",
           "solution": [
             "SELECT MIN(Freight) AS min_freight,",
             "       MAX(Freight) AS max_freight",
@@ -420,16 +402,11 @@
           "expected": {
             "rowCount": 1,
             "firstRows": [
-              [
-                0.02,
-                487.38
-              ]
+              [0.02, 487.38]
             ]
           },
           "explain": "0.02 to 487.38. Two aggregates in one SELECT still give a single row.",
-          "concepts": [
-            "aggregate"
-          ],
+          "concepts": ["aggregate"],
           "difficulty": 1
         }
       ]

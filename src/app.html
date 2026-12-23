@@ -898,6 +898,7 @@ button.brand:focus-visible{outline:2px solid var(--focus,var(--kw));outline-offs
 .htool svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--pinktext)}
 .htool small{display:block;color:var(--muted);font-size:12.5px}
 /* warm-up strip */
+.qcousin{margin:0 0 6px;font-size:13px;color:var(--muted)}
 .wustrip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px 8px 14px;margin-bottom:12px;font-size:13.5px}
 .wustrip b{font-weight:600}
 .wustrip .wdots{display:flex;gap:4px;margin-right:auto}
@@ -1158,6 +1159,7 @@ header>.btn,header>.hicon{flex:none}
         <div class="qmeta"><span class="id" id="qid"></span><span class="sep">·</span><span id="qlesson"></span></div>
         <div class="pager"><span id="qpos"></span><button class="iconbtn" id="prevBtn" aria-label="Previous question" title="Previous question"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="iconbtn" id="nextBtn" aria-label="Next question" title="Next question"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       </div>
+      <p class="hsub qcousin" id="qcousin" hidden></p>
       <p class="qprompt" id="qprompt"></p>
       <div class="returns" id="qreturns"></div>
       <div class="qfoot">
@@ -1321,6 +1323,39 @@ const niceDay = iso => { if (iso === today()) return 'today'; if (iso === addDay
 const isConcept = e => !e.queries || !e.queries.length;
 function recordSolve(id){ if (review[id]) return; const t = today(); review[id] = {solvedAt:t, reviews:0, nextDue:addDays(t, INTERVALS[0])}; dset('review', review); }
 function recordReview(id){ const t = today(); const r = review[id] || {solvedAt:t, reviews:0}; r.reviews = (r.reviews||0) + 1; r.lastReview = t; r.nextDue = addDays(t, INTERVALS[Math.min(r.reviews, INTERVALS.length-1)]); review[id] = r; dset('review', review); return r; }
+// A warm-up set is at most five items, and no more than two of them are lesson writes, so it still fits five minutes.
+function warmupSet(){ let writes = 0; return dueList().filter(id => { const c = lcard(id); return !(c && c.block.type === 'write') || ++writes <= 2; }).slice(0, 5); }
+/* A from-memory item keeps its draft, the question it was served as and a same-day peek until it is recalled (nwlab.wunotes). */
+const wuNotes = () => dget('wunotes', {});
+function wuNote(id, patch){ const a = wuNotes(); a[id] = {...a[id], ...patch}; dset('wunotes', a); }
+function wuForget(id){ const a = wuNotes(); if (!a[id]) return; delete a[id]; dset('wunotes', a); }
+const wuShown = () => wu.show && wu.show[wu.i] || wu.ids[wu.i];
+function wuPeek(){ if (!wu) return; wu.peek[wu.i] = true; if (wuKind() !== 'new') wuNote(wu.ids[wu.i], {peek: today()}); }
+/* A solved question comes back as a "cousin" when there is one: unsolved, same primary skill, same world, and using
+   only skills the learner has already solved something with. */
+function cousinOf(id, taken){
+  const tags = SKL.tags[dsId] || {}, skill = tags[id] && tags[id][0]; if (!skill) return null;
+  const known = new Set();
+  for (const d of DS) { const t = SKL.tags[d.id]; if (!t) continue; const p = d.id === dsId ? progress : dget('progress', {}, d.id);
+    for (const q in p) if (p[q] === 'done') (t[q] || []).forEach(s => known.add(s)); }
+  const all = Q.exercises, at = all.findIndex(e => e.id === id);
+  const c = all.slice(at + 1).concat(all.slice(0, Math.max(0, at))).find(e => !taken.has(e.id) && !isConcept(e) && tags[e.id] && tags[e.id][0] === skill
+    && progress[e.id] !== 'done' && !peeks[e.id] && tags[e.id].every(s => known.has(s)));
+  return c ? c.id : null;
+}
+function wuServe(id){
+  wu.show = wu.show || [];
+  if (wu.show[wu.i] && exById(wu.show[wu.i])) return wu.show[wu.i];
+  const had = (wuNotes()[id] || {}).show;
+  const show = had && exById(had) && (had === id || progress[had] !== 'done') ? had : cousinOf(id, new Set([...wu.ids, ...wu.show])) || id;
+  wu.show[wu.i] = show; if (wu.res[wu.i] !== 'pass') wuNote(id, {show}); return show;
+}
+function wuDraft(){ const id = wu.ids[wu.i]; if (lcard(id) || wu.res[wu.i] === 'pass' || curId !== wuShown()) return; wuNote(id, {sql:getSQL()}); }
+// Items rewritten from memory on a later day (no help), in the last seven days, across worlds.
+function rewrittenThisWeek(){
+  const from = addDays(today(), -6);
+  return ['help', ...DS.filter(d => d.id !== 'northwind').map(d => d.id + '.help')].reduce((n, k) => n + Object.values(store.get(k, {})).filter(r => r.again >= from).length, 0);
+}
 // Questions solved before the warm-up existed: put them in rotation, a few per day, so they don't all fall due at once.
 function backfillReview(){
   const missing = allExercises().filter(e => progress[e.id]==='done' && !review[e.id]); if (!missing.length) return;
@@ -1349,7 +1384,7 @@ const wuKind = () => wu && wu.qs ? wu.qs.kinds[wu.i] : 'review';   // 'review' (
 const wuBlank = () => !!wu && wuKind() !== 'new';                   // from-memory drafts stay separate from regular practice
 const wuLabel = last => wu && wu.qs ? (last ? 'Finish' : 'Next →') : (last ? 'Finish warm-up' : 'Next warm-up →');
 function startWarmup(){
-  const ids = dueList().slice(0, 5); if (!ids.length) { renderHome(); return; }
+  const ids = warmupSet(); if (!ids.length) { renderHome(); return; }
   beginWarmup(ids);
 }
 function beginWarmup(ids, next){
@@ -1364,8 +1399,15 @@ function openWu(){
     if (wu.qs) {
       const ed = quickEditor(); if (ed) ed.on('change', () => placeSave());
     }
-  } else openEx(id, {wu:true, blank: wuBlank()});
+  } else {
+    const blank = wuBlank(), note = blank ? wuNotes()[id] : null, show = blank ? wuServe(id) : id;
+    openEx(show, {wu:true, blank});
+    if (note && note.peek === today()) { wu.peek[wu.i] = true; syncSolLock(); }
+    if (note && note.sql) setSQL(note.sql);
+    if (show !== id) { $('#qcousin').textContent = `A cousin of ${id}: same skill, a new question.`; $('#qcousin').hidden = false; }
+  }
   renderWuStrip();
+  if (!wu.qs) placeSave(true);
 }
 function renderWuStrip(){
   const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu;
@@ -1379,9 +1421,15 @@ function wuPass(){
   if (!wu) return null;
   const id = wu.ids[wu.i]; if (wu.res[wu.i] === 'pass') return review[id];
   wu.res[wu.i] = 'pass';
+  const first = (review[id] || helpRec(id) || {}).solvedAt, card = lcard(id), rewrite = card ? card.block.type === 'write' : !isConcept(exById(id));
   const helped = !!wu.peek[wu.i];   // peeked or shown the answer: it comes back tomorrow instead of moving further out
   const r = wuKind() === 'review' && (!wu.qs || !review[id] || review[id].nextDue <= today()) ? (helped ? reviewSoon(id) : recordReview(id)) : review[id];
-  if (wuKind() !== 'new') helpPut(id, x => { x.solvedAt = x.solvedAt || today(); x.with = helped; });
+  if (wuKind() !== 'new') {
+    helpPut(id, x => { x.solvedAt = x.solvedAt || today(); x.with = helped; if (!helped && rewrite && first && first < today()) x.again = today(); });
+    wuForget(id);
+    const show = wuShown();
+    if (show !== id) { progress[show] = 'done'; dset('progress', progress); recordSolve(show); helpPut(show, x => { x.solvedAt = x.solvedAt || today(); x.with = helped; }); }
+  }
   if (wu.qs) placeSave(true);
   renderWuStrip(); return r;
 }
@@ -1398,7 +1446,9 @@ function endWarmupQuiet(){
 function endWarmup(early){
   if (wu && wu.qs) { saveDraft(); updateQuickTime(); }
   const w = wu; wu = null; learnWuHide(); renderWuStrip(); if (!w) return;
+  $('#qcousin').hidden = true;
   const e = exById(curId); if (e) { setSQL(drafts[e.id] != null ? drafts[e.id] : starter(e)); updateDoneBtn(e); }
+  placeSave(true);   // the warm-up is over: a reload must not reopen it (after the editor has its own text back)
   if (w.qs) { clearQuickPlace(); return endQuick(w, early); }
   if (w.next && !early) { renderHome(); w.next(); return; }   // Home's Continue: straight on to the lesson or practice, no extra choice
   const passed = w.res.filter(x => x==='pass').length, seen = w.res.filter(Boolean).length;
@@ -1410,7 +1460,7 @@ function endWarmup(early){
     el('p',{text: early ? (left.length ? `${left.length} still due today. They'll keep until you're ready.` : '') :
       `${passed} of ${w.ids.length} recalled${seen-passed ? `, ${seen-passed} skipped` : ''}. ` + (more ? `${more} more due today.` : nd ? `Next one is due ${niceDay(nd)}.` : '')}));
   const ul = el('ul',{class:'wsum'});
-  w.ids.forEach((id, i) => { const x = wuItem(id); if (!x) return; const r = review[id]; ul.append(el('li',{}, el('span',{class:'id',text:id}), el('span',{text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · still due' : 'not reached'}))); });
+  w.ids.forEach((id, i) => { const shown = w.show && w.show[i] || id, x = wuItem(shown); if (!x) return; const r = review[id]; ul.append(el('li',{}, el('span',{class:'id',text: x.lessonCard ? '' : shown}), el('span',{text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · still due' : 'not reached'}))); });
   sh.append(ul);
   const row = el('div',{class:'qactions'});
   if (early && left.length) row.append(el('button',{class:'btn primary',id:'wuFinish',text:`Finish the remaining ${left.length}`,onclick:()=>{ m.hidden = true; beginWarmup(left); }}));
@@ -1609,7 +1659,7 @@ function showPracticeFeedback(target){
 }
 function openEx(id, opts={}){
   if (wu && !opts.wu) { endWarmupQuiet(); }
-  learnWuHide();
+  learnWuHide(); $('#qcousin').hidden = true;
   if (cm && cm.hasFocus()) cm.getInputField().blur();
   const e = exById(id) || allExercises()[0];
   curId = e.id; dset('cur', curId); lastRun = null; lastErr = null;
@@ -1663,6 +1713,7 @@ function gridEl(res, max=300, opts={}){
   const frag = document.createDocumentFragment();
   if (!res.columns.length) { frag.append(el('div',{class:'empty',text:'No result set. (Statements like CREATE or INSERT return no rows.)'})); return frag; }
   const metaTxt = `${res.rows.length.toLocaleString()} row${res.rows.length===1?'':'s'} · ${res.columns.length} column${res.columns.length===1?'':'s'}${res.rows.length>max?` · first ${max} shown`:''}`;
+  if (!res.rows.length) frag.append(el('div',{class:'empty norows',text: opts.plain ? 'No rows came back.' : 'No rows came back. Is a filter too strict?'}));
   if (opts.metaTo) opts.metaTo.textContent = metaTxt + (opts.extra ? ' · ' + opts.extra : ''); else frag.append(el('div',{class:'gridmeta',text:metaTxt}));
   const t = el('table',{class:'grid'}); const hr = el('tr');
   res.columns.forEach(c => hr.append(el('th',{text:c}))); t.append(el('thead',{},hr));
@@ -1677,7 +1728,7 @@ function solUnlocked(e){
   return !!(peeks[e.id] || progress[e.id]==='done');
 }
 function syncSolLock(){ const t = $('#solTab'), lk = !solUnlocked(exById(curId)); t.classList.toggle('locked', lk); t.setAttribute('aria-label', lk ? 'Solution (asks first)' : 'Solution'); t.title = lk ? 'Asks first: a peek counts as solved with help' : ''; }
-function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (progress[e.id] !== 'done') noteHelp(e.id); calmAfterReveal(); if (wu) wu.peek[wu.i] = true; if (wu && wu.qs) placeSave(true); syncSolLock(); setPane('solution'); }
+function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) + 1; dset('peeks', peeks); if (progress[e.id] !== 'done') noteHelp(e.id); calmAfterReveal(); wuPeek(); if (wu && wu.qs) placeSave(true); syncSolLock(); setPane('solution'); }
 function calmAfterReveal(){ const s = $('#status'); if (s.classList.contains('fail')) { s.className = 'status show info'; s.textContent = ''; s.append(el('span',{text:'Answer shown. Take your time, then write or copy it and Check.'})); } }
 const plural = (n, w) => `${n.toLocaleString()} ${w}${n===1?'':'s'}`;
 function expMeta(e){ if (!e || isConcept(e)) return null; const ok = expected(e).filter(r => !r.error); const x = ok.find(r => r.columns.length); return x ? {rows:x.rows.length, cols:x.columns.length} : ok.length ? {rows:0, cols:0} : null; }
@@ -2121,7 +2172,7 @@ function openSettings(){
     const cf = el('div',{class:'dzconfirm',id:'dzConfirm'}, el('span',{text:`Make a backup first? Then erase ${dsShort()} progress — this can't be undone.`}));
     const row = el('div',{class:'qactions'});
     row.append(el('button',{class:'btn',id:'dzBackup',text:'Create backup first',onclick:()=>{ makeBackup(); msg.textContent = 'Backup created. Copy it and keep it safe before you erase.'; bk.scrollIntoView({block:'start', behavior:'smooth'}); }}),
-      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); progress = {}; drafts = {}; review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks','help'].forEach(k => dset(k, {})); m.hidden = true; openEx(curId); renderHome(); }}),
+      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); progress = {}; drafts = {}; dset('wunotes', {}); review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks','help'].forEach(k => dset(k, {})); m.hidden = true; openEx(curId); renderHome(); }}),
       el('button',{class:'btn ghost',text:'Cancel',onclick:()=>{ cf.remove(); rpBtn.hidden = false; }}));
     cf.append(row); rp.append(cf);
   }});
@@ -2493,7 +2544,8 @@ function setupEditor(){
   let draftTimer;
   function draftChanged(){
     placeSave();
-    if (!placeOn || !curId || wuBlank()) return;
+    if (!placeOn || !curId) return;
+    if (wuBlank()) { wuDraft(); return; }
     // Capture before a fast Next tap can change the active question. Debounce only storage.
     drafts[curId] = getSQL();
     clearTimeout(draftTimer);
@@ -2689,6 +2741,7 @@ function placeNow(){
   if (view === 'path' && location.hash === '#' + DATA_START) return {k:'opening',t:Date.now()};
   if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, ctx: LRN.ctx && lessonPractice(LRN.ctx, curId) ? LRN.ctx : undefined, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
   if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, applying:LRN.cur.applying || undefined, t:Date.now()};
+  if (view === 'practice' && wu && !wu.qs) return {k:'wu', ds:dsId, wu:{ids:wu.ids, i:wu.i, res:wu.res, peek:wu.peek, checked:wu.checked, show:wu.show, next:!!wu.next}, t:Date.now()};
   if (view === 'home' || view === 'path' || (view === 'practice' && wu && wu.qs)) return {k:'home', t:Date.now()};
   return null;
 }
@@ -2716,11 +2769,20 @@ function resumeBoot(p){
   const h = location.hash, standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   // A reload on #practice keeps the question; give it back its lesson too.
   if (h === '#practice' && p && p.k === 'q' && p.ds === dsId && p.id === curId && Date.now() - (p.t || 0) <= RESUME_MS && lessonPractice(p.ctx, curId)) { LRN.ctx = p.ctx; learnCrumb(); }
-  if (!(h === '' || h === '#' || (h === '#home' && standalone))) return false;
+  if (!(h === '' || h === '#' || (h === '#home' && standalone) || (h === '#practice' && p && p.k === 'wu'))) return false;
   if (!p || Date.now() - (p.t || 0) > RESUME_MS || Date.now() < (p.t || 0)) return false;
   if (p.k === 'opening' && !dataChapterState().done) {
     history.replaceState(null, '', '#' + DATA_START);
     routeFromHash();
+    return true;
+  }
+  if (p.k === 'wu') {
+    const w = p.wu; if (p.ds !== dsId || !w || !Array.isArray(w.ids) || !w.ids.every(id => wuItem(id)) || !w.ids[w.i]) return false;
+    // JSON turns gaps in these lists into null. Home's "then carry on" is worked out again when it is needed.
+    const list = a => Array.from(w.ids, (_, i) => (a || [])[i] ?? undefined);
+    wu = {ids:w.ids, i:w.i, res:list(w.res), peek:list(w.peek), checked:list(w.checked), show:list(w.show), next: w.next ? () => { const n = homeNext(); if (n) n.run(); } : null};
+    try { history.replaceState(null, '', '#practice'); } catch (x) {} routeFromHash(); openWu();
+    if (wu.res[wu.i] === 'pass') wuNext(); // already recalled: carry on with the next one
     return true;
   }
   if (p.k === 'q') {
@@ -2804,13 +2866,13 @@ const shortOf = e => e.short || (e.prompt.length > 44 ? e.prompt.slice(0, 42).re
    Wide screens: left = greeting, Up next, Short on time; right = path overview, progress, datasets, tools. First open: just Sky and a Start card. */
 function homeWarm(){
   if (wu && !wu.qs) return {resume:true, done: wu.res.filter(Boolean).length, of: wu.ids.length};
-  const n = Math.min(5, dueList().length); return n ? {n} : null;
+  const n = warmupSet().length; return n ? {n} : null;
 }
 // One flow: warm-ups that are due run first, then the lesson or practice opens by itself.
 function homeContinue(n){
   if (n.kind === 'finished') { n.run(); return; }
   if (wu && !wu.qs) { go('practice'); return; }
-  const set = dueList().slice(0, 5);
+  const set = warmupSet();
   if (set.length) beginWarmup(set, n.run); else n.run();
 }
 // Another dataset is open (when a second one exists): Up next is simply where you left off there. The Path is Northwind's.
@@ -2929,6 +2991,7 @@ function renderHome(){
   h.textContent = '';
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
   if (homeLevelDue()) { renderHomeLevel(wrap); return; }
+  refreshCards();
   const pending = placementSession();
   if (pending) {
     wrap.append(el('button',{id:'resumePlacement',class:'btn primary',type:'button',
@@ -2967,10 +3030,11 @@ function renderHome(){
   const qt = el('section',{class:'hcard hquiet','aria-label':'Progress'});
   qt.append(el('div',{class:'cprog'}, bar(pct), el('span',{id:'solvedTxt'}, el('b',{text:String(solved)}), ` of ${all.length} solved`)));
   { const so = skillsOverall(); if (so.total && so.done) qt.append(el('p',{class:'hsub',id:'skillsTxt',text:`Skills practised: ${so.done} of ${so.total}${DS.length > 1 ? ', across your worlds' : ''}.`})); }
+  { const n = rewrittenThisWeek(); if (n) qt.append(el('p',{class:'hsub',id:'againTxt',text:`${n} quer${n === 1 ? 'y' : 'ies'} rewritten from memory this week.`})); }
   const rv = cardsRevisitLine(); if (rv) qt.append(rv);
   const note = inRot ? (due.length ? '' : `Nothing due today.${nd ? ` Next warm-up ${niceDay(nd)==='tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}.` : ''} `) + `${inRot} question${inRot>1?'s come':' comes'} back on a schedule so they stick.` : 'New here? Solve a question and it returns in 2 days to rewrite from memory.';
   qt.append(el('p',{class:'hsub',id: due.length ? 'wuNote' : 'wuNone',text:note}));
-  if (due.length && !(wu && !wu.qs)) qt.append(el('button',{class:'link',id:'wuBtn',type:'button',text:`Just the warm-up · ${Math.min(5, due.length)} due (~${Math.min(5, due.length) * 2} min)`,onclick:startWarmup}));
+  if (due.length && !(wu && !wu.qs)) qt.append(el('button',{class:'link',id:'wuBtn',type:'button',text:`Just the warm-up · ${warmupSet().length} due (~${warmupSet().length * 2} min)`,onclick:startWarmup}));
   if (!userName() && !store.get('askedName', false)) qt.append(homeNameAsk());
   hrr.append(qt);
   // ---- Side: datasets + tools ----

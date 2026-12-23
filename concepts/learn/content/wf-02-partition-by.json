@@ -70,7 +70,12 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "For Confections and Dairy Products (CategoryID 3 and 4), return ProductName, CategoryID, UnitPrice and the highest price in the product's own category as `cat_max`. Use a window function (OVER).", "requires": [{"uses": "OVER"}],
+        "prompt": "The buyer for sweets and dairy wants to see each product against its category leader. For Confections and Dairy Products (CategoryID 3 and 4) in `dbo.Products`, return ProductName, CategoryID, UnitPrice and the highest price in the product's own category as `cat_max`. Use a window function (OVER).",
+        "requires": [
+          {
+            "uses": "OVER"
+          }
+        ],
         "solution": [
           "SELECT ProductName,",
           "       CategoryID,",
@@ -79,7 +84,9 @@
           "FROM dbo.Products",
           "WHERE CategoryID IN (3, 4);"
         ],
-        "expected": { "rowCount": 23 },
+        "expected": {
+          "rowCount": 23
+        },
         "concepts": ["partition-by"]
       }
     ]
@@ -364,27 +371,10 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-share",
-          "coach": "Before you divide, ask which products belong in the total. A product in another category should have no effect.",
-          "prompt": "Show each product's stock as a **percent of its own category's stock**, rounded to 1 decimal. This time the blank is the whole window.",
-          "scaffold": [
-            "SELECT ProductName,",
-            "       CategoryID,",
-            "       UnitsInStock,",
-            "       ROUND(100.0 * UnitsInStock / SUM(UnitsInStock) [[over]], 1) AS pct_of_cat_stock",
-            "FROM dbo.Products",
-            "WHERE CategoryID IN (5, 7);"
-          ],
-          "blanks": [
-            {
-              "name": "over",
-              "answer": "OVER (PARTITION BY CategoryID)",
-              "placeholder": "OVER ( ... )",
-              "size": "phrase",
-              "hint": "The denominator should be the stock of the product's category, not of all twelve products."
-            }
-          ],
+          "prompt": "The grains and produce buyers each want their own stock shares. From `dbo.Products`, for categories 5 and 7, return ProductName, CategoryID, UnitsInStock and `pct_of_cat_stock`: the product's stock times 100, divided by the total stock of its own category, rounded to 1 decimal. Use a window function (OVER).",
+          "review": "The grains and produce buyers each want their own stock shares. From `dbo.Products`, for categories 5 and 7, return ProductName, CategoryID, UnitsInStock and `pct_of_cat_stock`: the product's stock times 100, divided by the total stock of its own category, rounded to 1 decimal. Use a window function (OVER).",
           "solution": [
             "SELECT ProductName,",
             "       CategoryID,",
@@ -393,17 +383,29 @@
             "FROM dbo.Products",
             "WHERE CategoryID IN (5, 7);"
           ],
-          "expected": { "rowCount": 12 },
-          "explain": "Gustaf's Knäckebröd holds 33.8% of Grains/Cereals stock. Each category's percents add up to 100 on their own.",
+          "coach": "Before you divide, ask which products belong in the total. A product in another category should have no effect.",
           "concepts": ["partition-by", "share-of-total"],
           "difficulty": 2,
-          "warmup": true
+          "requires": [
+            {
+              "uses": "OVER"
+            }
+          ],
+          "warmup": true,
+          "expected": {
+            "rowCount": 12
+          }
         },
         {
           "type": "write",
           "id": "w-denmark",
           "example": "To count products in each category while keeping every product visible, add `COUNT(*) OVER (PARTITION BY CategoryID)` to the column list.",
-          "prompt": "Blank editor now. For orders shipped to Denmark, return CustomerID, OrderID, Freight and each order's freight as a **percent of that customer's total freight**, rounded to 1 decimal, as `pct_of_customer`. Sort by CustomerID, then OrderID. Use a window function (OVER).", "requires": [{"uses": "OVER"}],
+          "prompt": "The sales rep for Denmark wants to see which orders carry each customer's shipping bill. For orders in `dbo.Orders` shipped to Denmark, return CustomerID, OrderID, Freight and each order's freight as a **percent of that customer's total freight**, rounded to 1 decimal, as `pct_of_customer`. Sort by CustomerID, then OrderID. Use a window function (OVER).",
+          "requires": [
+            {
+              "uses": "OVER"
+            }
+          ],
           "hint": "Same shape as the stock share above. Which column names the group this time?",
           "solution": [
             "SELECT CustomerID,",

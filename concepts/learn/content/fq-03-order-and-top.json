@@ -81,7 +81,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "From `dbo.Products`, show ProductName and UnitPrice for the 2 most expensive products, most expensive first.",
+        "prompt": "The catalogue team wants to feature its premium items. From `dbo.Products`, show ProductName and UnitPrice for the 2 most expensive products, most expensive first.",
         "solution": [
           "SELECT TOP 2 ProductName,",
           "       UnitPrice",
@@ -91,20 +91,12 @@
         "expected": {
           "rowCount": 2,
           "firstRows": [
-            [
-              "Côte de Blaye",
-              263.5
-            ],
-            [
-              "Thüringer Rostbratwurst",
-              123.79
-            ]
+            ["Côte de Blaye", 263.5],
+            ["Thüringer Rostbratwurst", 123.79]
           ]
         },
         "explain": "Sort high to low, then keep the first two rows.",
-        "concepts": [
-          "sort"
-        ]
+        "concepts": ["sort"]
       }
     ]
   },
@@ -544,60 +536,34 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-top",
-          "prompt": "Show only the 3 products with the most units in stock. Fill in the part that goes right after SELECT.",
-          "coach": "The sort decides which rows come first. A limit right after `SELECT` decides how many to keep.",
-          "example": "To see the first two employees hired, use `SELECT TOP 2 LastName FROM dbo.Employees ORDER BY HireDate;`.",
-          "scaffold": [
-            "SELECT [[top]] ProductName,",
-            "       UnitsInStock",
-            "FROM dbo.Products",
-            "ORDER BY UnitsInStock DESC;"
-          ],
-          "blanks": [
-            {
-              "name": "top",
-              "answer": "TOP 3",
-              "placeholder": "TOP ...",
-              "size": "phrase",
-              "hint": "The keyword, then a number."
-            }
-          ],
+          "prompt": "The pricing team wants to review only the dearest items. Rebuild the price list you just sorted (ProductName and UnitPrice from `dbo.Products`, most expensive first), with one change: keep only the first 3 rows.",
+          "review": "The pricing team wants to review only the dearest items. From `dbo.Products`, show ProductName and UnitPrice for the 3 most expensive products, most expensive first.",
           "solution": [
             "SELECT TOP 3 ProductName,",
-            "       UnitsInStock",
+            "       UnitPrice",
             "FROM dbo.Products",
-            "ORDER BY UnitsInStock DESC;"
+            "ORDER BY UnitPrice DESC;"
           ],
+          "coach": "The sort decides which rows come first. A limit right after `SELECT` decides how many to keep.",
+          "example": "To see the first two employees hired, use `SELECT TOP 2 LastName FROM dbo.Employees ORDER BY HireDate;`.",
+          "concepts": ["select", "sort"],
+          "difficulty": 1,
+          "warmup": true,
           "expected": {
             "rowCount": 3,
             "firstRows": [
-              [
-                "Rhönbräu Klosterbier",
-                125
-              ],
-              [
-                "Boston Crab Meat",
-                123
-              ],
-              [
-                "Grandma's Boysenberry Spread",
-                120
-              ]
+              ["Côte de Blaye", 263.5],
+              ["Thüringer Rostbratwurst", 123.79],
+              ["Mishi Kobe Niku", 97]
             ]
-          },
-          "explain": "Rhönbräu Klosterbier has the most in stock, 125.",
-          "concepts": [
-            "select",
-            "sort"
-          ],
-          "difficulty": 1
+          }
         },
         {
           "type": "write",
           "id": "w-hired",
-          "prompt": "From `dbo.Employees`, show LastName and HireDate for the 3 employees hired most recently, newest first.",
+          "prompt": "HR is planning check-ins with the newest staff. From `dbo.Employees`, show LastName and HireDate for the 3 employees hired most recently, newest first.",
           "solution": [
             "SELECT TOP 3 LastName,",
             "       HireDate",
@@ -607,25 +573,13 @@
           "expected": {
             "rowCount": 3,
             "firstRows": [
-              [
-                "Dodsworth",
-                "1994-11-15"
-              ],
-              [
-                "Callahan",
-                "1994-03-05"
-              ],
-              [
-                "King",
-                "1994-01-02"
-              ]
+              ["Dodsworth", "1994-11-15"],
+              ["Callahan", "1994-03-05"],
+              ["King", "1994-01-02"]
             ]
           },
           "explain": "Dodsworth, Callahan and King. Dates sort like text, so the latest date comes first with DESC.",
-          "concepts": [
-            "select",
-            "sort"
-          ]
+          "concepts": ["select", "sort"]
         }
       ]
     },

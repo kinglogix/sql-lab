@@ -68,41 +68,33 @@
       {
         "type": "write",
         "id": "qc-order-counts",
-        "prompt": "For orders 10251 through 10253, use a CTE to summarise the number of line items by order. Return OrderID and line_count for counts of at least three, sorted by OrderID.", "requires": [{"uses": "CTE"}],
+        "prompt": "The sales team wants its regular customers in Sweden. Use a CTE to count orders by CustomerID for orders in `dbo.Orders` shipped to Sweden (ShipCountry 'Sweden'). Return CustomerID and order_count for customers with at least 5 orders, sorted by CustomerID.",
+        "requires": [
+          {
+            "uses": "CTE"
+          }
+        ],
         "solution": [
-          "WITH order_lines AS (",
-          "    SELECT OrderID, COUNT(*) AS line_count",
-          "    FROM dbo.[Order Details]",
-          "    WHERE OrderID BETWEEN 10251 AND 10253",
-          "    GROUP BY OrderID",
+          "WITH customer_orders AS (",
+          "    SELECT CustomerID, COUNT(*) AS order_count",
+          "    FROM dbo.Orders",
+          "    WHERE ShipCountry = 'Sweden'",
+          "    GROUP BY CustomerID",
           ")",
-          "SELECT OrderID, line_count",
-          "FROM order_lines",
-          "WHERE line_count >= 3",
-          "ORDER BY OrderID;"
+          "SELECT CustomerID, order_count",
+          "FROM customer_orders",
+          "WHERE order_count >= 5",
+          "ORDER BY CustomerID;"
         ],
         "expected": {
-          "rowCount": 3,
+          "rowCount": 2,
           "firstRows": [
-            [
-              10251,
-              3
-            ],
-            [
-              10252,
-              3
-            ],
-            [
-              10253,
-              3
-            ]
+            ["BERGS", 18],
+            ["FOLKO", 19]
           ]
         },
-        "explain": "All three orders have three lines and qualify.",
-        "concepts": [
-          "cte",
-          "group-by"
-        ]
+        "explain": "The count gets a name in the CTE, so the outer WHERE can test it.",
+        "concepts": ["cte", "group-by"]
       }
     ]
   },
@@ -413,102 +405,71 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-cond",
-          "example": "Count each supplier’s products first. The last query can use that count like any other column.\n\n```sql\nWITH sizes AS (\n  SELECT SupplierID, COUNT(*) AS items\n  FROM dbo.Products\n  GROUP BY SupplierID\n)\nSELECT SupplierID FROM sizes\nWHERE items > 3;\n```",
-          "prompt": "Count Brazil orders per customer, then keep customers with **10 or more**. Fill in the condition the outer query applies.",
-          "scaffold": [
-            "WITH customer_orders AS (",
-            "    SELECT CustomerID, COUNT(*) AS order_count",
-            "    FROM dbo.Orders",
-            "    WHERE ShipCountry = 'Brazil'",
-            "    GROUP BY CustomerID",
+          "prompt": "The warehouse wants its longest orders. Rebuild the query you just completed (count lines per order in a CTE called order_lines on `dbo.[Order Details]`, then list OrderID and line_count, sorted by OrderID), with one change: instead of a picked set of orders with at least three lines, cover all orders and keep those with at least 6 lines. Use a CTE.",
+          "review": "The warehouse wants to find its longest orders. Using a CTE that counts the lines per order in `dbo.[Order Details]`, return OrderID and line_count for every order with at least 6 lines. Sort by OrderID.",
+          "solution": [
+            "WITH order_lines AS (",
+            "    SELECT OrderID, COUNT(*) AS line_count",
+            "    FROM dbo.[Order Details]",
+            "    GROUP BY OrderID",
             ")",
-            "SELECT CustomerID, order_count",
-            "FROM customer_orders",
-            "WHERE [[cond]]",
-            "ORDER BY CustomerID;"
+            "SELECT OrderID, line_count",
+            "FROM order_lines",
+            "WHERE line_count >= 6",
+            "ORDER BY OrderID;"
           ],
-          "blanks": [
+          "example": "Count each supplier’s products first. The last query can use that count like any other column.\n\n```sql\nWITH sizes AS (\n  SELECT SupplierID, COUNT(*) AS items\n  FROM dbo.Products\n  GROUP BY SupplierID\n)\nSELECT SupplierID FROM sizes\nWHERE items > 3;\n```",
+          "concepts": ["cte", "group-by"],
+          "difficulty": 2,
+          "coach": "The name after WITH is a temporary name for the rows produced inside the parentheses.",
+          "requires": [
             {
-              "name": "cond",
-              "answer": "order_count >= 10",
-              "placeholder": "condition",
-              "size": "phrase",
-              "hint": "Use the column the CTE returns, not COUNT(*)."
+              "uses": "CTE"
             }
           ],
-          "solution": [
-            "WITH customer_orders AS (",
-            "    SELECT CustomerID, COUNT(*) AS order_count",
-            "    FROM dbo.Orders",
-            "    WHERE ShipCountry = 'Brazil'",
-            "    GROUP BY CustomerID",
-            ")",
-            "SELECT CustomerID, order_count",
-            "FROM customer_orders",
-            "WHERE order_count >= 10",
-            "ORDER BY CustomerID;"
-          ],
+          "warmup": true,
           "expected": {
-            "rowCount": 3,
+            "rowCount": 4,
             "firstRows": [
-              [
-                "HANAR",
-                14
-              ],
-              [
-                "QUEEN",
-                13
-              ],
-              [
-                "RICAR",
-                11
-              ]
+              [10657, 6],
+              [10847, 6],
+              [10979, 6]
             ]
-          },
-          "explain": "HANAR, QUEEN and RICAR. The outer WHERE filters the CTE's order_count, so no HAVING is needed.",
-          "concepts": [
-            "cte",
-            "group-by"
-          ],
-          "difficulty": 2,
-          "warmup": true
+          }
         },
         {
           "type": "write",
           "id": "w-by-order",
           "example": "First find a price per category. Read those results by name to choose which categories appear.\n\n```sql\nWITH prices AS (\n  SELECT CategoryID, MIN(UnitPrice) AS low\n  FROM dbo.Products\n  GROUP BY CategoryID\n)\nSELECT CategoryID, low FROM prices\nWHERE low < 10;\n```",
-          "prompt": "Use a CTE to calculate total units by order for OrderIDs 10254 through 10257. Return OrderID and units for orders with at least 50 units. Sort by OrderID.", "requires": [{"uses": "CTE"}],
+          "prompt": "The warehouse needs extra hands for bulky orders. Use a CTE to total the Quantity in `dbo.[Order Details]` by order. Return OrderID and units for orders with at least 250 units. Sort by OrderID.",
+          "requires": [
+            {
+              "uses": "CTE"
+            }
+          ],
           "solution": [
             "WITH order_units AS (",
             "    SELECT OrderID, SUM(Quantity) AS units",
             "    FROM dbo.[Order Details]",
-            "    WHERE OrderID BETWEEN 10254 AND 10257",
             "    GROUP BY OrderID",
             ")",
             "SELECT OrderID, units",
             "FROM order_units",
-            "WHERE units >= 50",
+            "WHERE units >= 250",
             "ORDER BY OrderID;"
           ],
           "expected": {
-            "rowCount": 2,
+            "rowCount": 8,
             "firstRows": [
-              [
-                10254,
-                57
-              ],
-              [
-                10255,
-                110
-              ]
+              [10515, 286],
+              [10612, 263],
+              [10658, 255]
             ]
           },
-          "explain": "These are the two orders with at least 50 units in that batch.",
-          "concepts": [
-            "cte"
-          ]
+          "explain": "The CTE totals each order first, so the last query can filter on units by name.",
+          "concepts": ["cte"]
         }
       ]
     },

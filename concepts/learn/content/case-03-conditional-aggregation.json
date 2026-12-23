@@ -71,28 +71,22 @@
       {
         "type": "write",
         "id": "qc-count-sum",
-        "prompt": "For orders 10253 through 10257, return one row with total_orders, priority_orders (freight of at least 75) and priority_freight (the freight total for just those priority orders, rounded to two decimals).",
+        "prompt": "Finance wants one line on priority shipping to Norway. From `dbo.Orders`, for orders shipped to Norway (ShipCountry 'Norway'), return one row with total_orders, priority_orders (freight of at least 50) and priority_freight (the freight total for just those priority orders, rounded to two decimals).",
         "solution": [
           "SELECT COUNT(*) AS total_orders,",
-          "       SUM(CASE WHEN Freight >= 75 THEN 1 ELSE 0 END) AS priority_orders,",
-          "       ROUND(SUM(CASE WHEN Freight >= 75 THEN Freight ELSE 0 END), 2) AS priority_freight",
+          "       SUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS priority_orders,",
+          "       ROUND(SUM(CASE WHEN Freight >= 50 THEN Freight ELSE 0 END), 2) AS priority_freight",
           "FROM dbo.Orders",
-          "WHERE OrderID BETWEEN 10253 AND 10257;"
+          "WHERE ShipCountry = 'Norway';"
         ],
         "expected": {
           "rowCount": 1,
           "firstRows": [
-            [
-              5,
-              2,
-              230.24
-            ]
+            [6, 3, 218.87]
           ]
         },
-        "explain": "Five orders contribute to total_orders. Two meet the freight condition and together cost 230.24.",
-        "concepts": [
-          "conditional-agg"
-        ]
+        "explain": "Every Norway order counts toward the total, while only the priority ones add to the other two columns.",
+        "concepts": ["conditional-agg"]
       }
     ]
   },
@@ -397,90 +391,57 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-measure",
-          "example": "Give each empty shelf one point and every other shelf zero. The sum counts empty shelves.\n\n```sql\nSELECT SUM(CASE WHEN UnitsInStock = 0\n                THEN 1 ELSE 0 END)\n       AS empty_shelves\nFROM dbo.Products;\n```",
-          "prompt": "Same orders. This time write the whole measure: how many have freight under 20?",
-          "scaffold": [
-            "SELECT COUNT(*) AS total_orders,",
-            "       [[measure]] AS low_orders",
-            "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10253 AND 10257;"
-          ],
-          "blanks": [
-            {
-              "name": "measure",
-              "answer": "SUM(CASE WHEN Freight < 20 THEN 1 ELSE 0 END)",
-              "placeholder": "SUM( CASE ... END )",
-              "size": "phrase",
-              "hint": "SUM around a CASE: 1 where the order is under 20, 0 otherwise."
-            }
-          ],
+          "prompt": "The Belgium desk wants to know which carriers handle its cheap parcels. Rebuild the carrier report from See it (`ShipVia`, `total_orders` and a conditional count, one row per ShipVia, sorted by ShipVia) for orders shipped to Belgium (ShipCountry 'Belgium'). The change to make: count `low_orders` (freight below 20) instead of high orders, and leave out the freight total.",
+          "review": "The Belgium desk wants to know which carriers handle its cheap parcels. From `dbo.Orders`, for orders shipped to Belgium (ShipCountry 'Belgium'), return one row per ShipVia with `ShipVia`, `total_orders` (all its orders) and `low_orders` (how many have freight below 20). Sort by ShipVia.",
           "solution": [
-            "SELECT COUNT(*) AS total_orders,",
+            "SELECT ShipVia,",
+            "       COUNT(*) AS total_orders,",
             "       SUM(CASE WHEN Freight < 20 THEN 1 ELSE 0 END) AS low_orders",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10253 AND 10257;"
+            "WHERE ShipCountry = 'Belgium'",
+            "GROUP BY ShipVia",
+            "ORDER BY ShipVia;"
           ],
-          "expected": {
-            "rowCount": 1,
-            "firstRows": [
-              [
-                5,
-                1
-              ]
-            ]
-          },
-          "explain": "Only order 10256 (13.97) is under 20, so low_orders is 1 out of 5.",
-          "concepts": [
-            "conditional-agg"
-          ],
+          "example": "Give each empty shelf one point and every other shelf zero. The sum counts empty shelves.\n\n```sql\nSELECT SUM(CASE WHEN UnitsInStock = 0\n                THEN 1 ELSE 0 END)\n       AS empty_shelves\nFROM dbo.Products;\n```",
+          "concepts": ["conditional-agg"],
           "difficulty": 2,
-          "warmup": true
+          "warmup": true,
+          "expected": {
+            "rowCount": 3,
+            "firstRows": [
+              [1, 3, 0],
+              [2, 8, 2],
+              [3, 8, 5]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-per-carrier",
           "example": "Within each category, count all products and add only the stock of active products.\n\n```sql\nSELECT CategoryID, COUNT(*) AS items,\n  SUM(CASE WHEN Discontinued = 0\n           THEN UnitsInStock ELSE 0 END)\n    AS active_stock\nFROM dbo.Products\nGROUP BY CategoryID;\n```",
-          "prompt": "For orders 10248 through 10252, return one row per ShipVia with total_orders, low_orders (freight below 20) and high_orders (freight of at least 50). Keep carriers with zero matches for either count. Sort by ShipVia.",
+          "prompt": "The Belgium desk now wants cheap and costly parcels side by side. From `dbo.Orders`, for orders shipped to Belgium, return one row per ShipVia with total_orders, low_orders (freight below 20) and high_orders (freight of at least 50). Keep carriers with zero matches for either count. Sort by ShipVia.",
           "solution": [
             "SELECT ShipVia,",
             "       COUNT(*) AS total_orders,",
             "       SUM(CASE WHEN Freight < 20 THEN 1 ELSE 0 END) AS low_orders,",
             "       SUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252",
+            "WHERE ShipCountry = 'Belgium'",
             "GROUP BY ShipVia",
             "ORDER BY ShipVia;"
           ],
           "expected": {
             "rowCount": 3,
             "firstRows": [
-              [
-                1,
-                2,
-                1,
-                0
-              ],
-              [
-                2,
-                2,
-                0,
-                2
-              ],
-              [
-                3,
-                1,
-                0,
-                0
-              ]
+              [1, 3, 0, 2],
+              [2, 8, 2, 4],
+              [3, 8, 5, 2]
             ]
           },
-          "explain": "Carrier 3 has one order and zero matches for both bands. It still appears in the report.",
-          "concepts": [
-            "conditional-agg",
-            "group-by"
-          ]
+          "explain": "Both counts come from the same groups, so every carrier stays in the report.",
+          "concepts": ["conditional-agg", "group-by"]
         }
       ]
     },

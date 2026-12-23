@@ -715,3 +715,6 @@ pre.scaffold.reflow{line-height:1.6!important}
 @media (max-width:760px){
   .apply-card .apply-back{display:inline-flex;align-items:center;margin-top:12px;min-height:44px}
 }
+
+/* quiet: brings the learner's own earlier query into the editor */
+.task .bring{margin:0 0 8px;font-size:14px}

@@ -88,7 +88,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "From `dbo.Products`, show ProductName and UnitPrice for products that cost more than 80.",
+        "prompt": "The pricing team is reviewing premium products. From `dbo.Products`, show ProductName and UnitPrice for products that cost more than 80.",
         "solution": [
           "SELECT ProductName,",
           "       UnitPrice",
@@ -99,9 +99,7 @@
           "rowCount": 4
         },
         "explain": "Four products pass: Côte de Blaye, Thüringer Rostbratwurst, Mishi Kobe Niku and Sir Rodney's Marmalade.",
-        "concepts": [
-          "filter"
-        ]
+        "concepts": ["filter"]
       }
     ]
   },
@@ -489,67 +487,37 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-test",
-          "prompt": "Show orders with freight over 200. Freight is a number column, and the blank is the whole test.",
-          "scaffold": [
-            "SELECT OrderID,",
-            "       Freight",
-            "FROM dbo.Orders",
-            "WHERE [[test]];"
-          ],
-          "blanks": [
-            {
-              "name": "test",
-              "answer": "Freight > 200",
-              "placeholder": "test",
-              "size": "phrase",
-              "hint": "A column, a comparison and a plain number."
-            }
-          ],
+          "prompt": "Finance wants to look at the very costly shipments. Rebuild the Germany query from See it (OrderID, CustomerID, ShipCountry and Freight from `dbo.Orders`), with one change: instead of keeping German orders, keep orders whose Freight is over 500.",
+          "review": "Finance wants to look at the very costly shipments. From `dbo.Orders`, return OrderID, CustomerID, ShipCountry and Freight for orders whose Freight is over 500.",
           "solution": [
             "SELECT OrderID,",
+            "       CustomerID,",
+            "       ShipCountry,",
             "       Freight",
             "FROM dbo.Orders",
-            "WHERE Freight > 200;"
+            "WHERE Freight > 500;"
           ],
+          "concepts": ["filter"],
+          "difficulty": 1,
+          "warmup": true,
           "expected": {
-            "rowCount": 73
-          },
-          "explain": "73 orders cost more than 200 in freight.",
-          "concepts": [
-            "filter"
-          ],
-          "difficulty": 1
+            "rowCount": 13
+          }
         },
         {
           "type": "write",
           "id": "w-spain",
           "example": "Here the two names after `SELECT` choose what you see. The last line chooses which products appear.\n\n`SELECT ProductName, UnitPrice FROM dbo.Products WHERE CategoryID = 2;`",
-          "prompt": "Blank editor now. From `dbo.Customers`, show the CompanyName and City of customers in Spain. Country names are stored as text, as in the data below.",
+          "prompt": "The sales rep for Spain is planning visits. From `dbo.Customers`, show the CompanyName and City of customers in Spain. Country names are stored as text, as in the data below.",
           "table": {
             "caption": "dbo.Customers (a few rows)",
-            "columns": [
-              "CompanyName",
-              "City",
-              "Country"
-            ],
+            "columns": ["CompanyName", "City", "Country"],
             "rows": [
-              [
-                "Frankenversand",
-                "München",
-                "Germany"
-              ],
-              [
-                "Romero y tomillo",
-                "Madrid",
-                "Spain"
-              ],
-              [
-                "Wolski  Zajazd",
-                "Warszawa",
-                "Poland"
-              ]
+              ["Frankenversand", "München", "Germany"],
+              ["Romero y tomillo", "Madrid", "Spain"],
+              ["Wolski  Zajazd", "Warszawa", "Poland"]
             ]
           },
           "hint": "Text needs single quotes around the value.",
@@ -563,9 +531,7 @@
             "rowCount": 5
           },
           "explain": "Five customers pass the test.",
-          "concepts": [
-            "filter"
-          ]
+          "concepts": ["filter"]
         }
       ]
     },

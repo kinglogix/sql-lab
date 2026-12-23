@@ -21,7 +21,7 @@ function lrec(lid){ const a = lrecAll(); const r = a[lid] || {}; r.steps = r.ste
 function lsave(lid, r){ const a = lrecAll(); r.touched = Date.now(); if (!r.startedAt) r.startedAt = today(); a[lid] = r; lsset('learn', a); }
 const lcards = () => lsget('learnCards', {});
 const lcard = id => (dsId === LDS && id.includes(':')) ? lcards()[id] || null : null;
-function wuItem(id){ const e = exById(id); if (e) return e; const c = lcard(id); return c ? {id, lessonCard:true, short: c.title + ' · from the lesson', prompt: c.block.question || c.block.prompt || ''} : null; }
+function wuItem(id){ const e = exById(id); if (e) return e; const c = lcard(id); return c ? {id, lessonCard:true, short: c.title + ' · ' + ({write:'write a query', fill:'fill the gap', predict:'predict the result'}[c.block.type] || 'recall'), prompt: c.block.question || c.block.prompt || ''} : null; }
 const wuIsConcept = id => { const e = exById(id); return e ? isConcept(e) : true; };
 const nwQ = () => dsId === LDS ? Q : (dsInfo[LDS] && dsInfo[LDS].q) || null;
 const nwProg = () => dsId === LDS ? progress : dget('progress', {}, LDS);
@@ -153,7 +153,7 @@ function runOn(sql, which){ try { return NWEngine.run(which || db, sql); } catch
 function resultBox(res, opts={}){
   const box = el('div',{class:'lres'});
   if (res.error) { const tip = errorTip(res.error, res.sql, dsInfo[LDS]?.data); box.append(el('div',{class:'status show err',text:'Error: ' + res.error + (tip ? '\nTip: ' + tip : '')})); return box; }
-  box.append(gridEl(res, opts.max || 60));
+  box.append(gridEl(res, opts.max || 60, {plain:opts.plain}));
   const pc = opts.band && res.columns.findIndex(c => c.toLowerCase() === opts.band.toLowerCase());
   if (pc != null && pc >= 0) { let prev, k = 0; box.querySelectorAll('tbody tr').forEach((tr, i) => { const v = res.rows[i][pc]; if (i && v !== prev) { k++; tr.classList.add('br'); } tr.classList.add(k % 2 ? 'pb' : 'pa'); prev = v; }); }
   return box;
@@ -358,6 +358,7 @@ function lreveal(e){
   requestAnimationFrame(() => {
     if (!e || !e.isConnected || !e.offsetParent) return;
     const S = e.closest('#learnv');
+    if (!S && e.closest('#lwu')) { showPracticeFeedback(e); return; }
     if (!S) { e.scrollIntoView({block:'nearest'}); return; }
     const sr = S.getBoundingClientRect(), r0 = e.getBoundingClientRect(), nx = e.nextElementSibling;
     const r = nx && nx.classList.contains('fhelp') && nx.offsetHeight ? {top:r0.top, bottom:nx.getBoundingClientRect().bottom} : r0;
@@ -393,7 +394,9 @@ function renderTask(b, opts={}){
     if (opts.onResult) opts.onResult(ok, first);
     return ok;
   };
-  const ask = el('p',{class:'ask'}); ask.innerHTML = lmdInline(b.question || b.prompt || '');
+  // A warm-up comes days later, so it shows the stand-alone wording; grading still follows the lesson's prompt.
+  const askText = (opts.review && b.review) || b.question || b.prompt || '';
+  const ask = el('p',{class:'ask'}); ask.innerHTML = lmdInline(askText);
   box.append(ask);
   const again = (b.type === 'fill' || b.type === 'write') && !opts.noAgain ? el('button',{class:'btn recheck',hidden:true,text:'Check again',onclick:() => T.check()}) : null;
   const peek = () => b.table ? el('div',{class:'pdata'}, el('p',{class:'hlabel',text:b.table.caption || 'The data'}), gridEl({columns:b.table.columns, rows:b.table.rows}, 20, {metaTo:el('span')})) : null;
@@ -420,7 +423,7 @@ function renderTask(b, opts={}){
       else { const v = pick(); if (String(v).trim() === '') { fb.className = 'fb show info'; fb.textContent = 'Type your prediction first.'; lreveal(fb); return null; } ok = close2(v, b.answer); box.querySelector('.pin').disabled = true; }
       const r = runOn(s);
       const ans = b.ask === 'choice' ? '' : ` The answer is <b>${esc(String(b.answer))}</b>.`;
-      return finish(ok, (ok ? '<b class="r">✓ Right.</b>' : '<b class="r">✗ Not quite.</b>' + (why ? ' ' + lmdInline(why) : '') + ans) + (b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), el('div',{class:'pres'}, el('p',{class:'hlabel',text: r.error ? 'What actually happens' : 'The real result'}), resultBox(r, {max:12})));
+      return finish(ok, (ok ? '<b class="r">✓ Right.</b>' : '<b class="r">✗ Not quite.</b>' + (why ? ' ' + lmdInline(why) : '') + ans) + (b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), el('div',{class:'pres'}, el('p',{class:'hlabel',text: r.error ? 'What actually happens' : 'The real result'}), resultBox(r, {max:12, plain:true})));
     };
   } else if (b.type === 'fill') {
     // Phone: the scaffold keeps its lines; each blank shows as a numbered marker (echoing what you type) and gets its own labelled full-width input below.
@@ -464,11 +467,16 @@ function renderTask(b, opts={}){
     const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:'Blank editor · Northwind'}), el('button',{class:'btn ghost',text:'Run ▶',onclick:run}));
     if (b.table) box.append(peek());
     { const tn = b.tables || tablesIn(sqlText(b.solution)); if (tn.length) { const tc = el('div',{class:'chips ltables'}, el('span',{class:'lbl',text:'Tables:'})); tn.forEach(t => tc.append(el('button',{class:'chip',text:t,title:'Peek at this table: its columns and a few rows',onclick:() => showTable(t)}))); box.append(tc); } }
+    if (opts.bring) box.append(el('button',{class:'btn ghost bring',type:'button',text:`Bring in my query from task ${opts.bring.n}`,onclick:() => {
+      // Their own earlier work: into a blank editor, or at the cursor so nothing they typed is lost.
+      if (!ed.get().replace(/--.*$/gm, '').trim()) ed.set(opts.bring.sql); else if (ed.cm) ed.cm.replaceSelection(opts.bring.sql); else ed.set(ed.get() + '\n' + opts.bring.sql);
+      if (ed.cm) ed.cm.focus();
+    }}));
     box.append(el('div',{class:'editor-wrap'}, bar, host), fb, out); if (again) box.append(el('div',{class:'tact2'}, again));
     const starter = sqlText(b.starter);
     const onDraft = opts.saveDraft && ((draft, changed) => {
       // Keep earned credit and let a learner check their edited version before moving on.
-      if (changed && T.attempted && T.ok) {
+      if (changed && T.attempted && T.ok && !opts.keepResult) {
         T.attempted = T.ok = false;
         fb.className = 'fb';
         fb.replaceChildren();
@@ -479,10 +487,11 @@ function renderTask(b, opts={}){
       const sql = draft.sql.trim();
       opts.saveDraft(sql && sql !== starter.trim() ? draft : null);
     });
-    ed = mkEditor(host, starter, run, {draft:opts.draft, onDraft, typing:{label:opts.label || 'Task', text:b.prompt || b.question || '', check:() => T.check()}});
+    ed = mkEditor(host, starter, run, {draft:opts.draft, onDraft, typing:{label:opts.label || 'Task', text:askText, check:() => T.check()}});
     if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));
     T.check = () => {
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }
+      if (opts.onSubmit) opts.onSubmit(sql);
       const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '', specific = false;
       if (r.error) { const tip = lessonTip(r.error, sql); specific = !!tip; why = 'Error: ' + esc(r.error) + tip; }
       else { const c = gradeTask(b, r, x, sql); ok = c.pass; if (!ok) { const comma = c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = esc(c.why) + comma; } }
@@ -759,7 +768,9 @@ function renderStep(R){
     tasks.forEach((tk, i) => { if (withHelp(lid + ':' + tk.id)) markHelped(pips.children[i]); });
     card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Try it · ' + kinds[b.type]}), el('span',{class:'tlab',text:'Task'}), pips, el('span',{class:'tof',text:`${c.ti + 1} of ${tasks.length}`})));
     const guidedFill = lid === DATA_LESSON && b.type === 'fill';
-    const T = renderTask(b, {draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
+    // A write that builds on an earlier one can pull in what the learner last checked there (absent if they skipped it).
+    const from = b.buildsOn ? tasks.findIndex(x => x.id === b.buildsOn) : -1, mine = from >= 0 && (r.written || {})[b.buildsOn];
+    const T = renderTask(b, {bring: mine ? {n:from + 1, sql:mine} : null, onSubmit: b.type === 'write' ? sql => { const rec = lrec(lid); rec.written = {...rec.written, [b.id]:sql}; lsave(lid, rec); } : null, draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
     if (b.coach) {
       const reminder = el('div', {class:'lmd task-coach'});
       reminder.innerHTML = lmd(b.coach);
@@ -833,11 +844,30 @@ function doneCard(){
 function enrolledCount(lid){ return Object.keys(review).filter(id => id.startsWith(lid + ':')).length; }
 function enrolLesson(lid, les){
   const t = today(); const cards = lcards(); let n = 0;
-  for (const st of les.steps) for (const b of st.blocks) if (b.warmup && b.id && (b.type === 'predict' || b.type === 'fill')) {
+  for (const st of les.steps) for (const b of st.blocks) if (b.warmup && b.id && (b.type === 'predict' || b.type === 'fill' || b.type === 'write')) {
     const key = lid + ':' + b.id; cards[key] = {lesson:lid, title:les.title, block:b};
     if (!review[key]) { review[key] = {solvedAt:t, reviews:0, nextDue:addDays(t, INTERVALS[0]), lesson:true}; n++; }
   }
   lsset('learnCards', cards); dset('review', review); return n;
+}
+/* Stored cards are copies of lesson blocks. Once per visit, pick up lessons that changed since (a fill that became a write
+   keeps its id), and enrol new warm-up items from lessons already finished. */
+async function refreshCards(){
+  if (LRN.refreshed || !LRN.index || dsId !== LDS) return;
+  LRN.refreshed = true;
+  const all = lrecAll(), done = Object.keys(all).filter(lid => (all[lid].steps || {}).remember === 'done' && lmetaOf(lid));
+  const lids = [...new Set([...done, ...Object.values(lcards()).map(c => c.lesson)])];
+  const files = await Promise.all(lids.map(lid => lessonFile(lid).catch(() => null)));
+  if (dsId !== LDS) { LRN.refreshed = false; return; }
+  const before = JSON.stringify(lcards());
+  files.forEach((les, i) => {
+    if (!les) return;
+    if (done.includes(lids[i])) enrolLesson(lids[i], les);
+    const cards = lcards();
+    for (const st of les.steps) for (const b of st.blocks) if (b.id && cards[lids[i] + ':' + b.id]) cards[lids[i] + ':' + b.id].block = b;
+    lsset('learnCards', cards);
+  });
+  if (JSON.stringify(lcards()) !== before && view === 'home') renderHome();
 }
 function finishLesson(){
   const c = LRN.cur; enrolLesson(c.lid, c.les); markStep(c.lid, 'remember', 'done');
@@ -939,18 +969,34 @@ function learnAfterPass(e){
 }
 /* ---------- Warm-up items from lessons ---------- */
 function learnWu(id){
-  const c = lcard(id); const box = $('#lwu'); const main = $('#main'); main.classList.add('lwu-on'); box.hidden = false; box.textContent = ''; disposeEditors();
+  const c = lcard(id); const box = $('#lwu'); const main = $('#main'); main.classList.add('lwu-on'); box.hidden = false; disposeWu(); box.textContent = '';
   box.append(el('div',{class:'qmeta'}, el('span',{class:'id',text:'Recall'}), el('span',{class:'sep',text:'·'}), el('span',{text:c.title})));
   const row = el('div',{class:'qactions'});
-  const T = renderTask(c.block, {help:{key:id}, label:'Recall', onHelp:() => { if (wu) wu.peek[wu.i] = true; }, onResult:(ok) => {
+  // A write comes back as a blank editor, whatever starter the lesson gave it. Its draft waits until it is recalled.
+  const write = c.block.type === 'write', note = write ? wuNotes()[id] : null;
+  if (note && note.peek === today()) wu.peek[wu.i] = true;
+  const chk = el('button',{class:'btn primary',id:'lwuCheck',text:'Check',onclick:() => T.check()});
+  const at = LRN.disposers.length;
+  const T = renderTask(write ? {...c.block, starter:''} : c.block, {help:{key:id}, label:'Recall', review:write, noAgain:write, keepResult:true,
+    draft: note && note.sql ? {sql:note.sql, cursor:note.cursor} : null,
+    saveDraft: write ? d => wuNote(id, {sql: d ? d.sql : '', cursor: d && d.cursor}) : null,
+    onHelp:() => wuPeek(), onResult:(ok) => {
     row.textContent = ''; const last = wu.i + 1 >= wu.ids.length;
     if (ok) { const r = wuPass(); row.append(el('span',{class:'wok',text:`✓ Recalled. It comes back ${r ? niceDay(r.nextDue) : 'later'}.`})); }
-    row.append(el('button',{class:'btn primary',id:'lwuNext',text: wuLabel(last),onclick:() => wuNext(ok ? undefined : 'skip')}));
+    const again = write && !ok;   // a miss on a write: Check stays the main button
+    row.append(el('button',{class: again ? 'btn ghost' : 'btn primary',id:'lwuNext',text: wuLabel(last),onclick:() => wuNext(ok ? undefined : 'skip')}));
+    if (again) row.append(chk);
   }});
-  row.append(el('button',{class:'btn primary',id:'lwuCheck',text:'Check',onclick:() => T.check()}));
+  LRN.wuDisposers = LRN.disposers.splice(at);   // the warm-up editor stays while the learner looks around; it leaves with the item, not with the lesson reader
+  row.append(chk);
   box.append(T.el, row); setStatus('', '');
 }
-function learnWuHide(){ const box = $('#lwu'); if (!box) return; box.hidden = true; box.textContent = ''; $('#main').classList.remove('lwu-on'); }
+function disposeWu(){
+  const box = $('#lwu');
+  if (box && box.querySelector('.CodeMirror-focused')) { document.activeElement.blur(); document.body.classList.remove('typing', 'edtouch'); }
+  (LRN.wuDisposers || []).splice(0).forEach(f => { try { f(); } catch (e) {} });
+}
+function learnWuHide(){ const box = $('#lwu'); if (!box) return; disposeWu(); box.hidden = true; box.textContent = ''; $('#main').classList.remove('lwu-on'); }
 /* ---------- Path ---------- */
 const MAPPTS = [[62,72],[205,60],[350,80],[495,62],[630,76],[575,208],[350,195],[126,215],[110,348],[312,335],[480,348]];
 const MAPWAY = {4:[[688,142]], 7:[[45,293]]}; // bends between rows (after the last stop of a row)

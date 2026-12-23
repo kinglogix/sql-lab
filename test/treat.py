@@ -23,6 +23,9 @@ async def page(b, w, h, reduced=False):
     await pg.evaluate("localStorage.clear(); localStorage.setItem('nwlab.skyRoam', 'false')")
     await pg.goto(URL + '#practice'); await pg.reload(); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(300)
     return pg, errs
+async def served_sql(pg):
+    qid = await pg.text_content('#qid')   # a warm-up may serve a cousin of the due question
+    return [e for e in Q['exercises'] if e['id'] == qid][0]['queries'][0]['tsql']
 async def cm_set(pg, t): await pg.evaluate("t => document.querySelector('.CodeMirror').CodeMirror.setValue(t)", t)
 SK = '__sqlLabSky.practice'
 async def watch(pg, ms):
@@ -85,7 +88,7 @@ async def main():
         pg, errs = await page(b, 1440, 900)
         await pg.evaluate("localStorage.setItem('nwlab.review', JSON.stringify({'D1': {solvedAt:'2026-12-01', reviews:0, nextDue:'2026-12-10'}})); localStorage.setItem('nwlab.progress', JSON.stringify({'D1':'done'}))")
         await pg.goto(URL + '#home'); await pg.reload(); await pg.wait_for_selector('#wuBtn'); await pg.click('#wuBtn'); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(1500)
-        await cm_set(pg, D1); await pg.click('#checkBtn')
+        await cm_set(pg, await served_sql(pg)); await pg.click('#checkBtn')
         S = await watch(pg, 1300)
         check(max(s['n'] for s in S) == 2 or sum(1 for i in range(1, len(S)) if S[i]['n'] > S[i-1]['n']) >= 2, 'finishing a warm-up: two treats in quick succession')
         check(errs == [], f'warm-up: no page errors {errs}')

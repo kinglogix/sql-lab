@@ -74,12 +74,12 @@
       {
         "type": "write",
         "id": "qc-priority",
-        "prompt": "From orders 10248 through 10252, return OrderID and ShipVia for the first two in a carrier review. Put ShipVia 3 first, ShipVia 2 next and all other values last. Within each priority, put the lowest OrderID first.",
+        "prompt": "The Norway desk has time for two carrier reviews. From `dbo.Orders`, return OrderID and ShipVia for the first two orders shipped to Norway (ShipCountry 'Norway'). Put ShipVia 3 first, ShipVia 2 next and all other values last. Within each priority, put the lowest OrderID first.",
         "solution": [
           "SELECT TOP 2 OrderID,",
           "             ShipVia",
           "FROM dbo.Orders",
-          "WHERE OrderID BETWEEN 10248 AND 10252",
+          "WHERE ShipCountry = 'Norway'",
           "ORDER BY CASE ShipVia",
           "             WHEN 3 THEN 1",
           "             WHEN 2 THEN 2",
@@ -90,21 +90,12 @@
         "expected": {
           "rowCount": 2,
           "firstRows": [
-            [
-              10248,
-              3
-            ],
-            [
-              10250,
-              2
-            ]
+            [10639, 3],
+            [10387, 2]
           ]
         },
-        "explain": "The single order with carrier code 3 comes first. Then the first of the two orders with code 2 joins the batch.",
-        "concepts": [
-          "case",
-          "sort"
-        ]
+        "explain": "The priority numbers come before the OrderID, so carrier 3 leads whatever its OrderID is.",
+        "concepts": ["case", "sort"]
       }
     ]
   },
@@ -485,65 +476,37 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-order",
-          "coach": "Imagine putting urgent items in pile 1 and the rest in pile 2. An ascending sort reads pile 1 first.",
-          "prompt": "Pick the first three orders to review from 10253 to 10257: Federal orders first, then everyone else, lowest OrderID first. Write the CASE that makes the sort number.",
-          "scaffold": [
-            "SELECT TOP 3 OrderID,",
-            "             ShipVia",
-            "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10253 AND 10257",
-            "ORDER BY [[sortcase]],",
-            "         OrderID;"
-          ],
-          "blanks": [
-            {
-              "name": "sortcase",
-              "answer": "CASE ShipVia WHEN 3 THEN 1 ELSE 2 END",
-              "placeholder": "CASE ... END",
-              "size": "phrase",
-              "hint": "Federal is code 3. Give it the smallest number so it sorts first, and everyone else a bigger one."
-            }
-          ],
+          "prompt": "United Package is collecting from the Norway desk first today. Rebuild the pinned-carrier list from See it (OrderID, ShipVia and Freight from `dbo.Orders`; the pinned carrier first, then highest Freight first), this time for orders shipped to Norway (ShipCountry 'Norway'). The change to make: pin ShipVia 2 instead of ShipVia 3, then sort as before.",
+          "review": "United Package is collecting from the Norway desk first today. From `dbo.Orders`, for orders shipped to Norway (ShipCountry 'Norway'), return OrderID, ShipVia and Freight. List the orders with ShipVia 2 ahead of all others, then sort by highest Freight first.",
           "solution": [
-            "SELECT TOP 3 OrderID,",
-            "             ShipVia",
+            "SELECT OrderID,",
+            "       ShipVia,",
+            "       Freight",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10253 AND 10257",
-            "ORDER BY CASE ShipVia WHEN 3 THEN 1 ELSE 2 END,",
-            "         OrderID;"
+            "WHERE ShipCountry = 'Norway'",
+            "ORDER BY CASE WHEN ShipVia = 2 THEN 0 ELSE 1 END,",
+            "         Freight DESC;"
           ],
-          "expected": {
-            "rowCount": 3,
-            "firstRows": [
-              [
-                10255,
-                3
-              ],
-              [
-                10257,
-                3
-              ],
-              [
-                10253,
-                2
-              ]
-            ]
-          },
-          "explain": "Both Federal orders come first, then 10253 as the lowest remaining OrderID. Without the CASE you would get 10253, 10254, 10255.",
-          "concepts": [
-            "case",
-            "sort"
-          ],
+          "coach": "Imagine putting urgent items in pile 1 and the rest in pile 2. An ascending sort reads pile 1 first.",
+          "concepts": ["case", "sort"],
           "difficulty": 2,
-          "warmup": true
+          "warmup": true,
+          "expected": {
+            "rowCount": 6,
+            "firstRows": [
+              [10387, 2, 93.63],
+              [10831, 2, 72.19],
+              [10909, 2, 53.05]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-queue",
           "example": "For a stock check, bring empty shelves to the front. Product ID settles ties before we take three.\n\n```sql\nSELECT TOP 3 ProductID, UnitsInStock\nFROM dbo.Products\nORDER BY CASE WHEN UnitsInStock = 0\n              THEN 1 ELSE 2 END,\n         ProductID;\n```",
-          "prompt": "For orders 10248 through 10252, return a two-order review batch with OrderID and carrier. Use Speedy, United and Federal for ShipVia codes 1, 2 and 3, and Other for any remaining code. Review Speedy orders first, Federal next, then the rest. Within each priority, prefer the lower OrderID.",
+          "prompt": "The Switzerland desk has time to review two orders. From `dbo.Orders`, for orders shipped to Switzerland (ShipCountry 'Switzerland'), return the first two with OrderID and carrier. Use Speedy, United and Federal for ShipVia codes 1, 2 and 3, and Other for any remaining code. Review Speedy orders first, Federal next, then the rest. Within each priority, prefer the lower OrderID.",
           "solution": [
             "SELECT TOP 2 OrderID,",
             "             CASE ShipVia",
@@ -553,7 +516,7 @@
             "                 ELSE 'Other'",
             "             END AS carrier",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252",
+            "WHERE ShipCountry = 'Switzerland'",
             "ORDER BY CASE ShipVia",
             "             WHEN 1 THEN 1",
             "             WHEN 3 THEN 2",
@@ -564,21 +527,12 @@
           "expected": {
             "rowCount": 2,
             "firstRows": [
-              [
-                10249,
-                "Speedy"
-              ],
-              [
-                10251,
-                "Speedy"
-              ]
+              [10537, "Speedy"],
+              [10731, "Speedy"]
             ]
           },
-          "explain": "Both places go to Speedy. There are two matching orders, and each sorts ahead of the Federal order.",
-          "concepts": [
-            "case",
-            "sort"
-          ]
+          "explain": "The priority numbers decide the order. TOP 2 then keeps the front of that queue.",
+          "concepts": ["case", "sort"]
         }
       ]
     },

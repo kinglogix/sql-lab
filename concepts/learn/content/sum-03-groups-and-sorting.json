@@ -50,7 +50,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Which shipper carried the most orders to Spain? Use `dbo.Orders` (columns ShipVia and ShipCountry). Return: `ShipVia` and `orders` for Spain only, biggest first.",
+        "prompt": "The sales rep for Spain wants to know which shipper they rely on most. Use `dbo.Orders` (columns ShipVia and ShipCountry). Return: `ShipVia` and `orders` for Spain only, biggest first.",
         "solution": [
           "SELECT ShipVia,",
           "       COUNT(*) AS orders",
@@ -63,25 +63,13 @@
         "expected": {
           "rowCount": 3,
           "firstRows": [
-            [
-              1,
-              9
-            ],
-            [
-              2,
-              8
-            ],
-            [
-              3,
-              6
-            ]
+            [1, 9],
+            [2, 8],
+            [3, 6]
           ]
         },
         "explain": "Shipper 1 leads with 9, then 2 with 8 and 3 with 6.",
-        "concepts": [
-          "group-by",
-          "sort"
-        ],
+        "concepts": ["group-by", "sort"],
         "difficulty": 1
       }
     ]
@@ -442,69 +430,39 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-group",
-          "coach": "Which two details must match for two orders to belong together?",
-          "example": "Two customers share this group only if both their country and city match.\n\n`SELECT Country, City, COUNT(*) AS customers FROM dbo.Customers GROUP BY Country, City;`",
-          "prompt": "Spanish orders by shipper. Fill in the whole GROUP BY line.",
-          "scaffold": [
-            "SELECT ShipCountry,",
-            "       ShipVia,",
-            "       COUNT(*) AS orders",
-            "FROM dbo.Orders",
-            "WHERE ShipCountry = 'Spain'",
-            "[[g]]",
-            "ORDER BY ShipVia;"
-          ],
-          "blanks": [
-            {
-              "name": "g",
-              "answer": "GROUP BY ShipCountry, ShipVia",
-              "placeholder": "clause",
-              "size": "clause",
-              "hint": "Both columns in SELECT, separated by a comma."
-            }
-          ],
+          "prompt": "The shipping lead wants to see which carriers handle the heavy parcels. Rebuild the France and Germany report from See it (`ShipCountry`, `ShipVia`, `orders` from `dbo.Orders`, sorted by ShipCountry, then ShipVia), with one change: count only orders with freight over 100.",
+          "review": "The shipping lead wants to see which carriers handle the heavy parcels to France and Germany. From `dbo.Orders`, counting only orders with freight over 100, return `ShipCountry`, `ShipVia` and `orders` for each country and carrier pair. Sort by ShipCountry, then ShipVia.",
           "solution": [
             "SELECT ShipCountry,",
             "       ShipVia,",
             "       COUNT(*) AS orders",
             "FROM dbo.Orders",
-            "WHERE ShipCountry = 'Spain'",
+            "WHERE ShipCountry IN ('France', 'Germany')",
+            "  AND Freight > 100",
             "GROUP BY ShipCountry, ShipVia",
-            "ORDER BY ShipVia;"
+            "ORDER BY ShipCountry, ShipVia;"
           ],
+          "coach": "Which two details must match for two orders to belong together?",
+          "example": "Two customers share this group only if both their country and city match.\n\n`SELECT Country, City, COUNT(*) AS customers FROM dbo.Customers GROUP BY Country, City;`",
+          "concepts": ["group-by"],
+          "difficulty": 1,
+          "warmup": true,
           "expected": {
-            "rowCount": 3,
+            "rowCount": 6,
             "firstRows": [
-              [
-                "Spain",
-                1,
-                9
-              ],
-              [
-                "Spain",
-                2,
-                8
-              ],
-              [
-                "Spain",
-                3,
-                6
-              ]
+              ["France", 1, 2],
+              ["France", 2, 5],
+              ["France", 3, 6]
             ]
-          },
-          "explain": "Three rows: shipper 1 with 9, shipper 2 with 8, shipper 3 with 6.",
-          "concepts": [
-            "group-by"
-          ],
-          "difficulty": 1
+          }
         },
         {
           "type": "write",
           "id": "w-combo",
           "example": "Here we count products in selected categories. If two counts match, the smaller category ID comes first.\n\n`SELECT CategoryID, COUNT(*) AS products FROM dbo.Products WHERE CategoryID IN (1, 2, 3) GROUP BY CategoryID ORDER BY COUNT(*) DESC, CategoryID;`",
-          "prompt": "From `dbo.Orders`, for Austria, Belgium and Denmark (country names are text in ShipCountry), show how many orders each country and shipper pair has. Return: `ShipCountry`, `ShipVia`, `orders`. Biggest first; break ties by ShipCountry, then ShipVia.",
+          "prompt": "The team covering Austria, Belgium and Denmark wants to know its busiest routes. From `dbo.Orders`, for those three countries (names are text in ShipCountry), show how many orders each country and shipper pair has. Return: `ShipCountry`, `ShipVia`, `orders`. Biggest first; break ties by ShipCountry, then ShipVia.",
           "solution": [
             "SELECT ShipCountry,",
             "       ShipVia,",
@@ -518,33 +476,14 @@
           "expected": {
             "rowCount": 9,
             "firstRows": [
-              [
-                "Austria",
-                2,
-                15
-              ],
-              [
-                "Austria",
-                3,
-                13
-              ],
-              [
-                "Austria",
-                1,
-                12
-              ],
-              [
-                "Belgium",
-                2,
-                8
-              ]
+              ["Austria", 2, 15],
+              ["Austria", 3, 13],
+              ["Austria", 1, 12],
+              ["Belgium", 2, 8]
             ]
           },
           "explain": "Austria with shipper 2 leads on 15. Belgium with shipper 1 is last on 3.",
-          "concepts": [
-            "group-by",
-            "sort"
-          ],
+          "concepts": ["group-by", "sort"],
           "difficulty": 2
         }
       ]
