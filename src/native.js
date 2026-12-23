@@ -200,9 +200,9 @@
   function back() {
     if (closeTop()) return;
     var here = norm(location.hash);
+    if (here === '#home') { views = ['#home']; flush(); call(P.App, 'exitApp'); return; }   // Home is the way out: never reopen something already left
     if (views.length > 1) { views.pop(); location.hash = views[views.length - 1]; return; }
-    if (here !== '#home') { views = ['#home']; location.hash = '#home'; return; }
-    flush(); call(P.App, 'exitApp');
+    views = ['#home']; location.hash = '#home';
   }
 
   /* ---------- safe areas: rules that exist only in the app, so browsers look exactly as before ---------- */

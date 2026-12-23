@@ -107,6 +107,8 @@ async def main(url):
         await back(); await pg.wait_for_timeout(400); check(await here() == '#home', f'then Home ({await here()})')
         check((await calls('exitApp')) == [], 'not left yet')
         await back(); await pg.wait_for_timeout(200); check(len(await calls('exitApp')) == 1, 'back on Home leaves the app')
+        await pg.evaluate("location.hash='#path'"); await pg.wait_for_timeout(300); await pg.evaluate("location.hash='#home'"); await pg.wait_for_timeout(400); n = len(await calls('exitApp')); await back(); await pg.wait_for_timeout(300)
+        check(await here() == '#home' and len(await calls('exitApp')) == n + 1, 'Home reached another way: back still leaves, and never reopens the last view')
         await pg.goto(url + '#practice'); await pg.reload(); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(600)
         await back(); await pg.wait_for_timeout(400); check(await here() == '#home', 'opened straight into a view: back goes Home first')
 
