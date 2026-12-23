@@ -2,7 +2,7 @@
   "format": "sqllab-path/1",
   "dataset": "northwind",
   "note": "The recommended order of Path stops. kind 'practice' = existing questions only (lessons: question-bank lesson ids, or ids: exercise ids); kind 'learn' = a topic from index.json (topic: its id). course = Settings course that, when marked done, marks the stop done. A stop's 'section' is one of 'sections' (the Path shows a header where the section changes).",
-  "sections": [{"id": "foundations", "title": "Foundations"}, {"id": "intermediate", "title": "Intermediate"}, {"id": "advanced", "title": "Advanced"}],
+  "sections": [{"id": "foundations", "title": "Foundations", "done": "You can now pull rows from several tables, filter them and total them up."}, {"id": "intermediate", "title": "Intermediate", "done": "You can now build an answer in steps, and rank or total rows without losing them."}, {"id": "advanced", "title": "Advanced"}],
   "stops": [
     {"id": "first-query", "title": "Your first query", "kind": "learn", "course": "intro", "topic": "first-query", "ids": ["8.1", "8.2", "2.1"], "why": "Read a table, pick columns, sort and keep the top rows.", "section": "foundations"},
     {"id": "filtering", "title": "Filtering", "kind": "learn", "course": "intermediate", "topic": "filtering", "lessons": ["L6", "L7"], "ids": ["8.4"], "why": "WHERE with AND, OR, IN, LIKE and NULLs.", "section": "foundations"},
