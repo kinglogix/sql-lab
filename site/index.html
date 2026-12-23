@@ -9397,6 +9397,7 @@ function renderHome(){
   h.textContent = '';
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
   if (homeLevelDue()) { renderHomeLevel(wrap); return; }
+  refreshCards();
   const pending = placementSession();
   if (pending) {
     wrap.append(el('button',{id:'resumePlacement',class:'btn primary',type:'button',
@@ -11007,6 +11008,25 @@ function enrolLesson(lid, les){
     if (!review[key]) { review[key] = {solvedAt:t, reviews:0, nextDue:addDays(t, INTERVALS[0]), lesson:true}; n++; }
   }
   lsset('learnCards', cards); dset('review', review); return n;
+}
+/* Stored cards are copies of lesson blocks. Once per visit, pick up lessons that changed since (a fill that became a write
+   keeps its id), and enrol new warm-up items from lessons already finished. */
+async function refreshCards(){
+  if (LRN.refreshed || !LRN.index || dsId !== LDS) return;
+  LRN.refreshed = true;
+  const all = lrecAll(), done = Object.keys(all).filter(lid => (all[lid].steps || {}).remember === 'done' && lmetaOf(lid));
+  const lids = [...new Set([...done, ...Object.values(lcards()).map(c => c.lesson)])];
+  const files = await Promise.all(lids.map(lid => lessonFile(lid).catch(() => null)));
+  if (dsId !== LDS) { LRN.refreshed = false; return; }
+  const before = JSON.stringify(lcards());
+  files.forEach((les, i) => {
+    if (!les) return;
+    if (done.includes(lids[i])) enrolLesson(lids[i], les);
+    const cards = lcards();
+    for (const st of les.steps) for (const b of st.blocks) if (b.id && cards[lids[i] + ':' + b.id]) cards[lids[i] + ':' + b.id].block = b;
+    lsset('learnCards', cards);
+  });
+  if (JSON.stringify(lcards()) !== before && view === 'home') renderHome();
 }
 function finishLesson(){
   const c = LRN.cur; enrolLesson(c.lid, c.les); markStep(c.lid, 'remember', 'done');

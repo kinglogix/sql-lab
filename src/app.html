@@ -2978,6 +2978,7 @@ function renderHome(){
   h.textContent = '';
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
   if (homeLevelDue()) { renderHomeLevel(wrap); return; }
+  refreshCards();
   const pending = placementSession();
   if (pending) {
     wrap.append(el('button',{id:'resumePlacement',class:'btn primary',type:'button',

@@ -99,6 +99,23 @@ async def grading(ctx):
     check(not (await ls(pg, 'help'))[KEY].get('again'), 'same-day (not later) solve is not counted')
     await pg.close()
 
+async def refresh(ctx):
+    print('== lessons that changed since they were finished')
+    old = {'type': 'fill', 'id': 'wu-w1', 'warmup': True, 'prompt': 'Old fill', 'scaffold': 'SELECT [[a]]', 'blanks': [{'name': 'a', 'answer': '1'}], 'solution': 'SELECT 1'}
+    lesson = json.loads((ROOT / 'site' / 'learn' / (LID + '.json')).read_text())
+    lesson['steps'][-1]['blocks'] += [BLOCK, dict(BLOCK, id='wu-new')]
+    pg = await ctx.new_page(); await pg.route('**/learn/%s.json' % LID, lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(lesson)))
+    await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
+    seed = {'userName': 'Sam', 'askedName': True, 'level': 'skip', 'homeStarted': True, 'learnCards': card(block=old), 'review': due(KEY),
+            'learn': {LID: {'steps': {'remember': 'done'}, 'tries': {}}}}
+    await pg.add_init_script("const s = %s; for (const k in s) localStorage.setItem(k, s[k]);" % json.dumps({'nwlab.' + k: json.dumps(v) for k, v in seed.items()}))
+    await pg.goto(URL + '#home'); await pg.wait_for_function("(JSON.parse(localStorage.getItem('nwlab.learnCards'))['%s']||{}).block.type === 'write'" % KEY)
+    cards, rev = await ls(pg, 'learnCards'), await ls(pg, 'review')
+    check(cards[KEY]['block']['type'] == 'write', 'a stored fill card becomes the new write')
+    check(LID + ':wu-new' in cards and LID + ':wu-new' in rev, 'a new warmup block from a finished lesson is enrolled')
+    check(rev[KEY]['nextDue'] == '2020-01-03', 'schedule of the existing item is untouched')
+    await pg.close()
+
 async def cap(ctx):
     print('== set size')
     cards, ids = {}, []
@@ -175,7 +192,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await b.new_context(viewport={'width': 1300, 'height': 850})
-        for step in (scheduling, grading, cap, cousins, resume):
+        for step in (scheduling, grading, refresh, cap, cousins, resume):
             await ctx.close(); ctx = await b.new_context(viewport={'width': 1300, 'height': 850}); await step(ctx)
         await ctx.close()
         for w, h in ((412, 915), (360, 780)):
