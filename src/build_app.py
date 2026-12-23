@@ -114,9 +114,10 @@ html = html.replace('"standalone":false,"version"', '"standalone":true,"version"
 # one title only: the page head above replaces the one app.html carries for the Claude build
 assert html.count('<title>SQL Lab</title>\n') == 1
 html = html.replace('<title>SQL Lab</title>\n', '')
-# no JavaScript: say so kindly instead of an endless spinner
+# no JavaScript: say so kindly instead of an endless spinner (no script means no theme class,
+# so the paper colours, the same values as the theme-color tags, are written out here)
 assert html.count('<div class="app" id="app">') == 1
-html = html.replace('<div class="app" id="app">', '<noscript><style>.app,.bnav{display:none!important}.nojs{max-width:30em;margin:18vh auto;padding:0 24px;text-align:center}</style>'
+html = html.replace('<div class="app" id="app">', '<noscript><style>body{background:#f4ead8;color:#3f2c26}@media (prefers-color-scheme:dark){body{background:#1c1a33;color:#f0e4cf}}.app,.bnav{display:none!important}.nojs{max-width:30em;margin:18vh auto;padding:0 24px;text-align:center}</style>'
     '<div class="nojs"><h1>SQL Lab needs JavaScript</h1><p>The practice database runs right in your browser. Turn JavaScript on, then reload, and Sky will be here.</p></div></noscript>\n<div class="app" id="app">')
 # the practice data or a library did not arrive: a kinder note with a way to try again
 failed = "$('#boot').textContent = 'Couldn\\'t load the practice database. Reload the page to try again.';"

@@ -4,7 +4,8 @@
 #aboutv .abwrap{max-width:680px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 #aboutv #aboutBack{justify-self:start;min-height:44px}
 #aboutv h1,#aboutv h2{font-family:Fredoka,var(--sans);font-weight:600;line-height:1.25;margin:0}
-#aboutv h1{font-size:28px;outline:0}
+#aboutv h1{font-size:28px}
+#aboutv h1:focus,#aboutv h1:focus-visible{outline:0;box-shadow:none}
 #aboutv h2{font-size:18px;margin-bottom:8px}
 #aboutv .abcard{position:relative;isolation:isolate;padding:16px;min-width:0;overflow-wrap:break-word}
 #aboutv .abcard::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--card);border:2.4px solid var(--ink,var(--line));border-radius:14px;filter:url(#lofi-wob);pointer-events:none}

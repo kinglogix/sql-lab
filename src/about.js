@@ -38,7 +38,7 @@
       section('abDiff', 'How SQL Lab differs from SQL Server', [list([
         'Queries run on SQLite in your browser, taught to behave like SQL Server. A rare query may be accepted here and rejected there.',
         'FORMAT is not supported. Use CONVERT, YEAR, MONTH or ROUND.',
-        'Accented letters keep their case: UPPER and LOWER leave them alone, and ’é’ does not match ’É’. Sorting with accents or punctuation can differ.',
+        'Accented letters keep their case: UPPER and LOWER leave them alone, and é does not match É. Sorting with accents or punctuation can differ.',
         'Text has no fixed length, so you will not see “data would be truncated” errors.',
         'GETDATE() gives today’s date without a time.',
         '> ALL and >= ANY with a subquery are not supported.'])]),
