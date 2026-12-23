@@ -24,7 +24,10 @@ MOCK = """(() => {
       set: rec('set', a => { const p = prefs(); p[a.key] = a.value; save(p); }), remove: rec('remove', a => { const p = prefs(); delete p[a.key]; save(p); }) },
     App: { addListener: (e, f) => { __on[e] = f; }, exitApp: rec('exitApp') },
     SystemBars: { setStyle: rec('bars') }, WindowColor: { set: rec('color') }, Keyboard: { setStyle: rec('kbstyle') },
-    SplashScreen: { hide: rec('splash') }, Haptics: { impact: rec('haptic') } } };
+    SplashScreen: { hide: rec('splash') }, Haptics: { impact: rec('haptic') },
+    LocalNotifications: { checkPermissions: rec('perm', () => ({display: sessionStorage.getItem('mockPerm') || 'prompt'})),
+      requestPermissions: rec('ask', () => { const d = sessionStorage.getItem('mockAnswer') || 'denied'; sessionStorage.setItem('mockPerm', d); return {display: d}; }),
+      schedule: rec('schedule'), cancel: rec('cancel'), removeAllDeliveredNotifications: rec('clearShown') } } };
 })();"""
 
 async def main(url):
@@ -120,6 +123,46 @@ async def main(url):
         check(await pg.locator('dialog.nat-doc').count() == 0 and await pg.locator('#aboutv').count() == 1, 'licence texts open in a dialog that back closes')
         await back(); await pg.wait_for_timeout(400)
         check(await pg.locator('#aboutv').count() == 0, 'back leaves About')
+
+        # ---------- the opt-in reminder ----------
+        await pg.evaluate("location.hash = 'home'"); await pg.wait_for_timeout(500)
+        check((await calls('ask')) == [] and (await calls('schedule')) == [], 'reminder: off by default, nothing asked or scheduled')
+        await pg.click('#setBtn'); await pg.click('#grpRemind summary')
+        check(await pg.get_attribute('#setRemind', 'aria-checked') == 'false' and await pg.locator('#setRemindAt').is_hidden(), 'reminder row: off, no time shown')
+        check(await pg.input_value('#setRemindAt') == '18:00', 'default time 6 pm')
+        await pg.click('#setRemind'); await pg.wait_for_timeout(400)
+        check(len(await calls('ask')) == 1 and await pg.get_attribute('#setRemind', 'aria-checked') == 'false'
+              and 'No problem' in await pg.inner_text('#remindNote'), 'permission denied: stays off with a kind note')
+        await pg.evaluate("__calls.length = 0; sessionStorage.setItem('mockPerm', 'prompt'); sessionStorage.setItem('mockAnswer', 'granted')")
+        await pg.click('#setRemind'); await pg.wait_for_timeout(400)
+        check(await pg.get_attribute('#setRemind', 'aria-checked') == 'true' and await pg.locator('#setRemindAt').is_visible(), 'allowed: on, time shown')
+        check((await calls('schedule')) == [], 'on, but no warm-up coming: nothing scheduled')
+        async def plan(review_js, time='18:00'):
+            await pg.evaluate(f"__calls.length = 0; localStorage.removeItem('nwlab.remindSent'); localStorage.removeItem('nwlab.remindSet'); localStorage.setItem('nwlab.remindAt', JSON.stringify('{time}'))")
+            await pg.evaluate(f"localStorage.setItem('nwlab.review', JSON.stringify({review_js}))")
+            await pg.reload(); await pg.wait_for_selector('#home'); await pg.wait_for_timeout(1800)
+            got = await calls('schedule')
+            if not got: return None
+            n = got[-1]['notifications']
+            assert len(n) == 1
+            return n[0], await pg.evaluate("a => { const d = new Date(a), t = new Date(); return [Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5), d.getHours(), d.getMinutes()]; }", n[0]['schedule']['at'])
+        iso = "(n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); })"
+        ids = await pg.evaluate("fetch('questions.json').then(r => r.json()).then(q => q.exercises.filter(e => e.queries && e.queries.length).slice(0, 2).map(e => e.id))")
+        item = lambda n, extra='': f"{{'{ids[0]}': {{solvedAt: {iso}(-9), reviews: 1, nextDue: {iso}({n}){extra}}}}}"
+        later = await plan(item(3))
+        check(later and later[1] == [3, 18, 0] and later[0]['isExactNotification'] is False, f'due in 3 days: one inexact reminder that day at 18:00 ({later and later[1]})')
+        check(later and later[0]['body'] == 'A few warm-up questions are ready when you are.', 'plain, kind text')
+        due = await plan(item(0), '23:59'); check(due and due[1] == [0, 23, 59], f'due today: reminds today at the chosen time ({due and due[1]})')
+        past = await plan(item(0), '00:00'); check(past and past[1] == [1, 0, 0], f'time already passed: tomorrow ({past and past[1]})')
+        done = f"{{'{ids[0]}': {{solvedAt: {iso}(-9), reviews: 2, lastReview: {iso}(0), nextDue: {iso}(12)}}, '{ids[1]}': {{solvedAt: {iso}(-9), reviews: 0, nextDue: {iso}(0)}}}}"
+        d = await plan(done, '23:59'); check(d and d[1] == [1, 23, 59], f'a warm-up already done today: nothing more today ({d and d[1]})')
+        check(await plan('{}') is None and len(await calls('cancel')) > 0, 'nothing to warm up: cancelled')
+        await plan(item(3)); await pg.click('#setBtn'); await pg.click('#grpRemind summary'); await pg.evaluate("__calls.length = 0")
+        await pg.click('#setRemind'); await pg.wait_for_timeout(400)
+        check(len(await calls('cancel')) > 0 and (await calls('schedule')) == [] and await pg.evaluate("localStorage.getItem('nwlab.remind')") == 'false', 'switched off: cancelled')
+
+        # ---------- Run / Check stay docked above the tabs: no phone-width container to trap them (older WebViews) ----------
+        check(await pg.evaluate("getComputedStyle(document.querySelector('#roomStrip')).containerType") == 'normal', 'phone width: the editor strip is not a container')
 
         check(not errs, f'no page errors {errs[:3]}')
         await b.close()

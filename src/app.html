@@ -3834,6 +3834,8 @@ async function boot(){
   seasonsSync(); seasonsGreet();
 }
 window.__sqlLabSaveDraft = saveDraft;
+// for the app's opt-in reminder (src/native.js): the first day a warm-up is ready, and whether one was done today
+window.__sqlLabWarmup = () => { if (dsId !== worldId) return null; const t = today(); return {day: dueList().length ? t : nextDueDay(), done: Object.values(review).some(r => r.lastReview === t)}; };
 window.__sqlLabQuick = () => startQuick();   // test hook: Home offers the warm-up instead while one is due
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { placeSave(true); quickRunAt = 0; }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """CI only: install the simulator build and screenshot it. Usage: ci_ios_shots.py <App.app> <out-dir>"""
-import json, subprocess, sys, tempfile, time
+import json, re, subprocess, sys, tempfile, time
 from pathlib import Path
 from PIL import Image
 
@@ -19,8 +19,10 @@ def sim(*args, check=True):
 
 devices = json.loads(sim('list', 'devices', 'available', '-j'))['devices']
 phones = [d for runtime, ds in sorted(devices.items()) if 'iOS' in runtime for d in ds if d['name'].startswith('iPhone')]
-udid = phones[-1]['udid']
-print('device', phones[-1]['name'])
+# an ordinary phone (a folding one has two screens), newest runtime
+plain = [d for d in phones if re.fullmatch(r'iPhone \d+( Pro)?( Max)?', d['name'])] or phones
+udid = plain[-1]['udid']
+print('device', plain[-1]['name'])
 sim('boot', udid, check=False)
 sim('bootstatus', udid, '-b')
 sim('install', udid, APP)
@@ -30,7 +32,11 @@ def shot(name):
     # CoreSimulator writes the file itself: give it a temporary folder, and retry while the display comes up
     tmp = Path(tempfile.mkdtemp()) / f'{name}.png'
     for attempt in range(6):
-        sim('io', udid, 'screenshot', '--type=png', str(tmp), check=False)
+        # two screens: simctl wants to be told which one, so take the one it calls primary
+        main = re.search(r'--display=(\d+)\s+LCD \(primary\)', subprocess.run(['xcrun', 'simctl', 'io', udid, 'screenshot', str(tmp)],
+                                                                             capture_output=True, text=True, timeout=600).stderr)
+        if main:
+            sim('io', udid, 'screenshot', f'--display={main.group(1)}', '--type=png', str(tmp), check=False)
         if tmp.exists() and tmp.stat().st_size:
             break
         time.sleep(20)

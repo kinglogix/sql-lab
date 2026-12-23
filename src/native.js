@@ -5,6 +5,7 @@
    - mirrors every nwlab.* key into native Preferences (iOS may purge a WebView's localStorage) and restores before boot
    - Android back button: close what is open, then previous view, then Home, then leave the app
    - status bar / gesture bar icons and colour follow day and night; safe areas for the header and sheets
+   - an opt-in warm-up reminder (local notification), off by default
    - light haptics for key flicks and right answers (follows the Sounds setting); hides the splash when ready */
 (function () {
   'use strict';
@@ -32,11 +33,11 @@
   function schedule() { if (document.hidden) flush(); else if (!timer) timer = setTimeout(flush, 800); }
   proto.setItem = function (k, v) {
     set0.call(this, k, v);
-    if (this === store && mine(k)) { pending[k] = String(v); schedule(); }
+    if (this === store && mine(k)) { pending[k] = String(v); schedule(); remindSoon(String(k)); }
   };
   proto.removeItem = function (k) {
     remove0.call(this, k);
-    if (this === store && mine(k)) { delete pending[k]; if (mirroring) call(Pref, 'remove', {key: String(k)}); }  // at once: a reload may follow
+    if (this === store && mine(k)) { delete pending[k]; if (mirroring) call(Pref, 'remove', {key: String(k)}); remindSoon(String(k)); }  // at once: a reload may follow
   };
   function startMirror() { mirroring = true; localKeys().forEach(function (k) { pending[k] = store.getItem(k); }); flush(); }
 
@@ -93,6 +94,78 @@
     if (platform === 'ios') call(P.Keyboard, 'setStyle', {style: style});
   }
 
+  /* ---------- the opt-in warm-up reminder: off until asked for, one pending notification, never exact ---------- */
+  var LN = P.LocalNotifications, REMIND_ID = 1, DEFAULT_TIME = '18:00';
+  var remindQueue = Promise.resolve(), remindTimer = 0, booted = false;
+  function get(k, d) { try { var v = store.getItem(PREFIX + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function put(k, v) { if (get(k, null) !== v) try { store.setItem(PREFIX + k, JSON.stringify(v)); } catch (e) {} }
+  function iso(d) { var p = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function at(day, time) { var d = day.split('-'), t = String(time).split(':'); return new Date(+d[0], d[1] - 1, +d[2], +t[0], +t[1]); }
+  function granted(method) {
+    return Promise.resolve().then(function () { return LN[method](); }).then(function (r) { return !!r && r.display === 'granted'; }, function () { return false; });
+  }
+  function unschedule() { put('remindSet', null); return call(LN, 'cancel', {notifications: [{id: REMIND_ID}]}); }
+  function planReminder() {
+    var w = window.__sqlLabWarmup && window.__sqlLabWarmup();   // {day: first day a warm-up is ready, done: one was done today}
+    if (!w) return;                                             // another world is loaded for a moment: leave the plan alone
+    var now = new Date(), today = iso(now), was = get('remindSet', null);
+    if (was && new Date(was) <= now && iso(new Date(was)) === today) put('remindSent', today);   // today's has gone out
+    if (w.done || !w.day || w.day > today) call(LN, 'removeAllDeliveredNotifications');          // nothing left to remind about
+    if (get('remind', false) !== true || !w.day) return unschedule();
+    return granted('checkPermissions').then(function (ok) {
+      if (!ok) return unschedule();
+      var time = get('remindAt', DEFAULT_TIME), day = w.day > today ? w.day : today, when = at(day, time);
+      if (day === today && (w.done || get('remindSent', null) === today || when <= now)) {
+        var t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1); when = at(iso(t), time);
+      }
+      return unschedule().then(function () {
+        put('remindSet', when.toISOString());
+        return call(LN, 'schedule', {notifications: [{id: REMIND_ID, title: 'SQL Lab', body: 'A few warm-up questions are ready when you are.',
+          schedule: {at: when, allowWhileIdle: true}, isExactNotification: false}]});   // the default would ask for exact alarms
+      });
+    });
+  }
+  function syncReminder() {
+    clearTimeout(remindTimer); remindTimer = 0;
+    if (!LN || !booted) return remindQueue;
+    return (remindQueue = remindQueue.then(planReminder).catch(function () {}));
+  }
+  function remindSoon(k) {   // called for every saved key: only these change the plan
+    if (/^nwlab\.(.+\.)?(review|remind|remindAt|world)$/.test(k) && !remindTimer) remindTimer = setTimeout(syncReminder, document.hidden ? 0 : 1000);
+  }
+
+  // the Settings row, added to the app's own sheet when it opens
+  function remindRow(sheet) {
+    if (!LN || !sheet || sheet.querySelector('#grpRemind')) return;
+    function el(tag, attrs, kids) { var e = document.createElement(tag); Object.keys(attrs).forEach(function (a) { e.setAttribute(a, attrs[a]); }); (kids || []).forEach(function (k) { e.append(k); }); return e; }
+    var status = el('small', {}), note = el('p', {'class': 'setsub', id: 'remindNote', role: 'status'});
+    var sw = el('button', {'class': 'switch', id: 'setRemind', type: 'button', role: 'switch', 'aria-label': 'Warm-up reminder', 'aria-checked': 'false'});
+    var time = el('input', {type: 'time', id: 'setRemindAt', 'aria-label': 'Reminder time'});
+    time.value = get('remindAt', DEFAULT_TIME);
+    var timeLabel = el('span', {'class': 'lbl'}, ['Time']);
+    function show(on) {
+      sw.setAttribute('aria-checked', String(on)); time.hidden = timeLabel.hidden = !on;
+      status.textContent = on ? at(iso(new Date()), time.value).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) : 'Off';
+    }
+    var DENIED = 'No problem. Notifications are off for SQL Lab; if you would like the reminder, allow them in your phone\u2019s settings, then turn this on.';
+    sw.onclick = function () {
+      note.textContent = '';
+      if (sw.getAttribute('aria-checked') === 'true') { put('remind', false); show(false); syncReminder(); return; }
+      granted('checkPermissions').then(function (ok) { return ok || granted('requestPermissions'); }).then(function (ok) {   // asked only now
+        put('remind', ok); show(ok); if (!ok) note.textContent = DENIED; return syncReminder();
+      });
+    };
+    time.onchange = function () { if (!time.value) time.value = DEFAULT_TIME; put('remindAt', time.value); show(true); syncReminder(); };
+    var grid = el('div', {'class': 'setgrid'}, [
+      el('span', {'class': 'lbl'}, ['Remind me when a warm-up is ready', el('small', {}, ['At most one quiet notification a day.'])]), sw, timeLabel, time]);
+    var group = el('details', {'class': 'setgrp one', id: 'grpRemind'}, [el('summary', {}, [el('span', {}, ['Reminder']), status]),
+      el('section', {'class': 'setsec', id: 'setReminder', 'aria-label': 'Reminder settings'}, [el('h3', {}, ['Reminder']), grid, note])]);
+    var after = sheet.querySelector('#grpSounds');
+    if (after) after.after(group); else sheet.append(group);
+    show(false);
+    if (get('remind', false) === true) granted('checkPermissions').then(function (ok) { show(ok); if (!ok) note.textContent = DENIED; });
+  }
+
   /* ---------- back: close what is open, then previous view, then Home, then leave ---------- */
   function norm(h) { return !h || h === '#' ? '#home' : h; }
   var views = [norm(location.hash)];
@@ -141,7 +214,8 @@
     'html.native .sheet{max-height:100%}' +
     '.nat-probe{position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none}' +
     '.nat-doc{width:100%;max-width:640px;max-height:80%;margin:auto;padding:16px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--fg);overflow:auto}' +
-    '.nat-doc pre{white-space:pre-wrap;font:12px/1.5 var(--mono)}';
+    '.nat-doc pre{white-space:pre-wrap;font:12px/1.5 var(--mono)}' +
+    '#setRemindAt{justify-self:start;min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit}';
   document.head.appendChild(css);
   var probe = null;
   function insetTop() {   // the editor's keyboard snap starts below the status bar
@@ -163,13 +237,17 @@
     }).catch(function () {});
   }, true);
 
-  var api = window.SQLNative = {ready: ready, back: back, flush: flush, haptic: haptic, insetTop: insetTop, restored: 0,
+  var api = window.SQLNative = {ready: ready, back: back, flush: flush, haptic: haptic, insetTop: insetTop, restored: 0, syncReminder: syncReminder,
     reload: function () { location.reload(); }};
 
   /* ---------- wiring that needs the page ---------- */
-  document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (remindTimer) syncReminder(); flush(); } else syncReminder(); });
   addEventListener('pagehide', flush);
   if (P.App) { P.App.addListener('backButton', back); P.App.addListener('pause', function () { setTimeout(flush, 0); }); }
+  addEventListener('DOMContentLoaded', function () {
+    var modal = $('#modal');
+    if (modal) new MutationObserver(function () { remindRow(modal.querySelector('.sheet.settings')); }).observe(modal, {childList: true});
+  });
   new MutationObserver(function () { syncBars(); setTimeout(syncBars, 400); }).observe(root, {attributes: true, attributeFilter: ['class']});
   addEventListener('resize', function () {
     syncBars(true);
@@ -181,7 +259,7 @@
     syncBars();
     var began = Date.now(), t = setInterval(function () {   // splash stays until the app has drawn (or says it cannot)
       if ($('#boot') && !$('.bootfail') && Date.now() - began < 8000) return;
-      clearInterval(t); syncBars(true); call(P.SplashScreen, 'hide');
+      clearInterval(t); syncBars(true); call(P.SplashScreen, 'hide'); booted = true; syncReminder();
     }, 100);
   });
 })();

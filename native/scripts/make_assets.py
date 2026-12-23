@@ -49,6 +49,9 @@ async def main():
             save(monochrome(fg), RES / f'mipmap-{name}' / 'ic_launcher_monochrome.png')
             save(await draw(page, round(48 * k), ART['day'], 0.80, DAY, 'soft'), RES / f'mipmap-{name}' / 'ic_launcher.png')
             save(await draw(page, round(48 * k), ART['day'], 0.72, DAY, 'round'), RES / f'mipmap-{name}' / 'ic_launcher_round.png')
+        # Android's status-bar icon for the reminder: 24dp, transparency only
+        for name, k in DENSITIES.items():
+            save(monochrome(await draw(page, round(24 * k), (LOGO / 'brackets-16.svg').read_text(), 1.0)), RES / f'drawable-{name}' / 'ic_stat_sqllab.png')
         # Android 12+ system splash: 288dp canvas, art inside the 192dp circle; drawn once at xxxhdpi per theme
         for theme, folder in (('day', 'drawable-xxxhdpi'), ('night', 'drawable-night-xxxhdpi')):
             save(await draw(page, 1152, ART[theme], 0.52), RES / folder / 'splash_icon.png')

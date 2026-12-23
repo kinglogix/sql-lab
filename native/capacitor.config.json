@@ -4,8 +4,19 @@
   "webDir": "www",
   "backgroundColor": "#f4ead8",
   "plugins": {
-    "Keyboard": { "resize": "native" },
-    "SplashScreen": { "launchAutoHide": false },
-    "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover" }
+    "Keyboard": {
+      "resize": "native"
+    },
+    "SplashScreen": {
+      "launchAutoHide": false
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_sqllab",
+      "iconColor": "#ad4f37"
+    }
   }
 }

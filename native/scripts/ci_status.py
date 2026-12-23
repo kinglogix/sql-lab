@@ -24,6 +24,12 @@ def record(platform, out, steps):
               'versions': {'node': version('node', '-v'), 'capacitor': deps['@capacitor/core']}, 'sizes': {}}
     if platform == 'android':
         status['versions']['java'] = version('java', '-version')
+        sdk = Path(os.environ.get('ANDROID_HOME', '/nowhere'))
+        aapt = sorted(sdk.glob('build-tools/*/aapt2'))
+        apk = NATIVE / 'android/app/build/outputs/apk/debug/app-debug.apk'
+        if aapt and apk.exists():
+            r = subprocess.run([str(aapt[-1]), 'dump', 'permissions', str(apk)], capture_output=True, text=True)
+            status['permissions'] = sorted(set(re.findall(r"uses-permission: name='([^']+)'", r.stdout)))
         for kind, f in (('apk', 'apk/debug/app-debug.apk'), ('aab', 'bundle/debug/app-debug.aab')):
             p = NATIVE / 'android/app/build/outputs' / f
             if p.exists():

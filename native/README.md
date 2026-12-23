@@ -54,5 +54,8 @@ Icons and launch screens come from `concepts/logo/`. After changing the art: `np
   itself), so the key bar sits on the keyboard. iOS `none` would hide from the page that a keyboard is open.
 - **Safe areas:** `env(safe-area-inset-*)`. Older Android WebViews are inset by Capacitor instead, and
   `WindowColorPlugin` paints the bars in the page colour.
-- **Permissions:** Android asks only for vibration (haptics), not internet. Web links open in the system browser.
+- **Reminder:** off by default (Settings, Reminder). One notification at most, only when a warm-up will be due, inexact
+  timing. Nothing leaves the phone. Because it does not repeat, someone who stops opening the app hears from it once.
+- **Permissions:** no internet. Vibration (haptics); notifications and run-after-restart for the reminder, with the
+  notification question shown only when the reminder is switched on. Web links open in the system browser.
 - Plugin versions are pinned exactly; `package-lock.json` is committed.

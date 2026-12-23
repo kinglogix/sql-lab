@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- The only permission: the key-flick and right-answer haptics. No internet: the app is fully offline. -->
+    <!-- No internet: the app is fully offline. Vibration is for haptics. The opt-in reminder's plugin adds
+         notifications (asked for only when the reminder is switched on) and restart-after-reboot; it also asks for
+         exact alarms, which a gentle reminder does not need, so that one is taken out. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- allowBackup: a learner's progress moves with them to a new phone. No cleartext (unencrypted) traffic. -->
