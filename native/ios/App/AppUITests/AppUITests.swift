@@ -1,0 +1,146 @@
+import XCTest
+
+/// CI only (native/scripts/ci_ios_shots.py): a first run on an iPhone, through the welcome screens to a real query,
+/// then a relaunch. A UI-test bundle: it is never part of the app that ships.
+final class AppUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private var failed = false
+    private var web: XCUIElement { app.webViews.firstMatch }
+    private let env = ProcessInfo.processInfo.environment
+
+    private func log(_ line: String) {
+        print(line)
+        guard let path = env["CHECK_LOG"] else { return }
+        let data = Data((line + "\n").utf8)
+        if let file = FileHandle(forWritingAtPath: path) {
+            file.seekToEndOfFile(); file.write(data); file.closeFile()
+        } else {
+            FileManager.default.createFile(atPath: path, contents: data)
+        }
+    }
+
+    private func shot(_ name: String) {
+        guard let dir = env["SHOTS_DIR"] else { return }
+        do {
+            try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
+            log("screenshot \(name)")
+        } catch { log("FAIL screenshot \(name): \(error)") }
+    }
+
+    /// What is on screen, for the report: this is all that can be read when something is missing.
+    private func onScreen() -> String {
+        let labels = app.debugDescription.split(separator: "\n").compactMap { line -> String? in
+            let text = String(line)
+            guard text.contains("label: '") || text.contains("value: ") else { return nil }
+            let kind = text.trimmingCharacters(in: CharacterSet(charactersIn: " →")).split(separator: ",").first ?? ""
+            guard let start = text.range(of: "label: '") else { return nil }
+            return "\(kind):\(text[start.upperBound...].prefix(30).split(separator: "'").first ?? "")"
+        }
+        return String(labels.joined(separator: " | ").prefix(380))
+    }
+
+    @discardableResult
+    private func check(_ ok: Bool, _ what: String) -> Bool {
+        log((ok ? "ok   " : "FAIL ") + what)
+        if !ok {
+            log("on screen: " + onScreen())
+            if !failed { failed = true; shot("ios-first-failure") }
+            XCTFail(what)
+        }
+        return ok
+    }
+
+    private func button(_ label: String) -> XCUIElement { web.buttons[label].firstMatch }
+    private func button(containing text: String) -> XCUIElement {
+        web.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+    private func text(containing part: String) -> XCUIElement {
+        web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+    }
+
+    @discardableResult
+    private func tap(_ element: XCUIElement, _ name: String, wait: TimeInterval = 30) -> Bool {
+        guard element.waitForExistence(timeout: wait) else { return check(false, "on screen: \(name)") }
+        element.tap()
+        log("tapped \(name)")
+        sleep(2)
+        return true
+    }
+
+    private var keyboard: XCUIElement { app.keyboards.firstMatch }
+
+    /// The key is on screen and ends above the top of the software keyboard.
+    private func checkAbove(_ key: XCUIElement, _ name: String) {
+        guard key.waitForExistence(timeout: 15) else { check(false, "key bar shows \(name)"); return }
+        let k = key.frame, b = keyboard.frame
+        check(k.height > 0 && k.minY > 0 && k.maxY <= b.minY + 1,
+              "\(name) key is fully above the keyboard (key bottom \(Int(k.maxY)), keyboard top \(Int(b.minY)))")
+    }
+
+    func testFirstQueryAndRelaunch() {
+        continueAfterFailure = true   // later stages still say what they can
+        app = XCUIApplication()
+        app.launch()
+
+        // welcome: name
+        let name = web.textFields.firstMatch
+        check(name.waitForExistence(timeout: 120), "the welcome screen appears")
+        shot("ios-1-welcome")
+        name.tap()
+        check(keyboard.waitForExistence(timeout: 20), "the software keyboard appears for the name")
+        name.typeText("Sam\n")
+        sleep(3)
+
+        // an optional "first query" screen may sit between the name and the level
+        let level = button(containing: "I write SQL regularly")
+        if !level.waitForExistence(timeout: 10) && button(containing: "Skip").exists { tap(button(containing: "Skip"), "Skip") }
+        check(level.waitForExistence(timeout: 20), "the level question appears")
+        shot("ios-2-level")
+        tap(level, "I write SQL regularly")
+
+        // placement cards, closed; then Practice, which asks for a world on the first visit
+        tap(button("Close cards"), "Close cards")
+        check(button("Practice").waitForExistence(timeout: 20), "Home with the tab bar")
+        shot("ios-3-home")
+        tap(button("Practice"), "Practice tab")
+        let world = button(containing: "start with Northwind")
+        if world.waitForExistence(timeout: 8) { tap(world, "Northwind world") }
+
+        // the editor: tap below the starter comment so the query starts on its own line
+        let comment = text(containing: "tables you need")
+        check(comment.waitForExistence(timeout: 30), "Practice shows the editor")
+        if !comment.isHittable { web.swipeUp(); sleep(2) }
+        shot("ios-4-practice")
+        comment.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: 80)).tap()
+        check(keyboard.waitForExistence(timeout: 20), "the software keyboard appears in the editor")
+        sleep(3)
+        shot("ios-5-keyboard")
+        checkAbove(button("SELECT"), "SELECT")
+        checkAbove(button("Run the query"), "Run")
+
+        // SELECT * FROM Suppliers, from the key bar; three letters on the keyboard bring up the table's chip
+        tap(button("SELECT"), "SELECT key", wait: 5)
+        tap(button("star"), "* key", wait: 5)
+        tap(button("FROM"), "FROM key", wait: 5)
+        app.typeText("Sup")
+        sleep(2)
+        tap(button("Insert Suppliers table"), "Suppliers chip", wait: 10)
+        shot("ios-6-typed")
+        tap(button("Run the query"), "Run", wait: 5)
+        check(text(containing: "29 rows · 8 columns").waitForExistence(timeout: 30), "Run returns 29 rows")
+        shot("ios-7-result")
+
+        // leave and come back
+        XCUIDevice.shared.press(.home)
+        sleep(6)
+        app.terminate()
+        app.launch()
+        let kept = text(containing: "tables you need")
+        let resumed = kept.waitForExistence(timeout: 60)
+        if !resumed && button("Practice").exists { tap(button("Practice"), "Practice tab") }
+        check(kept.waitForExistence(timeout: 20), "after relaunch the question is open again" + (resumed ? "" : " (from the Practice tab)"))
+        check(text(containing: "SELECT").exists && text(containing: "FROM").exists, "after relaunch the draft query is still there")
+        check(!web.textFields["Name or nickname"].exists, "after relaunch it does not start over")
+        shot("ios-8-relaunch")
+    }
+}

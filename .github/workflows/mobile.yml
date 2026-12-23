@@ -91,11 +91,11 @@ jobs:
           xcodebuild -project native/ios/App/App.xcodeproj -scheme App -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tee -a ci-out/build.log
-      - name: Run it in the simulator and take screenshots
+      - name: First run and relaunch in the simulator (UI test)
         id: emulator
         run: |
           set -o pipefail
-          python3 native/scripts/ci_ios_shots.py "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" ci-out 2>&1 | tee ci-out/sim.log
+          python3 native/scripts/ci_ios_shots.py "$RUNNER_TEMP/dd" ci-out 2>&1 | tee ci-out/sim.log
       - name: Record the result
         if: always()
         run: python3 native/scripts/ci_status.py ios ci-out web=${{ steps.web.outcome }} build=${{ steps.build.outcome }} emulator=${{ steps.emulator.outcome }}
