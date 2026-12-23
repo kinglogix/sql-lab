@@ -1886,9 +1886,15 @@ function helpAfterCheck(e, pass){
 function setDrawerTab(d){ const changed = d !== dtab; dtab = d; store.set('dtab', d); document.querySelectorAll('.dtabs .tab').forEach(b => { b.classList.toggle('on', b.dataset.d===d); b.setAttribute('aria-pressed', String(b.dataset.d===d)); }); if (changed) renderDrawer(); setToggles(); }
 /* Inside fenced code, "code;   -- why" becomes the comment on its own line, then the code. Quotes are left alone. */
 function commentsAbove(src){
-  return String(src).split('```').map((part, i) => i % 2 ? part.split('\n').map(line => {
-    const m = line.match(/^(\s*)((?:'[^']*'|(?!--)[^'])*?\S)[ \t]+(--.*)$/);
-    return m ? m[1] + m[3] + '\n' + m[1] + m[2] : line; }).join('\n') : part).join('```');
+  const re = /^(\s*)((?:'[^']*'|(?!--)[^'])*?\S)[ \t]+(--.*)$/;
+  // A note after the closing ";" describes the whole query, so it goes above its first line.
+  const tidy = para => { const top = []; const out = para.split('\n').map((line, i) => {
+    const m = line.match(re); if (!m) return line;
+    if (i && m[2].endsWith(';') && /^\s*(SELECT|WITH)\b/im.test(para)) { top.push(m[3]); return m[1] + m[2]; }
+    return m[1] + m[3] + '\n' + m[1] + m[2]; }).join('\n');
+    if (!top.length) return out;
+    const at = out.search(/^[ \t]*(SELECT|WITH)\b/im); return out.slice(0, at) + top.join('\n') + '\n' + out.slice(at); };
+  return String(src).split('```').map((part, i) => i % 2 ? part.split('\n\n').map(tidy).join('\n\n') : part).join('```');
 }
 function renderDrawer(){
   const body = $('#dbody'); body.textContent = ''; body.scrollTop = 0;
