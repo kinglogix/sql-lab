@@ -278,6 +278,7 @@ async def main(url):
                 check([x[0] for x in g] == ['grpYou', 'grpWorlds', 'grpLook', 'grpSeasons', 'grpEditor', 'grpSounds', 'grpProgress'], f'{size} {theme}: groups ({[x[0] for x in g]})')
                 check([x[1] for x in g] == [True] + [False] * 6 and all(x[2] for x in g), f'{size} {theme}: first open, every group has a summary')
                 check(not await pg.locator('#setCourses').count(), f'{size} {theme}: no courses in the app build')
+                check(await pg.evaluate("+getComputedStyle(document.querySelector('.shead')).zIndex > 4"), f'{size} {theme}: Settings title sits above hand-drawn outlines (layer 4)')
                 await shot(pg, f'{size}-settings-{theme}')
                 await pg.click('#grpSounds > summary'); await pg.click('#setSoundsOn'); await pg.wait_for_timeout(100)
                 check(await pg.text_content('#grpSounds summary small') == ('On' if await pg.get_attribute('#setSoundsOn', 'aria-checked') == 'true' else 'Off'), f'{size} {theme}: summary follows the switch')
