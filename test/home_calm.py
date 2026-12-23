@@ -171,6 +171,12 @@ async def main(url):
             await pg.wait_for_timeout(600)
             check('Finish lesson' in await btn.text_content() and 'soft' not in await btn.get_attribute('class'), f'{size}: after answering, the primary Finish lesson')
             await pg.context.close()
+        # reloading a finished lesson stays at its end, not back at Understand
+        pg = await open_(b, url, '360', dict(MID, learn=AT), 'learn-fq-01-what-is-a-table')
+        await pg.locator('#mnext .btn.primary').click(); await pg.wait_for_timeout(900)
+        await pg.reload(); await pg.wait_for_selector('#learnv .reader[data-step]'); await pg.wait_for_timeout(700)
+        check(await pg.get_attribute('#learnv .reader', 'data-step') == 'remember' and await pg.locator('#ldone').count() == 1, f"reload after finishing: still at the end ({await pg.get_attribute('#learnv .reader', 'data-step')})")
+        await pg.context.close()
         # Sky sits up by day and curls up at night: in both she stays clear of the "Chapter done" title
         for size in ('360', '412', '1366'):
             for theme in ('day', 'night'):

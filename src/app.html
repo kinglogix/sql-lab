@@ -2850,6 +2850,8 @@ function resumeBoot(p){
   const h = location.hash, standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   // A reload on #practice keeps the question; give it back its lesson too.
   if (h === '#practice' && p && p.k === 'q' && p.ds === dsId && p.id === curId && Date.now() - (p.t || 0) <= RESUME_MS && lessonPractice(p.ctx, curId)) { LRN.ctx = p.ctx; learnCrumb(); }
+  // A reload inside a lesson stays on the same step, a finished lesson included (its end card offers the next one).
+  if (p && p.k === 'l' && h === '#learn-' + p.lid && Date.now() - (p.t || 0) <= RESUME_MS && LSTEPS.includes(p.step)) LRN.stay = {lid:p.lid, step:p.step};
   if (!(h === '' || h === '#' || (h === '#home' && standalone) || (h === '#practice' && p && p.k === 'wu'))) return false;
   if (!p || Date.now() - (p.t || 0) > RESUME_MS || Date.now() < (p.t || 0)) return false;
   if (p.k === 'opening' && !dataChapterState().done) {

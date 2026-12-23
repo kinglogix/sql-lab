@@ -585,10 +585,11 @@ async function openLesson(lid, o={}){
       const les = await lessonFile(lid);
       if (!active()) return;
       const saved = lessonPositions.get(lid);
+      const stay = LRN.stay && LRN.stay.lid === lid ? LRN.stay.step : null; LRN.stay = null;
       if (o.recap) { LRN.cur = {lid, les, step:'recap', mode:'recap', resume: saved?.step || resumeStep(lid)}; renderReader(); return; }
       const r = lrec(lid);
       const applying = o.apply || (!o.test && !o.step && (saved ? saved.applying : pendingReport(lid, store.get('place', null))));
-      const step = applying ? 'practice' : o.step || (o.test ? 'test' : saved ? saved.step : resumeStep(lid));
+      const step = applying ? 'practice' : o.step || (o.test ? 'test' : saved ? saved.step : stay || resumeStep(lid));
       if (!o.test && saved && saved.step === step) position = saved;
       LRN.cur = {lid, les, step, applying, ti:step === 'try' ? tryTaskIndex(les, r.tryResume) : 0, mode: o.test ? 'test' : 'steps', test: o.test ? {kind:'lesson', items: les.quickCheck.blocks.slice(), i:0, res:[]} : null};
       if (!o.test) { r.at = step; lsave(lid, r); }
