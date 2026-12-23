@@ -179,7 +179,7 @@
             "       YEAR(OrderDate) AS order_year,",
             "       MONTH(OrderDate) AS order_month",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10250 AND 10254",
+            "WHERE OrderDate >= '1996-07-08' AND OrderDate < '1996-07-12'",
             "ORDER BY OrderID;"
           ],
           "highlight": [

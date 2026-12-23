@@ -114,7 +114,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "So far every query returned **all** the rows. The Orders table has 830, and most of the time you only want some of them. `WHERE` is a test. Each row takes it: rows that pass stay, rows that fail are dropped.\n\nIt goes after `FROM`. `WHERE ShipCountry = 'Germany'` reads \"keep the rows where the ship country is Germany\"."
+          "md": "So far every query returned **all** the rows, and Orders has 830. `WHERE` is a test each row takes: pass and it stays, fail and it is dropped.\n\nIt goes after `FROM`. `WHERE ShipCountry = 'Germany'` keeps the orders shipped to Germany."
         },
         {
           "type": "visual",

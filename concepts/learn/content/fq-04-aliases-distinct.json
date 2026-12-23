@@ -85,7 +85,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "`AS` gives a column a new name **in the result**: `Country AS CustomerCountry`. The table keeps its own name. A name you give like this is called an **alias**. It makes headers easier to read, and later you will use it to name columns you calculate.\n\n`DISTINCT` goes right after `SELECT` and lists each different value **once**. Six customers might live in only four countries; `DISTINCT` folds the repeats away."
+          "md": "`AS` renames a column **in the result**: `Country AS CustomerCountry`. The table keeps its own name. The new name is called an **alias**.\n\n`DISTINCT` goes right after `SELECT` and lists each value **once**, folding repeats away."
         },
         {
           "type": "visual",

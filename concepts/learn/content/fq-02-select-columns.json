@@ -68,7 +68,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "`SELECT *` shows everything, which is often more than you need. Products has ten columns, and a price list needs two. List the columns you want after `SELECT`, with a comma between each. The others stay behind.\n\nTwo things to notice. You still get **every row**, because picking columns never removes rows. And the columns come back in the **order you write them**, whatever order the table uses."
+          "md": "`SELECT *` shows everything, often more than you need. A price list needs just two of Products’ ten columns, so name them after `SELECT`, with commas between.\n\nYou still get **every row**. The columns come back in the **order you write them**."
         },
         {
           "type": "visual",

@@ -169,7 +169,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "The six orders from the picture, counted per country. The `WHERE` picks the six; `GROUP BY` makes the piles."
+          "md": "The six orders from the picture, counted per country. The `WHERE` picks the orders before 11 July 1996; `GROUP BY` makes the piles."
         },
         {
           "type": "sql-example",
@@ -179,7 +179,7 @@
             "SELECT ShipCountry,",
             "       COUNT(*) AS orders",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10253",
+            "WHERE OrderDate < '1996-07-11'",
             "GROUP BY ShipCountry",
             "ORDER BY ShipCountry;"
           ],

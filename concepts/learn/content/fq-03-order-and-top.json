@@ -112,7 +112,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Rows in a table have no promised order. When order matters, you ask for one with `ORDER BY`. It goes at the end of the query and sorts **low to high** unless you add `DESC` (short for descending: high to low). Text sorts A to Z."
+          "md": "Rows in a table have no promised order. To get one, end your query with `ORDER BY`. It sorts **low to high** (A to Z for text) unless you add `DESC`, short for descending."
         },
         {
           "type": "visual",
@@ -165,7 +165,7 @@
         },
         {
           "type": "text",
-          "md": "To see only the first few rows, put `TOP` and a number right after `SELECT`. `TOP` just keeps the first rows that come back, so it makes sense after a sort. Here the rows are already sorted, and `TOP 3` keeps the first three and stops."
+          "md": "To see only the first few rows, put `TOP` and a number right after `SELECT`. Sort first, and `TOP 3` keeps the first three of that order."
         },
         {
           "type": "visual",

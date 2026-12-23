@@ -92,7 +92,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A query can do more than copy columns. It can **calculate** new ones. Write maths with column names, such as `UnitPrice * Quantity`, and SQL works it out one row at a time. Name the new column with `AS`, or it comes back without a useful name.\n\nThe symbols are `+`, `-`, `*` and `/`, and brackets work as they did in school: `UnitPrice * Quantity * (1 - Discount)`. The table does not change. The new column lives only in your result."
+          "md": "A query can also **calculate** new columns. Write maths with column names, such as `UnitPrice * Quantity`, and SQL works it out row by row. Name the result with `AS`.\n\nUse `+`, `-`, `*`, `/` and brackets: `UnitPrice * Quantity * (1 - Discount)`. The table itself does not change."
         },
         {
           "type": "visual",
