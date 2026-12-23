@@ -22,7 +22,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
   const walk = (o, f) => {
     if (Array.isArray(o)) return o.forEach(x => walk(x, f));
     if (!o || typeof o !== 'object') return;
-    if (o.type === 'fill' || o.type === 'write') return all.push({ id: f + ':' + o.id, ds: 'northwind', lesson: true, prompt: o.prompt, ref: text(o.solution), order: o.order, columns: o.columns, names: o.names, requires: o.requires });
+    if (o.type === 'fill' || o.type === 'write') return all.push({ id: f + ':' + o.id, ds: 'northwind', lesson: true, prompt: o.prompt, ref: text(o.solution), order: o.order ?? (o.type === 'fill' && E.asksOrder(o.prompt) ? true : undefined), columns: o.columns, names: o.names, requires: o.requires });
     Object.values(o).forEach(x => walk(x, f));
   };
   for (const f of fs.readdirSync(ROOT + '/concepts/learn/content')) if (/^[a-z]+-\d\d.*\.json$/.test(f)) walk(read('concepts/learn/content/' + f), f.match(/^[a-z]+-\d\d/)[0]);
@@ -74,10 +74,13 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
     if (ordered(t) && exp.rows.length > 1) {
       checks++;
       const c = E.grade(exp, exp, { ...t, db: db[t.ds], sql: 'SELECT 1' });
-      if (c.pass || !/sorted by/.test(c.why)) fail(t.id, 'missing sort not named', c.why);
+      const ok = (r, words) => t.order ? !r.pass && words.test(r.why) : t.requires ? true : r.pass && /A finishing touch: .*sorted by .*ORDER BY/.test(r.touch);
+      if (!ok(c, /sorted by/)) fail(t.id, t.order ? 'missing sort not named' : 'missing sort should pass with a note', c.why);
       checks++;
       const back = E.grade({ columns: exp.columns, rows: exp.rows.slice().reverse() }, exp, { ...t, db: db[t.ds], sql: t.ref });
-      if (back.pass || !/the other way|sorted by/.test(back.why)) fail(t.id, 'reversed rows not named', back.why);
+      const okBack = t.order ? !back.pass && /the other way|sorted by/.test(back.why) : back.pass && /A finishing touch: .*sorted by/.test(back.touch);
+      if (!okBack) fail(t.id, t.order ? 'reversed rows not named' : 'reversed rows should pass with a note', back.why);
+      const right = grade(t, t.ref); if (right.touch) fail(t.id, 'note shown on a sorted answer', right.touch);
     }
     // A stated technique: right rows from a query that does not use it must be told so.
     if (t.requires) {
@@ -131,7 +134,8 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
   near('fq-04:w-countries', 'SELECT DISTINCT Country FROM dbo.Customers ORDER BY Country', /CustomerCountry/);
   near('FQ1.8', 'SELECT DISTINCT Country FROM dbo.Suppliers', /sorted by Country, A to Z/);
   near('FQ1.8', 'SELECT DISTINCT Country FROM dbo.Suppliers ORDER BY Country DESC', /other way/);
-  near('case-01:w-band', "SELECT OrderID, Freight, CASE WHEN Freight < 25 THEN 'Economy' WHEN Freight < 75 THEN 'Standard' ELSE 'Priority' END FROM dbo.Orders WHERE CustomerID = 'BOTTM' ORDER BY Freight", /sorted (by OrderID|the other way)/);
+  hand('case-01:w-band', "SELECT OrderID, Freight, CASE WHEN Freight < 25 THEN 'Economy' WHEN Freight < 75 THEN 'Standard' ELSE 'Priority' END FROM dbo.Orders WHERE CustomerID = 'BOTTM' ORDER BY Freight");   // sorted another way: right, with a note
+  hand('SQ1.2', "SELECT OrderID, ShipCountry, Freight FROM Orders WHERE ShipCountry = 'USA' AND OrderDate >= '1997-10-01' AND OrderDate < '1997-11-01' AND Freight > (SELECT AVG(Freight) FROM Orders WHERE OrderDate >= '1997-10-01' AND OrderDate < '1997-11-01')");   // reported by a learner: no sort, still right
   near('FQ1.3', 'SELECT Country, City, CompanyName FROM dbo.Suppliers', /Put CompanyName first/);
   near('fq-02:qc-write', 'SELECT Country, CompanyName FROM dbo.Customers', /order the task asks: CompanyName, Country/);
   near('jn-02:w-anti', "SELECT CompanyName FROM dbo.Customers c WHERE Country IN ('Spain','France') AND NOT EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID) ORDER BY CompanyName", /practises LEFT JOIN/);

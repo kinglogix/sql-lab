@@ -350,7 +350,7 @@ function renderExample(b, lid, ds){
    renderTask(b, {onResult(ok, first)}) -> {el, check() -> true|false|null (null = nothing entered), attempted, ok} */
 function close2(a, b){ const x = Number(a), y = Number(b); if (String(a).trim() !== '' && !isNaN(x) && !isNaN(y)) return Math.abs(x - y) <= 0.0101; return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
 // One verdict everywhere: the rows, plus what the prompt states (order, headings, a named technique).
-function gradeTask(b, r, x, sql){ const c = NWEngine.grade(r, x, {db, sql, ref:sqlText(b.solution), prompt:b.prompt || b.question, order:b.order, columns:b.columns, names:b.names, requires:b.requires});
+function gradeTask(b, r, x, sql){ const c = NWEngine.grade(r, x, {db, sql, ref:sqlText(b.solution), prompt:b.prompt || b.question, order:b.order ?? (b.type === 'fill' && NWEngine.asksOrder(b.prompt) ? true : undefined), columns:b.columns, names:b.names, requires:b.requires});
   // lessons show no Expected output tab, so point back at the task
   if (!c.pass) c.why = c.why.replace('Compare a few rows with the expected output.', 'Compare your rows with the task: which rows it asks for, and sorted which way.');
   return c; }
@@ -495,14 +495,14 @@ function renderTask(b, opts={}){
     T.check = () => {
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }
       if (opts.onSubmit) opts.onSubmit(sql);
-      const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '', specific = false;
+      const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '', touch = '', specific = false;
       if (r.error) { const tip = lessonTip(r.error, sql); specific = !!tip; why = 'Error: ' + esc(r.error) + tip; }
-      else { const c = gradeTask(b, r, x, sql); ok = c.pass; if (!ok) { const comma = c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = esc(c.why) + comma; } }
+      else { const c = gradeTask(b, r, x, sql); ok = c.pass; touch = c.touch || ''; if (!ok) { const comma = c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = esc(c.why) + comma; } }
       if (!r.error) out.append(resultBox(r, {max:20}));
       if (!ok && T.n >= 1) fb.dataset.sol = '1';
       const solBtn = ok ? '' : !T.n ? (specific ? '' : '<div class="ex nudge">Read the question once more, then compare it with your result: which rows, and which columns?</div>')
         : (b.hint || !specific ? `<div class="ex stronger">${b.hint ? 'Hint: ' + lmdInline(b.hint) : 'Take it one clause at a time: which table, then which rows to keep, then what to show.'}</div>` : '') + `<details class="wsol"><summary>Show the answer</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>`;
-      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + helped() : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''));
+      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (touch ? ' ' + esc(touch) : '') + helped() : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''));
     };
   }
   T.el = box; return T;

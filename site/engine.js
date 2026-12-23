@@ -1426,6 +1426,10 @@
     }
     return `Right rows; the task asks for them sorted by ${wanted}.`;
   }
+  function orderWanted(db, exp, ref, maxKeys) {
+    const o = referenceOrder(db, ref, exp);
+    return 'sorted by ' + o.keys.slice(0, maxKeys || o.keys.length).map(k => keyWords(o, k)).join(', then ');
+  }
   // task: {db, sql, ref, prompt, order?, keys?, columns?, names?, requires?, why?:{columns,names,method}}
   function grade(got, exp, task) {
     task = task || {};
@@ -1441,9 +1445,13 @@
         return retry(why.names || `Right values. The task names the column${exp.columns.length > 1 ? 's' : ''}: ${exp.columns.join(', ')}. Use those headings.`);
     }
     if (task.columns && !sameRows(got.rows, exp.rows)) return retry(why.columns || `Right values. Put the columns in the order the task asks: ${exp.columns.join(', ')}.`);
+    // Sorting is required where it is the skill being practised (order: true). Elsewhere a right answer passes, and the
+    // sort the task mentioned is a finishing touch. order: false: the task never asks.
+    let touch = '';
     if (task.ref && (task.order != null ? task.order : asksOrder(task.prompt))) {
       const bad = orderProblem(task.db, got, exp, task.sql, task.ref, task.keys);
-      if (bad) return retry(bad);
+      if (bad && task.order) return retry(bad);
+      if (bad) touch = `A finishing touch: it also asked for these ${orderWanted(task.db, exp, task.ref, task.keys)}. That's ORDER BY.`;
     }
     if (task.requires) {
       const T = sigTokens(task.sql);
@@ -1452,7 +1460,7 @@
       const named = miss.some(r => r.without === 'subquery') ? miss.filter(r => r.uses !== 'OVER') : miss;
       if (miss.length) return retry(why.method || `Your result is right. This task practises ${[...new Set(named.map(ruleName))].join(' and ')}: try it with that.`);
     }
-    return result;
+    return touch ? { ...result, why: `${result.why} ${touch}`, touch } : result;
   }
 
   // ---------------------------------------------------------------- a next step for an error (never the answer)
