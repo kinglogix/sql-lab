@@ -472,6 +472,7 @@
           "type": "write",
           "id": "f-diff",
           "prompt": "The shipping lead wants to know how long Norway waits. Rebuild the days-to-ship query from See it (OrderID, OrderDate, ShippedDate and `days_to_ship` from `dbo.Orders`, sorted by OrderID), with one change: show the orders shipped to Norway (ShipCountry 'Norway') instead of the five picked orders.",
+          "review": "The shipping lead wants to know how long Norway waits. From `dbo.Orders`, for orders shipped to Norway (ShipCountry 'Norway'), return OrderID, OrderDate, ShippedDate and `days_to_ship` (days from OrderDate to ShippedDate). Sort by OrderID.",
           "solution": [
             "SELECT OrderID,",
             "       OrderDate,",

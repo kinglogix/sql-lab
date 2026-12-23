@@ -428,6 +428,7 @@
           "type": "write",
           "id": "f-rule",
           "prompt": "The shipping lead wants Norway's charges sorted into bands. Rebuild the first banding query from See it (OrderID, Freight and freight_band from `dbo.Orders`: Low under 20, Standard under 60, High for the rest, sorted by OrderID), with one change: band the orders shipped to Norway (ShipCountry 'Norway').",
+          "review": "The shipping lead wants Norway's freight charges sorted into bands. From `dbo.Orders`, for orders shipped to Norway (ShipCountry 'Norway'), return OrderID, Freight and a column called `freight_band`: Low when Freight is under 20, Standard when it is under 60, and High for the rest. Sort by OrderID.",
           "solution": [
             "SELECT OrderID,",
             "       Freight,",

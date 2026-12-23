@@ -451,6 +451,7 @@
           "type": "write",
           "id": "f-nullif",
           "prompt": "The dairy buyer wants to compare stock on the way with stock on the shelf. Rebuild the ratio query from See it (ProductName, UnitsOnOrder, UnitsInStock and `on_order_ratio` from `dbo.Products`, safe when stock is zero, sorted by ProductID), with one change: show the Dairy Products (CategoryID 4) instead of the five picked products.",
+          "review": "The dairy buyer wants to compare stock on the way with stock on the shelf. From `dbo.Products`, for Dairy Products (CategoryID 4), return ProductName, UnitsOnOrder, UnitsInStock and `on_order_ratio` (UnitsOnOrder divided by UnitsInStock as a decimal, safe when stock is zero). Sort by ProductID.",
           "solution": [
             "SELECT ProductName,",
             "       UnitsOnOrder,",

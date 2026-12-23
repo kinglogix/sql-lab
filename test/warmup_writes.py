@@ -140,8 +140,7 @@ async def cousins(ctx):
     check('A cousin of 1.1' in await pg.text_content('#qcousin'), 'gentle label')
     check((await get(pg, '#main')) == '', 'blank editor')
     await put(pg, 'SELECT 1 AS x', '#main'); await pg.wait_for_timeout(700)
-    await pg.reload(); await pg.wait_for_function("document.querySelector('#boot') === null"); await pg.evaluate("location.hash = 'home'"); await pg.wait_for_timeout(500)
-    await warm_click(pg)
+    await pg.reload(); await pg.wait_for_function("document.querySelector('#boot') === null"); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(500)
     check(await pg.text_content('#qid') == cousin and (await get(pg, '#main')) == 'SELECT 1 AS x', 'reload keeps the same cousin and its draft')
     await put(pg, Q[cousin]['queries'][0]['tsql'], '#main'); await pg.click('#checkBtn'); await pg.wait_for_selector('#status.pass')
     prog, rev = await ls(pg, 'progress'), await ls(pg, 'review')
@@ -162,10 +161,37 @@ async def resume(ctx):
     await pg.evaluate("location.hash = 'path'"); await pg.wait_for_timeout(300)
     await pg.evaluate("location.hash = 'practice'"); await pg.wait_for_timeout(300)
     check((await get(pg)) == 'SELECT CompanyName', 'draft stays when leaving and coming back')
-    await pg.reload(); await pg.wait_for_function("document.querySelector('#boot') === null"); await pg.evaluate("location.hash = 'home'"); await pg.wait_for_timeout(500)
+    await pg.reload(); await pg.wait_for_function("document.querySelector('#boot') === null"); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(500)
+    check(await pg.evaluate('location.hash') == '#practice' and '1 of 1' in await pg.text_content('#wustrip') and (await get(pg)) == 'SELECT CompanyName', 'a reload lands back in the warm-up with the draft')
+    await pg.click('#wuExit'); await pg.reload(); await pg.wait_for_function("document.querySelector('#boot') === null"); await pg.wait_for_timeout(500)
+    check(await pg.locator('#wustrip').is_hidden(), 'a warm-up that was left is not reopened')
+    check(not errs, 'no page errors %s' % errs); await pg.close()
+
+async def round2(ctx):
+    print('== stand-alone wording, friendly names, bring in my query, no rows')
+    block = dict(BLOCK, review='From `dbo.Shippers`, return CompanyName only, sorted A to Z.')
+    pg, errs = await newpage(ctx, {'learnCards': card(block=block), 'review': due(KEY)})
     await warm_click(pg)
-    check((await get(pg)) == 'SELECT CompanyName', 'draft survives a reload')
-    await pg.click('#wuExit'); check(not errs, 'no page errors %s' % errs); await pg.close()
+    check('From dbo.Shippers, return' in await pg.text_content('#lwu .ask'), 'warm-up shows the review wording')
+    await put(pg, SOL); await pg.click('#lwuCheck'); await pg.click('#lwuNext'); await pg.wait_for_selector('.wsum')
+    s = await pg.text_content('.wsum')
+    check(TITLE + ' · write a query' in s and LID not in s and 'wu-w1' not in s, 'summary uses friendly names: ' + s)
+    await pg.close()
+
+    pg, errs = await newpage(ctx, {}, '#learn-cte-04-rank-and-filter')
+    await pg.wait_for_selector('#lstepper')
+    await pg.locator('#lstepper li').nth(2).get_by_role('button').click(); await pg.wait_for_selector('.tpip')
+    pips = pg.locator('.tpip'); n = await pips.count()
+    await pips.nth(n - 1).click(); await pg.wait_for_timeout(300)
+    check(await pg.locator('.bring').count() == 0, 'no button when the earlier task was skipped')
+    await pips.nth(n - 2).click(); await pg.wait_for_timeout(300)
+    mine = 'SELECT ShipCountry FROM dbo.Orders WHERE Freight < 0'
+    await put(pg, mine, '.task'); await pg.locator('#lnext').click(); await pg.wait_for_timeout(300)
+    check('No rows came back' in await pg.text_content('.task .wout') and await pg.locator('.task .wout th').all_text_contents() == ['ShipCountry'], 'no rows: says so and keeps the headings')
+    await pips.nth(n - 1).click(); await pg.wait_for_selector('.bring')
+    check(await pg.text_content('.bring') == 'Bring in my query from task %d' % (n - 1), 'button names the task')
+    await pg.click('.bring'); check(await get(pg, '.task') == mine, 'their own query is brought in')
+    check(not errs, 'no page errors %s' % errs); await pg.close()
 
 async def keyboard(browser, width, height, theme):
     print('== phone %d %s' % (width, theme))
@@ -192,7 +218,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await b.new_context(viewport={'width': 1300, 'height': 850})
-        for step in (scheduling, grading, refresh, cap, cousins, resume):
+        for step in (scheduling, grading, refresh, cap, cousins, resume, round2):
             await ctx.close(); ctx = await b.new_context(viewport={'width': 1300, 'height': 850}); await step(ctx)
         await ctx.close()
         for w, h in ((412, 915), (360, 780)):

@@ -218,7 +218,9 @@ async function checkLesson(file, SQL, E) {
     if (b.type === 'fill' || b.type === 'write') {
       const sol = sqlText(b.solution), r = run(ds, sol, at + '.solution', false); checkExpected(r, b.expected, at);
       if (r) { const c = E.grade(r, r, { db: db(ds), sql: sol, ref: sol, prompt: b.prompt, order: b.order, columns: b.columns, names: b.names, requires: b.requires }); if (!c.pass) errs.push(`${at}: the solution does not pass its own check (${c.why})`); }
-      if (b.type === 'write' && b.starter && r) { /* starter is just text; nothing to run */ }
+      if (b.review && !b.warmup) errs.push(`${at}: "review" is only used by warm-ups (warmup: true)`);
+      if (b.review && !b.order && E.asksOrder(b.review) !== E.asksOrder(b.prompt)) errs.push(`${at}: "review" and "prompt" must both ask for a sort order, or neither`);
+      if (b.buildsOn) { const all = [...blocksOf(lesson)].map(x => x.b), from = all.findIndex(x => x.id === b.buildsOn && x.type === 'write'); if (from < 0 || from >= all.indexOf(b)) errs.push(`${at}: "buildsOn" must name an earlier write in this lesson`); }
     }
   }
   for (const [i, e] of (lesson.exercises || []).entries()) {

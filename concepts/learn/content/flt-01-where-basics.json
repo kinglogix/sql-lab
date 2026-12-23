@@ -490,6 +490,7 @@
           "type": "write",
           "id": "f-test",
           "prompt": "Finance wants to look at the very costly shipments. Rebuild the Germany query from See it (OrderID, CustomerID, ShipCountry and Freight from `dbo.Orders`), with one change: instead of keeping German orders, keep orders whose Freight is over 500.",
+          "review": "Finance wants to look at the very costly shipments. From `dbo.Orders`, return OrderID, CustomerID, ShipCountry and Freight for orders whose Freight is over 500.",
           "solution": [
             "SELECT OrderID,",
             "       CustomerID,",

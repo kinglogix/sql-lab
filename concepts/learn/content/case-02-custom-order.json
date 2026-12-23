@@ -479,6 +479,7 @@
           "type": "write",
           "id": "f-order",
           "prompt": "United Package is collecting from the Norway desk first today. Rebuild the pinned-carrier list from See it (OrderID, ShipVia and Freight from `dbo.Orders`; the pinned carrier first, then highest Freight first), this time for orders shipped to Norway (ShipCountry 'Norway'). The change to make: pin ShipVia 2 instead of ShipVia 3, then sort as before.",
+          "review": "United Package is collecting from the Norway desk first today. From `dbo.Orders`, for orders shipped to Norway (ShipCountry 'Norway'), return OrderID, ShipVia and Freight. List the orders with ShipVia 2 ahead of all others, then sort by highest Freight first.",
           "solution": [
             "SELECT OrderID,",
             "       ShipVia,",

@@ -433,6 +433,7 @@
           "type": "write",
           "id": "f-group",
           "prompt": "The shipping lead wants to see which carriers handle the heavy parcels. Rebuild the France and Germany report from See it (`ShipCountry`, `ShipVia`, `orders` from `dbo.Orders`, sorted by ShipCountry, then ShipVia), with one change: count only orders with freight over 100.",
+          "review": "The shipping lead wants to see which carriers handle the heavy parcels to France and Germany. From `dbo.Orders`, counting only orders with freight over 100, return `ShipCountry`, `ShipVia` and `orders` for each country and carrier pair. Sort by ShipCountry, then ShipVia.",
           "solution": [
             "SELECT ShipCountry,",
             "       ShipVia,",

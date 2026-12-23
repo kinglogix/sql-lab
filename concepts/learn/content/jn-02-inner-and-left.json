@@ -499,6 +499,7 @@
           "type": "write",
           "id": "f-null",
           "prompt": "The sales rep for Spain wants every Spanish customer with their order numbers, including customers who have none. Rebuild the LEFT JOIN from See it (CustomerID, Country and OrderID from `dbo.Customers` and `dbo.Orders`, sorted by CustomerID, then OrderID), with one change: keep customers whose Country is Spain instead of the four picked customers.",
+          "review": "The sales rep for Spain wants every Spanish customer with their order numbers, including customers who have none. From `dbo.Customers` and `dbo.Orders`, return CustomerID, Country and OrderID for customers whose Country is Spain. Sort by CustomerID, then OrderID.",
           "solution": [
             "SELECT c.CustomerID,",
             "       c.Country,",

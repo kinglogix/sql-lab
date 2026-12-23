@@ -164,6 +164,9 @@ initSqlJs().then(SQL => {
   rejects('ungrouped next to expression', 'SELECT YEAR(OrderDate) AS y, ShipCountry, COUNT(*) FROM dbo.Orders GROUP BY YEAR(OrderDate)', "Column 'ShipCountry'");
   rejects('column next to an aggregate, no GROUP BY', 'SELECT ShipCountry, COUNT(*) FROM dbo.Orders', "Column 'ShipCountry'");
   rejects('ungrouped through a join', 'SELECT o.ShipCountry, c.City, COUNT(*) FROM dbo.Orders o JOIN dbo.Customers c ON c.CustomerID = o.CustomerID GROUP BY o.ShipCountry', "Column 'City'");
+  rejects('ungrouped column in HAVING', 'SELECT CustomerID, COUNT(*) AS n FROM dbo.Orders GROUP BY CustomerID HAVING Freight > 100', "Column 'Freight' is invalid in the HAVING clause");
+  rejects('HAVING on a row column, no GROUP BY', 'SELECT COUNT(*) AS n FROM dbo.Orders HAVING Freight > 100', "Column 'Freight' is invalid in the HAVING clause");
+  eq('a SELECT with no rows keeps its headings', E.run(nw, 'SELECT OrderID, Freight FROM dbo.Orders WHERE Freight < 0').columns, ['OrderID', 'Freight']);
   rejects('ungrouped in a CTE', 'WITH t AS (SELECT CategoryID, ProductName, COUNT(*) AS n FROM dbo.Products GROUP BY CategoryID) SELECT * FROM t', "Column 'ProductName'");
   rejects('double quotes', 'SELECT CompanyName FROM dbo.Shippers WHERE CompanyName = "Speedy Express"', "Invalid column name 'Speedy Express'");
   rejects('LIMIT', 'SELECT ProductName FROM dbo.Products ORDER BY ProductID LIMIT 3', "Incorrect syntax near 'LIMIT'");
@@ -186,6 +189,9 @@ initSqlJs().then(SQL => {
 
   // ---- 4. valid queries that must NOT be rejected
   const valid = [
+    'SELECT YEAR(OrderDate) AS y, COUNT(*) AS n FROM dbo.Orders GROUP BY YEAR(OrderDate) HAVING YEAR(OrderDate) > 1996',
+    'SELECT o.ShipCountry, COUNT(*) AS n FROM dbo.Orders o GROUP BY o.ShipCountry HAVING ShipCountry IN (\'France\', \'Spain\') AND MAX(o.Freight) > 10',
+    'SELECT CustomerID FROM dbo.Orders GROUP BY CustomerID HAVING COUNT(*) > 3 AND CustomerID LIKE \'A%\'',
     'SELECT c.Country, COUNT(*) AS n FROM dbo.Customers c GROUP BY c.Country HAVING COUNT(*) > 5 ORDER BY n DESC',
     'SELECT YEAR(OrderDate) AS y, MONTH(OrderDate) AS m, COUNT(*) FROM dbo.Orders GROUP BY YEAR(OrderDate), MONTH(OrderDate) ORDER BY y, m',
     "SELECT CASE WHEN Freight > 50 THEN 'hi' ELSE 'lo' END AS band, COUNT(*) AS n FROM dbo.Orders GROUP BY CASE WHEN Freight > 50 THEN 'hi' ELSE 'lo' END",

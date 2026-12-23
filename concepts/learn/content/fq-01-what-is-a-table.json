@@ -419,6 +419,7 @@
           "type": "write",
           "id": "f-star",
           "prompt": "The buying team wants to see every company that supplies Northwind. Rebuild the query you just completed for Categories, with one change: read the `dbo.Suppliers` table. It still shows every column and every row.",
+          "review": "The buying team wants to see every company that supplies Northwind. Show every column and every row of `dbo.Suppliers`.",
           "solution": ["SELECT *", "FROM dbo.Suppliers;"],
           "coach": "Suppliers lists the companies that sell goods to Northwind. This time you type both lines yourself.",
           "example": "In `SELECT * FROM dbo.Shippers;`, the star (`*`) asks for every column. That same symbol works with any table.",

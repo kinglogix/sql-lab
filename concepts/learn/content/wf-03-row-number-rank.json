@@ -309,6 +309,7 @@
           "type": "write",
           "id": "f-top-per-cat",
           "prompt": "The buyer for meat and produce wants a numbered price list for each. Rebuild the numbering from See it (`row_num` with ROW_NUMBER, dearest first, ties by ProductID, from `dbo.Products`) for categories 6 and 7, returning ProductName, CategoryID, UnitPrice and row_num. The change to make: restart the numbering in each category. Sort by CategoryID, then row_num.",
+          "review": "The buyer for meat and produce wants a numbered price list for each. From `dbo.Products`, for categories 6 and 7, return ProductName, CategoryID, UnitPrice and `row_num`: use ROW_NUMBER to number the dearest first (ties by ProductID), restarting in each category. Sort by CategoryID, then row_num.",
           "solution": [
             "SELECT ProductName,",
             "       CategoryID,",

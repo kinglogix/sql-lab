@@ -442,6 +442,7 @@
           "type": "write",
           "id": "f-notnull",
           "prompt": "HR is checking which staff records have a region filled in. Rebuild the employee query from See it (LastName, Region and Country from `dbo.Employees`, sorted by LastName), with one change: keep the employees who do have a Region.",
+          "review": "HR is checking which staff records have a region filled in. From `dbo.Employees`, return LastName, Region and Country for the employees who have a Region. Sort by LastName.",
           "solution": [
             "SELECT LastName,",
             "       Region,",

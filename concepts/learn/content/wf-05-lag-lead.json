@@ -420,6 +420,7 @@
           "type": "write",
           "id": "f-pct",
           "prompt": "The Spain desk wants to see when each customer ordered before. Rebuild the `prev_date` column from See it (CustomerID, OrderID, OrderDate and `prev_date` from `dbo.Orders`, using LAG for each customer by OrderDate then OrderID), with one change: cover orders shipped to Spain instead of customer ALFKI. Leave the other columns out. Sort by CustomerID, then OrderDate, then OrderID.",
+          "review": "The Spain desk wants to see when each customer ordered before. From `dbo.Orders`, for orders shipped to Spain, return CustomerID, OrderID, OrderDate and `prev_date`: the OrderDate of that customer's order before this one, found with LAG in OrderDate then OrderID sequence. Sort by CustomerID, then OrderDate, then OrderID.",
           "solution": [
             "SELECT CustomerID,",
             "       OrderID,",

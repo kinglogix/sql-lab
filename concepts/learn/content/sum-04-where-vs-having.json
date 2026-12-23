@@ -545,6 +545,7 @@
           "type": "write",
           "id": "f-where",
           "prompt": "The shipping lead wants to spot countries where heavy parcels are rare. Rebuild the heavy-freight count from See it (`ShipCountry` and `orders` from `dbo.Orders`, only freight over 100, sorted by ShipCountry), with one change: keep only countries with fewer than 5 such orders.",
+          "review": "The shipping lead wants to spot countries where heavy parcels are rare. From `dbo.Orders`, counting only orders with freight over 100, return `ShipCountry` and `orders` for countries with fewer than 5 such orders. Sort by ShipCountry.",
           "solution": [
             "SELECT ShipCountry,",
             "       COUNT(*) AS orders",

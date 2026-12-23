@@ -470,6 +470,7 @@
           "type": "write",
           "id": "f-reuse-join",
           "prompt": "The buyer for Côte de Blaye (ProductID 38) wants each order beside the typical size. Rebuild the reuse query from See it (order totals in a CTE from `dbo.[Order Details]`; OrderID, units and `batch_avg` rounded to 2 decimals, sorted by OrderID), using only lines for ProductID 38. The change to make: show every order, not just the ones above average.",
+          "review": "The buyer for Côte de Blaye (ProductID 38) wants each order beside the typical size. Using only lines for ProductID 38 in `dbo.[Order Details]`, total the Quantity per order in a CTE. Return every order with OrderID, units and `batch_avg` (the average units per order, rounded to 2 decimals). Sort by OrderID.",
           "solution": [
             "WITH order_units AS (",
             "    SELECT OrderID, SUM(Quantity) AS units",

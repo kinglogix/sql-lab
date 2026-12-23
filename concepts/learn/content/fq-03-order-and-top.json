@@ -539,6 +539,7 @@
           "type": "write",
           "id": "f-top",
           "prompt": "The pricing team wants to review only the dearest items. Rebuild the price list you just sorted (ProductName and UnitPrice from `dbo.Products`, most expensive first), with one change: keep only the first 3 rows.",
+          "review": "The pricing team wants to review only the dearest items. From `dbo.Products`, show ProductName and UnitPrice for the 3 most expensive products, most expensive first.",
           "solution": [
             "SELECT TOP 3 ProductName,",
             "       UnitPrice",

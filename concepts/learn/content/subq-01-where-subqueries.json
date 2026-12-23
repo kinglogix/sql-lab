@@ -436,6 +436,7 @@
           "type": "write",
           "id": "f-bench",
           "prompt": "The sales rep for Norway wants the parcels that cost more than usual. Rebuild the above-average query from See it (OrderID and Freight from `dbo.Orders`, sorted by OrderID), with one change: both the report and the average use orders shipped to Norway (ShipCountry 'Norway') instead of the five picked orders.",
+          "review": "The sales rep for Norway wants the parcels that cost more than usual. From `dbo.Orders`, return OrderID and Freight for orders shipped to Norway (ShipCountry 'Norway') whose Freight is above the average Freight of Norway's orders. Use a subquery for the average and sort by OrderID.",
           "solution": [
             "SELECT OrderID, Freight",
             "FROM dbo.Orders",

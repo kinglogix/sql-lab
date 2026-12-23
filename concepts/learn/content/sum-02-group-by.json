@@ -377,6 +377,7 @@
           "type": "write",
           "id": "f-clause",
           "prompt": "The sales manager wants to compare the team. Rebuild the per-country report from See it (a label, `orders`, and `total_freight` rounded to 2 decimals from `dbo.Orders`, sorted by the label), with one change: make one row per EmployeeID instead of per ShipCountry.",
+          "review": "The sales manager wants to compare the team. From `dbo.Orders`, return one row per EmployeeID with `EmployeeID`, `orders` and `total_freight` rounded to 2 decimals. Sort by EmployeeID.",
           "solution": [
             "SELECT EmployeeID,",
             "       COUNT(*) AS orders,",

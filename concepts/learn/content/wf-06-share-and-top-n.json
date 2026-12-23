@@ -379,6 +379,7 @@
           "type": "write",
           "id": "f-topn",
           "prompt": "The Nordic team wants to know what each customer spends on shipping. Rebuild the first step of the top-N query from See it (one total per group before any ranking), written as a query of its own. The change to make: total Freight in `dbo.Orders` per ShipCountry and CustomerID for Denmark, Finland, Norway and Sweden. Return ShipCountry, CustomerID and total_freight rounded to 2 decimals, sorted by ShipCountry, then CustomerID.",
+          "review": "The Nordic team wants to know what each customer spends on shipping. From `dbo.Orders`, for Denmark, Finland, Norway and Sweden, total Freight for each ShipCountry and CustomerID pair. Return ShipCountry, CustomerID and total_freight rounded to 2 decimals. Sort by ShipCountry, then CustomerID.",
           "solution": [
             "SELECT ShipCountry,",
             "       CustomerID,",
@@ -406,7 +407,8 @@
           "type": "write",
           "id": "w-top-customers",
           "example": "To find the best-selling products by category, total units per product first. Rank those totals within each category. Filter the ranks last. Ranking individual sales would answer a different question.",
-          "prompt": "The Nordic team wants to thank its two biggest shippers in each country. Wrap the totals you just wrote and rank them: in Denmark, Finland, Norway and Sweden (`dbo.Orders`), find the 2 customers with the highest **total** Freight. Return ShipCountry, CustomerID, total_freight (rounded to 2 decimals) and rn (1 = highest; break ties by CustomerID). Sort by ShipCountry, then rn. Use a window function (OVER).",
+          "prompt": "The Nordic team wants to thank its two biggest shippers in each country. Total the freight for each customer in each country, then rank those totals: in Denmark, Finland, Norway and Sweden (`dbo.Orders`), find the 2 customers with the highest **total** Freight. Return ShipCountry, CustomerID, total_freight (rounded to 2 decimals) and rn (1 = highest; break ties by CustomerID). Sort by ShipCountry, then rn. Use a window function (OVER).",
+          "buildsOn": "f-topn",
           "requires": [
             {
               "uses": "OVER"

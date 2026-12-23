@@ -471,6 +471,7 @@
           "type": "write",
           "id": "f-pattern",
           "prompt": "The kitchen buyer wants to see every sauce. Rebuild the product search from See it (ProductName and UnitPrice from `dbo.Products`, sorted by ProductName), with one change: keep names that end with Sauce instead of names that start with Ch.",
+          "review": "The kitchen buyer wants to see every sauce. From `dbo.Products`, return ProductName and UnitPrice for products whose name ends with Sauce. Sort by ProductName.",
           "solution": [
             "SELECT ProductName,",
             "       UnitPrice",

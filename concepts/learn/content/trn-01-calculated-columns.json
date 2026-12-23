@@ -455,6 +455,7 @@
           "type": "write",
           "id": "f-net",
           "prompt": "A customer is querying the bill for order 10250. Rebuild the gross-amount query from See it (OrderID, ProductID and a calculated amount from `dbo.[Order Details]`, sorted by ProductID), for that one order. The change to make: take the discount off, rounded to 2 decimals, and call the column `net`. Discount is a fraction, so 0.15 means 15%.",
+          "review": "A customer is querying the bill for order 10250. From `dbo.[Order Details]`, for that order, return OrderID, ProductID and `net`: UnitPrice times Quantity with the discount taken off, rounded to 2 decimals. Discount is a fraction, so 0.15 means 15%. Sort by ProductID.",
           "solution": [
             "SELECT OrderID,",
             "       ProductID,",

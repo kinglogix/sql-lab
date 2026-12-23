@@ -547,6 +547,7 @@
           "type": "write",
           "id": "f-in",
           "prompt": "The Europe team wants heavy shipments from all three of its markets. Rebuild the German freight query from See it (OrderID, ShipCountry and Freight from `dbo.Orders`, freight over 100, sorted by OrderID), with one change: keep orders shipped to France, Germany or Spain, using IN.",
+          "review": "The Europe team wants heavy shipments from all three of its markets. From `dbo.Orders`, return OrderID, ShipCountry and Freight for orders with freight over 100 that were shipped to France, Germany or Spain. Use IN for the countries and sort by OrderID.",
           "solution": [
             "SELECT OrderID,",
             "       ShipCountry,",

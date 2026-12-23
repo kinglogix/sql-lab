@@ -406,6 +406,7 @@
           "type": "write",
           "id": "f-as",
           "prompt": "The buying team wants a supplier country list with a clearer heading for a report. Rebuild the query you just completed (each Country in `dbo.Suppliers`, once), with one change: head the column HomeCountry. Any row order is fine.",
+          "review": "The buying team wants a supplier country list for a report. From `dbo.Suppliers`, list each Country once, with the column named HomeCountry. Any row order is fine.",
           "solution": ["SELECT DISTINCT Country AS HomeCountry", "FROM dbo.Suppliers;"],
           "coach": "A column has a name in the table and can have a different heading in the result.",
           "example": "To list employee cities once under the heading WorkCity, use `SELECT DISTINCT City AS WorkCity FROM dbo.Employees;`.",

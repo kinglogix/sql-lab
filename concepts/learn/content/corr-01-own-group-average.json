@@ -459,6 +459,7 @@
           "type": "write",
           "id": "f-line",
           "prompt": "The seafood buyer wants each product beside its category average. Rebuild the benchmark query from See it (ProductID, UnitsInStock and `category_avg` rounded to 2 decimals, from `dbo.Products`, sorted by ProductID) for Seafood (CategoryID 8). The change to make: leave out `global_avg`.",
+          "review": "The seafood buyer wants each product's stock beside its category average. From `dbo.Products`, for Seafood (CategoryID 8), return ProductID, UnitsInStock and `category_avg`: the average UnitsInStock of that product's category, rounded to 2 decimals. Sort by ProductID.",
           "solution": [
             "SELECT p.ProductID,",
             "       p.UnitsInStock,",

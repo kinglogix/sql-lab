@@ -613,6 +613,7 @@
           "type": "write",
           "id": "f-keep",
           "prompt": "The sales team is reviewing January 1998 in Austria, Germany and the USA. Start with the first step you saw in See it (one row per order with ShipCountry, OrderID and units, from `dbo.Orders` joined to `dbo.[Order Details]`), written as a query of its own. The change to make: keep orders placed from '1998-01-01' up to, but not including, '1998-02-01' and shipped to Austria, Germany or USA. Sort by ShipCountry, then OrderID.",
+          "review": "The sales team is reviewing January 1998 in Austria, Germany and the USA. Join `dbo.Orders` to `dbo.[Order Details]` and return one row per order with ShipCountry, OrderID and units (its total Quantity), for orders placed from '1998-01-01' up to, but not including, '1998-02-01' and shipped to Austria, Germany or USA. Sort by ShipCountry, then OrderID.",
           "solution": [
             "SELECT o.ShipCountry, o.OrderID, SUM(d.Quantity) AS units",
             "FROM dbo.Orders AS o",
@@ -641,7 +642,8 @@
           "type": "write",
           "id": "w-top-two",
           "example": "Rank products within each supplier first. Then keep one winner per supplier.\n\n```sql\nWITH ranked AS (\n  SELECT ProductID, SupplierID,\n    ROW_NUMBER() OVER (\n      PARTITION BY SupplierID\n      ORDER BY UnitsInStock DESC, ProductID\n    ) AS pos\n  FROM dbo.Products\n)\nSELECT SupplierID, ProductID FROM ranked\nWHERE pos = 1;\n```",
-          "prompt": "Now pick the two biggest of those orders in each country. Wrap the query you just wrote in a CTE, rank it in a second one, and return ShipCountry, OrderID, units and country_position for the top two orders by quantity per country: orders placed from '1998-01-01' up to, but not including, '1998-02-01', shipped to Austria, Germany or USA. Break ties by smaller OrderID. Sort by ShipCountry, then country_position.",
+          "prompt": "Now pick the two biggest of those orders in each country. Start from one row per order with its total quantity in a CTE, rank those rows in a second one, and return ShipCountry, OrderID, units and country_position for the top two orders by quantity per country: orders placed from '1998-01-01' up to, but not including, '1998-02-01', shipped to Austria, Germany or USA. Break ties by smaller OrderID. Sort by ShipCountry, then country_position.",
+          "buildsOn": "f-keep",
           "solution": [
             "WITH order_units AS (",
             "    SELECT o.ShipCountry, o.OrderID, SUM(d.Quantity) AS units",

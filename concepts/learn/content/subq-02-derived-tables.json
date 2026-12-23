@@ -459,6 +459,7 @@
           "type": "write",
           "id": "f-derived",
           "prompt": "The warehouse wants to find its longest orders. Rebuild the inside of the query from See it (the SELECT on `dbo.[Order Details]` that makes one row per OrderID), with two parts changed to fit the job: count the lines as `line_count` instead of adding up units, and keep only orders with at least 6 lines. Return OrderID and line_count, sorted by OrderID. This is the query your next derived table will hold.",
+          "review": "The warehouse wants to find its longest orders. From `dbo.[Order Details]`, return OrderID and `line_count` (lines in each order) for orders with at least 6 lines. Sort by OrderID.",
           "solution": [
             "SELECT OrderID, COUNT(*) AS line_count",
             "FROM dbo.[Order Details]",
@@ -484,6 +485,7 @@
           "id": "w-lines",
           "example": "Count the products first. Join each count to the supplier with the same ID.\n\n```sql\nSELECT s.CompanyName, totals.items\nFROM dbo.Suppliers AS s\nJOIN (\n  SELECT SupplierID, COUNT(*) AS items\n  FROM dbo.Products\n  GROUP BY SupplierID\n) AS totals\nON totals.SupplierID = s.SupplierID;\n```",
           "prompt": "The warehouse also wants to know what those long orders cost to ship. Return OrderID, Freight and line_count for orders with at least 6 lines. Summarise `dbo.[Order Details]` in a derived table before joining to `dbo.Orders`. Sort by OrderID.",
+          "buildsOn": "f-derived",
           "requires": [
             {
               "uses": "derived table"

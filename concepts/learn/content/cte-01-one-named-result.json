@@ -408,6 +408,7 @@
           "type": "write",
           "id": "f-cond",
           "prompt": "The warehouse wants its longest orders. Rebuild the query you just completed (count lines per order in a CTE called order_lines on `dbo.[Order Details]`, then list OrderID and line_count, sorted by OrderID), with one change: instead of a picked set of orders with at least three lines, cover all orders and keep those with at least 6 lines. Use a CTE.",
+          "review": "The warehouse wants to find its longest orders. Using a CTE that counts the lines per order in `dbo.[Order Details]`, return OrderID and line_count for every order with at least 6 lines. Sort by OrderID.",
           "solution": [
             "WITH order_lines AS (",
             "    SELECT OrderID, COUNT(*) AS line_count",

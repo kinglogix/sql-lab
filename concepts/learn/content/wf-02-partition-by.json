@@ -373,7 +373,8 @@
         {
           "type": "write",
           "id": "f-share",
-          "prompt": "The grains and produce buyers each want their own stock shares. Rebuild the Seafood stock-share query from the last lesson (ProductName, UnitsInStock and a percent rounded to 1 decimal, from `dbo.Products`) for categories 5 and 7, adding CategoryID after ProductName. The change to make: work out each percent within the product's own category, as `pct_of_cat_stock`. Leave out the total column.",
+          "prompt": "The grains and produce buyers each want their own stock shares. From `dbo.Products`, for categories 5 and 7, return ProductName, CategoryID, UnitsInStock and `pct_of_cat_stock`: the product's stock times 100, divided by the total stock of its own category, rounded to 1 decimal. Use a window function (OVER).",
+          "review": "The grains and produce buyers each want their own stock shares. From `dbo.Products`, for categories 5 and 7, return ProductName, CategoryID, UnitsInStock and `pct_of_cat_stock`: the product's stock times 100, divided by the total stock of its own category, rounded to 1 decimal. Use a window function (OVER).",
           "solution": [
             "SELECT ProductName,",
             "       CategoryID,",

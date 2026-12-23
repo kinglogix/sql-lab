@@ -386,6 +386,7 @@
           "type": "write",
           "id": "f-share",
           "prompt": "The seafood buyer wants to know which products fill the cold room. Rebuild the stock-share query from See it (ProductName, UnitsInStock, `total_stock` and `pct_of_stock` rounded to 1 decimal, from `dbo.Products`, using OVER), with one change: show Seafood (CategoryID 8) instead of Produce.",
+          "review": "The seafood buyer wants to know which products fill the cold room. From `dbo.Products`, for Seafood (CategoryID 8), return ProductName, UnitsInStock, `total_stock` (all Seafood stock) and `pct_of_stock` (the product's share of that total as a percent, rounded to 1 decimal). Use a window function (OVER).",
           "solution": [
             "SELECT ProductName,",
             "       UnitsInStock,",

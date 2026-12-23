@@ -457,6 +457,7 @@
           "type": "write",
           "id": "f-on",
           "prompt": "The buyer wants to know how many products stand behind each average. Rebuild the benchmark table from See it (`CategoryID` and `avg_stock` rounded to 2 decimals, one row per category from `dbo.Products`, sorted by CategoryID), with one change: add a count of the products as `product_count`.",
+          "review": "The buyer wants each category's average stock and how many products stand behind it. From `dbo.Products`, return one row per category with `CategoryID`, `avg_stock` (average UnitsInStock, rounded to 2 decimals) and `product_count`. Sort by CategoryID.",
           "solution": [
             "SELECT CategoryID,",
             "       ROUND(AVG(CAST(UnitsInStock AS decimal(10, 2))), 2) AS avg_stock,",

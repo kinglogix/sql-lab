@@ -394,6 +394,7 @@
           "type": "write",
           "id": "f-measure",
           "prompt": "The Belgium desk wants to know which carriers handle its cheap parcels. Rebuild the carrier report from See it (`ShipVia`, `total_orders` and a conditional count, one row per ShipVia, sorted by ShipVia) for orders shipped to Belgium (ShipCountry 'Belgium'). The change to make: count `low_orders` (freight below 20) instead of high orders, and leave out the freight total.",
+          "review": "The Belgium desk wants to know which carriers handle its cheap parcels. From `dbo.Orders`, for orders shipped to Belgium (ShipCountry 'Belgium'), return one row per ShipVia with `ShipVia`, `total_orders` (all its orders) and `low_orders` (how many have freight below 20). Sort by ShipVia.",
           "solution": [
             "SELECT ShipVia,",
             "       COUNT(*) AS total_orders,",

@@ -1407,6 +1407,7 @@ function openWu(){
     if (show !== id) { $('#qcousin').textContent = `A cousin of ${id}: same skill, a new question.`; $('#qcousin').hidden = false; }
   }
   renderWuStrip();
+  if (!wu.qs) placeSave(true);
 }
 function renderWuStrip(){
   const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu;
@@ -1447,6 +1448,7 @@ function endWarmup(early){
   const w = wu; wu = null; learnWuHide(); renderWuStrip(); if (!w) return;
   $('#qcousin').hidden = true;
   const e = exById(curId); if (e) { setSQL(drafts[e.id] != null ? drafts[e.id] : starter(e)); updateDoneBtn(e); }
+  placeSave(true);   // the warm-up is over: a reload must not reopen it (after the editor has its own text back)
   if (w.qs) { clearQuickPlace(); return endQuick(w, early); }
   if (w.next && !early) { renderHome(); w.next(); return; }   // Home's Continue: straight on to the lesson or practice, no extra choice
   const passed = w.res.filter(x => x==='pass').length, seen = w.res.filter(Boolean).length;
@@ -1458,7 +1460,7 @@ function endWarmup(early){
     el('p',{text: early ? (left.length ? `${left.length} still due today. They'll keep until you're ready.` : '') :
       `${passed} of ${w.ids.length} recalled${seen-passed ? `, ${seen-passed} skipped` : ''}. ` + (more ? `${more} more due today.` : nd ? `Next one is due ${niceDay(nd)}.` : '')}));
   const ul = el('ul',{class:'wsum'});
-  w.ids.forEach((id, i) => { const shown = w.show && w.show[i] || id, x = wuItem(shown); if (!x) return; const r = review[id]; ul.append(el('li',{}, el('span',{class:'id',text:shown}), el('span',{text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · still due' : 'not reached'}))); });
+  w.ids.forEach((id, i) => { const shown = w.show && w.show[i] || id, x = wuItem(shown); if (!x) return; const r = review[id]; ul.append(el('li',{}, el('span',{class:'id',text: x.lessonCard ? '' : shown}), el('span',{text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · still due' : 'not reached'}))); });
   sh.append(ul);
   const row = el('div',{class:'qactions'});
   if (early && left.length) row.append(el('button',{class:'btn primary',id:'wuFinish',text:`Finish the remaining ${left.length}`,onclick:()=>{ m.hidden = true; beginWarmup(left); }}));
@@ -1711,6 +1713,7 @@ function gridEl(res, max=300, opts={}){
   const frag = document.createDocumentFragment();
   if (!res.columns.length) { frag.append(el('div',{class:'empty',text:'No result set. (Statements like CREATE or INSERT return no rows.)'})); return frag; }
   const metaTxt = `${res.rows.length.toLocaleString()} row${res.rows.length===1?'':'s'} · ${res.columns.length} column${res.columns.length===1?'':'s'}${res.rows.length>max?` · first ${max} shown`:''}`;
+  if (!res.rows.length) frag.append(el('div',{class:'empty norows',text: opts.plain ? 'No rows came back.' : 'No rows came back. Is a filter too strict?'}));
   if (opts.metaTo) opts.metaTo.textContent = metaTxt + (opts.extra ? ' · ' + opts.extra : ''); else frag.append(el('div',{class:'gridmeta',text:metaTxt}));
   const t = el('table',{class:'grid'}); const hr = el('tr');
   res.columns.forEach(c => hr.append(el('th',{text:c}))); t.append(el('thead',{},hr));
@@ -2738,6 +2741,7 @@ function placeNow(){
   if (view === 'path' && location.hash === '#' + DATA_START) return {k:'opening',t:Date.now()};
   if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, ctx: LRN.ctx && lessonPractice(LRN.ctx, curId) ? LRN.ctx : undefined, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
   if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, applying:LRN.cur.applying || undefined, t:Date.now()};
+  if (view === 'practice' && wu && !wu.qs) return {k:'wu', ds:dsId, wu:{ids:wu.ids, i:wu.i, res:wu.res, peek:wu.peek, checked:wu.checked, show:wu.show, next:!!wu.next}, t:Date.now()};
   if (view === 'home' || view === 'path' || (view === 'practice' && wu && wu.qs)) return {k:'home', t:Date.now()};
   return null;
 }
@@ -2765,11 +2769,20 @@ function resumeBoot(p){
   const h = location.hash, standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   // A reload on #practice keeps the question; give it back its lesson too.
   if (h === '#practice' && p && p.k === 'q' && p.ds === dsId && p.id === curId && Date.now() - (p.t || 0) <= RESUME_MS && lessonPractice(p.ctx, curId)) { LRN.ctx = p.ctx; learnCrumb(); }
-  if (!(h === '' || h === '#' || (h === '#home' && standalone))) return false;
+  if (!(h === '' || h === '#' || (h === '#home' && standalone) || (h === '#practice' && p && p.k === 'wu'))) return false;
   if (!p || Date.now() - (p.t || 0) > RESUME_MS || Date.now() < (p.t || 0)) return false;
   if (p.k === 'opening' && !dataChapterState().done) {
     history.replaceState(null, '', '#' + DATA_START);
     routeFromHash();
+    return true;
+  }
+  if (p.k === 'wu') {
+    const w = p.wu; if (p.ds !== dsId || !w || !Array.isArray(w.ids) || !w.ids.every(id => wuItem(id)) || !w.ids[w.i]) return false;
+    // JSON turns gaps in these lists into null. Home's "then carry on" is worked out again when it is needed.
+    const list = a => Array.from(w.ids, (_, i) => (a || [])[i] ?? undefined);
+    wu = {ids:w.ids, i:w.i, res:list(w.res), peek:list(w.peek), checked:list(w.checked), show:list(w.show), next: w.next ? () => { const n = homeNext(); if (n) n.run(); } : null};
+    try { history.replaceState(null, '', '#practice'); } catch (x) {} routeFromHash(); openWu();
+    if (wu.res[wu.i] === 'pass') wuNext(); // already recalled: carry on with the next one
     return true;
   }
   if (p.k === 'q') {

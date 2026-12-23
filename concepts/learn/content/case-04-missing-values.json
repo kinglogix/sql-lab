@@ -465,6 +465,7 @@
           "type": "write",
           "id": "f-rule",
           "prompt": "The data team is tidying customer records in the USA. Rebuild the follow-up query from See it (`CustomerID`, `Fax`, `Region` and `follow_up` from `dbo.Customers`: Get fax when Fax is missing, then Check region when Region is missing) for customers whose Country is USA, sorted by CustomerID. The change to make: show Ready instead of NULL when neither fix is needed.",
+          "review": "The data team is tidying customer records in the USA. From `dbo.Customers`, for customers whose Country is USA, return CustomerID, Fax, Region and a column called `follow_up`: Get fax when Fax is missing, otherwise Check region when Region is missing, otherwise Ready. Sort by CustomerID.",
           "solution": [
             "SELECT CustomerID,",
             "       Fax,",

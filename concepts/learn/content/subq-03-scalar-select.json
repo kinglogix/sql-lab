@@ -456,6 +456,7 @@
           "type": "write",
           "id": "f-cond",
           "prompt": "The buying team wants to see where products have been dropped. Rebuild the category count from See it (CategoryName beside a count from an inner query, sorted by CategoryID) for every category, with one change: count discontinued products (Discontinued = 1) as `discontinued_products`.",
+          "review": "The buying team wants to see where products have been dropped. Return CategoryName from `dbo.Categories` and `discontinued_products`: the number of products in that category with Discontinued = 1, counted by a subquery in the SELECT list from `dbo.Products`. Keep every category and sort by CategoryID.",
           "solution": [
             "SELECT c.CategoryName,",
             "       (",

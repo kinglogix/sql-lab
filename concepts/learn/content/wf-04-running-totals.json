@@ -468,6 +468,7 @@
           "type": "write",
           "id": "f-ytd",
           "prompt": "The Norway desk wants to watch its shipping spend grow. Rebuild the `running_rows` query from See it (OrderID, OrderDate, Freight and a running total from `dbo.Orders`, with a ROWS frame, ordered by OrderDate then OrderID), for orders shipped to Norway (ShipCountry 'Norway'). The change to make: leave out `running_default` and call your total `running_freight`, rounded to 2 decimals. Sort by OrderDate, then OrderID.",
+          "review": "The Norway desk wants to watch its shipping spend grow. From `dbo.Orders`, for orders shipped to Norway (ShipCountry 'Norway'), return OrderID, OrderDate, Freight and `running_freight`: a running total of Freight in OrderDate then OrderID sequence, using a ROWS frame, rounded to 2 decimals. Sort by OrderDate, then OrderID.",
           "solution": [
             "SELECT OrderID,",
             "       OrderDate,",
