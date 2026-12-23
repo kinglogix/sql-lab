@@ -3081,7 +3081,7 @@ const engineReady = new Promise(r => { engineUp = r; }), booted = new Promise(r 
 function fqDispose(){
   if (!fq) return;
   const f = fq; fq = null;
-  clearTimeout(f.skyT); if (f.watch) f.watch.disconnect(); f.ed.dispose(); try { if (f.db) f.db.close(); } catch (e) {}
+  clearTimeout(f.skyT); if (f.watch) f.watch.disconnect(); if (f.ed) f.ed.dispose(); try { if (f.db) f.db.close(); } catch (e) {}
   if (f.sky) { try { f.sky.destroy(); } catch (e) {} if (skyS.first === f.sky) skyS.first = null; }
   f.box.remove();
 }

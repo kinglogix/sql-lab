@@ -83,6 +83,9 @@ async def held(b, url, size='360', theme='day', state=None, pattern='**/codemirr
 async def go(pg):
     pg.gate.set(); await pg.wait_for_selector('#fqp', state='detached'); await pg.wait_for_timeout(700)
 
+async def go_quiet(pg):   # let the held script go before closing
+    pg.gate.set(); await pg.wait_for_timeout(300); await pg.context.close()
+
 async def poster(b, url):
     for size in SIZES:
         for theme in ('day', 'night'):
@@ -123,28 +126,24 @@ async def poster(b, url):
 
     # fonts that never come move nothing
     pg = await held(b, url); await pg.wait_for_selector('#fqp .p-k.next'); await pg.wait_for_timeout(700)
-    a = await pg.evaluate(KEYS, ['#fqp .p-k', '#fqp .p-bar']); boxes = await pg.evaluate(BOXES, [x for x, _ in PAIRS]); await pg.context.close()
+    a = await pg.evaluate(KEYS, ['#fqp .p-k', '#fqp .p-bar']); boxes = await pg.evaluate(BOXES, [x for x, _ in PAIRS]); await go_quiet(pg)
     pg = await held(b, url); await pg.route('**/*.woff2', lambda r: r.abort()); await pg.reload(wait_until='commit'); await pg.wait_for_selector('#fqp .p-k.next'); await pg.wait_for_timeout(700)
     c = await pg.evaluate(KEYS, ['#fqp .p-k', '#fqp .p-bar'])
     check(set(a) == set(c) and all(near(a[k], c[k]) for k in a) and all(near(x, y) for x, y in zip(boxes, await pg.evaluate(BOXES, [x for x, _ in PAIRS]))), 'poster: same layout with the fallback fonts')
-    pg.gate.set(); await pg.context.close()
+    await go(pg); await pg.context.close()
 
     # returning visitors keep the plain loading line
     for label, state in (('progress', dict(progress={'FQ1.1': 'done'})), ('a level', dict(level='new')), ('first query done', dict(firstQuery='done')),
                          ('a lesson begun', dict(learn={'x': {}})), ('started', dict(homeStarted=True))):
         pg = await held(b, url, state=state); await pg.wait_for_selector('#boot')
         check(await pg.locator('#fqp').count() == 0 and await pg.evaluate('window.__poster') is False and 'Loading the practice database' in await pg.inner_text('#boot'), f'no poster: {label}')
-        pg.gate.set(); await pg.context.close()
+        await go(pg); await pg.context.close()
 
     # whatever does not arrive, the message is seen
     for what in ('**/nw.json', '**/codemirror.js', '**/sql-asm.js'):
         pg = await held(b, url, pattern=what, fail=True)
-        if 'codemirror' in what:
-            await pg.wait_for_selector('#boot'); await pg.wait_for_timeout(1500)
-            check(await pg.locator('#fqp').count() == 0 and await pg.is_visible('#boot'), 'script missing: no picture pretending to be the app')
-        else:
-            await pg.wait_for_selector('.bootfail')
-            check(await pg.locator('#fqp, #firstQuery').count() == 0 and await pg.is_visible('.bootfail button'), f'{what} missing: the failure message and Try again are on screen')
+        await pg.wait_for_selector('.bootfail')
+        check(await pg.locator('#fqp, #firstQuery').count() == 0 and await pg.is_visible('.bootfail button'), f'{what} missing: the failure message and Try again are on screen')
         await pg.context.close()
 
 async def main(url):
