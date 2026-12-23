@@ -492,22 +492,19 @@
         {
           "type": "write",
           "id": "f-chain-where",
-          "prompt": "Finance is reviewing January 1998 by country. Rebuild the two steps from See it (a CTE named batch from `dbo.Orders`, then country_totals reading from it; report ShipCountry, order_count and total_freight rounded to 2 decimals, sorted by ShipCountry). The change to make: batch holds orders placed from '1998-01-01' up to, but not including, '1998-02-01'. Show every country for now.",
-          "review": "Finance is reviewing January 1998 by country. Write two CTEs: one holding the orders in `dbo.Orders` placed from '1998-01-01' up to, but not including, '1998-02-01', and one that totals those by ShipCountry. Return ShipCountry, order_count and total_freight rounded to 2 decimals, for every country, sorted by ShipCountry.",
+          "prompt": "Finance is reviewing January 1998 by country. Rebuild the two steps from See it (a CTE named batch from `dbo.Orders`, then country_totals reading from it). Two changes: batch holds orders placed from '1998-01-01' up to, but not including, '1998-02-01', and you only need the counts. Return: ShipCountry, order_count, for every country, sorted by ShipCountry.",
+          "review": "Finance is reviewing January 1998 by country. Write two CTEs: one holding the orders in `dbo.Orders` placed from '1998-01-01' up to, but not including, '1998-02-01', and one that counts those by ShipCountry. Return ShipCountry and order_count for every country, sorted by ShipCountry.",
           "solution": [
             "WITH batch AS (",
-            "    SELECT OrderID, ShipCountry, Freight",
+            "    SELECT ShipCountry",
             "    FROM dbo.Orders",
             "    WHERE OrderDate >= '1998-01-01' AND OrderDate < '1998-02-01'",
-            "),",
-            "country_totals AS (",
-            "    SELECT ShipCountry,",
-            "           COUNT(*) AS order_count,",
-            "           SUM(Freight) AS total_freight",
+            "), country_totals AS (",
+            "    SELECT ShipCountry, COUNT(*) AS order_count",
             "    FROM batch",
             "    GROUP BY ShipCountry",
             ")",
-            "SELECT ShipCountry, order_count, ROUND(total_freight, 2) AS total_freight",
+            "SELECT ShipCountry, order_count",
             "FROM country_totals",
             "ORDER BY ShipCountry;"
           ],
@@ -524,9 +521,9 @@
           "expected": {
             "rowCount": 14,
             "firstRows": [
-              ["Argentina", 2, 110.61],
-              ["Austria", 3, 537.32],
-              ["Belgium", 2, 480.76]
+              ["Argentina", 2],
+              ["Austria", 3],
+              ["Belgium", 2]
             ]
           }
         },

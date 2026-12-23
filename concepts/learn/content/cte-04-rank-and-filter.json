@@ -612,15 +612,14 @@
         {
           "type": "write",
           "id": "f-keep",
-          "prompt": "The sales team is reviewing January 1998 in Austria, Germany and the USA. Start with the first step you saw in See it (one row per order with ShipCountry, OrderID and units, from `dbo.Orders` joined to `dbo.[Order Details]`), written as a query of its own. The change to make: keep orders placed from '1998-01-01' up to, but not including, '1998-02-01' and shipped to Austria, Germany or USA. Sort by ShipCountry, then OrderID.",
-          "review": "The sales team is reviewing January 1998 in Austria, Germany and the USA. Join `dbo.Orders` to `dbo.[Order Details]` and return one row per order with ShipCountry, OrderID and units (its total Quantity), for orders placed from '1998-01-01' up to, but not including, '1998-02-01' and shipped to Austria, Germany or USA. Sort by ShipCountry, then OrderID.",
+          "prompt": "The sales team is comparing Norway and Poland. Start with the first step from See it (one row per order with ShipCountry, OrderID and units, from `dbo.Orders` joined to `dbo.[Order Details]`), written as a query of its own. The change to make: take all orders shipped to Norway or Poland. Sort by ShipCountry, then OrderID.",
+          "review": "The sales team is comparing Norway and Poland. From `dbo.Orders` joined to `dbo.[Order Details]`, return one row per order with ShipCountry, OrderID and units (its total Quantity), for orders shipped to Norway or Poland. Sort by ShipCountry, then OrderID.",
           "solution": [
             "SELECT o.ShipCountry, o.OrderID, SUM(d.Quantity) AS units",
             "FROM dbo.Orders AS o",
             "JOIN dbo.[Order Details] AS d",
             "    ON d.OrderID = o.OrderID",
-            "WHERE o.OrderDate >= '1998-01-01' AND o.OrderDate < '1998-02-01'",
-            "  AND o.ShipCountry IN ('Austria', 'Germany', 'USA')",
+            "WHERE o.ShipCountry IN ('Norway', 'Poland')",
             "GROUP BY o.ShipCountry, o.OrderID",
             "ORDER BY o.ShipCountry, o.OrderID;"
           ],
@@ -630,11 +629,11 @@
           "coach": "Check the totals before ranking them. Each order should appear once.",
           "warmup": true,
           "expected": {
-            "rowCount": 22,
+            "rowCount": 13,
             "firstRows": [
-              ["Austria", 10836, 172],
-              ["Austria", 10844, 35],
-              ["Austria", 10854, 165]
+              ["Norway", 10387, 48],
+              ["Norway", 10520, 13],
+              ["Norway", 10639, 8]
             ]
           }
         },
@@ -642,7 +641,7 @@
           "type": "write",
           "id": "w-top-two",
           "example": "Rank products within each supplier first. Then keep one winner per supplier.\n\n```sql\nWITH ranked AS (\n  SELECT ProductID, SupplierID,\n    ROW_NUMBER() OVER (\n      PARTITION BY SupplierID\n      ORDER BY UnitsInStock DESC, ProductID\n    ) AS pos\n  FROM dbo.Products\n)\nSELECT SupplierID, ProductID FROM ranked\nWHERE pos = 1;\n```",
-          "prompt": "Now pick the two biggest of those orders in each country. Start from one row per order with its total quantity in a CTE, rank those rows in a second one, and return ShipCountry, OrderID, units and country_position for the top two orders by quantity per country: orders placed from '1998-01-01' up to, but not including, '1998-02-01', shipped to Austria, Germany or USA. Break ties by smaller OrderID. Sort by ShipCountry, then country_position.",
+          "prompt": "Now keep the two biggest of those orders in each country. Total each order in one CTE, rank the totals in a second, then keep the top two. Return: ShipCountry, OrderID, units (Norway and Poland only). Break ties by smaller OrderID. Sort by ShipCountry, biggest first.",
           "buildsOn": "f-keep",
           "solution": [
             "WITH order_units AS (",
@@ -650,34 +649,29 @@
             "    FROM dbo.Orders AS o",
             "    JOIN dbo.[Order Details] AS d",
             "        ON d.OrderID = o.OrderID",
-            "    WHERE o.OrderDate >= '1998-01-01' AND o.OrderDate < '1998-02-01'",
-            "      AND o.ShipCountry IN ('Austria', 'Germany', 'USA')",
+            "    WHERE o.ShipCountry IN ('Norway', 'Poland')",
             "    GROUP BY o.ShipCountry, o.OrderID",
-            "),",
-            "ranked AS (",
-            "    SELECT ShipCountry,",
-            "           OrderID,",
-            "           units,",
+            "), ranked AS (",
+            "    SELECT *,",
             "           ROW_NUMBER() OVER (",
             "               PARTITION BY ShipCountry",
-            "               ORDER BY units DESC, OrderID",
-            "           ) AS country_position",
+            "               ORDER BY units DESC, OrderID) AS pos",
             "    FROM order_units",
             ")",
-            "SELECT ShipCountry, OrderID, units, country_position",
+            "SELECT ShipCountry, OrderID, units",
             "FROM ranked",
-            "WHERE country_position <= 2",
-            "ORDER BY ShipCountry, country_position;"
+            "WHERE pos <= 2",
+            "ORDER BY ShipCountry, pos;"
           ],
           "expected": {
-            "rowCount": 6,
+            "rowCount": 4,
             "firstRows": [
-              ["Austria", 10836, 172, 1],
-              ["Austria", 10854, 165, 2],
-              ["Germany", 10845, 245, 1]
+              ["Norway", 10387, 48],
+              ["Norway", 11015, 33],
+              ["Poland", 10998, 69]
             ]
           },
-          "explain": "The numbering restarts in each country, and the outer filter keeps positions 1 and 2.",
+          "explain": "The numbering restarts in each country, and the outer query keeps positions 1 and 2.",
           "concepts": ["cte", "row-number", "top-n-per-group"]
         }
       ]
