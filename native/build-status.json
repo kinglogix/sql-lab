@@ -1,13 +1,13 @@
 {
-  "run": "51407814566",
-  "commit": "f7e390018583fc21f317814221bacea1274ed61b",
+  "run": "51417152027",
+  "commit": "f6e5f99112a1a2d05743902cfbc78d8ddc065c75",
   "android": {
-    "result": "success",
+    "result": "failure",
     "steps": {
       "web": "success",
       "build": "success",
       "lint": "failure",
-      "emulator": "success"
+      "emulator": "failure"
     },
     "versions": {
       "node": "v24.24.0",
@@ -16,7 +16,7 @@
     },
     "sizes": {
       "apk_bytes": 6691301,
-      "aab_bytes": 5831459
+      "aab_bytes": 5831457
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -59,7 +59,9 @@
       "Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.",
       ""
     ],
-    "app_log": [],
+    "app_log": [
+      "12-23 19:25:00.778   521   945 W ActivityTaskManager: Force removing ActivityRecord{ad1c4ef u0 com.skysstudy.sqllab/.MainActivity t8}: app died, no saved state"
+    ],
     "checks": [
       "webview Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36",
       "ok   the first screen appears",
@@ -77,56 +79,164 @@
       "screenshot android-3-keyboard",
       "ok   the SQL key bar sits on the keyboard",
       "ok   back with the keyboard up only closes it",
-      "tapped #themeBtn",
       "screenshot android-4-practice-night",
       "ok   Run / Check are docked above the tabs (gap 7px)",
-      "ok   back goes to Home",
-      "screenshot android-5-home-night",
-      "before the last back {\"view\":\"#home\",\"open\":[],\"snapped\":false}",
-      "ok   back on Home leaves the app",
-      "ok   progress restored after deleting localStorage",
-      "screenshot android-6-after-storage-purge",
-      "warm-up: {\"day\":\"2026-12-25\",\"done\":false}",
-      "tapped #setBtn",
-      "tapped #grpRemind summary",
-      "tapped #setRemind",
-      "ok   the reminder switches on",
-      "screenshot android-7-reminder-setting",
-      "pending reminders: [{\"id\":1,\"at\":\"Fri Dec 25 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
-      "ok   exactly one reminder is waiting",
-      "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 5029"
+      "FAIL the script stopped: ame(control_frame)",
+      "                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/websocket/_core.py\", line 478, in recv_data_frame",
+      "    frame = self.recv_frame()",
+      "            ^^^^^^^^^^^^^^^^^",
+      "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/websocket/_core.py\", line 515, in recv_frame",
+      "    return self.frame_buffer.recv_frame()",
+      "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/websocket/_abnf.py\", line 377, in recv_frame",
+      "    self.recv_header()",
+      "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/websocket/_abnf.py\", line 331, in recv_header",
+      "    header = self.recv_strict(2)",
+      "             ^^^^^^^^^^^^^^^^^^^",
+      "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/websocket/_abnf.py\", line 420, in recv_strict",
+      "    bytes_ = self.recv(min(16384, shortage))",
+      "             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/websocket/_core.py\", line 645, in _recv",
+      "    return recv(self.sock, bufsize)",
+      "           ^^^^^^^^^^^^^^^^^^^^^^^^",
+      "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/websocket/_socket.py\", line 143, in recv",
+      "    raise WebSocketConnectionClosedException(\"Connection to remote host was lost.\")",
+      "websocket._exceptions.WebSocketConnectionClosedException: Connection to remote host was lost.",
+      "",
+      "app process at the end: none",
+      "FAIL the script stopped early"
+    ],
+    "errors": [
+      "FAIL the script stopped: ame(control_frame)",
+      "    raise WebSocketConnectionClosedException(\"Connection to remote host was lost.\")",
+      "websocket._exceptions.WebSocketConnectionClosedException: Connection to remote host was lost.",
+      "FAIL the script stopped early",
+      "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/websocket/_abnf.py\", line 331, in recv_header",
+      "    header = self.recv_strict(2)",
+      "             ^^^^^^^^^^^^^^^^^^^",
+      "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/websocket/_abnf.py\", line 420, in recv_strict",
+      "    bytes_ = self.recv(min(16384, shortage))",
+      "             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/websocket/_core.py\", line 645, in _recv",
+      "    return recv(self.sock, bufsize)",
+      "           ^^^^^^^^^^^^^^^^^^^^^^^^",
+      "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/websocket/_socket.py\", line 143, in recv",
+      "    raise WebSocketConnectionClosedException(\"Connection to remote host was lost.\")",
+      "websocket._exceptions.WebSocketConnectionClosedException: Connection to remote host was lost.",
+      "",
+      "app process at the end: none",
+      "FAIL the script stopped early"
     ]
   },
   "ios": {
-    "result": "success",
+    "result": "failure",
     "steps": {
       "web": "success",
       "build": "success",
-      "emulator": "success"
+      "emulator": "failure"
     },
     "versions": {
       "node": "v24.24.0",
       "capacitor": "9.2.1",
-      "xcode": "Xcode 27.1"
+      "xcode": null
     },
     "sizes": {
-      "simulator_app_bytes": 10877364
+      "simulator_app_bytes": 7926365
     },
     "app_log": [
-      "app running at the end: True"
+      "app running at the end: False"
     ],
-    "checks": []
+    "checks": [
+      "device iPhone 18 Pro",
+      "ok   the welcome screen appears",
+      "screenshot ios-1-welcome",
+      "ok   the software keyboard appears for the name",
+      "ok   the level question appears",
+      "screenshot ios-2-level",
+      "tapped I write SQL regularly",
+      "tapped Close cards",
+      "FAIL Home with the tab bar",
+      "on screen: Optional(Attributes: Application:SQL Lab | Application:SQL Lab | Other:SQL Lab \u00b7 Northwind | Other:Quick cards, region | Button:Close cards | StaticText:Starting point | Image:Card 1 of 9 | Other:Card, region | StaticText:WHICH ONE | Other:Which query gives the 5 pricie | StaticText:Which query gives the 5 pricie | Other:Answers | Button:SELECT TOP 5 ProductName, Unit | Button:",
+      "screenshot ios-first-failure",
+      "screenshot ios-3-home",
+      "FAIL on screen: Practice tab",
+      "on screen: Optional(Attributes: Application:SQL Lab | Application:SQL Lab | Other:SQL Lab \u00b7 Northwind | Other:Quick cards, region | Button:Close cards | StaticText:Starting point | Image:Card 1 of 9 | Other:Card, region | StaticText:WHICH ONE | Other:Which query gives the 5 pricie | StaticText:Which query gives the 5 pricie | Other:Answers | Button:SELECT TOP 5 ProductName, Unit | Button:",
+      "FAIL Practice shows the editor",
+      "on screen: Optional(Attributes: Application:SQL Lab | Application:SQL Lab | Other:SQL Lab \u00b7 Northwind | Other:Quick cards, region | Button:Close cards | StaticText:Starting point | Image:Card 1 of 9 | Other:Card, region | StaticText:WHICH ONE | Other:Which query gives the 5 pricie | StaticText:Which query gives the 5 pricie | Other:Answers | Button:SELECT TOP 5 ProductName, Unit | Button:",
+      "screenshot ios-4-practice"
+    ],
+    "errors": [
+      "RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Capacitor_Capacitor.bundle (in target 'Capacitor_Capacitor' from project 'Capacitor')",
+      "    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Capacitor_Capacitor.bundle",
+      "RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/App.app (in target 'App' from project 'App')",
+      "    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/App.app",
+      "RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Capacitor_Capacitor.bundle (in target 'Capacitor_Capacitor' from project 'Capacitor')",
+      "    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Capacitor_Capacitor.bundle",
+      "RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/AppUITests-Runner.app/PlugIns/AppUITests.xctest (in target 'AppUITests' from project 'App')",
+      "    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/AppUITests-Runner.app/PlugIns/AppUITests.xctest",
+      "2026-12-23 19:36:39.361 xcodebuild[5100:21998] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
+      "objc[8533]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.LYjgIM/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/Accessi",
+      "2026-12-23 19:37:28.904 xcodebuild[5100:21998] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL",
+      "2026-12-23 19:37:28.981 xcodebuild[5100:21998] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
+      "    t =   137.58s Collecting debug information to assist test failure triage",
+      "FAIL Home with the tab bar",
+      "screenshot ios-first-failure",
+      "/Users/runner/work/sql-lab/sql-lab/native/ios/App/AppUITests/AppUITests.swift:48: error: -[AppUITests.AppUITests testFirstQueryAndRelaunch] : failed - Home with the tab bar",
+      "    t =   191.34s Collecting debug information to assist test failure triage",
+      "FAIL on screen: Practice tab",
+      "/Users/runner/work/sql-lab/sql-lab/native/ios/App/AppUITests/AppUITests.swift:48: error: -[AppUITests.AppUITests testFirstQueryAndRelaunch] : failed - on screen: Practice tab",
+      "    t =   209.11s Collecting debug information to assist test failure triage",
+      "    t =   240.28s Collecting debug information to assist test failure triage",
+      "FAIL Practice shows the editor",
+      "/Users/runner/work/sql-lab/sql-lab/native/ios/App/AppUITests/AppUITests.swift:48: error: -[AppUITests.AppUITests testFirstQueryAndRelaunch] : failed - Practice shows the editor",
+      "    t =   262.59s         Collecting debug information to assist test failure triage",
+      "/Users/runner/work/sql-lab/sql-lab/native/ios/App/AppUITests/AppUITests.swift:114: error: -[AppUITests.AppUITests testFirstQueryAndRelaunch] : Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type StaticText` -> `Elements matching predicate 'lab",
+      "Test Case '-[AppUITests.AppUITests testFirstQueryAndRelaunch]' failed (286.819 seconds).",
+      "Test Suite 'AppUITests' failed at 2026-12-23 19:42:11.425.",
+      "\t Executed 1 test, with 4 failures (0 unexpected) in 286.819 (286.827) seconds",
+      "Test Suite 'AppUITests.xctest' failed at 2026-12-23 19:42:11.437.",
+      "\t Executed 1 test, with 4 failures (0 unexpected) in 286.819 (286.839) seconds",
+      "Test Suite 'All tests' failed at 2026-12-23 19:42:11.437.",
+      "\t Executed 1 test, with 4 failures (0 unexpected) in 286.819 (286.851) seconds",
+      "2026-12-23 19:42:18.630 xcodebuild[5100:21998] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
+      "2026-12-23 19:42:18.651 xcodebuild[5100:21998] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
+      "2026-12-23 19:42:18.753 xcodebuild[5100:21998] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
+      "2026-12-23 19:42:19.184 xcodebuild[5100:21998] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
+      "2026-12-23 19:42:19.184 xcodebuild[5100:21998] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
+      "2026-12-23 19:42:19.191 xcodebuild[5100:21998] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
+      "Failing tests:",
+      "** TEST FAILED **",
+      "FAIL Home with the tab bar",
+      "screenshot ios-first-failure",
+      "FAIL on screen: Practice tab",
+      "FAIL Practice shows the editor",
+      "screenshot ios-1-welcome",
+      "ok   the software keyboard appears for the name",
+      "ok   the level question appears",
+      "screenshot ios-2-level",
+      "tapped I write SQL regularly",
+      "tapped Close cards",
+      "FAIL Home with the tab bar",
+      "on screen: Optional(Attributes: Application:SQL Lab | Application:SQL Lab | Other:SQL Lab \u00b7 Northwind | Other:Quick cards, region | Button:Close cards | StaticText:Starting point | Image:Card 1 of 9 | Other:Card, region | StaticText:WHICH ONE | Other:Which query gives the 5 pricie | StaticText:Which",
+      "screenshot ios-first-failure",
+      "screenshot ios-3-home",
+      "FAIL on screen: Practice tab",
+      "on screen: Optional(Attributes: Application:SQL Lab | Application:SQL Lab | Other:SQL Lab \u00b7 Northwind | Other:Quick cards, region | Button:Close cards | StaticText:Starting point | Image:Card 1 of 9 | Other:Card, region | StaticText:WHICH ONE | Other:Which query gives the 5 pricie | StaticText:Which",
+      "FAIL Practice shows the editor",
+      "on screen: Optional(Attributes: Application:SQL Lab | Application:SQL Lab | Other:SQL Lab \u00b7 Northwind | Other:Quick cards, region | Button:Close cards | StaticText:Starting point | Image:Card 1 of 9 | Other:Card, region | StaticText:WHICH ONE | Other:Which query gives the 5 pricie | StaticText:Which",
+      "screenshot ios-4-practice"
+    ]
   },
   "screenshots": [
     "android-1-first-screen.png",
     "android-2-after-welcome.png",
     "android-3-keyboard.png",
     "android-4-practice-night.png",
-    "android-5-home-night.png",
-    "android-6-after-storage-purge.png",
-    "android-7-reminder-setting.png",
-    "ios-1-first-screen.png",
-    "ios-2-second-launch-dark-system.png"
+    "ios-1-welcome.png",
+    "ios-2-level.png",
+    "ios-3-home.png",
+    "ios-4-practice.png",
+    "ios-first-failure.png"
   ]
 }
