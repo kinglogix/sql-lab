@@ -31,6 +31,10 @@ def record(platform, out, steps):
         lint = NATIVE / 'android/app/build/reports/lint-results-debug.txt'
         found = [l for l in read(lint) + read(out / 'lint.log') if re.search(r': (Error|Warning):|\d+ errors?, \d+ warnings?', l)]
         status['lint'] = found[-15:]
+        if steps.get('lint') != 'success':
+            log = read(out / 'lint.log')
+            at = next((i for i, l in enumerate(log) if 'went wrong' in l), max(len(log) - 15, 0))
+            status['lint_failure'] = [l[:300] for l in log[at:at + 15]]
     else:
         status['versions']['xcode'] = version('xcodebuild', '-version')
         app = Path(os.environ.get('RUNNER_TEMP', '/nowhere')) / 'dd/Build/Products/Debug-iphonesimulator/App.app'

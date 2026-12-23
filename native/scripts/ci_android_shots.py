@@ -124,16 +124,21 @@ try:
         page.send('Emulation.setTouchEmulationEnabled', enabled=True, maxTouchPoints=5)
         log('emulator reports a mouse pointer: asked for touch, coarse now ' + str(page.js("matchMedia('(pointer:coarse)').matches")))
     full = page.js('innerHeight')
-    page.tap('.CodeMirror-code')
-    time.sleep(4)
+    for _ in range(3):   # a slow emulator sometimes does not raise the keyboard on the first tap
+        page.tap('.CodeMirror-code')
+        time.sleep(4)
+        if page.js('innerHeight') < full - 120:
+            break
+        page.js('document.activeElement.blur()')
+        time.sleep(2)
     metrics(page, 'keyboard open')
     shot('android-3-keyboard')   # the key bar should sit on the keyboard, below the status bar
-    check(page.js("[...document.querySelectorAll('.keybar')].some(k => !k.hidden && k.offsetHeight && k.getBoundingClientRect().bottom <= innerHeight + 1)"), 'the SQL key bar is above the keyboard')
     if page.js('innerHeight') < full - 120:
+        check(page.js("[...document.querySelectorAll('.keybar')].some(k => !k.hidden && k.offsetHeight && Math.abs(k.getBoundingClientRect().bottom - innerHeight) < 3)"), 'the SQL key bar sits on the keyboard')
         back()   # hides the keyboard
         check(in_front() and page.js('location.hash') == '#practice', 'back with the keyboard up only closes it')
     else:
-        log('the keyboard did not open')
+        check(False, 'the keyboard opens when the editor is tapped')
     page.js('document.activeElement.blur()')
     page.send('Emulation.setTouchEmulationEnabled', enabled=False)
     for _ in range(3):
