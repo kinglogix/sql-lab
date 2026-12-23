@@ -515,11 +515,18 @@ function attach(cm, o){
     if (Math.abs(e.clientX - d.x0) < 12 && Math.abs(e.clientY - d.y0) < FLICK_MIN) activate(d.b); // a small thumb drift is still a tap
   };
   // Screen readers and keyboards activate a control with a click that carries no pointer position (detail 0): treat that as a tap.
-  onBars('click', e => { if (e.detail !== 0) return; const b = e.target.closest('.kk'); if (!b || isPad(b)) return; e.preventDefault(); activate(b); try { cm.focus(); } catch (er) {} });
+  // Some phones also report detail 0 for the click that follows a touch. By then the row has redrawn, so that click would press a
+  // different key: ignore any click this soon after a finger was on the screen.
+  let touchedAt = -1e9; const touched = () => { touchedAt = performance.now(); };
+  for (const ev of ['pointerdown', 'pointerup', 'touchend']) onGlobal(doc, ev, touched, true);
+  onBars('click', e => { if (e.detail !== 0 || performance.now() - touchedAt < 700) return; const b = e.target.closest('.kk'); if (!b || isPad(b)) return; e.preventDefault(); activate(b); try { cm.focus(); } catch (er) {} });
   onBars('pointerup', e => end(e, false));
   onBars('pointercancel', e => end(e, true));
   // A tap on a key is finished at pointerup. Cancelling touchend stops the browser's follow-up click, which would
   // otherwise land on whatever moved under the finger (Run closes the keyboard, and the bottom nav returns there).
+  // The listener sits on the key itself as well: a key replaced by its own tap has left the bar when touchend arrives.
+  const noClick = e => { touched(); if (e.cancelable) e.preventDefault(); };
+  onBars('touchstart', e => { const b = e.target.closest('.kk'); if (b) e.target.addEventListener('touchend', noClick, {once: true}); });
   onBars('touchend', e => { if (e.cancelable && e.target.closest('.kk')) e.preventDefault(); });
   doc.body.append(bar, bar2);
 
