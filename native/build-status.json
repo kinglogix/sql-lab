@@ -1,13 +1,13 @@
 {
-  "run": "51422926597",
-  "commit": "b980f24de30f9c32ae3f006263cea0993bb6f123",
+  "run": "51430348261",
+  "commit": "c90b3855887d0114d8fb782cbbe63933e41d9c52",
   "android": {
-    "result": "success",
+    "result": "failure",
     "steps": {
       "web": "success",
       "build": "success",
       "lint": "failure",
-      "emulator": "success"
+      "emulator": "failure"
     },
     "versions": {
       "node": "v24.24.0",
@@ -16,7 +16,7 @@
     },
     "sizes": {
       "apk_bytes": 6691301,
-      "aab_bytes": 5831459
+      "aab_bytes": 5831453
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -60,10 +60,7 @@
       ""
     ],
     "app_log": [
-      "12-23 19:53:23.757  3333  3333 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#54374347) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-23 19:53:23.758  3333  3333 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-23 19:53:23.758  3333  3333 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)",
-      "12-23 19:53:23.941  3623  3623 I AndroidRuntime: VM exiting with result code 0, cleanup skipped."
+      "12-23 20:32:04.902   519  2031 W ActivityTaskManager: Force removing ActivityRecord{38c0398 u0 com.skysstudy.sqllab/.MainActivity t8 f}}: app died, no saved state"
     ],
     "checks": [
       "webview Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36",
@@ -87,7 +84,8 @@
       "ok   back goes to Home",
       "screenshot android-5-home-night",
       "before the last back {\"view\":\"#home\",\"open\":[],\"snapped\":false}",
-      "ok   back on Home leaves the app",
+      "still in front; page now {\"view\":\"#cards-placement\",\"open\":[],\"snapped\":false}; exitApp asked: False",
+      "FAIL back on Home leaves the app",
       "ok   progress restored after deleting localStorage",
       "screenshot android-6-after-storage-purge",
       "warm-up: {\"day\":\"2026-12-25\",\"done\":false}",
@@ -99,128 +97,31 @@
       "pending reminders: [{\"id\":1,\"at\":\"Fri Dec 25 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 5816"
+      "app process at the end: 6093",
+      "FAIL back on Home leaves the app"
+    ],
+    "errors": [
+      "FAIL back on Home leaves the app",
+      "FAIL back on Home leaves the app",
+      "still in front; page now {\"view\":\"#cards-placement\",\"open\":[],\"snapped\":false}; exitApp asked: False",
+      "FAIL back on Home leaves the app",
+      "ok   progress restored after deleting localStorage",
+      "screenshot android-6-after-storage-purge",
+      "warm-up: {\"day\":\"2026-12-25\",\"done\":false}",
+      "tapped #setBtn",
+      "tapped #grpRemind summary",
+      "tapped #setRemind",
+      "ok   the reminder switches on",
+      "screenshot android-7-reminder-setting",
+      "pending reminders: [{\"id\":1,\"at\":\"Fri Dec 25 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
+      "ok   exactly one reminder is waiting",
+      "ok   no system \"exact alarms\" screen opened",
+      "app process at the end: 6093",
+      "FAIL back on Home leaves the app"
     ]
   },
   "ios": {
-    "result": "failure",
-    "steps": {
-      "web": "success",
-      "build": "success",
-      "emulator": "failure"
-    },
-    "versions": {
-      "node": "v24.24.0",
-      "capacitor": "9.2.1",
-      "xcode": "Xcode 27.1"
-    },
-    "sizes": {
-      "simulator_app_bytes": 7926365
-    },
-    "app_log": [
-      "app running at the end: False"
-    ],
-    "checks": [
-      "device iPhone 18 Pro",
-      "ok   the welcome screen appears",
-      "screenshot ios-1-welcome",
-      "ok   the software keyboard appears for the name",
-      "ok   the level question appears",
-      "screenshot ios-2-level",
-      "tapped I write SQL regularly",
-      "FAIL placement cards: the close button is below the status bar (its top is at 12)",
-      "on screen: Optional(Attributes: Application:SQL Lab | Application:SQL Lab | Other:SQL Lab \u00b7 Northwind | Other:Quick cards, region | Button:Close cards | StaticText:Starting point | Image:Card 1 of 9 | Other:Card, region | StaticText:WHICH ONE | Other:Which query gives the 5 pricie | StaticText:Which query gives the 5 pricie | Other:Answers | Button:SELECT TOP 5 ProductName, Unit | Button:",
-      "screenshot ios-first-failure",
-      "tapped Close cards",
-      "the cards did not close: leaving them by restarting the app",
-      "ok   Home with the tab bar",
-      "screenshot ios-3-home",
-      "tapped Practice tab",
-      "tapped Northwind world",
-      "ok   Practice shows the editor",
-      "screenshot ios-4-practice",
-      "ok   the software keyboard appears in the editor",
-      "screenshot ios-5-keyboard",
-      "ok   SELECT key is fully above the keyboard (key bottom 464, keyboard top 590)",
-      "FAIL key bar shows Run",
-      "on screen: Optional(Attributes: Application:SQL Lab | Application:SQL Lab | Other:SQL Lab \u00b7 Northwind | Other:banner | Button:Lessons | Button:SQL Lab home | Other:World: Northwind Traders. Swit | Button:Theme: Auto (night) \u00b7 click fo | Button:Settings | Other:main | Other:SQL Lab practice | StaticText:SQL Lab practice | StaticText:FQ1.1 | StaticText:\u00b7 | StaticText:Your first query | Stat",
-      "tapped SELECT key",
-      "tapped * key",
-      "tapped FROM key",
-      "tapped Suppliers chip",
-      "screenshot ios-6-typed",
-      "FAIL on screen: Run",
-      "on screen: Optional(Attributes: Application:SQL Lab | Application:SQL Lab | Other:SQL Lab \u00b7 Northwind | Other:banner | Button:Lessons | Button:SQL Lab home | Other:World: Northwind Traders. Swit | Button:Theme: Auto (night) \u00b7 click fo | Button:Settings | Other:main | Other:SQL Lab practice | StaticText:SQL Lab practice | StaticText:FQ1.1 | StaticText:\u00b7 | StaticText:Your first query | Stat",
-      "FAIL Run returns 29 rows",
-      "on screen: Optional(Attributes: Application:SQL Lab | Application:SQL Lab | Other:SQL Lab \u00b7 Northwind | Other:banner | Button:Lessons | Button:SQL Lab home | Other:World: Northwind Traders. Swit | Button:Theme: Auto (night) \u00b7 click fo | Button:Settings | Other:main | Other:SQL Lab practice | StaticText:SQL Lab practice | StaticText:FQ1.1 | StaticText:\u00b7 | StaticText:Your first query | Stat",
-      "screenshot ios-7-result",
-      "ok   after relaunch the question is open again",
-      "ok   after relaunch the draft query is still there",
-      "ok   after relaunch it does not start over",
-      "screenshot ios-8-relaunch"
-    ],
-    "errors": [
-      "2026-12-23 20:07:37.368 xcodebuild[4973:22391] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL",
-      "2026-12-23 20:07:37.451 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "FAIL placement cards: the close button is below the status bar (its top is at 12)",
-      "screenshot ios-first-failure",
-      "/Users/runner/work/sql-lab/sql-lab/native/ios/App/AppUITests/AppUITests.swift:48: error: -[AppUITests.AppUITests testFirstQueryAndRelaunch] : failed - placement cards: the close button is below the status bar (its top is at 12)",
-      "    t =   355.20s Collecting debug information to assist test failure triage",
-      "2026-12-23 20:13:39.249 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "2026-12-23 20:13:39.494 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "2026-12-23 20:13:40.087 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "2026-12-23 20:13:43.293 xcodebuild[4973:22391] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL",
-      "2026-12-23 20:13:43.746 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "    t =   451.34s Collecting debug information to assist test failure triage",
-      "FAIL key bar shows Run",
-      "/Users/runner/work/sql-lab/sql-lab/native/ios/App/AppUITests/AppUITests.swift:48: error: -[AppUITests.AppUITests testFirstQueryAndRelaunch] : failed - key bar shows Run",
-      "    t =   494.19s Collecting debug information to assist test failure triage",
-      "FAIL on screen: Run",
-      "/Users/runner/work/sql-lab/sql-lab/native/ios/App/AppUITests/AppUITests.swift:48: error: -[AppUITests.AppUITests testFirstQueryAndRelaunch] : failed - on screen: Run",
-      "    t =   532.78s Collecting debug information to assist test failure triage",
-      "FAIL Run returns 29 rows",
-      "/Users/runner/work/sql-lab/sql-lab/native/ios/App/AppUITests/AppUITests.swift:48: error: -[AppUITests.AppUITests testFirstQueryAndRelaunch] : failed - Run returns 29 rows",
-      "2026-12-23 20:16:41.065 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "2026-12-23 20:16:41.160 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "2026-12-23 20:16:41.166 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "2026-12-23 20:16:42.058 xcodebuild[4973:22391] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL",
-      "2026-12-23 20:16:42.108 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "Test Case '-[AppUITests.AppUITests testFirstQueryAndRelaunch]' failed (587.339 seconds).",
-      "Test Suite 'AppUITests' failed at 2026-12-23 20:17:21.651.",
-      "\t Executed 1 test, with 4 failures (0 unexpected) in 587.339 (587.371) seconds",
-      "Test Suite 'AppUITests.xctest' failed at 2026-12-23 20:17:21.657.",
-      "\t Executed 1 test, with 4 failures (0 unexpected) in 587.339 (587.378) seconds",
-      "Test Suite 'All tests' failed at 2026-12-23 20:17:21.658.",
-      "\t Executed 1 test, with 4 failures (0 unexpected) in 587.339 (587.387) seconds",
-      "2026-12-23 20:17:23.272 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "2026-12-23 20:17:23.343 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "2026-12-23 20:17:23.345 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "2026-12-23 20:17:23.529 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "2026-12-23 20:17:23.530 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "2026-12-23 20:17:23.596 xcodebuild[4973:22391] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).",
-      "Failing tests:",
-      "** TEST FAILED **",
-      "FAIL placement cards: the close button is below the status bar (its top is at 12)",
-      "screenshot ios-first-failure",
-      "FAIL key bar shows Run",
-      "FAIL on screen: Run",
-      "FAIL Run returns 29 rows",
-      "on screen: Optional(Attributes: Application:SQL Lab | Application:SQL Lab | Other:SQL Lab \u00b7 Northwind | Other:banner | Button:Lessons | Button:SQL Lab home | Other:World: Northwind Traders. Swit | Button:Theme: Auto (night) \u00b7 click fo | Button:Settings | Other:main | Other:SQL Lab practice | StaticT",
-      "tapped SELECT key",
-      "tapped * key",
-      "tapped FROM key",
-      "tapped Suppliers chip",
-      "screenshot ios-6-typed",
-      "FAIL on screen: Run",
-      "on screen: Optional(Attributes: Application:SQL Lab | Application:SQL Lab | Other:SQL Lab \u00b7 Northwind | Other:banner | Button:Lessons | Button:SQL Lab home | Other:World: Northwind Traders. Swit | Button:Theme: Auto (night) \u00b7 click fo | Button:Settings | Other:main | Other:SQL Lab practice | StaticT",
-      "FAIL Run returns 29 rows",
-      "on screen: Optional(Attributes: Application:SQL Lab | Application:SQL Lab | Other:SQL Lab \u00b7 Northwind | Other:banner | Button:Lessons | Button:SQL Lab home | Other:World: Northwind Traders. Swit | Button:Theme: Auto (night) \u00b7 click fo | Button:Settings | Other:main | Other:SQL Lab practice | StaticT",
-      "screenshot ios-7-result",
-      "ok   after relaunch the question is open again",
-      "ok   after relaunch the draft query is still there",
-      "ok   after relaunch it does not start over",
-      "screenshot ios-8-relaunch"
-    ]
+    "result": "no report"
   },
   "screenshots": [
     "android-1-first-screen.png",
@@ -229,15 +130,6 @@
     "android-4-practice-night.png",
     "android-5-home-night.png",
     "android-6-after-storage-purge.png",
-    "android-7-reminder-setting.png",
-    "ios-1-welcome.png",
-    "ios-2-level.png",
-    "ios-3-home.png",
-    "ios-4-practice.png",
-    "ios-5-keyboard.png",
-    "ios-6-typed.png",
-    "ios-7-result.png",
-    "ios-8-relaunch.png",
-    "ios-first-failure.png"
+    "android-7-reminder-setting.png"
   ]
 }
