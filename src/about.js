@@ -1,0 +1,76 @@
+/* "About, credits & licences": a full-screen page over the app, at #about (or #credits).
+   Data (credits, build stamp, which build this is) arrives in window.__ABOUT from src/build.py. */
+(function () {
+  'use strict';
+  var page = null, inside = false, before = '', opener = null;
+  var COVERED = ['app', 'bnav', 'tutor'];
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag), k;
+    for (k in attrs) { if (k === 'text') e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]); }
+    (kids || []).forEach(function (c) { if (c) e.append(c); });
+    return e;
+  }
+  var p = function (text, cls) { return el('p', cls ? {text: text, 'class': cls} : {text: text}); };
+  var list = function (rows) { return el('ul', {}, rows.map(function (t) { return el('li', {text: t}); })); };
+  function section(id, title, kids) {
+    return el('section', {'class': 'abcard', 'aria-labelledby': id}, [el('h2', {id: id, text: title})].concat(kids));
+  }
+  function build(d) {
+    var back = el('button', {type: 'button', 'class': 'btn ghost', id: 'aboutBack', text: '← Back'});
+    back.onclick = leave;
+    var privacy = [p('Your progress, name and settings stay in this browser on this device. SQL Lab has no account, no ads and no tracking. Clearing your browser data erases them; you can make a backup in Settings.')];
+    if (d.standalone) privacy.push(p('The app only loads its own files. When you open it from the web, the company hosting those files may log the visit, including your IP address.'));
+    else privacy.push(p('This version runs inside Claude. When you use the tutor or ask for a similar question, what you ask is sent to Claude, along with the question, your SQL and your result. Fonts and code libraries load from Google Fonts and jsDelivr.', 'abclaude'));
+    var credits = d.items.map(function (i) {
+      var sum = el('summary', {}, [el('span', {'class': 'abname', text: i.name}), el('span', {'class': 'abuse', text: i.use}),
+        el('span', {'class': 'abby', text: i.holder + ' · ' + i.licence})]);
+      return el('li', {}, [el('details', {}, [sum, i.note ? p(i.note, 'abnote') : null, el('pre', {tabindex: '0', 'aria-label': i.name + ' licence text', text: i.text})])]);
+    });
+    var cr = [el('ul', {'class': 'ablic'}, credits), p('Starfall Arena, Sky and the study-room art are original to SQL Lab.')];
+    if (d.standalone) cr.push(el('p', {}, [el('a', {href: 'THIRD_PARTY_LICENSES.txt', target: '_blank', rel: 'noopener', text: 'All licence texts in one file'})]));
+    var h1 = el('h1', {id: 'aboutTitle', tabindex: '-1', text: 'About SQL Lab'});
+    return el('section', {id: 'aboutv', role: 'main', 'aria-labelledby': 'aboutTitle'}, [el('div', {'class': 'abwrap'}, [
+      back, h1,
+      section('abWhat', 'SQL Lab by Sky’s Study', [p('A cosy place to learn SQL by writing it yourself, in SQL Server style.'),
+        p('Version ' + d.version + ' · ' + d.build, 'abver')]),
+      section('abPriv', 'Your privacy', privacy),
+      section('abAff', 'Not affiliated', [p('SQL Lab is an independent project. It is not affiliated with or endorsed by Microsoft. SQL Server, Transact-SQL and Northwind are referred to only to describe what you learn.')]),
+      section('abDiff', 'How SQL Lab differs from SQL Server', [list([
+        'Queries run on SQLite in your browser, taught to behave like SQL Server. A rare query may be accepted here and rejected there.',
+        'FORMAT is not supported. Use CONVERT, YEAR, MONTH or ROUND.',
+        'Accented letters keep their case: UPPER and LOWER leave them alone, and ’é’ does not match ’É’. Sorting with accents or punctuation can differ.',
+        'Text has no fixed length, so you will not see “data would be truncated” errors.',
+        'GETDATE() gives today’s date without a time.',
+        '> ALL and >= ANY with a subquery are not supported.'])]),
+      section('abCred', 'Credits & licences', cr),
+      p('© 2026 Sky’s Study. All rights reserved.', 'abfoot')])]);
+  }
+  function cover(on) {
+    COVERED.forEach(function (id) { var n = document.getElementById(id); if (n) n.inert = on; });
+    document.body.classList.toggle('about-open', on);
+  }
+  function open() {
+    if (page) return;
+    before = document.title; opener = opener || document.activeElement;
+    page = build(window.__ABOUT); cover(true); document.body.append(page); document.title = 'About · SQL Lab';
+    page.querySelector('h1').focus({preventScroll: true});
+  }
+  function close() {
+    if (!page) return;
+    page.remove(); page = null; cover(false); document.title = before; inside = false;
+    if (opener && opener.isConnected) opener.focus({preventScroll: true});
+    opener = null;
+  }
+  function leave() { if (inside) history.back(); else location.hash = 'home'; }
+  document.addEventListener('keydown', function (e) { if (page && e.key === 'Escape') { e.stopImmediatePropagation(); leave(); } }, true);
+  window.About = {
+    /* the app's one view hook: true when the hash belongs to this page */
+    route: function (h) { if (h === 'about' || h === 'credits') { open(); return true; } close(); return false; },
+    /* the last row of Settings */
+    settingsRow: function (sheet, modal) {
+      var b = el('button', {type: 'button', 'class': 'aboutrow', id: 'setAbout'}, [el('span', {text: 'About, credits & licences'}), el('span', {'aria-hidden': 'true', text: '→'})]);
+      b.onclick = function () { modal.hidden = true; opener = document.getElementById('setBtn'); location.hash = 'about'; inside = true; if (opener) opener.blur(); };
+      sheet.append(b);
+    }
+  };
+})();

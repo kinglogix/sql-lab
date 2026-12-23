@@ -3,7 +3,8 @@ and publish the Learn content: concepts/learn/content -> site/learn/ (index.json
 with each topic's exercise bank merged into its dataset's questions file (idempotent; existing questions untouched).
 Usage (from /home/claude/sqlapp):  python3 src/build.py
 (src/lofi.css is generated: python3 src/lofi/gen.py; it is regenerated here if its sources are newer.)"""
-import base64, json, pathlib, subprocess, sys
+import base64, datetime, hashlib, json, pathlib, subprocess, sys
+import licenses
 root = pathlib.Path(__file__).resolve().parent.parent
 lofi = root/'src/lofi.css'; srcs = [root/'src/lofi/lofi.src.css', root/'src/lofi/scenes.py', root/'src/lofi/gen.py']
 if not lofi.exists() or max(p.stat().st_mtime for p in srcs) > lofi.stat().st_mtime:
@@ -39,6 +40,13 @@ assert '</script' not in (sky + vis + ljs + cjs + skjs + sk_data).lower() and '<
 # plain str.replace with a function-free replacement: no backslash processing of the inlined sources
 s = (s.replace('/*SOUNDDATA*/', snd_data).replace('/*SOUNDS*/', snd_js).replace('/*LOFI*/', css).replace('/*LEARNCSS*/', lcss).replace('/*SKY*/', sky).replace('/*SEASONS*/', seasons).replace('/*EDKIT*/', edkit).replace('/*VISUALS*/', vis)
       .replace('/*SKILLDATA*/', sk_data).replace('/*SKILLSJS*/', skjs).replace('/*LEARNJS*/', ljs).replace('/*CARDSJS*/', cjs).replace('/*CARDSCSS*/', ccss).replace('/*ENGINE*/', eng))
+# About page: its own script + css ahead of the engine, with the credits and a build stamp
+about = (root/'src/about.js').read_text(); about_css = (root/'src/about.css').read_text()
+adata = json.dumps({'standalone': False, 'version': datetime.date.today().strftime('%Y.%m.%d'), 'build': '__BUILD__', 'items': licenses.items()}, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
+assert '</script' not in about.lower() and s.count('<script>\n' + eng) == 1
+s = s.replace('<script>\n' + eng, '<style id="about-css">\n' + about_css + '</style>\n<script>\nwindow.__ABOUT = ' + adata + ';\n' + about + '</script>\n<script>\n' + eng)
+s = s.replace('__BUILD__', hashlib.sha1(s.encode()).hexdigest()[:6])
+(root/'site/THIRD_PARTY_LICENSES.txt').write_text(licenses.notices(), encoding='utf-8')
 out = '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' + s
 (root/'site/index.html').write_text(out)
 print('built site/index.html', len(out), 'bytes (lofi.css', len(css), '+ sky.js', len(sky), ')')

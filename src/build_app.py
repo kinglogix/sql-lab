@@ -9,6 +9,7 @@ What differs from the Claude artifact build (site/):
 Usage:  python3 src/build_app.py      (then serve dist/app over http, e.g. the launchers in dist/)
 """
 import hashlib, json, re, shutil, subprocess, sys
+import licenses
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
@@ -95,6 +96,8 @@ assert 'const STANDALONE = false;' in html
 html = html.replace('const STANDALONE = false;', 'const STANDALONE = true;')
 html = re.sub(r"'The learner is Kennis, [^']*'", "''", html)
 assert 'Kennis' not in html, 'personal details left in the shareable app'
+assert html.count('"standalone":false,"version"') == 1
+html = html.replace('"standalone":false,"version"', '"standalone":true,"version"')
 html = head + html
 html = html.replace('</body>', '') if '</body>' in html else html
 html += ("\n<script>/* offline + installable */\n"
@@ -102,6 +105,10 @@ html += ("\n<script>/* offline + installable */\n"
          "</script>\n")
 if 'cdn.jsdelivr' in html or 'fonts.googleapis' in html: raise SystemExit('still loading something from the internet')
 (out / 'index.html').write_text(html)
+
+# ---- third-party licence texts: beside the app (served and cached) and beside the launchers ----
+(out / 'THIRD_PARTY_LICENSES.txt').write_text(licenses.notices(), encoding='utf-8')
+(out.parent / 'THIRD_PARTY_LICENSES.txt').write_text(licenses.notices(), encoding='utf-8')
 
 # ---- service worker: install a complete release and keep it stable until activation ----
 files = sorted(str(p.relative_to(out)).replace('\\', '/') for p in out.rglob('*') if p.is_file() and p.name != 'sw.js')
