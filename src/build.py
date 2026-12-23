@@ -25,6 +25,7 @@ ljs = (root/'src/learn.js').read_text() + '\n' + (root/'src/apply.js').read_text
 lcss = (root/'src/learn.css').read_text()
 cjs = (root/'src/cards.js').read_text()
 skjs = (root/'src/skills.js').read_text()
+unjs = (root/'src/unlock.js').read_text()
 # skills data: the skill map + each world's question tags, compact. Inlined (artifact build) and published as site/skills.json
 _sk = json.loads((root/'concepts/worlds/skills.json').read_text()); _tg = json.loads((root/'concepts/worlds/skill_tags.json').read_text())
 skdata = {'skills': [{'id': k['id'], 'title': k['title'], 'stop': k['stop']} for k in _sk['skills']], 'tags': dict({_tg['dataset']: _tg['questions']}, **{w: v['questions'] for w, v in _tg.get('worlds', {}).items()})}
@@ -34,12 +35,12 @@ ccss = (root/'src/cards.css').read_text()
 snd_js = (root/'src/sounds.js').read_text()
 # the Claude artifact has no files next to it: embed the wavs as base64 (build_app.py swaps this for real files in sounds/)
 snd_data = 'window.__SND_DATA = ' + json.dumps({p.stem: base64.b64encode(p.read_bytes()).decode() for p in sorted((root/'src/sounds').glob('*.wav'))}, separators=(',', ':')) + ';'
-for ph in ('/*SOUNDS*/', '/*SOUNDDATA*/', '/*ENGINE*/', '/*LOFI*/', '/*SKY*/', '/*SEASONS*/', '/*EDKIT*/', '/*VISUALS*/', '/*SKILLDATA*/', '/*SKILLSJS*/', '/*LEARNJS*/', '/*LEARNCSS*/', '/*CARDSJS*/', '/*CARDSCSS*/'):
+for ph in ('/*SOUNDS*/', '/*SOUNDDATA*/', '/*ENGINE*/', '/*LOFI*/', '/*SKY*/', '/*SEASONS*/', '/*EDKIT*/', '/*VISUALS*/', '/*SKILLDATA*/', '/*SKILLSJS*/', '/*UNLOCKJS*/', '/*LEARNJS*/', '/*LEARNCSS*/', '/*CARDSJS*/', '/*CARDSCSS*/'):
     assert s.count(ph) == 1, ph + ' placeholder missing'
-assert '</script' not in (sky + vis + ljs + cjs + skjs + sk_data).lower() and '</style' not in (css + lcss + ccss).lower()
+assert '</script' not in (sky + vis + ljs + cjs + skjs + unjs + sk_data).lower() and '</style' not in (css + lcss + ccss).lower()
 # plain str.replace with a function-free replacement: no backslash processing of the inlined sources
 s = (s.replace('/*SOUNDDATA*/', snd_data).replace('/*SOUNDS*/', snd_js).replace('/*LOFI*/', css).replace('/*LEARNCSS*/', lcss).replace('/*SKY*/', sky).replace('/*SEASONS*/', seasons).replace('/*EDKIT*/', edkit).replace('/*VISUALS*/', vis)
-      .replace('/*SKILLDATA*/', sk_data).replace('/*SKILLSJS*/', skjs).replace('/*LEARNJS*/', ljs).replace('/*CARDSJS*/', cjs).replace('/*CARDSCSS*/', ccss).replace('/*ENGINE*/', eng))
+      .replace('/*SKILLDATA*/', sk_data).replace('/*SKILLSJS*/', skjs).replace('/*UNLOCKJS*/', unjs).replace('/*LEARNJS*/', ljs).replace('/*CARDSJS*/', cjs).replace('/*CARDSCSS*/', ccss).replace('/*ENGINE*/', eng))
 # About page: its own script + css ahead of the engine, with the credits and a build stamp
 about = (root/'src/about.js').read_text(); about_css = (root/'src/about.css').read_text()
 adata = json.dumps({'standalone': False, 'version': datetime.date.today().strftime('%Y.%m.%d'), 'build': '__BUILD__', 'items': licenses.items()}, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')

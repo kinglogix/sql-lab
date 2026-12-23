@@ -1080,6 +1080,19 @@ main.wu .pager{visibility:hidden}
 .htop .hhead{margin:0;flex:0 1 auto;min-width:0}
 .hdate{color:var(--muted);font-size:14px;margin:2px 0 0}
 /* Keep Today next to the room so Sky can hop back without crossing the quick-session button. */
+.ulock{display:inline-flex;width:16px;height:16px;flex:none;color:var(--muted);vertical-align:-2px;margin-left:6px}
+.ulock svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.unsheet .unhead{display:flex;align-items:center;gap:10px}
+.unsheet .unhead h2{margin:0}
+.unsheet .unhead .ulock{width:26px;height:26px;margin:0;color:var(--ink)}
+.unlist{list-style:none;margin:14px 0 10px;padding:0;display:flex;flex-direction:column;gap:9px}
+.unlist li{display:flex;flex-direction:column;gap:1px;padding-left:12px;border-left:2.4px solid var(--line)}
+.unlist small{color:var(--muted);font-size:13px;line-height:1.4}
+.unterms{margin:0 0 4px;font-size:14px}
+.unmsg{margin:6px 0 0;font-size:13.5px;color:var(--muted)} .unmsg:empty{display:none}
+.unacts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.unacts .btn{min-height:44px;justify-content:center}
+.unrow{display:flex;gap:8px} .unrow .btn{flex:1}
 .qsdone{text-align:center}
 .qsdone .qssky{position:relative;height:74px;width:100%;margin:0 0 6px}
 .qsdone .spot{position:absolute;left:50%;bottom:4px;width:0;height:70px}
@@ -1353,7 +1366,7 @@ function cousinOf(id, taken){
     for (const q in p) if (p[q] === 'done') (t[q] || []).forEach(s => known.add(s)); }
   const all = Q.exercises, at = all.findIndex(e => e.id === id);
   const c = all.slice(at + 1).concat(all.slice(0, Math.max(0, at))).find(e => !taken.has(e.id) && !isConcept(e) && tags[e.id] && tags[e.id][0] === skill
-    && progress[e.id] !== 'done' && !peeks[e.id] && tags[e.id].every(s => known.has(s)));
+    && progress[e.id] !== 'done' && !peeks[e.id] && UN.canQ(e.id) && tags[e.id].every(s => known.has(s)));
   return c ? c.id : null;
 }
 function wuServe(id){
@@ -1488,7 +1501,7 @@ const QS_DONE = ['Nice little session. I\'m proud of you.', 'That was a good fiv
 const QS_STOP = ['That\'s okay. Everything keeps until you\'re back.', 'Stopping is allowed. I\'ll be here.'];
 function quickPlan(){
   const all = allExercises(), used = new Set(), items = [], due = dueList();
-  const ok = id => { const e = exById(id); return !!e && !isConcept(e) && !used.has(id); };
+  const ok = id => { const e = exById(id); return !!e && !isConcept(e) && !used.has(id) && UN.canQ(id); };
   const add = (id, k) => { used.add(id); items.push({id, k}); };
   const recent = () => all.filter(e => ok(e.id) && progress[e.id] === 'done').sort((x, y) => { const rx = review[x.id] || {}, ry = review[y.id] || {}; return (ry.lastReview || ry.solvedAt || '').localeCompare(rx.lastReview || rx.solvedAt || ''); })[0];
   const cur = exById(curId), ci = cur ? all.indexOf(cur) : 0;
@@ -1615,8 +1628,8 @@ function renderRail(){
       wrap.append(el('button',{onclick:()=>wrap.classList.toggle('open')}, el('span',{text:l.title}), el('span',{class:'cnt',text:`${done}/${exs.length}`}), bar));
       const list = el('div',{class:'exlist'});
       for (const e of exs) {
-        list.append(el('button',{class:'exbtn'+(e.id===curId?' cur':''), onclick:()=>{ if (wu || e.id !== curId) openEx(e.id); closeOverlays(); }},
-          el('span',{class:'st '+stClass(e.id),title: withHelp(e.id) ? 'Solved with a little help' : null}), el('span',{class:'eid',text:e.id}), el('span',{class:'t',text:e.short || e.prompt})));
+        list.append(el('button',{class:'exbtn'+(e.id===curId?' cur':''), onclick:()=>{ if ((wu || e.id !== curId) && openEx(e.id) === false) return; closeOverlays(); }},
+          el('span',{class:'st '+stClass(e.id),title: withHelp(e.id) ? 'Solved with a little help' : null}), el('span',{class:'eid',text:e.id}), el('span',{class:'t',text:e.short || e.prompt}), UN.canQ(e.id) ? null : UN.lock()));
         list.lastChild.title = e.prompt;
       }
       wrap.append(list); box.append(wrap);
@@ -1692,6 +1705,7 @@ function showPracticeFeedback(target){
   });
 }
 function openEx(id, opts={}){
+  if (!opts.wu && id && !UN.canQ(id)) { UN.sheet(); return false; }
   if (wu && !opts.wu) { endWarmupQuiet(); }
   learnWuHide(); $('#qcousin').hidden = true;
   if (cm && cm.hasFocus()) cm.getInputField().blur();
@@ -2159,6 +2173,7 @@ function openSettings(){
   { const tk = sec('setTools', 'Tools you know', 'Lesson tips compare SQL to these. The first one you pick comes first; tips for tools you skip stay hidden.');
     const st = store.get('tools', null); const known = toolsKnown();
     tk.append(toolPicker(known, Array.isArray(st), (v, none) => { store.set('tools', v); })); }
+  UN.settings(sec);
   // 2. Your worlds (only when there is a choice)
   if (DS.length > 1) {
     const ws = sec('setWorlds', 'Your worlds', 'Practice, warm-ups and 5-minute sessions follow your world. Lessons always use Northwind. Skills you practise count in every world.');
@@ -2188,7 +2203,7 @@ function openSettings(){
   const bk = sec('setBackup', 'Backup & restore', 'Progress stays in this browser. Copy the backup text somewhere safe. Paste it here to restore your progress, drafts and settings.');
   const ta = el('textarea',{class:'bktext',rows:'4',spellcheck:'false','aria-label':'Backup text'});
   const msg = el('p',{class:'bkmsg setsub'});
-  const dump = () => { placeSave(true); const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.')) o[k] = localStorage.getItem(k); } } catch (e) {} return JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:o}); };
+  const dump = () => { placeSave(true); const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.') && k !== UN.KEY) o[k] = localStorage.getItem(k); } } catch (e) {} return JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:o}); };
   const makeBackup = () => { ta.value = dump(); ta.select(); msg.textContent = 'Backup created. Copy it and save it somewhere safe.'; };
   const btns = el('div',{class:'qactions'});
   btns.append(el('button',{class:'btn',text:'Create backup',onclick:makeBackup}));
@@ -2197,7 +2212,7 @@ function openSettings(){
     let o; try { o = JSON.parse(ta.value.trim()); } catch (e) { msg.textContent = 'That doesn\'t look like a backup. Paste the whole text, starting with {"app":"sql-lab".'; return; }
     if (!o || o.app !== 'sql-lab' || !o.data) { msg.textContent = 'That doesn\'t look like a SQL Lab backup.'; return; }
     if (!ev.target.dataset.sure) { ev.target.dataset.sure = 1; ev.target.textContent = 'Tap again to replace this browser\'s progress'; return; }
-    try { const rm = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.')) rm.push(k); } rm.forEach(k => localStorage.removeItem(k)); for (const [k, v] of Object.entries(o.data)) if (k.startsWith('nwlab.')) localStorage.setItem(k, v); }
+    try { const rm = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.') && k !== UN.KEY) rm.push(k); } rm.forEach(k => localStorage.removeItem(k)); for (const [k, v] of Object.entries(o.data)) if (k.startsWith('nwlab.') && k !== UN.KEY) localStorage.setItem(k, v); }
     catch (e) { msg.textContent = 'Couldn\'t write to this browser\'s storage.'; return; }
     restarting = true; // Do not overwrite restored drafts and place during unload.
     msg.textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 600);
@@ -2209,14 +2224,14 @@ function openSettings(){
   dzrow('Reset the database', `Reload ${dsShort()}, undoing any INSERT, UPDATE or DROP you ran. Progress is kept.`,
     el('button',{class:'btn danger',id:'dzDb',text:'Reset database',onclick:()=>{ resetDb(); setStatus('info',`${dsShort()} reloaded.`); m.hidden = true; }}));
   if (generated.length) dzrow('AI-generated practice', `${generated.length} saved ${generated.length === 1 ? 'question' : 'questions'} in this world.`,
-    el('button',{class:'btn danger',id:'dzAI',text:`Remove ${generated.length} AI ${generated.length === 1 ? 'question' : 'questions'}`,onclick:()=>{ generated = []; dset('generated', generated); m.hidden = true; if (exById(curId)==null) curId = defaultEx(); openEx(curId); renderHome(); }}));
+    el('button',{class:'btn danger',id:'dzAI',text:`Remove ${generated.length} AI ${generated.length === 1 ? 'question' : 'questions'}`,onclick:()=>{ generated = []; dset('generated', generated); m.hidden = true; openEx(UN.openable(curId)); renderHome(); }}));
   const rp = dzrow('Reset progress', `Erase solved marks, drafts and warm-up schedules for ${dsShort()}.`, null);
   const rpBtn = el('button',{class:'btn danger',id:'dzProgress',text:'Reset progress…',onclick:()=>{
     rpBtn.hidden = true;
     const cf = el('div',{class:'dzconfirm',id:'dzConfirm'}, el('span',{text:`Make a backup first? Then erase ${dsShort()} progress — this can't be undone.`}));
     const row = el('div',{class:'qactions'});
     row.append(el('button',{class:'btn',id:'dzBackup',text:'Create backup first',onclick:()=>{ makeBackup(); msg.textContent = 'Backup created. Copy it and keep it safe before you erase.'; bk.scrollIntoView({block:'start', behavior:'smooth'}); }}),
-      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); progress = {}; drafts = {}; dset('wunotes', {}); review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks','help'].forEach(k => dset(k, {})); m.hidden = true; openEx(curId); renderHome(); }}),
+      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); progress = {}; drafts = {}; dset('wunotes', {}); review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks','help'].forEach(k => dset(k, {})); m.hidden = true; openEx(UN.openable(curId)); renderHome(); }}),
       el('button',{class:'btn ghost',text:'Cancel',onclick:()=>{ cf.remove(); rpBtn.hidden = false; }}));
     cf.append(row); rp.append(cf);
   }});
@@ -2696,7 +2711,7 @@ async function switchDataset(id){
   dsId = id; store.set('dataset', id);
   applyDataset(info);
   if (!$('#tutor').hidden) renderTutor();
-  openEx(curId && exById(curId) ? curId : defaultEx()); renderDrawer(); renderHome();
+  openEx(UN.openable(curId)); renderDrawer(); renderHome();
 }
 let switching = null;
 const WORLD_ICONS = {
@@ -2947,7 +2962,7 @@ function routeFromHash(){ const h = location.hash.slice(1);
   const v = h === 'practice' ? 'practice' : 'home';
   if (v === 'practice' && view !== 'practice' && !LRN.ctx && dsId !== worldId) { syncWorld().then(() => { if (location.hash === '#practice' && view !== 'practice') showView('practice'); }); return; }
   if (v !== view) showView(v); }
-function firstOpen(lessonId){ const exs = allExercises().filter(e => e.lesson === lessonId); const e = exs.find(x => progress[x.id] !== 'done') || exs[0]; if (e) { openEx(e.id); go('practice'); } }
+function firstOpen(lessonId){ const exs = allExercises().filter(e => e.lesson === lessonId); const e = exs.find(x => progress[x.id] !== 'done') || exs[0]; if (e && openEx(e.id) !== false) go('practice'); }
 const ICON = {
   notes:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>',
   tutor:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9z"/><path d="M9 10h6M9 13h3"/></svg>',
@@ -3733,7 +3748,7 @@ function wire(){
   $('#hintBtn').onclick = () => { const e = exById(curId); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };
   $('#checkHintBtn').onclick = () => { const e = exById(curId); reveal('check', '<strong>What to expect.</strong> ' + esc(e.check)); };
   $('#similarBtn').onclick = (ev) => generate({base: exById(curId), level:'easier', count:1, button: ev.currentTarget});
-  const step = d => { const all = allExercises(); const i = all.findIndex(e => e.id===curId); openEx(all[(i + d + all.length) % all.length].id); };
+  const step = d => { const all = allExercises(); const i = all.findIndex(e => e.id===curId); for (let k = 1; k <= all.length; k++) { const x = all[((i + d * k) % all.length + all.length) % all.length]; if (UN.canQ(x.id)) { openEx(x.id); return; } } };
   $('#doneBtn').onclick = toggleDone;
   $('#prevBtn').onclick = () => step(-1); $('#nextBtn').onclick = () => step(1);
   document.querySelectorAll('.seg .tab').forEach(b => b.onclick = () => setPane(b.dataset.pane));
@@ -3804,6 +3819,7 @@ function wire(){
 
 /*SKILLDATA*/
 /*SKILLSJS*/
+/*UNLOCKJS*/
 /*LEARNJS*/
 /*CARDSJS*/
 
@@ -3825,7 +3841,7 @@ async function boot(){
   await learnInit();
   const lastPlace = store.get('place', null);
   migratePlacement();
-  wire(); openEx(curId && exById(curId) ? curId : defaultEx()); renderDrawer();
+  wire(); openEx(UN.openable(curId)); renderDrawer();
   const reopenQuickHome = quickBoot(lastPlace);
   if (reopenQuickHome) history.replaceState(null, '', '#home');
   const resumed = !reopenQuickHome && resumeBoot(lastPlace);
