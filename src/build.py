@@ -4,7 +4,7 @@ with each topic's exercise bank merged into its dataset's questions file (idempo
 Usage (from /home/claude/sqlapp):  python3 src/build.py
 (src/lofi.css is generated: python3 src/lofi/gen.py; it is regenerated here if its sources are newer.)"""
 import base64, datetime, hashlib, json, pathlib, subprocess, sys
-import licenses
+import licenses, poster
 root = pathlib.Path(__file__).resolve().parent.parent
 lofi = root/'src/lofi.css'; srcs = [root/'src/lofi/lofi.src.css', root/'src/lofi/scenes.py', root/'src/lofi/gen.py']
 if not lofi.exists() or max(p.stat().st_mtime for p in srcs) > lofi.stat().st_mtime:
@@ -41,6 +41,9 @@ assert '</script' not in (sky + vis + ljs + cjs + skjs + unjs + sk_data).lower()
 # plain str.replace with a function-free replacement: no backslash processing of the inlined sources
 s = (s.replace('/*SOUNDDATA*/', snd_data).replace('/*SOUNDS*/', snd_js).replace('/*LOFI*/', css).replace('/*LEARNCSS*/', lcss).replace('/*SKY*/', sky).replace('/*SEASONS*/', seasons).replace('/*EDKIT*/', edkit).replace('/*VISUALS*/', vis)
       .replace('/*SKILLDATA*/', sk_data).replace('/*SKILLSJS*/', skjs).replace('/*UNLOCKJS*/', unjs).replace('/*LEARNJS*/', ljs).replace('/*CARDSJS*/', cjs).replace('/*CARDSCSS*/', ccss).replace('/*ENGINE*/', eng))
+# the first-paint picture of the first-query screen (src/poster.py)
+assert s.count('<!--FIRSTPAINT-->') == 1
+s = s.replace('<!--FIRSTPAINT-->', poster.build((root/'src/app.html').read_text(), css))
 # About page: its own script + css ahead of the engine, with the credits and a build stamp
 about = (root/'src/about.js').read_text(); about_css = (root/'src/about.css').read_text()
 adata = json.dumps({'standalone': False, 'version': datetime.date.today().strftime('%Y.%m.%d'), 'build': '__BUILD__', 'items': licenses.items()}, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')

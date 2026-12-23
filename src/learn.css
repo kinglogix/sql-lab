@@ -578,7 +578,7 @@ pre.scaffold.reflow{line-height:1.6!important}
 /* first query (the very first screen): the Practice room on top of the editor, so editor, keys and Run fit a small phone */
 .hfirst.fqbox{gap:10px;padding-top:0}
 .fqbox>*{align-self:stretch;min-width:0}
-.fqbox h1{font-size:23px}
+.fqbox h1{font-size:min(23px,6.4vw);white-space:nowrap}   /* one line in any font, so the first-paint poster lines up */
 .fqbox .editor-wrap{margin-top:0;text-align:left}
 #firstQuery .fqroom{--nh:76px;flex:none;height:76px;min-height:0;margin:0;border:0;border-radius:19px 19px 0 0}
 :root.lofi .fqroom .roomdeco{display:block;position:absolute;inset:0;pointer-events:none}

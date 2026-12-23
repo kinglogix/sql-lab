@@ -19,7 +19,7 @@ async def open_(b, url, size='412', state=None, theme='day'):
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     data = dict(state or {}, theme=theme)
     await pg.add_init_script("if (!sessionStorage.fq) { sessionStorage.fq = 1; const s = %s; for (const k in s) localStorage.setItem('nwlab.' + k, JSON.stringify(s[k])); }" % json.dumps(data))
-    await pg.goto(url + '#home'); await pg.wait_for_function("!document.querySelector('#boot')"); await pg.wait_for_timeout(600)
+    await pg.goto(url + '#home'); await pg.wait_for_function("!document.querySelector('#boot, #fqp')"); await pg.wait_for_timeout(600)
     return pg
 
 async def press(pg, loc):
@@ -55,9 +55,102 @@ LAYOUT = """() => { const q = s => [...document.querySelectorAll(s)].filter(e =>
   return bad; }"""
 IN_VIEW = "s => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }"
 
+# ---- the first-paint poster: hold back a script the app needs, and only the poster is on screen ----
+PAIRS = [('.p-h1', '#fqTitle'), ('.p-card', '#firstQuery .editor-wrap'), ('.p-room', '#firstQuery .fqroom'), ('.p-sample', '#firstQuery .fqsample'),
+         ('.p-ed', '#firstQuery .CodeMirror'), ('.p-bar', '#firstQuery .keybar'), ('.p-run', '#fqRun'), ('.p-skip', '#fqSkip'), ('.p-room .pose', '#firstQuery .fqroom .pose.p-sit')]
+BOXES = "s => s.map(x => { const r = document.querySelector(x).getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })"
+KEYS = """([sel, bar]) => { const b = document.querySelector(bar).getBoundingClientRect(); return Object.fromEntries([...document.querySelectorAll(sel)]
+  .map(e => [e.dataset.k || (e.dataset.text || e.textContent).trim(), e.getBoundingClientRect()]).filter(([n, r]) => r.width && r.right > b.left && r.left < b.right && !n.startsWith('‹') && n !== 'pad')
+  .map(([n, r]) => [n, [r.x, r.y, r.width, r.height]])); }"""
+def near(a, b, by=3): return max(abs(i - j) for i, j in zip(a, b)) <= by
+
+async def held(b, url, size='360', theme='day', state=None, pattern='**/codemirror.js', fail=False):
+    """a new visitor whose script (or data) is stuck on the way, or never comes"""
+    w, h = SIZES[size]
+    ctx = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=w < 700, has_touch=w < 900, service_workers='block')
+    pg = await ctx.new_page(); pg.errs = []; pg.touch = w < 900; pg.gate = asyncio.Event()
+    pg.on('pageerror', lambda e: pg.errs.append(str(e)))
+    await pg.add_init_script("""const s = %s; for (const k in s) localStorage.setItem('nwlab.' + k, JSON.stringify(s[k]));
+      window.__poster = false; new MutationObserver(() => { const p = document.getElementById('fqp'); if (p && p.classList.contains('on')) window.__poster = true; })
+        .observe(document, {subtree: true, childList: true, attributes: true});""" % json.dumps(dict(state or {}, theme=theme)))
+    async def hold(route):
+        if fail: return await route.abort()
+        await pg.gate.wait(); await route.continue_()
+    await pg.route(pattern, hold)
+    await pg.goto(url + '#home', wait_until='commit')
+    return pg
+
+async def go(pg):
+    pg.gate.set(); await pg.wait_for_selector('#fqp', state='detached'); await pg.wait_for_timeout(700)
+
+async def poster(b, url):
+    for size in SIZES:
+        for theme in ('day', 'night'):
+            t = f'poster {size} {theme}'
+            pg = await held(b, url, size, theme); await pg.wait_for_selector('#fqp .p-k.next'); await pg.wait_for_timeout(500)
+            check(await pg.is_visible('#fqp .p-h1') and await pg.inner_text('#fqp .p-k.next') == 'SELECT' and await pg.locator('#firstQuery').count() == 0, f'{t}: up before the app, SELECT glowing')
+            check(await pg.evaluate("(() => { const p = document.querySelector('#fqp'), e = document.elementFromPoint(innerWidth / 2, innerHeight - 5); return p.classList.contains('%s') && p.contains(e); })()" % theme), f'{t}: right theme from the first frame, nothing of the app showing through')
+            check(await pg.locator('#fqp .p-all[aria-hidden=true]').count() == 1 and await pg.inner_text('#fqp [role=status]') == 'Loading SQL Lab', f'{t}: hidden from screen readers but for "Loading SQL Lab"')
+            a = await pg.evaluate(BOXES, [x for x, _ in PAIRS]); ka = await pg.evaluate(KEYS, ['#fqp .p-k', '#fqp .p-bar'])
+            await shot(pg, f'{size}-{theme}-0poster')
+            await go(pg)
+            c = await pg.evaluate(BOXES, [y for _, y in PAIRS]); kc = await pg.evaluate(KEYS, ['#firstQuery .keybar:not([hidden]) .kk', '#firstQuery .keybar'])
+            off = [(x, y, z) for (x, _), y, z in zip(PAIRS, a, c) if not near(y, z)]
+            check(not off, f'{t}: same places as the live screen {off}')
+            off = [k for k in set(ka) | set(kc) if k not in ka or k not in kc or not near(ka[k], kc[k])]
+            check(len(ka) >= 12 and not off, f'{t}: {len(ka)} keys within 3px of the live ones {off}')
+            check(await pg.locator('#fqp, #fqp-css').count() == 0 and not pg.errs, f'{t}: then gone {pg.errs}')
+            await pg.context.close()
+
+    # taps before the app is ready are kept, and the glow moves along on the poster
+    for size in ('360', '884'):
+        pg = await held(b, url, size); await pg.wait_for_selector('#fqp .p-k.next')
+        for k in STEPS:
+            now = await pg.evaluate("[...document.querySelectorAll('#fqp .next')].map(e => e.dataset.k)")
+            check(now == [k], f'poster {size}: {k} glows ({now})')
+            where = await pg.locator('#fqp .p-k.next').bounding_box(); vw = SIZES[size][0]
+            check(where['x'] >= 0 and where['x'] + where['width'] <= vw, f'poster {size}: {k} in sight')
+            await press(pg, pg.locator('#fqp .p-k.next'))
+        check(await pg.inner_text('#fqp .p-code') == 'SELECT *\nFROM dbo.Products', f'poster {size}: the taps show ({await pg.inner_text("#fqp .p-code")!r})')
+        await press(pg, pg.locator('#fqp .p-run'))
+        check(await pg.inner_text('#fqp .p-run') == 'One moment…', f'poster {size}: Run waits')
+        await go(pg); await pg.wait_for_selector('.fqwin')
+        check((await value(pg)).split() == ['SELECT', '*', 'FROM', 'dbo.Products'] and '77 products' in await pg.inner_text('.fqwin') and not pg.errs, f'poster {size}: queued taps give the query and its answer {pg.errs}')
+        await pg.context.close()
+    pg = await held(b, url); await pg.wait_for_selector('#fqp .p-k.next'); await press(pg, pg.locator('#fqp .p-k.next')); await press(pg, pg.locator('#fqp .p-skip'))
+    await go(pg); await pg.wait_for_selector('#welcomeName')
+    check(await stored(pg, 'firstQuery') == 'skipped' and not pg.errs, f'poster: Skip is kept too {pg.errs}'); await pg.context.close()
+
+    # fonts that never come move nothing
+    pg = await held(b, url); await pg.wait_for_selector('#fqp .p-k.next'); await pg.wait_for_timeout(700)
+    a = await pg.evaluate(KEYS, ['#fqp .p-k', '#fqp .p-bar']); boxes = await pg.evaluate(BOXES, [x for x, _ in PAIRS]); await pg.context.close()
+    pg = await held(b, url); await pg.route('**/*.woff2', lambda r: r.abort()); await pg.reload(wait_until='commit'); await pg.wait_for_selector('#fqp .p-k.next'); await pg.wait_for_timeout(700)
+    c = await pg.evaluate(KEYS, ['#fqp .p-k', '#fqp .p-bar'])
+    check(set(a) == set(c) and all(near(a[k], c[k]) for k in a) and all(near(x, y) for x, y in zip(boxes, await pg.evaluate(BOXES, [x for x, _ in PAIRS]))), 'poster: same layout with the fallback fonts')
+    pg.gate.set(); await pg.context.close()
+
+    # returning visitors keep the plain loading line
+    for label, state in (('progress', dict(progress={'FQ1.1': 'done'})), ('a level', dict(level='new')), ('first query done', dict(firstQuery='done')),
+                         ('a lesson begun', dict(learn={'x': {}})), ('started', dict(homeStarted=True))):
+        pg = await held(b, url, state=state); await pg.wait_for_selector('#boot')
+        check(await pg.locator('#fqp').count() == 0 and await pg.evaluate('window.__poster') is False and 'Loading the practice database' in await pg.inner_text('#boot'), f'no poster: {label}')
+        pg.gate.set(); await pg.context.close()
+
+    # whatever does not arrive, the message is seen
+    for what in ('**/nw.json', '**/codemirror.js', '**/sql-asm.js'):
+        pg = await held(b, url, pattern=what, fail=True)
+        if 'codemirror' in what:
+            await pg.wait_for_selector('#boot'); await pg.wait_for_timeout(1500)
+            check(await pg.locator('#fqp').count() == 0 and await pg.is_visible('#boot'), 'script missing: no picture pretending to be the app')
+        else:
+            await pg.wait_for_selector('.bootfail')
+            check(await pg.locator('#fqp, #firstQuery').count() == 0 and await pg.is_visible('.bootfail button'), f'{what} missing: the failure message and Try again are on screen')
+        await pg.context.close()
+
 async def main(url):
     async with async_playwright() as p:
         b = await p.chromium.launch()
+        await poster(b, url)
         for size in SIZES:
             for theme in ('day', 'night'):
                 t = f'{size} {theme}'
