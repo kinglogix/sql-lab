@@ -75,12 +75,18 @@
       {
         "type": "write",
         "id": "qc-country-totals",
-        "prompt": "For orders 10248 through 10252 shipped to Brazil or France, return ShipCountry and total_freight rounded to two decimals. Use one CTE to define the order batch and another to total freight by country. Sort by ShipCountry.", "requires": [{"uses": "CTE", "min": 2}],
+        "prompt": "The sales team is comparing Brazil and France for 1997. From `dbo.Orders`, return ShipCountry and total_freight rounded to two decimals for orders shipped to Brazil or France and placed in 1997 (from '1997-01-01' up to, but not including, '1998-01-01'). Use one CTE to define the order batch and another to total freight by country. Sort by ShipCountry.",
+        "requires": [
+          {
+            "uses": "CTE",
+            "min": 2
+          }
+        ],
         "solution": [
           "WITH batch AS (",
           "    SELECT OrderID, ShipCountry, Freight",
           "    FROM dbo.Orders",
-          "    WHERE OrderID BETWEEN 10248 AND 10252",
+          "    WHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'",
           "      AND ShipCountry IN ('Brazil', 'France')",
           "),",
           "country_totals AS (",
@@ -95,21 +101,12 @@
         "expected": {
           "rowCount": 2,
           "firstRows": [
-            [
-              "Brazil",
-              65.83
-            ],
-            [
-              "France",
-              73.72
-            ]
+            ["Brazil", 2226.01],
+            ["France", 2467.76]
           ]
         },
-        "explain": "The two French orders are rolled into one row. Brazil has one matching order.",
-        "concepts": [
-          "cte",
-          "group-by"
-        ]
+        "explain": "Each country's orders roll into one row in the second step.",
+        "concepts": ["cte", "group-by"]
       }
     ]
   },
@@ -493,88 +490,14 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
-          "id": "f-chain-where",
-          "example": "First keep active products. Then count them by supplier. Only now can the last query check the count.\n\n```sql\nWITH active_items AS (\n  SELECT SupplierID FROM dbo.Products\n  WHERE Discontinued = 0\n), sizes AS (\n  SELECT SupplierID, COUNT(*) AS items\n  FROM active_items\n  GROUP BY SupplierID\n)\nSELECT SupplierID FROM sizes\nWHERE items >= 3;\n```",
-          "prompt": "Same batch, now report each country's order count and freight. Fill in the condition that keeps countries with at least two orders.",
-          "scaffold": [
-            "WITH batch AS (",
-            "    SELECT OrderID, ShipCountry, Freight",
-            "    FROM dbo.Orders",
-            "    WHERE OrderID BETWEEN 10258 AND 10267",
-            "),",
-            "country_totals AS (",
-            "    SELECT ShipCountry,",
-            "           COUNT(*) AS order_count,",
-            "           ROUND(SUM(Freight), 2) AS total_freight",
-            "    FROM batch",
-            "    GROUP BY ShipCountry",
-            ")",
-            "SELECT ShipCountry, order_count, total_freight",
-            "FROM country_totals",
-            "WHERE [[cond]]",
-            "ORDER BY ShipCountry;"
-          ],
-          "blanks": [
-            {
-              "name": "cond",
-              "answer": "order_count >= 2",
-              "placeholder": "condition",
-              "size": "phrase",
-              "hint": "Filter on the count the second step already worked out."
-            }
-          ],
-          "solution": [
-            "WITH batch AS (",
-            "    SELECT OrderID, ShipCountry, Freight",
-            "    FROM dbo.Orders",
-            "    WHERE OrderID BETWEEN 10258 AND 10267",
-            "),",
-            "country_totals AS (",
-            "    SELECT ShipCountry,",
-            "           COUNT(*) AS order_count,",
-            "           ROUND(SUM(Freight), 2) AS total_freight",
-            "    FROM batch",
-            "    GROUP BY ShipCountry",
-            ")",
-            "SELECT ShipCountry, order_count, total_freight",
-            "FROM country_totals",
-            "WHERE order_count >= 2",
-            "ORDER BY ShipCountry;"
-          ],
-          "expected": {
-            "rowCount": 2,
-            "firstRows": [
-              [
-                "Austria",
-                2,
-                286.57
-              ],
-              [
-                "Germany",
-                2,
-                263.67
-              ]
-            ]
-          },
-          "explain": "Austria and Germany each have two orders in this batch. No HAVING needed: the count is already a column.",
-          "concepts": [
-            "cte",
-            "group-by"
-          ],
-          "difficulty": 2,
-          "warmup": true
-        },
-        {
           "type": "write",
-          "id": "w-chain",
-          "example": "Name a set of low prices, then find the highest of those prices per category.\n\n```sql\nWITH budget AS (\n  SELECT CategoryID, UnitPrice\n  FROM dbo.Products WHERE UnitPrice < 20\n), limits AS (\n  SELECT CategoryID, MAX(UnitPrice) AS high\n  FROM budget GROUP BY CategoryID\n)\nSELECT CategoryID, high FROM limits\nORDER BY high DESC;\n```",
-          "prompt": "For orders 10253 through 10262, build a report with ShipCountry, order_count and total_freight rounded to two decimals. Define the batch and the country totals in separate CTEs. Show only countries with at least two orders and sort by ShipCountry.", "requires": [{"uses": "CTE", "min": 2}],
+          "id": "f-chain-where",
+          "prompt": "Finance is reviewing January 1998 by country. Rebuild the two steps from See it (a CTE named batch from `dbo.Orders`, then country_totals reading from it; report ShipCountry, order_count and total_freight rounded to 2 decimals, sorted by ShipCountry). The change to make: batch holds orders placed from '1998-01-01' up to, but not including, '1998-02-01'. Show every country for now.",
           "solution": [
             "WITH batch AS (",
             "    SELECT OrderID, ShipCountry, Freight",
             "    FROM dbo.Orders",
-            "    WHERE OrderID BETWEEN 10253 AND 10262",
+            "    WHERE OrderDate >= '1998-01-01' AND OrderDate < '1998-02-01'",
             "),",
             "country_totals AS (",
             "    SELECT ShipCountry,",
@@ -585,29 +508,66 @@
             ")",
             "SELECT ShipCountry, order_count, ROUND(total_freight, 2) AS total_freight",
             "FROM country_totals",
-            "WHERE order_count >= 2",
+            "ORDER BY ShipCountry;"
+          ],
+          "example": "First keep active products. Then count them by supplier. Only now can the last query check the count.\n\n```sql\nWITH active_items AS (\n  SELECT SupplierID FROM dbo.Products\n  WHERE Discontinued = 0\n), sizes AS (\n  SELECT SupplierID, COUNT(*) AS items\n  FROM active_items\n  GROUP BY SupplierID\n)\nSELECT SupplierID FROM sizes\nWHERE items >= 3;\n```",
+          "concepts": ["cte", "group-by"],
+          "difficulty": 2,
+          "requires": [
+            {
+              "uses": "CTE",
+              "min": 2
+            }
+          ],
+          "warmup": true,
+          "expected": {
+            "rowCount": 14,
+            "firstRows": [
+              ["Argentina", 2, 110.61],
+              ["Austria", 3, 537.32],
+              ["Belgium", 2, 480.76]
+            ]
+          }
+        },
+        {
+          "type": "write",
+          "id": "w-chain",
+          "example": "Name a set of low prices, then find the highest of those prices per category.\n\n```sql\nWITH budget AS (\n  SELECT CategoryID, UnitPrice\n  FROM dbo.Products WHERE UnitPrice < 20\n), limits AS (\n  SELECT CategoryID, MAX(UnitPrice) AS high\n  FROM budget GROUP BY CategoryID\n)\nSELECT CategoryID, high FROM limits\nORDER BY high DESC;\n```",
+          "prompt": "Finance now wants only the busy countries from January 1998. Build a report from `dbo.Orders` with ShipCountry, order_count and total_freight rounded to two decimals, for orders placed from '1998-01-01' up to, but not including, '1998-02-01'. Define the batch and the country totals in separate CTEs. Show only countries with at least 4 orders and sort by ShipCountry.",
+          "requires": [
+            {
+              "uses": "CTE",
+              "min": 2
+            }
+          ],
+          "solution": [
+            "WITH batch AS (",
+            "    SELECT OrderID, ShipCountry, Freight",
+            "    FROM dbo.Orders",
+            "    WHERE OrderDate >= '1998-01-01' AND OrderDate < '1998-02-01'",
+            "),",
+            "country_totals AS (",
+            "    SELECT ShipCountry,",
+            "           COUNT(*) AS order_count,",
+            "           SUM(Freight) AS total_freight",
+            "    FROM batch",
+            "    GROUP BY ShipCountry",
+            ")",
+            "SELECT ShipCountry, order_count, ROUND(total_freight, 2) AS total_freight",
+            "FROM country_totals",
+            "WHERE order_count >= 4",
             "ORDER BY ShipCountry;"
           ],
           "expected": {
-            "rowCount": 2,
+            "rowCount": 5,
             "firstRows": [
-              [
-                "Brazil",
-                3,
-                75.19
-              ],
-              [
-                "Switzerland",
-                2,
-                171.31
-              ]
+              ["Brazil", 6, 359.84],
+              ["France", 8, 375.05],
+              ["Germany", 9, 923.04]
             ]
           },
-          "explain": "Brazil and Switzerland are the only countries with at least two orders in that batch.",
-          "concepts": [
-            "cte",
-            "group-by"
-          ]
+          "explain": "The filter on order_count works in the last step because country_totals already holds the counts.",
+          "concepts": ["cte", "group-by"]
         }
       ]
     },

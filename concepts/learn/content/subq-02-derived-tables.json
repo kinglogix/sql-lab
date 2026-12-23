@@ -72,45 +72,34 @@
       {
         "type": "write",
         "id": "qc-order-report",
-        "prompt": "For orders 10251 through 10253, show OrderID, ShipCountry and the total line-item quantity as units. Summarise the line items in a derived table before joining to Orders. Sort by OrderID.", "requires": [{"uses": "derived table"}],
+        "prompt": "The sales rep for Norway wants to know how big each parcel was. For orders shipped to Norway (ShipCountry 'Norway' in `dbo.Orders`), show OrderID, ShipCountry and the total quantity from `dbo.[Order Details]` as units. Summarise the line items in a derived table before joining to Orders. Sort by OrderID.",
+        "requires": [
+          {
+            "uses": "derived table"
+          }
+        ],
         "solution": [
           "SELECT o.OrderID, o.ShipCountry, d.units",
           "FROM dbo.Orders AS o",
           "JOIN (",
           "    SELECT OrderID, SUM(Quantity) AS units",
           "    FROM dbo.[Order Details]",
-          "    WHERE OrderID BETWEEN 10251 AND 10253",
           "    GROUP BY OrderID",
           ") AS d",
           "    ON d.OrderID = o.OrderID",
+          "WHERE o.ShipCountry = 'Norway'",
           "ORDER BY o.OrderID;"
         ],
         "expected": {
-          "rowCount": 3,
+          "rowCount": 6,
           "firstRows": [
-            [
-              10251,
-              "France",
-              41
-            ],
-            [
-              10252,
-              "Belgium",
-              105
-            ],
-            [
-              10253,
-              "Brazil",
-              102
-            ]
+            [10387, "Norway", 48],
+            [10520, "Norway", 13],
+            [10639, "Norway", 8]
           ]
         },
-        "explain": "Three order headers match three totals from the derived table.",
-        "concepts": [
-          "subquery",
-          "group-by",
-          "join"
-        ]
+        "explain": "Each order header matches one total from the derived table.",
+        "concepts": ["subquery", "group-by", "join"]
       }
     ],
     "intro": "Used derived tables before? Get both right on the first try and we'll take you straight to practice."
@@ -467,76 +456,47 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-derived",
-          "example": "Run the inner SELECT alone. Each supplier gets one highest price. Give that result a name to use it as a table.\n\n```sql\nSELECT costs.SupplierID, costs.high\nFROM (\n  SELECT SupplierID, MAX(UnitPrice) AS high\n  FROM dbo.Products\n  GROUP BY SupplierID\n) AS costs;\n```",
-          "prompt": "Show each order's freight next to its **biggest single line quantity**, for orders 10248 through 10251. This time the blank is the whole derived table's query.",
-          "scaffold": [
-            "SELECT o.OrderID, o.Freight, d.biggest_line",
-            "FROM dbo.Orders AS o",
-            "JOIN (",
-            "    [[inner]]",
-            ") AS d",
-            "    ON d.OrderID = o.OrderID",
-            "WHERE o.OrderID BETWEEN 10248 AND 10251",
-            "ORDER BY o.OrderID;"
-          ],
-          "blanks": [
-            {
-              "name": "inner",
-              "answer": "SELECT OrderID, MAX(Quantity) AS biggest_line FROM dbo.[Order Details] GROUP BY OrderID",
-              "placeholder": "SELECT ...",
-              "size": "clause",
-              "hint": "One row per order, with a MAX named biggest_line so the outer SELECT can use it."
-            }
-          ],
+          "prompt": "The warehouse wants to find its longest orders. Rebuild the inside of the query from See it (the SELECT on `dbo.[Order Details]` that makes one row per OrderID), with two parts changed to fit the job: count the lines as `line_count` instead of adding up units, and keep only orders with at least 6 lines. Return OrderID and line_count, sorted by OrderID. This is the query your next derived table will hold.",
           "solution": [
-            "SELECT o.OrderID, o.Freight, d.biggest_line",
-            "FROM dbo.Orders AS o",
-            "JOIN (",
-            "    SELECT OrderID, MAX(Quantity) AS biggest_line FROM dbo.[Order Details] GROUP BY OrderID",
-            ") AS d",
-            "    ON d.OrderID = o.OrderID",
-            "WHERE o.OrderID BETWEEN 10248 AND 10251",
-            "ORDER BY o.OrderID;"
+            "SELECT OrderID, COUNT(*) AS line_count",
+            "FROM dbo.[Order Details]",
+            "GROUP BY OrderID",
+            "HAVING COUNT(*) >= 6",
+            "ORDER BY OrderID;"
           ],
+          "example": "Run the inner SELECT alone. Each supplier gets one highest price. Give that result a name to use it as a table.\n\n```sql\nSELECT costs.SupplierID, costs.high\nFROM (\n  SELECT SupplierID, MAX(UnitPrice) AS high\n  FROM dbo.Products\n  GROUP BY SupplierID\n) AS costs;\n```",
+          "concepts": ["subquery", "group-by", "join"],
+          "difficulty": 2,
+          "warmup": true,
           "expected": {
             "rowCount": 4,
             "firstRows": [
-              [
-                10248,
-                32.38,
-                12
-              ],
-              [
-                10249,
-                11.61,
-                40
-              ]
+              [10657, 6],
+              [10847, 6],
+              [10979, 6]
             ]
-          },
-          "explain": "The outer WHERE trims the orders after the join, so the derived table groups every order first. That is fine on a small table, and the filter inside the derived table is the faster habit.",
-          "concepts": [
-            "subquery",
-            "group-by",
-            "join"
-          ],
-          "difficulty": 2,
-          "warmup": true
+          }
         },
         {
           "type": "write",
           "id": "w-lines",
           "example": "Count the products first. Join each count to the supplier with the same ID.\n\n```sql\nSELECT s.CompanyName, totals.items\nFROM dbo.Suppliers AS s\nJOIN (\n  SELECT SupplierID, COUNT(*) AS items\n  FROM dbo.Products\n  GROUP BY SupplierID\n) AS totals\nON totals.SupplierID = s.SupplierID;\n```",
-          "prompt": "For orders 10254 through 10257, return OrderID, Freight and line_count. Summarise the number of lines per order in a derived table before joining to Orders. Sort by OrderID.", "requires": [{"uses": "derived table"}],
+          "prompt": "The warehouse also wants to know what those long orders cost to ship. Return OrderID, Freight and line_count for orders with at least 6 lines. Summarise `dbo.[Order Details]` in a derived table before joining to `dbo.Orders`. Sort by OrderID.",
+          "requires": [
+            {
+              "uses": "derived table"
+            }
+          ],
           "solution": [
             "SELECT o.OrderID, o.Freight, d.line_count",
             "FROM dbo.Orders AS o",
             "JOIN (",
             "    SELECT OrderID, COUNT(*) AS line_count",
             "    FROM dbo.[Order Details]",
-            "    WHERE OrderID BETWEEN 10254 AND 10257",
             "    GROUP BY OrderID",
+            "    HAVING COUNT(*) >= 6",
             ") AS d",
             "    ON d.OrderID = o.OrderID",
             "ORDER BY o.OrderID;"
@@ -544,34 +504,13 @@
           "expected": {
             "rowCount": 4,
             "firstRows": [
-              [
-                10254,
-                22.98,
-                3
-              ],
-              [
-                10255,
-                148.33,
-                4
-              ],
-              [
-                10256,
-                13.97,
-                2
-              ],
-              [
-                10257,
-                81.91,
-                3
-              ]
+              [10657, 352.69, 6],
+              [10847, 487.57, 6],
+              [10979, 353.07, 6]
             ]
           },
-          "explain": "Each charge appears once. Order 10255 has the most lines in this batch.",
-          "concepts": [
-            "subquery",
-            "group-by",
-            "join"
-          ]
+          "explain": "The derived table has one row per long order, so each freight charge appears once.",
+          "concepts": ["subquery", "group-by", "join"]
         }
       ],
       "concepts": [

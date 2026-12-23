@@ -48,7 +48,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "How many products are in each category? Use `dbo.Products` (it has a CategoryID column). Return: `CategoryID` and `products` (one row per category).",
+        "prompt": "The category managers want to know how large each category is. How many products are in each one? Use `dbo.Products` (it has a CategoryID column). Return: `CategoryID` and `products` (one row per category).",
         "solution": [
           "SELECT CategoryID,",
           "       COUNT(*) AS products",
@@ -59,24 +59,13 @@
         "expected": {
           "rowCount": 8,
           "firstRows": [
-            [
-              1,
-              12
-            ],
-            [
-              2,
-              12
-            ],
-            [
-              3,
-              13
-            ]
+            [1, 12],
+            [2, 12],
+            [3, 13]
           ]
         },
         "explain": "Eight categories, so eight rows.",
-        "concepts": [
-          "group-by"
-        ],
+        "concepts": ["group-by"],
         "difficulty": 1
       }
     ]
@@ -385,60 +374,36 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-clause",
+          "prompt": "The sales manager wants to compare the team. Rebuild the per-country report from See it (a label, `orders`, and `total_freight` rounded to 2 decimals from `dbo.Orders`, sorted by the label), with one change: make one row per EmployeeID instead of per ShipCountry.",
+          "solution": [
+            "SELECT EmployeeID,",
+            "       COUNT(*) AS orders,",
+            "       ROUND(SUM(Freight), 2) AS total_freight",
+            "FROM dbo.Orders",
+            "GROUP BY EmployeeID",
+            "ORDER BY EmployeeID;"
+          ],
           "coach": "Look for the label you want beside each count. That label tells SQL which rows belong together.",
           "example": "To give each country its own customer count, use the country as the group label.\n\n`SELECT Country, COUNT(*) AS customers FROM dbo.Customers GROUP BY Country;`",
-          "prompt": "Orders per customer. Fill in the whole last line.",
-          "scaffold": [
-            "SELECT CustomerID,",
-            "       COUNT(*) AS orders",
-            "FROM dbo.Orders",
-            "[[clause]];"
-          ],
-          "blanks": [
-            {
-              "name": "clause",
-              "answer": "GROUP BY CustomerID",
-              "placeholder": "clause",
-              "size": "clause",
-              "hint": "Two keywords, then the column that names the pile."
-            }
-          ],
-          "solution": [
-            "SELECT CustomerID,",
-            "       COUNT(*) AS orders",
-            "FROM dbo.Orders",
-            "GROUP BY CustomerID;"
-          ],
+          "concepts": ["group-by"],
+          "difficulty": 1,
+          "warmup": true,
           "expected": {
-            "rowCount": 89,
+            "rowCount": 9,
             "firstRows": [
-              [
-                "ALFKI",
-                6
-              ],
-              [
-                "ANATR",
-                4
-              ],
-              [
-                "ANTON",
-                7
-              ]
+              [1, 123, 8836.64],
+              [2, 96, 8696.41],
+              [3, 127, 10884.74]
             ]
-          },
-          "explain": "89 customers have orders, so 89 rows.",
-          "concepts": [
-            "group-by"
-          ],
-          "difficulty": 1
+          }
         },
         {
           "type": "write",
           "id": "w-shipper",
           "example": "The same pile can answer two questions. Here we count products and find the lowest price in each category.\n\n`SELECT CategoryID, COUNT(*) AS products, MIN(UnitPrice) AS cheapest FROM dbo.Products GROUP BY CategoryID;`",
-          "prompt": "From `dbo.Orders`, for each shipper (ShipVia), show how many orders it carried and its biggest freight charge. Return: `ShipVia`, `orders`, `max_freight`. Sort by ShipVia.",
+          "prompt": "Before renewing carrier contracts, the shipping lead wants a summary of each one. From `dbo.Orders`, for each shipper (ShipVia), show how many orders it carried and its biggest freight charge. Return: `ShipVia`, `orders`, `max_freight`. Sort by ShipVia.",
           "solution": [
             "SELECT ShipVia,",
             "       COUNT(*) AS orders,",
@@ -451,27 +416,13 @@
           "expected": {
             "rowCount": 3,
             "firstRows": [
-              [
-                1,
-                249,
-                458.78
-              ],
-              [
-                2,
-                326,
-                890.78
-              ],
-              [
-                3,
-                255,
-                1007.64
-              ]
+              [1, 249, 458.78],
+              [2, 326, 890.78],
+              [3, 255, 1007.64]
             ]
           },
           "explain": "Three rows, one per shipper.",
-          "concepts": [
-            "group-by"
-          ],
+          "concepts": ["group-by"],
           "difficulty": 1
         }
       ]

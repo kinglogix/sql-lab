@@ -94,7 +94,12 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "For customer ALFKI, return OrderID, OrderDate and the date of their **next** order as `next_date`. Sort by OrderDate, then OrderID. Use LEAD.", "requires": [{"fn": "LEAD"}],
+        "prompt": "The account manager is checking ALFKI's ordering rhythm. From `dbo.Orders`, for customer ALFKI, return OrderID, OrderDate and the date of their **next** order as `next_date`. Sort by OrderDate, then OrderID. Use LEAD.",
+        "requires": [
+          {
+            "fn": "LEAD"
+          }
+        ],
         "solution": [
           "SELECT OrderID,",
           "       OrderDate,",
@@ -412,75 +417,47 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-pct",
-          "coach": "First find the change in units. Compare that change with the starting amount. If the starting amount is zero, a percentage is undefined.",
-          "example": "A rise from 40 to 50 is a gain of 10. Divide 10 by 40 and multiply by 100 to get 25%. `NULLIF(40, 0)` keeps 40 but would turn a zero into NULL.",
-          "prompt": "Percent change in orders from the previous month, rounded to 1 decimal. Fill in the whole calculation; `prev_orders` is already there from the CTE.",
-          "scaffold": [
-            "WITH monthly AS (",
-            "    SELECT YEAR(OrderDate)  AS order_year,",
-            "           MONTH(OrderDate) AS order_month,",
-            "           COUNT(*)         AS orders",
-            "    FROM dbo.Orders",
-            "    GROUP BY YEAR(OrderDate), MONTH(OrderDate)",
-            "),",
-            "with_prev AS (",
-            "    SELECT order_year, order_month, orders,",
-            "           LAG(orders) OVER (ORDER BY order_year, order_month) AS prev_orders",
-            "    FROM monthly",
-            ")",
-            "SELECT order_year,",
-            "       order_month,",
-            "       [[pct]] AS pct_change",
-            "FROM with_prev",
-            "ORDER BY order_year, order_month;"
+          "prompt": "The Spain desk wants to see when each customer ordered before. Rebuild the `prev_date` column from See it (CustomerID, OrderID, OrderDate and `prev_date` from `dbo.Orders`, using LAG for each customer by OrderDate then OrderID), with one change: cover orders shipped to Spain instead of customer ALFKI. Leave the other columns out. Sort by CustomerID, then OrderDate, then OrderID.",
+          "solution": [
+            "SELECT CustomerID,",
+            "       OrderID,",
+            "       OrderDate,",
+            "       LAG(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate, OrderID) AS prev_date",
+            "FROM dbo.Orders",
+            "WHERE ShipCountry = 'Spain'",
+            "ORDER BY CustomerID, OrderDate, OrderID;"
           ],
-          "blanks": [
+          "coach": "Decide where each customer's list starts over, and what puts their orders in sequence.",
+          "example": "`LEAD(OrderID) OVER (PARTITION BY ShipVia ORDER BY OrderDate, OrderID)` reads the next order for the same carrier. LAG looks the other way.",
+          "concepts": ["lag-lead", "safe-divide"],
+          "difficulty": 3,
+          "requires": [
             {
-              "name": "pct",
-              "answer": "ROUND(100.0 * (orders - prev_orders) / NULLIF(prev_orders, 0), 1)",
-              "placeholder": "ROUND( … , 1)",
-              "size": "clause",
-              "hint": "(this month − last month) ÷ last month, × 100.0. Wrap the divisor in NULLIF(…, 0)."
+              "fn": "LAG"
             }
           ],
-          "solution": [
-            "WITH monthly AS (",
-            "    SELECT YEAR(OrderDate)  AS order_year,",
-            "           MONTH(OrderDate) AS order_month,",
-            "           COUNT(*)         AS orders",
-            "    FROM dbo.Orders",
-            "    GROUP BY YEAR(OrderDate), MONTH(OrderDate)",
-            "),",
-            "with_prev AS (",
-            "    SELECT order_year, order_month, orders,",
-            "           LAG(orders) OVER (ORDER BY order_year, order_month) AS prev_orders",
-            "    FROM monthly",
-            ")",
-            "SELECT order_year,",
-            "       order_month,",
-            "       ROUND(100.0 * (orders - prev_orders) / NULLIF(prev_orders, 0), 1) AS pct_change",
-            "FROM with_prev",
-            "ORDER BY order_year, order_month;"
-          ],
+          "warmup": true,
           "expected": {
             "rowCount": 23,
             "firstRows": [
-              [1996, 7, null],
-              [1996, 8, 13.6]
+              ["BOLID", 10326, "1996-10-10", null],
+              ["BOLID", 10801, "1997-12-29", "1996-10-10"],
+              ["BOLID", 10970, "1998-03-24", "1997-12-29"]
             ]
-          },
-          "explain": "December 1997 jumped 41.2%. If you got whole numbers (13 instead of 13.6), `orders` and `prev_orders` are integers: use 100.0.",
-          "concepts": ["lag-lead", "safe-divide"],
-          "difficulty": 3,
-          "warmup": true
+          }
         },
         {
           "type": "write",
           "id": "w-spain",
           "example": "To see the next order for the same carrier, use `LEAD(OrderID) OVER (PARTITION BY ShipVia ORDER BY OrderDate, OrderID)`. Change the partition when you want a different set of neighbours.",
-          "prompt": "Blank editor now. For orders shipped to Spain, return CustomerID, OrderID, OrderDate and `days_since_prev`: the days since that **customer's** previous order (NULL on their first). Order each customer's orders by OrderDate, then OrderID, and sort the result the same way, starting with CustomerID. Use LAG.", "requires": [{"fn": "LAG"}],
+          "prompt": "Now the Spain desk wants to know how long each customer waited. For orders in `dbo.Orders` shipped to Spain, return CustomerID, OrderID, OrderDate and `days_since_prev`: the days since that **customer's** previous order (NULL on their first). Order each customer's orders by OrderDate, then OrderID, and sort the result the same way, starting with CustomerID. Use LAG.",
+          "requires": [
+            {
+              "fn": "LAG"
+            }
+          ],
           "hint": "DATEDIFF(day, LAG(OrderDate) OVER (PARTITION BY … ORDER BY …), OrderDate)",
           "solution": [
             "SELECT CustomerID,",

@@ -95,10 +95,9 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
   hand('flt-01:w-spain', "SELECT c.City, c.CompanyName FROM Customers c WHERE c.Country = N'Spain'");
   hand('flt-01:qc-write', 'SELECT p.ProductName, p.UnitPrice FROM dbo.Products p WHERE 80 < p.UnitPrice');
   hand('fq-01:qc-all', 'SELECT c.* FROM dbo.Categories AS c');
-  hand('fq-02:f-cols', 'SELECT s.CompanyName, s.Country FROM dbo.Suppliers s');
-  hand('fq-02:f-cols', 'SELECT Country, CompanyName FROM dbo.Suppliers');
+  hand('fq-02:f-cols', 'SELECT c.CompanyName, c.City, c.Country FROM dbo.Customers c');
   hand('fq-03:w-hired', 'SELECT TOP (3) e.LastName, e.HireDate Hired FROM dbo.Employees e ORDER BY Hired DESC');
-  hand('fq-03:f-top', 'SELECT TOP (3) ProductName, UnitsInStock FROM dbo.Products ORDER BY 2 DESC');
+  hand('fq-03:f-top', 'SELECT TOP (3) ProductName, UnitPrice FROM dbo.Products ORDER BY 2 DESC');
   hand('fq-04:f-as', 'SELECT DISTINCT s.Country HomeCountry FROM dbo.Suppliers s');
   hand('fq-04:w-countries', 'SELECT DISTINCT c.Country CustomerCountry FROM dbo.Customers c ORDER BY c.Country ASC');
   hand('fq-04:w-countries', 'SELECT Country AS CustomerCountry FROM dbo.Customers GROUP BY Country ORDER BY 1');
@@ -106,6 +105,19 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
   hand('sum-03:w-combo', "SELECT o.ShipCountry, o.ShipVia, COUNT(*) n FROM dbo.Orders o WHERE o.ShipCountry IN ('Austria','Belgium','Denmark') GROUP BY o.ShipVia, o.ShipCountry ORDER BY n DESC, o.ShipCountry, o.ShipVia");
   hand('sum-03:qc-write', "SELECT ShipVia, COUNT(OrderID) AS orders FROM dbo.Orders WHERE ShipCountry = 'Spain' GROUP BY ShipVia ORDER BY orders DESC");
   hand('trn-02:qc-write', 'SELECT LastName, COALESCE(ReportsTo, 0) AS boss_id FROM dbo.Employees');
+  // the "rebuild and change one thing" writes
+  hand('flt-01:f-test', 'SELECT OrderID, CustomerID, ShipCountry, Freight FROM Orders WHERE 500 < Freight');
+  hand('flt-02:f-in', "SELECT OrderID, ShipCountry, Freight FROM dbo.Orders WHERE Freight > 100 AND ShipCountry IN ('Spain', 'Germany', 'France') ORDER BY OrderID");
+  hand('flt-04:f-notnull', 'SELECT LastName, Region, Country FROM dbo.Employees WHERE NOT Region IS NULL ORDER BY LastName');
+  hand('jn-02:f-null', "SELECT c.CustomerID, c.Country, o.OrderID FROM dbo.Orders o RIGHT JOIN dbo.Customers c ON c.CustomerID = o.CustomerID WHERE c.Country = 'Spain' ORDER BY c.CustomerID, o.OrderID");
+  hand('subq-01:f-bench', "SELECT o.OrderID, o.Freight FROM dbo.Orders o WHERE o.ShipCountry = 'Norway' AND o.Freight > (SELECT AVG(x.Freight) FROM dbo.Orders x WHERE x.ShipCountry = o.ShipCountry) ORDER BY o.OrderID");
+  hand('subq-02:f-derived', 'SELECT OrderID, COUNT(ProductID) AS line_count FROM dbo.[Order Details] GROUP BY OrderID HAVING COUNT(ProductID) > 5 ORDER BY OrderID');
+  hand('subq-04:f-none', 'SELECT c.CategoryID, c.CategoryName FROM dbo.Categories c WHERE c.CategoryID NOT IN (SELECT CategoryID FROM dbo.Products WHERE UnitPrice > 100) ORDER BY c.CategoryID');
+  hand('corr-01:f-line', 'SELECT ProductID, UnitsInStock, ROUND(AVG(CAST(UnitsInStock AS decimal(10, 2))) OVER (), 2) AS category_avg FROM dbo.Products WHERE CategoryID = 8 ORDER BY ProductID');
+  hand('cte-01:f-cond', 'WITH order_lines AS (SELECT OrderID, COUNT(*) AS line_count FROM dbo.[Order Details] GROUP BY OrderID HAVING COUNT(*) >= 6) SELECT OrderID, line_count FROM order_lines ORDER BY OrderID');
+  hand('wf-03:f-top-per-cat', 'WITH n AS (SELECT ProductName, CategoryID, UnitPrice, ROW_NUMBER() OVER (PARTITION BY CategoryID ORDER BY UnitPrice DESC, ProductID) AS row_num FROM dbo.Products) SELECT ProductName, CategoryID, UnitPrice, row_num FROM n WHERE CategoryID IN (6, 7) ORDER BY CategoryID, row_num');
+  hand('wf-06:f-topn', "SELECT o.ShipCountry, o.CustomerID, ROUND(SUM(o.Freight), 2) AS total_freight FROM dbo.Orders o WHERE o.ShipCountry = 'Denmark' OR o.ShipCountry = 'Finland' OR o.ShipCountry = 'Norway' OR o.ShipCountry = 'Sweden' GROUP BY o.ShipCountry, o.CustomerID ORDER BY 1, 2");
+
   hand('2.3', 'SELECT EmployeeID, COUNT(*) n FROM dbo.Orders GROUP BY EmployeeID ORDER BY COUNT(*) DESC, EmployeeID DESC');   // ties in any order
   hand('2.3', 'SELECT EmployeeID, COUNT(*) n FROM dbo.Orders GROUP BY EmployeeID ORDER BY n DESC');
   hand('FQ1.3', 'SELECT s.CompanyName, s.City, s.Country FROM dbo.Suppliers s ORDER BY s.City');
@@ -116,7 +128,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
   near('fq-04:w-countries', 'SELECT DISTINCT Country FROM dbo.Customers ORDER BY Country', /CustomerCountry/);
   near('FQ1.8', 'SELECT DISTINCT Country FROM dbo.Suppliers', /sorted by Country, A to Z/);
   near('FQ1.8', 'SELECT DISTINCT Country FROM dbo.Suppliers ORDER BY Country DESC', /other way/);
-  near('case-01:w-band', "SELECT OrderID, Freight, CASE WHEN Freight < 25 THEN 'Economy' WHEN Freight < 75 THEN 'Standard' ELSE 'Priority' END FROM dbo.Orders WHERE OrderID BETWEEN 10253 AND 10257", /sorted by OrderID/);
+  near('case-01:w-band', "SELECT OrderID, Freight, CASE WHEN Freight < 25 THEN 'Economy' WHEN Freight < 75 THEN 'Standard' ELSE 'Priority' END FROM dbo.Orders WHERE CustomerID = 'BOTTM' ORDER BY Freight", /sorted (by OrderID|the other way)/);
   near('FQ1.3', 'SELECT Country, City, CompanyName FROM dbo.Suppliers', /Put CompanyName first/);
   near('fq-02:qc-write', 'SELECT Country, CompanyName FROM dbo.Customers', /order the task asks: CompanyName, Country/);
   near('jn-02:w-anti', "SELECT CompanyName FROM dbo.Customers c WHERE Country IN ('Spain','France') AND NOT EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID) ORDER BY CompanyName", /practises LEFT JOIN/);

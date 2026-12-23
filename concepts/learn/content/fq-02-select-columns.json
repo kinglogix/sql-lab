@@ -45,23 +45,15 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Show CompanyName and then Country for every customer (table `dbo.Customers`).", "columns": true,
-        "solution": [
-          "SELECT CompanyName,",
-          "       Country",
-          "FROM dbo.Customers;"
-        ],
+        "prompt": "The marketing team is building a mailing list. Show CompanyName and then Country for every customer (table `dbo.Customers`).",
+        "columns": true,
+        "solution": ["SELECT CompanyName,", "       Country", "FROM dbo.Customers;"],
         "expected": {
           "rowCount": 91,
-          "columns": [
-            "CompanyName",
-            "Country"
-          ]
+          "columns": ["CompanyName", "Country"]
         },
         "explain": "Two columns, in the order you typed them, and all 91 customers.",
-        "concepts": [
-          "select"
-        ]
+        "concepts": ["select"]
       }
     ]
   },
@@ -375,46 +367,31 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-cols",
-          "prompt": "Show each supplier's company name and country. Fill in the column list: the column names, separated by commas, as in the data below.",
+          "prompt": "The sales team wants to plan visits, so they need to see where each customer is. Rebuild the customer query you just completed (CompanyName and Country from `dbo.Customers`), with one change: add the City column between them.",
+          "solution": [
+            "SELECT CompanyName,",
+            "       City,",
+            "       Country",
+            "FROM dbo.Customers;"
+          ],
           "coach": "List just the requested columns in the order you want to see them. Put a comma between them.",
           "example": "To show the ID and name of each product, use `SELECT ProductID, ProductName FROM dbo.Products;`.",
-          "table": {"caption": "dbo.Suppliers (first 3 rows)", "columns": ["SupplierID", "CompanyName", "City", "Country"], "rows": [[1, "Exotic Liquids", "London", "UK"], [2, "New Orleans Cajun Delights", "New Orleans", "USA"], [3, "Grandma Kelly's Homestead", "Ann Arbor", "USA"]]},
-          "scaffold": [
-            "SELECT [[cols]]",
-            "FROM dbo.Suppliers;"
-          ],
-          "blanks": [
-            {
-              "name": "cols",
-              "answer": "CompanyName, Country",
-              "placeholder": "columns",
-              "size": "phrase",
-              "hint": "Two column names with a comma between them, and none after the last."
-            }
-          ],
-          "solution": [
-            "SELECT CompanyName, Country",
-            "FROM dbo.Suppliers;"
-          ],
+          "concepts": ["select"],
+          "difficulty": 1,
+          "columns": true,
+          "warmup": true,
           "expected": {
-            "rowCount": 29,
-            "columns": [
-              "CompanyName",
-              "Country"
-            ]
-          },
-          "explain": "29 suppliers, two columns.",
-          "concepts": [
-            "select"
-          ],
-          "difficulty": 1
+            "rowCount": 91,
+            "columns": ["CompanyName", "City", "Country"]
+          }
         },
         {
           "type": "write",
           "id": "w-details",
-          "prompt": "From the Order Details table, return OrderID, ProductID and Quantity, in that order.", "columns": true,
+          "prompt": "The warehouse wants a simple picking list of every order line. From the Order Details table (`dbo.[Order Details]`), return OrderID, ProductID and Quantity, in that order.",
+          "columns": true,
           "solution": [
             "SELECT OrderID,",
             "       ProductID,",
@@ -423,16 +400,10 @@
           ],
           "expected": {
             "rowCount": 2155,
-            "columns": [
-              "OrderID",
-              "ProductID",
-              "Quantity"
-            ]
+            "columns": ["OrderID", "ProductID", "Quantity"]
           },
           "explain": "Every order line, with only the three columns you asked for.",
-          "concepts": [
-            "select"
-          ]
+          "concepts": ["select"]
         }
       ]
     },

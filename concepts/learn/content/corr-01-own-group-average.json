@@ -71,7 +71,7 @@
       {
         "type": "write",
         "id": "qc-stock",
-        "prompt": "For CategoryID 7, return ProductID and UnitsInStock for products with stock strictly above their own category average. Use the full category for the average. Sort by ProductID.",
+        "prompt": "The produce buyer is looking for well-stocked items. For CategoryID 7 in `dbo.Products`, return ProductID and UnitsInStock for products with stock strictly above their own category average. Use the full category for the average. Sort by ProductID.",
         "solution": [
           "SELECT p.ProductID, p.UnitsInStock",
           "FROM dbo.Products AS p",
@@ -86,20 +86,12 @@
         "expected": {
           "rowCount": 2,
           "firstRows": [
-            [
-              14,
-              35
-            ],
-            [
-              28,
-              26
-            ]
+            [14, 35],
+            [28, 26]
           ]
         },
         "explain": "The Produce average is 20. Product 51 has 20 units and does not pass the strict comparison.",
-        "concepts": [
-          "correlated"
-        ]
+        "concepts": ["correlated"]
       }
     ]
   },
@@ -464,59 +456,43 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-line",
-          "example": "One order supplies the destination. The inner query averages freight for all orders going to that country.\n\n```sql\nSELECT o.OrderID,\n  (SELECT AVG(p.Freight)\n   FROM dbo.Orders AS p\n   WHERE p.ShipCountry = o.ShipCountry)\n   AS country_avg\nFROM dbo.Orders AS o;\n```",
-          "prompt": "Show the products from 7 to 13 priced above their own category's average price. This time the blank is the whole link line.",
-          "scaffold": [
-            "SELECT p.ProductID, p.CategoryID, p.UnitPrice",
-            "FROM dbo.Products AS p",
-            "WHERE p.ProductID BETWEEN 7 AND 13",
-            "  AND p.UnitPrice > (",
-            "      SELECT AVG(p2.UnitPrice)",
-            "      FROM dbo.Products AS p2",
-            "      [[link]]",
-            "  )",
-            "ORDER BY p.ProductID;"
-          ],
-          "blanks": [
-            {
-              "name": "link",
-              "answer": "WHERE p2.CategoryID = p.CategoryID",
-              "placeholder": "WHERE ...",
-              "size": "phrase",
-              "hint": "The inner copy should only see products in the outer row's category."
-            }
-          ],
+          "prompt": "The seafood buyer wants each product beside its category average. Rebuild the benchmark query from See it (ProductID, UnitsInStock and `category_avg` rounded to 2 decimals, from `dbo.Products`, sorted by ProductID) for Seafood (CategoryID 8). The change to make: leave out `global_avg`.",
           "solution": [
-            "SELECT p.ProductID, p.CategoryID, p.UnitPrice",
+            "SELECT p.ProductID,",
+            "       p.UnitsInStock,",
+            "       ROUND((",
+            "           SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
+            "           FROM dbo.Products AS p2",
+            "           WHERE p2.CategoryID = p.CategoryID",
+            "       ), 2) AS category_avg",
             "FROM dbo.Products AS p",
-            "WHERE p.ProductID BETWEEN 7 AND 13",
-            "  AND p.UnitPrice > (",
-            "      SELECT AVG(p2.UnitPrice)",
-            "      FROM dbo.Products AS p2",
-            "      WHERE p2.CategoryID = p.CategoryID",
-            "  )",
+            "WHERE p.CategoryID = 8",
             "ORDER BY p.ProductID;"
           ],
+          "example": "One order supplies the destination. The inner query averages freight for all orders going to that country.\n\n```sql\nSELECT o.OrderID,\n  (SELECT AVG(p.Freight)\n   FROM dbo.Orders AS p\n   WHERE p.ShipCountry = o.ShipCountry)\n   AS country_avg\nFROM dbo.Orders AS o;\n```",
+          "concepts": ["correlated"],
+          "difficulty": 2,
+          "warmup": true,
           "expected": {
-            "rowCount": 4
-          },
-          "explain": "Four of the seven are above their own category's average price. Each category brings its own cutoff.",
-          "concepts": [
-            "correlated"
-          ],
-          "difficulty": 2
+            "rowCount": 12,
+            "firstRows": [
+              [10, 31, 58.42],
+              [13, 24, 58.42],
+              [18, 42, 58.42]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-above-own",
           "example": "The outer list shows only early orders. The inner comparison still uses every order for that customer.\n\n```sql\nSELECT o.OrderID, o.Freight\nFROM dbo.Orders AS o\nWHERE o.OrderID < 10260\n  AND o.Freight < (\n    SELECT AVG(p.Freight)\n    FROM dbo.Orders AS p\n    WHERE p.CustomerID = o.CustomerID\n  );\n```",
-          "prompt": "From products 24, 28, 47 and 51, return ProductID and UnitsInStock for products strictly above their own category average stock. Include every product in each category’s benchmark. Sort by ProductID.",
+          "prompt": "The seafood buyer now wants only the well-stocked items. For Seafood (CategoryID 8) in `dbo.Products`, return ProductID and UnitsInStock for products strictly above their own category average stock. Sort by ProductID.",
           "solution": [
             "SELECT p.ProductID, p.UnitsInStock",
             "FROM dbo.Products AS p",
-            "WHERE p.ProductID IN (24, 28, 47, 51)",
+            "WHERE p.CategoryID = 8",
             "  AND p.UnitsInStock > (",
             "      SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",
             "      FROM dbo.Products AS p2",
@@ -525,22 +501,15 @@
             "ORDER BY p.ProductID;"
           ],
           "expected": {
-            "rowCount": 2,
+            "rowCount": 6,
             "firstRows": [
-              [
-                28,
-                26
-              ],
-              [
-                47,
-                36
-              ]
+              [36, 112],
+              [40, 123],
+              [41, 85]
             ]
           },
-          "explain": "Products 28 and 47 beat their own category benchmarks. Product 51 equals its benchmark.",
-          "concepts": [
-            "correlated"
-          ]
+          "explain": "The same inner query moves into WHERE, where each product is compared with it.",
+          "concepts": ["correlated"]
         }
       ]
     },

@@ -64,18 +64,13 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "From `dbo.Employees`, list each Country that employees live in, once.",
-        "solution": [
-          "SELECT DISTINCT Country",
-          "FROM dbo.Employees;"
-        ],
+        "prompt": "HR is planning holiday cover by country. From `dbo.Employees`, list each Country that employees live in, once.",
+        "solution": ["SELECT DISTINCT Country", "FROM dbo.Employees;"],
         "expected": {
           "rowCount": 2
         },
         "explain": "Nine employees, but only two countries: UK and USA.",
-        "concepts": [
-          "select"
-        ]
+        "concepts": ["select"]
       }
     ]
   },
@@ -408,44 +403,25 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-as",
-          "prompt": "Same list, but with the header HomeCountry. Fill in the column and its new name.", "names": true,
+          "prompt": "The buying team wants a supplier country list with a clearer heading for a report. Rebuild the query you just completed (each Country in `dbo.Suppliers`, once), with one change: head the column HomeCountry. Any row order is fine.",
+          "solution": ["SELECT DISTINCT Country AS HomeCountry", "FROM dbo.Suppliers;"],
           "coach": "A column has a name in the table and can have a different heading in the result.",
           "example": "To list employee cities once under the heading WorkCity, use `SELECT DISTINCT City AS WorkCity FROM dbo.Employees;`.",
-          "scaffold": [
-            "SELECT DISTINCT [[col]]",
-            "FROM dbo.Suppliers;"
-          ],
-          "blanks": [
-            {
-              "name": "col",
-              "answer": "Country AS HomeCountry",
-              "placeholder": "column AS name",
-              "size": "phrase",
-              "hint": "The column, then AS, then the new name."
-            }
-          ],
-          "solution": [
-            "SELECT DISTINCT Country AS HomeCountry",
-            "FROM dbo.Suppliers;"
-          ],
+          "concepts": ["select"],
+          "difficulty": 1,
+          "names": true,
+          "warmup": true,
           "expected": {
-            "rowCount": 16,
-            "columns": [
-              "HomeCountry"
-            ]
-          },
-          "explain": "One word, AS, then the new name.",
-          "concepts": [
-            "select"
-          ],
-          "difficulty": 1
+            "rowCount": 16
+          }
         },
         {
           "type": "write",
           "id": "w-countries",
-          "prompt": "From `dbo.Customers`, list each Country that customers live in, once, with the column named CustomerCountry, sorted A to Z.", "names": true,
+          "prompt": "Marketing is deciding which countries the newsletter should cover. From `dbo.Customers`, list each Country that customers live in, once, with the column named CustomerCountry, sorted A to Z.",
+          "names": true,
           "solution": [
             "SELECT DISTINCT Country AS CustomerCountry",
             "FROM dbo.Customers",
@@ -454,25 +430,14 @@
           "expected": {
             "rowCount": 21,
             "firstRows": [
-              [
-                "Argentina"
-              ],
-              [
-                "Austria"
-              ],
-              [
-                "Belgium"
-              ]
+              ["Argentina"],
+              ["Austria"],
+              ["Belgium"]
             ],
-            "columns": [
-              "CustomerCountry"
-            ]
+            "columns": ["CustomerCountry"]
           },
           "explain": "21 countries, one column with the new header.",
-          "concepts": [
-            "select",
-            "sort"
-          ]
+          "concepts": ["select", "sort"]
         }
       ]
     },

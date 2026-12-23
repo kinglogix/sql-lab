@@ -50,18 +50,13 @@
       {
         "type": "write",
         "id": "qc-all",
-        "prompt": "Show every column and every row of the Categories table (`dbo.Categories`).",
-        "solution": [
-          "SELECT *",
-          "FROM dbo.Categories;"
-        ],
+        "prompt": "A new colleague wants to see how Northwind groups its products. Show every column and every row of the Categories table (`dbo.Categories`).",
+        "solution": ["SELECT *", "FROM dbo.Categories;"],
         "expected": {
           "rowCount": 8
         },
         "explain": "The star means every column. With no other clauses, you also get every row.",
-        "concepts": [
-          "select"
-        ]
+        "concepts": ["select"]
       }
     ]
   },
@@ -421,52 +416,29 @@
           }
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-star",
-          "prompt": "Show every column. Type the one symbol that replaces a list of column names.",
-          "coach": "Suppliers lists the companies that sell goods to Northwind. The table is already in place. This time choose what to show.",
+          "prompt": "The buying team wants to see every company that supplies Northwind. Rebuild the query you just completed for Categories, with one change: read the `dbo.Suppliers` table. It still shows every column and every row.",
+          "solution": ["SELECT *", "FROM dbo.Suppliers;"],
+          "coach": "Suppliers lists the companies that sell goods to Northwind. This time you type both lines yourself.",
           "example": "In `SELECT * FROM dbo.Shippers;`, the star (`*`) asks for every column. That same symbol works with any table.",
-          "scaffold": [
-            "SELECT [[star]]",
-            "FROM dbo.Suppliers;"
-          ],
-          "blanks": [
-            {
-              "name": "star",
-              "answer": "*",
-              "placeholder": "Symbol",
-              "size": "word",
-              "hint": "One symbol stands for every column. The Shippers query earlier used it right after SELECT."
-            }
-          ],
-          "solution": [
-            "SELECT *",
-            "FROM dbo.Suppliers;"
-          ],
+          "concepts": ["select"],
+          "difficulty": 1,
+          "warmup": true,
           "expected": {
             "rowCount": 29
-          },
-          "explain": "The star asks for every column. Each of the 29 rows describes one supplier.",
-          "concepts": [
-            "select"
-          ],
-          "difficulty": 1
+          }
         },
         {
           "type": "write",
           "id": "w-customers",
-          "prompt": "Who buys from Northwind? Write the full query to show every row and column of `dbo.Customers`. Tap **Customers** to see a sample. **Run** previews your result and **Check** checks your answer.",
-          "solution": [
-            "SELECT *",
-            "FROM dbo.Customers;"
-          ],
+          "prompt": "The sales team is planning its calls and wants the whole customer list. Write the full query to show every row and column of `dbo.Customers`. Tap **Customers** to see a sample. **Run** previews your result and **Check** checks your answer.",
+          "solution": ["SELECT *", "FROM dbo.Customers;"],
           "expected": {
             "rowCount": 91
           },
           "explain": "You returned all 91 customers, one per row. You can list every column by name or use the shortcut `SELECT *` to ask for them all.",
-          "concepts": [
-            "select"
-          ],
+          "concepts": ["select"],
           "example": "For carriers, use `SELECT * FROM dbo.Shippers;`. Keep the first part and change the table after `FROM`. Include `dbo.` this time because you’re writing both lines."
         }
       ]

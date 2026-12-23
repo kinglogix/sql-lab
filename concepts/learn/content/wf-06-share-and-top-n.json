@@ -73,7 +73,12 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "For each Nordic ship country (Denmark, Finland, Norway, Sweden), return the 2 orders with the highest Freight: ShipCountry, OrderID, Freight and `rn` (1 = highest; break ties by OrderID). Sort by ShipCountry, then rn. Use a window function (OVER).", "requires": [{"uses": "OVER"}],
+        "prompt": "The Nordic team is reviewing its costliest parcels. For each of Denmark, Finland, Norway and Sweden, return the 2 orders in `dbo.Orders` with the highest Freight: ShipCountry, OrderID, Freight and `rn` (1 = highest; break ties by OrderID). Sort by ShipCountry, then rn. Use a window function (OVER).",
+        "requires": [
+          {
+            "uses": "OVER"
+          }
+        ],
         "solution": [
           "WITH ranked AS (",
           "    SELECT ShipCountry,",
@@ -371,78 +376,42 @@
           "warmup": true
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-topn",
-          "coach": "Start with all the rows numbered. Once you can see the positions, use the outer query to decide which ones to keep.",
-          "example": "For the first three deliveries per carrier, assign positions in date order within each carrier. In the outer query, keep positions 1 through 3.",
-          "prompt": "The 2 highest-freight orders in each Nordic country. Fill in the numbering window and the outer filter.",
-          "scaffold": [
-            "WITH ranked AS (",
-            "    SELECT ShipCountry,",
-            "           OrderID,",
-            "           Freight,",
-            "           ROW_NUMBER() [[window]] AS rn",
-            "    FROM dbo.Orders",
-            "    WHERE ShipCountry IN ('Denmark', 'Finland', 'Norway', 'Sweden')",
-            ")",
-            "SELECT ShipCountry,",
-            "       OrderID,",
-            "       Freight,",
-            "       rn",
-            "FROM ranked",
-            "WHERE [[filter]]",
-            "ORDER BY ShipCountry, rn;"
-          ],
-          "blanks": [
-            {
-              "name": "window",
-              "answer": "OVER (PARTITION BY ShipCountry ORDER BY Freight DESC, OrderID)",
-              "placeholder": "OVER ( … )",
-              "size": "clause",
-              "hint": "Restart for each country; highest freight first; OrderID as the tiebreaker."
-            },
-            {
-              "name": "filter",
-              "answer": "rn <= 2",
-              "placeholder": "condition",
-              "size": "phrase",
-              "hint": "Keep the first two numbers in each country."
-            }
-          ],
+          "prompt": "The Nordic team wants to know what each customer spends on shipping. Rebuild the first step of the top-N query from See it (one total per group before any ranking), written as a query of its own. The change to make: total Freight in `dbo.Orders` per ShipCountry and CustomerID for Denmark, Finland, Norway and Sweden. Return ShipCountry, CustomerID and total_freight rounded to 2 decimals, sorted by ShipCountry, then CustomerID.",
           "solution": [
-            "WITH ranked AS (",
-            "    SELECT ShipCountry,",
-            "           OrderID,",
-            "           Freight,",
-            "           ROW_NUMBER() OVER (PARTITION BY ShipCountry ORDER BY Freight DESC, OrderID) AS rn",
-            "    FROM dbo.Orders",
-            "    WHERE ShipCountry IN ('Denmark', 'Finland', 'Norway', 'Sweden')",
-            ")",
             "SELECT ShipCountry,",
-            "       OrderID,",
-            "       Freight,",
-            "       rn",
-            "FROM ranked",
-            "WHERE rn <= 2",
-            "ORDER BY ShipCountry, rn;"
+            "       CustomerID,",
+            "       ROUND(SUM(Freight), 2) AS total_freight",
+            "FROM dbo.Orders",
+            "WHERE ShipCountry IN ('Denmark', 'Finland', 'Norway', 'Sweden')",
+            "GROUP BY ShipCountry, CustomerID",
+            "ORDER BY ShipCountry, CustomerID;"
           ],
-          "expected": {
-            "rowCount": 8,
-            "firstRows": [
-              ["Denmark", 10688, 299.09, 1],
-              ["Denmark", 10802, 257.26, 2]
-            ]
-          },
-          "explain": "Eight rows: two per country. Both of Finland's come from the same customer, WARTH.",
+          "coach": "Get one row per customer first. Ranking comes after the totals exist.",
+          "example": "`SELECT CategoryID, SupplierID, SUM(UnitsInStock) AS units FROM dbo.Products GROUP BY CategoryID, SupplierID;` makes one total for each pair.",
           "concepts": ["top-n-per-group", "row-number"],
           "difficulty": 3,
-          "warmup": true
+          "warmup": true,
+          "expected": {
+            "rowCount": 7,
+            "firstRows": [
+              ["Denmark", "SIMOB", 448.85],
+              ["Denmark", "VAFFE", 947.34],
+              ["Finland", "WARTH", 822.48]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-top-customers",
           "example": "To find the best-selling products by category, total units per product first. Rank those totals within each category. Filter the ranks last. Ranking individual sales would answer a different question.",
-          "prompt": "Blank editor now. In each Nordic ship country (Denmark, Finland, Norway, Sweden), find the 2 customers with the highest **total** Freight. Return ShipCountry, CustomerID, total_freight (rounded to 2 decimals) and rn (1 = highest; break ties by CustomerID). Sort by ShipCountry, then rn. Use a window function (OVER).", "requires": [{"uses": "OVER"}],
+          "prompt": "The Nordic team wants to thank its two biggest shippers in each country. Wrap the totals you just wrote and rank them: in Denmark, Finland, Norway and Sweden (`dbo.Orders`), find the 2 customers with the highest **total** Freight. Return ShipCountry, CustomerID, total_freight (rounded to 2 decimals) and rn (1 = highest; break ties by CustomerID). Sort by ShipCountry, then rn. Use a window function (OVER).",
+          "requires": [
+            {
+              "uses": "OVER"
+            }
+          ],
           "hint": "CTE 1: GROUP BY ShipCountry, CustomerID with SUM(Freight). CTE 2: ROW_NUMBER over that. Outer query: rn <= 2. Norway has only one customer.",
           "solution": [
             "WITH cust AS (",

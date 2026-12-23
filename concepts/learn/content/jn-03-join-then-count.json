@@ -75,7 +75,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "How many products are in each category? Tables: `dbo.Products` and `dbo.Categories`. Return: `CategoryName` and `products`. Sort by CategoryName.",
+        "prompt": "The catalogue team is checking the balance of the range. How many products are in each category? Tables: `dbo.Products` and `dbo.Categories`. Return: `CategoryName` and `products`. Sort by CategoryName.",
         "solution": [
           "SELECT c.CategoryName,",
           "       COUNT(*) AS products",
@@ -89,25 +89,13 @@
         "expected": {
           "rowCount": 8,
           "firstRows": [
-            [
-              "Beverages",
-              12
-            ],
-            [
-              "Condiments",
-              12
-            ],
-            [
-              "Confections",
-              13
-            ]
+            ["Beverages", 12],
+            ["Condiments", 12],
+            ["Confections", 13]
           ]
         },
         "explain": "Eight categories. Beverages has 12.",
-        "concepts": [
-          "join",
-          "group-by"
-        ],
+        "concepts": ["join", "group-by"],
         "difficulty": 2
       }
     ]
@@ -433,28 +421,9 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-group",
-          "prompt": "Orders per customer for Spain. Fill in the GROUP BY list.",
-          "scaffold": [
-            "SELECT c.CompanyName,",
-            "       COUNT(*) AS orders",
-            "FROM dbo.Orders AS o",
-            "INNER JOIN dbo.Customers AS c",
-            "    ON o.CustomerID = c.CustomerID",
-            "WHERE c.Country = 'Spain'",
-            "GROUP BY [[g]]",
-            "ORDER BY c.CompanyName;"
-          ],
-          "blanks": [
-            {
-              "name": "g",
-              "answer": "c.CustomerID, c.CompanyName",
-              "placeholder": "columns",
-              "size": "phrase",
-              "hint": "The key, then the name."
-            }
-          ],
+          "prompt": "The sales rep for Spain wants to know who orders most. Rebuild the busiest-customers report from See it (`CompanyName` and `orders` from `dbo.Customers` and `dbo.Orders`, most orders first, ties by CompanyName), with one change: instead of the top 5 overall, show every customer whose Country is Spain.",
           "solution": [
             "SELECT c.CompanyName,",
             "       COUNT(*) AS orders",
@@ -463,41 +432,20 @@
             "    ON o.CustomerID = c.CustomerID",
             "WHERE c.Country = 'Spain'",
             "GROUP BY c.CustomerID, c.CompanyName",
-            "ORDER BY c.CompanyName;"
+            "ORDER BY COUNT(*) DESC, c.CompanyName;"
           ],
+          "concepts": ["group-by", "join"],
+          "difficulty": 1,
+          "warmup": true,
           "expected": {
-            "rowCount": 4,
-            "firstRows": [
-              [
-                "Bólido Comidas preparadas",
-                3
-              ],
-              [
-                "Galería del gastrónomo",
-                5
-              ],
-              [
-                "Godos Cocina Típica",
-                10
-              ],
-              [
-                "Romero y tomillo",
-                5
-              ]
-            ]
-          },
-          "explain": "Four Spanish customers have orders: Bólido 3, Galería 5, Godos 10, Romero 5.",
-          "concepts": [
-            "group-by",
-            "join"
-          ],
-          "difficulty": 1
+            "rowCount": 4
+          }
         },
         {
           "type": "write",
           "id": "w-categories",
           "example": "Here a joined row represents one order. Grouping by carrier name gives each carrier a count.\n\n`SELECT s.CompanyName, COUNT(*) AS orders FROM dbo.Shippers AS s INNER JOIN dbo.Orders AS o ON o.ShipVia = s.ShipperID GROUP BY s.CompanyName;`",
-          "prompt": "How many products does each category have? Tables: `dbo.Products` and `dbo.Categories`. Return: `CategoryName` and `products`. Biggest first, ties by CategoryName.",
+          "prompt": "The category managers want to see where the range is deepest. How many products does each category have? Tables: `dbo.Products` and `dbo.Categories`. Return: `CategoryName` and `products`. Biggest first, ties by CategoryName.",
           "solution": [
             "SELECT c.CategoryName,",
             "       COUNT(*) AS products",
@@ -511,25 +459,13 @@
           "expected": {
             "rowCount": 8,
             "firstRows": [
-              [
-                "Confections",
-                13
-              ],
-              [
-                "Beverages",
-                12
-              ],
-              [
-                "Condiments",
-                12
-              ]
+              ["Confections", 13],
+              ["Beverages", 12],
+              ["Condiments", 12]
             ]
           },
           "explain": "Confections leads with 13; Produce has 5.",
-          "concepts": [
-            "join",
-            "group-by"
-          ],
+          "concepts": ["join", "group-by"],
           "difficulty": 2
         }
       ]

@@ -53,7 +53,12 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "List the customers who have never placed an order. Tables: `dbo.Customers` and `dbo.Orders`. Return: `CustomerID`. Sort by CustomerID. Use a LEFT JOIN.", "requires": [{"uses": "LEFT JOIN"}],
+        "prompt": "The account team is making a first-order call list. List the customers who have never placed an order. Tables: `dbo.Customers` and `dbo.Orders`. Return: `CustomerID`. Sort by CustomerID. Use a LEFT JOIN.",
+        "requires": [
+          {
+            "uses": "LEFT JOIN"
+          }
+        ],
         "solution": [
           "SELECT c.CustomerID",
           "FROM dbo.Customers AS c",
@@ -66,19 +71,12 @@
         "expected": {
           "rowCount": 2,
           "firstRows": [
-            [
-              "FISSA"
-            ],
-            [
-              "PARIS"
-            ]
+            ["FISSA"],
+            ["PARIS"]
           ]
         },
         "explain": "FISSA and PARIS.",
-        "concepts": [
-          "anti-join",
-          "nulls"
-        ],
+        "concepts": ["anti-join", "nulls"],
         "difficulty": 2
       }
     ]
@@ -498,61 +496,42 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-null",
-          "coach": "Look on the side where the match might be missing. An ID that is always filled in there makes a useful check.",
-          "example": "Which employees have no matching manager? The second copy of Employees holds the managers.\n\n`SELECT e.LastName FROM dbo.Employees AS e LEFT JOIN dbo.Employees AS m ON e.ReportsTo = m.EmployeeID WHERE m.EmployeeID IS NULL;`",
-          "prompt": "Customers who never ordered. Fill in the test on the right table's own ID column, OrderID, so it is NULL when there is no match.",
-          "scaffold": [
-            "SELECT c.CustomerID,",
-            "       c.CompanyName",
-            "FROM dbo.Customers AS c",
-            "LEFT JOIN dbo.Orders AS o",
-            "    ON c.CustomerID = o.CustomerID",
-            "WHERE [[test]]",
-            "ORDER BY c.CustomerID;"
-          ],
-          "blanks": [
-            {
-              "name": "test",
-              "answer": "o.OrderID IS NULL",
-              "placeholder": "condition",
-              "size": "phrase",
-              "hint": "You want rows where the match is missing."
-            }
-          ],
+          "prompt": "The sales rep for Spain wants every Spanish customer with their order numbers, including customers who have none. Rebuild the LEFT JOIN from See it (CustomerID, Country and OrderID from `dbo.Customers` and `dbo.Orders`, sorted by CustomerID, then OrderID), with one change: keep customers whose Country is Spain instead of the four picked customers.",
           "solution": [
             "SELECT c.CustomerID,",
-            "       c.CompanyName",
+            "       c.Country,",
+            "       o.OrderID",
             "FROM dbo.Customers AS c",
             "LEFT JOIN dbo.Orders AS o",
             "    ON c.CustomerID = o.CustomerID",
-            "WHERE o.OrderID IS NULL",
-            "ORDER BY c.CustomerID;"
+            "WHERE c.Country = 'Spain'",
+            "ORDER BY c.CustomerID, o.OrderID;"
           ],
+          "coach": "Decide which table must keep every row, even when there is no match. That table goes first.",
+          "example": "Every employee stays in this list, even the one with no manager.\n\n`SELECT e.LastName, m.LastName AS manager FROM dbo.Employees AS e LEFT JOIN dbo.Employees AS m ON e.ReportsTo = m.EmployeeID;`",
+          "concepts": ["anti-join"],
+          "difficulty": 1,
+          "warmup": true,
           "expected": {
-            "rowCount": 2,
+            "rowCount": 24,
             "firstRows": [
-              [
-                "FISSA",
-                "FISSA Fabrica Inter. Salchichas S.A."
-              ],
-              [
-                "PARIS",
-                "Paris spécialités"
-              ]
+              ["BOLID", "Spain", 10326],
+              ["BOLID", "Spain", 10801],
+              ["BOLID", "Spain", 10970]
             ]
-          },
-          "explain": "FISSA and PARIS.",
-          "concepts": [
-            "anti-join"
-          ],
-          "difficulty": 1
+          }
         },
         {
           "type": "write",
           "id": "w-anti",
-          "prompt": "Which customers from Spain or France have never placed an order? Tables: `dbo.Customers` (Country holds text like 'Spain') and `dbo.Orders`. Return: `CompanyName`. Sort by CompanyName. Use a LEFT JOIN.", "requires": [{"uses": "LEFT JOIN"}],
+          "prompt": "Sales wants to win a first order from quiet customers. Which customers from Spain or France have never placed an order? Tables: `dbo.Customers` (Country holds text like 'Spain') and `dbo.Orders`. Return: `CompanyName`. Sort by CompanyName. Use a LEFT JOIN.",
+          "requires": [
+            {
+              "uses": "LEFT JOIN"
+            }
+          ],
           "solution": [
             "SELECT c.CompanyName",
             "FROM dbo.Customers AS c",
@@ -566,18 +545,12 @@
           "expected": {
             "rowCount": 2,
             "firstRows": [
-              [
-                "FISSA Fabrica Inter. Salchichas S.A."
-              ],
-              [
-                "Paris spécialités"
-              ]
+              ["FISSA Fabrica Inter. Salchichas S.A."],
+              ["Paris spécialités"]
             ]
           },
           "explain": "FISSA (Spain) and Paris spécialités (France).",
-          "concepts": [
-            "anti-join"
-          ],
+          "concepts": ["anti-join"],
           "difficulty": 2
         }
       ]

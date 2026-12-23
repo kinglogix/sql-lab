@@ -122,7 +122,12 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "For customer ALFKI, return OrderID, OrderDate, Freight and a running total of Freight in date order (`running_freight`, rounded to 2 decimals). Use OrderID as a tiebreaker. Sort by OrderDate, then OrderID. Use a window function (OVER).", "requires": [{"uses": "OVER"}],
+        "prompt": "The account manager wants to see what ALFKI's shipping adds up to over time. From `dbo.Orders`, for customer ALFKI, return OrderID, OrderDate, Freight and a running total of Freight in date order (`running_freight`, rounded to 2 decimals). Use OrderID as a tiebreaker. Sort by OrderDate, then OrderID. Use a window function (OVER).",
+        "requires": [
+          {
+            "uses": "OVER"
+          }
+        ],
         "solution": [
           "SELECT OrderID,",
           "       OrderDate,",
@@ -460,79 +465,75 @@
           "difficulty": 2
         },
         {
-          "type": "fill",
-          "id": "f-ytd",
-          "coach": "Build the window in three pieces. Where does the total restart? What puts rows in sequence? How far back should it reach?",
-          "prompt": "Year-to-date order counts. This time the blank is the **whole window**: restart each year, run in month order, one row at a time.",
-          "scaffold": [
-            "WITH monthly AS (",
-            "    SELECT YEAR(OrderDate)  AS order_year,",
-            "           MONTH(OrderDate) AS order_month,",
-            "           COUNT(*)         AS orders",
-            "    FROM dbo.Orders",
-            "    GROUP BY YEAR(OrderDate), MONTH(OrderDate)",
-            ")",
-            "SELECT order_year,",
-            "       order_month,",
-            "       orders,",
-            "       SUM(orders) [[over]] AS ytd_orders",
-            "FROM monthly",
-            "ORDER BY order_year, order_month;"
-          ],
-          "blanks": [
-            {
-              "name": "over",
-              "answer": "OVER (PARTITION BY order_year ORDER BY order_month ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)",
-              "placeholder": "OVER ( PARTITION BY … ORDER BY … ROWS … )",
-              "size": "clause",
-              "hint": "Three parts in this order: PARTITION BY, ORDER BY, then the ROWS frame from the start to the current row."
-            }
-          ],
-          "solution": [
-            "WITH monthly AS (",
-            "    SELECT YEAR(OrderDate)  AS order_year,",
-            "           MONTH(OrderDate) AS order_month,",
-            "           COUNT(*)         AS orders",
-            "    FROM dbo.Orders",
-            "    GROUP BY YEAR(OrderDate), MONTH(OrderDate)",
-            ")",
-            "SELECT order_year,",
-            "       order_month,",
-            "       orders,",
-            "       SUM(orders) OVER (PARTITION BY order_year ORDER BY order_month ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS ytd_orders",
-            "FROM monthly",
-            "ORDER BY order_year, order_month;"
-          ],
-          "expected": { "rowCount": 23 },
-          "explain": "1996 ends at 152, 1997 at 408, and 1998 starts again at 55. `ROWS UNBOUNDED PRECEDING` is a valid short form of the same frame.",
-          "concepts": ["running-total", "partition-by", "window-frame"],
-          "difficulty": 3,
-          "warmup": true
-        },
-        {
           "type": "write",
-          "id": "w-alfki",
-          "example": "To track units sold so far for each product, add one order at a time.\n\n```sql\nSUM(Quantity) OVER (\n  PARTITION BY ProductID\n  ORDER BY OrderID\n  ROWS UNBOUNDED PRECEDING\n)\n```",
-          "prompt": "Blank editor now. For customer ALFKI, return OrderID, OrderDate, Freight and a running total of Freight in date order (`running_freight`, rounded to 2 decimals). Use OrderID as a tiebreaker and a ROWS frame. Sort by OrderDate, then OrderID.", "requires": [{"uses": "OVER"}, {"uses": "ROWS"}],
-          "hint": "SUM(Freight) OVER (ORDER BY OrderDate, OrderID ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)",
+          "id": "f-ytd",
+          "prompt": "The Norway desk wants to watch its shipping spend grow. Rebuild the `running_rows` query from See it (OrderID, OrderDate, Freight and a running total from `dbo.Orders`, with a ROWS frame, ordered by OrderDate then OrderID), for orders shipped to Norway (ShipCountry 'Norway'). The change to make: leave out `running_default` and call your total `running_freight`, rounded to 2 decimals. Sort by OrderDate, then OrderID.",
           "solution": [
             "SELECT OrderID,",
             "       OrderDate,",
             "       Freight,",
             "       ROUND(SUM(Freight) OVER (ORDER BY OrderDate, OrderID",
-            "                                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), 2) AS running_freight",
+            "                              ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), 2) AS running_freight",
             "FROM dbo.Orders",
-            "WHERE CustomerID = 'ALFKI'",
+            "WHERE ShipCountry = 'Norway'",
             "ORDER BY OrderDate, OrderID;"
           ],
+          "coach": "Build the window in three pieces. What is added up, what puts rows in sequence, and how far back should it reach?",
+          "concepts": ["running-total", "partition-by", "window-frame"],
+          "difficulty": 3,
+          "requires": [
+            {
+              "uses": "OVER"
+            },
+            {
+              "uses": "ROWS"
+            }
+          ],
+          "warmup": true,
           "expected": {
             "rowCount": 6,
             "firstRows": [
-              [10643, "1997-08-25", 29.46, 29.46],
-              [10692, "1997-10-03", 61.02, 90.48]
+              [10387, "1996-12-18", 93.63, 93.63],
+              [10520, "1997-04-29", 13.37, 107],
+              [10639, "1997-08-20", 38.64, 145.64]
+            ]
+          }
+        },
+        {
+          "type": "write",
+          "id": "w-alfki",
+          "example": "To track units sold so far for each product, add one order at a time.\n\n```sql\nSUM(Quantity) OVER (\n  PARTITION BY ProductID\n  ORDER BY OrderID\n  ROWS UNBOUNDED PRECEDING\n)\n```",
+          "prompt": "The Denmark desk wants a separate running total for each customer. For orders in `dbo.Orders` shipped to Denmark, return CustomerID, OrderID, OrderDate, Freight and `running_freight`: a running total of Freight that restarts for each customer, rounded to 2 decimals. Run it in date order with OrderID as a tiebreaker and a ROWS frame. Sort by CustomerID, then OrderDate, then OrderID.",
+          "requires": [
+            {
+              "uses": "OVER"
+            },
+            {
+              "uses": "ROWS"
+            }
+          ],
+          "hint": "Start from your Norway window and add PARTITION BY in front of its ORDER BY.",
+          "solution": [
+            "SELECT CustomerID,",
+            "       OrderID,",
+            "       OrderDate,",
+            "       Freight,",
+            "       ROUND(SUM(Freight) OVER (PARTITION BY CustomerID",
+            "                              ORDER BY OrderDate, OrderID",
+            "                              ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), 2) AS running_freight",
+            "FROM dbo.Orders",
+            "WHERE ShipCountry = 'Denmark'",
+            "ORDER BY CustomerID, OrderDate, OrderID;"
+          ],
+          "expected": {
+            "rowCount": 18,
+            "firstRows": [
+              ["SIMOB", 10341, "1996-10-29", 26.78, 26.78],
+              ["SIMOB", 10417, "1997-01-16", 70.29, 97.07],
+              ["SIMOB", 10556, "1997-06-03", 9.8, 106.87]
             ]
           },
-          "explain": "Six orders; ALFKI's freight adds up to 225.58. The last row of a running total always equals the plain SUM.",
+          "explain": "The total starts again at each new customer, and each customer's last row equals their plain SUM.",
           "concepts": ["running-total"],
           "difficulty": 2
         }

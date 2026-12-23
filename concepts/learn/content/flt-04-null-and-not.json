@@ -49,7 +49,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "From `dbo.Customers`, show CompanyName and Phone for customers that have no Fax number (the column is Fax).",
+        "prompt": "Accounts needs to phone the customers who cannot receive a fax. From `dbo.Customers`, show CompanyName and Phone for customers that have no Fax number (the column is Fax).",
         "solution": [
           "SELECT CompanyName,",
           "       Phone",
@@ -60,9 +60,7 @@
           "rowCount": 22
         },
         "explain": "22 customers have no Fax. IS NULL is the only test that finds them.",
-        "concepts": [
-          "nulls"
-        ]
+        "concepts": ["nulls"]
       }
     ]
   },
@@ -406,41 +404,6 @@
         },
         {
           "type": "fill",
-          "id": "f-notnull",
-          "example": "An order with a recorded shipping date has already shipped.\n\n`SELECT OrderID FROM dbo.Orders WHERE ShippedDate IS NOT NULL;`",
-          "prompt": "Show suppliers that do have a Region. Fill in the whole test.",
-          "scaffold": [
-            "SELECT CompanyName,",
-            "       Region",
-            "FROM dbo.Suppliers",
-            "WHERE [[test]];"
-          ],
-          "blanks": [
-            {
-              "name": "test",
-              "answer": "Region IS NOT NULL",
-              "placeholder": "test",
-              "size": "phrase",
-              "hint": "Start with the column, then the NULL test turned around."
-            }
-          ],
-          "solution": [
-            "SELECT CompanyName,",
-            "       Region",
-            "FROM dbo.Suppliers",
-            "WHERE Region IS NOT NULL;"
-          ],
-          "expected": {
-            "rowCount": 9
-          },
-          "explain": "Nine suppliers.",
-          "concepts": [
-            "nulls"
-          ],
-          "difficulty": 1
-        },
-        {
-          "type": "fill",
           "id": "f-count",
           "coach": "Start with every employee and subtract the people whose Region is recorded. `COUNT(Region)` skips NULLs.",
           "prompt": "How many employees have no Region? Fill in the count to subtract from the total.",
@@ -477,9 +440,34 @@
         },
         {
           "type": "write",
+          "id": "f-notnull",
+          "prompt": "HR is checking which staff records have a region filled in. Rebuild the employee query from See it (LastName, Region and Country from `dbo.Employees`, sorted by LastName), with one change: keep the employees who do have a Region.",
+          "solution": [
+            "SELECT LastName,",
+            "       Region,",
+            "       Country",
+            "FROM dbo.Employees",
+            "WHERE Region IS NOT NULL",
+            "ORDER BY LastName;"
+          ],
+          "example": "An order with a recorded shipping date has already shipped.\n\n`SELECT OrderID FROM dbo.Orders WHERE ShippedDate IS NOT NULL;`",
+          "concepts": ["nulls"],
+          "difficulty": 1,
+          "warmup": true,
+          "expected": {
+            "rowCount": 5,
+            "firstRows": [
+              ["Callahan", "WA", "USA"],
+              ["Davolio", "WA", "USA"],
+              ["Fuller", "WA", "USA"]
+            ]
+          }
+        },
+        {
+          "type": "write",
           "id": "w-keep",
           "example": "Here we keep orders that shipped before March 1997, plus orders with no shipping date. Each group has its own test.\n\n`SELECT OrderID FROM dbo.Orders WHERE ShippedDate < '1997-03-01' OR ShippedDate IS NULL;`",
-          "prompt": "Blank editor now. From `dbo.Suppliers`, show CompanyName and Region for suppliers whose Region is not MI (Region holds short codes as text, like 'MI'), but keep the ones with no Region too.",
+          "prompt": "The buying team has already visited its Michigan supplier and wants everyone else. From `dbo.Suppliers`, show CompanyName and Region for suppliers whose Region is not MI (Region holds short codes as text, like 'MI'), and keep the suppliers with no Region too.",
           "hint": "Two tests joined by OR: one for not MI, one for no Region.",
           "solution": [
             "SELECT CompanyName,",
@@ -492,10 +480,7 @@
             "rowCount": 28
           },
           "explain": "28 rows: the 8 with another Region plus the 20 with none.",
-          "concepts": [
-            "nulls",
-            "filter"
-          ],
+          "concepts": ["nulls", "filter"],
           "difficulty": 2
         }
       ]

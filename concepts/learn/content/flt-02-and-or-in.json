@@ -65,7 +65,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "From `dbo.Orders`, show OrderID, ShipCountry and Freight for orders shipped to Spain or Portugal with freight over 50. Country names are text, like 'Brazil'.",
+        "prompt": "The sales rep for Spain and Portugal wants to check shipping costs. From `dbo.Orders`, show OrderID, ShipCountry and Freight for orders shipped to Spain or Portugal with freight over 50. Country names are text, like 'Brazil'.",
         "solution": [
           "SELECT OrderID,",
           "       ShipCountry,",
@@ -78,9 +78,7 @@
           "rowCount": 13
         },
         "explain": "IN covers the two countries, and AND adds the freight test. Brackets around two ORs would work too.",
-        "concepts": [
-          "filter"
-        ]
+        "concepts": ["filter"]
       }
     ]
   },
@@ -464,41 +462,6 @@
         },
         {
           "type": "fill",
-          "id": "f-in",
-          "example": "One list can stand for several choices. Either city passes this test.\n\n`SELECT CompanyName FROM dbo.Customers WHERE City IN ('London', 'Paris');`",
-          "prompt": "Show orders shipped to France, Germany or Spain. ShipCountry stores names as text with a capital first letter, like 'Brazil'. Fill in the whole list test, using IN.", "requires": [{"uses": "IN"}],
-          "scaffold": [
-            "SELECT OrderID,",
-            "       ShipCountry",
-            "FROM dbo.Orders",
-            "WHERE ShipCountry [[list]];"
-          ],
-          "blanks": [
-            {
-              "name": "list",
-              "answer": "IN ('France', 'Germany', 'Spain')",
-              "placeholder": "IN (...)",
-              "size": "phrase",
-              "hint": "IN, then a bracketed list of quoted values."
-            }
-          ],
-          "solution": [
-            "SELECT OrderID,",
-            "       ShipCountry",
-            "FROM dbo.Orders",
-            "WHERE ShipCountry IN ('France', 'Germany', 'Spain');"
-          ],
-          "expected": {
-            "rowCount": 222
-          },
-          "explain": "222 orders in the three countries.",
-          "concepts": [
-            "filter"
-          ],
-          "difficulty": 1
-        },
-        {
-          "type": "fill",
           "id": "f-brackets",
           "prompt": "Keep French or German orders over 100. Add the two brackets.",
           "scaffold": [
@@ -582,9 +545,45 @@
         },
         {
           "type": "write",
+          "id": "f-in",
+          "prompt": "The Europe team wants heavy shipments from all three of its markets. Rebuild the German freight query from See it (OrderID, ShipCountry and Freight from `dbo.Orders`, freight over 100, sorted by OrderID), with one change: keep orders shipped to France, Germany or Spain, using IN.",
+          "solution": [
+            "SELECT OrderID,",
+            "       ShipCountry,",
+            "       Freight",
+            "FROM dbo.Orders",
+            "WHERE ShipCountry IN ('France', 'Germany', 'Spain')",
+            "  AND Freight > 100",
+            "ORDER BY OrderID;"
+          ],
+          "example": "One list can stand for several choices. Either city passes this test.\n\n`SELECT CompanyName FROM dbo.Customers WHERE City IN ('London', 'Paris');`",
+          "concepts": ["filter"],
+          "difficulty": 1,
+          "requires": [
+            {
+              "uses": "IN"
+            }
+          ],
+          "warmup": true,
+          "expected": {
+            "rowCount": 47,
+            "firstRows": [
+              [10267, "Germany", 208.58],
+              [10277, "Germany", 125.77],
+              [10286, "Germany", 229.24]
+            ]
+          }
+        },
+        {
+          "type": "write",
           "id": "w-products",
           "example": "These orders can go to either country, but each must also meet the freight limit.\n\n`SELECT OrderID FROM dbo.Orders WHERE ShipCountry IN ('Italy', 'Spain') AND Freight < 20;`",
-          "prompt": "Blank editor now. From `dbo.Products`, using IN, show ProductName, CategoryID and UnitPrice for products in category 3 or 4 that cost more than 30.", "requires": [{"uses": "IN"}],
+          "prompt": "The buying team is reviewing the pricier sweets and dairy lines. From `dbo.Products`, using IN, show ProductName, CategoryID and UnitPrice for products in category 3 or 4 that cost more than 30.",
+          "requires": [
+            {
+              "uses": "IN"
+            }
+          ],
           "hint": "IN for the two categories, AND for the price test.",
           "solution": [
             "SELECT ProductName,",
@@ -598,9 +597,7 @@
             "rowCount": 10
           },
           "explain": "Ten products pass both tests.",
-          "concepts": [
-            "filter"
-          ]
+          "concepts": ["filter"]
         }
       ]
     },

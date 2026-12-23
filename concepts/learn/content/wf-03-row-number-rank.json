@@ -74,7 +74,12 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "For orders placed in 1997, return EmployeeID, their number of orders (`orders`) and `order_rank` (RANK, 1 = most orders). Sort by order_rank, then EmployeeID.", "requires": [{"fn": "RANK"}],
+        "prompt": "The sales manager is preparing the 1997 awards. For orders in `dbo.Orders` placed in 1997, return EmployeeID, their number of orders (`orders`) and `order_rank` (RANK, 1 = most orders). Sort by order_rank, then EmployeeID.",
+        "requires": [
+          {
+            "fn": "RANK"
+          }
+        ],
         "solution": [
           "SELECT EmployeeID,",
           "       COUNT(*) AS orders,",
@@ -301,76 +306,48 @@
           "difficulty": 2
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-top-per-cat",
+          "prompt": "The buyer for meat and produce wants a numbered price list for each. Rebuild the numbering from See it (`row_num` with ROW_NUMBER, dearest first, ties by ProductID, from `dbo.Products`) for categories 6 and 7, returning ProductName, CategoryID, UnitPrice and row_num. The change to make: restart the numbering in each category. Sort by CategoryID, then row_num.",
+          "solution": [
+            "SELECT ProductName,",
+            "       CategoryID,",
+            "       UnitPrice,",
+            "       ROW_NUMBER() OVER (PARTITION BY CategoryID",
+            "                          ORDER BY UnitPrice DESC, ProductID) AS row_num",
+            "FROM dbo.Products",
+            "WHERE CategoryID IN (6, 7)",
+            "ORDER BY CategoryID, row_num;"
+          ],
           "coach": "Decide where numbering restarts. Then decide which row should get number one.",
           "example": "For the earliest order per customer, number orders with `ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate, OrderID)`. The ID settles ties on the same day.",
-          "prompt": "Find the most expensive product in each category. Fill in the partition column, then the order, with a tiebreaker.",
-          "scaffold": [
-            "WITH numbered AS (",
-            "    SELECT CategoryID,",
-            "           ProductName,",
-            "           UnitPrice,",
-            "           ROW_NUMBER() OVER (PARTITION BY [[a]]",
-            "                              ORDER BY [[b]]) AS rn",
-            "    FROM dbo.Products",
-            ")",
-            "SELECT CategoryID,",
-            "       ProductName,",
-            "       UnitPrice",
-            "FROM numbered",
-            "WHERE rn = 1",
-            "ORDER BY CategoryID;"
-          ],
-          "blanks": [
-            {
-              "name": "a",
-              "answer": "CategoryID",
-              "placeholder": "column",
-              "size": "word",
-              "hint": "Numbering should restart for each…?"
-            },
-            {
-              "name": "b",
-              "answer": "UnitPrice DESC, ProductID",
-              "placeholder": "order, tiebreaker",
-              "size": "phrase",
-              "hint": "Most expensive first, then a unique column in case two prices tie."
-            }
-          ],
-          "solution": [
-            "WITH numbered AS (",
-            "    SELECT CategoryID,",
-            "           ProductName,",
-            "           UnitPrice,",
-            "           ROW_NUMBER() OVER (PARTITION BY CategoryID",
-            "                              ORDER BY UnitPrice DESC, ProductID) AS rn",
-            "    FROM dbo.Products",
-            ")",
-            "SELECT CategoryID,",
-            "       ProductName,",
-            "       UnitPrice",
-            "FROM numbered",
-            "WHERE rn = 1",
-            "ORDER BY CategoryID;"
-          ],
-          "expected": {
-            "rowCount": 8,
-            "firstRows": [
-              [1, "Côte de Blaye", 263.5],
-              [2, "Vegie-spread", 43.9]
-            ]
-          },
-          "explain": "Eight rows, one per category. You can't write `WHERE ROW_NUMBER() ... = 1` directly, because windows don't exist yet when WHERE runs. That's why the CTE is there.",
           "concepts": ["row-number", "partition-by", "cte"],
           "difficulty": 3,
-          "warmup": true
+          "requires": [
+            {
+              "fn": "ROW_NUMBER"
+            }
+          ],
+          "warmup": true,
+          "expected": {
+            "rowCount": 11,
+            "firstRows": [
+              ["Thüringer Rostbratwurst", 6, 123.79, 1],
+              ["Mishi Kobe Niku", 6, 97, 2],
+              ["Alice Mutton", 6, 39, 3]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-cheapest",
           "example": "To rank the largest freight amounts first, use `DENSE_RANK() OVER (ORDER BY Freight DESC)`. Equal amounts share a rank. Decide which end of the price list should come first here.",
-          "prompt": "Blank editor now. For Beverages (CategoryID 1), return ProductName, UnitPrice and `cheap_rank`: a DENSE_RANK where the **cheapest** product is 1. Sort by cheap_rank, then ProductName.", "requires": [{"fn": "DENSE_RANK"}],
+          "prompt": "The drinks buyer is building a price ladder. From `dbo.Products`, for Beverages (CategoryID 1), return ProductName, UnitPrice and `cheap_rank`: a DENSE_RANK where the **cheapest** product is 1. Sort by cheap_rank, then ProductName.",
+          "requires": [
+            {
+              "fn": "DENSE_RANK"
+            }
+          ],
           "hint": "Flip the direction inside OVER: ORDER BY UnitPrice (ascending).",
           "solution": [
             "SELECT ProductName,",

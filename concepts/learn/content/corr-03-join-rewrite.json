@@ -79,9 +79,18 @@
       {
         "type": "write",
         "id": "qc-joined-aggs",
-        "prompt": "For products 24, 28, 47 and 51, return ProductID and UnitsInStock for the products strictly above their category’s average stock. Use a grouped result joined to the products. Use the full category in the benchmark and sort by ProductID.", "requires": [{"uses": "JOIN"}, {"uses": "GROUP BY"}],
+        "prompt": "The produce buyer is looking for well-stocked items. For CategoryID 7 in `dbo.Products`, return ProductID and UnitsInStock for the products strictly above their category’s average stock. Use a grouped result joined to the products. Sort by ProductID.",
+        "requires": [
+          {
+            "uses": "JOIN"
+          },
+          {
+            "uses": "GROUP BY"
+          }
+        ],
         "solution": [
-          "SELECT p.ProductID, p.UnitsInStock",
+          "SELECT p.ProductID,",
+          "       p.UnitsInStock",
           "FROM dbo.Products AS p",
           "JOIN (",
           "    SELECT CategoryID,",
@@ -90,28 +99,19 @@
           "    GROUP BY CategoryID",
           ") AS b",
           "    ON b.CategoryID = p.CategoryID",
-          "WHERE p.ProductID IN (24, 28, 47, 51)",
+          "WHERE p.CategoryID = 7",
           "  AND p.UnitsInStock > b.avg_stock",
           "ORDER BY p.ProductID;"
         ],
         "expected": {
           "rowCount": 2,
           "firstRows": [
-            [
-              28,
-              26
-            ],
-            [
-              47,
-              36
-            ]
+            [14, 35],
+            [28, 26]
           ]
         },
-        "explain": "Products 28 and 47 beat their category averages, just as in the correlated comparison.",
-        "concepts": [
-          "join",
-          "correlated"
-        ]
+        "explain": "The grouped result gives the same benchmark as the correlated query.",
+        "concepts": ["join", "correlated"]
       }
     ]
   },
@@ -454,61 +454,44 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-on",
-          "example": "The inner result has one row per customer. Each order needs the total for its own customer.\n\n```sql\nSELECT o.OrderID, t.orders\nFROM dbo.Orders AS o\nJOIN (\n  SELECT CustomerID, COUNT(*) AS orders\n  FROM dbo.Orders\n  GROUP BY CustomerID\n) AS t ON t.CustomerID = o.CustomerID;\n```",
-          "prompt": "Same idea for products 1 to 4. This time the blank is the join condition.",
-          "scaffold": [
-            "SELECT p.ProductID, p.UnitsInStock, ROUND(b.avg_stock, 2) AS category_avg",
-            "FROM dbo.Products AS p",
-            "JOIN (",
-            "    SELECT CategoryID,",
-            "           AVG(CAST(UnitsInStock AS decimal(10, 2))) AS avg_stock",
-            "    FROM dbo.Products",
-            "    GROUP BY CategoryID",
-            ") AS b",
-            "    ON [[cond]]",
-            "WHERE p.ProductID IN (1, 2, 3, 4)",
-            "  AND p.UnitsInStock > b.avg_stock",
-            "ORDER BY p.ProductID;"
-          ],
-          "blanks": [
-            {
-              "name": "cond",
-              "answer": "b.CategoryID = p.CategoryID",
-              "placeholder": "condition",
-              "size": "phrase",
-              "hint": "Match each product to the benchmark row for its own category."
-            }
-          ],
+          "prompt": "The buyer wants to know how many products stand behind each average. Rebuild the benchmark table from See it (`CategoryID` and `avg_stock` rounded to 2 decimals, one row per category from `dbo.Products`, sorted by CategoryID), with one change: add a count of the products as `product_count`.",
           "solution": [
-            "SELECT p.ProductID, p.UnitsInStock, ROUND(b.avg_stock, 2) AS category_avg",
-            "FROM dbo.Products AS p",
-            "JOIN (",
-            "    SELECT CategoryID,",
-            "           AVG(CAST(UnitsInStock AS decimal(10, 2))) AS avg_stock",
-            "    FROM dbo.Products",
-            "    GROUP BY CategoryID",
-            ") AS b",
-            "    ON b.CategoryID = p.CategoryID",
-            "WHERE p.ProductID IN (1, 2, 3, 4)",
-            "  AND p.UnitsInStock > b.avg_stock",
-            "ORDER BY p.ProductID;"
+            "SELECT CategoryID,",
+            "       ROUND(AVG(CAST(UnitsInStock AS decimal(10, 2))), 2) AS avg_stock,",
+            "       COUNT(*) AS product_count",
+            "FROM dbo.Products",
+            "GROUP BY CategoryID",
+            "ORDER BY CategoryID;"
           ],
+          "example": "One row per supplier, with two summaries side by side.\n\n`SELECT SupplierID, MAX(UnitPrice) AS high, COUNT(*) AS items FROM dbo.Products GROUP BY SupplierID;`",
+          "concepts": ["join"],
+          "difficulty": 2,
+          "coach": "One row per group comes first. It becomes the table you join to in the next task.",
+          "warmup": true,
           "expected": {
-            "rowCount": 1
-          },
-          "explain": "Product 4 has 53 units against a Dairy Products average of 42.25.",
-          "concepts": [
-            "join"
-          ],
-          "difficulty": 2
+            "rowCount": 8,
+            "firstRows": [
+              [1, 46.58, 12],
+              [2, 42.25, 12],
+              [3, 29.69, 13]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-join-bands",
           "example": "Calculate supplier averages first. Attach one average to each product and compare prices before rounding.\n\n```sql\nSELECT p.ProductID, ROUND(t.cost, 2) AS mean\nFROM dbo.Products AS p\nJOIN (\n  SELECT SupplierID, AVG(UnitPrice) AS cost\n  FROM dbo.Products\n  GROUP BY SupplierID\n) AS t ON t.SupplierID = p.SupplierID\nWHERE p.UnitPrice < t.cost;\n```",
-          "prompt": "From products 9 through 16, return ProductID, UnitsInStock and category_avg for products above their own category’s average stock. Use a grouped JOIN and every product in each benchmark. Round category_avg to two decimals for display and sort by ProductID.", "requires": [{"uses": "JOIN"}, {"uses": "GROUP BY"}],
+          "prompt": "The condiments buyer wants the well-stocked items. For Condiments (CategoryID 2) in `dbo.Products`, return ProductID, UnitsInStock and category_avg for products above their own category’s average stock. Use a grouped JOIN, round category_avg to two decimals for display and sort by ProductID.",
+          "requires": [
+            {
+              "uses": "JOIN"
+            },
+            {
+              "uses": "GROUP BY"
+            }
+          ],
           "solution": [
             "SELECT p.ProductID,",
             "       p.UnitsInStock,",
@@ -521,35 +504,20 @@
             "    GROUP BY CategoryID",
             ") AS b",
             "    ON b.CategoryID = p.CategoryID",
-            "WHERE p.ProductID BETWEEN 9 AND 16",
+            "WHERE p.CategoryID = 2",
             "  AND p.UnitsInStock > b.avg_stock",
             "ORDER BY p.ProductID;"
           ],
           "expected": {
-            "rowCount": 3,
+            "rowCount": 4,
             "firstRows": [
-              [
-                9,
-                29,
-                27.5
-              ],
-              [
-                12,
-                86,
-                39.3
-              ],
-              [
-                14,
-                35,
-                20
-              ]
+              [4, 53, 42.25],
+              [6, 120, 42.25],
+              [61, 113, 42.25]
             ]
           },
-          "explain": "Three products pass the comparison. Product 16 has 29 units and stays below the Confections average of about 29.69.",
-          "concepts": [
-            "join",
-            "group-by"
-          ]
+          "explain": "The grouped table supplies the average. Rounding happens only for display, after the comparison.",
+          "concepts": ["join", "group-by"]
         }
       ]
     },

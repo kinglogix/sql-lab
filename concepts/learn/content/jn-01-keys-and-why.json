@@ -49,38 +49,27 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "Show products 1 to 3 with the name of their category. Tables: `dbo.Products` and `dbo.Categories`. Return: `ProductName`, `CategoryName`. Sort by ProductID.",
+        "prompt": "The catalogue team is labelling its premium products. Show each product that costs more than 80, with the name of its category. Tables: `dbo.Products` and `dbo.Categories`. Return: `ProductName`, `CategoryName`. Sort by ProductID.",
         "solution": [
           "SELECT p.ProductName,",
           "       c.CategoryName",
           "FROM dbo.Products AS p",
           "INNER JOIN dbo.Categories AS c",
           "    ON p.CategoryID = c.CategoryID",
-          "WHERE p.ProductID <= 3",
+          "WHERE p.UnitPrice > 80",
           "ORDER BY p.ProductID;"
         ],
         "hint": "Match Products.CategoryID with Categories.CategoryID.",
         "expected": {
-          "rowCount": 3,
+          "rowCount": 4,
           "firstRows": [
-            [
-              "Chai",
-              "Beverages"
-            ],
-            [
-              "Chang",
-              "Beverages"
-            ],
-            [
-              "Aniseed Syrup",
-              "Condiments"
-            ]
+            ["Mishi Kobe Niku", "Meat/Poultry"],
+            ["Sir Rodney's Marmalade", "Confections"],
+            ["Thüringer Rostbratwurst", "Meat/Poultry"]
           ]
         },
-        "explain": "Chai and Chang are Beverages; Aniseed Syrup is a Condiment.",
-        "concepts": [
-          "join"
-        ],
+        "explain": "Each premium product picks up the name of its own category.",
+        "concepts": ["join"],
         "difficulty": 1
       }
     ]
@@ -377,106 +366,57 @@
           "warmup": true
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-on",
-          "coach": "Find the ID both tables use for the same thing. The short name before each dot tells SQL which table to read.",
-          "example": "An order stores its carrier in `ShipVia`. The carrier list calls that same number `ShipperID`.\n\n`SELECT o.OrderID, s.CompanyName FROM dbo.Orders AS o INNER JOIN dbo.Shippers AS s ON o.ShipVia = s.ShipperID;`",
-          "prompt": "Show each product with its supplier. Fill in the whole ON line: the columns that match a product to its supplier, using the aliases p and s.",
-          "table": {"caption": "dbo.Products (first 3 rows)", "columns": ["ProductID", "ProductName", "SupplierID"], "rows": [[1, "Chai", 1], [2, "Chang", 1], [3, "Aniseed Syrup", 1]]},
-          "scaffold": [
-            "SELECT p.ProductName,",
-            "       s.CompanyName AS supplier",
-            "FROM dbo.Products AS p",
-            "INNER JOIN dbo.Suppliers AS s",
-            "    ON [[cond]]",
-            "WHERE p.ProductID <= 3",
-            "ORDER BY p.ProductID;"
-          ],
-          "blanks": [
-            {
-              "name": "cond",
-              "answer": "p.SupplierID = s.SupplierID",
-              "placeholder": "condition",
-              "size": "phrase",
-              "hint": "Which two columns hold the same supplier code?"
-            }
-          ],
+          "prompt": "The produce buyer wants a labelled list of their products. Rebuild the product and category join from See it (ProductName from `dbo.Products`, CategoryName from `dbo.Categories`, sorted by ProductID), with one change: keep only products in CategoryID 7.",
           "solution": [
             "SELECT p.ProductName,",
-            "       s.CompanyName AS supplier",
+            "       c.CategoryName",
             "FROM dbo.Products AS p",
-            "INNER JOIN dbo.Suppliers AS s",
-            "    ON p.SupplierID = s.SupplierID",
-            "WHERE p.ProductID <= 3",
+            "INNER JOIN dbo.Categories AS c",
+            "    ON p.CategoryID = c.CategoryID",
+            "WHERE p.CategoryID = 7",
             "ORDER BY p.ProductID;"
           ],
+          "coach": "Find the ID both tables use for the same thing. The short name before each dot tells SQL which table to read.",
+          "example": "An order stores its carrier in `ShipVia`. The carrier list calls that same number `ShipperID`.\n\n`SELECT o.OrderID, s.CompanyName FROM dbo.Orders AS o INNER JOIN dbo.Shippers AS s ON o.ShipVia = s.ShipperID;`",
+          "concepts": ["join"],
+          "difficulty": 1,
+          "warmup": true,
           "expected": {
-            "rowCount": 3,
+            "rowCount": 5,
             "firstRows": [
-              [
-                "Chai",
-                "Exotic Liquids"
-              ],
-              [
-                "Chang",
-                "Exotic Liquids"
-              ],
-              [
-                "Aniseed Syrup",
-                "Exotic Liquids"
-              ]
+              ["Uncle Bob's Organic Dried Pears", "Produce"],
+              ["Tofu", "Produce"],
+              ["Rössle Sauerkraut", "Produce"]
             ]
-          },
-          "explain": "Chai, Chang and Aniseed Syrup all come from Exotic Liquids.",
-          "concepts": [
-            "join"
-          ],
-          "difficulty": 1
+          }
         },
         {
           "type": "write",
           "id": "w-join",
           "example": "To show a product alongside its category name, follow its category ID to the Categories table.\n\n`SELECT p.ProductName, c.CategoryName FROM dbo.Products AS p INNER JOIN dbo.Categories AS c ON p.CategoryID = c.CategoryID;`",
-          "prompt": "Show the first five products with their supplier's name. Tables: `dbo.Products` and `dbo.Suppliers`. Return: `ProductName` and `supplier` (the supplier's CompanyName). Sort by ProductID.",
+          "prompt": "The buying team is preparing for a call with its suppliers in Japan. Show every product from a Japanese supplier. Tables: `dbo.Products` and `dbo.Suppliers` (Country holds text like 'Japan'). Return: `ProductName` and `supplier` (the supplier's CompanyName). Sort by ProductID.",
           "solution": [
             "SELECT p.ProductName,",
             "       s.CompanyName AS supplier",
             "FROM dbo.Products AS p",
             "INNER JOIN dbo.Suppliers AS s",
             "    ON p.SupplierID = s.SupplierID",
-            "WHERE p.ProductID <= 5",
+            "WHERE s.Country = 'Japan'",
             "ORDER BY p.ProductID;"
           ],
-          "hint": "Match SupplierID in both tables, then WHERE p.ProductID <= 5.",
+          "hint": "Match SupplierID in both tables, then keep the suppliers whose Country is Japan.",
           "expected": {
-            "rowCount": 5,
+            "rowCount": 6,
             "firstRows": [
-              [
-                "Chai",
-                "Exotic Liquids"
-              ],
-              [
-                "Chang",
-                "Exotic Liquids"
-              ],
-              [
-                "Aniseed Syrup",
-                "Exotic Liquids"
-              ],
-              [
-                "Chef Anton's Cajun Seasoning",
-                "New Orleans Cajun Delights"
-              ],
-              [
-                "Chef Anton's Gumbo Mix",
-                "New Orleans Cajun Delights"
-              ]
+              ["Mishi Kobe Niku", "Tokyo Traders"],
+              ["Ikura", "Tokyo Traders"],
+              ["Konbu", "Mayumi's"]
             ]
           },
-          "explain": "Chai, Chang and Aniseed Syrup are from Exotic Liquids; the two Chef Anton products from New Orleans Cajun Delights.",
-          "concepts": [
-            "join"
-          ],
+          "explain": "The join brings each supplier's country beside its products, so WHERE can test it.",
+          "concepts": ["join"],
           "difficulty": 1
         }
       ]

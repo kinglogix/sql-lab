@@ -64,7 +64,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "From `dbo.Employees`, show LastName and boss_id for every employee, where boss_id is ReportsTo with a NULL replaced by 0.",
+        "prompt": "HR is drawing the reporting lines. From `dbo.Employees`, show LastName and boss_id for every employee, where boss_id is ReportsTo with a NULL replaced by 0.",
         "solution": [
           "SELECT LastName,",
           "       ISNULL(ReportsTo, 0) AS boss_id",
@@ -72,15 +72,10 @@
         ],
         "expected": {
           "rowCount": 9,
-          "columns": [
-            "LastName",
-            "boss_id"
-          ]
+          "columns": ["LastName", "boss_id"]
         },
         "explain": "Fuller reports to nobody, so his NULL becomes 0.",
-        "concepts": [
-          "nulls"
-        ]
+        "concepts": ["nulls"]
       }
     ]
   },
@@ -453,61 +448,49 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-nullif",
-          "coach": "Look at the number after the division sign. What should happen if it is zero?",
-          "example": "`NULLIF` returns NULL when its inputs match. Here 4 stays 4, while 0 becomes NULL.\n\n`SELECT NULLIF(4, 0) AS available, NULLIF(0, 0) AS missing;`",
-          "prompt": "Divide units on order by units in stock without ever dividing by zero. Fill in the divisor.",
-          "scaffold": [
-            "SELECT ProductName,",
-            "       UnitsOnOrder * 1.0 / [[den]] AS on_order_ratio",
-            "FROM dbo.Products;"
-          ],
-          "blanks": [
-            {
-              "name": "den",
-              "answer": "NULLIF(UnitsInStock, 0)",
-              "placeholder": "divisor",
-              "size": "phrase",
-              "hint": "The function that turns one chosen value into NULL. Give it the column and the value to blank out."
-            }
-          ],
+          "prompt": "The dairy buyer wants to compare stock on the way with stock on the shelf. Rebuild the ratio query from See it (ProductName, UnitsOnOrder, UnitsInStock and `on_order_ratio` from `dbo.Products`, safe when stock is zero, sorted by ProductID), with one change: show the Dairy Products (CategoryID 4) instead of the five picked products.",
           "solution": [
             "SELECT ProductName,",
+            "       UnitsOnOrder,",
+            "       UnitsInStock,",
             "       UnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0) AS on_order_ratio",
-            "FROM dbo.Products;"
+            "FROM dbo.Products",
+            "WHERE CategoryID = 4",
+            "ORDER BY ProductID;"
           ],
+          "coach": "Look at the number after the division sign. What should happen if it is zero?",
+          "example": "`NULLIF` returns NULL when its inputs match. Here 4 stays 4, while 0 becomes NULL.\n\n`SELECT NULLIF(4, 0) AS available, NULLIF(0, 0) AS missing;`",
+          "concepts": ["safe-divide"],
+          "difficulty": 1,
+          "warmup": true,
           "expected": {
-            "rowCount": 77
-          },
-          "explain": "Products with no stock now get NULL.",
-          "concepts": [
-            "safe-divide"
-          ],
-          "difficulty": 1
+            "rowCount": 10,
+            "firstRows": [
+              ["Queso Cabrales", 30, 22, 1.3636363636363635],
+              ["Queso Manchego La Pastora", 0, 86, 0],
+              ["Gorgonzola Telino", 70, 0, null]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-ratio",
           "example": "For a price per item, make the division decimal and protect the item count. Five dollars for two items gives 2.50 each.\n\n`SELECT 5 * 1.0 / NULLIF(2, 0) AS price_each;`",
-          "prompt": "Blank editor now. From `dbo.Products`, show ProductName and stock_ratio: UnitsInStock divided by ReorderLevel as a decimal, with NULL (not an error) where ReorderLevel is 0.",
+          "prompt": "The drinks buyer wants to know how far stock sits above the reorder point. From `dbo.Products`, for Beverages (CategoryID 1), show ProductName and stock_ratio: UnitsInStock divided by ReorderLevel as a decimal, with NULL (not an error) where ReorderLevel is 0.",
           "hint": "Multiply by 1.0 so the division keeps its decimals, and wrap the divisor in NULLIF.",
           "solution": [
             "SELECT ProductName,",
             "       UnitsInStock * 1.0 / NULLIF(ReorderLevel, 0) AS stock_ratio",
-            "FROM dbo.Products;"
+            "FROM dbo.Products",
+            "WHERE CategoryID = 1;"
           ],
           "expected": {
-            "rowCount": 77,
-            "columns": [
-              "ProductName",
-              "stock_ratio"
-            ]
+            "rowCount": 12
           },
-          "explain": "24 products have a ReorderLevel of 0 and get NULL.",
-          "concepts": [
-            "safe-divide"
-          ]
+          "explain": "NULLIF turns a zero reorder level into NULL, so the division returns NULL instead of an error.",
+          "concepts": ["safe-divide"]
         }
       ]
     },

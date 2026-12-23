@@ -76,7 +76,20 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "From `dbo.Orders`, show OrderID and OrderDate for orders placed in August 1996. Use >= and <, not BETWEEN. Dates are text written 'YYYY-MM-DD', like '1996-07-01'.", "requires": [{"uses": ">=", "name": ">= and <"}, {"uses": "<", "name": ">= and <"}, {"without": "BETWEEN"}],
+        "prompt": "The accounts team is reconciling August 1996. From `dbo.Orders`, show OrderID and OrderDate for orders placed in August 1996. Use >= and <, not BETWEEN. Dates are text written 'YYYY-MM-DD', like '1996-07-01'.",
+        "requires": [
+          {
+            "uses": ">=",
+            "name": ">= and <"
+          },
+          {
+            "uses": "<",
+            "name": ">= and <"
+          },
+          {
+            "without": "BETWEEN"
+          }
+        ],
         "solution": [
           "SELECT OrderID,",
           "       OrderDate",
@@ -88,9 +101,7 @@
           "rowCount": 25
         },
         "explain": "25 orders. The range starts on the 1st and stops just before the 1st of the next month.",
-        "concepts": [
-          "filter"
-        ]
+        "concepts": ["filter"]
       }
     ]
   },
@@ -422,40 +433,6 @@
         },
         {
           "type": "fill",
-          "id": "f-pattern",
-          "coach": "The percent sign stands for any number of characters, including none.",
-          "example": "To find names ending in ss, leave room for letters before the ss.\n\n`SELECT CompanyName FROM dbo.Shippers WHERE CompanyName LIKE '%ss';`",
-          "prompt": "Show customers whose company name starts with B. The pattern is text, so it goes in single quotes.",
-          "scaffold": [
-            "SELECT CompanyName",
-            "FROM dbo.Customers",
-            "WHERE CompanyName LIKE [[pat]];"
-          ],
-          "blanks": [
-            {
-              "name": "pat",
-              "answer": "'B%'",
-              "placeholder": "pattern",
-              "size": "phrase",
-              "hint": "Quotes, the letter, then the wildcard."
-            }
-          ],
-          "solution": [
-            "SELECT CompanyName",
-            "FROM dbo.Customers",
-            "WHERE CompanyName LIKE 'B%';"
-          ],
-          "expected": {
-            "rowCount": 7
-          },
-          "explain": "Seven customers.",
-          "concepts": [
-            "filter"
-          ],
-          "difficulty": 1
-        },
-        {
-          "type": "fill",
           "id": "f-range",
           "prompt": "Show orders placed in July 1996. Fill in the end of the range: the day after July ends, written as text like the date above, 'YYYY-MM-DD'.",
           "scaffold": [
@@ -492,24 +469,57 @@
         },
         {
           "type": "write",
+          "id": "f-pattern",
+          "prompt": "The kitchen buyer wants to see every sauce. Rebuild the product search from See it (ProductName and UnitPrice from `dbo.Products`, sorted by ProductName), with one change: keep names that end with Sauce instead of names that start with Ch.",
+          "solution": [
+            "SELECT ProductName,",
+            "       UnitPrice",
+            "FROM dbo.Products",
+            "WHERE ProductName LIKE '%Sauce'",
+            "ORDER BY ProductName;"
+          ],
+          "coach": "The percent sign stands for any number of characters, including none.",
+          "example": "To find names ending in ss, leave room for letters before the ss.\n\n`SELECT CompanyName FROM dbo.Shippers WHERE CompanyName LIKE '%ss';`",
+          "concepts": ["filter"],
+          "difficulty": 1,
+          "warmup": true,
+          "expected": {
+            "rowCount": 2,
+            "firstRows": [
+              ["Louisiana Fiery Hot Pepper Sauce", 21.05],
+              ["Northwoods Cranberry Sauce", 40]
+            ]
+          }
+        },
+        {
+          "type": "write",
           "id": "w-q1",
           "example": "For May, include the first moment in May and stop just before June starts.\n\n`SELECT OrderID FROM dbo.Orders WHERE OrderDate >= '1997-05-01' AND OrderDate < '1997-06-01';`",
-          "prompt": "Blank editor now. From `dbo.Orders`, show OrderID and OrderDate for orders placed in the first three months of 1998. Use >= and <. Dates are text written 'YYYY-MM-DD', like '1996-07-01'.", "requires": [{"uses": ">=", "name": ">= and <"}, {"uses": "<", "name": ">= and <"}],
-          "hint": "The range stops just before 1 April.",
+          "prompt": "Finance is checking first-quarter shipments to Germany. From `dbo.Orders`, show OrderID and OrderDate for orders shipped to Germany (ShipCountry 'Germany') and placed in the first three months of 1998. Use >= and < for the dates. Dates are text written 'YYYY-MM-DD', like '1996-07-01'.",
+          "requires": [
+            {
+              "uses": ">=",
+              "name": ">= and <"
+            },
+            {
+              "uses": "<",
+              "name": ">= and <"
+            }
+          ],
+          "hint": "Keep Germany, then use a date range that stops just before 1 April.",
           "solution": [
             "SELECT OrderID,",
             "       OrderDate",
             "FROM dbo.Orders",
-            "WHERE OrderDate >= '1998-01-01'",
+            "WHERE ShipCountry = 'Germany'",
+            "  AND OrderDate >= '1998-01-01'",
             "  AND OrderDate < '1998-04-01';"
           ],
           "expected": {
-            "rowCount": 182
+            "rowCount": 21
           },
-          "explain": "182 orders from 1 January up to, but not including, 1 April.",
-          "concepts": [
-            "filter"
-          ]
+          "explain": "The date range starts on 1 January and stops just before 1 April. The country test must pass too.",
+          "concepts": ["filter"]
         }
       ]
     },

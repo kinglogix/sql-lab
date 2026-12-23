@@ -85,7 +85,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "From `dbo.Orders`, which countries (ShipCountry) have at least 20 orders with freight over 100? Return: `ShipCountry` and `orders`, biggest first, ties by ShipCountry.",
+        "prompt": "Logistics is choosing where heavy-parcel support is needed. From `dbo.Orders`, which countries (ShipCountry) have at least 20 orders with freight over 100? Return: `ShipCountry` and `orders`, biggest first, ties by ShipCountry.",
         "solution": [
           "SELECT ShipCountry,",
           "       COUNT(*) AS orders",
@@ -99,24 +99,13 @@
         "expected": {
           "rowCount": 3,
           "firstRows": [
-            [
-              "USA",
-              40
-            ],
-            [
-              "Germany",
-              32
-            ],
-            [
-              "Austria",
-              23
-            ]
+            ["USA", 40],
+            ["Germany", 32],
+            ["Austria", 23]
           ]
         },
         "explain": "Three countries: USA 40, Germany 32 and Austria 23.",
-        "concepts": [
-          "having"
-        ],
+        "concepts": ["having"],
         "difficulty": 2
       }
     ]
@@ -553,91 +542,50 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-where",
-          "prompt": "Count each shipper's orders, but only orders with freight over 100. Fill in the whole filter line.",
-          "scaffold": [
-            "SELECT ShipVia,",
-            "       COUNT(*) AS orders",
-            "FROM dbo.Orders",
-            "[[w]]",
-            "GROUP BY ShipVia;"
-          ],
-          "blanks": [
-            {
-              "name": "w",
-              "answer": "WHERE Freight > 100",
-              "placeholder": "clause",
-              "size": "clause",
-              "hint": "Filter rows before the piles are made."
-            }
-          ],
+          "prompt": "The shipping lead wants to spot countries where heavy parcels are rare. Rebuild the heavy-freight count from See it (`ShipCountry` and `orders` from `dbo.Orders`, only freight over 100, sorted by ShipCountry), with one change: keep only countries with fewer than 5 such orders.",
           "solution": [
-            "SELECT ShipVia,",
+            "SELECT ShipCountry,",
             "       COUNT(*) AS orders",
             "FROM dbo.Orders",
             "WHERE Freight > 100",
-            "GROUP BY ShipVia;"
+            "GROUP BY ShipCountry",
+            "HAVING COUNT(*) < 5",
+            "ORDER BY ShipCountry;"
           ],
+          "concepts": ["filter"],
+          "difficulty": 1,
+          "warmup": true,
           "expected": {
-            "rowCount": 3,
+            "rowCount": 8,
             "firstRows": [
-              [
-                1,
-                52
-              ],
-              [
-                2,
-                71
-              ],
-              [
-                3,
-                64
-              ]
+              ["Argentina", 1],
+              ["Belgium", 4],
+              ["Denmark", 4]
             ]
-          },
-          "explain": "Three rows, one per shipper, counting only the big shipments.",
-          "concepts": [
-            "filter"
-          ],
-          "difficulty": 1
+          }
         },
         {
           "type": "write",
           "id": "w-customers",
           "example": "First keep suppliers with a known region. Then keep countries with at least two of those suppliers.\n\n`SELECT Country, COUNT(*) AS suppliers FROM dbo.Suppliers WHERE Region IS NOT NULL GROUP BY Country HAVING COUNT(*) >= 2;`",
-          "prompt": "From `dbo.Orders`, which customers have at least 5 orders with freight over 50? Return: `CustomerID` and `orders`, biggest first, ties by CustomerID.",
+          "prompt": "The loyalty team wants to reward regulars who send big parcels. From `dbo.Orders`, which customers have at least 5 orders with freight over 100? Return: `CustomerID` and `orders`, biggest first, ties by CustomerID.",
           "solution": [
             "SELECT CustomerID,",
             "       COUNT(*) AS orders",
             "FROM dbo.Orders",
-            "WHERE Freight > 50",
+            "WHERE Freight > 100",
             "GROUP BY CustomerID",
             "HAVING COUNT(*) >= 5",
             "ORDER BY COUNT(*) DESC, CustomerID;"
           ],
-          "hint": "WHERE Freight > 50 first, GROUP BY CustomerID, then HAVING COUNT(*) >= 5.",
+          "hint": "WHERE picks the orders over 100 first. GROUP BY CustomerID, then HAVING COUNT(*) >= 5.",
           "expected": {
-            "rowCount": 30,
-            "firstRows": [
-              [
-                "ERNSH",
-                27
-              ],
-              [
-                "SAVEA",
-                25
-              ],
-              [
-                "QUICK",
-                17
-              ]
-            ]
+            "rowCount": 12
           },
-          "explain": "ERNSH leads with 27, then SAVEA with 25.",
-          "concepts": [
-            "having"
-          ],
+          "explain": "WHERE removes the lighter orders before the counting. HAVING then drops customers with fewer than five left.",
+          "concepts": ["having"],
           "difficulty": 2
         }
       ]

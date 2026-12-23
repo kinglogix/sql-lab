@@ -81,35 +81,27 @@
       {
         "type": "write",
         "id": "qc-average",
-        "prompt": "From orders 10253 through 10257, show OrderID and Freight for orders whose freight is above the average for that same batch. Sort by OrderID.",
+        "prompt": "The sales rep for Poland is checking unusually costly parcels. From `dbo.Orders`, show OrderID and Freight for orders shipped to Poland (ShipCountry 'Poland') whose freight is above the average for Poland's orders. Sort by OrderID.",
         "solution": [
           "SELECT OrderID, Freight",
           "FROM dbo.Orders",
-          "WHERE OrderID BETWEEN 10253 AND 10257",
+          "WHERE ShipCountry = 'Poland'",
           "  AND Freight > (",
           "      SELECT AVG(Freight)",
           "      FROM dbo.Orders",
-          "      WHERE OrderID BETWEEN 10253 AND 10257",
+          "      WHERE ShipCountry = 'Poland'",
           "  )",
           "ORDER BY OrderID;"
         ],
         "expected": {
           "rowCount": 2,
           "firstRows": [
-            [
-              10255,
-              148.33
-            ],
-            [
-              10257,
-              81.91
-            ]
+            [10611, 80.65],
+            [10906, 26.29]
           ]
         },
-        "explain": "Only two orders are above the batch average of about 65.07.",
-        "concepts": [
-          "subquery"
-        ]
+        "explain": "Both queries filter to Poland, so each parcel is compared with its own group.",
+        "concepts": ["subquery"]
       }
     ],
     "intro": "Used subqueries in WHERE before? Get both right on the first try and we'll take you straight to practice."
@@ -441,93 +433,58 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-bench",
-          "example": "First find one average for all orders. Compare each freight charge with it.\n\n```sql\nSELECT OrderID\nFROM dbo.Orders\nWHERE Freight < (\n  SELECT AVG(Freight)\n  FROM dbo.Orders\n);\n```",
-          "prompt": "Show Condiments (CategoryID 2) that cost **more than the average Condiment**. This time the blank is the whole inner query.",
-          "scaffold": [
-            "SELECT ProductName, UnitPrice",
-            "FROM dbo.Products",
-            "WHERE CategoryID = 2",
-            "  AND UnitPrice > (",
-            "      [[inner]]",
-            "  )",
-            "ORDER BY ProductID;"
-          ],
-          "blanks": [
-            {
-              "name": "inner",
-              "answer": "SELECT AVG(UnitPrice) FROM dbo.Products WHERE CategoryID = 2",
-              "placeholder": "SELECT ...",
-              "size": "clause",
-              "hint": "One number: the average price, worked out only over Condiments."
-            }
-          ],
+          "prompt": "The sales rep for Norway wants the parcels that cost more than usual. Rebuild the above-average query from See it (OrderID and Freight from `dbo.Orders`, sorted by OrderID), with one change: both the report and the average use orders shipped to Norway (ShipCountry 'Norway') instead of the five picked orders.",
           "solution": [
-            "SELECT ProductName, UnitPrice",
-            "FROM dbo.Products",
-            "WHERE CategoryID = 2",
-            "  AND UnitPrice > (",
-            "      SELECT AVG(UnitPrice) FROM dbo.Products WHERE CategoryID = 2",
+            "SELECT OrderID, Freight",
+            "FROM dbo.Orders",
+            "WHERE ShipCountry = 'Norway'",
+            "  AND Freight > (",
+            "      SELECT AVG(Freight)",
+            "      FROM dbo.Orders",
+            "      WHERE ShipCountry = 'Norway'",
             "  )",
-            "ORDER BY ProductID;"
+            "ORDER BY OrderID;"
           ],
-          "expected": {
-            "rowCount": 4,
-            "firstRows": [
-              [
-                "Grandma's Boysenberry Spread",
-                25
-              ],
-              [
-                "Northwoods Cranberry Sauce",
-                40
-              ]
-            ]
-          },
-          "explain": "The Condiment average is 23.06, so four products pass. Drop the inner WHERE and the benchmark becomes the average of all 77 products.",
-          "concepts": [
-            "subquery",
-            "aggregate"
-          ],
+          "example": "First find one average for all orders. Compare each freight charge with it.\n\n```sql\nSELECT OrderID\nFROM dbo.Orders\nWHERE Freight < (\n  SELECT AVG(Freight)\n  FROM dbo.Orders\n);\n```",
+          "concepts": ["subquery", "aggregate"],
           "difficulty": 2,
-          "warmup": true
+          "warmup": true,
+          "expected": {
+            "rowCount": 3,
+            "firstRows": [
+              [10387, 93.63],
+              [10831, 72.19],
+              [10909, 53.05]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-suppliers",
           "example": "The inner list contains customer IDs. The outer query keeps orders whose customer appears in that list.\n\n```sql\nSELECT OrderID, CustomerID\nFROM dbo.Orders\nWHERE CustomerID IN (\n  SELECT CustomerID\n  FROM dbo.Customers\n  WHERE Country = 'Spain'\n);\n```",
-          "prompt": "Within products 1 through 10, return ProductID, ProductName and SupplierID for products from suppliers in Japan. Use the supplier country from Suppliers and sort by ProductID.",
+          "prompt": "The buying team is reviewing what it sources from Italy. Return ProductID, ProductName and SupplierID from `dbo.Products` for products from suppliers in Italy. Use the supplier Country ('Italy') from `dbo.Suppliers` and sort by ProductID.",
           "solution": [
             "SELECT ProductID, ProductName, SupplierID",
             "FROM dbo.Products",
-            "WHERE ProductID BETWEEN 1 AND 10",
-            "  AND SupplierID IN (",
+            "WHERE SupplierID IN (",
             "      SELECT SupplierID",
             "      FROM dbo.Suppliers",
-            "      WHERE Country = 'Japan'",
+            "      WHERE Country = 'Italy'",
             "  )",
             "ORDER BY ProductID;"
           ],
           "expected": {
-            "rowCount": 2,
+            "rowCount": 5,
             "firstRows": [
-              [
-                9,
-                "Mishi Kobe Niku",
-                4
-              ],
-              [
-                10,
-                "Ikura",
-                4
-              ]
+              [31, "Gorgonzola Telino", 14],
+              [32, "Mascarpone Fabioli", 14],
+              [56, "Gnocchi di nonna Alice", 26]
             ]
           },
-          "explain": "Both matching products belong to supplier 4, Tokyo Traders.",
-          "concepts": [
-            "subquery"
-          ]
+          "explain": "The inner query lists the Italian supplier IDs. The outer query keeps products whose supplier is on that list.",
+          "concepts": ["subquery"]
         }
       ],
       "concepts": [

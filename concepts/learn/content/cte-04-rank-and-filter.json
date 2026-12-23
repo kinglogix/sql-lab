@@ -93,14 +93,20 @@
       {
         "type": "write",
         "id": "qc-largest",
-        "prompt": "For orders 10248 through 10257, return ShipCountry, OrderID, units and country_position for the largest order by quantity in each shipping country. Rank the per-order totals in a separate CTE. Break ties by smaller OrderID and sort by ShipCountry.", "requires": [{"uses": "CTE"}],
+        "prompt": "The sales team wants the biggest January 1998 order in Brazil, France and Germany. Return ShipCountry, OrderID, units and country_position for the largest order by quantity in each of those countries, among orders placed from '1998-01-01' up to, but not including, '1998-02-01'. Use `dbo.Orders` and `dbo.[Order Details]`, and rank the per-order totals in a separate CTE. Break ties by smaller OrderID and sort by ShipCountry.",
+        "requires": [
+          {
+            "uses": "CTE"
+          }
+        ],
         "solution": [
           "WITH order_units AS (",
           "    SELECT o.ShipCountry, o.OrderID, SUM(d.Quantity) AS units",
           "    FROM dbo.Orders AS o",
           "    JOIN dbo.[Order Details] AS d",
           "        ON d.OrderID = o.OrderID",
-          "    WHERE o.OrderID BETWEEN 10248 AND 10257",
+          "    WHERE o.OrderDate >= '1998-01-01' AND o.OrderDate < '1998-02-01'",
+          "      AND o.ShipCountry IN ('Brazil', 'France', 'Germany')",
           "    GROUP BY o.ShipCountry, o.OrderID",
           "),",
           "ranked AS (",
@@ -119,51 +125,15 @@
           "ORDER BY ShipCountry;"
         ],
         "expected": {
-          "rowCount": 6,
+          "rowCount": 3,
           "firstRows": [
-            [
-              "Belgium",
-              10252,
-              105,
-              1
-            ],
-            [
-              "Brazil",
-              10253,
-              102,
-              1
-            ],
-            [
-              "France",
-              10251,
-              41,
-              1
-            ],
-            [
-              "Germany",
-              10249,
-              49,
-              1
-            ],
-            [
-              "Switzerland",
-              10255,
-              110,
-              1
-            ],
-            [
-              "Venezuela",
-              10257,
-              46,
-              1
-            ]
+            ["Brazil", 10830, 88, 1],
+            ["France", 10814, 78, 1],
+            ["Germany", 10845, 245, 1]
           ]
         },
-        "explain": "Six countries have orders in the batch. The report keeps one winner in each country.",
-        "concepts": [
-          "cte",
-          "row-number"
-        ]
+        "explain": "The report keeps one winner in each country.",
+        "concepts": ["cte", "row-number"]
       }
     ]
   },
@@ -640,92 +610,45 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-keep",
-          "example": "Start by numbering all products. Filter those positions in the outer query to see the third cheapest item.\n\n```sql\nWITH prices AS (\n  SELECT ProductID, ROW_NUMBER() OVER (\n    ORDER BY UnitPrice, ProductID\n  ) AS pos FROM dbo.Products\n)\nSELECT ProductID FROM prices WHERE pos = 3;\n```",
-          "prompt": "Same ranking, but keep the top **two** orders per country. Fill in the outer filter.",
-          "scaffold": [
-            "WITH ranked AS (",
-            "    SELECT ShipCountry,",
-            "           OrderID,",
-            "           Freight,",
-            "           ROW_NUMBER() OVER (",
-            "               PARTITION BY ShipCountry",
-            "               ORDER BY Freight DESC, OrderID",
-            "           ) AS pos",
-            "    FROM dbo.Orders",
-            "    WHERE OrderID BETWEEN 10248 AND 10262",
-            "      AND ShipCountry IN ('Brazil', 'France', 'Germany')",
-            ")",
-            "SELECT ShipCountry, OrderID, Freight, pos",
-            "FROM ranked",
-            "WHERE [[cond]]",
-            "ORDER BY ShipCountry, pos;"
-          ],
-          "blanks": [
-            {
-              "name": "cond",
-              "answer": "pos <= 2",
-              "placeholder": "condition",
-              "size": "phrase",
-              "hint": "Keep every row numbered 2 or lower."
-            }
-          ],
+          "prompt": "The sales team is reviewing January 1998 in Austria, Germany and the USA. Start with the first step you saw in See it (one row per order with ShipCountry, OrderID and units, from `dbo.Orders` joined to `dbo.[Order Details]`), written as a query of its own. The change to make: keep orders placed from '1998-01-01' up to, but not including, '1998-02-01' and shipped to Austria, Germany or USA. Sort by ShipCountry, then OrderID.",
           "solution": [
-            "WITH ranked AS (",
-            "    SELECT ShipCountry,",
-            "           OrderID,",
-            "           Freight,",
-            "           ROW_NUMBER() OVER (",
-            "               PARTITION BY ShipCountry",
-            "               ORDER BY Freight DESC, OrderID",
-            "           ) AS pos",
-            "    FROM dbo.Orders",
-            "    WHERE OrderID BETWEEN 10248 AND 10262",
-            "      AND ShipCountry IN ('Brazil', 'France', 'Germany')",
-            ")",
-            "SELECT ShipCountry, OrderID, Freight, pos",
-            "FROM ranked",
-            "WHERE pos <= 2",
-            "ORDER BY ShipCountry, pos;"
+            "SELECT o.ShipCountry, o.OrderID, SUM(d.Quantity) AS units",
+            "FROM dbo.Orders AS o",
+            "JOIN dbo.[Order Details] AS d",
+            "    ON d.OrderID = o.OrderID",
+            "WHERE o.OrderDate >= '1998-01-01' AND o.OrderDate < '1998-02-01'",
+            "  AND o.ShipCountry IN ('Austria', 'Germany', 'USA')",
+            "GROUP BY o.ShipCountry, o.OrderID",
+            "ORDER BY o.ShipCountry, o.OrderID;"
           ],
-          "expected": {
-            "rowCount": 6,
-            "firstRows": [
-              [
-                "Brazil",
-                10250,
-                65.83,
-                1
-              ],
-              [
-                "Brazil",
-                10253,
-                58.17,
-                2
-              ]
-            ]
-          },
-          "explain": "Three countries, two orders each: six rows. Use <= 2, because = 2 would drop each country's best order.",
-          "concepts": [
-            "cte",
-            "top-n-per-group"
-          ],
+          "example": "Start by numbering all products. Filter those positions in the outer query to see the third cheapest item.\n\n```sql\nWITH prices AS (\n  SELECT ProductID, ROW_NUMBER() OVER (\n    ORDER BY UnitPrice, ProductID\n  ) AS pos FROM dbo.Products\n)\nSELECT ProductID FROM prices WHERE pos = 3;\n```",
+          "concepts": ["cte", "top-n-per-group"],
           "difficulty": 2,
-          "warmup": true
+          "coach": "Check the totals before ranking them. Each order should appear once.",
+          "warmup": true,
+          "expected": {
+            "rowCount": 22,
+            "firstRows": [
+              ["Austria", 10836, 172],
+              ["Austria", 10844, 35],
+              ["Austria", 10854, 165]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-top-two",
           "example": "Rank products within each supplier first. Then keep one winner per supplier.\n\n```sql\nWITH ranked AS (\n  SELECT ProductID, SupplierID,\n    ROW_NUMBER() OVER (\n      PARTITION BY SupplierID\n      ORDER BY UnitsInStock DESC, ProductID\n    ) AS pos\n  FROM dbo.Products\n)\nSELECT SupplierID, ProductID FROM ranked\nWHERE pos = 1;\n```",
-          "prompt": "For orders 10258 through 10271 shipped to Austria, Germany or USA, return ShipCountry, OrderID, units and country_position for the top two orders by quantity per country. Break ties by smaller OrderID. Sort by ShipCountry, then country_position.",
+          "prompt": "Now pick the two biggest of those orders in each country. Wrap the query you just wrote in a CTE, rank it in a second one, and return ShipCountry, OrderID, units and country_position for the top two orders by quantity per country: orders placed from '1998-01-01' up to, but not including, '1998-02-01', shipped to Austria, Germany or USA. Break ties by smaller OrderID. Sort by ShipCountry, then country_position.",
           "solution": [
             "WITH order_units AS (",
             "    SELECT o.ShipCountry, o.OrderID, SUM(d.Quantity) AS units",
             "    FROM dbo.Orders AS o",
             "    JOIN dbo.[Order Details] AS d",
             "        ON d.OrderID = o.OrderID",
-            "    WHERE o.OrderID BETWEEN 10258 AND 10271",
+            "    WHERE o.OrderDate >= '1998-01-01' AND o.OrderDate < '1998-02-01'",
             "      AND o.ShipCountry IN ('Austria', 'Germany', 'USA')",
             "    GROUP BY o.ShipCountry, o.OrderID",
             "),",
@@ -747,50 +670,13 @@
           "expected": {
             "rowCount": 6,
             "firstRows": [
-              [
-                "Austria",
-                10263,
-                184,
-                1
-              ],
-              [
-                "Austria",
-                10258,
-                121,
-                2
-              ],
-              [
-                "Germany",
-                10267,
-                135,
-                1
-              ],
-              [
-                "Germany",
-                10260,
-                102,
-                2
-              ],
-              [
-                "USA",
-                10269,
-                80,
-                1
-              ],
-              [
-                "USA",
-                10262,
-                29,
-                2
-              ]
+              ["Austria", 10836, 172, 1],
+              ["Austria", 10854, 165, 2],
+              ["Germany", 10845, 245, 1]
             ]
           },
-          "explain": "The report keeps two orders per country. Order 10271 is third among the USA orders and falls outside the cutoff.",
-          "concepts": [
-            "cte",
-            "row-number",
-            "top-n-per-group"
-          ]
+          "explain": "The numbering restarts in each country, and the outer filter keeps positions 1 and 2.",
+          "concepts": ["cte", "row-number", "top-n-per-group"]
         }
       ]
     },

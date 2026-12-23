@@ -74,7 +74,7 @@
       {
         "type": "write",
         "id": "qc-display",
-        "prompt": "For customers ALFKI, ANTON and BOTTM, return CustomerID, region_display (the recorded Region or No region) and fax_status (No fax if Fax is missing, otherwise On file). Sort by CustomerID.",
+        "prompt": "The data team is checking customer records in the UK. From `dbo.Customers`, for customers whose Country is UK, return CustomerID, region_display (the recorded Region or No region) and fax_status (No fax if Fax is missing, otherwise On file). Sort by CustomerID.",
         "solution": [
           "SELECT CustomerID,",
           "       ISNULL(Region, 'No region') AS region_display,",
@@ -83,34 +83,19 @@
           "           ELSE 'On file'",
           "       END AS fax_status",
           "FROM dbo.Customers",
-          "WHERE CustomerID IN ('ALFKI', 'ANTON', 'BOTTM')",
+          "WHERE Country = 'UK'",
           "ORDER BY CustomerID;"
         ],
         "expected": {
-          "rowCount": 3,
+          "rowCount": 7,
           "firstRows": [
-            [
-              "ALFKI",
-              "No region",
-              "On file"
-            ],
-            [
-              "ANTON",
-              "No region",
-              "No fax"
-            ],
-            [
-              "BOTTM",
-              "BC",
-              "On file"
-            ]
+            ["AROUT", "No region", "On file"],
+            ["BSBEV", "No region", "No fax"],
+            ["CONSH", "No region", "On file"]
           ]
         },
-        "explain": "BOTTM keeps its recorded region of BC. Both other customers use the region fallback, and only ANTON is missing a fax.",
-        "concepts": [
-          "case",
-          "nulls"
-        ]
+        "explain": "ISNULL fills one column while CASE labels the other. Neither changes the stored data.",
+        "concepts": ["case", "nulls"]
       }
     ]
   },
@@ -477,71 +462,40 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-rule",
-          "coach": "Think about a customer who needs two fixes. Which fix should appear first?",
-          "prompt": "Add a second rule. After the fax check, customers with no Region should say Check region. Write that rule.",
-          "scaffold": [
-            "SELECT CustomerID,",
-            "       CASE",
-            "           WHEN Fax IS NULL THEN 'Get fax'",
-            "           [[rule]]",
-            "           ELSE 'Ready'",
-            "       END AS follow_up",
-            "FROM dbo.Customers",
-            "WHERE CustomerID IN ('BERGS', 'COMMI', 'HANAR')",
-            "ORDER BY CustomerID;"
-          ],
-          "blanks": [
-            {
-              "name": "rule",
-              "answer": "WHEN Region IS NULL THEN 'Check region'",
-              "placeholder": "WHEN ... THEN ...",
-              "size": "phrase",
-              "hint": "Same shape as the fax rule, but on Region."
-            }
-          ],
+          "prompt": "The data team is tidying customer records in the USA. Rebuild the follow-up query from See it (`CustomerID`, `Fax`, `Region` and `follow_up` from `dbo.Customers`: Get fax when Fax is missing, then Check region when Region is missing) for customers whose Country is USA, sorted by CustomerID. The change to make: show Ready instead of NULL when neither fix is needed.",
           "solution": [
             "SELECT CustomerID,",
+            "       Fax,",
+            "       Region,",
             "       CASE",
             "           WHEN Fax IS NULL THEN 'Get fax'",
             "           WHEN Region IS NULL THEN 'Check region'",
             "           ELSE 'Ready'",
             "       END AS follow_up",
             "FROM dbo.Customers",
-            "WHERE CustomerID IN ('BERGS', 'COMMI', 'HANAR')",
+            "WHERE Country = 'USA'",
             "ORDER BY CustomerID;"
           ],
-          "expected": {
-            "rowCount": 3,
-            "firstRows": [
-              [
-                "BERGS",
-                "Check region"
-              ],
-              [
-                "COMMI",
-                "Get fax"
-              ],
-              [
-                "HANAR",
-                "Ready"
-              ]
-            ]
-          },
-          "explain": "BERGS has a fax but no region, COMMI has no fax, and HANAR passes both checks.",
-          "concepts": [
-            "case",
-            "nulls"
-          ],
+          "coach": "Think about a customer who needs two fixes. Which fix should appear first?",
+          "concepts": ["case", "nulls"],
           "difficulty": 2,
-          "warmup": true
+          "warmup": true,
+          "expected": {
+            "rowCount": 13,
+            "firstRows": [
+              ["GREAL", null, "OR", "Get fax"],
+              ["HUNGC", "(503) 555-2376", "OR", "Ready"],
+              ["LAZYK", "(509) 555-6221", "WA", "Ready"]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-routing",
           "example": "Check for a missing date first. Only shipped orders reach the late check.\n\n```sql\nSELECT OrderID,\n  CASE WHEN ShippedDate IS NULL\n         THEN 'Waiting'\n       WHEN ShippedDate > RequiredDate\n         THEN 'Late'\n       ELSE 'On time' END AS status\nFROM dbo.Orders;\n```",
-          "prompt": "For customers ALFKI, ANTON and BOTTM, return CustomerID, fax_display and follow_up. Show the recorded Fax or No fax on file. Route missing fax numbers to Get fax, other customers with no Region to Check region, and everyone else to Ready. Sort by CustomerID.",
+          "prompt": "The data team wants a fix list for customers in Mexico and Canada. From `dbo.Customers`, for those two countries, return CustomerID, fax_display and follow_up. fax_display shows the recorded Fax or No fax on file. follow_up sends missing fax numbers to Get fax, other customers with no Region to Check region, and everyone else to Ready. Sort by CustomerID.",
           "solution": [
             "SELECT CustomerID,",
             "       ISNULL(Fax, 'No fax on file') AS fax_display,",
@@ -551,34 +505,19 @@
             "           ELSE 'Ready'",
             "       END AS follow_up",
             "FROM dbo.Customers",
-            "WHERE CustomerID IN ('ALFKI', 'ANTON', 'BOTTM')",
+            "WHERE Country IN ('Mexico', 'Canada')",
             "ORDER BY CustomerID;"
           ],
           "expected": {
-            "rowCount": 3,
+            "rowCount": 8,
             "firstRows": [
-              [
-                "ALFKI",
-                "030-0076545",
-                "Check region"
-              ],
-              [
-                "ANTON",
-                "No fax on file",
-                "Get fax"
-              ],
-              [
-                "BOTTM",
-                "(604) 555-3745",
-                "Ready"
-              ]
+              ["ANATR", "(5) 555-3745", "Check region"],
+              ["ANTON", "No fax on file", "Get fax"],
+              ["BOTTM", "(604) 555-3745", "Ready"]
             ]
           },
-          "explain": "ANTON is missing both fields, and Get fax has priority. ALFKI has a fax and gets Check region.",
-          "concepts": [
-            "case",
-            "nulls"
-          ]
+          "explain": "A missing fax wins when both fields are empty, because its test comes first.",
+          "concepts": ["case", "nulls"]
         }
       ]
     },

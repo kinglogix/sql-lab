@@ -75,12 +75,17 @@
       {
         "type": "write",
         "id": "qc-compare",
-        "prompt": "From orders 10251 through 10253, return OrderID and units for orders above the average number of units per order in that batch. Define the order totals once and reuse them to calculate the benchmark. Sort by OrderID.", "requires": [{"uses": "CTE"}],
+        "prompt": "The buyer for Thüringer Rostbratwurst (ProductID 29) wants its large orders. Using `dbo.[Order Details]` lines for that product, return OrderID and units for orders above the average number of units per order. Define the order totals once in a CTE and reuse them to calculate the benchmark. Sort by OrderID.",
+        "requires": [
+          {
+            "uses": "CTE"
+          }
+        ],
         "solution": [
           "WITH order_units AS (",
           "    SELECT OrderID, SUM(Quantity) AS units",
           "    FROM dbo.[Order Details]",
-          "    WHERE OrderID BETWEEN 10251 AND 10253",
+          "    WHERE ProductID = 29",
           "    GROUP BY OrderID",
           ")",
           "SELECT OrderID, units",
@@ -92,23 +97,15 @@
           "ORDER BY OrderID;"
         ],
         "expected": {
-          "rowCount": 2,
+          "rowCount": 11,
           "firstRows": [
-            [
-              10252,
-              105
-            ],
-            [
-              10253,
-              102
-            ]
+            [10305, 25],
+            [10360, 35],
+            [10440, 24]
           ]
         },
-        "explain": "Orders at 105 and 102 units beat the average of about 82.67.",
-        "concepts": [
-          "cte",
-          "subquery"
-        ]
+        "explain": "Only orders strictly above the average stay.",
+        "concepts": ["cte", "subquery"]
       }
     ]
   },
@@ -470,46 +467,19 @@
           "difficulty": 1
         },
         {
-          "type": "fill",
+          "type": "write",
           "id": "f-reuse-join",
-          "example": "The summary has one row. Pairing each product with it puts the same average beside every product.\n\n```sql\nWITH prices AS (\n  SELECT ProductID, UnitPrice\n  FROM dbo.Products WHERE CategoryID = 1\n), benchmark AS (\n  SELECT AVG(UnitPrice) AS cost FROM prices\n)\nSELECT p.ProductID, b.cost\nFROM prices AS p CROSS JOIN benchmark AS b;\n```",
-          "prompt": "Show every order with how far it is from the batch average. Fill in the join that attaches the one-row benchmark to each order.",
-          "scaffold": [
-            "WITH order_units AS (",
-            "    SELECT OrderID, SUM(Quantity) AS units",
-            "    FROM dbo.[Order Details]",
-            "    WHERE OrderID BETWEEN 10253 AND 10260",
-            "    GROUP BY OrderID",
-            ")",
-            "SELECT o.OrderID,",
-            "       o.units,",
-            "       ROUND(o.units - b.batch_avg, 1) AS diff",
-            "FROM order_units AS o",
-            "[[join]] (",
-            "    SELECT AVG(CAST(units AS decimal(10, 2))) AS batch_avg",
-            "    FROM order_units",
-            ") AS b",
-            "ORDER BY o.OrderID;"
-          ],
-          "blanks": [
-            {
-              "name": "join",
-              "answer": "CROSS JOIN",
-              "placeholder": "join type",
-              "size": "phrase",
-              "hint": "The benchmark has one row and no key to match on."
-            }
-          ],
+          "prompt": "The buyer for Côte de Blaye (ProductID 38) wants each order beside the typical size. Rebuild the reuse query from See it (order totals in a CTE from `dbo.[Order Details]`; OrderID, units and `batch_avg` rounded to 2 decimals, sorted by OrderID), using only lines for ProductID 38. The change to make: show every order, not just the ones above average.",
           "solution": [
             "WITH order_units AS (",
             "    SELECT OrderID, SUM(Quantity) AS units",
             "    FROM dbo.[Order Details]",
-            "    WHERE OrderID BETWEEN 10253 AND 10260",
+            "    WHERE ProductID = 38",
             "    GROUP BY OrderID",
             ")",
             "SELECT o.OrderID,",
             "       o.units,",
-            "       ROUND(o.units - b.batch_avg, 1) AS diff",
+            "       ROUND(b.batch_avg, 2) AS batch_avg",
             "FROM order_units AS o",
             "CROSS JOIN (",
             "    SELECT AVG(CAST(units AS decimal(10, 2))) AS batch_avg",
@@ -517,39 +487,40 @@
             ") AS b",
             "ORDER BY o.OrderID;"
           ],
-          "expected": {
-            "rowCount": 8,
-            "firstRows": [
-              [
-                10253,
-                102,
-                30
-              ],
-              [
-                10254,
-                57,
-                -15
-              ]
-            ]
-          },
-          "explain": "Eight orders, each with its gap to the average of 72. The 102-unit order is 30 above it.",
-          "concepts": [
-            "cte",
-            "join"
-          ],
+          "example": "The summary has one row. Pairing each product with it puts the same average beside every product.\n\n```sql\nWITH prices AS (\n  SELECT ProductID, UnitPrice\n  FROM dbo.Products WHERE CategoryID = 1\n), benchmark AS (\n  SELECT AVG(UnitPrice) AS cost FROM prices\n)\nSELECT p.ProductID, b.cost\nFROM prices AS p CROSS JOIN benchmark AS b;\n```",
+          "concepts": ["cte", "join"],
           "difficulty": 2,
-          "warmup": true
+          "coach": "A fair comparison uses the same set twice. Name the order totals once, then read them for both the rows and the average.",
+          "requires": [
+            {
+              "uses": "CTE"
+            }
+          ],
+          "warmup": true,
+          "expected": {
+            "rowCount": 24,
+            "firstRows": [
+              [10329, 20, 25.96],
+              [10351, 20, 25.96],
+              [10353, 50, 25.96]
+            ]
+          }
         },
         {
           "type": "write",
           "id": "w-two-references",
           "example": "Use the same list of French orders once for the report and again to calculate the average.\n\n```sql\nWITH trips AS (\n  SELECT OrderID, Freight\n  FROM dbo.Orders WHERE ShipCountry = 'France'\n)\nSELECT OrderID, Freight FROM trips\nWHERE Freight < (SELECT AVG(Freight) FROM trips);\n```",
-          "prompt": "For orders 10253 through 10257, return OrderID and units for orders with more units than the batch average per order. Define the per-order quantities once and reuse them in the comparison. Sort by OrderID.", "requires": [{"uses": "CTE"}],
+          "prompt": "The Côte de Blaye buyer now wants only the large orders. Using lines in `dbo.[Order Details]` for ProductID 38, return OrderID and units for orders with more units than the average per order. Define the per-order quantities once in a CTE and reuse them in the comparison. Sort by OrderID.",
+          "requires": [
+            {
+              "uses": "CTE"
+            }
+          ],
           "solution": [
             "WITH order_units AS (",
             "    SELECT OrderID, SUM(Quantity) AS units",
             "    FROM dbo.[Order Details]",
-            "    WHERE OrderID BETWEEN 10253 AND 10257",
+            "    WHERE ProductID = 38",
             "    GROUP BY OrderID",
             ")",
             "SELECT OrderID, units",
@@ -561,23 +532,15 @@
             "ORDER BY OrderID;"
           ],
           "expected": {
-            "rowCount": 2,
+            "rowCount": 11,
             "firstRows": [
-              [
-                10253,
-                102
-              ],
-              [
-                10255,
-                110
-              ]
+              [10353, 50],
+              [10372, 40],
+              [10417, 50]
             ]
           },
-          "explain": "Two orders beat the batch average of 68.4 units.",
-          "concepts": [
-            "cte",
-            "subquery"
-          ]
+          "explain": "The same named totals feed the report and the average it is compared with.",
+          "concepts": ["cte", "subquery"]
         }
       ]
     },
