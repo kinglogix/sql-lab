@@ -65,7 +65,8 @@ async def main():
         # First run goes directly to experience. Familiar tools are optional in Settings.
         async def open_tools(pg):
             await pg.wait_for_selector('#levelTitle')
-            await pg.click('#setBtn')
+            await pg.click('#choosePath'); await pg.wait_for_selector('#app.v-path')   # Settings appears once a start is chosen
+            await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)")
             await pg.wait_for_selector('#setTools .tchip')
             await pg.locator('#setTools').scroll_into_view_if_needed()
 
@@ -112,7 +113,7 @@ async def main():
         for night in (False, True):
             tag = 'night' if night else 'day'
             pg, errs, ctx = await newpage(b, night=night, js=NAMED + tools_js(['excel']) + "localStorage.setItem('nwlab.level', '\"new\"');")
-            await pg.click('#setBtn'); await pg.wait_for_selector('#setTools .tchip')
+            await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('#setTools .tchip')
             check(await pg.get_attribute('#setTools .tchip[data-tool=excel]', 'aria-pressed') == 'true' and await pg.locator('#setTools .tchip[aria-pressed=true]').count() == 1, f'settings ({tag}): current pick shown')
             await pg.click('#setTools .tchip[data-tool=powerbi]'); await pg.click('#setTools .tchip[data-tool=excel]'); await pg.wait_for_timeout(200)
             check(await ls(pg, 'tools') == ['powerbi'], f'settings ({tag}): change is saved at once ({await ls(pg, "tools")})')
@@ -167,17 +168,13 @@ async def main():
         check(await pg.evaluate('JSON.stringify(__bridge.toolsKnown())') == '["tableau","excel","powerbi","pandas"]', 'owner build: tools default to Tableau, Excel, Power BI, pandas')
         await open_lesson(pg); n, lab = await bridge_text(pg)
         check(n == 1 and lab == 'If you know Tableau', f'owner build: Tableau tip shows ({lab!r})'); check(not errs, f'owner build: no page errors {errs}'); await ctx.close()
-        # ===== 6. Path: the little Sky sits ON the current stop's card edge (paws on the line, border never crosses her, title clear) =====
+        # ===== 6. Path: the little Sky sits in the header beside the title; no card edge crosses or clips her =====
         for w, h, night in ((360, 740, False), (390, 844, False), (390, 844, True), (412, 915, False), (412, 915, True)):
             pg, errs, ctx = await newpage(b, url=OWNER, w=w, h=h, night=night); await pg.evaluate("location.hash = '#path'"); await pg.wait_for_timeout(1800)
-            async def sky_on_edge(tag):
-                r = await pg.evaluate("""() => [...document.querySelectorAll('.skyspot')].filter(s => s.closest('.hcard') && s.getClientRects().length).map(s => { const c = s.closest('.hcard').getBoundingClientRect(); const v = [...s.querySelectorAll('svg.pose')].map(e => e.getBoundingClientRect()).sort((a, b) => b.height - a.height)[0]; const t = s.closest('.hcard').querySelector('h2').getBoundingClientRect();
-                  const overlap = !(v.right <= t.left || v.left >= t.right || v.bottom <= t.top || v.top >= t.bottom); return {gap: v.bottom - c.top, overlap, inside: v.right <= innerWidth}; })""")
-                check((len(r) >= 1 or tag != 'current stop') and all(abs(x['gap']) <= 3 and not x['overlap'] and x['inside'] for x in r), f'Path Sky ({w}, {"night" if night else "day"}, {tag}): paws on the card edge, clear of the title {r}')
-            await sky_on_edge('current stop')
-            other = pg.locator('.plist .stl[data-stop]:not([aria-expanded=true])').nth(1)
-            if await other.count(): await other.click(); await pg.wait_for_timeout(600); await sky_on_edge('another stop opened')
-            if w == 390 and not night: await pg.locator('.plist li.cur').first.scroll_into_view_if_needed(); await pg.wait_for_timeout(300); await pg.screenshot(path=str(OUT / 'path_sky_390.png'))
+            r = await pg.evaluate("""() => { const v = document.querySelector('.ptitle .sky-c').getBoundingClientRect(), t = document.querySelector('.ptitle h1').getBoundingClientRect();
+                const cards = [...document.querySelectorAll('.hcard')].map(c => c.getBoundingClientRect()).filter(c => c.width);
+                return {title: v.left >= t.right - 1, clear: cards.every(c => v.bottom <= c.top || v.top >= c.bottom || v.right <= c.left || v.left >= c.right), inside: v.right <= innerWidth && v.width > 0}; }""")
+            check(r['title'] and r['clear'] and r['inside'], f'Path Sky ({w}, {"night" if night else "day"}): beside the title, clear of every card {r}')
             check(not errs, f'Path Sky ({w}): no page errors {errs}'); await ctx.close()
         pg, errs, ctx = await newpage(b, url=OWNER, w=1280, h=800); await pg.evaluate("location.hash = '#path'"); await pg.wait_for_timeout(1500)
         check(await pg.evaluate("[...document.querySelectorAll('.plist .skyspot')].filter(s => s.closest('.hcard') && s.getClientRects().length).every(s => { const c = s.closest('.hcard').getBoundingClientRect(); return Math.abs([...s.querySelectorAll('svg.pose')].map(e => e.getBoundingClientRect()).sort((a, b) => b.height - a.height)[0].bottom - c.top) <= 3; })"), 'Path Sky (desktop): none on a card, or resting on its edge'); await ctx.close()

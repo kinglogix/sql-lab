@@ -3,7 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
-<title>SQL Lab</title>
+<title>SQL Lab: learn SQL by writing it</title>
+<meta name="description" content="Learn SQL by writing it. Short lessons and real queries on a sample trading company, SQL Server style, in a cosy study room with Sky the corgi.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SQL Lab">
+<meta property="og:title" content="SQL Lab: learn SQL by writing it">
+<meta property="og:description" content="Learn SQL by writing it. Short lessons and real queries on a sample trading company, SQL Server style, in a cosy study room with Sky the corgi.">
+<meta property="og:url" content="https://kinglogix.github.io/sql-lab/">
+<meta property="og:image" content="https://kinglogix.github.io/sql-lab/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SQL Lab by Sky's Study. Small screen. Real SQL. Cosy learning.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SQL Lab: learn SQL by writing it">
+<meta name="twitter:description" content="Learn SQL by writing it. Short lessons and real queries on a sample trading company, SQL Server style, in a cosy study room with Sky the corgi.">
+<meta name="twitter:image" content="https://kinglogix.github.io/sql-lab/share.png">
+<meta name="twitter:image:alt" content="SQL Lab by Sky's Study. Small screen. Real SQL. Cosy learning.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f4ead8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1a33" media="(prefers-color-scheme: dark)">
@@ -11,7 +26,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M3.6%202%20H1.4%20V14%20H3.6%22%20fill%3D%22none%22%20stroke%3D%22%23ad4f37%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M12.4%202%20H14.6%20V14%20H12.4%22%20fill%3D%22none%22%20stroke%3D%22%23ad4f37%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M4.2%2012.4%20C4.2%2010.8%204.6%209.4%205.4%208.4%20L5%205.2%20L7%206.8%20C7.6%206.6%208.4%206.6%209%206.8%20L11%205.2%20L10.6%208.4%20C11.4%209.4%2011.8%2010.8%2011.8%2012.4%20Z%22%20fill%3D%22%23dc8250%22%20stroke%3D%22%234a2f2a%22%20stroke-width%3D%220.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M7.1%209.6%20L8.9%209.6%20L8%2012.4%20Z%22%20fill%3D%22%23fcf1df%22/%3E%3C/svg%3E">
-<title>SQL Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <script>
@@ -850,6 +864,8 @@ main{padding-bottom:96px}
   .gridwrap{max-height:55vh}
   .composer textarea{font-size:16px}
   .gen input,.gen select,.notesel{font-size:16px}
+  #dclose{display:none}
+  #app.v-learn #dclose{display:inline-block}   /* over a lesson no tab leads back to it, so the cross stays */
 }
 
 /* brand as home link */
@@ -1047,6 +1063,17 @@ main.wu .pager{visibility:hidden}
 .shead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px;background:var(--card);border-bottom:1px solid var(--line)}
 .shead h2{margin:0}
 .setsec{padding:16px 20px;border-top:1px solid var(--line)}
+.setgrp{border-top:1px solid var(--line)}
+.shead+.setgrp{border-top:0}
+.settings .setgrp>summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 20px;font-size:15.5px;list-style:none}
+.setgrp>summary::-webkit-details-marker{display:none}
+.setgrp>summary::after{content:"";flex:none;width:7px;height:7px;margin-left:auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.setgrp[open]>summary::after{transform:rotate(45deg)}
+.setgrp>summary small{flex:1 1 0;min-width:0;text-align:right;font-weight:400;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setgrp[open]>summary small{visibility:hidden}
+.setgrp>.setsec{padding-top:6px;border-top:0}
+.setgrp.one>.setsec>h3{display:none}
+#setSeasons .setseason{margin-top:0}
 .shead+.setsec{border-top:0}
 .setsec>h3{margin:0 0 2px;font-size:15.5px}
 .setsec>.setsub{margin:0 0 10px;font-size:13px;color:var(--muted)}
@@ -1371,6 +1398,11 @@ header>.btn,header>.hicon{flex:none}
 :root.lofi #roomStrip .chalk b{font-weight:600;color:#fff6dd}
 :root.lofi #roomStrip .chalk span{color:#e6d6ae}
 :root.lofi-night #roomStrip .chalk{background:#28362f;border-color:#6e4a35;box-shadow:inset 0 0 0 1px rgba(0,0,0,.3),0 2px 0 var(--deskink),0 0 18px -4px rgba(255,196,120,.35)}
+/* set by roomFit() from the strip's measured width */
+:root.lofi #roomStrip.nochalk #roomChalk{display:none}
+:root #roomStrip.tight #fmtBtn .fmtlbl{display:none}
+#roomStrip.nodecor .roomdeco>[data-slot^=wall],#roomStrip.nodecor .roomdeco>[data-slot=window]{display:none!important}
+#roomStrip.nosky .skynook{visibility:hidden}
 /* narrower strips: the chalkboard stacks to one column of the two most useful lines */
 @container roomstrip (max-width:760px){ :root.lofi #roomStrip .chalk{grid-template-columns:auto} :root.lofi #roomStrip .chalk span:nth-child(n+3){display:none} }
 :root.lofi #roomStrip{container:roomstrip/inline-size}
@@ -1820,7 +1852,6 @@ main.lwu-on>.qcard:not(.lwu),main.lwu-on>.editor-wrap,main.lwu-on>.results,main.
   pre.lsql{font-size:12.5px;padding:9px 10px}
   .ldone{align-items:flex-start}
   .tnav{flex-wrap:wrap}
-  .plist li.cur .hcard .skyspot{right:12px;top:auto;bottom:calc(100% - 2px)}
   .llist li>.lrow{padding:8px}
   .lcrumb{font-size:13px;padding:6px 10px}
 }
@@ -1891,7 +1922,7 @@ pre.scaffold.reflow{line-height:1.6!important}
   .reader .task.t-predict pre.lsql,#lwu .task.t-predict pre.lsql{white-space:pre-wrap;overflow-wrap:anywhere}
   /* Keep space between runnable examples and the Next action when bringing an example into view. */
   .reader[data-step=see] .lex{scroll-margin-bottom:12px}
-  :root .mnext .btn.primary.soft{background:var(--card);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--sky) 55%,var(--line));box-shadow:none;font-weight:500}
+  :root .mnext .btn.primary.soft,:root .lfoot .btn.primary.soft{background:var(--card);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--sky) 55%,var(--line));box-shadow:none;font-weight:500}
   /* H: tap heights */
   .stepper li.c>button{min-height:40px;box-sizing:border-box;justify-content:center}
   .nsaved .lnk{display:inline-flex;align-items:center;min-height:40px;padding:0 4px}
@@ -1937,20 +1968,18 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hpill{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 12px;border-radius:999px;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line));background:var(--chipbg);color:var(--fg);font:600 14px/1.2 var(--sans);text-align:center;text-decoration:none;cursor:pointer;transition:border-color .15s}
 .hpill:hover{border-color:var(--sky)}
 .hpill:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
-/* quiet things below the fold */
-.hcard.hquiet{background:var(--panel);display:flex;flex-direction:column;gap:10px;padding:14px 16px}
-.hquiet .cprog{flex:none}
-.hquiet .hsub{margin:0}
-.hquiet .link{align-self:flex-start;font-size:14px;min-height:36px}
-.hquiet .hname{margin:0}
-/* very first open: just Sky and a Start card */
+/* one quiet progress line, and the once-only world invitation */
+.hline{margin:0;text-align:center;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.hline .link{font-size:13.5px;min-height:32px}
+.hinvite{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;font-size:14px;color:var(--muted)}
+.hinvite .iconbtn{flex:none}
+/* the name and level questions: Sky, a question, the answers */
 .hwrap.hfirstw{max-width:480px}
 .hfirst{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-top:6px}
 .hfsky{position:relative;width:100%;height:134px}
 .hfsky .spot{position:absolute;left:50%;bottom:2px;width:0;height:124px}
 .hfirst h1{font-family:var(--round);font-size:28px;line-height:1.15;font-weight:600;margin:0}
 .hflead{margin:0;max-width:320px;font-size:16px;line-height:1.45;color:var(--muted)}
-.hfirst .hcard.upnext{align-self:stretch;text-align:left;margin-top:6px}
 .hpick{background:none;border:0;font:14px/1.3 var(--sans);color:var(--muted);text-decoration:underline;text-underline-offset:4px;padding:10px 12px;min-height:44px;cursor:pointer}
 .hpick:hover{color:var(--fg)}
 .hfirst .hname{justify-content:center;margin:0;max-width:100%}
@@ -1969,6 +1998,16 @@ pre.scaffold.reflow{line-height:1.6!important}
   /* Keep the scrollport itself above the fixed navigation, including when tabbing. */
   .v-home #home{margin-bottom:calc(60px + env(safe-area-inset-bottom,0px));padding-bottom:30px;scroll-padding-block:10px}
 }
+/* first run: only the logo, the theme button and the question */
+.app.firstrun + #bnav,.app.firstrun #dsBtn,.app.firstrun .topnav,.app.firstrun #notesBtn,.app.firstrun #tablesBtn,.app.firstrun #tutorBtn,.app.firstrun #setBtn{display:none!important}
+.app.firstrun header #themeBtn{margin-left:auto}
+.app.firstrun #home{margin-bottom:0;padding-bottom:24px}
+@media(max-width:760px){
+  .app.firstrun #home{display:flex;flex-direction:column}
+  .app.firstrun #home>.hwrap{margin:auto;width:100%}
+}
+/* headings that a script focuses (for screen readers) get no box; real controls keep their focus ring */
+:root h1[tabindex="-1"]:focus,:root h2[tabindex="-1"]:focus,:root.lofi h1[tabindex="-1"]:focus-visible,:root.lofi h2[tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
 /* "Where are you starting?" (first run) */
 .hlvs{align-self:stretch;display:flex;flex-direction:column;gap:10px;margin-top:4px}
 .hlv{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;min-height:64px;padding:13px 16px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;color:var(--fg);font-family:inherit;cursor:pointer;box-shadow:0 1px 2px var(--shadow);transition:background .15s ease,transform .15s ease}
@@ -2003,13 +2042,13 @@ pre.scaffold.reflow{line-height:1.6!important}
 .plend .ckhead .cknote{max-width:300px}
 /* wide screens: two columns, the path as a fuller overview */
 @media (min-width:720px){
-  .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:stretch}
+  .hcol1>.upnext{flex:1 0 auto;justify-content:center}
   .hgrid2>.hcol1,.hgrid2>.hcol2{display:flex;flex-direction:column;gap:16px;min-width:0}
   .hstrip{display:none}
   .hover{display:block}
   .btn.primary.hgo{width:auto;align-self:flex-start;padding:12px 34px}
   :root:root .hcard>h2.hutitle{font-size:26px}
-  .hfirst .btn.primary.hgo{align-self:stretch;width:auto}
   .hover .hshead{margin-bottom:8px}
   .hotopic{font-family:var(--round);font-size:20px;font-weight:600;margin:4px 0 8px}
   .holess,.honext{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
@@ -2066,7 +2105,23 @@ pre.scaffold.reflow{line-height:1.6!important}
 .data-start fieldset{min-inline-size:0;border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 12px}
 .data-start legend{font-weight:600}
 .data-top,.data-choices{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.data-start > .data-choices{margin-block-start:16px}
+.data-dots{margin:6px 0 2px}
+.data-start:is([data-scene=why],[data-scene=northwind],[data-scene=done]) .data-actions .btn.primary,.data-start .data-actions .btn.primary:only-child{flex:1 1 100%;width:100%;min-height:50px;font-size:17px}
+.data-start:is([data-scene=why],[data-scene=northwind]) .data-actions .btn.ghost{order:2;flex:1 1 100%}
+.data-why{margin:0 0 6px;font-size:13px;color:var(--muted);text-align:center}
+.data-why:empty{display:none}
+.data-dock{margin-top:16px}
+/* Phones: the next step is docked above the tabs, like a lesson's Finish bar. */
+@media (max-width:760px){
+  .data-dock{position:fixed;left:0;right:0;bottom:60px;z-index:44;margin:0;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line)}
+  .data-dock .data-actions{flex-wrap:nowrap}
+  .data-start .data-dock .data-actions .btn.primary{flex:1 1 0;width:auto;min-height:48px;order:2}
+  .data-start .data-dock .data-actions .btn.ghost{flex:0 0 auto;order:1}
+  .data-start[data-scene] .data-dock .data-actions .btn.ghost{order:1;flex:0 0 auto}
+}
+.data-start[data-scene=done]{text-align:center}
+.data-start .data-done{margin:8px auto;max-width:34ch}
+.data-start .hfsky{height:128px}
 .data-top{justify-content:space-between}
 .data-top .kick{margin:0}
 .data-path{display:inline-flex;align-items:center;padding:0 8px;color:var(--fg)}
@@ -2129,6 +2184,27 @@ pre.scaffold.reflow{line-height:1.6!important}
 
 /* quiet: brings the learner's own earlier query into the editor */
 .task .bring{margin:0 0 8px;font-size:14px}
+
+/* Home fits one phone screen */
+@media (max-width:760px){
+  .v-home #home{padding-top:10px}
+  .hgrid2{gap:12px}
+  .htop{margin-bottom:12px;gap:8px}
+}
+@media (max-width:760px) and (max-height:800px){
+  .htop .hnext{display:none}
+  .hcard.upnext{gap:8px;padding:14px}
+  .btn.primary.hgo{min-height:46px;padding:11px 16px}
+}
+
+/* Path header: Sky's seat beside the title (never on a card edge) */
+.ptitle{display:flex;align-items:flex-end;gap:10px}
+.psky{position:relative;width:56px;height:52px;flex:none}
+/* topic card: title and progress, one button, lesson rows, one quiet footer */
+.topic .skl{margin:0 0 12px}
+.topic .llist{margin:14px 0 0}
+.topic .tfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
+.topic .tfoot .lnk{min-height:36px;margin:0;padding:0;text-align:left}
 
 /* ===== Quick cards ===== */
 #cardsv{grid-column:1/-1;grid-row:2;overflow:auto;overflow-x:hidden;min-width:0;padding:0 max(0px,env(safe-area-inset-right,0px)) 0 max(0px,env(safe-area-inset-left,0px))}
@@ -2245,6 +2321,7 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="lofi-wob" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/><feGaussianBlur stdDeviation=".35"/></filter></svg>
+<noscript><style>body{background:#f4ead8;color:#3f2c26}@media (prefers-color-scheme:dark){body{background:#1c1a33;color:#f0e4cf}}.app,.bnav{display:none!important}.nojs{max-width:30em;margin:18vh auto;padding:0 24px;text-align:center}</style><div class="nojs"><h1>SQL Lab needs JavaScript</h1><p>The practice database runs right in your browser. Turn JavaScript on, then reload, and Sky will be here.</p></div></noscript>
 <div class="app" id="app">
   <header>
     <button class="btn ghost icon-only" id="railBtn" aria-label="Lessons">☰</button>
@@ -2348,6 +2425,113 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
 <script src="vendor/show-hint.js"></script>
 <script src="vendor/matchbrackets.js"></script>
 
+<style id="about-css">
+/* About page and its Settings row. Colour tokens only. */
+#aboutv{position:fixed;inset:0;z-index:70;overflow:auto;overflow-x:hidden;background:var(--bg);color:var(--fg);
+  padding:calc(14px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+#aboutv .abwrap{max-width:680px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#aboutv #aboutBack{justify-self:start;min-height:44px}
+#aboutv h1,#aboutv h2{font-family:Fredoka,var(--sans);font-weight:600;line-height:1.25;margin:0}
+#aboutv h1{font-size:28px}
+#aboutv h1:focus,#aboutv h1:focus-visible{outline:0;box-shadow:none}
+#aboutv h2{font-size:18px;margin-bottom:8px}
+#aboutv .abcard{position:relative;isolation:isolate;padding:16px;min-width:0;overflow-wrap:break-word}
+#aboutv .abcard::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--card);border:2.4px solid var(--ink,var(--line));border-radius:14px;filter:url(#lofi-wob);pointer-events:none}
+#aboutv p{margin:0 0 8px}
+#aboutv .abcard>:last-child{margin-bottom:0}
+#aboutv ul{margin:0;padding-left:20px}
+#aboutv li{margin:0 0 6px}
+#aboutv .abver,#aboutv .abfoot,#aboutv .abnote,#aboutv .abuse,#aboutv .abby{color:var(--muted);font-size:13px}
+#aboutv .abfoot{text-align:center}
+#aboutv .ablic{list-style:none;padding:0;margin-bottom:12px}
+#aboutv .ablic li{border-bottom:1px solid var(--line);margin:0}
+#aboutv summary{cursor:pointer;padding:10px 0;display:list-item}
+#aboutv .abname{font-weight:600}
+#aboutv .abuse,#aboutv .abby{display:block}
+#aboutv pre{font:12px/1.55 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border-radius:10px;padding:12px;margin:0 0 12px;max-height:60vh;overflow:auto}
+#aboutv a{color:var(--sky);display:inline-block;padding:8px 0}
+.settings .aboutrow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:12px 20px;background:none;border:0;border-top:1px solid var(--line);color:var(--fg);font:inherit;font-weight:600;cursor:pointer;text-align:left}
+.bootfail{max-width:30em;padding:24px;text-align:center}
+</style>
+<script>
+window.__ABOUT = {"standalone":true,"version":"2026.12.23","build":"8a3dcd","items":[{"name":"Northwind sample data","use":"The tables you practise on (Microsoft SQL Server Sample Code).","holder":"© Microsoft Corporation","licence":"MIT","note":"Converted for SQL Lab from a SQL Server script into a browser format; some columns are left out.","text":"Microsoft SQL Server Sample Code\n\nCopyright (c) Microsoft Corporation\n\nAll rights reserved.\n\nMIT License.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\n of this software and associated documentation files (the \"Software\"), to deal\n in the Software without restriction, including without limitation the rights\n to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n copies of the Software, and to permit persons to whom the Software is\n furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\n all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\n OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\n THE SOFTWARE."},{"name":"sql.js","use":"Runs the database inside your browser.","holder":"© 2017 sql.js authors","licence":"MIT","note":"The authors list follows the licence.","text":"MIT license\n===========\n\nCopyright (c) 2017 sql.js authors (see AUTHORS)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n\n\n# Some portions of the Makefile taken from:\nCopyright 2017 Ryusei Yamaguchi\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software is furnished to do so,\nsubject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR\nCOPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER\nIN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN\nCONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n\nOphir LOJKINE \u003cpere.jobs@gmail.com> (https://github.com/lovasoa)\n@kripken\n@hankinsoft\n@firien\n@dinedal\n@taytay\n@kaizhu256\n@brodybits"},{"name":"SQLite","use":"The database engine inside sql.js.","holder":"Its authors disclaim copyright","licence":"Public domain","note":"","text":"SQLite is in the public domain. Its source files carry this notice in place of a licence:\n\nThe author disclaims copyright to this source code.  In place of\na legal notice, here is a blessing:\n\n   May you do good and not evil.\n   May you find forgiveness for yourself and forgive others.\n   May you share freely, never taking more than you give."},{"name":"Emscripten runtime","use":"Support code compiled into sql.js.","holder":"© Emscripten authors","licence":"MIT or University of Illinois/NCSA","note":"","text":"Emscripten is available under 2 licenses, the MIT license and the\nUniversity of Illinois/NCSA Open Source License.\n\nBoth are permissive open source licenses, with little if any\npractical difference between them.\n\nThe reason for offering both is that (1) the MIT license is\nwell-known, while (2) the University of Illinois/NCSA Open Source\nLicense allows Emscripten's code to be integrated upstream into\nLLVM, which uses that license, should the opportunity arise.\n\nThe full text of both licenses follows.\n\n==============================================================================\n\nCopyright (c) 2010-2014 Emscripten authors, see AUTHORS file.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n\n==============================================================================\n\nCopyright (c) 2010-2014 Emscripten authors, see AUTHORS file.\nAll rights reserved.\n\nPermission is hereby granted, free of charge, to any person obtaining a\ncopy of this software and associated documentation files (the\n\"Software\"), to deal with the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\n    Redistributions of source code must retain the above copyright\n    notice, this list of conditions and the following disclaimers.\n\n    Redistributions in binary form must reproduce the above\n    copyright notice, this list of conditions and the following disclaimers\n    in the documentation and/or other materials provided with the\n    distribution.\n\n    Neither the names of Mozilla,\n    nor the names of its contributors may be used to endorse\n    or promote products derived from this Software without specific prior\n    written permission. \n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS\nOR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR\nANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS WITH THE SOFTWARE.\n\n==============================================================================\n\nThis program uses portions of Node.js source code located in src/library_path.js,\nin accordance with the terms of the MIT license. Node's license follows:\n\n    \"\"\"\n        Copyright Joyent, Inc. and other Node contributors. All rights reserved.\n        Permission is hereby granted, free of charge, to any person obtaining a copy\n        of this software and associated documentation files (the \"Software\"), to\n        deal in the Software without restriction, including without limitation the\n        rights to use, copy, modify, merge, publish, distribute, sublicense, and/or\n        sell copies of the Software, and to permit persons to whom the Software is\n        furnished to do so, subject to the following conditions:\n\n        The above copyright notice and this permission notice shall be included in\n        all copies or substantial portions of the Software.\n\n        THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n        IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n        FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n        AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n        LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\n        FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS\n        IN THE SOFTWARE.\n    \"\"\"\n\nThe musl libc project is bundled in this repo, and it has the MIT license, see\nsystem/lib/libc/musl/COPYRIGHT\n\nThe third_party/ subdirectory contains code with other licenses. None of it is\nused by default, but certain options use it (e.g., the optional closure compiler\nflag will run closure compiler from third_party/)."},{"name":"musl C library","use":"Part of the Emscripten runtime inside sql.js.","holder":"© Rich Felker and others","licence":"MIT","note":"","text":"musl as a whole is licensed under the following standard MIT license:\n\n----------------------------------------------------------------------\nCopyright © 2005-2020 Rich Felker, et al.\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n----------------------------------------------------------------------\n\nAuthors/contributors include:\n\nA. Wilcox\nAda Worcester\nAlex Dowad\nAlex Suykov\nAlexander Monakov\nAndre McCurdy\nAndrew Kelley\nAnthony G. Basile\nAric Belsito\nArvid Picciani\nBartosz Brachaczek\nBenjamin Peterson\nBobby Bingham\nBoris Brezillon\nBrent Cook\nChris Spiegel\nClément Vasseur\nDaniel Micay\nDaniel Sabogal\nDaurnimator\nDavid Carlier\nDavid Edelsohn\nDenys Vlasenko\nDmitry Ivanov\nDmitry V. Levin\nDrew DeVault\nEmil Renner Berthing\nFangrui Song\nFelix Fietkau\nFelix Janda\nGianluca Anzolin\nHauke Mehrtens\nHe X\nHiltjo Posthuma\nIsaac Dunham\nJaydeep Patil\nJens Gustedt\nJeremy Huntwork\nJo-Philipp Wich\nJoakim Sindholt\nJohn Spencer\nJulien Ramseier\nJustin Cormack\nKaarle Ritvanen\nKhem Raj\nKylie McClain\nLeah Neukirchen\nLuca Barbato\nLuka Perkov\nLynn Ochs\nM Farkas-Dyck (Strake)\nMahesh Bodapati\nMarkus Wichmann\nMasanori Ogino\nMichael Clark\nMichael Forney\nMikhail Kremnyov\nNatanael Copa\nNicholas J. Kain\norc\nPascal Cuoq\nPatrick Oppenlander\nPetr Hosek\nPetr Skocik\nPierre Carrier\nReini Urban\nRich Felker\nRichard Pennington\nRyan Fairfax\nSamuel Holland\nSegev Finer\nShiz\nsin\nSolar Designer\nStefan Kristiansson\nStefan O'Rear\nSzabolcs Nagy\nTimo Teräs\nTrutz Behn\nWill Dietz\nWilliam Haddon\nWilliam Pitcock\n\nPortions of this software are derived from third-party works licensed\nunder terms compatible with the above MIT license:\n\nThe TRE regular expression implementation (src/regex/reg* and\nsrc/regex/tre*) is Copyright © 2001-2008 Ville Laurikari and licensed\nunder a 2-clause BSD license (license text in the source files). The\nincluded version has been heavily modified by Rich Felker in 2012, in\nthe interests of size, simplicity, and namespace cleanliness.\n\nMuch of the math library code (src/math/* and src/complex/*) is\nCopyright © 1993,2004 Sun Microsystems or\nCopyright © 2003-2011 David Schultz or\nCopyright © 2003-2009 Steven G. Kargl or\nCopyright © 2003-2009 Bruce D. Evans or\nCopyright © 2008 Stephen L. Moshier or\nCopyright © 2017-2018 Arm Limited\nand labelled as such in comments in the individual source files. All\nhave been licensed under extremely permissive terms.\n\nThe ARM memcpy code (src/string/arm/memcpy.S) is Copyright © 2008\nThe Android Open Source Project and is licensed under a two-clause BSD\nlicense. It was taken from Bionic libc, used on Android.\n\nThe AArch64 memcpy and memset code (src/string/aarch64/*) are\nCopyright © 1999-2019, Arm Limited.\n\nThe implementation of DES for crypt (src/crypt/crypt_des.c) is\nCopyright © 1994 David Burren. It is licensed under a BSD license.\n\nThe implementation of blowfish crypt (src/crypt/crypt_blowfish.c) was\noriginally written by Solar Designer and placed into the public\ndomain. The code also comes with a fallback permissive license for use\nin jurisdictions that may not recognize the public domain.\n\nThe smoothsort implementation (src/stdlib/qsort.c) is Copyright © 2011\nLynn Ochs and is licensed under an MIT-style license.\n\nThe x86_64 port was written by Nicholas J. Kain and is licensed under\nthe standard MIT terms.\n\nThe mips and microblaze ports were originally written by Richard\nPennington for use in the ellcc project. The original code was adapted\nby Rich Felker for build system and code conventions during upstream\nintegration. It is licensed under the standard MIT terms.\n\nThe mips64 port was contributed by Imagination Technologies and is\nlicensed under the standard MIT terms.\n\nThe powerpc port was also originally written by Richard Pennington,\nand later supplemented and integrated by John Spencer. It is licensed\nunder the standard MIT terms.\n\nAll other files which have no copyright comments are original works\nproduced specifically for use as part of this library, written either\nby Rich Felker, the main author of the library, or by one or more\ncontibutors listed above. Details on authorship of individual files\ncan be found in the git version control history of the project. The\nomission of copyright and license comments in each file is in the\ninterest of source tree size.\n\nIn addition, permission is hereby granted for all public header files\n(include/* and arch/*/bits/*) and crt files intended to be linked into\napplications (crt/*, ldso/dlstart.c, and arch/*/crt_arch.h) to omit\nthe copyright notice and permission notice otherwise required by the\nlicense, and to use these files without any requirement of\nattribution. These files include substantial contributions from:\n\nBobby Bingham\nJohn Spencer\nNicholas J. Kain\nRich Felker\nRichard Pennington\nStefan Kristiansson\nSzabolcs Nagy\n\nall of whom have explicitly granted such permission.\n\nThis file previously contained text expressing a belief that most of\nthe files covered by the above exception were sufficiently trivial not\nto be subject to copyright, resulting in confusion over whether it\nnegated the permissions granted in the license. In the spirit of\npermissive licensing, and of not having licensing issues being an\nobstacle to adoption, that text has been removed."},{"name":"CodeMirror 5","use":"The SQL editor.","holder":"© Marijn Haverbeke and others","licence":"MIT","note":"","text":"MIT License\n\nCopyright (C) 2017 by Marijn Haverbeke \u003cmarijn@haverbeke.berlin> and others\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE."},{"name":"Fredoka","use":"Headings.","holder":"© 2016 The Fredoka Project Authors","licence":"SIL OFL 1.1","note":"Unmodified subset files, as shipped by Fontsource.","text":"Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."},{"name":"Hanken Grotesk","use":"Reading text.","holder":"© 2021 The Hanken Grotesk Project Authors","licence":"SIL OFL 1.1","note":"Unmodified subset files, as shipped by Fontsource.","text":"Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk) HankenGrotesk-Italic[wght].ttf: Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."},{"name":"JetBrains Mono","use":"Code.","holder":"© 2020 The JetBrains Mono Project Authors","licence":"SIL OFL 1.1","note":"Unmodified subset files, as shipped by Fontsource.","text":"Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) JetBrainsMono-Italic[wght].ttf: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."},{"name":"UI sounds: SND01 \"sine\"","use":"Soft taps and chimes.","holder":"Yasuhiro Tsuchiya; SND (snd.dev), Dentsu Inc.","licence":"SND terms of use","note":"","text":"SND01 \"sine\" by Yasuhiro Tsuchiya, from SND (snd.dev), Dentsu Inc.\n\nFree for personal and commercial use under SND's terms of use; copyright stays with the sound designer. Adapted (resampled and levelled) for SQL Lab."}]};
+/* "About, credits & licences": a full-screen page over the app, at #about (or #credits).
+   Data (credits, build stamp, which build this is) arrives in window.__ABOUT from src/build.py. */
+(function () {
+  'use strict';
+  var page = null, inside = false, before = '', opener = null;
+  var COVERED = ['app', 'bnav', 'tutor'];
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag), k;
+    for (k in attrs) { if (k === 'text') e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]); }
+    (kids || []).forEach(function (c) { if (c) e.append(c); });
+    return e;
+  }
+  var p = function (text, cls) { return el('p', cls ? {text: text, 'class': cls} : {text: text}); };
+  var list = function (rows) { return el('ul', {}, rows.map(function (t) { return el('li', {text: t}); })); };
+  function section(id, title, kids) {
+    return el('section', {'class': 'abcard', 'aria-labelledby': id}, [el('h2', {id: id, text: title})].concat(kids));
+  }
+  function build(d) {
+    var back = el('button', {type: 'button', 'class': 'btn ghost', id: 'aboutBack', text: '← Back'});
+    back.onclick = leave;
+    var privacy = [p('Your progress, name and settings stay in this browser on this device. SQL Lab has no account, no ads and no tracking. Clearing your browser data erases them; you can make a backup in Settings.')];
+    if (d.standalone) privacy.push(p('The app only loads its own files. When you open it from the web, the company hosting those files may log the visit, including your IP address.'));
+    else privacy.push(p('This version runs inside Claude. When you use the tutor or ask for a similar question, what you ask is sent to Claude, along with the question, your SQL and your result. Fonts and code libraries load from Google Fonts and jsDelivr.', 'abclaude'));
+    var credits = d.items.map(function (i) {
+      var sum = el('summary', {}, [el('span', {'class': 'abname', text: i.name}), el('span', {'class': 'abuse', text: i.use}),
+        el('span', {'class': 'abby', text: i.holder + ' · ' + i.licence})]);
+      return el('li', {}, [el('details', {}, [sum, i.note ? p(i.note, 'abnote') : null, el('pre', {tabindex: '0', 'aria-label': i.name + ' licence text', text: i.text})])]);
+    });
+    var cr = [el('ul', {'class': 'ablic'}, credits), p('Starfall Arena, Sky and the study-room art are original to SQL Lab.')];
+    if (d.standalone) cr.push(el('p', {}, [el('a', {href: 'THIRD_PARTY_LICENSES.txt', target: '_blank', rel: 'noopener', text: 'All licence texts in one file'})]));
+    var h1 = el('h1', {id: 'aboutTitle', tabindex: '-1', text: 'About SQL Lab'});
+    return el('section', {id: 'aboutv', role: 'main', 'aria-labelledby': 'aboutTitle'}, [el('div', {'class': 'abwrap'}, [
+      back, h1,
+      section('abWhat', 'SQL Lab by Sky’s Study', [p('A cosy place to learn SQL by writing it yourself, in SQL Server style.'),
+        p('Version ' + d.version + ' · ' + d.build, 'abver')]),
+      section('abPriv', 'Your privacy', privacy),
+      section('abAff', 'Not affiliated', [p('SQL Lab is an independent project. It is not affiliated with or endorsed by Microsoft. SQL Server, Transact-SQL and Northwind are referred to only to describe what you learn.')]),
+      section('abDiff', 'How SQL Lab differs from SQL Server', [list([
+        'Queries run on SQLite in your browser, taught to behave like SQL Server. A rare query may be accepted here and rejected there.',
+        'FORMAT is not supported. Use CONVERT, YEAR, MONTH or ROUND.',
+        'Accented letters keep their case: UPPER and LOWER leave them alone, and é does not match É. Sorting with accents or punctuation can differ.',
+        'Text has no fixed length, so you will not see “data would be truncated” errors.',
+        'GETDATE() gives today’s date without a time.',
+        '> ALL and >= ANY with a subquery are not supported.'])]),
+      section('abCred', 'Credits & licences', cr),
+      p('© 2026 Sky’s Study. All rights reserved.', 'abfoot')])]);
+  }
+  function cover(on) {
+    COVERED.forEach(function (id) { var n = document.getElementById(id); if (n) n.inert = on; });
+    document.body.classList.toggle('about-open', on);
+  }
+  function open() {
+    if (page) return;
+    before = document.title; opener = opener || document.activeElement;
+    page = build(window.__ABOUT); cover(true); document.body.append(page); document.title = 'About · SQL Lab';
+    page.querySelector('h1').focus({preventScroll: true});
+  }
+  function close() {
+    if (!page) return;
+    page.remove(); page = null; cover(false); document.title = before; inside = false;
+    if (opener && opener.isConnected) opener.focus({preventScroll: true});
+    opener = null;
+  }
+  function leave() { if (inside) history.back(); else location.hash = 'home'; }
+  document.addEventListener('keydown', function (e) { if (page && e.key === 'Escape') { e.stopImmediatePropagation(); leave(); } }, true);
+  window.About = {
+    /* the app's one view hook: true when the hash belongs to this page */
+    route: function (h) { if (h === 'about' || h === 'credits') { open(); return true; } close(); return false; },
+    /* the last row of Settings */
+    settingsRow: function (sheet, modal) {
+      var b = el('button', {type: 'button', 'class': 'aboutrow', id: 'setAbout'}, [el('span', {text: 'About, credits & licences'}), el('span', {'aria-hidden': 'true', text: '→'})]);
+      b.onclick = function () { modal.hidden = true; opener = document.getElementById('setBtn'); location.hash = 'about'; inside = true; if (opener) opener.blur(); };
+      sheet.append(b);
+    }
+  };
+})();
+</script>
 <script>
 /* Practice engine: SQLite (sql.js) made to behave like SQL Server (T-SQL) where learners will notice.
    Works in the browser (window.NWEngine) and in Node (module.exports) for testing.
@@ -4545,7 +4729,9 @@ window.__SND_DATA = null;
       state = s; root.dataset.state = s; root.dataset.pose = POSE[s];
       return api;
     }
-    function setX(v) { x = v; root.style.transform = 'translateX(' + v.toFixed(1) + 'px)'; return api; }
+    var range = null; /* optional [min, max] she may stand between (the toolbar keeps her off its buttons) */
+    function inRange(v) { return range ? Math.max(range[0], Math.min(range[1], v)) : v; }
+    function setX(v) { x = v = inRange(v); root.style.transform = 'translateX(' + v.toFixed(1) + 'px)'; return api; }
     function setFacing(d) { facing = d < 0 ? -1 : 1; root.classList.toggle('face-l', facing < 0); return api; }
     function setLift(px) { root.style.bottom = (px || 0) + 'px'; return api; }
     function spawn(kind, delay, ox, sc, ci, up) {
@@ -4658,6 +4844,7 @@ window.__SND_DATA = null;
     }
     function run() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
     function walkTo(tx, cb) {
+      tx = inRange(tx);
       if (Math.abs(tx - x) < 1) { target = null; if (cb) cb(); return api; }
       dir = tx > x ? 1 : -1; setFacing(dir); setLift(0);
       if (isRM()) { setX(tx); if (cb) setTimeout(cb, 400); return api; }
@@ -4706,7 +4893,8 @@ window.__SND_DATA = null;
       root.addEventListener('click', jump);
       root.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(); } });
     }
-    var api = { el: root, setState: setState, jump: jump, celebrate: celebrate, walkTo: walkTo, setX: setX, setFacing: setFacing,
+    function setRange(lo, hi) { range = lo == null ? null : [lo, Math.max(lo, hi)]; setX(x); if (target !== null) target = inRange(target); return api; }
+    var api = { el: root, setRange: setRange, setState: setState, jump: jump, celebrate: celebrate, walkTo: walkTo, setX: setX, setFacing: setFacing,
       setLift: setLift, setCoat: setCoat, wander: wander, stopWander: stopWander, destroy: destroy, idleVariant: idleVariant,
       catchTreat: catchTreat, munch: munch, pout: pout, perk: perk, clearMood: clearMood, mouthPoint: mouthPoint,
       get treatPhase() { return tp; }, get mood() { return mood; },
@@ -8027,7 +8215,7 @@ function modTitle(mod){ const c = (Q.courses||[]).find(x => x.id === mod.course)
 function renderRail(){
   const rail = $('#rail'); rail.textContent='';
   rail.append(el('div',{class:'railhead'}, el('b',{text:'Lessons'}), el('button',{class:'iconbtn',id:'railClose','aria-label':'Close lessons',title:'Close',text:'✕',onclick:()=>closeOverlays()})));
-  const mods = Q.modules.concat(generated.length ? [{id:'ai', title:'AI practice'}] : []);
+  const mods = pathOrder(Q.modules).concat(generated.length ? [{id:'ai', title:'AI practice'}] : []);
   for (const mod of mods) {
     const box = el('div',{class:'mod'}, el('h3',{text:modTitle(mod)}));
     for (const l of lessonsAll().filter(l => l.module === mod.id)) {
@@ -8050,6 +8238,27 @@ function renderRail(){
   const all = allExercises(); const d = all.filter(e => progress[e.id]==='done').length;
   $('#prog').innerHTML = `<b>${d}</b> of ${all.length} solved`; $('#pbar i').style.width = (all.length ? Math.round(100*d/all.length) : 0) + '%';
   learnRailLinks();
+  railReveal();
+}
+
+// Modules in the order the Path meets them: a topic's own bank counts from its stop, a borrowed one from the first stop that uses it
+// (after that stop's own bank). A module the Path never uses stays behind the one it followed.
+function pathOrder(mods){
+  const P = typeof LRN !== 'undefined' && LRN.index && LRN.index.path; if (!P || dsId !== LDS) return mods;
+  const own = {}, used = {}, lessonOf = Object.fromEntries(allExercises().map(e => [e.id, e.lesson])), modOf = Object.fromEntries(lessonsAll().map(l => [l.id, l.module]));
+  P.stops.forEach((s, i) => { const t = topicById(s.topic); if (!t) return;
+    if (t.module && !(t.module in own)) own[t.module] = i;
+    for (const m of t.lessonMeta) for (const id of m.practice) { const mod = modOf[lessonOf[id]]; if (mod && !(mod in used)) used[mod] = i + .5; } });
+  let last = 0; const rank = mods.map(m => last = m.id in own ? own[m.id] : m.id in used ? used[m.id] : last);
+  return mods.map((m, i) => [m, i]).sort((a, b) => rank[a[1]] - rank[b[1]] || a[1] - b[1]).map(x => x[0]);
+}
+// The current question's lesson is on screen in the lessons rail (only the rail scrolls, never the page).
+function railReveal(){
+  requestAnimationFrame(() => {
+    const rail = $('#rail'), c = rail.querySelector('.exbtn.cur'); if (!c || !rail.clientHeight) return;
+    const R = rail.getBoundingClientRect(), r = c.getBoundingClientRect(), top = c.closest('.lesson').getBoundingClientRect().top;
+    if (r.top < R.top || r.bottom > R.bottom) rail.scrollTop += Math.max(top - R.top - 44, r.bottom - R.bottom + 24);
+  });
 }
 
 /* ---------- exercise view ---------- */
@@ -8308,6 +8517,18 @@ function helpAfterCheck(e, pass){
 
 /* ---------- drawer ---------- */
 function setDrawerTab(d){ const changed = d !== dtab; dtab = d; store.set('dtab', d); document.querySelectorAll('.dtabs .tab').forEach(b => { b.classList.toggle('on', b.dataset.d===d); b.setAttribute('aria-pressed', String(b.dataset.d===d)); }); if (changed) renderDrawer(); setToggles(); }
+/* Inside fenced code, "code;   -- why" becomes the comment on its own line, then the code. Quotes are left alone. */
+function commentsAbove(src){
+  const re = /^(\s*)((?:'[^']*'|(?!--)[^'])*?\S)[ \t]+(--.*)$/;
+  // A note after the closing ";" describes the whole query, so it goes above its first line.
+  const tidy = para => { const top = []; const out = para.split('\n').map((line, i) => {
+    const m = line.match(re); if (!m) return line;
+    if (i && m[2].endsWith(';') && /^\s*(SELECT|WITH)\b/im.test(para)) { top.push(m[3]); return m[1] + m[2]; }
+    return m[1] + m[3] + '\n' + m[1] + m[2]; }).join('\n');
+    if (!top.length) return out;
+    const at = out.search(/^[ \t]*(SELECT|WITH)\b/im); return out.slice(0, at) + top.join('\n') + '\n' + out.slice(at); };
+  return String(src).split('```').map((part, i) => i % 2 ? part.split('\n\n').map(tidy).join('\n\n') : part).join('```');
+}
 function renderDrawer(){
   const body = $('#dbody'); body.textContent = ''; body.scrollTop = 0;
   if (dtab==='notes') {
@@ -8316,7 +8537,7 @@ function renderDrawer(){
     for (const l of ls) sel.append(el('option',{value:l.id,text:l.title, selected: e && l.id===e.lesson}));
     sel.append(el('option',{value:'_habits',text:'SQL Server habits & run order'}));
     const box = el('div',{class:'notes'});
-    const show = id => { box.innerHTML = md(id==='_habits' ? HABITS : (ls.find(l=>l.id===id)||{}).notes || ''); };
+    const show = id => { const src = id==='_habits' ? HABITS : (ls.find(l=>l.id===id)||{}).notes || ''; box.innerHTML = md(phone() || store.get('dwidth', 380) < 520 ? commentsAbove(src) : src); };   // the drawer is narrow unless dragged wide
     sel.addEventListener('change', () => { show(sel.value); body.scrollTop = 0; });
     body.append(sel, box); show(sel.value);
   } else if (dtab==='tables') {
@@ -8475,7 +8696,7 @@ function previewStartup(){
 // Use an allowlist so preferences, archived worlds and unrelated site data survive.
 function restartLearning(){
   const keys = ['userName','askedName','tools','level','homeStarted','world','worldAsked','dataset',
-    'learn','learnTopics','learnStops','learnCards','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter'];
+    'learn','learnTopics','learnStops','learnCards','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter'];
   for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
     for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])
       keys.push(dsKey(key,id));
@@ -8573,10 +8794,8 @@ function openSettings(){
     details.append(...section.childNodes);
     section.append(details);
   };
-  if (!OWNER_PROFILE) {
-    cs.querySelector('p').textContent = 'Finished courses count as complete on your Path.';
-    fold(cs);
-  }
+  if (!OWNER_PROFILE) cs.querySelector('p').textContent = 'Finished courses count as complete on your Path.';
+  fold(cs);
   // 4. Backup & restore: all lab data in this browser, as text you can copy or paste (downloads are blocked here).
   const bk = sec('setBackup', 'Backup & restore', 'Progress stays in this browser. Copy the backup text somewhere safe. Paste it here to restore your progress, drafts and settings.');
   const ta = el('textarea',{class:'bktext',rows:'4',spellcheck:'false','aria-label':'Backup text'});
@@ -8637,9 +8856,43 @@ function openSettings(){
     fold(dz);
   }
   if (startupPreview) { bk.remove(); dz.remove(); }
+  groupSettings(sh);
+  window.About && About.settingsRow(sh, m);
   sh.append(el('div',{class:'setfoot'}, el('button',{class:'btn primary',text:'Done',onclick:()=>{ m.hidden = true; }})));
   m.append(sh);
   m.onclick = ev => { if (ev.target === m) m.hidden = true; };
+}
+
+/* Settings in short collapsible groups: the first is open, the rest show their current value in one line. Section ids stay. */
+function groupSettings(sh){
+  const q = s => sh.querySelector(s);
+  if (STANDALONE && q('#setCourses')) q('#setCourses').remove();
+  const seasons = el('section',{class:'setsec',id:'setSeasons','aria-label':'Seasons settings'});
+  if (q('.setseason')) seasons.append(q('.setseason'));
+  const name = el('section',{class:'setsec',id:'setYou','aria-label':'Your name'});
+  if (q('.setname')) name.append(q('.setname'));
+  const preview = q('#previewStartup');
+  const tryIt = preview ? el('section',{class:'setsec',id:'setPreview','aria-label':'Preview startup'}, preview, preview.nextElementSibling) : null;
+  const pressed = (sel, d) => { const b = q(sel + ' [aria-pressed=true]'); return b ? b.textContent : d; };
+  const on = id => q(id) && q(id).getAttribute('aria-checked') === 'true';
+  const groups = [
+    ['grpYou', 'You', [name, q('#setLevel'), q('#setTools'), q('#setCourses')], () => [userName() || 'No name', pressed('#setLevel', 'Level not set'), (toolsKnown().length ? plural(toolsKnown().length, 'tool') : 'no tools')].join(' · ')],
+    ['grpWorlds', 'Your worlds', [q('#setWorlds')], () => dsShort(dsMeta(worldId))],
+    ['grpLook', 'Look & Sky', [q('#setLook')], () => `${THEME_NAMES[SQLTheme.pref()]} theme${SQLTheme.classic() ? ' (classic)' : ''} · Sky ${on('#setSky') ? 'on' : 'off'}`],
+    ['grpSeasons', 'Seasons & special days', [seasons], () => { const s = q('#ssnMode'), n = seasonSettings().specialDays.length; return (s ? s.options[s.selectedIndex].text : 'Auto') + (n ? ` · ${plural(n, 'special day')}` : ''); }],
+    ['grpEditor', 'Editor', [q('#setEditor')], () => 'Suggestions: ' + pressed('#setEditor [aria-label=Suggestions]', 'Names only')],
+    ['grpSounds', 'Sounds', [q('#setSounds')], () => on('#setSoundsOn') ? 'On' : 'Off'],
+    ['grpProgress', 'Your progress', [tryIt, q('#setBackup'), q('#setDanger')], () => `${Object.values(progress).filter(v => v === 'done').length} solved`]
+  ];
+  const lines = [];
+  for (const [id, title, parts, now] of groups) {
+    const kids = parts.filter(x => x && x.childNodes.length); if (!kids.length) continue;
+    const line = el('small'); lines.push(() => { line.textContent = now(); });
+    sh.append(el('details',{class:'setgrp' + (kids.length === 1 ? ' one' : ''),id, open: id === 'grpYou'}, el('summary',{}, el('span',{text:title}), line), ...kids));
+  }
+  const refresh = () => lines.forEach(f => f());
+  sh.addEventListener('click', () => setTimeout(refresh)); sh.addEventListener('change', () => setTimeout(refresh));
+  refresh();
 }
 
 /* ---------- overlays (narrow screens) ---------- */
@@ -8647,11 +8900,14 @@ const narrow = () => matchMedia('(max-width:1180px)').matches, phone = () => mat
 function setToggles(){ const open = $('#app').classList.contains('drawer-open'); [['notesBtn','notes'],['tablesBtn','tables']].forEach(([id,k]) => { const on = open && dtab===k; $('#'+id).classList.toggle('on', on); $('#'+id).setAttribute('aria-pressed', on); });
   const t = !$('#tutor').hidden; $('#tutorBtn').classList.toggle('on', t); $('#tutorBtn').setAttribute('aria-pressed', t); $('#app').classList.toggle('tutor-open', t); }
 function currentSection(){ return view === 'home' ? 'home' : view === 'path' || view === 'learn' ? 'path' : 'practice'; }
-function closeDrawer(){ if (phone()) setBnav(currentSection()); $('#app').classList.remove('drawer-open'); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('on'); setToggles(); }
+let refFrom = '', refRouting = false;   // the address Reference was opened over, so closing it puts that back
+function closeDrawer(){ if (phone()) setBnav(currentSection()); $('#app').classList.remove('drawer-open'); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('on'); setToggles();
+  if (!refRouting && location.hash === '#reference') history.replaceState(history.state, '', refFrom || '#' + currentSection()); }
 function toggleDrawer(tab){ if ($('#app').classList.contains('drawer-open') && dtab===tab) closeDrawer(); else openDrawer(tab); }
 function openTutor(){ if (phone()) { closeDrawer(); $('#rail').classList.remove('open'); setBnav('tutor'); } $('#tutor').hidden = false; setToggles(); renderTutor(); setTimeout(() => { if (!phone()) $('#ask').focus(); }, 30); }
 function closeTutor(){ $('#tutor').hidden = true; setToggles(); }
-function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (tab==='reference') tab = dtab; if (phone()) closeTutor(); if (tab) setDrawerTab(tab); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav('reference'); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on'); }
+function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (tab==='reference') tab = dtab; if (phone()) closeTutor(); if (tab) setDrawerTab(tab); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav('reference'); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on');
+  if (phone() && location.hash !== '#reference') { refFrom = location.hash; history.pushState(null, '', '#reference'); } }
 function closeOverlays(){ if (narrow()) closeDrawer(); if (phone()) closeTutor(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(currentSection()); }
 function setBnav(k){
   document.querySelectorAll('#bnav button').forEach(b => {
@@ -8665,7 +8921,7 @@ function setBnav(k){
    when it closes (Escape, the close button, a scrim tap) give focus back. Tab stays inside the modal. Focus is only moved back
    when it is still inside the overlay (or nowhere), so it never steals focus from something the person picked next. */
 (function(){
-  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
   const visible = n => n.getClientRects().length > 0;
   function watch(elm, attr, isOpen, enter){
     if (!elm) return; let opener = null, was = isOpen();
@@ -9102,7 +9358,7 @@ function openDsPop(){
     p.append(el('button',{class:'dsopt'+(on?' on':''),role:'menuitemradio','aria-checked':String(on),'data-ds':d.id,disabled: soon,
       onclick:()=>{ closeDsPop(); if (!on) switchWorld(d.id); }}, worldIcon(d), el('span',{class:'t'}, d.title, d.blurb ? el('small',{text:d.blurb}) : null), el('span',{class:'s',text: on ? '✓ Active' : soon ? 'Coming soon' : 'Switch'})));
   }
-  p.append(el('button',{class:'dsopt home',role:'menuitem',text:'Your worlds on Home →',onclick:()=>{ closeDsPop(); go('home'); }}));
+  p.append(el('button',{class:'dsopt home',role:'menuitem',text:'Your worlds in Settings →',onclick:()=>{ closeDsPop(); openSettings(); const w = $('#setWorlds'); if (w) { const d = w.closest('details'); if (d) d.open = true; w.scrollIntoView({block:'start'}); } }}));
   p.hidden = false; b.setAttribute('aria-expanded','true');
   const bn = $('#bnav'), onPhone = phone() && bn && getComputedStyle(bn).display !== 'none'; p.style.bottom = onPhone ? (innerHeight - bn.getBoundingClientRect().top + 6) + 'px' : '';   // a phone sheet rests on top of the bottom bar
   const r = b.getBoundingClientRect(); p.style.top = (r.bottom + 6) + 'px'; p.style.left = Math.max(12, Math.min(r.left, innerWidth - p.offsetWidth - 12)) + 'px';
@@ -9206,6 +9462,8 @@ function resumeBoot(p){
   const h = location.hash, standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   // A reload on #practice keeps the question; give it back its lesson too.
   if (h === '#practice' && p && p.k === 'q' && p.ds === dsId && p.id === curId && Date.now() - (p.t || 0) <= RESUME_MS && lessonPractice(p.ctx, curId)) { LRN.ctx = p.ctx; learnCrumb(); }
+  // A reload inside a lesson stays on the same step, a finished lesson included (its end card offers the next one).
+  if (p && p.k === 'l' && h === '#learn-' + p.lid && Date.now() - (p.t || 0) <= RESUME_MS && LSTEPS.includes(p.step)) LRN.stay = {lid:p.lid, step:p.step};
   if (!(h === '' || h === '#' || (h === '#home' && standalone) || (h === '#practice' && p && p.k === 'wu'))) return false;
   if (!p || Date.now() - (p.t || 0) > RESUME_MS || Date.now() < (p.t || 0)) return false;
   if (p.k === 'opening' && !dataChapterState().done) {
@@ -9260,6 +9518,7 @@ function showView(v){
     if (prev === 'practice') cancelAnimationFrame(practiceFrame);
   }
   view = ['practice','path','learn','cards'].includes(v) ? v : 'home'; roamAbort(true);
+  if (view !== 'home') $('#app').classList.remove('firstrun');
   { const nv = view, deep = x => x === 'learn' || x === 'cards'; if (prev !== nv) { if (deep(nv) && !deep(prev)) snd('transition_up'); else if (deep(prev) && !deep(nv)) snd('transition_down'); } }
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice'); app.classList.toggle('v-path', view==='path'); app.classList.toggle('v-learn', view==='learn'); app.classList.toggle('v-cards', view==='cards');
   $('#home').hidden = view !== 'home'; $('#pathv').hidden = view !== 'path'; $('#learnv').hidden = $('#lrail').hidden = view !== 'learn'; $('#cardsv').hidden = view !== 'cards';
@@ -9284,6 +9543,15 @@ function showView(v){
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
 }
 function routeFromHash(){ const h = location.hash.slice(1);
+  if (window.About && About.route(h)) { if (!view) showView('home'); document.title = 'About · SQL Lab'; return; }
+  const drawerUp = $('#drawer').classList.contains('open');
+  if (h === 'reference') {
+    refRouting = true;
+    if (!view || (!phone() && view !== 'practice')) showView(phone() ? 'home' : 'practice');
+    if (!drawerUp) openDrawer('reference'); else setBnav('reference');
+    refRouting = false; return;
+  }
+  if (drawerUp && (phone() || refFrom)) { const same = location.hash === refFrom; closeDrawer(); refFrom = ''; if (same) return; }
   if (h === DATA_START) { showView('path'); return; }
   { const pm = h.match(/^path(?:-([a-z0-9-]+))?$/); if (pm) { const S = pathStops(); const ok = pm[1] && S.some(o => o.id === pm[1]); routePathPosition(ok ? pm[1] : null); showView('path'); return; } }
   if (/^(learn|testout|recap)(-|$)/.test(h)) { learnRoute(h); return; }
@@ -9370,15 +9638,15 @@ function renderHomeLevel(wrap){
         else openDataStart(); }
       else placementStart(v);
     };
-    [['new','New to SQL','Start with the very first lesson'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','The same cards, starting a bit further in']].forEach(([v, t, sub]) =>
+    [['new','New to SQL, or not sure','Start with the very first lesson'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','The same quick cards, to skip what you know']].forEach(([v, t, sub]) =>
       list.append(el('button',{class:'hlv',id:'lv-' + v,type:'button','data-level':v,onclick:() => chooseLevel(v)}, el('b',{text:t}), el('small',{text:sub}))));
-    list.append(el('button',{class:'hpick',id:'choosePath',text:'Choose a lesson from the Path',onclick:()=>{
+    list.append(el('button',{class:'hpick',id:'choosePath',type:'button',text:'Just look around',onclick:()=>{
       if (DS.length > 1 && store.get('worldAsked', null) === null) store.set('worldAsked', false);
       store.set('level','skip');
       store.set('homeStarted',true);
       go('path');
     }}));
-    box.append(list, el('button',{class:'hpick',id:'lvSkip',type:'button',text:'I’m unsure · Start at the beginning',onclick:() => chooseLevel('skip')}));
+    box.append(list);
   }
   wrap.append(box); finishFirstStep(box, spot);
 }
@@ -9402,22 +9670,11 @@ function renderHomeWorld(wrap){
   box.append(list, el('button',{class:'hpick',id:'worldSkip',type:'button',text:'Not sure, start with Northwind',onclick:() => pick('northwind')}));
   wrap.append(box); finishFirstStep(box, spot);
 }
-function renderHomeFirst(wrap, n){
-  wrap.classList.add('hfirstw');
-  const box = el('div',{class:'hfirst',id:'homeFirst'}), spot = el('div',{class:'spot'});
-  box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
-  const mins = Math.max(5, Math.round((n.mins || 5) / 5) * 5);
-  box.append(el('h1',{id:'firstHi',text: userName() ? `Hi ${userName()}, I'm Sky.` : 'Hi, I\'m Sky.'}),
-    el('p',{class:'hflead',text:`We'll learn SQL one small step at a time. Your first ${n.kind === 'lesson' ? 'lesson' : 'step'} takes about ${mins} minutes.`}));
-
-  box.append(homeNextCard(n, {first:true, onGo: () => { store.set('homeStarted', true); snd('transition_up'); n.run(); }}));
-  box.append(el('button',{class:'hpick',id:'pickStart',type:'button',text:'Already know some SQL? Pick where to start',onclick:() => { openSettings(); setTimeout(() => { const c = $('#setCourses'); if (c) { const d = c.querySelector('details'); if (d) d.open = true; c.scrollIntoView({block:'start'}); } }, 0); }}));
-  if (!userName() && !store.get('askedName', false)) box.append(homeNameAsk());
-  wrap.append(box); finishFirstStep(box, spot);
-}
 function finishFirstStep(box, spot){
   homeSkyFirst(spot);
   const title = box.querySelector('h1');
+  $('#app').classList.toggle('firstrun', box.id === 'homeLevel');
+  if (box.id === 'homeWorld') { setTopnav('practice'); setBnav('practice'); }   // the world question is Practice's first screen
   if (title.id === 'levelHi' || $('#resumePlacement')) return;
   title.tabIndex = -1;
   title.focus({preventScroll:true});
@@ -9426,6 +9683,7 @@ function finishFirstStep(box, spot){
 function renderHome(){
   const h = $('#home'); if (!h || !Q || view !== 'home') return;
   h.textContent = '';
+  $('#app').classList.remove('firstrun');   // the name and level questions put it back: no navigation until a start is chosen
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
   if (homeLevelDue()) { renderHomeLevel(wrap); return; }
   refreshCards();
@@ -9434,67 +9692,63 @@ function renderHome(){
     wrap.append(el('button',{id:'resumePlacement',class:'btn primary',type:'button',
       text:pending.pl.result ? 'See placement result' : 'Resume placement',onclick:() => cardsOpen('placement')}));
   }
-  const nx = dsId === LDS ? homeNext() : homeDataset();
-  if (!pending && !OWNER_PROFILE && homeIsFirst() && ['new','skip'].includes(store.get('level',null)) && !dataChapterState().done) {
-    const spot = el('div',{class:'spot'});
-    const card = el('div',{class:'hfirst',id:'homeFirst'},el('div',{class:'hfsky','aria-hidden':'true'},spot),
-      el('h1',{text:'Your first query'}),dataStartLink(true));
-    wrap.classList.add('hfirstw');
-    wrap.append(card);
-    finishFirstStep(card,spot);
-    return;
-  }
-  if (nx && dsId === LDS && homeIsFirst()) { renderHomeFirst(wrap, nx); return; }
+  // One layout in every state: room, greeting, Up next, path, one short-session row, one progress line.
+  let nx = dsId === LDS ? homeNext() : homeDataset();
+  if (nx && dsId === LDS && !pending && chapterDue()) nx = chapterNext(nx);
   if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
   const now = new Date(), hr = now.getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
   wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), el('p',{class:'hnext',text:'Here\'s your next step.'}), el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
   homeSkySync();
+  const invite = worldInvite(nx); if (invite) wrap.append(invite);
   const grid = el('div',{class:'hgrid2'}); wrap.append(grid);
   const hl = el('div',{class:'hcol1'}), hrr = el('div',{class:'hcol2'}); grid.append(hl, hrr);
-  const all = allExercises(); const solved = all.filter(e => progress[e.id]==='done').length; const pct = all.length ? Math.round(100*solved/all.length) : 0;
-  const due = dueList(), inRot = Object.keys(review).filter(id => wuItem(id)).length, nd = nextDueDay();
   const warm = homeWarm();
   // ---- Up next: the one primary button ----
-  if (nx) hl.append(homeNextCard(nx, {warm: nx.kind === 'finished' ? null : warm, onGo: () => { snd('transition_up'); homeContinue(nx); }}));
+  if (nx) hl.append(homeNextCard(nx, {warm: ['finished','chapter'].includes(nx.kind) ? null : warm, onGo: () => { store.set('homeStarted', true); snd('transition_up'); nx.kind === 'chapter' ? nx.run() : homeContinue(nx); }}));
   else hl.append(el('section',{class:'hcard today upnext','aria-label':'Up next'}, el('span',{class:'heyebrow',text:'Up next'}), el('p',{class:'hsub2',text:'Getting your path ready…'})));
   if (nx) hl.append(homePathStrip(nx.S));
-  // ---- Short on time? two quiet pills ----
-  const pills = [qsPill(), cardsPill(nx && (nx.topic || (nx.stop && nx.stop.topic)))].filter(Boolean);
-  if (pills.length) hl.append(el('section',{class:'hshort','aria-label':'Short on time'}, el('h2',{text:'Short on time?'}), el('div',{class:'hpills'}, ...pills)));
+  // ---- one quiet row: the warm-up when one is due, otherwise a 5-minute session ----
+  const due = wu && !wu.qs ? 0 : warmupSet().length, resuming = !!(wu && wu.qs) || !!quickPending;
+  const short = due && !resuming && !(nx && nx.kind === 'chapter')
+    ? el('button',{class:'hpill',id:'wuBtn',type:'button',text:`Warm-up · ${due} due`,title:`About ${due * 2} minutes, from memory`,onclick:startWarmup}) : qsPill();
+  if (short) hl.append(el('section',{class:'hshort','aria-label':'Short on time'}, el('div',{class:'hpills'}, short)));
+  const line = homeProgress(due); if (line) hl.append(line);
+  if (!userName() && !store.get('askedName', false)) hl.append(homeNameAsk());
   // ---- wide screens: the fuller path overview ----
   if (nx) hrr.append(homePathOverview(nx.S, nx));
-  // ---- below the fold, quiet ----
-  const qt = el('section',{class:'hcard hquiet','aria-label':'Progress'});
-  qt.append(el('div',{class:'cprog'}, bar(pct), el('span',{id:'solvedTxt'}, el('b',{text:String(solved)}), ` of ${all.length} solved`)));
-  { const so = skillsOverall(); if (so.total && so.done) qt.append(el('p',{class:'hsub',id:'skillsTxt',text:`Skills practised: ${so.done} of ${so.total}${DS.length > 1 ? ', across your worlds' : ''}.`})); }
-  { const n = rewrittenThisWeek(); if (n) qt.append(el('p',{class:'hsub',id:'againTxt',text:`${n} quer${n === 1 ? 'y' : 'ies'} rewritten from memory this week.`})); }
-  const rv = cardsRevisitLine(); if (rv) qt.append(rv);
-  const note = inRot ? (due.length ? '' : `Nothing due today.${nd ? ` Next warm-up ${niceDay(nd)==='tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}.` : ''} `) + `${inRot} question${inRot>1?'s come':' comes'} back on a schedule so they stick.` : 'New here? Solve a question and it returns in 2 days to rewrite from memory.';
-  qt.append(el('p',{class:'hsub',id: due.length ? 'wuNote' : 'wuNone',text:note}));
-  if (due.length && !(wu && !wu.qs)) qt.append(el('button',{class:'link',id:'wuBtn',type:'button',text:`Just the warm-up · ${warmupSet().length} due (~${warmupSet().length * 2} min)`,onclick:startWarmup}));
-  if (!userName() && !store.get('askedName', false)) qt.append(homeNameAsk());
-  hrr.append(qt);
-  // ---- Side: datasets + tools ----
-  const side = el('div',{class:'hside'});
-  const dsc = el('section',{class:'hcard','aria-label':'Your worlds',id:'homeWorlds'}, el('h2',{text:'Your worlds'}));
-  const list = el('div',{class:'dsl'});
-  for (const d of DS) {
-    const info = dsInfo[d.id] || {}; const on = d.id === worldId; const soon = !on && info.status === 'fail';
-    const pill = on ? 'Active' : switching === d.id ? 'Loading…' : soon ? 'Coming soon' : info.status === 'ok' ? 'Switch' : 'Checking…';
-    list.append(el('button',{class:'dsi'+(on?' on':''),'data-ds':d.id,disabled: soon || (info.status==='loading' && !on),'aria-pressed':on?'true':'false',onclick:()=>switchWorld(d.id)},
-      el('span',{class:'t'}, worldIcon(d), d.title, el('span',{class:'pill'+(on?' on':''),text:pill})),
-      (d.blurb || d.tagline) ? el('span',{class:'tag',text:d.blurb || d.tagline}) : null));
-  }
-  dsc.append(list); if (DS.length > 1) side.append(dsc);   // a single dataset needs no picker
-  const e = exById(curId) || exById(defaultEx()); const l = e && lessonOf(e);
-  const tools = el('section',{class:'hcard','aria-label':'Notes and tutor'}, el('h2',{text:'Study tools'}));
-  const tl = el('div',{class:'htools'});
-  const tool = (icon, title, sub, fn, id) => { const b = el('button',{class:'htool',id,onclick:fn}); b.innerHTML = ICON[icon]; b.append(el('span',{}, title, el('small',{text:sub}))); return b; };
-  tl.append(tool('notes','Notes', l ? `${l.title} · SQL Server habits` : 'Lesson notes and SQL Server habits', () => { go('practice'); openDrawer('notes'); }, 'hNotes'));
-  tl.append(tool('tables','Tables', `${TABLES().length} tables in ${dsShort()}`, () => { go('practice'); openDrawer('tables'); }, 'hTables'));
-  if (!STANDALONE) tl.append(tool('tutor','Ask the tutor', sample ? 'Explanations, nudges and new practice questions' : 'Connecting to Claude…', () => openTutor(), 'hTutor'));
-  tools.append(tl); side.append(tools);
-  hrr.append(side);
+}
+/* The opening chapter is Up next until it has been worked through (new and undecided learners only). */
+function chapterDue(){
+  return !OWNER_PROFILE && ['new','skip'].includes(store.get('level', null)) && !dataChapterState().done &&
+    !Object.keys(nwProg()).length && !Object.keys(lrecAll()).length;
+}
+function chapterNext(n){
+  const st = dataChapterState(), started = !!store.get('dataChapter', null) || !!st.step;
+  return {...n, kind:'chapter', started, away:false, segs:[], eyebrow: n.topic ? `Up next · ${ttl(n.topic)}` : 'Up next', title:'Opening chapter', run: openDataStart};
+}
+/* One quiet line: nothing until there is something solved, and never "x of 130". */
+function homeProgress(due){
+  const solved = allExercises().filter(e => progress[e.id] === 'done').length, rv = cardsRevisitLine();
+  const again = rewrittenThisWeek();
+  if (!solved && !rv && !again) return null;
+  const p = el('p',{class:'hline',id:'progLine'});
+  if (solved) p.append(el('span',{id:'solvedTxt',text:`${solved} ${solved === 1 ? 'query' : 'queries'} solved`}));
+  const nd = !due && nextDueDay();
+  const tail = rv ? rv.querySelector('button')
+    : again ? el('span',{id:'againTxt',text:`${again} rewritten from memory this week`})
+    : nd ? el('span',{id:'wuNone',text:`next warm-up ${niceDay(nd) === 'tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}`}) : null;
+  if (tail) { if (solved) p.append(' · '); p.append(tail); }
+  return p;
+}
+/* After the first finished Path topic: one dismissible line, once, about the other practice world. */
+function worldInvite(nx){
+  const other = DS.find(d => d.id !== 'northwind' && (dsInfo[d.id] || {}).status !== 'fail');
+  if (!other || !nx || worldId !== 'northwind' || store.get('worldInvite', null) === 'closed' || !nx.S.some(o => o.kind === 'learn' && o.done && !o.tested)) return null;
+  const line = el('div',{class:'hinvite',id:'worldInvite'});
+  const close = () => { store.set('worldInvite', 'closed'); line.remove(); };
+  line.append(el('span',{text:'Topic finished. '}, el('button',{class:'lnk',id:'worldTry',type:'button',text:`Practise it in ${other.title}`,onclick:() => { close(); switchWorld(other.id); }})),
+    el('button',{class:'iconbtn',id:'worldDismiss',type:'button','aria-label':'Dismiss',text:'✕',onclick:close}));
+  return line;
 }
 
 /* ---------- theme (Auto / Day / Night; Classic in Settings) ---------- */
@@ -9562,10 +9816,23 @@ function roomZones(){
   if (x < sr.width - edge) free.push([x, sr.width - edge]);
   return {sr, iv, free};
 }
+const roomWidest = Z => Z.free.reduce((m, f) => f[1] - f[0] > m[1] - m[0] ? f : m, [0, 0]);
+/* The room thins out by its own measured width, so nothing ever sits on a button or the chalk writing: first the chalkboard goes,
+   then the Format label, then the decorations, and Sky keeps only the ledge that is really free (none at all when she can't fit). */
+function roomFit(){
+  const st = $('#roomStrip'); if (!st) return null;
+  st.classList.remove('nochalk', 'tight', 'nodecor', 'nosky');
+  let Z = roomZones(); if (!Z || SQLTheme.classic()) return Z;
+  const width = () => { const [a, b] = roomWidest(Z); return b - a; };
+  for (const [cls, need] of [['nochalk', 190], ['tight', 150]]) if (width() < need) { st.classList.add(cls); Z = roomZones(); }
+  if (width() < 130) st.classList.add('nodecor');
+  if (width() < 80) st.classList.add('nosky');
+  return Z;
+}
 function roomLayout(){
-  const Z = roomZones(); if (!Z) return null;
-  const [a, b] = Z.free.reduce((m, f) => f[1] - f[0] > m[1] - m[0] ? f : m, [0, 0]), t = (b - a) / 3;
-  const put = (n, l, w) => { const d = document.querySelector(`#roomStrip [data-slot="${n}"]`); if (d) { d.style.left = Math.round(l) + 'px'; d.style.width = Math.max(0, Math.round(w)) + 'px'; } };
+  const Z = roomFit(); if (!Z) return null;
+  const [a, b] = roomWidest(Z), t = (b - a) / 3;
+  const put = (n, l, w) => { const d = document.querySelector(`#roomStrip [data-slot="${n}"]`); if (d) { d.style.left = Math.round(l) + 'px'; d.style.width = Math.max(0, Math.round(w)) + 'px'; d.style.display = w < 60 ? 'none' : ''; } };
   put('wall-left', a, t); put('window', a + t, t); put('wall-right', a + 2 * t, t);
   return Z;
 }
@@ -9579,12 +9846,16 @@ function skyLayout(){
   const Z = roomLayout(), gl = Z ? g.getBoundingClientRect().left - Z.sr.left : 0;
   let z0 = 0, z1 = gw, best = 0;
   if (Z) for (const [fa, fb] of Z.free) { const p = Math.max(0, fa - gl), q = Math.min(gw, fb - gl); if (q - p > best) { best = q - p; z0 = p; z1 = q; } }
-  if (best < 120) { z0 = 0; z1 = gw; }
+  if (!Z) { z0 = 0; z1 = gw; }
+  const nodecor = $('#roomStrip').classList.contains('nodecor');
   const zw = z1 - z0, btnR = !!Z && Z.iv.some(v => v.btn && v.a - gl >= z1 - 1);
   skyS.zone = [z0, z1];
   const place = (name, x, z, b) => { const d = el('div',{class:'prop'}); d.innerHTML = Sky.prop(name, k); d.style.left = x + 'px'; d.style.bottom = (b || 0) + 'px'; d.style.zIndex = z || 0; g.append(d); return d; };
+  const half = 74 * k; // half of her widest pose (walking)
+  const clampX = v => Math.max(z0 + half, Math.min(z1 - half, v));
   const bedW = 150 * k, plantW = 44 * k; let bedX, foodX, waterX, plantSpot;
-  if (btnR) { // lofi desk: bed by the chalkboard, open ledge in the middle, plant + bowls by the buttons (where the treats come from)
+  if (nodecor) { bedX = foodX = waterX = plantSpot = (z0 + z1) / 2; }
+  else if (btnR) { // lofi desk: bed by the chalkboard, open ledge in the middle, plant + bowls by the buttons (where the treats come from)
     bedX = z0 + bedW / 2 + 4; waterX = z1 - 16 * k - 6; foodX = waterX - 24;
     const px = foodX - 16 * k - 58 - plantW;
     if (zw >= 300 && px - 30 > bedX + bedW / 2) { place('plant', px, 0); plantSpot = px - 20; } // she sniffs it from the left
@@ -9595,17 +9866,18 @@ function skyLayout(){
     if (roomy) place('plant', z1 - plantW - 4, 0);
     plantSpot = (bedX + foodX) / 2;
   }
-  place('bed', bedX - bedW / 2, 0); place('food', foodX - 16 * k, 2); place('water', waterX - 16 * k, 2);
-  skyS.spots = {bed: bedX, food: foodX, water: waterX, plant: plantSpot}; skyS.attendX = Math.min(bedX + bedW / 2 + 22, z0 + zw * .45);
+  if (!nodecor) { place('bed', bedX - bedW / 2, 0); place('food', foodX - 16 * k, 2); place('water', waterX - 16 * k, 2); }
+  skyS.spots = {bed: clampX(bedX), food: foodX, water: waterX, plant: clampX(plantSpot)}; skyS.attendX = clampX(Math.min(bedX + bedW / 2 + 22, z0 + zw * .45));
   skyS.sig = [gw, Math.round(z0), Math.round(z1)].join();
   // the strip changed under her (resize, a button grew): if she now stands outside her zone, she pops back in rather than walk behind a button
-  const si = skyS.inst, hw = 56 * k; if (si && !si.el.classList.contains('roam-away') && (si.x < z0 + hw || si.x > z1 - hw)) si.setX(Math.max(z0 + hw, Math.min(z1 - hw, si.x)));
+  if (skyS.inst) skyS.inst.setRange(z0 + half, z1 - half);
   return true;
 }
 function skyBuild(){
   if (!skyLayout()) return null;
   if (!skyS.inst) {
     skyS.inst = seasonsDress(createSky($('#skyground'), {coat:'red', size: Math.round(skyS.k * 100), style:'cel', bowls:true, x: skyS.spots.bed, speed: 34}));
+    skyS.inst.setRange(skyS.zone[0] + 74 * skyS.k, skyS.zone[1] - 74 * skyS.k);
     skyS.inst.el.setAttribute('aria-label', 'Sky the corgi. Click to make her hop.');
     skyS.inst.el.addEventListener('click', () => { if (skyS.mode === 'sleep') skyWake(true); });
     skyS.mode = null;
@@ -9664,7 +9936,7 @@ function skyTreatGo(n){
   const s = skyS.inst, btn = $('#checkBtn'); if (!s || skyS.mode !== 'react') return;
   const vis = r => r.width > 0 && r.bottom > 4 && r.top < innerHeight - 4 && r.right > 0 && r.left < innerWidth;
   const b = btn && btn.getBoundingClientRect(), nk = $('#skynook').getBoundingClientRect();
-  if (skyRM() || SQLTheme.classic() || document.hidden || !b || !vis(b) || !vis(nk)) { celebrateNow(); s.munch(n > 1 ? 5 : 3); return; }
+  if (skyRM() || SQLTheme.classic() || $('#roomStrip').classList.contains('nosky') || document.hidden || !b || !vis(b) || !vis(nk)) { celebrateNow(); s.munch(n > 1 ? 5 : 3); return; }
   // she may be across the room strip: a longer throw gets a little more air time (and still lands in her mouth)
   const m = s.mouthPoint(), far = Math.hypot(m.x - (b.left + b.width / 2), m.y - b.top), flight = Math.round(Math.min(1200, 700 + Math.max(0, far - 250) * .9)); s.catchTreat(flight);
   for (let i = 0; i < n; i++) setTimeout(() => skyToss(b, i, flight), i * 380);
@@ -9687,7 +9959,13 @@ document.addEventListener('visibilitychange', () => skyFly.forEach(a => document
 function skyBubble(text){
   const b = $('#skybubble'), s = skyS.inst; if (!b || !s || !skyTalk() || !skyActive() || (roam.out && roam.where === 'practice')) return;
   clearTimeout(skyS.bubT); b.classList.remove('on', 'l', 'r'); b.textContent = text; b.style.maxWidth = '';
-  const [z0, gw] = skyS.zone || [0, skyS.gw], x = s.x, half = 52 * skyS.k + 4, cap = 190; // stays inside her walk zone: never over a button or the chalkboard
+  const [z0, gw] = skyS.zone || [0, skyS.gw], half = 52 * skyS.k + 4, cap = 190; // stays inside her walk zone: never over a button or the chalkboard
+  // it never covers her: she holds still while it shows, and on a narrow ledge steps to the nearer end to make room beside her
+  if (skyS.mode === 'wander') skyPause(4200);
+  let x = s.x;
+  const room = () => Math.max(gw - (x + half) - 6, x - half - 6 - z0);
+  if (room() < 100) { s.stopWander(); s.setX(x - z0 < gw - x ? z0 : gw); x = s.x; s.setState('idle'); }
+  if (room() < 100) return;
   const availR = gw - (x + half) - 6, availL = x - half - 6 - z0; const right = availR >= Math.min(cap, 140) || availR >= availL;
   const w = Math.max(100, Math.min(cap, right ? availR : availL)); b.style.maxWidth = w + 'px';
   const bw = Math.min(b.offsetWidth, w);
@@ -9794,6 +10072,14 @@ function roamAvoid(region){
   for (let n; (n = w.nextNode());) { rg.selectNodeContents(n); for (const r of rg.getClientRects()) if (ok(r)) out.push(r); }
   return out;
 }
+/* A resting spot never straddles a card's outline: she sits wholly inside a card, or wholly clear of it. */
+const ROAM_CARDS = '.hcard, .qcard, .results, .editor-wrap, .status.show, .hroom, .sheet, .tutor';
+function roamCrosses(b){
+  return [...document.querySelectorAll(ROAM_CARDS)].some(e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false;
+    const clear = b.r <= r.left - 1 || b.l >= r.right + 1 || b.b <= r.top - 2 || b.t >= r.bottom + 2;
+    const inside = b.l >= r.left + 2 && b.r <= r.right - 2 && b.t >= r.top + 2 && b.b <= r.bottom - 2;
+    return !clear && !inside; });
+}
 const roamHits = (b, avoid, m = 2) => avoid.some(r => b.l < r.right + m && r.left - m < b.r && b.t < r.bottom + m && r.top - m < b.b);
 const ROAM_OVER = '#tutor, #modal, .dspop, .scrim.on, aside.drawer, nav.rail, .CodeMirror-hints, header';
 /* covered by an overlay (tutor, drawer, modal...) or off screen? */
@@ -9873,7 +10159,7 @@ function roamUpdate(g, dt){
 function roamValid(P, at){
   const tg = P.target(); if (!tg || !tg.isConnected || !tg.getClientRects().length) return false;
   const b = roamBoxAt(roam.inst.state, at.x, at.y, roam.s, roam.clip); if (!b) return true;
-  return !roamCovered(b, tg) && !roamHits(b, roamAvoid(b)) && (!P.edge || roamEdgeSeen(tg, at.x, P.edge()));
+  return !roamCovered(b, tg) && !roamCrosses(b) && !roamHits(b, roamAvoid(b)) && (!P.edge || roamEdgeSeen(tg, at.x, P.edge()));
 }
 
 /* ---- leaving and coming home ---- */
@@ -9924,14 +10210,14 @@ function planResults(celebrate){
 }
 function planResultsOn(res, celebrate, avoid){
   const R = rectOf(res); if (!R || R.height < 20) return null;
-  const f = nookFeet(), dI = roamDim('idle'), y = R.top + 1, head = celebrate ? 30 : 0, sel = res.id === 'status' ? '#status' : '.results';
-  const ok = x => { const b = roamBoxAt('idle', x, y, 1, null, head); return !roamHits(b, avoid) && !roamCovered(roamBoxAt('idle', x, y, 1), res) && roamEdgeSeen(res, x, y); };
-  for (const x of roamCands(R.left + 40, R.right - dI.w / 2 - 8, f.x - 24, 12)) {
-    if (!ok(x)) continue;
+  const f = nookFeet(), dI = roamDim('idle'), head = celebrate ? 30 : 0, sel = res.id === 'status' ? '#status' : '.results';
+  const ok = (x, y) => { const b = roamBoxAt('idle', x, y, 1, null, head), body = roamBoxAt('idle', x, y, 1); return !roamHits(b, avoid) && !roamCrosses(body) && !roamCovered(body, res) && roamEdgeSeen(res, x, y < R.top ? R.top : y - 6); };
+  for (const ty of [-3, R.height - 6]) for (const x of roamCands(R.left + 40, R.right - dI.w / 2 - 8, f.x - 24, 12)) {
+    const y = R.top + ty; if (!ok(x, y)) continue;
     const out = [{k:'hop', x, y}];
     if (!roamPathOK(out, f, avoid)) continue;
-    const P = {name: celebrate ? 'results' : 'watch', target: () => $(sel), x: x - R.left, ty: 1,
-      at(){ const r = rectOf(this.target()); return r && {x: r.left + this.x, y: r.top + this.ty}; }, edge(){ return rectOf(this.target()).top + 1; },
+    const P = {name: celebrate ? 'results' : 'watch', target: () => $(sel), x: x - R.left, ty,
+      at(){ const r = rectOf(this.target()); return r && {x: r.left + this.x, y: r.top + this.ty}; }, edge(){ const r = rectOf(this.target()); return ty < 0 ? r.top : r.top + ty - 6; },
       arrive(){ const s = roam.inst; s.setState('idle'); roamFace(-1); if (celebrate) s.celebrate(2600); setTimeout(() => { if (roam.perch === P) { void s.el.offsetWidth; s.el.classList.add('is-curious'); } }, celebrate ? 2700 : 600); },
       tick(g){ if (g.t > 8 && !g.look) { g.look = 1; roam.inst.el.classList.remove('is-curious'); } },
       back(){ roam.inst.el.classList.remove('is-curious'); const from = {x: roam.x, y: roam.y}, to = nookFeet(); const r = [{k:'hop', x: to.x, y: to.y}, {k:'do', f: () => roamHome(false)}];
@@ -9940,63 +10226,34 @@ function planResultsOn(res, celebrate, avoid){
   }
   return null;
 }
-// 2. peeking over the question card's top edge: she slips behind the card from the nook and pops her head up
-function planPeek(){
-  const qc = $('.qcard'), Q = rectOf(qc), M = rectOf($('#main')); if (!Q || !M) return roam.skip = 'no question card', null;
-  const f = nookFeet(), avoid = roamAvoid(), d = roamDim('idle'), show = Math.round(d.h * .48);
-  if (Q.top - show < M.top - 8) return roam.skip = 'question card scrolled away', null;
-  const xh = f.x - 26, behind = {above: Q.bottom};
-  const go = [{k:'clip', c: behind}, {k:'hop', x: xh, y: Q.bottom - 3}];
-  if (!roamPathOK(go, f, avoid)) return roam.skip = 'nook path blocked', null;
-  const free = x => { const b = roamBoxAt('idle', x, Q.top + d.h - show, 1, {below: Q.top}); return b && !roamHits(b, avoid) && !roamCovered(b, qc) && roamEdgeSeen(qc, x, Q.top); };
-  const lo = Q.left + Q.width * .38, hi = Q.right - 160, xs = roamCands(lo, hi, lo + Math.random() * (hi - lo), 14).filter(free);
-  if (!xs.length) return roam.skip = 'no clear spot on the question card', null;
-  const xp = xs[0], hid = Math.min(2.4, Math.max(.9, Math.abs(xp - xh) / 160));
-  const P = {name:'peek', target: () => $('.qcard'), x: xp - Q.left,
-    at(){ const r = rectOf(this.target()); return r && {x: r.left + this.x, y: r.top + d.h - show}; }, clip(){ return {below: rectOf(this.target()).top}; },
-    edge(){ return rectOf(this.target()).top; },
-    arrive(){ roamFace(Math.random() < .5 ? -1 : 1); },
-    tick(g){ if (g.t > 6 && !g.v1) { g.v1 = 1; roam.inst.idleVariant('look'); } if (g.t > 18 && !g.v2) { g.v2 = 1; roam.inst.idleVariant(); } },
-    back(){ const r = rectOf(this.target()); if (!r) return null; const to = nookFeet(), x0 = roam.x;
-      return [{k:'move', x: x0, y: r.top + d.h + 3, dur: .8, ease:'in'}, {k:'wait', dur: hid}, {k:'clip', c:{above: r.bottom}}, {k:'set', x: to.x - 26, y: r.bottom - 3},
-        {k:'hop', x: to.x, y: to.y}, {k:'clip', c:null}, {k:'do', f: () => roamHome(false)}]; }};
-  return [...go, {k:'wait', dur: hid}, {k:'clip', c:{below: Q.top}}, {k:'state', s:'idle'}, {k:'set', x: xp, y: Q.top + d.h + 3},
-    {k:'move', x: xp, y: Q.top + d.h - show, dur: 1.1, ease:'out'}, {k:'stay', p:P, dur: roamStay(20, 45)}];
-}
 // 3. curled up at the end of the lesson rail (only when its end is on screen): out the nook's side door, in from the left
-function roomDoor(E){
-  const ch = $('#roomChalk'), c = ch && ch.offsetParent && rectOf(ch), f = skyS.inst && nookFeet();
-  return c && f && f.x > c.right ? {left: c.right - 2} : {right: E.right - 3};
-}
 function planRail(){
   const rl = $('#rail'), R = rectOf(rl), E = rectOf($('.editor-wrap')); if (!R || !E || getComputedStyle(rl).position === 'fixed' || R.width < 160) return roam.skip = 'lesson rail hidden', null;
   const floor = R.top - rl.scrollTop + rl.scrollHeight - 12;
   if (floor > R.bottom - 2 || floor < R.top + 80) return roam.skip = 'end of the lesson rail not on screen', null;
-  const f = nookFeet(), avoid = roamAvoid(), dW = roamDim('walk'), xp = R.left + R.width * .4;
+  const avoid = roamAvoid(), xp = R.left + R.width * .4;
   const bc = roamBoxAt('sleep', xp, floor, 1); if (roamHits(bc, avoid) || roamCovered(bc, rl)) return roam.skip = 'no room at the end of the rail', null;
-  // she leaves by the nook's side door: in the lofi room strip that is behind the chalkboard (she lives left of the buttons), else the editor's right edge
-  const door = roomDoor(E), out = [{k:'clip', c: door}, {k:'walk', x: door.left != null ? door.left - dW.w : E.right + dW.w}];
-  const enter = [{k:'clip', c:null}, {k:'set', x: -dW.w, y: floor}, {k:'walk', x: xp}];
-  if (!roamPathOK(out, f, avoid) || !roamPathOK(enter.slice(2), {x: -dW.w, y: floor}, avoid)) return roam.skip = 'rail path blocked', null;
+  // she fades out of the nook and in at the end of the rail: no card edge ever cuts across her
+  const fade = on => ({k:'do', f: () => roam.car.classList.toggle('on', on)});
   const P = {name:'rail', target: () => $('#rail'), x: xp - R.left,
     at(){ const r = rectOf(rl), fl = r && r.top - rl.scrollTop + rl.scrollHeight - 12; return r && fl <= r.bottom - 2 ? {x: r.left + this.x, y: fl} : null; },
     arrive(){ roam.inst.setState('sleep'); roamFace(1); },
-    back(){ const to = nookFeet(), e = rectOf($('.editor-wrap')); if (!e) return null; const d = roomDoor(e);
-      return [{k:'state', s:'idle'}, {k:'wait', dur: 1.2}, {k:'walk', x: -dW.w}, {k:'wait', dur: 1.6}, {k:'clip', c: d}, {k:'set', x: d.left != null ? d.left - dW.w : e.right + dW.w, y: to.y},
-        {k:'walk', x: to.x}, {k:'clip', c:null}, {k:'do', f: () => roamHome(false)}]; }};
-  return [...out, {k:'wait', dur: 1.8}, ...enter, {k:'stay', p:P, dur: roamStay(30, 60)}];
+    back(){ const to = nookFeet(); return [{k:'state', s:'idle'}, {k:'wait', dur: 1.2}, fade(false), {k:'wait', dur: .5}, {k:'set', x: to.x, y: to.y}, fade(true), {k:'wait', dur: .4}, {k:'do', f: () => roamHome(false)}]; }};
+  return [fade(false), {k:'wait', dur: .5}, {k:'set', x: xp, y: floor}, fade(true), {k:'stay', p:P, dur: roamStay(30, 60)}];
 }
 // 4. Home: napping on the Today card's top edge (asleep at night, sitting by day and dozing off when you're idle), then home to the rug
 function planToday(){
   const td = $('#home .hcard.today'), T = rectOf(td), h = skyS.home; if (!T || !h) return roam.skip = 'no Today card', null;
   const night = SQLTheme.isNight(), pose = night ? 'sleep' : 'idle', hc = h.el.querySelector('.sky-c').getBoundingClientRect();
-  const s = hc.height / roamDim(h.state === 'sleep' ? 'sleep' : 'idle').h || 1, d = roamDim(pose), y = T.top + 1, avoid = roamAvoid(), room = rectOf($('.hroom'));
-  const ok = (x, art) => { const b = roamBoxAt(pose, x, y, s); return !roamHits(b, art && room ? avoid.concat([room]) : avoid) && !roamCovered(b, td) && roamEdgeSeen(td, x, y); };
+  const s = hc.height / roamDim(h.state === 'sleep' ? 'sleep' : 'idle').h || 1, d = roamDim(pose), avoid = roamAvoid(), room = rectOf($('.hroom'));
+  const ok = (x, y) => { const b = roamBoxAt(pose, x, y, s); return !roamHits(b, avoid) && !roamCrosses(b) && !roamCovered(b, td) && roamEdgeSeen(td, x, y < T.top ? T.top : y - 6); };
   const lo = T.left + 30 + d.w * s / 2, hi = T.right - 30 - d.w * s / 2, pref = room ? room.left - d.w * s / 2 - 12 : (lo + hi) / 2;
-  const xs = roamCands(lo, hi, pref, 12); const xp = xs.find(x => ok(x, true)) || xs.find(x => ok(x, false));
+  let xp = null, ty = 0;
+  for (const t of [-3, T.height - 6]) { const x = roamCands(lo, hi, t < 0 ? pref : hi, 12).find(x => ok(x, T.top + t)); if (x != null) { xp = x; ty = t; break; } }
+  const y = T.top + ty;
   if (xp == null) return roam.skip = 'no clear spot on the Today card', null;
   const P = {name:'today', target: () => $('#home .hcard.today'), x: xp - T.left,
-    at(){ const r = rectOf(this.target()); return r && {x: r.left + this.x, y: r.top + 1}; }, edge(){ return rectOf(this.target()).top + 1; },
+    at(){ const r = rectOf(this.target()); return r && {x: r.left + this.x, y: r.top + ty}; }, edge(){ const r = rectOf(this.target()); return ty < 0 ? r.top : r.top + ty - 6; },
     arrive(){ roam.inst.setState(pose); roamFace(-1); },
     tick(g){ if (!night && roam.inst.state === 'idle' && Date.now() - roam.lastInput > 12000 && g.t > 10) roam.inst.setState('sleep'); },
     back(){ const hs = skyS.home; if (!hs || view !== 'home') return null; const hr = hs.el.getBoundingClientRect(), from = {x: roam.x, y: roam.y, s: roam.s};
@@ -10032,7 +10289,7 @@ function roamGo(name){
   if (!roamCanPractice()) { roam.skip = 'not now'; return false; }
   if (skyS.mode === 'sleep' || skyS.mode === 'waking') { roam.skip = 'she is napping'; return false; }
   roamBuild();
-  const route = name === 'results' ? planResults(true) : name === 'watch' ? planResults(false) : name === 'peek' ? planPeek() : name === 'rail' ? planRail() : null;
+  const route = name === 'results' ? planResults(true) : name === 'watch' ? planResults(false) : name === 'rail' ? planRail() : null;
   return route ? roamDepart(route, 'practice') : false;
 }
 function roamToday(){
@@ -10052,7 +10309,7 @@ function roamTick(){
   if (!roamCanPractice() || skyS.mode !== 'wander') return;
   const now = Date.now(), quiet = now - roam.lastInput;
   if (quiet < 6000 || quiet > 150000 || now - roam.lastTrip < roam.gap) return;
-  const opts = ['peek', 'watch', 'rail'].filter(n => n !== roam.lastPerch).sort(() => Math.random() - .5);
+  const opts = ['watch', 'rail'].filter(n => n !== roam.lastPerch).sort(() => Math.random() - .5);
   for (const n of opts) if (roamGo(n)) { roam.lastPerch = n; roam.gap = (240 + Math.random() * 180) * 1000 / roam.mult; return; }
   roam.lastTrip = now - roam.gap + 60000; // nothing clear right now: look again in a minute
 }
@@ -10067,7 +10324,7 @@ function roamWire(){
   setInterval(roamTick, 4000);
   roamSync();
 }
-window.__sqlLabSky = { get zone(){ return skyS.zone; }, get spots(){ return skyS.spots; }, get practice(){ return skyS.inst; }, get home(){ return skyS.home; }, get mode(){ return skyS.mode; },
+window.__sqlLabSky = { say: t => skyBubble(t), get zone(){ return skyS.zone; }, get attendX(){ return skyS.attendX; }, get spots(){ return skyS.spots; }, get practice(){ return skyS.inst; }, get home(){ return skyS.home; }, get mode(){ return skyS.mode; },
   setIdleMs(ms){ skyS.idleMs = ms; skyIdleArm(); }, sync: () => skySync(),
   // test-only hooks for roaming: start a trip to a named perch now, speed everything up, inspect where she is
   roamNow: name => roamGo(name),
@@ -10117,15 +10374,14 @@ function wire(){
   drag($('#rh'), e => { const x = e.clientX - app.getBoundingClientRect().left; if (x < 140) { app.classList.add('rail-collapsed'); return; } app.classList.remove('rail-collapsed'); railW = Math.max(200, Math.min(480, Math.round(x))); app.style.setProperty('--railset', railW + 'px'); },
     () => { store.set('railw', railW); store.set('railCollapsed', app.classList.contains('rail-collapsed')); });
   drag($('#dh'), e => { drW = Math.max(300, Math.min(Math.round(innerWidth * 0.5), Math.round(innerWidth - e.clientX))); app.style.setProperty('--dwidth', drW + 'px'); }, () => store.set('dwidth', drW));
-  $('#railBtn').onclick = () => { $('#rail').classList.add('open'); $('#scrim').classList.add('on'); };
+  $('#railBtn').onclick = () => { $('#rail').classList.add('open'); $('#scrim').classList.add('on'); railReveal(); };
   $('#setBtn').onclick = openSettings;
   $('#topnav [data-v="practice"]').addEventListener('click', ev=>{
     if (!ev.ctrlKey && !ev.metaKey && !ev.shiftKey && choosePracticeWorld()) ev.preventDefault();
   });
   document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => { const k = b.dataset.b;
     if (k==='reference') {
-      if ($('#drawer').classList.contains('open')) closeDrawer();
-      else openDrawer('reference');
+      if (!$('#drawer').classList.contains('open')) openDrawer('reference');
       return;
     }
     if (k==='home') { closeTutor(); go('home'); return; }
@@ -10785,10 +11041,11 @@ async function openLesson(lid, o={}){
       const les = await lessonFile(lid);
       if (!active()) return;
       const saved = lessonPositions.get(lid);
+      const stay = LRN.stay && LRN.stay.lid === lid ? LRN.stay.step : null; LRN.stay = null;
       if (o.recap) { LRN.cur = {lid, les, step:'recap', mode:'recap', resume: saved?.step || resumeStep(lid)}; renderReader(); return; }
       const r = lrec(lid);
       const applying = o.apply || (!o.test && !o.step && (saved ? saved.applying : pendingReport(lid, store.get('place', null))));
-      const step = applying ? 'practice' : o.step || (o.test ? 'test' : saved ? saved.step : resumeStep(lid));
+      const step = applying ? 'practice' : o.step || (o.test ? 'test' : saved ? saved.step : stay || resumeStep(lid));
       if (!o.test && saved && saved.step === step) position = saved;
       LRN.cur = {lid, les, step, applying, ti:step === 'try' ? tryTaskIndex(les, r.tryResume) : 0, mode: o.test ? 'test' : 'steps', test: o.test ? {kind:'lesson', items: les.quickCheck.blocks.slice(), i:0, res:[]} : null};
       if (!o.test) { r.at = step; lsave(lid, r); }
@@ -10876,15 +11133,20 @@ function lfootBtns(){
   else if (c.step === 'practice') { const pc = practiceCount(c.lid);
     next = pc.n >= pc.req ? {label:'Next: Remember →', fn:() => nextStep()} : {label: pc.n ? 'Continue practice →' : 'Start practice →', fn:() => startPractice()}; }
   else { const r = lrec(c.lid);
-    next = stepDone(r.steps.remember) ? (x.i < x.n - 1 ? {label:`Start lesson ${x.i + 2} →`, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i + 1].id)} : {label:'Back to the Path →', fn:() => go('path')}) : {label:'Finish lesson ✓', fn:() => finishLesson()}; }
+    next = stepDone(r.steps.remember) ? (x.i < x.n - 1 ? {label:`Start lesson ${x.i + 2} →`, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i + 1].id)} : {label:'Back to the Path →', fn:() => go('path')}) : memoryAnswered(c, r) ? {label:'Finish lesson ✓', fn:() => finishLesson()} : {label:'Skip for now', quiet:true, fn:() => finishLesson()}; }
   return {prev, next, hint};
+}
+/* Remember: until the question from memory has had a go, moving on is offered quietly ("Skip for now"), not as the big button. */
+function memoryAnswered(c, r){
+  const q = (c.les.steps.find(s => s.kind === 'remember') || {blocks:[]}).blocks.filter(b => b.type === 'predict' || b.type === 'fill');
+  return !q.length || q.some(b => r.tries[b.id]);
 }
 function renderFoot(){
   const c = LRN.cur; if (!c) return; const f = $('#lfoot'), m = $('#mnext'); if (!f) return;
   const {prev, next, hint, skip} = lfootBtns(); f.textContent = ''; m.textContent = '';
-  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, skip ? el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
+  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, skip ? el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}) : null, el('button',{class:'btn primary' + (next.quiet ? ' soft' : ''),id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
   if (skip) m.append(el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}));
-  m.append(el('button',{class:'btn primary',text:next.label,onclick:next.fn}));
+  m.append(el('button',{class:'btn primary' + (next.quiet ? ' soft quiet' : ''),text:next.label,onclick:next.fn}));
   lfootH(); requestAnimationFrame(() => { lfootH(); mnextSoft(); });
 }
 /* Phone See it: the sticky Next stays quiet (outlined) until the step has been scrolled to its end, so it doesn't compete with the examples' Run buttons. */
@@ -10892,7 +11154,7 @@ function mnextSoft(){
   const L = $('#learnv'), b = $('#mnext .btn'); if (!L || !b) return; const c = LRN.cur;
   if (!L._soft) { L._soft = true; L.addEventListener('scroll', () => mnextSoft(), {passive:true}); }
   const soft = !!(c && c.mode === 'steps' && c.step === 'see' && phone() && L.scrollTop + L.clientHeight < L.scrollHeight - 40);
-  b.classList.toggle('soft', soft);
+  b.classList.toggle('soft', soft || b.classList.contains('quiet'));
 }
 function tryTasks(les = LRN.cur.les){ const s = les.steps.find(x => x.kind === 'try'); return s ? s.blocks.filter(b => ['predict','fill','write'].includes(b.type)) : []; }
 function tryTaskIndex(les, resume){ return Math.max(0, tryTasks(les).findIndex(b => b.id === resume?.blockId)); }
@@ -11006,7 +11268,7 @@ function renderStep(R){
     const rc = st.blocks.find(b => b.type === 'recap'); const r = lrec(lid);
     const card = stepCard('Remember' + mins, 'Keep it', 'One question from memory, then the key points. Items from this lesson come back in your warm-ups so they stick.'); R.append(card);
     for (const b of st.blocks.filter(b => b.type === 'predict' || b.type === 'fill')) {
-      const T = renderTask(b, {help:{key:lid + ':' + b.id, lid, title:les.title}, onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); }});
+      const T = renderTask(b, {help:{key:lid + ':' + b.id, lid, title:les.title}, onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); renderFoot(); }});
       const chk = el('button',{class:'btn',text:'Check',onclick:() => { const v = T.check(); if (v != null) chk.hidden = true; }});
       const prevT = r.tries[b.id];
       card.append(el('div',{class:'rtask'}, T.el, prevT ? el('p',{class:'rprev',text: prevT.first ? 'You answered this from memory: right first time. Check again any time.' : 'You tried this one already. Have another go if you like.'}) : null, el('div',{class:'qactions'}, chk)));
@@ -11235,13 +11497,13 @@ function dataChapterState(){
   return {intro: old ? null : 'why', step: old === 1 ? 2 : old === 2 ? 4 : old === 3 ? 5 : 0, done: old === 3};
 }
 function openDataStart(){ location.hash = DATA_START; }
-function dataStartLink(primary = false){
+function chapterRow(current){
   const state = dataChapterState();
-  const label = state.done ? 'Revisit the opening chapter' : store.get('dataChapter', null) || state.step ? 'Continue the opening chapter' : 'Start the opening chapter';
-  return el('button',{class:'btn' + (primary ? ' primary' : ''),type:'button',text:label,onclick:()=>{
-    if (state.done) store.set('dataChapter', {...state,step:0,intro:'why'});
+  const status = state.done ? 'done, open to revisit' : store.get('dataChapter', null) || state.step ? 'in progress' : 'not started';
+  return el('li',{class:(state.done ? 'd' : '') + (current ? ' c' : '')}, el('button',{class:'lrow',type:'button','data-chapter-row':status,onclick:() => {
+    if (state.done) store.set('dataChapter', {...state,step:0,intro:'why',wrap:false});
     openDataStart();
-  }});
+  }}, el('span',{class:'n',text: state.done ? '✓' : '·'}), el('span',{},'Opening chapter'), el('span',{class:'sr',text:status})));
 }
 function dataChapterTable(title, headers, rows, matches = []){
   const cell = (tag, value, attrs = {}) => el(tag, attrs, value instanceof Node ? value : String(value));
@@ -11265,10 +11527,14 @@ function renderDataStart(){
   const title = el('h1',{id:'data-chapter-title',tabindex:'-1'});
   const content = el('div',{});
   const status = el('p',{class:'data-feedback',role:'status','aria-atomic':'true'});
-  const actions = el('div',{class:'data-choices'});
+  const actions = el('div',{class:'data-choices data-actions'});
+  const reason = el('p',{class:'data-why','aria-live':'polite'});
+  const dock = el('div',{class:'data-dock'},reason,actions);
+  const path = el('a',{href:'#path',class:'data-path',text:'Path'});
+  const dots = el('div',{class:'hsegs data-dots','aria-hidden':'true'},...DATA_TITLES.map(() => el('i')));
   const body = el('section',{class:'hcard data-start','aria-labelledby':'data-chapter-title'},
-    el('div',{class:'data-top'},kicker,el('a',{href:'#path',class:'data-path',text:'Path'})),
-    title,content,status,actions);
+    el('div',{class:'data-top'},kicker,path),
+    dots,title,content,status,dock);
 
   const save = () => store.set('dataChapter',state);
   const choices = (...items) => el('div',{class:'data-choices'},...items);
@@ -11296,11 +11562,9 @@ function renderDataStart(){
     return {
       ready:true, message:'',
       content:why ? [
-        el('p',{text:(name ? name + ', imagine' : 'Imagine') + ' you’re waiting for a package. You open your order history and see this.'}),
+        el('p',{text:(name ? name + ', imagine' : 'Imagine') + ' you’re waiting for a package. Your order history shows this.'}),
         el('article',{class:'data-receipt'},el('h2',{text:'Your delivery'}),el('p',{text:'Carrier · Speedy Express'})),
-        el('p',{text:'How did the app know who was bringing it? Someone recorded the carrier when the order shipped. Facts we save like this are called data.'}),
-        el('p',{text:'A database keeps that data organized. The app can ask it a question, called a query. SQL is a language for writing those questions.'}),
-        el('p',{text:'We’ll follow one order into a table, see how tables connect, then use SQL to get a list of carriers and their phone numbers.'})
+        el('p',{text:'How did the app know the carrier? Someone saved it when the order shipped. That’s data. SQL is how you ask for it.'})
       ] : [
         el('p',{text:'Northwind is a fictional food supplier. It sells to shops and restaurants and hires shipping companies, called carriers, to deliver orders.'}),
         el('p',{text:'You’re helping at the order desk. Each time someone fills in an order form, Northwind saves a record. Here’s one confirmation.'}),
@@ -11314,9 +11578,9 @@ function renderDataStart(){
   function call(){
     const find = state.find;
     return {
-      ready:find === 'order',
+      ready:find === 'order', need:'Pick a way to find the order to continue.',
       message:find === 'company' ? 'Speedy Express carried both orders. The company name gives us two matches. Try the order number.' :
-        find === 'order' ? 'The order number finds one confirmation. A fact becomes data when we record it for later use. These records came from the order-entry system. A form, file, or another system could also supply data.' : '',
+        find === 'order' ? 'One match. A fact we record for later is data. These came from order entry; forms, files or other systems supply data too.' : '',
       content:[
         el('p',{text:'Sky asks, “A customer is calling about order 10249. What would help us find their delivery?”'}),
         el('div',{class:'data-receipts'},...samples.map((row,i)=>receipt(row,find === 'company' || (find === 'order' && i === 0)))),
@@ -11330,7 +11594,7 @@ function renderDataStart(){
     const list = samples.slice(0,count);
     const selected = list.find(row=>row[0] === state.receipt);
     return {
-      ready:count === 2,
+      ready:count === 2, need:'Add both orders to continue.',
       message:count === 2 ? 'Both orders are in the table. Read down Order date. July 5 comes before July 8, so order 10249 came first.' :
         count ? 'The first order fills one row. Add order 10251 to see the dates line up in one column.' : '',
       content:[
@@ -11425,7 +11689,7 @@ function renderDataStart(){
       state.transfer ? 'Follow the matching numbers. Each order points to one carrier.' :
       'The first two orders use Speedy Express. Now try order 10248. Tap its 3 to find the carrier.';
     return {
-      ready, waitForMatch:!state.transfer,
+      ready, need:!state.transfer ? 'Tap the 3 beside order 10248 to continue.' : 'Choose the table to update to continue.',
       message:ready ? 'Yes. Shippers keeps one phone number per carrier. Orders only needs the carrier ID.' :
         state.change === 'Orders' ? 'Orders has the ID. Look for the table with a Phone column and try again.' : '',
       content:[
@@ -11448,7 +11712,7 @@ function renderDataStart(){
 
   function chooseSource(){
     return {
-      ready:state.source === 'Shippers' && state.row === 'company',
+      ready:state.source === 'Shippers' && state.row === 'company', need:'Choose what one line is, and its source table, to continue.',
       message:state.source === 'Shippers' && state.row !== 'company' ? 'Shippers lists each carrier once. Choose what each line should represent above the table.' :
         state.source === 'Orders' ? 'One row here means one delivery. Carrier ID 1 appears twice.' :
         state.source === 'Shippers' ? 'One row here means one carrier. The company name and phone are recorded together.' :
@@ -11469,7 +11733,7 @@ function renderDataStart(){
     const labels = ['Carrier ID','Company name','Phone'];
     const columns = [1,2].filter(i=>i === 1 ? state.company : state.phone);
     return {
-      ready:columns.length === 2 && state.fresh === true,
+      ready:columns.length === 2 && state.fresh === true, need:'Pick both columns to continue.',
       message:columns.length === 1 ? 'Select ' + (state.company ? 'Phone' : 'Company name') + ' too, so each contact has a name and number.' :
         !columns.length ? '' : state.fresh ? 'Run the same request on Monday to read the latest data. In Lesson 1, you’ll run this request in SQL.' :
         'Your list is ready. Choose “Run the same request again” to see how to keep it up to date.',
@@ -11488,7 +11752,24 @@ function renderDataStart(){
     };
   }
 
+  // A short, calm close before Lesson 1: what you can do now, Sky, one button.
+  function drawDone(newScene){
+    body.dataset.scene = 'done';
+    kicker.textContent = 'Opening chapter · Done';
+    path.hidden = true; dots.hidden = true;
+    title.textContent = 'Chapter done';
+    const spot = el('div',{class:'spot'});
+    content.replaceChildren(el('div',{class:'hfsky','aria-hidden':'true'},spot),
+      el('p',{class:'data-done',text:'You can now find one record, follow an ID to another table, and pick the columns you need.'}));
+    status.textContent = ''; reason.textContent = '';
+    actions.replaceChildren(button('lesson','Start Lesson 1',()=>learnGo('learn-' + DATA_LESSON + '-from-data'),{class:'btn primary'}));
+    homeSkyFirst(spot);
+    if (newScene) { host.scrollTop = 0; title.focus({preventScroll:true}); }
+  }
+
   function draw(newScene, action, index){
+    if (state.wrap && state.done) { drawDone(newScene); return; }
+    path.hidden = false; dots.hidden = false;
     const intro = state.intro;
     const why = intro === 'why';
     const scene = intro ? introduction() : [call,makeRecord,changedNumber,followId,chooseSource,buildAnswer][state.step]();
@@ -11500,8 +11781,9 @@ function renderDataStart(){
       }
       if (state.step < 5) { move(state.step + 1); return; }
       state.done = true;
+      state.wrap = true;
       save();
-      learnGo('learn-' + DATA_LESSON + '-from-data');
+      draw(true);
     },{class:'btn primary',disabled:!scene.ready});
     body.dataset.scene = intro || state.step + 1;
     kicker.textContent = 'Opening chapter · ' + (intro ? 'Introduction' : 'Activity ' + (state.step + 1) + ' of 6');
@@ -11510,30 +11792,37 @@ function renderDataStart(){
     actions.replaceChildren(...[why ? null : button('back','Back',()=>{
       if (!state.step) state.intro = intro ? 'why' : 'northwind';
       move(Math.max(0,state.step - 1));
-    },{class:'btn ghost'}),scene.waitForMatch ? null : next].filter(Boolean));
-    status.textContent = scene.message;
+    },{class:'btn ghost'}),next].filter(Boolean));
+    status.textContent = scene.message || '';
+    reason.textContent = !scene.ready && !scene.next ? scene.need || '' : '';
+    [...dots.children].forEach((d, i) => { d.className = intro ? '' : i < state.step ? 'd' : i === state.step ? 'c' : ''; });
+    let end = status.textContent ? status : null;
     if (newScene) {
       host.scrollTop = 0;
       title.focus({preventScroll:true});
+      if (!state.phoneStage || state.step !== 2 || intro) end = null;   // only the phone-number stages arrive with feedback
     } else {
       const target = Array.from(body.querySelectorAll('[data-chapter-action]')).filter(b=>b.dataset.chapterAction === action)[index];
       const focus = target || body.querySelector('[data-chapter-action=record-order]') ||
         (scene.ready ? next : body.querySelector('[data-chapter-action=show-receipt], [data-chapter-action=undo-record]')) || title;
       focus.focus({preventScroll:!!target});
-      // A match or answer can add content below the phone navigation bar.
-      const carrierAction = action.startsWith('follow-') || action.startsWith('change-');
-      const finalAnswer = scene.ready && /^(row-|source-|column-|fresh-list$)/.test(action);
-      if (carrierAction || finalAnswer) {
-        const end = carrierAction && !state.transfer ? content.querySelector('.carrier-match') : actions;
-        requestAnimationFrame(()=>{
-          if (!end?.isConnected) return;
-          const nav = $('#bnav').getBoundingClientRect();
-          const bottom = Math.min(host.getBoundingClientRect().bottom, nav.height ? nav.top : innerHeight);
-          const overflow = end.getBoundingClientRect().bottom + 16 - bottom;
-          if (overflow > 0) host.scrollBy({top:overflow,behavior:skyRM() ? 'auto' : 'smooth'});
-        });
-      }
+      if (action.startsWith('follow-') && !state.transfer) end = content.querySelector('.carrier-match');
     }
+    requestAnimationFrame(()=>{
+      if (!body.isConnected) return;
+      // phones: the action bar is fixed above the tabs, so leave room for it and keep feedback clear of it
+      const fixed = getComputedStyle(dock).position === 'fixed';
+      const nav = $('#bnav').getBoundingClientRect();
+      dock.style.bottom = fixed && nav.height ? (innerHeight - nav.top) + 'px' : '';
+      body.style.marginBottom = fixed ? dock.offsetHeight + 'px' : '';
+      // where the buttons sit in the page (wider screens), a finished answer brings them into view too
+      if (!fixed && !newScene && scene.ready && /^(change-|row-|source-|column-|fresh-list$)/.test(action)) end = actions;
+      if (!end?.isConnected) return;
+      const bottom = fixed ? dock.getBoundingClientRect().top : host.getBoundingClientRect().bottom;
+      const r = end.getBoundingClientRect();
+      const overflow = Math.min(r.bottom + 12 - bottom, r.top - host.getBoundingClientRect().top - 8);
+      if (overflow > 0) host.scrollBy({top:overflow,behavior:skyRM() ? 'auto' : 'smooth'});
+    });
   }
   save();
   host.replaceChildren(el('div',{class:'hwrap'},body));
@@ -11550,9 +11839,10 @@ function renderPath(){
   if (!nwQ()) { fetchDataset(LDS, false).then(() => { if (view === 'path') renderPath(); }).catch(() => {}); }
   const S = pathStops(); const nd = S.filter(o => o.done).length;
   if (!LRN.sel || !S.some(o => o.id === LRN.sel)) LRN.sel = (S.find(o => o.cur) || S[0]).id;
-  W.append(el('div',{class:'ptop'}, el('div',{}, el('h1',{text:'Path'}), el('p',{text:'A recommended order through SQL. Jump to any stop; nothing is locked.'})),
+  const title = el('div',{class:'ptitle'}, el('h1',{text:'Path'}));
+  if (skyShow() && window.createSky) { const seat = el('div',{class:'psky','aria-hidden':'true'}); seat.append(skyMarker('mini', 'left:50%;top:auto;bottom:2px;width:0;height:52px', 40)); title.append(seat); }
+  W.append(el('div',{class:'ptop'}, el('div',{}, title, el('p',{text:'A recommended order through SQL. Jump to any stop; nothing is locked.'})),
     el('div',{class:'pr'}, el('span',{}, el('b',{text:`${nd} of ${S.length}`}), ' topics done'), (worldId !== LDS && DS.length > 1) ? el('span',{class:'pds',text:'Lessons and the Path use Northwind.'}) : null)));
-  W.append(dataStartLink());
   const SECS = pathSections(S);
   if (SECS.length) W.append(el('ul',{class:'psecs','aria-label':'Sections of the Path'}, ...SECS.map(x => el('li',{class:'psec','data-section':x.id}, el('b',{text:x.title}), el('small',{text:`${x.done} of ${x.n} done`})))));
   const grid = el('div',{class:'pgrid'}); W.append(grid);
@@ -11572,7 +11862,6 @@ function renderPath(){
       onclick:() => pathSelect(o.id, false)}, el('span',{class:'m','aria-hidden':'true',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})), el('span',{class:'sr',text:` (${o.tested ? 'tested out' : o.done ? 'done' : o.cur ? 'you are here' : 'not started'})`}));
     mi.append(b); });
   mi.append(el('div',{class:'mapkey'}, el('span',{}, el('i',{class:'d'}), 'Done'), el('span',{}, el('i',{class:'c'}), 'You are here'), el('span',{}, el('i'), 'Not started')));
-  const cs = S[ci]; if (cs && skyShow() && window.createSky) { const [px, py] = MAPPTS[ci]; mi.append(skyMarker('map', `left:calc(${(px / 7).toFixed(2)}% + 40px);top:calc(${(py / 4.7).toFixed(2)}% - 52px)`, 46)); }
   grid.append(map);
   const sel = S.find(o => o.id === LRN.sel); grid.append(topicPanel(sel, S, false));
   // phone list
@@ -11596,7 +11885,7 @@ function renderPath(){
   if (LRN.pathScroll) { LRN.pathScroll = false; if (openLi && getComputedStyle(pl).display !== 'none') requestAnimationFrame(() => { if (view === 'path' && openLi.isConnected) openLi.scrollIntoView({block:'start', behavior: skyRM() ? 'auto' : 'smooth'}); }); }
 }
 function skyMarker(key, style, size){
-  const k = key === 'map' ? 'skyMap' : 'skyMini';
+  const k = 'skyMini';
   let w = LRN[k];
   if (!w) { w = el('div',{class:'skyspot','aria-hidden':'true'}); try { const s = createSky(w, {coat:'red', size, style:'cel', x:0, bowls:false, clickToJump:false}); s.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); w._sky = s; } catch (e) {} LRN[k] = w; }
   else if (w._sky) { try { w._sky.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); } catch (e) {} }
@@ -11615,7 +11904,6 @@ function topicPanel(o, S, compact){
   const card = el('section',{class:'hcard topic' + (compact ? ' tcompact' : ''),'aria-label':o.title});
   const num = S.indexOf(o) + 1;
   if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{}, el('h2',{class:'tn',text:o.title}), el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
-    if (o.cur && skyShow() && window.createSky) card.append(skyMarker('mini', 'right:10px;top:auto;bottom:calc(100% - 2px)', 40));
     card.append(hd); }
   else { const sc = pathSections(S).find(x => x.id === o.stop.section); card.append(el('h2',{class:'cap',text:`${sc ? sc.title + ' · ' : ''}Topic ${num}`}), el('h2',{class:'tn',text:o.title})); }
   if (o.kind === 'learn' && o.topic) {
@@ -11623,20 +11911,23 @@ function topicPanel(o, S, compact){
     if (!compact) card.append(el('p',{class:'meta',text:`${ms.length} lessons · about ${Math.round((t.minutes || 0) / 5) * 5} min · then ${o.total} practice questions`}), el('p',{class:'why',text:t.summary}));
     { const sk = skillsLine(o); if (sk) card.append(sk); }
     const ol = el('ol',{class:'llist'});
+    const first = ms.some(m => m.id === DATA_LESSON), chapter = first && chapterDue();
+    if (first) ol.append(chapterRow(chapter));
     ms.forEach((m, i) => {
-      const done = lessonComplete(m.id), isN = n && n.m.id === m.id && !done; const r = lrec(m.id);
+      const done = lessonComplete(m.id), isN = n && n.m.id === m.id && !done && !chapter; const r = lrec(m.id);
       const pips = el('span',{class:'pips','aria-hidden':'true'}); ['understand','see','try','practice'].forEach(k => { const s = stepState(m.id, k, r); pips.append(el('i',{class: stepDone(s) ? 'd' : (isN && nextStepOf(m.id) === k) ? 'c' : ''})); });
       const ns = isN && lessonStarted(m.id) ? nextStepOf(m.id) : null;
       ol.append(el('li',{class:(done ? 'd' : '') + (isN ? ' c' : '')}, el('button',{class:'lrow','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: done ? '✓' : String(i + 1)}), el('span',{}, m.title, ns ? el('span',{class:'sub',text:'Next: ' + LLABEL[ns]}) : null), pips))); });
-    const reportLinks = ms.filter(m => reports[m.id]).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(lrec(m.id).apply?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)}));
-    const acts = el('div',{class:'acts'});
     const pend = o.cur && o.practicePending;
-    const label = pend ? 'Practice questions →' : o.done ? 'Review lessons →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
-    acts.append(el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text:label,onclick:() => pend ? practiceStop(o) : learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
-    acts.append(el('div',{class:'row'}, o.done ? null : el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',text: compact ? 'Test out' : 'Already know this? Test out',onclick:() => learnGo('testout-' + t.id)}), el('button',{class:'lnk',text: o.done ? 'Review practice questions' : 'Practice questions',onclick:() => practiceStop(o)}), t.cards ? el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',text:'Cards',title:'Two-minute cards, no keyboard needed',onclick:() => cardsOpen(t.id)}) : null));
-    if (o.extraIds.length) acts.append(el('button',{class:'lnk',text:`More practice · ${o.extraIds.length} questions`,onclick:() => practiceStop({exIds:o.extraIds})}));
-    if (compact) card.append(acts, ol, ...reportLinks);
-    else card.append(ol, ...reportLinks, acts);
+    const label = chapter ? 'Start the opening chapter →' : pend ? 'Practice questions →' : o.done ? 'Review lessons →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
+    const main = el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text:label,onclick:() => chapter ? openDataStart() : pend ? practiceStop(o) : learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
+    const all = [...o.exIds, ...o.extraIds], left = all.filter(id => nwProg()[id] !== 'done').length;
+    const foot = el('div',{class:'tfoot'},
+      pend ? null : el('button',{class:'lnk tpractice',type:'button',text: o.done ? 'Review practice questions' : left ? `Practice questions · ${left} left` : 'Practice questions',onclick:() => practiceStop({...o, exIds:all})}),
+      ...ms.filter(m => reports[m.id]).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(lrec(m.id).apply?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)})),
+      o.done ? null : el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',type:'button',text:'Test out',title:'Already know this? A short check marks it done',onclick:() => learnGo('testout-' + t.id)}),
+      t.cards ? el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',type:'button',text:'Cards',title:'Two-minute cards, no keyboard needed',onclick:() => cardsOpen(t.id)}) : null);
+    card.append(main, ol, foot);
   } else {
     const q = nwQ(); const p = nwProg();
     if (!compact) card.append(...[el('p',{class:'meta',text:`Practice · ${o.total} questions · ${o.solved} solved`}), o.stop.why ? el('p',{class:'why',text:o.stop.why}) : null].filter(Boolean));
@@ -11645,11 +11936,10 @@ function topicPanel(o, S, compact){
     if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? (withHelp(id) ? '○' : '✓') : '·',title: p[id] === 'done' && withHelp(id) ? 'Solved with a little help' : null}), el('span',{}, `${id} ${e ? e.short || '' : ''}`), el('span')))); }); }
       else for (const lid of (o.stop.lessons || [])) { const l = q.lessons.find(x => x.id === lid); if (!l) continue; const ex = q.exercises.filter(e => e.lesson === lid); const d = ex.filter(e => p[e.id] === 'done').length;
         ol.append(el('li',{class: ex.length && d === ex.length ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, (ex.find(e => p[e.id] !== 'done') || ex[0] || {}).id)}, el('span',{class:'n',text: ex.length && d === ex.length ? '✓' : '·'}), el('span',{text:l.title}), el('span',{class:'cnt',text:`${d}/${ex.length}`})))); } }
-    card.append(ol);
     const pc = o.total ? ` (${o.total})` : '';
-    card.append(el('p',{class:'pnote',text:'Practice only for now. Lessons coming soon.'}));
-    if (o.total) card.append(el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text: (o.done ? 'Review practice questions' : o.solved ? 'Continue practice questions' : 'Practice questions') + pc,onclick:() => practiceStop(o)}),
-      o.stop.cards ? el('div',{class:'row'}, el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',text:'Cards',onclick:() => cardsOpen(o.stop.cards)})) : null));
+    if (o.total) card.append(el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text: (o.done ? 'Review practice questions' : o.solved ? 'Continue practice questions' : 'Practice questions') + pc,onclick:() => practiceStop(o)})));
+    card.append(ol, el('p',{class:'pnote',text:'Practice only for now. Lessons coming soon.'}));
+    if (o.stop.cards) card.append(el('div',{class:'tfoot'}, el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',type:'button',text:'Cards',onclick:() => cardsOpen(o.stop.cards)})));
   }
   return card;
 }
@@ -11719,22 +12009,22 @@ function homeIsFirst(){
   if (store.get('homeStarted', false)) return false;
   return !Object.keys(nwProg()).length && !Object.keys(lrecAll()).length && !Object.keys(review).length && !activity.length && !Object.keys(progress).length;
 }
-function homeNextCard(n, {warm, onGo, first}){
-  const card = el('section',{class:'hcard today upnext' + (first ? ' hstart' : ''),'aria-label': first ? 'Start here' : 'Up next','data-state':n.kind});
-  card.append(el('span',{class:'heyebrow',id:'upEyebrow',text: first ? 'Start here' : n.eyebrow}), el('h2',{class:'hutitle',id:'upTitle',text:n.title}));
-  if (n.segs.length && !first) card.append(el('div',{class:'hsegs',role:'img','aria-label': n.kind === 'lesson' ? `Lesson ${n.i + 1} of ${n.n}` : `${n.segs.filter(x => x === 'd').length} of ${n.segs.length} parts done`}, ...n.segs.map(x => el('i',{class:x}))));
+function homeNextCard(n, {warm, onGo}){
+  const card = el('section',{class:'hcard today upnext','aria-label':'Up next','data-state':n.kind});
+  card.append(el('span',{class:'heyebrow',id:'upEyebrow',text:n.eyebrow}), el('h2',{class:'hutitle',id:'upTitle',text:n.title}));
+  if (n.segs.length) card.append(el('div',{class:'hsegs',role:'img','aria-label': n.kind === 'lesson' ? `Lesson ${n.i + 1} of ${n.n}` : `${n.segs.filter(x => x === 'd').length} of ${n.segs.length} parts done`}, ...n.segs.map(x => el('i',{class:x}))));
   let sub = '';
-  if (first) { const m = n.kind === 'lesson' ? n.topic.lessonMeta[n.i] : null; sub = (m && m.summary) || (n.stop.stop.why) || ''; }
+  if (n.kind === 'chapter') sub = 'About 5 minutes. No SQL to type yet.';
   else if (n.kind === 'lesson') sub = (n.started && n.step ? `Next: ${LLABEL[n.step]}. ` : '') + (n.mins ? `About ${n.mins} minute${n.mins === 1 ? '' : 's'}${n.started ? ' left' : ''}.` : '');
   else if (n.kind === 'practice') sub = `${n.left} question${n.left === 1 ? '' : 's'} left, about ${n.mins} minutes.`;
   else if (n.kind === 'dataset') sub = (n.prompt || '').length > 150 ? n.prompt.slice(0, 147).replace(/\s+\S*$/, '') + '…' : (n.prompt || '');
   else if (n.kind === 'finished') sub = 'Every stop is ticked. Revisit any of them from the Path, or keep your skills warm with a short session.';
-  if (n.away && !first) card.append(el('p',{class:'hsub2 hback',id:'welcomeBack',text:`Welcome back. You were on Lesson ${n.i + 1}, ${LLABEL[n.step || 'understand']}.`}));
+  if (n.away) card.append(el('p',{class:'hsub2 hback',id:'welcomeBack',text:`Welcome back. You were on Lesson ${n.i + 1}, ${LLABEL[n.step || 'understand']}.`}));
   if (sub) card.append(el('p',{class:'hsub2',id:'upSub',text:sub}));
-  if (!first && warm) card.append(el('p',{class:'hwarm',id:'upWarm',text: warm.resume ? `Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.` : `Starts with a ${warm.n * 2}-minute warm-up you're due for.`}));
-  const label = first ? 'Start' : n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume)) ? 'Continue' : 'Start';
-  card.append(el('button',{class:'btn primary hgo',id: first ? 'startHere' : 'upBtn',type:'button',text:label,onclick:onGo}));
-  if (n.away && !first) card.append(el('button',{class:'lnk hrecap',id:'recapBtn',type:'button',text:'2-minute recap first',onclick:() => learnGo('recap-' + n.lid)}));
+  if (warm) card.append(el('p',{class:'hwarm',id:'upWarm',text: warm.resume ? `Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.` : `Starts with a ${warm.n * 2}-minute warm-up you're due for.`}));
+  const label = n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume)) ? 'Continue' : 'Start';
+  card.append(el('button',{class:'btn primary hgo',id:'upBtn',type:'button',text:label,onclick:onGo}));
+  if (n.away) card.append(el('button',{class:'lnk hrecap',id:'recapBtn',type:'button',text:'2-minute recap first',onclick:() => learnGo('recap-' + n.lid)}));
   return card;
 }
 const homeWindow = (S, ci) => { const k = Math.min(4, S.length); const a = Math.max(0, Math.min(ci - 1, S.length - k)); return S.slice(a, a + k); };
@@ -12025,13 +12315,6 @@ function cardsRevisitLine(){
   const f = cardsFuzzy(); if (!f.n) return null;
   return el('p',{class:'ckrev'}, el('span',{class:'ckdot','aria-hidden':'true'}), el('button',{class:'link',id:'cardsRevisit',type:'button',text:`${f.n} card${f.n > 1 ? 's' : ''} to revisit →`,onclick:() => cardsOpen(f.topic)}));
 }
-function cardsPill(t){
-  if (!LRN.index) return null;
-  if (!t) { const cur = pathStops().find(o => o.cur); t = cur && cur.topic; }
-  if (!t || !t.cards) return null;
-  const s = ckSession(t), n = Math.min(CK_DECK, t.cardCount || CK_DECK);
-  return el('a',{class:'hpill',id:'cardsEntry',href:'#cards-' + t.id,title: s ? `Pick up your deck: card ${s.i + 1} of ${s.ids.length}` : `${n} cards on ${ttl(t)}, one thumb`}, 'Cards · no keyboard');
-}
 function cardsCleanup(){
   CK.tok++; CK.hash = null; CK.st = null; CK.place = false;
   [CK.sky, CK.endSky].forEach(s => { if (s) { try { s.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
@@ -12257,8 +12540,8 @@ function ckEnd(){
    Route #cards-placement runs concepts/learn/content/cards/placement.json (site/learn/cards/placement.json) in this same card UI.
    One card per Path stop (card.stop = a stop id; cards for stops not on the Path yet are left out, so a new stop slots in by adding its
    card). No Got it / Still fuzzy, no scores: a first-tap right card marks its stop tested out (learn.js placeApply). It stops at two
-   misses in a row. "I write SQL regularly" (level 'regular') starts at file.regularStart: a right first card also marks the stops before
-   it as known, a miss goes back and deals them first. nwlab.placement.session holds the attempt and its
+   misses in a row. Every level is dealt from the first card, so nothing is ever called known without its own right answer.
+   nwlab.placement.session holds the attempt and its
    recommendation until the learner chooses what to do. Quick-card decks can run independently. */
 const plStops = () => (LRN.index && LRN.index.path && LRN.index.path.stops) || [];
 const plTitle = id => { const s = plStops().find(x => x.id === id); return s ? s.title : id; };
@@ -12286,8 +12569,8 @@ function plIsCurrent(s){
 }
 function plNewSession(level, back){
   const on = new Set(plStops().map(x => x.id)), cards = CK.file.cards.filter(c => on.has(c.stop));
-  let at = 0; if (level === 'regular') { const k = cards.findIndex(c => c.stop === CK.file.regularStart); at = k >= 0 ? k : Math.min(2, cards.length - 1); }
-  return {topic:'placement', ids:cards.slice(at).map(c => c.id), i:0, res:[], back:back || 'home', t:Date.now(), seed:Date.now() % 1e6, pl:{level, early:cards.slice(0, at).map(c => c.id), implied:[], streak:0}};
+  // every level is dealt the same cards from the top: a stop counts as known only when its own card was answered right
+  return {topic:'placement', ids:cards.map(c => c.id), i:0, res:[], back:back || 'home', t:Date.now(), seed:Date.now() % 1e6, pl:{level, streak:0}};
 }
 /* Start a new attempt from the level picker or an explicit redo in Settings. */
 function placementStart(level){ store.set('level', level); plSave(null); cardsOpen('placement'); }
@@ -12303,7 +12586,7 @@ async function plRoute(h){
   if (tok !== CK.tok || view !== 'cards') return;
   CK.topic = {id:'placement', title:CK.file.title}; CK.by = {}; CK.file.cards.forEach(c => CK.by[c.id] = c);
   let s = placementSession();
-  if (s && !s.pl.result && ![...s.ids, ...s.pl.early, ...s.pl.implied].every(id => CK.by[id])) s = null;
+  if (s && !s.pl.result && !s.ids.every(id => CK.by[id])) s = null;
   const back = prev && !/^cards-/.test(prev) ? prev : null;
   if (!s) { const lv = store.get('level', 'some'); s = plNewSession(lv === 'regular' ? 'regular' : 'some', back); } else if (back) s.back = back;
   if (!s.pl.attempt) s.pl.attempt = Date.now() + '-' + Math.random();
@@ -12311,7 +12594,6 @@ async function plRoute(h){
   plSave(s);
   if (s.pl.result || s.pl.streak >= 2 || s.i >= s.ids.length) plEnd(); else ckMount();
 }
-function plDashRebuild(){ const d = CK.dash; d.replaceChildren(); for (let i = 0; i < CK.sess.ids.length; i++) d.append(el('i')); }
 function plAdvance(){
   if (!CK.st || !CK.st.done) return;
   const s = CK.sess, pl = s.pl, ok = CK.st.ok;
@@ -12320,10 +12602,6 @@ function plAdvance(){
     return;
   }
   s.res[s.i] = ok ? 'got' : 'fuzzy'; pl.streak = ok ? 0 : pl.streak + 1;
-  if (s.i === 0 && pl.early.length) {   // "regularly" began further in: a right first card says the easier ones are known, a miss deals them first
-    if (ok) pl.implied = pl.early; else { s.ids.splice(1, 0, ...pl.early); plDashRebuild(); }
-    pl.early = [];
-  }
   s.i++; plSave(s);
   if (pl.streak >= 2 || s.i >= s.ids.length) { snd('swipe'); plEnd(); } else { snd('swipe'); ckRender(); }
 }
@@ -12331,7 +12609,7 @@ function plEnd(){
   const s = CK.sess, pl = s.pl, root = $('#cardsv');
   const first = !pl.result;
   if (first) {
-    const got = new Set(pl.implied.map(id => CK.by[id].stop));
+    const got = new Set();
     s.ids.forEach((id, i) => { if (s.res[i] === 'got') got.add(CK.by[id].stop); });
     const tested = plStops().map(x => x.id).filter(id => got.has(id));
     const r = placeApply(tested, pl.level);
@@ -12387,7 +12665,7 @@ async function boot(){
     catch (e) { if (dsId === 'northwind') throw e; dsId = worldId = 'northwind'; store.set('dataset', dsId); store.set('world', dsId); info = await fetchDataset(dsId, true); }
     SQL = await sqlP;
     applyDataset(info);
-  } catch (err) { $('#boot').textContent = 'Couldn\'t load the practice database. Reload the page to try again.'; return; }
+  } catch (err) { $('#boot').replaceChildren(el('div',{class:'bootfail',role:'alert'}, el('p',{text:'The practice data didn\u2019t arrive. Your progress is safe. Check your connection, then try again.'}), el('button',{class:'btn primary',type:'button',text:'Try again',onclick:() => location.reload()}))); return; }
   $('#boot').remove(); $('#rail').hidden = false; $('#main').hidden = false; $('#drawer').hidden = false;
   await learnInit();
   const lastPlace = store.get('place', null);
@@ -12401,6 +12679,7 @@ async function boot(){
   seasonsSync(); seasonsGreet();
 }
 window.__sqlLabSaveDraft = saveDraft;
+window.__sqlLabQuick = () => startQuick();   // test hook: Home offers the warm-up instead while one is due
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { placeSave(true); quickRunAt = 0; }
   else if (view === 'practice' && wu && wu.qs) quickRunAt = Date.now();

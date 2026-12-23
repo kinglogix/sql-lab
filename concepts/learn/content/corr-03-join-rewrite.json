@@ -405,7 +405,7 @@
           "type": "fill",
           "id": "f-group",
           "coach": "A benchmark row needs one label that identifies its whole group. Use that label to reconnect it to the details.",
-          "prompt": "Compare products 17 to 22 with the average stock of their own category. Fill in the grouping column.",
+          "prompt": "A buyer is reviewing suppliers 7, 8 and 9. Show their products with more stock than their category average. Fill in the grouping column.",
           "scaffold": [
             "SELECT p.ProductID, p.UnitsInStock, ROUND(b.avg_stock, 2) AS category_avg",
             "FROM dbo.Products AS p",
@@ -416,7 +416,7 @@
             "    GROUP BY [[col]]",
             ") AS b",
             "    ON b.CategoryID = p.CategoryID",
-            "WHERE p.ProductID BETWEEN 17 AND 22",
+            "WHERE p.SupplierID IN (7, 8, 9)",
             "  AND p.UnitsInStock > b.avg_stock",
             "ORDER BY p.ProductID;"
           ],
@@ -439,14 +439,14 @@
             "    GROUP BY CategoryID",
             ") AS b",
             "    ON b.CategoryID = p.CategoryID",
-            "WHERE p.ProductID BETWEEN 17 AND 22",
+            "WHERE p.SupplierID IN (7, 8, 9)",
             "  AND p.UnitsInStock > b.avg_stock",
             "ORDER BY p.ProductID;"
           ],
           "expected": {
-            "rowCount": 2
+            "rowCount": 3
           },
-          "explain": "Products 20 and 22 beat their category averages of 29.69 and 44.",
+          "explain": "Products 20, 22 and 23 beat their category averages: 29.69 for product 20, 44 for the other two.",
           "concepts": [
             "join",
             "group-by"

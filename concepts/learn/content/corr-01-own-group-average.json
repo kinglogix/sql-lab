@@ -152,7 +152,7 @@
         },
         {
           "type": "text",
-          "md": "Read it row by row. Each product asks the inner query for the average of **its own** category, then compares its stock with the answer. Rows that fail the comparison drop out. The same inner query gives a different answer for each category.\n\nThe link is one line inside the subquery:\n\n```sql\nWHERE p2.CategoryID = p.CategoryID\n```\n\n`p2` is the inner copy of the table and `p` is the outer row being checked."
+          "md": "Each product asks the inner query for the average of **its own** category, then compares its stock with that. Rows that fail drop out.\n\nThe link is one line inside the subquery:\n\n```sql\nWHERE p2.CategoryID = p.CategoryID\n```\n\n`p2` is the inner copy of the table and `p` is the row being checked."
         },
         {
           "type": "callout",
@@ -488,7 +488,7 @@
         {
           "type": "write",
           "id": "w-above-own",
-          "example": "The outer list shows only early orders. The inner comparison still uses every order for that customer.\n\n```sql\nSELECT o.OrderID, o.Freight\nFROM dbo.Orders AS o\nWHERE o.OrderID < 10260\n  AND o.Freight < (\n    SELECT AVG(p.Freight)\n    FROM dbo.Orders AS p\n    WHERE p.CustomerID = o.CustomerID\n  );\n```",
+          "example": "The outer list shows only early orders. The inner comparison still uses every order for that customer.\n\n```sql\nSELECT o.OrderID, o.Freight\nFROM dbo.Orders AS o\nWHERE o.OrderDate < '1996-07-19'\n  AND o.Freight < (\n    SELECT AVG(p.Freight)\n    FROM dbo.Orders AS p\n    WHERE p.CustomerID = o.CustomerID\n  );\n```",
           "prompt": "The seafood buyer now wants only the well-stocked items. For Seafood (CategoryID 8) in `dbo.Products`, return ProductID and UnitsInStock for products strictly above their own category average stock. Sort by ProductID.",
           "solution": [
             "SELECT p.ProductID, p.UnitsInStock",

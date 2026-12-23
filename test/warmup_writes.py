@@ -40,7 +40,7 @@ async def newpage(ctx, seed, hash_='#home'):
     return pg, errs
 async def ls(pg, k, d='{}'): return await pg.evaluate("JSON.parse(localStorage.getItem('nwlab.%s') || '%s')" % (k, d))
 async def start(pg):
-    await pg.click('#wuBtn') if await pg.locator('#wuBtn').is_visible() else await pg.click('#upGo')
+    await pg.click('#wuBtn') if await pg.locator('#wuBtn').is_visible() else await pg.click('#upBtn')
     await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(400)
 async def put(pg, sql, scope='#lwu'): await pg.evaluate(CM % scope + '.setValue(%s)' % json.dumps(sql))
 async def get(pg, scope='#lwu'): return await pg.evaluate(CM % scope + '.getValue()')
@@ -91,7 +91,7 @@ async def grading(ctx):
     check(h.get('again') == await pg.evaluate(TODAY) and h.get('with') is False, 'solved again later recorded')
     await pg.click('#lwuNext'); await pg.wait_for_timeout(300)
     await pg.evaluate("location.hash = 'home'"); await pg.wait_for_timeout(400)
-    check(await pg.text_content('#againTxt') == '1 query rewritten from memory this week.', 'quiet Home line')
+    check(await pg.text_content('#againTxt') == '1 rewritten from memory this week', 'quiet Home line')
     check(not errs, 'no page errors %s' % errs); await pg.close()
 
     pg, errs = await newpage(ctx, {'learnCards': card(), 'review': due(KEY, solved='2999-01-01'), 'help': {}})

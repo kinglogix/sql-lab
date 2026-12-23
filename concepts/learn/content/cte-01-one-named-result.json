@@ -205,7 +205,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Here is the picture as a real query. The CTE sums units per order, and the final SELECT filters that summary."
+          "md": "Here is the picture as a real query, on the shop's first three orders. The CTE sums units per order, and the final SELECT filters that summary."
         },
         {
           "type": "sql-example",

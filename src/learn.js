@@ -585,10 +585,11 @@ async function openLesson(lid, o={}){
       const les = await lessonFile(lid);
       if (!active()) return;
       const saved = lessonPositions.get(lid);
+      const stay = LRN.stay && LRN.stay.lid === lid ? LRN.stay.step : null; LRN.stay = null;
       if (o.recap) { LRN.cur = {lid, les, step:'recap', mode:'recap', resume: saved?.step || resumeStep(lid)}; renderReader(); return; }
       const r = lrec(lid);
       const applying = o.apply || (!o.test && !o.step && (saved ? saved.applying : pendingReport(lid, store.get('place', null))));
-      const step = applying ? 'practice' : o.step || (o.test ? 'test' : saved ? saved.step : resumeStep(lid));
+      const step = applying ? 'practice' : o.step || (o.test ? 'test' : saved ? saved.step : stay || resumeStep(lid));
       if (!o.test && saved && saved.step === step) position = saved;
       LRN.cur = {lid, les, step, applying, ti:step === 'try' ? tryTaskIndex(les, r.tryResume) : 0, mode: o.test ? 'test' : 'steps', test: o.test ? {kind:'lesson', items: les.quickCheck.blocks.slice(), i:0, res:[]} : null};
       if (!o.test) { r.at = step; lsave(lid, r); }
@@ -676,15 +677,20 @@ function lfootBtns(){
   else if (c.step === 'practice') { const pc = practiceCount(c.lid);
     next = pc.n >= pc.req ? {label:'Next: Remember →', fn:() => nextStep()} : {label: pc.n ? 'Continue practice →' : 'Start practice →', fn:() => startPractice()}; }
   else { const r = lrec(c.lid);
-    next = stepDone(r.steps.remember) ? (x.i < x.n - 1 ? {label:`Start lesson ${x.i + 2} →`, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i + 1].id)} : {label:'Back to the Path →', fn:() => go('path')}) : {label:'Finish lesson ✓', fn:() => finishLesson()}; }
+    next = stepDone(r.steps.remember) ? (x.i < x.n - 1 ? {label:`Start lesson ${x.i + 2} →`, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i + 1].id)} : {label:'Back to the Path →', fn:() => go('path')}) : memoryAnswered(c, r) ? {label:'Finish lesson ✓', fn:() => finishLesson()} : {label:'Skip for now', quiet:true, fn:() => finishLesson()}; }
   return {prev, next, hint};
+}
+/* Remember: until the question from memory has had a go, moving on is offered quietly ("Skip for now"), not as the big button. */
+function memoryAnswered(c, r){
+  const q = (c.les.steps.find(s => s.kind === 'remember') || {blocks:[]}).blocks.filter(b => b.type === 'predict' || b.type === 'fill');
+  return !q.length || q.some(b => r.tries[b.id]);
 }
 function renderFoot(){
   const c = LRN.cur; if (!c) return; const f = $('#lfoot'), m = $('#mnext'); if (!f) return;
   const {prev, next, hint, skip} = lfootBtns(); f.textContent = ''; m.textContent = '';
-  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, skip ? el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
+  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, skip ? el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}) : null, el('button',{class:'btn primary' + (next.quiet ? ' soft' : ''),id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
   if (skip) m.append(el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}));
-  m.append(el('button',{class:'btn primary',text:next.label,onclick:next.fn}));
+  m.append(el('button',{class:'btn primary' + (next.quiet ? ' soft quiet' : ''),text:next.label,onclick:next.fn}));
   lfootH(); requestAnimationFrame(() => { lfootH(); mnextSoft(); });
 }
 /* Phone See it: the sticky Next stays quiet (outlined) until the step has been scrolled to its end, so it doesn't compete with the examples' Run buttons. */
@@ -692,7 +698,7 @@ function mnextSoft(){
   const L = $('#learnv'), b = $('#mnext .btn'); if (!L || !b) return; const c = LRN.cur;
   if (!L._soft) { L._soft = true; L.addEventListener('scroll', () => mnextSoft(), {passive:true}); }
   const soft = !!(c && c.mode === 'steps' && c.step === 'see' && phone() && L.scrollTop + L.clientHeight < L.scrollHeight - 40);
-  b.classList.toggle('soft', soft);
+  b.classList.toggle('soft', soft || b.classList.contains('quiet'));
 }
 function tryTasks(les = LRN.cur.les){ const s = les.steps.find(x => x.kind === 'try'); return s ? s.blocks.filter(b => ['predict','fill','write'].includes(b.type)) : []; }
 function tryTaskIndex(les, resume){ return Math.max(0, tryTasks(les).findIndex(b => b.id === resume?.blockId)); }
@@ -806,7 +812,7 @@ function renderStep(R){
     const rc = st.blocks.find(b => b.type === 'recap'); const r = lrec(lid);
     const card = stepCard('Remember' + mins, 'Keep it', 'One question from memory, then the key points. Items from this lesson come back in your warm-ups so they stick.'); R.append(card);
     for (const b of st.blocks.filter(b => b.type === 'predict' || b.type === 'fill')) {
-      const T = renderTask(b, {help:{key:lid + ':' + b.id, lid, title:les.title}, onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); }});
+      const T = renderTask(b, {help:{key:lid + ':' + b.id, lid, title:les.title}, onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); renderFoot(); }});
       const chk = el('button',{class:'btn',text:'Check',onclick:() => { const v = T.check(); if (v != null) chk.hidden = true; }});
       const prevT = r.tries[b.id];
       card.append(el('div',{class:'rtask'}, T.el, prevT ? el('p',{class:'rprev',text: prevT.first ? 'You answered this from memory: right first time. Check again any time.' : 'You tried this one already. Have another go if you like.'}) : null, el('div',{class:'qactions'}, chk)));
@@ -1035,13 +1041,13 @@ function dataChapterState(){
   return {intro: old ? null : 'why', step: old === 1 ? 2 : old === 2 ? 4 : old === 3 ? 5 : 0, done: old === 3};
 }
 function openDataStart(){ location.hash = DATA_START; }
-function dataStartLink(primary = false){
+function chapterRow(current){
   const state = dataChapterState();
-  const label = state.done ? 'Revisit the opening chapter' : store.get('dataChapter', null) || state.step ? 'Continue the opening chapter' : 'Start the opening chapter';
-  return el('button',{class:'btn' + (primary ? ' primary' : ''),type:'button',text:label,onclick:()=>{
-    if (state.done) store.set('dataChapter', {...state,step:0,intro:'why'});
+  const status = state.done ? 'done, open to revisit' : store.get('dataChapter', null) || state.step ? 'in progress' : 'not started';
+  return el('li',{class:(state.done ? 'd' : '') + (current ? ' c' : '')}, el('button',{class:'lrow',type:'button','data-chapter-row':status,onclick:() => {
+    if (state.done) store.set('dataChapter', {...state,step:0,intro:'why',wrap:false});
     openDataStart();
-  }});
+  }}, el('span',{class:'n',text: state.done ? '✓' : '·'}), el('span',{},'Opening chapter'), el('span',{class:'sr',text:status})));
 }
 function dataChapterTable(title, headers, rows, matches = []){
   const cell = (tag, value, attrs = {}) => el(tag, attrs, value instanceof Node ? value : String(value));
@@ -1065,10 +1071,14 @@ function renderDataStart(){
   const title = el('h1',{id:'data-chapter-title',tabindex:'-1'});
   const content = el('div',{});
   const status = el('p',{class:'data-feedback',role:'status','aria-atomic':'true'});
-  const actions = el('div',{class:'data-choices'});
+  const actions = el('div',{class:'data-choices data-actions'});
+  const reason = el('p',{class:'data-why','aria-live':'polite'});
+  const dock = el('div',{class:'data-dock'},reason,actions);
+  const path = el('a',{href:'#path',class:'data-path',text:'Path'});
+  const dots = el('div',{class:'hsegs data-dots','aria-hidden':'true'},...DATA_TITLES.map(() => el('i')));
   const body = el('section',{class:'hcard data-start','aria-labelledby':'data-chapter-title'},
-    el('div',{class:'data-top'},kicker,el('a',{href:'#path',class:'data-path',text:'Path'})),
-    title,content,status,actions);
+    el('div',{class:'data-top'},kicker,path),
+    dots,title,content,status,dock);
 
   const save = () => store.set('dataChapter',state);
   const choices = (...items) => el('div',{class:'data-choices'},...items);
@@ -1096,11 +1106,9 @@ function renderDataStart(){
     return {
       ready:true, message:'',
       content:why ? [
-        el('p',{text:(name ? name + ', imagine' : 'Imagine') + ' you’re waiting for a package. You open your order history and see this.'}),
+        el('p',{text:(name ? name + ', imagine' : 'Imagine') + ' you’re waiting for a package. Your order history shows this.'}),
         el('article',{class:'data-receipt'},el('h2',{text:'Your delivery'}),el('p',{text:'Carrier · Speedy Express'})),
-        el('p',{text:'How did the app know who was bringing it? Someone recorded the carrier when the order shipped. Facts we save like this are called data.'}),
-        el('p',{text:'A database keeps that data organized. The app can ask it a question, called a query. SQL is a language for writing those questions.'}),
-        el('p',{text:'We’ll follow one order into a table, see how tables connect, then use SQL to get a list of carriers and their phone numbers.'})
+        el('p',{text:'How did the app know the carrier? Someone saved it when the order shipped. That’s data. SQL is how you ask for it.'})
       ] : [
         el('p',{text:'Northwind is a fictional food supplier. It sells to shops and restaurants and hires shipping companies, called carriers, to deliver orders.'}),
         el('p',{text:'You’re helping at the order desk. Each time someone fills in an order form, Northwind saves a record. Here’s one confirmation.'}),
@@ -1114,9 +1122,9 @@ function renderDataStart(){
   function call(){
     const find = state.find;
     return {
-      ready:find === 'order',
+      ready:find === 'order', need:'Pick a way to find the order to continue.',
       message:find === 'company' ? 'Speedy Express carried both orders. The company name gives us two matches. Try the order number.' :
-        find === 'order' ? 'The order number finds one confirmation. A fact becomes data when we record it for later use. These records came from the order-entry system. A form, file, or another system could also supply data.' : '',
+        find === 'order' ? 'One match. A fact we record for later is data. These came from order entry; forms, files or other systems supply data too.' : '',
       content:[
         el('p',{text:'Sky asks, “A customer is calling about order 10249. What would help us find their delivery?”'}),
         el('div',{class:'data-receipts'},...samples.map((row,i)=>receipt(row,find === 'company' || (find === 'order' && i === 0)))),
@@ -1130,7 +1138,7 @@ function renderDataStart(){
     const list = samples.slice(0,count);
     const selected = list.find(row=>row[0] === state.receipt);
     return {
-      ready:count === 2,
+      ready:count === 2, need:'Add both orders to continue.',
       message:count === 2 ? 'Both orders are in the table. Read down Order date. July 5 comes before July 8, so order 10249 came first.' :
         count ? 'The first order fills one row. Add order 10251 to see the dates line up in one column.' : '',
       content:[
@@ -1225,7 +1233,7 @@ function renderDataStart(){
       state.transfer ? 'Follow the matching numbers. Each order points to one carrier.' :
       'The first two orders use Speedy Express. Now try order 10248. Tap its 3 to find the carrier.';
     return {
-      ready, waitForMatch:!state.transfer,
+      ready, need:!state.transfer ? 'Tap the 3 beside order 10248 to continue.' : 'Choose the table to update to continue.',
       message:ready ? 'Yes. Shippers keeps one phone number per carrier. Orders only needs the carrier ID.' :
         state.change === 'Orders' ? 'Orders has the ID. Look for the table with a Phone column and try again.' : '',
       content:[
@@ -1248,7 +1256,7 @@ function renderDataStart(){
 
   function chooseSource(){
     return {
-      ready:state.source === 'Shippers' && state.row === 'company',
+      ready:state.source === 'Shippers' && state.row === 'company', need:'Choose what one line is, and its source table, to continue.',
       message:state.source === 'Shippers' && state.row !== 'company' ? 'Shippers lists each carrier once. Choose what each line should represent above the table.' :
         state.source === 'Orders' ? 'One row here means one delivery. Carrier ID 1 appears twice.' :
         state.source === 'Shippers' ? 'One row here means one carrier. The company name and phone are recorded together.' :
@@ -1269,7 +1277,7 @@ function renderDataStart(){
     const labels = ['Carrier ID','Company name','Phone'];
     const columns = [1,2].filter(i=>i === 1 ? state.company : state.phone);
     return {
-      ready:columns.length === 2 && state.fresh === true,
+      ready:columns.length === 2 && state.fresh === true, need:'Pick both columns to continue.',
       message:columns.length === 1 ? 'Select ' + (state.company ? 'Phone' : 'Company name') + ' too, so each contact has a name and number.' :
         !columns.length ? '' : state.fresh ? 'Run the same request on Monday to read the latest data. In Lesson 1, you’ll run this request in SQL.' :
         'Your list is ready. Choose “Run the same request again” to see how to keep it up to date.',
@@ -1288,7 +1296,24 @@ function renderDataStart(){
     };
   }
 
+  // A short, calm close before Lesson 1: what you can do now, Sky, one button.
+  function drawDone(newScene){
+    body.dataset.scene = 'done';
+    kicker.textContent = 'Opening chapter · Done';
+    path.hidden = true; dots.hidden = true;
+    title.textContent = 'Chapter done';
+    const spot = el('div',{class:'spot'});
+    content.replaceChildren(el('div',{class:'hfsky','aria-hidden':'true'},spot),
+      el('p',{class:'data-done',text:'You can now find one record, follow an ID to another table, and pick the columns you need.'}));
+    status.textContent = ''; reason.textContent = '';
+    actions.replaceChildren(button('lesson','Start Lesson 1',()=>learnGo('learn-' + DATA_LESSON + '-from-data'),{class:'btn primary'}));
+    homeSkyFirst(spot);
+    if (newScene) { host.scrollTop = 0; title.focus({preventScroll:true}); }
+  }
+
   function draw(newScene, action, index){
+    if (state.wrap && state.done) { drawDone(newScene); return; }
+    path.hidden = false; dots.hidden = false;
     const intro = state.intro;
     const why = intro === 'why';
     const scene = intro ? introduction() : [call,makeRecord,changedNumber,followId,chooseSource,buildAnswer][state.step]();
@@ -1300,8 +1325,9 @@ function renderDataStart(){
       }
       if (state.step < 5) { move(state.step + 1); return; }
       state.done = true;
+      state.wrap = true;
       save();
-      learnGo('learn-' + DATA_LESSON + '-from-data');
+      draw(true);
     },{class:'btn primary',disabled:!scene.ready});
     body.dataset.scene = intro || state.step + 1;
     kicker.textContent = 'Opening chapter · ' + (intro ? 'Introduction' : 'Activity ' + (state.step + 1) + ' of 6');
@@ -1310,30 +1336,37 @@ function renderDataStart(){
     actions.replaceChildren(...[why ? null : button('back','Back',()=>{
       if (!state.step) state.intro = intro ? 'why' : 'northwind';
       move(Math.max(0,state.step - 1));
-    },{class:'btn ghost'}),scene.waitForMatch ? null : next].filter(Boolean));
-    status.textContent = scene.message;
+    },{class:'btn ghost'}),next].filter(Boolean));
+    status.textContent = scene.message || '';
+    reason.textContent = !scene.ready && !scene.next ? scene.need || '' : '';
+    [...dots.children].forEach((d, i) => { d.className = intro ? '' : i < state.step ? 'd' : i === state.step ? 'c' : ''; });
+    let end = status.textContent ? status : null;
     if (newScene) {
       host.scrollTop = 0;
       title.focus({preventScroll:true});
+      if (!state.phoneStage || state.step !== 2 || intro) end = null;   // only the phone-number stages arrive with feedback
     } else {
       const target = Array.from(body.querySelectorAll('[data-chapter-action]')).filter(b=>b.dataset.chapterAction === action)[index];
       const focus = target || body.querySelector('[data-chapter-action=record-order]') ||
         (scene.ready ? next : body.querySelector('[data-chapter-action=show-receipt], [data-chapter-action=undo-record]')) || title;
       focus.focus({preventScroll:!!target});
-      // A match or answer can add content below the phone navigation bar.
-      const carrierAction = action.startsWith('follow-') || action.startsWith('change-');
-      const finalAnswer = scene.ready && /^(row-|source-|column-|fresh-list$)/.test(action);
-      if (carrierAction || finalAnswer) {
-        const end = carrierAction && !state.transfer ? content.querySelector('.carrier-match') : actions;
-        requestAnimationFrame(()=>{
-          if (!end?.isConnected) return;
-          const nav = $('#bnav').getBoundingClientRect();
-          const bottom = Math.min(host.getBoundingClientRect().bottom, nav.height ? nav.top : innerHeight);
-          const overflow = end.getBoundingClientRect().bottom + 16 - bottom;
-          if (overflow > 0) host.scrollBy({top:overflow,behavior:skyRM() ? 'auto' : 'smooth'});
-        });
-      }
+      if (action.startsWith('follow-') && !state.transfer) end = content.querySelector('.carrier-match');
     }
+    requestAnimationFrame(()=>{
+      if (!body.isConnected) return;
+      // phones: the action bar is fixed above the tabs, so leave room for it and keep feedback clear of it
+      const fixed = getComputedStyle(dock).position === 'fixed';
+      const nav = $('#bnav').getBoundingClientRect();
+      dock.style.bottom = fixed && nav.height ? (innerHeight - nav.top) + 'px' : '';
+      body.style.marginBottom = fixed ? dock.offsetHeight + 'px' : '';
+      // where the buttons sit in the page (wider screens), a finished answer brings them into view too
+      if (!fixed && !newScene && scene.ready && /^(change-|row-|source-|column-|fresh-list$)/.test(action)) end = actions;
+      if (!end?.isConnected) return;
+      const bottom = fixed ? dock.getBoundingClientRect().top : host.getBoundingClientRect().bottom;
+      const r = end.getBoundingClientRect();
+      const overflow = Math.min(r.bottom + 12 - bottom, r.top - host.getBoundingClientRect().top - 8);
+      if (overflow > 0) host.scrollBy({top:overflow,behavior:skyRM() ? 'auto' : 'smooth'});
+    });
   }
   save();
   host.replaceChildren(el('div',{class:'hwrap'},body));
@@ -1350,9 +1383,10 @@ function renderPath(){
   if (!nwQ()) { fetchDataset(LDS, false).then(() => { if (view === 'path') renderPath(); }).catch(() => {}); }
   const S = pathStops(); const nd = S.filter(o => o.done).length;
   if (!LRN.sel || !S.some(o => o.id === LRN.sel)) LRN.sel = (S.find(o => o.cur) || S[0]).id;
-  W.append(el('div',{class:'ptop'}, el('div',{}, el('h1',{text:'Path'}), el('p',{text:'A recommended order through SQL. Jump to any stop; nothing is locked.'})),
+  const title = el('div',{class:'ptitle'}, el('h1',{text:'Path'}));
+  if (skyShow() && window.createSky) { const seat = el('div',{class:'psky','aria-hidden':'true'}); seat.append(skyMarker('mini', 'left:50%;top:auto;bottom:2px;width:0;height:52px', 40)); title.append(seat); }
+  W.append(el('div',{class:'ptop'}, el('div',{}, title, el('p',{text:'A recommended order through SQL. Jump to any stop; nothing is locked.'})),
     el('div',{class:'pr'}, el('span',{}, el('b',{text:`${nd} of ${S.length}`}), ' topics done'), (worldId !== LDS && DS.length > 1) ? el('span',{class:'pds',text:'Lessons and the Path use Northwind.'}) : null)));
-  W.append(dataStartLink());
   const SECS = pathSections(S);
   if (SECS.length) W.append(el('ul',{class:'psecs','aria-label':'Sections of the Path'}, ...SECS.map(x => el('li',{class:'psec','data-section':x.id}, el('b',{text:x.title}), el('small',{text:`${x.done} of ${x.n} done`})))));
   const grid = el('div',{class:'pgrid'}); W.append(grid);
@@ -1372,7 +1406,6 @@ function renderPath(){
       onclick:() => pathSelect(o.id, false)}, el('span',{class:'m','aria-hidden':'true',text:markLabel(o)}), el('span',{class:'lb'}, o.title, el('small',{text:stopSub(o)})), el('span',{class:'sr',text:` (${o.tested ? 'tested out' : o.done ? 'done' : o.cur ? 'you are here' : 'not started'})`}));
     mi.append(b); });
   mi.append(el('div',{class:'mapkey'}, el('span',{}, el('i',{class:'d'}), 'Done'), el('span',{}, el('i',{class:'c'}), 'You are here'), el('span',{}, el('i'), 'Not started')));
-  const cs = S[ci]; if (cs && skyShow() && window.createSky) { const [px, py] = MAPPTS[ci]; mi.append(skyMarker('map', `left:calc(${(px / 7).toFixed(2)}% + 40px);top:calc(${(py / 4.7).toFixed(2)}% - 52px)`, 46)); }
   grid.append(map);
   const sel = S.find(o => o.id === LRN.sel); grid.append(topicPanel(sel, S, false));
   // phone list
@@ -1396,7 +1429,7 @@ function renderPath(){
   if (LRN.pathScroll) { LRN.pathScroll = false; if (openLi && getComputedStyle(pl).display !== 'none') requestAnimationFrame(() => { if (view === 'path' && openLi.isConnected) openLi.scrollIntoView({block:'start', behavior: skyRM() ? 'auto' : 'smooth'}); }); }
 }
 function skyMarker(key, style, size){
-  const k = key === 'map' ? 'skyMap' : 'skyMini';
+  const k = 'skyMini';
   let w = LRN[k];
   if (!w) { w = el('div',{class:'skyspot','aria-hidden':'true'}); try { const s = createSky(w, {coat:'red', size, style:'cel', x:0, bowls:false, clickToJump:false}); s.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); w._sky = s; } catch (e) {} LRN[k] = w; }
   else if (w._sky) { try { w._sky.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); } catch (e) {} }
@@ -1415,7 +1448,6 @@ function topicPanel(o, S, compact){
   const card = el('section',{class:'hcard topic' + (compact ? ' tcompact' : ''),'aria-label':o.title});
   const num = S.indexOf(o) + 1;
   if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{}, el('h2',{class:'tn',text:o.title}), el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
-    if (o.cur && skyShow() && window.createSky) card.append(skyMarker('mini', 'right:10px;top:auto;bottom:calc(100% - 2px)', 40));
     card.append(hd); }
   else { const sc = pathSections(S).find(x => x.id === o.stop.section); card.append(el('h2',{class:'cap',text:`${sc ? sc.title + ' · ' : ''}Topic ${num}`}), el('h2',{class:'tn',text:o.title})); }
   if (o.kind === 'learn' && o.topic) {
@@ -1423,20 +1455,23 @@ function topicPanel(o, S, compact){
     if (!compact) card.append(el('p',{class:'meta',text:`${ms.length} lessons · about ${Math.round((t.minutes || 0) / 5) * 5} min · then ${o.total} practice questions`}), el('p',{class:'why',text:t.summary}));
     { const sk = skillsLine(o); if (sk) card.append(sk); }
     const ol = el('ol',{class:'llist'});
+    const first = ms.some(m => m.id === DATA_LESSON), chapter = first && chapterDue();
+    if (first) ol.append(chapterRow(chapter));
     ms.forEach((m, i) => {
-      const done = lessonComplete(m.id), isN = n && n.m.id === m.id && !done; const r = lrec(m.id);
+      const done = lessonComplete(m.id), isN = n && n.m.id === m.id && !done && !chapter; const r = lrec(m.id);
       const pips = el('span',{class:'pips','aria-hidden':'true'}); ['understand','see','try','practice'].forEach(k => { const s = stepState(m.id, k, r); pips.append(el('i',{class: stepDone(s) ? 'd' : (isN && nextStepOf(m.id) === k) ? 'c' : ''})); });
       const ns = isN && lessonStarted(m.id) ? nextStepOf(m.id) : null;
       ol.append(el('li',{class:(done ? 'd' : '') + (isN ? ' c' : '')}, el('button',{class:'lrow','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: done ? '✓' : String(i + 1)}), el('span',{}, m.title, ns ? el('span',{class:'sub',text:'Next: ' + LLABEL[ns]}) : null), pips))); });
-    const reportLinks = ms.filter(m => reports[m.id]).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(lrec(m.id).apply?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)}));
-    const acts = el('div',{class:'acts'});
     const pend = o.cur && o.practicePending;
-    const label = pend ? 'Practice questions →' : o.done ? 'Review lessons →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
-    acts.append(el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text:label,onclick:() => pend ? practiceStop(o) : learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
-    acts.append(el('div',{class:'row'}, o.done ? null : el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',text: compact ? 'Test out' : 'Already know this? Test out',onclick:() => learnGo('testout-' + t.id)}), el('button',{class:'lnk',text: o.done ? 'Review practice questions' : 'Practice questions',onclick:() => practiceStop(o)}), t.cards ? el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',text:'Cards',title:'Two-minute cards, no keyboard needed',onclick:() => cardsOpen(t.id)}) : null));
-    if (o.extraIds.length) acts.append(el('button',{class:'lnk',text:`More practice · ${o.extraIds.length} questions`,onclick:() => practiceStop({exIds:o.extraIds})}));
-    if (compact) card.append(acts, ol, ...reportLinks);
-    else card.append(ol, ...reportLinks, acts);
+    const label = chapter ? 'Start the opening chapter →' : pend ? 'Practice questions →' : o.done ? 'Review lessons →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
+    const main = el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text:label,onclick:() => chapter ? openDataStart() : pend ? practiceStop(o) : learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
+    const all = [...o.exIds, ...o.extraIds], left = all.filter(id => nwProg()[id] !== 'done').length;
+    const foot = el('div',{class:'tfoot'},
+      pend ? null : el('button',{class:'lnk tpractice',type:'button',text: o.done ? 'Review practice questions' : left ? `Practice questions · ${left} left` : 'Practice questions',onclick:() => practiceStop({...o, exIds:all})}),
+      ...ms.filter(m => reports[m.id]).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(lrec(m.id).apply?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)})),
+      o.done ? null : el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',type:'button',text:'Test out',title:'Already know this? A short check marks it done',onclick:() => learnGo('testout-' + t.id)}),
+      t.cards ? el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',type:'button',text:'Cards',title:'Two-minute cards, no keyboard needed',onclick:() => cardsOpen(t.id)}) : null);
+    card.append(main, ol, foot);
   } else {
     const q = nwQ(); const p = nwProg();
     if (!compact) card.append(...[el('p',{class:'meta',text:`Practice · ${o.total} questions · ${o.solved} solved`}), o.stop.why ? el('p',{class:'why',text:o.stop.why}) : null].filter(Boolean));
@@ -1445,11 +1480,10 @@ function topicPanel(o, S, compact){
     if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? (withHelp(id) ? '○' : '✓') : '·',title: p[id] === 'done' && withHelp(id) ? 'Solved with a little help' : null}), el('span',{}, `${id} ${e ? e.short || '' : ''}`), el('span')))); }); }
       else for (const lid of (o.stop.lessons || [])) { const l = q.lessons.find(x => x.id === lid); if (!l) continue; const ex = q.exercises.filter(e => e.lesson === lid); const d = ex.filter(e => p[e.id] === 'done').length;
         ol.append(el('li',{class: ex.length && d === ex.length ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, (ex.find(e => p[e.id] !== 'done') || ex[0] || {}).id)}, el('span',{class:'n',text: ex.length && d === ex.length ? '✓' : '·'}), el('span',{text:l.title}), el('span',{class:'cnt',text:`${d}/${ex.length}`})))); } }
-    card.append(ol);
     const pc = o.total ? ` (${o.total})` : '';
-    card.append(el('p',{class:'pnote',text:'Practice only for now. Lessons coming soon.'}));
-    if (o.total) card.append(el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text: (o.done ? 'Review practice questions' : o.solved ? 'Continue practice questions' : 'Practice questions') + pc,onclick:() => practiceStop(o)}),
-      o.stop.cards ? el('div',{class:'row'}, el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',text:'Cards',onclick:() => cardsOpen(o.stop.cards)})) : null));
+    if (o.total) card.append(el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text: (o.done ? 'Review practice questions' : o.solved ? 'Continue practice questions' : 'Practice questions') + pc,onclick:() => practiceStop(o)})));
+    card.append(ol, el('p',{class:'pnote',text:'Practice only for now. Lessons coming soon.'}));
+    if (o.stop.cards) card.append(el('div',{class:'tfoot'}, el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',type:'button',text:'Cards',onclick:() => cardsOpen(o.stop.cards)})));
   }
   return card;
 }
@@ -1519,22 +1553,22 @@ function homeIsFirst(){
   if (store.get('homeStarted', false)) return false;
   return !Object.keys(nwProg()).length && !Object.keys(lrecAll()).length && !Object.keys(review).length && !activity.length && !Object.keys(progress).length;
 }
-function homeNextCard(n, {warm, onGo, first}){
-  const card = el('section',{class:'hcard today upnext' + (first ? ' hstart' : ''),'aria-label': first ? 'Start here' : 'Up next','data-state':n.kind});
-  card.append(el('span',{class:'heyebrow',id:'upEyebrow',text: first ? 'Start here' : n.eyebrow}), el('h2',{class:'hutitle',id:'upTitle',text:n.title}));
-  if (n.segs.length && !first) card.append(el('div',{class:'hsegs',role:'img','aria-label': n.kind === 'lesson' ? `Lesson ${n.i + 1} of ${n.n}` : `${n.segs.filter(x => x === 'd').length} of ${n.segs.length} parts done`}, ...n.segs.map(x => el('i',{class:x}))));
+function homeNextCard(n, {warm, onGo}){
+  const card = el('section',{class:'hcard today upnext','aria-label':'Up next','data-state':n.kind});
+  card.append(el('span',{class:'heyebrow',id:'upEyebrow',text:n.eyebrow}), el('h2',{class:'hutitle',id:'upTitle',text:n.title}));
+  if (n.segs.length) card.append(el('div',{class:'hsegs',role:'img','aria-label': n.kind === 'lesson' ? `Lesson ${n.i + 1} of ${n.n}` : `${n.segs.filter(x => x === 'd').length} of ${n.segs.length} parts done`}, ...n.segs.map(x => el('i',{class:x}))));
   let sub = '';
-  if (first) { const m = n.kind === 'lesson' ? n.topic.lessonMeta[n.i] : null; sub = (m && m.summary) || (n.stop.stop.why) || ''; }
+  if (n.kind === 'chapter') sub = 'About 5 minutes. No SQL to type yet.';
   else if (n.kind === 'lesson') sub = (n.started && n.step ? `Next: ${LLABEL[n.step]}. ` : '') + (n.mins ? `About ${n.mins} minute${n.mins === 1 ? '' : 's'}${n.started ? ' left' : ''}.` : '');
   else if (n.kind === 'practice') sub = `${n.left} question${n.left === 1 ? '' : 's'} left, about ${n.mins} minutes.`;
   else if (n.kind === 'dataset') sub = (n.prompt || '').length > 150 ? n.prompt.slice(0, 147).replace(/\s+\S*$/, '') + '…' : (n.prompt || '');
   else if (n.kind === 'finished') sub = 'Every stop is ticked. Revisit any of them from the Path, or keep your skills warm with a short session.';
-  if (n.away && !first) card.append(el('p',{class:'hsub2 hback',id:'welcomeBack',text:`Welcome back. You were on Lesson ${n.i + 1}, ${LLABEL[n.step || 'understand']}.`}));
+  if (n.away) card.append(el('p',{class:'hsub2 hback',id:'welcomeBack',text:`Welcome back. You were on Lesson ${n.i + 1}, ${LLABEL[n.step || 'understand']}.`}));
   if (sub) card.append(el('p',{class:'hsub2',id:'upSub',text:sub}));
-  if (!first && warm) card.append(el('p',{class:'hwarm',id:'upWarm',text: warm.resume ? `Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.` : `Starts with a ${warm.n * 2}-minute warm-up you're due for.`}));
-  const label = first ? 'Start' : n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume)) ? 'Continue' : 'Start';
-  card.append(el('button',{class:'btn primary hgo',id: first ? 'startHere' : 'upBtn',type:'button',text:label,onclick:onGo}));
-  if (n.away && !first) card.append(el('button',{class:'lnk hrecap',id:'recapBtn',type:'button',text:'2-minute recap first',onclick:() => learnGo('recap-' + n.lid)}));
+  if (warm) card.append(el('p',{class:'hwarm',id:'upWarm',text: warm.resume ? `Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.` : `Starts with a ${warm.n * 2}-minute warm-up you're due for.`}));
+  const label = n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume)) ? 'Continue' : 'Start';
+  card.append(el('button',{class:'btn primary hgo',id:'upBtn',type:'button',text:label,onclick:onGo}));
+  if (n.away) card.append(el('button',{class:'lnk hrecap',id:'recapBtn',type:'button',text:'2-minute recap first',onclick:() => learnGo('recap-' + n.lid)}));
   return card;
 }
 const homeWindow = (S, ci) => { const k = Math.min(4, S.length); const a = Math.max(0, Math.min(ci - 1, S.length - k)); return S.slice(a, a + k); };

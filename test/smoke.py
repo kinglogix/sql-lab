@@ -59,7 +59,7 @@ async def main():
             await expect(pg.locator('#dbody')).to_contain_text('Orders')
             await pg.screenshot(path=f'test/{name}_tables.png')
             if name == 'phone':
-                await pg.click('#dclose')
+                await pg.click('#bnav button[data-b=practice]')
             await pg.click('#similarBtn')
             await expect(status).to_contain_text('Added 1 new question')
             await expect(pg.locator('#qid')).to_have_text(re.compile(r'^AI-'))

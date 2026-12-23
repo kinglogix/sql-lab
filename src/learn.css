@@ -409,7 +409,6 @@ main.lwu-on>.qcard:not(.lwu),main.lwu-on>.editor-wrap,main.lwu-on>.results,main.
   pre.lsql{font-size:12.5px;padding:9px 10px}
   .ldone{align-items:flex-start}
   .tnav{flex-wrap:wrap}
-  .plist li.cur .hcard .skyspot{right:12px;top:auto;bottom:calc(100% - 2px)}
   .llist li>.lrow{padding:8px}
   .lcrumb{font-size:13px;padding:6px 10px}
 }
@@ -480,7 +479,7 @@ pre.scaffold.reflow{line-height:1.6!important}
   .reader .task.t-predict pre.lsql,#lwu .task.t-predict pre.lsql{white-space:pre-wrap;overflow-wrap:anywhere}
   /* Keep space between runnable examples and the Next action when bringing an example into view. */
   .reader[data-step=see] .lex{scroll-margin-bottom:12px}
-  :root .mnext .btn.primary.soft{background:var(--card);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--sky) 55%,var(--line));box-shadow:none;font-weight:500}
+  :root .mnext .btn.primary.soft,:root .lfoot .btn.primary.soft{background:var(--card);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--sky) 55%,var(--line));box-shadow:none;font-weight:500}
   /* H: tap heights */
   .stepper li.c>button{min-height:40px;box-sizing:border-box;justify-content:center}
   .nsaved .lnk{display:inline-flex;align-items:center;min-height:40px;padding:0 4px}
@@ -526,20 +525,18 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hpill{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 12px;border-radius:999px;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line));background:var(--chipbg);color:var(--fg);font:600 14px/1.2 var(--sans);text-align:center;text-decoration:none;cursor:pointer;transition:border-color .15s}
 .hpill:hover{border-color:var(--sky)}
 .hpill:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
-/* quiet things below the fold */
-.hcard.hquiet{background:var(--panel);display:flex;flex-direction:column;gap:10px;padding:14px 16px}
-.hquiet .cprog{flex:none}
-.hquiet .hsub{margin:0}
-.hquiet .link{align-self:flex-start;font-size:14px;min-height:36px}
-.hquiet .hname{margin:0}
-/* very first open: just Sky and a Start card */
+/* one quiet progress line, and the once-only world invitation */
+.hline{margin:0;text-align:center;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.hline .link{font-size:13.5px;min-height:32px}
+.hinvite{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;font-size:14px;color:var(--muted)}
+.hinvite .iconbtn{flex:none}
+/* the name and level questions: Sky, a question, the answers */
 .hwrap.hfirstw{max-width:480px}
 .hfirst{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-top:6px}
 .hfsky{position:relative;width:100%;height:134px}
 .hfsky .spot{position:absolute;left:50%;bottom:2px;width:0;height:124px}
 .hfirst h1{font-family:var(--round);font-size:28px;line-height:1.15;font-weight:600;margin:0}
 .hflead{margin:0;max-width:320px;font-size:16px;line-height:1.45;color:var(--muted)}
-.hfirst .hcard.upnext{align-self:stretch;text-align:left;margin-top:6px}
 .hpick{background:none;border:0;font:14px/1.3 var(--sans);color:var(--muted);text-decoration:underline;text-underline-offset:4px;padding:10px 12px;min-height:44px;cursor:pointer}
 .hpick:hover{color:var(--fg)}
 .hfirst .hname{justify-content:center;margin:0;max-width:100%}
@@ -558,6 +555,16 @@ pre.scaffold.reflow{line-height:1.6!important}
   /* Keep the scrollport itself above the fixed navigation, including when tabbing. */
   .v-home #home{margin-bottom:calc(60px + env(safe-area-inset-bottom,0px));padding-bottom:30px;scroll-padding-block:10px}
 }
+/* first run: only the logo, the theme button and the question */
+.app.firstrun + #bnav,.app.firstrun #dsBtn,.app.firstrun .topnav,.app.firstrun #notesBtn,.app.firstrun #tablesBtn,.app.firstrun #tutorBtn,.app.firstrun #setBtn{display:none!important}
+.app.firstrun header #themeBtn{margin-left:auto}
+.app.firstrun #home{margin-bottom:0;padding-bottom:24px}
+@media(max-width:760px){
+  .app.firstrun #home{display:flex;flex-direction:column}
+  .app.firstrun #home>.hwrap{margin:auto;width:100%}
+}
+/* headings that a script focuses (for screen readers) get no box; real controls keep their focus ring */
+:root h1[tabindex="-1"]:focus,:root h2[tabindex="-1"]:focus,:root.lofi h1[tabindex="-1"]:focus-visible,:root.lofi h2[tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
 /* "Where are you starting?" (first run) */
 .hlvs{align-self:stretch;display:flex;flex-direction:column;gap:10px;margin-top:4px}
 .hlv{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;min-height:64px;padding:13px 16px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;color:var(--fg);font-family:inherit;cursor:pointer;box-shadow:0 1px 2px var(--shadow);transition:background .15s ease,transform .15s ease}
@@ -592,13 +599,13 @@ pre.scaffold.reflow{line-height:1.6!important}
 .plend .ckhead .cknote{max-width:300px}
 /* wide screens: two columns, the path as a fuller overview */
 @media (min-width:720px){
-  .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:stretch}
+  .hcol1>.upnext{flex:1 0 auto;justify-content:center}
   .hgrid2>.hcol1,.hgrid2>.hcol2{display:flex;flex-direction:column;gap:16px;min-width:0}
   .hstrip{display:none}
   .hover{display:block}
   .btn.primary.hgo{width:auto;align-self:flex-start;padding:12px 34px}
   :root:root .hcard>h2.hutitle{font-size:26px}
-  .hfirst .btn.primary.hgo{align-self:stretch;width:auto}
   .hover .hshead{margin-bottom:8px}
   .hotopic{font-family:var(--round);font-size:20px;font-weight:600;margin:4px 0 8px}
   .holess,.honext{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
@@ -655,7 +662,23 @@ pre.scaffold.reflow{line-height:1.6!important}
 .data-start fieldset{min-inline-size:0;border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 12px}
 .data-start legend{font-weight:600}
 .data-top,.data-choices{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.data-start > .data-choices{margin-block-start:16px}
+.data-dots{margin:6px 0 2px}
+.data-start:is([data-scene=why],[data-scene=northwind],[data-scene=done]) .data-actions .btn.primary,.data-start .data-actions .btn.primary:only-child{flex:1 1 100%;width:100%;min-height:50px;font-size:17px}
+.data-start:is([data-scene=why],[data-scene=northwind]) .data-actions .btn.ghost{order:2;flex:1 1 100%}
+.data-why{margin:0 0 6px;font-size:13px;color:var(--muted);text-align:center}
+.data-why:empty{display:none}
+.data-dock{margin-top:16px}
+/* Phones: the next step is docked above the tabs, like a lesson's Finish bar. */
+@media (max-width:760px){
+  .data-dock{position:fixed;left:0;right:0;bottom:60px;z-index:44;margin:0;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line)}
+  .data-dock .data-actions{flex-wrap:nowrap}
+  .data-start .data-dock .data-actions .btn.primary{flex:1 1 0;width:auto;min-height:48px;order:2}
+  .data-start .data-dock .data-actions .btn.ghost{flex:0 0 auto;order:1}
+  .data-start[data-scene] .data-dock .data-actions .btn.ghost{order:1;flex:0 0 auto}
+}
+.data-start[data-scene=done]{text-align:center}
+.data-start .data-done{margin:8px auto;max-width:34ch}
+.data-start .hfsky{height:128px}
 .data-top{justify-content:space-between}
 .data-top .kick{margin:0}
 .data-path{display:inline-flex;align-items:center;padding:0 8px;color:var(--fg)}
@@ -718,3 +741,24 @@ pre.scaffold.reflow{line-height:1.6!important}
 
 /* quiet: brings the learner's own earlier query into the editor */
 .task .bring{margin:0 0 8px;font-size:14px}
+
+/* Home fits one phone screen */
+@media (max-width:760px){
+  .v-home #home{padding-top:10px}
+  .hgrid2{gap:12px}
+  .htop{margin-bottom:12px;gap:8px}
+}
+@media (max-width:760px) and (max-height:800px){
+  .htop .hnext{display:none}
+  .hcard.upnext{gap:8px;padding:14px}
+  .btn.primary.hgo{min-height:46px;padding:11px 16px}
+}
+
+/* Path header: Sky's seat beside the title (never on a card edge) */
+.ptitle{display:flex;align-items:flex-end;gap:10px}
+.psky{position:relative;width:56px;height:52px;flex:none}
+/* topic card: title and progress, one button, lesson rows, one quiet footer */
+.topic .skl{margin:0 0 12px}
+.topic .llist{margin:14px 0 0}
+.topic .tfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
+.topic .tfoot .lnk{min-height:36px;margin:0;padding:0;text-align:left}

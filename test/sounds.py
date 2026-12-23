@@ -55,7 +55,7 @@ async def main():
         await pg.click('#themeBtn'); await pg.wait_for_timeout(150); c = await calls(pg); check(len(c) == 1 and c[0].startswith('toggle_'), f'theme toggle plays a toggle ({c})')
         await pg.click('#themeBtn'); await pg.click('#themeBtn'); await calls(pg)
         # ---------- generic taps, nav, disabled ----------
-        await pg.click('#setBtn'); await pg.wait_for_timeout(150); c = await calls(pg); check(c == ['tap'], f'a plain button plays tap ({c})')
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_timeout(150); c = await calls(pg); check(c == ['tap'], f'a plain button plays tap ({c})')
         # Settings: rows exist
         for i in ('setSounds', 'setSoundsOn', 'setTypingSnd'): check(await pg.locator('#' + i).count() == 1, f'Settings has {i}')
         check(await pg.locator('#setSounds .setgrid [aria-label="Volume"] button').count() == 3, 'Settings has Volume low/medium/high')
@@ -71,7 +71,7 @@ async def main():
         # persistence
         await pg.reload(); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(500)
         st = await pg.evaluate("SQLSound.get()"); check(st == {'on': True, 'typing': False, 'vol': 'medium'}, f'settings persist after reload ({st})')
-        await pg.click('#setBtn'); await pg.wait_for_timeout(150)
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_timeout(150)
         check(await pg.get_attribute('#setTypingSnd', 'aria-checked') == 'false' and await pg.get_attribute('#setSoundsOn', 'aria-checked') == 'true', 'Settings rows show the saved state')
         await pg.locator('#setSounds [aria-label="Volume"] button[data-v="high"], .setseg[aria-label="Volume"] button[data-v="high"]').first.click(); await pg.wait_for_timeout(100)
         check(await pg.evaluate("SQLSound.get().vol") == 'high' and 'high' in await pg.evaluate("localStorage.getItem('nwlab.soundsVol')"), 'volume saved under nwlab.soundsVol')

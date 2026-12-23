@@ -26,7 +26,11 @@ def walkthrough(page, url, width):
         expect(page.locator('#drawer.open')).to_be_visible()
         page.locator('.dtabs [data-d=tables]').tap()
         expect(page.locator('#dbody')).to_contain_text('Customers')
-        page.locator('#dclose').tap()
+        # lessons keep the cross; elsewhere Reference is a tab, left by going back or tapping another tab
+        if page.locator('#dclose').is_visible():
+            page.locator('#dclose').tap()
+        else:
+            page.go_back()
         expect(tab(section)).to_have_attribute('aria-current', 'page')
         expect(page.locator('#drawer.open')).to_have_count(0)
         assert page.url == route

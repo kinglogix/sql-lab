@@ -67,14 +67,14 @@ async def main():
         check(order == ['first-query', 'filtering', 'transforming', 'summarising', 'joins', 'case-when', 'subqueries', 'correlated-subqueries', 'ctes', 'window-functions', 'challenges'], f'Path order {order}')
         check(order.index('ctes') < order.index('window-functions'), 'CTEs come before Window functions')
         check(await pg.locator('.pmap .stop.c').count() == 1 and await pg.get_attribute('.pmap .stop.c', 'data-stop') == 'case-when', 'current stop = first not done (CASE WHEN, by default courses)')
-        check(await pg.locator('.pmap .skyspot .sky').count() == 1, 'Sky marks the current stop')
+        check(await pg.locator('.ptitle .skyspot .sky').count() == 1 and await pg.locator('.pmap .sky').count() == 0, 'Sky sits beside the Path title, not on the map')
         check(await nohscroll(pg, '#pathv'), 'path: no horizontal scroll')
         await shot(pg, 'path_day_1440')
-        for stop, first in [('subqueries', 'D1'), ('ctes', '5.1')]:
+        for stop in ['subqueries', 'ctes']:
             await pg.click(f".stop[data-stop='{stop}']")
-            await pg.locator('.pgrid > .topic').get_by_role('button', name='More practice · 6 questions').click()
+            await pg.locator('.pgrid > .topic .tfoot .tpractice').click()
             await pg.wait_for_selector('#main .qcard')
-            check(await pg.text_content('#qid') == first, f'{stop} still links to the original practice set')
+            check(await pg.evaluate('location.hash') == '#practice', f'{stop}: the one practice link opens a question ({await pg.text_content("#qid")})')
             await goto(pg, 'path')
         # A course can have several topics. Each panel needs its own practice bank.
         for topic in json.loads((ROOT / 'site/learn/index.json').read_text())['topics']:

@@ -83,7 +83,7 @@ async def main():
         check(await pg.evaluate('__sqlLabSky.practice.state') == 'celebrate' and not await R(pg, 'out'), 'correct Check: she celebrates in the nook first, by the button')
         await wait_perch(pg, 'results')
         bx = await R(pg, 'box()'); tgt = '#status' if await pg.evaluate("document.querySelector('#status').classList.contains('show')") else '.results'; tr = await rect(pg, tgt)
-        check(bx and abs(bx['b'] - tr['t']) <= 4 and tr['l'] < bx['l'] and bx['r'] < tr['r'], f'results perch sits on the top edge of {tgt} (feet {bx and round(bx["b"])} vs edge {round(tr["t"])})')
+        check(bx and tr['l'] < bx['l'] and bx['r'] < tr['r'] and (bx['b'] <= tr['t'] - 2 or (bx['t'] >= tr['t'] + 2 and bx['b'] <= tr['b'] - 2)), f'results perch: wholly on or wholly inside {tgt}, never across its outline ({bx} vs {tr})')
         check(await pg.evaluate("__sqlLabSky.practice.el.classList.contains('roam-away')"), 'while she is out, the nook is empty (one Sky at a time)')
         check(await pg.evaluate("getComputedStyle(document.querySelector('.skyroam')).pointerEvents") == 'none', 'travel layer is click-through')
         # clicking her makes her hop; clicks around her still reach the page
@@ -93,19 +93,6 @@ async def main():
         check(await nook_ok(pg), 'trip over: back in her nook, visible')
         s = await samp(pg)
         check(s['n'] > 20 and not s['bad'], f'results trip: {s["n"]} samples, never over text/code/buttons {s["bad"]}')
-
-        # ---------- peek over the question card ----------
-        await pg.evaluate('__sqlLabSky.roam.speed(3)'); await samp_reset(pg)
-        await pg.click('.qprompt'); await pg.wait_for_timeout(100)
-        ok = await pg.evaluate("__sqlLabSky.roamNow('peek')")
-        check(ok, f'peek trip starts ({await R(pg, "skip")})')
-        await wait_perch(pg, 'peek')
-        bx = await R(pg, 'box()'); qr = await rect(pg, '.qcard')
-        check(bx and abs(bx['b'] - qr['t']) <= 1.5 and 14 <= bx['b'] - bx['t'] <= 26 and qr['l'] < bx['l'] < qr['r'], f'peek: only her head shows over the question card edge ({bx})')
-        await pg.evaluate('__sqlLabSky.roam.speed(40)'); await wait_home(pg)
-        s = await samp(pg)
-        check(s['n'] > 20 and not s['bad'], f'peek trip: {s["n"]} samples, clear {s["bad"]}')
-        check(await nook_ok(pg), 'peek over: back in the nook')
 
         # ---------- watch, then typing calls her home at once ----------
         await pg.evaluate('__sqlLabSky.roam.speed(3)'); await samp_reset(pg)
@@ -156,7 +143,7 @@ async def main():
         await pg.click('#brandBtn'); await pg.wait_for_selector('#home .hcard.today'); await pg.wait_for_timeout(300)
         check(await R(pg, 'perch') == 'today', f'navigating Home: she is on the Today card ({await R(pg, "skip")})')
         bx = await R(pg, 'box()'); tr = await rect(pg, '#home .hcard.today')
-        check(bx and abs(bx['b'] - tr['t']) <= 4 and tr['l'] < bx['l'] and bx['r'] < tr['r'], f'Today perch on the card top edge ({bx} vs {tr})')
+        check(bx and tr['l'] < bx['l'] and bx['r'] < tr['r'] and (bx['b'] <= tr['t'] - 2 or (bx['t'] >= tr['t'] + 2 and bx['b'] <= tr['b'] - 2)), f'Today perch: wholly on or wholly inside the card, never across its outline ({bx} vs {tr})')
         check(await pg.evaluate("__sqlLabSky.home.el.classList.contains('roam-away')"), 'rug is empty while she naps on the card')
         await pg.evaluate('__sqlLabSky.roam.speed(30)'); await wait_home(pg)
         check(await pg.evaluate("!__sqlLabSky.home.el.classList.contains('roam-away')") and await pg.is_visible('.hroom .sky-c'), 'back on her rug')
@@ -164,7 +151,7 @@ async def main():
         sw = await pg.evaluate('document.documentElement.scrollWidth'); check(sw <= 1440, 'desktop: no horizontal scroll')
 
         # ---------- Settings toggle ----------
-        await pg.click('#setBtn'); await pg.wait_for_selector('#setRoam')
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('#setRoam')
         check(await pg.get_attribute('#setRoam', 'aria-checked') == 'true', 'Settings > Look & Sky: "Let Sky explore the page" is on by default')
         check(await pg.locator('#setLook #setRoam').count() == 1, 'toggle lives in Look & Sky')
         await pg.click('#setRoam'); await pg.keyboard.press('Escape')
@@ -173,15 +160,15 @@ async def main():
         check(not await pg.evaluate("__sqlLabSky.roamNow('watch')"), 'toggle off -> no trips')
         await cm_set(pg, D1); await pg.click('#checkBtn'); await pg.wait_for_timeout(1500)
         check(not await R(pg, 'out'), 'toggle off -> correct Check stays a nook celebration')
-        await pg.click('#setBtn'); await pg.click('#setRoam'); await pg.keyboard.press('Escape'); await pg.click('.qprompt')
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.click('#setRoam'); await pg.keyboard.press('Escape'); await pg.click('.qprompt')
         check(await pg.evaluate("__sqlLabSky.roamNow('watch')"), 'toggle on again -> she can explore')
-        await pg.click('#setBtn'); await pg.wait_for_timeout(600)
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_timeout(600)
         check(not await R(pg, 'out'), 'opening Settings (an overlay) sends her home')
         await pg.click('#setSky'); await pg.keyboard.press('Escape')
         check(not await pg.evaluate("__sqlLabSky.roamNow('watch')"), 'Show Sky off -> no trips')
-        await pg.click('#setBtn'); await pg.click('#setSky'); await pg.click('#setClassic'); await pg.keyboard.press('Escape'); await pg.click('.qprompt')
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.click('#setSky'); await pg.click('#setClassic'); await pg.keyboard.press('Escape'); await pg.click('.qprompt')
         check(not await pg.evaluate("__sqlLabSky.roamNow('watch')"), 'Classic theme -> no trips')
-        await pg.click('#setBtn'); await pg.click('#setClassic'); await pg.keyboard.press('Escape')
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.click('#setClassic'); await pg.keyboard.press('Escape')
         check(errs == [], f'desktop: no page errors {errs}')
         await pg.context.close()
 
@@ -235,7 +222,7 @@ async def main():
         await fresh(pg); await pg.evaluate(SAMPLER); await pg.evaluate('__sqlLabSky.roam.speed(4)')
         await cm_set(pg, D1); await pg.click('#checkBtn')
         await pg.wait_for_timeout(2500)
-        for n in ['peek', 'watch']:
+        for n in ['rail', 'watch']:
             await pg.evaluate('__sqlLabSky.roam.recall()'); await pg.wait_for_timeout(300); await pg.click('.qprompt')
             if await pg.evaluate(f"__sqlLabSky.roamNow('{n}')"):
                 await wait_perch(pg, n); await pg.evaluate('__sqlLabSky.roam.speed(40)'); await wait_home(pg); await pg.evaluate('__sqlLabSky.roam.speed(4)')
@@ -256,9 +243,6 @@ async def main():
                     crops.append((label, bx))
                 await cm_set(pg, D1); await pg.click('#checkBtn')
                 for i in range(9): await pg.wait_for_timeout(450 if i else 2700); await shot('results')
-                await pg.evaluate('__sqlLabSky.roam.speed(40)'); await wait_home(pg); await pg.evaluate('__sqlLabSky.roam.speed(1)')
-                await pg.click('.qprompt'); await pg.evaluate("__sqlLabSky.roamNow('peek')")
-                for i in range(7): await pg.wait_for_timeout(500); await shot('peek')
                 await pg.evaluate('__sqlLabSky.roam.speed(40)'); await wait_home(pg); await pg.evaluate('__sqlLabSky.roam.speed(1)')
                 await pg.click('#brandBtn'); await pg.wait_for_timeout(600); await shot('today')
                 await pg.evaluate('__sqlLabSky.roam.speed(25)'); await pg.wait_for_function("__sqlLabSky.roam.seg && __sqlLabSky.roam.seg !== 'stay'")

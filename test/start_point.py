@@ -92,7 +92,7 @@ async def main():
                     visible = await pg.locator(target).evaluate("""e => {
                         const r = e.getBoundingClientRect();
                         return e === document.activeElement && r.top >= document.querySelector('header').getBoundingClientRect().bottom
-                            && r.bottom <= document.querySelector('#bnav').getBoundingClientRect().top;
+                            && r.bottom <= (document.querySelector('#bnav').getBoundingClientRect().top || innerHeight);
                     }""")
                     check(visible, f'{target} focused above navigation')
                 await pg.keyboard.press('Enter')
@@ -119,13 +119,13 @@ async def main():
                 check(await pg.locator('#levelHi').count() == 1 and await pg.is_visible('#nameAsk'), f'first run ({"night" if night else "day"}): Sky asks the name first')
                 await pg.fill('#nameAsk input', 'Sam'); await pg.press('#nameAsk input', 'Enter'); await pg.wait_for_selector('#homeLevel #levelTitle')
                 check(await txt(pg, '#levelTitle') == 'How familiar are you with SQL?', 'choice screen: title')
-                check(await pg.locator('#homeLevel .hlv').count() == 3 and await pg.is_visible('#lvSkip'), 'choice screen: three big choices and a small skip')
+                check(await pg.locator('#homeLevel .hlv').count() == 3 and await pg.is_visible('#choosePath') and await pg.locator('#lvSkip').count() == 0 and not await pg.is_visible('#bnav') and not await pg.is_visible('#dsBtn'), 'choice screen: three big choices, one quiet link, no navigation')
                 texts = [await txt(pg, f'#lv-{v} b') for v in ('new', 'some', 'regular')]
-                check(texts == ['New to SQL', "I've used SQL before", 'I write SQL regularly'], f'choice screen: the three choices ({texts})')
+                check(texts == ['New to SQL, or not sure', "I've used SQL before", 'I write SQL regularly'], f'choice screen: the three choices ({texts})')
                 check(await pg.locator('#homeLevel .hfsky .sky').count() == 1, 'choice screen: Sky is there')
                 check(await nohscroll(pg), 'choice screen 390: no horizontal scroll')
-                bn = await pg.locator('#bnav').bounding_box(); sb = await pg.locator('#lvSkip').bounding_box()
-                check(sb['y'] + sb['height'] <= bn['y'] + 1, 'choice screen 390: fits above the tab bar, one thumb')
+                bn = {'y': 844}; sb = await pg.locator('#choosePath').bounding_box()
+                check(sb['y'] + sb['height'] <= bn['y'] + 1, 'choice screen 390: fits on one screen, one thumb')
                 heights = [(await pg.locator(f'#lv-{v}').bounding_box())['height'] for v in ('new', 'some', 'regular')]
                 check(all(h >= 56 for h in heights), f'choice screen: big touch targets ({heights})')
                 await pg.screenshot(path=str(OUT / f'choice_{"night" if night else "day"}_390.png'))
@@ -139,7 +139,7 @@ async def main():
             check(await pg.is_visible('#lv-new'), 'choice screen: fine with reduced motion'); await ctx.close()
 
             # New and undecided learners both see the introduction and resume their place.
-            for choice, level in [('#lv-new', 'new'), ('#lvSkip', 'skip')]:
+            for choice, level in [('#lv-new', 'new')]:
                 pg, errs, ctx = await newpage(b, js=NAMED)
                 await pg.click(choice)
                 intro = pg.locator('.data-start[data-scene="why"]')
@@ -203,7 +203,7 @@ async def main():
             check(await pg.locator('.plist li.cur.open').get_attribute('data-stop') == CARDS[2]['stop'], 'Path: you-are-here is the first stop not tested out')
             await pg.screenshot(path=str(OUT / 'path_tags_390.png'))
             # redo from Settings with two misses undoes the earlier marks (and only those)
-            await pg.click('#setBtn'); await pg.wait_for_selector('#setLevel')
+            await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('#setLevel')
             check(await pg.is_visible('#redoPlacement') and 'started at' in await txt(pg, '#setPlaceNote'), 'Settings: Redo placement check row remembers the last result')
             await pg.click('#redoPlacement'); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(300)
             check(await pg.evaluate('location.hash') == '#cards-placement' and (await cur_card(pg))['id'] == CARDS[0]['id'], 'redo: a new check from the top')
@@ -252,22 +252,22 @@ async def main():
             check(all(not r.get('testedOut') and not r['steps'] for r in lr.values()), 'Review anyway: lesson marks gone too')
             check(not errs, f'perfect run: no page errors {errs}'); await ctx.close()
 
-            # ===== 7. regularly: starts further in =====
-            pg, errs, ctx = await begin(b, 'regular')
-            start = await cur_card(pg); k = [c['id'] for c in CARDS].index(start['id'])
-            check(start['stop'] == PL['regularStart'] and k >= 1, f'regular: starts at a harder card ({start["id"]})')
-            check(await pg.locator('.ckdash i').count() == len(CARDS) - k, 'regular: the easier cards are not dealt')
-            await run_check(pg, [True, False, False])
-            pl = await ls(pg, 'placement'); want = [c['stop'] for c in CARDS[:k + 1]]
-            check(pl['tested'] == want, f'regular: a right first card marks it and the easier stops as known ({pl["tested"]})')
-            await ctx.close()
-            pg, errs, ctx = await begin(b, 'regular')
-            await answer(pg, False)
-            check((await cur_card(pg))['id'] == CARDS[0]['id'], 'regular: a miss goes back and deals the easier cards first')
-            check(await pg.locator('.ckdash i').count() == len(CARDS), 'regular: the dots grow back to the whole check')
-            await run_check(pg, [True] * 20)
-            pl = await ls(pg, 'placement'); check(pl['tested'] == [c['stop'] for c in CARDS if c['id'] != start['id']], f'regular: the missed card is the only stop not marked ({pl["tested"]})')
-            await ctx.close()
+            # ===== 7. regularly: the same cards; a stop is known only when its own card was answered right =====
+            ids = [c['id'] for c in CARDS]
+            for plan in ([True, False, True, False, False], [False, True, True, False, True, True, False, True, True]):
+                pg, errs, ctx = await begin(b, 'regular')
+                check((await cur_card(pg))['id'] == CARDS[0]['id'] and await pg.locator('.ckdash i').count() == len(CARDS), 'regular: starts at the first card, all dealt')
+                await run_check(pg, plan)
+                seen, streak = [], 0
+                for c, ok in zip(CARDS, plan):
+                    if ok: seen.append(c['stop'])
+                    streak = 0 if ok else streak + 1
+                    if streak >= 2: break
+                pl = await ls(pg, 'placement')
+                check(pl['tested'] == seen, f'mixed answers: only the stops answered right are known ({pl["tested"]})')
+                said = await txt(pg, '#plKnown')
+                check(all((TITLE[c['stop']] in said) == (c['stop'] in seen) for c in CARDS), f'mixed answers: the wording names exactly those ({said})')
+                await ctx.close()
 
             # ===== 8. phone/desktop/night/reduced motion on a card and the end screen =====
             for w, h, night, rm, tag in [(1280, 800, False, False, 'day_1280'), (390, 844, True, False, 'night_390'), (360, 740, False, True, 'rm_360')]:
@@ -280,14 +280,14 @@ async def main():
 
             # ===== 9. Settings: the level row =====
             pg, errs, ctx = await newpage(b, js=NAMED + "localStorage.setItem('nwlab.homeStarted','true');")
-            await pg.click('#setBtn'); await pg.wait_for_selector('#setLevel')
+            await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('#setLevel')
             check(await pg.locator('#setLevel .setseg button').count() == 3, 'Settings: level choice')
             await pg.click('#setLevel .setseg button[data-v="regular"]'); check(await ls(pg, 'level') == 'regular', 'Settings: level saved')
             await pg.click('#redoPlacement'); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(300)
-            check((await cur_card(pg))['stop'] == PL['regularStart'], 'Settings: redo uses the chosen level (regular starts further in)')
+            check((await cur_card(pg))['id'] == CARDS[0]['id'], 'Settings: redo starts from the first card')
             await ctx.close()
             pg, errs, ctx = await newpage(b, js=NAMED + "localStorage.setItem('nwlab.homeStarted','true');")
-            await pg.click('#setBtn'); await pg.wait_for_selector('#setLevel'); await pg.click('#redoPlacement'); await pg.wait_for_selector('.ckcard')
+            await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('#setLevel'); await pg.click('#redoPlacement'); await pg.wait_for_selector('.ckcard')
             check((await ls(pg, 'level')) == 'some' and (await cur_card(pg))['id'] == CARDS[0]['id'], 'Settings: redo with no level set runs the full check'); await ctx.close()
 
             # ===== 10. who gets it: returning learners and the owner build do not =====

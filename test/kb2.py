@@ -54,7 +54,7 @@ async def main():
         h0 = (await pg.locator('#keybar').bounding_box())['height']
         # Settings: the switch exists, is off, and turning it on shows the new bar
         await pg.set_viewport_size({'width': 390, 'height': 844}); await pg.wait_for_timeout(300)
-        await pg.click('#setBtn'); await pg.wait_for_timeout(300)
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_timeout(300)
         check(await pg.locator('#setKb2').count() == 1 and await pg.get_attribute('#setKb2', 'aria-checked') == 'false', 'Settings > Editor has "Try the new key bar", off by default')
         await pg.evaluate("document.querySelector('#setKb2').click()"); await pg.wait_for_timeout(150)
         check(await pg.evaluate("localStorage.getItem('nwlab.kb2')") == 'true', 'the switch stores nwlab.kb2')

@@ -217,7 +217,7 @@
             "           ELSE 'Other'",
             "       END AS carrier",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252",
+            "WHERE OrderDate < '1996-07-10'",
             "ORDER BY CASE ShipVia",
             "             WHEN 2 THEN 1",
             "             WHEN 1 THEN 2",
@@ -272,7 +272,7 @@
             "       ShipVia,",
             "       Freight",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10253 AND 10257",
+            "WHERE OrderDate >= '1996-07-10' AND OrderDate < '1996-07-17'",
             "ORDER BY CASE WHEN ShipVia = 3 THEN 0 ELSE 1 END,",
             "         Freight DESC;"
           ],
@@ -332,7 +332,7 @@
           "sql": [
             "SELECT OrderID, ShipVia",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252",
+            "WHERE OrderDate < '1996-07-10'",
             "ORDER BY CASE ShipVia",
             "             WHEN 2 THEN 1",
             "             ELSE 2",
@@ -417,7 +417,7 @@
           "type": "fill",
           "id": "f-simple",
           "example": "A simple CASE compares one column with each value in turn.\n\n```sql\nSELECT ProductName,\n  CASE CategoryID\n    WHEN 1 THEN 'Beverages'\n    WHEN 2 THEN 'Condiments'\n    ELSE 'Other'\n  END AS section\nFROM dbo.Products;\n```",
-          "prompt": "Give orders 10253 to 10257 a carrier name. The carrier code is stored as a number, as in the data below. This is a simple CASE, so the column goes once, right after CASE. Fill it in.",
+          "prompt": "The dispatch desk is reviewing orders placed 10 to 16 July 1996. Give each a carrier name. The carrier code is stored as a number, as in the data below. This is a simple CASE, so the column goes once, right after CASE. Fill it in.",
           "table": {"caption": "dbo.Orders (a few rows)", "columns": ["OrderID", "ShipVia"], "rows": [[10248, 3], [10249, 1], [10250, 2]]},
           "scaffold": [
             "SELECT OrderID,",
@@ -428,7 +428,7 @@
             "           ELSE 'Other'",
             "       END AS carrier",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10253 AND 10257",
+            "WHERE OrderDate >= '1996-07-10' AND OrderDate < '1996-07-17'",
             "ORDER BY OrderID;"
           ],
           "blanks": [
@@ -449,7 +449,7 @@
             "           ELSE 'Other'",
             "       END AS carrier",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10253 AND 10257",
+            "WHERE OrderDate >= '1996-07-10' AND OrderDate < '1996-07-17'",
             "ORDER BY OrderID;"
           ],
           "expected": {

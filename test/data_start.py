@@ -272,13 +272,13 @@ async def chapter(page, device, url):
     await expect(speedys_contact).to_contain_text(UPDATED_PHONE)
     await expect(speedys_contact).not_to_contain_text(CONTACTS[0][1])
     await expect(scene).not_to_contain_text(re.compile(r'ShipVia|ShipperID'))
-    await expect(action(scene, 'continue')).to_have_count(0)
+    await expect(action(scene, 'continue')).to_be_disabled()   # docked and disabled, with its reason
     await screenshot(page, device, '04-0-initial')
     for order in ('10249', '10251'):
         await action(scene, f'follow-{order}').click()
         await expect(scene.locator('.data-grid tr[data-match=true]').filter(has_text='Speedy Express')).to_have_count(1)
         await expect(speedys_contact).to_contain_text(UPDATED_PHONE)
-        await expect(action(scene, 'continue')).to_have_count(0)
+        await expect(action(scene, 'continue')).to_be_disabled()
         if order == '10249':
             await screenshot(page, device, '04-1-first-match')
     await action(scene, 'follow-10248').click()
@@ -349,6 +349,13 @@ async def chapter(page, device, url):
     await expect(action(scene, 'continue')).to_be_enabled()
     await screenshot(page, device, '06-build-the-answer')
     await action(scene, 'continue').click()
+
+    done = page.locator('.data-start[data-scene="done"]')
+    await expect(done.get_by_role('heading', name='Chapter done', exact=True)).to_be_visible()
+    await expect(done).to_contain_text('You can now find one record')
+    await expect(done.locator('button')).to_have_count(1)
+    await screenshot(page, device, '06-done')
+    await done.get_by_role('button', name='Start Lesson 1', exact=True).click()
 
     await expect(page).to_have_url(re.compile(r'#learn-fq-01-what-is-a-table$'))
     query = page.locator('#learnv .lex').first

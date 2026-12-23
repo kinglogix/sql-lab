@@ -34,7 +34,8 @@ async def chips(pg): return await pg.evaluate("(" + VIS + ").flatMap(b => [...b.
 async def val(pg, i=0): return await pg.evaluate("i => document.querySelectorAll('#learnv .CodeMirror')[i].CodeMirror.getValue()", i)
 async def settext(pg, t, i=0): await pg.evaluate("([t, i]) => { const c = document.querySelectorAll('#learnv .CodeMirror')[i].CodeMirror; c.focus(); c.setValue(t); c.setCursor(c.lineCount(), 1e6); }", [t, i])
 
-SOL = "SELECT OrderID, ProductID, ROUND(UnitPrice * Quantity * (1 - Discount), 2) AS line_total FROM dbo.[Order Details] WHERE OrderID = 10250;"
+import json as _j, pathlib as _p
+SOL = ' '.join(next(b['solution'] for st in _j.loads((_p.Path(__file__).resolve().parent.parent / 'site/learn/trn-01-calculated-columns.json').read_text())['steps'] for b in st['blocks'] if b.get('id') == 'w-line'))  # read from the lesson, so it follows the wording
 
 async def main():
     async with async_playwright() as p:

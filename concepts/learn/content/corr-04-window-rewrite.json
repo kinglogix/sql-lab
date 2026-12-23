@@ -536,10 +536,11 @@
           "type": "fill",
           "id": "f-part",
           "coach": "Which products should share one average? A partition lets each product keep its row while sharing that calculation.",
-          "prompt": "Keep the products from 1 to 6 that have more stock than their own category's average. Fill in the partition column.",
+          "prompt": "A buyer is reviewing suppliers 2 and 3. Keep their products that have more stock than their own category's average. Fill in the partition column.",
           "scaffold": [
             "WITH compared AS (",
             "    SELECT ProductID,",
+            "           SupplierID,",
             "           UnitsInStock,",
             "           AVG(CAST(UnitsInStock AS decimal(10, 2))) OVER (",
             "               PARTITION BY [[col]]",
@@ -548,7 +549,7 @@
             ")",
             "SELECT ProductID, UnitsInStock, ROUND(category_avg, 2) AS category_avg",
             "FROM compared",
-            "WHERE ProductID BETWEEN 1 AND 6",
+            "WHERE SupplierID IN (2, 3)",
             "  AND UnitsInStock > category_avg",
             "ORDER BY ProductID;"
           ],
@@ -564,6 +565,7 @@
           "solution": [
             "WITH compared AS (",
             "    SELECT ProductID,",
+            "           SupplierID,",
             "           UnitsInStock,",
             "           AVG(CAST(UnitsInStock AS decimal(10, 2))) OVER (",
             "               PARTITION BY CategoryID",
@@ -572,14 +574,14 @@
             ")",
             "SELECT ProductID, UnitsInStock, ROUND(category_avg, 2) AS category_avg",
             "FROM compared",
-            "WHERE ProductID BETWEEN 1 AND 6",
+            "WHERE SupplierID IN (2, 3)",
             "  AND UnitsInStock > category_avg",
             "ORDER BY ProductID;"
           ],
           "expected": {
-            "rowCount": 2
+            "rowCount": 3
           },
-          "explain": "Products 4 and 6 are above their Condiments average of 42.25. Product 1 stays below its Beverages average.",
+          "explain": "Products 4, 6 and 65 are all above the Condiments average of 42.25.",
           "concepts": [
             "window",
             "partition-by"

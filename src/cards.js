@@ -77,13 +77,6 @@ function cardsRevisitLine(){
   const f = cardsFuzzy(); if (!f.n) return null;
   return el('p',{class:'ckrev'}, el('span',{class:'ckdot','aria-hidden':'true'}), el('button',{class:'link',id:'cardsRevisit',type:'button',text:`${f.n} card${f.n > 1 ? 's' : ''} to revisit →`,onclick:() => cardsOpen(f.topic)}));
 }
-function cardsPill(t){
-  if (!LRN.index) return null;
-  if (!t) { const cur = pathStops().find(o => o.cur); t = cur && cur.topic; }
-  if (!t || !t.cards) return null;
-  const s = ckSession(t), n = Math.min(CK_DECK, t.cardCount || CK_DECK);
-  return el('a',{class:'hpill',id:'cardsEntry',href:'#cards-' + t.id,title: s ? `Pick up your deck: card ${s.i + 1} of ${s.ids.length}` : `${n} cards on ${ttl(t)}, one thumb`}, 'Cards · no keyboard');
-}
 function cardsCleanup(){
   CK.tok++; CK.hash = null; CK.st = null; CK.place = false;
   [CK.sky, CK.endSky].forEach(s => { if (s) { try { s.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
@@ -309,8 +302,8 @@ function ckEnd(){
    Route #cards-placement runs concepts/learn/content/cards/placement.json (site/learn/cards/placement.json) in this same card UI.
    One card per Path stop (card.stop = a stop id; cards for stops not on the Path yet are left out, so a new stop slots in by adding its
    card). No Got it / Still fuzzy, no scores: a first-tap right card marks its stop tested out (learn.js placeApply). It stops at two
-   misses in a row. "I write SQL regularly" (level 'regular') starts at file.regularStart: a right first card also marks the stops before
-   it as known, a miss goes back and deals them first. nwlab.placement.session holds the attempt and its
+   misses in a row. Every level is dealt from the first card, so nothing is ever called known without its own right answer.
+   nwlab.placement.session holds the attempt and its
    recommendation until the learner chooses what to do. Quick-card decks can run independently. */
 const plStops = () => (LRN.index && LRN.index.path && LRN.index.path.stops) || [];
 const plTitle = id => { const s = plStops().find(x => x.id === id); return s ? s.title : id; };
@@ -338,8 +331,8 @@ function plIsCurrent(s){
 }
 function plNewSession(level, back){
   const on = new Set(plStops().map(x => x.id)), cards = CK.file.cards.filter(c => on.has(c.stop));
-  let at = 0; if (level === 'regular') { const k = cards.findIndex(c => c.stop === CK.file.regularStart); at = k >= 0 ? k : Math.min(2, cards.length - 1); }
-  return {topic:'placement', ids:cards.slice(at).map(c => c.id), i:0, res:[], back:back || 'home', t:Date.now(), seed:Date.now() % 1e6, pl:{level, early:cards.slice(0, at).map(c => c.id), implied:[], streak:0}};
+  // every level is dealt the same cards from the top: a stop counts as known only when its own card was answered right
+  return {topic:'placement', ids:cards.map(c => c.id), i:0, res:[], back:back || 'home', t:Date.now(), seed:Date.now() % 1e6, pl:{level, streak:0}};
 }
 /* Start a new attempt from the level picker or an explicit redo in Settings. */
 function placementStart(level){ store.set('level', level); plSave(null); cardsOpen('placement'); }
@@ -355,7 +348,7 @@ async function plRoute(h){
   if (tok !== CK.tok || view !== 'cards') return;
   CK.topic = {id:'placement', title:CK.file.title}; CK.by = {}; CK.file.cards.forEach(c => CK.by[c.id] = c);
   let s = placementSession();
-  if (s && !s.pl.result && ![...s.ids, ...s.pl.early, ...s.pl.implied].every(id => CK.by[id])) s = null;
+  if (s && !s.pl.result && !s.ids.every(id => CK.by[id])) s = null;
   const back = prev && !/^cards-/.test(prev) ? prev : null;
   if (!s) { const lv = store.get('level', 'some'); s = plNewSession(lv === 'regular' ? 'regular' : 'some', back); } else if (back) s.back = back;
   if (!s.pl.attempt) s.pl.attempt = Date.now() + '-' + Math.random();
@@ -363,7 +356,6 @@ async function plRoute(h){
   plSave(s);
   if (s.pl.result || s.pl.streak >= 2 || s.i >= s.ids.length) plEnd(); else ckMount();
 }
-function plDashRebuild(){ const d = CK.dash; d.replaceChildren(); for (let i = 0; i < CK.sess.ids.length; i++) d.append(el('i')); }
 function plAdvance(){
   if (!CK.st || !CK.st.done) return;
   const s = CK.sess, pl = s.pl, ok = CK.st.ok;
@@ -372,10 +364,6 @@ function plAdvance(){
     return;
   }
   s.res[s.i] = ok ? 'got' : 'fuzzy'; pl.streak = ok ? 0 : pl.streak + 1;
-  if (s.i === 0 && pl.early.length) {   // "regularly" began further in: a right first card says the easier ones are known, a miss deals them first
-    if (ok) pl.implied = pl.early; else { s.ids.splice(1, 0, ...pl.early); plDashRebuild(); }
-    pl.early = [];
-  }
   s.i++; plSave(s);
   if (pl.streak >= 2 || s.i >= s.ids.length) { snd('swipe'); plEnd(); } else { snd('swipe'); ckRender(); }
 }
@@ -383,7 +371,7 @@ function plEnd(){
   const s = CK.sess, pl = s.pl, root = $('#cardsv');
   const first = !pl.result;
   if (first) {
-    const got = new Set(pl.implied.map(id => CK.by[id].stop));
+    const got = new Set();
     s.ids.forEach((id, i) => { if (s.res[i] === 'got') got.add(CK.by[id].stop); });
     const tested = plStops().map(x => x.id).filter(id => got.has(id));
     const r = placeApply(tested, pl.level);

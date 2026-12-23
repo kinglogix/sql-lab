@@ -1,0 +1,26 @@
+/* About page and its Settings row. Colour tokens only. */
+#aboutv{position:fixed;inset:0;z-index:70;overflow:auto;overflow-x:hidden;background:var(--bg);color:var(--fg);
+  padding:calc(14px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+#aboutv .abwrap{max-width:680px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#aboutv #aboutBack{justify-self:start;min-height:44px}
+#aboutv h1,#aboutv h2{font-family:Fredoka,var(--sans);font-weight:600;line-height:1.25;margin:0}
+#aboutv h1{font-size:28px}
+#aboutv h1:focus,#aboutv h1:focus-visible{outline:0;box-shadow:none}
+#aboutv h2{font-size:18px;margin-bottom:8px}
+#aboutv .abcard{position:relative;isolation:isolate;padding:16px;min-width:0;overflow-wrap:break-word}
+#aboutv .abcard::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--card);border:2.4px solid var(--ink,var(--line));border-radius:14px;filter:url(#lofi-wob);pointer-events:none}
+#aboutv p{margin:0 0 8px}
+#aboutv .abcard>:last-child{margin-bottom:0}
+#aboutv ul{margin:0;padding-left:20px}
+#aboutv li{margin:0 0 6px}
+#aboutv .abver,#aboutv .abfoot,#aboutv .abnote,#aboutv .abuse,#aboutv .abby{color:var(--muted);font-size:13px}
+#aboutv .abfoot{text-align:center}
+#aboutv .ablic{list-style:none;padding:0;margin-bottom:12px}
+#aboutv .ablic li{border-bottom:1px solid var(--line);margin:0}
+#aboutv summary{cursor:pointer;padding:10px 0;display:list-item}
+#aboutv .abname{font-weight:600}
+#aboutv .abuse,#aboutv .abby{display:block}
+#aboutv pre{font:12px/1.55 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border-radius:10px;padding:12px;margin:0 0 12px;max-height:60vh;overflow:auto}
+#aboutv a{color:var(--sky);display:inline-block;padding:8px 0}
+.settings .aboutrow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:12px 20px;background:none;border:0;border-top:1px solid var(--line);color:var(--fg);font:inherit;font-weight:600;cursor:pointer;text-align:left}
+.bootfail{max-width:30em;padding:24px;text-align:center}

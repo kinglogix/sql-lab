@@ -34,7 +34,7 @@
         "sql": [
           "SELECT COUNT(*) AS products",
           "FROM dbo.Products",
-          "WHERE ProductID BETWEEN 1 AND 3",
+          "WHERE ProductName IN ('Chai', 'Chang', 'Aniseed Syrup')",
           "  AND SupplierID IN (",
           "      SELECT SupplierID",
           "      FROM dbo.Suppliers",
@@ -201,16 +201,16 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Which of the first ten products come from UK suppliers? The inner query returns 1 and 8, and three of the ten products have supplier 1."
+          "md": "Which budget products (under 20) come from UK suppliers? The inner query returns 1 and 8, and six cheap products have one of those suppliers."
         },
         {
           "type": "sql-example",
           "id": "ex-in",
-          "caption": "Products from UK suppliers in the first ten products",
+          "caption": "UK-supplied products priced under 20",
           "sql": [
             "SELECT ProductID, ProductName",
             "FROM dbo.Products",
-            "WHERE ProductID BETWEEN 1 AND 10",
+            "WHERE UnitPrice < 20",
             "  AND SupplierID IN (",
             "      SELECT SupplierID",
             "      FROM dbo.Suppliers",
@@ -219,20 +219,11 @@
             "ORDER BY ProductID;"
           ],
           "expected": {
-            "rowCount": 3,
+            "rowCount": 6,
             "firstRows": [
-              [
-                1,
-                "Chai"
-              ],
-              [
-                2,
-                "Chang"
-              ],
-              [
-                3,
-                "Aniseed Syrup"
-              ]
+              [1, "Chai"],
+              [2, "Chang"],
+              [3, "Aniseed Syrup"]
             ]
           },
           "tweaks": [
@@ -241,20 +232,20 @@
         },
         {
           "type": "text",
-          "md": "Now a single benchmark. The inner query averages freight for orders 10248 to 10252 (about 40.49). The outer query keeps the orders above it."
+          "md": "Now a single benchmark. The inner query averages freight for orders placed before 10 July 1996 (about 40.49). The outer query keeps the orders above it."
         },
         {
           "type": "sql-example",
           "id": "ex-avg",
-          "caption": "Orders above the average freight for their review batch",
+          "caption": "Early July orders above their own average freight",
           "sql": [
             "SELECT OrderID, Freight",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252",
+            "WHERE OrderDate < '1996-07-10'",
             "  AND Freight > (",
             "      SELECT AVG(Freight)",
             "      FROM dbo.Orders",
-            "      WHERE OrderID BETWEEN 10248 AND 10252",
+            "      WHERE OrderDate < '1996-07-10'",
             "  )",
             "ORDER BY OrderID;"
           ],
@@ -301,19 +292,19 @@
           "id": "p-below",
           "coach": "Read the inner query first. Write down its one number, then compare each order with that number.",
           "ask": "rowcount",
-          "question": "Same batch, orders 10248 through 10252, with the comparison flipped. The batch average is about 40.49. How many rows does this return?",
+          "question": "Same orders, placed before 10 July 1996, with the comparison flipped. The batch average is about 40.49. How many rows does this return?",
           "sql": [
             "SELECT OrderID, Freight",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252",
+            "WHERE OrderDate < '1996-07-10'",
             "  AND Freight < (",
             "      SELECT AVG(Freight)",
             "      FROM dbo.Orders",
-            "      WHERE OrderID BETWEEN 10248 AND 10252",
+            "      WHERE OrderDate < '1996-07-10'",
             "  );"
           ],
           "table": {
-            "caption": "dbo.Orders (orders 10248 to 10252)",
+            "caption": "dbo.Orders (placed before 10 July 1996)",
             "columns": ["OrderID", "Freight"],
             "rows": [
               [10248, 32.38],
@@ -335,15 +326,15 @@
           "type": "predict",
           "id": "p-benchmark",
           "ask": "choice",
-          "question": "In orders 10248 through 10252, the largest freight is 65.83. How many orders have freight greater than that same batch maximum?",
+          "question": "Among orders placed before 10 July 1996, the largest freight is 65.83. How many orders have freight greater than that same batch maximum?",
           "sql": [
             "SELECT COUNT(*) AS orders_above",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252",
+            "WHERE OrderDate < '1996-07-10'",
             "  AND Freight > (",
             "      SELECT MAX(Freight)",
             "      FROM dbo.Orders",
-            "      WHERE OrderID BETWEEN 10248 AND 10252",
+            "      WHERE OrderDate < '1996-07-10'",
             "  );"
           ],
           "cell": {
@@ -380,12 +371,12 @@
           "type": "fill",
           "id": "f-list",
           "coach": "Read the value just before IN. The inner list must contain the same kind of value.",
-          "prompt": "Show orders 10248 through 10260 that were shipped by **Speedy Express**. Fill in the column the inner query should return.",
+          "prompt": "The Switzerland rep asks which of their parcels went with **Speedy Express**. Fill in the column the inner query should return.",
           "table": {"caption": "dbo.Shippers (all 3 rows)", "columns": ["ShipperID", "CompanyName"], "rows": [[1, "Speedy Express"], [2, "United Package"], [3, "Federal Shipping"]]},
           "scaffold": [
             "SELECT OrderID, ShipVia",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10260",
+            "WHERE ShipCountry = 'Switzerland'",
             "  AND ShipVia IN (",
             "      SELECT [[col]]",
             "      FROM dbo.Shippers",
@@ -405,7 +396,7 @@
           "solution": [
             "SELECT OrderID, ShipVia",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10260",
+            "WHERE ShipCountry = 'Switzerland'",
             "  AND ShipVia IN (",
             "      SELECT ShipperID",
             "      FROM dbo.Shippers",
@@ -416,17 +407,11 @@
           "expected": {
             "rowCount": 4,
             "firstRows": [
-              [
-                10249,
-                1
-              ],
-              [
-                10251,
-                1
-              ]
+              [10537, 1],
+              [10731, 1]
             ]
           },
-          "explain": "Speedy Express is shipper 1, so the list is just 1. Four of the thirteen orders used it.",
+          "explain": "Speedy Express is shipper 1, so the list is just 1. Four of the 18 Swiss orders used it.",
           "concepts": [
             "subquery"
           ],
@@ -435,7 +420,7 @@
         {
           "type": "write",
           "id": "f-bench",
-          "prompt": "The sales rep for Norway wants the parcels that cost more than usual. Rebuild the above-average query from See it (OrderID and Freight from `dbo.Orders`, sorted by OrderID), with one change: both the report and the average use orders shipped to Norway (ShipCountry 'Norway') instead of the five picked orders.",
+          "prompt": "The sales rep for Norway wants the parcels that cost more than usual. Rebuild the above-average query from See it (OrderID and Freight from `dbo.Orders`, sorted by OrderID), with one change: both the report and the average use orders shipped to Norway (ShipCountry 'Norway') instead of the orders before 10 July.",
           "review": "The sales rep for Norway wants the parcels that cost more than usual. From `dbo.Orders`, return OrderID and Freight for orders shipped to Norway (ShipCountry 'Norway') whose Freight is above the average Freight of Norway's orders. Use a subquery for the average and sort by OrderID.",
           "solution": [
             "SELECT OrderID, Freight",

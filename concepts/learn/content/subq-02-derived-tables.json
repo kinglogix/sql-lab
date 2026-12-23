@@ -228,7 +228,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Here is the derived table from the animation, for orders 10248 to 10251. Each order has one freight charge and one line-item total."
+          "md": "Here is the derived table from the animation, for orders placed before 9 July 1996, the shop's first few days. Each order has one freight charge and one line-item total."
         },
         {
           "type": "sql-example",
@@ -240,10 +240,10 @@
             "JOIN (",
             "    SELECT OrderID, SUM(Quantity) AS units",
             "    FROM dbo.[Order Details]",
-            "    WHERE OrderID BETWEEN 10248 AND 10251",
             "    GROUP BY OrderID",
             ") AS d",
             "    ON d.OrderID = o.OrderID",
+            "WHERE o.OrderDate < '1996-07-09'",
             "ORDER BY o.OrderID;"
           ],
           "expected": {
@@ -288,7 +288,7 @@
             "FROM dbo.Orders AS o",
             "JOIN dbo.[Order Details] AS d",
             "    ON d.OrderID = o.OrderID",
-            "WHERE o.OrderID BETWEEN 10248 AND 10251",
+            "WHERE o.OrderDate < '1996-07-09'",
             "GROUP BY o.OrderID, o.Freight",
             "ORDER BY o.OrderID;"
           ],
@@ -399,17 +399,17 @@
           "type": "fill",
           "id": "f-group",
           "coach": "What should one row of the inner result stand for? Keep the ID that lets you join it back.",
-          "prompt": "Show each order's freight next to its **total units**, for orders 10252 through 10255. Fill in what the inner query groups by.",
+          "prompt": "Show each order's freight next to its **total units**, for orders placed 9 to 12 July 1996. Fill in what the inner query groups by.",
           "scaffold": [
             "SELECT o.OrderID, o.Freight, d.units",
             "FROM dbo.Orders AS o",
             "JOIN (",
             "    SELECT OrderID, SUM(Quantity) AS units",
             "    FROM dbo.[Order Details]",
-            "    WHERE OrderID BETWEEN 10252 AND 10255",
             "    GROUP BY [[col]]",
             ") AS d",
             "    ON d.OrderID = o.OrderID",
+            "WHERE o.OrderDate >= '1996-07-09' AND o.OrderDate < '1996-07-13'",
             "ORDER BY o.OrderID;"
           ],
           "blanks": [
@@ -427,10 +427,10 @@
             "JOIN (",
             "    SELECT OrderID, SUM(Quantity) AS units",
             "    FROM dbo.[Order Details]",
-            "    WHERE OrderID BETWEEN 10252 AND 10255",
             "    GROUP BY OrderID",
             ") AS d",
             "    ON d.OrderID = o.OrderID",
+            "WHERE o.OrderDate >= '1996-07-09' AND o.OrderDate < '1996-07-13'",
             "ORDER BY o.OrderID;"
           ],
           "expected": {

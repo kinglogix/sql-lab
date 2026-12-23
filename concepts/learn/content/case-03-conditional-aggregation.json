@@ -34,11 +34,11 @@
         "type": "predict",
         "id": "qc-flags",
         "ask": "choice",
-        "question": "For orders 10248 through 10252, the five ShipVia codes are 3, 1, 2, 1 and 2. What is united_orders?",
+        "question": "For the five orders placed before 10 July 1996, the ShipVia codes are 3, 1, 2, 1 and 2. What is united_orders?",
         "sql": [
           "SELECT SUM(CASE WHEN ShipVia = 2 THEN 1 ELSE 0 END) AS united_orders",
           "FROM dbo.Orders",
-          "WHERE OrderID BETWEEN 10248 AND 10252;"
+          "WHERE OrderDate < '1996-07-10';"
         ],
         "cell": {
           "row": 0,
@@ -179,7 +179,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Five orders, three measures side by side: how many orders, how many under 20, how many at 50 or more, and the freight on that last group."
+          "md": "Orders placed before 10 July 1996, with three measures side by side: how many orders, how many under 20, how many at 50 or more, and the freight on that last group."
         },
         {
           "type": "sql-example",
@@ -191,7 +191,7 @@
             "       SUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders,",
             "       ROUND(SUM(CASE WHEN Freight >= 50 THEN Freight ELSE 0 END), 2) AS high_freight",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252;"
+            "WHERE OrderDate < '1996-07-10';"
           ],
           "expected": {
             "rowCount": 1,
@@ -210,7 +210,7 @@
         },
         {
           "type": "text",
-          "md": "Now add `GROUP BY`. The same three measures repeat for each carrier, from one query over ten orders. The freight column puts `Freight` after THEN instead of 1, so it totals the charges."
+          "md": "Now add `GROUP BY`. The same three measures repeat for each carrier, from one query over the orders of 10 to 22 July 1996. The freight column puts `Freight` after THEN instead of 1, so it totals the charges."
         },
         {
           "type": "sql-example",
@@ -222,7 +222,7 @@
             "       SUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders,",
             "       ROUND(SUM(CASE WHEN Freight >= 50 THEN Freight ELSE 0 END), 2) AS high_freight",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10253 AND 10262",
+            "WHERE OrderDate >= '1996-07-10' AND OrderDate < '1996-07-23'",
             "GROUP BY ShipVia",
             "ORDER BY ShipVia;"
           ],
@@ -275,7 +275,7 @@
           "sql": [
             "SELECT COUNT(CASE WHEN Freight < 20 THEN 1 ELSE 0 END) AS low_orders",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252;"
+            "WHERE OrderDate < '1996-07-10';"
           ],
           "cell": {
             "row": 0,
@@ -314,7 +314,7 @@
           "sql": [
             "SELECT COUNT(CASE WHEN Freight < 20 THEN 1 END) AS low_orders",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10248 AND 10252;"
+            "WHERE OrderDate < '1996-07-10';"
           ],
           "cell": {
             "row": 0,
@@ -350,13 +350,13 @@
           "type": "fill",
           "id": "f-amount",
           "coach": "Ask what each qualifying order contributes. Are you adding money or counting orders?",
-          "prompt": "For orders 10253 to 10257, add up the freight on the orders of 50 or more. Fill in what the THEN branch should contribute.",
+          "prompt": "For the week of 10 to 16 July 1996, finance wants the freight on orders of 50 or more added up. Fill in what the THEN branch should contribute.",
           "scaffold": [
             "SELECT COUNT(*) AS total_orders,",
             "       SUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders,",
             "       ROUND(SUM(CASE WHEN Freight >= 50 THEN [[amt]] ELSE 0 END), 2) AS high_freight",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10253 AND 10257;"
+            "WHERE OrderDate >= '1996-07-10' AND OrderDate < '1996-07-17';"
           ],
           "blanks": [
             {
@@ -372,7 +372,7 @@
             "       SUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders,",
             "       ROUND(SUM(CASE WHEN Freight >= 50 THEN Freight ELSE 0 END), 2) AS high_freight",
             "FROM dbo.Orders",
-            "WHERE OrderID BETWEEN 10253 AND 10257;"
+            "WHERE OrderDate >= '1996-07-10' AND OrderDate < '1996-07-17';"
           ],
           "expected": {
             "rowCount": 1,
