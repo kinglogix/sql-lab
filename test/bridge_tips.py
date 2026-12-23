@@ -65,6 +65,7 @@ async def main():
         b = await p.chromium.launch()
         # First run goes directly to experience. Familiar tools are optional in Settings.
         async def open_tools(pg):
+            await past_first_query(pg)
             await pg.wait_for_selector('#levelTitle')
             await pg.click('#choosePath'); await pg.wait_for_selector('#app.v-path')   # Settings appears once a start is chosen
             await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)")
@@ -103,6 +104,7 @@ async def main():
         pg, errs, ctx = await newpage(b, js=NAMED, rm=True); await open_tools(pg)
         check(await pg.evaluate("getComputedStyle(document.querySelector('.tchip')).transitionDuration") in ('0s', '0.0s'), 'picker: no motion with reduced motion'); await ctx.close()
         pg, errs, ctx = await newpage(b, js=NAMED)
+        await past_first_query(pg)
         await pg.reload(); await pg.wait_for_selector('#levelTitle')
         check(await ls(pg, 'tools') is None, 'returning to the level screen leaves tools unset')
         await ctx.close()

@@ -67,6 +67,9 @@ async def main(url):
                 check(await pg.evaluate("document.activeElement.id") == 'fqTitle', f'{t}: focus starts on the heading')
                 check(await pg.evaluate("document.querySelector('#home').scrollTop") == 0 and await pg.evaluate(IN_VIEW, '#fqRun') and await pg.evaluate(IN_VIEW, '#fqSkip'), f'{t}: Run and Skip visible without scrolling')
                 check(not await pg.is_visible('#bnav') and not await pg.is_visible('#dsBtn'), f'{t}: no navigation yet')
+                if size in ('884', '1366'):
+                    w, above, below = await pg.evaluate("(() => { const h = document.querySelector('#home').getBoundingClientRect(), r = document.querySelector('#firstQuery').getBoundingClientRect(); return [r.width, r.top - h.top, h.bottom - r.bottom]; })()")
+                    check(600 <= w <= 680 and abs(above - below) <= 40, f'{t}: a roomy card in the middle ({w:.0f} wide, {above:.0f} above, {below:.0f} below)')
                 check(await pg.locator('#firstQuery .fqroom .sky[data-state=idle]').count() == 1 and await pg.locator('.fqroom .prop').count() >= 2, f'{t}: Sky awake in her room')
                 words = len((await pg.inner_text('#fqTitle') + ' ' + await pg.inner_text('.fqsample')).split())
                 check(words < 45, f'{t}: {words} words before the editor')
@@ -86,7 +89,8 @@ async def main(url):
                 check(await pg.evaluate("document.querySelector('#firstQuery textarea').getAttribute('inputmode')") == 'none', f'{t}: key taps do not call up the keyboard')
                 await press(pg, pg.locator('#fqRun')); await pg.wait_for_selector('.fqwin')
                 check(await pg.inner_text('.fqwin') == 'Your first real query. 77 products answered.', f'{t}: true row count')
-                check(await pg.locator('#fqOut tbody tr').count() == 4 and '77 rows' in await pg.inner_text('#fqOut .gridmeta'), f'{t}: first four rows of 77')
+                rows = 8 if size in ('884', '1366') else 4
+                check(await pg.locator('#fqOut tbody tr').count() == rows and '77 rows' in await pg.inner_text('#fqOut .gridmeta'), f'{t}: first {rows} rows of 77')
                 check(await pg.inner_text('#fqRun') == 'Continue' and not await pg.is_visible('#fqSkip') and await glowing(pg) == [], f'{t}: only Continue is left')
                 check(await pg.evaluate("document.querySelector('#home').scrollTop") == 0 and await pg.evaluate(IN_VIEW, '#fqOut tbody tr:last-child') and await pg.evaluate(IN_VIEW, '#fqRun'), f'{t}: rows and Continue on screen without scrolling')
                 bad = await pg.evaluate(LAYOUT); check(not bad, f'{t}: nothing overlapping after Run {bad}')

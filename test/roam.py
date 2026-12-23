@@ -172,6 +172,44 @@ async def main():
         check(errs == [], f'desktop: no page errors {errs}')
         await pg.context.close()
 
+        # ---------- a control that turns up later (the once-only world invitation): before a trip, on the card, mid-walk ----------
+        # The same line Home builds (worldInvite), put where Home puts it.
+        INVITE = """(() => { document.querySelector('#worldInvite')?.remove(); const d = document.createElement('div'); d.className = 'hinvite'; d.id = 'worldInvite';
+          d.innerHTML = '<span>Topic finished. <button class="lnk" id="worldTry" type="button">Practise it in Starfall</button></span><button class="iconbtn" aria-label="Dismiss">x</button>';
+          const g = document.querySelector('#home .hgrid2'); g.parentNode.insertBefore(d, g); })()"""
+        # put a button somewhere and say, in the same breath (no frame in between), whether she is on it
+        DROP = """async at => { const R = __sqlLabSky.roam, was = R.box(); const x = at === 'ahead' ? (was.l + was.r) / 2 + (__sqlLabSky.home.el.getBoundingClientRect().left > was.l ? 1 : -1) * 90 : (was.l + was.r) / 2;
+          const k = document.createElement('button'); k.id = 'late'; k.textContent = 'Late'; k.style.cssText = 'position:fixed;z-index:1;width:40px;height:30px;left:' + (x - 20) + 'px;top:' + (was.b - 34) + 'px';
+          document.body.append(k); await Promise.resolve(); const b = R.box(), r = k.getBoundingClientRect();
+          return {out: R.out, on: !!b && b.l < r.right && r.left < b.r && b.t < r.bottom && r.top < b.b}; }"""
+        # speed to the walk home, then nearly stop her in it
+        WALK = """() => new Promise(ok => { const R = __sqlLabSky.roam; R.speed(200); const w = () => { if (R.seg === 'walk' || R.seg === 'hop') { R.speed(0.02); ok(true); } else if (!R.out) ok(false); else requestAnimationFrame(w); }; w(); })"""
+        pg, errs = await page(b, 1440, 900)
+        await fresh(pg, '#home'); await pg.evaluate(SAMPLER)
+        async def nap():
+            await pg.evaluate("document.querySelector('#late')?.remove(); document.querySelector('#worldInvite')?.remove(); __sqlLabSky.roam.speed(1)")
+            if await R(pg, 'out'): await pg.evaluate("dispatchEvent(new Event('resize'))")
+            await pg.wait_for_timeout(500)
+            return await pg.evaluate("__sqlLabSky.roamNow('today')")
+        await pg.evaluate(INVITE); await samp_reset(pg)
+        await pg.evaluate("__sqlLabSky.roamNow('today')"); await pg.wait_for_timeout(300)
+        if await R(pg, 'out'): await pg.evaluate(WALK); await pg.evaluate('__sqlLabSky.roam.speed(30)'); await wait_home(pg)
+        s = await samp(pg); check(not s['bad'], f'invitation already there: trip stays clear of it {s["bad"]}')
+        check(await nap(), f'a fresh nap on the Today card ({await R(pg, "skip")})')
+        await samp_reset(pg); await pg.evaluate(INVITE); await pg.wait_for_timeout(1200)
+        s = await samp(pg); check(not s['bad'], f'invitation arrives while she rests: never on it {s["bad"]}')
+        for where in ('on her', 'ahead'):
+            check(await nap() and await pg.evaluate(WALK), f'walking home ({where})')
+            await pg.wait_for_timeout(100)
+            got = await pg.evaluate(DROP, where)
+            check(not got['on'] and not got['out'], f'a button appears {where} mid-walk: she goes straight home, never over it {got}')
+        check(await nap() and await pg.evaluate(WALK), 'walking home (invitation)')
+        await samp_reset(pg); await pg.evaluate(INVITE); await pg.evaluate('__sqlLabSky.roam.speed(1)'); await pg.wait_for_timeout(2500)
+        s = await samp(pg); check(not s['bad'], f'invitation arrives mid-walk: never on it {s["bad"]}')
+        check(await pg.evaluate("!__sqlLabSky.home.el.classList.contains('roam-away') || __sqlLabSky.roam.out"), 'one Sky at a time afterwards')
+        check(errs == [], f'late controls: no page errors {errs}')
+        await pg.context.close()
+
         # ---------- warm-up: never during, sits beside the score after ----------
         pg, errs = await page(b, 1440, 900)
         await fresh(pg, '#home', NO_COUSINS + "localStorage.setItem('nwlab.review', JSON.stringify({'D1': {solvedAt:'2026-12-01', reviews:0, nextDue:'2026-12-10'}})); localStorage.setItem('nwlab.progress', JSON.stringify({'D1':'done'}));")

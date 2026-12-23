@@ -609,6 +609,32 @@ pre.scaffold.reflow{line-height:1.6!important}
 .fqwin{margin:8px 0 0;text-align:center;font-weight:600;color:var(--ok)}
 .fqact{display:flex;align-items:center;gap:8px}
 .fqact .btn.primary{flex:1;min-height:46px;font-size:16px}
+/* wider than a phone: the block sits in the middle of the screen instead of hugging the top */
+@media (min-width:761px){
+  .app.firstrun #home:has(>.fqwrap){display:flex;flex-direction:column}
+  .app.firstrun #home>.hwrap.fqwrap{margin:auto;width:100%;max-width:660px}
+}
+/* and with height to spare (the Fold open, a desktop) it grows: the room, the code, the keys and the rows (same query as FQ_ROOMY) */
+@media (min-width:761px) and (min-height:800px){
+  .hfirst.fqbox{gap:16px}
+  .fqbox h1{font-size:32px}
+  #firstQuery .fqroom{--nh:116px;--fl:13px;height:116px}
+  #firstQuery .fqroom [data-slot^=wall],#firstQuery .fqroom [data-slot=window]{top:18px;height:42px}
+  .fqbox .fqsample{padding:10px 18px 12px}
+  .fqsample small{font-size:15px}
+  .fqsample pre{font-size:18px}
+  #firstQuery .editor-wrap .CodeMirror{font-size:18px;height:140px}
+  #firstQuery.won .editor-wrap .CodeMirror{height:88px}
+  #firstQuery .keybar{gap:8px;padding-top:9px;padding-bottom:10px}
+  #firstQuery .keybar .kk{height:46px;min-width:44px;font-size:16px}
+  #firstQuery .keybar .kk.sym{font-size:19px}
+  #firstQuery .keybar .kk.chip{height:40px;font-size:16px}
+  #firstQuery .keybar .kbsug{min-height:40px}
+  #firstQuery .fqout table.grid{font-size:14.5px}
+  #firstQuery .fqout .grid td{padding:7px 12px}
+  #firstQuery .fqwin{font-size:18px}
+  .fqact .btn.primary{min-height:54px;font-size:18px}
+}
 /* "Already use any of these?" chips (first run + Settings) */
 .tchips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-self:stretch;margin:4px 0}
 .setsec .tchips{justify-content:flex-start;margin-top:2px}
