@@ -272,13 +272,13 @@ async def chapter(page, device, url):
     await expect(speedys_contact).to_contain_text(UPDATED_PHONE)
     await expect(speedys_contact).not_to_contain_text(CONTACTS[0][1])
     await expect(scene).not_to_contain_text(re.compile(r'ShipVia|ShipperID'))
-    await expect(action(scene, 'continue')).to_have_count(0)
+    await expect(action(scene, 'continue')).to_be_disabled()   # docked and disabled, with its reason
     await screenshot(page, device, '04-0-initial')
     for order in ('10249', '10251'):
         await action(scene, f'follow-{order}').click()
         await expect(scene.locator('.data-grid tr[data-match=true]').filter(has_text='Speedy Express')).to_have_count(1)
         await expect(speedys_contact).to_contain_text(UPDATED_PHONE)
-        await expect(action(scene, 'continue')).to_have_count(0)
+        await expect(action(scene, 'continue')).to_be_disabled()
         if order == '10249':
             await screenshot(page, device, '04-1-first-match')
     await action(scene, 'follow-10248').click()

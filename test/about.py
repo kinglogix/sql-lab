@@ -34,6 +34,13 @@ async def main():
                 await ctx.add_init_script(f"if(!localStorage.getItem('nwlab.theme')){{localStorage.setItem('nwlab.theme',JSON.stringify('{'night' if night else 'day'}'));localStorage.setItem('nwlab.userName',JSON.stringify('Sam'));localStorage.setItem('nwlab.askedName','true');localStorage.setItem('nwlab.level',JSON.stringify('some'))}}")
                 return ctx
 
+            # ---- public privacy page (app stores link to it) ----
+            pg = await b.new_page(viewport={'width': 360, 'height': 780}); await pg.goto(url + 'privacy.html')
+            body = await pg.locator('main').inner_text()
+            check('no account, no ads and no tracking' in body, 'privacy page opens')
+            check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'privacy page fits 360px')
+            await pg.close()
+
             # ---- standalone: phone ----
             ctx = await context(360, 780, has_touch=True, is_mobile=True)
             pg = await ctx.new_page(); errs = []; outside = []

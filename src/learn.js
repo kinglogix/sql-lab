@@ -585,10 +585,11 @@ async function openLesson(lid, o={}){
       const les = await lessonFile(lid);
       if (!active()) return;
       const saved = lessonPositions.get(lid);
+      const stay = LRN.stay && LRN.stay.lid === lid ? LRN.stay.step : null; LRN.stay = null;
       if (o.recap) { LRN.cur = {lid, les, step:'recap', mode:'recap', resume: saved?.step || resumeStep(lid)}; renderReader(); return; }
       const r = lrec(lid);
       const applying = o.apply || (!o.test && !o.step && (saved ? saved.applying : pendingReport(lid, store.get('place', null))));
-      const step = applying ? 'practice' : o.step || (o.test ? 'test' : saved ? saved.step : resumeStep(lid));
+      const step = applying ? 'practice' : o.step || (o.test ? 'test' : saved ? saved.step : stay || resumeStep(lid));
       if (!o.test && saved && saved.step === step) position = saved;
       LRN.cur = {lid, les, step, applying, ti:step === 'try' ? tryTaskIndex(les, r.tryResume) : 0, mode: o.test ? 'test' : 'steps', test: o.test ? {kind:'lesson', items: les.quickCheck.blocks.slice(), i:0, res:[]} : null};
       if (!o.test) { r.at = step; lsave(lid, r); }
@@ -676,15 +677,20 @@ function lfootBtns(){
   else if (c.step === 'practice') { const pc = practiceCount(c.lid);
     next = pc.n >= pc.req ? {label:'Next: Remember →', fn:() => nextStep()} : {label: pc.n ? 'Continue practice →' : 'Start practice →', fn:() => startPractice()}; }
   else { const r = lrec(c.lid);
-    next = stepDone(r.steps.remember) ? (x.i < x.n - 1 ? {label:`Start lesson ${x.i + 2} →`, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i + 1].id)} : {label:'Back to the Path →', fn:() => go('path')}) : {label:'Finish lesson ✓', fn:() => finishLesson()}; }
+    next = stepDone(r.steps.remember) ? (x.i < x.n - 1 ? {label:`Start lesson ${x.i + 2} →`, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i + 1].id)} : {label:'Back to the Path →', fn:() => go('path')}) : memoryAnswered(c, r) ? {label:'Finish lesson ✓', fn:() => finishLesson()} : {label:'Skip for now', quiet:true, fn:() => finishLesson()}; }
   return {prev, next, hint};
+}
+/* Remember: until the question from memory has had a go, moving on is offered quietly ("Skip for now"), not as the big button. */
+function memoryAnswered(c, r){
+  const q = (c.les.steps.find(s => s.kind === 'remember') || {blocks:[]}).blocks.filter(b => b.type === 'predict' || b.type === 'fill');
+  return !q.length || q.some(b => r.tries[b.id]);
 }
 function renderFoot(){
   const c = LRN.cur; if (!c) return; const f = $('#lfoot'), m = $('#mnext'); if (!f) return;
   const {prev, next, hint, skip} = lfootBtns(); f.textContent = ''; m.textContent = '';
-  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, skip ? el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}) : null, el('button',{class:'btn primary',id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
+  f.append(...[el('button',{class:'btn ghost',id:'lprev',text:prev.label,onclick:prev.fn}), el('span',{class:'sp'}), hint ? el('span',{class:'t',text:hint}) : null, skip ? el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}) : null, el('button',{class:'btn primary' + (next.quiet ? ' soft' : ''),id:'lnext',text:next.label,onclick:next.fn})].filter(Boolean));
   if (skip) m.append(el('button',{class:'lnk lskip',text:skip.label,onclick:skip.fn}));
-  m.append(el('button',{class:'btn primary',text:next.label,onclick:next.fn}));
+  m.append(el('button',{class:'btn primary' + (next.quiet ? ' soft quiet' : ''),text:next.label,onclick:next.fn}));
   lfootH(); requestAnimationFrame(() => { lfootH(); mnextSoft(); });
 }
 /* Phone See it: the sticky Next stays quiet (outlined) until the step has been scrolled to its end, so it doesn't compete with the examples' Run buttons. */
@@ -692,7 +698,7 @@ function mnextSoft(){
   const L = $('#learnv'), b = $('#mnext .btn'); if (!L || !b) return; const c = LRN.cur;
   if (!L._soft) { L._soft = true; L.addEventListener('scroll', () => mnextSoft(), {passive:true}); }
   const soft = !!(c && c.mode === 'steps' && c.step === 'see' && phone() && L.scrollTop + L.clientHeight < L.scrollHeight - 40);
-  b.classList.toggle('soft', soft);
+  b.classList.toggle('soft', soft || b.classList.contains('quiet'));
 }
 function tryTasks(les = LRN.cur.les){ const s = les.steps.find(x => x.kind === 'try'); return s ? s.blocks.filter(b => ['predict','fill','write'].includes(b.type)) : []; }
 function tryTaskIndex(les, resume){ return Math.max(0, tryTasks(les).findIndex(b => b.id === resume?.blockId)); }
@@ -806,7 +812,7 @@ function renderStep(R){
     const rc = st.blocks.find(b => b.type === 'recap'); const r = lrec(lid);
     const card = stepCard('Remember' + mins, 'Keep it', 'One question from memory, then the key points. Items from this lesson come back in your warm-ups so they stick.'); R.append(card);
     for (const b of st.blocks.filter(b => b.type === 'predict' || b.type === 'fill')) {
-      const T = renderTask(b, {help:{key:lid + ':' + b.id, lid, title:les.title}, onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); }});
+      const T = renderTask(b, {help:{key:lid + ':' + b.id, lid, title:les.title}, onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); renderFoot(); }});
       const chk = el('button',{class:'btn',text:'Check',onclick:() => { const v = T.check(); if (v != null) chk.hidden = true; }});
       const prevT = r.tries[b.id];
       card.append(el('div',{class:'rtask'}, T.el, prevT ? el('p',{class:'rprev',text: prevT.first ? 'You answered this from memory: right first time. Check again any time.' : 'You tried this one already. Have another go if you like.'}) : null, el('div',{class:'qactions'}, chk)));
@@ -1066,11 +1072,13 @@ function renderDataStart(){
   const content = el('div',{});
   const status = el('p',{class:'data-feedback',role:'status','aria-atomic':'true'});
   const actions = el('div',{class:'data-choices data-actions'});
+  const reason = el('p',{class:'data-why','aria-live':'polite'});
+  const dock = el('div',{class:'data-dock'},reason,actions);
   const path = el('a',{href:'#path',class:'data-path',text:'Path'});
   const dots = el('div',{class:'hsegs data-dots','aria-hidden':'true'},...DATA_TITLES.map(() => el('i')));
   const body = el('section',{class:'hcard data-start','aria-labelledby':'data-chapter-title'},
     el('div',{class:'data-top'},kicker,path),
-    dots,title,content,status,actions);
+    dots,title,content,status,dock);
 
   const save = () => store.set('dataChapter',state);
   const choices = (...items) => el('div',{class:'data-choices'},...items);
@@ -1116,7 +1124,7 @@ function renderDataStart(){
     return {
       ready:find === 'order', need:'Pick a way to find the order to continue.',
       message:find === 'company' ? 'Speedy Express carried both orders. The company name gives us two matches. Try the order number.' :
-        find === 'order' ? 'The order number finds one confirmation. A fact becomes data when we record it for later use. These records came from the order-entry system. A form, file, or another system could also supply data.' : '',
+        find === 'order' ? 'One match. A fact we record for later is data. These came from order entry; forms, files or other systems supply data too.' : '',
       content:[
         el('p',{text:'Sky asks, “A customer is calling about order 10249. What would help us find their delivery?”'}),
         el('div',{class:'data-receipts'},...samples.map((row,i)=>receipt(row,find === 'company' || (find === 'order' && i === 0)))),
@@ -1225,7 +1233,7 @@ function renderDataStart(){
       state.transfer ? 'Follow the matching numbers. Each order points to one carrier.' :
       'The first two orders use Speedy Express. Now try order 10248. Tap its 3 to find the carrier.';
     return {
-      ready, waitForMatch:!state.transfer,
+      ready, need:!state.transfer ? 'Tap the 3 beside order 10248 to continue.' : 'Choose the table to update to continue.',
       message:ready ? 'Yes. Shippers keeps one phone number per carrier. Orders only needs the carrier ID.' :
         state.change === 'Orders' ? 'Orders has the ID. Look for the table with a Phone column and try again.' : '',
       content:[
@@ -1297,7 +1305,7 @@ function renderDataStart(){
     const spot = el('div',{class:'spot'});
     content.replaceChildren(el('div',{class:'hfsky','aria-hidden':'true'},spot),
       el('p',{class:'data-done',text:'You can now find one record, follow an ID to another table, and pick the columns you need.'}));
-    status.textContent = '';
+    status.textContent = ''; reason.textContent = '';
     actions.replaceChildren(button('lesson','Start Lesson 1',()=>learnGo('learn-' + DATA_LESSON + '-from-data'),{class:'btn primary'}));
     homeSkyFirst(spot);
     if (newScene) { host.scrollTop = 0; title.focus({preventScroll:true}); }
@@ -1328,31 +1336,37 @@ function renderDataStart(){
     actions.replaceChildren(...[why ? null : button('back','Back',()=>{
       if (!state.step) state.intro = intro ? 'why' : 'northwind';
       move(Math.max(0,state.step - 1));
-    },{class:'btn ghost'}),scene.waitForMatch ? null : next].filter(Boolean));
-    status.textContent = scene.message || (!scene.ready && !scene.next && !scene.waitForMatch ? scene.need || '' : '');
+    },{class:'btn ghost'}),next].filter(Boolean));
+    status.textContent = scene.message || '';
+    reason.textContent = !scene.ready && !scene.next ? scene.need || '' : '';
     [...dots.children].forEach((d, i) => { d.className = intro ? '' : i < state.step ? 'd' : i === state.step ? 'c' : ''; });
+    let end = status.textContent ? status : null;
     if (newScene) {
       host.scrollTop = 0;
       title.focus({preventScroll:true});
+      if (!state.phoneStage || state.step !== 2 || intro) end = null;   // only the phone-number stages arrive with feedback
     } else {
       const target = Array.from(body.querySelectorAll('[data-chapter-action]')).filter(b=>b.dataset.chapterAction === action)[index];
       const focus = target || body.querySelector('[data-chapter-action=record-order]') ||
         (scene.ready ? next : body.querySelector('[data-chapter-action=show-receipt], [data-chapter-action=undo-record]')) || title;
       focus.focus({preventScroll:!!target});
-      // A match or answer can add content below the phone navigation bar.
-      const carrierAction = action.startsWith('follow-') || action.startsWith('change-');
-      const finalAnswer = scene.ready && /^(row-|source-|column-|fresh-list$)/.test(action);
-      if (carrierAction || finalAnswer) {
-        const end = carrierAction && !state.transfer ? content.querySelector('.carrier-match') : actions;
-        requestAnimationFrame(()=>{
-          if (!end?.isConnected) return;
-          const nav = $('#bnav').getBoundingClientRect();
-          const bottom = Math.min(host.getBoundingClientRect().bottom, nav.height ? nav.top : innerHeight);
-          const overflow = end.getBoundingClientRect().bottom + 16 - bottom;
-          if (overflow > 0) host.scrollBy({top:overflow,behavior:skyRM() ? 'auto' : 'smooth'});
-        });
-      }
+      if (action.startsWith('follow-') && !state.transfer) end = content.querySelector('.carrier-match');
     }
+    requestAnimationFrame(()=>{
+      if (!body.isConnected) return;
+      // phones: the action bar is fixed above the tabs, so leave room for it and keep feedback clear of it
+      const fixed = getComputedStyle(dock).position === 'fixed';
+      const nav = $('#bnav').getBoundingClientRect();
+      dock.style.bottom = fixed && nav.height ? (innerHeight - nav.top) + 'px' : '';
+      body.style.marginBottom = fixed ? dock.offsetHeight + 'px' : '';
+      // where the buttons sit in the page (wider screens), a finished answer brings them into view too
+      if (!fixed && !newScene && scene.ready && /^(change-|row-|source-|column-|fresh-list$)/.test(action)) end = actions;
+      if (!end?.isConnected) return;
+      const bottom = fixed ? dock.getBoundingClientRect().top : host.getBoundingClientRect().bottom;
+      const r = end.getBoundingClientRect();
+      const overflow = Math.min(r.bottom + 12 - bottom, r.top - host.getBoundingClientRect().top - 8);
+      if (overflow > 0) host.scrollBy({top:overflow,behavior:skyRM() ? 'auto' : 'smooth'});
+    });
   }
   save();
   host.replaceChildren(el('div',{class:'hwrap'},body));

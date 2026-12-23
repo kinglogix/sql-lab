@@ -63,6 +63,15 @@ CARDS = """() => { const bad = [];
       const r = p.getBoundingClientRect(); if (b.left < r.left - 1 || b.right > r.right + 1 || b.top < r.top - 1 || b.bottom > r.bottom + 1) bad.push('clipped by ' + (p.id || p.className)); break; } }
   return bad; }"""
 
+# decorations, bed, bowls and Sky that overlap a toolbar button or the chalkboard
+ROOM = r"""() => { const st = document.querySelector('#roomStrip'); const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  const fixed = getComputedStyle(document.querySelector('#runset')).position === 'fixed';
+  const blocks = [...st.querySelectorAll('button, #roomChalk')].filter(e => vis(e) && !e.closest('.skynook') && !(fixed && e.closest('#runset')));
+  const art = [...st.querySelectorAll('.skynook .sky-c, .skynook .prop > *, .roomdeco [data-slot^=wall] > *, .roomdeco [data-slot=window] > *')].filter(vis);
+  const bad = []; for (const a of art) for (const b of blocks) if (hit(a.getBoundingClientRect(), b.getBoundingClientRect())) bad.push((a.closest('[data-slot]')?.dataset.slot || a.closest('.prop')?.firstElementChild?.getAttribute('class') || a.getAttribute('class')) + ' x ' + (b.id || b.textContent.trim().slice(0,12)));
+  return {w: Math.round(st.getBoundingClientRect().width), cls: st.className.replace('edbar','').trim(), art: art.length, bad: [...new Set(bad)]}; }"""
+
 async def main(url):
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -93,7 +102,7 @@ async def main(url):
             check(w > .85 and await above_nav(pg, '[data-chapter-action=continue]') and await pg.locator('.data-dots i').count() == 6, f'{size}: full-width button on screen, six dots')
             await shot(pg, f'{size}-chapter-intro')
             await pg.click('[data-chapter-action=continue]'); await pg.click('[data-chapter-action=continue]')
-            check(await pg.is_disabled('[data-chapter-action=continue]') and (await pg.text_content('.data-feedback')).strip() != '', f'{size}: disabled Continue says why')
+            check(await pg.is_disabled('[data-chapter-action=continue]') and (await pg.text_content('.data-why')).strip() != '', f'{size}: disabled Continue says why')
             await shot(pg, f'{size}-chapter-call')
             await pg.evaluate("localStorage.setItem('nwlab.dataChapter', JSON.stringify({intro:null, step:5, done:true, wrap:true}))"); await pg.reload()
             await pg.wait_for_selector('.data-start[data-scene=done]'); await pg.wait_for_timeout(400)
@@ -103,6 +112,83 @@ async def main(url):
             await pg.click('[data-chapter-action=lesson]'); await pg.wait_for_selector('#learnv .lex')
             check('fq-01' in await pg.evaluate('location.hash'), f'{size}: goes to Lesson 1')
             check(not pg.errs, f'{size}: chapter without errors {pg.errs}'); await pg.context.close()
+        # every chapter activity keeps its next step docked above the tabs on a small phone
+        SIZES.setdefault('360s', (360, 640))
+        pg = await open_(b, url, '360s', LEARNER, 'before-first-query')
+        STATE = """(() => { const nav = document.querySelector('#bnav').getBoundingClientRect(), dock = document.querySelector('.data-dock').getBoundingClientRect(), btn = document.querySelector('.data-dock .btn.primary'), r = btn && btn.getBoundingClientRect(), f = document.querySelector('.data-feedback');
+            const fr = f.getBoundingClientRect(), words = [...document.querySelectorAll('.data-start p')].map(e => e.textContent.trim().split(/\\s+/).length);
+            return {shown: !!r && r.bottom <= nav.top + 1 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === btn, why: !!r && (!btn.disabled || !!document.querySelector('.data-why').textContent.trim()), feedback: f.textContent ? [fr.top, dock.top - fr.bottom] : null, words: Math.max(...words)}; })()"""
+        steps = [None, 'continue', 'continue', 'find-order', 'continue', 'record-order', 'record-order', 'continue', 'edit-phone', 'keep-one-contact', 'edit-shared-phone', 'continue',
+                 'follow-10249', 'follow-10248', 'change-shippers', 'continue', 'row-company', 'source-shippers', 'continue', 'column-company', 'column-phone', 'fresh-list']
+        for i, action in enumerate(steps):
+            if action:
+                await pg.click(f'[data-chapter-action="{action}"]'); await pg.wait_for_timeout(600)
+            r = await pg.evaluate(STATE)
+            check(r['shown'] and r['why'] and r['words'] <= 30, f'360x640 chapter step {i} ({action}): action bar visible, reason when disabled, short text {r}')
+            if action and r['feedback'] and action not in ('continue',):
+                check(r['feedback'][1] >= 0, f'360x640 chapter step {i} ({action}): feedback sits above the action bar {r["feedback"]}')
+        await pg.context.close()
+        # the editor's toolbar room: whatever its width, nothing sits on a button or the chalk writing
+        for theme in ('day', 'night'):
+            pg = await open_(b, url, '1366', MID, 'practice', theme)
+            await pg.wait_for_selector('#roomStrip .sky', state='attached'); await pg.wait_for_timeout(500)
+            bad = []
+            for w in range(480, 1101, 40):
+                await pg.evaluate("w => { const e = document.querySelector('.editor-wrap'); e.style.width = e.style.maxWidth = w + 'px'; }", w); await pg.wait_for_timeout(500)
+                for pose in ('bed', 'food', 'water', 'plant', 'attend'):
+                    await pg.evaluate("""p => { const h = window.__sqlLabSky, s = h.practice, k = s.size / 100, sp = h.spots; s.stopWander();
+                        s.setX(p === 'food' ? sp.food + 59 * k : p === 'water' ? sp.water - 59 * k : p === 'attend' ? h.attendX : sp[p]);
+                        s.setState({bed: 'sleep', food: 'eat', water: 'drink', plant: 'walk', attend: 'idle'}[p]); }""", pose)
+                    await pg.wait_for_timeout(120)
+                    bad += [f'{w} {pose}: {x}' for x in (await pg.evaluate(ROOM))['bad']]
+            check(not bad, f'{theme}: nothing overlaps a button or the chalkboard at editor widths 480-1100 {bad[:6]}')
+            await pg.context.close()
+        # the Practice rail follows the Path, with the current lesson on screen
+        pg = await open_(b, url, '1366', LEARNER, 'practice'); await pg.wait_for_selector('#rail .exbtn.cur'); await pg.wait_for_timeout(600)
+        heads = await pg.eval_on_selector_all('#rail .mod h3', 'e => e.map(x => x.textContent)')
+        check(heads[0] == 'Your first query' and heads.index('Transforming') < heads.index('CASE WHEN'), f'rail modules follow the Path ({heads[:5]})')
+        check(await pg.evaluate("(() => { const r = document.querySelector('#rail').getBoundingClientRect(), c = document.querySelector('#rail .exbtn.cur').getBoundingClientRect(); return c.top >= r.top && c.bottom <= r.bottom; })()"), 'rail: current question is scrolled into view')
+        await pg.context.close()
+        # the one-time world question belongs to Practice
+        ON = "[...document.querySelectorAll('#bnav button.on, .topnav .on')].map(e => e.textContent.trim())"
+        for size in ('412', '1366'):
+            pg = await open_(b, url, size, dict(LEARNER, worldAsked=False, homeStarted=True), 'home')
+            await pg.click(('#topnav' if size == '1366' else '#bnav') + ' >> text=Practice'); await pg.wait_for_selector('#homeWorld'); await pg.wait_for_timeout(600)
+            check(set(await pg.evaluate(ON)) == {'Practice'}, f'{size}: world question shows Practice highlighted {await pg.evaluate(ON)}')
+            await pg.locator('.hworld').nth(1).click(); await pg.wait_for_selector('#app.v-practice'); await pg.wait_for_timeout(800)
+            check(set(await pg.evaluate(ON)) == {'Practice'} and await pg.evaluate('location.hash') == '#practice', f'{size}: choosing a world lands on Practice')
+            await pg.context.close()
+        # Remember: skipping is quiet until the question from memory has had a go
+        AT = {'fq-01-what-is-a-table': {'steps': {k: 'done' for k in ('understand', 'see', 'try')}, 'tries': {}, 'at': 'remember'}}
+        for size, bar in (('412', '#mnext'), ('1366', '#lfoot')):
+            pg = await open_(b, url, size, dict(MID, learn=AT), 'learn-fq-01-what-is-a-table')
+            btn = pg.locator(bar + ' .btn.primary'); await btn.wait_for(); await pg.wait_for_timeout(500)
+            check(await btn.text_content() == 'Skip for now' and 'soft' in await btn.get_attribute('class'), f'{size}: before answering, a quiet "Skip for now"')
+            await shot(pg, f'{size}-remember-unanswered')
+            await pg.locator('#learnv .rtask').get_by_text('Nothing. The query only shows you the rows.').click()
+            chk = pg.locator('#learnv .rtask .qactions .btn')
+            if await chk.is_visible(): await chk.click()
+            await pg.wait_for_timeout(600)
+            check('Finish lesson' in await btn.text_content() and 'soft' not in await btn.get_attribute('class'), f'{size}: after answering, the primary Finish lesson')
+            await pg.context.close()
+        # reloading a finished lesson stays at its end, not back at Understand
+        pg = await open_(b, url, '360', dict(MID, learn=AT), 'learn-fq-01-what-is-a-table')
+        await pg.locator('#mnext .btn.primary').click(); await pg.wait_for_timeout(900)
+        await pg.reload(); await pg.wait_for_selector('#learnv .reader[data-step]'); await pg.wait_for_timeout(700)
+        check(await pg.get_attribute('#learnv .reader', 'data-step') == 'remember' and await pg.locator('#ldone').count() == 1, f"reload after finishing: still at the end ({await pg.get_attribute('#learnv .reader', 'data-step')})")
+        await pg.context.close()
+        # at 360 the speech bubble sits beside Sky, never over her
+        pg = await open_(b, url, '360', MID, 'practice'); await pg.wait_for_selector('#roomStrip .sky', state='attached'); await pg.wait_for_timeout(800)
+        for frac in (0, .5, 1):
+            await pg.evaluate("f => { const h = window.__sqlLabSky, s = h.practice; s.stopWander(); s.setState('idle'); s.setX(h.zone[0] + f * (h.zone[1] - h.zone[0])); }", frac)
+            await pg.evaluate("window.__sqlLabSky.say('From memory, too!')"); await pg.wait_for_timeout(500)
+            r = await pg.evaluate("""(() => { const b = document.querySelector('#skybubble'), a = b.getBoundingClientRect(), c = document.querySelector('#roomStrip .sky .sky-c').getBoundingClientRect();
+                return {shown: b.classList.contains('on'), over: Math.min(a.right, c.right) - Math.max(a.left, c.left)}; })()""")
+            check(r['shown'] and r['over'] <= 4, f'360: speech bubble beside Sky, not over her (start {frac}: {r})')
+        await pg.click('#setBtn'); await pg.wait_for_selector('.setgrp')
+        t = await pg.eval_on_selector('.setgrp:last-of-type summary small, #grpProgress summary small', "e => [e.textContent, e.scrollWidth <= e.clientWidth + 1]")
+        check(t[0].endswith(' solved') and '·' not in t[0] and t[1], f'360: progress summary is short and whole ({t})')
+        await pg.context.close()
         # Sky sits up by day and curls up at night: in both she stays clear of the "Chapter done" title
         for size in ('360', '412', '1366'):
             for theme in ('day', 'night'):
