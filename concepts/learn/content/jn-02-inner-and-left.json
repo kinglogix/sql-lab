@@ -26,7 +26,7 @@
     "Find rows with no match using LEFT JOIN and IS NULL."
   ],
   "quickCheck": {
-    "intro": "Know LEFT JOIN and the 'who has no match' trick? Get these two right on the first try and we'll skip ahead.",
+    "intro": "Know LEFT JOIN and the 'who has no match' trick? Get these two right on the first try and this lesson is done.",
     "passRule": "all-first-try",
     "blocks": [
       {

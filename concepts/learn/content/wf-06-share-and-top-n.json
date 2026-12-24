@@ -19,7 +19,7 @@
     "Explain why a window result can't be filtered in the same SELECT, and choose ROW_NUMBER or RANK for ties."
   ],
   "quickCheck": {
-    "intro": "Done this before? Three questions, all right on the first try, and you go straight to practice.",
+    "intro": "Done this before? Three questions, all right on the first try, and this lesson is done.",
     "passRule": "all-first-try",
     "blocks": [
       {

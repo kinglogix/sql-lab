@@ -23,7 +23,7 @@
     "Say why COUNT(*) and COUNT(column) can give different answers."
   ],
   "quickCheck": {
-    "intro": "Already comfortable with COUNT and SUM? Get these two right on the first try and we'll skip ahead to practice.",
+    "intro": "Already comfortable with COUNT and SUM? Get these two right on the first try and this lesson is done.",
     "passRule": "all-first-try",
     "blocks": [
       {

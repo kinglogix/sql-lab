@@ -16,7 +16,7 @@
     "Compare each row with its own group: difference from the group average and share of the group total."
   ],
   "quickCheck": {
-    "intro": "Used PARTITION BY before? Get these three right on the first try and we'll take you straight to practice.",
+    "intro": "Used PARTITION BY before? Get these three right on the first try and this lesson is done.",
     "passRule": "all-first-try",
     "blocks": [
       {

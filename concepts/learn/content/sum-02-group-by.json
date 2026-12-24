@@ -25,7 +25,7 @@
     "Predict how many rows a GROUP BY gives back."
   ],
   "quickCheck": {
-    "intro": "Used GROUP BY before? Get these two right on the first try and we'll skip ahead to practice.",
+    "intro": "Used GROUP BY before? Get these two right on the first try and this lesson is done.",
     "passRule": "all-first-try",
     "blocks": [
       {

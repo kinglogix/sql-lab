@@ -23,7 +23,7 @@
     "Write an INNER JOIN with ON and table nicknames."
   ],
   "quickCheck": {
-    "intro": "Joined tables before? Get these two right on the first try and we'll skip ahead to practice.",
+    "intro": "Joined tables before? Get these two right on the first try and this lesson is done.",
     "passRule": "all-first-try",
     "blocks": [
       {

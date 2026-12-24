@@ -199,8 +199,8 @@ async def main():
             await answer(pg, blk); await pg.click('#lnext'); await pg.wait_for_timeout(250)
             if i == 0: await shot(pg, 'testout_day_1440')
             await pg.click('#lnext'); await pg.wait_for_timeout(250)
-        check('Skipped as known' in await pg.text_content('.tres'), 'Test out pass: skipped as known')
-        await pg.click('#lnext'); await pg.wait_for_timeout(300)
+        check('You know this one' in await pg.text_content('.tres') and (await pg.text_content('#lnext')).startswith('Start lesson'), 'Test out pass: lesson done, next lesson offered')
+        await pg.click('#testPractice'); await pg.wait_for_timeout(300)
         cls = [await pg.get_attribute(f'#lstepper li:nth-child({k})', 'class') for k in (1, 2, 3)]
         check(all('d' in c.split() for c in cls) and 'skipped' in await pg.text_content('#lstepper'), f'steps 1-3 skipped as known {cls}')
         check(await pg.get_attribute('#lstepper li.c', 'class') and 'Practice' in await pg.text_content('#lstepper li.c'), 'lands on Practice')
@@ -258,7 +258,7 @@ async def main():
             for blk, ok in zip(items, (True, False, True)):
                 await answer(pg, blk, right=ok); await pg.click(nx); await pg.wait_for_timeout(250); await pg.click(nx); await pg.wait_for_timeout(250)
             tx = await pg.text_content('.tres')
-            check('2 of 3 right' in tx and 'scenic' not in tx and 'Lessons 2 and 6 are marked as known' in tx, f'{tag} A: partial result copy ({tx[:90]!r})')
+            check('2 of 3 right' in tx and 'scenic' not in tx and 'Lessons 2 and 6 are marked done' in tx, f'{tag} A: partial result copy ({tx[:90]!r})')
             check(await pg.locator('.tres .tolist li').count() == 3 and 'lesson by lesson' in tx, f'{tag} A: "Test out lesson by lesson" for lessons 1, 3, 5')
             check('Go to lesson 4' in await pg.text_content(nx), f'{tag} A: primary goes to the first missed lesson (4)')
             lr = json.loads(await pg.evaluate("localStorage.getItem('nwlab.learn')"))

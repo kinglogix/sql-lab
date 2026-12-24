@@ -16,7 +16,7 @@
     "Explain how a missing PARTITION BY lets values leak from one customer into the next."
   ],
   "quickCheck": {
-    "intro": "Already use LAG for month-over-month? Three questions, all right first time, and you skip to practice.",
+    "intro": "Already use LAG for month-over-month? Three questions, all right first time, and this lesson is done.",
     "passRule": "all-first-try",
     "blocks": [
       {
