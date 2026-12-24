@@ -1,13 +1,13 @@
 {
-  "run": "51616402647",
-  "commit": "323059818b18104c2147cb241ea3bc0df6000aa3",
+  "run": "51639215105",
+  "commit": "499b352c1970613f29afa729ab08cb80269e009a",
   "android": {
-    "result": "success",
+    "result": "failure",
     "steps": {
       "web": "success",
       "build": "success",
       "lint": "failure",
-      "emulator": "success"
+      "emulator": "failure"
     },
     "versions": {
       "node": "v24.24.0",
@@ -15,15 +15,15 @@
       "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
     },
     "sizes": {
-      "apk_bytes": 6764809,
-      "aab_bytes": 5891920
+      "apk_bytes": 6765461,
+      "aab_bytes": 5892474
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
       "android.permission.RECEIVE_BOOT_COMPLETED",
       "android.permission.VIBRATE",
       "android.permission.WAKE_LOCK",
-      "com.skysstudy.sqllab.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+      "com.biscuitandbracket.sqllab.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
     ],
     "lint": [
       "/home/runner/work/sql-lab/sql-lab/native/android/gradle/wrapper/gradle-wrapper.properties:3: Warning: A newer version of Gradle than 9.8.2 is available: 9.9.4 [AndroidGradlePluginVersion]",
@@ -60,38 +60,26 @@
       ""
     ],
     "app_log": [
-      "12-24 15:42:35.688  3062  3062 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.keys (#95841815) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-24 15:42:35.688  3062  3062 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-24 15:42:35.688  3062  3062 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)",
-      "12-24 15:42:35.691  3062  3062 I chromium: [INFO:CONSOLE(338)] \"%cnative %cApp.addListener (#95841816) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-24 15:42:35.691  3062  3062 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-24 15:42:35.691  3062  3062 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)",
-      "12-24 15:42:35.714  3062  3062 I chromium: [INFO:CONSOLE(338)] \"%cnative %cApp.addListener (#95841817) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-24 15:42:35.714  3062  3062 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-24 15:42:35.714  3062  3062 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)",
-      "12-24 15:44:25.645  3062  3062 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#84452502) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-24 15:44:25.645  3062  3062 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-24 15:44:25.645  3062  3062 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)"
+      "12-24 18:07:26.256   522  2197 W ActivityTaskManager: Force removing ActivityRecord{c989e13 u0 com.biscuitandbracket.sqllab/.MainActivity t8 f}}: app died, no saved state"
     ],
     "checks": [
-      "tapped #lv-regular",
-      "ok   the name is saved with the level",
-      "screenshot android-2-after-welcome",
       "ok   Practice opens",
       "before keyboard {\"inner\": 842, \"visual\": 842, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": null, \"view\": \"#practice\", \"coarsePointer\": false, \"touchPoints\": 5}",
       "emulator reports a mouse pointer: asked for touch, coarse now True",
       "tapped .CodeMirror-code",
-      "keyboard open {\"inner\": 530, \"visual\": 530, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": true, \"keyBarBottom\": 530, \"view\": \"#practice\", \"coarsePointer\": true, \"touchPoints\": 5}",
+      "tapped .CodeMirror-code",
+      "tapped .CodeMirror-code",
+      "keyboard open {\"inner\": 842, \"visual\": 842, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": 549, \"view\": \"#practice\", \"coarsePointer\": true, \"touchPoints\": 5}",
       "screenshot android-3-keyboard",
-      "ok   the SQL key bar sits on the keyboard",
-      "ok   back with the keyboard up only closes it",
+      "FAIL the keyboard opens when the editor is tapped",
       "tapped #themeBtn",
       "screenshot android-4-practice-night",
       "ok   Run / Check are docked above the tabs (gap 7px)",
-      "ok   back goes to Home",
+      "FAIL back goes to Home",
       "screenshot android-5-home-night",
-      "before the last back {\"view\":\"#home\",\"open\":[],\"snapped\":false}",
-      "ok   back on Home leaves the app",
+      "before the last back {\"view\":\"#practice\",\"open\":[],\"snapped\":false}",
+      "still in front; page now {\"view\":\"#practice\",\"open\":[],\"snapped\":false}; exitApp asked: False",
+      "FAIL back on Home leaves the app",
       "ok   progress restored after deleting localStorage",
       "screenshot android-6-after-storage-purge",
       "warm-up: {\"day\":\"2026-12-26\",\"done\":false}",
@@ -103,22 +91,46 @@
       "pending reminders: [{\"id\":1,\"at\":\"Sat Dec 26 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 4772",
-      "why  12-24 15:42:37.484   520   572 I ActivityManager: Killing 3474:com.android.intentresolver/u0a92 (adj 0): change com.android.intentresolver",
-      "why  12-24 15:42:37.659   520   572 I ActivityManager: Killing 3530:com.android.nfc/1027 (adj 0): change com.android.nfc",
-      "why  12-24 15:42:37.909   520   572 I ActivityManager: Killing 2182:com.google.android.gm/u0a144 (adj 0): change com.google.android.gm",
-      "why  12-24 15:42:40.616   520  1849 I ActivityManager: Killing 2855:com.android.chrome/u0a149 (adj 905): Sync transaction while in frozen state",
-      "why  12-24 15:42:41.937   520   572 I ActivityManager: Killing 3685:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
-      "why  12-24 15:42:42.006   520   572 I ActivityManager: Killing 0:com.google.android.settings.intelligence/u0a118 (adj -10000): change com.google.android.settings.intelligence",
-      "why  12-24 15:44:25.719   520   534 I ActivityManager: Killing 3201:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
-      "why  12-24 15:44:26.000   520  2368 I ActivityManager: Force stopping com.skysstudy.sqllab appid=10192 user=0: from pid 4761",
-      "why  12-24 15:44:26.001   520  2368 I ActivityManager: Killing 3062:com.skysstudy.sqllab/u0a192 (adj 900): stop com.skysstudy.sqllab due to from pid 4761",
-      "why  timestamp=2026-12-24 15:44:26.001 pid=3062 realUid=10192 packageUid=10192 definingUid=10192 user=0",
-      "why  process=com.skysstudy.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0",
-      "why  importance=400 pss=89MB rss=213MB description=stop com.skysstudy.sqllab due to from pid 4761 state=empty trace=null",
-      "why  timestamp=2026-12-24 15:44:25.719 pid=3201 realUid=99000 packageUid=10192 definingUid=10134 user=0",
+      "app process at the end: 5319",
+      "why  12-24 18:04:14.216   522   575 I ActivityManager: Killing 3509:com.android.intentresolver/u0a92 (adj 905): change com.android.intentresolver",
+      "why  12-24 18:04:14.227   522   575 I ActivityManager: Killing 3547:com.android.nfc/1027 (adj 905): change com.android.nfc",
+      "why  12-24 18:04:17.821   522   575 I ActivityManager: Killing 2483:com.google.android.gm/u0a141 (adj 0): change com.google.android.gm",
+      "why  12-24 18:04:25.536   522   575 I ActivityManager: Killing 3987:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
+      "why  12-24 18:07:26.253   522  2197 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5303",
+      "why  12-24 18:07:26.254   522  2197 I ActivityManager: Killing 3593:com.biscuitandbracket.sqllab/u0a192 (adj 0): stop com.biscuitandbracket.sqllab due to from pid 5303",
+      "why  12-24 18:07:26.256   522  2197 I ActivityManager: Killing 3831:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
+      "why  timestamp=2026-12-24 18:07:26.256 pid=3831 realUid=99000 packageUid=10192 definingUid=10134 user=0",
       "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0",
-      "why  importance=300 pss=88MB rss=185MB description=isolated not needed state=empty trace=null"
+      "why  importance=300 pss=86MB rss=181MB description=isolated not needed state=empty trace=null",
+      "why  timestamp=2026-12-24 18:07:26.254 pid=3593 realUid=10192 packageUid=10192 definingUid=10192 user=0",
+      "why  process=com.biscuitandbracket.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0",
+      "why  importance=100 pss=87MB rss=207MB description=stop com.biscuitandbracket.sqllab due to from pid 5303 state=empty trace=null",
+      "FAIL the keyboard opens when the editor is tapped",
+      "FAIL back goes to Home",
+      "FAIL back on Home leaves the app"
+    ],
+    "errors": [
+      "FAIL the keyboard opens when the editor is tapped",
+      "FAIL back goes to Home",
+      "FAIL back on Home leaves the app",
+      "FAIL the keyboard opens when the editor is tapped",
+      "FAIL back goes to Home",
+      "FAIL back on Home leaves the app",
+      "why  12-24 18:04:14.227   522   575 I ActivityManager: Killing 3547:com.android.nfc/1027 (adj 905): change com.android.nfc",
+      "why  12-24 18:04:17.821   522   575 I ActivityManager: Killing 2483:com.google.android.gm/u0a141 (adj 0): change com.google.android.gm",
+      "why  12-24 18:04:25.536   522   575 I ActivityManager: Killing 3987:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
+      "why  12-24 18:07:26.253   522  2197 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5303",
+      "why  12-24 18:07:26.254   522  2197 I ActivityManager: Killing 3593:com.biscuitandbracket.sqllab/u0a192 (adj 0): stop com.biscuitandbracket.sqllab due to from pid 5303",
+      "why  12-24 18:07:26.256   522  2197 I ActivityManager: Killing 3831:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
+      "why  timestamp=2026-12-24 18:07:26.256 pid=3831 realUid=99000 packageUid=10192 definingUid=10134 user=0",
+      "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0",
+      "why  importance=300 pss=86MB rss=181MB description=isolated not needed state=empty trace=null",
+      "why  timestamp=2026-12-24 18:07:26.254 pid=3593 realUid=10192 packageUid=10192 definingUid=10192 user=0",
+      "why  process=com.biscuitandbracket.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0",
+      "why  importance=100 pss=87MB rss=207MB description=stop com.biscuitandbracket.sqllab due to from pid 5303 state=empty trace=null",
+      "FAIL the keyboard opens when the editor is tapped",
+      "FAIL back goes to Home",
+      "FAIL back on Home leaves the app"
     ]
   },
   "ios": {
@@ -134,7 +146,7 @@
       "xcode": "Xcode 27.1"
     },
     "sizes": {
-      "simulator_app_bytes": 8132720
+      "simulator_app_bytes": 8134366
     },
     "app_log": [],
     "checks": [
