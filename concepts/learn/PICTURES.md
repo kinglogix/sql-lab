@@ -1,0 +1,58 @@
+# Lesson pictures: everyday first
+
+*Asked for by Kennis, 2026-12-24: "it doesn't always have to be a shelf... be creative, and strategic... put human perspectives first."*
+Grew out of `SHELF_FIRST.md`; all of its rules hold here. This file says how a picture is chosen, who is in it, and what each lesson shows.
+
+## The questions (ask them in this order, before drawing)
+1. **What does a new person see first**, and what are they quietly thinking? ("What is this? Is it for me? What happens next?")
+2. **What is the real difficulty?** Not the keyword: the idea people trip on.
+3. **What everyday thing already works exactly like this?** Not "looks like": *works like*, including the awkward cases.
+4. **Is the movement the meaning?** If the sound of the keyword were removed, would the picture still show what SQL does?
+5. **Where does the comparison break?** If it breaks inside this lesson, choose another one.
+6. **Would an adult at work and a twelve-year-old both be happy to see it?**
+7. **Is it better than what is there?** If the current picture on real data already does the job, leave it alone.
+
+## One world
+Sky's room, her treats (`src/shelf.js`), her friends Milo, Bea, Otis and Pip (`src/pictures/cast.js`), her walks, her kitchen. The same facts
+every time, so a learner spends no effort on the story. Things from an earlier lesson come back when the next idea builds on them
+(the receipt, the parcel, the envelope, the bowls). Pictures never change the facts.
+
+## Shape of a picture
+- Leads with one human sentence (Sky wonders, or a friend needs something), at most about 15 words.
+- 2 to 4 steps, about 15 seconds. SQL lines appear with plain words beside them when they start to matter, not before.
+- Every SQL line runs as written on SQL Server, and what is drawn is exactly what it returns.
+- Ends by handing over to the real data in one sentence.
+- Beginner topics (Foundations): the everyday picture replaces the old one. Later topics: it comes first and the picture on real data may stay
+  second, but the step must not get longer: cut words the pictures now say.
+
+## The map
+| Lesson | What people trip on | Picture | What moves |
+|---|---|---|---|
+| Opening, fq-03, fq-04, flt-01, flt-04, sum-01, sum-02, jn-01 | | Sky's shelf | see SHELF_FIRST.md |
+| flt-02 AND, OR, IN | "and" in speech often means OR | `garden-gates`: friends coming to play | AND: two gates one after the other. OR: two gates side by side. IN: one gate with a guest list |
+| flt-03 LIKE, BETWEEN | what % stands for; are the ends included? | `scarf-and-stick`: book spines, a scarf over the part we do not care about; then friends at a measuring stick | the scarf covers any number of letters, even none; someone exactly on the mark is let in |
+| trn-01 Calculated columns | it happens on every row, and the table stays as it was | `receipt`: how many, price each, line total | each line works itself out; the shelf labels do not change |
+| trn-02 NULL in maths, divide by zero | why one unknown spoils the answer | `smudged-receipt`: one price is smudged | the smudge spreads to that line's total only; a sticky 0 is a choice, not the truth; sharing between 0 friends has no answer |
+| trn-03 Dates | what DATEDIFF counts | `paw-calendar`: a wall calendar | YEAR and MONTH tear off; paw prints step from day to day: count the steps, not the days touched |
+| sum-04 WHERE or HAVING | same word "filter", two moments | `basket-or-shelf`: the basket from sum-02 | WHERE takes treats out of the basket before sorting; HAVING turns away whole shelves after counting |
+| jn-02 INNER, LEFT | why a row vanishes | `no-tag`: the apple came from the garden, so it has no shop tag | INNER leaves it behind; LEFT keeps it, with an empty place |
+| jn-03 Fan-out | why a total comes out too big | `delivery-fee`: one parcel, three treats, one delivery fee of 5 | the fee is copied beside each treat: adding gives 15 |
+| case-01 Searched CASE | order of the tests matters | `coin-sorter`: parcels roll along a slope with slots | each falls through the first slot that fits; swap the slots and it goes wrong |
+| case-02 Custom order | A to Z is not the order people mean | `weekday-cards`: Fri, Mon, Thu, Tue, Wed | each card gets a number on its back; sorted by the number |
+| case-03 Conditional aggregation | one pass, several counts | `door-clickers`: friends come through the door past three clickers | one walk; each clicker decides for itself whether to click or add |
+| case-04 ISNULL and CASE | showing a fallback is not filling in the data | `sticky-note`: the closed jar again | a note on the answer says "not counted"; the jar stays closed |
+| subq-01 IN and > | a question inside a question | `envelope`: brackets are an envelope | the inside question is asked first; its answer goes into the envelope; the outside question reads it |
+| subq-02 Derived table | get to one row per thing first | `pack-first`: the parcel from jn-03 | the three treats go into one box, then the fee is attached once |
+| subq-03 Scalar | one value beside every row | `stamp`: one answer, made into a stamp | the same number is stamped on each row; a different row's stamp when the question looks at the row |
+| subq-04 EXISTS | yes or no, not a list | `knock-knock`: knocking on friends' doors, "any toys?" | stops at the first yes; NOT EXISTS keeps the quiet houses |
+| corr-01 Own group | compared with whom? | `height-marks`: Bea is short beside everyone, tall for a small dog | the line on the wall moves for each group |
+| corr-02 Latest per person | latest for each, and ties | `photo-piles`: a pile of photos per friend | newest on top of each pile; two from the same day both stay on top |
+| corr-03 Rewrite as JOIN | same answer, less walking | `pocket-note`: measuring the group again for each friend, or once, written on a note | trips counted: 4 against 2 |
+| cte-01 WITH | a step with a name | `mixing-bowl`: a bowl with a label | mix once, label it, then cook from the bowl |
+| cte-02 Chained CTEs | a later step can use an earlier one | `two-bowls` | the second bowl is filled from the first, never the other way round |
+| cte-03 Used twice | one definition, two uses | `two-spoons` | two spoons, one bowl; change the recipe once and both change |
+
+## Left alone on purpose
+- fq-01, fq-02: the opening has just shown a table; choosing real columns is clearer with real columns.
+- sum-03, corr-04, cte-04 and all six window lessons: their pictures move the learner's own rows, and the movement already is the meaning.
+- Practice, tests out, reports, quick cards.
