@@ -26,6 +26,7 @@ async def check_first_line(browser, width, height, *, from_home=False, d1=False)
         if from_home:
             await page.locator('#app.v-home').wait_for()
             await page.locator('#bnav [data-b="practice"]').tap()
+            await page.locator('#drillGo').tap()
         editor = page.locator(EDITOR)
         await editor.wait_for()
         await page.evaluate('document.fonts.ready')

@@ -150,8 +150,8 @@ async def main(url):
             pg = await open_(b, url, size, dict(LEARNER, worldAsked=False, homeStarted=True), 'home')
             await pg.click(('#topnav' if size == '1366' else '#bnav') + ' >> text=Practice'); await pg.wait_for_selector('#homeWorld'); await pg.wait_for_timeout(600)
             check(set(await pg.evaluate(ON)) == {'Practice'}, f'{size}: world question shows Practice highlighted {await pg.evaluate(ON)}')
-            await pg.locator('.hworld').nth(1).click(); await pg.wait_for_selector('#app.v-practice'); await pg.wait_for_timeout(800)
-            check(set(await pg.evaluate(ON)) == {'Practice'} and await pg.evaluate('location.hash') == '#practice', f'{size}: choosing a world lands on Practice')
+            await pg.locator('.hworld').nth(1).click(); await pg.wait_for_selector('#app.v-drill'); await pg.wait_for_timeout(800)
+            check(set(await pg.evaluate(ON)) == {'Practice'} and await pg.evaluate('location.hash') == '#drill', f'{size}: choosing a world lands on Practice')
             await pg.context.close()
         # Remember: skipping is quiet until the question from memory has had a go
         AT = {'fq-01-what-is-a-table': {'steps': {k: 'done' for k in ('understand', 'see', 'try')}, 'tries': {}, 'at': 'remember'}}
@@ -257,7 +257,7 @@ async def main(url):
         check(not await pg.evaluate(RING), f'deep link: no focus ring {await pg.evaluate(RING)}'); await pg.context.close()
         filt = dict(LEARNER, level='some', homeStarted=True, learnTopics={'first-query': {'testedOut': '2026-01-01'}})
         pg = await open_(b, url, '412', filt)
-        await pg.tap('#bnav [data-b=reference]'); await pg.wait_for_timeout(500)
+        await pg.tap('#bnav [data-b=reference]'); await pg.tap('.dtabs [data-d=notes]'); await pg.wait_for_timeout(500)
         title = await pg.eval_on_selector('.notesel', 'e => e.options[e.selectedIndex].text')
         check(title != 'Your first query', f'Reference opens on the lesson being learnt ({title})'); await pg.context.close()
         # Practice: no bare question codes
@@ -305,7 +305,7 @@ async def main(url):
         await shot(pg, '412-reference')
         for tab in ('path', 'home', 'practice'):
             await pg.click(f'#bnav [data-b={tab}]'); await pg.wait_for_timeout(500)
-            check(await on() == [tab, False, '#' + tab], f'{tab} tab matches the screen ({await on()})')
+            check(await on() == [tab, False, '#drill' if tab == 'practice' else '#' + tab], f'{tab} tab matches the screen ({await on()})')
         await pg.click('#bnav [data-b=home]'); await pg.wait_for_timeout(300)
         await pg.click('#bnav [data-b=reference]'); await pg.click('#bnav [data-b=reference]'); await pg.wait_for_timeout(300)
         check(await on() == ['reference', True, '#reference'], 'a second tap stays on Reference')

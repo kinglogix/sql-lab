@@ -1224,6 +1224,7 @@ header>.btn,header>.hicon{flex:none}
   <div class="boot" id="boot"><span class="spin"></span>Loading the practice database…</div>
   <section id="home" role="main" aria-label="Home" hidden></section>
   <section id="pathv" role="main" aria-label="Path" hidden></section>
+  <section id="drillv" role="main" aria-label="Practice" hidden></section>
   <nav class="rail" id="rail" aria-label="Lessons" hidden></nav>
   <div class="resizer" id="rh" aria-hidden="true" title="Drag to resize · double-click to hide"></div>
   <main id="main" hidden>
@@ -1232,7 +1233,7 @@ header>.btn,header>.hicon{flex:none}
     <div class="wustrip" id="wustrip" hidden></div>
     <section class="qcard">
       <div class="qtop">
-        <div class="qmeta"><span class="id" id="qid"></span><span class="sep">·</span><span id="qlesson"></span></div>
+        <div class="qmeta"><span class="id" id="qid"></span><span class="sep">·</span><button type="button" class="dlink" id="qlesson" title="All questions in this topic"></button></div>
         <div class="pager"><span id="qpos"></span><button class="iconbtn" id="prevBtn" aria-label="Previous question" title="Previous question"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="iconbtn" id="nextBtn" aria-label="Next question" title="Next question"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       </div>
       <p class="hsub qcousin" id="qcousin" hidden></p>
@@ -1279,7 +1280,8 @@ header>.btn,header>.hicon{flex:none}
   <div class="resizer" id="dh" aria-hidden="true" title="Drag to resize"></div>
   <aside class="drawer" id="drawer" hidden>
     <div class="dtabs">
-      <button class="tab on" aria-pressed="true" data-d="notes">Notes</button>
+      <button class="tab" aria-pressed="false" data-d="look">Look it up</button>
+      <button class="tab" aria-pressed="false" data-d="notes">Notes</button>
       <button class="tab" aria-pressed="false" data-d="tables">Tables</button>
       <button class="btn ghost dclose" id="dclose" aria-label="Close panel" title="Close">✕</button>
     </div>
@@ -1382,7 +1384,7 @@ function loadState(){
 }
 function markActive(){ const t = today(); if (activity[activity.length-1] !== t) { activity.push(t); if (activity.length > 400) activity = activity.slice(-400); dset('activity', activity); } }
 loadState();
-let lastRun = null, lastErr = null, pane = 'yours', dtab = store.get('dtab', 'notes') === 'tables' ? 'tables' : 'notes';
+let lastRun = null, lastErr = null, pane = 'yours', dtab = ['tables','notes'].includes(store.get('dtab', 'look')) ? store.get('dtab', 'look') : 'look';
 let chat = [];
 const expectedCache = {};
 
@@ -1749,6 +1751,11 @@ function practiceTab(){
   const q = practiceStart(); if (q !== curId) openEx(q);
   learnCrumb();
 }
+/* The Practice tab: the front page, unless a session or a lesson's own practice is under way. Tapped again from a question, it goes up to the front page. */
+function practiceHome(){
+  if (view === 'practice' ? wu : (wu || (LRN.ctx && LRN.ctx.lid))) { if (view !== 'practice') openPractice(); return; }
+  LRN.ctx = null; go('drill');
+}
 function openPractice(){ (LRN.ctx ? Promise.resolve() : syncWorld()).then(() => { practiceTab(); go('practice'); }); }
 function nextLabel(){
   const here = exById(curId), to = exById(nextQuestion());
@@ -2047,7 +2054,8 @@ function notesLesson(){
   return (o.stop.lessons || [])[0] || here;
 }
 function renderDrawer(){
-  const body = $('#dbody'); body.textContent = ''; body.scrollTop = 0;
+  const body = $('#dbody'); lookStop(); body.textContent = ''; body.scrollTop = 0;
+  if (dtab==='look') { renderLook(body); return; }
   if (dtab==='notes') {
     const at = notesLesson(); const ls = lessonsAll();
     const sel = el('select',{class:'notesel','aria-label':'Choose notes'});
@@ -2217,6 +2225,7 @@ function restartLearning(){
   for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
     for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])
       keys.push(dsKey(key,id));
+    keys.push(dsKey('sandbox',id));
   }
   restarting = true; // Ignore draft and resume saves during pagehide.
   try {
@@ -2424,7 +2433,7 @@ function closeDrawer(){ if (phone()) setBnav(currentSection()); $('#app').classL
 function toggleDrawer(tab){ if ($('#app').classList.contains('drawer-open') && dtab===tab) closeDrawer(); else openDrawer(tab); }
 function openTutor(){ if (phone()) { closeDrawer(); $('#rail').classList.remove('open'); setBnav('tutor'); } $('#tutor').hidden = false; setToggles(); renderTutor(); setTimeout(() => { if (!phone()) $('#ask').focus(); }, 30); }
 function closeTutor(){ $('#tutor').hidden = true; setToggles(); }
-function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (tab==='reference') tab = dtab; if (phone()) closeTutor(); const shut = !$('#app').classList.contains('drawer-open'); if (tab) setDrawerTab(tab); if (shut && dtab === 'notes' && Q) renderDrawer(); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav('reference'); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on');
+function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (tab==='reference') tab = dtab; if (phone()) closeTutor(); const shut = !$('#app').classList.contains('drawer-open'); if (tab) setDrawerTab(tab); if (shut && dtab !== 'tables' && Q) renderDrawer(); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav('reference'); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on');
   if (phone() && location.hash !== '#reference') { refFrom = location.hash; history.pushState(null, '', '#reference'); } }
 function closeOverlays(){ if (narrow()) closeDrawer(); if (phone()) closeTutor(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(currentSection()); }
 function setBnav(k){
@@ -2750,7 +2759,7 @@ function mountSqlEditor(host, o){ // o.keys: 'on' shows the key bar whatever the
   const dispose = () => { if (kit) kit.dispose(); };   // teardown when the editor leaves the page (lessons)
   if (o.readOnly) { c.setOption('readOnly', true); return {cm:c, kit:null, dispose}; }
   if (window.EditorKit) kit = EditorKit.attach(c, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => o.keys || store.get('keyBar', 'auto'), keyBar2: () => store.get('kb2', false) === true, kb2Hand: () => store.get('kb2hand', 'R'),
-    keyset: o.keyset, onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), suggest: ed => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed)), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onLayout: o.onLayout, onRunPart: o.onRunPart });
+    keyset: o.keyset, onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), suggest: ed => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed)), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onLayout: o.onLayout, onRunPart: o.onRunPart, explains: info => !!lookKind(info), onExplain: info => openLook(lookKind(info)) });
   if (kit) { c.getWrapperElement().after(kit.bar); kit.bar.after(kit.bar2); kit.refresh(); } // docked under the code (flick up into it)
   c.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (kit && kit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
   return {cm:c, kit, dispose};
@@ -2828,11 +2837,11 @@ async function switchDataset(id){
   switching = null;
   if (wu) endWarmupQuiet();
   clearQuickPlace();
-  dset('drafts', drafts);
+  dset('drafts', drafts); sandDispose();
   dsId = id; store.set('dataset', id);
   applyDataset(info);
   if (!$('#tutor').hidden) renderTutor();
-  openEx(UN.openable(curId)); renderDrawer(); renderHome();
+  openEx(UN.openable(curId)); renderDrawer(); renderHome(); if (view === 'drill' || view === 'sandbox') { drillTopic = null; if (view === 'drill' && location.hash !== '#drill') history.replaceState(null, '', '#drill'); renderDrillView(); }
 }
 let switching = null;
 const WORLD_ICONS = {
@@ -3041,7 +3050,9 @@ function showView(v){
     rememberLearnPosition(prev);
     if (prev === 'practice') cancelAnimationFrame(practiceFrame);
   }
-  view = ['practice','path','learn','cards'].includes(v) ? v : 'home'; roamAbort(true);
+  view = ['practice','path','learn','cards','drill','sandbox'].includes(v) ? v : 'home'; roamAbort(true);
+  if (prev === 'sandbox' && view !== 'sandbox') sandDispose();
+  $('#app').classList.toggle('v-drill', view === 'drill' || view === 'sandbox'); $('#drillv').hidden = !(view === 'drill' || view === 'sandbox');
   if (view !== 'home') { $('#app').classList.remove('firstrun'); fqDispose(); }
   { const nv = view, deep = x => x === 'learn' || x === 'cards'; if (prev !== nv) { if (deep(nv) && !deep(prev)) snd('transition_up'); else if (deep(prev) && !deep(nv)) snd('transition_down'); } }
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice'); app.classList.toggle('v-path', view==='path'); app.classList.toggle('v-learn', view==='learn'); app.classList.toggle('v-cards', view==='cards');
@@ -3049,9 +3060,10 @@ function showView(v){
   if (view !== 'cards' && prev === 'cards') cardsCleanup();
   if (view !== 'learn' && prev === 'learn') { cleanupReader(); LRN.cur = null; LRN.hash = null; $('#learnv').textContent = ''; $('#lrail').textContent = ''; }
   if (view !== 'path' && prev === 'path') { chDispose(); $('#pathv').textContent = ''; }
-  setTopnav(view === 'learn' ? 'path' : view === 'cards' ? '' : view);
+  setTopnav(view === 'learn' ? 'path' : view === 'cards' ? '' : view === 'drill' || view === 'sandbox' ? 'practice' : view);
   if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; syncWorld(); } else { renderPath(); } }
   else if (view === 'learn') { $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('path'); }
+  else if (view === 'drill' || view === 'sandbox') { if (narrow()) closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('practice'); renderDrillView(); }
   else if (view === 'cards') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); }
   else {
     if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice');
@@ -3072,7 +3084,7 @@ function routeFromHash(){ const h = location.hash.slice(1);
   const drawerUp = $('#drawer').classList.contains('open');
   if (h === 'reference') {
     refRouting = true;
-    if (!view || (!phone() && view !== 'practice')) showView(phone() ? 'home' : 'practice');
+    if (!view || (!phone() && !['practice','drill','sandbox'].includes(view))) showView(phone() ? 'home' : 'practice');
     if (!drawerUp) openDrawer('reference'); else setBnav('reference');
     refRouting = false; return;
   }
@@ -3081,6 +3093,7 @@ function routeFromHash(){ const h = location.hash.slice(1);
   { const pm = h.match(/^path(?:-([a-z0-9-]+))?$/); if (pm) { const S = pathStops(); const ok = pm[1] && S.some(o => o.id === pm[1]); routePathPosition(ok ? pm[1] : null); showView('path'); return; } }
   if (/^(learn|testout|recap)(-|$)/.test(h)) { learnRoute(h); return; }
   if (/^cards-/.test(h)) { cardsRoute(h); return; }
+  if (drillRoute(h)) return;
   const v = h === 'practice' ? 'practice' : 'home';
   if (v === 'practice' && view !== 'practice' && !LRN.ctx && dsId !== worldId) { syncWorld().then(() => { if (location.hash === '#practice' && view !== 'practice') showView('practice'); }); return; }
   if (v !== view) showView(v); }
@@ -3350,7 +3363,7 @@ function renderHomeWorld(wrap){
   const box = el('div',{class:'hfirst hlevelbox',id:'homeWorld'}), spot = el('div',{class:'spot'});
   box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
   box.append(el('h1',{id:'worldTitle',text:'What are you into?'}), el('p',{class:'hflead',text:'Lessons use Northwind. Pick a world for Practice. You can switch any time.'}));
-  const pick = async id => { snd('select'); store.set('worldAsked', true); if (id !== worldId || id !== dsId) await switchWorld(id); go('practice'); };
+  const pick = async id => { snd('select'); store.set('worldAsked', true); if (id !== worldId || id !== dsId) await switchWorld(id); go('drill'); };
   const list = el('div',{class:'hlvs',role:'group','aria-label':'What are you into?'});
   DS.forEach(d => list.append(el('button',{class:'hlv hworld',type:'button','data-world':d.id,onclick:() => pick(d.id)}, worldIcon(d), el('span',{class:'wtx'}, el('b',{text:d.title}), el('small',{text:d.blurb || d.tagline || ''})))));
   box.append(list, el('button',{class:'hpick',id:'worldSkip',type:'button',text:'Not sure, start with Northwind',onclick:() => pick('northwind')}));
@@ -4101,10 +4114,11 @@ function wire(){
   drag($('#dh'), e => { drW = Math.max(300, Math.min(Math.round(innerWidth * 0.5), Math.round(innerWidth - e.clientX))); app.style.setProperty('--dwidth', drW + 'px'); }, () => store.set('dwidth', drW));
   $('#railBtn').onclick = () => { $('#rail').classList.add('open'); $('#scrim').classList.add('on'); railReveal(); };
   $('#setBtn').onclick = openSettings;
+  $('#qlesson').onclick = () => { const t = drillOf(curId); location.hash = t ? 'drill-' + t.id : 'drill'; };
   $('#topnav [data-v="practice"]').addEventListener('click', ev=>{
     if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
     if (choosePracticeWorld()) return ev.preventDefault();
-    if (view !== 'practice') { ev.preventDefault(); openPractice(); }
+    ev.preventDefault(); practiceHome();
   });
   document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => { const k = b.dataset.b;
     if (k==='reference') {
@@ -4113,8 +4127,8 @@ function wire(){
     }
     if (k==='home') { closeTutor(); go('home'); return; }
     if (k==='path') { closeTutor(); closeDrawer(); go('path'); return; }
-    if (k==='practice' && view!=='practice') { closeDrawer(); if (choosePracticeWorld()) return; closeTutor(); openPractice(); return; }
-    if (k==='practice') closeOverlays(); else if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
+    if (k==='practice') { const over = $('#drawer').classList.contains('open') || !$('#tutor').hidden; closeDrawer(); if (choosePracticeWorld()) return; closeTutor(); if (over && ['practice','drill','sandbox'].includes(view)) { closeOverlays(); return; } practiceHome(); return; }
+    if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
   $('#themeBtn').onclick = () => { setTheme(themeNext()); snd(SQLTheme.isNight() ? 'toggle_off' : 'toggle_on'); }; syncThemeBtn();
   setInterval(() => { const was = document.documentElement.className; SQLTheme.apply(); if (document.documentElement.className !== was) { syncThemeBtn(); skyThemeChanged(); } }, 60000);
   $('#dsBtn').onclick = ev => { ev.stopPropagation(); $('#dspop').hidden ? openDsPop() : closeDsPop(); };

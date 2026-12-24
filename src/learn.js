@@ -170,7 +170,7 @@ function resultBox(res, opts={}){
    The key bar shows only for the focused editor (one bar at a time), docked under the code in both lesson and keyboard views. */
 function lessonReveal(wrap){   // keep the focused editor (with its key bar) above the on-screen keyboard and below the header
   if (!wrap || !wrap.isConnected || wrap.classList.contains('kbsnap')) return; const vv = window.visualViewport; const bottom = vv ? vv.offsetTop + vv.height : innerHeight;
-  const sc = wrap.closest('#learnv') || document.scrollingElement; const r = wrap.getBoundingClientRect(); const sr = sc.getBoundingClientRect();
+  const sc = wrap.closest('#learnv, #drillv') || document.scrollingElement; const r = wrap.getBoundingClientRect(); const sr = sc.getBoundingClientRect();
   const top = Math.max(sr.top, 0) + 6; let d = r.bottom - (bottom - 8); if (d <= 0) return;
   d = Math.min(d, r.top - top); if (d > 0) sc.scrollTop += d;
 }
