@@ -126,7 +126,7 @@ final class AppUITests: XCTestCase {
         name.typeText("Sam\n")
         sleep(3)
 
-        // an optional "first query" screen may sit between the name and the level
+        // the level sits under the name, on the same screen
         let level = button(containing: "I write SQL regularly")
         if !level.waitForExistence(timeout: 10) && button(containing: "Skip").exists { tap(button(containing: "Skip"), "Skip") }
         check(level.waitForExistence(timeout: 20), "the level question appears")
@@ -151,7 +151,7 @@ final class AppUITests: XCTestCase {
         if world.waitForExistence(timeout: 8) { tap(world, "Northwind world") }
 
         // the editor: tap the empty line just under the starter comment, well clear of the key bar's chips
-        let comment = text(containing: "tables you need")
+        let comment = text(containing: "ables you need")
         check(comment.waitForExistence(timeout: 30), "Practice shows the editor")
         if !comment.isHittable { web.swipeUp(); sleep(2) }
         shot("ios-4-practice")

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from data_start import standalone_url
-from phone_common import open_phone
+from phone_common import LESSON, open_phone
 
 reports = json.loads((Path(__file__).resolve().parents[1] / 'concepts/learn/apply.json').read_text())
 
@@ -12,6 +12,10 @@ with standalone_url() as url, sync_playwright() as pw:
     for width, height in ((412, 915), (1440, 900)):
         context, page, errors = open_phone(browser, width, height)
         page.goto(url + '#path')
+        page.wait_for_selector('.topic:visible')
+        expect(page.locator('.topic:visible').first.locator('.treport')).to_have_count(0)   # quiet on day one: it comes after the first finished lesson
+        page.evaluate("l => localStorage.setItem('nwlab.learn', JSON.stringify({[l]: {steps: {understand:'done', see:'done', try:'done', remember:'done'}, completedAt: '2026-12-20'}}))", LESSON)
+        page.reload()
         page.wait_for_selector('.topic:visible')
         lid = next(iter(reports))
         card = page.locator('.topic:visible').first

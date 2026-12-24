@@ -26,84 +26,6 @@ async def enter_query(editor, sql):
     await editor.evaluate('(node, sql) => node.CodeMirror.setValue(sql)', sql)
 
 
-async def check_table_guide(page, width):
-    await page.get_by_role('button', name='Task 3', exact=True).click()
-    card = page.locator('#learnv .tcard')
-    guide = card.locator('.pdata')
-    await expect(guide.get_by_text('Northwind tables', exact=True)).to_be_visible()
-    await expect(guide.locator('thead th')).to_have_text(['What you need', 'Table name'])
-    await expect(guide.locator('tbody tr')).to_have_count(3)
-    await expect(guide.locator('tbody tr > :last-child')).to_have_text(['Shippers', 'Categories', 'Customers'])
-    assert await guide.evaluate('''guide => {
-        const table = guide.querySelector('table');
-        const frame = table.parentElement;
-        return frame.scrollWidth <= frame.clientWidth + 1 &&
-            table.getBoundingClientRect().right <= innerWidth;
-    }'''), 'Table guide overflows horizontally'
-    blank = card.get_by_placeholder('Table name', exact=True)
-    await expect(blank).to_be_visible()
-    await expect(blank).to_have_value('')
-    await screenshot(page, width, 'task-3-table-guide')
-
-    await blank.fill('Shippers')
-    await page.get_by_role('button', name='Check', exact=True).click()
-    await expect(card.locator('.fb.no')).to_contain_text('Not yet')
-    await expect(guide).to_be_visible()
-    await expect(blank).to_be_enabled()
-    retry = page.get_by_role('button', name='Check again', exact=True)
-    await expect(retry).to_be_visible()
-    await blank.fill('dbo.Categories')
-    await retry.click()
-    await expect(card.locator('.fb.no')).to_contain_text('already includes')
-    await expect(card.locator('.fb.no table')).to_have_count(0)
-    await page.wait_for_timeout(400)
-    await screenshot(page, width, 'task-3-retry')
-    await blank.fill('Categories')
-    await retry.click()
-    await expect(card.locator('.fb.ok')).to_contain_text('Correct')
-    await expect(card.locator('.fb.ok tbody tr')).to_have_count(8)
-    await screenshot(page, width, 'task-3-categories-result')
-
-    await page.get_by_role('button', name='Next task →', exact=True).click()
-    await expect(card.get_by_role('button', name='Task 4', exact=True)).to_have_attribute('aria-current', 'step')
-    await card.locator('.task-example summary').click()
-    reminder = card.locator('.task-example .lmd')
-    await expect(reminder).to_be_visible()
-    await expect(reminder).to_contain_text('*')
-    await expect(reminder).to_contain_text('every column')
-    await screenshot(page, width, 'task-4-star-guide')
-    # Task 4 is a short blank-editor rebuild now (was a fill-in): same star, new table.
-    await enter_query(card.locator('.CodeMirror'), 'SELECT * FROM dbo.Suppliers;')
-    await page.get_by_role('button', name='Check', exact=True).click()
-    await expect(card.locator('.fb.ok')).to_contain_text('Correct')
-    await page.get_by_role('button', name='Next task →', exact=True).click()
-    await expect(card.get_by_role('button', name='Task 5', exact=True)).to_have_attribute('aria-current', 'step')
-    await expect(card.locator('.task.t-write')).to_contain_text('Customers')
-    editor = card.locator('.CodeMirror')
-    await expect(editor).to_be_visible()
-    assert await editor.evaluate('node => node.CodeMirror.getValue()') == ''
-    await screenshot(page, width, 'task-5-blank-editor')
-
-    await enter_query(editor, 'SELECT CompanyName FROM dbo.Customers;')
-    await page.get_by_role('button', name='Check', exact=True).click()
-    await expect(card.locator('.fb.no')).to_contain_text('column')
-    await expect(retry).to_be_visible()
-    await expect(page.get_by_role('button', name='Next: Practice →', exact=True)).to_have_count(0)
-    await retry.click()
-    await card.locator('.wsol summary').click()
-    await expect(card.locator('.wsol pre')).to_contain_text('SELECT *')
-    await screenshot(page, width, 'task-5-retry')
-    await enter_query(editor, 'SELECT CustomerID, CompanyName, ContactName, ContactTitle, '
-                              'Address, City, Region, PostalCode, Country, Phone, Fax FROM dbo.Customers;')
-    await retry.click()
-    await expect(card.locator('.fb.ok')).to_contain_text('SELECT *')
-    await expect(card.locator('.fb.ok')).to_contain_text('91')
-    await expect(retry).to_be_hidden()
-    await screenshot(page, width, 'task-5-complete')
-    await page.get_by_role('button', name='Next: Practice →', exact=True).click()
-    await expect(page.locator('#learnv .plist2')).to_be_visible()
-
-
 async def check_method_feedback(page, lesson_id, sql, window):
     lesson = json.loads((ROOT / 'site/learn' / f'{lesson_id}.json').read_text())
     tasks = lesson['steps'][2]['blocks']
@@ -139,8 +61,7 @@ async def main():
                 assert tasks[-1]['type'] == 'write' and not tasks[-1].get('coach')
                 await page.goto(URL + '#learn-' + lesson['id'])
                 if lesson['id'] == 'fq-01-what-is-a-table':
-                    await expect(page.locator('#learnv')).to_contain_text('relational database')
-                    await expect(page.locator('#learnv')).to_contain_text('ShipVia')
+                    await expect(page.locator('#learnv')).to_contain_text('one kind of thing')
                     await page.locator('#lstepper li').nth(1).get_by_role('button').click()
                     first = page.locator('#learnv .lex').first
                     await first.get_by_role('button', name='Run ▶').click()
@@ -162,8 +83,6 @@ async def main():
                     await screenshot(page, width, 'first-query-example')
                 await details.locator('summary').click()
                 await expect(details.locator('.lmd')).to_be_hidden()
-                if lesson['id'] == 'fq-01-what-is-a-table':
-                    await check_table_guide(page, width)
                 # Mid-sized screens start with the lesson outline collapsed.
                 if await page.locator('.rail-collapsed #railToggle:visible').count():
                     await page.locator('#railToggle').click()

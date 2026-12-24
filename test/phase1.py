@@ -111,8 +111,9 @@ async def main():
         await pg.click('#modal .btn.primary'); await pg.wait_for_function("location.hash==='#home'")
         check(await pg.locator('#wuBtn').count() == 0 and 'rewritten from memory' in await pg.text_content('#progLine'), 'nothing due: no warm-up row, the progress line says what was rewritten')
         await pg.click('#topnav a[data-v=practice]'); await pg.wait_for_function("location.hash==='#practice'")
-        val = await pg.evaluate("document.querySelector('.CodeMirror').CodeMirror.getValue()")
-        check(val == '-- my old draft', 'draft restored after warm-up')
+        # 1.1 is finished, so the tab moves on; its old draft is kept
+        check(await pg.text_content('#qid') != '1.1', 'Practice tab after warm-up: not a finished question')
+        check((await ls(pg, 'nwlab.drafts')).get('1.1') == '-- my old draft', 'old draft kept after warm-up')
 
         # ---- normal practice still works ----
         await pg.evaluate("location.hash='practice'")
@@ -125,7 +126,7 @@ async def main():
         await pg.click('.dsopt[data-ds=tiny]')
         await pg.wait_for_function("document.querySelector('#dsName').textContent.includes('Tiny Bank')")
         check(await pg.locator('#solvedTxt').count() == 0, 'tiny dataset has its own (empty) progress: no line at zero')
-        check(await pg.get_attribute('.hcard.today', 'data-state') == 'dataset' and (await pg.text_content('#upTitle')).startswith('T.1'), 'tiny dataset: Up next continues that dataset')
+        check(await pg.get_attribute('.hcard.today', 'data-state') == 'dataset' and (await pg.text_content('#upTitle')).startswith('Count accounts'), 'tiny dataset: Up next continues that dataset')
         await pg.screenshot(path='test/phase1_home_tiny.png')
         await pg.click('#upBtn'); await pg.wait_for_function("location.hash==='#practice'")
         check(await pg.text_content('#qid') == 'T.1', 'tiny opens its first question')
@@ -142,7 +143,7 @@ async def main():
         check('Tiny Bank' in pr and 'Accounts(' in pr and 'Northwind' not in pr, 'tutor prompt uses active dataset name + schema')
         await pg.click('#tclose')
         await pg.reload(); await pg.wait_for_selector('#main:not([hidden])')
-        check('Tiny Bank' in await pg.text_content('#dsName') and await pg.text_content('#qid') == 'T.1', 'dataset choice and current question persist across reload')
+        check('Tiny Bank' in await pg.text_content('#dsName') and (await pg.text_content('#qid')).startswith('T.'), 'dataset choice persists across reload; a solved question gives way to the next open one')
         await pg.evaluate("location.hash='home'"); await pg.wait_for_selector('#home:not([hidden]) .upnext'); await pg.click('#dsBtn')
         await pg.click('.dsopt[data-ds=northwind]')
         await pg.wait_for_function("document.querySelector('#dsName').textContent.includes('Northwind')")

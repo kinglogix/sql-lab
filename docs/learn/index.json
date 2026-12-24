@@ -545,8 +545,8 @@
     {
      "id": "fq-01-what-is-a-table",
      "title": "Reading a table",
-     "summary": "Follow an order to its shipping company, then use SQL to ask for information from a table.",
-     "minutes": 8,
+     "summary": "Name the parts of a table, then ask for a whole one with SELECT * and FROM.",
+     "minutes": 6,
      "practice": [
       "FQ1.1",
       "FQ1.2"
@@ -554,8 +554,8 @@
      "required": 2,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 2,
-      "see": 2,
+      "understand": 1,
+      "see": 1,
       "try": 2,
       "practice": 1,
       "remember": 1

@@ -107,6 +107,10 @@ try:
     log('webview ' + str(page.js('navigator.userAgent')))
     check(page.wait("!!document.querySelector('#firstQuery #fqRun')"), 'the first screen is the editor')
     time.sleep(1); shot('android-1-first-screen')
+    page.tap('#firstQuery .keybar .kbkeys.words .kk:nth-child(2)'); time.sleep(.6)   # a wrong first key: Undo glows and takes it back
+    check(page.wait("!document.querySelector('.fqundo').hidden", 10), 'a wrong first key: Undo is offered')
+    page.tap('.fqundo'); time.sleep(.6)
+    check(page.js("document.querySelector('.fqundo').hidden && !document.querySelector('#firstQuery .CodeMirror').CodeMirror.getValue().trim()"), 'Undo takes it back')
     for _ in range(6):   # follow the glowing keys
         if page.js("!document.querySelector('#firstQuery .keybar .fqnext')"): break
         page.js("document.querySelector('#firstQuery .fqnext').scrollIntoView({block:'nearest', inline:'center'})"); time.sleep(.3)
@@ -119,8 +123,8 @@ try:
     check(page.js("!!window.SQLNative && document.documentElement.classList.contains('native-android')"), 'the native layer is running')
     check(page.js("navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(r => r.length === 0) : true"), 'no service worker')
     page.js("document.querySelector('#nameAsk input').value = 'Sam'")
-    page.tap('#nameAsk button')
-    page.tap('#lv-regular')
+    page.tap('#lv-regular')   # name and level share one screen; the level saves both
+    check(page.wait("JSON.parse(localStorage.getItem('nwlab.userName') || 'null') === 'Sam'", 15), 'the name is saved with the level')
     time.sleep(3)
     shot('android-2-after-welcome')
     page.js("location.hash = 'home'")

@@ -68,7 +68,7 @@ async def main(url):
         check((await calls('kbstyle')) == [], 'android: keyboard style left to the system')
 
         # storage mirror
-        await pg.fill('#nameAsk input', 'Sam'); await pg.get_by_role('button', name='Continue', exact=True).click()
+        await pg.fill('#nameAsk input', 'Sam'); await pg.click('#lv-new'); await pg.wait_for_timeout(600)
         await pg.wait_for_timeout(1200)
         check((await prefs()).get('nwlab.userName') == '"Sam"', 'a saved key is copied to Preferences (debounced)')
         await pg.evaluate("localStorage.setItem('nwlab.tmp', '1'); localStorage.setItem('other', '1')"); await pg.evaluate("__on.pause()"); await pg.wait_for_timeout(50)

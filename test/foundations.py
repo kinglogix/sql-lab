@@ -37,12 +37,8 @@ async def main():
             check('Opening chapter' == await pg.inner_text('#upTitle'), 'new user: Up next is the opening chapter')
             await pg.screenshot(path=str(OUT / 'home_new_390.png'))
             await pg.click('#upBtn')
-            for scene, title in [('why', 'Why learn SQL?'), ('northwind', 'Meet Northwind')]:
-                intro = pg.locator(f'.data-start[data-scene="{scene}"]')
-                await intro.get_by_role('heading', name=title, exact=True).wait_for()
-                await intro.locator('[data-chapter-action="continue"]').click()
-            await settle(pg, '.data-start[data-scene="1"]')
-            check('10249' in await pg.inner_text('.data-start'), 'new user: the introduction leads to the delivery request')
+            await settle(pg, '#chapterLive .CodeMirror')
+            check('Just the prices.' == await pg.inner_text('#data-chapter-title'), 'new user: the opening chapter starts on its first beat')
             check(not errs, 'home: no console errors %s' % errs[:2])
             # ===== B. Path: three section headers, phone and desktop, day and night =====
             for night in (False, True):

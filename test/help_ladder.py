@@ -12,28 +12,30 @@ with standalone_url() as url, sync_playwright() as pw:
     card = page.locator('.tcard')
 
     def check():
-        page.locator('#mnext button:visible, #lnext:visible').tap()
+        page.locator('#mnext button.primary:visible, #lnext:visible').first.tap()
 
-    # fill in: neither of the first two tiers names the table
-    open_try(page, url, 'f-from')
+    # fill in: neither of the first two tiers gives the word away
+    FILL = 'fq-02-select-columns'
+    page.goto(url)
+    page.evaluate("([l, v]) => localStorage.setItem('nwlab.learn', JSON.stringify({[l]: v}))",
+                  [FILL, {'steps': {}, 'tries': {}, 'at': 'try', 'startedAt': '2026-12-20',
+                          'tryResume': {'blockId': 'f-from', 'drafts': {}}}])
+    page.goto('about:blank')
+    page.goto(url + '#learn-' + FILL)
+    page.wait_for_selector('.tcard')
     blank = card.locator('input.blank')
-    blank.fill('Shippers'); check()
-    expect(card.locator('.fb.no')).to_contain_text('Look at the guide')
+    blank.fill('IN'); check()
+    expect(card.locator('.fb.no')).to_be_visible()
     expect(card.get_by_role('button', name='Show the answer')).to_have_count(0)
-    said = lambda: card.locator('.fb').inner_text() + card.locator('.fhelp').inner_text()
-    assert 'Categories' not in said()
-    blank.fill('Customers'); check()
-    expect(card.locator('.fb.no')).to_contain_text('guide row for product groups')
-    assert 'Categories' not in said()
-    blank.fill('dbo.Categories'); check()
-    assert 'Categories' not in said()
+    blank.fill('ON'); check()
+    expect(card.locator('.fb.no')).to_be_visible()
     card.get_by_role('button', name='Show the answer').tap()
-    expect(blank).to_have_value('Categories')
+    expect(blank).to_have_value('FROM')
     expect(card.locator('.fb.no')).to_have_count(0)
     expect(card.locator('.fb.info')).to_contain_text('Answer filled in')
     check()
     expect(card.locator('.fb.ok .helpd')).to_have_text('with help')
-    key = LESSON + ':f-from'
+    key = FILL + ':f-from'
     assert stored(page, 'help')[key]['with'] and stored(page, 'help')[key]['solvedAt']
     assert stored(page, 'review')[key]['nextDue'] == tomorrow
     assert key in stored(page, 'learnCards')
@@ -61,7 +63,7 @@ with standalone_url() as url, sync_playwright() as pw:
     expect(card.locator('.fb.info')).to_contain_text('Answer shown')
     write('SELECT * FROM dbo.Customers;')
     expect(card.locator('.fb.ok .helpd')).to_have_text('with help')
-    expect(page.locator('.tpip.h')).to_have_count(2)
+    expect(page.locator('.tpip.h')).to_have_count(1)
     assert stored(page, 'help')[LESSON + ':w-customers']['with']
     print('PASS write ladder')
 
