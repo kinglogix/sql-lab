@@ -1323,7 +1323,7 @@ function drawChapterDone(host, state){
     el('button',{class:'btn primary', type:'button', 'data-chapter-action':'lesson', text:'Start Lesson 1', onclick:() => learnGo('learn-' + DATA_LESSON + '-from-data')}),
     el('a',{href:'#path', class:'data-path hpick', text:'Path'}));
   ch = {at:'done', box, live:null};
-  host.replaceChildren(el('div',{class:'hwrap'}, box));
+  host.replaceChildren(el('div',{class:'hwrap chwrap'}, box));
   homeSkyFirst(spot);
   host.scrollTop = 0; title.focus({preventScroll:true});
 }

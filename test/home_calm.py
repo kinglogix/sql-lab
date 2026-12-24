@@ -28,7 +28,7 @@ def app_url():
         finally: s.shutdown(); t.join()
 
 LEARNER = dict(userName='Sam', askedName=True, level='new', worldAsked=True)
-SIZES = {'360': (360, 740), '412': (412, 915), '884': (884, 1104), '1366': (1366, 900)}
+SIZES = {'360': (360, 740), '412': (412, 915), '716': (716, 940), '884': (884, 1104), '1366': (1366, 900)}
 MID = dict(LEARNER, homeStarted=True, dataChapter={'step': 5, 'done': True},
            progress={i: 'done' for i in ['FQ1.1', 'FQ1.2', 'FQ1.3', 'FQ1.4']},
            review={i: {'solvedAt': '2026-01-01', 'reviews': 0, 'nextDue': '2999-01-01'} for i in ['FQ1.1', 'FQ1.2']})
@@ -77,7 +77,7 @@ async def main(url):
     async with async_playwright() as p:
         b = await p.chromium.launch()
         # 1. first run: only the logo, theme and the question
-        for size in ('360', '412', '1366'):
+        for size in ('360', '412', '716', '1366'):
             pg = await open_(b, url, size)
             await past_first_query(pg)
             hidden = ['#bnav', '#dsBtn', '#topnav', '#notesBtn', '#tablesBtn', '#setBtn']
@@ -87,12 +87,24 @@ async def main(url):
             check(await pg.locator('#homeLevel .hlv').count() == 3 and 'New to SQL, or not sure' in await pg.text_content('#lv-new')
                   and await pg.text_content('#choosePath') == 'Just look around' and not await pg.locator('#lvSkip').count(), f'{size}: three choices and one quiet link')
             check(await pg.evaluate("getComputedStyle(document.querySelector('#levelTitle')).outlineStyle") == 'none', f'{size}: no focus box on the heading')
-            if size != '1366':
-                top, bottom = await pg.evaluate("(() => { const h = document.querySelector('#home').getBoundingClientRect(), r = document.querySelector('#homeLevel').getBoundingClientRect(); return [r.top - h.top, h.bottom - r.bottom]; })()")
-                check(abs(top - bottom) < 40, f'{size}: question centred ({top:.0f} above, {bottom:.0f} below)')
+            off = await pg.evaluate("(() => { const l = s => document.querySelector(s).getBoundingClientRect().left; return [l('#nameAsk label') - l('#lv-new'), l('#welcomeName') - l('#lv-new')]; })()")
+            check(all(abs(x) <= 1 for x in off), f'{size}: label and name box line up with the level buttons {off}')
             await shot(pg, f'{size}-level')
             await pg.click('#choosePath'); await pg.wait_for_selector('#app.v-path')
             check(await seen(pg, '#topnav' if size == '1366' else '#bnav'), f'{size}: "Just look around" opens the Path with navigation')
+            await pg.context.close()
+        # the opening, name and level, and the chapter share one column: same left, width and top
+        BOX = "s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }"
+        for size in SIZES:
+            boxes = []
+            pg = await open_(b, url, size)
+            for sel in ('#firstQuery', '#homeLevel', '#chapterLive'):
+                await pg.wait_for_selector(sel + (' .CodeMirror' if sel != '#homeLevel' else ' .hlv')); await pg.wait_for_timeout(600)
+                boxes.append(await pg.evaluate(BOX, sel)); await shot(pg, f'{size}-col-{sel[1:]}')
+                if sel == '#firstQuery': await pg.click('#fqSkip')
+                if sel == '#homeLevel': await pg.click('#lv-new')
+            check(all(abs(a - c) <= 1 for x in boxes for a, c in zip(x, boxes[0])), f'{size}: one column on all three {boxes}')
+            check(size in ('360', '412') or 600 <= boxes[0][2] <= 660, f'{size}: the roomy width ({boxes[0][2]})')
             await pg.context.close()
         # 2. opening chapter (test/data_start.py walks all of it)
         for size in ('360', '412', '1366'):

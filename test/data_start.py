@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SHOTS = os.environ.get('DATA_START_SHOTS')
 # name, width, height, theme, reduced motion
 RUNS = [('360', 360, 740, 'day', False), ('360n', 360, 740, 'night', True), ('412', 412, 915, 'night', False),
-        ('884', 884, 1104, 'day', False), ('1366', 1366, 900, 'day', True)]
+        ('716', 716, 940, 'day', False), ('716n', 716, 940, 'night', False), ('884', 884, 1104, 'day', False), ('1366', 1366, 900, 'day', True)]
 ONE = 'SELECT ProductName, UnitPrice\nFROM dbo.Products'
 THREE = ONE + '\nORDER BY UnitPrice DESC'
 LEARNER = dict(userName='Sam', askedName=True, level='new', firstQuery='done', worldAsked=True)

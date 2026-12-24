@@ -4,7 +4,7 @@ visitor sees Sky and the keys with the very first bytes, long before the app's s
 
 It must sit exactly where the live screen will, so the sizes below are the live ones (learn.css .fqbox, app.html .keybar); colours, room
 art, logo, theme icons and Sky are read from their own sources. test/first_query.py measures both and fails when they drift apart.
-Three layouts, as in learn.css: phones (up to 760px), wider, and wider with height to spare (FQ_ROOMY)."""
+As in learn.css: the header changes above 760px, the column widens from 700px, and with height to spare (FQ_ROOMY) it all grows."""
 import json, pathlib, re, subprocess
 
 SRC = pathlib.Path(__file__).resolve().parent
@@ -90,8 +90,8 @@ CSS = r'''
 .p-theme{width:44px;height:40px;display:grid;place-items:center}
 .p-theme svg{display:none}
 #fqp[data-pref=auto] .ti-auto,#fqp[data-pref=day] .ti-day,#fqp[data-pref=night] .ti-night{display:block}
-.p-main{flex:1;display:flex;flex-direction:column;padding:10px 16px 24px}
-.p-box{margin:auto;width:100%;max-width:480px;display:flex;flex-direction:column;gap:10px}
+.p-main{flex:1;display:flex;flex-direction:column;padding:max(8px,calc(50dvh - 356px)) 16px 24px}
+.p-box{margin:0 auto;width:100%;max-width:480px;display:flex;flex-direction:column;gap:10px}
 .p-h1{font:600 min(23px,6.4vw)/1.15 var(--round);height:26.4px;white-space:nowrap;text-align:center}
 .p-card{position:relative;border-radius:20px;background:var(--code);box-shadow:0 10px 22px -16px var(--shadow2)}
 .p-card::after,.p-chip::after,.p-run::after{content:"";position:absolute;inset:-1.2px;border:2.4px solid var(--ink);border-radius:inherit;filter:url(#p-wob);pointer-events:none}
@@ -137,10 +137,12 @@ CSS = r'''
 .p-head{height:55px;background:color-mix(in srgb,var(--bg) 72%,transparent)}
 .p-brand{height:28px;font-size:17px;line-height:25.5px}
 .p-theme{height:34px}
-.p-main{padding:30px 24px 24px}
-.p-box{max-width:660px}
 }
-@media (min-width:761px) and (min-height:800px){
+@media (min-width:700px){
+.p-box{max-width:640px}
+}
+@media (min-width:700px) and (min-height:800px){
+.p-main{padding-top:max(8px,calc(50dvh - 410px))}
 .p-box{gap:16px}
 .p-h1{font-size:32px;height:36.8px}
 .p-room{height:116px;--fl:13px}

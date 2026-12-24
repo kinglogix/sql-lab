@@ -64,7 +64,7 @@ KEYS = """([sel, bar]) => { const b = document.querySelector(bar).getBoundingCli
   .map(([n, r]) => [n, [r.x, r.y, r.width, r.height]])); }"""
 def near(a, b, by=3): return max(abs(i - j) for i, j in zip(a, b)) <= by
 
-async def held(b, url, size='360', theme='day', state=None, pattern='**/codemirror.js', fail=False):
+async def held(b, url, size='360', theme='day', state=None, pattern='**/codemirror.js', fail=False, fonts=True):
     """a new visitor whose script (or data) is stuck on the way, or never comes"""
     w, h = SIZES[size]
     ctx = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=w < 700, has_touch=w < 900, service_workers='block')
@@ -77,6 +77,7 @@ async def held(b, url, size='360', theme='day', state=None, pattern='**/codemirr
         if fail: return await route.abort()
         await pg.gate.wait(); await route.continue_()
     await pg.route(pattern, hold)
+    if not fonts: await pg.route('**/*.woff2', lambda r: r.abort())
     await pg.goto(url + '#home', wait_until='commit')
     return pg
 
@@ -127,7 +128,7 @@ async def poster(b, url):
     # fonts that never come move nothing
     pg = await held(b, url); await pg.wait_for_selector('#fqp .p-k.next'); await pg.wait_for_timeout(700)
     a = await pg.evaluate(KEYS, ['#fqp .p-k', '#fqp .p-bar']); boxes = await pg.evaluate(BOXES, [x for x, _ in PAIRS]); await go_quiet(pg)
-    pg = await held(b, url); await pg.route('**/*.woff2', lambda r: r.abort()); await pg.reload(wait_until='commit'); await pg.wait_for_selector('#fqp .p-k.next'); await pg.wait_for_timeout(700)
+    pg = await held(b, url, fonts=False); await pg.wait_for_selector('#fqp .p-k.next'); await pg.wait_for_timeout(700)
     c = await pg.evaluate(KEYS, ['#fqp .p-k', '#fqp .p-bar'])
     check(set(a) == set(c) and all(near(a[k], c[k]) for k in a) and all(near(x, y) for x, y in zip(boxes, await pg.evaluate(BOXES, [x for x, _ in PAIRS]))), 'poster: same layout with the fallback fonts')
     await go(pg); await pg.context.close()
@@ -159,9 +160,9 @@ async def main(url):
                 check(await pg.evaluate("document.activeElement.id") == 'fqTitle', f'{t}: focus starts on the heading')
                 check(await pg.evaluate("document.querySelector('#home').scrollTop") == 0 and await pg.evaluate(IN_VIEW, '#fqRun') and await pg.evaluate(IN_VIEW, '#fqSkip'), f'{t}: Run and Skip visible without scrolling')
                 check(not await pg.is_visible('#bnav') and not await pg.is_visible('#dsBtn'), f'{t}: no navigation yet')
-                if size in ('884', '1366'):
+                if size in ('716', '884', '1366'):
                     w, above, below = await pg.evaluate("(() => { const h = document.querySelector('#home').getBoundingClientRect(), r = document.querySelector('#firstQuery').getBoundingClientRect(); return [r.width, r.top - h.top, h.bottom - r.bottom]; })()")
-                    check(600 <= w <= 680 and abs(above - below) <= 40, f'{t}: a roomy card in the middle ({w:.0f} wide, {above:.0f} above, {below:.0f} below)')
+                    check(600 <= w <= 660, f'{t}: a roomy card ({w:.0f} wide, {above:.0f} above, {below:.0f} below)')
                 check(await pg.locator('#firstQuery .fqroom .sky[data-state=idle]').count() == 1 and await pg.locator('.fqroom .prop').count() >= 2, f'{t}: Sky awake in her room')
                 words = len((await pg.inner_text('#fqTitle') + ' ' + await pg.inner_text('.fqsample')).split())
                 check(words < 45, f'{t}: {words} words before the editor')
@@ -181,7 +182,7 @@ async def main(url):
                 check(await pg.evaluate("document.querySelector('#firstQuery textarea').getAttribute('inputmode')") == 'none', f'{t}: key taps do not call up the keyboard')
                 await press(pg, pg.locator('#fqRun')); await pg.wait_for_selector('.fqwin')
                 check(await pg.inner_text('.fqwin') == 'Your first real query. 77 products answered.', f'{t}: true row count')
-                rows = 8 if size in ('884', '1366') else 4
+                rows = 8 if size in ('716', '884', '1366') else 4
                 check(await pg.locator('#fqOut tbody tr').count() == rows and '77 rows' in await pg.inner_text('#fqOut .gridmeta'), f'{t}: first {rows} rows of 77')
                 check(await pg.inner_text('#fqRun') == 'Continue' and not await pg.is_visible('#fqSkip') and await glowing(pg) == [], f'{t}: only Continue is left')
                 check(await pg.evaluate("document.querySelector('#home').scrollTop") == 0 and await pg.evaluate(IN_VIEW, '#fqOut tbody tr:last-child') and await pg.evaluate(IN_VIEW, '#fqRun'), f'{t}: rows and Continue on screen without scrolling')

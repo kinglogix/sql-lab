@@ -559,10 +559,14 @@ pre.scaffold.reflow{line-height:1.6!important}
 .app.firstrun + #bnav,.app.firstrun #dsBtn,.app.firstrun .topnav,.app.firstrun #notesBtn,.app.firstrun #tablesBtn,.app.firstrun #tutorBtn,.app.firstrun #setBtn{display:none!important}
 .app.firstrun header #themeBtn{margin-left:auto}
 .app.firstrun #home{margin-bottom:0;padding-bottom:24px}
-@media(max-width:760px){
-  .app.firstrun #home{display:flex;flex-direction:column}
-  .app.firstrun #home>.hwrap{margin:auto;width:100%}
-}
+/* the opening, the name and level screen and the chapter: ONE column, one width and one top, so nothing jumps between them.
+   The top comes from the screen's height alone (never from the content), so Run stays put; src/poster.py repeats these numbers. */
+.app.firstrun{--first-w:480px;--first-top:max(8px,calc(50dvh - 356px))}
+@media (min-width:700px){ .app.firstrun{--first-w:640px} }
+@media (min-width:700px) and (min-height:800px){ .app.firstrun{--first-top:max(8px,calc(50dvh - 410px))} }
+.app.firstrun #home:has(>.hwrap>:is(#firstQuery,#homeLevel)),.app.firstrun #pathv:has(>.chwrap){padding:var(--first-top) 16px 24px}
+.app.firstrun #home>.hwrap:has(>:is(#firstQuery,#homeLevel)),.app.firstrun #pathv>.chwrap{box-sizing:content-box;width:auto;max-width:var(--first-w);margin:0 auto;padding:0}
+.app.firstrun :is(#firstQuery,#homeLevel){padding-top:0}
 /* headings that a script focuses (for screen readers) get no box; real controls keep their focus ring */
 :root h1[tabindex="-1"]:focus,:root h2[tabindex="-1"]:focus,:root.lofi h1[tabindex="-1"]:focus-visible,:root.lofi h2[tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
 /* "Where are you starting?" (first run) */
@@ -579,11 +583,24 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hlevelbox .hfsky .spot{transform:scale(.54);transform-origin:bottom}
 .hlevelbox h1{font-size:26px}
 .hlevelbox h2{margin:6px 0 0;font:600 17px/1.3 var(--round)}
-.hlevelbox .hname{align-self:stretch;flex-direction:column;align-items:center;gap:4px}
+.hlevelbox .hname{align-self:stretch;flex-direction:column;align-items:stretch;gap:4px;text-align:left}
 .hlevelbox .hname label{font-size:15px}
-.hlevelbox .hname input{min-height:44px;width:min(100%,260px);text-align:center}
+.hlevelbox .hname input{min-height:44px;width:100%;box-sizing:border-box}
 .hlevelbox .hlvs{gap:8px;margin-top:0}
 .hlevelbox .hlv{min-height:56px;padding:9px 16px}
+@media (min-width:700px) and (min-height:800px){
+  #homeLevel{gap:14px}
+  #homeLevel .hfsky{height:104px}
+  #homeLevel .hfsky .spot{transform:scale(.84)}
+  #homeLevel h1{font-size:32px}
+  #homeLevel h2{font-size:20px;margin-top:12px}
+  #homeLevel .hname label{font-size:17px}
+  #homeLevel form.hname input{min-height:54px;font-size:18px}
+  #homeLevel .hlvs{gap:12px}
+  #homeLevel .hlv{min-height:72px;padding:13px 20px}
+  #homeLevel .hlv b{font-size:21px}
+  #homeLevel .hlv small{font-size:15.5px}
+}
 /* first query (the very first screen): the Practice room on top of the editor, so editor, keys and Run fit a small phone */
 .hfirst.fqbox{gap:10px;padding-top:0}
 .fqbox>*{align-self:stretch;min-width:0}
@@ -618,13 +635,8 @@ pre.scaffold.reflow{line-height:1.6!important}
 .fqwin{margin:8px 0 0;text-align:center;font-weight:600;color:var(--ok)}
 .fqact{display:flex;align-items:center;gap:8px}
 .fqact .btn.primary{flex:1;min-height:46px;font-size:16px}
-/* wider than a phone: the block sits in the middle of the screen instead of hugging the top */
-@media (min-width:761px){
-  .app.firstrun #home:has(>.fqwrap){display:flex;flex-direction:column}
-  .app.firstrun #home>.hwrap.fqwrap{margin:auto;width:100%;max-width:660px}
-}
-/* and with height to spare (the Fold open, a desktop) it grows: the room, the code, the keys and the rows (same query as FQ_ROOMY) */
-@media (min-width:761px) and (min-height:800px){
+/* with room to spare (the Fold open, a desktop) it grows: the room, the code, the keys and the rows (same query as FQ_ROOMY) */
+@media (min-width:700px) and (min-height:800px){
   .hfirst.fqbox{gap:16px}
   .fqbox h1{font-size:32px}
   :is(#firstQuery,#chapterLive) .fqroom{--nh:116px;--fl:13px;height:116px}
@@ -725,8 +737,8 @@ pre.scaffold.reflow{line-height:1.6!important}
 
 /* The opening chapter uses the Path scroll area. */
 /* The opening chapter: one question, the live card (as on the first query), the answer, one button. */
-.data-start{max-width:660px;margin:0 auto;box-sizing:border-box}
-.data-start.chbox{display:flex;flex-direction:column;gap:8px;padding:0 16px 12px}
+.data-start{margin:0 auto;box-sizing:border-box}
+.data-start.chbox{display:flex;flex-direction:column;gap:8px;padding:0 0 12px}
 .chwrap{padding-top:0}
 .data-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .data-top>:first-child,.data-top>:last-child{min-width:56px}
@@ -734,7 +746,7 @@ pre.scaffold.reflow{line-height:1.6!important}
 .data-path{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
 .data-top .hpick{min-height:36px;padding-block:6px}
 /* phones: four lines of SQL and the answer have to share the screen */
-@media (max-width:760px){
+@media (max-width:699px), (max-width:760px) and (max-height:799px){
   .app.firstrun #chapterLive .editor-wrap .CodeMirror{font-size:14px;line-height:22px}
   #chapterLive .editor-wrap .CodeMirror-lines{padding:8px 0}
   .chbox.solved .fqout .grid th,.chbox.solved .fqout .grid td{padding-block:4px}
@@ -779,11 +791,7 @@ pre.scaffold.reflow{line-height:1.6!important}
 .chwhy summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:4px}
 .chwhy p{margin:0;text-align:center;font-size:14px}
 @media (prefers-reduced-motion:reduce){.chsupplier.slide{animation:none}}
-@media (min-width:761px){
-  #pathv .chwrap{margin:auto;width:100%;max-width:660px}
-  .app.firstrun #pathv:has(>.chwrap){display:flex;flex-direction:column}
-}
-@media (min-width:761px) and (min-height:800px){
+@media (min-width:700px) and (min-height:800px){
   .data-start.chbox{gap:14px}
   .chask,.chsay{font-size:19px}
   .chcell{min-height:46px;font-size:15px}

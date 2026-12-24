@@ -441,7 +441,7 @@ li.CodeMirror-hint-active {
 .whatdiff .wdh b{font:600 14px var(--sans);color:var(--pinktext)}
 .gridwrap.mini{overflow-x:auto;overflow-y:visible;max-width:100%;max-height:none!important;height:auto!important;margin:4px 0 6px} table.grid.mini td,table.grid.mini th{font-size:12.5px;padding:4px 8px}
 /* first-run name ask on Home */
-#homeLevel form.hname{display:grid;width:min(100%,310px);gap:10px}
+#homeLevel form.hname{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:6px}
 #homeLevel form.hname input{width:100%;min-height:46px;font-size:16px}
 #homeLevel form.hname button{min-height:46px}
 #homeLevel small{color:var(--muted)}
@@ -3063,7 +3063,7 @@ const homeLevelDue = () => dsId === LDS && homeIsFirst() && !store.get('level', 
    here and nowhere else: this is a copy-along demo, never a graded task. */
 const firstQueryDue = () => homeLevelDue() && !store.get('firstQuery', null);
 const FQ_STEPS = ['SELECT', '*', 'FROM', 'dbo.', 'Products'];
-const FQ_ROOMY = '(min-width:761px) and (min-height:800px)';   // unfolded and desktop: a bigger card (learn.css) and more rows
+const FQ_ROOMY = '(min-width:700px) and (min-height:800px)';   // unfolded and desktop: a bigger card (learn.css) and more rows
 /* the next key for what is in the editor; 'run' when the query is all there; null once they go their own way */
 function fqNext(value){
   let rest = value.trim().toUpperCase();
