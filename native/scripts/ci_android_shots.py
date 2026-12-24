@@ -100,6 +100,10 @@ def metrics(page, when):
         view: location.hash, coarsePointer: matchMedia('(pointer:coarse)').matches, touchPoints: navigator.maxTouchPoints}; })()""")))
 
 try:
+    # Google Play services updates itself on a fresh emulator and Android then ends every app that uses its fonts
+    # ("depends on provider ... in dying proc", 2026-12-24). Off for the test; the app does not need it.
+    log('play services: ' + adb('shell', 'pm', 'disable-user', '--user', '0', 'com.google.android.gms').strip())
+    time.sleep(5)
     adb('install', '-r', APK, check=True)
     adb('logcat', '-c')
     launch()
@@ -214,7 +218,7 @@ finally:
     lines = adb('logcat', '-d').splitlines()
     keep = [l[:250] for l in lines if re.search(r'FATAL|Fatal signal|lowmemorykiller.*sqllab|AndroidRuntime|Capacitor.*\bE\b|chromium.*CONSOLE|Renderer process|' + APP + r'.*(died|crash|ANR)', l)]
     # why the process went away, if it did: the system says so in these lines ("Killing ... : <reason>", "Process ... has died")
-    why = [l[:300] for l in lines if re.search(r'(Killing|Force stopping|has died|Kill .*pid|am_kill|am_proc_died|installPackage|webview.*(replaced|updat|chang)|Scudo|libc *:|DEBUG *:)', l)]
+    why = [l[:300] for l in lines if re.search(r'(Killing|Force stopping|has died|installPackage|DEBUG *:)', l)]
     exits = adb('shell', 'dumpsys', 'activity', 'exit-info', APP).splitlines()
     why += [l.strip()[:300] for l in exits if re.search(r'reason=|description=|timestamp=|rss=', l)][:8]
     for l in why[-40:]: log('why  ' + l)
