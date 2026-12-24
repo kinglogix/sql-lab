@@ -134,9 +134,8 @@ async def main():
         # ---- skills: a games solve counts with a Northwind solve ----
         for night in (False, True):
             pg, errs, ctx = await newpage(b, OWNER + '#path-summarising', night=night, js=IN_GAMES + "localStorage.setItem('nwlab.games.cur', JSON.stringify('G4.7')); localStorage.setItem('nwlab.progress', JSON.stringify({'%s':'done'}));" % NW_GB)
-            await pg.wait_for_selector(SK, timeout=8000)
-            before = await txt(pg, SK + ' b')
-            check(before.startswith('0 of'), 'one Northwind solve alone: group-by not yet practised (%s)' % before)
+            await pg.wait_for_selector('.topic:visible', timeout=8000); await pg.wait_for_timeout(400)
+            check(await pg.locator(SK).count() == 0, 'one Northwind solve alone: group-by not yet practised, so no skills line yet')
             await pg.evaluate("location.hash = '#practice'"); await pg.wait_for_timeout(900)
             await pg.evaluate("window.__sqlLabSaveDraft && 0"); 
             check((await txt(pg, '#qid')) == 'G4.7', 'opened G4.7')

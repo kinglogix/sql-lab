@@ -92,7 +92,7 @@ def practice_keeps_way_back(browser, url):
         {steps:{understand:'done', see:'done', try:'done'}, tries:{}, at:'practice', startedAt:'2026-12-20'}}))""", LESSON)
     page.goto('about:blank')
     page.goto(url + '#learn-' + LESSON)
-    page.locator('.prow', has_text='FQ1.2').tap()
+    page.locator('.prow', has_text='All of Employees').tap()
     expect(page.locator('#backToLesson')).to_be_visible()
     banner = page.locator('#lcrumb').inner_text()
     page.locator('#main .CodeMirror').evaluate("e => e.CodeMirror.setValue('SELECT Comp')")
