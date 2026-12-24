@@ -2779,7 +2779,7 @@ async function fetchDataset(id, withData){
     info.status = 'ok'; return info;
   } catch (err) { info.status = 'fail'; info.q = null; info.data = null; throw err; }
 }
-function probeDatasets(){ for (const m of DS) if (!dsInfo[m.id]) { dsInfo[m.id] = {status:'loading'}; fetchDataset(m.id, false).catch(() => {}).finally(() => renderHome()); } }
+function probeDatasets(){ for (const m of DS) if (!dsInfo[m.id]) { dsInfo[m.id] = {status:'loading'}; fetchDataset(m.id, false).catch(() => {}).finally(() => { if (!homeLevelDue()) renderHome(); }); } }   // the first screens do not depend on it, and a redraw would take the name box away mid-tap
 function applyDataset(info){
   DATA = info.data; Q = info.q;
   loadState();
