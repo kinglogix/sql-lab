@@ -1877,7 +1877,7 @@ var CSS = [
 '.sqs-it svg{display:block;width:100%;height:100%;overflow:visible;transform:translateY(var(--up,0))}',
 ':root.lofi .sqs-it svg{filter:url(#sqv-wob)}',
 '.sqs-hd>.sqs-num,.sqs-num{justify-content:flex-end;text-align:right;padding-right:8px}',
-'.sqs-num{font-weight:600}.sqs-null{font-style:italic;color:var(--pinktext,$ac)}',
+'.sqs-num{font-weight:600}.sqs-null{font-style:italic;color:color-mix(in srgb,var(--pinktext,$ac) 55%,$fg)}',
 '.sqs-num.sqs-hot{background:color-mix(in srgb,$ac 22%,transparent)}',
 '.sqs-hd>.sqs-key{color:$fg;font-weight:700;box-shadow:inset 0 -2.5px 0 $ac}',
 '.sqs-faint{opacity:.3}.sqs-out{opacity:0}.sqs-row.sqs-last{border-bottom:0;border-radius:0 0 6px 6px}',
