@@ -20,6 +20,7 @@ from first_run import past_first_query
 
 
 ROOT = Path(__file__).resolve().parents[1]
+VIEWPORTS = [('compact', 360, 740), ('phone', 412, 915), ('unfolded', 884, 1104), ('desktop', 1440, 900)]   # apply.py and report_edges.py use these
 SHOTS = os.environ.get('DATA_START_SHOTS')
 # name, width, height, theme, reduced motion
 RUNS = [('360', 360, 740, 'day', False), ('360n', 360, 740, 'night', True), ('412', 412, 915, 'night', False),

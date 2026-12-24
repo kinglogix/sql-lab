@@ -125,7 +125,7 @@ async def main():
         await pg.click('.dsopt[data-ds=tiny]')
         await pg.wait_for_function("document.querySelector('#dsName').textContent.includes('Tiny Bank')")
         check(await pg.locator('#solvedTxt').count() == 0, 'tiny dataset has its own (empty) progress: no line at zero')
-        check(await pg.get_attribute('.hcard.today', 'data-state') == 'dataset' and (await pg.text_content('#upTitle')).startswith('T.1'), 'tiny dataset: Up next continues that dataset')
+        check(await pg.get_attribute('.hcard.today', 'data-state') == 'dataset' and (await pg.text_content('#upTitle')).startswith('Count accounts'), 'tiny dataset: Up next continues that dataset')
         await pg.screenshot(path='test/phase1_home_tiny.png')
         await pg.click('#upBtn'); await pg.wait_for_function("location.hash==='#practice'")
         check(await pg.text_content('#qid') == 'T.1', 'tiny opens its first question')
