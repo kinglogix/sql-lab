@@ -36,7 +36,7 @@ def walkthrough(page, url, width):
         assert page.url == route
 
     page.locator('#lstepper li').nth(2).get_by_role('button').tap()
-    page.get_by_role('button', name='Task 5', exact=True).tap()
+    page.get_by_role('button', name='Task 3', exact=True).tap()
     editor = page.locator('#learnv .CodeMirror')
     editor.evaluate("e => e.CodeMirror.setValue('SELECT * FROM dbo.Customers;')")
     reference('path')

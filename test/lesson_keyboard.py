@@ -69,7 +69,7 @@ def walkthrough(browser, url, width, height):
     page.goto(url + '#learn-fq-01-what-is-a-table')
     steps = page.locator('#lstepper li')
     steps.nth(2).get_by_role('button').click()
-    page.get_by_role('button', name='Task 5', exact=True).click()
+    page.get_by_role('button', name='Task 3', exact=True).click()
     exercise(page, cdp, page.locator('#learnv .t-write .CodeMirror'), 'write', width, height)
     steps.nth(1).get_by_role('button').click()
     exercise(page, cdp, page.locator('#learnv .lex .CodeMirror').first, 'see', width, height)

@@ -35,22 +35,16 @@ def walkthrough(browser, url, width, height, sequential):
     page.goto(url + '#learn-' + LESSON)
     page.locator('#lstepper li').nth(2).get_by_role('button').tap()
     if sequential:
-        page.get_by_role('spinbutton').fill('9')
+        page.get_by_role('spinbutton').fill('3')
         action('Check')
         action('Next task →')
         reopen()
-        page.get_by_role('radio', name='ShipperID').tap()
-        action('Check')
-        action('Next task →')
-        page.locator('#learnv input.blank').fill('Categories')
-        action('Check')
-        action('Next task →')
-        # f-star is now a blank-editor rebuild of the query just completed.
-        editor().evaluate("e => e.CodeMirror.setValue('SELECT * FROM dbo.Suppliers;')")
+        # f-star is a blank-editor rebuild of the query just run in See it.
+        editor().evaluate("e => e.CodeMirror.setValue('SELECT * FROM dbo.Shippers;')")
         action('Check')
         action('Next task →')
     else:
-        page.get_by_role('button', name='Task 5', exact=True).tap()
+        page.get_by_role('button', name='Task 3', exact=True).tap()
 
     sql = 'SELECT *\nFROM dbo.Cust'
     editor().evaluate('''(e, sql) => {
@@ -58,7 +52,7 @@ def walkthrough(browser, url, width, height, sequential):
         e.CodeMirror.setCursor({line:1, ch:9});
     }''', sql)
     reopen()
-    expect(page.locator('.tof')).to_have_text('5 of 5')
+    expect(page.locator('.tof')).to_have_text('3 of 3')
     assert editor().evaluate('e => e.CodeMirror.getValue()') == sql
     assert editor().evaluate('e => e.CodeMirror.getCursor().ch') == 9
     if folder := os.getenv('CONTINUITY_SHOTS'):
@@ -66,8 +60,8 @@ def walkthrough(browser, url, width, height, sequential):
     # Looking back at an earlier task must not discard a different task's SQL.
     page.locator('.tpip').nth(1).tap()
     reopen()
-    expect(page.locator('.tof')).to_have_text('2 of 5')
-    page.locator('.tpip').nth(4).tap()
+    expect(page.locator('.tof')).to_have_text('2 of 3')
+    page.locator('.tpip').nth(2).tap()
     assert editor().evaluate('e => e.CodeMirror.getValue()') == sql
     action('Check')
     expect(page.locator('#mnext button:visible, #lnext:visible')).to_have_text('Check again')
