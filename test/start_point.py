@@ -76,7 +76,7 @@ async def main():
             pg, errs, ctx = await newpage(b, w=360, h=640)
             await past_first_query(pg)
             check(await pg.locator('#tryQuery, .data-start').count() == 0, 'no extra welcome routes')
-            check(await pg.locator('#nameAsk button').all_text_contents() == ['Continue'], 'one welcome action')
+            check(await pg.locator('#nameAsk button').count() == 0 and await pg.locator('#homeLevel .hlv').count() == 3, 'name and level share one screen')
             await pg.goto(APP + '#practice')
             await pg.wait_for_selector('#app.v-practice')
             check(await txt(pg, '#qid') == 'FQ1.1', 'Direct Practice opens a one-table task')
@@ -89,18 +89,14 @@ async def main():
                 pg, errs, ctx = await newpage(b, w=320, h=400)
                 await past_first_query(pg)
                 await pg.focus('#nameAsk input')
-                for target in ['#nameAsk input', '#nameAsk button']:
-                    if target.endswith('button'):
-                        await pg.keyboard.press('Tab')
-                    visible = await pg.locator(target).evaluate("""e => {
-                        const r = e.getBoundingClientRect();
-                        return e === document.activeElement && r.top >= document.querySelector('header').getBoundingClientRect().bottom
-                            && r.bottom <= (document.querySelector('#bnav').getBoundingClientRect().top || innerHeight);
-                    }""")
-                    check(visible, f'{target} focused above navigation')
+                visible = await pg.locator('#nameAsk input').evaluate("""e => {
+                    const r = e.getBoundingClientRect();
+                    return e === document.activeElement && r.top >= document.querySelector('header').getBoundingClientRect().bottom
+                        && r.bottom <= (document.querySelector('#bnav').getBoundingClientRect().top || innerHeight);
+                }""")
+                check(visible, 'name field focused above navigation')
                 await pg.keyboard.press('Enter')
-                await past_first_query(pg)
-                await pg.wait_for_selector('#levelTitle:focus')
+                check(await pg.locator('#homeLevel .hlv').count() == 3, 'Enter in the name field stays on the screen')
                 await pg.click('#lv-' + level)
                 await pg.wait_for_selector('.ckcard')
                 await run_check(pg, [True, False, False])
@@ -117,12 +113,12 @@ async def main():
                 check(await ls(pg, 'worldAsked') is True and not errs, 'World decision survives reopening')
                 await ctx.close()
 
-            # ===== 1. first run: Sky asks the name, then the choice screen =====
+            # ===== 1. first run: one screen, Sky, the name and the three levels =====
             for night in (False, True):
                 pg, errs, ctx = await newpage(b, night=night)
                 await past_first_query(pg)
-                check(await pg.locator('#levelHi').count() == 1 and await pg.is_visible('#nameAsk'), f'first run ({"night" if night else "day"}): Sky asks the name first')
-                await pg.fill('#nameAsk input', 'Sam'); await pg.press('#nameAsk input', 'Enter'); await past_first_query(pg); await pg.wait_for_selector('#homeLevel #levelTitle')
+                check(await pg.locator('#levelHi').count() == 1 and await pg.is_visible('#nameAsk'), f'first run ({"night" if night else "day"}): Sky asks the name')
+                await pg.fill('#nameAsk input', 'Sam')
                 check(await txt(pg, '#levelTitle') == 'How familiar are you with SQL?', 'choice screen: title')
                 check(await pg.locator('#homeLevel .hlv').count() == 3 and await pg.is_visible('#choosePath') and await pg.locator('#lvSkip').count() == 0 and not await pg.is_visible('#bnav') and not await pg.is_visible('#dsBtn'), 'choice screen: three big choices, one quiet link, no navigation')
                 texts = [await txt(pg, f'#lv-{v} b') for v in ('new', 'some', 'regular')]
@@ -143,33 +139,25 @@ async def main():
             pg, errs, ctx = await newpage(b, js=NAMED, rm=True); await past_first_query(pg)
             check(await pg.is_visible('#lv-new'), 'choice screen: fine with reduced motion'); await ctx.close()
 
-            # New and undecided learners both see the introduction and resume their place.
+            # New and undecided learners start the opening chapter and resume their place.
             for choice, level in [('#lv-new', 'new')]:
                 pg, errs, ctx = await newpage(b, js=NAMED)
                 await past_first_query(pg)
                 await pg.click(choice)
-                intro = pg.locator('.data-start[data-scene="why"]')
-                await intro.get_by_role('heading', name='Why learn SQL?', exact=True).wait_for()
+                await pg.locator('#chapterLive[data-scene="1"] .CodeMirror').wait_for()
                 check(await ls(pg, 'level') == level, f'{level}: level stored')
-                await intro.locator('[data-chapter-action="continue"]').click()
-                northwind = pg.locator('.data-start[data-scene="northwind"]')
-                await northwind.get_by_role('heading', name='Meet Northwind', exact=True).wait_for()
                 check(await ls(pg, 'placement') is None, f'{level}: no placement marks')
                 await pg.reload()
-                await northwind.wait_for()
-                check(not await pg.is_visible('#homeLevel') and not errs, f'{level}: reload resumes Meet Northwind')
-                await northwind.locator('[data-chapter-action="continue"]').click()
-                check('10249' in await txt(pg, '.data-start[data-scene="1"]'), f'{level}: reaches the delivery request')
+                await pg.locator('#chapterLive[data-scene="1"] .CodeMirror').wait_for()
+                check(not await pg.is_visible('#homeLevel') and not errs, f'{level}: reload resumes the chapter')
                 await ctx.close()
 
             pg, errs, ctx = await newpage(b)
             await past_first_query(pg)
             await pg.press('#nameAsk input', 'Enter')
-            await past_first_query(pg)
-            await pg.wait_for_selector('#levelTitle')
             await pg.reload()
             await pg.wait_for_selector('#levelTitle')
-            check(not await ls(pg, 'userName'), 'blank Enter continues without assigning a name')
+            check(not await ls(pg, 'userName'), 'blank Enter assigns no name')
             await ctx.close()
 
             # ===== 4. used before: placement; right right wrong wrong stops after four =====

@@ -81,10 +81,9 @@ async def main(url):
             pg = await open_(b, url, size)
             await past_first_query(pg)
             hidden = ['#bnav', '#dsBtn', '#topnav', '#notesBtn', '#tablesBtn', '#setBtn']
-            check(not any([await seen(pg, s) for s in hidden]) and await seen(pg, '#themeBtn'), f'{size}: name question shows only logo and theme')
+            check(not any([await seen(pg, s) for s in hidden]) and await seen(pg, '#themeBtn'), f'{size}: first question shows only logo and theme')
             await shot(pg, f'{size}-name')
-            await pg.fill('#welcomeName', 'Sam'); await pg.press('#welcomeName', 'Enter'); await pg.wait_for_selector('#levelTitle')
-            check(not any([await seen(pg, s) for s in hidden]), f'{size}: level question too')
+            await pg.fill('#welcomeName', 'Sam'); await pg.press('#welcomeName', 'Enter')
             check(await pg.locator('#homeLevel .hlv').count() == 3 and 'New to SQL, or not sure' in await pg.text_content('#lv-new')
                   and await pg.text_content('#choosePath') == 'Just look around' and not await pg.locator('#lvSkip').count(), f'{size}: three choices and one quiet link')
             check(await pg.evaluate("getComputedStyle(document.querySelector('#levelTitle')).outlineStyle") == 'none', f'{size}: no focus box on the heading')
@@ -95,18 +94,16 @@ async def main(url):
             await pg.click('#choosePath'); await pg.wait_for_selector('#app.v-path')
             check(await seen(pg, '#topnav' if size == '1366' else '#bnav'), f'{size}: "Just look around" opens the Path with navigation')
             await pg.context.close()
-        # 2. opening chapter
+        # 2. opening chapter (test/data_start.py walks all of it)
         for size in ('360', '412', '1366'):
             pg = await open_(b, url, size, LEARNER, 'before-first-query')
-            words = len((await pg.inner_text('.data-start h1 + div')).split())
-            check(words <= 50, f'{size}: opening screen is short ({words} words)')
-            w = await pg.evaluate("(() => { const b = document.querySelector('[data-chapter-action=continue]').getBoundingClientRect(), c = document.querySelector('.data-start').getBoundingClientRect(); return b.width / c.width; })()")
-            check(w > .85 and await above_nav(pg, '[data-chapter-action=continue]') and await pg.locator('.data-dots i').count() == 6, f'{size}: full-width button on screen, six dots')
-            await shot(pg, f'{size}-chapter-intro')
-            await pg.click('[data-chapter-action=continue]'); await pg.click('[data-chapter-action=continue]')
-            check(await pg.is_disabled('[data-chapter-action=continue]') and (await pg.text_content('.data-why')).strip() != '', f'{size}: disabled Continue says why')
-            await shot(pg, f'{size}-chapter-call')
-            await pg.evaluate("localStorage.setItem('nwlab.dataChapter', JSON.stringify({intro:null, step:5, done:true, wrap:true}))"); await pg.reload()
+            await pg.wait_for_selector('#chapterLive .CodeMirror'); await pg.wait_for_timeout(600)
+            words = len((await pg.inner_text('#chapterLive .chask')).split())
+            check(words <= 30, f'{size}: opening beat is short ({words} words)')
+            w = await pg.evaluate("(() => { const b = document.querySelector('#chRun').getBoundingClientRect(), c = document.querySelector('#chapterLive').getBoundingClientRect(); return b.width / c.width; })()")
+            check(w > .85 and await above_nav(pg, '#chRun') and await pg.locator('.data-dots i').count() == 5, f'{size}: full-width button on screen, five dots')
+            await shot(pg, f'{size}-chapter-first')
+            await pg.evaluate("localStorage.setItem('nwlab.dataChapter', JSON.stringify({v:2, step:4, done:true, wrap:true, q:{}}))"); await pg.reload()
             await pg.wait_for_selector('.data-start[data-scene=done]'); await pg.wait_for_timeout(400)
             check(await pg.locator('.data-start button').count() == 1 and await seen(pg, '.data-start .sky .sky-c'), f'{size}: chapter done, Sky and one button')
             check(not await pg.evaluate(CARDS), f'{size}: Sky inside the done card {await pg.evaluate(CARDS)}')
@@ -114,22 +111,6 @@ async def main(url):
             await pg.click('[data-chapter-action=lesson]'); await pg.wait_for_selector('#learnv .lex')
             check('fq-01' in await pg.evaluate('location.hash'), f'{size}: goes to Lesson 1')
             check(not pg.errs, f'{size}: chapter without errors {pg.errs}'); await pg.context.close()
-        # every chapter activity keeps its next step docked above the tabs on a small phone
-        SIZES.setdefault('360s', (360, 640))
-        pg = await open_(b, url, '360s', LEARNER, 'before-first-query')
-        STATE = """(() => { const nav = document.querySelector('#bnav').getBoundingClientRect(), dock = document.querySelector('.data-dock').getBoundingClientRect(), btn = document.querySelector('.data-dock .btn.primary'), r = btn && btn.getBoundingClientRect(), f = document.querySelector('.data-feedback');
-            const fr = f.getBoundingClientRect(), words = [...document.querySelectorAll('.data-start p')].map(e => e.textContent.trim().split(/\\s+/).length);
-            return {shown: !!r && r.bottom <= nav.top + 1 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === btn, why: !!r && (!btn.disabled || !!document.querySelector('.data-why').textContent.trim()), feedback: f.textContent ? [fr.top, dock.top - fr.bottom] : null, words: Math.max(...words)}; })()"""
-        steps = [None, 'continue', 'continue', 'find-order', 'continue', 'record-order', 'record-order', 'continue', 'edit-phone', 'keep-one-contact', 'edit-shared-phone', 'continue',
-                 'follow-10249', 'follow-10248', 'change-shippers', 'continue', 'row-company', 'source-shippers', 'continue', 'column-company', 'column-phone', 'fresh-list']
-        for i, action in enumerate(steps):
-            if action:
-                await pg.click(f'[data-chapter-action="{action}"]'); await pg.wait_for_timeout(600)
-            r = await pg.evaluate(STATE)
-            check(r['shown'] and r['why'] and r['words'] <= 30, f'360x640 chapter step {i} ({action}): action bar visible, reason when disabled, short text {r}')
-            if action and r['feedback'] and action not in ('continue',):
-                check(r['feedback'][1] >= 0, f'360x640 chapter step {i} ({action}): feedback sits above the action bar {r["feedback"]}')
-        await pg.context.close()
         # the editor's toolbar room: whatever its width, nothing sits on a button or the chalk writing
         for theme in ('day', 'night'):
             pg = await open_(b, url, '1366', MID, 'practice', theme)
@@ -194,7 +175,7 @@ async def main(url):
         # Sky sits up by day and curls up at night: in both she stays clear of the "Chapter done" title
         for size in ('360', '412', '1366'):
             for theme in ('day', 'night'):
-                pg = await open_(b, url, size, dict(LEARNER, dataChapter={'intro': None, 'step': 5, 'done': True, 'wrap': True}), 'before-first-query', theme)
+                pg = await open_(b, url, size, dict(LEARNER, dataChapter={'v': 2, 'step': 4, 'done': True, 'wrap': True}), 'before-first-query', theme)
                 await pg.wait_for_selector('.data-start[data-scene=done] .sky .sky-c'); await pg.wait_for_timeout(600)
                 gap, pose = await pg.evaluate("""(() => { const sky = document.querySelector('.data-start .sky'), art = [...sky.querySelectorAll('svg')].filter(e => e.getClientRects().length);
                     const title = [...document.querySelectorAll('.data-start h1, .data-start h2')].find(e => e.getClientRects().length);
