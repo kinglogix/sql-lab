@@ -213,6 +213,11 @@ finally:
     log('app process at the end: ' + (adb('shell', 'pidof', APP).strip() or 'none'))
     lines = adb('logcat', '-d').splitlines()
     keep = [l[:250] for l in lines if re.search(r'FATAL|Fatal signal|lowmemorykiller.*sqllab|AndroidRuntime|Capacitor.*\bE\b|chromium.*CONSOLE|Renderer process|' + APP + r'.*(died|crash|ANR)', l)]
+    # why the process went away, if it did: the system says so in these lines ("Killing ... : <reason>", "Process ... has died")
+    why = [l[:300] for l in lines if re.search(r'(Killing|Force stopping|has died|Kill .*pid|am_kill|am_proc_died|installPackage|webview.*(replaced|updat|chang)|Scudo|libc *:|DEBUG *:)', l)]
+    exits = adb('shell', 'dumpsys', 'activity', 'exit-info', APP).splitlines()
+    why += [l.strip()[:300] for l in exits if re.search(r'reason=|description=|timestamp=|rss=', l)][:8]
+    for l in why[-40:]: log('why  ' + l)
     (OUT / 'app.log').write_text('\n'.join(keep[-30:]))
     for f in failures:
         log('FAIL ' + f)
