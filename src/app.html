@@ -2212,7 +2212,7 @@ function previewStartup(){
 
 // Use an allowlist so preferences, archived worlds and unrelated site data survive.
 function restartLearning(){
-  const keys = ['userName','askedName','tools','level','homeStarted','world','worldAsked','dataset',
+  const keys = ['userName','askedName','tools','sheetView','level','homeStarted','world','worldAsked','dataset',
     'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft'];
   for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
     for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])

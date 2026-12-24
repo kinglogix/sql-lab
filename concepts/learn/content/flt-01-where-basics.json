@@ -127,6 +127,7 @@
           "type": "text",
           "md": "Orders has 830 rows, and `WHERE ShipCountry = 'Germany'` keeps the ones shipped to Germany.\n\n**Text goes in single quotes**, numbers stay bare (`Freight > 100`), and SQL compares with a single `=`. The other tests: `<>` not equal, `>` more than, `<` less than, `>=` at least, `<=` at most."
         },
+        {"type": "sheet", "id": "sheet-filter", "alt": "A sheet of six gifts from friends. Ticking only Biscuit in the Treat filter is WHERE Treat = 'Biscuit': three rows show, numbered 2, 4 and 7. The others are hidden, not deleted, and a query never changes the table either."},
         {
           "type": "callout",
           "variant": "bridge",

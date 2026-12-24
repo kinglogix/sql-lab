@@ -85,3 +85,5 @@ it. Tests: test/start_point.py. Waiting on: Kennis to review screenshots (/tmp/s
 - 2026-12-24: **New brand: Biscuit & Bracket** (Kennis's choice; was "Sky's Study"). Sky stays the mascot. Settings, About, share picture, licence, brand book and phone app id (`com.biscuitandbracket.sqllab`) all changed. Still to do before launch: trademark search, register the domain.
 
 - 2026-12-24: **Lesson pictures on phones** (reported by Kennis on a folded phone). The arrow between two tables no longer covers rows (4 pictures); tables are tighter so the result is in view; Step brings the new part into view. Test: `test/picture_arrows.py`.
+
+- 2026-12-24: **"See it in a spreadsheet"** (Kennis's idea, approved after a try-out). Ten lessons show the same idea as a sort, filter, pivot table, lookup, IF, helper tab or percent of total, with each choice writing its own line of SQL. Folded away for most people, open for those who know Excel or Sheets. `concepts/learn/spreadsheet/README.md`, test `test/pictures_sheets.py`.

@@ -874,4 +874,17 @@ pre.scaffold.reflow{line-height:1.6!important}
   .app.v-learn .mnext{padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
 }
 /* While an everyday picture still has steps to show, its Step is the one loud button; the lesson's Next waits quietly (and still works). */
-:root .app.v-learn:has(#learnv .sqv-hand .sqv-next) :is(.mnext,.lfoot) .btn.primary{background:var(--card);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--sky) 55%,var(--line));box-shadow:none;font-weight:500}
+:root .app.v-learn:has(#learnv .visual:not(.opt) .sqv-hand .sqv-next) :is(.mnext,.lfoot) .btn.primary{background:var(--card);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--sky) 55%,var(--line));box-shadow:none;font-weight:500}
+
+/* "See it in a spreadsheet" */
+.lsheet{margin:10px 0 14px}
+.lsbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:1.5px dashed color-mix(in srgb,var(--ink,var(--fg)) 45%,transparent);border-radius:14px;background:var(--card);color:var(--fg);font:600 15px/1.3 var(--sans);text-align:left;cursor:pointer}
+.lsbtn:hover{border-color:var(--sky)}
+.lsbtn .ic{display:grid;place-items:center;color:var(--kw)}
+.lsbtn .lslab{flex:1;min-width:0}
+.lsbtn .lschev{color:var(--muted);transition:transform .2s}
+.lsbtn[aria-expanded=true]{border-color:transparent;background:transparent;padding-left:4px;min-height:44px}
+.lsbtn[aria-expanded=true] .lschev{transform:rotate(180deg)}
+.lsheet .visual{margin-top:4px}
+@media (prefers-reduced-motion:reduce){.lsbtn .lschev{transition:none}}
+@media (max-width:500px){.lsheet .visual{margin-left:-10px;margin-right:-10px}.lsheet .sqv{padding-left:6px!important;padding-right:6px!important}}

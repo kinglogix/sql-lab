@@ -14,16 +14,21 @@ h1{font:600 28px/1.15 var(--round);margin:0;text-wrap:balance}h2{font:600 22px/1
 p{margin:0 0 10px}.lead{color:var(--muted);margin:12px 0 28px}section{margin:0 0 40px}.then{font-size:15px;color:var(--muted)}
 </style></head><body><main>
 <header><!--LOGO--><h1>You already know some of this</h1></header>
-<p class="lead">Three try-out pictures for the lessons. Tap Step to move through each one.</p>
-<section><h2>The filter button</h2><p>You have done this a hundred times.</p><div id="a"></div><p class="then">Then the learner writes their own WHERE on the real shop’s tables.</p></section>
-<section><h2>The pivot table</h2><p>Every pivot table is a query. You just never saw it written down.</p><div id="b"></div><p class="then">Then the learner adds up real orders by country, from an empty editor.</p></section>
-<section><h2>The lookup</h2><p>VLOOKUP or XLOOKUP: go to another sheet, find the match, bring something back.</p><div id="c"></div><p class="then">Then the learner joins real products to their suppliers.</p></section>
+<p class="lead">All ten spreadsheet pictures. Tap Step to move through each one.</p>
+<section><h2>Sort (fq-03)</h2><div id="sort"></div></section>
+<section><h2>Distinct (fq-04)</h2><div id="distinct"></div></section>
+<section><h2>Filter (flt-01)</h2><div id="filter"></div></section>
+<section><h2>Ticks (flt-02)</h2><div id="ticks"></div></section>
+<section><h2>Pivot (sum-02)</h2><div id="pivot"></div></section>
+<section><h2>Totals (sum-04)</h2><div id="totals"></div></section>
+<section><h2>Lookup (jn-01)</h2><div id="lookup"></div></section>
+<section><h2>If (case-01)</h2><div id="if"></div></section>
+<section><h2>Helper (cte-01)</h2><div id="helper"></div></section>
+<section><h2>Share (wf-06)</h2><div id="share"></div></section>
 </main>
 <script>
 /*CODE*/
 </script>
 <script>
-SQLVisuals.render('#a','sheet-filter',{},{alt:'A sheet of six gifts. The Treat filter is set to Biscuit, which is WHERE; a second filter on HowMany is AND. Rows are hidden, not deleted.'});
-SQLVisuals.render('#b','sheet-pivot',{},{alt:'A pivot table built from the gifts. Rows is GROUP BY, Values is SUM, Filter is WHERE and Value filter is HAVING.'});
-SQLVisuals.render('#c','sheet-lookup',{},{alt:'A lookup brings each treat its shop name, like a JOIN. Asked the other way, a lookup stops at the first match and a JOIN returns every match.'});
+document.querySelectorAll('section>div').forEach(d=>SQLVisuals.render(d,'sheet-'+d.id,{},{alt:d.id}));
 </script></body></html>
