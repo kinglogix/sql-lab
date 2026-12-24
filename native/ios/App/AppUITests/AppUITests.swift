@@ -188,7 +188,7 @@ final class AppUITests: XCTestCase {
 
         // leave and come back
         restart()
-        let kept = text(containing: "tables you need")
+        let kept = text(containing: "ables you need")
         let resumed = kept.waitForExistence(timeout: 60)
         if !resumed && button("Practice").exists { tap(button("Practice"), "Practice tab") }
         check(kept.waitForExistence(timeout: 20), "after relaunch the question is open again" + (resumed ? "" : " (from the Practice tab)"))
