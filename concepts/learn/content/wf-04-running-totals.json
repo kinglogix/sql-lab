@@ -17,7 +17,7 @@
     "Explain why the default frame gives tied rows the same running total, and avoid it with ROWS."
   ],
   "quickCheck": {
-    "intro": "Comfortable with ROWS BETWEEN? Answer these three correctly on the first try to skip to practice.",
+    "intro": "Comfortable with ROWS BETWEEN? Answer these three correctly on the first try and this lesson is done.",
     "passRule": "all-first-try",
     "blocks": [
       {

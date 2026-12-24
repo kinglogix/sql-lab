@@ -87,3 +87,5 @@ it. Tests: test/start_point.py. Waiting on: Kennis to review screenshots (/tmp/s
 - 2026-12-24: **Lesson pictures on phones** (reported by Kennis on a folded phone). The arrow between two tables no longer covers rows (4 pictures); tables are tighter so the result is in view; Step brings the new part into view. Test: `test/picture_arrows.py`.
 
 - 2026-12-24: **"See it in a spreadsheet"** (Kennis's idea, approved after a try-out). Ten lessons show the same idea as a sort, filter, pivot table, lookup, IF, helper tab or percent of total, with each choice writing its own line of SQL. Folded away for most people, open for those who know Excel or Sheets. `concepts/learn/spreadsheet/README.md`, test `test/pictures_sheets.py`.
+
+- 2026-12-24: **Testing out of a lesson finishes it** (reported by Kennis: passed the test, landed on Practice, and was offered the same test again). Pass and the lesson is done, the next lesson is the big button, practice stays as an extra; anyone stuck by the old rule is put right on their next visit. Test: `test/test_out.py`.

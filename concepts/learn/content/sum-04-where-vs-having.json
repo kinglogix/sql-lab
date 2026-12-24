@@ -27,7 +27,7 @@
     "Explain why COUNT(*) can't go in WHERE."
   ],
   "quickCheck": {
-    "intro": "Know WHERE from HAVING? Get these two right on the first try and we'll skip ahead to practice.",
+    "intro": "Know WHERE from HAVING? Get these two right on the first try and this lesson is done.",
     "passRule": "all-first-try",
     "blocks": [
       {

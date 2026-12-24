@@ -17,7 +17,7 @@
     "Filter on a window result by wrapping the query in a CTE."
   ],
   "quickCheck": {
-    "intro": "Already comfortable with OVER ()? Answer these three. Get them all right on the first try and we'll mark the lesson's first three steps as known and take you straight to practice.",
+    "intro": "Already comfortable with OVER ()? Answer these three. Get them all right on the first try and this lesson is done.",
     "passRule": "all-first-try",
     "blocks": [
       {
