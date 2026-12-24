@@ -398,8 +398,8 @@ function plEnd(){
   root.onkeydown = e => { if (e.key === 'Escape') location.hash = '#home'; };
   wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close',title:'Close',text:'✕',onclick:() => { location.hash = '#home'; }})));
   const head = el('div',{class:'ckhead'}), spot = el('div',{class:'ckendsky'}); head.append(spot);
-  head.append(el('h1',{class:'ckdone',id:'plTitle',text: start ? `You're starting at ${plTitle(start)}` : "You're all set",tabindex:'-1'}),
-    el('p',{class:'cksub',id:'plKnown',text: known.length ? `${plList(known)}: you've ${known.length > 1 ? 'got these' : 'got this one'}.` : 'A fresh start is a good place. No rush.'}));
+  head.append(el('h1',{class:'ckdone',id:'plTitle',text: start ? `Start with ${plTitle(start)}` : "You're all set",tabindex:'-1'}),
+    el('p',{class:'cksub',id:'plKnown',text: !known.length ? 'A fresh start is a good place. No rush.' : start ? `You can skip ${plList(known)}: you know ${known.length > 1 ? 'those' : 'that one'}.` : `You know ${plList(known)}.`}));
   if (known.length) head.append(el('p',{class:'cknote',text:'They stay open on your Path whenever you want a refresher.'}));
   wrap.append(head);
   const foot = el('div',{class:'ckfoot'}, el('div',{class:'ckacts col'},

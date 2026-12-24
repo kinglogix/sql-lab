@@ -269,6 +269,63 @@ async def at_beat(browser, url, step, **extra):
     return page
 
 
+async def stuck_and_back(browser, url):
+    # beat 1: a tap out of place glows Undo, and nothing else
+    page = await at_beat(browser, url, 0)
+    undo = page.locator('#chapterLive .fqundo')
+    await expect(undo).to_be_hidden()
+    await key(page, 'FROM')
+    assert await glow(page) == ['Undo'], await glow(page)
+    await press(page, undo)
+    await page.wait_for_timeout(150)
+    assert await glow(page) == ['ProductName'] and (await value(page)).split() == ['SELECT', 'FROM', 'dbo.Products'], (await glow(page), await value(page))
+    await expect(undo).to_be_hidden()
+    await set_value(page, 'SELECT Prod\nFROM dbo.Products')   # half a word is not off track
+    await expect(undo).to_be_hidden()
+    await set_value(page, '')
+    assert await glow(page) == ['SELECT']
+    await close(page)
+
+    # beat 3: an old error goes as soon as the text changes, and Run stays where it is
+    page = await at_beat(browser, url, 2)
+    await set_value(page, ONE + '\nORDER BY UnitPrise')
+    await press(page, page.locator('#chRun'))
+    await expect(page.locator('#chOut .status.err')).to_be_visible()
+    y = (await page.locator('#chRun').bounding_box())['y']
+    await set_value(page, ONE + '\nORDER BY UnitPris')
+    await expect(page.locator('#chOut .status.err')).to_be_hidden()
+    assert abs((await page.locator('#chRun').bounding_box())['y'] - y) <= 1, 'Run holds still'
+    await press(page, page.locator('#chRun'))
+    await press(page, page.locator('#chRun'))
+    await press(page, action(page, 'show'))
+    await expect(page.locator('#chapterLive .chsay')).to_have_text('There it is. Press Run.')
+    await expect(page.locator('#chOut .status')).to_be_hidden()
+    await expect(page.locator('#chapterLive .chask')).to_have_text('Sort by price, biggest first: ORDER BY UnitPrice DESC.')
+    # solved, then Continue and Back: the beat comes back solved
+    await press(page, page.locator('#chRun'))
+    await press(page, action(page, 'continue'))
+    await press(page, action(page, 'back'))
+    await beat(page, 3)
+    await expect(action(page, 'continue')).to_be_visible()
+    await expect(page.locator('#chOut tbody tr').first).to_contain_text('Côte de Blaye')
+    await press(page, action(page, 'continue'))
+    await press(page, page.get_by_role('button', name='SupplierID 18, find this supplier'))
+    await press(page, action(page, 'back'))
+    await press(page, action(page, 'continue'))
+    await expect(page.locator('.chsupplier')).to_contain_text('Paris, France')
+    await expect(action(page, 'continue')).to_be_visible()
+    await close(page)
+
+    # beat 5: a misspelt table is nudged by name, no tab is mentioned, nothing glows
+    page = await at_beat(browser, url, 4)
+    await set_value(page, 'SELECT * FROM dbo.Catagories')
+    await press(page, page.locator('#chRun'))
+    await expect(page.locator('#chOut .status.err')).to_contain_text('Did you mean Categories?')
+    await expect(page.locator('#chapterLive .fqundo')).to_be_hidden()
+    await close(page)
+    print('PASS Undo, stale messages and Back in the chapter', flush=True)
+
+
 async def misses_and_show_me(browser, url):
     # beat 1: plain-words nudges and errors, never blocked, Show me after two
     page = await at_beat(browser, url, 0)
@@ -400,6 +457,7 @@ async def main(url):
         try:
             for run in RUNS:
                 await whole_path(browser, url, *run)
+            await stuck_and_back(browser, url)
             await misses_and_show_me(browser, url)
             await back_reload_path(browser, url)
             await saved_state(browser, url)

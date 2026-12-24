@@ -14,6 +14,7 @@ WORDS = [('SELECT', 70.8, 81.6), ('FROM', 55.2, 62.4), ('WHERE', 63, 72), ('JOIN
          ('GROUP BY', 86.4, 100.8), ('ORDER BY', 86.4, 100.8), None, ('LEFT JOIN', 94.2, 110.4)]
 CHIPS = [('dbo.', 'schema', 102.5, 107.3), ('Orders', 'table', 106.5, 113.7), ('[Order Details]', 'table', 182.1, 200.1), ('Products', 'table', 123.3, 132.9),
          ('Customers', 'table', 131.7, 142.5), ('Categories', 'table', 140.1, 152.1)]   # enough to fill the widest bar
+DEL = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11v14H9l-6-7z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/></svg>'
 SYMS = ['(', ')', ',', '.', '*', '=', "'", '<', '>', '_', '%', '-', ';']
 
 def art():
@@ -66,9 +67,9 @@ def markup(a, app):
             '<div class="p-ed"><div class="p-gut"></div><div class="p-nums">1</div><pre class="p-code"></pre></div>'
             '<div class="p-bar"><div class="p-row p-sug">%s<div class="p-empty">Table and column names show up here as you type</div></div>'
             '<div class="p-keys"><div class="p-row p-words">%s</div></div>'
-            '<div class="p-keys">%s<div class="p-row p-syms">%s</div></div></div></div>'
+            '<div class="p-keys">%s<div class="p-row p-syms">%s</div>%s</div></div></div>'
             '<div class="p-act"><div class="p-run">Run</div><div class="p-skip" data-k="Skip">Skip</div></div>'
-            '</div></div></div></div>') % (logo, icons, room(a), chips, words, key('pad', 'p-pad', '', '‹ · ›'), syms)
+            '</div></div></div></div>') % (logo, icons, room(a), chips, words, key('pad', 'p-pad', '', '‹ · ›'), syms, key('Delete', 'p-del', '--s:44px;--b:44px', DEL))
 
 CSS = r'''
 #fqp{display:none;position:fixed;inset:0;z-index:2147483000;overflow:auto;background-color:var(--bg);color:var(--fg);font:15px/1.5 var(--sans);letter-spacing:normal;text-align:left;-webkit-text-size-adjust:100%;
@@ -118,6 +119,9 @@ CSS = r'''
 .p-keys .p-row{flex:1;padding-right:10px}
 .p-sug{height:34px;flex:none;align-items:center;padding:0 10px}
 .p-syms{border-left:1.5px solid var(--line);padding-left:8px}
+.p-keys .p-syms{padding-right:2px}
+.p-del{margin-right:10px}
+.p-del svg{filter:url(#p-wob)}
 .p-k{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:var(--s);height:38px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .p-word{font:600 13px/1 var(--mono);color:var(--kw)}
 .p-sym{width:40px;font:500 17px/1 var(--mono)}
@@ -221,7 +225,7 @@ function paint(){
 }
 p.addEventListener('click', function(e){
   if (e.target.closest('.p-run')) { if (queue.keys.indexOf('Run') < 0) queue.keys.push('Run'); run.textContent = 'One moment…'; return; }
-  var k = e.target.closest('[data-k]'); if (!k || k.classList.contains('p-pad')) return;
+  var k = e.target.closest('[data-k]'); if (!k || k.classList.contains('p-pad') || k.classList.contains('p-del')) return;
   var label = k.getAttribute('data-k'); queue.keys.push(label);
   if (label === 'Skip') { k.textContent = '…'; return; }
   value += label === 'SELECT' ? 'SELECT ' : label === 'FROM' ? (value && !/\n$/.test(value) ? '\n' : '') + 'FROM ' : label;

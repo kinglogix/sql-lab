@@ -174,8 +174,9 @@ async def main():
             await pg.screenshot(path=str(OUT / 'card_third_390.png'))
             await answer(pg, False); await answer(pg, False); await pg.wait_for_selector('#plTitle')
             ids = [c['id'] for c in CARDS]
-            check(await txt(pg, '#plTitle') == f"You're starting at {TITLE[CARDS[2]['stop']]}", f'two misses in a row stop it; start = first stop not tested out ({await txt(pg, "#plTitle")})')
-            known = f"{TITLE[CARDS[0]['stop']]} and {TITLE[CARDS[1]['stop']]}: you've got these."
+            check(await txt(pg, '#plTitle') == f"Start with {TITLE[CARDS[2]['stop']]}", f'two misses in a row stop it; start = first stop not tested out ({await txt(pg, "#plTitle")})')
+            known = f"{TITLE[CARDS[0]['stop']]} and {TITLE[CARDS[1]['stop']]}: you know those."
+            known = 'You can skip ' + known
             check(await txt(pg, '#plKnown') == known, f'end: what was marked as known ({await txt(pg, "#plKnown")})')
             body = (await pg.text_content('#cardsv')).lower()
             check('score' not in body and 'fail' not in body and 'wrong' not in body and ' of ' not in body.replace('right of', ''), 'end: no scores or pressure wording')
@@ -205,7 +206,7 @@ async def main():
             check(await pg.evaluate('location.hash') == '#cards-placement' and (await cur_card(pg))['id'] == CARDS[0]['id'], 'redo: a new check from the top')
             await run_check(pg, [False, False])
             check(await ls(pg, 'placement') and (await ls(pg, 'placement'))['tested'] == [], 'redo: nothing right, nothing marked')
-            check(await txt(pg, '#plTitle') == f"You're starting at {TITLE[CARDS[0]['stop']]}", 'redo: starts at the first stop')
+            check(await txt(pg, '#plTitle') == f"Start with {TITLE[CARDS[0]['stop']]}", 'redo: starts at the first stop')
             check('begin at the first stop' in (await txt(pg, '#plKnown')).lower() or 'fresh start' in (await txt(pg, '#plKnown')).lower(), 'redo: gentle wording when nothing is marked')
             await pg.click('#plContinue'); await pg.wait_for_selector('#upTitle')
             check(await txt(pg, '#upTitle') == UP(CARDS[0]['stop']) and await pg.locator('.hstop.to').count() == 0, 'redo: the old marks were taken back')
@@ -217,7 +218,7 @@ async def main():
             await run_check(pg, plan)
             tested = [CARDS[1]['stop'], CARDS[3]['stop']]
             pl = await ls(pg, 'placement'); check(pl['tested'] == tested, f'a right card after a miss still counts ({pl["tested"]})')
-            check(await txt(pg, '#plTitle') == f"You're starting at {TITLE[CARDS[0]['stop']]}", 'start = the first stop not tested out, even with later ones known')
+            check(await txt(pg, '#plTitle') == f"Start with {TITLE[CARDS[0]['stop']]}", 'start = the first stop not tested out, even with later ones known')
             await ctx.close()
 
             # ===== 6. a perfect run: every card right marks every stop with a card, learn topics like a Test out =====
@@ -232,7 +233,7 @@ async def main():
             check(set(lstops) == {c['stop'] for c in CARDS} - set(learn_stops), f'stops without a topic yet: kept in learnStops ({list(lstops)})')
             lr = await ls(pg, 'learn') or {}
             check(lr and all(r.get('testedOut') and not r.get('completedAt') for r in lr.values()), 'lessons: skipped-as-known, not completed (Practice stays open)')
-            check('you\'ve got these' in (await txt(pg, '#plKnown')), 'all right: kind wording')
+            check((await txt(pg, '#plKnown')).startswith(('You can skip', 'You know')), 'all right: kind wording')
             await pg.wait_for_timeout(2000); await pg.screenshot(path=str(OUT / 'end_all_day_390.png'))
             await pg.click('#plContinue'); await pg.wait_for_selector('#upTitle')
             nxt = next(s for s in IDX['path']['stops'] if s['id'] not in pl['tested'])
@@ -269,6 +270,12 @@ async def main():
             for w, h, night, rm, tag in [(1280, 800, False, False, 'day_1280'), (390, 844, True, False, 'night_390'), (360, 740, False, True, 'rm_360')]:
                 pg, errs, ctx = await newpage(b, w=w, h=h, night=night, rm=rm, js=NAMED); await past_first_query(pg); await pg.click('#lv-some'); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(400)
                 check(await nohscroll(pg), f'card {tag}: no horizontal scroll')
+                if w == 360:
+                    c = await cur_card(pg)
+                    await pg.locator('.ckline' if c['kind'] == 'bug' else '.ckopt').nth(c['answer']).click(); await pg.wait_for_timeout(900)
+                    r = await pg.locator('#cardsv .ckclose').bounding_box()
+                    check(r['y'] >= 0 and r['y'] + r['height'] <= h, f'{tag}: close stays in view after answering ({r})')
+                    await pg.screenshot(path=str(OUT / f'answered_{tag}.png')); await pg.click('#plNext'); await pg.wait_for_timeout(500)
                 await pg.screenshot(path=str(OUT / f'card_{tag}.png'))
                 await answer(pg, True); await run_check(pg, [True, False, False]); await pg.wait_for_selector('#plTitle')
                 check(await nohscroll(pg), f'end {tag}: no horizontal scroll'); await pg.screenshot(path=str(OUT / f'end_{tag}.png'))
