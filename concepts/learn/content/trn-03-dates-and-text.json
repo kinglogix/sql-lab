@@ -76,88 +76,41 @@
         "dates"
       ],
       "blocks": [
-        {
-          "type": "text",
-          "md": "A date is made of parts. `YEAR(OrderDate)` pulls out the year and `MONTH(OrderDate)` the month. To count the gap between two dates, use `DATEDIFF(day, start, end)`: the **unit** first (day, month, year), then the **start** date, then the **end** date.\n\n`LEN(text)` counts the characters in a piece of text."
-        },
-        {
-          "type": "visual",
-          "id": "select-pick",
-          "params": {
-            "table": "Orders",
-            "columns": [
-              "OrderID",
-              "OrderDate",
-              "ShippedDate"
-            ],
-            "rows": [
-              [
-                10248,
-                "1996-07-04",
-                "1996-07-16"
-              ],
-              [
-                10249,
-                "1996-07-05",
-                "1996-07-10"
-              ],
-              [
-                10250,
-                "1996-07-08",
-                "1996-07-12"
-              ],
-              [
-                10252,
-                "1996-07-09",
-                "1996-07-11"
-              ],
-              [
-                11008,
-                "1998-04-08",
-                null
-              ]
-            ],
-            "select": [
-              "OrderID",
-              "OrderDate",
-              "ShippedDate"
-            ],
-            "computed": "DATEDIFF(day, OrderDate, ShippedDate)",
-            "as": "days_to_ship",
-            "values": [
-              12,
-              5,
-              4,
-              2,
-              null
-            ],
-            "nulls": true
-          },
-          "caption": "Each order counts the days from OrderDate to ShippedDate. An unshipped order has no end date, so it gets NULL.",
-          "alt": "Five orders with OrderID, OrderDate and ShippedDate. A new column days_to_ship counts the days from OrderDate to ShippedDate: 12 for order 10248, 5 for 10249, 4 for 10250 and 2 for 10252. Order 11008 has not shipped, so its ShippedDate is NULL and its days_to_ship is NULL too."
-        },
-        {
-          "type": "callout",
-          "variant": "bridge",
-          "tools": {
-            "tableau": {
-              "title": "Tableau: date functions",
-              "md": "`YEAR([Order Date])` and `DATEDIFF('day', [Order Date], [Shipped Date])` are the same in Tableau, with the unit in quotes. SQL Server writes it without quotes, and the order is the same: unit, start, end."
-            },
-            "excel": {
-              "title": "Excel: YEAR and date subtraction",
-              "md": "`=YEAR(B2)` is `YEAR(OrderDate)`. Subtracting dates, `=C2-B2`, gives the days between them. SQL Server's `DATEDIFF(day, start, end)` also goes start first, end last."
-            },
-            "powerbi": {
-              "title": "Power BI: YEAR and DATEDIFF",
-              "md": "`YEAR(Orders[OrderDate])` and `DATEDIFF(Orders[OrderDate], Orders[ShippedDate], DAY)` are close to SQL Server's. The order is start, end, unit, with the unit last."
-            },
-            "pandas": {
-              "title": "pandas: the dt accessor",
-              "md": "`df[\"OrderDate\"].dt.year` is `YEAR(OrderDate)`. `(df[\"ShippedDate\"] - df[\"OrderDate\"]).dt.days` is `DATEDIFF(day, OrderDate, ShippedDate)`."
-            }
-          }
+       {
+        "type": "text",
+        "md": "Sky keeps her walks on a wall calendar."
+       },
+       {
+        "type": "visual",
+        "id": "paw-calendar",
+        "alt": "A wall calendar. YEAR and MONTH tear 2026 and 7 off Monday 6 July. DATEDIFF(day, '2026-07-06', '2026-07-10') is shown as four paw steps across five days. DATEDIFF(month, '2026-07-31', '2026-08-01') is one step onto a new month page, so it gives 1."
+       },
+       {
+        "type": "text",
+        "md": "On orders, write `DATEDIFF(day, OrderDate, ShippedDate)`: unit, start, end. `LEN(text)` counts the characters in a piece of text."
+       },
+       {
+        "type": "callout",
+        "variant": "bridge",
+        "tools": {
+         "tableau": {
+          "title": "Tableau: date functions",
+          "md": "`YEAR([Order Date])` and `DATEDIFF('day', [Order Date], [Shipped Date])` are the same in Tableau, with the unit in quotes. SQL Server writes it without quotes, and the order is the same: unit, start, end."
+         },
+         "excel": {
+          "title": "Excel: YEAR and date subtraction",
+          "md": "`=YEAR(B2)` is `YEAR(OrderDate)`. Subtracting dates, `=C2-B2`, gives the days between them. SQL Server's `DATEDIFF(day, start, end)` also goes start first, end last."
+         },
+         "powerbi": {
+          "title": "Power BI: YEAR and DATEDIFF",
+          "md": "`YEAR(Orders[OrderDate])` and `DATEDIFF(Orders[OrderDate], Orders[ShippedDate], DAY)` are close to SQL Server's. The order is start, end, unit, with the unit last."
+         },
+         "pandas": {
+          "title": "pandas: the dt accessor",
+          "md": "`df[\"OrderDate\"].dt.year` is `YEAR(OrderDate)`. `(df[\"ShippedDate\"] - df[\"OrderDate\"]).dt.days` is `DATEDIFF(day, OrderDate, ShippedDate)`."
+         }
         }
+       }
       ]
     },
     {

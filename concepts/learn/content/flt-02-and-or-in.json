@@ -91,95 +91,41 @@
         "filter"
       ],
       "blocks": [
-        {
-          "type": "text",
-          "md": "One test is often not enough. Join tests with **AND** (a row must pass both) or **OR** (a row must pass at least one).\n\n`AND` is strict: Germany **and** freight over 100. `OR` is generous: Germany **or** France."
-        },
-        {
-          "type": "visual",
-          "id": "where-filter",
-          "params": {
-            "table": "Orders",
-            "columns": [
-              "OrderID",
-              "ShipCountry",
-              "Freight"
-            ],
-            "rows": [
-              [
-                10249,
-                "Germany",
-                11.61
-              ],
-              [
-                10250,
-                "Brazil",
-                65.83
-              ],
-              [
-                10255,
-                "Switzerland",
-                148.33
-              ],
-              [
-                10260,
-                "Germany",
-                55.09
-              ],
-              [
-                10267,
-                "Germany",
-                208.58
-              ],
-              [
-                10277,
-                "Germany",
-                125.77
-              ]
-            ],
-            "conditions": [
-              {
-                "column": "ShipCountry",
-                "op": "=",
-                "value": "Germany"
-              },
-              {
-                "column": "Freight",
-                "op": ">",
-                "value": 100
-              }
-            ],
-            "combine": "AND"
-          },
-          "caption": "AND needs both ticks. Only two of the six orders pass.",
-          "alt": "Six orders with OrderID, ShipCountry and Freight. Test 1 checks ShipCountry = Germany and ticks 10249, 10260, 10267 and 10277. Test 2 checks Freight > 100 and ticks 10255, 10267 and 10277. AND needs both ticks, so only 10267 and 10277 pass, and the other four rows are dropped."
-        },
-        {
-          "type": "text",
-          "md": "To test one column against a list, `IN` is shorter than a chain of `OR`s. `ShipCountry IN ('France', 'Germany')` means the same as `ShipCountry = 'France' OR ShipCountry = 'Germany'`.\n\nWhen you mix `AND` with `OR`, SQL does the `AND` first. Brackets say what you mean."
-        },
-        {
-          "type": "callout",
-          "variant": "bridge",
-          "tools": {
-            "tableau": {
-              "title": "Tableau: filters combine with AND",
-              "md": "Two filters on the Filters shelf are combined with AND. For OR you need a calculated field. In SQL, OR is just a word."
-            },
-            "excel": {
-              "title": "Excel: filters on columns combine with AND",
-              "md": "Filters on two different columns in AutoFilter are combined with AND. Ticking two values in one column's list is OR, which is `IN`. In SQL both are just words."
-            },
-            "powerbi": {
-              "title": "Power BI: the Filters pane",
-              "md": "Filters on two different fields in the Filters pane combine with AND. Ticking two values in one field is OR, which is `IN`. In SQL you write the words."
-            },
-            "pandas": {
-              "title": "pandas: & | and isin",
-              "md": "`df[(df[\"ShipCountry\"] == \"Germany\") & (df[\"Freight\"] > 50)]` is AND, `|` is OR, and `df[\"ShipCountry\"].isin([\"Germany\", \"France\"])` is `IN`. The brackets are needed, and the words `and` and `or` won't work here."
-            }
-          }
+       {
+        "type": "text",
+        "md": "Sky’s friends are coming to play. Who gets into the garden?"
+       },
+       {
+        "type": "visual",
+        "id": "garden-gates",
+        "alt": "Four friends wait outside Sky's garden: Milo from Leeds with 2 toys, Bea from York with none, Otis from Leeds with none, Pip from Bath with 3. First two gates, one behind the other: Town = 'Leeds' AND Toys > 0. Only Milo gets through both; Otis stops between them. Then two gates side by side: Town = 'Leeds' OR Toys > 0. Milo, Otis and Pip get in. Last, one gate with a guest list: Town IN ('Leeds', 'York'). Milo, Bea and Otis get in."
+       },
+       {
+        "type": "text",
+        "md": "The same words work on orders: Germany **and** freight over 100, or France **or** Germany. Mix the two and SQL does the `AND` first, so use brackets to say what you mean."
+       },
+       {
+        "type": "callout",
+        "variant": "bridge",
+        "tools": {
+         "tableau": {
+          "title": "Tableau: filters combine with AND",
+          "md": "Two filters on the Filters shelf are combined with AND. For OR you need a calculated field. In SQL, OR is just a word."
+         },
+         "excel": {
+          "title": "Excel: filters on columns combine with AND",
+          "md": "Filters on two different columns in AutoFilter are combined with AND. Ticking two values in one column's list is OR, which is `IN`. In SQL both are just words."
+         },
+         "powerbi": {
+          "title": "Power BI: the Filters pane",
+          "md": "Filters on two different fields in the Filters pane combine with AND. Ticking two values in one field is OR, which is `IN`. In SQL you write the words."
+         },
+         "pandas": {
+          "title": "pandas: & | and isin",
+          "md": "`df[(df[\"ShipCountry\"] == \"Germany\") & (df[\"Freight\"] > 50)]` is AND, `|` is OR, and `df[\"ShipCountry\"].isin([\"Germany\", \"France\"])` is `IN`. The brackets are needed, and the words `and` and `or` won't work here."
+         }
         }
+       }
       ]
     },
     {

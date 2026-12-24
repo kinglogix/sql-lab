@@ -114,84 +114,41 @@
         "filter"
       ],
       "blocks": [
-        {
-          "type": "text",
-          "md": "Sometimes you know only part of a value. `LIKE` matches a **pattern**, where `%` stands for \"any run of characters, even none\".\n\n`'Ch%'` means starts with Ch. `'%Tofu%'` means contains Tofu. `'%ing'` means ends with ing. A single `_` stands for exactly one character."
-        },
-        {
-          "type": "visual",
-          "id": "where-filter",
-          "params": {
-            "table": "Products",
-            "columns": [
-              "ProductID",
-              "ProductName",
-              "UnitPrice"
-            ],
-            "rows": [
-              [
-                1,
-                "Chai",
-                18
-              ],
-              [
-                2,
-                "Chang",
-                19
-              ],
-              [
-                3,
-                "Aniseed Syrup",
-                10
-              ],
-              [
-                14,
-                "Tofu",
-                23.25
-              ],
-              [
-                39,
-                "Chartreuse verte",
-                18
-              ],
-              [
-                48,
-                "Chocolade",
-                12.75
-              ]
-            ],
-            "column": "ProductName",
-            "like": "Ch%"
-          },
-          "caption": "LIKE 'Ch%' keeps the names that start with Ch.",
-          "alt": "Six products with ProductID, ProductName and UnitPrice: Chai, Chang, Aniseed Syrup, Tofu, Chartreuse verte and Chocolade. The test ProductName LIKE 'Ch%' is checked on each name. Chai, Chang, Chartreuse verte and Chocolade get a tick because they start with Ch. Aniseed Syrup and Tofu get a cross and are dropped."
-        },
-        {
-          "type": "text",
-          "md": "For a range, `BETWEEN 10 AND 20` keeps values from 10 to 20, **including both ends**. For dates, the safest range uses `>=` for the start and `<` for the day *after* the end. That way no day is missed."
-        },
-        {
-          "type": "callout",
-          "variant": "bridge",
-          "tools": {
-            "tableau": {
-              "title": "Tableau: wildcard and range filters",
-              "md": "`LIKE 'Ch%'` is a Wildcard match (Starts with Ch) in a filter. `BETWEEN` is the slider for a range of values or a date range. The `%` sign plays the part of the wildcard."
-            },
-            "excel": {
-              "title": "Excel: Begins With and Between",
-              "md": "AutoFilter's Text Filters > Begins With is `LIKE 'Ch%'`, and Number Filters > Between is `BETWEEN`. In a formula such as `COUNTIF(A:A, \"Ch*\")`, Excel's `*` plays the part of `%`."
-            },
-            "powerbi": {
-              "title": "Power BI: starts with and Between",
-              "md": "In the Filters pane, Advanced filtering has \"starts with\", which is `LIKE 'Ch%'`. A Between slicer gives you the range for `BETWEEN`."
-            },
-            "pandas": {
-              "title": "pandas: str.startswith and between",
-              "md": "`df[df[\"CompanyName\"].str.startswith(\"Ch\")]` is `LIKE 'Ch%'`. `df[\"Freight\"].between(10, 50)` includes both ends, just like `BETWEEN`."
-            }
-          }
+       {
+        "type": "text",
+        "md": "Sometimes you only remember how something begins, or roughly how big."
+       },
+       {
+        "type": "visual",
+        "id": "scarf-and-stick",
+        "alt": "Four books: Nap, Napping, Nap Tricks and Big Naps. A scarf covers everything after the first three letters. LIKE 'Nap%' keeps Nap, Napping and Nap Tricks, and leaves Big Naps. Then four friends stand at a measuring stick: Milo 60, Bea 30, Otis 50, Pip 24. BETWEEN 30 AND 50 keeps Bea and Otis, who stand exactly on the marks."
+       },
+       {
+        "type": "text",
+        "md": "On real data: `'%Tofu%'` means contains Tofu, and `_` stands for exactly one character. For dates, use `>=` the start and `<` the day *after* the end."
+       },
+       {
+        "type": "callout",
+        "variant": "bridge",
+        "tools": {
+         "tableau": {
+          "title": "Tableau: wildcard and range filters",
+          "md": "`LIKE 'Ch%'` is a Wildcard match (Starts with Ch) in a filter. `BETWEEN` is the slider for a range of values or a date range. The `%` sign plays the part of the wildcard."
+         },
+         "excel": {
+          "title": "Excel: Begins With and Between",
+          "md": "AutoFilter's Text Filters > Begins With is `LIKE 'Ch%'`, and Number Filters > Between is `BETWEEN`. In a formula such as `COUNTIF(A:A, \"Ch*\")`, Excel's `*` plays the part of `%`."
+         },
+         "powerbi": {
+          "title": "Power BI: starts with and Between",
+          "md": "In the Filters pane, Advanced filtering has \"starts with\", which is `LIKE 'Ch%'`. A Between slicer gives you the range for `BETWEEN`."
+         },
+         "pandas": {
+          "title": "pandas: str.startswith and between",
+          "md": "`df[df[\"CompanyName\"].str.startswith(\"Ch\")]` is `LIKE 'Ch%'`. `df[\"Freight\"].between(10, 50)` includes both ends, just like `BETWEEN`."
+         }
         }
+       }
       ]
     },
     {

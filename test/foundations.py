@@ -89,16 +89,10 @@ async def main():
                     codes = await pg.locator('#learnv .visual .sqs-ln').all_inner_texts()
                     check(len(codes) == 2 and all('GROUP BY' not in c for c in codes), f'sum-01: COUNT and SUM lines, no GROUP BY ({codes})')
                     await pg.locator('#learnv .visual').first.scroll_into_view_if_needed(); await pg.screenshot(path=str(OUT / 'sum-01_visual_390.png'))
-                if lid == 'trn-01-calculated-columns':
-                    codes = await pg.locator('#learnv .visual .sqv-code').all_inner_texts()
-                    check('UnitPrice * Quantity AS gross' in codes[0], f'trn-01: SQL line shows the computed column ({codes[0]})')
-                    heads = await pg.locator('#learnv .visual .sqv-sb2 .sqv-th').all_inner_texts()
-                    cells = await pg.locator('#learnv .visual .sqv-sb2 .sqv-tr .sqv-tc:last-child').all_inner_texts()
-                    check(heads and heads[-1].strip() == 'gross' and '1696.00' in cells and '168.00' in cells, f'trn-01: gross column with the right values ({heads[-1:]}, {cells})')
+                if lid == 'trn-01-calculated-columns':   # its picture is Sky's receipt (test/pictures_foundations.py checks the numbers)
+                    codes = await pg.locator('#learnv .visual .sqs-ln').evaluate_all('ls => ls.map(l => l.dataset.sql)')
+                    check(any('HowMany * Price AS LineTotal' in c for c in codes), f'trn-01: SQL shows the computed column ({codes})')
                     await pg.locator('#learnv .visual').first.scroll_into_view_if_needed(); await pg.screenshot(path=str(OUT / 'trn-01_visual_390.png'))
-                if lid == 'trn-03-dates-and-text':
-                    cells = await pg.locator('#learnv .visual .sqv-sb2 .sqv-tr .sqv-tc:last-child').all_inner_texts()
-                    check(cells[-1].strip() == 'NULL' and cells[0].strip() == '12', f'trn-03: NULL for the unshipped order ({cells})')
             check(not errs, f'lessons: no console errors {errs[:3]}')
             # mistake callouts with SQL are code blocks; fenced SQL inside a callout is too
             await pg.goto('about:blank'); await pg.goto(APP + '#learn-flt-04-null-and-not'); await settle(pg, '#lstepper li')

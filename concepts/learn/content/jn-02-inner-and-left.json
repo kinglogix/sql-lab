@@ -87,106 +87,111 @@
       "title": "Understand the idea",
       "minutes": 3,
       "blocks": [
-        {
-          "type": "text",
-          "md": "An **INNER JOIN** keeps only rows that find a match. A customer with no orders has nothing to match, so they vanish from the result.\n\nA **LEFT JOIN** keeps **every row from the left table** (the one written before the word JOIN). Where there is no match, the columns from the right table come back as **NULL**, meaning empty."
-        },
-        {
-          "type": "visual",
-          "id": "join-match",
-          "caption": "LEFT JOIN keeps FISSA even though it has no orders; its OrderID is NULL.",
-          "alt": "Customers on the left: CENTC, FISSA, GROSR and LAZYK. Orders on the right: 10259 for CENTC, 10268 and 10785 for GROSR, and 10482 and 10545 for LAZYK. Lines join equal CustomerID values. Then the result is built: CENTC once, GROSR twice and LAZYK twice. FISSA has no line, but because it is a LEFT JOIN it is added as a row with NULL under OrderID.",
-          "params": {
-            "type": "left",
-            "key": "CustomerID",
-            "left": {
-              "name": "Customers",
-              "columns": [
-                "CustomerID",
-                "Country"
-              ],
-              "key": "CustomerID",
-              "rows": [
-                [
-                  "CENTC",
-                  "Mexico"
-                ],
-                [
-                  "FISSA",
-                  "Spain"
-                ],
-                [
-                  "GROSR",
-                  "Venezuela"
-                ],
-                [
-                  "LAZYK",
-                  "USA"
-                ]
-              ]
-            },
-            "right": {
-              "name": "Orders",
-              "columns": [
-                "OrderID",
-                "CustomerID"
-              ],
-              "key": "CustomerID",
-              "rows": [
-                [
-                  10259,
-                  "CENTC"
-                ],
-                [
-                  10268,
-                  "GROSR"
-                ],
-                [
-                  10482,
-                  "LAZYK"
-                ],
-                [
-                  10545,
-                  "LAZYK"
-                ],
-                [
-                  10785,
-                  "GROSR"
-                ]
-              ]
-            }
-          }
-        },
-        {
-          "type": "text",
-          "md": "In code the only change is one word:\n\n```sql\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o\n    ON c.CustomerID = o.CustomerID\n```\n\nNotice that GROSR shows up twice: it has two orders, and each match gets its own row."
-        },
-        {
-          "type": "callout",
-          "variant": "bridge",
-          "tools": {
-            "tableau": {
-              "title": "Tableau: left join",
-              "md": "This is the left join option in the Data Source tab: the left circle is filled and the right is just the overlap. Rows with no match show Null, like the gaps you see in a blended view."
-            },
-            "excel": {
-              "title": "Excel: Merge with a Left Outer join",
-              "md": "In Power Query, Merge Queries has a join kind. Left Outer keeps every row from the first table, and the unmatched ones show null, like this."
-            },
-            "sheets": {
-              "title": "Sheets: XLOOKUP",
-              "md": "Sheets has no Power Query merge. `=XLOOKUP(A2, Orders!B:B, Orders!A:A)` keeps every row from the left and shows #N/A when there's no match, which is a left join for one match per row."
-            },
-            "powerbi": {
-              "title": "Power BI: Merge Queries",
-              "md": "In Power Query, Merge Queries has a join kind. Left Outer keeps every row from the first table, and the unmatched ones show null, like this."
-            },
-            "pandas": {
-              "title": "pandas: merge with how",
-              "md": "`customers.merge(orders, on=\"CustomerID\", how=\"left\")` keeps every customer, and the unmatched ones get NaN. The default, `how=\"inner\"`, keeps only the matches."
-            }
-          }
+       {
+        "type": "text",
+        "md": "Sky picked the apple in the garden, so it has no shop tag."
+       },
+       {
+        "type": "visual",
+        "id": "no-tag",
+        "alt": "Treats with shop tags: Carrot 2, Biscuit 1, Cheese 3; the apple has none. INNER JOIN with Shops keeps three treats and leaves the apple behind. LEFT JOIN keeps all four, and the apple's ShopID and ShopName are NULL."
+       },
+       {
+        "type": "text",
+        "md": "Now customers and orders: FISSA has none."
+       },
+       {
+        "type": "visual",
+        "id": "join-match",
+        "caption": "LEFT JOIN keeps FISSA; its OrderID is NULL.",
+        "alt": "Customers on the left: CENTC, FISSA, GROSR and LAZYK. Orders on the right: 10259 for CENTC, 10268 and 10785 for GROSR, and 10482 and 10545 for LAZYK. Lines join equal CustomerID values. Then the result is built: CENTC once, GROSR twice and LAZYK twice. FISSA has no line, but because it is a LEFT JOIN it is added as a row with NULL under OrderID.",
+        "params": {
+         "type": "left",
+         "key": "CustomerID",
+         "left": {
+          "name": "Customers",
+          "columns": [
+           "CustomerID",
+           "Country"
+          ],
+          "key": "CustomerID",
+          "rows": [
+           [
+            "CENTC",
+            "Mexico"
+           ],
+           [
+            "FISSA",
+            "Spain"
+           ],
+           [
+            "GROSR",
+            "Venezuela"
+           ],
+           [
+            "LAZYK",
+            "USA"
+           ]
+          ]
+         },
+         "right": {
+          "name": "Orders",
+          "columns": [
+           "OrderID",
+           "CustomerID"
+          ],
+          "key": "CustomerID",
+          "rows": [
+           [
+            10259,
+            "CENTC"
+           ],
+           [
+            10268,
+            "GROSR"
+           ],
+           [
+            10482,
+            "LAZYK"
+           ],
+           [
+            10545,
+            "LAZYK"
+           ],
+           [
+            10785,
+            "GROSR"
+           ]
+          ]
+         }
         }
+       },
+       {
+        "type": "callout",
+        "variant": "bridge",
+        "tools": {
+         "tableau": {
+          "title": "Tableau: left join",
+          "md": "This is the left join option in the Data Source tab: the left circle is filled and the right is just the overlap. Rows with no match show Null, like the gaps you see in a blended view."
+         },
+         "excel": {
+          "title": "Excel: Merge with a Left Outer join",
+          "md": "In Power Query, Merge Queries has a join kind. Left Outer keeps every row from the first table, and the unmatched ones show null, like this."
+         },
+         "sheets": {
+          "title": "Sheets: XLOOKUP",
+          "md": "Sheets has no Power Query merge. `=XLOOKUP(A2, Orders!B:B, Orders!A:A)` keeps every row from the left and shows #N/A when there's no match, which is a left join for one match per row."
+         },
+         "powerbi": {
+          "title": "Power BI: Merge Queries",
+          "md": "In Power Query, Merge Queries has a join kind. Left Outer keeps every row from the first table, and the unmatched ones show null, like this."
+         },
+         "pandas": {
+          "title": "pandas: merge with how",
+          "md": "`customers.merge(orders, on=\"CustomerID\", how=\"left\")` keeps every customer, and the unmatched ones get NaN. The default, `how=\"inner\"`, keeps only the matches."
+         }
+        }
+       }
       ]
     },
     {
