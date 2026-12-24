@@ -680,8 +680,7 @@ pre.scaffold.reflow{line-height:1.6!important}
 .plend .ckhead .cknote{max-width:300px}
 /* wide screens: two columns, the path as a fuller overview */
 @media (min-width:720px){
-  .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:stretch}
-  .hcol1>.upnext{flex:1 0 auto;justify-content:center}
+  .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
   .hgrid2>.hcol1,.hgrid2>.hcol2{display:flex;flex-direction:column;gap:16px;min-width:0}
   .hstrip{display:none}
   .hover{display:block}
@@ -839,3 +838,25 @@ pre.scaffold.reflow{line-height:1.6!important}
 .topic .llist{margin:14px 0 0}
 .topic .tfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
 .topic .tfoot .lnk{min-height:36px;margin:0;padding:0;text-align:left}
+
+/* Unfolded phone (and any roomy phone-layout screen): a taller room, a bigger next step, one comfortable column, calm spacing */
+@media (min-width:600px) and (max-width:760px) and (min-height:800px){
+  .v-home #home{padding-top:18px}
+  :root.lofi .htop .hroom{height:170px;--hs:1}
+  .htop{gap:18px;margin-bottom:22px}
+}
+@media (min-width:600px) and (max-width:719px) and (min-height:800px){
+  .v-home .hwrap{max-width:620px}
+  .hgrid2{gap:24px}
+  .hcard.upnext{gap:14px;padding:26px 28px}
+  :root:root .hcard>h2.hutitle{font-size:27px}
+  .hsub2{font-size:16px}
+  .btn.primary.hgo,.hshort{width:100%;max-width:360px;align-self:center}
+}
+/* tall wide screens (a tablet, the Fold the long way): the room grows with them */
+@media (min-width:761px) and (min-height:1000px){
+  :root.lofi .htop .hroom{height:170px;--hs:1}
+}
+/* the Path card's extra links: there when wanted, quieter than the lesson rows */
+.topic .tfoot .lnk{font-size:13px;color:var(--muted)}
+@media (max-width:760px){ .setgrid > .lbl:has(+ #setRoam), #setRoam{display:none} }   /* she only explores on wide screens */
