@@ -76,7 +76,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "You've already asked Northwind, a small food shop, for its products. Everything it knows is kept in **tables** like that one: products, customers, orders. Here is a small one, Shippers. Tap **Step** to see its parts."
+          "md": "A table has a few parts, and each has a name. This small one lists the companies that carry Northwind's orders. Tap **Step**."
         },
         {
           "type": "visual",
@@ -116,7 +116,7 @@
         },
         {
           "type": "text",
-          "md": "One table, one kind of thing. Shippers holds shipping companies, so each new row is one more company."
+          "md": "One table, one kind of thing: each new row here is one more company."
         },
         {
           "type": "callout",
@@ -152,7 +152,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A **query** is a question for the database. This one asks for two columns. Press **Run**."
+          "md": "You know these two lines. One thing is new: `dbo.` in front of the table's name. SQL Server keeps tables in folders, and `dbo` is the usual one. Press **Run**."
         },
         {
           "type": "sql-example",
@@ -189,11 +189,11 @@
         },
         {
           "type": "text",
-          "md": "**What do I want?** `SELECT` and the columns, with commas between.\n\n**Where is it?** `FROM` and the table. Think of `dbo` as the folder the tables live in. The semicolon marks the end."
+          "md": "`SELECT` says **what** you want, with commas between columns. `FROM` says **where** it is. The semicolon marks the end."
         },
         {
           "type": "text",
-          "md": "A star (`*`) asks for every column. Run this and see what's new."
+          "md": "Now every column at once, with a star."
         },
         {
           "type": "sql-example",

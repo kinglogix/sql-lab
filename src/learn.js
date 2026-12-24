@@ -1257,17 +1257,18 @@ function renderDataStart(){
     const hit = shown.findIndex(r => r[ni] === 'Chang');
     const t = el('table',{class:'grid chgrid'});
     const numCls = v => typeof v === 'number' ? 'num' : '';   // numbers sit on the right, as in every result grid
-    const head = el('tr',{}, ...res.columns.map((c, j) => el('th',{scope:'col', text:c, class: [!quiet && j === pi ? 'guide' : '', typeof (res.rows[0] || [])[j] === 'number' ? 'num' : ''].join(' ').trim()})));
+    const head = el('tr',{}, ...res.columns.map((c, j) => el('th',{scope:'col', text:c, class: typeof (res.rows[0] || [])[j] === 'number' ? 'num' : ''})));
     const tb = el('tbody');
     const cross = (i, j) => {
       tb.querySelectorAll('tr').forEach((tr, a) => [...tr.children].forEach((td, b) => { td.classList.toggle('cross', a === i || b === j); td.classList.toggle('at', a === i && b === j); }));
       [...head.children].forEach((th, b) => { th.classList.remove('guide'); th.classList.toggle('cross', b === j); });
     };
-    shown.forEach((r, i) => tb.append(el('tr',{}, ...r.map((v, j) => el('td',{class:numCls(v)}, el('button',{type:'button', class:'chcell' + (!state.solved && i === hit && j === ni ? ' guide' : ''),
+    shown.forEach((r, i) => tb.append(el('tr',{}, ...r.map((v, j) => el('td',{class:numCls(v)}, el('button',{type:'button', class:'chcell' + '',
       'aria-label':`${res.columns[j]} ${v}, row ${r[ni]}`, text:String(v), onclick:() => {
         if (state.solved) return;
         if (i === hit && j === pi) { snd('select'); state.solved = true; passed(); save(); solveCell(); return; }
         cross(i, j); snd('disabled'); L.react('err');
+        if (i !== hit) tb.rows[hit].cells[ni].firstChild.classList.add('guide');   // only once they have looked and missed: here is the row
         miss(i === hit ? "That's Chang's name. Slide across to the price." : j === pi ? `That's the price of ${r[ni]}. Find the Chang row.` : 'Find the Chang row, then look across to the price.');
       }}))))));
     t.append(el('thead',{},head), tb);
@@ -1292,9 +1293,7 @@ function renderDataStart(){
     extra.replaceChildren(product);
     solveId = still => {
       idBtn.firstChild.classList.add('at');
-      extra.append(el('div',{class:'chsupplier' + (still || skyRM() ? '' : ' slide')}, el('small',{text:`Suppliers, SupplierID ${sid}`}), el('b',{text:company}), el('span',{text:`${city}, ${country}`})),
-        el('details',{class:'chwhy'}, el('summary',{text:'Why not just write the name?'}),
-          el('p',{text:'A supplier’s name is kept in one place, the Suppliers table. If it changes, you fix it once, and every product still points to it.'})));
+      extra.append(el('div',{class:'chsupplier' + (still || skyRM() ? '' : ' slide')}, el('small',{text:`Suppliers, SupplierID ${sid}`}), el('b',{text:company}), el('span',{text:`${city}, ${country}`})));
       won('Tables point to each other with ID numbers.', still);
     };
     if (state.solved) solveId(true);

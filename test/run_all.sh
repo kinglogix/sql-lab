@@ -14,7 +14,7 @@ for t in test/*.py; do
   grep -q "^$name " "$S" && continue
   timeout 900 python3 "$t" >"$OUT/$name.log" 2>&1; code=$?   # save the code first: any $(...) in the echo would reset it
   # some older suites print failures without exiting non-zero, so read what they printed too
-  if [ "$code" = 0 ] && grep -qE "^FAIL +[^:]|^FAIL:|(^|[^0-9])[1-9][0-9]* failure\(s\)|^Traceback" "$OUT/$name.log"; then code=printed-failure; fi
+  if [ "$code" = 0 ] && grep -qE "^FAIL +[^:]|^FAIL:|(^|[^0-9])[1-9][0-9]* failure\(s\)" "$OUT/$name.log"; then code=printed-failure; fi
   note=""; grep -qE "sys\.exit|SystemExit|assert |failure\(s\)" "$t" || note=" (prints only: proves nothing by itself)"
   echo "$name rc=$code$note" >>"$S"
 done

@@ -434,7 +434,7 @@ function attach(cm, o){
     renderWords(!bar.hidden && (!o.suggestOn || o.suggestOn()) ? typedPrefix() : '');
     if (!sugWanted()) return;
     const r = o.suggest ? o.suggest(cm) : null; let list = r && r.list ? r.list.slice(0, r.idle ? 60 : 12) : [];
-    if (lite) list = lite.names ? lite.names.map(t => ({text: t, k: 'table'})) : list.filter(it => it.k !== 'schema' && it.k !== 'keyword');
+    if (lite) list = lite.names ? lite.names.map(t => ({text: t, k: 'table'})) : list.filter(it => it.k !== 'schema' && it.k !== 'keyword').sort((a, b) => a.k === 'table' && b.k === 'table' ? a.text.replace('[', '').localeCompare(b.text.replace('[', '')) : 0);   // tables A to Z: none hides off the row for being last
     sugRow.textContent = '';
     if (!list.length) { const e = doc.createElement('span'); e.className = 'kbsug-empty'; e.textContent = 'Table and column names show up here as you type'; sugRow.append(e); return; }
     for (const it of list) {

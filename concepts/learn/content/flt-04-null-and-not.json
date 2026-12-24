@@ -60,7 +60,9 @@
           "rowCount": 22
         },
         "explain": "22 customers have no Fax. IS NULL is the only test that finds them.",
-        "concepts": ["nulls"]
+        "concepts": [
+          "nulls"
+        ]
       }
     ]
   },
@@ -91,7 +93,7 @@
         },
         {
           "type": "text",
-          "md": "`NOT` flips a test. `NOT (Country = 'USA' OR Country = 'UK')` keeps the rows that fail the test inside the brackets. Often `<>` or `NOT IN` says the same thing more simply, but `NOT (...)` flips a whole group at once."
+          "md": "`NOT` flips a test. `NOT (Country = 'USA' OR Country = 'UK')` keeps the rows where the test inside the brackets is false. If the answer is \"can't say\" (NULL), the row is still left out. Often `<>` or `NOT IN` says the same thing more simply, but `NOT (...)` flips a whole group at once."
         },
         {
           "type": "callout",
@@ -415,15 +417,29 @@
             "ORDER BY LastName;"
           ],
           "example": "An order with a recorded shipping date has already shipped.\n\n`SELECT OrderID FROM dbo.Orders WHERE ShippedDate IS NOT NULL;`",
-          "concepts": ["nulls"],
+          "concepts": [
+            "nulls"
+          ],
           "difficulty": 1,
           "warmup": true,
           "expected": {
             "rowCount": 5,
             "firstRows": [
-              ["Callahan", "WA", "USA"],
-              ["Davolio", "WA", "USA"],
-              ["Fuller", "WA", "USA"]
+              [
+                "Callahan",
+                "WA",
+                "USA"
+              ],
+              [
+                "Davolio",
+                "WA",
+                "USA"
+              ],
+              [
+                "Fuller",
+                "WA",
+                "USA"
+              ]
             ]
           }
         },
@@ -444,7 +460,10 @@
             "rowCount": 28
           },
           "explain": "28 rows: the 8 with another Region plus the 20 with none.",
-          "concepts": ["nulls", "filter"],
+          "concepts": [
+            "nulls",
+            "filter"
+          ],
           "difficulty": 2
         }
       ]

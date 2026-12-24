@@ -63,13 +63,24 @@
         "expected": {
           "rowCount": 4,
           "firstRows": [
-            ["Mishi Kobe Niku", "Meat/Poultry"],
-            ["Sir Rodney's Marmalade", "Confections"],
-            ["Thüringer Rostbratwurst", "Meat/Poultry"]
+            [
+              "Mishi Kobe Niku",
+              "Meat/Poultry"
+            ],
+            [
+              "Sir Rodney's Marmalade",
+              "Confections"
+            ],
+            [
+              "Thüringer Rostbratwurst",
+              "Meat/Poultry"
+            ]
           ]
         },
         "explain": "Each premium product picks up the name of its own category.",
-        "concepts": ["join"],
+        "concepts": [
+          "join"
+        ],
         "difficulty": 1
       }
     ]
@@ -192,11 +203,31 @@
           "expected": {
             "rowCount": 5,
             "firstRows": [
-              [5, "Chef Anton's Gumbo Mix", "Condiments"],
-              [17, "Alice Mutton", "Meat/Poultry"],
-              [29, "Thüringer Rostbratwurst", "Meat/Poultry"],
-              [31, "Gorgonzola Telino", "Dairy Products"],
-              [53, "Perth Pasties", "Meat/Poultry"]
+              [
+                5,
+                "Chef Anton's Gumbo Mix",
+                "Condiments"
+              ],
+              [
+                17,
+                "Alice Mutton",
+                "Meat/Poultry"
+              ],
+              [
+                29,
+                "Thüringer Rostbratwurst",
+                "Meat/Poultry"
+              ],
+              [
+                31,
+                "Gorgonzola Telino",
+                "Dairy Products"
+              ],
+              [
+                53,
+                "Perth Pasties",
+                "Meat/Poultry"
+              ]
             ]
           },
           "tweaks": [
@@ -253,11 +284,23 @@
           ],
           "table": {
             "caption": "dbo.Customers (3 of the 91 rows)",
-            "columns": ["CustomerID", "CompanyName"],
+            "columns": [
+              "CustomerID",
+              "CompanyName"
+            ],
             "rows": [
-              ["HANAR", "Hanari Carnes"],
-              ["TOMSP", "Toms Spezialitäten"],
-              ["VINET", "Vins et alcools Chevalier"]
+              [
+                "HANAR",
+                "Hanari Carnes"
+              ],
+              [
+                "TOMSP",
+                "Toms Spezialitäten"
+              ],
+              [
+                "VINET",
+                "Vins et alcools Chevalier"
+              ]
             ]
           },
           "cell": {
@@ -306,15 +349,26 @@
           ],
           "coach": "Find the ID both tables use for the same thing. The short name before each dot tells SQL which table to read.",
           "example": "An order stores its carrier in `ShipVia`. The carrier list calls that same number `ShipperID`.\n\n`SELECT o.OrderID, s.CompanyName FROM dbo.Orders AS o INNER JOIN dbo.Shippers AS s ON o.ShipVia = s.ShipperID;`",
-          "concepts": ["join"],
+          "concepts": [
+            "join"
+          ],
           "difficulty": 1,
           "warmup": true,
           "expected": {
             "rowCount": 5,
             "firstRows": [
-              ["Uncle Bob's Organic Dried Pears", "Produce"],
-              ["Tofu", "Produce"],
-              ["Rössle Sauerkraut", "Produce"]
+              [
+                "Uncle Bob's Organic Dried Pears",
+                "Produce"
+              ],
+              [
+                "Tofu",
+                "Produce"
+              ],
+              [
+                "Rössle Sauerkraut",
+                "Produce"
+              ]
             ]
           }
         },
@@ -336,13 +390,24 @@
           "expected": {
             "rowCount": 6,
             "firstRows": [
-              ["Mishi Kobe Niku", "Tokyo Traders"],
-              ["Ikura", "Tokyo Traders"],
-              ["Konbu", "Mayumi's"]
+              [
+                "Mishi Kobe Niku",
+                "Tokyo Traders"
+              ],
+              [
+                "Ikura",
+                "Tokyo Traders"
+              ],
+              [
+                "Konbu",
+                "Mayumi's"
+              ]
             ]
           },
           "explain": "The join brings each supplier's country beside its products, so WHERE can test it.",
-          "concepts": ["join"],
+          "concepts": [
+            "join"
+          ],
           "difficulty": 1
         }
       ]
@@ -409,7 +474,7 @@
             "    ON o.CustomerID = c.CustomerID;"
           ],
           "next": "jn-02-inner-and-left",
-          "sky": "Sky matched each bone to its bowl. Next: what if a row has no match?"
+          "sky": "Sky matched every tag to its shop. Next: what if a row has no match?"
         }
       ]
     }
