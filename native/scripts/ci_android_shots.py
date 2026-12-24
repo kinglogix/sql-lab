@@ -103,6 +103,8 @@ try:
     # Google Play services updates itself on a fresh emulator and Android then ends every app that uses its fonts
     # ("depends on provider ... in dying proc", 2026-12-24). Off for the test; the app does not need it.
     log('play services: ' + adb('shell', 'pm', 'disable-user', '--user', '0', 'com.google.android.gms').strip())
+    # the emulator's own launcher can hang and put "isn't responding" over the app, which then gets no keys (2026-12-24)
+    adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
     time.sleep(5)
     adb('install', '-r', APK, check=True)
     adb('logcat', '-c')
