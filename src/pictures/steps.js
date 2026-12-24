@@ -435,7 +435,7 @@ k.css([
 '.sqv[data-sqv=two-bowls] .ps-sql,.sqv[data-sqv=two-spoons] .ps-sql,.sqv[data-sqv=mixing-bowl] .ps-sql{margin-bottom:6px;padding-top:5px;padding-bottom:5px}',
 '.ps-under{margin-top:12px;margin-bottom:0}.ps-wait{display:none}',
 '.sqv[data-sqv=coin-sorter],.sqv[data-sqv=door-clickers],.sqv[data-sqv=sticky-note],.sqv[data-sqv=mixing-bowl],.sqv[data-sqv=two-bowls],.sqv[data-sqv=two-spoons]{padding-top:6px}',
-'.sqv[data-sqv=coin-sorter] .sqv-bar,.sqv[data-sqv=door-clickers] .sqv-bar,.sqv[data-sqv=sticky-note] .sqv-bar,.sqv[data-sqv=mixing-bowl] .sqv-bar,.sqv[data-sqv=two-bowls] .sqv-bar,.sqv[data-sqv=two-spoons] .sqv-bar{margin-top:6px;padding-top:4px}',
+'.sqv[data-sqv=coin-sorter] .sqv-bar,.sqv[data-sqv=door-clickers] .sqv-bar,.sqv[data-sqv=sticky-note] .sqv-bar,.sqv[data-sqv=mixing-bowl] .sqv-bar,.sqv[data-sqv=two-bowls] .sqv-bar,.sqv[data-sqv=two-spoons] .sqv-bar{margin-top:156px;padding-top:4px}',
 '.sqv[data-sqv=sticky-note] .sqs-it{width:22px;height:22px}.sqv[data-sqv=sticky-note] .sqs-sign{margin-bottom:3px;min-height:22px}.sqv[data-sqv=sticky-note] .ps-paper{margin-top:9px;padding-top:2px;padding-bottom:2px}',
 '.sqv[data-sqv=two-bowls] .ps-paper,.sqv[data-sqv=two-spoons] .ps-paper,.sqv[data-sqv=mixing-bowl] .ps-paper{margin-top:4px;padding-top:3px;padding-bottom:3px}.sqv[data-sqv=two-bowls] .ps-data,.sqv[data-sqv=two-spoons] .ps-data{min-height:21px}',
 ':root.lofi .ps-art svg,:root.lofi .ps-board svg,:root.lofi .ps-bsvg svg,:root.lofi .ps-cl svg,:root.lofi .ps-sp svg,:root.lofi .ps-paw svg{filter:url(#sqv-wob)}',

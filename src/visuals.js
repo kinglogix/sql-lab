@@ -1719,7 +1719,7 @@ var CSS = [
 '.sqv-shut{height:0!important;margin-top:0!important;opacity:0;overflow:hidden}',
 /* bar */
 '.sqv-stage{display:flow-root;margin-bottom:-150px}',
-'.sqv-bar{position:sticky;bottom:0;z-index:4;background:$pn;border-radius:0 0 14px 14px;padding-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:164px;padding-top:8px;border-top:1.5px dashed color-mix(in srgb,$ink 18%,transparent)}',
+'.sqv-bar{position:sticky;bottom:0;z-index:30;background:$pn;border-radius:0 0 14px 14px;padding-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:164px;padding-top:8px;border-top:1.5px dashed color-mix(in srgb,$ink 18%,transparent)}',
 '.sqv-ph{flex:1 1 240px;margin:0;font-size:13.5px;line-height:1.4;color:$fg;min-height:2.8em;display:flex;align-items:center}',
 '.sqv-dots{display:flex;gap:5px}.sqv-dots i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,$ink 22%,transparent)}.sqv-dots i.on{background:$ac}',
 '.sqv-btns{display:flex;gap:4px;margin-left:auto}',
@@ -1905,7 +1905,7 @@ var CSS = [
 '.sqs-tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0 3px;border-radius:8px;background:$card;font:12px/1.2 $mo;color:$fg}',
 '.sqs-tile .sqs-it{width:28px;height:28px}',
 '.sqs-small .sqs-row{height:30px}',
-'@media (max-height:700px) and (max-width:600px){.sqv-stage>.sqs-pair{order:1}.sqv-stage>.sqs-pair~*{order:3}.sqv-stage:has(>.sqs-pair){display:flex;flex-direction:column}.sqv-stage:has(>.sqs-pair)>.sqs-sql{order:2;margin-top:8px}}',
+'@media (max-height:700px) and (max-width:600px){.sqv-hand>.sqv-stage:has(>.sqs-sql){display:flex;flex-direction:column}.sqv-hand>.sqv-stage:has(>.sqs-sql)>*{width:100%;box-sizing:border-box}.sqv-hand>.sqv-stage>.sqs-sql{order:2;margin-top:8px}}',   // short screens: the drawing first, its SQL under it
 '.sqs-pair{display:flex;flex-direction:column;gap:12px}.sqs-pair>.sqs-shelf{width:100%;margin-top:0}.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-hd>span:last-child,.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-c:last-child,.sqs-pair>.sqs-small span:nth-child(2){padding-left:8px}',
 '@container (max-width:300px){.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-hd>span:last-child,.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-c:last-child{padding-left:3px;padding-right:0}}',
 '@container (min-width:560px){.sqs-pair{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}.sqs-pair>.sqs-shelf{max-width:none}.sqs-pair>.sqs-small{order:2}.sqs-pair>.sqs-small .sqs-row{height:42px}}',

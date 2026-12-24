@@ -38,7 +38,7 @@ STATE = """f => ({ sql: [...f.querySelectorAll('.sqs-ln')].filter(l => l.getClie
   out: [...f.querySelectorAll('.sqv-stage *')].filter(e => { const r = e.getBoundingClientRect(), b = f.getBoundingClientRect(); return r.width && !e.closest('svg') && (r.left < b.left - 1 || r.right > b.right + 1); }).map(e => e.className),
   cut: [...f.querySelectorAll('.ps-face b, .ps-htag span, .ps-friend > *, .ps-rule, .ps-pr > span, .ps-sign, .ps-bname, .ps-label')].filter(e => e.getClientRects().length && !e.querySelector('.ps-note') && e.scrollWidth > e.clientWidth + (e.classList.contains('sqv-ink') ? 3 : 1) && getComputedStyle(e).display !== 'inline').map(e => e.textContent),
   draw: f.querySelector('.sqv-stage').getBoundingClientRect().height,
-  top: f.querySelector('.sqv-ph').getBoundingClientRect().top - f.getBoundingClientRect().top,
+  top: f.querySelector('.sqv-step').getBoundingClientRect().top,   // where the thumb is: the footer is sticky
   wide: document.documentElement.scrollWidth - innerWidth })"""
 RUN = "([t, sql]) => { const db = NWEngine.load(window.__SQLJS, t); const r = NWEngine.run(db, sql); db.close(); return r.rows; }"
 
@@ -101,7 +101,7 @@ async def main():
                         await step.click()
                     seen = []
                     for i in range(steps + 1):
-                        if i: await step.click()
+                        if i: await step.evaluate('b => b.click()')   # not a pointer click: Playwright would scroll the page first
                         await pg.wait_for_timeout(100 if reduced else 6500 if pid == 'coin-sorter' else 4500)
                         st = await state(); seen.append(st['caption'])
                         check(await fig.locator('.sqv-dots i.on').count() == i, f'{tag}: step {i} reached')
@@ -109,7 +109,7 @@ async def main():
                         if pid != 'weekday-cards':
                             check(st['draw'] <= 320, f'{tag}: step {i} the drawing is at most 320px tall ({st["draw"]:.0f})')
                             tops = tops if i else []; tops.append(st['top'])
-                            check(max(tops) - min(tops) <= 2 or pid == 'sticky-note', f'{tag}: step {i} the caption does not move {tops}')
+                            check(max(tops) - min(tops) <= 2, f'{tag}: step {i} Step does not move under the thumb {tops}')
                         if i == 0 and pid != 'weekday-cards': check(not st['sql'], f'{tag}: it starts with the drawing alone')
                         if not st['sql']: continue
                         got = await engine(pg, tables, st['sql'])     # every SQL state shown must run
