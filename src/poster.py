@@ -15,7 +15,7 @@ WORDS = [('SELECT', 70.8, 81.6), ('FROM', 55.2, 62.4), ('WHERE', 63, 72), ('JOIN
 CHIPS = [('dbo.', 'schema', 102.5, 107.3), ('Orders', 'table', 106.5, 113.7), ('[Order Details]', 'table', 182.1, 200.1), ('Products', 'table', 123.3, 132.9),
          ('Customers', 'table', 131.7, 142.5), ('Categories', 'table', 140.1, 152.1)]   # enough to fill the widest bar
 DEL = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11v14H9l-6-7z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/></svg>'
-SYMS = ['(', ')', ',', '.', '*', '=', "'", '<', '>', '_', '%', '-', ';']
+SYMS = ['*', ',', '(', ')', '.', '=', "'", '<', '>', '_', '%', '-', ';']
 
 def art():
     return json.loads(subprocess.run(['node', str(SRC / 'poster_art.js')], check=True, capture_output=True, text=True).stdout)
