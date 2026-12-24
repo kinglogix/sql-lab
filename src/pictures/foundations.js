@@ -109,7 +109,7 @@ V.add('garden-gates', {
     }
     return { s: 'Start: four friends have come to play. Who gets into Sky’s garden?', ph: [
       ['AND: two gates, one behind the other. A friend must get through both. Only Milo does', function () {
-        say(m, Q.lines[2], 'WHERE Town = \'Leeds\'', 'first gate'); say(m, Q.lines[3], '  AND Toys > 0;', 'then this one too', 150);
+        say(m, Q.lines[2], 'WHERE Town = \'Leeds\'', 'one gate'); say(m, Q.lines[3], '  AND Toys > 0;', 'and this one too', 150);
         return walk([
           [[50, 66], [50, 140], [50, 270], [50, 284]],
           [],
@@ -169,7 +169,7 @@ V.add('scarf-and-stick', {
       return { el: c, tick: tk, f: f, hit: f[4] >= 30 && f[4] <= 50 };
     });
     return { s: 'Start: Sky wants the books about naps. She only remembers how the title begins', ph: [
-      ['LIKE \'Nap%\': a scarf over the rest. % is whatever it hides, any letters or none at all, so plain “Nap” counts', function () {
+      ['LIKE \'Nap%\': a scarf over the rest. % is whatever it hides, any characters or none at all, so plain “Nap” counts', function () {
         say(m, Q.lines[2]);
         m.show(scarf, 100, 800, { opacity: 0, transform: 'translateY(-40px)' });
         B.forEach(function (b, i) {
@@ -411,8 +411,9 @@ V.add('no-tag', {
   b: function (S, P, m) {
     var R = K.shelfData().ROWS;
     var Q = lines(S, [['SELECT Name, Treats.ShopID,', ''], ['  ShopName', ''], ['FROM Treats', ''], ['INNER JOIN Shops', '', 1], ['  ON Treats.ShopID', '', 1], ['     = Shops.ShopID;', '', 1]]);
-    var T = K.shelf(S, { sign: 'Treats', note: 'the apple came from the garden', rows: R.length, cols: [['', 'var(--ic,30px)'], ['Name', 'minmax(52px,1fr)'], ['ShopID', 'var(--idw,48px)'], ['ShopName', 'var(--shopw,98px)']] });
-    var Sh = K.shelf(S, { sign: 'Shops', rows: P.shops.length, cols: [['ShopID', '48px'], ['ShopName', 'minmax(0,1fr)']] });
+    var pair = E('div', 'sqs-pair', null, S);   // Shops first on a phone, beside Treats on a wide card
+    var Sh = K.shelf(pair, { sign: 'Shops', rows: P.shops.length, cols: [['ShopID', '56px'], ['ShopName', 'minmax(0,1fr)']] });
+    var T = K.shelf(pair, { sign: 'Treats', note: 'the apple came from the garden', rows: R.length, cols: [['', 'var(--ic,30px)'], ['Name', 'minmax(52px,1fr)'], ['ShopID', 'var(--idw,56px)'], ['ShopName', 'var(--shopw,98px)']] });
     Sh.el.classList.add('sqs-small');
     var names = {};
     P.shops.forEach(function (s, i) { var c = Sh.rows[i].c, t = E('b', 'sqs-tag sqs-on', String(s[0]), c[0]); t.style.setProperty('--c', 'var(--kw,#2b6670)'); c[1].textContent = s[1]; names[s[0]] = s[1]; });
@@ -498,7 +499,6 @@ var mo = 'var(--sqv-mo)', sa = 'var(--sqv-sa)', ink = 'var(--sqv-ink)', mu = 'va
 K.css('\n' + [
   F + '{--sqs-wood:color-mix(in srgb,' + ink + ' 22%,color-mix(in srgb,var(--warn,#a87824) 46%,var(--panel2,var(--sqv-pn))));--sqs-back:color-mix(in srgb,' + ink + ' 12%,color-mix(in srgb,var(--warn,#a87824) 9%,' + card + '));--sqs-lit:color-mix(in srgb,var(--warn,#a87824) 30%,' + card + ');--pf-paper:color-mix(in srgb,var(--warn,#a87824) 7%,' + card + ');padding:12px 8px 10px}',
   '.pf-sql .sqs-ln.sqv-off{display:none}',
-  '.sqv[data-sqv=no-tag] .sqs-hd{letter-spacing:-.04em}',
   '.pf-gone,.sqs-ln.pf-gone,.sqs-ln.sqs-in.sqv-off{display:none!important}',
   '.sqs-ln.pf-ind code{padding-left:0}.pf-scene,.pf-field,.pf-slip,.pf-parcel,.pf-list,.pf-sum,.pf-aside{max-width:440px;margin-left:auto;margin-right:auto}',
   '.sqv .pf-say{margin:18px auto 4px;text-align:center;font:600 13px/1.4 ' + sa + '}',

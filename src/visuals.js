@@ -1413,10 +1413,10 @@ function treatShelf(par, rows, o) {
   return T;
 }
 function setRow(m, el, back, lit, delay) {
-  var cells = [].slice.call(el.children), o = cells.map(function (c) { return getComputedStyle(c).opacity; });
+  var cells = [].slice.call(el.children), o = cells.map(function (c) { return getComputedStyle(c).color; });
   el.classList.toggle('sqs-back', back);
   el.classList.toggle('sqs-lit', lit);
-  cells.forEach(function (c, i) { m.from(c, { opacity: o[i] }, 450, delay); });
+  cells.forEach(function (c, i) { m.from(c, { color: o[i] }, 450, delay); });
 }
 function pop(m, el, delay) { m.show(el, delay, 340, { opacity: 0, transform: 'scale(.5)' }); }
 function hop(m, el, delay) { m.a(el, [{ transform: 'none' }, { transform: 'translateY(-7px) rotate(-6deg)', offset: 0.45 }, { transform: 'none' }], 420, delay); }
@@ -1430,9 +1430,9 @@ V['shelf-sort'] = {
     var order = R.map(function (r, i) { return i; }).sort(function (a, b) { return R[b][1] - R[a][1]; });
     var names = order.map(function (i) { return R[i][0] + ' ' + R[i][1]; });
     return { s: 'Start: Sky’s four shelves, in no particular order', ph: [
-      ['ORDER BY HowMany DESC: the rows slide into order, ' + names.join(', ') + '. This is the answer; Sky’s shelf stays as it was', function () {
+      ['ORDER BY HowMany DESC: the rows slide into order, ' + names.join(', '), function () {
         m.show(Q.lines[2].el, 0, 300);
-        T.name.textContent = 'Answer'; T.note.textContent = 'Sky’s shelf stays as it was';
+        T.name.textContent = 'Answer';
         T.hd[2].classList.add('sqs-key');
         m.flip(T.rows.map(function (r) { return r.el; }), function () { order.forEach(function (i) { T.box.appendChild(T.rows[i].el); }); }, 900, 90, 350);
         return 1600;
@@ -1440,7 +1440,11 @@ V['shelf-sort'] = {
       ['TOP 2 keeps the first two of that order: ' + names.slice(0, 2).join(' and '), function () {
         Q.lines[0].set('SELECT TOP 2 *', 'just the first two');
         m.from(Q.lines[0].el, { opacity: 0.2 }, 400);
-        order.forEach(function (i, k) { setRow(m, T.rows[i].el, k >= 2, k < 2, 250 + k * 90); });
+        var cut = E('div', 'sqs-cut', null);
+        E('span', null, 'TOP 2', cut);
+        T.box.insertBefore(cut, T.rows[order[2]].el);
+        m.from(cut, { opacity: 0, transform: 'scaleX(.2)' }, 450, 150);
+        order.forEach(function (i, k) { setRow(m, T.rows[i].el, k >= 2, k < 2, 450 + k * 90); if (k >= 2) T.rows[i].el.classList.add('sqs-cutoff'); });
         return 900;
       }]
     ] };
@@ -1463,11 +1467,11 @@ V['shelf-distinct'] = {
     return { s: 'Start: one row for each day Sky got a treat', ph: [
       ['SELECT Name reads just the names: ' + R.length + ' rows, and Biscuit is in there ' + R.filter(function (r) { return r[1] === 'Biscuit'; }).length + ' times', function () {
         m.from(Q.lines[0].el, { opacity: 0.2 }, 400);
-        [T.hd[0]].concat(T.rows.map(function (r) { return r.c[0]; })).forEach(function (c, i) { c.classList.add('sqs-faint'); m.from(c, { opacity: 1 }, 450, i * 60); });
+        [T.hd[0]].concat(T.rows.map(function (r) { return r.c[0]; })).forEach(function (c, i) { c.classList.add('sqs-faint'); m.from(c, { opacity: 0.4 }, 450, i * 60); });
         T.hd[2].classList.add('sqs-key');
         return 800;
       }],
-      ['DISTINCT folds the repeats into one of each: ' + kinds.join(', '), function () {
+      ['DISTINCT folds the repeats into one of each: ' + kinds.join(', ') + ', in no promised order', function () {
         Q.lines[0].set('SELECT DISTINCT Name', 'one of each');
         T.name.textContent = 'Answer'; T.note.textContent = '';
         var d = 0;
@@ -1616,7 +1620,7 @@ V['shelf-group'] = {
         m.from(T.el, { opacity: 0.2 }, 400);
         return 1100 + B.length * 110;
       }],
-      ['COUNT(*) puts the number on each shelf. That is Sky’s treat shelf again, made backwards from a basket', function () {
+      ['COUNT(*) puts the number on each shelf. Sky’s shelf again, this time filled from a basket', function () {
         m.show(Q.lines[1].el, 0, 300);
         T.hd[2].classList.add('sqs-key');
         nums.forEach(function (n, i) { pop(m, n, 300 + i * 350); setRow(m, T.rows[i].el, false, true, 300 + i * 350); });
@@ -1630,9 +1634,10 @@ V['shelf-match'] = {
   d: { tags: [2, 1, 2, 3], shops: [[1, 'Bakery'], [2, 'Farm stall'], [3, 'Cheesemonger']] }, gap: 2800,
   b: function (S, P, m) {
     var R = shelfData().ROWS;
-    var Q = sqlBox(S, [['SELECT Name, ShopName', 'treat and shop'], ['FROM Treats', ''], ['INNER JOIN Shops', 'add the shops'], ['  ON Treats.ShopID', 'where the numbers'], ['     = Shops.ShopID;', 'match']]);
-    var T = shelf(S, { sign: 'Treats', rows: R.length, cols: [['', 'var(--ic,30px)'], ['Name', 'minmax(52px,1fr)'], ['ShopID', 'var(--idw,48px)'], ['ShopName', 'var(--shopw,98px)']] });
-    var Sh = shelf(S, { sign: 'Shops', rows: P.shops.length, cols: [['ShopID', '48px'], ['ShopName', 'minmax(0,1fr)']] });
+    var Q = sqlBox(S, [['SELECT Name, ShopName', ''], ['FROM Treats', ''], ['INNER JOIN Shops', 'add the shops'], ['  ON Treats.ShopID', 'same number'], ['     = Shops.ShopID;', '']]);
+    var pair = E('div', 'sqs-pair', null, S);   // Shops first on a phone, beside Treats on a wide card
+    var Sh = shelf(pair, { sign: 'Shops', rows: P.shops.length, cols: [['ShopID', '56px'], ['ShopName', 'minmax(0,1fr)']] });
+    var T = shelf(pair, { sign: 'Treats', rows: R.length, cols: [['', 'var(--ic,30px)'], ['Name', 'minmax(52px,1fr)'], ['ShopID', 'var(--idw,56px)'], ['ShopName', 'var(--shopw,98px)']] });
     Sh.el.classList.add('sqs-small');
     var color = function (id) { return PC[(id - 1) % PC.length]; };
     var tag = function (par, id) { var t = E('b', 'sqs-tag', String(id), par); t.style.setProperty('--c', color(id)); return t; };
@@ -1679,7 +1684,7 @@ V['shelf-match'] = {
 /* ---------- styles (scoped, injected once) ---------- */
 var CSS = [
 '.sqv{--sqv-ink:var(--ink,var(--fg,#3f2c26));--sqv-card:var(--card,#fff);--sqv-pn:var(--panel,#f1efe9);--sqv-fg:var(--fg,#2b2a27);--sqv-mu:var(--muted,#6e6b64);--sqv-ac:var(--sky,#ad4f37);--sqv-on:var(--onprimary,#fff);--sqv-mo:var(--mono,"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace);--sqv-sa:var(--sans,system-ui,-apple-system,"Segoe UI",sans-serif);--sqv-hd:var(--round,$sa);--sqv-soft:color-mix(in srgb,$ink 30%,transparent);',
-' container-type:inline-size;position:relative;margin:6px 0 14px;padding:16px 16px 10px;border-radius:16px;background:$pn;color:$fg;font:14px/1.4 $sa;text-align:left}',
+' overflow-anchor:none;container-type:inline-size;position:relative;margin:6px 0 14px;padding:16px 16px 10px;border-radius:16px;background:$pn;color:$fg;font:14px/1.4 $sa;text-align:left}',
 '.sqv *{box-sizing:border-box}',
 '.sqv-stage{position:relative;min-width:0}',
 '.sqv-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
@@ -1713,12 +1718,18 @@ var CSS = [
 '.sqv-ghost{opacity:.38}.sqv-ghost .sqv-t,.sqv-chip.sqv-ghost .sqv-t{text-decoration:line-through}',
 '.sqv-shut{height:0!important;margin-top:0!important;opacity:0;overflow:hidden}',
 /* bar */
-'.sqv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:14px;padding-top:8px;border-top:1.5px dashed color-mix(in srgb,$ink 18%,transparent)}',
+'.sqv-stage{display:flow-root;margin-bottom:-150px}',
+'.sqv-bar{position:sticky;bottom:0;z-index:4;background:$pn;border-radius:0 0 14px 14px;padding-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:164px;padding-top:8px;border-top:1.5px dashed color-mix(in srgb,$ink 18%,transparent)}',
 '.sqv-ph{flex:1 1 240px;margin:0;font-size:13.5px;line-height:1.4;color:$fg;min-height:2.8em;display:flex;align-items:center}',
 '.sqv-dots{display:flex;gap:5px}.sqv-dots i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,$ink 22%,transparent)}.sqv-dots i.on{background:$ac}',
 '.sqv-btns{display:flex;gap:4px;margin-left:auto}',
-'.sqv-btn{font:500 13px/1 $sa;color:$mu;background:transparent;border:1.5px solid transparent;border-radius:999px;padding:7px 12px;cursor:pointer;min-height:32px}',
+'.sqv-btn{white-space:nowrap;font:500 13px/1 $sa;color:$mu;background:transparent;border:1.5px solid transparent;border-radius:999px;padding:7px 12px;cursor:pointer;min-height:32px}',
 '.sqv-btn:hover{color:$fg;border-color:$soft}',
+'.sqv-hand .sqv-btn.sqv-step{min-height:40px;padding:9px 22px;font-weight:600;border-color:$soft;color:$fg}',
+'.sqv-hand .sqv-btn.sqv-step.sqv-next{background:$ac;border-color:$ac;color:$on}',
+'@media (min-width:761px){.reader .sqv-bar{bottom:calc(var(--lfoot-h,68px) + 12px)}}',
+'@media (max-height:700px){.sqv-bar{margin-top:calc(150px + 6px);padding-top:4px;padding-bottom:4px;gap:2px 8px}.sqv-bar .sqv-ph{font-size:12.5px;line-height:1.3}.sqv-hand .sqv-btn.sqv-step{min-height:36px;padding-top:7px;padding-bottom:7px}',
+'.sqv[data-sqv]{padding-top:8px}.sqv .sqs-sql{padding:4px 8px;margin-bottom:6px}.sqv .sqs-ln{min-height:17px}.sqv .sqs-ln code{line-height:1.35}.sqv .sqs-sign{min-height:22px;margin-bottom:3px}.sqv .sqs-hd{min-height:20px}.sqv .sqs-hd>span{padding-top:2px;padding-bottom:1px}.sqv .sqs-row{height:32px}.sqv .sqs-row.sqs-gone{height:0}.sqv .sqs-row .sqs-it{width:20px;height:20px}.sqv .sqs-cut{height:18px}.sqv .sqs-pair{gap:6px}.sqv .sqs-pair .sqs-row{height:26px}.sqv .sqs-pair>.sqs-small .sqs-row{height:21px}}',
 '.sqv-btn:focus-visible{outline:2px solid var(--focus,var(--kw,#2b6670));outline-offset:2px}',
 '.sqv-segs{display:flex;flex-wrap:wrap;gap:4px;margin:-4px 0 12px}.sqv-sb{border-color:$soft;font-size:12.5px;padding:5px 11px;min-height:0}.sqv-sb[aria-pressed=true]{background:$ac;border-color:$ac;color:$on}',
 '.sqv-cap{margin:6px 2px 0;font-size:13px;color:$mu}',
@@ -1807,13 +1818,13 @@ var CSS = [
 '.sqv-ex{display:grid;grid-template-columns:minmax(0,1.1fr) 56px minmax(0,1fr);gap:8px;align-items:start}.sqv-ex .sqv-list{gap:6px}',
 '.sqv-crow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center}',
 '.sqv-ns{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.sqv-ns>.sqv-arr{align-self:center}',
-'.sqv-step{--sqv-bc:var(--c);flex:1 1 220px;min-width:0;max-width:340px;margin-top:12px;padding:20px 12px 10px;border-radius:14px;background:color-mix(in srgb,var(--c) 8%,transparent)}',
+'.sqv-ns>.sqv-step{--sqv-bc:var(--c);flex:1 1 220px;min-width:0;max-width:340px;margin-top:12px;padding:20px 12px 10px;border-radius:14px;background:color-mix(in srgb,var(--c) 8%,transparent)}',
 '.sqv-used{background:$card;color:$fg;border-radius:999px;padding:0 6px;font-size:10.5px}.sqv-src2{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}',
 '.sqv-mt{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px 8px;margin-top:8px;font:12px/1.3 $mo}',
 '.sqv-mth{color:$mu;font-family:$sa;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 '.sqv-mtr{display:contents}.sqv-mtr>span{background:$card;border-radius:6px;padding:4px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 '.sqv-mtr.sqv-off>span{opacity:0}',
-'@container (max-width:540px){.sqv-ex{grid-template-columns:1fr}.sqv-ex>.sqv-arr{transform:rotate(90deg);height:36px}.sqv-ns{flex-direction:column;align-items:stretch}.sqv-ns>.sqv-arr{transform:rotate(90deg);height:30px}.sqv-step{max-width:none}.sqv-ca{grid-template-columns:minmax(0,1fr) repeat(var(--n),44px);gap:6px}.sqv-crow{gap:6px}}',
+'@container (max-width:540px){.sqv-ex{grid-template-columns:1fr}.sqv-ex>.sqv-arr{transform:rotate(90deg);height:36px}.sqv-ns{flex-direction:column;align-items:stretch}.sqv-ns>.sqv-arr{transform:rotate(90deg);height:30px}.sqv-ns>.sqv-step{max-width:none}.sqv-ca{grid-template-columns:minmax(0,1fr) repeat(var(--n),44px);gap:6px}.sqv-crow{gap:6px}}',
 /* foundations visuals */
 '.sqv-tb{display:flex;flex-direction:column;min-width:0;--c:$ac}',
 '.sqv-tbh,.sqv-tr{display:grid;grid-template-columns:var(--gt);align-items:center}',
@@ -1868,8 +1879,9 @@ var CSS = [
 '.sqs-row{height:42px;background:var(--sqs-back);border-bottom:4px solid var(--sqs-wood);font:500 13.5px/1.2 $mo;color:$fg;overflow:visible;position:relative}',
 '.sqs-row:last-child{border-bottom:0;border-radius:0 0 6px 6px}',
 '.sqs-row.sqs-lit{background:var(--sqs-lit)}',
-'.sqs-row.sqs-back{background:$card}.sqs-row.sqs-back>.sqs-c{opacity:.36}',
+'.sqs-row.sqs-back{background:$card;color:$mu}.sqs-row.sqs-back .sqs-num,.sqs-row.sqs-back .sqs-null{color:$mu;font-weight:500}.sqs-row.sqs-back .sqs-it{opacity:.55}',
 '.sqs-row.sqs-gone{height:0;opacity:0;border-bottom-width:0;overflow:hidden}.sqs-gone{display:none}.sqs-row.sqs-gone{display:grid}',
+'.sqs-cut{display:flex;align-items:center;gap:8px;height:24px;background:$card;font:700 12px/1 $mo;color:$fg}.sqs-cut::before,.sqs-cut::after{content:"";flex:1;border-top:2.5px dashed $ac}.sqs-cut+.sqs-row,.sqs-row.sqs-cutoff{margin:0 12px}',
 '.sqs-c{display:flex;align-items:center;height:100%;white-space:nowrap}',
 '.sqs-strip{gap:0;padding:0 0 0 3px}',
 '.sqs-shelf{--strip:110px}',
@@ -1880,7 +1892,7 @@ var CSS = [
 '.sqs-num{font-weight:600}.sqs-null{font-style:italic;color:color-mix(in srgb,var(--pinktext,$ac) 55%,$fg)}',
 '.sqs-num.sqs-hot{background:color-mix(in srgb,$ac 22%,transparent)}',
 '.sqs-hd>.sqs-key{color:$fg;font-weight:700;box-shadow:inset 0 -2.5px 0 $ac}',
-'.sqs-faint{opacity:.3}.sqs-out{opacity:0}.sqs-row.sqs-last{border-bottom:0;border-radius:0 0 6px 6px}',
+'.sqs-faint{color:$mu}.sqs-out{opacity:0}.sqs-row.sqs-last{border-bottom:0;border-radius:0 0 6px 6px}',
 '.sqs-empty{margin-left:4px;padding:1px 16px;border:1.5px dashed $soft;border-radius:7px;font:12px/1.5 $sa;color:$mu}',
 '.sqs-row .sqv-b,.sqs-row .sqv-tk{width:22px;height:22px;min-width:22px;padding:0;font-size:12px;margin:0 auto}',
 '.sqs-dunno{background:color-mix(in srgb,var(--warn,#a87824) 28%,$card);color:$fg}',
@@ -1893,7 +1905,12 @@ var CSS = [
 '.sqs-tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0 3px;border-radius:8px;background:$card;font:12px/1.2 $mo;color:$fg}',
 '.sqs-tile .sqs-it{width:28px;height:28px}',
 '.sqs-small .sqs-row{height:30px}',
-'@container (max-width:300px){.sqs-shelf{--strip:88px;--ic:24px;--idw:44px;--shopw:90px}.sqs-shelf .sqs-it{width:21px;height:21px}.sqs-hd>span,.sqs-c{padding-left:2px;padding-right:2px}.sqs-hd>.sqs-num,.sqs-c.sqs-num{padding-right:5px}.sqs-row{font-size:12.5px}.sqs-hd{font-size:12px}.sqs-box{padding:3px}.sqs-sql{padding:6px 8px}.sqs-ln code{font-size:12px}.sqs-ln>span{font-size:12px}.sqs-tile .sqs-it{width:26px;height:26px}.sqs-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 4px}.sqs-ans{gap:7px}.sqs-card{padding:7px 8px}}',
+'@media (max-height:700px) and (max-width:600px){.sqv-stage>.sqs-pair{order:1}.sqv-stage>.sqs-pair~*{order:3}.sqv-stage:has(>.sqs-pair){display:flex;flex-direction:column}.sqv-stage:has(>.sqs-pair)>.sqs-sql{order:2;margin-top:8px}}',
+'.sqs-pair{display:flex;flex-direction:column;gap:12px}.sqs-pair>.sqs-shelf{width:100%;margin-top:0}.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-hd>span:last-child,.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-c:last-child,.sqs-pair>.sqs-small span:nth-child(2){padding-left:8px}',
+'@container (max-width:300px){.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-hd>span:last-child,.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-c:last-child{padding-left:3px;padding-right:0}}',
+'@container (min-width:560px){.sqs-pair{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}.sqs-pair>.sqs-shelf{max-width:none}.sqs-pair>.sqs-small{order:2}.sqs-pair>.sqs-small .sqs-row{height:42px}}',
+'@container (max-width:559px){.sqs-pair{gap:8px}.sqs-pair .sqs-sign{min-height:22px;margin-bottom:3px}.sqs-pair .sqs-row{height:34px}.sqs-pair>.sqs-small .sqs-row{height:26px}.sqs-pair .sqs-hd{min-height:20px}}',
+'@container (max-width:300px){.sqs-shelf{--strip:88px;--ic:24px;--idw:48px;--shopw:94px}.sqs-shelf .sqs-it{width:21px;height:21px}.sqs-hd>span,.sqs-c{padding-left:2px;padding-right:2px}.sqs-hd>.sqs-num,.sqs-c.sqs-num{padding-right:5px}.sqs-row{font-size:12.5px}.sqs-hd{font-size:12px}.sqs-box{padding:3px}.sqs-sql{padding:6px 8px}.sqs-ln code{font-size:12px}.sqs-ln>span{font-size:12px}.sqs-tile .sqs-it{width:26px;height:26px}.sqs-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 4px}.sqs-ans{gap:7px}.sqs-card{padding:7px 8px}}',
 '.sqs-tag{display:inline-grid;place-items:center;width:24px;height:22px;margin:0 auto;border-radius:5px 9px 9px 5px;border:1.6px solid $soft;background:$card;font:700 12.5px/1 $sa;color:$fg}',
 '.sqs-tag.sqs-on{border-color:var(--c);background:color-mix(in srgb,var(--c) 26%,$card);box-shadow:inset 0 0 0 1px var(--c)}',
 '.sqs-in2{position:relative;z-index:3;font-size:12px}',
@@ -1940,6 +1957,8 @@ function render(container, id, params, o) {
   E('p', 'sqv-sr', o.alt || '', root);
   var seg = E('div', 'sqv-segs', null, root);
   var stage = E('div', 'sqv-stage', null, root); stage.setAttribute('aria-hidden', 'true');
+  if (def.byHand) root.classList.add('sqv-hand');
+  // caption, dots and buttons: a footer that stays in view (sticky) while its picture is on screen
   var bar = E('div', 'sqv-bar', null, root);
   var ph = E('p', 'sqv-ph', null, bar); ph.setAttribute('aria-live', 'polite'); ph.setAttribute('aria-atomic', 'true');
   var dots = E('span', 'sqv-dots', null, bar); dots.setAttribute('aria-hidden', 'true');
@@ -1971,7 +1990,7 @@ function render(container, id, params, o) {
     seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Parts');
     sb = labels.map(function (l, i) {
       var b = E('button', 'sqv-btn sqv-sb', l, seg); b.type = 'button';
-      b.addEventListener('click', function () { stopIO(); play(i, true); });
+      b.addEventListener('click', function () { stopIO(); if (def.byHand) go(i, 0); else play(i, true); });
       return b;
     });
   } else seg.remove();
@@ -1983,12 +2002,36 @@ function render(container, id, params, o) {
     sb.forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === g)); });
     var f = flat();
     bStep.setAttribute('aria-label', f >= total ? 'Step: back to the start' : 'Next step, ' + (f + 1) + ' of ' + total);
+    bStep.classList.toggle('sqv-next', !!def.byHand && f < total);   // the obvious next thing until the last step
   }
   function clear() { T.forEach(clearTimeout); T = []; }
-  function go(part, to) {
-    clear(); g = part; build(); m.on = false;
+  function set(part, to) {
+    g = part; build(); m.on = false;
     for (var i = 0; i < to && i < n; i++) ctx.ph[i][1]();
     p = Math.min(to, n); cap();
+  }
+  function go(part, to) { clear(); set(part, to); }
+  /* Nothing under the thumb moves between steps: the stage keeps the height of its tallest state and the caption of its longest.
+     Measured by walking every state once, again only when the width changes. */
+  var wide = 0;
+  function measure(force) {
+    var w = root.offsetWidth;
+    if (!w || (w === wide && !force)) return;
+    wide = w;
+    var at = [g, p], sh = 0, ch = 0, i, j;
+    stage.style.minHeight = ph.style.minHeight = '';
+    var tall = function (e) { return Math.ceil(e.getBoundingClientRect().height); };
+    var see = function () { sh = Math.max(sh, tall(stage)); ch = Math.max(ch, tall(ph)); };
+    for (i = 0; i < labels.length; i++) {
+      set(i, 0); see();
+      for (j = 1; j <= counts[i]; j++) { ctx.ph[j - 1][1](); p = j; if (ctx.lay) ctx.lay(); cap(); see(); }
+    }
+    set(at[0], at[1]);
+    stage.style.minHeight = sh + 'px'; ph.style.minHeight = ch + 'px';
+    var side = getComputedStyle(root).paddingLeft;
+    var sc = root.closest('#learnv');
+    bar.style.bottom = sc && window.innerWidth <= 760 ? '-' + getComputedStyle(sc).paddingBottom : '';
+    bar.style.marginLeft = bar.style.marginRight = '-' + side; bar.style.paddingLeft = bar.style.paddingRight = side;
   }
   function gotoFlat(f) {
     var i = 0;
@@ -2008,18 +2051,23 @@ function render(container, id, params, o) {
     if (RM()) { go(part, 1e9); return; }
     go(part, 0);
     var gap = def.gap || 300;
+    // a caption stays up long enough to read it
+    var read = function () { return 1200 + 65 * ph.textContent.length; };
     var next = function () {
       if (p >= n && (only || g >= labels.length - 1)) return;
-      var d = adv(true); T.push(setTimeout(next, d + (p ? gap : 400)));
+      var d = adv(true); T.push(setTimeout(next, Math.max(d + (p ? gap : 400), read())));
     };
-    T.push(setTimeout(next, 250));
+    T.push(setTimeout(next, read()));
   }
   function step() { clear(); adv(!RM()); }
   function stopIO() { if (io) { io.disconnect(); io = null; } }
   bStep.addEventListener('click', function () { stopIO(); step(); });
-  bRep.addEventListener('click', function () { stopIO(); if (RM()) go(0, 0); else play(0); });
+  function replay() { stopIO(); if (def.byHand || RM()) go(0, 0); else play(0); }
+  bRep.addEventListener('click', replay);
 
-  if (RM()) go(0, 1e9);
+  // everyday pictures (def.byHand) rest on Start and move only when Step is tapped
+  if (def.byHand) go(0, 0);
+  else if (RM()) go(0, 1e9);
   else {
     go(0, 0);
     if ('IntersectionObserver' in window) {
@@ -2029,10 +2077,12 @@ function render(container, id, params, o) {
       io.observe(root);
     } else play(0);
   }
-  if ('ResizeObserver' in window) { ro = new ResizeObserver(function () { if (ctx && ctx.lay) ctx.lay(); }); ro.observe(stage); }
+  measure();
+  if (D.fonts && D.fonts.ready) D.fonts.ready.then(function () { if (root.isConnected) measure(true); });
+  if ('ResizeObserver' in window) { ro = new ResizeObserver(function () { measure(); if (ctx && ctx.lay) ctx.lay(); }); ro.observe(root); }
 
   return {
-    replay: function () { stopIO(); play(0); },
+    replay: replay,
     step: function () { stopIO(); step(); },
     goto: function (f) { stopIO(); gotoFlat(f); },
     destroy: function () { clear(); m.stop(); stopIO(); if (ro) ro.disconnect(); root.remove(); },
@@ -2046,5 +2096,6 @@ function render(container, id, params, o) {
 /* Pictures in their own files (src/pictures/*.js) register here and share the helpers. See concepts/learn/PICTURES.md. */
 var kit = { E: E, sqlBox: sqlBox, sqlMark: sqlMark, shelf: shelf, treatShelf: treatShelf, treat: treat, treats: treats, shelfData: shelfData, setRow: setRow, pop: pop, hop: hop, tick: tick,
   tbl: tbl, fold: fold, fmt: fmt, RM: RM, css: function (text) { CSS += text; } };
-window.SQLVisuals = { kit: kit, add: function (id, def) { V[id] = def; }, render: render, get ids() { return Object.keys(V); }, defaults: function (id) { return V[id] && JSON.parse(JSON.stringify(V[id].d)); } };
+Object.keys(V).forEach(function (id) { if (/^shelf-/.test(id)) V[id].byHand = true; });
+window.SQLVisuals = { kit: kit, add: function (id, def) { if (def.byHand === undefined) def.byHand = true; V[id] = def; }, render: render, get ids() { return Object.keys(V); }, defaults: function (id) { return V[id] && JSON.parse(JSON.stringify(V[id].d)); } };
 })();

@@ -1,5 +1,5 @@
 """The CASE and CTE pictures (src/pictures/steps.js) in their lessons: every step reachable with Step, captions change,
-no sideways scroll at 360, the end state is right, reduced motion shows it at once, and what is drawn is what the SQL on
+no sideways scroll at 360, the end state is right, reduced motion steps without animating, and what is drawn is what the SQL on
 screen returns (site/engine.js, on tables made here from the same facts).
 Run:  python3 src/build.py && python3 src/build_app.py && python3 test/pictures_steps.py   (serves dist/app on a free port)"""
 import asyncio, sys
@@ -72,14 +72,11 @@ async def main():
                         st = await fig.evaluate(STATE)
                         st['drawn'] = await pg.evaluate(DRAWN, [await fig.element_handle(), pid]); return st
                     if reduced:
-                        check(await fig.locator('.sqv-dots i.on').count() == steps, f'{tag}: opens on the end state')
+                        check(await fig.locator('.sqv-dots i.on').count() == 0, f'{tag}: rests on Start')
                         check(await fig.evaluate("f => f.getAnimations({subtree: true}).length") == 0, f'{tag}: nothing animates')
-                        end = await state()
-                    await step.click()
-                    if not reduced:             # scrolling it into view may have started autoplay: go round to the start
-                        for _ in range(steps + 1):
-                            if await fig.locator('.sqv-dots i.on').count() == 0: break
-                            await step.click()
+                    for _ in range(steps + 2):          # start from Start
+                        if await fig.locator('.sqv-dots i.on').count() == 0: break
+                        await step.click()
                     seen = []
                     for i in range(steps + 1):
                         if i: await step.click()
@@ -98,7 +95,6 @@ async def main():
                     if pid in ('mixing-bowl', 'two-bowls'): drawn = [[r[0], int(r[1])] for r in drawn]
                     if pid == 'two-spoons': drawn = [[r[0], int(r[1]), float(r[2])] for r in drawn]
                     check(drawn == final, f'{tag}: end state {drawn}')
-                    if reduced: check(end['drawn'] == st['drawn'] and end['sql'] == st['sql'], f'{tag}: the reduced motion view is the last step')
                 check(not pg.errs, f'{size} {theme}: no page errors {pg.errs[:2]}')
                 await pg.context.close()
             await b.close()

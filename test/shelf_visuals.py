@@ -1,5 +1,5 @@
 """The seven shelf pictures (src/visuals.js, ids shelf-*) in their lessons: every step reachable with Step, captions change,
-no sideways scroll at 360, the final state is right, reduced motion shows it at once, and every SQL line shown returns
+no sideways scroll at 360, the final state is right, reduced motion steps without animating, and every SQL line shown returns
 (site/engine.js, on a Treats table made here) exactly what the picture shows.
 Run:  python3 src/build.py && python3 src/build_app.py && python3 test/shelf_visuals.py   (serves dist/app on a free port)"""
 import asyncio, json, sys
@@ -70,14 +70,11 @@ async def main():
                     check(await fig.locator('.sqv-dots i').count() == steps, f'{tag}: {steps} steps')
                     step = fig.locator('button.sqv-step')
                     if reduced:
-                        check(await fig.locator('.sqv-dots i.on').count() == steps, f'{tag}: opens on the end state')
+                        check(await fig.locator('.sqv-dots i.on').count() == 0, f'{tag}: rests on Start')
                         check(await fig.evaluate("f => f.getAnimations({subtree: true}).length") == 0, f'{tag}: nothing animates')
-                        end = await fig.evaluate(STATE)
-                    await step.click()          # plays or (at the end) goes back to the start
-                    if not reduced:             # scrolling it into view may have started autoplay: go round to the start
-                        for _ in range(steps + 1):
-                            if await fig.locator('.sqv-dots i.on').count() == 0: break
-                            await step.click()
+                    for _ in range(steps + 2):          # start from Start
+                        if await fig.locator('.sqv-dots i.on').count() == 0: break
+                        await step.click()
                     seen = []
                     for i in range(steps + 1):
                         if i: await step.click()
@@ -95,7 +92,6 @@ async def main():
                         .flatMap(r => { const seen = [...r.querySelectorAll('.sqs-c')].filter(c => !c.querySelector('.sqv-off') && !c.matches('.sqv-off')).map(c => c.textContent);
                           return JSON.parse(r.dataset.row).map(v => v === null ? 'NULL' : String(v)).filter(v => !seen.some(t => t.includes(v))); })""")
                     check(not unread, f'{tag}: the final rows can be read on screen {unread}')
-                    if reduced: check(end['rows'] == st['rows'] and end['cards'] == st['cards'], f'{tag}: the end state is the last step')
                 check(not pg.errs, f'{size} {theme}: no page errors {pg.errs[:2]}')
                 await pg.context.close()
             await b.close()

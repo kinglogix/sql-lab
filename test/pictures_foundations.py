@@ -1,5 +1,5 @@
 """The eight everyday pictures of src/pictures/foundations.js in their lessons: every step reachable with Step, captions change,
-no sideways scroll at 360, text at least 12px, the end state is right, reduced motion shows it at once, and what each picture
+no sideways scroll at 360, text at least 12px, the end state is right, reduced motion steps without animating, and what each picture
 marks as the answer is what site/engine.js returns for the SQL it shows, on tables built from the same facts.
 Run:  python3 src/build.py && python3 src/build_app.py && python3 test/pictures_foundations.py   (serves dist/app on a free port)"""
 import asyncio, json, sys
@@ -65,9 +65,8 @@ async def main():
                     await pg.evaluate("async () => { window.__SQLJS = window.__SQLJS || await initSqlJs(); }")
                     step = fig.locator('button.sqv-step')
                     if reduced:
-                        check(await fig.locator('.sqv-dots i.on').count() == steps, f'{tag}: opens on the end state')
+                        check(await fig.locator('.sqv-dots i.on').count() == 0, f'{tag}: rests on Start')
                         check(await fig.evaluate("f => f.getAnimations({subtree: true}).length") == 0, f'{tag}: nothing animates')
-                        end = await fig.evaluate(STATE)
                     await fig.scroll_into_view_if_needed(); await pg.wait_for_timeout(200)
                     for _ in range(steps + 2):          # go round to the start
                         if await fig.locator('.sqv-dots i.on').count() == 0: break
@@ -87,7 +86,6 @@ async def main():
                             got = await pg.evaluate(RUN, [tables, st['sql']])
                             check(key(got) == key(want), f'{tag}: step {i} SQL {st["sql"]!r} returns {got}')
                     check(len(set(seen)) == steps + 1, f'{tag}: every step has its own caption')
-                    if reduced: check(end['rows'] == st['rows'] and end['sql'] == st['sql'], f'{tag}: the end state is the last step')
                 check(not pg.errs, f'{size} {theme}: no page errors {pg.errs[:2]}')
                 await pg.context.close()
             await b.close()
