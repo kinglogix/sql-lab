@@ -284,6 +284,7 @@ function attach(cm, o){
   const sep = into => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); (into || row).append(s); };
   let wordsShown = null;
   function renderWords(prefix){
+    if (o.keyset) return;
     const key = prefix || ''; if (wordsShown === key) return; wordsShown = key;
     wordsRow.textContent = '';
     if (prefix) {
@@ -315,14 +316,21 @@ function attach(cm, o){
     if (aliasDefs(text).some(d => d.alias.toLowerCase() === lw && d.at !== at0) || cteDefs(text).some(d => d.name.toLowerCase() === lw)) return '';
     return m[1];
   }
-  renderWords('');
-  BAR_SYMBOLS.forEach(s => mk(s, 'sym', SYM_NAMES[s] || null));
+  const lite = o.keyset || null;   // a beginner's screen: only the keys it lists, on one row (no cursor pad, no Format)
+  if (!lite) renderWords('');
+  (lite ? [] : BAR_SYMBOLS).forEach(s => mk(s, 'sym', SYM_NAMES[s] || null));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const mkDel = into => { const b = mk('', 'del', 'Delete', into); b.dataset.k = 'Delete'; b.innerHTML = DEL_ICON; return b; };
   mkDel(keysLine); // pinned, so it is never scrolled out of reach
   const runKey = mk('Run ▶', 'run', 'Run the query', keysLine); // pinned at the right end, outside the scrolling row
+  if (lite) {
+    bar.classList.add('lite');
+    lite.words.forEach(w => mk(w, 'word', null, wordsRow)); sep(wordsRow);
+    lite.syms.forEach(s => mk(s, 'sym', SYM_NAMES[s] || null, wordsRow));
+    wordsLine.append(keysLine.querySelector('.del'), runKey); keysLine.remove();
+  }
   // ---- the one-thumb bar: shelf (names / words / symbols), clause rail, thumb row ----
-  const kb2on = () => !!(o.keyBar2 && o.keyBar2());
+  const kb2on = () => !lite && !!(o.keyBar2 && o.keyBar2());
   const bar2 = doc.createElement('div'); bar2.className = 'keybar kb2'; bar2.id = 'keybar2'; bar2.setAttribute('role', 'toolbar'); bar2.setAttribute('aria-label', 'SQL keys, one-thumb layout'); bar2.hidden = true;
   const shelfLine = doc.createElement('div'); shelfLine.className = 'kb2shelf';
   const railLine = doc.createElement('div'); railLine.className = 'kb2rail';
@@ -400,6 +408,7 @@ function attach(cm, o){
     insertSym(s);
   };
   const insertChip = text => { cm.focus(); const r = o.suggest && o.suggest(cm);
+    if (lite && !(r && r.from)) { const c = cm.getCursor(); if (/[\w\]*]$/.test(cm.getLine(c.line).slice(0, c.ch))) text = ' ' + text; }
     if (kb2on() && r && r.from) { const bf = cm.getRange({line: r.from.line, ch: 0}, r.from); if (/[\w\]\)']$/.test(bf) && /^[\w\[]/.test(text)) text = ' ' + text; } if (r && r.from) cm.replaceRange(text, r.from, r.to, '+complete'); else cm.replaceSelection(text, 'end', '+complete'); updateSug(); };
   const isDel = b => b.classList.contains('del');
   const delOne = () => { cm.focus(); if (cm.somethingSelected()) cm.replaceSelection('', 'end', '+delete'); else cm.execCommand('delCharBefore'); autoSpace = null; updateSug(); };
@@ -424,11 +433,12 @@ function attach(cm, o){
     sugRow.hidden = !(!o.suggestOn || o.suggestOn());
     renderWords(!bar.hidden && (!o.suggestOn || o.suggestOn()) ? typedPrefix() : '');
     if (!sugWanted()) return;
-    const r = o.suggest ? o.suggest(cm) : null; const list = r && r.list ? r.list.slice(0, r.idle ? 60 : 12) : [];
+    const r = o.suggest ? o.suggest(cm) : null; let list = r && r.list ? r.list.slice(0, r.idle ? 60 : 12) : [];
+    if (lite) list = lite.names ? lite.names.map(t => ({text: t, k: 'table'})) : list.filter(it => it.k !== 'schema' && it.k !== 'keyword');
     sugRow.textContent = '';
     if (!list.length) { const e = doc.createElement('span'); e.className = 'kbsug-empty'; e.textContent = 'Table and column names show up here as you type'; sugRow.append(e); return; }
     for (const it of list) {
-      const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk chip' + (r.idle ? ' idle' : ''); b.dataset.text = it.text;
+      const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk chip' + (r && r.idle ? ' idle' : ''); b.dataset.text = it.text;
       const t = doc.createElement('span'); t.textContent = it.text.trim(); b.append(t);
       if (it.k) { const k = doc.createElement('small'); k.textContent = it.k; b.append(doc.createTextNode(' '), k); }
       b.setAttribute('aria-label', 'Insert ' + it.text.trim() + (it.k ? ' ' + it.k : ''));   // e.g. "Insert Orders table" (starts with the words on the chip)
