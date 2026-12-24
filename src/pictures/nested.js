@@ -262,7 +262,7 @@ V.add('knock-knock', {
   d: {}, gap: 3200,
   b: function (S, P, m) {
     var F = friends();
-    var Q = lines(S, [['SELECT Name', ''], ['FROM Friends', ''], ['WHERE EXISTS (', 'anyone home?'], ['  SELECT 1 FROM Toys', ''], ['  WHERE Toys.Owner = Friends.Name);', '']]);
+    var Q = lines(S, [['SELECT Name', ''], ['FROM Friends', ''], ['WHERE EXISTS (', 'any toys?'], ['  SELECT 1 FROM Toys', ''], ['  WHERE Toys.Owner = Friends.Name);', '']]);
     var street = box('pn-street', S);
     var H = F.map(function (f) {
       var h = box('pn-house', street);
@@ -308,7 +308,7 @@ V.add('knock-knock', {
         return 3400;
       }],
       ['NOT EXISTS keeps the quiet houses instead: Bea and Otis', function () {
-        say(m, Q.lines[2], 'WHERE NOT EXISTS (', 'no one home?');
+        say(m, Q.lines[2], 'WHERE NOT EXISTS (', 'no toys?');
         note.textContent = 'Kept: the quiet houses';
         H.forEach(function (h) { h.paw.classList.add('sqv-off'); });
         keep(false, 400);
