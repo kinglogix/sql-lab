@@ -112,84 +112,93 @@
       "title": "Understand the idea",
       "minutes": 3,
       "blocks": [
-        {
-          "type": "text",
-          "md": "Sometimes you don't need any data from the related table. You only need to know whether a match **exists**. Which customers have placed at least one order? For each customer, the inner query looks for an order. If it finds one, `EXISTS` is true and the customer stays."
-        },
-        {
-          "type": "visual",
-          "id": "exists-probe",
-          "caption": "Each customer asks one question: is there at least one order of mine? Customers with none are dropped.",
-          "alt": "Four customers are listed on the left and some of their orders on the right: two orders each for ALFKI and ANATR, and none for FISSA or PARIS. For each customer, a probe looks for a matching order. ALFKI and ANATR get TRUE and their matching orders light up. FISSA and PARIS get FALSE. The two FALSE customers slide away, leaving ALFKI and ANATR, each listed once however many orders matched.",
-          "params": {
-            "outerName": "Customers c",
-            "innerName": "Orders o",
-            "key": "CustomerID",
-            "not": false,
-            "outer": [
-              [
-                "ALFKI",
-                "Alfreds Futterkiste"
-              ],
-              [
-                "ANATR",
-                "Ana Trujillo Emparedados"
-              ],
-              [
-                "FISSA",
-                "FISSA Fabrica"
-              ],
-              [
-                "PARIS",
-                "Paris spécialités"
-              ]
-            ],
-            "inner": [
-              [
-                "10643",
-                "ALFKI"
-              ],
-              [
-                "10692",
-                "ALFKI"
-              ],
-              [
-                "10308",
-                "ANATR"
-              ],
-              [
-                "10759",
-                "ANATR"
-              ]
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "md": "```sql\nWHERE EXISTS (\n    SELECT 1\n    FROM dbo.Orders AS o\n    WHERE o.CustomerID = c.CustomerID\n)\n```\n\nThe link `o.CustomerID = c.CustomerID` ties the inner query to the current customer. `SELECT 1` is a habit: EXISTS only asks whether a row came back, so the value doesn't matter. Put `NOT` in front to keep customers with **no** match."
-        },
-        {
-          "type": "callout",
-          "variant": "bridge",
-          "tools": {
-            "tableau": {
-              "title": "Tableau: a COUNT test per customer",
-              "md": "EXISTS is like `{ FIXED [Customer ID] : COUNT([Order ID]) } > 0`, and NOT EXISTS like `= 0`. The catch in Tableau is that customers with no orders need to be in the data source at all. In SQL you start from Customers, so they are always there."
-            },
-            "excel": {
-              "title": "Excel: COUNTIFS greater than zero",
-              "md": "`=COUNTIFS(Orders[CustomerID], A2) > 0` is `EXISTS`, and `= 0` is `NOT EXISTS`. Start from your customer list and every customer is there, even without orders."
-            },
-            "powerbi": {
-              "title": "Power BI: RELATEDTABLE",
-              "md": "`COUNTROWS(RELATEDTABLE(Orders)) > 0` is `EXISTS`, and `= 0` is `NOT EXISTS`. It works on a calculated column of Customers, so customers with no orders are still there."
-            },
-            "pandas": {
-              "title": "pandas: isin",
-              "md": "`customers[\"CustomerID\"].isin(orders[\"CustomerID\"])` is `EXISTS`, and putting `~` in front is `NOT EXISTS`. Start from the customers table so every customer is there."
-            }
-          }
+       {
+        "type": "text",
+        "md": "Sky only needs a yes or no: any toys?"
+       },
+       {
+        "type": "visual",
+        "id": "knock-knock",
+        "alt": "Sky knocks on four friends' doors asking for toys. Milo's opens at the first toy, so the rest are not counted. Bea's and Otis's stay quiet. Pip has three toys but one is enough. WHERE EXISTS keeps Milo and Pip. WHERE NOT EXISTS keeps the quiet houses, Bea and Otis."
+       },
+       {
+        "type": "text",
+        "md": "On Northwind, the doors are customers and the question is whether any order exists."
+       },
+       {
+        "type": "visual",
+        "id": "exists-probe",
+        "caption": "Customers with no order are dropped.",
+        "alt": "Four customers are listed on the left and some of their orders on the right: two orders each for ALFKI and ANATR, and none for FISSA or PARIS. For each customer, a probe looks for a matching order. ALFKI and ANATR get TRUE and their matching orders light up. FISSA and PARIS get FALSE. The two FALSE customers slide away, leaving ALFKI and ANATR, each listed once however many orders matched.",
+        "params": {
+         "outerName": "Customers c",
+         "innerName": "Orders o",
+         "key": "CustomerID",
+         "not": false,
+         "outer": [
+          [
+           "ALFKI",
+           "Alfreds Futterkiste"
+          ],
+          [
+           "ANATR",
+           "Ana Trujillo Emparedados"
+          ],
+          [
+           "FISSA",
+           "FISSA Fabrica"
+          ],
+          [
+           "PARIS",
+           "Paris spécialités"
+          ]
+         ],
+         "inner": [
+          [
+           "10643",
+           "ALFKI"
+          ],
+          [
+           "10692",
+           "ALFKI"
+          ],
+          [
+           "10308",
+           "ANATR"
+          ],
+          [
+           "10759",
+           "ANATR"
+          ]
+         ]
         }
+       },
+       {
+        "type": "text",
+        "md": "`SELECT 1` is a habit, since only the yes or no counts."
+       },
+       {
+        "type": "callout",
+        "variant": "bridge",
+        "tools": {
+         "tableau": {
+          "title": "Tableau: a COUNT test per customer",
+          "md": "EXISTS is like `{ FIXED [Customer ID] : COUNT([Order ID]) } > 0`, and NOT EXISTS like `= 0`. The catch in Tableau is that customers with no orders need to be in the data source at all. In SQL you start from Customers, so they are always there."
+         },
+         "excel": {
+          "title": "Excel: COUNTIFS greater than zero",
+          "md": "`=COUNTIFS(Orders[CustomerID], A2) > 0` is `EXISTS`, and `= 0` is `NOT EXISTS`. Start from your customer list and every customer is there, even without orders."
+         },
+         "powerbi": {
+          "title": "Power BI: RELATEDTABLE",
+          "md": "`COUNTROWS(RELATEDTABLE(Orders)) > 0` is `EXISTS`, and `= 0` is `NOT EXISTS`. It works on a calculated column of Customers, so customers with no orders are still there."
+         },
+         "pandas": {
+          "title": "pandas: isin",
+          "md": "`customers[\"CustomerID\"].isin(orders[\"CustomerID\"])` is `EXISTS`, and putting `~` in front is `NOT EXISTS`. Start from the customers table so every customer is there."
+         }
+        }
+       }
       ],
       "concepts": [
         "exists",

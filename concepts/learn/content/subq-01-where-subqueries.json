@@ -112,82 +112,91 @@
       "title": "Understand the idea",
       "minutes": 3,
       "blocks": [
-        {
-          "type": "text",
-          "md": "A **subquery** is a query inside another query. Say you want products from UK suppliers, but Products only stores a SupplierID. Let the inner query find the UK supplier IDs first. The outer query then keeps the products whose SupplierID is on that list."
-        },
-        {
-          "type": "visual",
-          "id": "subq-feed",
-          "caption": "The inner query runs once and returns the UK supplier IDs, 1 and 8. The outer WHERE checks each product against that list.",
-          "alt": "Six products are listed with their supplier IDs: Chai, Chang and Aniseed Syrup from supplier 1, Chef Anton's Cajun Seasoning from supplier 2, Uncle Bob's Organic Dried Pears from supplier 3 and Mishi Kobe Niku from supplier 4. An inner query box runs once and returns the list 1 and 8. That list drops into the outer WHERE clause as if typed by hand. Each product row gets a tick or a cross depending on whether its supplier is on the list, and the three crossed rows slide away, leaving Chai, Chang and Aniseed Syrup.",
-          "params": {
-            "columns": [
-              "ProductName",
-              "SupplierID"
-            ],
-            "mode": "in",
-            "keyColumn": "SupplierID",
-            "list": [
-              1,
-              8
-            ],
-            "value": 1,
-            "innerSql": "SELECT SupplierID FROM dbo.Suppliers WHERE Country = 'UK'",
-            "rows": [
-              [
-                "Chai",
-                1
-              ],
-              [
-                "Chang",
-                1
-              ],
-              [
-                "Aniseed Syrup",
-                1
-              ],
-              [
-                "Chef Anton's Cajun Seasoning",
-                2
-              ],
-              [
-                "Uncle Bob's Organic Dried Pears",
-                3
-              ],
-              [
-                "Mishi Kobe Niku",
-                4
-              ]
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "md": "Read it from the inside out:\n\n```sql\nWHERE SupplierID IN (SELECT SupplierID FROM dbo.Suppliers WHERE Country = 'UK')\n```\n\nUse `IN` when the inner query returns a **list**: one column, any number of rows. When it returns a single value, called a **scalar**, such as `AVG(Freight)`, compare with `>`, `=` or `<` instead."
-        },
-        {
-          "type": "callout",
-          "variant": "bridge",
-          "tools": {
-            "tableau": {
-              "title": "Tableau: a Set, or a FIXED benchmark",
-              "md": "`IN (subquery)` is a Tableau **Set**: the inner query builds the members and the outer filter keeps rows that are *In* the set. A scalar subquery is like `[Freight] > { FIXED : AVG([Freight]) }`. Unlike a normal filter, the inner WHERE decides which rows the benchmark is built from."
-            },
-            "excel": {
-              "title": "Excel: MATCH and AVERAGE",
-              "md": "`=ISNUMBER(MATCH(A2, Orders[CustomerID], 0))` is `IN (subquery)`: is this value in the other list? The scalar kind is `=D2 > AVERAGE(D:D)`. In SQL the inner WHERE decides which rows the benchmark uses."
-            },
-            "powerbi": {
-              "title": "Power BI: IN and CALCULATE",
-              "md": "`Customers[CustomerID] IN VALUES(Orders[CustomerID])` is `IN (subquery)`. The scalar kind is a benchmark like `CALCULATE(AVERAGE(Orders[Freight]), ALL(Orders))`."
-            },
-            "pandas": {
-              "title": "pandas: isin and mean",
-              "md": "`df[df[\"CustomerID\"].isin(orders[\"CustomerID\"])]` is `IN (subquery)`. The scalar kind is `df[df[\"Freight\"] > df[\"Freight\"].mean()]`. Filter before you take the mean to change what it's built from."
-            }
-          }
+       {
+        "type": "text",
+        "md": "Sky only wants the friends who own a toy."
+       },
+       {
+        "type": "visual",
+        "id": "envelope",
+        "alt": "The brackets of a query are drawn as an envelope. Inside is SELECT Owner FROM Toys, asked first: the slip reads Milo, Milo, Pip, Pip, Pip. The outer query, SELECT Name FROM Friends WHERE Name IN the slip, keeps Milo and Pip; repeats make no difference. A second envelope holds SELECT AVG(HowMany * 1.0) FROM Treats, whose slip reads 2.5. WHERE HowMany > 2.5 keeps Carrot, with 3, and Biscuit, with 4."
+       },
+       {
+        "type": "text",
+        "md": "On Northwind, products store only a SupplierID, so the inside question finds the UK suppliers."
+       },
+       {
+        "type": "visual",
+        "id": "subq-feed",
+        "caption": "The UK supplier IDs are 1 and 8.",
+        "alt": "Six products are listed with their supplier IDs: Chai, Chang and Aniseed Syrup from supplier 1, Chef Anton's Cajun Seasoning from supplier 2, Uncle Bob's Organic Dried Pears from supplier 3 and Mishi Kobe Niku from supplier 4. An inner query box runs once and returns the list 1 and 8. That list drops into the outer WHERE clause as if typed by hand. Each product row gets a tick or a cross depending on whether its supplier is on the list, and the three crossed rows slide away, leaving Chai, Chang and Aniseed Syrup.",
+        "params": {
+         "columns": [
+          "ProductName",
+          "SupplierID"
+         ],
+         "mode": "in",
+         "keyColumn": "SupplierID",
+         "list": [
+          1,
+          8
+         ],
+         "value": 1,
+         "innerSql": "SELECT SupplierID FROM dbo.Suppliers WHERE Country = 'UK'",
+         "rows": [
+          [
+           "Chai",
+           1
+          ],
+          [
+           "Chang",
+           1
+          ],
+          [
+           "Aniseed Syrup",
+           1
+          ],
+          [
+           "Chef Anton's Cajun Seasoning",
+           2
+          ],
+          [
+           "Uncle Bob's Organic Dried Pears",
+           3
+          ],
+          [
+           "Mishi Kobe Niku",
+           4
+          ]
+         ]
         }
+       },
+       {
+        "type": "text",
+        "md": "`IN` takes a one-column **list**. `>`, `=` and `<` need a **single value**, also called a scalar."
+       },
+       {
+        "type": "callout",
+        "variant": "bridge",
+        "tools": {
+         "tableau": {
+          "title": "Tableau: a Set, or a FIXED benchmark",
+          "md": "`IN (subquery)` is a Tableau **Set**: the inner query builds the members and the outer filter keeps rows that are *In* the set. A scalar subquery is like `[Freight] > { FIXED : AVG([Freight]) }`. Unlike a normal filter, the inner WHERE decides which rows the benchmark is built from."
+         },
+         "excel": {
+          "title": "Excel: MATCH and AVERAGE",
+          "md": "`=ISNUMBER(MATCH(A2, Orders[CustomerID], 0))` is `IN (subquery)`: is this value in the other list? The scalar kind is `=D2 > AVERAGE(D:D)`. In SQL the inner WHERE decides which rows the benchmark uses."
+         },
+         "powerbi": {
+          "title": "Power BI: IN and CALCULATE",
+          "md": "`Customers[CustomerID] IN VALUES(Orders[CustomerID])` is `IN (subquery)`. The scalar kind is a benchmark like `CALCULATE(AVERAGE(Orders[Freight]), ALL(Orders))`."
+         },
+         "pandas": {
+          "title": "pandas: isin and mean",
+          "md": "`df[df[\"CustomerID\"].isin(orders[\"CustomerID\"])]` is `IN (subquery)`. The scalar kind is `df[df[\"Freight\"] > df[\"Freight\"].mean()]`. Filter before you take the mean to change what it's built from."
+         }
+        }
+       }
       ],
       "concepts": [
         "subquery",
