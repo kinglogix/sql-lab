@@ -1,6 +1,6 @@
 SQL Lab: third-party software, data, fonts and sounds
 
-SQL Lab itself: © 2026 Sky's Study. All rights reserved. Starfall Arena, Sky and the study-room art are original to SQL Lab.
+SQL Lab itself: © 2026 Biscuit & Bracket. All rights reserved. Starfall Arena, Sky and the study-room art are original to SQL Lab.
 
 ========================================================================
 Northwind sample data

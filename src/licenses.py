@@ -26,7 +26,7 @@ def items():
 
 def notices():
     out = ['SQL Lab: third-party software, data, fonts and sounds', '',
-           'SQL Lab itself: © 2026 Sky\'s Study. All rights reserved. Starfall Arena, Sky and the study-room art are original to SQL Lab.']
+           'SQL Lab itself: © 2026 Biscuit & Bracket. All rights reserved. Starfall Arena, Sky and the study-room art are original to SQL Lab.']
     for i in items():
         out += ['', '=' * 72, i['name'], i['use'], i['holder'], 'Licence: ' + i['licence']] + ([i['note']] if i['note'] else []) + ['=' * 72, '', i['text']]
     return '\n'.join(out) + '\n'
