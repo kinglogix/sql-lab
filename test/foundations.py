@@ -65,7 +65,7 @@ async def main():
             await pg.screenshot(path=str(OUT / 'path_desktop_1280.png')); check(not errs, 'desktop path: no console errors %s' % errs[:2]); await pg.context.close()
             # ===== C. owner build: intro, intermediate, joins done -> CASE WHEN is the current stop =====
             pg, errs = await newpage(b, URL + '#home', 390, 844, js='')
-            await pg.evaluate("localStorage.removeItem('nwlab.userName')") ; await pg.goto(URL + '#home'); await settle(pg, '#upTitle')
+            await pg.evaluate("localStorage.removeItem('nwlab.userName')") ; await pg.reload(); await settle(pg, '#upTitle')
             check('CASE WHEN' in await pg.inner_text('#upEyebrow'), 'owner build: Up next is CASE WHEN (%s)' % await pg.inner_text('#upEyebrow'))
             await pg.context.close()
             # ===== D. every new lesson opens and its visual renders =====
