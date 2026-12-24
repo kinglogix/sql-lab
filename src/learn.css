@@ -567,6 +567,9 @@ pre.scaffold.reflow{line-height:1.6!important}
 .app.firstrun #home:has(>.hwrap>:is(#firstQuery,#homeLevel)),.app.firstrun #pathv:has(>.chwrap){padding:var(--first-top) 16px 24px}
 .app.firstrun #home>.hwrap:has(>:is(#firstQuery,#homeLevel)),.app.firstrun #pathv>.chwrap{box-sizing:content-box;width:auto;max-width:var(--first-w);margin:0 auto;padding:0}
 .app.firstrun :is(#firstQuery,#homeLevel){padding-top:0}
+/* one heading on all of them (src/poster.py draws the first one the same way) */
+.app.firstrun :is(#firstQuery,#homeLevel,#chapterLive,.chdone) h1{font-family:var(--round);font-weight:600;font-size:min(23px,6.4vw);line-height:1.15;letter-spacing:0}
+@media (min-width:700px) and (min-height:800px){ .app.firstrun :is(#firstQuery,#homeLevel,#chapterLive,.chdone) h1{font-size:32px} }
 /* headings that a script focuses (for screen readers) get no box; real controls keep their focus ring */
 :root h1[tabindex="-1"]:focus,:root h2[tabindex="-1"]:focus,:root.lofi h1[tabindex="-1"]:focus-visible,:root.lofi h2[tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
 /* "Where are you starting?" (first run) */
@@ -750,7 +753,6 @@ pre.scaffold.reflow{line-height:1.6!important}
   .app.firstrun #chapterLive .editor-wrap .CodeMirror{font-size:14px;line-height:22px}
   #chapterLive .editor-wrap .CodeMirror-lines{padding:8px 0}
   .chbox.solved .fqout .grid th,.chbox.solved .fqout .grid td{padding-block:4px}
-  .chbox h1{font-size:min(22px,6vw)}
 }
 .chbox h1{margin:0;text-align:center;white-space:normal}
 .chbox.solved .chask{display:none}
@@ -776,6 +778,7 @@ pre.scaffold.reflow{line-height:1.6!important}
 .chgrid caption{text-align:left;font-weight:600;padding:4px 8px}
 #chapterLive .chgrid td{padding:2px}
 .chcell{display:block;width:100%;min-height:40px;padding:6px 8px;border:1.5px solid transparent;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.chgrid td.num .chcell{text-align:right}
 .chcell:hover{border-color:var(--line)}
 .chcell:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .chgrid td.cross,.chgrid th.cross,.chgrid td:has(>.at){background:color-mix(in srgb,var(--sky) 14%,var(--card))!important}
@@ -798,8 +801,7 @@ pre.scaffold.reflow{line-height:1.6!important}
   #chapterLive .editor-wrap:not(.kbsnap) .CodeMirror-scroll{min-height:140px}
   #chapterLive.won .editor-wrap:not(.kbsnap) .CodeMirror-scroll{min-height:0}
 }
-.data-start.chdone{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:20px 16px}
-.data-start.chdone h1{margin:0}
+.chdone .chcard{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0;padding:20px 16px;text-align:center}
 .data-start .data-done{margin:0;max-width:34ch}
 .data-start .hfsky{height:128px}
 .data-start .btn.primary{align-self:stretch;min-height:50px;font-size:17px}

@@ -1097,7 +1097,7 @@ const CH_SQL = {
   4: 'SELECT CategoryName\nFROM dbo.Categories'
 };
 const CH_BEATS = [
-  {title: 'Just the prices.', ask: 'We took out the * (everything). Tap name and price.'},
+  {title: 'Just the prices.', ask: '* means every column. This time, pick two: ProductName and UnitPrice.'},
   {title: 'What does Chang cost?', ask: "Tap Chang's price below."},
   {title: "What's the priciest thing here?", ask: 'Sort by price: add ORDER BY UnitPrice DESC.'},
   {title: 'Who makes it?', ask: 'Côte de Blaye comes from supplier 18. Tap the 18.'},
@@ -1261,13 +1261,14 @@ function renderDataStart(){
     const shown = res.rows.slice(0, 3); if (chang > 2) shown[2] = res.rows[chang];
     const hit = shown.findIndex(r => r[ni] === 'Chang');
     const t = el('table',{class:'grid chgrid'});
+    const numCls = v => typeof v === 'number' ? 'num' : '';   // numbers sit on the right, as in every result grid
     const head = el('tr',{}, ...res.columns.map((c, j) => el('th',{scope:'col', text:c, class: !quiet && j === pi ? 'guide' : ''})));
     const tb = el('tbody');
     const cross = (i, j) => {
-      tb.querySelectorAll('tr').forEach((tr, a) => [...tr.children].forEach((td, b) => { td.className = a === i && b === j ? 'cross at' : a === i || b === j ? 'cross' : ''; }));
-      [...head.children].forEach((th, b) => { th.className = b === j ? 'cross' : ''; });
+      tb.querySelectorAll('tr').forEach((tr, a) => [...tr.children].forEach((td, b) => { td.classList.toggle('cross', a === i || b === j); td.classList.toggle('at', a === i && b === j); }));
+      [...head.children].forEach((th, b) => { th.classList.remove('guide'); th.classList.toggle('cross', b === j); });
     };
-    shown.forEach((r, i) => tb.append(el('tr',{}, ...r.map((v, j) => el('td',{}, el('button',{type:'button', class:'chcell' + (!state.solved && i === hit && j === ni ? ' guide' : ''),
+    shown.forEach((r, i) => tb.append(el('tr',{}, ...r.map((v, j) => el('td',{class:numCls(v)}, el('button',{type:'button', class:'chcell' + (!state.solved && i === hit && j === ni ? ' guide' : ''),
       'aria-label':`${res.columns[j]} ${v}, row ${r[ni]}`, text:String(v), onclick:() => {
         if (state.solved) return;
         if (i === hit && j === pi) { snd('select'); state.solved = true; save(); solveCell(); return; }
@@ -1288,7 +1289,7 @@ function renderDataStart(){
     const [name, sid] = NWEngine.run(L.db, 'SELECT TOP 1 ProductName, SupplierID FROM dbo.Products ORDER BY UnitPrice DESC').rows[0];
     const [company, city, country] = NWEngine.run(L.db, `SELECT CompanyName, City, Country FROM dbo.Suppliers WHERE SupplierID = ${Number(sid)}`).rows[0];
     const wrong = () => { snd('disabled'); L.react('err'); miss('Not that one. Tap the number under SupplierID.'); };
-    const cell = (v, onclick, label, cls) => el('td',{}, el('button',{type:'button', class:'chcell' + (cls || ''), 'aria-label':label, text:String(v), onclick}));
+    const cell = (v, onclick, label, cls) => el('td',{class:typeof v === 'number' ? 'num' : ''}, el('button',{type:'button', class:'chcell' + (cls || ''), 'aria-label':label, text:String(v), onclick}));
     const idBtn = cell(sid, () => { if (!state.solved) { snd('select'); state.solved = true; save(); solveId(); } }, `SupplierID ${sid}, find this supplier`, ' chid');
     const product = el('div',{class:'gridwrap'}, el('table',{class:'grid chgrid'}, el('caption',{text:'Products'}),
       el('thead',{}, el('tr',{}, ...['ProductName', 'SupplierID'].map(c => el('th',{scope:'col', text:c})))),
@@ -1317,11 +1318,15 @@ function renderDataStart(){
 function drawChapterDone(host, state){
   const spot = el('div',{class:'spot'});
   const title = el('h1',{id:'data-chapter-title', tabindex:'-1', text:'Chapter done'});
-  const box = el('section',{class:'hcard data-start chdone', 'data-scene':'done', 'aria-labelledby':'data-chapter-title'},
-    title, el('div',{class:'hfsky', 'aria-hidden':'true'}, spot),
-    el('p',{class:'data-done', text: state.helped ? 'You picked columns, sorted by price, followed an ID and found the kinds of food.' : 'You picked columns, sorted by price, followed an ID and wrote one on your own.'}),
-    el('button',{class:'btn primary', type:'button', 'data-chapter-action':'lesson', text:'Start Lesson 1', onclick:() => learnGo('learn-' + DATA_LESSON + '-from-data')}),
-    el('a',{href:'#path', class:'data-path hpick', text:'Path'}));
+  // the same column and heading as the beats: all five dots filled, then the moment with Sky
+  const box = el('section',{class:'data-start chbox chdone', 'data-scene':'done', 'aria-labelledby':'data-chapter-title'},
+    el('div',{class:'data-top'}, el('span'),
+      el('div',{class:'hsegs data-dots', role:'img', 'aria-label':`All ${CH_BEATS.length} beats done`}, ...CH_BEATS.map(() => el('i',{class:'d'}))),
+      el('a',{href:'#path', class:'data-path hpick', text:'Path'})),
+    title,
+    el('div',{class:'hcard chcard'}, el('div',{class:'hfsky', 'aria-hidden':'true'}, spot),
+      el('p',{class:'data-done', text: state.helped ? 'You picked columns, sorted by price, followed an ID and found the kinds of food.' : 'You picked columns, sorted by price, followed an ID and wrote one on your own.'}),
+      el('button',{class:'btn primary', type:'button', 'data-chapter-action':'lesson', text:'Start Lesson 1', onclick:() => learnGo('learn-' + DATA_LESSON + '-from-data')})));
   ch = {at:'done', box, live:null};
   host.replaceChildren(el('div',{class:'hwrap chwrap'}, box));
   homeSkyFirst(spot);

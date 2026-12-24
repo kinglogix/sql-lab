@@ -118,6 +118,16 @@ async def beat(page, number):
     return box
 
 
+async def heading(page, selector):
+    """font, weight and size: one heading style on every first-run screen"""
+    return await page.locator(selector).evaluate("e => { const c = getComputedStyle(e); return [c.fontFamily.split(',')[0], c.fontWeight, c.fontSize]; }")
+
+
+async def number_side(page):
+    return await page.evaluate("""[...new Set([...document.querySelectorAll('#chapterLive .grid td.num')]
+        .map(td => getComputedStyle(td.querySelector('.chcell') || td).textAlign))]""")
+
+
 async def in_reach(page, locator):
     """On screen without scrolling by hand, and nothing on top of it."""
     await page.wait_for_timeout(500)
@@ -140,6 +150,8 @@ async def whole_path(browser, url, device, width, height, theme, reduced):
     await expect(page.locator('#nameAsk button')).to_have_count(0)
     assert await page.evaluate("(() => { const h = document.querySelector('#home'); return h.scrollHeight - h.clientHeight; })()") <= 1, 'name and level: one screen'
     await screenshot(page, device, '0-level')
+    style = await heading(page, '#levelHi')
+    assert style[0].strip('"') == 'Fredoka', style
     await page.locator('#welcomeName').fill('Casey')
     await press(page, page.locator('#lv-new'))
     assert await page.evaluate("JSON.parse(localStorage.getItem('nwlab.userName'))") == 'Casey', 'choosing a level saves the name'
@@ -151,6 +163,9 @@ async def whole_path(browser, url, device, width, height, theme, reduced):
     await expect(action(page, 'back')).to_have_count(0)
     assert (await value(page)).split() == ['SELECT', 'FROM', 'dbo.Products']
     await screenshot(page, device, '1a')
+    assert await heading(page, '#data-chapter-title') == style, (style, await heading(page, '#data-chapter-title'))
+    await expect(box.locator('.chask')).to_have_text('* means every column. This time, pick two: ProductName and UnitPrice.')
+    top = (await box.locator('h1').bounding_box())['y']
     for k in ('ProductName', ',', 'UnitPrice'):
         assert await glow(page) == [k], (k, await glow(page))
         await key(page, k)
@@ -161,6 +176,7 @@ async def whole_path(browser, url, device, width, height, theme, reduced):
     await expect(box.locator('#chOut th')).to_have_text(['ProductName', 'UnitPrice'])
     await expect(box.locator('.chsay')).to_have_text('2 columns, still 77 rows. SELECT picks columns.')
     await in_reach(page, action(page, 'continue'))
+    assert await number_side(page) == ['right']
     await screenshot(page, device, '1b')
     await press(page, action(page, 'continue'))
 
@@ -168,6 +184,7 @@ async def whole_path(browser, url, device, width, height, theme, reduced):
     box = await beat(page, 2)
     await expect(action(page, 'back')).to_be_visible()
     await screenshot(page, device, '2a')
+    assert await number_side(page) == ['right']
     await press(page, box.get_by_role('button', name='ProductName Chang, row Chang', exact=True))
     await expect(box.locator('.chsay')).to_have_text("That's Chang's name. Slide across to the price.")
     await press(page, box.get_by_role('button', name='UnitPrice 18, row Chai', exact=True))
@@ -176,6 +193,7 @@ async def whole_path(browser, url, device, width, height, theme, reduced):
     await expect(box.locator('.chsay')).to_contain_text('Yes, $19. Each row is one product')
     await expect(box.locator('.chgrid td.cross.at')).to_have_text('19')
     await expect(box.locator('.chgrid td.cross')).to_have_count(4)   # the Chang row and the UnitPrice column
+    assert await number_side(page) == ['right'], 'numbers stay put after a tap'
     await in_reach(page, action(page, 'continue'))
     await screenshot(page, device, '2b')
     await press(page, action(page, 'continue'))
@@ -232,6 +250,8 @@ async def whole_path(browser, url, device, width, height, theme, reduced):
     await expect(done.locator('button')).to_have_count(1)
     await expect(done.locator('.sky')).to_have_count(1)
     await screenshot(page, device, '6done')
+    assert await heading(page, '#data-chapter-title') == style
+    assert abs((await done.locator('h1').bounding_box())['y'] - top) <= 1, 'the done heading sits where the beats have theirs'
     await press(page, done.get_by_role('button', name='Start Lesson 1', exact=True))
     await expect(page).to_have_url(re.compile(r'#learn-fq-01-what-is-a-table'))
     query = page.locator('#learnv .lex').first
