@@ -89,7 +89,7 @@
    "id": "G5",
    "module": "g_joins",
    "title": "Joining the roster and shop",
-   "notes": "**Keys to know.** `Items.CharacterID` points at `Characters`; `MatchPlayers` links `Matches` and `Players` (a many-to-many); `Purchases` links `Players` and `Items`; `Friendships.PlayerID` and `FriendID` both point at `Players`, each pair stored once with the smaller ID first.\n- INNER JOIN keeps only matching rows; LEFT JOIN keeps every row from the left table.\n- Anti-join: LEFT JOIN, then `WHERE right.key IS NULL`.\n- To use one table twice, give it two aliases.\n- A match has six player rows, so joins that go through `MatchPlayers` multiply rows. Count `DISTINCT` when you want matches or players."
+   "notes": "**Keys to know.** `Items.CharacterID` points at `Characters`; `MatchPlayers` links `Matches` and `Players` (a many-to-many); `Purchases` links `Players` and `Items`; `Friendships.PlayerID` and `FriendID` both point at `Players`, each pair stored once with the smaller ID first.\n```sql\nSELECT i.Name, c.Name AS made_for\nFROM dbo.Items AS i\nLEFT JOIN dbo.Characters AS c ON c.CharacterID = i.CharacterID;\n```\n- INNER JOIN keeps only matching rows; LEFT JOIN keeps every row from the left table.\n- Anti-join: LEFT JOIN, then `WHERE right.key IS NULL`.\n- To use one table twice, give it two aliases.\n- A match has six player rows, so joins that go through `MatchPlayers` multiply rows. Count `DISTINCT` when you want matches or players."
   },
   {
    "id": "G6",
@@ -101,13 +101,13 @@
    "id": "G7",
    "module": "g_analysis",
    "title": "Questions inside questions",
-   "notes": "**A subquery is a query in brackets.** It can give a list (`IN`), one value (compare it or show it beside every row), a small table (in `FROM`, needs an alias), or a yes/no (`EXISTS`, `NOT EXISTS`).\n- A scalar subquery must return exactly one value.\n- `NOT IN` goes quiet if the list contains a NULL; `NOT EXISTS` doesn't."
+   "notes": "**A subquery is a query in brackets.** It can give a list (`IN`), one value (compare it or show it beside every row), a small table (in `FROM`, needs an alias), or a yes/no (`EXISTS`, `NOT EXISTS`).\n```sql\nSELECT Name, PriceGems\nFROM dbo.Items\nWHERE PriceGems > (SELECT AVG(PriceGems) FROM dbo.Items);\n```\n- A scalar subquery must return exactly one value.\n- `NOT IN` goes quiet if the list contains a NULL; `NOT EXISTS` doesn't."
   },
   {
    "id": "G8",
    "module": "g_analysis",
    "title": "Comparing with your own group",
-   "notes": "**Correlated subqueries** look back at the outer row. The inner query runs once per outer row, using that row's value (give both tables aliases so you can tell them apart).\n- \"Above the average for their own group\" and \"the latest row for each group\" are the two classic uses."
+   "notes": "**Correlated subqueries** look back at the outer row. The inner query runs once per outer row, using that row's value (give both tables aliases so you can tell them apart).\n```sql\nSELECT i.Name, i.Rarity, i.PriceGems\nFROM dbo.Items AS i\nWHERE i.PriceGems > (SELECT AVG(x.PriceGems) FROM dbo.Items AS x\n                     WHERE x.Rarity = i.Rarity);\n```\n- \"Above the average for their own group\" and \"the latest row for each group\" are the two classic uses."
   },
   {
    "id": "G9",
@@ -119,13 +119,13 @@
    "id": "G10",
    "module": "g_windows",
    "title": "Windows on the leaderboard",
-   "notes": "**Window functions keep every row** and add a calculation beside it. `OVER (PARTITION BY ... ORDER BY ...)` says which rows to look at.\n- `ROW_NUMBER` numbers rows; `RANK` and `DENSE_RANK` share a number on ties.\n- `SUM(...) OVER (ORDER BY ... ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)` is a running total.\n- `LAG` / `LEAD` read the previous / next row.\n- To filter on a window result (like \"top 2 per group\"), compute it in a CTE first."
+   "notes": "**Window functions keep every row** and add a calculation beside it. `OVER (PARTITION BY ... ORDER BY ...)` says which rows to look at.\n```sql\nSELECT Name, Role, ReleasedOn,\n  ROW_NUMBER() OVER (PARTITION BY Role ORDER BY ReleasedOn) AS nth_in_role\nFROM dbo.Characters;\n```\n- `ROW_NUMBER` numbers rows; `RANK` and `DENSE_RANK` share a number on ties.\n- `SUM(...) OVER (ORDER BY ... ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)` is a running total.\n- `LAG` / `LEAD` read the previous / next row.\n- To filter on a window result (like \"top 2 per group\"), compute it in a CTE first."
   },
   {
    "id": "G11",
    "module": "g_windows",
    "title": "Arena challenges",
-   "notes": "**Mix and match.** These use several skills at once: join, group, CTE, window. Break each one into steps and name them."
+   "notes": "**Mix and match.** These use several skills at once: join, group, CTE, window. Break each one into steps and name them.\n```sql\nWITH PerItem AS (\n  SELECT ItemID, COUNT(*) AS sold\n  FROM dbo.Purchases\n  GROUP BY ItemID\n)\nSELECT i.Name, p.sold\nFROM PerItem AS p\nJOIN dbo.Items AS i ON i.ItemID = p.ItemID;\n```"
   }
  ],
  "exercises": [

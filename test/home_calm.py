@@ -202,7 +202,8 @@ async def main(url):
                     await shot(pg, f'{size}-{name}-{theme}')
                     check(title in await pg.text_content('#upTitle') and await pg.locator('#home .btn.primary:visible').count() == 1, f'{size} {theme} {name}: one Up next')
                     check(not await pg.locator('#homeWorlds, #hNotes, #hTables, .htool, #home .hquiet').count(), f'{size} {theme} {name}: no worlds or study-tools cards')
-                    check(await pg.locator('#home .hpill').count() == 1 and not await pg.locator('#cardsEntry').count(), f'{size} {theme} {name}: one quiet row')
+                    check(await pg.locator('#home .hpill').count() == (0 if name == 'home-new' else 1) and not await pg.locator('#cardsEntry').count(), f'{size} {theme} {name}: the short session only once there is something to practise')
+                    if name == 'home-mid': check(await pg.text_content('#qsBtn') == 'Got 5 minutes? Practise a little', f'{size} {theme}: the short session is an invitation')
                     text = await pg.inner_text('#home .hwrap')
                     check(' of 130' not in text, f'{size} {theme} {name}: no "x of 130"')
                     check(await pg.locator('#progLine').count() == (1 if name == 'home-mid' else 0), f'{size} {theme} {name}: progress line hidden at zero')
@@ -210,9 +211,61 @@ async def main(url):
                     if size == '360': check(await above_nav(pg, '#upBtn') and await above_nav(pg, '.hstrip'), f'{size} {theme} {name}: Up next and path strip without scrolling')
                     if size == '412': check(await pg.evaluate("(() => { const h = document.querySelector('#home'); return h.scrollHeight <= h.clientHeight + 1; })()"), f'{size} {theme} {name}: fits without scrolling')
                     if size == '1366':
-                        l, r = await pg.evaluate("[...document.querySelectorAll('.hcol1, .hcol2')].map(c => c.getBoundingClientRect().bottom)")
-                        check(abs(l - r) < 30, f'{size} {theme} {name}: columns balanced ({l:.0f}, {r:.0f})')
+                        l, r = await pg.evaluate("[...document.querySelectorAll('.upnext, .hover')].map(c => c.getBoundingClientRect().top)")
+                        check(abs(l - r) <= 1, f'{size} {theme} {name}: Up next lines up with the list ({l:.0f}, {r:.0f})')
                     check(not pg.errs, f'{size} {theme} {name}: no errors {pg.errs}'); await pg.context.close()
+        # the unfolded Fold uses its room; wide screens size Up next to its content
+        for theme in ('day', 'night'):
+            for name, state in [('new', LEARNER), ('mid', MID)]:
+                pg = await open_(b, url, '716', state, theme=theme)
+                room, col, btn = await pg.evaluate("['#homeBand', '#home .hwrap', '#upBtn'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.width, r.height]; })")
+                check(room[1] >= 160 and col[0] <= 620 and btn[0] <= 361, f'716 {theme} {name}: tall room, one column, button not stretched ({room}, {col}, {btn})')
+                check(await above_nav(pg, '#upBtn') and not await pg.evaluate(CARDS), f'716 {theme} {name}: button on screen, Sky clear {await pg.evaluate(CARDS)}')
+                await shot(pg, f'716-home-{name}-{theme}'); await pg.context.close()
+                for size in ('884', '1366'):
+                    pg = await open_(b, url, size, state, theme=theme)
+                    spare = await pg.evaluate("(() => { const c = document.querySelector('.upnext'), s = getComputedStyle(c), r = c.getBoundingClientRect(); return [c.firstElementChild.getBoundingClientRect().top - r.top - parseFloat(s.paddingTop), r.bottom - c.lastElementChild.getBoundingClientRect().bottom - parseFloat(s.paddingBottom)]; })()")
+                    check(max(spare) <= 4, f'{size} {theme} {name}: Up next is as tall as its content {spare}')
+                    cur = await pg.locator('.hover li.c').all_inner_texts()
+                    check(len(cur) == 1 and ('Opening chapter' in cur[0]) == (name == 'new'), f'{size} {theme} {name}: the list marks the current item {cur}')
+                    await shot(pg, f'{size}-home-{name}-{theme}'); await pg.context.close()
+        # day one on the Path is quiet; experienced rows say "Tested out" once
+        for size in ('412', '1366'):
+            pg = await open_(b, url, size, LEARNER, 'path'); card = pg.locator('.topic:visible')
+            check(not await card.locator('.skl').count() and not await card.locator('.treport').count() and ' left' not in await card.locator('.tfoot').text_content(), f'{size}: new learner sees no 0-of-5, report or count')
+            await pg.context.close()
+            pg = await open_(b, url, size, MID, 'path')
+            await pg.context.close()
+        tested = dict(LEARNER, level='regular', homeStarted=True, learnTopics={t: {'testedOut': '2026-01-01'} for t in ('first-query', 'filtering')})
+        pg = await open_(b, url, '412', tested, 'path')
+        rows = await pg.locator('.plist li.st.to').all_inner_texts()
+        check(len(rows) == 2 and all(r.count('Tested out') == 1 for r in rows), f'"Tested out" once per row {rows}')
+        await pg.context.close()
+        # focus: a tap draws no ring anywhere, a key press does; Reference opens on the current lesson
+        RING = "(() => { const a = document.activeElement; return a && a !== document.body && a.matches(':focus-visible') && getComputedStyle(a).outlineStyle !== 'none' ? (a.id || a.className || a.tagName) : null; })()"
+        for size in ('412', '716'):
+            pg = await open_(b, url, size, MID)
+            for sel in ('#bnav [data-b=reference]', '.dtabs [data-d=tables]', '.dtabs [data-d=notes]', '#bnav [data-b=path]', '#bnav [data-b=practice]', '#bnav [data-b=home]', '#setBtn', '#setClose'):
+                await pg.tap(sel); await pg.wait_for_timeout(450)
+                check(not await pg.evaluate(RING), f'{size}: no focus ring after tapping {sel} {await pg.evaluate(RING)}')
+            await pg.focus('#bnav [data-b=home]'); await pg.keyboard.press('Shift+Tab'); await pg.keyboard.press('Tab')
+            check(await pg.evaluate(RING), f'{size}: keyboard still shows a ring')
+            await pg.focus('#bnav [data-b=reference]'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(500)
+            check(await pg.evaluate(RING), f'{size}: keyboard opening Reference lands on a ringed control')
+            await pg.context.close()
+        pg = await open_(b, url, '412', MID, 'reference')
+        check(not await pg.evaluate(RING), f'deep link: no focus ring {await pg.evaluate(RING)}'); await pg.context.close()
+        filt = dict(LEARNER, level='some', homeStarted=True, learnTopics={'first-query': {'testedOut': '2026-01-01'}})
+        pg = await open_(b, url, '412', filt)
+        await pg.tap('#bnav [data-b=reference]'); await pg.wait_for_timeout(500)
+        title = await pg.eval_on_selector('.notesel', 'e => e.options[e.selectedIndex].text')
+        check(title != 'Your first query', f'Reference opens on the lesson being learnt ({title})'); await pg.context.close()
+        # Practice: no bare question codes
+        for size in ('412', '1366'):
+            pg = await open_(b, url, size, MID, 'practice'); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(500)
+            text = await pg.inner_text('#app')
+            check('FQ1.' not in text and 'Tables you need:' in text, f'{size}: no question codes on the Practice screen')
+            await pg.context.close()
         # first finished topic: one dismissible line about the other world
         lessons = json.loads((ROOT / 'dist/app/learn/index.json').read_text())
         topic = next(t for t in lessons['topics'] if t['id'] == 'first-query')
@@ -238,7 +291,7 @@ async def main(url):
                     check('Opening chapter' in await first.text_content(), f'{size} {theme} {name}: opening chapter is the first row')
                     order = await pg.locator(card).first.evaluate("c => [...c.querySelectorAll('.btn.primary, .llist, .tfoot')].map(e => e.classList.contains('tfoot') ? 'foot' : e.classList.contains('llist') ? 'rows' : 'button')")
                     check(order == ['button', 'rows', 'foot'], f'{size} {theme} {name}: button, rows, footer ({order})')
-                    check('Practice questions ·' in await pg.locator(card + ' .tfoot').text_content() and 'More practice' not in await pg.locator(card).text_content(), f'{size} {theme} {name}: one practice link')
+                    check('Practice questions' in await pg.locator(card + ' .tfoot').text_content() and 'More practice' not in await pg.locator(card).text_content(), f'{size} {theme} {name}: one practice link')
                     check(not await pg.locator('#pathv .hwrap > .btn').count(), f'{size} {theme} {name}: no loose button above the sections')
                     await pg.context.close()
         # 5. tabs

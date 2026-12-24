@@ -11,25 +11,25 @@
       "id": "CT1",
       "module": "ctes",
       "title": "One CTE",
-      "notes": "WITH gives a query result a name for the statement that follows. A derived table puts the same query inside FROM. In SQL Server, a temporary table has its own lifecycle and can be indexed."
+      "notes": "**WITH names a query so the next one can read it.**\n```sql\nWITH PerSupplier AS (\n  SELECT SupplierID, COUNT(*) AS products\n  FROM dbo.Products\n  GROUP BY SupplierID\n)\nSELECT SupplierID, products\nFROM PerSupplier\nWHERE products > 3;\n```\n- A CTE lasts for one statement only.\n- It does the same job as a derived table, but reads top to bottom.\n- It isn't stored anywhere. A temporary table (`#name`) is."
     },
     {
       "id": "CT2",
       "module": "ctes",
       "title": "Chaining CTEs",
-      "notes": "Use a single WITH and separate the CTE definitions with commas. A later CTE can read an earlier one."
+      "notes": "**Chain steps: one WITH, commas between them.**\n```sql\nWITH PerOrder AS (\n  SELECT OrderID, SUM(Quantity) AS items\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n),\nBig AS (\n  SELECT OrderID, items FROM PerOrder WHERE items > 200\n)\nSELECT COUNT(*) AS big_orders\nFROM Big;\n```\n- A later step can read an earlier one, never the other way round.\n- Write WITH once. No comma after the last step."
     },
     {
       "id": "CT3",
       "module": "ctes",
       "title": "Using a CTE twice",
-      "notes": "A statement can refer to a CTE in two places and give each reference a different alias. SQL Server can expand the definition at each reference."
+      "notes": "**One CTE, used twice with two aliases.**\n```sql\nWITH PerYear AS (\n  SELECT YEAR(OrderDate) AS yr, COUNT(*) AS orders\n  FROM dbo.Orders\n  GROUP BY YEAR(OrderDate)\n)\nSELECT a.yr, a.orders, b.orders AS year_before\nFROM PerYear AS a\nLEFT JOIN PerYear AS b ON b.yr = a.yr - 1;\n```\n- The aliases tell the two copies apart.\n- SQL Server may run the CTE once for each use. For heavy work, a temporary table can be faster."
     },
     {
       "id": "CT4",
       "module": "ctes",
       "title": "Aggregate, rank, and filter",
-      "notes": "Build one row per thing you want to rank. Rank those rows in the next step, then apply the cutoff to the ranks."
+      "notes": "**Add up, rank, then keep the top.** One step each.\n```sql\nWITH PerCity AS (\n  SELECT Country, City, COUNT(*) AS customers\n  FROM dbo.Customers\n  GROUP BY Country, City\n),\nRanked AS (\n  SELECT Country, City, customers,\n    RANK() OVER (PARTITION BY Country ORDER BY customers DESC) AS rnk\n  FROM PerCity\n)\nSELECT Country, City, customers\nFROM Ranked\nWHERE rnk = 1;\n```\n- Build one row per thing you want to rank first.\n- ROW_NUMBER keeps exactly one; RANK keeps ties; DENSE_RANK keeps ties and leaves no gaps."
     }
   ],
   "exercises": [

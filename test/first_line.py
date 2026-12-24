@@ -8,7 +8,7 @@ from ac import route
 
 URL = os.getenv('SQL_LAB_TEST_URL', 'http://localhost:8765/index.html')
 EDITOR = '#main .CodeMirror'
-STARTER_D1 = '-- D1: tables you need: Customers, Orders\n\n'
+STARTER_D1 = '-- Tables you need: Customers, Orders\n\n'
 
 
 async def check_first_line(browser, width, height, *, from_home=False, d1=False):

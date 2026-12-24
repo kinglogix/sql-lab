@@ -11,25 +11,25 @@
       "id": "CO1",
       "module": "correlated-subqueries",
       "title": "Global and group benchmarks",
-      "notes": "A correlated subquery uses a value from the current outer row. A benchmark without that reference is the same for every outer row."
+      "notes": "**A correlated subquery looks back at the outer row.**\n```sql\nSELECT o.OrderID, o.ShipCountry, o.Freight,\n  (SELECT AVG(Freight) FROM dbo.Orders) AS overall_avg,\n  (SELECT AVG(x.Freight) FROM dbo.Orders AS x\n   WHERE x.ShipCountry = o.ShipCountry) AS country_avg\nFROM dbo.Orders AS o;\n```\n- The first average is the same on every row. The second changes with the country.\n- Same table twice? Give each one its own alias."
     },
     {
       "id": "CO2",
       "module": "correlated-subqueries",
       "title": "Latest rows and ties",
-      "notes": "A latest date can match several rows. Decide whether the report needs every tie or one row chosen by a stated rule."
+      "notes": "**The latest row for each group, ties included.**\n```sql\nSELECT e.EmployeeID, e.LastName, e.Title, e.HireDate\nFROM dbo.Employees AS e\nWHERE e.HireDate = (\n  SELECT MAX(x.HireDate) FROM dbo.Employees AS x\n  WHERE x.Title = e.Title\n);\n```\n- Matching on MAX keeps every row that shares the latest date.\n- Need just one? Decide a tie-breaker, such as the highest ID.\n- Any filter you need usually belongs in both queries."
     },
     {
       "id": "CO3",
       "module": "correlated-subqueries",
       "title": "Rewriting with a JOIN",
-      "notes": "A grouped query can calculate a benchmark once per group in the result. Join on the grouping key and check that the match keeps the intended number of rows."
+      "notes": "**Work out the benchmark once per group, then join.**\n```sql\nSELECT o.OrderID, o.ShipCountry, o.Freight\nFROM dbo.Orders AS o\nJOIN (\n  SELECT ShipCountry, AVG(Freight) AS avg_freight\n  FROM dbo.Orders\n  GROUP BY ShipCountry\n) AS b ON b.ShipCountry = o.ShipCountry\nWHERE o.Freight > b.avg_freight;\n```\n- Join on the same column you grouped by.\n- One benchmark row per group means the join can't multiply your rows."
     },
     {
       "id": "CO4",
       "module": "correlated-subqueries",
       "title": "Rewriting with a window",
-      "notes": "A partition gives each row a benchmark or position within its group. Choose the rows to keep after the calculation when the benchmark needs the full group."
+      "notes": "**A window puts the benchmark on every row.**\n```sql\nSELECT OrderID, ShipCountry, Freight\nFROM (\n  SELECT OrderID, ShipCountry, Freight,\n    AVG(Freight) OVER (PARTITION BY ShipCountry) AS avg_freight\n  FROM dbo.Orders\n) AS w\nWHERE Freight > avg_freight;\n```\n- A window can't go in WHERE, so calculate it inside and filter outside.\n- Filter too early and the average is worked out from fewer rows."
     }
   ],
   "exercises": [

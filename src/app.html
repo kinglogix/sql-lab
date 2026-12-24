@@ -675,7 +675,7 @@ textarea#sql{display:block;width:100%;min-height:220px;resize:vertical;backgroun
 table.grid{border-collapse:collapse;font-family:var(--mono);font-size:12.5px;width:max-content;min-width:100%}
 .grid th{position:sticky;top:0;background:var(--panel);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);font-weight:500;color:var(--fg)}
 .grid td{padding:5px 10px;border-bottom:1px solid var(--rowline);white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
-.grid td.num{text-align:right}
+.grid td.num,.grid th.num{text-align:right}
 .grid td.null{color:var(--muted);font-style:italic}
 .grid tr:hover td{background:var(--hover)}
 pre.code{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;font-size:13px;line-height:1.55;margin:8px 0;white-space:pre}
@@ -806,7 +806,8 @@ main{padding-bottom:96px}
 .lesson .lbar{flex-basis:100%;height:3px;border-radius:99px;background:var(--panel2);overflow:hidden}
 .lesson .lbar i{display:block;height:100%;background:var(--ok)}
 .exbtn .t{-webkit-line-clamp:1}
-.exbtn .eid{font-family:var(--mono);font-size:11.5px;opacity:.8;flex:none;min-width:30px}
+.exbtn .eid{display:none}
+.qmeta .id.code,.qmeta .id.code + .sep{display:none}   /* question codes stay in the page for bug reports and tests, not on screen */
 .notes pre.code{white-space:pre-wrap;overflow-wrap:anywhere}
 .grid th{background:var(--panel);color:var(--muted);font-weight:500;font-size:12px}
 .grid tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--panel) 45%,transparent)}
@@ -930,7 +931,7 @@ main.wu .pager{visibility:hidden}
 }
 /* UX pass: focus, rail wrap, tablet header, phone tap targets */
 :where(button,select,input,textarea,summary,[tabindex],a[href],[role=button],[role=tab],[role=menuitem],[role=option]):focus-visible{outline:2px solid var(--focus,var(--kw));outline-offset:2px}
-#modal .sheet:focus,#drawer:focus,#rail:focus,#tutor:focus{outline:none!important;box-shadow:none!important}   /* focus lands on the panel itself for screen readers; the controls inside show the ring */
+#modal .sheet:focus,#drawer:focus,#rail:focus,#tutor:focus,h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none!important;box-shadow:none!important}   /* focus lands on the panel itself for screen readers; the controls inside show the ring */
 .lesson>button>span:first-child{flex:1 1 0;min-width:0}
 .prog{white-space:nowrap}
 @media (max-width:1180px){ header .brand small,header .pbar{display:none} }
@@ -1446,7 +1447,7 @@ function mixVeil(){
   const hide = mixHidden(); $('#app').classList.toggle('mixhide', hide);
   const e = exById(curId); if (!e || !wu || wuKind() !== 'mix') return;
   const l = lessonOf(e), sib = allExercises().filter(x => x.lesson === e.lesson);
-  $('#qid').textContent = hide ? `Mixed ${wu.i+1}` : e.id; $('#qlesson').textContent = hide ? '' : l ? l.title : ''; $('#qpos').textContent = hide ? '' : `${sib.indexOf(e)+1} of ${sib.length}`;
+  $('#qid').textContent = hide ? `Mixed ${wu.i+1}` : e.id; $('#qid').classList.toggle('code', !hide); $('#qlesson').textContent = hide ? '' : l ? l.title : ''; $('#qpos').textContent = hide ? '' : `${sib.indexOf(e)+1} of ${sib.length}`;
   if (setTypingQuestion) setTypingQuestion(hide ? `Mixed ${wu.i+1}` : e.id, e.prompt);
   renderRail(); renderDrawer();
 }
@@ -1560,7 +1561,7 @@ function qsPill(){
   const w = wu && wu.qs ? wu : quickPending && validQuick(quickPending) ? quickPending.session : null;
   if (w) return el('button',{class:'hpill',id:'qsBtn',type:'button',text:`Resume ${w.qs.mix ? 'mix' : '5 min'} · ${w.i+1} of ${w.ids.length}`,title:`${w.res.filter(x => x === 'pass').length} done so far, ${w.ids.length} in this set.`,onclick:resumeQuick});
   const items = quickPlan(); if (!items.length) return null;
-  return el('button',{class:'hpill',id:'qsBtn',type:'button',text:'5-min session',title: qsCardText(items) + ' Sky picks, you write.','aria-label':`5-min session: ${items.length} short thing${items.length > 1 ? 's' : ''}`,onclick:startQuick});
+  return el('button',{class:'hpill',id:'qsBtn',type:'button',text:'Got 5 minutes? Practise a little',title: qsCardText(items) + ' Sky picks, you write.','aria-label':`Got 5 minutes? Practise a little: ${items.length} short thing${items.length > 1 ? 's' : ''}`,onclick:startQuick});
 }
 function endQuick(w, early){
   const done = w.res.filter(x => x === 'pass').length, mins = Math.max(1, Math.round(w.qs.elapsed / 60000));
@@ -1689,6 +1690,17 @@ function nextQuestion(){
   for (let k = 1; k <= all.length; k++) { const x = all[(i + k) % all.length]; if (UN.canQ(x.id)) return x.id; }
   return '';
 }
+// The question Practice waits on when the app opens (or a placement check ends). A question still being worked on stays;
+// a finished one, or an untouched one on a stop that is already behind the learner, gives way to the next open question.
+function practiceStart(){
+  const id = UN.openable(curId), draft = drafts[id], open = x => progress[x] !== 'done' && UN.canQ(x);
+  const touched = progress[id] || checked[id] || peeks[id] || (typeof draft === 'string' && draft.replace(/^\s*--[^\n]*/, '').trim());
+  const stops = dsId === LDS ? pathStops() : [], mine = stops.find(o => o.exIds.includes(id));
+  if (progress[id] !== 'done' && (touched || !mine || !mine.done)) return id;
+  const cur = stops.find(o => o.cur), all = questionsInOrder().map(x => x.id), i = all.indexOf(id);
+  if (progress[id] === 'done' && !(mine && mine.done)) { const same = all.slice(i + 1).concat(all.slice(0, i)).find(x => (!mine || mine.exIds.includes(x)) && open(x)); if (same) return same; }
+  return (cur && cur.exIds.find(open)) || id;
+}
 function nextLabel(){
   const here = exById(curId), to = exById(nextQuestion());
   return here && to && here.lesson !== to.lesson ? `Next: ${lessonOf(to)?.title || 'next section'} →` : 'Next question →';
@@ -1704,7 +1716,8 @@ function railReveal(){
 
 /* ---------- exercise view ---------- */
 let setTypingQuestion = null;
-function starter(e){ const t = tablesIn(e.queries.map(q=>q.tsql).join('\n')); return `-- ${e.id}: tables you need: ${t.join(', ')}\n\n`; }
+function starter(e){ const t = tablesIn(e.queries.map(q=>q.tsql).join('\n')); return `-- Tables you need: ${t.join(', ')}\n\n`; }
+const unstamped = s => s.replace(/^-- (?:[\w.]+: t|T)ables you need/, '-- Tables you need').trim();   // older drafts start with the question's code
 // Practice reuses a single scrollport, even when a new question is prepared offscreen.
 // Only a task change owns the next reset. Returning from a panel or another tab does not.
 let practiceFrame = 0, practicePending = false;
@@ -1752,7 +1765,7 @@ function openEx(id, opts={}){
   const e = exById(id) || allExercises()[0];
   curId = e.id; dset('cur', curId); lastRun = null; lastErr = null;
   const l = lessonOf(e);
-  $('#qid').textContent = e.id; $('#qlesson').textContent = l ? l.title : '';
+  $('#qid').textContent = e.id; $('#qid').classList.add('code'); $('#qlesson').textContent = l ? l.title : '';
   $('#qprompt').textContent = e.prompt;
   if (setTypingQuestion) setTypingQuestion(e.id, e.prompt);
   const rb = $('#qreturns'); rb.textContent = ''; const ex0 = expected(e).find(x => x.columns && x.columns.length);
@@ -1804,7 +1817,8 @@ function gridEl(res, max=300, opts={}){
   if (!res.rows.length) frag.append(el('div',{class:'empty norows',text: opts.plain ? 'No rows came back.' : 'No rows came back. Is a filter too strict?'}));
   if (opts.metaTo) opts.metaTo.textContent = metaTxt + (opts.extra ? ' · ' + opts.extra : ''); else frag.append(el('div',{class:'gridmeta',text:metaTxt}));
   const t = el('table',{class:'grid'}); const hr = el('tr');
-  res.columns.forEach(c => hr.append(el('th',{text:c}))); t.append(el('thead',{},hr));
+  const first = res.rows.slice(0, max);   // a number column's name sits above its numbers
+  res.columns.forEach((c, i) => hr.append(el('th',{class: first.some(r => typeof r[i] === 'number') && first.every(r => r[i] == null || typeof r[i] === 'number') ? 'num' : '', text:c}))); t.append(el('thead',{},hr));
   const tb = el('tbody');
   for (const r of res.rows.slice(0,max)) { const tr = el('tr'); for (const v of r) { const isNum = typeof v === 'number'; tr.append(el('td',{class:v==null?'null':(isNum?'num':''), text: v==null?'NULL':(isNum && !Number.isInteger(v) ? String(Math.round(v*10000)/10000) : String(v))})); } tb.append(tr); }
   t.append(tb); frag.append(el('div',{class:'gridwrap'},t)); return frag;
@@ -1971,12 +1985,24 @@ function commentsAbove(src){
     const at = out.search(/^[ \t]*(SELECT|WITH)\b/im); return out.slice(0, at) + top.join('\n') + '\n' + out.slice(at); };
   return String(src).split('```').map((part, i) => i % 2 ? part.split('\n\n').map(tidy).join('\n\n') : part).join('```');
 }
+/* The notes to open on: the question in front of you in Practice, otherwise the lesson you are on in the Path. */
+function notesLesson(){
+  const e = exById(curId), here = e && !mixHidden() ? e.lesson : null;
+  if (view === 'practice' || dsId !== LDS || !LRN.index) return here;
+  // the bank lesson for lesson i of a topic; topics with few or no notes of their own fall back to their Path stop's bank lessons
+  const at = (t, i, stop) => bankLessonId(t, i) || (stop && stop.lessons || [])[0] || (t.lessonMeta || []).map((m, j) => bankLessonId(t, j)).find(Boolean) || here;
+  const stops = pathStops(), lid = view === 'learn' && LRN.ctx ? LRN.ctx.lid : null, x = lid ? lmetaOf(lid) : null;
+  if (x) return at(x.t, x.i, (stops.find(s => s.topic === x.t) || {}).stop);
+  const o = stops.find(s => s.cur); if (!o) return here;
+  if (o.topic) { const n = learnNextIn(o.topic); return at(o.topic, n ? n.i : 0, o.stop); }
+  return (o.stop.lessons || [])[0] || here;
+}
 function renderDrawer(){
   const body = $('#dbody'); body.textContent = ''; body.scrollTop = 0;
   if (dtab==='notes') {
-    const e = exById(curId); const ls = lessonsAll();
+    const at = notesLesson(); const ls = lessonsAll();
     const sel = el('select',{class:'notesel','aria-label':'Choose notes'});
-    for (const l of ls) sel.append(el('option',{value:l.id,text:l.title, selected: e && !mixHidden() && l.id===e.lesson}));
+    for (const l of ls) sel.append(el('option',{value:l.id,text:l.title, selected: l.id === at}));
     sel.append(el('option',{value:'_habits',text:'SQL Server habits & run order', selected: mixHidden()}));
     const box = el('div',{class:'notes'});
     const show = id => { const src = id==='_habits' ? HABITS : (ls.find(l=>l.id===id)||{}).notes || ''; box.innerHTML = md(phone() || store.get('dwidth', 380) < 520 ? commentsAbove(src) : src); };   // the drawer is narrow unless dragged wide
@@ -2170,7 +2196,7 @@ function openSettings(){
   const sw = (id, label, on, fn) => { const b = el('button',{class:'switch',id,role:'switch','aria-label':label,'aria-checked':String(on)}); b.onclick = () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(v)); fn(v); }; return b; };
   g.append(el('span',{class:'lbl'}, 'Theme', el('small',{text:'Auto follows the time of day (7am to 7pm is day).'})), seg);
   g.append(el('span',{class:'lbl'}, 'Classic theme', el('small',{text:'Plain light and dark, without the study-room art.'})), sw('setClassic', 'Classic theme', SQLTheme.classic(), v => setTheme(null, v)));
-  g.append(el('span',{class:'lbl'}, 'Show Sky', el('small',{text:'Sky the corgi keeps you company in a little nook by the Run button.'})), sw('setSky', 'Show Sky', skyShow(), v => { store.set('skyShow', v); skySync(); homeSkySync(); }));
+  g.append(el('span',{class:'lbl'}, 'Show Sky', el('small',{text:'Sky the corgi keeps you company above the editor.'})), sw('setSky', 'Show Sky', skyShow(), v => { store.set('skyShow', v); skySync(); homeSkySync(); }));
   g.append(el('span',{class:'lbl'}, 'Sky\'s speech bubbles', el('small',{text:'Short, friendly reactions to your runs and checks.'})), sw('setTalk', 'Sky\'s speech bubbles', skyTalk(), v => { store.set('skyTalk', v); if (!v) skyBubbleHide(); }));
   g.append(el('span',{class:'lbl'}, 'Let Sky explore the page', el('small',{text:'Now and then she visits a card edge for a minute, then comes back. Never while you type, run a query or warm up.'})), sw('setRoam', 'Let Sky explore the page', roamOn(), v => { store.set('skyRoam', v); roamSync(); }));
   ap.append(g);
@@ -2349,7 +2375,7 @@ function closeDrawer(){ if (phone()) setBnav(currentSection()); $('#app').classL
 function toggleDrawer(tab){ if ($('#app').classList.contains('drawer-open') && dtab===tab) closeDrawer(); else openDrawer(tab); }
 function openTutor(){ if (phone()) { closeDrawer(); $('#rail').classList.remove('open'); setBnav('tutor'); } $('#tutor').hidden = false; setToggles(); renderTutor(); setTimeout(() => { if (!phone()) $('#ask').focus(); }, 30); }
 function closeTutor(){ $('#tutor').hidden = true; setToggles(); }
-function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (tab==='reference') tab = dtab; if (phone()) closeTutor(); if (tab) setDrawerTab(tab); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav('reference'); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on');
+function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (tab==='reference') tab = dtab; if (phone()) closeTutor(); const shut = !$('#app').classList.contains('drawer-open'); if (tab) setDrawerTab(tab); if (shut && dtab === 'notes' && Q) renderDrawer(); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav('reference'); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on');
   if (phone() && location.hash !== '#reference') { refFrom = location.hash; history.pushState(null, '', '#reference'); } }
 function closeOverlays(){ if (narrow()) closeDrawer(); if (phone()) closeTutor(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(currentSection()); }
 function setBnav(k){
@@ -2366,13 +2392,17 @@ function setBnav(k){
 (function(){
   const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
   const visible = n => n.getClientRects().length > 0;
+  // after a tap (or a plain page load) focus goes to the panel itself, which draws no ring; keyboard users land on a control
+  let byKey = false;
+  addEventListener('keydown', ev => { if (!ev.metaKey && !ev.ctrlKey && !ev.altKey) byKey = true; }, true);
+  addEventListener('pointerdown', () => { byKey = false; }, true);
   function watch(elm, attr, isOpen, enter){
     if (!elm) return; let opener = null, was = isOpen();
     new MutationObserver(() => {
       const now = isOpen(); if (now === was) return; was = now;
       if (now) {
         const a = document.activeElement; opener = a && a !== document.body && !elm.contains(a) ? a : null;
-        if (!elm.contains(document.activeElement)) { const t = enter(); if (t) { if (!t.hasAttribute('tabindex') && !t.matches(FOCUSABLE)) t.tabIndex = -1; try { t.focus({preventScroll:true}); } catch (e) {} } }
+        if (!elm.contains(document.activeElement)) { let t = enter(); if (t && !byKey && t !== modal.firstElementChild) t = elm; if (t) { if (!t.hasAttribute('tabindex') && !t.matches(FOCUSABLE)) t.tabIndex = -1; try { t.focus({preventScroll:true}); } catch (e) {} } }
       } else {
         const a = document.activeElement, back = opener; opener = null;
         if (back && back.isConnected && visible(back) && (!a || a === document.body || elm.contains(a))) { try { back.focus({preventScroll:true}); } catch (e) {} }
@@ -2435,7 +2465,7 @@ function revealStarterLine(){
   const main = $('#main');
   if (view !== 'practice' || wu || !phone() || main.scrollTop || !cm || cm.hasFocus()) return;
   const e = exById(curId);
-  if (!e || isConcept(e) || getSQL() !== starter(e)) return;
+  if (!e || isConcept(e) || unstamped(getSQL()) !== starter(e).trim()) return;
   const line = cm.charCoords({line:cm.lastLine(), ch:0}, 'window');
   const actionsTop = $('#runset').getBoundingClientRect().top;
   clearRunBar();
@@ -2927,7 +2957,7 @@ function resumeBoot(p){
   }
   if (p.k === 'q') {
     if (p.ds !== dsId) return false; const e = exById(p.id); if (!e) return false;
-    const d = drafts[e.id]; if (d == null || !d.trim() || d.trim() === starter(e).trim() || progress[e.id] === 'done') return false;
+    const d = drafts[e.id]; if (d == null || !d.trim() || unstamped(d) === starter(e).trim() || progress[e.id] === 'done') return false;
     if (lessonPractice(p.ctx, e.id)) LRN.ctx = p.ctx;
     openEx(e.id); try { history.replaceState(null, '', '#practice'); } catch (x) {} routeFromHash();
     const put = () => { if (!cm || curId !== e.id) return; const ln = Math.min(p.line | 0, cm.lastLine()); cm.setCursor({line:ln, ch:Math.min(p.ch | 0, cm.getLine(ln).length)}, null, {scroll:false}); cm.scrollTo(p.left || 0, p.top || 0); };
@@ -3029,7 +3059,7 @@ function homeContinue(n){
 // Another dataset is open (when a second one exists): Up next is simply where you left off there. The Path is Northwind's.
 function homeDataset(){
   const e = exById(curId) || exById(defaultEx()), S = LRN.index ? pathStops() : [], p = Object.keys(progress).length;
-  return {kind:'dataset', S, stop:S.find(o => o.cur) || null, topic:null, started: p > 0, mins:0, eyebrow:`Up next · ${dsShort()}`, title: e ? `${e.id} ${shortOf(e)}` : 'Practice', segs:[], prompt: e ? e.prompt : '', run: () => go('practice')};
+  return {kind:'dataset', S, stop:S.find(o => o.cur) || null, topic:null, started: p > 0, mins:0, eyebrow:`Up next · ${dsShort()}`, title: e ? shortOf(e) : 'Practice', segs:[], prompt: e ? e.prompt : '', run: () => go('practice')};
 }
 function homeSkyFirst(host){
   if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
@@ -3300,7 +3330,8 @@ function renderHome(){
   // ---- one quiet row: the warm-up when one is due, otherwise a 5-minute session ----
   const due = wu && !wu.qs ? 0 : warmupSet().length, resuming = !!(wu && wu.qs) || !!quickPending;
   const short = due && !resuming && !(nx && nx.kind === 'chapter')
-    ? el('button',{class:'hpill',id:'wuBtn',type:'button',text:`Warm-up · ${due} due`,title:`About ${due * 2} minutes, from memory`,onclick:startWarmup}) : qsPill();
+    ? el('button',{class:'hpill',id:'wuBtn',type:'button',text:`Warm-up · ${due} due`,title:`About ${due * 2} minutes, from memory`,onclick:startWarmup})
+    : nx && nx.kind === 'chapter' && !resuming ? null : qsPill();   // nothing to practise yet: the chapter is the one thing to do
   if (short) hl.append(el('section',{class:'hshort','aria-label':'Short on time'}, el('div',{class:'hpills'}, short)));
   const line = homeProgress(due); if (line) hl.append(line);
   if (!userName() && !store.get('askedName', false)) hl.append(homeNameAsk());
@@ -4100,7 +4131,7 @@ async function boot(){
   await learnInit();
   const lastPlace = store.get('place', null);
   migratePlacement();
-  wire(); openEx(UN.openable(curId)); renderDrawer();
+  wire(); openEx(practiceStart()); renderDrawer();
   const reopenQuickHome = quickBoot(lastPlace);
   if (reopenQuickHome) history.replaceState(null, '', '#home');
   const resumed = !reopenQuickHome && resumeBoot(lastPlace);
