@@ -129,6 +129,7 @@
         "type": "text",
         "md": "On orders, `WHERE COUNT(*) > 50` fails for that reason. Test counts in `HAVING`."
        },
+       {"type": "sheet", "id": "sheet-totals", "alt": "The pivot table of totals per friend. A Filter on Treat is WHERE and works before adding up: Bea 1, Milo 2, Pip 3, and Otis is gone. A Value filter of more than 1 is HAVING and works on the totals: Milo and Pip are left."},
        {
         "type": "callout",
         "variant": "bridge",

@@ -91,6 +91,7 @@
           "type": "text",
           "md": "On real orders the pile is a country. Name the column after `GROUP BY`, and show it in `SELECT` so you can tell the rows apart:\n\n```sql\nSELECT ShipCountry,\n       COUNT(*) AS orders\nFROM dbo.Orders\nGROUP BY ShipCountry;\n```"
         },
+        {"type": "sheet", "id": "sheet-pivot", "alt": "A pivot table built from the gifts. Dragging Friend into Rows is GROUP BY Friend: Bea, Milo, Otis, Pip. Dragging HowMany into Values is SUM(HowMany): 2, 4, 1 and 3."},
         {
           "type": "callout",
           "variant": "bridge",

@@ -98,6 +98,7 @@
           "type": "text",
           "md": "On real data that lists each country once. And `AS` renames a column **in the result** only, as in `Country AS CustomerCountry`. The new name is an **alias**."
         },
+        {"type": "sheet", "id": "sheet-distinct", "alt": "A sheet of what Sky was given each day: Biscuit, Carrot, Biscuit, Apple, Biscuit. Remove duplicates leaves Biscuit, Carrot and Apple, which is SELECT DISTINCT Name. The button deletes rows from the sheet; DISTINCT deletes nothing."},
         {
           "type": "callout",
           "variant": "bridge",

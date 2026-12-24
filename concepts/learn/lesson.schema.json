@@ -93,6 +93,7 @@
         { "$ref": "#/$defs/callout" },
         { "$ref": "#/$defs/sqlExample" },
         { "$ref": "#/$defs/visual" },
+        { "$ref": "#/$defs/sheet" },
         { "$ref": "#/$defs/predict" },
         { "$ref": "#/$defs/fill" },
         { "$ref": "#/$defs/write" },
@@ -153,6 +154,11 @@
         "alt": { "type": "string", "minLength": 20, "description": "Full text description for screen readers and reduced motion." },
         "params": { "type": "object" }
       }
+    },
+    "sheet": {
+      "type": "object", "required": ["type", "id", "alt"], "additionalProperties": false,
+      "description": "'See it in a spreadsheet': an optional second picture, folded away, just before the tool tip (concepts/learn/spreadsheet/README.md).",
+      "properties": { "type": { "const": "sheet" }, "id": { "type": "string", "pattern": "^sheet-[a-z]+$" }, "alt": { "type": "string", "minLength": 20 } }
     },
     "feedback": { "type": "string", "description": "Shown after a wrong answer; should name the misconception." },
     "predict": {

@@ -125,6 +125,7 @@
           "type": "text",
           "md": "A real shop asks the same way: what costs the most?"
         },
+        {"type": "sheet", "id": "sheet-sort", "alt": "Sky's treats in a spreadsheet. Sorting HowMany largest to smallest is ORDER BY HowMany DESC: Biscuit 4, Carrot 3, Cheese 2, Apple 1. Copying the first two rows is TOP 2. Sorting a sheet moves the real rows; ORDER BY sorts only the answer and the table stays as it was."},
         {
           "type": "callout",
           "variant": "bridge",
