@@ -82,73 +82,18 @@
       "blocks": [
         {
           "type": "text",
-          "md": "An order holds a **CustomerID** like `VINET`, but not the customer’s name. Names live in another table, `Customers`.\n\nThat way each name is written **once**, and one fix updates it everywhere.\n\nThe code is a **key**: it identifies one row in `Customers`, and `Orders` points back at it."
+          "md": "Sky wonders: **which shop did each treat come from?** Each treat only carries a shop's number. The name is written once, in a `Shops` table, so one fix updates it everywhere."
         },
         {
           "type": "visual",
-          "id": "join-match",
-          "caption": "Each order points at one customer through CustomerID. A JOIN follows the pointers and puts the name beside the order.",
-          "alt": "Two tables side by side. On the left, Orders lists four orders with their CustomerID: 10248 VINET, 10249 TOMSP, 10250 HANAR and 10251 VICTE. On the right, Customers lists the same four codes with their company names. A line joins each order to the customer row with the same key. Then the result appears: each order row now has the CompanyName beside it, four rows in total.",
-          "params": {
-            "type": "inner",
-            "key": "CustomerID",
-            "left": {
-              "name": "Orders",
-              "columns": [
-                "OrderID",
-                "CustomerID"
-              ],
-              "key": "CustomerID",
-              "rows": [
-                [
-                  10248,
-                  "VINET"
-                ],
-                [
-                  10249,
-                  "TOMSP"
-                ],
-                [
-                  10250,
-                  "HANAR"
-                ],
-                [
-                  10251,
-                  "VICTE"
-                ]
-              ]
-            },
-            "right": {
-              "name": "Customers",
-              "columns": [
-                "CustomerID",
-                "CompanyName"
-              ],
-              "key": "CustomerID",
-              "rows": [
-                [
-                  "HANAR",
-                  "Hanari Carnes"
-                ],
-                [
-                  "TOMSP",
-                  "Toms Spezialitäten"
-                ],
-                [
-                  "VICTE",
-                  "Victuailles en stock"
-                ],
-                [
-                  "VINET",
-                  "Vins et alcools Chevalier"
-                ]
-              ]
-            }
-          }
+          "id": "shelf-match",
+          "params": {},
+          "caption": "Matching numbers bring the shop's name across.",
+          "alt": "Sky's treats each carry a ShopID: Carrot 2, Biscuit 1, Apple 2, Cheese 3. A Shops table lists 1 Bakery, 2 Farm stall, 3 Cheesemonger. An INNER JOIN on ShopID matches the numbers and brings each shop's name across. Carrot and apple both came from the farm stall, so number 2 appears twice in Treats but once in Shops."
         },
         {
           "type": "text",
-          "md": "A **JOIN** lines up two tables by matching their keys, so you can use columns from both:\n\n```sql\nSELECT o.OrderID, c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID;\n```\n\n`o` and `c` are nicknames (**aliases**) so you don't retype table names. `ON` says which two columns must be equal."
+          "md": "That number is a **key**. In the shop's data, an order holds a `CustomerID` like `VINET`, and the name lives in `Customers`. A **JOIN** matches the keys:\n\n```sql\nSELECT o.OrderID, c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID;\n```\n\n`o` and `c` are nicknames (**aliases**). `ON` says which two columns must be equal."
         },
         {
           "type": "callout",
@@ -181,7 +126,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "The four orders from the picture. `o.` and `c.` say which table each column comes from."
+          "md": "Four real orders. `o.` and `c.` say which table each column comes from."
         },
         {
           "type": "sql-example",

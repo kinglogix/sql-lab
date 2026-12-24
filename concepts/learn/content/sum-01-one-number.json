@@ -97,53 +97,18 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Sometimes you want one **number** instead of rows: how many orders, or how much freight in total.\n\nAn **aggregate function** squashes many rows into one value. You hand it something in brackets and it hands back an answer.\n\nThe five to know: `COUNT` (how many), `SUM` (add up), `AVG` (average), `MIN` (smallest), `MAX` (biggest)."
+          "md": "Sky wonders: **how many treats do I have?** That wants a number, not rows. An **aggregate function** squashes many rows into one value."
         },
         {
           "type": "visual",
-          "id": "group-collapse",
-          "caption": "Four Brazil orders fold into a single number.",
-          "alt": "Four Brazil orders are listed with their freight: 10250 at 65.83, 10253 at 58.17, 10256 at 13.97 and 10261 at 3.05. All four rows share one colour because they form one single group. They slide into one box, and the box folds down to a single result row showing SUM(Freight) = 141.02. Four rows become one number.",
-          "params": {
-            "table": "Orders",
-            "columns": [
-              "OrderID",
-              "ShipCountry",
-              "Freight"
-            ],
-            "rows": [
-              [
-                10250,
-                "Brazil",
-                65.83
-              ],
-              [
-                10253,
-                "Brazil",
-                58.17
-              ],
-              [
-                10256,
-                "Brazil",
-                13.97
-              ],
-              [
-                10261,
-                "Brazil",
-                3.05
-              ]
-            ],
-            "groupBy": false,
-            "where": "OrderID IN (10250, 10253, 10256, 10261)",
-            "fn": "SUM",
-            "valueColumn": "Freight",
-            "groups": 1,
-            "decimals": 2
-          }
+          "id": "shelf-count",
+          "params": {},
+          "caption": "COUNT(*) counts rows. SUM adds up what is in a column.",
+          "alt": "Sky's Treats table: Carrot 3, Biscuit 4, Apple 1, Cheese 2. SELECT COUNT(*) FROM Treats numbers the rows 1 to 4: the answer is 4 rows. SELECT SUM(HowMany) FROM Treats adds 3 + 4 + 1 + 2: the answer is 10 treats."
         },
         {
           "type": "text",
-          "md": "In SQL you write the aggregate right after `SELECT`:\n\n```sql\nSELECT COUNT(*) AS orders,\n       SUM(Freight) AS total_freight\nFROM dbo.Orders;\n```\n\n`COUNT(*)` counts rows. `AS` names the answer column. However many rows go in, **one row** comes back."
+          "md": "The five to know: `COUNT` (how many), `SUM` (add up), `AVG` (average), `MIN` (smallest), `MAX` (biggest). On real orders:\n\n```sql\nSELECT COUNT(*) AS orders,\n       SUM(Freight) AS total_freight\nFROM dbo.Orders;\n```\n\n`AS` names each answer column. However many rows go in, **one row** comes back."
         },
         {
           "type": "callout",
@@ -176,7 +141,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Here are the four Brazil orders from the picture, from the first three weeks of trading. Run it and check the total against the animation."
+          "md": "Now four real Brazil orders, from the first three weeks of trading. Run it: how many, and how much freight?"
         },
         {
           "type": "sql-example",
