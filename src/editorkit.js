@@ -162,7 +162,7 @@ function cteDefs(text){
 
 /* ---------- browser: attach to a CodeMirror 5 instance ---------- */
 // The key bar never changes with context: same keys, same order, always. It is a faster keyboard, not a hint.
-const BAR_SYMBOLS = ['(', ')', ',', '.', '*', '=', "'", '<', '>', '_', '%', '-', ';'];
+const BAR_SYMBOLS = ['*', ',', '(', ')', '.', '=', "'", '<', '>', '_', '%', '-', ';'];
 const BAR_WORDS = ['SELECT','FROM','WHERE','JOIN','LEFT JOIN','ON','AND','OR','AS','GROUP BY','HAVING','ORDER BY','DESC','IN','IS NULL','LIKE',
   'BETWEEN','DISTINCT','TOP','COUNT','SUM','AVG','MIN','MAX','CASE','WHEN','THEN','ELSE','END','WITH','OVER','PARTITION BY'];
 const BAR_LEAD = ['SELECT','FROM','WHERE','JOIN','ON','AND','GROUP BY','ORDER BY'];
