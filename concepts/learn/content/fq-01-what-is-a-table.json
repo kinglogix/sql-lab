@@ -282,7 +282,8 @@
           "expected": {
             "rowCount": 3
           },
-          "explain": "All 3 companies, every column. That's the whole table."
+          "explain": "All 3 companies, every column. That's the whole table.",
+          "review": "Show everything Northwind knows about its shipping companies: every column and every row of `dbo.Shippers`."
         },
         {
           "type": "write",
