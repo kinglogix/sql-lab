@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" class="lofi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spreadsheet Try-out</title>
+<meta name="claude:search" content="A try-out of three step-through lesson pictures that show how a spreadsheet filter, a pivot table and a lookup each match a line of SQL. Tap Step to move through each one. Warm paper colours, hand-drawn outlines, a corgi logo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f4ead8;--card:#fbf3e4;--panel:#f4e8d4;--panel2:#eadbc2;--line:#dcc8a8;--fg:#3f2c26;--muted:#6a5244;--sky:#ad4f37;--onprimary:#fdf5e8;--kw:#2b6670;--ink:#4a2f2a;--warn:#a87824;--pinktext:#a3452f;--round:Fredoka,system-ui,sans-serif;--sans:"Hanken Grotesk",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1a33;--card:#26223f;--panel:#2b2747;--panel2:#353053;--line:#3e3860;--fg:#f0e4cf;--muted:#b2a8c6;--sky:#e2a65a;--onprimary:#2a1d22;--kw:#8fd0c4;--ink:#a08679;--warn:#e2b45a;--pinktext:#f0a898;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1a33;--card:#26223f;--panel:#2b2747;--panel2:#353053;--line:#3e3860;--fg:#f0e4cf;--muted:#b2a8c6;--sky:#e2a65a;--onprimary:#2a1d22;--kw:#8fd0c4;--ink:#a08679;--warn:#e2b45a;--pinktext:#f0a898;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--sans)}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;gap:12px}header svg{width:52px;height:52px;flex:none}
+h1{font:600 28px/1.15 var(--round);margin:0;text-wrap:balance}h2{font:600 22px/1.2 var(--round);margin:0 0 4px}
+p{margin:0 0 10px}.lead{color:var(--muted);margin:12px 0 28px}section{margin:0 0 40px}.then{font-size:15px;color:var(--muted)}
+</style></head><body><main>
+<header><!--LOGO--><h1>You already know some of this</h1></header>
+<p class="lead">Three try-out pictures for the lessons. Tap Step to move through each one.</p>
+<section><h2>The filter button</h2><p>You have done this a hundred times.</p><div id="a"></div><p class="then">Then the learner writes their own WHERE on the real shop’s tables.</p></section>
+<section><h2>The pivot table</h2><p>Every pivot table is a query. You just never saw it written down.</p><div id="b"></div><p class="then">Then the learner adds up real orders by country, from an empty editor.</p></section>
+<section><h2>The lookup</h2><p>VLOOKUP or XLOOKUP: go to another sheet, find the match, bring something back.</p><div id="c"></div><p class="then">Then the learner joins real products to their suppliers.</p></section>
+</main>
+<script>
+/*CODE*/
+</script>
+<script>
+SQLVisuals.render('#a','sheet-filter',{},{alt:'A sheet of six gifts. The Treat filter is set to Biscuit, which is WHERE; a second filter on HowMany is AND. Rows are hidden, not deleted.'});
+SQLVisuals.render('#b','sheet-pivot',{},{alt:'A pivot table built from the gifts. Rows is GROUP BY, Values is SUM, Filter is WHERE and Value filter is HAVING.'});
+SQLVisuals.render('#c','sheet-lookup',{},{alt:'A lookup brings each treat its shop name, like a JOIN. Asked the other way, a lookup stops at the first match and a JOIN returns every match.'});
+</script></body></html>
