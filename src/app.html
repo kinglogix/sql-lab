@@ -3142,7 +3142,7 @@ const homeLevelDue = () => dsId === LDS && homeIsFirst() && !store.get('level', 
    here and nowhere else: this is a copy-along demo, never a graded task. */
 const firstQueryDue = () => homeLevelDue() && !store.get('firstQuery', null);
 const FQ_STEPS = ['SELECT', '*', 'FROM', 'Products'];
-const FQ_KEYS = {words: ['SELECT', 'FROM'], syms: ['*', ','], names: ['Products', 'Customers', 'Orders']};
+const FQ_KEYS = {words: ['SELECT', 'FROM'], syms: ['*', ','], names: ['Customers', 'Orders', 'Products']};
 const FQ_ROOMY = '(min-width:700px) and (min-height:800px)';   // unfolded and desktop: a bigger card (learn.css) and more rows
 /* the next key for what is in the editor; 'run' when the query is all there; null once they go their own way */
 const fqNext = value => stepNext(FQ_STEPS, noDbo(value));

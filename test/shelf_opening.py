@@ -88,7 +88,7 @@ async def walk(b, url, size, theme):
     check(await pg.inner_text('#fqTitle') == 'Now a real shop.' and await pg.inner_text('.fqline') == 'Same two lines, but you write them. Tap the glowing keys.'
           and (await pg.inner_text('#fqQuery')).split() == ['SELECT', '*', 'FROM', 'Products'], f'{t}: heading, line and sample')
     keys = await pg.evaluate(KEYS)
-    check(keys == ['Products', 'Customers', 'Orders', 'SELECT', 'FROM', '*', ',', 'Delete'], f'{t}: only these keys {keys}')
+    check(keys == ['Customers', 'Orders', 'Products', 'SELECT', 'FROM', '*', ',', 'Delete'], f'{t}: only these keys {keys}')
     check(await pg.locator('#firstQuery .keybar:not([hidden]) .kk.pad, #firstQuery .kk.fmt').count() == 0, f'{t}: no cursor pad, no Format')
     fits = await pg.evaluate("[...document.querySelectorAll('#firstQuery .keybar:not([hidden]) .kk, #fqRun, #fqSkip, #fqTitle')].filter(e => e.getBoundingClientRect().width).every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + .5 && r.top >= 0 && r.bottom <= innerHeight + .5; })")
     check(fits and await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f'{t}: every key, Run and Skip on screen')

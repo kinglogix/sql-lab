@@ -797,8 +797,6 @@ pre.scaffold.reflow{line-height:1.6!important}
 .chsupplier small{color:var(--muted)}
 .chsupplier.slide{animation:chslide .35s ease-out}
 @keyframes chslide{from{opacity:0;transform:translateY(14px)}}
-.chwhy summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:4px}
-.chwhy p{margin:0;text-align:center;font-size:14px}
 @media (prefers-reduced-motion:reduce){.chsupplier.slide{animation:none}}
 @media (min-width:700px) and (min-height:800px){
   .data-start.chbox{gap:14px}

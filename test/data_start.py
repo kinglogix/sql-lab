@@ -207,7 +207,6 @@ async def whole_path(browser, url, device, width, height, theme, reduced):
     await expect(box.locator('.chsupplier')).to_contain_text('Exotic Liquids')
     await expect(box.locator('.chsupplier')).to_contain_text('London, UK')
     await expect(box.locator('.chsay')).to_have_text('Tables point to each other with ID numbers.')
-    await expect(box.locator('details.chwhy')).not_to_have_attribute('open', '')
     await in_reach(page, action(page, 'continue'))
     await screenshot(page, device, '3b')
     await press(page, action(page, 'continue'))
