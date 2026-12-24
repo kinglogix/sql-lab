@@ -101,85 +101,94 @@
       "title": "Understand the idea",
       "minutes": 3,
       "blocks": [
-        {
-          "type": "text",
-          "md": "Product 47 has 36 units in stock. That’s below the whole catalog average of about 40.51 and above its own category average of about 29.69. What counts as above average depends on which group you compare with."
-        },
-        {
-          "type": "visual",
-          "id": "correlated-rerun",
-          "caption": "The inner query runs once per product, each time with that product's own CategoryID.",
-          "alt": "Four products with their stock: Guaraná Fantástica 20 in category 1, Rössle Sauerkraut 26 and Manjimup Dried Apples 20 in category 7, and Zaanse koeken 36 in category 3. The first row lights up and its category's average stock, 46.58, appears beside it. The same inner query then runs for each other row with that row's own category: 20 for the two Produce rows and 29.69 for Zaanse koeken. Each stock figure is compared with its own average: only Rössle Sauerkraut and Zaanse koeken pass. The WHERE step then removes the other two rows, leaving two of the four.",
-          "params": {
-            "columns": [
-              "ProductName",
-              "CategoryID",
-              "UnitsInStock"
-            ],
-            "groupBy": "CategoryID",
-            "column": "UnitsInStock",
-            "fn": "AVG",
-            "op": ">",
-            "innerSql": "SELECT AVG(CAST(UnitsInStock AS decimal(10, 2))) FROM dbo.Products AS p2 WHERE p2.CategoryID = {g}",
-            "rows": [
-              [
-                "Guaraná Fantástica",
-                1,
-                20
-              ],
-              [
-                "Rössle Sauerkraut",
-                7,
-                26
-              ],
-              [
-                "Zaanse koeken",
-                3,
-                36
-              ],
-              [
-                "Manjimup Dried Apples",
-                7,
-                20
-              ]
-            ],
-            "values": {
-              "1": 46.58,
-              "3": 29.69,
-              "7": 20
-            }
-          }
-        },
-        {
-          "type": "text",
-          "md": "Each product asks the inner query for the average of **its own** category, then compares its stock with that. Rows that fail drop out.\n\nThe link is one line inside the subquery:\n\n```sql\nWHERE p2.CategoryID = p.CategoryID\n```\n\n`p2` is the inner copy of the table and `p` is the row being checked."
-        },
-        {
-          "type": "callout",
-          "variant": "bridge",
-          "tools": {
-            "tableau": {
-              "title": "Tableau: a FIXED LOD by category",
-              "md": "`{FIXED [Category] : AVG([Units In Stock])}` puts each category's average on every product row, like this subquery. A plain `AVG([Units In Stock])` over the whole view is the global benchmark. In SQL you choose between them with the inner WHERE."
-            },
-            "excel": {
-              "title": "Excel: AVERAGEIFS in a helper column",
-              "md": "`=AVERAGEIFS(E:E, C:C, C2)` puts each product's category average on its own row. Filling it down is the correlated subquery: for every row, look at the rows with the same category."
-            },
-            "powerbi": {
-              "title": "Power BI: ALLEXCEPT",
-              "md": "`CALCULATE(AVERAGE(Products[UnitsInStock]), ALLEXCEPT(Products, Products[Category]))` gives each row its category's average. It keeps only the category filter, which is what the inner WHERE does here."
-            },
-            "pandas": {
-              "title": "pandas: groupby with transform",
-              "md": "`df.groupby(\"Category\")[\"UnitsInStock\"].transform(\"mean\")` gives every product row its category's average, so you can compare row by row. It's the same shape as this subquery."
-            },
-            "r": {
-              "title": "R (dplyr): group_by then mutate",
-              "md": "`df %>% group_by(Category) %>% mutate(avg = mean(UnitsInStock))` puts each category's average on every row. Each row compares itself with its own group, just like the correlated subquery."
-            }
-          }
+       {
+        "type": "text",
+        "md": "Bea is short beside everyone, but is she short for a small dog?"
+       },
+       {
+        "type": "visual",
+        "id": "height-marks",
+        "alt": "Four friends stand at a measuring wall: Milo, big, 60; Bea, small, 30; Otis, big, 50; Pip, small, 24. Against everyone's average, 41, Milo and Otis stand above. Then the inner query is limited to each friend's own size, so the line moves: 55 for the big dogs and 27 for the small ones. Now Milo and Bea are above their line."
+       },
+       {
+        "type": "text",
+        "md": "Product 47, with 36 in stock, is below the catalog average but above its category’s."
+       },
+       {
+        "type": "visual",
+        "id": "correlated-rerun",
+        "caption": "Each product gets its own category's average.",
+        "alt": "Four products with their stock: Guaraná Fantástica 20 in category 1, Rössle Sauerkraut 26 and Manjimup Dried Apples 20 in category 7, and Zaanse koeken 36 in category 3. The first row lights up and its category's average stock, 46.58, appears beside it. The same inner query then runs for each other row with that row's own category: 20 for the two Produce rows and 29.69 for Zaanse koeken. Each stock figure is compared with its own average: only Rössle Sauerkraut and Zaanse koeken pass. The WHERE step then removes the other two rows, leaving two of the four.",
+        "params": {
+         "columns": [
+          "ProductName",
+          "CategoryID",
+          "UnitsInStock"
+         ],
+         "groupBy": "CategoryID",
+         "column": "UnitsInStock",
+         "fn": "AVG",
+         "op": ">",
+         "innerSql": "SELECT AVG(CAST(UnitsInStock AS decimal(10, 2))) FROM dbo.Products AS p2 WHERE p2.CategoryID = {g}",
+         "rows": [
+          [
+           "Guaraná Fantástica",
+           1,
+           20
+          ],
+          [
+           "Rössle Sauerkraut",
+           7,
+           26
+          ],
+          [
+           "Zaanse koeken",
+           3,
+           36
+          ],
+          [
+           "Manjimup Dried Apples",
+           7,
+           20
+          ]
+         ],
+         "values": {
+          "1": 46.58,
+          "3": 29.69,
+          "7": 20
+         }
         }
+       },
+       {
+        "type": "text",
+        "md": "In `WHERE p2.CategoryID = p.CategoryID`, `p` is the row being checked."
+       },
+       {
+        "type": "callout",
+        "variant": "bridge",
+        "tools": {
+         "tableau": {
+          "title": "Tableau: a FIXED LOD by category",
+          "md": "`{FIXED [Category] : AVG([Units In Stock])}` puts each category's average on every product row, like this subquery. A plain `AVG([Units In Stock])` over the whole view is the global benchmark. In SQL you choose between them with the inner WHERE."
+         },
+         "excel": {
+          "title": "Excel: AVERAGEIFS in a helper column",
+          "md": "`=AVERAGEIFS(E:E, C:C, C2)` puts each product's category average on its own row. Filling it down is the correlated subquery: for every row, look at the rows with the same category."
+         },
+         "powerbi": {
+          "title": "Power BI: ALLEXCEPT",
+          "md": "`CALCULATE(AVERAGE(Products[UnitsInStock]), ALLEXCEPT(Products, Products[Category]))` gives each row its category's average. It keeps only the category filter, which is what the inner WHERE does here."
+         },
+         "pandas": {
+          "title": "pandas: groupby with transform",
+          "md": "`df.groupby(\"Category\")[\"UnitsInStock\"].transform(\"mean\")` gives every product row its category's average, so you can compare row by row. It's the same shape as this subquery."
+         },
+         "r": {
+          "title": "R (dplyr): group_by then mutate",
+          "md": "`df %>% group_by(Category) %>% mutate(avg = mean(UnitsInStock))` puts each category's average on every row. Each row compares itself with its own group, just like the correlated subquery."
+         }
+        }
+       }
       ]
     },
     {

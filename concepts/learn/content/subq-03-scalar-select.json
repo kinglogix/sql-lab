@@ -109,76 +109,85 @@
       "title": "Understand the idea",
       "minutes": 3,
       "blocks": [
-        {
-          "type": "text",
-          "md": "So far subqueries sat in WHERE. A **scalar subquery** can also sit in SELECT, where it adds a new column. The inner query returns one number, and that number is written on every row. Give the column an alias, like any other expression."
-        },
-        {
-          "type": "visual",
-          "id": "subq-feed",
-          "caption": "The inner query runs once and returns 28.87. That one value is written beside every product.",
-          "alt": "Five products are listed with their prices: Chai 18, Chang 19, Aniseed Syrup 10, Chef Anton's Cajun Seasoning 22 and Chef Anton's Gumbo Mix 21.35. An inner query box runs once and returns the single value 28.87, the average price of all products. That value drops into the outer SELECT as a new column called avg_price. The same 28.87 then appears on every product row.",
-          "params": {
-            "columns": [
-              "ProductName",
-              "UnitPrice"
-            ],
-            "mode": "column",
-            "column": "UnitPrice",
-            "fn": "AVG",
-            "newColumn": "avg_price",
-            "innerSql": "SELECT ROUND(AVG(UnitPrice), 2) FROM dbo.Products",
-            "value": 28.87,
-            "rows": [
-              [
-                "Chai",
-                18
-              ],
-              [
-                "Chang",
-                19
-              ],
-              [
-                "Aniseed Syrup",
-                10
-              ],
-              [
-                "Chef Anton's Cajun Seasoning",
-                22
-              ],
-              [
-                "Chef Anton's Gumbo Mix",
-                21.35
-              ]
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "md": "Every row got the same number because the inner query never mentions the outer row. Add a link, such as `p.CategoryID = c.CategoryID`, and the inner query is worked out again for each outer row. That is a **correlated** subquery: each category gets its own count, and the outer rows all stay."
-        },
-        {
-          "type": "callout",
-          "variant": "bridge",
-          "tools": {
-            "tableau": {
-              "title": "Tableau: FIXED with, or without, a dimension",
-              "md": "The first kind is `{ FIXED : AVG([Unit Price]) }`, one number on every mark. The correlated kind is `{ FIXED [Category] : COUNT([Product]) }`, one value per category. The SQL version can use any WHERE in the inner query, such as active products only."
-            },
-            "excel": {
-              "title": "Excel: one cell, or COUNTIFS",
-              "md": "The first kind is `=AVERAGE(C:C)`: one number on every row. The correlated kind is `=COUNTIFS(B:B, B2)`: one value per category. SQL can use any WHERE in the inner query, such as active products only."
-            },
-            "powerbi": {
-              "title": "Power BI: ALL, or ALLEXCEPT",
-              "md": "The first kind is `CALCULATE(AVERAGE(Products[UnitPrice]), ALL(Products))`: one number on every row. The correlated kind is `CALCULATE(COUNTROWS(Products), ALLEXCEPT(Products, Products[Category]))`: one value per category."
-            },
-            "pandas": {
-              "title": "pandas: mean, or transform",
-              "md": "The first kind is `df[\"UnitPrice\"].mean()`: one number. The correlated kind is `df.groupby(\"Category\")[\"ProductID\"].transform(\"count\")`: one value per category, on every row."
-            }
-          }
+       {
+        "type": "text",
+        "md": "Sky wants one extra number written beside every row."
+       },
+       {
+        "type": "visual",
+        "id": "stamp",
+        "alt": "A rubber stamp is cut with 2.5, the average of HowMany in Treats, asked once, and the same 2.5 is stamped beside Carrot, Biscuit, Apple and Cheese. Then the question names the row, counting the Toys rows whose Owner is that friend, so the stamp is cut again for each one: Milo 2, Bea 0, Otis 0, Pip 3."
+       },
+       {
+        "type": "text",
+        "md": "On products, the one stamp is the average price of everything."
+       },
+       {
+        "type": "visual",
+        "id": "subq-feed",
+        "caption": "Asked once: 28.87 goes beside every product.",
+        "alt": "Five products are listed with their prices: Chai 18, Chang 19, Aniseed Syrup 10, Chef Anton's Cajun Seasoning 22 and Chef Anton's Gumbo Mix 21.35. An inner query box runs once and returns the single value 28.87, the average price of all products. That value drops into the outer SELECT as a new column called avg_price. The same 28.87 then appears on every product row.",
+        "params": {
+         "columns": [
+          "ProductName",
+          "UnitPrice"
+         ],
+         "mode": "column",
+         "column": "UnitPrice",
+         "fn": "AVG",
+         "newColumn": "avg_price",
+         "innerSql": "SELECT ROUND(AVG(UnitPrice), 2) FROM dbo.Products",
+         "value": 28.87,
+         "rows": [
+          [
+           "Chai",
+           18
+          ],
+          [
+           "Chang",
+           19
+          ],
+          [
+           "Aniseed Syrup",
+           10
+          ],
+          [
+           "Chef Anton's Cajun Seasoning",
+           22
+          ],
+          [
+           "Chef Anton's Gumbo Mix",
+           21.35
+          ]
+         ]
         }
+       },
+       {
+        "type": "text",
+        "md": "A subquery that looks at the outer row, such as `p.CategoryID = c.CategoryID`, is **correlated**."
+       },
+       {
+        "type": "callout",
+        "variant": "bridge",
+        "tools": {
+         "tableau": {
+          "title": "Tableau: FIXED with, or without, a dimension",
+          "md": "The first kind is `{ FIXED : AVG([Unit Price]) }`, one number on every mark. The correlated kind is `{ FIXED [Category] : COUNT([Product]) }`, one value per category. The SQL version can use any WHERE in the inner query, such as active products only."
+         },
+         "excel": {
+          "title": "Excel: one cell, or COUNTIFS",
+          "md": "The first kind is `=AVERAGE(C:C)`: one number on every row. The correlated kind is `=COUNTIFS(B:B, B2)`: one value per category. SQL can use any WHERE in the inner query, such as active products only."
+         },
+         "powerbi": {
+          "title": "Power BI: ALL, or ALLEXCEPT",
+          "md": "The first kind is `CALCULATE(AVERAGE(Products[UnitPrice]), ALL(Products))`: one number on every row. The correlated kind is `CALCULATE(COUNTROWS(Products), ALLEXCEPT(Products, Products[Category]))`: one value per category."
+         },
+         "pandas": {
+          "title": "pandas: mean, or transform",
+          "md": "The first kind is `df[\"UnitPrice\"].mean()`: one number. The correlated kind is `df.groupby(\"Category\")[\"ProductID\"].transform(\"count\")`: one value per category, on every row."
+         }
+        }
+       }
       ],
       "concepts": [
         "subquery",
