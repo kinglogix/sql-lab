@@ -23,7 +23,7 @@ MOCK = """(() => {
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {
     Preferences: { keys: rec('keys', () => ({keys: Object.keys(prefs())})), get: rec('get', a => ({value: prefs()[a.key] ?? null})),
       set: rec('set', a => { const p = prefs(); p[a.key] = a.value; save(p); }), remove: rec('remove', a => { const p = prefs(); delete p[a.key]; save(p); }) },
-    App: { addListener: (e, f) => { __on[e] = f; }, exitApp: rec('exitApp') },
+    App: { addListener: (e, f) => { (window.__heard = window.__heard || {})[e] = (window.__heard[e] || 0) + 1; __on[e] = f; const h = {remove: () => { if (__on[e] === f && window.__heard[e] < 2) delete __on[e]; return Promise.resolve(); }}; return Promise.resolve(h); }, exitApp: rec('exitApp') },
     SystemBars: { setStyle: rec('bars') }, WindowColor: { set: rec('color') }, Keyboard: { setStyle: rec('kbstyle') },
     SplashScreen: { hide: rec('splash') }, Haptics: { impact: rec('haptic') },
     LocalNotifications: { checkPermissions: rec('perm', () => ({display: sessionStorage.getItem('mockPerm') || 'prompt'})),
@@ -57,6 +57,7 @@ async def main(url):
         check(await pg.evaluate("navigator.serviceWorker.getRegistrations().then(r => r.length)") == 0, 'app: no service worker')
         check(await pg.locator('.updnote').count() == 0, 'app: no update note')
         check(len(await calls('splash')) == 1, 'app: splash hidden once the app is ready')
+        check(await pg.evaluate("__heard.backButton === 2 && __heard.pause === 2"), 'app: Back and pause are listened for again after load (Android drops early listeners)')
         check(await pg.evaluate("getComputedStyle(document.querySelector('#app>header')).paddingTop") == plain_pad, 'app: header unchanged where there is no notch')
 
         # status / gesture bars follow day and night

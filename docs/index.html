@@ -271,7 +271,16 @@
   /* ---------- wiring that needs the page ---------- */
   document.addEventListener('visibilitychange', function () { if (document.hidden) { if (remindTimer) syncReminder(); flush(); } else syncReminder(); });
   addEventListener('pagehide', flush);
-  if (P.App) { P.App.addListener('backButton', back); P.App.addListener('pause', function () { setTimeout(flush, 0); }); }
+  // Android drops every listener when it reports "page started" (Bridge.reset), and that report can arrive after this script
+  // has run: Back would then walk the web history and the save on pause would be lost. So listen again once the page has loaded.
+  var held = [];
+  function listen() {
+    if (!P.App) return;
+    held.splice(0).forEach(function (h) { Promise.resolve(h).then(function (x) { if (x && x.remove) return x.remove(); }).catch(function () {}); });
+    held.push(P.App.addListener('backButton', back), P.App.addListener('pause', function () { setTimeout(flush, 0); }));
+  }
+  listen();
+  addEventListener('load', function () { setTimeout(listen, 0); });
   addEventListener('DOMContentLoaded', function () {
     var modal = $('#modal');
     if (modal) new MutationObserver(function () { remindRow(modal.querySelector('.sheet.settings')); }).observe(modal, {childList: true});
