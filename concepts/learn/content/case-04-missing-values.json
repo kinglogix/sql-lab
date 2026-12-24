@@ -107,12 +107,22 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A column can contain **NULL**, which means a value is missing or unknown. To show a fallback when a value is NULL, use SQL Server’s `ISNULL(value, fallback)`. It returns the original value when one is present. Give it a fallback that fits the original column’s data type and length."
+          "md": "The biscuit jar is still shut, but the list needs words."
+        },
+        {
+          "type": "visual",
+          "id": "sticky-note",
+          "caption": "A note on the answer, not in the jar.",
+          "alt": "Sky's treat shelf with the biscuit jar, whose count is NULL. ISNULL(HowMany, 0) puts a 0 on the answer. Casting the column to text first lets ISNULL put a note saying 'not counted' instead. The shelf itself does not change: the jar stays closed and its value is still NULL."
+        },
+        {
+          "type": "text",
+          "md": "`ISNULL(value, fallback)` gives the fallback only when the value is NULL. The fallback must fit the column’s type and length. For rules beyond one swap, use CASE:"
         },
         {
           "type": "visual",
           "id": "case-bands",
-          "caption": "Five customers, one with no fax. The IS NULL rule catches it first; everyone else falls to ELSE.",
+          "caption": "IS NULL finds the missing fax.",
           "alt": "Five customers with their fax number: ALFKI, ANATR, AROUT and BOTTM each have one, and ANTON has NULL. Beside them is a CASE with one rule, WHEN Fax IS NULL THEN 'No fax', and ELSE 'On file'. Each customer is tested in turn. The four with a number fall to ELSE and get On file. Then ANTON is highlighted: the IS NULL test is true for it, so it gets No fax.",
           "params": {
             "mode": "label",
@@ -156,7 +166,7 @@
         },
         {
           "type": "text",
-          "md": "`IS NULL` is the only test that matches a missing value. Put it in a WHEN and the missing rows get their own label; everything else reaches `ELSE`.\n\n```sql\nCASE\n    WHEN Fax IS NULL THEN 'No fax'\n    ELSE 'On file'\nEND AS fax_status\n```\n\nThe example below uses `ELSE Fax` instead, so the real number shows when there is one. Leave `ELSE` out and a row that matches no rule gets NULL."
+          "md": "```sql\nCASE WHEN Fax IS NULL THEN 'No fax' ELSE 'On file' END AS fax_status\n```\n\nWith no `ELSE`, unmatched rows get NULL."
         },
         {
           "type": "callout",
@@ -179,10 +189,6 @@
               "md": "`df[\"Fax\"].isna()` is the true/false test, like `Fax IS NULL`. `df[\"Fax\"].fillna(\"No fax\")` is the fallback, which is SQL Server's `ISNULL(Fax, 'No fax')`."
             }
           }
-        },
-        {
-          "type": "text",
-          "md": "Use searched CASE when a report needs more than one rule. `WHEN Fax IS NULL` tests for a missing fax. You can then check other columns in later branches. If there is no match and no ELSE clause, CASE returns NULL."
         }
       ]
     },

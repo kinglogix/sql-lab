@@ -98,12 +98,22 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A daily dashboard might need the total order count, the count of high-freight orders and the freight charged for just those high-freight orders. All three numbers can come from the same rows. Each CASE decides what a row contributes to one measure. SUM adds up those contributions."
+          "md": "Sky’s friends arrive, and she wants three counts at once."
+        },
+        {
+          "type": "visual",
+          "id": "door-clickers",
+          "caption": "One walk in, three counts.",
+          "alt": "Four friends come through a door past three clickers: Milo from Leeds with 2 toys, Bea from York with none, Otis from Leeds with none and Pip from Bath with 3. The first clicker counts everyone and ends on 4. The second clicks only for a friend with toys and ends on 2. The third adds the toys of friends from Leeds and ends on 2."
+        },
+        {
+          "type": "text",
+          "md": "Each CASE is one clicker: it decides what a row adds, and `SUM` totals it. On freight:"
         },
         {
           "type": "visual",
           "id": "cond-agg",
-          "caption": "Each CASE column gives every order a 1 or a 0; SUM adds each column to one number.",
+          "caption": "A 1 or a 0 per order, added down.",
           "alt": "Five orders, each tagged with a freight band: 10248 Mid, 10249 Low, 10250 High, 10251 Mid and 10252 High. Next to them are two columns, low_orders and high_orders. Every order gets a 1 in the column where its band matches and a 0 where it doesn't. The five rows then fade into one total row, where SUM gives low_orders 1 and high_orders 2.",
           "params": {
             "rows": [
@@ -146,7 +156,7 @@
         },
         {
           "type": "text",
-          "md": "Read the picture across: every order gets its own 1 or 0 in each column. Then `SUM` goes down each column. In the real query the test is on Freight itself; the picture tags each order with a band first to keep it short.\n\n```sql\nSUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders\n```\n\nFor an amount instead of a count, put the amount where the 1 was: `THEN Freight`. Add `GROUP BY` and you get a full set of numbers for each carrier or country."
+          "md": "```sql\nSUM(CASE WHEN Freight >= 50 THEN 1 ELSE 0 END) AS high_orders\n```\n\nFor an amount, write `THEN Freight`. Add `GROUP BY` for numbers per carrier or country."
         },
         {
           "type": "callout",
