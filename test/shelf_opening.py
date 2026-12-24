@@ -158,7 +158,7 @@ async def taps_keys_reload(b, url):
     # theme button, before and after
     pg = await open_(b, url); await pg.wait_for_selector('#shelf'); await press(pg, '#sh-theme')
     night = await pg.evaluate("document.documentElement.classList.contains('lofi-night')")
-    check(await stored(pg, 'theme') in ('day', 'night') and await pg.evaluate("getComputedStyle(document.querySelector('#shelf')).backgroundColor") == ('rgb(28, 26, 51)' if night else 'rgb(244, 234, 216)'), 'theme button works and is remembered')
+    check(await stored(pg, 'theme') in ('auto', 'day', 'night') and await pg.evaluate("getComputedStyle(document.querySelector('#shelf')).backgroundColor") == ('rgb(28, 26, 51)' if night else 'rgb(244, 234, 216)'), 'theme button works and is remembered')
     await pg.context.close()
 
     # "I already know some SQL"

@@ -151,7 +151,9 @@ try:
     full = page.js('innerHeight')
     for _ in range(3):   # a slow emulator sometimes does not raise the keyboard on the first tap
         page.tap('.CodeMirror-code')
-        time.sleep(4)
+        for _ in range(8):   # and sometimes raises it late: look for a while before tapping again
+            time.sleep(2)
+            if page.js('innerHeight') < full - 120: break
         if page.js('innerHeight') < full - 120:
             break
         page.js('document.activeElement.blur()')
