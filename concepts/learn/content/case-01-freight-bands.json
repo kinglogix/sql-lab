@@ -170,6 +170,7 @@
           "type": "text",
           "md": "```sql\nCASE\n    WHEN Freight < 20 THEN 'Low'\n    WHEN Freight < 60 THEN 'Standard'\n    ELSE 'High'\nEND AS freight_band\n```"
         },
+        {"type": "sheet", "id": "sheet-if", "alt": "Four parcels weighing 48, 12, 90 and 20. An IF inside an IF labels them Medium, Small, Large and Medium. CASE is the same thing with one test on each line, and the first test that is true wins."},
         {
           "type": "callout",
           "variant": "bridge",

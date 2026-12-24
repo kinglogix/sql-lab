@@ -52,6 +52,8 @@ every time, so a learner spends no effort on the story. Things from an earlier l
 | cte-02 Chained CTEs | a later step can use an earlier one | `two-bowls` | the second bowl is filled from the first, never the other way round |
 | cte-03 Used twice | one definition, two uses | `two-spoons` | two spoons, one bowl; change the recipe once and both change |
 
+Ten lessons also have a second picture, "See it in a spreadsheet": `concepts/learn/spreadsheet/README.md`.
+
 ## Left alone on purpose
 - fq-01, fq-02: the opening has just shown a table; choosing real columns is clearer with real columns.
 - sum-03, corr-04, cte-04 and all six window lessons: their pictures move the learner's own rows, and the movement already is the meaning.

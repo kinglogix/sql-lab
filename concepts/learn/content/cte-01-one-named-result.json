@@ -176,6 +176,7 @@
           "type": "text",
           "md": "A **derived table** puts the same query inside FROM instead. Either name lasts for one statement."
         },
+        {"type": "sheet", "id": "sheet-helper", "alt": "A helper tab called Totals adds up treats per friend, and a Report tab reads from it to show Milo 4 and Pip 3. In SQL the helper tab is WITH Totals AS, and the next SELECT reads from Totals. A helper tab stays in the file; a WITH lasts for one query."},
         {
           "type": "callout",
           "variant": "bridge",

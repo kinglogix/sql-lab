@@ -104,6 +104,7 @@
         "type": "text",
         "md": "The same words work on orders: Germany **and** freight over 100, or France **or** Germany. Mix the two and SQL does the `AND` first, so use brackets to say what you mean."
        },
+       {"type": "sheet", "id": "sheet-ticks", "alt": "The six gifts with filter buttons. Ticking Apple and Biscuit in one list is IN. Filtering HowMany as well is AND, and two rows are left. Apples and biscuits OR more than one of anything cannot be said with filter buttons; in SQL it is the word OR, and five rows pass."},
        {
         "type": "callout",
         "variant": "bridge",

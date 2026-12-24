@@ -164,6 +164,7 @@
             "filterLabel": "WHERE rn <= 3"
           }
         },
+        {"type": "sheet", "id": "sheet-share", "alt": "Totals per friend: 2, 4, 1 and 3. The formula divides each by the locked range, 10, to give 20, 40, 10 and 30 percent. In SQL, SUM(SUM(HowMany)) OVER () does what the locked range did: it looks at every row and still keeps each one."},
         {
           "type": "callout",
           "variant": "bridge",

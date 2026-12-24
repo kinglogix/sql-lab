@@ -315,6 +315,18 @@ function renderVisual(b, host){
   else box.append(el('p',{class:'vcap',text:b.alt || ''}));
   return box;
 }
+/* "See it in a spreadsheet": the same idea in something the learner may already use. A second look, folded away; open already for people who
+   told us they know Excel or Google Sheets, and after that it stays the way they last left it. Drawn only when it is opened. */
+function renderSheet(b, host){
+  const kept = store.get('sheetView', null), open = typeof kept === 'boolean' ? kept : toolsKnown().some(t => t === 'excel' || t === 'sheets');
+  const wrap = el('div',{class:'lsheet'}), body = el('div',{class:'lsbody',id:'ls-' + b.id});
+  const btn = el('button',{type:'button',class:'lsbtn','aria-controls':body.id}); const icn = el('span',{class:'ic','aria-hidden':'true'}); icn.innerHTML = TOOL_ICON.excel;
+  const label = el('span',{class:'lslab'}); btn.append(icn, label, el('span',{class:'lschev','aria-hidden':'true',text:'▾'}));
+  const show = on => { body.hidden = !on; btn.setAttribute('aria-expanded', String(on)); label.textContent = on ? 'In a spreadsheet' : 'See it in a spreadsheet';
+    if (on && !body.firstChild) renderVisual(b, body).classList.add('opt'); };
+  btn.onclick = () => { const on = body.hidden; store.set('sheetView', on); show(on); };
+  wrap.append(btn, body); host.append(wrap); show(open);
+}
 // Reuse only the displayed rows. Re-running a learner's SQL on Back could change the database.
 const exampleOutputs = new WeakMap();
 function renderExample(b, lid, ds){
@@ -756,7 +768,7 @@ function renderStep(R){
   if (c.applying) return renderReport(R,c);
   if (c.step === 'understand') {
     const card = stepCard('Understand' + mins, les.title); R.append(card);
-    for (const b of st.blocks) { if (b.type === 'text') { const d = el('div',{class:'lmd'}); d.innerHTML = lmd(b.md); card.append(d); } else if (b.type === 'visual') renderVisual(b, card); else if (b.type === 'callout') card.append(renderCallout(b)); }
+    for (const b of st.blocks) { if (b.type === 'text') { const d = el('div',{class:'lmd'}); d.innerHTML = lmd(b.md); card.append(d); } else if (b.type === 'visual') renderVisual(b, card); else if (b.type === 'sheet') renderSheet(b, card); else if (b.type === 'callout') card.append(renderCallout(b)); }
     if (lessonComplete(lid) || stepDone(stepState(lid, 'understand'))) {}
   } else if (c.step === 'see') {
     const card = stepCard('See it · run the examples', st.title, 'Run each example and read the result. Change anything and run again: nothing on this step is graded.'); R.append(card);
