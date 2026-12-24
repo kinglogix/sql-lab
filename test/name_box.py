@@ -13,7 +13,7 @@ async def main(u):
         g = await c.new_page(); late = asyncio.Event()
         async def slow(r): await late.wait(); await r.continue_()
         await g.route('**/games/**', slow)
-        await g.goto(u); await g.wait_for_selector('#fqSkip'); await g.tap('#fqSkip'); await g.wait_for_selector('#welcomeName')
+        await g.goto(u); await g.wait_for_selector('#sh-know'); await g.wait_for_timeout(400); await g.tap('#sh-know'); await g.wait_for_selector('#welcomeName')
         await g.evaluate("window.__box = document.querySelector('#welcomeName')")
         await g.tap('#welcomeName'); await g.keyboard.type('Sa'); late.set(); await g.wait_for_timeout(1500); await g.keyboard.type('m')
         ok('the box you are typing in stays', await g.evaluate("__box.isConnected && document.activeElement === __box"))

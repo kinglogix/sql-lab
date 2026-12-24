@@ -1,7 +1,6 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M3.6%202%20H1.4%20V14%20H3.6%22%20fill%3D%22none%22%20stroke%3D%22%23ad4f37%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M12.4%202%20H14.6%20V14%20H12.4%22%20fill%3D%22none%22%20stroke%3D%22%23ad4f37%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M4.2%2012.4%20C4.2%2010.8%204.6%209.4%205.4%208.4%20L5%205.2%20L7%206.8%20C7.6%206.6%208.4%206.6%209%206.8%20L11%205.2%20L10.6%208.4%20C11.4%209.4%2011.8%2010.8%2011.8%2012.4%20Z%22%20fill%3D%22%23dc8250%22%20stroke%3D%22%234a2f2a%22%20stroke-width%3D%220.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M7.1%209.6%20L8.9%209.6%20L8%2012.4%20Z%22%20fill%3D%22%23fcf1df%22/%3E%3C/svg%3E">
 <title>SQL Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<!--FIRSTPAINT-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <script>
@@ -29,6 +28,45 @@ var T=window.SQLTheme={
   isNight:function(){var p=T.pref();return p==='auto'?T.autoNight():p==='night'},
   apply:function(){var n=T.isNight(),c=T.classic();r.classList.toggle('lofi',!c);r.classList.toggle('lofi-day',!c&&!n);r.classList.toggle('lofi-night',!c&&n);r.classList.toggle('theme-dark',c&&n);r.setAttribute('data-themepref',T.pref());return n}};
 T.apply();})();
+</script>
+<!-- A brand-new learner's first screen (src/shelf.js): everything it needs is here, above the rest of the app, so it is live from the first bytes. -->
+<style id="shelf-css">
+/*SHELFCSS*/
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="lofi-wob" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/><feGaussianBlur stdDeviation=".35"/></filter></svg>
+<div id="shelf" role="main" aria-label="Welcome" hidden>
+<div class="sh-app">
+  <div class="sh-top"><span class="sh-brand"><!--SHELFLOGO--><span>SQL Lab</span></span><button class="sh-theme" id="sh-theme" type="button" aria-label="Theme"><!--SHELFTHEME--></button></div>
+  <div class="sh-room" id="sh-room">
+    <div class="sh-lamp"></div>
+    <svg class="sh-lights" id="sh-lights" aria-hidden="true"></svg>
+    <svg class="sh-deco sh-plant" viewBox="0 0 60 120" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="filter:url(#lofi-wob)"><path d="M30-10 16 36M30-10 44 36" opacity=".6"/><path d="M14 36h32l-4 20q-12 6-24 0z" fill="#c9785a"/><path d="M18 40C8 52 12 64 8 84M42 40c10 14 4 30 9 52M30 38c-2 20 3 32-2 48" stroke="#6f9468" stroke-width="2.6"/><g fill="#86a878"><path d="M9 62q-9-2-8-10 9 0 8 10zM10 76q8-3 8-11-9 2-8 11zM8 86q-7 1-8 9 9 0 8-9zM48 62q8-3 9-11-10 1-9 11zM50 78q-9-1-10-9 10-1 10 9zM51 92q8 1 9 9-10 1-9-9zM29 66q-8-2-8-10 9 1 8 10zM29 80q8-1 9-9-10-1-9 9zM28 88q-6 3-5 11 8-2 5-11z"/></g></svg>
+    <svg class="sh-deco sh-window" viewBox="0 0 100 130" stroke="var(--ink)" stroke-width="2.4" aria-hidden="true" style="filter:url(#lofi-wob)"><defs><linearGradient id="sh-pane" x2="0" y2="1"><stop stop-color="var(--sh-paneA)"/><stop offset="1" stop-color="var(--sh-paneB)"/></linearGradient></defs><rect x="6" y="6" width="88" height="108" rx="6" fill="url(#sh-pane)"/><path d="M6 96q20-16 44-7t44-6v25q0 6-6 6H12q-6 0-6-6z" fill="var(--sh-snow)" stroke-width="1.6"/><g fill="var(--sh-snow)" stroke="none"><circle cx="24" cy="30" r="2.4"/><circle cx="64" cy="24" r="2"/><circle cx="80" cy="50" r="2.6"/><circle cx="36" cy="60" r="2"/><circle cx="62" cy="70" r="2.2"/><circle cx="18" cy="76" r="2"/></g><path d="M50 6v108M6 58h88" fill="none"/><rect x="0" y="114" width="100" height="9" rx="3" fill="var(--sh-wood)"/></svg>
+    <svg class="sh-deco sh-pic" viewBox="0 0 80 96" stroke="var(--ink)" stroke-width="2.4" aria-hidden="true" style="filter:url(#lofi-wob)"><rect x="3" y="3" width="74" height="90" rx="4" fill="var(--sh-wood)"/><rect x="12" y="12" width="56" height="72" fill="#f0dcb8" stroke-width="1.6"/><circle cx="40" cy="38" r="12" fill="#d98a6a" stroke="none"/><path d="M12 66q14-14 28-4t28-6v28H12z" fill="#86a878" stroke-width="1.6"/></svg>
+    <div class="sh-floor"></div>
+    <div class="sh-unit" id="sh-unit" role="button" tabindex="0" aria-label="Sky's treat shelf. Tap to tidy it into a table.">
+      <div class="sh-sign">Treats</div>
+      <div class="sh-box" id="sh-box"><div class="sh-cols" aria-hidden="true"><span class="sh-a">Name</span><span class="sh-b">HowMany</span></div></div>
+    </div>
+    <div class="sh-bed" id="sh-bed" aria-hidden="true"></div>
+    <div id="sh-sky"></div>
+  </div>
+  <div class="sh-talk">
+    <div id="sh-say" aria-live="polite"><h1 id="sh-h"></h1><p id="sh-p"></p></div>
+    <div class="sh-sql" id="sh-sql" hidden><div><code id="sh-l1"></code><span id="sh-w1">show me everything</span></div><div><code id="sh-l2"></code><span id="sh-w2">in the Treats table</span></div></div>
+    <div class="sh-sp"></div>
+    <button class="sh-go" id="sh-go" type="button"></button>
+    <button class="sh-know" id="sh-know" type="button">I already know some SQL</button>
+  </div>
+</div>
+</div>
+<script>
+/*SHELFJS*/
+SkyShelf.start();
+</script>
+<script>
+/*SKY*/
+SkyShelf.sky();
 </script>
 <style>
 /* BASICS */
@@ -1168,7 +1206,6 @@ header>.btn,header>.hicon{flex:none}
 /*CARDSCSS*/
 </style>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="lofi-wob" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/><feGaussianBlur stdDeviation=".35"/></filter></svg>
 <div class="app" id="app">
   <header>
     <button class="btn ghost icon-only" id="railBtn" aria-label="Lessons">☰</button>
@@ -1280,9 +1317,6 @@ header>.btn,header>.hicon{flex:none}
 </script>
 <script>
 /*SOUNDS*/
-</script>
-<script>
-/*SKY*/
 </script>
 <script>
 /*SEASONS*/
@@ -2179,7 +2213,7 @@ function previewStartup(){
 // Use an allowlist so preferences, archived worlds and unrelated site data survive.
 function restartLearning(){
   const keys = ['userName','askedName','tools','level','homeStarted','world','worldAsked','dataset',
-    'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','firstQuery','firstQueryDraft'];
+    'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft'];
   for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
     for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])
       keys.push(dsKey(key,id));
@@ -2679,7 +2713,7 @@ window.__sqlHint = ed => sqlHint(ed); // test hook
 /* Shared editor mount, used by Practice and by lessons (one copy of the editor logic): CodeMirror + the EditorKit (key bar, suggestion chips,
    typing helpers, bracket outline, snap-to-keyboard) wired to the same settings (key bar v1/v2, strict mode, typing helpers).
    o: {value | textarea, cm:{extra CodeMirror options}, extraKeys, schema:'northwind' (dataset id the suggestions read; default = active world),
-   onRun(partText?), onRunPart, onFormat, card(), onLayout, inline(), readOnly}. Returns {cm, kit}. */
+   onRun(partText?), onRunPart, onFormat, card(), onLayout, inline(), readOnly, keyset: {words, syms, names?} for a beginner's short key bar}. Returns {cm, kit}. */
 function withSchema(id, fn){ if (!id || id === dsId) return fn(); const info = dsInfo[id]; if (!info || !info.data) return fn(); const keep = DATA; DATA = info.data; try { return fn(); } finally { DATA = keep; } }
 /* The typing bar: one line of the question (tap to read it all) with Check, shown above the editor only while typing
    (CSS). Its buttons keep the editor focused, so the keyboard stays up until Check needs the room for the verdict. */
@@ -2716,7 +2750,7 @@ function mountSqlEditor(host, o){ // o.keys: 'on' shows the key bar whatever the
   const dispose = () => { if (kit) kit.dispose(); };   // teardown when the editor leaves the page (lessons)
   if (o.readOnly) { c.setOption('readOnly', true); return {cm:c, kit:null, dispose}; }
   if (window.EditorKit) kit = EditorKit.attach(c, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => o.keys || store.get('keyBar', 'auto'), keyBar2: () => store.get('kb2', false) === true, kb2Hand: () => store.get('kb2hand', 'R'),
-    onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), suggest: ed => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed)), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onLayout: o.onLayout, onRunPart: o.onRunPart });
+    keyset: o.keyset, onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), suggest: ed => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed)), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onLayout: o.onLayout, onRunPart: o.onRunPart });
   if (kit) { c.getWrapperElement().after(kit.bar); kit.bar.after(kit.bar2); kit.refresh(); } // docked under the code (flick up into it)
   c.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (kit && kit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
   return {cm:c, kit, dispose};
@@ -3102,15 +3136,17 @@ function homeNameAsk(onSkip){
 /* The very first run (not the owner's profile): Sky asks the name, then "Where are you starting?" (nwlab.level: new | some | regular | skip).
    New and Skip go on to the first-open screen below; the other two run the placement check (src/cards.js, #cards-placement). */
 const homeLevelDue = () => dsId === LDS && homeIsFirst() && !store.get('level', null);
-/* The first thing a new learner sees (before the name and level questions): one real query on the real editor, copied with the keys
-   (nwlab.firstQuery: done | skipped). Its own throwaway database, so nothing here counts as progress. It is on screen before the SQL engine
-   has loaded (boot), so only Run ever waits. The half-typed query survives a reload (nwlab.firstQueryDraft). The glowing "next key" lives
+/* Before the name and level questions, after Sky's treat shelf (src/shelf.js): one real query on the real editor, copied with the keys
+   (nwlab.firstQuery: done | skipped). Its own throwaway database, so nothing here counts as progress. It needs only the tables, not the SQL
+   engine (boot), so only Run ever waits. The half-typed query survives a reload (nwlab.firstQueryDraft). The glowing "next key" lives
    here and nowhere else: this is a copy-along demo, never a graded task. */
 const firstQueryDue = () => homeLevelDue() && !store.get('firstQuery', null);
-const FQ_STEPS = ['SELECT', '*', 'FROM', 'dbo.', 'Products'];
+const FQ_STEPS = ['SELECT', '*', 'FROM', 'Products'];
+const FQ_KEYS = {words: ['SELECT', 'FROM'], syms: ['*', ','], names: ['Customers', 'Orders', 'Products']};
 const FQ_ROOMY = '(min-width:700px) and (min-height:800px)';   // unfolded and desktop: a bigger card (learn.css) and more rows
 /* the next key for what is in the editor; 'run' when the query is all there; null once they go their own way */
-const fqNext = value => stepNext(FQ_STEPS, value);
+const fqNext = value => stepNext(FQ_STEPS, noDbo(value));
+const noDbo = sql => sql.replace(/\bdbo\./gi, '');   // dbo.Products is as right as Products
 function stepNext(steps, value){
   let rest = value.trim().toUpperCase();
   for (const step of steps) {
@@ -3118,7 +3154,7 @@ function stepNext(steps, value){
     if (!rest) return step;
     if (rest.startsWith(S)) rest = rest.slice(S.length).trimStart();
     else if (S.startsWith(rest)) return step;
-    else if (step !== 'dbo.') return null;   // dbo. is optional
+    else return null;
   }
   return rest === '' || rest === ';' ? 'run' : null;
 }
@@ -3150,7 +3186,7 @@ function liveCard(o){
   const L = {card, out, main, ed: null, sky: null, db: null, skyT: 0, watch: null, dead: false, waiting: false};
   const say = (cls, text) => el('p',{class:cls,text});
   L.mount = () => {
-    L.ed = mountSqlEditor(host, {value: o.value || '', schema: LDS, keys: 'on', cm: {lineWrapping: true, inputStyle: 'textarea'},
+    L.ed = mountSqlEditor(host, {value: o.value || '', schema: LDS, keys: 'on', keyset: o.keyset, cm: {lineWrapping: true, inputStyle: 'textarea'},
       onRun: o.onRun, onRunPart: o.onRun, inline: () => true, card: () => card, onLayout: () => L.ed && L.ed.cm.setSize(null, '')});
     const c = L.ed.cm, field = c.getInputField();
     // Key taps focus the editor; keep the phone keyboard down for them until the learner touches the code itself.
@@ -3239,16 +3275,15 @@ function renderFirstQuery(wrap){
   wrap.classList.add('hfirstw', 'fqwrap');
   const box = el('div',{class:'hfirst fqbox',id:'firstQuery'});
   const kw = t => el('b',{text:t});
-  const sample = el('div',{class:'fqsample','data-kbkeep':''}, el('small',{text:'Tap the glowing keys to ask.'}),
-    el('pre',{id:'fqQuery'}, el('code',{}, kw('SELECT'), ' *\n', kw('FROM'), ' dbo.Products')));
+  const sample = el('div',{class:'fqsample','data-kbkeep':''}, el('pre',{id:'fqQuery'}, el('code',{}, kw('SELECT'), ' *\n', kw('FROM'), ' Products')));
   const mine = fq = {box, live: null, done: false};
-  const L = mine.live = liveCard({sample, outId:'fqOut', btnId:'fqRun', value: String(store.get('firstQueryDraft', '')),
+  const L = mine.live = liveCard({sample, outId:'fqOut', btnId:'fqRun', keyset: FQ_KEYS, value: String(store.get('firstQueryDraft', '')),
     next: v => mine.done ? null : fqNext(v) || 'back', onRun: () => run(),
     onChange: v => { store.set('firstQueryDraft', v);
       if (mine.done) { mine.done = false; L.main.textContent = 'Run'; skip.hidden = false; box.classList.remove('won'); } }});
   const {card, out, main} = L;
   const skip = el('button',{class:'hpick',id:'fqSkip',type:'button',text:'Skip',onclick:() => fqLeave('skipped')});
-  box.append(el('h1',{id:'fqTitle',text:"Hi, I'm Sky. What's in the shop?"}), card, out, el('div',{class:'fqact'}, main, skip));
+  box.append(el('h1',{id:'fqTitle',text:'Now a real shop.'}), el('p',{class:'fqline',text:'Same two lines, but you write them. Tap the glowing keys.'}), card, out, el('div',{class:'fqact'}, main, skip));
   wrap.append(box);
   const run = async () => {
     if (mine.done || L.waiting) return;
@@ -3333,6 +3368,7 @@ function finishFirstStep(box, spot){
 }
 function renderHome(){
   const h = $('#home'); if (!h || !Q || view !== 'home') return;
+  if (window.SkyShelf && SkyShelf.open) return;   // nothing is drawn behind the shelf (it would take the focus)
   if (fq && fq.box.isConnected && firstQueryDue()) return;   // a late re-render must not rebuild the editor under the learner's thumbs
   fqDispose();
   h.textContent = '';
@@ -4111,32 +4147,25 @@ function wire(){
 /*LEARNJS*/
 /*CARDSJS*/
 
-/* The first-paint poster (src/poster.py) stands in front until the live screen is drawn under it. Keys tapped on it are replayed into
-   the live ones, one a frame (the bar redraws after each insert), and only then does it go. */
-const posterDrop = () => { const p = window.fqPoster; if (p && !p.handing) p.drop(); };
-async function posterHandoff(){
-  const p = window.fqPoster; if (!p) return;
-  p.handing = true;
-  const frame = () => new Promise(r => requestAnimationFrame(r));
-  await frame(); await frame();   // the live screen has sized itself and lit its key
-  for (let i = 0; i < p.keys.length && fq; i++) {   // the length is read each time round: taps made meanwhile join the queue
-    const label = p.keys[i];
-    if (label === 'Run' || label === 'Skip') { fq.box.querySelector('#fq' + label).click(); continue; }
-    const keys = [...fq.box.querySelectorAll('.keybar:not([hidden]) .kk')];
-    const key = keys.find(x => (x.dataset.text || '').trim() === label) || keys.find(x => !x.classList.contains('chip') && x.textContent === label);
-    if (key) key.click();
-    await frame();
-  }
-  p.drop();
-}
-/* a brand-new learner gets the first-query screen as soon as the tables are here, while the engine is still on its way */
-function firstQueryEarly(info){
-  if (dsId !== LDS || (location.hash && location.hash !== '#home')) return posterDrop();
+/* Sky's treat shelf (src/shelf.js) stands in front of a brand-new learner while the app arrives. When they are done with it:
+   'shop' opens the first query (only the tables are needed, not the engine); 'know' skips to name and level. */
+function shelfChosen(how, info){
+  if (how === 'know') { booted.then(() => { SkyShelf.close(); renderHome(); }); return; }
+  SkyShelf.close();
+  if ($('#app').classList.contains('v-home')) { renderHome(); return; }   // the app is all here
   DATA = info.data; Q = info.q; loadState();
-  if (!firstQueryDue()) return posterDrop();
+  if (!firstQueryDue()) return;
   $('#boot').remove(); view = 'home'; $('#app').classList.add('v-home'); const h = $('#home'); h.hidden = false;
   const wrap = el('div',{class:'hwrap'}); h.append(wrap); renderFirstQuery(wrap);
-  posterHandoff();
+}
+/* a learner past the shelf gets the first-query screen as soon as the tables are here, while the engine is still on its way */
+function firstQueryEarly(info){
+  if (window.SkyShelf && SkyShelf.open) { SkyShelf.whenChosen(how => shelfChosen(how, info)); return; }
+  if (dsId !== LDS || (location.hash && location.hash !== '#home')) return;
+  DATA = info.data; Q = info.q; loadState();
+  if (!firstQueryDue()) return;
+  $('#boot').remove(); view = 'home'; $('#app').classList.add('v-home'); const h = $('#home'); h.hidden = false;
+  const wrap = el('div',{class:'hwrap'}); h.append(wrap); renderFirstQuery(wrap);
 }
 async function boot(){
   connectAI();
@@ -4158,10 +4187,9 @@ async function boot(){
     SQL = await sqlP;
     engineUp();
     applyDataset(info);
-  } catch (err) { if (window.fqPoster) window.fqPoster.drop();   // the failure message must be seen
+  } catch (err) { SkyShelf.close();   // the failure message must be seen
     if (!$('#boot')) { fqDispose(); $('#home').hidden = true; $('#home').before(el('div',{class:'boot',id:'boot'})); }   // the first-query screen was already up
     $('#boot').textContent = 'Couldn\'t load the practice database. Reload the page to try again.'; return; }
-  posterDrop();
   if ($('#boot')) $('#boot').remove(); $('#rail').hidden = false; $('#main').hidden = false; $('#drawer').hidden = false;
   await learnInit();
   const lastPlace = store.get('place', null);

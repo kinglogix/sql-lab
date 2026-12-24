@@ -78,61 +78,18 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A single number is handy, but you often want **one number per group**: orders per country, freight per shipper.\n\nA **group** is all the rows that share the same value in one column. `GROUP BY` sorts the rows into piles by that column, then each pile gets its own answer: one result row per group."
+          "md": "Sky's treats got tipped into a basket. **How many of each kind are there?** `GROUP BY` sorts rows that share a value into piles, and each pile gets its own answer."
         },
         {
           "type": "visual",
-          "id": "group-collapse",
-          "caption": "Six orders sort into four countries; each country becomes one row.",
-          "alt": "Six orders are listed with their ship country: 10248 France, 10249 Germany, 10250 Brazil, 10251 France, 10252 Belgium and 10253 Brazil. Rows with the same country share a colour, gather into one box per country, then each box folds into one row holding its count: France 2, Germany 1, Brazil 2, Belgium 1. Six rows become four.",
-          "params": {
-            "table": "Orders",
-            "columns": [
-              "OrderID",
-              "ShipCountry",
-              "Freight"
-            ],
-            "rows": [
-              [
-                10248,
-                "France",
-                32.38
-              ],
-              [
-                10249,
-                "Germany",
-                11.61
-              ],
-              [
-                10250,
-                "Brazil",
-                65.83
-              ],
-              [
-                10251,
-                "France",
-                41.34
-              ],
-              [
-                10252,
-                "Belgium",
-                51.3
-              ],
-              [
-                10253,
-                "Brazil",
-                58.17
-              ]
-            ],
-            "groupBy": "ShipCountry",
-            "fn": "COUNT",
-            "valueColumn": "*",
-            "decimals": 2
-          }
+          "id": "shelf-group",
+          "params": {},
+          "caption": "One result row per group. The first day's shelf, in reverse.",
+          "alt": "A basket of ten mixed treats, one row per treat with a Name. GROUP BY Name sorts them onto shelves: Carrot, Biscuit, Apple and Cheese. COUNT(*) then puts the number on each shelf: Carrot 3, Biscuit 4, Apple 1, Cheese 2."
         },
         {
           "type": "text",
-          "md": "Name the column after `GROUP BY`, and show it in `SELECT` so you can tell the rows apart:\n\n```sql\nSELECT ShipCountry,\n       COUNT(*) AS orders\nFROM dbo.Orders\nGROUP BY ShipCountry;\n```\n\nThe aggregate now works **inside each pile**, not on the whole table."
+          "md": "On real orders the pile is a country. Name the column after `GROUP BY`, and show it in `SELECT` so you can tell the rows apart:\n\n```sql\nSELECT ShipCountry,\n       COUNT(*) AS orders\nFROM dbo.Orders\nGROUP BY ShipCountry;\n```"
         },
         {
           "type": "callout",
@@ -169,7 +126,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "The six orders from the picture, counted per country. The `WHERE` picks the orders before 11 July 1996; `GROUP BY` makes the piles."
+          "md": "Six real orders, counted per country. The `WHERE` picks the orders before 11 July 1996; `GROUP BY` makes the piles."
         },
         {
           "type": "sql-example",

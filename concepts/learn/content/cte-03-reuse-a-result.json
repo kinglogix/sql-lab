@@ -117,12 +117,22 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A report can read a CTE in two places. Use one reference to display order totals and another to calculate the average of those totals. Both refer to the same population definition, so changing which orders belong to the batch takes one edit."
+          "md": "Each count, Sky thinks, would mean more beside the average."
+        },
+        {
+          "type": "visual",
+          "id": "two-spoons",
+          "caption": "One recipe, two readers.",
+          "alt": "A bowl labelled Counted holds Biscuit 4, Carrot 3, Cheese 2 and Apple 1. One spoon takes it row by row and another reads the whole bowl for the average, 2.5, shown beside every row. SQL Server may work the query out again for each use. Adding WHERE Name <> 'Apple' to the CTE changes both: three rows and an average of 3.0."
+        },
+        {
+          "type": "text",
+          "md": "A CTE can be read more than once, so one edit changes every use. On order totals:"
         },
         {
           "type": "visual",
           "id": "named-steps",
-          "caption": "One CTE, read twice: once for each order, once for the batch average.",
+          "caption": "Read once for orders, once for their average.",
           "alt": "Two boxes joined by an arrow. The first, WITH order_units AS, fills in five orders: 10248 with 27 units, 10249 with 49, 10250 with 60, 10251 with 41 and 10252 with 105. The final SELECT box then marks order_units as read and reads it twice, once for the order rows and once to work out the batch average of 56.4. It keeps the two orders above that average: 10250 with 60 units and 10252 with 105.",
           "params": {
             "keyword": "WITH",
@@ -187,11 +197,7 @@
         },
         {
           "type": "text",
-          "md": "The name `order_units` can appear more than once after WITH. Each mention reads the same definition, so the orders and the average always come from the same batch. Change the range once and both change.\n\n```sql\nFROM order_units AS o\nCROSS JOIN (\n    SELECT AVG(units) AS batch_avg\n    FROM order_units\n) AS b\n```"
-        },
-        {
-          "type": "text",
-          "md": "A CTE’s name lasts for the statement that follows WITH. SQL Server can expand the definition when building the plan. If several statements need to read or index the same saved result, a local temporary table such as `#OrderUnits` can hold the rows in the session."
+          "md": "To save a result for several statements, or index it, use a temporary table such as `#OrderUnits`."
         },
         {
           "type": "callout",

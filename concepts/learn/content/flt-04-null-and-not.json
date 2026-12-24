@@ -60,7 +60,9 @@
           "rowCount": 22
         },
         "explain": "22 customers have no Fax. IS NULL is the only test that finds them.",
-        "concepts": ["nulls"]
+        "concepts": [
+          "nulls"
+        ]
       }
     ]
   },
@@ -76,59 +78,22 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Some cells have **no value**: it was never recorded, or doesn't apply. SQL shows this as **NULL**. NULL is not zero and not empty text. It means \"unknown\".\n\nBecause it's unknown, SQL can't say a NULL equals anything, not even another NULL. So `Region = NULL` never matches. Ask with `IS NULL` instead, and use `IS NOT NULL` for the opposite."
+          "md": "Sky wonders: **how many biscuits are in the jar?** Nobody can see in. SQL calls that **NULL**: unknown, not zero and not empty text."
         },
         {
           "type": "visual",
-          "id": "where-filter",
-          "params": {
-            "table": "Employees",
-            "columns": [
-              "LastName",
-              "Region",
-              "Country"
-            ],
-            "rows": [
-              [
-                "Davolio",
-                "WA",
-                "USA"
-              ],
-              [
-                "Fuller",
-                "WA",
-                "USA"
-              ],
-              [
-                "Buchanan",
-                null,
-                "UK"
-              ],
-              [
-                "Suyama",
-                null,
-                "UK"
-              ],
-              [
-                "King",
-                null,
-                "UK"
-              ],
-              [
-                "Callahan",
-                "WA",
-                "USA"
-              ]
-            ],
-            "column": "Region",
-            "isNull": true
-          },
-          "caption": "IS NULL keeps the rows where Region has no value.",
-          "alt": "Six employees with LastName, Region and Country. Davolio, Fuller and Callahan have a Region of WA. Buchanan, Suyama and King have no Region at all. The test Region IS NULL ticks the three rows with no Region, and the three WA rows get a cross and are dropped."
+          "id": "shelf-null",
+          "params": {},
+          "caption": "An empty shelf is 0. A closed jar is NULL.",
+          "alt": "Sky's Treats table: Carrot 3, Biscuit in a lidded jar with HowMany NULL, an empty Apple shelf with 0, Cheese 2. WHERE HowMany = 0 finds only Apple. HowMany > 0 finds Carrot and Cheese, not the jar. HowMany <> 0 also leaves the jar out. HowMany IS NULL finds the jar."
         },
         {
           "type": "text",
-          "md": "`NOT` flips a test. `NOT (Country = 'USA' OR Country = 'UK')` keeps the rows that fail the test inside the brackets. Often `<>` or `NOT IN` says the same thing more simply, but `NOT (...)` flips a whole group at once."
+          "md": "So nothing equals NULL, not even another NULL: ask with `IS NULL`, or `IS NOT NULL` for the opposite. A missing `Region` in the real tables is the same kind of jar."
+        },
+        {
+          "type": "text",
+          "md": "`NOT` flips a test. `NOT (Country = 'USA' OR Country = 'UK')` keeps the rows where the test inside the brackets is false. If the answer is \"can't say\" (NULL), the row is still left out. Often `<>` or `NOT IN` says the same thing more simply, but `NOT (...)` flips a whole group at once."
         },
         {
           "type": "callout",
@@ -452,15 +417,29 @@
             "ORDER BY LastName;"
           ],
           "example": "An order with a recorded shipping date has already shipped.\n\n`SELECT OrderID FROM dbo.Orders WHERE ShippedDate IS NOT NULL;`",
-          "concepts": ["nulls"],
+          "concepts": [
+            "nulls"
+          ],
           "difficulty": 1,
           "warmup": true,
           "expected": {
             "rowCount": 5,
             "firstRows": [
-              ["Callahan", "WA", "USA"],
-              ["Davolio", "WA", "USA"],
-              ["Fuller", "WA", "USA"]
+              [
+                "Callahan",
+                "WA",
+                "USA"
+              ],
+              [
+                "Davolio",
+                "WA",
+                "USA"
+              ],
+              [
+                "Fuller",
+                "WA",
+                "USA"
+              ]
             ]
           }
         },
@@ -481,7 +460,10 @@
             "rowCount": 28
           },
           "explain": "28 rows: the 8 with another Region plus the 20 with none.",
-          "concepts": ["nulls", "filter"],
+          "concepts": [
+            "nulls",
+            "filter"
+          ],
           "difficulty": 2
         }
       ]

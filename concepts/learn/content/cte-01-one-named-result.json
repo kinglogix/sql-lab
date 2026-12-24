@@ -106,12 +106,22 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A **common table expression**, or **CTE**, gives a query result a name. Write `WITH order_units AS (...)` before the SELECT that reads it. In that SELECT, use the CTE’s name in FROM or JOIN and refer to the columns the CTE returns."
+          "md": "Sky counts her treats once, then wants to use that count."
+        },
+        {
+          "type": "visual",
+          "id": "mixing-bowl",
+          "caption": "Make it, label it, read from it.",
+          "alt": "A basket of ten treats and an empty bowl labelled Counted. The query inside the brackets fills the bowl with one count per kind: Biscuit 4, Carrot 3, Cheese 2, Apple 1. The SELECT after it reads from Counted like a table and lists the kinds, biggest count first."
+        },
+        {
+          "type": "text",
+          "md": "That is a **common table expression (CTE)**: `WITH name AS (...)` before the SELECT that reads it. With real orders:"
         },
         {
           "type": "visual",
           "id": "named-steps",
-          "caption": "The CTE is worked out first and given a name. The final SELECT then reads it like a table.",
+          "caption": "Named first, then read.",
           "alt": "Two boxes, read top to bottom. The first, WITH order_units AS, runs the inner query and fills in three rows: order 10248 with 27 units, order 10249 with 49 and order 10250 with 60. An arrow leads down to the second box, the final SELECT. A tag marks order_units as read, and the box shows the two rows that pass WHERE units > 30: orders 10249 and 10250.",
           "params": {
             "keyword": "WITH",
@@ -164,11 +174,7 @@
         },
         {
           "type": "text",
-          "md": "Read it top to bottom. The first box is the CTE: one row per order, with its unit total. The final SELECT treats that result like a table and keeps the orders above 30.\n\n```sql\nWITH order_units AS (\n    SELECT OrderID, SUM(Quantity) AS units\n    FROM dbo.[Order Details]\n    GROUP BY OrderID\n)\nSELECT OrderID, units\nFROM order_units\nWHERE units > 30;\n```"
-        },
-        {
-          "type": "text",
-          "md": "A **derived table** puts the same inner query inside FROM, with its alias after the parentheses. A CTE moves the definition to the top so you can read its purpose before reading the report. Both names belong to one statement."
+          "md": "A **derived table** puts the same query inside FROM instead. Either name lasts for one statement."
         },
         {
           "type": "callout",

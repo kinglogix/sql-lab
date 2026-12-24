@@ -1340,10 +1340,351 @@ V['join-match'] = {
   }
 };
 
+/* ---------- Sky's shelf pictures (ids shelf-*): concepts/learn/SHELF_FIRST.md. Drawings and the four rows come from src/shelf.js.
+   Each picture keeps on screen the SQL it answers (.sqs-sql, one data-sql per line that is a whole query or the whole box) and marks
+   the rows of the answer (.sqs-row[data-row] that have not stepped back), so test/shelf_visuals.py can check them against the engine. */
+/* a lidded jar nobody can see into: a drawing, so it keeps its own paints like the treats */
+var JAR = '<svg viewBox="0 0 40 40" stroke="#4a2f2a" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M11 12h18c4 3 6 7 6 13 0 8-3 12-7 12H12c-4 0-7-4-7-12 0-6 2-10 6-13z" fill="#c98f6a"/><rect x="9" y="6" width="22" height="7" rx="3" fill="#8a5a44"/><path d="M17 6c0-4 6-4 6 0" fill="#8a5a44"/><rect x="12" y="20" width="16" height="10" rx="3" fill="#f3dfb8" stroke-width="1.4"/><path d="M15 25h10" fill="none" stroke-width="1.4"/></svg>';
+function shelfData() {
+  var s = window.SkyShelf;
+  if (!s) throw new Error('src/shelf.js is missing');
+  return s;
+}
+function treat(name, svg) {
+  var t = E('span', 'sqs-it');
+  t.innerHTML = svg || shelfData().ART[name];
+  t.setAttribute('data-t', name);
+  return t;
+}
+function treats(par, name, n) { for (var i = 0; i < n; i++) par.appendChild(treat(name)); return par; }
+function sqlMark(par, text) {
+  text.split(/(\b(?:SELECT|DISTINCT|TOP|FROM|WHERE|IS NULL|GROUP BY|ORDER BY|DESC|INNER JOIN|ON|AS|COUNT|SUM)\b)/).forEach(function (bit, i) {
+    if (bit) i % 2 ? E('b', null, bit, par) : par.appendChild(D.createTextNode(bit));
+  });
+}
+/* SQL with plain words beside it. lines = [[sql, words, hidden]] */
+function sqlBox(par, lines) {
+  var box = E('div', 'sqs-sql', null, par);
+  var L = lines.map(function (l) {
+    var row = E('div', 'sqs-ln' + (l[2] ? ' sqv-off' : ''), null, box);
+    var o = { el: row, code: E('code', null, null, row), say: E('span', null, null, row) };
+    o.set = function (sql, words) { o.code.textContent = ''; sqlMark(o.code, sql); o.say.textContent = words || ''; row.setAttribute('data-sql', sql); };
+    o.set(l[0], l[1]);
+    return o;
+  });
+  return { el: box, lines: L };
+}
+/* the shelf that is also a table: a sign, a header row, one tier per row. o = {sign, cols:[[header, width]], rows:n} */
+function shelf(par, o) {
+  var w = E('div', 'sqs-shelf', null, par);
+  var sign = E('div', 'sqs-sign', null, w), name = E('span', 'sqs-name sqv-ink', o.sign, sign), note = E('span', 'sqs-note', o.note || '', sign);
+  var box = E('div', 'sqs-box sqv-ink', null, w);
+  box.style.setProperty('--gt', o.cols.map(function (c) { return c[1]; }).join(' '));
+  var hd = E('div', 'sqs-hd', null, box);
+  var H = o.cols.map(function (c) { return E('span', null, c[0], hd); });
+  var rows = [];
+  for (var i = 0; i < o.rows; i++) {
+    var r = E('div', 'sqs-row', null, box);
+    rows.push({ el: r, c: o.cols.map(function () { return E('span', 'sqs-c', null, r); }) });
+  }
+  return { el: w, box: box, hd: H, rows: rows, name: name, note: note };
+}
+/* Sky's four rows, treats and all. extra = columns after HowMany, lead = a column before the treats */
+function treatShelf(par, rows, o) {
+  o = o || {};
+  var lead = o.lead ? [['', o.lead]] : [];
+  var T = shelf(par, { sign: 'Treats', rows: rows.length,
+    cols: lead.concat([['', 'var(--strip,100px)'], ['Name', 'minmax(56px,1fr)'], ['HowMany', '60px']]).concat(o.extra || []) });
+  var at = lead.length;
+  rows.forEach(function (r, i) {
+    var c = T.rows[i].c;
+    c[at].classList.add('sqs-strip');
+    if (r[1] == null) c[at].appendChild(treat('Jar', JAR));
+    else if (!r[1]) E('span', 'sqs-empty', 'empty', c[at]);
+    else treats(c[at], r[0], r[1]);
+    c[at + 1].textContent = r[0];
+    c[at + 2].textContent = fmt(r[1]);
+    c[at + 2].classList.add('sqs-num');
+    if (r[1] == null) c[at + 2].classList.add('sqs-null');
+    T.rows[i].el.setAttribute('data-row', JSON.stringify(r));
+    T.rows[i].strip = c[at]; T.rows[i].num = c[at + 2];
+  });
+  T.hd[at + 2].classList.add('sqs-num');
+  return T;
+}
+function setRow(m, el, back, lit, delay) {
+  var cells = [].slice.call(el.children), o = cells.map(function (c) { return getComputedStyle(c).color; });
+  el.classList.toggle('sqs-back', back);
+  el.classList.toggle('sqs-lit', lit);
+  cells.forEach(function (c, i) { m.from(c, { color: o[i] }, 450, delay); });
+}
+function pop(m, el, delay) { m.show(el, delay, 340, { opacity: 0, transform: 'scale(.5)' }); }
+function hop(m, el, delay) { m.a(el, [{ transform: 'none' }, { transform: 'translateY(-7px) rotate(-6deg)', offset: 0.45 }, { transform: 'none' }], 420, delay); }
+
+V['shelf-sort'] = {
+  d: {}, gap: 3200,
+  b: function (S, P, m) {
+    var R = shelfData().ROWS;
+    var Q = sqlBox(S, [['SELECT *', 'show me everything'], ['FROM Treats', 'from the Treats table'], ['ORDER BY HowMany DESC;', 'most first', 1]]);
+    var T = treatShelf(S, R);
+    var order = R.map(function (r, i) { return i; }).sort(function (a, b) { return R[b][1] - R[a][1]; });
+    var names = order.map(function (i) { return R[i][0] + ' ' + R[i][1]; });
+    return { s: 'Start: Sky’s four shelves, in no particular order', ph: [
+      ['ORDER BY HowMany DESC: the rows slide into order, ' + names.join(', '), function () {
+        m.show(Q.lines[2].el, 0, 300);
+        T.name.textContent = 'Answer';
+        T.hd[2].classList.add('sqs-key');
+        m.flip(T.rows.map(function (r) { return r.el; }), function () { order.forEach(function (i) { T.box.appendChild(T.rows[i].el); }); }, 900, 90, 350);
+        return 1600;
+      }],
+      ['TOP 2 keeps the first two of that order: ' + names.slice(0, 2).join(' and '), function () {
+        Q.lines[0].set('SELECT TOP 2 *', 'just the first two');
+        m.from(Q.lines[0].el, { opacity: 0.2 }, 400);
+        var cut = E('div', 'sqs-cut', null);
+        E('span', null, 'TOP 2', cut);
+        T.box.insertBefore(cut, T.rows[order[2]].el);
+        m.from(cut, { opacity: 0, transform: 'scaleX(.2)' }, 450, 150);
+        order.forEach(function (i, k) { setRow(m, T.rows[i].el, k >= 2, k < 2, 450 + k * 90); if (k >= 2) T.rows[i].el.classList.add('sqs-cutoff'); });
+        return 900;
+      }]
+    ] };
+  }
+};
+
+V['shelf-distinct'] = {
+  d: { rows: [['Mon', 'Biscuit'], ['Tue', 'Carrot'], ['Wed', 'Biscuit'], ['Thu', 'Apple'], ['Fri', 'Biscuit']] }, gap: 3200,
+  b: function (S, P, m) {
+    var R = P.rows;
+    var Q = sqlBox(S, [['SELECT Name', 'just the names'], ['FROM ThisWeek;', 'what Sky got this week']]);
+    var T = shelf(S, { sign: 'ThisWeek', rows: R.length, cols: [['Weekday', '64px'], ['', '40px'], ['Name', 'minmax(0,1fr)']] });
+    var first = {}, dups = [], kinds = [];
+    R.forEach(function (r, i) {
+      var row = T.rows[i];
+      row.c[0].textContent = r[0]; treats(row.c[1], r[1], 1); row.c[2].textContent = r[1];
+      row.el.setAttribute('data-row', JSON.stringify([r[1]]));
+      if (first[r[1]] == null) { first[r[1]] = i; kinds.push(r[1]); } else dups.push(i);
+    });
+    return { s: 'Start: one row for each day Sky got a treat', ph: [
+      ['SELECT Name reads just the names: ' + R.length + ' rows, and Biscuit is in there ' + R.filter(function (r) { return r[1] === 'Biscuit'; }).length + ' times', function () {
+        m.from(Q.lines[0].el, { opacity: 0.2 }, 400);
+        [T.hd[0]].concat(T.rows.map(function (r) { return r.c[0]; })).forEach(function (c, i) { c.classList.add('sqs-faint'); m.from(c, { opacity: 0.4 }, 450, i * 60); });
+        T.hd[2].classList.add('sqs-key');
+        return 800;
+      }],
+      ['DISTINCT folds the repeats into one of each: ' + kinds.join(', ') + ', in no promised order', function () {
+        Q.lines[0].set('SELECT DISTINCT Name', 'one of each');
+        T.name.textContent = 'Answer'; T.note.textContent = '';
+        var d = 0;
+        // the weekday is not part of the answer
+        [T.hd[0]].concat(T.rows.map(function (r) { return r.c[0]; })).forEach(function (c) { c.classList.add('sqs-out'); m.from(c, { opacity: 0.3 }, 500); });
+        T.rows.filter(function (r, i) { return dups.indexOf(i) < 0; }).pop().el.classList.add('sqs-last');
+        dups.forEach(function (i, k) {
+          var el = T.rows[i].el, home = T.rows[first[R[i][1]]].el;
+          var h = el.offsetHeight, up = home.offsetTop - el.offsetTop;
+          el.classList.add('sqs-gone');
+          m.a(el, [{ height: h + 'px', opacity: 1, transform: 'none', borderBottomWidth: '4px' },
+            { height: h + 'px', opacity: 0.85, transform: 'translateY(' + up + 'px)', borderBottomWidth: '4px', offset: 0.65 },
+            { height: '0px', opacity: 0, transform: 'translateY(' + up + 'px)', borderBottomWidth: '0px' }], 1100, k * 450);
+          hop(m, T.rows[first[R[i][1]]].c[1].firstChild, 700 + k * 450);
+          d = 1200 + k * 450;
+        });
+        return d;
+      }]
+    ] };
+  }
+};
+
+V['shelf-filter'] = {
+  d: {}, gap: 3000,
+  b: function (S, P, m) {
+    var R = shelfData().ROWS;
+    var Q = sqlBox(S, [['SELECT *', 'show me everything'], ['FROM Treats', 'from the Treats table'], ['WHERE HowMany > 2;', 'only more than 2', 1]]);
+    var T = treatShelf(S, R, { extra: [['', '26px']] });
+    var ticks = R.map(function (r, i) { var t = tick(r[1] > 2, 1); T.rows[i].c[3].appendChild(t); return t; });
+    var kept = R.filter(function (r) { return r[1] > 2; }).map(function (r) { return r[0]; });
+    return { s: 'Start: four rows. Which shelves have more than 2?', ph: [
+      ['Each row takes the test HowMany > 2: ' + R.map(function (r) { return r[1] + (r[1] > 2 ? ' passes' : ' fails'); }).join(', '), function () {
+        m.show(Q.lines[2].el, 0, 300);
+        T.hd[2].classList.add('sqs-key');
+        ticks.forEach(function (t, i) { pop(m, t, 300 + i * 450); hop(m, T.rows[i].num, 200 + i * 450); });
+        return 700 + R.length * 450;
+      }],
+      [kept.join(' and ') + ' stay. The others step back: not in the answer, still on Sky’s shelf', function () {
+        T.name.textContent = 'Answer'; T.note.textContent = 'nothing is thrown away';
+        R.forEach(function (r, i) { setRow(m, T.rows[i].el, !(r[1] > 2), r[1] > 2, i * 120); });
+        return 1000;
+      }]
+    ] };
+  }
+};
+
+V['shelf-null'] = {
+  d: { rows: [['Carrot', 3], ['Biscuit', null], ['Apple', 0], ['Cheese', 2]] }, gap: 2000,
+  b: function (S, P, m) {
+    var R = P.rows;
+    var Q = sqlBox(S, [['SELECT *', 'show me everything'], ['FROM Treats', 'from the Treats table'], ['WHERE HowMany = 0;', 'exactly none', 1]]);
+    var T = treatShelf(S, R, { extra: [['', '26px']] });
+    var marks = R.map(function (r, i) { return T.rows[i].c[3]; });
+    function ask(sql, words, test) {
+      return function () {
+        Q.lines[2].set(sql, words);
+        if (Q.lines[2].el.classList.contains('sqv-off')) m.show(Q.lines[2].el, 0, 300);
+        else m.from(Q.lines[2].el, { opacity: 0.15 }, 400);
+        T.hd[2].classList.add('sqs-key');
+        R.forEach(function (r, i) {
+          var v = r[1], res = test(v);   // true, false, or null for "can't say"
+          marks[i].textContent = '';
+          var t = res === null ? E('b', 'sqv-tk sqs-dunno', '?', marks[i]) : marks[i].appendChild(tick(res));
+          pop(m, t, 150 + i * 130);
+          setRow(m, T.rows[i].el, res !== true, res === true, 450 + i * 90);
+        });
+        return 1200;
+      };
+    }
+    return { s: 'Start: the biscuit jar has a lid, so how many is unknown (NULL). The apple shelf is empty: that is 0', ph: [
+      ['HowMany = 0 finds only the empty shelf. The jar is not 0: nobody knows what is in it', ask('WHERE HowMany = 0;', 'exactly none', function (v) { return v == null ? null : v === 0; })],
+      ['HowMany > 0 finds Carrot and Cheese. For the jar the answer is "can’t say", so it is left out', ask('WHERE HowMany > 0;', 'more than none', function (v) { return v == null ? null : v > 0; })],
+      ['Even <> 0, "not zero", leaves the jar out. Unknown might be zero', ask('WHERE HowMany <> 0;', 'anything but 0', function (v) { return v == null ? null : v !== 0; })],
+      ['IS NULL is the question that finds the jar', ask('WHERE HowMany IS NULL;', 'nobody knows', function (v) { return v == null; })]
+    ] };
+  }
+};
+
+V['shelf-count'] = {
+  d: {}, gap: 3000,
+  b: function (S, P, m) {
+    var R = shelfData().ROWS, total = R.reduce(function (a, r) { return a + r[1]; }, 0);
+    var Q = sqlBox(S, [['SELECT COUNT(*) FROM Treats;', 'how many rows?'], ['SELECT SUM(HowMany) FROM Treats;', 'how many treats?']]);
+    var T = treatShelf(S, R, { lead: '26px' });
+    var nums = T.rows.map(function (r, i) { return E('b', 'sqv-b sqv-off', String(i + 1), r.c[0]); });
+    var out = E('div', 'sqs-ans', null, S);
+    function card(sql, big, unit, how) {
+      var c = E('div', 'sqs-card sqv-ink sqv-off', null, out);
+      c.setAttribute('data-sql', sql); c.setAttribute('data-val', big);
+      E('b', null, String(big), c); E('span', null, unit, c); E('small', null, how, c);
+      return c;
+    }
+    var rows = card('SELECT COUNT(*) FROM Treats;', R.length, 'rows', 'one per shelf');
+    var sum = card('SELECT SUM(HowMany) FROM Treats;', total, 'treats', R.map(function (r) { return r[1]; }).join(' + '));
+    return { s: 'Start: two questions that sound alike', ph: [
+      ['COUNT(*) counts rows, one for each shelf, however full it is: ' + R.length, function () {
+        m.from(Q.lines[0].el, { opacity: 0.2 }, 400);
+        nums.forEach(function (n, i) { pop(m, n, 300 + i * 400); setRow(m, T.rows[i].el, false, true, 300 + i * 400); });
+        m.show(rows, 300 + R.length * 400, 420);
+        return 800 + R.length * 400;
+      }],
+      ['SUM(HowMany) adds up what is in the column: every treat, ' + total, function () {
+        m.from(Q.lines[1].el, { opacity: 0.2 }, 400);
+        T.hd[3].classList.add('sqs-key');
+        var k = 0;
+        T.rows.forEach(function (r) {
+          setRow(m, r.el, false, false, 200);
+          r.num.classList.add('sqs-hot'); m.from(r.num, { opacity: 0.3 }, 300, 300 + k * 170);
+          [].forEach.call(r.strip.children, function (it) { hop(m, it, 300 + k++ * 170); });
+        });
+        m.show(sum, 400 + total * 170, 420);
+        return 900 + total * 170;
+      }]
+    ] };
+  }
+};
+
+V['shelf-group'] = {
+  d: { basket: ['Biscuit', 'Carrot', 'Cheese', 'Biscuit', 'Apple', 'Carrot', 'Biscuit', 'Cheese', 'Carrot', 'Biscuit'] }, gap: 3000,
+  b: function (S, P, m) {
+    var B = P.basket, kinds = shelfData().ROWS.map(function (r) { return r[0]; });
+    var Q = sqlBox(S, [['SELECT Name', 'each kind'], [', COUNT(*) AS HowMany', 'and how many', 1], ['FROM Basket', 'from the basket'], ['GROUP BY Name;', 'one shelf per name', 1]]);
+    Q.lines[1].el.classList.add('sqs-in');
+    var bk = E('div', 'sqs-basket sqv-ink', null, S);
+    E('div', 'sqs-blbl', 'Basket · ' + B.length + ' rows, one per treat', bk);
+    var grid = E('div', 'sqs-tiles', null, bk);
+    var items = B.map(function (n) {
+      var tile = E('span', 'sqs-tile', null, grid), it = tile.appendChild(treat(n));
+      E('span', null, n, tile); return { n: n, it: it };
+    });
+    var T = shelf(S, { sign: 'Answer', rows: kinds.length, cols: [['', 'var(--strip,100px)'], ['Name', 'minmax(56px,1fr)'], ['HowMany', '60px']] });
+    T.el.classList.add('sqs-gone'); T.hd[2].classList.add('sqs-num');
+    var counts = kinds.map(function (k) { return B.filter(function (n) { return n === k; }).length; });
+    T.rows.forEach(function (r, i) {
+      r.c[0].classList.add('sqs-strip'); r.c[1].textContent = kinds[i]; r.c[2].classList.add('sqs-num');
+      r.el.setAttribute('data-row', JSON.stringify([kinds[i], counts[i]]));
+    });
+    var nums = T.rows.map(function (r, i) { return E('b', 'sqv-off', String(counts[i]), r.c[2]); });
+    return { s: 'Start: ten treats tipped into a basket, all mixed up', ph: [
+      ['GROUP BY Name sorts them onto shelves: every treat with the same name goes to the same shelf', function () {
+        m.show(Q.lines[3].el, 0, 300);
+        m.flip(items.map(function (o) { return o.it; }), function () {
+          T.el.classList.remove('sqs-gone'); bk.classList.add('sqs-gone');
+          items.forEach(function (o) { T.rows[kinds.indexOf(o.n)].c[0].appendChild(o.it); });
+        }, 900, 110, 150);
+        m.from(T.el, { opacity: 0.2 }, 400);
+        return 1100 + B.length * 110;
+      }],
+      ['COUNT(*) puts the number on each shelf. Sky’s shelf again, this time filled from a basket', function () {
+        m.show(Q.lines[1].el, 0, 300);
+        T.hd[2].classList.add('sqs-key');
+        nums.forEach(function (n, i) { pop(m, n, 300 + i * 350); setRow(m, T.rows[i].el, false, true, 300 + i * 350); });
+        return 700 + nums.length * 350;
+      }]
+    ] };
+  }
+};
+
+V['shelf-match'] = {
+  d: { tags: [2, 1, 2, 3], shops: [[1, 'Bakery'], [2, 'Farm stall'], [3, 'Cheesemonger']] }, gap: 2800,
+  b: function (S, P, m) {
+    var R = shelfData().ROWS;
+    var Q = sqlBox(S, [['SELECT Name, ShopName', ''], ['FROM Treats', ''], ['INNER JOIN Shops', 'add the shops'], ['  ON Treats.ShopID', 'same number'], ['     = Shops.ShopID;', '']]);
+    var pair = E('div', 'sqs-pair', null, S);   // Shops first on a phone, beside Treats on a wide card
+    var Sh = shelf(pair, { sign: 'Shops', rows: P.shops.length, cols: [['ShopID', '56px'], ['ShopName', 'minmax(0,1fr)']] });
+    var T = shelf(pair, { sign: 'Treats', rows: R.length, cols: [['', 'var(--ic,30px)'], ['Name', 'minmax(52px,1fr)'], ['ShopID', 'var(--idw,56px)'], ['ShopName', 'var(--shopw,98px)']] });
+    Sh.el.classList.add('sqs-small');
+    var color = function (id) { return PC[(id - 1) % PC.length]; };
+    var tag = function (par, id) { var t = E('b', 'sqs-tag', String(id), par); t.style.setProperty('--c', color(id)); return t; };
+    var shopRow = {};
+    var shopTags = P.shops.map(function (s, i) {
+      var c = Sh.rows[i].c; shopRow[s[0]] = i; c[1].textContent = s[1]; return tag(c[0], s[0]);
+    });
+    T.hd[3].classList.add('sqv-off');
+    var tags = R.map(function (r, i) {
+      var c = T.rows[i].c, shop = P.shops[shopRow[P.tags[i]]][1];
+      treats(c[0], r[0], 1); c[1].textContent = r[0];
+      T.rows[i].el.setAttribute('data-row', JSON.stringify([r[0], shop]));
+      E('span', 'sqv-off', shop, c[3]); c[3].classList.add('sqs-in2');
+      return tag(c[2], P.tags[i]);
+    });
+    var twice = P.shops.filter(function (s) { return P.tags.filter(function (t) { return t === s[0]; }).length > 1; })[0];
+    var who = R.filter(function (r, i) { return twice && P.tags[i] === twice[0]; }).map(function (r) { return r[0]; });
+    return { s: 'Start: each treat has a tag with a number. The Shops table says which shop each number is', ph: [
+      ['The tag numbers are matched: Treats.ShopID = Shops.ShopID', function () {
+        tags.forEach(function (t, i) { var o = shopTags[shopRow[P.tags[i]]]; [t, o].forEach(function (e) { e.classList.add('sqs-on'); }); hop(m, t, i * 400); hop(m, o, i * 400); });
+        T.hd[2].classList.add('sqs-key'); Sh.hd[0].classList.add('sqs-key');
+        return 500 + R.length * 400;
+      }],
+      ['The matching shop’s name comes across to each treat', function () {
+        m.show(T.hd[3], 0, 300);
+        T.rows.forEach(function (r, i) {
+          var n = r.c[3].firstChild, from = Sh.rows[shopRow[P.tags[i]]].c[1];
+          n.classList.remove('sqv-off');
+          var a = from.getBoundingClientRect(), z = n.getBoundingClientRect();
+          m.from(n, { transform: 'translate(' + (a.left - z.left) + 'px,' + (a.top - z.top) + 'px)', opacity: 0.2 }, 750, 100 + i * 350);
+        });
+        return 900 + R.length * 350;
+      }],
+      [who.join(' and ') + ' both came from the ' + (twice ? twice[1].toLowerCase() : '') + ': number ' + (twice ? twice[0] : '') + ' is in Treats twice, but in Shops only once', function () {
+        if (!twice) return 300;
+        T.rows.forEach(function (r, i) { if (P.tags[i] === twice[0]) setRow(m, r.el, false, true, 0); });
+        setRow(m, Sh.rows[shopRow[twice[0]]].el, false, true, 0);
+        return 600;
+      }]
+    ] };
+  }
+};
+
 /* ---------- styles (scoped, injected once) ---------- */
 var CSS = [
 '.sqv{--sqv-ink:var(--ink,var(--fg,#3f2c26));--sqv-card:var(--card,#fff);--sqv-pn:var(--panel,#f1efe9);--sqv-fg:var(--fg,#2b2a27);--sqv-mu:var(--muted,#6e6b64);--sqv-ac:var(--sky,#ad4f37);--sqv-on:var(--onprimary,#fff);--sqv-mo:var(--mono,"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace);--sqv-sa:var(--sans,system-ui,-apple-system,"Segoe UI",sans-serif);--sqv-hd:var(--round,$sa);--sqv-soft:color-mix(in srgb,$ink 30%,transparent);',
-' container-type:inline-size;position:relative;margin:6px 0 14px;padding:16px 16px 10px;border-radius:16px;background:$pn;color:$fg;font:14px/1.4 $sa;text-align:left}',
+' overflow-anchor:none;container-type:inline-size;position:relative;margin:6px 0 14px;padding:16px 16px 10px;border-radius:16px;background:$pn;color:$fg;font:14px/1.4 $sa;text-align:left}',
 '.sqv *{box-sizing:border-box}',
 '.sqv-stage{position:relative;min-width:0}',
 '.sqv-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
@@ -1377,12 +1718,18 @@ var CSS = [
 '.sqv-ghost{opacity:.38}.sqv-ghost .sqv-t,.sqv-chip.sqv-ghost .sqv-t{text-decoration:line-through}',
 '.sqv-shut{height:0!important;margin-top:0!important;opacity:0;overflow:hidden}',
 /* bar */
-'.sqv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:14px;padding-top:8px;border-top:1.5px dashed color-mix(in srgb,$ink 18%,transparent)}',
+'.sqv-stage{display:flow-root;margin-bottom:-150px}',
+'.sqv-bar{position:sticky;bottom:0;z-index:30;background:$pn;border-radius:0 0 14px 14px;padding-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:164px;padding-top:8px;border-top:1.5px dashed color-mix(in srgb,$ink 18%,transparent)}',
 '.sqv-ph{flex:1 1 240px;margin:0;font-size:13.5px;line-height:1.4;color:$fg;min-height:2.8em;display:flex;align-items:center}',
 '.sqv-dots{display:flex;gap:5px}.sqv-dots i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,$ink 22%,transparent)}.sqv-dots i.on{background:$ac}',
 '.sqv-btns{display:flex;gap:4px;margin-left:auto}',
-'.sqv-btn{font:500 13px/1 $sa;color:$mu;background:transparent;border:1.5px solid transparent;border-radius:999px;padding:7px 12px;cursor:pointer;min-height:32px}',
+'.sqv-btn{white-space:nowrap;font:500 13px/1 $sa;color:$mu;background:transparent;border:1.5px solid transparent;border-radius:999px;padding:7px 12px;cursor:pointer;min-height:32px}',
 '.sqv-btn:hover{color:$fg;border-color:$soft}',
+'.sqv-hand .sqv-btn.sqv-step{min-height:40px;padding:9px 22px;font-weight:600;border-color:$soft;color:$fg}',
+'.sqv-hand .sqv-btn.sqv-step.sqv-next{background:$ac;border-color:$ac;color:$on}',
+'@media (min-width:761px){.reader .sqv-bar{bottom:calc(var(--lfoot-h,68px) + 12px)}}',
+'@media (max-height:700px){.sqv-bar{margin-top:calc(150px + 6px);padding-top:4px;padding-bottom:4px;gap:2px 8px}.sqv-bar .sqv-ph{font-size:12.5px;line-height:1.3}.sqv-hand .sqv-btn.sqv-step{min-height:36px;padding-top:7px;padding-bottom:7px}',
+'.sqv[data-sqv]{padding-top:8px}.sqv .sqs-sql{padding:4px 8px;margin-bottom:6px}.sqv .sqs-ln{min-height:17px}.sqv .sqs-ln code{line-height:1.35}.sqv .sqs-sign{min-height:22px;margin-bottom:3px}.sqv .sqs-hd{min-height:20px}.sqv .sqs-hd>span{padding-top:2px;padding-bottom:1px}.sqv .sqs-row{height:32px}.sqv .sqs-row.sqs-gone{height:0}.sqv .sqs-row .sqs-it{width:20px;height:20px}.sqv .sqs-cut{height:18px}.sqv .sqs-pair{gap:6px}.sqv .sqs-pair .sqs-row{height:26px}.sqv .sqs-pair>.sqs-small .sqs-row{height:21px}}',
 '.sqv-btn:focus-visible{outline:2px solid var(--focus,var(--kw,#2b6670));outline-offset:2px}',
 '.sqv-segs{display:flex;flex-wrap:wrap;gap:4px;margin:-4px 0 12px}.sqv-sb{border-color:$soft;font-size:12.5px;padding:5px 11px;min-height:0}.sqv-sb[aria-pressed=true]{background:$ac;border-color:$ac;color:$on}',
 '.sqv-cap{margin:6px 2px 0;font-size:13px;color:$mu}',
@@ -1471,13 +1818,13 @@ var CSS = [
 '.sqv-ex{display:grid;grid-template-columns:minmax(0,1.1fr) 56px minmax(0,1fr);gap:8px;align-items:start}.sqv-ex .sqv-list{gap:6px}',
 '.sqv-crow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center}',
 '.sqv-ns{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.sqv-ns>.sqv-arr{align-self:center}',
-'.sqv-step{--sqv-bc:var(--c);flex:1 1 220px;min-width:0;max-width:340px;margin-top:12px;padding:20px 12px 10px;border-radius:14px;background:color-mix(in srgb,var(--c) 8%,transparent)}',
+'.sqv-ns>.sqv-step{--sqv-bc:var(--c);flex:1 1 220px;min-width:0;max-width:340px;margin-top:12px;padding:20px 12px 10px;border-radius:14px;background:color-mix(in srgb,var(--c) 8%,transparent)}',
 '.sqv-used{background:$card;color:$fg;border-radius:999px;padding:0 6px;font-size:10.5px}.sqv-src2{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}',
 '.sqv-mt{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px 8px;margin-top:8px;font:12px/1.3 $mo}',
 '.sqv-mth{color:$mu;font-family:$sa;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 '.sqv-mtr{display:contents}.sqv-mtr>span{background:$card;border-radius:6px;padding:4px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 '.sqv-mtr.sqv-off>span{opacity:0}',
-'@container (max-width:540px){.sqv-ex{grid-template-columns:1fr}.sqv-ex>.sqv-arr{transform:rotate(90deg);height:36px}.sqv-ns{flex-direction:column;align-items:stretch}.sqv-ns>.sqv-arr{transform:rotate(90deg);height:30px}.sqv-step{max-width:none}.sqv-ca{grid-template-columns:minmax(0,1fr) repeat(var(--n),44px);gap:6px}.sqv-crow{gap:6px}}',
+'@container (max-width:540px){.sqv-ex{grid-template-columns:1fr}.sqv-ex>.sqv-arr{transform:rotate(90deg);height:36px}.sqv-ns{flex-direction:column;align-items:stretch}.sqv-ns>.sqv-arr{transform:rotate(90deg);height:30px}.sqv-ns>.sqv-step{max-width:none}.sqv-ca{grid-template-columns:minmax(0,1fr) repeat(var(--n),44px);gap:6px}.sqv-crow{gap:6px}}',
 /* foundations visuals */
 '.sqv-tb{display:flex;flex-direction:column;min-width:0;--c:$ac}',
 '.sqv-tbh,.sqv-tr{display:grid;grid-template-columns:var(--gt);align-items:center}',
@@ -1514,6 +1861,59 @@ var CSS = [
 '.sqv-jr{margin-top:14px;max-width:560px}.sqv-jr .sqv-lbl{margin-bottom:6px}',
 '@container (max-width:540px){.sqv-tr{font-size:11.5px}.sqv-sp{grid-template-columns:minmax(0,1fr);gap:2px}.sqv-sp .sqv-arr{margin-top:0}}',
 '@container (min-width:541px){.sqv-jt{grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr)}}',
+/* Sky's shelf pictures. Wood is mixed from the tokens; the treat drawings keep their own paints. */
+'.sqv[data-sqv^=shelf-]{--sqs-wood:color-mix(in srgb,$ink 22%,color-mix(in srgb,var(--warn,#a87824) 46%,var(--panel2,$pn)));--sqs-back:color-mix(in srgb,$ink 12%,color-mix(in srgb,var(--warn,#a87824) 9%,$card));--sqs-lit:color-mix(in srgb,var(--warn,#a87824) 30%,$card);padding:12px 8px 10px}',
+'.sqs-sql,.sqs-shelf,.sqs-basket,.sqs-ans{max-width:440px;margin-left:auto;margin-right:auto}',
+'.sqs-sql{display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:10px;border:1.5px dashed $soft;background:var(--code,$card);margin-bottom:12px}',
+'.sqs-ln{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px;min-height:20px}',
+'.sqs-ln code{font:500 13px/1.5 $mo;color:$fg;white-space:pre-wrap;background:none!important;border:0!important;padding:0!important;border-radius:0!important;box-shadow:none!important}.sqs-ln code b{color:var(--kw,#2b6670);font-weight:600}.sqs-ln.sqs-in code{padding-left:2ch}.sqs-ln.sqs-in.sqv-off{display:none}',
+'.sqs-ln>span{margin-left:auto;font:12.5px/1.4 $sa;color:$mu}',
+'.sqs-shelf{position:relative}.sqs-shelf+.sqs-shelf{margin-top:12px}',
+'.sqs-sign{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0 6px 6px;min-height:26px}',
+'.sqs-name{padding:2px 12px 3px;border-radius:8px;background:$card;font:600 14px/1.35 $hd;color:$fg}',
+'.sqs-note{font:12.5px/1.3 $sa;color:$mu}',
+'.sqs-box{border-radius:11px;background:var(--sqs-wood);padding:5px}',
+'.sqs-hd,.sqs-row{display:grid;grid-template-columns:var(--gt);align-items:center}',
+'.sqs-hd{min-height:24px;border-radius:6px 6px 0 0;background:$card;font:500 12px/1.2 $mo;color:$mu;border-bottom:4px solid var(--sqs-wood)}',
+'.sqs-hd>span,.sqs-c{min-width:0;padding:0 4px}.sqs-hd>span{padding-top:4px;padding-bottom:3px}',
+'.sqs-row{height:42px;background:var(--sqs-back);border-bottom:4px solid var(--sqs-wood);font:500 13.5px/1.2 $mo;color:$fg;overflow:visible;position:relative}',
+'.sqs-row:last-child{border-bottom:0;border-radius:0 0 6px 6px}',
+'.sqs-row.sqs-lit{background:var(--sqs-lit)}',
+'.sqs-row.sqs-back{background:$card;color:$mu}.sqs-row.sqs-back .sqs-num,.sqs-row.sqs-back .sqs-null{color:$mu;font-weight:500}.sqs-row.sqs-back .sqs-it{opacity:.55}',
+'.sqs-row.sqs-gone{height:0;opacity:0;border-bottom-width:0;overflow:hidden}.sqs-gone{display:none}.sqs-row.sqs-gone{display:grid}',
+'.sqs-cut{display:flex;align-items:center;gap:8px;height:24px;background:$card;font:700 12px/1 $mo;color:$fg}.sqs-cut::before,.sqs-cut::after{content:"";flex:1;border-top:2.5px dashed $ac}.sqs-cut+.sqs-row,.sqs-row.sqs-cutoff{margin:0 12px}',
+'.sqs-c{display:flex;align-items:center;height:100%;white-space:nowrap}',
+'.sqs-strip{gap:0;padding:0 0 0 3px}',
+'.sqs-shelf{--strip:110px}',
+'.sqs-it{display:inline-block;flex:none;width:26px;height:26px;position:relative;z-index:2}',
+'.sqs-it svg{display:block;width:100%;height:100%;overflow:visible;transform:translateY(var(--up,0))}',
+':root.lofi .sqs-it svg{filter:url(#sqv-wob)}',
+'.sqs-hd>.sqs-num,.sqs-num{justify-content:flex-end;text-align:right;padding-right:8px}',
+'.sqs-num{font-weight:600}.sqs-null{font-style:italic;color:color-mix(in srgb,var(--pinktext,$ac) 55%,$fg)}',
+'.sqs-num.sqs-hot{background:color-mix(in srgb,$ac 22%,transparent)}',
+'.sqs-hd>.sqs-key{color:$fg;font-weight:700;box-shadow:inset 0 -2.5px 0 $ac}',
+'.sqs-faint{color:$mu}.sqs-out{opacity:0}.sqs-row.sqs-last{border-bottom:0;border-radius:0 0 6px 6px}',
+'.sqs-empty{margin-left:4px;padding:1px 16px;border:1.5px dashed $soft;border-radius:7px;font:12px/1.5 $sa;color:$mu}',
+'.sqs-row .sqv-b,.sqs-row .sqv-tk{width:22px;height:22px;min-width:22px;padding:0;font-size:12px;margin:0 auto}',
+'.sqs-dunno{background:color-mix(in srgb,var(--warn,#a87824) 28%,$card);color:$fg}',
+'.sqs-ans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}',
+'.sqs-card{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 7px;padding:8px 12px;border-radius:12px;background:$card}',
+'.sqs-card b{font:600 28px/1.1 $hd;color:$fg}.sqs-card>span{font:600 15px/1.2 $hd;color:$fg}.sqs-card small{grid-column:1/-1;font:12px/1.4 $mo;color:$mu}',
+'.sqs-basket{--sqv-bc:$ink;padding:8px 6px 10px;border-radius:12px 12px 30px 30px;background:color-mix(in srgb,var(--sqs-wood) 34%,$card)}',
+'.sqs-blbl{font:12.5px/1.3 $sa;color:$fg;text-align:center;margin-bottom:8px}',
+'.sqs-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 4px}',
+'.sqs-tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0 3px;border-radius:8px;background:$card;font:12px/1.2 $mo;color:$fg}',
+'.sqs-tile .sqs-it{width:28px;height:28px}',
+'.sqs-small .sqs-row{height:30px}',
+'@media (max-height:700px) and (max-width:600px){.sqv-hand>.sqv-stage:has(>.sqs-sql){display:flex;flex-direction:column}.sqv-hand>.sqv-stage:has(>.sqs-sql)>*{width:100%;box-sizing:border-box}.sqv-hand>.sqv-stage>.sqs-sql{order:2;margin-top:8px}}',   // short screens: the drawing first, its SQL under it
+'.sqs-pair{display:flex;flex-direction:column;gap:12px}.sqs-pair>.sqs-shelf{width:100%;margin-top:0}.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-hd>span:last-child,.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-c:last-child,.sqs-pair>.sqs-small span:nth-child(2){padding-left:8px}',
+'@container (max-width:300px){.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-hd>span:last-child,.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-c:last-child{padding-left:3px;padding-right:0}}',
+'@container (min-width:560px){.sqs-pair{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}.sqs-pair>.sqs-shelf{max-width:none}.sqs-pair>.sqs-small{order:2}.sqs-pair>.sqs-small .sqs-row{height:42px}}',
+'@container (max-width:559px){.sqs-pair{gap:8px}.sqs-pair .sqs-sign{min-height:22px;margin-bottom:3px}.sqs-pair .sqs-row{height:34px}.sqs-pair>.sqs-small .sqs-row{height:26px}.sqs-pair .sqs-hd{min-height:20px}}',
+'@container (max-width:300px){.sqs-shelf{--strip:88px;--ic:24px;--idw:48px;--shopw:94px}.sqs-shelf .sqs-it{width:21px;height:21px}.sqs-hd>span,.sqs-c{padding-left:2px;padding-right:2px}.sqs-hd>.sqs-num,.sqs-c.sqs-num{padding-right:5px}.sqs-row{font-size:12.5px}.sqs-hd{font-size:12px}.sqs-box{padding:3px}.sqs-sql{padding:6px 8px}.sqs-ln code{font-size:12px}.sqs-ln>span{font-size:12px}.sqs-tile .sqs-it{width:26px;height:26px}.sqs-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 4px}.sqs-ans{gap:7px}.sqs-card{padding:7px 8px}}',
+'.sqs-tag{display:inline-grid;place-items:center;width:24px;height:22px;margin:0 auto;border-radius:5px 9px 9px 5px;border:1.6px solid $soft;background:$card;font:700 12.5px/1 $sa;color:$fg}',
+'.sqs-tag.sqs-on{border-color:var(--c);background:color-mix(in srgb,var(--c) 26%,$card);box-shadow:inset 0 0 0 1px var(--c)}',
+'.sqs-in2{position:relative;z-index:3;font-size:12px}',
 /* narrow cards: stack */
 '@container (max-width:540px){',
 ' .sqv-cw{grid-template-columns:1fr;gap:14px}',
@@ -1557,6 +1957,8 @@ function render(container, id, params, o) {
   E('p', 'sqv-sr', o.alt || '', root);
   var seg = E('div', 'sqv-segs', null, root);
   var stage = E('div', 'sqv-stage', null, root); stage.setAttribute('aria-hidden', 'true');
+  if (def.byHand) root.classList.add('sqv-hand');
+  // caption, dots and buttons: a footer that stays in view (sticky) while its picture is on screen
   var bar = E('div', 'sqv-bar', null, root);
   var ph = E('p', 'sqv-ph', null, bar); ph.setAttribute('aria-live', 'polite'); ph.setAttribute('aria-atomic', 'true');
   var dots = E('span', 'sqv-dots', null, bar); dots.setAttribute('aria-hidden', 'true');
@@ -1588,7 +1990,7 @@ function render(container, id, params, o) {
     seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Parts');
     sb = labels.map(function (l, i) {
       var b = E('button', 'sqv-btn sqv-sb', l, seg); b.type = 'button';
-      b.addEventListener('click', function () { stopIO(); play(i, true); });
+      b.addEventListener('click', function () { stopIO(); if (def.byHand) go(i, 0); else play(i, true); });
       return b;
     });
   } else seg.remove();
@@ -1600,12 +2002,36 @@ function render(container, id, params, o) {
     sb.forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === g)); });
     var f = flat();
     bStep.setAttribute('aria-label', f >= total ? 'Step: back to the start' : 'Next step, ' + (f + 1) + ' of ' + total);
+    bStep.classList.toggle('sqv-next', !!def.byHand && f < total);   // the obvious next thing until the last step
   }
   function clear() { T.forEach(clearTimeout); T = []; }
-  function go(part, to) {
-    clear(); g = part; build(); m.on = false;
+  function set(part, to) {
+    g = part; build(); m.on = false;
     for (var i = 0; i < to && i < n; i++) ctx.ph[i][1]();
     p = Math.min(to, n); cap();
+  }
+  function go(part, to) { clear(); set(part, to); }
+  /* Nothing under the thumb moves between steps: the stage keeps the height of its tallest state and the caption of its longest.
+     Measured by walking every state once, again only when the width changes. */
+  var wide = 0;
+  function measure(force) {
+    var w = root.offsetWidth;
+    if (!w || (w === wide && !force)) return;
+    wide = w;
+    var at = [g, p], sh = 0, ch = 0, i, j;
+    stage.style.minHeight = ph.style.minHeight = '';
+    var tall = function (e) { return Math.ceil(e.getBoundingClientRect().height); };
+    var see = function () { sh = Math.max(sh, tall(stage)); ch = Math.max(ch, tall(ph)); };
+    for (i = 0; i < labels.length; i++) {
+      set(i, 0); see();
+      for (j = 1; j <= counts[i]; j++) { ctx.ph[j - 1][1](); p = j; if (ctx.lay) ctx.lay(); cap(); see(); }
+    }
+    set(at[0], at[1]);
+    stage.style.minHeight = sh + 'px'; ph.style.minHeight = ch + 'px';
+    var side = getComputedStyle(root).paddingLeft;
+    var sc = root.closest('#learnv');
+    bar.style.bottom = sc && window.innerWidth <= 760 ? '-' + getComputedStyle(sc).paddingBottom : '';
+    bar.style.marginLeft = bar.style.marginRight = '-' + side; bar.style.paddingLeft = bar.style.paddingRight = side;
   }
   function gotoFlat(f) {
     var i = 0;
@@ -1625,18 +2051,23 @@ function render(container, id, params, o) {
     if (RM()) { go(part, 1e9); return; }
     go(part, 0);
     var gap = def.gap || 300;
+    // a caption stays up long enough to read it
+    var read = function () { return 1200 + 65 * ph.textContent.length; };
     var next = function () {
       if (p >= n && (only || g >= labels.length - 1)) return;
-      var d = adv(true); T.push(setTimeout(next, d + (p ? gap : 400)));
+      var d = adv(true); T.push(setTimeout(next, Math.max(d + (p ? gap : 400), read())));
     };
-    T.push(setTimeout(next, 250));
+    T.push(setTimeout(next, read()));
   }
   function step() { clear(); adv(!RM()); }
   function stopIO() { if (io) { io.disconnect(); io = null; } }
   bStep.addEventListener('click', function () { stopIO(); step(); });
-  bRep.addEventListener('click', function () { stopIO(); if (RM()) go(0, 0); else play(0); });
+  function replay() { stopIO(); if (def.byHand || RM()) go(0, 0); else play(0); }
+  bRep.addEventListener('click', replay);
 
-  if (RM()) go(0, 1e9);
+  // everyday pictures (def.byHand) rest on Start and move only when Step is tapped
+  if (def.byHand) go(0, 0);
+  else if (RM()) go(0, 1e9);
   else {
     go(0, 0);
     if ('IntersectionObserver' in window) {
@@ -1646,10 +2077,12 @@ function render(container, id, params, o) {
       io.observe(root);
     } else play(0);
   }
-  if ('ResizeObserver' in window) { ro = new ResizeObserver(function () { if (ctx && ctx.lay) ctx.lay(); }); ro.observe(stage); }
+  measure();
+  if (D.fonts && D.fonts.ready) D.fonts.ready.then(function () { if (root.isConnected) measure(true); });
+  if ('ResizeObserver' in window) { ro = new ResizeObserver(function () { measure(); if (ctx && ctx.lay) ctx.lay(); }); ro.observe(root); }
 
   return {
-    replay: function () { stopIO(); play(0); },
+    replay: replay,
     step: function () { stopIO(); step(); },
     goto: function (f) { stopIO(); gotoFlat(f); },
     destroy: function () { clear(); m.stop(); stopIO(); if (ro) ro.disconnect(); root.remove(); },
@@ -1660,5 +2093,9 @@ function render(container, id, params, o) {
   };
 }
 
-window.SQLVisuals = { render: render, ids: Object.keys(V), defaults: function (id) { return V[id] && JSON.parse(JSON.stringify(V[id].d)); } };
+/* Pictures in their own files (src/pictures/*.js) register here and share the helpers. See concepts/learn/PICTURES.md. */
+var kit = { E: E, sqlBox: sqlBox, sqlMark: sqlMark, shelf: shelf, treatShelf: treatShelf, treat: treat, treats: treats, shelfData: shelfData, setRow: setRow, pop: pop, hop: hop, tick: tick,
+  tbl: tbl, fold: fold, fmt: fmt, RM: RM, css: function (text) { CSS += text; } };
+Object.keys(V).forEach(function (id) { if (/^shelf-/.test(id)) V[id].byHand = true; });
+window.SQLVisuals = { kit: kit, add: function (id, def) { if (def.byHand === undefined) def.byHand = true; V[id] = def; }, render: render, get ids() { return Object.keys(V); }, defaults: function (id) { return V[id] && JSON.parse(JSON.stringify(V[id].d)); } };
 })();
