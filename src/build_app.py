@@ -78,7 +78,7 @@ shutil.copy(root / 'src/privacy.html', out / 'privacy.html')   # public page bot
 SITE_URL = 'https://kinglogix.github.io/sql-lab/'
 TITLE = 'SQL Lab: learn SQL by writing it'
 DESC = 'Learn SQL by writing it. Short lessons and real queries on a sample trading company, SQL Server style, in a cosy study room with Sky the corgi.'
-ALT = 'SQL Lab by Sky\'s Study. Small screen. Real SQL. Cosy learning.'
+ALT = 'SQL Lab by Biscuit &amp; Bracket. Small screen. Real SQL. Cosy learning.'
 
 # ---- manifest ----
 manifest = {

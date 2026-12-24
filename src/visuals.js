@@ -929,7 +929,7 @@ function tbl(par, cols, rows, o) {
     rows.forEach(function (r) { W = Math.max(W, show(r[i], i).length); });
     var need = Math.max(H, Math.min(W, 18) * 7.2 + 10), floor = nc[i] ? W * 7.3 + 10 : Math.min(W, 5) * 7.3 + 10;
     floor = Math.max(floor, Hs * 5.9 + 8);
-    return 'minmax(' + Math.round(floor) + 'px,' + Math.round(need) + 'fr)';
+    return 'minmax(calc(' + Math.round(floor) + 'px*var(--gk,1)),' + Math.round(need) + 'fr)';
   }).concat(tail.map(function (t) { return t.w || '34px'; })).join(' ');
   var t = E('div', 'sqv-tb', null, par), hd = E('div', 'sqv-tbh', null, t);
   hd.style.setProperty('--gt', gt);
@@ -1765,7 +1765,7 @@ var CSS = [
 '.sqv-ps{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1.3fr);gap:8px;align-items:start}',
 '.sqv-src .sqv-lbl{margin-bottom:8px}',
 '.sqv-slots{display:flex;flex-direction:column;gap:8px}',
-'.sqv-arr{align-self:center;display:flex;justify-content:center;color:$ink;opacity:.55}',
+'.sqv-arr{align-self:center;display:flex;justify-content:center;align-items:center;color:$ink;opacity:.55}.sqv-arr.sqv-off{opacity:0}.sqv .sqv-arr svg{flex:none;width:48px;max-width:100%;height:16px}',
 '.sqv-dst,.sqv-parts{display:flex;flex-direction:column;gap:10px}',
 '.sqv-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 16px}',
 '.sqv-part{--sqv-bc:var(--c);margin-top:22px;padding:8px 10px;border-radius:14px;background:color-mix(in srgb,var(--c) 9%,transparent)}',
@@ -1813,7 +1813,7 @@ var CSS = [
 '.sqv-inner{--sqv-bc:$ac;border-radius:14px;padding:22px 12px 10px;background:color-mix(in srgb,$ac 7%,transparent);margin-top:10px}',
 '.sqv-tag{z-index:3;position:absolute;left:12px;top:-11px;display:flex;gap:6px;align-items:center;padding:1px 9px;border-radius:999px;background:var(--c,$ac);color:$on;font:600 11.5px/1.6 $mo}',
 '.sqv-isql{font:12.5px/1.5 $mo;color:$fg;overflow-wrap:anywhere}.sqv-ires{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;min-height:25px}',
-'.sqv-down{transform:rotate(90deg);height:36px}',
+'.sqv-down{height:36px}.sqv .sqv-down svg{width:32px;transform:rotate(90deg)}',
 '.sqv-outer .sqv-code{margin-bottom:8px}.sqv-run{box-shadow:0 0 0 3px color-mix(in srgb,$ac 18%,transparent)}',
 '.sqv-ex{display:grid;grid-template-columns:minmax(0,1.1fr) 56px minmax(0,1fr);gap:8px;align-items:start}.sqv-ex .sqv-list{gap:6px}',
 '.sqv-crow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center}',
@@ -1824,7 +1824,7 @@ var CSS = [
 '.sqv-mth{color:$mu;font-family:$sa;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 '.sqv-mtr{display:contents}.sqv-mtr>span{background:$card;border-radius:6px;padding:4px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 '.sqv-mtr.sqv-off>span{opacity:0}',
-'@container (max-width:540px){.sqv-ex{grid-template-columns:1fr}.sqv-ex>.sqv-arr{transform:rotate(90deg);height:36px}.sqv-ns{flex-direction:column;align-items:stretch}.sqv-ns>.sqv-arr{transform:rotate(90deg);height:30px}.sqv-ns>.sqv-step{max-width:none}.sqv-ca{grid-template-columns:minmax(0,1fr) repeat(var(--n),44px);gap:6px}.sqv-crow{gap:6px}}',
+'@container (max-width:540px){.sqv-ex{grid-template-columns:1fr}.sqv-ex>.sqv-arr{height:36px}.sqv-ns{flex-direction:column;align-items:stretch}.sqv-ns>.sqv-arr{height:30px}.sqv-ns>.sqv-step{max-width:none}.sqv-ca{grid-template-columns:minmax(0,1fr) repeat(var(--n),44px);gap:6px}.sqv-crow{gap:6px}}',
 /* foundations visuals */
 '.sqv-tb{display:flex;flex-direction:column;min-width:0;--c:$ac}',
 '.sqv-tbh,.sqv-tr{display:grid;grid-template-columns:var(--gt);align-items:center}',
@@ -1920,7 +1920,7 @@ var CSS = [
 ' .sqv-qo{grid-template-columns:1fr;gap:12px}',
 ' .sqv-strip{flex-direction:row;flex-wrap:wrap;gap:6px}.sqv-cl{padding:4px 9px;font-size:12px}',
 ' .sqv-ps{grid-template-columns:minmax(0,1fr);gap:4px}.sqv-slots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}',
-' .sqv-arr{transform:rotate(90deg);height:40px}',
+' .sqv-arr{height:36px}.sqv .sqv-arr svg{width:32px;transform:rotate(90deg)}',
 ' .sqv-chip{font-size:12px;padding:0 8px;gap:6px}',
 ' .sqv-g{gap:6px}',
 ' .sqv-cell{min-width:40px}.sqv-rhx,.sqv-colh{min-width:40px}',
@@ -1929,7 +1929,9 @@ var CSS = [
 ' .sqv-ph{flex-basis:100%}',
 ' .sqv-rt{grid-template-columns:minmax(0,1fr) repeat($n,40px);gap:8px 6px}.sqv-fh{font-size:10px;padding:2px 1px}.sqv-rt .sqv-cell{min-width:0}',
 '}',
-'@container (max-width:250px){.sqv-g,.sqv-slots{grid-template-columns:1fr}}'
+'@container (max-width:262px){.sqv-tb{--gk:.9}.sqv-tr{font-size:11px}.sqv-tc{padding:0 2px}.sqv-th{padding:2px 2px}}',
+'@container (max-width:250px){.sqv-g,.sqv-slots{grid-template-columns:1fr}}',
+'@media (max-height:900px) and (max-width:760px){.sqv-sp .sqv-tr{height:23px}.sqv-sp .sqv-tc{line-height:20px}.sqv-sp .sqv-tr+.sqv-tr{margin-top:2px}.sqv-sp .sqv-lbl{margin-bottom:0}.sqv-sp .sqv-tbh{padding-bottom:2px}.sqv-sp .sqv-arr{height:32px}.sqv-stage:has(>.sqv-sp)>.sqv-code{margin-bottom:6px;padding:4px 10px}}'
 ].join('\n').replace(/\$([a-z]+)/g, 'var(--sqv-$1)'); // $ac = var(--sqv-ac)
 
 function inject() {
@@ -2059,7 +2061,16 @@ function render(container, id, params, o) {
     };
     T.push(setTimeout(next, read()));
   }
-  function step() { clear(); adv(!RM()); }
+  function step() { clear(); adv(!RM()); follow(); }
+  /* A picture taller than the room above its caption: a tap on Step brings the part it just drew into view. */
+  function follow() {
+    var sc = root.closest('#learnv'); if (!sc || def.byHand) return;
+    if (!p) { var up = root.getBoundingClientRect().top - sc.getBoundingClientRect().top; if (up < 0) sc.scrollBy({ top: up, behavior: RM() ? 'auto' : 'smooth' }); return; }
+    var low = 0;
+    stage.querySelectorAll('*').forEach(function (e) { if (!e.closest('.sqv-off,svg')) low = Math.max(low, e.getBoundingClientRect().bottom); });
+    var hid = low + 8 - bar.getBoundingClientRect().top;
+    if (hid > 1) sc.scrollBy({ top: hid, behavior: RM() ? 'auto' : 'smooth' });
+  }
   function stopIO() { if (io) { io.disconnect(); io = null; } }
   bStep.addEventListener('click', function () { stopIO(); step(); });
   function replay() { stopIO(); if (def.byHand || RM()) go(0, 0); else play(0); }

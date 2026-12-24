@@ -46,5 +46,5 @@ and only then show the two lines that ask it something.
 - Candidates if learners ask for more: jn-02 (an apple from the garden has no tag: INNER loses it, LEFT keeps it), sum-04 (WHERE before the basket
   is sorted, HAVING after).
 
-## For other Sky's Study products
+## For other Biscuit & Bracket products
 Same shelf, same four rows. Python Lab: the shelf becomes a list, then a DataFrame. R Lab: a data frame, then `ggplot` bars standing on the shelves.

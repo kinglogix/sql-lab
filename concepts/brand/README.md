@@ -1,6 +1,6 @@
-# Sky's Study
+# Biscuit & Bracket
 
-**Study with Sky.** A family of calm practice apps, starting with **SQL Lab by Sky's Study**. Later products: **Python Lab** and **R Lab**. Each one is a cosy study room with a red-and-white corgi named Sky, where you write real code from scratch and mistakes feel safe.
+**Study with Sky.** A family of calm practice apps, starting with **SQL Lab by Biscuit & Bracket**. Later products: **Python Lab** and **R Lab**. Each one is a cosy study room with a red-and-white corgi named Sky, where you write real code from scratch and mistakes feel safe.
 
 This book is the brand. It records how the SQL Lab app already looks and talks, so every new screen and every new product matches it.
 
@@ -82,7 +82,7 @@ Sky is a red-and-white corgi drawn in clean cel-anime style. The model sheets ar
 
 ## Voice
 
-Sky's Study speaks like a kind study buddy who knows SQL Server. Lines are short, warm and in plain words. They encourage without being pushy, and they avoid overdoing the cute.
+Biscuit & Bracket speaks like a kind study buddy who knows SQL Server. Lines are short, warm and in plain words. They encourage without being pushy, and they avoid overdoing the cute.
 
 | Moment | Say | Not |
 |---|---|---|
@@ -97,9 +97,10 @@ Explain SQL using SQL Server habits. For an analyst audience, use Tableau analog
 
 ## Naming
 
-- **Full names.** Use "SQL Lab by Sky's Study", or just "SQL Lab" inside the app. Later names are "Python Lab" and "R Lab".
+- **Full names.** Use "SQL Lab by Biscuit & Bracket", or just "SQL Lab" inside the app. Later names are "Python Lab" and "R Lab".
 - **Tagline.** "Study with Sky".
-- **Spelling.** Always write Sky's Study with the apostrophe and capital S's, never "Skys Study" or "SkyStudy".
+- **Spelling.** Always write Biscuit & Bracket, with the "&" and capital B's. Use "biscuitandbracket" only where "&" isn't allowed (web addresses, app ids).
+- **What it means.** The biscuit is Sky's treat; the bracket is the code, and the `[Sky]` logo. Sky stays the mascot of every product.
 - **Before public launch.** Run a formal trademark search and secure a domain.
 
 ## Files
