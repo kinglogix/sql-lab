@@ -1089,71 +1089,66 @@ function pathSelect(id, scroll){
 function pathOpenFromHome(id){ LRN.sel = id; LRN.pathScroll = true; const h = 'path-' + id; if (location.hash !== '#' + h) location.hash = h; else showView('path'); }
 const DATA_START = 'before-first-query';
 const DATA_LESSON = 'fq-01-what-is-a-table';
-/* The opening chapter: one story in the shop, five beats, something to do on each, on the same live card as the first query
-   (liveCard in app.html). nwlab.dataChapter = {v:2, step (beat 0-4), done, wrap (on the closing screen), q:{beat: typed SQL},
-   solved, misses, shown (Show me filled this beat), helped (the last beat needed Show me)}. The glow shows the way on beats 1-3 only. */
+/* The opening chapter: one story in the shop, four beats, something to do on each, on the same live card as the first query
+   (liveCard in app.html). nwlab.dataChapter = {v:3, step (beat 0-3), done, wrap (on the closing screen), q:{beat: typed SQL},
+   solved, misses, shown (Show me filled this beat), helped (the last beat needed Show me)}. The glow shows the way on beat 1 only.
+   Sorting is not here: it belongs to Lesson 3. Tables are written without dbo. (both are accepted); Lesson 1 explains it. */
 const CH_SQL = {
-  0: 'SELECT ProductName, UnitPrice\nFROM dbo.Products',
-  2: 'SELECT ProductName, UnitPrice\nFROM dbo.Products\nORDER BY UnitPrice DESC',
-  4: 'SELECT CategoryName\nFROM dbo.Categories'
+  0: 'SELECT ProductName, UnitPrice\nFROM Products',
+  3: 'SELECT CategoryName\nFROM Categories'
 };
+const CH_KEYS = {words: ['SELECT', 'FROM'], syms: ['*', ',']};   // the names offered are whatever is in scope
 const CH_BEATS = [
   {title: 'Just the prices.', ask: '* means every column. This time, pick two: ProductName and UnitPrice.'},
   {title: 'What does Chang cost?', ask: "Tap Chang's price below."},
-  {title: "What's the priciest thing here?", ask: 'Sort by price, biggest first: ORDER BY UnitPrice DESC.'},
-  {title: 'Who makes it?', ask: 'Côte de Blaye comes from supplier 18. Tap the 18.'},
+  {title: 'Who makes it?', ask: ''},   // names Chang's supplier number, read from the data
   {title: 'Your turn.', ask: 'Which kinds of food do they sell? Look in Categories.'}
 ];
+/* saved by the five-beat chapter (v2, with a sorting beat third) -> the beat that carries on from there */
+const CH_FROM_V2 = [0, 1, 2, 2, 3];
 function dataChapterState(){
   const saved = store.get('dataChapter', null);
-  if (saved && saved.v === 2 && Number.isInteger(saved.step) && saved.step >= 0 && saved.step < CH_BEATS.length) return saved;
-  const done = !!(saved && saved.done) || store.get('dataStart', 0) === 3;   // finished stays finished; midway in the old chapter starts this one
-  return {v: 2, step: 0, done, wrap: !!(done && saved && saved.wrap), q: {}};
+  const ok = saved && Number.isInteger(saved.step) && saved.step >= 0;
+  if (ok && saved.v === 3 && saved.step < CH_BEATS.length) return saved;
+  const done = !!(saved && saved.done) || store.get('dataStart', 0) === 3;   // finished stays finished; midway in the oldest chapter starts over
+  const wrap = !!(done && saved && saved.wrap);
+  if (!ok || saved.v !== 2 || saved.step >= CH_FROM_V2.length) return {v: 3, step: 0, done, wrap, q: {}};
+  const moved = old => { const out = {}; [[0, 0], [1, 1], [3, 2], [4, 3]].forEach(([from, to]) => { if (old && old[from] != null) out[to] = old[from]; }); return out; };
+  return {v: 3, step: CH_FROM_V2[saved.step], done, wrap, q: moved(saved.q), ok: moved(saved.ok), helped: saved.helped,
+    solved: saved.step === 2 ? null : saved.solved, misses: saved.step === 2 ? null : saved.misses, shown: saved.step === 2 ? null : saved.shown};
 }
 function openDataStart(){ location.hash = DATA_START; }
 function chapterRow(current){
   const state = dataChapterState();
   const status = state.done ? 'done, open to revisit' : store.get('dataChapter', null) || state.step ? 'in progress' : 'not started';
   return el('li',{class:(state.done ? 'd' : '') + (current ? ' c' : '')}, el('button',{class:'lrow',type:'button','data-chapter-row':status,onclick:() => {
-    if (state.done) store.set('dataChapter', {v: 2, step: 0, done: true, wrap: false, q: {}});
+    if (state.done) store.set('dataChapter', {v: 3, step: 0, done: true, wrap: false, q: {}});
     openDataStart();
   }}, el('span',{class:'n',text: state.done ? '✓' : '·'}), el('span',{},'Opening chapter'), el('span',{class:'sr',text:status})));
 }
-/* the key to glow for what is typed so far (beats 1 and 3): 'run' when it is all there, null once it is no longer on the way there.
-   start: what beat 3 began with (their own beat 1 query). */
-function chNext(step, value, start){
-  const tidy = s => s.replace(/\s+/g, ' ').replace(/ ?, ?/g, ',').replace(/;? ?$/, '').trim();
-  const v = tidy(value), pairs = [['ProductName', ',', 'UnitPrice'], ['UnitPrice', ',', 'ProductName']];
+/* the key to glow for what is typed so far (beat 1): 'run' when it is all there, null once it is no longer on the way there */
+function chNext(value){
+  const v = noDbo(value).replace(/\s+/g, ' ').replace(/ ?, ?/g, ',').replace(/;? ?$/, '').trim();
+  const pairs = [['ProductName', ',', 'UnitPrice'], ['UnitPrice', ',', 'ProductName']];
   const first = list => list.reduce((found, steps) => found || stepNext(steps, v), null);
-  const all = tail => pairs.map(p => ['SELECT', ...p, 'FROM', 'dbo.', 'Products', ...tail]);
-  if (step === 0) {
-    // the template they start from: only the two columns are missing
-    const m = v.match(/^SELECT ?(.*?) ?FROM (?:DBO\.)?PRODUCTS$/i);
-    return m ? pairs.reduce((found, p) => found || stepNext(p, m[1]), null) : first(all([]));
-  }
-  const tail = ['ORDER BY', 'UnitPrice', 'DESC'];
-  return first([...all(tail), [tidy(start), ...tail]]);
+  // the template they start from: only the two columns are missing
+  const m = v.match(/^SELECT ?(.*?) ?FROM PRODUCTS$/i);
+  return m ? pairs.reduce((found, p) => found || stepNext(p, m[1]), null) : first(pairs.map(p => ['SELECT', ...p, 'FROM', 'Products']));
 }
 /* does this result answer the beat? '' when it does, otherwise one plain line about what to change */
 function chJudge(step, res, sql, data){
   const col = n => res.columns.findIndex(c => c.toLowerCase() === n.toLowerCase());
   const rows = data.Products.rows.length;
-  if (step === 4) {
+  if (step === 3) {
     const P = data.Categories, i = P.columns.indexOf('CategoryName'), names = P.rows.map(r => r[i]);
     const found = res.columns.some((c, j) => names.every(n => res.rows.some(r => r[j] === n)));
     if (found && res.rows.length === names.length) return '';
     return !/\bCategories\b/i.test(sql) ? 'That is a different table. Look in Categories.' : found ? 'Show each kind once.' : 'Close. Ask for the column with the names too.';
   }
   const name = col('ProductName'), price = col('UnitPrice');
-  if (step === 0) {
-    if (name >= 0 && price >= 0 && res.columns.length === 2) return res.rows.length === rows ? '' : `That kept ${plural(res.rows.length, 'row')}. Keep all ${rows} for now.`;
-    if (res.columns.length > 2) return `That's ${res.columns.length} columns. Keep just the name and the price.`;
-    return name < 0 && price < 0 ? 'Ask for ProductName and UnitPrice.' : `One of the two so far. Add ${name < 0 ? 'ProductName' : 'UnitPrice'}, after a comma.`;
-  }
-  if (name < 0 || price < 0) return 'Keep the name and the price in the list.';
-  if (res.rows.length && res.rows[0][name] === 'Côte de Blaye') return '';
-  return !/\bORDER\s+BY\b/i.test(sql) ? 'Same order as before. Add ORDER BY UnitPrice DESC.'
-    : !/\bDESC\b/i.test(sql) ? 'That put the cheapest first. Add DESC at the end.' : 'The priciest should be on top. Sort by UnitPrice.';
+  if (name >= 0 && price >= 0 && res.columns.length === 2) return res.rows.length === rows ? '' : `That kept ${plural(res.rows.length, 'row')}. Keep all ${rows} for now.`;
+  if (res.columns.length > 2) return `That's ${res.columns.length} columns. Keep just the name and the price.`;
+  return name < 0 && price < 0 ? 'Ask for ProductName and UnitPrice.' : `One of the two so far. Add ${name < 0 ? 'ProductName' : 'UnitPrice'}, after a comma.`;
 }
 let ch = null;
 function chDispose(){ if (!ch) return; const c = ch; ch = null; if (c.live) c.live.dispose(); }
@@ -1170,30 +1165,31 @@ function renderDataStart(){
   save();
   const step = state.step, beat = CH_BEATS[step];
   const button = (action, text, onclick, attrs = {}) => el('button',{class:'btn', type:'button', 'data-chapter-action':action, text, onclick, ...attrs});
-  const box = el('section',{class:'data-start fqbox chbox' + (step === 1 || step === 3 ? ' looking' : ''), id:'chapterLive', 'data-scene':String(step + 1), 'aria-labelledby':'data-chapter-title'});
+  const box = el('section',{class:'data-start fqbox chbox' + (step === 1 || step === 2 ? ' looking' : ''), id:'chapterLive', 'data-scene':String(step + 1), 'aria-labelledby':'data-chapter-title'});
   const mine = ch = {at, box, live: null};
   const top = el('div',{class:'data-top'},
     step ? button('back', 'Back', () => move(step - 1), {class:'hpick'}) : el('span'),
     el('div',{class:'hsegs data-dots', role:'img', 'aria-label':`Beat ${step + 1} of ${CH_BEATS.length}`}, ...CH_BEATS.map((_, i) => el('i',{class: i < step ? 'd' : i === step ? 'c' : ''}))),
     el('a',{href:'#path', class:'data-path hpick', text:'Path'}));
   const title = el('h1',{id:'data-chapter-title', tabindex:'-1', text: beat.title});
-  const ask = el('p',{class:'chask', text: beat.ask});
-  const guided = step <= 2;
-  const L = mine.live = liveCard({outId:'chOut', btnId:'chRun', value: step === 1 ? state.q[0] || CH_SQL[0] : step === 3 ? state.q[2] || CH_SQL[2] : startSQL(),
-    next: guided && step !== 1 ? v => state.solved ? null : chNext(step, v, state.q[0] || CH_SQL[0]) || 'back' : null,
-    onRun: () => run(), onChange: v => { if (step === 1 || step === 3) return; state.q[step] = v;
+  // Chang's supplier number comes from the data itself
+  const P = data.Products, sid = P.rows.find(r => r[P.columns.indexOf('ProductName')] === 'Chang')[P.columns.indexOf('SupplierID')];
+  const ask = el('p',{class:'chask', text: step === 2 ? `Chang comes from supplier ${sid}. Tap the ${sid}.` : beat.ask});
+  const L = mine.live = liveCard({outId:'chOut', btnId:'chRun', keyset: CH_KEYS, value: step === 1 || step === 2 ? state.q[0] || CH_SQL[0] : startSQL(),
+    next: step === 0 ? v => state.solved ? null : chNext(v) || 'back' : null,
+    onRun: () => run(), onChange: v => { if (step === 1 || step === 2) return; state.q[step] = v;
       say.classList.add('stale'); if (state.solved) { state.solved = false; L.out.textContent = ''; say.textContent = ''; paint(); } save(); }});
   const {card, out, main} = L;
   const say = el('p',{class:'chsay', role:'status', 'aria-atomic':'true'});
-  const help = el('p',{class:'chhint', hidden:true, text:'Start with SELECT. Then the column that holds the names, then FROM dbo. and the table.'});
-  const extra = step === 3 ? el('div',{class:'chlook'}) : null;
+  const help = el('p',{class:'chhint', hidden:true, text:'Start with SELECT. Then the column that holds the names, then FROM and the table.'});
+  const extra = step === 2 ? el('div',{class:'chlook'}) : null;
   const act = el('div',{class:'fqact'}, main);
   const showMe = button('show', 'Show me', () => {
     state.shown = true;
-    if (step === 1 || step === 3) { solve(); return; }
+    if (step === 1 || step === 2) { solve(); return; }
     L.ed.cm.setValue(CH_SQL[step]); L.ed.cm.setCursor(L.ed.cm.lineCount(), 0); showMe.hidden = true; say.className = 'chsay'; say.textContent = 'There it is. Press Run.'; save();
   }, {class:'hpick'});
-  const hint = step === 4 ? button('hint', 'Hint', () => { help.hidden = !help.hidden; hint.setAttribute('aria-expanded', String(!help.hidden)); }, {class:'hpick', 'aria-expanded':'false'}) : null;
+  const hint = step === 3 ? button('hint', 'Hint', () => { help.hidden = !help.hidden; hint.setAttribute('aria-expanded', String(!help.hidden)); }, {class:'hpick', 'aria-expanded':'false'}) : null;
   if (hint) act.append(hint);
   act.append(showMe);
   box.append(top, title, ask, card, extra || '', out, say, help, act);
@@ -1201,7 +1197,7 @@ function renderDataStart(){
 
   function startSQL(){
     if (state.q[step] != null) return state.q[step];
-    return step === 0 ? 'SELECT \nFROM dbo.Products' : step === 2 ? state.q[0] || CH_SQL[0] : '';
+    return step === 0 ? 'SELECT \nFROM Products' : '';
   }
   // a beat already solved comes back solved: its query, its result and Continue
   function move(to){
@@ -1217,8 +1213,8 @@ function renderDataStart(){
     box.classList.toggle('solved', solved);   // the question has done its job: its room goes to the answer
     main.textContent = solved ? 'Continue' : 'Run';
     main.dataset.chapterAction = solved ? 'continue' : 'run';
-    main.hidden = !solved && (step === 1 || step === 3);
-    box.classList.toggle('won', solved || step === 1 || step === 3);
+    main.hidden = !solved && (step === 1 || step === 2);
+    box.classList.toggle('won', solved || step === 1 || step === 2);
     showMe.hidden = solved || (state.misses || 0) < 2;
     if (hint) { hint.hidden = solved; if (solved) help.hidden = true; }
   }
@@ -1233,18 +1229,17 @@ function renderDataStart(){
     L.glow();
   }
   async function run(quiet){
-    if ((state.solved && !quiet) || step === 1 || step === 3) return;
+    if ((state.solved && !quiet) || step === 1 || step === 2) return;
     if (!quiet) snd('button');
     say.textContent = '';
     const q = await L.query(data, quiet); if (ch !== mine) return;
     if (!q) { if (!quiet) miss(''); return; }
     const res = q.res, why = chJudge(step, res, q.text, data);
     const roomy = matchMedia(FQ_ROOMY).matches;
-    out.append(gridEl(res, step === 4 ? 8 : roomy ? 6 : 3, {plain: true}));
+    out.append(gridEl(res, step === 3 ? 8 : roomy ? 6 : 3, {plain: true}));
     if (why) { miss(why); if (!quiet) { snd('disabled'); L.react('err'); } return; }
     state.solved = true; (state.ok = state.ok || {})[step] = L.ed.cm.getValue(); save();
     won(step === 0 ? `2 columns, still ${res.rows.length} rows. SELECT picks columns.`
-      : step === 2 ? 'Côte de Blaye, $263.50. DESC means biggest first.'
       : `${res.rows.length} kinds of food.${state.shown ? '' : ' You wrote that yourself.'}`, quiet);
   }
   function solve(){ state.solved = true; passed(); save(); if (step === 1) solveCell(); else solveId(); }
@@ -1262,17 +1257,18 @@ function renderDataStart(){
     const hit = shown.findIndex(r => r[ni] === 'Chang');
     const t = el('table',{class:'grid chgrid'});
     const numCls = v => typeof v === 'number' ? 'num' : '';   // numbers sit on the right, as in every result grid
-    const head = el('tr',{}, ...res.columns.map((c, j) => el('th',{scope:'col', text:c, class: [!quiet && j === pi ? 'guide' : '', typeof (res.rows[0] || [])[j] === 'number' ? 'num' : ''].join(' ').trim()})));
+    const head = el('tr',{}, ...res.columns.map((c, j) => el('th',{scope:'col', text:c, class: typeof (res.rows[0] || [])[j] === 'number' ? 'num' : ''})));
     const tb = el('tbody');
     const cross = (i, j) => {
       tb.querySelectorAll('tr').forEach((tr, a) => [...tr.children].forEach((td, b) => { td.classList.toggle('cross', a === i || b === j); td.classList.toggle('at', a === i && b === j); }));
       [...head.children].forEach((th, b) => { th.classList.remove('guide'); th.classList.toggle('cross', b === j); });
     };
-    shown.forEach((r, i) => tb.append(el('tr',{}, ...r.map((v, j) => el('td',{class:numCls(v)}, el('button',{type:'button', class:'chcell' + (!state.solved && i === hit && j === ni ? ' guide' : ''),
+    shown.forEach((r, i) => tb.append(el('tr',{}, ...r.map((v, j) => el('td',{class:numCls(v)}, el('button',{type:'button', class:'chcell' + '',
       'aria-label':`${res.columns[j]} ${v}, row ${r[ni]}`, text:String(v), onclick:() => {
         if (state.solved) return;
         if (i === hit && j === pi) { snd('select'); state.solved = true; passed(); save(); solveCell(); return; }
         cross(i, j); snd('disabled'); L.react('err');
+        if (i !== hit) tb.rows[hit].cells[ni].firstChild.classList.add('guide');   // only once they have looked and missed: here is the row
         miss(i === hit ? "That's Chang's name. Slide across to the price." : j === pi ? `That's the price of ${r[ni]}. Find the Chang row.` : 'Find the Chang row, then look across to the price.');
       }}))))));
     t.append(el('thead',{},head), tb);
@@ -1283,10 +1279,10 @@ function renderDataStart(){
     };
     if (state.solved) solveCell(true);
   }
-  /* beat 4: one product, then the supplier its number points to */
+  /* beat 3: Chang, then the supplier its number points to */
   function supplierBoard(){
     L.db = L.db || NWEngine.load(SQL, data);
-    const [name, sid] = NWEngine.run(L.db, 'SELECT TOP 1 ProductName, SupplierID FROM dbo.Products ORDER BY UnitPrice DESC').rows[0];
+    const [name, sid] = NWEngine.run(L.db, "SELECT ProductName, SupplierID FROM dbo.Products WHERE ProductName = 'Chang'").rows[0];
     const [company, city, country] = NWEngine.run(L.db, `SELECT CompanyName, City, Country FROM dbo.Suppliers WHERE SupplierID = ${Number(sid)}`).rows[0];
     const wrong = () => { snd('disabled'); L.react('err'); miss('Not that one. Tap the number under SupplierID.'); };
     const cell = (v, onclick, label, cls) => el('td',{class:typeof v === 'number' ? 'num' : ''}, el('button',{type:'button', class:'chcell' + (cls || ''), 'aria-label':label, text:String(v), onclick}));
@@ -1297,9 +1293,7 @@ function renderDataStart(){
     extra.replaceChildren(product);
     solveId = still => {
       idBtn.firstChild.classList.add('at');
-      extra.append(el('div',{class:'chsupplier' + (still || skyRM() ? '' : ' slide')}, el('small',{text:`Suppliers, SupplierID ${sid}`}), el('b',{text:company}), el('span',{text:`${city}, ${country}`})),
-        el('details',{class:'chwhy'}, el('summary',{text:'Why not just write the name?'}),
-          el('p',{text:'A supplier’s name is kept in one place, the Suppliers table. If it changes, you fix it once, and every product still points to it.'})));
+      extra.append(el('div',{class:'chsupplier' + (still || skyRM() ? '' : ' slide')}, el('small',{text:`Suppliers, SupplierID ${sid}`}), el('b',{text:company}), el('span',{text:`${city}, ${country}`})));
       won('Tables point to each other with ID numbers.', still);
     };
     if (state.solved) solveId(true);
@@ -1310,7 +1304,7 @@ function renderDataStart(){
   if (step === 0) L.ed.cm.setCursor(0, L.ed.cm.getLine(0).length);   // where the * was: the column names are offered there
   paint();
   if (step === 1) priceBoard(!!state.solved);
-  else if (step === 3) supplierBoard();
+  else if (step === 2) supplierBoard();
   else if (state.solved) run(true);
   host.scrollTop = 0; title.focus({preventScroll:true});
 }
@@ -1318,14 +1312,14 @@ function renderDataStart(){
 function drawChapterDone(host, state){
   const spot = el('div',{class:'spot'});
   const title = el('h1',{id:'data-chapter-title', tabindex:'-1', text:'Chapter done'});
-  // the same column and heading as the beats: all five dots filled, then the moment with Sky
+  // the same column and heading as the beats: all four dots filled, then the moment with Sky
   const box = el('section',{class:'data-start chbox chdone', 'data-scene':'done', 'aria-labelledby':'data-chapter-title'},
     el('div',{class:'data-top'}, el('span'),
       el('div',{class:'hsegs data-dots', role:'img', 'aria-label':`All ${CH_BEATS.length} beats done`}, ...CH_BEATS.map(() => el('i',{class:'d'}))),
       el('a',{href:'#path', class:'data-path hpick', text:'Path'})),
     title,
     el('div',{class:'hcard chcard'}, el('div',{class:'hfsky', 'aria-hidden':'true'}, spot),
-      el('p',{class:'data-done', text: state.helped ? 'You picked columns, sorted by price, followed an ID and found the kinds of food.' : 'You picked columns, sorted by price, followed an ID and wrote one on your own.'}),
+      el('p',{class:'data-done', text: state.helped ? 'You picked columns, found a price, followed an ID and found the kinds of food.' : 'You picked columns, found a price, followed an ID and wrote one on your own.'}),
       el('button',{class:'btn primary', type:'button', 'data-chapter-action':'lesson', text:'Start Lesson 1', onclick:() => learnGo('learn-' + DATA_LESSON + '-from-data')})));
   ch = {at:'done', box, live:null};
   host.replaceChildren(el('div',{class:'hwrap chwrap'}, box));
@@ -1524,7 +1518,7 @@ function homeNextCard(n, {warm, onGo}){
   card.append(el('span',{class:'heyebrow',id:'upEyebrow',text:n.eyebrow}), el('h2',{class:'hutitle',id:'upTitle',text:n.title}));
   if (n.segs.length) card.append(el('div',{class:'hsegs',role:'img','aria-label': n.kind === 'lesson' ? `Lesson ${n.i + 1} of ${n.n}` : `${n.segs.filter(x => x === 'd').length} of ${n.segs.length} parts done`}, ...n.segs.map(x => el('i',{class:x}))));
   let sub = '';
-  if (n.kind === 'chapter') sub = 'About 3 minutes, a few taps at a time.';
+  if (n.kind === 'chapter') sub = 'About 2 minutes, a few taps at a time.';
   else if (n.kind === 'lesson') sub = (n.started && n.step ? `Next: ${LLABEL[n.step]}. ` : '') + (n.mins ? `About ${n.mins} minute${n.mins === 1 ? '' : 's'}${n.started ? ' left' : ''}.` : '');
   else if (n.kind === 'practice') sub = `${n.left} question${n.left === 1 ? '' : 's'} left, about ${n.mins} minutes.`;
   else if (n.kind === 'dataset') sub = (n.prompt || '').length > 150 ? n.prompt.slice(0, 147).replace(/\s+\S*$/, '') + '…' : (n.prompt || '');

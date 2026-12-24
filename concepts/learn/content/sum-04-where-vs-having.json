@@ -116,93 +116,45 @@
       "title": "Understand the idea",
       "minutes": 3,
       "blocks": [
-        {
-          "type": "text",
-          "md": "Two filters, two moments.\n\n`WHERE` throws out **rows** before the piles are made. `HAVING` throws out whole **piles** after they are counted.\n\nThat is why `WHERE COUNT(*) > 50` fails: at WHERE time there are no piles yet, so there is nothing to count. Counts only exist once `GROUP BY` has run."
-        },
-        {
-          "type": "visual",
-          "id": "query-order",
-          "caption": "SQL works through the clauses in this order. WHERE comes before the piles; HAVING comes after.",
-          "alt": "A strip of query clauses in the order SQL runs them: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY. A highlight moves down the strip. FROM brings in eight orders. At WHERE three rows fade out, with a note that piles do not exist yet so COUNT cannot be used there. At GROUP BY the rows are gathered into piles. At HAVING a note says the piles exist now, so a count can be tested. SELECT and ORDER BY finish the result.",
-          "params": {
-            "clauses": [
-              "FROM",
-              "WHERE",
-              "GROUP BY",
-              "HAVING",
-              "SELECT",
-              "ORDER BY"
-            ],
-            "windowAt": "none",
-            "sampleRows": 8,
-            "filteredOut": 3,
-            "rows": [
-              [
-                "10248",
-                32.38
-              ],
-              [
-                "10249",
-                11.61
-              ],
-              [
-                "10250",
-                65.83
-              ],
-              [
-                "10251",
-                41.34
-              ],
-              [
-                "10252",
-                51.3
-              ],
-              [
-                "10253",
-                58.17
-              ],
-              [
-                "10254",
-                22.98
-              ],
-              [
-                "10255",
-                148.33
-              ]
-            ],
-            "noteAt": {
-              "WHERE": "The piles don't exist yet, so COUNT(*) can't be used here.",
-              "HAVING": "The piles exist now. Test them with COUNT(*)."
-            }
-          }
-        },
-        {
-          "type": "callout",
-          "variant": "bridge",
-          "tools": {
-            "tableau": {
-              "title": "Tableau: filters on dimensions and on measures",
-              "md": "A filter on a dimension (like Ship Country) happens early, before the numbers are worked out. That is WHERE. A filter on a measure (like Count of Orders > 50) tests the finished numbers. That is HAVING."
-            },
-            "excel": {
-              "title": "Excel: filter before or after",
-              "md": "In a PivotTable, a filter on Ship Country happens early, before the numbers are worked out. That's WHERE. A Value Filter on Count of Orders > 50 tests the finished numbers. That's HAVING."
-            },
-            "powerbi": {
-              "title": "Power BI: filters on fields and measures",
-              "md": "A filter on a field like Ship Country happens early, before the numbers are worked out. That's WHERE. A filter on a measure like Count of Orders > 50 tests the finished numbers. That's HAVING."
-            },
-            "pandas": {
-              "title": "pandas: filter before or after groupby",
-              "md": "Filtering `df` before `groupby` is WHERE. Filtering the result afterward, like `counts[counts > 50]`, tests the finished numbers. That's HAVING."
-            },
-            "r": {
-              "title": "R (dplyr): filter before or after",
-              "md": "A `filter()` before `group_by()` is WHERE. A `filter(n > 50)` after `summarise()` tests the finished numbers. That's HAVING."
-            }
-          }
+       {
+        "type": "text",
+        "md": "Back to the basket. Sky wants to filter twice."
+       },
+       {
+        "type": "visual",
+        "id": "basket-or-shelf",
+        "alt": "A basket of ten treats. WHERE Name <> 'Cheese' lifts the two cheeses out before anything is sorted. GROUP BY puts the rest on shelves and counts them: Carrot 3, Biscuit 4, Apple 1. HAVING COUNT(*) > 2 then turns away the whole apple shelf."
+       },
+       {
+        "type": "text",
+        "md": "On orders, `WHERE COUNT(*) > 50` fails for that reason. Test counts in `HAVING`."
+       },
+       {
+        "type": "callout",
+        "variant": "bridge",
+        "tools": {
+         "tableau": {
+          "title": "Tableau: filters on dimensions and on measures",
+          "md": "A filter on a dimension (like Ship Country) happens early, before the numbers are worked out. That is WHERE. A filter on a measure (like Count of Orders > 50) tests the finished numbers. That is HAVING."
+         },
+         "excel": {
+          "title": "Excel: filter before or after",
+          "md": "In a PivotTable, a filter on Ship Country happens early, before the numbers are worked out. That's WHERE. A Value Filter on Count of Orders > 50 tests the finished numbers. That's HAVING."
+         },
+         "powerbi": {
+          "title": "Power BI: filters on fields and measures",
+          "md": "A filter on a field like Ship Country happens early, before the numbers are worked out. That's WHERE. A filter on a measure like Count of Orders > 50 tests the finished numbers. That's HAVING."
+         },
+         "pandas": {
+          "title": "pandas: filter before or after groupby",
+          "md": "Filtering `df` before `groupby` is WHERE. Filtering the result afterward, like `counts[counts > 50]`, tests the finished numbers. That's HAVING."
+         },
+         "r": {
+          "title": "R (dplyr): filter before or after",
+          "md": "A `filter()` before `group_by()` is WHERE. A `filter(n > 50)` after `summarise()` tests the finished numbers. That's HAVING."
+         }
         }
+       }
       ]
     },
     {

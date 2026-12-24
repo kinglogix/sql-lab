@@ -20,7 +20,9 @@ class CachedSite(SimpleHTTPRequestHandler):
 
 
 def check_release(page, app, url):
-    page.goto(url)
+    page.goto(url)   # someone who already uses the app: for a new visitor Sky's shelf stands in front of the note
+    page.evaluate("Object.entries({level: 'new', firstQuery: 'done', homeStarted: true, askedName: true}).forEach(([k, v]) => localStorage.setItem('nwlab.' + k, JSON.stringify(v)))")
+    page.reload()
     page.wait_for_function('window.__swReg && navigator.serviceWorker.controller')
     lesson = app / 'learn' / 'fq-01-what-is-a-table.json'
     def current_lesson():

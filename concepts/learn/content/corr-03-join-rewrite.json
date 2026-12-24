@@ -121,98 +121,107 @@
       "title": "Understand the idea",
       "minutes": 3,
       "blocks": [
-        {
-          "type": "text",
-          "md": "A correlated comparison describes the benchmark from the perspective of each product. A grouped JOIN describes the same benchmark as a small table with one row per CategoryID. Both give every product in a category the same cutoff."
-        },
-        {
-          "type": "visual",
-          "id": "named-steps",
-          "caption": "Summarise each category once, then JOIN that small table back to the products.",
-          "alt": "Two boxes read top to bottom. The first is a derived table named b, built from the products grouped by CategoryID, showing three of the eight category benchmarks: category 1 average stock 46.58, category 3 29.69 and category 7 20. An arrow leads to the final SELECT box, which reads b like an ordinary table. Joined on CategoryID and filtered to stock above the benchmark, it shows two products: 28 with 26 units against 20, and 47 with 36 units against 29.69.",
-          "params": {
-            "keyword": "AS",
-            "steps": [
-              {
-                "name": "b",
-                "sql": "SELECT CategoryID, AVG(CAST(UnitsInStock AS decimal(10, 2))) AS avg_stock FROM dbo.Products GROUP BY CategoryID",
-                "columns": [
-                  "CategoryID",
-                  "avg_stock"
-                ],
-                "rows": [
-                  [
-                    1,
-                    46.58
-                  ],
-                  [
-                    3,
-                    29.69
-                  ],
-                  [
-                    7,
-                    20
-                  ]
-                ],
-                "say": "Step 1: the products are grouped by CategoryID and each category's average is worked out once (three of the eight shown). UnitsInStock is a whole number, so it is cast first: a plain AVG would round down in SQL Server (46, not 46.58)"
-              },
-              {
-                "name": null,
-                "sql": "SELECT p.ProductID, p.UnitsInStock, b.avg_stock FROM dbo.Products AS p JOIN b ON b.CategoryID = p.CategoryID WHERE p.UnitsInStock > b.avg_stock",
-                "uses": [
-                  "b"
-                ],
-                "columns": [
-                  "ProductID",
-                  "UnitsInStock",
-                  "avg_stock"
-                ],
-                "rows": [
-                  [
-                    28,
-                    26,
-                    20
-                  ],
-                  [
-                    47,
-                    36,
-                    29.69
-                  ]
-                ]
-              }
+       {
+        "type": "text",
+        "md": "Why measure the same group again for every friend?"
+       },
+       {
+        "type": "visual",
+        "id": "pocket-note",
+        "alt": "The same question, who is taller than usual for their size, answered two ways. Written as a correlated subquery, it reads as one trip to the measuring wall per friend: four trips. Written as a JOIN to a grouped subquery, the averages are worked out once per size, big 55 and small 27, like a note: two trips. Both return Milo and Bea. SQL Server may choose its own route; the trips are how you describe the query."
+       },
+       {
+        "type": "text",
+        "md": "For products, the note is a small table with one row per category."
+       },
+       {
+        "type": "visual",
+        "id": "named-steps",
+        "caption": "Summarise once, then JOIN back.",
+        "alt": "Two boxes read top to bottom. The first is a derived table named b, built from the products grouped by CategoryID, showing three of the eight category benchmarks: category 1 average stock 46.58, category 3 29.69 and category 7 20. An arrow leads to the final SELECT box, which reads b like an ordinary table. Joined on CategoryID and filtered to stock above the benchmark, it shows two products: 28 with 26 units against 20, and 47 with 36 units against 29.69.",
+        "params": {
+         "keyword": "AS",
+         "steps": [
+          {
+           "name": "b",
+           "sql": "SELECT CategoryID, AVG(CAST(UnitsInStock AS decimal(10, 2))) AS avg_stock FROM dbo.Products GROUP BY CategoryID",
+           "columns": [
+            "CategoryID",
+            "avg_stock"
+           ],
+           "rows": [
+            [
+             1,
+             46.58
+            ],
+            [
+             3,
+             29.69
+            ],
+            [
+             7,
+             20
             ]
+           ],
+           "say": "Step 1: the products are grouped by CategoryID and each category's average is worked out once (three of the eight shown). UnitsInStock is a whole number, so it is cast first: a plain AVG would round down in SQL Server (46, not 46.58)"
+          },
+          {
+           "name": null,
+           "sql": "SELECT p.ProductID, p.UnitsInStock, b.avg_stock FROM dbo.Products AS p JOIN b ON b.CategoryID = p.CategoryID WHERE p.UnitsInStock > b.avg_stock",
+           "uses": [
+            "b"
+           ],
+           "columns": [
+            "ProductID",
+            "UnitsInStock",
+            "avg_stock"
+           ],
+           "rows": [
+            [
+             28,
+             26,
+             20
+            ],
+            [
+             47,
+             36,
+             29.69
+            ]
+           ]
           }
-        },
-        {
-          "type": "text",
-          "md": "Read it top to bottom. The grouped query runs **once** and gives one row per category. The JOIN then hands every product the benchmark from its own row of that table. The group key appears twice: in `GROUP BY CategoryID` and in the join condition `b.CategoryID = p.CategoryID`.\n\n```sql\nJOIN (\n    SELECT CategoryID, AVG(...) AS avg_stock\n    FROM dbo.Products\n    GROUP BY CategoryID\n) AS b ON b.CategoryID = p.CategoryID\n```"
-        },
-        {
-          "type": "callout",
-          "variant": "bridge",
-          "tools": {
-            "tableau": {
-              "title": "Tableau: join to an aggregated source",
-              "md": "This is like building a small aggregated table of category averages and joining it to the products on Category. A `{FIXED [Category] : AVG(...)}` calculation gets the same result without a second source."
-            },
-            "excel": {
-              "title": "Excel: Power Query Group By, then Merge",
-              "md": "Group the products by Category into a small table of averages, then Merge it back on Category. That's the join to a derived table. Each product row then sits beside its category average."
-            },
-            "sheets": {
-              "title": "Sheets: a summary tab and a lookup",
-              "md": "Sheets has no Power Query. Build the category averages with a pivot table, then pull each one back with `=XLOOKUP(C2, Summary!A:A, Summary!B:B)`. That's the join to a derived table."
-            },
-            "powerbi": {
-              "title": "Power BI: Group By, then Merge Queries",
-              "md": "In Power Query, Group By Category builds the small average table. Merge Queries joins it back to Products on Category, which is the join to a derived table."
-            },
-            "pandas": {
-              "title": "pandas: groupby, then merge",
-              "md": "`avg = df.groupby(\"Category\", as_index=False)[\"UnitsInStock\"].mean()` builds the small table, and `df.merge(avg, on=\"Category\")` joins it back. Same two steps as the SQL."
-            }
-          }
+         ]
         }
+       },
+       {
+        "type": "text",
+        "md": "Join on the group key, `b.CategoryID = p.CategoryID`."
+       },
+       {
+        "type": "callout",
+        "variant": "bridge",
+        "tools": {
+         "tableau": {
+          "title": "Tableau: join to an aggregated source",
+          "md": "This is like building a small aggregated table of category averages and joining it to the products on Category. A `{FIXED [Category] : AVG(...)}` calculation gets the same result without a second source."
+         },
+         "excel": {
+          "title": "Excel: Power Query Group By, then Merge",
+          "md": "Group the products by Category into a small table of averages, then Merge it back on Category. That's the join to a derived table. Each product row then sits beside its category average."
+         },
+         "sheets": {
+          "title": "Sheets: a summary tab and a lookup",
+          "md": "Sheets has no Power Query. Build the category averages with a pivot table, then pull each one back with `=XLOOKUP(C2, Summary!A:A, Summary!B:B)`. That's the join to a derived table."
+         },
+         "powerbi": {
+          "title": "Power BI: Group By, then Merge Queries",
+          "md": "In Power Query, Group By Category builds the small average table. Merge Queries joins it back to Products on Category, which is the join to a derived table."
+         },
+         "pandas": {
+          "title": "pandas: groupby, then merge",
+          "md": "`avg = df.groupby(\"Category\", as_index=False)[\"UnitsInStock\"].mean()` builds the small table, and `df.merge(avg, on=\"Category\")` joins it back. Same two steps as the SQL."
+         }
+        }
+       }
       ]
     },
     {

@@ -71,12 +71,19 @@
         "expected": {
           "rowCount": 2,
           "firstRows": [
-            ["FISSA"],
-            ["PARIS"]
+            [
+              "FISSA"
+            ],
+            [
+              "PARIS"
+            ]
           ]
         },
         "explain": "FISSA and PARIS.",
-        "concepts": ["anti-join", "nulls"],
+        "concepts": [
+          "anti-join",
+          "nulls"
+        ],
         "difficulty": 2
       }
     ]
@@ -89,12 +96,21 @@
       "blocks": [
         {
           "type": "text",
-          "md": "An **INNER JOIN** keeps only rows that find a match. A customer with no orders has nothing to match, so they vanish from the result.\n\nA **LEFT JOIN** keeps **every row from the left table** (the one written before the word JOIN). Where there is no match, the columns from the right table come back as **NULL**, meaning empty."
+          "md": "This time Sky picked the apple in the garden, so it has no shop tag."
+        },
+        {
+          "type": "visual",
+          "id": "no-tag",
+          "alt": "Treats with shop tags: Carrot 2, Biscuit 1, Cheese 3; the apple has none. INNER JOIN with Shops keeps three treats and leaves the apple behind. LEFT JOIN keeps all four, and the apple's ShopID and ShopName are NULL."
+        },
+        {
+          "type": "text",
+          "md": "Now customers and orders: FISSA has none."
         },
         {
           "type": "visual",
           "id": "join-match",
-          "caption": "LEFT JOIN keeps FISSA even though it has no orders; its OrderID is NULL.",
+          "caption": "LEFT JOIN keeps FISSA; its OrderID is NULL.",
           "alt": "Customers on the left: CENTC, FISSA, GROSR and LAZYK. Orders on the right: 10259 for CENTC, 10268 and 10785 for GROSR, and 10482 and 10545 for LAZYK. Lines join equal CustomerID values. Then the result is built: CENTC once, GROSR twice and LAZYK twice. FISSA has no line, but because it is a LEFT JOIN it is added as a row with NULL under OrderID.",
           "params": {
             "type": "left",
@@ -156,10 +172,6 @@
               ]
             }
           }
-        },
-        {
-          "type": "text",
-          "md": "In code the only change is one word:\n\n```sql\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o\n    ON c.CustomerID = o.CustomerID\n```\n\nNotice that GROSR shows up twice: it has two orders, and each match gets its own row."
         },
         {
           "type": "callout",
@@ -512,15 +524,29 @@
           ],
           "coach": "Decide which table must keep every row, even when there is no match. That table goes first.",
           "example": "Every employee stays in this list, even the one with no manager.\n\n`SELECT e.LastName, m.LastName AS manager FROM dbo.Employees AS e LEFT JOIN dbo.Employees AS m ON e.ReportsTo = m.EmployeeID;`",
-          "concepts": ["anti-join"],
+          "concepts": [
+            "anti-join"
+          ],
           "difficulty": 1,
           "warmup": true,
           "expected": {
             "rowCount": 24,
             "firstRows": [
-              ["BOLID", "Spain", 10326],
-              ["BOLID", "Spain", 10801],
-              ["BOLID", "Spain", 10970]
+              [
+                "BOLID",
+                "Spain",
+                10326
+              ],
+              [
+                "BOLID",
+                "Spain",
+                10801
+              ],
+              [
+                "BOLID",
+                "Spain",
+                10970
+              ]
             ]
           }
         },
@@ -546,12 +572,18 @@
           "expected": {
             "rowCount": 2,
             "firstRows": [
-              ["FISSA Fabrica Inter. Salchichas S.A."],
-              ["Paris spécialités"]
+              [
+                "FISSA Fabrica Inter. Salchichas S.A."
+              ],
+              [
+                "Paris spécialités"
+              ]
             ]
           },
           "explain": "FISSA (Spain) and Paris spécialités (France).",
-          "concepts": ["anti-join"],
+          "concepts": [
+            "anti-join"
+          ],
           "difficulty": 2
         }
       ]
@@ -622,7 +654,7 @@
             "... WHERE o.OrderID IS NULL;"
           ],
           "next": "jn-03-join-then-count",
-          "sky": "Sky found the bowl that nobody filled. Next: counting after a join."
+          "sky": "Sky kept the apple with no tag. Next: counting after a join."
         }
       ]
     }

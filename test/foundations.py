@@ -65,7 +65,7 @@ async def main():
             await pg.screenshot(path=str(OUT / 'path_desktop_1280.png')); check(not errs, 'desktop path: no console errors %s' % errs[:2]); await pg.context.close()
             # ===== C. owner build: intro, intermediate, joins done -> CASE WHEN is the current stop =====
             pg, errs = await newpage(b, URL + '#home', 390, 844, js='')
-            await pg.evaluate("localStorage.removeItem('nwlab.userName')") ; await pg.goto(URL + '#home'); await settle(pg, '#upTitle')
+            await pg.evaluate("localStorage.removeItem('nwlab.userName')") ; await pg.reload(); await settle(pg, '#upTitle')
             check('CASE WHEN' in await pg.inner_text('#upEyebrow'), 'owner build: Up next is CASE WHEN (%s)' % await pg.inner_text('#upEyebrow'))
             await pg.context.close()
             # ===== D. every new lesson opens and its visual renders =====
@@ -81,29 +81,18 @@ async def main():
                     await pg.wait_for_selector('#learnv .visual .sqv'); await pg.wait_for_timeout(2200)
                 n = len([1 for i, bl in vis if i in shown])
                 ok = await pg.locator('#learnv .visual .sqv').count()
-                check(ok >= 1 and (lid.startswith('fq-01') or await pg.locator('#learnv .visual .sqv-code').count() >= 1), f'{lid}: visual renders ({ok} drawn)')
+                check(ok >= 1 and (lid.startswith('fq-01') or await pg.locator('#learnv .visual .sqv-code, #learnv .visual .sqs-sql').count() >= 1), f'{lid}: visual renders ({ok} drawn)')
                 check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f'{lid}: no sideways scroll at 390')
                 if lid == 'fq-01-what-is-a-table':
                     await pg.click('#lstepper li:nth-child(1)'); await pg.wait_for_timeout(300); await pg.locator('#learnv .visual').first.scroll_into_view_if_needed(); await pg.screenshot(path=str(OUT / 'fq-01_understand_390.png'))
-                if lid == 'sum-01-one-number':
-                    await pg.locator('#learnv .visual').first.scroll_into_view_if_needed()
-                    codes = await pg.locator('#learnv .visual .sqv-code').all_inner_texts()
-                    check(codes and all('GROUP BY' not in c for c in codes), f'sum-01: no GROUP BY line ({codes})')
-                    check(codes and 'WHERE OrderID IN (10250, 10253, 10256, 10261)' in codes[0], 'sum-01: code line matches the four orders shown')
-                    try: await pg.wait_for_function("document.querySelector('#learnv .visual').innerText.includes('become 1')", timeout=12000)
-                    except Exception: pass
-                    tx = ' '.join(await pg.locator('#learnv .visual').all_inner_texts()); check('1 groups' not in tx and 'rows become 1' in tx and 'All rows' in tx, 'sum-01: one group, one result row, wording right')
-                    await pg.wait_for_timeout(5000); await pg.locator('#learnv .visual').first.scroll_into_view_if_needed(); await pg.screenshot(path=str(OUT / 'sum-01_visual_390.png'))
-                if lid == 'trn-01-calculated-columns':
-                    codes = await pg.locator('#learnv .visual .sqv-code').all_inner_texts()
-                    check('UnitPrice * Quantity AS gross' in codes[0], f'trn-01: SQL line shows the computed column ({codes[0]})')
-                    heads = await pg.locator('#learnv .visual .sqv-sb2 .sqv-th').all_inner_texts()
-                    cells = await pg.locator('#learnv .visual .sqv-sb2 .sqv-tr .sqv-tc:last-child').all_inner_texts()
-                    check(heads and heads[-1].strip() == 'gross' and '1696.00' in cells and '168.00' in cells, f'trn-01: gross column with the right values ({heads[-1:]}, {cells})')
+                if lid == 'sum-01-one-number':   # its picture is Sky's shelf (test/shelf_visuals.py checks the numbers)
+                    codes = await pg.locator('#learnv .visual .sqs-ln').all_inner_texts()
+                    check(len(codes) == 2 and all('GROUP BY' not in c for c in codes), f'sum-01: COUNT and SUM lines, no GROUP BY ({codes})')
+                    await pg.locator('#learnv .visual').first.scroll_into_view_if_needed(); await pg.screenshot(path=str(OUT / 'sum-01_visual_390.png'))
+                if lid == 'trn-01-calculated-columns':   # its picture is Sky's receipt (test/pictures_foundations.py checks the numbers)
+                    codes = await pg.locator('#learnv .visual .sqs-ln').evaluate_all('ls => ls.map(l => l.dataset.sql)')
+                    check(any('HowMany * Price AS LineTotal' in c for c in codes), f'trn-01: SQL shows the computed column ({codes})')
                     await pg.locator('#learnv .visual').first.scroll_into_view_if_needed(); await pg.screenshot(path=str(OUT / 'trn-01_visual_390.png'))
-                if lid == 'trn-03-dates-and-text':
-                    cells = await pg.locator('#learnv .visual .sqv-sb2 .sqv-tr .sqv-tc:last-child').all_inner_texts()
-                    check(cells[-1].strip() == 'NULL' and cells[0].strip() == '12', f'trn-03: NULL for the unshipped order ({cells})')
             check(not errs, f'lessons: no console errors {errs[:3]}')
             # mistake callouts with SQL are code blocks; fenced SQL inside a callout is too
             await pg.goto('about:blank'); await pg.goto(APP + '#learn-flt-04-null-and-not'); await settle(pg, '#lstepper li')

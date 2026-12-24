@@ -101,85 +101,94 @@
       "title": "Understand the idea",
       "minutes": 3,
       "blocks": [
-        {
-          "type": "text",
-          "md": "A latest-order report answers the same question for every customer. “What is the latest OrderDate for this customer?” Correlate the inner query on CustomerID and compare each order’s date to that customer’s maximum date."
-        },
-        {
-          "type": "visual",
-          "id": "correlated-rerun",
-          "caption": "For each order, the inner query finds that customer's latest date. Orders on that date stay.",
-          "alt": "Five orders: ALFKI orders 10952 on 16 March 1998 and 11011 on 9 April 1998, and LACOR orders 10927 on 5 March, 10972 and 10973 both on 24 March 1998. The first row lights up and the inner query returns ALFKI's latest date, 9 April 1998. The inner query then runs again for every other row with that row's own customer, returning 24 March for the three LACOR rows. Each order date is compared for equality with its customer's latest date. Orders 11011, 10972 and 10973 pass, and the WHERE step keeps those three rows, so LACOR's tie keeps both orders.",
-          "params": {
-            "columns": [
-              "OrderID",
-              "CustomerID",
-              "OrderDate"
-            ],
-            "groupBy": "CustomerID",
-            "column": "OrderDate",
-            "fn": "MAX",
-            "op": "=",
-            "innerSql": "SELECT MAX(OrderDate) FROM dbo.Orders AS o2 WHERE o2.CustomerID = {g}",
-            "rows": [
-              [
-                "10952",
-                "ALFKI",
-                "1998-03-16"
-              ],
-              [
-                "11011",
-                "ALFKI",
-                "1998-04-09"
-              ],
-              [
-                "10927",
-                "LACOR",
-                "1998-03-05"
-              ],
-              [
-                "10972",
-                "LACOR",
-                "1998-03-24"
-              ],
-              [
-                "10973",
-                "LACOR",
-                "1998-03-24"
-              ]
-            ],
-            "values": {
-              "ALFKI": "1998-04-09",
-              "LACOR": "1998-03-24"
-            }
-          }
-        },
-        {
-          "type": "text",
-          "md": "The comparison is `=`, not `>`. An order passes when its date **is** its customer's latest date. LACOR has two orders on 24 March, so both pass. A tie is not a mistake; it is a question about what the report needs.\n\n```sql\nAND o.OrderDate = (\n    SELECT MAX(o2.OrderDate)\n    FROM dbo.Orders AS o2\n    WHERE o2.CustomerID = o.CustomerID\n)\n```"
-        },
-        {
-          "type": "callout",
-          "variant": "bridge",
-          "tools": {
-            "tableau": {
-              "title": "Tableau: a FIXED LOD for the latest date",
-              "md": "`[Order Date] = {FIXED [Customer ID] : MAX([Order Date])}` as a filter keeps every order on each customer's latest day, ties included, just like this query. To get exactly one row per customer you need a tiebreaker, as in the second example below."
-            },
-            "excel": {
-              "title": "Excel: MAXIFS",
-              "md": "`=MAXIFS(C:C, A:A, A2)` finds each customer's latest date on every row. Keep the rows where the order date equals it and ties stay in, just like this query."
-            },
-            "powerbi": {
-              "title": "Power BI: CALCULATE with ALLEXCEPT",
-              "md": "`CALCULATE(MAX(Orders[OrderDate]), ALLEXCEPT(Orders, Orders[CustomerID]))` is each customer's latest date. Compare it with the row's own date to keep the latest orders, ties included."
-            },
-            "pandas": {
-              "title": "pandas: transform(\"max\")",
-              "md": "`df[df[\"OrderDate\"] == df.groupby(\"CustomerID\")[\"OrderDate\"].transform(\"max\")]` keeps every order on each customer's latest day, ties included. That matches this query."
-            }
-          }
+       {
+        "type": "text",
+        "md": "Sky wants the newest photo of every friend."
+       },
+       {
+        "type": "visual",
+        "id": "photo-piles",
+        "alt": "A pile of dated photos for each friend. The query compares each photo's date with the newest date in the same friend's pile. Milo keeps 9 June, Bea 12 June and Otis 3 June. Pip has two photos from 14 June and both stay, so five rows come back for four friends."
+       },
+       {
+        "type": "text",
+        "md": "For orders, the pile is each customer and the date is OrderDate."
+       },
+       {
+        "type": "visual",
+        "id": "correlated-rerun",
+        "caption": "Orders on their customer's latest date stay.",
+        "alt": "Five orders: ALFKI orders 10952 on 16 March 1998 and 11011 on 9 April 1998, and LACOR orders 10927 on 5 March, 10972 and 10973 both on 24 March 1998. The first row lights up and the inner query returns ALFKI's latest date, 9 April 1998. The inner query then runs again for every other row with that row's own customer, returning 24 March for the three LACOR rows. Each order date is compared for equality with its customer's latest date. Orders 11011, 10972 and 10973 pass, and the WHERE step keeps those three rows, so LACOR's tie keeps both orders.",
+        "params": {
+         "columns": [
+          "OrderID",
+          "CustomerID",
+          "OrderDate"
+         ],
+         "groupBy": "CustomerID",
+         "column": "OrderDate",
+         "fn": "MAX",
+         "op": "=",
+         "innerSql": "SELECT MAX(OrderDate) FROM dbo.Orders AS o2 WHERE o2.CustomerID = {g}",
+         "rows": [
+          [
+           "10952",
+           "ALFKI",
+           "1998-03-16"
+          ],
+          [
+           "11011",
+           "ALFKI",
+           "1998-04-09"
+          ],
+          [
+           "10927",
+           "LACOR",
+           "1998-03-05"
+          ],
+          [
+           "10972",
+           "LACOR",
+           "1998-03-24"
+          ],
+          [
+           "10973",
+           "LACOR",
+           "1998-03-24"
+          ]
+         ],
+         "values": {
+          "ALFKI": "1998-04-09",
+          "LACOR": "1998-03-24"
+         }
         }
+       },
+       {
+        "type": "text",
+        "md": "Use `=`, so tied dates all stay. Whether a tie is welcome depends on the report."
+       },
+       {
+        "type": "callout",
+        "variant": "bridge",
+        "tools": {
+         "tableau": {
+          "title": "Tableau: a FIXED LOD for the latest date",
+          "md": "`[Order Date] = {FIXED [Customer ID] : MAX([Order Date])}` as a filter keeps every order on each customer's latest day, ties included, just like this query. To get exactly one row per customer you need a tiebreaker, as in the second example below."
+         },
+         "excel": {
+          "title": "Excel: MAXIFS",
+          "md": "`=MAXIFS(C:C, A:A, A2)` finds each customer's latest date on every row. Keep the rows where the order date equals it and ties stay in, just like this query."
+         },
+         "powerbi": {
+          "title": "Power BI: CALCULATE with ALLEXCEPT",
+          "md": "`CALCULATE(MAX(Orders[OrderDate]), ALLEXCEPT(Orders, Orders[CustomerID]))` is each customer's latest date. Compare it with the row's own date to keep the latest orders, ties included."
+         },
+         "pandas": {
+          "title": "pandas: transform(\"max\")",
+          "md": "`df[df[\"OrderDate\"] == df.groupby(\"CustomerID\")[\"OrderDate\"].transform(\"max\")]` keeps every order on each customer's latest day, ties included. That matches this query."
+         }
+        }
+       }
       ]
     },
     {
