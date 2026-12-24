@@ -44,7 +44,7 @@ Icons and launch screens come from `concepts/logo/`. After changing the art: `np
   and Apple's export-compliance question.
 - **Before each release:** raise the version number (`versionCode`/`versionName` in `android/app/build.gradle`,
   Version/Build in Xcode).
-- The, before anything goes public.
+- The name/trademark search, before anything goes public.
 
 ## For whoever works on the code
 - `src/native.js` is everything the app does differently; in a browser it does nothing. Test: `python3 test/native.py`.
