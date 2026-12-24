@@ -3,8 +3,8 @@ and publish the Learn content: concepts/learn/content -> site/learn/ (index.json
 with each topic's exercise bank merged into its dataset's questions file (idempotent; existing questions untouched).
 Usage (from /home/claude/sqlapp):  python3 src/build.py
 (src/lofi.css is generated: python3 src/lofi/gen.py; it is regenerated here if its sources are newer.)"""
-import base64, datetime, hashlib, json, pathlib, subprocess, sys
-import licenses, poster
+import base64, datetime, hashlib, json, pathlib, re, subprocess, sys
+import licenses
 root = pathlib.Path(__file__).resolve().parent.parent
 lofi = root/'src/lofi.css'; srcs = [root/'src/lofi/lofi.src.css', root/'src/lofi/scenes.py', root/'src/lofi/gen.py']
 if not lofi.exists() or max(p.stat().st_mtime for p in srcs) > lofi.stat().st_mtime:
@@ -41,9 +41,27 @@ assert '</script' not in (sky + vis + ljs + cjs + skjs + unjs + sk_data).lower()
 # plain str.replace with a function-free replacement: no backslash processing of the inlined sources
 s = (s.replace('/*SOUNDDATA*/', snd_data).replace('/*SOUNDS*/', snd_js).replace('/*LOFI*/', css).replace('/*LEARNCSS*/', lcss).replace('/*SKY*/', sky).replace('/*SEASONS*/', seasons).replace('/*EDKIT*/', edkit).replace('/*VISUALS*/', vis)
       .replace('/*SKILLDATA*/', sk_data).replace('/*SKILLSJS*/', skjs).replace('/*UNLOCKJS*/', unjs).replace('/*LEARNJS*/', ljs).replace('/*CARDSJS*/', cjs).replace('/*CARDSCSS*/', ccss).replace('/*ENGINE*/', eng))
-# the first-paint picture of the first-query screen (src/poster.py)
-assert s.count('<!--FIRSTPAINT-->') == 1
-s = s.replace('<!--FIRSTPAINT-->', poster.build((root/'src/app.html').read_text(), css))
+# Sky's treat shelf, a new learner's first screen: its colours (from lofi.css, so they are there before lofi.css itself), css, script,
+# and the header's logo and theme icons (from the app's own header)
+def block(rx, text):
+    m = re.search(rx, text, re.S); assert m, 'shelf: not found in the sources: ' + rx
+    return m.group(1) if m.groups() else m.group(0)
+def tokens(name, art):
+    body = block(r':root\.lofi-%s\{(.*?)\n\}' % name, css) + block(art + r'.*?\}\n', css)
+    return ';'.join('--%s:%s' % (v, block(r'--%s:([^;}]*)' % v, body).strip()) for v in ('bg', 'card', 'panel', 'line', 'fg', 'muted', 'sky', 'onprimary', 'kw', 'ink', 'deskwall', 'desktop', 'deskfront', 'sky-shadow'))
+shelf_css = (':root{%s}\n:root.lofi-night,:root.theme-dark{%s}\n' % (tokens('day', r':root\{--hero:'), tokens('night', r':root:is\(\.lofi-night,\.theme-dark\)\{--hero:'))
+             + (root/'src/shelf.css').read_text())
+app_src = (root/'src/app.html').read_text()
+owner = block(r"const DEFAULT_NAME = '([^']*)'", app_src)
+shelf_js = (root/'src/shelf.js').read_text()
+assert shelf_js.count('/*SHELFOWNER*/null') == 1
+shelf_js = shelf_js.replace('/*SHELFOWNER*/null', json.dumps(owner))
+assert '</script' not in shelf_js.lower() and '</style' not in shelf_css.lower()
+for ph, v in (('<!--SHELFLOGO-->', ''.join(block(r'<svg class="logo logo-%s".*?</svg>' % n, app_src) for n in ('day', 'night'))),
+              ('<!--SHELFTHEME-->', ''.join(block(r'<svg class="ti ti-%s".*?</svg>' % n, app_src) for n in ('auto', 'day', 'night'))),
+              ('/*SHELFCSS*/', shelf_css), ('/*SHELFJS*/', shelf_js)):
+    assert s.count(ph) == 1, ph + ' placeholder missing'
+    s = s.replace(ph, v)
 # About page: its own script + css ahead of the engine, with the credits and a build stamp
 about = (root/'src/about.js').read_text(); about_css = (root/'src/about.css').read_text()
 adata = json.dumps({'standalone': False, 'version': datetime.date.today().strftime('%Y.%m.%d'), 'build': '__BUILD__', 'items': licenses.items()}, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')

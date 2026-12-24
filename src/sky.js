@@ -665,6 +665,5 @@
 
   global.createSky = createSky;
   global.Sky = { create: createSky, COATS: COATS, prop: propSVG, treatSVG: '<svg class="sky-treat" viewBox="-1 -1 32 17" aria-hidden="true" focusable="false">' + treatArt() + '</svg>', isReducedMotion: isRM, syncReducedMotion: syncRM,
-    art: { sit: SIT, css: CSS, filters: FILTERS, shared: SHARED },   /* read at build time for the first-paint poster (src/poster.py) */
     artBytes: SIT.length + SIDE.length + CURL.length + Object.keys(PROPS).reduce(function (n, p) { return n + PROPS[p].svg.length; }, 0) };
 })(window);
