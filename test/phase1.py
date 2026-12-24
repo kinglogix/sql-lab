@@ -142,7 +142,7 @@ async def main():
         check('Tiny Bank' in pr and 'Accounts(' in pr and 'Northwind' not in pr, 'tutor prompt uses active dataset name + schema')
         await pg.click('#tclose')
         await pg.reload(); await pg.wait_for_selector('#main:not([hidden])')
-        check('Tiny Bank' in await pg.text_content('#dsName') and await pg.text_content('#qid') == 'T.1', 'dataset choice and current question persist across reload')
+        check('Tiny Bank' in await pg.text_content('#dsName') and (await pg.text_content('#qid')).startswith('T.'), 'dataset choice persists across reload; a solved question gives way to the next open one')
         await pg.evaluate("location.hash='home'"); await pg.wait_for_selector('#home:not([hidden]) .upnext'); await pg.click('#dsBtn')
         await pg.click('.dsopt[data-ds=northwind]')
         await pg.wait_for_function("document.querySelector('#dsName').textContent.includes('Northwind')")

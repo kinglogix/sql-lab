@@ -1691,14 +1691,14 @@ function nextQuestion(){
   return '';
 }
 // The question Practice waits on when the app opens (or a placement check ends). A question still being worked on stays;
-// a finished one, or an untouched one on a stop that is already behind the learner, gives way to the next open question.
+// a finished one, or an untouched one on a stop they tested out of, gives way to the next open question.
 function practiceStart(){
   const id = UN.openable(curId), draft = drafts[id], open = x => progress[x] !== 'done' && UN.canQ(x);
   const touched = progress[id] || checked[id] || peeks[id] || (typeof draft === 'string' && draft.replace(/^\s*--[^\n]*/, '').trim());
   const stops = dsId === LDS ? pathStops() : [], mine = stops.find(o => o.exIds.includes(id));
-  if (progress[id] !== 'done' && (touched || !mine || !mine.done)) return id;
+  if (progress[id] !== 'done' && (touched || !mine || !mine.tested)) return id;
   const cur = stops.find(o => o.cur), all = questionsInOrder().map(x => x.id), i = all.indexOf(id);
-  if (progress[id] === 'done' && !(mine && mine.done)) { const same = all.slice(i + 1).concat(all.slice(0, i)).find(x => (!mine || mine.exIds.includes(x)) && open(x)); if (same) return same; }
+  if (progress[id] === 'done' && !(mine && mine.tested)) { const same = all.slice(i + 1).concat(all.slice(0, i)).find(x => (!mine || mine.exIds.includes(x)) && open(x)); if (same) return same; }
   return (cur && cur.exIds.find(open)) || id;
 }
 function nextLabel(){
