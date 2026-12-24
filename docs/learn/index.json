@@ -158,7 +158,7 @@
    "lessonMeta": [
     {
      "id": "case-01-freight-bands",
-     "title": "Freight bands with searched CASE",
+     "title": "Putting rows into bands with CASE",
      "summary": "Turn a freight charge into a reporting band with a rule for each range.",
      "minutes": 21,
      "practice": [
