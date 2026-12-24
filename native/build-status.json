@@ -1,6 +1,6 @@
 {
-  "run": "51643636101",
-  "commit": "9c1d1ce4fef42f6737a4202d18b65613d78a7ab7",
+  "run": "51661293477",
+  "commit": "334285ccea0a73de0c95d3aefff65b0aa8ae65f8",
   "android": {
     "result": "success",
     "steps": {
@@ -15,8 +15,8 @@
       "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
     },
     "sizes": {
-      "apk_bytes": 6765461,
-      "aab_bytes": 5892476
+      "apk_bytes": 6779097,
+      "aab_bytes": 5903622
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -75,7 +75,6 @@
       "screenshot android-3-keyboard",
       "ok   the SQL key bar sits on the keyboard",
       "ok   back with the keyboard up only closes it",
-      "tapped #themeBtn",
       "screenshot android-4-practice-night",
       "ok   Run / Check are docked above the tabs (gap 7px)",
       "ok   back goes to Home",
@@ -93,19 +92,20 @@
       "pending reminders: [{\"id\":1,\"at\":\"Sat Dec 26 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 5332",
-      "why  12-24 18:31:09.117   518   569 I ActivityManager: Killing 3308:com.google.android.gm/u0a141 (adj 0): change com.google.android.gm",
-      "why  12-24 18:31:11.780   518   569 I ActivityManager: Killing 4019:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
-      "why  12-24 18:31:11.899   518   569 I ActivityManager: Killing 4154:com.google.android.settings.intelligence/u0a118 (adj -10000): change com.google.android.settings.intelligence",
-      "why  12-24 18:32:50.178   518   889 I ActivityManager: Killing 4108:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 905): isolated not needed",
-      "why  12-24 18:32:51.711   518   813 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5320",
-      "why  12-24 18:32:51.712   518   813 I ActivityManager: Killing 3798:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5320",
-      "why  timestamp=2026-12-24 18:32:51.712 pid=3798 realUid=10192 packageUid=10192 definingUid=10192 user=0",
+      "app process at the end: 4871",
+      "why  12-24 20:31:10.502   520   575 I ActivityManager: Killing 2252:com.google.android.gm/u0a142 (adj 0): change com.google.android.gm",
+      "why  12-24 20:31:11.108   520   575 I ActivityManager: Killing 3439:com.android.intentresolver/u0a91 (adj 0): change com.android.intentresolver",
+      "why  12-24 20:31:12.178   520   575 I ActivityManager: Killing 3461:com.android.nfc/1027 (adj 0): change com.android.nfc",
+      "why  12-24 20:31:19.538   520   575 I ActivityManager: Killing 3802:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
+      "why  12-24 20:33:03.602   520   534 I ActivityManager: Killing 2971:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
+      "why  12-24 20:33:04.848   520  1246 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 4858",
+      "why  12-24 20:33:04.852   520  1246 I ActivityManager: Killing 2716:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 4858",
+      "why  timestamp=2026-12-24 20:33:04.853 pid=2716 realUid=10192 packageUid=10192 definingUid=10192 user=0",
       "why  process=com.biscuitandbracket.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0",
-      "why  importance=400 pss=87MB rss=210MB description=stop com.biscuitandbracket.sqllab due to from pid 5320 state=empty trace=null",
-      "why  timestamp=2026-12-24 18:32:50.178 pid=4108 realUid=99000 packageUid=10192 definingUid=10134 user=0",
+      "why  importance=400 pss=85MB rss=189MB description=stop com.biscuitandbracket.sqllab due to from pid 4858 state=empty trace=null",
+      "why  timestamp=2026-12-24 20:33:03.602 pid=2971 realUid=99000 packageUid=10192 definingUid=10134 user=0",
       "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0",
-      "why  importance=400 pss=89MB rss=185MB description=isolated not needed state=empty trace=null"
+      "why  importance=300 pss=83MB rss=183MB description=isolated not needed state=empty trace=null"
     ]
   },
   "ios": {
