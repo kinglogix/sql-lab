@@ -2603,7 +2603,7 @@ const DEFAULT_NAME = 'Kennis', OWNER_PROFILE = true;
 const STANDALONE = false;
 const userName = () => String(store.get('userName', DEFAULT_NAME) || '').trim().slice(0, 30);
 const learnerLine = () => OWNER_PROFILE && userName() === DEFAULT_NAME
-  ? 'The learner is Kennis, a credit-risk reporting VP who knows Tableau very well and is learning SQL (SQL Server / T-SQL in SSMS).'
+  ? 'The learner knows Tableau very well and is learning SQL (SQL Server / T-SQL in SSMS).'
   : `The learner${userName() ? ' is ' + userName() + ' and' : ''} is learning SQL (SQL Server / T-SQL style).`;
 const edHelp = () => store.get('edHelp', 'names');
 /* Query levels around a position: innermost first. Each level's "own" text has nested subquery bodies blanked
