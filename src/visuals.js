@@ -1893,7 +1893,7 @@ var CSS = [
 '.sqs-tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0 3px;border-radius:8px;background:$card;font:12px/1.2 $mo;color:$fg}',
 '.sqs-tile .sqs-it{width:28px;height:28px}',
 '.sqs-small .sqs-row{height:30px}',
-'@container (max-width:300px){.sqs-shelf{--strip:88px;--ic:24px;--idw:44px;--shopw:90px}.sqs-shelf .sqs-it{width:21px;height:21px}.sqs-hd>span,.sqs-c{padding-left:2px;padding-right:2px}.sqs-hd>.sqs-num,.sqs-c.sqs-num{padding-right:5px}.sqs-row{font-size:12.5px}.sqs-hd{font-size:12px}.sqs-box{padding:3px}.sqs-sql{padding:6px 8px}.sqs-ln code{font-size:12px}.sqs-ln>span{font-size:12px}.sqs-tile .sqs-it{width:26px;height:26px}.sqs-tiles{gap:5px 3px}.sqs-ans{gap:7px}.sqs-card{padding:7px 8px}}',
+'@container (max-width:300px){.sqs-shelf{--strip:88px;--ic:24px;--idw:44px;--shopw:90px}.sqs-shelf .sqs-it{width:21px;height:21px}.sqs-hd>span,.sqs-c{padding-left:2px;padding-right:2px}.sqs-hd>.sqs-num,.sqs-c.sqs-num{padding-right:5px}.sqs-row{font-size:12.5px}.sqs-hd{font-size:12px}.sqs-box{padding:3px}.sqs-sql{padding:6px 8px}.sqs-ln code{font-size:12px}.sqs-ln>span{font-size:12px}.sqs-tile .sqs-it{width:26px;height:26px}.sqs-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 4px}.sqs-ans{gap:7px}.sqs-card{padding:7px 8px}}',
 '.sqs-tag{display:inline-grid;place-items:center;width:24px;height:22px;margin:0 auto;border-radius:5px 9px 9px 5px;border:1.6px solid $soft;background:$card;font:700 12.5px/1 $sa;color:$fg}',
 '.sqs-tag.sqs-on{border-color:var(--c);background:color-mix(in srgb,var(--c) 26%,$card);box-shadow:inset 0 0 0 1px var(--c)}',
 '.sqs-in2{position:relative;z-index:3;font-size:12px}',
