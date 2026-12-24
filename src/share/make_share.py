@@ -35,7 +35,7 @@ div,svg{{box-sizing:border-box}} .a{{position:absolute}}
 <div class="a" style="left:0;bottom:0;line-height:0">{room}</div>
 <div class="a" style="left:0;top:8px">{lights}</div>
 <div class="a" style="left:62px;top:108px">{logo}</div>
-<div class="a" style="left:258px;top:122px"><div class="name">SQL Lab</div><div class="by">by Sky’s Study</div></div>
+<div class="a" style="left:258px;top:122px"><div class="name">SQL Lab</div><div class="by">by Biscuit &amp; Bracket</div></div>
 <div class="a line" style="left:66px;top:326px">Small screen. Real SQL.<br>Cosy learning.</div>
 <div class="a card"><i></i><b>SELECT</b> ProductName
 <b>FROM</b> Products

@@ -31,7 +31,7 @@
     var h1 = el('h1', {id: 'aboutTitle', tabindex: '-1', text: 'About SQL Lab'});
     return el('section', {id: 'aboutv', role: 'main', 'aria-labelledby': 'aboutTitle'}, [el('div', {'class': 'abwrap'}, [
       back, h1,
-      section('abWhat', 'SQL Lab by Sky’s Study', [p('A cosy place to learn SQL by writing it yourself, in SQL Server style.'),
+      section('abWhat', 'SQL Lab by Biscuit & Bracket', [p('A cosy place to learn SQL by writing it yourself, in SQL Server style.'),
         p('Version ' + d.version + ' · ' + d.build, 'abver')]),
       section('abPriv', 'Your privacy', privacy),
       section('abAff', 'Not affiliated', [p('SQL Lab is an independent project. It is not affiliated with or endorsed by Microsoft. SQL Server, Transact-SQL and Northwind are referred to only to describe what you learn.')]),
@@ -43,7 +43,7 @@
         'GETDATE() gives today’s date without a time.',
         '> ALL and >= ANY with a subquery are not supported.'])]),
       section('abCred', 'Credits & licences', cr),
-      p('© 2026 Sky’s Study. All rights reserved.', 'abfoot')])]);
+      p('© 2026 Biscuit & Bracket. All rights reserved.', 'abfoot')])]);
   }
   function cover(on) {
     COVERED.forEach(function (id) { var n = document.getElementById(id); if (n) n.inert = on; });
@@ -71,6 +71,7 @@
       var b = el('button', {type: 'button', 'class': 'aboutrow', id: 'setAbout'}, [el('span', {text: 'About, credits & licences'}), el('span', {'aria-hidden': 'true', text: '→'})]);
       b.onclick = function () { modal.hidden = true; opener = document.getElementById('setBtn'); location.hash = 'about'; inside = true; if (opener) opener.blur(); };
       sheet.append(b);
+      sheet.append(el('p', {'class': 'aboutby', text: 'SQL Lab by Biscuit & Bracket'}));
     }
   };
 })();

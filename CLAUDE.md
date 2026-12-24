@@ -131,8 +131,8 @@ roadmap Sheet/ROADMAP.md is updated when something finishes. Claude and Codex ne
 
 ## Brand family
 - Brand system (Design System artifact): https://claude.ai/artifact/VF1RXERWCYf8MyZ86bgadK — source in `concepts/brand/`. New screens and products follow it.
-**Sky's Study** is the umbrella brand (decided 2026-12-15). Products keep their own names underneath:
-"SQL Lab by Sky's Study", later "Python Lab", "R Lab". Optional tagline: "Study with Sky". Before a public launch:
+**Biscuit & Bracket** is the umbrella brand (decided 2026-12-24; it was "Sky's Study", dropped because "Sky" names are crowded). Sky stays the mascot. Products keep their own names underneath:
+"SQL Lab by Biscuit & Bracket", later "Python Lab", "R Lab". Optional tagline: "Study with Sky". Before a public launch:
 formal trademark search and register the domain.
 
 ## Open decisions (Kennis's call)
