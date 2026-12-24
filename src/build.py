@@ -16,7 +16,8 @@ css = lofi.read_text()
 sky = (root/'src/sky.js').read_text()
 seasons = (root/'src/seasons.js').read_text()
 edkit = (root/'src/editorkit.js').read_text()
-vis = (root/'src/shelf.js').read_text() + '\n' + (root/'src/visuals.js').read_text()
+vis = '\n'.join((root/'src'/f).read_text() for f in ['shelf.js', 'visuals.js'])
+vis += ''.join('\n' + p.read_text() for p in sorted((root/'src/pictures').glob('*.js')))   # cast.js sorts first by name; the rest register themselves
 reports = json.loads((root/'concepts/learn/apply.json').read_text())
 rules = (root/'concepts/learn/grading.json').read_text()
 assert s.count('/*PRACTICERULES*/{}') == 1

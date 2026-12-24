@@ -2043,5 +2043,8 @@ function render(container, id, params, o) {
   };
 }
 
-window.SQLVisuals = { render: render, ids: Object.keys(V), defaults: function (id) { return V[id] && JSON.parse(JSON.stringify(V[id].d)); } };
+/* Pictures in their own files (src/pictures/*.js) register here and share the helpers. See concepts/learn/PICTURES.md. */
+var kit = { E: E, sqlBox: sqlBox, sqlMark: sqlMark, shelf: shelf, treatShelf: treatShelf, treat: treat, treats: treats, shelfData: shelfData, setRow: setRow, pop: pop, hop: hop, tick: tick,
+  tbl: tbl, fold: fold, fmt: fmt, RM: RM, css: function (text) { CSS += text; } };
+window.SQLVisuals = { kit: kit, add: function (id, def) { V[id] = def; }, render: render, get ids() { return Object.keys(V); }, defaults: function (id) { return V[id] && JSON.parse(JSON.stringify(V[id].d)); } };
 })();
