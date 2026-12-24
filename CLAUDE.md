@@ -64,6 +64,11 @@ Phones are first-class: thumb-reachable controls, nothing hidden behind the keyb
 **Design references in the repo:** `concepts/lofi/` (theme + screenshots), `concepts/sky*/` (Sky concepts),
 `concepts/logo/` (logo set), `concepts/seasons/` (seasonal art), `concepts/editor/PLAN.md` (editor decisions).
 
+## How beginners are taught: "Shelf first"
+Show the thing, let it become a table, ask in plain words, then show the SQL, then the learner writes it on real data. Sky's treat shelf
+(`src/shelf.js`, lesson pictures `shelf-*`) is the shared picture for this. Rules, lesson map and where NOT to use it:
+`concepts/learn/SHELF_FIRST.md`. Read it before changing the opening or adding a beginner picture.
+
 ## Layout
 - `src/app.html`: the app (HTML/CSS/JS). `src/build.py` inlines everything into `site/index.html` (the Claude artifact
   build). `src/build_app.py` makes the standalone installable app in `dist/` (bundled libraries/fonts, manifest,
