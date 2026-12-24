@@ -1,4 +1,4 @@
-package com.skysstudy.sqllab;
+package com.biscuitandbracket.sqllab;
 
 import android.graphics.Color;
 import android.view.Window;

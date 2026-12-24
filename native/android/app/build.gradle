@@ -8,10 +8,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "com.skysstudy.sqllab"
+    namespace = "com.biscuitandbracket.sqllab"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.skysstudy.sqllab"
+        applicationId "com.biscuitandbracket.sqllab"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0"

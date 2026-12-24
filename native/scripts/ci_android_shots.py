@@ -8,7 +8,7 @@ from pathlib import Path
 import websocket   # pip install websocket-client
 from PIL import Image
 
-APP = 'com.skysstudy.sqllab'
+APP = 'com.biscuitandbracket.sqllab'
 APK, OUT = sys.argv[1], Path(sys.argv[2])
 (OUT / 'shots').mkdir(parents=True, exist_ok=True)
 failures = []

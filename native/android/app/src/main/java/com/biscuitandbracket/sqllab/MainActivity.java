@@ -1,4 +1,4 @@
-package com.skysstudy.sqllab;
+package com.biscuitandbracket.sqllab;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

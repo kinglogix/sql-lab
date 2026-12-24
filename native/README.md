@@ -4,8 +4,8 @@ This folder wraps the normal SQL Lab app in a thin native shell (Capacitor 9). T
 It works with no internet. **Nothing here is signed or sent to any store.**
 
 ## Decide this first: the app id
-The app is currently `com.skysstudy.sqllab`. **It can never be changed after the first store upload**, and it is how
-both stores know the app. It reads like a web address you own reversed (skysstudy.com), so register that domain first,
+The app is currently `com.biscuitandbracket.sqllab`. **It can never be changed after the first store upload**, and it is how
+both stores know the app. It reads like a web address you own reversed (biscuitandbracket.com), so register that domain first,
 or choose another id. **Owner: please confirm.** (To change it: `capacitor.config.json`, `android/app/build.gradle`,
 `android/app/src/main/res/values/strings.xml`, the Java folder name, and "Bundle Identifier" in Xcode.)
 
