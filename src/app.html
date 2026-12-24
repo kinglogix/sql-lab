@@ -2969,7 +2969,7 @@ function showView(v){
   $('#home').hidden = view !== 'home'; $('#pathv').hidden = view !== 'path'; $('#learnv').hidden = $('#lrail').hidden = view !== 'learn'; $('#cardsv').hidden = view !== 'cards';
   if (view !== 'cards' && prev === 'cards') cardsCleanup();
   if (view !== 'learn' && prev === 'learn') { cleanupReader(); LRN.cur = null; LRN.hash = null; $('#learnv').textContent = ''; $('#lrail').textContent = ''; }
-  if (view !== 'path' && prev === 'path') $('#pathv').textContent = '';
+  if (view !== 'path' && prev === 'path') { chDispose(); $('#pathv').textContent = ''; }
   setTopnav(view === 'learn' ? 'path' : view === 'cards' ? '' : view);
   if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; syncWorld(); } else { renderPath(); } }
   else if (view === 'learn') { $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('path'); }
@@ -3081,8 +3081,7 @@ const engineReady = new Promise(r => { engineUp = r; }), booted = new Promise(r 
 function fqDispose(){
   if (!fq) return;
   const f = fq; fq = null;
-  clearTimeout(f.skyT); if (f.watch) f.watch.disconnect(); if (f.ed) f.ed.dispose(); try { if (f.db) f.db.close(); } catch (e) {}
-  if (f.sky) { try { f.sky.destroy(); } catch (e) {} if (skyS.first === f.sky) skyS.first = null; }
+  if (f.live) f.live.dispose();
   f.box.remove();
 }
 function fqLeave(how){
@@ -3092,16 +3091,83 @@ function fqLeave(how){
   if (fq) for (const b of fq.box.querySelectorAll('.fqact button')) { b.disabled = true; b.textContent = 'One moment…'; }
   booted.then(() => { fqDispose(); renderHome(); });
 }
+/* The live card: the Practice room on top (Sky awake), an optional prompt, the real editor with its key bar, results, one button.
+   Shared by the first query and the opening chapter (learn.js). o: {sample, outId, btnId, value, next(value) -> the key to glow,
+   'run' or null, onRun, onChange}. Put card / out / main in the page, then mount(). Its database is its own throwaway one. */
+function liveCard(o){
+  const room = el('div',{class:'skynook fqroom','aria-hidden':'true'},
+    el('div',{class:'roomdeco'}, ...['wall-left','window','wall-right'].map(n => el('div',{'data-slot':n}))), el('div',{class:'ground'}));
+  const host = el('div',{class:'fqhost'});
+  const card = el('div',{class:'editor-wrap'}, room, o.sample || null, host);
+  const out = el('div',{class:'fqout',id:o.outId,role:'status'});
+  const main = el('button',{class:'btn primary',id:o.btnId,type:'button',text:'Run'});
+  const L = {card, out, main, ed: null, sky: null, db: null, skyT: 0, watch: null, dead: false, waiting: false};
+  const say = (cls, text) => el('p',{class:cls,text});
+  L.mount = () => {
+    L.ed = mountSqlEditor(host, {value: o.value || '', schema: LDS, keys: 'on', cm: {lineWrapping: true, inputStyle: 'textarea'},
+      onRun: o.onRun, onRunPart: o.onRun, inline: () => true, card: () => card, onLayout: () => L.ed && L.ed.cm.setSize(null, '')});
+    const c = L.ed.cm, field = c.getInputField();
+    // Key taps focus the editor; keep the phone keyboard down for them until the learner touches the code itself.
+    field.setAttribute('inputmode', 'none');
+    c.getWrapperElement().addEventListener('pointerdown', () => field.removeAttribute('inputmode'), true);
+    c.on('changes', () => { if (o.onChange) o.onChange(c.getValue()); L.glow(); });
+    if (L.ed.kit) { L.watch = new MutationObserver(L.glow); L.watch.observe(L.ed.kit.bar, {childList: true, subtree: true}); }   // the rows redraw (and rewind) after each insert
+    c.setCursor(c.lineCount(), 0);
+    liveRoom(L);
+    requestAnimationFrame(() => { if (!L.dead) { c.refresh(); if (L.ed.kit) L.ed.kit.refresh(); L.glow(); } });
+  };
+  /* the glowing next key: copy-along guidance only, never on a task they do alone */
+  L.glow = () => {
+    if (!L.ed || !o.next) return;
+    const next = o.next(L.ed.cm.getValue());
+    card.querySelectorAll('.kk.fqnext').forEach(x => x.classList.remove('fqnext')); main.classList.remove('fqnext');
+    if (next === 'run') { main.classList.add('fqnext'); return; }
+    if (!next || !L.ed.kit) return;
+    const keys = [...card.querySelectorAll('.keybar:not([hidden]) .kk')];
+    const key = keys.find(x => (x.dataset.text || '').trim() === next) || keys.find(x => !x.classList.contains('chip') && x.textContent === next);
+    if (!key) return;
+    key.classList.add('fqnext');
+    const row = key.parentElement, r = row.getBoundingClientRect(), k = key.getBoundingClientRect();   // bring it into its row; never scroll the page
+    if (k.left < r.left + 8 || k.right > r.right - 16) row.scrollLeft += k.left - r.left - (r.width - k.width) / 2;
+  };
+  L.react = kind => {
+    const s = L.sky; if (!s) { if (kind === 'pass') snd('celebration'); return; }
+    clearTimeout(L.skyT); s.clearMood();
+    if (kind === 'err') { s.pout(); L.skyT = setTimeout(() => s.perk(), 2000); return; }
+    if (skyRM()) { snd('celebration'); s.munch(3); return; }
+    requestAnimationFrame(() => { if (L.dead) return; const flight = 700; s.catchTreat(flight); skyToss(main.getBoundingClientRect(), 0, flight, s); });
+    L.skyT = setTimeout(() => snd('celebration'), 700);
+  };
+  /* run what is in the editor (or the selection) on the real engine: the result, or null after saying why in the out area */
+  L.query = async (data, quiet) => {
+    if (L.waiting) return null;
+    if (!SQL) { L.waiting = true; const label = main.textContent; main.textContent = 'One moment…'; await engineReady; if (L.dead) return null; L.waiting = false; main.textContent = label; }
+    const c = L.ed.cm, text = c.somethingSelected() ? c.getSelection() : c.getValue();
+    out.textContent = '';
+    if (!text.replace(/--.*$/gm,'').trim()) { out.append(say('status show info', 'Write a query first.')); return null; }
+    try { L.db = L.db || NWEngine.load(SQL, data || DATA); return {text, res: NWEngine.run(L.db, text)}; }
+    catch (err) {
+      out.append(say('status show err', 'Error: ' + err.message + (tip => tip ? '\n' + tip : '')(errorTip(err.message, text, data))));
+      if (!quiet) { snd('disabled'); L.react('err'); out.scrollIntoView({block:'nearest'}); }
+      return null;
+    }
+  };
+  L.dispose = () => {
+    L.dead = true; clearTimeout(L.skyT); if (L.watch) L.watch.disconnect(); if (L.ed) L.ed.dispose(); try { if (L.db) L.db.close(); } catch (e) {}
+    if (L.sky) { try { L.sky.destroy(); } catch (e) {} if (skyS.first === L.sky) skyS.first = null; }
+  };
+  return L;
+}
 /* her corner of the Practice room: lights, the season's decorations, bed and bowl */
-function fqRoom(mine){
-  const room = mine.box.querySelector('.fqroom'), ground = room.querySelector('.ground');
+function liveRoom(L){
+  const ground = L.card.querySelector('.fqroom .ground');
   if (!window.createSky || !skyShow()) return;
   const size = matchMedia(FQ_ROOMY).matches ? 84 : 54, k = size / 100, w = ground.clientWidth;
   const place = (name, x, z) => { const d = el('div',{class:'prop'}); d.innerHTML = Sky.prop(name, k); d.style.left = x + 'px'; d.style.zIndex = z || 0; ground.append(d); };
   const bedX = 10 + 75 * k;
   place('bed', bedX - 75 * k, 0); place('food', w - 32 * k - 14, 2); place('plant', w - 100 * k - 20, 0);
   try {
-    const sky = mine.sky = skyS.first = seasonsDress(createSky(ground, {coat:'red', size, style:'cel', bowls:false, x: bedX, clickToJump:true}));
+    const sky = L.sky = skyS.first = seasonsDress(createSky(ground, {coat:'red', size, style:'cel', bowls:false, x: bedX, clickToJump:true}));
     sky.setLift(9 * k); sky.setState('idle');   // awake even at night: she is watching them try
   } catch (e) {}
   seasonsSync();
@@ -3110,114 +3176,66 @@ function renderFirstQuery(wrap){
   wrap.classList.add('hfirstw', 'fqwrap');
   const box = el('div',{class:'hfirst fqbox',id:'firstQuery'});
   const kw = t => el('b',{text:t});
-  const room = el('div',{class:'skynook fqroom','aria-hidden':'true'},
-    el('div',{class:'roomdeco'}, ...['wall-left','window','wall-right'].map(n => el('div',{'data-slot':n}))), el('div',{class:'ground'}));
   const sample = el('div',{class:'fqsample','data-kbkeep':''}, el('small',{text:'Tap the glowing keys to ask.'}),
     el('pre',{id:'fqQuery'}, el('code',{}, kw('SELECT'), ' *\n', kw('FROM'), ' dbo.Products')));
-  const host = el('div',{class:'fqhost'});
-  const card = el('div',{class:'editor-wrap'}, room, sample, host);
-  const out = el('div',{class:'fqout',id:'fqOut',role:'status'});
-  const main = el('button',{class:'btn primary',id:'fqRun',type:'button',text:'Run'});
+  const mine = fq = {box, live: null, done: false};
+  const L = mine.live = liveCard({sample, outId:'fqOut', btnId:'fqRun', value: String(store.get('firstQueryDraft', '')),
+    next: v => mine.done ? null : fqNext(v), onRun: () => run(),
+    onChange: v => { store.set('firstQueryDraft', v);
+      if (mine.done) { mine.done = false; L.main.textContent = 'Run'; skip.hidden = false; box.classList.remove('won'); } }});
+  const {card, out, main} = L;
   const skip = el('button',{class:'hpick',id:'fqSkip',type:'button',text:'Skip',onclick:() => fqLeave('skipped')});
   box.append(el('h1',{id:'fqTitle',text:"Hi, I'm Sky. What's in the shop?"}), card, out, el('div',{class:'fqact'}, main, skip));
   wrap.append(box);
-  const mine = fq = {box, db: null, done: false, waiting: false, skyT: 0, sky: null, watch: null};
-  const react = kind => {
-    const s = mine.sky; if (!s) { if (kind === 'pass') snd('celebration'); return; }
-    clearTimeout(mine.skyT); s.clearMood();
-    if (kind === 'err') { s.pout(); mine.skyT = setTimeout(() => s.perk(), 2000); return; }
-    if (skyRM()) { snd('celebration'); s.munch(3); return; }
-    requestAnimationFrame(() => { if (fq !== mine) return; const flight = 700; s.catchTreat(flight); skyToss(main.getBoundingClientRect(), 0, flight, s); });
-    mine.skyT = setTimeout(() => snd('celebration'), 700);
-  };
-  const say = (cls, text) => el('p',{class:cls,text});
   const run = async () => {
-    if (mine.done || mine.waiting) return;
+    if (mine.done || L.waiting) return;
     snd('button');
-    if (!SQL) { mine.waiting = true; main.textContent = 'One moment…'; await engineReady; if (fq !== mine) return; mine.waiting = false; main.textContent = 'Run'; }
-    const c = mine.ed.cm, text = c.somethingSelected() ? c.getSelection() : c.getValue();
-    out.textContent = '';
-    if (!text.replace(/--.*$/gm,'').trim()) { out.append(say('status show info', 'Write a query first.')); return; }
-    let r;
-    try { mine.db = mine.db || NWEngine.load(SQL, DATA); r = NWEngine.run(mine.db, text); }
-    catch (err) {
-      out.append(say('status show err', 'Error: ' + err.message + (tip => tip ? '\n' + tip : '')(errorTip(err.message, text))));
-      snd('disabled'); react('err'); out.scrollIntoView({block:'nearest'}); return;
-    }
-    const n = r.rows.length;
+    const q = await L.query(); if (!q || fq !== mine) return;
+    const r = q.res, n = r.rows.length;
     if (!n) { out.append(gridEl(r, 4, {plain: true})); return; }
     out.append(gridEl(r, matchMedia(FQ_ROOMY).matches ? 8 : 4));
-    const shop = /\bProducts\b/i.test(text) && n === DATA.Products.rows.length;
-    out.append(say('fqwin', `Your first real query. ${shop ? `${n} products answered.` : `${plural(n,'row')} came back.`}`));
-    mine.done = true; main.textContent = 'Continue'; skip.hidden = sample.hidden = true; box.classList.add('won'); glow();
-    $('#home').scrollTop = 0; react('pass');
+    const shop = /\bProducts\b/i.test(q.text) && n === DATA.Products.rows.length;
+    out.append(el('p',{class:'fqwin',text:`Your first real query. ${shop ? `${n} products answered.` : `${plural(n,'row')} came back.`}`}));
+    mine.done = true; main.textContent = 'Continue'; skip.hidden = sample.hidden = true; box.classList.add('won'); L.glow();
+    $('#home').scrollTop = 0; L.react('pass');
   };
   main.addEventListener('click', () => mine.done ? fqLeave('done') : run());
-  mine.ed = mountSqlEditor(host, {value: String(store.get('firstQueryDraft', '')), schema: LDS, keys: 'on', cm: {lineWrapping: true, inputStyle: 'textarea'},
-    onRun: run, onRunPart: run, inline: () => true, card: () => card, onLayout: () => mine.ed && mine.ed.cm.setSize(null, '')});
-  const c = mine.ed.cm, field = c.getInputField();
-  function glow(){
-    const next = mine.done ? null : fqNext(c.getValue());
-    box.querySelectorAll('.fqnext').forEach(x => x.classList.remove('fqnext'));
-    if (next === 'run') { main.classList.add('fqnext'); return; }
-    if (!next || !mine.ed.kit) return;
-    const keys = [...box.querySelectorAll('.keybar:not([hidden]) .kk')];
-    const key = keys.find(x => (x.dataset.text || '').trim() === next) || keys.find(x => !x.classList.contains('chip') && x.textContent === next);
-    if (!key) return;
-    key.classList.add('fqnext');
-    const row = key.parentElement, r = row.getBoundingClientRect(), k = key.getBoundingClientRect();   // bring it into its row; never scroll the page
-    if (k.left < r.left + 8 || k.right > r.right - 16) row.scrollLeft += k.left - r.left - (r.width - k.width) / 2;
-  }
-  // Key taps focus the editor; keep the phone keyboard down for them until the learner touches the code itself.
-  field.setAttribute('inputmode', 'none');
-  c.getWrapperElement().addEventListener('pointerdown', () => field.removeAttribute('inputmode'), true);
-  c.on('changes', () => { store.set('firstQueryDraft', c.getValue());
-    if (mine.done) { mine.done = false; main.textContent = 'Run'; skip.hidden = false; box.classList.remove('won'); }
-    glow(); });
-  if (mine.ed.kit) { mine.watch = new MutationObserver(glow); mine.watch.observe(mine.ed.kit.bar, {childList: true, subtree: true}); }   // the rows redraw (and rewind) after each insert
-  c.setCursor(c.lineCount(), 0);
   $('#app').classList.add('firstrun');
-  fqRoom(mine);
-  requestAnimationFrame(() => { if (fq === mine) { c.refresh(); if (mine.ed.kit) mine.ed.kit.refresh(); glow(); } });
+  L.mount();
   const title = box.querySelector('h1'); title.tabIndex = -1; title.focus({preventScroll:true}); $('#home').scrollTop = 0;
 }
 function renderHomeLevel(wrap){
   wrap.classList.add('hfirstw');
   const box = el('div',{class:'hfirst hlevelbox',id:'homeLevel'}), spot = el('div',{class:'spot'});
-  box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
+  box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot), el('h1',{id:'levelHi',text:'Nice to meet you.'}));
+  // one short screen: an optional name, then where to start. Choosing saves the name; there is nothing else to press.
+  let name = null;
   if (!userName() && !store.get('askedName', false)) {
-    const name = el('input',{id:'welcomeName',type:'text',maxlength:'30',autocomplete:'given-name',placeholder:'Name or nickname'});
-    const form = el('form',{class:'hname',id:'nameAsk',onsubmit:ev=>{
-      ev.preventDefault();
-      store.set('userName',name.value.trim());
-      store.set('askedName',true);
-      renderHome();
-    }},el('label',{for:'welcomeName',text:'What should I call you?'}),
-      name,el('button',{class:'btn primary',type:'submit',text:'Continue'}));
-    box.append(el('h1',{id:'levelHi',text:'Nice to meet you.'}),
-      el('p',{class:'hflead',text:'We’ll start with a real question and learn how to find the answer in data.'}),
-      form,el('small',{text:'You can leave your name blank.'}));
-  } else {
-    box.append(el('h1',{id:'levelTitle',text:'How familiar are you with SQL?'}), el('p',{class:'hflead',text:'Pick the one that sounds most like you. You can change it any time.'}));
-    const list = el('div',{class:'hlvs',role:'group','aria-label':'Where are you starting?'});
-    const chooseLevel = v => {
-      snd('select');
-      if (DS.length > 1 && store.get('worldAsked', null) === null) store.set('worldAsked', false);
-      if (v === 'new' || v === 'skip') { store.set('level', v);
-        if (store.get('dataStart',0) === 3 || store.get('dataChapter',{})?.done) learnGo('learn-' + DATA_LESSON + '-from-data');
-        else openDataStart(); }
-      else placementStart(v);
-    };
-    [['new','New to SQL, or not sure','Start with the very first lesson'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','The same quick cards, to skip what you know']].forEach(([v, t, sub]) =>
-      list.append(el('button',{class:'hlv',id:'lv-' + v,type:'button','data-level':v,onclick:() => chooseLevel(v)}, el('b',{text:t}), el('small',{text:sub}))));
-    list.append(el('button',{class:'hpick',id:'choosePath',type:'button',text:'Just look around',onclick:()=>{
-      if (DS.length > 1 && store.get('worldAsked', null) === null) store.set('worldAsked', false);
-      store.set('level','skip');
-      store.set('homeStarted',true);
-      go('path');
-    }}));
-    box.append(list);
+    name = el('input',{id:'welcomeName',type:'text',maxlength:'30',autocomplete:'given-name',placeholder:'Name (optional)',
+      oninput:() => store.set('userName', name.value.trim())});
+    box.append(el('form',{class:'hname',id:'nameAsk',onsubmit:ev => { ev.preventDefault(); name.blur(); }}, el('label',{for:'welcomeName',text:'What should I call you?'}), name));
   }
+  box.append(el('h2',{id:'levelTitle',text:'How familiar are you with SQL?'}));
+  const saveName = () => { if (name) { store.set('userName', name.value.trim()); store.set('askedName', true); } };
+  const list = el('div',{class:'hlvs',role:'group','aria-label':'Where are you starting?'});
+  const chooseLevel = v => {
+    snd('select'); saveName();
+    if (DS.length > 1 && store.get('worldAsked', null) === null) store.set('worldAsked', false);
+    if (v === 'new' || v === 'skip') { store.set('level', v);
+      if (store.get('dataStart',0) === 3 || store.get('dataChapter',{})?.done) learnGo('learn-' + DATA_LESSON + '-from-data');
+      else openDataStart(); }
+    else placementStart(v);
+  };
+  [['new','New to SQL, or not sure','Start at the very beginning'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','Quick cards, to skip what you know']].forEach(([v, t, sub]) =>
+    list.append(el('button',{class:'hlv',id:'lv-' + v,type:'button','data-level':v,onclick:() => chooseLevel(v)}, el('b',{text:t}), el('small',{text:sub}))));
+  list.append(el('button',{class:'hpick',id:'choosePath',type:'button',text:'Just look around',onclick:()=>{
+    saveName();
+    if (DS.length > 1 && store.get('worldAsked', null) === null) store.set('worldAsked', false);
+    store.set('level','skip');
+    store.set('homeStarted',true);
+    go('path');
+  }}));
+  box.append(list);
   wrap.append(box); finishFirstStep(box, spot);
 }
 // Ask for a practice world only when a new learner chooses Practice.
@@ -3245,7 +3263,7 @@ function finishFirstStep(box, spot){
   const title = box.querySelector('h1');
   $('#app').classList.toggle('firstrun', box.id === 'homeLevel');
   if (box.id === 'homeWorld') { setTopnav('practice'); setBnav('practice'); }   // the world question is Practice's first screen
-  if (title.id === 'levelHi' || $('#resumePlacement')) return;
+  if ($('#resumePlacement')) return;
   title.tabIndex = -1;
   title.focus({preventScroll:true});
   $('#home').scrollTop = 0;
