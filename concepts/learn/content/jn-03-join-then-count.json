@@ -106,114 +106,123 @@
       "title": "Understand the idea",
       "minutes": 3,
       "blocks": [
-        {
-          "type": "text",
-          "md": "Join first, then group and count: customers with their orders, products with their sales. Two habits keep it right.\n\n**1.** Group by the thing you want a row per (a customer, a category).\n\n**2.** Watch for **fan-out**. If one row on the left matches several on the right, the left row is *repeated*. An order with three lines shows up three times, so its freight would be counted three times."
-        },
-        {
-          "type": "visual",
-          "id": "join-match",
-          "caption": "Order 10248 has three lines, so it appears three times. Its freight is repeated each time.",
-          "alt": "Orders on the left with freight: 10248 at 32.38, 10249 at 11.61 and 10250 at 65.83. Order Details on the right lists the product lines: three for 10248, two for 10249 and three for 10250. Lines join each order to each of its lines. The result has eight rows: order 10248 appears three times, 10249 twice and 10250 three times, and each repeats its freight.",
-          "params": {
-            "type": "inner",
-            "key": "OrderID",
-            "left": {
-              "name": "Orders",
-              "columns": [
-                "OrderID",
-                "Freight"
-              ],
-              "key": "OrderID",
-              "rows": [
-                [
-                  10248,
-                  32.38
-                ],
-                [
-                  10249,
-                  11.61
-                ],
-                [
-                  10250,
-                  65.83
-                ]
-              ]
-            },
-            "right": {
-              "name": "Order Details",
-              "columns": [
-                "OrderID",
-                "ProductID"
-              ],
-              "key": "OrderID",
-              "rows": [
-                [
-                  10248,
-                  11
-                ],
-                [
-                  10248,
-                  42
-                ],
-                [
-                  10248,
-                  72
-                ],
-                [
-                  10249,
-                  14
-                ],
-                [
-                  10249,
-                  51
-                ],
-                [
-                  10250,
-                  41
-                ],
-                [
-                  10250,
-                  51
-                ],
-                [
-                  10250,
-                  65
-                ]
-              ]
-            }
-          }
-        },
-        {
-          "type": "text",
-          "md": "So after a join, `COUNT(*)` counts **joined rows**, not orders. To count each order once, count distinct keys: `COUNT(DISTINCT o.OrderID)`. And to add up an order-level amount like Freight, sum it **before** joining to the lines, or don't join to them at all."
-        },
-        {
-          "type": "callout",
-          "variant": "bridge",
-          "tools": {
-            "tableau": {
-              "title": "Tableau: relationships and joins",
-              "md": "Tableau's new relationships quietly avoid this: each table keeps its own level of detail. A real SQL join does not, so a SUM of an order-level number after joining to lines can count the same order again and again."
-            },
-            "excel": {
-              "title": "Excel: expanding a merge",
-              "md": "In Power Query, Merge Queries then Expand the lines column: each order is repeated once per line. A SUM of an order-level number then counts the same order again and again, just like the SQL join."
-            },
-            "sheets": {
-              "title": "Sheets: lookups repeat too",
-              "md": "If you pull each order's Freight onto every line row with a lookup and then `=SUM` that column, each order is counted once per line. A SQL join does the same."
-            },
-            "powerbi": {
-              "title": "Power BI: relationships keep levels apart",
-              "md": "Relationships quietly avoid this: each table keeps its own level of detail. Merging queries in Power Query flattens them like a SQL join, so an order-level number repeats on each line."
-            },
-            "pandas": {
-              "title": "pandas: merge repeats rows",
-              "md": "After `orders.merge(lines, on=\"OrderID\")`, an order's `Freight` appears once per line, so `merged[\"Freight\"].sum()` overcounts. `merged.drop_duplicates(\"OrderID\")` first, as in SQL."
-            }
-          }
+       {
+        "type": "text",
+        "md": "One parcel, three treats, one delivery fee."
+       },
+       {
+        "type": "visual",
+        "id": "delivery-fee",
+        "alt": "A parcel holds a carrot, a biscuit and an apple, with one delivery fee of 5. Joining the parcel to its treats gives three rows, each with a copy of the fee. SUM(p.Fee) gives 15, though the delivery cost 5."
+       },
+       {
+        "type": "text",
+        "md": "That is **fan-out**: an order with three lines brings its freight three times."
+       },
+       {
+        "type": "visual",
+        "id": "join-match",
+        "caption": "Order 10248 has three lines, so its freight appears three times.",
+        "alt": "Orders on the left with freight: 10248 at 32.38, 10249 at 11.61 and 10250 at 65.83. Order Details on the right lists the product lines: three for 10248, two for 10249 and three for 10250. Lines join each order to each of its lines. The result has eight rows: order 10248 appears three times, 10249 twice and 10250 three times, and each repeats its freight.",
+        "params": {
+         "type": "inner",
+         "key": "OrderID",
+         "left": {
+          "name": "Orders",
+          "columns": [
+           "OrderID",
+           "Freight"
+          ],
+          "key": "OrderID",
+          "rows": [
+           [
+            10248,
+            32.38
+           ],
+           [
+            10249,
+            11.61
+           ],
+           [
+            10250,
+            65.83
+           ]
+          ]
+         },
+         "right": {
+          "name": "Order Details",
+          "columns": [
+           "OrderID",
+           "ProductID"
+          ],
+          "key": "OrderID",
+          "rows": [
+           [
+            10248,
+            11
+           ],
+           [
+            10248,
+            42
+           ],
+           [
+            10248,
+            72
+           ],
+           [
+            10249,
+            14
+           ],
+           [
+            10249,
+            51
+           ],
+           [
+            10250,
+            41
+           ],
+           [
+            10250,
+            51
+           ],
+           [
+            10250,
+            65
+           ]
+          ]
+         }
         }
+       },
+       {
+        "type": "text",
+        "md": "So `COUNT(*)` counts joined rows; use `COUNT(DISTINCT o.OrderID)`. Sum order amounts **before** joining to lines."
+       },
+       {
+        "type": "callout",
+        "variant": "bridge",
+        "tools": {
+         "tableau": {
+          "title": "Tableau: relationships and joins",
+          "md": "Tableau's new relationships quietly avoid this: each table keeps its own level of detail. A real SQL join does not, so a SUM of an order-level number after joining to lines can count the same order again and again."
+         },
+         "excel": {
+          "title": "Excel: expanding a merge",
+          "md": "In Power Query, Merge Queries then Expand the lines column: each order is repeated once per line. A SUM of an order-level number then counts the same order again and again, just like the SQL join."
+         },
+         "sheets": {
+          "title": "Sheets: lookups repeat too",
+          "md": "If you pull each order's Freight onto every line row with a lookup and then `=SUM` that column, each order is counted once per line. A SQL join does the same."
+         },
+         "powerbi": {
+          "title": "Power BI: relationships keep levels apart",
+          "md": "Relationships quietly avoid this: each table keeps its own level of detail. Merging queries in Power Query flattens them like a SQL join, so an order-level number repeats on each line."
+         },
+         "pandas": {
+          "title": "pandas: merge repeats rows",
+          "md": "After `orders.merge(lines, on=\"OrderID\")`, an order's `Freight` appears once per line, so `merged[\"Freight\"].sum()` overcounts. `merged.drop_duplicates(\"OrderID\")` first, as in SQL."
+         }
+        }
+       }
       ]
     },
     {

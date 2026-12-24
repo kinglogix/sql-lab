@@ -90,88 +90,41 @@
         "safe-divide"
       ],
       "blocks": [
-        {
-          "type": "text",
-          "md": "A **NULL** means unknown, so any maths with it is unknown too: `5 + NULL` is NULL. One missing value turns the whole answer for that row into NULL. `ISNULL(x, 0)` swaps a NULL for a value you choose.\n\nDividing by zero is the other trap, and on a real SQL Server it makes the whole query **fail**. `NULLIF(y, 0)` turns a 0 into NULL first, so the division gives NULL instead of an error."
-        },
-        {
-          "type": "visual",
-          "id": "select-pick",
-          "params": {
-            "table": "Products",
-            "columns": [
-              "ProductName",
-              "UnitsOnOrder",
-              "UnitsInStock"
-            ],
-            "rows": [
-              [
-                "Chang",
-                40,
-                17
-              ],
-              [
-                "Queso Cabrales",
-                30,
-                22
-              ],
-              [
-                "Gorgonzola Telino",
-                70,
-                0
-              ],
-              [
-                "Rogede sild",
-                70,
-                5
-              ],
-              [
-                "Maxilaku",
-                60,
-                10
-              ]
-            ],
-            "select": [
-              "ProductName",
-              "UnitsOnOrder",
-              "UnitsInStock"
-            ],
-            "computed": "UnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0)",
-            "as": "on_order_ratio",
-            "values": [
-              2.35,
-              1.36,
-              null,
-              14.0,
-              6.0
-            ],
-            "nulls": true
-          },
-          "caption": "One product has no stock. NULLIF turns that 0 into NULL, so the ratio is NULL and nothing fails.",
-          "alt": "Five products with UnitsOnOrder and UnitsInStock. A new column on_order_ratio is worked out for each row as UnitsOnOrder divided by NULLIF of UnitsInStock. Chang gets 2.35, Queso Cabrales 1.36, Rogede sild 14 and Maxilaku 6. Gorgonzola Telino has 0 in stock, so NULLIF turns that 0 into NULL and its ratio shows as NULL."
-        },
-        {
-          "type": "callout",
-          "variant": "bridge",
-          "tools": {
-            "tableau": {
-              "title": "Tableau: ZN and IFNULL",
-              "md": "Tableau's `ZN([x])` and `IFNULL([x], 0)` do what `ISNULL(x, 0)` does here. `NULLIF` has no Tableau twin. In a calculated field you would write an IF to avoid the zero."
-            },
-            "excel": {
-              "title": "Excel: blanks count as zero",
-              "md": "Careful, Excel is gentler than SQL: a blank cell counts as 0 in `=A2+B2`, but in SQL a NULL makes the whole answer NULL. To avoid dividing by zero, something like `=IF(B2=0, \"\", A2/B2)` does the job of `NULLIF`."
-            },
-            "powerbi": {
-              "title": "Power BI: COALESCE and DIVIDE",
-              "md": "`COALESCE([x], 0)` does what `ISNULL(x, 0)` does here. `DIVIDE([a], [b])` returns blank when `[b]` is zero, which is what `NULLIF` is for."
-            },
-            "pandas": {
-              "title": "pandas: fillna and replace",
-              "md": "A missing value (NaN) makes the answer NaN, like NULL. `df[\"x\"].fillna(0)` is `ISNULL(x, 0)`. `df[\"a\"] / df[\"b\"].replace(0, np.nan)` is `NULLIF`."
-            }
-          }
+       {
+        "type": "text",
+        "md": "The same receipt, after a little accident with the tea."
+       },
+       {
+        "type": "visual",
+        "id": "smudged-receipt",
+        "alt": "Sky's receipt with the biscuit price smudged. HowMany * Price gives NULL for the biscuit line only; the other totals are 6, 3 and 8. ISNULL(Price, 0) puts a 0 over the smudge, so the biscuit total shows 0. Then 4 biscuits are shared between 0 friends: 4 / NULLIF(0, 0) gives NULL instead of an error."
+       },
+       {
+        "type": "text",
+        "md": "On a real SQL Server, dividing by zero makes the whole query **fail**, so wrap the divisor: `NULLIF(y, 0)`."
+       },
+       {
+        "type": "callout",
+        "variant": "bridge",
+        "tools": {
+         "tableau": {
+          "title": "Tableau: ZN and IFNULL",
+          "md": "Tableau's `ZN([x])` and `IFNULL([x], 0)` do what `ISNULL(x, 0)` does here. `NULLIF` has no Tableau twin. In a calculated field you would write an IF to avoid the zero."
+         },
+         "excel": {
+          "title": "Excel: blanks count as zero",
+          "md": "Careful, Excel is gentler than SQL: a blank cell counts as 0 in `=A2+B2`, but in SQL a NULL makes the whole answer NULL. To avoid dividing by zero, something like `=IF(B2=0, \"\", A2/B2)` does the job of `NULLIF`."
+         },
+         "powerbi": {
+          "title": "Power BI: COALESCE and DIVIDE",
+          "md": "`COALESCE([x], 0)` does what `ISNULL(x, 0)` does here. `DIVIDE([a], [b])` returns blank when `[b]` is zero, which is what `NULLIF` is for."
+         },
+         "pandas": {
+          "title": "pandas: fillna and replace",
+          "md": "A missing value (NaN) makes the answer NaN, like NULL. `df[\"x\"].fillna(0)` is `ISNULL(x, 0)`. `df[\"a\"] / df[\"b\"].replace(0, np.nan)` is `NULLIF`."
+         }
         }
+       }
       ]
     },
     {
@@ -242,7 +195,7 @@
         },
         {
           "type": "text",
-          "md": "Now the ratio from the picture. Gorgonzola Telino has 70 on order and none in stock."
+          "md": "Now a ratio from the Products table. Gorgonzola Telino has 70 on order and none in stock."
         },
         {
           "type": "sql-example",
