@@ -27,7 +27,7 @@
     "objectives": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "type": "string", "maxLength": 140 }, "description": "'You will be able to...' statements, each observable." },
     "quickCheck": {
       "type": "object", "additionalProperties": false, "required": ["blocks", "passRule"],
-      "description": "'I know this' skip-ahead: 2-4 checkable blocks. Passing marks steps understand/see/try as known and opens practice.",
+      "description": "'I know this' skip-ahead: 2-4 checkable blocks. Passing marks the lesson done; its practice stays available. The last block must be a write.",
       "properties": {
         "intro": { "type": "string" },
         "blocks": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "$ref": "#/$defs/checkableBlock" } },

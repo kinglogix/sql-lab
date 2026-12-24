@@ -27,7 +27,7 @@
     "Explain why a join to a many side repeats rows, and fix the count with DISTINCT."
   ],
   "quickCheck": {
-    "intro": "Counting after a join? Get these two right on the first try and we'll skip ahead.",
+    "intro": "Counting after a join? Get these two right on the first try and this lesson is done.",
     "passRule": "all-first-try",
     "blocks": [
       {

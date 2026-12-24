@@ -101,7 +101,7 @@
         "concepts": ["subquery", "correlated"]
       }
     ],
-    "intro": "Used a subquery in SELECT before? Get both right on the first try and we'll take you straight to practice."
+    "intro": "Used a subquery in SELECT before? Get both right on the first try and this lesson is done."
   },
   "steps": [
     {

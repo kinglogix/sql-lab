@@ -16,7 +16,7 @@
     "Keep the first row per group by numbering in a CTE and filtering rn = 1."
   ],
   "quickCheck": {
-    "intro": "Know your RANK from your DENSE_RANK? Three questions, all right on the first try, and you go straight to practice.",
+    "intro": "Know your RANK from your DENSE_RANK? Three questions, all right on the first try, and this lesson is done.",
     "passRule": "all-first-try",
     "blocks": [
       {
