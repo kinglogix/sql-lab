@@ -455,7 +455,8 @@ function renderTask(b, opts={}){
       if (!ok && opts.guidedFill) {
         const blank = b.blanks[0];
         const duplicate = /^dbo\./i.test(vals[blank.name].trim()) && /dbo\.\[\[/.test(sc);
-        why = duplicate ? 'The query already includes <code>dbo.</code> Type only the table name.' : esc(T.n ? blank.hint : 'Look at the guide above the query. Which row matches what the question asks for?');
+        const near = r.error && errorTip(r.error, sql, dsInfo[LDS].data);
+        why = duplicate ? 'The query already includes <code>dbo.</code> Type only the table name.' : /^Did you mean /.test(near || '') ? esc(near) : esc(T.n ? blank.hint : 'Look at the guide above the query. Which row matches what the question asks for?');
       }
       if (!ok) { hb.textContent = ''; const hs = (b.blanks || []).filter(bl => bl.hint);
         if (!T.n) { if (!opts.guidedFill && !specific) hb.append(el('div',{class:'hint nudge'}, el('span',{text:'Read the question again, then the words either side of the blank. What belongs between them?'}))); }
@@ -1099,7 +1100,7 @@ const CH_SQL = {
 const CH_BEATS = [
   {title: 'Just the prices.', ask: '* means every column. This time, pick two: ProductName and UnitPrice.'},
   {title: 'What does Chang cost?', ask: "Tap Chang's price below."},
-  {title: "What's the priciest thing here?", ask: 'Sort by price: add ORDER BY UnitPrice DESC.'},
+  {title: "What's the priciest thing here?", ask: 'Sort by price, biggest first: ORDER BY UnitPrice DESC.'},
   {title: 'Who makes it?', ask: 'Côte de Blaye comes from supplier 18. Tap the 18.'},
   {title: 'Your turn.', ask: 'Which kinds of food do they sell? Look in Categories.'}
 ];
@@ -1118,25 +1119,20 @@ function chapterRow(current){
     openDataStart();
   }}, el('span',{class:'n',text: state.done ? '✓' : '·'}), el('span',{},'Opening chapter'), el('span',{class:'sr',text:status})));
 }
-/* the key to glow for what is typed so far (beats 1 and 3): 'run' when it is all there, null once they go their own way */
-function chNext(step, value){
-  const v = value.replace(/\s+/g, ' ').replace(/ ?, ?/g, ',').replace(/;? ?$/, '').trim().toUpperCase();
+/* the key to glow for what is typed so far (beats 1 and 3): 'run' when it is all there, null once it is no longer on the way there.
+   start: what beat 3 began with (their own beat 1 query). */
+function chNext(step, value, start){
+  const tidy = s => s.replace(/\s+/g, ' ').replace(/ ?, ?/g, ',').replace(/;? ?$/, '').trim();
+  const v = tidy(value), pairs = [['ProductName', ',', 'UnitPrice'], ['UnitPrice', ',', 'ProductName']];
+  const first = list => list.reduce((found, steps) => found || stepNext(steps, v), null);
+  const all = tail => pairs.map(p => ['SELECT', ...p, 'FROM', 'dbo.', 'Products', ...tail]);
   if (step === 0) {
-    const m = v.match(/^SELECT ?(.*?) ?FROM (?:DBO\.)?PRODUCTS$/); if (!m) return null;
-    const want = ['PRODUCTNAME', 'UNITPRICE'], cols = m[1].split(',');
-    if (!m[1]) return 'ProductName';
-    if (cols.length === 1) return want.includes(cols[0]) ? ',' : null;
-    if (cols.length !== 2 || !want.includes(cols[0])) return null;
-    if (!cols[1]) return cols[0] === 'PRODUCTNAME' ? 'UnitPrice' : 'ProductName';
-    return want.includes(cols[1]) && cols[1] !== cols[0] ? 'run' : null;
+    // the template they start from: only the two columns are missing
+    const m = v.match(/^SELECT ?(.*?) ?FROM (?:DBO\.)?PRODUCTS$/i);
+    return m ? pairs.reduce((found, p) => found || stepNext(p, m[1]), null) : first(all([]));
   }
-  if (step === 2) {
-    if (/ORDER BY UNITPRICE DESC$/.test(v)) return 'run';
-    if (/ORDER BY UNITPRICE$/.test(v)) return 'DESC';
-    if (/ORDER BY$/.test(v)) return 'UnitPrice';
-    return /PRODUCTS$/.test(v) ? 'ORDER BY' : null;
-  }
-  return null;
+  const tail = ['ORDER BY', 'UnitPrice', 'DESC'];
+  return first([...all(tail), [tidy(start), ...tail]]);
 }
 /* does this result answer the beat? '' when it does, otherwise one plain line about what to change */
 function chJudge(step, res, sql, data){
@@ -1184,9 +1180,9 @@ function renderDataStart(){
   const ask = el('p',{class:'chask', text: beat.ask});
   const guided = step <= 2;
   const L = mine.live = liveCard({outId:'chOut', btnId:'chRun', value: step === 1 ? state.q[0] || CH_SQL[0] : step === 3 ? state.q[2] || CH_SQL[2] : startSQL(),
-    next: guided && step !== 1 ? v => state.solved ? null : chNext(step, v) : null,
+    next: guided && step !== 1 ? v => state.solved ? null : chNext(step, v, state.q[0] || CH_SQL[0]) || 'back' : null,
     onRun: () => run(), onChange: v => { if (step === 1 || step === 3) return; state.q[step] = v;
-      if (state.solved) { state.solved = false; L.out.textContent = ''; say.textContent = ''; paint(); } save(); }});
+      say.classList.add('stale'); if (state.solved) { state.solved = false; L.out.textContent = ''; say.textContent = ''; paint(); } save(); }});
   const {card, out, main} = L;
   const say = el('p',{class:'chsay', role:'status', 'aria-atomic':'true'});
   const help = el('p',{class:'chhint', hidden:true, text:'Start with SELECT. Then the column that holds the names, then FROM dbo. and the table.'});
@@ -1195,7 +1191,7 @@ function renderDataStart(){
   const showMe = button('show', 'Show me', () => {
     state.shown = true;
     if (step === 1 || step === 3) { solve(); return; }
-    L.ed.cm.setValue(CH_SQL[step]); L.ed.cm.setCursor(L.ed.cm.lineCount(), 0); showMe.hidden = true; say.textContent = 'There it is. Press Run.'; save();
+    L.ed.cm.setValue(CH_SQL[step]); L.ed.cm.setCursor(L.ed.cm.lineCount(), 0); showMe.hidden = true; say.className = 'chsay'; say.textContent = 'There it is. Press Run.'; save();
   }, {class:'hpick'});
   const hint = step === 4 ? button('hint', 'Hint', () => { help.hidden = !help.hidden; hint.setAttribute('aria-expanded', String(!help.hidden)); }, {class:'hpick', 'aria-expanded':'false'}) : null;
   if (hint) act.append(hint);
@@ -1207,8 +1203,11 @@ function renderDataStart(){
     if (state.q[step] != null) return state.q[step];
     return step === 0 ? 'SELECT \nFROM dbo.Products' : step === 2 ? state.q[0] || CH_SQL[0] : '';
   }
+  // a beat already solved comes back solved: its query, its result and Continue
   function move(to){
-    state.step = to; state.solved = state.misses = state.shown = null; save();
+    const done = state.ok && state.ok[to];
+    if (typeof done === 'string') state.q[to] = done;
+    state.step = to; state.solved = !!done || null; state.misses = state.shown = null; save();
     chDispose(); renderDataStart();
   }
   function finish(){ state.helped = !!state.shown; state.done = true; state.wrap = true; state.solved = state.misses = state.shown = null; save(); chDispose(); renderDataStart(); }
@@ -1243,13 +1242,14 @@ function renderDataStart(){
     const roomy = matchMedia(FQ_ROOMY).matches;
     out.append(gridEl(res, step === 4 ? 8 : roomy ? 6 : 3, {plain: true}));
     if (why) { miss(why); if (!quiet) { snd('disabled'); L.react('err'); } return; }
-    state.solved = true; save();
+    state.solved = true; (state.ok = state.ok || {})[step] = L.ed.cm.getValue(); save();
     won(step === 0 ? `2 columns, still ${res.rows.length} rows. SELECT picks columns.`
       : step === 2 ? 'Côte de Blaye, $263.50. DESC means biggest first.'
       : `${res.rows.length} kinds of food.${state.shown ? '' : ' You wrote that yourself.'}`, quiet);
   }
-  function solve(){ state.solved = true; save(); if (step === 1) solveCell(); else solveId(); }
+  function solve(){ state.solved = true; passed(); save(); if (step === 1) solveCell(); else solveId(); }
 
+  function passed(){ (state.ok = state.ok || {})[step] = true; }
   /* beat 2: their own result, every cell tappable; the row and the column cross where they tap */
   let solveCell = () => {}, solveId = () => {};
   function priceBoard(quiet){
@@ -1271,7 +1271,7 @@ function renderDataStart(){
     shown.forEach((r, i) => tb.append(el('tr',{}, ...r.map((v, j) => el('td',{class:numCls(v)}, el('button',{type:'button', class:'chcell' + (!state.solved && i === hit && j === ni ? ' guide' : ''),
       'aria-label':`${res.columns[j]} ${v}, row ${r[ni]}`, text:String(v), onclick:() => {
         if (state.solved) return;
-        if (i === hit && j === pi) { snd('select'); state.solved = true; save(); solveCell(); return; }
+        if (i === hit && j === pi) { snd('select'); state.solved = true; passed(); save(); solveCell(); return; }
         cross(i, j); snd('disabled'); L.react('err');
         miss(i === hit ? "That's Chang's name. Slide across to the price." : j === pi ? `That's the price of ${r[ni]}. Find the Chang row.` : 'Find the Chang row, then look across to the price.');
       }}))))));
@@ -1290,7 +1290,7 @@ function renderDataStart(){
     const [company, city, country] = NWEngine.run(L.db, `SELECT CompanyName, City, Country FROM dbo.Suppliers WHERE SupplierID = ${Number(sid)}`).rows[0];
     const wrong = () => { snd('disabled'); L.react('err'); miss('Not that one. Tap the number under SupplierID.'); };
     const cell = (v, onclick, label, cls) => el('td',{class:typeof v === 'number' ? 'num' : ''}, el('button',{type:'button', class:'chcell' + (cls || ''), 'aria-label':label, text:String(v), onclick}));
-    const idBtn = cell(sid, () => { if (!state.solved) { snd('select'); state.solved = true; save(); solveId(); } }, `SupplierID ${sid}, find this supplier`, ' chid');
+    const idBtn = cell(sid, () => { if (!state.solved) { snd('select'); state.solved = true; passed(); save(); solveId(); } }, `SupplierID ${sid}, find this supplier`, ' chid');
     const product = el('div',{class:'gridwrap'}, el('table',{class:'grid chgrid'}, el('caption',{text:'Products'}),
       el('thead',{}, el('tr',{}, ...['ProductName', 'SupplierID'].map((c, j) => el('th',{scope:'col', text:c, class: j ? 'num' : ''})))),
       el('tbody',{}, el('tr',{}, cell(name, () => state.solved || wrong(), `ProductName ${name}`), idBtn))));

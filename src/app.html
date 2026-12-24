@@ -500,12 +500,19 @@ body.kbsnap .runset{display:none!important}
 .kbpop{position:fixed;z-index:91;pointer-events:none;color:var(--kw);animation:kbpop .5s ease-out forwards}
 :root.lofi .kbpop{filter:url(#lofi-wob)}
 @keyframes kbpop{from{transform:scale(.35);opacity:1}to{transform:scale(1.25);opacity:0}}
-.keybar .kbrow{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 max(10px,env(safe-area-inset-right,0px)) 0 8px;touch-action:pan-x;-webkit-user-select:none;user-select:none}
+.keybar .kbrow{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 2px 0 8px;touch-action:pan-x;-webkit-user-select:none;user-select:none}
 .keybar .kbrow::-webkit-scrollbar{display:none}
 .keybar .kbkeys.syms .kbrow{border-left:1.5px solid var(--line)}
 .keybar .kbkeys.words .kbrow{padding-left:0}
 .keybar .kk{flex:none;min-width:38px;height:38px;padding:0 11px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);font:500 14px/1 var(--mono);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .keybar .kk.sym{font-size:17px;min-width:40px;padding:0 6px}
+.keybar .kk.del{position:relative;display:flex;align-items:center;justify-content:center;width:44px;min-width:44px;padding:0;touch-action:none}
+.keybar .kk.del::after{content:"";position:absolute;inset:-4px 0}
+.keybar .kbkeys.syms .kk.del{margin-right:max(10px,env(safe-area-inset-right,0px))}
+.editor-wrap.kbsnap .keybar .kbkeys.syms .kk.del{margin-right:0}
+.kb2 .kb2shelf>.kk.del{flex:none;width:48px}
+.kb2 .kb2shelf>.kk.del::after{content:none}
+:root.lofi .keybar .kk.del svg{filter:url(#lofi-wob)}
 .keybar .kk.word{color:var(--kw);font-weight:600;font-size:13px}
 .keybar .kk.word.match{border-color:color-mix(in srgb,var(--kw) 45%,var(--line))}
 .keybar .kk.pad{min-width:78px;font-family:var(--sans);color:var(--muted);letter-spacing:.06em;touch-action:none;background:var(--panel2)}
@@ -1701,6 +1708,14 @@ function practiceStart(){
   if (progress[id] === 'done' && !(mine && mine.tested)) { const same = all.slice(i + 1).concat(all.slice(0, i)).find(x => (!mine || mine.exIds.includes(x)) && open(x)); if (same) return same; }
   return (cur && cur.exIds.find(open)) || id;
 }
+// The Practice tab, tapped from somewhere else: a question already finished gives way to the next open one.
+function practiceTab(){
+  if (view === 'practice' || wu || !curId || progress[curId] !== 'done') return;
+  if (LRN.ctx && LRN.ctx.lid) { const pc = practiceCount(LRN.ctx.lid); if (pc.n >= pc.req) LRN.ctx = null; }
+  const q = practiceStart(); if (q !== curId) openEx(q);
+  learnCrumb();
+}
+function openPractice(){ (LRN.ctx ? Promise.resolve() : syncWorld()).then(() => { practiceTab(); go('practice'); }); }
 function nextLabel(){
   const here = exById(curId), to = exById(nextQuestion());
   return here && to && here.lesson !== to.lesson ? `Next: ${lessonOf(to)?.title || 'next section'} →` : 'Next question →';
@@ -3095,9 +3110,10 @@ const firstQueryDue = () => homeLevelDue() && !store.get('firstQuery', null);
 const FQ_STEPS = ['SELECT', '*', 'FROM', 'dbo.', 'Products'];
 const FQ_ROOMY = '(min-width:700px) and (min-height:800px)';   // unfolded and desktop: a bigger card (learn.css) and more rows
 /* the next key for what is in the editor; 'run' when the query is all there; null once they go their own way */
-function fqNext(value){
+const fqNext = value => stepNext(FQ_STEPS, value);
+function stepNext(steps, value){
   let rest = value.trim().toUpperCase();
-  for (const step of FQ_STEPS) {
+  for (const step of steps) {
     const S = step.toUpperCase();
     if (!rest) return step;
     if (rest.startsWith(S)) rest = rest.slice(S.length).trimStart();
@@ -3123,7 +3139,7 @@ function fqLeave(how){
 }
 /* The live card: the Practice room on top (Sky awake), an optional prompt, the real editor with its key bar, results, one button.
    Shared by the first query and the opening chapter (learn.js). o: {sample, outId, btnId, value, next(value) -> the key to glow,
-   'run' or null, onRun, onChange}. Put card / out / main in the page, then mount(). Its database is its own throwaway one. */
+   'run', 'back' (off track: Undo glows) or null, onRun, onChange}. Put card / out / main in the page, then mount(). Its database is its own throwaway one. */
 function liveCard(o){
   const room = el('div',{class:'skynook fqroom','aria-hidden':'true'},
     el('div',{class:'roomdeco'}, ...['wall-left','window','wall-right'].map(n => el('div',{'data-slot':n}))), el('div',{class:'ground'}));
@@ -3139,20 +3155,37 @@ function liveCard(o){
     const c = L.ed.cm, field = c.getInputField();
     // Key taps focus the editor; keep the phone keyboard down for them until the learner touches the code itself.
     field.setAttribute('inputmode', 'none');
-    c.getWrapperElement().addEventListener('pointerdown', () => field.removeAttribute('inputmode'), true);
-    c.on('changes', () => { if (o.onChange) o.onChange(c.getValue()); L.glow(); });
+    c.getWrapperElement().addEventListener('pointerdown', e => { if (!undo.contains(e.target)) field.removeAttribute('inputmode'); }, true);
+    if (o.next) c.getWrapperElement().append(undo);
+    // one step of Undo = whatever one tap (or one typed letter) changed
+    c.on('beforeChange', () => { if (undoing || grouped) return; grouped = true; setTimeout(() => grouped = false, 0);
+      past.push({value: c.getValue(), at: c.getCursor()}); if (past.length > 200) past.shift(); });
+    c.on('changes', () => { L.stale(); if (o.onChange) o.onChange(c.getValue()); L.glow(); });
     if (L.ed.kit) { L.watch = new MutationObserver(L.glow); L.watch.observe(L.ed.kit.bar, {childList: true, subtree: true}); }   // the rows redraw (and rewind) after each insert
     c.setCursor(c.lineCount(), 0);
     liveRoom(L);
     requestAnimationFrame(() => { if (!L.dead) { c.refresh(); if (L.ed.kit) L.ed.kit.refresh(); L.glow(); } });
   };
+  /* a message about an earlier Run goes when the text changes; its space stays, so Run holds still */
+  L.stale = () => out.querySelectorAll('.status, .fqwin').forEach(x => x.classList.add('stale'));
+  const past = []; let grouped = false, undoing = false;
+  const takeBack = () => {
+    const c = L.ed.cm, was = past.pop(); undoing = true; snd('select');
+    if (was) { c.setValue(was.value); c.setCursor(was.at); }
+    else { c.setValue(c.getValue().replace(/(\[[^\]]*\]?|'[^']*'?|\w+\.?|\S)\s*$/, '')); c.setCursor(c.lineCount(), 0); }   // typed before a reload: the last word
+    undoing = false;
+  };
+  const undo = el('button',{class:'fqundo',type:'button',hidden:true,'aria-label':'Undo the last key',text:'Undo',onclick:takeBack});
+  for (const ev of ['mousedown','touchstart']) undo.addEventListener(ev, e => e.stopPropagation(), {passive: true});
+  undo.addEventListener('mousedown', e => e.preventDefault());
   /* the glowing next key: copy-along guidance only, never on a task they do alone */
   L.glow = () => {
     if (!L.ed || !o.next) return;
     const next = o.next(L.ed.cm.getValue());
     card.querySelectorAll('.kk.fqnext').forEach(x => x.classList.remove('fqnext')); main.classList.remove('fqnext');
+    undo.hidden = next !== 'back'; undo.classList.toggle('fqnext', !undo.hidden);
     if (next === 'run') { main.classList.add('fqnext'); return; }
-    if (!next || !L.ed.kit) return;
+    if (!next || next === 'back' || !L.ed.kit) return;
     const keys = [...card.querySelectorAll('.keybar:not([hidden]) .kk')];
     const key = keys.find(x => (x.dataset.text || '').trim() === next) || keys.find(x => !x.classList.contains('chip') && x.textContent === next);
     if (!key) return;
@@ -3177,7 +3210,7 @@ function liveCard(o){
     if (!text.replace(/--.*$/gm,'').trim()) { out.append(say('status show info', 'Write a query first.')); return null; }
     try { L.db = L.db || NWEngine.load(SQL, data || DATA); return {text, res: NWEngine.run(L.db, text)}; }
     catch (err) {
-      out.append(say('status show err', 'Error: ' + err.message + (tip => tip ? '\n' + tip : '')(errorTip(err.message, text, data))));
+      out.append(say('status show err', 'Error: ' + err.message + (tip => tip ? '\n' + tip.replace(/^Check the table name in .*/, 'Check the spelling of that table name.') : '')(errorTip(err.message, text, data))));
       if (!quiet) { snd('disabled'); L.react('err'); out.scrollIntoView({block:'nearest'}); }
       return null;
     }
@@ -3210,7 +3243,7 @@ function renderFirstQuery(wrap){
     el('pre',{id:'fqQuery'}, el('code',{}, kw('SELECT'), ' *\n', kw('FROM'), ' dbo.Products')));
   const mine = fq = {box, live: null, done: false};
   const L = mine.live = liveCard({sample, outId:'fqOut', btnId:'fqRun', value: String(store.get('firstQueryDraft', '')),
-    next: v => mine.done ? null : fqNext(v), onRun: () => run(),
+    next: v => mine.done ? null : fqNext(v) || 'back', onRun: () => run(),
     onChange: v => { store.set('firstQueryDraft', v);
       if (mine.done) { mine.done = false; L.main.textContent = 'Run'; skip.hidden = false; box.classList.remove('won'); } }});
   const {card, out, main} = L;
@@ -4033,7 +4066,9 @@ function wire(){
   $('#railBtn').onclick = () => { $('#rail').classList.add('open'); $('#scrim').classList.add('on'); railReveal(); };
   $('#setBtn').onclick = openSettings;
   $('#topnav [data-v="practice"]').addEventListener('click', ev=>{
-    if (!ev.ctrlKey && !ev.metaKey && !ev.shiftKey && choosePracticeWorld()) ev.preventDefault();
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    if (choosePracticeWorld()) return ev.preventDefault();
+    if (view !== 'practice') { ev.preventDefault(); openPractice(); }
   });
   document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => { const k = b.dataset.b;
     if (k==='reference') {
@@ -4042,7 +4077,7 @@ function wire(){
     }
     if (k==='home') { closeTutor(); go('home'); return; }
     if (k==='path') { closeTutor(); closeDrawer(); go('path'); return; }
-    if (k==='practice' && view!=='practice') { closeDrawer(); if (choosePracticeWorld()) return; closeTutor(); (LRN.ctx ? Promise.resolve() : syncWorld()).then(() => go('practice')); return; }
+    if (k==='practice' && view!=='practice') { closeDrawer(); if (choosePracticeWorld()) return; closeTutor(); openPractice(); return; }
     if (k==='practice') closeOverlays(); else if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
   $('#themeBtn').onclick = () => { setTheme(themeNext()); snd(SQLTheme.isNight() ? 'toggle_off' : 'toggle_on'); }; syncThemeBtn();
   setInterval(() => { const was = document.documentElement.className; SQLTheme.apply(); if (document.documentElement.className !== was) { syncThemeBtn(); skyThemeChanged(); } }, 60000);
