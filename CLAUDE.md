@@ -67,7 +67,8 @@ Phones are first-class: thumb-reachable controls, nothing hidden behind the keyb
 ## How beginners are taught: "Shelf first"
 Show the thing, let it become a table, ask in plain words, then show the SQL, then the learner writes it on real data. Sky's treat shelf
 (`src/shelf.js`, lesson pictures `shelf-*`) is the shared picture for this. Rules, lesson map and where NOT to use it:
-`concepts/learn/SHELF_FIRST.md`. Read it before changing the opening or adding a beginner picture.
+`concepts/learn/SHELF_FIRST.md`. Read it before changing the opening or adding a beginner picture. The same idea across every topic (Sky's
+friends, gates, receipts, envelopes, bowls; `src/pictures/`): `concepts/learn/PICTURES.md`, including the questions to ask before drawing.
 
 ## Layout
 - `src/app.html`: the app (HTML/CSS/JS). `src/build.py` inlines everything into `site/index.html` (the Claude artifact
