@@ -54,4 +54,4 @@ Collects no data. Progress stays on the device. No analytics, ads or third-party
 Re-check these if analytics, accounts or an AI tutor are ever added.
 
 ## Needs Kennis
-Support email address, developer name shown to the public, privacy policy link, price, and the MUFG answer.
+Support email address, developer name shown to the public, privacy policy link, and price.
