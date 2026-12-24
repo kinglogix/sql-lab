@@ -108,7 +108,7 @@ final class AppUITests: XCTestCase {
         let skip = button("Skip")
         check(skip.waitForExistence(timeout: 120), "the first screen is the editor")
         shot("ios-0-opening")
-        tap(button("SELECT"), "SELECT key"); tap(button("*"), "* key"); tap(button("FROM"), "FROM key")
+        tap(button("SELECT"), "SELECT key"); tap(button("star"), "* key"); tap(button("FROM"), "FROM key")
         tap(button(containing: "Insert dbo."), "dbo. suggestion"); tap(button(containing: "Insert Products"), "Products suggestion")
         shot("ios-0a-built")
         tap(button("Run"), "Run")

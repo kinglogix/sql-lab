@@ -484,7 +484,7 @@ body.kbsnap .runset{display:none!important}
 :root.lofi .edscope path{filter:url(#lofi-wob)}
 .edscope.t0,.edscope-tag.t0{color:var(--kw)} .edscope.t1,.edscope-tag.t1{color:var(--sky)} .edscope.t2,.edscope-tag.t2{color:var(--num)} .edscope.t3,.edscope-tag.t3{color:var(--pinktext)}
 .edscope-tag{position:absolute;z-index:5;pointer-events:none;font:500 11px/1.2 var(--sans);letter-spacing:.01em;white-space:nowrap;padding:2px 8px;border-radius:999px;background:var(--card);border:1.5px solid currentColor;box-shadow:0 1px 0 var(--shadow)}
-.keybar{position:relative;z-index:4;background:var(--panel);border-top:1.5px solid var(--line);display:flex;flex-direction:column;gap:6px;padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+.keybar{position:relative;z-index:4;background:var(--panel);border-top:1.5px solid var(--line);display:flex;flex-direction:column;gap:6px;padding:6px 0 6px}
 .keybar .kbkeys{display:flex;align-items:center;gap:6px;padding-left:max(10px,env(safe-area-inset-left,0px))}
 .keybar .kbsug{display:flex;align-items:center;gap:6px;min-height:34px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;padding:0 max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));-webkit-user-select:none;user-select:none}
 .keybar .kbsug::-webkit-scrollbar{display:none}
@@ -517,7 +517,7 @@ body.kbsnap .runset{display:none!important}
 
 
 /* ---------- the one-thumb key bar (opt-in: Settings, Editor, "One-thumb key bar") ---------- */
-.keybar.kb2{gap:4px;padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+.keybar.kb2{gap:4px;padding:6px max(6px,env(safe-area-inset-right,0px)) 6px max(6px,env(safe-area-inset-left,0px))}
 .keybar.kb2 .kk,.keybar.kb2 .kk.sym,.keybar.kb2 .kk.pad,.keybar.kb2 .kk.chip{min-width:0;height:46px}
 .kb2 .kk{position:relative;min-width:0;height:46px;padding:0;border-radius:10px;border-color:color-mix(in srgb,var(--ink) 45%,var(--line));display:flex;align-items:center;justify-content:center;direction:ltr;white-space:nowrap;touch-action:none}
 /* rows are written thumb-nearest first: right hand = rtl (first key at the right edge), left hand = ltr */

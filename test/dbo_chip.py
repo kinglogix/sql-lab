@@ -33,6 +33,14 @@ async def main(url):
             c = await chips('SELECT * FROM dbo.Orders WHERE '); check('dbo.' not in c, f'{w}: not after WHERE {c[:3]}')
             await chips('SELECT *\nFROM '); await pg.locator('#main .chip[data-text="Suppliers"]:visible').first.tap(); await pg.wait_for_timeout(200)
             check((await value()).strip() == 'SELECT *\nFROM Suppliers', f'{w}: a table on its own still works')
+            # a phone's follow-up click lands on whatever moved under the finger: it must not press a second key
+            await chips('SELECT *\nFROM ')
+            box = await pg.locator('#main .chip[data-text="dbo."]:visible').first.bounding_box(); x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+            ghost = "([x, y]) => document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: x, clientY: y, detail: 0}))"
+            await pg.touchscreen.tap(x, y); await pg.wait_for_timeout(120); await pg.evaluate(ghost, [x, y]); await pg.wait_for_timeout(200)
+            check(await value() == 'SELECT *\nFROM dbo.', f'{w}: one tap is one key, even when the row moves: {await value()!r}')
+            await pg.wait_for_timeout(900); await pg.evaluate(ghost, [x, y]); await pg.wait_for_timeout(200)
+            check(len(await value()) > len('SELECT *\nFROM dbo.'), f'{w}: screen readers can still press keys: {await value()!r}')
             check(not errs, f'{w}: no page errors {errs}'); await ctx.close()
         await b.close()
     print(f'{fails} failure(s)'); sys.exit(1 if fails else 0)
