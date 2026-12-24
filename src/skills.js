@@ -28,7 +28,7 @@ function skillsForStop(stopId){
 function skillsOverall(){ const st = skillState(); return {done: SKL.skills.filter(s => skillPractised(st, s.id)).length, total: SKL.skills.length}; }
 /* a quiet line for a Path stop: "Skills practised 3 of 7" with one dot per skill. Null for stops with no skills of their own. */
 function skillsLine(o){
-  const x = skillsForStop(o.id); if (!x.all.length) return null;
+  const x = skillsForStop(o.id); if (!x.done.length) return null;   // nothing practised yet: "0 of 5" is only noise
   const p = el('p',{class:'skl','data-stop-skills':o.id}, 'Skills practised ', el('b',{text:`${x.done.length} of ${x.all.length}`}));
   const dots = el('span',{class:'sdots',role:'img','aria-label':`${x.done.length} of ${x.all.length} skills practised: ` + x.all.map(s => s.title + (skillPractised(x.st, s.id) ? ' (practised)' : '')).join(', ')});
   x.all.forEach(s => dots.append(el('i',{class: skillPractised(x.st, s.id) ? 'd' : '',title:s.title})));

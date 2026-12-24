@@ -1375,7 +1375,7 @@ function renderPath(){
     const sc = SECS.find(x => x.id === o.stop.section);
     if (sc && !secSeen[sc.id]) { secSeen[sc.id] = 1; ol.append(el('li',{class:'sechd','data-section':sc.id}, el('h2',{text:sc.title}), el('small',{text:`${sc.done} of ${sc.n} done`}))); }
     if (o.id === LRN.sel) { const li = el('li',{class:'cur open',id:'path-' + o.id,'data-stop':o.id}); li.append(topicPanel(o, S, true)); ol.append(li); openLi = li; return; }
-    const sub = o.kind === 'learn' && o.topic ? (o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : o.kind === 'learn' ? 'Lessons coming soon' : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`;
+    const sub = o.kind === 'learn' && o.topic ? (o.tested ? `${o.ts.of} lessons` : o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : o.kind === 'learn' ? 'Lessons coming soon' : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`;
     const ttag = o.tested ? el('span',{class:'ttag',text:'Tested out'}) : null;
     ol.append(el('li',{class:'st' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl','data-stop':o.id,'aria-expanded':'false',onclick:() => pathSelect(o.id, true)}, el('b',{}, o.title, ttag, o.locked ? UN.lock() : null), el('small',{text:(o.cur ? 'You are here · ' : '') + sub}))));
   });
@@ -1424,8 +1424,8 @@ function topicPanel(o, S, compact){
     const main = el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text: shut ? 'Unlock SQL Lab' : label,onclick:() => shut ? UN.sheet() : chapter ? openDataStart() : pend ? practiceStop(o) : learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
     const all = [...o.exIds, ...o.extraIds], none = !all.some(id => UN.canQ(id, LDS)), left = none ? 0 : all.filter(id => nwProg()[id] !== 'done' && UN.canQ(id, LDS)).length;
     const foot = el('div',{class:'tfoot'},
-      pend ? null : el('button',{class:'lnk tpractice',type:'button',text: o.done ? 'Review practice questions' : left ? `Practice questions · ${left} left` : 'Practice questions',onclick:() => practiceStop({...o, exIds:all})}, none ? UN.lock() : null),
-      ...ms.filter(m => reports[m.id] && UN.canLesson(m.id)).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(lrec(m.id).apply?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)})),
+      pend ? null : el('button',{class:'lnk tpractice',type:'button',text: o.done ? 'Review practice questions' : left && left < all.length ? `Practice questions · ${left} left` : 'Practice questions',onclick:() => practiceStop({...o, exIds:all})}, none ? UN.lock() : null),
+      ...ms.filter(m => reports[m.id] && UN.canLesson(m.id) && (lrec(m.id).apply?.done || ms.some(x => lessonComplete(x.id)))).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(lrec(m.id).apply?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)})),
       o.done || !ms.every(m => UN.canLesson(m.id)) ? null : el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',type:'button',text:'Test out',title:'Already know this? A short check marks it done',onclick:() => learnGo('testout-' + t.id)}),
       sectionDone(o.stop.section) && mixPool(o.stop.section).length ? mixLink(o.stop.section, compact ? 'topicMixM' : 'topicMix') : null,
       t.cards ? el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',type:'button',text:'Cards',title:'Two-minute cards, no keyboard needed',onclick:() => cardsOpen(t.id)}) : null);
@@ -1435,7 +1435,7 @@ function topicPanel(o, S, compact){
     if (!compact) card.append(...[el('p',{class:'meta',text:`Practice · ${o.total} questions · ${o.solved} solved`}), o.stop.why ? el('p',{class:'why',text:o.stop.why}) : null].filter(Boolean));
     { const sk = skillsLine(o); if (sk) card.append(sk); }
     const ol = el('ol',{class:'llist'});
-    if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? (withHelp(id) ? '○' : '✓') : '·',title: p[id] === 'done' && withHelp(id) ? 'Solved with a little help' : null}), el('span',{}, `${id} ${e ? e.short || '' : ''}`), UN.canQ(id, LDS) ? el('span') : UN.lock()))); }); }
+    if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? (withHelp(id) ? '○' : '✓') : '·',title: p[id] === 'done' && withHelp(id) ? 'Solved with a little help' : null}), el('span',{text: (e && e.short) || id}), UN.canQ(id, LDS) ? el('span') : UN.lock()))); }); }
       else for (const lid of (o.stop.lessons || [])) { const l = q.lessons.find(x => x.id === lid); if (!l) continue; const ex = q.exercises.filter(e => e.lesson === lid); const d = ex.filter(e => p[e.id] === 'done').length;
         ol.append(el('li',{class: ex.length && d === ex.length ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, (ex.find(e => p[e.id] !== 'done') || ex[0] || {}).id)}, el('span',{class:'n',text: ex.length && d === ex.length ? '✓' : '·'}), el('span',{text:l.title}), ex.some(e => UN.canQ(e.id, LDS)) ? el('span',{class:'cnt',text:`${d}/${ex.length}`}) : UN.lock()))); } }
     const pc = o.total ? ` (${o.total})` : '';
@@ -1553,6 +1553,7 @@ function homePathOverview(S, n){
     sec.append(el('h3',{class:'hotopic',text:cur.title}));
     const ol = el('ol',{class:'holess'});
     if (cur.kind === 'learn' && cur.topic) {
+      if (cur.topic.lessonMeta.some(m => m.id === DATA_LESSON)) { const now = !!(n && n.kind === 'chapter'), row = chapterRow(now); if (now) row.querySelector('button').setAttribute('aria-current', 'step'); ol.append(row); }
       cur.topic.lessonMeta.forEach((m, i) => { const d = lessonComplete(m.id), isN = n && n.kind === 'lesson' && n.lid === m.id;
         ol.append(el('li',{class: (d ? 'd' : '') + (isN ? ' c' : '')}, el('button',{type:'button','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: d ? '✓' : String(i + 1)}), el('span',{text:m.title})))); });
       if (cur.total) ol.append(el('li',{class: (cur.solved >= cur.total ? 'd' : '') + (n && n.kind === 'practice' ? ' c' : '')}, el('button',{type:'button',onclick:() => practiceStop(cur)}, el('span',{class:'n',text: cur.solved >= cur.total ? '✓' : '·'}), el('span',{text:`Practice questions · ${cur.solved}/${cur.total}`}))));
