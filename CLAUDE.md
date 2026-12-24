@@ -1,12 +1,13 @@
 # SQL Lab: handoff for Claude Code
 
-SQL Lab (formerly "Northwind SQL Lab") is a browser SQL practice and learning app built for Kennis (VP, credit risk
-reporting; strong in Tableau, learning SQL Server / T-SQL). Users write SQL **from scratch** against a familiar dataset,
-with a corgi companion **Sky** (named after Kennis's wife) in a calm **lofi study-room** style. Goal: a product others
+SQL Lab (formerly "Northwind SQL Lab") is a browser SQL practice and learning app built for Kennis (strong in
+Tableau, learning SQL Server / T-SQL). Users write SQL **from scratch** against a familiar dataset,
+with a corgi companion **Sky** in a calm **lofi study-room** style. Goal: a product others
 can use, on web, installable app (PWA) and later Play Store / App Store (Capacitor), and a brand for sibling products
 (Python Lab, R Lab).
 
 ## Kennis's standards (follow these)
+- **Nothing personal in the project.** No employer, job, family or contact details in any file, commit or issue; keep those in the conversation.
 - **Write from scratch.** Tools help with *typing*, never with *deciding* (no fill-in-the-blank, no word tiles, no
   answer hints). Suggestions show names in scope, never "the right" ones. Strict mode = no suggestions.
 - **Calm UI.** Lofi study room, warm paper colours, hand-drawn outlines (`#lofi-wob` filter), day/night themes;
@@ -136,7 +137,6 @@ formal trademark search and register the domain.
 
 ## Open decisions (Kennis's call)
 - AI tutor outside Claude: own Anthropic API key on a small server with limits, or launch without it.
-- MUFG outside-activity check before anything goes public.
 
 ## Next up
 Launch prep (2026-12-23): `concepts/launch/STORE_LISTING.md`; About, licences and privacy live in `src/about.js`.
