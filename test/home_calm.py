@@ -97,7 +97,7 @@ async def main(url):
         BOX = "s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }"
         for size in SIZES:
             boxes = []
-            pg = await open_(b, url, size)
+            pg = await open_(b, url, size, {'shelf': 'done'})
             for sel in ('#firstQuery', '#homeLevel', '#chapterLive'):
                 await pg.wait_for_selector(sel + (' .CodeMirror' if sel != '#homeLevel' else ' .hlv')); await pg.wait_for_timeout(600)
                 boxes.append(await pg.evaluate(BOX, sel)); await shot(pg, f'{size}-col-{sel[1:]}')
@@ -113,9 +113,9 @@ async def main(url):
             words = len((await pg.inner_text('#chapterLive .chask')).split())
             check(words <= 30, f'{size}: opening beat is short ({words} words)')
             w = await pg.evaluate("(() => { const b = document.querySelector('#chRun').getBoundingClientRect(), c = document.querySelector('#chapterLive').getBoundingClientRect(); return b.width / c.width; })()")
-            check(w > .85 and await above_nav(pg, '#chRun') and await pg.locator('.data-dots i').count() == 5, f'{size}: full-width button on screen, five dots')
+            check(w > .85 and await above_nav(pg, '#chRun') and await pg.locator('.data-dots i').count() == 4, f'{size}: full-width button on screen, four dots')
             await shot(pg, f'{size}-chapter-first')
-            await pg.evaluate("localStorage.setItem('nwlab.dataChapter', JSON.stringify({v:2, step:4, done:true, wrap:true, q:{}}))"); await pg.reload()
+            await pg.evaluate("localStorage.setItem('nwlab.dataChapter', JSON.stringify({v:3, step:3, done:true, wrap:true, q:{}}))"); await pg.reload()
             await pg.wait_for_selector('.data-start[data-scene=done]'); await pg.wait_for_timeout(400)
             check(await pg.locator('.data-start button').count() == 1 and await seen(pg, '.data-start .sky .sky-c'), f'{size}: chapter done, Sky and one button')
             check(not await pg.evaluate(CARDS), f'{size}: Sky inside the done card {await pg.evaluate(CARDS)}')

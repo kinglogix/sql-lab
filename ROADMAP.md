@@ -71,6 +71,7 @@ it. Tests: test/start_point.py. Waiting on: Kennis to review screenshots (/tmp/s
 
 - 2026-12-23: **`dbo.` leads the suggestions after FROM / JOIN** (Kennis's idea), then the tables follow; padlock on the Solution tab fits narrow phones. iPhone build passes on CI (simulator). Test: test/dbo_chip.py.
 
+- 2026-12-24: **Sky's treat shelf is the real opening** (approved try-out, branch claude/treat-shelf, not merged yet). Shelf to table to two lines of SQL, live from the first bytes (replaces the loading picture); then "Now a real shop" with a short key bar, name and level, and a four-beat opening chapter (the sorting beat left for Lesson 3; tables written without dbo.).
 - 2026-12-23: **The editor is the first thing a new visitor sees** (REV-004). First screen: "Hi, I'm Sky. What's in the shop?", five glowing keys, Run, real rows; then name, level. A static poster (src/poster.py) paints with the first bytes and keeps taps. Sky only rests where every pose is clear of controls. Tests: test/first_query.py, test/roam.py.
 
 - 2026-12-23: **One tap is one key.** On some phones a tap on a suggestion pressed the next one too, once the row had redrawn (seen on the Android build). Test: test/dbo_chip.py.

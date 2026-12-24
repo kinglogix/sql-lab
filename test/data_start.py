@@ -1,4 +1,4 @@
-"""The opening chapter in the standalone app: one story in the shop, five beats, something to do on each.
+"""The opening chapter in the standalone app: one story in the shop, four beats, something to do on each.
 
 Walks the whole path by taps from a fresh install, then wrong answers, Show me, Back, reload mid-beat,
 saved state from the old chapter, the done screen and revisiting from the Path.
@@ -25,10 +25,9 @@ SHOTS = os.environ.get('DATA_START_SHOTS')
 # name, width, height, theme, reduced motion
 RUNS = [('360', 360, 740, 'day', False), ('360n', 360, 740, 'night', True), ('412', 412, 915, 'night', False),
         ('716', 716, 940, 'day', False), ('716n', 716, 940, 'night', False), ('884', 884, 1104, 'day', False), ('1366', 1366, 900, 'day', True)]
-ONE = 'SELECT ProductName, UnitPrice\nFROM dbo.Products'
-THREE = ONE + '\nORDER BY UnitPrice DESC'
+ONE = 'SELECT ProductName, UnitPrice\nFROM Products'
 LEARNER = dict(userName='Sam', askedName=True, level='new', firstQuery='done', worldAsked=True)
-TITLES = ['Just the prices.', 'What does Chang cost?', "What's the priciest thing here?", 'Who makes it?', 'Your turn.']
+TITLES = ['Just the prices.', 'What does Chang cost?', 'Who makes it?', 'Your turn.']
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -110,7 +109,7 @@ async def beat(page, number):
     box = page.locator(f'#chapterLive[data-scene="{number}"]')
     await expect(box.get_by_role('heading', name=TITLES[number - 1], exact=True)).to_be_visible()
     await expect(box.locator('.CodeMirror')).to_have_count(1)
-    await expect(box.get_by_role('img', name=f'Beat {number} of 5')).to_be_visible()
+    await expect(box.get_by_role('img', name=f'Beat {number} of 4')).to_be_visible()
     await expect(box.locator('.fqroom .sky')).to_have_count(1)
     await expect(page.locator('#bnav')).to_be_hidden()
     words = len((await box.locator('h1').inner_text() + ' ' + await box.locator('.chask').inner_text()).split())
@@ -162,7 +161,7 @@ async def whole_path(browser, url, device, width, height, theme, reduced):
     box = await beat(page, 1)
     await expect(box.locator('h1')).to_be_focused()
     await expect(action(page, 'back')).to_have_count(0)
-    assert (await value(page)).split() == ['SELECT', 'FROM', 'dbo.Products']
+    assert (await value(page)).split() == ['SELECT', 'FROM', 'Products']
     await screenshot(page, device, '1a')
     assert await heading(page, '#data-chapter-title') == style, (style, await heading(page, '#data-chapter-title'))
     await expect(box.locator('.chask')).to_have_text('* means every column. This time, pick two: ProductName and UnitPrice.')
@@ -199,55 +198,41 @@ async def whole_path(browser, url, device, width, height, theme, reduced):
     await screenshot(page, device, '2b')
     await press(page, action(page, 'continue'))
 
-    # 3. ORDER BY, on the query they already wrote
+    # 3. an ID points to another table
     box = await beat(page, 3)
-    assert (await value(page)).split() == ONE.split(), 'the query carries over'
+    await expect(box.locator('.chask')).to_have_text('Chang comes from supplier 1. Tap the 1.')
+    await expect(box.locator('.chsupplier')).to_have_count(0)
     await screenshot(page, device, '3a')
-    for k in ('ORDER BY', 'UnitPrice', 'DESC'):
-        assert await glow(page) == [k], (k, await glow(page))
-        await key(page, k)
-    await press(page, page.locator('#chRun'))
-    await expect(box.locator('#chOut tbody tr').first).to_contain_text('Côte de Blaye')
-    await expect(box.locator('#chOut tbody tr').first).to_contain_text('263.5')
-    await expect(box.locator('.chsay')).to_have_text('Côte de Blaye, $263.50. DESC means biggest first.')
+    await press(page, box.get_by_role('button', name='SupplierID 1, find this supplier'))
+    await expect(box.locator('.chsupplier')).to_contain_text('Exotic Liquids')
+    await expect(box.locator('.chsupplier')).to_contain_text('London, UK')
+    await expect(box.locator('.chsay')).to_have_text('Tables point to each other with ID numbers.')
+    await expect(box.locator('details.chwhy')).not_to_have_attribute('open', '')
     await in_reach(page, action(page, 'continue'))
     await screenshot(page, device, '3b')
     await press(page, action(page, 'continue'))
 
-    # 4. an ID points to another table
+    # 4. on their own: blank editor, no glow, hint on request
     box = await beat(page, 4)
-    await expect(box.locator('.chsupplier')).to_have_count(0)
-    await screenshot(page, device, '4a')
-    await press(page, box.get_by_role('button', name='SupplierID 18, find this supplier'))
-    await expect(box.locator('.chsupplier')).to_contain_text('Aux joyeux ecclésiastiques')
-    await expect(box.locator('.chsupplier')).to_contain_text('Paris, France')
-    await expect(box.locator('.chsay')).to_have_text('Tables point to each other with ID numbers.')
-    await expect(box.locator('details.chwhy')).not_to_have_attribute('open', '')
-    await in_reach(page, action(page, 'continue'))
-    await screenshot(page, device, '4b')
-    await press(page, action(page, 'continue'))
-
-    # 5. on their own: blank editor, no glow, hint on request
-    box = await beat(page, 5)
     assert await value(page) == ''
     assert await glow(page) == []
     await expect(box.locator('.chhint')).to_be_hidden()
     await press(page, action(page, 'hint'))
-    await expect(box.locator('.chhint')).to_be_visible()
+    await expect(box.locator('.chhint')).to_have_text('Start with SELECT. Then the column that holds the names, then FROM and the table.')
     await press(page, action(page, 'hint'))
-    await screenshot(page, device, '5a')
-    for k in ('SELECT', '*', 'FROM', 'dbo.', 'Categories'):
+    await screenshot(page, device, '4a')
+    for k in ('SELECT', '*', 'FROM', 'Categories'):
         await key(page, k)
         assert await glow(page) == []
     await press(page, page.locator('#chRun'))
     await expect(box.locator('#chOut tbody tr')).to_have_count(8)
     await expect(box.locator('.chsay')).to_have_text('8 kinds of food. You wrote that yourself.')
-    await screenshot(page, device, '5b')
+    await screenshot(page, device, '4b')
     await press(page, action(page, 'continue'))
 
     done = page.locator('.data-start[data-scene="done"]')
     await expect(done.get_by_role('heading', name='Chapter done', exact=True)).to_be_visible()
-    await expect(done).to_contain_text('You picked columns, sorted by price, followed an ID and wrote one on your own.')
+    await expect(done).to_contain_text('You picked columns, found a price, followed an ID and wrote one on your own.')
     await expect(done.locator('button')).to_have_count(1)
     await expect(done.locator('.sky')).to_have_count(1)
     await screenshot(page, device, '6done')
@@ -263,7 +248,7 @@ async def whole_path(browser, url, device, width, height, theme, reduced):
 
 
 async def at_beat(browser, url, step, **extra):
-    page = await open_(browser, url, 360, 740, state=dict(LEARNER, dataChapter=dict(v=2, step=step, done=False, wrap=False, q={}), **extra),
+    page = await open_(browser, url, 360, 740, state=dict(LEARNER, dataChapter=dict(v=3, step=step, done=False, wrap=False, q={}), **extra),
                        hsh='before-first-query')
     await beat(page, step + 1)
     return page
@@ -278,7 +263,7 @@ async def stuck_and_back(browser, url):
     assert await glow(page) == ['Undo'], await glow(page)
     await press(page, undo)
     await page.wait_for_timeout(150)
-    assert await glow(page) == ['ProductName'] and (await value(page)).split() == ['SELECT', 'FROM', 'dbo.Products'], (await glow(page), await value(page))
+    assert await glow(page) == ['ProductName'] and (await value(page)).split() == ['SELECT', 'FROM', 'Products'], (await glow(page), await value(page))
     await expect(undo).to_be_hidden()
     await set_value(page, 'SELECT Prod\nFROM dbo.Products')   # half a word is not off track
     await expect(undo).to_be_hidden()
@@ -286,38 +271,35 @@ async def stuck_and_back(browser, url):
     assert await glow(page) == ['SELECT']
     await close(page)
 
-    # beat 3: an old error goes as soon as the text changes, and Run stays where it is
-    page = await at_beat(browser, url, 2)
-    await set_value(page, ONE + '\nORDER BY UnitPrise')
+    # beat 1: an old error goes as soon as the text changes, and Run stays where it is
+    page = await at_beat(browser, url, 0)
+    await set_value(page, 'SELECT ProductName, UnitPrise FROM Products')
     await press(page, page.locator('#chRun'))
     await expect(page.locator('#chOut .status.err')).to_be_visible()
     y = (await page.locator('#chRun').bounding_box())['y']
-    await set_value(page, ONE + '\nORDER BY UnitPris')
+    await set_value(page, 'SELECT ProductName, UnitPris FROM Products')
     await expect(page.locator('#chOut .status.err')).to_be_hidden()
     assert abs((await page.locator('#chRun').bounding_box())['y'] - y) <= 1, 'Run holds still'
-    await press(page, page.locator('#chRun'))
-    await press(page, page.locator('#chRun'))
-    await press(page, action(page, 'show'))
-    await expect(page.locator('#chapterLive .chsay')).to_have_text('There it is. Press Run.')
-    await expect(page.locator('#chOut .status')).to_be_hidden()
-    await expect(page.locator('#chapterLive .chask')).to_have_text('Sort by price, biggest first: ORDER BY UnitPrice DESC.')
+    await set_value(page, ONE)
     # solved, then Continue and Back: the beat comes back solved
     await press(page, page.locator('#chRun'))
     await press(page, action(page, 'continue'))
     await press(page, action(page, 'back'))
-    await beat(page, 3)
+    await beat(page, 1)
     await expect(action(page, 'continue')).to_be_visible()
-    await expect(page.locator('#chOut tbody tr').first).to_contain_text('Côte de Blaye')
+    await expect(page.locator('#chOut tbody tr').first).to_contain_text('Chai')
     await press(page, action(page, 'continue'))
-    await press(page, page.get_by_role('button', name='SupplierID 18, find this supplier'))
+    await press(page, page.get_by_role('button', name='UnitPrice 19, row Chang', exact=True))
+    await press(page, action(page, 'continue'))
+    await press(page, page.get_by_role('button', name='SupplierID 1, find this supplier'))
     await press(page, action(page, 'back'))
     await press(page, action(page, 'continue'))
-    await expect(page.locator('.chsupplier')).to_contain_text('Paris, France')
+    await expect(page.locator('.chsupplier')).to_contain_text('London, UK')
     await expect(action(page, 'continue')).to_be_visible()
     await close(page)
 
-    # beat 5: a misspelt table is nudged by name, no tab is mentioned, nothing glows
-    page = await at_beat(browser, url, 4)
+    # beat 4: a misspelt table is nudged by name, no tab is mentioned, nothing glows
+    page = await at_beat(browser, url, 3)
     await set_value(page, 'SELECT * FROM dbo.Catagories')
     await press(page, page.locator('#chRun'))
     await expect(page.locator('#chOut .status.err')).to_contain_text('Did you mean Categories?')
@@ -354,28 +336,14 @@ async def misses_and_show_me(browser, url):
 
     # beat 3
     page = await at_beat(browser, url, 2)
-    status = page.locator('#chapterLive .chsay')
-    await press(page, page.locator('#chRun'))
-    await expect(status).to_have_text('Same order as before. Add ORDER BY UnitPrice DESC.')
-    await set_value(page, ONE + '\nORDER BY UnitPrice')
-    await press(page, page.locator('#chRun'))
-    await expect(status).to_have_text('That put the cheapest first. Add DESC at the end.')
-    await press(page, action(page, 'show'))
-    assert await value(page) == THREE
-    await press(page, page.locator('#chRun'))
-    await expect(status).to_contain_text('DESC means biggest first')
-    await close(page)
-
-    # beat 4
-    page = await at_beat(browser, url, 3)
     for _ in range(2):
-        await press(page, page.get_by_role('button', name='ProductName Côte de Blaye', exact=True))
+        await press(page, page.get_by_role('button', name='ProductName Chang', exact=True))
     await press(page, action(page, 'show'))
-    await expect(page.locator('.chsupplier')).to_contain_text('Paris, France')
+    await expect(page.locator('.chsupplier')).to_contain_text('London, UK')
     await close(page)
 
-    # beat 5: any query that returns the eight names counts
-    page = await at_beat(browser, url, 4)
+    # beat 4: any query that returns the eight names counts
+    page = await at_beat(browser, url, 3)
     status = page.locator('#chapterLive .chsay')
     await set_value(page, 'SELECT * FROM dbo.Products')
     await press(page, page.locator('#chRun'))
@@ -390,7 +358,7 @@ async def misses_and_show_me(browser, url):
     await expect(page.locator('.chdone')).to_contain_text('and found the kinds of food')
     await close(page)
 
-    page = await at_beat(browser, url, 4)
+    page = await at_beat(browser, url, 3)
     await set_value(page, 'SELECT CategoryName, Description FROM Categories ORDER BY CategoryName DESC')
     await press(page, page.locator('#chRun'))
     await expect(action(page, 'continue')).to_be_visible()
@@ -403,7 +371,7 @@ async def back_reload_path(browser, url):
     await key(page, 'ProductName')
     await page.reload()
     await beat(page, 1)
-    assert (await value(page)).split() == ['SELECT', 'ProductName', 'FROM', 'dbo.Products'], await value(page)
+    assert (await value(page)).split() == ['SELECT', 'ProductName', 'FROM', 'Products'], await value(page)
     assert await glow(page) == [',']
     await set_value(page, ONE)
     await press(page, page.locator('#chRun'))
@@ -423,17 +391,24 @@ async def back_reload_path(browser, url):
     await expect(page.locator('body > .keybar:visible')).to_have_count(0)
     await expect(page.locator('[data-chapter-row="in progress"]:visible').first).to_be_visible()
     await press(page, page.locator('#bnav [data-b=home]'))
-    await expect(page.locator('#home')).to_contain_text('About 3 minutes')
+    await expect(page.locator('#home')).to_contain_text('About 2 minutes')
     await close(page)
     print('PASS Back, reload mid-beat and the Path link', flush=True)
 
 
 async def saved_state(browser, url):
-    # midway in the old chapter: the new one from beat 1
+    # midway in the oldest chapter: the new one from beat 1
     page = await open_(browser, url, state=dict(LEARNER, dataChapter={'intro': None, 'step': 3, 'done': False}), hsh='before-first-query')
     await beat(page, 1)
-    assert (await saved(page))['v'] == 2
+    assert (await saved(page))['v'] == 3
     await close(page)
+    # midway in the five-beat chapter: carry on from the matching beat (its sorting beat is gone)
+    for old, new in ((0, 1), (1, 2), (2, 3), (3, 3), (4, 4)):
+        page = await open_(browser, url, state=dict(LEARNER, dataChapter=dict(v=2, step=old, done=False, wrap=False, q={'0': ONE}, solved=old == 2, ok={'0': ONE})), hsh='before-first-query')
+        await beat(page, new)
+        now = await saved(page)
+        assert (now['v'], now['step'], now['done']) == (3, new - 1, False) and now['ok']['0'] == ONE, (old, now)
+        await close(page)
     # finished in either earlier shape stays finished, and can be revisited from the Path
     for state in (dict(dataChapter={'intro': None, 'step': 5, 'done': True, 'wrap': True}), dict(dataStart=3)):
         page = await open_(browser, url, state=dict(LEARNER, **state))
