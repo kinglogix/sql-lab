@@ -71,7 +71,7 @@ async def main():
             await pg.evaluate("localStorage.removeItem('nwlab.progress')")
             await pg.evaluate(CM + ".setValue('')") if False else None
             # starter-only draft -> Home
-            await cold(pg, '#practice'); await pg.evaluate("(() => { const d = JSON.parse(localStorage.getItem('nwlab.drafts')||'{}'); delete d[document.querySelector('#qid').textContent]; localStorage.setItem('nwlab.drafts', JSON.stringify(d)); })()")
+            await cold(pg, '#practice'); await pg.evaluate("(() => { const d = JSON.parse(localStorage.getItem('nwlab.drafts')||'{}'); for (const k in d) delete d[k]; localStorage.setItem('nwlab.drafts', JSON.stringify(d)); })()")
             await pg.evaluate("(() => { const p = JSON.parse(localStorage.getItem('nwlab.place')); p.t = Date.now(); localStorage.setItem('nwlab.place', JSON.stringify(p)); })()")
             await cold(pg); check(await where(pg) == '#home', 'no draft -> Home')
             # scroll restore

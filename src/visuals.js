@@ -987,7 +987,7 @@ V['table-anatomy'] = {
         nm.classList.add('sqv-hot2'); m.from(tag, { transform: 'scale(.9)', opacity: 0.4 }, 380);
         m.show(pT, 120, 380); return 520;
       }],
-      ['A row is one thing, here one product: ' + who + '. Every cell on this row belongs to it', function () {
+      ['A row is one thing, here ' + P.rowLabel + ': ' + who + '. Every cell on this row belongs to it', function () {
         row.el.classList.add('sqv-hr'); m.from(row.el, { opacity: 0.4 }, 420);
         m.show(pR, 150, 380); return 560;
       }],

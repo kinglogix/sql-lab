@@ -11,25 +11,25 @@
       "id": "CA1",
       "module": "case-when",
       "title": "Searched CASE",
-      "notes": "Use searched CASE when a label depends on a condition or a range. The first true condition decides the result."
+      "notes": "**CASE turns a rule into a label.** The first true condition decides the result.\n```sql\nSELECT ProductName, UnitsInStock,\n  CASE\n    WHEN UnitsInStock = 0  THEN 'Out'\n    WHEN UnitsInStock < 10 THEN 'Low'\n    ELSE 'Fine'\n  END AS stock_level\nFROM dbo.Products;\n```\n- Conditions are read top to bottom, so put the strictest first.\n- Without an ELSE, rows that match nothing get NULL.\n- Every THEN should give the same kind of value: all text or all numbers."
     },
     {
       "id": "CA2",
       "module": "case-when",
       "title": "Simple CASE and custom sorting",
-      "notes": "Use simple CASE to match one value against several choices. Reports can sort by a business priority using a numeric sort key."
+      "notes": "**Simple CASE matches one value against a list.**\n```sql\nSELECT CompanyName, Country,\n  CASE Country WHEN 'UK' THEN 'Home' ELSE 'Abroad' END AS region\nFROM dbo.Suppliers\nORDER BY CASE Country WHEN 'UK' THEN 1 ELSE 2 END, CompanyName;\n```\n- Name the column once, then list the values.\n- It only checks for equals. For ranges or NULL, use searched CASE.\n- A CASE in ORDER BY gives the report your own order: 1 comes first."
     },
     {
       "id": "CA3",
       "module": "case-when",
       "title": "Conditional aggregation",
-      "notes": "A grouped report can show several counts or totals side by side. Each measure has its own rule for which rows contribute."
+      "notes": "**Count or add only some rows, side by side.** Each measure has its own rule.\n```sql\nSELECT CategoryID,\n  COUNT(*) AS products,\n  SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued,\n  SUM(CASE WHEN Discontinued = 0 THEN UnitsInStock ELSE 0 END) AS sellable_units\nFROM dbo.Products\nGROUP BY CategoryID;\n```\n- 1 or 0 inside SUM counts rows; a column or 0 adds amounts.\n- A WHERE would remove rows from every measure. CASE affects only its own."
     },
     {
       "id": "CA4",
       "module": "case-when",
       "title": "CASE and ISNULL",
-      "notes": "ISNULL supplies a fallback for a missing value. Searched CASE can handle missing values alongside other conditions."
+      "notes": "**ISNULL swaps a missing value for a fallback.**\n```sql\nSELECT CompanyName,\n  ISNULL(Region, 'No region') AS region_shown,\n  CASE\n    WHEN Region IS NULL THEN 'Ask'\n    WHEN Country = 'USA' THEN 'State'\n    ELSE 'Province or area'\n  END AS region_type\nFROM dbo.Suppliers;\n```\n- Test with IS NULL. `= NULL` never matches.\n- Use CASE when missing values are one rule among several.\n- Keep the fallback the same type as the column."
     }
   ],
   "exercises": [

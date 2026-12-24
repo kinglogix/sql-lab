@@ -50,7 +50,7 @@ async def main():
             # ---- new user: empty history
             pg, errs = await newpage(ctx)
             check(await pg.is_visible('#qsBtn'), 'entry visible on Home (new user)')
-            check('5-min session' == (await pg.text_content('#qsBtn')).strip(), 'entry title')
+            check('Got 5 minutes? Practise a little' == (await pg.text_content('#qsBtn')).strip(), 'entry title')
             bb = await pg.eval_on_selector('#qsBtn', "e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom, r.height, r.width, innerHeight, innerWidth]; }")
             if phone: check(bb[1] < bb[4] - 70 and bb[2] >= 44, 'pill above the bottom bar, thumb-sized %s' % bb)
             if SHOTS and name.startswith('phone 412'):
@@ -61,7 +61,7 @@ async def main():
             s = await strip(pg); check('1 of' in s, 'strip: ' + s)
             n = int(s.split(' of ')[1].split()[0]); check(n == 1 or n == 2, 'new user gets what exists (no fabricating): %d item(s)' % n)
             q1 = await qid(pg); check(q1 == 'D1' or q1.startswith('1.'), 'first new question on the path: ' + q1)
-            check((await pg.evaluate(CM + ".getValue()")).strip().startswith('-- ' + q1), 'new question opens with its normal starter (not blank)')
+            check((await pg.evaluate(CM + ".getValue()")).strip().startswith('-- Tables you need'), 'new question opens with its normal starter (not blank)')
             await solve_current(pg)
             check(await pg.evaluate("JSON.parse(localStorage.getItem('nwlab.progress'))['%s']" % q1) == 'done', 'solve recorded in progress')
             check(await pg.evaluate("!!JSON.parse(localStorage.getItem('nwlab.review'))['%s']" % q1), 'solve scheduled for review')
@@ -96,7 +96,7 @@ async def main():
             await next_btn(pg)
             s = await strip(pg); check('2 of 3' in s, 'strip advances after solving: ' + s)
             q2 = await qid(pg); check(q2 not in ('1.1', '1.2') and q2.startswith('1.'), 'item 2 is a new question: ' + q2)
-            check((await pg.evaluate(CM + ".getValue()")).strip().startswith('-- ' + q2), 'new question has starter')
+            check((await pg.evaluate(CM + ".getValue()")).strip().startswith('-- Tables you need'), 'new question has starter')
             dots = await pg.eval_on_selector_all('#wustrip .wdots i', 'els => els.map(e => e.className)')
             check(dots == ['pass', 'cur', ''], 'dots %s' % dots)
             await pg.click('#wuSkip'); await pg.wait_for_timeout(400)

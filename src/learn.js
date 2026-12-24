@@ -455,7 +455,8 @@ function renderTask(b, opts={}){
       if (!ok && opts.guidedFill) {
         const blank = b.blanks[0];
         const duplicate = /^dbo\./i.test(vals[blank.name].trim()) && /dbo\.\[\[/.test(sc);
-        why = duplicate ? 'The query already includes <code>dbo.</code> Type only the table name.' : esc(T.n ? blank.hint : 'Look at the guide above the query. Which row matches what the question asks for?');
+        const near = r.error && errorTip(r.error, sql, dsInfo[LDS].data);
+        why = duplicate ? 'The query already includes <code>dbo.</code> Type only the table name.' : /^Did you mean /.test(near || '') ? esc(near) : esc(T.n ? blank.hint : 'Look at the guide above the query. Which row matches what the question asks for?');
       }
       if (!ok) { hb.textContent = ''; const hs = (b.blanks || []).filter(bl => bl.hint);
         if (!T.n) { if (!opts.guidedFill && !specific) hb.append(el('div',{class:'hint nudge'}, el('span',{text:'Read the question again, then the words either side of the blank. What belongs between them?'}))); }
@@ -803,7 +804,7 @@ function renderStep(R){
     const card = stepCard('Practice' + mins, st.title, intro ? intro.md : 'Write these from a blank editor. They are checked like every other practice question.'); R.append(card);
     const ul = el('ul',{class:'plist2'});
     for (const id of pr.exerciseIds) { const e = exById(id); if (!e) continue; const d = p[id] === 'done';
-      ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + stClass(id),title: withHelp(id) ? 'Solved with a little help' : null}), el('span',{class:'eid',text:id}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? (withHelp(id) ? '○ solved' : '✓ solved') : 'Open →'})))); }
+      ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + stClass(id),title: withHelp(id) ? 'Solved with a little help' : null}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? (withHelp(id) ? '○ solved' : '✓ solved') : 'Open →'})))); }
     card.append(ul, el('p',{class:'pcount',id:'pcount'}, el('b',{text:`${pc.n} of ${pc.req}`}), ' solved to finish this step' + (pc.of > pc.req ? ` (${pc.of} to choose from)` : '') + '.'));
     if (reports[lid]) {
       const status = lrec(lid).apply || {};
@@ -1088,356 +1089,253 @@ function pathSelect(id, scroll){
 function pathOpenFromHome(id){ LRN.sel = id; LRN.pathScroll = true; const h = 'path-' + id; if (location.hash !== '#' + h) location.hash = h; else showView('path'); }
 const DATA_START = 'before-first-query';
 const DATA_LESSON = 'fq-01-what-is-a-table';
-const DATA_TITLES = ['The call', 'Make a record', 'The changed number', 'Follow the ID', 'Choose the source', 'Build the answer'];
-const DATA_ORDERS = [[10249, 'July 5, 1996', 1], [10251, 'July 8, 1996', 1], [10248, 'July 4, 1996', 3]];
-const DATA_SHIPPERS = [
-  [1, 'Speedy Express', '(503) 555-9831'],
-  [2, 'United Package', '(503) 555-3199'],
-  [3, 'Federal Shipping', '(503) 555-9931']
+/* The opening chapter: one story in the shop, five beats, something to do on each, on the same live card as the first query
+   (liveCard in app.html). nwlab.dataChapter = {v:2, step (beat 0-4), done, wrap (on the closing screen), q:{beat: typed SQL},
+   solved, misses, shown (Show me filled this beat), helped (the last beat needed Show me)}. The glow shows the way on beats 1-3 only. */
+const CH_SQL = {
+  0: 'SELECT ProductName, UnitPrice\nFROM dbo.Products',
+  2: 'SELECT ProductName, UnitPrice\nFROM dbo.Products\nORDER BY UnitPrice DESC',
+  4: 'SELECT CategoryName\nFROM dbo.Categories'
+};
+const CH_BEATS = [
+  {title: 'Just the prices.', ask: '* means every column. This time, pick two: ProductName and UnitPrice.'},
+  {title: 'What does Chang cost?', ask: "Tap Chang's price below."},
+  {title: "What's the priciest thing here?", ask: 'Sort by price, biggest first: ORDER BY UnitPrice DESC.'},
+  {title: 'Who makes it?', ask: 'Côte de Blaye comes from supplier 18. Tap the 18.'},
+  {title: 'Your turn.', ask: 'Which kinds of food do they sell? Look in Categories.'}
 ];
-const DATA_NEW_PHONE = '(503) 555-0146';
-
 function dataChapterState(){
   const saved = store.get('dataChapter', null);
-  if (Number.isInteger(saved?.step) && saved.step >= 0 && saved.step < DATA_TITLES.length) return saved;
-  const old = store.get('dataStart', 0);
-  return {intro: old ? null : 'why', step: old === 1 ? 2 : old === 2 ? 4 : old === 3 ? 5 : 0, done: old === 3};
+  if (saved && saved.v === 2 && Number.isInteger(saved.step) && saved.step >= 0 && saved.step < CH_BEATS.length) return saved;
+  const done = !!(saved && saved.done) || store.get('dataStart', 0) === 3;   // finished stays finished; midway in the old chapter starts this one
+  return {v: 2, step: 0, done, wrap: !!(done && saved && saved.wrap), q: {}};
 }
 function openDataStart(){ location.hash = DATA_START; }
 function chapterRow(current){
   const state = dataChapterState();
   const status = state.done ? 'done, open to revisit' : store.get('dataChapter', null) || state.step ? 'in progress' : 'not started';
   return el('li',{class:(state.done ? 'd' : '') + (current ? ' c' : '')}, el('button',{class:'lrow',type:'button','data-chapter-row':status,onclick:() => {
-    if (state.done) store.set('dataChapter', {...state,step:0,intro:'why',wrap:false});
+    if (state.done) store.set('dataChapter', {v: 2, step: 0, done: true, wrap: false, q: {}});
     openDataStart();
   }}, el('span',{class:'n',text: state.done ? '✓' : '·'}), el('span',{},'Opening chapter'), el('span',{class:'sr',text:status})));
 }
-function dataChapterTable(title, headers, rows, matches = []){
-  const cell = (tag, value, attrs = {}) => el(tag, attrs, value instanceof Node ? value : String(value));
-  return el('div',{class:'data-grid'},el('table',{},
-    el('caption',{text:title}),
-    el('thead',{},el('tr',{},...headers.map(value=>cell('th',value,{scope:'col'})))),
-    el('tbody',{},...rows.map((row,i)=>el('tr',{'data-match':matches.includes(i) ? 'true' : null},
-      ...row.map(value=>cell('td',value)))))));
+/* the key to glow for what is typed so far (beats 1 and 3): 'run' when it is all there, null once it is no longer on the way there.
+   start: what beat 3 began with (their own beat 1 query). */
+function chNext(step, value, start){
+  const tidy = s => s.replace(/\s+/g, ' ').replace(/ ?, ?/g, ',').replace(/;? ?$/, '').trim();
+  const v = tidy(value), pairs = [['ProductName', ',', 'UnitPrice'], ['UnitPrice', ',', 'ProductName']];
+  const first = list => list.reduce((found, steps) => found || stepNext(steps, v), null);
+  const all = tail => pairs.map(p => ['SELECT', ...p, 'FROM', 'dbo.', 'Products', ...tail]);
+  if (step === 0) {
+    // the template they start from: only the two columns are missing
+    const m = v.match(/^SELECT ?(.*?) ?FROM (?:DBO\.)?PRODUCTS$/i);
+    return m ? pairs.reduce((found, p) => found || stepNext(p, m[1]), null) : first(all([]));
+  }
+  const tail = ['ORDER BY', 'UnitPrice', 'DESC'];
+  return first([...all(tail), [tidy(start), ...tail]]);
 }
+/* does this result answer the beat? '' when it does, otherwise one plain line about what to change */
+function chJudge(step, res, sql, data){
+  const col = n => res.columns.findIndex(c => c.toLowerCase() === n.toLowerCase());
+  const rows = data.Products.rows.length;
+  if (step === 4) {
+    const P = data.Categories, i = P.columns.indexOf('CategoryName'), names = P.rows.map(r => r[i]);
+    const found = res.columns.some((c, j) => names.every(n => res.rows.some(r => r[j] === n)));
+    if (found && res.rows.length === names.length) return '';
+    return !/\bCategories\b/i.test(sql) ? 'That is a different table. Look in Categories.' : found ? 'Show each kind once.' : 'Close. Ask for the column with the names too.';
+  }
+  const name = col('ProductName'), price = col('UnitPrice');
+  if (step === 0) {
+    if (name >= 0 && price >= 0 && res.columns.length === 2) return res.rows.length === rows ? '' : `That kept ${plural(res.rows.length, 'row')}. Keep all ${rows} for now.`;
+    if (res.columns.length > 2) return `That's ${res.columns.length} columns. Keep just the name and the price.`;
+    return name < 0 && price < 0 ? 'Ask for ProductName and UnitPrice.' : `One of the two so far. Add ${name < 0 ? 'ProductName' : 'UnitPrice'}, after a comma.`;
+  }
+  if (name < 0 || price < 0) return 'Keep the name and the price in the list.';
+  if (res.rows.length && res.rows[0][name] === 'Côte de Blaye') return '';
+  return !/\bORDER\s+BY\b/i.test(sql) ? 'Same order as before. Add ORDER BY UnitPrice DESC.'
+    : !/\bDESC\b/i.test(sql) ? 'That put the cheapest first. Add DESC at the end.' : 'The priciest should be on top. Sort by UnitPrice.';
+}
+let ch = null;
+function chDispose(){ if (!ch) return; const c = ch; ch = null; if (c.live) c.live.dispose(); }
 function renderDataStart(){
-  const host = $('#pathv');
-  const state = dataChapterState();
-  const samples = DATA_ORDERS.slice(0,2);
-  const receipt = ([id,date,shipper],match = false) => el('article',{class:'data-receipt','data-match':match ? 'true' : null},
-    el('h2',{text:'Order ' + id}),el('p',{text:date}),el('p',{text:DATA_SHIPPERS[shipper - 1][1]}),
-    match ? el('p',{class:'data-match-label',text:'Matches'}) : null);
-  const button = (action,text,onclick,attrs = {}) => el('button',{
-    class:'btn',type:'button','data-chapter-action':action,text,onclick,...attrs
-  });
-  const kicker = el('p',{class:'kick'});
-  const title = el('h1',{id:'data-chapter-title',tabindex:'-1'});
-  const content = el('div',{});
-  const status = el('p',{class:'data-feedback',role:'status','aria-atomic':'true'});
-  const actions = el('div',{class:'data-choices data-actions'});
-  const reason = el('p',{class:'data-why','aria-live':'polite'});
-  const dock = el('div',{class:'data-dock'},reason,actions);
-  const path = el('a',{href:'#path',class:'data-path',text:'Path'});
-  const dots = el('div',{class:'hsegs data-dots','aria-hidden':'true'},...DATA_TITLES.map(() => el('i')));
-  const body = el('section',{class:'hcard data-start','aria-labelledby':'data-chapter-title'},
-    el('div',{class:'data-top'},kicker,path),
-    dots,title,content,status,dock);
-
-  const save = () => store.set('dataChapter',state);
-  const choices = (...items) => el('div',{class:'data-choices'},...items);
-  const pressed = value => ({'aria-pressed':String(value)});
-  function select(action,text,key,value){
-    return button(action,text,ev=>update(ev,{[key]:value}),pressed(state[key] === value));
-  }
-  function update(ev,changes){
-    Object.assign(state,changes);
-    const current = ev.currentTarget;
-    const index = Array.from(body.querySelectorAll('[data-chapter-action]')).filter(
-      b=>b.dataset.chapterAction === current.dataset.chapterAction).indexOf(current);
-    save();
-    draw(false,current.dataset.chapterAction,index);
-  }
-  function move(step){
-    state.step = step;
-    save();
-    draw(true);
-  }
-
-  function introduction(){
-    const name = userName();
-    const why = state.intro === 'why';
-    return {
-      ready:true, message:'',
-      content:why ? [
-        el('p',{text:(name ? name + ', imagine' : 'Imagine') + ' you’re waiting for a package. Your order history shows this.'}),
-        el('article',{class:'data-receipt'},el('h2',{text:'Your delivery'}),el('p',{text:'Carrier · Speedy Express'})),
-        el('p',{text:'How did the app know the carrier? Someone saved it when the order shipped. That’s data. SQL is how you ask for it.'})
-      ] : [
-        el('p',{text:'Northwind is a fictional food supplier. It sells to shops and restaurants and hires shipping companies, called carriers, to deliver orders.'}),
-        el('p',{text:'You’re helping at the order desk. Each time someone fills in an order form, Northwind saves a record. Here’s one confirmation.'}),
-        receipt(samples[0]),
-        el('p',{text:'Read it with me. On July 5, Northwind recorded order 10249. Speedy Express is the carrier. Those three facts together describe one order.'}),
-        el('p',{text:'Now a customer calls. Let’s find their order among two confirmations.'})
-      ]
-    };
-  }
-
-  function call(){
-    const find = state.find;
-    return {
-      ready:find === 'order', need:'Pick a way to find the order to continue.',
-      message:find === 'company' ? 'Speedy Express carried both orders. The company name gives us two matches. Try the order number.' :
-        find === 'order' ? 'One match. A fact we record for later is data. These came from order entry; forms, files or other systems supply data too.' : '',
-      content:[
-        el('p',{text:'Sky asks, “A customer is calling about order 10249. What would help us find their delivery?”'}),
-        el('div',{class:'data-receipts'},...samples.map((row,i)=>receipt(row,find === 'company' || (find === 'order' && i === 0)))),
-        choices(select('find-company','Company name','find','company'),select('find-order','Order number','find','order'))
-      ]
-    };
-  }
-
-  function makeRecord(){
-    const count = state.recorded || 0;
-    const list = samples.slice(0,count);
-    const selected = list.find(row=>row[0] === state.receipt);
-    return {
-      ready:count === 2, need:'Add both orders to continue.',
-      message:count === 2 ? 'Both orders are in the table. Read down Order date. July 5 comes before July 8, so order 10249 came first.' :
-        count ? 'The first order fills one row. Add order 10251 to see the dates line up in one column.' : '',
-      content:[
-        el('p',{text:count === 2 ? '2 of 2 orders added. Each row describes one order. Each column shows the same kind of fact about both orders.' :
-          count ? '1 of 2 orders added. Add the second confirmation to finish your list.' :
-          'Let’s turn two confirmations into a table. Add each order to the delivery list, one at a time. Each gets its own row.'}),
-        count < 2 ? receipt(samples[count]) : null,
-        count < 2 ? button('record-order','Add order ' + samples[count][0] + ' to list',ev=>update(ev,{recorded:count + 1,receipt:null}),{class:'btn primary'}) : null,
-        count ? dataChapterTable('Delivery list', [
-          'Order number','Order date','Carrier'
-        ],list.map(([id,date,shipper])=>[
-          button('show-receipt',String(id),ev=>update(ev,{receipt:state.receipt === id ? null : id}),{
-            ...pressed(state.receipt === id),'aria-label':'Show receipt for order ' + id
-          }),date,DATA_SHIPPERS[shipper - 1][1]
-        ])) : null,
-        selected ? receipt(selected) : null,
-        count ? button('undo-record','Undo last order',ev=>update(ev,{recorded:count - 1,receipt:null}),{class:'btn ghost'}) : null
-      ]
-    };
-  }
-
-  // Both orders point to one contact. Keep the phone visible in just one place.
-  function carrierMap(updated){
-    const [id,company,phone] = DATA_SHIPPERS[0];
-    return el('div',{class:'carrier-map' + (updated ? ' updated' : '') + (updated && !skyRM() ? ' trace' : '')},
-      el('div',{class:'carrier-contact'},
-        el('strong',{text:company}),
-        el('span',{text:'Carrier ID ' + id}),
-        el('b',{text:(updated ? 'New' : 'Old') + ' phone · ' + (updated ? DATA_NEW_PHONE : phone)})),
-      el('div',{class:'carrier-links','aria-hidden':'true'}),
-      el('div',{class:'carrier-orders'},...samples.map(([order,,carrier])=>
-        el('div',{class:'carrier-order'},
-          el('strong',{text:'Order ' + order}),
-          el('span',{text:'Carrier ID ' + carrier})))));
-  }
-
-  function changedNumber(){
-    const stage = state.phoneStage || 0;
-    const old = DATA_SHIPPERS[0][2];
-    const shared = stage >= 2;
-    const done = stage === 3;
-    const steps = [
-      {
-        prompt:'Speedy Express handles both orders. Imagine it changes its phone number to ' + DATA_NEW_PHONE + '. We copied the old number onto each order.',
-        message:'Try updating just the first order. Watch what happens to the second one.',
-        action:'edit-phone', label:'Update order 10249'
-      },
-      {
-        prompt:'Order 10251 still has the old number. Imagine checking 500 orders to fix every copy.',
-        message:'Could we change it just once? Let’s go back and try keeping the phone number in one shared contact.',
-        action:'keep-one-contact', label:'Try a shared contact'
-      },
-      {
-        prompt:'Here’s the old number again. This time, each order stores a label called a carrier ID. The 1 on both orders points to Speedy Express.',
-        message:'Update the phone number. Watch what changes and what stays the same.',
-        action:'edit-shared-phone', label:'Update shared contact'
-      },
-      {
-        prompt:'The phone number changed. Both orders still point to contact 1, so either order leads to the new number.',
-        message:'Even with 500 orders, we’d edit one contact. Next, follow the same link in two tables.'
-      }
-    ];
-    const step = steps[stage];
-    function showStage(value){
-      state.phoneStage = value;
-      move(state.step);
-    }
-    return {
-      ready:done,
-      next:done ? null : button(step.action,step.label,()=>showStage(stage + 1),{class:'btn primary'}),
-      message:step.message,
-      content:[
-        el('p',{text:step.prompt}),
-        shared ? carrierMap(done) : dataChapterTable('Phone copied onto both orders',
-          ['Order','Carrier phone','Status'],samples.map(([id],i)=>{
-            const changed = stage === 1 && i === 0;
-            return [id,changed ? DATA_NEW_PHONE : old,changed ? 'New' : 'Old'];
-          }),stage === 1 ? [0] : []),
-        done ? button('reset-phone','Replay comparison',()=>showStage(0),{class:'btn ghost'}) : null
-      ]
-    };
-  }
-
-  function followId(){
-    const orders = state.follow ? DATA_ORDERS : samples;
-    const order = orders.find(row=>row[0] === state.follow);
-    const shipper = order && DATA_SHIPPERS[order[2] - 1];
-    // The practice edit lasts through this activity. Leave the real query data intact.
-    const contacts = DATA_SHIPPERS.map(([id,name,phone])=>[id,name,id === 1 ? DATA_NEW_PHONE : phone]);
-    const ready = state.transfer === true && state.change === 'Shippers';
-    const prompt = !order ? 'Who delivers these orders? The Shippers table lists our carriers. Tap either 1 in Orders to see which carrier matches.' :
-      state.transfer ? 'Follow the matching numbers. Each order points to one carrier.' :
-      'The first two orders use Speedy Express. Now try order 10248. Tap its 3 to find the carrier.';
-    return {
-      ready, need:!state.transfer ? 'Tap the 3 beside order 10248 to continue.' : 'Choose the table to update to continue.',
-      message:ready ? 'Yes. Shippers keeps one phone number per carrier. Orders only needs the carrier ID.' :
-        state.change === 'Orders' ? 'Orders has the ID. Look for the table with a Phone column and try again.' : '',
-      content:[
-        el('p',{text:prompt}),
-        dataChapterTable('Orders',['Order','Carrier ID'],orders.map(([id,,carrier])=>[
-          id,button('follow-' + id,String(carrier),ev=>update(ev,{follow:id,transfer:state.transfer || id === 10248}),{
-            'aria-label':'Follow carrier ID ' + carrier + ' for order ' + id,...pressed(state.follow === id)
-          })
-        ]),order ? [orders.indexOf(order)] : []),
-        dataChapterTable('Shippers',['Carrier ID','Company name','Phone'],contacts,shipper ? [shipper[0] - 1] : []),
-        order ? el('p',{class:'carrier-match',text:'Order ' + order[0] + ' → Carrier ID ' + shipper[0] + ' → ' + shipper[1]}) : null,
-        state.transfer ? el('div',{},el('p',{text:'If a carrier changes its phone number, which table should we update?'}),
-          choices(select('change-orders','Orders','change','Orders'),select('change-shippers','Shippers','change','Shippers'))) : null,
-        ready ? el('details',{class:'carrier-terms'},el('summary',{text:'What are these columns called in Northwind?'}),
-          el('p',{text:'In Shippers, each carrier has a unique ID called ShipperID. That ID is a key. In Orders, the ShipVia column holds the ID of the carrier for that order.'}),
-          el('p',{text:'Matching those values connects the two tables. This is one way a relational database organizes information.'})) : null
-      ]
-    };
-  }
-
-  function chooseSource(){
-    return {
-      ready:state.source === 'Shippers' && state.row === 'company', need:'Choose what one line is, and its source table, to continue.',
-      message:state.source === 'Shippers' && state.row !== 'company' ? 'Shippers lists each carrier once. Choose what each line should represent above the table.' :
-        state.source === 'Orders' ? 'One row here means one delivery. Carrier ID 1 appears twice.' :
-        state.source === 'Shippers' ? 'One row here means one carrier. The company name and phone are recorded together.' :
-          state.row === 'delivery' ? 'A carrier can handle more than one delivery. Look at both tables to see where each carrier appears once.' :
-            state.row === 'company' ? 'A phone list needs one row per company. Look for a table with that structure.' : '',
-      content:[
-        el('p',{text:'The practice phone change is over. We’re back to Northwind’s original numbers. Let’s make a phone list for all carriers. What should each line represent?'}),
-        choices(select('row-delivery','One delivery','row','delivery'),select('row-company','One company','row','company')),
-        el('fieldset',{},el('legend',{text:'Inspect and choose the source table'}),
-          choices(select('source-orders','Orders','source','Orders'),select('source-shippers','Shippers','source','Shippers')),
-          state.source === 'Orders' ? dataChapterTable('Orders',['Order','Carrier ID'],DATA_ORDERS.map(([id,,carrier])=>[id,carrier]),[0,1]) :
-            state.source === 'Shippers' ? dataChapterTable('Shippers',['Carrier ID','Company name','Phone'],DATA_SHIPPERS) : null)
-      ]
-    };
-  }
-
-  function buildAnswer(){
-    const labels = ['Carrier ID','Company name','Phone'];
-    const columns = [1,2].filter(i=>i === 1 ? state.company : state.phone);
-    return {
-      ready:columns.length === 2 && state.fresh === true, need:'Pick both columns to continue.',
-      message:columns.length === 1 ? 'Select ' + (state.company ? 'Phone' : 'Company name') + ' too, so each contact has a name and number.' :
-        !columns.length ? '' : state.fresh ? 'Run the same request on Monday to read the latest data. In Lesson 1, you’ll run this request in SQL.' :
-        'Your list is ready. Choose “Run the same request again” to see how to keep it up to date.',
-      content:[
-        el('p',{text:'Your source is Shippers. Pick the two columns your colleague wants on the phone list.'}),
-        choices(button('column-company','Company name',ev=>update(ev,{company:!state.company}),pressed(!!state.company)),
-          button('column-phone','Phone',ev=>update(ev,{phone:!state.phone}),pressed(!!state.phone))),
-        columns.length ? dataChapterTable('Your result',columns.map(i=>labels[i]),DATA_SHIPPERS.map(row=>columns.map(i=>row[i]))) : null,
-        state.inspect ? el('p',{text:'Changing your result leaves all three source columns intact.'}) : null,
-        state.company || state.phone || state.inspect ? button('inspect-source',state.inspect ? 'Hide source table' : 'Optional: inspect source table',
-          ev=>update(ev,{inspect:!state.inspect}),{'aria-expanded':String(!!state.inspect)}) : null,
-        state.inspect ? dataChapterTable('Source: Shippers',labels,DATA_SHIPPERS) : null,
-        columns.length === 2 ? el('div',{class:'data-repeat'},el('p',{text:'What if you needed a fresh list every Monday?'}),
-          button('fresh-list','Run the same request again',ev=>update(ev,{fresh:true}),pressed(state.fresh === true))) : null
-      ]
-    };
-  }
-
-  // A short, calm close before Lesson 1: what you can do now, Sky, one button.
-  function drawDone(newScene){
-    body.dataset.scene = 'done';
-    kicker.textContent = 'Opening chapter · Done';
-    path.hidden = true; dots.hidden = true;
-    title.textContent = 'Chapter done';
-    const spot = el('div',{class:'spot'});
-    content.replaceChildren(el('div',{class:'hfsky','aria-hidden':'true'},spot),
-      el('p',{class:'data-done',text:'You can now find one record, follow an ID to another table, and pick the columns you need.'}));
-    status.textContent = ''; reason.textContent = '';
-    actions.replaceChildren(button('lesson','Start Lesson 1',()=>learnGo('learn-' + DATA_LESSON + '-from-data'),{class:'btn primary'}));
-    homeSkyFirst(spot);
-    if (newScene) { host.scrollTop = 0; title.focus({preventScroll:true}); }
-  }
-
-  function draw(newScene, action, index){
-    if (state.wrap && state.done) { drawDone(newScene); return; }
-    path.hidden = false; dots.hidden = false;
-    const intro = state.intro;
-    const why = intro === 'why';
-    const scene = intro ? introduction() : [call,makeRecord,changedNumber,followId,chooseSource,buildAnswer][state.step]();
-    const next = scene.next || button('continue',why ? 'Meet Northwind' : intro ? 'Take the call' : state.step === 5 ? 'See this list in SQL' : 'Continue',()=>{
-      if (intro) {
-        state.intro = why ? 'northwind' : null;
-        move(0);
-        return;
-      }
-      if (state.step < 5) { move(state.step + 1); return; }
-      state.done = true;
-      state.wrap = true;
-      save();
-      draw(true);
-    },{class:'btn primary',disabled:!scene.ready});
-    body.dataset.scene = intro || state.step + 1;
-    kicker.textContent = 'Opening chapter · ' + (intro ? 'Introduction' : 'Activity ' + (state.step + 1) + ' of 6');
-    title.textContent = why ? 'Why learn SQL?' : intro ? 'Meet Northwind' : DATA_TITLES[state.step];
-    content.replaceChildren(...scene.content.filter(Boolean));
-    actions.replaceChildren(...[why ? null : button('back','Back',()=>{
-      if (!state.step) state.intro = intro ? 'why' : 'northwind';
-      move(Math.max(0,state.step - 1));
-    },{class:'btn ghost'}),next].filter(Boolean));
-    status.textContent = scene.message || '';
-    reason.textContent = !scene.ready && !scene.next ? scene.need || '' : '';
-    [...dots.children].forEach((d, i) => { d.className = intro ? '' : i < state.step ? 'd' : i === state.step ? 'c' : ''; });
-    let end = status.textContent ? status : null;
-    if (newScene) {
-      host.scrollTop = 0;
-      title.focus({preventScroll:true});
-      if (!state.phoneStage || state.step !== 2 || intro) end = null;   // only the phone-number stages arrive with feedback
-    } else {
-      const target = Array.from(body.querySelectorAll('[data-chapter-action]')).filter(b=>b.dataset.chapterAction === action)[index];
-      const focus = target || body.querySelector('[data-chapter-action=record-order]') ||
-        (scene.ready ? next : body.querySelector('[data-chapter-action=show-receipt], [data-chapter-action=undo-record]')) || title;
-      focus.focus({preventScroll:!!target});
-      if (action.startsWith('follow-') && !state.transfer) end = content.querySelector('.carrier-match');
-    }
-    requestAnimationFrame(()=>{
-      if (!body.isConnected) return;
-      // phones: the action bar is fixed above the tabs, so leave room for it and keep feedback clear of it
-      const fixed = getComputedStyle(dock).position === 'fixed';
-      const nav = $('#bnav').getBoundingClientRect();
-      dock.style.bottom = fixed && nav.height ? (innerHeight - nav.top) + 'px' : '';
-      body.style.marginBottom = fixed ? dock.offsetHeight + 'px' : '';
-      // where the buttons sit in the page (wider screens), a finished answer brings them into view too
-      if (!fixed && !newScene && scene.ready && /^(change-|row-|source-|column-|fresh-list$)/.test(action)) end = actions;
-      if (!end?.isConnected) return;
-      const bottom = fixed ? dock.getBoundingClientRect().top : host.getBoundingClientRect().bottom;
-      const r = end.getBoundingClientRect();
-      const overflow = Math.min(r.bottom + 12 - bottom, r.top - host.getBoundingClientRect().top - 8);
-      if (overflow > 0) host.scrollBy({top:overflow,behavior:skyRM() ? 'auto' : 'smooth'});
-    });
-  }
+  const host = $('#pathv'), data = (dsInfo[LDS] || {}).data;
+  if (!data) { fetchDataset(LDS, false).then(() => { if (view === 'path' && location.hash === '#' + DATA_START) renderDataStart(); }).catch(() => { host.textContent = 'The shop’s tables didn’t arrive. Reload to try again.'; }); return; }
+  const state = dataChapterState(); state.q = state.q || {};
+  const save = () => store.set('dataChapter', state);
+  const at = state.wrap && state.done ? 'done' : state.step;
+  if (ch && ch.at === at && ch.box.isConnected) return;   // a late re-render must not rebuild the editor under the learner's thumbs
+  chDispose();
+  $('#app').classList.add('firstrun');   // one thing at a time: the tabs wait until they leave (Path is one tap away)
+  if (at === 'done') { drawChapterDone(host, state); return; }
   save();
-  host.replaceChildren(el('div',{class:'hwrap'},body));
-  draw(true);
+  const step = state.step, beat = CH_BEATS[step];
+  const button = (action, text, onclick, attrs = {}) => el('button',{class:'btn', type:'button', 'data-chapter-action':action, text, onclick, ...attrs});
+  const box = el('section',{class:'data-start fqbox chbox' + (step === 1 || step === 3 ? ' looking' : ''), id:'chapterLive', 'data-scene':String(step + 1), 'aria-labelledby':'data-chapter-title'});
+  const mine = ch = {at, box, live: null};
+  const top = el('div',{class:'data-top'},
+    step ? button('back', 'Back', () => move(step - 1), {class:'hpick'}) : el('span'),
+    el('div',{class:'hsegs data-dots', role:'img', 'aria-label':`Beat ${step + 1} of ${CH_BEATS.length}`}, ...CH_BEATS.map((_, i) => el('i',{class: i < step ? 'd' : i === step ? 'c' : ''}))),
+    el('a',{href:'#path', class:'data-path hpick', text:'Path'}));
+  const title = el('h1',{id:'data-chapter-title', tabindex:'-1', text: beat.title});
+  const ask = el('p',{class:'chask', text: beat.ask});
+  const guided = step <= 2;
+  const L = mine.live = liveCard({outId:'chOut', btnId:'chRun', value: step === 1 ? state.q[0] || CH_SQL[0] : step === 3 ? state.q[2] || CH_SQL[2] : startSQL(),
+    next: guided && step !== 1 ? v => state.solved ? null : chNext(step, v, state.q[0] || CH_SQL[0]) || 'back' : null,
+    onRun: () => run(), onChange: v => { if (step === 1 || step === 3) return; state.q[step] = v;
+      say.classList.add('stale'); if (state.solved) { state.solved = false; L.out.textContent = ''; say.textContent = ''; paint(); } save(); }});
+  const {card, out, main} = L;
+  const say = el('p',{class:'chsay', role:'status', 'aria-atomic':'true'});
+  const help = el('p',{class:'chhint', hidden:true, text:'Start with SELECT. Then the column that holds the names, then FROM dbo. and the table.'});
+  const extra = step === 3 ? el('div',{class:'chlook'}) : null;
+  const act = el('div',{class:'fqact'}, main);
+  const showMe = button('show', 'Show me', () => {
+    state.shown = true;
+    if (step === 1 || step === 3) { solve(); return; }
+    L.ed.cm.setValue(CH_SQL[step]); L.ed.cm.setCursor(L.ed.cm.lineCount(), 0); showMe.hidden = true; say.className = 'chsay'; say.textContent = 'There it is. Press Run.'; save();
+  }, {class:'hpick'});
+  const hint = step === 4 ? button('hint', 'Hint', () => { help.hidden = !help.hidden; hint.setAttribute('aria-expanded', String(!help.hidden)); }, {class:'hpick', 'aria-expanded':'false'}) : null;
+  if (hint) act.append(hint);
+  act.append(showMe);
+  box.append(top, title, ask, card, extra || '', out, say, help, act);
+  host.replaceChildren(el('div',{class:'hwrap chwrap'}, box));
+
+  function startSQL(){
+    if (state.q[step] != null) return state.q[step];
+    return step === 0 ? 'SELECT \nFROM dbo.Products' : step === 2 ? state.q[0] || CH_SQL[0] : '';
+  }
+  // a beat already solved comes back solved: its query, its result and Continue
+  function move(to){
+    const done = state.ok && state.ok[to];
+    if (typeof done === 'string') state.q[to] = done;
+    state.step = to; state.solved = !!done || null; state.misses = state.shown = null; save();
+    chDispose(); renderDataStart();
+  }
+  function finish(){ state.helped = !!state.shown; state.done = true; state.wrap = true; state.solved = state.misses = state.shown = null; save(); chDispose(); renderDataStart(); }
+  /* the button says what it does now, and Show me waits for two misses */
+  function paint(){
+    const solved = !!state.solved;
+    box.classList.toggle('solved', solved);   // the question has done its job: its room goes to the answer
+    main.textContent = solved ? 'Continue' : 'Run';
+    main.dataset.chapterAction = solved ? 'continue' : 'run';
+    main.hidden = !solved && (step === 1 || step === 3);
+    box.classList.toggle('won', solved || step === 1 || step === 3);
+    showMe.hidden = solved || (state.misses || 0) < 2;
+    if (hint) { hint.hidden = solved; if (solved) help.hidden = true; }
+  }
+  function miss(line){
+    state.misses = (state.misses || 0) + 1; save(); paint();
+    say.className = 'chsay no'; say.textContent = line;
+  }
+  function won(line, quiet){
+    say.className = 'chsay yes'; say.textContent = line;
+    paint();
+    if (!quiet) { L.react('pass'); requestAnimationFrame(() => main.scrollIntoView({block:'nearest'})); }
+    L.glow();
+  }
+  async function run(quiet){
+    if ((state.solved && !quiet) || step === 1 || step === 3) return;
+    if (!quiet) snd('button');
+    say.textContent = '';
+    const q = await L.query(data, quiet); if (ch !== mine) return;
+    if (!q) { if (!quiet) miss(''); return; }
+    const res = q.res, why = chJudge(step, res, q.text, data);
+    const roomy = matchMedia(FQ_ROOMY).matches;
+    out.append(gridEl(res, step === 4 ? 8 : roomy ? 6 : 3, {plain: true}));
+    if (why) { miss(why); if (!quiet) { snd('disabled'); L.react('err'); } return; }
+    state.solved = true; (state.ok = state.ok || {})[step] = L.ed.cm.getValue(); save();
+    won(step === 0 ? `2 columns, still ${res.rows.length} rows. SELECT picks columns.`
+      : step === 2 ? 'Côte de Blaye, $263.50. DESC means biggest first.'
+      : `${res.rows.length} kinds of food.${state.shown ? '' : ' You wrote that yourself.'}`, quiet);
+  }
+  function solve(){ state.solved = true; passed(); save(); if (step === 1) solveCell(); else solveId(); }
+
+  function passed(){ (state.ok = state.ok || {})[step] = true; }
+  /* beat 2: their own result, every cell tappable; the row and the column cross where they tap */
+  let solveCell = () => {}, solveId = () => {};
+  function priceBoard(quiet){
+    let res;
+    try { L.db = L.db || NWEngine.load(SQL, data); res = NWEngine.run(L.db, state.q[0] || CH_SQL[0]); } catch (e) { res = NWEngine.run(L.db, CH_SQL[0]); }
+    let ni = res.columns.findIndex(c => c.toLowerCase() === 'productname'), pi = res.columns.findIndex(c => c.toLowerCase() === 'unitprice');
+    if (ni < 0 || pi < 0) { res = NWEngine.run(L.db, CH_SQL[0]); ni = 0; pi = 1; }
+    const chang = res.rows.findIndex(r => r[ni] === 'Chang');
+    const shown = res.rows.slice(0, 3); if (chang > 2) shown[2] = res.rows[chang];
+    const hit = shown.findIndex(r => r[ni] === 'Chang');
+    const t = el('table',{class:'grid chgrid'});
+    const numCls = v => typeof v === 'number' ? 'num' : '';   // numbers sit on the right, as in every result grid
+    const head = el('tr',{}, ...res.columns.map((c, j) => el('th',{scope:'col', text:c, class: [!quiet && j === pi ? 'guide' : '', typeof (res.rows[0] || [])[j] === 'number' ? 'num' : ''].join(' ').trim()})));
+    const tb = el('tbody');
+    const cross = (i, j) => {
+      tb.querySelectorAll('tr').forEach((tr, a) => [...tr.children].forEach((td, b) => { td.classList.toggle('cross', a === i || b === j); td.classList.toggle('at', a === i && b === j); }));
+      [...head.children].forEach((th, b) => { th.classList.remove('guide'); th.classList.toggle('cross', b === j); });
+    };
+    shown.forEach((r, i) => tb.append(el('tr',{}, ...r.map((v, j) => el('td',{class:numCls(v)}, el('button',{type:'button', class:'chcell' + (!state.solved && i === hit && j === ni ? ' guide' : ''),
+      'aria-label':`${res.columns[j]} ${v}, row ${r[ni]}`, text:String(v), onclick:() => {
+        if (state.solved) return;
+        if (i === hit && j === pi) { snd('select'); state.solved = true; passed(); save(); solveCell(); return; }
+        cross(i, j); snd('disabled'); L.react('err');
+        miss(i === hit ? "That's Chang's name. Slide across to the price." : j === pi ? `That's the price of ${r[ni]}. Find the Chang row.` : 'Find the Chang row, then look across to the price.');
+      }}))))));
+    t.append(el('thead',{},head), tb);
+    out.replaceChildren(el('div',{class:'gridwrap'}, t), el('div',{class:'gridmeta', text:`${res.rows.length} rows, first few shown`}));
+    solveCell = (still) => {
+      cross(hit, pi); tb.querySelectorAll('.guide').forEach(x => x.classList.remove('guide'));
+      won(`Yes, $${shown[hit][pi]}. Each row is one product; each column, one kind of fact.`, still);
+    };
+    if (state.solved) solveCell(true);
+  }
+  /* beat 4: one product, then the supplier its number points to */
+  function supplierBoard(){
+    L.db = L.db || NWEngine.load(SQL, data);
+    const [name, sid] = NWEngine.run(L.db, 'SELECT TOP 1 ProductName, SupplierID FROM dbo.Products ORDER BY UnitPrice DESC').rows[0];
+    const [company, city, country] = NWEngine.run(L.db, `SELECT CompanyName, City, Country FROM dbo.Suppliers WHERE SupplierID = ${Number(sid)}`).rows[0];
+    const wrong = () => { snd('disabled'); L.react('err'); miss('Not that one. Tap the number under SupplierID.'); };
+    const cell = (v, onclick, label, cls) => el('td',{class:typeof v === 'number' ? 'num' : ''}, el('button',{type:'button', class:'chcell' + (cls || ''), 'aria-label':label, text:String(v), onclick}));
+    const idBtn = cell(sid, () => { if (!state.solved) { snd('select'); state.solved = true; passed(); save(); solveId(); } }, `SupplierID ${sid}, find this supplier`, ' chid');
+    const product = el('div',{class:'gridwrap'}, el('table',{class:'grid chgrid'}, el('caption',{text:'Products'}),
+      el('thead',{}, el('tr',{}, ...['ProductName', 'SupplierID'].map((c, j) => el('th',{scope:'col', text:c, class: j ? 'num' : ''})))),
+      el('tbody',{}, el('tr',{}, cell(name, () => state.solved || wrong(), `ProductName ${name}`), idBtn))));
+    extra.replaceChildren(product);
+    solveId = still => {
+      idBtn.firstChild.classList.add('at');
+      extra.append(el('div',{class:'chsupplier' + (still || skyRM() ? '' : ' slide')}, el('small',{text:`Suppliers, SupplierID ${sid}`}), el('b',{text:company}), el('span',{text:`${city}, ${country}`})),
+        el('details',{class:'chwhy'}, el('summary',{text:'Why not just write the name?'}),
+          el('p',{text:'A supplier’s name is kept in one place, the Suppliers table. If it changes, you fix it once, and every product still points to it.'})));
+      won('Tables point to each other with ID numbers.', still);
+    };
+    if (state.solved) solveId(true);
+  }
+
+  main.addEventListener('click', () => { if (!state.solved) { run(); return; } snd('button'); if (step < CH_BEATS.length - 1) move(step + 1); else finish(); });
+  L.mount();
+  if (step === 0) L.ed.cm.setCursor(0, L.ed.cm.getLine(0).length);   // where the * was: the column names are offered there
+  paint();
+  if (step === 1) priceBoard(!!state.solved);
+  else if (step === 3) supplierBoard();
+  else if (state.solved) run(true);
+  host.scrollTop = 0; title.focus({preventScroll:true});
+}
+/* A short, calm close before Lesson 1: what they did, Sky, one button. */
+function drawChapterDone(host, state){
+  const spot = el('div',{class:'spot'});
+  const title = el('h1',{id:'data-chapter-title', tabindex:'-1', text:'Chapter done'});
+  // the same column and heading as the beats: all five dots filled, then the moment with Sky
+  const box = el('section',{class:'data-start chbox chdone', 'data-scene':'done', 'aria-labelledby':'data-chapter-title'},
+    el('div',{class:'data-top'}, el('span'),
+      el('div',{class:'hsegs data-dots', role:'img', 'aria-label':`All ${CH_BEATS.length} beats done`}, ...CH_BEATS.map(() => el('i',{class:'d'}))),
+      el('a',{href:'#path', class:'data-path hpick', text:'Path'})),
+    title,
+    el('div',{class:'hcard chcard'}, el('div',{class:'hfsky', 'aria-hidden':'true'}, spot),
+      el('p',{class:'data-done', text: state.helped ? 'You picked columns, sorted by price, followed an ID and found the kinds of food.' : 'You picked columns, sorted by price, followed an ID and wrote one on your own.'}),
+      el('button',{class:'btn primary', type:'button', 'data-chapter-action':'lesson', text:'Start Lesson 1', onclick:() => learnGo('learn-' + DATA_LESSON + '-from-data')})));
+  ch = {at:'done', box, live:null};
+  host.replaceChildren(el('div',{class:'hwrap chwrap'}, box));
+  homeSkyFirst(spot);
+  host.scrollTop = 0; title.focus({preventScroll:true});
 }
 
 function renderPath(){
   if (location.hash === "#" + DATA_START) { renderDataStart(); return; }
+  chDispose();
   const H = $('#pathv'); if (!H) return;
   const top = H.firstElementChild ? H.scrollTop : pathPosition?.top || 0;
   H.textContent = '';
@@ -1482,7 +1380,7 @@ function renderPath(){
     const sc = SECS.find(x => x.id === o.stop.section);
     if (sc && !secSeen[sc.id]) { secSeen[sc.id] = 1; ol.append(el('li',{class:'sechd','data-section':sc.id}, el('h2',{text:sc.title}), el('small',{text:`${sc.done} of ${sc.n} done`}))); }
     if (o.id === LRN.sel) { const li = el('li',{class:'cur open',id:'path-' + o.id,'data-stop':o.id}); li.append(topicPanel(o, S, true)); ol.append(li); openLi = li; return; }
-    const sub = o.kind === 'learn' && o.topic ? (o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : o.kind === 'learn' ? 'Lessons coming soon' : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`;
+    const sub = o.kind === 'learn' && o.topic ? (o.tested ? `${o.ts.of} lessons` : o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : o.kind === 'learn' ? 'Lessons coming soon' : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`;
     const ttag = o.tested ? el('span',{class:'ttag',text:'Tested out'}) : null;
     ol.append(el('li',{class:'st' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl','data-stop':o.id,'aria-expanded':'false',onclick:() => pathSelect(o.id, true)}, el('b',{}, o.title, ttag, o.locked ? UN.lock() : null), el('small',{text:(o.cur ? 'You are here · ' : '') + sub}))));
   });
@@ -1531,8 +1429,8 @@ function topicPanel(o, S, compact){
     const main = el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text: shut ? 'Unlock SQL Lab' : label,onclick:() => shut ? UN.sheet() : chapter ? openDataStart() : pend ? practiceStop(o) : learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
     const all = [...o.exIds, ...o.extraIds], none = !all.some(id => UN.canQ(id, LDS)), left = none ? 0 : all.filter(id => nwProg()[id] !== 'done' && UN.canQ(id, LDS)).length;
     const foot = el('div',{class:'tfoot'},
-      pend ? null : el('button',{class:'lnk tpractice',type:'button',text: o.done ? 'Review practice questions' : left ? `Practice questions · ${left} left` : 'Practice questions',onclick:() => practiceStop({...o, exIds:all})}, none ? UN.lock() : null),
-      ...ms.filter(m => reports[m.id] && UN.canLesson(m.id)).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(lrec(m.id).apply?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)})),
+      pend ? null : el('button',{class:'lnk tpractice',type:'button',text: o.done ? 'Review practice questions' : left && left < all.length ? `Practice questions · ${left} left` : 'Practice questions',onclick:() => practiceStop({...o, exIds:all})}, none ? UN.lock() : null),
+      ...ms.filter(m => reports[m.id] && UN.canLesson(m.id) && (lrec(m.id).apply?.done || ms.some(x => lessonComplete(x.id)))).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(lrec(m.id).apply?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)})),
       o.done || !ms.every(m => UN.canLesson(m.id)) ? null : el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',type:'button',text:'Test out',title:'Already know this? A short check marks it done',onclick:() => learnGo('testout-' + t.id)}),
       sectionDone(o.stop.section) && mixPool(o.stop.section).length ? mixLink(o.stop.section, compact ? 'topicMixM' : 'topicMix') : null,
       t.cards ? el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',type:'button',text:'Cards',title:'Two-minute cards, no keyboard needed',onclick:() => cardsOpen(t.id)}) : null);
@@ -1542,7 +1440,7 @@ function topicPanel(o, S, compact){
     if (!compact) card.append(...[el('p',{class:'meta',text:`Practice · ${o.total} questions · ${o.solved} solved`}), o.stop.why ? el('p',{class:'why',text:o.stop.why}) : null].filter(Boolean));
     { const sk = skillsLine(o); if (sk) card.append(sk); }
     const ol = el('ol',{class:'llist'});
-    if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? (withHelp(id) ? '○' : '✓') : '·',title: p[id] === 'done' && withHelp(id) ? 'Solved with a little help' : null}), el('span',{}, `${id} ${e ? e.short || '' : ''}`), UN.canQ(id, LDS) ? el('span') : UN.lock()))); }); }
+    if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? (withHelp(id) ? '○' : '✓') : '·',title: p[id] === 'done' && withHelp(id) ? 'Solved with a little help' : null}), el('span',{text: (e && e.short) || id}), UN.canQ(id, LDS) ? el('span') : UN.lock()))); }); }
       else for (const lid of (o.stop.lessons || [])) { const l = q.lessons.find(x => x.id === lid); if (!l) continue; const ex = q.exercises.filter(e => e.lesson === lid); const d = ex.filter(e => p[e.id] === 'done').length;
         ol.append(el('li',{class: ex.length && d === ex.length ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, (ex.find(e => p[e.id] !== 'done') || ex[0] || {}).id)}, el('span',{class:'n',text: ex.length && d === ex.length ? '✓' : '·'}), el('span',{text:l.title}), ex.some(e => UN.canQ(e.id, LDS)) ? el('span',{class:'cnt',text:`${d}/${ex.length}`}) : UN.lock()))); } }
     const pc = o.total ? ` (${o.total})` : '';
@@ -1584,6 +1482,7 @@ function placeApply(tested, level){
   placeUndo(); placeMark(tested);
   const S = pathStops(), st = S.find(o => !o.done && !o.locked) || S.find(o => o.cur) || S[S.length - 1], known = S.filter(o => o.tested && tested.includes(o.id));
   store.set('level', level); store.set('placement', {at: today(), level, tested, start: st ? st.id : null});
+  const q = practiceStart(); if (q !== curId && !wu && view !== 'practice') openEx(q);   // Practice opens where they really are, not on a first question they placed out of
   return {start: st, known};
 }
 
@@ -1625,7 +1524,7 @@ function homeNextCard(n, {warm, onGo}){
   card.append(el('span',{class:'heyebrow',id:'upEyebrow',text:n.eyebrow}), el('h2',{class:'hutitle',id:'upTitle',text:n.title}));
   if (n.segs.length) card.append(el('div',{class:'hsegs',role:'img','aria-label': n.kind === 'lesson' ? `Lesson ${n.i + 1} of ${n.n}` : `${n.segs.filter(x => x === 'd').length} of ${n.segs.length} parts done`}, ...n.segs.map(x => el('i',{class:x}))));
   let sub = '';
-  if (n.kind === 'chapter') sub = 'About 5 minutes. No SQL to type yet.';
+  if (n.kind === 'chapter') sub = 'About 3 minutes, a few taps at a time.';
   else if (n.kind === 'lesson') sub = (n.started && n.step ? `Next: ${LLABEL[n.step]}. ` : '') + (n.mins ? `About ${n.mins} minute${n.mins === 1 ? '' : 's'}${n.started ? ' left' : ''}.` : '');
   else if (n.kind === 'practice') sub = `${n.left} question${n.left === 1 ? '' : 's'} left, about ${n.mins} minutes.`;
   else if (n.kind === 'dataset') sub = (n.prompt || '').length > 150 ? n.prompt.slice(0, 147).replace(/\s+\S*$/, '') + '…' : (n.prompt || '');
@@ -1660,6 +1559,7 @@ function homePathOverview(S, n){
     sec.append(el('h3',{class:'hotopic',text:cur.title}));
     const ol = el('ol',{class:'holess'});
     if (cur.kind === 'learn' && cur.topic) {
+      if (cur.topic.lessonMeta.some(m => m.id === DATA_LESSON)) { const now = !!(n && n.kind === 'chapter'), row = chapterRow(now); if (now) row.querySelector('button').setAttribute('aria-current', 'step'); ol.append(row); }
       cur.topic.lessonMeta.forEach((m, i) => { const d = lessonComplete(m.id), isN = n && n.kind === 'lesson' && n.lid === m.id;
         ol.append(el('li',{class: (d ? 'd' : '') + (isN ? ' c' : '')}, el('button',{type:'button','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: d ? '✓' : String(i + 1)}), el('span',{text:m.title})))); });
       if (cur.total) ol.append(el('li',{class: (cur.solved >= cur.total ? 'd' : '') + (n && n.kind === 'practice' ? ' c' : '')}, el('button',{type:'button',onclick:() => practiceStop(cur)}, el('span',{class:'n',text: cur.solved >= cur.total ? '✓' : '·'}), el('span',{text:`Practice questions · ${cur.solved}/${cur.total}`}))));

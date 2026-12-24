@@ -11,25 +11,25 @@
       "id": "SQ1",
       "module": "subqueries",
       "title": "Subqueries in WHERE",
-      "notes": "IN checks a value against a list of matches. A comparison such as > needs a subquery that returns a single value."
+      "notes": "**A subquery in WHERE is a question inside your question.**\n```sql\n-- a list: IN\nSELECT ProductName\nFROM dbo.Products\nWHERE CategoryID IN (SELECT CategoryID FROM dbo.Categories\n                     WHERE CategoryName LIKE 'C%');\n\n-- one value: > < =\nSELECT ProductName, UnitPrice\nFROM dbo.Products\nWHERE UnitPrice > (SELECT AVG(UnitPrice) FROM dbo.Products);\n```\n- IN accepts many values. `>` and `=` need exactly one.\n- Run the inner query on its own first to see what it gives."
     },
     {
       "id": "SQ2",
       "module": "subqueries",
       "title": "Derived tables in FROM",
-      "notes": "Give a derived table an alias. Check what one row represents before you join it to another table."
+      "notes": "**A derived table is a query used as a table.** It needs an alias.\n```sql\nSELECT c.CategoryName, p.products\nFROM dbo.Categories AS c\nJOIN (\n  SELECT CategoryID, COUNT(*) AS products\n  FROM dbo.Products\n  GROUP BY CategoryID\n) AS p ON p.CategoryID = c.CategoryID;\n```\n- Say what one row is before you join. Here it is one category.\n- Adding up first and joining second stops totals from doubling.\n- Every column inside needs a name."
     },
     {
       "id": "SQ3",
       "module": "subqueries",
       "title": "Scalar subqueries in SELECT",
-      "notes": "A scalar subquery gives you one value to display. It can use the current outer row to calculate a value for that row."
+      "notes": "**A scalar subquery gives one value to show beside each row.**\n```sql\nSELECT c.CategoryName,\n  (SELECT COUNT(*) FROM dbo.Products AS p\n   WHERE p.CategoryID = c.CategoryID) AS products\nFROM dbo.Categories AS c;\n```\n- It must return one column and at most one row.\n- `c.CategoryID` comes from the outer row, so each row gets its own answer.\n- No match gives NULL, except COUNT, which gives 0."
     },
     {
       "id": "SQ4",
       "module": "subqueries",
       "title": "EXISTS and NOT EXISTS",
-      "notes": "EXISTS checks whether a matching row is present. NOT EXISTS checks whether every row fails to match."
+      "notes": "**EXISTS asks \"is there at least one?\"**\n```sql\nSELECT c.CompanyName\nFROM dbo.Customers AS c\nWHERE NOT EXISTS (\n  SELECT 1 FROM dbo.Orders AS o\n  WHERE o.CustomerID = c.CustomerID\n);\n```\n- NOT EXISTS keeps rows with no match at all.\n- What you SELECT inside doesn't matter; `SELECT 1` is a habit.\n- NOT IN finds nothing if its list holds a NULL. NOT EXISTS is safe."
     }
   ],
   "exercises": [

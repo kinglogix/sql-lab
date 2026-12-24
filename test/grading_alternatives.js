@@ -144,7 +144,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
   near('flt-01:w-spain', "SELECT CompanyName, City FROM dbo.Customers WHERE Country = 'France'", /rows?; the expected|values differ/);
   near('SQ4.2', "SELECT c.CustomerID, c.CompanyName FROM dbo.Customers c WHERE EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID AND o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01') AND c.CustomerID NOT IN (SELECT CustomerID FROM dbo.Orders WHERE OrderDate >= '1998-01-01') ORDER BY c.CustomerID", /NOT EXISTS/);
 
-  near('fq-01:f-from', 'SELECT * FROM dbo.dbo.Categories', /dbo\. twice/);
+  near('fq-01:f-star', 'SELECT * FROM dbo.dbo.Shippers', /dbo\. twice/);
 
   // ---- review follow-ups
   const outer = 'SELECT OrderID, CustomerID, Freight FROM Orders WHERE Freight > (SELECT AVG(o2.Freight) FROM Orders o2 WHERE o2.CustomerID = Orders.CustomerID)';

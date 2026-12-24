@@ -162,7 +162,7 @@ function cteDefs(text){
 
 /* ---------- browser: attach to a CodeMirror 5 instance ---------- */
 // The key bar never changes with context: same keys, same order, always. It is a faster keyboard, not a hint.
-const BAR_SYMBOLS = ['(', ')', ',', '.', '*', '=', "'", '<', '>', '_', '%', '-', ';'];
+const BAR_SYMBOLS = ['*', ',', '(', ')', '.', '=', "'", '<', '>', '_', '%', '-', ';'];
 const BAR_WORDS = ['SELECT','FROM','WHERE','JOIN','LEFT JOIN','ON','AND','OR','AS','GROUP BY','HAVING','ORDER BY','DESC','IN','IS NULL','LIKE',
   'BETWEEN','DISTINCT','TOP','COUNT','SUM','AVG','MIN','MAX','CASE','WHEN','THEN','ELSE','END','WITH','OVER','PARTITION BY'];
 const BAR_LEAD = ['SELECT','FROM','WHERE','JOIN','ON','AND','GROUP BY','ORDER BY'];
@@ -188,6 +188,8 @@ const VAR2 = {SELECT: ['AS','DISTINCT','TOP','COUNT','SUM','AVG','MIN','MAX','CA
 const RAIL_THUMB = [',', '(', '.', '=', '*']; // thumb-nearest first
 const SYM_NAMES = {',': 'comma', '.': 'dot', '(': 'open bracket', ')': 'close bracket', '*': 'star', '=': 'equals', "'": 'quote', '<': 'less than', '>': 'greater than', '_': 'underscore', '%': 'percent', '-': 'minus', ';': 'semicolon'};
 const LONG_MS = 380;
+const DEL_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11v14H9l-6-7z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/></svg>';
+const DEL_WAIT = 420, DEL_EVERY = 70; // hold Delete: a short pause, then it repeats
 const SPACED_OPS = new Set(['+','-','/','%']);
 // a flick needs a clear upward drag (24px, mostly vertical); anything smaller is a tap
 const FLICK_MIN = 24, FLICK_VERTICAL = 1.5;
@@ -316,6 +318,8 @@ function attach(cm, o){
   renderWords('');
   BAR_SYMBOLS.forEach(s => mk(s, 'sym', SYM_NAMES[s] || null));
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
+  const mkDel = into => { const b = mk('', 'del', 'Delete', into); b.dataset.k = 'Delete'; b.innerHTML = DEL_ICON; return b; };
+  mkDel(keysLine); // pinned, so it is never scrolled out of reach
   const runKey = mk('Run ▶', 'run', 'Run the query', keysLine); // pinned at the right end, outside the scrolling row
   // ---- the one-thumb bar: shelf (names / words / symbols), clause rail, thumb row ----
   const kb2on = () => !!(o.keyBar2 && o.keyBar2());
@@ -328,6 +332,7 @@ function attach(cm, o){
   const wordsKey = mk('AND', 'word clause', '', shelfLine); wordsKey.dataset.ins = 'AND'; varAttr(wordsKey, 'AND');
   wordsKey.setAttribute('aria-label', 'AND. Press and hold for more words: OR, NOT, IN, LIKE, CASE, WHEN and others');
   const shelfRow = doc.createElement('div'); shelfRow.className = 'kb2scroll'; shelfRow.setAttribute('role', 'group'); shelfRow.setAttribute('aria-label', 'Names in scope'); shelfLine.append(shelfRow);
+  mkDel(shelfLine);
   CLAUSES2.forEach(ins => { const b = mk(ins, 'word clause', '', railLine); b.dataset.ins = ins; const v = varAttr(b, ins); b.setAttribute('aria-label', ins + (v ? '. Press and hold for ' + v.join(', ') : '')); });
   const runKey2 = mk('Run ▶', 'run', 'Run the query', thumbLine);
   RAIL_THUMB.forEach(c => { const b = mk(c, 'sym', '', thumbLine); const v = varAttr(b, c); b.setAttribute('aria-label', (SYM_NAMES[c] || c) + (v ? '. Press and hold for ' + v.join(' ') : '')); });
@@ -396,12 +401,15 @@ function attach(cm, o){
   };
   const insertChip = text => { cm.focus(); const r = o.suggest && o.suggest(cm);
     if (kb2on() && r && r.from) { const bf = cm.getRange({line: r.from.line, ch: 0}, r.from); if (/[\w\]\)']$/.test(bf) && /^[\w\[]/.test(text)) text = ' ' + text; } if (r && r.from) cm.replaceRange(text, r.from, r.to, '+complete'); else cm.replaceSelection(text, 'end', '+complete'); updateSug(); };
+  const isDel = b => b.classList.contains('del');
+  const delOne = () => { cm.focus(); if (cm.somethingSelected()) cm.replaceSelection('', 'end', '+delete'); else cm.execCommand('delCharBefore'); autoSpace = null; updateSug(); };
   const activate = el => {
     const sfx = (n, x) => { try { win.SQLSound && win.SQLSound.play(n, x); } catch (e) {} };
     if (el.classList.contains('chip')) { sfx('select'); return insertChip(el.dataset.text); }
     if (el === fmtKey) { sfx('swipe'); return o.onFormat && o.onFormat(); }
     if (el === runKey || el === runKey2) { cm.getInputField().blur(); exitSnap(); return o.onRun && o.onRun(); }
     if (el !== runKey) sfx('type');
+    if (isDel(el)) return delOne();
     if (el.classList.contains('sym')) (bar2.contains(el) ? insertSym2 : insertSym)(el.textContent); else insertWord(el.dataset.ins || el.textContent, el.classList.contains('match') || el.classList.contains('clause'));
     afterInsert(); updateSug();
   };
@@ -470,6 +478,7 @@ function attach(cm, o){
     try { b.setPointerCapture(e.pointerId); } catch (er) {} // keep hearing the finger after it leaves the bar (the clause rail is now the top row)
     if (isPad(b)) {}
     else if (b.dataset.var) down.lp = setTimeout(() => openVar(b), LONG_MS);
+    else if (isDel(b)) { const d = down; const again = () => { if (down !== d || !b.isConnected) return; d.held = true; delOne(); d.lp = setTimeout(again, DEL_EVERY); }; d.lp = setTimeout(again, DEL_WAIT); }
     b.classList.add('on');
   });
   onBars('pointermove', e => {
@@ -482,6 +491,7 @@ function attach(cm, o){
       while (Math.abs(down.accY) >= 22) { cm.execCommand(down.accY > 0 ? 'goLineDown' : 'goLineUp'); down.accY -= 22 * Math.sign(down.accY); down.moved++; }
       return;
     }
+    if (isDel(down.b)) return;
     const up = down.y0 - e.clientY, side = Math.abs(e.clientX - down.x0);
     if (!down.flick && up > FLICK_MIN && up > FLICK_VERTICAL * side) {
       try { down.b.setPointerCapture(e.pointerId); } catch (er) {}
@@ -511,7 +521,7 @@ function attach(cm, o){
       const a = g.animate([{transform: g.style.transform, opacity: 1}, {transform: `translate(${tx}px, ${ty}px) scale(.55) rotate(0deg)`, opacity: .35}], {duration: 230, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards'});
       a.onfinish = done; return;
     }
-    if (cancel) return;
+    if (cancel || d.held) return;
     if (Math.abs(e.clientX - d.x0) < 12 && Math.abs(e.clientY - d.y0) < FLICK_MIN) activate(d.b); // a small thumb drift is still a tap
   };
   // Screen readers and keyboards activate a control with a click that carries no pointer position (detail 0): treat that as a tap.

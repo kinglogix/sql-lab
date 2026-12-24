@@ -559,10 +559,17 @@ pre.scaffold.reflow{line-height:1.6!important}
 .app.firstrun + #bnav,.app.firstrun #dsBtn,.app.firstrun .topnav,.app.firstrun #notesBtn,.app.firstrun #tablesBtn,.app.firstrun #tutorBtn,.app.firstrun #setBtn{display:none!important}
 .app.firstrun header #themeBtn{margin-left:auto}
 .app.firstrun #home{margin-bottom:0;padding-bottom:24px}
-@media(max-width:760px){
-  .app.firstrun #home{display:flex;flex-direction:column}
-  .app.firstrun #home>.hwrap{margin:auto;width:100%}
-}
+/* the opening, the name and level screen and the chapter: ONE column, one width and one top, so nothing jumps between them.
+   The top comes from the screen's height alone (never from the content), so Run stays put; src/poster.py repeats these numbers. */
+.app.firstrun{--first-w:480px;--first-top:max(8px,calc(50dvh - 356px))}
+@media (min-width:700px){ .app.firstrun{--first-w:640px} }
+@media (min-width:700px) and (min-height:800px){ .app.firstrun{--first-top:max(8px,calc(50dvh - 410px))} }
+.app.firstrun #home:has(>.hwrap>:is(#firstQuery,#homeLevel)),.app.firstrun #pathv:has(>.chwrap){padding:var(--first-top) 16px 24px}
+.app.firstrun #home>.hwrap:has(>:is(#firstQuery,#homeLevel)),.app.firstrun #pathv>.chwrap{box-sizing:content-box;width:auto;max-width:var(--first-w);margin:0 auto;padding:0}
+.app.firstrun :is(#firstQuery,#homeLevel){padding-top:0}
+/* one heading on all of them (src/poster.py draws the first one the same way) */
+.app.firstrun :is(#firstQuery,#homeLevel,#chapterLive,.chdone) h1{font-family:var(--round);font-weight:600;font-size:min(23px,6.4vw);line-height:1.15;letter-spacing:0}
+@media (min-width:700px) and (min-height:800px){ .app.firstrun :is(#firstQuery,#homeLevel,#chapterLive,.chdone) h1{font-size:32px} }
 /* headings that a script focuses (for screen readers) get no box; real controls keep their focus ring */
 :root h1[tabindex="-1"]:focus,:root h2[tabindex="-1"]:focus,:root.lofi h1[tabindex="-1"]:focus-visible,:root.lofi h2[tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
 /* "Where are you starting?" (first run) */
@@ -574,13 +581,35 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hlv:active{transform:translateY(1px)}
 .hlv:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
 :root.lofi .hlv::after{content:"";position:absolute;inset:-1.2px;border:var(--inkw) solid var(--ink);border-radius:inherit;filter:var(--wob);pointer-events:none;opacity:.8}
-.hlevelbox .hname{margin-top:4px}
+.hlevelbox{gap:8px}
+.hlevelbox .hfsky{height:66px}
+.hlevelbox .hfsky .spot{transform:scale(.54);transform-origin:bottom}
+.hlevelbox h1{font-size:26px}
+.hlevelbox h2{margin:6px 0 0;font:600 17px/1.3 var(--round)}
+.hlevelbox .hname{align-self:stretch;flex-direction:column;align-items:stretch;gap:4px;text-align:left}
+.hlevelbox .hname label{font-size:15px}
+.hlevelbox .hname input{min-height:44px;width:100%;box-sizing:border-box}
+.hlevelbox .hlvs{gap:8px;margin-top:0}
+.hlevelbox .hlv{min-height:56px;padding:9px 16px}
+@media (min-width:700px) and (min-height:800px){
+  #homeLevel{gap:14px}
+  #homeLevel .hfsky{height:104px}
+  #homeLevel .hfsky .spot{transform:scale(.84)}
+  #homeLevel h1{font-size:32px}
+  #homeLevel h2{font-size:20px;margin-top:12px}
+  #homeLevel .hname label{font-size:17px}
+  #homeLevel form.hname input{min-height:54px;font-size:18px}
+  #homeLevel .hlvs{gap:12px}
+  #homeLevel .hlv{min-height:72px;padding:13px 20px}
+  #homeLevel .hlv b{font-size:21px}
+  #homeLevel .hlv small{font-size:15.5px}
+}
 /* first query (the very first screen): the Practice room on top of the editor, so editor, keys and Run fit a small phone */
 .hfirst.fqbox{gap:10px;padding-top:0}
 .fqbox>*{align-self:stretch;min-width:0}
 .fqbox h1{font-size:min(23px,6.4vw);white-space:nowrap}   /* one line in any font, so the first-paint poster lines up */
 .fqbox .editor-wrap{margin-top:0;text-align:left}
-#firstQuery .fqroom{--nh:76px;flex:none;height:76px;min-height:0;margin:0;border:0;border-radius:19px 19px 0 0}
+:is(#firstQuery,#chapterLive) .fqroom{--nh:76px;flex:none;height:76px;min-height:0;margin:0;border:0;border-radius:19px 19px 0 0}
 :root.lofi .fqroom .roomdeco{display:block;position:absolute;inset:0;pointer-events:none}
 .fqroom [data-slot=wall-left]{left:29%;width:19%}
 .fqroom [data-slot=window]{left:48%;width:20%}
@@ -596,12 +625,15 @@ pre.scaffold.reflow{line-height:1.6!important}
 .fqbox .fqsample[hidden]{display:none}
 .fqbox .editor-wrap.kbsnap{align-self:auto}
 .fqbox .editor-wrap.kbsnap .keybar{border-radius:0}
-#firstQuery .editor-wrap.kbsnap .fqroom{display:none}
-#firstQuery .fqnext{border-color:var(--sky);box-shadow:inset 0 0 0 1.5px var(--sky),inset 0 0 12px color-mix(in srgb,var(--sky) 55%,transparent);animation:fqglow 1.6s ease-in-out infinite}
-#firstQuery #fqRun.fqnext{box-shadow:0 0 0 3px color-mix(in srgb,var(--sky) 45%,transparent)}
+:is(#firstQuery,#chapterLive) .editor-wrap.kbsnap .fqroom{display:none}
+:is(#firstQuery,#chapterLive) .fqnext{border-color:var(--sky);box-shadow:inset 0 0 0 1.5px var(--sky),inset 0 0 12px color-mix(in srgb,var(--sky) 55%,transparent);animation:fqglow 1.6s ease-in-out infinite}
+:is(#firstQuery,#chapterLive) #fqRun.fqnext{box-shadow:0 0 0 3px color-mix(in srgb,var(--sky) 45%,transparent)}
 @keyframes fqglow{50%{box-shadow:inset 0 0 0 1.5px var(--sky),inset 0 0 4px color-mix(in srgb,var(--sky) 30%,transparent)}}
-@media (prefers-reduced-motion:reduce){#firstQuery .fqnext{animation:none}}
-.sky-rm #firstQuery .fqnext{animation:none}
+@media (prefers-reduced-motion:reduce){:is(#firstQuery,#chapterLive) .fqnext{animation:none}}
+.sky-rm :is(#firstQuery,#chapterLive) .fqnext{animation:none}
+.fqundo{position:absolute;right:8px;bottom:6px;z-index:5;min-width:76px;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--sky);background:var(--card);color:var(--fg);font:600 14px/1 var(--sans);cursor:pointer;touch-action:manipulation}
+.fqundo[hidden]{display:none}
+:is(#firstQuery,#chapterLive) .stale{visibility:hidden}
 .fqout{text-align:left}
 .fqout:empty{display:none}
 .fqout .gridwrap{max-width:100%;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
@@ -609,30 +641,25 @@ pre.scaffold.reflow{line-height:1.6!important}
 .fqwin{margin:8px 0 0;text-align:center;font-weight:600;color:var(--ok)}
 .fqact{display:flex;align-items:center;gap:8px}
 .fqact .btn.primary{flex:1;min-height:46px;font-size:16px}
-/* wider than a phone: the block sits in the middle of the screen instead of hugging the top */
-@media (min-width:761px){
-  .app.firstrun #home:has(>.fqwrap){display:flex;flex-direction:column}
-  .app.firstrun #home>.hwrap.fqwrap{margin:auto;width:100%;max-width:660px}
-}
-/* and with height to spare (the Fold open, a desktop) it grows: the room, the code, the keys and the rows (same query as FQ_ROOMY) */
-@media (min-width:761px) and (min-height:800px){
+/* with room to spare (the Fold open, a desktop) it grows: the room, the code, the keys and the rows (same query as FQ_ROOMY) */
+@media (min-width:700px) and (min-height:800px){
   .hfirst.fqbox{gap:16px}
   .fqbox h1{font-size:32px}
-  #firstQuery .fqroom{--nh:116px;--fl:13px;height:116px}
-  #firstQuery .fqroom [data-slot^=wall],#firstQuery .fqroom [data-slot=window]{top:18px;height:42px}
+  :is(#firstQuery,#chapterLive) .fqroom{--nh:116px;--fl:13px;height:116px}
+  :is(#firstQuery,#chapterLive) .fqroom [data-slot^=wall],:is(#firstQuery,#chapterLive) .fqroom [data-slot=window]{top:18px;height:42px}
   .fqbox .fqsample{padding:10px 18px 12px}
   .fqsample small{font-size:15px}
   .fqsample pre{font-size:18px}
-  #firstQuery .editor-wrap .CodeMirror{font-size:18px;height:140px}
-  #firstQuery.won .editor-wrap .CodeMirror{height:88px}
-  #firstQuery .keybar{gap:8px;padding-top:9px;padding-bottom:10px}
-  #firstQuery .keybar .kk{height:46px;min-width:44px;font-size:16px}
-  #firstQuery .keybar .kk.sym{font-size:19px}
-  #firstQuery .keybar .kk.chip{height:40px;font-size:16px}
-  #firstQuery .keybar .kbsug{min-height:40px}
-  #firstQuery .fqout table.grid{font-size:14.5px}
-  #firstQuery .fqout .grid td{padding:7px 12px}
-  #firstQuery .fqwin{font-size:18px}
+  :is(#firstQuery,#chapterLive) .editor-wrap .CodeMirror{font-size:18px;height:140px}
+  :is(#firstQuery,#chapterLive).won .editor-wrap .CodeMirror{height:88px}
+  :is(#firstQuery,#chapterLive) .keybar{gap:8px;padding-top:9px;padding-bottom:10px}
+  :is(#firstQuery,#chapterLive) .keybar .kk{height:46px;min-width:44px;font-size:16px}
+  :is(#firstQuery,#chapterLive) .keybar .kk.sym{font-size:19px}
+  :is(#firstQuery,#chapterLive) .keybar .kk.chip{height:40px;font-size:16px}
+  :is(#firstQuery,#chapterLive) .keybar .kbsug{min-height:40px}
+  :is(#firstQuery,#chapterLive) .fqout table.grid{font-size:14.5px}
+  :is(#firstQuery,#chapterLive) .fqout .grid td{padding:7px 12px}
+  :is(#firstQuery,#chapterLive) .fqwin{font-size:18px}
   .fqact .btn.primary{min-height:54px;font-size:18px}
 }
 /* "Already use any of these?" chips (first run + Settings) */
@@ -659,8 +686,7 @@ pre.scaffold.reflow{line-height:1.6!important}
 .plend .ckhead .cknote{max-width:300px}
 /* wide screens: two columns, the path as a fuller overview */
 @media (min-width:720px){
-  .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:stretch}
-  .hcol1>.upnext{flex:1 0 auto;justify-content:center}
+  .hgrid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
   .hgrid2>.hcol1,.hgrid2>.hcol2{display:flex;flex-direction:column;gap:16px;min-width:0}
   .hstrip{display:none}
   .hover{display:block}
@@ -715,78 +741,73 @@ pre.scaffold.reflow{line-height:1.6!important}
 .task-example .lmd{margin-top:6px}
 
 /* The opening chapter uses the Path scroll area. */
-.data-start{max-width:690px;margin:0 auto;padding:clamp(14px,4vw,24px);line-height:1.5}
-.data-start h1{margin:.1em 0 .45em}
-.data-start .btn,.data-start .data-path{min-height:44px}
-.data-start button[aria-pressed=true]{outline:2px solid var(--focus);outline-offset:-2px;background:var(--panel2)}
-.data-start fieldset{min-inline-size:0;border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 12px}
-.data-start legend{font-weight:600}
-.data-top,.data-choices{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.data-dots{margin:6px 0 2px}
-.data-start:is([data-scene=why],[data-scene=northwind],[data-scene=done]) .data-actions .btn.primary,.data-start .data-actions .btn.primary:only-child{flex:1 1 100%;width:100%;min-height:50px;font-size:17px}
-.data-start:is([data-scene=why],[data-scene=northwind]) .data-actions .btn.ghost{order:2;flex:1 1 100%}
-.data-why{margin:0 0 6px;font-size:13px;color:var(--muted);text-align:center}
-.data-why:empty{display:none}
-.data-dock{margin-top:16px}
-/* Phones: the next step is docked above the tabs, like a lesson's Finish bar. */
-@media (max-width:760px){
-  .data-dock{position:fixed;left:0;right:0;bottom:60px;z-index:44;margin:0;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line)}
-  .data-dock .data-actions{flex-wrap:nowrap}
-  .data-start .data-dock .data-actions .btn.primary{flex:1 1 0;width:auto;min-height:48px;order:2}
-  .data-start .data-dock .data-actions .btn.ghost{flex:0 0 auto;order:1}
-  .data-start[data-scene] .data-dock .data-actions .btn.ghost{order:1;flex:0 0 auto}
+/* The opening chapter: one question, the live card (as on the first query), the answer, one button. */
+.data-start{margin:0 auto;box-sizing:border-box}
+.data-start.chbox{display:flex;flex-direction:column;gap:8px;padding:0 0 12px}
+.chwrap{padding-top:0}
+.data-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.data-top>:first-child,.data-top>:last-child{min-width:56px}
+.data-top .hsegs{flex:0 1 140px}
+.data-path{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+.data-top .hpick{min-height:36px;padding-block:6px}
+/* phones: four lines of SQL and the answer have to share the screen */
+@media (max-width:699px), (max-width:760px) and (max-height:799px){
+  .app.firstrun #chapterLive .editor-wrap .CodeMirror{font-size:14px;line-height:22px}
+  #chapterLive .editor-wrap .CodeMirror-lines{padding:8px 0}
+  .chbox.solved .fqout .grid th,.chbox.solved .fqout .grid td{padding-block:4px}
 }
-.data-start[data-scene=done]{text-align:center}
-.data-start .data-done{margin:8px auto;max-width:34ch}
+.chbox h1{margin:0;text-align:center;white-space:normal}
+.chbox.solved .chask{display:none}
+/* the editor is as tall as their query, so no line of it hides */
+#chapterLive .editor-wrap:not(.kbsnap) .CodeMirror{height:auto}
+#chapterLive .editor-wrap:not(.kbsnap) .CodeMirror-scroll{min-height:92px}
+#chapterLive.won .editor-wrap:not(.kbsnap) .CodeMirror-scroll{min-height:0}
+#chapterLive[data-scene="5"].solved .fqout .grid td{padding:3px 10px;font-size:13px}
+.chask{margin:0;text-align:center;font-size:16px;line-height:1.4;color:var(--muted)}
+.chbox.looking .fqhost .keybar{display:none}
+#chapterLive[data-scene="4"] .fqhost{display:none}
+#chapterLive[data-scene="4"] .fqroom{border-radius:19px}
+.chsay{margin:0;text-align:center;font-weight:600;line-height:1.4}
+.chsay.yes{color:var(--ok)}
+.chsay:empty{display:none}
+.chhint{margin:0;text-align:center;font-size:14px;color:var(--muted)}
+.chhint[hidden]{display:none}
+.chbox .fqact{justify-content:center;flex-wrap:wrap}
+.chbox .fqact .btn.primary{flex:1 1 0}
+.chbox .fqact .btn.primary[hidden]{display:none}
+.chbox .fqout .grid td{white-space:nowrap}
+.chgrid{width:100%}
+.chgrid caption{text-align:left;font-weight:600;padding:4px 8px}
+#chapterLive .chgrid td{padding:2px}
+.chcell{display:block;width:100%;min-height:40px;padding:6px 8px;border:1.5px solid transparent;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.chgrid td.num .chcell{text-align:right}
+.chcell:hover{border-color:var(--line)}
+.chcell:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.chgrid td.cross,.chgrid th.cross,.chgrid td:has(>.at){background:color-mix(in srgb,var(--sky) 14%,var(--card))!important}
+.chgrid td.at .chcell,.chcell.at{border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky);font-weight:700}
+.chcell.guide,.chgrid th.guide{box-shadow:inset 0 0 0 1.5px var(--sky)}
+.chcell.chid{text-decoration:underline;text-underline-offset:4px;font-weight:700}
+.chlook{display:flex;flex-direction:column;gap:8px}
+.chlook .gridwrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.chsupplier{display:flex;flex-direction:column;gap:2px;padding:10px 14px;background:var(--card);border:1.5px solid var(--sky);border-radius:12px;text-align:center}
+.chsupplier small{color:var(--muted)}
+.chsupplier.slide{animation:chslide .35s ease-out}
+@keyframes chslide{from{opacity:0;transform:translateY(14px)}}
+.chwhy summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.chwhy p{margin:0;text-align:center;font-size:14px}
+@media (prefers-reduced-motion:reduce){.chsupplier.slide{animation:none}}
+@media (min-width:700px) and (min-height:800px){
+  .data-start.chbox{gap:14px}
+  .chask,.chsay{font-size:19px}
+  .chcell{min-height:46px;font-size:15px}
+  #chapterLive .editor-wrap:not(.kbsnap) .CodeMirror-scroll{min-height:140px}
+  #chapterLive.won .editor-wrap:not(.kbsnap) .CodeMirror-scroll{min-height:0}
+}
+.chdone .chcard{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0;padding:20px 16px;text-align:center}
+.data-start .data-done{margin:0;max-width:34ch}
 .data-start .hfsky{height:128px}
-.data-top{justify-content:space-between}
-.data-top .kick{margin:0}
-.data-path{display:inline-flex;align-items:center;padding:0 8px;color:var(--fg)}
-.data-receipts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
-.data-receipt{min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:0 0 8px}
-.data-receipt h2{font-size:1.05em;margin:0 0 4px}
-.data-start .data-receipt p{margin:0}
-.data-receipt[data-match=true]{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
-.data-match-label{color:var(--ok);font-weight:600}
-.data-start .data-feedback{padding:10px 12px;border-inline-start:3px solid var(--focus);background:var(--panel);border-radius:0 8px 8px 0}
-.data-start .data-feedback:empty{margin:0;padding:0;border:0}
-.data-grid{margin:12px 0}
-.data-grid table{border-collapse:collapse;width:100%}
-.data-grid caption{text-align:left;font-weight:600;padding-bottom:4px}
-.data-grid th,.data-grid td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:middle}
-.data-grid th{color:var(--muted)}
-.data-grid th:has(.btn){padding:3px}
-.data-grid .btn{padding:5px 8px}
-.data-grid tr[data-match=true]{background:var(--panel2)}
-.data-grid [data-chapter-action^="follow-"]{min-width:48px}
-.data-repeat{margin-top:12px}
-@media(max-width:400px){
-  .data-start .data-grid :is(th,td){padding-inline:4px}
-  .data-start .data-grid .btn{padding-inline:5px}
-  .data-start .data-receipt{padding-inline:8px}
-}
-
-/* One shared contact, two order references. */
-.carrier-map{text-align:center;margin:16px 0}
-.carrier-contact,.carrier-order{display:grid;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 4px}
-.carrier-contact{max-width:260px;margin:auto;border-color:var(--focus)}
-.carrier-orders{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.carrier-links{position:relative;height:36px;color:var(--focus)}
-.carrier-links::before,.carrier-links::after{content:"";position:absolute}
-.carrier-links::before{inset:0 50% 50% auto;border-left:2px solid}
-.carrier-links::after{inset:calc(50% - 1px) calc(25% - 3px) 0;border:2px solid;border-bottom:none;border-radius:8px 8px 0 0}
-.updated .carrier-contact,.updated .carrier-order{border-color:var(--ok)}
-.updated .carrier-links,.updated .carrier-contact b{color:var(--ok)}
-.carrier-match{font-weight:600}
-.carrier-terms{margin-top:12px}
-.carrier-terms summary{cursor:pointer;padding:10px 0;min-height:44px}
-@media (prefers-reduced-motion:no-preference){
-  .carrier-map.trace .carrier-contact,.carrier-map.trace .carrier-order{animation:carrierPulse .65s ease-out}
-  .carrier-map.trace .carrier-order{animation-delay:.45s}
-  .carrier-map.trace .carrier-links{transform-origin:top;animation:carrierTrace .35s .15s ease-out backwards}
-  @keyframes carrierTrace{from{transform:scaleY(0)}}
-  @keyframes carrierPulse{40%{box-shadow:0 0 0 3px var(--ok)}}
-}
+.data-start .btn.primary{align-self:stretch;min-height:50px;font-size:17px}
+.app.firstrun #pathv{margin-bottom:0}
 
 /* End-of-topic reports use the lesson reader and its existing action bar. */
 .apply-invite{border-top:1px dashed var(--line);padding-top:16px;margin-top:18px}
@@ -822,3 +843,25 @@ pre.scaffold.reflow{line-height:1.6!important}
 .topic .llist{margin:14px 0 0}
 .topic .tfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
 .topic .tfoot .lnk{min-height:36px;margin:0;padding:0;text-align:left}
+
+/* Unfolded phone (and any roomy phone-layout screen): a taller room, a bigger next step, one comfortable column, calm spacing */
+@media (min-width:600px) and (max-width:760px) and (min-height:800px){
+  .v-home #home{padding-top:18px}
+  :root.lofi .htop .hroom{height:170px;--hs:1}
+  .htop{gap:18px;margin-bottom:22px}
+}
+@media (min-width:600px) and (max-width:719px) and (min-height:800px){
+  .v-home .hwrap{max-width:620px}
+  .hgrid2{gap:24px}
+  .hcard.upnext{gap:14px;padding:26px 28px}
+  :root:root .hcard>h2.hutitle{font-size:27px}
+  .hsub2{font-size:16px}
+  .btn.primary.hgo,.hshort{width:100%;max-width:360px;align-self:center}
+}
+/* tall wide screens (a tablet, the Fold the long way): the room grows with them */
+@media (min-width:761px) and (min-height:1000px){
+  :root.lofi .htop .hroom{height:170px;--hs:1}
+}
+/* the Path card's extra links: there when wanted, quieter than the lesson rows */
+.topic .tfoot .lnk{font-size:13px;color:var(--muted)}
+@media (max-width:760px){ .setgrid > .lbl:has(+ #setRoam), #setRoam{display:none} }   /* she only explores on wide screens */

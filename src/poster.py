@@ -4,7 +4,7 @@ visitor sees Sky and the keys with the very first bytes, long before the app's s
 
 It must sit exactly where the live screen will, so the sizes below are the live ones (learn.css .fqbox, app.html .keybar); colours, room
 art, logo, theme icons and Sky are read from their own sources. test/first_query.py measures both and fails when they drift apart.
-Three layouts, as in learn.css: phones (up to 760px), wider, and wider with height to spare (FQ_ROOMY)."""
+As in learn.css: the header changes above 760px, the column widens from 700px, and with height to spare (FQ_ROOMY) it all grows."""
 import json, pathlib, re, subprocess
 
 SRC = pathlib.Path(__file__).resolve().parent
@@ -14,7 +14,8 @@ WORDS = [('SELECT', 70.8, 81.6), ('FROM', 55.2, 62.4), ('WHERE', 63, 72), ('JOIN
          ('GROUP BY', 86.4, 100.8), ('ORDER BY', 86.4, 100.8), None, ('LEFT JOIN', 94.2, 110.4)]
 CHIPS = [('dbo.', 'schema', 102.5, 107.3), ('Orders', 'table', 106.5, 113.7), ('[Order Details]', 'table', 182.1, 200.1), ('Products', 'table', 123.3, 132.9),
          ('Customers', 'table', 131.7, 142.5), ('Categories', 'table', 140.1, 152.1)]   # enough to fill the widest bar
-SYMS = ['(', ')', ',', '.', '*', '=', "'", '<', '>', '_', '%', '-', ';']
+DEL = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11v14H9l-6-7z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/></svg>'
+SYMS = ['*', ',', '(', ')', '.', '=', "'", '<', '>', '_', '%', '-', ';']
 
 def art():
     return json.loads(subprocess.run(['node', str(SRC / 'poster_art.js')], check=True, capture_output=True, text=True).stdout)
@@ -66,9 +67,9 @@ def markup(a, app):
             '<div class="p-ed"><div class="p-gut"></div><div class="p-nums">1</div><pre class="p-code"></pre></div>'
             '<div class="p-bar"><div class="p-row p-sug">%s<div class="p-empty">Table and column names show up here as you type</div></div>'
             '<div class="p-keys"><div class="p-row p-words">%s</div></div>'
-            '<div class="p-keys">%s<div class="p-row p-syms">%s</div></div></div></div>'
+            '<div class="p-keys">%s<div class="p-row p-syms">%s</div>%s</div></div></div>'
             '<div class="p-act"><div class="p-run">Run</div><div class="p-skip" data-k="Skip">Skip</div></div>'
-            '</div></div></div></div>') % (logo, icons, room(a), chips, words, key('pad', 'p-pad', '', '‹ · ›'), syms)
+            '</div></div></div></div>') % (logo, icons, room(a), chips, words, key('pad', 'p-pad', '', '‹ · ›'), syms, key('Delete', 'p-del', '--s:44px;--b:44px', DEL))
 
 CSS = r'''
 #fqp{display:none;position:fixed;inset:0;z-index:2147483000;overflow:auto;background-color:var(--bg);color:var(--fg);font:15px/1.5 var(--sans);letter-spacing:normal;text-align:left;-webkit-text-size-adjust:100%;
@@ -90,8 +91,8 @@ CSS = r'''
 .p-theme{width:44px;height:40px;display:grid;place-items:center}
 .p-theme svg{display:none}
 #fqp[data-pref=auto] .ti-auto,#fqp[data-pref=day] .ti-day,#fqp[data-pref=night] .ti-night{display:block}
-.p-main{flex:1;display:flex;flex-direction:column;padding:10px 16px 24px}
-.p-box{margin:auto;width:100%;max-width:480px;display:flex;flex-direction:column;gap:10px}
+.p-main{flex:1;display:flex;flex-direction:column;padding:max(8px,calc(50dvh - 356px)) 16px 24px}
+.p-box{margin:0 auto;width:100%;max-width:480px;display:flex;flex-direction:column;gap:10px}
 .p-h1{font:600 min(23px,6.4vw)/1.15 var(--round);height:26.4px;white-space:nowrap;text-align:center}
 .p-card{position:relative;border-radius:20px;background:var(--code);box-shadow:0 10px 22px -16px var(--shadow2)}
 .p-card::after,.p-chip::after,.p-run::after{content:"";position:absolute;inset:-1.2px;border:2.4px solid var(--ink);border-radius:inherit;filter:url(#p-wob);pointer-events:none}
@@ -118,6 +119,9 @@ CSS = r'''
 .p-keys .p-row{flex:1;padding-right:10px}
 .p-sug{height:34px;flex:none;align-items:center;padding:0 10px}
 .p-syms{border-left:1.5px solid var(--line);padding-left:8px}
+.p-keys .p-syms{padding-right:2px}
+.p-del{margin-right:10px}
+.p-del svg{filter:url(#p-wob)}
 .p-k{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:var(--s);height:38px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .p-word{font:600 13px/1 var(--mono);color:var(--kw)}
 .p-sym{width:40px;font:500 17px/1 var(--mono)}
@@ -137,10 +141,12 @@ CSS = r'''
 .p-head{height:55px;background:color-mix(in srgb,var(--bg) 72%,transparent)}
 .p-brand{height:28px;font-size:17px;line-height:25.5px}
 .p-theme{height:34px}
-.p-main{padding:30px 24px 24px}
-.p-box{max-width:660px}
 }
-@media (min-width:761px) and (min-height:800px){
+@media (min-width:700px){
+.p-box{max-width:640px}
+}
+@media (min-width:700px) and (min-height:800px){
+.p-main{padding-top:max(8px,calc(50dvh - 410px))}
 .p-box{gap:16px}
 .p-h1{font-size:32px;height:36.8px}
 .p-room{height:116px;--fl:13px}
@@ -219,7 +225,7 @@ function paint(){
 }
 p.addEventListener('click', function(e){
   if (e.target.closest('.p-run')) { if (queue.keys.indexOf('Run') < 0) queue.keys.push('Run'); run.textContent = 'One moment…'; return; }
-  var k = e.target.closest('[data-k]'); if (!k || k.classList.contains('p-pad')) return;
+  var k = e.target.closest('[data-k]'); if (!k || k.classList.contains('p-pad') || k.classList.contains('p-del')) return;
   var label = k.getAttribute('data-k'); queue.keys.push(label);
   if (label === 'Skip') { k.textContent = '…'; return; }
   value += label === 'SELECT' ? 'SELECT ' : label === 'FROM' ? (value && !/\n$/.test(value) ? '\n' : '') + 'FROM ' : label;

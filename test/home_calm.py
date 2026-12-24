@@ -28,7 +28,7 @@ def app_url():
         finally: s.shutdown(); t.join()
 
 LEARNER = dict(userName='Sam', askedName=True, level='new', worldAsked=True)
-SIZES = {'360': (360, 740), '412': (412, 915), '884': (884, 1104), '1366': (1366, 900)}
+SIZES = {'360': (360, 740), '412': (412, 915), '716': (716, 940), '884': (884, 1104), '1366': (1366, 900)}
 MID = dict(LEARNER, homeStarted=True, dataChapter={'step': 5, 'done': True},
            progress={i: 'done' for i in ['FQ1.1', 'FQ1.2', 'FQ1.3', 'FQ1.4']},
            review={i: {'solvedAt': '2026-01-01', 'reviews': 0, 'nextDue': '2999-01-01'} for i in ['FQ1.1', 'FQ1.2']})
@@ -77,36 +77,45 @@ async def main(url):
     async with async_playwright() as p:
         b = await p.chromium.launch()
         # 1. first run: only the logo, theme and the question
-        for size in ('360', '412', '1366'):
+        for size in ('360', '412', '716', '1366'):
             pg = await open_(b, url, size)
             await past_first_query(pg)
             hidden = ['#bnav', '#dsBtn', '#topnav', '#notesBtn', '#tablesBtn', '#setBtn']
-            check(not any([await seen(pg, s) for s in hidden]) and await seen(pg, '#themeBtn'), f'{size}: name question shows only logo and theme')
+            check(not any([await seen(pg, s) for s in hidden]) and await seen(pg, '#themeBtn'), f'{size}: first question shows only logo and theme')
             await shot(pg, f'{size}-name')
-            await pg.fill('#welcomeName', 'Sam'); await pg.press('#welcomeName', 'Enter'); await pg.wait_for_selector('#levelTitle')
-            check(not any([await seen(pg, s) for s in hidden]), f'{size}: level question too')
+            await pg.fill('#welcomeName', 'Sam'); await pg.press('#welcomeName', 'Enter')
             check(await pg.locator('#homeLevel .hlv').count() == 3 and 'New to SQL, or not sure' in await pg.text_content('#lv-new')
                   and await pg.text_content('#choosePath') == 'Just look around' and not await pg.locator('#lvSkip').count(), f'{size}: three choices and one quiet link')
             check(await pg.evaluate("getComputedStyle(document.querySelector('#levelTitle')).outlineStyle") == 'none', f'{size}: no focus box on the heading')
-            if size != '1366':
-                top, bottom = await pg.evaluate("(() => { const h = document.querySelector('#home').getBoundingClientRect(), r = document.querySelector('#homeLevel').getBoundingClientRect(); return [r.top - h.top, h.bottom - r.bottom]; })()")
-                check(abs(top - bottom) < 40, f'{size}: question centred ({top:.0f} above, {bottom:.0f} below)')
+            off = await pg.evaluate("(() => { const l = s => document.querySelector(s).getBoundingClientRect().left; return [l('#nameAsk label') - l('#lv-new'), l('#welcomeName') - l('#lv-new')]; })()")
+            check(all(abs(x) <= 1 for x in off), f'{size}: label and name box line up with the level buttons {off}')
             await shot(pg, f'{size}-level')
             await pg.click('#choosePath'); await pg.wait_for_selector('#app.v-path')
             check(await seen(pg, '#topnav' if size == '1366' else '#bnav'), f'{size}: "Just look around" opens the Path with navigation')
             await pg.context.close()
-        # 2. opening chapter
+        # the opening, name and level, and the chapter share one column: same left, width and top
+        BOX = "s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }"
+        for size in SIZES:
+            boxes = []
+            pg = await open_(b, url, size)
+            for sel in ('#firstQuery', '#homeLevel', '#chapterLive'):
+                await pg.wait_for_selector(sel + (' .CodeMirror' if sel != '#homeLevel' else ' .hlv')); await pg.wait_for_timeout(600)
+                boxes.append(await pg.evaluate(BOX, sel)); await shot(pg, f'{size}-col-{sel[1:]}')
+                if sel == '#firstQuery': await pg.click('#fqSkip')
+                if sel == '#homeLevel': await pg.click('#lv-new')
+            check(all(abs(a - c) <= 1 for x in boxes for a, c in zip(x, boxes[0])), f'{size}: one column on all three {boxes}')
+            check(size in ('360', '412') or 600 <= boxes[0][2] <= 660, f'{size}: the roomy width ({boxes[0][2]})')
+            await pg.context.close()
+        # 2. opening chapter (test/data_start.py walks all of it)
         for size in ('360', '412', '1366'):
             pg = await open_(b, url, size, LEARNER, 'before-first-query')
-            words = len((await pg.inner_text('.data-start h1 + div')).split())
-            check(words <= 50, f'{size}: opening screen is short ({words} words)')
-            w = await pg.evaluate("(() => { const b = document.querySelector('[data-chapter-action=continue]').getBoundingClientRect(), c = document.querySelector('.data-start').getBoundingClientRect(); return b.width / c.width; })()")
-            check(w > .85 and await above_nav(pg, '[data-chapter-action=continue]') and await pg.locator('.data-dots i').count() == 6, f'{size}: full-width button on screen, six dots')
-            await shot(pg, f'{size}-chapter-intro')
-            await pg.click('[data-chapter-action=continue]'); await pg.click('[data-chapter-action=continue]')
-            check(await pg.is_disabled('[data-chapter-action=continue]') and (await pg.text_content('.data-why')).strip() != '', f'{size}: disabled Continue says why')
-            await shot(pg, f'{size}-chapter-call')
-            await pg.evaluate("localStorage.setItem('nwlab.dataChapter', JSON.stringify({intro:null, step:5, done:true, wrap:true}))"); await pg.reload()
+            await pg.wait_for_selector('#chapterLive .CodeMirror'); await pg.wait_for_timeout(600)
+            words = len((await pg.inner_text('#chapterLive .chask')).split())
+            check(words <= 30, f'{size}: opening beat is short ({words} words)')
+            w = await pg.evaluate("(() => { const b = document.querySelector('#chRun').getBoundingClientRect(), c = document.querySelector('#chapterLive').getBoundingClientRect(); return b.width / c.width; })()")
+            check(w > .85 and await above_nav(pg, '#chRun') and await pg.locator('.data-dots i').count() == 5, f'{size}: full-width button on screen, five dots')
+            await shot(pg, f'{size}-chapter-first')
+            await pg.evaluate("localStorage.setItem('nwlab.dataChapter', JSON.stringify({v:2, step:4, done:true, wrap:true, q:{}}))"); await pg.reload()
             await pg.wait_for_selector('.data-start[data-scene=done]'); await pg.wait_for_timeout(400)
             check(await pg.locator('.data-start button').count() == 1 and await seen(pg, '.data-start .sky .sky-c'), f'{size}: chapter done, Sky and one button')
             check(not await pg.evaluate(CARDS), f'{size}: Sky inside the done card {await pg.evaluate(CARDS)}')
@@ -114,22 +123,6 @@ async def main(url):
             await pg.click('[data-chapter-action=lesson]'); await pg.wait_for_selector('#learnv .lex')
             check('fq-01' in await pg.evaluate('location.hash'), f'{size}: goes to Lesson 1')
             check(not pg.errs, f'{size}: chapter without errors {pg.errs}'); await pg.context.close()
-        # every chapter activity keeps its next step docked above the tabs on a small phone
-        SIZES.setdefault('360s', (360, 640))
-        pg = await open_(b, url, '360s', LEARNER, 'before-first-query')
-        STATE = """(() => { const nav = document.querySelector('#bnav').getBoundingClientRect(), dock = document.querySelector('.data-dock').getBoundingClientRect(), btn = document.querySelector('.data-dock .btn.primary'), r = btn && btn.getBoundingClientRect(), f = document.querySelector('.data-feedback');
-            const fr = f.getBoundingClientRect(), words = [...document.querySelectorAll('.data-start p')].map(e => e.textContent.trim().split(/\\s+/).length);
-            return {shown: !!r && r.bottom <= nav.top + 1 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === btn, why: !!r && (!btn.disabled || !!document.querySelector('.data-why').textContent.trim()), feedback: f.textContent ? [fr.top, dock.top - fr.bottom] : null, words: Math.max(...words)}; })()"""
-        steps = [None, 'continue', 'continue', 'find-order', 'continue', 'record-order', 'record-order', 'continue', 'edit-phone', 'keep-one-contact', 'edit-shared-phone', 'continue',
-                 'follow-10249', 'follow-10248', 'change-shippers', 'continue', 'row-company', 'source-shippers', 'continue', 'column-company', 'column-phone', 'fresh-list']
-        for i, action in enumerate(steps):
-            if action:
-                await pg.click(f'[data-chapter-action="{action}"]'); await pg.wait_for_timeout(600)
-            r = await pg.evaluate(STATE)
-            check(r['shown'] and r['why'] and r['words'] <= 30, f'360x640 chapter step {i} ({action}): action bar visible, reason when disabled, short text {r}')
-            if action and r['feedback'] and action not in ('continue',):
-                check(r['feedback'][1] >= 0, f'360x640 chapter step {i} ({action}): feedback sits above the action bar {r["feedback"]}')
-        await pg.context.close()
         # the editor's toolbar room: whatever its width, nothing sits on a button or the chalk writing
         for theme in ('day', 'night'):
             pg = await open_(b, url, '1366', MID, 'practice', theme)
@@ -194,7 +187,7 @@ async def main(url):
         # Sky sits up by day and curls up at night: in both she stays clear of the "Chapter done" title
         for size in ('360', '412', '1366'):
             for theme in ('day', 'night'):
-                pg = await open_(b, url, size, dict(LEARNER, dataChapter={'intro': None, 'step': 5, 'done': True, 'wrap': True}), 'before-first-query', theme)
+                pg = await open_(b, url, size, dict(LEARNER, dataChapter={'v': 2, 'step': 4, 'done': True, 'wrap': True}), 'before-first-query', theme)
                 await pg.wait_for_selector('.data-start[data-scene=done] .sky .sky-c'); await pg.wait_for_timeout(600)
                 gap, pose = await pg.evaluate("""(() => { const sky = document.querySelector('.data-start .sky'), art = [...sky.querySelectorAll('svg')].filter(e => e.getClientRects().length);
                     const title = [...document.querySelectorAll('.data-start h1, .data-start h2')].find(e => e.getClientRects().length);
@@ -209,7 +202,8 @@ async def main(url):
                     await shot(pg, f'{size}-{name}-{theme}')
                     check(title in await pg.text_content('#upTitle') and await pg.locator('#home .btn.primary:visible').count() == 1, f'{size} {theme} {name}: one Up next')
                     check(not await pg.locator('#homeWorlds, #hNotes, #hTables, .htool, #home .hquiet').count(), f'{size} {theme} {name}: no worlds or study-tools cards')
-                    check(await pg.locator('#home .hpill').count() == 1 and not await pg.locator('#cardsEntry').count(), f'{size} {theme} {name}: one quiet row')
+                    check(await pg.locator('#home .hpill').count() == (0 if name == 'home-new' else 1) and not await pg.locator('#cardsEntry').count(), f'{size} {theme} {name}: the short session only once there is something to practise')
+                    if name == 'home-mid': check(await pg.text_content('#qsBtn') == 'Got 5 minutes? Practise a little', f'{size} {theme}: the short session is an invitation')
                     text = await pg.inner_text('#home .hwrap')
                     check(' of 130' not in text, f'{size} {theme} {name}: no "x of 130"')
                     check(await pg.locator('#progLine').count() == (1 if name == 'home-mid' else 0), f'{size} {theme} {name}: progress line hidden at zero')
@@ -217,9 +211,61 @@ async def main(url):
                     if size == '360': check(await above_nav(pg, '#upBtn') and await above_nav(pg, '.hstrip'), f'{size} {theme} {name}: Up next and path strip without scrolling')
                     if size == '412': check(await pg.evaluate("(() => { const h = document.querySelector('#home'); return h.scrollHeight <= h.clientHeight + 1; })()"), f'{size} {theme} {name}: fits without scrolling')
                     if size == '1366':
-                        l, r = await pg.evaluate("[...document.querySelectorAll('.hcol1, .hcol2')].map(c => c.getBoundingClientRect().bottom)")
-                        check(abs(l - r) < 30, f'{size} {theme} {name}: columns balanced ({l:.0f}, {r:.0f})')
+                        l, r = await pg.evaluate("[...document.querySelectorAll('.upnext, .hover')].map(c => c.getBoundingClientRect().top)")
+                        check(abs(l - r) <= 1, f'{size} {theme} {name}: Up next lines up with the list ({l:.0f}, {r:.0f})')
                     check(not pg.errs, f'{size} {theme} {name}: no errors {pg.errs}'); await pg.context.close()
+        # the unfolded Fold uses its room; wide screens size Up next to its content
+        for theme in ('day', 'night'):
+            for name, state in [('new', LEARNER), ('mid', MID)]:
+                pg = await open_(b, url, '716', state, theme=theme)
+                room, col, btn = await pg.evaluate("['#homeBand', '#home .hwrap', '#upBtn'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.width, r.height]; })")
+                check(room[1] >= 160 and col[0] <= 620 and btn[0] <= 361, f'716 {theme} {name}: tall room, one column, button not stretched ({room}, {col}, {btn})')
+                check(await above_nav(pg, '#upBtn') and not await pg.evaluate(CARDS), f'716 {theme} {name}: button on screen, Sky clear {await pg.evaluate(CARDS)}')
+                await shot(pg, f'716-home-{name}-{theme}'); await pg.context.close()
+                for size in ('884', '1366'):
+                    pg = await open_(b, url, size, state, theme=theme)
+                    spare = await pg.evaluate("(() => { const c = document.querySelector('.upnext'), s = getComputedStyle(c), r = c.getBoundingClientRect(); return [c.firstElementChild.getBoundingClientRect().top - r.top - parseFloat(s.paddingTop), r.bottom - c.lastElementChild.getBoundingClientRect().bottom - parseFloat(s.paddingBottom)]; })()")
+                    check(max(spare) <= 4, f'{size} {theme} {name}: Up next is as tall as its content {spare}')
+                    cur = await pg.locator('.hover li.c').all_inner_texts()
+                    check(len(cur) == 1 and ('Opening chapter' in cur[0]) == (name == 'new'), f'{size} {theme} {name}: the list marks the current item {cur}')
+                    await shot(pg, f'{size}-home-{name}-{theme}'); await pg.context.close()
+        # day one on the Path is quiet; experienced rows say "Tested out" once
+        for size in ('412', '1366'):
+            pg = await open_(b, url, size, LEARNER, 'path'); card = pg.locator('.topic:visible')
+            check(not await card.locator('.skl').count() and not await card.locator('.treport').count() and ' left' not in await card.locator('.tfoot').text_content(), f'{size}: new learner sees no 0-of-5, report or count')
+            await pg.context.close()
+            pg = await open_(b, url, size, MID, 'path')
+            await pg.context.close()
+        tested = dict(LEARNER, level='regular', homeStarted=True, learnTopics={t: {'testedOut': '2026-01-01'} for t in ('first-query', 'filtering')})
+        pg = await open_(b, url, '412', tested, 'path')
+        rows = await pg.locator('.plist li.st.to').all_inner_texts()
+        check(len(rows) == 2 and all(r.count('Tested out') == 1 for r in rows), f'"Tested out" once per row {rows}')
+        await pg.context.close()
+        # focus: a tap draws no ring anywhere, a key press does; Reference opens on the current lesson
+        RING = "(() => { const a = document.activeElement; return a && a !== document.body && a.matches(':focus-visible') && getComputedStyle(a).outlineStyle !== 'none' ? (a.id || a.className || a.tagName) : null; })()"
+        for size in ('412', '716'):
+            pg = await open_(b, url, size, MID)
+            for sel in ('#bnav [data-b=reference]', '.dtabs [data-d=tables]', '.dtabs [data-d=notes]', '#bnav [data-b=path]', '#bnav [data-b=practice]', '#bnav [data-b=home]', '#setBtn', '#setClose'):
+                await pg.tap(sel); await pg.wait_for_timeout(450)
+                check(not await pg.evaluate(RING), f'{size}: no focus ring after tapping {sel} {await pg.evaluate(RING)}')
+            await pg.focus('#bnav [data-b=home]'); await pg.keyboard.press('Shift+Tab'); await pg.keyboard.press('Tab')
+            check(await pg.evaluate(RING), f'{size}: keyboard still shows a ring')
+            await pg.focus('#bnav [data-b=reference]'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(500)
+            check(await pg.evaluate(RING), f'{size}: keyboard opening Reference lands on a ringed control')
+            await pg.context.close()
+        pg = await open_(b, url, '412', MID, 'reference')
+        check(not await pg.evaluate(RING), f'deep link: no focus ring {await pg.evaluate(RING)}'); await pg.context.close()
+        filt = dict(LEARNER, level='some', homeStarted=True, learnTopics={'first-query': {'testedOut': '2026-01-01'}})
+        pg = await open_(b, url, '412', filt)
+        await pg.tap('#bnav [data-b=reference]'); await pg.wait_for_timeout(500)
+        title = await pg.eval_on_selector('.notesel', 'e => e.options[e.selectedIndex].text')
+        check(title != 'Your first query', f'Reference opens on the lesson being learnt ({title})'); await pg.context.close()
+        # Practice: no bare question codes
+        for size in ('412', '1366'):
+            pg = await open_(b, url, size, MID, 'practice'); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(500)
+            text = await pg.inner_text('#app')
+            check('FQ1.' not in text and 'Tables you need:' in text, f'{size}: no question codes on the Practice screen')
+            await pg.context.close()
         # first finished topic: one dismissible line about the other world
         lessons = json.loads((ROOT / 'dist/app/learn/index.json').read_text())
         topic = next(t for t in lessons['topics'] if t['id'] == 'first-query')
@@ -245,7 +291,7 @@ async def main(url):
                     check('Opening chapter' in await first.text_content(), f'{size} {theme} {name}: opening chapter is the first row')
                     order = await pg.locator(card).first.evaluate("c => [...c.querySelectorAll('.btn.primary, .llist, .tfoot')].map(e => e.classList.contains('tfoot') ? 'foot' : e.classList.contains('llist') ? 'rows' : 'button')")
                     check(order == ['button', 'rows', 'foot'], f'{size} {theme} {name}: button, rows, footer ({order})')
-                    check('Practice questions ·' in await pg.locator(card + ' .tfoot').text_content() and 'More practice' not in await pg.locator(card).text_content(), f'{size} {theme} {name}: one practice link')
+                    check('Practice questions' in await pg.locator(card + ' .tfoot').text_content() and 'More practice' not in await pg.locator(card).text_content(), f'{size} {theme} {name}: one practice link')
                     check(not await pg.locator('#pathv .hwrap > .btn').count(), f'{size} {theme} {name}: no loose button above the sections')
                     await pg.context.close()
         # 5. tabs

@@ -159,7 +159,7 @@
    "id": "CH",
    "module": "intermediate",
    "title": "Challenges",
-   "notes": "**Plan the steps first.** For each step, say what one row represents. Aggregate to the target grain before banding or joining."
+   "notes": "**Plan the steps first.** For each step, say what one row represents.\n```sql\nWITH PerOrder AS (          -- one row per order\n  SELECT OrderID, SUM(Quantity) AS items\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n)\nSELECT AVG(items) AS avg_items   -- one row in all\nFROM PerOrder;\n```\n- Get to the right row first (per order, per customer), then band, rank or join.\n- Run each step on its own and look at it before you add the next."
   },
   {
    "id": "J",
@@ -213,97 +213,97 @@
    "id": "CA1",
    "module": "case-when",
    "title": "Searched CASE",
-   "notes": "Use searched CASE when a label depends on a condition or a range. The first true condition decides the result."
+   "notes": "**CASE turns a rule into a label.** The first true condition decides the result.\n```sql\nSELECT ProductName, UnitsInStock,\n  CASE\n    WHEN UnitsInStock = 0  THEN 'Out'\n    WHEN UnitsInStock < 10 THEN 'Low'\n    ELSE 'Fine'\n  END AS stock_level\nFROM dbo.Products;\n```\n- Conditions are read top to bottom, so put the strictest first.\n- Without an ELSE, rows that match nothing get NULL.\n- Every THEN should give the same kind of value: all text or all numbers."
   },
   {
    "id": "CA2",
    "module": "case-when",
    "title": "Simple CASE and custom sorting",
-   "notes": "Use simple CASE to match one value against several choices. Reports can sort by a business priority using a numeric sort key."
+   "notes": "**Simple CASE matches one value against a list.**\n```sql\nSELECT CompanyName, Country,\n  CASE Country WHEN 'UK' THEN 'Home' ELSE 'Abroad' END AS region\nFROM dbo.Suppliers\nORDER BY CASE Country WHEN 'UK' THEN 1 ELSE 2 END, CompanyName;\n```\n- Name the column once, then list the values.\n- It only checks for equals. For ranges or NULL, use searched CASE.\n- A CASE in ORDER BY gives the report your own order: 1 comes first."
   },
   {
    "id": "CA3",
    "module": "case-when",
    "title": "Conditional aggregation",
-   "notes": "A grouped report can show several counts or totals side by side. Each measure has its own rule for which rows contribute."
+   "notes": "**Count or add only some rows, side by side.** Each measure has its own rule.\n```sql\nSELECT CategoryID,\n  COUNT(*) AS products,\n  SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued,\n  SUM(CASE WHEN Discontinued = 0 THEN UnitsInStock ELSE 0 END) AS sellable_units\nFROM dbo.Products\nGROUP BY CategoryID;\n```\n- 1 or 0 inside SUM counts rows; a column or 0 adds amounts.\n- A WHERE would remove rows from every measure. CASE affects only its own."
   },
   {
    "id": "CA4",
    "module": "case-when",
    "title": "CASE and ISNULL",
-   "notes": "ISNULL supplies a fallback for a missing value. Searched CASE can handle missing values alongside other conditions."
+   "notes": "**ISNULL swaps a missing value for a fallback.**\n```sql\nSELECT CompanyName,\n  ISNULL(Region, 'No region') AS region_shown,\n  CASE\n    WHEN Region IS NULL THEN 'Ask'\n    WHEN Country = 'USA' THEN 'State'\n    ELSE 'Province or area'\n  END AS region_type\nFROM dbo.Suppliers;\n```\n- Test with IS NULL. `= NULL` never matches.\n- Use CASE when missing values are one rule among several.\n- Keep the fallback the same type as the column."
   },
   {
    "id": "SQ1",
    "module": "subqueries",
    "title": "Subqueries in WHERE",
-   "notes": "IN checks a value against a list of matches. A comparison such as > needs a subquery that returns a single value."
+   "notes": "**A subquery in WHERE is a question inside your question.**\n```sql\n-- a list: IN\nSELECT ProductName\nFROM dbo.Products\nWHERE CategoryID IN (SELECT CategoryID FROM dbo.Categories\n                     WHERE CategoryName LIKE 'C%');\n\n-- one value: > < =\nSELECT ProductName, UnitPrice\nFROM dbo.Products\nWHERE UnitPrice > (SELECT AVG(UnitPrice) FROM dbo.Products);\n```\n- IN accepts many values. `>` and `=` need exactly one.\n- Run the inner query on its own first to see what it gives."
   },
   {
    "id": "SQ2",
    "module": "subqueries",
    "title": "Derived tables in FROM",
-   "notes": "Give a derived table an alias. Check what one row represents before you join it to another table."
+   "notes": "**A derived table is a query used as a table.** It needs an alias.\n```sql\nSELECT c.CategoryName, p.products\nFROM dbo.Categories AS c\nJOIN (\n  SELECT CategoryID, COUNT(*) AS products\n  FROM dbo.Products\n  GROUP BY CategoryID\n) AS p ON p.CategoryID = c.CategoryID;\n```\n- Say what one row is before you join. Here it is one category.\n- Adding up first and joining second stops totals from doubling.\n- Every column inside needs a name."
   },
   {
    "id": "SQ3",
    "module": "subqueries",
    "title": "Scalar subqueries in SELECT",
-   "notes": "A scalar subquery gives you one value to display. It can use the current outer row to calculate a value for that row."
+   "notes": "**A scalar subquery gives one value to show beside each row.**\n```sql\nSELECT c.CategoryName,\n  (SELECT COUNT(*) FROM dbo.Products AS p\n   WHERE p.CategoryID = c.CategoryID) AS products\nFROM dbo.Categories AS c;\n```\n- It must return one column and at most one row.\n- `c.CategoryID` comes from the outer row, so each row gets its own answer.\n- No match gives NULL, except COUNT, which gives 0."
   },
   {
    "id": "SQ4",
    "module": "subqueries",
    "title": "EXISTS and NOT EXISTS",
-   "notes": "EXISTS checks whether a matching row is present. NOT EXISTS checks whether every row fails to match."
+   "notes": "**EXISTS asks \"is there at least one?\"**\n```sql\nSELECT c.CompanyName\nFROM dbo.Customers AS c\nWHERE NOT EXISTS (\n  SELECT 1 FROM dbo.Orders AS o\n  WHERE o.CustomerID = c.CustomerID\n);\n```\n- NOT EXISTS keeps rows with no match at all.\n- What you SELECT inside doesn't matter; `SELECT 1` is a habit.\n- NOT IN finds nothing if its list holds a NULL. NOT EXISTS is safe."
   },
   {
    "id": "CO1",
    "module": "correlated-subqueries",
    "title": "Global and group benchmarks",
-   "notes": "A correlated subquery uses a value from the current outer row. A benchmark without that reference is the same for every outer row."
+   "notes": "**A correlated subquery looks back at the outer row.**\n```sql\nSELECT o.OrderID, o.ShipCountry, o.Freight,\n  (SELECT AVG(Freight) FROM dbo.Orders) AS overall_avg,\n  (SELECT AVG(x.Freight) FROM dbo.Orders AS x\n   WHERE x.ShipCountry = o.ShipCountry) AS country_avg\nFROM dbo.Orders AS o;\n```\n- The first average is the same on every row. The second changes with the country.\n- Same table twice? Give each one its own alias."
   },
   {
    "id": "CO2",
    "module": "correlated-subqueries",
    "title": "Latest rows and ties",
-   "notes": "A latest date can match several rows. Decide whether the report needs every tie or one row chosen by a stated rule."
+   "notes": "**The latest row for each group, ties included.**\n```sql\nSELECT e.EmployeeID, e.LastName, e.Title, e.HireDate\nFROM dbo.Employees AS e\nWHERE e.HireDate = (\n  SELECT MAX(x.HireDate) FROM dbo.Employees AS x\n  WHERE x.Title = e.Title\n);\n```\n- Matching on MAX keeps every row that shares the latest date.\n- Need just one? Decide a tie-breaker, such as the highest ID.\n- Any filter you need usually belongs in both queries."
   },
   {
    "id": "CO3",
    "module": "correlated-subqueries",
    "title": "Rewriting with a JOIN",
-   "notes": "A grouped query can calculate a benchmark once per group in the result. Join on the grouping key and check that the match keeps the intended number of rows."
+   "notes": "**Work out the benchmark once per group, then join.**\n```sql\nSELECT o.OrderID, o.ShipCountry, o.Freight\nFROM dbo.Orders AS o\nJOIN (\n  SELECT ShipCountry, AVG(Freight) AS avg_freight\n  FROM dbo.Orders\n  GROUP BY ShipCountry\n) AS b ON b.ShipCountry = o.ShipCountry\nWHERE o.Freight > b.avg_freight;\n```\n- Join on the same column you grouped by.\n- One benchmark row per group means the join can't multiply your rows."
   },
   {
    "id": "CO4",
    "module": "correlated-subqueries",
    "title": "Rewriting with a window",
-   "notes": "A partition gives each row a benchmark or position within its group. Choose the rows to keep after the calculation when the benchmark needs the full group."
+   "notes": "**A window puts the benchmark on every row.**\n```sql\nSELECT OrderID, ShipCountry, Freight\nFROM (\n  SELECT OrderID, ShipCountry, Freight,\n    AVG(Freight) OVER (PARTITION BY ShipCountry) AS avg_freight\n  FROM dbo.Orders\n) AS w\nWHERE Freight > avg_freight;\n```\n- A window can't go in WHERE, so calculate it inside and filter outside.\n- Filter too early and the average is worked out from fewer rows."
   },
   {
    "id": "CT1",
    "module": "ctes",
    "title": "One CTE",
-   "notes": "WITH gives a query result a name for the statement that follows. A derived table puts the same query inside FROM. In SQL Server, a temporary table has its own lifecycle and can be indexed."
+   "notes": "**WITH names a query so the next one can read it.**\n```sql\nWITH PerSupplier AS (\n  SELECT SupplierID, COUNT(*) AS products\n  FROM dbo.Products\n  GROUP BY SupplierID\n)\nSELECT SupplierID, products\nFROM PerSupplier\nWHERE products > 3;\n```\n- A CTE lasts for one statement only.\n- It does the same job as a derived table, but reads top to bottom.\n- It isn't stored anywhere. A temporary table (`#name`) is."
   },
   {
    "id": "CT2",
    "module": "ctes",
    "title": "Chaining CTEs",
-   "notes": "Use a single WITH and separate the CTE definitions with commas. A later CTE can read an earlier one."
+   "notes": "**Chain steps: one WITH, commas between them.**\n```sql\nWITH PerOrder AS (\n  SELECT OrderID, SUM(Quantity) AS items\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n),\nBig AS (\n  SELECT OrderID, items FROM PerOrder WHERE items > 200\n)\nSELECT COUNT(*) AS big_orders\nFROM Big;\n```\n- A later step can read an earlier one, never the other way round.\n- Write WITH once. No comma after the last step."
   },
   {
    "id": "CT3",
    "module": "ctes",
    "title": "Using a CTE twice",
-   "notes": "A statement can refer to a CTE in two places and give each reference a different alias. SQL Server can expand the definition at each reference."
+   "notes": "**One CTE, used twice with two aliases.**\n```sql\nWITH PerYear AS (\n  SELECT YEAR(OrderDate) AS yr, COUNT(*) AS orders\n  FROM dbo.Orders\n  GROUP BY YEAR(OrderDate)\n)\nSELECT a.yr, a.orders, b.orders AS year_before\nFROM PerYear AS a\nLEFT JOIN PerYear AS b ON b.yr = a.yr - 1;\n```\n- The aliases tell the two copies apart.\n- SQL Server may run the CTE once for each use. For heavy work, a temporary table can be faster."
   },
   {
    "id": "CT4",
    "module": "ctes",
    "title": "Aggregate, rank, and filter",
-   "notes": "Build one row per thing you want to rank. Rank those rows in the next step, then apply the cutoff to the ranks."
+   "notes": "**Add up, rank, then keep the top.** One step each.\n```sql\nWITH PerCity AS (\n  SELECT Country, City, COUNT(*) AS customers\n  FROM dbo.Customers\n  GROUP BY Country, City\n),\nRanked AS (\n  SELECT Country, City, customers,\n    RANK() OVER (PARTITION BY Country ORDER BY customers DESC) AS rnk\n  FROM PerCity\n)\nSELECT Country, City, customers\nFROM Ranked\nWHERE rnk = 1;\n```\n- Build one row per thing you want to rank first.\n- ROW_NUMBER keeps exactly one; RANK keeps ties; DENSE_RANK keeps ties and leaves no gaps."
   },
   {
    "id": "FQ1",
