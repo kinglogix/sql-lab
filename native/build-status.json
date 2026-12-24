@@ -16,7 +16,7 @@
     },
     "sizes": {
       "apk_bytes": 6714641,
-      "aab_bytes": 5850831
+      "aab_bytes": 5850828
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -60,7 +60,7 @@
       ""
     ],
     "app_log": [
-      "12-24 07:13:25.194   521  2373 W ActivityTaskManager: Force removing ActivityRecord{bda01f3 u0 com.skysstudy.sqllab/.MainActivity t8}: app died, no saved state"
+      "12-24 07:40:21.985   519  1149 W ActivityTaskManager: Force removing ActivityRecord{4543f6b u0 com.skysstudy.sqllab/.MainActivity t8}: app died, no saved state"
     ],
     "checks": [
       "webview Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36",
@@ -73,11 +73,6 @@
       "tapped #firstQuery .keybar .fqnext",
       "tapped #firstQuery .keybar .fqnext",
       "tapped #firstQuery .keybar .fqnext",
-      "tapped #firstQuery .keybar .fqnext",
-      "tapped #firstQuery .keybar .fqnext",
-      "tapped #fqRun",
-      "ok   five glowing keys and Run: 77 products",
-      "screenshot android-1b-first-answer",
       "FAIL the script stopped: ame(control_frame)",
       "                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/websocket/_core.py\", line 478, in recv_data_frame",
@@ -192,7 +187,6 @@
   },
   "screenshots": [
     "android-1-first-screen.png",
-    "android-1b-first-answer.png",
     "ios-0-opening.png",
     "ios-0a-built.png",
     "ios-0b-first-answer.png",
