@@ -104,12 +104,22 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A freight report can label each order’s charge Low, Standard or High. A **CASE expression** in SELECT adds that label.\n\nA **searched CASE** tests each WHEN from the top and returns the THEN beside the first true one. If none match, you get ELSE."
+          "md": "Sky has four parcels, and each one needs a size label."
+        },
+        {
+          "type": "visual",
+          "id": "coin-sorter",
+          "caption": "The first slot that fits wins.",
+          "alt": "Parcels weighing 48, 12, 90 and 20 roll down a slope with three slots: under 20 is Small, under 75 is Medium, the rest is Large. Each drops through the first slot that fits, so 12 is Small, 48 and 20 are Medium and 90 is Large. Then the first two WHENs swap places and the parcels roll again: 12 is under 75, so it is called Medium, and nothing is ever called Small."
+        },
+        {
+          "type": "text",
+          "md": "A **searched CASE** works this way: the first true WHEN from the top gives the answer; if none is true, ELSE does. Now with freight charges:"
         },
         {
           "type": "visual",
           "id": "case-bands",
-          "caption": "Five orders walk down the WHENs; the first true one gives the band.",
+          "caption": "Five real orders, the same top-to-bottom test.",
           "alt": "Five orders with their freight: 10248 at 32.38, 10249 at 11.61, 10250 at 65.83, 10251 at 41.34 and 10252 at 51.30. Beside them is a CASE with three rules: below 20 is Low, below 60 is Standard, anything else is High. Each order in turn gets a coloured band label from the first rule that is true. At the end, each rule shows how many orders it caught: Low 1 order, Standard 3 orders, High 1 order.",
           "params": {
             "mode": "group",
@@ -158,7 +168,7 @@
         },
         {
           "type": "text",
-          "md": "11.61 is below 20, so it is **Low** and stops there. 41.34 fails the first test and passes the second: **Standard**. 65.83 fails both and lands in `ELSE`.\n\n```sql\nCASE\n    WHEN Freight < 20 THEN 'Low'\n    WHEN Freight < 60 THEN 'Standard'\n    ELSE 'High'\nEND AS freight_band\n```"
+          "md": "```sql\nCASE\n    WHEN Freight < 20 THEN 'Low'\n    WHEN Freight < 60 THEN 'Standard'\n    ELSE 'High'\nEND AS freight_band\n```"
         },
         {
           "type": "callout",

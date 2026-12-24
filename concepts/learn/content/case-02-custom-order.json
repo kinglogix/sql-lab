@@ -107,12 +107,22 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Each order carries a shipping company code in ShipVia. When your rules all compare the same column to exact codes, you can put the column once, right after CASE. This is **simple CASE**. `CASE ShipVia WHEN 1 THEN ...` checks whether ShipVia equals 1."
+          "md": "Sky wants her walks listed in the order of the week."
+        },
+        {
+          "type": "visual",
+          "id": "weekday-cards",
+          "caption": "Sort by a number, not by the word.",
+          "alt": "Five day cards, Mon to Fri. ORDER BY Weekday sorts them A to Z: Fri, Mon, Thu, Tue, Wed. CASE then gives each card a number, Mon 1 to Fri 5, and the cards line up by those numbers: Mon, Tue, Wed, Thu, Fri. The numbers are used for sorting and are not part of the answer."
+        },
+        {
+          "type": "text",
+          "md": "`CASE ShipVia WHEN 2 THEN 1` is **simple CASE**: name the column once, then list exact codes. Here it sorts real orders, United first:"
         },
         {
           "type": "visual",
           "id": "case-bands",
-          "caption": "The CASE gives every order a sort number; the rows then line up by that number.",
+          "caption": "Each order gets a sort number.",
           "alt": "Five orders with their ShipVia code: 10248 has 3, 10249 has 1, 10250 has 2, 10251 has 1 and 10252 has 2. Beside them is a CASE for the sort order: code 2 gets 1, code 1 gets 2, anything else gets 3. Each order picks up its sort number: 10250 and 10252 get 1, 10249 and 10251 get 2, 10248 gets 3. The rows then re-sort by that number, ending as 10250, 10252, 10249, 10251, 10248.",
           "params": {
             "mode": "order",
@@ -164,11 +174,7 @@
         },
         {
           "type": "text",
-          "md": "`CASE` in `ORDER BY` works like a helper column: each row gets a number, and the rows line up by it. United is first, Speedy second, everything else last. The numbers never have to appear in the result.\n\n```sql\nORDER BY CASE ShipVia\n             WHEN 2 THEN 1\n             WHEN 1 THEN 2\n             ELSE 3\n         END,\n         OrderID\n```\n\nThe second sort column breaks ties: 10250 and 10252 both have number 1."
-        },
-        {
-          "type": "text",
-          "md": "A report can also have its own reading order. To review one carrier first, use CASE inside ORDER BY to assign numbers like 1, 2 and 3. Sort by those numbers and then by OrderID to break ties. The sort numbers can stay out of SELECT."
+          "md": "A second sort column, OrderID, breaks ties."
         },
         {
           "type": "callout",

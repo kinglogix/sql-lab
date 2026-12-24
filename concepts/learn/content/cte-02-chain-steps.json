@@ -118,12 +118,22 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Some reports take more than one step. First decide which orders belong to the batch. Next roll those orders up by country. Give each result a name so the rest of the query can use it."
+          "md": "Now Sky wants only the treats she has plenty of."
+        },
+        {
+          "type": "visual",
+          "id": "two-bowls",
+          "caption": "A later step reads an earlier one.",
+          "alt": "The basket of ten treats fills a bowl labelled Counted: Biscuit 4, Carrot 3, Cheese 2, Apple 1. A second bowl, BigOnes, is filled from Counted with the counts above 2: Biscuit 4 and Carrot 3. The last SELECT reads BigOnes."
+        },
+        {
+          "type": "text",
+          "md": "Use one WITH, then a comma between steps. On orders, `batch` picks them and `country_totals` reads `batch`:"
         },
         {
           "type": "visual",
           "id": "named-steps",
-          "caption": "Each step reads the one before it. Rows get fewer and each row means something new.",
+          "caption": "One row means something new at each step.",
           "alt": "Three boxes, read top to bottom, joined by arrows. The first, WITH batch AS, fills in five orders: 10253 Brazil 58.17, 10254 Switzerland 22.98, 10255 Switzerland 148.33, 10256 Brazil 13.97 and 10257 Venezuela 81.91. The second, country_totals, is marked as built from batch and shows one row per country: Brazil 2 orders 72.14, Switzerland 2 orders 171.31, Venezuela 1 order 81.91. The final SELECT reads country_totals and keeps the two countries with at least two orders: Brazil and Switzerland.",
           "params": {
             "keyword": "WITH",
@@ -224,11 +234,7 @@
         },
         {
           "type": "text",
-          "md": "The syntax is one WITH, then a comma between the steps. There is no second WITH:\n\n```sql\nWITH batch AS (\n    SELECT ...\n),\ncountry_totals AS (\n    SELECT ... FROM batch\n    GROUP BY ShipCountry\n)\nSELECT ... FROM country_totals;\n```"
-        },
-        {
-          "type": "text",
-          "md": "Start with one WITH. After the first CTE’s closing parenthesis, use a comma and define the next CTE. In SQL Server, a CTE can read earlier CTEs in the same WITH list. When reading the query, name what a row means after every stage, such as one order or one country."
+          "md": "After each step, say what one row means: one order, then one country."
         },
         {
           "type": "callout",
