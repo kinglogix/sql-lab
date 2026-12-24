@@ -90,7 +90,7 @@ async def main():
             check(L['order'][0] < L['order'][1] < L['order'][2], f'{w}: top to bottom: clause rail, symbols, names {L["order"]}')
             check(L['toggles'] == 0, f'{w}: no Names/Words/Symbols toggle')
             check(L['and']['right'] > L['sr']['right'] and L['and']['left'] > L['sr']['left'], f'{w}: the AND key sits on the thumb side of the names')
-            check(L['fit'] >= (3 if w >= 390 else 2), f'{w}: name chips fit at once: {L["fit"]} (3+ at 390, 2+ on a 360 phone)')
+            check(L['fit'] >= 2, f'{w}: name chips fit at once: {L["fit"]} (2+: the Delete key shares this line)')
             check(abs(L['barBottom'] - L['vv']) < 3, f'{w}: the bar sits on the keyboard (bottom {L["barBottom"]:.0f} vs {L["vv"]:.0f})')
             snap = await pg.evaluate("document.body.classList.contains('kbsnap')"); check(snap, f'{w}: snap-to-keyboard still works')
             await pg.context.close()
