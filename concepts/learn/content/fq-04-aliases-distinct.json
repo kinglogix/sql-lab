@@ -85,60 +85,18 @@
       "blocks": [
         {
           "type": "text",
-          "md": "`AS` renames a column **in the result**: `Country AS CustomerCountry`. The table keeps its own name. The new name is called an **alias**.\n\n`DISTINCT` goes right after `SELECT` and lists each value **once**, folding repeats away."
+          "md": "Sky wonders: **what did I get this week?** Not day by day, just each treat once. `DISTINCT` goes right after `SELECT`."
         },
         {
           "type": "visual",
-          "id": "select-pick",
-          "params": {
-            "table": "Customers",
-            "columns": [
-              "CustomerID",
-              "City",
-              "Country"
-            ],
-            "rows": [
-              [
-                "ALFKI",
-                "Berlin",
-                "Germany"
-              ],
-              [
-                "ANATR",
-                "México D.F.",
-                "Mexico"
-              ],
-              [
-                "ANTON",
-                "México D.F.",
-                "Mexico"
-              ],
-              [
-                "AROUT",
-                "London",
-                "UK"
-              ],
-              [
-                "BERGS",
-                "Luleå",
-                "Sweden"
-              ],
-              [
-                "BLAUS",
-                "Mannheim",
-                "Germany"
-              ]
-            ],
-            "select": [
-              "Country"
-            ],
-            "aliases": {
-              "Country": "CustomerCountry"
-            },
-            "distinct": true
-          },
-          "caption": "Pick the column, rename it with AS, then fold repeats away with DISTINCT.",
-          "alt": "Six customers with CustomerID, City and Country. SELECT DISTINCT Country AS CustomerCountry lifts the Country column into a result with six rows: Germany, Mexico, Mexico, UK, Sweden and Germany. Then AS renames the header from Country to CustomerCountry; the values do not change. Finally DISTINCT folds the two repeats away, the second Mexico and the second Germany, leaving four rows."
+          "id": "shelf-distinct",
+          "params": {},
+          "caption": "DISTINCT lists each value once.",
+          "alt": "A table called ThisWeek: Monday Biscuit, Tuesday Carrot, Wednesday Biscuit, Thursday Apple, Friday Biscuit. SELECT Name reads the five names. SELECT DISTINCT Name folds the Wednesday and Friday biscuits into the first one, leaving Biscuit, Carrot and Apple."
+        },
+        {
+          "type": "text",
+          "md": "On real data that lists each country once. And `AS` renames a column **in the result** only, as in `Country AS CustomerCountry`. The new name is an **alias**."
         },
         {
           "type": "callout",

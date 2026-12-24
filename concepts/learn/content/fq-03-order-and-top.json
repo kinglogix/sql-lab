@@ -112,104 +112,18 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Rows in a table have no promised order. To get one, end your query with `ORDER BY`. It sorts **low to high** (A to Z for text) unless you add `DESC`, short for descending."
+          "md": "Sky wonders: **which treats do I have most of?** Rows have no promised order. `ORDER BY` sorts them, low to high (A to Z for text) unless you add `DESC`. `TOP 2` then keeps the first two."
         },
         {
           "type": "visual",
-          "id": "order-sort",
-          "params": {
-            "table": "Products",
-            "columns": [
-              "ProductID",
-              "ProductName",
-              "UnitPrice"
-            ],
-            "rows": [
-              [
-                9,
-                "Mishi Kobe Niku",
-                97
-              ],
-              [
-                18,
-                "Carnarvon Tigers",
-                62.5
-              ],
-              [
-                20,
-                "Sir Rodney's Marmalade",
-                81
-              ],
-              [
-                29,
-                "Thüringer Rostbratwurst",
-                123.79
-              ],
-              [
-                38,
-                "Côte de Blaye",
-                263.5
-              ],
-              [
-                59,
-                "Raclette Courdavault",
-                55
-              ]
-            ],
-            "by": "UnitPrice",
-            "dir": "DESC",
-            "then": false
-          },
-          "caption": "ORDER BY UnitPrice DESC lines the rows up from the highest price down.",
-          "alt": "Six products shown in the order the table stores them: Mishi Kobe Niku 97, Carnarvon Tigers 62.5, Sir Rodney's Marmalade 81, Thüringer Rostbratwurst 123.79, Côte de Blaye 263.5 and Raclette Courdavault 55. ORDER BY UnitPrice DESC puts a down arrow on the UnitPrice header, and the rows slide into a new order: Côte de Blaye first, then Thüringer, Mishi Kobe Niku, Sir Rodney's, Carnarvon Tigers and Raclette last."
+          "id": "shelf-sort",
+          "params": {},
+          "caption": "The answer is sorted; the shelf itself stays as it was.",
+          "alt": "Sky's Treats table on a small shelf: Carrot 3, Biscuit 4, Apple 1, Cheese 2. ORDER BY HowMany DESC slides the rows into a new list: Biscuit 4, Carrot 3, Cheese 2, Apple 1. Then SELECT TOP 2 keeps Biscuit and Carrot, and the other two step back."
         },
         {
           "type": "text",
-          "md": "To see only the first few rows, put `TOP` and a number right after `SELECT`. Sort first, and `TOP 3` keeps the first three of that order."
-        },
-        {
-          "type": "visual",
-          "id": "select-pick",
-          "params": {
-            "table": "Products",
-            "columns": [
-              "ProductName",
-              "UnitPrice"
-            ],
-            "rows": [
-              [
-                "Côte de Blaye",
-                263.5
-              ],
-              [
-                "Thüringer Rostbratwurst",
-                123.79
-              ],
-              [
-                "Mishi Kobe Niku",
-                97
-              ],
-              [
-                "Sir Rodney's Marmalade",
-                81
-              ],
-              [
-                "Carnarvon Tigers",
-                62.5
-              ],
-              [
-                "Raclette Courdavault",
-                55
-              ]
-            ],
-            "select": [
-              "ProductName",
-              "UnitPrice"
-            ],
-            "top": 3
-          },
-          "caption": "TOP 3 keeps the first three rows. The rest are cut.",
-          "alt": "The six products already sorted from dearest to cheapest, with ProductName and UnitPrice lit up. They slide into a result. Then TOP 3 keeps the first three rows, Côte de Blaye, Thüringer Rostbratwurst and Mishi Kobe Niku, and the other three fold away."
+          "md": "A real shop asks the same way: what costs the most?"
         },
         {
           "type": "callout",
@@ -250,7 +164,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "This is the picture as a query. The first six rows are the six products you just saw."
+          "md": "What's the priciest thing in the shop? Sort by price and read the top row: Côte de Blaye, 263.50."
         },
         {
           "type": "sql-example",
