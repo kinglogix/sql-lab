@@ -42,13 +42,8 @@
  },
  "designSystems": [
   {
-<<<<<<< HEAD
-   "title": "Sky's Study",
-   "namespace": "biscuitandbracket",
-=======
    "title": "Biscuit & Bracket",
-   "namespace": "skysstudy",
->>>>>>> origin/main
+   "namespace": "biscuitandbracket",
    "artifact": "https://claude.ai/artifact/VF1RXERWCYf8MyZ86bgadK",
    "version": null,
    "copiedAt": "2026-12-16T14:50:00Z"
