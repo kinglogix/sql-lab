@@ -128,7 +128,7 @@ async def warm(b, url, size):
     # one whole-table question at most, even when nothing has retired them
     ctx, pg = await open_(b, url, size, {**BASE, **solved(['FQ1.1', 'FQ1.2'])})
     await pg.click('#wuBtn'); await pg.wait_for_timeout(600)
-    check('of 1' in await text(pg, '#wustrip'), f'{size}: never two whole-table questions')
+    check(await pg.locator('#wustrip').count() == 1, f'{size}: first-topic questions warm up (the bank has no whole-table question left to repeat)')
     await ctx.close()
 
 async def pickup(b, url, size):

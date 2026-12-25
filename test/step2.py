@@ -105,7 +105,7 @@ async def main(url):
                 prim = await pg.locator('#home .btn.primary:visible').count(); alts = await pg.locator('#home .hpill:visible').count()
                 check(prim == 1 and alts == (0 if name == 'new' else 1), f'{tag} {name}: one primary ({prim}), quiet alternatives {alts}')
                 can = await pg.locator('#canTxt').all_inner_texts()
-                check(can == ([] if name == 'new' else ['You can now pull a whole table and choose its columns.']), f'{tag} {name}: ability line {can}')
+                check(can == ([] if name == 'new' else ['You can now choose columns.']), f'{tag} {name}: ability line {can}')
                 check(not await pg.locator('#home .hstrip').count() and not await pg.evaluate(FITS), f'{tag} {name}: no path strip, no overflow')
                 if name != 'new': check(await pg.text_content('#upBtn') == 'Start' and await pg.locator('#canTxt').count() == 1, f'{tag} {name}: an unopened lesson says Start; the ability line shows what they have done')
                 await pg.screenshot(path=str(SHOTS / f'{tag}-home-{name}.png')); await pg.context.close()

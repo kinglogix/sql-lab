@@ -1283,6 +1283,7 @@ header>.btn,header>.hicon{flex:none}
 *,*::before,*::after{font-variant-ligatures:none!important;font-feature-settings:"liga" 0,"calt" 0!important}
 /* after a pass the docked button is the way on, so the card does not repeat it */
 .app.fwd .status .nextq{display:none}
+.app.passed #checkBtn{background:var(--card);color:var(--fg);border-color:color-mix(in srgb,var(--ink,var(--fg)) 60%,transparent);box-shadow:none}/* solved: Next is the one main button */
 .runset #checkBtn.fwdbtn,.tybar .tycheck.fwdbtn{white-space:normal;line-height:1.2}
 .tybar .tycheck.fwdbtn{max-width:55%}
 /* a miss: the first difference, in the card */
@@ -1297,7 +1298,7 @@ header>.btn,header>.hicon{flex:none}
 /* lesson practice counts the lesson's own questions only */
 .app.lprac #qpos{display:none}
 /* side by side with room to spare: the result sits under the question, beside its code */
-body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.qcard:not(.lwu){grid-row:5;position:static;max-height:none}
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.qcard:not(.lwu){grid-row:5;position:relative;top:auto;max-height:none}
 body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.editor-wrap{grid-row:5/span 2}
 body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.dstack{grid-column:1;grid-row:6;margin-top:12px}
 body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.dstack>.results{margin-top:0}
@@ -2215,7 +2216,7 @@ function fwdSync(){
   put($('#checkBtn'), dock ? n.textContent : 'Check answer', dock);
   put($('#main .tybar .tycheck'), n ? n.textContent : 'Check', !!n);
   for (const k of document.querySelectorAll('#main .keybar .kk.check')) { put(k, n ? 'Next' : 'Check', !!n); k.setAttribute('aria-label', n ? n.textContent : 'Check answer'); }
-  $('#app').classList.toggle('fwd', dock);
+  $('#app').classList.toggle('fwd', dock); $('#app').classList.toggle('passed', !!n && !dock);
 }
 function mainAction(){
   const n = fwdNext(); if (!n) return checkSQL();
@@ -2941,16 +2942,18 @@ function groupSettings(sh){
 const narrow = () => matchMedia('(max-width:1180px)').matches, phone = () => matchMedia('(max-width:760px)').matches;
 function setToggles(){ const open = $('#app').classList.contains('drawer-open'); [['notesBtn','notes'],['tablesBtn','tables']].forEach(([id,k]) => { const on = open && dtab===k; $('#'+id).classList.toggle('on', on); $('#'+id).setAttribute('aria-pressed', on); });
   const t = !$('#tutor').hidden; $('#tutorBtn').classList.toggle('on', t); $('#tutorBtn').setAttribute('aria-pressed', t); $('#app').classList.toggle('tutor-open', t); }
+const onLessonQ = () => view === 'practice' && !wu && !!(LRN.ctx && LRN.ctx.lid);   // a lesson's own questions still belong to the Path
+const navSection = () => onLessonQ() ? 'path' : currentSection();
 function currentSection(){ return view === 'home' ? 'home' : view === 'path' || view === 'learn' ? 'path' : 'practice'; }
 let refFrom = '', refRouting = false;   // the address Reference was opened over, so closing it puts that back
-function closeDrawer(){ if (phone()) setBnav(currentSection()); $('#app').classList.remove('drawer-open'); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('on'); setToggles();
+function closeDrawer(){ if (phone()) setBnav(navSection()); $('#app').classList.remove('drawer-open'); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('on'); setToggles();
   if (!refRouting && location.hash === '#reference') history.replaceState(history.state, '', refFrom || '#' + currentSection()); }
 function toggleDrawer(tab){ if ($('#app').classList.contains('drawer-open') && dtab===tab) closeDrawer(); else openDrawer(tab); }
 function openTutor(){ if (phone()) { closeDrawer(); $('#rail').classList.remove('open'); setBnav('tutor'); } $('#tutor').hidden = false; setToggles(); renderTutor(); setTimeout(() => { if (!phone()) $('#ask').focus(); }, 30); }
 function closeTutor(){ $('#tutor').hidden = true; setToggles(); }
 function openDrawer(tab){ if (tab==='tutor') return openTutor(); if (tab==='reference') tab = dtab; if (phone()) closeTutor(); const shut = !$('#app').classList.contains('drawer-open'); if (tab) setDrawerTab(tab); if (shut && dtab !== 'tables' && Q) renderDrawer(); $('#app').classList.add('drawer-open'); setToggles(); $('#rail').classList.remove('open'); setBnav('reference'); $('#drawer').classList.add('open'); if (matchMedia('(max-width:1180px)').matches) $('#scrim').classList.add('on');
   if (phone() && location.hash !== '#reference') { refFrom = location.hash; history.pushState(null, '', '#reference'); } }
-function closeOverlays(){ if (narrow()) closeDrawer(); if (phone()) closeTutor(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(currentSection()); }
+function closeOverlays(){ if (narrow()) closeDrawer(); if (phone()) closeTutor(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(navSection()); }
 function setBnav(k){
   document.querySelectorAll('#bnav button').forEach(b => {
     const active = b.dataset.b === k;
@@ -3665,13 +3668,13 @@ function showView(v){
   if (view !== 'cards' && prev === 'cards') cardsCleanup();
   if (view !== 'learn' && prev === 'learn') { cleanupReader(); LRN.cur = null; LRN.hash = null; $('#learnv').textContent = ''; $('#lrail').textContent = ''; }
   if (view !== 'path' && prev === 'path') { chDispose(); $('#pathv').textContent = ''; }
-  setTopnav(view === 'learn' ? 'path' : view === 'cards' ? '' : view === 'drill' || view === 'sandbox' ? 'practice' : view);
+  setTopnav(view === 'learn' || onLessonQ() ? 'path' : view === 'cards' ? '' : view === 'drill' || view === 'sandbox' ? 'practice' : view);
   if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; syncWorld(); } else { renderPath(); } }
   else if (view === 'learn') { $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('path'); }
   else if (view === 'drill' || view === 'sandbox') { if (narrow()) closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('practice'); renderDrillView(); }
   else if (view === 'cards') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); }
   else {
-    if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav('practice');
+    if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav(navSection());
     if (cm) { cm.refresh(); fitEditor(); }
     if (practicePending) positionPractice();
     learnCrumb();
