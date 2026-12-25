@@ -21,7 +21,7 @@
 #aboutv .abname{font-weight:600}
 #aboutv .abuse,#aboutv .abby{display:block}
 #aboutv pre{font:12px/1.55 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border-radius:10px;padding:12px;margin:0 0 12px;max-height:60vh;overflow:auto}
-#aboutv a{color:var(--sky);display:inline-block;padding:8px 0}
+#aboutv a{color:var(--skyt,var(--sky));display:inline-block;padding:8px 0}
 .settings .aboutrow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:12px 20px;background:none;border:0;border-top:1px solid var(--line);color:var(--fg);font:inherit;font-weight:600;cursor:pointer;text-align:left}
 .bootfail{max-width:30em;padding:24px;text-align:center}
 .settings .aboutby{margin:0;padding:4px 20px 14px;font:500 13px/1.4 'Hanken Grotesk',sans-serif;color:var(--muted);text-align:center}

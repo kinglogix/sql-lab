@@ -472,7 +472,7 @@ li.CodeMirror-hint-active {
 .edscope-run{pointer-events:auto;font:600 11px/1 var(--sans);color:var(--onprimary);background:var(--sky);border:0;border-radius:999px;padding:4px 9px;cursor:pointer}
 .ed-aliasdef{background:color-mix(in srgb,var(--sky) 24%,transparent);border-radius:3px;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--sky) 55%,transparent)}
 .ed-aliasuse{background:color-mix(in srgb,var(--sky) 13%,transparent);border-bottom:1.5px dashed var(--sky)}
-.edalias-tag{position:absolute;z-index:5;pointer-events:none;font:500 11px/1.2 var(--sans);white-space:nowrap;padding:2px 8px;border-radius:999px;background:var(--card);color:var(--sky);border:1.5px solid currentColor}
+.edalias-tag{position:absolute;z-index:5;pointer-events:none;font:500 11px/1.2 var(--sans);white-space:nowrap;padding:2px 8px;border-radius:999px;background:var(--card);color:var(--skyt,var(--sky));border:1.5px solid currentColor}
 .whatdiff{border:1.5px dashed var(--line);border-radius:12px;padding:10px 14px;margin:0 0 12px;background:var(--card)}
 .whatdiff p{margin:6px 0;font:14px/1.45 var(--sans);color:var(--fg)}
 .whatdiff .wdk{font-weight:600;margin-top:10px}
@@ -536,7 +536,7 @@ body.kbsnap .runset{display:none!important}
 /* typing bar: the question in one line and Check, only while typing (see typingBar) */
 .tybar{display:none;position:relative;flex:none;align-items:center;gap:8px;padding:5px 8px;background:var(--card);border-bottom:1.5px solid var(--line)}
 .tysum{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;min-height:40px;padding:0 4px;background:none;border:0;text-align:left;font:14px/1.3 var(--sans);color:var(--fg);cursor:pointer;align-items:center}
-.tysum b{flex:none;font-weight:600;color:var(--sky);font-size:12.5px}
+.tysum b{flex:none;font-weight:600;color:var(--skyt,var(--sky));font-size:12.5px}
 .tyline{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .tysum::after{content:"▾";flex:none;margin-left:auto;color:var(--muted)} .tysum[aria-expanded="true"]::after{content:"▴"}
 .tybar .btn{flex:none;min-height:40px;padding:0 14px}
@@ -564,7 +564,7 @@ body.kbsnap .runset{display:none!important}
 .keybar .kk.run{display:none;margin-right:max(10px,env(safe-area-inset-right,0px));font-family:var(--sans);font-weight:600;color:var(--onprimary);background:var(--sky);border-color:transparent}
 .editor-wrap.kbsnap .keybar .kk.run{display:inline-block}
 /* a phone on its side while typing has no room for the question bar, so Check moves down beside Run (only where it fits) */
-.keybar .kk.check{display:none;font-family:var(--sans);font-weight:600;color:var(--sky);background:var(--card);border:1.5px solid var(--sky)}
+.keybar .kk.check{display:none;font-family:var(--sans);font-weight:600;color:var(--skyt,var(--sky));background:var(--card);border:1.5px solid var(--sky)}
 @media (min-width:700px){ .editor-wrap.kbsnap.kbtiny .keybar .kk.check{display:inline-block}
   .editor-wrap.kbsnap.kbtiny .keybar:has(>.kbkeys>.check){grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)} }   /* a little more for the symbols */
 /* Keep the browser focus ring off the editor input */
@@ -573,7 +573,7 @@ body.kbsnap .runset{display:none!important}
 .edscope{position:absolute;left:0;top:0;z-index:1;pointer-events:none;overflow:visible}
 .edscope path{fill:currentColor;fill-opacity:.07;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;stroke-opacity:.85}
 :root.lofi .edscope path{filter:url(#lofi-wob)}
-.edscope.t0,.edscope-tag.t0{color:var(--kw)} .edscope.t1,.edscope-tag.t1{color:var(--sky)} .edscope.t2,.edscope-tag.t2{color:var(--num)} .edscope.t3,.edscope-tag.t3{color:var(--pinktext)}
+.edscope.t0,.edscope-tag.t0{color:var(--kw)} .edscope.t1,.edscope-tag.t1{color:var(--skyt,var(--sky))} .edscope.t2,.edscope-tag.t2{color:var(--num)} .edscope.t3,.edscope-tag.t3{color:var(--pinktext)}
 .edscope-tag{position:absolute;z-index:5;pointer-events:none;font:500 11px/1.2 var(--sans);letter-spacing:.01em;white-space:nowrap;padding:2px 8px;border-radius:999px;background:var(--card);border:1.5px solid currentColor;box-shadow:0 1px 0 var(--shadow)}
 .keybar{position:relative;z-index:4;background:var(--panel);border-top:1.5px solid var(--line);display:flex;flex-direction:column;gap:6px;padding:6px 0 6px}
 .keybar .kbkeys{display:flex;align-items:center;gap:6px;padding-left:max(10px,env(safe-area-inset-left,0px))}
@@ -667,7 +667,7 @@ body.kbsnap .runset{display:none!important}
 @keyframes updin{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 .updnote button{white-space:nowrap;font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:40px;padding:0 10px;border-radius:99px}
 .updnote .updgo{font-weight:600}
-.updnote .updgo b{color:var(--sky);font-weight:600}
+.updnote .updgo b{color:var(--skyt,var(--sky));font-weight:600}
 .updnote .updx{min-width:36px;padding:0 8px;color:var(--muted);font-size:17px}
 .updnote button:focus-visible{outline:2px solid var(--sky);outline-offset:-2px}
 body.edtouch .updnote,body.typing .updnote{display:none}
@@ -1058,7 +1058,7 @@ main.wu .pager{visibility:hidden}
 .dsbtn svg{flex:none;opacity:.8}
 .dsbtn.single{cursor:default;pointer-events:none;background:none;border-color:transparent} .dsbtn.single svg{display:none} .dsbtn.single .dsn{padding-right:4px} .dsbtn.single .wico{display:none}
 /* worlds: the header chip, the switcher, the first-run cards and the Settings rows share one small hand-drawn icon */
-.wico{display:inline-flex;flex:none;width:18px;height:18px;color:var(--sky)}
+.wico{display:inline-flex;flex:none;width:18px;height:18px;color:var(--skyt,var(--sky))}
 .wico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 :root.lofi .wico svg{filter:var(--wob)} :root.lofi .hcard .wico svg{filter:none}
 .dsbtn:not(.single){border:1px solid var(--line);border-radius:999px;padding:3px 8px 3px 7px;margin-left:4px;gap:6px;background:color-mix(in srgb,var(--card) 70%,transparent)}

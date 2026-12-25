@@ -12,7 +12,7 @@
 .dic{display:inline-flex;flex:none}.dic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 :root.lofi .dic svg{filter:url(#lofi-wob)}
 .dtwo,.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dtwo{margin-top:10px}
-.dcard{display:flex;flex-direction:column;gap:2px;padding:12px 14px;min-height:96px}.dcard .dic{color:var(--sky);margin-bottom:2px}.dcard b,.dtop b{font-weight:600;font-size:15.5px;line-height:1.3}.dcard small,.dtop small{font-size:13px;color:var(--muted);line-height:1.35}
+.dcard{display:flex;flex-direction:column;gap:2px;padding:12px 14px;min-height:96px}.dcard .dic{color:var(--skyt,var(--sky));margin-bottom:2px}.dcard b,.dtop b{font-weight:600;font-size:15.5px;line-height:1.3}.dcard small,.dtop small{font-size:13px;color:var(--muted);line-height:1.35}
 .dtop{display:flex;flex-direction:column;gap:3px;padding:11px 14px 12px;min-height:76px}.dtop small{margin-top:auto}
 .dbar{height:5px;border-radius:3px;background:var(--panel2);overflow:hidden;margin-top:4px}.dbar i{display:block;height:100%;background:var(--ok);border-radius:3px}
 .dtop.all{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.dtop.all small{color:var(--ok)}

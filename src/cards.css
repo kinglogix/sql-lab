@@ -56,7 +56,7 @@ h2.ckq:focus,h2.ckq:focus-visible,h1.ckdone:focus,h1.ckdone:focus-visible{outlin
 .ckans{border-top:1.5px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
 .ckmd{margin:0;font-size:15px;line-height:1.45} .ckmd.muted{color:var(--muted);font-size:14px}
 .cklabel{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.cklabel.sk{color:var(--sky)}
+.cklabel.sk{color:var(--skyt,var(--sky))}
 /* thumb zone: the card scrolls under the answers and buttons, which stay pinned (and clear of the home bar) */
 .ckfoot{margin-top:auto;position:sticky;bottom:0;z-index:5;background:var(--bg);box-shadow:0 -12px 12px -6px var(--bg);padding:12px 20px max(16px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
 #cardsv{scroll-padding-bottom:var(--ckfoot,150px)}

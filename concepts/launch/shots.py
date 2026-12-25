@@ -48,7 +48,7 @@ async def capture(b, url):
     await pg.wait_for_selector('#status.pass'); await pg.evaluate("document.activeElement.blur(); document.querySelector('#roomStrip').scrollIntoView({block:'start'})")
     await keep('3-correct', pg, 1100)
     pg = await app(b, url, {}, 'home'); await pg.wait_for_selector('#sh-go'); await keep('4-shelf', pg, 1500)
-    pg = await app(b, url, BASE, 'path'); await pg.wait_for_selector('#pathv')
+    pg = await app(b, url, dict(BASE, progress={q: 'done' for q in ('FQ1.1', 'FQ1.3', 'FQ1.6', '6.1', '1.2', '2.2', 'JN1.1')}), 'path'); await pg.wait_for_selector('#pathv')
     await pg.get_by_text('What you can do', exact=False).first.click(); await keep('5-path', pg, 1500)
     pg = await app(b, url, BASE, 'reference'); await pg.wait_for_selector('.lkq'); await pg.fill('.lkq', 'pivot')
     await pg.evaluate("document.activeElement.blur()"); await keep('6-reference', pg)

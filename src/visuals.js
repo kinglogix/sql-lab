@@ -2067,7 +2067,7 @@ function render(container, id, params, o) {
     var sc = root.closest('#learnv'); if (!sc || (def.byHand && !def.follow)) return;
     if (!p) { var up = root.getBoundingClientRect().top - sc.getBoundingClientRect().top; if (up < 0) sc.scrollBy({ top: up, behavior: RM() ? 'auto' : 'smooth' }); return; }
     var low = 0;
-    stage.querySelectorAll('*').forEach(function (e) { if (e.getClientRects().length && !e.matches('.sqs-sql') && !e.closest('.sqv-off,svg')) low = Math.max(low, e.getBoundingClientRect().bottom); });
+    stage.querySelectorAll('*').forEach(function (e) { if (e.getClientRects().length && !(e.matches('.sqs-sql') && !/^sheet-/.test(root.getAttribute('data-sqv') || '')) && !e.closest('.sqv-off,svg')) low = Math.max(low, e.getBoundingClientRect().bottom); });
     var hid = low + 8 - bar.getBoundingClientRect().top;
     if (hid > 1) sc.scrollBy({ top: hid, behavior: RM() ? 'auto' : 'smooth' });
   }

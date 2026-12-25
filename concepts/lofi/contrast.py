@@ -9,7 +9,7 @@ def L(h):
     return .2126*c[0]+.7152*c[1]+.0722*c[2]
 def cr(a,b):
     a,b=L(a),L(b); return (max(a,b)+.05)/(min(a,b)+.05)
-TEXT = ['fg','muted','sky','pinktext','ok','kw','str','num','codefg']
+TEXT = ['fg','muted','skyt','pinktext','ok','kw','str','num','codefg']
 SURF = ['bg','side','card','panel','panel2','code']
 low = []
 for theme in ('day','night'):
