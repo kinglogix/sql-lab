@@ -2159,7 +2159,9 @@ function showPracticeFeedback(target){
     const bar = $('#runset').getBoundingClientRect();
     const top = bounds.top + 10, bottom = (phone() && bar.height ? bar.top : bounds.bottom) - 10;
     // Align tall results at their beginning. Short messages need only the minimum movement.
-    if (r.top < top || (r.bottom > bottom && r.height > bottom - top)) main.scrollTop += r.top - top;
+    // A big screen shows the first rows and keeps the query above them.
+    if (!phone() && r.top >= top && r.bottom > bottom) main.scrollTop += Math.min(r.top - top, Math.max(0, r.top + Math.min(r.height, 340) - bottom));
+    else if (r.top < top || (r.bottom > bottom && r.height > bottom - top)) main.scrollTop += r.top - top;
     else if (r.bottom > bottom) main.scrollTop += r.bottom - bottom;
   });
 }
@@ -3287,12 +3289,15 @@ function duoRoomNow(){
   const app = $('#app'), c = document.body.classList; if (c.contains('typing') || c.contains('kbsnap')) return;
   let on = app.classList.contains('duo') && view === 'practice' && !!(lastRun || $('#status.show')), room = 0;
   if (on) {
-    const card = $('#main .qcard:not(.lwu)');
-    room = $('#main').clientHeight - card.scrollHeight - 36;
-    on = card.offsetHeight > 0 && room >= 240;
+    const main = $('#main'), card = $('#main .qcard:not(.lwu)'), ed = $('#main .editor-wrap');
+    const under = main.clientHeight - ed.offsetHeight - 36;   // the wide column, right below the query
+    room = main.clientHeight - card.scrollHeight - 36;
+    on = card.offsetHeight > 0 && room >= 240 && under < 240;
+    if (!on) room = under;
   }
   // The rows scroll inside their own box, so the question and the query stay in sight.
-  if (on) app.style.setProperty('--resroom', Math.round(room) + 'px');
+  const own = room >= 240; app.classList.toggle('resown', own);
+  if (own) app.style.setProperty('--resroom', Math.round(room) + 'px');
   if (app.classList.contains('resleft') !== on) { app.classList.toggle('resleft', on); if (cm) cm.refresh(); }
 }
 function duoRoom(){
