@@ -504,6 +504,16 @@ body.kbsnap .runset{display:none!important}
 .tyfull{position:absolute;left:0;right:0;top:100%;z-index:8;max-height:28vh;overflow:auto;padding:10px 14px;background:var(--card);border-bottom:1.5px solid var(--ink);box-shadow:0 8px 14px -8px var(--shadow);font:14.5px/1.45 var(--sans);color:var(--fg)}
 .editor-wrap.kbsnap>.tybar{display:flex}
 .editor-wrap.kbsnap>.tybar .tyrun{display:none}
+/* little height left while typing: the room steps aside, and on a wide screen the two key rows share one line */
+.editor-wrap.kbshort>.edbar,.editor-wrap.kbtiny>.tybar{display:none!important}
+.editor-wrap.kbshort>.tybar{padding-block:2px}
+@media (min-width:640px){
+  .editor-wrap.kbshort .keybar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+  .editor-wrap.kbshort .keybar .kbsug{grid-column:1/-1}
+  .editor-wrap.kbshort .keybar .kbkeys{min-width:0}
+  .editor-wrap.kbtiny .keybar{gap:4px;padding:4px 0}
+  .editor-wrap.kbtiny .CodeMirror-lines{padding-block:4px}
+}
 @media (max-width:760px){
   body.edtouch.typing .editor-wrap.tyon>.tybar{display:flex}
   body.edtouch.typing .editor-wrap.tyon{overflow:clip}
