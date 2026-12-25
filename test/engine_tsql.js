@@ -272,6 +272,10 @@ initSqlJs().then(SQL => {
   refused('a key in a join', 'SELECT (SELECT o.OrderID FROM dbo.Orders o JOIN dbo.[Order Details] d ON d.OrderID = o.OrderID WHERE o.OrderID = 10248)', /^Subquery returned/);
   { const part = col => `(SELECT e.${col} FROM dbo.Employees e WHERE e.City = 'London' AND e.FirstName = 'Anne' AND e.LastName <> 'a long filter to make this text much longer than usual, so the sum of both sides is well past the limit' AND e.Country <> 'another long filter that adds more length to the query text of this inner query')`;
     eq('two long text subqueries still join', val(`SELECT ${part('FirstName')} + ${part('LastName')}`), 'AnneDodsworth'); }
+  refused('a CTE named like a table', 'WITH Shippers AS (SELECT 1 AS ShipperID, OrderID FROM dbo.Orders) SELECT (SELECT OrderID FROM Shippers WHERE ShipperID = 1)', /^Subquery returned/);
+  refused('half of a two-column key', 'SELECT (SELECT Quantity FROM dbo.[Order Details] WHERE OrderID = 10248)', /^Subquery returned/);
+  eq('both halves of a two-column key', val('SELECT (SELECT x.Quantity FROM dbo.[Order Details] x WHERE x.OrderID = 10248 AND x.ProductID = 11)'), 12);
+  eq('a two-column lookup is left alone', /__MANY/.test(q('SELECT (SELECT x.Quantity FROM dbo.[Order Details] x WHERE x.OrderID = d.OrderID AND x.ProductID = d.ProductID) FROM dbo.[Order Details] d WHERE d.OrderID = 10248').translated), false);
   eq('UNION of one value', rows('SELECT (SELECT 1 UNION SELECT 1)'), [[1]]);
   eq('heading of an unnamed subquery', q('SELECT (SELECT OrderID FROM dbo.Orders WHERE OrderID < 10249)').columns, ['(No column name)']);
   eq('a text value still ignores case', val('SELECT COUNT(*) FROM dbo.Customers WHERE UPPER(Country) = (SELECT Country FROM dbo.Suppliers WHERE SupplierID = 1)'), 7);

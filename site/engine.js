@@ -314,7 +314,7 @@
   // Classes: text | int | real | bit | date.  Optional `sqltypes` in the dataset says which TEXT/INTEGER columns are BIT or dates.
   const METAS = new WeakMap(); let LAST_META = null;
   function buildMeta(data) {
-    const meta = { tables: new Map(), cols: new Map(), unique: new Map() };
+    const meta = { tables: new Map(), cols: new Map(), data: new Map(), pairs: new Map() };
     for (const [t, spec] of Object.entries(data)) {
       const m = new Map(), hint = spec.sqltypes || {};
       spec.columns.forEach((c, i) => {
@@ -325,8 +325,7 @@
         meta.cols.get(c.toLowerCase()).add(cls);
       });
       meta.tables.set(t.toLowerCase(), m);
-      // columns that never repeat a value: looking one up can't give two rows
-      meta.unique.set(t.toLowerCase(), new Set(spec.columns.filter((c, i) => new Set((spec.rows || []).map(r => String(r[i]).trimEnd().toLowerCase())).size === (spec.rows || []).length).map(c => c.toLowerCase())));
+      meta.data.set(t.toLowerCase(), spec);
     }
     return meta;
   }
@@ -582,7 +581,7 @@
   function sourceColumns(src, ctx, chain, seen) {
     const given = src.dcols ? [...src.dcols] : null;
     if (src.items) return queryColumns(src.items, ctx, chain, given, seen);
-    const cte = !src.dotted && ctx.ctes.get(src.name);
+    const cte = ctx.ctes.get(src.name);
     if (cte) return queryColumns(cte.items, ctx, [], cte.cols, seen);
     const t = ctx.meta.tables.get(src.name);
     return t ? new Map([...t].map(([c, cls]) => [c, { date: cls === 'date', sure: cls === 'date' }])) : null;
@@ -703,14 +702,28 @@
   // ---- a subquery used as one value: SQL Server raises an error when it returns two rows, SQLite quietly takes the first.
   const BEFORE_VALUE = new Set(['SELECT', 'DISTINCT', 'BY', 'WHERE', 'AND', 'OR', 'NOT', 'ON', 'HAVING', 'WHEN', 'THEN', 'ELSE', 'CASE', 'BETWEEN', 'LIKE']);
   const OPS = new Set([...CMP, '+', '-', '*', '/', '%']);
-  // one table, and WHERE pins a never-repeating column to a number, a text or another query's column
-  function keyLookup(items, sc, meta) {
+  // Never two rows with the same values in these columns together? (worked out once per table and column set)
+  function neverRepeats(meta, table, cols) {
+    const key = table + '\u241f' + cols.slice().sort().join('\u241f');
+    let known = meta.pairs.get(key);
+    if (known === undefined) {
+      const spec = meta.data.get(table), at = spec.columns.map((c, i) => cols.includes(c.toLowerCase()) ? i : -1).filter(i => i >= 0), rows = spec.rows || [];
+      known = new Set(rows.map(r => JSON.stringify(at.map(i => String(r[i]).trimEnd().toLowerCase())))).size === rows.length;
+      meta.pairs.set(key, known);
+    }
+    return known;
+  }
+  // one table, and WHERE pins columns that never repeat together to numbers, texts or another query's columns
+  function keyLookup(items, sc, ctx) {
+    const meta = ctx.meta;
     if (!meta || sc.k.where === undefined) return false;
     const F = flat(items.slice(sc.k.from + 1, sc.k.where));
     let i = 0, name; if (!isId(F[0])) return false;
     name = lname(F[0]); while (isOp(F[i + 1], '.') && isId(F[i + 2])) { i += 2; name = lname(F[i]); }
     let alias = name; if (W(F[i + 1]) === 'AS') i++; if (isId(F[i + 1])) alias = lname(F[++i]);
-    const keys = meta.unique.get(name); if (i !== F.length - 1 || !keys) return false;
+    // a CTE of the same name is not the table: its rows are not known here
+    if (i !== F.length - 1 || !meta.data.has(name) || ctx.ctes.has(name)) return false;
+    const has = meta.tables.get(name), pinned = [];
     const r = clause(sc, 'where'), w = flat(items.slice(r[0], r[1]));
     let depth = 0; const parts = [[]];
     for (const x of w) {
@@ -720,17 +733,18 @@
     }
     const inner = q => q === alias || q === name;
     const column = p => p.length === 1 && isId(p[0]) ? { q: null, c: lname(p[0]) } : p.length === 3 && isOp(p[1], '.') && isId(p[0]) && isId(p[2]) ? { q: lname(p[0]), c: lname(p[2]) } : null;
-    return parts.some(p => {
-      const at = p.findIndex(x => isOp(x, '=')); if (at < 0) return false;
-      return [[p.slice(0, at), p.slice(at + 1)], [p.slice(at + 1), p.slice(0, at)]].some(([a, b]) => {
+    for (const p of parts) {
+      const at = p.findIndex(x => isOp(x, '=')); if (at < 0) continue;
+      for (const [a, b] of [[p.slice(0, at), p.slice(at + 1)], [p.slice(at + 1), p.slice(0, at)]]) {
         const k = column(a), v = column(b);
-        if (!k || (k.q && !inner(k.q)) || !keys.has(k.c)) return false;
-        return (b.length === 1 && (b[0].k === 'num' || b[0].k === 'str')) || !!(v && v.q && !inner(v.q));
-      });
-    });
+        if (!k || (k.q && !inner(k.q)) || !has.has(k.c)) continue;
+        if ((b.length === 1 && (b[0].k === 'num' || b[0].k === 'str')) || (v && v.q && !inner(v.q))) pinned.push(k.c);
+      }
+    }
+    return pinned.length > 0 && neverRepeats(meta, name, pinned);
   }
   // Surely one row at most? Then it is left alone.
-  function oneRow(items, meta) {
+  function oneRow(items, ctx) {
     if (items.some(x => !x.g && SETOPS.has(W(x) || ''))) return false;
     const sc = splitScopes(items)[0]; if (!sc) return true;
     if (sc.k.from === undefined) return true;
@@ -739,7 +753,7 @@
       const n = nextSig(items, i + 1), c = items[n], w = W(items[nextSig(items, n + 1)]);
       if (c && (c.g ? txt(c.items) : c.v) === '1' && w !== 'PERCENT' && w !== 'WITH') return true;
     }
-    if (keyLookup(items, sc, meta)) return true;
+    if (keyLookup(items, sc, ctx)) return true;
     return sc.k.group === undefined && splitCommas(items.slice(listStart(sc), listEnd(sc))).some(it => hasAggF(flat(it)));
   }
   function passScalar(items, ctx) {
@@ -763,7 +777,7 @@
         const inner = !sub && !/^(IN|EXISTS|ANY|ALL|SOME|FROM|JOIN|APPLY|VALUES|OVER|AS)$/.test(P_ || '') && (scalar || (!!prev && !prev.g && prev.k === 'w' && !KW.has(P_)) || /^(LEFT|RIGHT)$/.test(P_ || ''));
         const body = go(x.items, inner);
         let g = Object.assign({}, x, { items: body });
-        if (sub && scalar && W(body[nextSig(body, 0)]) === 'SELECT' && !oneRow(x.items, ctx.meta)) {
+        if (sub && scalar && W(body[nextSig(body, 0)]) === 'SELECT' && !oneRow(x.items, ctx)) {
           const sc = splitScopes(x.items)[0], parts = splitCommas(x.items.slice(listStart(sc), listEnd(sc)));
           const e = parts.length === 1 ? itemInfo(parts[0]).expr.filter(isSig) : [];
           if (e.length && !isOp(e[e.length - 1], '*')) {
@@ -1288,7 +1302,7 @@
       if (expect) {
         let src = null;
         if (x.g) { src = { items: x.items, name: null }; i++; }
-        else if (isId(x)) { let last = x; while (isOp(l[nextSig(l, i + 1)], '.') && isId(l[nextSig(l, nextSig(l, i + 1) + 1)])) { i = nextSig(l, nextSig(l, i + 1) + 1); last = l[i]; } src = { name: lname(last), items: null, dotted: last !== x }; i++; }
+        else if (isId(x)) { let last = x; while (isOp(l[nextSig(l, i + 1)], '.') && isId(l[nextSig(l, nextSig(l, i + 1) + 1)])) { i = nextSig(l, nextSig(l, i + 1) + 1); last = l[i]; } src = { name: lname(last), items: null }; i++; }
         else { i++; continue; }
         let j = nextSig(l, i), alias = null;
         if (W(l[j]) === 'AS') { j = nextSig(l, j + 1); if (isId(l[j])) { alias = lname(l[j]); i = j + 1; } }
