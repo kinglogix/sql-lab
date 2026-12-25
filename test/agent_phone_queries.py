@@ -89,7 +89,8 @@ class Phone:
            return {rows: rows.length - 1, text: rows.slice(0, 6).join('\\n'), all: rows.join('\\n')}; })()""")
         return st, res
     async def format(self):
-        await self.pg.locator('#fmtBtn').tap(); await self.pg.wait_for_timeout(250)
+        await self.pg.locator('#fmtBtn:visible, #keybar button[aria-label="Format the query"]:visible').first.tap()   # one Format at a time: the bar's while typing, the toolbar's otherwise
+        await self.pg.wait_for_timeout(250)
 
 def ws(s): return re.sub(r'\s+', ' ', s).strip()
 
