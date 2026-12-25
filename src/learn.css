@@ -888,3 +888,19 @@ pre.scaffold.reflow{line-height:1.6!important}
 .lsheet .visual{margin-top:4px}
 @media (prefers-reduced-motion:reduce){.lsbtn .lschev{transition:none}}
 @media (max-width:500px){.lsheet .visual{margin-left:-10px;margin-right:-10px}.lsheet .sqv{padding-left:6px!important;padding-right:6px!important}}
+
+/* Short, wide screens (a fold opened wide, a phone on its side): the step bar of a picture and the lesson's Next cannot both float,
+   so Next sits at the end of the step and the picture keeps its controls in view. */
+@media (min-width:761px) and (max-height:700px){
+  .reader>.lfoot{position:static;margin:14px 0 20px}
+  #learnv .reader .sqv-bar{bottom:0}
+  #learnv{--lfoot-h:0px!important}
+}
+/* a phone on its side: the next step first, the scenery later */
+@media (min-width:761px) and (max-height:460px){
+  #home .htop{display:block;height:auto;min-height:0;margin:0 0 8px}
+  #home .htop>:not(:first-child),#home .htop .sub,#home .htop .date{display:none}
+  .reader>.crumb{display:none}
+  #learnv{padding-top:10px}
+  #home{padding-top:10px}
+}
