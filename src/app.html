@@ -1158,7 +1158,8 @@ main.wu .pager{visibility:hidden}
 .canrow{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 0;background:none;border:0;color:var(--fg);font:inherit;font-size:14.5px;line-height:1.35;text-align:left;cursor:pointer}.canrow .ct{flex:1;min-width:0}.canrow small{flex:none;color:var(--muted);font-size:12.5px}.canrow.has small{color:var(--ok);font-weight:600}
 .plist .stl small.plead{display:block;margin-top:2px;line-height:1.4}
 .status .lookmiss{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
-#tellInvite .lnk{display:inline-flex;align-items:center;min-height:44px;text-align:left}#tellInvite .iconbtn{min-width:44px;min-height:44px}
+#tellInvite .lnk{display:inline-flex;align-items:center;min-height:44px;text-align:left}#tellInvite .iconbtn,:root.lofi #tellInvite .iconbtn{flex:none;min-width:44px;min-height:44px;background:none;border-color:transparent;box-shadow:none;color:var(--muted)}:root.lofi #tellInvite .iconbtn::after{display:none}
+#tellInvite{justify-content:center}
 #setSeasons .setseason{margin-top:0}
 .shead+.setsec{border-top:0}
 .setsec>h3{margin:0 0 2px;font-size:15.5px}
