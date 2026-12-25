@@ -920,3 +920,5 @@ pre.scaffold.reflow{line-height:1.6!important}
 .toolscard>.btn{align-self:flex-start;min-height:44px;margin-bottom:8px}
 /* phones: the path lives on its own tab */
 .hcol1>.hline{text-align:center}
+.toolscard .iconbtn,:root.lofi .toolscard .iconbtn{background:none;border-color:transparent;box-shadow:none;color:var(--muted)}
+:root.lofi .toolscard .iconbtn::after{display:none}
