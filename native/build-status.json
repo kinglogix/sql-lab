@@ -1,13 +1,13 @@
 {
-  "run": "51706412843",
-  "commit": "ead62068b3ea3c95b62df83679b427ff65088832",
+  "run": "51709150264",
+  "commit": "1636a6da35773142746a85cc045a853d44bd4ae9",
   "android": {
-    "result": "failure",
+    "result": "success",
     "steps": {
       "web": "success",
       "build": "success",
       "lint": "failure",
-      "emulator": "failure"
+      "emulator": "success"
     },
     "versions": {
       "node": "v24.24.0",
@@ -15,8 +15,8 @@
       "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
     },
     "sizes": {
-      "apk_bytes": 6794873,
-      "aab_bytes": 5916495
+      "apk_bytes": 6794937,
+      "aab_bytes": 5916524
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -60,11 +60,12 @@
       ""
     ],
     "app_log": [
-      "12-25 02:17:54.198  4721  4721 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#94263323) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-25 02:17:54.198  4721  4721 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-25 02:17:54.198  4721  4721 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)"
+      "12-25 02:34:26.953  4736  4736 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#44763892) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
+      "12-25 02:34:26.953  4736  4736 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
+      "12-25 02:34:26.953  4736  4736 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)"
     ],
     "checks": [
+      "ok   Practice opens on its front page",
       "screenshot android-3-practice-page",
       "tapped #drillSand",
       "ok   the sandbox opens",
@@ -74,9 +75,9 @@
       "before keyboard {\"inner\": 842, \"visual\": 842, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": null, \"view\": \"#practice\", \"coarsePointer\": false, \"touchPoints\": 5}",
       "emulator reports a mouse pointer: asked for touch, coarse now True",
       "tapped #main .CodeMirror-code",
-      "keyboard open {\"inner\": 530, \"visual\": 530, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": true, \"keyBarBottom\": 699, \"view\": \"#practice\", \"coarsePointer\": true, \"touchPoints\": 5}",
+      "keyboard open {\"inner\": 530, \"visual\": 530, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": true, \"keyBarBottom\": 530, \"view\": \"#practice\", \"coarsePointer\": true, \"touchPoints\": 5}",
       "screenshot android-3-keyboard",
-      "FAIL the SQL key bar sits on the keyboard",
+      "ok   the SQL key bar sits on the keyboard",
       "ok   back with the keyboard up only closes it",
       "screenshot android-4-practice-night",
       "ok   Run / Check are docked above the tabs (gap 7px)",
@@ -95,40 +96,20 @@
       "pending reminders: [{\"id\":1,\"at\":\"Sun Dec 27 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 5307",
-      "why  12-25 02:14:06.022   522   573 I ActivityManager: Killing 2195:com.google.android.gm/u0a141 (adj 0): change com.google.android.gm",
-      "why  12-25 02:14:06.298   522   573 I ActivityManager: Killing 3258:com.android.intentresolver/u0a92 (adj 0): change com.android.intentresolver",
-      "why  12-25 02:14:06.630   522   573 I ActivityManager: Killing 3295:com.android.nfc/1027 (adj 905): change com.android.nfc",
-      "why  12-25 02:14:08.850   522   573 I ActivityManager: Killing 3441:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
-      "why  12-25 02:17:54.419   522  2144 I ActivityManager: Killing 4751:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
-      "why  12-25 02:17:56.534   522  2701 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5296",
-      "why  12-25 02:17:56.541   522  2701 I ActivityManager: Killing 4721:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5296",
-      "why  timestamp=2026-12-25 02:17:56.541 pid=4721 realUid=10192 packageUid=10192 definingUid=10192 user=0",
+      "app process at the end: 5336",
+      "why  12-25 02:30:29.185   521   574 I ActivityManager: Killing 3354:com.android.intentresolver/u0a92 (adj 0): change com.android.intentresolver",
+      "why  12-25 02:30:29.275   521   574 I ActivityManager: Killing 3378:com.android.nfc/1027 (adj 0): change com.android.nfc",
+      "why  12-25 02:30:30.350   521   574 I ActivityManager: Killing 2262:com.google.android.gm/u0a141 (adj 0): change com.google.android.gm",
+      "why  12-25 02:30:31.782   521   574 I ActivityManager: Killing 3562:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
+      "why  12-25 02:34:27.109   521  2391 I ActivityManager: Killing 4776:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
+      "why  12-25 02:34:28.007   521  2391 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5325",
+      "why  12-25 02:34:28.009   521  2391 I ActivityManager: Killing 4736:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5325",
+      "why  timestamp=2026-12-25 02:34:28.009 pid=4736 realUid=10192 packageUid=10192 definingUid=10192 user=0",
       "why  process=com.biscuitandbracket.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0",
-      "why  importance=400 pss=85MB rss=209MB description=stop com.biscuitandbracket.sqllab due to from pid 5296 state=empty trace=null",
-      "why  timestamp=2026-12-25 02:17:54.419 pid=4751 realUid=99000 packageUid=10192 definingUid=10135 user=0",
+      "why  importance=400 pss=85MB rss=208MB description=stop com.biscuitandbracket.sqllab due to from pid 5325 state=empty trace=null",
+      "why  timestamp=2026-12-25 02:34:27.109 pid=4776 realUid=99000 packageUid=10192 definingUid=10134 user=0",
       "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0",
-      "why  importance=300 pss=83MB rss=182MB description=isolated not needed state=empty trace=null",
-      "FAIL the SQL key bar sits on the keyboard"
-    ],
-    "errors": [
-      "FAIL the SQL key bar sits on the keyboard",
-      "FAIL the SQL key bar sits on the keyboard",
-      "app process at the end: 5307",
-      "why  12-25 02:14:06.022   522   573 I ActivityManager: Killing 2195:com.google.android.gm/u0a141 (adj 0): change com.google.android.gm",
-      "why  12-25 02:14:06.298   522   573 I ActivityManager: Killing 3258:com.android.intentresolver/u0a92 (adj 0): change com.android.intentresolver",
-      "why  12-25 02:14:06.630   522   573 I ActivityManager: Killing 3295:com.android.nfc/1027 (adj 905): change com.android.nfc",
-      "why  12-25 02:14:08.850   522   573 I ActivityManager: Killing 3441:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
-      "why  12-25 02:17:54.419   522  2144 I ActivityManager: Killing 4751:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
-      "why  12-25 02:17:56.534   522  2701 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5296",
-      "why  12-25 02:17:56.541   522  2701 I ActivityManager: Killing 4721:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5296",
-      "why  timestamp=2026-12-25 02:17:56.541 pid=4721 realUid=10192 packageUid=10192 definingUid=10192 user=0",
-      "why  process=com.biscuitandbracket.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0",
-      "why  importance=400 pss=85MB rss=209MB description=stop com.biscuitandbracket.sqllab due to from pid 5296 state=empty trace=null",
-      "why  timestamp=2026-12-25 02:17:54.419 pid=4751 realUid=99000 packageUid=10192 definingUid=10135 user=0",
-      "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0",
-      "why  importance=300 pss=83MB rss=182MB description=isolated not needed state=empty trace=null",
-      "FAIL the SQL key bar sits on the keyboard"
+      "why  importance=300 pss=87MB rss=182MB description=isolated not needed state=empty trace=null"
     ]
   },
   "ios": {
