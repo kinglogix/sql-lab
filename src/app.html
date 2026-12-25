@@ -1157,6 +1157,9 @@ main.wu .pager{visibility:hidden}
 .btn.danger.solid{background:var(--pinktext);border-color:var(--pinktext);color:var(--onprimary);font-weight:600}
 :root.lofi-night .btn.danger.solid,:root.theme-dark .btn.danger.solid{color:#2a1d22}
 .dzconfirm{flex-basis:100%;display:flex;flex-direction:column;gap:8px;background:var(--card);border-radius:10px;padding:10px 12px;font-size:13.5px}
+#staleNote{width:min(360px,calc(100% - 32px));margin:auto;padding:18px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--fg)}
+#staleNote p{margin:0 0 14px}
+#staleNote::backdrop{background:color-mix(in srgb,var(--ink) 45%,transparent)}
 #startupPreview{width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:var(--card);color:var(--fg)}
 #startupPreview[open]{display:flex;flex-direction:column}
 #startupPreview header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;font-size:14px}
@@ -1385,7 +1388,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const snd = (n, o) => { try { window.SQLSound && SQLSound.play(n, o); } catch (e) {} };
 /* typing in a CodeMirror editor: a soft key tick per input change (Backspace = tap); never for programmatic changes */
 const sndTyping = (ed, ch) => { if (!ch || !ed.hasFocus()) return; if (ch.origin === '+input') snd('type'); else if (ch.origin === '+delete') snd('tap', {typing:true}); };
-// This browser-only marker stays outside the portable nwlab.* backup.
+// This browser-only marker stays outside the portable nwlab.* backup. It is the save generation: Restore and
+// Start over change it, and a tab opened before that change stops saving and offers a reload.
 const resetKey = 'sql-lab.reset';
 function resetVersion(){ try { return localStorage.getItem(resetKey); } catch { return null; } }
 const openedVersion = resetVersion();
@@ -1396,9 +1400,19 @@ function reloadAfterReset(){
   location.reload();
 }
 function checkReset(){
-  if (!startupPreview && !restarting && openedVersion !== resetVersion()) reloadAfterReset();
+  if (!startupPreview && !restarting && openedVersion !== resetVersion()) staleNote();
 }
-addEventListener('storage', ev => { if (ev.key === resetKey) checkReset(); });
+function staleNote(){
+  if (document.getElementById('staleNote')) return;
+  const d = el('dialog',{id:'staleNote','aria-label':'Progress changed in another tab'},
+    el('p',{text:'Your progress was changed in another tab, so this one has stopped saving. Reload to carry on from the latest.'}),
+    el('button',{class:'btn primary',type:'button',text:'Reload',onclick:reloadAfterReset}));
+  d.addEventListener('cancel', ev => ev.preventDefault());
+  d.addEventListener('close', () => d.showModal());
+  document.body.append(d);
+  d.showModal();
+}
+addEventListener('storage', ev => { if (ev.key === resetKey) checkReset(); else adoptSaved(ev.key); });
 addEventListener('pageshow', checkReset);
 const store = {
   get(k, d){ try{ const v=localStorage.getItem('nwlab.'+k); return v==null?d:JSON.parse(v);}catch(e){ return d; } },
@@ -1429,6 +1443,20 @@ function loadState(){
   checked = dget('checked', {});        // id -> number of Checks pressed (unlocks the Solution tab)
   peeks = dget('peeks', {});            // id -> times "Peek anyway" was used before a Check
   activity = dget('activity', []);      // ISO days with practice (runs/checks), oldest first
+}
+/* Two ordinary tabs: take in what the other one just saved, so this tab's next save builds on it instead of on
+   an older copy (a solved question stays solved). The draft of the question open here stays this tab's own. */
+function adoptSaved(key){
+  if (!progress || !key || openedVersion !== resetVersion()) return;
+  const is = k => key === 'nwlab.' + dsKey(k);
+  if (is('progress')) progress = dget('progress', {});
+  else if (is('drafts')) { const mine = drafts[curId]; drafts = dget('drafts', {}); if (mine !== undefined) drafts[curId] = mine; }
+  else if (is('generated')) generated = dget('generated', []);
+  else if (is('courses')) courses = dget('courses', courses);
+  else if (is('review')) review = dget('review', {});
+  else if (is('checked')) checked = dget('checked', {});
+  else if (is('peeks')) peeks = dget('peeks', {});
+  else if (is('activity')) activity = dget('activity', []);
 }
 function markActive(){ const t = today(); if (activity[activity.length-1] !== t) { activity.push(t); if (activity.length > 400) activity = activity.slice(-400); dset('activity', activity); } }
 loadState();
@@ -2266,15 +2294,52 @@ function previewStartup(){
   dialog.showModal();
 }
 
+/* Every nwlab.* key the app writes is in one of these three lists (test/save_safety.py fails on a new one that is not).
+   Start over erases the first two; the third is what Settings promises to keep. */
+const LEARNING_KEYS = ['userName','askedName','tools','sheetView','level','homeStarted','world','worldAsked','dataset',
+  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft'];
+const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes'];   // one set per world
+const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
+  'seasonMode','specialDays','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
+
+/* ---------- backup text: check all of it first, then swap it in, or change nothing ---------- */
+const plainObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const CORE_SHAPE = {progress: v => typeof v === 'string', drafts: v => typeof v === 'string', review: plainObj};
+const backupKeys = () => { const out = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.') && k !== UN.KEY) out.push(k); } return out; };
+// -> {entries} ready to write, or {why} to show
+function readBackup(text){
+  let o; try { o = JSON.parse(text); } catch (e) { return {why:'That doesn\'t look like a backup. Paste the whole text, starting with {"app":"sql-lab".'}; }
+  if (!o || o.app !== 'sql-lab' || !('data' in o)) return {why:'That doesn\'t look like a SQL Lab backup.'};
+  if (o.version !== 1) return {why:'This backup is from a version of SQL Lab this one can\'t read. Nothing was changed.'};
+  const bad = {why:'This backup looks incomplete or damaged, so nothing was changed.'};
+  if (!plainObj(o.data) || !Object.values(o.data).every(v => typeof v === 'string')) return bad;
+  const entries = Object.entries(o.data).filter(([k]) => k.startsWith('nwlab.') && k.length > 6 && k !== UN.KEY);
+  if (!entries.length) return {why:'There is no saved progress or settings in this backup, so nothing was changed.'};
+  for (const [k, raw] of entries) {
+    const name = k.slice(6), world = name.match(/^(?:[^.]+\.)?([^.]+)$/), key = world && WORLD_KEYS.includes(world[1]) ? world[1] : null;
+    if (!key && !LEARNING_KEYS.includes(name) && !KEEP_KEYS.includes(name)) continue;   // unknown extras are carried across as they are
+    let v; try { v = JSON.parse(raw); } catch (e) { return bad; }
+    if (Object.hasOwn(CORE_SHAPE, key) && !(plainObj(v) && Object.values(v).every(CORE_SHAPE[key]))) return bad;
+  }
+  return {entries};
+}
+/* -> 'ok' | 'kept' (failed, the old save is back) | 'lost' (failed and could not be put back; the old copy is returned) */
+function writeBackup(entries){
+  const old = backupKeys().map(k => [k, localStorage.getItem(k)]), gen = resetVersion();
+  // clear first, so writing never needs room for both copies
+  const put = list => { backupKeys().forEach(k => localStorage.removeItem(k)); for (const [k, v] of list) localStorage.setItem(k, v);
+    if (list.some(([k, v]) => localStorage.getItem(k) !== v) || backupKeys().length !== list.length) throw new Error('not saved'); };
+  try { put(entries); localStorage.setItem(resetKey, String(Date.now())); return {state:'ok'}; }
+  catch (e) {
+    try { put(old); if (resetVersion() !== gen) gen === null ? localStorage.removeItem(resetKey) : localStorage.setItem(resetKey, gen); return {state:'kept'}; }
+    catch (e2) { return {state:'lost', old}; }
+  }
+}
+
 // Use an allowlist so preferences, archived worlds and unrelated site data survive.
 function restartLearning(){
-  const keys = ['userName','askedName','tools','sheetView','level','homeStarted','world','worldAsked','dataset',
-    'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft'];
-  for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
-    for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])
-      keys.push(dsKey(key,id));
-    keys.push(dsKey('sandbox',id));
-  }
+  const keys = [...LEARNING_KEYS];
+  for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])) for (const key of WORLD_KEYS) keys.push(dsKey(key,id));
   restarting = true; // Ignore draft and resume saves during pagehide.
   try {
     for (const k of keys) localStorage.removeItem('nwlab.'+k);
@@ -2381,11 +2446,12 @@ function openSettings(){
   btns.append(el('button',{class:'btn',text:'Create backup',onclick:makeBackup}));
   btns.append(el('button',{class:'btn',text:'Copy',onclick:()=>{ if (!ta.value) ta.value = dump(); const done = () => { msg.textContent = 'Copied to your clipboard.'; }; try { navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); msg.textContent = 'Select-all and copy the text manually (Ctrl/⌘ + C).'; }); } catch (e) { ta.select(); msg.textContent = 'Select-all and copy the text manually (Ctrl/⌘ + C).'; } }}));
   btns.append(el('button',{class:'btn ghost',text:'Restore from pasted text',onclick:(ev)=>{
-    let o; try { o = JSON.parse(ta.value.trim()); } catch (e) { msg.textContent = 'That doesn\'t look like a backup. Paste the whole text, starting with {"app":"sql-lab".'; return; }
-    if (!o || o.app !== 'sql-lab' || !o.data) { msg.textContent = 'That doesn\'t look like a SQL Lab backup.'; return; }
+    let got; try { got = readBackup(ta.value.trim()); } catch (e) { got = {why:'Couldn\'t read this browser\'s storage. Nothing was changed.'}; }
+    if (got.why) { msg.textContent = got.why; return; }
     if (!ev.target.dataset.sure) { ev.target.dataset.sure = 1; ev.target.textContent = 'Tap again to replace this browser\'s progress'; return; }
-    try { const rm = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.') && k !== UN.KEY) rm.push(k); } rm.forEach(k => localStorage.removeItem(k)); for (const [k, v] of Object.entries(o.data)) if (k.startsWith('nwlab.') && k !== UN.KEY) localStorage.setItem(k, v); }
-    catch (e) { msg.textContent = 'Couldn\'t write to this browser\'s storage.'; return; }
+    let done; try { done = writeBackup(got.entries); } catch (e) { done = {state:'kept'}; }   // only reading the old save can throw, before anything changes
+    if (done.state === 'kept') { msg.textContent = 'Couldn\'t save that backup here (storage may be full). Nothing was changed.'; return; }
+    if (done.state === 'lost') { ta.value = JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:Object.fromEntries(done.old)}); msg.textContent = 'Couldn\'t save, and your earlier progress couldn\'t be put back. It is in the box above: copy it somewhere safe now.'; return; }
     restarting = true; // Do not overwrite restored drafts and place during unload.
     msg.textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 600);
   }}));
