@@ -18,7 +18,7 @@ async def main(u):
         await g.tap('#welcomeName'); await g.keyboard.type('Sa'); late.set(); await g.wait_for_timeout(1500); await g.keyboard.type('m')
         ok('the box you are typing in stays', await g.evaluate("__box.isConnected && document.activeElement === __box"))
         ok('the whole name arrives', await g.evaluate("(document.querySelector('#welcomeName') || {}).value") == 'Sam')
-        await g.tap('#lv-new'); await g.wait_for_timeout(500)
+        await g.tap('#lv-new'); await g.tap('#toolsSkip'); await g.wait_for_timeout(500)
         ok('and is saved', await g.evaluate("localStorage.getItem('nwlab.userName')") == '"Sam"')
         await b.close()
 with app_url() as u: asyncio.run(main(u))

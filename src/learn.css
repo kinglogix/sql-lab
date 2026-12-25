@@ -564,12 +564,12 @@ pre.scaffold.reflow{line-height:1.6!important}
 .app.firstrun{--first-w:480px;--first-top:max(8px,calc(50dvh - 356px))}
 @media (min-width:700px){ .app.firstrun{--first-w:640px} }
 @media (min-width:700px) and (min-height:800px){ .app.firstrun{--first-top:max(8px,calc(50dvh - 410px))} }
-.app.firstrun #home:has(>.hwrap>:is(#firstQuery,#homeLevel)),.app.firstrun #pathv:has(>.chwrap){padding:var(--first-top) 16px 24px}
-.app.firstrun #home>.hwrap:has(>:is(#firstQuery,#homeLevel)),.app.firstrun #pathv>.chwrap{box-sizing:content-box;width:auto;max-width:var(--first-w);margin:0 auto;padding:0}
-.app.firstrun :is(#firstQuery,#homeLevel){padding-top:0}
+.app.firstrun #home:has(>.hwrap>:is(#firstQuery,#homeLevel,#homeTools)),.app.firstrun #pathv:has(>.chwrap){padding:var(--first-top) 16px 24px}
+.app.firstrun #home>.hwrap:has(>:is(#firstQuery,#homeLevel,#homeTools)),.app.firstrun #pathv>.chwrap{box-sizing:content-box;width:auto;max-width:var(--first-w);margin:0 auto;padding:0}
+.app.firstrun :is(#firstQuery,#homeLevel,#homeTools){padding-top:0}
 /* one heading on all of them */
-.app.firstrun :is(#firstQuery,#homeLevel,#chapterLive,.chdone) h1{font-family:var(--round);font-weight:600;font-size:min(23px,6.4vw);line-height:1.15;letter-spacing:0}
-@media (min-width:700px) and (min-height:800px){ .app.firstrun :is(#firstQuery,#homeLevel,#chapterLive,.chdone) h1{font-size:32px} }
+.app.firstrun :is(#firstQuery,#homeLevel,#homeTools,#chapterLive,.chdone) h1{font-family:var(--round);font-weight:600;font-size:min(23px,6.4vw);line-height:1.15;letter-spacing:0}
+@media (min-width:700px) and (min-height:800px){ .app.firstrun :is(#firstQuery,#homeLevel,#homeTools,#chapterLive,.chdone) h1{font-size:32px} }
 /* headings that a script focuses (for screen readers) get no box; real controls keep their focus ring */
 :root h1[tabindex="-1"]:focus,:root h2[tabindex="-1"]:focus,:root.lofi h1[tabindex="-1"]:focus-visible,:root.lofi h2[tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
 /* "Where are you starting?" (first run) */
@@ -592,10 +592,10 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hlevelbox .hlvs{gap:8px;margin-top:0}
 .hlevelbox .hlv{min-height:56px;padding:9px 16px}
 @media (min-width:700px) and (min-height:800px){
-  #homeLevel{gap:14px}
-  #homeLevel .hfsky{height:104px}
-  #homeLevel .hfsky .spot{transform:scale(.84)}
-  #homeLevel h1{font-size:32px}
+  #homeLevel,#homeTools{gap:14px}
+  #homeLevel .hfsky,#homeTools .hfsky{height:104px}
+  #homeLevel .hfsky .spot,#homeTools .hfsky .spot{transform:scale(.84)}
+  #homeLevel h1,#homeTools h1{font-size:32px}
   #homeLevel h2{font-size:20px;margin-top:12px}
   #homeLevel .hname label{font-size:17px}
   #homeLevel form.hname input{min-height:54px;font-size:18px}
@@ -904,3 +904,21 @@ pre.scaffold.reflow{line-height:1.6!important}
   #learnv{padding-top:10px}
   #home{padding-top:10px}
 }
+
+/* what they already work with: one line in a lesson or on the next-step card, the first-run question, and the quiet card on Home */
+.toolline{margin:0;font-size:14.5px;line-height:1.45;color:var(--fg);padding-left:11px;border-left:3px solid color-mix(in srgb,var(--kw) 60%,transparent)}
+.lcard>.toolline{margin:0 0 12px}
+#homeTools .tchips{margin:8px 0 4px}
+.toolsact{display:flex;flex-direction:column;align-items:center;gap:4px;align-self:stretch}
+.toolsact .btn{align-self:stretch;min-height:48px}
+.toolscard{display:flex;flex-direction:column;gap:8px;padding:4px 6px 4px 14px;border:1.5px dashed color-mix(in srgb,var(--ink) 30%,var(--line));border-radius:14px}
+.toolscard .tchead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.toolscard .lnk{min-height:44px;text-align:left;color:var(--fg);font-size:14px}
+.toolscard .lnk:disabled{opacity:1;text-decoration:none;cursor:default}
+.toolscard .iconbtn{flex:none;min-width:44px;min-height:44px}
+.toolscard .tchips{justify-content:flex-start}
+.toolscard>.btn{align-self:flex-start;min-height:44px;margin-bottom:8px}
+/* phones: the path lives on its own tab */
+.hcol1>.hline{text-align:center}
+.toolscard .iconbtn,:root.lofi .toolscard .iconbtn{background:none;border-color:transparent;box-shadow:none;color:var(--muted)}
+:root.lofi .toolscard .iconbtn::after{display:none}

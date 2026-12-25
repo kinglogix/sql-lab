@@ -149,6 +149,11 @@ try:
     page.js("document.querySelector('#nameAsk input').value = 'Sam'")
     page.tap('#lv-regular')   # name and level share one screen; the level saves both
     check(page.wait("JSON.parse(localStorage.getItem('nwlab.userName') || 'null') === 'Sam'", 15), 'the name is saved with the level')
+    check(page.wait("!!document.querySelector('#toolsSkip')", 15), 'it asks what they already work with')
+    time.sleep(1); shot('android-2b-tools')
+    page.js("[...document.querySelectorAll('[data-tool=excel]')].find(b => b.offsetHeight).click()")
+    page.js("[...document.querySelectorAll('button')].find(b => b.offsetHeight && b.textContent.trim() === 'Continue').click()")
+    check(page.wait("(localStorage.getItem('nwlab.tools') || '').includes('excel')", 15), 'Excel is remembered')
     time.sleep(3)
     shot('android-2-after-welcome')
     page.js("location.hash = 'home'")

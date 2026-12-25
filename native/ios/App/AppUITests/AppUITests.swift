@@ -139,6 +139,12 @@ final class AppUITests: XCTestCase {
         check(level.waitForExistence(timeout: 20), "the level question appears")
         shot("ios-2-level")
         tap(level, "I write SQL regularly")
+        // one optional question: what they already work with
+        let excel = button(containing: "Excel")
+        check(excel.waitForExistence(timeout: 20), "it asks what they already work with")
+        shot("ios-2b-tools")
+        tap(excel, "Excel")
+        tap(button(containing: "Continue"), "Continue")
 
         // placement cards: their close button has to be clear of the status bar (about 60 points here) to be tappable
         let close = button("Close cards")

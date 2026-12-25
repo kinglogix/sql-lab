@@ -154,6 +154,7 @@ async def whole_path(browser, url, device, width, height, theme, reduced):
     assert style[0].strip('"') == 'Fredoka', style
     await page.locator('#welcomeName').fill('Casey')
     await press(page, page.locator('#lv-new'))
+    await press(page, page.locator('#toolsSkip'))
     assert await page.evaluate("JSON.parse(localStorage.getItem('nwlab.userName'))") == 'Casey', 'choosing a level saves the name'
     await expect(page).to_have_url(re.compile(r'#before-first-query$'))
 
