@@ -121,6 +121,20 @@ async def main(url):
         pg = await open_(b, url, both)
         check((await text(pg, '#pickLine') or '').startswith('Yesterday you wrote a query'), 'two worlds: the latest day wins')
         await pg.context.close()
+        # a reload keeps the question and its label
+        pg = await open_(b, url, state(5)); await warmup(pg); await pg.wait_for_timeout(800)
+        await pg.reload(); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(700)
+        check(await text(pg, '#qid') == 'FQ1.8' and await text(pg, '#qcousin') == 'Same idea, new question', 'reload: same sibling, same label')
+        await pg.context.close()
+        # the short session ends on the same kind of line
+        pg = await open_(b, url, state(5)); await pg.evaluate('__sqlLabQuick()'); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(500)
+        await solve(pg, sql(await text(pg, '#qid')))
+        await pg.locator('#status.pass button').first.click()
+        while await pg.locator('#wuSkip:visible').count() and not await pg.locator('#qsDoneLine').count():
+            await pg.click('#wuSkip'); await pg.wait_for_timeout(500)
+        line = await text(pg, '#qsDoneLine')
+        check(bool(line) and line.startswith('You ') and line.endswith(' without help.'), f'short session: closing line {line!r}')
+        await pg.context.close()
         # running a query writes the fact Home reads
         pg = await open_(b, url, state(5)); await warmup(pg); await solve(pg, sql('FQ1.8'))
         w = await stored(pg, 'lastWork')
