@@ -1149,6 +1149,15 @@ main.wu .pager{visibility:hidden}
 .setgrp[open]>summary small{visibility:hidden}
 .setgrp>.setsec{padding-top:6px;border-top:0}
 .setgrp.one>.setsec>h3{display:none}
+.morelooks>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600;color:var(--muted)}.morelooks>.setgrid{margin:6px 0 10px}.morelooks .setsec{padding:6px 0 0;margin:0;border:0}
+.fbbody{display:flex;flex-direction:column;gap:12px;padding:4px 20px 20px}.fbbody label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14.5px}.fbbody label small{font-weight:400;color:var(--muted)}
+.fbbody textarea,.fbbody #fbText{width:100%;box-sizing:border-box;resize:vertical;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);color:var(--fg);font:inherit;font-weight:400}.fbbody .btn{min-height:44px}.fbbody .setsub{margin:0;padding:0}
+.pcan{margin:0 0 14px;padding:8px 14px}.pcan .hshead{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.pcan h2{margin:0;font:600 17px/1.3 var(--round)}.pcan .lnk{min-height:44px;min-width:44px}
+.canlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));column-gap:18px}.canlist li{border-top:1px solid var(--line)}
+.canrow{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 0;background:none;border:0;color:var(--fg);font:inherit;font-size:14.5px;line-height:1.35;text-align:left;cursor:pointer}.canrow .ct{flex:1;min-width:0}.canrow small{flex:none;color:var(--muted);font-size:12.5px}.canrow.has small{color:var(--ok);font-weight:600}
+.plist .stl small.plead{display:block;margin-top:2px;line-height:1.4}
+.status .lookmiss{min-height:44px;padding:0 4px}
+#tellInvite .lnk{min-height:44px;text-align:left}#tellInvite .iconbtn{min-width:44px;min-height:44px}
 #setSeasons .setseason{margin-top:0}
 .shead+.setsec{border-top:0}
 .setsec>h3{margin:0 0 2px;font-size:15.5px}
@@ -2092,7 +2101,7 @@ function checkOrders(sql, reference, id){
   finally { if (probe) probe.close(); }
 }
 function checkSQL(){
-  const r = runSQL({whole: true}); if (!r) return;
+  const r = runSQL({whole: true}); if (!r) { if ($('#status').classList.contains('err')) lookMissLink({err:lastErr}); return; }
   const e = exById(curId); const exps = expected(e).filter(x => !x.error);
   checked[e.id] = (checked[e.id]||0) + 1; dset('checked', checked); if (wu) wu.checked[wu.i] = true; syncSolLock();
   let best = null;
@@ -2112,7 +2121,7 @@ function checkSQL(){
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     celebrateSoon(); skyReact('pass'); }
   else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + (best?.requirement ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
-  dset('progress', progress); helpAfterCheck(e, !!(best && best.pass)); renderRail(); updateDoneBtn(e); syncSolLock();
+  dset('progress', progress); helpAfterCheck(e, !!(best && best.pass)); if (!best?.pass) lookMissLink({d: lastDiff && lastDiff.id === e.id ? lastDiff.d : null, why: best && best.why}); renderRail(); updateDoneBtn(e); syncSolLock();
   if (wu && wu.qs) placeSave(true);
 }
 
@@ -2322,7 +2331,7 @@ const LEARNING_KEYS = ['userName','askedName','tools','toolsAsked','qsStep','she
   'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft'];
 const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes'];   // one set per world
 const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
-  'seasonMode','specialDays','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
+  'seasonMode','specialDays','feedbackAsked','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
 
 /* ---------- backup text: check all of it first, then swap it in, or change nothing ---------- */
 const plainObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -2383,17 +2392,18 @@ function openSettings(){
   { const inp = el('input',{type:'text',id:'setName',maxlength:'30',autocomplete:'given-name',placeholder:'Your name',value:userName()});
     inp.addEventListener('change', () => { store.set('userName', inp.value.trim()); store.set('askedName', true); if (location.hash === '#home' || !location.hash) renderHome(); });
     ap.append(el('label',{class:'setname'}, el('span',{class:'lbl'}, 'What should Sky call you?', el('small',{text:'Used in greetings. Leave empty for none.'})), inp)); }
-  const g = el('div',{class:'setgrid'});
+  const g = el('div',{class:'setgrid'}), g2 = el('div',{class:'setgrid'});
   const seg = el('div',{class:'setseg',role:'group','aria-label':'Theme'});
   ['auto','day','night'].forEach(v => seg.append(el('button',{'data-theme':v,'aria-pressed':String(SQLTheme.pref()===v),text:THEME_NAMES[v],onclick:()=>{ setTheme(v); seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme===v))); }})));
   const sw = (id, label, on, fn) => { const b = el('button',{class:'switch',id,role:'switch','aria-label':label,'aria-checked':String(on)}); b.onclick = () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(v)); fn(v); }; return b; };
   g.append(el('span',{class:'lbl'}, 'Theme', el('small',{text:'Auto follows the time of day (7am to 7pm is day).'})), seg);
-  g.append(el('span',{class:'lbl'}, 'Classic theme', el('small',{text:'Plain light and dark, without the study-room art.'})), sw('setClassic', 'Classic theme', SQLTheme.classic(), v => setTheme(null, v)));
+  g2.append(el('span',{class:'lbl'}, 'Classic theme', el('small',{text:'Plain light and dark, without the study-room art.'})), sw('setClassic', 'Classic theme', SQLTheme.classic(), v => setTheme(null, v)));
   g.append(el('span',{class:'lbl'}, 'Show Sky', el('small',{text:'Sky the corgi keeps you company above the editor.'})), sw('setSky', 'Show Sky', skyShow(), v => { store.set('skyShow', v); skySync(); homeSkySync(); }));
-  g.append(el('span',{class:'lbl'}, 'Sky\'s speech bubbles', el('small',{text:'Short, friendly reactions to your runs and checks.'})), sw('setTalk', 'Sky\'s speech bubbles', skyTalk(), v => { store.set('skyTalk', v); if (!v) skyBubbleHide(); }));
-  g.append(el('span',{class:'lbl'}, 'Let Sky explore the page', el('small',{text:'Now and then she visits a card edge for a minute, then comes back. Never while you type, run a query or warm up.'})), sw('setRoam', 'Let Sky explore the page', roamOn(), v => { store.set('skyRoam', v); roamSync(); }));
-  ap.append(g);
-  if (window.Seasons) { const box = el('div',{class:'setseason'}); ap.append(box); try { Seasons.renderSettings(box, seasonSettings(), s => { store.set('seasonMode', s.seasonMode); store.set('specialDays', s.specialDays); seasonsSync(); }); } catch (e) {} }
+  g2.append(el('span',{class:'lbl'}, 'Sky\'s speech bubbles', el('small',{text:'Short, friendly reactions to your runs and checks.'})), sw('setTalk', 'Sky\'s speech bubbles', skyTalk(), v => { store.set('skyTalk', v); if (!v) skyBubbleHide(); }));
+  g2.append(el('span',{class:'lbl'}, 'Let Sky explore the page', el('small',{text:'Now and then she visits a card edge for a minute, then comes back. Never while you type, run a query or warm up.'})), sw('setRoam', 'Let Sky explore the page', roamOn(), v => { store.set('skyRoam', v); roamSync(); }));
+  const more = el('details',{class:'morelooks',id:'moreLooks'}, el('summary',{text:'More looks'}), g2);
+  ap.append(g, more);
+  if (window.Seasons) { const box = el('div',{class:'setseason'}); more.append(box); try { Seasons.renderSettings(box, seasonSettings(), s => { store.set('seasonMode', s.seasonMode); store.set('specialDays', s.specialDays); seasonsSync(); }); } catch (e) {} }
   // 1b. Editor
   const ed = sec('setEditor', 'Editor', 'Help with typing, never with deciding: you still write every query yourself.');
   const eg = el('div',{class:'setgrid'});
@@ -2520,10 +2530,50 @@ function openSettings(){
   }
   if (startupPreview) { bk.remove(); dz.remove(); }
   groupSettings(sh);
+  sh.append(el('button',{class:'aboutrow',type:'button',id:'setTell',onclick:feedbackSheet}, el('span',{text:'Tell us what you think'}), el('span',{'aria-hidden':'true',text:'→'})));
   window.About && About.settingsRow(sh, m);
   sh.append(el('div',{class:'setfoot'}, el('button',{class:'btn primary',text:'Done',onclick:()=>{ m.hidden = true; }})));
   m.append(sh);
   m.onclick = ev => { if (ev.target === m) m.hidden = true; };
+}
+
+/* ---------- feedback: nothing is sent by the app; they share or copy the words themselves ---------- */
+const FEEDBACK_ASK = ['What were you trying to do?', 'What confused you?', 'What would you miss if the app disappeared?'];
+function feedbackText(answers){
+  const a = window.__ABOUT || {}, ua = navigator.userAgent, cap = window.Capacitor;
+  const device = /iPad/.test(ua) ? 'iPad' : /iPhone|iPod/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : /Linux|CrOS/.test(ua) ? 'Linux or ChromeOS' : 'Other';
+  const how = cap && cap.isNativePlatform && cap.isNativePlatform() ? 'phone app' : matchMedia('(display-mode: standalone)').matches ? 'installed app' : 'browser';
+  return ['SQL Lab feedback', ...FEEDBACK_ASK.map((q, i) => answers[i] && answers[i].trim() ? `\n${q}\n${answers[i].trim()}` : '').filter(Boolean),
+    `\nVersion ${a.version || '?'} (${a.build || '?'}) · screen ${innerWidth} x ${innerHeight} · ${device}, ${how}`].join('\n');
+}
+function feedbackSheet(){
+  const m = $('#modal'); m.textContent = ''; m.hidden = false;
+  const boxes = FEEDBACK_ASK.map(() => el('textarea',{rows:'2'})), msg = el('p',{class:'setsub',id:'fbMsg','aria-live':'polite'});
+  const copy = text => { const byHand = () => { msg.textContent = 'Couldn\u2019t copy by itself. Select the text below and copy it.'; let t = $('#fbText'); if (!t) { t = el('textarea',{id:'fbText',rows:'6',readonly:'','aria-label':'Your feedback text'}); msg.after(t); } t.value = text; t.focus(); t.select(); };
+    try { navigator.clipboard.writeText(text).then(() => { msg.textContent = 'Copied. Paste it in a message.'; }, byHand); } catch (e) { byHand(); } };
+  const share = () => { const text = feedbackText(boxes.map(b => b.value)); msg.textContent = '';
+    if (!navigator.share) return copy(text);   // e.g. desktop browsers and the Android app's web view
+    navigator.share({text}).then(() => { msg.textContent = 'Thank you.'; }, e => { if (!e || e.name !== 'AbortError') copy(text); }); };
+  m.append(el('div',{class:'sheet settings feedback',role:'dialog','aria-label':'Tell us what you think'},
+    el('div',{class:'shead'}, el('h2',{text:'Tell us what you think'}), el('button',{class:'iconbtn',id:'fbClose',type:'button','aria-label':'Close',text:'✕',onclick:() => { m.hidden = true; }})),
+    el('div',{class:'fbbody'}, ...FEEDBACK_ASK.map((q, i) => el('label',{}, el('span',{}, q, el('small',{text:' (optional)'})), boxes[i])),
+      el('p',{class:'setsub',text:'Nothing is sent by itself; you choose where it goes. It adds the app version, screen size and type of device, never your name, queries or progress.'}),
+      el('button',{class:'btn primary',id:'fbShare',type:'button',text:'Share',onclick:share}), msg)));
+  m.onclick = ev => { if (ev.target === m) m.hidden = true; };
+}
+/* One quiet line on Home, the once: after a finished lesson or five solved questions. */
+let fbLine = false;
+function feedbackInvite(){
+  if (!fbLine) {
+    if (store.get('feedbackAsked', false)) return null;
+    const solved = DS.reduce((n, d) => n + Object.values(d.id === dsId ? progress : dget('progress', {}, d.id)).filter(v => v === 'done').length, 0);
+    if (solved < 5 && !Object.values(lrecAll()).some(r => r.completedAt && !r.testedOut)) return null;
+    fbLine = true; store.set('feedbackAsked', true);
+  }
+  const line = el('div',{class:'hinvite',id:'tellInvite'}), close = () => { fbLine = false; line.remove(); };
+  line.append(el('button',{class:'lnk',id:'tellOpen',type:'button',text:'Got a minute to tell us how it\u2019s going?',onclick:() => { close(); feedbackSheet(); }}),
+    el('button',{class:'iconbtn',id:'tellDismiss',type:'button','aria-label':'Dismiss',text:'✕',onclick:close}));
+  return line;
 }
 
 /* Settings in short collapsible groups: the first is open, the rest show their current value in one line. Section ids stay. */
@@ -2531,7 +2581,7 @@ function groupSettings(sh){
   const q = s => sh.querySelector(s);
   if (STANDALONE && q('#setCourses')) q('#setCourses').remove();
   const seasons = el('section',{class:'setsec',id:'setSeasons','aria-label':'Seasons settings'});
-  if (q('.setseason')) seasons.append(q('.setseason'));
+  if (q('.setseason')) { seasons.append(q('.setseason')); q('#moreLooks').append(seasons); }
   const name = el('section',{class:'setsec',id:'setYou','aria-label':'Your name'});
   if (q('.setname')) name.append(q('.setname'));
   const preview = q('#previewStartup');
@@ -2542,7 +2592,6 @@ function groupSettings(sh){
     ['grpYou', 'You', [name, q('#setLevel'), q('#setTools'), q('#setCourses')], () => [userName() || 'No name', pressed('#setLevel', 'Level not set'), (toolsKnown().length ? plural(toolsKnown().length, 'tool') : 'no tools')].join(' · ')],
     ['grpWorlds', 'Your worlds', [q('#setWorlds')], () => dsShort(dsMeta(worldId))],
     ['grpLook', 'Look & Sky', [q('#setLook')], () => `${THEME_NAMES[SQLTheme.pref()]} theme${SQLTheme.classic() ? ' (classic)' : ''} · Sky ${on('#setSky') ? 'on' : 'off'}`],
-    ['grpSeasons', 'Seasons & special days', [seasons], () => { const s = q('#ssnMode'), n = seasonSettings().specialDays.length; return (s ? s.options[s.selectedIndex].text : 'Auto') + (n ? ` · ${plural(n, 'special day')}` : ''); }],
     ['grpEditor', 'Editor', [q('#setEditor')], () => 'Suggestions: ' + pressed('#setEditor [aria-label=Suggestions]', 'Names only')],
     ['grpSounds', 'Sounds', [q('#setSounds')], () => on('#setSoundsOn') ? 'On' : 'Off'],
     ['grpProgress', 'Your progress', [tryIt, q('#setBackup'), q('#setDanger')], () => `${Object.values(progress).filter(v => v === 'done').length} solved`]
@@ -3655,6 +3704,7 @@ function renderHome(){
   const line = homeAbility(); if (line) hl.append(line);
   if (!userName() && !store.get('askedName', false)) hl.append(homeNameAsk());
   if (toolsDue() && dsId === LDS) hl.append(toolsCard());
+  else if (!invite && (userName() || store.get('askedName', false))) { const tell = feedbackInvite(); if (tell) hl.append(tell); }   // one ask at a time
   // ---- wide screens: the fuller path overview ----
   if (nx) hrr.append(homePathOverview(nx.S, nx));
 }
@@ -3684,14 +3734,47 @@ const ABILITIES = [
   ['use one query inside another', s => /\( ?SELECT /.test(s)],
   ['break a query into named steps', s => /^;? ?WITH /.test(s)],
   ['compare rows without losing them', s => /\bOVER ?\(/.test(s)]];
+const abilitySql = e => e.queries[0].tsql.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim().toUpperCase().replace(/\bDBO\./g, '');
+/* The Northwind questions they solved without the solution. Lessons count through the questions solved in them;
+   a step that was skipped or tested past proves nothing by itself. */
+function solvedUnaided(){
+  const q = nwQ(); if (!q) return [];
+  const p = nwProg(), help = store.get(dsKey('help', LDS), {});
+  return q.exercises.filter(e => p[e.id] === 'done' && !(help[e.id] && help[e.id].with && help[e.id].solvedAt) && !isConcept(e) && e.queries && e.queries[0]);
+}
 function abilities(){
-  const p = nwProg(), ids = new Set(Object.keys(p).filter(id => p[id] === 'done' && !withHelp(id)));
-  if (LRN.index) for (const t of topics()) for (const m of t.lessonMeta) if (lessonComplete(m.id)) (m.practice || []).slice(0, m.required || undefined).forEach(id => ids.add(id));
   const have = new Set();
-  for (const id of ids) { const e = exById(id); if (!e || isConcept(e)) continue;
-    const s = e.queries[0].tsql.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim().toUpperCase().replace(/\bDBO\./g, '');
-    ABILITIES.forEach(([, test], i) => { if (test(s)) have.add(i); }); }
+  for (const e of solvedUnaided()) { const s = abilitySql(e); ABILITIES.forEach(([, test], i) => { if (test(s)) have.add(i); }); }
   return [...have].sort((a, b) => a - b);
+}
+/* Path, "What you can do": plain tasks, what proves each one, and a question to try it on. */
+const CAN_DO = [
+  ['columns', 'Pull a list with just the columns you need', ABILITIES[1][1], 'FQ1.3'],
+  ['top', 'Find the most expensive products', s => /^SELECT (DISTINCT )?TOP /.test(s) && / ORDER BY .* DESC/.test(s), 'FQ1.6'],
+  ['country', 'Find the orders for one country', s => / WHERE .*[\w\]] ?= ?N?'/.test(s), '6.1'],
+  ['totals', 'Add up totals and averages', ABILITIES[7][1], '1.2'],
+  ['groups', 'Summarise orders by country', ABILITIES[8][1], '2.2'],
+  ['join', 'Combine two tables', ABILITIES[9][1], 'JN1.1'],
+  ['bands', 'Sort rows into bands, like light or heavy', ABILITIES[10][1], 'CA1.1'],
+  ['average', 'Compare rows with an average', s => /\( ?SELECT AVG ?\(/.test(s), 'SQ1.2'],
+  ['steps', 'Build a report in named steps', ABILITIES[12][1], 'CT1.1'],
+  ['rank', 'Rank within a group', s => /\b(RANK|DENSE_RANK|ROW_NUMBER) ?\( ?\) OVER ?\([^)]*PARTITION BY/.test(s), 'W3.2']];
+let canAll = false;
+function canDoCard(){
+  const q = nwQ(); if (!q) return null;
+  const solved = solvedUnaided().map(abilitySql), p = nwProg();
+  const list = CAN_DO.map(([id, text, test, qid]) => ({id, text, test, qid, has: solved.some(test)}));
+  const next = list.find(x => !x.has), shown = canAll ? list : list.filter(x => x.has || x === next);
+  const ul = el('ul',{class:'canlist',id:'canList'});
+  for (const x of shown) {
+    const fits = q.exercises.filter(e => !isConcept(e) && e.queries && e.queries[0] && x.test(abilitySql(e)));
+    const e = x.has ? fits.find(y => y.id === x.qid) : [fits.find(y => y.id === x.qid), ...fits].find(y => y && p[y.id] !== 'done');
+    const to = (e || fits[0] || {}).id || x.qid;
+    ul.append(el('li',{}, el('button',{class:'canrow' + (x.has ? ' has' : ''),type:'button','data-can':x.id,'data-q':to,onclick:() => practiceStop({exIds:[to]}, to)},
+      el('span',{class:'ct',text:x.text}), el('small',{text: x.has ? 'You can do this' : 'Not yet'}), UN.canQ(to, LDS) ? null : UN.lock())));
+  }
+  return el('section',{class:'hcard pcan','aria-label':'What you can do'},
+    el('div',{class:'hshead'}, el('h2',{text:'What you can do'}), list.length > shown.length || canAll ? el('button',{class:'lnk',id:'canAll',type:'button','aria-expanded':String(canAll),text: canAll ? 'Show fewer' : 'See all',onclick:() => { canAll = !canAll; renderPath(); $('#canAll').focus({preventScroll:true}); }}) : null), ul);
 }
 function homeAbility(){
   if (dsId !== LDS) return null;

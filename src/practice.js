@@ -50,7 +50,7 @@ function renderDrill(){
   sandDispose(); const V = $('#drillv'); V.textContent = ''; V.scrollTop = 0;
   const ts = drillTopics(), t = drillTopic && ts.find(x => x.id === drillTopic); const W = el('div',{class:'dwrap'}); V.append(W);
   if (t) return renderDrillTopic(W, t);
-  W.append(el('h1',{class:'dh1',text:'Practice'}), el('p',{class:'dlead',text:'Pick anything. Nothing is locked, and nothing here moves your Path.'}));
+  W.append(el('h1',{class:'dh1',text:'Practice'}), el('p',{class:'dlead',text:'Practice anything you like. We\u2019ll remember what you solve, and your place in the lessons stays yours.'}));
   const id = practiceStart(), cur = exById(id);
   if (cur) { const fresh = !Object.keys(progress).some(k => progress[k] === 'done') && !(typeof drafts[id] === 'string' && drafts[id].replace(/^\s*--[^\n]*/, '').trim());
     W.append(el('button',{class:'dcont',id:'drillGo',type:'button',onclick:() => drillOpen(id)}, el('span',{class:'dt'}, el('b',{text: fresh ? 'Start here' : 'Carry on'}), el('span',{text:shortOf(cur)})), dicon('go'))); }
