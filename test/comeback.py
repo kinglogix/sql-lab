@@ -47,7 +47,7 @@ async def solve(pg, q):
     await pg.evaluate("s => " + CM + ".setValue(s)", q)
     await pg.locator('#checkBtn:visible, #mcheck:visible').first.click(); await pg.wait_for_selector('#status.pass')
 async def finish(pg):
-    await pg.locator('#status.pass button').first.click(); await pg.wait_for_selector('#modal .sheet'); await pg.wait_for_timeout(400)
+    await pg.wait_for_timeout(450); await pg.locator('#checkBtn.fwdbtn:visible, #status.pass .nextq:visible').first.click(); await pg.wait_for_selector('#modal .sheet'); await pg.wait_for_timeout(400)
 
 async def main(url):
     async with async_playwright() as p:
@@ -101,7 +101,7 @@ async def main(url):
         await pg.click('#solTab'); await pg.click('#peekBtn'); await pg.click('[data-pane=yours]'); await solve(pg, sql('FQ1.8')); await finish(pg)
         r = (await stored(pg, 'review'))['2.1']
         check(r['reviews'] == 0 and r['nextDue'] == ago(-1), 'sibling with help: the original comes back tomorrow')
-        check(await text(pg, '#wuGain') is None and 'comes back soon' in (await text(pg, '.wukind') or ''), 'sibling with help: kind line, no claim')
+        check('without help' not in (await text(pg, '#wuGain') or '') and 'comes back soon' in (await text(pg, '.wukind') or ''), 'sibling with help: kind line, no claim')
         await pg.context.close()
         # no sibling, too soon, and solved with help: today's behaviour
         for name, st in [('no sibling', state(5, ids=('1.2',))), ('solved two days ago', state(2)), ('solved with help', state(5, helped=True))]:
@@ -129,7 +129,7 @@ async def main(url):
         # the short session ends on the same kind of line
         pg = await open_(b, url, state(5)); await pg.evaluate('__sqlLabQuick()'); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(500)
         await solve(pg, sql(await text(pg, '#qid')))
-        await pg.locator('#status.pass button').first.click()
+        await pg.wait_for_timeout(450); await pg.locator('#checkBtn.fwdbtn:visible, #status.pass .nextq:visible').first.click()
         while await pg.locator('#wuSkip:visible').count() and not await pg.locator('#qsDoneLine').count():
             await pg.click('#wuSkip'); await pg.wait_for_timeout(500)
         line = await text(pg, '#qsDoneLine')

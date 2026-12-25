@@ -21,7 +21,8 @@ async def solve(pg, sql=None):
     await pg.locator('#checkBtn:visible, #mcheck:visible').first.click()
     await pg.wait_for_selector('#status.pass')
 
-async def nxt(pg): await pg.click('#status .nextq'); await pg.wait_for_timeout(350)
+# the way on: the docked button on a phone, the card's own button elsewhere (a tap right after the verdict is ignored)
+async def nxt(pg): await pg.wait_for_timeout(450); await pg.click('#checkBtn.fwdbtn:visible, #status.pass .nextq:visible'); await pg.wait_for_timeout(350)
 
 async def start(pg):
     await pg.evaluate("location.hash = 'home'"); await pg.wait_for_timeout(200)
