@@ -104,9 +104,9 @@
         },
         {
           "type": "text",
-          "md": "That number is a **key**. In the shop's data, an order holds a `CustomerID` like `VINET`, and the name lives in `Customers`. A **JOIN** matches the keys:\n\n```sql\nSELECT o.OrderID, c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID;\n```\n\n`o` and `c` are nicknames (**aliases**). `ON` says which two columns must be equal."
+          "md": "That number is a **key**. In the shop's data an order holds a `CustomerID`, and the customer's name lives in `Customers`. A **JOIN** matches the two."
         },
-        {"type": "sheet", "id": "sheet-lookup", "alt": "Two sheets, Treats and Shops. XLOOKUP uses each treat's ShopID to bring back the shop's name, which is a JOIN. Asked the other way, what each shop sells, a lookup stops at the first match and misses the apple. A JOIN returns every match, so Farm stall has two rows: Carrot and Apple."},
+        {"type": "sheet", "id": "sheet-lookup", "folded": true, "alt": "Two sheets, Treats and Shops. XLOOKUP uses each treat's ShopID to bring back the shop's name, which is a JOIN. Asked the other way, what each shop sells, a lookup stops at the first match and misses the apple. A JOIN returns every match, so Farm stall has two rows: Carrot and Apple."},
         {
           "type": "callout",
           "variant": "bridge",
@@ -138,7 +138,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Four real orders. `o.` and `c.` say which table each column comes from."
+          "md": "Four real orders. `o` and `c` are nicknames (**aliases**), so `o.OrderID` is read from Orders. `ON` says which two columns must be equal."
         },
         {
           "type": "sql-example",

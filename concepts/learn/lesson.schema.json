@@ -158,7 +158,7 @@
     "sheet": {
       "type": "object", "required": ["type", "id", "alt"], "additionalProperties": false,
       "description": "'See it in a spreadsheet': an optional second picture, folded away, just before the tool tip (concepts/learn/spreadsheet/README.md).",
-      "properties": { "type": { "const": "sheet" }, "id": { "type": "string", "pattern": "^sheet-[a-z]+$" }, "alt": { "type": "string", "minLength": 20 } }
+      "properties": { "type": { "const": "sheet" }, "id": { "type": "string", "pattern": "^sheet-[a-z]+$" }, "alt": { "type": "string", "minLength": 20 }, "folded": { "type": "boolean", "description": "Start as a button even for Excel and Sheets learners, when the page already has a picture." } }
     },
     "feedback": { "type": "string", "description": "Shown after a wrong answer; should name the misconception." },
     "predict": {

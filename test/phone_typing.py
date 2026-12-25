@@ -72,7 +72,7 @@ with standalone_url() as url, sync_playwright() as pw:
         wrap = page.locator('#learnv .editor-wrap')
         keyboard_up(wrap)
         check_typing(page, wrap, visible, f'lesson {width} {how}', 'Task 3 of 3')
-        page.keyboard.insert_text('SELECT * FROM dbo.Customers;')
+        page.keyboard.insert_text('SELECT CompanyName, ContactName FROM dbo.Customers;')
         wrap.locator('.tycheck').tap()
         expect(page.locator('#learnv .fb.ok')).to_be_visible()
         assert not errors, errors

@@ -61,7 +61,7 @@ with standalone_url() as url, sync_playwright() as pw:
     expect(card.locator('.wsol pre')).to_be_visible()
     expect(card.locator('.fb.no')).to_have_count(0)
     expect(card.locator('.fb.info')).to_contain_text('Answer shown')
-    write('SELECT * FROM dbo.Customers;')
+    write('SELECT CompanyName, ContactName FROM dbo.Customers;')
     expect(card.locator('.fb.ok .helpd')).to_have_text('with help')
     expect(page.locator('.tpip.h')).to_have_count(1)
     assert stored(page, 'help')[LESSON + ':w-customers']['with']
