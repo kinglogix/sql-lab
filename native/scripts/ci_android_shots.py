@@ -108,8 +108,18 @@ try:
     time.sleep(5)
     adb('install', '-r', APK, check=True)
     adb('logcat', '-c')
+    # On a slow test machine a just-booted emulator is still busy, and Android closes the app when its very first
+    # start takes over 5 seconds (2026-12-25: the same build passed at 21:47 and failed at 01:04). Wait for it to
+    # calm down, and allow one more start. It is written in the log, so a real slow start cannot hide.
+    for _ in range(24):
+        load = float(adb('shell', 'cat', '/proc/loadavg').split()[0]); log(f'emulator load {load}')
+        if load < 3: break
+        time.sleep(10)
     launch()
-    page = Page()
+    try:
+        page = Page()
+    except RuntimeError:
+        log('note the first start was closed by Android: starting once more'); launch(); page = Page()
     log('webview ' + str(page.js('navigator.userAgent')))
     def shelf(label, then):   # Sky's shelf: one button, four taps
         check(page.wait("(b => b && b.textContent.trim() === %s && b.getAttribute('aria-disabled') !== 'true')(document.querySelector('#sh-go'))" % json.dumps(label), 40), then)
