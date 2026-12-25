@@ -1,7 +1,7 @@
 """Finding the value: "What you can do", topic lines, Practice words, "You may know it as" and the clause link, one Look & Sky
 group, and feedback that only shares what it says (standalone app build).
 Run:  python3 src/build.py && python3 src/build_app.py && python3 test/discover.py     Screenshots: $DISCOVER_SHOTS (/tmp/discover)"""
-import asyncio, json, os, sys
+import asyncio, json, os, re, sys
 from pathlib import Path
 from playwright.async_api import async_playwright
 
@@ -34,7 +34,7 @@ async def fits(pg, tag, sel=None):
 async def goto(pg, h): await pg.evaluate("h => { location.hash = h; }", h); await pg.wait_for_timeout(700)
 async def setsql(pg, q): await pg.evaluate("q => document.querySelector('#main .CodeMirror').CodeMirror.setValue(q)", q)
 async def wrong(pg, q):
-    await setsql(pg, q); await pg.evaluate("checkSQL()"); await pg.wait_for_timeout(400)
+    await setsql(pg, q); await pg.evaluate("document.querySelector('#checkBtn').click()"); await pg.wait_for_timeout(400)
     return await pg.locator('#lookMiss').all_inner_texts()
 
 async def main():
@@ -50,7 +50,7 @@ async def main():
                 await fits(pg, f'{size} path', '.canrow, #canAll'); await pg.evaluate("document.querySelector('#pathv').scrollTop = 0"); await pg.wait_for_timeout(200); await shot(pg, size, 'path')
                 await pg.click('#canAll'); check(await pg.locator('.canrow').count() == 10, f'{size}: See all shows ten')
                 check(await pg.locator('.canrow[data-can=groups] small').text_content() == 'Not yet', f'{size}: helped question stays Not yet')
-                await fits(pg, f'{size} path all', '.canrow')
+                await fits(pg, f'{size} path all', '.canrow, #canAll')
                 seen = await pg.evaluate("[...document.querySelectorAll('.plead')].filter(e => e.getClientRects().length).length")
                 check(seen >= (8 if size in ('360', '412', '480') else 1), f'{size}: topics say why they matter ({seen})')
                 await pg.click('.canrow[data-can=country]'); await pg.wait_for_function("location.hash === '#practice'"); await pg.wait_for_timeout(400)
@@ -69,7 +69,7 @@ async def main():
                 check(not pg.errs, f'{size}: no page errors {pg.errs[:2]}'); await pg.context.close()
                 # Reference
                 for tools, words in ((['excel'], ['Sort', 'Filter', 'Pivot table', 'XLOOKUP', 'IF', 'Remove duplicates', 'Running total']), (['tableau'], None), (['r'], [])):
-                    pg = await open_(b, url, size, dict(BASE, tools=tools), 'home'); await pg.evaluate("openLook(null)"); await pg.wait_for_selector('.lkrow'); await pg.wait_for_timeout(400)
+                    pg = await open_(b, url, size, dict(BASE, tools=tools), 'reference'); await pg.wait_for_selector('.lkrow'); await pg.wait_for_timeout(400)
                     got = await pg.locator('.lkchip').all_inner_texts()
                     check(got == words if words is not None else 'Join' in got and 'XLOOKUP' not in got and 'Pivot table' not in got, f'{size} {tools[0]}: You may know it as {got}')
                     await fits(pg, f'{size} {tools[0]} look', '.lkchip')
@@ -113,9 +113,12 @@ async def main():
             check(await pg.locator('.canrow').count() == 1, 'new learner: just the next ability'); await shot(pg, '412', 'path-new', 'night'); await pg.context.close()
             pg = await open_(b, url, '412', SOME, 'path', theme='night'); await pg.wait_for_selector('#canList'); await pg.evaluate("document.querySelector('#pathv').scrollTop = 0"); await shot(pg, '412', 'path', 'night'); await pg.context.close()
             # every ability points at a question whose own answer proves it
-            pg = await open_(b, url, '1366', BASE, 'path'); await pg.wait_for_selector('#canList')
-            for cid, ok in await pg.evaluate("CAN_DO.map(([id, t, test, q]) => { const e = nwQ().exercises.find(x => x.id === q); return [id, !!e && test(abilitySql(e))]; })"):
-                check(ok, f'ability {cid}: its question proves it')
+            src = (ROOT / 'src/app.html').read_text(); block = src[src.index('const CAN_DO'):src.index('let canAll')]
+            pairs = re.findall(r"\['(\w+)', '.*, '([A-Z]*[0-9]+\.[0-9]+)'\]", block)
+            check(len(pairs) == 10, f'ten abilities read ({len(pairs)})')
+            for cid, qid in pairs:
+                pg = await open_(b, url, '412', dict(BASE, progress=done(qid)), 'path'); await pg.wait_for_selector('#canList')
+                check(await pg.locator(f'.canrow.has[data-can={cid}]').count() == 1, f'ability {cid}: solving {qid} proves it'); await pg.context.close()
             await b.close()
     print(f'\n{len(fails)} failure(s)'); sys.exit(1 if fails else 0)
 asyncio.run(main())
