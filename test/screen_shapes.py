@@ -38,6 +38,32 @@ async def main():
                     await pg.evaluate('document.activeElement.blur()'); await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(400)
                     check(not await pg.evaluate("document.querySelector('.kbshort, .kbtiny')"), f'{T}: the room comes back')
                 check(not errs, f'{n}: no page errors {errs[:2]}'); await c.close()
+            # side by side: open folds and phones on their side only; follows the phone when it turns, never the keyboard
+            BESIDE = "() => { const q = document.querySelector('#main .qcard').getBoundingClientRect(), e = document.querySelector('#main .editor-wrap .CodeMirror').getBoundingClientRect(); return q.right <= e.left + 2 && q.top < innerHeight && e.top < innerHeight; }"
+            for w, h, want in ((940, 620, True), (859, 850, True), (850, 340, True), (716, 850, False), (412, 800, False), (768, 1024, False), (1366, 900, False)):
+                c = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=w < 1200, has_touch=w < 1200)
+                await c.add_init_script("for (const [k, v] of Object.entries(%s)) if (!localStorage.getItem('nwlab.' + k)) localStorage.setItem('nwlab.' + k, JSON.stringify(v))" % json.dumps(LEARNER))
+                pg = await c.new_page(); await pg.goto(url + '#practice'); await pg.wait_for_timeout(1300)
+                check(await pg.evaluate(BESIDE) == want, f'{w}x{h}: question and code {"side by side" if want else "stacked"}')
+                if want:
+                    await pg.tap('#main .CodeMirror-code'); await pg.wait_for_timeout(300); await pg.set_viewport_size({'width': w, 'height': h - (190 if h < 400 else 300)}); await pg.wait_for_timeout(600)
+                    check(await pg.evaluate(BESIDE) and 'Suppliers' in await pg.inner_text('#main .qcard'), f'{w}x{h}: the question stays beside the code while typing')
+                    if h > 400:
+                        ck = pg.locator('#main .tycheck'); bb = await ck.bounding_box(); check(bb and bb['y'] >= 0 and bb['y'] + bb['height'] <= h - 300, f'{w}x{h}: Check is in reach')
+                        await pg.locator('#hintBtn').scroll_into_view_if_needed(); await pg.tap('#hintBtn'); await pg.wait_for_timeout(250); check(await pg.evaluate("!!document.querySelector('.CodeMirror-focused')"), f'{w}x{h}: a tap on the question keeps the keyboard')
+                if (w, h) == (412, 800):
+                    await pg.set_viewport_size({'width': 860, 'height': 360}); await pg.wait_for_timeout(500); check(await pg.evaluate(BESIDE), 'turning the phone puts them side by side')
+                    await pg.set_viewport_size({'width': 412, 'height': 800}); await pg.wait_for_timeout(500); check(not await pg.evaluate(BESIDE), 'and turning it back stacks them')
+                await c.close()
+            # lessons: a picture's controls and the lesson's Next never overlap
+            for w, h in ((940, 620), (850, 340), (859, 850)):
+                c = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True)
+                await c.add_init_script("for (const [k, v] of Object.entries(%s)) if (!localStorage.getItem('nwlab.' + k)) localStorage.setItem('nwlab.' + k, JSON.stringify(v))" % json.dumps(LEARNER))
+                pg = await c.new_page(); await pg.goto(url + '#learn-fq-02-select-columns'); await pg.wait_for_timeout(1500); bad = 0
+                for y in range(0, 900, 60):
+                    await pg.evaluate("y => { document.querySelector('#learnv').scrollTop = y; }", y); await pg.wait_for_timeout(40)
+                    bad += await pg.evaluate("() => { const a = document.querySelector('.sqv-bar').getBoundingClientRect(), f = document.querySelector('.reader>.lfoot').getBoundingClientRect(); return a.top < f.bottom - 3 && a.bottom > f.top + 3 ? 1 : 0; }")
+                check(not bad, f'{w}x{h}: Step and Next never overlap ({bad})'); await c.close()
             await b.close()
     print(f'\n{len(fails)} failure(s)'); sys.exit(1 if fails else 0)
 if __name__ == '__main__': asyncio.run(main())

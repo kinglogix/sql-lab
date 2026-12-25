@@ -487,6 +487,41 @@ li.CodeMirror-hint-active {
 .hname input,.setname input{font:15px var(--sans);padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);min-width:0;width:min(220px,100%)}
 .setname small{display:block;color:var(--muted);font-size:12.5px}
 .setname{display:grid;gap:6px;margin:0 0 14px}
+/* ---------- side by side: open folds and turned phones (setDuo) ---------- */
+.app.duo.v-practice main{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);grid-template-rows:auto auto auto auto auto minmax(0,1fr);column-gap:14px;padding:12px max(14px,env(safe-area-inset-right,0px)) 24px max(14px,env(safe-area-inset-left,0px));align-items:start}
+.app.duo.v-practice main>*{grid-column:2;min-width:0;margin-top:0}
+.app.duo.v-practice main>:is(.sr,.lcrumb,.wustrip,.lwu){grid-column:1/-1;margin-bottom:10px}
+.app.duo.v-practice main>.sr{margin:0}
+.app.duo.v-practice main>.qcard:not(.lwu){grid-column:1;grid-row:5/span 2;position:sticky;top:0;max-height:calc(100dvh - var(--hh,58px) - 26px);overflow:auto;overscroll-behavior:contain;padding:12px 14px}
+.app.duo.v-practice main>.editor-wrap{grid-row:5}
+.app.duo.v-practice main>.dstack{grid-row:6}
+.app.duo.v-practice main>.dstack>.results{margin-top:12px}
+.app.duo.v-practice .qprompt{font-size:16px}
+/* typing: question on the left with Check under it, code on the right, keys along the bottom */
+.app.duo.v-practice .editor-wrap.kbsnap{--qw:38%}
+.app.duo.v-practice .editor-wrap.kbsnap>:is(.CodeMirror,.edbar){margin-left:var(--qw)}
+.app.duo.v-practice .editor-wrap.kbsnap>.tybar{position:absolute;left:0;width:var(--qw);top:calc(var(--kbcode) - 50px);height:50px;border-bottom:0;border-right:1.5px solid var(--line);padding:4px 12px}
+.app.duo.v-practice .editor-wrap.kbsnap>.tybar .tysum{display:none}
+.app.duo.v-practice .editor-wrap.kbsnap>.tybar .tycheck{flex:1}
+body.kbsnap .app.duo.v-practice main>.qcard:not(.lwu){position:fixed;z-index:71;left:0;top:var(--kbtop,0px);width:38%;height:calc(var(--kbcode) - 50px);max-height:none;margin:0;border-radius:0;border:0;border-right:1.5px solid var(--line);box-shadow:none;padding:10px 12px 10px max(12px,env(safe-area-inset-left,0px))}
+body.kbsnap .app.duo.v-practice main>.qcard::after{content:none}
+body.kbsnap .app.duo.v-practice .qcard .qtop{display:none}
+body.kbsnap .app.duo.v-practice main:has(.kbtiny)>.qcard:not(.lwu){height:var(--kbcode)}
+/* a phone on its side */
+@media (max-height:460px){
+  .app.duo>header{padding-block:4px}
+  .app.duo.v-practice main{padding-top:8px}
+  .app.duo .dsand>:is(.dh1,.dlead){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .app.duo .dsand .editor-wrap:not(.kbsnap) .lcm .CodeMirror,.app.duo .dsand .editor-wrap:not(.kbsnap) .lcm .CodeMirror-scroll{min-height:110px;max-height:150px}
+}
+/* the sandbox: write on the left, results and tables on the right */
+.app.duo .dwrap.dsand{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}
+.app.duo .dsand>:not(.dsa,.dsb){grid-column:1/-1}
+.app.duo .dsand>.dh1{font-size:24px}
+.app.duo .dsand>.dback{justify-self:start}
+.app.duo .dsb>.dh2:first-of-type{margin-top:0}
+.app.duo .dsb>.dout:not([hidden])+.dh2{margin-top:18px}
+.app.duo #drillv{padding:12px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 /* touch editing: room below so the editor can scroll up above the keyboard */
 body.edtouch main{padding-bottom:45vh}
 /* snap to keyboard: the editor card fills the visible area above the keyboard (src/editorkit.js) */
@@ -1269,6 +1304,7 @@ header>.btn,header>.hicon{flex:none}
       </div>
       <textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL editor"></textarea>
     </div>
+    <div class="dstack">
     <div class="status" id="status" role="status" aria-live="polite"></div>
 
     <section class="results">
@@ -1282,6 +1318,7 @@ header>.btn,header>.hicon{flex:none}
       </div>
       <div class="tabpane" id="pane"></div>
     </section>
+    </div>
   </main>
   <nav class="rail lrail" id="lrail" aria-label="Lesson outline" hidden></nav>
   <section id="learnv" role="main" aria-label="Lesson" hidden></section>
@@ -2736,6 +2773,14 @@ window.__sqlHint = ed => sqlHint(ed); // test hook
 function withSchema(id, fn){ if (!id || id === dsId) return fn(); const info = dsInfo[id]; if (!info || !info.data) return fn(); const keep = DATA; DATA = info.data; try { return fn(); } finally { DATA = keep; } }
 /* The typing bar: one line of the question (tap to read it all) with Check, shown above the editor only while typing
    (CSS). Its buttons keep the editor focused, so the keyboard stays up until Check needs the room for the verdict. */
+/* An open fold, or a phone on its side: the question and the code sit side by side (.duo). Touch screens only; never decided while the
+   keyboard is up, because it changes the shape of the screen without anyone turning the phone. */
+function setDuo(){
+  if (document.body.classList.contains('typing') || document.body.classList.contains('kbsnap') || document.querySelector('.CodeMirror-focused')) return;
+  const w = innerWidth, h = innerHeight, on = matchMedia('(pointer:coarse)').matches && w >= 761 && w <= 1100 && w / h >= .85, app = $('#app');
+  if (app.classList.contains('duo') === on) return; app.classList.toggle('duo', on);
+  requestAnimationFrame(() => { if (cm) { cm.refresh(); fitEditor(); } });
+}
 function typingBar(wrap, o){
   const full = el('div',{class:'tyfull',hidden:true});
   const label = el('b',{}), line = el('span',{class:'tyline'});
@@ -2794,6 +2839,8 @@ function setupEditor(){
       inline: () => true, card: () => document.querySelector('#main .editor-wrap'), onLayout: () => { document.body.classList.remove('typing', 'edtouch'); fitEditor(); }});
     cm = m.cm; edkit = m.kit;
     const pwrap = document.querySelector('#main .editor-wrap'); pwrap.classList.add('tyon');
+    // side by side, the question stays beside the code while typing: a tap there must not close the keyboard
+    $('#main .qcard').addEventListener('mousedown', ev => { if (document.body.classList.contains('kbsnap')) ev.preventDefault(); });
     setTypingQuestion = typingBar(pwrap, {cm:() => cm, run:() => runSQL(), check:() => checkSQL()});
     { const e = exById(curId); if (e) setTypingQuestion(e.id, e.prompt); }
     cm.on('cursorActivity', () => { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; for (const rb of document.querySelectorAll('#runBtn, #main .tyrun')) if (rb.textContent !== t) rb.textContent = t; });
@@ -4146,6 +4193,7 @@ function wire(){
   addEventListener('resize', () => { if (!$('#dspop').hidden) closeDsPop(); });
   const hdr = document.querySelector('header'); const setHH = () => document.documentElement.style.setProperty('--hh', hdr.offsetHeight + 'px'); setHH();
   if (window.ResizeObserver) new ResizeObserver(setHH).observe(hdr);
+  setDuo(); addEventListener('resize', setDuo);
   if (window.ResizeObserver) { // the room strip or a button changed size: recompute walk zones + decoration slots, and re-settle Sky
     const ro = new ResizeObserver(() => { roomLayout(); const w = $('#skyground').clientWidth; if (!w || !skyS.inst || !skyActive()) return;
       const old = skyS.sig, m = skyS.mode, sp = JSON.stringify(skyS.spots); skyLayout(); if (skyS.sig === old || m === 'away') return;

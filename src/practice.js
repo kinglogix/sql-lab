@@ -117,18 +117,19 @@ function renderSandbox(){
   const idea = el('p',{class:'didea','aria-live':'polite',hidden:true}), ideas = SAND_IDEAS[dsId] || []; let ii = Math.floor(Math.random() * (ideas.length || 1));
   const keptBox = el('div',{class:'dkept'});
   const keep = el('button',{class:'btn',id:'sandKeep',type:'button',text:'Keep',onclick:() => { const ok = sandKeep(get()); snd('select'); keep.textContent = ok ? 'Kept ✓' : bare(get()) ? 'Already kept' : 'Nothing yet'; setTimeout(() => { keep.textContent = 'Keep'; }, 1400); drawKept(); }});
-  W.append(wrap, el('div',{class:'dacts'}, el('button',{class:'btn primary',id:'sandRun',type:'button',text:'Run',onclick:() => run()}), keep,
+  const A = el('div',{class:'dsa'}), B = el('div',{class:'dsb'}); W.append(A, B);   // side by side on an open fold (.duo)
+  A.append(wrap, el('div',{class:'dacts'}, el('button',{class:'btn primary',id:'sandRun',type:'button',text:'Run',onclick:() => run()}), keep,
     S.m && S.m.kit ? el('button',{class:'btn ghost',type:'button',text:'Tidy up',onclick:() => { snd('swipe'); S.m.kit.format(); }}) : null,
     el('button',{class:'btn ghost',id:'sandClear',type:'button',text:'Clear',onclick:() => { sandKeep(get()); set(''); out.hidden = true; drawKept(); if (ed) ed.focus(); }}),
-    ideas.length ? el('button',{class:'lnk',id:'sandIdea',type:'button',text:'Give me an idea',onclick:() => { idea.hidden = false; idea.textContent = ideas[ii++ % ideas.length]; }}) : null), idea, out);
+    ideas.length ? el('button',{class:'lnk',id:'sandIdea',type:'button',text:'Give me an idea',onclick:() => { idea.hidden = false; idea.textContent = ideas[ii++ % ideas.length]; }}) : null), idea); B.append(out);
   // the tables, one tap away
-  W.append(el('h2',{class:'dh2',text:'What’s in here'})); const chips = el('div',{class:'dchips'}), slot = el('div',{class:'dtable'}); let on = null;
+  B.append(el('h2',{class:'dh2',text:'What’s in here'})); const chips = el('div',{class:'dchips'}), slot = el('div',{class:'dtable'}); let on = null;
   for (const t of TABLES()) { const c = el('button',{class:'dchip',type:'button','aria-pressed':'false','data-table':t}, el('span',{text:t}), el('small',{text:DATA[t].rows.length.toLocaleString()}));
     c.onclick = () => { chips.querySelectorAll('.dchip').forEach(x => x.setAttribute('aria-pressed', 'false')); slot.textContent = ''; if (on === t) { on = null; return; } on = t; c.setAttribute('aria-pressed', 'true');
       const nm = 'dbo.' + (t.includes(' ') ? `[${t}]` : t); slot.append(gridEl(NWEngine.run(db, `SELECT TOP 5 * FROM ${nm}`), 5, {plain:true}), el('div',{class:'dacts'}, el('button',{class:'btn',type:'button',text:'Put the name in my query',onclick:() => { if (ed) { ed.replaceSelection(nm); ed.focus(); } else { ta.value += nm; ta.focus(); } }})));
       slot.querySelector('.gridmeta').textContent = `${t} · first 5 of ${DATA[t].rows.length.toLocaleString()} rows · ${DATA[t].columns.length} columns`; };
     chips.append(c); }
-  W.append(chips, slot, keptBox);
+  B.append(chips, slot, keptBox);
   function drawKept(){ keptBox.textContent = ''; const k = sandGet().kept; if (!k.length) return; keptBox.append(el('h2',{class:'dh2',text:'Your queries'})); const ul = el('ul',{class:'dlist'});
     k.forEach(q => ul.append(el('li',{class:'dkeptrow'}, el('button',{class:'drow',type:'button',onclick:() => { sandKeep(get()); set(q.sql); drawKept(); out.hidden = true; V.scrollTop = 0; }}, el('span',{class:'tt',text:sandTitle(q.sql)})),
       el('button',{class:'dx',type:'button','aria-label':'Remove ' + sandTitle(q.sql),text:'✕',onclick:() => { const n = sandGet(); n.kept = n.kept.filter(x => x.t !== q.t || x.sql !== q.sql); sandPut(n); drawKept(); }}))));
