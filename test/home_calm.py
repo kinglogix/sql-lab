@@ -102,7 +102,7 @@ async def main(url):
                 await pg.wait_for_selector(sel + (' .CodeMirror' if sel != '#homeLevel' else ' .hlv')); await pg.wait_for_timeout(600)
                 boxes.append(await pg.evaluate(BOX, sel)); await shot(pg, f'{size}-col-{sel[1:]}')
                 if sel == '#firstQuery': await pg.click('#fqSkip')
-                if sel == '#homeLevel': await pg.click('#lv-new')
+                if sel == '#homeLevel': await pg.click('#lv-new'); await pg.click('#toolsSkip')
             check(all(abs(a - c) <= 1 for x in boxes for a, c in zip(x, boxes[0])), f'{size}: one column on all three {boxes}')
             check(size in ('360', '412') or 600 <= boxes[0][2] <= 660, f'{size}: the roomy width ({boxes[0][2]})')
             await pg.context.close()
@@ -208,7 +208,7 @@ async def main(url):
                     check(' of 130' not in text, f'{size} {theme} {name}: no "x of 130"')
                     check(await pg.locator('#progLine').count() == (1 if name == 'home-mid' else 0), f'{size} {theme} {name}: progress line hidden at zero')
                     check(not await pg.evaluate(CARDS), f'{size} {theme} {name}: Sky clear of card outlines {await pg.evaluate(CARDS)}')
-                    if size == '360': check(await above_nav(pg, '#upBtn') and await above_nav(pg, '.hstrip'), f'{size} {theme} {name}: Up next and path strip without scrolling')
+                    if size == '360': check(await above_nav(pg, '#upBtn') and not await pg.locator('#home .hstrip').count(), f'{size} {theme} {name}: Up next without scrolling, no path strip on the phone')
                     if size == '412': check(await pg.evaluate("(() => { const h = document.querySelector('#home'); return h.scrollHeight <= h.clientHeight + 1; })()"), f'{size} {theme} {name}: fits without scrolling')
                     if size == '1366':
                         l, r = await pg.evaluate("[...document.querySelectorAll('.upnext, .hover')].map(c => c.getBoundingClientRect().top)")

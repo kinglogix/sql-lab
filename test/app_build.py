@@ -24,7 +24,7 @@ async def main():
             await pg.fill('#nameAsk input', 'Sam')
             h1 = await pg.locator('#levelTitle').inner_text()
             check(h1 == 'How familiar are you with SQL?', f'name and experience share a screen ({h1})')
-            await pg.click('#lv-new')
+            await pg.click('#lv-new'); await pg.click('#toolsSkip')
             check(await pg.evaluate("JSON.parse(localStorage.getItem('nwlab.userName'))") == 'Sam', 'name saved')
             chapter = pg.locator('#chapterLive[data-scene="1"]')
             await chapter.locator('.CodeMirror').wait_for()

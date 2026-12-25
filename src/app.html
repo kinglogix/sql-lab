@@ -1559,7 +1559,7 @@ function openWu(){
       const ed = quickEditor(); if (ed) ed.on('change', () => placeSave());
     }
   } else {
-    const blank = wuBlank(), note = blank ? wuNotes()[id] : null, show = blank && wuKind() !== 'mix' ? wuServe(id) : id;
+    const blank = wuBlank(), note = blank ? wuNotes()[id] : null, show = blank && wuKind() !== 'mix' && !(wu.qs && wu.qs.ladder != null) ? wuServe(id) : id;
     openEx(show, {wu:true, blank});
     if (note && note.peek === today()) { wu.peek[wu.i] = true; syncSolLock(); }
     if (note && note.sql) setSQL(note.sql);
@@ -1582,7 +1582,7 @@ function renderWuStrip(){
   const ce = exById(curId); $('#similarBtn').hidden = !sample || !!wu || !ce || isConcept(ce); syncSolLock(); const wasAttend = skyS.mode === 'attend'; skySync(); if (wu && !wasAttend && skyS.mode === 'attend') skyBubble(skyLine(wu.qs ? 'qs' : 'wu')); if (!wu) return; s.textContent = '';
   const dots = el('span',{class:'wdots','aria-hidden':'true'}); wu.ids.forEach((id, i) => dots.append(el('i',{class: wu.res[i] || (i===wu.i ? 'cur' : '')})));
   const q = !!wu.qs, k = wuKind(), mix = q && !!wu.qs.mix;
-  s.append(el('span',{}, el('b',{id: q ? 'qsPos' : null,text: q ? `${mix ? 'Mix it up · ' : ''}${wu.i+1} of ${wu.ids.length}` : `Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub wsub',text: mix ? '' : q ? (k === 'new' ? ' · a new one' : ' · from memory') : ' · from memory'})), dots,
+  s.append(el('span',{}, el('b',{id: q ? 'qsPos' : null,text: q ? `${mix ? 'Mix it up · ' : ''}${wu.i+1} of ${wu.ids.length}` : `Warm-up ${wu.i+1} of ${wu.ids.length}`}), el('span',{class:'hsub wsub',text: mix ? '' : q ? (wu.qs.ladder != null && wu.i ? ' · one step on' : k === 'new' ? ' · a new one' : ' · from memory') : ' · from memory'})), dots,
     el('button',{class:'btn',id:'wuSkip',text:'Skip',onclick:()=>wuNext('skip')}), el('button',{class:'btn ghost',id:'wuExit',text: q ? 'Stop' : 'Exit',onclick:()=>endWarmup(true)}));
 }
 function wuPass(){
@@ -1642,7 +1642,17 @@ function endWarmup(early){
 /* ---------- "I have 5 minutes": one tap, three short things from the learner's real state ---------- */
 const QS_DONE = ['Nice little session. I\'m proud of you.', 'That was a good five minutes. Tea?', 'Small steps add up. Well done.', 'Cosy and done. See you next time.'];
 const QS_STOP = ['That\'s okay. Everything keeps until you\'re back.', 'Stopping is allowed. I\'ll be here.'];
+/* For people who have used SQL: three questions from the bank, each asking one decision more than the one before. A clean run moves up a rung
+   (nwlab.qsStep); anything skipped or peeked at stays. 'some' starts at the first rung, 'regular' at the second. */
+const LADDERS = [['6.1','7.1','7.3'], ['2.2','10.1','10.3'], ['JN1.1','J5','J2']];
+function quickLadder(){
+  const level = store.get('level', null); if (dsId !== LDS || !['some','regular'].includes(level)) return null;
+  const base = level === 'regular' ? 1 : 0, step = Math.max(base, store.get('qsStep', base) | 0);
+  const ids = LADDERS[step]; if (!ids || !ids.every(id => { const e = exById(id); return !!e && !isConcept(e) && UN.canQ(id); })) return null;
+  return Object.assign(ids.map(id => ({id, k: progress[id] === 'done' ? 'recall' : 'new'})), {step});
+}
 function quickPlan(){
+  const rung = quickLadder(); if (rung) return rung;
   const all = allExercises(), used = new Set(), items = [], due = dueList();
   const ok = id => { const e = exById(id); return !!e && !isConcept(e) && !used.has(id) && UN.canQ(id); };
   const add = (id, k) => { used.add(id); items.push({id, k}); };
@@ -1663,6 +1673,7 @@ function startQuick(){
   const items = quickPlan(); if (!items.length) { renderHome(); return; }
   closeModalQuiet();
   wu = {ids: items.map(x => x.id), i:0, res:[], peek:[], checked:[], qs:{kinds: items.map(x => x.k), t0:Date.now(), elapsed:0}};
+  if (items.step != null) wu.qs.ladder = items.step;
   openWu(); go('practice');
 }
 function resumeQuick(){
@@ -1696,10 +1707,14 @@ function endQuick(w, early){
   const box = el('div',{class:'qssky','aria-hidden':'true'}), spot = el('div',{class:'spot'}); box.append(spot); sh.append(box);
   if (window.Sky) spot.innerHTML = Sky.prop('rug', .54);
   const line = a => a[Math.floor(Math.random() * a.length)];
-  sh.append(el('h2',{id:'qsDoneTitle',text: done ? `${done} done in ${mins} min` : w.qs.mix && !early ? 'Saved for another time' : 'Stopped for now'}), el('p',{id:'qsDoneLine',text: done ? line(QS_DONE) : line(QS_STOP)}));
+  const doneLines = QS_DONE.filter(t => mins >= 4 || !t.includes('five minutes'));
+  let up = false;
+  if (w.qs.ladder != null) { up = !early && w.ids.every((id, i) => w.res[i] === 'pass' && !w.peek[i] && !withHelp(id)); store.set('qsStep', w.qs.ladder + (up ? 1 : 0)); }
+  sh.append(el('h2',{id:'qsDoneTitle',text: done ? `${done} done in ${mins} min` : w.qs.mix && !early ? 'Saved for another time' : 'Stopped for now'}), el('p',{id:'qsDoneLine',text: done ? line(doneLines) : line(QS_STOP)}));
+  if (up && w.qs.ladder + 1 < LADDERS.length) sh.append(el('p',{id:'qsNext',class:'hsub2',text:'Next time, one step harder.'}));
   const row = el('div',{class:'qactions'});
   const again = w.qs.mix ? mixPool(w.qs.mix).length > 0 : quickPlan().length > 0;
-  if (again) row.append(el('button',{class:'btn primary',id:'qsAgain',text: w.qs.mix ? 'Mix again' : 'Another 5 minutes',onclick: w.qs.mix ? () => startMix(w.qs.mix) : startQuick}));
+  if (again) row.append(el('button',{class:'btn primary',id:'qsAgain',text: w.qs.mix ? 'Mix again' : w.qs.ladder != null ? 'Another round' : 'Another 5 minutes',onclick: w.qs.mix ? () => startMix(w.qs.mix) : startQuick}));
   row.append(el('button',{class: again ? 'btn' : 'btn primary',id:'qsHome',text:'Back home',onclick:() => { closeModalQuiet(); go('home'); }}));
   sh.append(row); m.append(sh); m.onclick = ev => { if (ev.target === m) closeModalQuiet(); };
   if (window.createSky && skyShow()) { try { qsSky = seasonsDress(createSky(spot, {coat:'red', size:64, style:'cel', x:0})); qsSky.el.dataset.qs = '1'; setTimeout(() => { if (qsSky) { qsSky.jump(); if (done && !skyRM()) qsSky.celebrate(1800); } }, 250); } catch (x) {} }
@@ -2303,7 +2318,7 @@ function previewStartup(){
 
 /* Every nwlab.* key the app writes is in one of these three lists (test/save_safety.py fails on a new one that is not).
    Start over erases the first two; the third is what Settings promises to keep. */
-const LEARNING_KEYS = ['userName','askedName','tools','sheetView','level','homeStarted','world','worldAsked','dataset',
+const LEARNING_KEYS = ['userName','askedName','tools','toolsAsked','qsStep','sheetView','level','homeStarted','world','worldAsked','dataset',
   'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft'];
 const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes'];   // one set per world
 const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
@@ -3288,12 +3303,11 @@ function homeWarm(){
   if (wu && !wu.qs) return {resume:true, done: wu.res.filter(Boolean).length, of: wu.ids.length};
   const n = warmupSet().length; return n ? {n} : null;
 }
-// One flow: warm-ups that are due run first, then the lesson or practice opens by itself.
+// The main button goes straight to the next step; only a warm-up already under way comes first.
 function homeContinue(n){
   if (n.kind === 'finished') { n.run(); return; }
   if (wu && !wu.qs) { go('practice'); return; }
-  const set = warmupSet();
-  if (set.length) beginWarmup(set, n.run); else n.run();
+  n.run();   // a due warm-up is the quiet alternative on Home, not a gate in front of the next step
 }
 // Another dataset is open (when a second one exists): Up next is simply where you left off there. The Path is Northwind's.
 function homeDataset(){
@@ -3307,13 +3321,13 @@ function homeSkyFirst(host){
 }
 /* "Tools you know": multi-select chips. The order of the picks is the order Sky prefers when a tip has several versions. */
 const TOOL_OPTS = [['excel','Excel'],['sheets','Google Sheets'],['tableau','Tableau'],['powerbi','Power BI'],['pandas','Python (pandas)'],['r','R']];
-function toolPicker(start, answered, onChange){
+function toolPicker(start, answered, onChange, opts = TOOL_OPTS, noneLabel = 'None of these'){
   let sel = start.slice(), none = answered && !sel.length;
   const wrap = el('div',{class:'tchips',role:'group','aria-label':'Tools you know'});
   const paint = () => { wrap.querySelectorAll('button').forEach(b => { const k = b.dataset.tool; const i = sel.indexOf(k); const on = k === 'none' ? none : i >= 0;
     b.setAttribute('aria-pressed', String(on)); const n = b.querySelector('i'); if (n) n.textContent = i >= 0 && sel.length > 1 ? String(i + 1) : ''; }); };
   const pick = k => { if (k === 'none') { none = !none; if (none) sel = []; } else { none = false; sel = sel.includes(k) ? sel.filter(x => x !== k) : sel.concat(k); } paint(); onChange(sel.slice(), none); };
-  TOOL_OPTS.concat([['none','None of these']]).forEach(([k, t]) => wrap.append(el('button',{class:'tchip' + (k === 'none' ? ' none' : ''),type:'button','data-tool':k,'aria-pressed':'false',onclick:() => { snd('select'); pick(k); }}, el('span',{text:t}), k === 'none' ? null : el('i',{'aria-hidden':'true'}))));
+  opts.concat([['none',noneLabel]]).forEach(([k, t]) => wrap.append(el('button',{class:'tchip' + (k === 'none' ? ' none' : ''),type:'button','data-tool':k,'aria-pressed':'false',onclick:() => { snd('select'); pick(k); }}, el('span',{text:t}), k === 'none' ? null : el('i',{'aria-hidden':'true'}))));
   paint(); return wrap;
 }
 function homeNameAsk(onSkip){
@@ -3497,6 +3511,40 @@ function renderFirstQuery(wrap){
   L.mount();
   const title = box.querySelector('h1'); title.tabIndex = -1; title.focus({preventScroll:true}); $('#home').scrollTop = 0;
 }
+/* One optional question after name and level, asked once: what do you already work with? (nwlab.tools; nwlab.toolsAsked) */
+const ASK_TOOLS = TOOL_OPTS.slice(0, 4);
+const toolsDue = () => !OWNER_PROFILE && !Array.isArray(store.get('tools', null)) && !store.get('toolsAsked', false);
+let toolsStep = null;   // {then, sel, none}: kept here so a late re-render of Home cannot lose the question
+function askTools(then){ toolsStep = {then, sel:[], none:false}; renderHome(); }
+function toolsAnswer(save){
+  const t = toolsStep; toolsStep = null; store.set('toolsAsked', true);
+  if (save && (t.sel.length || t.none)) store.set('tools', t.sel);
+  t.then();
+}
+function renderHomeTools(wrap){
+  wrap.classList.add('hfirstw');
+  const box = el('div',{class:'hfirst hlevelbox',id:'homeTools'}), spot = el('div',{class:'spot'});
+  box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot), el('h1',{id:'toolsTitle',text:'What do you already work with?'}),
+    el('p',{class:'hflead',text:'Optional. Sky can compare SQL to it.'}),
+    toolPicker(toolsStep.sel, toolsStep.none, (v, none) => { toolsStep.sel = v; toolsStep.none = none; }, ASK_TOOLS, 'None yet'),
+    el('div',{class:'toolsact'}, el('button',{class:'btn primary',id:'toolsGo',type:'button',text:'Continue',onclick:() => { snd('select'); toolsAnswer(true); }}),
+      el('button',{class:'hpick',id:'toolsSkip',type:'button',text:'Skip',onclick:() => toolsAnswer(false)})));
+  wrap.append(box); finishFirstStep(box, spot);
+}
+/* Learners from before the question: one quiet line at the bottom of Home, opened or closed by them. */
+function toolsCard(){
+  const card = el('section',{class:'toolscard',id:'toolsCard','aria-label':'What do you already work with?'});
+  let sel = [], none = false;
+  const close = el('button',{class:'iconbtn',id:'toolsClose',type:'button','aria-label':'Dismiss',text:'✕',onclick:() => { store.set('toolsAsked', true); card.remove(); }});
+  const open = el('button',{class:'lnk',id:'toolsOpen',type:'button',text:'What do you already work with?',onclick:() => {
+    open.disabled = true;
+    card.append(toolPicker(sel, none, (v, n) => { sel = v; none = n; }, ASK_TOOLS, 'None yet'),
+      el('button',{class:'btn',id:'toolsDone',type:'button',text:'Done',onclick:() => { store.set('toolsAsked', true); if (sel.length || none) store.set('tools', sel); renderHome(); }}));
+    card.querySelector('#toolsDone').scrollIntoView({block:'nearest'});
+  }});
+  card.append(el('div',{class:'tchead'}, open, close));
+  return card;
+}
 function renderHomeLevel(wrap){
   wrap.classList.add('hfirstw');
   const box = el('div',{class:'hfirst hlevelbox',id:'homeLevel'}), spot = el('div',{class:'spot'});
@@ -3514,10 +3562,13 @@ function renderHomeLevel(wrap){
   const chooseLevel = v => {
     snd('select'); saveName();
     if (DS.length > 1 && store.get('worldAsked', null) === null) store.set('worldAsked', false);
-    if (v === 'new' || v === 'skip') { store.set('level', v);
-      if (store.get('dataStart',0) === 3 || store.get('dataChapter',{})?.done) learnGo('learn-' + DATA_LESSON + '-from-data');
-      else openDataStart(); }
-    else placementStart(v);
+    const go_ = () => {
+      if (v === 'new' || v === 'skip') { store.set('level', v);
+        if (store.get('dataStart',0) === 3 || store.get('dataChapter',{})?.done) learnGo('learn-' + DATA_LESSON + '-from-data');
+        else openDataStart(); }
+      else placementStart(v);
+    };
+    if (toolsDue()) askTools(go_); else go_();
   };
   [['new','New to SQL, or not sure','Start at the very beginning'], ['some',"I've used SQL before",'A few quick cards find your spot'], ['regular','I write SQL regularly','Quick cards, to skip what you know']].forEach(([v, t, sub]) =>
     list.append(el('button',{class:'hlv',id:'lv-' + v,type:'button','data-level':v,onclick:() => chooseLevel(v)}, el('b',{text:t}), el('small',{text:sub}))));
@@ -3554,7 +3605,7 @@ function renderHomeWorld(wrap){
 function finishFirstStep(box, spot){
   homeSkyFirst(spot);
   const title = box.querySelector('h1');
-  $('#app').classList.toggle('firstrun', box.id === 'homeLevel');
+  $('#app').classList.toggle('firstrun', box.id === 'homeLevel' || box.id === 'homeTools');
   if (box.id === 'homeWorld') { setTopnav('practice'); setBnav('practice'); }   // the world question is Practice's first screen
   if ($('#resumePlacement')) return;
   title.tabIndex = -1;
@@ -3569,36 +3620,41 @@ function renderHome(){
   h.textContent = '';
   $('#app').classList.remove('firstrun');   // the name and level questions put it back: no navigation until a start is chosen
   const wrap = el('div',{class:'hwrap'}); h.append(wrap);
-  if (homeLevelDue()) { if (firstQueryDue()) renderFirstQuery(wrap); else renderHomeLevel(wrap); return; }
+  if (homeLevelDue()) { if (firstQueryDue()) renderFirstQuery(wrap); else if (toolsStep) renderHomeTools(wrap); else renderHomeLevel(wrap); return; }
   refreshCards();
-  const pending = placementSession();
-  if (pending) {
-    wrap.append(el('button',{id:'resumePlacement',class:'btn primary',type:'button',
-      text:pending.pl.result ? 'See placement result' : 'Resume placement',onclick:() => cardsOpen('placement')}));
-  }
-  // One layout in every state: room, greeting, Up next, path, one short-session row, one progress line.
+  // A half-done placement is the next step only when there is nothing else to show for themselves; otherwise it is a quiet link.
+  const pending = placementSession(), placeFirst = !!pending && !Object.keys(nwProg()).length && !Object.keys(lrecAll()).length;
+  // One layout in every state: room, greeting, one next step, one quiet alternative, one line on what they can do. Wide screens add the path.
   let nx = dsId === LDS ? homeNext() : homeDataset();
   if (nx && dsId === LDS && !pending && chapterDue()) nx = chapterNext(nx);
   if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
   const now = new Date(), hr = now.getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-  wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), el('p',{class:'hnext',text:'Here\'s your next step.'}), el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
+  wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
   homeSkySync();
   const invite = worldInvite(nx); if (invite) wrap.append(invite);
   const grid = el('div',{class:'hgrid2'}); wrap.append(grid);
   const hl = el('div',{class:'hcol1'}), hrr = el('div',{class:'hcol2'}); grid.append(hl, hrr);
   const warm = homeWarm();
-  // ---- Up next: the one primary button ----
-  if (nx) hl.append(homeNextCard(nx, {warm: ['finished','chapter'].includes(nx.kind) ? null : warm, onGo: () => { store.set('homeStarted', true); snd('transition_up'); nx.kind === 'chapter' ? nx.run() : homeContinue(nx); }}));
-  else hl.append(el('section',{class:'hcard today upnext','aria-label':'Up next'}, el('span',{class:'heyebrow',text:'Up next'}), el('p',{class:'hsub2',text:'Getting your path ready…'})));
-  if (nx) hl.append(homePathStrip(nx.S));
-  // ---- one quiet row: the warm-up when one is due, otherwise a 5-minute session ----
+  // ---- the one primary button ----
+  const linkText = pending && (pending.pl.result ? 'See placement result' : 'Resume placement');
+  if (placeFirst) hl.append(el('section',{class:'hcard today upnext','aria-label':'Up next','data-state':'placement'},
+    el('span',{class:'heyebrow',text:'Up next'}), el('h2',{class:'hutitle',id:'upTitle',text:'Find your spot'}),
+    el('p',{class:'hsub2',text: pending.pl.result ? 'Your quick cards are done.' : 'A few quick cards, so you skip what you know.'}),
+    el('button',{class:'btn primary hgo',id:'resumePlacement',type:'button',text:linkText,onclick:() => cardsOpen('placement')})));
+  else if (nx) {
+    const card = homeNextCard(nx, {warm: ['finished','chapter'].includes(nx.kind) || !(warm && warm.resume) ? null : warm, onGo: () => { store.set('homeStarted', true); snd('transition_up'); nx.kind === 'chapter' ? nx.run() : homeContinue(nx); }});
+    if (pending) card.append(el('button',{class:'lnk hrecap',id:'resumePlacement',type:'button',text:linkText,onclick:() => cardsOpen('placement')}));
+    hl.append(card);
+  } else hl.append(el('section',{class:'hcard today upnext','aria-label':'Up next'}, el('span',{class:'heyebrow',text:'Up next'}), el('p',{class:'hsub2',text:'Getting your path ready…'})));
+  // ---- one quiet alternative: the warm-up when one is due, otherwise a short session ----
   const due = wu && !wu.qs ? 0 : warmupSet().length, resuming = !!(wu && wu.qs) || !!quickPending;
   const short = due && !resuming && !(nx && nx.kind === 'chapter')
     ? el('button',{class:'hpill',id:'wuBtn',type:'button',text:`Warm-up · ${due} due`,title:`About ${due * 2} minutes, from memory`,onclick:startWarmup})
     : nx && nx.kind === 'chapter' && !resuming ? null : qsPill();   // nothing to practise yet: the chapter is the one thing to do
   if (short) hl.append(el('section',{class:'hshort','aria-label':'Short on time'}, el('div',{class:'hpills'}, short)));
-  const line = homeProgress(due); if (line) hl.append(line);
+  const line = homeAbility(); if (line) hl.append(line);
   if (!userName() && !store.get('askedName', false)) hl.append(homeNameAsk());
+  if (toolsDue() && dsId === LDS) hl.append(toolsCard());
   // ---- wide screens: the fuller path overview ----
   if (nx) hrr.append(homePathOverview(nx.S, nx));
 }
@@ -3611,18 +3667,39 @@ function chapterNext(n){
   const st = dataChapterState(), started = !!store.get('dataChapter', null) || !!st.step;
   return {...n, kind:'chapter', started, away:false, segs:[], eyebrow: n.topic ? `Up next · ${ttl(n.topic)}` : 'Up next', title:'Opening chapter', run: openDataStart};
 }
-/* One quiet line: nothing until there is something solved, and never "x of 130". */
-function homeProgress(due){
-  const solved = allExercises().filter(e => progress[e.id] === 'done').length, rv = cardsRevisitLine();
-  const again = rewrittenThisWeek();
-  if (!solved && !rv && !again) return null;
+/* One line in ability words, read from the SQL of the questions they solved unaided (and the practice of lessons they finished).
+   Ordered easiest first; the line names the two furthest along. Nothing until there is something to say. */
+const ABILITIES = [
+  ['pull a whole table', s => /^SELECT (TOP \d+ )?\*/.test(s)],
+  ['choose columns', s => /^SELECT (TOP \d+ |DISTINCT )?(?!\*)(?!TOP|DISTINCT)\[?\w/.test(s) && !/^SELECT [^()]*(COUNT|SUM|AVG|MIN|MAX)\(/.test(s)],
+  ['rename columns and list each value once', s => /^SELECT DISTINCT /.test(s)],
+  ['sort the results', s => / ORDER BY /.test(s)],
+  ['keep just the top rows', s => /^SELECT (DISTINCT )?TOP /.test(s)],
+  ['filter rows', s => / WHERE /.test(s)],
+  ['combine filters', s => / WHERE .*( AND | OR | IN ?\()/.test(s)],
+  ['add up and count', s => /\b(COUNT|SUM|AVG|MIN|MAX) ?\(/.test(s)],
+  ['summarise by group', s => / GROUP BY /.test(s)],
+  ['join tables', s => / JOIN /.test(s)],
+  ['sort rows into bands', s => /\bCASE /.test(s)],
+  ['use one query inside another', s => /\( ?SELECT /.test(s)],
+  ['break a query into named steps', s => /^;? ?WITH /.test(s)],
+  ['compare rows without losing them', s => /\bOVER ?\(/.test(s)]];
+function abilities(){
+  const p = nwProg(), ids = new Set(Object.keys(p).filter(id => p[id] === 'done' && !withHelp(id)));
+  if (LRN.index) for (const t of topics()) for (const m of t.lessonMeta) if (lessonComplete(m.id)) (m.practice || []).slice(0, m.required || undefined).forEach(id => ids.add(id));
+  const have = new Set();
+  for (const id of ids) { const e = exById(id); if (!e || isConcept(e)) continue;
+    const s = e.queries[0].tsql.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim().toUpperCase().replace(/\bDBO\./g, '');
+    ABILITIES.forEach(([, test], i) => { if (test(s)) have.add(i); }); }
+  return [...have].sort((a, b) => a - b);
+}
+function homeAbility(){
+  if (dsId !== LDS) return null;
+  const top = abilities().slice(-2).map(i => ABILITIES[i][0]), rv = cardsRevisitLine();
+  if (!top.length && !rv) return null;
   const p = el('p',{class:'hline',id:'progLine'});
-  if (solved) p.append(el('span',{id:'solvedTxt',text:`${solved} ${solved === 1 ? 'query' : 'queries'} solved`}));
-  const nd = !due && nextDueDay();
-  const tail = rv ? rv.querySelector('button')
-    : again ? el('span',{id:'againTxt',text:`${again} rewritten from memory this week`})
-    : nd ? el('span',{id:'wuNone',text:`next warm-up ${niceDay(nd) === 'tomorrow' ? 'tomorrow' : 'on ' + niceDay(nd)}`}) : null;
-  if (tail) { if (solved) p.append(' · '); p.append(tail); }
+  if (top.length) p.append(el('span',{id:'canTxt',text:`You can now ${top.join(' and ').replace('a whole table and choose columns', 'a whole table and choose its columns')}.`}));
+  if (rv) p.append(top.length ? ' ' : '', rv.querySelector('button'));
   return p;
 }
 /* After the first finished Path topic: one dismissible line, once, about the other practice world. */
