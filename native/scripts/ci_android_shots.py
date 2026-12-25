@@ -160,6 +160,8 @@ try:
     check(page.wait("!!document.querySelector('#drillv .CodeMirror')", 20), 'the sandbox opens')
     page.js("document.querySelector('#drillv .CodeMirror').CodeMirror.setValue('SELECT * FROM dbo.Suppliers')"); page.tap('#sandRun')
     check(page.wait("/29 rows/.test(document.querySelector('.dout').textContent)", 20), 'the sandbox runs a query')
+    page.js("location.hash = 'home'")   # so Back from the question goes Home, as below
+    time.sleep(2)
     page.js("location.hash = 'practice'")
     check(page.wait("!!document.querySelector('#main .CodeMirror')", 30), 'a question opens')
     time.sleep(2)
@@ -169,7 +171,7 @@ try:
         log('emulator reports a mouse pointer: asked for touch, coarse now ' + str(page.js("matchMedia('(pointer:coarse)').matches")))
     full = page.js('innerHeight')
     for _ in range(3):   # a slow emulator sometimes does not raise the keyboard on the first tap
-        page.tap('.CodeMirror-code')
+        page.tap('#main .CodeMirror-code')
         for _ in range(8):   # and sometimes raises it late: look for a while before tapping again
             time.sleep(2)
             if page.js('innerHeight') < full - 120: break
