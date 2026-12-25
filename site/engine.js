@@ -153,26 +153,38 @@
   const yr = s => s.length <= 2 ? (+s <= 49 ? 2000 + +s : 1900 + +s) : +s;
   // Text that us_english SQL Server reads as a date, as the engine stores dates. null = not a form we know.
   function parseDateText(v) {
-    const s = String(v).trim();
+    let s = String(v).trim();
     if (!s) return '1900-01-01';
-    const tm = '(?:(?:[ ]+|T)(\\d{1,2}):(\\d{2})(?::(\\d{2})(?:\\.(\\d{1,7}))?)?)?$';
-    const at = (y, mo, d, m, i) => { const o = mk(y, mo, d, +(m[i] || 0), +(m[i + 1] || 0), +(m[i + 2] || 0), msOf(m[i + 3])); return o ? fmt(o) : null; };
-    const month = w => MONTHS_EN.findIndex(n => n.toLowerCase() === w.toLowerCase() || n.slice(0, 3).toLowerCase() === w.toLowerCase()) + 1;
+    // an optional time at the end (with AM/PM, and Z or +01:00, which the engine leaves aside)
+    let time = [0, 0, 0, 0];
+    const t = /(?:^|[ ]+|(?<=\d)T)(\d{1,2})(?::(\d{2})(?::(\d{2})(?:[.:](\d{1,7}))?)?(?: *([AaPp])\.?[Mm]\.?)?| *([AaPp])\.?[Mm]\.?)(?: *(?:Z|[+-]\d{2}:\d{2}))?$/.exec(s);
+    if (t) {
+      let h = +t[1]; const ap = (t[5] || t[6] || '').toLowerCase();
+      if (ap) { if (h > 12 && ap === 'a') return null; if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0; }
+      time = [h, +(t[2] || 0), +(t[3] || 0), msOf(t[4])];
+      s = s.slice(0, t.index).trim();
+    }
+    const at = (y, mo, d) => { const o = mk(y, mo, d, ...time); return o ? fmt(o) : null; };
+    if (!s) return at(1900, 1, 1);                                                     // a time on its own
+    const month = w => MONTHS_EN.findIndex(n => n.toLowerCase() === w.toLowerCase() || n.slice(0, 3).toLowerCase() === w.toLowerCase() || (n === 'September' && /^sept$/i.test(w))) + 1;
+    const MON = '([A-Za-z]{3,9})\\.?', Y = '(\\d{4}|\\d{2})';
     let m;
-    if ((m = new RegExp('^(\\d{4})(\\d{2})(\\d{2})' + tm).exec(s))) return at(+m[1], +m[2], +m[3], m, 4);
-    if ((m = new RegExp('^(\\d{4})([-/.])(\\d{1,2})\\2(\\d{1,2})' + tm).exec(s))) return at(+m[1], +m[3], +m[4], m, 5);
-    if ((m = new RegExp('^(\\d{1,2})([-/.])(\\d{1,2})\\2(\\d{4}|\\d{2})' + tm).exec(s))) return at(yr(m[4]), +m[1], +m[3], m, 5);
-    if ((m = new RegExp('^([A-Za-z]{3,9})\\.? +(\\d{1,2})(?: *, *| +)(\\d{4})' + tm).exec(s))) return at(+m[3], month(m[1]), +m[2], m, 4);
-    if ((m = new RegExp('^(\\d{1,2})[ -]+([A-Za-z]{3,9})[ ,-]+(\\d{4})' + tm).exec(s))) return at(+m[3], month(m[2]), +m[1], m, 4);
-    if ((m = /^([A-Za-z]{3,9}) +(\d{4})$/.exec(s))) return at(+m[2], month(m[1]), 1, [], 0);
-    if ((m = /^(\d{4})$/.exec(s))) return at(+m[1], 1, 1, [], 0);
+    if ((m = /^(\d{4})(\d{2})(\d{2})$/.exec(s))) return at(+m[1], +m[2], +m[3]);
+    if ((m = /^(\d{2})(\d{2})(\d{2})$/.exec(s))) return at(yr(m[1]), +m[2], +m[3]);
+    if ((m = /^(\d{4}) *([-/.]) *(\d{1,2}) *\2 *(\d{1,2})$/.exec(s))) return at(+m[1], +m[3], +m[4]);
+    if ((m = /^(\d{1,2}) *([-/.]) *(\d{1,2}) *\2 *(\d{4}|\d{2})$/.exec(s))) return at(yr(m[4]), +m[1], +m[3]);
+    if ((m = new RegExp('^' + MON + '[ -]*(\\d{1,2})(?: *, *|[ -]+)' + Y + '$').exec(s))) return at(yr(m[3]), month(m[1]), +m[2]);
+    if ((m = new RegExp('^(\\d{1,2})[ -]*' + MON + '[ ,-]*' + Y + '$').exec(s))) return at(yr(m[3]), month(m[2]), +m[1]);
+    if ((m = new RegExp('^(\\d{4})[ -]+' + MON + '[ -]+(\\d{1,2})$').exec(s))) return at(+m[1], month(m[2]), +m[3]);
+    if ((m = new RegExp('^' + MON + '[ ,-]+(\\d{4})$').exec(s))) return at(+m[2], month(m[1]), 1);
+    if ((m = /^(\d{4})$/.exec(s))) return at(+m[1], 1, 1);
     return null;
   }
   function toDT(v, kind, tr, style) {
     if (v == null) return null;
     let o;
     if (typeof v === 'number') o = fromT(Date.UTC(1900, 0, 1) + Math.floor(v) * 86400000 + Math.round((v - Math.floor(v)) * 86400000));
-    else o = parseStyled(v, style) || (style == null && String(v).trim() ? pdt(parseDateText(v)) : null);
+    else o = (style == null && String(v).trim() ? pdt(parseDateText(v)) : null) || parseStyled(v, style);
     if (!o) { if (tr) return null; rt('Conversion failed when converting date and/or time from character string.'); }
     if (kind === 'date') o = Object.assign({}, o, { H: 0, M: 0, S: 0, ms: 0 });
     return fmt(o);

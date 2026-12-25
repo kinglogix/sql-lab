@@ -235,6 +235,9 @@ initSqlJs().then(SQL => {
   // ---- date text: SQL Server reads these as dates when the other side is one
   const since97 = w => val(`SELECT COUNT(*) FROM dbo.Orders WHERE ${w}`);
   for (const d of ["'19970101'", "N'19970101'", "'19970101 00:00:00'", "'1997-01-01 00:00'", "'1997/1/1'", "'1/1/1997'", "'Jan 1, 1997'", "'1 January 1997'"]) eq('OrderDate >= ' + d, since97('OrderDate >= ' + d), 678);
+  for (const [text, stored] of [['2025-11-10 6:00 PM', '2025-11-10 18:00:00'], ['2025-11-10T18:00:00Z', '2025-11-10 18:00:00'], ['01-JAN-97', '1997-01-01'], ['1 Jan 49', '2049-01-01'], ['Jan 1 50', '1950-01-01'], ['970101', '1997-01-01'],
+    ['1/1/1997 12:00AM', '1997-01-01'], ['1997-01-01 12:30:00.000 +00:00', '1997-01-01 12:30:00'], ['6PM', '1900-01-01 18:00:00'], ['Sept 5, 1997', '1997-09-05'], ['1997 January 2', '1997-01-02']]) eq('reads ' + text, val(`SELECT CAST('${text}' AS datetime)`), stored);
+  eq('a time with PM beside a date', since97("OrderDate >= 'Jan 1, 1997 6:00 PM'"), 676);
   eq('date text on the left', since97("'19970101' <= OrderDate"), 678);
   eq('date text in BETWEEN', since97("OrderDate BETWEEN '19970101' AND '19971231'"), 408);
   eq('date text in NOT BETWEEN', since97("OrderDate NOT BETWEEN '19970101' AND '19971231'"), 422);
