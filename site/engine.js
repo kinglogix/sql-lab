@@ -151,11 +151,28 @@
     return pdt(s);
   }
   const yr = s => s.length <= 2 ? (+s <= 49 ? 2000 + +s : 1900 + +s) : +s;
+  // Text that us_english SQL Server reads as a date, as the engine stores dates. null = not a form we know.
+  function parseDateText(v) {
+    const s = String(v).trim();
+    if (!s) return '1900-01-01';
+    const tm = '(?:(?:[ ]+|T)(\\d{1,2}):(\\d{2})(?::(\\d{2})(?:\\.(\\d{1,7}))?)?)?$';
+    const at = (y, mo, d, m, i) => { const o = mk(y, mo, d, +(m[i] || 0), +(m[i + 1] || 0), +(m[i + 2] || 0), msOf(m[i + 3])); return o ? fmt(o) : null; };
+    const month = w => MONTHS_EN.findIndex(n => n.toLowerCase() === w.toLowerCase() || n.slice(0, 3).toLowerCase() === w.toLowerCase()) + 1;
+    let m;
+    if ((m = new RegExp('^(\\d{4})(\\d{2})(\\d{2})' + tm).exec(s))) return at(+m[1], +m[2], +m[3], m, 4);
+    if ((m = new RegExp('^(\\d{4})([-/.])(\\d{1,2})\\2(\\d{1,2})' + tm).exec(s))) return at(+m[1], +m[3], +m[4], m, 5);
+    if ((m = new RegExp('^(\\d{1,2})([-/.])(\\d{1,2})\\2(\\d{4}|\\d{2})' + tm).exec(s))) return at(yr(m[4]), +m[1], +m[3], m, 5);
+    if ((m = new RegExp('^([A-Za-z]{3,9})\\.? +(\\d{1,2})(?: *, *| +)(\\d{4})' + tm).exec(s))) return at(+m[3], month(m[1]), +m[2], m, 4);
+    if ((m = new RegExp('^(\\d{1,2})[ -]+([A-Za-z]{3,9})[ ,-]+(\\d{4})' + tm).exec(s))) return at(+m[3], month(m[2]), +m[1], m, 4);
+    if ((m = /^([A-Za-z]{3,9}) +(\d{4})$/.exec(s))) return at(+m[2], month(m[1]), 1, [], 0);
+    if ((m = /^(\d{4})$/.exec(s))) return at(+m[1], 1, 1, [], 0);
+    return null;
+  }
   function toDT(v, kind, tr, style) {
     if (v == null) return null;
     let o;
     if (typeof v === 'number') o = fromT(Date.UTC(1900, 0, 1) + Math.floor(v) * 86400000 + Math.round((v - Math.floor(v)) * 86400000));
-    else o = parseStyled(v, style) || (style == null && /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.test(String(v).trim()) ? parseStyled(v, 101) : null);
+    else o = parseStyled(v, style) || (style == null && String(v).trim() ? pdt(parseDateText(v)) : null);
     if (!o) { if (tr) return null; rt('Conversion failed when converting date and/or time from character string.'); }
     if (kind === 'date') o = Object.assign({}, o, { H: 0, M: 0, S: 0, ms: 0 });
     return fmt(o);
@@ -274,6 +291,7 @@
     f('__LIKEB', (v, p) => v == null || p == null ? null : (likeRe(String(p)).test(String(v)) ? 1 : 0));
     f('__PLUS', plus); f('__CATIF', catIf);
     f('__DIV0', () => rt('Divide by zero error encountered.'));
+    f('__MANY', () => rt('Subquery returned more than 1 value. Here SQL Server needs a single value: make the inner query return one row (an aggregate, TOP 1 or a tighter WHERE), or use IN for a list.'));
     f('__RIGHT', (s, n) => { if (s == null || n == null) return null; s = String(s); n = Math.trunc(Number(n)); return n <= 0 ? '' : s.slice(Math.max(0, s.length - n)); });
     f('__CHARINDEX', (a, b, c) => charindex(a, b, c));
     f('__DL', (v, u) => datalen(v, u));
@@ -284,7 +302,7 @@
   // Classes: text | int | real | bit | date.  Optional `sqltypes` in the dataset says which TEXT/INTEGER columns are BIT or dates.
   const METAS = new WeakMap(); let LAST_META = null;
   function buildMeta(data) {
-    const meta = { tables: new Map(), cols: new Map() };
+    const meta = { tables: new Map(), cols: new Map(), unique: new Map() };
     for (const [t, spec] of Object.entries(data)) {
       const m = new Map(), hint = spec.sqltypes || {};
       spec.columns.forEach((c, i) => {
@@ -295,6 +313,8 @@
         meta.cols.get(c.toLowerCase()).add(cls);
       });
       meta.tables.set(t.toLowerCase(), m);
+      // columns that never repeat a value: looking one up can't give two rows
+      meta.unique.set(t.toLowerCase(), new Set(spec.columns.filter((c, i) => new Set((spec.rows || []).map(r => String(r[i]).trimEnd().toLowerCase())).size === (spec.rows || []).length).map(c => c.toLowerCase())));
     }
     return meta;
   }
@@ -487,6 +507,230 @@
     return o;
   }
 
+  // ---- date text: SQL Server turns '19970101' or '1/1/1997' into a date when the other side is a date. The engine stores
+  // dates as 'YYYY-MM-DD' text, so those literals are rewritten that way, only where the other side is surely a date.
+  const badDate = v => tsqlError(`Conversion failed when converting date and/or time from character string. SQL Lab can't read ${v} as a date: write it as 'YYYY-MM-DD', such as '1997-01-31'.`);
+  // where the text literal sits inside an operand (brackets allowed around it): {list, i} or null
+  function litSpot(l, a, b) {
+    const idx = []; for (let i = a; i < b; i++) if (isSig(l[i])) idx.push(i);
+    if (idx.length !== 1) return null;
+    const x = l[idx[0]];
+    if (x.g) return isSubquery(x) ? null : litSpot(x.items, 0, x.items.length);
+    return x.k === 'str' ? { list: l, i: idx[0] } : null;
+  }
+  function fixLit(spot, strict) {
+    if (!spot) return;
+    const tok = spot.list[spot.i], d = parseDateText(tok.v.slice(1, -1).replace(/''/g, "'"));
+    if (d == null) { if (strict) throw badDate(tok.v); return; }
+    spot.list[spot.i] = { k: 'str', v: `'${d}'` };
+  }
+  function caseEnd(l, i) { let d = 0; for (let k = i; k < l.length; k++) { const U = W(l[k]); if (U === 'CASE') d++; else if (U === 'END' && --d === 0) return k; } return -1; }
+  // the result branches of a CASE that starts at l[a] and ends at l[e]: [from, to) ranges after THEN and ELSE
+  function caseParts(l, a, e) {
+    const marks = []; let d = 0;
+    for (let k = a; k <= e; k++) { const U = W(l[k]); if (U === 'CASE') d++; else if (U === 'END') d--; if (d === 1 && /^(CASE|WHEN|THEN|ELSE)$/.test(U || '')) marks.push([U, k]); }
+    marks.push(['END', e]);
+    const parts = { base: null, when: [], result: [] };
+    for (let n = 0; n + 1 < marks.length; n++) {
+      const [U, k] = marks[n], r = [k + 1, marks[n + 1][1]];
+      if (U === 'CASE') { if (l.slice(r[0], r[1]).some(isSig)) parts.base = r; }
+      else if (U === 'WHEN') parts.when.push(r); else parts.result.push(r);
+    }
+    return parts;
+  }
+  function isDateCol(name, ctx) {
+    const set = ctx.meta.cols.get(name), al = ctx.dateNames.get(name);
+    // In a query that reads only real tables, the name is the table's own column whatever other parts call their headings.
+    if ((set && !(set.size === 1 && set.has('date'))) || (al === false && !(set && ctx.realTables))) return false;
+    return !!set || al === true;
+  }
+  // Is this expression surely a date?
+  function isDate(items, ctx) {
+    const s = items.filter(isSig); if (!s.length) return false;
+    const x = s[0];
+    if (W(x) === 'CASE') { const e = caseEnd(s, 0); return e === s.length - 1 && caseParts(s, 0, e).result.some(r => isDate(s.slice(r[0], r[1]), ctx)); }
+    if (s.length > 2 && s.slice(1).some(y => isOp(y, '*') || isOp(y, '/') || isOp(y, '%'))) return false;
+    for (let i = 1; i < s.length - 1; i++) if ((isOp(s[i], '+') || isOp(s[i], '-')) && !(s[i - 1].k === 'op' && !s[i - 1].g)) return isDate(s.slice(0, i), ctx) || isDate(s.slice(i + 1), ctx);
+    if (x.g) {
+      if (s.length !== 1) return false;
+      if (!isSubquery(x)) return isDate(x.items, ctx);
+      const sc = splitScopes(x.items)[0]; if (!sc) return false;
+      const parts = splitCommas(sc.l.slice(listStart(sc), listEnd(sc)));
+      return parts.length === 1 && isDate(itemInfo(parts[0]).expr, ctx);
+    }
+    if (x.k === 'w' && s[1] && s[1].g && !(s[2] && W(s[2]) !== 'OVER')) {
+      const U = x.v.toUpperCase(), a = splitCommas(s[1].items);
+      if (DT_FN.has(U)) return true;
+      if (U === 'CAST' || U === 'TRY_CAST') { const t = s[1].items.filter(isSig); let k = -1; t.forEach((y, n) => { if (W(y) === 'AS') k = n; }); return k >= 0 && /^(DATE|DATETIME2?|SMALLDATETIME)$/.test(W(t[k + 1]) || ''); }
+      if (U === 'CONVERT' || U === 'TRY_CONVERT') { const t = a[0] && a[0].filter(isSig)[0]; return /^(DATE|DATETIME2?|SMALLDATETIME)$/.test(W(t) || ''); }
+      if (['MIN', 'MAX', 'NULLIF', 'ISNULL', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE'].includes(U)) return isDate(a[0] || [], ctx);
+      if (U === 'COALESCE') return a.some(y => isDate(y, ctx));
+      if (U === 'IIF') return a.slice(1).some(y => isDate(y, ctx));
+      return false;
+    }
+    if (!isId(x)) return false;
+    let last = x, q = 0; while (isOp(s[q + 1], '.') && isId(s[q + 2])) { q += 2; last = s[q]; }
+    return q === s.length - 1 && isDateCol(lname(last), ctx);
+  }
+  // Names given to columns (SELECT ... AS name, or a CTE's column list): a date only if every use of the name is.
+  function dateAliases(items, ctx) {
+    const defs = [];
+    // (the outermost select list is left out: nothing can compare with those names)
+    walkLists(items, l => { if (l !== items) for (const sc of splitScopes(l)) for (const it of splitCommas(l.slice(listStart(sc), listEnd(sc)))) {
+      const inf = itemInfo(it); if (!inf.alias) continue;
+      const name = aliasName(inf.alias).toLowerCase(), e = inf.expr.filter(isSig);
+      if (e.length && isId(e[e.length - 1]) && (e.length === 1 || isOp(e[e.length - 2], '.')) && lname(e[e.length - 1]) === name) continue;
+      defs.push([name, inf.expr]);
+    } });
+    for (const c of collectCtes(items).values()) if (c.cols) {
+      const sc = splitScopes(c.items)[0]; if (!sc) continue;
+      splitCommas(sc.l.slice(listStart(sc), listEnd(sc))).forEach((it, n) => { if (c.cols[n]) defs.push([c.cols[n], itemInfo(it).expr]); });
+    }
+    ctx.dateNames = new Map(); ctx.realTables = false;
+    for (let round = 0; round < 4; round++) {
+      const next = new Map();
+      for (const [name, expr] of defs) next.set(name, next.get(name) !== false && isDate(expr, ctx));
+      ctx.dateNames = next;
+    }
+  }
+  function passDates(items, ctx) {
+    if (!ctx.checked || !ctx.meta) return items;
+    dateAliases(items, ctx);
+    const before = (l, i) => {
+      const j = prevSig(l, i - 1);
+      if (W(l[j]) === 'END') { let d = 0; for (let k = j; k >= 0; k--) { const U = W(l[k]); if (U === 'END') d++; else if (U === 'CASE' && --d === 0) return [k, j + 1]; } }
+      let a = i - 1; while (a >= 0 && !isDelimAt(l, a)) a--; return [a + 1, i];
+    };
+    const after = (l, i) => {
+      const j = nextSig(l, i + 1);
+      if (W(l[j]) === 'CASE') { const e = caseEnd(l, j); if (e > 0) return [j, e + 1]; }
+      let b = i + 1; while (b < l.length && !isDelimAt(l, b)) b++; return [i + 1, b];
+    };
+    const go = (list, inherited) => {
+      // for each position: does the SELECT around it read real tables only?
+      const scopes = splitScopes(list).map(sc => { const src = sourcesOf(sc, ctx); return { s: sc.s, real: src.length > 0 && src.every(y => !y.items && !ctx.ctes.has(y.name) && ctx.meta.tables.has(y.name)) }; });
+      const realAt = i => { let r = inherited; for (const sc of scopes) if (sc.s <= i) r = sc.real; return r; };
+      const l = list.map((x, i) => x.g ? Object.assign({}, x, { items: go(x.items, realAt(i)) }) : x);
+      const date = r => isDate(l.slice(r[0], r[1]), ctx), lit = r => litSpot(l, r[0], r[1]);
+      const pair = (a, b, strict) => { if (date(a)) fixLit(lit(b), strict); else if (date(b)) fixLit(lit(a), strict); };
+      for (let i = 0; i < l.length; i++) {
+        const x = l[i], U = W(x);
+        ctx.realTables = realAt(i);
+        if (!x.g && x.k === 'op' && CMP.has(x.v)) pair(before(l, i), after(l, i), true);
+        else if (U === 'BETWEEN' || U === 'IN') {
+          let p = prevSig(l, i - 1); const at = W(l[p]) === 'NOT' ? p : i, v = before(l, at);
+          if (U === 'BETWEEN') {
+            const lo = after(l, i); if (W(l[lo[1]]) !== 'AND') continue;
+            const hi = after(l, lo[1]);
+            if (date(v)) { fixLit(lit(lo), true); fixLit(lit(hi), true); } else if (date(lo) || date(hi)) { fixLit(lit(v), true); }
+          } else {
+            const gi = nextSig(l, i + 1), g = l[gi]; if (!g || !g.g) continue;
+            if (isSubquery(g)) { if (isDate([g], ctx)) fixLit(lit(v), true); continue; }
+            if (date(v)) { let a = 0; for (let k = 0; k <= g.items.length; k++) if (k === g.items.length || isOp(g.items[k], ',')) { fixLit(litSpot(g.items, a, k), true); a = k + 1; } }
+          }
+        } else if (U === 'CASE') {
+          const e = caseEnd(l, i); if (e < 0) continue;
+          const c = caseParts(l, i, e);
+          if (c.base) c.when.forEach(w => pair(c.base, w, true));
+          if (c.result.some(date)) c.result.forEach(r => fixLit(lit(r), false));
+        } else if (x.k === 'w' && !x.g) {
+          const gi = nextSig(l, i + 1), g = l[gi]; if (!g || !g.g) continue;
+          const F = x.v.toUpperCase(), ranges = []; let a = 0;
+          for (let k = 0; k <= g.items.length; k++) if (k === g.items.length || isOp(g.items[k], ',')) { ranges.push([a, k]); a = k + 1; }
+          const fix = (n, strict) => { if (ranges[n]) fixLit(litSpot(g.items, ranges[n][0], ranges[n][1]), strict); };
+          const isd = r => isDate(g.items.slice(r[0], r[1]), ctx);
+          if (F === 'DATEADD') fix(2, true);
+          else if (F === 'DATEDIFF') { fix(1, true); fix(2, true); }
+          else if (F === 'DATEPART' || F === 'DATENAME') fix(1, true);
+          else if (F === 'YEAR' || F === 'MONTH' || F === 'DAY' || F === 'EOMONTH') fix(0, true);
+          else if ((F === 'ISNULL' || F === 'COALESCE' || F === 'NULLIF' || F === 'IIF') && ranges.slice(F === 'IIF' ? 1 : 0).some(isd)) ranges.forEach((r, n) => { if (F !== 'IIF' || n) fix(n, false); });
+        }
+      }
+      return l;
+    };
+    return go(items, false);
+  }
+
+  // ---- a subquery used as one value: SQL Server raises an error when it returns two rows, SQLite quietly takes the first.
+  const BEFORE_VALUE = new Set(['SELECT', 'DISTINCT', 'BY', 'WHERE', 'AND', 'OR', 'NOT', 'ON', 'HAVING', 'WHEN', 'THEN', 'ELSE', 'CASE', 'BETWEEN', 'LIKE']);
+  const OPS = new Set([...CMP, '+', '-', '*', '/', '%']);
+  // one table, and WHERE pins a never-repeating column to a number, a text or another query's column
+  function keyLookup(items, sc, meta) {
+    if (!meta || sc.k.where === undefined) return false;
+    const F = flat(items.slice(sc.k.from + 1, sc.k.where));
+    let i = 0, name; if (!isId(F[0])) return false;
+    name = lname(F[0]); while (isOp(F[i + 1], '.') && isId(F[i + 2])) { i += 2; name = lname(F[i]); }
+    let alias = name; if (W(F[i + 1]) === 'AS') i++; if (isId(F[i + 1])) alias = lname(F[++i]);
+    const keys = meta.unique.get(name); if (i !== F.length - 1 || !keys) return false;
+    const r = clause(sc, 'where'), w = flat(items.slice(r[0], r[1]));
+    let depth = 0; const parts = [[]];
+    for (const x of w) {
+      if (isOp(x, '(')) depth++; else if (isOp(x, ')')) depth--;
+      if (!depth && W(x) === 'OR') return false;
+      if (!depth && W(x) === 'AND') parts.push([]); else parts[parts.length - 1].push(x);
+    }
+    const inner = q => q === alias || q === name;
+    const column = p => p.length === 1 && isId(p[0]) ? { q: null, c: lname(p[0]) } : p.length === 3 && isOp(p[1], '.') && isId(p[0]) && isId(p[2]) ? { q: lname(p[0]), c: lname(p[2]) } : null;
+    return parts.some(p => {
+      const at = p.findIndex(x => isOp(x, '=')); if (at < 0) return false;
+      return [[p.slice(0, at), p.slice(at + 1)], [p.slice(at + 1), p.slice(0, at)]].some(([a, b]) => {
+        const k = column(a), v = column(b);
+        if (!k || (k.q && !inner(k.q)) || !keys.has(k.c)) return false;
+        return (b.length === 1 && (b[0].k === 'num' || b[0].k === 'str')) || !!(v && v.q && !inner(v.q));
+      });
+    });
+  }
+  // Surely one row at most? Then it is left alone.
+  function oneRow(items, meta) {
+    if (items.some(x => !x.g && SETOPS.has(W(x) || ''))) return false;
+    const sc = splitScopes(items)[0]; if (!sc) return true;
+    if (sc.k.from === undefined) return true;
+    let i = nextSig(items, sc.s + 1); if (/^(DISTINCT|ALL)$/.test(W(items[i]) || '')) i = nextSig(items, i + 1);
+    if (W(items[i]) === 'TOP') {
+      const n = nextSig(items, i + 1), c = items[n], w = W(items[nextSig(items, n + 1)]);
+      if (c && (c.g ? txt(c.items) : c.v) === '1' && w !== 'PERCENT' && w !== 'WITH') return true;
+    }
+    if (keyLookup(items, sc, meta)) return true;
+    return sc.k.group === undefined && splitCommas(items.slice(listStart(sc), listEnd(sc))).some(it => hasAggF(flat(it)));
+  }
+  function passScalar(items, ctx) {
+    if (!ctx.checked) return items;
+    // value: is this list a bracketed value or a function's arguments (so its first item is one value)?
+    const go = (l, value) => {
+      let clauseWord = '';
+      const out = [];
+      for (let i = 0; i < l.length; i++) {
+        const x = l[i];
+        if (!x.g) { const U = W(x); if (U && /^(SELECT|FROM|WHERE|HAVING|ORDER|GROUP|ON|VALUES)$/.test(U)) clauseWord = U; out.push(x); continue; }
+        const p = prevSig(l, i - 1), prev = l[p], P_ = W(prev);
+        let scalar;
+        if (!prev) scalar = value;
+        else if (!prev.g && prev.k === 'op') scalar = OPS.has(prev.v) || (prev.v === ',' && !/^(FROM|ON|VALUES)$/.test(clauseWord) && (value || clauseWord !== ''));
+        else if (P_) scalar = BEFORE_VALUE.has(P_);
+        else scalar = !prev.g && prev.k === 'num' && W(l[prevSig(l, p - 1)]) === 'TOP';
+        if (SETOPS.has(W(l[nextSig(l, i + 1)]) || '')) scalar = false;
+        const sub = isSubquery(x);
+        // brackets after IN, EXISTS, ANY, ALL, FROM, JOIN or VALUES do not hold single values
+        const inner = !sub && !/^(IN|EXISTS|ANY|ALL|SOME|FROM|JOIN|APPLY|VALUES|OVER|AS)$/.test(P_ || '') && (scalar || (!!prev && !prev.g && prev.k === 'w' && !KW.has(P_)) || /^(LEFT|RIGHT)$/.test(P_ || ''));
+        const body = go(x.items, inner);
+        let g = Object.assign({}, x, { items: body });
+        if (sub && scalar && W(body[nextSig(body, 0)]) === 'SELECT' && !oneRow(x.items, ctx.meta)) {
+          const sc = splitScopes(x.items)[0], parts = splitCommas(x.items.slice(listStart(sc), listEnd(sc)));
+          const e = parts.length === 1 ? itemInfo(parts[0]).expr.filter(isSig) : [];
+          if (e.length && !isOp(e[e.length - 1], '*')) {
+            const wrap = P('(WITH __ONE(__V) AS (__Q) SELECT CASE WHEN COUNT(*) > 1 THEN __MANY() ELSE __V END FROM (SELECT __V FROM __ONE LIMIT 2))')[0];
+            const at = wrap.items.findIndex(y => y.g && txt(y.items) === '__Q'); wrap.items[at] = Object.assign({}, wrap.items[at], { items: body });
+            out.push(wrap); if (classify(e, ctx) === 'str') out.push(...P(' COLLATE NOCASE'));
+            continue;
+          }
+        }
+        out.push(g);
+      }
+      return out;
+    };
+    return go(items, false);
+  }
+
   // 2. division and modulo by zero raise an error (SQLite quietly returns NULL)
   function atomEnd(l, j) {
     let k = j;
@@ -564,7 +808,8 @@
           if (accCls === 'str' || rc === 'str' || accCls === 'dt' || rc === 'dt') { acc = `__PLUS(${acc}, ${rt_})`; accCls = (accCls === 'str' || rc === 'str') ? 'str' : 'dt'; any = true; }
           else if (accCls === 'unk' && rc === 'unk') {
             const dup = `COALESCE(__CATIF(${acc}, ${rt_}), ${acc} + ${rt_})`;
-            if (dup.length <= MAXDUP) { acc = dup; any = true; } else acc = `${acc} + ${rt_}`;
+            // (the one-value check around a subquery doesn't count towards the length)
+            if (dup.replace(/WITH __ONE\(__V\) AS|SELECT CASE WHEN COUNT\(\*\) > 1 THEN __MANY\(\) ELSE __V END FROM \(SELECT __V FROM __ONE LIMIT 2\)/g, '').length <= MAXDUP) { acc = dup; any = true; } else acc = `${acc} + ${rt_}`;
             accCls = 'unk';
           } else { acc = `${acc} + ${rt_}`; accCls = accCls === 'num' && rc === 'num' ? 'num' : 'unk'; }
         });
@@ -1185,6 +1430,8 @@
     items = passNormalize(items, ctx);
     items = passAliasEq(items);
     items = passDerivedCols(items);
+    items = passDates(items, ctx);
+    items = passScalar(items, ctx);
     items = passCase(items, ctx);
     items = passDivide(items);
     items = passPlus(items, ctx);
@@ -1473,10 +1720,52 @@
   }
   const coarse = v => v == null ? 'NULL' : isNum(v) ? String(Math.round(Number(v))) : String(v);
   const keyOf = r => r.map(coarse).join('␟') + '␞' + r.map(norm).join('␟');
+  function sortRows(rows) { return rows.map(r => [keyOf(r), r]).sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0).map(x => x[1]); }
   function sameRows(A, B) {
-    const a = A.slice().sort((x, y) => keyOf(x) < keyOf(y) ? -1 : keyOf(x) > keyOf(y) ? 1 : 0);
-    const b = B.slice().sort((x, y) => keyOf(x) < keyOf(y) ? -1 : keyOf(x) > keyOf(y) ? 1 : 0);
+    const a = sortRows(A), b = sortRows(B);
     return a.every((r, i) => r.every((v, j) => close(v, b[i][j])));
+  }
+  // One column on its own: numbers in numeric order, so values within a cent always line up.
+  const byValue = (x, y) => {
+    const a = x == null ? 0 : isNum(x) ? 1 : 2, b = y == null ? 0 : isNum(y) ? 1 : 2;
+    if (a !== b) return a - b;
+    if (a === 1) return Number(x) - Number(y);
+    return a === 0 || String(x) === String(y) ? 0 : String(x) < String(y) ? -1 : 1;
+  };
+  const columnOf = (rows, j) => rows.map(r => r[j]).sort(byValue);
+  const pick = (rows, cols) => rows.map(r => cols.map(j => r[j]));
+  // One column order for the whole result: map[k] = the learner column that answers expected column k, so that the rows
+  // match as a set. null if there is none. Columns that can't match on their own values are never tried together.
+  function mapColumns(got, exp) {
+    const n = exp.columns.length, G = got.rows, X = exp.rows;
+    const mine = got.columns.map((_, j) => columnOf(G, j)), theirs = exp.columns.map((_, k) => columnOf(X, k));
+    const low = c => String(c).toLowerCase();
+    const cand = theirs.map((col, k) => {
+      const list = mine.map((_, j) => j).filter(j => mine[j].every((v, i) => close(v, col[i])));
+      // try the column with the same heading first, then the one in the same place
+      const rank = j => low(got.columns[j]) === low(exp.columns[k]) ? 0 : j === k ? 1 : 2;
+      return list.sort((x, y) => rank(x) - rank(y));
+    });
+    if (cand.some(c => !c.length)) return null;
+    const order = cand.map((_, k) => k).sort((x, y) => cand[x].length - cand[y].length || x - y);
+    const same = got.columns.map((_, j) => JSON.stringify(G.map(r => r[j])));   // identical columns: trying one is enough
+    const used = new Array(n).fill(false), map = new Array(n).fill(-1), chosen = [], wanted = [];
+    let budget = Math.max(400, Math.ceil(1500000 / Math.max(1, G.length)));
+    const search = d => {
+      if (d === n) return sameRows(pick(G, map), X);
+      const k = order[d], tried = new Set();
+      for (const j of cand[k]) {
+        if (used[j] || tried.has(same[j])) continue;
+        tried.add(same[j]);
+        used[j] = true; map[k] = j; chosen.push(j); wanted.push(k);
+        const fits = d === 0 || d === n - 1 || (budget-- > 0 && sameRows(pick(G, chosen), pick(X, wanted)));
+        if (fits && search(d + 1)) return true;
+        used[j] = false; chosen.pop(); wanted.pop();
+        if (budget <= 0) return false;
+      }
+      return false;
+    };
+    return search(0) ? map : null;
   }
   function compare(got, exp) {
     if (got.columns.length !== exp.columns.length)
@@ -1485,28 +1774,43 @@
       return { pass: false, why: `Your result has ${got.rows.length.toLocaleString()} row${got.rows.length === 1 ? '' : 's'}; the expected one has ${exp.rows.length.toLocaleString()}.` };
     if (sameRows(got.rows, exp.rows)) return { pass: true, why: 'Matches the expected result.' };
     // Same values with columns in another order?
-    const sortCols = rows => rows.map(r => r.slice().sort((x, y) => norm(x) < norm(y) ? -1 : norm(x) > norm(y) ? 1 : 0));
-    if (sameRows(sortCols(got.rows), sortCols(exp.rows))) return { pass: true, why: 'Matches the expected result (columns in a different order).' };
+    const map = mapColumns(got, exp);
+    if (map) return { pass: true, why: 'Matches the expected result (columns in a different order).', map };
     return { pass: false, why: 'Same shape, but some values differ. Compare a few rows with the expected output.' };
   }
 
   // What's different between a learner result and the expected one: counts, plus a few rows that are missing / extra.
   // Rows are matched as whole rows (order ignored, numbers within a cent). Only for showing; compare() decides pass/fail.
+  // Columns are matched in the learner's order, or in another one if the values clearly sit there (missing rows are
+  // shown in the expected column order, extra rows in the learner's own).
+  function likelyColumns(got, exp) {
+    const count = (rows, j) => { const m = new Map(); for (const r of rows) { const k = coarse(r[j]); m.set(k, (m.get(k) || 0) + 1); } return m; };
+    const mine = got.columns.map((_, j) => count(got.rows, j)), pairs = [];
+    exp.columns.forEach((_, k) => { const c = count(exp.rows, k); mine.forEach((m, j) => { let n = 0; for (const [v, t] of c) n += Math.min(t, m.get(v) || 0); pairs.push([n, j === k ? 1 : 0, k, j]); }); });
+    const map = [], used = new Set();
+    for (const [, , k, j] of pairs.sort((x, y) => y[0] - x[0] || y[1] - x[1])) if (map[k] === undefined && !used.has(j)) { map[k] = j; used.add(j); }
+    return map;
+  }
+  function matchRows(G, X) {
+    const byKey = new Map(), used = new Set(), missing = [];
+    G.forEach((r, i) => { const k = r.map(coarse).join('\u241f'); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(i); });
+    for (const r of X) {
+      const cands = byKey.get(r.map(coarse).join('\u241f')) || []; let hit = -1;
+      for (const i of cands) if (!used.has(i) && r.every((v, j) => close(v, G[i][j]))) { hit = i; break; }
+      if (hit < 0) missing.push(r); else used.add(hit);
+    }
+    return { missing, used };
+  }
   function diff(got, exp, limit) {
     limit = limit || 3;
     const out = { gotRows: got.rows.length, expRows: exp.rows.length, gotCols: got.columns.length, expCols: exp.columns.length,
                   expColumns: exp.columns.slice(), missing: [], extra: [], missingCount: 0, extraCount: 0, compared: false };
     if (got.columns.length !== exp.columns.length || got.rows.length > 5000 || exp.rows.length > 5000) return out;
     out.compared = true;
-    const byKey = new Map();
-    got.rows.forEach((r, i) => { const k = r.map(coarse).join('\u241f'); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(i); });
-    const used = new Set();
-    for (const r of exp.rows) {
-      const k = r.map(coarse).join('\u241f'); const cands = byKey.get(k) || []; let hit = -1;
-      for (const i of cands) if (!used.has(i) && r.every((v, j) => close(v, got.rows[i][j]))) { hit = i; break; }
-      if (hit < 0) { out.missingCount++; if (out.missing.length < limit) out.missing.push(r); } else used.add(hit);
-    }
-    got.rows.forEach((r, i) => { if (!used.has(i)) { out.extraCount++; if (out.extra.length < limit) out.extra.push(r); } });
+    let m = matchRows(got.rows, exp.rows);
+    if (m.missing.length) { const other = matchRows(pick(got.rows, likelyColumns(got, exp)), exp.rows); if (other.missing.length < m.missing.length) m = other; }
+    out.missingCount = m.missing.length; out.missing = m.missing.slice(0, limit);
+    got.rows.forEach((r, i) => { if (!m.used.has(i)) { out.extraCount++; if (out.extra.length < limit) out.extra.push(r); } });
     return out;
   }
 
@@ -1553,6 +1857,53 @@
     });
     return used.some(q => !own.has(q));
   }
+  // Names read as tables: after FROM, JOIN or APPLY, or in a comma list after FROM. dotted = written as schema.name.
+  function tablesRead(items) {
+    const F = flat(items), out = [], stack = [{ from: false }]; let expect = false;
+    for (let i = 0; i < F.length; i++) {
+      const x = F[i], U = W(x), top = stack[stack.length - 1];
+      if (isOp(x, '(')) { const join = expect && W(F[i + 1]) !== 'SELECT' && W(F[i + 1]) !== 'WITH'; stack.push({ from: join }); expect = join; continue; }
+      if (isOp(x, ')')) { if (stack.length > 1) stack.pop(); expect = false; continue; }
+      if (expect && isId(x)) {
+        let name = lname(x), dotted = false; while (isOp(F[i + 1], '.') && isId(F[i + 2])) { i += 2; name = lname(F[i]); dotted = true; }
+        if (!isOp(F[i + 1], '(')) out.push({ name, dotted });
+        expect = false; continue;
+      }
+      expect = false;
+      if (U === 'FROM') { top.from = true; expect = true; }
+      else if (U === 'JOIN' || U === 'APPLY') expect = true;
+      else if (isOp(x, ',') && top.from) expect = true;
+      else if (/^(SELECT|WHERE|GROUP|ORDER|HAVING|UNION|EXCEPT|INTERSECT)$/.test(U || '')) top.from = false;
+    }
+    return out;
+  }
+  // The last statement without the CTEs its result never reads: a technique written there is not part of the answer.
+  function liveQuery(sql) {
+    const T = sigTokens(sql || ''), text = T.map(t => t.v).join(' ');
+    if (!T.length || T[0].u !== 'WITH') return { sql: text, ctes: [] };
+    const l = P(text), defs = [];
+    let j = nextSig(l, nextSig(l, 0) + 1);
+    while (isId(l[j])) {
+      const from = j, name = lname(l[j]); let k = nextSig(l, j + 1);
+      if (l[k] && l[k].g) k = nextSig(l, k + 1);
+      const g = l[nextSig(l, k + 1)]; if (W(l[k]) !== 'AS' || !g || !g.g) return { sql: text, ctes: [] };
+      const end = nextSig(l, k + 1);
+      defs.push({ name, items: g.items, text: emit(l.slice(from, end + 1)) });
+      j = nextSig(l, end + 1);
+      if (!isOp(l[j], ',')) break;
+      j = nextSig(l, j + 1);
+    }
+    const body = l.slice(j), live = new Set();
+    const read = items => { for (const t of tablesRead(items)) if (!t.dotted) { const d = defs.find(y => y.name === t.name); if (d && !live.has(d)) { live.add(d); read(d.items); } } };
+    read(body);
+    const kept = defs.filter(d => live.has(d));
+    return { sql: (kept.length ? 'WITH ' + kept.map(d => d.text).join(', ') + ' ' : '') + emit(body), ctes: kept.map(d => d.name) };
+  }
+  // Does the answer read any real table of this world? (A typed-in number does not.)
+  function readsTable(sql, meta) {
+    const q = liveQuery(sql);
+    return tablesRead(P(q.sql)).some(t => meta.tables.has(t.name) && (t.dotted || !q.ctes.includes(t.name)));
+  }
   // requires: [{uses:'LEFT JOIN'|'CTE'|'derived table'|...}, {fn:'DENSE_RANK'}, {without:'BETWEEN'}], optional `name` (what the learner reads).
   const SUB_IN = { 'subquery in WHERE': 'WHERE', 'subquery in SELECT': 'SELECT', 'derived table': 'FROM' };
   const RULE_NAMES = { CTE: 'a CTE (WITH)', OVER: 'a window function (OVER)', ROWS: 'a ROWS frame', 'simple CASE': 'a simple CASE (the column right after CASE)', 'correlated subquery': 'a correlated subquery',
@@ -1572,7 +1923,7 @@
     if (r.without === 'subquery') return !subqueries(sql).some(s => s.clause);
     if (r.without) return !T.some((t, i) => t.u === r.without ||
       (r.without === 'YEAR' && /^DATE(PART|NAME)$/.test(t.u) && T[i + 1] && T[i + 1].v === '(' && T[i + 2] && /^(YEAR|YY|YYYY)$/.test(T[i + 2].u)));
-    if (r.noDates) return !T.some(t => t.k === 'str' && /^'\d{4}/.test(t.v));
+    if (r.noDates) return !T.some(t => t.k === 'str' && (/^'\d{4}/.test(t.v) || parseDateText(t.v.slice(1, -1) || 'x') != null));
     if (r.tiebreak) { const [col, dir] = r.tiebreak.toUpperCase().split(' '); return T.some((t, i) => t.v.replace(/^\[|\]$/g, '').toUpperCase() === col && T[i + 1] && T[i + 1].u === dir); }
     const u = r.uses;
     if (u === 'CTE') return !!T.length && T[0].u === 'WITH' && collectCtes(P(String(sql))).size >= (r.min || 1);
@@ -1645,10 +1996,8 @@
   }
   const sameKey = (a, b) => a == null || b == null ? a == null && b == null : isNum(a) && isNum(b) ? norm(a) === norm(b) : String(a).toLowerCase() === String(b).toLowerCase();
   // Do the learner rows follow the reference order, allowing any order among rows tied on the first n keys?
-  function inOrder(got, o, n) {
-    const direct = sameRows(got, o.rows.map(r => r.slice(0, o.width)));
-    const fix = direct ? r => r : r => r.slice().sort((x, y) => norm(x) < norm(y) ? -1 : norm(x) > norm(y) ? 1 : 0);
-    const G = got.map(fix), E = o.rows.map(r => fix(r.slice(0, o.width)));
+  function inOrder(got, o, n) {   // got: columns already in the expected order
+    const G = got, E = o.rows.map(r => r.slice(0, o.width));
     for (let a = 0, b = 1; a < E.length; a = b++) {
       while (b < E.length && o.keys.slice(0, n).every(k => sameKey(o.rows[a][k.col], o.rows[b][k.col]))) b++;
       if (!sameRows(G.slice(a, b), E.slice(a, b))) return false;
@@ -1698,18 +2047,27 @@
     // sort the task mentioned is a finishing touch. order: false: the task never asks.
     let touch = '';
     if (task.ref && (task.order != null ? task.order : asksOrder(task.prompt))) {
-      const bad = orderProblem(task.db, got, exp, task.sql, task.ref, task.keys);
+      const lined = result.map ? { columns: exp.columns, rows: pick(got.rows, result.map) } : got;
+      const bad = orderProblem(task.db, lined, exp, task.sql, task.ref, task.keys);
       if (bad && task.order) return retry(bad);
       if (bad) touch = `A finishing touch: it also asked for these ${orderWanted(task.db, exp, task.ref, task.keys)}. That's ORDER BY.`;
     }
     if (task.requires) {
-      const T = sigTokens(task.sql);
-      const miss = task.requires.filter(r => !meets(r, task.sql, T));
+      // what the task asks to use has to be part of the result; what it rules out may not appear anywhere
+      const all = sigTokens(task.sql), live = liveQuery(task.sql).sql, used = sigTokens(live);
+      const miss = task.requires.filter(r => r.without || r.noDates ? !meets(r, task.sql, all) : !meets(r, live, used));
       // "a window function rather than a subquery" already names the window function.
       const named = miss.some(r => r.without === 'subquery') ? miss.filter(r => r.uses !== 'OVER') : miss;
       if (miss.length) return retry(why.method || `Your result is right. This task practises ${[...new Set(named.map(ruleName))].join(' and ')}: try it with that.`);
     }
-    return touch ? { ...result, why: `${result.why} ${touch}`, touch } : result;
+    // An answer typed in by hand: if the listed solution reads a table, the learner's has to as well.
+    const meta = task.db && METAS.get(task.db);
+    if (meta && task.sql && task.ref && readsTable(task.ref, meta) && !readsTable(task.sql, meta)) {
+      const one = exp.rows.length === 1 && exp.columns.length === 1;
+      return retry(`${one && isNum(exp.rows[0][0]) ? 'That number is right.' : 'Those values are right.'} Now let the table work ${one ? 'it' : 'them'} out: which table holds this information?`);
+    }
+    const { map, ...verdict } = result;
+    return touch ? { ...verdict, why: `${verdict.why} ${touch}`, touch } : verdict;
   }
 
   // ---------------------------------------------------------------- a next step for an error (never the answer)

@@ -73,7 +73,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
     // A required sort: leaving it out, or turning the first key round, must be named.
     if (ordered(t) && exp.rows.length > 1) {
       checks++;
-      const c = E.grade(exp, exp, { ...t, db: db[t.ds], sql: 'SELECT 1' });
+      const c = E.grade(exp, exp, { ...t, db: db[t.ds], sql: t.ds === 'games' ? 'SELECT 1 FROM Players' : 'SELECT 1 FROM Orders' });   // unsorted, reads a table
       const ok = (r, words) => t.order ? !r.pass && words.test(r.why) : t.requires ? true : r.pass && /A finishing touch: .*sorted by .*ORDER BY/.test(r.touch);
       if (!ok(c, /sorted by/)) fail(t.id, t.order ? 'missing sort not named' : 'missing sort should pass with a note', c.why);
       checks++;
@@ -173,6 +173,51 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
     for (const w of t.ref.replace(/'[^']*'|\[[^\]]*\]/g, '').match(/[()]|\w+/g)) { if (w === '(') d++; else if (w === ')') d--; else if (!d) { if (/^ORDER$/i.test(w)) order = true; if (/^(TOP|OFFSET)$/i.test(w)) top = true; } }
     if (order && !top && !E.asksOrder(t.prompt)) fail(t.id, 'solution sorts but the question never asks', t.prompt);
   }
+
+  // ---- columns in another order: one order for the whole result, never one per row
+  const same = (name, got, exp, want) => { checks++; const c = E.compare(got, exp); if (c.pass !== want) fail(name, 'compare gave', c.why); };
+  const t2 = rows => ({ columns: rows[0].map((_, i) => 'c' + i), rows });
+  { const exp = run('northwind', task('FQ1.5').ref), at = exp.columns.map((_, i) => i).reverse();
+    same('columns reversed', { columns: at.map(i => exp.columns[i]), rows: exp.rows.map(r => at.map(i => r[i])) }, exp, true);
+    const one = exp.rows.map((r, n) => n ? r : [r[1], r[0], r[2]]);
+    same('names swapped in one row', { columns: exp.columns, rows: one }, exp, false);
+    checks++; const d = E.diff({ columns: exp.columns, rows: one }, exp); if (d.missingCount !== 1 || d.extraCount !== 1) fail('diff', 'one swapped row', d.missingCount + '/' + d.extraCount);
+    checks++; const d2 = E.diff({ columns: exp.columns, rows: one.map(r => [r[2], r[0], r[1]]) }, exp); if (d2.missingCount !== 1 || d2.extraCount !== 1) fail('diff', 'reordered with one wrong row', d2.missingCount + '/' + d2.extraCount); }
+  { const wide = Array.from({ length: 4000 }, (_, i) => [i % 2, i % 3, i % 5, i % 7, i % 2, i % 3, i % 5, i % 7, i, i % 11, 1, 1]);
+    const turned = wide.map(r => r.slice().reverse()).reverse();
+    same('12 columns, some identical, reversed', t2(turned), t2(wide), true);
+    const off = turned.map((r, n) => n === 7 ? [r[0], r[1], r[3], r[2], ...r.slice(4)] : r);
+    same('12 columns, one row swapped', t2(off), t2(wide), false); }
+  same('rounded and reordered', t2([[72.97, 'a'], [1, 'b']]), t2([['a', 72.975], ['b', 1]]), true);
+
+  // ---- a technique the task asks for has to be part of the result
+  near('5.1', 'WITH x AS (SELECT 1 AS a) SELECT OrderID, ProductID, UnitPrice * Quantity, UnitPrice * Quantity * (1 - Discount), UnitPrice * Quantity * Discount, ROUND(100.0 * Discount, 2) FROM dbo.[Order Details]', /practises a CTE/);
+  { const t = task('5.1'); hand('5.1', t.ref.replace(/FROM line_amounts;/, 'FROM (SELECT * FROM line_amounts) AS q;'));
+    hand('5.1', t.ref.replace(/WITH line_amounts AS/, 'WITH unused AS (SELECT 1 AS a), line_amounts AS'));
+    // one real CTE plus an unused one is not the two the task asks for
+    const two = task('9.5'), exp = run(two.ds, two.ref); checks++;
+    const c = E.grade(exp, exp, { ...two, order: false, db: db[two.ds], sql: 'WITH a AS (SELECT OrderID FROM dbo.Orders), unused AS (SELECT 1 AS n) SELECT OrderID FROM a' });
+    if (c.pass || !/2 CTEs/.test(c.why)) fail('9.5', 'unused CTE counted', c.why); }
+
+  // ---- a typed-in answer is not read from the data
+  near('1.1', 'SELECT 830 AS order_count', /^That number is right\. Now let the table work it out/);
+  near('1.1', 'WITH x AS (SELECT * FROM dbo.Orders) SELECT 830', /let the table work it out/);
+  near('1.1', 'WITH Orders AS (SELECT 830 AS n) SELECT n FROM Orders', /let the table work it out/);
+  hand('1.1', 'SELECT COUNT(*) FROM (SELECT OrderID FROM dbo.Orders) AS q');
+  hand('1.1', 'SELECT (SELECT COUNT(*) FROM dbo.Orders)');
+
+  // ---- every listed solution of every question passes the grader learners use (unless it is there only to compare)
+  for (const [ds, file] of [['northwind', 'site/questions.json'], ['games', 'site/datasets/games/questions.json']])
+    for (const q of read(file).exercises) {
+      const exps = q.queries.map(x => run(ds, x.tsql));
+      q.queries.forEach((x, k) => {
+        checks++;
+        const got = exps[k], verdicts = exps.map((exp, n) => E.grade(got, exp, { db: db[ds], sql: x.tsql, ref: q.queries[n].tsql, prompt: q.prompt, ...RULES[ds][q.id] }));
+        const pass = verdicts.some(v => v.pass);
+        if (!x.compare_only && !pass) fail(q.id, `listed solution ${k + 1} is rejected:`, verdicts[0].why);
+        if (x.compare_only && (pass || !/for comparison/.test(x.label))) fail(q.id, 'compare_only solution should fail and say it is for comparison', x.label);
+      });
+    }
 
   // ---- errors come with a next step
   const tip = (sql, message) => {

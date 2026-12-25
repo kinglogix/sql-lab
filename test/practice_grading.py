@@ -55,7 +55,7 @@ def check_case(browser, url, eid, wrong, valid):
     attempts = [(wrong, 'fail', 'tried', feedback[eid])]
     if eid == '8.4':
         attempts.append(('SELECT 561 AS not_usa_and_not_heavy WHERE NOT 1 = 0;',
-                         'fail', 'tried', 'another set of orders'))
+                         'fail', 'tried', 'let the table work it out'))
         attempts.append((valid.replace('> 100', '> 100.20'), 'fail', 'tried', 'another set of orders'))
     if eid == 'CO4.2':
         attempts.append((valid.replace('OrderDate DESC, OrderID', 'OrderDate DESC'),
