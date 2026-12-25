@@ -14,7 +14,7 @@
     "title": { "type": "string", "minLength": 3, "maxLength": 60 },
     "summary": { "type": "string", "maxLength": 200, "description": "One sentence shown on the path card." },
     "dataset": { "enum": ["northwind", "credit"], "description": "Dataset every runnable block uses unless a block overrides it." },
-    "minutes": { "type": "integer", "minimum": 5, "maximum": 30 },
+    "minutes": { "type": "integer", "minimum": 4, "maximum": 30 },
     "difficulty": { "$ref": "#/$defs/difficulty" },
     "concepts": { "$ref": "#/$defs/conceptList", "description": "Concept tags this lesson teaches (skills are tracked per tag)." },
     "prerequisites": {

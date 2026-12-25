@@ -4,16 +4,16 @@
   "topic": "intro",
   "order": 1,
   "title": "Reading a table",
-  "summary": "Name the parts of a table, then ask for a whole one with SELECT * and FROM.",
+  "summary": "Name the parts of a table, then ask it a small question with SELECT and FROM.",
   "dataset": "northwind",
-  "minutes": 6,
+  "minutes": 4,
   "difficulty": 1,
   "concepts": [
     "select"
   ],
   "objectives": [
     "Name the table, row, column and cell in a grid.",
-    "Use SELECT and FROM to ask for a whole table and predict how many rows come back."
+    "Use SELECT and FROM to ask for a whole table or just the columns you need, and read the answer."
   ],
   "quickCheck": {
     "passRule": "all-first-try",
@@ -50,15 +50,16 @@
       {
         "type": "write",
         "id": "qc-all",
-        "prompt": "A new colleague wants to see how Northwind groups its products. Show every column and every row of the Categories table (`dbo.Categories`).",
+        "prompt": "A buyer needs to phone the suppliers.\n\nReturn: CompanyName and Phone for every supplier (table `dbo.Suppliers`).",
         "solution": [
-          "SELECT *",
-          "FROM dbo.Categories;"
+          "SELECT CompanyName,",
+          "       Phone",
+          "FROM dbo.Suppliers;"
         ],
         "expected": {
-          "rowCount": 8
+          "rowCount": 29
         },
-        "explain": "The star means every column. With no other clauses, you also get every row.",
+        "explain": "Two columns after SELECT, with a comma between them, and every supplier.",
         "concepts": [
           "select"
         ]
@@ -152,7 +153,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "You know these two lines. One thing is new: `dbo.` in front of the table's name. SQL Server keeps tables in folders, and `dbo` is the usual one. Press **Run**."
+          "md": "You know these two lines. One thing is new. `dbo.` is the folder SQL Server keeps tables in. You can leave it out here. Press **Run**."
         },
         {
           "type": "sql-example",
@@ -184,7 +185,7 @@
             "dbo.Shippers"
           ],
           "tweaks": [
-            "Remove `, Phone` and run again. **Reset** brings it back."
+            "Delete `dbo.` and run it again. Same answer."
           ]
         },
         {
@@ -193,42 +194,35 @@
         },
         {
           "type": "text",
-          "md": "Now every column at once, with a star."
+          "md": "A small question: **how many shippers do we have?** One column is enough. Run it and count the rows."
         },
         {
           "type": "sql-example",
           "id": "ex-shippers",
-          "caption": "Everything in the Shippers table",
+          "caption": "How many shippers?",
           "sql": [
-            "SELECT *",
+            "SELECT CompanyName",
             "FROM dbo.Shippers;"
           ],
           "highlight": [
-            "*",
-            "dbo.Shippers"
+            "CompanyName"
           ],
           "expected": {
             "rowCount": 3,
             "firstRows": [
               [
-                1,
-                "Speedy Express",
-                "(503) 555-9831"
+                "Speedy Express"
               ],
               [
-                2,
-                "United Package",
-                "(503) 555-3199"
+                "United Package"
               ],
               [
-                3,
-                "Federal Shipping",
-                "(503) 555-9931"
+                "Federal Shipping"
               ]
             ]
           },
           "tweaks": [
-            "Replace `*` with `Phone` and run again. Which column do you see?"
+            "Replace `CompanyName` with `Phone`. Still 3 rows?"
           ]
         },
         {
@@ -241,8 +235,8 @@
     },
     {
       "kind": "try",
-      "title": "Predict, then write",
-      "minutes": 2,
+      "title": "Ask, then read the answer",
+      "minutes": 1,
       "concepts": [
         "select"
       ],
@@ -251,9 +245,10 @@
           "type": "predict",
           "id": "p-rows",
           "ask": "rowcount",
-          "question": "`SELECT *` on Shippers gave 3 rows. How many rows will this one give?",
+          "question": "`SELECT CompanyName` on Shippers gave 3 rows. How many rows will this one give?",
           "sql": [
-            "SELECT CompanyName",
+            "SELECT ShipperID,",
+            "       Phone",
             "FROM dbo.Shippers;"
           ],
           "answer": 3,
@@ -262,7 +257,7 @@
             "select"
           ],
           "warmup": true,
-          "coach": "Fewer columns make the result narrower. Does that change how many companies there are?"
+          "coach": "Other columns, same table. Does that change how many companies there are?"
         },
         {
           "type": "write",
@@ -282,25 +277,26 @@
           "expected": {
             "rowCount": 3
           },
-          "explain": "All 3 companies, every column. That's the whole table.",
+          "explain": "All 3 companies, every column. The star saves naming them one by one.",
           "review": "Show everything Northwind knows about its shipping companies: every column and every row of `dbo.Shippers`."
         },
         {
           "type": "write",
           "id": "w-customers",
-          "prompt": "The sales team is planning its calls and wants the whole customer list. Write the full query to show every row and column of `dbo.Customers`. Tap **Customers** to see a sample. **Run** previews your result and **Check** checks your answer.",
+          "prompt": "The sales team is planning calls. **Who do we ask for at Around the Horn?** Make a short list and find out.\n\nReturn: CompanyName and ContactName for every customer (table `dbo.Customers`).",
           "solution": [
-            "SELECT *",
+            "SELECT CompanyName,",
+            "       ContactName",
             "FROM dbo.Customers;"
           ],
           "expected": {
             "rowCount": 91
           },
-          "explain": "All 91 customers, one per row. The query has the same shape for any table.",
+          "explain": "Thomas Hardy. All 91 customers, only the two columns you needed, and the answer is in the rows.",
           "concepts": [
             "select"
           ],
-          "example": "For products, use `SELECT * FROM dbo.Products;`. Keep the first line and change the table after `FROM`."
+          "example": "For categories, use `SELECT CategoryName, Description FROM dbo.Categories;`. Commas go between the column names."
         }
       ]
     },
@@ -314,7 +310,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Now two on your own: suppliers, then employees. Ask yourself **what to show** and **where it is**. **Show hint** is there if you want it."
+          "md": "Two small questions of your own. Choose the columns, run it, and read the answer in the rows. **Show hint** is there if you want it."
         },
         {
           "type": "practice-ref",
@@ -330,7 +326,6 @@
     {
       "kind": "remember",
       "title": "Keep it",
-      "minutes": 1,
       "concepts": [
         "select"
       ],
@@ -339,9 +334,9 @@
           "type": "predict",
           "id": "r-looks",
           "ask": "choice",
-          "question": "You run `SELECT * FROM dbo.Shippers;`. What happens to the Shippers table?",
+          "question": "You run this query. What happens to the Shippers table?",
           "sql": [
-            "SELECT *",
+            "SELECT CompanyName",
             "FROM dbo.Shippers;"
           ],
           "choices": [
@@ -371,11 +366,15 @@
           "points": [
             "A table is a grid. Each row is one thing, each column is one kind of fact, and a cell is one value.",
             "`SELECT` says what to show; a star (`*`) means every column. `FROM` names the table.",
-            "Choosing columns never changes how many rows you get, and `SELECT` never changes the table."
+            "Name only the columns you need, with commas between. That never changes how many rows you get, and `SELECT` never changes the table."
           ],
           "cheatsheet": [
-            "SELECT *",
-            "FROM dbo.Shippers;"
+            "SELECT CompanyName,",
+            "       Phone",
+            "FROM dbo.Shippers;",
+            "",
+            "-- every column",
+            "SELECT * FROM dbo.Shippers;"
           ],
           "next": "fq-02-select-columns",
           "sky": "Sky saved you a spot on the path."
