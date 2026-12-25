@@ -1,6 +1,7 @@
 /* ---------- Practice, a place of its own (concepts/practice/PLAN.md) ----------
    #drill            the front page: carry on, surprise me, sandbox, pick a topic
    #drill-<topic>    that topic's questions, in any order
+   #requests         real business requests (src/apply.js); #request-<id> opens one (Northwind)
    #sandbox          a blank editor on the world's data: run anything, nothing is checked
    Path is where you learn, Practice is where you play. Nothing here is locked or moves the Path; a solved question counts in both. */
 const DRILL_STOPS = {   // what a topic leans on, said out loud and never enforced
@@ -35,28 +36,35 @@ function drillSurprise(){
 }
 const DI = d => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg>';
 const DICON = {shuffle: DI('<path d="M4 7h3.500c2.500 0 3.500 2 5 5s2.500 5 5 5H20M4 17h3.500c1.500 0 2.500-.8 3.300-2M13.200 9c.8-1.200 1.800-2 3.300-2H20M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/>'),
+  note: DI('<path d="M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4"/>'),
   sand: DI('<path d="M4 20l1-4.500L15.500 5l3.500 3.500L8.500 19zM13.500 7l3.500 3.500M12 20h8"/>'), go: DI('<path d="M5 12h14M13 6l6 6-6 6"/>')};
 function dicon(k){ const s = el('span',{class:'dic','aria-hidden':'true'}); s.innerHTML = DICON[k]; return s; }
 
-let drillTopic = null;
+let drillTopic = null, drillReq = null, reqOpen = false;   // drillReq: 'list' or a request id
 function drillRoute(h){
-  const m = h.match(/^drill(?:-([a-z0-9]+))?$/); if (!m && h !== 'sandbox') return false;
-  const v = m ? 'drill' : 'sandbox'; drillTopic = m && m[1] || null;
+  const r = h.match(/^(?:requests|request-([a-z0-9-]+))$/);
+  const m = r || h.match(/^drill(?:-([a-z0-9]+))?$/); if (!m && h !== 'sandbox') return false;
+  const v = m ? 'drill' : 'sandbox'; drillTopic = !r && m && m[1] || null; drillReq = r ? r[1] || 'list' : null;
+  if (r && worldId !== LDS) { drillReq = null; history.replaceState(null, '', '#drill'); h = 'drill'; }
   if (dsId !== worldId && !switching) { syncWorld().then(() => { if (location.hash.slice(1) === h) { view === v ? renderDrillView() : showView(v); } }); return true; }
   if (view === v) renderDrillView(); else showView(v); return true;
 }
 function renderDrillView(){ if (view === 'sandbox') renderSandbox(); else if (view === 'drill') renderDrill(); }
 function renderDrill(){
-  sandDispose(); const V = $('#drillv'); V.textContent = ''; V.scrollTop = 0;
+  sandDispose(); reqDispose(); const V = $('#drillv'); V.textContent = ''; V.scrollTop = 0;
+  if (drillReq && dsId === LDS) return requestOf(drillReq) ? renderRequestPage(V, drillReq) : renderRequestList(V);
   const ts = drillTopics(), t = drillTopic && ts.find(x => x.id === drillTopic); const W = el('div',{class:'dwrap'}); V.append(W);
   if (t) return renderDrillTopic(W, t);
   W.append(el('h1',{class:'dh1',text:'Practice'}), el('p',{class:'dlead',text:'Practise anything you like. We\u2019ll remember what you solve, and your place in the lessons stays yours.'}));
+  const real = dsId === LDS ? requestCard() : null, first = store.get('level', null) === 'regular';
+  if (real && first) W.append(real);
   const id = practiceStart(), cur = exById(id);
   if (cur) { const fresh = !Object.keys(progress).some(k => progress[k] === 'done') && !(typeof drafts[id] === 'string' && drafts[id].replace(/^\s*--[^\n]*/, '').trim());
     W.append(el('button',{class:'dcont',id:'drillGo',type:'button',onclick:() => drillOpen(id)}, el('span',{class:'dt'}, el('b',{text: fresh ? 'Start here' : 'Carry on'}), el('span',{text:shortOf(cur)})), dicon('go'))); }
   W.append(el('div',{class:'dtwo'},
     el('button',{class:'dcard',id:'drillAny',type:'button',onclick:drillSurprise}, dicon('shuffle'), el('b',{text:'Surprise me'}), el('small',{text:'One you’re ready for'})),
     el('button',{class:'dcard',id:'drillSand',type:'button',onclick:() => go('sandbox')}, dicon('sand'), el('b',{text:'Sandbox'}), el('small',{text:'Write anything you like'}))));
+  if (real && !first) W.append(real);
   W.append(el('h2',{class:'dh2',text:'Pick a topic'}));
   const g = el('div',{class:'dgrid'});
   for (const x of ts) { const n = drillDone(x), of = x.exs.length;
@@ -73,6 +81,45 @@ function renderDrillTopic(W, t){
   for (const e of t.exs) { const d = progress[e.id] === 'done';
     ul.append(el('li',{}, el('button',{class:'drow' + (d ? ' d' : ''),type:'button','data-ex':e.id,onclick:() => drillOpen(e.id)}, el('span',{class:'st ' + stClass(e.id),'aria-hidden':'true'}), el('span',{class:'tt',text:shortOf(e)}), d ? el('span',{class:'sr',text:' (solved)'}) : null, UN.canQ(e.id) ? null : UN.lock()))); }
   W.append(ul);
+}
+
+/* ---------- real requests ---------- */
+function reqDispose(){
+  if (!reqOpen) return; reqOpen = false; disposeEditors(); $('#drillv').textContent = '';
+  document.body.classList.remove('typing', 'edtouch');
+}
+function requestCard(){
+  const n = Object.keys(reports).length + Object.keys(bigRequests).length, d = [...Object.keys(reports), ...Object.keys(bigRequests)].filter(id => reqState(id)?.done).length;
+  return el('button',{class:'dcard dreal',id:'drillReal',type:'button',onclick:() => { location.hash = 'requests'; }}, dicon('note'),
+    el('span',{}, el('b',{text:'Real requests'}), el('small',{text: d ? `${d} of ${n} done` : 'Questions people ask at work'})));
+}
+/* what a bigger request leans on, said out loud and never enforced */
+function requestNote(r){
+  const b = r.builds; if (!b) return null;
+  const t = drillTopics().find(x => x.stop === b.stop); if (t && drillKnown(t)) return null;
+  const o = LRN.index && LRN.index.path.stops.find(s => s.id === b.stop && s.topic);
+  return el('p',{class:'dnote'}, `This builds on ${b.text}. New to it? `, o ? el('button',{class:'lnk',type:'button',text:'See the lessons',onclick:() => { location.hash = 'path-' + o.id; }}) : null);
+}
+function renderRequestList(V){
+  const W = el('div',{class:'dwrap'}); V.append(W);
+  W.append(el('button',{class:'lnkplain dback',type:'button',text:'← All practice',onclick:() => go('drill')}), el('h1',{class:'dh1',text:'Real requests'}),
+    el('p',{class:'dlead',text:'Someone needs an answer. Write the query, then decide what it shows. Any order you like.'}));
+  for (const [title, set] of [['Short', reports], ['Bigger', bigRequests]]) {
+    W.append(el('h2',{class:'dh2',text:title}));
+    const ul = el('ul',{class:'dlist'});
+    for (const [id, r] of Object.entries(set)) { const d = !!reqState(id)?.done;
+      ul.append(el('li',{}, el('button',{class:'drow dreq' + (d ? ' d' : ''),type:'button','data-req':id,onclick:() => { location.hash = 'request-' + id; }},
+        el('span',{class:'tt'}, el('b',{text:r.title}), el('small',{text:r.who}), r.builds ? el('small',{class:'on',text:'Builds on ' + r.builds.text}) : null),
+        d ? el('span',{class:'done',text:'✓ Done'}) : null))); }
+    W.append(ul);
+  }
+}
+function renderRequestPage(V, id){
+  const r = requestOf(id), W = el('div',{class:'dwrap dreqpage'}); V.append(W); reqOpen = true;
+  W.append(el('button',{class:'lnkplain dback',type:'button',text:'← All requests',onclick:() => { location.hash = 'requests'; }}), el('h1',{class:'dh1',text:r.title}), el('p',{class:'dlead',text:r.who}));
+  const note = requestNote(r); if (note) W.append(note);
+  const card = el('section',{class:'qcard lcard'}); W.append(card);
+  renderRequest(card, id, {again:() => { const top = V.scrollTop; renderDrill(); V.scrollTop = top; }});
 }
 
 /* ---------- sandbox ---------- */

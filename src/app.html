@@ -2374,7 +2374,7 @@ function previewStartup(){
 /* Every nwlab.* key the app writes is in one of these three lists (test/save_safety.py fails on a new one that is not).
    Start over erases the first two; the third is what Settings promises to keep. */
 const LEARNING_KEYS = ['userName','askedName','tools','toolsAsked','qsStep','sheetView','level','homeStarted','world','worldAsked','dataset',
-  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone'];
+  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests'];
 const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes','qsStep','qsSeen','qsPoor'];   // one set per world
 const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
   'seasonMode','specialDays','feedbackAsked','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
@@ -3128,7 +3128,7 @@ async function switchDataset(id){
   dsId = id; store.set('dataset', id);
   applyDataset(info);
   if (!$('#tutor').hidden) renderTutor();
-  openEx(UN.openable(curId)); renderDrawer(); renderHome(); if (view === 'drill' || view === 'sandbox') { drillTopic = null; if (view === 'drill' && location.hash !== '#drill') history.replaceState(null, '', '#drill'); renderDrillView(); }
+  openEx(UN.openable(curId)); renderDrawer(); renderHome(); if (view === 'drill' || view === 'sandbox') { drillTopic = null; const keep = id === LDS && /^#request/.test(location.hash); if (!keep) drillReq = null; if (view === 'drill' && !keep && location.hash !== '#drill') history.replaceState(null, '', '#drill'); renderDrillView(); }
 }
 let switching = null;
 const WORLD_ICONS = {
@@ -3338,6 +3338,7 @@ function showView(v){
     if (prev === 'practice') cancelAnimationFrame(practiceFrame);
   }
   view = ['practice','path','learn','cards','drill','sandbox'].includes(v) ? v : 'home'; roamAbort(true);
+  if (prev === 'drill' && view !== 'drill') reqDispose();
   if (prev === 'sandbox' && view !== 'sandbox') { sandDispose(); $('#drillv').textContent = ''; }   // its editor must not be mistaken for the question's
   $('#app').classList.toggle('v-drill', view === 'drill' || view === 'sandbox'); $('#drillv').hidden = !(view === 'drill' || view === 'sandbox');
   if (view !== 'home') { $('#app').classList.remove('firstrun'); fqDispose(); }
@@ -3855,8 +3856,8 @@ const abilitySql = e => e.queries[0].tsql.replace(/--.*$/gm, '').replace(/\s+/g,
    a step that was skipped or tested past proves nothing by itself. */
 function solvedUnaided(){
   const q = nwQ(); if (!q) return [];
-  const p = nwProg(), help = store.get(dsKey('help', LDS), {});
-  return q.exercises.filter(e => p[e.id] === 'done' && !(help[e.id] && help[e.id].with && help[e.id].solvedAt) && !isConcept(e) && e.queries && e.queries[0]);
+  const p = nwProg(), help = store.get(dsKey('help', LDS), {}), again = store.get(dsKey('review', LDS), {});   // written again later without help counts
+  return q.exercises.filter(e => p[e.id] === 'done' && (!(help[e.id] && help[e.id].with && help[e.id].solvedAt) || (again[e.id] && again[e.id].reviews > 0)) && !isConcept(e) && e.queries && e.queries[0]);
 }
 function abilities(){
   const have = new Set();
@@ -3875,7 +3876,7 @@ const CAN_DO = [
   ['average', 'Compare rows with an average', s => /\( ?SELECT AVG ?\(/.test(s), 'SQ1.2'],
   ['steps', 'Build a report in named steps', ABILITIES[12][1], 'CT1.1'],
   ['rank', 'Rank within a group', s => /\b(RANK|DENSE_RANK|ROW_NUMBER) ?\( ?\) OVER ?\([^)]*PARTITION BY/.test(s), 'W3.2']];
-let canAll = false;
+let canAll = false, canOpen = false;   // on a phone the list is one line until it is opened, so the next lesson stays in view
 function canDoCard(){
   const q = nwQ(); if (!q) return null;
   const solved = solvedUnaided().map(abilitySql), p = nwProg();
@@ -3888,6 +3889,13 @@ function canDoCard(){
     const to = (e || fits[0] || {}).id || x.qid;
     ul.append(el('li',{}, el('button',{class:'canrow' + (x.has ? ' has' : ''),type:'button','data-can':x.id,'data-q':to,onclick:() => practiceStop({exIds:[to]}, to)},
       el('span',{class:'ct',text:x.text}), el('small',{text: x.has ? 'You can do this' : 'Not yet'}), UN.canQ(to, LDS) ? null : UN.lock())));
+  }
+  if (phone()) {
+    const n = list.filter(x => x.has).length, sec = el('section',{class:'hcard pcan pcanm','aria-label':'What you can do'});
+    sec.append(el('button',{class:'canhead',id:'canOpen',type:'button','aria-expanded':String(canOpen),onclick:() => { canOpen = !canOpen; canAll = canOpen; renderPath(); $('#canOpen').focus({preventScroll:true}); }},
+      el('span',{class:'ct',text:'What you can do'}), el('small',{text: n ? `${n} so far` : 'See the list'}), el('span',{class:'cv','aria-hidden':'true',text: canOpen ? '\u25b4' : '\u25be'})));
+    if (canOpen) sec.append(ul);
+    return sec;
   }
   return el('section',{class:'hcard pcan','aria-label':'What you can do'},
     el('div',{class:'hshead'}, el('h2',{text:'What you can do'}), list.length > shown.length || canAll ? el('button',{class:'lnk',id:'canAll',type:'button','aria-expanded':String(canAll),text: canAll ? 'Show fewer' : 'See all',onclick:() => { canAll = !canAll; renderPath(); $('#canAll').focus({preventScroll:true}); }}) : null), ul);
