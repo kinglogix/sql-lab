@@ -205,7 +205,7 @@ async def main(url):
                     check(await pg.locator('#home .hpill').count() == (0 if name == 'home-new' else 1) and not await pg.locator('#cardsEntry').count(), f'{size} {theme} {name}: the short session only once there is something to practise')
                     if name == 'home-mid': check(await pg.text_content('#qsBtn') == 'Got 5 minutes? Practise a little', f'{size} {theme}: the short session is an invitation')
                     text = await pg.inner_text('#home .hwrap')
-                    check(' of 130' not in text, f'{size} {theme} {name}: no "x of 130"')
+                    check(' of 150' not in text, f'{size} {theme} {name}: no "x of 150"')
                     check(await pg.locator('#progLine').count() == (1 if name == 'home-mid' else 0), f'{size} {theme} {name}: progress line hidden at zero')
                     check(not await pg.evaluate(CARDS), f'{size} {theme} {name}: Sky clear of card outlines {await pg.evaluate(CARDS)}')
                     if size == '360': check(await above_nav(pg, '#upBtn') and not await pg.locator('#home .hstrip').count(), f'{size} {theme} {name}: Up next without scrolling, no path strip on the phone')

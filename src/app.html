@@ -1025,6 +1025,7 @@ main.wu .pager{visibility:hidden}
   .hls{grid-template-columns:minmax(0,1fr)}
   button.brand{font-size:15px}
   .wustrip .wsub{display:none}
+  .qsreuse{min-height:44px}
   .bnav button{font-size:11px}
 }
 /* UX pass: focus, rail wrap, tablet header, phone tap targets */
@@ -1295,6 +1296,7 @@ header>.btn,header>.hicon{flex:none}
       <p class="hsub qcousin" id="qcousin" hidden></p>
       <p class="qprompt" id="qprompt"></p>
       <div class="returns" id="qreturns"></div>
+      <button class="link qsreuse" id="qsReuse" type="button" hidden>Start from your last query</button>
       <div class="qfoot">
         <div class="chips" id="qtables"></div>
         <div class="links"><button class="link" id="hintBtn">Show hint</button><span class="nohint" id="noHint" hidden>No hint for this one</span><button class="link" id="checkHintBtn" title="Numbers to compare your result with">What to expect</button></div>
@@ -1578,6 +1580,7 @@ function mixVeil(){
   renderRail(); renderDrawer();
 }
 function renderWuStrip(){
+  $('#qsReuse').hidden = !lastAnswer();
   const s = $('#wustrip'); $('#main').classList.toggle('wu', !!wu); s.hidden = !wu; if (!mixHidden()) $('#app').classList.remove('mixhide');
   const ce = exById(curId); $('#similarBtn').hidden = !sample || !!wu || !ce || isConcept(ce); syncSolLock(); const wasAttend = skyS.mode === 'attend'; skySync(); if (wu && !wasAttend && skyS.mode === 'attend') skyBubble(skyLine(wu.qs ? 'qs' : 'wu')); if (!wu) return; s.textContent = '';
   const dots = el('span',{class:'wdots','aria-hidden':'true'}); wu.ids.forEach((id, i) => dots.append(el('i',{class: wu.res[i] || (i===wu.i ? 'cur' : '')})));
@@ -1589,6 +1592,7 @@ function wuPass(){
   if (!wu) return null;
   const id = wu.ids[wu.i]; if (wu.res[wu.i] === 'pass') return review[id];
   wu.res[wu.i] = 'pass';
+  if (wu.qs && wu.qs.ladder != null) (wu.qs.sql = wu.qs.sql || [])[wu.i] = getSQL();
   const first = (review[id] || helpRec(id) || {}).solvedAt, card = lcard(id), rewrite = card ? card.block.type === 'write' : !isConcept(exById(id));
   const helped = !!wu.peek[wu.i];   // peeked or shown the answer: it comes back tomorrow instead of moving further out
   const r = wuKind() === 'review' && (!wu.qs || !review[id] || review[id].nextDue <= today()) ? (helped ? reviewSoon(id) : recordReview(id)) : review[id];
@@ -1642,14 +1646,53 @@ function endWarmup(early){
 /* ---------- "I have 5 minutes": one tap, three short things from the learner's real state ---------- */
 const QS_DONE = ['Nice little session. I\'m proud of you.', 'That was a good five minutes. Tea?', 'Small steps add up. Well done.', 'Cosy and done. See you next time.'];
 const QS_STOP = ['That\'s okay. Everything keeps until you\'re back.', 'Stopping is allowed. I\'ll be here.'];
-/* For people who have used SQL: three questions from the bank, each asking one decision more than the one before. A clean run moves up a rung
-   (nwlab.qsStep); anything skipped or peeked at stays. 'some' starts at the first rung, 'regular' at the second. */
-const LADDERS = [['6.1','7.1','7.3'], ['2.2','10.1','10.3'], ['JN1.1','J5','J2']];
+/* For people who have used SQL: sequences of three from the bank, easier to harder, each task asking one decision more than the one before.
+   nwlab.qsStep is the sequence they are on ('some' starts at the first, 'regular' further up). A clean run moves up one; anything skipped or
+   peeked at stays; two such runs in a row go one down. Past the last, or if theirs is locked, the one they did longest ago (nwlab.qsSeen). */
+const LADDERS = {northwind: [
+  ['6.6','6.7','8.6'],       // filter, sort, top five
+  ['6.8','7.1','7.6'],       // one condition, then another, then another
+  ['1.1','2.6','2.7'],       // count, per group, big groups only
+  ['2.8','2.9','2.10'],      // totals, sorted, top few
+  ['9.6','9.7','9.8'],       // CASE label, count per label, ordered by label
+  ['J11','J12','J13'],       // join, filter, count per customer
+  ['J14','J4','J15'],        // LEFT JOIN, the unmatched, counts with zero
+  ['W1.4','W4.1','W4.3']     // window total, running total, per employee
+]};
+const REGULAR_START = 3;
+const qsStep = () => { const n = (LADDERS[dsId] || []).length; return Math.max(0, Math.min(n, dget('qsStep', store.get('level', null) === 'regular' ? REGULAR_START : 0) | 0)); };
 function quickLadder(){
-  const level = store.get('level', null); if (dsId !== LDS || !['some','regular'].includes(level)) return null;
-  const base = level === 'regular' ? 1 : 0, step = Math.max(base, store.get('qsStep', base) | 0);
-  const ids = LADDERS[step]; if (!ids || !ids.every(id => { const e = exById(id); return !!e && !isConcept(e) && UN.canQ(id); })) return null;
-  return Object.assign(ids.map(id => ({id, k: progress[id] === 'done' ? 'recall' : 'new'})), {step});
+  const all = LADDERS[dsId]; if (!all || !['some','regular'].includes(store.get('level', null))) return null;
+  const open = i => all[i].every(id => { const e = exById(id); return !!e && !isConcept(e) && UN.canQ(id); });
+  const step = qsStep(); let at = step;
+  if (at === all.length || !open(at)) {   // never further up than they have got to
+    const seen = dget('qsSeen', {});
+    const reached = all.map((x, i) => i).filter(i => i <= step && open(i)).sort((a, b) => (seen[a] || 0) - (seen[b] || 0) || a - b);
+    if (!reached.length) return null; at = reached[0];
+  }
+  return Object.assign(all[at].map(id => ({id, k: progress[id] === 'done' ? 'recall' : 'new'})), {at});
+}
+/* A finished session moves the learner; a stopped one changes nothing. Returns true when the next one is a step harder. */
+function quickAdapt(w){
+  const step = qsStep(), n = LADDERS[dsId].length, at = w.qs.ladder, seen = dget('qsSeen', {});
+  seen[at] = Math.max(0, ...Object.values(seen)) + 1; dset('qsSeen', seen);
+  if (w.ids.every((id, i) => w.res[i] === 'pass' && !w.peek[i] && !withHelp(id))) {
+    const up = at === step && step < n; dset('qsStep', up ? step + 1 : step); dset('qsPoor', 0); return up && step + 1 < n;
+  }
+  const second = dget('qsPoor', 0) > 0;
+  dset('qsStep', second ? Math.max(0, Math.min(step, at) - 1) : step); dset('qsPoor', second ? 0 : 1); return false;
+}
+/* Their own answer to the task before, offered (never applied) as a place to start. Not after a skip or a shown solution. */
+function lastAnswer(){
+  if (!wu || !wu.qs || wu.qs.ladder == null || !wu.i || wu.res[wu.i] === 'pass') return null;
+  const j = wu.i - 1, sql = wu.qs.sql && wu.qs.sql[j];
+  return wu.res[j] === 'pass' && !wu.peek[j] && !withHelp(wu.ids[j]) && sql || null;
+}
+function useLastAnswer(){
+  const last = lastAnswer(); if (!last) return;
+  const sql = (wuKind() === 'new' ? starter(exById(curId)) : '') + last.replace(/^\s*-- Tables you need[^\n]*\n\s*/, '');
+  if (cm) { cm.setValue(sql); cm.setCursor(cm.lineCount(), 0); fitEditor(); } else $('#sql').value = sql;   // Undo brings back what was there
+  $('#qsReuse').hidden = true; saveDraft(); placeSave(true);
 }
 function quickPlan(){
   const rung = quickLadder(); if (rung) return rung;
@@ -1669,11 +1712,12 @@ function quickPlan(){
   else { const d = due.find(ok); if (d) add(d, 'review'); else { const n = nextNew(); if (n) add(n.id, 'new'); else { const r = recent(); if (r) add(r.id, 'recall'); } } }
   return items;
 }
+$('#qsReuse').onclick = useLastAnswer;
 function startQuick(){
   const items = quickPlan(); if (!items.length) { renderHome(); return; }
   closeModalQuiet();
   wu = {ids: items.map(x => x.id), i:0, res:[], peek:[], checked:[], qs:{kinds: items.map(x => x.k), t0:Date.now(), elapsed:0}};
-  if (items.step != null) wu.qs.ladder = items.step;
+  if (items.at != null) wu.qs.ladder = items.at;
   openWu(); go('practice');
 }
 function resumeQuick(){
@@ -1709,9 +1753,9 @@ function endQuick(w, early){
   const line = a => a[Math.floor(Math.random() * a.length)];
   const doneLines = QS_DONE.filter(t => mins >= 4 || !t.includes('five minutes'));
   let up = false;
-  if (w.qs.ladder != null) { up = !early && w.ids.every((id, i) => w.res[i] === 'pass' && !w.peek[i] && !withHelp(id)); store.set('qsStep', w.qs.ladder + (up ? 1 : 0)); }
+  if (w.qs.ladder != null && !early) up = quickAdapt(w);
   sh.append(el('h2',{id:'qsDoneTitle',text: done ? `${done} done in ${mins} min` : w.qs.mix && !early ? 'Saved for another time' : 'Stopped for now'}), el('p',{id:'qsDoneLine',text: done ? line(doneLines) : line(QS_STOP)}));
-  if (up && w.qs.ladder + 1 < LADDERS.length) sh.append(el('p',{id:'qsNext',class:'hsub2',text:'Next time, one step harder.'}));
+  if (up) sh.append(el('p',{id:'qsNext',class:'hsub2',text:'Next time, one step harder.'}));
   const row = el('div',{class:'qactions'});
   const again = w.qs.mix ? mixPool(w.qs.mix).length > 0 : quickPlan().length > 0;
   if (again) row.append(el('button',{class:'btn primary',id:'qsAgain',text: w.qs.mix ? 'Mix again' : w.qs.ladder != null ? 'Another round' : 'Another 5 minutes',onclick: w.qs.mix ? () => startMix(w.qs.mix) : startQuick}));
