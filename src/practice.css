@@ -42,6 +42,7 @@
 .dlead+.dreal{margin:0 0 10px}
 .dreq .tt{display:flex;flex-direction:column;gap:2px}.dreq b{font-weight:600}.dreq small{font-size:13.5px;color:var(--muted);line-height:1.4}.dreq small.on{font-size:12.5px}.dreq .done{flex:none;font-size:13px;color:var(--ok)}
 .dreqpage .lcard{padding:16px}.dreqpage .dacts{margin:12px 0 0}.dreqpage #reqCheck{min-width:110px}
+.dreqpage .btn,.dreqpage .dnote .lnk{min-height:44px}.dreqpage .apply-query summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}
 .req-parts{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:8px}
 .req-parts li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:15px;line-height:1.45}
 .req-parts li.c{background:var(--panel)}.req-parts li.d{color:var(--muted)}.req-parts b{font:600 13px/1.4 var(--round)}.req-parts li.d b{color:var(--ok)}

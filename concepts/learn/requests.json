@@ -92,15 +92,27 @@
     "parts": [
       {
         "ask": "List the products whose stock is at or below their reorder level: name, units in stock, units on order and reorder level.",
-        "solution": "SELECT ProductName, UnitsInStock, UnitsOnOrder, ReorderLevel\nFROM dbo.Products\nWHERE Discontinued = 0 AND UnitsInStock <= ReorderLevel;"
+        "solution": "SELECT ProductName, UnitsInStock, UnitsOnOrder, ReorderLevel\nFROM dbo.Products\nWHERE Discontinued = 0 AND UnitsInStock <= ReorderLevel;",
+        "probe": {
+          "setup": "UPDATE Products SET UnitsInStock = ReorderLevel, UnitsOnOrder = 0 WHERE ProductID = 1;",
+          "feedback": "Check the boundary: a product sitting exactly on its reorder level counts."
+        }
       },
       {
         "ask": "Keep only those still at or below the level after counting what is on order. Add how many units short of the level each one is.",
-        "solution": "SELECT ProductName, UnitsInStock, UnitsOnOrder, ReorderLevel,\n  ReorderLevel - (UnitsInStock + UnitsOnOrder) AS ShortBy\nFROM dbo.Products\nWHERE Discontinued = 0 AND UnitsInStock + UnitsOnOrder <= ReorderLevel;"
+        "solution": "SELECT ProductName, UnitsInStock, UnitsOnOrder, ReorderLevel,\n  ReorderLevel - (UnitsInStock + UnitsOnOrder) AS ShortBy\nFROM dbo.Products\nWHERE Discontinued = 0 AND UnitsInStock + UnitsOnOrder <= ReorderLevel;",
+        "probe": {
+          "setup": "UPDATE Products SET UnitsInStock = ReorderLevel, UnitsOnOrder = 0 WHERE ProductID = 1;",
+          "feedback": "Check the boundary: a product sitting exactly on its reorder level counts."
+        }
       },
       {
         "ask": "For each of those, show the product name, how many units short it is, the supplier’s company name and the units customers ordered in 1998.",
-        "solution": "SELECT p.ProductName, p.ReorderLevel - (p.UnitsInStock + p.UnitsOnOrder) AS ShortBy,\n  s.CompanyName, SUM(d.Quantity) AS Units1998\nFROM dbo.Products AS p\nJOIN dbo.Suppliers AS s ON s.SupplierID = p.SupplierID\nJOIN dbo.[Order Details] AS d ON d.ProductID = p.ProductID\nJOIN dbo.Orders AS o ON o.OrderID = d.OrderID\nWHERE p.Discontinued = 0 AND p.UnitsInStock + p.UnitsOnOrder <= p.ReorderLevel\n  AND o.OrderDate >= '1998-01-01'\nGROUP BY p.ProductName, p.ReorderLevel, p.UnitsInStock, p.UnitsOnOrder, s.CompanyName;"
+        "solution": "SELECT p.ProductName, p.ReorderLevel - (p.UnitsInStock + p.UnitsOnOrder) AS ShortBy,\n  s.CompanyName, SUM(d.Quantity) AS Units1998\nFROM dbo.Products AS p\nJOIN dbo.Suppliers AS s ON s.SupplierID = p.SupplierID\nJOIN dbo.[Order Details] AS d ON d.ProductID = p.ProductID\nJOIN dbo.Orders AS o ON o.OrderID = d.OrderID\nWHERE p.Discontinued = 0 AND p.UnitsInStock + p.UnitsOnOrder <= p.ReorderLevel\n  AND o.OrderDate >= '1998-01-01'\nGROUP BY p.ProductName, p.ReorderLevel, p.UnitsInStock, p.UnitsOnOrder, s.CompanyName;",
+        "probe": {
+          "setup": "UPDATE Products SET UnitsInStock = ReorderLevel, UnitsOnOrder = 0 WHERE ProductID = 1;",
+          "feedback": "Check the boundary: a product sitting exactly on its reorder level counts."
+        }
       }
     ],
     "question": "What do these results support?",
