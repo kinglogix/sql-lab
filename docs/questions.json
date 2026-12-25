@@ -896,7 +896,7 @@
    "prompt": "Using NOT, count the orders that are not (shipped to the USA or with freight over $100). Return: not_usa_and_not_heavy (one number).",
    "hint": "",
    "check": "561 orders. Without the NOT (USA or heavy) you'd get 269, and 561 + 269 = 830.",
-   "note": "They add to 830 only because neither column has NULLs. A NULL row fails both a condition and its NOT.",
+   "note": "They add to 830 only because neither column has NULLs. NOT of unknown is still unknown, and WHERE keeps only rows that are true. A true part of an OR can still decide it.",
    "queries": [
     {
      "label": "",
@@ -2228,7 +2228,8 @@
      "tsql": "WITH employee_orders AS (\n    SELECT EmployeeID, COUNT(*) AS order_count\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1997-04-01'\n    GROUP BY EmployeeID\n)\nSELECT EmployeeID, order_count\nFROM employee_orders\nWHERE order_count >= 10\nORDER BY order_count DESC, EmployeeID;"
     },
     {
-     "label": "Derived table",
+     "label": "Same result with a derived table (for comparison: this task asks for a CTE)",
+     "compare_only": true,
      "tsql": "SELECT EmployeeID, order_count\nFROM (\n    SELECT EmployeeID, COUNT(*) AS order_count\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1997-04-01'\n    GROUP BY EmployeeID\n) AS employee_orders\nWHERE order_count >= 10\nORDER BY order_count DESC, EmployeeID;"
     }
    ],
