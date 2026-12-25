@@ -1,6 +1,6 @@
 {
-  "run": "51731697017",
-  "commit": "d6e5ad1bdeae26b140c7f7f559ff6c944b3c4986",
+  "run": "51766076395",
+  "commit": "211207d530f31bab37389559e6635550f8448ef7",
   "android": {
     "result": "success",
     "steps": {
@@ -15,8 +15,8 @@
       "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
     },
     "sizes": {
-      "apk_bytes": 6797165,
-      "aab_bytes": 5918250
+      "apk_bytes": 6824269,
+      "aab_bytes": 5940414
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -59,28 +59,11 @@
       "Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.",
       ""
     ],
-    "app_log": [
-      "12-25 05:33:42.110  5203  5203 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#32815747) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-25 05:33:42.110  5203  5203 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-25 05:33:42.110  5203  5203 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)"
-    ],
+    "app_log": [],
     "checks": [
-      "ok   the name is saved with the level",
-      "screenshot android-2-after-welcome",
-      "ok   Practice opens on its front page",
-      "screenshot android-3-practice-page",
-      "tapped #drillSand",
-      "ok   the sandbox opens",
-      "tapped #sandRun",
-      "ok   the sandbox runs a query",
-      "ok   a question opens",
-      "before keyboard {\"inner\": 842, \"visual\": 842, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": null, \"view\": \"#practice\", \"coarsePointer\": false, \"touchPoints\": 5}",
-      "emulator reports a mouse pointer: asked for touch, coarse now True",
-      "tapped #main .CodeMirror-code",
-      "keyboard open {\"inner\": 530, \"visual\": 530, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": true, \"keyBarBottom\": 530, \"view\": \"#practice\", \"coarsePointer\": true, \"touchPoints\": 5}",
-      "screenshot android-3-keyboard",
       "ok   the SQL key bar sits on the keyboard",
       "ok   back with the keyboard up only closes it",
+      "tapped #themeBtn",
       "screenshot android-4-practice-night",
       "ok   Run / Check are docked above the tabs (gap 7px)",
       "ok   back goes to Home",
@@ -98,18 +81,31 @@
       "pending reminders: [{\"id\":1,\"at\":\"Sun Dec 27 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 5746",
-      "why  12-25 05:29:43.516   520   573 I ActivityManager: Killing 3965:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
-      "why  12-25 05:30:17.220   520   819 I ActivityManager: Process com.google.android.gm (pid 3868) has died: cch+45 CEM ",
-      "why  12-25 05:33:42.146   520   533 I ActivityManager: Killing 5245:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
-      "why  12-25 05:33:44.323   520   533 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5735",
-      "why  12-25 05:33:44.324   520   533 I ActivityManager: Killing 5203:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5735",
-      "why  timestamp=2026-12-25 05:33:44.324 pid=5203 realUid=10192 packageUid=10192 definingUid=10192 user=0",
+      "app process at the end: 5367",
+      "why  12-25 09:57:23.472  1782  1782 E GEL_DELAYED_EVENT_DEBUG: Volley request failed for type awcn",
+      "why  12-25 09:57:23.472  1782  1782 E GEL_DELAYED_EVENT_DEBUG: eeu: biqk: Exception in CronetUrlRequest: net::ERR_NAME_NOT_RESOLVED, ErrorCode=1, InternalErrorCode=-105, Retryable=false",
+      "why  12-25 09:57:23.472  1782  1782 E GEL_DELAYED_EVENT_DEBUG: \tat zgl.run(PG:8)",
+      "why  12-25 09:57:23.472  1782  1782 E GEL_DELAYED_EVENT_DEBUG: \tat aosb.run(PG:3)",
+      "why  12-25 09:57:23.472  1782  1782 E GEL_DELAYED_EVENT_DEBUG: \tat java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)",
+      "why  12-25 09:57:23.472  1782  1782 E GEL_DELAYED_EVENT_DEBUG: \tat java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)",
+      "why  12-25 09:57:23.472  1782  1782 E GEL_DELAYED_EVENT_DEBUG: \tat yxr.run(PG:11)",
+      "why  12-25 09:57:23.472  1782  1782 E GEL_DELAYED_EVENT_DEBUG: \tat java.lang.Thread.run(Thread.java:1012)",
+      "why  12-25 09:57:23.472  1782  1782 E GEL_DELAYED_EVENT_DEBUG: Caused by: biqk: Exception in CronetUrlRequest: net::ERR_NAME_NOT_RESOLVED, ErrorCode=1, InternalErrorCode=-105, Retryable=false",
+      "why  12-25 09:57:23.472  1782  1782 E GEL_DELAYED_EVENT_DEBUG: \tat org.chromium.net.impl.CronetUrlRequest.onError(PG:6)",
+      "why  12-25 09:57:25.235   520   573 I ActivityManager: Killing 3406:com.android.intentresolver/u0a92 (adj 0): change com.android.intentresolver",
+      "why  12-25 09:57:26.006   520   573 I ActivityManager: Killing 3436:com.android.nfc/1027 (adj 0): change com.android.nfc",
+      "why  12-25 09:57:27.772   520   573 I ActivityManager: Killing 2220:com.google.android.gm/u0a141 (adj 0): change com.google.android.gm",
+      "why  12-25 09:57:30.128   520   573 I ActivityManager: Killing 3630:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
+      "why  12-25 09:57:30.146   520   573 I ActivityManager: Killing 0:com.google.android.settings.intelligence/u0a118 (adj -10000): change com.google.android.settings.intelligence",
+      "why  12-25 10:01:27.017   520  2340 I ActivityManager: Killing 4813:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
+      "why  12-25 10:01:28.800   520  2340 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5356",
+      "why  12-25 10:01:28.801   520  2340 I ActivityManager: Killing 4782:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5356",
+      "why  timestamp=2026-12-25 10:01:28.801 pid=4782 realUid=10192 packageUid=10192 definingUid=10192 user=0",
       "why  process=com.biscuitandbracket.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0",
-      "why  importance=400 pss=84MB rss=226MB description=stop com.biscuitandbracket.sqllab due to from pid 5735 state=empty trace=null",
-      "why  timestamp=2026-12-25 05:33:42.146 pid=5245 realUid=99000 packageUid=10192 definingUid=10134 user=0",
-      "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0",
-      "why  importance=300 pss=86MB rss=204MB description=isolated not needed state=empty trace=null"
+      "why  importance=400 pss=84MB rss=206MB description=stop com.biscuitandbracket.sqllab due to from pid 5356 state=empty trace=null",
+      "why  timestamp=2026-12-25 10:01:27.017 pid=4813 realUid=99000 packageUid=10192 definingUid=10134 user=0",
+      "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=1 (EXIT_SELF) subreason=17 (ISOLATED NOT NEEDED) status=0",
+      "why  importance=300 pss=81MB rss=175MB description=isolated not needed state=empty trace=null"
     ]
   },
   "ios": {
@@ -125,7 +121,7 @@
       "xcode": "Xcode 27.1"
     },
     "sizes": {
-      "simulator_app_bytes": 8224871
+      "simulator_app_bytes": 8298479
     },
     "app_log": [],
     "checks": [
