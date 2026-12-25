@@ -92,7 +92,11 @@ async def main(url):
         check(await text(pg, '#wuGain') is None, 'sibling skipped: no claim')
         check((await stored(pg, 'review'))['2.1']['reviews'] == 0, 'sibling skipped: not counted as recalled')
         await shot(pg, 'ending-skipped')
-        await pg.locator('#modal button', has_text='Back to home').click(); await warmup(pg)
+        await pg.locator('#modal button', has_text='Back to home').click(); await pg.wait_for_timeout(400)
+        check(await pg.locator('#wuBtn').count() == 0 and (await stored(pg, 'review'))['2.1']['nextDue'] > ago(0), 'sibling skipped: saved for another day')
+        # that day comes
+        await pg.evaluate("d => { const r = JSON.parse(localStorage.getItem('nwlab.review')); r['2.1'].nextDue = d; localStorage.setItem('nwlab.review', JSON.stringify(r)); }", ago(0))
+        await pg.reload(); await pg.wait_for_function("!document.querySelector('#boot')"); await pg.wait_for_timeout(700); await warmup(pg)
         check(await text(pg, '#qid') == '2.1' and not await pg.is_visible('#qcousin'), 'sibling skipped: next warm-up asks the one they knew')
         check((await pg.evaluate(CM + ".getValue()")).find('ShipCountry') < 0, 'sibling skipped: no leftover draft')
         await pg.context.close()

@@ -84,9 +84,9 @@ async def main():
         await pg.click('#wustrip .btn.ghost'); await pg.wait_for_selector('#modal:not([hidden]) .wsum')
         mt = await pg.text_content('#modal h2')
         check(mt == 'Nice start — 1 of 3 done', f'early exit is encouraging ({mt!r})')
-        check(await pg.text_content('#wuFinish') == 'Finish the remaining 2', 'early exit offers Finish the remaining N')
+        check(await pg.text_content('#wuFinish') == 'Finish the rest', 'early exit offers Finish the rest')
         await pg.click('#wuFinish'); await pg.wait_for_selector('#wustrip:not([hidden])')
-        check('Warm-up 1 of 2' in await pg.text_content('#wustrip'), 'Finish the remaining resumes with the 2 left')
+        check('Warm-up 1 of 2' in await pg.text_content('#wustrip'), 'Finish the rest resumes with the 2 left')
         await pg.click('#wustrip .btn.ghost'); await pg.wait_for_selector('#modal:not([hidden])'); await pg.keyboard.press('Escape')
 
         # --- practice: Sky not between editor and results; check message directly under editor ---
