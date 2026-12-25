@@ -89,3 +89,5 @@ it. Tests: test/start_point.py. Waiting on: Kennis to review screenshots (/tmp/s
 - 2026-12-24: **"See it in a spreadsheet"** (Kennis's idea, approved after a try-out). Ten lessons show the same idea as a sort, filter, pivot table, lookup, IF, helper tab or percent of total, with each choice writing its own line of SQL. Folded away for most people, open for those who know Excel or Sheets. `concepts/learn/spreadsheet/README.md`, test `test/pictures_sheets.py`.
 
 - 2026-12-24: **Testing out of a lesson finishes it** (reported by Kennis: passed the test, landed on Practice, and was offered the same test again). Pass and the lesson is done, the next lesson is the big button, practice stays as an extra; anyone stuck by the old rule is put right on their next visit. Test: `test/test_out.py`.
+
+- 2026-12-24: **Practice is its own place** (Kennis's idea, approved from real screens). Pick any topic or question, Surprise me, and a sandbox with no checking. Reference gains "Look it up": 24 words with tappable examples and pictures. The editor names the bracket you are inside, and a tap explains it. Plan: `concepts/practice/PLAN.md`. Test: `test/practice_place.py`.

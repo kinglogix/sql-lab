@@ -592,6 +592,17 @@ function attach(cm, o){
     if (!mm || !mm.match || !mm.to) return null;
     return {open, close: mm.to, cte: true};
   }
+  // Anywhere inside a subquery, a named step or OVER ( ): the nearest one around the cursor, drawn quietly.
+  function around(){
+    if (cm.somethingSelected()) return null; const text = cm.getValue(), at = cm.indexFromPos(cm.getCursor()); const st = []; let pos = 0;
+    for (const t of tokenize(text)) { if (pos >= at) break; if (t.t === '(') st.push(pos); else if (t.t === ')') st.pop(); pos += t.v.length; }
+    for (let i = st.length - 1; i >= 0; i--) {
+      if (!['sub', 'cte', 'over'].includes(describeGroup(text, st[i]).kind)) continue;
+      const open = cm.posFromIndex(st[i]), mm = cm.findMatchingBracket && cm.findMatchingBracket({line: open.line, ch: open.ch + 1}, {bracketRegex: /[()]/});
+      return mm && mm.match && mm.to ? {open, close: mm.to, quiet: true} : null;
+    }
+    return null;
+  }
   // ---- alias tracking: cursor on an alias -> its definition and every use marked ----
   let aliasMarks = [];
   const aliasTag = doc.createElement('div'); aliasTag.className = 'edalias-tag'; aliasTag.style.display = 'none'; aliasTag.setAttribute('role', 'status'); space.append(aliasTag);
@@ -620,8 +631,8 @@ function attach(cm, o){
   function draw(){
     raf = 0;
     if (!opt('outline')) { clearAlias(); return hide(); }
-    const g = findGroup(); if (!g) { hide(); return drawAlias(); }
-    clearAlias();
+    let g = findGroup(); if (!g) { drawAlias(); if (!aliasMarks.length) g = around(); if (!g) return hide(); }
+    else clearAlias();
     const text = cm.getValue(); const info = describeGroup(text, cm.indexFromPos(g.open));
     if (info.kind === 'fn' && g.open.line === g.close.line && g.close.ch - g.open.ch < 3) return hide(); // COUNT(*) and friends: nothing to show
     const base = space.getBoundingClientRect();
@@ -643,11 +654,12 @@ function attach(cm, o){
     rows.slice().reverse().forEach(r => { left.push([r.l - px, r.b + py], [r.l - px, r.t - py]); });
     const pts = right.concat(left);
     path.setAttribute('d', 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + ' Z');
-    const tints = ['t0', 't1', 't2', 't3']; svg.setAttribute('class', 'edscope ' + tints[info.depth % 4]); tag.className = 'edscope-tag ' + tints[info.depth % 4];
+    const tints = ['t0', 't1', 't2', 't3']; svg.setAttribute('class', 'edscope ' + tints[info.depth % 4] + (g.quiet ? ' quiet' : '')); tag.className = 'edscope-tag ' + tints[info.depth % 4];
     svg.style.display = ''; svg.setAttribute('width', space.scrollWidth); svg.setAttribute('height', space.scrollHeight);
     const key = info.label + '@' + cm.indexFromPos(g.open);
     if (shown !== key) {
-      tag.textContent = ''; const lbl = doc.createElement('span'); lbl.textContent = info.label; tag.append(lbl);
+      tag.textContent = ''; const ask = o.onExplain && o.explains && o.explains(info); const lbl = doc.createElement(ask ? 'button' : 'span'); lbl.textContent = info.label; tag.append(lbl);
+      if (ask) { lbl.type = 'button'; lbl.className = 'edscope-say'; lbl.tabIndex = -1; lbl.title = 'What is this?'; lbl.addEventListener('mousedown', e => e.preventDefault()); lbl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); }); lbl.addEventListener('click', e => { e.preventDefault(); o.onExplain(info); }); }
       if (info.sub && o.onRunPart) {
         const rb = doc.createElement('button'); rb.type = 'button'; rb.className = 'edscope-run'; rb.tabIndex = -1; rb.textContent = '▶ run this part';
         const from = {line: g.open.line, ch: g.open.ch + 1}, to = g.close;

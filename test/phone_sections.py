@@ -58,7 +58,7 @@ def walkthrough(page, url, width):
         page.screenshot(path=Path(directory) / f'lesson-tabs-{width}.png', animations='disabled')
     for section in ['home', 'path', 'practice']:
         tab(section).tap()
-        page.wait_for_function('id => location.hash === "#" + id', arg=section)
+        page.wait_for_function('id => location.hash === "#" + id', arg={'practice': 'drill'}.get(section, section))
         reference(section)
     tab('reference').tap()
     tab('home').tap()

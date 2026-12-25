@@ -107,9 +107,9 @@ async def main():
                 await pg.click('#bnav [data-b=practice]')
                 await pg.wait_for_selector('#worldTitle:focus')
                 await pg.click('#worldSkip')
-                await pg.wait_for_selector('#app.v-practice')
+                await pg.wait_for_selector('#app.v-drill')
                 await pg.reload()
-                await pg.wait_for_selector('#app.v-practice')
+                await pg.wait_for_selector('#app.v-drill')
                 check(await ls(pg, 'worldAsked') is True and not errs, 'World decision survives reopening')
                 await ctx.close()
 
