@@ -15,7 +15,7 @@ The engine is SQLite underneath, taught to act like SQL Server. These are the di
 ## Text read as a date
 - Text such as `'19970101'`, `'1/1/1997'` or `'Jan 1, 1997'` is read as a date when it sits directly beside a date (a comparison, `BETWEEN`, `IN`, `CASE`, a date function). Times written with AM/PM are not read: the engine says so.
 - It is **not** read, and compares as plain text, when the date and the text only meet later: two columns (`OrderDate >= start_date` where `start_date` is `'19970101'` from a CTE), text built by joining or by a function, a `UNION`, or `LIKE` on a date.
-- Names are matched by their spelling, not by where they come from. If a CTE or inner query gives a non-date the same name as a date column, text beside that name is left alone outside queries that read real tables only.
+- Text that can't be read as a date is refused only beside a real date column. Beside a date that was worked out (`CAST`, `MIN`, a function) it is left as it is.
 
 ## One value from a subquery
 The engine raises SQL Server's "more than 1 value" error for a subquery in the select list, a comparison, arithmetic, a function or `CASE`. These are still not checked and take the first row:
