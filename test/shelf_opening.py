@@ -102,7 +102,7 @@ async def walk(b, url, size, theme):
     await shot(pg, f'{size}-{theme}-6answered')
     await press(pg, '#fqRun'); await pg.wait_for_selector('#welcomeName'); await pg.wait_for_timeout(400)
     await shot(pg, f'{size}-{theme}-7level')
-    await press(pg, '#lv-new'); await pg.wait_for_selector('#chapterLive .CodeMirror'); await pg.wait_for_timeout(700)
+    await press(pg, '#lv-new'); await press(pg, '#toolsSkip'); await pg.wait_for_selector('#chapterLive .CodeMirror'); await pg.wait_for_timeout(700)
     await shot(pg, f'{size}-{theme}-8chapter')
     check(not pg.errs, f'{t}: no page errors {pg.errs}'); await pg.context.close()
 

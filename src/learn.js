@@ -273,6 +273,41 @@ function bridgeFor(b){
   }
   return null;
 }
+/* One short line at the start of a lesson, only where the comparison really holds. The first of the learner's tools with a line wins. */
+const sheetLines = app => ({
+  'fq-01-what-is-a-table': `A table is laid out like a sheet in ${app}: columns across, one record per row.`,
+  'fq-02-select-columns': `You already hide columns you don't need in ${app}. Here you name the ones you want.`,
+  'fq-03-order-and-top': `You already sort in ${app}. Same idea, in SQL.`,
+  'fq-04-aliases-distinct': `You may know “remove duplicates” in ${app}. DISTINCT lists each value once and leaves your data alone.`,
+  'flt-01-where-basics': `You already filter in ${app}. WHERE is that filter, written down.`,
+  'flt-02-and-or-in': `Ticking two values in a ${app} filter keeps either one. In SQL that is IN, or OR.`,
+  'trn-01-calculated-columns': `Like a formula filled down a column in ${app}, worked out for every row.`,
+  'sum-01-one-number': `SUM and COUNT work much as they do in ${app}, over a whole column.`,
+  'sum-02-group-by': `This is the pivot table you know from ${app}: one row per group, with its total.`,
+  'case-01-freight-bands': `CASE is ${app}'s IF with several branches. The first match wins.`,
+  'jn-01-keys-and-why': `A join is a lookup, like XLOOKUP in ${app}. It returns every match, not only the first.`,
+  'wf-06-share-and-top-n': `This is percent of total from a ${app} pivot table, with every row kept.`});
+const TOOL_LINES = {excel: sheetLines('Excel'), sheets: sheetLines('Google Sheets'),
+  tableau: {'fq-01-what-is-a-table':"A table is the grid you preview on Tableau's Data Source tab.",
+    'fq-02-select-columns':'You already choose which fields go on a view in Tableau. Here you name them.',
+    'fq-03-order-and-top':'You already sort a view in Tableau. Same idea, in SQL.',
+    'fq-04-aliases-distinct':'A dimension in Tableau lists each value once. DISTINCT does the same.',
+    'flt-01-where-basics':'You already use the Filters shelf in Tableau. WHERE is that filter, written down.',
+    'flt-02-and-or-in':'Ticking two values in a Tableau filter keeps either one. In SQL that is IN, or OR.',
+    'trn-01-calculated-columns':'Like a row-level calculated field in Tableau.',
+    'sum-02-group-by':'A dimension with a summed measure in Tableau is GROUP BY with SUM.',
+    'case-01-freight-bands':'CASE reads much like CASE in a Tableau calculated field.',
+    'jn-01-keys-and-why':'You may have joined tables in Tableau. Here you write the matching rule yourself.',
+    'wf-06-share-and-top-n':"Like Tableau's percent of total table calculation."},
+  powerbi: {'fq-01-what-is-a-table':'A table is the grid you see in Power BI\'s Table view.',
+    'fq-02-select-columns':'You may know Choose Columns in Power Query. Here you name the columns you want.',
+    'fq-03-order-and-top':'You already sort in Power BI. Same idea, in SQL.',
+    'fq-04-aliases-distinct':'You may know Remove Duplicates in Power Query. DISTINCT lists each value once.',
+    'flt-01-where-basics':'You already filter rows in Power BI. WHERE is that filter, written down.',
+    'sum-02-group-by':'Like Group By in Power Query: one row per group, with its total.',
+    'case-01-freight-bands':'Like a conditional column in Power Query: the first match wins.',
+    'jn-01-keys-and-why':'Like Merge Queries in Power Query: you say which columns must match.'}};
+function toolLine(lid){ for (const t of toolsKnown()) { const s = (TOOL_LINES[t] || {})[lid]; if (s) return s; } return ''; }
 window.__lessonEd = {lrn: () => LRN, renderReader: () => renderReader(), renderTask: (b, o) => renderTask(b, o)};   // test hook
 window.__bridge = {toolsKnown: () => toolsKnown(), bridgeFor: b => bridgeFor(b), icons: () => TOOL_KEYS.map(k => TOOL_ICON[k])};   // test hook
 function renderCallout(b){
@@ -773,6 +808,7 @@ function renderStep(R){
   if (c.applying) return renderReport(R,c);
   if (c.step === 'understand') {
     const card = stepCard('Understand' + mins, les.title); R.append(card);
+    { const tl = toolLine(lid); if (tl) card.append(el('p',{class:'toolline',id:'toolLine',text:tl})); }
     for (const b of st.blocks) { if (b.type === 'text') { const d = el('div',{class:'lmd'}); d.innerHTML = lmd(b.md); card.append(d); } else if (b.type === 'visual') renderVisual(b, card); else if (b.type === 'sheet') renderSheet(b, card); else if (b.type === 'callout') card.append(renderCallout(b)); }
     if (lessonComplete(lid) || stepDone(stepState(lid, 'understand'))) {}
   } else if (c.step === 'see') {
@@ -1498,9 +1534,11 @@ function placeApply(tested, level){
   return {start: st, known};
 }
 
-/* ---------- Home: one next step, the path strip, and the fuller overview on wide screens ----------
+/* ---------- Home: one next step, and the path overview on wide screens ----------
    homeNext() is data-driven from site/learn/index.json (path) + lesson and practice progress: a lesson in progress, else the
    topic's practice once its lessons are done, else the next stop's first lesson. New topics and worlds slot in without code changes. */
+/* A lesson whose practice questions they have already solved unaided: Home does not send them back to it. */
+function shownInPractice(m){ const p = nwProg(), ids = m.practice || []; return ids.length > 0 && ids.filter(id => p[id] === 'done' && !withHelp(id)).length >= (m.required || ids.length); }
 function homeNext(){
   if (!LRN.index) return null;
   const S = pathStops(); if (!S.length) return null;
@@ -1510,13 +1548,14 @@ function homeNext(){
     return {...base, kind:'finished', more, eyebrow:'Up next', title: more ? 'Foundations are done' : 'You\'ve been all the way round the Path', segs:[], mins:0, run: () => go('path')}; }
   if (cur.kind === 'learn' && cur.topic && !cur.done && UN.active()) { const n = learnNextIn(cur.topic); if (n && !UN.canLesson(n.m.id)) return {...base, kind:'practice', left: cur.total - cur.solved, started:true, mins:5, eyebrow:`Up next · ${cur.title}`, title:`Practice: ${cur.title}`, segs:[], run: () => practiceStop(cur)}; }
   if (cur.kind === 'learn' && cur.topic && !cur.done) {
-    const n = learnNextIn(cur.topic);
+    let n = learnNextIn(cur.topic);
+    if (n && !lessonStarted(n.m.id)) { const i = cur.topic.lessonMeta.findIndex(m => !lessonComplete(m.id) && !shownInPractice(m)); if (i >= 0) n = {m: cur.topic.lessonMeta[i], i}; }
     if (n) {
       const lid = n.m.id, r = lrec(lid), started = lessonStarted(lid), ms = cur.topic.lessonMeta;
       const mins = LSTEPS.filter(k => !stepDone(stepState(lid, k, r))).reduce((a, k) => a + ((n.m.stepMinutes || {})[k] || 0), 0) || n.m.minutes || 0;
       const away = started && r.touched && Date.now() - r.touched >= 7 * 864e5;
       return {...base, kind:'lesson', lid, i:n.i, n:ms.length, started, mins, away, step: nextStepOf(lid), eyebrow:`Up next · ${ttl(cur.topic)}`, title:`Lesson ${n.i + 1}: ${n.m.title}`,
-        segs: ms.map((m, j) => lessonComplete(m.id) ? 'd' : j === n.i ? 'c' : ''), run: () => learnGo('learn-' + lid)};
+        segs: ms.map((m, j) => j === n.i ? 'c' : lessonComplete(m.id) || shownInPractice(m) ? 'd' : ''), run: () => learnGo('learn-' + lid)};
     }
   }
   // practice: a stop with questions only, or a topic whose lessons are done
@@ -1543,25 +1582,16 @@ function homeNextCard(n, {warm, onGo}){
   else if (n.kind === 'finished') sub = n.more ? 'Keep them warm with a short session, or look at what comes next on the Path.' : 'Every stop is ticked. Revisit any of them from the Path, or keep your skills warm with a short session.';
   if (n.away) card.append(el('p',{class:'hsub2 hback',id:'welcomeBack',text:`Welcome back. You were on Lesson ${n.i + 1}, ${LLABEL[n.step || 'understand']}.`}));
   if (sub) card.append(el('p',{class:'hsub2',id:'upSub',text:sub}));
-  if (warm) card.append(el('p',{class:'hwarm',id:'upWarm',text: warm.resume ? `Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.` : `Starts with a ${warm.n * 2}-minute warm-up you're due for.`}));
-  const label = n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume)) ? 'Continue' : 'Start';
+  const tl = n.kind === 'lesson' ? toolLine(n.lid) : n.kind === 'chapter' ? toolLine(DATA_LESSON) : '';
+  if (tl) card.append(el('p',{class:'toolline',id:'upTool',text:tl}));
+  if (warm && warm.resume) card.append(el('p',{class:'hwarm',id:'upWarm',text:`Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.`}));
+  const label = n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume) || allExercises().some(e => progress[e.id] === 'done')) ? 'Continue' : 'Start';
   card.append(el('button',{class:'btn primary hgo',id:'upBtn',type:'button',text:label,onclick:onGo}));
   if (n.away) card.append(el('button',{class:'lnk hrecap',id:'recapBtn',type:'button',text:'2-minute recap first',onclick:() => learnGo('recap-' + n.lid)}));
   return card;
 }
 const homeWindow = (S, ci) => { const k = Math.min(4, S.length); const a = Math.max(0, Math.min(ci - 1, S.length - k)); return S.slice(a, a + k); };
 function homeStopMark(o){ if (o.done && !o.cur) return '✓'; if (o.cur) return o.kind === 'learn' && o.topic ? `${o.ts.done}/${o.ts.of}` : o.total ? `${o.solved}/${o.total}` : ''; return ''; }
-function homePathStrip(S){
-  const sec = el('section',{class:'hstrip','aria-label':'Your path'});
-  sec.append(el('div',{class:'hshead'}, el('h2',{text:'Your path'}), el('button',{class:'lnk',id:'seePath',type:'button',text:'See all →',onclick:() => { const c = S.find(o => o.cur); if (c) pathOpenFromHome(c.id); else go('path'); }})));
-  const row = el('ol',{class:'hstops'});
-  homeWindow(S, Math.max(0, S.findIndex(o => o.cur))).forEach(o => {
-    const mark = homeStopMark(o);
-    row.append(el('li',{}, el('button',{type:'button',class:'hstop' + (o.cur ? ' c' : o.done ? ' d' : '') + (o.tested ? ' to' : ''),'data-stop':o.id,'aria-current': o.cur ? 'step' : null,onclick:() => pathOpenFromHome(o.id)},
-      el('span',{class:'ring' + (mark.length > 3 ? ' wide' : ''),'aria-hidden':'true',text:mark}), el('span',{class:'nm',text:o.title}), el('span',{class:'sr',text:` (${o.cur ? 'you are here' : o.tested ? 'tested out' : o.done ? 'done' : 'coming up'})`}))));
-  });
-  sec.append(row); return sec;
-}
 /* Wide screens: the current topic's lessons and what comes next */
 function homePathOverview(S, n){
   const sec = el('section',{class:'hcard hover','aria-label':'Path overview'});
@@ -1572,7 +1602,7 @@ function homePathOverview(S, n){
     const ol = el('ol',{class:'holess'});
     if (cur.kind === 'learn' && cur.topic) {
       if (cur.topic.lessonMeta.some(m => m.id === DATA_LESSON)) { const now = !!(n && n.kind === 'chapter'), row = chapterRow(now); if (now) row.querySelector('button').setAttribute('aria-current', 'step'); ol.append(row); }
-      cur.topic.lessonMeta.forEach((m, i) => { const d = lessonComplete(m.id), isN = n && n.kind === 'lesson' && n.lid === m.id;
+      cur.topic.lessonMeta.forEach((m, i) => { const isN = n && n.kind === 'lesson' && n.lid === m.id, d = lessonComplete(m.id) || (!isN && shownInPractice(m));
         ol.append(el('li',{class: (d ? 'd' : '') + (isN ? ' c' : '')}, el('button',{type:'button','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: d ? '✓' : String(i + 1)}), el('span',{text:m.title})))); });
       if (cur.total) ol.append(el('li',{class: (cur.solved >= cur.total ? 'd' : '') + (n && n.kind === 'practice' ? ' c' : '')}, el('button',{type:'button',onclick:() => practiceStop(cur)}, el('span',{class:'n',text: cur.solved >= cur.total ? '✓' : '·'}), el('span',{text:`Practice questions · ${cur.solved}/${cur.total}`}))));
     } else ol.append(el('li',{class:'c'}, el('button',{type:'button',onclick:() => practiceStop(cur)}, el('span',{class:'n',text:'·'}), el('span',{text:`Practice · ${cur.solved} of ${cur.total} solved`}))));
