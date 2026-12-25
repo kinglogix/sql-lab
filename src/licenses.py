@@ -16,6 +16,8 @@ ITEMS = [
     ('Fredoka', 'Headings.', '© 2016 The Fredoka Project Authors', 'SIL OFL 1.1', ['fredoka'], 'Unmodified subset files, as shipped by Fontsource.'),
     ('Hanken Grotesk', 'Reading text.', '© 2021 The Hanken Grotesk Project Authors', 'SIL OFL 1.1', ['hanken-grotesk'], 'Unmodified subset files, as shipped by Fontsource.'),
     ('JetBrains Mono', 'Code.', '© 2020 The JetBrains Mono Project Authors', 'SIL OFL 1.1', ['jetbrains-mono'], 'Unmodified subset files, as shipped by Fontsource.'),
+    ('Capacitor and its plugins', 'Turns SQL Lab into the phone app.', '© Drifty Co.', 'MIT', ['capacitor'], 'Used in the Android and iPhone apps only.'),
+    ('AndroidX libraries', 'Android screens, notifications and the start screen.', '© The Android Open Source Project', 'Apache 2.0', ['apache-2.0'], 'Used in the Android app only.'),
     ('UI sounds: SND01 "sine"', 'Soft taps and chimes.', 'Yasuhiro Tsuchiya; SND (snd.dev), Dentsu Inc.', "SND terms of use", ['snd'], ''),
 ]
 

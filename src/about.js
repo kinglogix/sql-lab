@@ -19,7 +19,10 @@
     var back = el('button', {type: 'button', 'class': 'btn ghost', id: 'aboutBack', text: '← Back'});
     back.onclick = leave;
     var privacy = [p('Your progress, name and settings stay in this browser on this device. SQL Lab has no account, no ads and no tracking. Clearing your browser data erases them; you can make a backup in Settings.')];
-    if (d.standalone) privacy.push(p('The app only loads its own files. When you open it from the web, the company hosting those files may log the visit, including your IP address.'));
+    var C = window.Capacitor, native = !!(C && C.isNativePlatform && C.isNativePlatform());
+    if (native) privacy = [p('Your progress, name and settings stay on this phone. SQL Lab has no account, no ads and no tracking. The app keeps a second copy in its own storage, in case the phone clears the first.'),
+      p('If you back up your phone (with Google or iCloud), that backup may include SQL Lab. Deleting the app deletes what it stored on this phone; you can make your own backup in Settings.')];
+    else if (d.standalone) privacy.push(p('The app only loads its own files. When you open it from the web, the company hosting those files may log the visit, including your IP address.'));
     else privacy.push(p('This version runs inside Claude. When you use the tutor or ask for a similar question, what you ask is sent to Claude, along with the question, your SQL and your result. Fonts and code libraries load from Google Fonts and jsDelivr.', 'abclaude'));
     var credits = d.items.map(function (i) {
       var sum = el('summary', {}, [el('span', {'class': 'abname', text: i.name}), el('span', {'class': 'abuse', text: i.use}),
