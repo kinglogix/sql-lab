@@ -21,7 +21,9 @@
   /* ---------- storage: localStorage is what the app reads; Preferences is the copy the OS will not purge ---------- */
   var PREFIX = 'nwlab.', Pref = P.Preferences, store = window.localStorage;
   var proto = window.Storage.prototype, set0 = proto.setItem, remove0 = proto.removeItem;
-  var mirroring = false, pending = {}, timer = 0;
+  var mirroring = false, pending = {}, timer = 0, frozen = false;
+  // Set while the saved copy has not been read back yet. Outside the nwlab.* prefix, so it is never counted as progress.
+  var UNFINISHED = 'sql-lab.recovering', SAFETY = 'sql-lab.safety';
   function mine(k) { return String(k).indexOf(PREFIX) === 0; }
   function localKeys() { var out = []; for (var i = 0; i < store.length; i++) { var k = store.key(i); if (k && mine(k)) out.push(k); } return out; }
   function flush() {
@@ -32,33 +34,89 @@
   }
   function schedule() { if (document.hidden) flush(); else if (!timer) timer = setTimeout(flush, 800); }
   proto.setItem = function (k, v) {
+    if (frozen && this === store && mine(k)) return;   // about to reload onto the recovered copy
     set0.call(this, k, v);
     if (this === store && mine(k)) { pending[k] = String(v); schedule(); remindSoon(String(k)); }
   };
   proto.removeItem = function (k) {
+    if (frozen && this === store && mine(k)) return;
     remove0.call(this, k);
     if (this === store && mine(k)) { delete pending[k]; if (mirroring) call(Pref, 'remove', {key: String(k)}); remindSoon(String(k)); }  // at once: a reload may follow
   };
   function startMirror() { mirroring = true; localKeys().forEach(function (k) { pending[k] = store.getItem(k); }); flush(); }
 
-  // Resolves when the app may boot. If anything had to be restored, the page reloads instead, so every script reads it.
-  var ready = new Promise(function (resolve) {
-    if (!Pref) return resolve();
-    if (localKeys().length) { startMirror(); return resolve(); }   // the page has data: it is the newest copy
-    var settled = false;
-    // No answer: boot without mirroring, so an empty start can never overwrite the saved copy.
-    var giveUp = setTimeout(function () { settled = true; resolve(); }, 5000);
-    function fail() { if (settled) return; settled = true; clearTimeout(giveUp); resolve(); }
-    Pref.keys().then(function (r) {
+  /* ---------- putting two copies together: nothing solved is lost from either ---------- */
+  function parse(raw) { try { return {v: JSON.parse(raw)}; } catch (e) { return null; } }
+  function plain(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  // a wins where the two cannot be combined; 'done' beats 'tried' wherever it is
+  function merge(a, b) {
+    if (a === undefined) return b;
+    if (b === 'done') return b;
+    if (!plain(a) || !plain(b)) return a;
+    var out = {};
+    Object.keys(b).concat(Object.keys(a)).forEach(function (k) {
+      out[k] = merge(Object.prototype.hasOwnProperty.call(a, k) ? a[k] : undefined, Object.prototype.hasOwnProperty.call(b, k) ? b[k] : undefined);
+    });
+    return out;
+  }
+  function mergeRaw(key, a, b) {
+    var x = parse(a), y = parse(b);
+    if (!x || !y) return a;
+    if (/\.(.+\.)?activity$/.test(key) && Array.isArray(x.v) && Array.isArray(y.v))
+      return JSON.stringify(x.v.concat(y.v.filter(function (d) { return x.v.indexOf(d) < 0; })).sort());
+    return plain(x.v) && plain(y.v) ? JSON.stringify(merge(x.v, y.v)) : a;
+  }
+  // how much real learning a copy holds: solved questions, lesson records, warm-up schedule, drafts
+  function learned(copy) {
+    return Object.keys(copy).reduce(function (n, k) {
+      var m = /\.(progress|learn|review|drafts)$/.exec(k), x = m && parse(copy[k]);
+      if (!x || !plain(x.v)) return n;
+      return n + Object.keys(x.v).filter(function (id) { return m[1] !== 'progress' || x.v[id] === 'done'; }).length;
+    }, 0);
+  }
+  // Writes saved + local together into localStorage; -> how many keys of localStorage changed.
+  function combine(saved) {
+    var local = {}; localKeys().forEach(function (k) { local[k] = store.getItem(k); });
+    var savedFirst = learned(saved) >= learned(local), n = 0;
+    Object.keys(saved).forEach(function (k) {
+      var v = !(k in local) ? saved[k] : local[k] === saved[k] ? local[k] : savedFirst ? mergeRaw(k, saved[k], local[k]) : mergeRaw(k, local[k], saved[k]);
+      if (v !== local[k]) { set0.call(store, k, v); n++; }
+    });
+    return n;
+  }
+  function readSaved() {
+    return Pref.keys().then(function (r) {
       var keys = ((r && r.keys) || []).filter(mine);
       return Promise.all(keys.map(function (k) { return Pref.get({key: k}).then(function (g) { return [k, g && g.value]; }); }));
     }).then(function (pairs) {
-      if (settled) return;
-      var n = 0;
-      pairs.forEach(function (kv) { if (kv[1] != null && store.getItem(kv[0]) === null) { set0.call(store, kv[0], kv[1]); n++; } });
-      settled = true; clearTimeout(giveUp);
-      if (n) { api.restored = n; api.reload(); return; }
-      startMirror(); resolve();
+      var saved = {}; pairs.forEach(function (kv) { if (kv[1] != null) saved[kv[0]] = kv[1]; });
+      return saved;
+    });
+  }
+  // Before the saved copy can be written over with something different, keep what it held.
+  function keepSafety(saved) {
+    var differs = Object.keys(saved).some(function (k) { var v = store.getItem(k); return v !== null && v !== saved[k]; });
+    return differs ? Promise.resolve(Pref.set({key: SAFETY, value: JSON.stringify(saved)})) : Promise.resolve();
+  }
+
+  // Resolves when the app may boot. If anything had to be restored, the page reloads instead, so every script reads it.
+  var ready = new Promise(function (resolve) {
+    if (!Pref) return resolve();
+    // The page has data and no recovery is waiting: it is the newest copy.
+    if (localKeys().length && store.getItem(UNFINISHED) === null) { startMirror(); return resolve(); }
+    set0.call(store, UNFINISHED, '1');
+    // No answer: boot without mirroring, so an empty start can never overwrite the saved copy. The marker stays.
+    var giveUp = setTimeout(resolve, 5000);
+    function fail() { clearTimeout(giveUp); resolve(); }
+    readSaved().then(function (saved) {
+      return keepSafety(saved).then(function () {   // however late: the two copies are put together before any mirroring
+        clearTimeout(giveUp);
+        if (window.__sqlLabSaveDraft) try { window.__sqlLabSaveDraft(); } catch (e) {}   // a late answer: the app is already open
+        var n = combine(saved);
+        remove0.call(store, UNFINISHED);
+        if (n) { api.restored = n; frozen = true; api.reload(); return; }
+        startMirror(); resolve();
+      });
     }).catch(fail);
   });
 

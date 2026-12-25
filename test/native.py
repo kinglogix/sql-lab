@@ -1,6 +1,6 @@
 # src/native.js in the standalone build, with a mocked window.Capacitor; and proof that browsers are untouched.
 # Run after both builds:  python3 test/native.py     (own server on a free port)
-import asyncio, pathlib, sys, threading
+import asyncio, json, pathlib, sys, threading
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); from first_run import past_first_query
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -169,6 +169,43 @@ async def main(url):
         check(await pg.evaluate("getComputedStyle(document.querySelector('#roomStrip')).containerType") == 'normal', 'phone width: the editor strip is not a container')
 
         check(not errs, f'no page errors {errs[:3]}')
+        await ctx.close()
+
+        # ---------- Preferences answers too late: the saved progress must survive the next launches ----------
+        SAVED = {'nwlab.userName': '"Sam"', 'nwlab.level': '"some"', 'nwlab.theme': '"night"',
+                 'nwlab.progress': '{"a":"done","b":"done","c":"tried"}', 'nwlab.drafts': '{"a":"SELECT 1"}',
+                 'nwlab.games.progress': '{"g":"done"}', 'nwlab.activity': '["2026-01-01"]'}
+        SLOW = """(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', 1); sessionStorage.setItem('mockPrefs', %s); }
+          const ms = +sessionStorage.getItem('mockDelay'); const P = Capacitor.Plugins.Preferences, keys = P.keys;
+          if (ms) P.keys = a => new Promise(ok => setTimeout(() => ok(keys(a)), ms)); })();""" % json.dumps(json.dumps(SAVED))
+        local = lambda k: pg.evaluate("k => JSON.parse(localStorage.getItem(k))", k)
+        def kept(got): return got.get('a') == 'done' and got.get('b') == 'done' and 'c' in got
+        for label, delay, later in (('the app is closed before the answer', 30000, True), ('the answer arrives after 5.6 s', 5600, False)):
+            ctx = await b.new_context(**phone); await ctx.add_init_script(MOCK); await ctx.add_init_script(SLOW)
+            pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+            await pg.goto(url.replace('index.html', 'manifest.webmanifest')); await pg.evaluate(f"sessionStorage.setItem('mockDelay', {delay})")
+            await pg.goto(url + '#home'); await pg.wait_for_function('performance.now() > 5100')
+            # booted empty; the person does a little before anything comes back
+            await pg.evaluate("localStorage.setItem('nwlab.progress', JSON.stringify({c:'done', d:'tried'})); localStorage.setItem('nwlab.userName', JSON.stringify(''))")
+            await pg.wait_for_timeout(100 if later else 4000)
+            p1 = await prefs()
+            if later:
+                check(p1 == SAVED, f'{label}: the saved copy is untouched')
+                await pg.evaluate("sessionStorage.setItem('mockDelay', 0)"); await pg.reload()
+                await pg.wait_for_timeout(3000)
+            p2 = await prefs()
+            got = json.loads(p2.get('nwlab.progress', '{}'))
+            check(kept(got) and got.get('c') == 'done' and got.get('d') == 'tried', f'{label}: solved questions from both copies are kept ({got})')
+            check(await local('nwlab.progress') == got and await local('nwlab.games.progress') == {'g': 'done'}, f'{label}: the app has the merged copy')
+            check(await local('nwlab.userName') == 'Sam' and p2.get('nwlab.userName') == '"Sam"' and p2.get('nwlab.theme') == '"night"', f'{label}: where one must win, the copy with real progress does')
+            safety = json.loads(p2.get('sql-lab.safety', '{}'))
+            check(safety == SAVED, f'{label}: a safety copy of the old saved data was kept')
+            check(await pg.evaluate("localStorage.getItem('sql-lab.recovering') === null"), f'{label}: recovery is marked finished')
+            await pg.evaluate("localStorage.setItem('nwlab.tmp', '1'); __on.pause()"); await pg.wait_for_timeout(100)
+            check((await prefs()).get('nwlab.tmp') == '1', f'{label}: mirroring is back')
+            await ctx.close()
+
+        check(not errs, f'late answer: no page errors {errs[:3]}')
         await b.close()
 
 srv = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT / 'dist/app')))
