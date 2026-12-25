@@ -36,7 +36,7 @@ T.apply();})();
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="lofi-wob" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/><feGaussianBlur stdDeviation=".35"/></filter></svg>
 <div id="shelf" role="main" aria-label="Welcome" hidden>
 <div class="sh-app">
-  <div class="sh-top"><span class="sh-brand"><!--SHELFLOGO--><span>SQL Lab</span></span><button class="sh-theme" id="sh-theme" type="button" aria-label="Theme"><!--SHELFTHEME--></button></div>
+  <div class="sh-top"><span class="sh-brand"><!--SHELFLOGO--><span class="sh-words">SQL Lab<span class="sh-tag">Learn SQL by writing it.<span class="sh-onphone"> Right on your phone.</span></span></span></span><button class="sh-theme" id="sh-theme" type="button" aria-label="Theme"><!--SHELFTHEME--></button></div>
   <div class="sh-room" id="sh-room">
     <div class="sh-lamp"></div>
     <svg class="sh-lights" id="sh-lights" aria-hidden="true"></svg>
@@ -2319,7 +2319,7 @@ function previewStartup(){
 /* Every nwlab.* key the app writes is in one of these three lists (test/save_safety.py fails on a new one that is not).
    Start over erases the first two; the third is what Settings promises to keep. */
 const LEARNING_KEYS = ['userName','askedName','tools','toolsAsked','qsStep','sheetView','level','homeStarted','world','worldAsked','dataset',
-  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft'];
+  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone'];
 const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes'];   // one set per world
 const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
   'seasonMode','specialDays','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
@@ -3343,7 +3343,9 @@ const homeLevelDue = () => dsId === LDS && homeIsFirst() && !store.get('level', 
 /* Before the name and level questions, after Sky's treat shelf (src/shelf.js): one real query on the real editor, copied with the keys
    (nwlab.firstQuery: done | skipped). Its own throwaway database, so nothing here counts as progress. It needs only the tables, not the SQL
    engine (boot), so only Run ever waits. The half-typed query survives a reload (nwlab.firstQueryDraft). The glowing "next key" lives
-   here and nowhere else: this is a copy-along demo, never a graded task. */
+   here and nowhere else: this is a copy-along demo, never a graded task.
+   After it, one small step alone on the same card, with no glow (nwlab.firstAlone {misses, shown, won, skipped}): ask for every customer.
+   firstQuery is only set once that step is passed or skipped, so a reload comes back to it. */
 const firstQueryDue = () => homeLevelDue() && !store.get('firstQuery', null);
 const FQ_STEPS = ['SELECT', '*', 'FROM', 'Products'];
 const FQ_KEYS = {words: ['SELECT', 'FROM'], syms: ['*', ','], names: ['Customers', 'Orders', 'Products']};
@@ -3447,7 +3449,7 @@ function liveCard(o){
     L.skyT = setTimeout(() => snd('celebration'), 700);
   };
   /* run what is in the editor (or the selection) on the real engine: the result, or null after saying why in the out area */
-  L.query = async (data, quiet) => {
+  L.query = async (data, quiet, noTip) => {
     if (L.waiting) return null;
     if (!SQL) { L.waiting = true; const label = main.textContent; main.textContent = 'One moment…'; await engineReady; if (L.dead) return null; L.waiting = false; main.textContent = label; }
     const c = L.ed.cm, text = c.somethingSelected() ? c.getSelection() : c.getValue();
@@ -3455,7 +3457,7 @@ function liveCard(o){
     if (!text.replace(/--.*$/gm,'').trim()) { out.append(say('status show info', 'Write a query first.')); return null; }
     try { L.db = L.db || NWEngine.load(SQL, data || DATA); return {text, res: NWEngine.run(L.db, text)}; }
     catch (err) {
-      out.append(say('status show err', 'Error: ' + err.message + (tip => tip ? '\n' + tip.replace(/^Check the table name in .*/, 'Check the spelling of that table name.') : '')(errorTip(err.message, text, data))));
+      out.append(say('status show err', 'Error: ' + err.message + (tip => tip && !noTip ? '\n' + tip.replace(/^Check the table name in .*/, 'Check the spelling of that table name.') : '')(errorTip(err.message, text, data))));
       if (!quiet) { snd('disabled'); L.react('err'); out.scrollIntoView({block:'nearest'}); }
       return null;
     }
@@ -3486,14 +3488,65 @@ function renderFirstQuery(wrap){
   const kw = t => el('b',{text:t});
   const sample = el('div',{class:'fqsample','data-kbkeep':''}, el('pre',{id:'fqQuery'}, el('code',{}, kw('SELECT'), ' *\n', kw('FROM'), ' Products')));
   const mine = fq = {box, live: null, done: false};
+  let alone = store.get('firstAlone', null);   // set while they are on the step they do alone
   const L = mine.live = liveCard({sample, outId:'fqOut', btnId:'fqRun', keyset: FQ_KEYS, value: String(store.get('firstQueryDraft', '')),
-    next: v => mine.done ? null : fqNext(v) || 'back', onRun: () => run(),
+    next: v => alone || mine.done ? null : fqNext(v) || 'back', onRun: () => alone ? runAlone() : run(),
     onChange: v => { store.set('firstQueryDraft', v);
+      if (alone) { say.classList.add('stale'); if (alone.won) { alone.won = false; save(); out.textContent = say.textContent = ''; paint(); } return; }
       if (mine.done) { mine.done = false; L.main.textContent = 'Run'; skip.hidden = false; box.classList.remove('won'); } }});
   const {card, out, main} = L;
-  const skip = el('button',{class:'hpick',id:'fqSkip',type:'button',text:'Skip',onclick:() => fqLeave('skipped')});
-  box.append(el('h1',{id:'fqTitle',text:'Now a real shop.'}), el('p',{class:'fqline',text:'Same two lines, but you write them. Tap the glowing keys.'}), card, out, el('div',{class:'fqact'}, main, skip));
+  // after the guided query, Skip leaves only the small step: the first query itself still counts as done
+  const skip = el('button',{class:'hpick',id:'fqSkip',type:'button',text:'Skip',onclick:() => { if (!alone) { fqLeave('skipped'); return; } alone.skipped = true; save(); fqLeave('done'); }});
+  const title = el('h1',{id:'fqTitle',tabindex:'-1',text:'Now a real shop.'});
+  const line = el('p',{class:'fqline',id:'fqLine',text:'Same two lines, but you write them. Tap the glowing keys.'});
+  const say = el('p',{class:'chsay',id:'fqSay',role:'status','aria-atomic':'true'});
+  const showMe = el('button',{class:'hpick',id:'fqShow',type:'button',text:'Show me',hidden:true,onclick:() => {
+    alone.shown = true; save();
+    L.ed.cm.setValue('SELECT *\nFROM Customers'); L.ed.cm.setCursor(L.ed.cm.lineCount(), 0);
+    showMe.hidden = true; say.className = 'chsay'; say.textContent = 'Here it is: the word after FROM changed. Press Run.';
+    main.focus({preventScroll:true});
+  }});
+  box.append(title, line, card, say, out, el('div',{class:'fqact'}, main, showMe, skip));
   wrap.append(box);
+  const save = () => store.set('firstAlone', alone);
+  const paint = () => {
+    main.textContent = alone.won ? 'Continue' : 'Run';
+    box.classList.toggle('won', !!alone.won);
+    skip.hidden = !!alone.won; showMe.hidden = !!alone.won || (alone.misses || 0) < 2;
+  };
+  /* the same card, asked something new: their query stays, the sample and the glow go */
+  const goAlone = () => {
+    sample.hidden = true; out.textContent = say.textContent = '';
+    box.classList.add('alone');
+    title.textContent = 'Your turn.';
+    line.textContent = 'You just asked for every product. What would you change to see every customer?';
+    title.setAttribute('aria-describedby', 'fqLine');
+    paint();
+  };
+  const miss = text => {
+    alone.misses = (alone.misses || 0) + 1; save(); paint();
+    say.className = 'chsay no'; say.textContent = text; snd('disabled'); L.react('err');
+    requestAnimationFrame(() => (showMe.hidden ? main : showMe).scrollIntoView({block:'nearest'}));
+  };
+  const runAlone = async quiet => {
+    if ((alone.won && !quiet) || L.waiting) return;
+    if (!quiet) snd('button');
+    say.textContent = '';
+    const q = await L.query(null, quiet, !alone.misses); if (fq !== mine) return;
+    if (!q) {   // an empty editor is not a try
+      if (L.ed.cm.getValue().replace(/--.*$/gm, '').trim()) miss(/\bproducts\b/i.test(L.ed.cm.getValue()) ? 'That one still names Products. Which word names the table?' : 'Nearly. Look at the word that names the table.');
+      return;
+    }
+    const why = aloneJudge(q.res, q.text);
+    out.append(gridEl(q.res, matchMedia(FQ_ROOMY).matches ? 6 : why ? 2 : 3, {plain: true}));
+    if (why) { miss(why); return; }
+    alone.won = true; save(); paint();
+    say.className = 'chsay yes';
+    say.textContent = alone.shown ? 'One word changed, and it asked a new question.'
+      : /^\s*select\s*\*\s*from\s+(\[?dbo\]?\s*\.\s*)?\[?customers\]?\s*;?\s*$/i.test(q.text) ? 'You changed one word and asked a new question.'
+      : 'You asked a new question, and every customer answered.';
+    if (!quiet) { L.react('pass'); $('#home').scrollTop = 0; requestAnimationFrame(() => main.scrollIntoView({block:'nearest'})); }
+  };
   const run = async () => {
     if (mine.done || L.waiting) return;
     snd('button');
@@ -3506,10 +3559,27 @@ function renderFirstQuery(wrap){
     mine.done = true; main.textContent = 'Continue'; skip.hidden = sample.hidden = true; box.classList.add('won'); L.glow();
     $('#home').scrollTop = 0; L.react('pass');
   };
-  main.addEventListener('click', () => mine.done ? fqLeave('done') : run());
+  main.addEventListener('click', () => {
+    if (alone) { if (alone.won) fqLeave('done'); else runAlone(); return; }
+    if (!mine.done) { run(); return; }
+    snd('button'); mine.done = false; alone = {misses: 0}; save(); goAlone(); L.glow();
+    requestAnimationFrame(() => { if (L.dead) return; L.ed.cm.refresh(); L.ed.cm.setCursor(L.ed.cm.lineCount(), 0); if (L.ed.kit) L.ed.kit.refresh(); });
+    title.focus({preventScroll:true}); $('#home').scrollTop = 0;
+  });
   $('#app').classList.add('firstrun');
   L.mount();
-  const title = box.querySelector('h1'); title.tabIndex = -1; title.focus({preventScroll:true}); $('#home').scrollTop = 0;
+  if (alone) { goAlone(); if (alone.won) runAlone(true); }
+  title.focus({preventScroll:true}); $('#home').scrollTop = 0;
+}
+/* does what they asked show every customer? '' when it does, otherwise one kind line about what they wrote (never the table they need) */
+function aloneJudge(res, sql){
+  const code = sql.replace(/--.*$|\/\*[\s\S]*?\*\/|'[^']*'/gm, ' ');
+  const word = (code.match(/\bfrom\s+(?:\[?dbo\]?\s*\.\s*)?\[?(\w+)/i) || [])[1];
+  const table = word && Object.keys(DATA).find(k => k.toLowerCase() === word.toLowerCase());
+  if (table === 'Customers') return res.rows.length === DATA.Customers.rows.length ? '' : `Right table, and ${plural(res.rows.length, 'row')} came back. Ask for every row.`;
+  if (table === 'Products') return /\bcustomers\b/i.test(code) ? 'That still read the Products table. The word right after FROM picks the table.'
+    : 'That asked the Products table again. Which word names the table?';
+  return table ? `That asked the ${table} table. Which word names the table you want?` : 'Ask a table: the word after FROM names it.';
 }
 /* One optional question after name and level, asked once: what do you already work with? (nwlab.tools; nwlab.toolsAsked) */
 const ASK_TOOLS = TOOL_OPTS.slice(0, 4);

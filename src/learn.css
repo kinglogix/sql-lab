@@ -642,6 +642,9 @@ pre.scaffold.reflow{line-height:1.6!important}
 .fqout:empty{display:none}
 .fqout .gridwrap{max-width:100%;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
 .fqout .status{margin:0}
+.fqact .hpick[hidden]{display:none}
+#fqSay.stale{visibility:hidden}
+.fqbox.alone .fqline{color:var(--fg)}
 .fqwin{margin:8px 0 0;text-align:center;font-weight:600;color:var(--ok)}
 .fqact{display:flex;align-items:center;gap:8px}
 .fqact .btn.primary{flex:1;min-height:46px;font-size:16px}
