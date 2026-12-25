@@ -1290,6 +1290,8 @@ body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.editor-wrap{gri
 body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.dstack{grid-column:1;grid-row:6;margin-top:12px}
 body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.dstack>.results{margin-top:0}
 body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.dstack>.status.show+.results{margin-top:12px}
+.app.duo.v-practice.resleft .results .seg{max-width:100%;min-width:0}
+.app.duo.v-practice.resleft .results .seg .tab{flex:1 1 auto;min-width:0;min-height:44px;padding-inline:6px;font-size:13px;line-height:1.2;white-space:normal}
 </style>
 <style id="lofi-css">
 /*LOFI*/
@@ -2064,7 +2066,7 @@ function showMiss(s){
   const code = () => cm.charCoords({line:0, ch:0}, 'window').top;
   if (!cm.hasFocus() && s.getBoundingClientRect().bottom - code() > bottom - top) {
     main.querySelector('.editor-wrap').classList.add('judged');
-    cm.setSize(null, Math.round(Math.max(3, Math.min(8, cm.lineCount() + 1)) * cm.defaultTextHeight() + 10));
+    cm.setSize(null, Math.round(Math.max(3 * cm.defaultTextHeight(), Math.min(8 * cm.defaultTextHeight(), cm.getDoc().height)) + 14));   // wrapped lines count too
   }
   main.scrollTop += s.getBoundingClientRect().bottom - bottom;
   // Never past the start of the query; a card too tall for both keeps its own start instead.
