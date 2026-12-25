@@ -1266,6 +1266,30 @@ header>.btn,header>.hicon{flex:none}
   main{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
   .edbar{justify-content:flex-start}
 }
+/* ---- the question screen ---- */
+/* code is read character by character: >= and <> are never drawn as one symbol */
+*,*::before,*::after{font-variant-ligatures:none!important;font-feature-settings:"liga" 0,"calt" 0!important}
+/* after a pass the docked button is the way on, so the card does not repeat it */
+.app.fwd .status .nextq{display:none}
+.runset #checkBtn.fwdbtn,.tybar .tycheck.fwdbtn{white-space:normal;line-height:1.2}
+.tybar .tycheck.fwdbtn{max-width:55%}
+/* a miss: the first difference, in the card */
+.status .diffline{display:block;margin-top:6px;font-weight:600;overflow-wrap:anywhere}
+.status .difflink{min-height:44px;margin-right:16px}
+@media (max-width:760px){ .editor-wrap.judged:not(.kbsnap) :is(.keybar){display:none} }
+/* one Run and one Format at a time: the key bar's while typing, the docked or room-strip one otherwise */
+@media (pointer:coarse) and (max-width:1100px){
+  body:not(.typing):not(.kbsnap) #main .keybar .kk.fmt{display:none}
+  body:is(.typing,.kbsnap) #main .editor-wrap:has(#keybar:not([hidden])) #fmtBtn{display:none}
+}
+/* lesson practice counts the lesson's own questions only */
+.app.lprac #qpos{display:none}
+/* side by side with room to spare: the result sits under the question, beside its code */
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.qcard:not(.lwu){grid-row:5;position:static;max-height:none}
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.editor-wrap{grid-row:5/span 2}
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.dstack{grid-column:1;grid-row:6;margin-top:12px}
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.dstack>.results{margin-top:0}
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.dstack>.status.show+.results{margin-top:12px}
 </style>
 <style id="lofi-css">
 /*LOFI*/
@@ -1513,6 +1537,8 @@ const wuNotes = () => dget('wunotes', {});
 function wuNote(id, patch){ const a = wuNotes(); a[id] = {...a[id], ...patch}; dset('wunotes', a); }
 function wuForget(id){ const a = wuNotes(); if (!a[id]) return; delete a[id]; dset('wunotes', a); }
 const wuShown = () => wu.show && wu.show[wu.i] || wu.ids[wu.i];
+// A hint, a solution or a shown difference before the pass: the closing line no longer says "without help".
+function wuAided(){ if (!wu || wu.res[wu.i] === 'pass') return; (wu.aided = wu.aided || [])[wu.i] = true; if (wu.qs) placeSave(true); }
 function wuPeek(){ if (!wu) return; wu.peek[wu.i] = true; if (wuKind() !== 'new') wuNote(wu.ids[wu.i], {peek: today()}); }
 /* A solved question comes back as a "cousin" when there is one: unsolved, same primary skill, same world, and using
    only skills the learner has already solved something with. */
@@ -1642,6 +1668,8 @@ function wuPass(){
   // What they wrote, when they wrote it alone: the closing line names what it shows.
   const ed = card ? quickEditor() : null, wrote = card ? (rewrite && ed ? ed.getValue() : '') : rewrite ? getSQL() : '';
   if (!helped && wrote && !(helpRec(wuShown()) || {}).with) (wu.did = wu.did || [])[wu.i] = wrote;
+  if (helped || (helpRec(wuShown()) || {}).with) (wu.aided = wu.aided || [])[wu.i] = true;
+  if (wrote || (rewrite && !card)) (wu.wrote = wu.wrote || [])[wu.i] = wrote || getSQL();
   if (wu.qs) placeSave(true);
   renderWuStrip(); if (wuKind() === 'mix') mixVeil(); return r;
 }
@@ -1676,10 +1704,13 @@ function didWords(sql){
   ].filter(x => x[1]);
 }
 function gainLine(w){
-  const all = new Map();
-  (w.did || []).forEach((sql, i) => { if (sql && w.res[i] === 'pass') didWords(sql).forEach(([n, t]) => all.set(n, t)); });
-  const top = [...all.keys()].sort((a, b) => a - b).slice(-2).map(n => all.get(n));
-  return top.length ? `You ${top.join(' and ')} without help.` : '';
+  const words = list => { const all = new Map(); list.forEach(sql => didWords(sql).forEach(([n, t]) => all.set(n, t)));
+    return [...all.keys()].sort((a, b) => a - b).slice(-2).map(n => all.get(n)).join(' and '); };
+  const passed = list => (list || []).map((sql, i) => [sql, i]).filter(([sql, i]) => sql && w.res[i] === 'pass');
+  const alone = words(passed(w.did).filter(([, i]) => !(w.aided || [])[i]).map(x => x[0]));
+  if (alone) return `You ${alone} without help.`;
+  const any = words(passed(w.wrote).map(x => x[0]));
+  return any ? `You ${any}.` : '';
 }
 /* A new-question warm-up that did not come off alone: say what happens to the one they knew. */
 function siblingLines(w){
@@ -2022,12 +2053,31 @@ function positionPractice(){
     }
   });
 }
+/* A short phone: after a miss the key bar steps aside and the code takes only its own lines, until the editor is used again. */
+function unjudge(){
+  const w = document.querySelector('#main .editor-wrap.judged'); if (!w) return;
+  w.classList.remove('judged'); if (cm) fitEditor();
+}
+function showMiss(s){
+  const main = $('#main'), bar = $('#runset').getBoundingClientRect();
+  const bottom = (bar.height ? bar.top : main.getBoundingClientRect().bottom) - 8, top = main.getBoundingClientRect().top + 8;
+  const code = () => cm.charCoords({line:0, ch:0}, 'window').top;
+  if (!cm.hasFocus() && s.getBoundingClientRect().bottom - code() > bottom - top) {
+    main.querySelector('.editor-wrap').classList.add('judged');
+    cm.setSize(null, Math.round(Math.max(3, Math.min(8, cm.lineCount() + 1)) * cm.defaultTextHeight() + 10));
+  }
+  main.scrollTop += s.getBoundingClientRect().bottom - bottom;
+  // Never past the start of the query; a card too tall for both keeps its own start instead.
+  const spare = top - code();
+  if (spare > 0) main.scrollTop -= Math.min(spare, Math.max(0, bottom - s.getBoundingClientRect().top - 120));
+}
 function showPracticeFeedback(target){
   if (view !== 'practice') return;
   practicePending = false;
   cancelAnimationFrame(practiceFrame);
   practiceFrame = requestAnimationFrame(() => {
     if (view !== 'practice' || !target.getClientRects().length) return;
+    if (target.id === 'status' && target.classList.contains('fail') && phone() && cm) return showMiss(target);
     const main = $('#main'), bounds = main.getBoundingClientRect(), r = target.getBoundingClientRect();
     const bar = $('#runset').getBoundingClientRect();
     const top = bounds.top + 10, bottom = (phone() && bar.height ? bar.top : bounds.bottom) - 10;
@@ -2079,7 +2129,24 @@ function updateDoneBtn(e){ const b = $('#doneBtn');
 function toggleDone(){ const e = exById(curId);
   if (wuBlank()) { const r = wuPass(); progress[e.id] = 'done'; dset('progress', progress); updateDoneBtn(e); renderRail(); wuStatus(r); skyReact('done'); return; }
   if (progress[e.id]==='done') { progress[e.id] = 'tried'; setStatus('', ''); } else { progress[e.id] = 'done'; recordSolve(e.id); setStatus('pass', '✓ Marked complete.', true); skyReact('done'); } dset('progress', progress); updateDoneBtn(e); renderRail(); }
-function setStatus(kind, text, next){ const s=$('#status'); s.className='status'+(kind?' show '+kind:''); s.textContent=''; s.append(el('span',{text}));
+/* After a pass the main button (docked, typing bar, key bar) is the way on, with the status card's own handler; any edit makes it Check again. */
+let fwdEdited = false, fwdAt = 0, fwdOn = false;
+const fwdNext = () => fwdEdited ? null : $('#status.show.pass .nextq');
+function fwdSync(){
+  const n = fwdNext(), dock = !!n && phone();
+  if (n && !fwdOn) fwdAt = performance.now();
+  fwdOn = !!n;
+  const put = (b, text, on) => { if (!b) return; if (b.textContent !== text) b.textContent = text; b.classList.toggle('fwdbtn', on); };
+  put($('#checkBtn'), dock ? n.textContent : 'Check answer', dock);
+  put($('#main .tybar .tycheck'), n ? n.textContent : 'Check', !!n);
+  for (const k of document.querySelectorAll('#main .keybar .kk.check')) { put(k, n ? 'Next' : 'Check', !!n); k.setAttribute('aria-label', n ? n.textContent : 'Check answer'); }
+  $('#app').classList.toggle('fwd', dock);
+}
+function mainAction(){
+  const n = fwdNext(); if (!n) return checkSQL();
+  if (performance.now() - fwdAt > 400) n.click();   // a double tap on Check must not skip past the verdict
+}
+function setStatus(kind, text, next){ fwdEdited = false; unjudge(); const s=$('#status'); s.className='status'+(kind?' show '+kind:''); s.textContent=''; s.append(el('span',{text}));
   if (kind && text) showPracticeFeedback(s);
   if (typeof next === 'function') s.append(el('button',{class:'btn primary nextq',text: next.label,onclick:next}));
   else if (next) s.append(el('button',{class:'btn primary nextq',text: nextLabel(),onclick:()=>{ const id = nextQuestion(); if (id) openEx(id); }})); }
@@ -2132,6 +2199,17 @@ function diffEl(x){
     else if (d.extraCount && !d.missingCount) line('Every expected row is there, plus extras. Is a filter missing, or a JOIN duplicating rows?');
   } else if (d.gotCols !== d.expCols) line('Match the columns first (see the Return line in the question), then Check again.');
   return card;
+}
+// The first concrete difference, from the same data as "What's different" (nothing that view would not show).
+function diffLine(x){
+  const d = x.d; if (!d.compared || d.gotCols !== d.expCols) return '';   // the verdict already says how the sizes differ
+  const v = c => { const t = c == null ? 'NULL' : String(c); return t.length > 24 ? t.slice(0, 23) + '…' : t; };
+  const row = r => r.slice(0, 4).map(v).join(', ') + (r.length > 4 ? ', …' : '');
+  if (d.missingCount === 1 && d.extraCount === 1) {
+    const a = d.extra[0], b = d.missing[0], at = a.map((c, i) => v(c) === v(b[i]) ? -1 : i).filter(i => i >= 0);
+    if (a.length > 1 && at.length === 1) return `In one row, ${d.expColumns[at[0]]} is ${v(a[at[0]])} instead of ${v(b[at[0]])}.`;
+  }
+  return d.extraCount ? 'Extra row: ' + row(d.extra[0]) : d.missingCount ? 'Missing row: ' + row(d.missing[0]) : '';
 }
 function setPane(p){
   pane = p; document.querySelectorAll('.seg .tab').forEach(b => { b.classList.toggle('on', b.dataset.pane===p); b.setAttribute('aria-pressed', String(b.dataset.pane===p)); });
@@ -2236,7 +2314,11 @@ function checkSQL(){
     else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + best.why, fn); }
     else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     celebrateSoon(); skyReact('pass'); }
-  else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + (best?.requirement ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : '')); skyReact('fail'); }
+  else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } const first = lastDiff && lastDiff.id === e.id ? diffLine(lastDiff) : '';
+    setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + (best?.requirement || first ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : ''));
+    if (first) $('#status').append(el('span',{class:'diffline',text:first}), el('button',{class:'lnk difflink',type:'button',text:'See all differences',onclick:() => { setPane('yours'); showPracticeFeedback($('.results')); }}));
+    if (lastDiff && wu) wuAided();
+    skyReact('fail'); }
   dset('progress', progress); helpAfterCheck(e, !!(best && best.pass)); if (!best?.pass) lookMissLink({d: lastDiff && lastDiff.id === e.id ? lastDiff.d : null, why: best && best.why}); renderRail(); updateDoneBtn(e); syncSolLock();
   if (wu && wu.qs) placeSave(true);
 }
@@ -2851,6 +2933,22 @@ function fitEditor(){
 }
 const KEYWORDS = ['SELECT','FROM','WHERE','GROUP BY','ORDER BY','HAVING','JOIN','LEFT JOIN','INNER JOIN','FULL OUTER JOIN','CROSS JOIN','ON','AND','OR','NOT','IN','EXISTS','BETWEEN','LIKE','IS NULL','IS NOT NULL','AS','DISTINCT','TOP','WITH','CASE','WHEN','THEN','ELSE','END','UNION','UNION ALL','DESC','ASC','OVER','PARTITION BY','COUNT','SUM','AVG','MIN','MAX','ROUND','NULLIF','ISNULL','COALESCE','CAST','YEAR','MONTH','DAY','DATEDIFF','DATEADD','EOMONTH','ROW_NUMBER','RANK','DENSE_RANK','LAG','LEAD'];
 const qn = t => t.includes(' ') ? `[${t}]` : t;
+/* The key bar in early lessons and questions: the basics, plus every word used up to this topic (all of a topic's words
+   together, so none points at the answer). Regular practice outside a lesson, mixed questions and the Sandbox keep them all. */
+const BASIC_WORDS = ['SELECT','FROM','WHERE','AND','OR','AS','TOP','ORDER BY','ASC','DESC'];
+const plainSQL = s => s.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' ').replace(/'[^']*'/g, "''").replace(/\s+/g, ' ').toUpperCase();
+function wordsUpTo(list, lessons, extra){
+  let last = -1; list.forEach((x, i) => { if (lessons.includes(x.lesson)) last = i; });
+  if (last < 0) return null;
+  const sql = plainSQL(list.slice(0, last + 1).flatMap(x => x.queries.map(q => q.tsql)).concat(extra || []).join(' ; '));
+  const found = new Set(BASIC_WORDS);
+  return {has: w => found.has(w) || new RegExp('\\b' + w.replace(/ /g, ' ?') + '\\b').test(sql), key: list[last].lesson + (extra || []).length};
+}
+let wordsMemo = {};
+function practiceWords(){
+  const e = exById(curId); if (!e || mixHidden() || (store.get('level', null) === 'regular' && !(LRN.ctx && LRN.ctx.lid)) || !store.get('level', null)) return null;
+  const k = dsId + ':' + e.lesson; return wordsMemo[k] || (wordsMemo[k] = wordsUpTo(questionsInOrder(), [e.lesson]));
+}
 function findTable(name){ const n = name.replace(/[\[\]]/g,'').toLowerCase(); return TABLES().find(t => t.toLowerCase() === n); }
 // Find the closing parenthesis that matches the "(" just before index i (skips strings and -- comments).
 function matchParen(text, i){ let d = 1, inStr = false; for (let k = i; k < text.length; k++) { const c = text[k]; if (inStr) { if (c === "'") inStr = false; continue; } if (c === "'") { inStr = true; continue; } if (c === '-' && text[k+1] === '-') { const nl = text.indexOf('\n', k); if (nl < 0) return text.length; k = nl; continue; } if (c === '(') d++; else if (c === ')') { d--; if (d === 0) return k; } } return text.length; }
@@ -3041,10 +3139,25 @@ function setDuo(){
   const w = innerWidth, h = innerHeight, turned = Math.abs(w - duoW) > 40;
   if (editing && !turned && h < duoH + 120) return;
   duoW = w; duoH = h;
+  duoRoom();
   const coarse = matchMedia('(pointer:coarse)').matches, on = coarse && w >= 761 && w <= 1100 && w / h >= .85, app = $('#app');
   const changed = app.classList.contains('duo') !== on; app.classList.toggle('duo', on);
   if (focused && turned && coarse) body.toggle('typing', phone());   // the phone's typing layout goes with the new width
   if (changed || (editing && turned)) requestAnimationFrame(() => { dispatchEvent(new Event('sqllayout')); if (cm) { cm.refresh(); fitEditor(); if (cm.hasFocus()) cm.scrollIntoView(null, 24); } });
+}
+/* Side by side: the result (and verdict) moves under the question when the column has room for it. Left alone while typing. */
+let duoRoomF = 0;
+function duoRoom(){
+  cancelAnimationFrame(duoRoomF);
+  duoRoomF = requestAnimationFrame(() => {
+    const app = $('#app'), c = document.body.classList; if (c.contains('typing') || c.contains('kbsnap')) return;
+    let on = app.classList.contains('duo') && view === 'practice' && !!(lastRun || $('#status.show'));
+    if (on) {
+      const card = $('#main .qcard:not(.lwu)'), room = $('#main').clientHeight - card.scrollHeight - 36;
+      on = card.offsetHeight > 0 && room >= 240;
+    }
+    if (app.classList.contains('resleft') !== on) { app.classList.toggle('resleft', on); if (cm) cm.refresh(); }
+  });
 }
 /* Long lines wrap where the editor is narrow: on a phone and side by side. */
 const wrapWanted = () => phone() || $('#app').classList.contains('duo');
@@ -3110,7 +3223,7 @@ function mountSqlEditor(host, o){ // o.keys: 'on' shows the key bar whatever the
   keyboardExit(c, o.readOnly);
   if (o.readOnly) { c.setOption('readOnly', true); return {cm:c, kit:null, dispose}; }
   if (window.EditorKit) kit = EditorKit.attach(c, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => o.keys || store.get('keyBar', 'auto'), keyBar2: () => store.get('kb2', false) === true, kb2Hand: () => store.get('kb2hand', 'R'),
-    keyset: o.keyset, onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), suggest: ed => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed)), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onCheck: o.onCheck, onLayout: o.onLayout, onRunPart: o.onRunPart, explains: info => !!lookKind(info), onExplain: info => openLook(lookKind(info)) });
+    keyset: o.keyset, words: o.words, onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), suggest: ed => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed)), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onCheck: o.onCheck, onLayout: o.onLayout, onRunPart: o.onRunPart, explains: info => !!lookKind(info), onExplain: info => openLook(lookKind(info)) });
   if (kit) { c.getWrapperElement().after(kit.bar); kit.bar.after(kit.bar2); kit.refresh(); } // docked under the code (flick up into it)
   c.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (kit && kit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
   return {cm:c, kit, dispose};
@@ -3130,17 +3243,19 @@ function setupEditor(){
   if (window.CodeMirror) {
     // Mobile contenteditable delays changes until the keyboard commits the word.
     // The textarea input keeps the suggestion bar current during composition.
-    const m = mountSqlEditor(null, {textarea: ta, cm:{inputStyle:'textarea'}, autoWrap: true, onCheck: () => checkSQL(), extraKeys:{'Shift-Ctrl-Enter': () => checkSQL(), 'Shift-Cmd-Enter': () => checkSQL()},
-      onRun: () => runSQL(), onStrictHint: () => setStatus('info', 'Suggestions are off: Strict mode (Settings, Editor).'), onFormat: () => formatSQL(), onRunPart: text => runSQL({part: text}),
+    const m = mountSqlEditor(null, {textarea: ta, cm:{inputStyle:'textarea'}, autoWrap: true, onCheck: () => mainAction(), extraKeys:{'Shift-Ctrl-Enter': () => checkSQL(), 'Shift-Cmd-Enter': () => checkSQL()},
+      words: () => practiceWords(), onRun: () => runSQL(), onStrictHint: () => setStatus('info', 'Suggestions are off: Strict mode (Settings, Editor).'), onFormat: () => formatSQL(), onRunPart: text => runSQL({part: text}),
       inline: () => true, card: () => document.querySelector('#main .editor-wrap'), onLayout: () => { document.body.classList.remove('typing', 'edtouch'); fitEditor(); }});
     cm = m.cm; edkit = m.kit;
     const pwrap = document.querySelector('#main .editor-wrap'); pwrap.classList.add('tyon');
     // side by side, the question stays beside the code while typing: a tap there must not close the keyboard
     $('#main .qcard').addEventListener('mousedown', ev => { if (document.body.classList.contains('kbsnap')) ev.preventDefault(); });
-    setTypingQuestion = typingBar(pwrap, {cm:() => cm, run:() => runSQL(), check:() => checkSQL()});
+    setTypingQuestion = typingBar(pwrap, {cm:() => cm, run:() => runSQL(), check:() => mainAction()});
     { const e = exById(curId); if (e) setTypingQuestion(e.id, e.prompt); }
     cm.on('cursorActivity', () => { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; for (const rb of document.querySelectorAll('#runBtn, #main .tyrun')) if (rb.textContent !== t) rb.textContent = t; });
     cm.on('changes', fitEditor); addEventListener('resize', fitEditor);
+    cm.on('change', () => { unjudge(); if (!fwdEdited && $('#status.pass .nextq')) { fwdEdited = true; fwdSync(); } });
+    cm.on('focus', () => unjudge()); cm.on('blur', () => setTimeout(duoRoom, 200));
     cm.on('focus', () => { roamRecall(); if (matchMedia('(max-width:760px)').matches) { document.body.classList.add('typing'); fitEditor(); } if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('edtouch'); setTimeout(() => { if (view === 'practice' && cm.hasFocus()) editorToTop(); }, 60); } });
     cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) { document.body.classList.remove('typing', 'edtouch'); fitEditor(); } }, 150));
     cm.on('cursorActivity', () => placeSave()); cm.on('scroll', () => placeSave());
@@ -3324,7 +3439,7 @@ function placeNow(){
   if (view === 'path' && location.hash === '#' + DATA_START) return {k:'opening',t:Date.now()};
   if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, ctx: LRN.ctx && lessonPractice(LRN.ctx, curId) ? LRN.ctx : undefined, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
   if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, applying:LRN.cur.applying || undefined, t:Date.now()};
-  if (view === 'practice' && wu && !wu.qs) return {k:'wu', ds:dsId, wu:{ids:wu.ids, i:wu.i, res:wu.res, peek:wu.peek, checked:wu.checked, show:wu.show, sib:wu.sib, did:wu.did, next:!!wu.next}, t:Date.now()};
+  if (view === 'practice' && wu && !wu.qs) return {k:'wu', ds:dsId, wu:{ids:wu.ids, i:wu.i, res:wu.res, peek:wu.peek, checked:wu.checked, show:wu.show, sib:wu.sib, did:wu.did, aided:wu.aided, wrote:wu.wrote, next:!!wu.next}, t:Date.now()};
   if (view === 'home' || view === 'path' || (view === 'practice' && wu && wu.qs)) return {k:'home', t:Date.now()};
   return null;
 }
@@ -3365,7 +3480,7 @@ function resumeBoot(p){
     const w = p.wu; if (p.ds !== dsId || !w || !Array.isArray(w.ids) || !w.ids.every(id => wuItem(id)) || !w.ids[w.i]) return false;
     // JSON turns gaps in these lists into null. Home's "then carry on" is worked out again when it is needed.
     const list = a => Array.from(w.ids, (_, i) => (a || [])[i] ?? undefined);
-    wu = {ids:w.ids, i:w.i, res:list(w.res), peek:list(w.peek), checked:list(w.checked), show:list(w.show), sib:list(w.sib), did:list(w.did), next: w.next ? () => { const n = homeNext(); if (n) n.run(); } : null};
+    wu = {ids:w.ids, i:w.i, res:list(w.res), peek:list(w.peek), checked:list(w.checked), show:list(w.show), sib:list(w.sib), did:list(w.did), aided:list(w.aided), wrote:list(w.wrote), next: w.next ? () => { const n = homeNext(); if (n) n.run(); } : null};
     try { history.replaceState(null, '', '#practice'); } catch (x) {} routeFromHash(); openWu();
     if (wu.res[wu.i] === 'pass') wuNext(); // already recalled: carry on with the next one
     return true;
@@ -4635,10 +4750,13 @@ window.__sqlLabSky = { say: t => skyBubble(t), get zone(){ return skyS.zone; }, 
 
 /* ---------- wiring ---------- */
 function wire(){
-  $('#runBtn').onclick = () => runSQL(); $('#checkBtn').onclick = () => checkSQL();
+  $('#runBtn').onclick = () => runSQL(); $('#checkBtn').onclick = () => mainAction();
+  new MutationObserver(() => { fwdSync(); duoRoom(); }).observe($('#status'), {childList:true, attributes:true});
+  new MutationObserver(() => duoRoom()).observe($('#pane'), {childList:true});
+  addEventListener('resize', () => { fwdSync(); duoRoom(); });
   $('#fmtBtn').onclick = () => formatSQL();
   $('#resetBtn').onclick = () => { const e = exById(curId); setSQL(wuBlank() ? '' : starter(e)); saveDraft(); };
-  $('#hintBtn').onclick = () => { const e = exById(curId); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };
+  $('#hintBtn').onclick = () => { const e = exById(curId); wuAided(); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };
   $('#checkHintBtn').onclick = () => { const e = exById(curId); reveal('check', '<strong>What to expect.</strong> ' + esc(e.check)); };
   $('#similarBtn').onclick = (ev) => generate({base: exById(curId), level:'easier', count:1, button: ev.currentTarget});
   // The arrows stay inside the section on screen ("2 of 5"); Next question carries on along the Path.

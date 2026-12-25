@@ -285,21 +285,24 @@ function attach(cm, o){
   const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad'); keysLine.insertBefore(pad, row);
   const sep = into => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); (into || row).append(s); };
   let wordsShown = null;
+  const met = () => { let m = null; try { m = o.words && o.words(); } catch (e) {} return m; };   // {has(word), key} or null for every word
   function renderWords(prefix){
     if (o.keyset) return;
-    const key = prefix || ''; if (wordsShown === key) return; wordsShown = key;
+    const m = met(), known = w => !m || m.has(w);
+    const key = (prefix || '') + '|' + (m ? m.key : ''); if (wordsShown === key) return; wordsShown = key;
+    const lead = BAR_LEAD.filter(known), words = BAR_WORDS.filter(known);
     wordsRow.textContent = '';
     if (prefix) {
       const P = prefix.toUpperCase();
-      const hits = COMPLETE_WORDS.filter(w => w.startsWith(P) && w !== P);
+      const hits = COMPLETE_WORDS.filter(w => w.startsWith(P) && w !== P && known(w));
       if (hits.length) {
         hits.forEach(w => mk(w, 'word match', null, wordsRow)); sep(wordsRow);
-        BAR_LEAD.concat(BAR_WORDS.filter(w => !BAR_LEAD.includes(w))).filter(w => !hits.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
+        lead.concat(words.filter(w => !lead.includes(w))).filter(w => !hits.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
         wordsRow.scrollLeft = 0; return;
       }
     }
-    BAR_LEAD.forEach(w => mk(w, 'word', null, wordsRow));
-    sep(wordsRow); BAR_WORDS.filter(w => !BAR_LEAD.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
+    lead.forEach(w => mk(w, 'word', null, wordsRow));
+    sep(wordsRow); words.filter(w => !lead.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
   }
   // the word being typed at the cursor (letters only; not after a dot, not in a string or comment)
   function typedPrefix(){
@@ -356,7 +359,7 @@ function attach(cm, o){
     const on = !o.suggestOn || o.suggestOn(); const prefix = on ? typedPrefix() : '';
     const P = prefix.toUpperCase(); shelfRow.textContent = '';
     const add = (label, cls) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + cls; b.textContent = label; shelfRow.append(b); return b; };
-    if (P) COMPLETE_WORDS.filter(w => w.startsWith(P) && w !== P).slice(0, 4).forEach(w => add(w, 'word match'));
+    const m = met(); if (P) COMPLETE_WORDS.filter(w => w.startsWith(P) && w !== P && (!m || m.has(w))).slice(0, 4).forEach(w => add(w, 'word match'));
     const r = on && o.suggest ? o.suggest(cm) : null; let list = r && r.list ? r.list.filter(it => it.k !== 'keyword') : [];
     const bare = it => it.text.trim().replace(/^.*\.(?=[^.]+$)/, '');
     if (P) { // names that start with what you typed first, then names with a camel segment that does; same order otherwise

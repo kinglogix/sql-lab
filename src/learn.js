@@ -174,6 +174,15 @@ function lessonReveal(wrap){   // keep the focused editor (with its key bar) abo
   const top = Math.max(sr.top, 0) + 6; let d = r.bottom - (bottom - 8); if (d <= 0) return;
   d = Math.min(d, r.top - top); if (d > 0) sc.scrollTop += d;
 }
+// The key bar's words for the lesson this editor belongs to (worked out when the editor is made). Sandbox and reports keep all.
+function lessonWords(){
+  if (view !== 'learn' || store.get('level', null) === 'regular' || !store.get('level', null)) return undefined;
+  const c = LRN.cur, x = c && c.lid && lmetaOf(c.lid), q = x && nwQ(); if (!q) return undefined;
+  const own = x.t.lessonMeta[x.i].practice.map(id => (q.exercises.find(e => e.id === id) || {}).lesson);
+  const sql = []; JSON.stringify(c.les, (k, v) => { if (k === 'solution' || k === 'sql') sql.push(sqlText(v)); return v; });
+  const list = dsId === LDS ? questionsInOrder() : q.exercises, met = wordsUpTo(list, own, sql);
+  return () => met;
+}
 // Keys are cached lesson blocks. Never carry an answer into a test-out or recall.
 const readerDrafts = new WeakMap();
 function mkEditor(host, value, onRun, o={}){
@@ -189,7 +198,7 @@ function mkEditor(host, value, onRun, o={}){
       if (foot) $('#app').append(foot);
     }
     // Match Practice's textarea input so Android sends unfinished words to suggestions.
-    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, autoWrap: true, cm:{inputStyle:'textarea'}, onCheck: o.typing && (() => o.typing.check()), onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: wrap,
+    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, words: lessonWords(), autoWrap: true, cm:{inputStyle:'textarea'}, onCheck: o.typing && (() => o.typing.check()), onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: wrap,
       onLayout: () => {
         // EditorKit sized the editor for the keyboard. Return to content height.
         c.getWrapperElement().style.height = '';
@@ -1020,6 +1029,7 @@ function startPractice(id){
 function learnCrumb(){
   const b = $('#lcrumb'); if (!b) return; const x = LRN.ctx;
   const show = !!(x && !wu && (x.ids.includes(curId) || (x.extra || []).includes(curId)) && dsId === x.ds);
+  $('#app').classList.toggle('lprac', !!(show && x.ds === LDS && x.required));
   b.hidden = !show; b.textContent = ''; if (!show) return;
   const m = x.lid && lmetaOf(x.lid);
   b.append(el('button',{class:'btn ghost',id:'backToLesson',text:'← Back to lesson',onclick:backToLesson}), el('span',{class:'lct'}, m ? `${ttl(m.t)} · Lesson ${m.i + 1} · ` : '', el('b',{text:x.ds === LDS ? 'Practice' : 'At work'})));
@@ -1052,6 +1062,7 @@ function learnWu(id){
     draft: note && note.sql ? {sql:note.sql, cursor:note.cursor} : null,
     saveDraft: write ? d => wuNote(id, {sql: d ? d.sql : '', cursor: d && d.cursor}) : null,
     onHelp:() => wuPeek(), onResult:(ok) => {
+    if (!ok) wuAided();
     row.textContent = ''; const last = wu.i + 1 >= wu.ids.length;
     if (ok) { const r = wuPass(); row.append(el('span',{class:'wok',text:`✓ Recalled. It comes back ${r ? niceDay(r.nextDue) : 'later'}.`})); }
     const again = write && !ok;   // a miss on a write: Check stays the main button
@@ -1061,6 +1072,7 @@ function learnWu(id){
   LRN.wuDisposers = LRN.disposers.splice(at);   // the warm-up editor stays while the learner looks around; it leaves with the item, not with the lesson reader
   row.append(chk);
   box.append(T.el, row); setStatus('', '');
+  const hint = box.querySelector('.whint'); if (hint) hint.addEventListener('toggle', () => { if (hint.open) wuAided(); });
 }
 function disposeWu(){
   const box = $('#lwu');
