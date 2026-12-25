@@ -190,6 +190,20 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
     same('12 columns, one row swapped', t2(off), t2(wide), false); }
   same('rounded and reordered', t2([[72.97, 'a'], [1, 'b']]), t2([['a', 72.975], ['b', 1]]), true);
 
+  // ---- look-alike columns: a right answer passes, quickly, even when the search for the column order gives up
+  const flagCols = pairs => `SELECT ${pairs.map(([a, b], i) => `CASE WHEN ProductID IN (${a}, ${b}) THEN 1 ELSE 0 END AS x${i}`).join(', ')} FROM dbo.Products`;
+  const timed = (name, got, exp, want) => { checks++; const t = Date.now(), c = E.compare(got, exp); if (c.pass !== want || Date.now() - t > 1500) fail(name, 'look-alike columns', `${c.pass} ${Date.now() - t}ms`); };
+  { const pairs = [[3, 15], [3, 4], [5, 14], [9, 11], [11, 2], [16, 1], [12, 2], [13, 14], [4, 13], [1, 6], [13, 7], [1, 10]], order = [4, 2, 5, 11, 10, 0, 1, 9, 6, 7, 3, 8];
+    timed('12 flag columns', run('northwind', flagCols(order.map(i => pairs[i]))), run('northwind', flagCols(pairs)), true);
+    let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+    for (let round = 0; round < 150; round++) {
+      const width = 2 + rnd(11), height = 1 + rnd(80), kind = rnd(3);
+      const rows = Array.from({ length: height }, () => Array.from({ length: width }, () => kind === 0 ? rnd(2) : kind === 1 ? rnd(40) / 10 : ['a', 'b', null, 3][rnd(4)]));
+      const cols = [...Array(width).keys()].sort(() => rnd(3) - 1), lines = [...Array(height).keys()].sort(() => rnd(3) - 1);
+      const exp = { columns: cols.map(i => 'c' + i), rows };
+      timed('fuzz ' + round, { columns: cols.map((_, i) => 'g' + i), rows: lines.map(r => cols.map(j => rows[r][j])) }, exp, true);
+    } }
+
   // ---- a technique the task asks for has to be part of the result
   near('5.1', 'WITH x AS (SELECT 1 AS a) SELECT OrderID, ProductID, UnitPrice * Quantity, UnitPrice * Quantity * (1 - Discount), UnitPrice * Quantity * Discount, ROUND(100.0 * Discount, 2) FROM dbo.[Order Details]', /practises a CTE/);
   { const t = task('5.1'); hand('5.1', t.ref.replace(/FROM line_amounts;/, 'FROM (SELECT * FROM line_amounts) AS q;'));

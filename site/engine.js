@@ -1735,7 +1735,8 @@
   const columnOf = (rows, j) => rows.map(r => r[j]).sort(byValue);
   const pick = (rows, cols) => rows.map(r => cols.map(j => r[j]));
   // One column order for the whole result: map[k] = the learner column that answers expected column k, so that the rows
-  // match as a set. null if there is none. Columns that can't match on their own values are never tried together.
+  // match as a set. null if there is none, undefined if the search gave up (many look-alike columns).
+  // Columns that can't match on their own values are never tried together.
   function mapColumns(got, exp) {
     const n = exp.columns.length, G = got.rows, X = exp.rows;
     const mine = got.columns.map((_, j) => columnOf(G, j)), theirs = exp.columns.map((_, k) => columnOf(X, k));
@@ -1750,7 +1751,11 @@
     const order = cand.map((_, k) => k).sort((x, y) => cand[x].length - cand[y].length || x - y);
     const same = got.columns.map((_, j) => JSON.stringify(G.map(r => r[j])));   // identical columns: trying one is enough
     const used = new Array(n).fill(false), map = new Array(n).fill(-1), chosen = [], wanted = [];
-    let budget = Math.max(400, Math.ceil(1500000 / Math.max(1, G.length)));
+    // the likeliest order first: most answers are settled by this one look
+    const first = [], taken = new Set();
+    for (const k of order) { const j = cand[k].find(x => !taken.has(x)); if (j === undefined) break; taken.add(j); first[k] = j; }
+    if (taken.size === n && sameRows(pick(G, first), X)) return first;
+    const until = Date.now() + 150; let gaveUp = false;
     const search = d => {
       if (d === n) return sameRows(pick(G, map), X);
       const k = order[d], tried = new Set();
@@ -1758,15 +1763,18 @@
         if (used[j] || tried.has(same[j])) continue;
         tried.add(same[j]);
         used[j] = true; map[k] = j; chosen.push(j); wanted.push(k);
-        const fits = d === 0 || d === n - 1 || (budget-- > 0 && sameRows(pick(G, chosen), pick(X, wanted)));
+        if (Date.now() > until) gaveUp = true;
+        const fits = !gaveUp && (d === 0 || d === n - 1 || sameRows(pick(G, chosen), pick(X, wanted)));
         if (fits && search(d + 1)) return true;
         used[j] = false; chosen.pop(); wanted.pop();
-        if (budget <= 0) return false;
+        if (gaveUp) return false;
       }
       return false;
     };
-    return search(0) ? map : null;
+    return search(0) ? map : gaveUp ? undefined : null;
   }
+  // The older, looser look: the same values in each row, whatever their columns. Used only when mapColumns gives up.
+  const sortCells = rows => rows.map(r => r.slice().sort((x, y) => norm(x) < norm(y) ? -1 : norm(x) > norm(y) ? 1 : 0));
   function compare(got, exp) {
     if (got.columns.length !== exp.columns.length)
       return { pass: false, why: `Your result has ${got.columns.length} column${got.columns.length === 1 ? '' : 's'}; the expected one has ${exp.columns.length}.` };
@@ -1776,6 +1784,7 @@
     // Same values with columns in another order?
     const map = mapColumns(got, exp);
     if (map) return { pass: true, why: 'Matches the expected result (columns in a different order).', map };
+    if (map === undefined && sameRows(sortCells(got.rows), sortCells(exp.rows))) return { pass: true, why: 'Matches the expected result (columns in a different order).', loose: true };
     return { pass: false, why: 'Same shape, but some values differ. Compare a few rows with the expected output.' };
   }
 
@@ -1996,8 +2005,8 @@
   }
   const sameKey = (a, b) => a == null || b == null ? a == null && b == null : isNum(a) && isNum(b) ? norm(a) === norm(b) : String(a).toLowerCase() === String(b).toLowerCase();
   // Do the learner rows follow the reference order, allowing any order among rows tied on the first n keys?
-  function inOrder(got, o, n) {   // got: columns already in the expected order
-    const G = got, E = o.rows.map(r => r.slice(0, o.width));
+  function inOrder(got, o, n) {   // got: columns already in the expected order (unless the column order is unknown: o.loose)
+    const fix = o.loose ? sortCells : r => r, G = fix(got), E = fix(o.rows.map(r => r.slice(0, o.width)));
     for (let a = 0, b = 1; a < E.length; a = b++) {
       while (b < E.length && o.keys.slice(0, n).every(k => sameKey(o.rows[a][k.col], o.rows[b][k.col]))) b++;
       if (!sameRows(G.slice(a, b), E.slice(a, b))) return false;
@@ -2010,9 +2019,10 @@
     const dir = typeof v === 'number' || isNum(v) ? (k.desc ? 'highest first' : 'lowest first') : looksDate(v) ? (k.desc ? 'newest first' : 'oldest first') : (k.desc ? 'Z to A' : 'A to Z');
     return `${k.name}, ${dir}`;
   }
-  function orderProblem(db, got, exp, sql, ref, maxKeys) {
+  function orderProblem(db, got, exp, sql, ref, maxKeys, loose) {
     if (exp.rows.length < 2) return null;
     const o = referenceOrder(db, ref, exp); if (!o) return null;
+    o.loose = loose;
     const n = maxKeys || o.keys.length, wanted = o.keys.slice(0, n).map(k => keyWords(o, k)).join(', then ');
     const T = sigTokens(sql), sorted = T.some((t, i) => !t.d && t.u === 'ORDER' && T[i + 1] && T[i + 1].u === 'BY');
     if (!sorted) return `Right rows; the task asks for them sorted by ${wanted}. Use ORDER BY: SQL Server promises no order without it.`;
@@ -2048,7 +2058,7 @@
     let touch = '';
     if (task.ref && (task.order != null ? task.order : asksOrder(task.prompt))) {
       const lined = result.map ? { columns: exp.columns, rows: pick(got.rows, result.map) } : got;
-      const bad = orderProblem(task.db, lined, exp, task.sql, task.ref, task.keys);
+      const bad = orderProblem(task.db, lined, exp, task.sql, task.ref, task.keys, result.loose);
       if (bad && task.order) return retry(bad);
       if (bad) touch = `A finishing touch: it also asked for these ${orderWanted(task.db, exp, task.ref, task.keys)}. That's ORDER BY.`;
     }
@@ -2066,7 +2076,7 @@
       const one = exp.rows.length === 1 && exp.columns.length === 1;
       return retry(`${one && isNum(exp.rows[0][0]) ? 'That number is right.' : 'Those values are right.'} Now let the table work ${one ? 'it' : 'them'} out: which table holds this information?`);
     }
-    const { map, ...verdict } = result;
+    const { map, loose, ...verdict } = result;
     return touch ? { ...verdict, why: `${verdict.why} ${touch}`, touch } : verdict;
   }
 
