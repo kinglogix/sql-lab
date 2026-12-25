@@ -103,7 +103,7 @@ function renderSandbox(){
     markActive(); setTimeout(() => { if (out.isConnected) out.scrollIntoView({block:'nearest', behavior: skyRM() ? 'auto' : 'smooth'}); }, 260); };
   let ta;
   if (window.CodeMirror) {
-    const m = S.m = mountSqlEditor(host, {value:o.sql, schema:dsId, label:'Sandbox SQL editor', cm:{lineWrapping:phone(), inputStyle:'textarea'}, onRun:() => run(), onRunPart: t => run(t), inline:() => false, card:() => wrap,
+    const m = S.m = mountSqlEditor(host, {value:o.sql, schema:dsId, label:'Sandbox SQL editor', autoWrap: true, cm:{inputStyle:'textarea'}, onRun:() => run(), onRunPart: t => run(t), inline:() => false, card:() => wrap,
       onLayout:() => { ed.getWrapperElement().style.height = ''; ed.refresh(); document.body.classList.remove('typing', 'edtouch'); }}); ed = m.cm;
     typingBar(wrap, {cm:() => ed, run:() => run()})('Sandbox', 'Write anything you like. Nothing is checked.');
     if (m.kit) { m.kit.bar.removeAttribute('id'); m.kit.bar2.removeAttribute('id'); }
