@@ -43,7 +43,7 @@ const KNOWN_AS = {excel:KNOWN_SHEET, sheets:KNOWN_SHEET,
   powerbi:[['Sort','orderby'],['Filter','where'],['Calculated column','maths'],['Group By','groupby'],['Conditional column','case'],['Merge queries','join'],['Remove duplicates','distinct'],['Running total','running']]};
 function knownRow(){
   const t = toolsKnown(), k = t.find(x => x === 'excel' || x === 'sheets') || t.find(x => KNOWN_AS[x]); if (!k) return null;
-  return el('div',{class:'lkknown'}, el('h3',{class:'lkh',text:'You may know it as'}), el('div',{class:'lkchips'}, ...KNOWN_AS[k].map(([name, id]) => el('button',{type:'button',class:'lkchip','data-known':id,text:name,onclick:() => { lookAt = id; renderDrawer(); }}))));
+  return el('div',{class:'lkknown'}, el('h3',{class:'lkh','aria-level':'2',text:'You may know it as'}), el('div',{class:'lkchips'}, ...KNOWN_AS[k].map(([name, id]) => el('button',{type:'button',class:'lkchip','data-known':id,text:name,onclick:() => { lookAt = id; renderDrawer(); }}))));
 }
 /* After a wrong Check: one link to a clause the learner ALREADY WROTE that bears on the error or difference. Never one they
    haven't written, which would be a hint. Nothing fits: no link. -> [words, entry id] or null */
@@ -75,8 +75,8 @@ function renderLook(body){
     if (lookQ.trim()) { if (!hit.length) list.append(el('p',{class:'gridmeta',text:'Nothing by that name. Try a plain word, like sort, total or match.'})); hit.forEach(y => list.append(row(y))); return; }
     const known = knownRow(); if (known) list.append(known);
     const run = el('ol',{class:'lkrun'}); LOOK_RUN.forEach(([n, id, w]) => run.append(el('li',{}, el('button',{type:'button',onclick:() => { lookAt = id; renderDrawer(); }}, el('b',{text:n}), el('small',{text:w})))));
-    list.append(el('h3',{class:'lkh',text:'The order SQL works in'}), el('p',{class:'gridmeta',text:'You write SELECT first, but it runs almost last.'}), run);
-    let g = ''; LOOK.forEach(y => { if (y.group !== g) { g = y.group; list.append(el('h3',{class:'lkh',text:g})); } list.append(row(y)); }); };
+    list.append(el('h3',{class:'lkh','aria-level':'2',text:'The order SQL works in'}), el('p',{class:'gridmeta',text:'You write SELECT first, but it runs almost last.'}), run);
+    let g = ''; LOOK.forEach(y => { if (y.group !== g) { g = y.group; list.append(el('h3',{class:'lkh','aria-level':'2',text:g})); } list.append(row(y)); }); };
   inp.addEventListener('input', () => { lookQ = inp.value; draw(); }); body.append(inp, list); draw();
 }
 function renderLookEntry(body, x){
@@ -85,7 +85,7 @@ function renderLookEntry(body, x){
   const say = el('p',{class:'lkwords','aria-live':'polite',text:'Tap a line to hear what it says.'}), code = el('div',{class:'lkcode',role:'group','aria-label':'Example, line by line'});
   x.lines.forEach(([sql, words]) => { const b = el('button',{class:'lkline',type:'button','aria-pressed':'false'}); b.innerHTML = sqlHTML(sql); b.onclick = () => { code.querySelectorAll('.lkline').forEach(z => z.setAttribute('aria-pressed', String(z === b))); say.textContent = words; }; code.append(b); });
   body.append(code, say, el('div',{class:'lkacts'}, el('button',{class:'btn',id:'lookTry',type:'button',text:'Try it in the sandbox',onclick:async () => { if (worldId !== LDS || dsId !== LDS) await switchWorld(LDS); sandboxWith(lookSql(x)); }}), drillLink(x)));
-  if (x.pic && window.SQLVisuals) { body.append(el('h3',{class:'lkh',text:'Picture it'})); const h = el('div',{class:'visual opt'}); body.append(h); try { lookVis = SQLVisuals.render(h, x.pic, {}, {alt:x.say}); } catch (e) { h.remove(); } }
+  if (x.pic && window.SQLVisuals) { body.append(el('h3',{class:'lkh','aria-level':'2',text:'Picture it'})); const h = el('div',{class:'visual opt'}); body.append(h); try { lookVis = SQLVisuals.render(h, x.pic, {}, {alt:x.say}); } catch (e) { h.remove(); } }
 }
 function drillLink(x){ return el('button',{class:'lnk',type:'button',text:'Practise this',onclick:async () => { if (worldId !== LDS || dsId !== LDS) await switchWorld(LDS); closeDrawer(); location.hash = 'drill-' + x.topic; }}); }
 /* from the editor's bracket label: what is this thing I just wrote? */

@@ -1274,6 +1274,10 @@ header>.btn,header>.hicon{flex:none}
 /*LEARNCSS*/
 /*CARDSCSS*/
 </style>
+<style id="narrow-css">
+/* very narrow: a 412px phone zoomed to 200% */
+@media (max-width:260px){ header .bname,.app header .bname,.app header .dsbtn{display:none!important} #runBtn,#checkBtn{padding-left:6px!important;padding-right:6px!important;min-width:0!important;white-space:normal!important;font-size:13px!important} .modal .setgrp summary small,.setgrp summary small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important} }
+</style>
 
 <div class="app" id="app">
   <header>
@@ -1347,7 +1351,7 @@ header>.btn,header>.hicon{flex:none}
   </main>
   <nav class="rail lrail" id="lrail" aria-label="Lesson outline" hidden></nav>
   <section id="learnv" role="main" aria-label="Lesson" hidden></section>
-  <section id="cardsv" aria-label="Quick cards" hidden></section>
+  <section id="cardsv" role="main" aria-label="Quick cards" hidden></section>
   <div class="scrim" id="scrim"></div>
   <div class="resizer" id="dh" aria-hidden="true" title="Drag to resize"></div>
   <aside class="drawer" id="drawer" hidden>
@@ -2096,7 +2100,7 @@ function gridEl(res, max=300, opts={}){
   res.columns.forEach((c, i) => hr.append(el('th',{class: first.some(r => typeof r[i] === 'number') && first.every(r => r[i] == null || typeof r[i] === 'number') ? 'num' : '', text:c}))); t.append(el('thead',{},hr));
   const tb = el('tbody');
   for (const r of res.rows.slice(0,max)) { const tr = el('tr'); for (const v of r) { const isNum = typeof v === 'number'; tr.append(el('td',{class:v==null?'null':(isNum?'num':''), text: v==null?'NULL':(isNum && !Number.isInteger(v) ? String(Math.round(v*10000)/10000) : String(v))})); } tb.append(tr); }
-  t.append(tb); frag.append(el('div',{class:'gridwrap'},t)); return frag;
+  t.append(tb); frag.append(el('div',{class:'gridwrap',tabindex:'0',role:'group','aria-label':'Result table, scrolls'},t)); return frag;
 }
 /* Solution tab: locked until the learner has pressed Check on this question (or solved it, or chose to peek). */
 function solUnlocked(e){
@@ -3063,7 +3067,7 @@ function typingBar(wrap, o){
 /* Tab indents, so a keyboard user needs a way out: Escape, then Tab or Shift + Tab (that one Tab only; anything else cancels it).
    An Escape that closes the suggestions only does that. A read-only example has nothing to indent: Tab just moves on. */
 function keysHelp(field){
-  if (!document.getElementById('edKeysHelp')) document.body.append(el('p',{class:'sr',id:'edKeysHelp',text:'Tab indents. To leave the editor, press Escape, then Tab or Shift plus Tab.'}));
+  if (!document.getElementById('edKeysHelp')) document.body.append(el('p',{class:'sr',id:'edKeysHelp',hidden:'',text:'Tab indents. To leave the editor, press Escape, then Tab or Shift plus Tab.'}));
   field.setAttribute('aria-describedby', 'edKeysHelp');
 }
 const MODIFIER_KEYS = ['Shift','Control','Alt','Meta','CapsLock'];

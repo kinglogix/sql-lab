@@ -98,7 +98,7 @@ async def main():
             # ---- metadata ----
             html = (app / 'index.html').read_text()
             head = html[:html.index('<script>')]
-            check(html.count('<title>') == 1 and '<title>SQL Lab: learn SQL by writing it</title>' in head, 'one descriptive title')
+            check(html.count('<title>') == 1 and '<title>SQL Lab: Learn SQL by writing it. Right on your phone.</title>' in head, 'one descriptive title')
             check(html.startswith('<!doctype html>\n<html lang="en">'), 'lang attribute')
             for k in ('name="description"', 'property="og:title"', 'property="og:description"', 'property="og:url"', 'property="og:image"', 'name="twitter:card"', 'name="twitter:image"'):
                 check(head.count(k) == 1, f'meta {k}')

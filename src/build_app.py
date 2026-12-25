@@ -76,8 +76,8 @@ subprocess.run([sys.executable, '-c', render], check=True)
 shutil.copy(root / 'src/share/share.png', out / 'share.png')
 shutil.copy(root / 'src/privacy.html', out / 'privacy.html')   # public page both app stores ask for
 SITE_URL = 'https://kinglogix.github.io/sql-lab/'
-TITLE = 'SQL Lab: learn SQL by writing it'
-DESC = 'Learn SQL by writing it. Short lessons and real queries on a sample trading company, SQL Server style, in a cosy study room with Sky the corgi.'
+TITLE = 'SQL Lab: Learn SQL by writing it. Right on your phone.'
+DESC = 'Learn SQL by writing it. Right on your phone. Turn what you know from Excel into SQL, with short lessons, real queries and Sky the corgi.'
 ALT = 'SQL Lab by Biscuit &amp; Bracket. Small screen. Real SQL. Cosy learning.'
 
 # ---- manifest ----
