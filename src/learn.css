@@ -132,6 +132,8 @@
 .fakecm pre{margin:0;padding-left:14px;font:inherit;white-space:pre}
 .edbar .note{font-size:13px;color:var(--muted);margin-right:auto}
 .results .gridwrap{max-height:none}
+/* Side by side with the result under the question: the rows scroll in their own box and the query stays in sight. */
+.app.duo.v-practice.resleft .results .gridwrap{max-height:max(150px,calc(var(--resroom,400px) - 180px));overflow:auto}
 .grid tr.pa td:first-child{box-shadow:inset 4px 0 0 var(--kw)}
 .grid tr.pb td:first-child{box-shadow:inset 4px 0 0 var(--str)}
 .grid tr.br td{border-top:2px solid color-mix(in srgb,var(--ink) 30%,transparent)}

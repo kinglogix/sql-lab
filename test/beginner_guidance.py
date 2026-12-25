@@ -91,7 +91,7 @@ async def main():
                 await expect(page.locator('.task-example, .task-coach')).to_have_count(0)
                 print(f'PASS {width}px {lesson["id"]}')
             await check_method_feedback(page, 'fq-04-aliases-distinct',
-                'SELECT DISTINCT ShipCountry DeliveryCountry FROM dbo.Orders ORDER BY ShipCountry;', False)
+                'SELECT DISTINCT Country CustomerCountry FROM dbo.Customers ORDER BY Country;', False)
             await check_method_feedback(page, 'wf-01-what-is-a-window',
                 'SELECT ProductName, UnitPrice, ROUND(UnitPrice - (SELECT AVG(UnitPrice) '
                 'FROM dbo.Products WHERE CategoryID = 1), 2) AS vs_avg '

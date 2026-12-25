@@ -2153,6 +2153,7 @@ function showPracticeFeedback(target){
   cancelAnimationFrame(practiceFrame);
   practiceFrame = requestAnimationFrame(() => {
     if (view !== 'practice' || !target.getClientRects().length) return;
+    duoRoomNow();   // side by side, the result moves first and is measured where it ends up
     if (target.id === 'status' && target.classList.contains('fail') && phone() && cm) return showMiss(target);
     const main = $('#main'), bounds = main.getBoundingClientRect(), r = target.getBoundingClientRect();
     const bar = $('#runset').getBoundingClientRect();
@@ -3282,17 +3283,21 @@ function setDuo(){
 }
 /* Side by side: the result (and verdict) moves under the question when the column has room for it. Left alone while typing. */
 let duoRoomF = 0;
+function duoRoomNow(){
+  const app = $('#app'), c = document.body.classList; if (c.contains('typing') || c.contains('kbsnap')) return;
+  let on = app.classList.contains('duo') && view === 'practice' && !!(lastRun || $('#status.show')), room = 0;
+  if (on) {
+    const card = $('#main .qcard:not(.lwu)');
+    room = $('#main').clientHeight - card.scrollHeight - 36;
+    on = card.offsetHeight > 0 && room >= 240;
+  }
+  // The rows scroll inside their own box, so the question and the query stay in sight.
+  if (on) app.style.setProperty('--resroom', Math.round(room) + 'px');
+  if (app.classList.contains('resleft') !== on) { app.classList.toggle('resleft', on); if (cm) cm.refresh(); }
+}
 function duoRoom(){
   cancelAnimationFrame(duoRoomF);
-  duoRoomF = requestAnimationFrame(() => {
-    const app = $('#app'), c = document.body.classList; if (c.contains('typing') || c.contains('kbsnap')) return;
-    let on = app.classList.contains('duo') && view === 'practice' && !!(lastRun || $('#status.show'));
-    if (on) {
-      const card = $('#main .qcard:not(.lwu)'), room = $('#main').clientHeight - card.scrollHeight - 36;
-      on = card.offsetHeight > 0 && room >= 240;
-    }
-    if (app.classList.contains('resleft') !== on) { app.classList.toggle('resleft', on); if (cm) cm.refresh(); }
-  });
+  duoRoomF = requestAnimationFrame(duoRoomNow);
 }
 /* Long lines wrap where the editor is narrow: on a phone and side by side. */
 const wrapWanted = () => phone() || $('#app').classList.contains('duo');

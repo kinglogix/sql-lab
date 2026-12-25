@@ -12,8 +12,8 @@ def cases():
     bank = json.loads((ROOT / 'dist/app/questions.json').read_text())
     correlated = next(q for q in bank['exercises'] if q['id'] == 'CO2.2')
     yield ('FQ1.3',
-           'SELECT Country, City, CompanyName FROM dbo.Suppliers;',
-           'SELECT s.CompanyName, s.City, s.Country FROM dbo.Suppliers AS s ORDER BY s.City;')
+           'SELECT ContactTitle, ContactName, CompanyName FROM dbo.Suppliers;',
+           'SELECT s.CompanyName, s.ContactName, s.ContactTitle FROM dbo.Suppliers AS s ORDER BY s.City;')
     yield ('FQ1.7',
            'SELECT CompanyName, Country FROM dbo.Suppliers;',
            'SELECT CompanyName Supplier, Country HomeCountry FROM dbo.Suppliers;')
