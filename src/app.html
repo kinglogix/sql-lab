@@ -1006,6 +1006,7 @@ button.brand:focus-visible{outline:2px solid var(--focus,var(--kw));outline-offs
 .hworld[aria-current=true]{border-color:var(--sky)}
 .hworld .wnow{display:block;font-style:normal;font-size:13px;color:var(--sky);font-weight:600}
 #worldSkip{min-height:44px}
+.ckwrap .plproof{margin:14px 16px 16px;text-align:left}
 .plproof .plq{width:100%;box-sizing:border-box;min-height:104px;margin-top:8px;padding:10px;font:15px/1.5 'JetBrains Mono',monospace;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px}
 #plSkipQ,#plReview{min-height:44px}
 .plproof .plcols{font-family:'JetBrains Mono',monospace;font-size:12px;overflow-wrap:anywhere}
@@ -1736,12 +1737,13 @@ function gainLine(w){
 }
 /* A new-question warm-up that did not come off alone: say what happens to the one they knew. */
 function siblingLines(w){
-  return w.ids.map((id, i) => {
+  const later = w.ids.filter((id, i) => wuSibling(w, i) && w.res[i] === 'skip').length > 1;   // several skips get one line between them
+  return (later ? ['New ones can wait. These come back next time.'] : []).concat(w.ids.map((id, i) => {
     if (!wuSibling(w, i)) return '';
     const x = wuItem(id), name = x ? `“${x.short || id}”` : id;
-    if (w.res[i] === 'skip') return `A new one can wait. ${name} comes back next time.`;
+    if (w.res[i] === 'skip') return later ? '' : `A new one can wait. ${name} comes back next time.`;
     return w.res[i] === 'pass' && !(w.did || [])[i] ? `A little help is fine. ${name} comes back soon.` : '';
-  }).filter(Boolean);
+  })).filter(Boolean);
 }
 function endWarmupQuiet(){
   if (wu && wu.qs) { placeSave(true); clearQuickRoute(); }
