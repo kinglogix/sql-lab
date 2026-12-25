@@ -2496,7 +2496,7 @@
   "prompt": "Using NOT, list orders that are not (shipped to the USA or freight over $100).",
   "hint": "",
   "check": "The two counts add up to 830.",
-  "note": "They add to 830 only because neither column has NULLs. A NULL row fails both a condition and its NOT.",
+  "note": "They add to 830 only because neither column has NULLs. NOT of unknown is still unknown, and WHERE keeps only rows that are true. A true part of an OR can still decide it.",
   "queries": [
    {
     "label": "With NOT (counted)",
