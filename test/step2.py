@@ -95,8 +95,8 @@ async def main(url):
             # the sorting lesson with Excel
             pg = await open_(b, url, size, dict(PRACTISED, tools=['excel'], learn=L2))
             check('Lesson 3' in await pg.text_content('#upTitle') and 'You already sort in Excel. Same idea, in SQL.' == await pg.text_content('#upTool'), f'{tag}: sorting lesson card with its Excel line')
-            await pg.click('#upBtn'); await pg.wait_for_selector('#toolLine')
-            check('sort in Excel' in await pg.text_content('#toolLine') and not await pg.evaluate(FITS), f'{tag}: line at the lesson start')
+            await pg.click('#upBtn'); await pg.wait_for_selector('#learnv .lsheet')
+            check(not await pg.locator('#toolLine').count() and await pg.locator('#learnv .lsbtn[aria-expanded=true]').count() == 1 and not await pg.evaluate(FITS), f'{tag}: the spreadsheet picture is the one mention at the lesson start')
             await pg.context.close()
             # Home: one primary, one quiet alternative, one ability line, in three states
             for name, state in [('new', dict(LEARNER, toolsAsked=True)), ('practised', PRACTISED),

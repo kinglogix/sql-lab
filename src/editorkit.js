@@ -628,7 +628,7 @@ function attach(cm, o){
       if (t.t === 'w' && t.v.toLowerCase() === lw && pos !== def.at && text[pos + t.v.length] === '.') aliasMarks.push(cm.markText(at(pos), at(pos + t.v.length), {className: 'ed-aliasuse'}));
       pos += t.v.length;
     }
-    aliasTag.textContent = def.alias + ' = ' + def.target; aliasTag.style.display = ''; aliasTag.style.visibility = 'hidden';
+    aliasTag.textContent = def.alias + ' is a nickname for ' + def.target; aliasTag.style.display = ''; aliasTag.style.visibility = 'hidden';
     const base = space.getBoundingClientRect(); const end = at(def.at + def.len); const lineEnd = {line: end.line, ch: cm.getLine(end.line).length};
     const c = cm.charCoords(lineEnd, 'window'); const W = space.clientWidth; let lx = c.right - base.left + 12; const ly = c.top - base.top + (c.bottom - c.top - aliasTag.offsetHeight) / 2;
     if (lx + aliasTag.offsetWidth > W - 4) { const d0 = cm.charCoords(at(def.at), 'window'); lx = Math.max(4, d0.left - base.left); aliasTag.style.top = (d0.bottom - base.top + 2) + 'px'; }

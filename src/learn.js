@@ -367,7 +367,7 @@ function renderVisual(b, host){
 /* "See it in a spreadsheet": the same idea in something the learner may already use. A second look, folded away; open already for people who
    told us they know Excel or Google Sheets, and after that it stays the way they last left it. Drawn only when it is opened. */
 function renderSheet(b, host){
-  const kept = store.get('sheetView', null), open = typeof kept === 'boolean' ? kept : toolsKnown().some(t => t === 'excel' || t === 'sheets');
+  const kept = store.get('sheetView', null), open = typeof kept === 'boolean' ? kept : !b.folded && toolsKnown().some(t => t === 'excel' || t === 'sheets');
   const wrap = el('div',{class:'lsheet'}), body = el('div',{class:'lsbody',id:'ls-' + b.id});
   const btn = el('button',{type:'button',class:'lsbtn','aria-controls':body.id}); const icn = el('span',{class:'ic','aria-hidden':'true'}); icn.innerHTML = TOOL_ICON.excel;
   const label = el('span',{class:'lslab'}); btn.append(icn, label, el('span',{class:'lschev','aria-hidden':'true',text:'▾'}));
@@ -537,6 +537,14 @@ function renderTask(b, opts={}){
       if (!ed.get().replace(/--.*$/gm, '').trim()) ed.set(opts.bring.sql); else if (ed.cm) ed.cm.replaceSelection(opts.bring.sql); else ed.set(ed.get() + '\n' + opts.bring.sql);
       if (ed.cm) ed.cm.focus();
     }}));
+    // Sky keeps them company on the editor's own bar: she stands in its spare room, so it gets no taller.
+    if (opts.sky && window.createSky && skyShow()) {
+      const spot = el('span',{class:'tasksky','aria-hidden':'true'}); bar.insertBefore(spot, bar.lastChild);
+      requestAnimationFrame(() => { if (!spot.isConnected) return; try {
+        const s = createSky(spot, {coat:'red', size:30, style:'cel', x:0, bowls:false, clickToJump:false}); s.setState('idle');
+        LRN.disposers.push(() => { try { s.destroy(); } catch (e) {} });
+      } catch (e) {} });
+    }
     box.append(el('div',{class:'editor-wrap'}, bar, host), fb, out); if (again) box.append(el('div',{class:'tact2'}, again));
     const starter = sqlText(b.starter);
     const onDraft = opts.saveDraft && ((draft, changed) => {
@@ -817,8 +825,15 @@ function renderStep(R){
   if (c.applying) return renderReport(R,c);
   if (c.step === 'understand') {
     const card = stepCard('Understand' + mins, les.title); R.append(card);
-    { const tl = toolLine(lid); if (tl) card.append(el('p',{class:'toolline',id:'toolLine',text:tl})); }
-    for (const b of st.blocks) { if (b.type === 'text') { const d = el('div',{class:'lmd'}); d.innerHTML = lmd(b.md); card.append(d); } else if (b.type === 'visual') renderVisual(b, card); else if (b.type === 'sheet') renderSheet(b, card); else if (b.type === 'callout') card.append(renderCallout(b)); }
+    // Excel and Sheets people get one mention of their tool per step: the spreadsheet picture, else the callout, else the one-line opener.
+    const sheetish = t => t === 'excel' || t === 'sheets';
+    const sheet = toolsKnown().some(sheetish) && st.blocks.find(b => b.type === 'sheet');
+    const picture = sheet && !sheet.folded;   // a folded one is only a button, so the opening line still says it
+    const theirs = b => b.type === 'callout' && !b.sql && (b.variant === 'bridge' || b.variant === 'tableau') && sheetish(bridgeFor(b)?.tool);
+    const blocks = st.blocks.filter(b => !(sheet && theirs(b)));
+    { const t = toolsKnown().find(x => (TOOL_LINES[x] || {})[lid]); const said = sheetish(t) && (picture || blocks.some(theirs));
+      const tl = said ? '' : toolLine(lid); if (tl) card.append(el('p',{class:'toolline',id:'toolLine',text:tl})); }
+    for (const b of blocks) { if (b.type === 'text') { const d = el('div',{class:'lmd'}); d.innerHTML = lmd(b.md); card.append(d); } else if (b.type === 'visual') renderVisual(b, card); else if (b.type === 'sheet') renderSheet(b, card); else if (b.type === 'callout') card.append(renderCallout(b)); }
     if (lessonComplete(lid) || stepDone(stepState(lid, 'understand'))) {}
   } else if (c.step === 'see') {
     const card = stepCard('See it · run the examples', st.title, 'Run each example and read the result. Change anything and run again: nothing on this step is graded.'); R.append(card);
@@ -846,7 +861,7 @@ function renderStep(R){
     const guidedFill = lid === DATA_LESSON && b.type === 'fill';
     // A write that builds on an earlier one can pull in what the learner last checked there (absent if they skipped it).
     const from = b.buildsOn ? tasks.findIndex(x => x.id === b.buildsOn) : -1, mine = from >= 0 && (r.written || {})[b.buildsOn];
-    const T = renderTask(b, {bring: mine ? {n:from + 1, sql:mine} : null, onSubmit: b.type === 'write' ? sql => { const rec = lrec(lid); rec.written = {...rec.written, [b.id]:sql}; lsave(lid, rec); } : null, draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
+    const T = renderTask(b, {sky: true, bring: mine ? {n:from + 1, sql:mine} : null, onSubmit: b.type === 'write' ? sql => { const rec = lrec(lid); rec.written = {...rec.written, [b.id]:sql}; lsave(lid, rec); } : null, draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
     if (b.coach) {
       const reminder = el('div', {class:'lmd task-coach'});
       reminder.innerHTML = lmd(b.coach);

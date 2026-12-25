@@ -22,7 +22,7 @@ LAYOUTS = [
     ("desktop_day", 1440, 900, False, "day"),
 ]
 LONG_QUERY = "SELECT OrderID, ShipCountry\nFROM dbo.Orders\nORDER BY OrderID;"
-CORRECT_QUERY = "SELECT *\nFROM dbo.Suppliers\nORDER BY SupplierID;"
+CORRECT_QUERY = "SELECT CompanyName, City\nFROM dbo.Suppliers\nORDER BY SupplierID;"
 EDITOR = "#main .CodeMirror"
 
 

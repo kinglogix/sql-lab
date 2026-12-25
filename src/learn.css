@@ -928,3 +928,8 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hcard.pcan.pcanm{padding:0;gap:0}.canhead{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 18px;background:none;border:0;font:inherit;color:var(--fg);text-align:left;cursor:pointer}
 .canhead .ct{flex:1;font:600 16px/1.3 var(--round)}.canhead small{font-size:14px;color:var(--ok)}.canhead .cv{color:var(--muted);font-size:13px}
 .canhead:focus-visible{outline:2px solid var(--focus,var(--kw));outline-offset:-3px}.pcan.pcanm .canlist{padding:0 18px 10px;margin:0}
+
+/* Sky on a lesson task's editor bar: no height of her own; away while the keyboard is up, on very short screens and with Sky off. */
+.edbar .tasksky{order:-1;margin-right:auto;margin-left:6px;align-self:flex-end;position:relative;width:44px;height:0;margin-bottom:-6px;pointer-events:none}
+.editor-wrap.kbsnap .tasksky,:root.sky-hidden .tasksky{display:none}
+@media (max-height:500px){.edbar .tasksky{display:none}}

@@ -2105,7 +2105,7 @@ function openEx(id, opts={}){
   else { rb.append(el('span',{class:'note',text:'Write the query and press Check. (An empty result can be the right answer here.)'})); }
   // Each opening practice prompt already asks for every column. Keep the list available without
   // letting the column chips crowd the actual task off a short phone screen.
-  if (['FQ1.1','FQ1.2'].includes(e.id) && ex0 && phone()) {
+  if (l && l.id === 'FQ1' && ex0 && ex0.columns.length > 5 && phone()) {
     const columns = el('details',{class:'firstColumns'},
       el('summary',{text:'View all ' + ex0.columns.length + ' columns'}),
       el('div',{class:'returns'}, ...rb.childNodes));
@@ -4077,7 +4077,7 @@ function abilities(){
 /* Path, "What you can do": plain tasks, what proves each one, and a question to try it on. */
 const CAN_DO = [
   ['columns', 'Pull a list with just the columns you need', ABILITIES[1][1], 'FQ1.3'],
-  ['top', 'Find the most expensive products', s => /^SELECT (DISTINCT )?TOP /.test(s) && / ORDER BY .* DESC/.test(s), 'FQ1.6'],
+  ['top', 'Find the biggest few, like a top three', s => /^SELECT (DISTINCT )?TOP /.test(s) && / ORDER BY .* DESC/.test(s), 'FQ1.6'],
   ['country', 'Find the orders for one country', s => / WHERE .*[\w\]] ?= ?N?'/.test(s), '6.1'],
   ['totals', 'Add up totals and averages', ABILITIES[7][1], '1.2'],
   ['groups', 'Summarise orders by country', ABILITIES[8][1], '2.2'],
