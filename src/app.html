@@ -1234,6 +1234,7 @@ main.wu .pager{visibility:hidden}
   .htop{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:14px}
   .htop .hroom{order:-1}
   .hdate{display:none}
+  .hdate.hreturn{display:block;line-height:1.4}
   #home{padding-top:14px}
   .tlead{font-size:17px}
   .tact .btn.primary{width:100%;text-align:center;padding:12px 16px}
@@ -1478,7 +1479,14 @@ function adoptSaved(key){
   else if (is('peeks')) peeks = dget('peeks', {});
   else if (is('activity')) activity = dget('activity', []);
 }
-function markActive(){ const t = today(); if (activity[activity.length-1] !== t) { activity.push(t); if (activity.length > 400) activity = activity.slice(-400); dset('activity', activity); } }
+/* What they last worked on (nwlab.lastWork {d, ds, id | lesson}), for Home's one line on the way back. */
+function noteWork(){
+  const card = wu && lcard(wu.ids[wu.i]);
+  if (view === 'learn' && LRN.cur) store.set('lastWork', {d:today(), lesson:LRN.cur.lid});
+  else if (view === 'practice' && curId && !card) store.set('lastWork', {d:today(), ds:dsId, id:curId});
+  else store.set('lastWork', {d:today()});
+}
+function markActive(){ noteWork(); const t = today(); if (activity[activity.length-1] !== t) { activity.push(t); if (activity.length > 400) activity = activity.slice(-400); dset('activity', activity); } }
 loadState();
 let lastRun = null, lastErr = null, pane = 'yours', dtab = ['tables','notes'].includes(store.get('dtab', 'look')) ? store.get('dtab', 'look') : 'look';
 let chat = [];
@@ -1514,12 +1522,24 @@ function cousinOf(id, taken){
     && progress[e.id] !== 'done' && !peeks[e.id] && UN.canQ(e.id) && tags[e.id].every(s => known.has(s)));
   return c ? c.id : null;
 }
+/* A sibling is a question read and paired by hand: the same skill on another table, column or condition
+   (concepts/worlds/siblings.py). Offered for something they solved on their own, at least three days ago. */
+const SIBLINGS = /*SIBLINGS*/{};
+const sibsOf = id => (SIBLINGS[dsId] || {})[id] || [];
+function siblingOf(id, taken){
+  const r = review[id]; if (!r || progress[id] !== 'done' || withHelp(id)) return null;
+  if (today() < addDays(r.lastReview || r.solvedAt, 3)) return null;
+  return sibsOf(id).find(s => !taken.has(s) && exById(s) && !progress[s] && !peeks[s] && !helpRec(s) && UN.canQ(s)) || null;
+}
+const wuSibling = (w, i) => w.sib && w.sib[i] || null;
 function wuServe(id){
   wu.show = wu.show || [];
   if (wu.show[wu.i] && exById(wu.show[wu.i])) return wu.show[wu.i];
-  const had = (wuNotes()[id] || {}).show;
-  const show = had && exById(had) && (had === id || progress[had] !== 'done') ? had : cousinOf(id, new Set([...wu.ids, ...wu.show])) || id;
-  wu.show[wu.i] = show; if (wu.res[wu.i] !== 'pass') wuNote(id, {show}); return show;
+  const note = wuNotes()[id] || {}, had = note.show, taken = new Set([...wu.ids, ...wu.show]);
+  const kept = had && exById(had) && (had === id || progress[had] !== 'done'), fresh = kept ? null : siblingOf(id, taken);
+  const show = kept ? had : fresh || cousinOf(id, taken) || id, sib = fresh || (kept && note.sib === had ? had : null);
+  (wu.sib = wu.sib || [])[wu.i] = sib;
+  wu.show[wu.i] = show; if (wu.res[wu.i] !== 'pass') wuNote(id, {show, sib}); return show;
 }
 function wuDraft(){ const id = wu.ids[wu.i]; if (lcard(id) || wu.res[wu.i] === 'pass' || curId !== wuShown()) return; wuNote(id, {sql:getSQL()}); }
 // Items rewritten from memory on a later day (no help), in the last seven days, across worlds.
@@ -1576,7 +1596,7 @@ function openWu(){
     openEx(show, {wu:true, blank});
     if (note && note.peek === today()) { wu.peek[wu.i] = true; syncSolLock(); }
     if (note && note.sql) setSQL(note.sql);
-    if (show !== id) { $('#qcousin').textContent = `A cousin of ${id}: same skill, a new question.`; $('#qcousin').hidden = false; }
+    if (show !== id) { $('#qcousin').textContent = wuSibling(wu, wu.i) ? 'Same idea, new question' : `A cousin of ${id}: same skill, a new question.`; $('#qcousin').hidden = false; }
   }
   renderWuStrip(); mixVeil();
   if (!wu.qs) placeSave(true);
@@ -1611,17 +1631,60 @@ function wuPass(){
   if (wuKind() !== 'new') {
     helpPut(id, x => { x.solvedAt = x.solvedAt || today(); x.with = helped; if (!helped && rewrite && first && first < today()) x.again = today(); });
     wuForget(id);
+    if (helped && wuSibling(wu, wu.i)) wuNote(id, {show:id});   // the question they knew comes back, not another new one
     const show = wuShown();
     if (show !== id) { progress[show] = 'done'; dset('progress', progress); recordSolve(show); helpPut(show, x => { x.solvedAt = x.solvedAt || today(); x.with = helped; }); }
   }
+  // What they wrote, when they wrote it alone: the closing line names what it shows.
+  const ed = card ? quickEditor() : null, wrote = card ? (rewrite && ed ? ed.getValue() : '') : rewrite ? getSQL() : '';
+  if (!helped && wrote && !(helpRec(wuShown()) || {}).with) (wu.did = wu.did || [])[wu.i] = wrote;
   if (wu.qs) placeSave(true);
   renderWuStrip(); if (wuKind() === 'mix') mixVeil(); return r;
 }
 function wuNext(why){
   if (!wu) return;
   if (wu.qs) saveDraft();
-  if (!wu.res[wu.i]) wu.res[wu.i] = why || 'skip';
+  if (!wu.res[wu.i]) { wu.res[wu.i] = why || 'skip'; if (wuSibling(wu, wu.i)) wuNote(wu.ids[wu.i], {show: wu.ids[wu.i], sql:''}); }
   if (wu.i + 1 < wu.ids.length) { wu.i++; openWu(); if (wu.qs) placeSave(true); } else endWarmup();
+}
+/* "You sorted and picked a top five without help.": at most two things, the furthest along, read from their own SQL. */
+const NUMBER_WORDS = ['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+function didWords(sql){
+  const s = sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' ').replace(/'[^']*'/g, "''").replace(/\s+/g, ' ').trim().toUpperCase();
+  const flat = s.replace(/\bOVER ?\([^)]*\)/g, 'OVER'), top = flat.match(/\bTOP ?\(? ?(\d+)/), joins = (s.match(/\bJOIN\b/g) || []).length;
+  const both = / WHERE .*(\bAND\b|\bOR\b|\bIN ?\()/.test(s);
+  return [
+    [0, /^SELECT (TOP \d+ )?\*/.test(s) && 'pulled a whole table'],
+    [1, /^SELECT (DISTINCT )?(TOP \d+ )?(?!DISTINCT|TOP)\[?[A-Z]/.test(s) && !/\b(COUNT|SUM|AVG|MIN|MAX) ?\(/.test(s) && 'chose your own columns'],
+    [2, /\bSELECT DISTINCT\b/.test(s) && 'listed each value once'],
+    [3, / WHERE /.test(s) && !both && 'filtered rows'],
+    [4, both && 'combined filters'],
+    [5, / ORDER BY /.test(flat) && 'sorted'],
+    [6, top && `picked a top ${NUMBER_WORDS[+top[1]] || top[1]}`],
+    [7, /\b(SUM|AVG|MIN|MAX) ?\(/.test(flat) ? 'worked out totals' : /\bCOUNT ?\(/.test(flat) && 'counted rows'],
+    [8, / GROUP BY /.test(s) && 'summarised by group'],
+    [9, / HAVING /.test(s) && 'filtered the groups'],
+    [10, joins > 0 && `joined ${NUMBER_WORDS[joins + 1] || joins + 1} tables`],
+    [11, /\bCASE\b/.test(s) && 'labelled rows with CASE'],
+    [12, /(?<!\bAS )\(\s*SELECT\b/.test(s) && 'put one query inside another'],
+    [13, /^;? ?WITH\b/.test(s) && 'built a query in named steps'],
+    [14, /\bOVER ?\(/.test(s) && 'compared rows without losing them']
+  ].filter(x => x[1]);
+}
+function gainLine(w){
+  const all = new Map();
+  (w.did || []).forEach((sql, i) => { if (sql && w.res[i] === 'pass') didWords(sql).forEach(([n, t]) => all.set(n, t)); });
+  const top = [...all.keys()].sort((a, b) => a - b).slice(-2).map(n => all.get(n));
+  return top.length ? `You ${top.join(' and ')} without help.` : '';
+}
+/* A new-question warm-up that did not come off alone: say what happens to the one they knew. */
+function siblingLines(w){
+  return w.ids.map((id, i) => {
+    if (!wuSibling(w, i)) return '';
+    const x = wuItem(id), name = x ? `“${x.short || id}”` : id;
+    if (w.res[i] === 'skip') return `A new one can wait. ${name} comes back next time.`;
+    return w.res[i] === 'pass' && !(w.did || [])[i] ? `A little help is fine. ${name} comes back soon.` : '';
+  }).filter(Boolean);
 }
 function endWarmupQuiet(){
   if (wu && wu.qs) { placeSave(true); clearQuickRoute(); }
@@ -1643,6 +1706,8 @@ function endWarmup(early){
   sh.append(el('h2',{text: early ? (passed ? `Nice start — ${passed} of ${w.ids.length} done` : 'Warm-up paused') : 'Warm-up done'}),
     el('p',{text: early ? (left.length ? `${left.length} still due today. They'll keep until you're ready.` : '') :
       `${passed} of ${w.ids.length} recalled${seen-passed ? `, ${seen-passed} skipped` : ''}. ` + (more ? `${more} more due today.` : nd ? `Next one is due ${niceDay(nd)}.` : '')}));
+  const gain = gainLine(w); if (gain) sh.append(el('p',{id:'wuGain',text:gain}));
+  siblingLines(w).forEach(t => sh.append(el('p',{class:'hsub2 wukind',text:t})));
   const ul = el('ul',{class:'wsum'});
   w.ids.forEach((id, i) => { const shown = w.show && w.show[i] || id, x = wuItem(shown); if (!x) return; const r = review[id]; ul.append(el('li',{}, el('span',{class:'id',text: x.lessonCard ? '' : shown}), el('span',{text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · still due' : 'not reached'}))); });
   sh.append(ul);
@@ -1765,7 +1830,8 @@ function endQuick(w, early){
   const doneLines = QS_DONE.filter(t => mins >= 4 || !t.includes('five minutes'));
   let up = false;
   if (w.qs.ladder != null && !early) up = quickAdapt(w);
-  sh.append(el('h2',{id:'qsDoneTitle',text: done ? `${done} done in ${mins} min` : w.qs.mix && !early ? 'Saved for another time' : 'Stopped for now'}), el('p',{id:'qsDoneLine',text: done ? line(doneLines) : line(QS_STOP)}));
+  sh.append(el('h2',{id:'qsDoneTitle',text: done ? `${done} done in ${mins} min` : w.qs.mix && !early ? 'Saved for another time' : 'Stopped for now'}), el('p',{id:'qsDoneLine',text: done ? gainLine(w) || line(doneLines) : line(QS_STOP)}));
+  siblingLines(w).forEach(t => sh.append(el('p',{class:'hsub2 wukind',text:t})));
   if (up) sh.append(el('p',{id:'qsNext',class:'hsub2',text:'Next time, one step harder.'}));
   const row = el('div',{class:'qactions'});
   const again = w.qs.mix ? mixPool(w.qs.mix).length > 0 : quickPlan().length > 0;
@@ -2374,7 +2440,7 @@ function previewStartup(){
 /* Every nwlab.* key the app writes is in one of these three lists (test/save_safety.py fails on a new one that is not).
    Start over erases the first two; the third is what Settings promises to keep. */
 const LEARNING_KEYS = ['userName','askedName','tools','toolsAsked','qsStep','sheetView','level','homeStarted','world','worldAsked','dataset',
-  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone'];
+  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','lastWork'];
 const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes','qsStep','qsSeen','qsPoor'];   // one set per world
 const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
   'seasonMode','specialDays','feedbackAsked','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
@@ -3254,7 +3320,7 @@ function placeNow(){
   if (view === 'path' && location.hash === '#' + DATA_START) return {k:'opening',t:Date.now()};
   if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, ctx: LRN.ctx && lessonPractice(LRN.ctx, curId) ? LRN.ctx : undefined, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
   if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, applying:LRN.cur.applying || undefined, t:Date.now()};
-  if (view === 'practice' && wu && !wu.qs) return {k:'wu', ds:dsId, wu:{ids:wu.ids, i:wu.i, res:wu.res, peek:wu.peek, checked:wu.checked, show:wu.show, next:!!wu.next}, t:Date.now()};
+  if (view === 'practice' && wu && !wu.qs) return {k:'wu', ds:dsId, wu:{ids:wu.ids, i:wu.i, res:wu.res, peek:wu.peek, checked:wu.checked, show:wu.show, sib:wu.sib, did:wu.did, next:!!wu.next}, t:Date.now()};
   if (view === 'home' || view === 'path' || (view === 'practice' && wu && wu.qs)) return {k:'home', t:Date.now()};
   return null;
 }
@@ -3295,7 +3361,7 @@ function resumeBoot(p){
     const w = p.wu; if (p.ds !== dsId || !w || !Array.isArray(w.ids) || !w.ids.every(id => wuItem(id)) || !w.ids[w.i]) return false;
     // JSON turns gaps in these lists into null. Home's "then carry on" is worked out again when it is needed.
     const list = a => Array.from(w.ids, (_, i) => (a || [])[i] ?? undefined);
-    wu = {ids:w.ids, i:w.i, res:list(w.res), peek:list(w.peek), checked:list(w.checked), show:list(w.show), next: w.next ? () => { const n = homeNext(); if (n) n.run(); } : null};
+    wu = {ids:w.ids, i:w.i, res:list(w.res), peek:list(w.peek), checked:list(w.checked), show:list(w.show), sib:list(w.sib), did:list(w.did), next: w.next ? () => { const n = homeNext(); if (n) n.run(); } : null};
     try { history.replaceState(null, '', '#practice'); } catch (x) {} routeFromHash(); openWu();
     if (wu.res[wu.i] === 'pass') wuNext(); // already recalled: carry on with the next one
     return true;
@@ -3794,7 +3860,8 @@ function renderHome(){
   if (nx && dsId === LDS && !pending && chapterDue()) nx = chapterNext(nx);
   if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
   const now = new Date(), hr = now.getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-  wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
+  const back = placeFirst ? '' : pickupLine(nx);
+  wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), back ? el('p',{class:'hdate hreturn',id:'pickLine',text:back}) : el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
   homeSkySync();
   const invite = worldInvite(nx); if (invite) wrap.append(invite);
   const grid = el('div',{class:'hgrid2'}); wrap.append(grid);
@@ -3823,6 +3890,28 @@ function renderHome(){
   else if (!invite && (userName() || store.get('askedName', false))) { const tell = feedbackInvite(); if (tell) hl.append(tell); }   // one ask at a time
   // ---- wide screens: the fuller path overview ----
   if (nx) hrr.append(homePathOverview(nx.S, nx));
+}
+/* Coming back on a later day: one true line about last time, then what is next, where the date usually sits.
+   Only saved facts; nothing true to say means the date stays. It never says how long they were away. */
+function pickupLine(nx){
+  const t = today(), work = store.get('lastWork', null);
+  const L = [work && work.d, ...DS.map(d => dget('activity', [], d.id).slice(-1)[0])].filter(Boolean).sort().pop();
+  if (!L || L >= t || (nx && nx.away)) return '';   // a long-paused lesson already has its own welcome on the card
+  let n = 0;   // queries written alone that day: first solves and from-memory rewrites
+  for (const d of DS) for (const [k, r] of Object.entries(store.get(dsKey('help', d.id), {}))) {
+    if (k.includes(':')) { const c = lcard(k); if (!c || c.block.type !== 'write') continue; }
+    if (r.again === L || (r.solvedAt === L && !r.with)) n++;
+  }
+  const when = L === addDays(t, -1) ? 'Yesterday' : 'Last time', mine = work && work.d === L ? work : null;
+  let fact = '', same = false;
+  if (n) fact = `${when} you wrote ${n === 1 ? 'a query' : `${NUMBER_WORDS[n] || n} queries`} on your own.`;
+  else if (mine && mine.lesson && lmetaOf(mine.lesson)) { fact = `${when} you were on “${lmetaOf(mine.lesson).m.title}”.`; same = !!nx && nx.lid === mine.lesson; }
+  else if (mine && mine.id && mine.ds === dsId && exById(mine.id)) { fact = `${when} you were on “${shortOf(exById(mine.id))}”.`; same = !!nx && nx.kind === 'dataset' && curId === mine.id; }
+  if (!fact) return '';
+  const soft = s => s.replace(/^[A-Z](?=[a-z ])/, c => c.toLowerCase());
+  const next = !nx ? '' : same ? 'Pick up right there.' : nx.kind === 'lesson' ? `Today: ${soft(lmetaOf(nx.lid).m.title)}.`
+    : nx.kind === 'practice' ? `Today: more practice with ${soft(nx.stop.title)}.` : nx.kind === 'chapter' ? 'Today: the opening chapter.' : '';
+  return next ? `${fact} ${next}` : fact;
 }
 /* The opening chapter is Up next until it has been worked through (new and undecided learners only). */
 function chapterDue(){
@@ -3897,7 +3986,7 @@ function homeAbility(){
   const top = abilities().slice(-2).map(i => ABILITIES[i][0]), rv = cardsRevisitLine();
   if (!top.length && !rv) return null;
   const p = el('p',{class:'hline',id:'progLine'});
-  if (top.length) p.append(el('span',{id:'canTxt',text:`You can now ${top.join(' and ').replace('a whole table and choose columns', 'a whole table and choose its columns')}.`}));
+  if (top.length) p.append(el('span',{id:'canTxt',text:`You can now ${top.join(top.some(t => t.includes(' and ')) ? ', and ' : ' and ').replace('a whole table and choose columns', 'a whole table and choose its columns')}.`}));
   if (rv) p.append(top.length ? ' ' : '', rv.querySelector('button'));
   return p;
 }

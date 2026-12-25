@@ -33,6 +33,9 @@ skdata = {'skills': [{'id': k['id'], 'title': k['title'], 'stop': k['stop']} for
 (root/'site/skills.json').write_text(json.dumps(skdata, separators=(',', ':')))
 sk_data = 'window.__SKILLS = ' + json.dumps(skdata, separators=(',', ':')) + ';'
 ccss = (root/'src/cards.css').read_text()
+sibs = json.loads((root/'concepts/worlds/siblings.json').read_text())
+assert s.count('/*SIBLINGS*/{}') == 1
+s = s.replace('/*SIBLINGS*/{}', json.dumps(sibs, separators=(',', ':')))
 snd_js = (root/'src/sounds.js').read_text()
 # the Claude artifact has no files next to it: embed the wavs as base64 (build_app.py swaps this for real files in sounds/)
 snd_data = 'window.__SND_DATA = ' + json.dumps({p.stem: base64.b64encode(p.read_bytes()).decode() for p in sorted((root/'src/sounds').glob('*.wav'))}, separators=(',', ':')) + ';'
