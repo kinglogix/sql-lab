@@ -73,7 +73,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
     // A required sort: leaving it out, or turning the first key round, must be named.
     if (ordered(t) && exp.rows.length > 1) {
       checks++;
-      const c = E.grade(exp, exp, { ...t, db: db[t.ds], sql: 'SELECT 1' });
+      const c = E.grade(exp, exp, { ...t, db: db[t.ds], sql: t.ds === 'games' ? 'SELECT 1 FROM Players' : 'SELECT 1 FROM Orders' });   // unsorted, reads a table
       const ok = (r, words) => t.order ? !r.pass && words.test(r.why) : t.requires ? true : r.pass && /A finishing touch: .*sorted by .*ORDER BY/.test(r.touch);
       if (!ok(c, /sorted by/)) fail(t.id, t.order ? 'missing sort not named' : 'missing sort should pass with a note', c.why);
       checks++;
@@ -173,6 +173,78 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
     for (const w of t.ref.replace(/'[^']*'|\[[^\]]*\]/g, '').match(/[()]|\w+/g)) { if (w === '(') d++; else if (w === ')') d--; else if (!d) { if (/^ORDER$/i.test(w)) order = true; if (/^(TOP|OFFSET)$/i.test(w)) top = true; } }
     if (order && !top && !E.asksOrder(t.prompt)) fail(t.id, 'solution sorts but the question never asks', t.prompt);
   }
+
+  // ---- columns in another order: one order for the whole result, never one per row
+  const same = (name, got, exp, want) => { checks++; const c = E.compare(got, exp); if (c.pass !== want) fail(name, 'compare gave', c.why); };
+  const t2 = rows => ({ columns: rows[0].map((_, i) => 'c' + i), rows });
+  { const exp = run('northwind', task('FQ1.5').ref), at = exp.columns.map((_, i) => i).reverse();
+    same('columns reversed', { columns: at.map(i => exp.columns[i]), rows: exp.rows.map(r => at.map(i => r[i])) }, exp, true);
+    const one = exp.rows.map((r, n) => n ? r : [r[1], r[0], r[2]]);
+    same('names swapped in one row', { columns: exp.columns, rows: one }, exp, false);
+    checks++; const d = E.diff({ columns: exp.columns, rows: one }, exp); if (d.missingCount !== 1 || d.extraCount !== 1) fail('diff', 'one swapped row', d.missingCount + '/' + d.extraCount);
+    checks++; const d2 = E.diff({ columns: exp.columns, rows: one.map(r => [r[2], r[0], r[1]]) }, exp); if (d2.missingCount !== 1 || d2.extraCount !== 1) fail('diff', 'reordered with one wrong row', d2.missingCount + '/' + d2.extraCount); }
+  { const wide = Array.from({ length: 4000 }, (_, i) => [i % 2, i % 3, i % 5, i % 7, i % 2, i % 3, i % 5, i % 7, i, i % 11, 1, 1]);
+    const turned = wide.map(r => r.slice().reverse()).reverse();
+    same('12 columns, some identical, reversed', t2(turned), t2(wide), true);
+    const off = turned.map((r, n) => n === 7 ? [r[0], r[1], r[3], r[2], ...r.slice(4)] : r);
+    same('12 columns, one row swapped', t2(off), t2(wide), false); }
+  same('rounded and reordered', t2([[72.97, 'a'], [1, 'b']]), t2([['a', 72.975], ['b', 1]]), true);
+
+  // ---- look-alike columns: a right answer passes, quickly, even when the search for the column order gives up
+  const flagCols = pairs => `SELECT ${pairs.map(([a, b], i) => `CASE WHEN ProductID IN (${a}, ${b}) THEN 1 ELSE 0 END AS x${i}`).join(', ')} FROM dbo.Products`;
+  const timed = (name, got, exp, want) => { checks++; const t = Date.now(), c = E.compare(got, exp); if (c.pass !== want || Date.now() - t > 1500) fail(name, 'look-alike columns', `${c.pass} ${Date.now() - t}ms`); };
+  { const pairs = [[3, 15], [3, 4], [5, 14], [9, 11], [11, 2], [16, 1], [12, 2], [13, 14], [4, 13], [1, 6], [13, 7], [1, 10]], order = [4, 2, 5, 11, 10, 0, 1, 9, 6, 7, 3, 8];
+    timed('12 flag columns', run('northwind', flagCols(order.map(i => pairs[i]))), run('northwind', flagCols(pairs)), true);
+    let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+    for (let round = 0; round < 150; round++) {
+      const width = 2 + rnd(11), height = 1 + rnd(80), kind = rnd(3);
+      const rows = Array.from({ length: height }, () => Array.from({ length: width }, () => kind === 0 ? rnd(2) : kind === 1 ? rnd(40) / 10 : ['a', 'b', null, 3][rnd(4)]));
+      const cols = [...Array(width).keys()].sort(() => rnd(3) - 1), lines = [...Array(height).keys()].sort(() => rnd(3) - 1);
+      const exp = { columns: cols.map(i => 'c' + i), rows };
+      timed('fuzz ' + round, { columns: cols.map((_, i) => 'g' + i), rows: lines.map(r => cols.map(j => rows[r][j])) }, exp, true);
+    } }
+
+  // ---- within a cent, whatever rounding does to the sort
+  same('within a cent, sort order differs', t2([[1.496, 0.496], [0.5, 2.496]]), t2([[1.5, 0.5], [0.5, 2.5]]), true);
+  same('within a cent, a chain of near rows', t2([[1.004], [1.012], [0.996]]), t2([[1], [1.008], [1.016]]), true);
+  same('two cents out still fails', t2([[1.48, 0.496], [0.5, 2.496]]), t2([[1.5, 0.5], [0.5, 2.5]]), false);
+  same('values swapped between rows still fail', t2([[1.496, 2.496], [0.5, 0.496]]), t2([[1.5, 0.5], [0.5, 2.5]]), false);
+  { let seed = 3; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+    for (let round = 0; round < 300; round++) {
+      const rows = Array.from({ length: 1 + rnd(30) }, () => [rnd(5) + 0.5, rnd(4) + 0.495 + rnd(2) / 100, 'ab'[rnd(2)]]);
+      const near = rows.map(r => [r[0] + (rnd(9) - 4) / 1000, r[1] + (rnd(9) - 4) / 1000, r[2]]).sort(() => rnd(3) - 1);
+      same('near fuzz ' + round, t2(near), t2(rows), true); }
+    const many = Array.from({ length: 20000 }, (_, i) => [1, i % 2 ? 2 : 3]), off = many.map((r, i) => i ? r : [1.5, 2]);
+    checks++; const t = Date.now(); if (E.compare(t2(off), t2(many)).pass || !E.compare(t2(many.slice().reverse()), t2(many)).pass || Date.now() - t > 2000) fail('many equal rows', 'slow or wrong', Date.now() - t); }
+
+  // ---- a technique the task asks for has to be part of the result
+  near('5.1', 'WITH x AS (SELECT 1 AS a) SELECT OrderID, ProductID, UnitPrice * Quantity, UnitPrice * Quantity * (1 - Discount), UnitPrice * Quantity * Discount, ROUND(100.0 * Discount, 2) FROM dbo.[Order Details]', /practises a CTE/);
+  { const t = task('5.1'); hand('5.1', t.ref.replace(/FROM line_amounts;/, 'FROM (SELECT * FROM line_amounts) AS q;'));
+    hand('5.1', t.ref.replace(/WITH line_amounts AS/, 'WITH unused AS (SELECT 1 AS a), line_amounts AS'));
+    // one real CTE plus an unused one is not the two the task asks for
+    const two = task('9.5'), exp = run(two.ds, two.ref); checks++;
+    const c = E.grade(exp, exp, { ...two, order: false, db: db[two.ds], sql: 'WITH a AS (SELECT OrderID FROM dbo.Orders), unused AS (SELECT 1 AS n) SELECT OrderID FROM a' });
+    if (c.pass || !/2 CTEs/.test(c.why)) fail('9.5', 'unused CTE counted', c.why); }
+
+  // ---- a typed-in answer is not read from the data
+  near('1.1', 'SELECT 830 AS order_count', /^That number is right\. Now let the table work it out/);
+  near('1.1', 'WITH x AS (SELECT * FROM dbo.Orders) SELECT 830', /let the table work it out/);
+  near('1.1', 'WITH Orders AS (SELECT 830 AS n) SELECT n FROM Orders', /let the table work it out/);
+  hand('1.1', 'SELECT COUNT(*) FROM (SELECT OrderID FROM dbo.Orders) AS q');
+  hand('1.1', 'SELECT (SELECT COUNT(*) FROM dbo.Orders)');
+
+  // ---- every listed solution of every question passes the grader learners use (unless it is there only to compare)
+  for (const [ds, file] of [['northwind', 'site/questions.json'], ['games', 'site/datasets/games/questions.json']])
+    for (const q of read(file).exercises) {
+      const exps = q.queries.map(x => run(ds, x.tsql));
+      q.queries.forEach((x, k) => {
+        checks++;
+        const got = exps[k], verdicts = exps.map((exp, n) => E.grade(got, exp, { db: db[ds], sql: x.tsql, ref: q.queries[n].tsql, prompt: q.prompt, ...RULES[ds][q.id] }));
+        const pass = verdicts.some(v => v.pass);
+        if (!x.compare_only && !pass) fail(q.id, `listed solution ${k + 1} is rejected:`, verdicts[0].why);
+        if (x.compare_only && (pass || !/for comparison/.test(x.label))) fail(q.id, 'compare_only solution should fail and say it is for comparison', x.label);
+      });
+    }
 
   // ---- errors come with a next step
   const tip = (sql, message) => {

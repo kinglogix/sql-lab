@@ -288,7 +288,7 @@
         "difficulty": { "$ref": "#/$defs/difficulty" },
         "queries": {
           "type": "array",
-          "items": { "type": "object", "required": ["label", "tsql"], "additionalProperties": false, "properties": { "label": { "type": "string" }, "tsql": { "type": "string" } } }
+          "items": { "type": "object", "required": ["label", "tsql"], "additionalProperties": false, "properties": { "label": { "type": "string" }, "tsql": { "type": "string" }, "compare_only": { "type": "boolean" } } }
         }
       }
     }
