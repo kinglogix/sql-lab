@@ -140,7 +140,7 @@ final class AppUITests: XCTestCase {
         shot("ios-2-level")
         tap(level, "I write SQL regularly")
         // one optional question: what they already work with
-        let excel = button(containing: "Excel")
+        let excel = web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Excel")).firstMatch   // iOS calls a chip that stays pressed a toggle, not a button
         check(excel.waitForExistence(timeout: 20), "it asks what they already work with")
         shot("ios-2b-tools")
         tap(excel, "Excel")
