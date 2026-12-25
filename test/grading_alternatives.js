@@ -204,6 +204,19 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
       timed('fuzz ' + round, { columns: cols.map((_, i) => 'g' + i), rows: lines.map(r => cols.map(j => rows[r][j])) }, exp, true);
     } }
 
+  // ---- within a cent, whatever rounding does to the sort
+  same('within a cent, sort order differs', t2([[1.496, 0.496], [0.5, 2.496]]), t2([[1.5, 0.5], [0.5, 2.5]]), true);
+  same('within a cent, a chain of near rows', t2([[1.004], [1.012], [0.996]]), t2([[1], [1.008], [1.016]]), true);
+  same('two cents out still fails', t2([[1.48, 0.496], [0.5, 2.496]]), t2([[1.5, 0.5], [0.5, 2.5]]), false);
+  same('values swapped between rows still fail', t2([[1.496, 2.496], [0.5, 0.496]]), t2([[1.5, 0.5], [0.5, 2.5]]), false);
+  { let seed = 3; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+    for (let round = 0; round < 300; round++) {
+      const rows = Array.from({ length: 1 + rnd(30) }, () => [rnd(5) + 0.5, rnd(4) + 0.495 + rnd(2) / 100, 'ab'[rnd(2)]]);
+      const near = rows.map(r => [r[0] + (rnd(9) - 4) / 1000, r[1] + (rnd(9) - 4) / 1000, r[2]]).sort(() => rnd(3) - 1);
+      same('near fuzz ' + round, t2(near), t2(rows), true); }
+    const many = Array.from({ length: 20000 }, (_, i) => [1, i % 2 ? 2 : 3]), off = many.map((r, i) => i ? r : [1.5, 2]);
+    checks++; const t = Date.now(); if (E.compare(t2(off), t2(many)).pass || !E.compare(t2(many.slice().reverse()), t2(many)).pass || Date.now() - t > 2000) fail('many equal rows', 'slow or wrong', Date.now() - t); }
+
   // ---- a technique the task asks for has to be part of the result
   near('5.1', 'WITH x AS (SELECT 1 AS a) SELECT OrderID, ProductID, UnitPrice * Quantity, UnitPrice * Quantity * (1 - Discount), UnitPrice * Quantity * Discount, ROUND(100.0 * Discount, 2) FROM dbo.[Order Details]', /practises a CTE/);
   { const t = task('5.1'); hand('5.1', t.ref.replace(/FROM line_amounts;/, 'FROM (SELECT * FROM line_amounts) AS q;'));

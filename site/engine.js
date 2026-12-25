@@ -1723,7 +1723,52 @@
   function sortRows(rows) { return rows.map(r => [keyOf(r), r]).sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0).map(x => x[1]); }
   function sameRows(A, B) {
     const a = sortRows(A), b = sortRows(B);
-    return a.every((r, i) => r.every((v, j) => close(v, b[i][j])));
+    if (a.every((r, i) => r.every((v, j) => close(v, b[i][j])))) return true;
+    // Sorting by rounded values can pair the wrong rows (1.496 and 1.5 round apart), so pair them properly.
+    if (!a.length || !a[0].every((_, j) => { const x = columnOf(a, j), y = columnOf(b, j); return x.every((v, i) => close(v, y[i])); })) return false;
+    return !matchRows(a, b, true).missing.length;
+  }
+  // Pair every row of X with its own row of G, each value within tolerance (the most pairs possible).
+  // missing: rows of X left without one; used: rows of G taken. stopEarly: one missing row is enough to know.
+  function matchRows(G, X, stopEarly) {
+    const kind = r => r.map(v => v == null ? 'N' : isNum(v) ? '#' : 's' + v).join('\u241f');
+    const buckets = new Map();
+    G.forEach((r, i) => { const k = kind(r); if (!buckets.has(k)) buckets.set(k, { col: r.findIndex(isNum), list: [] }); buckets.get(k).list.push(i); });
+    for (const b of buckets.values()) if (b.col >= 0) b.list.sort((x, y) => Number(G[x][b.col]) - Number(G[y][b.col]));
+    // the rows of G that could pair with r: same texts and NULLs, and the first number inside the window
+    function* near(r, free) {
+      const b = buckets.get(kind(r)); if (!b) return;
+      let lo = 0, hi = b.list.length, top = Infinity;
+      if (b.col >= 0) {
+        const x = Number(r[b.col]), w = 0.0102 + 2e-9 * Math.abs(x); top = x + w;
+        while (lo < hi) { const m = (lo + hi) >> 1; if (Number(G[b.list[m]][b.col]) < x - w) lo = m + 1; else hi = m; }
+      }
+      for (let p = lo; p < b.list.length; p++) {
+        const i = b.list[p];
+        if (b.col >= 0 && Number(G[i][b.col]) > top) return;
+        if (free && free(b, p) !== p) { p = free(b, p) - 1; continue; }
+        if (r.every((v, j) => close(v, G[i][j]))) yield i;
+      }
+    }
+    const owner = new Map(), open = [];
+    // first pass: take the first free row (taken stretches are skipped, so many identical rows stay quick)
+    const free = (b, p) => { const n = b.next || (b.next = []); let q = p; while (q < b.list.length && owner.has(b.list[q])) q = n[q] === undefined ? q + 1 : n[q]; if (q !== p) n[p] = q; return q; };
+    X.forEach((r, x) => { const hit = near(r, free).next(); if (hit.done) open.push(x); else owner.set(hit.value, x); });
+    // then move earlier choices around to make room for the rest
+    const missing = []; let work = 3e6;
+    for (const x of open) {
+      const from = new Map(), queue = [x]; let end;
+      for (let q = 0; q < queue.length && end === undefined && work > 0; q++) for (const i of near(X[queue[q]])) {
+        if (from.has(i)) continue;
+        work--; from.set(i, queue[q]);
+        if (!owner.has(i)) { end = i; break; }
+        queue.push(owner.get(i));
+      }
+      if (end === undefined) { missing.push(X[x]); if (stopEarly) break; continue; }
+      const had = new Map([...owner].map(([i, y]) => [y, i]));
+      for (let i = end; i !== undefined;) { const y = from.get(i), before = had.get(y); owner.set(i, y); i = before; }
+    }
+    return { missing, used: new Set(owner.keys()) };
   }
   // One column on its own: numbers in numeric order, so values within a cent always line up.
   const byValue = (x, y) => {
@@ -1799,16 +1844,6 @@
     const map = [], used = new Set();
     for (const [, , k, j] of pairs.sort((x, y) => y[0] - x[0] || y[1] - x[1])) if (map[k] === undefined && !used.has(j)) { map[k] = j; used.add(j); }
     return map;
-  }
-  function matchRows(G, X) {
-    const byKey = new Map(), used = new Set(), missing = [];
-    G.forEach((r, i) => { const k = r.map(coarse).join('\u241f'); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(i); });
-    for (const r of X) {
-      const cands = byKey.get(r.map(coarse).join('\u241f')) || []; let hit = -1;
-      for (const i of cands) if (!used.has(i) && r.every((v, j) => close(v, G[i][j]))) { hit = i; break; }
-      if (hit < 0) missing.push(r); else used.add(hit);
-    }
-    return { missing, used };
   }
   function diff(got, exp, limit) {
     limit = limit || 3;
