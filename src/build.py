@@ -19,10 +19,11 @@ edkit = (root/'src/editorkit.js').read_text()
 vis = (root/'src/visuals.js').read_text()   # reads window.SkyShelf from shelf.js, which loads early (below)
 vis += ''.join('\n' + p.read_text() for p in sorted((root/'src/pictures').glob('*.js')))   # cast.js sorts first by name; the rest register themselves
 reports = json.loads((root/'concepts/learn/apply.json').read_text())
+requests = json.loads((root/'concepts/learn/requests.json').read_text())
 rules = (root/'concepts/learn/grading.json').read_text()
 assert s.count('/*PRACTICERULES*/{}') == 1
 s = s.replace('/*PRACTICERULES*/{}', json.dumps(json.loads(rules), separators=(',', ':')))
-ljs = (root/'src/learn.js').read_text() + '\n' + (root/'src/apply.js').read_text().replace('/*REPORTS*/{}', json.dumps(reports)) + '\n' + (root/'src/practice.js').read_text() + '\n' + (root/'src/lookup.js').read_text()
+ljs = (root/'src/learn.js').read_text() + '\n' + (root/'src/apply.js').read_text().replace('/*REPORTS*/{}', json.dumps(reports)).replace('/*REQUESTS*/{}', json.dumps(requests)) + '\n' + (root/'src/practice.js').read_text() + '\n' + (root/'src/lookup.js').read_text()
 lcss = (root/'src/learn.css').read_text() + '\n' + (root/'src/practice.css').read_text()
 cjs = (root/'src/cards.js').read_text()
 skjs = (root/'src/skills.js').read_text()

@@ -861,7 +861,7 @@ function renderStep(R){
       ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + stClass(id),title: withHelp(id) ? 'Solved with a little help' : null}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? (withHelp(id) ? '○ solved' : '✓ solved') : 'Open →'})))); }
     card.append(ul); if (!extra) card.append(el('p',{class:'pcount',id:'pcount'}, el('b',{text:`${pc.n} of ${pc.req}`}), ' solved to finish this step' + (pc.of > pc.req ? ` (${pc.of} to choose from)` : '') + '.'));
     if (reports[lid]) {
-      const status = lrec(lid).apply || {};
+      const status = reqState(lid) || {};
       const label = status.done ? '✓ Report complete' : status.sqlOK ? 'Query solved · Interpret the result' : 'Optional · Apply it';
       card.append(el('section',{class:'apply-invite'},el('div',{class:'kick',text:label}),
         el('p',{text:reports[lid].title}),reportButton(lid)));
@@ -1480,7 +1480,7 @@ function topicPanel(o, S, compact){
     const all = [...o.exIds, ...o.extraIds], none = !all.some(id => UN.canQ(id, LDS)), left = none ? 0 : all.filter(id => nwProg()[id] !== 'done' && UN.canQ(id, LDS)).length;
     const foot = el('div',{class:'tfoot'},
       pend ? null : el('button',{class:'lnk tpractice',type:'button',text: o.done ? 'Review practice questions' : left && left < all.length ? `Practice questions · ${left} left` : 'Practice questions',onclick:() => practiceStop({...o, exIds:all})}, none ? UN.lock() : null),
-      ...ms.filter(m => reports[m.id] && UN.canLesson(m.id) && (lrec(m.id).apply?.done || ms.some(x => lessonComplete(x.id)))).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(lrec(m.id).apply?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)})),
+      ...ms.filter(m => reports[m.id] && UN.canLesson(m.id) && (reqState(m.id)?.done || ms.some(x => lessonComplete(x.id)))).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(reqState(m.id)?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)})),
       o.done || !ms.every(m => UN.canLesson(m.id)) ? null : el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',type:'button',text:'Test out',title:'Already know this? A short check marks it done',onclick:() => learnGo('testout-' + t.id)}),
       sectionDone(o.stop.section) && mixPool(o.stop.section).length ? mixLink(o.stop.section, compact ? 'topicMixM' : 'topicMix') : null,
       t.cards ? el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',type:'button',text:'Cards',title:'Two-minute cards, no keyboard needed',onclick:() => cardsOpen(t.id)}) : null);
