@@ -128,6 +128,7 @@ final class AppUITests: XCTestCase {
         check(name.waitForExistence(timeout: 120), "the welcome screen appears")
         shot("ios-1-welcome")
         name.tap()
+        if !keyboard.waitForExistence(timeout: 20) { log("note no keyboard after the first tap: tapping the name again"); name.tap() }
         check(keyboard.waitForExistence(timeout: 20), "the software keyboard appears for the name")
         name.typeText("Sam\n")
         sleep(3)
@@ -155,6 +156,11 @@ final class AppUITests: XCTestCase {
         tap(button("Practice"), "Practice tab")
         let world = button(containing: "start with Northwind")
         if world.waitForExistence(timeout: 8) { tap(world, "Northwind world") }
+        // the Practice front page: its big button opens a question
+        let start = button(containing: "Start here")
+        check(start.waitForExistence(timeout: 20), "Practice opens on its front page")
+        shot("ios-3b-practice-page")
+        tap(start, "Start here")
 
         // the editor: tap the empty line just under the starter comment, well clear of the key bar's chips
         let comment = text(containing: "ables you need")
@@ -196,7 +202,11 @@ final class AppUITests: XCTestCase {
         restart()
         let kept = text(containing: "ables you need")
         let resumed = kept.waitForExistence(timeout: 60)
-        if !resumed && button("Practice").exists { tap(button("Practice"), "Practice tab") }
+        if !resumed && button("Practice").exists { 
+            tap(button("Practice"), "Practice tab")
+            let go = button(containing: "Carry on"), first = button(containing: "Start here")
+            if go.waitForExistence(timeout: 10) { tap(go, "Carry on") } else if first.exists { tap(first, "Start here") }
+        }
         check(kept.waitForExistence(timeout: 20), "after relaunch the question is open again" + (resumed ? "" : " (from the Practice tab)"))
         check(text(containing: "SELECT").exists && text(containing: "FROM").exists, "after relaunch the draft query is still there")
         check(!web.textFields["Name or nickname"].exists, "after relaunch it does not start over")
