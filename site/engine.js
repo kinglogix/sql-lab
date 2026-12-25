@@ -550,64 +550,98 @@
     }
     return parts;
   }
-  function isDateCol(name, ctx) {
-    const set = ctx.meta.cols.get(name), al = ctx.dateNames.get(name);
-    // In a query that reads only real tables, the name is the table's own column whatever other parts call their headings.
-    if ((set && !(set.size === 1 && set.has('date'))) || (al === false && !(set && ctx.realTables))) return false;
-    return !!set || al === true;
+  // A column is looked up where it really comes from: the table, inner query or CTE its name belongs to, in the SELECT
+  // around it or one further out. chain = those SELECTs' FROM lists, innermost last.
+  const scopesOf = (list, ctx, chain) => splitScopes(list).map(sc => ({ s: sc.s, chain: chain.concat([sourcesOf(sc, ctx)]) }));
+  const chainAt = (scopes, i, chain) => { let c = chain; for (const sc of scopes) if (sc.s <= i) c = sc.chain; return c; };
+  // {date, sure}: sure = it is a date column of a real table, passed through as it is
+  const NO_DATE = { date: false, sure: false };
+  // the columns a query hands on: name -> {date, sure}; null when they can't be told
+  function queryColumns(items, ctx, chain, names, seen) {
+    if (seen.has(items)) return null;
+    seen.add(items);
+    const scopes = scopesOf(items, ctx, chain), sc = splitScopes(items)[0];
+    let out = new Map();
+    if (sc) splitCommas(items.slice(listStart(sc), listEnd(sc))).forEach((it, n) => {
+      const e = it.filter(isSig); if (!e.length) return;
+      if (isOp(e[e.length - 1], '*')) {
+        for (const src of scopes[0].chain[scopes[0].chain.length - 1]) if (e.length === 1 || lname(e[0]) === src.alias) {
+          const cols = sourceColumns(src, ctx, chain, seen); if (cols) for (const [k, v] of cols) out.set(k, v);
+        }
+        return;
+      }
+      const inf = itemInfo(it), last = inf.expr.filter(isSig).pop();
+      const name = names && names[n] ? names[n] : inf.alias ? aliasName(inf.alias).toLowerCase() : last && isId(last) ? lname(last) : null;
+      if (name) out.set(name, dateness(inf.expr, ctx, scopes[0].chain, seen));
+    });
+    else if (names) for (const n of names) out.set(n, NO_DATE);              // VALUES
+    else out = null;
+    seen.delete(items);
+    return out;
   }
-  // Is this expression surely a date?
-  function isDate(items, ctx) {
-    const s = items.filter(isSig); if (!s.length) return false;
-    const x = s[0];
-    if (W(x) === 'CASE') { const e = caseEnd(s, 0); return e === s.length - 1 && caseParts(s, 0, e).result.some(r => isDate(s.slice(r[0], r[1]), ctx)); }
-    if (s.length > 2 && s.slice(1).some(y => isOp(y, '*') || isOp(y, '/') || isOp(y, '%'))) return false;
-    for (let i = 1; i < s.length - 1; i++) if ((isOp(s[i], '+') || isOp(s[i], '-')) && !(s[i - 1].k === 'op' && !s[i - 1].g)) return isDate(s.slice(0, i), ctx) || isDate(s.slice(i + 1), ctx);
-    if (x.g) {
-      if (s.length !== 1) return false;
-      if (!isSubquery(x)) return isDate(x.items, ctx);
-      const sc = splitScopes(x.items)[0]; if (!sc) return false;
-      const parts = splitCommas(sc.l.slice(listStart(sc), listEnd(sc)));
-      return parts.length === 1 && isDate(itemInfo(parts[0]).expr, ctx);
+  function sourceColumns(src, ctx, chain, seen) {
+    const given = src.dcols ? [...src.dcols] : null;
+    if (src.items) return queryColumns(src.items, ctx, chain, given, seen);
+    const cte = !src.dotted && ctx.ctes.get(src.name);
+    if (cte) return queryColumns(cte.items, ctx, [], cte.cols, seen);
+    const t = ctx.meta.tables.get(src.name);
+    return t ? new Map([...t].map(([c, cls]) => [c, { date: cls === 'date', sure: cls === 'date' }])) : null;
+  }
+  function column(qual, name, ctx, chain, seen) {
+    for (let d = chain.length - 1; d >= 0; d--) {
+      const found = []; let unknown = false;
+      for (const src of chain[d]) {
+        if (qual && src.alias !== qual) continue;
+        const cols = sourceColumns(src, ctx, chain.slice(0, d), seen);
+        if (!cols) unknown = true; else if (cols.has(name)) found.push(cols.get(name));
+        if (qual) return found[0] || NO_DATE;
+      }
+      if (found.length) return { date: found.every(f => f.date), sure: found.every(f => f.sure) };
+      if (unknown) break;
     }
+    return NO_DATE;
+  }
+  // the column an expression is, brackets aside: {qual, name} or null
+  function plainRef(items) {
+    const s = items.filter(isSig);
+    if (s.length === 1 && s[0].g) return isSubquery(s[0]) ? null : plainRef(s[0].items);
+    if (!s.length || !isId(s[0])) return null;
+    let q = 0; while (isOp(s[q + 1], '.') && isId(s[q + 2])) q += 2;
+    return q === s.length - 1 ? { qual: q ? lname(s[q - 2]) : null, name: lname(s[q]) } : null;
+  }
+  // Is it a date, and surely a real date column? (A text that can't be read is only refused in the second case.)
+  function dateness(items, ctx, chain, seen) {
+    const s = items.filter(isSig), ref = plainRef(items);
+    if (ref) return column(ref.qual, ref.name, ctx, chain, seen || new Set());
+    if (s.length === 1 && s[0].g && isSubquery(s[0])) {
+      const inner = s[0].items, scopes = scopesOf(inner, ctx, chain), sc = splitScopes(inner)[0];
+      const parts = sc ? splitCommas(inner.slice(listStart(sc), listEnd(sc))) : [];
+      return parts.length === 1 ? dateness(itemInfo(parts[0]).expr, ctx, scopes[0].chain, seen) : NO_DATE;
+    }
+    return { date: isDate(items, ctx, chain, seen || new Set()), sure: false };
+  }
+  // Is this expression a date?
+  function isDate(items, ctx, chain, seen) {
+    const s = items.filter(isSig); if (!s.length) return false;
+    const x = s[0], is = e => isDate(e, ctx, chain, seen);
+    if (W(x) === 'CASE') { const e = caseEnd(s, 0); return e === s.length - 1 && caseParts(s, 0, e).result.some(r => is(s.slice(r[0], r[1]))); }
+    if (s.length > 2 && s.slice(1).some(y => isOp(y, '*') || isOp(y, '/') || isOp(y, '%'))) return false;
+    for (let i = 1; i < s.length - 1; i++) if ((isOp(s[i], '+') || isOp(s[i], '-')) && !(s[i - 1].k === 'op' && !s[i - 1].g)) return is(s.slice(0, i)) || is(s.slice(i + 1));
+    if (x.g) return s.length === 1 && (isSubquery(x) ? dateness(s, ctx, chain, seen).date : is(x.items));
     if (x.k === 'w' && s[1] && s[1].g && !(s[2] && W(s[2]) !== 'OVER')) {
       const U = x.v.toUpperCase(), a = splitCommas(s[1].items);
       if (DT_FN.has(U)) return true;
       if (U === 'CAST' || U === 'TRY_CAST') { const t = s[1].items.filter(isSig); let k = -1; t.forEach((y, n) => { if (W(y) === 'AS') k = n; }); return k >= 0 && /^(DATE|DATETIME2?|SMALLDATETIME)$/.test(W(t[k + 1]) || ''); }
       if (U === 'CONVERT' || U === 'TRY_CONVERT') { const t = a[0] && a[0].filter(isSig)[0]; return /^(DATE|DATETIME2?|SMALLDATETIME)$/.test(W(t) || ''); }
-      if (['MIN', 'MAX', 'NULLIF', 'ISNULL', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE'].includes(U)) return isDate(a[0] || [], ctx);
-      if (U === 'COALESCE') return a.some(y => isDate(y, ctx));
-      if (U === 'IIF') return a.slice(1).some(y => isDate(y, ctx));
+      if (['MIN', 'MAX', 'NULLIF', 'ISNULL', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE'].includes(U)) return is(a[0] || []);
+      if (U === 'COALESCE') return a.some(is);
+      if (U === 'IIF') return a.slice(1).some(is);
       return false;
     }
-    if (!isId(x)) return false;
-    let last = x, q = 0; while (isOp(s[q + 1], '.') && isId(s[q + 2])) { q += 2; last = s[q]; }
-    return q === s.length - 1 && isDateCol(lname(last), ctx);
-  }
-  // Names given to columns (SELECT ... AS name, or a CTE's column list): a date only if every use of the name is.
-  function dateAliases(items, ctx) {
-    const defs = [];
-    // (the outermost select list is left out: nothing can compare with those names)
-    walkLists(items, l => { if (l !== items) for (const sc of splitScopes(l)) for (const it of splitCommas(l.slice(listStart(sc), listEnd(sc)))) {
-      const inf = itemInfo(it); if (!inf.alias) continue;
-      const name = aliasName(inf.alias).toLowerCase(), e = inf.expr.filter(isSig);
-      if (e.length && isId(e[e.length - 1]) && (e.length === 1 || isOp(e[e.length - 2], '.')) && lname(e[e.length - 1]) === name) continue;
-      defs.push([name, inf.expr]);
-    } });
-    for (const c of collectCtes(items).values()) if (c.cols) {
-      const sc = splitScopes(c.items)[0]; if (!sc) continue;
-      splitCommas(sc.l.slice(listStart(sc), listEnd(sc))).forEach((it, n) => { if (c.cols[n]) defs.push([c.cols[n], itemInfo(it).expr]); });
-    }
-    ctx.dateNames = new Map(); ctx.realTables = false;
-    for (let round = 0; round < 4; round++) {
-      const next = new Map();
-      for (const [name, expr] of defs) next.set(name, next.get(name) !== false && isDate(expr, ctx));
-      ctx.dateNames = next;
-    }
+    return !!plainRef(s) && dateness(s, ctx, chain, seen).date;
   }
   function passDates(items, ctx) {
     if (!ctx.checked || !ctx.meta) return items;
-    dateAliases(items, ctx);
     const before = (l, i) => {
       const j = prevSig(l, i - 1);
       if (W(l[j]) === 'END') { let d = 0; for (let k = j; k >= 0; k--) { const U = W(l[k]); if (U === 'END') d++; else if (U === 'CASE' && --d === 0) return [k, j + 1]; } }
@@ -618,49 +652,52 @@
       if (W(l[j]) === 'CASE') { const e = caseEnd(l, j); if (e > 0) return [j, e + 1]; }
       let b = i + 1; while (b < l.length && !isDelimAt(l, b)) b++; return [i + 1, b];
     };
-    const go = (list, inherited) => {
-      // for each position: does the SELECT around it read real tables only?
-      const scopes = splitScopes(list).map(sc => { const src = sourcesOf(sc, ctx); return { s: sc.s, real: src.length > 0 && src.every(y => !y.items && !ctx.ctes.has(y.name) && ctx.meta.tables.has(y.name)) }; });
-      const realAt = i => { let r = inherited; for (const sc of scopes) if (sc.s <= i) r = sc.real; return r; };
-      const l = list.map((x, i) => x.g ? Object.assign({}, x, { items: go(x.items, realAt(i)) }) : x);
-      const date = r => isDate(l.slice(r[0], r[1]), ctx), lit = r => litSpot(l, r[0], r[1]);
-      const pair = (a, b, strict) => { if (date(a)) fixLit(lit(b), strict); else if (date(b)) fixLit(lit(a), strict); };
+    const go = (list, chain) => {
+      const scopes = scopesOf(list, ctx, chain);
+      const l = list.map((x, i) => x.g ? Object.assign({}, x, { items: go(x.items, chainAt(scopes, i, chain)) }) : x);
+      let now = chain;
+      const of = (items, r) => dateness(items.slice(r[0], r[1]), ctx, now);
+      const date = r => of(l, r).date, lit = r => litSpot(l, r[0], r[1]);
+      // the text beside a date: rewritten; refused only when the other side is certainly a real date column
+      const beside = (side, spot) => { if (side.date) fixLit(spot, side.sure); };
+      const pair = (a, b) => { const x = of(l, a); if (x.date) beside(x, lit(b)); else beside(of(l, b), lit(a)); };
       for (let i = 0; i < l.length; i++) {
         const x = l[i], U = W(x);
-        ctx.realTables = realAt(i);
-        if (!x.g && x.k === 'op' && CMP.has(x.v)) pair(before(l, i), after(l, i), true);
+        now = chainAt(scopes, i, chain);
+        if (!x.g && x.k === 'op' && CMP.has(x.v)) pair(before(l, i), after(l, i));
         else if (U === 'BETWEEN' || U === 'IN') {
           let p = prevSig(l, i - 1); const at = W(l[p]) === 'NOT' ? p : i, v = before(l, at);
           if (U === 'BETWEEN') {
             const lo = after(l, i); if (W(l[lo[1]]) !== 'AND') continue;
             const hi = after(l, lo[1]);
-            if (date(v)) { fixLit(lit(lo), true); fixLit(lit(hi), true); } else if (date(lo) || date(hi)) { fixLit(lit(v), true); }
+            const d = of(l, v); if (d.date) { beside(d, lit(lo)); beside(d, lit(hi)); } else { const from = of(l, lo); beside(from.date ? from : of(l, hi), lit(v)); }
           } else {
             const gi = nextSig(l, i + 1), g = l[gi]; if (!g || !g.g) continue;
-            if (isSubquery(g)) { if (isDate([g], ctx)) fixLit(lit(v), true); continue; }
-            if (date(v)) { let a = 0; for (let k = 0; k <= g.items.length; k++) if (k === g.items.length || isOp(g.items[k], ',')) { fixLit(litSpot(g.items, a, k), true); a = k + 1; } }
+            if (isSubquery(g)) { beside(dateness([g], ctx, now), lit(v)); continue; }
+            const d = of(l, v);
+            if (d.date) { let a = 0; for (let k = 0; k <= g.items.length; k++) if (k === g.items.length || isOp(g.items[k], ',')) { beside(d, litSpot(g.items, a, k)); a = k + 1; } }
           }
         } else if (U === 'CASE') {
           const e = caseEnd(l, i); if (e < 0) continue;
           const c = caseParts(l, i, e);
-          if (c.base) c.when.forEach(w => pair(c.base, w, true));
+          if (c.base) c.when.forEach(w => pair(c.base, w));
           if (c.result.some(date)) c.result.forEach(r => fixLit(lit(r), false));
         } else if (x.k === 'w' && !x.g) {
           const gi = nextSig(l, i + 1), g = l[gi]; if (!g || !g.g) continue;
           const F = x.v.toUpperCase(), ranges = []; let a = 0;
           for (let k = 0; k <= g.items.length; k++) if (k === g.items.length || isOp(g.items[k], ',')) { ranges.push([a, k]); a = k + 1; }
-          const fix = (n, strict) => { if (ranges[n]) fixLit(litSpot(g.items, ranges[n][0], ranges[n][1]), strict); };
-          const isd = r => isDate(g.items.slice(r[0], r[1]), ctx);
-          if (F === 'DATEADD') fix(2, true);
-          else if (F === 'DATEDIFF') { fix(1, true); fix(2, true); }
-          else if (F === 'DATEPART' || F === 'DATENAME') fix(1, true);
-          else if (F === 'YEAR' || F === 'MONTH' || F === 'DAY' || F === 'EOMONTH') fix(0, true);
-          else if ((F === 'ISNULL' || F === 'COALESCE' || F === 'NULLIF' || F === 'IIF') && ranges.slice(F === 'IIF' ? 1 : 0).some(isd)) ranges.forEach((r, n) => { if (F !== 'IIF' || n) fix(n, false); });
+          const fix = n => { if (ranges[n]) fixLit(litSpot(g.items, ranges[n][0], ranges[n][1]), false); };
+          const isd = r => of(g.items, r).date;
+          if (F === 'DATEADD') fix(2);
+          else if (F === 'DATEDIFF') { fix(1); fix(2); }
+          else if (F === 'DATEPART' || F === 'DATENAME') fix(1);
+          else if (F === 'YEAR' || F === 'MONTH' || F === 'DAY' || F === 'EOMONTH') fix(0);
+          else if ((F === 'ISNULL' || F === 'COALESCE' || F === 'NULLIF' || F === 'IIF') && ranges.slice(F === 'IIF' ? 1 : 0).some(isd)) ranges.forEach((r, n) => { if (F !== 'IIF' || n) fix(n); });
         }
       }
       return l;
     };
-    return go(items, false);
+    return go(items, []);
   }
 
   // ---- a subquery used as one value: SQL Server raises an error when it returns two rows, SQLite quietly takes the first.
@@ -1251,7 +1288,7 @@
       if (expect) {
         let src = null;
         if (x.g) { src = { items: x.items, name: null }; i++; }
-        else if (isId(x)) { let last = x; while (isOp(l[nextSig(l, i + 1)], '.') && isId(l[nextSig(l, nextSig(l, i + 1) + 1)])) { i = nextSig(l, nextSig(l, i + 1) + 1); last = l[i]; } src = { name: lname(last), items: null }; i++; }
+        else if (isId(x)) { let last = x; while (isOp(l[nextSig(l, i + 1)], '.') && isId(l[nextSig(l, nextSig(l, i + 1) + 1)])) { i = nextSig(l, nextSig(l, i + 1) + 1); last = l[i]; } src = { name: lname(last), items: null, dotted: last !== x }; i++; }
         else { i++; continue; }
         let j = nextSig(l, i), alias = null;
         if (W(l[j]) === 'AS') { j = nextSig(l, j + 1); if (isId(l[j])) { alias = lname(l[j]); i = j + 1; } }

@@ -238,6 +238,14 @@ initSqlJs().then(SQL => {
   for (const [text, stored] of [['2025-11-10 6:00 PM', '2025-11-10 18:00:00'], ['2025-11-10T18:00:00Z', '2025-11-10 18:00:00'], ['01-JAN-97', '1997-01-01'], ['1 Jan 49', '2049-01-01'], ['Jan 1 50', '1950-01-01'], ['970101', '1997-01-01'],
     ['1/1/1997 12:00AM', '1997-01-01'], ['1997-01-01 12:30:00.000 +00:00', '1997-01-01 12:30:00'], ['6PM', '1900-01-01 18:00:00'], ['Sept 5, 1997', '1997-09-05'], ['1997 January 2', '1997-01-02']]) eq('reads ' + text, val(`SELECT CAST('${text}' AS datetime)`), stored);
   eq('a time with PM beside a date', since97("OrderDate >= 'Jan 1, 1997 6:00 PM'"), 676);
+  // the column is looked up in the table it belongs to, not by its name alone
+  eq('a heading elsewhere with a date column name', val("SELECT COUNT(*) FROM dbo.Orders o JOIN (SELECT CustomerID, Country AS OrderDate FROM dbo.Customers) c ON c.CustomerID = o.CustomerID WHERE o.OrderDate >= '19970101'"), 678);
+  eq('the other one is text', val("SELECT COUNT(*) FROM dbo.Orders o JOIN (SELECT CustomerID, Country AS OrderDate FROM dbo.Customers) c ON c.CustomerID = o.CustomerID WHERE c.OrderDate = 'Germany'"), 122);
+  eq('VALUES with a date column name', val("SELECT COUNT(*) FROM (VALUES ('Germany'), ('x')) v(HireDate) WHERE HireDate = 'Germany'"), 1);
+  eq('a CTE with a date column name', val("WITH c AS (SELECT Country AS OrderDate FROM dbo.Customers) SELECT COUNT(*) FROM c WHERE OrderDate = 'Germany'"), 11);
+  eq('a correlated column from outside', val("SELECT COUNT(*) FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Customers c WHERE c.CustomerID = o.CustomerID AND o.OrderDate >= '19970101')"), 678);
+  eq('through SELECT *', val("SELECT COUNT(*) FROM (SELECT * FROM dbo.Orders) q WHERE q.OrderDate >= '19970101'"), 678);
+  eq('unreadable beside something worked out: no error', val("SELECT COUNT(*) FROM dbo.Orders WHERE CAST(OrderDate AS date) = 'soon'"), 0);
   eq('date text on the left', since97("'19970101' <= OrderDate"), 678);
   eq('date text in BETWEEN', since97("OrderDate BETWEEN '19970101' AND '19971231'"), 408);
   eq('date text in NOT BETWEEN', since97("OrderDate NOT BETWEEN '19970101' AND '19971231'"), 422);
