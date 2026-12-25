@@ -1932,7 +1932,7 @@ function setPane(p){
   } else {
     e.queries.forEach(q => { if (q.label) box.append(el('div',{class:'gridmeta',text:q.label})); box.append(el('pre',{class:'code',text:q.tsql})); });
     const btns = el('div',{class:'qactions'});
-    btns.append(el('button',{class:'btn',text:'Copy solution into editor',onclick:()=>{ if (progress[e.id] !== 'done') noteHelp(e.id); calmAfterReveal(); setSQL(e.queries[0].tsql); saveDraft(); showPracticeFeedback($('.editor-wrap')); }}));
+    btns.append(el('button',{class:'btn',text:'Copy solution into editor',onclick:()=>{ if (progress[e.id] !== 'done') noteHelp(e.id); calmAfterReveal(); setSQL(e.queries[0].tsql); saveDraft(); showPracticeFeedback($('#main .editor-wrap')); }}));
     if (sample) btns.append(el('button',{class:'btn pink',text:'Ask Claude to explain it',onclick:()=>quickAsk('Explain the solution to this question step by step, in the order SQL runs it.')}));
     box.append(btns);
     if (e.note) { const n = el('div',{class:'reveal note'}); n.innerHTML = md(e.note); box.append(n); }
@@ -2781,7 +2781,7 @@ function setupEditor(){
     // The textarea input keeps the suggestion bar current during composition.
     const m = mountSqlEditor(null, {textarea: ta, cm:{inputStyle:'textarea'}, extraKeys:{'Shift-Ctrl-Enter': () => checkSQL(), 'Shift-Cmd-Enter': () => checkSQL()},
       onRun: () => runSQL(), onStrictHint: () => setStatus('info', 'Suggestions are off: Strict mode (Settings, Editor).'), onFormat: () => formatSQL(), onRunPart: text => runSQL({part: text}),
-      inline: () => true, card: () => document.querySelector('.editor-wrap'), onLayout: () => { document.body.classList.remove('typing', 'edtouch'); fitEditor(); }});
+      inline: () => true, card: () => document.querySelector('#main .editor-wrap'), onLayout: () => { document.body.classList.remove('typing', 'edtouch'); fitEditor(); }});
     cm = m.cm; edkit = m.kit;
     const pwrap = document.querySelector('#main .editor-wrap'); pwrap.classList.add('tyon');
     setTypingQuestion = typingBar(pwrap, {cm:() => cm, run:() => runSQL(), check:() => checkSQL()});
@@ -3051,7 +3051,7 @@ function showView(v){
     if (prev === 'practice') cancelAnimationFrame(practiceFrame);
   }
   view = ['practice','path','learn','cards','drill','sandbox'].includes(v) ? v : 'home'; roamAbort(true);
-  if (prev === 'sandbox' && view !== 'sandbox') sandDispose();
+  if (prev === 'sandbox' && view !== 'sandbox') { sandDispose(); $('#drillv').textContent = ''; }   // its editor must not be mistaken for the question's
   $('#app').classList.toggle('v-drill', view === 'drill' || view === 'sandbox'); $('#drillv').hidden = !(view === 'drill' || view === 'sandbox');
   if (view !== 'home') { $('#app').classList.remove('firstrun'); fqDispose(); }
   { const nv = view, deep = x => x === 'learn' || x === 'cards'; if (prev !== nv) { if (deep(nv) && !deep(prev)) snd('transition_up'); else if (deep(prev) && !deep(nv)) snd('transition_down'); } }
@@ -3960,7 +3960,7 @@ function planResultsOn(res, celebrate, avoid){
 }
 // 3. curled up at the end of the lesson rail (only when its end is on screen): out the nook's side door, in from the left
 function planRail(){
-  const rl = $('#rail'), R = rectOf(rl), E = rectOf($('.editor-wrap')); if (!R || !E || getComputedStyle(rl).position === 'fixed' || R.width < 160) return roam.skip = 'lesson rail hidden', null;
+  const rl = $('#rail'), R = rectOf(rl), E = rectOf($('#main .editor-wrap')); if (!R || !E || getComputedStyle(rl).position === 'fixed' || R.width < 160) return roam.skip = 'lesson rail hidden', null;
   const floor = R.top - rl.scrollTop + rl.scrollHeight - 12;
   if (floor > R.bottom - 2 || floor < R.top + 80) return roam.skip = 'end of the lesson rail not on screen', null;
   const avoid = roamAvoid(), xp = R.left + R.width * .4;
