@@ -28,7 +28,7 @@ async def main():
         pg=await b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
         await pg.goto('http://localhost:8765/index.html#practice'); await pg.wait_for_timeout(1500)
-        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_timeout(300)
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp, .morelooks').forEach(d => d.open = true)"); await pg.wait_for_timeout(300)
         check(await pg.locator('#ssnMode').count() == 1, 'settings: season selector present')
         await pg.screenshot(path='/tmp/season_settings.png')
         await pg.select_option('#ssnMode', 'off'); await pg.wait_for_timeout(400)
