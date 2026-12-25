@@ -173,6 +173,7 @@ def exercise(browser, origin, device, width, height):
         preview.locator('#nameAsk input').fill('Preview Learner')
         expect(preview.locator('#levelTitle')).to_have_text('How familiar are you with SQL?')
         preview.locator('#lv-new').click()
+        preview.locator('#toolsSkip').click()
         chapter = preview.locator('#chapterLive[data-scene="1"]')
         expect(chapter.get_by_role('heading', name='Just the prices.', exact=True)).to_be_visible()
         assert_values(page, before)
