@@ -497,6 +497,7 @@ li.CodeMirror-hint-active {
 .app.duo.v-practice main>.dstack{grid-row:6}
 .app.duo.v-practice main>.dstack>.results{margin-top:12px}
 .app.duo.v-practice .qprompt{font-size:16px}
+body.edtouch .app.duo.v-practice main{padding-bottom:45vh}
 /* typing: question on the left with Check under it, code on the right, keys along the bottom */
 .app.duo.v-practice .editor-wrap.kbsnap{--qw:38%}
 .app.duo.v-practice .editor-wrap.kbsnap>:is(.CodeMirror,.edbar){margin-left:var(--qw)}
@@ -2584,6 +2585,10 @@ function fitEditor(){
   const min = Math.round(8 * lh + pad), max = Math.max(min, Math.round(innerHeight * .6));
   let h = Math.min(max, Math.max(min, Math.ceil(cm.getDoc().height + pad + 2)));
   if (document.body.classList.contains('typing') && matchMedia('(pointer:coarse)').matches) h = Math.min(h, Math.max(Math.round(4.5 * lh + pad), Math.round(innerHeight * .2) - 30)); // leave room for the key bar + keyboard
+  if (document.body.classList.contains('edtouch') && $('#app').classList.contains('duo')) {   // side by side, where the page cannot see the keyboard: keys stay in the upper half
+    const wrap = cm.getWrapperElement().closest('.editor-wrap'), rest = wrap.offsetHeight - cm.getWrapperElement().offsetHeight;
+    h = Math.min(h, Math.max(Math.round(3 * lh + pad), Math.round(innerHeight * .54) - $('#main').getBoundingClientRect().top - 12 - rest));
+  }
   if (document.body.classList.contains('typing') && document.body.classList.contains('edtouch')) {
     const wrap = cm.getWrapperElement().closest('.editor-wrap'), room = $('#main').clientHeight - (wrap.offsetHeight - cm.getWrapperElement().offsetHeight) - 6;
     h = Math.min(h, Math.max(Math.round(3 * lh + pad), room));
