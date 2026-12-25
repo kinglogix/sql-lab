@@ -300,6 +300,7 @@ async def main(url):
         check(await on() == ['reference', True, '#reference'], f'deep link opens Reference ({await on()})')
         check(not await seen(pg, '#dclose'), 'phone: no close cross on a tab')
         await pg.reload(); await pg.wait_for_timeout(1200); check(await on() == ['reference', True, '#reference'], f'reload stays ({await on()})')
+        await pg.tap('.dtabs [data-d=notes]')
         notes = await pg.locator('.notes pre').first.inner_text()
         check(not any('--' in l and not l.strip().startswith('--') for l in notes.split('\n')), 'comments sit on their own line')
         await shot(pg, '412-reference')
