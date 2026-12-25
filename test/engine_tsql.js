@@ -232,6 +232,57 @@ initSqlJs().then(SQL => {
   ];
   for (const sql of valid) { ran++; try { E.run(nw, sql); } catch (e) { fail('valid query rejected', `${sql.slice(0, 90)} => ${e.message}`); } }
 
+  // ---- date text: SQL Server reads these as dates when the other side is one
+  const since97 = w => val(`SELECT COUNT(*) FROM dbo.Orders WHERE ${w}`);
+  for (const d of ["'19970101'", "N'19970101'", "'19970101 00:00:00'", "'1997-01-01 00:00'", "'1997/1/1'", "'1/1/1997'", "'Jan 1, 1997'", "'1 January 1997'"]) eq('OrderDate >= ' + d, since97('OrderDate >= ' + d), 678);
+  for (const [text, stored] of [['2025-11-10 6:00 PM', '2025-11-10 18:00:00'], ['2025-11-10T18:00:00Z', '2025-11-10 18:00:00'], ['01-JAN-97', '1997-01-01'], ['1 Jan 49', '2049-01-01'], ['Jan 1 50', '1950-01-01'], ['970101', '1997-01-01'],
+    ['1/1/1997 12:00AM', '1997-01-01'], ['1997-01-01 12:30:00.000 +00:00', '1997-01-01 12:30:00'], ['6PM', '1900-01-01 18:00:00'], ['Sept 5, 1997', '1997-09-05'], ['1997 January 2', '1997-01-02']]) eq('reads ' + text, val(`SELECT CAST('${text}' AS datetime)`), stored);
+  eq('a time with PM beside a date', since97("OrderDate >= 'Jan 1, 1997 6:00 PM'"), 676);
+  // the column is looked up in the table it belongs to, not by its name alone
+  eq('a heading elsewhere with a date column name', val("SELECT COUNT(*) FROM dbo.Orders o JOIN (SELECT CustomerID, Country AS OrderDate FROM dbo.Customers) c ON c.CustomerID = o.CustomerID WHERE o.OrderDate >= '19970101'"), 678);
+  eq('the other one is text', val("SELECT COUNT(*) FROM dbo.Orders o JOIN (SELECT CustomerID, Country AS OrderDate FROM dbo.Customers) c ON c.CustomerID = o.CustomerID WHERE c.OrderDate = 'Germany'"), 122);
+  eq('VALUES with a date column name', val("SELECT COUNT(*) FROM (VALUES ('Germany'), ('x')) v(HireDate) WHERE HireDate = 'Germany'"), 1);
+  eq('a CTE with a date column name', val("WITH c AS (SELECT Country AS OrderDate FROM dbo.Customers) SELECT COUNT(*) FROM c WHERE OrderDate = 'Germany'"), 11);
+  eq('a correlated column from outside', val("SELECT COUNT(*) FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Customers c WHERE c.CustomerID = o.CustomerID AND o.OrderDate >= '19970101')"), 678);
+  eq('through SELECT *', val("SELECT COUNT(*) FROM (SELECT * FROM dbo.Orders) q WHERE q.OrderDate >= '19970101'"), 678);
+  eq('unreadable beside something worked out: no error', val("SELECT COUNT(*) FROM dbo.Orders WHERE CAST(OrderDate AS date) = 'soon'"), 0);
+  eq('date text on the left', since97("'19970101' <= OrderDate"), 678);
+  eq('date text in BETWEEN', since97("OrderDate BETWEEN '19970101' AND '19971231'"), 408);
+  eq('date text in NOT BETWEEN', since97("OrderDate NOT BETWEEN '19970101' AND '19971231'"), 422);
+  eq('date text in IN', since97("OrderDate IN ('19970101', '1/2/1997')"), 3);
+  eq('date text against a date in an inner query', val("WITH c AS (SELECT CustomerID, MIN(OrderDate) AS first_order FROM dbo.Orders GROUP BY CustomerID) SELECT COUNT(*) FROM c WHERE first_order >= '19970101'"), 22);
+  eq('date text against a CTE column list', val("WITH c(d) AS (SELECT OrderDate FROM dbo.Orders) SELECT COUNT(*) FROM c WHERE d >= '19970101'"), 678);
+  eq('a new heading in the list does not hide the real column', val("SELECT COUNT(*) FROM (SELECT CONVERT(varchar(10), OrderDate, 103) AS OrderDate FROM dbo.Orders WHERE OrderDate >= '19970101') q"), 678);
+  eq('a text column made from a date stays text', val("WITH c AS (SELECT CONVERT(varchar(8), OrderDate, 112) AS OrderDate FROM dbo.Orders) SELECT COUNT(*) FROM c WHERE OrderDate >= '19970101'"), 678);
+  eq('date functions read the same text', rows("SELECT DATEDIFF(day, '1/1/1997', '19970201'), DATEADD(day, 1, 'Jan 1, 1997'), YEAR('1/1/1997'), CAST('Jan 1, 1997' AS date)"), [[31, '1997-01-02', 1997, '1997-01-01']]);
+  eq('text is left as text', rows("SELECT '19970101', '1/1/1997'"), [['19970101', '1/1/1997']]);
+  eq('a text column is left as text', since97("ShipPostalCode = '19970101'"), 0);
+  eq('CONVERT to text stays text', since97("CONVERT(varchar(8), OrderDate, 112) >= '19970101'"), 678);
+  const refused = (name, sql, re) => { ran++; try { q(sql); fail(name, 'ran: ' + sql); } catch (e) { if (!re.test(e.message)) fail(name, e.message); } };
+  for (const d of ["'13/1/1997'", "'soon'", "'1997-02-30'"]) refused('unreadable date ' + d, `SELECT OrderID FROM dbo.Orders WHERE OrderDate >= ${d}`, /^Conversion failed when converting date/);
+
+  // ---- a subquery used as one value may not return two rows
+  for (const sql of ['SELECT (SELECT OrderID FROM dbo.Orders)', 'SELECT OrderID FROM dbo.Orders WHERE OrderID = (SELECT OrderID FROM dbo.Orders)', 'SELECT CustomerID FROM dbo.Customers c WHERE (SELECT o.OrderID FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID) > 0',
+    'SELECT c.CustomerID, (SELECT o.OrderID FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID) FROM dbo.Customers c', 'SELECT 1 + (SELECT OrderID FROM dbo.Orders)', 'SELECT ISNULL((SELECT OrderID FROM dbo.Orders), 0)', 'SELECT CASE WHEN 1 = 1 THEN (SELECT OrderID FROM dbo.Orders) END',
+    'SELECT (SELECT 1 UNION SELECT 2)', 'SELECT (SELECT TOP 2 OrderID FROM dbo.Orders)', 'SELECT (SELECT COUNT(*) FROM dbo.Orders GROUP BY CustomerID)']) refused('scalar subquery', sql, /^Subquery returned more than 1 value\./);
+  eq('no row is NULL', rows('SELECT (SELECT OrderID FROM dbo.Orders WHERE 1 = 0)'), [[null]]);
+  eq('one row is its value', rows('SELECT (SELECT OrderID FROM dbo.Orders WHERE OrderID = 10248) AS z'), [[10248]]);
+  refused('a key looked up with OR', 'SELECT (SELECT OrderID FROM dbo.Orders WHERE OrderID = 10248 OR Freight > 0)', /^Subquery returned/);
+  refused('a key compared with itself', 'SELECT (SELECT o.OrderID FROM dbo.Orders o WHERE o.OrderID = o.OrderID)', /^Subquery returned/);
+  refused('a key in a join', 'SELECT (SELECT o.OrderID FROM dbo.Orders o JOIN dbo.[Order Details] d ON d.OrderID = o.OrderID WHERE o.OrderID = 10248)', /^Subquery returned/);
+  { const part = col => `(SELECT e.${col} FROM dbo.Employees e WHERE e.City = 'London' AND e.FirstName = 'Anne' AND e.LastName <> 'a long filter to make this text much longer than usual, so the sum of both sides is well past the limit' AND e.Country <> 'another long filter that adds more length to the query text of this inner query')`;
+    eq('two long text subqueries still join', val(`SELECT ${part('FirstName')} + ${part('LastName')}`), 'AnneDodsworth'); }
+  refused('a CTE named like a table', 'WITH Shippers AS (SELECT 1 AS ShipperID, OrderID FROM dbo.Orders) SELECT (SELECT OrderID FROM Shippers WHERE ShipperID = 1)', /^Subquery returned/);
+  refused('half of a two-column key', 'SELECT (SELECT Quantity FROM dbo.[Order Details] WHERE OrderID = 10248)', /^Subquery returned/);
+  eq('both halves of a two-column key', val('SELECT (SELECT x.Quantity FROM dbo.[Order Details] x WHERE x.OrderID = 10248 AND x.ProductID = 11)'), 12);
+  eq('a two-column lookup is left alone', /__MANY/.test(q('SELECT (SELECT x.Quantity FROM dbo.[Order Details] x WHERE x.OrderID = d.OrderID AND x.ProductID = d.ProductID) FROM dbo.[Order Details] d WHERE d.OrderID = 10248').translated), false);
+  eq('UNION of one value', rows('SELECT (SELECT 1 UNION SELECT 1)'), [[1]]);
+  eq('heading of an unnamed subquery', q('SELECT (SELECT OrderID FROM dbo.Orders WHERE OrderID < 10249)').columns, ['(No column name)']);
+  eq('a text value still ignores case', val('SELECT COUNT(*) FROM dbo.Customers WHERE UPPER(Country) = (SELECT Country FROM dbo.Suppliers WHERE SupplierID = 1)'), 7);
+  eq('correlated, one row each', q('SELECT (SELECT c.CompanyName FROM dbo.Customers c WHERE c.CustomerID = o.CustomerID) FROM dbo.Orders o').rows.length, 830);
+  for (const sql of ['SELECT COUNT(*) FROM dbo.Orders WHERE CustomerID IN (SELECT CustomerID FROM dbo.Customers)', 'SELECT COUNT(*) FROM dbo.Customers c WHERE EXISTS (SELECT * FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID)',
+    'SELECT COUNT(*) FROM dbo.Shippers s, (SELECT OrderID FROM dbo.Orders) q', 'SELECT COUNT(*) FROM dbo.Shippers s JOIN dbo.Shippers t ON t.ShipperID = s.ShipperID, (SELECT OrderID FROM dbo.Orders) q']) { ran++; try { q(sql); } catch (e) { fail('a list of rows rejected', sql + ' => ' + e.message); } }
+
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
   eq('games: Won is TINYINT so SUM works', Number.isFinite(E.run(g, 'SELECT SUM(Won) FROM dbo.MatchPlayers').rows[0][0]), true);

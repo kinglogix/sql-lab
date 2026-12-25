@@ -189,7 +189,7 @@ function mkEditor(host, value, onRun, o={}){
       if (foot) $('#app').append(foot);
     }
     // Match Practice's textarea input so Android sends unfinished words to suggestions.
-    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, cm:{lineWrapping: phone(), inputStyle:'textarea'}, onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: wrap,
+    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, autoWrap: true, cm:{inputStyle:'textarea'}, onCheck: o.typing && (() => o.typing.check()), onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: wrap,
       onLayout: () => {
         // EditorKit sized the editor for the keyboard. Return to content height.
         c.getWrapperElement().style.height = '';
@@ -205,6 +205,7 @@ function mkEditor(host, value, onRun, o={}){
       c.on('change', () => o.onDraft(readDraft(), true));
       c.on('cursorActivity', () => o.onDraft(readDraft(), false));
     } else if (key) LRN.disposers.push(() => readerDrafts.set(key, readDraft()));
+    LRN.disposers.push(() => m.dispose());
     LRN.cms.push(c); c.on('change', sndTyping); setTimeout(() => c.refresh(), 0);
     if (kit) {
       LRN.kits.push(kit);
@@ -221,7 +222,6 @@ function mkEditor(host, value, onRun, o={}){
         if (!document.querySelector('.CodeMirror-focused')) restoreReader();
       }, 150));
       if (window.visualViewport) { const onVV = () => { if (c.hasFocus()) lessonReveal(wrap()); }; visualViewport.addEventListener('resize', onVV); LRN.disposers.push(() => visualViewport.removeEventListener('resize', onVV)); }
-      LRN.disposers.push(() => m.dispose());
       // Format (desktop has no key bar): a small wand button in the editor strip, like Practice
       const strip = wrap().querySelector('.edbar');
       if (strip && !strip.querySelector('.fmtbtn')) { const fb = el('button',{class:'btn ghost fmtbtn',type:'button',title:'Tidy up: one clause per line, indents, capitals (Shift + Alt + F)','aria-label':'Format: tidy up the query',text:'Format',onclick:() => { snd('swipe'); kit.format(); }}); strip.insertBefore(fb, strip.querySelector('.runb, .btn:last-child')); }
