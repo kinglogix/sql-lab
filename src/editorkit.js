@@ -700,21 +700,14 @@ function attach(cm, o){
     const want = !!(card && vv && focused && coarse.matches && barWanted() && kbLost() > 120);
     if (!want) return exitSnap();
     if (!snapped) { snapped = true; card.classList.add('kbsnap'); doc.body.classList.add('kbsnap'); }
-<<<<<<< HEAD
-    const inset = win.SQLNative ? win.SQLNative.insetTop() : 0;   // the app draws under the status bar
-    card.style.top = (vv.offsetTop + inset) + 'px'; card.style.height = (vv.height - inset) + 'px';
-    const strip = card.querySelector('.edbar'); const ask = card.querySelector('.tybar'); const kept = [...card.querySelectorAll('[data-kbkeep]')].reduce((n, x) => n + x.offsetHeight, 0);   // anything the card wants left on screen
-    const used = kept + (ask ? ask.offsetHeight : 0) + (strip ? strip.offsetHeight : 0) + A().offsetHeight + 4;
-    cm.setSize(null, Math.max(80, Math.round(vv.height - inset - used))); cm.scrollIntoView(null, 24); schedule();
-=======
+    const inset = win.SQLNative ? win.SQLNative.insetTop() : 0, top = vv.offsetTop + inset, room = vv.height - inset;   // the app draws under the status bar
     // little height left (a fold opened wide, a phone on its side): the code comes first, see .kbshort in app.html
-    card.classList.toggle('kbshort', vv.height < 360); card.classList.toggle('kbtiny', vv.height < 230);
-    card.style.top = vv.offsetTop + 'px'; card.style.height = vv.height + 'px';
+    card.classList.toggle('kbshort', room < 360); card.classList.toggle('kbtiny', room < 230);
+    card.style.top = top + 'px'; card.style.height = room + 'px';
     const strip = card.querySelector('.edbar'); const ask = card.querySelector('.tybar'); const kept = [...card.querySelectorAll('[data-kbkeep]')].reduce((n, x) => n + x.offsetHeight, 0);   // anything the card wants left on screen
     const used = kept + (ask && win.getComputedStyle(ask).position !== 'absolute' ? ask.offsetHeight : 0) + (strip ? strip.offsetHeight : 0) + A().offsetHeight + 4;
-    doc.documentElement.style.setProperty('--kbtop', vv.offsetTop + 'px'); doc.documentElement.style.setProperty('--kbcode', Math.round(vv.height - A().offsetHeight) + 'px');   // the room beside the code, for .duo
-    cm.setSize(null, Math.max(vv.height < 230 ? 40 : 80, Math.round(vv.height - used))); cm.scrollIntoView(null, vv.height < 230 ? 4 : 24); schedule();
->>>>>>> origin/main
+    doc.documentElement.style.setProperty('--kbtop', top + 'px'); doc.documentElement.style.setProperty('--kbcode', Math.round(room - A().offsetHeight) + 'px');   // the room beside the code, for .duo
+    cm.setSize(null, Math.max(room < 230 ? 40 : 80, Math.round(room - used))); cm.scrollIntoView(null, room < 230 ? 4 : 24); schedule();
   }
   onGlobal(win.visualViewport, 'resize', snapCheck); onGlobal(win.visualViewport, 'scroll', snapCheck);
   cm.on('focus', () => { baseH = Math.max(baseH, win.innerHeight); setTimeout(snapCheck, 50); });
