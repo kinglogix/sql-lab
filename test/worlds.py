@@ -52,7 +52,7 @@ async def main():
             await pg.goto(APP + '#home')
             await pg.click('#bnav [data-b=practice]')
             await pg.wait_for_selector('#homeWorld', timeout=5000)
-            check((await txt(pg, '#worldTitle')) == 'What are you into?', 'then "What are you into?"')
+            check((await txt(pg, '#worldTitle')) == 'Which practice world would you like?', 'then the practice world question')
             cards = await pg.locator('#homeWorld .hworld').count()
             check(cards == 2, 'both worlds listed as cards (%d)' % cards)
             t = await txt(pg, '#homeWorld')
