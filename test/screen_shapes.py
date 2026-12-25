@@ -55,6 +55,62 @@ async def main():
                     await pg.set_viewport_size({'width': 860, 'height': 360}); await pg.wait_for_timeout(500); check(await pg.evaluate(BESIDE), 'turning the phone puts them side by side')
                     await pg.set_viewport_size({'width': 412, 'height': 800}); await pg.wait_for_timeout(500); check(not await pg.evaluate(BESIDE), 'and turning it back stacks them')
                 await c.close()
+            async def learner(w, h, hsh, more=None):
+                c = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True)
+                await c.add_init_script("for (const [k, v] of Object.entries(%s)) if (!localStorage.getItem('nwlab.' + k)) localStorage.setItem('nwlab.' + k, JSON.stringify(v))" % json.dumps(dict(LEARNER, **(more or {}))))
+                pg = await c.new_page(); await pg.goto(url + hsh); await pg.wait_for_timeout(1300); return pg
+            async def size(pg, w, h, wait=700): await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(wait)
+            DUO = "document.querySelector('#app').classList.contains('duo')"
+            WRAP = "s => { const e = document.querySelector(s + ' .CodeMirror'); return [e.CodeMirror.getOption('lineWrapping'), e.querySelector('.CodeMirror-scroll').scrollLeft]; }"
+            KEPT = "() => { const c = document.querySelector('#main .CodeMirror').CodeMirror, at = c.getCursor(); return [c.getValue(), at.line, at.ch, c.hasFocus()]; }"
+            LONG = "SELECT CompanyName, ContactName, ContactTitle, Address, City, Region, PostalCode, Country, Phone FROM dbo.Customers;"
+            # folded and unfolded while typing: the layout follows the width, at once; text, cursor and focus stay
+            pg = await learner(859, 850, '#practice'); check(await pg.evaluate(DUO), 'fold typing: starts side by side')
+            await pg.tap('#main .CodeMirror-code'); await pg.evaluate("s => { const c = document.querySelector('#main .CodeMirror').CodeMirror; c.setValue(s); c.focus(); c.setCursor(1, 3); }", SQL); want = await pg.evaluate(KEPT)
+            await size(pg, 412, 490); check(not await pg.evaluate(DUO), 'fold typing: folded, stacked at once')
+            check(await pg.evaluate(KEPT) == want, 'fold typing: text, cursor and focus kept')
+            if out: await pg.screenshot(path=f'{out}/folding-typing-folded.png')
+            await size(pg, 412, 800); await pg.evaluate('document.activeElement.blur()'); await pg.wait_for_timeout(800)
+            check(not await pg.evaluate(DUO), 'fold typing: still stacked after leaving the editor'); await pg.context.close()
+            pg = await learner(412, 800, '#practice'); await pg.tap('#main .CodeMirror-code'); await pg.evaluate("() => document.querySelector('#main .CodeMirror').CodeMirror.focus()"); await size(pg, 412, 490)
+            await size(pg, 859, 540); check(await pg.evaluate(DUO), 'unfold typing: side by side at once')
+            check((await pg.evaluate(KEPT))[3] and not await pg.evaluate("document.body.classList.contains('typing')"), 'unfold typing: focus kept, phone typing layout dropped')
+            if out: await pg.screenshot(path=f'{out}/unfolding-typing.png')
+            await size(pg, 859, 850); await pg.evaluate('document.activeElement.blur()'); await pg.wait_for_timeout(800); check(await pg.evaluate(DUO), 'unfold typing: stays side by side'); await pg.context.close()
+            pg = await learner(360, 690, '#practice'); await pg.tap('#main .CodeMirror-code'); await pg.evaluate("() => document.querySelector('#main .CodeMirror').CodeMirror.focus()"); await size(pg, 360, 410)
+            await size(pg, 850, 150); check(await pg.evaluate(DUO), 'turned while typing: side by side')
+            await size(pg, 360, 410); check(not await pg.evaluate(DUO), 'turned back while typing: stacked'); await pg.context.close()
+            # unfolding mid-question: the lesson list stays shut, and can be opened; the code wraps with nothing left scrolled away
+            RAIL = "() => document.querySelector('#rail').getBoundingClientRect().width > 0 && getComputedStyle(document.querySelector('#rail')).visibility !== 'hidden'"
+            pg = await learner(480, 690, '#practice'); await pg.evaluate("s => document.querySelector('#main .CodeMirror').CodeMirror.setValue(s)", LONG)
+            await size(pg, 940, 620); check(not await pg.evaluate(RAIL), 'unfolding: the lesson list starts collapsed')
+            check(await pg.evaluate(WRAP, '#main') == [True, 0], f"unfolding: long lines wrap, no sideways scroll {await pg.evaluate(WRAP, '#main')}")
+            if out: await pg.screenshot(path=f'{out}/unfolding-mid-question.png')
+            await pg.tap('#railToggle'); await pg.wait_for_timeout(300); check(await pg.evaluate(RAIL), 'unfolding: the button opens the list')
+            await size(pg, 480, 690); await size(pg, 940, 620); check(await pg.evaluate(RAIL), 'unfolding: the learner\'s choice to open it is kept'); await pg.context.close()
+            c = await b.new_context(viewport={'width': 480, 'height': 690}); await c.add_init_script("for (const [k, v] of Object.entries(%s)) localStorage.setItem('nwlab.' + k, JSON.stringify(v))" % json.dumps(LEARNER))
+            pg = await c.new_page(); await pg.goto(url + '#practice'); await pg.wait_for_timeout(1300); await size(pg, 940, 620)
+            check(await pg.evaluate(RAIL), 'a desktop window keeps its lesson list'); check((await pg.evaluate(WRAP, '#main'))[0] is False, 'a desktop window does not wrap'); await c.close()
+            # wrapping follows the layout in the sandbox and lessons too
+            for hsh, box in (('#sandbox', '#drillv'), ('#learn-fq-01-what-is-a-table', '#learnv')):
+                pg = await learner(1024, 1366, hsh)
+                if box == '#learnv':
+                    await pg.locator('#lstepper li').nth(2).get_by_role('button').tap(); await pg.get_by_role('button', name='Task 3', exact=True).tap(); await pg.wait_for_timeout(500)
+                got = []
+                for w, h in ((1024, 1366), (940, 620), (412, 800), (1024, 1366)):
+                    await size(pg, w, h, 500); got.append((await pg.evaluate(WRAP, box))[0])
+                check(got == [False, True, True, False], f'{box}: wraps side by side and narrow, not otherwise {got}'); await pg.context.close()
+            # a phone on its side: Check beside Run on the key bar, only when the question bar has no room
+            for w in (850, 740):
+                pg = await learner(w, 340, '#practice'); ck = pg.locator('#keybar .kk.check')
+                await pg.tap('#main .CodeMirror-code'); await pg.evaluate("s => { const c = document.querySelector('#main .CodeMirror').CodeMirror; c.setValue(s); c.focus(); }", SQL); await size(pg, w, 150)
+                a = await ck.bounding_box(); r = await pg.locator('#keybar .kk.run').bounding_box()
+                check(a and r and a['x'] + a['width'] <= r['x'] and abs(a['y'] - r['y']) < 2 and r['x'] + r['width'] <= w and a['height'] >= 36, f'{w}x340: Check sits beside Run {a} {r}')
+                room = await pg.evaluate("document.querySelector('#keybar .kbkeys.syms .kbrow').clientWidth"); check(room >= 100, f'{w}x340: the symbol keys keep their room ({room}px)')
+                if out: await pg.screenshot(path=f'{out}/sideways-{w}.png')
+                if a:
+                    await ck.tap(); await pg.wait_for_timeout(900); check(await pg.evaluate("document.querySelector('#status').textContent.trim().length > 0"), f'{w}x340: Check checks')
+                await size(pg, w, 340); check(not await ck.is_visible(), f'{w}x340: the key bar Check goes when there is room again'); await pg.context.close()
             # lessons: a picture's controls and the lesson's Next never overlap
             for w, h in ((940, 620), (850, 340), (859, 850)):
                 c = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True)

@@ -322,12 +322,13 @@ function attach(cm, o){
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const mkDel = into => { const b = mk('', 'del', 'Delete', into); b.dataset.k = 'Delete'; b.innerHTML = DEL_ICON; return b; };
   mkDel(keysLine); // pinned, so it is never scrolled out of reach
+  const checkKey = o.onCheck ? mk('Check', 'check', 'Check answer', keysLine) : null;   // shows only when the question bar has no room (app.html)
   const runKey = mk('Run ▶', 'run', 'Run the query', keysLine); // pinned at the right end, outside the scrolling row
   if (lite) {
     bar.classList.add('lite');
     lite.words.forEach(w => mk(w, 'word', null, wordsRow)); sep(wordsRow);
     lite.syms.forEach(s => mk(s, 'sym', SYM_NAMES[s] || null, wordsRow));
-    wordsLine.append(keysLine.querySelector('.del'), runKey); keysLine.remove();
+    wordsLine.append(keysLine.querySelector('.del'), ...(checkKey ? [checkKey] : []), runKey); keysLine.remove();
   }
   // ---- the one-thumb bar: shelf (names / words / symbols), clause rail, thumb row ----
   const kb2on = () => !lite && !!(o.keyBar2 && o.keyBar2());
@@ -416,6 +417,7 @@ function attach(cm, o){
     const sfx = (n, x) => { try { win.SQLSound && win.SQLSound.play(n, x); } catch (e) {} };
     if (el.classList.contains('chip')) { sfx('select'); return insertChip(el.dataset.text); }
     if (el === fmtKey) { sfx('swipe'); return o.onFormat && o.onFormat(); }
+    if (el === checkKey) { cm.getInputField().blur(); exitSnap(); return setTimeout(o.onCheck, 220); }   // after the keyboard layout goes, so the verdict can scroll into view
     if (el === runKey || el === runKey2) { cm.getInputField().blur(); exitSnap(); return o.onRun && o.onRun(); }
     if (el !== runKey) sfx('type');
     if (isDel(el)) return delOne();
@@ -688,7 +690,8 @@ function attach(cm, o){
   // the visible area: strip, code, and the key bar sitting right on the keyboard. Inside a frame that cannot see the
   // keyboard (e.g. the Claude app) nothing changes.
   let baseH = win.innerHeight, snapped = false;
-  onGlobal(win, 'resize', () => { if (!focused) baseH = win.innerHeight; });
+  let baseW = win.innerWidth;   // a new width is a fold or a turn: measure the keyboard against the new screen
+  onGlobal(win, 'resize', () => { if (!focused || win.innerWidth !== baseW) baseH = win.innerHeight; baseW = win.innerWidth; });
   function kbLost(){ const vv = win.visualViewport; return vv ? Math.max(0, baseH - vv.height) : 0; }
   function exitSnap(){
     if (!snapped) return; snapped = false; const card = o.card && o.card();
@@ -709,7 +712,7 @@ function attach(cm, o){
     doc.documentElement.style.setProperty('--kbtop', top + 'px'); doc.documentElement.style.setProperty('--kbcode', Math.round(room - A().offsetHeight) + 'px');   // the room beside the code, for .duo
     cm.setSize(null, Math.max(room < 230 ? 40 : 80, Math.round(room - used))); cm.scrollIntoView(null, room < 230 ? 4 : 24); schedule();
   }
-  onGlobal(win.visualViewport, 'resize', snapCheck); onGlobal(win.visualViewport, 'scroll', snapCheck);
+  onGlobal(win.visualViewport, 'resize', snapCheck); onGlobal(win.visualViewport, 'scroll', snapCheck); onGlobal(win, 'sqllayout', snapCheck);
   cm.on('focus', () => { baseH = Math.max(baseH, win.innerHeight); setTimeout(snapCheck, 50); });
   cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) exitSnap(); }, 150));
   syncBar();

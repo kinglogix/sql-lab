@@ -49,7 +49,9 @@
   /* ---------- storage: localStorage is what the app reads; Preferences is the copy the OS will not purge ---------- */
   var PREFIX = 'nwlab.', Pref = P.Preferences, store = window.localStorage;
   var proto = window.Storage.prototype, set0 = proto.setItem, remove0 = proto.removeItem;
-  var mirroring = false, pending = {}, timer = 0;
+  var mirroring = false, pending = {}, timer = 0, frozen = false;
+  // Set while the saved copy has not been read back yet. Outside the nwlab.* prefix, so it is never counted as progress.
+  var UNFINISHED = 'sql-lab.recovering', SAFETY = 'sql-lab.safety';
   function mine(k) { return String(k).indexOf(PREFIX) === 0; }
   function localKeys() { var out = []; for (var i = 0; i < store.length; i++) { var k = store.key(i); if (k && mine(k)) out.push(k); } return out; }
   function flush() {
@@ -60,33 +62,89 @@
   }
   function schedule() { if (document.hidden) flush(); else if (!timer) timer = setTimeout(flush, 800); }
   proto.setItem = function (k, v) {
+    if (frozen && this === store && mine(k)) return;   // about to reload onto the recovered copy
     set0.call(this, k, v);
     if (this === store && mine(k)) { pending[k] = String(v); schedule(); remindSoon(String(k)); }
   };
   proto.removeItem = function (k) {
+    if (frozen && this === store && mine(k)) return;
     remove0.call(this, k);
     if (this === store && mine(k)) { delete pending[k]; if (mirroring) call(Pref, 'remove', {key: String(k)}); remindSoon(String(k)); }  // at once: a reload may follow
   };
   function startMirror() { mirroring = true; localKeys().forEach(function (k) { pending[k] = store.getItem(k); }); flush(); }
 
-  // Resolves when the app may boot. If anything had to be restored, the page reloads instead, so every script reads it.
-  var ready = new Promise(function (resolve) {
-    if (!Pref) return resolve();
-    if (localKeys().length) { startMirror(); return resolve(); }   // the page has data: it is the newest copy
-    var settled = false;
-    // No answer: boot without mirroring, so an empty start can never overwrite the saved copy.
-    var giveUp = setTimeout(function () { settled = true; resolve(); }, 5000);
-    function fail() { if (settled) return; settled = true; clearTimeout(giveUp); resolve(); }
-    Pref.keys().then(function (r) {
+  /* ---------- putting two copies together: nothing solved is lost from either ---------- */
+  function parse(raw) { try { return {v: JSON.parse(raw)}; } catch (e) { return null; } }
+  function plain(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  // a wins where the two cannot be combined; 'done' beats 'tried' wherever it is
+  function merge(a, b) {
+    if (a === undefined) return b;
+    if (b === 'done') return b;
+    if (!plain(a) || !plain(b)) return a;
+    var out = {};
+    Object.keys(b).concat(Object.keys(a)).forEach(function (k) {
+      out[k] = merge(Object.prototype.hasOwnProperty.call(a, k) ? a[k] : undefined, Object.prototype.hasOwnProperty.call(b, k) ? b[k] : undefined);
+    });
+    return out;
+  }
+  function mergeRaw(key, a, b) {
+    var x = parse(a), y = parse(b);
+    if (!x || !y) return a;
+    if (/\.(.+\.)?activity$/.test(key) && Array.isArray(x.v) && Array.isArray(y.v))
+      return JSON.stringify(x.v.concat(y.v.filter(function (d) { return x.v.indexOf(d) < 0; })).sort());
+    return plain(x.v) && plain(y.v) ? JSON.stringify(merge(x.v, y.v)) : a;
+  }
+  // how much real learning a copy holds: solved questions, lesson records, warm-up schedule, drafts
+  function learned(copy) {
+    return Object.keys(copy).reduce(function (n, k) {
+      var m = /\.(progress|learn|review|drafts)$/.exec(k), x = m && parse(copy[k]);
+      if (!x || !plain(x.v)) return n;
+      return n + Object.keys(x.v).filter(function (id) { return m[1] !== 'progress' || x.v[id] === 'done'; }).length;
+    }, 0);
+  }
+  // Writes saved + local together into localStorage; -> how many keys of localStorage changed.
+  function combine(saved) {
+    var local = {}; localKeys().forEach(function (k) { local[k] = store.getItem(k); });
+    var savedFirst = learned(saved) >= learned(local), n = 0;
+    Object.keys(saved).forEach(function (k) {
+      var v = !(k in local) ? saved[k] : local[k] === saved[k] ? local[k] : savedFirst ? mergeRaw(k, saved[k], local[k]) : mergeRaw(k, local[k], saved[k]);
+      if (v !== local[k]) { set0.call(store, k, v); n++; }
+    });
+    return n;
+  }
+  function readSaved() {
+    return Pref.keys().then(function (r) {
       var keys = ((r && r.keys) || []).filter(mine);
       return Promise.all(keys.map(function (k) { return Pref.get({key: k}).then(function (g) { return [k, g && g.value]; }); }));
     }).then(function (pairs) {
-      if (settled) return;
-      var n = 0;
-      pairs.forEach(function (kv) { if (kv[1] != null && store.getItem(kv[0]) === null) { set0.call(store, kv[0], kv[1]); n++; } });
-      settled = true; clearTimeout(giveUp);
-      if (n) { api.restored = n; api.reload(); return; }
-      startMirror(); resolve();
+      var saved = {}; pairs.forEach(function (kv) { if (kv[1] != null) saved[kv[0]] = kv[1]; });
+      return saved;
+    });
+  }
+  // Before the saved copy can be written over with something different, keep what it held.
+  function keepSafety(saved) {
+    var differs = Object.keys(saved).some(function (k) { var v = store.getItem(k); return v !== null && v !== saved[k]; });
+    return differs ? Promise.resolve(Pref.set({key: SAFETY, value: JSON.stringify(saved)})) : Promise.resolve();
+  }
+
+  // Resolves when the app may boot. If anything had to be restored, the page reloads instead, so every script reads it.
+  var ready = new Promise(function (resolve) {
+    if (!Pref) return resolve();
+    // The page has data and no recovery is waiting: it is the newest copy.
+    if (localKeys().length && store.getItem(UNFINISHED) === null) { startMirror(); return resolve(); }
+    set0.call(store, UNFINISHED, '1');
+    // No answer: boot without mirroring, so an empty start can never overwrite the saved copy. The marker stays.
+    var giveUp = setTimeout(resolve, 5000);
+    function fail() { clearTimeout(giveUp); resolve(); }
+    readSaved().then(function (saved) {
+      return keepSafety(saved).then(function () {   // however late: the two copies are put together before any mirroring
+        clearTimeout(giveUp);
+        if (window.__sqlLabSaveDraft) try { window.__sqlLabSaveDraft(); } catch (e) {}   // a late answer: the app is already open
+        var n = combine(saved);
+        remove0.call(store, UNFINISHED);
+        if (n) { api.restored = n; frozen = true; api.reload(); return; }
+        startMirror(); resolve();
+      });
     }).catch(fail);
   });
 
@@ -1721,6 +1779,9 @@ li.CodeMirror-hint-active {
 .hname input,.setname input{font:15px var(--sans);padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);min-width:0;width:min(220px,100%)}
 .setname small{display:block;color:var(--muted);font-size:12.5px}
 .setname{display:grid;gap:6px;margin:0 0 14px}
+/* the way out of the editor stays on the chalkboard when a narrow strip drops its other lines (the board is hidden on phones) */
+:root.lofi #roomStrip .chalk span.chk-esc.chk-esc{display:inline;grid-column:1/-1}
+:root.lofi #roomStrip .chalk.chalk{line-height:13px;padding-block:2px 3px}   /* so the third line still stands inside the strip */
 /* ---------- side by side: open folds and turned phones (setDuo) ---------- */
 .app.duo.v-practice main{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);grid-template-rows:auto auto auto auto auto minmax(0,1fr);column-gap:14px;padding:12px max(14px,env(safe-area-inset-right,0px)) 24px max(14px,env(safe-area-inset-left,0px));align-items:start}
 .app.duo.v-practice main>*{grid-column:2;min-width:0;margin-top:0}
@@ -1794,6 +1855,10 @@ body.kbsnap .runset{display:none!important}
 .exbtn .st.done.helped,:root.lofi .exbtn .st.done.helped{background:transparent}
 .keybar .kk.run{display:none;margin-right:max(10px,env(safe-area-inset-right,0px));font-family:var(--sans);font-weight:600;color:var(--onprimary);background:var(--sky);border-color:transparent}
 .editor-wrap.kbsnap .keybar .kk.run{display:inline-block}
+/* a phone on its side while typing has no room for the question bar, so Check moves down beside Run (only where it fits) */
+.keybar .kk.check{display:none;font-family:var(--sans);font-weight:600;color:var(--sky);background:var(--card);border:1.5px solid var(--sky)}
+@media (min-width:700px){ .editor-wrap.kbsnap.kbtiny .keybar .kk.check{display:inline-block}
+  .editor-wrap.kbsnap.kbtiny .keybar:has(>.kbkeys>.check){grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)} }   /* a little more for the symbols */
 /* Keep the browser focus ring off the editor input */
 .CodeMirror [contenteditable]:focus,.CodeMirror [contenteditable]:focus-visible,.CodeMirror textarea:focus-visible{outline:none!important;box-shadow:none!important}
 /* ---------- editor kit: bracket outline + SQL key bar (src/editorkit.js) ---------- */
@@ -2391,6 +2456,9 @@ main.wu .pager{visibility:hidden}
 .btn.danger.solid{background:var(--pinktext);border-color:var(--pinktext);color:var(--onprimary);font-weight:600}
 :root.lofi-night .btn.danger.solid,:root.theme-dark .btn.danger.solid{color:#2a1d22}
 .dzconfirm{flex-basis:100%;display:flex;flex-direction:column;gap:8px;background:var(--card);border-radius:10px;padding:10px 12px;font-size:13.5px}
+#staleNote{width:min(360px,calc(100% - 32px));margin:auto;padding:18px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--fg)}
+#staleNote p{margin:0 0 14px}
+#staleNote::backdrop{background:color-mix(in srgb,var(--ink) 45%,transparent)}
 #startupPreview{width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:var(--card);color:var(--fg)}
 #startupPreview[open]{display:flex;flex-direction:column}
 #startupPreview header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;font-size:14px}
@@ -3893,8 +3961,8 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
     <div class="editor-wrap">
       <div class="edbar" id="roomStrip">
         <div class="roomdeco" aria-hidden="true"><div data-slot="wall-left"></div><div data-slot="window"></div><div data-slot="wall-right"></div><div data-slot="ledge-left"></div><div data-slot="ledge-right"></div></div>
-        <span class="kbd">Alt + X, F5 or Ctrl/⌘ + Enter runs · Ctrl + Space suggests</span>
-        <div class="chalk" id="roomChalk" role="note" aria-label="Keyboard shortcuts"><span><b>Alt + X</b> · run</span><span><b>Ctrl + Space</b> · suggest</span><span><b>Ctrl + Enter</b> · run</span><span><b>Shift + Ctrl + Enter</b> · check</span></div>
+        <span class="kbd">Alt + X, F5 or Ctrl/⌘ + Enter runs · Ctrl + Space suggests · Esc, then Tab leaves</span>
+        <div class="chalk" id="roomChalk" role="note" aria-label="Keyboard shortcuts"><span><b>Alt + X</b> · run</span><span><b>Ctrl + Space</b> · suggest</span><span><b>Ctrl + Enter</b> · run</span><span><b>Shift + Ctrl + Enter</b> · check</span><span class="chk-esc"><b>Esc, Tab</b> · leave editor</span></div>
         <button class="btn ghost fmtbtn" id="fmtBtn" title="Tidy up: one clause per line, indents, capitals (Shift + Alt + F)" aria-label="Format: tidy up the query"><svg class="fmtico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4.5 19.5 L14 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M13 8.2 l1.6 1.6 M15.2 6 l3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17.5 2.5 l.7 1.9 1.9.7 -1.9.7 -.7 1.9 -.7-1.9 -1.9-.7 1.9-.7z" fill="var(--sun,#e3a83b)" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M8 3.5 l.45 1.2 1.2.45 -1.2.45 -.45 1.2 -.45-1.2 -1.2-.45 1.2-.45z" fill="var(--pinktext,#c7607a)" stroke="none"/><path d="M20 13 l.4 1 1 .4 -1 .4 -.4 1 -.4-1 -1-.4 1-.4z" fill="var(--sky,#4f8fa3)" stroke="none"/></svg><span class="fmtlbl">Format</span></button><button class="btn ghost" id="resetBtn" title="Restore the starter text">Clear</button>
         <span class="runset" id="runset"><button class="btn" id="runBtn">Run</button><button class="btn primary" id="checkBtn">Check answer</button></span>
         <div class="skynook" id="skynook"><div class="ground" id="skyground"></div><div class="skybubble" id="skybubble" role="status" aria-live="polite"></div></div>
@@ -3985,7 +4053,7 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
 .settings .aboutby{margin:0;padding:4px 20px 14px;font:500 13px/1.4 'Hanken Grotesk',sans-serif;color:var(--muted);text-align:center}
 </style>
 <script>
-window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","items":[{"name":"Northwind sample data","use":"The tables you practise on (Microsoft SQL Server Sample Code).","holder":"© Microsoft Corporation","licence":"MIT","note":"Converted for SQL Lab from a SQL Server script into a browser format; some columns are left out.","text":"Microsoft SQL Server Sample Code\n\nCopyright (c) Microsoft Corporation\n\nAll rights reserved.\n\nMIT License.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\n of this software and associated documentation files (the \"Software\"), to deal\n in the Software without restriction, including without limitation the rights\n to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n copies of the Software, and to permit persons to whom the Software is\n furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\n all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\n OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\n THE SOFTWARE."},{"name":"sql.js","use":"Runs the database inside your browser.","holder":"© 2017 sql.js authors","licence":"MIT","note":"The authors list follows the licence.","text":"MIT license\n===========\n\nCopyright (c) 2017 sql.js authors (see AUTHORS)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n\n\n# Some portions of the Makefile taken from:\nCopyright 2017 Ryusei Yamaguchi\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software is furnished to do so,\nsubject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR\nCOPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER\nIN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN\nCONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n\nOphir LOJKINE \u003cpere.jobs@gmail.com> (https://github.com/lovasoa)\n@kripken\n@hankinsoft\n@firien\n@dinedal\n@taytay\n@kaizhu256\n@brodybits"},{"name":"SQLite","use":"The database engine inside sql.js.","holder":"Its authors disclaim copyright","licence":"Public domain","note":"","text":"SQLite is in the public domain. Its source files carry this notice in place of a licence:\n\nThe author disclaims copyright to this source code.  In place of\na legal notice, here is a blessing:\n\n   May you do good and not evil.\n   May you find forgiveness for yourself and forgive others.\n   May you share freely, never taking more than you give."},{"name":"Emscripten runtime","use":"Support code compiled into sql.js.","holder":"© Emscripten authors","licence":"MIT or University of Illinois/NCSA","note":"","text":"Emscripten is available under 2 licenses, the MIT license and the\nUniversity of Illinois/NCSA Open Source License.\n\nBoth are permissive open source licenses, with little if any\npractical difference between them.\n\nThe reason for offering both is that (1) the MIT license is\nwell-known, while (2) the University of Illinois/NCSA Open Source\nLicense allows Emscripten's code to be integrated upstream into\nLLVM, which uses that license, should the opportunity arise.\n\nThe full text of both licenses follows.\n\n==============================================================================\n\nCopyright (c) 2010-2014 Emscripten authors, see AUTHORS file.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n\n==============================================================================\n\nCopyright (c) 2010-2014 Emscripten authors, see AUTHORS file.\nAll rights reserved.\n\nPermission is hereby granted, free of charge, to any person obtaining a\ncopy of this software and associated documentation files (the\n\"Software\"), to deal with the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\n    Redistributions of source code must retain the above copyright\n    notice, this list of conditions and the following disclaimers.\n\n    Redistributions in binary form must reproduce the above\n    copyright notice, this list of conditions and the following disclaimers\n    in the documentation and/or other materials provided with the\n    distribution.\n\n    Neither the names of Mozilla,\n    nor the names of its contributors may be used to endorse\n    or promote products derived from this Software without specific prior\n    written permission. \n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS\nOR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR\nANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS WITH THE SOFTWARE.\n\n==============================================================================\n\nThis program uses portions of Node.js source code located in src/library_path.js,\nin accordance with the terms of the MIT license. Node's license follows:\n\n    \"\"\"\n        Copyright Joyent, Inc. and other Node contributors. All rights reserved.\n        Permission is hereby granted, free of charge, to any person obtaining a copy\n        of this software and associated documentation files (the \"Software\"), to\n        deal in the Software without restriction, including without limitation the\n        rights to use, copy, modify, merge, publish, distribute, sublicense, and/or\n        sell copies of the Software, and to permit persons to whom the Software is\n        furnished to do so, subject to the following conditions:\n\n        The above copyright notice and this permission notice shall be included in\n        all copies or substantial portions of the Software.\n\n        THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n        IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n        FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n        AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n        LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\n        FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS\n        IN THE SOFTWARE.\n    \"\"\"\n\nThe musl libc project is bundled in this repo, and it has the MIT license, see\nsystem/lib/libc/musl/COPYRIGHT\n\nThe third_party/ subdirectory contains code with other licenses. None of it is\nused by default, but certain options use it (e.g., the optional closure compiler\nflag will run closure compiler from third_party/)."},{"name":"musl C library","use":"Part of the Emscripten runtime inside sql.js.","holder":"© Rich Felker and others","licence":"MIT","note":"","text":"musl as a whole is licensed under the following standard MIT license:\n\n----------------------------------------------------------------------\nCopyright © 2005-2020 Rich Felker, et al.\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n----------------------------------------------------------------------\n\nAuthors/contributors include:\n\nA. Wilcox\nAda Worcester\nAlex Dowad\nAlex Suykov\nAlexander Monakov\nAndre McCurdy\nAndrew Kelley\nAnthony G. Basile\nAric Belsito\nArvid Picciani\nBartosz Brachaczek\nBenjamin Peterson\nBobby Bingham\nBoris Brezillon\nBrent Cook\nChris Spiegel\nClément Vasseur\nDaniel Micay\nDaniel Sabogal\nDaurnimator\nDavid Carlier\nDavid Edelsohn\nDenys Vlasenko\nDmitry Ivanov\nDmitry V. Levin\nDrew DeVault\nEmil Renner Berthing\nFangrui Song\nFelix Fietkau\nFelix Janda\nGianluca Anzolin\nHauke Mehrtens\nHe X\nHiltjo Posthuma\nIsaac Dunham\nJaydeep Patil\nJens Gustedt\nJeremy Huntwork\nJo-Philipp Wich\nJoakim Sindholt\nJohn Spencer\nJulien Ramseier\nJustin Cormack\nKaarle Ritvanen\nKhem Raj\nKylie McClain\nLeah Neukirchen\nLuca Barbato\nLuka Perkov\nLynn Ochs\nM Farkas-Dyck (Strake)\nMahesh Bodapati\nMarkus Wichmann\nMasanori Ogino\nMichael Clark\nMichael Forney\nMikhail Kremnyov\nNatanael Copa\nNicholas J. Kain\norc\nPascal Cuoq\nPatrick Oppenlander\nPetr Hosek\nPetr Skocik\nPierre Carrier\nReini Urban\nRich Felker\nRichard Pennington\nRyan Fairfax\nSamuel Holland\nSegev Finer\nShiz\nsin\nSolar Designer\nStefan Kristiansson\nStefan O'Rear\nSzabolcs Nagy\nTimo Teräs\nTrutz Behn\nWill Dietz\nWilliam Haddon\nWilliam Pitcock\n\nPortions of this software are derived from third-party works licensed\nunder terms compatible with the above MIT license:\n\nThe TRE regular expression implementation (src/regex/reg* and\nsrc/regex/tre*) is Copyright © 2001-2008 Ville Laurikari and licensed\nunder a 2-clause BSD license (license text in the source files). The\nincluded version has been heavily modified by Rich Felker in 2012, in\nthe interests of size, simplicity, and namespace cleanliness.\n\nMuch of the math library code (src/math/* and src/complex/*) is\nCopyright © 1993,2004 Sun Microsystems or\nCopyright © 2003-2011 David Schultz or\nCopyright © 2003-2009 Steven G. Kargl or\nCopyright © 2003-2009 Bruce D. Evans or\nCopyright © 2008 Stephen L. Moshier or\nCopyright © 2017-2018 Arm Limited\nand labelled as such in comments in the individual source files. All\nhave been licensed under extremely permissive terms.\n\nThe ARM memcpy code (src/string/arm/memcpy.S) is Copyright © 2008\nThe Android Open Source Project and is licensed under a two-clause BSD\nlicense. It was taken from Bionic libc, used on Android.\n\nThe AArch64 memcpy and memset code (src/string/aarch64/*) are\nCopyright © 1999-2019, Arm Limited.\n\nThe implementation of DES for crypt (src/crypt/crypt_des.c) is\nCopyright © 1994 David Burren. It is licensed under a BSD license.\n\nThe implementation of blowfish crypt (src/crypt/crypt_blowfish.c) was\noriginally written by Solar Designer and placed into the public\ndomain. The code also comes with a fallback permissive license for use\nin jurisdictions that may not recognize the public domain.\n\nThe smoothsort implementation (src/stdlib/qsort.c) is Copyright © 2011\nLynn Ochs and is licensed under an MIT-style license.\n\nThe x86_64 port was written by Nicholas J. Kain and is licensed under\nthe standard MIT terms.\n\nThe mips and microblaze ports were originally written by Richard\nPennington for use in the ellcc project. The original code was adapted\nby Rich Felker for build system and code conventions during upstream\nintegration. It is licensed under the standard MIT terms.\n\nThe mips64 port was contributed by Imagination Technologies and is\nlicensed under the standard MIT terms.\n\nThe powerpc port was also originally written by Richard Pennington,\nand later supplemented and integrated by John Spencer. It is licensed\nunder the standard MIT terms.\n\nAll other files which have no copyright comments are original works\nproduced specifically for use as part of this library, written either\nby Rich Felker, the main author of the library, or by one or more\ncontibutors listed above. Details on authorship of individual files\ncan be found in the git version control history of the project. The\nomission of copyright and license comments in each file is in the\ninterest of source tree size.\n\nIn addition, permission is hereby granted for all public header files\n(include/* and arch/*/bits/*) and crt files intended to be linked into\napplications (crt/*, ldso/dlstart.c, and arch/*/crt_arch.h) to omit\nthe copyright notice and permission notice otherwise required by the\nlicense, and to use these files without any requirement of\nattribution. These files include substantial contributions from:\n\nBobby Bingham\nJohn Spencer\nNicholas J. Kain\nRich Felker\nRichard Pennington\nStefan Kristiansson\nSzabolcs Nagy\n\nall of whom have explicitly granted such permission.\n\nThis file previously contained text expressing a belief that most of\nthe files covered by the above exception were sufficiently trivial not\nto be subject to copyright, resulting in confusion over whether it\nnegated the permissions granted in the license. In the spirit of\npermissive licensing, and of not having licensing issues being an\nobstacle to adoption, that text has been removed."},{"name":"CodeMirror 5","use":"The SQL editor.","holder":"© Marijn Haverbeke and others","licence":"MIT","note":"","text":"MIT License\n\nCopyright (C) 2017 by Marijn Haverbeke \u003cmarijn@haverbeke.berlin> and others\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE."},{"name":"Fredoka","use":"Headings.","holder":"© 2016 The Fredoka Project Authors","licence":"SIL OFL 1.1","note":"Unmodified subset files, as shipped by Fontsource.","text":"Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."},{"name":"Hanken Grotesk","use":"Reading text.","holder":"© 2021 The Hanken Grotesk Project Authors","licence":"SIL OFL 1.1","note":"Unmodified subset files, as shipped by Fontsource.","text":"Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk) HankenGrotesk-Italic[wght].ttf: Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."},{"name":"JetBrains Mono","use":"Code.","holder":"© 2020 The JetBrains Mono Project Authors","licence":"SIL OFL 1.1","note":"Unmodified subset files, as shipped by Fontsource.","text":"Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) JetBrainsMono-Italic[wght].ttf: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."},{"name":"UI sounds: SND01 \"sine\"","use":"Soft taps and chimes.","holder":"Yasuhiro Tsuchiya; SND (snd.dev), Dentsu Inc.","licence":"SND terms of use","note":"","text":"SND01 \"sine\" by Yasuhiro Tsuchiya, from SND (snd.dev), Dentsu Inc.\n\nFree for personal and commercial use under SND's terms of use; copyright stays with the sound designer. Adapted (resampled and levelled) for SQL Lab."}]};
+window.__ABOUT = {"standalone":true,"version":"2026.12.25","build":"455593","items":[{"name":"Northwind sample data","use":"The tables you practise on (Microsoft SQL Server Sample Code).","holder":"© Microsoft Corporation","licence":"MIT","note":"Converted for SQL Lab from a SQL Server script into a browser format; some columns are left out.","text":"Microsoft SQL Server Sample Code\n\nCopyright (c) Microsoft Corporation\n\nAll rights reserved.\n\nMIT License.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\n of this software and associated documentation files (the \"Software\"), to deal\n in the Software without restriction, including without limitation the rights\n to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n copies of the Software, and to permit persons to whom the Software is\n furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\n all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\n OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\n THE SOFTWARE."},{"name":"sql.js","use":"Runs the database inside your browser.","holder":"© 2017 sql.js authors","licence":"MIT","note":"The authors list follows the licence.","text":"MIT license\n===========\n\nCopyright (c) 2017 sql.js authors (see AUTHORS)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n\n\n# Some portions of the Makefile taken from:\nCopyright 2017 Ryusei Yamaguchi\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software is furnished to do so,\nsubject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR\nCOPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER\nIN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN\nCONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n\nOphir LOJKINE \u003cpere.jobs@gmail.com> (https://github.com/lovasoa)\n@kripken\n@hankinsoft\n@firien\n@dinedal\n@taytay\n@kaizhu256\n@brodybits"},{"name":"SQLite","use":"The database engine inside sql.js.","holder":"Its authors disclaim copyright","licence":"Public domain","note":"","text":"SQLite is in the public domain. Its source files carry this notice in place of a licence:\n\nThe author disclaims copyright to this source code.  In place of\na legal notice, here is a blessing:\n\n   May you do good and not evil.\n   May you find forgiveness for yourself and forgive others.\n   May you share freely, never taking more than you give."},{"name":"Emscripten runtime","use":"Support code compiled into sql.js.","holder":"© Emscripten authors","licence":"MIT or University of Illinois/NCSA","note":"","text":"Emscripten is available under 2 licenses, the MIT license and the\nUniversity of Illinois/NCSA Open Source License.\n\nBoth are permissive open source licenses, with little if any\npractical difference between them.\n\nThe reason for offering both is that (1) the MIT license is\nwell-known, while (2) the University of Illinois/NCSA Open Source\nLicense allows Emscripten's code to be integrated upstream into\nLLVM, which uses that license, should the opportunity arise.\n\nThe full text of both licenses follows.\n\n==============================================================================\n\nCopyright (c) 2010-2014 Emscripten authors, see AUTHORS file.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n\n==============================================================================\n\nCopyright (c) 2010-2014 Emscripten authors, see AUTHORS file.\nAll rights reserved.\n\nPermission is hereby granted, free of charge, to any person obtaining a\ncopy of this software and associated documentation files (the\n\"Software\"), to deal with the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\n    Redistributions of source code must retain the above copyright\n    notice, this list of conditions and the following disclaimers.\n\n    Redistributions in binary form must reproduce the above\n    copyright notice, this list of conditions and the following disclaimers\n    in the documentation and/or other materials provided with the\n    distribution.\n\n    Neither the names of Mozilla,\n    nor the names of its contributors may be used to endorse\n    or promote products derived from this Software without specific prior\n    written permission. \n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS\nOR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR\nANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS WITH THE SOFTWARE.\n\n==============================================================================\n\nThis program uses portions of Node.js source code located in src/library_path.js,\nin accordance with the terms of the MIT license. Node's license follows:\n\n    \"\"\"\n        Copyright Joyent, Inc. and other Node contributors. All rights reserved.\n        Permission is hereby granted, free of charge, to any person obtaining a copy\n        of this software and associated documentation files (the \"Software\"), to\n        deal in the Software without restriction, including without limitation the\n        rights to use, copy, modify, merge, publish, distribute, sublicense, and/or\n        sell copies of the Software, and to permit persons to whom the Software is\n        furnished to do so, subject to the following conditions:\n\n        The above copyright notice and this permission notice shall be included in\n        all copies or substantial portions of the Software.\n\n        THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n        IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n        FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n        AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n        LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\n        FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS\n        IN THE SOFTWARE.\n    \"\"\"\n\nThe musl libc project is bundled in this repo, and it has the MIT license, see\nsystem/lib/libc/musl/COPYRIGHT\n\nThe third_party/ subdirectory contains code with other licenses. None of it is\nused by default, but certain options use it (e.g., the optional closure compiler\nflag will run closure compiler from third_party/)."},{"name":"musl C library","use":"Part of the Emscripten runtime inside sql.js.","holder":"© Rich Felker and others","licence":"MIT","note":"","text":"musl as a whole is licensed under the following standard MIT license:\n\n----------------------------------------------------------------------\nCopyright © 2005-2020 Rich Felker, et al.\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n----------------------------------------------------------------------\n\nAuthors/contributors include:\n\nA. Wilcox\nAda Worcester\nAlex Dowad\nAlex Suykov\nAlexander Monakov\nAndre McCurdy\nAndrew Kelley\nAnthony G. Basile\nAric Belsito\nArvid Picciani\nBartosz Brachaczek\nBenjamin Peterson\nBobby Bingham\nBoris Brezillon\nBrent Cook\nChris Spiegel\nClément Vasseur\nDaniel Micay\nDaniel Sabogal\nDaurnimator\nDavid Carlier\nDavid Edelsohn\nDenys Vlasenko\nDmitry Ivanov\nDmitry V. Levin\nDrew DeVault\nEmil Renner Berthing\nFangrui Song\nFelix Fietkau\nFelix Janda\nGianluca Anzolin\nHauke Mehrtens\nHe X\nHiltjo Posthuma\nIsaac Dunham\nJaydeep Patil\nJens Gustedt\nJeremy Huntwork\nJo-Philipp Wich\nJoakim Sindholt\nJohn Spencer\nJulien Ramseier\nJustin Cormack\nKaarle Ritvanen\nKhem Raj\nKylie McClain\nLeah Neukirchen\nLuca Barbato\nLuka Perkov\nLynn Ochs\nM Farkas-Dyck (Strake)\nMahesh Bodapati\nMarkus Wichmann\nMasanori Ogino\nMichael Clark\nMichael Forney\nMikhail Kremnyov\nNatanael Copa\nNicholas J. Kain\norc\nPascal Cuoq\nPatrick Oppenlander\nPetr Hosek\nPetr Skocik\nPierre Carrier\nReini Urban\nRich Felker\nRichard Pennington\nRyan Fairfax\nSamuel Holland\nSegev Finer\nShiz\nsin\nSolar Designer\nStefan Kristiansson\nStefan O'Rear\nSzabolcs Nagy\nTimo Teräs\nTrutz Behn\nWill Dietz\nWilliam Haddon\nWilliam Pitcock\n\nPortions of this software are derived from third-party works licensed\nunder terms compatible with the above MIT license:\n\nThe TRE regular expression implementation (src/regex/reg* and\nsrc/regex/tre*) is Copyright © 2001-2008 Ville Laurikari and licensed\nunder a 2-clause BSD license (license text in the source files). The\nincluded version has been heavily modified by Rich Felker in 2012, in\nthe interests of size, simplicity, and namespace cleanliness.\n\nMuch of the math library code (src/math/* and src/complex/*) is\nCopyright © 1993,2004 Sun Microsystems or\nCopyright © 2003-2011 David Schultz or\nCopyright © 2003-2009 Steven G. Kargl or\nCopyright © 2003-2009 Bruce D. Evans or\nCopyright © 2008 Stephen L. Moshier or\nCopyright © 2017-2018 Arm Limited\nand labelled as such in comments in the individual source files. All\nhave been licensed under extremely permissive terms.\n\nThe ARM memcpy code (src/string/arm/memcpy.S) is Copyright © 2008\nThe Android Open Source Project and is licensed under a two-clause BSD\nlicense. It was taken from Bionic libc, used on Android.\n\nThe AArch64 memcpy and memset code (src/string/aarch64/*) are\nCopyright © 1999-2019, Arm Limited.\n\nThe implementation of DES for crypt (src/crypt/crypt_des.c) is\nCopyright © 1994 David Burren. It is licensed under a BSD license.\n\nThe implementation of blowfish crypt (src/crypt/crypt_blowfish.c) was\noriginally written by Solar Designer and placed into the public\ndomain. The code also comes with a fallback permissive license for use\nin jurisdictions that may not recognize the public domain.\n\nThe smoothsort implementation (src/stdlib/qsort.c) is Copyright © 2011\nLynn Ochs and is licensed under an MIT-style license.\n\nThe x86_64 port was written by Nicholas J. Kain and is licensed under\nthe standard MIT terms.\n\nThe mips and microblaze ports were originally written by Richard\nPennington for use in the ellcc project. The original code was adapted\nby Rich Felker for build system and code conventions during upstream\nintegration. It is licensed under the standard MIT terms.\n\nThe mips64 port was contributed by Imagination Technologies and is\nlicensed under the standard MIT terms.\n\nThe powerpc port was also originally written by Richard Pennington,\nand later supplemented and integrated by John Spencer. It is licensed\nunder the standard MIT terms.\n\nAll other files which have no copyright comments are original works\nproduced specifically for use as part of this library, written either\nby Rich Felker, the main author of the library, or by one or more\ncontibutors listed above. Details on authorship of individual files\ncan be found in the git version control history of the project. The\nomission of copyright and license comments in each file is in the\ninterest of source tree size.\n\nIn addition, permission is hereby granted for all public header files\n(include/* and arch/*/bits/*) and crt files intended to be linked into\napplications (crt/*, ldso/dlstart.c, and arch/*/crt_arch.h) to omit\nthe copyright notice and permission notice otherwise required by the\nlicense, and to use these files without any requirement of\nattribution. These files include substantial contributions from:\n\nBobby Bingham\nJohn Spencer\nNicholas J. Kain\nRich Felker\nRichard Pennington\nStefan Kristiansson\nSzabolcs Nagy\n\nall of whom have explicitly granted such permission.\n\nThis file previously contained text expressing a belief that most of\nthe files covered by the above exception were sufficiently trivial not\nto be subject to copyright, resulting in confusion over whether it\nnegated the permissions granted in the license. In the spirit of\npermissive licensing, and of not having licensing issues being an\nobstacle to adoption, that text has been removed."},{"name":"CodeMirror 5","use":"The SQL editor.","holder":"© Marijn Haverbeke and others","licence":"MIT","note":"","text":"MIT License\n\nCopyright (C) 2017 by Marijn Haverbeke \u003cmarijn@haverbeke.berlin> and others\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE."},{"name":"Fredoka","use":"Headings.","holder":"© 2016 The Fredoka Project Authors","licence":"SIL OFL 1.1","note":"Unmodified subset files, as shipped by Fontsource.","text":"Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."},{"name":"Hanken Grotesk","use":"Reading text.","holder":"© 2021 The Hanken Grotesk Project Authors","licence":"SIL OFL 1.1","note":"Unmodified subset files, as shipped by Fontsource.","text":"Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk) HankenGrotesk-Italic[wght].ttf: Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."},{"name":"JetBrains Mono","use":"Code.","holder":"© 2020 The JetBrains Mono Project Authors","licence":"SIL OFL 1.1","note":"Unmodified subset files, as shipped by Fontsource.","text":"Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) JetBrainsMono-Italic[wght].ttf: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE."},{"name":"Capacitor and its plugins","use":"Turns SQL Lab into the phone app.","holder":"© Drifty Co.","licence":"MIT","note":"Used in the Android and iPhone apps only.","text":"MIT License\n\nCopyright (c) 2017-present Drifty Co.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n\n----- Capacitor plugins -----\n\nCopyright 2020-present Ionic\nhttps://ionic.io\n\nMIT License\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."},{"name":"AndroidX libraries","use":"Android screens, notifications and the start screen.","holder":"© The Android Open Source Project","licence":"Apache 2.0","note":"Used in the Android app only.","text":"                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License."},{"name":"UI sounds: SND01 \"sine\"","use":"Soft taps and chimes.","holder":"Yasuhiro Tsuchiya; SND (snd.dev), Dentsu Inc.","licence":"SND terms of use","note":"","text":"SND01 \"sine\" by Yasuhiro Tsuchiya, from SND (snd.dev), Dentsu Inc.\n\nFree for personal and commercial use under SND's terms of use; copyright stays with the sound designer. Adapted (resampled and levelled) for SQL Lab."}]};
 /* "About, credits & licences": a full-screen page over the app, at #about (or #credits).
    Data (credits, build stamp, which build this is) arrives in window.__ABOUT from src/build.py. */
 (function () {
@@ -4007,7 +4075,10 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
     var back = el('button', {type: 'button', 'class': 'btn ghost', id: 'aboutBack', text: '← Back'});
     back.onclick = leave;
     var privacy = [p('Your progress, name and settings stay in this browser on this device. SQL Lab has no account, no ads and no tracking. Clearing your browser data erases them; you can make a backup in Settings.')];
-    if (d.standalone) privacy.push(p('The app only loads its own files. When you open it from the web, the company hosting those files may log the visit, including your IP address.'));
+    var C = window.Capacitor, native = !!(C && C.isNativePlatform && C.isNativePlatform());
+    if (native) privacy = [p('Your progress, name and settings stay on this phone. SQL Lab has no account, no ads and no tracking. The app keeps a second copy in its own storage, in case the phone clears the first.'),
+      p('If you back up your phone (with Google or iCloud), that backup may include SQL Lab. Deleting the app deletes what it stored on this phone; you can make your own backup in Settings.')];
+    else if (d.standalone) privacy.push(p('The app only loads its own files. When you open it from the web, the company hosting those files may log the visit, including your IP address.'));
     else privacy.push(p('This version runs inside Claude. When you use the tutor or ask for a similar question, what you ask is sent to Claude, along with the question, your SQL and your result. Fonts and code libraries load from Google Fonts and jsDelivr.', 'abclaude'));
     var credits = d.items.map(function (i) {
       var sum = el('summary', {}, [el('span', {'class': 'abname', text: i.name}), el('span', {'class': 'abuse', text: i.use}),
@@ -4218,11 +4289,40 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
     return pdt(s);
   }
   const yr = s => s.length <= 2 ? (+s <= 49 ? 2000 + +s : 1900 + +s) : +s;
+  // Text that us_english SQL Server reads as a date, as the engine stores dates. null = not a form we know.
+  function parseDateText(v) {
+    let s = String(v).trim();
+    if (!s) return '1900-01-01';
+    // an optional time at the end (with AM/PM, and Z or +01:00, which the engine leaves aside)
+    let time = [0, 0, 0, 0];
+    const t = /(?:^|[ ]+|(?<=\d)T)(\d{1,2})(?::(\d{2})(?::(\d{2})(?:[.:](\d{1,7}))?)?(?: *([AaPp])\.?[Mm]\.?)?| *([AaPp])\.?[Mm]\.?)(?: *(?:Z|[+-]\d{2}:\d{2}))?$/.exec(s);
+    if (t) {
+      let h = +t[1]; const ap = (t[5] || t[6] || '').toLowerCase();
+      if (ap) { if (h > 12 && ap === 'a') return null; if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0; }
+      time = [h, +(t[2] || 0), +(t[3] || 0), msOf(t[4])];
+      s = s.slice(0, t.index).trim();
+    }
+    const at = (y, mo, d) => { const o = mk(y, mo, d, ...time); return o ? fmt(o) : null; };
+    if (!s) return at(1900, 1, 1);                                                     // a time on its own
+    const month = w => MONTHS_EN.findIndex(n => n.toLowerCase() === w.toLowerCase() || n.slice(0, 3).toLowerCase() === w.toLowerCase() || (n === 'September' && /^sept$/i.test(w))) + 1;
+    const MON = '([A-Za-z]{3,9})\\.?', Y = '(\\d{4}|\\d{2})';
+    let m;
+    if ((m = /^(\d{4})(\d{2})(\d{2})$/.exec(s))) return at(+m[1], +m[2], +m[3]);
+    if ((m = /^(\d{2})(\d{2})(\d{2})$/.exec(s))) return at(yr(m[1]), +m[2], +m[3]);
+    if ((m = /^(\d{4}) *([-/.]) *(\d{1,2}) *\2 *(\d{1,2})$/.exec(s))) return at(+m[1], +m[3], +m[4]);
+    if ((m = /^(\d{1,2}) *([-/.]) *(\d{1,2}) *\2 *(\d{4}|\d{2})$/.exec(s))) return at(yr(m[4]), +m[1], +m[3]);
+    if ((m = new RegExp('^' + MON + '[ -]*(\\d{1,2})(?: *, *|[ -]+)' + Y + '$').exec(s))) return at(yr(m[3]), month(m[1]), +m[2]);
+    if ((m = new RegExp('^(\\d{1,2})[ -]*' + MON + '[ ,-]*' + Y + '$').exec(s))) return at(yr(m[3]), month(m[2]), +m[1]);
+    if ((m = new RegExp('^(\\d{4})[ -]+' + MON + '[ -]+(\\d{1,2})$').exec(s))) return at(+m[1], month(m[2]), +m[3]);
+    if ((m = new RegExp('^' + MON + '[ ,-]+(\\d{4})$').exec(s))) return at(+m[2], month(m[1]), 1);
+    if ((m = /^(\d{4})$/.exec(s))) return at(+m[1], 1, 1);
+    return null;
+  }
   function toDT(v, kind, tr, style) {
     if (v == null) return null;
     let o;
     if (typeof v === 'number') o = fromT(Date.UTC(1900, 0, 1) + Math.floor(v) * 86400000 + Math.round((v - Math.floor(v)) * 86400000));
-    else o = parseStyled(v, style) || (style == null && /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.test(String(v).trim()) ? parseStyled(v, 101) : null);
+    else o = (style == null && String(v).trim() ? pdt(parseDateText(v)) : null) || parseStyled(v, style);
     if (!o) { if (tr) return null; rt('Conversion failed when converting date and/or time from character string.'); }
     if (kind === 'date') o = Object.assign({}, o, { H: 0, M: 0, S: 0, ms: 0 });
     return fmt(o);
@@ -4341,6 +4441,7 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
     f('__LIKEB', (v, p) => v == null || p == null ? null : (likeRe(String(p)).test(String(v)) ? 1 : 0));
     f('__PLUS', plus); f('__CATIF', catIf);
     f('__DIV0', () => rt('Divide by zero error encountered.'));
+    f('__MANY', () => rt('Subquery returned more than 1 value. Here SQL Server needs a single value: make the inner query return one row (an aggregate, TOP 1 or a tighter WHERE), or use IN for a list.'));
     f('__RIGHT', (s, n) => { if (s == null || n == null) return null; s = String(s); n = Math.trunc(Number(n)); return n <= 0 ? '' : s.slice(Math.max(0, s.length - n)); });
     f('__CHARINDEX', (a, b, c) => charindex(a, b, c));
     f('__DL', (v, u) => datalen(v, u));
@@ -4351,7 +4452,7 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
   // Classes: text | int | real | bit | date.  Optional `sqltypes` in the dataset says which TEXT/INTEGER columns are BIT or dates.
   const METAS = new WeakMap(); let LAST_META = null;
   function buildMeta(data) {
-    const meta = { tables: new Map(), cols: new Map() };
+    const meta = { tables: new Map(), cols: new Map(), data: new Map(), pairs: new Map() };
     for (const [t, spec] of Object.entries(data)) {
       const m = new Map(), hint = spec.sqltypes || {};
       spec.columns.forEach((c, i) => {
@@ -4362,6 +4463,7 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
         meta.cols.get(c.toLowerCase()).add(cls);
       });
       meta.tables.set(t.toLowerCase(), m);
+      meta.data.set(t.toLowerCase(), spec);
     }
     return meta;
   }
@@ -4554,6 +4656,282 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
     return o;
   }
 
+  // ---- date text: SQL Server turns '19970101' or '1/1/1997' into a date when the other side is a date. The engine stores
+  // dates as 'YYYY-MM-DD' text, so those literals are rewritten that way, only where the other side is surely a date.
+  const badDate = v => tsqlError(`Conversion failed when converting date and/or time from character string. SQL Lab can't read ${v} as a date: write it as 'YYYY-MM-DD', such as '1997-01-31'.`);
+  // where the text literal sits inside an operand (brackets allowed around it): {list, i} or null
+  function litSpot(l, a, b) {
+    const idx = []; for (let i = a; i < b; i++) if (isSig(l[i])) idx.push(i);
+    if (idx.length !== 1) return null;
+    const x = l[idx[0]];
+    if (x.g) return isSubquery(x) ? null : litSpot(x.items, 0, x.items.length);
+    return x.k === 'str' ? { list: l, i: idx[0] } : null;
+  }
+  function fixLit(spot, strict) {
+    if (!spot) return;
+    const tok = spot.list[spot.i], d = parseDateText(tok.v.slice(1, -1).replace(/''/g, "'"));
+    if (d == null) { if (strict) throw badDate(tok.v); return; }
+    spot.list[spot.i] = { k: 'str', v: `'${d}'` };
+  }
+  function caseEnd(l, i) { let d = 0; for (let k = i; k < l.length; k++) { const U = W(l[k]); if (U === 'CASE') d++; else if (U === 'END' && --d === 0) return k; } return -1; }
+  // the result branches of a CASE that starts at l[a] and ends at l[e]: [from, to) ranges after THEN and ELSE
+  function caseParts(l, a, e) {
+    const marks = []; let d = 0;
+    for (let k = a; k <= e; k++) { const U = W(l[k]); if (U === 'CASE') d++; else if (U === 'END') d--; if (d === 1 && /^(CASE|WHEN|THEN|ELSE)$/.test(U || '')) marks.push([U, k]); }
+    marks.push(['END', e]);
+    const parts = { base: null, when: [], result: [] };
+    for (let n = 0; n + 1 < marks.length; n++) {
+      const [U, k] = marks[n], r = [k + 1, marks[n + 1][1]];
+      if (U === 'CASE') { if (l.slice(r[0], r[1]).some(isSig)) parts.base = r; }
+      else if (U === 'WHEN') parts.when.push(r); else parts.result.push(r);
+    }
+    return parts;
+  }
+  // A column is looked up where it really comes from: the table, inner query or CTE its name belongs to, in the SELECT
+  // around it or one further out. chain = those SELECTs' FROM lists, innermost last.
+  const scopesOf = (list, ctx, chain) => splitScopes(list).map(sc => ({ s: sc.s, chain: chain.concat([sourcesOf(sc, ctx)]) }));
+  const chainAt = (scopes, i, chain) => { let c = chain; for (const sc of scopes) if (sc.s <= i) c = sc.chain; return c; };
+  // {date, sure}: sure = it is a date column of a real table, passed through as it is
+  const NO_DATE = { date: false, sure: false };
+  // the columns a query hands on: name -> {date, sure}; null when they can't be told
+  function queryColumns(items, ctx, chain, names, seen) {
+    if (seen.has(items)) return null;
+    seen.add(items);
+    const scopes = scopesOf(items, ctx, chain), sc = splitScopes(items)[0];
+    let out = new Map();
+    if (sc) splitCommas(items.slice(listStart(sc), listEnd(sc))).forEach((it, n) => {
+      const e = it.filter(isSig); if (!e.length) return;
+      if (isOp(e[e.length - 1], '*')) {
+        for (const src of scopes[0].chain[scopes[0].chain.length - 1]) if (e.length === 1 || lname(e[0]) === src.alias) {
+          const cols = sourceColumns(src, ctx, chain, seen); if (cols) for (const [k, v] of cols) out.set(k, v);
+        }
+        return;
+      }
+      const inf = itemInfo(it), last = inf.expr.filter(isSig).pop();
+      const name = names && names[n] ? names[n] : inf.alias ? aliasName(inf.alias).toLowerCase() : last && isId(last) ? lname(last) : null;
+      if (name) out.set(name, dateness(inf.expr, ctx, scopes[0].chain, seen));
+    });
+    else if (names) for (const n of names) out.set(n, NO_DATE);              // VALUES
+    else out = null;
+    seen.delete(items);
+    return out;
+  }
+  function sourceColumns(src, ctx, chain, seen) {
+    const given = src.dcols ? [...src.dcols] : null;
+    if (src.items) return queryColumns(src.items, ctx, chain, given, seen);
+    const cte = ctx.ctes.get(src.name);
+    if (cte) return queryColumns(cte.items, ctx, [], cte.cols, seen);
+    const t = ctx.meta.tables.get(src.name);
+    return t ? new Map([...t].map(([c, cls]) => [c, { date: cls === 'date', sure: cls === 'date' }])) : null;
+  }
+  function column(qual, name, ctx, chain, seen) {
+    for (let d = chain.length - 1; d >= 0; d--) {
+      const found = []; let unknown = false;
+      for (const src of chain[d]) {
+        if (qual && src.alias !== qual) continue;
+        const cols = sourceColumns(src, ctx, chain.slice(0, d), seen);
+        if (!cols) unknown = true; else if (cols.has(name)) found.push(cols.get(name));
+        if (qual) return found[0] || NO_DATE;
+      }
+      if (found.length) return { date: found.every(f => f.date), sure: found.every(f => f.sure) };
+      if (unknown) break;
+    }
+    return NO_DATE;
+  }
+  // the column an expression is, brackets aside: {qual, name} or null
+  function plainRef(items) {
+    const s = items.filter(isSig);
+    if (s.length === 1 && s[0].g) return isSubquery(s[0]) ? null : plainRef(s[0].items);
+    if (!s.length || !isId(s[0])) return null;
+    let q = 0; while (isOp(s[q + 1], '.') && isId(s[q + 2])) q += 2;
+    return q === s.length - 1 ? { qual: q ? lname(s[q - 2]) : null, name: lname(s[q]) } : null;
+  }
+  // Is it a date, and surely a real date column? (A text that can't be read is only refused in the second case.)
+  function dateness(items, ctx, chain, seen) {
+    const s = items.filter(isSig), ref = plainRef(items);
+    if (ref) return column(ref.qual, ref.name, ctx, chain, seen || new Set());
+    if (s.length === 1 && s[0].g && isSubquery(s[0])) {
+      const inner = s[0].items, scopes = scopesOf(inner, ctx, chain), sc = splitScopes(inner)[0];
+      const parts = sc ? splitCommas(inner.slice(listStart(sc), listEnd(sc))) : [];
+      return parts.length === 1 ? dateness(itemInfo(parts[0]).expr, ctx, scopes[0].chain, seen) : NO_DATE;
+    }
+    return { date: isDate(items, ctx, chain, seen || new Set()), sure: false };
+  }
+  // Is this expression a date?
+  function isDate(items, ctx, chain, seen) {
+    const s = items.filter(isSig); if (!s.length) return false;
+    const x = s[0], is = e => isDate(e, ctx, chain, seen);
+    if (W(x) === 'CASE') { const e = caseEnd(s, 0); return e === s.length - 1 && caseParts(s, 0, e).result.some(r => is(s.slice(r[0], r[1]))); }
+    if (s.length > 2 && s.slice(1).some(y => isOp(y, '*') || isOp(y, '/') || isOp(y, '%'))) return false;
+    for (let i = 1; i < s.length - 1; i++) if ((isOp(s[i], '+') || isOp(s[i], '-')) && !(s[i - 1].k === 'op' && !s[i - 1].g)) return is(s.slice(0, i)) || is(s.slice(i + 1));
+    if (x.g) return s.length === 1 && (isSubquery(x) ? dateness(s, ctx, chain, seen).date : is(x.items));
+    if (x.k === 'w' && s[1] && s[1].g && !(s[2] && W(s[2]) !== 'OVER')) {
+      const U = x.v.toUpperCase(), a = splitCommas(s[1].items);
+      if (DT_FN.has(U)) return true;
+      if (U === 'CAST' || U === 'TRY_CAST') { const t = s[1].items.filter(isSig); let k = -1; t.forEach((y, n) => { if (W(y) === 'AS') k = n; }); return k >= 0 && /^(DATE|DATETIME2?|SMALLDATETIME)$/.test(W(t[k + 1]) || ''); }
+      if (U === 'CONVERT' || U === 'TRY_CONVERT') { const t = a[0] && a[0].filter(isSig)[0]; return /^(DATE|DATETIME2?|SMALLDATETIME)$/.test(W(t) || ''); }
+      if (['MIN', 'MAX', 'NULLIF', 'ISNULL', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE'].includes(U)) return is(a[0] || []);
+      if (U === 'COALESCE') return a.some(is);
+      if (U === 'IIF') return a.slice(1).some(is);
+      return false;
+    }
+    return !!plainRef(s) && dateness(s, ctx, chain, seen).date;
+  }
+  function passDates(items, ctx) {
+    if (!ctx.checked || !ctx.meta) return items;
+    const before = (l, i) => {
+      const j = prevSig(l, i - 1);
+      if (W(l[j]) === 'END') { let d = 0; for (let k = j; k >= 0; k--) { const U = W(l[k]); if (U === 'END') d++; else if (U === 'CASE' && --d === 0) return [k, j + 1]; } }
+      let a = i - 1; while (a >= 0 && !isDelimAt(l, a)) a--; return [a + 1, i];
+    };
+    const after = (l, i) => {
+      const j = nextSig(l, i + 1);
+      if (W(l[j]) === 'CASE') { const e = caseEnd(l, j); if (e > 0) return [j, e + 1]; }
+      let b = i + 1; while (b < l.length && !isDelimAt(l, b)) b++; return [i + 1, b];
+    };
+    const go = (list, chain) => {
+      const scopes = scopesOf(list, ctx, chain);
+      const l = list.map((x, i) => x.g ? Object.assign({}, x, { items: go(x.items, chainAt(scopes, i, chain)) }) : x);
+      let now = chain;
+      const of = (items, r) => dateness(items.slice(r[0], r[1]), ctx, now);
+      const date = r => of(l, r).date, lit = r => litSpot(l, r[0], r[1]);
+      // the text beside a date: rewritten; refused only when the other side is certainly a real date column
+      const beside = (side, spot) => { if (side.date) fixLit(spot, side.sure); };
+      const pair = (a, b) => { const x = of(l, a); if (x.date) beside(x, lit(b)); else beside(of(l, b), lit(a)); };
+      for (let i = 0; i < l.length; i++) {
+        const x = l[i], U = W(x);
+        now = chainAt(scopes, i, chain);
+        if (!x.g && x.k === 'op' && CMP.has(x.v)) pair(before(l, i), after(l, i));
+        else if (U === 'BETWEEN' || U === 'IN') {
+          let p = prevSig(l, i - 1); const at = W(l[p]) === 'NOT' ? p : i, v = before(l, at);
+          if (U === 'BETWEEN') {
+            const lo = after(l, i); if (W(l[lo[1]]) !== 'AND') continue;
+            const hi = after(l, lo[1]);
+            const d = of(l, v); if (d.date) { beside(d, lit(lo)); beside(d, lit(hi)); } else { const from = of(l, lo); beside(from.date ? from : of(l, hi), lit(v)); }
+          } else {
+            const gi = nextSig(l, i + 1), g = l[gi]; if (!g || !g.g) continue;
+            if (isSubquery(g)) { beside(dateness([g], ctx, now), lit(v)); continue; }
+            const d = of(l, v);
+            if (d.date) { let a = 0; for (let k = 0; k <= g.items.length; k++) if (k === g.items.length || isOp(g.items[k], ',')) { beside(d, litSpot(g.items, a, k)); a = k + 1; } }
+          }
+        } else if (U === 'CASE') {
+          const e = caseEnd(l, i); if (e < 0) continue;
+          const c = caseParts(l, i, e);
+          if (c.base) c.when.forEach(w => pair(c.base, w));
+          if (c.result.some(date)) c.result.forEach(r => fixLit(lit(r), false));
+        } else if (x.k === 'w' && !x.g) {
+          const gi = nextSig(l, i + 1), g = l[gi]; if (!g || !g.g) continue;
+          const F = x.v.toUpperCase(), ranges = []; let a = 0;
+          for (let k = 0; k <= g.items.length; k++) if (k === g.items.length || isOp(g.items[k], ',')) { ranges.push([a, k]); a = k + 1; }
+          const fix = n => { if (ranges[n]) fixLit(litSpot(g.items, ranges[n][0], ranges[n][1]), false); };
+          const isd = r => of(g.items, r).date;
+          if (F === 'DATEADD') fix(2);
+          else if (F === 'DATEDIFF') { fix(1); fix(2); }
+          else if (F === 'DATEPART' || F === 'DATENAME') fix(1);
+          else if (F === 'YEAR' || F === 'MONTH' || F === 'DAY' || F === 'EOMONTH') fix(0);
+          else if ((F === 'ISNULL' || F === 'COALESCE' || F === 'NULLIF' || F === 'IIF') && ranges.slice(F === 'IIF' ? 1 : 0).some(isd)) ranges.forEach((r, n) => { if (F !== 'IIF' || n) fix(n); });
+        }
+      }
+      return l;
+    };
+    return go(items, []);
+  }
+
+  // ---- a subquery used as one value: SQL Server raises an error when it returns two rows, SQLite quietly takes the first.
+  const BEFORE_VALUE = new Set(['SELECT', 'DISTINCT', 'BY', 'WHERE', 'AND', 'OR', 'NOT', 'ON', 'HAVING', 'WHEN', 'THEN', 'ELSE', 'CASE', 'BETWEEN', 'LIKE']);
+  const OPS = new Set([...CMP, '+', '-', '*', '/', '%']);
+  // Never two rows with the same values in these columns together? (worked out once per table and column set)
+  function neverRepeats(meta, table, cols) {
+    const key = table + '\u241f' + cols.slice().sort().join('\u241f');
+    let known = meta.pairs.get(key);
+    if (known === undefined) {
+      const spec = meta.data.get(table), at = spec.columns.map((c, i) => cols.includes(c.toLowerCase()) ? i : -1).filter(i => i >= 0), rows = spec.rows || [];
+      known = new Set(rows.map(r => JSON.stringify(at.map(i => String(r[i]).trimEnd().toLowerCase())))).size === rows.length;
+      meta.pairs.set(key, known);
+    }
+    return known;
+  }
+  // one table, and WHERE pins columns that never repeat together to numbers, texts or another query's columns
+  function keyLookup(items, sc, ctx) {
+    const meta = ctx.meta;
+    if (!meta || sc.k.where === undefined) return false;
+    const F = flat(items.slice(sc.k.from + 1, sc.k.where));
+    let i = 0, name; if (!isId(F[0])) return false;
+    name = lname(F[0]); while (isOp(F[i + 1], '.') && isId(F[i + 2])) { i += 2; name = lname(F[i]); }
+    let alias = name; if (W(F[i + 1]) === 'AS') i++; if (isId(F[i + 1])) alias = lname(F[++i]);
+    // a CTE of the same name is not the table: its rows are not known here
+    if (i !== F.length - 1 || !meta.data.has(name) || ctx.ctes.has(name)) return false;
+    const has = meta.tables.get(name), pinned = [];
+    const r = clause(sc, 'where'), w = flat(items.slice(r[0], r[1]));
+    let depth = 0; const parts = [[]];
+    for (const x of w) {
+      if (isOp(x, '(')) depth++; else if (isOp(x, ')')) depth--;
+      if (!depth && W(x) === 'OR') return false;
+      if (!depth && W(x) === 'AND') parts.push([]); else parts[parts.length - 1].push(x);
+    }
+    const inner = q => q === alias || q === name;
+    const column = p => p.length === 1 && isId(p[0]) ? { q: null, c: lname(p[0]) } : p.length === 3 && isOp(p[1], '.') && isId(p[0]) && isId(p[2]) ? { q: lname(p[0]), c: lname(p[2]) } : null;
+    for (const p of parts) {
+      const at = p.findIndex(x => isOp(x, '=')); if (at < 0) continue;
+      for (const [a, b] of [[p.slice(0, at), p.slice(at + 1)], [p.slice(at + 1), p.slice(0, at)]]) {
+        const k = column(a), v = column(b);
+        if (!k || (k.q && !inner(k.q)) || !has.has(k.c)) continue;
+        if ((b.length === 1 && (b[0].k === 'num' || b[0].k === 'str')) || (v && v.q && !inner(v.q))) pinned.push(k.c);
+      }
+    }
+    return pinned.length > 0 && neverRepeats(meta, name, pinned);
+  }
+  // Surely one row at most? Then it is left alone.
+  function oneRow(items, ctx) {
+    if (items.some(x => !x.g && SETOPS.has(W(x) || ''))) return false;
+    const sc = splitScopes(items)[0]; if (!sc) return true;
+    if (sc.k.from === undefined) return true;
+    let i = nextSig(items, sc.s + 1); if (/^(DISTINCT|ALL)$/.test(W(items[i]) || '')) i = nextSig(items, i + 1);
+    if (W(items[i]) === 'TOP') {
+      const n = nextSig(items, i + 1), c = items[n], w = W(items[nextSig(items, n + 1)]);
+      if (c && (c.g ? txt(c.items) : c.v) === '1' && w !== 'PERCENT' && w !== 'WITH') return true;
+    }
+    if (keyLookup(items, sc, ctx)) return true;
+    return sc.k.group === undefined && splitCommas(items.slice(listStart(sc), listEnd(sc))).some(it => hasAggF(flat(it)));
+  }
+  function passScalar(items, ctx) {
+    if (!ctx.checked) return items;
+    // value: is this list a bracketed value or a function's arguments (so its first item is one value)?
+    const go = (l, value) => {
+      let clauseWord = '';
+      const out = [];
+      for (let i = 0; i < l.length; i++) {
+        const x = l[i];
+        if (!x.g) { const U = W(x); if (U && /^(SELECT|FROM|WHERE|HAVING|ORDER|GROUP|ON|VALUES)$/.test(U)) clauseWord = U; out.push(x); continue; }
+        const p = prevSig(l, i - 1), prev = l[p], P_ = W(prev);
+        let scalar;
+        if (!prev) scalar = value;
+        else if (!prev.g && prev.k === 'op') scalar = OPS.has(prev.v) || (prev.v === ',' && !/^(FROM|ON|VALUES)$/.test(clauseWord) && (value || clauseWord !== ''));
+        else if (P_) scalar = BEFORE_VALUE.has(P_);
+        else scalar = !prev.g && prev.k === 'num' && W(l[prevSig(l, p - 1)]) === 'TOP';
+        if (SETOPS.has(W(l[nextSig(l, i + 1)]) || '')) scalar = false;
+        const sub = isSubquery(x);
+        // brackets after IN, EXISTS, ANY, ALL, FROM, JOIN or VALUES do not hold single values
+        const inner = !sub && !/^(IN|EXISTS|ANY|ALL|SOME|FROM|JOIN|APPLY|VALUES|OVER|AS)$/.test(P_ || '') && (scalar || (!!prev && !prev.g && prev.k === 'w' && !KW.has(P_)) || /^(LEFT|RIGHT)$/.test(P_ || ''));
+        const body = go(x.items, inner);
+        let g = Object.assign({}, x, { items: body });
+        if (sub && scalar && W(body[nextSig(body, 0)]) === 'SELECT' && !oneRow(x.items, ctx)) {
+          const sc = splitScopes(x.items)[0], parts = splitCommas(x.items.slice(listStart(sc), listEnd(sc)));
+          const e = parts.length === 1 ? itemInfo(parts[0]).expr.filter(isSig) : [];
+          if (e.length && !isOp(e[e.length - 1], '*')) {
+            const wrap = P('(WITH __ONE(__V) AS (__Q) SELECT CASE WHEN COUNT(*) > 1 THEN __MANY() ELSE __V END FROM (SELECT __V FROM __ONE LIMIT 2))')[0];
+            const at = wrap.items.findIndex(y => y.g && txt(y.items) === '__Q'); wrap.items[at] = Object.assign({}, wrap.items[at], { items: body });
+            out.push(wrap); if (classify(e, ctx) === 'str') out.push(...P(' COLLATE NOCASE'));
+            continue;
+          }
+        }
+        out.push(g);
+      }
+      return out;
+    };
+    return go(items, false);
+  }
+
   // 2. division and modulo by zero raise an error (SQLite quietly returns NULL)
   function atomEnd(l, j) {
     let k = j;
@@ -4631,7 +5009,8 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
           if (accCls === 'str' || rc === 'str' || accCls === 'dt' || rc === 'dt') { acc = `__PLUS(${acc}, ${rt_})`; accCls = (accCls === 'str' || rc === 'str') ? 'str' : 'dt'; any = true; }
           else if (accCls === 'unk' && rc === 'unk') {
             const dup = `COALESCE(__CATIF(${acc}, ${rt_}), ${acc} + ${rt_})`;
-            if (dup.length <= MAXDUP) { acc = dup; any = true; } else acc = `${acc} + ${rt_}`;
+            // (the one-value check around a subquery doesn't count towards the length)
+            if (dup.replace(/WITH __ONE\(__V\) AS|SELECT CASE WHEN COUNT\(\*\) > 1 THEN __MANY\(\) ELSE __V END FROM \(SELECT __V FROM __ONE LIMIT 2\)/g, '').length <= MAXDUP) { acc = dup; any = true; } else acc = `${acc} + ${rt_}`;
             accCls = 'unk';
           } else { acc = `${acc} + ${rt_}`; accCls = accCls === 'num' && rc === 'num' ? 'num' : 'unk'; }
         });
@@ -5252,6 +5631,8 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
     items = passNormalize(items, ctx);
     items = passAliasEq(items);
     items = passDerivedCols(items);
+    items = passDates(items, ctx);
+    items = passScalar(items, ctx);
     items = passCase(items, ctx);
     items = passDivide(items);
     items = passPlus(items, ctx);
@@ -5540,11 +5921,106 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
   }
   const coarse = v => v == null ? 'NULL' : isNum(v) ? String(Math.round(Number(v))) : String(v);
   const keyOf = r => r.map(coarse).join('␟') + '␞' + r.map(norm).join('␟');
+  function sortRows(rows) { return rows.map(r => [keyOf(r), r]).sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0).map(x => x[1]); }
   function sameRows(A, B) {
-    const a = A.slice().sort((x, y) => keyOf(x) < keyOf(y) ? -1 : keyOf(x) > keyOf(y) ? 1 : 0);
-    const b = B.slice().sort((x, y) => keyOf(x) < keyOf(y) ? -1 : keyOf(x) > keyOf(y) ? 1 : 0);
-    return a.every((r, i) => r.every((v, j) => close(v, b[i][j])));
+    const a = sortRows(A), b = sortRows(B);
+    if (a.every((r, i) => r.every((v, j) => close(v, b[i][j])))) return true;
+    // Sorting by rounded values can pair the wrong rows (1.496 and 1.5 round apart), so pair them properly.
+    if (!a.length || !a[0].every((_, j) => { const x = columnOf(a, j), y = columnOf(b, j); return x.every((v, i) => close(v, y[i])); })) return false;
+    return !matchRows(a, b, true).missing.length;
   }
+  // Pair every row of X with its own row of G, each value within tolerance (the most pairs possible).
+  // missing: rows of X left without one; used: rows of G taken. stopEarly: one missing row is enough to know.
+  function matchRows(G, X, stopEarly) {
+    const kind = r => r.map(v => v == null ? 'N' : isNum(v) ? '#' : 's' + v).join('\u241f');
+    const buckets = new Map();
+    G.forEach((r, i) => { const k = kind(r); if (!buckets.has(k)) buckets.set(k, { col: r.findIndex(isNum), list: [] }); buckets.get(k).list.push(i); });
+    for (const b of buckets.values()) if (b.col >= 0) b.list.sort((x, y) => Number(G[x][b.col]) - Number(G[y][b.col]));
+    // the rows of G that could pair with r: same texts and NULLs, and the first number inside the window
+    function* near(r, free) {
+      const b = buckets.get(kind(r)); if (!b) return;
+      let lo = 0, hi = b.list.length, top = Infinity;
+      if (b.col >= 0) {
+        const x = Number(r[b.col]), w = 0.0102 + 2e-9 * Math.abs(x); top = x + w;
+        while (lo < hi) { const m = (lo + hi) >> 1; if (Number(G[b.list[m]][b.col]) < x - w) lo = m + 1; else hi = m; }
+      }
+      for (let p = lo; p < b.list.length; p++) {
+        const i = b.list[p];
+        if (b.col >= 0 && Number(G[i][b.col]) > top) return;
+        if (free && free(b, p) !== p) { p = free(b, p) - 1; continue; }
+        if (r.every((v, j) => close(v, G[i][j]))) yield i;
+      }
+    }
+    const owner = new Map(), open = [];
+    // first pass: take the first free row (taken stretches are skipped, so many identical rows stay quick)
+    const free = (b, p) => { const n = b.next || (b.next = []); let q = p; while (q < b.list.length && owner.has(b.list[q])) q = n[q] === undefined ? q + 1 : n[q]; if (q !== p) n[p] = q; return q; };
+    X.forEach((r, x) => { const hit = near(r, free).next(); if (hit.done) open.push(x); else owner.set(hit.value, x); });
+    // then move earlier choices around to make room for the rest
+    const missing = []; let work = 3e6;
+    for (const x of open) {
+      const from = new Map(), queue = [x]; let end;
+      for (let q = 0; q < queue.length && end === undefined && work > 0; q++) for (const i of near(X[queue[q]])) {
+        if (from.has(i)) continue;
+        work--; from.set(i, queue[q]);
+        if (!owner.has(i)) { end = i; break; }
+        queue.push(owner.get(i));
+      }
+      if (end === undefined) { missing.push(X[x]); if (stopEarly) break; continue; }
+      const had = new Map([...owner].map(([i, y]) => [y, i]));
+      for (let i = end; i !== undefined;) { const y = from.get(i), before = had.get(y); owner.set(i, y); i = before; }
+    }
+    return { missing, used: new Set(owner.keys()) };
+  }
+  // One column on its own: numbers in numeric order, so values within a cent always line up.
+  const byValue = (x, y) => {
+    const a = x == null ? 0 : isNum(x) ? 1 : 2, b = y == null ? 0 : isNum(y) ? 1 : 2;
+    if (a !== b) return a - b;
+    if (a === 1) return Number(x) - Number(y);
+    return a === 0 || String(x) === String(y) ? 0 : String(x) < String(y) ? -1 : 1;
+  };
+  const columnOf = (rows, j) => rows.map(r => r[j]).sort(byValue);
+  const pick = (rows, cols) => rows.map(r => cols.map(j => r[j]));
+  // One column order for the whole result: map[k] = the learner column that answers expected column k, so that the rows
+  // match as a set. null if there is none, undefined if the search gave up (many look-alike columns).
+  // Columns that can't match on their own values are never tried together.
+  function mapColumns(got, exp) {
+    const n = exp.columns.length, G = got.rows, X = exp.rows;
+    const mine = got.columns.map((_, j) => columnOf(G, j)), theirs = exp.columns.map((_, k) => columnOf(X, k));
+    const low = c => String(c).toLowerCase();
+    const cand = theirs.map((col, k) => {
+      const list = mine.map((_, j) => j).filter(j => mine[j].every((v, i) => close(v, col[i])));
+      // try the column with the same heading first, then the one in the same place
+      const rank = j => low(got.columns[j]) === low(exp.columns[k]) ? 0 : j === k ? 1 : 2;
+      return list.sort((x, y) => rank(x) - rank(y));
+    });
+    if (cand.some(c => !c.length)) return null;
+    const order = cand.map((_, k) => k).sort((x, y) => cand[x].length - cand[y].length || x - y);
+    const same = got.columns.map((_, j) => JSON.stringify(G.map(r => r[j])));   // identical columns: trying one is enough
+    const used = new Array(n).fill(false), map = new Array(n).fill(-1), chosen = [], wanted = [];
+    // the likeliest order first: most answers are settled by this one look
+    const first = [], taken = new Set();
+    for (const k of order) { const j = cand[k].find(x => !taken.has(x)); if (j === undefined) break; taken.add(j); first[k] = j; }
+    if (taken.size === n && sameRows(pick(G, first), X)) return first;
+    const until = Date.now() + 150; let gaveUp = false;
+    const search = d => {
+      if (d === n) return sameRows(pick(G, map), X);
+      const k = order[d], tried = new Set();
+      for (const j of cand[k]) {
+        if (used[j] || tried.has(same[j])) continue;
+        tried.add(same[j]);
+        used[j] = true; map[k] = j; chosen.push(j); wanted.push(k);
+        if (Date.now() > until) gaveUp = true;
+        const fits = !gaveUp && (d === 0 || d === n - 1 || sameRows(pick(G, chosen), pick(X, wanted)));
+        if (fits && search(d + 1)) return true;
+        used[j] = false; chosen.pop(); wanted.pop();
+        if (gaveUp) return false;
+      }
+      return false;
+    };
+    return search(0) ? map : gaveUp ? undefined : null;
+  }
+  // The older, looser look: the same values in each row, whatever their columns. Used only when mapColumns gives up.
+  const sortCells = rows => rows.map(r => r.slice().sort((x, y) => norm(x) < norm(y) ? -1 : norm(x) > norm(y) ? 1 : 0));
   function compare(got, exp) {
     if (got.columns.length !== exp.columns.length)
       return { pass: false, why: `Your result has ${got.columns.length} column${got.columns.length === 1 ? '' : 's'}; the expected one has ${exp.columns.length}.` };
@@ -5552,28 +6028,34 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
       return { pass: false, why: `Your result has ${got.rows.length.toLocaleString()} row${got.rows.length === 1 ? '' : 's'}; the expected one has ${exp.rows.length.toLocaleString()}.` };
     if (sameRows(got.rows, exp.rows)) return { pass: true, why: 'Matches the expected result.' };
     // Same values with columns in another order?
-    const sortCols = rows => rows.map(r => r.slice().sort((x, y) => norm(x) < norm(y) ? -1 : norm(x) > norm(y) ? 1 : 0));
-    if (sameRows(sortCols(got.rows), sortCols(exp.rows))) return { pass: true, why: 'Matches the expected result (columns in a different order).' };
+    const map = mapColumns(got, exp);
+    if (map) return { pass: true, why: 'Matches the expected result (columns in a different order).', map };
+    if (map === undefined && sameRows(sortCells(got.rows), sortCells(exp.rows))) return { pass: true, why: 'Matches the expected result (columns in a different order).', loose: true };
     return { pass: false, why: 'Same shape, but some values differ. Compare a few rows with the expected output.' };
   }
 
   // What's different between a learner result and the expected one: counts, plus a few rows that are missing / extra.
   // Rows are matched as whole rows (order ignored, numbers within a cent). Only for showing; compare() decides pass/fail.
+  // Columns are matched in the learner's order, or in another one if the values clearly sit there (missing rows are
+  // shown in the expected column order, extra rows in the learner's own).
+  function likelyColumns(got, exp) {
+    const count = (rows, j) => { const m = new Map(); for (const r of rows) { const k = coarse(r[j]); m.set(k, (m.get(k) || 0) + 1); } return m; };
+    const mine = got.columns.map((_, j) => count(got.rows, j)), pairs = [];
+    exp.columns.forEach((_, k) => { const c = count(exp.rows, k); mine.forEach((m, j) => { let n = 0; for (const [v, t] of c) n += Math.min(t, m.get(v) || 0); pairs.push([n, j === k ? 1 : 0, k, j]); }); });
+    const map = [], used = new Set();
+    for (const [, , k, j] of pairs.sort((x, y) => y[0] - x[0] || y[1] - x[1])) if (map[k] === undefined && !used.has(j)) { map[k] = j; used.add(j); }
+    return map;
+  }
   function diff(got, exp, limit) {
     limit = limit || 3;
     const out = { gotRows: got.rows.length, expRows: exp.rows.length, gotCols: got.columns.length, expCols: exp.columns.length,
                   expColumns: exp.columns.slice(), missing: [], extra: [], missingCount: 0, extraCount: 0, compared: false };
     if (got.columns.length !== exp.columns.length || got.rows.length > 5000 || exp.rows.length > 5000) return out;
     out.compared = true;
-    const byKey = new Map();
-    got.rows.forEach((r, i) => { const k = r.map(coarse).join('\u241f'); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(i); });
-    const used = new Set();
-    for (const r of exp.rows) {
-      const k = r.map(coarse).join('\u241f'); const cands = byKey.get(k) || []; let hit = -1;
-      for (const i of cands) if (!used.has(i) && r.every((v, j) => close(v, got.rows[i][j]))) { hit = i; break; }
-      if (hit < 0) { out.missingCount++; if (out.missing.length < limit) out.missing.push(r); } else used.add(hit);
-    }
-    got.rows.forEach((r, i) => { if (!used.has(i)) { out.extraCount++; if (out.extra.length < limit) out.extra.push(r); } });
+    let m = matchRows(got.rows, exp.rows);
+    if (m.missing.length) { const other = matchRows(pick(got.rows, likelyColumns(got, exp)), exp.rows); if (other.missing.length < m.missing.length) m = other; }
+    out.missingCount = m.missing.length; out.missing = m.missing.slice(0, limit);
+    got.rows.forEach((r, i) => { if (!m.used.has(i)) { out.extraCount++; if (out.extra.length < limit) out.extra.push(r); } });
     return out;
   }
 
@@ -5620,6 +6102,53 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
     });
     return used.some(q => !own.has(q));
   }
+  // Names read as tables: after FROM, JOIN or APPLY, or in a comma list after FROM. dotted = written as schema.name.
+  function tablesRead(items) {
+    const F = flat(items), out = [], stack = [{ from: false }]; let expect = false;
+    for (let i = 0; i < F.length; i++) {
+      const x = F[i], U = W(x), top = stack[stack.length - 1];
+      if (isOp(x, '(')) { const join = expect && W(F[i + 1]) !== 'SELECT' && W(F[i + 1]) !== 'WITH'; stack.push({ from: join }); expect = join; continue; }
+      if (isOp(x, ')')) { if (stack.length > 1) stack.pop(); expect = false; continue; }
+      if (expect && isId(x)) {
+        let name = lname(x), dotted = false; while (isOp(F[i + 1], '.') && isId(F[i + 2])) { i += 2; name = lname(F[i]); dotted = true; }
+        if (!isOp(F[i + 1], '(')) out.push({ name, dotted });
+        expect = false; continue;
+      }
+      expect = false;
+      if (U === 'FROM') { top.from = true; expect = true; }
+      else if (U === 'JOIN' || U === 'APPLY') expect = true;
+      else if (isOp(x, ',') && top.from) expect = true;
+      else if (/^(SELECT|WHERE|GROUP|ORDER|HAVING|UNION|EXCEPT|INTERSECT)$/.test(U || '')) top.from = false;
+    }
+    return out;
+  }
+  // The last statement without the CTEs its result never reads: a technique written there is not part of the answer.
+  function liveQuery(sql) {
+    const T = sigTokens(sql || ''), text = T.map(t => t.v).join(' ');
+    if (!T.length || T[0].u !== 'WITH') return { sql: text, ctes: [] };
+    const l = P(text), defs = [];
+    let j = nextSig(l, nextSig(l, 0) + 1);
+    while (isId(l[j])) {
+      const from = j, name = lname(l[j]); let k = nextSig(l, j + 1);
+      if (l[k] && l[k].g) k = nextSig(l, k + 1);
+      const g = l[nextSig(l, k + 1)]; if (W(l[k]) !== 'AS' || !g || !g.g) return { sql: text, ctes: [] };
+      const end = nextSig(l, k + 1);
+      defs.push({ name, items: g.items, text: emit(l.slice(from, end + 1)) });
+      j = nextSig(l, end + 1);
+      if (!isOp(l[j], ',')) break;
+      j = nextSig(l, j + 1);
+    }
+    const body = l.slice(j), live = new Set();
+    const read = items => { for (const t of tablesRead(items)) if (!t.dotted) { const d = defs.find(y => y.name === t.name); if (d && !live.has(d)) { live.add(d); read(d.items); } } };
+    read(body);
+    const kept = defs.filter(d => live.has(d));
+    return { sql: (kept.length ? 'WITH ' + kept.map(d => d.text).join(', ') + ' ' : '') + emit(body), ctes: kept.map(d => d.name) };
+  }
+  // Does the answer read any real table of this world? (A typed-in number does not.)
+  function readsTable(sql, meta) {
+    const q = liveQuery(sql);
+    return tablesRead(P(q.sql)).some(t => meta.tables.has(t.name) && (t.dotted || !q.ctes.includes(t.name)));
+  }
   // requires: [{uses:'LEFT JOIN'|'CTE'|'derived table'|...}, {fn:'DENSE_RANK'}, {without:'BETWEEN'}], optional `name` (what the learner reads).
   const SUB_IN = { 'subquery in WHERE': 'WHERE', 'subquery in SELECT': 'SELECT', 'derived table': 'FROM' };
   const RULE_NAMES = { CTE: 'a CTE (WITH)', OVER: 'a window function (OVER)', ROWS: 'a ROWS frame', 'simple CASE': 'a simple CASE (the column right after CASE)', 'correlated subquery': 'a correlated subquery',
@@ -5639,7 +6168,7 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
     if (r.without === 'subquery') return !subqueries(sql).some(s => s.clause);
     if (r.without) return !T.some((t, i) => t.u === r.without ||
       (r.without === 'YEAR' && /^DATE(PART|NAME)$/.test(t.u) && T[i + 1] && T[i + 1].v === '(' && T[i + 2] && /^(YEAR|YY|YYYY)$/.test(T[i + 2].u)));
-    if (r.noDates) return !T.some(t => t.k === 'str' && /^'\d{4}/.test(t.v));
+    if (r.noDates) return !T.some(t => t.k === 'str' && (/^'\d{4}/.test(t.v) || parseDateText(t.v.slice(1, -1) || 'x') != null));
     if (r.tiebreak) { const [col, dir] = r.tiebreak.toUpperCase().split(' '); return T.some((t, i) => t.v.replace(/^\[|\]$/g, '').toUpperCase() === col && T[i + 1] && T[i + 1].u === dir); }
     const u = r.uses;
     if (u === 'CTE') return !!T.length && T[0].u === 'WITH' && collectCtes(P(String(sql))).size >= (r.min || 1);
@@ -5712,10 +6241,8 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
   }
   const sameKey = (a, b) => a == null || b == null ? a == null && b == null : isNum(a) && isNum(b) ? norm(a) === norm(b) : String(a).toLowerCase() === String(b).toLowerCase();
   // Do the learner rows follow the reference order, allowing any order among rows tied on the first n keys?
-  function inOrder(got, o, n) {
-    const direct = sameRows(got, o.rows.map(r => r.slice(0, o.width)));
-    const fix = direct ? r => r : r => r.slice().sort((x, y) => norm(x) < norm(y) ? -1 : norm(x) > norm(y) ? 1 : 0);
-    const G = got.map(fix), E = o.rows.map(r => fix(r.slice(0, o.width)));
+  function inOrder(got, o, n) {   // got: columns already in the expected order (unless the column order is unknown: o.loose)
+    const fix = o.loose ? sortCells : r => r, G = fix(got), E = fix(o.rows.map(r => r.slice(0, o.width)));
     for (let a = 0, b = 1; a < E.length; a = b++) {
       while (b < E.length && o.keys.slice(0, n).every(k => sameKey(o.rows[a][k.col], o.rows[b][k.col]))) b++;
       if (!sameRows(G.slice(a, b), E.slice(a, b))) return false;
@@ -5728,9 +6255,10 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
     const dir = typeof v === 'number' || isNum(v) ? (k.desc ? 'highest first' : 'lowest first') : looksDate(v) ? (k.desc ? 'newest first' : 'oldest first') : (k.desc ? 'Z to A' : 'A to Z');
     return `${k.name}, ${dir}`;
   }
-  function orderProblem(db, got, exp, sql, ref, maxKeys) {
+  function orderProblem(db, got, exp, sql, ref, maxKeys, loose) {
     if (exp.rows.length < 2) return null;
     const o = referenceOrder(db, ref, exp); if (!o) return null;
+    o.loose = loose;
     const n = maxKeys || o.keys.length, wanted = o.keys.slice(0, n).map(k => keyWords(o, k)).join(', then ');
     const T = sigTokens(sql), sorted = T.some((t, i) => !t.d && t.u === 'ORDER' && T[i + 1] && T[i + 1].u === 'BY');
     if (!sorted) return `Right rows; the task asks for them sorted by ${wanted}. Use ORDER BY: SQL Server promises no order without it.`;
@@ -5765,18 +6293,27 @@ window.__ABOUT = {"standalone":true,"version":"2026.12.24","build":"e0a47f","ite
     // sort the task mentioned is a finishing touch. order: false: the task never asks.
     let touch = '';
     if (task.ref && (task.order != null ? task.order : asksOrder(task.prompt))) {
-      const bad = orderProblem(task.db, got, exp, task.sql, task.ref, task.keys);
+      const lined = result.map ? { columns: exp.columns, rows: pick(got.rows, result.map) } : got;
+      const bad = orderProblem(task.db, lined, exp, task.sql, task.ref, task.keys, result.loose);
       if (bad && task.order) return retry(bad);
       if (bad) touch = `A finishing touch: it also asked for these ${orderWanted(task.db, exp, task.ref, task.keys)}. That's ORDER BY.`;
     }
     if (task.requires) {
-      const T = sigTokens(task.sql);
-      const miss = task.requires.filter(r => !meets(r, task.sql, T));
+      // what the task asks to use has to be part of the result; what it rules out may not appear anywhere
+      const all = sigTokens(task.sql), live = liveQuery(task.sql).sql, used = sigTokens(live);
+      const miss = task.requires.filter(r => r.without || r.noDates ? !meets(r, task.sql, all) : !meets(r, live, used));
       // "a window function rather than a subquery" already names the window function.
       const named = miss.some(r => r.without === 'subquery') ? miss.filter(r => r.uses !== 'OVER') : miss;
       if (miss.length) return retry(why.method || `Your result is right. This task practises ${[...new Set(named.map(ruleName))].join(' and ')}: try it with that.`);
     }
-    return touch ? { ...result, why: `${result.why} ${touch}`, touch } : result;
+    // An answer typed in by hand: if the listed solution reads a table, the learner's has to as well.
+    const meta = task.db && METAS.get(task.db);
+    if (meta && task.sql && task.ref && readsTable(task.ref, meta) && !readsTable(task.sql, meta)) {
+      const one = exp.rows.length === 1 && exp.columns.length === 1;
+      return retry(`${one && isNum(exp.rows[0][0]) ? 'That number is right.' : 'Those values are right.'} Now let the table work ${one ? 'it' : 'them'} out: which table holds this information?`);
+    }
+    const { map, loose, ...verdict } = result;
+    return touch ? { ...verdict, why: `${verdict.why} ${touch}`, touch } : verdict;
   }
 
   // ---------------------------------------------------------------- a next step for an error (never the answer)
@@ -6938,12 +7475,13 @@ function attach(cm, o){
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const mkDel = into => { const b = mk('', 'del', 'Delete', into); b.dataset.k = 'Delete'; b.innerHTML = DEL_ICON; return b; };
   mkDel(keysLine); // pinned, so it is never scrolled out of reach
+  const checkKey = o.onCheck ? mk('Check', 'check', 'Check answer', keysLine) : null;   // shows only when the question bar has no room (app.html)
   const runKey = mk('Run ▶', 'run', 'Run the query', keysLine); // pinned at the right end, outside the scrolling row
   if (lite) {
     bar.classList.add('lite');
     lite.words.forEach(w => mk(w, 'word', null, wordsRow)); sep(wordsRow);
     lite.syms.forEach(s => mk(s, 'sym', SYM_NAMES[s] || null, wordsRow));
-    wordsLine.append(keysLine.querySelector('.del'), runKey); keysLine.remove();
+    wordsLine.append(keysLine.querySelector('.del'), ...(checkKey ? [checkKey] : []), runKey); keysLine.remove();
   }
   // ---- the one-thumb bar: shelf (names / words / symbols), clause rail, thumb row ----
   const kb2on = () => !lite && !!(o.keyBar2 && o.keyBar2());
@@ -7032,6 +7570,7 @@ function attach(cm, o){
     const sfx = (n, x) => { try { win.SQLSound && win.SQLSound.play(n, x); } catch (e) {} };
     if (el.classList.contains('chip')) { sfx('select'); return insertChip(el.dataset.text); }
     if (el === fmtKey) { sfx('swipe'); return o.onFormat && o.onFormat(); }
+    if (el === checkKey) { cm.getInputField().blur(); exitSnap(); return setTimeout(o.onCheck, 220); }   // after the keyboard layout goes, so the verdict can scroll into view
     if (el === runKey || el === runKey2) { cm.getInputField().blur(); exitSnap(); return o.onRun && o.onRun(); }
     if (el !== runKey) sfx('type');
     if (isDel(el)) return delOne();
@@ -7304,7 +7843,8 @@ function attach(cm, o){
   // the visible area: strip, code, and the key bar sitting right on the keyboard. Inside a frame that cannot see the
   // keyboard (e.g. the Claude app) nothing changes.
   let baseH = win.innerHeight, snapped = false;
-  onGlobal(win, 'resize', () => { if (!focused) baseH = win.innerHeight; });
+  let baseW = win.innerWidth;   // a new width is a fold or a turn: measure the keyboard against the new screen
+  onGlobal(win, 'resize', () => { if (!focused || win.innerWidth !== baseW) baseH = win.innerHeight; baseW = win.innerWidth; });
   function kbLost(){ const vv = win.visualViewport; return vv ? Math.max(0, baseH - vv.height) : 0; }
   function exitSnap(){
     if (!snapped) return; snapped = false; const card = o.card && o.card();
@@ -7325,7 +7865,7 @@ function attach(cm, o){
     doc.documentElement.style.setProperty('--kbtop', top + 'px'); doc.documentElement.style.setProperty('--kbcode', Math.round(room - A().offsetHeight) + 'px');   // the room beside the code, for .duo
     cm.setSize(null, Math.max(room < 230 ? 40 : 80, Math.round(room - used))); cm.scrollIntoView(null, room < 230 ? 4 : 24); schedule();
   }
-  onGlobal(win.visualViewport, 'resize', snapCheck); onGlobal(win.visualViewport, 'scroll', snapCheck);
+  onGlobal(win.visualViewport, 'resize', snapCheck); onGlobal(win.visualViewport, 'scroll', snapCheck); onGlobal(win, 'sqllayout', snapCheck);
   cm.on('focus', () => { baseH = Math.max(baseH, win.innerHeight); setTimeout(snapCheck, 50); });
   cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) exitSnap(); }, 150));
   syncBar();
@@ -11616,7 +12156,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const snd = (n, o) => { try { window.SQLSound && SQLSound.play(n, o); } catch (e) {} };
 /* typing in a CodeMirror editor: a soft key tick per input change (Backspace = tap); never for programmatic changes */
 const sndTyping = (ed, ch) => { if (!ch || !ed.hasFocus()) return; if (ch.origin === '+input') snd('type'); else if (ch.origin === '+delete') snd('tap', {typing:true}); };
-// This browser-only marker stays outside the portable nwlab.* backup.
+// This browser-only marker stays outside the portable nwlab.* backup. It is the save generation: Restore and
+// Start over change it, and a tab opened before that change stops saving and offers a reload.
 const resetKey = 'sql-lab.reset';
 function resetVersion(){ try { return localStorage.getItem(resetKey); } catch { return null; } }
 const openedVersion = resetVersion();
@@ -11627,9 +12168,19 @@ function reloadAfterReset(){
   location.reload();
 }
 function checkReset(){
-  if (!startupPreview && !restarting && openedVersion !== resetVersion()) reloadAfterReset();
+  if (!startupPreview && !restarting && openedVersion !== resetVersion()) staleNote();
 }
-addEventListener('storage', ev => { if (ev.key === resetKey) checkReset(); });
+function staleNote(){
+  if (document.getElementById('staleNote')) return;
+  const d = el('dialog',{id:'staleNote','aria-label':'Progress changed in another tab'},
+    el('p',{text:'Your progress was changed in another tab, so this one has stopped saving. Reload to carry on from the latest.'}),
+    el('button',{class:'btn primary',type:'button',text:'Reload',onclick:reloadAfterReset}));
+  d.addEventListener('cancel', ev => ev.preventDefault());
+  d.addEventListener('close', () => d.showModal());
+  document.body.append(d);
+  d.showModal();
+}
+addEventListener('storage', ev => { if (ev.key === resetKey) checkReset(); else adoptSaved(ev.key); });
 addEventListener('pageshow', checkReset);
 const store = {
   get(k, d){ try{ const v=localStorage.getItem('nwlab.'+k); return v==null?d:JSON.parse(v);}catch(e){ return d; } },
@@ -11660,6 +12211,20 @@ function loadState(){
   checked = dget('checked', {});        // id -> number of Checks pressed (unlocks the Solution tab)
   peeks = dget('peeks', {});            // id -> times "Peek anyway" was used before a Check
   activity = dget('activity', []);      // ISO days with practice (runs/checks), oldest first
+}
+/* Two ordinary tabs: take in what the other one just saved, so this tab's next save builds on it instead of on
+   an older copy (a solved question stays solved). The draft of the question open here stays this tab's own. */
+function adoptSaved(key){
+  if (!progress || !key || openedVersion !== resetVersion()) return;
+  const is = k => key === 'nwlab.' + dsKey(k);
+  if (is('progress')) progress = dget('progress', {});
+  else if (is('drafts')) { const mine = drafts[curId]; drafts = dget('drafts', {}); if (mine !== undefined) drafts[curId] = mine; }
+  else if (is('generated')) generated = dget('generated', []);
+  else if (is('courses')) courses = dget('courses', courses);
+  else if (is('review')) review = dget('review', {});
+  else if (is('checked')) checked = dget('checked', {});
+  else if (is('peeks')) peeks = dget('peeks', {});
+  else if (is('activity')) activity = dget('activity', []);
 }
 function markActive(){ const t = today(); if (activity[activity.length-1] !== t) { activity.push(t); if (activity.length > 400) activity = activity.slice(-400); dset('activity', activity); } }
 loadState();
@@ -12497,15 +13062,52 @@ function previewStartup(){
   dialog.showModal();
 }
 
+/* Every nwlab.* key the app writes is in one of these three lists (test/save_safety.py fails on a new one that is not).
+   Start over erases the first two; the third is what Settings promises to keep. */
+const LEARNING_KEYS = ['userName','askedName','tools','sheetView','level','homeStarted','world','worldAsked','dataset',
+  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft'];
+const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes'];   // one set per world
+const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
+  'seasonMode','specialDays','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
+
+/* ---------- backup text: check all of it first, then swap it in, or change nothing ---------- */
+const plainObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const CORE_SHAPE = {progress: v => typeof v === 'string', drafts: v => typeof v === 'string', review: plainObj};
+const backupKeys = () => { const out = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.') && k !== UN.KEY) out.push(k); } return out; };
+// -> {entries} ready to write, or {why} to show
+function readBackup(text){
+  let o; try { o = JSON.parse(text); } catch (e) { return {why:'That doesn\'t look like a backup. Paste the whole text, starting with {"app":"sql-lab".'}; }
+  if (!o || o.app !== 'sql-lab' || !('data' in o)) return {why:'That doesn\'t look like a SQL Lab backup.'};
+  if (o.version !== 1) return {why:'This backup is from a version of SQL Lab this one can\'t read. Nothing was changed.'};
+  const bad = {why:'This backup looks incomplete or damaged, so nothing was changed.'};
+  if (!plainObj(o.data) || !Object.values(o.data).every(v => typeof v === 'string')) return bad;
+  const entries = Object.entries(o.data).filter(([k]) => k.startsWith('nwlab.') && k.length > 6 && k !== UN.KEY);
+  if (!entries.length) return {why:'There is no saved progress or settings in this backup, so nothing was changed.'};
+  for (const [k, raw] of entries) {
+    const name = k.slice(6), world = name.match(/^(?:[^.]+\.)?([^.]+)$/), key = world && WORLD_KEYS.includes(world[1]) ? world[1] : null;
+    if (!key && !LEARNING_KEYS.includes(name) && !KEEP_KEYS.includes(name)) continue;   // unknown extras are carried across as they are
+    let v; try { v = JSON.parse(raw); } catch (e) { return bad; }
+    if (Object.hasOwn(CORE_SHAPE, key) && !(plainObj(v) && Object.values(v).every(CORE_SHAPE[key]))) return bad;
+  }
+  return {entries};
+}
+/* -> 'ok' | 'kept' (failed, the old save is back) | 'lost' (failed and could not be put back; the old copy is returned) */
+function writeBackup(entries){
+  const old = backupKeys().map(k => [k, localStorage.getItem(k)]), gen = resetVersion();
+  // clear first, so writing never needs room for both copies
+  const put = list => { backupKeys().forEach(k => localStorage.removeItem(k)); for (const [k, v] of list) localStorage.setItem(k, v);
+    if (list.some(([k, v]) => localStorage.getItem(k) !== v) || backupKeys().length !== list.length) throw new Error('not saved'); };
+  try { put(entries); localStorage.setItem(resetKey, String(Date.now())); return {state:'ok'}; }
+  catch (e) {
+    try { put(old); if (resetVersion() !== gen) gen === null ? localStorage.removeItem(resetKey) : localStorage.setItem(resetKey, gen); return {state:'kept'}; }
+    catch (e2) { return {state:'lost', old}; }
+  }
+}
+
 // Use an allowlist so preferences, archived worlds and unrelated site data survive.
 function restartLearning(){
-  const keys = ['userName','askedName','tools','sheetView','level','homeStarted','world','worldAsked','dataset',
-    'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft'];
-  for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])){
-    for (const key of ['progress','drafts','courses','generated','cur','review','checked','peeks','activity'])
-      keys.push(dsKey(key,id));
-    keys.push(dsKey('sandbox',id));
-  }
+  const keys = [...LEARNING_KEYS];
+  for (const id of new Set(['northwind','games',...DS.map(d=>d.id)])) for (const key of WORLD_KEYS) keys.push(dsKey(key,id));
   restarting = true; // Ignore draft and resume saves during pagehide.
   try {
     for (const k of keys) localStorage.removeItem('nwlab.'+k);
@@ -12612,11 +13214,12 @@ function openSettings(){
   btns.append(el('button',{class:'btn',text:'Create backup',onclick:makeBackup}));
   btns.append(el('button',{class:'btn',text:'Copy',onclick:()=>{ if (!ta.value) ta.value = dump(); const done = () => { msg.textContent = 'Copied to your clipboard.'; }; try { navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); msg.textContent = 'Select-all and copy the text manually (Ctrl/⌘ + C).'; }); } catch (e) { ta.select(); msg.textContent = 'Select-all and copy the text manually (Ctrl/⌘ + C).'; } }}));
   btns.append(el('button',{class:'btn ghost',text:'Restore from pasted text',onclick:(ev)=>{
-    let o; try { o = JSON.parse(ta.value.trim()); } catch (e) { msg.textContent = 'That doesn\'t look like a backup. Paste the whole text, starting with {"app":"sql-lab".'; return; }
-    if (!o || o.app !== 'sql-lab' || !o.data) { msg.textContent = 'That doesn\'t look like a SQL Lab backup.'; return; }
+    let got; try { got = readBackup(ta.value.trim()); } catch (e) { got = {why:'Couldn\'t read this browser\'s storage. Nothing was changed.'}; }
+    if (got.why) { msg.textContent = got.why; return; }
     if (!ev.target.dataset.sure) { ev.target.dataset.sure = 1; ev.target.textContent = 'Tap again to replace this browser\'s progress'; return; }
-    try { const rm = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.') && k !== UN.KEY) rm.push(k); } rm.forEach(k => localStorage.removeItem(k)); for (const [k, v] of Object.entries(o.data)) if (k.startsWith('nwlab.') && k !== UN.KEY) localStorage.setItem(k, v); }
-    catch (e) { msg.textContent = 'Couldn\'t write to this browser\'s storage.'; return; }
+    let done; try { done = writeBackup(got.entries); } catch (e) { done = {state:'kept'}; }   // only reading the old save can throw, before anything changes
+    if (done.state === 'kept') { msg.textContent = 'Couldn\'t save that backup here (storage may be full). Nothing was changed.'; return; }
+    if (done.state === 'lost') { ta.value = JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:Object.fromEntries(done.old)}); msg.textContent = 'Couldn\'t save, and your earlier progress couldn\'t be put back. It is in the box above: copy it somewhere safe now.'; return; }
     restarting = true; // Do not overwrite restored drafts and place during unload.
     msg.textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 600);
   }}));
@@ -13009,14 +13612,23 @@ window.__sqlHint = ed => sqlHint(ed); // test hook
 function withSchema(id, fn){ if (!id || id === dsId) return fn(); const info = dsInfo[id]; if (!info || !info.data) return fn(); const keep = DATA; DATA = info.data; try { return fn(); } finally { DATA = keep; } }
 /* The typing bar: one line of the question (tap to read it all) with Check, shown above the editor only while typing
    (CSS). Its buttons keep the editor focused, so the keyboard stays up until Check needs the room for the verdict. */
-/* An open fold, or a phone on its side: the question and the code sit side by side (.duo). Touch screens only; never decided while the
-   keyboard is up, because it changes the shape of the screen without anyone turning the phone. */
+/* An open fold, or a phone on its side: the question and the code sit side by side (.duo). Touch screens only. The keyboard changes the
+   height without anyone turning the phone, so while someone is typing only a real fold or turn counts (the width changes; a keyboard
+   never does that), or height coming back (the keyboard closed). It is checked again when the editor is left. */
+let duoW = innerWidth, duoH = innerHeight;
 function setDuo(){
-  if (document.body.classList.contains('typing') || document.body.classList.contains('kbsnap') || document.querySelector('.CodeMirror-focused')) return;
-  const w = innerWidth, h = innerHeight, on = matchMedia('(pointer:coarse)').matches && w >= 761 && w <= 1100 && w / h >= .85, app = $('#app');
-  if (app.classList.contains('duo') === on) return; app.classList.toggle('duo', on);
-  requestAnimationFrame(() => { if (cm) { cm.refresh(); fitEditor(); } });
+  const body = document.body.classList, focused = !!document.querySelector('.CodeMirror-focused');
+  const editing = focused || body.contains('typing') || body.contains('kbsnap');
+  const w = innerWidth, h = innerHeight, turned = Math.abs(w - duoW) > 40;
+  if (editing && !turned && h < duoH + 120) return;
+  duoW = w; duoH = h;
+  const coarse = matchMedia('(pointer:coarse)').matches, on = coarse && w >= 761 && w <= 1100 && w / h >= .85, app = $('#app');
+  const changed = app.classList.contains('duo') !== on; app.classList.toggle('duo', on);
+  if (focused && turned && coarse) body.toggle('typing', phone());   // the phone's typing layout goes with the new width
+  if (changed || (editing && turned)) requestAnimationFrame(() => { dispatchEvent(new Event('sqllayout')); if (cm) { cm.refresh(); fitEditor(); if (cm.hasFocus()) cm.scrollIntoView(null, 24); } });
 }
+/* Long lines wrap where the editor is narrow: on a phone and side by side. */
+const wrapWanted = () => phone() || $('#app').classList.contains('duo');
 function typingBar(wrap, o){
   const full = el('div',{class:'tyfull',hidden:true});
   const label = el('b',{}), line = el('span',{class:'tyline'});
@@ -13033,6 +13645,29 @@ function typingBar(wrap, o){
   wrap.prepend(bar);
   return (name, text) => { label.textContent = name; const plain = text.replace(/[*`]/g, ''); line.textContent = plain; full.textContent = plain; full.hidden = true; more.setAttribute('aria-expanded', 'false'); };
 }
+/* Tab indents, so a keyboard user needs a way out: Escape, then Tab or Shift + Tab (that one Tab only; anything else cancels it).
+   An Escape that closes the suggestions only does that. A read-only example has nothing to indent: Tab just moves on. */
+function keysHelp(field){
+  if (!document.getElementById('edKeysHelp')) document.body.append(el('p',{class:'sr',id:'edKeysHelp',text:'Tab indents. To leave the editor, press Escape, then Tab or Shift plus Tab.'}));
+  field.setAttribute('aria-describedby', 'edKeysHelp');
+}
+const MODIFIER_KEYS = ['Shift','Control','Alt','Meta','CapsLock'];
+function keyboardExit(c, readOnly){
+  let armed = false; const disarm = () => { armed = false; };
+  if (!readOnly) keysHelp(c.getInputField());
+  c.on('keydown', (ed, ev) => {
+    if (ev.key === 'Escape') { armed = !(ed.state.completionActive && ed.state.completionActive.widget); return; }
+    if (ev.key === 'Tab' && !ev.ctrlKey && !ev.altKey && !ev.metaKey && (armed || readOnly)) {
+      armed = false; ev.codemirrorIgnore = true;   // the browser moves focus as usual...
+      const panes = [...ed.getWrapperElement().querySelectorAll('.CodeMirror-scroll, .CodeMirror-vscrollbar, .CodeMirror-hscrollbar')];   // ...past the editor's own scrolling panes
+      const was = panes.map(p => p.getAttribute('tabindex')); panes.forEach(p => p.tabIndex = -1);
+      setTimeout(() => panes.forEach((p, i) => was[i] === null ? p.removeAttribute('tabindex') : p.setAttribute('tabindex', was[i])));
+      return;
+    }
+    if (!MODIFIER_KEYS.includes(ev.key)) armed = false;
+  });
+  for (const ev of ['beforeChange', 'mousedown', 'blur']) c.on(ev, disarm);
+}
 function mountSqlEditor(host, o){ // o.keys: 'on' shows the key bar whatever the device
   o = o || {}; let kit = null;
   const run = () => o.onRun && o.onRun();
@@ -13047,10 +13682,16 @@ function mountSqlEditor(host, o){ // o.keys: 'on' shows the key bar whatever the
   const opts = Object.assign({mode:'text/x-mssql', lineNumbers:true, indentUnit:4, tabSize:4, indentWithTabs:false, matchBrackets:true, lineWrapping:false, viewportMargin:Infinity, extraKeys:keys}, o.cm || {});
   const c = o.textarea ? CodeMirror.fromTextArea(o.textarea, opts) : CodeMirror(host, Object.assign({value:o.value || ''}, opts));
   c.getInputField().setAttribute('aria-label', o.label || (o.readOnly ? 'SQL example, read only' : 'SQL editor')); { const sc = c.getScrollerElement(), sync = () => { const need = sc.scrollWidth > sc.clientWidth + 1 || sc.scrollHeight > sc.clientHeight + 1; if (sc.tabIndex !== (need ? 0 : -1)) sc.tabIndex = need ? 0 : -1; }; sc.tabIndex = -1; c.on('update', sync); }   // CodeMirror's hidden field needs a name; the scrolling pane is a Tab stop only while it actually scrolls (keyboard users can then scroll it)
-  const dispose = () => { if (kit) kit.dispose(); };   // teardown when the editor leaves the page (lessons)
+  const off = [], dispose = () => { off.splice(0).forEach(f => f()); if (kit) kit.dispose(); };   // teardown when the editor leaves the page (lessons)
+  if (o.autoWrap) {
+    const wrap = () => { const on = wrapWanted(); if (c.getOption('lineWrapping') === on) return; c.setOption('lineWrapping', on); c.scrollTo(0, null); if (c.hasFocus()) c.scrollIntoView(null, 24); };
+    for (const ev of ['resize', 'sqllayout']) { addEventListener(ev, wrap); off.push(() => removeEventListener(ev, wrap)); }
+    wrap();
+  }
+  keyboardExit(c, o.readOnly);
   if (o.readOnly) { c.setOption('readOnly', true); return {cm:c, kit:null, dispose}; }
   if (window.EditorKit) kit = EditorKit.attach(c, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => o.keys || store.get('keyBar', 'auto'), keyBar2: () => store.get('kb2', false) === true, kb2Hand: () => store.get('kb2hand', 'R'),
-    keyset: o.keyset, onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), suggest: ed => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed)), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onLayout: o.onLayout, onRunPart: o.onRunPart, explains: info => !!lookKind(info), onExplain: info => openLook(lookKind(info)) });
+    keyset: o.keyset, onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), suggest: ed => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed)), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onCheck: o.onCheck, onLayout: o.onLayout, onRunPart: o.onRunPart, explains: info => !!lookKind(info), onExplain: info => openLook(lookKind(info)) });
   if (kit) { c.getWrapperElement().after(kit.bar); kit.bar.after(kit.bar2); kit.refresh(); } // docked under the code (flick up into it)
   c.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (kit && kit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
   return {cm:c, kit, dispose};
@@ -13070,7 +13711,7 @@ function setupEditor(){
   if (window.CodeMirror) {
     // Mobile contenteditable delays changes until the keyboard commits the word.
     // The textarea input keeps the suggestion bar current during composition.
-    const m = mountSqlEditor(null, {textarea: ta, cm:{inputStyle:'textarea'}, extraKeys:{'Shift-Ctrl-Enter': () => checkSQL(), 'Shift-Cmd-Enter': () => checkSQL()},
+    const m = mountSqlEditor(null, {textarea: ta, cm:{inputStyle:'textarea'}, autoWrap: true, onCheck: () => checkSQL(), extraKeys:{'Shift-Ctrl-Enter': () => checkSQL(), 'Shift-Cmd-Enter': () => checkSQL()},
       onRun: () => runSQL(), onStrictHint: () => setStatus('info', 'Suggestions are off: Strict mode (Settings, Editor).'), onFormat: () => formatSQL(), onRunPart: text => runSQL({part: text}),
       inline: () => true, card: () => document.querySelector('#main .editor-wrap'), onLayout: () => { document.body.classList.remove('typing', 'edtouch'); fitEditor(); }});
     cm = m.cm; edkit = m.kit;
@@ -13085,11 +13726,15 @@ function setupEditor(){
     cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus()) { document.body.classList.remove('typing', 'edtouch'); fitEditor(); } }, 150));
     cm.on('cursorActivity', () => placeSave()); cm.on('scroll', () => placeSave());
     cm.on('change', (ed, ch) => { sndTyping(ed, ch); draftChanged(); if (ch && ch.origin !== 'setValue') skyActivity(); });
-    const mq = matchMedia('(max-width:760px)'); cm.setOption('lineWrapping', mq.matches); mq.addEventListener && mq.addEventListener('change', e => cm.setOption('lineWrapping', e.matches));
     setSQL(ta.value);
   } else {
     ta.addEventListener('input', draftChanged);
+    let armed = false; keysHelp(ta);
+    for (const ev of ['input', 'mousedown', 'blur']) ta.addEventListener(ev, () => { armed = false; });
     ta.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape') { armed = true; return; }
+      if (ev.key === 'Tab' && armed) { armed = false; return; }
+      if (!MODIFIER_KEYS.includes(ev.key)) armed = false;
       if (((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') || (ev.altKey && ev.code==='KeyX') || ev.key==='F5') { ev.preventDefault(); (ev.shiftKey && ev.key==='Enter') ? checkSQL() : runSQL(); ev.stopPropagation(); return; }
       if (ev.key === 'Tab') { ev.preventDefault(); const a = ta.selectionStart, b = ta.selectionEnd; ta.value = ta.value.slice(0,a) + '    ' + ta.value.slice(b); ta.selectionStart = ta.selectionEnd = a + 4; }
     });
@@ -13489,6 +14134,7 @@ function liveCard(o){
   const card = el('div',{class:'editor-wrap'}, room, o.sample || null, host);
   const out = el('div',{class:'fqout',id:o.outId,role:'status'});
   const main = el('button',{class:'btn primary',id:o.btnId,type:'button',text:'Run'});
+  const say2 = el('p',{class:'sr fqsay','aria-live':'polite'}); card.append(say2);   // the glowing key, in words
   const L = {card, out, main, ed: null, sky: null, db: null, skyT: 0, watch: null, dead: false, waiting: false};
   const say = (cls, text) => el('p',{class:cls,text});
   L.mount = () => {
@@ -13525,13 +14171,17 @@ function liveCard(o){
     if (!L.ed || !o.next) return;
     const next = o.next(L.ed.cm.getValue());
     card.querySelectorAll('.kk.fqnext').forEach(x => x.classList.remove('fqnext')); main.classList.remove('fqnext');
+    for (const x of [main, ...card.querySelectorAll('[aria-current]')]) x.removeAttribute('aria-current');
     undo.hidden = next !== 'back'; undo.classList.toggle('fqnext', !undo.hidden);
-    if (next === 'run') { main.classList.add('fqnext'); return; }
+    const words = !next ? '' : 'Next: ' + (next === 'run' ? main.textContent : next === 'back' ? 'Undo' : next === '*' ? 'star' : next === ',' ? 'comma' : next);
+    if (say2.textContent !== words) say2.textContent = words;
+    if (next === 'run') { main.classList.add('fqnext'); main.setAttribute('aria-current', 'true'); return; }
+    if (next === 'back') undo.setAttribute('aria-current', 'true');
     if (!next || next === 'back' || !L.ed.kit) return;
     const keys = [...card.querySelectorAll('.keybar:not([hidden]) .kk')];
     const key = keys.find(x => (x.dataset.text || '').trim() === next) || keys.find(x => !x.classList.contains('chip') && x.textContent === next);
     if (!key) return;
-    key.classList.add('fqnext');
+    key.classList.add('fqnext'); key.setAttribute('aria-current', 'true');
     const row = key.parentElement, r = row.getBoundingClientRect(), k = key.getBoundingClientRect();   // bring it into its row; never scroll the page
     if (k.left < r.left + 8 || k.right > r.right - 16) row.scrollLeft += k.left - r.left - (r.width - k.width) / 2;
   };
@@ -14393,6 +15043,9 @@ function wire(){
   // Fold open (761-1000px): lesson rail starts collapsed unless the learner has set it before.
   const rc = store.get('railCollapsed', null);
   if (rc === true || (rc === null && matchMedia('(min-width:761px) and (max-width:1000px)').matches)) app.classList.add('rail-collapsed');
+  // ...and on a touch screen that unfolds or turns into that width later, so the list never lands on top of the code unasked.
+  const railRange = matchMedia('(min-width:761px) and (max-width:1000px)');
+  railRange.addEventListener && railRange.addEventListener('change', e => { if (e.matches && matchMedia('(pointer:coarse)').matches) app.classList.toggle('rail-collapsed', store.get('railCollapsed', null) !== false); });
   const setRail = c => { app.classList.toggle('rail-collapsed', c); store.set('railCollapsed', c); };
   $('#railToggle').onclick = () => setRail(!app.classList.contains('rail-collapsed'));
   $('#rh').ondblclick = () => setRail(true);
@@ -14430,6 +15083,7 @@ function wire(){
   const hdr = document.querySelector('header'); const setHH = () => document.documentElement.style.setProperty('--hh', hdr.offsetHeight + 'px'); setHH();
   if (window.ResizeObserver) new ResizeObserver(setHH).observe(hdr);
   setDuo(); addEventListener('resize', setDuo);
+  document.addEventListener('focusout', () => setTimeout(setDuo, 450));   // after the keyboard has gone
   if (window.ResizeObserver) { // the room strip or a button changed size: recompute walk zones + decoration slots, and re-settle Sky
     const ro = new ResizeObserver(() => { roomLayout(); const w = $('#skyground').clientWidth; if (!w || !skyS.inst || !skyActive()) return;
       const old = skyS.sig, m = skyS.mode, sp = JSON.stringify(skyS.spots); skyLayout(); if (skyS.sig === old || m === 'away') return;
@@ -14823,7 +15477,7 @@ function mkEditor(host, value, onRun, o={}){
       if (foot) $('#app').append(foot);
     }
     // Match Practice's textarea input so Android sends unfinished words to suggestions.
-    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, cm:{lineWrapping: phone(), inputStyle:'textarea'}, onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: wrap,
+    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, autoWrap: true, cm:{inputStyle:'textarea'}, onCheck: o.typing && (() => o.typing.check()), onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: wrap,
       onLayout: () => {
         // EditorKit sized the editor for the keyboard. Return to content height.
         c.getWrapperElement().style.height = '';
@@ -14839,6 +15493,7 @@ function mkEditor(host, value, onRun, o={}){
       c.on('change', () => o.onDraft(readDraft(), true));
       c.on('cursorActivity', () => o.onDraft(readDraft(), false));
     } else if (key) LRN.disposers.push(() => readerDrafts.set(key, readDraft()));
+    LRN.disposers.push(() => m.dispose());
     LRN.cms.push(c); c.on('change', sndTyping); setTimeout(() => c.refresh(), 0);
     if (kit) {
       LRN.kits.push(kit);
@@ -14855,7 +15510,6 @@ function mkEditor(host, value, onRun, o={}){
         if (!document.querySelector('.CodeMirror-focused')) restoreReader();
       }, 150));
       if (window.visualViewport) { const onVV = () => { if (c.hasFocus()) lessonReveal(wrap()); }; visualViewport.addEventListener('resize', onVV); LRN.disposers.push(() => visualViewport.removeEventListener('resize', onVV)); }
-      LRN.disposers.push(() => m.dispose());
       // Format (desktop has no key bar): a small wand button in the editor strip, like Practice
       const strip = wrap().querySelector('.edbar');
       if (strip && !strip.querySelector('.fmtbtn')) { const fb = el('button',{class:'btn ghost fmtbtn',type:'button',title:'Tidy up: one clause per line, indents, capitals (Shift + Alt + F)','aria-label':'Format: tidy up the query',text:'Format',onclick:() => { snd('swipe'); kit.format(); }}); strip.insertBefore(fb, strip.querySelector('.runb, .btn:last-child')); }
@@ -16498,7 +17152,7 @@ function renderSandbox(){
     markActive(); setTimeout(() => { if (out.isConnected) out.scrollIntoView({block:'nearest', behavior: skyRM() ? 'auto' : 'smooth'}); }, 260); };
   let ta;
   if (window.CodeMirror) {
-    const m = S.m = mountSqlEditor(host, {value:o.sql, schema:dsId, label:'Sandbox SQL editor', cm:{lineWrapping:phone(), inputStyle:'textarea'}, onRun:() => run(), onRunPart: t => run(t), inline:() => false, card:() => wrap,
+    const m = S.m = mountSqlEditor(host, {value:o.sql, schema:dsId, label:'Sandbox SQL editor', autoWrap: true, cm:{inputStyle:'textarea'}, onRun:() => run(), onRunPart: t => run(t), inline:() => false, card:() => wrap,
       onLayout:() => { ed.getWrapperElement().style.height = ''; ed.refresh(); document.body.classList.remove('typing', 'edtouch'); }}); ed = m.cm;
     typingBar(wrap, {cm:() => ed, run:() => run()})('Sandbox', 'Write anything you like. Nothing is checked.');
     if (m.kit) { m.kit.bar.removeAttribute('id'); m.kit.bar2.removeAttribute('id'); }

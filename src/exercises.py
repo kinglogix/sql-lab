@@ -304,7 +304,7 @@ WHERE NOT (ShipCountry = 'USA' OR Freight > 100);""", label='With NOT (counted)'
 SELECT COUNT(*) AS usa_or_heavy
 FROM dbo.Orders
 WHERE ShipCountry = 'USA' OR Freight > 100;""", label='Without NOT (counted)')], check='The two counts add up to 830.',
-   note='They add to 830 only because neither column has NULLs. A NULL row fails both a condition and its NOT.')
+   note='They add to 830 only because neither column has NULLs. NOT of unknown is still unknown, and WHERE keeps only rows that are true. A true part of an OR can still decide it.')
 ex(L, '8.5', 'Pick three rows from your 8.3 result and verify each against the conditions by hand. Then pick one excluded order and confirm why.', [],
    note='No single answer: this is a verification habit. Compare ShippedDate with RequiredDate, then Freight and ShipCountry.')
 
