@@ -94,4 +94,4 @@ it. Tests: test/start_point.py. Waiting on: Kennis to review screenshots (/tmp/s
 
 - 2026-12-24: **Typing keys after the sandbox.** A question opened after using the sandbox could leave its key bar behind the phone keyboard (caught by the Android check right after release). Fixed; guarded in `test/practice_place.py`.
 
-- 2026-12-24: **Folds get their own layout** (Kennis asked; built, waiting for his OK on the screens). Open folds show the question beside the code; the plan and rules are in `concepts/practice/FOLDS.md`. More code in view while typing on short, wide screens; lesson pictures and Next no longer overlap there. Normal phones stay upright-first (Kennis: sideways is less useful). Test: `test/screen_shapes.py`, twelve shapes.
+- 2026-12-24: **Folds get their own layout** (Kennis asked, approved from real screens). Open folds show the question beside the code; the plan and rules are in `concepts/practice/FOLDS.md`. More code in view while typing on short, wide screens; lesson pictures and Next no longer overlap there. Normal phones stay upright-first (Kennis: sideways is less useful). Test: `test/screen_shapes.py`, twelve shapes.
