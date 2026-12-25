@@ -110,9 +110,9 @@ async def main():
         await pg.screenshot(path='test/phase1_summary_desk.png')
         await pg.click('#modal .btn.primary'); await pg.wait_for_function("location.hash==='#home'")
         check(await pg.locator('#wuBtn').count() == 0 and 'rewritten from memory' in await pg.text_content('#progLine'), 'nothing due: no warm-up row, the progress line says what was rewritten')
-        await pg.click('#topnav a[data-v=practice]'); await pg.wait_for_function("location.hash==='#practice'")
+        await pg.click('#topnav a[data-v=practice]'); await pg.click('#drillGo'); await pg.wait_for_function("location.hash==='#practice'")
         # 1.1 is finished, so the tab moves on; its old draft is kept
-        check(await pg.text_content('#qid') != '1.1', 'Practice tab after warm-up: not a finished question')
+        check(await pg.text_content('#qid') != '1.1', 'Practice, carry on after warm-up: not a finished question')
         check((await ls(pg, 'nwlab.drafts')).get('1.1') == '-- my old draft', 'old draft kept after warm-up')
 
         # ---- normal practice still works ----

@@ -61,7 +61,7 @@ async def main():
             check(await overflow(pg) <= 0, 'picker fits 390px without sideways scroll')
             await shot(pg, '1-first-run-picker', night)
             await pg.click('.hworld[data-world="games"]')
-            await pg.wait_for_selector('#app.v-practice')
+            await pg.click('#drillGo'); await pg.wait_for_selector('#app.v-practice')
             check((await txt(pg, '#qid')).startswith('G'), 'picked world opens a Starfall question')
             check(await ls(pg, 'world') == 'games' and await ls(pg, 'worldAsked') is True, 'picking a card stores the world')
             check('Starfall Arena' in await txt(pg, '#dsBtn'), 'header chip shows the picked world')
@@ -79,7 +79,7 @@ async def main():
         await pg.click('#topnav [data-v=practice]')
         await pg.wait_for_selector('#homeWorld')
         await pg.click('#worldSkip')
-        await pg.wait_for_selector('#app.v-practice')
+        await pg.click('#drillGo'); await pg.wait_for_selector('#app.v-practice')
         check(await txt(pg, '#qid') == 'FQ1.1' and not errs, 'desktop Practice opens Northwind after choosing Path')
         await ctx.close()
         # ---- single world: nothing about worlds shows ----
