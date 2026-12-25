@@ -41,7 +41,6 @@ async def capture(b, url):
     await pg.evaluate("document.querySelector('.lsheet').scrollIntoView({block:'start'})")
     for _ in range(2):   # two taps on Step: the pivot fills and the SQL writes itself
         await pg.evaluate("[...document.querySelectorAll('.lsheet button')].find(b => b.textContent.includes('Step'))?.click()"); await pg.wait_for_timeout(1500)
-    await pg.evaluate("const l = document.querySelector('#learnv'), h = [...document.querySelectorAll('.lsheet *')].find(e => e.textContent.trim() === 'Gifts'); l.scrollTop += h.getBoundingClientRect().top - l.getBoundingClientRect().top - 8")
     await keep('2-excel', pg, 1200)
     pg = await app(b, url, BASE, 'practice'); sql = await question(pg)
     await pg.evaluate(CM + ".setValue(%s)" % json.dumps(sql)); await pg.evaluate("document.querySelector('#checkBtn').click()")
