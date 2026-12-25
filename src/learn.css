@@ -930,6 +930,6 @@ pre.scaffold.reflow{line-height:1.6!important}
 .canhead:focus-visible{outline:2px solid var(--focus,var(--kw));outline-offset:-3px}.pcan.pcanm .canlist{padding:0 18px 10px;margin:0}
 
 /* Sky on a lesson task's editor bar: no height of her own; away while the keyboard is up, on very short screens and with Sky off. */
-.edbar .tasksky{order:-1;margin-right:auto;align-self:flex-end;position:relative;width:44px;height:0;margin-bottom:-6px;pointer-events:none}
+.edbar .tasksky{order:-1;margin-right:auto;margin-left:6px;align-self:flex-end;position:relative;width:44px;height:0;margin-bottom:-6px;pointer-events:none}
 .editor-wrap.kbsnap .tasksky,:root.sky-hidden .tasksky{display:none}
 @media (max-height:500px){.edbar .tasksky{display:none}}
