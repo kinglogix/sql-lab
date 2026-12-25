@@ -115,7 +115,7 @@ function ckMount(){
   [CK.sky, CK.endSky].forEach(s => { if (s) { try { s.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
   const wrap = el('div',{class:'ckwrap'});
   const dash = el('div',{class:'ckdash',role:'img'}); for (let i = 0; i < CK.sess.ids.length; i++) dash.append(el('i'));
-  wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close cards',title:'Close',text:'✕',onclick:ckClose}), el('span',{class:'cktitle',text:CK.file.title || (CK.topic.title + ' cards')}), dash));
+  wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close cards',title:'Close',text:'✕',onclick:ckClose}), el('h1',{class:'cktitle',text:CK.file.title || (CK.topic.title + ' cards')}), dash));
   const stage = el('div',{class:'ckstage'}), card = el('section',{class:'ckcard','aria-label':'Card'});
   CK.backs = [el('div',{class:'ckback b2','aria-hidden':'true'}), el('div',{class:'ckback b1','aria-hidden':'true'})];
   stage.append(...CK.backs, card); CK.sky = ckSkyMake(stage, 54, 'cksky');

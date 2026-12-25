@@ -828,6 +828,7 @@ function renderStep(R){
       lsave(lid, r);
     }
     const kinds = {predict:'predict', fill:'fill in', write:'write'};
+    R.append(el('h1',{class:'sr',text:les.title}));
     const card = el('section',{class:'qcard lcard tcard'});
     // task progress lives in the header only: small unnumbered dots (jump between tasks), never next to the answer inputs
     const pips = el('span',{class:'pips tpips',role:'group','aria-label':'Tasks'}); tasks.forEach((tk, i) => pips.append(el('button',{class:'tpip' + (r.tries[tk.id] ? ' d' : '') + (i === c.ti ? ' c' : ''),'aria-label':`Task ${i + 1}${r.tries[tk.id] ? ', tried' : ''}`,'aria-current': i === c.ti ? 'step' : null,onclick:() => { if (i !== c.ti) { c.ti = i; renderReader(); } }}, el('i'))));

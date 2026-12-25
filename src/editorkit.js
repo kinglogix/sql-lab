@@ -273,12 +273,14 @@ function attach(cm, o){
   // [cursor pad | symbols · keywords · Format]
   // Tap a key or chip to insert it, or flick it up into the editor.
   const bar = doc.createElement('div'); bar.className = 'keybar'; bar.id = 'keybar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'SQL keys'); bar.hidden = true;
-  const sugRow = doc.createElement('div'); sugRow.className = 'kbsug'; sugRow.setAttribute('aria-label', 'Suggestions');
+  const sugRow = doc.createElement('div'); sugRow.className = 'kbsug'; sugRow.setAttribute('aria-label', 'Suggestions'); sugRow.setAttribute('role', 'group'); sugRow.tabIndex = 0;   // it scrolls sideways; a tap never takes focus (the bar prevents mousedown)
   // two rows, fixed order: keywords on top (nearest the code), cursor pad + symbols + Format below
   const wordsLine = doc.createElement('div'); wordsLine.className = 'kbkeys words';
   const wordsRow = doc.createElement('div'); wordsRow.className = 'kbrow'; wordsLine.append(wordsRow);
+  wordsRow.tabIndex = 0; wordsRow.setAttribute('role', 'group'); wordsRow.setAttribute('aria-label', 'SQL words');
   const keysLine = doc.createElement('div'); keysLine.className = 'kbkeys syms';
   const row = doc.createElement('div'); row.className = 'kbrow'; keysLine.append(row); bar.append(sugRow, wordsLine, keysLine);
+  row.tabIndex = 0; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Symbols');
   const mk = (label, cls, title, into) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + (cls || ''); b.textContent = label; if (title) b.setAttribute('aria-label', title); (into || row).append(b); return b; };
   const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad'); keysLine.insertBefore(pad, row);
   const sep = into => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); (into || row).append(s); };
