@@ -91,7 +91,7 @@ async def main():
 
         # --- practice: Sky not between editor and results; check message directly under editor ---
         await fresh(pg, '', '#practice')
-        order = await pg.evaluate("[...document.querySelector('#main').children].map(e => e.id || e.className.split(' ')[0])")
+        order = await pg.evaluate("[...document.querySelector('#main').children].flatMap(e => e.className === 'dstack' ? [...e.children] : [e]).map(e => e.id || e.className.split(' ')[0])")
         i = order.index('editor-wrap')
         check(order[i + 1] == 'status' and order[i + 2] == 'results', f'check message and results directly under the editor ({order})')
         nb = await pg.locator('#skynook').bounding_box(); cmb = await pg.locator('.CodeMirror').bounding_box(); ew = await pg.locator('.editor-wrap').bounding_box()
