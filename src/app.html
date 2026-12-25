@@ -914,6 +914,9 @@ main{padding-bottom:96px}
 .backup{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .backup h3{margin:0 0 4px;font-size:15px}
 .backup p{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.settings .bkmain .btn,.settings #bkAsk .btn,.settings .bkpaste .btn,#previewStartup{min-height:44px}
+.settings .bkpaste summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;color:var(--muted)}
+.settings .bkmsg:empty{display:none}
 .bktext{width:100%;font-family:var(--mono);font-size:12px;background:var(--code);color:var(--codefg);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical}
 .bkmsg{min-height:1.2em}
 .bnav{display:none}
@@ -1000,6 +1003,14 @@ button.brand:focus-visible{outline:2px solid var(--focus,var(--kw));outline-offs
 .htool:hover{border-color:var(--muted)}
 .htool svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--pinktext)}
 .htool small{display:block;color:var(--muted);font-size:12.5px}
+.hworld[aria-current=true]{border-color:var(--sky)}
+.hworld .wnow{display:block;font-style:normal;font-size:13px;color:var(--sky);font-weight:600}
+#worldSkip{min-height:44px}
+.plproof .plq{width:100%;box-sizing:border-box;min-height:104px;margin-top:8px;padding:10px;font:15px/1.5 'JetBrains Mono',monospace;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px}
+#plSkipQ,#plReview{min-height:44px}
+.plproof .plcols{font-family:'JetBrains Mono',monospace;font-size:12px;overflow-wrap:anywhere}
+.hinvite .iconbtn{min-width:44px;min-height:44px}
+.hinvite .lnk{min-height:44px}
 /* warm-up strip */
 .qcousin{margin:0 0 6px;font-size:13px;color:var(--muted)}
 .wustrip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px 8px 14px;margin-bottom:12px;font-size:13.5px}
@@ -1506,8 +1517,50 @@ const niceDay = iso => { if (iso === today()) return 'today'; if (iso === addDay
 const isConcept = e => !e.queries || !e.queries.length;
 function recordSolve(id){ if (review[id]) return; const t = today(); review[id] = {solvedAt:t, reviews:0, nextDue:addDays(t, INTERVALS[0])}; dset('review', review); }
 function recordReview(id){ const t = today(); const r = review[id] || {solvedAt:t, reviews:0}; r.reviews = (r.reviews||0) + 1; r.lastReview = t; r.nextDue = addDays(t, INTERVALS[Math.min(r.reviews, INTERVALS.length-1)]); review[id] = r; dset('review', review); return r; }
-// A warm-up set is at most five items, and no more than two of them are lesson writes, so it still fits five minutes.
-function warmupSet(){ let writes = 0; return dueList().filter(id => { const c = lcard(id); return !(c && c.block.type === 'write') || ++writes <= 2; }).slice(0, 5); }
+/* A warm-up is at most three things, spread over topics and lessons where there is a choice, then ones with a new sibling
+   question and newer skills. Never two whole-table questions, and no more than two lesson writes. */
+function warmupSet(){
+  const out = [], topics = [], lessons = []; let writes = 0, whole = 0, left = dueList();
+  const isWrite = id => { const c = lcard(id); return !!c && c.block.type === 'write'; };
+  while (out.length < 3) {
+    const best = left.filter(id => !(writes >= 2 && isWrite(id)) && !(whole && wuShape(id) === 'whole'))
+      .map((id, n) => { const w = wuWhere(id); return {id, w, key:[+wuIsConcept(id), +topics.includes(w.topic), +lessons.includes(w.lesson), sibsOf(id).length ? 0 : 1, -w.rank, n]}; })
+      .sort((a, b) => { const i = a.key.findIndex((x, j) => x !== b.key[j]); return i < 0 ? 0 : a.key[i] - b.key[i]; })[0];
+    if (!best) break;
+    out.push(best.id); topics.push(best.w.topic); lessons.push(best.w.lesson);
+    writes += isWrite(best.id); whole += wuShape(best.id) === 'whole';
+    left = left.filter(id => id !== best.id);
+  }
+  return out;
+}
+/* Where an item sits: its lesson, its Path stop, and how far along that is. */
+function wuWhere(id){
+  const card = lcard(id), stops = (LRN.index && LRN.index.path && LRN.index.path.stops) || [];
+  if (card) { const lid = id.split(':')[0], m = lmetaOf(lid), i = m ? stops.findIndex(s => s.topic === m.t.id) : -1;
+    return {lesson:lid, topic: i < 0 ? lid : stops[i].id, rank:i}; }
+  const e = exById(id), i = dsId === LDS ? stops.findIndex(s => (s.lessons || []).includes(e.lesson) || (s.ids || []).includes(id)) : Q.lessons.findIndex(l => l.id === e.lesson);
+  return {lesson:e.lesson, topic: dsId === LDS && i >= 0 ? stops[i].id : e.lesson, rank:i};
+}
+/* The SQL an item asks for, and how basic it is: 'whole' (SELECT * FROM one table), 'plain' (some columns, nothing else) or ''. */
+function wuSql(id){
+  const c = lcard(id), e = c ? null : exById(id);
+  const s = c ? (c.block.type === 'write' && c.block.solution && sqlText(c.block.solution)) : e && !isConcept(e) && e.queries[0].tsql;
+  return typeof s === 'string' ? s.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim().toUpperCase().replace(/\bDBO\./g, '').replace(/ ?;$/, '') : '';
+}
+const wuShapeOf = s => /^SELECT \* FROM (\[[^\]]+\]|\w+)$/.test(s) ? 'whole' : /^SELECT (?!TOP |DISTINCT )[\w\[\] ,]+ FROM (\[[^\]]+\]|\w+)$/.test(s) ? 'plain' : '';
+const wuShape = id => wuShapeOf(wuSql(id));
+/* A very basic question retires once something harder that contains it was solved, the same day or later, without help:
+   SELECT * by any such query on another table, a plain column list by one that names columns and does more.
+   Only the warm-up leaves it out; its schedule is kept. */
+function wuRetired(id){
+  const sql = wuSql(id), shape = wuShapeOf(sql), r = review[id]; if (!shape || !r) return false;
+  const table = sql.split(' FROM ')[1];
+  return Object.entries(review).some(([k, x]) => {
+    if (k === id || x.solvedAt < r.solvedAt || withHelp(k) || (!k.includes(':') && progress[k] !== 'done')) return false;
+    const s = wuSql(k); if (!s || wuShapeOf(s) === 'whole') return false;
+    return shape === 'whole' ? !s.includes(' FROM ' + table) : !wuShapeOf(s) && !s.startsWith('SELECT *') && / (WHERE|ORDER BY|GROUP BY|JOIN) |^SELECT TOP /.test(s);
+  });
+}
 /* A from-memory item keeps its draft, the question it was served as and a same-day peek until it is recalled (nwlab.wunotes). */
 const wuNotes = () => dget('wunotes', {});
 function wuNote(id, patch){ const a = wuNotes(); a[id] = {...a[id], ...patch}; dset('wunotes', a); }
@@ -1559,11 +1612,11 @@ function backfillReview(){
 }
 function dueList(){
   const t = today();
-  return Object.entries(review).filter(([id, r]) => r.nextDue <= t && wuItem(id))
+  return Object.entries(review).filter(([id, r]) => r.nextDue <= t && wuItem(id) && !wuRetired(id))
     .sort(([a, ra], [b, rb]) => (wuIsConcept(a) - wuIsConcept(b)) || ra.nextDue.localeCompare(rb.nextDue) || ra.solvedAt.localeCompare(rb.solvedAt))
     .map(([id]) => id);
 }
-function nextDueDay(){ const t = today(); const f = Object.entries(review).filter(([id, r]) => r.nextDue > t && wuItem(id)).map(([, r]) => r.nextDue).sort(); return f[0] || null; }
+function nextDueDay(){ const t = today(); const f = Object.entries(review).filter(([id, r]) => r.nextDue > t && wuItem(id) && !wuRetired(id)).map(([, r]) => r.nextDue).sort(); return f[0] || null; }
 /* Solved, or solved with help (nwlab.help: key -> {helpAt, solvedAt, with}). Practice keys are question ids (per world);
    lesson tasks are 'lessonId:blockId'. "With help" only marks the item and brings it back sooner: it never blocks anything. */
 const helpStore = k => k.includes(':') ? 'help' : dsKey('help');
@@ -1702,21 +1755,26 @@ function endWarmup(early){
   placeSave(true);   // the warm-up is over: a reload must not reopen it (after the editor has its own text back)
   if (w.qs) { clearQuickPlace(); return endQuick(w, early); }
   if (w.next && !early) { renderHome(); w.next(); return; }   // Home's Continue: straight on to the lesson or practice, no extra choice
-  const passed = w.res.filter(x => x==='pass').length, seen = w.res.filter(Boolean).length;
+  const passed = w.res.filter(x => x==='pass').length, skips = w.res.filter(x => x==='skip').length;
+  // A skipped item waits until tomorrow, so "another day" is true and Home does not offer it straight back.
+  w.ids.forEach((id, i) => { if (w.res[i] === 'skip' && review[id] && review[id].nextDue <= today()) review[id].nextDue = addDays(today(), 1); });
+  if (skips) dset('review', review);
+  if (!early) store.set('wuDone', today());
   const m = $('#modal'); m.textContent = ''; m.hidden = false;
   const sh = el('div',{class:'sheet',role:'dialog','aria-label':'Warm-up summary'});
-  const nd = nextDueDay(), more = dueList().length;
+  const nd = nextDueDay(), more = dueList().length;   // never shown as a number: only whether to name the next day
   const left = w.ids.filter((id, i) => w.res[i] !== 'pass' && wuItem(id));
   sh.append(el('h2',{text: early ? (passed ? `Nice start — ${passed} of ${w.ids.length} done` : 'Warm-up paused') : 'Warm-up done'}),
-    el('p',{text: early ? (left.length ? `${left.length} still due today. They'll keep until you're ready.` : '') :
-      `${passed} of ${w.ids.length} recalled${seen-passed ? `, ${seen-passed} skipped` : ''}. ` + (more ? `${more} more due today.` : nd ? `Next one is due ${niceDay(nd)}.` : '')}));
+    el('p',{id:'wuSum',text: early ? (left.length ? `The rest will keep until you're ready.` : '') :
+      skips ? (passed ? `${passed} recalled. The rest is saved for another day.` : 'Saved for another day.') :
+      `${passed} of ${w.ids.length} recalled.` + (!more && nd ? ` Next one is due ${niceDay(nd)}.` : '')}));
   const gain = gainLine(w); if (gain) sh.append(el('p',{id:'wuGain',text:gain}));
   siblingLines(w).forEach(t => sh.append(el('p',{class:'hsub2 wukind',text:t})));
   const ul = el('ul',{class:'wsum'});
-  w.ids.forEach((id, i) => { const shown = w.show && w.show[i] || id, x = wuItem(shown); if (!x) return; const r = review[id]; ul.append(el('li',{}, el('span',{class:'id',text: x.lessonCard ? '' : shown}), el('span',{text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · still due' : 'not reached'}))); });
+  w.ids.forEach((id, i) => { const shown = w.show && w.show[i] || id, x = wuItem(shown); if (!x) return; const r = review[id]; ul.append(el('li',{}, el('span',{class:'id',text: x.lessonCard ? '' : shown}), el('span',{text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · another day' : 'not reached'}))); });
   sh.append(ul);
   const row = el('div',{class:'qactions'});
-  if (early && left.length) row.append(el('button',{class:'btn primary',id:'wuFinish',text:`Finish the remaining ${left.length}`,onclick:()=>{ m.hidden = true; beginWarmup(left); }}));
+  if (early && left.length) row.append(el('button',{class:'btn primary',id:'wuFinish',text:'Finish the rest',onclick:()=>{ m.hidden = true; beginWarmup(left); }}));
   row.append(el('button',{class: early && left.length ? 'btn' : 'btn primary',text:'Back to home',onclick:()=>{ m.hidden = true; go('home'); }}), el('button',{class:'btn ghost',text:'Keep practicing here',onclick:()=>{ m.hidden = true; }}));
   sh.append(row); m.append(sh); m.onclick = ev => { if (ev.target === m) m.hidden = true; };
   renderHome();
@@ -1823,6 +1881,19 @@ function qsPill(){
   if (w) return el('button',{class:'hpill',id:'qsBtn',type:'button',text:`Resume ${w.qs.mix ? 'mix' : '5 min'} · ${w.i+1} of ${w.ids.length}`,title:`${w.res.filter(x => x === 'pass').length} done so far, ${w.ids.length} in this set.`,onclick:resumeQuick});
   const items = quickPlan(); if (!items.length) return null;
   return el('button',{class:'hpill',id:'qsBtn',type:'button',text:'Got 5 minutes? Practise a little',title: qsCardText(items) + ' Sky picks, you write.','aria-label':`Got 5 minutes? Practise a little: ${items.length} short thing${items.length > 1 ? 's' : ''}`,onclick:startQuick});
+}
+/* Home's quiet alternative is, every other day, a real request for people who have some SQL or a tool like it:
+   undone, built on a topic they have reached, and never the one offered last time (nwlab.reqOffer {d, id}). */
+function requestPill(){
+  if (dsId !== LDS || worldId !== LDS || !LRN.index) return null;
+  if (!['some','regular'].includes(store.get('level', null)) && !toolsKnown().some(t => ['excel','sheets','tableau','powerbi'].includes(t))) return null;
+  if (Math.round(Date.parse(today()) / 864e5) % 2) return null;
+  const S = pathStops(), cur = S.find(o => o.cur), reached = stop => { const o = S.find(x => x.id === stop); return !!o && (o.done || (!!cur && cur.i >= o.i)); };
+  const ids = Object.keys(bigRequests), ok = id => !reqState(id)?.done && !!bigRequests[id].builds && reached(bigRequests[id].builds.stop);
+  const had = store.get('reqOffer', null), at = had ? ids.indexOf(had.id) : -1;
+  let id = had && had.d === today() && at >= 0 && ok(had.id) ? had.id : null;
+  if (!id) { id = ids.slice(at + 1).concat(ids.slice(0, at + 1)).find(x => ok(x) && !(had && had.id === x)); if (!id) return null; store.set('reqOffer', {d:today(), id}); }
+  return el('button',{class:'hpill',id:'reqBtn',type:'button',text:`A real request: ${bigRequests[id].title}`,onclick:() => { location.hash = 'request-' + id; }});
 }
 function endQuick(w, early){
   const done = w.res.filter(x => x === 'pass').length, mins = Math.max(1, Math.round(w.qs.elapsed / 60000));
@@ -2444,10 +2515,10 @@ function previewStartup(){
 /* Every nwlab.* key the app writes is in one of these three lists (test/save_safety.py fails on a new one that is not).
    Start over erases the first two; the third is what Settings promises to keep. */
 const LEARNING_KEYS = ['userName','askedName','tools','toolsAsked','qsStep','sheetView','level','homeStarted','world','worldAsked','dataset',
-  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork'];
+  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer'];
 const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes','qsStep','qsSeen','qsPoor'];   // one set per world
 const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
-  'seasonMode','specialDays','feedbackAsked','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
+  'seasonMode','specialDays','feedbackAsked','backupMade','backupAsk','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
 
 /* ---------- backup text: check all of it first, then swap it in, or change nothing ---------- */
 const plainObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -2550,11 +2621,11 @@ function openSettings(){
   const lg = el('div',{class:'setgrid',style:'grid-template-columns:minmax(0,1fr)'});
   lg.append(el('span',{class:'lbl'}, 'Your level', el('small',{text:'Which sounds most like you?'})), segOf('Your level', 'level', null, [['new','New'],['some','Used before'],['regular','Regularly']]));
   const pr = store.get('placement', null);
-  lg.append(el('span',{class:'lbl'}, 'Placement check', el('small',{id:'setPlaceNote',text: pr && pr.start ? `Last time you started at ${plTitle(pr.start)}.` : 'A few quick cards, no typing, find your first stop.'})),
+  lg.append(el('span',{class:'lbl'}, 'Placement check', el('small',{id:'setPlaceNote',text: pr && pr.start ? `Last time you started at ${plTitle(pr.start)}.` : 'A few quick cards find your first stop.'})),
     el('button',{class:'btn',id:'redoPlacement',type:'button',style:'justify-self:start',text:'Redo placement check',onclick:() => { m.hidden = true; const l = store.get('level', null); placementStart(l === 'regular' ? 'regular' : 'some'); }}));
   lv.append(lg);
-  if (!OWNER_PROFILE && !startupPreview) lv.append(el('button',{class:'btn',id:'previewStartup',text:'Preview startup',onclick:previewStartup}),
-    el('p',{class:'setsub',text:'Try the first visit without changing your progress.'}));
+  if (!OWNER_PROFILE && !startupPreview) lv.append(el('button',{class:'btn',id:'previewStartup',text:'See the opening again',onclick:previewStartup}),
+    el('p',{class:'setsub',text:'The first visit, as a look only. Your progress stays as it is.'}));
   { const tk = sec('setTools', 'Tools you know', 'Lesson tips compare SQL to these. The first one you pick comes first; tips for tools you skip stay hidden.');
     const st = store.get('tools', null); const known = toolsKnown();
     tk.append(toolPicker(known, Array.isArray(st), (v, none) => { store.set('tools', v); })); }
@@ -2584,26 +2655,71 @@ function openSettings(){
   };
   if (!OWNER_PROFILE) cs.querySelector('p').textContent = 'Finished courses count as complete on your Path.';
   fold(cs);
-  // 4. Backup & restore: all lab data in this browser, as text you can copy or paste (downloads are blocked here).
-  const bk = sec('setBackup', 'Backup & restore', 'Progress stays in this browser. Copy the backup text somewhere safe. Paste it here to restore your progress, drafts and settings.');
+  // 4. Backup & restore: a file where the device allows it, and the same words as text to copy and paste.
+  const bk = sec('setBackup', 'Backup & restore', `Progress stays on this ${phone() ? 'phone' : 'device'}. Save a copy to keep it safe, or to move it.`);
   const ta = el('textarea',{class:'bktext',rows:'4',spellcheck:'false','aria-label':'Backup text'});
-  const msg = el('p',{class:'bkmsg setsub'});
-  const dump = () => { placeSave(true); const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nwlab.') && k !== UN.KEY) o[k] = localStorage.getItem(k); } } catch (e) {} return JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:o}); };
+  const msg = el('p',{class:'bkmsg setsub','aria-live':'polite'});
+  // The file and the text are the same thing, and a restored copy knows a backup was made.
+  const dump = () => { placeSave(true); const o = {}; try { for (const k of backupKeys()) o[k] = localStorage.getItem(k); } catch (e) {} o['nwlab.backupMade'] = JSON.stringify(today()); return JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:o}); };
+  const made = () => store.set('backupMade', today());
   const makeBackup = () => { ta.value = dump(); ta.select(); msg.textContent = 'Backup created. Copy it and save it somewhere safe.'; };
+  const fold2 = el('details',{class:'bkpaste',id:'bkPaste'}, el('summary',{text:'Copy and paste instead'}));
+  const copyText = (lead) => { const byHand = () => { fold2.open = true; ta.select(); msg.textContent = lead + 'Select the text below and copy it.'; };
+    const done = () => { made(); msg.textContent = lead ? lead + 'It is copied instead: paste it somewhere safe.' : 'Copied to your clipboard.'; };
+    try { navigator.clipboard.writeText(ta.value).then(done, byHand); } catch (e) { byHand(); } };
+  // A hosted frame or a native app's web view may silently refuse a download, so those copy instead.
+  const framed = window !== window.parent, native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const saveFile = async () => {
+    const text = dump(), name = `sql-lab-backup-${today()}.json`; ta.value = text;
+    if (matchMedia('(pointer:coarse)').matches && navigator.share && navigator.canShare) {
+      try { const files = [new File([text], name, {type:'application/json'})];
+        if (navigator.canShare({files})) { await navigator.share({files, title:name}); made(); msg.textContent = `Shared ${name}.`; return; }
+      } catch (e) { if (e && e.name === 'AbortError') { msg.textContent = 'Nothing was saved. Try again whenever you like.'; return; } }
+    }
+    if (framed || native) return copyText('Files can\u2019t be saved from here. ');
+    try { const url = URL.createObjectURL(new Blob([text], {type:'application/json'})), a = el('a',{href:url,download:name});
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+      made(); msg.textContent = `Saved ${name} to your downloads.`;
+    } catch (e) { copyText('The file couldn\u2019t be saved. '); }
+  };
+  const restoreNow = got => {
+    let done; try { done = writeBackup(got.entries); } catch (e) { done = {state:'kept'}; }   // only reading the old save can throw, before anything changes
+    if (done.state === 'kept') { msg.textContent = 'Couldn\'t save that backup here (storage may be full). Nothing was changed.'; return; }
+    if (done.state === 'lost') { fold2.open = true; ta.value = JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:Object.fromEntries(done.old)}); msg.textContent = 'Couldn\'t save, and your earlier progress couldn\'t be put back. It is in the box below: copy it somewhere safe now.'; return; }
+    restarting = true; // Do not overwrite restored drafts and place during unload.
+    msg.textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 600);
+  };
+  const solvedIn = entries => entries.filter(([k]) => /^nwlab\.(\w+\.)?progress$/.test(k)).reduce((n, [, v]) => { try { return n + Object.values(JSON.parse(v)).filter(x => x === 'done').length; } catch (e) { return n; } }, 0);
+  const ask = el('div',{class:'dzconfirm',id:'bkAsk',hidden:true});
+  const file = el('input',{type:'file',id:'bkFile',accept:'.json,application/json,text/plain',hidden:true});
+  file.addEventListener('change', async () => {
+    const f = file.files && file.files[0]; if (!f) return; ask.hidden = true; ask.textContent = ''; msg.textContent = '';
+    let text = '', got, o = null;
+    try { if (f.size < 2e7) text = await f.text(); o = JSON.parse(text); } catch (e) {}
+    file.value = '';
+    if (!o || o.app !== 'sql-lab') { msg.textContent = 'That file isn\u2019t a SQL Lab backup, so nothing was changed. Look for one named sql-lab-backup.'; return; }
+    try { got = readBackup(text); } catch (e) { got = {why:'Couldn\'t read this browser\'s storage. Nothing was changed.'}; }
+    if (got.why) { msg.textContent = got.why; return; }
+    const when = new Date(o.savedAt), day = isNaN(when) ? '' : ` from ${when.toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'})}`;
+    const here = solvedIn(backupKeys().map(k => [k, localStorage.getItem(k)]));
+    ask.append(el('span',{id:'bkPreview',text:`This backup${day} has ${solvedIn(got.entries)} solved. Here now: ${here} solved. Restoring replaces the progress, drafts and settings here.`}),
+      el('div',{class:'qactions'}, el('button',{class:'btn primary',id:'bkReplace',type:'button',text:'Replace with this backup',onclick:() => { ask.hidden = true; restoreNow(got); }}),
+        el('button',{class:'btn ghost',id:'bkKeep',type:'button',text:'Keep what I have',onclick:() => { ask.hidden = true; msg.textContent = 'Nothing was changed.'; }})));
+    ask.hidden = false; ask.scrollIntoView({block:'nearest'});
+  });
+  const main = el('div',{class:'qactions bkmain'}, el('button',{class:'btn primary',id:'bkSave',type:'button',text:'Save backup file',onclick:saveFile}),
+    el('button',{class:'btn',id:'bkLoad',type:'button',text:'Restore from a file',onclick:() => file.click()}), file);
   const btns = el('div',{class:'qactions'});
   btns.append(el('button',{class:'btn',text:'Create backup',onclick:makeBackup}));
-  btns.append(el('button',{class:'btn',text:'Copy',onclick:()=>{ if (!ta.value) ta.value = dump(); const done = () => { msg.textContent = 'Copied to your clipboard.'; }; try { navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); msg.textContent = 'Select-all and copy the text manually (Ctrl/⌘ + C).'; }); } catch (e) { ta.select(); msg.textContent = 'Select-all and copy the text manually (Ctrl/⌘ + C).'; } }}));
+  btns.append(el('button',{class:'btn',text:'Copy',onclick:()=>{ if (!ta.value) ta.value = dump(); copyText(''); }}));
   btns.append(el('button',{class:'btn ghost',text:'Restore from pasted text',onclick:(ev)=>{
     let got; try { got = readBackup(ta.value.trim()); } catch (e) { got = {why:'Couldn\'t read this browser\'s storage. Nothing was changed.'}; }
     if (got.why) { msg.textContent = got.why; return; }
     if (!ev.target.dataset.sure) { ev.target.dataset.sure = 1; ev.target.textContent = 'Tap again to replace this browser\'s progress'; return; }
-    let done; try { done = writeBackup(got.entries); } catch (e) { done = {state:'kept'}; }   // only reading the old save can throw, before anything changes
-    if (done.state === 'kept') { msg.textContent = 'Couldn\'t save that backup here (storage may be full). Nothing was changed.'; return; }
-    if (done.state === 'lost') { ta.value = JSON.stringify({app:'sql-lab', version:1, savedAt:new Date().toISOString(), data:Object.fromEntries(done.old)}); msg.textContent = 'Couldn\'t save, and your earlier progress couldn\'t be put back. It is in the box above: copy it somewhere safe now.'; return; }
-    restarting = true; // Do not overwrite restored drafts and place during unload.
-    msg.textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 600);
+    restoreNow(got);
   }}));
-  bk.append(ta, btns, msg);
+  fold2.append(ta, btns);
+  bk.append(main, msg, ask, fold2);
   // 5. Danger zone
   const dz = sec('setDanger', 'Danger zone', 'These can\'t be undone.'); dz.classList.add('danger');
   const dzrow = (title, sub, btn) => { const r = el('div',{class:'dzrow'}, el('div',{class:'tx'}, title, el('small',{text:sub})), btn); dz.append(r); return r; };
@@ -2616,7 +2732,7 @@ function openSettings(){
     rpBtn.hidden = true;
     const cf = el('div',{class:'dzconfirm',id:'dzConfirm'}, el('span',{text:`Make a backup first? Then erase ${dsShort()} progress — this can't be undone.`}));
     const row = el('div',{class:'qactions'});
-    row.append(el('button',{class:'btn',id:'dzBackup',text:'Create backup first',onclick:()=>{ makeBackup(); msg.textContent = 'Backup created. Copy it and keep it safe before you erase.'; bk.scrollIntoView({block:'start', behavior:'smooth'}); }}),
+    row.append(el('button',{class:'btn',id:'dzBackup',text:'Create backup first',onclick:()=>{ saveFile(); bk.scrollIntoView({block:'start', behavior:'smooth'}); }}),
       el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); progress = {}; drafts = {}; dset('wunotes', {}); review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks','help'].forEach(k => dset(k, {})); m.hidden = true; openEx(UN.openable(curId)); renderHome(); }}),
       el('button',{class:'btn ghost',text:'Cancel',onclick:()=>{ cf.remove(); rpBtn.hidden = false; }}));
     cf.append(row); rp.append(cf);
@@ -2633,7 +2749,7 @@ function openSettings(){
       const close = () => { panel.remove(); start.hidden = false; start.focus(); };
       const cancel = el('button',{class:'btn',id:'cancelRestart',text:'Cancel',onclick:close});
       const panel = el('div',{class:'dzconfirm'},warning,el('div',{class:'qactions'},cancel,
-        el('button',{class:'btn',id:'restartBackup',text:'Create backup first',onclick:()=>{ close(); makeBackup(); bk.scrollIntoView({block:'start'}); }}),
+        el('button',{class:'btn',id:'restartBackup',text:'Create backup first',onclick:()=>{ close(); saveFile(); bk.scrollIntoView({block:'start'}); }}),
         el('button',{class:'btn danger solid',id:'confirmRestart',text:'Erase and start over',onclick:()=>{
           try { restartLearning(); } catch (err) { warning.textContent = 'Restart failed. Check browser storage before trying again.'; }
         }})));
@@ -2677,6 +2793,18 @@ function feedbackSheet(){
       el('button',{class:'btn primary',id:'fbShare',type:'button',text:'Share',onclick:share}), msg)));
   m.onclick = ev => { if (ev.target === m) m.hidden = true; };
 }
+/* One quiet line on Home, the once: about fifteen solved and no backup made yet. */
+const solvedAll = () => DS.reduce((n, d) => n + Object.values(d.id === dsId ? progress : dget('progress', {}, d.id)).filter(v => v === 'done').length, 0);
+let bkLine = false;
+function backupInvite(){
+  if (store.get('backupMade', null)) return null;
+  if (!bkLine) { if (store.get('backupAsk', false) || solvedAll() < 15) return null; bkLine = true; store.set('backupAsk', true); }
+  const line = el('div',{class:'hinvite',id:'bkInvite'}), close = () => { bkLine = false; line.remove(); };
+  line.append(el('button',{class:'lnk',id:'bkOpen',type:'button',text:`Your progress lives on this ${phone() ? 'phone' : 'device'}. Save a copy?`,onclick:() => {
+      close(); openSettings(); const g = $('#grpProgress'); if (g) { g.open = true; $('#bkSave').scrollIntoView({block:'center'}); } }}),
+    el('button',{class:'iconbtn',id:'bkDismiss',type:'button','aria-label':'Dismiss',text:'✕',onclick:close}));
+  return line;
+}
 /* One quiet line on Home, the once: after a finished lesson or five solved questions. */
 let fbLine = false;
 function feedbackInvite(){
@@ -2701,7 +2829,7 @@ function groupSettings(sh){
   const name = el('section',{class:'setsec',id:'setYou','aria-label':'Your name'});
   if (q('.setname')) name.append(q('.setname'));
   const preview = q('#previewStartup');
-  const tryIt = preview ? el('section',{class:'setsec',id:'setPreview','aria-label':'Preview startup'}, preview, preview.nextElementSibling) : null;
+  const tryIt = preview ? el('section',{class:'setsec',id:'setPreview','aria-label':'See the opening again'}, preview, preview.nextElementSibling) : null;
   const pressed = (sel, d) => { const b = q(sel + ' [aria-pressed=true]'); return b ? b.textContent : d; };
   const on = id => q(id) && q(id).getAttribute('aria-checked') === 'true';
   const groups = [
@@ -2710,7 +2838,7 @@ function groupSettings(sh){
     ['grpLook', 'Look & Sky', [q('#setLook')], () => `${THEME_NAMES[SQLTheme.pref()]} theme${SQLTheme.classic() ? ' (classic)' : ''} · Sky ${on('#setSky') ? 'on' : 'off'}`],
     ['grpEditor', 'Editor', [q('#setEditor')], () => 'Suggestions: ' + pressed('#setEditor [aria-label=Suggestions]', 'Names only')],
     ['grpSounds', 'Sounds', [q('#setSounds')], () => on('#setSoundsOn') ? 'On' : 'Off'],
-    ['grpProgress', 'Your progress', [tryIt, q('#setBackup'), q('#setDanger')], () => `${Object.values(progress).filter(v => v === 'done').length} solved`]
+    ['grpProgress', 'Your progress', [q('#setBackup'), q('#setDanger'), tryIt], () => `${Object.values(progress).filter(v => v === 'done').length} solved`]
   ];
   const lines = [];
   for (const [id, title, parts, now] of groups) {
@@ -3821,6 +3949,9 @@ function renderHomeLevel(wrap){
 // Ask for a practice world only when a new learner chooses Practice.
 function choosePracticeWorld(){
   if (OWNER_PROFILE || DS.length < 2 || store.get('worldAsked', null) !== false || LRN.ctx || wu) return false;
+  // Someone who came from a lesson sees a question first; they are asked on a later visit.
+  if (Object.keys(lrecAll()).length && !DS.some(d => Object.values(d.id === dsId ? progress : dget('progress', {}, d.id)).includes('done'))) return false;
+  store.set('worldAsked', true);   // asked once
   go('home');
   const wrap = $('#home .hwrap');
   wrap.replaceChildren();
@@ -3831,11 +3962,11 @@ function renderHomeWorld(wrap){
   wrap.classList.add('hfirstw');
   const box = el('div',{class:'hfirst hlevelbox',id:'homeWorld'}), spot = el('div',{class:'spot'});
   box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
-  box.append(el('h1',{id:'worldTitle',text:'What are you into?'}), el('p',{class:'hflead',text:'Lessons use Northwind. Pick a world for Practice. You can switch any time.'}));
+  box.append(el('h1',{id:'worldTitle',text:'Which practice world would you like?'}), el('p',{class:'hflead',text:'Lessons use Northwind. Pick a world for Practice. You can switch any time.'}));
   const pick = async id => { snd('select'); store.set('worldAsked', true); if (id !== worldId || id !== dsId) await switchWorld(id); go('drill'); };
-  const list = el('div',{class:'hlvs',role:'group','aria-label':'What are you into?'});
-  DS.forEach(d => list.append(el('button',{class:'hlv hworld',type:'button','data-world':d.id,onclick:() => pick(d.id)}, worldIcon(d), el('span',{class:'wtx'}, el('b',{text:d.title}), el('small',{text:d.blurb || d.tagline || ''})))));
-  box.append(list, el('button',{class:'hpick',id:'worldSkip',type:'button',text:'Not sure, start with Northwind',onclick:() => pick('northwind')}));
+  const list = el('div',{class:'hlvs',role:'group','aria-label':'Practice worlds'});
+  DS.forEach(d => list.append(el('button',{class:'hlv hworld',type:'button','data-world':d.id,'aria-current': d.id === worldId ? 'true' : null,onclick:() => pick(d.id)}, worldIcon(d), el('span',{class:'wtx'}, el('b',{text:d.title}), el('small',{text:d.blurb || d.tagline || ''}), d.id === worldId ? el('em',{class:'wnow',text:'✓ Current'}) : null))));
+  box.append(list, el('button',{class:'hpick',id:'worldSkip',type:'button',text:`Keep ${dsShort(dsMeta(worldId))}`,onclick:() => pick(worldId)}));
   wrap.append(box); finishFirstStep(box, spot);
 }
 function finishFirstStep(box, spot){
@@ -3886,13 +4017,13 @@ function renderHome(){
   // ---- one quiet alternative: the warm-up when one is due, otherwise a short session ----
   const due = wu && !wu.qs ? 0 : warmupSet().length, resuming = !!(wu && wu.qs) || !!quickPending;
   const short = due && !resuming && !(nx && nx.kind === 'chapter')
-    ? el('button',{class:'hpill',id:'wuBtn',type:'button',text:`Warm-up · ${due} due`,title:`About ${due * 2} minutes, from memory`,onclick:startWarmup})
-    : nx && nx.kind === 'chapter' && !resuming ? null : qsPill();   // nothing to practise yet: the chapter is the one thing to do
+    ? el('button',{class:'hpill',id:'wuBtn',type:'button',text: store.get('wuDone', null) === today() ? 'Another warm-up, if you like' : `Warm-up · ${due} due`,title:`About ${due * 2} minutes, from memory`,onclick:startWarmup})
+    : nx && nx.kind === 'chapter' && !resuming ? null : (!resuming && requestPill()) || qsPill();   // nothing to practise yet: the chapter is the one thing to do
   if (short) hl.append(el('section',{class:'hshort','aria-label':'Short on time'}, el('div',{class:'hpills'}, short)));
   const line = homeAbility(); if (line) hl.append(line);
   if (!userName() && !store.get('askedName', false)) hl.append(homeNameAsk());
   if (toolsDue() && dsId === LDS) hl.append(toolsCard());
-  else if (!invite && (userName() || store.get('askedName', false))) { const tell = feedbackInvite(); if (tell) hl.append(tell); }   // one ask at a time
+  else if (!invite) { const one = (!fbLine && backupInvite()) || (userName() || store.get('askedName', false) ? feedbackInvite() : null); if (one) hl.append(one); }   // one ask at a time
   // ---- wide screens: the fuller path overview ----
   if (nx) hrr.append(homePathOverview(nx.S, nx));
 }
@@ -3909,7 +4040,7 @@ function pickupLine(nx){
   }
   const when = L === addDays(t, -1) ? 'Yesterday' : 'Last time', mine = work && work.d === L ? work : null;
   let fact = '', same = false;
-  if (n) fact = `${when} you wrote ${n === 1 ? 'a query' : `${NUMBER_WORDS[n] || n} queries`} on your own.`;
+  if (n) fact = `${when} you wrote ${n === 1 ? 'a query' : 'a few queries'} on your own.`;   // not every query leaves a record, so no exact count
   else if (mine && mine.lesson && lmetaOf(mine.lesson)) { fact = `${when} you were on “${lmetaOf(mine.lesson).m.title}”.`; same = !!nx && nx.lid === mine.lesson; }
   else if (mine && mine.id && mine.ds === dsId && exById(mine.id)) { fact = `${when} you were on “${shortOf(exById(mine.id))}”.`; same = !!nx && nx.kind === 'dataset' && curId === mine.id; }
   if (!fact) return '';
@@ -3969,19 +4100,21 @@ const CAN_DO = [
   ['average', 'Compare rows with an average', s => /\( ?SELECT AVG ?\(/.test(s), 'SQ1.2'],
   ['steps', 'Build a report in named steps', ABILITIES[12][1], 'CT1.1'],
   ['rank', 'Rank within a group', s => /\b(RANK|DENSE_RANK|ROW_NUMBER) ?\( ?\) OVER ?\([^)]*PARTITION BY/.test(s), 'W3.2']];
+const CAN_STOP = {columns:'first-query', top:'first-query', country:'filtering', totals:'summarising', groups:'summarising', join:'joins', bands:'case-when', average:'subqueries', steps:'ctes', rank:'window-functions'};
 let canAll = false, canOpen = false;   // on a phone the list is one line until it is opened, so the next lesson stays in view
 function canDoCard(){
   const q = nwQ(); if (!q) return null;
   const solved = solvedUnaided().map(abilitySql), p = nwProg();
-  const list = CAN_DO.map(([id, text, test, qid]) => ({id, text, test, qid, has: solved.some(test)}));
-  const next = list.find(x => !x.has), shown = canAll ? list : list.filter(x => x.has || x === next);
+  const stops = pathStops(), placed = id => !!(stops.find(o => o.id === CAN_STOP[id]) || {}).tested;
+  const list = CAN_DO.map(([id, text, test, qid]) => { const has = solved.some(test); return {id, text, test, qid, has, maybe: !has && placed(id)}; });
+  const next = list.find(x => !x.has && !x.maybe), shown = canAll ? list : list.filter(x => x.has || x.maybe || x === next);
   const ul = el('ul',{class:'canlist',id:'canList'});
   for (const x of shown) {
     const fits = q.exercises.filter(e => !isConcept(e) && e.queries && e.queries[0] && x.test(abilitySql(e)));
     const e = x.has ? fits.find(y => y.id === x.qid) : [fits.find(y => y.id === x.qid), ...fits].find(y => y && p[y.id] !== 'done');
     const to = (e || fits[0] || {}).id || x.qid;
     ul.append(el('li',{}, el('button',{class:'canrow' + (x.has ? ' has' : ''),type:'button','data-can':x.id,'data-q':to,onclick:() => practiceStop({exIds:[to]}, to)},
-      el('span',{class:'ct',text:x.text}), el('small',{text: x.has ? 'You can do this' : 'Not yet'}), UN.canQ(to, LDS) ? null : UN.lock())));
+      el('span',{class:'ct',text:x.text}), el('small',{text: x.has ? 'You can do this' : x.maybe ? 'Probably know this' : 'Not yet'}), UN.canQ(to, LDS) ? null : UN.lock())));
   }
   if (phone()) {
     const n = list.filter(x => x.has).length, sec = el('section',{class:'hcard pcan pcanm','aria-label':'What you can do'});
