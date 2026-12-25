@@ -196,7 +196,7 @@ async def main(url):
                 await pg.context.close()
         # 3. Home
         for size in ('360', '412', '1366'):
-            for name, state, title in [('home-new', LEARNER, 'Opening chapter'), ('home-mid', MID, 'Lesson 3:')]:
+            for name, state, title in [('home-new', LEARNER, 'Opening chapter'), ('home-mid', MID, 'Lesson 1:')]:
                 for theme in ('day', 'night'):
                     pg = await open_(b, url, size, state, theme=theme)
                     await shot(pg, f'{size}-{name}-{theme}')

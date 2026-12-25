@@ -15,6 +15,7 @@ def check(cond, msg):
     if not cond: fails.append(msg)
 
 def done(*ids): return {'progress': {i: 'done' for i in ids}, 'review': {i: {'solvedAt': '2026-01-01', 'reviews': 0, 'nextDue': '2999-01-01'} for i in ids}}
+L2 = {l: {'steps': {k: 'done' for k in ('understand', 'see', 'try', 'remember', 'practice')}, 'tries': {}, 'completedAt': '2026-01-05T10:00:00Z'} for l in ('fq-01-what-is-a-table', 'fq-02-select-columns')}   # two lessons finished
 PRACTISED = dict(LEARNER, homeStarted=True, toolsAsked=True, **done('FQ1.1', 'FQ1.2', 'FQ1.3', 'FQ1.4'))
 SOME = dict(LEARNER, level='some', homeStarted=True, toolsAsked=True, **done('FQ1.1', 'FQ1.2'))
 FITS = """() => { const bad = []; if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('page');
@@ -89,10 +90,10 @@ async def main(url):
             await pg.click('#toolsDone'); await pg.wait_for_timeout(300)
             check(await stored(pg, 'tools') == ['excel'] and not await pg.locator('#toolsCard').count(), f'{tag}: card saves and goes')
             title = await pg.text_content('#upTitle')
-            check(title.startswith('Lesson 4') or title.startswith('Lesson 3'), f'{tag}: solved in Practice moves the next lesson on ({title})')
+            check(title.startswith('Lesson 1'), f'{tag}: solving in Practice never moves the Path ({title})')
             await pg.context.close()
             # the sorting lesson with Excel
-            pg = await open_(b, url, size, dict(PRACTISED, tools=['excel']))
+            pg = await open_(b, url, size, dict(PRACTISED, tools=['excel'], learn=L2))
             check('Lesson 3' in await pg.text_content('#upTitle') and 'You already sort in Excel. Same idea, in SQL.' == await pg.text_content('#upTool'), f'{tag}: sorting lesson card with its Excel line')
             await pg.click('#upBtn'); await pg.wait_for_selector('#toolLine')
             check('sort in Excel' in await pg.text_content('#toolLine') and not await pg.evaluate(FITS), f'{tag}: line at the lesson start')
@@ -106,7 +107,7 @@ async def main(url):
                 can = await pg.locator('#canTxt').all_inner_texts()
                 check(can == ([] if name == 'new' else ['You can now pull a whole table and choose its columns.']), f'{tag} {name}: ability line {can}')
                 check(not await pg.locator('#home .hstrip').count() and not await pg.evaluate(FITS), f'{tag} {name}: no path strip, no overflow')
-                if name != 'new': check(await pg.text_content('#upBtn') == 'Continue', f'{tag} {name}: does not look unstarted')
+                if name != 'new': check(await pg.text_content('#upBtn') == 'Start' and await pg.locator('#canTxt').count() == 1, f'{tag} {name}: an unopened lesson says Start; the ability line shows what they have done')
                 await pg.screenshot(path=str(SHOTS / f'{tag}-home-{name}.png')); await pg.context.close()
             # sessions differ by level
             pg = await open_(b, url, size, dict(LEARNER, homeStarted=True, **done('FQ1.1')))

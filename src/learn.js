@@ -1537,8 +1537,7 @@ function placeApply(tested, level){
 /* ---------- Home: one next step, and the path overview on wide screens ----------
    homeNext() is data-driven from site/learn/index.json (path) + lesson and practice progress: a lesson in progress, else the
    topic's practice once its lessons are done, else the next stop's first lesson. New topics and worlds slot in without code changes. */
-/* A lesson whose practice questions they have already solved unaided: Home does not send them back to it. */
-function shownInPractice(m){ const p = nwProg(), ids = m.practice || []; return ids.length > 0 && ids.filter(id => p[id] === 'done' && !withHelp(id)).length >= (m.required || ids.length); }
+/* Practice never moves the Path: lessons come in order, and Test out is the way to skip what you know. */
 function homeNext(){
   if (!LRN.index) return null;
   const S = pathStops(); if (!S.length) return null;
@@ -1548,14 +1547,13 @@ function homeNext(){
     return {...base, kind:'finished', more, eyebrow:'Up next', title: more ? 'Foundations are done' : 'You\'ve been all the way round the Path', segs:[], mins:0, run: () => go('path')}; }
   if (cur.kind === 'learn' && cur.topic && !cur.done && UN.active()) { const n = learnNextIn(cur.topic); if (n && !UN.canLesson(n.m.id)) return {...base, kind:'practice', left: cur.total - cur.solved, started:true, mins:5, eyebrow:`Up next · ${cur.title}`, title:`Practice: ${cur.title}`, segs:[], run: () => practiceStop(cur)}; }
   if (cur.kind === 'learn' && cur.topic && !cur.done) {
-    let n = learnNextIn(cur.topic);
-    if (n && !lessonStarted(n.m.id)) { const i = cur.topic.lessonMeta.findIndex(m => !lessonComplete(m.id) && !shownInPractice(m)); if (i >= 0) n = {m: cur.topic.lessonMeta[i], i}; }
+    const n = learnNextIn(cur.topic);
     if (n) {
       const lid = n.m.id, r = lrec(lid), started = lessonStarted(lid), ms = cur.topic.lessonMeta;
       const mins = LSTEPS.filter(k => !stepDone(stepState(lid, k, r))).reduce((a, k) => a + ((n.m.stepMinutes || {})[k] || 0), 0) || n.m.minutes || 0;
       const away = started && r.touched && Date.now() - r.touched >= 7 * 864e5;
       return {...base, kind:'lesson', lid, i:n.i, n:ms.length, started, mins, away, step: nextStepOf(lid), eyebrow:`Up next · ${ttl(cur.topic)}`, title:`Lesson ${n.i + 1}: ${n.m.title}`,
-        segs: ms.map((m, j) => j === n.i ? 'c' : lessonComplete(m.id) || shownInPractice(m) ? 'd' : ''), run: () => learnGo('learn-' + lid)};
+        segs: ms.map((m, j) => lessonComplete(m.id) ? 'd' : j === n.i ? 'c' : ''), run: () => learnGo('learn-' + lid)};
     }
   }
   // practice: a stop with questions only, or a topic whose lessons are done
@@ -1585,7 +1583,7 @@ function homeNextCard(n, {warm, onGo}){
   const tl = n.kind === 'lesson' ? toolLine(n.lid) : n.kind === 'chapter' ? toolLine(DATA_LESSON) : '';
   if (tl) card.append(el('p',{class:'toolline',id:'upTool',text:tl}));
   if (warm && warm.resume) card.append(el('p',{class:'hwarm',id:'upWarm',text:`Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.`}));
-  const label = n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume) || allExercises().some(e => progress[e.id] === 'done')) ? 'Continue' : 'Start';
+  const label = n.kind === 'finished' ? 'Open the Path' : (n.started || (warm && warm.resume)) ? 'Continue' : 'Start';
   card.append(el('button',{class:'btn primary hgo',id:'upBtn',type:'button',text:label,onclick:onGo}));
   if (n.away) card.append(el('button',{class:'lnk hrecap',id:'recapBtn',type:'button',text:'2-minute recap first',onclick:() => learnGo('recap-' + n.lid)}));
   return card;
@@ -1602,7 +1600,7 @@ function homePathOverview(S, n){
     const ol = el('ol',{class:'holess'});
     if (cur.kind === 'learn' && cur.topic) {
       if (cur.topic.lessonMeta.some(m => m.id === DATA_LESSON)) { const now = !!(n && n.kind === 'chapter'), row = chapterRow(now); if (now) row.querySelector('button').setAttribute('aria-current', 'step'); ol.append(row); }
-      cur.topic.lessonMeta.forEach((m, i) => { const isN = n && n.kind === 'lesson' && n.lid === m.id, d = lessonComplete(m.id) || (!isN && shownInPractice(m));
+      cur.topic.lessonMeta.forEach((m, i) => { const isN = n && n.kind === 'lesson' && n.lid === m.id, d = lessonComplete(m.id);
         ol.append(el('li',{class: (d ? 'd' : '') + (isN ? ' c' : '')}, el('button',{type:'button','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: d ? '✓' : String(i + 1)}), el('span',{text:m.title})))); });
       if (cur.total) ol.append(el('li',{class: (cur.solved >= cur.total ? 'd' : '') + (n && n.kind === 'practice' ? ' c' : '')}, el('button',{type:'button',onclick:() => practiceStop(cur)}, el('span',{class:'n',text: cur.solved >= cur.total ? '✓' : '·'}), el('span',{text:`Practice questions · ${cur.solved}/${cur.total}`}))));
     } else ol.append(el('li',{class:'c'}, el('button',{type:'button',onclick:() => practiceStop(cur)}, el('span',{class:'n',text:'·'}), el('span',{text:`Practice · ${cur.solved} of ${cur.total} solved`}))));
