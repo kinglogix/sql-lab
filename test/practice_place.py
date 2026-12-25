@@ -72,6 +72,15 @@ async def main():
             await pg.context.close(); pg = await open_(b, url, 'fold', dict(LEARNER, world='games', dataset='games'), 'home'); await tab(pg, 'practice').click(); await pg.wait_for_selector('.dgrid'); await pg.wait_for_timeout(500)
             check('Leaderboard' in await pg.inner_text('.dgrid') or 'leaderboard' in await pg.inner_text('.dgrid'), 'Starfall Arena has its own topics'); await shot(pg, 'front-games')
             await pg.locator('#drillSand').click(); await pg.wait_for_selector('.dchip'); check('Players' in await pg.inner_text('.dchips') or 'Characters' in await pg.inner_text('.dchips'), 'and its own tables'); check(not pg.errs, f'games: no page errors {pg.errs[:2]}')
+            # phone keyboard: the key bar sits on it, in the sandbox and in a question opened afterwards (Android check, 2026-12-25)
+            KEYS = "s => [...document.querySelectorAll(s + ' .keybar')].some(k => !k.hidden && k.offsetHeight && Math.abs(k.getBoundingClientRect().bottom - innerHeight) < 3)"
+            await pg.context.close(); pg = await open_(b, url, '412', LEARNER, 'sandbox'); full = pg.viewport_size
+            for hsh, box in (('sandbox', '#drillv'), ('home', None), ('practice', '#main'), ('sandbox', '#drillv'), ('practice', '#main')):
+                await pg.evaluate("h => { location.hash = h; }", hsh); await pg.wait_for_timeout(900)
+                if not box: continue
+                await pg.tap(box + ' .CodeMirror-code'); await pg.wait_for_timeout(300); await pg.set_viewport_size({'width': full['width'], 'height': full['height'] - 312}); await pg.wait_for_timeout(700)
+                check(await pg.evaluate(KEYS, box), f'{hsh}: the key bar sits on the keyboard')
+                await pg.evaluate('document.activeElement.blur()'); await pg.set_viewport_size(full); await pg.wait_for_timeout(500)
             await b.close()
     print(f'\n{len(fails)} failure(s)'); sys.exit(1 if fails else 0)
 asyncio.run(main())
