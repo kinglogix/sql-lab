@@ -20,6 +20,7 @@ def rec(due='2026-12-20', solved='2026-12-10', n=0): return {'solvedAt': solved,
 def solved(ids, **kw): return {'progress': {i: 'done' for i in ids}, 'review': {i: rec(**kw) for i in ids}}
 ALL = "Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('nwlab.') && !['nwlab.place','nwlab.cur'].includes(k)).sort().map(k => [k, localStorage.getItem(k)]))"
 
+PL = "s => document.querySelector('#plSql .CodeMirror').CodeMirror.setValue(s)"
 async def open_(b, url, size, state, hsh='home', now=NOW, theme='day', init=None):
     w, h = SIZES[size]
     ctx = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=w < 700, has_touch=w < 900, service_workers='block',
@@ -163,9 +164,9 @@ async def placement(b, url, size):
         check(before['tested'] == ['first-query', 'filtering', 'transforming'], f'{size}: claims {before["tested"]}')
         if how == 'skip': await pg.click('#plSkipQ')
         else:
-            await pg.fill('#plSql', 'SELEC nope'); await pg.click('#plCheck'); await pg.wait_for_timeout(400)
+            await pg.wait_for_selector('#plSql .CodeMirror'); await pg.evaluate(PL, 'SELEC nope'); await pg.click('#plCheck'); await pg.wait_for_timeout(400)
             check('Error' in await text(pg, '#plSay'), f'{size}: an error can be tried again')
-            await pg.fill('#plSql', 'SELECT ProductName, UnitPrice * 2 FROM dbo.Products' if how == 'right' else 'SELECT ProductName FROM dbo.Products')
+            await pg.evaluate(PL, 'SELECT ProductName, UnitPrice * 2 FROM dbo.Products' if how == 'right' else 'SELECT ProductName FROM dbo.Products')
             await pg.click('#plCheck')
         await pg.wait_for_selector('#plContinue')
         after = await get(pg, 'placement')

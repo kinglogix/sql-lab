@@ -383,12 +383,13 @@ function plAdvance(){
 /* The one written query. Right keeps the result; a different answer or a skip places them one stop earlier. An error can be tried again. */
 function plProof(wrap, foot, id){
   const s = CK.sess, [ask, tables, solution] = PL_PROOF[id];
-  const ta = el('textarea',{class:'lta plq',id:'plSql',rows:'4',spellcheck:'false',autocapitalize:'off',autocomplete:'off','aria-label':'Your query'});
+  const host = el('div',{class:'lcm'}), box = el('div',{class:'editor-wrap',id:'plSql'}, host); let ed;
   const say = el('p',{class:'cknote',id:'plSay','aria-live':'polite'});
   const cols = el('p',{class:'cknote plcols'});
   ensureNorthwind().then(() => { cols.textContent = tables.split(', ').map(t => `dbo.${t}: ${DATA[t].columns.join(', ')}`).join(' · '); });
-  wrap.append(el('section',{class:'ckbox plproof',id:'plProof','aria-label':'One quick query'}, el('span',{class:'cklabel',text:`One quick query · ${plTitle(id)}`}), el('p',{class:'ckdesk',text:ask}), cols, ta, say));
+  wrap.append(el('section',{class:'ckbox plproof',id:'plProof','aria-label':'One quick query'}, el('span',{class:'cklabel',text:`One quick query · ${plTitle(id)}`}), el('p',{class:'ckdesk',text:ask}), cols, box, say));
   const done = passed => {
+    disposeEditors(); document.body.classList.remove('typing', 'edtouch');
     if (!plIsCurrent(s)) { location.hash = '#home'; return; }
     const res = s.pl.result; delete res.proof;
     if (!passed) {
@@ -399,12 +400,16 @@ function plProof(wrap, foot, id){
     plSave(s); plEnd();
   };
   const check = async () => {
-    const sql = ta.value.trim(); if (!sql) { say.textContent = 'Write a query first, or skip this one.'; return; }
+    const sql = ed ? ed.get().trim() : ''; if (!sql) { say.textContent = 'Write a query first, or skip this one.'; return; }
     if (!(await ensureNorthwind())) return;
     const got = runOn(sql);
     if (got.error) { say.textContent = 'Error: ' + got.error; return; }
     done(NWEngine.grade(got, runOn(solution), {db, sql, ref:solution, prompt:ask}).pass);
   };
+  const blur = () => { if (document.activeElement) document.activeElement.blur(); };
+  // the same editor and key bar as everywhere else; Run only looks, Check decides
+  const run = async () => { const sql = ed.get().trim(); if (!sql || !(await ensureNorthwind())) return; blur(); const got = runOn(sql); say.textContent = got.error ? 'Error: ' + got.error : `That runs: ${plural(got.rows.length, 'row')}. Check it when you’re happy.`; };
+  ensureNorthwind().then(ok => { if (!box.isConnected) return; ed = mkEditor(host, '', run, {typing:{label:'One quick query', text:ask, check:() => { blur(); check(); }}}); });
   foot.firstChild.replaceChildren(el('button',{class:'btn ckbtn primary',type:'button',id:'plCheck',text:'Check',onclick:check}),
     el('button',{class:'link plreview',type:'button',id:'plSkipQ',text:'Skip this',onclick:() => done(false)}), foot.firstChild.lastChild);
 }
