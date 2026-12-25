@@ -1004,6 +1004,7 @@
    {
     "id": "first-query",
     "title": "Your first query",
+    "lead": "Read a table and choose what to show. Everything else starts here.",
     "kind": "learn",
     "course": "intro",
     "topic": "first-query",
@@ -1018,6 +1019,7 @@
    {
     "id": "filtering",
     "title": "Filtering",
+    "lead": "Ask for just the rows you need. Grouping later builds on this.",
     "kind": "learn",
     "course": "intermediate",
     "topic": "filtering",
@@ -1034,6 +1036,7 @@
    {
     "id": "transforming",
     "title": "Transforming",
+    "lead": "Work out new columns from the ones you have. Reports rarely come ready-made.",
     "kind": "learn",
     "course": "intermediate",
     "topic": "transforming",
@@ -1050,6 +1053,7 @@
    {
     "id": "summarising",
     "title": "Summarising",
+    "lead": "Turn many rows into totals for each group. Most reports start this way.",
     "kind": "learn",
     "course": "intermediate",
     "topic": "summarising",
@@ -1069,6 +1073,7 @@
    {
     "id": "joins",
     "title": "Joins",
+    "lead": "Answer questions that need two tables. Real data is usually split up.",
     "kind": "learn",
     "course": "joins",
     "topic": "joins",
@@ -1081,6 +1086,7 @@
    {
     "id": "case-when",
     "title": "CASE WHEN",
+    "lead": "Label rows by your own rules. Bands and conditional counts come from this.",
     "kind": "learn",
     "course": "manip",
     "topic": "case-when",
@@ -1089,6 +1095,7 @@
    {
     "id": "subqueries",
     "title": "Subqueries",
+    "lead": "Use one answer inside another, like comparing with an average. Named steps build on this.",
     "kind": "learn",
     "course": "manip",
     "topic": "subqueries",
@@ -1100,6 +1107,7 @@
    {
     "id": "correlated-subqueries",
     "title": "Correlated subqueries",
+    "lead": "Compare each row with its own group. Window functions later offer another way.",
     "kind": "learn",
     "course": "manip",
     "topic": "correlated-subqueries",
@@ -1108,6 +1116,7 @@
    {
     "id": "ctes",
     "title": "CTEs",
+    "lead": "Break a long query into named steps, so bigger reports stay readable.",
     "kind": "learn",
     "course": "manip",
     "topic": "ctes",
@@ -1124,6 +1133,7 @@
    {
     "id": "window-functions",
     "title": "Window functions",
+    "lead": "Rank rows and keep running totals without losing the detail. Good for trends.",
     "kind": "learn",
     "course": "window",
     "topic": "window-functions",
@@ -1132,6 +1142,7 @@
    {
     "id": "challenges",
     "title": "Challenges",
+    "lead": "Mix what you know on new questions, as real requests do.",
     "kind": "practice",
     "lessons": [
      "CH"
