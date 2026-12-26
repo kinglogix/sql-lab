@@ -1,0 +1,270 @@
+{
+ "cases": [
+  {
+   "id": "odd-order",
+   "title": "An order that doesn’t add up",
+   "about": "Order 11077 · Rattlesnake Canyon Grocery",
+   "order": 1,
+   "opening": "One order is far bigger than the rest. Before it goes into the averages, find out what is different about it.",
+   "findings": [
+    {
+     "id": "f1",
+     "title": "How many products are on it?",
+     "board": "25 products",
+     "why": "Start with the size of the order.",
+     "finding": "Order 11077 holds 25 different products.",
+     "factCheck": [],
+     "levels": {
+      "first": {
+       "ask": "A short list is on the desk.\n\nReturn: every column from dbo.CaseList1.",
+       "solution": "SELECT *\nFROM dbo.CaseList1;",
+       "needs": [
+        "select-columns"
+       ],
+       "hint": "SELECT and FROM are enough.",
+       "minutes": 2,
+       "list": {
+        "name": "CaseList1",
+        "about": "Lines from the order.",
+        "sql": "SELECT TOP 6 OrderID, ProductID, Quantity FROM dbo.[Order Details] WHERE OrderID = 11077 ORDER BY ProductID"
+       }
+      },
+      "basic": {
+       "ask": "Order lines for order 11077.\n\nReturn: ProductID, Quantity and Discount.",
+       "solution": "SELECT ProductID, Quantity, Discount\nFROM dbo.[Order Details]\nWHERE OrderID = 11077;",
+       "needs": [
+        "where-compare"
+       ],
+       "hint": "Filter on the order number.",
+       "minutes": 2
+      },
+      "groups": {
+       "ask": "Count the lines.\n\nReturn: OrderID and the number of lines, for order 11077.",
+       "solution": "SELECT OrderID, COUNT(*) AS Lines\nFROM dbo.[Order Details]\nWHERE OrderID = 11077\nGROUP BY OrderID;",
+       "needs": [
+        "count-rows",
+        "group-by"
+       ],
+       "hint": "One row for the order.",
+       "minutes": 2
+      }
+     }
+    },
+    {
+     "id": "f2",
+     "title": "Which discounts appear on it?",
+     "board": "Odd discounts",
+     "why": "Discounts can say how an order was entered.",
+     "finding": "It carries discounts of 1% to 4% and 6%, found on no other order.",
+     "factCheck": [],
+     "levels": {
+      "first": {
+       "ask": "A short list is on the desk.\n\nReturn: every column from dbo.CaseList2.",
+       "solution": "SELECT *\nFROM dbo.CaseList2;",
+       "needs": [
+        "select-columns"
+       ],
+       "hint": "SELECT and FROM are enough.",
+       "minutes": 2,
+       "list": {
+        "name": "CaseList2",
+        "about": "Lines from the order.",
+        "sql": "SELECT TOP 6 OrderID, ProductID, Quantity FROM dbo.[Order Details] WHERE OrderID = 11077 ORDER BY ProductID"
+       }
+      },
+      "basic": {
+       "ask": "Order lines for order 11077.\n\nReturn: ProductID, Quantity and Discount.",
+       "solution": "SELECT ProductID, Quantity, Discount\nFROM dbo.[Order Details]\nWHERE OrderID = 11077;",
+       "needs": [
+        "where-compare"
+       ],
+       "hint": "Filter on the order number.",
+       "minutes": 2
+      },
+      "groups": {
+       "ask": "Count the lines.\n\nReturn: OrderID and the number of lines, for order 11077.",
+       "solution": "SELECT OrderID, COUNT(*) AS Lines\nFROM dbo.[Order Details]\nWHERE OrderID = 11077\nGROUP BY OrderID;",
+       "needs": [
+        "count-rows",
+        "group-by"
+       ],
+       "hint": "One row for the order.",
+       "minutes": 2
+      }
+     }
+    },
+    {
+     "id": "f3",
+     "title": "What does this customer usually order?",
+     "board": "Usual orders",
+     "why": "One order means little without the others.",
+     "finding": "The customer is Rattlesnake Canyon Grocery.",
+     "factCheck": [],
+     "levels": {
+      "first": {
+       "ask": "A short list is on the desk.\n\nReturn: every column from dbo.CaseList3.",
+       "solution": "SELECT *\nFROM dbo.CaseList3;",
+       "needs": [
+        "select-columns"
+       ],
+       "hint": "SELECT and FROM are enough.",
+       "minutes": 2,
+       "list": {
+        "name": "CaseList3",
+        "about": "Lines from the order.",
+        "sql": "SELECT TOP 6 OrderID, ProductID, Quantity FROM dbo.[Order Details] WHERE OrderID = 11077 ORDER BY ProductID"
+       }
+      },
+      "basic": {
+       "ask": "Order lines for order 11077.\n\nReturn: ProductID, Quantity and Discount.",
+       "solution": "SELECT ProductID, Quantity, Discount\nFROM dbo.[Order Details]\nWHERE OrderID = 11077;",
+       "needs": [
+        "where-compare"
+       ],
+       "hint": "Filter on the order number.",
+       "minutes": 2
+      },
+      "groups": {
+       "ask": "Count the lines.\n\nReturn: OrderID and the number of lines, for order 11077.",
+       "solution": "SELECT OrderID, COUNT(*) AS Lines\nFROM dbo.[Order Details]\nWHERE OrderID = 11077\nGROUP BY OrderID;",
+       "needs": [
+        "count-rows",
+        "group-by"
+       ],
+       "hint": "One row for the order.",
+       "minutes": 2
+      }
+     }
+    },
+    {
+     "id": "f4",
+     "title": "Who entered it?",
+     "board": "Who entered it",
+     "why": "The person who entered it may know why.",
+     "finding": "One employee entered the order.",
+     "factCheck": [],
+     "levels": {
+      "first": {
+       "ask": "A short list is on the desk.\n\nReturn: every column from dbo.CaseList4.",
+       "solution": "SELECT *\nFROM dbo.CaseList4;",
+       "needs": [
+        "select-columns"
+       ],
+       "hint": "SELECT and FROM are enough.",
+       "minutes": 2,
+       "list": {
+        "name": "CaseList4",
+        "about": "Lines from the order.",
+        "sql": "SELECT TOP 6 OrderID, ProductID, Quantity FROM dbo.[Order Details] WHERE OrderID = 11077 ORDER BY ProductID"
+       }
+      },
+      "basic": {
+       "ask": "Order lines for order 11077.\n\nReturn: ProductID, Quantity and Discount.",
+       "solution": "SELECT ProductID, Quantity, Discount\nFROM dbo.[Order Details]\nWHERE OrderID = 11077;",
+       "needs": [
+        "where-compare"
+       ],
+       "hint": "Filter on the order number.",
+       "minutes": 2
+      },
+      "groups": {
+       "ask": "Count the lines.\n\nReturn: OrderID and the number of lines, for order 11077.",
+       "solution": "SELECT OrderID, COUNT(*) AS Lines\nFROM dbo.[Order Details]\nWHERE OrderID = 11077\nGROUP BY OrderID;",
+       "needs": [
+        "count-rows",
+        "group-by"
+       ],
+       "hint": "One row for the order.",
+       "minutes": 2
+      }
+     }
+    },
+    {
+     "id": "f5",
+     "title": "Has it shipped?",
+     "board": "Shipped?",
+     "why": "An unshipped order can still be fixed.",
+     "finding": "The order has no shipped date.",
+     "factCheck": [],
+     "levels": {
+      "first": {
+       "ask": "A short list is on the desk.\n\nReturn: every column from dbo.CaseList5.",
+       "solution": "SELECT *\nFROM dbo.CaseList5;",
+       "needs": [
+        "select-columns"
+       ],
+       "hint": "SELECT and FROM are enough.",
+       "minutes": 2,
+       "list": {
+        "name": "CaseList5",
+        "about": "Lines from the order.",
+        "sql": "SELECT TOP 6 OrderID, ProductID, Quantity FROM dbo.[Order Details] WHERE OrderID = 11077 ORDER BY ProductID"
+       }
+      },
+      "basic": {
+       "ask": "Order lines for order 11077.\n\nReturn: ProductID, Quantity and Discount.",
+       "solution": "SELECT ProductID, Quantity, Discount\nFROM dbo.[Order Details]\nWHERE OrderID = 11077;",
+       "needs": [
+        "where-compare"
+       ],
+       "hint": "Filter on the order number.",
+       "minutes": 2
+      },
+      "groups": {
+       "ask": "Count the lines.\n\nReturn: OrderID and the number of lines, for order 11077.",
+       "solution": "SELECT OrderID, COUNT(*) AS Lines\nFROM dbo.[Order Details]\nWHERE OrderID = 11077\nGROUP BY OrderID;",
+       "needs": [
+        "count-rows",
+        "group-by"
+       ],
+       "hint": "One row for the order.",
+       "minutes": 2
+      }
+     }
+    }
+   ],
+   "conclusion": {
+    "ask": "What do the findings support?",
+    "options": [
+     {
+      "text": "The order is fraud",
+      "right": false,
+      "why": "Nothing on file shows intent."
+     },
+     {
+      "text": "The order is unusual and unexplained",
+      "right": true,
+      "why": "It differs from the rest, and nothing says why."
+     },
+     {
+      "text": "The order is a normal large order",
+      "right": false,
+      "why": "No other order comes close."
+     }
+    ],
+    "shows": [
+     "25 products on one order. No other order has more than 6.",
+     "Discounts of 1% to 4% and 6%, found on no other order.",
+     "This customer’s other orders are far smaller."
+    ],
+    "cannot": [
+     "Why. It could be a test entry, but nothing on file proves it."
+    ],
+    "recommendations": [
+     {
+      "text": "Leave it out of the averages, and ask the sales team.",
+      "note": "Careful, and it can be undone."
+     },
+     {
+      "text": "Keep it in, and flag it in the report.",
+      "note": "Honest, and simple."
+     },
+     {
+      "text": "Hold the shipment until someone confirms it.",
+      "note": "Only if it has not left."
+     }
+    ]
+   }
+  }
+ ]
+}

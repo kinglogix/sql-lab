@@ -1,0 +1,65 @@
+{
+ "reviews": [
+  {
+   "id": "null-region",
+   "topic": "is-null",
+   "who": "A colleague in sales",
+   "wants": "Someone needs customers with no region",
+   "sql": "SELECT CompanyName, City\nFROM dbo.Customers\nWHERE Region = NULL;",
+   "result": "Their query runs, but it returns nothing.",
+   "solution": "SELECT CompanyName, City\nFROM dbo.Customers\nWHERE Region IS NULL;",
+   "needs": [
+    "is-null"
+   ],
+   "options": [
+    {
+     "text": "The column name is wrong",
+     "right": false,
+     "why": "The column is there."
+    },
+    {
+     "text": "= NULL is never true. Use IS NULL",
+     "right": true,
+     "why": "NULL is not a value to compare with."
+    },
+    {
+     "text": "It needs a JOIN",
+     "right": false,
+     "why": "One table holds it all."
+    }
+   ],
+   "after": "Test for a missing value with IS NULL."
+  },
+  {
+   "id": "top-unsorted",
+   "topic": "top",
+   "who": "A colleague in sales",
+   "wants": "Someone wants the three most expensive products",
+   "sql": "SELECT TOP 3 ProductName, UnitPrice\nFROM dbo.Products;",
+   "result": "Their query returns three products, but not the dearest.",
+   "solution": "SELECT TOP 3 ProductName, UnitPrice\nFROM dbo.Products\nORDER BY UnitPrice DESC;",
+   "needs": [
+    "top",
+    "order-by"
+   ],
+   "options": [
+    {
+     "text": "TOP needs ORDER BY to mean anything",
+     "right": true,
+     "why": "Without it, any three rows will do."
+    },
+    {
+     "text": "TOP 3 should be LIMIT 3",
+     "right": false,
+     "why": "SQL Server has no LIMIT."
+    },
+    {
+     "text": "UnitPrice is text",
+     "right": false,
+     "why": "It is a number."
+    }
+   ],
+   "after": "TOP picks from the order you give it."
+  }
+ ]
+}

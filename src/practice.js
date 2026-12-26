@@ -176,8 +176,10 @@ function renderSandbox(){
   const run = part => { const all = ed && ed.somethingSelected() ? ed.getSelection() : get(), sql = typeof part === 'string' ? part : all; out.hidden = false; out.textContent = '';
     if (!bare(sql)) { out.append(el('p',{class:'dempty',text:'Write a query first, then Run.'})); return; }
     snd('button'); if (ed) ed.getInputField().blur();
-    try { const t0 = performance.now(), r = NWEngine.run(db, sql); out.append(gridEl(r, 200, {extra:'', plain:true})); if (r.notes && r.notes.length) out.append(el('p',{class:'gridmeta',text:r.notes.join(' ')})); }
+    const own = window.Study ? Study.sandboxDb(sql) : null;
+    try { const t0 = performance.now(), r = NWEngine.run(own || db, sql); out.append(gridEl(r, 200, {extra:'', plain:true})); if (r.notes && r.notes.length) out.append(el('p',{class:'gridmeta',text:r.notes.join(' ')})); }
     catch (err) { const tip = errorTip(err.message, sql); out.append(el('div',{class:'status show err',text:'Error: ' + err.message + (tip ? '\n' + tip : '')})); snd('disabled'); }
+    if (own) own.close();
     markActive(); setTimeout(() => { if (out.isConnected) out.scrollIntoView({block:'nearest', behavior: skyRM() ? 'auto' : 'smooth'}); }, 260); };
   let ta;
   if (window.CodeMirror) {
