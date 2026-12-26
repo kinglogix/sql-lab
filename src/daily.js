@@ -139,7 +139,7 @@ function renderDay(){
   const ask = el('section',{class:'qcard dayask'});
   for (const para of L.ask.split(/\n\n+/)) ask.append(/^Return:/.test(para) ? el('p',{class:'qprompt dayret'}, el('b',{text:'Return:'}), para.slice(7)) : el('p',{class:'qprompt',text:para}));
   if (listed) ask.append(el('div',{class:'daylist',id:'dayList'}, el('p',{class:'daylname'}, el('code',{text:'dbo.' + listed.name}), el('span',{text:listed.about})),
-    gridEl(NWEngine.run(P.db, `SELECT TOP 5 * FROM dbo.[${listed.name}]`), 5, {plain:true})));
+    gridEl(NWEngine.run(P.db, `SELECT * FROM dbo.[${listed.name}]`), 12, {plain:true})));   // 4 to 12 rows: all of it
   const chips = el('div',{class:'dchips'}), peekSlot = el('div',{class:'dtable'}); let shown = null;
   for (const t of tablesIn(L.solution)) {
     const c = el('button',{class:'dchip',type:'button','aria-pressed':'false','data-table':t}, el('span',{text:t}), el('small',{text:DATA[t].rows.length.toLocaleString()}));

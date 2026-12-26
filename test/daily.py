@@ -206,7 +206,7 @@ async def main(url):
             pg = await open_(b, url, learner('first'), size, hsh='today', listed=True)
             day = await pg.evaluate("__sqlLabDay.story()")
             name = day['list']['name']
-            check(await pg.locator('#dayList').count() == 1 and day['list']['about'] in await text(pg, '#dayList') and await pg.locator('#dayList tbody tr').count() >= 4, f'{size}: the list and its line are in the task')
+            check(await pg.locator('#dayList').count() == 1 and day['list']['about'] in await text(pg, '#dayList') and await pg.locator('#dayList tbody tr').count() == await pg.evaluate("n => +document.querySelector(`.dayask .dchip[data-table='${n}'] small`).textContent", name), f'{size}: the list and its line are in the task')
             check(await pg.locator(f'.dayask .dchip[data-table="{name}"]').count() == 1, f'{size}: it is in the page tables')
             check((await pg.evaluate("n => __sqlLabDay.names(n)", name))['suggested'], f'{size}: its name is in the suggestions')
             await shot(pg, f'{size}-list')
@@ -216,7 +216,7 @@ async def main(url):
             check(await pg.evaluate("n => __sqlLabDay.names(n)", name) == {'suggested': False, 'shared': False, 'inDb': False}, f'{size}: gone from the shared names and database after leaving')
             await pg.context.close()
         pg = await open_(b, url, learner('basic'), hsh='today', listed=True)
-        check(not await pg.locator('#dayList').count() and not (await pg.evaluate("n => __sqlLabDay.names(n)", LIST['name']))['suggested'], 'other levels do not see the list')
+        check(not await pg.locator('#dayList').count() and not (await pg.evaluate("n => __sqlLabDay.names(n)", d['list']['name']))['suggested'], 'other levels do not see the list')
         await pg.context.close()
         # backup and restore, then reset
         pg = await open_(b, url, learner('basic'), 'wide', hsh='today')
