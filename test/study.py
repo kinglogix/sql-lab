@@ -103,7 +103,7 @@ async def whole_case(b, url):
         await pg.click('#daySolBtn'); await pg.click('#dayPeek'); await pg.wait_for_timeout(300)
         k = 'groups' if 'groups' in FIND[i]['levels'] else 'first'
         status = await check_(pg, FIND[i]['levels'][k]['solution'])
-        check('with a little help' in status, f'peeked, so it counts as help ({status[:80]})')
+        check('with help' in status, f'peeked, so it counts as help ({status[:80]})')
         check((await stored(pg))['case'][CASE['id']]['done'][FIND[i]['id']]['state'] == 'helped', 'stored as helped')
         await pg.click('#findBack'); await pg.wait_for_timeout(400)
     for i in (2, 3, 4):

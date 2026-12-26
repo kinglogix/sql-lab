@@ -45,7 +45,7 @@ function values(o, out = []) {
 
 /* real names that only look like the retired ones */
 const ALLOW = [/Biscuit (&|&amp;|and) Bracket/g, /Dried Apples/g, /\bApple (Calendar|Watch)\b/g,
-  /\btreat(s|ing)?\b[^.\n]{0,90}?\bas\b/gi];   // "SQL Server treats X as Y", "Treat 6 May 1998 as today"
+  /\btreat(s|ing)?\b[^.\n]{0,90}?\bas\b/gi];   // "SQL Server treats X as Y", "Treat May 6, 1998 as today"
 /* Northwind sells cheese: the daily stories are about the real shop */
 const EXEMPT = { 'concepts/daily/days.json': /\b(cheese\w*|little)\b/gi };
 const NAMES = /\b(carrot|biscuit|apple|cheese|cheesemonger)s?\b/i;                      // checked everywhere, even a lone word

@@ -127,7 +127,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Six real orders, counted per country. The `WHERE` picks the orders before 11 July 1996; `GROUP BY` makes the piles."
+          "md": "Six real orders, counted per country. The `WHERE` picks the orders before July 11, 1996; `GROUP BY` makes the piles."
         },
         {
           "type": "sql-example",

@@ -241,7 +241,7 @@
         },
         {
           "type": "text",
-          "md": "Now a single benchmark. The inner query averages freight for orders placed before 10 July 1996 (about 40.49). The outer query keeps the orders above it."
+          "md": "Now a single benchmark. The inner query averages freight for orders placed before July 10, 1996 (about 40.49). The outer query keeps the orders above it."
         },
         {
           "type": "sql-example",
@@ -301,7 +301,7 @@
           "id": "p-below",
           "coach": "Read the inner query first. Write down its one number, then compare each order with that number.",
           "ask": "rowcount",
-          "question": "Same orders, placed before 10 July 1996, with the comparison flipped. The batch average is about 40.49. How many rows does this return?",
+          "question": "Same orders, placed before July 10, 1996, with the comparison flipped. The batch average is about 40.49. How many rows does this return?",
           "sql": [
             "SELECT OrderID, Freight",
             "FROM dbo.Orders",
@@ -313,7 +313,7 @@
             "  );"
           ],
           "table": {
-            "caption": "dbo.Orders (placed before 10 July 1996)",
+            "caption": "dbo.Orders (placed before July 10, 1996)",
             "columns": ["OrderID", "Freight"],
             "rows": [
               [10248, 32.38],
@@ -335,7 +335,7 @@
           "type": "predict",
           "id": "p-benchmark",
           "ask": "choice",
-          "question": "Among orders placed before 10 July 1996, the largest freight is 65.83. How many orders have freight greater than that same batch maximum?",
+          "question": "Among orders placed before July 10, 1996, the largest freight is 65.83. How many orders have freight greater than that same batch maximum?",
           "sql": [
             "SELECT COUNT(*) AS orders_above",
             "FROM dbo.Orders",
@@ -429,7 +429,7 @@
         {
           "type": "write",
           "id": "f-bench",
-          "prompt": "The sales rep for Norway wants the parcels that cost more than usual. Rebuild the above-average query from See it (OrderID and Freight from `dbo.Orders`, sorted by OrderID), with one change: both the report and the average use orders shipped to Norway (ShipCountry 'Norway') instead of the orders before 10 July.",
+          "prompt": "The sales rep for Norway wants the parcels that cost more than usual. Rebuild the above-average query from See it (OrderID and Freight from `dbo.Orders`, sorted by OrderID), with one change: both the report and the average use orders shipped to Norway (ShipCountry 'Norway') instead of the orders before July 10.",
           "review": "The sales rep for Norway wants the parcels that cost more than usual. From `dbo.Orders`, return OrderID and Freight for orders shipped to Norway (ShipCountry 'Norway') whose Freight is above the average Freight of Norway's orders. Use a subquery for the average and sort by OrderID.",
           "solution": [
             "SELECT OrderID, Freight",

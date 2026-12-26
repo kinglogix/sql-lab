@@ -285,7 +285,7 @@ V.add('paw-calendar', {
     var hopPaw = box('span', 'pf-paw sqv-off', aug.cells[0].foot, DROP); E('b', null, '1', hopPaw);
     var one = E('p', 'pf-say pf-full sqv-off', '1 day apart, and DATEDIFF says 1 month', bnd);
     var first = true;
-    return { s: 'Start: Monday 6 July is marked on the wall calendar', ph: [
+    return { s: 'Start: Monday, July 6 is marked on the wall calendar', ph: [
       ['YEAR and MONTH each tear one part off the date: 2026 and 7', function () {
         tags.forEach(function (t, i) { m.show(t, 200 + i * 500, 600, { opacity: 0, transform: 'translateY(-70px) rotate(-12deg)' }); });
         ans(tear, [2026, 7]);
@@ -299,7 +299,7 @@ V.add('paw-calendar', {
         m.show(count, 300 + 4 * 550); ans(count, [4]);
         return 800 + 4 * 550;
       }],
-      ['With month, it counts the times you step onto a new month page. 31 July to 1 August is 1 month', function () {
+      ['With month, it counts the times you step onto a new month page. July 31 to August 1 is 1 month', function () {
         say(m, Q.lines[0], 'SELECT DATEDIFF(month,', '');
         say(m, Q.lines[1], '  \'2026-07-31\',', ''); say(m, Q.lines[2], '  \'2026-08-01\') AS Steps;', '');
         a.classList.add('pf-gone'); unans(count); bnd.classList.remove('pf-gone'); m.from(bnd, { opacity: 0 }, 500);

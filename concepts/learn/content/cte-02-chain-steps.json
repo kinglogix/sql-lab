@@ -267,7 +267,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Two steps, then the report. `batch` picks one week of orders, 10 to 16 July 1996. `country_totals` rolls them up by country. The final SELECT keeps countries with at least two orders."
+          "md": "Two steps, then the report. `batch` picks one week of orders, July 10 to 16, 1996. `country_totals` rolls them up by country. The final SELECT keeps countries with at least two orders."
         },
         {
           "type": "sql-example",
@@ -434,7 +434,7 @@
           "type": "fill",
           "id": "f-chain-from",
           "coach": "Trace the rows you want to group. Which earlier step already selected those rows?",
-          "prompt": "Finance is reviewing orders placed 17 to 29 July 1996. Roll that batch up by country and keep countries with more than 100 in freight. Fill in what the second step reads from.",
+          "prompt": "Finance is reviewing orders placed July 17 to 29, 1996. Roll that batch up by country and keep countries with more than 100 in freight. Fill in what the second step reads from.",
           "scaffold": [
             "WITH batch AS (",
             "    SELECT OrderID, ShipCountry, Freight",

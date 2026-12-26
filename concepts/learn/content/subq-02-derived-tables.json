@@ -237,7 +237,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Here is the derived table from the animation, for orders placed before 9 July 1996, the shop's first few days. Each order has one freight charge and one line-item total."
+          "md": "Here is the derived table from the animation, for orders placed before July 9, 1996, the shop's first few days. Each order has one freight charge and one line-item total."
         },
         {
           "type": "sql-example",
@@ -408,7 +408,7 @@
           "type": "fill",
           "id": "f-group",
           "coach": "What should one row of the inner result stand for? Keep the ID that lets you join it back.",
-          "prompt": "Show each order's freight next to its **total units**, for orders placed 9 to 12 July 1996. Fill in what the inner query groups by.",
+          "prompt": "Show each order's freight next to its **total units**, for orders placed July 9 to 12, 1996. Fill in what the inner query groups by.",
           "scaffold": [
             "SELECT o.OrderID, o.Freight, d.units",
             "FROM dbo.Orders AS o",

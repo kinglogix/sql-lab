@@ -40,7 +40,7 @@ function table(par, sign, cols, n, cls) {
   return T;
 }
 function logTable(par) {
-  var T = table(par, 'Waterings', [['', '18px'], ['Plant', 'minmax(0,1fr)']], LOG.length, 'pn-log');
+  var T = table(par, 'Waterings', [['', '14px'], ['Plant', 'minmax(0,1fr)']], LOG.length, 'pn-log');
   T.rows.forEach(function (r, i) { box('pn-drop', r.c[0], DROP, 'span'); r.c[1].textContent = LOG[i][0]; });
   return T;
 }
@@ -99,7 +99,7 @@ V.add('envelope', {
         names.forEach(function (n, i) { fly(m, n, Ty.rows[i].c[1], 600, 200 + i * 200); K.hop(m, Ty.rows[i].c[1], 150 + i * 200); });
         return 2200;
       }],
-      ['Then the outside question reads the slip. the Orchid and the Violet are on it; repeats make no difference', function () {
+      ['Then the outside question reads the slip. The Orchid and the Violet are on it; repeats make no difference', function () {
         Fr.hd[1].classList.add('sqs-key');
         plants().forEach(function (f, i) {
           var yes = owners.indexOf(f[0]) >= 0;
@@ -211,7 +211,7 @@ V.add('stamp', {
     var QB = lines(two, [['SELECT Name,', ''], ['  (SELECT COUNT(*) FROM Waterings', ''], ['   WHERE Waterings.Plant = Plants.Name)', ''], ['     AS Watered', 'this row'], ['FROM Plants;', '']]);
     var sb = stamper(two); sb.note.textContent = 'cut again for each row';
     var pair = box('pn-pair pn-wide', two);
-    var Fr = plantTable(pair, [['Watered', '60px']]), Ty = logTable(pair);
+    var Fr = plantTable(pair, [['Watered', '56px']]), Ty = logTable(pair);
     var avgQ = 'SELECT AVG(HowMany * 1.0) FROM Stock;';
     return { s: 'Start: one number is needed beside every row', ph: [
       ['The question in brackets has one answer, 2.5. Cut it into a stamp', function () {
@@ -317,7 +317,7 @@ V.add('height-marks', {
   d: {}, gap: 3200,
   b: function (S, P, m) {
     var F = plants(), SC = 3, GY = 192;
-    var Q = lines(S, [['SELECT Name FROM Plants AS f', ''], ['WHERE Height > (', ''], ['  SELECT AVG(Height * 1.0)', ''], ['  FROM Plants AS g', 'everyone'], ['  WHERE g.Size = f.Size', 'own size', 1], [');', '']]);
+    var Q = lines(S, [['SELECT Name FROM Plants AS p', ''], ['WHERE Height > (', ''], ['  SELECT AVG(Height * 1.0)', ''], ['  FROM Plants AS q', 'every plant'], ['  WHERE q.Size = p.Size', 'own size', 1], [');', '']]);
     gone(Q.lines[4].el);
     var wall = box('pn-wall', S);
     var kids = F.map(function (f, i) {
@@ -345,17 +345,17 @@ V.add('height-marks', {
       verdict(k, v, dl + 800);
     }
     return { s: 'Start: four plants against the ruler. Which are tall?', ph: [
-      ['Beside everyone: one line at 41, the average of all four. the Orchid and the Ficus stand above it', function () {
+      ['One line at 41, the average of all four. The Orchid and the Ficus stand above it', function () {
         kids.forEach(function (k, i) {
           m.show(k.ln, 0, 500); claim(k.num, 'SELECT AVG(Height * 1.0) FROM Plants;', [[41]]);
           verdict(k, 41, 600 + i * 300);
         });
-        key.textContent = 'One line for everyone: the average';
+        key.textContent = 'One line for all four: the average';
         return 2000;
       }],
-      ['Now each is compared with their own size. The Orchid’s line moves up to 55, the Aloe’s down to 27', function () {
+      ['Now each is compared with its own size. The Orchid’s line moves up to 55, the Aloe’s down to 27', function () {
         gone(Q.lines[4].el, false); say(m, Q.lines[4]); say(m, Q.lines[3], null, null);
-        Q.lines[3].set('  FROM Plants AS g', 'same table');
+        Q.lines[3].set('  FROM Plants AS q', 'same table');
         kids.slice(2).forEach(function (k) { k.tk.classList.add('sqv-off'); k.ln.classList.add('pn-faint'); unans(k.name); });
         move(0, 55, 300); move(1, 27, 1300);
         key.textContent = 'A line for each size: that size’s average';
@@ -408,18 +408,18 @@ V.add('photo-piles', {
       });
     }
     return { s: 'Start: a pile of photos for each plant. Which is the latest of each?', ph: [
-      ['Take the Orchid’s pile only. Its newest day is 9 June, so that photo comes to the top', function () {
+      ['Take the Orchid’s pile only. Its newest day is June 9, so that photo comes to the top', function () {
         [2, 3, 4, 5].forEach(function (i, k) { say(m, Q.lines[i], null, null, k * 100); });
         top(0, 400);
-        note.textContent = 'Orchid’s newest day: 9 June';
+        note.textContent = 'Orchid’s newest day: June 9';
         return 1600;
       }],
       ['Then the same question for every other pile, each with its own newest day', function () {
         top(1, 100); top(2, 600);
-        note.textContent = 'Aloe: 12 June. Ficus: 3 June';
+        note.textContent = 'Aloe: June 12. Ficus: June 3';
         return 1900;
       }],
-      ['The Violet has two from 14 June. Both equal the newest day, so both stay', function () {
+      ['The Violet has two from June 14. Both equal the newest day, so both stay', function () {
         top(3, 200);
         note.textContent = 'Five photos for four plants: a tie';
         return 1400;
@@ -437,8 +437,8 @@ V.add('pocket-note', {
   b: function (S, P, m) {
     var F = plants();
     var qa = box('pn-part', S), qb = box('pn-part pn-gone', S);
-    lines(qa, [['SELECT Name FROM Plants AS f', ''], ['WHERE Height > (', ''], ['  SELECT AVG(Height * 1.0)', ''], ['  FROM Plants AS g', ''], ['  WHERE g.Size = f.Size);', 'each time']]);
-    lines(qb, [['SELECT f.Name FROM Plants AS f', ''], ['INNER JOIN (', ''], ['  SELECT Size,', ''], ['    AVG(Height * 1.0) AS Usual', ''], ['  FROM Plants GROUP BY Size', 'the note'], [') AS n ON n.Size = f.Size', ''], ['WHERE f.Height > n.Usual;', '']]);
+    lines(qa, [['SELECT Name FROM Plants AS p', ''], ['WHERE Height > (', ''], ['  SELECT AVG(Height * 1.0)', ''], ['  FROM Plants AS q', ''], ['  WHERE q.Size = p.Size);', 'each time']]);
+    lines(qb, [['SELECT p.Name FROM Plants AS p', ''], ['INNER JOIN (', ''], ['  SELECT Size,', ''], ['    AVG(Height * 1.0) AS Usual', ''], ['  FROM Plants GROUP BY Size', 'the note'], [') AS n ON n.Size = p.Size', ''], ['WHERE p.Height > n.Usual;', '']]);
     var head = box('pn-tally', S);
     var trips = txt('', head, '0', 'b'), unit = txt('', head, 'trips to the ruler');
     var walks = box('pn-walks', S);
@@ -520,8 +520,8 @@ K.css('\n' + [
   '.pn-front .pn-code{color:#3f2c26;font-size:12.5px}.pn-front .pn-code b{color:#1f535c}',
   '.pn-tagline{display:block;font:12px/1.3 ' + sa + ';color:#5a4035}',
   '.pn-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}.pn-pair .sqs-shelf{margin:0}',
-  '.pn-pair.pn-wide{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:6px}',
-  '.pn-drop{display:block;width:14px;height:14px}.pn-drop svg{display:block;width:100%;height:100%}.pn-log .sqs-row{font-size:12px}.pn-log .sqs-c,.pn-log .sqs-hd>span{padding-left:2px;padding-right:1px}',
+  '.pn-pair.pn-wide{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:4px}',
+  '.pn-drop{display:block;width:14px;height:14px}.pn-drop svg{display:block;width:100%;height:100%}.pn-log .sqs-row{font-size:12px;letter-spacing:-.02em}.pn-wide .sqs-row,.pn-wide .sqs-hd{column-gap:2px}.pn-wide .pn-plants .sqs-c{padding-left:2px;padding-right:2px}.pn-wide .pn-plants .sqs-row{font-size:12px;letter-spacing:-.02em}.pn-log .sqs-c,.pn-log .sqs-hd>span{padding-left:2px;padding-right:1px}',
   /* parcel */
   '.pn-mat{margin-top:4px}',
   '.pn-loose{width:230px;max-width:100%;margin:0 auto 10px}',

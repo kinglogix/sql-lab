@@ -83,7 +83,7 @@
        {
         "type": "visual",
         "id": "paw-calendar",
-        "alt": "A wall calendar. YEAR and MONTH tear 2026 and 7 off Monday 6 July. DATEDIFF(day, '2026-07-06', '2026-07-10') is shown as four steps across five days. DATEDIFF(month, '2026-07-31', '2026-08-01') is one step onto a new month page, so it gives 1."
+        "alt": "A wall calendar. YEAR and MONTH tear 2026 and 7 off Monday, July 6. DATEDIFF(day, '2026-07-06', '2026-07-10') is shown as four steps across five days. DATEDIFF(month, '2026-07-31', '2026-08-01') is one step onto a new month page, so it gives 1."
        },
        {
         "type": "text",
@@ -282,7 +282,7 @@
           "type": "callout",
           "variant": "mistake",
           "title": "DATEDIFF counts boundaries",
-          "md": "`DATEDIFF(year, ...)` counts how many year boundaries (1 January) you cross, not how many full years pass. One day apart across New Year gives 1 year.",
+          "md": "`DATEDIFF(year, ...)` counts how many year boundaries (January 1) you cross, not how many full years pass. One day apart across New Year gives 1 year.",
           "sql": [
             "SELECT DATEDIFF(year, '1996-12-31', '1997-01-01') AS years_apart;"
           ],
@@ -520,7 +520,7 @@
               "text": "0",
               "value": 0,
               "correct": false,
-              "why": "DATEDIFF counts boundaries crossed. 1 January is a year boundary, and it sits between the two dates."
+              "why": "DATEDIFF counts boundaries crossed. January 1 is a year boundary, and it sits between the two dates."
             },
             {
               "text": "0.003",

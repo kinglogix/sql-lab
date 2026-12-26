@@ -464,7 +464,7 @@
               "name": ">= and <"
             }
           ],
-          "hint": "Keep Germany, then use a date range that stops just before 1 April.",
+          "hint": "Keep Germany, then use a date range that stops just before April 1.",
           "solution": [
             "SELECT OrderID,",
             "       OrderDate",
@@ -476,7 +476,7 @@
           "expected": {
             "rowCount": 21
           },
-          "explain": "The date range starts on 1 January and stops just before 1 April. The country test must pass too.",
+          "explain": "The date range starts on January 1 and stops just before April 1. The country test must pass too.",
           "concepts": ["filter"]
         }
       ]

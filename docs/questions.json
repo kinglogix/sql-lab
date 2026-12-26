@@ -954,7 +954,7 @@
    "lesson": "L7",
    "id": "7.6",
    "prompt": "List the orders placed in 1997 that were shipped to the USA (ShipCountry = 'USA') with freight over $100. Return: OrderID, ShipCountry, Freight.",
-   "hint": "A year is a date range: from 1 January 1997 up to, but not including, 1 January 1998.",
+   "hint": "A year is a date range: from January 1, 1997 up to, but not including, January 1, 1998.",
    "check": "17 rows.",
    "note": "A date range keeps the column plain, which lets SQL Server use an index on it.",
    "queries": [

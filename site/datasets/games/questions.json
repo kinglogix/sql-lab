@@ -501,7 +501,7 @@
    "lesson": "G2",
    "id": "G2.10",
    "prompt": "Find the Ranked matches on the map 'Mistral Steps' played in March 2026. Return: MatchID, PlayedAt, sorted by PlayedAt.",
-   "hint": "PlayedAt has a time on it, so 'on or before 31 March' misses most of that day. Use a start date and an end date that is the first day of April.",
+   "hint": "PlayedAt has a time on it, so 'on or before March 31' misses most of that day. Use a start date and an end date that is the first day of April.",
    "check": "5 rows; the first is 5275, 2026-03-07 17:19:05.",
    "note": "For dates with times, 'from the start of March up to, but not including, the start of April' never loses the last day.",
    "queries": [
