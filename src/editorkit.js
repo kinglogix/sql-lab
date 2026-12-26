@@ -323,7 +323,7 @@ function attach(cm, o){
   }
   const lite = o.keyset || null;   // a beginner's screen: only the keys it lists, on one row (no cursor pad, no Format)
   if (!lite) renderWords('');
-  (lite ? [] : BAR_SYMBOLS).forEach(s => mk(s, 'sym', SYM_NAMES[s] || null));
+  (lite ? [] : BAR_SYMBOLS).forEach(s => { mk(s, 'sym', SYM_NAMES[s] || null).dataset.sym = s; });
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const mkDel = into => { const b = mk('', 'del', 'Delete', into); b.dataset.k = 'Delete'; b.innerHTML = DEL_ICON; return b; };
   mkDel(keysLine); // pinned, so it is never scrolled out of reach

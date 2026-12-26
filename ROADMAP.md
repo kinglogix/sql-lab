@@ -14,6 +14,7 @@ Curriculum review
 - Phase 6 proposed. Pilot cumulative writing in the first four lessons. Rebuild a familiar query, change one requirement, then apply the same skill on a fresh table.
 - Phase 7 proposed. Revisit writing in existing warm-ups with spaced variations.
 - Phase 8 proposed. Observe beginners on real devices, including a return after several days.
+- Review follow-up (25 Dec, on branch claude/r3-practice, not published): whole-list wording and feedback, calmer first practice, recall cards without old results, lesson-finished screen with an optional calendar reminder, warm-up first after a week away.
 
 See [teaching priorities](concepts/learn/LEARNING_SPEC.md#curriculum-review-and-teaching-priorities) for the follow-up sequence.
 

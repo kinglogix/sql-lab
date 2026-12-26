@@ -283,7 +283,8 @@
         {
           "type": "write",
           "id": "w-customers",
-          "prompt": "The sales team is planning calls. **Who do we ask for at Around the Horn?** Make a short list and find out.\n\nReturn: CompanyName and ContactName for every customer (table `dbo.Customers`).",
+          "seek": "Around the Horn",
+          "prompt": "The sales team is planning calls. List every customer with their contact. Then find **Around the Horn** in your list to see who we ask for.\n\nReturn: CompanyName and ContactName for every customer (table `dbo.Customers`).",
           "solution": [
             "SELECT CompanyName,",
             "       ContactName",

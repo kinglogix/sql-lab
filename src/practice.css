@@ -33,7 +33,7 @@
 :is(.dcont,.dcard,.dtop,.drow,.dchip,.dback,.dx,.lkrow,.lkline,.lkrun button,.lkback):focus-visible{outline:2px solid var(--focus,var(--kw));outline-offset:2px}
 #qlesson.dlink{background:none;border:0;padding:6px 0;margin:-6px 0;font:inherit;color:inherit;cursor:pointer;text-align:left}#qlesson.dlink::before{content:"‹ "}
 @media (max-width:760px){
-  #drillv{grid-column:1;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  #drillv{grid-column:1;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
   .dh1{font-size:26px}
   body.edtouch #drillv{padding-bottom:calc(45vh + env(safe-area-inset-bottom,0px))}
 }

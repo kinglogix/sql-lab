@@ -18,7 +18,9 @@
     {
       "lesson": "FQ1",
       "id": "FQ1.1",
-      "prompt": "Which supplier is in Osaka? Make a list you can read the answer from.\n\nReturn: CompanyName and City for every supplier (table dbo.Suppliers).",
+      "seek": "Osaka",
+      "found": "Mayumi's is the supplier in Osaka.",
+      "prompt": "List every supplier with its city. Then find the one in Osaka in your list.\n\nReturn: CompanyName and City for every supplier (table dbo.Suppliers).",
       "hint": "Name the two columns after `SELECT`, with a comma between them. Then `FROM` and the table.",
       "check": "29 rows and 2 columns. Find Osaka in the City column.",
       "note": "It is Mayumi's. Every supplier is still listed; you only chose which facts to see.",
@@ -28,7 +30,7 @@
           "tsql": "SELECT CompanyName,\n       City\nFROM dbo.Suppliers;"
         }
       ],
-      "short": "Who is in Osaka?",
+      "short": "List suppliers, find Osaka",
       "concepts": [
         "select"
       ],
@@ -37,7 +39,9 @@
     {
       "lesson": "FQ1",
       "id": "FQ1.2",
-      "prompt": "Which city is Nancy based in? Make a list of the staff and find her.\n\nReturn: FirstName and City for every employee (table dbo.Employees).",
+      "seek": "Nancy",
+      "found": "Nancy is based in Seattle.",
+      "prompt": "List every employee with their city. Then find Nancy in your list.\n\nReturn: FirstName and City for every employee (table dbo.Employees).",
       "hint": "Two column names after `SELECT`, then `FROM` and the table.",
       "check": "9 rows and 2 columns. Find Nancy in the FirstName column.",
       "note": "Nancy is in Seattle. Each row is one person, so her city sits right beside her name.",
@@ -47,7 +51,7 @@
           "tsql": "SELECT FirstName,\n       City\nFROM dbo.Employees;"
         }
       ],
-      "short": "Where is Nancy?",
+      "short": "List staff, find Nancy",
       "concepts": [
         "select"
       ],
