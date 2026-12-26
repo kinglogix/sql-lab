@@ -115,56 +115,19 @@
       "concepts": ["share-of-total", "top-n-per-group", "window-order-of-ops"],
       "blocks": [
         {
-          "type": "text",
-          "md": "Remember the clause order from lesson 1: GROUP BY first, windows later. So a window can work on the **grouped** rows. That's why this works:\n\n```sql\nSUM(COUNT(*)) OVER ()\n```\n\nThe inner `COUNT(*)` is each group's count. The outer `SUM(...) OVER ()` adds those counts across all groups. Divide one by the other and every group gets its share of the total, without a subquery."
-        },
-        {
           "type": "visual",
-          "id": "share-bar",
-          "caption": "Four group counts become one 100% bar. The highlighted denominator is SUM(COUNT(*)) OVER ().",
-          "alt": "Four rows of Nordic ship countries with their order counts: Sweden 37, Finland 22, Denmark 18, Norway 6. Each count stretches into a colored, labeled segment of a single horizontal bar. The four segments join into one bar labeled 83 orders = 100%, and the label 83 is highlighted as SUM(COUNT(*)) OVER (). Each segment then shows its share: Sweden 44.6%, Finland 26.5%, Denmark 21.7%, Norway 7.2%, and the same percents drop into a pct column next to each row.",
-          "params": {
-            "columns": ["ShipCountry", "orders"],
-            "rows": [
-              ["Sweden", 37],
-              ["Finland", 22],
-              ["Denmark", 18],
-              ["Norway", 6]
-            ],
-            "denominator": 83,
-            "denominatorLabel": "SUM(COUNT(*)) OVER ()",
-            "newColumn": "pct",
-            "values": [44.6, 26.5, 21.7, 7.2]
-          }
+          "id": "share-of-shelf",
+          "alt": "Ten items on a shelf gather into Tea 4, Coffee 3, Cocoa 2 and Honey 1. A bracket over all of them reads 10, and the shares are 40%, 30%, 20% and 10%. In the second part, plants go to their rooms and are numbered by height in each; keeping number 1 leaves the Orchid, the Aloe and the Violet."
         },
         {
           "type": "text",
-          "md": "The other everyday question is **top N per group**: the 3 best sellers in each category. You already have the pieces: number the rows with `ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC)`, then keep `rn <= 3`.\n\nThe catch: WHERE runs before windows exist, so the filter must go in an **outer query**. Do the numbering in a CTE and filter the CTE."
+          "md": "So a window can work on **grouped** rows. **Top N per group** (the 3 best sellers in each category) is the second part: number with `ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC)` in a CTE, then keep `rn <= 3` outside it."
         },
         {
-          "type": "visual",
-          "id": "topn-filter",
-          "caption": "Number inside each partition first; the outer query then keeps rn ≤ 3.",
-          "alt": "Two labeled, colored partitions of products, sorted by revenue (top 4 of each shown). Produce: Manjimup Dried Apples 41819.65, Rössle Sauerkraut 25696.64, Uncle Bob's Organic Dried Pears 22044.30, Tofu 7991.49. Seafood: Carnarvon Tigers 29171.88, Ikura 20867.34, Boston Crab Meat 17910.63, Inlagd Sill 13458.46. An rn column fills in 1, 2, 3, 4 in each partition, restarting at the Seafood boundary. Then a filter bar labeled 'outer query: WHERE rn <= 3' passes over the rows, and the two rows numbered 4 (Tofu and Inlagd Sill) fade out, leaving six rows.",
-          "params": {
-            "columns": ["CategoryName", "ProductName", "net_revenue"],
-            "partitionBy": "CategoryName",
-            "rows": [
-              ["Produce", "Manjimup Dried Apples", 41819.65],
-              ["Produce", "Rössle Sauerkraut", 25696.64],
-              ["Produce", "Uncle Bob's Organic Dried Pears", 22044.3],
-              ["Produce", "Tofu", 7991.49],
-              ["Seafood", "Carnarvon Tigers", 29171.88],
-              ["Seafood", "Ikura", 20867.34],
-              ["Seafood", "Boston Crab Meat", 17910.63],
-              ["Seafood", "Inlagd Sill", 13458.46]
-            ],
-            "numbers": [1, 2, 3, 4, 1, 2, 3, 4],
-            "keepN": 3,
-            "filterLabel": "WHERE rn <= 3"
-          }
+          "type": "sheet",
+          "id": "sheet-share",
+          "alt": "Totals per customer: 2, 4, 1 and 3. The formula divides each by the locked range, 10, to give 20, 40, 10 and 30 percent. In SQL, SUM(SUM(HowMany)) OVER () does what the locked range did: it looks at every row and still keeps each one."
         },
-        {"type": "sheet", "id": "sheet-share", "alt": "Totals per customer: 2, 4, 1 and 3. The formula divides each by the locked range, 10, to give 20, 40, 10 and 30 percent. In SQL, SUM(SUM(HowMany)) OVER () does what the locked range did: it looks at every row and still keeps each one."},
         {
           "type": "callout",
           "variant": "bridge",

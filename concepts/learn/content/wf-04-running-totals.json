@@ -156,51 +156,130 @@
       "concepts": ["running-total", "window-frame", "moving-average"],
       "blocks": [
         {
+          "type": "visual",
+          "id": "coffee-jar",
+          "alt": "Coffee deliveries of 2, 1, 3 and 2 from Monday to Thursday are poured into a glass canister. The level is marked 2, 3, 6 and 8. In the second part, only the last two days stay in the canister, and the marks are 2, 3, 4 and 5."
+        },
+        {
           "type": "text",
-          "md": "Put `ORDER BY` inside the OVER of an aggregate and something new happens: each row only adds up the rows **from the start up to itself**. That's a running total.\n\nThe rows a function actually uses are called the **frame**. With ORDER BY, the frame starts at the first row and ends at the current row, so it grows one row at a time. You can also give the frame a fixed size, such as \"this row and the two before it\": that's a moving average."
+          "md": "The rows a function uses are called the **frame**. It can grow from the start (a running total) or keep a fixed size and slide (a moving total or average)."
         },
         {
           "type": "visual",
           "id": "frame-slide",
-          "caption": "Running: the frame grows. Moving: a 3-row frame slides. Ties: RANGE jumps, ROWS steps.",
+          "caption": "On real orders. The part to watch is the tie: RANGE jumps, ROWS steps.",
           "alt": "Part 1: six months of 1996 order counts in date order: July 22, August 25, September 23, October 26, November 25, December 31. A bracket starts on the July row and grows down one row at a time; a running_total column fills in 22, 47, 70, 96, 121, 152. Part 2: a bracket exactly three rows tall slides down the same rows; a moving_avg column fills in 22, 23.5, 23.3, 24.7, 24.7, 27.3, where the first two rows average over only one and two months. Part 3: five July 1996 orders, two of them (10250 and 10251) on the same date, 1996-07-08. Side by side, the RANGE column jumps straight to 151.16 on both tied rows, while the ROWS column shows 109.82 then 151.16, adding one order at a time.",
           "params": {
-            "columns": ["order_month", "orders"],
+            "columns": [
+              "order_month",
+              "orders"
+            ],
             "rows": [
-              ["1996-07", 22],
-              ["1996-08", 25],
-              ["1996-09", 23],
-              ["1996-10", 26],
-              ["1996-11", 25],
-              ["1996-12", 31]
+              [
+                "1996-07",
+                22
+              ],
+              [
+                "1996-08",
+                25
+              ],
+              [
+                "1996-09",
+                23
+              ],
+              [
+                "1996-10",
+                26
+              ],
+              [
+                "1996-11",
+                25
+              ],
+              [
+                "1996-12",
+                31
+              ]
             ],
             "modes": [
               {
                 "mode": "running",
                 "frame": "ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW",
                 "newColumn": "running_total",
-                "values": [22, 47, 70, 96, 121, 152]
+                "values": [
+                  22,
+                  47,
+                  70,
+                  96,
+                  121,
+                  152
+                ]
               },
               {
                 "mode": "moving",
                 "size": 3,
                 "frame": "ROWS BETWEEN 2 PRECEDING AND CURRENT ROW",
                 "newColumn": "moving_avg",
-                "values": [22, 23.5, 23.3, 24.7, 24.7, 27.3]
+                "values": [
+                  22,
+                  23.5,
+                  23.3,
+                  24.7,
+                  24.7,
+                  27.3
+                ]
               }
             ],
             "tieDemo": {
-              "columns": ["OrderID", "OrderDate", "Freight"],
-              "rows": [
-                [10248, "1996-07-04", 32.38],
-                [10249, "1996-07-05", 11.61],
-                [10250, "1996-07-08", 65.83],
-                [10251, "1996-07-08", 41.34],
-                [10252, "1996-07-09", 51.3]
+              "columns": [
+                "OrderID",
+                "OrderDate",
+                "Freight"
               ],
-              "tiedRows": [2, 3],
-              "rangeValues": [32.38, 43.99, 151.16, 151.16, 202.46],
-              "rowsValues": [32.38, 43.99, 109.82, 151.16, 202.46]
+              "rows": [
+                [
+                  10248,
+                  "1996-07-04",
+                  32.38
+                ],
+                [
+                  10249,
+                  "1996-07-05",
+                  11.61
+                ],
+                [
+                  10250,
+                  "1996-07-08",
+                  65.83
+                ],
+                [
+                  10251,
+                  "1996-07-08",
+                  41.34
+                ],
+                [
+                  10252,
+                  "1996-07-09",
+                  51.3
+                ]
+              ],
+              "tiedRows": [
+                2,
+                3
+              ],
+              "rangeValues": [
+                32.38,
+                43.99,
+                151.16,
+                151.16,
+                202.46
+              ],
+              "rowsValues": [
+                32.38,
+                43.99,
+                109.82,
+                151.16,
+                202.46
+              ]
             }
           }
         },
