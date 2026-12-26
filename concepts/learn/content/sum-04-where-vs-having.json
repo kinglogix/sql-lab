@@ -152,7 +152,7 @@
          },
          "r": {
           "title": "R (dplyr): filter before or after",
-          "md": "A `filter()` before `group_by()` is WHERE. A `filter(n > 50)` after `summarise()` tests the finished numbers. That's HAVING."
+          "md": "A `filter()` before `group_by()` is WHERE. A `filter(n > 50)` after `summarize()` tests the finished numbers. That's HAVING."
          }
         }
        }
@@ -171,7 +171,7 @@
           "type": "visual",
           "id": "group-collapse",
           "caption": "Six orders become four piles. HAVING COUNT(*) > 1 keeps the piles with more than one order.",
-          "alt": "Six orders are listed with their ship country. They gather into four coloured piles and fold into one row each: France 2, Germany 1, Brazil 2, Belgium 1. Then HAVING COUNT(*) > 1 tests each pile: France and Brazil get a tick and stay; Germany and Belgium get a cross and fade out.",
+          "alt": "Six orders are listed with their ship country. They gather into four colored piles and fold into one row each: France 2, Germany 1, Brazil 2, Belgium 1. Then HAVING COUNT(*) > 1 tests each pile: France and Brazil get a tick and stay; Germany and Belgium get a cross and fade out.",
           "params": {
             "table": "Orders",
             "columns": [

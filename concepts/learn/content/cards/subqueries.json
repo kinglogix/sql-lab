@@ -198,7 +198,7 @@
     ],
     [
      "JOIN (… GROUP BY OrderID) AS d",
-     "Summarises the detail rows first, then joins"
+     "Summarizes the detail rows first, then joins"
     ],
     [
      "EXISTS (SELECT 1 …)",
@@ -221,7 +221,7 @@
      "NULL"
     ],
     [
-     "Orders joined to unsummarised Order Details",
+     "Orders joined to unsummarized Order Details",
      "Freight repeats once per line"
     ],
     [

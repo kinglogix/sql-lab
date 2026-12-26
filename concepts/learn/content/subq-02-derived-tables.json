@@ -3,7 +3,7 @@
   "id": "subq-02-derived-tables",
   "topic": "manip",
   "order": 2,
-  "title": "Summarise before joining with a derived table",
+  "title": "Summarize before joining with a derived table",
   "summary": "Roll detail rows up to one row per order before joining them to the order headers.",
   "dataset": "northwind",
   "minutes": 21,
@@ -72,7 +72,7 @@
       {
         "type": "write",
         "id": "qc-order-report",
-        "prompt": "The sales rep for Norway wants to know how big each parcel was. For orders shipped to Norway (ShipCountry 'Norway' in `dbo.Orders`), show OrderID, ShipCountry and the total quantity from `dbo.[Order Details]` as units. Summarise the line items in a derived table before joining to Orders. Sort by OrderID.",
+        "prompt": "The sales rep for Norway wants to know how big each parcel was. For orders shipped to Norway (ShipCountry 'Norway' in `dbo.Orders`), show OrderID, ShipCountry and the total quantity from `dbo.[Order Details]` as units. Summarize the line items in a derived table before joining to Orders. Sort by OrderID.",
         "requires": [
           {
             "uses": "derived table"
@@ -127,7 +127,7 @@
         "type": "visual",
         "id": "named-steps",
         "caption": "d holds one row per order, then joins like a table.",
-        "alt": "Two boxes appear one after the other. The first, labelled AS d, is the inner query that sums the quantity on each order's line items and shows four rows: order 10248 with 27 units, 10249 with 49, 10250 with 60 and 10251 with 41. An arrow leads to the second box, the final SELECT, which reads d like an ordinary table, joins it to Orders and shows the same four orders, each with its freight and units.",
+        "alt": "Two boxes appear one after the other. The first, labeled AS d, is the inner query that sums the quantity on each order's line items and shows four rows: order 10248 with 27 units, 10249 with 49, 10250 with 60 and 10251 with 41. An arrow leads to the second box, the final SELECT, which reads d like an ordinary table, joins it to Orders and shows the same four orders, each with its freight and units.",
         "params": {
          "keyword": "AS",
          "steps": [
@@ -493,7 +493,7 @@
           "type": "write",
           "id": "w-lines",
           "example": "Count the products first. Join each count to the supplier with the same ID.\n\n```sql\nSELECT s.CompanyName, totals.items\nFROM dbo.Suppliers AS s\nJOIN (\n  SELECT SupplierID, COUNT(*) AS items\n  FROM dbo.Products\n  GROUP BY SupplierID\n) AS totals\nON totals.SupplierID = s.SupplierID;\n```",
-          "prompt": "The warehouse also wants to know what those long orders cost to ship. Return OrderID, Freight and line_count for orders with at least 6 lines. Summarise `dbo.[Order Details]` in a derived table before joining to `dbo.Orders`. Sort by OrderID.",
+          "prompt": "The warehouse also wants to know what those long orders cost to ship. Return OrderID, Freight and line_count for orders with at least 6 lines. Summarize `dbo.[Order Details]` in a derived table before joining to `dbo.Orders`. Sort by OrderID.",
           "buildsOn": "f-derived",
           "requires": [
             {

@@ -222,7 +222,7 @@
 /* views */
 #pathv{grid-column:1/-1;grid-row:2;overflow:auto;min-width:0;padding:30px max(24px,env(safe-area-inset-right,0px)) 110px max(24px,env(safe-area-inset-left,0px))}
 .app:not(.v-path) #pathv,.app:not(.v-learn) #learnv,.app:not(.v-learn) #lrail{display:none}
-.app.v-path nav.rail,.app.v-path #rh,.app.v-path main,.app.v-path #dh,.app.v-path aside.drawer,.app.v-path #railToggle,.app.v-path #railBtn{display:none!important}
+.app.v-path nav.rail,.app.v-path #rh,.app.v-path main,.app.v-path #dh,.app.v-path aside.drawer:not(.open),.app.v-path #railToggle,.app.v-path #railBtn{display:none!important}
 .app.v-learn #rail,.app.v-learn main,.app.v-learn #railBtn{display:none!important}
 #learnv{grid-column:3;grid-row:2;min-width:0;padding:22px 24px 0}
 .app.v-path #prog,.app.v-path #pbar,.app.v-learn #prog,.app.v-learn #pbar{display:none}
@@ -935,3 +935,8 @@ pre.scaffold.reflow{line-height:1.6!important}
 .edbar .tasksky{order:-1;margin-right:auto;margin-left:6px;align-self:flex-end;position:relative;width:44px;height:0;margin-bottom:-6px;pointer-events:none}
 .editor-wrap.kbsnap .tasksky,:root.sky-hidden .tasksky{display:none}
 @media (max-height:500px){.edbar .tasksky{display:none}}
+.tplain{margin:-2px 0 6px;font-size:13.5px;color:var(--muted)}
+.topnav a.open{color:var(--fg);background:color-mix(in srgb,var(--sky) 12%,transparent)}
+#app.drawer-open aside.drawer.open{display:flex!important}
+.pcan .canreq{margin:0;font-size:14px}.pcan .canreq .lnk{min-height:40px}.pcan.pcanm .canreq{padding:0 18px 6px}
+@media (min-width:761px) and (max-width:820px){ header .brandrow .bname{display:none} }

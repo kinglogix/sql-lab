@@ -331,7 +331,7 @@ V.add('mixing-bowl', {
     var Q = box(S, [['WITH Counted AS (', 'name it', 1], ['SELECT Name, COUNT(*) AS HowMany', ''], ['FROM Basket', ''], ['GROUP BY Name;', ''], ['SELECT Name, HowMany', '', 1], ['FROM Counted', 'from the bowl', 1], ['ORDER BY HowMany DESC;', '', 1]], true);
     var C = counter(S), B = bowl(S, 'Counted', KINDS);
     var A = paper(S, 'Answer', ['Name', 'HowMany'], KINDS.map(function (n) { return [n, count(n)]; }), 1);
-    return { s: 'Start: ten treats in the basket, and an empty bowl labelled Counted', ph: [
+    return { s: 'Start: ten treats in the basket, and an empty bowl labeled Counted', ph: [
       ['A query fills the bowl: one count for each kind of treat', function () { Q.open(m, 1600); return mix(m, C, B, 0); }],
       ['WITH writes the label on the bowl. The SELECT below reads from Counted as if it were a table', function () {
         Q[1].set('  SELECT Name, COUNT(*) AS HowMany', ''); Q[2].set('  FROM Basket', ''); Q[3].set('  GROUP BY Name)', '');

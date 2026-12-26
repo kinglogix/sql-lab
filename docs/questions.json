@@ -314,8 +314,8 @@
   {
    "id": "TR2",
    "module": "transform",
-   "title": "NULLs in maths and safe division",
-   "notes": "**A NULL spoils maths, and a zero divisor spoils a division. Guard against both.**\n```sql\nISNULL(Region, 'none')                              -- swap a NULL for a value\nUnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0)        -- 0 divisor becomes NULL\nISNULL(x * 1.0 / NULLIF(y, 0), 0)                   -- and then 0 if you want a number\n```\n- 5 + NULL is NULL.\n- On SQL Server, dividing by 0 fails the whole query; NULLIF prevents it.\n- Whole number divided by whole number drops the decimals: 7 / 2 is 3. Use 2.0 or * 1.0.\n- Is 0 honest? Sometimes a NULL is the better answer."
+   "title": "NULLs in math and safe division",
+   "notes": "**A NULL spoils math, and a zero divisor spoils a division. Guard against both.**\n```sql\nISNULL(Region, 'none')                              -- swap a NULL for a value\nUnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0)        -- 0 divisor becomes NULL\nISNULL(x * 1.0 / NULLIF(y, 0), 0)                   -- and then 0 if you want a number\n```\n- 5 + NULL is NULL.\n- On SQL Server, dividing by 0 fails the whole query; NULLIF prevents it.\n- Whole number divided by whole number drops the decimals: 7 / 2 is 3. Use 2.0 or * 1.0.\n- Is 0 honest? Sometimes a NULL is the better answer."
   },
   {
    "id": "TR3",
@@ -454,7 +454,7 @@
   {
    "lesson": "L2",
    "id": "2.4",
-   "prompt": "For each CategoryID in dbo.Products, show the number of products and the average unit price. Return: CategoryID, product_count, avg_unit_price. (To see what each ID means, take a look at dbo.Categories afterwards.)",
+   "prompt": "For each CategoryID in dbo.Products, show the number of products and the average unit price. Return: CategoryID, product_count, avg_unit_price. (To see what each ID means, take a look at dbo.Categories afterward.)",
    "hint": "",
    "check": "",
    "note": "",

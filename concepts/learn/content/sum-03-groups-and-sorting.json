@@ -495,7 +495,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Solve any two. Start with 3.1 and 3.2 to practise grouping. For an extra challenge, 3.4 asks which groups pass a test. An empty result can be meaningful."
+          "md": "Solve any two. Start with 3.1 and 3.2 to practice grouping. For an extra challenge, 3.4 asks which groups pass a test. An empty result can be meaningful."
         },
         {
           "type": "practice-ref",

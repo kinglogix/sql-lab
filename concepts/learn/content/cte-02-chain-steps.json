@@ -124,7 +124,7 @@
           "type": "visual",
           "id": "two-bowls",
           "caption": "A later step reads an earlier one.",
-          "alt": "The basket of ten treats fills a bowl labelled Counted: Biscuit 4, Carrot 3, Cheese 2, Apple 1. A second bowl, BigOnes, is filled from Counted with the counts above 2: Biscuit 4 and Carrot 3. The last SELECT reads BigOnes."
+          "alt": "The basket of ten treats fills a bowl labeled Counted: Biscuit 4, Carrot 3, Cheese 2, Apple 1. A second bowl, BigOnes, is filled from Counted with the counts above 2: Biscuit 4 and Carrot 3. The last SELECT reads BigOnes."
         },
         {
           "type": "text",
