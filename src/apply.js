@@ -141,6 +141,7 @@ function renderRequest(card, id, o){
           feedback.textContent = report.notes?.[i] || report.retry;
         }
         save();
+        if (state.done && window.SkyRoom) SkyRoom.moment(card, ['first-request'], {sky:true});
         o.foot?.();
         lreveal(feedback);
       }});
