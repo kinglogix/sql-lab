@@ -23,7 +23,7 @@ requests = json.loads((root/'concepts/learn/requests.json').read_text())
 rules = (root/'concepts/learn/grading.json').read_text()
 assert s.count('/*PRACTICERULES*/{}') == 1
 s = s.replace('/*PRACTICERULES*/{}', json.dumps(json.loads(rules), separators=(',', ':')))
-ljs = (root/'src/learn.js').read_text() + '\n' + (root/'src/apply.js').read_text().replace('/*REPORTS*/{}', json.dumps(reports)).replace('/*REQUESTS*/{}', json.dumps(requests)) + '\n' + (root/'src/practice.js').read_text() + '\n' + (root/'src/lookup.js').read_text() + '\n' + (root/'src/daily.js').read_text() + '\n' + (root/'src/study_art.js').read_text() + '\n' + (root/'src/study.js').read_text()
+ljs = (root/'src/topic_art.js').read_text() + '\n' + (root/'src/learn.js').read_text() + '\n' + (root/'src/apply.js').read_text().replace('/*REPORTS*/{}', json.dumps(reports)).replace('/*REQUESTS*/{}', json.dumps(requests)) + '\n' + (root/'src/practice.js').read_text() + '\n' + (root/'src/lookup.js').read_text() + '\n' + (root/'src/daily.js').read_text() + '\n' + (root/'src/study_art.js').read_text() + '\n' + (root/'src/study.js').read_text()
 lcss = (root/'src/learn.css').read_text() + '\n' + (root/'src/practice.css').read_text() + '\n' + (root/'src/daily.css').read_text() + '\n' + (root/'src/study.css').read_text()
 cjs = (root/'src/cards.js').read_text()
 skjs = (root/'src/skills.js').read_text()
