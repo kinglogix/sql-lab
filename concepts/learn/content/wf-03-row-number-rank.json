@@ -107,33 +107,17 @@
       "concepts": ["row-number", "rank", "dense-rank"],
       "blocks": [
         {
-          "type": "text",
-          "md": "So far the window had no order. Put an `ORDER BY` inside `OVER ( )` and the rows line up, so a function can say **where each row stands**: 1st, 2nd, 3rd…\n\nThat's easy until two rows tie. Germany and the USA both have 122 orders. Who is 2nd? SQL gives you three answers, one per function, and picking the right one is most of this lesson."
-        },
-        {
           "type": "visual",
-          "id": "rank-ties",
-          "caption": "Same six rows, same order. Only the handling of the tie differs.",
-          "alt": "Six ship countries listed by number of orders: Germany 122, USA 122, Brazil 83, France 77, UK 56, Venezuela 46. Three new columns fill in one row at a time. ROW_NUMBER counts 1, 2, 3, 4, 5, 6. RANK shows 1, 1, 3, 4, 5, 6. DENSE_RANK shows 1, 1, 2, 3, 4, 5. The tied Germany and USA rows pulse together, and the jump from 1 to 3 in the RANK column is circled to show the skipped place.",
-          "params": {
-            "columns": ["ShipCountry", "orders"],
-            "orderBy": "orders DESC",
-            "rows": [
-              ["Germany", 122],
-              ["USA", 122],
-              ["Brazil", 83],
-              ["France", 77],
-              ["UK", 56],
-              ["Venezuela", 46]
-            ],
-            "functions": { "ROW_NUMBER": [1, 2, 3, 4, 5, 6], "RANK": [1, 1, 3, 4, 5, 6], "DENSE_RANK": [1, 1, 2, 3, 4, 5] },
-            "tiedRows": [0, 1],
-            "gapAt": { "function": "RANK", "row": 2 }
-          }
+          "id": "queue-numbers",
+          "alt": "Four plants line up by number of flowers: Aloe 0, Ficus 0, Orchid 2, Violet 3. ROW_NUMBER hangs 1, 2, 3, 4 under them; the order within the tie is arbitrary. RANK gives 1, 1, 3, 4, skipping 2. DENSE_RANK gives 1, 1, 2, 3."
         },
         {
           "type": "text",
-          "md": "- **ROW_NUMBER**: 1, 2, 3… with no repeats. Ties are split in whatever order the rows happen to arrive, unless you add a tiebreaker.\n- **RANK**: ties share a number, then the next row skips ahead (1, 1, 3). Think sports results.\n- **DENSE_RANK**: ties share a number, no gaps (1, 1, 2).\n\nThe `ORDER BY` inside OVER only decides the numbering. It doesn't sort your output: you still need an ORDER BY at the end of the query."
+          "md": "Germany and the USA both have 122 orders. Who is 2nd? It depends on the function, and picking the right one is most of this lesson."
+        },
+        {
+          "type": "text",
+          "md": "A tiebreaker column in the ORDER BY settles ROW_NUMBER. The `ORDER BY` inside OVER only decides the numbering: to sort your output you still need an ORDER BY at the end of the query."
         },
         {
           "type": "callout",
