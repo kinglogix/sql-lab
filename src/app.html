@@ -5278,6 +5278,7 @@ async function boot(){
   if (!resumed) routeFromHash(); placeOn = true; if (resumed) placeSave(true); probeDatasets();
   seasonsSync(); seasonsGreet();
   bootUp();
+  if (window.SQLNative && SQLNative.syncReminder) SQLNative.syncReminder();   // the phone app's reminder can now name the day's question
 }
 window.__sqlLabSaveDraft = saveDraft;
 window.__sqlLabQuick = () => startQuick();   // test hook: Home offers the warm-up instead while one is due
