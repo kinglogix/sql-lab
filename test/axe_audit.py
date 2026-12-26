@@ -58,7 +58,7 @@ async def run(b, url, tag, w, h, theme):
         await axe(pg, f'{tag} placement'); await pg.context.close()
     async def browse():
         for name, hsh, sel in [('home', 'home', '#home .hcard'), ('path', 'path', '#pathv'), ('practice-front', 'drill', '.dwrap'),
-                               ('topic', 'drill-joins', '.dwrap'), ('cards', 'cards-window-functions', '#cardsv')]:
+                               ('topic', 'drill-joins', '.dwrap'), ('sky-room', 'room', '#roomDlg .rk'), ('cards', 'cards-window-functions', '#cardsv')]:
             pg = await page(b, url, w, h, theme, MID, hsh); await pg.wait_for_selector(sel); await pg.wait_for_timeout(500)
             await axe(pg, f'{tag} {name}'); await pg.context.close()
     async def lesson():

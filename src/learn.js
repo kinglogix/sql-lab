@@ -1094,7 +1094,7 @@ async function backToLesson(){ const x = LRN.ctx; if (!x) return; LRN.ctx = null
   await opened; if (LRN.screenDue === x.lid) { LRN.screenDue = null; doneScreen(x.lid); } }
 function learnAfterPass(e){
   // a practice-only stop (Challenges) is finished right here, under the pass message
-  if (window.SkyRoom && LRN.index.path.stops.some(s => s.kind === 'practice' && s.id === 'challenges') && pathStops().some(o => o.id === 'challenges' && o.done && o.exIds.includes(e.id))) setTimeout(() => SkyRoom.moment($('#status'), ['challenges']), 0);
+  if (window.SkyRoom && pathStops().some(o => o.id === 'challenges' && o.done && o.exIds.includes(e.id))) setTimeout(() => SkyRoom.moment($('#status'), ['challenges']), 0);
   const x = LRN.ctx; if (!x || x.ds !== dsId || !x.lid) { learnCrumb(); return; }
   if (!x.ids.includes(e.id) && !(x.extra || []).includes(e.id)) return;
   const done = lessonMaybeComplete(x.lid); learnCrumb();
