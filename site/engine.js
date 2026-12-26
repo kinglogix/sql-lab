@@ -2034,6 +2034,34 @@
   }
 
 
+  // After a failed compare with the right shape: which of the learner's columns hold the right values? Only for the message;
+  // verdicts are compare()'s. null whenever it isn't certain: nothing or everything matches, look-alike columns could be
+  // paired two ways, the right columns don't line up row by row, or they hold one value all the way down.
+  // right: learner column positions; wrong: {got, exp} positions (exp null when it can't be told which one was meant).
+  function columnCheck(got, exp) {
+    const n = got.columns.length;
+    if (n < 2 || n !== exp.columns.length || got.rows.length !== exp.rows.length || !got.rows.length || got.rows.length > 5000) return null;
+    const eq = got.columns.map((_, j) => exp.columns.map((_, k) => sameRows(pick(got.rows, [j]), pick(exp.rows, [k]))));
+    const map = new Array(n).fill(-1), used = new Set();
+    for (let j = 0; j < n; j++) if (eq[j][j]) { map[j] = j; used.add(j); }
+    for (let j = 0; j < n; j++) {
+      if (map[j] >= 0) continue;
+      const ks = exp.columns.map((_, k) => k).filter(k => !used.has(k) && eq[j][k]);
+      if (!ks.length) continue;
+      if (ks.length > 1 || got.columns.some((_, i) => i !== j && map[i] < 0 && eq[i][ks[0]])) return null;
+      map[j] = ks[0]; used.add(ks[0]);
+    }
+    const right = map.map((k, j) => k < 0 ? -1 : j).filter(j => j >= 0);
+    if (!right.length || right.length === n) return null;
+    const mine = pick(got.rows, right);
+    if (!sameRows(mine, pick(exp.rows, right.map(j => map[j])))) return null;
+    if (mine.length > 1 && new Set(mine.map(r => JSON.stringify(r))).size < 2) return null;
+    const left = exp.columns.map((_, k) => k).filter(k => !used.has(k));
+    const wrong = map.map((k, j) => k >= 0 ? null : { got: j, exp: left.includes(j) ? j : left.length === 1 ? left[0] : null }).filter(Boolean);
+    return { right, wrong };
+  }
+
+
   // ---------------------------------------------------------------- grading (one policy: lessons, practice, reports)
   // Pass = the result answers the question (compare) AND every requirement the prompt states.
   // Significant tokens of the last statement. `u` is the upper-cased word; OUTER is dropped so LEFT OUTER JOIN = LEFT JOIN.
@@ -2364,7 +2392,7 @@
     return db;
   }
 
-  const api = { translate, run, compare, grade, asksOrder, errorTip, missingComma, diff, load, registerFunctions, cleanColumns };
+  const api = { translate, run, compare, grade, asksOrder, errorTip, missingComma, diff, columnCheck, load, registerFunctions, cleanColumns };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NWEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

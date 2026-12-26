@@ -113,7 +113,7 @@ async def lesson(b, url, size, theme):
     pg = await open_(b, url, size, FINISH, 'learn-' + LID, theme)
     await finish(pg)
     check(await text(pg, '#lfinTitle') == 'Lesson 1 complete', f'{tag}: its own screen')
-    check((await text(pg, '#lfinCan')).startswith('You can now use SELECT and FROM'), f'{tag}: what they can do')
+    check('Pull a list with just the columns you need' in await text(pg, '#lfinCanList'), f'{tag}: what they can do')
     check('Start lesson 2' in await text(pg, '#lfinGo') and await pg.locator('#lfin .btn.primary:visible').count() == 1, f'{tag}: one main button')
     r = await pg.evaluate("(() => { const r = document.querySelector('#lfin').getBoundingClientRect(); return [r.width, r.height, innerWidth, innerHeight, document.querySelector('#lfin').scrollWidth - document.querySelector('#lfin').clientWidth]; })()")
     if size in ('390', '360'): check(r[0] >= r[2] - 1 and r[1] >= r[3] - 1, f'{tag}: full screen on a phone {r}')
