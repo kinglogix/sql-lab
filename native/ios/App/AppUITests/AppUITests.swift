@@ -165,13 +165,16 @@ final class AppUITests: XCTestCase {
         waitUntilStarted()
         shot("ios-3-home")
         tap(button("Practice"), "Practice tab")
-        let world = button(containing: "start with Northwind")
+        let world = button(containing: "Keep Northwind")   // the first visit asks which practice world
         if world.waitForExistence(timeout: 8) { tap(world, "Northwind world") }
-        // the Practice front page: its big button opens a question
+        // the Practice front page: its big button is lesson 1 for a beginner, so pick a question from the first topic
         let start = button(containing: "Start here")
         check(start.waitForExistence(timeout: 20), "Practice opens on its front page")
         shot("ios-3b-practice-page")
-        tap(start, "Start here")
+        tap(button(containing: "Read a table, pick what to show"), "Your first query")
+        let first = button(containing: "List suppliers, find Osaka")
+        check(first.waitForExistence(timeout: 20), "the topic lists its questions")
+        tap(first, "the first question")
 
         // the editor: tap the empty line just under the starter comment, well clear of the key bar's chips
         let comment = text(containing: "ables you need")
@@ -216,7 +219,7 @@ final class AppUITests: XCTestCase {
         if !resumed && button("Practice").exists { 
             tap(button("Practice"), "Practice tab")
             let go = button(containing: "Carry on"), first = button(containing: "Start here")
-            if go.waitForExistence(timeout: 10) { tap(go, "Carry on") } else if first.exists { tap(first, "Start here") }
+            if go.waitForExistence(timeout: 10) { tap(go, "Carry on") } else if first.exists { tap(button(containing: "Read a table, pick what to show"), "Your first query"); tap(button(containing: "List suppliers, find Osaka"), "the first question", wait: 10) }
         }
         check(kept.waitForExistence(timeout: 20), "after relaunch the question is open again" + (resumed ? "" : " (from the Practice tab)"))
         check(text(containing: "SELECT").exists && text(containing: "FROM").exists, "after relaunch the draft query is still there")
