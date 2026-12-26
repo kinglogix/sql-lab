@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8"><title>The study: art preview</title>
+<style>html,body{margin:0;background:#3a2a2c;font:13px 'Hanken Grotesk',system-ui,sans-serif;color:#f4ead8}
+#g{display:flex;flex-wrap:wrap;gap:16px;padding:16px;align-items:flex-start}
+figure{margin:0}figcaption{padding:4px 0}.box{position:relative;overflow:hidden}.sk{position:absolute;pointer-events:none}
+.card{position:absolute;left:12px;right:12px;bottom:12px;height:146px;border:1.6px solid #a08679;border-radius:14px;background:#26223f;padding:14px 16px;box-sizing:border-box}
+.day .card{background:#fbf3e4;color:#3f2c26;border-color:#4a2f2a}</style>
+<div id="g"></div>
+<script src="../../src/sky.js"></script><script src="../../src/study_art.js"></script>
+<script>
+/* ?set=phones|wide|bands|states  &card=1 &reduced=1 */
+const q=new URLSearchParams(location.search), set=q.get('set')||'phones';
+const PINS=['25 products','1% to 6% off','Other orders','One customer','Same day'];
+const FILES=['Order 11077','Late shipments','Freight','Discounts','Stock','Returns','Reps','Regions'];
+function add(o,w,h,cap,band){
+  const f=document.createElement('figure'),b=document.createElement('div');b.className='box '+o.time;b.style.width=w+'px';b.style.height=h+'px';
+  o=Object.assign({pins:PINS,reduced:!!q.get('reduced')},o,band?{width:w}:{aspect:w/h});
+  b.innerHTML=band?StudyArt.band(o):StudyArt.svg(o);
+  f.append(b);const c=document.createElement('figcaption');c.textContent=cap;f.append(c);document.getElementById('g').append(f);
+  const s=b.querySelector('svg'),vb=s.viewBox.baseVal,k=Math.max(w/vb.width,h/vb.height),dx=(w-vb.width*k)/2,dy=(h-vb.height*k)/2;
+  const r=StudyArt.spotsFor(o,band?'band':'room').rug;
+  if(r){const size=band?44:70*(!band&&w/h>=.75?1.15:1),d=document.createElement('div');d.className='sk';d.style.cssText=`left:0;width:${w}px;top:0;height:${dy+(r.y+r.h*(band?.92:.76))*k}px;transform-origin:0 100%`;b.append(d);
+    const sky=createSky(d,{size:size*Math.min(1.4,k),x:dx+(r.x+r.w/2)*k,bowls:false,clickToJump:false});sky.setState('sleep');}
+  if(q.get('card')&&!band&&w<500){const e=document.createElement('div');e.className='card';e.innerHTML='<b>An order that doesn\u2019t add up</b><p>Three findings so far. Two questions left.</p>';b.append(e)}
+}
+const base={weather:'clear',findings:3,files:FILES.slice(0,4),laptop:'review'};
+if(set==='phones'){
+  add({...base,time:'day'},412,790,'day, clear, 3 findings, 4 files');
+  add({...base,time:'evening'},412,790,'evening, clear');
+  add({...base,time:'night',weather:'rain'},412,790,'night, rain');
+}
+if(set==='states'){
+  add({...base,time:'day',weather:'rain',findings:0,files:[],laptop:'idle'},412,790,'day, rain, nothing yet');
+  add({...base,time:'evening',weather:'overcast',findings:5,files:FILES.slice(0,1)},412,790,'evening, overcast, 5 findings, 1 file');
+  add({...base,time:'night',weather:'snow',season:'christmas',findings:5,files:FILES.concat(FILES.slice(0,4))},412,790,'night, snow, Christmas, 12 files');
+}
+if(set==='wide'){
+  add({...base,time:'evening',weather:'rain',files:FILES},884,900,'open fold');
+  add({...base,time:'night',files:FILES},1100,720,'desktop night');
+  add({...base,time:'day',files:FILES},1100,720,'desktop day');
+}
+if(set==='bands'){
+  for(const time of ['day','evening','night']){add({...base,time,weather:time==='night'?'rain':'clear'},380,92,'phone band, '+time,true);add({...base,time},1100,170,'desktop band, '+time,true)}
+}
+</script>
