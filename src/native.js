@@ -179,7 +179,7 @@
       }
       return unschedule().then(function () {
         put('remindSet', when.toISOString());
-        return call(LN, 'schedule', {notifications: [{id: REMIND_ID, title: 'SQL Lab', body: shop && shop.ready ? 'Today at the shop: ' + shop.title(iso(when)) : 'A few warm-up questions are ready when you are.',
+        return call(LN, 'schedule', {notifications: [{id: REMIND_ID, title: 'SQL Lab', body: shop && shop.ready ? (shop.body ? shop.body(iso(when)) : 'Today at the shop: ' + shop.title(iso(when))) : 'A few warm-up questions are ready when you are.',
           schedule: {at: when, allowWhileIdle: true}, isExactNotification: false}]});   // the default would ask for exact alarms
       });
     });
