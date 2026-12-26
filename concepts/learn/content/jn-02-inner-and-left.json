@@ -395,7 +395,7 @@
           "type": "callout",
           "variant": "mistake",
           "title": "A WHERE on the right table can turn LEFT into INNER",
-          "md": "A test on the right table in WHERE (like `o.OrderDate >= '1996-09-10'`) is false for NULL rows, so the unmatched customers get dropped and your LEFT JOIN quietly acts like an INNER JOIN. FISSA and CENTC both disappear below. To keep them, put the test in the `ON` line instead: `ON c.CustomerID = o.CustomerID AND o.OrderDate >= '1996-09-10'`.",
+          "md": "A test on the right table in WHERE (like `o.OrderDate >= '1996-09-10'`) is unknown for NULL rows, not true, so the unmatched customers are left out and your LEFT JOIN quietly acts like an INNER JOIN. FISSA and CENTC both disappear below. To keep them, put the test in the `ON` line instead: `ON c.CustomerID = o.CustomerID AND o.OrderDate >= '1996-09-10'`.",
           "sql": [
             "SELECT c.CustomerID,",
             "       o.OrderID",

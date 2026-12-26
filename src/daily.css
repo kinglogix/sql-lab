@@ -15,15 +15,16 @@
 .dayask p{margin:0 0 8px}
 .dayret b{font-weight:700}
 .daytlbl{font-size:13px;color:var(--muted);margin:10px 0 6px}
-.daylist{border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;margin:4px 0 8px;background:var(--panel)}
-.daylname{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
-.daylist #dayMore{min-height:44px}
-/* narrow phones: the list fits its box where it can, and scrolls sideways where it cannot */
-.daylist table.grid{width:100%}
-.daylist table.grid th,.daylist table.grid td{padding:5px 7px;font-size:12.5px;white-space:normal}
-@media (max-width:420px){ .daylist{padding:8px 6px} .daylist table.grid th,.daylist table.grid td{padding:5px 4px;font-size:11.5px} .dask,.qcard.dayask{padding-left:10px;padding-right:10px} }
+.daylist{border:1.5px dashed var(--line);border-radius:12px;padding:8px 10px;margin:2px 0 0;background:var(--panel)}
+.qcard.dayask .daylist p{margin:0}
+.daylname{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
 .daylname code{font:500 14px var(--mono)}
-.daylname span{font-size:13.5px;color:var(--muted)}
+.daycount,.dayabout{font-size:13px;color:var(--muted)}
+.daycols{display:flex;flex-wrap:wrap;gap:2px 14px;padding-top:4px}
+.daycols code{font:500 13px var(--mono)}
+.daycols small{margin-left:5px;font-size:11.5px;color:var(--muted)}
+.daypay{width:100%;max-height:240px;overflow:auto;text-align:left}
+table.grid td.date{white-space:nowrap}
 .dday .lcm .CodeMirror{height:auto;min-height:120px}
 .dday .lcm .CodeMirror-scroll{min-height:120px}
 .dday .lcm .CodeMirror-lines{padding-bottom:30px}
@@ -58,4 +59,17 @@
 @media (max-width:760px) and (max-height:680px){
   #home .daycard{margin-top:0;padding:8px 14px;gap:2px}
   .daycard .btn{min-height:40px;padding:6px 18px}
+}
+/* a short phone: everything above the editor draws in, so its first lines are on screen */
+@media (max-width:420px) and (max-height:680px){
+  .dday>.heyebrow{display:none}
+  .dday .dback{margin:0;padding-block:2px}
+  .dday .dh1{font-size:18px;line-height:1.2;margin:2px 0}
+  .dday .dlead{font-size:12.5px;line-height:1.35;margin:0 0 6px}
+  .qcard.dayask{padding-block:8px;margin-bottom:6px}
+  .qcard.dayask .qprompt{font-size:13.5px;line-height:1.35;margin:0 0 5px}
+  .daylist{padding:5px 8px}
+  .daylname code,.daycols code{font-size:12px}
+  .dayabout,.daycount{font-size:12px;line-height:1.3}
+  .daycols{gap:0 10px;padding-top:0;line-height:1.4}
 }

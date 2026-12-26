@@ -416,6 +416,7 @@ function gradeTask(b, r, x, sql){ const c = NWEngine.grade(r, x, {db, sql, ref:s
   if (!c.pass) c.why = c.why.replace('Compare a few rows with the expected output.', 'Compare your rows with the task: which rows it asks for, and sorted which way.');
   const whole = !c.pass && !c.requirement ? wholeList(r, x, sql, sqlText(b.solution), b.seek) : '';
   if (whole) c.why = whole;
+  if (c.pass) c.nulls = NWEngine.notInNote(sql);
   return c; }
 function lessonTip(msg, sql){ const t = errorTip(msg, sql, dsInfo[LDS].data); return t ? '<br>' + esc(t) : ''; }
 function lessonComma(r, x, sql){ const t = r.columns.length < x.columns.length ? NWEngine.missingComma(sql, dsInfo[LDS].data) : ''; return t ? ' ' + esc(t) : ''; }
@@ -510,9 +511,9 @@ function renderTask(b, opts={}){
     T.check = () => {
       const vals = {}; for (const [k, inp] of Object.entries(inputs)) { if (!inp.value.trim()) { fb.className = 'fb show info'; fb.textContent = 'Fill in every blank, then check.'; lreveal(fb); inp.focus(); return null; } vals[k] = inp.value; }
       const sql = sc.replace(/\[\[(\w+)\]\]/g, (_, k) => vals[k]); const r = runOn(sql); const x = solRes();
-      let ok = false, why = '', specific = false;
+      let ok = false, why = '', specific = false, nulls = '';
       if (r.error) { const tip = lessonTip(r.error, sql); specific = true; why = 'The query stopped with an error: ' + esc(r.error) + tip; }
-      else { const c = gradeTask(b, r, x, sql); ok = c.pass; const comma = c.pass || c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = c.pass ? '' : esc(c.why) + comma; }
+      else { const c = gradeTask(b, r, x, sql); ok = c.pass; nulls = c.nulls || ''; const comma = c.pass || c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = c.pass ? '' : esc(c.why) + comma; }
       if (reflow) Object.values(inputs).forEach(i => i.dispatchEvent(new Event('input')));
       // Keep a first-time learner's correction beside the blank, above any query output.
       if (!ok && opts.guidedFill) {
@@ -526,7 +527,7 @@ function renderTask(b, opts={}){
         else if (hs.length && !opts.guidedFill) hb.append(el('div',{class:'hint'}, el('b',{text:'Hint'}), ...hs.map(bl => el('span',{text: bl.hint + ' '}))));
         if (T.n >= 1) hb.append(el('button',{class:'lnk',text:'Show the answer',onclick:() => { (b.blanks || []).forEach(bl => { if (inputs[bl.name]) { inputs[bl.name].value = bl.answer; inputs[bl.name].dispatchEvent(new Event('input')); } }); usedAnswer(); hb.textContent = ''; calm('Answer filled in. Read it through, then check.'); }})); }
       else { hb.textContent = ''; Object.values(inputs).forEach(i => i.disabled = true); }
-      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + helped() : '<b class="r">✗ Not yet.</b> ' + why) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), r.error || (!ok && opts.guidedFill) ? null : el('div',{class:'pres'}, resultBox(r, {max:12})));
+      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + helped() : '<b class="r">✗ Not yet.</b> ' + why) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : '') + nulls, r.error || (!ok && opts.guidedFill) ? null : el('div',{class:'pres'}, resultBox(r, {max:12})));
     };
   } else if (b.type === 'write') {
     const host = el('div',{class:'lcm'}); const out = el('div',{class:'wout'}); let ed;
@@ -567,14 +568,14 @@ function renderTask(b, opts={}){
     T.check = () => {
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }
       if (opts.onSubmit) opts.onSubmit(sql);
-      const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '', touch = '', specific = false;
+      const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '', touch = '', specific = false, nulls = '';
       if (r.error) { const tip = lessonTip(r.error, sql); specific = true; why = 'Error: ' + esc(r.error) + tip; }
-      else { const c = gradeTask(b, r, x, sql); ok = c.pass; touch = c.touch || ''; if (!ok) { const comma = c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = esc(c.why) + comma; } }
+      else { const c = gradeTask(b, r, x, sql); ok = c.pass; nulls = c.nulls || ''; touch = c.touch || ''; if (!ok) { const comma = c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = esc(c.why) + comma; } }
       if (!r.error) out.append(resultBox(r, {max:20}));
       if (!ok && T.n >= 1) fb.dataset.sol = '1';
       const solBtn = ok ? '' : !T.n ? (specific ? '' : '<div class="ex nudge">Read the question once more, then compare it with your result: which rows, and which columns?</div>')
         : (b.hint || !specific ? `<div class="ex stronger">${b.hint ? 'Hint: ' + lmdInline(b.hint) : 'Take it one clause at a time: which table, then which rows to keep, then what to show.'}</div>` : '') + `<details class="wsol"><summary>Show the answer</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>`;
-      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (touch ? ' ' + esc(touch) : '') + helped() : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''));
+      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (touch ? ' ' + esc(touch) : '') + helped() : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : '') + nulls);
     };
   }
   T.el = box; return T;
@@ -1264,14 +1265,18 @@ function chNext(value){
 function chJudge(step, res, sql, data){
   const col = n => res.columns.findIndex(c => c.toLowerCase() === n.toLowerCase());
   const rows = data.Products.rows.length;
+  // a swallowed comma is named the way the lessons name it
+  const swallowed = () => res.columns.length < 2 && NWEngine.missingComma(sql, data);
   if (step === 3) {
     const P = data.Categories, i = P.columns.indexOf('CategoryName'), names = P.rows.map(r => r[i]);
     const found = res.columns.some((c, j) => names.every(n => res.rows.some(r => r[j] === n)));
     if (found && res.rows.length === names.length) return '';
+    if (/\bCategories\b/i.test(sql) && !found && swallowed()) return swallowed();
     return !/\bCategories\b/i.test(sql) ? 'That is a different table. Look in Categories.' : found ? 'Show each kind once.' : 'Close. Ask for the column with the names too.';
   }
   const name = col('ProductName'), price = col('UnitPrice');
   if (name >= 0 && price >= 0 && res.columns.length === 2) return res.rows.length === rows ? '' : `That kept ${plural(res.rows.length, 'row')}. Keep all ${rows} for now.`;
+  if (/\bProducts\b/i.test(sql) && swallowed()) return swallowed();
   if (res.columns.length > 2) return `That's ${res.columns.length} columns. Keep just the name and the price.`;
   return name < 0 && price < 0 ? 'Ask for ProductName and UnitPrice.' : `One of the two so far. Add ${name < 0 ? 'ProductName' : 'UnitPrice'}, after a comma.`;
 }

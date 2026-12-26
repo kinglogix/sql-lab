@@ -112,6 +112,8 @@ async def misses(b, url, size):
         await type_(pg, bad); await run(pg)
         said = await pg.inner_text('#fqSay'); out = await pg.inner_text('#fqOut')
         answer = 'Customers' in said or ('Customers' in out and 'Customers' not in bad and 'ALFKI' not in out)
+        # a near-miss spelling gets the same "Did you mean" the lessons give: they have already named the table
+        if bad.split()[-1:] == ['Customer']: answer = False; check('Did you mean Customers?' in out, f'{size}: a misspelled table gets the lessons\' tip on the first try')
         check(not answer and await pg.inner_text('#fqRun') == 'Run', f'{size}: {bad!r} -> {said!r} / {out[:80]!r}, answer not given')
         if not bad: check((await stored(pg, 'firstAlone'))['misses'] == 0, f'{size}: an empty editor is not a try')
     await type_(pg, 'SELECT * FROM Products'); await run(pg); await run(pg)
