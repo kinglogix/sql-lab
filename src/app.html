@@ -2321,6 +2321,10 @@ function diffEl(x){
 const bareSql = s => String(s || '').replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' ').replace(/'(?:[^']|'')*'|\[[^\]]*\]/g, ' x ');
 function wholeList(got, exp, sql, ref, seek){
   if (!ref || /\b(WHERE|TOP|OFFSET|HAVING)\b/i.test(bareSql(ref)) || !/\bWHERE\b/i.test(bareSql(sql))) return '';
+  // Only for plain one-table lists. With a join, groups or a second query, dropping WHERE can be the wrong advice.
+  const oneTable = q => { const b = bareSql(q), from = /\bFROM\b([\s\S]*?)(?=\bWHERE\b|\bORDER\b|$)/i.exec(b);
+    return (b.match(/\bSELECT\b/gi) || []).length === 1 && !/\b(JOIN|APPLY|GROUP|UNION|EXCEPT|INTERSECT|DISTINCT|OVER)\b/i.test(b) && !!from && !from[1].includes(','); };
+  if (!oneTable(ref) || !oneTable(sql)) return '';
   if (!got.rows.length || got.rows.length >= exp.rows.length || got.columns.length !== exp.columns.length) return '';
   const d = NWEngine.diff(got, exp);
   if (!d.compared || d.extraCount) return '';

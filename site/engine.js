@@ -1372,6 +1372,7 @@
     for (const it of listItems) {
       const inf = itemInfo(it), F = bare(flat(inf.expr));
       if (!F.length || isOp(F[F.length - 1], '*')) return;          // SELECT * : can't be sure
+      if (scanRefs(F).some(ref => !sc.sources.some(s => s.cols.names.has(ref.name.toLowerCase())))) return;   // a misspelled column gets its own message
       exprs.add(key(F));
       if (inf.alias) names.add(aliasName(inf.alias).toLowerCase());
       if (isPlainCol(F)) { shown.add(lname(F[F.length - 1])); names.add(lname(F[F.length - 1])); }
@@ -1383,6 +1384,7 @@
       if (F.length > 2 && W(F[F.length - 2]) === 'COLLATE') F = F.slice(0, -2);
       F = bare(F);
       if (!F.length || (F.length === 1 && F[0].k === 'num') || exprs.has(key(F)) || (isPlainCol(F) && names.has(lname(F[F.length - 1])))) continue;
+      if (!isPlainCol(F)) continue;          // the same sum can be written many ways: only a plain column is sure
       const out = scanRefs(F).find(ref => !shown.has(ref.name.toLowerCase()) && !names.has(ref.name.toLowerCase()) && sc.sources.some(s => s.cols.names.has(ref.name.toLowerCase())));
       if (out) throw tsqlError(`ORDER BY items must appear in the select list if SELECT DISTINCT is specified. One row here can stand for several rows of the table, so SQL Server can't tell which ${out.name} to sort it by. Sort by something in your SELECT, or add ${out.name} to it.`);
     }
@@ -1831,7 +1833,7 @@
       if (w === 'GROUPING' && next === 'SETS' && U(i + 2) === '(') return say('GROUPING SETS', oneEach);
       if ((w === 'PIVOT' || w === 'UNPIVOT') && next === '(') { const c = close(i + 1); if (T.slice(i + 2, c < 0 ? T.length : c).some(t => t.u === 'FOR')) return say(w, w === 'PIVOT' ? 'Try one SUM(CASE WHEN ... THEN ... END) per column, with GROUP BY.' : 'Try one SELECT per column, joined with UNION ALL.'); }
       if ((w === 'CROSS' || w === 'OUTER') && next === 'APPLY' && (U(i + 2) === '(' || isName(i + 2))) return say(`${w} APPLY`, `Try ${w === 'CROSS' ? 'a JOIN' : 'a LEFT JOIN'} to a grouped query, or ROW_NUMBER() OVER (PARTITION BY ...) in a CTE.`);
-      if (COMPARE.has(w) || w === '!<' || w === '!>') {
+      if ((COMPARE.has(w) && !COMPARE.has(U(i - 1))) || w === '!<' || w === '!>') {
         if (/^(ALL|ANY|SOME)$/.test(next) && U(i + 2) === '(') {
           let k = i + 2; while (U(k) === '(') k++;
           if (/^(SELECT|WITH)$/.test(U(k))) {
@@ -1842,7 +1844,7 @@
       }
       if (w === 'FOR' && (next === 'JSON' || next === 'XML') && /^(AUTO|PATH|RAW|EXPLICIT)$/.test(U(i + 2))) return say(`FOR ${next}`, `Try leaving FOR ${next} off and reading the rows as a table. STRING_AGG joins text into one value.`);
       if (w === 'FOR' && (next === 'BROWSE' || next === 'SYSTEM_TIME')) return say(`FOR ${next}`, 'Try leaving it out.');
-      if (w === '(' && /^(NOLOCK|READUNCOMMITTED|READCOMMITTED|UPDLOCK|HOLDLOCK|ROWLOCK|PAGLOCK|TABLOCK|TABLOCKX|READPAST|FORCESEEK)$/.test(next) && /^[,)]$/.test(U(i + 2))) return say('table hints such as NOLOCK', 'Try leaving the hint out.');
+      if (w === '(' && (U(i - 1) === 'WITH' || (isName(i - 1) && /^(FROM|JOIN|AS|\.|,)$/.test(U(i - 2))) || (isName(i - 1) && isName(i - 2))) && /^(NOLOCK|READUNCOMMITTED|READCOMMITTED|UPDLOCK|HOLDLOCK|ROWLOCK|PAGLOCK|TABLOCK|TABLOCKX|READPAST|FORCESEEK)$/.test(next) && /^[,)]$/.test(U(i + 2))) return say('table hints such as NOLOCK', 'Try leaving the hint out.');
       if (w === 'OPTION' && next === '(' && /^(RECOMPILE|MAXDOP|MAXRECURSION|HASH|LOOP|MERGE|FORCE|OPTIMIZE|FAST)$/.test(U(i + 2))) return say('OPTION (query hints)', 'Try leaving it out.');
       if (w === 'TABLESAMPLE' && next === '(') return say('TABLESAMPLE', 'Try TOP n PERCENT, which takes rows without sampling at random.');
       if (w === 'AT' && next === 'TIME' && U(i + 2) === 'ZONE') return say('AT TIME ZONE');

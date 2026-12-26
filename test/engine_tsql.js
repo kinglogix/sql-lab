@@ -338,6 +338,15 @@ initSqlJs().then(SQL => {
     'SELECT DISTINCT * FROM Shippers ORDER BY Phone', 'SELECT COUNT(DISTINCT Country) FROM Customers ORDER BY 1', 'SELECT CompanyName FROM Shippers WHERE ShipperID IN (SELECT DISTINCT ShipVia FROM Orders) ORDER BY Phone',
     'SELECT DISTINCT City FROM Customers UNION SELECT City FROM Suppliers ORDER BY City', "SELECT DISTINCT Country FROM Customers ORDER BY CASE WHEN Country = 'UK' THEN 0 ELSE 1 END, Country"]) { ran++; try { q(sql); } catch (e) { fail('valid DISTINCT rejected', sql + ' => ' + e.message); } }
 
+  // one sum written two ways is still the same sum, a misspelled column keeps its own message, and hint words can be names
+  for (const sql of ['SELECT DISTINCT (UnitPrice*Quantity)*(1-Discount) AS t FROM [Order Details] ORDER BY UnitPrice*Quantity*(1-Discount)',
+    'SELECT DISTINCT CASE WHEN (Freight>50) THEN 1 ELSE 0 END AS t FROM Orders ORDER BY CASE WHEN Freight>50 THEN 1 ELSE 0 END',
+    'SELECT DISTINCT CASE WHEN ShipVia<>1 THEN 1 ELSE 0 END AS t FROM Orders ORDER BY CASE WHEN ShipVia!=1 THEN 1 ELSE 0 END',
+    'SELECT nolock FROM (SELECT 1 AS nolock) t WHERE (nolock) = 1']) { ran++; try { q(sql); } catch (e) { bad++; console.log('FAIL should run: ' + sql + ' -> ' + e.message); } }
+  refused('distinct typo', 'SELECT DISTINCT Cuontry FROM Customers ORDER BY City', /Cuontry/);
+  refused('=> ALL', 'SELECT ProductName FROM Products WHERE UnitPrice => ALL (SELECT UnitPrice FROM Products)', /^(?!SQL Lab doesn't support)/);
+  for (const t of ['Orders (NOLOCK)', 'dbo.Orders o (NOLOCK)', 'Orders WITH (NOLOCK)', 'Orders AS o WITH (NOLOCK)']) refused('hint ' + t, 'SELECT * FROM ' + t, /table hints/);
+
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
   eq('games: Won is TINYINT so SUM works', Number.isFinite(E.run(g, 'SELECT SUM(Won) FROM dbo.MatchPlayers').rows[0][0]), true);
