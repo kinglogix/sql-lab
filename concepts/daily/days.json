@@ -6,12 +6,12 @@
    "story": "The buyer has one coffee on the list and wants to know who keeps taking it home.",
    "levels": {
     "first": {
-     "ask": "Coffee hides in one of the categories.\n\nReturn: CategoryName and Description for every category (table dbo.Categories), then find the coffee.",
-     "solution": "SELECT CategoryName, Description\nFROM dbo.Categories;",
+     "ask": "The buyer jotted down the keenest coffee customers: dbo.CoffeeFans.\n\nReturn: CompanyName and UnitsBought. Then find who took the most.",
+     "solution": "SELECT CompanyName, UnitsBought\nFROM dbo.CoffeeFans;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Read down the descriptions.",
+     "hint": "Two columns from the short list.",
      "minutes": 1
     },
     "basic": {
@@ -85,7 +85,12 @@
      ]
     }
    ],
-   "teaser": "One customer keeps coming back for the coffee."
+   "teaser": "One customer keeps coming back for the coffee.",
+   "list": {
+    "name": "CoffeeFans",
+    "about": "Customers who bought 30 or more units of Ipoh Coffee",
+    "sql": "SELECT c.CompanyName, c.Country, SUM(d.Quantity) AS UnitsBought, COUNT(*) AS TimesBought\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nWHERE d.ProductID = 43\nGROUP BY c.CompanyName, c.Country\nHAVING SUM(d.Quantity) >= 30\nORDER BY UnitsBought DESC, c.CompanyName;"
+   }
   },
   {
    "id": "never-left",
@@ -93,12 +98,12 @@
    "story": "The packer found old orders with no ship date and wants to know how long they've been waiting.",
    "levels": {
     "first": {
-     "ask": "The packer may need to ring a carrier.\n\nReturn: CompanyName and Phone for every shipping company (table dbo.Shippers).",
-     "solution": "SELECT CompanyName, Phone\nFROM dbo.Shippers;",
+     "ask": "The packer pulled the oldest waiting orders: dbo.WaitingOrders.\n\nReturn: OrderID and OrderDate. Then find the one that has waited longest.",
+     "solution": "SELECT OrderID, OrderDate\nFROM dbo.WaitingOrders;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Two columns, the whole list.",
+     "hint": "Look for the earliest date.",
      "minutes": 1
     },
     "basic": {
@@ -172,7 +177,12 @@
      ]
     }
    ],
-   "teaser": "An old order is still waiting. How old?"
+   "teaser": "An old order is still waiting. How old?",
+   "list": {
+    "name": "WaitingOrders",
+    "about": "The oldest orders with no ship date",
+    "sql": "SELECT o.OrderID, c.CompanyName, o.OrderDate, o.RequiredDate\nFROM dbo.Orders AS o\nJOIN dbo.Customers AS c ON c.CustomerID = o.CustomerID\nWHERE o.ShippedDate IS NULL AND o.OrderDate < '1998-04-24'\nORDER BY o.OrderDate, o.OrderID;"
+   }
   },
   {
    "id": "never-ordered",
@@ -180,12 +190,12 @@
    "story": "The owner wants to send a friendly note to anyone on the customer list who has not ordered yet.",
    "levels": {
     "first": {
-     "ask": "Someone has to write the note.\n\nReturn: FirstName, Title and TitleOfCourtesy for every employee (table dbo.Employees), then spot the coordinator.",
-     "solution": "SELECT FirstName, Title, TitleOfCourtesy\nFROM dbo.Employees;",
+     "ask": "The owner checked two cities and made a list: dbo.FriendlyNotes.\n\nReturn: CompanyName and OrderCount. Then look for the zeros.",
+     "solution": "SELECT CompanyName, OrderCount\nFROM dbo.FriendlyNotes;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Scan the job titles.",
+     "hint": "Two columns, then read the numbers.",
      "minutes": 1
     },
     "basic": {
@@ -260,7 +270,12 @@
      ]
     }
    ],
-   "teaser": "Some names on the list have no orders at all."
+   "teaser": "Some names on the list have no orders at all.",
+   "list": {
+    "name": "FriendlyNotes",
+    "about": "Every customer in Madrid and Paris, with how many orders they have placed",
+    "sql": "SELECT c.CompanyName, c.City, c.ContactName, COUNT(o.OrderID) AS OrderCount\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nWHERE c.City IN ('Madrid', 'Paris')\nGROUP BY c.CompanyName, c.City, c.ContactName\nORDER BY c.City, c.CompanyName;"
+   }
   },
   {
    "id": "priciest-bottle",
@@ -268,12 +283,12 @@
    "story": "A visitor spotted a bottle far pricier than the rest and wonders if anyone actually buys it.",
    "levels": {
     "first": {
-     "ask": "The bottle is Côte de Blaye, from Aux joyeux ecclésiastiques.\n\nReturn: CompanyName, Country and Phone for every supplier (table dbo.Suppliers), then find its home.",
-     "solution": "SELECT CompanyName, Country, Phone\nFROM dbo.Suppliers;",
+     "ask": "Here is the priciest shelf: dbo.PriceyShelf.\n\nReturn: ProductName and Sales. Then see what the bottle, Côte de Blaye, has earned.",
+     "solution": "SELECT ProductName, Sales\nFROM dbo.PriceyShelf;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Look for the French church-sounding name.",
+     "hint": "Find the bottle's row.",
      "minutes": 1
     },
     "basic": {
@@ -350,7 +365,12 @@
      ]
     }
    ],
-   "teaser": "One bottle costs far more than all the rest."
+   "teaser": "One bottle costs far more than all the rest.",
+   "list": {
+    "name": "PriceyShelf",
+    "about": "The 6 most expensive products and what each has sold",
+    "sql": "SELECT TOP 6 p.ProductName, p.UnitPrice, SUM(d.Quantity) AS UnitsSold, ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS Sales\nFROM dbo.Products AS p\nJOIN dbo.[Order Details] AS d ON d.ProductID = p.ProductID\nGROUP BY p.ProductName, p.UnitPrice\nORDER BY p.UnitPrice DESC;"
+   }
   },
   {
    "id": "freight-giant",
@@ -358,12 +378,12 @@
    "story": "The bookkeeper saw one huge shipping charge and wants to know where that order went.",
    "levels": {
     "first": {
-     "ask": "Three companies carry the parcels.\n\nReturn: ShipperID and CompanyName for every one (table dbo.Shippers).",
-     "solution": "SELECT ShipperID, CompanyName\nFROM dbo.Shippers;",
+     "ask": "The bookkeeper set aside the big shipping bills: dbo.BigParcels.\n\nReturn: OrderID, ShipCountry and Freight. Then find the biggest.",
+     "solution": "SELECT OrderID, ShipCountry, Freight\nFROM dbo.BigParcels;",
      "needs": [
       "select-columns"
      ],
-     "hint": "A short list with two columns.",
+     "hint": "Three columns, then compare the charges.",
      "minutes": 1
     },
     "basic": {
@@ -427,7 +447,12 @@
      ]
     }
    ],
-   "teaser": "One shipping bill is bigger than you'd think."
+   "teaser": "One shipping bill is bigger than you'd think.",
+   "list": {
+    "name": "BigParcels",
+    "about": "Orders that cost more than 700 to ship",
+    "sql": "SELECT o.OrderID, c.CompanyName, o.ShipCountry, o.Freight\nFROM dbo.Orders AS o\nJOIN dbo.Customers AS c ON c.CustomerID = o.CustomerID\nWHERE o.Freight > 700\nORDER BY o.Freight DESC;"
+   }
   },
   {
    "id": "busiest-seller",
@@ -435,12 +460,12 @@
    "story": "The manager is picking someone to thank and wants to know who has written up the most orders.",
    "levels": {
     "first": {
-     "ask": "Meet the team.\n\nReturn: EmployeeID, FirstName and LastName for every employee (table dbo.Employees).",
-     "solution": "SELECT EmployeeID, FirstName, LastName\nFROM dbo.Employees;",
+     "ask": "The manager counted everyone's orders: dbo.OrderTakers.\n\nReturn: FirstName and OrdersTaken. Then find the biggest number.",
+     "solution": "SELECT FirstName, OrdersTaken\nFROM dbo.OrderTakers;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Three columns, everyone.",
+     "hint": "Two columns, then read down.",
      "minutes": 1
     },
     "basic": {
@@ -512,7 +537,12 @@
      ]
     }
    ],
-   "teaser": "Someone at the desk has been very busy."
+   "teaser": "Someone at the desk has been very busy.",
+   "list": {
+    "name": "OrderTakers",
+    "about": "Every employee and how many orders they have written up",
+    "sql": "SELECT e.FirstName, e.LastName, e.City, COUNT(o.OrderID) AS OrdersTaken\nFROM dbo.Employees AS e\nJOIN dbo.Orders AS o ON o.EmployeeID = e.EmployeeID\nGROUP BY e.EmployeeID, e.FirstName, e.LastName, e.City\nORDER BY e.LastName;"
+   }
   },
   {
    "id": "maddest-day",
@@ -520,12 +550,12 @@
    "story": "The packer remembers one wild day of orders and wants to know which one it was.",
    "levels": {
     "first": {
-     "ask": "A rush means restocking calls.\n\nReturn: City and Phone for every supplier (table dbo.Suppliers).",
-     "solution": "SELECT City, Phone\nFROM dbo.Suppliers;",
+     "ask": "The packer remembers it was around late February: dbo.BusyFortnight.\n\nReturn: OrderDate and OrderCount. Then spot the wildest day.",
+     "solution": "SELECT OrderDate, OrderCount\nFROM dbo.BusyFortnight;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Two columns, the whole list.",
+     "hint": "Look for the biggest count.",
      "minutes": 1
     },
     "basic": {
@@ -581,7 +611,12 @@
      ]
     }
    ],
-   "teaser": "There was one day the phones never stopped."
+   "teaser": "There was one day the phones never stopped.",
+   "list": {
+    "name": "BusyFortnight",
+    "about": "Orders per day from February 23 to March 6, 1998",
+    "sql": "SELECT OrderDate, DATENAME(weekday, OrderDate) AS DayName, COUNT(*) AS OrderCount, ROUND(SUM(Freight), 2) AS ShippingCharges\nFROM dbo.Orders\nWHERE OrderDate BETWEEN '1998-02-23' AND '1998-03-06'\nGROUP BY OrderDate\nORDER BY OrderDate;"
+   }
   },
   {
    "id": "weekend-orders",
@@ -589,12 +624,12 @@
    "story": "The owner is wondering about weekend opening and wants to see which days orders arrive.",
    "levels": {
     "first": {
-     "ask": "Who might cover a weekend?\n\nReturn: FirstName and Country for every employee (table dbo.Employees).",
-     "solution": "SELECT FirstName, Country\nFROM dbo.Employees;",
+     "ask": "The owner counted every order by weekday: dbo.WeekCount.\n\nReturn: DayName and OrderCount. Then look for Saturday or Sunday.",
+     "solution": "SELECT DayName, OrderCount\nFROM dbo.WeekCount;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Two columns, everyone.",
+     "hint": "See which days show up at all.",
      "minutes": 1
     },
     "basic": {
@@ -650,7 +685,12 @@
      ]
     }
    ],
-   "teaser": "Is the shop ever busy on a weekend?"
+   "teaser": "Is the shop ever busy on a weekend?",
+   "list": {
+    "name": "WeekCount",
+    "about": "All orders on file, counted by the day of the week",
+    "sql": "SELECT DATENAME(weekday, OrderDate) AS DayName, COUNT(*) AS OrderCount, MIN(OrderDate) AS FirstDate, MAX(OrderDate) AS LatestDate\nFROM dbo.Orders\nGROUP BY DATENAME(weekday, OrderDate)\nORDER BY MIN(OrderDate);"
+   }
   },
   {
    "id": "christmas-orders",
@@ -658,12 +698,12 @@
    "story": "It's a quiet holiday in the shop, and someone wonders if orders ever came in on December 25.",
    "levels": {
     "first": {
-     "ask": "Holiday cards for the team.\n\nReturn: TitleOfCourtesy and LastName for every employee (table dbo.Employees).",
-     "solution": "SELECT TitleOfCourtesy, LastName\nFROM dbo.Employees;",
+     "ask": "The shopkeeper pulled a short list: dbo.ChristmasOrders.\n\nReturn: CompanyName and OrderDate. Then look for the 25th.",
+     "solution": "SELECT CompanyName, OrderDate\nFROM dbo.ChristmasOrders;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Two columns, everyone.",
+     "hint": "Two columns, then check the dates.",
      "minutes": 1
     },
     "basic": {
@@ -729,7 +769,12 @@
      ]
     }
    ],
-   "teaser": "Was anyone shopping on Christmas Day?"
+   "teaser": "Was anyone shopping on Christmas Day?",
+   "list": {
+    "name": "ChristmasOrders",
+    "about": "Orders dated December 24 to 26",
+    "sql": "SELECT o.OrderID, c.CompanyName, o.OrderDate, o.ShipCountry\nFROM dbo.Orders AS o\nJOIN dbo.Customers AS c ON c.CustomerID = o.CustomerID\nWHERE MONTH(o.OrderDate) = 12 AND DAY(o.OrderDate) BETWEEN 24 AND 26\nORDER BY o.OrderDate, o.OrderID;"
+   }
   },
   {
    "id": "december-rush",
@@ -737,12 +782,12 @@
    "story": "The owner is planning holiday help and wants to know how busy December 1997 was.",
    "levels": {
     "first": {
-     "ask": "Holiday stock comes from suppliers.\n\nReturn: CompanyName and Phone for every supplier (table dbo.Suppliers).",
-     "solution": "SELECT CompanyName, Phone\nFROM dbo.Suppliers;",
+     "ask": "The owner tallied last year month by month: dbo.MonthsOf1997.\n\nReturn: MonthName and OrderCount. Then see how December compares.",
+     "solution": "SELECT MonthName, OrderCount\nFROM dbo.MonthsOf1997;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Two columns, the whole list.",
+     "hint": "Two columns, twelve months.",
      "minutes": 1
     },
     "basic": {
@@ -824,7 +869,12 @@
      ]
     }
    ],
-   "teaser": "Holiday rush, or was there a bigger one?"
+   "teaser": "Holiday rush, or was there a bigger one?",
+   "list": {
+    "name": "MonthsOf1997",
+    "about": "Orders in each month of 1997",
+    "sql": "SELECT MONTH(OrderDate) AS MonthNumber, DATENAME(month, OrderDate) AS MonthName, COUNT(*) AS OrderCount\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1997\nGROUP BY MONTH(OrderDate), DATENAME(month, OrderDate)\nORDER BY MonthNumber;"
+   }
   },
   {
    "id": "discount-or-shipping",
@@ -832,12 +882,12 @@
    "story": "The bookkeeper wants to know whether discounts or shipping charges add up to more money.",
    "levels": {
     "first": {
-     "ask": "Shipping money goes to the carriers.\n\nReturn: every column for every shipping company (table dbo.Shippers).",
-     "solution": "SELECT *\nFROM dbo.Shippers;",
+     "ask": "The bookkeeper wrote the grand totals on one slip: dbo.MoneyTotals.\n\nReturn: Item and Amount. Then compare Discounts with Shipping.",
+     "solution": "SELECT Item, Amount\nFROM dbo.MoneyTotals;",
      "needs": [
       "select-columns"
      ],
-     "hint": "One symbol asks for all columns.",
+     "hint": "Two columns, then find the two rows.",
      "minutes": 1
     },
     "basic": {
@@ -902,7 +952,12 @@
      ]
     }
    ],
-   "teaser": "Money given away, or money to send boxes?"
+   "teaser": "Money given away, or money to send boxes?",
+   "list": {
+    "name": "MoneyTotals",
+    "about": "Grand totals for all orders on file",
+    "sql": "SELECT 'Discounts' AS Item, 'Money taken off prices' AS Meaning, ROUND(SUM(UnitPrice * Quantity * Discount), 2) AS Amount\nFROM dbo.[Order Details]\nUNION ALL\nSELECT 'Shipping', 'Charges for sending orders', ROUND(SUM(Freight), 2)\nFROM dbo.Orders\nUNION ALL\nSELECT 'Sales', 'Money from goods after discounts', ROUND(SUM(UnitPrice * Quantity * (1 - Discount)), 2)\nFROM dbo.[Order Details]\nUNION ALL\nSELECT 'Full price', 'Goods before any discount', ROUND(SUM(UnitPrice * Quantity), 2)\nFROM dbo.[Order Details];"
+   }
   },
   {
    "id": "odd-discounts",
@@ -910,12 +965,12 @@
    "story": "Most discounts are round numbers, so a clerk wants to know where the tiny odd ones came from.",
    "levels": {
     "first": {
-     "ask": "Which clerk will look?\n\nReturn: LastName and HireDate for every employee (table dbo.Employees).",
-     "solution": "SELECT LastName, HireDate\nFROM dbo.Employees;",
+     "ask": "A clerk copied out the strange discounts: dbo.OddDiscounts.\n\nReturn: CompanyName and DiscountPercent. Then see who got 1%.",
+     "solution": "SELECT CompanyName, DiscountPercent\nFROM dbo.OddDiscounts;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Two columns, everyone.",
+     "hint": "Look for the smallest percent.",
      "minutes": 1
     },
     "basic": {
@@ -991,7 +1046,12 @@
      ]
     }
    ],
-   "teaser": "Someone got a very strange discount."
+   "teaser": "Someone got a very strange discount.",
+   "list": {
+    "name": "OddDiscounts",
+    "about": "Every order line with an unusual discount",
+    "sql": "SELECT d.OrderID, c.CompanyName, p.ProductName, CAST(ROUND(d.Discount * 100, 0) AS INT) AS DiscountPercent\nFROM dbo.[Order Details] AS d\nJOIN dbo.Orders AS o ON o.OrderID = d.OrderID\nJOIN dbo.Customers AS c ON c.CustomerID = o.CustomerID\nJOIN dbo.Products AS p ON p.ProductID = d.ProductID\nWHERE d.Discount > 0 AND d.Discount NOT IN (0.05, 0.1, 0.15, 0.2, 0.25)\nORDER BY DiscountPercent, p.ProductName;"
+   }
   },
   {
    "id": "empty-cheese",
@@ -999,12 +1059,12 @@
    "story": "A regular is asking for cheese, and the shelf keeper spots an empty space.",
    "levels": {
     "first": {
-     "ask": "Cheese lives in one category.\n\nReturn: CategoryID and CategoryName for every category (table dbo.Categories), then find the dairy one.",
-     "solution": "SELECT CategoryID, CategoryName\nFROM dbo.Categories;",
+     "ask": "The shelf keeper counted the cheeses: dbo.CheeseShelf.\n\nReturn: ProductName and UnitsInStock. Then find the empty one.",
+     "solution": "SELECT ProductName, UnitsInStock\nFROM dbo.CheeseShelf;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Look for dairy.",
+     "hint": "Look for a zero.",
      "minutes": 1
     },
     "basic": {
@@ -1069,7 +1129,12 @@
      ]
     }
    ],
-   "teaser": "There's a gap on the cheese shelf."
+   "teaser": "There's a gap on the cheese shelf.",
+   "list": {
+    "name": "CheeseShelf",
+    "about": "Every dairy product and its stock",
+    "sql": "SELECT ProductName, UnitPrice, UnitsInStock, UnitsOnOrder\nFROM dbo.Products\nWHERE CategoryID = 4\nORDER BY ProductName;"
+   }
   },
   {
    "id": "crowd-favorite",
@@ -1077,12 +1142,12 @@
    "story": "The owner wants to fill the front table with the thing the most different customers buy.",
    "levels": {
     "first": {
-     "ask": "Who makes the things on that table?\n\nReturn: CompanyName, City and Country for every supplier (table dbo.Suppliers).",
-     "solution": "SELECT CompanyName, City, Country\nFROM dbo.Suppliers;",
+     "ask": "The owner listed the favorites: dbo.PopularPicks.\n\nReturn: ProductName and CustomerCount. Then find the one most customers try.",
+     "solution": "SELECT ProductName, CustomerCount\nFROM dbo.PopularPicks;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Three columns, the whole list.",
+     "hint": "Look for the biggest count.",
      "minutes": 1
     },
     "basic": {
@@ -1151,7 +1216,12 @@
      ]
     }
    ],
-   "teaser": "One thing turns up in more baskets than any other."
+   "teaser": "One thing turns up in more baskets than any other.",
+   "list": {
+    "name": "PopularPicks",
+    "about": "Products that 33 or more different customers have ordered",
+    "sql": "SELECT p.ProductName, c.CategoryName, COUNT(DISTINCT o.CustomerID) AS CustomerCount, SUM(d.Quantity) AS UnitsSold\nFROM dbo.Products AS p\nJOIN dbo.Categories AS c ON c.CategoryID = p.CategoryID\nJOIN dbo.[Order Details] AS d ON d.ProductID = p.ProductID\nJOIN dbo.Orders AS o ON o.OrderID = d.OrderID\nGROUP BY p.ProductName, c.CategoryName\nHAVING COUNT(DISTINCT o.CustomerID) >= 33\nORDER BY p.ProductName;"
+   }
   },
   {
    "id": "shy-product",
@@ -1159,12 +1229,12 @@
    "story": "The shelf keeper keeps dusting the same few things and wants to know what sells least.",
    "levels": {
     "first": {
-     "ask": "Something here is slow.\n\nReturn: CategoryID and Description for every category (table dbo.Categories).",
-     "solution": "SELECT CategoryID, Description\nFROM dbo.Categories;",
+     "ask": "The shelf keeper noted the slow movers: dbo.SlowShelf.\n\nReturn: ProductName and UnitsSold. Then find the slowest.",
+     "solution": "SELECT ProductName, UnitsSold\nFROM dbo.SlowShelf;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Two columns, the whole list.",
+     "hint": "Look for the smallest number.",
      "minutes": 1
     },
     "basic": {
@@ -1231,7 +1301,12 @@
      ]
     }
    ],
-   "teaser": "Something on the shelf is gathering dust."
+   "teaser": "Something on the shelf is gathering dust.",
+   "list": {
+    "name": "SlowShelf",
+    "about": "Products with fewer than 240 units sold",
+    "sql": "SELECT p.ProductName, p.UnitPrice, SUM(d.Quantity) AS UnitsSold\nFROM dbo.Products AS p\nJOIN dbo.[Order Details] AS d ON d.ProductID = p.ProductID\nGROUP BY p.ProductName, p.UnitPrice\nHAVING SUM(d.Quantity) < 240\nORDER BY p.ProductName;"
+   }
   },
   {
    "id": "who-is-boss",
@@ -1239,12 +1314,12 @@
    "story": "A new starter wants to know who reports to whom before asking for a day off.",
    "levels": {
     "first": {
-     "ask": "Return: EmployeeID, LastName and ReportsTo for every employee (table dbo.Employees), then find who has no one above them.",
-     "solution": "SELECT EmployeeID, LastName, ReportsTo\nFROM dbo.Employees;",
+     "ask": "The new starter was handed the team chart: dbo.TeamChart.\n\nReturn: FirstName and ReportsToName. Then find who answers to nobody.",
+     "solution": "SELECT FirstName, ReportsToName\nFROM dbo.TeamChart;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Look for the empty spot.",
+     "hint": "Two columns, then read the second one.",
      "minutes": 1
     },
     "basic": {
@@ -1312,7 +1387,12 @@
      ]
     }
    ],
-   "teaser": "Find the one person with nobody above them."
+   "teaser": "Find the one person with nobody above them.",
+   "list": {
+    "name": "TeamChart",
+    "about": "Every employee and the person they report to",
+    "sql": "SELECT e.FirstName, e.LastName, e.Title, ISNULL(m.FirstName, 'nobody') AS ReportsToName\nFROM dbo.Employees AS e\nLEFT JOIN dbo.Employees AS m ON m.EmployeeID = e.ReportsTo\nORDER BY e.LastName;"
+   }
   },
   {
    "id": "us-or-germany",
@@ -1320,12 +1400,12 @@
    "story": "The owner can visit one country this spring and wants to know who orders most.",
    "levels": {
     "first": {
-     "ask": "Do any suppliers live there?\n\nReturn: Country, City and ContactName, in that order, for every supplier (table dbo.Suppliers).",
-     "solution": "SELECT Country, City, ContactName\nFROM dbo.Suppliers;",
+     "ask": "The owner has the top countries on one card: dbo.CountryTotals.\n\nReturn: Country and OrderCount. Then compare the USA with Germany.",
+     "solution": "SELECT Country, OrderCount\nFROM dbo.CountryTotals;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Put the country first.",
+     "hint": "Two columns, then find both countries.",
      "minutes": 1
     },
     "basic": {
@@ -1391,7 +1471,12 @@
      ]
     }
    ],
-   "teaser": "Two countries, neck and neck."
+   "teaser": "Two countries, neck and neck.",
+   "list": {
+    "name": "CountryTotals",
+    "about": "The 6 countries with the most sales, by customer country",
+    "sql": "SELECT TOP 6 c.Country, COUNT(DISTINCT c.CustomerID) AS CustomerCount, COUNT(DISTINCT o.OrderID) AS OrderCount, ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS Sales\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY c.Country\nORDER BY Sales DESC;"
+   }
   },
   {
    "id": "big-basket",
@@ -1399,12 +1484,12 @@
    "story": "The packer wants to know which country's orders need the biggest boxes, measured in money.",
    "levels": {
     "first": {
-     "ask": "The big boxes need carrying.\n\nReturn: CompanyName for every shipping company (table dbo.Shippers).",
-     "solution": "SELECT CompanyName\nFROM dbo.Shippers;",
+     "ask": "The packer worked out the typical order by country: dbo.OrderSizes.\n\nReturn: ShipCountry and AverageOrder. Then find the biggest.",
+     "solution": "SELECT ShipCountry, AverageOrder\nFROM dbo.OrderSizes;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Just one column.",
+     "hint": "Look for the largest average.",
      "minutes": 1
     },
     "basic": {
@@ -1474,7 +1559,12 @@
      ]
     }
    ],
-   "teaser": "A small country places surprisingly big orders."
+   "teaser": "A small country places surprisingly big orders.",
+   "list": {
+    "name": "OrderSizes",
+    "about": "The 8 countries with the biggest average order",
+    "sql": "WITH OrderValues AS (\n  SELECT o.OrderID, o.ShipCountry, SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS OrderValue\n  FROM dbo.Orders AS o\n  JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n  GROUP BY o.OrderID, o.ShipCountry\n)\nSELECT TOP 8 ShipCountry, COUNT(*) AS OrderCount, ROUND(AVG(OrderValue), 2) AS AverageOrder\nFROM OrderValues\nGROUP BY ShipCountry\nORDER BY AverageOrder DESC;"
+   }
   },
   {
    "id": "other-town",
@@ -1482,12 +1572,12 @@
    "story": "The packer noticed one customer's labels don't match their city and wants to track it down.",
    "levels": {
     "first": {
-     "ask": "Return: LastName, City and Country for every employee (table dbo.Employees). Some live in London, like our mystery customer.",
-     "solution": "SELECT LastName, City, Country\nFROM dbo.Employees;",
+     "ask": "The packer compared the London labels: dbo.LondonLabels.\n\nReturn: CompanyName, City and ShipCity. Then find the pair of cities that differ.",
+     "solution": "SELECT CompanyName, City, ShipCity\nFROM dbo.LondonLabels;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Three columns, everyone.",
+     "hint": "Read the two cities side by side.",
      "minutes": 1
     },
     "basic": {
@@ -1562,7 +1652,12 @@
      ]
     }
    ],
-   "teaser": "A London customer's boxes go somewhere else."
+   "teaser": "A London customer's boxes go somewhere else.",
+   "list": {
+    "name": "LondonLabels",
+    "about": "London customers and the city their parcels go to",
+    "sql": "SELECT c.CompanyName, c.City, o.ShipCity, COUNT(*) AS OrderCount\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nWHERE c.City = 'London'\nGROUP BY c.CompanyName, c.City, o.ShipCity\nORDER BY c.CompanyName;"
+   }
   },
   {
    "id": "giant-order",
@@ -1570,12 +1665,12 @@
    "story": "A packer swears one order just went on and on, and wants to prove it.",
    "levels": {
     "first": {
-     "ask": "Which shelves might it have raided?\n\nReturn: CategoryName for every category (table dbo.Categories).",
-     "solution": "SELECT CategoryName\nFROM dbo.Categories;",
+     "ask": "A packer dug out the longest orders: dbo.LongOrders.\n\nReturn: OrderID and ProductCount. Then find the one that goes on and on.",
+     "solution": "SELECT OrderID, ProductCount\nFROM dbo.LongOrders;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Just one column.",
+     "hint": "Look for the biggest count.",
      "minutes": 1
     },
     "basic": {
@@ -1653,7 +1748,12 @@
      ]
     }
    ],
-   "teaser": "One order went on and on and on."
+   "teaser": "One order went on and on and on.",
+   "list": {
+    "name": "LongOrders",
+    "about": "Orders with 6 or more different products",
+    "sql": "SELECT o.OrderID, c.CompanyName, COUNT(*) AS ProductCount, SUM(d.Quantity) AS UnitCount\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY o.OrderID, c.CompanyName\nHAVING COUNT(*) >= 6\nORDER BY o.OrderID;"
+   }
   },
   {
    "id": "no-fax",
@@ -1661,12 +1761,12 @@
    "story": "An old fax machine is warming up, and the clerk wants to know who can't be reached that way.",
    "levels": {
     "first": {
-     "ask": "Return: ContactName and Phone for every supplier (table dbo.Suppliers), so there's a number to ring instead.",
-     "solution": "SELECT ContactName, Phone\nFROM dbo.Suppliers;",
+     "ask": "The clerk starts with the German customers: dbo.GermanContacts.\n\nReturn: CompanyName and FaxNumber. Then see who has none.",
+     "solution": "SELECT CompanyName, FaxNumber\nFROM dbo.GermanContacts;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Two columns, the whole list.",
+     "hint": "Look for the word none.",
      "minutes": 1
     },
     "basic": {
@@ -1730,7 +1830,12 @@
      ]
     }
    ],
-   "teaser": "The old fax machine can't reach everyone."
+   "teaser": "The old fax machine can't reach everyone.",
+   "list": {
+    "name": "GermanContacts",
+    "about": "Customers in Germany, with their fax numbers",
+    "sql": "SELECT CompanyName, City, Phone, ISNULL(Fax, 'none') AS FaxNumber\nFROM dbo.Customers\nWHERE Country = 'Germany'\nORDER BY CompanyName;"
+   }
   },
   {
    "id": "late-carriers",
@@ -1738,12 +1843,12 @@
    "story": "The packer has to pick a carrier for a birthday order and wants the one least often late.",
    "levels": {
     "first": {
-     "ask": "Who will pack it?\n\nReturn: TitleOfCourtesy, FirstName and LastName for every employee (table dbo.Employees).",
-     "solution": "SELECT TitleOfCourtesy, FirstName, LastName\nFROM dbo.Employees;",
+     "ask": "The packer has each carrier's record: dbo.CarrierRecord.\n\nReturn: CompanyName and LatePercent. Then see which company is late most often.",
+     "solution": "SELECT CompanyName, LatePercent\nFROM dbo.CarrierRecord;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Three columns, everyone.",
+     "hint": "Compare the percents.",
      "minutes": 1
     },
     "basic": {
@@ -1810,7 +1915,12 @@
      ]
     }
    ],
-   "teaser": "One carrier is late a little less often."
+   "teaser": "One carrier is late a little less often.",
+   "list": {
+    "name": "CarrierRecord",
+    "about": "How often each shipping company has run late",
+    "sql": "SELECT s.CompanyName, COUNT(o.ShippedDate) AS ShippedOrders, COUNT(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 END) AS LateOrders, ROUND(100.0 * COUNT(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 END) / COUNT(o.ShippedDate), 1) AS LatePercent\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName\nUNION ALL\nSELECT 'All three together', COUNT(ShippedDate), COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END), ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END) / COUNT(ShippedDate), 1)\nFROM dbo.Orders;"
+   }
   },
   {
    "id": "just-once",
@@ -1818,12 +1928,12 @@
    "story": "The owner found a customer with a single lonely order and wants to say hello again.",
    "levels": {
     "first": {
-     "ask": "Who took that call? It could be anyone.\n\nReturn: FirstName and Title for every employee (table dbo.Employees).",
-     "solution": "SELECT FirstName, Title\nFROM dbo.Employees;",
+     "ask": "The owner listed the rare visitors: dbo.QuietCustomers.\n\nReturn: CompanyName and OrderCount. Then find the one with a single order.",
+     "solution": "SELECT CompanyName, OrderCount\nFROM dbo.QuietCustomers;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Two columns, everyone.",
+     "hint": "Look for a 1.",
      "minutes": 1
     },
     "basic": {
@@ -1885,7 +1995,12 @@
      ]
     }
    ],
-   "teaser": "One customer placed a single, lonely order."
+   "teaser": "One customer placed a single, lonely order.",
+   "list": {
+    "name": "QuietCustomers",
+    "about": "Customers who have ordered 1 to 3 times",
+    "sql": "SELECT c.CompanyName, c.Country, COUNT(*) AS OrderCount, MAX(o.OrderDate) AS LastOrder\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nGROUP BY c.CompanyName, c.Country\nHAVING COUNT(*) <= 3\nORDER BY c.CompanyName;"
+   }
   },
   {
    "id": "old-price",
@@ -1893,12 +2008,12 @@
    "story": "A regular says the chai used to be cheaper, and the owner wants to check the old receipts.",
    "levels": {
     "first": {
-     "ask": "Return: CategoryName, Description and CategoryID, in that order, for every category (table dbo.Categories).",
-     "solution": "SELECT CategoryName, Description, CategoryID\nFROM dbo.Categories;",
+     "ask": "The owner found old and new chai receipts: dbo.ChaiReceipts.\n\nReturn: OrderDate and UnitPrice. Then see how the price changed.",
+     "solution": "SELECT OrderDate, UnitPrice\nFROM dbo.ChaiReceipts;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Mind the column order.",
+     "hint": "Compare the top rows with the bottom ones.",
      "minutes": 1
     },
     "basic": {
@@ -1974,7 +2089,12 @@
      ]
     }
    ],
-   "teaser": "Do the old receipts show a cheaper cup?"
+   "teaser": "Do the old receipts show a cheaper cup?",
+   "list": {
+    "name": "ChaiReceipts",
+    "about": "Chai sales from the first months and the last weeks on file",
+    "sql": "SELECT o.OrderID, o.OrderDate, d.UnitPrice, d.Quantity\nFROM dbo.Orders AS o\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nWHERE d.ProductID = 1 AND (o.OrderDate < '1996-11-01' OR o.OrderDate >= '1998-04-15')\nORDER BY o.OrderDate, o.OrderID;"
+   }
   },
   {
    "id": "biggest-order",
@@ -1982,12 +2102,12 @@
    "story": "The owner wants to frame the biggest receipt on the wall and needs to find it.",
    "levels": {
     "first": {
-     "ask": "Return: LastName and Title for every employee (table dbo.Employees). One of them made that sale.",
-     "solution": "SELECT LastName, Title\nFROM dbo.Employees;",
+     "ask": "The owner gathered the fattest receipts: dbo.BigReceipts.\n\nReturn: CompanyName and OrderValue. Then find the one to frame.",
+     "solution": "SELECT CompanyName, OrderValue\nFROM dbo.BigReceipts;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Two columns, everyone.",
+     "hint": "Look for the largest value.",
      "minutes": 1
     },
     "basic": {
@@ -2052,7 +2172,12 @@
      ]
     }
    ],
-   "teaser": "The biggest sale is surprisingly short."
+   "teaser": "The biggest sale is surprisingly short.",
+   "list": {
+    "name": "BigReceipts",
+    "about": "Orders worth more than 11000",
+    "sql": "SELECT o.OrderID, c.CompanyName, o.OrderDate, ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS OrderValue\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY o.OrderID, c.CompanyName, o.OrderDate\nHAVING SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) > 11000\nORDER BY o.OrderDate, o.OrderID;"
+   }
   },
   {
    "id": "latest-parcel",
@@ -2060,12 +2185,12 @@
    "story": "A customer is grumbling about a slow box, and the packer wonders what the worst delay was.",
    "levels": {
     "first": {
-     "ask": "Return: ShipperID and Phone for every shipping company (table dbo.Shippers).",
-     "solution": "SELECT ShipperID, Phone\nFROM dbo.Shippers;",
+     "ask": "The packer listed the slowest boxes: dbo.LateParcels.\n\nReturn: OrderID and DaysLate. Then find the worst delay.",
+     "solution": "SELECT OrderID, DaysLate\nFROM dbo.LateParcels;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Two columns, the whole list.",
+     "hint": "Look for the most days.",
      "minutes": 1
     },
     "basic": {
@@ -2138,7 +2263,12 @@
      ]
     }
    ],
-   "teaser": "One box was very, very late."
+   "teaser": "One box was very, very late.",
+   "list": {
+    "name": "LateParcels",
+    "about": "Orders shipped 9 or more days after the date they were needed",
+    "sql": "SELECT o.OrderID, c.CompanyName, o.RequiredDate, o.ShippedDate, DATEDIFF(day, o.RequiredDate, o.ShippedDate) AS DaysLate\nFROM dbo.Orders AS o\nJOIN dbo.Customers AS c ON c.CustomerID = o.CustomerID\nWHERE DATEDIFF(day, o.RequiredDate, o.ShippedDate) >= 9\nORDER BY o.OrderID;"
+   }
   },
   {
    "id": "world-pantry",
@@ -2146,12 +2276,12 @@
    "story": "A visitor asks where all this food comes from, and the owner would love a real answer.",
    "levels": {
     "first": {
-     "ask": "Return: CompanyName, Region and Country for every supplier (table dbo.Suppliers).",
-     "solution": "SELECT CompanyName, Region, Country\nFROM dbo.Suppliers;",
+     "ask": "The owner jotted a few counts for the visitor: dbo.PantryMap.\n\nReturn: Item and Amount. Then find the number of countries.",
+     "solution": "SELECT Item, Amount\nFROM dbo.PantryMap;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Some regions are empty, and that's fine.",
+     "hint": "Two columns, then find the right row.",
      "minutes": 1
     },
     "basic": {
@@ -2216,7 +2346,12 @@
      ]
     }
    ],
-   "teaser": "The shelves have passports."
+   "teaser": "The shelves have passports.",
+   "list": {
+    "name": "PantryMap",
+    "about": "A few counts about where the suppliers are",
+    "sql": "SELECT 'Suppliers' AS Item, COUNT(*) AS Amount, 'Everyone who supplies the shop' AS Meaning\nFROM dbo.Suppliers\nUNION ALL\nSELECT 'Countries', COUNT(DISTINCT Country), 'Different countries they are in'\nFROM dbo.Suppliers\nUNION ALL\nSELECT 'Products', COUNT(*), 'Things they supply'\nFROM dbo.Products\nUNION ALL\nSELECT 'Cities', COUNT(DISTINCT City), 'Different cities they are in'\nFROM dbo.Suppliers;"
+   }
   },
   {
    "id": "favorite-city",
@@ -2224,12 +2359,12 @@
    "story": "The owner is dreaming of a pop-up stall and wants the city with the most customers.",
    "levels": {
     "first": {
-     "ask": "Return: City and LastName, in that order, for every employee (table dbo.Employees), and see where the team lives.",
-     "solution": "SELECT City, LastName\nFROM dbo.Employees;",
+     "ask": "The owner shortlisted some cities: dbo.CityCrowd.\n\nReturn: City and CustomerCount. Then pick the city for the stall.",
+     "solution": "SELECT City, CustomerCount\nFROM dbo.CityCrowd;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Put the city first.",
+     "hint": "Look for the most customers.",
      "minutes": 1
     },
     "basic": {
@@ -2289,7 +2424,12 @@
      ]
     }
    ],
-   "teaser": "One city is the shop's biggest fan."
+   "teaser": "One city is the shop's biggest fan.",
+   "list": {
+    "name": "CityCrowd",
+    "about": "Cities with 3 or more customers",
+    "sql": "SELECT c.City, c.Country, COUNT(DISTINCT c.CustomerID) AS CustomerCount, COUNT(o.OrderID) AS OrderCount\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nGROUP BY c.City, c.Country\nHAVING COUNT(DISTINCT c.CustomerID) >= 3\nORDER BY c.City;"
+   }
   },
   {
    "id": "big-three",
@@ -2297,12 +2437,12 @@
    "story": "The bookkeeper is a little nervous and wants to know how much the biggest buyers matter.",
    "levels": {
     "first": {
-     "ask": "Return: FirstName, LastName and City for every employee (table dbo.Employees). They look after those buyers.",
-     "solution": "SELECT FirstName, LastName, City\nFROM dbo.Employees;",
+     "ask": "The bookkeeper ranked the biggest buyers: dbo.TopBuyers.\n\nReturn: Place, CompanyName and PercentSoFar. Then read the percent at place 3.",
+     "solution": "SELECT Place, CompanyName, PercentSoFar\nFROM dbo.TopBuyers;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Three columns, everyone.",
+     "hint": "PercentSoFar adds each buyer to those above.",
      "minutes": 1
     },
     "basic": {
@@ -2388,7 +2528,12 @@
      ]
     }
    ],
-   "teaser": "A few big buyers matter more than you'd guess."
+   "teaser": "A few big buyers matter more than you'd guess.",
+   "list": {
+    "name": "TopBuyers",
+    "about": "The 6 biggest customers and their share of all sales, added up row by row",
+    "sql": "WITH Totals AS (\n  SELECT c.CompanyName, SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS Total\n  FROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n  GROUP BY c.CompanyName\n)\nSELECT ROW_NUMBER() OVER (ORDER BY Total DESC) AS Place, CompanyName, ROUND(Total, 2) AS Sales,\n  ROUND(100.0 * SUM(Total) OVER (ORDER BY Total DESC) / SUM(Total) OVER (), 1) AS PercentSoFar\nFROM Totals\nORDER BY Place\nOFFSET 0 ROWS FETCH NEXT 6 ROWS ONLY;"
+   }
   },
   {
    "id": "gone-but-here",
@@ -2396,12 +2541,12 @@
    "story": "Clearing out the back room, a clerk finds goods the shop says it has stopped selling.",
    "levels": {
     "first": {
-     "ask": "Return: ContactName, CompanyName and Country, in that order, for every supplier (table dbo.Suppliers). Someone may take stock back.",
-     "solution": "SELECT ContactName, CompanyName, Country\nFROM dbo.Suppliers;",
+     "ask": "The clerk listed the stopped products: dbo.RetiredGoods.\n\nReturn: ProductName and UnitsInStock. Then see which are still on the shelf.",
+     "solution": "SELECT ProductName, UnitsInStock\nFROM dbo.RetiredGoods;",
      "needs": [
       "select-columns"
      ],
-     "hint": "Mind the column order.",
+     "hint": "Any number above zero is still there.",
      "minutes": 1
     },
     "basic": {
@@ -2459,7 +2604,12 @@
      ]
     }
    ],
-   "teaser": "Some retired goods never left the back room."
+   "teaser": "Some retired goods never left the back room.",
+   "list": {
+    "name": "RetiredGoods",
+    "about": "Every product the shop has stopped selling",
+    "sql": "SELECT ProductName, UnitPrice, UnitsInStock\nFROM dbo.Products\nWHERE Discontinued = 1\nORDER BY ProductName;"
+   }
   }
  ]
 }
