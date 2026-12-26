@@ -15,15 +15,20 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: ProductName and UnitPrice for every product with 'Coffee' in its name (table dbo.Products).",
-     "solution": "SELECT ProductName, UnitPrice\nFROM dbo.Products\nWHERE ProductName LIKE '%Coffee%';",
+     "ask": "Every customer who has bought Ipoh Coffee is in dbo.CoffeeBuyers.\n\nReturn: CompanyName, Country and UnitsBought for the 5 who bought the most, biggest first.",
+     "solution": "SELECT TOP 5 CompanyName, Country, UnitsBought\nFROM dbo.CoffeeBuyers\nORDER BY UnitsBought DESC;",
      "needs": [
-      "where-like",
-      "select-columns",
-      "where-compare"
+      "top",
+      "order-by",
+      "select-columns"
      ],
-     "hint": "A pattern can match part of a name.",
-     "minutes": 1
+     "hint": "Sort by units, then keep a few.",
+     "minutes": 1,
+     "list": {
+      "name": "CoffeeBuyers",
+      "about": "Every customer who has bought Ipoh Coffee",
+      "sql": "SELECT c.CompanyName, c.Country, SUM(d.Quantity) AS UnitsBought\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nWHERE d.ProductID = 43\nGROUP BY c.CompanyName, c.Country\nORDER BY c.CompanyName;"
+     }
     },
     "groups": {
      "ask": "Ipoh Coffee is ProductID 43. Tables: dbo.Customers, dbo.Orders, dbo.[Order Details].\n\nReturn: CompanyName and units (total Quantity) for the 3 customers who bought the most of it.",
@@ -135,16 +140,16 @@
      "minutes": 2
     },
     "deep": {
-     "ask": "Treat 1998-05-06 as today.\n\nReturn: OrderID, RequiredDate and status for every order with no ShippedDate: 'Due or overdue' when RequiredDate is on or before today, otherwise 'Still in time' (table dbo.Orders).",
-     "solution": "SELECT OrderID, RequiredDate,\n  CASE WHEN RequiredDate <= '1998-05-06' THEN 'Due or overdue' ELSE 'Still in time' END AS status\nFROM dbo.Orders\nWHERE ShippedDate IS NULL;",
+     "ask": "Treat 1998-05-06 as today (table dbo.Orders).\n\nReturn: OrderID, OrderDate, days_waiting (days from OrderDate to today) and wait_rank (1 = longest, ties share) for every order with no ShippedDate.",
+     "solution": "SELECT OrderID, OrderDate, DATEDIFF(day, OrderDate, '1998-05-06') AS days_waiting,\n  RANK() OVER (ORDER BY OrderDate) AS wait_rank\nFROM dbo.Orders\nWHERE ShippedDate IS NULL;",
      "needs": [
-      "case-searched",
+      "rank-functions",
+      "date-functions",
       "is-null",
-      "where-compare",
       "aliases",
       "select-columns"
      ],
-     "hint": "Label each waiting order by its required date.",
+     "hint": "The oldest date has waited longest.",
      "minutes": 2
     }
    },
@@ -199,15 +204,19 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: CompanyName, ContactName and City for the customers in Madrid or Paris (table dbo.Customers), sorted by CompanyName.",
-     "solution": "SELECT CompanyName, ContactName, City\nFROM dbo.Customers\nWHERE City IN ('Madrid', 'Paris')\nORDER BY CompanyName;",
+     "ask": "dbo.ContactBook holds every customer in Spain, France and the UK.\n\nReturn: CompanyName and City for those with an OrderCount of 0.",
+     "solution": "SELECT CompanyName, City\nFROM dbo.ContactBook\nWHERE OrderCount = 0;",
      "needs": [
-      "where-in",
-      "order-by",
+      "where-compare",
       "select-columns"
      ],
-     "hint": "One test can accept a short list of cities.",
-     "minutes": 1
+     "hint": "Test the count.",
+     "minutes": 1,
+     "list": {
+      "name": "ContactBook",
+      "about": "Every customer in Spain, France and the UK, with how many orders they have placed",
+      "sql": "SELECT c.CompanyName, c.City, c.Country, COUNT(o.OrderID) AS OrderCount\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nWHERE c.Country IN ('Spain', 'France', 'UK')\nGROUP BY c.CompanyName, c.City, c.Country\nORDER BY c.CompanyName;"
+     }
     },
     "groups": {
      "ask": "Tables: dbo.Customers and dbo.Orders.\n\nReturn: CompanyName and orders (how many they have placed, 0 for none) for every customer in Madrid or Paris.",
@@ -292,29 +301,35 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: ProductName, QuantityPerUnit and UnitPrice for the 3 products with the highest UnitPrice (table dbo.Products), priciest first.",
-     "solution": "SELECT TOP 3 ProductName, QuantityPerUnit, UnitPrice\nFROM dbo.Products\nORDER BY UnitPrice DESC;",
+     "ask": "dbo.FineGoods holds every product priced at 20 or more, with what it has sold.\n\nReturn: ProductName, UnitPrice and Sales for the 3 with the most Sales, biggest first.",
+     "solution": "SELECT TOP 3 ProductName, UnitPrice, Sales\nFROM dbo.FineGoods\nORDER BY Sales DESC;",
      "needs": [
       "top",
       "order-by",
       "select-columns"
      ],
-     "hint": "Sort by price, then keep a few.",
-     "minutes": 1
+     "hint": "Sort by what was earned, not by price.",
+     "minutes": 1,
+     "list": {
+      "name": "FineGoods",
+      "about": "Products priced at 20 or more, with units sold and money earned",
+      "sql": "SELECT p.ProductName, p.UnitPrice, SUM(d.Quantity) AS UnitsSold, ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS Sales\nFROM dbo.Products AS p\nJOIN dbo.[Order Details] AS d ON d.ProductID = p.ProductID\nWHERE p.UnitPrice >= 20\nGROUP BY p.ProductName, p.UnitPrice\nORDER BY p.ProductName;"
+     }
     },
     "groups": {
-     "ask": "Tables: dbo.Products and dbo.Categories.\n\nReturn: CategoryName, products (how many), avg_price (rounded to 2 decimals) and top_price (the highest UnitPrice) for each category.",
-     "solution": "SELECT c.CategoryName, COUNT(*) AS products, ROUND(AVG(p.UnitPrice), 2) AS avg_price, MAX(p.UnitPrice) AS top_price\nFROM dbo.Products AS p\nJOIN dbo.Categories AS c ON c.CategoryID = p.CategoryID\nGROUP BY c.CategoryName;",
+     "ask": "Sales are UnitPrice x Quantity x (1 - Discount) from dbo.[Order Details]. Use dbo.Products for names and list prices.\n\nReturn: ProductName, units (total Quantity) and sales (rounded to 2 decimals) for products with a list UnitPrice over 60.",
+     "solution": "SELECT p.ProductName, SUM(d.Quantity) AS units, ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS sales\nFROM dbo.Products AS p\nJOIN dbo.[Order Details] AS d ON d.ProductID = p.ProductID\nWHERE p.UnitPrice > 60\nGROUP BY p.ProductName;",
      "needs": [
       "join-aggregate",
       "inner-join",
       "group-by",
-      "count-rows",
       "sum-avg-min-max",
+      "where-compare",
+      "calculated-columns",
       "aliases",
       "select-columns"
      ],
-     "hint": "One summary row per category.",
+     "hint": "Keep the pricey products, then total their lines.",
      "minutes": 2
     },
     "deep": {
@@ -398,17 +413,20 @@
      "minutes": 1
     },
     "groups": {
-     "ask": "Tables: dbo.Orders and dbo.Shippers.\n\nReturn: CompanyName, cheapest and dearest (the lowest and highest Freight) for each shipping company.",
-     "solution": "SELECT s.CompanyName, MIN(o.Freight) AS cheapest, MAX(o.Freight) AS dearest\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName;",
+     "ask": "Look at orders with Freight over 700 (tables dbo.Orders and dbo.Customers).\n\nReturn: CompanyName, ShipCountry, big_bills (how many such orders) and dearest (the highest Freight) for each customer and country.",
+     "solution": "SELECT c.CompanyName, o.ShipCountry, COUNT(*) AS big_bills, MAX(o.Freight) AS dearest\nFROM dbo.Orders AS o\nJOIN dbo.Customers AS c ON c.CustomerID = o.CustomerID\nWHERE o.Freight > 700\nGROUP BY c.CompanyName, o.ShipCountry;",
      "needs": [
       "join-aggregate",
       "inner-join",
+      "group-by-many",
       "group-by",
+      "count-rows",
       "sum-avg-min-max",
+      "where-compare",
       "aliases",
       "select-columns"
      ],
-     "hint": "Two summaries for each company.",
+     "hint": "Keep the big bills, then group by who and where.",
      "minutes": 2
     },
     "deep": {
@@ -469,16 +487,22 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: OrderID, OrderDate and Freight for every order taken by EmployeeID 4 in April 1998 (table dbo.Orders).",
-     "solution": "SELECT OrderID, OrderDate, Freight\nFROM dbo.Orders\nWHERE EmployeeID = 4\n  AND OrderDate >= '1998-04-01' AND OrderDate < '1998-05-01';",
+     "ask": "dbo.OrderTakers has each employee's order count.\n\nReturn: Seller (FirstName, a space, then LastName) and OrdersTaken for the top 3, biggest first.",
+     "solution": "SELECT TOP 3 FirstName + ' ' + LastName AS Seller, OrdersTaken\nFROM dbo.OrderTakers\nORDER BY OrdersTaken DESC;",
      "needs": [
-      "where-and-or",
-      "where-range",
-      "where-compare",
+      "top",
+      "order-by",
+      "calculated-columns",
+      "aliases",
       "select-columns"
      ],
-     "hint": "One person and one month, both true.",
-     "minutes": 2
+     "hint": "Join the two names, then sort by the count.",
+     "minutes": 2,
+     "list": {
+      "name": "OrderTakers",
+      "about": "Every employee and how many orders they have written up",
+      "sql": "SELECT e.FirstName, e.LastName, e.City, COUNT(o.OrderID) AS OrdersTaken\nFROM dbo.Employees AS e\nJOIN dbo.Orders AS o ON o.EmployeeID = e.EmployeeID\nGROUP BY e.EmployeeID, e.FirstName, e.LastName, e.City\nORDER BY e.LastName;"
+     }
     },
     "groups": {
      "ask": "Return: FirstName, LastName and orders for every employee who took more than 100 orders. Tables dbo.Employees and dbo.Orders.",
@@ -559,14 +583,20 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: OrderID, CustomerID and Freight for every order placed on 1998-02-26 (table dbo.Orders).",
-     "solution": "SELECT OrderID, CustomerID, Freight\nFROM dbo.Orders\nWHERE OrderDate = '1998-02-26';",
+     "ask": "dbo.RushDays lists every date with 4 or more orders.\n\nReturn: OrderDate, DayName and OrderCount for the 5 busiest, most orders first, newest date first when counts match.",
+     "solution": "SELECT TOP 5 OrderDate, DayName, OrderCount\nFROM dbo.RushDays\nORDER BY OrderCount DESC, OrderDate DESC;",
      "needs": [
-      "where-compare",
+      "top",
+      "order-by",
       "select-columns"
      ],
-     "hint": "One exact date.",
-     "minutes": 1
+     "hint": "Two things to sort by.",
+     "minutes": 2,
+     "list": {
+      "name": "RushDays",
+      "about": "Every date with 4 or more orders",
+      "sql": "SELECT OrderDate, DATENAME(weekday, OrderDate) AS DayName, COUNT(*) AS OrderCount\nFROM dbo.Orders\nGROUP BY OrderDate\nHAVING COUNT(*) >= 4\nORDER BY OrderDate;"
+     }
     },
     "groups": {
      "ask": "Return: OrderDate and orders for every date with 5 or more orders (table dbo.Orders).",
@@ -582,16 +612,20 @@
      "minutes": 2
     },
     "deep": {
-     "ask": "Count the orders on each date that had any (table dbo.Orders).\n\nReturn: orders_that_day and days (how many dates had that many).",
-     "solution": "WITH daily AS (\n  SELECT OrderDate, COUNT(*) AS orders_that_day\n  FROM dbo.Orders\n  GROUP BY OrderDate\n)\nSELECT orders_that_day, COUNT(*) AS days\nFROM daily\nGROUP BY orders_that_day;",
+     "ask": "Count the orders on each date that had any (table dbo.Orders).\n\nReturn: OrderDate, orders and typical_day (the average orders per such date, rounded to 1 decimal) for the busiest date or dates.",
+     "solution": "WITH daily AS (\n  SELECT OrderDate, COUNT(*) AS orders\n  FROM dbo.Orders\n  GROUP BY OrderDate\n)\nSELECT OrderDate, orders,\n  (SELECT ROUND(AVG(1.0 * orders), 1) FROM daily) AS typical_day\nFROM daily\nWHERE orders = (SELECT MAX(orders) FROM daily);",
      "needs": [
       "cte",
+      "scalar-subquery-compare",
+      "scalar-subquery-select",
       "group-by",
       "count-rows",
+      "sum-avg-min-max",
+      "where-compare",
       "aliases",
       "select-columns"
      ],
-     "hint": "Group once by date, then group that result.",
+     "hint": "Count per date first, then keep the largest count.",
      "minutes": 3
     }
    },
@@ -633,16 +667,19 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: OrderID, OrderDate and weekday (the day's name) for orders placed from 1998-02-20 to 1998-02-24, both included (table dbo.Orders).",
-     "solution": "SELECT OrderID, OrderDate, DATENAME(weekday, OrderDate) AS weekday\nFROM dbo.Orders\nWHERE OrderDate BETWEEN '1998-02-20' AND '1998-02-24';",
+     "ask": "dbo.WeekByYear counts orders by weekday in each year.\n\nReturn: DayName, each day that has orders, listed once.",
+     "solution": "SELECT DISTINCT DayName\nFROM dbo.WeekByYear;",
      "needs": [
-      "date-functions",
-      "where-range",
-      "aliases",
+      "distinct",
       "select-columns"
      ],
-     "hint": "SQL Server can name the day of a date.",
-     "minutes": 2
+     "hint": "Many rows, few different names.",
+     "minutes": 1,
+     "list": {
+      "name": "WeekByYear",
+      "about": "Orders counted by weekday and year, for every order on file",
+      "sql": "SELECT DATENAME(weekday, OrderDate) AS DayName, YEAR(OrderDate) AS OrderYear, COUNT(*) AS OrderCount\nFROM dbo.Orders\nGROUP BY DATENAME(weekday, OrderDate), YEAR(OrderDate)\nORDER BY YEAR(OrderDate), MIN(OrderDate);"
+     }
     },
     "groups": {
      "ask": "Return: weekday (the day's name) and orders, counting all orders by the day of the week they were placed (table dbo.Orders).",
@@ -791,15 +828,20 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: OrderID and OrderDate for orders placed from December 22, 1997 through December 31, 1997 (table dbo.Orders).",
-     "solution": "SELECT OrderID, OrderDate\nFROM dbo.Orders\nWHERE OrderDate >= '1997-12-22' AND OrderDate < '1998-01-01';",
+     "ask": "dbo.MonthlyOrders has every month on file (May 1998 is only partly there).\n\nReturn: OrderYear, MonthName and OrderCount for months with 48 or more orders, busiest first.",
+     "solution": "SELECT OrderYear, MonthName, OrderCount\nFROM dbo.MonthlyOrders\nWHERE OrderCount >= 48\nORDER BY OrderCount DESC;",
      "needs": [
-      "where-range",
-      "where-and-or",
+      "where-compare",
+      "order-by",
       "select-columns"
      ],
-     "hint": "A start date and an end date.",
-     "minutes": 1
+     "hint": "Filter the counts, then sort.",
+     "minutes": 1,
+     "list": {
+      "name": "MonthlyOrders",
+      "about": "Orders in every month on file",
+      "sql": "SELECT YEAR(OrderDate) AS OrderYear, MONTH(OrderDate) AS MonthNumber, DATENAME(month, OrderDate) AS MonthName, COUNT(*) AS OrderCount\nFROM dbo.Orders\nGROUP BY YEAR(OrderDate), MONTH(OrderDate), DATENAME(month, OrderDate)\nORDER BY OrderYear, MonthNumber;"
+     }
     },
     "groups": {
      "ask": "Return: order_month (month number) and orders for each month of 1997 (table dbo.Orders).",
@@ -891,32 +933,39 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: OrderID, ProductID and saved (UnitPrice x Quantity x Discount, rounded to 2 decimals) for the lines in dbo.[Order Details] where saved, before rounding, is over 1000.",
-     "solution": "SELECT OrderID, ProductID, ROUND(UnitPrice * Quantity * Discount, 2) AS saved\nFROM dbo.[Order Details]\nWHERE UnitPrice * Quantity * Discount > 1000;",
+     "ask": "dbo.CountryMoney has discounts and shipping per country, plus an 'All countries' total.\n\nReturn: ShipCountry, Discounts, Shipping and Difference (Discounts minus Shipping, rounded to 2 decimals) for the 4 rows with the most Discounts, biggest first.",
+     "solution": "SELECT TOP 4 ShipCountry, Discounts, Shipping, ROUND(Discounts - Shipping, 2) AS Difference\nFROM dbo.CountryMoney\nORDER BY Discounts DESC;",
      "needs": [
+      "top",
+      "order-by",
       "calculated-columns",
-      "where-compare",
       "aliases",
       "select-columns"
      ],
-     "hint": "Do the math both to show it and to test it.",
-     "minutes": 2
+     "hint": "The total row will sort itself to the top.",
+     "minutes": 2,
+     "list": {
+      "name": "CountryMoney",
+      "about": "Discounts and shipping charges by country, with a total row",
+      "sql": "WITH PerOrder AS (\n  SELECT o.ShipCountry, o.Freight, SUM(d.UnitPrice * d.Quantity * d.Discount) AS Discounts\n  FROM dbo.Orders AS o\n  JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n  GROUP BY o.OrderID, o.ShipCountry, o.Freight\n)\nSELECT ShipCountry, ROUND(SUM(Discounts), 2) AS Discounts, ROUND(SUM(Freight), 2) AS Shipping\nFROM PerOrder\nGROUP BY ShipCountry\nUNION ALL\nSELECT 'All countries', ROUND(SUM(Discounts), 2), ROUND(SUM(Freight), 2)\nFROM PerOrder;"
+     }
     },
     "groups": {
-     "ask": "Return: order_year, discounts (the sum of UnitPrice x Quantity x Discount, rounded to 2 decimals) for each order year.",
-     "solution": "SELECT YEAR(o.OrderDate) AS order_year, ROUND(SUM(d.UnitPrice * d.Quantity * d.Discount), 2) AS discounts\nFROM dbo.Orders AS o\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY YEAR(o.OrderDate);",
+     "ask": "dbo.MonthlyMoney has discounts and shipping for every month on file.\n\nReturn: OrderYear, discounts and shipping (each year's total, rounded to 2 decimals).",
+     "solution": "SELECT OrderYear, ROUND(SUM(Discounts), 2) AS discounts, ROUND(SUM(Shipping), 2) AS shipping\nFROM dbo.MonthlyMoney\nGROUP BY OrderYear;",
      "needs": [
-      "join-aggregate",
-      "inner-join",
       "group-by",
-      "date-functions",
       "sum-avg-min-max",
-      "calculated-columns",
       "aliases",
       "select-columns"
      ],
-     "hint": "Total the discount money per year.",
-     "minutes": 2
+     "hint": "One row per year, two totals.",
+     "minutes": 2,
+     "list": {
+      "name": "MonthlyMoney",
+      "about": "Discounts and shipping charges for each month",
+      "sql": "WITH PerOrder AS (\n  SELECT o.OrderDate, o.Freight, SUM(d.UnitPrice * d.Quantity * d.Discount) AS Discounts\n  FROM dbo.Orders AS o\n  JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n  GROUP BY o.OrderID, o.OrderDate, o.Freight\n)\nSELECT YEAR(OrderDate) AS OrderYear, MONTH(OrderDate) AS MonthNumber, ROUND(SUM(Discounts), 2) AS Discounts, ROUND(SUM(Freight), 2) AS Shipping\nFROM PerOrder\nGROUP BY YEAR(OrderDate), MONTH(OrderDate)\nORDER BY OrderYear, MonthNumber;"
+     }
     },
     "deep": {
      "ask": "Discount money is UnitPrice x Quantity x Discount (dbo.[Order Details]); shipping is Freight (dbo.Orders). Take care not to count any freight twice.\n\nReturn: discounts and freight, the two grand totals as one row, each rounded to 2 decimals.",
@@ -974,35 +1023,47 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: OrderID, ProductID and Discount for every order line with a discount above 0 and below 0.05 (table dbo.[Order Details]). A 1% discount is stored as 0.01.",
-     "solution": "SELECT OrderID, ProductID, Discount\nFROM dbo.[Order Details]\nWHERE Discount > 0 AND Discount < 0.05;",
+     "ask": "dbo.RecentDiscounts holds the discounts under 10% given since April 15, 1998.\n\nReturn: CompanyName, ProductName and DiscountPercent where DiscountPercent is 1.",
+     "solution": "SELECT CompanyName, ProductName, DiscountPercent\nFROM dbo.RecentDiscounts\nWHERE DiscountPercent = 1;",
      "needs": [
-      "where-and-or",
       "where-compare",
       "select-columns"
      ],
-     "hint": "Two tests on the same column.",
-     "minutes": 1
+     "hint": "One test on one column.",
+     "minutes": 1,
+     "list": {
+      "name": "RecentDiscounts",
+      "about": "Order lines with a discount under 10% since April 15, 1998",
+      "sql": "SELECT d.OrderID, c.CompanyName, p.ProductName, CAST(ROUND(d.Discount * 100, 0) AS INT) AS DiscountPercent\nFROM dbo.[Order Details] AS d\nJOIN dbo.Orders AS o ON o.OrderID = d.OrderID\nJOIN dbo.Customers AS c ON c.CustomerID = o.CustomerID\nJOIN dbo.Products AS p ON p.ProductID = d.ProductID\nWHERE d.Discount > 0 AND d.Discount < 0.1 AND o.OrderDate >= '1998-04-15'\nORDER BY d.OrderID, p.ProductName;"
+     }
     },
     "groups": {
-     "ask": "Return: Discount and lines (how many order lines use it) for each Discount value (table dbo.[Order Details]).",
-     "solution": "SELECT Discount, COUNT(*) AS lines\nFROM dbo.[Order Details]\nGROUP BY Discount;",
+     "ask": "A tiny discount is above 0 and below 0.05 (tables dbo.Customers, dbo.Orders, dbo.[Order Details]).\n\nReturn: CompanyName, tiny_lines (how many) and smallest (the smallest such Discount) for each customer who had one.",
+     "solution": "SELECT c.CompanyName, COUNT(*) AS tiny_lines, MIN(d.Discount) AS smallest\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nWHERE d.Discount > 0 AND d.Discount < 0.05\nGROUP BY c.CompanyName;",
      "needs": [
+      "join-aggregate",
+      "multi-join",
+      "inner-join",
       "group-by",
       "count-rows",
+      "sum-avg-min-max",
+      "where-and-or",
       "aliases",
       "select-columns"
      ],
-     "hint": "One row per discount value.",
-     "minutes": 1
+     "hint": "Keep the tiny ones, then see whose they are.",
+     "minutes": 2
     },
     "deep": {
-     "ask": "An odd discount is above 0 and is not 0.05, 0.1, 0.15, 0.2 or 0.25 (table dbo.[Order Details]).\n\nReturn: OrderID, odd_lines and all_lines for every order with at least one odd discount.",
-     "solution": "SELECT OrderID,\n  COUNT(CASE WHEN Discount > 0 AND Discount NOT IN (0.05, 0.1, 0.15, 0.2, 0.25) THEN 1 END) AS odd_lines,\n  COUNT(*) AS all_lines\nFROM dbo.[Order Details]\nGROUP BY OrderID\nHAVING COUNT(CASE WHEN Discount > 0 AND Discount NOT IN (0.05, 0.1, 0.15, 0.2, 0.25) THEN 1 END) > 0;",
+     "ask": "An odd discount is above 0 and is not 0.05, 0.1, 0.15, 0.2 or 0.25 (tables dbo.Customers, dbo.Orders, dbo.[Order Details]).\n\nReturn: CompanyName, OrderID, odd_lines and all_lines for every order with at least one odd discount.",
+     "solution": "SELECT c.CompanyName, o.OrderID,\n  COUNT(CASE WHEN d.Discount > 0 AND d.Discount NOT IN (0.05, 0.1, 0.15, 0.2, 0.25) THEN 1 END) AS odd_lines,\n  COUNT(*) AS all_lines\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY c.CompanyName, o.OrderID\nHAVING COUNT(CASE WHEN d.Discount > 0 AND d.Discount NOT IN (0.05, 0.1, 0.15, 0.2, 0.25) THEN 1 END) > 0;",
      "needs": [
       "case-in-aggregate",
       "case-searched",
       "having",
+      "multi-join",
+      "inner-join",
+      "group-by-many",
       "group-by",
       "count-rows",
       "where-in",
@@ -1079,19 +1140,19 @@
      "minutes": 1
     },
     "groups": {
-     "ask": "Dairy is CategoryID 4 (tables dbo.Products and dbo.Suppliers).\n\nReturn: CompanyName, cheeses (how many dairy products) and in_stock (their total units) for each dairy supplier.",
-     "solution": "SELECT s.CompanyName, COUNT(*) AS cheeses, SUM(p.UnitsInStock) AS in_stock\nFROM dbo.Products AS p\nJOIN dbo.Suppliers AS s ON s.SupplierID = p.SupplierID\nWHERE p.CategoryID = 4\nGROUP BY s.CompanyName;",
+     "ask": "Dairy is CategoryID 4 (tables dbo.Products, dbo.[Order Details], dbo.Orders).\n\nReturn: ProductName and customers (how many different customers have ordered it) for each dairy product with 0 units in stock.",
+     "solution": "SELECT p.ProductName, COUNT(DISTINCT o.CustomerID) AS customers\nFROM dbo.Products AS p\nJOIN dbo.[Order Details] AS d ON d.ProductID = p.ProductID\nJOIN dbo.Orders AS o ON o.OrderID = d.OrderID\nWHERE p.CategoryID = 4 AND p.UnitsInStock = 0\nGROUP BY p.ProductName;",
      "needs": [
+      "count-distinct",
       "join-aggregate",
+      "multi-join",
       "inner-join",
       "group-by",
-      "count-rows",
-      "sum-avg-min-max",
-      "where-compare",
+      "where-and-or",
       "aliases",
       "select-columns"
      ],
-     "hint": "Keep dairy, then group by supplier.",
+     "hint": "Find the empty one, then count who bought it.",
      "minutes": 2
     },
     "deep": {
@@ -1151,14 +1212,20 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Raclette Courdavault is ProductID 59.\n\nReturn: ProductName, QuantityPerUnit and UnitPrice for that product (table dbo.Products).",
-     "solution": "SELECT ProductName, QuantityPerUnit, UnitPrice\nFROM dbo.Products\nWHERE ProductID = 59;",
+     "ask": "dbo.ProductReach counts the different customers for each well-known product.\n\nReturn: ProductName and CustomerCount for the 6 with the most customers, biggest first.",
+     "solution": "SELECT TOP 6 ProductName, CustomerCount\nFROM dbo.ProductReach\nORDER BY CustomerCount DESC;",
      "needs": [
-      "where-compare",
+      "top",
+      "order-by",
       "select-columns"
      ],
-     "hint": "Pick the one row by its number.",
-     "minutes": 1
+     "hint": "Sort by the number of customers.",
+     "minutes": 1,
+     "list": {
+      "name": "ProductReach",
+      "about": "Products ordered by 25 or more different customers",
+      "sql": "SELECT p.ProductName, COUNT(DISTINCT o.CustomerID) AS CustomerCount, SUM(d.Quantity) AS UnitsSold\nFROM dbo.Products AS p\nJOIN dbo.[Order Details] AS d ON d.ProductID = p.ProductID\nJOIN dbo.Orders AS o ON o.OrderID = d.OrderID\nGROUP BY p.ProductName\nHAVING COUNT(DISTINCT o.CustomerID) >= 25\nORDER BY p.ProductName;"
+     }
     },
     "groups": {
      "ask": "Return: ProductName and customers (how many different customers ordered it) for the 2 products with the most, highest first.",
@@ -1238,14 +1305,20 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Mishi Kobe Niku is ProductID 9.\n\nReturn: OrderID, Quantity and UnitPrice for every order line of that product (table dbo.[Order Details]).",
-     "solution": "SELECT OrderID, Quantity, UnitPrice\nFROM dbo.[Order Details]\nWHERE ProductID = 9;",
+     "ask": "dbo.QuietProducts holds the products with fewer than 500 units sold.\n\nReturn: ProductName, UnitPrice and UnitsSold for the 3 with the fewest, fewest first.",
+     "solution": "SELECT TOP 3 ProductName, UnitPrice, UnitsSold\nFROM dbo.QuietProducts\nORDER BY UnitsSold;",
      "needs": [
-      "where-compare",
+      "top",
+      "order-by",
       "select-columns"
      ],
-     "hint": "Each row is one time someone bought it.",
-     "minutes": 1
+     "hint": "Smallest first.",
+     "minutes": 1,
+     "list": {
+      "name": "QuietProducts",
+      "about": "Products with fewer than 500 units sold",
+      "sql": "SELECT p.ProductName, p.UnitPrice, SUM(d.Quantity) AS UnitsSold\nFROM dbo.Products AS p\nJOIN dbo.[Order Details] AS d ON d.ProductID = p.ProductID\nGROUP BY p.ProductName, p.UnitPrice\nHAVING SUM(d.Quantity) < 500\nORDER BY p.ProductName;"
+     }
     },
     "groups": {
      "ask": "Return: ProductName and units (total Quantity) for the 3 products with the fewest units sold, fewest first.",
@@ -1409,15 +1482,20 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: CompanyName, City and Country for customers in the USA or Germany, sorted by Country then CompanyName.",
-     "solution": "SELECT CompanyName, City, Country\nFROM dbo.Customers\nWHERE Country IN ('USA', 'Germany')\nORDER BY Country, CompanyName;",
+     "ask": "dbo.CountryOrders totals orders and sales for every customer country.\n\nReturn: Country, OrderCount and Sales for the USA and Germany, biggest Sales first.",
+     "solution": "SELECT Country, OrderCount, Sales\nFROM dbo.CountryOrders\nWHERE Country IN ('USA', 'Germany')\nORDER BY Sales DESC;",
      "needs": [
       "where-in",
       "order-by",
       "select-columns"
      ],
-     "hint": "Two countries, two sort columns.",
-     "minutes": 2
+     "hint": "Keep two countries, then sort.",
+     "minutes": 1,
+     "list": {
+      "name": "CountryOrders",
+      "about": "Orders and sales for every customer country",
+      "sql": "SELECT c.Country, COUNT(DISTINCT o.OrderID) AS OrderCount, ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS Sales\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY c.Country\nORDER BY c.Country;"
+     }
     },
     "groups": {
      "ask": "Go by the customer's Country (tables dbo.Customers and dbo.Orders).\n\nReturn: Country, customers (different customers who ordered) and orders, for USA and Germany.",
@@ -1493,26 +1571,33 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: CompanyName and City for customers in Austria (table dbo.Customers).",
-     "solution": "SELECT CompanyName, City\nFROM dbo.Customers\nWHERE Country = 'Austria';",
+     "ask": "dbo.CountryBaskets has each country's order count and total sales.\n\nReturn: ShipCountry, OrderCount, TotalSales and AverageOrder (TotalSales divided by OrderCount, rounded to 2 decimals) for the 3 highest averages, highest first.",
+     "solution": "SELECT TOP 3 ShipCountry, OrderCount, TotalSales, ROUND(TotalSales / OrderCount, 2) AS AverageOrder\nFROM dbo.CountryBaskets\nORDER BY AverageOrder DESC;",
      "needs": [
-      "where-compare",
+      "top",
+      "order-by",
+      "calculated-columns",
+      "aliases",
       "select-columns"
      ],
-     "hint": "Filter by country.",
-     "minutes": 1
+     "hint": "Work out the average, then sort by it.",
+     "minutes": 2,
+     "list": {
+      "name": "CountryBaskets",
+      "about": "Order count and total sales for every country shipped to",
+      "sql": "SELECT o.ShipCountry, COUNT(DISTINCT o.OrderID) AS OrderCount, ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS TotalSales\nFROM dbo.Orders AS o\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY o.ShipCountry\nORDER BY o.ShipCountry;"
+     }
     },
     "groups": {
-     "ask": "Return: ShipCountry and units_per_order (total Quantity divided by number of different orders, rounded to 1 decimal) for the 3 highest countries.",
-     "solution": "SELECT TOP 3 o.ShipCountry, ROUND(1.0 * SUM(d.Quantity) / COUNT(DISTINCT o.OrderID), 1) AS units_per_order\nFROM dbo.Orders AS o\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY o.ShipCountry\nORDER BY units_per_order DESC;",
+     "ask": "An average order is total sales, UnitPrice x Quantity x (1 - Discount), divided by the number of different orders (tables dbo.Orders and dbo.[Order Details]).\n\nReturn: ShipCountry, orders and avg_order (rounded to 2 decimals) for countries whose average is over 1800.",
+     "solution": "SELECT o.ShipCountry, COUNT(DISTINCT o.OrderID) AS orders, ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) / COUNT(DISTINCT o.OrderID), 2) AS avg_order\nFROM dbo.Orders AS o\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY o.ShipCountry\nHAVING SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) / COUNT(DISTINCT o.OrderID) > 1800;",
      "needs": [
+      "having",
       "join-aggregate",
       "inner-join",
       "group-by",
       "count-distinct",
       "sum-avg-min-max",
-      "top",
-      "order-by",
       "calculated-columns",
       "aliases",
       "select-columns"
@@ -1581,15 +1666,19 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Customer AROUT has many orders (table dbo.Orders).\n\nReturn: ShipCity and ShipAddress for their orders, each address once.",
-     "solution": "SELECT DISTINCT ShipCity, ShipAddress\nFROM dbo.Orders\nWHERE CustomerID = 'AROUT';",
+     "ask": "dbo.ParcelCities pairs each customer's city with the city their parcels go to.\n\nReturn: CompanyName, City and ShipCity where the two cities differ.",
+     "solution": "SELECT CompanyName, City, ShipCity\nFROM dbo.ParcelCities\nWHERE City <> ShipCity;",
      "needs": [
-      "distinct",
       "where-compare",
       "select-columns"
      ],
-     "hint": "Many orders, but list each address once.",
-     "minutes": 1
+     "hint": "Compare one column with another.",
+     "minutes": 1,
+     "list": {
+      "name": "ParcelCities",
+      "about": "Customers in the UK, France, Germany and the USA, with where their orders were shipped",
+      "sql": "SELECT DISTINCT c.CompanyName, c.City, o.ShipCity\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nWHERE c.Country IN ('UK', 'France', 'Germany', 'USA')\nORDER BY c.CompanyName;"
+     }
     },
     "groups": {
      "ask": "Return: CompanyName, City, ShipCity and orders for every customer whose orders were shipped to a city other than their own.",
@@ -1674,14 +1763,20 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: ProductID and Quantity for every line of order 11077 (table dbo.[Order Details]).",
-     "solution": "SELECT ProductID, Quantity\nFROM dbo.[Order Details]\nWHERE OrderID = 11077;",
+     "ask": "dbo.BigOrders lists every order with 5 or more different products.\n\nReturn: OrderID, CompanyName and ProductCount for the 4 with the most products, biggest first.",
+     "solution": "SELECT TOP 4 OrderID, CompanyName, ProductCount\nFROM dbo.BigOrders\nORDER BY ProductCount DESC;",
      "needs": [
-      "where-compare",
+      "top",
+      "order-by",
       "select-columns"
      ],
-     "hint": "One order, many lines.",
-     "minutes": 1
+     "hint": "Sort by the count of products.",
+     "minutes": 1,
+     "list": {
+      "name": "BigOrders",
+      "about": "Orders with 5 or more different products",
+      "sql": "SELECT o.OrderID, c.CompanyName, COUNT(*) AS ProductCount\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY o.OrderID, c.CompanyName\nHAVING COUNT(*) >= 5\nORDER BY o.OrderID;"
+     }
     },
     "groups": {
      "ask": "Return: OrderID and products (how many lines) for orders with more than 5 lines (table dbo.[Order Details]).",
@@ -1697,22 +1792,21 @@
      "minutes": 2
     },
     "deep": {
-     "ask": "Tables: dbo.[Order Details], dbo.Products, dbo.Categories.\n\nReturn: CategoryName, products (how many lines) and pct (share of the order's lines, rounded to 1 decimal) for order 11077.",
-     "solution": "SELECT c.CategoryName, COUNT(*) AS products,\n  ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS pct\nFROM dbo.[Order Details] AS d\nJOIN dbo.Products AS p ON p.ProductID = d.ProductID\nJOIN dbo.Categories AS c ON c.CategoryID = p.CategoryID\nWHERE d.OrderID = 11077\nGROUP BY c.CategoryName;",
+     "ask": "Tables: dbo.Customers, dbo.Orders, dbo.[Order Details].\n\nReturn: OrderID, CompanyName, products (how many lines) and place (1 = most lines, ties share) for orders in the top 2 places.",
+     "solution": "WITH sizes AS (\n  SELECT o.OrderID, c.CompanyName, COUNT(*) AS products\n  FROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n  GROUP BY o.OrderID, c.CompanyName\n), ranked AS (\n  SELECT OrderID, CompanyName, products,\n    RANK() OVER (ORDER BY products DESC) AS place\n  FROM sizes\n)\nSELECT OrderID, CompanyName, products, place\nFROM ranked\nWHERE place <= 2;",
      "needs": [
-      "share-of-total",
-      "window-aggregate",
-      "join-aggregate",
+      "rank-functions",
+      "cte-chain",
+      "cte",
       "multi-join",
       "inner-join",
-      "group-by",
+      "group-by-many",
       "count-rows",
       "where-compare",
-      "calculated-columns",
       "aliases",
       "select-columns"
      ],
-     "hint": "Count per category, with the grand count beside it.",
+     "hint": "Count each order's lines, then rank the counts.",
      "minutes": 3
     }
    },
@@ -1770,43 +1864,41 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: CompanyName and Phone for customers in the USA with no Fax number (table dbo.Customers).",
-     "solution": "SELECT CompanyName, Phone\nFROM dbo.Customers\nWHERE Country = 'USA' AND Fax IS NULL;",
+     "ask": "Table: dbo.Customers.\n\nReturn: CompanyName, Country and Phone for every customer with no Fax number.",
+     "solution": "SELECT CompanyName, Country, Phone\nFROM dbo.Customers\nWHERE Fax IS NULL;",
      "needs": [
       "is-null",
-      "where-and-or",
-      "where-compare",
       "select-columns"
      ],
-     "hint": "A missing value and a country.",
+     "hint": "An empty value needs its own test.",
      "minutes": 1
     },
     "groups": {
-     "ask": "Return: Country and no_fax (customers with no Fax) for countries with at least one.",
-     "solution": "SELECT Country, COUNT(*) AS no_fax\nFROM dbo.Customers\nWHERE Fax IS NULL\nGROUP BY Country;",
+     "ask": "Tables: dbo.Customers and dbo.Orders.\n\nReturn: CompanyName and orders (how many they have placed, 0 for none) for every customer with no Fax number.",
+     "solution": "SELECT c.CompanyName, COUNT(o.OrderID) AS orders\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nWHERE c.Fax IS NULL\nGROUP BY c.CompanyName;",
      "needs": [
+      "left-join",
       "group-by",
-      "is-null",
       "count-rows",
+      "is-null",
       "aliases",
       "select-columns"
      ],
-     "hint": "Keep the empty ones, then count per country.",
+     "hint": "Keep the empty ones, then count their orders.",
      "minutes": 2
     },
     "deep": {
-     "ask": "Return: Country, customers, no_fax and pct_no_fax (rounded to 1 decimal) for countries with at least 5 customers.",
-     "solution": "SELECT Country, COUNT(*) AS customers, COUNT(*) - COUNT(Fax) AS no_fax,\n  ROUND(100.0 * (COUNT(*) - COUNT(Fax)) / COUNT(*), 1) AS pct_no_fax\nFROM dbo.Customers\nGROUP BY Country\nHAVING COUNT(*) >= 5;",
+     "ask": "Table: dbo.Customers.\n\nReturn: CompanyName, Country and no_fax_in_country (how many customers in that country have no Fax) for every customer with no Fax.",
+     "solution": "SELECT CompanyName, Country,\n  COUNT(*) OVER (PARTITION BY Country) AS no_fax_in_country\nFROM dbo.Customers\nWHERE Fax IS NULL;",
      "needs": [
-      "having",
-      "group-by",
+      "window-aggregate",
       "count-rows",
-      "calculated-columns",
+      "is-null",
       "aliases",
       "select-columns"
      ],
-     "hint": "Counting a column skips its empty values.",
-     "minutes": 3
+     "hint": "A count can sit beside each name.",
+     "minutes": 2
     }
    },
    "fact": "22 of the 91 customers have no fax number on file. France, with 11 customers, is not missing a single one.",
@@ -1852,15 +1944,22 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Late means ShippedDate is after RequiredDate.\n\nReturn: OrderID, ShipVia, RequiredDate and ShippedDate for late orders placed in 1998.",
-     "solution": "SELECT OrderID, ShipVia, RequiredDate, ShippedDate\nFROM dbo.Orders\nWHERE ShippedDate > RequiredDate AND OrderDate >= '1998-01-01';",
+     "ask": "dbo.CarrierYears counts each company's shipped and late orders, by year and for 'All years'.\n\nReturn: CompanyName, LateOrders and LatePercent (100.0 x LateOrders / ShippedOrders, rounded to 1 decimal) for the 'All years' rows, highest percent first.",
+     "solution": "SELECT CompanyName, LateOrders, ROUND(100.0 * LateOrders / ShippedOrders, 1) AS LatePercent\nFROM dbo.CarrierYears\nWHERE Period = 'All years'\nORDER BY LatePercent DESC;",
      "needs": [
-      "where-and-or",
       "where-compare",
+      "order-by",
+      "calculated-columns",
+      "aliases",
       "select-columns"
      ],
-     "hint": "Compare one date column with another.",
-     "minutes": 2
+     "hint": "Keep the totals, then work out each share.",
+     "minutes": 2,
+     "list": {
+      "name": "CarrierYears",
+      "about": "Shipped and late orders for each shipping company, by year and overall",
+      "sql": "SELECT s.CompanyName, CAST(YEAR(o.OrderDate) AS VARCHAR(10)) AS Period, COUNT(o.ShippedDate) AS ShippedOrders, COUNT(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 END) AS LateOrders\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName, YEAR(o.OrderDate)\nUNION ALL\nSELECT s.CompanyName, 'All years', COUNT(o.ShippedDate), COUNT(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 END)\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName;"
+     }
     },
     "groups": {
      "ask": "Return: CompanyName and late_orders (ShippedDate after RequiredDate) for each shipping company.",
@@ -1937,14 +2036,19 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "The customer's ID is CENTC.\n\nReturn: OrderID, OrderDate and EmployeeID for all of their orders (table dbo.Orders).",
-     "solution": "SELECT OrderID, OrderDate, EmployeeID\nFROM dbo.Orders\nWHERE CustomerID = 'CENTC';",
+     "ask": "dbo.RareVisitors holds the customers with 4 orders or fewer.\n\nReturn: CompanyName, Country and LastOrder for those with exactly 1 order.",
+     "solution": "SELECT CompanyName, Country, LastOrder\nFROM dbo.RareVisitors\nWHERE OrderCount = 1;",
      "needs": [
       "where-compare",
       "select-columns"
      ],
-     "hint": "Text goes in quotes.",
-     "minutes": 1
+     "hint": "Test the count.",
+     "minutes": 1,
+     "list": {
+      "name": "RareVisitors",
+      "about": "Customers who have ordered between 1 and 4 times",
+      "sql": "SELECT c.CompanyName, c.Country, COUNT(*) AS OrderCount, MAX(o.OrderDate) AS LastOrder\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nGROUP BY c.CompanyName, c.Country\nHAVING COUNT(*) <= 4\nORDER BY c.CompanyName;"
+     }
     },
     "groups": {
      "ask": "Return: CompanyName, orders and last_order (latest OrderDate) for customers with 1 or 2 orders.",
@@ -2111,16 +2215,20 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Order 10865 is the one.\n\nReturn: ProductID, UnitPrice, Quantity and line_value (UnitPrice x Quantity x (1 - Discount), rounded to 2 decimals) for its lines.",
-     "solution": "SELECT ProductID, UnitPrice, Quantity, ROUND(UnitPrice * Quantity * (1 - Discount), 2) AS line_value\nFROM dbo.[Order Details]\nWHERE OrderID = 10865;",
+     "ask": "dbo.LargeOrders lists every order worth more than 5000.\n\nReturn: OrderID, CompanyName and OrderValue for the 3 biggest, biggest first.",
+     "solution": "SELECT TOP 3 OrderID, CompanyName, OrderValue\nFROM dbo.LargeOrders\nORDER BY OrderValue DESC;",
      "needs": [
-      "calculated-columns",
-      "where-compare",
-      "aliases",
+      "top",
+      "order-by",
       "select-columns"
      ],
-     "hint": "Price times count, less the discount.",
-     "minutes": 2
+     "hint": "Sort by value.",
+     "minutes": 1,
+     "list": {
+      "name": "LargeOrders",
+      "about": "Orders worth more than 5000",
+      "sql": "SELECT o.OrderID, c.CompanyName, ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS OrderValue\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY o.OrderID, c.CompanyName\nHAVING SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) > 5000\nORDER BY o.OrderID;"
+     }
     },
     "groups": {
      "ask": "An order's value is the sum of UnitPrice x Quantity x (1 - Discount).\n\nReturn: OrderID and value (rounded to 2 decimals) for the 3 biggest, biggest first.",
@@ -2208,8 +2316,8 @@
      "minutes": 2
     },
     "groups": {
-     "ask": "Return: CompanyName, late_orders and worst (most days past RequiredDate) for customers with 3 or more late orders.",
-     "solution": "SELECT c.CompanyName, COUNT(*) AS late_orders, MAX(DATEDIFF(day, o.RequiredDate, o.ShippedDate)) AS worst\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nWHERE o.ShippedDate > o.RequiredDate\nGROUP BY c.CompanyName\nHAVING COUNT(*) >= 3;",
+     "ask": "Tables: dbo.Customers and dbo.Orders.\n\nReturn: CompanyName, late_orders and worst (most days past RequiredDate) for customers whose worst delay is over 10 days.",
+     "solution": "SELECT c.CompanyName, COUNT(*) AS late_orders, MAX(DATEDIFF(day, o.RequiredDate, o.ShippedDate)) AS worst\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nWHERE o.ShippedDate > o.RequiredDate\nGROUP BY c.CompanyName\nHAVING MAX(DATEDIFF(day, o.RequiredDate, o.ShippedDate)) > 10;",
      "needs": [
       "having",
       "join-aggregate",
@@ -2222,12 +2330,12 @@
       "aliases",
       "select-columns"
      ],
-     "hint": "Keep late orders, group, then test the count.",
+     "hint": "Keep late orders, group, then test the largest delay.",
      "minutes": 3
     },
     "deep": {
-     "ask": "Late means ShippedDate is after RequiredDate (table dbo.Orders). lateness is 'Up to a week' for 1 to 7 days, 'Up to two weeks' for 8 to 14, otherwise 'Longer'.\n\nReturn: lateness and orders (how many late orders fall in each).",
-     "solution": "WITH late AS (\n  SELECT DATEDIFF(day, RequiredDate, ShippedDate) AS days_late\n  FROM dbo.Orders\n  WHERE ShippedDate > RequiredDate\n), labeled AS (\n  SELECT CASE\n      WHEN days_late <= 7 THEN 'Up to a week'\n      WHEN days_late <= 14 THEN 'Up to two weeks'\n      ELSE 'Longer'\n    END AS lateness\n  FROM late\n)\nSELECT lateness, COUNT(*) AS orders\nFROM labeled\nGROUP BY lateness;",
+     "ask": "Late means ShippedDate is after RequiredDate (table dbo.Orders). lateness is 'Up to a week' for 1 to 7 days, 'Up to two weeks' for 8 to 14, otherwise 'Longer'.\n\nReturn: lateness, orders (how many late orders fall in each) and longest (the most days late in it).",
+     "solution": "WITH late AS (\n  SELECT DATEDIFF(day, RequiredDate, ShippedDate) AS days_late\n  FROM dbo.Orders\n  WHERE ShippedDate > RequiredDate\n), labeled AS (\n  SELECT days_late, CASE\n      WHEN days_late <= 7 THEN 'Up to a week'\n      WHEN days_late <= 14 THEN 'Up to two weeks'\n      ELSE 'Longer'\n    END AS lateness\n  FROM late\n)\nSELECT lateness, COUNT(*) AS orders, MAX(days_late) AS longest\nFROM labeled\nGROUP BY lateness;",
      "needs": [
       "case-searched",
       "cte-chain",
@@ -2236,6 +2344,7 @@
       "date-functions",
       "count-rows",
       "where-compare",
+      "sum-avg-min-max",
       "aliases",
       "select-columns"
      ],
@@ -2310,19 +2419,18 @@
      "minutes": 2
     },
     "deep": {
-     "ask": "Return: home ('Same country as a customer' or 'No customer there') and suppliers, counting suppliers by whether any customer shares their Country.",
-     "solution": "WITH tagged AS (\n  SELECT CASE\n      WHEN EXISTS (SELECT 1 FROM dbo.Customers AS c WHERE c.Country = s.Country) THEN 'Same country as a customer'\n      ELSE 'No customer there'\n    END AS home\n  FROM dbo.Suppliers AS s\n)\nSELECT home, COUNT(*) AS suppliers\nFROM tagged\nGROUP BY home;",
+     "ask": "Table: dbo.Suppliers.\n\nReturn: Country, suppliers (how many there) and country_count (how many countries appear in all) on every row.",
+     "solution": "WITH by_country AS (\n  SELECT Country, COUNT(*) AS suppliers\n  FROM dbo.Suppliers\n  GROUP BY Country\n)\nSELECT Country, suppliers, COUNT(*) OVER () AS country_count\nFROM by_country;",
      "needs": [
-      "exists",
-      "case-searched",
+      "window-aggregate",
       "cte",
       "group-by",
       "count-rows",
       "aliases",
       "select-columns"
      ],
-     "hint": "Label each supplier, then count the labels.",
-     "minutes": 3
+     "hint": "One row per country, then count those rows beside them.",
+     "minutes": 2
     }
    },
    "fact": "The 29 suppliers are spread across 16 countries, and the USA, with the most, has only 4.",
@@ -2368,15 +2476,20 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "Return: CompanyName and ContactName for customers in London, sorted by CompanyName (table dbo.Customers).",
-     "solution": "SELECT CompanyName, ContactName\nFROM dbo.Customers\nWHERE City = 'London'\nORDER BY CompanyName;",
+     "ask": "dbo.BusyCities lists the cities with 2 or more customers.\n\nReturn: City, Country and CustomerCount for the 3 with the most, biggest first.",
+     "solution": "SELECT TOP 3 City, Country, CustomerCount\nFROM dbo.BusyCities\nORDER BY CustomerCount DESC;",
      "needs": [
-      "where-compare",
+      "top",
       "order-by",
       "select-columns"
      ],
-     "hint": "One city, A to Z.",
-     "minutes": 1
+     "hint": "Sort by the count of customers.",
+     "minutes": 1,
+     "list": {
+      "name": "BusyCities",
+      "about": "Cities with 2 or more customers",
+      "sql": "SELECT City, Country, COUNT(*) AS CustomerCount\nFROM dbo.Customers\nGROUP BY City, Country\nHAVING COUNT(*) >= 2\nORDER BY City;"
+     }
     },
     "groups": {
      "ask": "Return: City and customers for cities with 3 or more customers.",
@@ -2446,31 +2559,37 @@
      "minutes": 1
     },
     "basic": {
-     "ask": "The three are QUICK, ERNSH and SAVEA.\n\nReturn: CompanyName, City and Country for them (table dbo.Customers).",
-     "solution": "SELECT CompanyName, City, Country\nFROM dbo.Customers\nWHERE CustomerID IN ('QUICK', 'ERNSH', 'SAVEA');",
+     "ask": "dbo.BuyerTotals has the larger customers. SharePercent is each one's share of all sales.\n\nReturn: CompanyName, Sales and SharePercent for the 3 biggest, biggest first.",
+     "solution": "SELECT TOP 3 CompanyName, Sales, SharePercent\nFROM dbo.BuyerTotals\nORDER BY Sales DESC;",
      "needs": [
-      "where-in",
+      "top",
+      "order-by",
       "select-columns"
      ],
-     "hint": "Match a short list of IDs.",
-     "minutes": 1
+     "hint": "Then add up the three shares in your head.",
+     "minutes": 1,
+     "list": {
+      "name": "BuyerTotals",
+      "about": "Customers with 15000 or more in sales, and their share of all sales",
+      "sql": "WITH Totals AS (\n  SELECT c.CompanyName, SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS Total\n  FROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n  GROUP BY c.CompanyName\n), Shares AS (\n  SELECT CompanyName, Total, ROUND(100.0 * Total / SUM(Total) OVER (), 1) AS SharePercent\n  FROM Totals\n)\nSELECT CompanyName, ROUND(Total, 2) AS Sales, SharePercent\nFROM Shares\nWHERE Total >= 15000\nORDER BY CompanyName;"
+     }
     },
     "groups": {
-     "ask": "Sales are UnitPrice x Quantity x (1 - Discount).\n\nReturn: CompanyName and sales (rounded to 2 decimals) for customers with more than 100000 in sales.",
-     "solution": "SELECT c.CompanyName, ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS sales\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY c.CompanyName\nHAVING SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) > 100000;",
+     "ask": "dbo.BuyerGroups splits each quarter's sales into the 3 biggest customers and everyone else.\n\nReturn: BuyerGroup and sales (all quarters added up, rounded to 2 decimals).",
+     "solution": "SELECT BuyerGroup, ROUND(SUM(Sales), 2) AS sales\nFROM dbo.BuyerGroups\nGROUP BY BuyerGroup;",
      "needs": [
-      "having",
-      "join-aggregate",
-      "multi-join",
-      "inner-join",
       "group-by",
       "sum-avg-min-max",
-      "calculated-columns",
       "aliases",
       "select-columns"
      ],
-     "hint": "Total each customer, then test the total.",
-     "minutes": 2
+     "hint": "One total for each group.",
+     "minutes": 1,
+     "list": {
+      "name": "BuyerGroups",
+      "about": "Sales per quarter from the 3 biggest customers and from everyone else",
+      "sql": "WITH Lines AS (\n  SELECT CASE WHEN o.CustomerID IN ('QUICK', 'ERNSH', 'SAVEA') THEN 'Top 3' ELSE 'Everyone else' END AS BuyerGroup,\n    YEAR(o.OrderDate) AS OrderYear, DATEPART(quarter, o.OrderDate) AS OrderQuarter, o.CustomerID, d.UnitPrice * d.Quantity * (1 - d.Discount) AS Value\n  FROM dbo.Orders AS o\n  JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n)\nSELECT BuyerGroup, OrderYear, OrderQuarter, COUNT(DISTINCT CustomerID) AS CustomerCount, ROUND(SUM(Value), 2) AS Sales\nFROM Lines\nGROUP BY BuyerGroup, OrderYear, OrderQuarter\nORDER BY OrderYear, OrderQuarter, BuyerGroup;"
+     }
     },
     "deep": {
      "ask": "Sales are UnitPrice x Quantity x (1 - Discount) (tables dbo.Orders and dbo.[Order Details]).\n\nReturn: top3_sales, all_sales (both rounded to 2 decimals) and pct (the top 3 customers' share, 1 decimal) as one row.",

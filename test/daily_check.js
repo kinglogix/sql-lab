@@ -39,13 +39,13 @@ const USES = [
   check(days.length >= 30, 'at least 30 days');
   const ids = new Set(), titles = new Set(), asked = new Map(), lists = new Set(Object.keys(data).map(t => t.toLowerCase().replace(/\s/g, '')));
   // the day's own small list, loaded as a real table so the first level runs the way the app will run it
-  const withList = d => {
-    const l = d.list || {}, at = d.id;
+  // l is the day's list (4 to 12 rows) or a level's own list (8 to 60 rows)
+  const withList = (l, at, min, max) => {
     check(/^[A-Z][a-z0-9]*([A-Z0-9][a-z0-9]*)*$/.test(l.name || '') && !lists.has(String(l.name).toLowerCase()), at + ': list name is PascalCase, unique, not a table');
     lists.add(String(l.name).toLowerCase());
     check(!!l.about && !!l.sql, at + ': list has about and sql');
     const r = run(l.sql || '');
-    check(!r.error && r.rows.length >= 4 && r.rows.length <= 12, `${at}: list has 4 to 12 rows (${r.error || r.rows.length})`);
+    check(!r.error && r.rows.length >= min && r.rows.length <= max, `${at}: list has ${min} to ${max} rows (${r.error || r.rows.length})`);
     check(r.columns.length >= 3 && r.columns.length <= 5 && new Set(r.columns).size === r.columns.length && r.columns.every(c => /^[A-Z][A-Za-z0-9]*$/.test(c)), `${at}: list has 3 to 5 clearly named columns (${r.columns})`);
     check(r.rows.every(row => row.every(v => v !== null && v !== '')), at + ': list has no empty cells');
     if (/\bTOP\s+\d/i.test(l.sql)) {
@@ -53,7 +53,7 @@ const USES = [
       check(!tied.error && tied.rows.length === r.rows.length, `${at}: list TOP has no tie at the cut ${tied.error || ''}`);
     }
     const types = r.columns.map((_, i) => r.rows.every(row => Number.isInteger(row[i])) ? 'INTEGER' : r.rows.every(row => typeof row[i] === 'number') ? 'REAL' : 'TEXT');
-    return {columns: r.columns, db: NWEngine.load(SQL, {...data, [l.name]: {columns: r.columns, types, rows: r.rows}})};
+    return {columns: r.columns, rows: r.rows.length, db: NWEngine.load(SQL, {...data, [l.name]: {columns: r.columns, types, rows: r.rows}})};
   };
   for (const d of days) {
     const at = d.id;
@@ -62,7 +62,8 @@ const USES = [
     check(d.story && d.story.length <= 120 && !/[.?!]\s+[A-Z]/.test(d.story), at + ': story is one sentence, max 120 (' + (d.story || '').length + ')');
     check(d.teaser && d.teaser.length <= 60, at + ': teaser max 60');
     check(Object.keys(d.levels).join() === LEVELS.join(), at + ': four levels in order');
-    const list = withList(d);
+    check(!!d.list, at + ': has a list');
+    const list = withList(d.list || {}, at, 4, 12);
     for (const k of LEVELS) {
       const L = d.levels[k], w = `${at} ${k}`, s = L.solution;
       check(L.ask && /(^|\n)Return: /.test(L.ask) && L.hint && !/\bSELECT\b/.test(L.hint), w + ": ask with a Return: line, and a hint without the query");
@@ -71,7 +72,17 @@ const USES = [
       const bare = s.replace(/'[^']*'/g, "''");
       for (const [uses, ok] of USES) check(!uses.test(bare) || L.needs.some(x => ok.test(x)), `${w}: needs covers ${uses}`);
       check((s.match(/\b(FROM|JOIN)\s+(?!\()(\[|dbo\.)/gi) || []).length > 0 && !/\b(FROM|JOIN)\s+(Orders|Products|Customers|Employees|Suppliers|Categories|Shippers)\b/i.test(s), w + ': tables are dbo.');
-      const got = run(s, k === 'first' ? list.db : db);
+      // a level may bring its own list; the day's list again (same name and query) is fine
+      const same = L.list && L.list.name === d.list.name;
+      const own = !L.list || k === 'first' ? null : same ? list : withList(L.list, w, 8, 60);
+      if (same) check(L.list.sql === d.list.sql && list.rows >= 8, w + ': reuses the day list as it is, 8 rows or more');
+      check(k !== 'first' || !L.list, w + ': first uses the day list');
+      if (own) {
+        check(L.ask.includes('dbo.' + L.list.name), w + ': ask names its list');
+        const read = s.match(/\b(?:FROM|JOIN)\s+dbo\.(\[[^\]]+\]|\w+)/gi) || [];
+        check(read.length === 1 && read[0].endsWith('dbo.' + L.list.name), w + ': reads only its list');
+      }
+      const got = run(s, k === 'first' ? list.db : own ? own.db : db);
       check(!got.error && got.rows.length > 0, `${w}: runs and returns rows ${got.error || ''}`);
       if (got.error) continue;
       if (k === 'first') {
@@ -84,14 +95,16 @@ const USES = [
       const top = s.match(/\bTOP\s+(\d+)\b/i);
       if (top) {
         check(/\bORDER BY\b/i.test(s), w + ': TOP has ORDER BY');
-        const tied = run(s.replace(/\bTOP\s+(\d+)\b/i, 'TOP $1 WITH TIES'));
+        const tied = run(s.replace(/\bTOP\s+(\d+)\b/i, 'TOP $1 WITH TIES'), own && own.db);
         check(!tied.error && tied.rows.length <= +top[1], `${w}: TOP has no tie at the cut ${tied.error || ''}`);
       }
       const key = shape(got);
       check(!existing.has(key), `${w}: same result as ${existing.get(key)}`);
       // first reads the answer off its own list, so it may match a higher level; no two other questions may match
       if (k !== 'first') { check(!asked.has(key), `${w}: same result as ${asked.get(key)}`); asked.set(key, w); }
+      if (own && !same) own.db.close();
     }
+    if (list.db) list.db.close();
     const known = new Set();
     for (const c of d.factCheck || []) {
       const r = run(c.sql);

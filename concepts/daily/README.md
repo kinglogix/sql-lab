@@ -36,6 +36,14 @@ The app offers `list.sql`'s result as the extra table `dbo.<name>`, for that day
 - Built from the real data, with rows that let a learner see the answer to the title. Dates as `YYYY-MM-DD`.
 - `about` says what is in it. The check must not depend on row order; no ties at a TOP cut.
 
+## Every level answers the title
+
+A right answer should show (or clearly prove) what the title asks. When the real tables can't do that at a level,
+give the level its own `list` (`levels.basic.list`, or another level): same shape as the day's list, 8 to 60 rows,
+joined or totaled so that WHERE, ORDER BY, TOP, DISTINCT or GROUP BY finishes the job. The solution reads only that
+table. It may be the day's list again (same name and query) if that has 8 rows or more. The app offers
+`dbo.<name>` for that level. Prefer the real tables when they work.
+
 ## Adding a day
 
 - Start from something odd you actually found in the data, then write the title.
