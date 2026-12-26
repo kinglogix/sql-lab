@@ -942,7 +942,7 @@ function doneScreen(lid){
   const next = afterLesson(x), goal = (c.les.objectives || []).slice(-1)[0];
   let sky = null;
   const d = el('dialog',{class:'lfin',id:'lfin','aria-labelledby':'lfinTitle'}), spot = el('div',{class:'lfsky','aria-hidden':'true'});
-  const leave = fn => { d.close(); if (fn) fn(); else setTimeout(sectionMoment, 250); };
+  const leave = fn => { d.close(); fn(); setTimeout(sectionMoment, 700); };   // a finished section has its say once this screen is gone
   const practise = () => { const p = nwProg(); if (x.m.practice.some(id => p[id] !== 'done' && UN.canQ(id, LDS))) startPractice(); else if (quickPlan().length) startQuick(); else go('drill'); };
   d.append(spot, el('h2',{id:'lfinTitle',text:`Lesson ${x.i + 1} complete`}));
   if (goal) d.append(el('p',{id:'lfinCan',text:'You can now ' + goal.replace(/^[A-Z](?=[a-z])/, ch => ch.toLowerCase())}));

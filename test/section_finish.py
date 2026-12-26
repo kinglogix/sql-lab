@@ -39,6 +39,9 @@ async def page(b, kw, data, hash='#home', theme='day'):
     await pg.goto(URL + hash); await pg.wait_for_function("document.querySelector('#boot') === null"); await pg.wait_for_timeout(1200)
     return ctx, pg, errs
 async def ev(pg, js): return await pg.evaluate('s => window.__t(s)', js)
+async def leave_lesson(pg):   # the lesson's own screen comes first; the section's moment follows once it is closed
+    await pg.wait_for_selector('#lfin[open]'); await pg.keyboard.press('Escape')
+
 async def up(pg): return await ev(pg, "!document.querySelector('#modal').hidden && !!document.querySelector('.secdone')")
 
 async def main():
@@ -52,7 +55,7 @@ async def main():
 
             ctx, pg, errs = await page(b, kw, seed(), hash='#learn-' + LAST)
             check(not await up(pg), 'not before the last step')
-            await ev(pg, "finishLesson()"); await pg.wait_for_timeout(1500)
+            await ev(pg, "finishLesson()"); await leave_lesson(pg); await pg.wait_for_timeout(1500)
             check(await up(pg), 'finishing the last lesson of a section shows the moment')
             t = await pg.text_content('.secdone')
             check('Foundations finished' in t and 'You can now' in t and 'Mix it up' in t, 'name, what you can do, one next step')
@@ -92,13 +95,13 @@ async def main():
 
             # from the finish moment itself
             ctx, pg, errs = await page(b, kw, seed(), hash='#learn-' + LAST)
-            await ev(pg, "finishLesson()"); await pg.wait_for_timeout(1500); await pg.click('#secMix'); await pg.wait_for_timeout(900)
+            await ev(pg, "finishLesson()"); await leave_lesson(pg); await pg.wait_for_timeout(1500); await pg.click('#secMix'); await pg.wait_for_timeout(900)
             check(await ev(pg, "view === 'practice' && !!wu.qs.mix"), 'Mix it up starts from the moment')
             check(not errs, 'no page errors %s' % errs); await ctx.close()
 
             if SHOTS and name != '1366':
                 ctx, pg, errs = await page(b, kw, seed(), hash='#learn-' + LAST, theme='night')
-                await ev(pg, "finishLesson()"); await pg.wait_for_timeout(2200); await pg.screenshot(path=f'{SHOTS}/finish_{name}_night.png')
+                await ev(pg, "finishLesson()"); await leave_lesson(pg); await pg.wait_for_timeout(2200); await pg.screenshot(path=f'{SHOTS}/finish_{name}_night.png')
                 await pg.click('#secMix'); await pg.wait_for_timeout(900); await pg.screenshot(path=f'{SHOTS}/mixed_{name}_night.png')
                 await ev(pg, "endWarmup(true); document.querySelector('#modal').hidden = true; location.hash = '#path'"); await pg.wait_for_timeout(900)
                 await pg.screenshot(path=f'{SHOTS}/pathmix_{name}_night.png'); await ctx.close()
