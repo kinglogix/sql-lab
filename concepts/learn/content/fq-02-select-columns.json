@@ -345,7 +345,7 @@
           "type": "fill",
           "id": "f-from",
           "prompt": "Show each customer's company name and country. Fill in the keyword that points at the table.",
-          "coach": "The keyword on the second line tells SQL where to find the columns.",
+          "coach": "The missing keyword tells SQL where to find the columns.",
           "example": "To read the product names, use `SELECT ProductName FROM dbo.Products;`.",
           "scaffold": [
             "SELECT CompanyName,",

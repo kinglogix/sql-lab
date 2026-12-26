@@ -129,6 +129,13 @@ async def misses(b, url, size):
     check(await pg.inner_text('#fqSay') == 'One word changed, and it asked a new question.' and (await stored(pg, 'firstAlone'))['shown'], f'{size}: shown, and saved as shown')
     check(not pg.errs, f'{size}: no page errors {pg.errs}'); await pg.context.close()
 
+async def inside(b, url):
+    pg = await to_step(b, url)
+    await pg.evaluate("() => { const c = document.querySelector('#firstQuery .CodeMirror').CodeMirror; c.setValue('SELECT * FROM Products'); c.focus(); c.setCursor(0, 18); }")
+    await press(pg, pg.locator('#firstQuery .keybar:not([hidden]) .kk').get_by_text('Customers', exact=True))
+    check((await value(pg)).split() == ['SELECT', '*', 'FROM', 'Customers'], f'a name key inside a name takes its place ({await value(pg)!r})')
+    await pg.context.close()
+
 async def skip(b, url):
     pg = await to_step(b, url, '360')
     await press(pg, '#fqSkip'); await pg.wait_for_selector('#welcomeName')
@@ -144,7 +151,7 @@ async def main(url):
         await right_answer(b, url, '412', 'night')
         await forms(b, url)
         for size in ('360', '940'): await misses(b, url, size)
-        await skip(b, url)
+        await inside(b, url); await skip(b, url)
         await b.close()
 
 if __name__ == '__main__':

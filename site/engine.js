@@ -2325,7 +2325,7 @@
     if (task.ref && (task.order != null ? task.order : asksOrder(task.prompt))) {
       const lined = result.map ? { columns: exp.columns, rows: pick(got.rows, result.map) } : got;
       const bad = orderProblem(task.db, lined, exp, task.sql, task.ref, task.keys, result.loose);
-      if (bad && task.order) return retry(bad);
+      if (bad && (task.order || /^Right rows, sorted the other way/.test(bad))) return retry(bad);   // a missing sort can be a finishing touch; the opposite sort is not what was asked
       if (bad) touch = `A finishing touch: it also asked for these ${orderWanted(task.db, exp, task.ref, task.keys)}. That's ORDER BY.`;
     }
     if (task.requires) {

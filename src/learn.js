@@ -63,6 +63,8 @@ function afterLesson(x){ const j = x.t.lessonMeta.findIndex((m, i) => i > x.i &&
 function lessonMaybeComplete(lid, quiet){
   const r = lrec(lid); if (r.completedAt) return false;
   if (passedTest(r)) { ['understand','see','try','remember'].forEach(k => { if (!stepDone(r.steps[k])) r.steps[k] = 'skipped'; }); r.completedAt = today(); lsave(lid, r); if (!quiet) LRN.homeCheer = true; sectionNote(lid); return true; }
+  // jumped over the reading and did the work: the reading stays open, but the lesson is done
+  if (['try','practice','remember'].every(k => stepDone(stepState(lid, k, r)))) ['understand','see'].forEach(k => { if (!stepDone(r.steps[k])) { r.steps[k] = 'skipped'; lsave(lid, r); } });
   if (LSTEPS.every(k => stepDone(stepState(lid, k, r)))) { r.completedAt = today(); lsave(lid, r); if (!quiet) { LRN.justDone = lid; LRN.homeCheer = true; } sectionNote(lid); return true; }
   return false;
 }
@@ -140,7 +142,7 @@ function learnNext({forHome = false} = {}){
     if (forHome && !Object.values(all).some(r => r.startedAt || r.completedAt)) return null;
     const m = cur.topic.lessonMeta.find(x => !lessonComplete(x.id) && UN.canLesson(x.id)); if (!m) return null; best = m.id;
   }
-  const x = lmetaOf(best); const step = nextStepOf(best) || 'understand';
+  const x = lmetaOf(best); const step = resumeStep(best);
   return {lid:best, step, t:x.t, m:x.m, i:x.i, n:x.n, started: lessonStarted(best)};
 }
 
@@ -676,7 +678,7 @@ async function openLesson(lid, o={}){
   } catch (e) { if (!active()) return; L.textContent = ''; L.append(el('div',{class:'reader'}, el('p',{class:'lload',text:'This lesson could not be loaded. Check your connection and try again.'}), el('button',{class:'btn',text:'Back to the Path',onclick:() => go('path')}))); return; }
   renderReader(position);
 }
-function resumeStep(lid){ const r = lrec(lid); return r.at && LSTEPS.includes(r.at) && !(lessonComplete(lid) && r.at === 'remember') ? r.at : nextStepOf(lid) || 'understand'; }
+function resumeStep(lid){ const r = lrec(lid); return r.at && LSTEPS.includes(r.at) && !(lessonComplete(lid) && r.at === 'remember') && !(r.at !== 'practice' && !lessonComplete(lid) && stepDone(stepState(lid, r.at, r))) ? r.at : nextStepOf(lid) || 'understand'; }
 /* 2-min recap (Welcome back): the lesson's Notes from questions.json plus its key callouts; read-only, does not touch progress. */
 function renderRecap(R){
   const c = LRN.cur; const x = lmetaOf(c.lid); const card = stepCard('2-min recap', c.les.title, `Lesson ${x.i + 1} of ${x.n} · the key ideas before you carry on with ${LLABEL[c.resume]}.`); card.classList.add('rcp'); R.append(card);
@@ -1548,7 +1550,7 @@ function topicPanel(o, S, compact){
     ms.forEach((m, i) => {
       const done = lessonComplete(m.id), isN = n && n.m.id === m.id && !done && !chapter; const r = lrec(m.id);
       const pips = el('span',{class:'pips','aria-hidden':'true'}); ['understand','see','try','practice'].forEach(k => { const s = stepState(m.id, k, r); pips.append(el('i',{class: stepDone(s) ? 'd' : (isN && nextStepOf(m.id) === k) ? 'c' : ''})); });
-      const ns = isN && lessonStarted(m.id) ? nextStepOf(m.id) : null;
+      const ns = isN && lessonStarted(m.id) ? resumeStep(m.id) : null;
       ol.append(el('li',{class:(done ? 'd' : '') + (isN ? ' c' : '')}, el('button',{class:'lrow','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: done ? '✓' : String(i + 1)}), el('span',{}, m.title, ns ? el('span',{class:'sub',text:'Next: ' + LLABEL[ns]}) : null), UN.canLesson(m.id) ? pips : UN.lock(), UN.canLesson(m.id) ? null : el('span',{class:'sr',text:' (locked)'})))); });
     const pend = o.cur && o.practicePending;
     const label = chapter ? 'Start the opening chapter →' : pend ? 'Practice questions →' : o.done ? 'Review lessons →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
@@ -1632,7 +1634,7 @@ function homeNext(){
       const lid = n.m.id, r = lrec(lid), started = lessonStarted(lid), ms = cur.topic.lessonMeta;
       const mins = LSTEPS.filter(k => !stepDone(stepState(lid, k, r))).reduce((a, k) => a + ((n.m.stepMinutes || {})[k] || 0), 0) || n.m.minutes || 0;
       const away = started && r.touched && Date.now() - r.touched >= 7 * 864e5;
-      return {...base, kind:'lesson', lid, i:n.i, n:ms.length, started, mins, away, step: nextStepOf(lid), eyebrow:`Up next · ${ttl(cur.topic)}`, title:`Lesson ${n.i + 1}: ${n.m.title}`,
+      return {...base, kind:'lesson', lid, i:n.i, n:ms.length, started, mins, away, step: started ? resumeStep(lid) : nextStepOf(lid), eyebrow:`Up next · ${ttl(cur.topic)}`, title:`Lesson ${n.i + 1}: ${n.m.title}`,
         segs: ms.map((m, j) => lessonComplete(m.id) ? 'd' : j === n.i ? 'c' : ''), run: () => learnGo('learn-' + lid)};
     }
   }

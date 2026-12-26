@@ -22,6 +22,8 @@ function dayPut(iso, patch){
   const keys = Object.keys(all).sort(); keys.slice(0, Math.max(0, keys.length - 400)).forEach(x => delete all[x]);
   store.set('daily', all); return all[k];
 }
+/* the stories come round again after a month: say so, and offer it as one from memory */
+const dayBefore = iso => { const id = dayStory(iso).id; return Object.entries(dayAll()).some(([k, r]) => k.slice(0, 10) < iso && k.split('/')[1] === id && dayIsDone(r)); };
 const dayIsDone = r => !!r && (r.state === 'solved' || r.state === 'helped');
 
 /* What they have been taught, tested out of or placed past: whole stops that are done, and the lessons finished in the others.
@@ -59,7 +61,7 @@ function dayCard(){
   if (!d) return null;
   const r = dayRec(iso);
   if (!dayIsDone(r) && !dayLevel(iso)) return null;
-  const head = el('span',{class:'heyebrow',text:'Today at the shop'});
+  const head = el('span',{class:'heyebrow',text: dayBefore(iso) ? 'Today at the shop · from memory' : 'Today at the shop'});
   if (dayIsDone(r)) return el('section',{class:'hcard daycard done',id:'dayCard','aria-label':'Today at the shop'}, head,
     el('p',{class:'dayfact',id:'dayHomeFact',text:d.fact}),
     el('p',{class:'daytick'}, el('span',{'aria-hidden':'true',text:'✓ '}), 'Solved today'),
@@ -123,7 +125,7 @@ function renderDay(){
   const info = dsInfo[LDS];
   if (!info || !info.data) { W.append(el('p',{class:'dlead',text:'Opening the shop…'})); fetchDataset(LDS, true).then(() => { if (view === 'today') renderDay(); }).catch(() => {}); return; }
   const [y, mo, dd] = iso.split('-').map(Number);
-  W.append(el('span',{class:'heyebrow',text: early ? `${new Date(y, mo - 1, dd).toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})} at the shop` : 'Today at the shop'}),
+  W.append(el('span',{class:'heyebrow',text: early ? `${new Date(y, mo - 1, dd).toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})} at the shop` : dayBefore(iso) ? 'You have met this one: from memory this time' : 'Today at the shop'}),
     el('h1',{class:'dh1',id:'dayTitle',text:d.title}), el('p',{class:'dlead',id:'dayStory',text:d.story}));
   const level = dayLevel(iso);
   if (!level) {

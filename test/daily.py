@@ -282,6 +282,11 @@ async def main(url):
         pg = await open_(b, url, learner('basic', weekSeen='2026-12-21'), day=mon)
         check(not await pg.locator('#weekCard').count(), 'a quiet week: no card, no zeros')
         await pg.context.close()
+        # a month later the same story comes round again, and says so
+        old = DAY - timedelta(days=30)
+        pg = await open_(b, url, learner('basic', daily={f'{iso(old)}/{d["id"]}': {'level': 'basic', 'state': 'solved', 'at': iso(old)}}))
+        check(await text(pg, '#dayCard .heyebrow') == 'Today at the shop · from memory' and await pg.locator('#dayGo').count() == 1, 'the second time round: from memory')
+        await pg.context.close()
         # offline, installed app
         pg = await open_(b, url, learner('basic'), sw=True)
         await pg.evaluate("navigator.serviceWorker.ready.then(() => true)"); await pg.wait_for_timeout(1500)

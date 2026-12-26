@@ -78,7 +78,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
       if (!ok(c, /sorted by/)) fail(t.id, t.order ? 'missing sort not named' : 'missing sort should pass with a note', c.why);
       checks++;
       const back = E.grade({ columns: exp.columns, rows: exp.rows.slice().reverse() }, exp, { ...t, db: db[t.ds], sql: t.ref });
-      const okBack = t.order ? !back.pass && /the other way|sorted by/.test(back.why) : back.pass && /A finishing touch: .*sorted by/.test(back.touch);
+      const okBack = t.order ? !back.pass && /the other way|sorted by/.test(back.why) : (back.pass ? /A finishing touch: .*sorted by/.test(back.touch) : /sorted the other way/.test(back.why));
       if (!okBack) fail(t.id, t.order ? 'reversed rows not named' : 'reversed rows should pass with a note', back.why);
       const right = grade(t, t.ref); if (right.touch) fail(t.id, 'note shown on a sorted answer', right.touch);
     }
