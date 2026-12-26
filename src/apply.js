@@ -134,6 +134,7 @@ function renderRequest(card, id, o){
         state.responses = (state.responses || 0) + 1;
         if (i === report.answer) {
           state.done = true;
+          state.doneAt = today();
           explain();
         } else {
           button.disabled = true;

@@ -2680,7 +2680,7 @@ function previewStartup(){
 /* Every nwlab.* key the app writes is in one of these three lists (test/save_safety.py fails on a new one that is not).
    Start over erases the first two; the third is what Settings promises to keep. */
 const LEARNING_KEYS = ['userName','askedName','tools','toolsAsked','qsStep','sheetView','level','homeStarted','world','worldAsked','dataset',
-  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer'];
+  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer','daily','weekSeen'];
 const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes','qsStep','qsSeen','qsPoor'];   // one set per world
 const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
   'seasonMode','specialDays','feedbackAsked','keepAsked','backupMade','backupAsk','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
@@ -2899,7 +2899,7 @@ function openSettings(){
     const cf = el('div',{class:'dzconfirm',id:'dzConfirm'}, el('span',{text:`Make a backup first? Then erase ${dsShort()} progress — this can't be undone.`}));
     const row = el('div',{class:'qactions'});
     row.append(el('button',{class:'btn',id:'dzBackup',text:'Create backup first',onclick:()=>{ saveFile(); bk.scrollIntoView({block:'start', behavior:'smooth'}); }}),
-      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); progress = {}; drafts = {}; dset('wunotes', {}); review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks','help'].forEach(k => dset(k, {})); m.hidden = true; openEx(UN.openable(curId)); renderHome(); }}),
+      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); if (dsId === LDS) localStorage.removeItem('nwlab.daily'); progress = {}; drafts = {}; dset('wunotes', {}); review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks','help'].forEach(k => dset(k, {})); m.hidden = true; openEx(UN.openable(curId)); renderHome(); }}),
       el('button',{class:'btn ghost',text:'Cancel',onclick:()=>{ cf.remove(); rpBtn.hidden = false; }}));
     cf.append(row); rp.append(cf);
   }});
@@ -3044,7 +3044,7 @@ function setToggles(){ const open = $('#app').classList.contains('drawer-open'),
   const t = !$('#tutor').hidden; $('#tutorBtn').classList.toggle('on', t); $('#tutorBtn').setAttribute('aria-pressed', t); $('#app').classList.toggle('tutor-open', t); }
 const onLessonQ = () => view === 'practice' && !wu && !!(LRN.ctx && LRN.ctx.lid);   // a lesson's own questions still belong to the Path
 const navSection = () => onLessonQ() ? 'path' : currentSection();
-function currentSection(){ return view === 'home' ? 'home' : view === 'path' || view === 'learn' ? 'path' : 'practice'; }
+function currentSection(){ return view === 'home' || view === 'today' ? 'home' : view === 'path' || view === 'learn' ? 'path' : 'practice'; }
 let refFrom = '', refRouting = false;   // the address Reference was opened over, so closing it puts that back
 function closeDrawer(){ if (phone()) setBnav(navSection()); $('#app').classList.remove('drawer-open'); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('on'); setToggles();
   if (!refRouting && location.hash === '#reference') history.replaceState(history.state, '', refFrom || '#' + currentSection()); }
@@ -3556,6 +3556,7 @@ async function switchDataset(id){
   applyDataset(info);
   if (!$('#tutor').hidden) renderTutor();
   openEx(UN.openable(curId)); renderDrawer(); renderHome(); if (view === 'drill' || view === 'sandbox') { drillTopic = null; const keep = id === LDS && /^#request/.test(location.hash); if (!keep) drillReq = null; if (view === 'drill' && !keep && location.hash !== '#drill') history.replaceState(null, '', '#drill'); renderDrillView(); }
+  if (view === 'today') renderDay();
 }
 let switching = null;
 const WORLD_ICONS = {
@@ -3764,10 +3765,11 @@ function showView(v){
     rememberLearnPosition(prev);
     if (prev === 'practice') cancelAnimationFrame(practiceFrame);
   }
-  view = ['practice','path','learn','cards','drill','sandbox'].includes(v) ? v : 'home'; roamAbort(true);
+  view = ['practice','path','learn','cards','drill','sandbox','today'].includes(v) ? v : 'home'; roamAbort(true);
+  if (prev === 'today' && view !== 'today') dayDispose();
   if (prev === 'drill' && view !== 'drill') reqDispose();
   if (prev === 'sandbox' && view !== 'sandbox') { sandDispose(); $('#drillv').textContent = ''; }   // its editor must not be mistaken for the question's
-  $('#app').classList.toggle('v-drill', view === 'drill' || view === 'sandbox'); $('#drillv').hidden = !(view === 'drill' || view === 'sandbox');
+  $('#app').classList.toggle('v-drill', ['drill','sandbox','today'].includes(view)); $('#drillv').hidden = !['drill','sandbox','today'].includes(view);
   if (view !== 'home') { $('#app').classList.remove('firstrun'); fqDispose(); }
   { const nv = view, deep = x => x === 'learn' || x === 'cards'; if (prev !== nv) { if (deep(nv) && !deep(prev)) snd('transition_up'); else if (deep(prev) && !deep(nv)) snd('transition_down'); } }
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice'); app.classList.toggle('v-path', view==='path'); app.classList.toggle('v-learn', view==='learn'); app.classList.toggle('v-cards', view==='cards');
@@ -3775,10 +3777,11 @@ function showView(v){
   if (view !== 'cards' && prev === 'cards') cardsCleanup();
   if (view !== 'learn' && prev === 'learn') { cleanupReader(); LRN.cur = null; LRN.hash = null; $('#learnv').textContent = ''; $('#lrail').textContent = ''; }
   if (view !== 'path' && prev === 'path') { chDispose(); $('#pathv').textContent = ''; }
-  setTopnav(view === 'learn' || onLessonQ() ? 'path' : view === 'cards' ? '' : view === 'drill' || view === 'sandbox' ? 'practice' : view);
+  setTopnav(view === 'learn' || onLessonQ() ? 'path' : view === 'cards' ? '' : view === 'drill' || view === 'sandbox' ? 'practice' : view === 'today' ? 'home' : view);
   if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; syncWorld(); } else { renderPath(); pathToNow(); } }
   else if (view === 'learn') { $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('path'); }
   else if (view === 'drill' || view === 'sandbox') { if (narrow()) closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('practice'); renderDrillView(); }
+  else if (view === 'today') { if (narrow()) closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('home'); renderDay(); }
   else if (view === 'cards') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); }
   else {
     if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav(navSection());
@@ -3808,6 +3811,7 @@ function routeFromHash(){ const h = location.hash.slice(1);
   { const pm = h.match(/^path(?:-([a-z0-9-]+))?$/); if (pm) { const S = pathStops(); const ok = pm[1] && S.some(o => o.id === pm[1]); routePathPosition(ok ? pm[1] : null); showView('path'); return; } }
   if (/^(learn|testout|recap)(-|$)/.test(h)) { learnRoute(h); return; }
   if (/^cards-/.test(h)) { cardsRoute(h); return; }
+  if (dayRoute(h)) return;
   if (drillRoute(h)) return;
   const v = h === 'practice' ? 'practice' : 'home';
   if (v === 'practice' && view !== 'practice' && !LRN.ctx && dsId !== worldId) { syncWorld().then(() => { if (location.hash === '#practice' && view !== 'practice') showView('practice'); }); return; }
@@ -4252,6 +4256,7 @@ function renderHome(){
   homeSkySync();
   // one ask at a time, and the safety card has its visit to itself
   const keep = keepOn || !(toolsDue() && dsId === LDS) ? keepCard() : null;
+  const week = weekCard(!!keep);
   const invite = keptVisit ? null : worldInvite(nx); if (invite) { wrap.append(invite); askedThisVisit = true; }
   const grid = el('div',{class:'hgrid2'}); wrap.append(grid);
   const hl = el('div',{class:'hcol1'}), hrr = el('div',{class:'hcol2'}); grid.append(hl, hrr);
@@ -4268,6 +4273,8 @@ function renderHome(){
     if (pending) card.append(el('button',{class:'lnk hrecap',id:'resumePlacement',type:'button',text:linkText,onclick:() => cardsOpen('placement')}));
     hl.append(card);
   } else hl.append(el('section',{class:'hcard today upnext','aria-label':'Up next'}, el('span',{class:'heyebrow',text:'Up next'}), el('p',{class:'hsub2',text:'Getting your path ready…'})));
+  const daily = placeFirst || (nx && nx.kind === 'chapter') ? null : dayCard();
+  if (daily) hl.append(daily);
   // ---- one quiet alternative: the warm-up when one is due, otherwise a short session ----
   const due = wu && !wu.qs ? 0 : warmupSet().length, resuming = !!(wu && wu.qs) || !!quickPending;
   // A week or more away: the warm-up is offered first. It stays optional, with the next step right under it.
@@ -4280,9 +4287,11 @@ function renderHome(){
   const short = first ? null : due && !resuming && !(nx && nx.kind === 'chapter')
     ? el('button',{class:'hpill',id:'wuBtn',type:'button',text: store.get('wuDone', null) === today() ? 'Another warm-up, if you like' : `Warm-up · ${due} due`,title:`About ${due * 2} minutes, from memory`,onclick:startWarmup})
     : nx && nx.kind === 'chapter' && !resuming ? null : (!resuming && !strong && requestPill()) || qsPill();   // nothing to practise yet: the chapter is the one thing to do
-  if (short) hl.append(el('section',{class:'hshort','aria-label':'Short on time'}, el('div',{class:'hpills'}, short)));
+  // beside the daily card a phone keeps only what is under way or due
+  if (short) hl.append(el('section',{class:'hshort' + (daily && !resuming && short.id !== 'wuBtn' ? ' beside-daily' : ''),'aria-label':'Short on time'}, el('div',{class:'hpills'}, short)));
   const line = homeAbility(); if (line) hl.append(line);
   if (keep) hl.append(keep);
+  if (week) hl.append(week);
   else if (!keptVisit) {
     if (!userName() && !store.get('askedName', false)) { hl.append(homeNameAsk()); askedThisVisit = true; }
     if (toolsDue() && dsId === LDS) { hl.append(toolsCard()); askedThisVisit = true; }
@@ -4440,16 +4449,17 @@ function worldInvite(nx){
 // A hosted frame or a native web view may silently refuse a download, so it is not offered there.
 const canRemind = () => window === window.parent && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const REMIND_TIMES = [['morning','Morning',8,0], ['lunch','Lunch',12,30], ['evening','Evening',19,0]];
-function reminderIcs(h, min){
+const icsText = s => String(s).replace(/\\/g, '\\\\').replace(/[;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+function reminderIcs(h, min, teaser){
   const stamp = addDays(today(), 1).replace(/-/g, '') + 'T' + pad2(h) + pad2(min) + '00';
   const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const link = /^https?:/.test(location.protocol) ? location.origin + location.pathname : '';
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Biscuit and Bracket//SQL Lab//EN','BEGIN:VEVENT',`UID:${now}-${h}${min}@sql-lab`,`DTSTAMP:${now}`,
-    `DTSTART:${stamp}`,'DURATION:PT10M','SUMMARY:A few minutes of SQL Lab', ...(link ? [`DESCRIPTION:${link}`, `URL:${link}`] : []),
+    `DTSTART:${stamp}`,'DURATION:PT10M',teaser ? `SUMMARY:SQL Lab: ${icsText(teaser)}` : 'SUMMARY:A few minutes of SQL Lab', ...(teaser ? [`DESCRIPTION:${icsText('At the shop: ' + teaser + (link ? '\n' + link : ''))}`] : link ? [`DESCRIPTION:${link}`] : []), ...(link ? [`URL:${link}`] : []),
     'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:A few minutes of SQL Lab','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
 }
-async function saveReminder(h, min){
-  const text = reminderIcs(h, min), name = 'sql-lab-reminder.ics';
+async function saveReminder(h, min, teaser){
+  const text = reminderIcs(h, min, teaser), name = 'sql-lab-reminder.ics';
   if (matchMedia('(pointer:coarse)').matches && navigator.share && navigator.canShare) {
     try { const files = [new File([text], name, {type:'text/calendar'})];
       if (navigator.canShare({files})) { await navigator.share({files, title:'A few minutes of SQL Lab'}); return 'Shared. Add it to your calendar to get the reminder.'; }
@@ -4461,12 +4471,12 @@ async function saveReminder(h, min){
   } catch (e) { return 'The file couldn\u2019t be saved here.'; }
 }
 /* The offer: one quiet button, then a time of day. `skip` adds "No thanks" (the lesson screen, which then stops offering). */
-function remindOffer(skip){
+function remindOffer(skip, teaser){
   const box = el('div',{class:'remind'}), msg = el('p',{class:'rmsg',role:'status'}), times = el('div',{class:'rtimes',role:'group','aria-label':'When tomorrow?',hidden:true});
   const open = el('button',{class:'lnk rme',type:'button','aria-expanded':'false',text:'Remind me tomorrow',onclick:() => { times.hidden = !times.hidden; open.setAttribute('aria-expanded', String(!times.hidden)); }});
   for (const [id, label, h, min] of REMIND_TIMES) times.append(el('button',{class:'btn','data-remind':id,type:'button',
     text:`${label}, ${new Date(2000, 0, 1, h, min).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'})}`,
-    onclick:async () => { const said = await saveReminder(h, min); if (!said) return; store.set('remind', 'used'); msg.textContent = said; times.hidden = true; if (skip) row.hidden = true; }}));
+    onclick:async () => { const said = await saveReminder(h, min, teaser); if (!said) return; store.set('remind', 'used'); msg.textContent = said; times.hidden = true; if (skip) row.hidden = true; }}));
   const row = el('div',{class:'rrow'}, open, skip ? el('button',{class:'lnk rno',type:'button',text:'No thanks',onclick:() => { store.set('remind', 'no'); box.remove(); }}) : null);
   box.append(row, times, msg); return box;
 }
@@ -5239,6 +5249,7 @@ async function boot(){
     $('#boot').textContent = 'Couldn\'t load the practice database. Reload the page to try again.'; return; }
   if ($('#boot')) $('#boot').remove(); $('#rail').hidden = false; $('#main').hidden = false; $('#drawer').hidden = false;
   await learnInit();
+  await dailyInit();
   const lastPlace = store.get('place', null);
   migratePlacement();
   wire(); openEx(practiceStart()); renderDrawer();
