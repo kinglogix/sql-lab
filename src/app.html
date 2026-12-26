@@ -2305,6 +2305,7 @@ function diffEl(x){
     if (d.missingCount) { card.append(el('p',{class:'wdk',text:`Missing from yours: ${plural(d.missingCount,'row')}` + (d.missingCount > d.missing.length ? ` (first ${d.missing.length})` : '')})); card.append(mini(d.expColumns, d.missing)); }
     if (d.extraCount) { card.append(el('p',{class:'wdk',text:`Extra in yours: ${plural(d.extraCount,'row')}` + (d.extraCount > d.extra.length ? ` (first ${d.extra.length})` : '')})); card.append(mini(x.cols, d.extra)); }
     if (x.cnote) {}
+    else if (!d.gotRows) line('No rows came back. Is a condition too strict?');
     else if (d.missingCount && d.missingCount === d.expRows && d.extraCount === d.gotRows) line('None of your rows match the expected ones. Check the WHERE filter, or whether you\'re reading the right table.');
     else if (d.missingCount && d.extraCount && d.gotRows === d.expRows) line('Same number of rows, so some values differ: check a calculation, rounding, or which column you picked.');
     else if (d.missingCount && !d.extraCount) line('Every row you return is right; some are missing. Is a filter or a JOIN too strict?');
@@ -2466,13 +2467,14 @@ function checkSQL(){
   if (best?.pass && dsId === 'northwind' && e.id === 'CO4.2' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
     best = {pass:false, requirement:true, why:'Two orders can share the latest date. Inside OVER, sort by OrderDate descending, then OrderID ascending to keep the lower ID.'};
   if (best && best.pass) { progress[e.id] = 'done';
-    if (wuBlank()) { const mix = wuKind() === 'mix', r = wuPass(); wuStatus(r, (mix ? 'Correct. You picked the way in.' : 'Correct from memory.') + (e.found ? ' ' + e.found : '') + (best.touch ? ' ' + best.touch : '')); }
-    else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + (e.found || best.why), fn); }
-    else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + (e.found || best.why) + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
+    const nulls = NWEngine.notInNote(getSQL());
+    if (wuBlank()) { const mix = wuKind() === 'mix', r = wuPass(); wuStatus(r, (mix ? 'Correct. You picked the way in.' : 'Correct from memory.') + (e.found ? ' ' + e.found : '') + (best.touch ? ' ' + best.touch : '') + nulls); }
+    else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + (e.found || best.why) + nulls, fn); }
+    else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + (e.found || best.why) + ' The Solution tab shows another way to write it.' + nulls, true); dset('progress', progress); learnAfterPass(e); }
     celebrateSoon(); skyReact('pass'); }
   else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried';
     const whole = bestX && !best.requirement ? wholeList(r, bestX, getSQL(), e.queries[all.indexOf(bestX)]?.tsql, e.seek) : '';
-    const cnote = bestX && !best.requirement && !whole ? columnNote(r, bestX, e) : '';
+    const cnote = bestX && !best.requirement && !whole ? NWEngine.classicNote(r, bestX, {db, sql:getSQL(), ref:e.queries[all.indexOf(bestX)]?.tsql}) || columnNote(r, bestX, e) : '';
     if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns, whole, cnote}; if (pane === 'yours') setPane('yours'); } const first = lastDiff && lastDiff.id === e.id && !cnote ? diffLine(lastDiff) : '';
     if (whole) setStatus('fail', whole);
     else setStatus('fail', '✗ Not yet. ' + (cnote || (best ? best.why : '')) + (best?.requirement || first || cnote ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : ''));
@@ -3995,7 +3997,7 @@ function liveCard(o){
     L.skyT = setTimeout(() => snd('celebration'), 700);
   };
   /* run what is in the editor (or the selection) on the real engine: the result, or null after saying why in the out area */
-  L.query = async (data, quiet, noTip) => {
+  L.query = async (data, quiet) => {
     if (L.waiting) return null;
     if (!SQL) { L.waiting = true; const label = main.textContent; main.textContent = 'One moment…'; await engineReady; if (L.dead) return null; L.waiting = false; main.textContent = label; }
     const c = L.ed.cm, text = c.somethingSelected() ? c.getSelection() : c.getValue();
@@ -4003,7 +4005,7 @@ function liveCard(o){
     if (!text.replace(/--.*$/gm,'').trim()) { out.append(say('status show info', 'Write a query first.')); return null; }
     try { L.db = L.db || NWEngine.load(SQL, data || DATA); return {text, res: NWEngine.run(L.db, text)}; }
     catch (err) {
-      out.append(say('status show err', 'Error: ' + err.message + (tip => tip && !noTip ? '\n' + tip.replace(/^Check the table name in .*/, 'Check the spelling of that table name.') : '')(errorTip(err.message, text, data))));
+      out.append(say('status show err', 'Error: ' + err.message + (tip => tip ? '\n' + tip.replace(/^Check the table name in .*/, 'Check the spelling of that table name.') : '')(errorTip(err.message, text, data))));
       if (!quiet) { snd('disabled'); L.react('err'); out.scrollIntoView({block:'nearest'}); }
       return null;
     }
@@ -4080,10 +4082,13 @@ function renderFirstQuery(wrap){
     if ((alone.won && !quiet) || L.waiting) return;
     if (!quiet) snd('button');
     say.textContent = '';
-    const q = await L.query(null, quiet, !alone.misses); if (fq !== mine) return;
+    const q = await L.query(null, quiet); if (fq !== mine) return;
     if (!q) {   // an empty editor is not a try
       const was = (alone.first || {}).table || 'Products';
-      if (L.ed.cm.getValue().replace(/--.*$/gm, '').trim()) miss(new RegExp('\\b' + was + '\\b', 'i').test(L.ed.cm.getValue()) ? `That one still names ${was}. Which word names the table?` : 'Nearly. Look at the word that names the table.');
+      // the error and its tip say what is wrong; the table line is only for a table name that isn't one
+      const said = out.textContent;
+      if (L.ed.cm.getValue().replace(/--.*$/gm, '').trim()) miss(!/no table called|Invalid object name/i.test(said) ? '' :
+        new RegExp('\\b' + was + '\\b', 'i').test(L.ed.cm.getValue()) ? `That one still names ${was}. Which word names the table?` : 'Nearly. Look at the word that names the table.');
       return;
     }
     const why = aloneJudge(q.res, q.text, aloneWant(), (alone.first || {}).table || 'Products');

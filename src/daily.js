@@ -193,7 +193,7 @@ function renderDay(){
     if (c.pass) {
       const was = rec(), helped = !!was.peek;
       dayPut(iso, {level, sql, state: was.state === 'solved' || !helped ? 'solved' : 'helped', at: was.at || today()});
-      say('pass', '✓ Correct. ' + c.why + (helped ? ' Solved with a little help.' : ''));
+      say('pass', '✓ Correct. ' + c.why + (helped ? ' Solved with a little help.' : '') + NWEngine.notInNote(sql));
       if (dayVeil) { dayVeil = ''; renderDrawer(); }
       if (listed) out.hidden = true;   // the result moves up, beside the fact
       drawReward(true); drawAfter();
@@ -202,7 +202,7 @@ function renderDay(){
     snd('disabled'); dayPut(iso, {level, sql, misses: (rec().misses || 0) + 1});
     const comma = !c.requirement && r.columns.length < x.columns.length ? NWEngine.missingComma(sql, DATA) : '';
     const whole = !c.requirement ? wholeList(r, x, sql, L.solution) : '';
-    const note = !c.requirement && !whole ? columnNote(r, x, e) : '';
+    const note = !c.requirement && !whole ? NWEngine.classicNote(r, x, {db:P.db, sql, ref:L.solution}) || columnNote(r, x, e) : '';
     say('fail', whole || '✗ Not yet. ' + (note || (c.why.replace('Compare a few rows with the expected output.', 'Compare your rows with the question.') + (comma ? ' ' + comma : ''))));
     if (!c.requirement && NWEngine.diff) {
       const d = NWEngine.diff(r, x);

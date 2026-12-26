@@ -53,7 +53,8 @@ function checkReportResult(sql, got, part, prompt){
   const expected = runOn(part.solution);
   if (expected.error) return unavailable;
   const check = NWEngine.grade(got,expected,{db,sql,ref:part.solution,prompt});
-  if (!check.pass || !part.probe) return check;
+  if (!check.pass) { const classic = !check.requirement && NWEngine.classicNote(got,expected,{db,sql,ref:part.solution}); return classic ? {...check,why:classic} : check; }
+  if (!part.probe) return check;
 
   // Use a disposable copy so only the grader sees the boundary or tie.
   let probe;
