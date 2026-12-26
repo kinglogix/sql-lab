@@ -2019,7 +2019,7 @@ function expected(e){
   expectedCache[e.id] = out; return out;
 }
 function schemaText(){
-  return TABLES().map(t => `${t.includes(' ')?'['+t+']':t}(${DATA[t].columns.map((c,i)=>c+' '+DATA[t].types[i]).join(', ')}) -- ${DATA[t].rows.length} rows`).join('\n');
+  return TABLES().map(t => `${t.includes(' ')?'['+t+']':t}(${DATA[t].columns.map((c,i)=>c+' '+colTypes(DATA[t])[i]).join(', ')}) -- ${DATA[t].rows.length} rows`).join('\n');
 }
 function spacedTables(){ return TABLES().filter(t => t.includes(' ')).map(t => `[${t}]`); }
 function dsText(){ const m = dsMeta(); return `${m.title}${m.tagline ? ' (' + m.tagline.replace(/\.$/,'') + ')' : ''}`; }
@@ -2505,7 +2505,7 @@ function tableCard(t, isUsed, open){
   const spec = DATA[t]; const nm = t.includes(' ') ? `[${t}]` : t;
   const d = el('details',{class:'tbl', open: open});
   d.append(el('summary',{}, isUsed ? el('span',{class:'used'}) : null, el('span',{text:nm}), el('span',{class:'n',text:spec.rows.length.toLocaleString()+' rows'})));
-  const cols = el('div',{class:'cols'}); spec.columns.forEach((c,i) => { cols.append(el('span',{text:c}), el('span',{class:'ty',text:spec.types[i].toLowerCase()})); });
+  const cols = el('div',{class:'cols'}); spec.columns.forEach((c,i) => { cols.append(el('span',{text:c}), el('span',{class:'ty',text:colTypes(spec)[i].toLowerCase()})); });
   const slot = el('div');
   const acts = el('div',{class:'acts'},
     el('button',{class:'btn',text:'Preview 25 rows',onclick:()=>{ slot.textContent=''; slot.append(gridEl(NWEngine.run(db, `SELECT TOP 25 * FROM ${nm}`), 25)); }}),
@@ -3062,7 +3062,7 @@ function connectAI(manual){
   tryUse();
 }
 
-const HABITS = "**Run order (not write order)**\n```\nFROM / JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → TOP\n```\n- Aliases from SELECT work only in ORDER BY.\n- WHERE can't see aggregates; HAVING can.\n\n**This lab vs SSMS**\n- The engine here is SQLite with SQL Server habits translated: `dbo.`, `TOP n`, `[brackets]`, `ISNULL`, `LEN`, `YEAR()`, `MONTH()`, `DATEDIFF(day, a, b)`, `DATEADD`, `EOMONTH` all work.\n- Dates are stored as text `'YYYY-MM-DD'`, so compare with `'1997-01-01'` style literals.\n- `TOP ... WITH TIES`, `TOP n PERCENT`, window functions, CTEs and FULL OUTER JOIN work.\n- Some SQL Server features are not supported yet; the list is on the About page.\n- Whole number / whole number drops decimals, just like SQL Server: use `100.0 *` or `* 1.0`.\n\n**Habits**\n- One clause per line, aliases on every table in a join.\n- Check row counts before and after each join.\n- Safe ratio: `SUM(a) * 1.0 / NULLIF(SUM(b), 0)`.";
+const HABITS = "**Run order (not write order)**\n```\nFROM / JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → TOP\n```\n- Aliases from SELECT work only in ORDER BY.\n- WHERE can't see aggregates; HAVING can.\n\n**This lab vs SSMS**\n- The engine here is SQLite with SQL Server habits translated: `dbo.`, `TOP n`, `[brackets]`, `ISNULL`, `LEN`, `YEAR()`, `MONTH()`, `DATEDIFF(day, a, b)`, `DATEADD`, `EOMONTH` all work.\n- Write dates as `'YYYY-MM-DD'` in quotes, like `'1997-01-01'`.\n- `TOP ... WITH TIES`, `TOP n PERCENT`, window functions, CTEs and FULL OUTER JOIN work.\n- Some SQL Server features are not supported yet; the list is on the About page.\n- Whole number / whole number drops decimals, just like SQL Server: use `100.0 *` or `* 1.0`.\n\n**Habits**\n- One clause per line, aliases on every table in a join.\n- Check row counts before and after each join.\n- Safe ratio: `SUM(a) * 1.0 / NULLIF(SUM(b), 0)`.";
 
 
 /* ---------- editor (CodeMirror with SSMS-style suggestions) ---------- */
@@ -3186,7 +3186,7 @@ function scopeTables(text){
   const re = /\b(?:FROM|JOIN)\s+(?:\w+\.)?(\[[^\]]+\]|\w+)(?:\s+(?:AS\s+)?(?!ON\b|WHERE\b|LEFT\b|RIGHT\b|INNER\b|FULL\b|CROSS\b|JOIN\b|GROUP\b|ORDER\b|HAVING\b)(\w+))?/gi; let m;
   while ((m = re.exec(text))) {
     const t = findTable(m[1]);
-    if (t) { found.push({table:t, alias:m[2] || null, cols: DATA[t].columns, types: DATA[t].types, kind:'table'}); continue; }
+    if (t) { found.push({table:t, alias:m[2] || null, cols: DATA[t].columns, types: colTypes(DATA[t]), kind:'table'}); continue; }
     const v = vs.find(x => !x.isAlias && x.name.toLowerCase() === m[1].replace(/[\[\]]/g,'').toLowerCase());
     if (v) found.push({table: v.name, alias: m[2] || null, cols: v.cols, kind: 'CTE'});
   }
@@ -3222,7 +3222,7 @@ function blockSources(own, vs){
   const re = /\b(?:FROM|JOIN)\s+(?:\w+\.)?(\[[^\]]+\]|\w+)(?:\s+(?:AS\s+)?(?!ON\b|WHERE\b|LEFT\b|RIGHT\b|INNER\b|FULL\b|CROSS\b|JOIN\b|GROUP\b|ORDER\b|HAVING\b)(\w+))?/gi; let m;
   while ((m = re.exec(own))) {
     const t = findTable(m[1]);
-    if (t) { found.push({table:t, alias:m[2] || null, cols: DATA[t].columns, types: DATA[t].types, kind:'table'}); continue; }
+    if (t) { found.push({table:t, alias:m[2] || null, cols: DATA[t].columns, types: colTypes(DATA[t]), kind:'table'}); continue; }
     const v = vs.find(x => !x.isAlias && x.name.toLowerCase() === m[1].replace(/[\[\]]/g,'').toLowerCase());
     if (v) found.push({table: v.name, alias: m[2] || null, cols: v.cols, kind: 'CTE'});
   }
@@ -3270,7 +3270,7 @@ function sqlHint(ed){
     else {
       const qq = q.replace(/[\[\]]/g,''); const ci0 = ed.indexFromPos(CodeMirror.Pos(cur.line, start)); const vs0 = virtualSources(text);
       let f = null; for (const own of queryBlocks(text, ci0)) { f = blockSources(own, vs0).find(s => (s.alias || '').toLowerCase() === qq || (!s.alias && s.table.toLowerCase() === qq) || s.table.toLowerCase() === qq); if (f) break; }
-      if (!f) f = aliasMap(text)[qq]; if (!f) { const t = findTable(q); if (t) f = {cols: DATA[t].columns, types: DATA[t].types, kind:'table'}; }
+      if (!f) f = aliasMap(text)[qq]; if (!f) { const t = findTable(q); if (t) f = {cols: DATA[t].columns, types: colTypes(DATA[t]), kind:'table'}; }
       if (f) items = f.cols.map((c, i) => ({text:c, k: f.types ? f.types[i].toLowerCase() : f.kind + ' column'}));
     }
   } else {
@@ -3475,13 +3475,17 @@ function defaultEx(){
 function resetDb(){ if (db) { try { db.close(); } catch (e) {} } db = NWEngine.load(SQL, DATA); for (const k in expectedCache) delete expectedCache[k]; colCache.clear(); }
 async function fetchJSON(url){ const r = await fetch(url, {cache:'no-cache'}); if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }
 // Load questions (and optionally data) for a dataset; remembers the result for the home cards.
+/* SQL Server's names for the column types (src/column_types.json), for display; the engine keeps the dataset's own */
+const COLTYPES = /*COLTYPES*/{};
+const colTypes = spec => spec.shown || spec.types;
+function nameTypes(id, data){ for (const t in data) { const m = (COLTYPES[id] || {})[t]; if (m) data[t].shown = data[t].columns.map((c, i) => m[c] || data[t].types[i].toLowerCase()); } }
 async function fetchDataset(id, withData){
   const m = dsMeta(id); const info = dsInfo[id] || (dsInfo[id] = {});
   try {
     const [q, data] = await Promise.all([info.q || fetchJSON(m.questions), withData && !info.data ? fetchJSON(m.data) : info.data]);   // side by side: one wait, not two
     info.q = q;
     if (!info.q || !Array.isArray(info.q.exercises) || !info.q.exercises.length) throw new Error('no questions');
-    if (withData) { info.data = data; if (!info.data || !Object.keys(info.data).length) { info.data = null; throw new Error('no data'); } }
+    if (withData) { info.data = data; if (!info.data || !Object.keys(info.data).length) { info.data = null; throw new Error('no data'); } nameTypes(id, info.data); }
     info.status = 'ok'; return info;
   } catch (err) { info.status = 'fail'; info.q = null; info.data = null; throw err; }
 }

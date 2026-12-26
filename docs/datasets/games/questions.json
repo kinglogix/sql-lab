@@ -65,7 +65,7 @@
    "id": "G1",
    "module": "g_first",
    "title": "First queries",
-   "notes": "**Starting out.** `SELECT` picks columns, `FROM` names the table, `ORDER BY` sorts and `TOP n` keeps the first few rows. The tables: `Players`, `Characters`, `Seasons`, `Matches`, `MatchPlayers` (one row per player in a match, six per match), `Items`, `Purchases`, `Friendships`.\n- IDs start in different ranges on purpose: PlayerID 1001+, MatchID 5001+, ItemID 301+, PurchaseID 9001+.\n- Dates are text like `'2026-03-08'`; `PlayedAt` also has a time.\n```sql\nSELECT Name, Role\nFROM dbo.Characters\nORDER BY Name;\n```"
+   "notes": "**Starting out.** `SELECT` picks columns, `FROM` names the table, `ORDER BY` sorts and `TOP n` keeps the first few rows. The tables: `Players`, `Characters`, `Seasons`, `Matches`, `MatchPlayers` (one row per player in a match, six per match), `Items`, `Purchases`, `Friendships`.\n- IDs start in different ranges on purpose: PlayerID 1001+, MatchID 5001+, ItemID 301+, PurchaseID 9001+.\n- Write dates like `'2026-03-08'`; `PlayedAt` also has a time.\n```sql\nSELECT Name, Role\nFROM dbo.Characters\nORDER BY Name;\n```"
   },
   {
    "id": "G2",
@@ -251,7 +251,7 @@
    "prompt": "List the characters, newest release first. Return: Name, Role, ReleasedOn, sorted by ReleasedOn with the newest at the top (break ties by Name).",
    "hint": "ORDER BY ... DESC puts the biggest (latest) first.",
    "check": "25 rows; the first is Ostrander, Support, 2026-09-22.",
-   "note": "Dates stored like 2026-01-20 sort correctly as text, so a plain ORDER BY puts them in time order.",
+   "note": "Dates sort by time, so a plain ORDER BY puts them in time order.",
    "queries": [
     {
      "label": "",

@@ -51,6 +51,9 @@ for ds, path in [(d['id'], d['questions']) for d in json.loads((root/'site/datas
 (root/'site/skills.json').write_text(json.dumps(skdata, separators=(',', ':')))
 sk_data = 'window.__SKILLS = ' + json.dumps(skdata, separators=(',', ':')) + ';'
 ccss = (root/'src/cards.css').read_text()
+coltypes = json.loads((root/'src/column_types.json').read_text())
+assert s.count('/*COLTYPES*/{}') == 1
+s = s.replace('/*COLTYPES*/{}', json.dumps(coltypes, separators=(',', ':')))
 sibs = json.loads((root/'concepts/worlds/siblings.json').read_text())
 assert s.count('/*SIBLINGS*/{}') == 1
 s = s.replace('/*SIBLINGS*/{}', json.dumps(sibs, separators=(',', ':')))
