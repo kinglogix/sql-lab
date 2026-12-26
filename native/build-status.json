@@ -1,6 +1,6 @@
 {
-  "run": "51970978341",
-  "commit": "775437acf04517302aac0313d3c4d8cb007f6fbe",
+  "run": "51985054154",
+  "commit": "4df6eeab3d4271f8be782d2b54e8a11e74123d9d",
   "android": {
     "result": "success",
     "steps": {
@@ -15,8 +15,8 @@
       "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
     },
     "sizes": {
-      "apk_bytes": 6949747,
-      "aab_bytes": 6042999
+      "apk_bytes": 6949819,
+      "aab_bytes": 6043060
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -59,12 +59,13 @@
       "Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.",
       ""
     ],
-    "app_log": [
-      "12-26 16:01:40.247  5369  5369 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#29437076) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-26 16:01:40.247  5369  5369 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-26 16:01:40.247  5369  5369 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)"
-    ],
+    "app_log": [],
     "checks": [
+      "screenshot android-2-after-welcome",
+      "ok   Practice opens on its front page",
+      "screenshot android-3-practice-page",
+      "tapped #drillSand",
+      "ok   the sandbox opens",
       "tapped #sandRun",
       "ok   the sandbox runs a query",
       "ok   a question opens",
@@ -93,23 +94,18 @@
       "pending reminders: [{\"id\":1,\"at\":\"Mon Dec 28 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 5998",
-      "why  12-26 15:56:47.840   519   576 I ActivityManager: Killing 2587:com.google.android.gm/u0a140 (adj 0): change com.google.android.gm",
-      "why  12-26 15:56:48.511   519   576 I ActivityManager: Killing 3573:com.android.intentresolver/u0a92 (adj 0): change com.android.intentresolver",
-      "why  12-26 15:56:48.914   519   576 I ActivityManager: Killing 3607:com.android.nfc/1027 (adj 0): change com.android.nfc",
-      "why  12-26 15:56:53.464   519   576 I ActivityManager: Killing 3893:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
-      "why  12-26 15:56:53.558   519   576 I ActivityManager: Killing 0:com.google.android.settings.intelligence/u0a118 (adj -10000): change com.google.android.settings.intelligence",
-      "why  12-26 15:57:27.731   519  2112 I ActivityManager: Process com.google.android.gm (pid 3829) has died: cch+15 CEM ",
-      "why  12-26 15:57:34.912   519  1860 I ActivityManager: Process com.google.process.gservices (pid 1693) has died: cch+5 CEM ",
-      "why  12-26 16:01:40.338   519  2124 I ActivityManager: Killing 5400:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
-      "why  12-26 16:01:44.148   519  2116 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5981",
-      "why  12-26 16:01:44.149   519  2116 I ActivityManager: Killing 5369:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5981",
-      "why  timestamp=2026-12-26 16:01:44.149 pid=5369 realUid=10192 packageUid=10192 definingUid=10192 user=0",
+      "app process at the end: 5940",
+      "why  12-26 17:54:00.008   524   576 I ActivityManager: Killing 2417:com.google.android.gm/u0a143 (adj 0): change com.google.android.gm",
+      "why  12-26 17:54:01.792   524   576 I ActivityManager: Killing 3929:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
+      "why  12-26 17:59:20.447   524  2333 I ActivityManager: Process com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 5320) has died: cch+5 CEM ",
+      "why  12-26 17:59:24.040   524  2595 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5921",
+      "why  12-26 17:59:24.041   524  2595 I ActivityManager: Killing 5277:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5921",
+      "why  timestamp=2026-12-26 17:59:24.041 pid=5277 realUid=10192 packageUid=10192 definingUid=10192 user=0",
       "why  process=com.biscuitandbracket.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0",
-      "why  importance=400 pss=86MB rss=204MB description=stop com.biscuitandbracket.sqllab due to from pid 5981 state=empty trace=null",
-      "why  timestamp=2026-12-26 16:01:40.338 pid=5400 realUid=99000 packageUid=10192 definingUid=10134 user=0",
-      "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=1 (EXIT_SELF) subreason=17 (ISOLATED NOT NEEDED) status=0",
-      "why  importance=300 pss=79MB rss=174MB description=isolated not needed state=empty trace=null"
+      "why  importance=400 pss=84MB rss=207MB description=stop com.biscuitandbracket.sqllab due to from pid 5921 state=empty trace=null",
+      "why  timestamp=2026-12-26 17:59:20.448 pid=5320 realUid=99000 packageUid=10192 definingUid=10134 user=0",
+      "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0",
+      "why  importance=400 pss=80MB rss=176MB description=null state=empty trace=null"
     ]
   },
   "ios": {
@@ -125,7 +121,7 @@
       "xcode": "Xcode 27.1"
     },
     "sizes": {
-      "simulator_app_bytes": 8686150
+      "simulator_app_bytes": 8686403
     },
     "app_log": [],
     "checks": [
