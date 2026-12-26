@@ -77,47 +77,17 @@
       "blocks": [
         {
           "type": "text",
-          "md": "A table has a few parts, and each has a name. This small one lists the companies that carry Northwind's orders. Tap **Step**."
+          "md": "A table has a few parts, and each has a name. Tap **Step**."
         },
         {
           "type": "visual",
-          "id": "table-anatomy",
-          "params": {
-            "table": "Shippers",
-            "columns": [
-              "ShipperID",
-              "CompanyName",
-              "Phone"
-            ],
-            "rows": [
-              [
-                1,
-                "Speedy Express",
-                "(503) 555-9831"
-              ],
-              [
-                2,
-                "United Package",
-                "(503) 555-3199"
-              ],
-              [
-                3,
-                "Federal Shipping",
-                "(503) 555-9931"
-              ]
-            ],
-            "row": 1,
-            "column": "Phone",
-            "rowLabel": "one shipping company",
-            "columnLabel": "one fact about every company",
-            "cellLabel": "one value"
-          },
-          "caption": "Four ideas in one grid: the table, a row, a column and a cell.",
-          "alt": "A small table named Shippers with three rows and three columns: ShipperID, CompanyName and Phone. First the table's name is highlighted. Then the row for United Package is highlighted as one shipping company. Then the Phone column is highlighted as one fact about every company. Finally the cell where that row and column cross, United Package's phone number (503) 555-3199, is highlighted as one value."
+          "id": "plant-table",
+          "params": {},
+          "alt": "Four plants stand on a sill, each with a tag giving its room, flowers and height. The Orchid moves onto the first row of a table named Plants and its tag fills that row: one row is one plant. The other three follow, and the Room column is highlighted as one fact about every plant. Last, the cell where Aloe and Height meet, 30, is ringed."
         },
         {
           "type": "text",
-          "md": "One table, one kind of thing: each new row here is one more company."
+          "md": "Northwind works the same way: in `Shippers`, one row is one shipping company."
         },
         {
           "type": "callout",
