@@ -3,8 +3,7 @@ const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..')
 const NWEngine = require(path.join(R, 'site/engine.js'));
 const src = fs.readFileSync(path.join(R, 'src/app.html'), 'utf8'), at = src.indexOf('const bareSql ='), end = src.indexOf('\n}\n', src.indexOf('function wholeList')) + 3;
 const wholeList = new Function('NWEngine', src.slice(at, end) + 'return wholeList;')(NWEngine);
-const sqljs = [path.join(R, 'dl/sql-wasm.js'), 'sql.js'].find(p => { try { require.resolve(p); return true; } catch (e) { return false; } });
-require(sqljs)({ locateFile: f => path.join(path.dirname(require.resolve(sqljs)), sqljs === 'sql.js' ? f : f) }).then(S => {
+require(process.env.SQLJS || path.join(R, 'dl/sql-asm.js'))().then(S => {
   const db = NWEngine.load(S, JSON.parse(fs.readFileSync(path.join(R, 'site/nw.json'), 'utf8'))); let bad = 0, n = 0;
   const t = (name, mine, ref, seek, want) => { n++; const got = wholeList(NWEngine.run(db, mine), NWEngine.run(db, ref), mine, ref, seek); if (!want.test(got)) { bad++; console.log(`FAIL ${name}: "${got}"`); } };
   const list = 'SELECT CompanyName, City FROM dbo.Suppliers;';
