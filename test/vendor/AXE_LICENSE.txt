@@ -1,0 +1,4 @@
+axe.min.js is axe-core (https://github.com/dequelabs/axe-core), Copyright (c) Deque Systems, Inc.
+Licensed under the Mozilla Public License 2.0: https://mozilla.org/MPL/2.0/
+The file is unmodified and its own header is kept. It is a test tool only (test/axe_audit.py)
+and is not part of any build of SQL Lab.

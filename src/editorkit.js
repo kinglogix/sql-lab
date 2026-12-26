@@ -273,31 +273,36 @@ function attach(cm, o){
   // [cursor pad | symbols · keywords · Format]
   // Tap a key or chip to insert it, or flick it up into the editor.
   const bar = doc.createElement('div'); bar.className = 'keybar'; bar.id = 'keybar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'SQL keys'); bar.hidden = true;
-  const sugRow = doc.createElement('div'); sugRow.className = 'kbsug'; sugRow.setAttribute('aria-label', 'Suggestions');
+  const sugRow = doc.createElement('div'); sugRow.className = 'kbsug'; sugRow.setAttribute('aria-label', 'Suggestions'); sugRow.setAttribute('role', 'group'); sugRow.tabIndex = 0;   // it scrolls sideways; a tap never takes focus (the bar prevents mousedown)
   // two rows, fixed order: keywords on top (nearest the code), cursor pad + symbols + Format below
   const wordsLine = doc.createElement('div'); wordsLine.className = 'kbkeys words';
   const wordsRow = doc.createElement('div'); wordsRow.className = 'kbrow'; wordsLine.append(wordsRow);
+  wordsRow.tabIndex = 0; wordsRow.setAttribute('role', 'group'); wordsRow.setAttribute('aria-label', 'SQL words');
   const keysLine = doc.createElement('div'); keysLine.className = 'kbkeys syms';
   const row = doc.createElement('div'); row.className = 'kbrow'; keysLine.append(row); bar.append(sugRow, wordsLine, keysLine);
+  row.tabIndex = 0; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Symbols');
   const mk = (label, cls, title, into) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + (cls || ''); b.textContent = label; if (title) b.setAttribute('aria-label', title); (into || row).append(b); return b; };
   const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad'); keysLine.insertBefore(pad, row);
   const sep = into => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); (into || row).append(s); };
   let wordsShown = null;
+  const met = () => { let m = null; try { m = o.words && o.words(); } catch (e) {} return m; };   // {has(word), key} or null for every word
   function renderWords(prefix){
     if (o.keyset) return;
-    const key = prefix || ''; if (wordsShown === key) return; wordsShown = key;
+    const m = met(), known = w => !m || m.has(w);
+    const key = (prefix || '') + '|' + (m ? m.key : ''); if (wordsShown === key) return; wordsShown = key;
+    const lead = BAR_LEAD.filter(known), words = BAR_WORDS.filter(known);
     wordsRow.textContent = '';
     if (prefix) {
       const P = prefix.toUpperCase();
-      const hits = COMPLETE_WORDS.filter(w => w.startsWith(P) && w !== P);
+      const hits = COMPLETE_WORDS.filter(w => w.startsWith(P) && w !== P && known(w));
       if (hits.length) {
         hits.forEach(w => mk(w, 'word match', null, wordsRow)); sep(wordsRow);
-        BAR_LEAD.concat(BAR_WORDS.filter(w => !BAR_LEAD.includes(w))).filter(w => !hits.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
+        lead.concat(words.filter(w => !lead.includes(w))).filter(w => !hits.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
         wordsRow.scrollLeft = 0; return;
       }
     }
-    BAR_LEAD.forEach(w => mk(w, 'word', null, wordsRow));
-    sep(wordsRow); BAR_WORDS.filter(w => !BAR_LEAD.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
+    lead.forEach(w => mk(w, 'word', null, wordsRow));
+    sep(wordsRow); words.filter(w => !lead.includes(w)).forEach(w => mk(w, 'word', null, wordsRow));
   }
   // the word being typed at the cursor (letters only; not after a dot, not in a string or comment)
   function typedPrefix(){
@@ -318,7 +323,7 @@ function attach(cm, o){
   }
   const lite = o.keyset || null;   // a beginner's screen: only the keys it lists, on one row (no cursor pad, no Format)
   if (!lite) renderWords('');
-  (lite ? [] : BAR_SYMBOLS).forEach(s => mk(s, 'sym', SYM_NAMES[s] || null));
+  (lite ? [] : BAR_SYMBOLS).forEach(s => { mk(s, 'sym', SYM_NAMES[s] || null).dataset.sym = s; });
   sep(); const fmtKey = mk('Format', 'fmt', 'Format the query');
   const mkDel = into => { const b = mk('', 'del', 'Delete', into); b.dataset.k = 'Delete'; b.innerHTML = DEL_ICON; return b; };
   mkDel(keysLine); // pinned, so it is never scrolled out of reach
@@ -354,7 +359,7 @@ function attach(cm, o){
     const on = !o.suggestOn || o.suggestOn(); const prefix = on ? typedPrefix() : '';
     const P = prefix.toUpperCase(); shelfRow.textContent = '';
     const add = (label, cls) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + cls; b.textContent = label; shelfRow.append(b); return b; };
-    if (P) COMPLETE_WORDS.filter(w => w.startsWith(P) && w !== P).slice(0, 4).forEach(w => add(w, 'word match'));
+    const m = met(); if (P) COMPLETE_WORDS.filter(w => w.startsWith(P) && w !== P && (!m || m.has(w))).slice(0, 4).forEach(w => add(w, 'word match'));
     const r = on && o.suggest ? o.suggest(cm) : null; let list = r && r.list ? r.list.filter(it => it.k !== 'keyword') : [];
     const bare = it => it.text.trim().replace(/^.*\.(?=[^.]+$)/, '');
     if (P) { // names that start with what you typed first, then names with a camel segment that does; same order otherwise
@@ -408,7 +413,10 @@ function attach(cm, o){
     if (SPACED_OPS.has(s)) { cm.focus(); const cur = cm.getCursor(); const before = cm.getLine(cur.line).slice(0, cur.ch); return cm.replaceSelection((before === '' || /[\s(]$/.test(before) ? '' : ' ') + s + ' ', 'end', '+kbar'); }
     insertSym(s);
   };
-  const insertChip = text => { cm.focus(); const r = o.suggest && o.suggest(cm);
+  const insertChip = text => { cm.focus(); let r = o.suggest && o.suggest(cm);
+    // the cursor is inside a name (someone tapped into it): the new name takes the place of the whole old one
+    const at = cm.getCursor(), ln = cm.getLine(at.line), tail = /^\w+/.exec(ln.slice(at.ch)), lead = /\w+$/.exec(ln.slice(0, at.ch));
+    if (tail && lead && !cm.somethingSelected()) r = {...r, from: r && r.from || {line: at.line, ch: at.ch - lead[0].length}, to: {line: at.line, ch: at.ch + tail[0].length}};
     if (lite && !(r && r.from)) { const c = cm.getCursor(); if (/[\w\]*]$/.test(cm.getLine(c.line).slice(0, c.ch))) text = ' ' + text; }
     if (kb2on() && r && r.from) { const bf = cm.getRange({line: r.from.line, ch: 0}, r.from); if (/[\w\]\)']$/.test(bf) && /^[\w\[]/.test(text)) text = ' ' + text; } if (r && r.from) cm.replaceRange(text, r.from, r.to, '+complete'); else cm.replaceSelection(text, 'end', '+complete'); updateSug(); };
   const isDel = b => b.classList.contains('del');
@@ -623,7 +631,7 @@ function attach(cm, o){
       if (t.t === 'w' && t.v.toLowerCase() === lw && pos !== def.at && text[pos + t.v.length] === '.') aliasMarks.push(cm.markText(at(pos), at(pos + t.v.length), {className: 'ed-aliasuse'}));
       pos += t.v.length;
     }
-    aliasTag.textContent = def.alias + ' = ' + def.target; aliasTag.style.display = ''; aliasTag.style.visibility = 'hidden';
+    aliasTag.textContent = def.alias + ' is a nickname for ' + def.target; aliasTag.style.display = ''; aliasTag.style.visibility = 'hidden';
     const base = space.getBoundingClientRect(); const end = at(def.at + def.len); const lineEnd = {line: end.line, ch: cm.getLine(end.line).length};
     const c = cm.charCoords(lineEnd, 'window'); const W = space.clientWidth; let lx = c.right - base.left + 12; const ly = c.top - base.top + (c.bottom - c.top - aliasTag.offsetHeight) / 2;
     if (lx + aliasTag.offsetWidth > W - 4) { const d0 = cm.charCoords(at(def.at), 'window'); lx = Math.max(4, d0.left - base.left); aliasTag.style.top = (d0.bottom - base.top + 2) + 'px'; }

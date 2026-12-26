@@ -27,7 +27,7 @@ def check_typing(page, wrap, visible, label, label_text):
     assert b['y'] + b['height'] <= ed['y'] + 1, (label, 'bar over editor', b, ed)
     assert c['y'] + c['height'] <= k['y'], (label, 'Check over keys', c, k)
     assert k['y'] + k['height'] <= visible + 1, (label, 'keys below the keyboard', k, visible)
-    assert box(bar.locator('.tysum'))['height'] >= 40 and box(bar)['height'] <= 60, label
+    assert box(bar.locator('.tysum'))['height'] >= 40 and box(bar)['height'] <= 82, label   # the question line and the thin Return row
     # tap to read the whole question, without losing the keyboard
     bar.locator('.tysum').tap()
     expect(bar.locator('.tyfull')).to_be_visible()
@@ -72,7 +72,7 @@ with standalone_url() as url, sync_playwright() as pw:
         wrap = page.locator('#learnv .editor-wrap')
         keyboard_up(wrap)
         check_typing(page, wrap, visible, f'lesson {width} {how}', 'Task 3 of 3')
-        page.keyboard.insert_text('SELECT * FROM dbo.Customers;')
+        page.keyboard.insert_text('SELECT CompanyName, ContactName FROM dbo.Customers;')
         wrap.locator('.tycheck').tap()
         expect(page.locator('#learnv .fb.ok')).to_be_visible()
         assert not errors, errors

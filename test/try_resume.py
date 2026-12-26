@@ -67,7 +67,7 @@ def walkthrough(browser, url, width, height, sequential):
     expect(page.locator('#mnext button:visible, #lnext:visible')).to_have_text('Check again')
     reopen()
     assert editor().evaluate('e => e.CodeMirror.getValue()') == sql
-    editor().evaluate("e => e.CodeMirror.setValue('SELECT * FROM dbo.Customers;')")
+    editor().evaluate("e => e.CodeMirror.setValue('SELECT CompanyName, ContactName FROM dbo.Customers;')")
     action('Check')
     expect(page.locator('#mnext button:visible, #lnext:visible')).to_contain_text('Next: Practice')
     assert not page.evaluate("""lid => JSON.parse(localStorage.getItem('nwlab.learn'))[lid]
@@ -92,7 +92,7 @@ def practice_keeps_way_back(browser, url):
         {steps:{understand:'done', see:'done', try:'done'}, tries:{}, at:'practice', startedAt:'2026-12-20'}}))""", LESSON)
     page.goto('about:blank')
     page.goto(url + '#learn-' + LESSON)
-    page.locator('.prow', has_text='All of Employees').tap()
+    page.locator('.prow', has_text='List staff, find Nancy').tap()
     expect(page.locator('#backToLesson')).to_be_visible()
     banner = page.locator('#lcrumb').inner_text()
     page.locator('#main .CodeMirror').evaluate("e => e.CodeMirror.setValue('SELECT Comp')")

@@ -39,6 +39,14 @@ async def page(b, kw, data, hash='#home', theme='day'):
     await pg.goto(URL + hash); await pg.wait_for_function("document.querySelector('#boot') === null"); await pg.wait_for_timeout(1200)
     return ctx, pg, errs
 async def ev(pg, js): return await pg.evaluate('s => window.__t(s)', js)
+async def leave_lesson(pg):   # the lesson's own screen comes first; the section's moment follows once it is closed
+    await pg.wait_for_selector('#lfin[open]'); await pg.keyboard.press('Escape')
+
+async def next_q(pg):   # phones: the docked main button becomes the way on and the status button is hidden
+    want = (await pg.text_content('#status .nextq')).strip()
+    if await pg.is_visible('#status .nextq'): return await pg.click('#status .nextq')
+    await pg.wait_for_timeout(450); assert (await pg.text_content('#checkBtn')).strip() == want, want; await pg.click('#checkBtn')
+
 async def up(pg): return await ev(pg, "!document.querySelector('#modal').hidden && !!document.querySelector('.secdone')")
 
 async def main():
@@ -52,7 +60,7 @@ async def main():
 
             ctx, pg, errs = await page(b, kw, seed(), hash='#learn-' + LAST)
             check(not await up(pg), 'not before the last step')
-            await ev(pg, "finishLesson()"); await pg.wait_for_timeout(1500)
+            await ev(pg, "finishLesson()"); await leave_lesson(pg); await pg.wait_for_timeout(1500)
             check(await up(pg), 'finishing the last lesson of a section shows the moment')
             t = await pg.text_content('.secdone')
             check('Foundations finished' in t and 'You can now' in t and 'Mix it up' in t, 'name, what you can do, one next step')
@@ -84,7 +92,7 @@ async def main():
             check(await ev(pg, "wu.res[0]") == 'pass', 'a right answer passes')
             check(await pg.text_content('#qid') == first and await pg.is_visible('#qlesson'), 'the topic appears once answered')
             check(await ev(pg, "JSON.parse(localStorage.getItem('nwlab.progress'))[curId]") == 'done', 'solving it counts')
-            await pg.click('#status .nextq'); await pg.wait_for_timeout(500)
+            await next_q(pg); await pg.wait_for_timeout(500)
             check(await pg.text_content('#qid') == 'Mixed 2', 'the next one is veiled again')
             await pg.click('#wuSkip'); await pg.click('#wuSkip'); await pg.wait_for_timeout(700)
             check('Mix again' in await pg.text_content('#modal') and not await ev(pg, "document.querySelector('#app').classList.contains('mixhide')"), 'end card offers another mix')
@@ -92,13 +100,13 @@ async def main():
 
             # from the finish moment itself
             ctx, pg, errs = await page(b, kw, seed(), hash='#learn-' + LAST)
-            await ev(pg, "finishLesson()"); await pg.wait_for_timeout(1500); await pg.click('#secMix'); await pg.wait_for_timeout(900)
+            await ev(pg, "finishLesson()"); await leave_lesson(pg); await pg.wait_for_timeout(1500); await pg.click('#secMix'); await pg.wait_for_timeout(900)
             check(await ev(pg, "view === 'practice' && !!wu.qs.mix"), 'Mix it up starts from the moment')
             check(not errs, 'no page errors %s' % errs); await ctx.close()
 
             if SHOTS and name != '1366':
                 ctx, pg, errs = await page(b, kw, seed(), hash='#learn-' + LAST, theme='night')
-                await ev(pg, "finishLesson()"); await pg.wait_for_timeout(2200); await pg.screenshot(path=f'{SHOTS}/finish_{name}_night.png')
+                await ev(pg, "finishLesson()"); await leave_lesson(pg); await pg.wait_for_timeout(2200); await pg.screenshot(path=f'{SHOTS}/finish_{name}_night.png')
                 await pg.click('#secMix'); await pg.wait_for_timeout(900); await pg.screenshot(path=f'{SHOTS}/mixed_{name}_night.png')
                 await ev(pg, "endWarmup(true); document.querySelector('#modal').hidden = true; location.hash = '#path'"); await pg.wait_for_timeout(900)
                 await pg.screenshot(path=f'{SHOTS}/pathmix_{name}_night.png'); await ctx.close()

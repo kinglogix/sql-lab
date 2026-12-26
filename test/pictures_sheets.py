@@ -66,6 +66,8 @@ async def main():
                 for lesson, (pid, counts) in CASES.items():
                     tag = f'{pid} {size} {theme}'
                     await pg.goto(url + '#learn-' + lesson)
+                    btn = pg.locator('#learnv .lsbtn'); await btn.wait_for(timeout=20000)
+                    if await btn.get_attribute('aria-expanded') == 'false': await btn.click()   # the join lesson keeps it folded
                     fig = pg.locator(f'.lsheet .sqv[data-sqv="{pid}"]'); await fig.wait_for(timeout=20000)
                     await pg.evaluate("async () => { window.__SQLJS = window.__SQLJS || await initSqlJs(); }")
                     check(await fig.locator('.sqv-dots i').count() == len(counts) - 1, f'{tag}: {len(counts) - 1} steps')

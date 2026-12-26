@@ -1,6 +1,11 @@
 {
  "northwind": {
-  "FQ1.3": {"columns": true, "why": {"columns": "You found the right values. Put CompanyName first, then City, then Country."}},
+  "6.7": {"order": true},
+  "8.6": {"order": true},
+  "2.9": {"order": true},
+  "2.10": {"order": true},
+  "9.8": {"order": true},
+  "FQ1.3": {"columns": true, "why": {"columns": "You found the right values. Put CompanyName first, then ContactName, then ContactTitle."}},
   "FQ1.4": {"columns": true},
   "FQ1.6": {"order": true},
   "FQ1.8": {"order": true},

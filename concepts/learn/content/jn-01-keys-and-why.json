@@ -49,7 +49,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "The catalogue team is labelling its premium products. Show each product that costs more than 80, with the name of its category. Tables: `dbo.Products` and `dbo.Categories`. Return: `ProductName`, `CategoryName`. Sort by ProductID.",
+        "prompt": "The catalog team is labeling its premium products. Show each product that costs more than 80, with the name of its category. Tables: `dbo.Products` and `dbo.Categories`. Return: `ProductName`, `CategoryName`. Sort by ProductID.",
         "solution": [
           "SELECT p.ProductName,",
           "       c.CategoryName",
@@ -104,9 +104,9 @@
         },
         {
           "type": "text",
-          "md": "That number is a **key**. In the shop's data, an order holds a `CustomerID` like `VINET`, and the name lives in `Customers`. A **JOIN** matches the keys:\n\n```sql\nSELECT o.OrderID, c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID;\n```\n\n`o` and `c` are nicknames (**aliases**). `ON` says which two columns must be equal."
+          "md": "That number is a **key**. In the shop's data an order holds a `CustomerID`, and the customer's name lives in `Customers`. A **JOIN** matches the two."
         },
-        {"type": "sheet", "id": "sheet-lookup", "alt": "Two sheets, Treats and Shops. XLOOKUP uses each treat's ShopID to bring back the shop's name, which is a JOIN. Asked the other way, what each shop sells, a lookup stops at the first match and misses the apple. A JOIN returns every match, so Farm stall has two rows: Carrot and Apple."},
+        {"type": "sheet", "id": "sheet-lookup", "folded": true, "alt": "Two sheets, Treats and Shops. XLOOKUP uses each treat's ShopID to bring back the shop's name, which is a JOIN. Asked the other way, what each shop sells, a lookup stops at the first match and misses the apple. A JOIN returns every match, so Farm stall has two rows: Carrot and Apple."},
         {
           "type": "callout",
           "variant": "bridge",
@@ -138,7 +138,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Four real orders. `o.` and `c.` say which table each column comes from."
+          "md": "Four real orders. `o` and `c` are nicknames (**aliases**), so `o.OrderID` is read from Orders. `ON` says which two columns must be equal."
         },
         {
           "type": "sql-example",
@@ -337,8 +337,8 @@
         {
           "type": "write",
           "id": "f-on",
-          "prompt": "The produce buyer wants a labelled list of their products. Rebuild the product and category join from See it (ProductName from `dbo.Products`, CategoryName from `dbo.Categories`, sorted by ProductID), with one change: keep only products in CategoryID 7.",
-          "review": "The produce buyer wants a labelled list of their products. From `dbo.Products` and `dbo.Categories`, return ProductName and CategoryName for products in CategoryID 7. Sort by ProductID.",
+          "prompt": "The produce buyer wants a labeled list of their products. Rebuild the product and category join from See it (ProductName from `dbo.Products`, CategoryName from `dbo.Categories`, sorted by ProductID), with one change: keep only products in CategoryID 7.",
+          "review": "The produce buyer wants a labeled list of their products. From `dbo.Products` and `dbo.Categories`, return ProductName and CategoryName for products in CategoryID 7. Sort by ProductID.",
           "solution": [
             "SELECT p.ProductName,",
             "       c.CategoryName",

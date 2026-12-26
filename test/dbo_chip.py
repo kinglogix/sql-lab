@@ -23,8 +23,6 @@ async def main(url):
             check('dbo.' not in await chips(''), f'{w}: not on an empty editor')
             c = await chips('SELECT *\nFROM '); check(c[:1] == ['dbo.'] and 'Suppliers' in c, f'{w}: first after FROM {c[:4]}')
             await pg.screenshot(path=f'/tmp/dbo_{w}.png')
-            r = await pg.evaluate("(() => { const s = document.querySelector('.seg').getBoundingClientRect(), l = document.querySelector('#solTab .lock').getBoundingClientRect(), t = [...document.querySelectorAll('.seg .tab')].map(x => x.getBoundingClientRect().height); return [s.right - l.right, l.width, Math.max(...t) - Math.min(...t)]; })()")
-            check(r[1] > 0 and r[0] >= 4 and r[2] < 1, f'{w}: the padlock stays inside the tabs {r}')
             await pg.locator('#main .chip[data-text="dbo."]:visible').first.tap(); await pg.wait_for_timeout(300)
             c = await names(); check('Suppliers' in c and '[Order Details]' in c and 'dbo.' not in c, f'{w}: then only the tables {c[:4]}')
             await pg.locator('#main .chip[data-text="[Order Details]"]:visible').first.tap(); await pg.wait_for_timeout(200)
@@ -41,6 +39,9 @@ async def main(url):
             check(await value() == 'SELECT *\nFROM dbo.', f'{w}: one tap is one key, even when the row moves: {await value()!r}')
             await pg.wait_for_timeout(900); await pg.evaluate(ghost, [x, y]); await pg.wait_for_timeout(200)
             check(len(await value()) > len('SELECT *\nFROM dbo.'), f'{w}: screen readers can still press keys: {await value()!r}')
+            await pg.evaluate("document.querySelector('#main .CodeMirror').CodeMirror.setValue('SELECT City FROM dbo.Suppliers;')"); await pg.evaluate("document.querySelector('#checkBtn').click()"); await pg.wait_for_timeout(700)   # the first questions show the tabs after a first Check
+            r = await pg.evaluate("(() => { const s = document.querySelector('.seg').getBoundingClientRect(), l = document.querySelector('#solTab .lock').getBoundingClientRect(), t = [...document.querySelectorAll('.seg .tab')].map(x => x.getBoundingClientRect().height); return [s.right - l.right, l.width, Math.max(...t) - Math.min(...t)]; })()")
+            check(r[1] > 0 and r[0] >= 4 and r[2] < 1, f'{w}: the padlock stays inside the tabs {r}')
             check(not errs, f'{w}: no page errors {errs}'); await ctx.close()
         await b.close()
     print(f'{fails} failure(s)'); sys.exit(1 if fails else 0)

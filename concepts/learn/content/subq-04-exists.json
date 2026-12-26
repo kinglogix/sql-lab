@@ -78,7 +78,7 @@
       {
         "type": "write",
         "id": "qc-has-discontinued",
-        "prompt": "The catalogue team needs to know which pages mention a dropped product. Return CategoryID and CategoryName for categories that have at least one discontinued product (Discontinued = 1). Return each category once and sort by CategoryID.",
+        "prompt": "The catalog team needs to know which pages mention a dropped product. Return CategoryID and CategoryName for categories that have at least one discontinued product (Discontinued = 1). Return each category once and sort by CategoryID.",
         "solution": [
           "SELECT c.CategoryID, c.CategoryName",
           "FROM dbo.Categories AS c",

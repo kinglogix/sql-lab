@@ -22,7 +22,7 @@
   },
   "objectives": [
     "Write a single nonrecursive CTE and read its columns in the outer SELECT.",
-    "Recognise when a CTE and a derived table produce the same result."
+    "Recognize when a CTE and a derived table produce the same result."
   ],
   "quickCheck": {
     "passRule": "all-first-try",
@@ -112,7 +112,7 @@
           "type": "visual",
           "id": "mixing-bowl",
           "caption": "Make it, label it, read from it.",
-          "alt": "A basket of ten treats and an empty bowl labelled Counted. The query inside the brackets fills the bowl with one count per kind: Biscuit 4, Carrot 3, Cheese 2, Apple 1. The SELECT after it reads from Counted like a table and lists the kinds, biggest count first."
+          "alt": "A basket of ten treats and an empty bowl labeled Counted. The query inside the brackets fills the bowl with one count per kind: Biscuit 4, Carrot 3, Cheese 2, Apple 1. The SELECT after it reads from Counted like a table and lists the kinds, biggest count first."
         },
         {
           "type": "text",
@@ -217,7 +217,7 @@
         {
           "type": "sql-example",
           "id": "ex-with",
-          "caption": "Summarise units by order and keep orders above 30 units",
+          "caption": "Summarize units by order and keep orders above 30 units",
           "sql": [
             "WITH order_units AS (",
             "    SELECT OrderID, SUM(Quantity) AS units",

@@ -155,7 +155,7 @@ def exercise(browser, origin, device, width, height):
         open_restart(page)
         page.locator('#restartBackup').click()
         expect(page.locator('#confirmRestart')).to_be_hidden()
-        backup_text = page.get_by_role('textbox', name='Backup text').input_value()
+        backup_text = page.locator('.bktext').input_value()
         backup = json.loads(backup_text)
         assert backup['app'] == 'sql-lab'
         for key, value in before.items():
@@ -217,6 +217,7 @@ def exercise(browser, origin, device, width, height):
         expect(page.get_by_role('group', name='Suggestions').get_by_role('button', name='Strict')).to_have_attribute(
             'aria-pressed', 'true')
 
+        page.locator('.bktext').evaluate("e => { e.closest('details').open = true; }")
         page.get_by_role('textbox', name='Backup text').fill(backup_text)
         page.get_by_role('button', name='Restore from pasted text').click()
         with page.expect_event('load'):

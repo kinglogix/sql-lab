@@ -13,9 +13,9 @@
 /* ---------- tokens ---------- */
 :root.lofi-day{
   --bg:#f4ead8; --side:#efe2cc; --card:#fbf3e4; --panel:#f4e8d4; --panel2:#eadbc2;
-  --line:#dcc8a8; --fg:#3f2c26; --muted:#6a5244; --sky:#ad4f37; --onprimary:#fdf5e8;
+  --line:#dcc8a8; --fg:#3f2c26; --muted:#6a5244; --sky:#ad4f37; --skyt:#9c432e;  --onprimary:#fdf5e8;
   --pink:#d98a78; --pinktext:#9c4035; --ok:#3f6b45; --okbg:#e9f0dc; --badbg:#f9e6dc;
-  --warn:#a87824; --code:#fcf5e8; --codefg:#3f2c26; --kw:#2b6670; --str:#a2452f; --num:#76508a;
+  --warn:#a87824; --code:#fcf5e8; --codefg:#3f2c26; --kw:#2b6670; --str:#9f432d; --num:#76508a;
   --selection:#f0dcc0; --rowline:#efe3cf; --hover:#f2e4cd; --scrim:rgba(63,44,38,.3);
   --shadow:rgba(110,70,40,.08); --shadow2:rgba(110,70,40,.18);
   --ink:#4a2f2a; --inkw:2.4px; --edge:#4a2f2a; --focus:#2b6670; --focushalo:rgba(43,102,112,.2);
@@ -24,7 +24,7 @@
 }
 :root.lofi-night{
   --bg:#1c1a33; --side:#1f1c37; --card:#26223f; --panel:#2b2747; --panel2:#353053;
-  --line:#3e3860; --fg:#f0e4cf; --muted:#b2a8c6; --sky:#e2a65a; --onprimary:#2a1d22;
+  --line:#3e3860; --fg:#f0e4cf; --muted:#b2a8c6; --sky:#e2a65a; --skyt:#e2a65a;  --onprimary:#2a1d22;
   --pink:#e59a8c; --pinktext:#f0ab9c; --ok:#8fcab6; --okbg:rgba(143,202,182,.1); --badbg:rgba(229,154,140,.1);
   --warn:#e8c27a; --code:#1b1c30; --codefg:#ece1cd; --kw:#8fd0c4; --str:#f0bb7a; --num:#dcaee0;
   --selection:#3d3763; --rowline:#302b4c; --hover:#302b4e; --scrim:rgba(10,8,22,.55);

@@ -107,6 +107,25 @@
       "difficulty": 3
     },
     {
+      "lesson": "W1",
+      "id": "W1.4",
+      "prompt": "For orders placed in July 1996, show each order with the total freight of all July 1996 orders beside it, rounded to 2 decimals (month_freight). Sort by OrderDate, then OrderID. Return: OrderID, OrderDate, Freight, month_freight.",
+      "hint": "SUM(Freight) OVER () adds up every row WHERE kept, without collapsing them.",
+      "check": "22 rows; month_freight is 1288.18 on each.",
+      "note": "A window total sits beside each row, so no GROUP BY is needed.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT OrderID,\n       OrderDate,\n       Freight,\n       ROUND(SUM(Freight) OVER (), 2) AS month_freight\nFROM dbo.Orders\nWHERE OrderDate >= '1996-07-01'\n  AND OrderDate <  '1996-08-01'\nORDER BY OrderDate, OrderID;"
+        }
+      ],
+      "short": "July 1996 freight total on every row",
+      "concepts": [
+        "over"
+      ],
+      "difficulty": 2
+    },
+    {
       "lesson": "W2",
       "id": "W2.1",
       "prompt": "For Beverages and Condiments (CategoryID 1 and 2), return ProductName, CategoryName, UnitPrice, the average price of the product's own category rounded to 2 decimals (category_avg_price), and UnitPrice minus that average rounded to 2 decimals (diff_from_avg). Sort by CategoryName, then diff_from_avg from highest to lowest, then ProductName.",
@@ -258,6 +277,26 @@
         "dates"
       ],
       "difficulty": 4
+    },
+    {
+      "lesson": "W4",
+      "id": "W4.3",
+      "prompt": "For orders placed in July 1996, show a running total of Freight that starts again for each employee, rounded to 2 decimals (running_freight). Within an employee go by OrderDate; if two share a date, the lower OrderID comes first and the total grows one order at a time. Sort by EmployeeID, OrderDate, OrderID. Return: EmployeeID, OrderID, OrderDate, Freight, running_freight.",
+      "hint": "Keep your running total and add PARTITION BY EmployeeID inside OVER.",
+      "check": "22 rows. The total restarts whenever EmployeeID changes.",
+      "note": "PARTITION BY restarts the window for each group and keeps every row.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT EmployeeID,\n       OrderID,\n       OrderDate,\n       Freight,\n       ROUND(SUM(Freight) OVER (PARTITION BY EmployeeID\n                                ORDER BY OrderDate, OrderID\n                                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), 2) AS running_freight\nFROM dbo.Orders\nWHERE OrderDate >= '1996-07-01'\n  AND OrderDate <  '1996-08-01'\nORDER BY EmployeeID, OrderDate, OrderID;"
+        }
+      ],
+      "short": "Running freight per employee, July 1996",
+      "concepts": [
+        "running-total",
+        "partition-by"
+      ],
+      "difficulty": 3
     },
     {
       "lesson": "W5",

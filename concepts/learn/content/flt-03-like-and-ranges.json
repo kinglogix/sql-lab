@@ -76,7 +76,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "The accounts team is reconciling August 1996. From `dbo.Orders`, show OrderID and OrderDate for orders placed in August 1996. Use >= and <, not BETWEEN. Dates are text written 'YYYY-MM-DD', like '1996-07-01'.",
+        "prompt": "The accounts team is reconciling August 1996. From `dbo.Orders`, show OrderID and OrderDate for orders placed in August 1996. Use >= and <, not BETWEEN. Write dates in quotes as 'YYYY-MM-DD', like '1996-07-01'.",
         "requires": [
           {
             "uses": ">=",
@@ -391,7 +391,7 @@
         {
           "type": "fill",
           "id": "f-range",
-          "prompt": "Show orders placed in July 1996. Fill in the end of the range: the day after July ends, written as text like the date above, 'YYYY-MM-DD'.",
+          "prompt": "Show orders placed in July 1996. Fill in the end of the range: the day after July ends, written in quotes like the date above, 'YYYY-MM-DD'.",
           "scaffold": [
             "SELECT OrderID,",
             "       OrderDate",
@@ -453,7 +453,7 @@
           "type": "write",
           "id": "w-q1",
           "example": "For May, include the first moment in May and stop just before June starts.\n\n`SELECT OrderID FROM dbo.Orders WHERE OrderDate >= '1997-05-01' AND OrderDate < '1997-06-01';`",
-          "prompt": "Finance is checking first-quarter shipments to Germany. From `dbo.Orders`, show OrderID and OrderDate for orders shipped to Germany (ShipCountry 'Germany') and placed in the first three months of 1998. Use >= and < for the dates. Dates are text written 'YYYY-MM-DD', like '1996-07-01'.",
+          "prompt": "Finance is checking first-quarter shipments to Germany. From `dbo.Orders`, show OrderID and OrderDate for orders shipped to Germany (ShipCountry 'Germany') and placed in the first three months of 1998. Use >= and < for the dates. Write dates in quotes as 'YYYY-MM-DD', like '1996-07-01'.",
           "requires": [
             {
               "uses": ">=",

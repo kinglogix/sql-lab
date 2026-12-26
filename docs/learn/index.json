@@ -4,7 +4,7 @@
   {
    "id": "window-functions",
    "course": "window",
-   "title": "Window Functions",
+   "title": "Window functions",
    "summary": "Keep every row and still see totals, ranks, running sums and last period's value: OVER, PARTITION BY, ROW_NUMBER/RANK, frames, LAG/LEAD, share of total and top N per group.",
    "minutes": 128,
    "dataset": "northwind",
@@ -22,7 +22,7 @@
     {
      "id": "wf-01-what-is-a-window",
      "title": "What a window is",
-     "summary": "Summarise without losing your rows: OVER () puts a total or average next to every row.",
+     "summary": "Summarize without losing your rows: OVER () puts a total or average next to every row.",
      "minutes": 21,
      "practice": [
       "W1.1",
@@ -273,7 +273,7 @@
     },
     {
      "id": "subq-02-derived-tables",
-     "title": "Summarise before joining with a derived table",
+     "title": "Summarize before joining with a derived table",
      "summary": "Roll detail rows up to one row per order before joining them to the order headers.",
      "minutes": 21,
      "practice": [
@@ -389,7 +389,7 @@
     {
      "id": "corr-03-join-rewrite",
      "title": "Rewrite a group benchmark as a JOIN",
-     "summary": "Summarise each category once in a grouped result and join that result back to the products.",
+     "summary": "Summarize each category once in a grouped result and join that result back to the products.",
      "minutes": 21,
      "practice": [
       "CO3.1",
@@ -431,8 +431,8 @@
   {
    "id": "ctes",
    "course": "manip",
-   "title": "CTEs (WITH)",
-   "summary": "Build a report in named steps. Summarise, rank and filter, then decide when a temporary table makes sense.",
+   "title": "Named steps (CTEs)",
+   "summary": "Build a report in named steps. Summarize, rank and filter, then decide when a temporary table makes sense.",
    "minutes": 84,
    "dataset": "northwind",
    "exercises": "cte_exercises.json",
@@ -545,8 +545,8 @@
     {
      "id": "fq-01-what-is-a-table",
      "title": "Reading a table",
-     "summary": "Name the parts of a table, then ask for a whole one with SELECT * and FROM.",
-     "minutes": 6,
+     "summary": "Name the parts of a table, then ask it a small question with SELECT and FROM.",
+     "minutes": 4,
      "practice": [
       "FQ1.1",
       "FQ1.2"
@@ -556,9 +556,9 @@
      "stepMinutes": {
       "understand": 1,
       "see": 1,
-      "try": 2,
+      "try": 1,
       "practice": 1,
-      "remember": 1
+      "remember": 0
      }
     },
     {
@@ -723,7 +723,7 @@
    "id": "transforming",
    "course": "intermediate",
    "title": "Transforming",
-   "summary": "Make new columns from maths, keep NULLs from spoiling the answer, divide safely and work with dates and text.",
+   "summary": "Make new columns from math, keep NULLs from spoiling the answer, divide safely and work with dates and text.",
    "minutes": 24,
    "dataset": "northwind",
    "exercises": "trn_exercises.json",
@@ -740,7 +740,7 @@
     {
      "id": "trn-01-calculated-columns",
      "title": "Calculated columns",
-     "summary": "Make a new column from maths on the columns you already have.",
+     "summary": "Make a new column from math on the columns you already have.",
      "minutes": 8,
      "practice": [
       "4.1",
@@ -759,7 +759,7 @@
     },
     {
      "id": "trn-02-nulls-in-math",
-     "title": "NULLs in maths, and dividing safely",
+     "title": "NULLs in math, and dividing safely",
      "summary": "Keep NULLs from spoiling a calculation and avoid dividing by zero.",
      "minutes": 8,
      "practice": [
@@ -802,7 +802,7 @@
   {
    "id": "summarising",
    "course": "intermediate",
-   "title": "Summarising",
+   "title": "Summarizing",
    "summary": "Squash many rows into one number, one number per group, sort the groups, and filter before or after grouping.",
    "minutes": 28,
    "dataset": "northwind",
@@ -1004,6 +1004,8 @@
    {
     "id": "first-query",
     "title": "Your first query",
+    "plain": "Read a table, pick what to show",
+    "lead": "Read a table and choose what to show. Everything else starts here.",
     "kind": "learn",
     "course": "intro",
     "topic": "first-query",
@@ -1018,6 +1020,8 @@
    {
     "id": "filtering",
     "title": "Filtering",
+    "plain": "Only the rows you want",
+    "lead": "Ask for just the rows you need. Grouping later builds on this.",
     "kind": "learn",
     "course": "intermediate",
     "topic": "filtering",
@@ -1034,6 +1038,8 @@
    {
     "id": "transforming",
     "title": "Transforming",
+    "plain": "New columns from old ones",
+    "lead": "Work out new columns from the ones you have. Reports rarely come ready-made.",
     "kind": "learn",
     "course": "intermediate",
     "topic": "transforming",
@@ -1049,7 +1055,9 @@
    },
    {
     "id": "summarising",
-    "title": "Summarising",
+    "title": "Summarizing",
+    "plain": "Groups and totals",
+    "lead": "Turn many rows into totals for each group. Most reports start this way.",
     "kind": "learn",
     "course": "intermediate",
     "topic": "summarising",
@@ -1069,6 +1077,8 @@
    {
     "id": "joins",
     "title": "Joins",
+    "plain": "Two tables at once",
+    "lead": "Answer questions that need two tables. Real data is usually split up.",
     "kind": "learn",
     "course": "joins",
     "topic": "joins",
@@ -1081,6 +1091,8 @@
    {
     "id": "case-when",
     "title": "CASE WHEN",
+    "plain": "Labels by your own rules",
+    "lead": "Label rows by your own rules. Bands and conditional counts come from this.",
     "kind": "learn",
     "course": "manip",
     "topic": "case-when",
@@ -1089,6 +1101,8 @@
    {
     "id": "subqueries",
     "title": "Subqueries",
+    "plain": "A query inside a query",
+    "lead": "Use one answer inside another, like comparing with an average. Named steps build on this.",
     "kind": "learn",
     "course": "manip",
     "topic": "subqueries",
@@ -1100,6 +1114,8 @@
    {
     "id": "correlated-subqueries",
     "title": "Correlated subqueries",
+    "plain": "Compare each row with its group",
+    "lead": "Compare each row with its own group. Window functions later offer another way.",
     "kind": "learn",
     "course": "manip",
     "topic": "correlated-subqueries",
@@ -1107,7 +1123,9 @@
    },
    {
     "id": "ctes",
-    "title": "CTEs",
+    "title": "Named steps (CTEs)",
+    "plain": "A long query, built in steps",
+    "lead": "Break a long query into named steps, so bigger reports stay readable.",
     "kind": "learn",
     "course": "manip",
     "topic": "ctes",
@@ -1124,6 +1142,8 @@
    {
     "id": "window-functions",
     "title": "Window functions",
+    "plain": "Ranks and running totals",
+    "lead": "Rank rows and keep running totals without losing the detail. Good for trends.",
     "kind": "learn",
     "course": "window",
     "topic": "window-functions",
@@ -1132,6 +1152,8 @@
    {
     "id": "challenges",
     "title": "Challenges",
+    "plain": "A mix of everything",
+    "lead": "Mix what you know on new questions, as real requests do.",
     "kind": "practice",
     "lessons": [
      "CH"

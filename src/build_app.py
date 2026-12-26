@@ -9,6 +9,7 @@ What differs from the Claude artifact build (site/):
 Usage:  python3 src/build_app.py      (then serve dist/app over http, e.g. the launchers in dist/)
 """
 import hashlib, json, re, shutil, subprocess, sys
+import contact
 import licenses
 from pathlib import Path
 
@@ -74,10 +75,10 @@ subprocess.run([sys.executable, '-c', render], check=True)
 
 # ---- link-preview image (drawn by src/share/make_share.py); not needed offline, so not cached ----
 shutil.copy(root / 'src/share/share.png', out / 'share.png')
-shutil.copy(root / 'src/privacy.html', out / 'privacy.html')   # public page both app stores ask for
+(out / 'privacy.html').write_text(contact.privacy((root / 'src/privacy.html').read_text(), contact.read()), encoding='utf-8')   # public page both app stores ask for
 SITE_URL = 'https://kinglogix.github.io/sql-lab/'
-TITLE = 'SQL Lab: learn SQL by writing it'
-DESC = 'Learn SQL by writing it. Short lessons and real queries on a sample trading company, SQL Server style, in a cosy study room with Sky the corgi.'
+TITLE = 'SQL Lab: Learn SQL by writing it. Right on your phone.'
+DESC = 'Learn SQL by writing it. Right on your phone. Turn what you know from Excel into SQL, with short lessons, real queries and Sky the corgi.'
 ALT = 'SQL Lab by Biscuit &amp; Bracket. Small screen. Real SQL. Cosy learning.'
 
 # ---- manifest ----

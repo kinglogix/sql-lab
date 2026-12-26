@@ -79,7 +79,7 @@ async def focus_checks(pg, dev):
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(100)
         check(await pg.evaluate("document.querySelector('#dspop').hidden") and await pg.evaluate(act) == 'dsBtn', f'{dev}: Escape closes the world menu, focus back on the world chip')
     # Tables drawer (desktop button row; phone uses the bottom bar Reference)
-    btn = '#tablesBtn' if dev == 'desk' else '#bnav [data-b=reference]'
+    btn = '#topnav [data-v=reference]' if dev == 'desk' else '#bnav [data-b=reference]'
     await pg.focus(btn); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
     check(await pg.evaluate("document.querySelector('#app').classList.contains('drawer-open')"), f'{dev}: drawer opens from the keyboard')
     check(await pg.evaluate("!!document.activeElement.closest('#drawer')"), f'{dev}: focus moves into the drawer')
@@ -107,9 +107,9 @@ async def states(pg, dev, theme, have_axe):
     await pg.evaluate("localStorage.removeItem('nwlab.kb2')")
     await pg.goto(URL + '#practice'); await pg.wait_for_selector('.CodeMirror')
     await pg.evaluate("document.activeElement.blur()")
-    await pg.click('#tablesBtn' if dev == 'desk' else '#bnav [data-b=reference]'); await pg.wait_for_timeout(300)
+    await pg.click('#topnav [data-v=reference]' if dev == 'desk' else '#bnav [data-b=reference]'); await pg.wait_for_timeout(300)
     if have_axe: await axe(pg, f'practice+drawer {dev} {theme}')
-    if dev == 'desk': await pg.click('#tablesBtn'); await pg.wait_for_timeout(500)   # one side panel at a time (all three at 1300px squeeze the page)
+    if dev == 'desk': await pg.click('#topnav [data-v=reference]'); await pg.wait_for_timeout(500)   # one side panel at a time (all three at 1300px squeeze the page)
     await pg.click('#tutorBtn' if dev == 'desk' else '#bnav [data-b=tutor]'); await pg.wait_for_timeout(900)
     if have_axe: await axe(pg, f'practice+tutor {dev} {theme}')
 

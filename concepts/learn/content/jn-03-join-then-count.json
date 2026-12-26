@@ -75,7 +75,7 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "The catalogue team is checking the balance of the range. How many products are in each category? Tables: `dbo.Products` and `dbo.Categories`. Return: `CategoryName` and `products`. Sort by CategoryName.",
+        "prompt": "The catalog team is checking the balance of the range. How many products are in each category? Tables: `dbo.Products` and `dbo.Categories`. Return: `CategoryName` and `products`. Sort by CategoryName.",
         "solution": [
           "SELECT c.CategoryName,",
           "       COUNT(*) AS products",

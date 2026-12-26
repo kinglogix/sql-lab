@@ -16,6 +16,7 @@ CARDS = [c for c in PL['cards'] if c['stop'] in STOPS]     # first-query joins i
 BY = {c['id']: c for c in PL['cards']}
 TITLE = {s['id']: s['title'] for s in IDX['path']['stops']}
 _TOP = {t['id']: t for t in IDX['topics']}
+SOL = {e['id']: e['queries'][0]['tsql'] for e in json.loads((ROOT / 'site/questions.json').read_text())['exercises'] if e.get('queries')}
 def UP(stop):
     # Up next text for a stop: learn stops open on lesson 1, practice-only stops say Practice: <title>
     s = next(x for x in IDX['path']['stops'] if x['id'] == stop); t = _TOP.get(s.get('topic'))
@@ -32,6 +33,10 @@ async def newpage(b, w=390, h=844, night=False, rm=False, js='', url=APP, hash_=
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
     await pg.add_init_script(FAKE)
+    async def peek(r):   # lets the test read the proof query's reference answer
+        res = await r.fetch(); html = await res.text()
+        await r.fulfill(response=res, body=html.replace('async function boot(){', 'window.__t = s => eval(s);\nasync function boot(){', 1))
+    await pg.route('**/index.html*', peek)
     await pg.add_init_script("if (!sessionStorage.getItem('sp')) { sessionStorage.setItem('sp','1'); " + ("localStorage.setItem('nwlab.theme', JSON.stringify('night'));" if night else "localStorage.setItem('nwlab.theme', JSON.stringify('day'));") + js + " }")
     await pg.goto(url + hash_); await pg.wait_for_timeout(900)
     return pg, errs, ctx
@@ -62,9 +67,21 @@ async def run_check(pg, plan):
         await answer(pg, r)
     await pg.wait_for_selector('#plTitle')
 
+async def choose(pg, sel):
+    """pick a level; if the one question about tools comes next, skip it"""
+    await pg.click(sel); await pg.wait_for_timeout(300)
+    if await pg.locator('#toolsSkip').count(): await pg.click('#toolsSkip')
+
+async def prove(pg):
+    """past the first stop, the furthest claim gets one written query: answer it rightly"""
+    top = (await ls(pg, 'placement.session'))['pl']['result']['proof']
+    await pg.wait_for_selector('#plSql .CodeMirror')
+    await pg.evaluate("id => document.querySelector('#plSql .CodeMirror').CodeMirror.setValue(window.__t('PL_PROOF')[id][2])", top)
+    await pg.click('#plCheck'); await pg.wait_for_selector('#plContinue')
+
 async def begin(b, level, **kw):
     pg, errs, ctx = await newpage(b, js=NAMED, **kw)
-    await past_first_query(pg); await pg.click('#lv-' + level); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(400)
+    await past_first_query(pg); await choose(pg, '#lv-' + level); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(400)
     return pg, errs, ctx
 
 async def main():
@@ -81,8 +98,7 @@ async def main():
             await pg.wait_for_selector('#app.v-practice')
             check(await txt(pg, '#qid') == 'FQ1.1', 'Direct Practice opens a one-table task')
             check(await ls(pg, 'level') is None, 'trying the editor does not choose a level')
-            await pg.click('.firstColumns summary')
-            check(await pg.locator('.firstColumns .rcol:visible').count() == 8, 'all eight return columns are available')
+            check('Return: CompanyName and City' in await pg.locator('.qprompt').inner_text(), 'both return columns are named in the question (the chips stay hidden on the calm first one)')
             await ctx.close()
 
             for level, finish in [('some', '#plContinue'), ('regular', '#plReview')]:
@@ -97,13 +113,20 @@ async def main():
                 check(visible, 'name field focused above navigation')
                 await pg.keyboard.press('Enter')
                 check(await pg.locator('#homeLevel .hlv').count() == 3, 'Enter in the name field stays on the screen')
-                await pg.click('#lv-' + level)
+                await choose(pg, '#lv-' + level)
                 await pg.wait_for_selector('.ckcard')
                 await run_check(pg, [True, False, False])
                 await pg.reload()
                 await pg.click(finish)
                 await pg.wait_for_selector('#upTitle')
                 check(not await pg.is_visible('#homeWorld'), f'{level} returns Home after {finish}')
+                # the check marked lessons, so (as after a lesson) a question comes first and the world is asked on a later visit
+                await pg.click('#bnav [data-b=practice]'); await pg.wait_for_timeout(600)
+                check(await pg.locator('#homeWorld').count() == 0, f'{level}: no world question before a first solve')
+                await pg.evaluate("location.hash = 'practice'"); await pg.wait_for_selector('#app.v-practice .CodeMirror'); await pg.wait_for_timeout(400)
+                await pg.evaluate("s => document.querySelector('#main .CodeMirror').CodeMirror.setValue(s)", SOL[await txt(pg, '#qid')])
+                await pg.click('#checkBtn'); await pg.wait_for_selector('#status.pass')
+                await pg.click('#bnav [data-b=home]'); await pg.wait_for_selector('#upTitle')
                 await pg.click('#bnav [data-b=practice]')
                 await pg.wait_for_selector('#worldTitle:focus')
                 await pg.click('#worldSkip')
@@ -143,7 +166,7 @@ async def main():
             for choice, level in [('#lv-new', 'new')]:
                 pg, errs, ctx = await newpage(b, js=NAMED)
                 await past_first_query(pg)
-                await pg.click(choice)
+                await choose(pg, choice)
                 await pg.locator('#chapterLive[data-scene="1"] .CodeMirror').wait_for()
                 check(await ls(pg, 'level') == level, f'{level}: level stored')
                 check(await ls(pg, 'placement') is None, f'{level}: no placement marks')
@@ -165,7 +188,7 @@ async def main():
             check(await pg.evaluate('location.hash') == '#cards-placement', 'some: the check opens in the cards UI')
             first = await cur_card(pg)
             check(first['id'] == CARDS[0]['id'], f'some: starts at the easiest card ({first["id"]})')
-            check(await pg.locator('.ckdash i').count() == len(CARDS), f'some: one dot per stop ({len(CARDS)})')
+            check(await txt(pg, '#plCount') == f'1 of {len(CARDS)}', f'some: one card per stop, counted ({len(CARDS)})')
             check(set(c['kind'] for c in CARDS) <= {'predict', 'which', 'words', 'bug'}, 'cards are predict/which/words/bug only')
             await pg.screenshot(path=str(OUT / 'card_day_390.png'))
             for c in await pg.query_selector_all('.ckcard'): pass
@@ -173,11 +196,12 @@ async def main():
             mid = await cur_card(pg); await pg.locator('.ckopt, .ckline').first.wait_for()
             await pg.screenshot(path=str(OUT / 'card_third_390.png'))
             await answer(pg, False); await answer(pg, False); await pg.wait_for_selector('#plTitle')
+            check(await pg.locator('#plProof').count() == 1 and await pg.locator('#plContinue').count() == 0, 'end: one written query before Continue')
+            await prove(pg)
             ids = [c['id'] for c in CARDS]
             check(await txt(pg, '#plTitle') == f"Start with {TITLE[CARDS[2]['stop']]}", f'two misses in a row stop it; start = first stop not tested out ({await txt(pg, "#plTitle")})')
-            known = f"{TITLE[CARDS[0]['stop']]} and {TITLE[CARDS[1]['stop']]}: you know those."
-            known = 'You can skip ' + known
-            check(await txt(pg, '#plKnown') == known, f'end: what was marked as known ({await txt(pg, "#plKnown")})')
+            known = f"Looks familiar: {TITLE[CARDS[0]['stop']]} and {TITLE[CARDS[1]['stop']]}."
+            check(await txt(pg, '#plKnown') == known and 'skip these' in await txt(pg, '#plSkipNote'), f'end: what was marked as known ({await txt(pg, "#plKnown")})')
             body = (await pg.text_content('#cardsv')).lower()
             check('score' not in body and 'fail' not in body and 'wrong' not in body and ' of ' not in body.replace('right of', ''), 'end: no scores or pressure wording')
             check(await pg.is_visible('#plContinue') and await pg.is_visible('#plReview'), 'end: Continue and Review anyway')
@@ -189,9 +213,6 @@ async def main():
             await pg.click('#plContinue'); await pg.wait_for_selector('#upTitle')
             check(await txt(pg, '#upTitle') == UP(CARDS[2]['stop']), f'Continue opens Home with Up next moved ({await txt(pg, "#upTitle")})')
             check(await pg.locator('#homeFirst').count() == 0, 'Continue: no first-open screen again')
-            # Home strip: tested stops are ticked, softly
-            strip = await pg.evaluate("[...document.querySelectorAll('.hstop')].map(e => e.className + '|' + (e.getAttribute('aria-label') || e.textContent))")
-            check(any('to' in s.split('|')[0].split() and 'tested out' in s for s in strip), f'Home strip: tested-out stops marked softly ({strip})')
             # the Path: soft "Tested out" tags
             await pg.evaluate("location.hash = '#path'"); await pg.wait_for_selector('.plist .stl')
             tags = await pg.locator('.plist .ttag').all_text_contents()
@@ -209,7 +230,7 @@ async def main():
             check(await txt(pg, '#plTitle') == f"Start with {TITLE[CARDS[0]['stop']]}", 'redo: starts at the first stop')
             check('begin at the first stop' in (await txt(pg, '#plKnown')).lower() or 'fresh start' in (await txt(pg, '#plKnown')).lower(), 'redo: gentle wording when nothing is marked')
             await pg.click('#plContinue'); await pg.wait_for_selector('#upTitle')
-            check(await txt(pg, '#upTitle') == UP(CARDS[0]['stop']) and await pg.locator('.hstop.to').count() == 0, 'redo: the old marks were taken back')
+            check(await txt(pg, '#upTitle') == UP(CARDS[0]['stop']) and not await ls(pg, 'learnTopics') and not await ls(pg, 'learnStops'), 'redo: the old marks were taken back')
             check(not errs, f'some: no page errors {errs}'); await ctx.close()
 
             # ===== 5. a miss then a hit then misses: only two IN A ROW stop it; learn stops get the lesson marks =====
@@ -233,17 +254,24 @@ async def main():
             check(set(lstops) == {c['stop'] for c in CARDS} - set(learn_stops), f'stops without a topic yet: kept in learnStops ({list(lstops)})')
             lr = await ls(pg, 'learn') or {}
             check(lr and all(r.get('testedOut') and not r.get('completedAt') for r in lr.values()), 'lessons: skipped-as-known, not completed (Practice stays open)')
-            check((await txt(pg, '#plKnown')).startswith(('You can skip', 'You know')), 'all right: kind wording')
+            await prove(pg)
+            check(await ls(pg, 'placement') == pl, 'all right: a right written query keeps every mark')
+            check((await txt(pg, '#plKnown')).startswith('Looks familiar: '), 'all right: kind wording')
+            check(await pg.is_visible('#plRequest'), 'all right: far along, a real request leads and the lessons stay one tap away')
             await pg.wait_for_timeout(2000); await pg.screenshot(path=str(OUT / 'end_all_day_390.png'))
-            await pg.click('#plContinue'); await pg.wait_for_selector('#upTitle')
+            await pg.click('#plContinue'); await pg.wait_for_selector('#learnv .stepper li, #upTitle')
+            await pg.evaluate("location.hash = '#home'"); await pg.wait_for_selector('#upTitle')
             nxt = next(s for s in IDX['path']['stops'] if s['id'] not in pl['tested'])
             check(await txt(pg, '#upTitle') != '' and nxt['id'] == pl['start'], f'all right: Up next is the first stop without a card ({pl["start"]})')
             await pg.evaluate("location.hash = '#path'"); await pg.wait_for_selector('.plist .stl, .plist .st')
             check(await pg.locator('.plist .ttag').count() == len(CARDS), 'Path: a Tested out tag on every tested stop')
+            # "Lessons: ..." opened a lesson, which would rightly stay Up next: forget that visit before taking the marks back
+            await pg.evaluate("(() => { const l = JSON.parse(localStorage.getItem('nwlab.learn')); for (const k in l) if (!l[k].placedSteps) delete l[k]; localStorage.setItem('nwlab.learn', JSON.stringify(l)); localStorage.removeItem('nwlab.lastWork'); localStorage.removeItem('nwlab.place'); })()")
+            await pg.reload(); await pg.wait_for_selector('.plist .stl, .plist .st')
             # Review anyway takes the marks back
             await pg.evaluate("location.hash = '#cards-placement'"); await pg.wait_for_selector('.ckcard'); await run_check(pg, [True] * len(CARDS))
             await pg.click('#plReview'); await pg.wait_for_selector('#upTitle')
-            check(await txt(pg, '#upTitle') == UP(IDX['path']['stops'][0]['id']) and await pg.locator('.hstop.to').count() == 0, 'Review anyway: marks taken back, Home starts at the beginning')
+            check(await txt(pg, '#upTitle') == UP(IDX['path']['stops'][0]['id']) and not await ls(pg, 'learnTopics') and not await ls(pg, 'learnStops'), 'Review anyway: marks taken back, Home starts at the beginning')
             check(not (await ls(pg, 'learnTopics')) and not (await ls(pg, 'learnStops')), 'Review anyway: stored marks gone')
             lr = await ls(pg, 'learn') or {}
             check(all(not r.get('testedOut') and not r['steps'] for r in lr.values()), 'Review anyway: lesson marks gone too')
@@ -253,7 +281,7 @@ async def main():
             ids = [c['id'] for c in CARDS]
             for plan in ([True, False, True, False, False], [False, True, True, False, True, True, False, True, True]):
                 pg, errs, ctx = await begin(b, 'regular')
-                check((await cur_card(pg))['id'] == CARDS[0]['id'] and await pg.locator('.ckdash i').count() == len(CARDS), 'regular: starts at the first card, all dealt')
+                check((await cur_card(pg))['id'] == CARDS[0]['id'] and await txt(pg, '#plCount') == f'1 of {len(CARDS)}', 'regular: starts at the first card, all dealt')
                 await run_check(pg, plan)
                 seen, streak = [], 0
                 for c, ok in zip(CARDS, plan):
@@ -268,7 +296,7 @@ async def main():
 
             # ===== 8. phone/desktop/night/reduced motion on a card and the end screen =====
             for w, h, night, rm, tag in [(1280, 800, False, False, 'day_1280'), (390, 844, True, False, 'night_390'), (360, 740, False, True, 'rm_360')]:
-                pg, errs, ctx = await newpage(b, w=w, h=h, night=night, rm=rm, js=NAMED); await past_first_query(pg); await pg.click('#lv-some'); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(400)
+                pg, errs, ctx = await newpage(b, w=w, h=h, night=night, rm=rm, js=NAMED); await past_first_query(pg); await choose(pg, '#lv-some'); await pg.wait_for_selector('.ckcard'); await pg.wait_for_timeout(400)
                 check(await nohscroll(pg), f'card {tag}: no horizontal scroll')
                 if w == 360:
                     c = await cur_card(pg)

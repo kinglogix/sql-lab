@@ -1,4 +1,4 @@
-"""Warm-ups that rehearse writing: lesson write cards, cousin questions, "rewritten from memory", resume, keyboard-open phones.
+"""Warm-ups that rehearse writing: lesson write cards, cousin questions, the from-memory record, resume, keyboard-open phones.
 The lesson content lands on another branch, so a `warmup: true` write block is injected into a lesson file via a route.
 Run:  ./test/serve.sh && python3 test/warmup_writes.py   (BASE overrides the URL; SHOTS=<dir> saves screenshots)"""
 import asyncio, json, os, sys
@@ -85,13 +85,9 @@ async def grading(ctx):
     check(not errs, 'no page errors %s' % errs); await pg.close()
 
     pg, errs = await newpage(ctx, {'learnCards': card(), 'review': due(KEY)})
-    check(await pg.locator('#againTxt').count() == 0, 'no line before there is anything to say')
     await warm_click(pg); await put(pg, SOL); await pg.click('#lwuCheck')
     h = (await ls(pg, 'help'))[KEY]
     check(h.get('again') == await pg.evaluate(TODAY) and h.get('with') is False, 'solved again later recorded')
-    await pg.click('#lwuNext'); await pg.wait_for_timeout(300)
-    await pg.evaluate("location.hash = 'home'"); await pg.wait_for_timeout(400)
-    check(await pg.text_content('#againTxt') == '1 rewritten from memory this week', 'quiet Home line')
     check(not errs, 'no page errors %s' % errs); await pg.close()
 
     pg, errs = await newpage(ctx, {'learnCards': card(), 'review': due(KEY, solved='2999-01-01'), 'help': {}})

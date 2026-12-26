@@ -80,7 +80,7 @@ async def main(url):
         for size in ('360', '412', '716', '1366'):
             pg = await open_(b, url, size)
             await past_first_query(pg)
-            hidden = ['#bnav', '#dsBtn', '#topnav', '#notesBtn', '#tablesBtn', '#setBtn']
+            hidden = ['#bnav', '#dsBtn', '#topnav', '#setBtn']
             check(not any([await seen(pg, s) for s in hidden]) and await seen(pg, '#themeBtn'), f'{size}: first question shows only logo and theme')
             await shot(pg, f'{size}-name')
             await pg.fill('#welcomeName', 'Sam'); await pg.press('#welcomeName', 'Enter')
@@ -184,7 +184,7 @@ async def main(url):
         t = await pg.eval_on_selector('.setgrp:last-of-type summary small, #grpProgress summary small', "e => [e.textContent, e.scrollWidth <= e.clientWidth + 1]")
         check(t[0].endswith(' solved') and '·' not in t[0] and t[1], f'360: progress summary is short and whole ({t})')
         await pg.context.close()
-        # Sky sits up by day and curls up at night: in both she stays clear of the "Chapter done" title
+        # Sky is awake for this win, day and night, and stays clear of the "Chapter done" title
         for size in ('360', '412', '1366'):
             for theme in ('day', 'night'):
                 pg = await open_(b, url, size, dict(LEARNER, dataChapter={'v': 2, 'step': 4, 'done': True, 'wrap': True}), 'before-first-query', theme)
@@ -192,7 +192,7 @@ async def main(url):
                 gap, pose = await pg.evaluate("""(() => { const sky = document.querySelector('.data-start .sky'), art = [...sky.querySelectorAll('svg')].filter(e => e.getClientRects().length);
                     const title = [...document.querySelectorAll('.data-start h1, .data-start h2')].find(e => e.getClientRects().length);
                     return [art.length && title ? Math.min(...art.map(e => e.getBoundingClientRect().top)) - title.getBoundingClientRect().bottom : null, sky.dataset.pose]; })()""")
-                check(gap is not None and gap >= 0 and pose == ('curl' if theme == 'night' else 'sit'), f'{size} {theme}: Sky ({pose}) clear of the Chapter done title ({gap}px)')
+                check(gap is not None and gap >= 0 and pose == 'sit', f'{size} {theme}: Sky ({pose}) clear of the Chapter done title ({gap}px)')
                 await pg.context.close()
         # 3. Home
         for size in ('360', '412', '1366'):
@@ -203,9 +203,9 @@ async def main(url):
                     check(title in await pg.text_content('#upTitle') and await pg.locator('#home .btn.primary:visible').count() == 1, f'{size} {theme} {name}: one Up next')
                     check(not await pg.locator('#homeWorlds, #hNotes, #hTables, .htool, #home .hquiet').count(), f'{size} {theme} {name}: no worlds or study-tools cards')
                     check(await pg.locator('#home .hpill').count() == (0 if name == 'home-new' else 1) and not await pg.locator('#cardsEntry').count(), f'{size} {theme} {name}: the short session only once there is something to practise')
-                    if name == 'home-mid': check(await pg.text_content('#qsBtn') == 'Got 5 minutes? Practise a little', f'{size} {theme}: the short session is an invitation')
+                    if name == 'home-mid': check(await pg.text_content('#qsBtn') == 'Got 5 minutes? Practice a little', f'{size} {theme}: the short session is an invitation')
                     text = await pg.inner_text('#home .hwrap')
-                    check(' of 130' not in text, f'{size} {theme} {name}: no "x of 130"')
+                    check(' of 150' not in text, f'{size} {theme} {name}: no "x of 150"')
                     check(await pg.locator('#progLine').count() == (1 if name == 'home-mid' else 0), f'{size} {theme} {name}: progress line hidden at zero')
                     check(not await pg.evaluate(CARDS), f'{size} {theme} {name}: Sky clear of card outlines {await pg.evaluate(CARDS)}')
                     if size == '360': check(await above_nav(pg, '#upBtn') and not await pg.locator('#home .hstrip').count(), f'{size} {theme} {name}: Up next without scrolling, no path strip on the phone')
@@ -324,8 +324,8 @@ async def main(url):
                 pg = await open_(b, url, size, MID, theme=theme)
                 await pg.click('#setBtn'); await pg.wait_for_selector('.sheet.settings')
                 g = await pg.evaluate("[...document.querySelectorAll('.setgrp')].map(d => [d.id, d.open, d.querySelector('summary small').textContent])")
-                check([x[0] for x in g] == ['grpYou', 'grpWorlds', 'grpLook', 'grpSeasons', 'grpEditor', 'grpSounds', 'grpProgress'], f'{size} {theme}: groups ({[x[0] for x in g]})')
-                check([x[1] for x in g] == [True] + [False] * 6 and all(x[2] for x in g), f'{size} {theme}: first open, every group has a summary')
+                check([x[0] for x in g] == ['grpYou', 'grpWorlds', 'grpLook', 'grpEditor', 'grpSounds', 'grpProgress'], f'{size} {theme}: groups ({[x[0] for x in g]})')
+                check([x[1] for x in g] == [True] + [False] * 5 and all(x[2] for x in g), f'{size} {theme}: first open, every group has a summary')
                 check(not await pg.locator('#setCourses').count(), f'{size} {theme}: no courses in the app build')
                 check(await pg.evaluate("+getComputedStyle(document.querySelector('.shead')).zIndex > 4"), f'{size} {theme}: Settings title sits above hand-drawn outlines (layer 4)')
                 await shot(pg, f'{size}-settings-{theme}')

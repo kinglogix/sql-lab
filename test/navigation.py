@@ -22,7 +22,7 @@ LAYOUTS = [
     ("desktop_day", 1440, 900, False, "day"),
 ]
 LONG_QUERY = "SELECT OrderID, ShipCountry\nFROM dbo.Orders\nORDER BY OrderID;"
-CORRECT_QUERY = "SELECT *\nFROM dbo.Suppliers\nORDER BY SupplierID;"
+CORRECT_QUERY = "SELECT CompanyName, City\nFROM dbo.Suppliers\nORDER BY SupplierID;"
 EDITOR = "#main .CodeMirror"
 
 
@@ -71,7 +71,9 @@ async def unchanged_editor(page, sql):
     assert state == {"sql": sql, "cursor": {"line": 1, "ch": 4}}, state
 
 
-async def scroll_down(page, selector):
+async def scroll_down(page, selector, may_fit=False):
+    if may_fit and await page.locator(selector).evaluate("node => node.scrollHeight - node.clientHeight <= 35"):
+        return   # side by side on an open fold, the question, query and result all fit: nothing to scroll
     scroll = await page.locator(selector).evaluate(
         "node => { node.scrollTop = node.scrollHeight; return node.scrollTop; }",
     )
@@ -98,6 +100,9 @@ async def practice(page, url, name):
     await unchanged_editor(page, LONG_QUERY)
     await show(page, ".results .rhead", "#main", bars)
     await show(page, ".results thead", "#main", bars)
+    if name.startswith("unfolded"):   # Run never pushes the query out of sight here
+        await show(page, "#qprompt", "#main")
+        await show(page, "#main .editor-wrap", "#main")
     await screenshot(page, name + "_run")
 
     # Returning to the same question keeps its scroll and cursor.
@@ -111,7 +116,7 @@ async def practice(page, url, name):
 
     # DOM activation preserves the deep scroll position before the app handles
     # navigation. A Playwright click would scroll the pager into view first.
-    await scroll_down(page, "#main")
+    await scroll_down(page, "#main", name.startswith("unfolded"))
     await page.locator("#nextBtn").evaluate("button => button.click()")
     await expect(qid).to_have_text("FQ1.2")
     await show(page, "#qprompt", "#main", bars)
@@ -120,7 +125,7 @@ async def practice(page, url, name):
     await edit(page, LONG_QUERY)
     await page.locator("#runBtn").click()
     await expect(page.locator("#rmeta")).to_contain_text("830 rows")
-    await scroll_down(page, "#main")
+    await scroll_down(page, "#main", name.startswith("unfolded"))
     await page.locator("#prevBtn").evaluate("button => button.click()")
     await expect(qid).to_have_text("FQ1.1")
     await show(page, "#qprompt", "#main", bars)
@@ -142,6 +147,7 @@ async def practice(page, url, name):
     await unchanged_editor(page, CORRECT_QUERY)
     await show(page, "#status", "#main", bars)
     await screenshot(page, name + "_check")
+    await page.wait_for_timeout(500)   # a double tap on Check must not skip past the verdict
     await page.get_by_role("button", name="Next question →", exact=True).click()
     await expect(qid).to_have_text("FQ1.2")
     await show(page, "#qprompt", "#main", bars)
@@ -201,8 +207,12 @@ async def return_positions(page, url):
 
 
 async def quick_and_reference(page, url):
+    await page.evaluate("""() => { const all = JSON.parse(localStorage.getItem('nwlab.learn') || '{}');
+        for (const l of ['fq-01-what-is-a-table', 'fq-02-select-columns', 'fq-03-order-and-top']) all[l] = {steps: {}, tries: {}, startedAt: '2026-01-01', completedAt: '2026-01-01'};
+        localStorage.setItem('nwlab.learn', JSON.stringify(all)); }""")   # short sessions use only what was taught
     await page.goto(url + "#home")
-    await page.locator("#qsBtn").click()
+    await page.reload()
+    await page.locator("#qsBtn").evaluate("b => b.click()")   # a phone hides it beside today's question
     await expect(page.locator("#qsPos")).to_contain_text("1 of")
     await scroll_down(page, "#main")
     await page.locator("#wuSkip").evaluate("b => b.click()")

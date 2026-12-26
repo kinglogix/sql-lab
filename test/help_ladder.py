@@ -61,7 +61,7 @@ with standalone_url() as url, sync_playwright() as pw:
     expect(card.locator('.wsol pre')).to_be_visible()
     expect(card.locator('.fb.no')).to_have_count(0)
     expect(card.locator('.fb.info')).to_contain_text('Answer shown')
-    write('SELECT * FROM dbo.Customers;')
+    write('SELECT CompanyName, ContactName FROM dbo.Customers;')
     expect(card.locator('.fb.ok .helpd')).to_have_text('with help')
     expect(page.locator('.tpip.h')).to_have_count(1)
     assert stored(page, 'help')[LESSON + ':w-customers']['with']
@@ -105,9 +105,10 @@ with standalone_url() as url, sync_playwright() as pw:
     wrap.locator('.CodeMirror').evaluate("""e => e.CodeMirror.setValue('SELECT * FROM dbo.Customers;')""")
     page.wait_for_timeout(200)
     qid = page.locator('#qid').inner_text()
+    attempt('SELECT City FROM dbo.Suppliers;')   # the first questions show the result tabs after a first Check
     page.locator('#solTab').tap()
     expect(page.locator('#lockmsg')).to_be_visible()
-    assert qid not in stored(page, 'help'), 'asking is not peeking'
+    assert not stored(page, 'help').get(qid, {}).get('helpAt'), 'asking is not peeking'
     assert not errors, errors
     print('PASS Practice peek asks once and marks solved with help')
     browser.close()

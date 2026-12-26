@@ -4,9 +4,9 @@ SQL Lab itself: © 2026 Biscuit & Bracket. All rights reserved. Starfall Arena, 
 
 ========================================================================
 Northwind sample data
-The tables you practise on (Microsoft SQL Server Sample Code).
+The tables you practice on (Microsoft SQL Server Sample Code).
 © Microsoft Corporation
-Licence: MIT
+License: MIT
 Converted for SQL Lab from a SQL Server script into a browser format; some columns are left out.
 ========================================================================
 
@@ -40,8 +40,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 sql.js
 Runs the database inside your browser.
 © 2017 sql.js authors
-Licence: MIT
-The authors list follows the licence.
+License: MIT
+The authors list follows the license.
 ========================================================================
 
 MIT license
@@ -102,7 +102,7 @@ Ophir LOJKINE <pere.jobs@gmail.com> (https://github.com/lovasoa)
 SQLite
 The database engine inside sql.js.
 Its authors disclaim copyright
-Licence: Public domain
+License: Public domain
 ========================================================================
 
 SQLite is in the public domain. Its source files carry this notice in place of a licence:
@@ -118,7 +118,7 @@ a legal notice, here is a blessing:
 Emscripten runtime
 Support code compiled into sql.js.
 © Emscripten authors
-Licence: MIT or University of Illinois/NCSA
+License: MIT or University of Illinois/NCSA
 ========================================================================
 
 Emscripten is available under 2 licenses, the MIT license and the
@@ -227,7 +227,7 @@ flag will run closure compiler from third_party/).
 musl C library
 Part of the Emscripten runtime inside sql.js.
 © Rich Felker and others
-Licence: MIT
+License: MIT
 ========================================================================
 
 musl as a whole is licensed under the following standard MIT license:
@@ -428,7 +428,7 @@ obstacle to adoption, that text has been removed.
 CodeMirror 5
 The SQL editor.
 © Marijn Haverbeke and others
-Licence: MIT
+License: MIT
 ========================================================================
 
 MIT License
@@ -457,7 +457,7 @@ THE SOFTWARE.
 Fredoka
 Headings.
 © 2016 The Fredoka Project Authors
-Licence: SIL OFL 1.1
+License: SIL OFL 1.1
 Unmodified subset files, as shipped by Fontsource.
 ========================================================================
 
@@ -559,7 +559,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 Hanken Grotesk
 Reading text.
 © 2021 The Hanken Grotesk Project Authors
-Licence: SIL OFL 1.1
+License: SIL OFL 1.1
 Unmodified subset files, as shipped by Fontsource.
 ========================================================================
 
@@ -661,7 +661,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 JetBrains Mono
 Code.
 © 2020 The JetBrains Mono Project Authors
-Licence: SIL OFL 1.1
+License: SIL OFL 1.1
 Unmodified subset files, as shipped by Fontsource.
 ========================================================================
 
@@ -763,7 +763,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 UI sounds: SND01 "sine"
 Soft taps and chimes.
 Yasuhiro Tsuchiya; SND (snd.dev), Dentsu Inc.
-Licence: SND terms of use
+License: SND terms of use
 ========================================================================
 
 SND01 "sine" by Yasuhiro Tsuchiya, from SND (snd.dev), Dentsu Inc.

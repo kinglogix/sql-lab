@@ -81,7 +81,7 @@
       {
         "type": "write",
         "id": "qc-write", "order": true,
-        "prompt": "The catalogue team wants to feature its premium items. From `dbo.Products`, show ProductName and UnitPrice for the 2 most expensive products, most expensive first.",
+        "prompt": "The catalog team wants to feature its premium items. From `dbo.Products`, show ProductName and UnitPrice for the 2 most expensive products, most expensive first.",
         "solution": [
           "SELECT TOP 2 ProductName,",
           "       UnitPrice",

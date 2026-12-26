@@ -151,7 +151,7 @@ async def main():
         sw = await pg.evaluate('document.documentElement.scrollWidth'); check(sw <= 1440, 'desktop: no horizontal scroll')
 
         # ---------- Settings toggle ----------
-        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_selector('#setRoam')
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp, .morelooks').forEach(d => d.open = true)"); await pg.wait_for_selector('#setRoam')
         check(await pg.get_attribute('#setRoam', 'aria-checked') == 'true', 'Settings > Look & Sky: "Let Sky explore the page" is on by default')
         check(await pg.locator('#setLook #setRoam').count() == 1, 'toggle lives in Look & Sky')
         await pg.click('#setRoam'); await pg.keyboard.press('Escape')
@@ -160,15 +160,15 @@ async def main():
         check(not await pg.evaluate("__sqlLabSky.roamNow('watch')"), 'toggle off -> no trips')
         await cm_set(pg, D1); await pg.click('#checkBtn'); await pg.wait_for_timeout(1500)
         check(not await R(pg, 'out'), 'toggle off -> correct Check stays a nook celebration')
-        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.click('#setRoam'); await pg.keyboard.press('Escape'); await pg.click('.qprompt')
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp, .morelooks').forEach(d => d.open = true)"); await pg.click('#setRoam'); await pg.keyboard.press('Escape'); await pg.click('.qprompt')
         check(await pg.evaluate("__sqlLabSky.roamNow('watch')"), 'toggle on again -> she can explore')
-        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.wait_for_timeout(600)
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp, .morelooks').forEach(d => d.open = true)"); await pg.wait_for_timeout(600)
         check(not await R(pg, 'out'), 'opening Settings (an overlay) sends her home')
         await pg.click('#setSky'); await pg.keyboard.press('Escape')
         check(not await pg.evaluate("__sqlLabSky.roamNow('watch')"), 'Show Sky off -> no trips')
-        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.click('#setSky'); await pg.click('#setClassic'); await pg.keyboard.press('Escape'); await pg.click('.qprompt')
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp, .morelooks').forEach(d => d.open = true)"); await pg.click('#setSky'); await pg.click('#setClassic'); await pg.keyboard.press('Escape'); await pg.click('.qprompt')
         check(not await pg.evaluate("__sqlLabSky.roamNow('watch')"), 'Classic theme -> no trips')
-        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp').forEach(d => d.open = true)"); await pg.click('#setClassic'); await pg.keyboard.press('Escape')
+        await pg.click('#setBtn'); await pg.evaluate("document.querySelectorAll('.setgrp, .morelooks').forEach(d => d.open = true)"); await pg.click('#setClassic'); await pg.keyboard.press('Escape')
         check(errs == [], f'desktop: no page errors {errs}')
         await pg.context.close()
 

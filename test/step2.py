@@ -17,7 +17,8 @@ def check(cond, msg):
 def done(*ids): return {'progress': {i: 'done' for i in ids}, 'review': {i: {'solvedAt': '2026-01-01', 'reviews': 0, 'nextDue': '2999-01-01'} for i in ids}}
 L2 = {l: {'steps': {k: 'done' for k in ('understand', 'see', 'try', 'remember', 'practice')}, 'tries': {}, 'completedAt': '2026-01-05T10:00:00Z'} for l in ('fq-01-what-is-a-table', 'fq-02-select-columns')}   # two lessons finished
 PRACTISED = dict(LEARNER, homeStarted=True, toolsAsked=True, **done('FQ1.1', 'FQ1.2', 'FQ1.3', 'FQ1.4'))
-SOME = dict(LEARNER, level='some', homeStarted=True, toolsAsked=True, **done('FQ1.1', 'FQ1.2'))
+TAUGHT = {t['id']: {'testedOut': '2026-01-01'} for t in __import__('json').loads((Path(__file__).resolve().parent.parent / 'site/learn/index.json').read_text())['topics']}   # sessions use only what was taught
+SOME = dict(LEARNER, level='some', homeStarted=True, toolsAsked=True, learnTopics=TAUGHT, **done('FQ1.1', 'FQ1.2'))
 FITS = """() => { const bad = []; if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('page');
   for (const e of document.querySelectorAll('#home, #learnv, .sheet')) if (e.getClientRects().length && e.scrollWidth > e.clientWidth + 1) bad.push(e.id || e.className);
   return bad; }"""
@@ -39,6 +40,9 @@ async def answer(pg, sql):
     await pg.evaluate("s => document.querySelector('#main .CodeMirror').CodeMirror.setValue(s)", sql)
     await pg.locator('#checkBtn:visible, #mcheck:visible').first.click()
     await pg.wait_for_timeout(500)
+
+async def short(pg):   # the short session is always on Practice (a phone's Home shows today's question instead)
+    await pg.evaluate("location.hash = 'drill'"); await pg.wait_for_selector('#drillFive'); await pg.wait_for_timeout(250); await pg.click('#drillFive')
 
 async def session(pg, ids, miss=None):
     bank = await pg.evaluate("fetch('questions.json').then(r => r.json())")
@@ -95,8 +99,8 @@ async def main(url):
             # the sorting lesson with Excel
             pg = await open_(b, url, size, dict(PRACTISED, tools=['excel'], learn=L2))
             check('Lesson 3' in await pg.text_content('#upTitle') and 'You already sort in Excel. Same idea, in SQL.' == await pg.text_content('#upTool'), f'{tag}: sorting lesson card with its Excel line')
-            await pg.click('#upBtn'); await pg.wait_for_selector('#toolLine')
-            check('sort in Excel' in await pg.text_content('#toolLine') and not await pg.evaluate(FITS), f'{tag}: line at the lesson start')
+            await pg.click('#upBtn'); await pg.wait_for_selector('#learnv .lsheet')
+            check(not await pg.locator('#toolLine').count() and await pg.locator('#learnv .lsbtn[aria-expanded=true]').count() == 1 and not await pg.evaluate(FITS), f'{tag}: the spreadsheet picture is the one mention at the lesson start')
             await pg.context.close()
             # Home: one primary, one quiet alternative, one ability line, in three states
             for name, state in [('new', dict(LEARNER, toolsAsked=True)), ('practised', PRACTISED),
@@ -105,30 +109,30 @@ async def main(url):
                 prim = await pg.locator('#home .btn.primary:visible').count(); alts = await pg.locator('#home .hpill:visible').count()
                 check(prim == 1 and alts == (0 if name == 'new' else 1), f'{tag} {name}: one primary ({prim}), quiet alternatives {alts}')
                 can = await pg.locator('#canTxt').all_inner_texts()
-                check(can == ([] if name == 'new' else ['You can now pull a whole table and choose its columns.']), f'{tag} {name}: ability line {can}')
+                check(can == ([] if name == 'new' else ['You can now choose columns.']), f'{tag} {name}: ability line {can}')
                 check(not await pg.locator('#home .hstrip').count() and not await pg.evaluate(FITS), f'{tag} {name}: no path strip, no overflow')
                 if name != 'new': check(await pg.text_content('#upBtn') == 'Start' and await pg.locator('#canTxt').count() == 1, f'{tag} {name}: an unopened lesson says Start; the ability line shows what they have done')
                 await pg.screenshot(path=str(SHOTS / f'{tag}-home-{name}.png')); await pg.context.close()
             # sessions differ by level
             pg = await open_(b, url, size, dict(LEARNER, homeStarted=True, **done('FQ1.1')))
-            await pg.click('#qsBtn'); await pg.wait_for_selector('#wustrip:not([hidden])')
+            await short(pg); await pg.wait_for_selector('#wustrip:not([hidden])')
             first_new = (await pg.text_content('#qid')).strip()
             check(first_new == 'FQ1.1' or first_new.startswith('FQ'), f'{tag}: beginner session as before ({first_new})')
             await pg.context.close()
             pg = await open_(b, url, size, SOME)
-            await pg.click('#qsBtn')
-            seen = await session(pg, ['6.1', '7.1', '7.3'])
-            check(seen == ['6.1', '7.1', '7.3'], f'{tag}: used-SQL session builds up {seen}')
+            await short(pg)
+            seen = await session(pg, ['6.6', '6.7', '8.6'])
+            check(seen == ['6.6', '6.7', '8.6'], f'{tag}: used-SQL session builds up {seen}')
             text = await pg.inner_text('.qsdone')
             check('five minutes' not in text.lower() and 'one step harder' in text and '3 done in 1 min' in text, f'{tag}: honest ending ({text!r})')
             check(await stored(pg, 'qsStep') == 1 and not await pg.evaluate(FITS), f'{tag}: a clean run moves up')
             await pg.click('#qsAgain')
-            seen = await session(pg, ['2.2', '10.1', '10.3'], miss=1)
-            check(seen == ['2.2', '10.1', '10.3'] and await stored(pg, 'qsStep') == 1 and 'harder' not in await pg.inner_text('.qsdone'), f'{tag}: a miss keeps the level {seen}')
+            seen = await session(pg, ['6.8', '7.1', '7.6'], miss=1)
+            check(seen == ['6.8', '7.1', '7.6'] and await stored(pg, 'qsStep') == 1 and 'harder' not in await pg.inner_text('.qsdone'), f'{tag}: a miss keeps the level {seen}')
             check(not pg.errs, f'{tag}: no errors {pg.errs}'); await pg.context.close()
             pg = await open_(b, url, size, dict(SOME, level='regular'))
-            await pg.click('#qsBtn'); await pg.wait_for_selector('#wustrip:not([hidden])')
-            check((await pg.text_content('#qid')).strip() == '2.2', f'{tag}: regulars start a rung up'); await pg.context.close()
+            await short(pg); await pg.wait_for_selector('#wustrip:not([hidden])')
+            check((await pg.text_content('#qid')).strip() == '2.8', f'{tag}: regulars start further up'); await pg.context.close()
         await b.close()
     print(f'{len(fails)} failure(s)'); return 1 if fails else 0
 

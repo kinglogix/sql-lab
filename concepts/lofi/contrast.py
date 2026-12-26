@@ -1,17 +1,24 @@
-import sys
+"""Contrast of every text token on every surface token, read from src/lofi/lofi.src.css (day and night).
+Run:  python3 concepts/lofi/contrast.py     (exits 1 if a text pair is under 4.5:1)"""
+import re, sys
+from pathlib import Path
+CSS = (Path(__file__).resolve().parents[2] / 'src' / 'lofi' / 'lofi.src.css').read_text()
 def L(h):
     h=h.lstrip('#'); c=[int(h[i:i+2],16)/255 for i in (0,2,4)]
     c=[x/12.92 if x<=.03928 else ((x+.055)/1.055)**2.4 for x in c]
     return .2126*c[0]+.7152*c[1]+.0722*c[2]
 def cr(a,b):
     a,b=L(a),L(b); return (max(a,b)+.05)/(min(a,b)+.05)
-T={
-'day':dict(bg='#f3ece0',card='#fbf6ee',panel='#f1e8da',side='#ece3d4',code='#fcf7ef',fg='#3b332d',muted='#736558',sky='#4e6a58',onp='#fbf6ee',pinktext='#a94f36',ok='#3f7346',kw='#8a4374',str='#94541c',num='#2f6a70',codefg='#3b332d',comment='#736558'),
-'night':dict(bg='#1d1a2c',card='#262236',panel='#2b2640',side='#211e31',code='#1b1828',fg='#e8e0d2',muted='#a9a1bb',sky='#a898d8',onp='#1d1a2c',pinktext='#f2a68c',ok='#93cc9e',kw='#c9adf2',str='#efc28e',num='#8fd3c7',codefg='#e2dacd',comment='#9d95b0'),
-}
-for t,d in T.items():
-    print('==',t)
-    for fgk in ['fg','muted','pinktext','ok']:
-        print(f" {fgk:9}", ' '.join(f"{bk}:{cr(d[fgk],d[bk]):.2f}" for bk in ['bg','card','panel','side']))
-    print(' onprimary/sky', round(cr(d['onp'],d['sky']),2))
-    for k in ['codefg','kw','str','num','comment']: print(f" code {k}", round(cr(d[k],d['code']),2))
+TEXT = ['fg','muted','skyt','pinktext','ok','kw','str','num','codefg']
+SURF = ['bg','side','card','panel','panel2','code']
+low = []
+for theme in ('day','night'):
+    block = re.search(r':root\.lofi-%s\{(.*?)\}' % theme, CSS, re.S).group(1)
+    T = dict(re.findall(r'--([\w-]+):\s*(#[0-9a-fA-F]{6})\b', block))
+    print('==', theme)
+    for t in TEXT:
+        print(f' {t:9}', ' '.join(f'{s}:{cr(T[t],T[s]):.2f}' for s in SURF))
+        low += [(theme, t, s, round(cr(T[t],T[s]),2)) for s in SURF if cr(T[t],T[s]) < 4.5]
+    print(' onprimary/sky', round(cr(T['onprimary'],T['sky']),2))
+    if cr(T['onprimary'],T['sky']) < 4.5: low.append((theme,'onprimary','sky',0))
+print('\nunder 4.5:', low or 'none'); sys.exit(1 if low else 0)

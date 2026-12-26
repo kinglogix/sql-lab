@@ -62,6 +62,13 @@ async def recommend(page):
     await expect(page.locator('#plTitle')).to_be_visible()
 
 
+async def prove(page):   # past the first stop, the furthest claim gets one written query before Continue
+    top = (await saved(page, 'placement.session'))['pl']['result']['proof']
+    await page.locator('#plSql .CodeMirror').wait_for()
+    await page.evaluate("id => document.querySelector('#plSql .CodeMirror').CodeMirror.setValue(window.__t('PL_PROOF')[id][2])", top)
+    await page.locator('#plCheck').click()
+
+
 async def main():
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
@@ -69,6 +76,11 @@ async def main():
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         await page.route('https://cdn.jsdelivr.net/**', cdn)
+
+        async def peek(r):   # lets the test read the proof query's reference solution
+            res = await r.fetch(); html = await res.text()
+            await r.fulfill(response=res, body=html.replace('async function boot(){', 'window.__t = s => eval(s);\nasync function boot(){', 1))
+        await page.route('**/index.html*', peek)
         await page.route('https://fonts.googleapis.com/**', lambda route: route.abort())
         await page.add_init_script("""(() => {
             if (!sessionStorage.getItem('placementFixture')) {
@@ -123,13 +135,17 @@ async def main():
 
         await page.reload()
         await expect(title).to_have_text(recommendation)
-        await expect(page.locator('#plContinue')).to_be_visible()
+        await expect(page.locator('#plProof')).to_be_visible()   # the unanswered query survives a reload
+        await expect(page.locator('#plContinue')).to_have_count(0)
         await expect(page.locator('#plReview')).to_be_visible()
         assert await page.evaluate('window.placementMarkWrites') == 0
         await page.locator('.ckclose').click()
         await resume.click()
         await expect(title).to_have_text(recommendation)
         assert await page.evaluate('window.placementMarkWrites') == 0
+        await prove(page)
+        await expect(page.locator('#plContinue')).to_be_visible()
+        assert await saved(page, 'placement') == marks
         await page.locator('#plContinue').click()
         await expect(resume).to_have_count(0)
         assert await saved(page, 'placement') == marks

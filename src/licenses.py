@@ -6,9 +6,9 @@ TEXTS = pathlib.Path(__file__).resolve().parent / 'licenses'
 
 # name, what it is for, copyright holder, licence, text files, note
 ITEMS = [
-    ('Northwind sample data', 'The tables you practise on (Microsoft SQL Server Sample Code).', '© Microsoft Corporation', 'MIT', ['northwind'],
+    ('Northwind sample data', 'The tables you practice on (Microsoft SQL Server Sample Code).', '© Microsoft Corporation', 'MIT', ['northwind'],
      'Converted for SQL Lab from a SQL Server script into a browser format; some columns are left out.'),
-    ('sql.js', 'Runs the database inside your browser.', '© 2017 sql.js authors', 'MIT', ['sqljs', 'sqljs-authors'], 'The authors list follows the licence.'),
+    ('sql.js', 'Runs the database inside your browser.', '© 2017 sql.js authors', 'MIT', ['sqljs', 'sqljs-authors'], 'The authors list follows the license.'),
     ('SQLite', 'The database engine inside sql.js.', 'Its authors disclaim copyright', 'Public domain', ['sqlite'], ''),
     ('Emscripten runtime', 'Support code compiled into sql.js.', '© Emscripten authors', 'MIT or University of Illinois/NCSA', ['emscripten'], ''),
     ('musl C library', 'Part of the Emscripten runtime inside sql.js.', '© Rich Felker and others', 'MIT', ['musl'], ''),
@@ -28,5 +28,5 @@ def notices():
     out = ['SQL Lab: third-party software, data, fonts and sounds', '',
            'SQL Lab itself: © 2026 Biscuit & Bracket. All rights reserved. Starfall Arena, Sky and the study-room art are original to SQL Lab.']
     for i in items():
-        out += ['', '=' * 72, i['name'], i['use'], i['holder'], 'Licence: ' + i['licence']] + ([i['note']] if i['note'] else []) + ['=' * 72, '', i['text']]
+        out += ['', '=' * 72, i['name'], i['use'], i['holder'], 'License: ' + i['licence']] + ([i['note']] if i['note'] else []) + ['=' * 72, '', i['text']]
     return '\n'.join(out) + '\n'

@@ -4,7 +4,7 @@
     {
       "id": "window-functions",
       "course": "window",
-      "title": "Window Functions",
+      "title": "Window functions",
       "summary": "Keep every row and still see totals, ranks, running sums and last period's value: OVER, PARTITION BY, ROW_NUMBER/RANK, frames, LAG/LEAD, share of total and top N per group.",
       "minutes": 128,
       "dataset": "northwind",
@@ -70,8 +70,8 @@
     {
       "id": "ctes",
       "course": "manip",
-      "title": "CTEs (WITH)",
-      "summary": "Build a report in named steps. Summarise, rank and filter, then decide when a temporary table makes sense.",
+      "title": "Named steps (CTEs)",
+      "summary": "Build a report in named steps. Summarize, rank and filter, then decide when a temporary table makes sense.",
       "minutes": 84,
       "dataset": "northwind",
       "exercises": "cte_exercises.json",
@@ -119,7 +119,7 @@
       "id": "transforming",
       "course": "intermediate",
       "title": "Transforming",
-      "summary": "Make new columns from maths, keep NULLs from spoiling the answer, divide safely and work with dates and text.",
+      "summary": "Make new columns from math, keep NULLs from spoiling the answer, divide safely and work with dates and text.",
       "minutes": 24,
       "dataset": "northwind",
       "exercises": "trn_exercises.json",
@@ -136,7 +136,7 @@
     {
       "id": "summarising",
       "course": "intermediate",
-      "title": "Summarising",
+      "title": "Summarizing",
       "summary": "Squash many rows into one number, one number per group, sort the groups, and filter before or after grouping.",
       "minutes": 28,
       "dataset": "northwind",

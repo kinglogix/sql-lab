@@ -322,7 +322,7 @@
           "type": "callout",
           "variant": "mistake",
           "title": "Forgetting ORDER BY inside OVER",
-          "md": "A common slip is `SUM(orders) OVER (PARTITION BY order_year)` with no ORDER BY. That isn't a running total: every month shows the **full-year** total (152 for 1996). ORDER BY is what makes the frame stop at the current row.\n\nOne more SQL Server habit: `AVG` of a whole-number column returns a whole number there (AVG of 22 and 25 is 23, not 23.5). SQL Lab returns decimals, so write `AVG(1.0 * orders)` to get the same answer on both.",
+          "md": "A common slip is `SUM(orders) OVER (PARTITION BY order_year)` with no ORDER BY. That isn't a running total: every month shows the **full-year** total (152 for 1996). ORDER BY is what makes the frame stop at the current row.\n\nOne more SQL Server habit: `AVG` of a whole-number column returns a whole number there (AVG of 22 and 25 is 23, not 23.5), and SQL Lab does the same. Write `AVG(1.0 * orders)` to keep the decimals.",
           "sql": [
             "SELECT YEAR(OrderDate)  AS order_year,",
             "       MONTH(OrderDate) AS order_month,",
@@ -556,7 +556,7 @@
           "exerciseIds": ["W4.1", "W4.2"],
           "required": 2,
           "interleave": ["J3"],
-          "intro": "Bonus: J3 totalled net sales by category. Add a running total down the sorted list to see how fast the top categories reach the whole."
+          "intro": "Bonus: J3 totaled net sales by category. Add a running total down the sorted list to see how fast the top categories reach the whole."
         }
       ]
     },

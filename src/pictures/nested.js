@@ -336,7 +336,7 @@ V.add('height-marks', {
       var tk = K.tick(false, 1); name.appendChild(tk);
       return { el: c, ln: ln, num: num, name: name, tk: tk, f: f };
     });
-    var key = txt('pn-say', S, 'Heights in centimetres', 'p');
+    var key = txt('pn-say', S, 'Heights in centimeters', 'p');
     function level(k, v) { k.ln.style.top = (GY - v * SC) + 'px'; k.num.textContent = v; }
     kids.forEach(function (k, i) { level(k, 41); if (i) k.num.textContent = ''; });
     function verdict(k, v, dl) {
