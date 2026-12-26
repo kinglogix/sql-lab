@@ -1,0 +1,329 @@
+{
+ "reviews": [
+  {
+   "id": "null-region",
+   "topic": "is-null",
+   "who": "Someone in marketing",
+   "wants": "Customers with no region on file: CompanyName and City.",
+   "sql": "SELECT CompanyName, City\nFROM dbo.Customers\nWHERE Region = NULL;",
+   "result": "No rows at all.",
+   "solution": "SELECT CompanyName, City\nFROM dbo.Customers\nWHERE Region IS NULL;",
+   "needs": [
+    "is-null",
+    "select-columns"
+   ],
+   "options": [
+    {
+     "text": "The blank regions are empty text, so it should test for two quote marks.",
+     "right": false,
+     "why": "The missing values here are NULL, not empty text."
+    },
+    {
+     "text": "Nothing equals NULL, not even NULL, so the test is never true. It needs IS NULL.",
+     "right": true,
+     "why": "A comparison with NULL is unknown, and WHERE keeps only rows that are true."
+    },
+    {
+     "text": "Every customer has a region, so an empty result is correct.",
+     "right": false,
+     "why": "Many rows have no region. The corrected query returns them."
+    }
+   ],
+   "after": "An empty result is worth a second look before it is reported as none."
+  },
+  {
+   "id": "count-column",
+   "topic": "count-rows",
+   "who": "Someone in operations",
+   "wants": "The number of orders placed, all time.",
+   "sql": "SELECT COUNT(ShippedDate) AS OrdersPlaced\nFROM dbo.Orders;",
+   "result": "809 orders.",
+   "solution": "SELECT COUNT(*) AS OrdersPlaced\nFROM dbo.Orders;",
+   "needs": [
+    "count-rows",
+    "aliases"
+   ],
+   "options": [
+    {
+     "text": "COUNT(ShippedDate) counts each date once, so orders shipped on the same day merged.",
+     "right": false,
+     "why": "That would be COUNT(DISTINCT ShippedDate). Plain COUNT keeps repeats."
+    },
+    {
+     "text": "It needs a WHERE clause to leave out canceled orders.",
+     "right": false,
+     "why": "The table has no canceled flag, and the question asks for every order placed."
+    },
+    {
+     "text": "COUNT of a column skips rows where it is NULL, so unshipped orders were left out.",
+     "right": true,
+     "why": "COUNT(*) counts rows. COUNT(ShippedDate) counts shipping dates."
+    }
+   ],
+   "after": "Count the thing you were asked about. For rows, that is COUNT(*)."
+  },
+  {
+   "id": "top-unordered",
+   "topic": "top",
+   "who": "Someone in purchasing",
+   "wants": "The 5 most expensive products: ProductName and UnitPrice.",
+   "sql": "SELECT TOP 5 ProductName, UnitPrice\nFROM dbo.Products;",
+   "result": "Five products, none priced above 22.",
+   "solution": "SELECT TOP 5 ProductName, UnitPrice\nFROM dbo.Products\nORDER BY UnitPrice DESC;",
+   "needs": [
+    "top",
+    "order-by",
+    "select-columns"
+   ],
+   "options": [
+    {
+     "text": "TOP keeps whichever 5 rows come first. Without ORDER BY, price never came into it.",
+     "right": true,
+     "why": "TOP limits the row count. ORDER BY decides which rows those are."
+    },
+    {
+     "text": "TOP 5 means prices in the top 5 percent, which is a different list.",
+     "right": false,
+     "why": "A percentage needs TOP 5 PERCENT. This asks for 5 rows."
+    },
+    {
+     "text": "UnitPrice is stored as text, so the prices are compared alphabetically.",
+     "right": false,
+     "why": "Nothing in the query compares prices at all, and the column holds numbers."
+    }
+   ],
+   "after": "A TOP without ORDER BY is a sample, not a ranking."
+  },
+  {
+   "id": "between-year",
+   "topic": "where-range",
+   "who": "Someone in finance",
+   "wants": "The number of orders placed in 1997.",
+   "sql": "SELECT COUNT(*) AS Orders1997\nFROM dbo.Orders\nWHERE OrderDate BETWEEN '1997-01-01' AND '1998-01-01';",
+   "result": "411 orders.",
+   "solution": "SELECT COUNT(*) AS Orders1997\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01';",
+   "needs": [
+    "where-range",
+    "where-and-or",
+    "count-rows",
+    "aliases"
+   ],
+   "options": [
+    {
+     "text": "BETWEEN leaves out both ends, so the first day of 1997 is missing.",
+     "right": false,
+     "why": "It is the reverse: both ends are included."
+    },
+    {
+     "text": "Dates in quotes are compared as words, so the range is unreliable.",
+     "right": false,
+     "why": "SQL Server reads these as dates when the column is a date."
+    },
+    {
+     "text": "BETWEEN includes both ends, so orders dated January 1, 1998 were counted.",
+     "right": true,
+     "why": "Using >= the start and < the next start also holds up when dates carry times."
+    }
+   ],
+   "after": "For a period, take its first day and everything before the next one."
+  },
+  {
+   "id": "fanout-freight",
+   "topic": "fan-out",
+   "who": "An analyst on your team",
+   "wants": "Total freight charged on orders from Rattlesnake Canyon Grocery (RATTC).",
+   "sql": "SELECT SUM(o.Freight) AS TotalFreight\nFROM dbo.Orders AS o\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nWHERE o.CustomerID = 'RATTC';",
+   "result": "6,775.19, about three times what finance expected.",
+   "solution": "SELECT SUM(Freight) AS TotalFreight\nFROM dbo.Orders\nWHERE CustomerID = 'RATTC';",
+   "needs": [
+    "fan-out",
+    "sum-avg-min-max",
+    "where-compare",
+    "aliases"
+   ],
+   "options": [
+    {
+     "text": "SUM needs a GROUP BY on CustomerID, or it adds up every customer.",
+     "right": false,
+     "why": "WHERE already limits the rows to one customer."
+    },
+    {
+     "text": "The join repeats each order once per product line, so its freight is added again and again.",
+     "right": true,
+     "why": "Freight belongs to the order. Join to lines only when you need something from them."
+    },
+    {
+     "text": "It should be a LEFT JOIN, because an inner join changes the totals.",
+     "right": false,
+     "why": "A LEFT JOIN would still give one row per line, so freight would still repeat."
+    }
+   ],
+   "after": "Before summing after a join, ask what one row now stands for."
+  },
+  {
+   "id": "left-join-where",
+   "topic": "left-join",
+   "who": "Someone in account management",
+   "wants": "Every customer and their number of orders since January 1, 1998, including those with none.",
+   "sql": "SELECT c.CompanyName, COUNT(o.OrderID) AS Orders\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nWHERE o.OrderDate >= '1998-01-01'\nGROUP BY c.CompanyName;",
+   "result": "81 customers, not one of them with zero orders.",
+   "solution": "SELECT c.CompanyName, COUNT(o.OrderID) AS Orders\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\n  AND o.OrderDate >= '1998-01-01'\nGROUP BY c.CompanyName;",
+   "needs": [
+    "left-join",
+    "join-aggregate",
+    "group-by",
+    "count-rows",
+    "where-compare",
+    "aliases"
+   ],
+   "options": [
+    {
+     "text": "The WHERE runs after the join and drops the unmatched rows. The date test belongs in ON.",
+     "right": true,
+     "why": "An unmatched customer has a NULL OrderDate, which fails the test."
+    },
+    {
+     "text": "COUNT(o.OrderID) cannot return zero, so it should be COUNT(*).",
+     "right": false,
+     "why": "It can. COUNT(*) would report 1 for a customer with no orders."
+    },
+    {
+     "text": "The tables are the wrong way around for a LEFT JOIN.",
+     "right": false,
+     "why": "Customers is on the left, which is the side to keep."
+    }
+   ],
+   "after": "If the zeros are missing, check what the WHERE says about the right-hand table."
+  },
+  {
+   "id": "integer-share",
+   "topic": "calculated-columns",
+   "who": "Someone in operations",
+   "wants": "The percent of orders not yet shipped, to 1 decimal.",
+   "sql": "SELECT (COUNT(*) - COUNT(ShippedDate)) / COUNT(*) * 100 AS PctUnshipped\nFROM dbo.Orders;",
+   "result": "0 percent, although some orders have not shipped.",
+   "solution": "SELECT ROUND(100.0 * (COUNT(*) - COUNT(ShippedDate)) / COUNT(*), 1) AS PctUnshipped\nFROM dbo.Orders;",
+   "needs": [
+    "calculated-columns",
+    "count-rows",
+    "aliases"
+   ],
+   "options": [
+    {
+     "text": "COUNT(*) - COUNT(ShippedDate) is always zero.",
+     "right": false,
+     "why": "COUNT(ShippedDate) skips NULLs, so the difference is the unshipped orders."
+    },
+    {
+     "text": "It needs ROUND, which would bring the decimals back.",
+     "right": false,
+     "why": "ROUND cannot restore a fraction that has already been dropped."
+    },
+    {
+     "text": "Both sides are whole numbers, so the division drops the fraction before the times 100.",
+     "right": true,
+     "why": "Start with 100.0 and the arithmetic keeps its decimals."
+    }
+   ],
+   "after": "With two counts, multiply by 100.0 first and divide second."
+  },
+  {
+   "id": "avg-skips-null",
+   "topic": "null-functions",
+   "who": "Someone in finance",
+   "wants": "The average discount across all order lines, as a percent to 1 decimal. A line with no discount counts as 0.",
+   "sql": "SELECT ROUND(AVG(NULLIF(Discount, 0)) * 100, 1) AS AvgDiscountPct\nFROM dbo.[Order Details];",
+   "result": "14.4 percent.",
+   "solution": "SELECT ROUND(AVG(Discount) * 100, 1) AS AvgDiscountPct\nFROM dbo.[Order Details];",
+   "needs": [
+    "sum-avg-min-max",
+    "calculated-columns",
+    "aliases"
+   ],
+   "options": [
+    {
+     "text": "NULLIF turns zero discounts into NULL, and AVG skips them. Only discounted lines were averaged.",
+     "right": true,
+     "why": "The result answers a different question: the typical discount when there is one."
+    },
+    {
+     "text": "AVG of a percentage has to be weighted by quantity.",
+     "right": false,
+     "why": "A weighted rate is a fair question, but the request is an average across lines."
+    },
+    {
+     "text": "Multiplying by 100 after AVG inflates the result.",
+     "right": false,
+     "why": "It only changes the unit, from a fraction to a percent."
+    }
+   ],
+   "after": "Decide what a blank or a zero means before you average."
+  },
+  {
+   "id": "not-in-null",
+   "topic": "subquery-in",
+   "who": "Someone in HR",
+   "wants": "Employees who have nobody reporting to them: FirstName and LastName.",
+   "sql": "SELECT FirstName, LastName\nFROM dbo.Employees\nWHERE EmployeeID NOT IN (SELECT ReportsTo FROM dbo.Employees);",
+   "result": "No rows, as if everyone manages someone.",
+   "solution": "SELECT FirstName, LastName\nFROM dbo.Employees\nWHERE EmployeeID NOT IN (\n  SELECT ReportsTo FROM dbo.Employees WHERE ReportsTo IS NOT NULL\n);",
+   "needs": [
+    "subquery-in",
+    "is-null",
+    "where-in",
+    "select-columns"
+   ],
+   "options": [
+    {
+     "text": "NOT IN only works with a typed list of values, not a subquery.",
+     "right": false,
+     "why": "It accepts a one-column subquery."
+    },
+    {
+     "text": "The subquery returns a NULL, so NOT IN can never be sure an ID is absent. Filter the NULL out.",
+     "right": true,
+     "why": "One person reports to nobody, and that single NULL empties the result."
+    },
+    {
+     "text": "A query cannot read the same table inside and outside.",
+     "right": false,
+     "why": "It can. Both copies are read independently."
+    }
+   ],
+   "after": "NOT IN and a nullable column need a filter, or use NOT EXISTS."
+  },
+  {
+   "id": "where-not-having",
+   "topic": "having",
+   "who": "Someone in purchasing",
+   "wants": "Products that have sold 1,000 units or more in total: ProductID and units.",
+   "sql": "SELECT ProductID, SUM(Quantity) AS Units\nFROM dbo.[Order Details]\nWHERE Quantity >= 100\nGROUP BY ProductID;",
+   "result": "20 products, the highest showing 240 units.",
+   "solution": "SELECT ProductID, SUM(Quantity) AS Units\nFROM dbo.[Order Details]\nGROUP BY ProductID\nHAVING SUM(Quantity) >= 1000;",
+   "needs": [
+    "having",
+    "group-by",
+    "sum-avg-min-max",
+    "aliases"
+   ],
+   "options": [
+    {
+     "text": "Grouping by ProductID splits each total by order.",
+     "right": false,
+     "why": "It gives one row per product. The rows were thinned before grouping."
+    },
+    {
+     "text": "WHERE filtered single lines before adding. A test on the total goes in HAVING.",
+     "right": true,
+     "why": "WHERE chooses rows, HAVING chooses groups."
+    },
+    {
+     "text": "The threshold in WHERE is just too low. It should say 1000.",
+     "right": false,
+     "why": "No single line is that large, so nothing would come back."
+    }
+   ],
+   "after": "Ask whether the condition is about one row or about the total."
+  }
+ ]
+}

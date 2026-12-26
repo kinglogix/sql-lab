@@ -28,3 +28,8 @@ Warmth stays: kind about mistakes, no guilt, no streaks. Seasons stay, quieter (
 A level is exactly what `concepts/daily/README.md` describes (ask, solution, needs, hint, minutes, optional list). `first` always has a list whose rows answer the question and are never shown before solving.
 `concepts/study/reviews.json`: {"reviews":[{id, topic (skill id), who (role, no name), wants, sql (runs, wrong), result (what they see), solution, needs:[skill ids], options:[3 x {text, right, why}], after (one line)}]}
 Storage: `nwlab.study` = {case:{id:{started, open:[iso...], done:{findingId:{level,state,at,sql}}, verdict, rec, closed}}, reviews:{id:{at,state}}, off:bool}; in Backup/Restore, Start over and the key lists. `nwlab.room` stays in old backups, unread.
+
+## Built (2026-12-26, `src/study.js`)
+- [x] #study, case flow, conclusion, case file, reviews, Home card and band, room switch, storage, room retired.
+- "Open the next one now" adds a finding without taking tomorrow's.
+- Room off (or Classic theme): Home shows a plain "The study" link, so there is still a way in.

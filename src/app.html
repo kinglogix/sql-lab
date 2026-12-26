@@ -2695,7 +2695,7 @@ function previewStartup(){
 /* Every nwlab.* key the app writes is in one of these three lists (test/save_safety.py fails on a new one that is not).
    Start over erases the first two; the third is what Settings promises to keep. */
 const LEARNING_KEYS = ['userName','askedName','tools','toolsAsked','qsStep','sheetView','level','homeStarted','world','worldAsked','dataset',
-  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer','justSolved','room','daily','weekSeen'];
+  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer','justSolved','room','daily','study','weekSeen'];
 const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes','qsStep','qsSeen','qsPoor'];   // one set per world
 const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
   'seasonMode','specialDays','feedbackAsked','keepAsked','backupMade','backupAsk','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
@@ -2768,6 +2768,7 @@ function openSettings(){
   g.append(el('span',{class:'lbl'}, 'Show Sky', el('small',{text:'Sky the corgi keeps you company above the editor.'})), sw('setSky', 'Show Sky', skyShow(), v => { store.set('skyShow', v); skySync(); homeSkySync(); }));
   g2.append(el('span',{class:'lbl'}, 'Sky\'s speech bubbles', el('small',{text:'Short, friendly reactions to your runs and checks.'})), sw('setTalk', 'Sky\'s speech bubbles', skyTalk(), v => { store.set('skyTalk', v); if (!v) skyBubbleHide(); }));
   g2.append(el('span',{class:'lbl'}, 'Let Sky explore the page', el('small',{text:'Now and then she visits a card edge for a minute, then comes back. Never while you type, run a query or warm up.'})), sw('setRoam', 'Let Sky explore the page', roamOn(), v => { store.set('skyRoam', v); roamSync(); }));
+  g.append(el('span',{class:'lbl'}, 'Show the study room', el('small',{text:'The picture on Home and in the study. Off keeps everything as plain lists.'})), sw('setStudy', 'Show the study room', Study.on(), v => Study.setRoom(v)));
   const more = el('details',{class:'morelooks',id:'moreLooks'}, el('summary',{text:'More looks'}), g2);
   ap.append(g, more);
   if (window.Seasons) { const box = el('div',{class:'setseason'}); more.append(box); try { Seasons.renderSettings(box, seasonSettings(), s => { store.set('seasonMode', s.seasonMode); store.set('specialDays', s.specialDays); seasonsSync(); }); } catch (e) {} }
@@ -2914,7 +2915,7 @@ function openSettings(){
     const cf = el('div',{class:'dzconfirm',id:'dzConfirm'}, el('span',{text:`Make a backup first? Then erase ${dsShort()} progress — this can't be undone.`}));
     const row = el('div',{class:'qactions'});
     row.append(el('button',{class:'btn',id:'dzBackup',text:'Create backup first',onclick:()=>{ saveFile(); bk.scrollIntoView({block:'start', behavior:'smooth'}); }}),
-      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); if (dsId === LDS) localStorage.removeItem('nwlab.daily'); progress = {}; drafts = {}; dset('wunotes', {}); review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks','help'].forEach(k => dset(k, {})); m.hidden = true; openEx(UN.openable(curId)); renderHome(); }}),
+      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); if (dsId === LDS) { localStorage.removeItem('nwlab.daily'); const st = store.get('study', null); if (st) store.set('study', {off:!!st.off}); } progress = {}; drafts = {}; dset('wunotes', {}); review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks','help'].forEach(k => dset(k, {})); m.hidden = true; openEx(UN.openable(curId)); renderHome(); }}),
       el('button',{class:'btn ghost',text:'Cancel',onclick:()=>{ cf.remove(); rpBtn.hidden = false; }}));
     cf.append(row); rp.append(cf);
   }});
@@ -3799,11 +3800,11 @@ function showView(v){
     rememberLearnPosition(prev);
     if (prev === 'practice') cancelAnimationFrame(practiceFrame);
   }
-  view = ['practice','path','learn','cards','drill','sandbox','today'].includes(v) ? v : 'home'; roamAbort(true);
-  if (prev === 'today' && view !== 'today') dayDispose();
+  view = ['practice','path','learn','cards','drill','sandbox','today','study'].includes(v) ? v : 'home'; roamAbort(true);
+  if ((prev === 'today' || prev === 'study') && view !== prev) dayDispose();
   if (prev === 'drill' && view !== 'drill') reqDispose();
   if (prev === 'sandbox' && view !== 'sandbox') { sandDispose(); $('#drillv').textContent = ''; }   // its editor must not be mistaken for the question's
-  $('#app').classList.toggle('v-drill', ['drill','sandbox','today'].includes(view)); $('#drillv').hidden = !['drill','sandbox','today'].includes(view);
+  $('#app').classList.toggle('v-drill', ['drill','sandbox','today','study'].includes(view)); $('#drillv').hidden = !['drill','sandbox','today','study'].includes(view);
   if (view !== 'home') { $('#app').classList.remove('firstrun'); fqDispose(); }
   { const nv = view, deep = x => x === 'learn' || x === 'cards'; if (prev !== nv) { if (deep(nv) && !deep(prev)) snd('transition_up'); else if (deep(prev) && !deep(nv)) snd('transition_down'); } }
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice'); app.classList.toggle('v-path', view==='path'); app.classList.toggle('v-learn', view==='learn'); app.classList.toggle('v-cards', view==='cards');
@@ -3811,11 +3812,12 @@ function showView(v){
   if (view !== 'cards' && prev === 'cards') cardsCleanup();
   if (view !== 'learn' && prev === 'learn') { cleanupReader(); LRN.cur = null; LRN.hash = null; $('#learnv').textContent = ''; $('#lrail').textContent = ''; }
   if (view !== 'path' && prev === 'path') { chDispose(); $('#pathv').textContent = ''; }
-  setTopnav(view === 'learn' || onLessonQ() ? 'path' : view === 'cards' ? '' : view === 'drill' || view === 'sandbox' ? 'practice' : view === 'today' ? 'home' : view);
+  setTopnav(view === 'learn' || onLessonQ() ? 'path' : view === 'cards' ? '' : view === 'drill' || view === 'sandbox' ? 'practice' : view === 'today' || view === 'study' ? 'home' : view);
   if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; syncWorld(); } else { renderPath(); pathToNow(); } }
   else if (view === 'learn') { $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('path'); }
   else if (view === 'drill' || view === 'sandbox') { if (narrow()) closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('practice'); renderDrillView(); }
   else if (view === 'today') { if (narrow()) closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('home'); renderDay(); }
+  else if (view === 'study') { if (narrow()) closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('home'); Study.render(); }
   else if (view === 'cards') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); }
   else {
     if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav(navSection());
@@ -3832,7 +3834,7 @@ function showView(v){
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
 }
 function routeFromHash(){ const h = location.hash.slice(1);
-  if (window.SkyRoom && SkyRoom.route(h)) return;
+  if (window.Study && Study.route(h)) return;
   if (window.About && About.route(h)) { if (!view) showView('home'); document.title = 'About · SQL Lab'; return; }
   const drawerUp = $('#drawer').classList.contains('open');
   if (h === 'reference') {
@@ -4294,7 +4296,7 @@ function renderHome(){
   const back = placeFirst ? '' : pickupLine(nx);
   wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), back ? el('p',{class:'hdate hreturn',id:'pickLine',text:back}) : el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
   homeSkySync();
-  if (window.SkyRoom) SkyRoom.decorate(skyS.room);
+  if (window.Study) Study.decorate(skyS.room);
   // one ask at a time, and the safety card has its visit to itself
   const keep = keepOn || !(toolsDue() && dsId === LDS) ? keepCard() : null;
   const week = weekCard(!!keep);
@@ -4316,6 +4318,7 @@ function renderHome(){
   } else hl.append(el('section',{class:'hcard today upnext','aria-label':'Up next'}, el('span',{class:'heyebrow',text:'Up next'}), el('p',{class:'hsub2',text:'Getting your path ready…'})));
   const daily = placeFirst || (nx && nx.kind === 'chapter') ? null : dayCard();
   if (daily) hl.append(daily);
+  const study = window.Study && !placeFirst ? Study.homeLink() : null; if (study) hl.append(study);
   // ---- one quiet alternative: the warm-up when one is due, otherwise a short session ----
   const due = wu && !wu.qs ? 0 : warmupSet().length, resuming = !!(wu && wu.qs) || !!quickPending;
   // A week or more away: the warm-up is offered first. It stays optional, with the next step right under it.
@@ -4768,14 +4771,14 @@ function seasonsGreet(){
   const today = new Date().toDateString();
   if (g && skyTalk() && store.get('seasonGreeted') !== today) { store.set('seasonGreeted', today); setTimeout(() => skyBubble(g), 2500); }
 }
-function skyThemeChanged(){ seasonsSync(); homeSkyPose(); roamSync(); if (roam.out && roam.perch && roam.perch.name === 'today') roam.inst.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); }
+function skyThemeChanged(){ if (window.Study) Study.theme(); seasonsSync(); homeSkyPose(); roamSync(); if (roam.out && roam.perch && roam.perch.name === 'today') roam.inst.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); }
 /* home: a small Sky on a rug in the room band; asleep at night, sitting by day; click to hop */
 function homeRoom(){
-  if (!skyS.room) {
-    const r = el('div',{class:'hroom'}); const clip = el('div',{class:'clip'}); const stage = el('div',{class:'stage'}); const spot = el('div',{class:'spot'});
-    r.id = 'homeBand'; // decoration slots for the seasons module, in the hero art's own 1120x170 coordinates (src/ROOM_SLOTS.md)
-    for (const n of ['band-corner', 'band-shelf', 'band-window', 'band-floor']) stage.append(el('div',{'data-slot': n, 'aria-hidden': 'true'}));
-    stage.append(spot); clip.append(stage); r.append(clip); skyS.room = r; skyS.homeSpot = spot;
+  if (!skyS.room) {   // the drawing is Study.decorate's; the window slot is where a season shows outside (src/ROOM_SLOTS.md)
+    const r = el('div',{class:'hroom'}), spot = el('div',{class:'spot'});
+    r.id = 'homeBand';
+    r.append(el('div',{class:'clip'}, el('div',{class:'sart','aria-hidden':'true'}), el('div',{'data-slot':'band-window','aria-hidden':'true'})), spot);
+    skyS.room = r; skyS.homeSpot = spot;
   }
   return skyS.room;
 }
@@ -4784,8 +4787,7 @@ function homeSkySync(){
   const spot = skyS.homeSpot; if (!spot || !window.createSky) return;
   if (!skyShow()) return;
   if (!skyS.home) {
-    spot.innerHTML = Sky.prop('rug', .54);
-    const h = skyS.home = seasonsDress(createSky(spot, {coat:'red', size:58, style:'cel', x:0}));
+    const h = skyS.home = seasonsDress(createSky(spot, {coat:'red', size:46, style:'cel', x:-28, bowls:false}));
     h.el.setAttribute('aria-label', 'Sky the corgi. Click to make her hop.');
     h.el.addEventListener('click', () => { clearTimeout(skyS.homeT); skyS.homeT = setTimeout(homeSkyPose, 3200); });
   }
@@ -5294,6 +5296,7 @@ async function boot(){
   if ($('#boot')) $('#boot').remove(); $('#rail').hidden = false; $('#main').hidden = false; $('#drawer').hidden = false;
   await learnInit();
   await dailyInit();
+  await Study.init();
   const lastPlace = store.get('place', null);
   migratePlacement();
   wire(); openEx(practiceStart()); renderDrawer();
@@ -5301,7 +5304,6 @@ async function boot(){
   if (reopenQuickHome) history.replaceState(null, '', '#home');
   const resumed = !reopenQuickHome && resumeBoot(lastPlace);
   if (!resumed && !location.hash) { try { history.replaceState(null, '', '#home'); } catch (e) { location.hash = 'home'; } }
-  if (window.SkyRoom) SkyRoom.sync();   // old progress arrives quietly, before anything new can be finished
   if (!resumed) routeFromHash(); placeOn = true; if (resumed) placeSave(true); probeDatasets();
   seasonsSync(); seasonsGreet();
   bootUp();
