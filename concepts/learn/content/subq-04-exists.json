@@ -114,12 +114,12 @@
       "blocks": [
        {
         "type": "text",
-        "md": "**Any dog with a toy on file?** A yes or no is enough."
+        "md": "**Has each plant been watered this week?** A yes or no is enough."
        },
        {
         "type": "visual",
         "id": "knock-knock",
-        "alt": "Four kennel doors, one for each dog, each checked for toys. Milo's opens at the first toy, so the rest are not counted. Bea's and Otis's stay shut. Pip has three toys but one is enough. WHERE EXISTS keeps Milo and Pip. WHERE NOT EXISTS keeps the dogs with no toy, Bea and Otis."
+        "alt": "This week's watering log, read plant by plant from Monday. Orchid's row stops at Tuesday, the first watering. Aloe's and Ficus's run to Friday with nothing. Violet was watered three times, but the first is enough. WHERE EXISTS keeps Orchid and Violet. WHERE NOT EXISTS keeps the plants nobody has watered, Aloe and Ficus."
        },
        {
         "type": "text",

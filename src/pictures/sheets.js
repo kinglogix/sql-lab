@@ -6,7 +6,7 @@
 'use strict';
 if (!window.SQLVisuals) return;
 var V = window.SQLVisuals, K = V.kit, E = K.E;
-var SALES = [['Milo', 'Tea', 2], ['Bea', 'Coffee', 1], ['Pip', 'Tea', 3], ['Otis', 'Honey', 1], ['Milo', 'Coffee', 2], ['Bea', 'Tea', 1]];
+var SALES = [['Ben', 'Tea', 2], ['Ana', 'Coffee', 1], ['Priya', 'Tea', 3], ['Omar', 'Honey', 1], ['Ben', 'Coffee', 2], ['Ana', 'Tea', 1]];
 var FUNNEL = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 3.500h11L9.500 8.500v4l-3-1.500v-2.500z" fill="currentColor" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round"/></svg>';
 
 function mark(code) {
@@ -195,7 +195,7 @@ function pivot(S, m, full) {
   var A = E('div', 'sh-piv', null, two); E('span', 'sh-lbl', 'Pivot table', A);
   var off = full ? null : 'sqv-off', box = E('div', 'sh-pbox', null, E('div', 'sh-frame sqv-ink', null, A)), hd = E('div', 'sh-pr sh-ph', null, box), h1 = E('span', off, 'Customer', hd), h2 = E('span', off, 'Total', hd);
   var sum = function (o, bis) { return o.src.reduce(function (t, x) { return t + (!bis || x.v[1] === 'Tea' ? x.v[2] : 0); }, 0); };
-  var O = ['Bea', 'Milo', 'Otis', 'Pip'].map(function (n) {
+  var O = ['Ana', 'Ben', 'Omar', 'Priya'].map(function (n) {
     var r = E('div', 'sh-pr' + (full ? '' : ' sqv-off'), null, box), o = { n: n, el: r, a: E('span', null, n, r), b: E('b', off, '', r), src: T.rows.filter(function (x) { return x.v[0] === n; }) };
     if (full) { o.b.textContent = sum(o); ans(r, [n, sum(o)]); }
     return o;
@@ -222,14 +222,14 @@ V.add('sheet-pivot', { d: {}, follow: true, b: function (S, P, m) {
 V.add('sheet-totals', { d: {}, follow: true, b: function (S, P, m) {
   var X = pivot(S, m, 1), L = X.L, T = X.T;
   return { s: 'Start: the pivot table from before, with a total for each customer', ph: [
-    ['Filter picks the rows before anything is added. In SQL that is WHERE. Otis bought no tea, so he goes', function () {
+    ['Filter picks the rows before anything is added. In SQL that is WHERE. Omar bought no tea, so he goes', function () {
       X.chip(2, T.hd[1]); now(X.Q, m, [L[3]]);
       T.rows.forEach(function (r, i) { if (r.v[1] !== 'Tea') { r.el.classList.add('sh-dim'); m.from(r.el, { opacity: 1 }, 400, i * 60); } else r.c[1].classList.add('sh-hit'); });
       X.O.forEach(function (o, i) { var n = X.sum(o, 1), was = o.b.textContent; ans(o.el, n ? [o.n, n] : null);
         if (!n) { o.b.textContent = ''; o.el.classList.add('sh-out'); m.from(o.el, { opacity: 1 }, 400, 700); } else { o.b.textContent = n; if (String(n) !== was) K.pop(m, o.b, 700 + i * 120); } });
       return 1500;
     }],
-    ['Value filter looks at the totals, after adding up. In SQL that is HAVING. Bea’s total is only 1', function () {
+    ['Value filter looks at the totals, after adding up. In SQL that is HAVING. Ana’s total is only 1', function () {
       X.chip(3, X.h2); now(X.Q, m, [L[5]]);
       X.O.forEach(function (o) { var n = X.sum(o, 1); if (n === 1) { ans(o.el); o.el.classList.add('sh-out'); m.from(o.el, { opacity: 1 }, 400, 600); } else if (n) o.b.classList.add('sh-hit'); });
       return 1100;
@@ -261,7 +261,7 @@ V.add('sheet-if', { d: {}, follow: true, b: function (S, P, m) {
 
 /* cte-01: a helper tab is a WITH */
 V.add('sheet-helper', { d: {}, follow: true, b: function (S, P, m) {
-  var tot = [['Bea', 2], ['Milo', 4], ['Otis', 1], ['Pip', 3]], win = [['Milo', 4], ['Pip', 3]];
+  var tot = [['Ana', 2], ['Ben', 4], ['Omar', 1], ['Priya', 3]], win = [['Ben', 4], ['Priya', 3]];
   var pair = E('div', 'sh-side', null, S);
   var A = grid(pair, { tab: 'Totals', cols: ['Customer', 'Total'], w: ['minmax(0,1fr)', 'minmax(0,1fr)'], rows: tot });
   var B = grid(pair, { tab: 'Report', cols: ['Customer', 'Total'], w: ['minmax(0,1fr)', 'minmax(0,1fr)'], rows: win.concat([['', ''], ['', '']]) });
@@ -289,10 +289,10 @@ V.add('sheet-helper', { d: {}, follow: true, b: function (S, P, m) {
 
 /* wf-06: percent of total. The locked range is OVER () */
 V.add('sheet-share', { d: {}, follow: true, b: function (S, P, m) {
-  var tot = [['Bea', 2], ['Milo', 4], ['Otis', 1], ['Pip', 3]];
+  var tot = [['Ana', 2], ['Ben', 4], ['Omar', 1], ['Priya', 3]];
   var fx = formula(S), T = grid(S, { tab: 'Totals', cols: ['Customer', 'Total', 'Share'], w: ['minmax(0,1fr)', 'minmax(0,1fr)', 'minmax(0,1fr)'], rows: tot.map(function (r) { return [r[0], r[1], '']; }) });
   T.hd[2].classList.add('sh-ask');
-  var note = E('p', 'sh-say sh-line', 'Milo bought 4. Is that a lot?', S);
+  var note = E('p', 'sh-say sh-line', 'Ben bought 4. Is that a lot?', S);
   var Q = lines(S, [['SELECT Customer', ''], [', SUM(HowMany) AS Total', 'each customer'], [', 100.0 * SUM(HowMany)', 'times 100', 1], ['/ SUM(SUM(HowMany)) OVER () AS Share', '', 1], ['FROM Sales', ''], ['GROUP BY Customer', '']]);
   [1, 2, 3].forEach(function (i) { Q.lines[i].el.classList.add('sh-in'); });
   T.rows.forEach(function (r) { ans(r.el, r.v.slice(0, 2)); });
@@ -300,12 +300,12 @@ V.add('sheet-share', { d: {}, follow: true, b: function (S, P, m) {
     ['Divide by the whole column. The $ signs lock it, so every row looks at all four totals: 10', function () {
       fx.code.textContent = '=100*B2/SUM(B$2:B$5)'; m.from(fx.code, { opacity: 0 }, 350); now(Q, m, []);
       T.rows.forEach(function (r) { ans(r.el); r.c[1].classList.add('sh-hit'); K.hop(m, r.c[1], 300); }); var c = T.rows[0].c[2]; c.textContent = '20'; c.classList.add('sh-n', 'sh-cell'); K.pop(m, c, 700);
-      say(note, 'Bea: 2 out of 10 is 20 percent.', m);
+      say(note, 'Ana: 2 out of 10 is 20 percent.', m);
       return 1200;
     }],
     ['Fill it down. In SQL, OVER () does what the $ signs did: look at every row, and still keep each one', function () {
       T.rows.forEach(function (r, i) { var c = r.c[2]; c.textContent = r.v[1] * 10; c.classList.add('sh-n'); c.classList.remove('sh-cell'); if (i) m.from(c, { opacity: 0, transform: 'translateY(-14px)' }, 350, 200 + i * 200); ans(r.el, [r.v[0], r.v[1], r.v[1] * 10]); });
-      now(Q, m, Q.lines.slice(2, 4)); say(note, 'Milo bought 40 percent of everything.', m);
+      now(Q, m, Q.lines.slice(2, 4)); say(note, 'Ben bought 40 percent of everything.', m);
       return 1200;
     }]
   ] };

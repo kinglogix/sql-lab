@@ -9,7 +9,7 @@ from home_calm import app_url, open_, check, fails, LEARNER, SIZES
 
 SIZES.update({'fold': (480, 758), 'short': (360, 640)})
 def table(cols, types, rows): return {'columns': cols.split(), 'types': types.split(), 'rows': rows}
-GIFTS = [['Milo', 'Tea', 2], ['Bea', 'Coffee', 1], ['Pip', 'Tea', 3], ['Otis', 'Honey', 1], ['Milo', 'Coffee', 2], ['Bea', 'Tea', 1]]
+GIFTS = [['Ben', 'Tea', 2], ['Ana', 'Coffee', 1], ['Priya', 'Tea', 3], ['Omar', 'Honey', 1], ['Ben', 'Coffee', 2], ['Ana', 'Tea', 1]]
 TREATS = [['Coffee', 3, 2], ['Tea', 4, 1], ['Honey', 1, 2], ['Cocoa', 2, 3]]
 T = {'Sales': table('Customer Item HowMany', 'TEXT TEXT INTEGER', GIFTS), 'Stock': table('Name HowMany ShopID', 'TEXT INTEGER INTEGER', TREATS),
      'Shops': table('ShopID ShopName', 'INTEGER TEXT', [[1, 'Tea merchant'], [2, 'Wholesaler'], [3, 'Chocolatier']]),

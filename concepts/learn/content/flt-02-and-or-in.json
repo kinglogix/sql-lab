@@ -93,12 +93,12 @@
       "blocks": [
        {
         "type": "text",
-        "md": "**Which dogs may use the big yard?**"
+        "md": "**Which plants go to the sunny window?**"
        },
        {
         "type": "visual",
         "id": "garden-gates",
-        "alt": "Four dogs on the kennel's list wait outside the big yard: Milo from Leeds with 2 toys, Bea from York with none, Otis from Leeds with none, Pip from Bath with 3. First two gates, one behind the other: Town = 'Leeds' AND Toys > 0. Only Milo gets through both; Otis stops between them. Then two gates side by side: Town = 'Leeds' OR Toys > 0. Milo, Otis and Pip get in. Last, one gate with a list of towns: Town IN ('Leeds', 'York'). Milo, Bea and Otis get in."
+        "alt": "Four plants in a list: Orchid in the Office with 2 flowers, Aloe in the Kitchen with none, Ficus in the Office with none, Violet in the Hall with 3. Each is tested, and those that pass move to Goes to the sunny window. First Room = 'Office' AND Flowers > 0: only the Orchid passes both. Then Room = 'Office' OR Flowers > 0: Orchid, Ficus and Violet pass. Last, Room IN ('Office', 'Kitchen'): Orchid, Aloe and Ficus pass."
        },
        {
         "type": "text",

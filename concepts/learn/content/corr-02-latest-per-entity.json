@@ -103,12 +103,12 @@
       "blocks": [
        {
         "type": "text",
-        "md": "The kennel photographs its dogs. **What is the newest photo of each one?**"
+        "md": "Each plant is photographed now and then. **What is the newest photo of each one?**"
        },
        {
         "type": "visual",
         "id": "photo-piles",
-        "alt": "A pile of dated photos for each dog. The query compares each photo's date with the newest date in the same dog's pile. Milo keeps 9 June, Bea 12 June and Otis 3 June. Pip has two photos from 14 June and both stay, so five rows come back for four dogs."
+        "alt": "A pile of dated photos for each plant. The query compares each photo's date with the newest date in the same plant's pile. Orchid keeps 9 June, Aloe 12 June and Ficus 3 June. Violet has two photos from 14 June and both stay, so five rows come back for four plants."
        },
        {
         "type": "text",

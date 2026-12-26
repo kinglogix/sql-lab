@@ -145,16 +145,16 @@ V.add('coin-sorter', {
 });
 
 /* ---------- case-02: day cards, A to Z, then by a number each card is given ---------- */
-var PAW = '<svg viewBox="0 0 24 22" aria-hidden="true"><g fill="#a9714c" stroke="#4a2f2a" stroke-width="1.4"><ellipse cx="12" cy="15" rx="6" ry="5"/><circle cx="4.500" cy="9" r="2.500"/><circle cx="9" cy="4.500" r="2.500"/><circle cx="15" cy="4.500" r="2.500"/><circle cx="19.500" cy="9" r="2.500"/></g></svg>';
+var DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 6 7 9 7 12.500a7 6.500 0 0 1-14 0C5 12 8 9 12 3z" fill="#7fa7b4"/></svg>';
 V.add('weekday-cards', {
   d: { days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] }, gap: 2600,
   b: function (S, P, m) {
     var D = P.days;
-    var Q = box(S, [['SELECT Weekday', 'just the days'], ['FROM Walks;', 'the walk days'], ['ORDER BY Weekday;', 'sort the words', 1], ['', '', 1], ['', '', 1], ['', '', 1]]);
+    var Q = box(S, [['SELECT Weekday', 'just the days'], ['FROM Rota;', 'the watering days'], ['ORDER BY Weekday;', 'sort the words', 1], ['', '', 1], ['', '', 1], ['', '', 1]]);
     var row = E('div', 'ps-cards', null, S);
     var cards = D.map(function (d, i) {
       var c = E('div', 'ps-card', null, row), f = E('div', 'ps-face sqv-ink', null, c);
-      E('b', null, d, f); art('ps-paw', PAW, f);
+      E('b', null, d, f); art('ps-drop', DROP, f);
       var tag = E('div', 'ps-tag sqv-off', String(i + 1), c);
       c.setAttribute('data-day', d);
       return { el: c, d: d, n: i + 1, tag: tag };
@@ -164,9 +164,9 @@ V.add('weekday-cards', {
       var els = cards.map(function (c) { return c.el; });
       m.flip(els, function () { list.forEach(function (c) { row.appendChild(c.el); }); }, 900, 110, base);
     }
-    return { s: 'Start: five walks, one card for each day', ph: [
+    return { s: 'Start: five watering days, one card for each', ph: [
       ['ORDER BY Weekday reads the days as words, A to Z: ' + az.map(function (c) { return c.d; }).join(', '), function () {
-        Q[1].set('FROM Walks', 'the walk days'); m.show(Q[2].el, 0, 300); lay(az, 300); return 1700;
+        Q[1].set('FROM Rota', 'the watering days'); m.show(Q[2].el, 0, 300); lay(az, 300); return 1700;
       }],
       ['So give each card a number for its place in the week: Mon is 1, Tue is 2, and so on', function () {
         cards.forEach(function (c, i) { pop(m, c.tag, 200 + i * 250); hop(m, c.el, 200 + i * 250); });
@@ -182,23 +182,23 @@ V.add('weekday-cards', {
   }
 });
 
-/* ---------- case-03: dogs come in once, past three clickers ---------- */
+/* ---------- case-03: plants are logged once, past three clickers ---------- */
 var CLICK = '<svg viewBox="0 0 60 56" aria-hidden="true"><g' + INK + '><path class="ps-btn" d="M24 3h12v9H24z" fill="#b5563c"/><path d="M45 13l7-4 3 5-6 5z" fill="#8d9a98"/><circle cx="30" cy="32" r="22" fill="#b7c4c1"/><rect x="15" y="21" width="30" height="21" rx="4" fill="#f6ead3"/></g></svg>';
 V.add('door-clickers', {
   d: {}, gap: 2600,
   b: function (S, P, m) {
-    var C = window.SkyCast, F = C.FRIENDS.rows;
-    var Q = box(S, [['SELECT COUNT(*) AS Dogs,', ''], ['  SUM(CASE WHEN Toys > 0', ''], ['      THEN 1 ELSE 0 END) AS WithToys,', ''],
-      ['  SUM(CASE WHEN Town = \'Leeds\'', ''], ['      THEN Toys ELSE 0 END)', ''], ['    AS LeedsToys', ''], ['FROM Dogs;', '']], true);
+    var C = window.SkyCast, F = C.PLANTS.rows;
+    var Q = box(S, [['SELECT COUNT(*) AS Plants,', ''], ['  SUM(CASE WHEN Flowers > 0', ''], ['      THEN 1 ELSE 0 END) AS InFlower,', ''],
+      ['  SUM(CASE WHEN Room = \'Office\'', ''], ['      THEN Flowers ELSE 0 END)', ''], ['    AS OfficeFlowers', ''], ['FROM Plants;', '']], true);
     var line = E('div', 'ps-friends', null, S);
     var who = F.map(function (r) {
       var f = E('div', 'ps-friend', null, line);
-      var face = art('ps-fc', C.FACE[r[0]], f);
-      E('b', null, r[0], f); E('span', null, r[1], f); E('span', null, r[2] === 1 ? '1 toy' : r[2] + ' toys', f);
+      var face = art('ps-fc', C.ICON[r[0]], f);
+      E('b', null, r[0], f); E('span', null, r[1], f); E('span', null, r[2] === 1 ? '1 flower' : r[2] + ' flowers', f);
       return { el: f, face: face, r: r };
     });
     var door = E('div', 'ps-door', null, S);
-    var rules = [['every dog', function () { return 1; }], ['has toys', function (r) { return r[2] > 0 ? 1 : 0; }], ['Leeds toys', function (r) { return r[1] === 'Leeds' ? r[2] : 0; }]];
+    var rules = [['every plant', function () { return 1; }], ['in flower', function (r) { return r[2] > 0 ? 1 : 0; }], ['office flowers', function (r) { return r[1] === 'Office' ? r[2] : 0; }]];
     var cl = rules.map(function (x) {
       var c = E('div', 'ps-clicker', null, door);
       var body = art('ps-cl', CLICK, c), num = E('b', 'ps-num', '0', body);
@@ -206,7 +206,7 @@ V.add('door-clickers', {
       var strip = E('div', 'ps-strip', null, c);
       var cells = F.map(function (r) {
         var cell = E('span', 'ps-cell sqv-off', null, strip), v = x[1](r);
-        art('ps-mini', C.FACE[r[0]], cell); E('i', v ? 'ps-yes' : null, '+' + v, cell);
+        art('ps-mini', C.ICON[r[0]], cell); E('i', v ? 'ps-yes' : null, '+' + v, cell);
         return { el: cell, v: v };
       });
       return { num: num, body: body, cells: cells, total: 0 };
@@ -226,10 +226,10 @@ V.add('door-clickers', {
       });
       return delay + 1600;
     }
-    return { s: 'Start: four dogs, one door, three clickers. Each clicker has its own rule', ph: [
-      ['Milo, from Leeds with 2 toys, comes in. All three click, and the last one adds 2', function () { return pass(0, 0); }],
-      ['Bea and Otis have no toys. Only the first clicker moves. Otis is from Leeds, but adds 0', function () { pass(1, 0); return pass(2, 1500); }],
-      ['Pip is from Bath, so Leeds adds 0. One walk in, three answers: 4, 2 and 2. Here is the query', function () { var d = pass(3, 0); Q.open(m, d); return d + 400; }]
+    return { s: 'Start: four plants, one pass, three clickers. Each clicker has its own rule', ph: [
+      ['The Orchid, in the Office with 2 flowers, goes past. All three click, and the last one adds 2', function () { return pass(0, 0); }],
+      ['Aloe and Ficus have no flowers. Only the first clicker moves. The Ficus is in the Office, but adds 0', function () { pass(1, 0); return pass(2, 1500); }],
+      ['The Violet is in the Hall, so Office adds 0. One pass, three answers: 4, 2 and 2. Here is the query', function () { var d = pass(3, 0); Q.open(m, d); return d + 400; }]
     ] };
   }
 });
@@ -435,7 +435,7 @@ k.css([
 '.sqv[data-sqv=coin-sorter] .sqv-bar,.sqv[data-sqv=door-clickers] .sqv-bar,.sqv[data-sqv=sticky-note] .sqv-bar,.sqv[data-sqv=mixing-bowl] .sqv-bar,.sqv[data-sqv=two-bowls] .sqv-bar,.sqv[data-sqv=two-spoons] .sqv-bar{margin-top:156px;padding-top:4px}',
 '.sqv[data-sqv=sticky-note] .sqs-it{width:22px;height:22px}.sqv[data-sqv=sticky-note] .sqs-sign{margin-bottom:3px;min-height:22px}.sqv[data-sqv=sticky-note] .ps-paper{margin-top:9px;padding-top:2px;padding-bottom:2px}',
 '.sqv[data-sqv=two-bowls] .ps-paper,.sqv[data-sqv=two-spoons] .ps-paper,.sqv[data-sqv=mixing-bowl] .ps-paper{margin-top:4px;padding-top:3px;padding-bottom:3px}.sqv[data-sqv=two-bowls] .ps-data,.sqv[data-sqv=two-spoons] .ps-data{min-height:21px}',
-':root.lofi .ps-art svg,:root.lofi .ps-board svg,:root.lofi .ps-bsvg svg,:root.lofi .ps-cl svg,:root.lofi .ps-sp svg,:root.lofi .ps-paw svg{filter:url(#sqv-wob)}',
+':root.lofi .ps-art svg,:root.lofi .ps-board svg,:root.lofi .ps-bsvg svg,:root.lofi .ps-cl svg,:root.lofi .ps-sp svg,:root.lofi .ps-drop svg{filter:url(#sqv-wob)}',
 '.ps-parcel>b{position:absolute;left:7px;right:7px;top:8px;height:15px;border-radius:3px;background:#f6ead3;color:#3f2c26;font:700 12px/15px var(--sqv-mo);text-align:center}',
 '.ps-ramp{display:block;height:40px}.ps-ramp svg{display:block;width:100%;height:100%;overflow:visible}',
 '.ps-oops>b{box-shadow:0 0 0 2.5px var(--sqv-ac)}',
@@ -444,14 +444,14 @@ k.css([
 '.ps-card{flex:1 1 0;max-width:60px;min-width:0;text-align:center}',
 '.ps-face{border-radius:10px;background:var(--sqv-card);padding:8px 0 6px}',
 '.ps-face b{display:block;font:600 16px/1.3 var(--sqv-hd);color:var(--sqv-fg)}',
-'.ps-paw{display:block;width:24px;height:22px;margin:6px auto 0}.ps-paw svg{display:block;width:100%;height:100%}',
+'.ps-drop{display:block;width:24px;height:22px;margin:6px auto 0}.ps-drop svg{display:block;width:100%;height:100%}',
 '.ps-tag{position:relative;width:30px;margin:10px auto 2px;border:1.6px dashed var(--sqv-ac);border-radius:8px;background:var(--sqv-card);font:700 15px/26px var(--sqv-mo);color:var(--sqv-fg)}',
 '.ps-tag::before{content:"";position:absolute;left:50%;top:-11px;height:9px;border-left:1.6px solid var(--sqv-ac)}',
 /* door */
 '.ps-friends{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:340px;margin:0 auto 10px}',
 '.ps-friend{display:flex;flex-direction:column;align-items:center;font:12px/1.35 var(--sqv-sa);color:var(--sqv-fg)}.ps-friend b{font-weight:700}.ps-friend>span:not(.ps-fc){color:var(--sqv-mu)}',
 ':root.lofi-night .ps-fc,:root.lofi-night .ps-mini,:root.theme-dark .ps-fc,:root.theme-dark .ps-mini{border-radius:50%;background:color-mix(in srgb,var(--sqv-fg) 30%,transparent)}',
-'.ps-fc{display:block;width:40px;height:40px;position:relative;z-index:3}.ps-fc svg,.ps-mini svg{display:block;width:100%;height:100%}',
+'.ps-fc{display:block;width:36px;height:36px;position:relative;z-index:3}.ps-fc svg,.ps-mini svg{display:block;width:100%;height:100%}',
 '.ps-door{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:340px;margin:0 auto;padding:8px 5px 8px;outline:1.9px solid var(--sqv-ink);border:6px solid var(--sqs-wood);border-bottom-width:9px;border-radius:30px 30px 4px 4px;background:var(--sqs-back)}',
 '.ps-clicker{display:flex;flex-direction:column;align-items:center;min-width:0}',
 '.ps-cl{display:block;position:relative;width:64px;height:60px}.ps-cl svg{display:block;width:100%;height:100%}',

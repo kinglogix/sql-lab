@@ -8,15 +8,15 @@ from home_calm import app_url, open_, check, fails, LEARNER
 
 def table(cols, types, rows): return {'columns': cols, 'types': types, 'rows': rows}
 BASKET = table(['Name'], ['TEXT'], [[n] for n in 'Tea Coffee Cocoa Tea Honey Coffee Tea Cocoa Coffee Tea'.split()])
-FRIENDS = table(['Name', 'Town', 'Toys'], ['TEXT', 'TEXT', 'INTEGER'], [['Milo', 'Leeds', 2], ['Bea', 'York', 0], ['Otis', 'Leeds', 0], ['Pip', 'Bath', 3]])
+PLANTS = table(['Name', 'Room', 'Flowers'], ['TEXT', 'TEXT', 'INTEGER'], [['Orchid', 'Office', 2], ['Aloe', 'Kitchen', 0], ['Ficus', 'Office', 0], ['Violet', 'Hall', 3]])
 FOUR = [['Tea', 4], ['Coffee', 3], ['Cocoa', 2], ['Honey', 1]]
 # id: (lesson, tables, steps, what is on screen at the end)
 CASES = {
     'coin-sorter': ('case-01-freight-bands', {'Parcels': table(['Weight'], ['INTEGER'], [[48], [12], [90], [20]])}, 3,
                     [[12, 'Medium'], [20, 'Medium'], [48, 'Medium'], [90, 'Large']]),
-    'weekday-cards': ('case-02-custom-order', {'Walks': table(['Weekday'], ['TEXT'], [[d] for d in 'Mon Tue Wed Thu Fri'.split()])}, 3,
+    'weekday-cards': ('case-02-custom-order', {'Rota': table(['Weekday'], ['TEXT'], [[d] for d in 'Mon Tue Wed Thu Fri'.split()])}, 3,
                       [['Mon'], ['Tue'], ['Wed'], ['Thu'], ['Fri']]),
-    'door-clickers': ('case-03-conditional-aggregation', {'Dogs': FRIENDS}, 3, [[4, 2, 2]]),
+    'door-clickers': ('case-03-conditional-aggregation', {'Plants': PLANTS}, 3, [[4, 2, 2]]),
     'sticky-note': ('case-04-missing-values', {'Stock': table(['Name', 'HowMany'], ['TEXT', 'INTEGER'], [['Coffee', 3], ['Tea', None], ['Honey', 0], ['Cocoa', 2]])}, 3,
                     [['Coffee', '3'], ['Tea', 'not counted'], ['Honey', '0'], ['Cocoa', '2']]),
     'mixing-bowl': ('cte-01-one-named-result', {'Tray': BASKET}, 2, FOUR),

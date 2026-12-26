@@ -116,7 +116,7 @@
        {
         "type": "visual",
         "id": "stamp",
-        "alt": "A rubber stamp is cut with 2.5, the average of HowMany in Stock, asked once, and the same 2.5 is stamped beside Coffee, Tea, Honey and Cocoa. Then the question names the row, counting the Toys rows whose Owner is that dog, so the stamp is cut again for each one: Milo 2, Bea 0, Otis 0, Pip 3."
+        "alt": "A rubber stamp is cut with 2.5, the average of HowMany in Stock, asked once, and the same 2.5 is stamped beside Coffee, Tea, Honey and Cocoa. Then the question names the row, counting the Waterings rows whose Plant is that plant, so the stamp is cut again for each one: Orchid 2, Aloe 0, Ficus 0, Violet 3."
        },
        {
         "type": "text",

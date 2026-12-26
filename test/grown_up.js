@@ -50,10 +50,11 @@ const ALLOW = [/Biscuit (&|&amp;|and) Bracket/g, /Dried Apples/g, /\bApple (Cale
 const EXEMPT = { 'concepts/daily/days.json': /\b(cheese\w*|little)\b/gi };
 const NAMES = /\b(carrot|biscuit|apple|cheese|cheesemonger)s?\b/i;                      // checked everywhere, even a lone word
 const PROSE = /\b(treats?|friends?|little|woof|yay|cosy|cosily|basket|snacks?|farm stall|garden|come to play|guest list|knock[- ]knock|sky wonders|sky wants|sky knocks)\b/i;
+const CAST = /\b(Milo|Bea|Otis|Pip)\b|\b[Kk]ennels?\b|\bDogs\b/;                  // the old cast: Sky is the only dog
 const SQL = /\b(FROM|JOIN) (Treats|Friends|Gifts|Basket)\b|\bTreats\.|^(Treats|Friends|Gifts)$/;
 const CODE = /^\s*[.#@:[]|\{[^}]*:[^}]*\}|^<svg|^M[\d .-]|^(sqs|pn|pf|ps|sh)-[\w-]+( [\w-]+)*$/;                            // styles, selectors and drawings
 
-const PHRASES = /Sky wonders|Sky wants|Sky’s friends|come to play|Guest list|Woof!|Nice little session|with a little help|Treats table|FROM (Treats|Friends|Gifts|Basket)\b|Practice a little/g;
+const PHRASES = /Sky wonders|Sky wants|Sky’s friends|come to play|Guest list|Woof!|Nice little session|with a little help|Treats table|FROM (Treats|Friends|Gifts|Basket|Dogs)\b|\bkennel\b|Practice a little/g;
 
 const bad = [];
 function check(file, s) {
@@ -63,7 +64,7 @@ function check(file, s) {
   if (CODE.test(t)) return;
   const prose = /\s/.test(t.trim());
   const lesson = /^(src\/pictures|concepts\/learn\/content)/.test(file);
-  const hit = t.match(NAMES) || t.match(SQL) || (prose && t.match(PROSE)) || (lesson && prose && !/^\.|\{/.test(t) && t.match(/(?<![-\w])(bowls?|spoons?|jar)(?![-\w])/i));
+  const hit = t.match(NAMES) || t.match(CAST) || t.match(SQL) || (prose && t.match(PROSE)) || (lesson && prose && !/^\.|\{/.test(t) && t.match(/(?<![-\w])(bowls?|spoons?|jar|dogs?|toys?)(?![-\w])/i));
   if (hit) bad.push(`${file}: "${hit[0]}" in ${JSON.stringify(s.length > 130 ? s.slice(Math.max(0, hit.index - 60), hit.index + 70) : s)}`);
 }
 /* room.js is being replaced by the study; study*.js has its own tests */

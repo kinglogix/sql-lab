@@ -7,8 +7,8 @@ from playwright.async_api import async_playwright
 from home_calm import app_url, open_, check, fails, LEARNER
 
 def table(cols, types, rows): return {'columns': cols.split(), 'types': types.split(), 'rows': rows}
-FRIENDS = table('Name Town Toys Size Height', 'TEXT TEXT INTEGER TEXT INTEGER',
-    [['Milo', 'Leeds', 2, 'Big', 60], ['Bea', 'York', 0, 'Small', 30], ['Otis', 'Leeds', 0, 'Big', 50], ['Pip', 'Bath', 3, 'Small', 24]])
+PLANTS = table('Name Room Flowers Size Height', 'TEXT TEXT INTEGER TEXT INTEGER',
+    [['Orchid', 'Office', 2, 'Big', 60], ['Aloe', 'Kitchen', 0, 'Small', 30], ['Ficus', 'Office', 0, 'Big', 50], ['Violet', 'Hall', 3, 'Small', 24]])
 BOOKS = table('Title', 'TEXT', [['Nap'], ['Napping'], ['Nap Tricks'], ['Big Naps']])
 def receipt(biscuit): return table('Name HowMany Price', 'TEXT INTEGER INTEGER', [['Coffee', 3, 2], ['Tea', 4, biscuit], ['Honey', 1, 3], ['Cocoa', 2, 4]])
 BASKET = table('Name', 'TEXT', [[n] for n in 'Tea Coffee Cocoa Tea Honey Coffee Tea Cocoa Coffee Tea'.split()])
@@ -18,10 +18,10 @@ PARCELS = table('ParcelID Fee', 'INTEGER INTEGER', [[1, 5]])
 PACKED = table('ParcelID Name', 'INTEGER TEXT', [[1, 'Coffee'], [1, 'Tea'], [1, 'Honey']])
 # id: (lesson, tables, answer rows expected after each step)
 CASES = {
-    'garden-gates': ('flt-02-and-or-in', {'Dogs': FRIENDS},
-        [[['Milo']], [['Milo'], ['Otis'], ['Pip']], [['Milo'], ['Bea'], ['Otis']]]),
-    'scarf-and-stick': ('flt-03-like-and-ranges', {'Books': BOOKS, 'Dogs': FRIENDS},
-        [[['Nap'], ['Napping'], ['Nap Tricks']], [['Bea'], ['Otis']]]),
+    'garden-gates': ('flt-02-and-or-in', {'Plants': PLANTS},
+        [[['Orchid']], [['Orchid'], ['Ficus'], ['Violet']], [['Orchid'], ['Aloe'], ['Ficus']]]),
+    'scarf-and-stick': ('flt-03-like-and-ranges', {'Books': BOOKS, 'Plants': PLANTS},
+        [[['Nap'], ['Napping'], ['Nap Tricks']], [['Aloe'], ['Ficus']]]),
     'receipt': ('trn-01-calculated-columns', {'Receipt': receipt(1)},
         [[['Coffee', 3, 2, 6], ['Tea', 4, 1, 4], ['Honey', 1, 3, 3], ['Cocoa', 2, 4, 8]]] * 2),
     'smudged-receipt': ('trn-02-nulls-in-math', {'Receipt': receipt(None)},
