@@ -90,14 +90,14 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Sky wonders: **what did I get this week?** Not day by day, just each treat once. `DISTINCT` goes right after `SELECT`."
+          "md": "**What came in this week?** Not day by day, just each item once. `DISTINCT` goes right after `SELECT`."
         },
         {
           "type": "visual",
           "id": "shelf-distinct",
           "params": {},
           "caption": "DISTINCT lists each value once.",
-          "alt": "A table called ThisWeek: Monday Biscuit, Tuesday Carrot, Wednesday Biscuit, Thursday Apple, Friday Biscuit. SELECT Name reads the five names. SELECT DISTINCT Name folds the Wednesday and Friday biscuits into the first one, leaving Biscuit, Carrot and Apple."
+          "alt": "A table called ThisWeek: Monday Tea, Tuesday Coffee, Wednesday Tea, Thursday Honey, Friday Tea. SELECT Name reads the five names. SELECT DISTINCT Name folds the Wednesday and Friday tea into the first one, leaving Tea, Coffee and Honey."
         },
         {
           "type": "text",
@@ -106,7 +106,7 @@
         {
           "type": "sheet",
           "id": "sheet-distinct",
-          "alt": "A sheet of what Sky was given each day: Biscuit, Carrot, Biscuit, Apple, Biscuit. Remove duplicates leaves Biscuit, Carrot and Apple, which is SELECT DISTINCT Name. The button deletes rows from the sheet; DISTINCT deletes nothing."
+          "alt": "A sheet of what came in each day: Tea, Coffee, Tea, Honey, Tea. Remove duplicates leaves Tea, Coffee and Honey, which is SELECT DISTINCT Name. The button deletes rows from the sheet; DISTINCT deletes nothing."
         },
         {
           "type": "callout",
@@ -143,7 +143,7 @@
         {
           "type": "sql-example",
           "id": "ex-alias",
-          "caption": "Friendlier headers",
+          "caption": "Clearer headers",
           "sql": [
             "SELECT ProductName AS Product,",
             "       UnitPrice AS Price",
@@ -506,7 +506,7 @@
             "ORDER BY HomeCountry;"
           ],
           "next": "flt-01-where-basics",
-          "sky": "Sky is proud of your first four lessons."
+          "sky": "That is the first four lessons."
         }
       ]
     }

@@ -7,21 +7,21 @@ from playwright.async_api import async_playwright
 from home_calm import app_url, open_, check, fails, LEARNER
 
 def table(cols, types, rows): return {'columns': cols, 'types': types, 'rows': rows}
-BASKET = table(['Name'], ['TEXT'], [[n] for n in 'Biscuit Carrot Cheese Biscuit Apple Carrot Biscuit Cheese Carrot Biscuit'.split()])
-FRIENDS = table(['Name', 'Town', 'Toys'], ['TEXT', 'TEXT', 'INTEGER'], [['Milo', 'Leeds', 2], ['Bea', 'York', 0], ['Otis', 'Leeds', 0], ['Pip', 'Bath', 3]])
-FOUR = [['Biscuit', 4], ['Carrot', 3], ['Cheese', 2], ['Apple', 1]]
+BASKET = table(['Name'], ['TEXT'], [[n] for n in 'Tea Coffee Cocoa Tea Honey Coffee Tea Cocoa Coffee Tea'.split()])
+PLANTS = table(['Name', 'Room', 'Flowers'], ['TEXT', 'TEXT', 'INTEGER'], [['Orchid', 'Office', 2], ['Aloe', 'Kitchen', 0], ['Ficus', 'Office', 0], ['Violet', 'Hall', 3]])
+FOUR = [['Tea', 4], ['Coffee', 3], ['Cocoa', 2], ['Honey', 1]]
 # id: (lesson, tables, steps, what is on screen at the end)
 CASES = {
     'coin-sorter': ('case-01-freight-bands', {'Parcels': table(['Weight'], ['INTEGER'], [[48], [12], [90], [20]])}, 3,
                     [[12, 'Medium'], [20, 'Medium'], [48, 'Medium'], [90, 'Large']]),
-    'weekday-cards': ('case-02-custom-order', {'Walks': table(['Weekday'], ['TEXT'], [[d] for d in 'Mon Tue Wed Thu Fri'.split()])}, 3,
+    'weekday-cards': ('case-02-custom-order', {'Rota': table(['Weekday'], ['TEXT'], [[d] for d in 'Mon Tue Wed Thu Fri'.split()])}, 3,
                       [['Mon'], ['Tue'], ['Wed'], ['Thu'], ['Fri']]),
-    'door-clickers': ('case-03-conditional-aggregation', {'Friends': FRIENDS}, 3, [[4, 2, 2]]),
-    'sticky-note': ('case-04-missing-values', {'Treats': table(['Name', 'HowMany'], ['TEXT', 'INTEGER'], [['Carrot', 3], ['Biscuit', None], ['Apple', 0], ['Cheese', 2]])}, 3,
-                    [['Carrot', '3'], ['Biscuit', 'not counted'], ['Apple', '0'], ['Cheese', '2']]),
-    'mixing-bowl': ('cte-01-one-named-result', {'Basket': BASKET}, 2, FOUR),
-    'two-bowls': ('cte-02-chain-steps', {'Basket': BASKET}, 3, FOUR[:2]),
-    'two-spoons': ('cte-03-reuse-a-result', {'Basket': BASKET}, 3, [r + [3.0] for r in FOUR[:3]]),
+    'door-clickers': ('case-03-conditional-aggregation', {'Plants': PLANTS}, 3, [[4, 2, 2]]),
+    'sticky-note': ('case-04-missing-values', {'Stock': table(['Name', 'HowMany'], ['TEXT', 'INTEGER'], [['Coffee', 3], ['Tea', None], ['Honey', 0], ['Cocoa', 2]])}, 3,
+                    [['Coffee', '3'], ['Tea', 'not counted'], ['Honey', '0'], ['Cocoa', '2']]),
+    'mixing-bowl': ('cte-01-one-named-result', {'Tray': BASKET}, 2, FOUR),
+    'two-bowls': ('cte-02-chain-steps', {'Tray': BASKET}, 3, FOUR[:2]),
+    'two-spoons': ('cte-03-reuse-a-result', {'Tray': BASKET}, 3, [r + [3.0] for r in FOUR[:3]]),
 }
 # read the answer off the drawing: where things are and what is written on them
 DRAWN = """([f, id]) => { const q = s => [...f.querySelectorAll(s)].filter(e => e.getClientRects().length), tx = e => e.textContent;

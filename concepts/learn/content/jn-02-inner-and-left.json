@@ -96,12 +96,12 @@
       "blocks": [
         {
           "type": "text",
-          "md": "This time Sky picked the apple in the garden, so it has no shop tag."
+          "md": "The honey is a sample that came without a shop tag."
         },
         {
           "type": "visual",
           "id": "no-tag",
-          "alt": "Treats with shop tags: Carrot 2, Biscuit 1, Cheese 3; the apple has none. INNER JOIN with Shops keeps three treats and leaves the apple behind. LEFT JOIN keeps all four, and the apple's ShopID and ShopName are NULL."
+          "alt": "Items with shop tags: Coffee 2, Tea 1, Cocoa 3; the honey has none. INNER JOIN with Shops keeps three items and leaves the honey behind. LEFT JOIN keeps all four, and the honey's ShopID and ShopName are NULL."
         },
         {
           "type": "text",
@@ -654,7 +654,7 @@
             "... WHERE o.OrderID IS NULL;"
           ],
           "next": "jn-03-join-then-count",
-          "sky": "Sky kept the apple with no tag. Next: counting after a join."
+          "sky": "LEFT JOIN keeps rows with no match. Next: counting after a join."
         }
       ]
     }

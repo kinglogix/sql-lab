@@ -1,5 +1,5 @@
 /* Everyday pictures for the subquery and correlated lessons: concepts/learn/PICTURES.md (envelope, pack-first, stamp, knock-knock,
-   height-marks, photo-piles, pocket-note). Friends come from cast.js, treats from shelf.js.
+   height-marks, photo-piles, pocket-note). Plants come from cast.js, stock from shelf.js.
    For test/pictures_nested.py: what is on screen carries its SQL in [data-sql] (lines of one query), the rows of the answer are
    .pn-ans[data-row], and an in-between number or list carries the query that gives it in [data-q] with the rows in [data-v]. */
 (function () {
@@ -20,8 +20,8 @@ function say(m, line, sql, words, dl) {
   gone(line.el, false);
   if (line.el.classList.contains('sqv-off')) m.show(line.el, dl, 300); else m.from(line.el, { opacity: 0.15 }, 400, dl);
 }
-function face(name, par) { return box('pn-face', par, window.SkyCast.FACE[name], 'span'); }
-function friends() { return window.SkyCast.FRIENDS.rows; }   // Name, Town, Toys, Size, Height
+function face(name, par) { return box('pn-face', par, window.SkyCast.ICON[name], 'span'); }
+function plants() { return window.SkyCast.PLANTS.rows; }   // Name, Room, Flowers, Size, Height
 /* move an element in from where another one is */
 function fly(m, el, from, dur, dl, extra) {
   var a = from.getBoundingClientRect(), z = el.getBoundingClientRect();
@@ -29,35 +29,30 @@ function fly(m, el, from, dur, dl, extra) {
 }
 function svg(vb, inner) { return '<svg viewBox="' + vb + '" aria-hidden="true" focusable="false"' + INK + '>' + inner + '</svg>'; }
 
-/* the toys: one row each. Milo has 2, Pip has 3, Bea and Otis none */
-var TOY = {
-  ball: svg('0 0 32 32', '<circle cx="16" cy="16" r="11" fill="#c9584a"/><path d="M7 11c6 2 12 8 13 15" fill="none" stroke="#f6e3c4" stroke-width="3"/>'),
-  rope: svg('0 0 32 32', '<path d="M7 9c10 0 8 14 18 14" fill="none" stroke="#4a2f2a" stroke-width="8"/><path d="M7 9c10 0 8 14 18 14" fill="none" stroke="#d9b06f" stroke-width="5"/><circle cx="7" cy="9" r="4.5" fill="#6f8f8c"/><circle cx="25" cy="23" r="4.5" fill="#6f8f8c"/>'),
-  duck: svg('0 0 32 32', '<path d="M4 20c0 6 5 8 12 8s12-3 12-11c-3 2-6 2-8 1 3-7-1-12-6-12s-8 4-6 11c-2 2-3 3-8 3z" fill="#efbf57"/><path d="M11 12l-7 2 7 3z" fill="#e58f4b"/><circle cx="15" cy="11" r="1.3" fill="#3a2622" stroke="none"/>'),
-  bone: svg('0 0 32 32', '<path d="M9 13h14c-1-6 8-6 6 0 4 2 2 8-2 6 1 6-8 5-5 0H10c3 5-6 6-5 0-4 2-6-4-2-6-2-6 7-6 6 0z" fill="#f6ead0"/>'),
-  sock: svg('0 0 32 32', '<path d="M11 4h11v13l-5 8c-3 6-13 3-10-3l4-6z" fill="#8fa8c0"/><path d="M11 8h11" fill="none" stroke="#f6e3c4" stroke-width="3"/>')
-};
-var TOYS = [['Milo', 'ball'], ['Milo', 'rope'], ['Pip', 'duck'], ['Pip', 'bone'], ['Pip', 'sock']];
+/* the watering log for this week: one row for each time a plant was watered. The Orchid twice, the Violet three times */
+var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+var LOG = [['Orchid', 'Tue'], ['Orchid', 'Thu'], ['Violet', 'Mon'], ['Violet', 'Wed'], ['Violet', 'Fri']];
+var DROP = svg('0 0 24 24', '<path d="M12 3c4 6 7 9 7 12.500a7 6.500 0 0 1-14 0C5 12 8 9 12 3z" fill="#7fa7b4"/>');
 /* a wooden shelf that is a table, with low rows. cols = [[header, width]] */
 function table(par, sign, cols, n, cls) {
   var T = K.shelf(par, { sign: sign, rows: n, cols: cols });
   T.el.classList.add('pn-tb'); if (cls) T.el.classList.add(cls);
   return T;
 }
-function toyTable(par) {
-  var T = table(par, 'Toys', [['', '28px'], ['Owner', 'minmax(0,1fr)']], TOYS.length, 'pn-toys');
-  T.rows.forEach(function (r, i) { box('pn-ic', r.c[0], TOY[TOYS[i][1]], 'span'); r.c[1].textContent = TOYS[i][0]; });
+function logTable(par) {
+  var T = table(par, 'Waterings', [['', '18px'], ['Plant', 'minmax(0,1fr)']], LOG.length, 'pn-log');
+  T.rows.forEach(function (r, i) { box('pn-drop', r.c[0], DROP, 'span'); r.c[1].textContent = LOG[i][0]; });
   return T;
 }
-function treatTable(par, extra) {
+function stockTable(par, extra) {
   var R = K.shelfData().ROWS;
-  var T = table(par, 'Treats', [['', '30px'], ['Name', 'minmax(52px,1fr)'], ['HowMany', '62px']].concat(extra || []), R.length, 'pn-treats');
+  var T = table(par, 'Stock', [['', '30px'], ['Name', 'minmax(52px,1fr)'], ['HowMany', '62px']].concat(extra || []), R.length, 'pn-stock');
   R.forEach(function (r, i) { var c = T.rows[i].c; K.treats(c[0], r[0], 1); c[1].textContent = r[0]; c[2].textContent = r[1]; c[2].classList.add('pn-num'); });
   return T;
 }
-function friendTable(par, extra) {
-  var F = friends();
-  var T = table(par, 'Friends', [['', '30px'], ['Name', 'minmax(38px,1fr)']].concat(extra || []), F.length, 'pn-friends');
+function plantTable(par, extra) {
+  var F = plants();
+  var T = table(par, 'Plants', [['', '30px'], ['Name', 'minmax(38px,1fr)']].concat(extra || []), F.length, 'pn-plants');
   F.forEach(function (f, i) { var c = T.rows[i].c; face(f[0], c[0]); c[1].textContent = f[0]; });
   return T;
 }
@@ -86,27 +81,27 @@ V.add('envelope', {
       return { el: w, slip: slip, env: env, tag: tag };
     }
     var one = box('pn-part', S), two = box('pn-part pn-gone', S);
-    var A = letter(['SELECT Name FROM Friends', 'WHERE Name IN'], 'SELECT Owner FROM Toys');
-    var B = letter(['SELECT Name FROM Treats', 'WHERE HowMany >'], 'SELECT AVG(HowMany * 1.0) FROM Treats', 'SELECT AVG(HowMany * 1.0)\nFROM Treats');
+    var A = letter(['SELECT Name FROM Plants', 'WHERE Name IN'], 'SELECT Plant FROM Waterings');
+    var B = letter(['SELECT Name FROM Stock', 'WHERE HowMany >'], 'SELECT AVG(HowMany * 1.0) FROM Stock', 'SELECT AVG(HowMany * 1.0)\nFROM Stock');
     one.appendChild(A.el); two.appendChild(B.el);
     var pair = box('pn-pair', one);
-    var Ty = toyTable(pair), Fr = friendTable(pair);
-    var Tr = treatTable(two);
-    var owners = TOYS.map(function (t) { return t[0]; });
+    var Ty = logTable(pair), Fr = plantTable(pair);
+    var Tr = stockTable(two);
+    var owners = LOG.map(function (t) { return t[0]; });
     var names = owners.map(function (o) { return txt('pn-val', A.slip, o, 'b'); });
-    claim(A.slip, 'SELECT Owner FROM Toys;', owners.map(function (o) { return [o]; }));
+    claim(A.slip, 'SELECT Plant FROM Waterings;', owners.map(function (o) { return [o]; }));
     var avg = txt('pn-val pn-big', B.slip, '2.5', 'b');
-    claim(B.slip, 'SELECT AVG(HowMany * 1.0) FROM Treats;', [[2.5]]);
-    return { s: 'Start: Sky wonders who has a toy. The brackets are an envelope with a question in it', ph: [
-      ['The inside question is asked first. Each Owner is written on a slip, and the slip goes in', function () {
+    claim(B.slip, 'SELECT AVG(HowMany * 1.0) FROM Stock;', [[2.5]]);
+    return { s: 'Start: which plants were watered this week? The brackets are an envelope with a question in it', ph: [
+      ['The inside question is asked first. Each Plant is written on a slip, and the slip goes in', function () {
         m.show(A.slip, 1500, 600, { opacity: 0, transform: 'translateY(-34px)' });
         Ty.hd[1].classList.add('sqs-key');
         names.forEach(function (n, i) { fly(m, n, Ty.rows[i].c[1], 600, 200 + i * 200); K.hop(m, Ty.rows[i].c[1], 150 + i * 200); });
         return 2200;
       }],
-      ['Then the outside question reads the slip. Milo and Pip are on it; repeats make no difference', function () {
+      ['Then the outside question reads the slip. the Orchid and the Violet are on it; repeats make no difference', function () {
         Fr.hd[1].classList.add('sqs-key');
-        friends().forEach(function (f, i) {
+        plants().forEach(function (f, i) {
           var yes = owners.indexOf(f[0]) >= 0;
           K.setRow(m, Fr.rows[i].el, !yes, yes, 300 + i * 350);
           if (yes) { ans(Fr.rows[i].el, [f[0]]); names.forEach(function (n) { if (n.textContent === f[0]) K.hop(m, n, 200 + i * 350); }); }
@@ -121,7 +116,7 @@ V.add('envelope', {
         Tr.hd[2].classList.add('sqs-key');
         return 1600;
       }],
-      ['Outside reads 2.5. It is one number, so > can use it: Carrot and Biscuit have more', function () {
+      ['Outside reads 2.5. It is one number, so > can use it: Coffee and Tea have more', function () {
         K.shelfData().ROWS.forEach(function (r, i) {
           var yes = r[1] > 2.5;
           K.setRow(m, Tr.rows[i].el, !yes, yes, 200 + i * 300);
@@ -136,16 +131,16 @@ V.add('envelope', {
 
 /* ---------- pack first, then add the fee once: a derived table ---------- */
 V.add('pack-first', {
-  d: { treats: ['Carrot', 'Biscuit', 'Apple'], fee: 5 }, gap: 3200,
+  d: { treats: ['Coffee', 'Tea', 'Honey'], fee: 5 }, gap: 3200,
   b: function (S, P, m) {
     var names = P.treats, fee = P.fee;
-    var Q = lines(S, [['SELECT p.ParcelID, t.Treats, p.Fee', '', 1], ['FROM Parcels AS p', '', 1], ['INNER JOIN (', '', 1],
-      ['  SELECT ParcelID, COUNT(*) AS Treats', '', 1], ['  FROM Packed', ''], ['  GROUP BY ParcelID', '', 1], [') AS t ON t.ParcelID = p.ParcelID;', '', 1]]);
+    var Q = lines(S, [['SELECT p.ParcelID, t.Items, p.Fee', '', 1], ['FROM Parcels AS p', '', 1], ['INNER JOIN (', '', 1],
+      ['  SELECT ParcelID, COUNT(*) AS Items', '', 1], ['  FROM Packed', ''], ['  GROUP BY ParcelID', '', 1], [') AS t ON t.ParcelID = p.ParcelID;', '', 1]]);
     Q.lines.forEach(function (l, i) { if (i !== 4) gone(l.el); });
     gone(Q.el);
     var mat = box('pn-mat', S);
     var loose = box('pn-loose', mat);
-    txt('pn-cap', loose, 'Packed: one row per treat', 'p');
+    txt('pn-cap', loose, 'Packed: one row per item', 'p');
     var items = names.map(function (n) {
       var r = box('pn-row', loose); var it = K.treats(box('pn-ic', r, null, 'span'), n, 1).firstChild;
       txt('', r, n); txt('pn-mu', r, 'parcel 1');
@@ -155,21 +150,21 @@ V.add('pack-first', {
     var parcel = box('pn-parcel pn-gone', bench);
     var lid = txt('pn-flabel', parcel, 'Parcel 1');
     var inside = box('pn-inside', parcel);
-    var count = txt('pn-count', parcel, names.length + ' treats');
+    var count = txt('pn-count', parcel, names.length + ' items');
     var label = txt('pn-t sqv-off', parcel, 't', 'b');
     var fees = box('pn-feewrap', bench);
     txt('pn-cap', fees, 'Parcels');
     var tag = box('pn-fee', fees); txt('', tag, 'Fee'); txt('', tag, String(fee), 'b');
     var out = box('pn-result', S);
-    var t = table(out, 'Answer', [['ParcelID', 'minmax(0,1fr)'], ['Treats', 'minmax(0,1fr)'], ['Fee', 'minmax(0,1fr)']], 1);
+    var t = table(out, 'Answer', [['ParcelID', 'minmax(0,1fr)'], ['Items', 'minmax(0,1fr)'], ['Fee', 'minmax(0,1fr)']], 1);
     var cells = ['1', String(names.length), String(fee)].map(function (v, i) { return txt('sqv-off', t.rows[0].c[i], v); });
     var total = txt('pn-say sqv-off', out, 'One row, so the fee is there once: ' + fee + ', not ' + fee * names.length, 'p');
-    return { s: 'Start: the parcel again. Joining three treats to one fee copied it three times', ph: [
-      ['Pack first. The question in brackets gathers the three treats into one row for Parcel 1', function () {
+    return { s: 'Start: the parcel again. Joining three items to one fee copied it three times', ph: [
+      ['Pack first. The question in brackets gathers the three items into one row for Parcel 1', function () {
         gone(Q.el, false); say(m, Q.lines[3]); say(m, Q.lines[4]); say(m, Q.lines[5]);
         gone(parcel, false); m.from(parcel, { opacity: 0 }, 300);
         m.flip(items.map(function (o) { return o.it; }), function () { items.forEach(function (o) { inside.appendChild(o.it); }); gone(loose); }, 900, 220, 250);
-        claim(parcel, 'SELECT ParcelID, COUNT(*) AS Treats FROM Packed GROUP BY ParcelID;', [[1, names.length]]);
+        claim(parcel, 'SELECT ParcelID, COUNT(*) AS Items FROM Packed GROUP BY ParcelID;', [[1, names.length]]);
         return 1900;
       }],
       ['AS t gives the packed result a name, so the outer question can use it like a table', function () {
@@ -208,17 +203,17 @@ function press(m, st, cell, mk, dl) {
 V.add('stamp', {
   d: {}, gap: 3200,
   b: function (S, P, m) {
-    var R = K.shelfData().ROWS, F = friends();
+    var R = K.shelfData().ROWS, F = plants();
     var one = box('pn-part', S), two = box('pn-part pn-gone', S);
-    var QA = lines(one, [['SELECT Name, HowMany,', ''], ['  (SELECT AVG(HowMany * 1.0)', ''], ['   FROM Treats) AS Usual', 'asked once'], ['FROM Treats;', '']]);
+    var QA = lines(one, [['SELECT Name, HowMany,', ''], ['  (SELECT AVG(HowMany * 1.0)', ''], ['   FROM Stock) AS Usual', 'asked once'], ['FROM Stock;', '']]);
     var sa = stamper(one); sa.note.textContent = 'no stamp cut yet';
-    var T = treatTable(one, [['Usual', '56px']]);
-    var QB = lines(two, [['SELECT Name,', ''], ['  (SELECT COUNT(*) FROM Toys', ''], ['   WHERE Toys.Owner = Friends.Name)', ''], ['     AS ToyCount', 'this row'], ['FROM Friends;', '']]);
+    var T = stockTable(one, [['Usual', '56px']]);
+    var QB = lines(two, [['SELECT Name,', ''], ['  (SELECT COUNT(*) FROM Waterings', ''], ['   WHERE Waterings.Plant = Plants.Name)', ''], ['     AS Watered', 'this row'], ['FROM Plants;', '']]);
     var sb = stamper(two); sb.note.textContent = 'cut again for each row';
     var pair = box('pn-pair pn-wide', two);
-    var Fr = friendTable(pair, [['ToyCount', '68px']]), Ty = toyTable(pair);
-    var avgQ = 'SELECT AVG(HowMany * 1.0) FROM Treats;';
-    return { s: 'Start: Sky wants a number written beside every row', ph: [
+    var Fr = plantTable(pair, [['Watered', '60px']]), Ty = logTable(pair);
+    var avgQ = 'SELECT AVG(HowMany * 1.0) FROM Stock;';
+    return { s: 'Start: one number is needed beside every row', ph: [
       ['The question in brackets has one answer, 2.5. Cut it into a stamp', function () {
         sa.n.textContent = '2.5'; sa.note.textContent = 'one question, one stamp'; claim(sa.n, avgQ, [[2.5]]);
         m.from(sa.n, { opacity: 0, transform: 'scale(2)' }, 500, 200); K.hop(m, sa.s, 700);
@@ -231,7 +226,7 @@ V.add('stamp', {
         });
         return R.length * 650 + 300;
       }],
-      ['Now the question names the row: how many toys are this friend’s? Milo gets his own stamp, 2', function () {
+      ['Now the question names the row: how often was this plant watered? The Orchid gets its own stamp, 2', function () {
         gone(one); gone(two, false); m.from(two, { opacity: 0 }, 400);
         T.rows.forEach(function (r) { unans(r.el); });
         sb.n.textContent = '2';
@@ -241,11 +236,11 @@ V.add('stamp', {
         ans(Fr.rows[0].el, [F[0][0], 2]);
         return 2000;
       }],
-      ['A new stamp for each friend: Bea 0, Otis 0, Pip 3. No toys still gets a stamp', function () {
+      ['A new stamp for each plant: Aloe 0, Ficus 0, Violet 3. Not watered still gets a stamp', function () {
         K.setRow(m, Fr.rows[0].el, false, false, 0);
         Ty.rows.forEach(function (r) { K.setRow(m, r.el, false, false, 0); });
         [1, 2, 3].forEach(function (i, k) {
-          var n = TOYS.filter(function (t) { return t[0] === F[i][0]; }).length, cell = Fr.rows[i].c[2];
+          var n = LOG.filter(function (t) { return t[0] === F[i][0]; }).length, cell = Fr.rows[i].c[2];
           press(m, sb, cell, mark(cell, String(n)), k * 750);
           ans(Fr.rows[i].el, [F[i][0], n]);
         });
@@ -256,37 +251,37 @@ V.add('stamp', {
   }
 });
 
-/* ---------- knocking on doors: EXISTS and NOT EXISTS ---------- */
-var PAW = svg('0 0 32 32', '<g fill="#e8c39a"><ellipse cx="16" cy="21" rx="9" ry="8"/><ellipse cx="5.500" cy="13" rx="3.200" ry="4"/><ellipse cx="12" cy="7" rx="3.300" ry="4.200"/><ellipse cx="20" cy="7" rx="3.300" ry="4.200"/><ellipse cx="26.500" cy="13" rx="3.200" ry="4"/></g>');
+/* ---------- reading the watering log plant by plant: EXISTS and NOT EXISTS ---------- */
 V.add('knock-knock', {
   d: {}, gap: 3200,
   b: function (S, P, m) {
-    var F = friends();
-    var Q = lines(S, [['SELECT Name', ''], ['FROM Friends', ''], ['WHERE EXISTS (', 'any toys?'], ['  SELECT 1 FROM Toys', ''], ['  WHERE Toys.Owner = Friends.Name);', '']]);
+    var F = plants();
+    var Q = lines(S, [['SELECT Name', ''], ['FROM Plants', ''], ['WHERE EXISTS (', 'watered?'], ['  SELECT 1 FROM Waterings', ''], ['  WHERE Waterings.Plant = Plants.Name);', '']]);
     var street = box('pn-street', S);
     var H = F.map(function (f) {
       var h = box('pn-house', street);
       var plate = box('pn-plate', h); face(f[0], plate); txt('', plate, f[0], 'b');
+      var mine = LOG.filter(function (t) { return t[0] === f[0]; }).map(function (t) { return t[1]; });
       var way = box('pn-way', h);
-      var mine = TOYS.filter(function (t) { return t[0] === f[0]; });
-      var room = box('pn-room', way);
-      if (mine.length) box('pn-toy', room, TOY[mine[0][1]]);
-      var door = box('pn-door', way); box('pn-knob', door, '', 'i');
-      var lane = box('pn-lane', h);
-      var paw = box('pn-paw sqv-off', lane, PAW);
-      var tag = txt('pn-verdict sqv-off', h, mine.length ? 'a toy' : 'quiet', 'span');
-      return { el: h, plate: plate, door: door, paw: paw, tag: tag, yes: mine.length > 0, name: f[0], way: way };
+      var cells = DAYS.map(function (d) {
+        var c = box('pn-cell', way); txt('', c, d, 'small');
+        var mk = box('pn-markday sqv-off', c, mine.indexOf(d) >= 0 ? DROP : '–', 'span');
+        return { el: c, mk: mk, wet: mine.indexOf(d) >= 0 };
+      });
+      var tag = txt('pn-verdict sqv-off', h, mine.length ? 'watered' : 'not yet', 'span');
+      return { el: h, plate: plate, cells: cells, tag: tag, yes: mine.length > 0, name: f[0] };
     });
-    var note = txt('pn-say', S, 'Sky knocks and asks: any toys?', 'p');
-    function knock(i, dl) {
-      var h = H[i];
-      H.forEach(function (o, k) { if (k !== i) o.paw.classList.add('sqv-off'); });
-      h.paw.classList.remove('sqv-off');
-      m.from(h.paw, { opacity: 0 }, 200, dl);
-      m.a(h.paw, [{ transform: 'none' }, { transform: 'translateY(-16px)' }, { transform: 'none' }, { transform: 'translateY(-16px)' }, { transform: 'none' }], 700, dl + 150);
-      m.a(h.way, [{ transform: 'none' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(2px)' }, { transform: 'none' }], 250, dl + 300);
-      if (h.yes) { h.door.classList.add('pn-open'); m.from(h.door, { transform: 'none' }, 500, dl + 850); }
-      m.show(h.tag, dl + 900, 300);
+    var note = txt('pn-say', S, 'Each plant’s week is read until the first watering', 'p');
+    /* one day at a time; returns how long it took */
+    function read(i, dl) {
+      var h = H[i], t = dl;
+      for (var k = 0; k < h.cells.length; k++) {
+        var c = h.cells[k]; c.el.classList.add('pn-read'); c.mk.classList.remove('sqv-off');
+        m.from(c.mk, { opacity: 0 }, 180, t); t += 220;
+        if (c.wet) break;
+      }
+      m.show(h.tag, t, 300);
+      return t - dl + 200;
     }
     function keep(want, dl) {
       H.forEach(function (h) {
@@ -296,21 +291,20 @@ V.add('knock-knock', {
         if (k) ans(h.plate, [h.name]); else unans(h.plate);
       });
     }
-    return { s: 'Start: four friends’ doors. Sky does not want a list of toys, only yes or no', ph: [
-      ['Knock at Milo’s. A first toy is a yes, so Sky moves on without counting the rest', function () {
-        knock(0, 100);
-        return 1500;
+    return { s: 'Start: this week’s watering log. No list of days is needed, only yes or no', ph: [
+      ['Read the Orchid’s week. Tuesday is a yes, so the rest of the week is not read', function () {
+        return read(0, 100) + 400;
       }],
-      ['Bea and Otis: quiet. Pip has three toys, but one is enough. EXISTS keeps Milo and Pip', function () {
-        [1, 2, 3].forEach(function (i, k) { knock(i, k * 900); });
-        note.textContent = 'Kept: the doors with a yes';
-        keep(true, 2900);
-        return 3400;
+      ['Aloe and Ficus: nothing all week. The Violet was watered three times, but one is enough. EXISTS keeps Orchid and Violet', function () {
+        var t = 0;
+        [1, 2, 3].forEach(function (i) { t += read(i, t); });
+        note.textContent = 'Kept: the plants with a yes';
+        keep(true, t);
+        return t + 600;
       }],
-      ['NOT EXISTS keeps the quiet houses instead: Bea and Otis', function () {
-        say(m, Q.lines[2], 'WHERE NOT EXISTS (', 'no toys?');
-        note.textContent = 'Kept: the quiet houses';
-        H.forEach(function (h) { h.paw.classList.add('sqv-off'); });
+      ['NOT EXISTS keeps the plants nobody has watered instead: Aloe and Ficus', function () {
+        say(m, Q.lines[2], 'WHERE NOT EXISTS (', 'not watered?');
+        note.textContent = 'Kept: not watered this week';
         keep(false, 400);
         return 1000;
       }]
@@ -322,15 +316,14 @@ V.add('knock-knock', {
 V.add('height-marks', {
   d: {}, gap: 3200,
   b: function (S, P, m) {
-    var F = friends(), SC = 3, GY = 192;
-    var Q = lines(S, [['SELECT Name FROM Friends AS f', ''], ['WHERE Height > (', ''], ['  SELECT AVG(Height * 1.0)', ''], ['  FROM Friends AS g', 'everyone'], ['  WHERE g.Size = f.Size', 'own size', 1], [');', '']]);
+    var F = plants(), SC = 3, GY = 192;
+    var Q = lines(S, [['SELECT Name FROM Plants AS f', ''], ['WHERE Height > (', ''], ['  SELECT AVG(Height * 1.0)', ''], ['  FROM Plants AS g', 'everyone'], ['  WHERE g.Size = f.Size', 'own size', 1], [');', '']]);
     gone(Q.lines[4].el);
     var wall = box('pn-wall', S);
     var kids = F.map(function (f, i) {
       var c = box('pn-kid', wall); c.style.left = (i * 25) + '%';
       var ln = box('pn-line sqv-off', c); var num = txt('', ln, '41', 'b');
-      var h = f[4] * SC, dog = box('pn-dog', c); dog.style.cssText = 'top:' + (GY - h) + 'px;height:' + h + 'px';
-      box('pn-body pn-c' + f[0], dog, '', 'i'); face(f[0], dog);
+      var h = f[4] * SC, pot = box('pn-pot', c, window.SkyCast.draw(f[0], h)); pot.style.cssText = 'top:' + (GY - h) + 'px;height:' + h + 'px';
       var name = box('pn-name', c); name.style.top = (GY + 4) + 'px';
       txt('', name, f[0], 'b'); txt('', name, f[3] + ' · ' + f[4]);
       var tk = K.tick(false, 1); name.appendChild(tk);
@@ -348,27 +341,27 @@ V.add('height-marks', {
       var k = kids[i], was = k.ln.offsetTop;
       level(k, v);
       m.from(k.ln, { transform: 'translateY(' + (was - k.ln.offsetTop) + 'px)' }, 800, dl);
-      claim(k.num, 'SELECT AVG(Height * 1.0) FROM Friends WHERE Size = \'' + k.f[3] + '\';', [[v]]);
+      claim(k.num, 'SELECT AVG(Height * 1.0) FROM Plants WHERE Size = \'' + k.f[3] + '\';', [[v]]);
       verdict(k, v, dl + 800);
     }
-    return { s: 'Start: four friends at Sky’s measuring wall. Who is tall?', ph: [
-      ['Beside everyone: one line at 41, the average of all four. Milo and Otis stand above it', function () {
+    return { s: 'Start: four plants against the ruler. Which are tall?', ph: [
+      ['Beside everyone: one line at 41, the average of all four. the Orchid and the Ficus stand above it', function () {
         kids.forEach(function (k, i) {
-          m.show(k.ln, 0, 500); claim(k.num, 'SELECT AVG(Height * 1.0) FROM Friends;', [[41]]);
+          m.show(k.ln, 0, 500); claim(k.num, 'SELECT AVG(Height * 1.0) FROM Plants;', [[41]]);
           verdict(k, 41, 600 + i * 300);
         });
         key.textContent = 'One line for everyone: the average';
         return 2000;
       }],
-      ['Now each is compared with their own size. Milo’s line moves up to 55, Bea’s down to 27', function () {
+      ['Now each is compared with their own size. The Orchid’s line moves up to 55, the Aloe’s down to 27', function () {
         gone(Q.lines[4].el, false); say(m, Q.lines[4]); say(m, Q.lines[3], null, null);
-        Q.lines[3].set('  FROM Friends AS g', 'same table');
+        Q.lines[3].set('  FROM Plants AS g', 'same table');
         kids.slice(2).forEach(function (k) { k.tk.classList.add('sqv-off'); k.ln.classList.add('pn-faint'); unans(k.name); });
         move(0, 55, 300); move(1, 27, 1300);
         key.textContent = 'A line for each size: that size’s average';
         return 2500;
       }],
-      ['Otis is big, so 55; Pip is small, so 27. Above their own line: Milo and Bea', function () {
+      ['The Ficus is big, so 55; the Violet is small, so 27. Above their own line: Orchid and Aloe', function () {
         [2, 3].forEach(function (i, k) { kids[i].ln.classList.remove('pn-faint'); move(i, i === 2 ? 55 : 27, k * 900); });
         return 2200;
       }]
@@ -376,14 +369,14 @@ V.add('height-marks', {
   }
 });
 
-/* ---------- a pile of photos per friend: the latest for each, ties kept ---------- */
-var PHOTOS = [['Milo', 2], ['Milo', 9], ['Bea', 12], ['Bea', 4], ['Otis', 3], ['Otis', 1], ['Pip', 7], ['Pip', 14], ['Pip', 14]];
-var SCENE = [['#a9c4d0', 'ball'], ['#d7b9a2', 'sock'], ['#b9c9a0', 'duck'], ['#c8b7cf', 'bone'], ['#e3c992', 'rope'], ['#a9c4d0', 'duck'], ['#d7b9a2', 'ball'], ['#b9c9a0', 'bone'], ['#c8b7cf', 'sock']];
+/* ---------- a pile of photos per plant: the latest for each, ties kept ---------- */
+var PHOTOS = [['Orchid', 2], ['Orchid', 9], ['Aloe', 12], ['Aloe', 4], ['Ficus', 3], ['Ficus', 1], ['Violet', 7], ['Violet', 14], ['Violet', 14]];
+var SCENE = ['#cfdde2', '#ead9cb', '#d9e0c8', '#ddd3e0', '#eedfba', '#cfdde2', '#ead9cb', '#d9e0c8', '#ddd3e0'];
 function iso(d) { return '2026-06-' + (d < 10 ? '0' : '') + d; }
 V.add('photo-piles', {
   d: {}, gap: 3200,
   b: function (S, P, m) {
-    var names = friends().map(function (f) { return f[0]; });
+    var names = plants().map(function (f) { return f[0]; });
     var Q = lines(S, [['SELECT Name, TakenOn', ''], ['FROM Photos AS p', ''], ['WHERE TakenOn = (', '', 1], ['  SELECT MAX(TakenOn)', '', 1], ['  FROM Photos AS q', '', 1], ['  WHERE q.Name = p.Name);', 'own pile', 1]]);
     var desk = box('pn-desk', S);
     var piles = names.map(function (n) {
@@ -394,14 +387,14 @@ V.add('photo-piles', {
       PHOTOS.forEach(function (p, i) {
         if (p[0] !== n) return;
         var c = box('pn-photo pn-tilt' + (i % 3), stack);
-        var pic = box('pn-pic', c, TOY[SCENE[i][1]]); pic.style.background = SCENE[i][0];
+        var pic = box('pn-pic', c, window.SkyCast.ICON[n]); pic.style.background = SCENE[i];
         txt('', c, p[1] + ' June', 'b');
         cards.push({ el: c, day: p[1] });
       });
       var best = Math.max.apply(null, cards.map(function (c) { return c.day; }));
       return { name: n, stack: stack, cards: cards, best: best };
     });
-    var note = txt('pn-say', S, 'Each friend’s photos, in no order', 'p');
+    var note = txt('pn-say', S, 'Each plant’s photos, in no order', 'p');
     function top(k, dl) {
       var g = piles[k];
       m.flip(g.cards.map(function (c) { return c.el; }), function () {
@@ -414,40 +407,40 @@ V.add('photo-piles', {
         if (y) ans(c.el, [g.name, iso(c.day)]);
       });
     }
-    return { s: 'Start: a pile of photos for each friend. Which is the latest of each?', ph: [
-      ['Take Milo’s pile only. His newest day is 9 June, so that photo comes to the top', function () {
+    return { s: 'Start: a pile of photos for each plant. Which is the latest of each?', ph: [
+      ['Take the Orchid’s pile only. Its newest day is 9 June, so that photo comes to the top', function () {
         [2, 3, 4, 5].forEach(function (i, k) { say(m, Q.lines[i], null, null, k * 100); });
         top(0, 400);
-        note.textContent = 'Milo’s newest day: 9 June';
+        note.textContent = 'Orchid’s newest day: 9 June';
         return 1600;
       }],
       ['Then the same question for every other pile, each with its own newest day', function () {
         top(1, 100); top(2, 600);
-        note.textContent = 'Bea: 12 June. Otis: 3 June';
+        note.textContent = 'Aloe: 12 June. Ficus: 3 June';
         return 1900;
       }],
-      ['Pip has two from 14 June. Both equal the newest day, so both stay', function () {
+      ['The Violet has two from 14 June. Both equal the newest day, so both stay', function () {
         top(3, 200);
-        note.textContent = 'Five photos for four friends: a tie';
+        note.textContent = 'Five photos for four plants: a tie';
         return 1400;
       }]
     ] };
   }
 });
 
-/* ---------- walking to the wall once per friend, or once per size with a note ---------- */
+/* ---------- walking to the wall once per plant, or once per size with a note ---------- */
 var PIN = svg('0 0 24 24', '<circle cx="12" cy="9" r="7" fill="#c9584a"/><path d="M12 16v6" fill="none"/>');
-var STEP = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="var(--sky,#ad4f37)"><ellipse cx="12" cy="16" rx="6" ry="5"/><ellipse cx="4.500" cy="10.500" rx="2.400" ry="3"/><ellipse cx="9" cy="6" rx="2.500" ry="3.200"/><ellipse cx="15" cy="6" rx="2.500" ry="3.200"/><ellipse cx="19.500" cy="10.500" rx="2.400" ry="3"/></g></svg>';
+var STEP = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" fill="var(--sky,#ad4f37)"/></svg>';
 var MEAN = { Big: 55, Small: 27 };
 V.add('pocket-note', {
   d: {}, gap: 3400,
   b: function (S, P, m) {
-    var F = friends();
+    var F = plants();
     var qa = box('pn-part', S), qb = box('pn-part pn-gone', S);
-    lines(qa, [['SELECT Name FROM Friends AS f', ''], ['WHERE Height > (', ''], ['  SELECT AVG(Height * 1.0)', ''], ['  FROM Friends AS g', ''], ['  WHERE g.Size = f.Size);', 'each time']]);
-    lines(qb, [['SELECT f.Name FROM Friends AS f', ''], ['INNER JOIN (', ''], ['  SELECT Size,', ''], ['    AVG(Height * 1.0) AS Usual', ''], ['  FROM Friends GROUP BY Size', 'the note'], [') AS n ON n.Size = f.Size', ''], ['WHERE f.Height > n.Usual;', '']]);
+    lines(qa, [['SELECT Name FROM Plants AS f', ''], ['WHERE Height > (', ''], ['  SELECT AVG(Height * 1.0)', ''], ['  FROM Plants AS g', ''], ['  WHERE g.Size = f.Size);', 'each time']]);
+    lines(qb, [['SELECT f.Name FROM Plants AS f', ''], ['INNER JOIN (', ''], ['  SELECT Size,', ''], ['    AVG(Height * 1.0) AS Usual', ''], ['  FROM Plants GROUP BY Size', 'the note'], [') AS n ON n.Size = f.Size', ''], ['WHERE f.Height > n.Usual;', '']]);
     var head = box('pn-tally', S);
-    var trips = txt('', head, '0', 'b'), unit = txt('', head, 'trips to the measuring wall');
+    var trips = txt('', head, '0', 'b'), unit = txt('', head, 'trips to the ruler');
     var walks = box('pn-walks', S);
     function walk(label, sub) {
       var r = box('pn-walk', walks);
@@ -461,9 +454,9 @@ V.add('pocket-note', {
     var G = [walk('Big', 'once'), walk('Small', 'once')];
     G.forEach(function (g) { gone(g.el); });
     var note = box('pn-note pn-gone', S);
-    box('pn-pin', note, PIN); txt('pn-nh', note, 'Sky’s note: usual height', 'span');
+    box('pn-pin', note, PIN); txt('pn-nh', note, 'Note: usual height', 'span');
     var cells = ['Big', 'Small'].map(function (s) { var p = box('pn-nl', note); txt('', p, s); return txt('', p, String(MEAN[s]), 'b'); });
-    claim(note, 'SELECT Size, AVG(Height * 1.0) AS Usual FROM Friends GROUP BY Size;', [['Big', 55], ['Small', 27]]);
+    claim(note, 'SELECT Size, AVG(Height * 1.0) AS Usual FROM Plants GROUP BY Size;', [['Big', 55], ['Small', 27]]);
     var who = box('pn-answer', S);
     txt('pn-cap', who, 'Taller than usual');
     var A = F.filter(function (f) { return f[4] > MEAN[f[3]]; }).map(function (f) {
@@ -475,7 +468,7 @@ V.add('pocket-note', {
       m.from(w.got, { opacity: 0 }, 250, dl + 550);
     }
     return { s: 'Start: the same question, two ways to do the legwork', ph: [
-      ['Once per friend: walk to the wall, work out their size’s average. Four trips, two repeated', function () {
+      ['Once per plant: walk to the ruler, work out their size’s average. Four trips, two repeated', function () {
         F.forEach(function (f, i) { go(W[i], MEAN[f[3]], i * 800); });
         trips.textContent = '4';
         A.forEach(function (a, i) { m.show(a.el, 3200 + i * 200, 300); ans(a.el, [a.name]); });
@@ -490,7 +483,7 @@ V.add('pocket-note', {
         cells.forEach(function (c, i) { fly(m, c, G[i].got, 600, 2100 + i * 250); });
         return 3100;
       }],
-      ['Everyone reads the note: Milo and Bea again. SQL Server may pick its own route; this is your description', function () {
+      ['Every plant is checked against the note: Orchid and Aloe again. SQL Server may pick its own route; this is your description', function () {
         A.forEach(function (a, i) { m.show(a.el, 200 + i * 400, 400); fly(m, a.el, note, 700, 200 + i * 400); ans(a.el, [a.name]); });
         return 1600;
       }]
@@ -509,7 +502,7 @@ K.css('\n' + [
   '.pn-say{margin:10px auto 2px;text-align:center;font:600 13px/1.4 ' + sa + ';color:' + fg + '}',
   '.pn-cap{display:block;margin:0 0 4px;font:12.5px/1.3 ' + sa + ';color:' + mu + '}',
   '.pn-mu{color:' + mu + '}',
-  '.pn-face{display:block;flex:none;width:26px;height:26px}.pn-face svg,.pn-ic svg,.pn-toy svg,.pn-pic svg,.pn-paw svg,.pn-pin svg{display:block;width:100%;height:100%}',
+  '.pn-face{display:block;flex:none;width:26px;height:26px}.pn-face svg,.pn-ic svg,.pn-pic svg,.pn-pin svg{display:block;width:100%;height:100%}',
   '.pn-ic{display:block;width:24px;height:24px;flex:none}.pn-ic .sqs-it{width:24px;height:24px}',
   '.pn-tb .sqs-row{height:32px;font-size:13px}.pn-tb .sqs-it{width:24px;height:24px}.pn-num{justify-content:flex-end;padding-right:10px!important;font-weight:600}',
   '.pn-tb .sqs-hd>span{white-space:nowrap}',
@@ -521,13 +514,14 @@ K.css('\n' + [
   '.pn-semi{align-self:flex-end;font:700 15px/1.6 ' + mo + '}',
   '.pn-env{position:relative;flex:1 1 auto;min-width:0;padding-top:42px}',
   '.pn-flap{position:absolute;left:0;right:0;top:4px;height:39px}.pn-flap svg{display:block;width:100%;height:100%}',
-  '.pn-slip{position:absolute;left:8px;right:8px;top:12px;height:42px;display:flex;justify-content:center;align-items:flex-start;gap:9px;padding-top:6px;border:1.9px solid #4a2f2a;border-radius:5px;background:#fbf1dc;color:#3f2c26}',
-  '.pn-val{font:600 13px/1.3 ' + mo + ';display:inline-block}.pn-big{font-size:17px;line-height:1.1}',
+  '.pn-slip{position:absolute;left:4px;right:4px;top:6px;height:48px;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:0 7px;padding-top:3px;border:1.9px solid #4a2f2a;border-radius:5px;background:#fbf1dc;color:#3f2c26}',
+  '.pn-val{font:600 12px/15px ' + mo + ';display:inline-block}.pn-big{font-size:17px;line-height:22px}',
   '.pn-front{position:relative;z-index:2;padding:6px 6px 7px;border:1.9px solid #4a2f2a;border-radius:3px 3px 9px 9px;background:#ecd3a8;text-align:center}',
   '.pn-front .pn-code{color:#3f2c26;font-size:12.5px}.pn-front .pn-code b{color:#1f535c}',
   '.pn-tagline{display:block;font:12px/1.3 ' + sa + ';color:#5a4035}',
   '.pn-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}.pn-pair .sqs-shelf{margin:0}',
-  '.pn-pair.pn-wide{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:8px}',
+  '.pn-pair.pn-wide{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:6px}',
+  '.pn-drop{display:block;width:14px;height:14px}.pn-drop svg{display:block;width:100%;height:100%}.pn-log .sqs-row{font-size:12px}.pn-log .sqs-c,.pn-log .sqs-hd>span{padding-left:2px;padding-right:1px}',
   /* parcel */
   '.pn-mat{margin-top:4px}',
   '.pn-loose{width:230px;max-width:100%;margin:0 auto 10px}',
@@ -548,26 +542,20 @@ K.css('\n' + [
   '.pn-cut{font:600 13px/1.3 ' + sa + '}',
   '.pn-mark{display:inline-grid;place-items:center;min-width:30px;height:25px;padding:0 4px;margin:0 auto;border:2px solid var(--pinktext,' + ac + ');border-radius:50%;color:var(--pinktext,' + ac + ');font:700 12.5px/1 ' + mo + ';transform:rotate(-6deg)}',
   /* doors */
-  '.pn-street{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}',
-  '.pn-house{display:flex;flex-direction:column;align-items:center;min-width:0}',
+  '.pn-street{display:flex;flex-direction:column;gap:6px}',
+  '.pn-house{display:grid;grid-template-columns:58px minmax(0,1fr) 62px;align-items:center;gap:6px;min-width:0}',
   '.pn-plate{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 2px;border-radius:9px;border:1.6px solid transparent;font:12.5px/1.2 ' + sa + ';min-width:52px}',
   '.pn-plate.pn-kept{border-color:' + ink + ';background:' + lit + '}',
   '.pn-house.pn-dim .pn-way{opacity:.4}',
-  '.pn-way{position:relative;width:100%;max-width:68px;height:92px;margin-top:4px;perspective:260px}',
-  '.pn-room{position:absolute;inset:0;border:1.9px solid #4a2f2a;border-radius:30px 30px 3px 3px;background:#f6dfae;overflow:hidden}',
-  '.pn-toy{position:absolute;right:3px;bottom:6px;width:36px;height:36px}',
-  '.pn-door{position:absolute;inset:0;border:1.9px solid #4a2f2a;border-radius:30px 30px 3px 3px;background:repeating-linear-gradient(90deg,#8f6a5c 0 14px,#7f5a4e 14px 16px);transform-origin:0 50%}',
-  '.pn-door.pn-open{transform:scaleX(.24)}',
-  '.pn-knob{position:absolute;right:7px;top:52px;width:8px;height:8px;border-radius:50%;background:#efbf57;border:1.4px solid #4a2f2a}',
-  '.pn-lane{height:42px;display:flex;align-items:flex-end;justify-content:center}.pn-paw{width:28px;height:28px}',
-  '.pn-verdict{display:block;margin-top:3px;padding:1px 8px;border-radius:999px;border:1.5px dashed ' + soft + ';font:600 12px/1.5 ' + sa + '}',
+  '.pn-way{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}',
+  '.pn-cell{display:flex;flex-direction:column;align-items:center;min-height:40px;padding:2px 0;border-radius:7px;border:1.5px dashed ' + soft + ';font:12px/1.3 ' + sa + '}.pn-cell small{font-size:12px}',
+  '.pn-cell.pn-read{border-style:solid;background:var(--sqv-card)}.pn-markday{display:block;width:18px;height:18px;text-align:center}.pn-markday svg{display:block;width:100%;height:100%}',
+  '.pn-verdict{display:block;text-align:center;padding:1px 4px;border-radius:999px;border:1.5px dashed ' + soft + ';font:600 12px/1.5 ' + sa + '}',
   /* measuring wall */
   '.pn-wall{position:relative;height:254px;margin-top:4px;border-bottom:0}',
   '.pn-wall::before{content:"";position:absolute;left:0;right:0;top:192px;border-top:2.4px solid ' + ink + '}',
   '.pn-kid{position:absolute;top:0;bottom:0;width:25%}',
-  '.pn-dog{position:absolute;left:50%;width:36px;margin-left:-18px;z-index:2}.pn-dog .pn-face{position:absolute;left:0;top:0;width:36px;height:36px}',
-  '.pn-body{position:absolute;left:5px;right:5px;top:28px;bottom:0;border:1.9px solid #4a2f2a;border-radius:12px 12px 5px 5px}',
-  '.pn-cMilo{background:#b9794c}.pn-cBea{background:#f0dfc4}.pn-cOtis{background:#9a93a0}.pn-cPip{background:#57474f}',
+  '.pn-pot{position:absolute;left:50%;width:44px;margin-left:-22px;z-index:2}',
   '.pn-line{position:absolute;left:0;right:0;height:0;border-top:2.4px dashed ' + ac + '}.pn-line b{position:absolute;left:1px;bottom:3px;font:700 12px/1 ' + mo + ';color:var(--pinktext,' + ac + ')}',
   '.pn-line.pn-faint{opacity:.3}',
   '.pn-name{position:absolute;left:1px;right:1px;display:flex;flex-direction:column;align-items:center;gap:1px;font:12px/1.25 ' + sa + ';white-space:nowrap}.pn-name .sqv-tk{width:20px;height:20px;font-size:12px}',
@@ -577,7 +565,7 @@ K.css('\n' + [
   '.pn-stack{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;margin-top:4px;min-height:204px}',
   '.pn-photo{width:100%;max-width:70px;padding:3px 3px 2px;border:1.6px solid #4a2f2a;border-radius:5px;background:#fbf1dc;color:#3f2c26;text-align:center;font:12px/1.4 ' + sa + '}',
   '.pn-photo b{display:block;font-weight:600;white-space:nowrap}',
-  '.pn-pic{height:38px;border-radius:3px;display:flex;justify-content:center}.pn-pic svg{width:36px}',
+  '.pn-pic{height:38px;border-radius:3px;display:flex;justify-content:center}.pn-pic svg{width:36px;height:36px}',
   '.pn-tilt0{transform:rotate(-2deg)}.pn-tilt1{transform:rotate(1.500deg)}.pn-tilt2{transform:rotate(-.700deg)}',
   '.pn-photo.pn-kept{background:#f6d58e;box-shadow:0 0 0 2.5px ' + ac + ';transform:none}.pn-photo.pn-old{opacity:.4}',
   /* trips and the note */

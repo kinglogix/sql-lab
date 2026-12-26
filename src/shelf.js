@@ -6,13 +6,13 @@
 'use strict';
 var K = 'stroke="#4a2f2a" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"';
 var ART = {
-  Carrot: `<svg viewBox="0 0 40 40" ${K}><path d="M29 14c1-6 4-9 8-10-1 3-1 4-2 5 2 0 3 0 5 1-3 4-6 6-10 6z" fill="#86a878"/><path d="M3 37C5 27 14 15 26 12c5 1 7 5 6 9C28 31 14 38 3 37z" fill="#e58f4b"/><path d="M14 24l4 4M21 18l4 4M10 31l3 2" fill="none" stroke-width="1.6" opacity=".7"/><path d="M12 25c4-5 8-8 13-10" fill="none" stroke="#f6b981" stroke-width="2.4"/></svg>`,
-  Biscuit: `<svg viewBox="0 0 40 40" style="--up:-17%"><g fill="#4a2f2a" stroke="#4a2f2a" stroke-width="3.8"><circle cx="8.5" cy="26" r="4.6"/><circle cx="8.5" cy="33" r="4.6"/><circle cx="31.5" cy="26" r="4.6"/><circle cx="31.5" cy="33" r="4.6"/><path d="M9 25.5h22v8H9z"/></g><g fill="#e2ae66"><circle cx="8.5" cy="26" r="4.6"/><circle cx="8.5" cy="33" r="4.6"/><circle cx="31.5" cy="26" r="4.6"/><circle cx="31.5" cy="33" r="4.6"/><path d="M9 25h22v9H9z"/></g><path d="M6.5 24.5c1.4-1.5 3-1.2 4.3 0M14 27h10" fill="none" stroke="#fbe6bd" stroke-width="2" stroke-linecap="round"/><g fill="#a8703e"><circle cx="16" cy="31" r="1.1"/><circle cx="20.5" cy="31" r="1.1"/><circle cx="25" cy="31" r="1.1"/></g></svg>`,
-  Apple: `<svg viewBox="0 0 40 40" ${K}><path d="M20 13c-4-4-14-3-15 7-1 9 6 18 11 18 2 0 2-1 4-1s2 1 4 1c5 0 12-9 11-18-1-10-11-11-15-7z" fill="#c9584a"/><path d="M20 13c0-4 1-7 3-9" fill="none"/><path d="M22 8c3-5 8-5 11-4-2 5-7 7-11 4z" fill="#86a878"/><path d="M10 18c1-3 3-4 5-4" fill="none" stroke="#f0a898" stroke-width="2.6"/></svg>`,
-  Cheese: `<svg viewBox="0 0 40 40" style="--up:-8%" ${K}><path d="M3 24 27 10c6 1 10 6 10 12z" fill="#fbdf92"/><path d="M3 24l34-2v14l-34 1z" fill="#efbf57"/><g fill="#d79c3c" stroke-width="1.5"><circle cx="12" cy="31" r="2.8"/><circle cx="29" cy="28" r="3.2"/><circle cx="21" cy="33.5" r="1.7"/></g></svg>`};
-/* the same four rows everywhere, so a learner meets old friends: 4 kinds, 10 treats */
-var ROWS = [['Carrot', 3], ['Biscuit', 4], ['Apple', 1], ['Cheese', 2]];
-global.SkyShelf = {ART: ART, ROWS: ROWS, TABLE: 'Treats', COLS: ['Name', 'HowMany'], open: false};
+  Coffee: `<svg viewBox="0 0 40 40" ${K}><path d="M9 12h22l1.500 23q0 3-3 3h-19q-3 0-3-3z" fill="#8a6148"/><path d="M9 12l1.500-7q.4-2 2.400-2h14.200q2 0 2.400 2l1.500 7z" fill="#a67a5c"/><path d="M12 7.500h16" fill="none" stroke-width="1.300"/><path d="M12 19h16v11h-16z" fill="#efdfc4" stroke-width="1.400"/><ellipse cx="20" cy="24.500" rx="3" ry="4" fill="#6b4634" stroke-width="1.200" transform="rotate(28 20 24.500)"/><path d="M18.500 27.500q3-2.500 2.800-6" fill="none" stroke="#efdfc4" stroke-width="1"/></svg>`,
+  Tea: `<svg viewBox="0 0 40 40" ${K}><path d="M8 13h24v22q0 3-3 3h-18q-3 0-3-3z" fill="#5f827b"/><path d="M7 13v-4q0-3 3-3h20q3 0 3 3v4z" fill="#4c6c66"/><path d="M17 6v-2h6v2" fill="#4c6c66" stroke-width="1.500"/><path d="M8 19h24v11h-24z" fill="#e9dcc2" stroke-width="1.400"/><path d="M14.500 27q0-6 6-6 4 0 5.500-1 .3 7-6 7.800-3 .3-5.500-.8zM14.500 27l6-3.600" fill="#7d9a70" stroke-width="1.200"/></svg>`,
+  Honey: `<svg viewBox="0 0 40 40" ${K}><path d="M8.500 15q-2 2-2 5v13q0 5 5 5h17q5 0 5-5v-13q0-3-2-5z" fill="#d9a04a"/><path d="M9 17q-1 2-1 4v5q12 3 24 0v-5q0-2-1-4z" fill="#ecc27a" stroke="none"/><path d="M9 9h22v6h-22z" fill="#a67a5c"/><path d="M12 22h16v9h-16z" fill="#f3e6cc" stroke-width="1.400"/><path d="M15 26.500h10" fill="none" stroke-width="1.300"/></svg>`,
+  Cocoa: `<svg viewBox="0 0 40 40" ${K}><path d="M8 11h24v24q0 3-3 3h-18q-3 0-3-3z" fill="#9b4f3c"/><path d="M8 11q0-4 12-4t12 4-12 4-12-4z" fill="#c9b79a"/><path d="M14 10.500q0-1.500 6-1.500t6 1.500" fill="none" stroke-width="1.200"/><path d="M8 20q12 4 24 0v10q-12 4-24 0z" fill="#efdfc4" stroke-width="1.400"/><path d="M15 26.500q5 1.200 10 0" fill="none" stroke-width="1.300"/></svg>`};
+/* the same four rows everywhere, so a learner knows them: 4 items, 10 in all */
+var ROWS = [['Coffee', 3], ['Tea', 4], ['Honey', 1], ['Cocoa', 2]];
+global.SkyShelf = {ART: ART, ROWS: ROWS, TABLE: 'Stock', COLS: ['Name', 'HowMany'], open: false};
 
 var scene = global.SkyShelf;
 /* ---------- the opening scene ---------- */
@@ -57,10 +57,10 @@ function putSky(){
   if (sky) try { sky.destroy(); } catch (e) {}
   $('sh-sky').textContent = '';
   var r = $('sh-room'), u = $('sh-unit'), free = r.clientHeight - (u.offsetTop + u.offsetHeight) - (root.classList.contains('sh-tab') ? 0 : 0.72 * tiers[0].offsetHeight);
-  var size = Math.max(54, Math.min(132, free - 16)), x = r.clientWidth * .5, bw = size * 1.36;
+  var size = Math.max(50, Math.min(96, free - 16)), x = r.clientWidth * .5, bw = size * 1.36;
   $('sh-bed').innerHTML = global.Sky.prop('bed', 1); $('sh-bed').style.width = bw + 'px'; $('sh-bed').style.left = (x - bw / 2) + 'px';
   $('sh-sky').style.height = size * 1.3 + 'px';
-  sky = global.createSky($('sh-sky'), {size: size, bowls: false, x: x, facing: 1}); sky.setLift(size * .06);
+  sky = global.createSky($('sh-sky'), {size: size, bowls: false, x: x, facing: 1}); sky.setState('sleep'); sky.setLift(size * .06);
 }
 function say(h, p){ $('sh-h').textContent = h; $('sh-p').textContent = p; var s = $('sh-say'); s.className = ''; void s.offsetWidth; s.className = 'sh-fade'; }
 /* aria-disabled, not disabled: the button keeps keyboard focus through a stage */
@@ -69,16 +69,16 @@ function btn(t, on){ var b = $('sh-go'); b.textContent = t; b.setAttribute('aria
 function ready(n){ stage = n; armed = performance.now() + 350; }
 function begin(){
   stage = 1; root.classList.add('sh-s1');
-  say("Hi, I'm Sky.", 'These are my treats. Tap the shelf to help me count them.'); btn('Count them', true); place();
+  say('A caf\u00e9\u2019s stock shelf.', 'How many of each are left? Write that down and you have a table.'); btn('Count them', true); place();
 }
 async function tidy(){
   var me = ++run; stage = 0; root.classList.remove('sh-s1'); root.classList.add('sh-tab');
   var unit = $('sh-unit'), had = document.activeElement === unit;
   unit.removeAttribute('tabindex'); unit.setAttribute('role', 'img');
-  unit.setAttribute('aria-label', 'A table called Treats. Name and HowMany: ' + scene.ROWS.map(function(r){ return r[0] + ' ' + r[1]; }).join(', ') + '.');
+  unit.setAttribute('aria-label', 'A table called Stock. Name and HowMany: ' + scene.ROWS.map(function(r){ return r[0] + ' ' + r[1]; }).join(', ') + '.');
   if (had) $('sh-go').focus({preventScroll: true});
   btn('Count them', false);
-  say('One shelf, one row.', 'Each kind of treat gets its own line.'); if (sky) sky.idleVariant('look');
+  say('One shelf, one row.', 'Each item gets its own line.'); if (sky) 0;
   await wait(650);
   for (var k = 0; k < tiers.length; k++) {
     var t = tiers[k], n = 0, last = t.items[t.items.length - 1]; t.classList.add('sh-cnt');
@@ -87,9 +87,9 @@ async function tidy(){
     t.classList.add('sh-named'); await wait(230);
   }
   if (me !== run) return; await wait(250); ready(2);
-  say('Now it\u2019s a table.', 'A row for each kind of treat, a column for each fact.'); btn('Ask it something', true);
+  say('Now it\u2019s a table.', 'A row for each item, a column for each fact.'); btn('Ask it something', true);
 }
-var L1 = [['SELECT', 1], [' *', 0]], L2 = [['FROM', 1], [' Treats', 0]];
+var L1 = [['SELECT', 1], [' *', 0]], L2 = [['FROM', 1], [' Stock', 0]];
 async function type(el, parts, me){
   el.textContent = '';
   for (var i = 0; i < parts.length; i++) {
@@ -103,7 +103,7 @@ async function ask(){
   $('sh-sql').hidden = false;
   if (document.activeElement === $('sh-know')) $('sh-go').focus({preventScroll: true});
   $('sh-know').style.visibility = 'hidden'; btn('Run', false);
-  say('Which treats do I have?', 'Here\u2019s how you ask a table.'); await wait(500);
+  say('What\u2019s in stock?', 'This is how you ask a table.'); await wait(500);
   await type($('sh-l1'), L1, me); $('sh-w1').className = 'on'; await wait(420); await type($('sh-l2'), L2, me); $('sh-w2').className = 'on'; await wait(300);
   if (me !== run) return; ready(3); btn('Run', true);
 }

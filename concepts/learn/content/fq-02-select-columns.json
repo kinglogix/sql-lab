@@ -510,7 +510,7 @@
             "FROM dbo.[Order Details];"
           ],
           "next": "fq-03-order-and-top",
-          "sky": "Sky is curled up and happy to wait."
+          "sky": "Name the columns you want, in the order you want them."
         }
       ]
     }

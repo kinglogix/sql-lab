@@ -378,7 +378,7 @@
             "SELECT * FROM dbo.Shippers;"
           ],
           "next": "fq-02-select-columns",
-          "sky": "Sky saved you a spot on the path."
+          "sky": "A table is rows and columns, and you ask it for what you need."
         }
       ]
     }

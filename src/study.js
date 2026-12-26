@@ -291,7 +291,7 @@
         const next = nextFinding(c), done = allFound(c);
         const box = el('section',{class:'hcard dayreward','aria-label':'What you found'},
           el('span',{class:'heyebrow',text:'Finding'}), el('p',{class:'dayfact big',id:'findFact',text:f.finding}),
-          el('p',{class:'daytick'}, el('span',{'aria-hidden':'true',text:'✓ '}), rec().state === 'helped' ? 'Solved with a little help' : 'Added to the case'),
+          el('p',{class:'daytick'}, el('span',{'aria-hidden':'true',text:'✓ '}), rec().state === 'helped' ? 'Solved with help' : 'Added to the case'),
           el('div',{class:'dayends'}, done ? el('button',{class:'btn primary swide',id:'findConclude',type:'button',text:'Write the conclusion',onclick:() => to('case-conclude')})
             : el('button',{class:'btn primary swide',id:'findBack',type:'button',text:'Back to the case',onclick:() => to('case')})),
           done || next ? null : el('p',{class:'daytease',text:'The next question opens tomorrow.'}));

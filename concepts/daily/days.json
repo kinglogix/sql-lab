@@ -2014,7 +2014,7 @@
      ]
     }
    ],
-   "teaser": "One carrier is late a little less often.",
+   "teaser": "One carrier is late slightly less often.",
    "list": {
     "name": "CarrierRecord",
     "about": "How often each shipping company has run late",
@@ -2547,7 +2547,7 @@
   {
    "id": "big-three",
    "title": "How much rides on just 3 customers?",
-   "story": "The bookkeeper is a little nervous and wants to know how much the biggest buyers matter.",
+   "story": "The bookkeeper is uneasy and wants to know how much the biggest buyers matter.",
    "levels": {
     "first": {
      "ask": "The bookkeeper ranked the biggest buyers: dbo.TopBuyers.\n\nReturn: Place, CompanyName and PercentSoFar. Then read the percent at place 3.",

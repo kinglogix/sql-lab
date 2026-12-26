@@ -98,13 +98,13 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Sky’s friends arrive, and she wants three counts at once."
+          "md": "Four plants are being logged. **Can one query give three counts?**"
         },
         {
           "type": "visual",
           "id": "door-clickers",
           "caption": "One walk in, three counts.",
-          "alt": "Four friends come through a door past three clickers: Milo from Leeds with 2 toys, Bea from York with none, Otis from Leeds with none and Pip from Bath with 3. The first clicker counts everyone and ends on 4. The second clicks only for a friend with toys and ends on 2. The third adds the toys of friends from Leeds and ends on 2."
+          "alt": "Four plants are logged past three clickers: Orchid in the Office with 2 flowers, Aloe in the Kitchen with none, Ficus in the Office with none and Violet in the Hall with 3. The first clicker counts every plant and ends on 4. The second clicks only for a plant in flower and ends on 2. The third adds the flowers of plants in the Office and ends on 2."
         },
         {
           "type": "text",

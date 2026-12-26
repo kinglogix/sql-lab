@@ -114,12 +114,12 @@
       "blocks": [
        {
         "type": "text",
-        "md": "Sky only wants the friends who own a toy."
+        "md": "**Which plants were watered this week?**"
        },
        {
         "type": "visual",
         "id": "envelope",
-        "alt": "The brackets of a query are drawn as an envelope. Inside is SELECT Owner FROM Toys, asked first: the slip reads Milo, Milo, Pip, Pip, Pip. The outer query, SELECT Name FROM Friends WHERE Name IN the slip, keeps Milo and Pip; repeats make no difference. A second envelope holds SELECT AVG(HowMany * 1.0) FROM Treats, whose slip reads 2.5. WHERE HowMany > 2.5 keeps Carrot, with 3, and Biscuit, with 4."
+        "alt": "The brackets of a query are drawn as an envelope. Inside is SELECT Plant FROM Waterings, asked first: the slip reads Orchid, Orchid, Violet, Violet, Violet. The outer query, SELECT Name FROM Plants WHERE Name IN the slip, keeps Orchid and Violet; repeats make no difference. A second envelope holds SELECT AVG(HowMany * 1.0) FROM Stock, whose slip reads 2.5. WHERE HowMany > 2.5 keeps Coffee, with 3, and Tea, with 4."
        },
        {
         "type": "text",

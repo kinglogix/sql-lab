@@ -560,7 +560,7 @@
             "100.0 * (x - prev) / NULLIF(prev, 0)                -- % change"
           ],
           "next": "wf-06-share-and-top-n",
-          "sky": "Sky looked back at yesterday's nap and approved. Last stop: the capstone."
+          "sky": "LAG looks back and LEAD looks ahead. Last stop: the capstone."
         }
       ]
     }

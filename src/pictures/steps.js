@@ -145,16 +145,16 @@ V.add('coin-sorter', {
 });
 
 /* ---------- case-02: day cards, A to Z, then by a number each card is given ---------- */
-var PAW = '<svg viewBox="0 0 24 22" aria-hidden="true"><g fill="#a9714c" stroke="#4a2f2a" stroke-width="1.4"><ellipse cx="12" cy="15" rx="6" ry="5"/><circle cx="4.500" cy="9" r="2.500"/><circle cx="9" cy="4.500" r="2.500"/><circle cx="15" cy="4.500" r="2.500"/><circle cx="19.500" cy="9" r="2.500"/></g></svg>';
+var DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 6 7 9 7 12.500a7 6.500 0 0 1-14 0C5 12 8 9 12 3z" fill="#7fa7b4"/></svg>';
 V.add('weekday-cards', {
   d: { days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] }, gap: 2600,
   b: function (S, P, m) {
     var D = P.days;
-    var Q = box(S, [['SELECT Weekday', 'just the days'], ['FROM Walks;', 'Sky’s walks'], ['ORDER BY Weekday;', 'sort the words', 1], ['', '', 1], ['', '', 1], ['', '', 1]]);
+    var Q = box(S, [['SELECT Weekday', 'just the days'], ['FROM Rota;', 'the watering days'], ['ORDER BY Weekday;', 'sort the words', 1], ['', '', 1], ['', '', 1], ['', '', 1]]);
     var row = E('div', 'ps-cards', null, S);
     var cards = D.map(function (d, i) {
       var c = E('div', 'ps-card', null, row), f = E('div', 'ps-face sqv-ink', null, c);
-      E('b', null, d, f); art('ps-paw', PAW, f);
+      E('b', null, d, f); art('ps-drop', DROP, f);
       var tag = E('div', 'ps-tag sqv-off', String(i + 1), c);
       c.setAttribute('data-day', d);
       return { el: c, d: d, n: i + 1, tag: tag };
@@ -164,9 +164,9 @@ V.add('weekday-cards', {
       var els = cards.map(function (c) { return c.el; });
       m.flip(els, function () { list.forEach(function (c) { row.appendChild(c.el); }); }, 900, 110, base);
     }
-    return { s: 'Start: five walks, one card for each day', ph: [
+    return { s: 'Start: five watering days, one card for each', ph: [
       ['ORDER BY Weekday reads the days as words, A to Z: ' + az.map(function (c) { return c.d; }).join(', '), function () {
-        Q[1].set('FROM Walks', 'Sky’s walks'); m.show(Q[2].el, 0, 300); lay(az, 300); return 1700;
+        Q[1].set('FROM Rota', 'the watering days'); m.show(Q[2].el, 0, 300); lay(az, 300); return 1700;
       }],
       ['So give each card a number for its place in the week: Mon is 1, Tue is 2, and so on', function () {
         cards.forEach(function (c, i) { pop(m, c.tag, 200 + i * 250); hop(m, c.el, 200 + i * 250); });
@@ -182,23 +182,23 @@ V.add('weekday-cards', {
   }
 });
 
-/* ---------- case-03: friends come in once, past three clickers ---------- */
+/* ---------- case-03: plants are logged once, past three clickers ---------- */
 var CLICK = '<svg viewBox="0 0 60 56" aria-hidden="true"><g' + INK + '><path class="ps-btn" d="M24 3h12v9H24z" fill="#b5563c"/><path d="M45 13l7-4 3 5-6 5z" fill="#8d9a98"/><circle cx="30" cy="32" r="22" fill="#b7c4c1"/><rect x="15" y="21" width="30" height="21" rx="4" fill="#f6ead3"/></g></svg>';
 V.add('door-clickers', {
   d: {}, gap: 2600,
   b: function (S, P, m) {
-    var C = window.SkyCast, F = C.FRIENDS.rows;
-    var Q = box(S, [['SELECT COUNT(*) AS Friends,', ''], ['  SUM(CASE WHEN Toys > 0', ''], ['      THEN 1 ELSE 0 END) AS WithToys,', ''],
-      ['  SUM(CASE WHEN Town = \'Leeds\'', ''], ['      THEN Toys ELSE 0 END)', ''], ['    AS LeedsToys', ''], ['FROM Friends;', '']], true);
+    var C = window.SkyCast, F = C.PLANTS.rows;
+    var Q = box(S, [['SELECT COUNT(*) AS Plants,', ''], ['  SUM(CASE WHEN Flowers > 0', ''], ['      THEN 1 ELSE 0 END) AS InFlower,', ''],
+      ['  SUM(CASE WHEN Room = \'Office\'', ''], ['      THEN Flowers ELSE 0 END)', ''], ['    AS OfficeFlowers', ''], ['FROM Plants;', '']], true);
     var line = E('div', 'ps-friends', null, S);
     var who = F.map(function (r) {
       var f = E('div', 'ps-friend', null, line);
-      var face = art('ps-fc', C.FACE[r[0]], f);
-      E('b', null, r[0], f); E('span', null, r[1], f); E('span', null, r[2] === 1 ? '1 toy' : r[2] + ' toys', f);
+      var face = art('ps-fc', C.ICON[r[0]], f);
+      E('b', null, r[0], f); E('span', null, r[1], f); E('span', null, r[2] === 1 ? '1 flower' : r[2] + ' flowers', f);
       return { el: f, face: face, r: r };
     });
     var door = E('div', 'ps-door', null, S);
-    var rules = [['everyone', function () { return 1; }], ['has toys', function (r) { return r[2] > 0 ? 1 : 0; }], ['Leeds toys', function (r) { return r[1] === 'Leeds' ? r[2] : 0; }]];
+    var rules = [['every plant', function () { return 1; }], ['in flower', function (r) { return r[2] > 0 ? 1 : 0; }], ['office flowers', function (r) { return r[1] === 'Office' ? r[2] : 0; }]];
     var cl = rules.map(function (x) {
       var c = E('div', 'ps-clicker', null, door);
       var body = art('ps-cl', CLICK, c), num = E('b', 'ps-num', '0', body);
@@ -206,7 +206,7 @@ V.add('door-clickers', {
       var strip = E('div', 'ps-strip', null, c);
       var cells = F.map(function (r) {
         var cell = E('span', 'ps-cell sqv-off', null, strip), v = x[1](r);
-        art('ps-mini', C.FACE[r[0]], cell); E('i', v ? 'ps-yes' : null, '+' + v, cell);
+        art('ps-mini', C.ICON[r[0]], cell); E('i', v ? 'ps-yes' : null, '+' + v, cell);
         return { el: cell, v: v };
       });
       return { num: num, body: body, cells: cells, total: 0 };
@@ -226,20 +226,20 @@ V.add('door-clickers', {
       });
       return delay + 1600;
     }
-    return { s: 'Start: four friends, one door, three clickers. Each clicker has its own rule', ph: [
-      ['Milo, from Leeds with 2 toys, comes in. All three click, and the last one adds 2', function () { return pass(0, 0); }],
-      ['Bea and Otis have no toys. Only the first clicker moves. Otis is from Leeds, but adds 0', function () { pass(1, 0); return pass(2, 1500); }],
-      ['Pip is from Bath, so Leeds adds 0. One walk in, three answers: 4, 2 and 2. Here is the query', function () { var d = pass(3, 0); Q.open(m, d); return d + 400; }]
+    return { s: 'Start: four plants, one pass, three clickers. Each clicker has its own rule', ph: [
+      ['The Orchid, in the Office with 2 flowers, goes past. All three click, and the last one adds 2', function () { return pass(0, 0); }],
+      ['Aloe and Ficus have no flowers. Only the first clicker moves. The Ficus is in the Office, but adds 0', function () { pass(1, 0); return pass(2, 1500); }],
+      ['The Violet is in the Hall, so Office adds 0. One pass, three answers: 4, 2 and 2. Here is the query', function () { var d = pass(3, 0); Q.open(m, d); return d + 400; }]
     ] };
   }
 });
 
-/* ---------- case-04: a note on the answer; the jar stays shut ---------- */
+/* ---------- case-04: a note on the answer; the tin stays sealed ---------- */
 V.add('sticky-note', {
-  d: { rows: [['Carrot', 3], ['Biscuit', null], ['Apple', 0], ['Cheese', 2]] }, gap: 2800,
+  d: { rows: [['Coffee', 3], ['Tea', null], ['Honey', 0], ['Cocoa', 2]] }, gap: 2800,
   b: function (S, P, m) {
     var R = P.rows;
-    var Q = box(S, [['SELECT Name,', ''], ['  HowMany', ''], ['', '', 1], ['', '', 1], ['FROM Treats;', '']], true);
+    var Q = box(S, [['SELECT Name,', ''], ['  HowMany', ''], ['', '', 1], ['', '', 1], ['FROM Stock;', '']], true);
     var T = k.treatShelf(S, R);
     var A = paper(S, null, ['Name', 'Answer'], R.map(function (r) { return [r[0], r[1] == null ? 'NULL' : r[1]]; }));
     var cell = A.rows[1].c[1], nul = cell.textContent;
@@ -248,8 +248,8 @@ V.add('sticky-note', {
       note.textContent = text; under.classList.add('sqv-off');
       m.show(note, delay, 500, { opacity: 0, transform: 'translate(-30px,-26px) rotate(-18deg) scale(1.3)' });
     }
-    return { s: 'Start: the biscuit jar has its lid on, so the answer says NULL: nobody knows', ph: [
-      ['ISNULL(HowMany, 0) puts a note on the answer. It must be a number here, and 0 claims the jar is empty', function () {
+    return { s: 'Start: the tea tin is still sealed, so the answer says NULL: nobody knows', ph: [
+      ['ISNULL(HowMany, 0) puts a note on the answer. It must be a number here, and 0 claims the tin is empty', function () {
         Q.open(m, 300); Q[1].set('  ISNULL(HowMany, 0) AS HowMany', ''); stick('0', 400); return 1100;
       }],
       ['To write words, CAST the column to text first. Now the note can say "not counted"', function () {
@@ -257,7 +257,7 @@ V.add('sticky-note', {
         [1, 2, 3].forEach(function (i) { m.show(Q[i].el, 0, 400); });
         stick('not counted', 300); return 1100;
       }],
-      ['The lid is still on. ISNULL changed what the answer shows, not what Sky has', function () {
+      ['The tin is still sealed. ISNULL changed what the answer shows, not what is in stock', function () {
         Q.open(m);
         var strip = T.rows[1].strip;
         T.rows[1].el.classList.add('sqs-lit'); T.note.textContent = 'still NULL';
@@ -268,24 +268,21 @@ V.add('sticky-note', {
 });
 
 /* ---------- cte-01..03: a bowl with a label ---------- */
-/* a mixing bowl seen a little from above, drawn at its real size: the inside and back rim go behind the treats, the front
-   wall, rolled rim and foot in front, so the treats sit in it */
+/* a stock bin seen from a little above, drawn at its real size: the inside and back rim go behind the items, the front
+   wall, rim and label strip in front, so the items sit in it */
 function bowlArt(w, h) {
-  var c = w / 2, rx = c - 5, cy = 48, ry = 18, low = h - 9;
-  var back = 'M5 ' + cy + 'a' + rx + ' ' + ry + ' 0 0 1 ' + 2 * rx + ' 0', lip = 'M5 ' + cy + 'a' + rx + ' ' + ry + ' 0 0 0 ' + 2 * rx + ' 0';
-  var wall = lip + 'C' + (w - 7) + ' ' + (cy + (low - cy) * 0.66) + ' ' + (c + rx * 0.66) + ' ' + low + ' ' + (c + rx * 0.34) + ' ' + low +
-    'H' + (c - rx * 0.34) + 'C' + (c - rx * 0.66) + ' ' + low + ' 7 ' + (cy + (low - cy) * 0.66) + ' 5 ' + cy + 'Z';
+  var top = 48, lip = 64, low = h - 3;
   var svg = function (body) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" aria-hidden="true">' + body + '</svg>'; };
-  var roll = function (d) { return '<path d="' + d + '" fill="none" stroke="#4a2f2a" stroke-width="9.500" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#e39a7d" stroke-width="5.700" stroke-linecap="round"/>'; };
   return {
-    back: svg('<ellipse cx="' + c + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="#9d5542"/>' + roll(back)),
-    front: svg('<path d="M' + (c - rx * 0.36) + ' ' + (low - 2) + 'h' + rx * 0.72 + 'l4 9h-' + (rx * 0.72 + 8) + 'z" fill="#a9604a"' + INK + '/>' +
-      '<path d="' + wall + '" fill="#c9785c"' + INK + '/><path d="M' + w * 0.11 + ' ' + (cy + 26) + 'q4 ' + (low - cy - 40) + ' ' + w * 0.13 + ' ' + (low - cy - 33) + '" fill="none" stroke="#e7ab8d" stroke-width="4" stroke-linecap="round"/>' + roll(lip))
+    back: svg('<path d="M14 ' + top + 'H' + (w - 14) + 'L' + (w - 4) + ' ' + lip + 'H4z" fill="#7a5a44"' + INK + '/>'),
+    front: svg('<path d="M4 ' + lip + 'H' + (w - 4) + 'L' + (w - 14) + ' ' + low + 'H14z" fill="#c89464"' + INK + '/>' +
+      '<path d="M3 ' + (lip - 3) + 'h' + (w - 6) + 'v7H3z" fill="#d7a875"' + INK + '/>' +
+      '<path d="M19 ' + (lip + 12) + 'L23 ' + (low - 5) + '" fill="none" stroke="#e2bb8b" stroke-width="3" stroke-linecap="round"/>')
   };
 }
-var SPOON = '<svg viewBox="0 0 22 56" aria-hidden="true"><g' + INK + '><path d="M9 3h4l1 32H8z" fill="#c89464"/><ellipse cx="11" cy="43" rx="8" ry="11" fill="#d7a875"/></g></svg>';
-var BASKET = ['Biscuit', 'Carrot', 'Cheese', 'Biscuit', 'Apple', 'Carrot', 'Biscuit', 'Cheese', 'Carrot', 'Biscuit'];
-var KINDS = ['Biscuit', 'Carrot', 'Cheese', 'Apple'];
+var SPOON = '<svg viewBox="0 0 22 56" aria-hidden="true"><g' + INK + '><path d="M8 3h6v20H8z" fill="#8a5a44"/><path d="M9.500 23h3v9h-3z" fill="#8d9a98"/><path d="M3 32h16v12q0 9-8 9t-8-9z" fill="#b7c4c1"/></g></svg>';
+var BASKET = ['Tea', 'Coffee', 'Cocoa', 'Tea', 'Honey', 'Coffee', 'Tea', 'Cocoa', 'Coffee', 'Tea'];
+var KINDS = ['Tea', 'Coffee', 'Cocoa', 'Honey'];
 function count(n) { return BASKET.filter(function (x) { return x === n; }).length; }
 /* a bowl labelled with the CTE's name. Returns {el, heaps:{name:{el, pile, n}}} */
 function bowl(par, label, names, cls) {
@@ -306,7 +303,7 @@ function bowl(par, label, names, cls) {
 }
 function counter(par, bare) {
   var c = E('div', 'ps-counter', null, par);
-  if (!bare) E('span', 'ps-small', 'Basket, one row per treat', c);
+  if (!bare) E('span', 'ps-small', 'Tray, one row per item', c);
   var line = E('div', 'ps-loose', null, c);
   var items = BASKET.map(function (n) { var t = k.treat(n); line.appendChild(t); return { n: n, el: t }; });
   return { el: c, items: items };
@@ -323,18 +320,18 @@ function mix(m, C, B, base) {
   Object.keys(B.heaps).forEach(function (n, i) { pop(m, B.heaps[n].tag, base + 1400 + i * 150); });
   return base + 2200;
 }
-var WITH = [['WITH Counted AS (', 'name it', 0], ['  SELECT Name, COUNT(*) AS HowMany', ''], ['  FROM Basket', ''], ['  GROUP BY Name)', '']];
+var WITH = [['WITH Counted AS (', 'name it', 0], ['  SELECT Name, COUNT(*) AS HowMany', ''], ['  FROM Tray', ''], ['  GROUP BY Name)', '']];
 
 V.add('mixing-bowl', {
   d: {}, gap: 2800,
   b: function (S, P, m) {
-    var Q = box(S, [['WITH Counted AS (', 'name it', 1], ['SELECT Name, COUNT(*) AS HowMany', ''], ['FROM Basket', ''], ['GROUP BY Name;', ''], ['SELECT Name, HowMany', '', 1], ['FROM Counted', 'from the bowl', 1], ['ORDER BY HowMany DESC;', '', 1]], true);
+    var Q = box(S, [['WITH Counted AS (', 'name it', 1], ['SELECT Name, COUNT(*) AS HowMany', ''], ['FROM Tray', ''], ['GROUP BY Name;', ''], ['SELECT Name, HowMany', '', 1], ['FROM Counted', 'from the bin', 1], ['ORDER BY HowMany DESC;', '', 1]], true);
     var C = counter(S), B = bowl(S, 'Counted', KINDS);
     var A = paper(S, 'Answer', ['Name', 'HowMany'], KINDS.map(function (n) { return [n, count(n)]; }), 1);
-    return { s: 'Start: ten treats in the basket, and an empty bowl labeled Counted', ph: [
-      ['A query fills the bowl: one count for each kind of treat', function () { Q.open(m, 1600); return mix(m, C, B, 0); }],
-      ['WITH writes the label on the bowl. The SELECT below reads from Counted as if it were a table', function () {
-        Q[1].set('  SELECT Name, COUNT(*) AS HowMany', ''); Q[2].set('  FROM Basket', ''); Q[3].set('  GROUP BY Name)', '');
+    return { s: 'Start: ten items on the tray, and an empty bin labeled Counted', ph: [
+      ['A query fills the bin: one count for each item', function () { Q.open(m, 1600); return mix(m, C, B, 0); }],
+      ['WITH writes the label on the bin. The SELECT below reads from Counted as if it were a table', function () {
+        Q[1].set('  SELECT Name, COUNT(*) AS HowMany', ''); Q[2].set('  FROM Tray', ''); Q[3].set('  GROUP BY Name)', '');
         Q.open(m); [0, 4, 5, 6].forEach(function (i, n) { m.show(Q[i].el, n * 120, 300); });
         m.a(B.label, [{ transform: 'translateX(-50%)' }, { transform: 'translate(-50%,-7px) rotate(-4deg)', offset: 0.45 }, { transform: 'translateX(-50%)' }], 420, 300);
         A.rows.forEach(function (r, i) { m.show(r.el, 700 + i * 200, 350, { opacity: 0, transform: 'translateY(-60px)' }); });
@@ -347,7 +344,7 @@ V.add('mixing-bowl', {
 V.add('two-bowls', {
   d: {}, gap: 2800,
   b: function (S, P, m) {
-    var Q = box(S, [['WITH Counted AS (', 'first step', 1], ['SELECT Name, COUNT(*) AS HowMany', ''], ['FROM Basket', ''], ['GROUP BY Name;', ''],
+    var Q = box(S, [['WITH Counted AS (', 'first step', 1], ['SELECT Name, COUNT(*) AS HowMany', ''], ['FROM Tray', ''], ['GROUP BY Name;', ''],
       ['BigOnes AS (', 'next step', 1], ['  SELECT Name, HowMany', '', 1], ['  FROM Counted', '', 1], ['  WHERE HowMany > 2)', '', 1], ['SELECT Name, HowMany', '', 1], ['FROM BigOnes;', '', 1]], true);
     var C = counter(S, true), B = bowl(S, 'Counted', KINDS);
     var big = KINDS.filter(function (n) { return count(n) > 2; });
@@ -355,10 +352,10 @@ V.add('two-bowls', {
     var B2 = bowl(S, 'BigOnes', big, ' ps-two');
     var A = paper(S, null, ['Name', 'HowMany'], big.map(function (n) { return [n, count(n)]; }), 1);
     arrow.classList.add('sqv-off');
-    return { s: 'Start: two bowls, each with its own label', ph: [
-      ['Counted is filled first, from the basket', function () { Q.open(m, 1600); return mix(m, C, B, 0); }],
+    return { s: 'Start: two bins, each with its own label', ph: [
+      ['Counted is filled first, from the tray', function () { Q.open(m, 1600); return mix(m, C, B, 0); }],
       ['BigOnes takes from Counted, never the other way round. Only counts above 2 go in', function () {
-        Q[1].set('  SELECT Name, COUNT(*) AS HowMany', ''); Q[2].set('  FROM Basket', ''); Q[3].set('  GROUP BY Name),', '');
+        Q[1].set('  SELECT Name, COUNT(*) AS HowMany', ''); Q[2].set('  FROM Tray', ''); Q[3].set('  GROUP BY Name),', '');
         Q.open(m); [0, 4, 5, 6, 7, 8, 9].forEach(function (i, n) { m.show(Q[i].el, n * 90, 300); });
         m.show(arrow, 300, 300);
         big.forEach(function (n, i) {
@@ -383,30 +380,30 @@ V.add('two-bowls', {
 V.add('two-spoons', {
   d: {}, gap: 3000,
   b: function (S, P, m) {
-    var lines = WITH.slice(0, 3).concat([['', '', 1], ['  GROUP BY Name)', ''], ['SELECT Name, HowMany', 'spoon 1'], ['  (SELECT AVG(1.0 * HowMany)', 'spoon 2', 1], ['   FROM Counted) AS Average', '', 1], ['FROM Counted;', '']]);
+    var lines = WITH.slice(0, 3).concat([['', '', 1], ['  GROUP BY Name)', ''], ['SELECT Name, HowMany', 'scoop 1'], ['  (SELECT AVG(1.0 * HowMany)', 'scoop 2', 1], ['   FROM Counted) AS Average', '', 1], ['FROM Counted;', '']]);
     var Q = box(S, lines, true);
     var B = bowl(S, 'Counted', KINDS);
     KINDS.forEach(function (n) { var h = B.heaps[n]; for (var i = 0; i < count(n); i++) h.pile.appendChild(k.treat(n)); h.tag.classList.remove('sqv-off'); });
     var spoons = E('div', 'ps-spoons', null, S);
     var s1 = E('div', 'ps-spoon sqv-off', null, spoons); art('ps-sp', SPOON, s1); E('span', null, 'each row', s1);
-    var s2 = E('div', 'ps-spoon sqv-off', null, spoons); art('ps-sp', SPOON, s2); E('span', null, 'the whole bowl', s2);
+    var s2 = E('div', 'ps-spoon sqv-off', null, spoons); art('ps-sp', SPOON, s2); E('span', null, 'the whole bin', s2);
     var A = paper(S, 'Answer', ['Name', 'HowMany', 'Average'], KINDS.map(function (n) { return [n, count(n), '2.5']; }), 1);
     A.el.classList.add('ps-three');
     function dip(sp, delay) { m.a(sp.firstChild, [{ transform: 'none' }, { transform: 'translateY(-22px) rotate(-18deg)', offset: 0.5 }, { transform: 'none' }], 700, delay); }
-    return { s: 'Start: one bowl, already mixed: the count for each kind', ph: [
-      ['The first spoon takes the bowl row by row', function () {
+    return { s: 'Start: one bin, already filled: the count for each item', ph: [
+      ['The first scoop takes the bin row by row', function () {
         Q.open(m); m.show(s1, 0, 300); dip(s1, 300);
         A.rows.forEach(function (r, i) { r.c[2].classList.add('sqv-off'); m.show(r.el, 600 + i * 300, 350, { opacity: 0, transform: 'translateY(-40px)' }); hop(m, B.heaps[KINDS[i]].el, 500 + i * 300); });
         return 1900;
       }],
-      ['A second spoon reads the same bowl for the average, 2.5. SQL Server may mix it again for each spoon', function () {
-        Q.open(m); Q[5].set('SELECT Name, HowMany,', 'spoon 1'); m.show(Q[6].el, 0, 300); m.show(Q[7].el, 100, 300); m.show(s2, 0, 300); dip(s2, 300);
+      ['A second scoop reads the same bin for the average, 2.5. SQL Server may count it again for each scoop', function () {
+        Q.open(m); Q[5].set('SELECT Name, HowMany,', 'scoop 1'); m.show(Q[6].el, 0, 300); m.show(Q[7].el, 100, 300); m.show(s2, 0, 300); dip(s2, 300);
         A.rows.forEach(function (r, i) { m.show(r.c[2], 800 + i * 200, 300); });
         return 1800;
       }],
-      ['Change the recipe once, leaving out the apple, and both spoons follow: 3 rows, average 3.0', function () {
-        Q.open(m); Q[3].set('  WHERE Name <> \'Apple\'', ''); m.show(Q[3].el, 0, 500);
-        var h = B.heaps.Apple.el, gone = A.rows[3].el;
+      ['Change the definition once, leaving out the honey, and both scoops follow: 3 rows, average 3.0', function () {
+        Q.open(m); Q[3].set('  WHERE Name <> \'Honey\'', ''); m.show(Q[3].el, 0, 500);
+        var h = B.heaps.Honey.el, gone = A.rows[3].el;
         h.classList.add('ps-left'); m.from(h, { opacity: 1 }, 500, 300);
         gone.classList.add('sqv-off');
         A.rows.slice(0, 3).forEach(function (r, i) { r.c[2].textContent = '3.0'; m.from(r.c[2], { opacity: 0 }, 400, 900 + i * 150); });
@@ -438,7 +435,7 @@ k.css([
 '.sqv[data-sqv=coin-sorter] .sqv-bar,.sqv[data-sqv=door-clickers] .sqv-bar,.sqv[data-sqv=sticky-note] .sqv-bar,.sqv[data-sqv=mixing-bowl] .sqv-bar,.sqv[data-sqv=two-bowls] .sqv-bar,.sqv[data-sqv=two-spoons] .sqv-bar{margin-top:156px;padding-top:4px}',
 '.sqv[data-sqv=sticky-note] .sqs-it{width:22px;height:22px}.sqv[data-sqv=sticky-note] .sqs-sign{margin-bottom:3px;min-height:22px}.sqv[data-sqv=sticky-note] .ps-paper{margin-top:9px;padding-top:2px;padding-bottom:2px}',
 '.sqv[data-sqv=two-bowls] .ps-paper,.sqv[data-sqv=two-spoons] .ps-paper,.sqv[data-sqv=mixing-bowl] .ps-paper{margin-top:4px;padding-top:3px;padding-bottom:3px}.sqv[data-sqv=two-bowls] .ps-data,.sqv[data-sqv=two-spoons] .ps-data{min-height:21px}',
-':root.lofi .ps-art svg,:root.lofi .ps-board svg,:root.lofi .ps-bsvg svg,:root.lofi .ps-cl svg,:root.lofi .ps-sp svg,:root.lofi .ps-paw svg{filter:url(#sqv-wob)}',
+':root.lofi .ps-art svg,:root.lofi .ps-board svg,:root.lofi .ps-bsvg svg,:root.lofi .ps-cl svg,:root.lofi .ps-sp svg,:root.lofi .ps-drop svg{filter:url(#sqv-wob)}',
 '.ps-parcel>b{position:absolute;left:7px;right:7px;top:8px;height:15px;border-radius:3px;background:#f6ead3;color:#3f2c26;font:700 12px/15px var(--sqv-mo);text-align:center}',
 '.ps-ramp{display:block;height:40px}.ps-ramp svg{display:block;width:100%;height:100%;overflow:visible}',
 '.ps-oops>b{box-shadow:0 0 0 2.5px var(--sqv-ac)}',
@@ -447,14 +444,14 @@ k.css([
 '.ps-card{flex:1 1 0;max-width:60px;min-width:0;text-align:center}',
 '.ps-face{border-radius:10px;background:var(--sqv-card);padding:8px 0 6px}',
 '.ps-face b{display:block;font:600 16px/1.3 var(--sqv-hd);color:var(--sqv-fg)}',
-'.ps-paw{display:block;width:24px;height:22px;margin:6px auto 0}.ps-paw svg{display:block;width:100%;height:100%}',
+'.ps-drop{display:block;width:24px;height:22px;margin:6px auto 0}.ps-drop svg{display:block;width:100%;height:100%}',
 '.ps-tag{position:relative;width:30px;margin:10px auto 2px;border:1.6px dashed var(--sqv-ac);border-radius:8px;background:var(--sqv-card);font:700 15px/26px var(--sqv-mo);color:var(--sqv-fg)}',
 '.ps-tag::before{content:"";position:absolute;left:50%;top:-11px;height:9px;border-left:1.6px solid var(--sqv-ac)}',
 /* door */
 '.ps-friends{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:340px;margin:0 auto 10px}',
 '.ps-friend{display:flex;flex-direction:column;align-items:center;font:12px/1.35 var(--sqv-sa);color:var(--sqv-fg)}.ps-friend b{font-weight:700}.ps-friend>span:not(.ps-fc){color:var(--sqv-mu)}',
 ':root.lofi-night .ps-fc,:root.lofi-night .ps-mini,:root.theme-dark .ps-fc,:root.theme-dark .ps-mini{border-radius:50%;background:color-mix(in srgb,var(--sqv-fg) 30%,transparent)}',
-'.ps-fc{display:block;width:40px;height:40px;position:relative;z-index:3}.ps-fc svg,.ps-mini svg{display:block;width:100%;height:100%}',
+'.ps-fc{display:block;width:36px;height:36px;position:relative;z-index:3}.ps-fc svg,.ps-mini svg{display:block;width:100%;height:100%}',
 '.ps-door{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:340px;margin:0 auto;padding:8px 5px 8px;outline:1.9px solid var(--sqv-ink);border:6px solid var(--sqs-wood);border-bottom-width:9px;border-radius:30px 30px 4px 4px;background:var(--sqs-back)}',
 '.ps-clicker{display:flex;flex-direction:column;align-items:center;min-width:0}',
 '.ps-cl{display:block;position:relative;width:64px;height:60px}.ps-cl svg{display:block;width:100%;height:100%}',

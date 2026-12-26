@@ -118,18 +118,18 @@
       "blocks": [
        {
         "type": "text",
-        "md": "Back to the basket. Sky wants to filter twice."
+        "md": "Back to the tray. This question filters twice."
        },
        {
         "type": "visual",
         "id": "basket-or-shelf",
-        "alt": "A basket of ten treats. WHERE Name <> 'Cheese' lifts the two cheeses out before anything is sorted. GROUP BY puts the rest on shelves and counts them: Carrot 3, Biscuit 4, Apple 1. HAVING COUNT(*) > 2 then turns away the whole apple shelf."
+        "alt": "A tray of ten items. WHERE Name <> 'Cocoa' lifts the two cocoas out before anything is sorted. GROUP BY puts the rest on shelves and counts them: Coffee 3, Tea 4, Honey 1. HAVING COUNT(*) > 2 then turns away the whole honey shelf."
        },
        {
         "type": "text",
         "md": "On orders, `WHERE COUNT(*) > 50` fails for that reason. Test counts in `HAVING`."
        },
-       {"type": "sheet", "id": "sheet-totals", "alt": "The pivot table of totals per friend. A Filter on Treat is WHERE and works before adding up: Bea 1, Milo 2, Pip 3, and Otis is gone. A Value filter of more than 1 is HAVING and works on the totals: Milo and Pip are left."},
+       {"type": "sheet", "id": "sheet-totals", "alt": "The pivot table of totals per customer. A Filter on Item is WHERE and works before adding up: Ana 1, Ben 2, Priya 3, and Omar is gone. A Value filter of more than 1 is HAVING and works on the totals: Ben and Priya are left."},
        {
         "type": "callout",
         "variant": "bridge",
