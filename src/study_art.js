@@ -135,7 +135,7 @@
       if (wx === 'rain' && !small) {
         var drops = '', trails = '';
         for (i = 0; i < 34; i++) { var dx = x + 5 + r() * (w - 10), dy = y + 8 + r() * (h - 16), q = 1.2 + r() * 1.3; drops += 'M' + n(dx) + ' ' + n(dy - q * 1.6) + 'q' + n(q * 1.3) + ' ' + n(q * 1.8) + ' 0 ' + n(q * 2.6) + 'q' + n(-q * 1.3) + ' ' + n(-q * .8) + ' 0 ' + n(-q * 2.6); if (i % 5 === 0) trails += 'M' + n(dx) + ' ' + n(dy - 4) + 'q2 -9 0 -15t1 -13'; }
-        S.raw('<g clip-path="url(#' + clip + ')">' + P(drops, '#e8ecf8', 0, 'opacity=".5"') + L(trails, '#e8ecf8', 1.2, .32) + '</g>');
+        S.raw('<g clip-path="url(#' + clip + ')">' + P(drops, '#e8ecf8', 0, 'opacity=".45"') + L(trails, '#e8ecf8', 1.1, .24) + '</g>');
       }
     }
     if (wx === 'snow') S.raw('<g clip-path="url(#' + clip + ')">' + P('M' + x + ' ' + b + 'v-8q' + n(w * .12) + ' -7 ' + n(w * .25) + ' 1t' + n(w * .25) + ' 0q' + n(w * .2) + ' -8 ' + n(w * .3) + ' 0t' + n(w * .2) + ' -1V' + b + 'Z', S.night ? '#cfd0e4' : '#f3efe6', 0) + '</g>');
@@ -334,10 +334,20 @@
 
   /* ---------- compositions ---------- */
   /* taller containers than the design get more wall above and floor below, never a cut at the sides */
-  function tallSize(o) { var H = Math.round(Math.max(790, Math.min(980, 412 / (o.aspect || .5215)))); return { W: 412, H: H, dy: Math.round((H - 790) * .5) }; }
+  function tallSize(o) { var H = Math.round(Math.max(790, Math.min(980, 412 / (o.aspect || .5215)))); var fit = 412 / (o.aspect || .5215); return { W: 412, H: H, dy: Math.round(fit >= 790 ? (H - 790) * .5 : Math.max(-44, fit - 790)) }; }
   function wideSize(o) {
     var a = o.aspect || 1.38, W = Math.round(Math.max(884, Math.min(1180, 640 * a))), H = Math.round(Math.max(640, Math.min(1180, W / a)));
-    return { W: W, H: H, dy: Math.round((H - 640) * .55) };
+    return { W: W, H: H, dy: Math.round((H - 640) * .64) };
+  }
+  function highShelf(S, x, y, w) {
+    var c = S.c, i, s = '', bx = x + 14;
+    S.raw(R(x + 4, y + 7, w - 4, 16, S.grad([[0, c.sh, c.shO], [1, c.sh, 0]]), 0));
+    for (i = 0; i < 7; i++) { var h = 30 + (i * 13) % 17, bw = 9 + (i * 5) % 6; s += R(bx, y - h, bw, h, SPINE[(i * 7 + 3) % SPINE.length], 1.3, 1) + L('M' + (bx + 2) + ' ' + (y - h + 8) + 'h' + (bw - 4), c.pa, 1.2, .7); bx += bw + 1; }
+    S.ink(s + R(x, y, w, 8, c.wdl, 1.6, 1.5) + P('M' + (x + 18) + ' ' + (y + 8) + 'v18q4 -13 18 -18M' + (x + w - 18) + ' ' + (y + 8) + 'v18q-4 -13 -18 -18', 'none', 2.2));
+    plant(S, x + w - 40, y, .6);
+    var vine = 'M' + (x + w - 34) + ' ' + (y - 8) + 'q34 8 26 40t6 46', leaves = '';
+    [[x + w - 18, y], [x + w - 8, y + 17], [x + w - 13, y + 34], [x + w - 5, y + 50], [x + w - 3, y + 68]].forEach(function (p, i) { leaves += E(p[0] + (i % 2 ? 6 : -5), p[1], 6.5, 3.8, i % 2 ? c.leaf2 : c.leaf, 1.1, 'transform="rotate(' + (i % 2 ? 30 : -30) + ' ' + (p[0] + (i % 2 ? 6 : -5)) + ' ' + p[1] + ')"'); });
+    S.ink(L(vine, c.leaf, 1.6) + leaves);
   }
   function down(S, dy) { S.raw('<g transform="translate(0 ' + dy + ')">'); }
   function tallRoom(o) {
@@ -389,7 +399,8 @@
     if (W >= 1040) { plant(S, W - 66, 556, 1.5, S.c.cloth2); books(S, 40, 590); }
     rug(S, X(420), 578, 165, 31);
     if (S.xmas) tree(S, X(838), 586); else books(S, X(790), 596);
-    if (z.dy > 80) { crate(S, X(70), 692); plant(S, X(808), 708, 1.6); books(S, X(560), 676); }
+    /* nearly square screens: a high shelf and two small prints use the extra wall */
+    if (z.dy > 90) { highShelf(S, X(330), -44, 232); print(S, X(112), -6, 66, 80); print(S, X(194), 16, 56, 58); }
     S.raw('</g>');
     light(S, X(600), 400 + z.dy, X(322), 110 + z.dy);
     return S.out('A study at ' + S.time + ': a window, a case board, shelves, a desk with a laptop and a lamp', 'study-wide');
