@@ -60,7 +60,7 @@ async def open_page(context, errors, seed=False):
         """)
     await page.goto(URL)
     await expect(page.locator('#home')).to_be_visible()
-    await expect(page.locator('#home .hpill')).to_be_visible()
+    await expect(page.locator('#home .hpill')).to_be_attached()   # beside today's question a phone keeps it on Practice
     return page
 
 

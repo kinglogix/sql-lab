@@ -79,7 +79,9 @@ async def main():
         await pg.click('#topnav [data-v=practice]')
         await pg.wait_for_selector('#homeWorld')
         await pg.click('#worldSkip')
-        await pg.click('#drillGo'); await pg.wait_for_selector('#app.v-practice')
+        await pg.wait_for_selector('#drillGo')
+        check(await pg.get_attribute('#drillGo', 'data-lesson') == 'fq-01-what-is-a-table', 'nothing taught yet: the big button offers lesson 1')
+        await pg.evaluate("location.hash = 'drill-first'"); await pg.click('.drow[data-ex="FQ1.1"]'); await pg.wait_for_selector('#app.v-practice')
         check(await txt(pg, '#qid') == 'FQ1.1' and not errs, 'desktop Practice opens Northwind after choosing Path')
         await ctx.close()
         # ---- single world: nothing about worlds shows ----
