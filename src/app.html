@@ -1908,7 +1908,6 @@ function quickPlan(){
   // (c) a due lesson card, else another due review, else another new question, else another recent solve
   const c = due.find(id => !used.has(id) && lcard(id)); if (c) add(c, 'review');
   else { const d = due.find(ok); if (d) add(d, 'review'); else { const n = nextNew(); if (n) add(n, 'new'); else { const r = recent(); if (r) add(r, 'recall'); } } }
-  while (items.length < 3) { const r = recent(), n = !r && nextNew(); if (r) add(r, 'recall'); else if (n) add(n, 'new'); else break; }
   return items;
 }
 $('#qsReuse').onclick = useLastAnswer;

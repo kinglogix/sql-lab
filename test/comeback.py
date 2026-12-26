@@ -16,6 +16,7 @@ BANK = {w: {e['id']: e for e in json.loads((ROOT / p).read_text())['exercises']}
 SIBS = json.loads((ROOT / 'concepts/worlds/siblings.json').read_text())
 sql = lambda i, w='northwind': BANK[w][i]['queries'][0]['tsql']
 
+TAUGHT = {'learnTopics': {t: {'testedOut': '2026-01-01'} for t in ('first-query', 'filtering', 'summarising')}}   # a sibling is offered only once taught
 def state(days, ids=('2.1',), helped=False, world='northwind', due=True, **more):
     """A learner who solved `ids` `days` ago."""
     pre = '' if world == 'northwind' else world + '.'
@@ -73,7 +74,7 @@ async def main(url):
                 if tag == '360x640' and name == 'next day': await shot(pg, 'home-360')
                 await pg.context.close()
             # sibling, right
-            pg = await open_(b, url, state(5), size); await warmup(pg)
+            pg = await open_(b, url, state(5, **TAUGHT), size); await warmup(pg)
             check(await text(pg, '#qcousin') == 'Same idea, new question' and await pg.is_visible('#qcousin'), f'{tag} sibling: labelled')
             check(await text(pg, '#qid') == 'FQ1.8', f'{tag} sibling: a different question is served')
             if tag == '412x915': await shot(pg, 'sibling')
@@ -86,7 +87,7 @@ async def main(url):
             if tag == '412x915': await shot(pg, 'ending')
             await pg.context.close()
         # sibling not solved: skipped, then the original itself comes back
-        pg = await open_(b, url, state(5)); await warmup(pg)
+        pg = await open_(b, url, state(5, **TAUGHT)); await warmup(pg)
         await pg.click('#wuSkip'); await pg.wait_for_selector('#modal .sheet')
         check('comes back next time' in (await text(pg, '.wukind') or ''), 'sibling skipped: a kind line')
         check(await text(pg, '#wuGain') is None, 'sibling skipped: no claim')
@@ -101,7 +102,7 @@ async def main(url):
         check((await pg.evaluate(CM + ".getValue()")).find('ShipCountry') < 0, 'sibling skipped: no leftover draft')
         await pg.context.close()
         # sibling solved after a peek: back sooner
-        pg = await open_(b, url, state(5)); await warmup(pg)
+        pg = await open_(b, url, state(5, **TAUGHT)); await warmup(pg)
         await pg.click('#solTab'); await pg.click('#peekBtn'); await pg.click('[data-pane=yours]'); await solve(pg, sql('FQ1.8')); await finish(pg)
         r = (await stored(pg, 'review'))['2.1']
         check(r['reviews'] == 0 and r['nextDue'] == ago(-1), 'sibling with help: the original comes back tomorrow')
@@ -113,7 +114,7 @@ async def main(url):
             check(await text(pg, '#qcousin') != 'Same idea, new question' or not await pg.is_visible('#qcousin'), f'{name}: no "Same idea" offer')
             await pg.context.close()
         # two worlds
-        pg = await open_(b, url, state(5, ids=('G1.5',), world='games'))
+        pg = await open_(b, url, state(5, ids=('G1.5',), world='games', **TAUGHT))
         check((await text(pg, '#pickLine') or '').startswith('Last time you wrote a query on your own.'), 'games world: the line')
         await warmup(pg)
         check(await text(pg, '#qid') == 'G1.6' and await text(pg, '#qcousin') == 'Same idea, new question', 'games world: its own sibling')
@@ -126,12 +127,12 @@ async def main(url):
         check((await text(pg, '#pickLine') or '').startswith('Yesterday you wrote a query'), 'two worlds: the latest day wins')
         await pg.context.close()
         # a reload keeps the question and its label
-        pg = await open_(b, url, state(5)); await warmup(pg); await pg.wait_for_timeout(800)
+        pg = await open_(b, url, state(5, **TAUGHT)); await warmup(pg); await pg.wait_for_timeout(800)
         await pg.reload(); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(700)
         check(await text(pg, '#qid') == 'FQ1.8' and await text(pg, '#qcousin') == 'Same idea, new question', 'reload: same sibling, same label')
         await pg.context.close()
         # the short session ends on the same kind of line
-        pg = await open_(b, url, state(5)); await pg.evaluate('__sqlLabQuick()'); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(500)
+        pg = await open_(b, url, state(5, **TAUGHT)); await pg.evaluate('__sqlLabQuick()'); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(500)
         await solve(pg, sql(await text(pg, '#qid')))
         await pg.wait_for_timeout(450); await pg.locator('#checkBtn.fwdbtn:visible, #status.pass .nextq:visible').first.click()
         while await pg.locator('#wuSkip:visible').count() and not await pg.locator('#qsDoneLine').count():
@@ -140,7 +141,7 @@ async def main(url):
         check(bool(line) and line.startswith('You ') and line.endswith(' without help.'), f'short session: closing line {line!r}')
         await pg.context.close()
         # running a query writes the fact Home reads
-        pg = await open_(b, url, state(5)); await warmup(pg); await solve(pg, sql('FQ1.8'))
+        pg = await open_(b, url, state(5, **TAUGHT)); await warmup(pg); await solve(pg, sql('FQ1.8'))
         w = await stored(pg, 'lastWork')
         check(w == {'d': ago(0), 'ds': 'northwind', 'id': 'FQ1.8'}, f'lastWork saved on a run: {w}')
         await pg.context.close()
