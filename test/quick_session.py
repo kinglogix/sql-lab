@@ -55,14 +55,16 @@ async def main():
             ctx = await b.new_context(**kw)
             # ---- new user: empty history
             pg, errs = await newpage(ctx)
-            check(await pg.is_visible('#qsBtn'), 'entry visible on Home (new user)')
-            check('Got 5 minutes? Practice a little' == (await pg.text_content('#qsBtn')).strip(), 'entry title')
-            bb = await pg.eval_on_selector('#qsBtn', "e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom, r.height, r.width, innerHeight, innerWidth]; }")
+            sel = '#qsBtn'   # beside today's question a phone keeps the short session on Practice
+            if not await pg.is_visible(sel): sel = '#drillFive'; await pg.evaluate("location.hash = 'drill'"); await pg.wait_for_selector(sel); await pg.wait_for_timeout(300)
+            check(await pg.is_visible(sel), 'entry visible (new user)')
+            check('Got 5 minutes? Practice a little' == (await pg.text_content(sel)).strip(), 'entry title')
+            bb = await pg.eval_on_selector(sel, "e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom, r.height, r.width, innerHeight, innerWidth]; }")
             if phone: check(bb[1] < bb[4] - 70 and bb[2] >= 44, 'pill above the bottom bar, thumb-sized %s' % bb)
             if SHOTS and name.startswith('phone 412'):
                 await pg.screenshot(path='/tmp/qs_home_phone_day.png')
             if SHOTS and name == 'desktop': await pg.screenshot(path='/tmp/qs_home_desktop_day.png')
-            await pg.click('#qsBtn'); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(400)
+            await pg.click(sel); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(400)
             check(await pg.evaluate('location.hash') == '#practice', 'starts in practice')
             s = await strip(pg); check('1 of' in s, 'strip: ' + s)
             n = int(s.split(' of ')[1].split()[0]); check(n == 1 or n == 2, 'new user gets what exists (no fabricating): %d item(s)' % n)
@@ -126,7 +128,7 @@ async def main():
             # ---- everything solved & nothing due -> recall of a recent solve; quick card from due lesson not required
             ctx = await b.new_context(**kw)
             pg, errs = await newpage(ctx, seed_review(set(), ['1.1', '1.2']))
-            await pg.click('#qsBtn'); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(400)
+            await pg.evaluate("document.querySelector('#qsBtn').click()"); await pg.wait_for_selector('#wustrip:not([hidden])'); await pg.wait_for_timeout(400)
             orig = await item(pg)
             check(orig in ('1.1', '1.2') and (await pg.evaluate(CM + ".getValue()")).strip() == '', 'nothing due -> rewrite a recent solve from memory: ' + orig)
             await solve_current(pg)

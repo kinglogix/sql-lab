@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   /* Where a stranger can write. Empty: nothing about contact shows anywhere (About, the privacy page, the feedback sheet). */
-  var CONTACT = '';
+  var CONTACT = 'hello@biscuitandbracket.example';   // a stand-in: .example addresses never reach anyone. Swap in the real one before inviting strangers.
   var page = null, inside = false, before = '', opener = null;
   var COVERED = ['app', 'bnav', 'tutor'];
   function el(tag, attrs, kids) {
@@ -24,7 +24,8 @@
     var b = el('button', {type: 'button', 'class': 'btn ctcopy', text: 'Copy', 'aria-label': 'Copy the contact address'});
     var byHand = function () { var r = document.createRange(); r.selectNodeContents(text); var s = getSelection(); s.removeAllRanges(); s.addRange(r); said.textContent = 'Selected: copy it from here.'; };
     b.onclick = function () { try { navigator.clipboard.writeText(CONTACT).then(function () { said.textContent = 'Copied.'; }, byHand); } catch (e) { byHand(); } };
-    return el('div', {'class': 'contact'}, [lead ? el('span', {text: lead}) : null, text, b, said]);
+    return el('div', {'class': 'contact'}, [lead ? el('span', {text: lead}) : null, text, b, said,
+      /\.example$/.test(CONTACT) ? el('small', {'class': 'ctsoon', text: 'Placeholder: this address isn\u2019t working yet.'}) : null]);
   }
   function build(d) {
     var back = el('button', {type: 'button', 'class': 'btn ghost', id: 'aboutBack', text: '← Back'});

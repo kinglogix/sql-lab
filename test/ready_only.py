@@ -73,7 +73,7 @@ async def main(url):
                     if ex: got['big button'].append(ex)
                     else: H.check(bool(await go.get_attribute('data-lesson')), tag + ': big button offers a lesson')
                     if await press(pg, '#drillAny', 'drill') and await on_question(pg): got['Surprise me'].append(await cur(pg, ds))
-                if await press(pg, '#qsBtn', 'home'):
+                if await press(pg, '#drillFive', 'drill'):
                     for r in range(3):
                         got['Got 5 minutes and another round'] += await session(pg, ds)
                         if not await pg.locator('#qsAgain').is_visible():
@@ -86,7 +86,7 @@ async def main(url):
         s = lessons(2); s['progress'] = {'FQ1.1': 'done'}; s.pop('review')
         pg = await H.open_(b, url, state=s, hsh='drill-first')
         await pg.click('.drow[data-ex="FQ1.2"]'); await pg.wait_for_timeout(900); await solve(pg, 'northwind')
-        H.check(await press(pg, '#qsBtn', 'home'), 'Got 5 minutes is offered')
+        H.check(await press(pg, '#drillFive', 'drill'), 'Got 5 minutes is offered')
         ids = await session(pg, 'northwind'); H.check('FQ1.2' not in ids and ids, f'a question solved minutes ago is not repeated {ids}')
         if await pg.locator('#qsAgain').is_visible():
             await pg.click('#qsAgain'); await pg.wait_for_timeout(800); ids += await session(pg, 'northwind')

@@ -3775,6 +3775,7 @@ function resumeBoot(p){
     if (!LRN.index || !lmetaOf(p.lid) || !LSTEPS.includes(p.step)) return false;
     const unfinishedWrite = p.step === 'try' && Object.keys(lrec(p.lid).tryResume?.drafts || {}).length;
     if (!unfinishedWrite && !pendingReport(p.lid, p) && (lessonComplete(p.lid) || stepDone(stepState(p.lid, p.step)))) return false;
+    LRN.stay = {lid:p.lid, step:p.step};   // the very step they left, a half-typed answer included
     try { history.replaceState(null, '', '#learn-' + p.lid); } catch (x) {} routeFromHash();
     let n = 0; const iv = setInterval(() => { const r = document.querySelector('#learnv .reader'); if (r && LRN.cur && LRN.cur.lid === p.lid && r.querySelector('#lstepper')) { clearInterval(iv); r.prepend(el('div',{class:'resumepill'}, resumeNote())); } else if (++n > 40) clearInterval(iv); }, 150);
     return true;
