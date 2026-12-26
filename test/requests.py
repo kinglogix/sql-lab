@@ -121,6 +121,38 @@ async def run(b, url, size):
     check(not pg.errs, f'{tag}: no page errors {pg.errs[:3]}')
     await pg.context.close()
 
+async def ladder(b, url):
+    pg = await open_(b, url, '412x915', STATE, 'request-big-customers'); await pg.wait_for_selector('.apply-card .CodeMirror')
+    part = big['big-customers']['parts'][0]
+    await type_(pg, part['solution'].replace(' * (1 - d.Discount)', '')); await press_check(pg)
+    fb = await pg.locator('.apply-card .fb.no').inner_text()
+    check('Sales' in fb and 'yours' in fb and 'expected' in fb and 'Alfreds' in fb, f'first miss names one differing row: {fb}')
+    check('expected output' not in fb and await pg.locator('.req-help *').count() == 0, 'and offers nothing more yet')
+    await press_check(pg)
+    check(part['hint'] in await pg.locator('.req-help').inner_text(), 'second miss: the hint')
+    check(await pg.locator('.req-expected table').count() == 0, 'the expected output waits for a tap')
+    await pg.click('#reqExpected'); check(await pg.locator('.req-expected table').count() == 1, 'and shows on a tap')
+    await pg.click('#reqSolution'); check(await pg.locator('.req-sol pre').count() == 0, 'the solution asks first')
+    check('solved with help' in await pg.locator('.req-sol').inner_text(), 'in the same words as Practice')
+    await fits(pg, 'help open'); await tall(pg, '.req-help .btn', 'help'); await shot(pg, 'req-ladder-412x915')
+    await pg.click('#reqPeek'); check(await pg.locator('.req-sol pre').count() == 1, 'then shows it')
+    await pg.reload(); await pg.wait_for_selector('#reqExpected')
+    for p in big['big-customers']['parts']:
+        await type_(pg, p['solution']); await press_check(pg)
+    check(await pg.locator('.apply-card .kick', has_text='with help').count() == 1, 'marked as solved with help')
+    await pg.context.close()
+    # a wide result: the column that differs is brought into view
+    state = dict(STATE, requests={'big-freight': {'part': 2, 'attempts': 0}})
+    pg = await open_(b, url, '360x640', state, 'request-big-freight'); await pg.wait_for_selector('.apply-card .CodeMirror')
+    await type_(pg, big['big-freight']['parts'][2]['solution'].replace('THEN o.Freight END', 'THEN o.Freight ELSE 0 END')); await press_check(pg); await pg.wait_for_timeout(500)
+    fb = await pg.locator('.apply-card .fb.no').inner_text()
+    check('Avg1996' in fb and 'expected' in fb, f'ELSE 0: names the column and both values: {fb}')
+    inside = await pg.evaluate("""() => { const c = document.querySelector('.wout td.wcol').getBoundingClientRect(), w = document.querySelector('.wout .gridwrap').getBoundingClientRect(); return c.left >= w.left - 1 && c.right <= w.right + 1; }""")
+    check(inside, 'the differing column is in view inside its box'); await fits(pg, 'wide result')
+    await pg.locator('.wout .gridwrap').scroll_into_view_if_needed(); await shot(pg, 'req-wide-360x640')
+    check(not pg.errs, f'ladder: no page errors {pg.errs[:3]}')
+    await pg.context.close()
+
 async def regular(b, url):
     for size in ('360x640', '940x620'):
         pg = await open_(b, url, size, dict(STATE, level='regular'), 'drill')
@@ -137,6 +169,7 @@ async def main():
             for size in (sys.argv[1:] or SIZES):
                 await run(b, url, size)
             await regular(b, url)
+            await ladder(b, url)
             await b.close()
     print('FAILS', len(fails)); sys.exit(1 if fails else 0)
 

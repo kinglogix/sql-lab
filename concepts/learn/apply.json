@@ -7,6 +7,7 @@
       "Employees"
     ],
     "solution": "SELECT DISTINCT City, Country\nFROM dbo.Employees;",
+    "hint": "Several employees can live in the same place. Think about how to keep one row for each pair.",
     "question": "How many meetings should HR plan in the USA and the UK?",
     "choices": [
       "One in each country",
@@ -25,6 +26,7 @@
       "Products"
     ],
     "solution": "SELECT ProductName, UnitsInStock\nFROM dbo.Products\nWHERE Discontinued = 0 AND UnitsInStock <= 15 AND UnitsOnOrder = 0;",
+    "hint": "There are three tests here, and a product has to meet every one of them.",
     "question": "The buyer can call about one item today. Which has the fewest units left?",
     "choices": [
       "Northwoods Cranberry Sauce",
@@ -43,6 +45,7 @@
       "Orders"
     ],
     "solution": "SELECT OrderID, DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship\nFROM dbo.Orders\nWHERE OrderID BETWEEN 10248 AND 10252;",
+    "hint": "SQL Server can count the days between two dates for you.",
     "question": "Which orders missed the promise?",
     "choices": [
       "10248 and 10251",
@@ -65,6 +68,7 @@
       "setup": "UPDATE Orders SET ShipCountry = 'Venezuela' WHERE OrderID IN (10289, 10315, 10318, 10321);",
       "feedback": "Check that a destination with exactly 50 orders appears in the report."
     },
+    "hint": "The limit is about a whole country's total, so it is tested after grouping, not row by row.",
     "question": "Which destinations share the highest volume?",
     "choices": [
       "Brazil and France",
@@ -84,6 +88,7 @@
       "Shippers"
     ],
     "solution": "SELECT s.CompanyName, COUNT(*) AS orders_handled\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nWHERE o.ShipCountry = 'Italy'\nGROUP BY s.CompanyName;",
+    "hint": "The names live in one table and the orders in another. Match them up, keep the right destination, then count.",
     "question": "Which carrier handled exactly half of these orders?",
     "choices": [
       "United Package",
@@ -102,6 +107,7 @@
       "Products"
     ],
     "solution": "SELECT ProductName, CASE WHEN UnitsInStock = 0 THEN 'Empty' WHEN UnitsInStock < ReorderLevel THEN 'Low' ELSE 'Ready' END AS shelf\nFROM dbo.Products\nWHERE CategoryID = 4;",
+    "hint": "Each row gets one label. Tests are read in order, so think about which should be asked first.",
     "question": "Which list covers every shelf marked Low or Empty?",
     "choices": [
       "Queso Cabrales, Mascarpone Fabioli and Gorgonzola Telino",
@@ -121,6 +127,7 @@
       "Order Details"
     ],
     "solution": "SELECT ProductName\nFROM dbo.Products AS p\nWHERE p.CategoryID = 7\n  AND NOT EXISTS (\n    SELECT 1 FROM dbo.[Order Details] AS d\n    WHERE d.ProductID = p.ProductID AND d.OrderID BETWEEN 10248 AND 10257\n);",
+    "hint": "You are after products with no matching order line in that range. Ask whether a match exists.",
     "question": "What can you tell the sales team?",
     "choices": [
       "Those products have never sold.",
@@ -143,6 +150,7 @@
       "setup": "UPDATE Products SET UnitPrice = 10 WHERE ProductID = 14;",
       "feedback": "Check that the report includes every product tied for the lowest price in its category."
     },
+    "hint": "Cheapest is judged inside each category, so compare each product with its own category.",
     "question": "Which category needs the largest budget for even its cheapest item?",
     "choices": [
       "Category 4",
@@ -165,6 +173,7 @@
       "setup": "UPDATE [Order Details] SET Quantity = 19 WHERE OrderID = 10251 AND ProductID = 65;",
       "feedback": "Check that an order that fills exactly one cart stays out of the report."
     },
+    "hint": "Work out one total for each order first. Then filter and calculate from those totals.",
     "question": "Which order needs at least three carts in total?",
     "choices": [
       "10252",
@@ -183,6 +192,7 @@
       "Order Details"
     ],
     "solution": "SELECT OrderID, Quantity, SUM(Quantity) OVER (ORDER BY OrderID ROWS UNBOUNDED PRECEDING) AS running_units\nFROM dbo.[Order Details]\nWHERE ProductID = 11 AND OrderID < 10400;",
+    "hint": "Keep every row, and let each one add itself to the rows before it, in order.",
     "question": "Which order would first take demand beyond the 80 units?",
     "choices": [
       "10327",

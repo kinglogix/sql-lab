@@ -33,6 +33,7 @@ const D = 'dbo.[Order Details]';
       for (const t of Object.keys(data)) if (t !== 'Categories') check(!new RegExp('\\b' + t + '\\b.{0,8}table|dbo\\.|\\bin ' + t + '\\b').test(words), id + ': does not name the table ' + t);
     }
     (r.parts || [r]).forEach((p, i) => {
+      check(typeof p.hint === 'string' && p.hint.length > 20 && p.hint.length <= 140 && !/\bSELECT\b|\bdbo\b|\bGROUP BY\b|\bJOIN \w+ ON\b/.test(p.hint), `${id} part ${i + 1}: has a short hint that is not the query`);
       check(passes(p.solution, p, p.ask || r.prompt), `${id} part ${i + 1}: solution passes`);
       if (p.probe) check(!runOn(p.solution, (() => { const c = NWEngine.load(SQL, data); c.run(p.probe.setup); return c; })()).error, `${id} part ${i + 1}: probe runs`);
     });

@@ -141,7 +141,7 @@ function renderRequestList(V){
     for (const [id, r] of Object.entries(set)) { const d = !!reqState(id)?.done;
       ul.append(el('li',{}, el('button',{class:'drow dreq' + (d ? ' d' : ''),type:'button','data-req':id,onclick:() => { location.hash = 'request-' + id; }},
         el('span',{class:'tt'}, el('b',{text:r.title}), el('small',{text:r.who}), r.builds ? el('small',{class:'on',text:'Builds on ' + r.builds.text}) : null),
-        d ? el('span',{class:'done',text:'✓ Done'}) : null))); }
+        d ? el('span',{class:'done',text:reqState(id).peeked?.some(Boolean) ? '✓ Done, with help' : '✓ Done'}) : null))); }
     W.append(ul);
   }
 }
