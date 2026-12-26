@@ -82,52 +82,17 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Name two columns after `GROUP BY` and each **combination** gets its own pile: Germany with shipper 1, Germany with shipper 2, France with shipper 1, and so on.\n\n```sql\nGROUP BY ShipCountry, ShipVia\n```\n\nThen to see the biggest piles first, sort by the answer itself: `ORDER BY COUNT(*) DESC`. `DESC` means biggest to smallest."
+          "md": "Two columns after `GROUP BY` make one pile for each **combination**."
         },
         {
           "type": "visual",
-          "id": "order-sort",
-          "caption": "Countries start A to Z. Sorting by orders puts the biggest first; the tie is settled by name.",
-          "alt": "Five rows of orders per country start in A to Z order: Brazil 83, France 77, Germany 122, UK 56 and USA 122. The orders column header gets a down arrow and the rows re-sort from biggest to smallest. Germany and USA tie at 122 and get a tie pill. A second sort on country name settles the tie, so Germany comes before USA, followed by Brazil 83, France 77 and UK 56.",
-          "params": {
-            "table": "orders_by_country",
-            "columns": [
-              "ShipCountry",
-              "orders"
-            ],
-            "rows": [
-              [
-                "Brazil",
-                83
-              ],
-              [
-                "France",
-                77
-              ],
-              [
-                "Germany",
-                122
-              ],
-              [
-                "UK",
-                56
-              ],
-              [
-                "USA",
-                122
-              ]
-            ],
-            "by": "orders",
-            "dir": "DESC",
-            "then": {
-              "column": "ShipCountry",
-              "dir": "ASC"
-            }
-          }
+          "id": "two-labels",
+          "params": {},
+          "alt": "A tray of ten items, each with a name and one of two shops, Corner or Market. GROUP BY Name, Shop makes five piles: an item and a shop must both match. Coffee came from both shops, so it has two piles, of 2 and 1. ORDER BY COUNT(*) DESC, Name puts Tea from the Corner, 4, first, and settles ties by name."
         },
         {
           "type": "text",
-          "md": "`ORDER BY` runs **last**, after the piles are counted, so it can sort by `COUNT(*)`. Two countries with the same count tie, so add a second sort column to settle them: `ORDER BY COUNT(*) DESC, ShipCountry`."
+          "md": "On Northwind that is each country with each shipper, biggest first:\n\n```sql\nGROUP BY ShipCountry, ShipVia\nORDER BY COUNT(*) DESC, ShipCountry\n```\n`ORDER BY` runs **last**, after the piles are counted, so it can sort by `COUNT(*)`."
         },
         {
           "type": "callout",

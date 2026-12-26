@@ -145,7 +145,13 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Which two orders shipped the most units to each country? An order can have several lines. If we rank the lines, a large order split across small items could disappear from the report. Add up each order first so one row means one order."
+          "md": "Which two orders shipped the most units to each country? An order has several lines, so add each order up first: one row means one order."
+        },
+        {
+          "type": "visual",
+          "id": "count-rank-keep",
+          "params": {},
+          "alt": "Ten items on a tray and three crates. The first crate, counted, gets one line for each name. The second, ranked, numbers them: Tea 4 is first and Coffee 3 second. WHERE Place <= 2 cannot go in the step that makes Place. So the third crate, kept, reads ranked and keeps Tea and Coffee."
         },
         {
           "type": "visual",
@@ -201,7 +207,7 @@
         },
         {
           "type": "text",
-          "md": "Brazil and France both have a first place. `ROW_NUMBER()` adds a position to each order. `OVER` tells SQL which orders to number together and in what order."
+          "md": "Here the numbering restarts in each country, so Brazil and France both have a first place."
         },
         {
           "type": "text",

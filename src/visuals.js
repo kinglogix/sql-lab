@@ -1911,7 +1911,7 @@ var CSS = [
 '.sqv-jl{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}',
 '.sqv-jline{fill:none;stroke:var(--c);stroke-width:2.4;stroke-linecap:round}',
 '.sqv-jr{margin-top:14px;max-width:560px}.sqv-jr .sqv-lbl{margin-bottom:6px}',
-'@container (max-width:540px){.sqv-tr{font-size:11.5px}.sqv-sp{grid-template-columns:minmax(0,1fr);gap:2px}.sqv-sp .sqv-arr{margin-top:0}}',
+'@container (max-width:540px){.sqv-tr{font-size:12px}.sqv-sp{grid-template-columns:minmax(0,1fr);gap:2px}.sqv-sp .sqv-arr{margin-top:0}}',
 '@container (min-width:541px){.sqv-jt{grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr)}}',
 /* rows of data on wooden shelves: the older pictures share the stock shelf's furniture */
 '.sqv{--sqv-wood:color-mix(in srgb,$ink 22%,color-mix(in srgb,var(--warn,#a87824) 46%,var(--panel2,$pn)));--sqv-back:color-mix(in srgb,$ink 7%,color-mix(in srgb,var(--warn,#a87824) 7%,$card))}',
@@ -1946,6 +1946,10 @@ var CSS = [
 '.sqv-frame>.sqv-rh>span:first-child{white-space:normal}.sqv-frame .sqv-chip{white-space:normal;line-height:1.25}.sqv-frame .sqv-chip .sqv-t,.sqv-part .sqv-chip .sqv-t{white-space:normal;overflow:visible;overflow-wrap:break-word;padding:3px 0}',
 '.sqv .sqv-tr{height:auto;min-height:34px;align-items:stretch}.sqv .sqv-tc{display:flex;align-items:center;white-space:normal;overflow-wrap:anywhere;line-height:1.2;padding-top:3px;padding-bottom:3px}.sqv .sqv-tc.sqv-r{justify-content:flex-end}.sqv .sqv-tc.sqv-tl{display:grid;padding:0}.sqv .sqv-shut{height:0!important;padding:0}.sqv .sqv-shut>*{min-height:0;padding:0}',
 '.sqv .sqv-hid{display:none}',
+'.sqv-colh{flex:none}.sqv-mth{white-space:normal;overflow-wrap:anywhere}.sqv-rtr>.sqv-rhc:first-child{white-space:normal;overflow-wrap:anywhere}',
+'.sqv-case .sqv-wl{flex-wrap:wrap;white-space:normal}.sqv .sqv-case .sqv-wl span{white-space:pre-wrap;min-width:0;max-width:100%}.sqv .sqv-case .sqv-wl .sqv-ct{margin-left:auto}',
+'@media (max-width:380px){.sqv[data-sqv=join-match]{padding-left:6px;padding-right:6px}.sqv[data-sqv=join-match] .sqv-tb{border-width:3px}}',
+'@container (max-width:290px){.sqv .sqv-jt .sqv-tr{font-size:12px;letter-spacing:-.03em}.sqv .sqv-jt .sqv-tbh{font:500 12px/1.2 $sa;letter-spacing:-.04em}.sqv .sqv-jt .sqv-tc{overflow-wrap:normal;padding-left:2px;padding-right:1px}.sqv .sqv-jt .sqv-th{padding-left:0;padding-right:0}.sqv .sqv-jp:first-child .sqv-tbh,.sqv .sqv-jp:first-child .sqv-tr{grid-template-columns:minmax(0,1.38fr) minmax(0,1fr)}.sqv .sqv-jp:last-child .sqv-tbh,.sqv .sqv-jp:last-child .sqv-tr{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.sqv .sqv-jt{grid-template-columns:minmax(0,1.14fr) 12px minmax(0,1fr)}.sqv .sqv-jt .sqv-sign{margin-left:0;margin-right:0}.sqv .sqv-jt .sqv-sn{display:none}}',
 '.sqv-frame>*,.sqv-tb>*,.sqv .sqv-part>.sqv-prow,.sqv .sqv-part>.sqv-tr{border-radius:0}.sqv-frame>:last-child,.sqv-tb>:last-child{border-radius:0 0 6px 6px}.sqv-frame>:first-child,.sqv-tb>:first-child{border-radius:6px 6px 0 0}',
 '@container (max-width:350px){.sqv .sqv-tc{padding-left:2px;padding-right:2px}.sqv .sqv-th{padding-left:1px;padding-right:1px}.sqv-jt{grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr)}.sqv-tb{border-width:3px}:root.lofi .sqv-tb::after{inset:-4px}}',
 /* code */
@@ -2037,7 +2041,7 @@ var CSS = [
 ' .sqv-ph{flex-basis:100%}',
 ' .sqv-rt{grid-template-columns:minmax(0,1fr) repeat($n,40px);gap:8px 6px}.sqv-fh{font-size:10px;padding:2px 1px}.sqv-rt .sqv-cell{min-width:0}',
 '}',
-'@container (max-width:262px){.sqv-tb{--gk:.9}.sqv-tr{font-size:11px}.sqv-tc{padding:0 2px}.sqv-th{padding:2px 2px}}',
+'@container (max-width:262px){.sqv-tb{--gk:.9}.sqv-tr{font-size:12px}.sqv-tc{padding:0 2px}.sqv-th{padding:2px 2px}}',
 '@container (max-width:250px){.sqv-g,.sqv-slots{grid-template-columns:1fr}}',
 '@media (max-height:900px) and (max-width:760px){.sqv-sp .sqv-tr{height:23px}.sqv-sp .sqv-tc{line-height:20px}.sqv-sp .sqv-tr+.sqv-tr{margin-top:2px}.sqv-sp .sqv-lbl{margin-bottom:0}.sqv-sp .sqv-tbh{padding-bottom:2px}.sqv-sp .sqv-arr{height:32px}.sqv-stage:has(>.sqv-sp)>.sqv-code{margin-bottom:6px;padding:4px 10px}}'
 ].join('\n').replace(/\$([a-z]+)/g, 'var(--sqv-$1)'); // $ac = var(--sqv-ac)
