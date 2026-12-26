@@ -271,7 +271,7 @@
     const P = taskOpen(dsInfo[LDS], listed);
     if (!P) { W.append(el('p',{class:'dlead',text:'This table couldn’t be laid out. Please try again later.'})); return; }
     const slot = el('div',{id:'studySlot'}); W.append(slot);
-    const T = taskMount(W, P, {L, list:listed, rec:o.rec, done:dayIsDone, put:o.put, label:o.label, title:o.title, card:o.card,
+    const T = taskMount(W, P, {L, list:listed, rec:o.rec, done:dayIsDone, put:o.put, label:o.label, title:o.title, card:o.card, given:o.given,
       onPass:() => o.reward(slot, true), after:(box, status) => o.after && o.after(box, status, () => T)});
     o.reward(slot, false);
   }
@@ -394,7 +394,7 @@
       el('p',{class:'daytlbl',text:'Their query'}), lpre(r.sql), el('p',{class:'sask',text:'Write the query they needed.'})];
     const q = {levels:{fix:{ask:r.wants, solution:r.solution, needs:r.needs, hint:''}}};
     const rec = () => reviewRec(r);
-    ask(W, {q, level:'fix', rec, card, put: patch => putReview(r, patch), label:'SQL editor for this review', title:'Review',
+    ask(W, {q, level:'fix', rec, card, given:r.sql, put: patch => putReview(r, patch), label:'SQL editor for this review', title:'Review',
       reward:(slot, fresh) => {
         slot.textContent = ''; if (!dayIsDone(rec())) return;   // the choices give the fix away, so they wait for it
         const box = el('section',{class:'hcard sexplain','aria-label':'What would you tell them?'}, el('p',{class:'sask',text:'What would you tell them?'}));

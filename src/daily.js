@@ -132,7 +132,7 @@ function dayDispose(){
   $('#drillv').textContent = '';
 }
 /* The question, its tables, the editor with Run / Check / Solution, the marking and the result, appended to W.
-   o: {L: a level, list, rec(), put(patch), done(r), label, title, pout(), onPass(), after(status)} */
+   o: {L: a level, list, rec(), put(patch), done(r), label, title, given: a wrong query shown in the card, pout(), onPass(), after(status)} */
 function taskMount(W, P, o){
   const {L, list:listed, rec, put} = o;
   dayVeil = listed && !o.done(rec()) ? listed.name : '';   // the Tables panel shows its columns only
@@ -185,6 +185,8 @@ function taskMount(W, P, o){
   const check = () => {
     save();
     const got = run(get(), true); if (!got) return;
+    const plainSql = t => t.replace(/--.*$/gm, ' ').replace(/[\s;]+/g, ' ').trim().toLowerCase();
+    if (o.given && plainSql(got.sql) === plainSql(o.given)) { snd('disabled'); say('info', 'That is still their query. What would you change?'); return; }   // naming the mistake here would do the review for them
     const {r, sql} = got, x = NWEngine.run(P.db, L.solution), e = {prompt:L.ask, hint:L.hint};
     const c = NWEngine.grade(r, x, {db:P.db, sql, ref:L.solution, prompt:L.ask});
     if (c.pass) {

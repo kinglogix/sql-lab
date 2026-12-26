@@ -200,7 +200,8 @@ async def reviews(b, url):
     await go(pg, 'review-' + r['id']); await pg.wait_for_selector('#drillv .CodeMirror')
     hidden = lambda body: not any(o['text'] in body for o in r['options']) and r['after'] not in body
     check(hidden(await text(pg, '#drillv')), 'no choices before the fix')
-    await check_(pg, r['sql'])
+    same = await check_(pg, r['sql'].lower().replace('\n', '  '))
+    check('still their query' in same and 'NULL is' not in same, f'their query unchanged: said plainly, without naming the mistake ({same[:60]})')
     check(hidden(await text(pg, '#drillv')), 'their query back again is not a fix, and still no choices')
     await shot(pg, '412-review-before', True)
     status = await check_(pg, r['solution'])
