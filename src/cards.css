@@ -115,4 +115,4 @@ h1.ckdone{margin:0;font-family:var(--round);font-weight:600;font-size:28px;outli
 
 /* wide screens show the whole end card, so its top and foot need no ground of their own (they showed as pale boxes on wide screens) */
 @media (min-width:761px){ .plend .cktop,.plend .ckfoot{background:none;box-shadow:none;position:static} }
-.plend .plreal{margin-top:16px}
+.plend .plreal{margin:16px 16px 0}
