@@ -568,7 +568,7 @@ Q('G11','Busiest mode per season',
   "Count per season and mode, then number the modes inside each season.",
   "Join, group, number, filter: four small steps, each one a skill you already have.",
   ['top-n-per-group','join-aggregate','cte'],
-  "WITH per_mode AS (\n    SELECT s.SeasonID, s.Name AS season, m.Mode, COUNT(*) AS matches\n    FROM dbo.Seasons AS s\n    INNER JOIN dbo.Matches AS m ON m.SeasonID = s.SeasonID\n    GROUP BY s.SeasonID, s.Name, m.Mode\n),\nranked AS (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY SeasonID ORDER BY matches DESC, Mode) AS rn\n    FROM per_mode\n)\nSELECT season, Mode, matches\nFROM ranked\nWHERE rn = 1\nORDER BY SeasonID;", 3)
+  "WITH per_mode AS (\n    SELECT s.SeasonID, s.StartsOn, s.Name AS season, m.Mode, COUNT(*) AS matches\n    FROM dbo.Seasons AS s\n    INNER JOIN dbo.Matches AS m ON m.SeasonID = s.SeasonID\n    GROUP BY s.SeasonID, s.StartsOn, s.Name, m.Mode\n),\nranked AS (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY SeasonID ORDER BY matches DESC, Mode) AS rn\n    FROM per_mode\n)\nSELECT season, Mode, matches\nFROM ranked\nWHERE rn = 1\nORDER BY StartsOn;", 3)
 Q('G11','Countries with 5% of the gems',
   "Of all non-refunded gems spent, which countries account for 5% or more? Leave out players with no Country. Return: Country, gems, share_pct (percent of all gems spent by players with a Country, rounded to 1 decimal), biggest first.",
   "Join Purchases to Players, group by Country, divide by the grand total.",

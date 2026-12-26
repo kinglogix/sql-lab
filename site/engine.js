@@ -2294,7 +2294,7 @@
     if (!sorted) return `Right rows; the task asks for them sorted by ${wanted}. Use ORDER BY: SQL Server promises no order without it.`;
     if (inOrder(got.rows, o, n)) return null;
     const back = got.rows.slice().reverse();
-    if (inOrder(back, o, n) || (inOrder(back, o, 1) && !inOrder(got.rows, o, 1))) {
+    if (inOrder(back, o, 1) && !inOrder(got.rows, o, 1)) {   // the main sort itself runs backwards, not just a tie-breaker
       const k = o.keys[0];
       return `Right rows, sorted the other way: the task asks for ${k.name ? keyWords(o, k).split(', ').reverse().join(' (') + ')' : 'the order it describes'}.`;
     }
