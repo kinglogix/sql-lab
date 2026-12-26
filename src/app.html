@@ -2762,7 +2762,7 @@ function openSettings(){
   const more = el('details',{class:'morelooks',id:'moreLooks'}, el('summary',{text:'More looks'}), g2);
   ap.append(g, more);
   if (window.Seasons) { const box = el('div',{class:'setseason'}); more.append(box); try { Seasons.renderSettings(box, seasonSettings(), s => { store.set('seasonMode', s.seasonMode); store.set('specialDays', s.specialDays); seasonsSync(); }); } catch (e) {} }
-  if (canRemind()) sec('setRemind', 'A gentle reminder', 'A calendar file for tomorrow. Your own calendar does the reminding.').append(remindOffer());
+  if (canRemind() && !inPhoneApp()) sec('setRemind', 'A gentle reminder', 'A calendar file for tomorrow. Your own calendar does the reminding.').append(remindOffer());
   // 1b. Editor
   const ed = sec('setEditor', 'Editor', 'Help with typing, never with deciding: you still write every query yourself.');
   const eg = el('div',{class:'setgrid'});
