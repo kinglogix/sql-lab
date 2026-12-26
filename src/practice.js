@@ -76,6 +76,7 @@ function renderDrill(){
   W.append(el('div',{class:'dtwo'},
     el('button',{class:'dcard',id:'drillAny',type:'button',onclick:drillSurprise}, dicon('shuffle'), el('b',{text:'Surprise me'}), el('small',{text:'One you’re ready for'})),
     el('button',{class:'dcard',id:'drillSand',type:'button',onclick:() => go('sandbox')}, dicon('sand'), el('b',{text:'Sandbox'}), el('small',{text:'Write anything you like'}))));
+  const five = qsPill(); if (five) { five.id = 'drillFive'; W.append(five); }   // the short session, also when Home shows today's question instead
   if (real && !first) W.append(real);
   W.append(el('h2',{class:'dh2',text:'Pick a topic'}));
   const g = el('div',{class:'dgrid'});
@@ -140,7 +141,7 @@ function renderRequestList(V){
     for (const [id, r] of Object.entries(set)) { const d = !!reqState(id)?.done;
       ul.append(el('li',{}, el('button',{class:'drow dreq' + (d ? ' d' : ''),type:'button','data-req':id,onclick:() => { location.hash = 'request-' + id; }},
         el('span',{class:'tt'}, el('b',{text:r.title}), el('small',{text:r.who}), r.builds ? el('small',{class:'on',text:'Builds on ' + r.builds.text}) : null),
-        d ? el('span',{class:'done',text:'✓ Done'}) : null))); }
+        d ? el('span',{class:'done',text:reqState(id).peeked?.some(Boolean) ? '✓ Done, with help' : '✓ Done'}) : null))); }
     W.append(ul);
   }
 }

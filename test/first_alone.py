@@ -112,6 +112,8 @@ async def misses(b, url, size):
         await type_(pg, bad); await run(pg)
         said = await pg.inner_text('#fqSay'); out = await pg.inner_text('#fqOut')
         answer = 'Customers' in said or ('Customers' in out and 'Customers' not in bad and 'ALFKI' not in out)
+        # a near-miss spelling gets the same "Did you mean" the lessons give: they have already named the table
+        if bad.split()[-1:] == ['Customer']: answer = False; check('Did you mean Customers?' in out, f'{size}: a misspelled table gets the lessons\' tip on the first try')
         check(not answer and await pg.inner_text('#fqRun') == 'Run', f'{size}: {bad!r} -> {said!r} / {out[:80]!r}, answer not given')
         if not bad: check((await stored(pg, 'firstAlone'))['misses'] == 0, f'{size}: an empty editor is not a try')
     await type_(pg, 'SELECT * FROM Products'); await run(pg); await run(pg)
@@ -126,6 +128,13 @@ async def misses(b, url, size):
     await run(pg)
     check(await pg.inner_text('#fqSay') == 'One word changed, and it asked a new question.' and (await stored(pg, 'firstAlone'))['shown'], f'{size}: shown, and saved as shown')
     check(not pg.errs, f'{size}: no page errors {pg.errs}'); await pg.context.close()
+
+async def inside(b, url):
+    pg = await to_step(b, url)
+    await pg.evaluate("() => { const c = document.querySelector('#firstQuery .CodeMirror').CodeMirror; c.setValue('SELECT * FROM Products'); c.focus(); c.setCursor(0, 18); }")
+    await press(pg, pg.locator('#firstQuery .keybar:not([hidden]) .kk').get_by_text('Customers', exact=True))
+    check((await value(pg)).split() == ['SELECT', '*', 'FROM', 'Customers'], f'a name key inside a name takes its place ({await value(pg)!r})')
+    await pg.context.close()
 
 async def skip(b, url):
     pg = await to_step(b, url, '360')
@@ -142,7 +151,7 @@ async def main(url):
         await right_answer(b, url, '412', 'night')
         await forms(b, url)
         for size in ('360', '940'): await misses(b, url, size)
-        await skip(b, url)
+        await inside(b, url); await skip(b, url)
         await b.close()
 
 if __name__ == '__main__':

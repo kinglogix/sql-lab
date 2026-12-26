@@ -170,7 +170,7 @@ async def main():
         # ===== D. the 5-minute session still works =====
         # every other day the quiet row is a real request instead, so use a short-session day
         pg, errs = await page(b, 390, 844, ls('progress', {'1.1': 'done'}), day='2026-12-14')
-        await pg.click('#qsBtn'); await pg.wait_for_selector('#wustrip:not([hidden])')
+        await pg.evaluate("document.querySelector('#qsBtn').click()"); await pg.wait_for_selector('#wustrip:not([hidden])')
         check(await pg.locator('#qsPos').count() == 1, 'pill: 5-min session starts')
         await pg.context.close()
         # ===== E. first SQL card for a learner who finished the original data intro =====

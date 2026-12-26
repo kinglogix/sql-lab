@@ -63,6 +63,18 @@ async def check_(pg, sql):
     return await text(pg, '#dayStatus')
 async def key_of(pg, d=DAY): return ((await stored(pg, 'daily')) or {}).get(f'{iso(d)}/{story(d)["id"]}')
 
+ON_SCREEN = "s => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }"
+async def unseen(pg, name, tag):
+    """the list's name, columns and row count; no row of it on the page or in the Tables panel"""
+    total = await pg.evaluate("parseInt(document.querySelector('.daycount').textContent)")
+    check(total >= 1 and not await pg.locator('#dayList table, #dayList button').count() and not await pg.locator(f'.dayask .dchip[data-table="{name}"]').count(), f'{tag}: columns and {total} rows, no way to look inside')
+    check(await pg.locator('.daycols code').count() >= 2 and await pg.locator('.daycols small').count() >= 2, f'{tag}: column names with types')
+    panel = await pg.evaluate("""n => { document.querySelector('.dtabs .tab[data-d="tables"]').click();
+        const d = [...document.querySelectorAll('.tbl')].find(x => x.querySelector('summary').textContent.includes(n));
+        return d ? {cols: d.querySelectorAll('.cols .ty').length, preview: d.querySelectorAll('.preview, table').length} : null; }""", name)
+    check(bool(panel) and panel['cols'] >= 2 and panel['preview'] == 0, f'{tag}: the Tables panel has its columns only {panel}')
+    return total
+
 async def main(url):
     d, nxt = story(DAY), story(DAY + timedelta(days=1))
     sol = lambda k: d['levels'][k]['solution']
@@ -206,8 +218,8 @@ async def main(url):
             pg = await open_(b, url, learner('first'), size, hsh='today', listed=True)
             day = await pg.evaluate("__sqlLabDay.story()")
             name = day['list']['name']
-            check(await pg.locator('#dayList').count() == 1 and day['list']['about'] in await text(pg, '#dayList') and await pg.locator('#dayList tbody tr').count() == await pg.evaluate("n => +document.querySelector(`.dayask .dchip[data-table='${n}'] small`).textContent", name), f'{size}: the list and its line are in the task')
-            check(await pg.locator(f'.dayask .dchip[data-table="{name}"]').count() == 1, f'{size}: it is in the page tables')
+            check(await pg.locator('#dayList').count() == 1 and day['list']['about'] in await text(pg, '#dayList') and 'dbo.' + name in await text(pg, '#dayList'), f'{size}: the list is named and described')
+            await unseen(pg, name, size)
             check((await pg.evaluate("n => __sqlLabDay.names(n)", name))['suggested'], f'{size}: its name is in the suggestions')
             await shot(pg, f'{size}-list')
             said = await check_(pg, day['levels']['first']['solution'])
@@ -222,20 +234,18 @@ async def main(url):
         n = next(i for i, x in enumerate(DAYS) if x['levels']['basic'].get('list'))
         own = DAY + timedelta(days=(n - (DAY - date(1970, 1, 1)).days) % len(DAYS))
         entry = story(own); lst = entry['levels']['basic']['list']
-        for size in ('360', 'fold'):
+        for size in ('360', '390', 'fold'):
             pg = await open_(b, url, learner('basic'), size, hsh='today', day=own)
-            total = await pg.evaluate("n => +document.querySelector(`.dayask .dchip[data-table='${n}'] small`).textContent", lst['name'])
-            shown = await pg.locator('#dayList tbody tr').count()
-            check(8 <= total <= 60 and await pg.locator('#dayList').count() == 1, f'{size}: the level list is there ({lst["name"]}, {total} rows)')
-            check(shown == (6 if total > 8 else total) and str(total) + ' rows' in await text(pg, '#dayList'), f'{size}: first rows and the count ({shown})')
-            await pg.locator('#dayList').scroll_into_view_if_needed(); await shot(pg, f'{size}-level-list')
-            if total > 8:
-                await pg.click('#dayMore'); check(await pg.locator('#dayList tbody tr').count() == total, f'{size}: all rows on request')
-                await pg.click('#dayMore'); check(await pg.locator('#dayList tbody tr').count() == 6, f'{size}: and folded again')
+            total = await unseen(pg, lst['name'], size)
+            check(await pg.evaluate(ON_SCREEN, '#dayTitle') and await pg.evaluate(ON_SCREEN, '.dayret') and (await pg.locator('#drillv .CodeMirror').bounding_box())['y'] + 50 < SIZES[size][1], f'{size}: title, task and the first editor lines without scrolling')
+            await shot(pg, f'{size}-level-list')
+            await check_(pg, f"SELECT * FROM dbo.[{lst['name']}] WHERE 1 = 0")
+            check(not await pg.locator('#dayOut .whatdiff table').count() and 'Missing row' not in await text(pg, '#dayStatus'), f'{size}: a miss shows none of the list')
             said = await check_(pg, entry['levels']['basic']['solution'])
             check('Correct' in said, f'{size}: graded against the level list ({said[:90]})')
+            check(await pg.locator('#dayResult table tbody tr').count() >= 1 and await pg.locator('#dayFact').count() == 1, f'{size}: the result and the fact are the payoff')
+            check(await pg.evaluate("[...document.querySelectorAll('td.date')].every(t => getComputedStyle(t).whiteSpace === 'nowrap')"), f'{size}: dates stay on one line')
             check(await no_overflow(pg) and not pg.errs, f'{size}: fits, no errors {pg.errs[:2]}')
-            if total <= 60: check(await pg.evaluate("(() => { const w = document.querySelector('#dayList .gridwrap'); return w.scrollWidth <= w.clientWidth + 1 || getComputedStyle(w).overflowX === 'auto'; })()"), f'{size}: a wide list fits or scrolls')
             await pg.context.close()
         pg = await open_(b, url, learner('groups'), hsh='today', day=own)
         check(not (await pg.evaluate("n => __sqlLabDay.names(n)", lst['name']))['suggested'] or entry['levels']['groups'].get('list', {}).get('name') == lst['name'], 'another level does not see it')
@@ -271,6 +281,11 @@ async def main(url):
             await pg.context.close()
         pg = await open_(b, url, learner('basic', weekSeen='2026-12-21'), day=mon)
         check(not await pg.locator('#weekCard').count(), 'a quiet week: no card, no zeros')
+        await pg.context.close()
+        # a month later the same story comes round again, and says so
+        old = DAY - timedelta(days=30)
+        pg = await open_(b, url, learner('basic', daily={f'{iso(old)}/{d["id"]}': {'level': 'basic', 'state': 'solved', 'at': iso(old)}}))
+        check(await text(pg, '#dayCard .heyebrow') == 'Today at the shop · from memory' and await pg.locator('#dayGo').count() == 1, 'the second time round: from memory')
         await pg.context.close()
         # offline, installed app
         pg = await open_(b, url, learner('basic'), sw=True)

@@ -1168,7 +1168,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT\n    s.Name,\n    DATEDIFF(day, s.StartsOn, s.EndsOn) + 1 AS season_days,\n    COUNT(DISTINCT m.MatchID)                 AS matches,\n    COUNT(DISTINCT mp.PlayerID)               AS active_players\nFROM dbo.Seasons AS s\nINNER JOIN dbo.Matches AS m\n    ON m.SeasonID = s.SeasonID\nINNER JOIN dbo.MatchPlayers AS mp\n    ON mp.MatchID = m.MatchID\nGROUP BY s.SeasonID, s.Name, s.StartsOn, s.EndsOn\nORDER BY s.SeasonID;"
+     "tsql": "SELECT\n    s.Name,\n    DATEDIFF(day, s.StartsOn, s.EndsOn) + 1 AS season_days,\n    COUNT(DISTINCT m.MatchID)                 AS matches,\n    COUNT(DISTINCT mp.PlayerID)               AS active_players\nFROM dbo.Seasons AS s\nINNER JOIN dbo.Matches AS m\n    ON m.SeasonID = s.SeasonID\nINNER JOIN dbo.MatchPlayers AS mp\n    ON mp.MatchID = m.MatchID\nGROUP BY s.SeasonID, s.StartsOn, s.Name, s.StartsOn, s.EndsOn\nORDER BY s.SeasonID;"
     }
    ],
    "short": "Seasons at a glance",
@@ -2051,7 +2051,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "WITH per_mode AS (\n    SELECT s.SeasonID, s.Name AS season, m.Mode, COUNT(*) AS matches\n    FROM dbo.Seasons AS s\n    INNER JOIN dbo.Matches AS m ON m.SeasonID = s.SeasonID\n    GROUP BY s.SeasonID, s.Name, m.Mode\n),\nranked AS (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY SeasonID ORDER BY matches DESC, Mode) AS rn\n    FROM per_mode\n)\nSELECT season, Mode, matches\nFROM ranked\nWHERE rn = 1\nORDER BY SeasonID;"
+     "tsql": "WITH per_mode AS (\n    SELECT s.SeasonID, s.StartsOn, s.Name AS season, m.Mode, COUNT(*) AS matches\n    FROM dbo.Seasons AS s\n    INNER JOIN dbo.Matches AS m ON m.SeasonID = s.SeasonID\n    GROUP BY s.SeasonID, s.StartsOn, s.Name, m.Mode\n),\nranked AS (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY SeasonID ORDER BY matches DESC, Mode) AS rn\n    FROM per_mode\n)\nSELECT season, Mode, matches\nFROM ranked\nWHERE rn = 1\nORDER BY StartsOn;"
     }
    ],
    "short": "Busiest mode per season",

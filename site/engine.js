@@ -2078,12 +2078,15 @@
     const names = right.filter(j => {
       const v = got.rows.map(r => r[j]); if (!v.every(x => x == null || isNum(x))) return true;
       const own = new Set(v.map(Number)); if (own.size < v.length) return false;
-      return !(Math.min(...own) === 1 && Math.max(...own) === v.length);
+      return Math.max(...own) - Math.min(...own) !== v.length - 1;
     });
     if (!names.length || new Set(pick(got.rows, names).map(r => JSON.stringify(r))).size < got.rows.length) return null;
+    // ranks, flags and small counts can match by luck, so they are left out of what is called right
+    const luck = j => { return got.rows.every(r => r[j] == null || (isNum(r[j]) && Number.isInteger(Number(r[j])))) && !names.includes(j); };
+    const said = right.filter(j => !luck(j)); if (!said.length) return null;
     const left = exp.columns.map((_, k) => k).filter(k => !used.has(k));
     const wrong = map.map((k, j) => k >= 0 ? null : { got: j, exp: left.includes(j) ? j : left.length === 1 ? left[0] : null }).filter(Boolean);
-    return { right, wrong };
+    return { right: said, wrong };
   }
 
 
@@ -2291,7 +2294,7 @@
     if (!sorted) return `Right rows; the task asks for them sorted by ${wanted}. Use ORDER BY: SQL Server promises no order without it.`;
     if (inOrder(got.rows, o, n)) return null;
     const back = got.rows.slice().reverse();
-    if (inOrder(back, o, n) || (inOrder(back, o, 1) && !inOrder(got.rows, o, 1))) {
+    if (inOrder(back, o, 1) && !inOrder(got.rows, o, 1)) {   // the main sort itself runs backwards, not just a tie-breaker
       const k = o.keys[0];
       return `Right rows, sorted the other way: the task asks for ${k.name ? keyWords(o, k).split(', ').reverse().join(' (') + ')' : 'the order it describes'}.`;
     }
@@ -2322,7 +2325,7 @@
     if (task.ref && (task.order != null ? task.order : asksOrder(task.prompt))) {
       const lined = result.map ? { columns: exp.columns, rows: pick(got.rows, result.map) } : got;
       const bad = orderProblem(task.db, lined, exp, task.sql, task.ref, task.keys, result.loose);
-      if (bad && task.order) return retry(bad);
+      if (bad && (task.order || /^Right rows, sorted the other way/.test(bad))) return retry(bad);   // a missing sort can be a finishing touch; the opposite sort is not what was asked
       if (bad) touch = `A finishing touch: it also asked for these ${orderWanted(task.db, exp, task.ref, task.keys)}. That's ORDER BY.`;
     }
     if (task.requires) {
@@ -2374,6 +2377,89 @@
     }
     return '';
   }
+  // ---------------------------------------------------------------- a classic mistake, named after a miss
+  // Only words, never a verdict: each needs the sign in the query AND proof in the rows. '' means say the usual thing.
+  // task: {db, sql, ref}; got and exp are results already compared and found different.
+  function classicNote(got, exp, task) {
+    try { return classic(got, exp, task || {}) || ''; } catch (e) { return ''; }
+  }
+  function classic(got, exp, { db, sql, ref }) {
+    if (!sql || !db || compare(got, exp).pass) return '';
+    // same length as the query, with strings and comments blanked, so a position in one is the same place in the other
+    const blank = q => String(q).replace(/--[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'/g, m => m[0] === "'" ? "'" + '_'.repeat(m.length - 2) + "'" : ' '.repeat(m.length));
+    const text = blank(sql), T = sigTokens(sql);
+    const again = q => run(db, q);
+    const edit = edits => edits.sort((a, b) => b[0] - a[0]).reduce((q, [from, to, put]) => q.slice(0, from) + put + q.slice(to), sql);
+    const closing = i => { let d = 0; for (let k = i; k < text.length; k++) { if (text[k] === '(') d++; else if (text[k] === ')' && --d === 0) return k; } return -1; };
+
+    // = NULL and <> NULL are never true
+    const test = T.findIndex((t, i) => /^(=|<>|!=)$/.test(t.u) && ((T[i + 1] && T[i + 1].u === 'NULL') || (T[i - 1] && T[i - 1].u === 'NULL')) &&
+      /^(WHERE|ON|HAVING|WHEN)$/.test((T.slice(0, i).reverse().find(x => /^(SELECT|FROM|WHERE|ON|HAVING|WHEN|SET|GROUP|ORDER)$/.test(x.u)) || {}).u || ''));
+    if (test >= 0) {
+      const not = T[test].u !== '=', edits = [];
+      text.replace(/(<>|!=|(?<![<>!])=)(\s*)NULL\b/gi, (m, op, gap, at) => { edits.push([at, at + m.length, (op === '=' ? ' IS NULL' : ' IS NOT NULL')]); return m; });
+      if (!got.rows.length || (edits.length && !compare(again(edit(edits)), got).pass))
+{
+        const where = (T.slice(0, test).reverse().find(x => /^(WHERE|ON|HAVING|WHEN)$/.test(x.u)) || {}).u, filters = where === 'WHERE' || where === 'HAVING';
+        return `${not ? '<> NULL' : '= NULL'} is never true: a comparison with NULL is unknown, so ${filters ? 'the row is left out' : 'the condition is never met'}. Use ${not ? 'IS NOT NULL' : 'IS NULL'}.`;
+      }
+    }
+
+    const joined = T.some(t => t.u === 'JOIN');
+    const distinctRows = rows => [...new Map(rows.map(r => [JSON.stringify(r), r])).values()];
+    // every expected row is there, only more than once
+    const from = T.findIndex(t => t.u === 'FROM' && t.d === 0);
+    const base = () => {   // rows in the first table: more than that can only come from the join
+      let k = from + 1; if (from < 0) return Infinity; if (T[k + 1] && T[k + 1].v === '.') k += 2;
+      const name = T[k] && String(T[k].v).replace(/^[\["]|[\]"]$/g, ''); if (!name || !/^[\w ]+$/.test(name)) return Infinity;
+      try { return Number(again(`SELECT COUNT(*) FROM [${name}]`).rows[0][0]); } catch (e) { return Infinity; }
+    };
+    if (T.some(t => t.u === 'JOIN' && t.d === 0) && !T.some(t => t.u === 'UNION') && got.rows.length > exp.rows.length && got.rows.length > base() && distinctRows(exp.rows).length === exp.rows.length &&
+        compare({ columns: got.columns, rows: distinctRows(got.rows) }, exp).pass)
+      return 'The same rows come back more than once. A join repeats a row for every match.';
+
+    // COUNT(*) after joining the order lines counts lines
+    const lines = /(?:\[Order Details\]|"Order Details")(?:\s+(?:AS\s+)?(?!(?:ON|JOIN|INNER|LEFT|RIGHT|FULL|CROSS|WHERE|GROUP|HAVING|ORDER)\b)([A-Za-z_]\w*))?/i.exec(text);
+    if (joined && !/\b(LEFT|FULL)\b/i.test(text) && lines && /\bHAVING\b[\s\S]*?\bCOUNT\s*\(\s*(\*|1)\s*\)/i.test(text)) {
+      const key = (lines[1] || '[Order Details]') + '.OrderID', edits = [];
+      text.replace(/\bCOUNT\s*\(\s*(\*|1)\s*\)/gi, (m, x, at) => { edits.push([at, at + m.length, `COUNT(DISTINCT ${key})`]); return m; });
+      if (compare(again(edit(edits)), exp).pass)
+        return 'After joining the order lines, COUNT(*) counts lines, not orders. COUNT(DISTINCT key) counts each order once.';
+    }
+
+    // a running total on the default RANGE frame: tied rows share one total
+    const keysOf = list => list.split(',').map(k => k.trim());
+    const bare = k => k.replace(/\s+(ASC|DESC)$/i, m => m.toUpperCase().replace(/ ASC$/, '')).replace(/^.*\./, '').replace(/[\[\]]/g, '').toLowerCase();
+    const overs = q => { const t = blank(q), out = [], re = /\bOVER\s*\(/gi; let m;
+      while ((m = re.exec(t))) { let d = 0, k = m.index + m[0].length - 1; const open = k; for (; k < t.length; k++) { if (t[k] === '(') d++; else if (t[k] === ')' && --d === 0) break; }
+        const inside = t.slice(open + 1, k), by = /\bORDER\s+BY\s+/i.exec(inside);
+        if (by) out.push({ at: m.index, end: k, from: open + 1 + by.index + by[0].length, inside, list: inside.slice(by.index + by[0].length).split(/\b(?:ROWS|RANGE)\b/i)[0].trim() }); }
+      return out; };
+    const open = overs(sql).filter(o => {
+      if (/\b(ROWS|RANGE|GROUPS)\b/i.test(o.inside)) return false;
+      const head = text.slice(0, o.at).trimEnd(); if (!head.endsWith(')')) return false;
+      let d = 0, k = head.length - 1; for (; k >= 0; k--) { if (head[k] === ')') d++; else if (head[k] === '(' && --d === 0) break; }
+      return /\b(SUM|COUNT|AVG)\s*$/i.test(head.slice(0, k));
+    });
+    if (open.length) {
+      const frame = ' ROWS UNBOUNDED PRECEDING';
+      const tries = [open.map(o => [o.end, o.end, frame])];
+      // the same, with the second sort column the listed answer has and theirs doesn't (to tell the two causes apart only)
+      const full = ref ? overs(ref).map(o => keysOf(o.list).map(k => k.replace(/^.*\./, ''))) : [];
+      tries.push(open.map(o => { const mine = keysOf(o.list).map(bare), more = full.find(f => f.length > mine.length && mine.every((k, i) => bare(f[i]) === k));
+        return [o.end, o.end, (more ? ', ' + more.slice(mine.length).join(', ') : '') + frame]; }));
+      for (const edits of tries) {
+        let fixed; try { fixed = again(edit(edits.slice())); } catch (e) { continue; }
+        if (compare(fixed, exp).pass)
+          return 'Rows that tie in ORDER BY share one total: without a ROWS clause the frame is RANGE, which adds them all at once. ROWS adds one row at a time.';
+      }
+    }
+    return '';
+  }
+  // NOT IN with a subquery is fine until the list holds a NULL: said beside the praise, never as a fault
+  const notInNote = sql => /\bNOT\s+IN\s*\(\s*SELECT\b/i.test(sigTokens(sql || '').map(t => t.k === 'str' ? 'x' : t.v).join(' ')) ?
+    ' Keep in mind: NOT IN returns no rows if its list holds a NULL. NOT EXISTS is safe.' : '';
+
   function errorTip(msg, sql, data, where) {
     const m = String(msg), tables = Object.keys(data || {}), T = sigTokens(sql || '');
     if (/^[A-Z=<>.]/.test(m) && !/^(Invalid|There is no|Column |The query makes sense)/.test(m)) return '';   // already in plain words
@@ -2417,7 +2503,7 @@
     return db;
   }
 
-  const api = { translate, run, compare, grade, asksOrder, errorTip, missingComma, diff, columnCheck, load, registerFunctions, cleanColumns };
+  const api = { translate, run, compare, grade, asksOrder, errorTip, missingComma, classicNote, notInNote, diff, columnCheck, load, registerFunctions, cleanColumns };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NWEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

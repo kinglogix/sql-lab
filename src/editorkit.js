@@ -413,7 +413,10 @@ function attach(cm, o){
     if (SPACED_OPS.has(s)) { cm.focus(); const cur = cm.getCursor(); const before = cm.getLine(cur.line).slice(0, cur.ch); return cm.replaceSelection((before === '' || /[\s(]$/.test(before) ? '' : ' ') + s + ' ', 'end', '+kbar'); }
     insertSym(s);
   };
-  const insertChip = text => { cm.focus(); const r = o.suggest && o.suggest(cm);
+  const insertChip = text => { cm.focus(); let r = o.suggest && o.suggest(cm);
+    // the cursor is inside a name (someone tapped into it): the new name takes the place of the whole old one
+    const at = cm.getCursor(), ln = cm.getLine(at.line), tail = /^\w+/.exec(ln.slice(at.ch)), lead = /\w+$/.exec(ln.slice(0, at.ch));
+    if (tail && lead && !cm.somethingSelected()) r = {...r, from: r && r.from || {line: at.line, ch: at.ch - lead[0].length}, to: {line: at.line, ch: at.ch + tail[0].length}};
     if (lite && !(r && r.from)) { const c = cm.getCursor(); if (/[\w\]*]$/.test(cm.getLine(c.line).slice(0, c.ch))) text = ' ' + text; }
     if (kb2on() && r && r.from) { const bf = cm.getRange({line: r.from.line, ch: 0}, r.from); if (/[\w\]\)']$/.test(bf) && /^[\w\[]/.test(text)) text = ' ' + text; } if (r && r.from) cm.replaceRange(text, r.from, r.to, '+complete'); else cm.replaceSelection(text, 'end', '+complete'); updateSug(); };
   const isDel = b => b.classList.contains('del');

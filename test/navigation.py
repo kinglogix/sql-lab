@@ -207,8 +207,12 @@ async def return_positions(page, url):
 
 
 async def quick_and_reference(page, url):
+    await page.evaluate("""() => { const all = JSON.parse(localStorage.getItem('nwlab.learn') || '{}');
+        for (const l of ['fq-01-what-is-a-table', 'fq-02-select-columns', 'fq-03-order-and-top']) all[l] = {steps: {}, tries: {}, startedAt: '2026-01-01', completedAt: '2026-01-01'};
+        localStorage.setItem('nwlab.learn', JSON.stringify(all)); }""")   # short sessions use only what was taught
     await page.goto(url + "#home")
-    await page.locator("#qsBtn").click()
+    await page.reload()
+    await page.locator("#qsBtn").evaluate("b => b.click()")   # a phone hides it beside today's question
     await expect(page.locator("#qsPos")).to_contain_text("1 of")
     await scroll_down(page, "#main")
     await page.locator("#wuSkip").evaluate("b => b.click()")

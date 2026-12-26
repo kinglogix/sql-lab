@@ -5,6 +5,7 @@
    Routes: #today · #today-<YYYY-MM-DD> (the last seven days). Nothing here counts days, and nothing moves the Path. */
 const DAY_LEVELS = ['first', 'basic', 'groups', 'deep'];
 const DAY_LINK = 'https://kinglogix.github.io/sql-lab/';
+var dayVeil = '';   // a day's list that is not solved yet: no preview of its rows anywhere
 let DAYS = [], dayWant = null, dayOpen = null, dayShown = '';   // dayOpen: the page on screen, {off:[], m, sky, db, data, keepDb, keepData}
 
 async function dailyInit(){ try { DAYS = (await fetchJSON('daily.json')).days || []; } catch (e) { DAYS = []; } }
@@ -21,6 +22,8 @@ function dayPut(iso, patch){
   const keys = Object.keys(all).sort(); keys.slice(0, Math.max(0, keys.length - 400)).forEach(x => delete all[x]);
   store.set('daily', all); return all[k];
 }
+/* the stories come round again after a month: say so, and offer it as one from memory */
+const dayBefore = iso => { const id = dayStory(iso).id; return Object.entries(dayAll()).some(([k, r]) => k.slice(0, 10) < iso && k.split('/')[1] === id && dayIsDone(r)); };
 const dayIsDone = r => !!r && (r.state === 'solved' || r.state === 'helped');
 
 /* What they have been taught, tested out of or placed past: whole stops that are done, and the lessons finished in the others.
@@ -58,7 +61,7 @@ function dayCard(){
   if (!d) return null;
   const r = dayRec(iso);
   if (!dayIsDone(r) && !dayLevel(iso)) return null;
-  const head = el('span',{class:'heyebrow',text:'Today at the shop'});
+  const head = el('span',{class:'heyebrow',text: dayBefore(iso) ? 'Today at the shop · from memory' : 'Today at the shop'});
   if (dayIsDone(r)) return el('section',{class:'hcard daycard done',id:'dayCard','aria-label':'Today at the shop'}, head,
     el('p',{class:'dayfact',id:'dayHomeFact',text:d.fact}),
     el('p',{class:'daytick'}, el('span',{'aria-hidden':'true',text:'✓ '}), 'Solved today'),
@@ -93,12 +96,16 @@ function dayList(list, data){
       const v = r.rows.map(x => x[i]).filter(x => x != null);
       return v.length && v.every(Number.isInteger) ? 'INTEGER' : v.length && v.every(x => typeof x === 'number') ? 'REAL' : 'TEXT';
     });
-    return {columns:r.columns, types, rows:r.rows};
+    const shown = r.columns.map((c, i) => {   // the names SQL Server gives them
+      for (const t of Object.values(data)) { const j = t.columns.findIndex(n => n.toLowerCase() === c.toLowerCase()); if (j >= 0) return colTypes(t)[j]; }
+      return types[i] === 'INTEGER' ? 'int' : types[i] === 'REAL' ? 'decimal' : r.rows.every(x => x[i] == null || /^\d{4}-\d\d-\d\d/.test(x[i])) ? 'date' : 'nvarchar';
+    });
+    return {columns:r.columns, types, shown, rows:r.rows};
   } finally { base.close(); }
 }
 function dayDispose(){
   if (!dayOpen) return; const P = dayOpen; dayOpen = null;
-  P.off.forEach(f => f());
+  P.off.forEach(f => f()); dayVeil = '';
   if (P.m) P.m.dispose();
   if (P.sky) { try { P.sky.destroy(); } catch (e) {} }
   document.body.classList.remove('typing', 'edtouch');
@@ -118,7 +125,7 @@ function renderDay(){
   const info = dsInfo[LDS];
   if (!info || !info.data) { W.append(el('p',{class:'dlead',text:'Opening the shop…'})); fetchDataset(LDS, true).then(() => { if (view === 'today') renderDay(); }).catch(() => {}); return; }
   const [y, mo, dd] = iso.split('-').map(Number);
-  W.append(el('span',{class:'heyebrow',text: early ? `${new Date(y, mo - 1, dd).toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})} at the shop` : 'Today at the shop'}),
+  W.append(el('span',{class:'heyebrow',text: early ? `${new Date(y, mo - 1, dd).toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})} at the shop` : dayBefore(iso) ? 'You have met this one: from memory this time' : 'Today at the shop'}),
     el('h1',{class:'dh1',id:'dayTitle',text:d.title}), el('p',{class:'dlead',id:'dayStory',text:d.story}));
   const level = dayLevel(iso);
   if (!level) {
@@ -133,31 +140,32 @@ function renderDay(){
     P.db = NWEngine.load(SQL, P.data);
   } catch (e) { dayOpen = null; W.append(el('p',{class:'dlead',text:'Today’s table couldn’t be laid out. Please try again later.'})); return; }
   P.keepDb = db; P.keepData = DATA; db = P.db; DATA = P.data;
-  if (listed) renderDrawer();
 
   const rec = () => dayRec(iso) || {};
+  dayVeil = listed && !dayIsDone(rec()) ? listed.name : '';   // the Tables panel shows its columns only
+  if (listed) renderDrawer();
   const slot = el('div',{id:'dayReward'});   // the fact, once it is earned
   const after = el('div',{id:'dayAfter'});
   W.append(slot);
 
   const ask = el('section',{class:'qcard dayask'});
   for (const para of L.ask.split(/\n\n+/)) ask.append(/^Return:/.test(para) ? el('p',{class:'qprompt dayret'}, el('b',{text:'Return:'}), para.slice(7)) : el('p',{class:'qprompt',text:para}));
-  if (listed) {   // a long list opens with its first rows; the rest is one tap away
-    const all = NWEngine.run(P.db, `SELECT * FROM dbo.[${listed.name}]`), n = all.rows.length, long = n > 8;
-    const rows = el('div',{id:'dayRows'}), draw = open => { rows.textContent = ''; rows.append(gridEl(all, open || !long ? n : 6, {plain:true})); };
-    const more = long ? el('button',{class:'lnk',id:'dayMore',type:'button','aria-expanded':'false',text:`Show all ${n} rows`,onclick:() => {
-      const open = more.getAttribute('aria-expanded') !== 'true'; more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Show fewer' : `Show all ${n} rows`; draw(open); }}) : null;
-    draw(false);
-    ask.append(el('div',{class:'daylist',id:'dayList'}, el('p',{class:'daylname'}, el('code',{text:'dbo.' + listed.name}), el('span',{text:listed.about})), rows, more));
+  // a list is named and described, never shown: the learner's own query is what opens it
+  if (listed) {
+    const all = NWEngine.run(P.db, `SELECT * FROM dbo.[${listed.name}]`), types = colTypes(P.data[listed.name]);
+    ask.append(el('div',{class:'daylist',id:'dayList'},
+      el('p',{class:'daylname'}, el('code',{text:'dbo.' + listed.name}), el('span',{class:'daycount',text:plural(all.rows.length, 'row')})),
+      el('p',{class:'dayabout',text:listed.about}),
+      el('p',{class:'daycols'}, ...all.columns.map((c, i) => el('span',{}, el('code',{text:c}), el('small',{text:types[i].toLowerCase()}))))));
   }
   const chips = el('div',{class:'dchips'}), peekSlot = el('div',{class:'dtable'}); let shown = null;
-  for (const t of tablesIn(L.solution)) {
+  for (const t of tablesIn(L.solution).filter(t => !listed || t !== listed.name)) {
     const c = el('button',{class:'dchip',type:'button','aria-pressed':'false','data-table':t}, el('span',{text:t}), el('small',{text:DATA[t].rows.length.toLocaleString()}));
     c.onclick = () => { chips.querySelectorAll('.dchip').forEach(x => x.setAttribute('aria-pressed', 'false')); peekSlot.textContent = ''; if (shown === t) { shown = null; return; } shown = t; c.setAttribute('aria-pressed', 'true');
       peekSlot.append(gridEl(NWEngine.run(P.db, `SELECT TOP 5 * FROM dbo.[${t}]`), 5, {plain:true})); peekSlot.querySelector('.gridmeta').textContent = `${t} · first 5 of ${DATA[t].rows.length.toLocaleString()} rows`; };
     chips.append(c);
   }
-  ask.append(el('p',{class:'daytlbl',text:'Tables (tap to look)'}), chips, peekSlot);
+  if (chips.childNodes.length) ask.append(el('p',{class:'daytlbl',text:'Tables (tap to look)'}), chips, peekSlot);
   W.append(ask);
 
   const host = el('div',{class:'lcm'}), wrap = el('div',{class:'editor-wrap tyon'}, host);
@@ -191,17 +199,21 @@ function renderDay(){
     if (c.pass) {
       const was = rec(), helped = !!was.peek;
       dayPut(iso, {level, sql, state: was.state === 'solved' || !helped ? 'solved' : 'helped', at: was.at || today()});
-      say('pass', '✓ Correct. ' + c.why + (helped ? ' Solved with a little help.' : ''));
+      say('pass', '✓ Correct. ' + c.why + (helped ? ' Solved with a little help.' : '') + NWEngine.notInNote(sql));
+      if (dayVeil) { dayVeil = ''; renderDrawer(); }
+      if (listed) out.hidden = true;   // the result moves up, beside the fact
       drawReward(true); drawAfter();
       return;
     }
     snd('disabled'); dayPut(iso, {level, sql, misses: (rec().misses || 0) + 1});
     const comma = !c.requirement && r.columns.length < x.columns.length ? NWEngine.missingComma(sql, DATA) : '';
     const whole = !c.requirement ? wholeList(r, x, sql, L.solution) : '';
-    const note = !c.requirement && !whole ? columnNote(r, x, e) : '';
+    const note = !c.requirement && !whole ? NWEngine.classicNote(r, x, {db:P.db, sql, ref:L.solution}) || columnNote(r, x, e) : '';
     say('fail', whole || '✗ Not yet. ' + (note || (c.why.replace('Compare a few rows with the expected output.', 'Compare your rows with the question.') + (comma ? ' ' + comma : ''))));
     if (!c.requirement && NWEngine.diff) {
-      const diff = {d:NWEngine.diff(r, x), cols:r.columns, whole, cnote:note}, line = !note && !whole ? diffLine(diff) : '';
+      const d = NWEngine.diff(r, x);
+      if (listed) Object.assign(d, {compared:false, missing:[], extra:[]});
+      const diff = {d, cols:r.columns, whole, cnote:note}, line = !note && !whole ? diffLine(diff) : '';
       if (line) status.append(el('span',{class:'diffline',text:line}));
       out.prepend(diffEl(diff));
     }
@@ -251,6 +263,12 @@ function renderDay(){
     if (solvedHere && harder) after.append(el('button',{class:'lnk',id:'dayHarder',type:'button',text:'Try the next level',onclick:() => switchTo(harder)}));
     else if (!dayIsDone(r) && (r.misses || 0) >= 2 && easier) after.append(el('button',{class:'lnk',id:'dayEasier',type:'button',text:'An easier one',onclick:() => switchTo(easier)}));
   }
+  /* what their query found, beside the fact */
+  function paid(){
+    let r; try { r = NWEngine.run(P.db, rec().sql); if (!NWEngine.grade(r, NWEngine.run(P.db, L.solution), {db:P.db, sql:rec().sql, ref:L.solution, prompt:L.ask}).pass) r = null; } catch (e) { r = null; }
+    if (!r && rec().state !== 'solved' && rec().state !== 'helped') return null;
+    return el('div',{class:'daypay',id:'dayResult'}, gridEl(r || NWEngine.run(P.db, L.solution), 100, {plain:true}));
+  }
   /* the reward */
   function drawReward(fresh){
     if (P.sky) { try { P.sky.destroy(); } catch (e) {} P.sky = null; }
@@ -262,13 +280,14 @@ function renderDay(){
       el('div',{class:'daysky','aria-hidden':'true'}, spot),
       el('span',{class:'heyebrow',text:'You found out'}),
       el('p',{class:'dayfact big',id:'dayFact',text:d.fact}),
+      listed ? paid() : null,
       el('p',{class:'daytick'}, el('span',{'aria-hidden':'true',text:'✓ '}), rec().state === 'helped' ? 'Solved with a little help' : early ? 'Solved' : 'Solved today'),
       early ? null : el('p',{class:'daytease',id:'dayTease',text:`Tomorrow: ${tomorrow}`}),
       el('div',{class:'dayends'}, el('button',{class:'btn primary',id:'dayHome',type:'button',text:'Back to Up next',onclick:() => go('home')}), share),
       !early && canRemind() ? remindOffer(false, tomorrow) : null, said);
     slot.append(box);
     if (fresh && window.SkyRoom) SkyRoom.moment(box, ['shop-five']);
-    if (window.createSky && skyShow()) { try { const s = P.sky = seasonsDress(createSky(spot, {coat:'red', size:64, style:'cel', x:-32, bowls:false, clickToJump:true})); s.setState('idle');
+    if (window.createSky && skyShow()) { try { const s = P.sky = seasonsDress(createSky(spot, {coat:'red', size:64, style:'cel', x:0, bowls:false, clickToJump:true})); s.setState('idle');
       if (fresh && !skyRM()) setTimeout(() => { if (P.sky === s) { s.jump(); s.celebrate(1800); } }, 250); } catch (e) {} }
     if (fresh) { snd('celebration'); requestAnimationFrame(() => box.scrollIntoView({block:'start', behavior: skyRM() ? 'auto' : 'smooth'})); }
   }

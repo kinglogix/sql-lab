@@ -53,7 +53,8 @@ function checkReportResult(sql, got, part, prompt){
   const expected = runOn(part.solution);
   if (expected.error) return unavailable;
   const check = NWEngine.grade(got,expected,{db,sql,ref:part.solution,prompt});
-  if (!check.pass || !part.probe) return check;
+  if (!check.pass) { const classic = !check.requirement && NWEngine.classicNote(got,expected,{db,sql,ref:part.solution}); return classic ? {...check,why:classic} : check; }
+  if (!part.probe) return check;
 
   // Use a disposable copy so only the grader sees the boundary or tie.
   let probe;
@@ -69,6 +70,44 @@ function checkReportResult(sql, got, part, prompt){
     if (probe) probe.close();
   }
   return {pass:false,why:'Your query gave a different result than expected on a second set of data. ' + part.probe.feedback};
+}
+
+/* One row that differs, yours beside the expected value: the expected row is paired with yours by the cells they share, so it
+   says no more than "What's different" would. -> {text, col} (col: your column, -1 when unknown) or null. */
+function pairedLine(got, exp){
+  // Only when the columns called right say which row is which, and the wrong one stands where the asked one does.
+  const c = NWEngine.columnCheck && NWEngine.columnCheck(got, exp), w = c && c.wrong.find(x => x.exp === x.got); if (!w) return null;
+  const v = x => { const t = cellText(x); return t.length > 40 ? t.slice(0, 39) + '…' : t; }, others = c.right;
+  const key = row => JSON.stringify(others.map(i => cellText(row[i]))), theirs = new Map(exp.rows.map(row => [key(row), row]));
+  if (theirs.size < exp.rows.length) return null;
+  for (const mine of got.rows) {
+    const want = theirs.get(key(mine)); if (!want || cellText(mine[w.got]) === cellText(want[w.got])) continue;
+    const what = got.columns[w.got] && got.columns[w.got].length <= 30 ? got.columns[w.got] : `your ${ORDINALS[w.got] || 'next'} column`;
+    return {col:w.got, text:`${c.right.slice(0, 2).map(i => v(mine[i])).join(', ')}, ${what}: yours ${v(mine[w.got])}, expected ${v(want[w.got])}.`};
+  }
+  return null;
+}
+/* What to say after a miss: the same column and row notes as Practice. -> {message, line, col} */
+function requestMiss(sql, got, part, res, ask){
+  const out = {message:res.why.replace('Compare a few rows with the expected output.', 'Compare your rows with the question.'), line:'', col:-1};
+  const exp = runOn(part.solution);
+  if (res.requirement || exp.error) return out;
+  if (got.columns.length < exp.columns.length) { const comma = NWEngine.missingComma(sql, DATA); if (comma) out.message += ' ' + comma; }
+  const whole = wholeList(got, exp, sql, part.solution), note = whole ? '' : columnNote(got, exp, {prompt:ask});
+  if (whole || note) out.message = whole || note;
+  if (whole) return out;
+  const d = NWEngine.diff(got, exp, 1000), pair = pairedLine(got, exp);
+  if (pair) Object.assign(out, {line:pair.text, col:pair.col});
+  else out.line = diffLine({d, cols:got.columns});
+  return out;
+}
+// A wide result scrolls inside its own box: mark the column that differs and bring it into view.
+function showColumn(box, col){
+  const cells = box.querySelectorAll(`tr > :nth-child(${col + 1})`); if (col < 0 || !cells.length) return;
+  cells.forEach(c => c.classList.add('wcol'));
+  requestAnimationFrame(() => { const wrap = box.querySelector('.gridwrap'); if (!wrap) return;
+    const c = cells[0].getBoundingClientRect(), w = wrap.getBoundingClientRect();
+    wrap.scrollLeft += Math.max(0, Math.min(c.right - w.right + 8, c.left - w.left)); });
 }
 
 let reqFlash = null;   // the part just passed: {id, result}, shown once on the next render
@@ -100,8 +139,9 @@ function renderRequest(card, id, o){
   }
   const back = o.back ? el('button',{class:'lnk apply-back',text:o.back.text,onclick:o.back.fn}) : null;
   if (state.sqlOK) {
+    const helped = !!state.peeked?.some(Boolean);
     const query = el('details',{class:'whint apply-query'},el('summary',{text:'Your query'}),lpre(state.draft));
-    card.append(query,el('p',{class:'kick',text:'✓ Query solved'}),resultBox(state.result,{max:20}));
+    card.append(query,el('p',{class:'kick',text:helped ? '✓ Query solved, with help' : '✓ Query solved'}),resultBox(state.result,{max:20}));
     const question = el('p',{class:'ask',text:report.question});
     const choices = el('div',{class:'choices apply-choices'});
     const feedback = el('div',{role:'status'});
@@ -111,7 +151,7 @@ function renderRequest(card, id, o){
       back?.remove();
       choices.replaceChildren(el('div',{class:'choice right',text:report.choices[report.answer]}));
       feedback.className = 'fb show ok apply-success';
-      feedback.textContent = (o.inLesson ? '✓ Report complete. ' : '✓ Request complete. ') + report.explain;
+      feedback.textContent = (o.inLesson ? '✓ Report complete' : '✓ Request complete') + (helped ? ', with a little help. ' : '. ') + report.explain;
       if (report.model) oneLine();
     }
     // The learner's own words: saved on this device, never graded or sent anywhere.
@@ -165,7 +205,30 @@ function renderRequest(card, id, o){
   }
   const bar = el('div',{class:'edbar'},el('span',{class:'note',text:'Northwind'}),
     el('button',{class:'btn ghost',text:'Run ▶',onclick:preview}));
-  card.append(tables,el('div',{class:'editor-wrap'},bar,host),feedback,out);
+  const help = el('div',{class:'req-help'});
+  card.append(tables,el('div',{class:'editor-wrap'},bar,host),feedback,help,out);
+  let lastCol = -1;
+  const part = parts[at], misses = () => state.misses?.[at] || 0;
+  // From the second miss: the hint, the expected output, and the solution behind Practice's peek question.
+  function drawHelp(){
+    if (misses() < 2 || help.childElementCount) return;
+    const expected = el('div',{class:'req-expected'}), solution = el('div',{class:'req-sol'});
+    const see = el('button',{class:'btn',id:'reqExpected',type:'button','aria-expanded':'false',text:'See the expected output',onclick:() => {
+      const open = !expected.childElementCount; see.setAttribute('aria-expanded', String(open)); see.textContent = open ? 'Hide the expected output' : 'See the expected output';
+      expected.replaceChildren(...(open ? [resultBox(runOn(part.solution),{max:100})] : []));
+      if (open) { showColumn(expected,lastCol); lreveal(expected); }
+    }});
+    const show = () => { solution.replaceChildren(el('p',{class:'kick',text:'One way to write it'}), lpre(part.solution)); lreveal(solution); };
+    const ask = el('button',{class:'btn ghost',id:'reqSolution',type:'button',text:'Solution',onclick:() => {
+      if (state.peeked?.[at]) return show();
+      solution.replaceChildren(el('div',{class:'lockmsg'}, el('div',{class:'tx'}, el('b',{text:'Peek at the solution?'}), el('span',{text:'It’s fine to; it’ll count as solved with help.'})),
+        el('button',{class:'btn',id:'reqPeek',type:'button',text:'Show the answer',onclick:() => { (state.peeked = state.peeked || [])[at] = true; save(); show(); }}),
+        el('button',{class:'btn ghost',type:'button',text:'Not yet',onclick:() => solution.replaceChildren()})));
+      lreveal(solution);
+    }});
+    help.append(el('p',{class:'req-hint'}, el('b',{text:'Hint: '}), part.hint), el('div',{class:'dacts'},see,ask), expected, solution);
+  }
+  drawHelp();
   if (!o.inLesson) card.append(el('div',{class:'dacts'},el('button',{class:'btn primary',id:'reqCheck',type:'button',text:'Check',onclick:() => check()})));
   if (back) card.append(back);
   const editor = mkEditor(host,state.draft || '',preview,{typing:{label:'Report', text:big ? parts[at].ask : report.prompt, check:() => o.check ? o.check() : check()}});
@@ -192,14 +255,14 @@ function renderRequest(card, id, o){
   function check(){
     const sql = editor.get();
     out.replaceChildren();
-    let message = 'Write your query first.';
+    let message = 'Write your query first.', miss = null;
     if (sql.trim()) {
       state.draft = sql;
       state.attempts = (state.attempts || 0) + 1;
       const got = runOn(sql);
       if (got.error) message = got.error;
       else {
-        const res = checkReportResult(sql,got,parts[at],big ? parts[at].ask : report.prompt);
+        const ask = big ? part.ask : report.prompt, res = checkReportResult(sql,got,part,ask);
         if (res.pass) {
           if (at + 1 < parts.length) { state.part = at + 1; reqFlash = {id, result:{columns:got.columns,rows:got.rows}}; }
           else { state.sqlOK = true; state.result = {columns:got.columns,rows:got.rows}; }
@@ -207,14 +270,20 @@ function renderRequest(card, id, o){
           o.again();
           return;
         }
-        message = res.why;
-        out.append(resultBox(got,{max:20}));
+        (state.misses = state.misses || [])[at] = misses() + 1;
+        miss = requestMiss(sql,got,part,res,ask);
+        message = miss.message;
+        const box = resultBox(got,{max:20});
+        out.append(box);
+        showColumn(box,lastCol = miss.col);
       }
       save();
       o.foot?.();
     }
     feedback.className = 'fb show no';
     feedback.textContent = message;
+    if (miss?.line) feedback.append(el('span',{class:'diffline',text:miss.line}));
+    drawHelp();
     lreveal(feedback);
   }
   return check;

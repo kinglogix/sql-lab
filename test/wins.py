@@ -62,7 +62,7 @@ FROM Orders GROUP BY EmployeeID"""
 async def scorecard(b, url):
     pg = await open_(b, url, 'p390', dict(BASE, cur='C3'), 'practice')
     st, diff = await answer(pg, C3)
-    check('EmployeeID, total_orders and total_freight are right.' in st, f'scorecard: the right columns: {st!r}')
+    check('total_orders and total_freight are right.' in st, f'scorecard: the right columns: {st!r}')
     check("Your third and fourth columns don't match yet." in st, 'scorecard: the two that do not')
     check('None of your rows' not in diff and 'WHERE' not in diff, 'scorecard: no WHERE advice')
     st, _ = await answer(pg, C3)
