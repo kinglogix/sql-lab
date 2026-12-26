@@ -11,7 +11,7 @@ QP = os.path.join(ROOT, 'site', 'datasets', 'games', 'questions.json')
 SRC = json.load(open(QP))
 
 LESSONS = [
- ('G1', 'g_first', 'First queries', "**Starting out.** `SELECT` picks columns, `FROM` names the table, `ORDER BY` sorts and `TOP n` keeps the first few rows. The tables: `Players`, `Characters`, `Seasons`, `Matches`, `MatchPlayers` (one row per player in a match, six per match), `Items`, `Purchases`, `Friendships`.\n- IDs start in different ranges on purpose: PlayerID 1001+, MatchID 5001+, ItemID 301+, PurchaseID 9001+.\n- Dates are text like `'2026-03-08'`; `PlayedAt` also has a time.\n```sql\nSELECT Name, Role\nFROM dbo.Characters\nORDER BY Name;\n```"),
+ ('G1', 'g_first', 'First queries', "**Starting out.** `SELECT` picks columns, `FROM` names the table, `ORDER BY` sorts and `TOP n` keeps the first few rows. The tables: `Players`, `Characters`, `Seasons`, `Matches`, `MatchPlayers` (one row per player in a match, six per match), `Items`, `Purchases`, `Friendships`.\n- IDs start in different ranges on purpose: PlayerID 1001+, MatchID 5001+, ItemID 301+, PurchaseID 9001+.\n- Write dates like `'2026-03-08'`; `PlayedAt` also has a time.\n```sql\nSELECT Name, Role\nFROM dbo.Characters\nORDER BY Name;\n```"),
  ('G2', 'g_first', 'Filtering the arena', "**WHERE keeps the rows that pass.** Combine tests with AND / OR (brackets say which goes first), use IN for a short list, LIKE with `%` for patterns, BETWEEN for ranges, and `IS NULL` for empty values.\n- Text goes in single quotes and must be spelled exactly: `'Ranked'`, `'Glasswater Docks'`.\n- Some columns are empty on purpose: Country, Tier, RefundedAt, and CharacterID on items that belong to everyone.\n```sql\nSELECT Handle\nFROM dbo.Players\nWHERE Country = 'US' AND Tier = 'Gold';\n```"),
  ('G3', 'g_basics', 'Making new columns', "**Change what you see without changing the table.** Math in the SELECT list builds a new column; `ISNULL` and `NULLIF` handle empty values and zeros; `YEAR`, `MONTH` and `DATEDIFF` work on dates; `LEN`, `UPPER` and `SUBSTRING` work on text.\n- Whole numbers divide as whole numbers: `7 / 2` is 3. Multiply by `1.0` to keep decimals.\n```sql\nSELECT Name, PriceGems * 0.5 AS half_price\nFROM dbo.Items;\n```"),
  ('G4', 'g_basics', 'Summing up the season', "**Aggregates squash many rows into one number.** `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`; `GROUP BY` gives one result per group; `HAVING` filters the groups afterward (WHERE filters rows before).\n- `COUNT(*)` counts rows; `COUNT(Col)` skips NULLs; `COUNT(DISTINCT Col)` counts different values.\n- `AVG` of a whole-number column can round down: use `AVG(1.0 * Col)`.\n```sql\nSELECT Mode, COUNT(*) AS matches\nFROM dbo.Matches\nGROUP BY Mode;\n```"),
@@ -72,7 +72,7 @@ Q('G1','Mode and map pairs',
 Q('G1','Newest characters first',
   "List the characters, newest release first. Return: Name, Role, ReleasedOn, sorted by ReleasedOn with the newest at the top (break ties by Name).",
   "ORDER BY ... DESC puts the biggest (latest) first.",
-  "Dates stored like 2026-01-20 sort correctly as text, so a plain ORDER BY puts them in time order.",
+  "Dates sort by time, so a plain ORDER BY puts them in time order.",
   ['order-by'],
   "SELECT Name, Role, ReleasedOn\nFROM dbo.Characters\nORDER BY ReleasedOn DESC, Name;")
 Q('G1','Shop in rarity order',

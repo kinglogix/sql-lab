@@ -31,9 +31,29 @@ unjs = (root/'src/unlock.js').read_text()
 # skills data: the skill map + each world's question tags, compact. Inlined (artifact build) and published as site/skills.json
 _sk = json.loads((root/'concepts/worlds/skills.json').read_text()); _tg = json.loads((root/'concepts/worlds/skill_tags.json').read_text())
 skdata = {'skills': [{'id': k['id'], 'title': k['title'], 'stop': k['stop']} for k in _sk['skills']], 'tags': dict({_tg['dataset']: _tg['questions']}, **{w: v['questions'] for w, v in _tg.get('worlds', {}).items()})}
+# What each question needs, read from its reference SQL (plus the tags SQL can't show), so practice the app picks stays inside what was taught
+FEATURES = {'columns': r'\bSELECT (?!(?:DISTINCT )?(?:TOP \(?\d+\)? )?\*)', 'distinct': r'\bDISTINCT\b', 'alias': r'\bAS (?!\(|(?:DECIMAL|NUMERIC|INT|FLOAT|DATE|DATETIME|N?VARCHAR)\b)',
+    'order': r'\bORDER BY\b', 'top': r'\bTOP\b', 'where': r'\bWHERE\b', 'andor': r'\b(?:AND|OR)\b', 'not': r'\bNOT\b', 'in': r'\bIN ?\(', 'like': r'\bLIKE\b', 'between': r'\bBETWEEN\b',
+    'null': r'\bIS (?:NOT )?NULL\b', 'math': r'[\w\)\]] ?[-+/%*] ?[\w\(]', 'nullfn': r'\b(?:ISNULL|COALESCE|NULLIF)\b', 'cast': r'\b(?:CAST|CONVERT)\b',
+    'date': r'\b(?:YEAR|MONTH|DAY|DATEDIFF|DATEADD|EOMONTH|DATEPART|DATENAME) ?\(', 'string': r'\b(?:LEN|UPPER|LOWER|SUBSTRING|LEFT|RIGHT|CONCAT|TRIM|REPLACE|CHARINDEX) ?\(',
+    'count': r'\bCOUNT ?\(', 'agg': r'\b(?:SUM|AVG|MIN|MAX) ?\(', 'group': r'\bGROUP BY\b', 'having': r'\bHAVING\b', 'join': r'\bJOIN\b', 'left': r'\b(?:LEFT|RIGHT|FULL)(?: OUTER)? JOIN\b',
+    'case': r'\bCASE\b', 'sub': r'\( ?SELECT\b', 'exists': r'\bEXISTS\b', 'with': r'^;? ?WITH\b', 'over': r'\bOVER ?\(', 'partition': r'\bPARTITION BY\b', 'rank': r'\b(?:ROW_NUMBER|RANK|DENSE_RANK|NTILE)\b',
+    'lag': r'\b(?:LAG|LEAD)\b', 'frame': r'\bROWS\b', 'union': r'\b(?:UNION|INTERSECT|EXCEPT)\b'}
+def needs_of(sql, tags):
+    q = re.sub(r"'[^']*'", "''", re.sub(r'--[^\n]*', '', sql)); q = re.sub(r'\s+', ' ', q).strip().upper()
+    plain = re.sub(r'\bSELECT (DISTINCT )?(TOP \(?\d+\)? )?\*|\(\*\)|\.\*', ' ', q)
+    f = {k for k, p in FEATURES.items() if re.search(p, plain if k == 'math' else q)}
+    return sorted(f | (set(tags) - {'select-columns', 'order-by', 'top', 'aliases', 'distinct'}))
+skdata['needs'] = {}
+for ds, path in [(d['id'], d['questions']) for d in json.loads((root/'site/datasets.json').read_text())]:
+    skdata['needs'][ds] = {e['id']: needs_of(e['queries'][0]['tsql'], skdata['tags'].get(ds, {}).get(e['id'], []))
+                           for e in json.loads((root/'site'/path).read_text())['exercises'] if e.get('queries')}
 (root/'site/skills.json').write_text(json.dumps(skdata, separators=(',', ':')))
 sk_data = 'window.__SKILLS = ' + json.dumps(skdata, separators=(',', ':')) + ';'
 ccss = (root/'src/cards.css').read_text()
+coltypes = json.loads((root/'src/column_types.json').read_text())
+assert s.count('/*COLTYPES*/{}') == 1
+s = s.replace('/*COLTYPES*/{}', json.dumps(coltypes, separators=(',', ':')))
 sibs = json.loads((root/'concepts/worlds/siblings.json').read_text())
 assert s.count('/*SIBLINGS*/{}') == 1
 s = s.replace('/*SIBLINGS*/{}', json.dumps(sibs, separators=(',', ':')))

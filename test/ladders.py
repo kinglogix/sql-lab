@@ -8,7 +8,8 @@ BANK = json.loads((ROOT / 'site/questions.json').read_text())
 SQL = {e['id']: e['queries'][0]['tsql'] for e in BANK['exercises'] if e['queries']}
 SEQ = [['6.6', '6.7', '8.6'], ['6.8', '7.1', '7.6'], ['1.1', '2.6', '2.7'], ['2.8', '2.9', '2.10'],
        ['9.6', '9.7', '9.8'], ['J11', 'J12', 'J13'], ['J14', 'J4', 'J15'], ['W1.4', 'W4.1', 'W4.3']]
-SOME = dict(LEARNER, level='some', homeStarted=True, toolsAsked=True)
+TAUGHT = {t['id']: {'testedOut': '2026-01-01'} for t in json.loads((ROOT / 'site/learn/index.json').read_text())['topics']}   # a rung is offered only once taught
+SOME = dict(LEARNER, level='some', homeStarted=True, toolsAsked=True, learnTopics=TAUGHT)
 GET = "k => JSON.parse(localStorage.getItem('nwlab.' + k) || 'null')"
 ED = "document.querySelector('#main .CodeMirror').CodeMirror"
 
@@ -25,7 +26,7 @@ async def solve(pg, sql=None):
 async def nxt(pg): await pg.wait_for_timeout(450); await pg.click('#checkBtn.fwdbtn:visible, #status.pass .nextq:visible'); await pg.wait_for_timeout(350)
 
 async def start(pg):
-    await pg.evaluate("location.hash = 'home'"); await pg.wait_for_timeout(200)
+    await pg.evaluate("localStorage.removeItem('nwlab.justSolved'); location.hash = 'home'"); await pg.wait_for_timeout(200)   # each session is a later sitting
     again = pg.locator('#qsAgain')
     if await again.count() and await again.is_visible(): await again.click()
     else: await pg.evaluate('window.__sqlLabQuick()')

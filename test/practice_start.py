@@ -37,7 +37,7 @@ async def main(u):
         # the Practice tab, tapped from Home, moves off a finished question (bottom and top nav)
         for w, h, tab in ((412, 915, '#bnav button[data-b=practice]'), (1366, 900, '#topnav [data-v=practice]')):
             c = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=w < 700, has_touch=w < 900)
-            await c.add_init_script('if(!localStorage.getItem("nwlab.level"))for (const [k,v] of Object.entries(%s)) localStorage.setItem("nwlab."+k, JSON.stringify(v))' % json.dumps(dict(base, cur='FQ1.1', drafts={'FQ1.1': 'SELECT 1'})))
+            await c.add_init_script('if(!localStorage.getItem("nwlab.level"))for (const [k,v] of Object.entries(%s)) localStorage.setItem("nwlab."+k, JSON.stringify(v))' % json.dumps(dict(base, cur='FQ1.1', drafts={'FQ1.1': 'SELECT 1'}, learn={'fq-01-what-is-a-table': {'completedAt': '2026-12-01'}})))
             g = await c.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
             get = "JSON.parse(localStorage.getItem('nwlab.cur'))"
             await g.goto(u + '#practice'); await g.wait_for_selector('#main .CodeMirror'); await g.wait_for_timeout(700)

@@ -1138,7 +1138,9 @@
     outItems.push(...P(lim));
     return head.concat(outItems, tail);
   }
-  // T-SQL alias = expression in a select list  ->  expression AS alias
+  // T-SQL alias = expression in a select list  ->  expression AS alias.
+  // Also "a + b name": passPlus would take the bare name into the sum, so the AS is written in first.
+  const bareAfterPlus = (it, inf) => { if (!inf.alias || inf.eq) return false; const s = it.filter(isSig), p = s[s.length - 2]; return !!p && !['AS', 'COLLATE', 'OVER'].includes(W(p)) && inf.expr.some(x => isOp(x, '+')); };
   function passAliasEq(items) {
     return mapLists(items, l => {
       let out = l;
@@ -1146,8 +1148,9 @@
       for (let i = scopes.length - 1; i >= 0; i--) {
         const sc = splitScopes(out)[i]; if (!sc) continue;
         const ls = listStart(sc), le = listEnd(sc), parts = splitCommas(out.slice(ls, le));
-        if (!parts.some(it => itemInfo(it).eq)) continue;
-        const rebuilt = parts.map(it => { const inf = itemInfo(it); if (!inf.eq) return it; const tail = it.length && !isSig(it[it.length - 1]) ? [it[it.length - 1]] : []; return [{ k: 'ws', v: ' ' }, ...P(`${txt(inf.expr)} AS ${emit([inf.alias])}`), ...tail]; });
+        const fix = (it, inf) => inf.eq || bareAfterPlus(it, inf);
+        if (!parts.some(it => fix(it, itemInfo(it)))) continue;
+        const rebuilt = parts.map(it => { const inf = itemInfo(it); if (!fix(it, inf)) return it; const tail = it.length && !isSig(it[it.length - 1]) ? [it[it.length - 1]] : []; return [{ k: 'ws', v: ' ' }, ...P(`${txt(inf.expr)} AS ${emit([inf.alias])}`), ...tail]; });
         const flatList = rebuilt.reduce((acc, it, n) => acc.concat(n ? [{ k: 'op', v: ',' }] : [], it), []);
         out = out.slice(0, ls).concat(flatList, out.slice(le));
       }
@@ -1474,6 +1477,21 @@
       }
     }
   }
+  // ORDER BY inside a derived table, CTE or subquery, with no TOP or OFFSET, is refused by SQL Server (SQLite takes it).
+  // Only where that is certain: never the outermost query (even in brackets), a branch of UNION / EXCEPT / INTERSECT, or anything with FOR.
+  function checkNestedOrder(l, outermost) {
+    for (let i = 0; i < l.length; i++) {
+      const x = l[i]; if (!x.g) continue;
+      const before = l.slice(0, i).filter(isSig).pop(), after = l[nextSig(l, i + 1)];
+      const first = outermost && !before;
+      if (!first && isSubquery(x) && !SETOPS.has(W(before) || '') && W(before) !== 'ALL' && !SETOPS.has(W(after) || '')) {
+        const scopes = splitScopes(x.items), top = sc => { let j = nextSig(sc.l, sc.s + 1); if (/^(DISTINCT|ALL)$/.test(W(sc.l[j]) || '')) j = nextSig(sc.l, j + 1); return W(sc.l[j]) === 'TOP'; };
+        if (scopes.some(sc => sc.k.order !== undefined) && !scopes.some(sc => top(sc) || sc.k.offset !== undefined) && !x.items.some(y => W(y) === 'FOR'))
+          throw tsqlError('The ORDER BY clause is invalid in views, inline functions, derived tables, subqueries, and common table expressions, unless TOP, OFFSET or FOR XML is also specified. Sort in the outer query instead, with ORDER BY at the very end.');
+      }
+      checkNestedOrder(x.items, first);
+    }
+  }
   function checkStatement(items, ctx) {
     const F = flat(items);
     const meta = ctx.meta;
@@ -1505,6 +1523,7 @@
       const set = meta.cols.get(lname(last));
       if (set && set.size === 1 && set.has('bit')) throw tsqlError(`Operand data type bit is invalid for ${U.toLowerCase()} operator. SQL Server can't ${U} a BIT: count with CASE WHEN ... THEN 1 ELSE 0 END, or ${U}(CAST(col AS INT)).`);
     }
+    checkNestedOrder(items, true);
     checkScopes(items, ctx);
   }
 
@@ -2055,7 +2074,13 @@
     if (!right.length || right.length === n) return null;
     const mine = pick(got.rows, right);
     if (!sameRows(mine, pick(exp.rows, right.map(j => map[j])))) return null;
-    if (mine.length > 1 && new Set(mine.map(r => JSON.stringify(r))).size < 2) return null;
+    // The right columns must say which row is which. Flags, small counts and 1, 2, 3 ranks match whatever rows were picked.
+    const names = right.filter(j => {
+      const v = got.rows.map(r => r[j]); if (!v.every(x => x == null || isNum(x))) return true;
+      const own = new Set(v.map(Number)); if (own.size < v.length) return false;
+      return !(Math.min(...own) === 1 && Math.max(...own) === v.length);
+    });
+    if (!names.length || new Set(pick(got.rows, names).map(r => JSON.stringify(r))).size < got.rows.length) return null;
     const left = exp.columns.map((_, k) => k).filter(k => !used.has(k));
     const wrong = map.map((k, j) => k >= 0 ? null : { got: j, exp: left.includes(j) ? j : left.length === 1 ? left[0] : null }).filter(Boolean);
     return { right, wrong };

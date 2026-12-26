@@ -33,10 +33,10 @@ async def main():
                 await pg.locator('#qlesson').click(); await pg.wait_for_function("location.hash === '#drill-windows'"); check(True, f'{T}: the topic name leads back to its questions')
                 await pg.go_back(); await pg.go_back(); await pg.wait_for_timeout(300); check(await pg.evaluate('location.hash') == '#drill-windows', f'{T}: Back goes back')
                 await tab(pg, 'practice').click(); await pg.wait_for_selector('.dgrid')
-                await pg.locator('#drillAny').click(); await pg.wait_for_function("location.hash === '#practice'")
-                check((await pg.evaluate(GET, 'cur')).startswith('FQ'), f'{T}: Surprise me stays with what a new learner can do')
+                await pg.locator('#drillAny').click(); await pg.wait_for_function("location.hash.startsWith('#learn-fq-01')")
+                check(True, f'{T}: nothing taught yet, so Surprise me offers the first lesson')
                 # sandbox
-                await tab(pg, 'practice').click(); await pg.locator('#drillSand').click(); await pg.wait_for_selector('#drillv .CodeMirror'); await pg.wait_for_timeout(300)
+                await pg.evaluate("location.hash = 'drill'"); await pg.locator('#drillSand').click(); await pg.wait_for_selector('#drillv .CodeMirror'); await pg.wait_for_timeout(300)
                 await setsql(pg, "SELECT TOP 3 CompanyName, Country\nFROM dbo.Customers\nORDER BY CompanyName;"); await pg.locator('#sandRun').click(); await pg.wait_for_selector('.dout table'); await pg.wait_for_timeout(500)
                 check(await pg.locator('.dout tbody tr').count() == 3 and not re.search('Check answer|Expected', await pg.inner_text('#drillv')), f'{T}: runs, and nothing is checked')
                 await pg.locator('#sandKeep').click(); check(await pg.locator('.dkeptrow').count() == 1, f'{T}: a query can be kept')

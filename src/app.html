@@ -1568,7 +1568,7 @@ const today = () => isoDay(new Date());
 const addDays = (iso, n) => { const [y,m,d] = iso.split('-').map(Number); return isoDay(new Date(y, m-1, d+n)); };
 const niceDay = iso => { if (iso === today()) return 'today'; if (iso === addDays(today(), 1)) return 'tomorrow'; const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d).toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'}); };
 const isConcept = e => !e.queries || !e.queries.length;
-function recordSolve(id){ if (review[id]) return; const t = today(); review[id] = {solvedAt:t, reviews:0, nextDue:addDays(t, INTERVALS[0])}; dset('review', review); }
+function recordSolve(id){ noteSolved(id); if (review[id]) return; const t = today(); review[id] = {solvedAt:t, reviews:0, nextDue:addDays(t, INTERVALS[0])}; dset('review', review); }
 function recordReview(id){ const t = today(); const r = review[id] || {solvedAt:t, reviews:0}; r.reviews = (r.reviews||0) + 1; r.lastReview = t; r.nextDue = addDays(t, INTERVALS[Math.min(r.reviews, INTERVALS.length-1)]); review[id] = r; dset('review', review); return r; }
 /* A warm-up is at most three things, spread over topics and lessons where there is a choice, then ones with a new sibling
    question and newer skills. Never two whole-table questions, and no more than two lesson writes. */
@@ -1629,9 +1629,9 @@ function cousinOf(id, taken){
   const known = new Set();
   for (const d of DS) { const t = SKL.tags[d.id]; if (!t) continue; const p = d.id === dsId ? progress : dget('progress', {}, d.id);
     for (const q in p) if (p[q] === 'done') (t[q] || []).forEach(s => known.add(s)); }
-  const all = Q.exercises, at = all.findIndex(e => e.id === id);
+  const all = Q.exercises, at = all.findIndex(e => e.id === id), taught = taughtSkills();
   const c = all.slice(at + 1).concat(all.slice(0, Math.max(0, at))).find(e => !taken.has(e.id) && !isConcept(e) && tags[e.id] && tags[e.id][0] === skill
-    && progress[e.id] !== 'done' && !peeks[e.id] && UN.canQ(e.id) && tags[e.id].every(s => known.has(s)));
+    && progress[e.id] !== 'done' && !peeks[e.id] && UN.canQ(e.id) && isTaught(e.id, taught) && tags[e.id].every(s => known.has(s)));
   return c ? c.id : null;
 }
 /* A sibling is a question read and paired by hand: the same skill on another table, column or condition
@@ -1641,14 +1641,15 @@ const sibsOf = id => (SIBLINGS[dsId] || {})[id] || [];
 function siblingOf(id, taken){
   const r = review[id]; if (!r || progress[id] !== 'done' || withHelp(id)) return null;
   if (today() < addDays(r.lastReview || r.solvedAt, 3)) return null;
-  return sibsOf(id).find(s => !taken.has(s) && exById(s) && !progress[s] && !peeks[s] && !helpRec(s) && UN.canQ(s)) || null;
+  const taught = taughtSkills();
+  return sibsOf(id).find(s => !taken.has(s) && exById(s) && !progress[s] && !peeks[s] && !helpRec(s) && UN.canQ(s) && isTaught(s, taught)) || null;
 }
 const wuSibling = (w, i) => w.sib && w.sib[i] || null;
 function wuServe(id){
   wu.show = wu.show || [];
   if (wu.show[wu.i] && exById(wu.show[wu.i])) return wu.show[wu.i];
   const note = wuNotes()[id] || {}, had = note.show, taken = new Set([...wu.ids, ...wu.show]);
-  const kept = had && exById(had) && (had === id || progress[had] !== 'done'), fresh = kept ? null : siblingOf(id, taken);
+  const kept = had && exById(had) && (had === id || (progress[had] !== 'done' && isTaught(had, taughtSkills()))), fresh = kept ? null : siblingOf(id, taken);
   const show = kept ? had : fresh || cousinOf(id, taken) || id, sib = fresh || (kept && note.sib === had ? had : null);
   (wu.sib = wu.sib || [])[wu.i] = sib;
   wu.show[wu.i] = show; if (wu.res[wu.i] !== 'pass') wuNote(id, {show, sib}); return show;
@@ -1745,7 +1746,7 @@ function wuPass(){
     helpPut(id, x => { x.solvedAt = x.solvedAt || today(); x.with = helped; if (!helped && rewrite && first && first < today()) x.again = today(); });
     wuForget(id);
     if (helped && wuSibling(wu, wu.i)) wuNote(id, {show:id});   // the question they knew comes back, not another new one
-    const show = wuShown();
+    const show = wuShown(); noteSolved(show);
     if (show !== id) { progress[show] = 'done'; dset('progress', progress); recordSolve(show); helpPut(show, x => { x.solvedAt = x.solvedAt || today(); x.with = helped; }); }
   }
   // What they wrote, when they wrote it alone: the closing line names what it shows.
@@ -1863,7 +1864,8 @@ const REGULAR_START = 3;
 const qsStep = () => { const n = (LADDERS[dsId] || []).length; return Math.max(0, Math.min(n, dget('qsStep', store.get('level', null) === 'regular' ? REGULAR_START : 0) | 0)); };
 function quickLadder(){
   const all = LADDERS[dsId]; if (!all || !['some','regular'].includes(store.get('level', null))) return null;
-  const open = i => all[i].every(id => { const e = exById(id); return !!e && !isConcept(e) && UN.canQ(id); });
+  const taught = taughtSkills();   // a rung is offered only when all three are taught, and never when all three were solved minutes ago
+  const open = i => all[i].every(id => { const e = exById(id); return !!e && !isConcept(e) && fitsNow(id, taught); }) && !all[i].every(justSolved);
   const step = qsStep(); let at = step;
   if (at === all.length || !open(at)) {   // never further up than they have got to
     const seen = dget('qsSeen', {});
@@ -1896,20 +1898,20 @@ function useLastAnswer(){
 }
 function quickPlan(){
   const rung = quickLadder(); if (rung) return rung;
-  const all = allExercises(), used = new Set(), items = [], due = dueList();
+  const used = new Set(), items = [], due = dueList(), taught = taughtSkills();
   const ok = id => { const e = exById(id); return !!e && !isConcept(e) && !used.has(id) && UN.canQ(id); };
   const add = (id, k) => { used.add(id); items.push({id, k}); };
-  const recent = () => all.filter(e => ok(e.id) && progress[e.id] === 'done').sort((x, y) => { const rx = review[x.id] || {}, ry = review[y.id] || {}; return (ry.lastReview || ry.solvedAt || '').localeCompare(rx.lastReview || rx.solvedAt || ''); })[0];
-  const cur = exById(curId), ci = cur ? all.indexOf(cur) : 0;
-  const order = cur ? all.filter(x => x.lesson === cur.lesson).concat(all.slice(ci), all.slice(0, ci)) : all;
-  const nextNew = () => order.find(e => ok(e.id) && progress[e.id] !== 'done');
+  // solved before, the latest first, but not one solved minutes ago
+  const when = id => { const r = review[id] || {}; return r.lastReview || r.solvedAt || ''; };
+  const recent = () => olderSolved(taught).filter(id => ok(id) && !justSolved(id)).sort((x, y) => when(y).localeCompare(when(x)))[0];
+  const nextNew = () => newQuestions(taught).find(ok);
   // (a) a review that is due, else a recent solve to rewrite from memory
-  const a = due.find(ok); if (a) add(a, 'review'); else { const r = recent(); if (r) add(r.id, 'recall'); }
-  // (b) the next new question on their path
-  const b = nextNew(); if (b) add(b.id, 'new');
+  const a = due.find(ok); if (a) add(a, 'review'); else { const r = recent(); if (r) add(r, 'recall'); }
+  // (b) the next new question they have been taught enough for
+  const b = nextNew(); if (b) add(b, 'new');
   // (c) a due lesson card, else another due review, else another new question, else another recent solve
   const c = due.find(id => !used.has(id) && lcard(id)); if (c) add(c, 'review');
-  else { const d = due.find(ok); if (d) add(d, 'review'); else { const n = nextNew(); if (n) add(n.id, 'new'); else { const r = recent(); if (r) add(r.id, 'recall'); } } }
+  else { const d = due.find(ok); if (d) add(d, 'review'); else { const n = nextNew(); if (n) add(n, 'new'); else { const r = recent(); if (r) add(r, 'recall'); } } }
   return items;
 }
 $('#qsReuse').onclick = useLastAnswer;
@@ -1917,7 +1919,7 @@ function startQuick(){
   const items = quickPlan(); if (!items.length) { renderHome(); return; }
   closeModalQuiet();
   wu = {ids: items.map(x => x.id), i:0, res:[], peek:[], checked:[], qs:{kinds: items.map(x => x.k), t0:Date.now(), elapsed:0}};
-  if (items.at != null) wu.qs.ladder = items.at;
+  if (typeof items.at === 'number') wu.qs.ladder = items.at;   // a plain list has Array's own .at, which is not a rung
   openWu(); go('practice');
 }
 function resumeQuick(){
@@ -1972,8 +1974,10 @@ function endQuick(w, early){
   if (up) sh.append(el('p',{id:'qsNext',class:'hsub2',text:'Next time, one step harder.'}));
   const row = el('div',{class:'qactions'});
   const again = w.qs.mix ? mixPool(w.qs.mix).length > 0 : quickPlan().length > 0;
+  const offer = !again && !w.qs.mix ? lessonOffer() : null;   // nothing more they have been taught: the next lesson instead
+  if (offer) row.append(el('button',{class:'btn primary',id:'qsLesson',text:'Next lesson',title:offer.title,onclick:() => { closeModalQuiet(); offer.run(); }}));
   if (again) row.append(el('button',{class:'btn primary',id:'qsAgain',text: w.qs.mix ? 'Mix again' : w.qs.ladder != null ? 'Another round' : 'Another 5 minutes',onclick: w.qs.mix ? () => startMix(w.qs.mix) : startQuick}));
-  row.append(el('button',{class: again ? 'btn' : 'btn primary',id:'qsHome',text:'Back home',onclick:() => { closeModalQuiet(); go('home'); }}));
+  row.append(el('button',{class: again || offer ? 'btn' : 'btn primary',id:'qsHome',text:'Back home',onclick:() => { closeModalQuiet(); go('home'); }}));
   sh.append(row); m.append(sh); m.onclick = ev => { if (ev.target === m) closeModalQuiet(); };
   if (window.createSky && skyShow()) { try { qsSky = seasonsDress(createSky(spot, {coat:'red', size:64, style:'cel', x:0})); qsSky.el.dataset.qs = '1'; setTimeout(() => { if (qsSky) { qsSky.jump(); if (done && !skyRM()) qsSky.celebrate(1800); } }, 250); } catch (x) {} }
   renderHome();
@@ -2019,7 +2023,7 @@ function expected(e){
   expectedCache[e.id] = out; return out;
 }
 function schemaText(){
-  return TABLES().map(t => `${t.includes(' ')?'['+t+']':t}(${DATA[t].columns.map((c,i)=>c+' '+DATA[t].types[i]).join(', ')}) -- ${DATA[t].rows.length} rows`).join('\n');
+  return TABLES().map(t => `${t.includes(' ')?'['+t+']':t}(${DATA[t].columns.map((c,i)=>c+' '+colTypes(DATA[t])[i]).join(', ')}) -- ${DATA[t].rows.length} rows`).join('\n');
 }
 function spacedTables(){ return TABLES().filter(t => t.includes(' ')).map(t => `[${t}]`); }
 function dsText(){ const m = dsMeta(); return `${m.title}${m.tagline ? ' (' + m.tagline.replace(/\.$/,'') + ')' : ''}`; }
@@ -2269,7 +2273,7 @@ function gridEl(res, max=300, opts={}){
   const first = res.rows.slice(0, max);   // a number column's name sits above its numbers
   res.columns.forEach((c, i) => hr.append(el('th',{class: first.some(r => typeof r[i] === 'number') && first.every(r => r[i] == null || typeof r[i] === 'number') ? 'num' : '', text:c}))); t.append(el('thead',{},hr));
   const tb = el('tbody');
-  for (const r of res.rows.slice(0,max)) { const tr = el('tr'); for (const v of r) { const isNum = typeof v === 'number'; tr.append(el('td',{class:v==null?'null':(isNum?'num':''), text: v==null?'NULL':(isNum && !Number.isInteger(v) ? String(Math.round(v*10000)/10000) : String(v))})); } tb.append(tr); }
+  for (const r of res.rows.slice(0,max)) { const tr = el('tr'); for (const v of r) { const isNum = typeof v === 'number'; tr.append(el('td',{class:v==null?'null':(isNum?'num':''), text: cellText(v)})); } tb.append(tr); }
   t.append(tb); frag.append(el('div',{class:'gridwrap',tabindex:'0',role:'group','aria-label':'Result table, scrolls'},t)); return frag;
 }
 /* Solution tab: locked until the learner has pressed Check on this question (or solved it, or chose to peek). */
@@ -2283,6 +2287,8 @@ function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) +
 function calmAfterReveal(){ const s = $('#status'); if (s.classList.contains('fail')) { s.className = 'status show info'; s.textContent = ''; s.append(el('span',{text:'Answer shown. Take your time, then write or copy it and Check.'})); } }
 const plural = (n, w) => `${n.toLocaleString()} ${w}${n===1?'':'s'}`;
 function expMeta(e){ if (!e || isConcept(e)) return null; const ok = expected(e).filter(r => !r.error); const x = ok.find(r => r.columns.length); return x ? {rows:x.rows.length, cols:x.columns.length} : ok.length ? {rows:0, cols:0} : null; }
+// A value as every table shows it: no float noise (667.2900000000001 is 667.29).
+const cellText = v => v == null ? 'NULL' : typeof v === 'number' && !Number.isInteger(v) ? String(Math.round(v * 10000) / 10000) : String(v);
 // "What's different" after a failed Check: counts and a few missing / extra rows (the expected rows are already
 // visible in Expected output, so this never reveals the solution query).
 function diffEl(x){
@@ -2294,7 +2300,7 @@ function diffEl(x){
   if (d.gotCols !== d.expCols) line(`You return ${plural(d.gotCols,'column')}; the expected result has ${plural(d.expCols,'column')}.`);
   else line(`Rows: yours ${d.gotRows.toLocaleString()} · expected ${d.expRows.toLocaleString()}.`);
   const mini = (cols, rows) => { const t = el('table',{class:'grid mini'}); const hr = el('tr'); cols.forEach(c => hr.append(el('th',{text:c}))); t.append(el('thead',{},hr));
-    const tb = el('tbody'); rows.forEach(r => { const tr = el('tr'); r.forEach(v => tr.append(el('td',{text: v == null ? 'NULL' : String(v)}))); tb.append(tr); }); t.append(tb); return el('div',{class:'gridwrap mini'}, t); };
+    const tb = el('tbody'); rows.forEach(r => { const tr = el('tr'); r.forEach(v => tr.append(el('td',{text:cellText(v)}))); tb.append(tr); }); t.append(tb); return el('div',{class:'gridwrap mini'}, t); };
   if (d.compared) {
     if (d.missingCount) { card.append(el('p',{class:'wdk',text:`Missing from yours: ${plural(d.missingCount,'row')}` + (d.missingCount > d.missing.length ? ` (first ${d.missing.length})` : '')})); card.append(mini(d.expColumns, d.missing)); }
     if (d.extraCount) { card.append(el('p',{class:'wdk',text:`Extra in yours: ${plural(d.extraCount,'row')}` + (d.extraCount > d.extra.length ? ` (first ${d.extra.length})` : '')})); card.append(mini(x.cols, d.extra)); }
@@ -2331,7 +2337,7 @@ function columnNote(got, exp, e){
   const right = c.right.map(short); if (right.some(t => !t) || c.wrong.some(w => w.got >= ORDINALS.length)) return '';
   const who = (w, cap) => `${cap ? 'Your' : 'your'} ${ORDINALS[w.got]} column` + (short(w.got) ? `, ${short(w.got)},` : '');
   const head = `${list(right)} ${right.length === 1 ? 'is' : 'are'} right.`;
-  if (c.wrong.length > 1) return `${head} ${list(c.wrong.map((w, i) => who(w, !i)))} don't match yet.`;
+  if (c.wrong.length > 1) return `${head} ${list(c.wrong.map((w, i) => (i ? '' : 'Your ') + ORDINALS[w.got]))} columns don't match yet.`;
   const w = c.wrong[0], want = w.exp == null ? '' : exp.columns[w.exp];
   const named = want && ([...document.querySelectorAll('#qreturns .rcol')].some(x => x.getClientRects().length && x.textContent.toLowerCase() === want.toLowerCase())
     || new RegExp('(^|[^\\w])' + want.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\w])', 'i').test(e.prompt));
@@ -2351,7 +2357,7 @@ function hintFor(e, sql){
 // The first concrete difference, from the same data as "What's different" (nothing that view would not show).
 function diffLine(x){
   const d = x.d; if (x.whole || !d.compared || d.gotCols !== d.expCols) return '';   // the verdict already says how the sizes differ
-  const v = c => { const t = c == null ? 'NULL' : String(c); return t.length > 24 ? t.slice(0, 23) + '…' : t; };
+  const v = c => { const t = cellText(c); return t.length > 24 ? t.slice(0, 23) + '…' : t; };
   const row = r => r.slice(0, 4).map(v).join(', ') + (r.length > 4 ? ', …' : '');
   if (d.missingCount === 1 && d.extraCount === 1) {
     const a = d.extra[0], b = d.missing[0], at = a.map((c, i) => v(c) === v(b[i]) ? -1 : i).filter(i => i >= 0);
@@ -2535,7 +2541,7 @@ function tableCard(t, isUsed, open){
   const spec = DATA[t]; const nm = t.includes(' ') ? `[${t}]` : t;
   const d = el('details',{class:'tbl', open: open});
   d.append(el('summary',{}, isUsed ? el('span',{class:'used'}) : null, el('span',{text:nm}), el('span',{class:'n',text:spec.rows.length.toLocaleString()+' rows'})));
-  const cols = el('div',{class:'cols'}); spec.columns.forEach((c,i) => { cols.append(el('span',{text:c}), el('span',{class:'ty',text:spec.types[i].toLowerCase()})); });
+  const cols = el('div',{class:'cols'}); spec.columns.forEach((c,i) => { cols.append(el('span',{text:c}), el('span',{class:'ty',text:colTypes(spec)[i].toLowerCase()})); });
   const slot = el('div');
   const acts = el('div',{class:'acts'},
     el('button',{class:'btn',text:'Preview 25 rows',onclick:()=>{ slot.textContent=''; slot.append(gridEl(NWEngine.run(db, `SELECT TOP 25 * FROM ${nm}`), 25)); }}),
@@ -2680,7 +2686,7 @@ function previewStartup(){
 /* Every nwlab.* key the app writes is in one of these three lists (test/save_safety.py fails on a new one that is not).
    Start over erases the first two; the third is what Settings promises to keep. */
 const LEARNING_KEYS = ['userName','askedName','tools','toolsAsked','qsStep','sheetView','level','homeStarted','world','worldAsked','dataset',
-  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer'];
+  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer','justSolved'];
 const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes','qsStep','qsSeen','qsPoor'];   // one set per world
 const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
   'seasonMode','specialDays','feedbackAsked','keepAsked','backupMade','backupAsk','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
@@ -3113,7 +3119,7 @@ function connectAI(manual){
   tryUse();
 }
 
-const HABITS = "**Run order (not write order)**\n```\nFROM / JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → TOP\n```\n- Aliases from SELECT work only in ORDER BY.\n- WHERE can't see aggregates; HAVING can.\n\n**This lab vs SSMS**\n- The engine here is SQLite with SQL Server habits translated: `dbo.`, `TOP n`, `[brackets]`, `ISNULL`, `LEN`, `YEAR()`, `MONTH()`, `DATEDIFF(day, a, b)`, `DATEADD`, `EOMONTH` all work.\n- Dates are stored as text `'YYYY-MM-DD'`, so compare with `'1997-01-01'` style literals.\n- `TOP ... WITH TIES`, `TOP n PERCENT`, window functions, CTEs and FULL OUTER JOIN work.\n- Some SQL Server features are not supported yet; the list is on the About page.\n- Whole number / whole number drops decimals, just like SQL Server: use `100.0 *` or `* 1.0`.\n\n**Habits**\n- One clause per line, aliases on every table in a join.\n- Check row counts before and after each join.\n- Safe ratio: `SUM(a) * 1.0 / NULLIF(SUM(b), 0)`.";
+const HABITS = "**Run order (not write order)**\n```\nFROM / JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → TOP\n```\n- Aliases from SELECT work only in ORDER BY.\n- WHERE can't see aggregates; HAVING can.\n\n**This lab vs SSMS**\n- The engine here is SQLite with SQL Server habits translated: `dbo.`, `TOP n`, `[brackets]`, `ISNULL`, `LEN`, `YEAR()`, `MONTH()`, `DATEDIFF(day, a, b)`, `DATEADD`, `EOMONTH` all work.\n- Write dates as `'YYYY-MM-DD'` in quotes, like `'1997-01-01'`.\n- `TOP ... WITH TIES`, `TOP n PERCENT`, window functions, CTEs and FULL OUTER JOIN work.\n- Some SQL Server features are not supported yet; the list is on the About page.\n- Whole number / whole number drops decimals, just like SQL Server: use `100.0 *` or `* 1.0`.\n\n**Habits**\n- One clause per line, aliases on every table in a join.\n- Check row counts before and after each join.\n- Safe ratio: `SUM(a) * 1.0 / NULLIF(SUM(b), 0)`.";
 
 
 /* ---------- editor (CodeMirror with SSMS-style suggestions) ---------- */
@@ -3237,7 +3243,7 @@ function scopeTables(text){
   const re = /\b(?:FROM|JOIN)\s+(?:\w+\.)?(\[[^\]]+\]|\w+)(?:\s+(?:AS\s+)?(?!ON\b|WHERE\b|LEFT\b|RIGHT\b|INNER\b|FULL\b|CROSS\b|JOIN\b|GROUP\b|ORDER\b|HAVING\b)(\w+))?/gi; let m;
   while ((m = re.exec(text))) {
     const t = findTable(m[1]);
-    if (t) { found.push({table:t, alias:m[2] || null, cols: DATA[t].columns, types: DATA[t].types, kind:'table'}); continue; }
+    if (t) { found.push({table:t, alias:m[2] || null, cols: DATA[t].columns, types: colTypes(DATA[t]), kind:'table'}); continue; }
     const v = vs.find(x => !x.isAlias && x.name.toLowerCase() === m[1].replace(/[\[\]]/g,'').toLowerCase());
     if (v) found.push({table: v.name, alias: m[2] || null, cols: v.cols, kind: 'CTE'});
   }
@@ -3273,7 +3279,7 @@ function blockSources(own, vs){
   const re = /\b(?:FROM|JOIN)\s+(?:\w+\.)?(\[[^\]]+\]|\w+)(?:\s+(?:AS\s+)?(?!ON\b|WHERE\b|LEFT\b|RIGHT\b|INNER\b|FULL\b|CROSS\b|JOIN\b|GROUP\b|ORDER\b|HAVING\b)(\w+))?/gi; let m;
   while ((m = re.exec(own))) {
     const t = findTable(m[1]);
-    if (t) { found.push({table:t, alias:m[2] || null, cols: DATA[t].columns, types: DATA[t].types, kind:'table'}); continue; }
+    if (t) { found.push({table:t, alias:m[2] || null, cols: DATA[t].columns, types: colTypes(DATA[t]), kind:'table'}); continue; }
     const v = vs.find(x => !x.isAlias && x.name.toLowerCase() === m[1].replace(/[\[\]]/g,'').toLowerCase());
     if (v) found.push({table: v.name, alias: m[2] || null, cols: v.cols, kind: 'CTE'});
   }
@@ -3321,7 +3327,7 @@ function sqlHint(ed){
     else {
       const qq = q.replace(/[\[\]]/g,''); const ci0 = ed.indexFromPos(CodeMirror.Pos(cur.line, start)); const vs0 = virtualSources(text);
       let f = null; for (const own of queryBlocks(text, ci0)) { f = blockSources(own, vs0).find(s => (s.alias || '').toLowerCase() === qq || (!s.alias && s.table.toLowerCase() === qq) || s.table.toLowerCase() === qq); if (f) break; }
-      if (!f) f = aliasMap(text)[qq]; if (!f) { const t = findTable(q); if (t) f = {cols: DATA[t].columns, types: DATA[t].types, kind:'table'}; }
+      if (!f) f = aliasMap(text)[qq]; if (!f) { const t = findTable(q); if (t) f = {cols: DATA[t].columns, types: colTypes(DATA[t]), kind:'table'}; }
       if (f) items = f.cols.map((c, i) => ({text:c, k: f.types ? f.types[i].toLowerCase() : f.kind + ' column'}));
     }
   } else {
@@ -3526,13 +3532,17 @@ function defaultEx(){
 function resetDb(){ if (db) { try { db.close(); } catch (e) {} } db = NWEngine.load(SQL, DATA); for (const k in expectedCache) delete expectedCache[k]; colCache.clear(); }
 async function fetchJSON(url){ const r = await fetch(url, {cache:'no-cache'}); if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }
 // Load questions (and optionally data) for a dataset; remembers the result for the home cards.
+/* SQL Server's names for the column types (src/column_types.json), for display; the engine keeps the dataset's own */
+const COLTYPES = /*COLTYPES*/{};
+const colTypes = spec => spec.shown || spec.types;
+function nameTypes(id, data){ for (const t in data) { const m = (COLTYPES[id] || {})[t]; if (m) data[t].shown = data[t].columns.map((c, i) => m[c] || data[t].types[i].toLowerCase()); } }
 async function fetchDataset(id, withData){
   const m = dsMeta(id); const info = dsInfo[id] || (dsInfo[id] = {});
   try {
     const [q, data] = await Promise.all([info.q || fetchJSON(m.questions), withData && !info.data ? fetchJSON(m.data) : info.data]);   // side by side: one wait, not two
     info.q = q;
     if (!info.q || !Array.isArray(info.q.exercises) || !info.q.exercises.length) throw new Error('no questions');
-    if (withData) { info.data = data; if (!info.data || !Object.keys(info.data).length) { info.data = null; throw new Error('no data'); } }
+    if (withData) { info.data = data; if (!info.data || !Object.keys(info.data).length) { info.data = null; throw new Error('no data'); } nameTypes(id, info.data); }
     info.status = 'ok'; return info;
   } catch (err) { info.status = 'fail'; info.q = null; info.data = null; throw err; }
 }
@@ -3834,8 +3844,10 @@ function homeContinue(n){
 }
 // Another dataset is open (when a second one exists): Up next is simply where you left off there. The Path is Northwind's.
 function homeDataset(){
-  const e = exById(curId) || exById(defaultEx()), S = LRN.index ? pathStops() : [], p = Object.keys(progress).length;
-  return {kind:'dataset', S, stop:S.find(o => o.cur) || null, topic:null, started: p > 0, mins:0, eyebrow:`Up next · ${dsShort()}`, title: e ? shortOf(e) : 'Practice', segs:[], prompt: e ? e.prompt : '', run: () => go('practice')};
+  const S = LRN.index ? pathStops() : [], p = Object.keys(progress).length, pick = practicePick();
+  const lesson = pick && pick.lesson, e = pick && pick.id ? exById(pick.id) : null;
+  if (lesson) return {kind:'dataset', S, stop:S.find(o => o.cur) || null, topic:null, started: p > 0, mins:0, eyebrow:`Up next · ${dsShort()}`, title: lesson.title, segs:[], prompt:'', run: lesson.run};
+  return {kind:'dataset', S, stop:S.find(o => o.cur) || null, topic:null, started: p > 0, mins:0, eyebrow:`Up next · ${dsShort()}`, title: e ? shortOf(e) : 'Practice', segs:[], prompt: e ? e.prompt : '', run: () => { if (e && e.id !== curId && openEx(e.id) === false) return; go('practice'); }};
 }
 function homeSkyFirst(host){
   if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }

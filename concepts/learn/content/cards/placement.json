@@ -228,12 +228,12 @@
   "id": "pl-cte",
   "stop": "ctes",
   "kind": "bug",
-  "q": "This should list customers with more than 20 orders. One line is wrong. Tap it.",
+  "q": "This should list customers with more than 20 orders, and how many. One line is wrong. Tap it.",
   "lines": [
    "WITH big AS (",
    "  SELECT CustomerID, COUNT(*) AS n",
    "  FROM dbo.Orders GROUP BY CustomerID)",
-   "SELECT CustomerID FROM big",
+   "SELECT CustomerID, n FROM big",
    "WHERE orders > 20;"
   ],
   "answer": 4,

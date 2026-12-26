@@ -66,7 +66,7 @@ async def main():
             check(await pg.evaluate('location.hash') == '#practice', 'starts in practice')
             s = await strip(pg); check('1 of' in s, 'strip: ' + s)
             n = int(s.split(' of ')[1].split()[0]); check(n == 1 or n == 2, 'new user gets what exists (no fabricating): %d item(s)' % n)
-            q1 = await qid(pg); check(q1 == 'D1' or q1.startswith('1.'), 'first new question on the path: ' + q1)
+            q1 = await qid(pg); check(q1.startswith(('FQ', '1.')), 'first new question is one already taught (not D1, subqueries are still under way): ' + q1)
             check((await pg.evaluate(CM + ".getValue()")).strip().startswith('-- Tables you need'), 'new question opens with its normal starter (not blank)')
             await solve_current(pg)
             check(await pg.evaluate("JSON.parse(localStorage.getItem('nwlab.progress'))['%s']" % q1) == 'done', 'solve recorded in progress')

@@ -100,3 +100,4 @@
 @media (max-height:720px){#shelf .sh-app{--t:clamp(32px,5.7dvh,40px)}#shelf .sh-unit{top:24px}#shelf .sh-talk{height:262px;padding-top:10px}#shelf p{margin-top:3px;font-size:15px;line-height:1.35}#shelf .sh-sql{margin-top:7px;padding:5px 14px;gap:1px}#shelf .sh-know{min-height:40px;margin-top:2px}}
 @media (prefers-reduced-motion:reduce){#shelf *,#shelf *::before{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}}
 #shelf .sh-kind{display:block}
+@media (max-height:619px){#shelf .sh-kind{display:none}}   /* a very short screen keeps the shelf clear */
