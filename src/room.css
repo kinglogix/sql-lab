@@ -1,0 +1,53 @@
+/* Sky's room (src/room.js): keepsakes in the room band, the #room page and the "for Sky's room" line.
+   The keepsake colours are the room art's own (src/lofi/scenes.py DAY / NIGHT). */
+.kp{--k-ink:#4a2f2a;--k-wood:#c38a5c;--k-wood2:#a8714a;--k-cream:#fff4e2;--k-terra:#c4664a;--k-teal:#5e9a94;--k-gold:#d9a84e;--k-rose:#d99a8c;--k-sage:#7fa46e;--k-glass:#cfe0dc;--k-glow:0;
+  display:block;width:100%;height:100%;overflow:visible;stroke:var(--k-ink);stroke-width:0;line-height:0}
+:root:is(.lofi-night,.theme-dark) .kp{--k-ink:#17122a;--k-wood:#8a5f5a;--k-wood2:#6f4850;--k-cream:#d3c4ae;--k-terra:#a85c50;--k-teal:#4a7f84;--k-gold:#c2964a;--k-rose:#a8707c;--k-sage:#557a66;--k-glass:#55678f;--k-glow:.16}
+.kp .wood{fill:var(--k-wood)}.kp .wood2{fill:var(--k-wood2)}.kp .cream{fill:var(--k-cream)}.kp .terra{fill:var(--k-terra)}.kp .teal{fill:var(--k-teal)}
+.kp .gold{fill:var(--k-gold)}.kp .rose{fill:var(--k-rose)}.kp .sage{fill:var(--k-sage)}.kp .glass{fill:var(--k-glass)}.kp .none{fill:none}
+.kp .ln{fill:none;stroke:var(--k-ink)}.kp .s-wood{fill:none;stroke:var(--k-wood)}.kp .stitch{fill:none;stroke:var(--k-cream)}
+.kp .dot{fill:var(--k-ink)}.kp .shade{fill:var(--k-ink);opacity:.14}.kp .glow{fill:#ffd27a;opacity:var(--k-glow)}
+.kp.ghost *{fill:none!important;stroke:var(--muted)!important;opacity:.6!important;stroke-dasharray:2.5 3.5;stroke-width:1.3!important}
+.kp.ghost :is(.dot,.shade,.glow){display:none}
+
+.hroom .stage>.kps{position:static}
+.hroom .kpat{position:absolute;pointer-events:none}
+:root.sky-hidden .hroom :is(.kps,.roomtag){display:none}
+:root.lofi .hroom:not(.rbig){cursor:pointer}
+:root.sky-hidden .hroom{cursor:auto!important}
+/* a paper name tag on the top edge of the frame */
+.roomtag{position:absolute;right:16px;top:-10px;z-index:5;font:600 .72rem/1 var(--disp,Fredoka,sans-serif);letter-spacing:.01em;color:var(--fg);background:var(--card);
+  border:1.5px solid var(--ink);border-radius:999px;padding:4px 10px 5px;text-decoration:none;white-space:nowrap}
+.roomtag::after{content:'';position:absolute;inset:-9px -6px}
+.roomtag:focus-visible{outline:2.5px solid var(--sky);outline-offset:2px}
+.kpat .kp .sway{animation:kp-sway 5s ease-in-out infinite alternate;transform-origin:15px 12px}
+@keyframes kp-sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+
+.roomdlg{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border:0;padding:0;background:var(--bg);color:var(--fg);overflow:auto}
+.roomdlg .rwrap{max-width:1040px;margin:0 auto;padding:14px 16px calc(32px + env(safe-area-inset-bottom))}
+.roomdlg .rtop{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.roomdlg .rtop .btn{min-height:44px}
+.roomdlg h1{font:600 1.5rem/1.2 var(--disp,Fredoka,sans-serif);margin:0}
+.roomdlg h1:focus{outline:none}
+.roomdlg .rview{display:flex;flex-direction:column;gap:10px}
+:root.lofi .roomdlg .hroom.rbig{flex:none;display:block;width:100%;background-color:var(--deskwall)}
+.roomdlg .rnone{color:var(--muted);margin:14px 4px 0}
+.roomdlg .rlist{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:12px}
+.roomdlg .rk{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 10px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
+.roomdlg .rk.soon{background:transparent;border-style:dashed}
+.roomdlg .rkart{width:96px;height:74px;padding:5px 8px;border-radius:12px;background:var(--deskwall)}
+.roomdlg .rk.soon .rkart{background:transparent}
+.roomdlg .rk h3{font:600 1rem/1.25 var(--disp,Fredoka,sans-serif);margin:6px 0 0}
+.roomdlg .rk p{margin:0;font-size:.82rem;color:var(--muted);line-height:1.35}
+.roomdlg .rk .btn{margin-top:auto;min-height:40px;min-width:104px}
+
+.roomgot{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px auto;padding:10px 14px;max-width:360px;border:1.5px dashed var(--line);border-radius:14px;background:var(--panel);text-align:left;animation:kp-in .4s ease-out both}
+.roomgot p{margin:0 0 2px;font-weight:600;line-height:1.3;color:var(--fg)}
+.roomgot .lnk{display:inline-block;padding:4px 0}
+.rgart{flex:none;width:56px;height:54px;padding:3px;border-radius:10px;background:var(--deskwall)}
+.rgsky{flex:none;position:relative;width:46px;height:46px;align-self:flex-end}
+.status .roomgot{margin:10px 0 0}
+@keyframes kp-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.kpat .kp .sway,.roomgot{animation:none}}
+:root.sky-rm :is(.kpat .kp .sway,.roomgot){animation:none}
+@media print{.roomtag,.roomgot{display:none}}
