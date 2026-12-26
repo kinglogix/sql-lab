@@ -46,6 +46,8 @@
           on = !!p[0]; body += p[1];
         });
         if (on) body += '</g>';
+        /* a <style> in one inline SVG reaches the whole page, so a still picture carries no animation classes at all */
+        if (o.reduced) body = body.replace(/ class="sa-[a-z]+"/g, '');
         var css = o.reduced ? '' : '<style>@media (prefers-reduced-motion:no-preference){.sa-rain{animation:sa-fall 1.3s linear infinite}.sa-snow{animation:sa-fall 11s linear infinite}.sa-steam{animation:sa-steam 7s ease-in-out infinite}.sa-glow{animation:sa-glow 9s ease-in-out infinite}.sa-bulb{animation:sa-glow 6s ease-in-out infinite}}@keyframes sa-fall{to{transform:translateY(96px)}}@keyframes sa-steam{0%,100%{opacity:.2;transform:translateY(2px)}50%{opacity:.7;transform:translateY(-3px)}}@keyframes sa-glow{0%,100%{opacity:1}45%{opacity:.9}55%{opacity:.96}}</style>';
         return '<svg xmlns="http://www.w3.org/2000/svg" class="study-art ' + cls + '" viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="100%" preserveAspectRatio="' + (cls === 'study-tall' ? 'xMidYMin' : 'xMidYMid') + ' slice" role="img" aria-label="' + label + '" stroke="' + c.ink + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' + css +
           '<defs><filter id="' + id + 'w" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/><feGaussianBlur stdDeviation=".3"/></filter>' + defs.join('') + '</defs>' + body + '</svg>';
