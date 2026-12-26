@@ -24,8 +24,9 @@
 @keyframes kp-sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
 
 .roomdlg{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border:0;padding:0;background:var(--bg);color:var(--fg);overflow:auto}
-.roomdlg .rwrap{max-width:1040px;margin:0 auto;padding:14px 16px calc(32px + env(safe-area-inset-bottom))}
-.roomdlg .rtop{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.roomdlg .rwrap{max-width:1040px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+/* the top bar stays put, clear of the phone's own status bar */
+.roomdlg .rtop{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:14px;margin:0 -4px 6px;padding:calc(10px + env(safe-area-inset-top,0px)) 4px 10px;background:var(--bg)}
 .roomdlg .rtop .btn{min-height:44px}
 .roomdlg h1{font:600 1.5rem/1.2 var(--disp,Fredoka,sans-serif);margin:0}
 .roomdlg h1:focus{outline:none}
