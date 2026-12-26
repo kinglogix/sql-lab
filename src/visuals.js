@@ -1195,7 +1195,7 @@ V['order-sort'] = {
       T.hd[K[1].c].classList.add('sqv-hc'); T.hd[K[1].c].style.setProperty('--c', PC[1]);
       var d = sortTo(2); setTies(2, d - 250); return d + 150;
     }]);
-    return { s: 'Start: ' + R.length + ' rows in the order the table stores them', ph: ph };
+    return { s: 'Start: ' + R.length + ' rows, not sorted yet', ph: ph };
   }
 };
 
