@@ -208,7 +208,7 @@ async def return_positions(page, url):
 
 async def quick_and_reference(page, url):
     await page.goto(url + "#home")
-    await page.locator("#qsBtn").click()
+    await page.locator("#qsBtn").evaluate("b => b.click()")   # a phone hides it beside today's question
     await expect(page.locator("#qsPos")).to_contain_text("1 of")
     await scroll_down(page, "#main")
     await page.locator("#wuSkip").evaluate("b => b.click()")

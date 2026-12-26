@@ -53,7 +53,8 @@ function taughtSkills(){
   for (const s of (LRN.index.path || {}).stops || []) if (s.kind !== 'learn' && ((ps[s.id] && ps[s.id].testedOut) || cs[s.course] === 'done')) add(s.ids || [], s.id);
   return set;
 }
-const taughtIn = (ds, id, taught) => { const n = ((SKL.needs || {})[ds] || {})[id]; return !!n && n.every(x => taught.has(x)); };
+const taughtIn = (ds, id, taught) => { const w = (SKL.needs || {})[ds]; if (!w) return true;   // a world without skill notes: nothing to hold back
+  const n = w[id]; return !!n && n.every(x => taught.has(x)); };
 // a question of a topic not begun waits for it, even when an earlier lesson happened to use the same SQL
 const topicBegun = (id, taught) => { if (taught.ids.has(dsKey(id)) || !(((SKL.needs || {})[dsId] || {})[id] || []).length) return true;
   const lesson = (exById(id) || {}).lesson, g = topicGroups().find(t => t.lessons.some(l => l.id === lesson));
