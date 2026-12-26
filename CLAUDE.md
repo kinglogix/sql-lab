@@ -20,6 +20,8 @@ can use, on web, installable app (PWA) and later Play Store / App Store (Capacit
 
 ## Style and essence (the brand: match this exactly)
 
+**Made for adults (2026-12-26).** Learners are 18 to 65. Lofi is a style, not childish: calm, warm, capable. Rules and a do/don't table: `concepts/study/PLAN.md`, "Grown-up lofi". Where anything below reads younger than that, those rules win.
+
 **The feeling.** A cosy study room you'd happily sit in for five minutes or an hour: warm paper, soft lamp light,
 string lights, a plant, a corgi napping on her bed. Think lofi hip-hop study stream, hand-drawn, never corporate.
 Learning feels calm and a little playful; mistakes feel safe. Every screen should pass the test "would this feel
@@ -88,7 +90,7 @@ Spreadsheets as a bridge ("See it in a spreadsheet", ten lessons): `concepts/lea
   special days), `src/visuals.js` (lesson visuals), `src/learn.js` + `concepts/learn/` (lessons; window functions done).
   `src/practice.js` (Practice front page, topics, sandbox) and `src/lookup.js` (Reference: Look it up), plan in `concepts/practice/PLAN.md`.
 - Coming back: `src/daily.js` + `concepts/daily/` (Today at the shop, Your week with Sky; rules for adding days in its README) and `src/room.js` (Sky's room: keepsakes).
-  Never show a daily list's rows before it is solved; never count days in a row; nothing earned is ever lost.
+  Never show a daily list's rows before it is solved; never count days in a row. **The study** (`concepts/study/PLAN.md`) replaces Sky's room; its "Grown-up lofi" rules apply to every screen and every line of text.
 - Data: `site/nw.json` + `site/questions.json` (Northwind, 150 questions) and the Starfall Arena world (100 questions), registered in `site/datasets.json`;
   40 lessons plus the opening chapter.
   Credit Portfolio is **archived** (2026-12-16, Kennis's decision) in `archive/`: see `archive/README.md` for what is there and how
