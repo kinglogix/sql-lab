@@ -19,7 +19,7 @@
   function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
   /* path with ink outline; rect; soft ellipse */
   function P(d, f, w, x) { return '<path d="' + d + '" fill="' + f + '"' + (w === 0 ? ' stroke="none"' : w ? ' stroke-width="' + w + '"' : '') + (x ? ' ' + x : '') + '/>'; }
-  function box(x, y, w, h, r) { r = r || 0; return r ? 'M' + n(x + r) + ' ' + n(y) + 'h' + n(w - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'v' + n(h - 2 * r) + 'q0 ' + r + ' -' + r + ' ' + r + 'h-' + n(w - 2 * r) + 'q-' + r + ' 0 -' + r + ' -' + r + 'v-' + n(h - 2 * r) + 'q0 -' + r + ' ' + r + ' -' + r + 'Z' : 'M' + n(x) + ' ' + n(y) + 'h' + n(w) + 'v' + n(h) + 'h' + n(-w) + 'Z'; }
+  function box(x, y, w, h, r) { r = Math.max(0, Math.min(r || 0, w / 2, h / 2)); return r ? 'M' + n(x + r) + ' ' + n(y) + 'h' + n(w - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'v' + n(h - 2 * r) + 'q0 ' + r + ' -' + r + ' ' + r + 'h-' + n(w - 2 * r) + 'q-' + r + ' 0 -' + r + ' -' + r + 'v-' + n(h - 2 * r) + 'q0 -' + r + ' ' + r + ' -' + r + 'Z' : 'M' + n(x) + ' ' + n(y) + 'h' + n(w) + 'v' + n(h) + 'h' + n(-w) + 'Z'; }
   function R(x, y, w, h, f, sw, r, extra) { return P(box(x, y, w, h, r), f, sw, extra); }
   function E(cx, cy, rx, ry, f, sw, extra) { return '<ellipse cx="' + n(cx) + '" cy="' + n(cy) + '" rx="' + n(rx) + '" ry="' + n(ry) + '" fill="' + f + '"' + (sw === 0 ? ' stroke="none"' : sw ? ' stroke-width="' + sw + '"' : '') + (extra ? ' ' + extra : '') + '/>'; }
   function L(d, col, w, o) { return '<path d="' + d + '" fill="none"' + (col ? ' stroke="' + col + '"' : '') + (w ? ' stroke-width="' + w + '"' : '') + (o ? ' opacity="' + o + '"' : '') + '/>'; }
@@ -193,7 +193,7 @@
     if (files.length) {
       files.forEach(function (name, j) {
         var hh = 40 + Math.floor(r() * 13), bw = 11, lean = j === files.length - 1 && j < 11 && j > 0;
-        var g1 = '<g' + (lean ? ' transform="rotate(-11 ' + fx + ' ' + y + ')"' : '') + '><title>' + esc(name) + '</title>';
+        var g1 = '<g' + (lean ? ' transform="rotate(-11 ' + fx + ' ' + y + ')"' : '') + '><tit' + 'le>' + esc(name) + '</title>';
         s += g1 + R(fx + (lean ? 4 : 0), y - hh, bw, hh, SPINE[j % SPINE.length], 1.3, 1.5) + R(fx + (lean ? 4 : 0) + 2, y - hh + 7, bw - 4, 13, c.pa, .8) + L('M' + (fx + (lean ? 4 : 0) + 3) + ' ' + (y - 9) + 'h5', c.pa, 1.4, .8) + '</g>';
         fx += bw + (lean ? 0 : .8);
       });
