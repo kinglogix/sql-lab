@@ -58,7 +58,9 @@ Pictures never change the facts. Sky never speaks or asks for help in a lesson; 
 
 Ten lessons also have a second picture, "See it in a spreadsheet": `concepts/learn/spreadsheet/README.md`.
 
-## Left alone on purpose
+See also `PICTURES_EVERYWHERE.md` (2026-12-26): the same style for the lessons once left alone, the older visuals, Path, Practice and Reference.
+
+## Left alone at first
 - fq-01, fq-02: the opening has just shown a table; choosing real columns is clearer with real columns.
 - sum-03, corr-04, cte-04 and all six window lessons: their pictures move the learner's own rows, and the movement already is the meaning.
 - Practice, tests out, reports, quick cards.
