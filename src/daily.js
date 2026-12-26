@@ -5,6 +5,7 @@
    Routes: #today · #today-<YYYY-MM-DD> (the last seven days). Nothing here counts days, and nothing moves the Path. */
 const DAY_LEVELS = ['first', 'basic', 'groups', 'deep'];
 const DAY_LINK = 'https://kinglogix.github.io/sql-lab/';
+var dayVeil = '';   // a day's list that is not solved yet: no preview of its rows anywhere
 let DAYS = [], dayWant = null, dayOpen = null, dayShown = '';   // dayOpen: the page on screen, {off:[], m, sky, db, data, keepDb, keepData}
 
 async function dailyInit(){ try { DAYS = (await fetchJSON('daily.json')).days || []; } catch (e) { DAYS = []; } }
@@ -98,7 +99,7 @@ function dayList(list, data){
 }
 function dayDispose(){
   if (!dayOpen) return; const P = dayOpen; dayOpen = null;
-  P.off.forEach(f => f());
+  P.off.forEach(f => f()); dayVeil = '';
   if (P.m) P.m.dispose();
   if (P.sky) { try { P.sky.destroy(); } catch (e) {} }
   document.body.classList.remove('typing', 'edtouch');
@@ -133,31 +134,32 @@ function renderDay(){
     P.db = NWEngine.load(SQL, P.data);
   } catch (e) { dayOpen = null; W.append(el('p',{class:'dlead',text:'Today’s table couldn’t be laid out. Please try again later.'})); return; }
   P.keepDb = db; P.keepData = DATA; db = P.db; DATA = P.data;
-  if (listed) renderDrawer();
 
   const rec = () => dayRec(iso) || {};
+  dayVeil = listed && !dayIsDone(rec()) ? listed.name : '';   // the Tables panel shows its columns only
+  if (listed) renderDrawer();
   const slot = el('div',{id:'dayReward'});   // the fact, once it is earned
   const after = el('div',{id:'dayAfter'});
   W.append(slot);
 
   const ask = el('section',{class:'qcard dayask'});
   for (const para of L.ask.split(/\n\n+/)) ask.append(/^Return:/.test(para) ? el('p',{class:'qprompt dayret'}, el('b',{text:'Return:'}), para.slice(7)) : el('p',{class:'qprompt',text:para}));
-  if (listed) {   // a long list opens with its first rows; the rest is one tap away
-    const all = NWEngine.run(P.db, `SELECT * FROM dbo.[${listed.name}]`), n = all.rows.length, long = n > 8;
-    const rows = el('div',{id:'dayRows'}), draw = open => { rows.textContent = ''; rows.append(gridEl(all, open || !long ? n : 6, {plain:true})); };
-    const more = long ? el('button',{class:'lnk',id:'dayMore',type:'button','aria-expanded':'false',text:`Show all ${n} rows`,onclick:() => {
-      const open = more.getAttribute('aria-expanded') !== 'true'; more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Show fewer' : `Show all ${n} rows`; draw(open); }}) : null;
-    draw(false);
-    ask.append(el('div',{class:'daylist',id:'dayList'}, el('p',{class:'daylname'}, el('code',{text:'dbo.' + listed.name}), el('span',{text:listed.about})), rows, more));
+  // a list is named and described, never shown: the learner's own query is what opens it
+  if (listed) {
+    const all = NWEngine.run(P.db, `SELECT * FROM dbo.[${listed.name}]`), types = P.data[listed.name].types;
+    ask.append(el('div',{class:'daylist',id:'dayList'},
+      el('p',{class:'daylname'}, el('code',{text:'dbo.' + listed.name}), el('span',{class:'daycount',text:plural(all.rows.length, 'row')})),
+      el('p',{class:'dayabout',text:listed.about}),
+      el('p',{class:'daycols'}, ...all.columns.map((c, i) => el('span',{}, el('code',{text:c}), el('small',{text:types[i].toLowerCase()}))))));
   }
   const chips = el('div',{class:'dchips'}), peekSlot = el('div',{class:'dtable'}); let shown = null;
-  for (const t of tablesIn(L.solution)) {
+  for (const t of tablesIn(L.solution).filter(t => !listed || t !== listed.name)) {
     const c = el('button',{class:'dchip',type:'button','aria-pressed':'false','data-table':t}, el('span',{text:t}), el('small',{text:DATA[t].rows.length.toLocaleString()}));
     c.onclick = () => { chips.querySelectorAll('.dchip').forEach(x => x.setAttribute('aria-pressed', 'false')); peekSlot.textContent = ''; if (shown === t) { shown = null; return; } shown = t; c.setAttribute('aria-pressed', 'true');
       peekSlot.append(gridEl(NWEngine.run(P.db, `SELECT TOP 5 * FROM dbo.[${t}]`), 5, {plain:true})); peekSlot.querySelector('.gridmeta').textContent = `${t} · first 5 of ${DATA[t].rows.length.toLocaleString()} rows`; };
     chips.append(c);
   }
-  ask.append(el('p',{class:'daytlbl',text:'Tables (tap to look)'}), chips, peekSlot);
+  if (chips.childNodes.length) ask.append(el('p',{class:'daytlbl',text:'Tables (tap to look)'}), chips, peekSlot);
   W.append(ask);
 
   const host = el('div',{class:'lcm'}), wrap = el('div',{class:'editor-wrap tyon'}, host);
@@ -192,6 +194,8 @@ function renderDay(){
       const was = rec(), helped = !!was.peek;
       dayPut(iso, {level, sql, state: was.state === 'solved' || !helped ? 'solved' : 'helped', at: was.at || today()});
       say('pass', '✓ Correct. ' + c.why + (helped ? ' Solved with a little help.' : ''));
+      if (dayVeil) { dayVeil = ''; renderDrawer(); }
+      if (listed) out.hidden = true;   // the result moves up, beside the fact
       drawReward(true); drawAfter();
       return;
     }
@@ -201,7 +205,9 @@ function renderDay(){
     const note = !c.requirement && !whole ? columnNote(r, x, e) : '';
     say('fail', whole || '✗ Not yet. ' + (note || (c.why.replace('Compare a few rows with the expected output.', 'Compare your rows with the question.') + (comma ? ' ' + comma : ''))));
     if (!c.requirement && NWEngine.diff) {
-      const diff = {d:NWEngine.diff(r, x), cols:r.columns, whole, cnote:note}, line = !note && !whole ? diffLine(diff) : '';
+      const d = NWEngine.diff(r, x);
+      if (listed) Object.assign(d, {compared:false, missing:[], extra:[]});
+      const diff = {d, cols:r.columns, whole, cnote:note}, line = !note && !whole ? diffLine(diff) : '';
       if (line) status.append(el('span',{class:'diffline',text:line}));
       out.prepend(diffEl(diff));
     }
@@ -251,6 +257,12 @@ function renderDay(){
     if (solvedHere && harder) after.append(el('button',{class:'lnk',id:'dayHarder',type:'button',text:'Try the next level',onclick:() => switchTo(harder)}));
     else if (!dayIsDone(r) && (r.misses || 0) >= 2 && easier) after.append(el('button',{class:'lnk',id:'dayEasier',type:'button',text:'An easier one',onclick:() => switchTo(easier)}));
   }
+  /* what their query found, beside the fact */
+  function paid(){
+    let r; try { r = NWEngine.run(P.db, rec().sql); if (!NWEngine.grade(r, NWEngine.run(P.db, L.solution), {db:P.db, sql:rec().sql, ref:L.solution, prompt:L.ask}).pass) r = null; } catch (e) { r = null; }
+    if (!r && rec().state !== 'solved' && rec().state !== 'helped') return null;
+    return el('div',{class:'daypay',id:'dayResult'}, gridEl(r || NWEngine.run(P.db, L.solution), 100, {plain:true}));
+  }
   /* the reward */
   function drawReward(fresh){
     if (P.sky) { try { P.sky.destroy(); } catch (e) {} P.sky = null; }
@@ -262,6 +274,7 @@ function renderDay(){
       el('div',{class:'daysky','aria-hidden':'true'}, spot),
       el('span',{class:'heyebrow',text:'You found out'}),
       el('p',{class:'dayfact big',id:'dayFact',text:d.fact}),
+      listed ? paid() : null,
       el('p',{class:'daytick'}, el('span',{'aria-hidden':'true',text:'✓ '}), rec().state === 'helped' ? 'Solved with a little help' : early ? 'Solved' : 'Solved today'),
       early ? null : el('p',{class:'daytease',id:'dayTease',text:`Tomorrow: ${tomorrow}`}),
       el('div',{class:'dayends'}, el('button',{class:'btn primary',id:'dayHome',type:'button',text:'Back to Up next',onclick:() => go('home')}), share),

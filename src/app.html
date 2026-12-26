@@ -2273,7 +2273,7 @@ function gridEl(res, max=300, opts={}){
   const first = res.rows.slice(0, max);   // a number column's name sits above its numbers
   res.columns.forEach((c, i) => hr.append(el('th',{class: first.some(r => typeof r[i] === 'number') && first.every(r => r[i] == null || typeof r[i] === 'number') ? 'num' : '', text:c}))); t.append(el('thead',{},hr));
   const tb = el('tbody');
-  for (const r of res.rows.slice(0,max)) { const tr = el('tr'); for (const v of r) { const isNum = typeof v === 'number'; tr.append(el('td',{class:v==null?'null':(isNum?'num':''), text: cellText(v)})); } tb.append(tr); }
+  for (const r of res.rows.slice(0,max)) { const tr = el('tr'); for (const v of r) { const isNum = typeof v === 'number'; tr.append(el('td',{class:v==null?'null':(isNum?'num':/^\d{4}-\d\d-\d\d/.test(v)?'date':''), text: cellText(v)})); } tb.append(tr); }
   t.append(tb); frag.append(el('div',{class:'gridwrap',tabindex:'0',role:'group','aria-label':'Result table, scrolls'},t)); return frag;
 }
 /* Solution tab: locked until the learner has pressed Check on this question (or solved it, or chose to peek). */
@@ -2544,11 +2544,11 @@ function tableCard(t, isUsed, open){
   const cols = el('div',{class:'cols'}); spec.columns.forEach((c,i) => { cols.append(el('span',{text:c}), el('span',{class:'ty',text:colTypes(spec)[i].toLowerCase()})); });
   const slot = el('div');
   const acts = el('div',{class:'acts'},
-    el('button',{class:'btn',text:'Preview 25 rows',onclick:()=>{ slot.textContent=''; slot.append(gridEl(NWEngine.run(db, `SELECT TOP 25 * FROM ${nm}`), 25)); }}),
+    t === dayVeil ? null : el('button',{class:'btn preview',text:'Preview 25 rows',onclick:()=>{ slot.textContent=''; slot.append(gridEl(NWEngine.run(db, `SELECT TOP 25 * FROM ${nm}`), 25)); }}),
     el('button',{class:'btn',text:'Insert name',onclick:()=>insertAtCursor(`dbo.${nm}`)}));
   d.append(cols, acts, slot); return d;
 }
-function showTable(t){ openDrawer('tables'); setTimeout(() => { const ds = [...document.querySelectorAll('.tbl')]; const want = t.includes(' ')?`[${t}]`:t; const hit = ds.find(x => x.querySelector('summary span:not(.used)').textContent === want); if (hit){ hit.open = true; hit.querySelector('.acts .btn').click(); hit.scrollIntoView({block:'start'}); } }, 30); }
+function showTable(t){ openDrawer('tables'); setTimeout(() => { const ds = [...document.querySelectorAll('.tbl')]; const want = t.includes(' ')?`[${t}]`:t; const hit = ds.find(x => x.querySelector('summary span:not(.used)').textContent === want); if (hit){ hit.open = true; hit.querySelector('.acts .preview')?.click(); hit.scrollIntoView({block:'start'}); } }, 30); }
 function insertAtCursor(t){ if (cm) { cm.replaceSelection(t); cm.focus(); } else { const ta=$('#sql'); const a=ta.selectionStart, b=ta.selectionEnd; ta.value = ta.value.slice(0,a)+t+ta.value.slice(b); ta.selectionStart = ta.selectionEnd = a+t.length; ta.focus(); } saveDraft(); }
 
 /* ---------- tutor ---------- */
