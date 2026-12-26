@@ -62,7 +62,8 @@ function check(file, s) {
   if (EXEMPT[file]) t = t.replace(EXEMPT[file], '');
   if (CODE.test(t)) return;
   const prose = /\s/.test(t.trim());
-  const hit = t.match(NAMES) || t.match(SQL) || (prose && t.match(PROSE));
+  const lesson = /^(src\/pictures|concepts\/learn\/content)/.test(file);
+  const hit = t.match(NAMES) || t.match(SQL) || (prose && t.match(PROSE)) || (lesson && prose && !/^\.|\{/.test(t) && t.match(/(?<![-\w])(bowls?|spoons?|jar)(?![-\w])/i));
   if (hit) bad.push(`${file}: "${hit[0]}" in ${JSON.stringify(s.length > 130 ? s.slice(Math.max(0, hit.index - 60), hit.index + 70) : s)}`);
 }
 /* room.js is being replaced by the study; study*.js has its own tests */

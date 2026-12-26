@@ -1899,7 +1899,7 @@ var CSS = [
 '.sqs-ans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}',
 '.sqs-card{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 7px;padding:8px 12px;border-radius:12px;background:$card}',
 '.sqs-card b{font:600 28px/1.1 $hd;color:$fg}.sqs-card>span{font:600 15px/1.2 $hd;color:$fg}.sqs-card small{grid-column:1/-1;font:12px/1.4 $mo;color:$mu}',
-'.sqs-basket{--sqv-bc:$ink;padding:8px 6px 10px;border-radius:12px 12px 30px 30px;background:color-mix(in srgb,var(--sqs-wood) 34%,$card)}',
+'.sqs-basket{--sqv-bc:$ink;padding:8px 6px 10px;border-radius:8px 8px 14px 14px;background:color-mix(in srgb,var(--sqs-wood) 34%,$card)}',
 '.sqs-blbl{font:12.5px/1.3 $sa;color:$fg;text-align:center;margin-bottom:8px}',
 '.sqs-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 4px}',
 '.sqs-tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0 3px;border-radius:8px;background:$card;font:12px/1.2 $mo;color:$fg}',

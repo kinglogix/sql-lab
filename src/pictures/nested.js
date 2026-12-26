@@ -274,7 +274,7 @@ V.add('knock-knock', {
       var door = box('pn-door', way); box('pn-knob', door, '', 'i');
       var lane = box('pn-lane', h);
       var paw = box('pn-paw sqv-off', lane, TAP);
-      var tag = txt('pn-verdict sqv-off', h, mine.length ? 'a toy' : 'quiet', 'span');
+      var tag = txt('pn-verdict sqv-off', h, mine.length ? 'a toy' : 'no toy', 'span');
       return { el: h, plate: plate, door: door, paw: paw, tag: tag, yes: mine.length > 0, name: f[0], way: way };
     });
     var note = txt('pn-say', S, 'Each door is checked: any toys?', 'p');

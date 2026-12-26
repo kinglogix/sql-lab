@@ -271,13 +271,13 @@ V.add('sticky-note', {
 /* a stock bin seen from a little above, drawn at its real size: the inside and back rim go behind the items, the front
    wall, rim and label strip in front, so the items sit in it */
 function bowlArt(w, h) {
-  var top = 40, lip = 54, low = h - 3;
+  var top = 48, lip = 64, low = h - 3;
   var svg = function (body) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" aria-hidden="true">' + body + '</svg>'; };
   return {
     back: svg('<path d="M14 ' + top + 'H' + (w - 14) + 'L' + (w - 4) + ' ' + lip + 'H4z" fill="#7a5a44"' + INK + '/>'),
     front: svg('<path d="M4 ' + lip + 'H' + (w - 4) + 'L' + (w - 14) + ' ' + low + 'H14z" fill="#c89464"' + INK + '/>' +
       '<path d="M3 ' + (lip - 3) + 'h' + (w - 6) + 'v7H3z" fill="#d7a875"' + INK + '/>' +
-      '<path d="M19 ' + (lip + 12) + 'L24 ' + (low - 6) + '" fill="none" stroke="#e2bb8b" stroke-width="3" stroke-linecap="round"/>')
+      '<path d="M19 ' + (lip + 12) + 'L23 ' + (low - 5) + '" fill="none" stroke="#e2bb8b" stroke-width="3" stroke-linecap="round"/>')
   };
 }
 var SPOON = '<svg viewBox="0 0 22 56" aria-hidden="true"><g' + INK + '><path d="M8 3h6v20H8z" fill="#8a5a44"/><path d="M9.500 23h3v9h-3z" fill="#8d9a98"/><path d="M3 32h16v12q0 9-8 9t-8-9z" fill="#b7c4c1"/></g></svg>';
@@ -325,7 +325,7 @@ var WITH = [['WITH Counted AS (', 'name it', 0], ['  SELECT Name, COUNT(*) AS Ho
 V.add('mixing-bowl', {
   d: {}, gap: 2800,
   b: function (S, P, m) {
-    var Q = box(S, [['WITH Counted AS (', 'name it', 1], ['SELECT Name, COUNT(*) AS HowMany', ''], ['FROM Tray', ''], ['GROUP BY Name;', ''], ['SELECT Name, HowMany', '', 1], ['FROM Counted', 'from the bowl', 1], ['ORDER BY HowMany DESC;', '', 1]], true);
+    var Q = box(S, [['WITH Counted AS (', 'name it', 1], ['SELECT Name, COUNT(*) AS HowMany', ''], ['FROM Tray', ''], ['GROUP BY Name;', ''], ['SELECT Name, HowMany', '', 1], ['FROM Counted', 'from the bin', 1], ['ORDER BY HowMany DESC;', '', 1]], true);
     var C = counter(S), B = bowl(S, 'Counted', KINDS);
     var A = paper(S, 'Answer', ['Name', 'HowMany'], KINDS.map(function (n) { return [n, count(n)]; }), 1);
     return { s: 'Start: ten items on the tray, and an empty bin labeled Counted', ph: [
