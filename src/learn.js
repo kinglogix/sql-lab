@@ -956,6 +956,7 @@ function doneScreen(lid){
   else if (goal) d.append(el('p',{id:'lfinCan',text:'You can now ' + goal.replace(/^[A-Z](?=[a-z])/, ch => ch.toLowerCase())}));
   d.append(el('p',{class:'lfwhere',id:'lfinWhere',text:`Lesson ${x.i + 1} of ${x.n} in ${ttl(x.t)}`}));
   if (topicState(x.t).done === x.n) d.append(el('p',{class:'lfstop',id:'lfinStop',text:`That finishes ${ttl(x.t)}.`}));
+  if (window.SkyRoom) SkyRoom.moment(d, ['first-lesson', ...roomStops(x.t.id)]);
   d.append(el('button',{class:'btn primary lfgo',id:'lfinGo',type:'button',text:next.label,onclick:() => leave(next.fn)}),
     el('div',{class:'lfalt'}, el('button',{class:'lnk',id:'lfinPractice',type:'button',text:'A few practice questions',onclick:() => leave(practise)}),
       el('button',{class:'lnk',id:'lfinHome',type:'button',text:'Home',onclick:() => leave(() => go('home'))})));
@@ -967,6 +968,7 @@ function doneScreen(lid){
   document.body.append(d); d.showModal(); $('#lfinGo').focus({preventScroll:true});
   if (skyShow() && window.createSky) { try { sky = createSky(spot, {coat:'red', size:84, style:'cel', x:90, bowls:false, clickToJump:false}); skyWinTreat(sky, $('#lfinGo'), d); } catch (e) {} }
 }
+const roomStops = topic => ((LRN.index.path || {}).stops || []).filter(s => s.topic === topic).map(s => s.id);
 function enrolledCount(lid){ return Object.keys(review).filter(id => id.startsWith(lid + ':')).length; }
 function enrolLesson(lid, les){
   const t = today(); const cards = lcards(); let n = 0;
@@ -1046,6 +1048,7 @@ function testDone(){
       card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Topic done'}), el('p',{text:`All ${te.items.length} right on the first try, so ${ttl(t)} is marked done on your Path. The lessons stay open if you want a refresher.`}));
     }
     const tgt = pass ? null : topicPartial(card, t, te);
+    if (window.SkyRoom) SkyRoom.moment(card, ['first-lesson', ...roomStops(t.id)], {sky:true});
     const label = pass ? 'Back to the Path →' : `Go to lesson ${tgt.i + 1} →`, fn = () => pass ? go('path') : learnGo('learn-' + tgt.m.id);
     const f = $('#lfoot'); f.textContent = ''; f.append(el('span',{class:'sp'}), el('button',{class:'btn primary',id:'lnext',text:label,onclick:fn}));
     const mn = $('#mnext'); mn.textContent = ''; mn.append(el('button',{class:'btn primary',text:label,onclick:fn}));
@@ -1058,6 +1061,7 @@ function testDone(){
   } else { te.items.forEach((b, i) => { if (te.res[i] === false) r.tries['qc:' + b.id] = {first:false, ok:false, n:1}; }); lsave(c.lid, r);
     card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text: te.res.some(Boolean) ? 'Good start' : 'A good place to start'}), el('p',{text:`${te.res.filter(Boolean).length} of ${te.items.length} right on the first try. The lesson starts at Understand, and the steps are short: skip anything that feels familiar.`}));
     const miss = te.items.filter((b, i) => te.res[i] === false); if (miss.length) { const ul = el('ul',{class:'rpoints'}); miss.forEach(b => { const li = el('li'); li.innerHTML = 'Worth a closer look: ' + lmdInline(b.question || b.prompt || ''); ul.append(li); }); card.append(ul); } }
+  if (pass && window.SkyRoom) SkyRoom.moment(card, ['first-lesson', ...roomStops(lmetaOf(c.lid).t.id)], {sky:true});
   const f = $('#lfoot'); f.textContent = '';
   const nx = afterLesson(lmetaOf(c.lid)), go2fn = () => pass ? nx.fn() : setStep('understand');
   const go2 = el('button',{class:'btn primary',id:'lnext',text: pass ? nx.label : 'Start at Understand →',onclick:go2fn});
@@ -1089,6 +1093,8 @@ function learnCrumb(){
 async function backToLesson(){ const x = LRN.ctx; if (!x) return; LRN.ctx = null; $('#lcrumb').hidden = true; if (dsId !== LDS) await switchDataset(LDS); LRN.hash = null; const opened = openLesson(x.lid, {step:x.step, hash:'learn-' + x.lid}); try { history.pushState(null, '', '#learn-' + x.lid); } catch (e) { location.hash = 'learn-' + x.lid; }
   await opened; if (LRN.screenDue === x.lid) { LRN.screenDue = null; doneScreen(x.lid); } }
 function learnAfterPass(e){
+  // a practice-only stop (Challenges) is finished right here, under the pass message
+  if (window.SkyRoom && pathStops().some(o => o.id === 'challenges' && o.done && o.exIds.includes(e.id))) setTimeout(() => SkyRoom.moment($('#status'), ['challenges']), 0);
   const x = LRN.ctx; if (!x || x.ds !== dsId || !x.lid) { learnCrumb(); return; }
   if (!x.ids.includes(e.id) && !(x.extra || []).includes(e.id)) return;
   const done = lessonMaybeComplete(x.lid); learnCrumb();

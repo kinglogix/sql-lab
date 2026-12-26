@@ -2686,7 +2686,7 @@ function previewStartup(){
 /* Every nwlab.* key the app writes is in one of these three lists (test/save_safety.py fails on a new one that is not).
    Start over erases the first two; the third is what Settings promises to keep. */
 const LEARNING_KEYS = ['userName','askedName','tools','toolsAsked','qsStep','sheetView','level','homeStarted','world','worldAsked','dataset',
-  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer','justSolved'];
+  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer','justSolved','room','daily'];
 const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes','qsStep','qsSeen','qsPoor'];   // one set per world
 const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
   'seasonMode','specialDays','feedbackAsked','keepAsked','backupMade','backupAsk','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
@@ -3805,6 +3805,7 @@ function showView(v){
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
 }
 function routeFromHash(){ const h = location.hash.slice(1);
+  if (window.SkyRoom && SkyRoom.route(h)) return;
   if (window.About && About.route(h)) { if (!view) showView('home'); document.title = 'About · SQL Lab'; return; }
   const drawerUp = $('#drawer').classList.contains('open');
   if (h === 'reference') {
@@ -4262,6 +4263,7 @@ function renderHome(){
   const back = placeFirst ? '' : pickupLine(nx);
   wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), back ? el('p',{class:'hdate hreturn',id:'pickLine',text:back}) : el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
   homeSkySync();
+  if (window.SkyRoom) SkyRoom.decorate(skyS.room);
   // one ask at a time, and the safety card has its visit to itself
   const keep = keepOn || !(toolsDue() && dsId === LDS) ? keepCard() : null;
   const invite = keptVisit ? null : worldInvite(nx); if (invite) { wrap.append(invite); askedThisVisit = true; }
@@ -5258,6 +5260,7 @@ async function boot(){
   if (reopenQuickHome) history.replaceState(null, '', '#home');
   const resumed = !reopenQuickHome && resumeBoot(lastPlace);
   if (!resumed && !location.hash) { try { history.replaceState(null, '', '#home'); } catch (e) { location.hash = 'home'; } }
+  if (window.SkyRoom) SkyRoom.sync();   // old progress arrives quietly, before anything new can be finished
   if (!resumed) routeFromHash(); placeOn = true; if (resumed) placeSave(true); probeDatasets();
   seasonsSync(); seasonsGreet();
   bootUp();
