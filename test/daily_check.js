@@ -23,8 +23,8 @@ const USES = [
 
 (async () => {
   const SQL = await require(ROOT + '/dl/sql-asm.js')();
-  const db = NWEngine.load(SQL, read('site/nw.json'));
-  const run = sql => { try { return NWEngine.run(db, sql); } catch (e) { return {error: e.message, columns: [], rows: []}; } };
+  const data = read('site/nw.json'), db = NWEngine.load(SQL, data);
+  const run = (sql, on) => { try { return NWEngine.run(on || db, sql); } catch (e) { return {error: e.message, columns: [], rows: []}; } };
   // a result, ignoring row order, column order and column names
   const shape = r => JSON.stringify(r.rows.map(row => JSON.stringify(row.map(String).sort())).sort());
   const skills = new Set(read('concepts/worlds/skills.json').skills.map(s => s.id));
@@ -37,7 +37,24 @@ const USES = [
 
   const {days} = read('concepts/daily/days.json');
   check(days.length >= 30, 'at least 30 days');
-  const ids = new Set(), titles = new Set(), asked = new Map();
+  const ids = new Set(), titles = new Set(), asked = new Map(), lists = new Set(Object.keys(data).map(t => t.toLowerCase().replace(/\s/g, '')));
+  // the day's own small list, loaded as a real table so the first level runs the way the app will run it
+  const withList = d => {
+    const l = d.list || {}, at = d.id;
+    check(/^[A-Z][a-z0-9]*([A-Z0-9][a-z0-9]*)*$/.test(l.name || '') && !lists.has(String(l.name).toLowerCase()), at + ': list name is PascalCase, unique, not a table');
+    lists.add(String(l.name).toLowerCase());
+    check(!!l.about && !!l.sql, at + ': list has about and sql');
+    const r = run(l.sql || '');
+    check(!r.error && r.rows.length >= 4 && r.rows.length <= 12, `${at}: list has 4 to 12 rows (${r.error || r.rows.length})`);
+    check(r.columns.length >= 3 && r.columns.length <= 5 && new Set(r.columns).size === r.columns.length && r.columns.every(c => /^[A-Z][A-Za-z0-9]*$/.test(c)), `${at}: list has 3 to 5 clearly named columns (${r.columns})`);
+    check(r.rows.every(row => row.every(v => v !== null && v !== '')), at + ': list has no empty cells');
+    if (/\bTOP\s+\d/i.test(l.sql)) {
+      const tied = run(l.sql.replace(/\bTOP\s+(\d+)\b/i, 'TOP $1 WITH TIES'));
+      check(!tied.error && tied.rows.length === r.rows.length, `${at}: list TOP has no tie at the cut ${tied.error || ''}`);
+    }
+    const types = r.columns.map((_, i) => r.rows.every(row => Number.isInteger(row[i])) ? 'INTEGER' : r.rows.every(row => typeof row[i] === 'number') ? 'REAL' : 'TEXT');
+    return {columns: r.columns, db: NWEngine.load(SQL, {...data, [l.name]: {columns: r.columns, types, rows: r.rows}})};
+  };
   for (const d of days) {
     const at = d.id;
     check(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.id) && !ids.has(d.id), at + ': id is kebab-case and unique'); ids.add(d.id);
@@ -45,6 +62,7 @@ const USES = [
     check(d.story && d.story.length <= 120 && !/[.?!]\s+[A-Z]/.test(d.story), at + ': story is one sentence, max 120 (' + (d.story || '').length + ')');
     check(d.teaser && d.teaser.length <= 60, at + ': teaser max 60');
     check(Object.keys(d.levels).join() === LEVELS.join(), at + ': four levels in order');
+    const list = withList(d);
     for (const k of LEVELS) {
       const L = d.levels[k], w = `${at} ${k}`, s = L.solution;
       check(L.ask && /(^|\n)Return: /.test(L.ask) && L.hint && !/\bSELECT\b/.test(L.hint), w + ": ask with a Return: line, and a hint without the query");
@@ -53,12 +71,14 @@ const USES = [
       const bare = s.replace(/'[^']*'/g, "''");
       for (const [uses, ok] of USES) check(!uses.test(bare) || L.needs.some(x => ok.test(x)), `${w}: needs covers ${uses}`);
       check((s.match(/\b(FROM|JOIN)\s+(?!\()(\[|dbo\.)/gi) || []).length > 0 && !/\b(FROM|JOIN)\s+(Orders|Products|Customers|Employees|Suppliers|Categories|Shippers)\b/i.test(s), w + ': tables are dbo.');
-      const got = run(s);
+      const got = run(s, k === 'first' ? list.db : db);
       check(!got.error && got.rows.length > 0, `${w}: runs and returns rows ${got.error || ''}`);
       if (got.error) continue;
       if (k === 'first') {
         check(/^SELECT\s+(\*|\w+(\s*,\s*\w+)*)\s+FROM\s+dbo\.(\[[^\]]+\]|\w+)\s*;?$/i.test(s.trim()), w + ': only SELECT columns FROM one table');
-        check(got.rows.length <= 40, w + ': at most 40 rows');
+        const cols = s.trim().match(/^SELECT\s+([\s\S]+?)\s+FROM\s+dbo\.(\w+)/i) || [], picked = (cols[1] || '').split(',').map(c => c.trim());
+        check(cols[2] === d.list.name && L.ask.includes('dbo.' + d.list.name), w + ': reads the list and names it');
+        check(cols[1] === '*' || ([2, 3].includes(picked.length) && picked.every(c => list.columns.includes(c) && L.ask.includes(c)) && picked.length < list.columns.length), w + ': picks 2 or 3 list columns and leaves one');
         check(L.needs.join() === 'select-columns', w + ': needs select-columns only');
       }
       const top = s.match(/\bTOP\s+(\d+)\b/i);
@@ -69,8 +89,8 @@ const USES = [
       }
       const key = shape(got);
       check(!existing.has(key), `${w}: same result as ${existing.get(key)}`);
-      // a starter-level list may come back on another day, but not the same columns
-      check(!asked.has(key), `${w}: same result as ${asked.get(key)}`); asked.set(key, w);
+      // first reads the answer off its own list, so it may match a higher level; no two other questions may match
+      if (k !== 'first') { check(!asked.has(key), `${w}: same result as ${asked.get(key)}`); asked.set(key, w); }
     }
     const known = new Set();
     for (const c of d.factCheck || []) {
