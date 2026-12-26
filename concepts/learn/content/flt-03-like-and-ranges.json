@@ -121,7 +121,7 @@
        {
         "type": "visual",
         "id": "scarf-and-stick",
-        "alt": "Four books: Nap, Napping, Nap Tricks and Big Naps. A scarf covers everything after the first three letters. LIKE 'Nap%' keeps Nap, Napping and Nap Tricks, and leaves Big Naps. Then four friends stand at a measuring stick: Milo 60, Bea 30, Otis 50, Pip 24. BETWEEN 30 AND 50 keeps Bea and Otis, who stand exactly on the marks."
+        "alt": "Four books: Nap, Napping, Nap Tricks and Big Naps. A scarf covers everything after the first three letters. LIKE 'Nap%' keeps Nap, Napping and Nap Tricks, and leaves Big Naps. Then four dogs stand at a measuring stick: Milo 60, Bea 30, Otis 50, Pip 24. BETWEEN 30 AND 50 keeps Bea and Otis, who stand exactly on the marks."
        },
        {
         "type": "text",
@@ -555,7 +555,7 @@
             "  AND OrderDate <  '1998-01-01'"
           ],
           "next": "flt-04-null-and-not",
-          "sky": "Sky found the right pattern. She likes patterns."
+          "sky": "LIKE matches a pattern; BETWEEN includes both ends."
         }
       ]
     }

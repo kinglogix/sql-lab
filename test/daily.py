@@ -152,7 +152,7 @@ async def main(url):
         await pg.click('#dayPeek'); await pg.wait_for_timeout(300)
         check('Coffee' in await text(pg, '#daySol pre'), 'peek: shows the solution')
         await check_(pg, sol('basic'))
-        check((await key_of(pg))['state'] == 'helped' and 'with a little help' in await text(pg, '.dayreward'), 'peek then solve: marked as helped')
+        check((await key_of(pg))['state'] == 'helped' and 'Solved with help' in await text(pg, '.dayreward'), 'peek then solve: marked as helped')
         check(await pg.evaluate("__sqlLabDay.skill('%s')" % d['levels']['basic']['needs'][0]) == 0, 'helped: not counted as skill practice')
         await shot(pg, 'peeked')
         await pg.context.close()

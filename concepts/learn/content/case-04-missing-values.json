@@ -107,13 +107,13 @@
       "blocks": [
         {
           "type": "text",
-          "md": "The biscuit jar is still shut, but the list needs words."
+          "md": "The tin of tea is still sealed, but the list needs words."
         },
         {
           "type": "visual",
           "id": "sticky-note",
-          "caption": "A note on the answer, not in the jar.",
-          "alt": "Sky's treat shelf with the biscuit jar, whose count is NULL. ISNULL(HowMany, 0) puts a 0 on the answer. Casting the column to text first lets ISNULL put a note saying 'not counted' instead. The shelf itself does not change: the jar stays closed and its value is still NULL."
+          "caption": "A note on the answer, not in the tin.",
+          "alt": "The stock shelf with the sealed tin of tea, whose count is NULL. ISNULL(HowMany, 0) puts a 0 on the answer. Casting the column to text first lets ISNULL put a note saying 'not counted' instead. The shelf itself does not change: the tin stays sealed and its value is still NULL."
         },
         {
           "type": "text",

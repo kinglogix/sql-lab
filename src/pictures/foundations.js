@@ -1,5 +1,5 @@
 /* Everyday pictures for the Foundations lessons: concepts/learn/PICTURES.md (garden-gates, scarf-and-stick, receipt, smudged-receipt,
-   paw-calendar, basket-or-shelf, no-tag, delivery-fee). Friends and facts come from cast.js, treats from shelf.js.
+   paw-calendar, basket-or-shelf, no-tag, delivery-fee). Dogs and facts come from cast.js, stock from shelf.js.
    For test/pictures_foundations.py every picture keeps on screen the SQL it answers (.sqs-ln[data-sql]) and marks what that SQL
    returns with .pf-ans[data-row]. */
 (function () {
@@ -41,9 +41,9 @@ V.add('garden-gates', {
   d: {}, gap: 3400,
   b: function (S, P, m) {
     var F = cast().FRIENDS.rows;   // Name, Town, Toys
-    var Q = lines(S, [['SELECT Name', 'who gets in?'], ['FROM Friends', 'everyone at the gate'], ['WHERE Town = \'Leeds\'', '', 1], ['  AND Toys > 0;', '', 1]]);
+    var Q = lines(S, [['SELECT Name', 'who gets in?'], ['FROM Dogs', 'every dog on the list'], ['WHERE Town = \'Leeds\'', '', 1], ['  AND Toys > 0;', '', 1]]);
     var field = box('div', 'pf-field', S);
-    var lawn = box('div', 'pf-lawn', field); E('span', 'pf-place', 'Sky’s garden', lawn);
+    var lawn = box('div', 'pf-lawn', field); E('span', 'pf-place', 'Big yard', lawn);
     var H = 360;
     /* a fence across the field with openings; each opening has its arch sign, which sits in front of whoever walks under it */
     function fence(set, top, gates) {
@@ -57,7 +57,7 @@ V.add('garden-gates', {
       gates.forEach(function (o) {
         [o.x - o.w / 2, o.x + o.w / 2].forEach(function (x) { box('i', 'pf-post', g).style.left = x + '%'; });
         var s = box('span', 'pf-arch' + (o.list ? ' pf-guest' : ''), g); s.style.left = o.x + '%';
-        (o.list ? ['Guest list', o.sign] : [o.sign]).forEach(function (t, i) { E(o.list && !i ? 'small' : 'code', null, t, s); });
+        (o.list ? ['Town list', o.sign] : [o.sign]).forEach(function (t, i) { E(o.list && !i ? 'small' : 'code', null, t, s); });
       });
     }
     function layer() { return box('div', 'pf-layer', field); }
@@ -107,8 +107,8 @@ V.add('garden-gates', {
       was = T.map(function (t) { return [t.offsetLeft, t.offsetTop]; });
       only(l); reset();
     }
-    return { s: 'Start: four friends have come to play. Who gets into Sky’s garden?', ph: [
-      ['AND: two gates, one behind the other. A friend must get through both. Only Milo does', function () {
+    return { s: 'Start: the kennel’s list of four dogs. Which may use the big yard?', ph: [
+      ['AND: two gates, one behind the other. A dog must get through both. Only Milo does', function () {
         say(m, Q.lines[2], 'WHERE Town = \'Leeds\'', 'one gate'); say(m, Q.lines[3], '  AND Toys > 0;', 'and this one too', 150);
         return walk([
           [[50, 66], [50, 140], [50, 270], [50, 284]],
@@ -125,7 +125,7 @@ V.add('garden-gates', {
           [[24, 90], [24, 196], [50, 284]],
           [[76, 90], [76, 196], [82, 284]]], 270);
       }],
-      ['IN: one gate with a guest list of towns. Leeds or York: Milo, Bea and Otis get in', function () {
+      ['IN: one gate with a list of towns. Leeds or York: Milo, Bea and Otis get in', function () {
         back(one);
         say(m, Q.lines[2], 'WHERE Town IN', 'on the list?'); say(m, Q.lines[3], '  (\'Leeds\', \'York\');', '', 150);
         return walk([
@@ -138,7 +138,7 @@ V.add('garden-gates', {
   }
 });
 
-/* ---------- a scarf over the books, then friends at a measuring stick: LIKE, BETWEEN ---------- */
+/* ---------- a scarf over the books, then dogs at a measuring stick: LIKE, BETWEEN ---------- */
 V.add('scarf-and-stick', {
   d: { books: ['Nap', 'Napping', 'Nap Tricks', 'Big Naps'] }, gap: 3400,
   b: function (S, P, m) {
@@ -168,7 +168,7 @@ V.add('scarf-and-stick', {
       var tk = K.tick(f[4] >= 30 && f[4] <= 50, 1); name.appendChild(tk);
       return { el: c, tick: tk, f: f, hit: f[4] >= 30 && f[4] <= 50 };
     });
-    return { s: 'Start: Sky wants the books about naps. She only remembers how the title begins', ph: [
+    return { s: 'Start: which titles begin with “Nap”?', ph: [
       ['LIKE \'Nap%\': a scarf over the rest. % is whatever it hides, any characters or none at all, so plain “Nap” counts', function () {
         say(m, Q.lines[2]);
         m.show(scarf, 100, 800, { opacity: 0, transform: 'translateY(-40px)' });
@@ -182,7 +182,7 @@ V.add('scarf-and-stick', {
       ['BETWEEN 30 AND 50 keeps both ends: Bea stands exactly at 30 and Otis exactly at 50, and both are in', function () {
         books.classList.add('pf-gone'); stick.classList.remove('pf-gone'); m.from(stick, { opacity: 0 }, 500);
         B.forEach(function (b) { unans(b.el); });
-        say(m, Q.lines[0], 'SELECT Name', 'which friends?'); say(m, Q.lines[1], 'FROM Friends', '');
+        say(m, Q.lines[0], 'SELECT Name', 'which dogs?'); say(m, Q.lines[1], 'FROM Dogs', '');
         say(m, Q.lines[2], 'WHERE Height BETWEEN 30 AND 50;', 'from 30 up to 50');
         kids.forEach(function (k, i) {
           K.pop(m, k.tick, 700 + i * 300);
@@ -196,12 +196,12 @@ V.add('scarf-and-stick', {
 });
 
 /* ---------- the receipt, clean and then smudged: calculated columns, NULL, divide by zero ---------- */
-var PRICE = { Carrot: 2, Biscuit: 1, Apple: 3, Cheese: 4 };
+var PRICE = { Coffee: 2, Tea: 1, Honey: 3, Cocoa: 4 };
 function receipt(S, smudged) {
   var rows = K.shelfData().ROWS;
   var w = box('div', 'pf-slip', S);
   var paper = box('div', 'pf-paper', w), strip = box('div', 'pf-strip sqv-off', w);
-  E('div', 'pf-title', 'Sky’s receipt', paper);
+  E('div', 'pf-title', 'Receipt', paper);
   E('div', 'pf-title pf-gap', 'answer', strip);
   var hd = box('div', 'pf-r pf-h', paper); ['', 'Name', 'HowMany', 'Price'].forEach(function (t) { E('span', null, t, hd); });
   E('div', 'pf-r pf-h', 'LineTotal', strip);
@@ -229,7 +229,7 @@ V.add('receipt', {
     var T = receipt(S);
     T.rows.forEach(function (r) { calc(r, r.p); });
     var note = E('p', 'pf-say sqv-off', 'The receipt itself has not changed.', S);
-    return { s: 'Start: Sky’s receipt says how many of each, and the price of one', ph: [
+    return { s: 'Start: a receipt says how many of each, and the price of one', ph: [
       ['HowMany * Price is worked out on every line, each with its own two numbers', function () {
         say(m, Q.lines[1]); m.show(T.strip, 0, 300);
         T.rows.forEach(function (r, i) {
@@ -260,12 +260,12 @@ V.add('smudged-receipt', {
     box('span', 'pf-smudge', B.price, '<svg viewBox="0 0 40 24" aria-hidden="true"><path d="M6 8C9 2 17 5 22 3s13 2 12 7c5 3 2 10-5 9-3 4-11 4-15 1-6 2-12-1-10-6-4-2-2-6 2-6z" fill="#6f5a52" opacity=".85"/><circle cx="36" cy="20" r="2" fill="#6f5a52" opacity=".8"/></svg>');
     var note = box('span', 'pf-sticky sqv-off', B.price); E('b', null, '0', note);
     var share = box('div', 'pf-share pf-gone', scene);
-    var plate = box('div', 'pf-plate', share); K.treats(plate, 'Biscuit', 4); E('span', null, '4 biscuits', plate);
+    var plate = box('div', 'pf-plate', share); K.treats(plate, 'Tea', 4); E('span', null, '4 teas', plate);
     E('div', 'pf-div', '÷', share);
-    var none = box('div', 'pf-plate', share); box('i', 'pf-seat', none); E('span', null, '0 friends', none);
-    var out = box('div', 'pf-result sqv-off', share); E('b', 'pf-null', 'NULL', out); E('span', null, 'each friend gets: no answer', out);
+    var none = box('div', 'pf-plate', share); box('i', 'pf-seat', none); E('span', null, '0 tables', none);
+    var out = box('div', 'pf-result sqv-off', share); E('b', 'pf-null', 'NULL', out); E('span', null, 'each table gets: no answer', out);
     T.rows.forEach(function (r) { calc(r, r === B ? null : r.p); });
-    return { s: 'Start: a drop of tea has smudged the price of the biscuits. Nobody knows what it was', ph: [
+    return { s: 'Start: a drop of coffee has smudged the price of the tea. Nobody knows what it was', ph: [
       ['An unknown price (NULL) makes that line’s total unknown. The other lines are fine', function () {
         m.show(T.strip, 0, 300);
         T.rows.forEach(function (r, i) {
@@ -281,10 +281,10 @@ V.add('smudged-receipt', {
         calc(B, 0); ans(B.cell, [B.name, 0]); m.from(B.out, { opacity: 0 }, 400, 800);
         return 1300;
       }],
-      ['Sharing between 0 friends has no answer. NULLIF(0, 0) turns the 0 into NULL, instead of an error', function () {
+      ['Sharing between 0 tables has no answer. NULLIF(0, 0) turns the 0 into NULL, instead of an error', function () {
         T.el.classList.add('pf-gone'); share.classList.remove('pf-gone'); m.from(share, { opacity: 0 }, 500);
         T.rows.forEach(function (r) { unans(r.cell); });
-        say(m, Q.lines[0], 'SELECT 4 / NULLIF(0, 0) AS PerFriend;', '');
+        say(m, Q.lines[0], 'SELECT 4 / NULLIF(0, 0) AS PerTable;', '');
         [1, 2, 3].forEach(function (i) { Q.lines[i].el.classList.add('pf-gone'); });
         m.show(out, 700); ans(out, [null]);
         return 1300;
@@ -328,7 +328,7 @@ V.add('paw-calendar', {
     var hopPaw = box('span', 'pf-paw sqv-off', aug.cells[0].foot, PAW); E('b', null, '1', hopPaw);
     var one = E('p', 'pf-say pf-full sqv-off', '1 day apart, and DATEDIFF says 1 month', bnd);
     var first = true;
-    return { s: 'Start: Sky marked Monday 6 July on the wall calendar', ph: [
+    return { s: 'Start: Monday 6 July is marked on the kennel’s calendar', ph: [
       ['YEAR and MONTH each tear one part off the date: 2026 and 7', function () {
         tags.forEach(function (t, i) { m.show(t, 200 + i * 500, 600, { opacity: 0, transform: 'translateY(-70px) rotate(-12deg)' }); });
         ans(tear, [2026, 7]);
@@ -354,14 +354,14 @@ V.add('paw-calendar', {
   }
 });
 
-/* ---------- the basket from sum-02: WHERE before sorting, HAVING after counting ---------- */
+/* ---------- the tray from sum-02: WHERE before sorting, HAVING after counting ---------- */
 V.add('basket-or-shelf', {
-  d: { basket: ['Biscuit', 'Carrot', 'Cheese', 'Biscuit', 'Apple', 'Carrot', 'Biscuit', 'Cheese', 'Carrot', 'Biscuit'] }, gap: 3200,
+  d: { basket: ['Tea', 'Coffee', 'Cocoa', 'Tea', 'Honey', 'Coffee', 'Tea', 'Cocoa', 'Coffee', 'Tea'] }, gap: 3200,
   b: function (S, P, m) {
-    var B = P.basket, kinds = ['Carrot', 'Biscuit', 'Apple'];
-    var Q = lines(S, [['SELECT Name, COUNT(*) AS HowMany', '', 1], ['FROM Basket', 'from the basket'], ['WHERE Name <> \'Cheese\'', 'treat by treat', 1], ['GROUP BY Name', 'onto shelves', 1], ['HAVING COUNT(*) > 2;', 'shelf by shelf', 1]]);
+    var B = P.basket, kinds = ['Coffee', 'Tea', 'Honey'];
+    var Q = lines(S, [['SELECT Name, COUNT(*) AS HowMany', '', 1], ['FROM Tray', 'from the tray'], ['WHERE Name <> \'Cocoa\'', 'item by item', 1], ['GROUP BY Name', 'onto shelves', 1], ['HAVING COUNT(*) > 2;', 'shelf by shelf', 1]]);
     var bk = box('div', 'sqs-basket sqv-ink', S);
-    var label = E('div', 'sqs-blbl', 'Basket · ' + B.length + ' treats, all mixed up', bk);
+    var label = E('div', 'sqs-blbl', 'Tray · ' + B.length + ' items, all mixed up', bk);
     var grid = box('div', 'sqs-tiles', bk);
     var out = box('div', 'pf-aside pf-gone', S); E('span', null, 'Taken out:', out);
     var items = B.map(function (n) {
@@ -376,18 +376,18 @@ V.add('basket-or-shelf', {
       r.c[0].classList.add('sqs-strip'); r.c[1].textContent = kinds[i]; r.c[2].classList.add('sqs-num');
       return E('b', 'sqv-off', String(counts[i]), r.c[2]);
     });
-    return { s: 'Start: the basket again. Two filters are waiting, and they work at different moments', ph: [
-      ['WHERE picks treats out of the basket, one at a time, before any sorting. There is nothing to count yet', function () {
+    return { s: 'Start: the tray again. Two filters are waiting, and they work at different moments', ph: [
+      ['WHERE picks items off the tray, one at a time, before any sorting. There is nothing to count yet', function () {
         say(m, Q.lines[2]);
-        var ch = items.filter(function (o) { return o.n === 'Cheese'; });
+        var ch = items.filter(function (o) { return o.n === 'Cocoa'; });
         out.classList.remove('pf-gone'); m.from(out, { opacity: 0 }, 300);
         m.flip(ch.map(function (o) { return o.tile; }), function () { ch.forEach(function (o) { out.appendChild(o.tile); }); }, 900, 250, 300);
-        label.textContent = 'Basket · ' + (B.length - ch.length) + ' treats left';
+        label.textContent = 'Tray · ' + (B.length - ch.length) + ' items left';
         return 1500;
       }],
       ['GROUP BY sorts what is left onto shelves. Only now can each shelf be counted', function () {
         say(m, Q.lines[0]); say(m, Q.lines[3]);
-        var left = items.filter(function (o) { return o.n !== 'Cheese'; });
+        var left = items.filter(function (o) { return o.n !== 'Cocoa'; });
         m.flip(left.map(function (o) { return o.it; }), function () {
           T.el.classList.remove('pf-gone'); bk.classList.add('pf-gone'); out.classList.add('pf-gone'); none.classList.add('pf-gone');
           left.forEach(function (o) { T.rows[kinds.indexOf(o.n)].c[0].appendChild(o.it); });
@@ -395,7 +395,7 @@ V.add('basket-or-shelf', {
         nums.forEach(function (n, i) { K.pop(m, n, 1700 + i * 250); ans(T.rows[i].el, [kinds[i], counts[i]]); });
         return 2600;
       }],
-      ['HAVING COUNT(*) > 2 turns away a whole shelf after counting: the apple shelf, with its 1', function () {
+      ['HAVING COUNT(*) > 2 turns away a whole shelf after counting: the honey shelf, with its 1', function () {
         say(m, Q.lines[4]);
         T.name.textContent = 'Answer';
         kinds.forEach(function (k, i) { var keep = counts[i] > 2; K.setRow(m, T.rows[i].el, !keep, keep, 300); if (!keep) unans(T.rows[i].el); });
@@ -405,15 +405,15 @@ V.add('basket-or-shelf', {
   }
 });
 
-/* ---------- the apple with no shop tag: INNER and LEFT ---------- */
+/* ---------- the sample with no shop tag: INNER and LEFT ---------- */
 V.add('no-tag', {
-  d: { tags: [2, 1, null, 3], shops: [[1, 'Bakery'], [2, 'Farm stall'], [3, 'Cheesemonger']] }, gap: 3200,
+  d: { tags: [2, 1, null, 3], shops: [[1, 'Tea merchant'], [2, 'Wholesaler'], [3, 'Chocolatier']] }, gap: 3200,
   b: function (S, P, m) {
     var R = K.shelfData().ROWS;
-    var Q = lines(S, [['SELECT Name, Treats.ShopID,', ''], ['  ShopName', ''], ['FROM Treats', ''], ['INNER JOIN Shops', '', 1], ['  ON Treats.ShopID', '', 1], ['     = Shops.ShopID;', '', 1]]);
+    var Q = lines(S, [['SELECT Name, Stock.ShopID,', ''], ['  ShopName', ''], ['FROM Stock', ''], ['INNER JOIN Shops', '', 1], ['  ON Stock.ShopID', '', 1], ['     = Shops.ShopID;', '', 1]]);
     var pair = E('div', 'sqs-pair', null, S);   // Shops first on a phone, beside Treats on a wide card
     var Sh = K.shelf(pair, { sign: 'Shops', rows: P.shops.length, cols: [['ShopID', '56px'], ['ShopName', 'minmax(0,1fr)']] });
-    var T = K.shelf(pair, { sign: 'Treats', note: 'the apple came from the garden', rows: R.length, cols: [['', 'var(--ic,30px)'], ['Name', 'minmax(52px,1fr)'], ['ShopID', 'var(--idw,56px)'], ['ShopName', 'var(--shopw,98px)']] });
+    var T = K.shelf(pair, { sign: 'Stock', note: 'the honey is a sample', rows: R.length, cols: [['', 'var(--ic,30px)'], ['Name', 'minmax(52px,1fr)'], ['ShopID', 'var(--idw,56px)'], ['ShopName', 'var(--shopw,98px)']] });
     Sh.el.classList.add('sqs-small');
     var names = {};
     P.shops.forEach(function (s, i) { var c = Sh.rows[i].c, t = E('b', 'sqs-tag sqs-on', String(s[0]), c[0]); t.style.setProperty('--c', 'var(--kw,#2b6670)'); c[1].textContent = s[1]; names[s[0]] = s[1]; });
@@ -426,8 +426,8 @@ V.add('no-tag', {
       var shop = E('span', (id == null ? 'pf-hole' : '') + ' sqv-off', id == null ? 'NULL' : names[id], c[3]);
       return { row: T.rows[i].el, shop: shop, name: r[0], id: id };
     });
-    return { s: 'Start: every treat has a shop tag except the apple. Sky picked it in the garden', ph: [
-      ['INNER JOIN keeps only treats whose tag finds a shop. The apple is left behind', function () {
+    return { s: 'Start: every item has a shop tag except the honey, a sample that came without one', ph: [
+      ['INNER JOIN keeps only items whose tag finds a shop. The honey is left behind', function () {
         say(m, Q.lines[3]); say(m, Q.lines[4], null, null, 150); say(m, Q.lines[5], null, null, 150);
         T.name.textContent = 'Answer'; T.note.textContent = '';
         G.forEach(function (g, i) {
@@ -437,8 +437,8 @@ V.add('no-tag', {
         });
         return 2000;
       }],
-      ['LEFT JOIN keeps every row of Treats, the table named first. The apple stays, with an empty shop: NULL', function () {
-        say(m, Q.lines[3], 'LEFT JOIN Shops', 'keep every treat');
+      ['LEFT JOIN keeps every row of Stock, the table named first. The honey stays, with an empty shop: NULL', function () {
+        say(m, Q.lines[3], 'LEFT JOIN Shops', 'keep every item');
         G.forEach(function (g) {
           if (g.id != null) return;
           K.setRow(m, g.row, false, true, 300); m.show(g.shop, 700, 500); ans(g.row, [g.name, null, null]);
@@ -449,12 +449,12 @@ V.add('no-tag', {
   }
 });
 
-/* ---------- one parcel, three treats, one delivery fee: fan-out ---------- */
+/* ---------- one parcel, three items, one delivery fee: fan-out ---------- */
 V.add('delivery-fee', {
-  d: { treats: ['Carrot', 'Biscuit', 'Apple'], fee: 5 }, gap: 3400,
+  d: { treats: ['Coffee', 'Tea', 'Honey'], fee: 5 }, gap: 3400,
   b: function (S, P, m) {
     var names = P.treats, fee = P.fee;
-    var Q = lines(S, [['SELECT Name, Fee', ''], ['FROM Parcels AS p', 'one parcel'], ['INNER JOIN Packed AS t', 'its treats'], ['  ON p.ParcelID = t.ParcelID;', '']]);
+    var Q = lines(S, [['SELECT Name, Fee', ''], ['FROM Parcels AS p', 'one parcel'], ['INNER JOIN Packed AS t', 'what is in it'], ['  ON p.ParcelID = t.ParcelID;', '']]);
     var parcel = box('div', 'pf-parcel', S);
     var pk = box('div', 'pf-box', parcel);
     var inside = box('div', 'pf-inside', pk); names.forEach(function (n) { K.treats(inside, n, 1); });
@@ -469,9 +469,9 @@ V.add('delivery-fee', {
     });
     var sum = box('div', 'pf-sum pf-gone', S);
     var wrong = box('div', 'pf-card', sum); E('b', null, String(fee * names.length), wrong); E('span', null, names.map(function () { return fee; }).join(' + '), wrong); E('small', null, 'the fees added after the join', wrong);
-    var right = box('div', 'pf-card pf-true', sum); E('b', null, String(fee), right); E('span', null, 'one delivery', right); E('small', null, 'what Sky paid', right);
-    return { s: 'Start: one parcel holds three treats. Delivery cost ' + fee + ', once', ph: [
-      ['The join makes one row for each treat, and the parcel’s fee is copied beside every one', function () {
+    var right = box('div', 'pf-card pf-true', sum); E('b', null, String(fee), right); E('span', null, 'one delivery', right); E('small', null, 'what was paid', right);
+    return { s: 'Start: one parcel holds three items. Delivery cost ' + fee + ', once', ph: [
+      ['The join makes one row for each item, and the parcel’s fee is copied beside every one', function () {
         T.classList.remove('pf-gone'); m.from(T, { opacity: 0 }, 300);
         R.forEach(function (r, i) {
           var a = tag.getBoundingClientRect(), z = r.fee.getBoundingClientRect();

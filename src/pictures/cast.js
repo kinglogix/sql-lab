@@ -1,4 +1,4 @@
-/* Sky's friends: the shared cast for lesson pictures. One world, the same few faces and facts every time (concepts/learn/PICTURES.md).
+/* The kennel's dogs: the shared cast for lesson pictures. One world, the same few faces and facts every time (concepts/learn/PICTURES.md).
    Faces are drawn head-on in a 40 x 40 box. Read only: add facts here, never in a picture. */
 (function (global) {
 'use strict';
@@ -23,7 +23,7 @@ var FACE = {
   Otis: face({ears: 'round', coat: '#9a93a0', muzzle: '#d9d3da', extra: '<path d="M10.500 16.500c2-2 5-2 6.500-.500M23 16c1.500-1.500 4.500-1.500 6.500.500" fill="none" stroke="#efeaf0" stroke-width="2.600" stroke-linecap="round"/><path d="M13 33l2 4 3-2 2 3 2-3 3 2 2-4z" fill="#d9d3da" stroke="#4a2f2a" stroke-width="1.400" stroke-linejoin="round"/>'}),
   Pip: face({ears: 'pointy', coat: '#57474f', muzzle: '#d9a878', extra: '<g fill="#d9a878"><circle cx="14.200" cy="15.600" r="1.500"/><circle cx="25.800" cy="15.600" r="1.500"/></g>'})
 };
-/* the facts, chosen so every idea has a clear case: two towns repeat, two friends have no toys, and Bea is short beside everyone
+/* the facts, chosen so every idea has a clear case: two towns repeat, two dogs have no toys, and Bea is short beside everyone
    but tall for a small dog. */
 var FRIENDS = {cols: ['Name', 'Town', 'Toys', 'Size', 'Height'], rows: [
   ['Milo', 'Leeds', 2, 'Big', 60], ['Bea', 'York', 0, 'Small', 30], ['Otis', 'Leeds', 0, 'Big', 50], ['Pip', 'Bath', 3, 'Small', 24]]};

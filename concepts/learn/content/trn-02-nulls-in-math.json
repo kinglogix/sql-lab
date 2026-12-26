@@ -92,12 +92,12 @@
       "blocks": [
        {
         "type": "text",
-        "md": "The same receipt, after a little accident with the tea."
+        "md": "The same receipt, after a coffee spill."
        },
        {
         "type": "visual",
         "id": "smudged-receipt",
-        "alt": "Sky's receipt with the biscuit price smudged. HowMany * Price gives NULL for the biscuit line only; the other totals are 6, 3 and 8. ISNULL(Price, 0) puts a 0 over the smudge, so the biscuit total shows 0. Then 4 biscuits are shared between 0 friends: 4 / NULLIF(0, 0) gives NULL instead of an error."
+        "alt": "The receipt with the tea price smudged. HowMany * Price gives NULL for the tea line only; the other totals are 6, 3 and 8. ISNULL(Price, 0) puts a 0 over the smudge, so the tea total shows 0. Then 4 teas are shared between 0 tables: 4 / NULLIF(0, 0) gives NULL instead of an error."
        },
        {
         "type": "text",
@@ -168,7 +168,7 @@
         {
           "type": "sql-example",
           "id": "ex-text",
-          "caption": "A friendlier blank",
+          "caption": "A clearer blank",
           "sql": [
             "SELECT CompanyName,",
             "       ISNULL(Region, 'no region') AS region_shown",
@@ -528,7 +528,7 @@
             "UnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0)"
           ],
           "next": "trn-03-dates-and-text",
-          "sky": "Sky nods at the safety net."
+          "sky": "ISNULL and NULLIF handle unknowns and zeros on purpose."
         }
       ]
     }

@@ -274,7 +274,7 @@
         {
           "type": "predict",
           "id": "p-value",
-          "coach": "Imagine separating the products into baskets by category. Only the products in the same basket contribute to an average.",
+          "coach": "Imagine separating the products into groups by category. Only the products in the same group contribute to an average.",
           "ask": "choice",
           "question": "These are the six products from the animation. What is `cat_avg` on the Longlife Tofu row (the last row)?",
           "sql": [
@@ -486,7 +486,7 @@
             "100.0 * x / SUM(x) OVER (PARTITION BY group_col)"
           ],
           "next": "wf-03-row-number-rank",
-          "sky": "Sky sorted the snacks into two bowls. Next stop: numbering rows."
+          "sky": "PARTITION BY gives each category its own window. Next: numbering rows."
         }
       ]
     }

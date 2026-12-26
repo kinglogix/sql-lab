@@ -10,30 +10,30 @@ def table(cols, types, rows): return {'columns': cols.split(), 'types': types.sp
 FRIENDS = table('Name Town Toys Size Height', 'TEXT TEXT INTEGER TEXT INTEGER',
     [['Milo', 'Leeds', 2, 'Big', 60], ['Bea', 'York', 0, 'Small', 30], ['Otis', 'Leeds', 0, 'Big', 50], ['Pip', 'Bath', 3, 'Small', 24]])
 BOOKS = table('Title', 'TEXT', [['Nap'], ['Napping'], ['Nap Tricks'], ['Big Naps']])
-def receipt(biscuit): return table('Name HowMany Price', 'TEXT INTEGER INTEGER', [['Carrot', 3, 2], ['Biscuit', 4, biscuit], ['Apple', 1, 3], ['Cheese', 2, 4]])
-BASKET = table('Name', 'TEXT', [[n] for n in 'Biscuit Carrot Cheese Biscuit Apple Carrot Biscuit Cheese Carrot Biscuit'.split()])
-TREATS = table('Name HowMany ShopID', 'TEXT INTEGER INTEGER', [['Carrot', 3, 2], ['Biscuit', 4, 1], ['Apple', 1, None], ['Cheese', 2, 3]])
-SHOPS = table('ShopID ShopName', 'INTEGER TEXT', [[1, 'Bakery'], [2, 'Farm stall'], [3, 'Cheesemonger']])
+def receipt(biscuit): return table('Name HowMany Price', 'TEXT INTEGER INTEGER', [['Coffee', 3, 2], ['Tea', 4, biscuit], ['Honey', 1, 3], ['Cocoa', 2, 4]])
+BASKET = table('Name', 'TEXT', [[n] for n in 'Tea Coffee Cocoa Tea Honey Coffee Tea Cocoa Coffee Tea'.split()])
+TREATS = table('Name HowMany ShopID', 'TEXT INTEGER INTEGER', [['Coffee', 3, 2], ['Tea', 4, 1], ['Honey', 1, None], ['Cocoa', 2, 3]])
+SHOPS = table('ShopID ShopName', 'INTEGER TEXT', [[1, 'Tea merchant'], [2, 'Wholesaler'], [3, 'Chocolatier']])
 PARCELS = table('ParcelID Fee', 'INTEGER INTEGER', [[1, 5]])
-PACKED = table('ParcelID Name', 'INTEGER TEXT', [[1, 'Carrot'], [1, 'Biscuit'], [1, 'Apple']])
+PACKED = table('ParcelID Name', 'INTEGER TEXT', [[1, 'Coffee'], [1, 'Tea'], [1, 'Honey']])
 # id: (lesson, tables, answer rows expected after each step)
 CASES = {
-    'garden-gates': ('flt-02-and-or-in', {'Friends': FRIENDS},
+    'garden-gates': ('flt-02-and-or-in', {'Dogs': FRIENDS},
         [[['Milo']], [['Milo'], ['Otis'], ['Pip']], [['Milo'], ['Bea'], ['Otis']]]),
-    'scarf-and-stick': ('flt-03-like-and-ranges', {'Books': BOOKS, 'Friends': FRIENDS},
+    'scarf-and-stick': ('flt-03-like-and-ranges', {'Books': BOOKS, 'Dogs': FRIENDS},
         [[['Nap'], ['Napping'], ['Nap Tricks']], [['Bea'], ['Otis']]]),
     'receipt': ('trn-01-calculated-columns', {'Receipt': receipt(1)},
-        [[['Carrot', 3, 2, 6], ['Biscuit', 4, 1, 4], ['Apple', 1, 3, 3], ['Cheese', 2, 4, 8]]] * 2),
+        [[['Coffee', 3, 2, 6], ['Tea', 4, 1, 4], ['Honey', 1, 3, 3], ['Cocoa', 2, 4, 8]]] * 2),
     'smudged-receipt': ('trn-02-nulls-in-math', {'Receipt': receipt(None)},
-        [[['Carrot', 6], ['Biscuit', None], ['Apple', 3], ['Cheese', 8]], [['Carrot', 6], ['Biscuit', 0], ['Apple', 3], ['Cheese', 8]], [[None]]]),
+        [[['Coffee', 6], ['Tea', None], ['Honey', 3], ['Cocoa', 8]], [['Coffee', 6], ['Tea', 0], ['Honey', 3], ['Cocoa', 8]], [[None]]]),
     'paw-calendar': ('trn-03-dates-and-text', {'Receipt': receipt(1)}, [[[2026, 7]], [[4]], [[1]]]),
-    'basket-or-shelf': ('sum-04-where-vs-having', {'Basket': BASKET},
-        [[], [['Carrot', 3], ['Biscuit', 4], ['Apple', 1]], [['Carrot', 3], ['Biscuit', 4]]]),
-    'no-tag': ('jn-02-inner-and-left', {'Treats': TREATS, 'Shops': SHOPS},
-        [[['Carrot', 2, 'Farm stall'], ['Biscuit', 1, 'Bakery'], ['Cheese', 3, 'Cheesemonger']],
-         [['Carrot', 2, 'Farm stall'], ['Biscuit', 1, 'Bakery'], ['Apple', None, None], ['Cheese', 3, 'Cheesemonger']]]),
+    'basket-or-shelf': ('sum-04-where-vs-having', {'Tray': BASKET},
+        [[], [['Coffee', 3], ['Tea', 4], ['Honey', 1]], [['Coffee', 3], ['Tea', 4]]]),
+    'no-tag': ('jn-02-inner-and-left', {'Stock': TREATS, 'Shops': SHOPS},
+        [[['Coffee', 2, 'Wholesaler'], ['Tea', 1, 'Tea merchant'], ['Cocoa', 3, 'Chocolatier']],
+         [['Coffee', 2, 'Wholesaler'], ['Tea', 1, 'Tea merchant'], ['Honey', None, None], ['Cocoa', 3, 'Chocolatier']]]),
     'delivery-fee': ('jn-03-join-then-count', {'Parcels': PARCELS, 'Packed': PACKED},
-        [[['Carrot', 5], ['Biscuit', 5], ['Apple', 5]], [[15]]]),
+        [[['Coffee', 5], ['Tea', 5], ['Honey', 5]], [[15]]]),
 }
 STATE = """f => { const shown = e => e.getClientRects().length && !e.closest('.sqv-off, .pf-gone, .sqs-back');
   const text = [...f.querySelectorAll('.sqv-stage *')].filter(e => shown(e) && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));

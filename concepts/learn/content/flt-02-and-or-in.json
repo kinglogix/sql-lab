@@ -93,18 +93,18 @@
       "blocks": [
        {
         "type": "text",
-        "md": "Sky’s friends are coming to play. Who gets into the garden?"
+        "md": "**Which dogs may use the big yard?**"
        },
        {
         "type": "visual",
         "id": "garden-gates",
-        "alt": "Four friends wait outside Sky's garden: Milo from Leeds with 2 toys, Bea from York with none, Otis from Leeds with none, Pip from Bath with 3. First two gates, one behind the other: Town = 'Leeds' AND Toys > 0. Only Milo gets through both; Otis stops between them. Then two gates side by side: Town = 'Leeds' OR Toys > 0. Milo, Otis and Pip get in. Last, one gate with a guest list: Town IN ('Leeds', 'York'). Milo, Bea and Otis get in."
+        "alt": "Four dogs on the kennel's list wait outside the big yard: Milo from Leeds with 2 toys, Bea from York with none, Otis from Leeds with none, Pip from Bath with 3. First two gates, one behind the other: Town = 'Leeds' AND Toys > 0. Only Milo gets through both; Otis stops between them. Then two gates side by side: Town = 'Leeds' OR Toys > 0. Milo, Otis and Pip get in. Last, one gate with a list of towns: Town IN ('Leeds', 'York'). Milo, Bea and Otis get in."
        },
        {
         "type": "text",
         "md": "The same words work on orders: Germany **and** freight over 100, or France **or** Germany. Mix the two and SQL does the `AND` first, so use brackets to say what you mean."
        },
-       {"type": "sheet", "id": "sheet-ticks", "alt": "The six gifts with filter buttons. Ticking Apple and Biscuit in one list is IN. Filtering HowMany as well is AND, and two rows are left. Apples and biscuits OR more than one of anything cannot be said with filter buttons; in SQL it is the word OR, and five rows pass."},
+       {"type": "sheet", "id": "sheet-ticks", "alt": "Six sales with filter buttons. Ticking Honey and Tea in one list is IN. Filtering HowMany as well is AND, and two rows are left. Honey and tea OR more than one of anything cannot be said with filter buttons; in SQL it is the word OR, and five rows pass."},
        {
         "type": "callout",
         "variant": "bridge",
@@ -634,7 +634,7 @@
             "  AND Freight > 100"
           ],
           "next": "flt-03-like-and-ranges",
-          "sky": "Sky is sorting the rows into tidy piles."
+          "sky": "AND narrows, OR widens, and IN keeps a list short."
         }
       ]
     }

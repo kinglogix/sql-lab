@@ -589,7 +589,7 @@ function taskSolved(b, h){
   if (!withHelp(h.key) || !h.lid || (b.type !== 'fill' && b.type !== 'write')) return;
   const cards = lcards(); cards[h.key] = {lesson:h.lid, title:h.title, block:b}; lsset('learnCards', cards); reviewSoon(h.key);
 }
-function markHelped(pip){ if (!pip) return; pip.classList.add('d', 'h'); pip.title = 'Solved with a little help'; }
+function markHelped(pip){ if (!pip) return; pip.classList.add('d', 'h'); pip.title = 'Solved with help'; }
 
 /* ---------- views ---------- */
 function learnRoute(h){
@@ -888,7 +888,7 @@ function renderStep(R){
     const card = stepCard((extra ? 'Practice · optional' : 'Practice' + mins), st.title, extra ? 'You tested out, so **this lesson is done**. These are here if you’d like some practice.' : intro ? intro.md : 'Write these from a blank editor. They are checked like every other practice question.'); R.append(card);
     const ul = el('ul',{class:'plist2'});
     for (const id of pr.exerciseIds) { const e = exById(id); if (!e) continue; const d = p[id] === 'done';
-      ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + stClass(id),title: withHelp(id) ? 'Solved with a little help' : null}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? (withHelp(id) ? '○ solved' : '✓ solved') : 'Open →'})))); }
+      ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + stClass(id),title: withHelp(id) ? 'Solved with help' : null}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? (withHelp(id) ? '○ solved' : '✓ solved') : 'Open →'})))); }
     card.append(ul); if (!extra) card.append(el('p',{class:'pcount',id:'pcount'}, el('b',{text:`${pc.n} of ${pc.req}`}), ' solved to finish this step' + (pc.of > pc.req ? ` (${pc.of} to choose from)` : '') + '.'));
     if (reports[lid]) {
       const status = reqState(lid) || {};
@@ -1570,7 +1570,7 @@ function topicPanel(o, S, compact){
     if (o.stop.lead) card.append(el('p',{class:'why plead',text:o.stop.lead}));
     { const sk = skillsLine(o); if (sk) card.append(sk); }
     const ol = el('ol',{class:'llist'});
-    if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? (withHelp(id) ? '○' : '✓') : '·',title: p[id] === 'done' && withHelp(id) ? 'Solved with a little help' : null}), el('span',{text: (e && e.short) || id}), UN.canQ(id, LDS) ? el('span') : UN.lock()))); }); }
+    if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? (withHelp(id) ? '○' : '✓') : '·',title: p[id] === 'done' && withHelp(id) ? 'Solved with help' : null}), el('span',{text: (e && e.short) || id}), UN.canQ(id, LDS) ? el('span') : UN.lock()))); }); }
       else for (const lid of (o.stop.lessons || [])) { const l = q.lessons.find(x => x.id === lid); if (!l) continue; const ex = q.exercises.filter(e => e.lesson === lid); const d = ex.filter(e => p[e.id] === 'done').length;
         ol.append(el('li',{class: ex.length && d === ex.length ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, (ex.find(e => p[e.id] !== 'done') || ex[0] || {}).id)}, el('span',{class:'n',text: ex.length && d === ex.length ? '✓' : '·'}), el('span',{text:l.title}), ex.some(e => UN.canQ(e.id, LDS)) ? el('span',{class:'cnt',text:`${d}/${ex.length}`}) : UN.lock()))); } }
     const pc = o.total ? ` (${o.total})` : '';

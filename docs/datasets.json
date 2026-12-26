@@ -12,10 +12,10 @@
  {
   "id": "games",
   "title": "Starfall Arena",
-  "tagline": "A cosy 3v3 arena game: players, characters, matches, a gem shop and a few friendships.",
+  "tagline": "A 3v3 arena game: players, characters, matches, a gem shop and a few friendships.",
   "data": "datasets/games/data.json",
   "questions": "datasets/games/questions.json",
-  "blurb": "A cosy 3v3 arena game: players, matches and a gem shop.",
+  "blurb": "A 3v3 arena game: players, matches and a gem shop.",
   "icon": "star",
   "accent": "--kw"
  }

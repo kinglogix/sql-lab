@@ -199,7 +199,7 @@ function renderDay(){
     if (c.pass) {
       const was = rec(), helped = !!was.peek;
       dayPut(iso, {level, sql, state: was.state === 'solved' || !helped ? 'solved' : 'helped', at: was.at || today()});
-      say('pass', '✓ Correct. ' + c.why + (helped ? ' Solved with a little help.' : '') + NWEngine.notInNote(sql));
+      say('pass', '✓ Correct. ' + c.why + (helped ? ' Solved with help.' : '') + NWEngine.notInNote(sql));
       if (dayVeil) { dayVeil = ''; renderDrawer(); }
       if (listed) out.hidden = true;   // the result moves up, beside the fact
       drawReward(true); drawAfter();
@@ -281,7 +281,7 @@ function renderDay(){
       el('span',{class:'heyebrow',text:'You found out'}),
       el('p',{class:'dayfact big',id:'dayFact',text:d.fact}),
       listed ? paid() : null,
-      el('p',{class:'daytick'}, el('span',{'aria-hidden':'true',text:'✓ '}), rec().state === 'helped' ? 'Solved with a little help' : early ? 'Solved' : 'Solved today'),
+      el('p',{class:'daytick'}, el('span',{'aria-hidden':'true',text:'✓ '}), rec().state === 'helped' ? 'Solved with help' : early ? 'Solved' : 'Solved today'),
       early ? null : el('p',{class:'daytease',id:'dayTease',text:`Tomorrow: ${tomorrow}`}),
       el('div',{class:'dayends'}, el('button',{class:'btn primary',id:'dayHome',type:'button',text:'Back to Up next',onclick:() => go('home')}), share),
       !early && canRemind() ? remindOffer(false, tomorrow) : null, said);

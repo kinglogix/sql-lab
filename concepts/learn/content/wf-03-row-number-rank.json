@@ -436,7 +436,7 @@
             "SELECT ... FROM x WHERE rn = 1;"
           ],
           "next": "wf-04-running-totals",
-          "sky": "Sky lined up the cushions, numbered and all. Next: running totals."
+          "sky": "Rows can be numbered and ranked. Next: running totals."
         }
       ]
     }

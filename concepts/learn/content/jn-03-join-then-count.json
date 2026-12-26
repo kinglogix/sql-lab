@@ -108,12 +108,12 @@
       "blocks": [
        {
         "type": "text",
-        "md": "One parcel, three treats, one delivery fee."
+        "md": "One delivery, three items, one delivery fee."
        },
        {
         "type": "visual",
         "id": "delivery-fee",
-        "alt": "A parcel holds a carrot, a biscuit and an apple, with one delivery fee of 5. Joining the parcel to its treats gives three rows, each with a copy of the fee. SUM(p.Fee) gives 15, though the delivery cost 5."
+        "alt": "A parcel holds coffee, tea and honey, with one delivery fee of 5. Joining the parcel to its items gives three rows, each with a copy of the fee. SUM(p.Fee) gives 15, though the delivery cost 5."
        },
        {
         "type": "text",
@@ -569,7 +569,7 @@
             "COUNT(DISTINCT o.OrderID)"
           ],
           "next": "case-01-freight-bands",
-          "sky": "Sky counted each bone once. That is the Foundations path done; next: CASE WHEN."
+          "sky": "That is the Foundations path done. Next: CASE WHEN."
         }
       ]
     }

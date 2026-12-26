@@ -6,7 +6,7 @@
 'use strict';
 if (!window.SQLVisuals) return;
 var V = window.SQLVisuals, K = V.kit, E = K.E;
-var GIFTS = [['Milo', 'Biscuit', 2], ['Bea', 'Carrot', 1], ['Pip', 'Biscuit', 3], ['Otis', 'Apple', 1], ['Milo', 'Carrot', 2], ['Bea', 'Biscuit', 1]];
+var SALES = [['Milo', 'Tea', 2], ['Bea', 'Coffee', 1], ['Pip', 'Tea', 3], ['Otis', 'Honey', 1], ['Milo', 'Coffee', 2], ['Bea', 'Tea', 1]];
 var FUNNEL = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 3.500h11L9.500 8.500v4l-3-1.500v-2.500z" fill="currentColor" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round"/></svg>';
 
 function mark(code) {
@@ -66,10 +66,10 @@ function answer(par, title, cols, rows, tag) {
 function chevron(h) { var b = E('b', 'sh-btn', null, h); b.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.500 8 10.500l4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; return b; }
 function formula(S) { var fx = E('div', 'sh-fx', null, S); E('i', null, 'fx', fx); return { el: fx, code: E('code', null, '=', fx) }; }
 
-/* Gifts with filter buttons and one open menu at a time, in a box of fixed height so the SQL under it stays put */
+/* Sales with filter buttons and one open menu at a time, in a box of fixed height so the SQL under it stays put */
 function filterSheet(S, Q, menus, start) {
   var keep = E('div', 'sh-keep', null, S); S.appendChild(Q.el);
-  var T = grid(keep, { tab: 'Gifts', cols: ['Friend', 'Treat', 'HowMany'], w: GW, rows: GIFTS }), B = T.hd.map(chevron);
+  var T = grid(keep, { tab: 'Sales', cols: ['Customer', 'Item', 'HowMany'], w: GW, rows: SALES }), B = T.hd.map(chevron);
   var tray = E('div', 'sh-tray', null, keep);
   var M = menus.map(function (list) {
     var u = E('div', 'sh-menu sh-gone', null, tray); E('span', 'sh-ml', list[0], u);
@@ -90,12 +90,12 @@ function filterSheet(S, Q, menus, start) {
 
 /* flt-01: the filter button is WHERE */
 V.add('sheet-filter', { d: {}, follow: true, b: function (S, P, m) {
-  var Q = lines(S, [['SELECT *', 'every column'], ['FROM Gifts', 'from the Gifts sheet'], ['WHERE Treat = \'Biscuit\'', 'only biscuits', 1]]);
-  var F = filterSheet(S, Q, [['Treat', [['Apple', 0], ['Biscuit', 1], ['Carrot', 0]]]], 'Every row is showing.');
-  return { s: 'Start: friends brought Sky treats, and somebody wrote it all down', ph: [
-    ['Tick only Biscuit in the Treat filter. In SQL that is WHERE', function () {
+  var Q = lines(S, [['SELECT *', 'every column'], ['FROM Sales', 'from the Sales sheet'], ['WHERE Item = \'Tea\'', 'only tea', 1]]);
+  var F = filterSheet(S, Q, [['Item', [['Honey', 0], ['Tea', 1], ['Coffee', 0]]]], 'Every row is showing.');
+  return { s: 'Start: a few sales, written down in a sheet', ph: [
+    ['Tick only Tea in the Item filter. In SQL that is WHERE', function () {
       F.open(m, 0); F.set(m, 1); now(Q, m, [Q.lines[2]]);
-      F.keep(m, function (v) { return v[1] === 'Biscuit'; }, 1, 500);
+      F.keep(m, function (v) { return v[1] === 'Tea'; }, 1, 500);
       return 1300;
     }],
     ['See the row numbers jump: 2, 4, 7. The rest are hidden, not deleted. A query never changes the table either', function () {
@@ -108,11 +108,11 @@ V.add('sheet-filter', { d: {}, follow: true, b: function (S, P, m) {
 
 /* flt-02: two ticks are IN, two columns are AND, and OR is where the buttons give up */
 V.add('sheet-ticks', { d: {}, follow: true, b: function (S, P, m) {
-  var Q = lines(S, [['SELECT *', 'every column'], ['FROM Gifts', 'from the Gifts sheet'], ['WHERE Treat IN (\'Apple\', \'Biscuit\')', '', 1], ['AND HowMany > 1', 'and more than one', 1]]);
+  var Q = lines(S, [['SELECT *', 'every column'], ['FROM Sales', 'from the Sales sheet'], ['WHERE Item IN (\'Honey\', \'Tea\')', '', 1], ['AND HowMany > 1', 'and more than one', 1]]);
   Q.lines[3].el.classList.add('sh-in');
-  var F = filterSheet(S, Q, [['Treat', [['Apple', 1], ['Biscuit', 1], ['Carrot', 0]]], ['HowMany', [['Greater than 1', 1]]]], 'Every row is showing.');
-  var one = function (v) { return v[1] !== 'Carrot'; };
-  return { s: 'Start: the gifts again, with a filter button on every column', ph: [
+  var F = filterSheet(S, Q, [['Item', [['Honey', 1], ['Tea', 1], ['Coffee', 0]]], ['HowMany', [['Greater than 1', 1]]]], 'Every row is showing.');
+  var one = function (v) { return v[1] !== 'Coffee'; };
+  return { s: 'Start: the sales again, with a filter button on every column', ph: [
     ['Tick two boxes in one list. In SQL that is IN', function () {
       F.open(m, 0); F.set(m, 1); now(Q, m, [Q.lines[2]]); F.keep(m, one, 1, 500);
       return 1200;
@@ -121,7 +121,7 @@ V.add('sheet-ticks', { d: {}, follow: true, b: function (S, P, m) {
       F.open(m, 1); F.set(m, 2); now(Q, m, [Q.lines[3]]); F.keep(m, function (v) { return one(v) && v[2] > 1; }, 2, 500);
       return 1100;
     }],
-    ['Apples and biscuits, OR more than one of anything? Filter buttons can’t say that. In SQL you just write OR', function () {
+    ['Honey and tea, OR more than one of anything? Filter buttons can’t say that. In SQL you just write OR', function () {
       F.say(m, 'More rows pass, because one test is enough.'); Q.lines[3].set('OR HowMany > 1', 'or more than one'); now(Q, m, [Q.lines[3]]);
       F.T.rows.forEach(function (r) { r.c[1].classList.toggle('sh-hit', one(r.v)); r.c[2].classList.toggle('sh-hit', r.v[2] > 1); if ((one(r.v) || r.v[2] > 1) && r.el.classList.contains('sh-hid')) F.unhide(m, r); });
       return 1000;
@@ -132,13 +132,13 @@ V.add('sheet-ticks', { d: {}, follow: true, b: function (S, P, m) {
 /* fq-03: the sort button is ORDER BY, but it really moves the rows */
 V.add('sheet-sort', { d: {}, follow: true, b: function (S, P, m) {
   var R = K.shelfData().ROWS, by = R.map(function (r, i) { return i; }).sort(function (a, b) { return R[b][1] - R[a][1]; });
-  var Q = lines(S, [['SELECT *', 'every column'], ['FROM Treats', 'from the Treats sheet'], ['ORDER BY HowMany DESC', 'largest first', 1]]);
-  var T = grid(S, { tab: 'Treats', cols: ['Name', 'HowMany'], w: ['minmax(0,1fr)', 'minmax(0,1fr)'], rows: R }), B = T.hd.map(chevron), g = T.g;
-  var two = E('div', 'sh-hold', null, S), note = E('p', 'sh-say', 'Which treats does Sky have most of?', two), A = answer(two, 'Answer', ['Name', 'HowMany'], [R[by[0]], R[by[1]]]);
+  var Q = lines(S, [['SELECT *', 'every column'], ['FROM Stock', 'from the Stock sheet'], ['ORDER BY HowMany DESC', 'largest first', 1]]);
+  var T = grid(S, { tab: 'Stock', cols: ['Name', 'HowMany'], w: ['minmax(0,1fr)', 'minmax(0,1fr)'], rows: R }), B = T.hd.map(chevron), g = T.g;
+  var two = E('div', 'sh-hold', null, S), note = E('p', 'sh-say', 'What is there most of?', two), A = answer(two, 'Answer', ['Name', 'HowMany'], [R[by[0]], R[by[1]]]);
   A.w.classList.add('sh-gone'); S.appendChild(Q.el);
   T.rows.forEach(function (r) { ans(r.el, r.v); });
   function put(list) { m.flip(T.rows.map(function (r) { return r.el; }), function () { list.forEach(function (i, k) { g.appendChild(T.rows[i].el); T.rows[i].no.textContent = k + 2; }); }, 800, 70, 300); }
-  return { s: 'Start: Sky’s treats, in no particular order', ph: [
+  return { s: 'Start: the stock list, in no particular order', ph: [
     ['Sort largest to smallest. In SQL that is ORDER BY with DESC', function () {
       B[1].classList.add('sh-on'); K.pop(m, B[1], 0); now(Q, m, [Q.lines[2]]); T.rows.forEach(function (r) { r.c[1].classList.add('sh-hit'); }); put(by);
       return 1400;
@@ -157,14 +157,14 @@ V.add('sheet-sort', { d: {}, follow: true, b: function (S, P, m) {
 
 /* fq-04: Remove duplicates is DISTINCT, except that it deletes */
 V.add('sheet-distinct', { d: {}, follow: true, b: function (S, P, m) {
-  var W = [['Mon', 'Biscuit'], ['Tue', 'Carrot'], ['Wed', 'Biscuit'], ['Thu', 'Apple'], ['Fri', 'Biscuit']], seen = {}, kinds = [];
+  var W = [['Mon', 'Tea'], ['Tue', 'Coffee'], ['Wed', 'Tea'], ['Thu', 'Honey'], ['Fri', 'Tea']], seen = {}, kinds = [];
   var Q = lines(S, [['SELECT Name', 'just the names', 1], ['FROM ThisWeek', 'from the ThisWeek sheet', 1]]);
   var T = grid(S, { tab: 'ThisWeek', cols: ['Weekday', 'Name'], w: ['minmax(0,1fr)', 'minmax(0,1fr)'], rows: W });
   T.rows.forEach(function (r) { r.dup = !!seen[r.v[1]]; if (!r.dup) kinds.push([r.v[1]]); seen[r.v[1]] = 1; });
-  var two = E('div', 'sh-hold sh-hold3', null, S), note = E('p', 'sh-say', 'Three biscuits, one carrot, one apple.', two), A = answer(two, 'Answer', ['Name'], kinds);
+  var two = E('div', 'sh-hold sh-hold3', null, S), note = E('p', 'sh-say', 'Three tea, one coffee, one honey.', two), A = answer(two, 'Answer', ['Name'], kinds);
   A.w.classList.add('sh-gone'); S.appendChild(Q.el); Q.el.classList.add('sqv-off');
-  return { s: 'Start: what Sky was given each day this week', ph: [
-    ['Look at the Name column alone: five rows, and Biscuit is there three times. In SQL: SELECT Name', function () {
+  return { s: 'Start: what was delivered each day this week', ph: [
+    ['Look at the Name column alone: five rows, and Tea is there three times. In SQL: SELECT Name', function () {
       m.show(Q.el, 0, 300); now(Q, m, Q.lines); T.hd[1].classList.add('sh-hit'); T.rows.forEach(function (r) { r.c[1].classList.add('sh-hit'); r.c[0].classList.add('sh-dim'); ans(r.c[1], [r.v[1]]); });
       return 800;
     }],
@@ -183,18 +183,18 @@ V.add('sheet-distinct', { d: {}, follow: true, b: function (S, P, m) {
 
 /* sum-02 and sum-04: one pivot table over two lessons. full = the second half, starting from the finished totals */
 function pivot(S, m, full) {
-  var Q = lines(S, [['SELECT Friend', 'one line per friend'], [', SUM(HowMany) AS Total', 'and their total'], ['FROM Gifts', 'from the Gifts sheet'], ['WHERE Treat = \'Biscuit\'', 'before adding up', 1], ['GROUP BY Friend', 'a pile per friend'], ['HAVING SUM(HowMany) > 1', 'after adding up', 1]]);
+  var Q = lines(S, [['SELECT Customer', 'one line per customer'], [', SUM(HowMany) AS Total', 'and their total'], ['FROM Sales', 'from the Sales sheet'], ['WHERE Item = \'Tea\'', 'before adding up', 1], ['GROUP BY Customer', 'a pile per customer'], ['HAVING SUM(HowMany) > 1', 'after adding up', 1]]);
   var L = Q.lines; L[1].el.classList.add('sh-ind');
   if (!full) { L[3].el.remove(); L[5].el.remove(); L[1].el.classList.add('sqv-off'); }
-  var T = grid(S, { tab: 'Gifts', cols: ['Friend', 'Treat', 'HowMany'], w: GW, rows: GIFTS });
+  var T = grid(S, { tab: 'Sales', cols: ['Customer', 'Item', 'HowMany'], w: GW, rows: SALES });
   var two = E('div', 'sh-two', null, S), F = E('div', 'sh-fields', null, two); E('span', 'sh-lbl', 'Pivot settings', F);
-  var W = [['Rows', 'Friend'], ['Values', 'Sum of HowMany'], ['Filter', 'Treat: Biscuit'], ['Value filter', 'more than 1']].map(function (f, i) {
+  var W = [['Rows', 'Customer'], ['Values', 'Sum of HowMany'], ['Filter', 'Item: Tea'], ['Value filter', 'more than 1']].map(function (f, i) {
     var r = E('div', 'sh-well', null, F); if (!full && i > 1) r.remove(); E('small', null, f[0], r);
     return { el: r, chip: E('span', 'sh-chip' + (full && i < 2 ? '' : ' sqv-off'), f[1], r) };
   });
   var A = E('div', 'sh-piv', null, two); E('span', 'sh-lbl', 'Pivot table', A);
-  var off = full ? null : 'sqv-off', box = E('div', 'sh-pbox', null, E('div', 'sh-frame sqv-ink', null, A)), hd = E('div', 'sh-pr sh-ph', null, box), h1 = E('span', off, 'Friend', hd), h2 = E('span', off, 'Total', hd);
-  var sum = function (o, bis) { return o.src.reduce(function (t, x) { return t + (!bis || x.v[1] === 'Biscuit' ? x.v[2] : 0); }, 0); };
+  var off = full ? null : 'sqv-off', box = E('div', 'sh-pbox', null, E('div', 'sh-frame sqv-ink', null, A)), hd = E('div', 'sh-pr sh-ph', null, box), h1 = E('span', off, 'Customer', hd), h2 = E('span', off, 'Total', hd);
+  var sum = function (o, bis) { return o.src.reduce(function (t, x) { return t + (!bis || x.v[1] === 'Tea' ? x.v[2] : 0); }, 0); };
   var O = ['Bea', 'Milo', 'Otis', 'Pip'].map(function (n) {
     var r = E('div', 'sh-pr' + (full ? '' : ' sqv-off'), null, box), o = { n: n, el: r, a: E('span', null, n, r), b: E('b', off, '', r), src: T.rows.filter(function (x) { return x.v[0] === n; }) };
     if (full) { o.b.textContent = sum(o); ans(r, [n, sum(o)]); }
@@ -206,8 +206,8 @@ function pivot(S, m, full) {
 }
 V.add('sheet-pivot', { d: {}, follow: true, b: function (S, P, m) {
   var X = pivot(S, m), L = X.L, T = X.T;
-  return { s: 'Start: how many treats did each friend bring? A pivot table can tell us', ph: [
-    ['Drag Friend into Rows: one line for each friend. In SQL that is GROUP BY', function () {
+  return { s: 'Start: how many items did each customer buy? A pivot table can tell us', ph: [
+    ['Drag Customer into Rows: one line for each customer. In SQL that is GROUP BY', function () {
       X.chip(0, T.hd[0]); m.show(X.Q.el, 0, 300); now(X.Q, m, [L[0], L[2], L[4]]); T.hd[0].classList.add('sh-hit'); m.show(X.h1, 300, 300);
       X.O.forEach(function (o, i) { ans(o.el, [o.n]); m.show(o.el, 500 + i * 160, 300); fly(m, o.a, o.src[0].c[0], 500 + i * 160); });
       return 1700;
@@ -221,10 +221,10 @@ V.add('sheet-pivot', { d: {}, follow: true, b: function (S, P, m) {
 } });
 V.add('sheet-totals', { d: {}, follow: true, b: function (S, P, m) {
   var X = pivot(S, m, 1), L = X.L, T = X.T;
-  return { s: 'Start: the pivot table from before, with a total for each friend', ph: [
-    ['Filter picks the rows before anything is added. In SQL that is WHERE. Otis brought no biscuits, so he goes', function () {
+  return { s: 'Start: the pivot table from before, with a total for each customer', ph: [
+    ['Filter picks the rows before anything is added. In SQL that is WHERE. Otis bought no tea, so he goes', function () {
       X.chip(2, T.hd[1]); now(X.Q, m, [L[3]]);
-      T.rows.forEach(function (r, i) { if (r.v[1] !== 'Biscuit') { r.el.classList.add('sh-dim'); m.from(r.el, { opacity: 1 }, 400, i * 60); } else r.c[1].classList.add('sh-hit'); });
+      T.rows.forEach(function (r, i) { if (r.v[1] !== 'Tea') { r.el.classList.add('sh-dim'); m.from(r.el, { opacity: 1 }, 400, i * 60); } else r.c[1].classList.add('sh-hit'); });
       X.O.forEach(function (o, i) { var n = X.sum(o, 1), was = o.b.textContent; ans(o.el, n ? [o.n, n] : null);
         if (!n) { o.b.textContent = ''; o.el.classList.add('sh-out'); m.from(o.el, { opacity: 1 }, 400, 700); } else { o.b.textContent = n; if (String(n) !== was) K.pop(m, o.b, 700 + i * 120); } });
       return 1500;
@@ -263,13 +263,13 @@ V.add('sheet-if', { d: {}, follow: true, b: function (S, P, m) {
 V.add('sheet-helper', { d: {}, follow: true, b: function (S, P, m) {
   var tot = [['Bea', 2], ['Milo', 4], ['Otis', 1], ['Pip', 3]], win = [['Milo', 4], ['Pip', 3]];
   var pair = E('div', 'sh-side', null, S);
-  var A = grid(pair, { tab: 'Totals', cols: ['Friend', 'Total'], w: ['minmax(0,1fr)', 'minmax(0,1fr)'], rows: tot });
-  var B = grid(pair, { tab: 'Report', cols: ['Friend', 'Total'], w: ['minmax(0,1fr)', 'minmax(0,1fr)'], rows: win.concat([['', ''], ['', '']]) });
+  var A = grid(pair, { tab: 'Totals', cols: ['Customer', 'Total'], w: ['minmax(0,1fr)', 'minmax(0,1fr)'], rows: tot });
+  var B = grid(pair, { tab: 'Report', cols: ['Customer', 'Total'], w: ['minmax(0,1fr)', 'minmax(0,1fr)'], rows: win.concat([['', ''], ['', '']]) });
   A.w.classList.add('sqv-off'); B.rows.forEach(function (r) { r.c.forEach(function (c) { c.classList.add('sqv-off'); }); });
-  var note = E('p', 'sh-say sh-line', 'The gifts are on another tab: six rows, a few per friend.', S);
-  var Q = lines(S, [['WITH Totals AS (', 'name the helper'], ['SELECT Friend', ''], [', SUM(HowMany) AS Total', ''], ['FROM Gifts', ''], ['GROUP BY Friend)', ''], ['SELECT Friend, Total', 'then use it', 1], ['FROM Totals', 'like any sheet', 1], ['WHERE Total > 2', '', 1]]);
+  var note = E('p', 'sh-say sh-line', 'The sales are on another tab: six rows, a few per customer.', S);
+  var Q = lines(S, [['WITH Totals AS (', 'name the helper'], ['SELECT Customer', ''], [', SUM(HowMany) AS Total', ''], ['FROM Sales', ''], ['GROUP BY Customer)', ''], ['SELECT Customer, Total', 'then use it', 1], ['FROM Totals', 'like any sheet', 1], ['WHERE Total > 2', '', 1]]);
   [1, 2, 3, 4].forEach(function (i) { Q.lines[i].el.classList.add('sh-in'); }); Q.el.classList.add('sqv-off');
-  return { s: 'Start: who brought more than 2 treats? The totals have to come first', ph: [
+  return { s: 'Start: who bought more than 2 items? The totals have to come first', ph: [
     ['So you add a helper tab, Totals, and add up there. In SQL that is WITH: a step with a name', function () {
       m.show(A.w, 0, 400); m.show(Q.el, 0, 300); now(Q, m, Q.lines.slice(0, 5)); say(note, 'The helper tab only does the adding up.', m);
       return 900;
@@ -290,13 +290,13 @@ V.add('sheet-helper', { d: {}, follow: true, b: function (S, P, m) {
 /* wf-06: percent of total. The locked range is OVER () */
 V.add('sheet-share', { d: {}, follow: true, b: function (S, P, m) {
   var tot = [['Bea', 2], ['Milo', 4], ['Otis', 1], ['Pip', 3]];
-  var fx = formula(S), T = grid(S, { tab: 'Totals', cols: ['Friend', 'Total', 'Share'], w: ['minmax(0,1fr)', 'minmax(0,1fr)', 'minmax(0,1fr)'], rows: tot.map(function (r) { return [r[0], r[1], '']; }) });
+  var fx = formula(S), T = grid(S, { tab: 'Totals', cols: ['Customer', 'Total', 'Share'], w: ['minmax(0,1fr)', 'minmax(0,1fr)', 'minmax(0,1fr)'], rows: tot.map(function (r) { return [r[0], r[1], '']; }) });
   T.hd[2].classList.add('sh-ask');
-  var note = E('p', 'sh-say sh-line', 'Milo brought 4. Is that a lot?', S);
-  var Q = lines(S, [['SELECT Friend', ''], [', SUM(HowMany) AS Total', 'each friend'], [', 100.0 * SUM(HowMany)', 'times 100', 1], ['/ SUM(SUM(HowMany)) OVER () AS Share', '', 1], ['FROM Gifts', ''], ['GROUP BY Friend', '']]);
+  var note = E('p', 'sh-say sh-line', 'Milo bought 4. Is that a lot?', S);
+  var Q = lines(S, [['SELECT Customer', ''], [', SUM(HowMany) AS Total', 'each customer'], [', 100.0 * SUM(HowMany)', 'times 100', 1], ['/ SUM(SUM(HowMany)) OVER () AS Share', '', 1], ['FROM Sales', ''], ['GROUP BY Customer', '']]);
   [1, 2, 3].forEach(function (i) { Q.lines[i].el.classList.add('sh-in'); });
   T.rows.forEach(function (r) { ans(r.el, r.v.slice(0, 2)); });
-  return { s: 'Start: each friend’s total. What share of all the treats is that?', ph: [
+  return { s: 'Start: each customer’s total. What share of all the items is that?', ph: [
     ['Divide by the whole column. The $ signs lock it, so every row looks at all four totals: 10', function () {
       fx.code.textContent = '=100*B2/SUM(B$2:B$5)'; m.from(fx.code, { opacity: 0 }, 350); now(Q, m, []);
       T.rows.forEach(function (r) { ans(r.el); r.c[1].classList.add('sh-hit'); K.hop(m, r.c[1], 300); }); var c = T.rows[0].c[2]; c.textContent = '20'; c.classList.add('sh-n', 'sh-cell'); K.pop(m, c, 700);
@@ -305,7 +305,7 @@ V.add('sheet-share', { d: {}, follow: true, b: function (S, P, m) {
     }],
     ['Fill it down. In SQL, OVER () does what the $ signs did: look at every row, and still keep each one', function () {
       T.rows.forEach(function (r, i) { var c = r.c[2]; c.textContent = r.v[1] * 10; c.classList.add('sh-n'); c.classList.remove('sh-cell'); if (i) m.from(c, { opacity: 0, transform: 'translateY(-14px)' }, 350, 200 + i * 200); ans(r.el, [r.v[0], r.v[1], r.v[1] * 10]); });
-      now(Q, m, Q.lines.slice(2, 4)); say(note, 'Milo brought 40 percent of everything.', m);
+      now(Q, m, Q.lines.slice(2, 4)); say(note, 'Milo bought 40 percent of everything.', m);
       return 1200;
     }]
   ] };
@@ -315,13 +315,13 @@ V.add('sheet-share', { d: {}, follow: true, b: function (S, P, m) {
 V.add('sheet-lookup', {
   d: {}, follow: true,
   b: function (S, P, m) {
-    var R = K.shelfData().ROWS, tags = [2, 1, 2, 3], shops = [[1, 'Bakery'], [2, 'Farm stall'], [3, 'Cheesemonger']];
+    var R = K.shelfData().ROWS, tags = [2, 1, 2, 3], shops = [[1, 'Tea merchant'], [2, 'Wholesaler'], [3, 'Chocolatier']];
     var shopOf = function (i) { return shops[tags[i] - 1][1]; };
-    var Q = lines(S, [['SELECT Name, ShopName', 'both names'], ['FROM Treats', 'start with the treats'], ['INNER JOIN Shops', 'look in Shops'], ['ON Treats.ShopID', 'where the number'], ['   = Shops.ShopID', 'is the same']]);
+    var Q = lines(S, [['SELECT Name, ShopName', 'both names'], ['FROM Stock', 'start with the stock'], ['INNER JOIN Shops', 'look in Shops'], ['ON Stock.ShopID', 'where the number'], ['   = Shops.ShopID', 'is the same']]);
     [3, 4].forEach(function (i) { Q.lines[i].el.classList.add('sh-in'); }); Q.el.classList.add('sqv-off');
     var fx = E('div', 'sh-fx', null, S); E('i', null, 'fx', fx); var f = E('code', null, '', fx);
     var pair = E('div', 'sh-pair', null, S);
-    var A = grid(pair, { tab: 'Treats', cols: ['Name', 'ShopID', 'ShopName'], w: ['minmax(0,1fr)', 'minmax(0,.8fr)', 'minmax(0,1.500fr)'], rows: R.map(function (r, i) { return [r[0], tags[i], '']; }) });
+    var A = grid(pair, { tab: 'Stock', cols: ['Name', 'ShopID', 'ShopName'], w: ['minmax(0,1fr)', 'minmax(0,.8fr)', 'minmax(0,1.500fr)'], rows: R.map(function (r, i) { return [r[0], tags[i], '']; }) });
     var B = grid(pair, { tab: 'Shops', cols: ['ShopID', 'ShopName', 'Name'], w: ['minmax(0,.8fr)', 'minmax(0,1.500fr)', 'minmax(0,1fr)'], rows: shops.map(function (s) { return [s[0], s[1], '']; }) });
     var out = E('div', 'sh-sheet sh-gone', null, pair); E('span', 'sh-tab', 'JOIN answer', out);
     var ab = E('div', 'sh-pbox', null, E('div', 'sh-frame sqv-ink', null, out)), ah = E('div', 'sh-pr sh-ph', null, ab); E('span', null, 'Name', ah); E('span', null, 'ShopName', ah);
@@ -330,28 +330,28 @@ V.add('sheet-lookup', {
     A.hd[2].classList.add('sh-ask'); B.hd[2].classList.add('sqv-off');
     function clear() { [A, B].forEach(function (g) { g.rows.forEach(function (r) { r.c.forEach(function (c) { c.classList.remove('sh-hit', 'sh-cell'); }); }); }); }
     f.textContent = '='; S.appendChild(Q.el);
-    return { s: 'Start: which shop did each treat come from? The names are on another sheet', ph: [
-      ['A lookup takes the carrot’s number, 2, finds 2 on the Shops sheet and brings back the name', function () {
+    return { s: 'Start: which shop did each item come from? The names are on another sheet', ph: [
+      ['A lookup takes the coffee’s number, 2, finds 2 on the Shops sheet and brings back the name', function () {
         f.textContent = '=XLOOKUP(B2, Shops!A:A, Shops!B:B)'; m.from(f, { opacity: 0 }, 350);
         A.rows[0].c[1].classList.add('sh-hit'); B.rows[1].c[0].classList.add('sh-hit'); K.hop(m, A.rows[0].c[1], 250); K.hop(m, B.rows[1].c[0], 650);
         var c = A.rows[0].c[2]; c.textContent = shopOf(0); c.classList.add('sh-cell'); c.classList.remove('sqv-off'); fly(m, c, B.rows[1].c[1], 1000);
         return 1700;
       }],
-      ['Fill it down and every treat has its shop. In SQL that is a JOIN: say once which numbers must match', function () {
+      ['Fill it down and every item has its shop. In SQL that is a JOIN: say once which numbers must match', function () {
         clear(); m.show(Q.el, 0, 400); A.rows.forEach(function (r, i) { ans(r.el, [R[i][0], shopOf(i)]); });
         A.rows.forEach(function (r, i) { var c = r.c[2]; r.c[1].classList.add('sh-hit'); if (!i) return; c.textContent = shopOf(i); c.classList.remove('sqv-off'); fly(m, c, B.rows[tags[i] - 1].c[1], 250 + i * 250); });
         B.rows.forEach(function (r) { r.c[0].classList.add('sh-hit'); });
         return 1700;
       }],
-      ['Now ask it the other way: what does each shop sell? A lookup stops at the first match, so the apple is missed', function () {
-        clear(); A.rows.forEach(function (r) { ans(r.el); }); f.textContent = '=XLOOKUP(A2, Treats!B:B, Treats!A:A)'; m.from(f, { opacity: 0 }, 350);
+      ['Now ask it the other way: what does each shop sell? A lookup stops at the first match, so the honey is missed', function () {
+        clear(); A.rows.forEach(function (r) { ans(r.el); }); f.textContent = '=XLOOKUP(A2, Stock!B:B, Stock!A:A)'; m.from(f, { opacity: 0 }, 350);
         A.rows.forEach(function (r) { r.c[2].classList.add('sqv-off'); }); A.hd[2].classList.add('sqv-off');
         B.hd[2].classList.remove('sqv-off'); B.hd[2].classList.add('sh-ask');
         [1, 0, 3].forEach(function (t, i) { var c = B.rows[i].c[2]; c.textContent = R[t][0]; c.classList.remove('sqv-off'); fly(m, c, A.rows[t].c[0], 300 + i * 300); });
         B.rows[1].c[2].classList.add('sh-cell'); A.rows[0].c[1].classList.add('sh-hit'); A.rows[2].el.classList.add('sh-miss');
         return 1600;
       }],
-      ['A JOIN brings back every match. Farm stall gets two rows: Carrot and Apple. Same query, nothing missed', function () {
+      ['A JOIN brings back every match. Wholesaler gets two rows: Coffee and Honey. Same query, nothing missed', function () {
         B.w.classList.add('sh-gone'); out.classList.remove('sh-gone'); fx.classList.add('sh-faint');
         A.rows[2].el.classList.remove('sh-miss'); A.rows[2].c[1].classList.add('sh-hit');
         AR.forEach(function (r, i) { if (r.s === 1) r.el.classList.add('sh-hit'); m.from(r.el, { opacity: 0 }, 300, 150 + i * 220); fly(m, r.b, A.rows[r.t].c[0], 150 + i * 220); });

@@ -257,6 +257,6 @@
     ],
     "answer": 2,
     "explain": "UK: 12 of 218 shipped orders were late (5.5%). WA: 25 of 591 (4.2%). The gap is small, and several things could cause it.",
-    "model": "Late orders are a little more common for orders taken in the UK, 5.5% against 4.2%. I would check carriers and stock on those orders before drawing any conclusion about people."
+    "model": "Late orders are slightly more common for orders taken in the UK, 5.5% against 4.2%. I would check carriers and stock on those orders before drawing any conclusion about people."
   }
 }

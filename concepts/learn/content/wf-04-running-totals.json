@@ -634,7 +634,7 @@
             "AVG(1.0 * x) OVER (ORDER BY d ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)"
           ],
           "next": "wf-05-lag-lead",
-          "sky": "Sky has been keeping a running tally of naps. Next: LAG and LEAD."
+          "sky": "ROWS says how far the total reaches. Next: LAG and LEAD."
         }
       ]
     }

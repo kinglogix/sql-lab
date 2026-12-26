@@ -97,14 +97,14 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Sky wonders: **how many treats do I have?** That wants a number, not rows. An **aggregate function** squashes many rows into one value."
+          "md": "**How much is in stock?** That wants a number, not rows. An **aggregate function** squashes many rows into one value."
         },
         {
           "type": "visual",
           "id": "shelf-count",
           "params": {},
           "caption": "COUNT(*) counts rows. SUM adds up what is in a column.",
-          "alt": "Sky's Treats table: Carrot 3, Biscuit 4, Apple 1, Cheese 2. SELECT COUNT(*) FROM Treats numbers the rows 1 to 4: the answer is 4 rows. SELECT SUM(HowMany) FROM Treats adds 3 + 4 + 1 + 2: the answer is 10 treats."
+          "alt": "The Stock table: Coffee 3, Tea 4, Honey 1, Cocoa 2. SELECT COUNT(*) FROM Stock numbers the rows 1 to 4: the answer is 4 rows. SELECT SUM(HowMany) FROM Stock adds 3 + 4 + 1 + 2: the answer is 10 in all."
         },
         {
           "type": "text",

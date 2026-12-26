@@ -78,12 +78,12 @@
       "blocks": [
        {
         "type": "text",
-        "md": "Sky keeps her walks on a wall calendar."
+        "md": "The kennel keeps its walk dates on a wall calendar."
        },
        {
         "type": "visual",
         "id": "paw-calendar",
-        "alt": "A wall calendar. YEAR and MONTH tear 2026 and 7 off Monday 6 July. DATEDIFF(day, '2026-07-06', '2026-07-10') is shown as four paw steps across five days. DATEDIFF(month, '2026-07-31', '2026-08-01') is one step onto a new month page, so it gives 1."
+        "alt": "A wall calendar. YEAR and MONTH tear 2026 and 7 off Monday 6 July. DATEDIFF(day, '2026-07-06', '2026-07-10') is shown as four steps across five days. DATEDIFF(month, '2026-07-31', '2026-08-01') is one step onto a new month page, so it gives 1."
        },
        {
         "type": "text",
@@ -552,7 +552,7 @@
             "LEN(CompanyName)"
           ],
           "next": "sum-01-one-number",
-          "sky": "Sky is checking the calendar. It is nap time."
+          "sky": "DATEDIFF counts the boundaries crossed."
         }
       ]
     }

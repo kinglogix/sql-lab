@@ -1343,8 +1343,8 @@ V['join-match'] = {
 /* ---------- Sky's shelf pictures (ids shelf-*): concepts/learn/SHELF_FIRST.md. Drawings and the four rows come from src/shelf.js.
    Each picture keeps on screen the SQL it answers (.sqs-sql, one data-sql per line that is a whole query or the whole box) and marks
    the rows of the answer (.sqs-row[data-row] that have not stepped back), so test/shelf_visuals.py can check them against the engine. */
-/* a lidded jar nobody can see into: a drawing, so it keeps its own paints like the treats */
-var JAR = '<svg viewBox="0 0 40 40" stroke="#4a2f2a" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M11 12h18c4 3 6 7 6 13 0 8-3 12-7 12H12c-4 0-7-4-7-12 0-6 2-10 6-13z" fill="#c98f6a"/><rect x="9" y="6" width="22" height="7" rx="3" fill="#8a5a44"/><path d="M17 6c0-4 6-4 6 0" fill="#8a5a44"/><rect x="12" y="20" width="16" height="10" rx="3" fill="#f3dfb8" stroke-width="1.4"/><path d="M15 25h10" fill="none" stroke-width="1.4"/></svg>';
+/* a sealed tin nobody has opened: a drawing, so it keeps its own paints like the others */
+var TIN = '<svg viewBox="0 0 40 40" stroke="#4a2f2a" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M8 10h24v26q0 2-3 2H11q-3 0-3-2z" fill="#5f827b"/><path d="M7 6h26v6H7z" fill="#4c6c66"/><path d="M8 20h24v10H8z" fill="#e9dcc2" stroke-width="1.4"/><path d="M16 12v8M24 12v8" fill="none" stroke="#efdfc4" stroke-width="2.4"/><path d="M17.5 23q2.5-2 4.5 0t-2 3.500v.5M20 28.300v.2" fill="none" stroke-width="1.4"/></svg>';
 function shelfData() {
   var s = window.SkyShelf;
   if (!s) throw new Error('src/shelf.js is missing');
@@ -1389,17 +1389,17 @@ function shelf(par, o) {
   }
   return { el: w, box: box, hd: H, rows: rows, name: name, note: note };
 }
-/* Sky's four rows, treats and all. extra = columns after HowMany, lead = a column before the treats */
+/* the four rows of stock, with their drawings. extra = columns after HowMany, lead = a column before the treats */
 function treatShelf(par, rows, o) {
   o = o || {};
   var lead = o.lead ? [['', o.lead]] : [];
-  var T = shelf(par, { sign: 'Treats', rows: rows.length,
+  var T = shelf(par, { sign: 'Stock', rows: rows.length,
     cols: lead.concat([['', 'var(--strip,100px)'], ['Name', 'minmax(56px,1fr)'], ['HowMany', '60px']]).concat(o.extra || []) });
   var at = lead.length;
   rows.forEach(function (r, i) {
     var c = T.rows[i].c;
     c[at].classList.add('sqs-strip');
-    if (r[1] == null) c[at].appendChild(treat('Jar', JAR));
+    if (r[1] == null) c[at].appendChild(treat('Tin', TIN));
     else if (!r[1]) E('span', 'sqs-empty', 'empty', c[at]);
     else treats(c[at], r[0], r[1]);
     c[at + 1].textContent = r[0];
@@ -1425,11 +1425,11 @@ V['shelf-sort'] = {
   d: {}, gap: 3200,
   b: function (S, P, m) {
     var R = shelfData().ROWS;
-    var Q = sqlBox(S, [['SELECT *', 'show me everything'], ['FROM Treats', 'from the Treats table'], ['ORDER BY HowMany DESC;', 'most first', 1]]);
+    var Q = sqlBox(S, [['SELECT *', 'show me everything'], ['FROM Stock', 'from the Stock table'], ['ORDER BY HowMany DESC;', 'most first', 1]]);
     var T = treatShelf(S, R);
     var order = R.map(function (r, i) { return i; }).sort(function (a, b) { return R[b][1] - R[a][1]; });
     var names = order.map(function (i) { return R[i][0] + ' ' + R[i][1]; });
-    return { s: 'Start: Sky’s four shelves, in no particular order', ph: [
+    return { s: 'Start: four shelves of stock, in no particular order', ph: [
       ['ORDER BY HowMany DESC: the rows slide into order, ' + names.join(', '), function () {
         m.show(Q.lines[2].el, 0, 300);
         T.name.textContent = 'Answer';
@@ -1452,10 +1452,10 @@ V['shelf-sort'] = {
 };
 
 V['shelf-distinct'] = {
-  d: { rows: [['Mon', 'Biscuit'], ['Tue', 'Carrot'], ['Wed', 'Biscuit'], ['Thu', 'Apple'], ['Fri', 'Biscuit']] }, gap: 3200,
+  d: { rows: [['Mon', 'Tea'], ['Tue', 'Coffee'], ['Wed', 'Tea'], ['Thu', 'Honey'], ['Fri', 'Tea']] }, gap: 3200,
   b: function (S, P, m) {
     var R = P.rows;
-    var Q = sqlBox(S, [['SELECT Name', 'just the names'], ['FROM ThisWeek;', 'what Sky got this week']]);
+    var Q = sqlBox(S, [['SELECT Name', 'just the names'], ['FROM ThisWeek;', 'what came in this week']]);
     var T = shelf(S, { sign: 'ThisWeek', rows: R.length, cols: [['Weekday', '64px'], ['', '40px'], ['Name', 'minmax(0,1fr)']] });
     var first = {}, dups = [], kinds = [];
     R.forEach(function (r, i) {
@@ -1464,8 +1464,8 @@ V['shelf-distinct'] = {
       row.el.setAttribute('data-row', JSON.stringify([r[1]]));
       if (first[r[1]] == null) { first[r[1]] = i; kinds.push(r[1]); } else dups.push(i);
     });
-    return { s: 'Start: one row for each day Sky got a treat', ph: [
-      ['SELECT Name reads just the names: ' + R.length + ' rows, and Biscuit is in there ' + R.filter(function (r) { return r[1] === 'Biscuit'; }).length + ' times', function () {
+    return { s: 'Start: one row for each day’s delivery', ph: [
+      ['SELECT Name reads just the names: ' + R.length + ' rows, and Tea is in there ' + R.filter(function (r) { return r[1] === 'Tea'; }).length + ' times', function () {
         m.from(Q.lines[0].el, { opacity: 0.2 }, 400);
         [T.hd[0]].concat(T.rows.map(function (r) { return r.c[0]; })).forEach(function (c, i) { c.classList.add('sqs-faint'); m.from(c, { opacity: 0.4 }, 450, i * 60); });
         T.hd[2].classList.add('sqs-key');
@@ -1498,7 +1498,7 @@ V['shelf-filter'] = {
   d: {}, gap: 3000,
   b: function (S, P, m) {
     var R = shelfData().ROWS;
-    var Q = sqlBox(S, [['SELECT *', 'show me everything'], ['FROM Treats', 'from the Treats table'], ['WHERE HowMany > 2;', 'only more than 2', 1]]);
+    var Q = sqlBox(S, [['SELECT *', 'show me everything'], ['FROM Stock', 'from the Stock table'], ['WHERE HowMany > 2;', 'only more than 2', 1]]);
     var T = treatShelf(S, R, { extra: [['', '26px']] });
     var ticks = R.map(function (r, i) { var t = tick(r[1] > 2, 1); T.rows[i].c[3].appendChild(t); return t; });
     var kept = R.filter(function (r) { return r[1] > 2; }).map(function (r) { return r[0]; });
@@ -1509,7 +1509,7 @@ V['shelf-filter'] = {
         ticks.forEach(function (t, i) { pop(m, t, 300 + i * 450); hop(m, T.rows[i].num, 200 + i * 450); });
         return 700 + R.length * 450;
       }],
-      [kept.join(' and ') + ' stay. The others step back: not in the answer, still on Sky’s shelf', function () {
+      [kept.join(' and ') + ' stay. The others step back: not in the answer, still on the shelf', function () {
         T.name.textContent = 'Answer'; T.note.textContent = 'nothing is thrown away';
         R.forEach(function (r, i) { setRow(m, T.rows[i].el, !(r[1] > 2), r[1] > 2, i * 120); });
         return 1000;
@@ -1519,10 +1519,10 @@ V['shelf-filter'] = {
 };
 
 V['shelf-null'] = {
-  d: { rows: [['Carrot', 3], ['Biscuit', null], ['Apple', 0], ['Cheese', 2]] }, gap: 2000,
+  d: { rows: [['Coffee', 3], ['Tea', null], ['Honey', 0], ['Cocoa', 2]] }, gap: 2000,
   b: function (S, P, m) {
     var R = P.rows;
-    var Q = sqlBox(S, [['SELECT *', 'show me everything'], ['FROM Treats', 'from the Treats table'], ['WHERE HowMany = 0;', 'exactly none', 1]]);
+    var Q = sqlBox(S, [['SELECT *', 'show me everything'], ['FROM Stock', 'from the Stock table'], ['WHERE HowMany = 0;', 'exactly none', 1]]);
     var T = treatShelf(S, R, { extra: [['', '26px']] });
     var marks = R.map(function (r, i) { return T.rows[i].c[3]; });
     function ask(sql, words, test) {
@@ -1541,11 +1541,11 @@ V['shelf-null'] = {
         return 1200;
       };
     }
-    return { s: 'Start: the biscuit jar has a lid, so how many is unknown (NULL). The apple shelf is empty: that is 0', ph: [
-      ['HowMany = 0 finds only the empty shelf. The jar is not 0: nobody knows what is in it', ask('WHERE HowMany = 0;', 'exactly none', function (v) { return v == null ? null : v === 0; })],
-      ['HowMany > 0 finds Carrot and Cheese. For the jar the answer is "can’t say", so it is left out', ask('WHERE HowMany > 0;', 'more than none', function (v) { return v == null ? null : v > 0; })],
-      ['Even <> 0, "not zero", leaves the jar out. Unknown might be zero', ask('WHERE HowMany <> 0;', 'anything but 0', function (v) { return v == null ? null : v !== 0; })],
-      ['IS NULL is the question that finds the jar', ask('WHERE HowMany IS NULL;', 'nobody knows', function (v) { return v == null; })]
+    return { s: 'Start: the tea tin is sealed, so how many is unknown (NULL). The honey shelf is empty: that is 0', ph: [
+      ['HowMany = 0 finds only the empty shelf. The tin is not 0: nobody knows what is in it', ask('WHERE HowMany = 0;', 'exactly none', function (v) { return v == null ? null : v === 0; })],
+      ['HowMany > 0 finds Coffee and Cocoa. For the tin the answer is "can’t say", so it is left out', ask('WHERE HowMany > 0;', 'more than none', function (v) { return v == null ? null : v > 0; })],
+      ['Even <> 0, "not zero", leaves the tin out. Unknown might be zero', ask('WHERE HowMany <> 0;', 'anything but 0', function (v) { return v == null ? null : v !== 0; })],
+      ['IS NULL is the question that finds the tin', ask('WHERE HowMany IS NULL;', 'nobody knows', function (v) { return v == null; })]
     ] };
   }
 };
@@ -1554,7 +1554,7 @@ V['shelf-count'] = {
   d: {}, gap: 3000,
   b: function (S, P, m) {
     var R = shelfData().ROWS, total = R.reduce(function (a, r) { return a + r[1]; }, 0);
-    var Q = sqlBox(S, [['SELECT COUNT(*) FROM Treats;', 'how many rows?'], ['SELECT SUM(HowMany) FROM Treats;', 'how many treats?']]);
+    var Q = sqlBox(S, [['SELECT COUNT(*) FROM Stock;', 'how many rows?'], ['SELECT SUM(HowMany) FROM Stock;', 'how much in all?']]);
     var T = treatShelf(S, R, { lead: '26px' });
     var nums = T.rows.map(function (r, i) { return E('b', 'sqv-b sqv-off', String(i + 1), r.c[0]); });
     var out = E('div', 'sqs-ans', null, S);
@@ -1564,8 +1564,8 @@ V['shelf-count'] = {
       E('b', null, String(big), c); E('span', null, unit, c); E('small', null, how, c);
       return c;
     }
-    var rows = card('SELECT COUNT(*) FROM Treats;', R.length, 'rows', 'one per shelf');
-    var sum = card('SELECT SUM(HowMany) FROM Treats;', total, 'treats', R.map(function (r) { return r[1]; }).join(' + '));
+    var rows = card('SELECT COUNT(*) FROM Stock;', R.length, 'rows', 'one per shelf');
+    var sum = card('SELECT SUM(HowMany) FROM Stock;', total, 'in all', R.map(function (r) { return r[1]; }).join(' + '));
     return { s: 'Start: two questions that sound alike', ph: [
       ['COUNT(*) counts rows, one for each shelf, however full it is: ' + R.length, function () {
         m.from(Q.lines[0].el, { opacity: 0.2 }, 400);
@@ -1573,7 +1573,7 @@ V['shelf-count'] = {
         m.show(rows, 300 + R.length * 400, 420);
         return 800 + R.length * 400;
       }],
-      ['SUM(HowMany) adds up what is in the column: every treat, ' + total, function () {
+      ['SUM(HowMany) adds up what is in the column, every item: ' + total, function () {
         m.from(Q.lines[1].el, { opacity: 0.2 }, 400);
         T.hd[3].classList.add('sqs-key');
         var k = 0;
@@ -1590,13 +1590,13 @@ V['shelf-count'] = {
 };
 
 V['shelf-group'] = {
-  d: { basket: ['Biscuit', 'Carrot', 'Cheese', 'Biscuit', 'Apple', 'Carrot', 'Biscuit', 'Cheese', 'Carrot', 'Biscuit'] }, gap: 3000,
+  d: { basket: ['Tea', 'Coffee', 'Cocoa', 'Tea', 'Honey', 'Coffee', 'Tea', 'Cocoa', 'Coffee', 'Tea'] }, gap: 3000,
   b: function (S, P, m) {
     var B = P.basket, kinds = shelfData().ROWS.map(function (r) { return r[0]; });
-    var Q = sqlBox(S, [['SELECT Name', 'each kind'], [', COUNT(*) AS HowMany', 'and how many', 1], ['FROM Basket', 'from the basket'], ['GROUP BY Name;', 'one shelf per name', 1]]);
+    var Q = sqlBox(S, [['SELECT Name', 'each kind'], [', COUNT(*) AS HowMany', 'and how many', 1], ['FROM Tray', 'from the tray'], ['GROUP BY Name;', 'one shelf per name', 1]]);
     Q.lines[1].el.classList.add('sqs-in');
     var bk = E('div', 'sqs-basket sqv-ink', null, S);
-    E('div', 'sqs-blbl', 'Basket · ' + B.length + ' rows, one per treat', bk);
+    E('div', 'sqs-blbl', 'Tray · ' + B.length + ' rows, one per item', bk);
     var grid = E('div', 'sqs-tiles', null, bk);
     var items = B.map(function (n) {
       var tile = E('span', 'sqs-tile', null, grid), it = tile.appendChild(treat(n));
@@ -1610,8 +1610,8 @@ V['shelf-group'] = {
       r.el.setAttribute('data-row', JSON.stringify([kinds[i], counts[i]]));
     });
     var nums = T.rows.map(function (r, i) { return E('b', 'sqv-off', String(counts[i]), r.c[2]); });
-    return { s: 'Start: ten treats tipped into a basket, all mixed up', ph: [
-      ['GROUP BY Name sorts them onto shelves: every treat with the same name goes to the same shelf', function () {
+    return { s: 'Start: ten items on a delivery tray, all mixed up', ph: [
+      ['GROUP BY Name sorts them onto shelves: every item with the same name goes to the same shelf', function () {
         m.show(Q.lines[3].el, 0, 300);
         m.flip(items.map(function (o) { return o.it; }), function () {
           T.el.classList.remove('sqs-gone'); bk.classList.add('sqs-gone');
@@ -1620,7 +1620,7 @@ V['shelf-group'] = {
         m.from(T.el, { opacity: 0.2 }, 400);
         return 1100 + B.length * 110;
       }],
-      ['COUNT(*) puts the number on each shelf. Sky’s shelf again, this time filled from a basket', function () {
+      ['COUNT(*) puts the number on each shelf. The stock shelf again, this time filled from a tray', function () {
         m.show(Q.lines[1].el, 0, 300);
         T.hd[2].classList.add('sqs-key');
         nums.forEach(function (n, i) { pop(m, n, 300 + i * 350); setRow(m, T.rows[i].el, false, true, 300 + i * 350); });
@@ -1631,13 +1631,13 @@ V['shelf-group'] = {
 };
 
 V['shelf-match'] = {
-  d: { tags: [2, 1, 2, 3], shops: [[1, 'Bakery'], [2, 'Farm stall'], [3, 'Cheesemonger']] }, gap: 2800,
+  d: { tags: [2, 1, 2, 3], shops: [[1, 'Tea merchant'], [2, 'Wholesaler'], [3, 'Chocolatier']] }, gap: 2800,
   b: function (S, P, m) {
     var R = shelfData().ROWS;
-    var Q = sqlBox(S, [['SELECT Name, ShopName', ''], ['FROM Treats', ''], ['INNER JOIN Shops', 'add the shops'], ['  ON Treats.ShopID', 'same number'], ['     = Shops.ShopID;', '']]);
+    var Q = sqlBox(S, [['SELECT Name, ShopName', ''], ['FROM Stock', ''], ['INNER JOIN Shops', 'add the shops'], ['  ON Stock.ShopID', 'same number'], ['     = Shops.ShopID;', '']]);
     var pair = E('div', 'sqs-pair', null, S);   // Shops first on a phone, beside Treats on a wide card
     var Sh = shelf(pair, { sign: 'Shops', rows: P.shops.length, cols: [['ShopID', '56px'], ['ShopName', 'minmax(0,1fr)']] });
-    var T = shelf(pair, { sign: 'Treats', rows: R.length, cols: [['', 'var(--ic,30px)'], ['Name', 'minmax(52px,1fr)'], ['ShopID', 'var(--idw,56px)'], ['ShopName', 'var(--shopw,98px)']] });
+    var T = shelf(pair, { sign: 'Stock', rows: R.length, cols: [['', 'var(--ic,30px)'], ['Name', 'minmax(52px,1fr)'], ['ShopID', 'var(--idw,56px)'], ['ShopName', 'var(--shopw,98px)']] });
     Sh.el.classList.add('sqs-small');
     var color = function (id) { return PC[(id - 1) % PC.length]; };
     var tag = function (par, id) { var t = E('b', 'sqs-tag', String(id), par); t.style.setProperty('--c', color(id)); return t; };
@@ -1655,13 +1655,13 @@ V['shelf-match'] = {
     });
     var twice = P.shops.filter(function (s) { return P.tags.filter(function (t) { return t === s[0]; }).length > 1; })[0];
     var who = R.filter(function (r, i) { return twice && P.tags[i] === twice[0]; }).map(function (r) { return r[0]; });
-    return { s: 'Start: each treat has a tag with a number. The Shops table says which shop each number is', ph: [
-      ['The tag numbers are matched: Treats.ShopID = Shops.ShopID', function () {
+    return { s: 'Start: each item has a tag with a number. The Shops table says which shop each number is', ph: [
+      ['The tag numbers are matched: Stock.ShopID = Shops.ShopID', function () {
         tags.forEach(function (t, i) { var o = shopTags[shopRow[P.tags[i]]]; [t, o].forEach(function (e) { e.classList.add('sqs-on'); }); hop(m, t, i * 400); hop(m, o, i * 400); });
         T.hd[2].classList.add('sqs-key'); Sh.hd[0].classList.add('sqs-key');
         return 500 + R.length * 400;
       }],
-      ['The matching shop’s name comes across to each treat', function () {
+      ['The matching shop’s name comes across to each item', function () {
         m.show(T.hd[3], 0, 300);
         T.rows.forEach(function (r, i) {
           var n = r.c[3].firstChild, from = Sh.rows[shopRow[P.tags[i]]].c[1];
@@ -1671,7 +1671,7 @@ V['shelf-match'] = {
         });
         return 900 + R.length * 350;
       }],
-      [who.join(' and ') + ' both came from the ' + (twice ? twice[1].toLowerCase() : '') + ': number ' + (twice ? twice[0] : '') + ' is in Treats twice, but in Shops only once', function () {
+      [who.join(' and ') + ' both came from the ' + (twice ? twice[1].toLowerCase() : '') + ': number ' + (twice ? twice[0] : '') + ' is in Stock twice, but in Shops only once', function () {
         if (!twice) return 300;
         T.rows.forEach(function (r, i) { if (P.tags[i] === twice[0]) setRow(m, r.el, false, true, 0); });
         setRow(m, Sh.rows[shopRow[twice[0]]].el, false, true, 0);

@@ -515,7 +515,7 @@
             "100.0 * x / SUM(x) OVER ()"
           ],
           "next": "wf-02-partition-by",
-          "sky": "Sky saved you a spot on the path. Next stop: PARTITION BY."
+          "sky": "Next: PARTITION BY."
         }
       ]
     }

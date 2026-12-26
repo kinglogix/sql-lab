@@ -1,5 +1,5 @@
 /* Everyday pictures for the subquery and correlated lessons: concepts/learn/PICTURES.md (envelope, pack-first, stamp, knock-knock,
-   height-marks, photo-piles, pocket-note). Friends come from cast.js, treats from shelf.js.
+   height-marks, photo-piles, pocket-note). Dogs come from cast.js, stock from shelf.js.
    For test/pictures_nested.py: what is on screen carries its SQL in [data-sql] (lines of one query), the rows of the answer are
    .pn-ans[data-row], and an in-between number or list carries the query that gives it in [data-q] with the rows in [data-v]. */
 (function () {
@@ -49,15 +49,15 @@ function toyTable(par) {
   T.rows.forEach(function (r, i) { box('pn-ic', r.c[0], TOY[TOYS[i][1]], 'span'); r.c[1].textContent = TOYS[i][0]; });
   return T;
 }
-function treatTable(par, extra) {
+function stockTable(par, extra) {
   var R = K.shelfData().ROWS;
-  var T = table(par, 'Treats', [['', '30px'], ['Name', 'minmax(52px,1fr)'], ['HowMany', '62px']].concat(extra || []), R.length, 'pn-treats');
+  var T = table(par, 'Stock', [['', '30px'], ['Name', 'minmax(52px,1fr)'], ['HowMany', '62px']].concat(extra || []), R.length, 'pn-stock');
   R.forEach(function (r, i) { var c = T.rows[i].c; K.treats(c[0], r[0], 1); c[1].textContent = r[0]; c[2].textContent = r[1]; c[2].classList.add('pn-num'); });
   return T;
 }
-function friendTable(par, extra) {
+function dogTable(par, extra) {
   var F = friends();
-  var T = table(par, 'Friends', [['', '30px'], ['Name', 'minmax(38px,1fr)']].concat(extra || []), F.length, 'pn-friends');
+  var T = table(par, 'Dogs', [['', '30px'], ['Name', 'minmax(38px,1fr)']].concat(extra || []), F.length, 'pn-friends');
   F.forEach(function (f, i) { var c = T.rows[i].c; face(f[0], c[0]); c[1].textContent = f[0]; });
   return T;
 }
@@ -86,18 +86,18 @@ V.add('envelope', {
       return { el: w, slip: slip, env: env, tag: tag };
     }
     var one = box('pn-part', S), two = box('pn-part pn-gone', S);
-    var A = letter(['SELECT Name FROM Friends', 'WHERE Name IN'], 'SELECT Owner FROM Toys');
-    var B = letter(['SELECT Name FROM Treats', 'WHERE HowMany >'], 'SELECT AVG(HowMany * 1.0) FROM Treats', 'SELECT AVG(HowMany * 1.0)\nFROM Treats');
+    var A = letter(['SELECT Name FROM Dogs', 'WHERE Name IN'], 'SELECT Owner FROM Toys');
+    var B = letter(['SELECT Name FROM Stock', 'WHERE HowMany >'], 'SELECT AVG(HowMany * 1.0) FROM Stock', 'SELECT AVG(HowMany * 1.0)\nFROM Stock');
     one.appendChild(A.el); two.appendChild(B.el);
     var pair = box('pn-pair', one);
-    var Ty = toyTable(pair), Fr = friendTable(pair);
-    var Tr = treatTable(two);
+    var Ty = toyTable(pair), Fr = dogTable(pair);
+    var Tr = stockTable(two);
     var owners = TOYS.map(function (t) { return t[0]; });
     var names = owners.map(function (o) { return txt('pn-val', A.slip, o, 'b'); });
     claim(A.slip, 'SELECT Owner FROM Toys;', owners.map(function (o) { return [o]; }));
     var avg = txt('pn-val pn-big', B.slip, '2.5', 'b');
-    claim(B.slip, 'SELECT AVG(HowMany * 1.0) FROM Treats;', [[2.5]]);
-    return { s: 'Start: Sky wonders who has a toy. The brackets are an envelope with a question in it', ph: [
+    claim(B.slip, 'SELECT AVG(HowMany * 1.0) FROM Stock;', [[2.5]]);
+    return { s: 'Start: which dogs have a toy on file? The brackets are an envelope with a question in it', ph: [
       ['The inside question is asked first. Each Owner is written on a slip, and the slip goes in', function () {
         m.show(A.slip, 1500, 600, { opacity: 0, transform: 'translateY(-34px)' });
         Ty.hd[1].classList.add('sqs-key');
@@ -121,7 +121,7 @@ V.add('envelope', {
         Tr.hd[2].classList.add('sqs-key');
         return 1600;
       }],
-      ['Outside reads 2.5. It is one number, so > can use it: Carrot and Biscuit have more', function () {
+      ['Outside reads 2.5. It is one number, so > can use it: Coffee and Tea have more', function () {
         K.shelfData().ROWS.forEach(function (r, i) {
           var yes = r[1] > 2.5;
           K.setRow(m, Tr.rows[i].el, !yes, yes, 200 + i * 300);
@@ -136,16 +136,16 @@ V.add('envelope', {
 
 /* ---------- pack first, then add the fee once: a derived table ---------- */
 V.add('pack-first', {
-  d: { treats: ['Carrot', 'Biscuit', 'Apple'], fee: 5 }, gap: 3200,
+  d: { treats: ['Coffee', 'Tea', 'Honey'], fee: 5 }, gap: 3200,
   b: function (S, P, m) {
     var names = P.treats, fee = P.fee;
-    var Q = lines(S, [['SELECT p.ParcelID, t.Treats, p.Fee', '', 1], ['FROM Parcels AS p', '', 1], ['INNER JOIN (', '', 1],
-      ['  SELECT ParcelID, COUNT(*) AS Treats', '', 1], ['  FROM Packed', ''], ['  GROUP BY ParcelID', '', 1], [') AS t ON t.ParcelID = p.ParcelID;', '', 1]]);
+    var Q = lines(S, [['SELECT p.ParcelID, t.Items, p.Fee', '', 1], ['FROM Parcels AS p', '', 1], ['INNER JOIN (', '', 1],
+      ['  SELECT ParcelID, COUNT(*) AS Items', '', 1], ['  FROM Packed', ''], ['  GROUP BY ParcelID', '', 1], [') AS t ON t.ParcelID = p.ParcelID;', '', 1]]);
     Q.lines.forEach(function (l, i) { if (i !== 4) gone(l.el); });
     gone(Q.el);
     var mat = box('pn-mat', S);
     var loose = box('pn-loose', mat);
-    txt('pn-cap', loose, 'Packed: one row per treat', 'p');
+    txt('pn-cap', loose, 'Packed: one row per item', 'p');
     var items = names.map(function (n) {
       var r = box('pn-row', loose); var it = K.treats(box('pn-ic', r, null, 'span'), n, 1).firstChild;
       txt('', r, n); txt('pn-mu', r, 'parcel 1');
@@ -155,21 +155,21 @@ V.add('pack-first', {
     var parcel = box('pn-parcel pn-gone', bench);
     var lid = txt('pn-flabel', parcel, 'Parcel 1');
     var inside = box('pn-inside', parcel);
-    var count = txt('pn-count', parcel, names.length + ' treats');
+    var count = txt('pn-count', parcel, names.length + ' items');
     var label = txt('pn-t sqv-off', parcel, 't', 'b');
     var fees = box('pn-feewrap', bench);
     txt('pn-cap', fees, 'Parcels');
     var tag = box('pn-fee', fees); txt('', tag, 'Fee'); txt('', tag, String(fee), 'b');
     var out = box('pn-result', S);
-    var t = table(out, 'Answer', [['ParcelID', 'minmax(0,1fr)'], ['Treats', 'minmax(0,1fr)'], ['Fee', 'minmax(0,1fr)']], 1);
+    var t = table(out, 'Answer', [['ParcelID', 'minmax(0,1fr)'], ['Items', 'minmax(0,1fr)'], ['Fee', 'minmax(0,1fr)']], 1);
     var cells = ['1', String(names.length), String(fee)].map(function (v, i) { return txt('sqv-off', t.rows[0].c[i], v); });
     var total = txt('pn-say sqv-off', out, 'One row, so the fee is there once: ' + fee + ', not ' + fee * names.length, 'p');
-    return { s: 'Start: the parcel again. Joining three treats to one fee copied it three times', ph: [
-      ['Pack first. The question in brackets gathers the three treats into one row for Parcel 1', function () {
+    return { s: 'Start: the parcel again. Joining three items to one fee copied it three times', ph: [
+      ['Pack first. The question in brackets gathers the three items into one row for Parcel 1', function () {
         gone(Q.el, false); say(m, Q.lines[3]); say(m, Q.lines[4]); say(m, Q.lines[5]);
         gone(parcel, false); m.from(parcel, { opacity: 0 }, 300);
         m.flip(items.map(function (o) { return o.it; }), function () { items.forEach(function (o) { inside.appendChild(o.it); }); gone(loose); }, 900, 220, 250);
-        claim(parcel, 'SELECT ParcelID, COUNT(*) AS Treats FROM Packed GROUP BY ParcelID;', [[1, names.length]]);
+        claim(parcel, 'SELECT ParcelID, COUNT(*) AS Items FROM Packed GROUP BY ParcelID;', [[1, names.length]]);
         return 1900;
       }],
       ['AS t gives the packed result a name, so the outer question can use it like a table', function () {
@@ -210,15 +210,15 @@ V.add('stamp', {
   b: function (S, P, m) {
     var R = K.shelfData().ROWS, F = friends();
     var one = box('pn-part', S), two = box('pn-part pn-gone', S);
-    var QA = lines(one, [['SELECT Name, HowMany,', ''], ['  (SELECT AVG(HowMany * 1.0)', ''], ['   FROM Treats) AS Usual', 'asked once'], ['FROM Treats;', '']]);
+    var QA = lines(one, [['SELECT Name, HowMany,', ''], ['  (SELECT AVG(HowMany * 1.0)', ''], ['   FROM Stock) AS Usual', 'asked once'], ['FROM Stock;', '']]);
     var sa = stamper(one); sa.note.textContent = 'no stamp cut yet';
-    var T = treatTable(one, [['Usual', '56px']]);
-    var QB = lines(two, [['SELECT Name,', ''], ['  (SELECT COUNT(*) FROM Toys', ''], ['   WHERE Toys.Owner = Friends.Name)', ''], ['     AS ToyCount', 'this row'], ['FROM Friends;', '']]);
+    var T = stockTable(one, [['Usual', '56px']]);
+    var QB = lines(two, [['SELECT Name,', ''], ['  (SELECT COUNT(*) FROM Toys', ''], ['   WHERE Toys.Owner = Dogs.Name)', ''], ['     AS ToyCount', 'this row'], ['FROM Dogs;', '']]);
     var sb = stamper(two); sb.note.textContent = 'cut again for each row';
     var pair = box('pn-pair pn-wide', two);
-    var Fr = friendTable(pair, [['ToyCount', '68px']]), Ty = toyTable(pair);
-    var avgQ = 'SELECT AVG(HowMany * 1.0) FROM Treats;';
-    return { s: 'Start: Sky wants a number written beside every row', ph: [
+    var Fr = dogTable(pair, [['ToyCount', '68px']]), Ty = toyTable(pair);
+    var avgQ = 'SELECT AVG(HowMany * 1.0) FROM Stock;';
+    return { s: 'Start: one number is needed beside every row', ph: [
       ['The question in brackets has one answer, 2.5. Cut it into a stamp', function () {
         sa.n.textContent = '2.5'; sa.note.textContent = 'one question, one stamp'; claim(sa.n, avgQ, [[2.5]]);
         m.from(sa.n, { opacity: 0, transform: 'scale(2)' }, 500, 200); K.hop(m, sa.s, 700);
@@ -231,7 +231,7 @@ V.add('stamp', {
         });
         return R.length * 650 + 300;
       }],
-      ['Now the question names the row: how many toys are this friend’s? Milo gets his own stamp, 2', function () {
+      ['Now the question names the row: how many toys are this dog’s? Milo gets his own stamp, 2', function () {
         gone(one); gone(two, false); m.from(two, { opacity: 0 }, 400);
         T.rows.forEach(function (r) { unans(r.el); });
         sb.n.textContent = '2';
@@ -241,7 +241,7 @@ V.add('stamp', {
         ans(Fr.rows[0].el, [F[0][0], 2]);
         return 2000;
       }],
-      ['A new stamp for each friend: Bea 0, Otis 0, Pip 3. No toys still gets a stamp', function () {
+      ['A new stamp for each dog: Bea 0, Otis 0, Pip 3. No toys still gets a stamp', function () {
         K.setRow(m, Fr.rows[0].el, false, false, 0);
         Ty.rows.forEach(function (r) { K.setRow(m, r.el, false, false, 0); });
         [1, 2, 3].forEach(function (i, k) {
@@ -256,13 +256,13 @@ V.add('stamp', {
   }
 });
 
-/* ---------- knocking on doors: EXISTS and NOT EXISTS ---------- */
-var PAW = svg('0 0 32 32', '<g fill="#e8c39a"><ellipse cx="16" cy="21" rx="9" ry="8"/><ellipse cx="5.500" cy="13" rx="3.200" ry="4"/><ellipse cx="12" cy="7" rx="3.300" ry="4.200"/><ellipse cx="20" cy="7" rx="3.300" ry="4.200"/><ellipse cx="26.500" cy="13" rx="3.200" ry="4"/></g>');
+/* ---------- checking kennel doors: EXISTS and NOT EXISTS ---------- */
+var TAP = svg('0 0 32 32', '<circle cx="16" cy="16" r="11" fill="#e8c39a"/><circle cx="16" cy="16" r="5" fill="none"/>');
 V.add('knock-knock', {
   d: {}, gap: 3200,
   b: function (S, P, m) {
     var F = friends();
-    var Q = lines(S, [['SELECT Name', ''], ['FROM Friends', ''], ['WHERE EXISTS (', 'any toys?'], ['  SELECT 1 FROM Toys', ''], ['  WHERE Toys.Owner = Friends.Name);', '']]);
+    var Q = lines(S, [['SELECT Name', ''], ['FROM Dogs', ''], ['WHERE EXISTS (', 'any toys?'], ['  SELECT 1 FROM Toys', ''], ['  WHERE Toys.Owner = Dogs.Name);', '']]);
     var street = box('pn-street', S);
     var H = F.map(function (f) {
       var h = box('pn-house', street);
@@ -273,11 +273,11 @@ V.add('knock-knock', {
       if (mine.length) box('pn-toy', room, TOY[mine[0][1]]);
       var door = box('pn-door', way); box('pn-knob', door, '', 'i');
       var lane = box('pn-lane', h);
-      var paw = box('pn-paw sqv-off', lane, PAW);
+      var paw = box('pn-paw sqv-off', lane, TAP);
       var tag = txt('pn-verdict sqv-off', h, mine.length ? 'a toy' : 'quiet', 'span');
       return { el: h, plate: plate, door: door, paw: paw, tag: tag, yes: mine.length > 0, name: f[0], way: way };
     });
-    var note = txt('pn-say', S, 'Sky knocks and asks: any toys?', 'p');
+    var note = txt('pn-say', S, 'Each door is checked: any toys?', 'p');
     function knock(i, dl) {
       var h = H[i];
       H.forEach(function (o, k) { if (k !== i) o.paw.classList.add('sqv-off'); });
@@ -296,20 +296,20 @@ V.add('knock-knock', {
         if (k) ans(h.plate, [h.name]); else unans(h.plate);
       });
     }
-    return { s: 'Start: four friends’ doors. Sky does not want a list of toys, only yes or no', ph: [
-      ['Knock at Milo’s. A first toy is a yes, so Sky moves on without counting the rest', function () {
+    return { s: 'Start: four kennel doors. No list of toys is needed, only yes or no', ph: [
+      ['Check Milo’s. A first toy is a yes, so the rest are not counted', function () {
         knock(0, 100);
         return 1500;
       }],
-      ['Bea and Otis: quiet. Pip has three toys, but one is enough. EXISTS keeps Milo and Pip', function () {
+      ['Bea and Otis: none. Pip has three toys, but one is enough. EXISTS keeps Milo and Pip', function () {
         [1, 2, 3].forEach(function (i, k) { knock(i, k * 900); });
         note.textContent = 'Kept: the doors with a yes';
         keep(true, 2900);
         return 3400;
       }],
-      ['NOT EXISTS keeps the quiet houses instead: Bea and Otis', function () {
+      ['NOT EXISTS keeps the dogs with no toy instead: Bea and Otis', function () {
         say(m, Q.lines[2], 'WHERE NOT EXISTS (', 'no toys?');
-        note.textContent = 'Kept: the quiet houses';
+        note.textContent = 'Kept: the dogs with no toy';
         H.forEach(function (h) { h.paw.classList.add('sqv-off'); });
         keep(false, 400);
         return 1000;
@@ -323,7 +323,7 @@ V.add('height-marks', {
   d: {}, gap: 3200,
   b: function (S, P, m) {
     var F = friends(), SC = 3, GY = 192;
-    var Q = lines(S, [['SELECT Name FROM Friends AS f', ''], ['WHERE Height > (', ''], ['  SELECT AVG(Height * 1.0)', ''], ['  FROM Friends AS g', 'everyone'], ['  WHERE g.Size = f.Size', 'own size', 1], [');', '']]);
+    var Q = lines(S, [['SELECT Name FROM Dogs AS f', ''], ['WHERE Height > (', ''], ['  SELECT AVG(Height * 1.0)', ''], ['  FROM Dogs AS g', 'everyone'], ['  WHERE g.Size = f.Size', 'own size', 1], [');', '']]);
     gone(Q.lines[4].el);
     var wall = box('pn-wall', S);
     var kids = F.map(function (f, i) {
@@ -348,13 +348,13 @@ V.add('height-marks', {
       var k = kids[i], was = k.ln.offsetTop;
       level(k, v);
       m.from(k.ln, { transform: 'translateY(' + (was - k.ln.offsetTop) + 'px)' }, 800, dl);
-      claim(k.num, 'SELECT AVG(Height * 1.0) FROM Friends WHERE Size = \'' + k.f[3] + '\';', [[v]]);
+      claim(k.num, 'SELECT AVG(Height * 1.0) FROM Dogs WHERE Size = \'' + k.f[3] + '\';', [[v]]);
       verdict(k, v, dl + 800);
     }
-    return { s: 'Start: four friends at Sky’s measuring wall. Who is tall?', ph: [
+    return { s: 'Start: four dogs at the measuring wall. Who is tall?', ph: [
       ['Beside everyone: one line at 41, the average of all four. Milo and Otis stand above it', function () {
         kids.forEach(function (k, i) {
-          m.show(k.ln, 0, 500); claim(k.num, 'SELECT AVG(Height * 1.0) FROM Friends;', [[41]]);
+          m.show(k.ln, 0, 500); claim(k.num, 'SELECT AVG(Height * 1.0) FROM Dogs;', [[41]]);
           verdict(k, 41, 600 + i * 300);
         });
         key.textContent = 'One line for everyone: the average';
@@ -362,7 +362,7 @@ V.add('height-marks', {
       }],
       ['Now each is compared with their own size. Milo’s line moves up to 55, Bea’s down to 27', function () {
         gone(Q.lines[4].el, false); say(m, Q.lines[4]); say(m, Q.lines[3], null, null);
-        Q.lines[3].set('  FROM Friends AS g', 'same table');
+        Q.lines[3].set('  FROM Dogs AS g', 'same table');
         kids.slice(2).forEach(function (k) { k.tk.classList.add('sqv-off'); k.ln.classList.add('pn-faint'); unans(k.name); });
         move(0, 55, 300); move(1, 27, 1300);
         key.textContent = 'A line for each size: that size’s average';
@@ -376,7 +376,7 @@ V.add('height-marks', {
   }
 });
 
-/* ---------- a pile of photos per friend: the latest for each, ties kept ---------- */
+/* ---------- a pile of photos per dog: the latest for each, ties kept ---------- */
 var PHOTOS = [['Milo', 2], ['Milo', 9], ['Bea', 12], ['Bea', 4], ['Otis', 3], ['Otis', 1], ['Pip', 7], ['Pip', 14], ['Pip', 14]];
 var SCENE = [['#a9c4d0', 'ball'], ['#d7b9a2', 'sock'], ['#b9c9a0', 'duck'], ['#c8b7cf', 'bone'], ['#e3c992', 'rope'], ['#a9c4d0', 'duck'], ['#d7b9a2', 'ball'], ['#b9c9a0', 'bone'], ['#c8b7cf', 'sock']];
 function iso(d) { return '2026-06-' + (d < 10 ? '0' : '') + d; }
@@ -401,7 +401,7 @@ V.add('photo-piles', {
       var best = Math.max.apply(null, cards.map(function (c) { return c.day; }));
       return { name: n, stack: stack, cards: cards, best: best };
     });
-    var note = txt('pn-say', S, 'Each friend’s photos, in no order', 'p');
+    var note = txt('pn-say', S, 'Each dog’s photos, in no order', 'p');
     function top(k, dl) {
       var g = piles[k];
       m.flip(g.cards.map(function (c) { return c.el; }), function () {
@@ -414,7 +414,7 @@ V.add('photo-piles', {
         if (y) ans(c.el, [g.name, iso(c.day)]);
       });
     }
-    return { s: 'Start: a pile of photos for each friend. Which is the latest of each?', ph: [
+    return { s: 'Start: a pile of photos for each dog. Which is the latest of each?', ph: [
       ['Take Milo’s pile only. His newest day is 9 June, so that photo comes to the top', function () {
         [2, 3, 4, 5].forEach(function (i, k) { say(m, Q.lines[i], null, null, k * 100); });
         top(0, 400);
@@ -428,14 +428,14 @@ V.add('photo-piles', {
       }],
       ['Pip has two from 14 June. Both equal the newest day, so both stay', function () {
         top(3, 200);
-        note.textContent = 'Five photos for four friends: a tie';
+        note.textContent = 'Five photos for four dogs: a tie';
         return 1400;
       }]
     ] };
   }
 });
 
-/* ---------- walking to the wall once per friend, or once per size with a note ---------- */
+/* ---------- walking to the wall once per dog, or once per size with a note ---------- */
 var PIN = svg('0 0 24 24', '<circle cx="12" cy="9" r="7" fill="#c9584a"/><path d="M12 16v6" fill="none"/>');
 var STEP = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="var(--sky,#ad4f37)"><ellipse cx="12" cy="16" rx="6" ry="5"/><ellipse cx="4.500" cy="10.500" rx="2.400" ry="3"/><ellipse cx="9" cy="6" rx="2.500" ry="3.200"/><ellipse cx="15" cy="6" rx="2.500" ry="3.200"/><ellipse cx="19.500" cy="10.500" rx="2.400" ry="3"/></g></svg>';
 var MEAN = { Big: 55, Small: 27 };
@@ -444,8 +444,8 @@ V.add('pocket-note', {
   b: function (S, P, m) {
     var F = friends();
     var qa = box('pn-part', S), qb = box('pn-part pn-gone', S);
-    lines(qa, [['SELECT Name FROM Friends AS f', ''], ['WHERE Height > (', ''], ['  SELECT AVG(Height * 1.0)', ''], ['  FROM Friends AS g', ''], ['  WHERE g.Size = f.Size);', 'each time']]);
-    lines(qb, [['SELECT f.Name FROM Friends AS f', ''], ['INNER JOIN (', ''], ['  SELECT Size,', ''], ['    AVG(Height * 1.0) AS Usual', ''], ['  FROM Friends GROUP BY Size', 'the note'], [') AS n ON n.Size = f.Size', ''], ['WHERE f.Height > n.Usual;', '']]);
+    lines(qa, [['SELECT Name FROM Dogs AS f', ''], ['WHERE Height > (', ''], ['  SELECT AVG(Height * 1.0)', ''], ['  FROM Dogs AS g', ''], ['  WHERE g.Size = f.Size);', 'each time']]);
+    lines(qb, [['SELECT f.Name FROM Dogs AS f', ''], ['INNER JOIN (', ''], ['  SELECT Size,', ''], ['    AVG(Height * 1.0) AS Usual', ''], ['  FROM Dogs GROUP BY Size', 'the note'], [') AS n ON n.Size = f.Size', ''], ['WHERE f.Height > n.Usual;', '']]);
     var head = box('pn-tally', S);
     var trips = txt('', head, '0', 'b'), unit = txt('', head, 'trips to the measuring wall');
     var walks = box('pn-walks', S);
@@ -461,9 +461,9 @@ V.add('pocket-note', {
     var G = [walk('Big', 'once'), walk('Small', 'once')];
     G.forEach(function (g) { gone(g.el); });
     var note = box('pn-note pn-gone', S);
-    box('pn-pin', note, PIN); txt('pn-nh', note, 'Sky’s note: usual height', 'span');
+    box('pn-pin', note, PIN); txt('pn-nh', note, 'Note: usual height', 'span');
     var cells = ['Big', 'Small'].map(function (s) { var p = box('pn-nl', note); txt('', p, s); return txt('', p, String(MEAN[s]), 'b'); });
-    claim(note, 'SELECT Size, AVG(Height * 1.0) AS Usual FROM Friends GROUP BY Size;', [['Big', 55], ['Small', 27]]);
+    claim(note, 'SELECT Size, AVG(Height * 1.0) AS Usual FROM Dogs GROUP BY Size;', [['Big', 55], ['Small', 27]]);
     var who = box('pn-answer', S);
     txt('pn-cap', who, 'Taller than usual');
     var A = F.filter(function (f) { return f[4] > MEAN[f[3]]; }).map(function (f) {
@@ -475,7 +475,7 @@ V.add('pocket-note', {
       m.from(w.got, { opacity: 0 }, 250, dl + 550);
     }
     return { s: 'Start: the same question, two ways to do the legwork', ph: [
-      ['Once per friend: walk to the wall, work out their size’s average. Four trips, two repeated', function () {
+      ['Once per dog: walk to the wall, work out their size’s average. Four trips, two repeated', function () {
         F.forEach(function (f, i) { go(W[i], MEAN[f[3]], i * 800); });
         trips.textContent = '4';
         A.forEach(function (a, i) { m.show(a.el, 3200 + i * 200, 300); ans(a.el, [a.name]); });

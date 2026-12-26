@@ -7,18 +7,18 @@ from playwright.async_api import async_playwright
 from home_calm import app_url, open_, check, fails, LEARNER
 
 def table(cols, types, rows): return {'columns': cols, 'types': types, 'rows': rows}
-TREATS = table(['Name', 'HowMany'], ['TEXT', 'INTEGER'], [['Carrot', 3], ['Biscuit', 4], ['Apple', 1], ['Cheese', 2]])
+TREATS = table(['Name', 'HowMany'], ['TEXT', 'INTEGER'], [['Coffee', 3], ['Tea', 4], ['Honey', 1], ['Cocoa', 2]])
 FRIENDS = table(['Name', 'Town', 'Size', 'Height'], ['TEXT', 'TEXT', 'TEXT', 'INTEGER'],
                 [['Milo', 'Leeds', 'Big', 60], ['Bea', 'York', 'Small', 30], ['Otis', 'Leeds', 'Big', 50], ['Pip', 'Bath', 'Small', 24]])
 TOYS = table(['Owner', 'Toy'], ['TEXT', 'TEXT'], [['Milo', 'ball'], ['Milo', 'rope'], ['Pip', 'duck'], ['Pip', 'bone'], ['Pip', 'sock']])
 PHOTOS = table(['Name', 'TakenOn'], ['TEXT', 'TEXT'], [[n, f'2026-06-{d:02d}'] for n, d in
     [('Milo', 2), ('Milo', 9), ('Bea', 12), ('Bea', 4), ('Otis', 3), ('Otis', 1), ('Pip', 7), ('Pip', 14), ('Pip', 14)]])
 PARCELS = table(['ParcelID', 'Fee'], ['INTEGER', 'INTEGER'], [[1, 5]])
-PACKED = table(['ParcelID', 'Name'], ['INTEGER', 'TEXT'], [[1, 'Carrot'], [1, 'Biscuit'], [1, 'Apple']])
-TABLES = {'Treats': TREATS, 'Friends': FRIENDS, 'Toys': TOYS, 'Photos': PHOTOS, 'Parcels': PARCELS, 'Packed': PACKED}
+PACKED = table(['ParcelID', 'Name'], ['INTEGER', 'TEXT'], [[1, 'Coffee'], [1, 'Tea'], [1, 'Honey']])
+TABLES = {'Stock': TREATS, 'Dogs': FRIENDS, 'Toys': TOYS, 'Photos': PHOTOS, 'Parcels': PARCELS, 'Packed': PACKED}
 # id: (lesson, steps, rows of the answer at the end)
 CASES = {
-    'envelope': ('subq-01-where-subqueries', 4, [['Carrot'], ['Biscuit']]),
+    'envelope': ('subq-01-where-subqueries', 4, [['Coffee'], ['Tea']]),
     'pack-first': ('subq-02-derived-tables', 3, [[1, 3, 5]]),
     'stamp': ('subq-03-scalar-select', 4, [['Milo', 2], ['Bea', 0], ['Otis', 0], ['Pip', 3]]),
     'knock-knock': ('subq-04-exists', 3, [['Bea'], ['Otis']]),

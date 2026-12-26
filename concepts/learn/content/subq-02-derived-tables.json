@@ -112,12 +112,12 @@
       "blocks": [
        {
         "type": "text",
-        "md": "Sky paid one delivery fee for a parcel of three treats."
+        "md": "One delivery of three items, one delivery fee."
        },
        {
         "type": "visual",
         "id": "pack-first",
-        "alt": "One parcel holds a carrot, a biscuit and an apple, and its fee is 5. Joining the three treats straight to the parcel copied the fee three times. Instead, a query in brackets first groups the Packed table into one row for Parcel 1 with 3 treats, and AS t names it. Joining Parcels to t then gives one row: ParcelID 1, Treats 3, Fee 5."
+        "alt": "One parcel holds coffee, tea and honey, and its fee is 5. Joining the three items straight to the parcel copied the fee three times. Instead, a query in brackets first groups the Packed table into one row for Parcel 1 with 3 items, and AS t names it. Joining Parcels to t then gives one row: ParcelID 1, Items 3, Fee 5."
        },
        {
         "type": "text",

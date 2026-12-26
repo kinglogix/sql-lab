@@ -6,24 +6,24 @@ import asyncio, json, sys
 from playwright.async_api import async_playwright
 from home_calm import app_url, open_, check, fails, LEARNER
 
-TREATS = [['Carrot', 3], ['Biscuit', 4], ['Apple', 1], ['Cheese', 2]]
+TREATS = [['Coffee', 3], ['Tea', 4], ['Honey', 1], ['Cocoa', 2]]
 def table(cols, types, rows): return {'columns': cols, 'types': types, 'rows': rows}
 def treats(rows, tags=None):
     if tags: return table(['Name', 'HowMany', 'ShopID'], ['TEXT', 'INTEGER', 'INTEGER'], [r + [t] for r, t in zip(rows, tags)])
     return table(['Name', 'HowMany'], ['TEXT', 'INTEGER'], rows)
-WEEK = table(['Weekday', 'Name'], ['TEXT', 'TEXT'], [['Mon', 'Biscuit'], ['Tue', 'Carrot'], ['Wed', 'Biscuit'], ['Thu', 'Apple'], ['Fri', 'Biscuit']])
-BASKET = table(['Name'], ['TEXT'], [[n] for n in 'Biscuit Carrot Cheese Biscuit Apple Carrot Biscuit Cheese Carrot Biscuit'.split()])
-SHOPS = table(['ShopID', 'ShopName'], ['INTEGER', 'TEXT'], [[1, 'Bakery'], [2, 'Farm stall'], [3, 'Cheesemonger']])
+WEEK = table(['Weekday', 'Name'], ['TEXT', 'TEXT'], [['Mon', 'Tea'], ['Tue', 'Coffee'], ['Wed', 'Tea'], ['Thu', 'Honey'], ['Fri', 'Tea']])
+BASKET = table(['Name'], ['TEXT'], [[n] for n in 'Tea Coffee Cocoa Tea Honey Coffee Tea Cocoa Coffee Tea'.split()])
+SHOPS = table(['ShopID', 'ShopName'], ['INTEGER', 'TEXT'], [[1, 'Tea merchant'], [2, 'Wholesaler'], [3, 'Chocolatier']])
 # id: (lesson, tables, steps, rows left in the answer at the end, ordered?)
 CASES = {
-    'shelf-sort': ('fq-03-order-and-top', {'Treats': treats(TREATS)}, 2, [['Biscuit', 4], ['Carrot', 3]], True),
-    'shelf-distinct': ('fq-04-aliases-distinct', {'ThisWeek': WEEK}, 2, [['Biscuit'], ['Carrot'], ['Apple']], False),
-    'shelf-filter': ('flt-01-where-basics', {'Treats': treats(TREATS)}, 2, [['Carrot', 3], ['Biscuit', 4]], False),
-    'shelf-null': ('flt-04-null-and-not', {'Treats': treats([['Carrot', 3], ['Biscuit', None], ['Apple', 0], ['Cheese', 2]])}, 4, [['Biscuit', None]], False),
-    'shelf-count': ('sum-01-one-number', {'Treats': treats(TREATS)}, 2, None, False),
-    'shelf-group': ('sum-02-group-by', {'Basket': BASKET}, 2, TREATS, False),
-    'shelf-match': ('jn-01-keys-and-why', {'Treats': treats(TREATS, [2, 1, 2, 3]), 'Shops': SHOPS}, 3,
-                    [['Carrot', 'Farm stall'], ['Biscuit', 'Bakery'], ['Apple', 'Farm stall'], ['Cheese', 'Cheesemonger']], False),
+    'shelf-sort': ('fq-03-order-and-top', {'Stock': treats(TREATS)}, 2, [['Tea', 4], ['Coffee', 3]], True),
+    'shelf-distinct': ('fq-04-aliases-distinct', {'ThisWeek': WEEK}, 2, [['Tea'], ['Coffee'], ['Honey']], False),
+    'shelf-filter': ('flt-01-where-basics', {'Stock': treats(TREATS)}, 2, [['Coffee', 3], ['Tea', 4]], False),
+    'shelf-null': ('flt-04-null-and-not', {'Stock': treats([['Coffee', 3], ['Tea', None], ['Honey', 0], ['Cocoa', 2]])}, 4, [['Tea', None]], False),
+    'shelf-count': ('sum-01-one-number', {'Stock': treats(TREATS)}, 2, None, False),
+    'shelf-group': ('sum-02-group-by', {'Tray': BASKET}, 2, TREATS, False),
+    'shelf-match': ('jn-01-keys-and-why', {'Stock': treats(TREATS, [2, 1, 2, 3]), 'Shops': SHOPS}, 3,
+                    [['Coffee', 'Wholesaler'], ['Tea', 'Tea merchant'], ['Honey', 'Wholesaler'], ['Cocoa', 'Chocolatier']], False),
 }
 # what the picture shows now: the SQL (visible lines) and the rows that have not stepped back
 STATE = """f => ({ lines: [...f.querySelectorAll('.sqs-ln')].filter(l => !l.classList.contains('sqv-off')).map(l => l.dataset.sql),

@@ -111,12 +111,12 @@
       "blocks": [
        {
         "type": "text",
-        "md": "Sky wants one extra number written beside every row."
+        "md": "One extra number is needed beside every row."
        },
        {
         "type": "visual",
         "id": "stamp",
-        "alt": "A rubber stamp is cut with 2.5, the average of HowMany in Treats, asked once, and the same 2.5 is stamped beside Carrot, Biscuit, Apple and Cheese. Then the question names the row, counting the Toys rows whose Owner is that friend, so the stamp is cut again for each one: Milo 2, Bea 0, Otis 0, Pip 3."
+        "alt": "A rubber stamp is cut with 2.5, the average of HowMany in Stock, asked once, and the same 2.5 is stamped beside Coffee, Tea, Honey and Cocoa. Then the question names the row, counting the Toys rows whose Owner is that dog, so the stamp is cut again for each one: Milo 2, Bea 0, Otis 0, Pip 3."
        },
        {
         "type": "text",

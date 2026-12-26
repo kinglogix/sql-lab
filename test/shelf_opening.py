@@ -78,7 +78,7 @@ async def walk(b, url, size, theme):
     check(await pg.locator('.sh-tier .sh-ct').all_inner_texts() == ['3', '4', '1', '2'] and await pg.inner_text('#sh-h') == 'Now it’s a table.', f'{t}: the shelves are rows with their counts')
     await look(2, 'table')
     await press(pg, '#sh-go'); await stage(pg, 'Run')
-    check(await pg.inner_text('#sh-l1') == 'SELECT *' and await pg.inner_text('#sh-l2') == 'FROM Treats' and not await pg.is_visible('#sh-know'), f'{t}: two lines typed; the skip link has gone')
+    check(await pg.inner_text('#sh-l1') == 'SELECT *' and await pg.inner_text('#sh-l2') == 'FROM Stock' and not await pg.is_visible('#sh-know'), f'{t}: two lines typed; the skip link has gone')
     await look(3, 'sql')
     await press(pg, '#sh-go'); await stage(pg, 'Show me a real shop')
     check(await pg.locator('.sh-tier.sh-lit').count() == 4 and await pg.inner_text('#sh-h') == 'That’s SQL.', f'{t}: rows light up')
@@ -117,7 +117,7 @@ async def taps_keys_reload(b, url):
         await pg.touchscreen.tap(x + w / 2, y - 250)
         await stage(pg, 'Ask it something'); check(True, f'{t}: five quick taps make the table and stop there')
         await pg.touchscreen.tap(x + w / 2, y + h / 2); await pg.touchscreen.tap(x + w / 2, y + h / 2)
-        await stage(pg, 'Run'); check(await pg.inner_text('#sh-l2') == 'FROM Treats', f'{t}: a double tap asks once')
+        await stage(pg, 'Run'); check(await pg.inner_text('#sh-l2') == 'FROM Stock', f'{t}: a double tap asks once')
         await pg.touchscreen.tap(x + w / 2, y + h / 2); await pg.touchscreen.tap(x + w / 2, y + h / 2)
         await stage(pg, 'Show me a real shop'); check(await pg.locator('#shelf').count() == 1, f'{t}: a double tap on Run stays on the answer')
         await pg.touchscreen.tap(x + w / 2, y + h / 2); await pg.touchscreen.tap(x + w / 2, y + h / 2)
@@ -140,7 +140,7 @@ async def taps_keys_reload(b, url):
 
     # keyboard and screen reader
     pg = await open_(b, url, '1366'); await pg.wait_for_selector('#shelf')
-    check(await pg.get_by_role('button', name="Sky's treat shelf. Tap to tidy it into a table.").count() == 1 and await pg.get_attribute('#sh-say', 'aria-live') == 'polite'
+    check(await pg.get_by_role('button', name="A café's stock shelf. Tap to tidy it into a table.").count() == 1 and await pg.get_attribute('#sh-say', 'aria-live') == 'polite'
           and await pg.get_by_role('main').count() == 1, 'the shelf is a button, stages announce politely, one main')
     order = []
     for _ in range(6):
@@ -149,7 +149,7 @@ async def taps_keys_reload(b, url):
     check(order == ['sh-theme', 'sh-unit', 'sh-go', 'sh-know'], f'tab order {order} (nothing behind the shelf)')
     await pg.focus('#sh-unit'); await pg.keyboard.press('Enter')
     check(await pg.evaluate("document.activeElement.id") == 'sh-go', 'focus moves to the button when the shelf is used')
-    check(await pg.get_by_role('img', name='A table called Treats. Name and HowMany: Carrot 3, Biscuit 4, Apple 1, Cheese 2.').count() == 1, 'the table is described')
+    check(await pg.get_by_role('img', name='A table called Stock. Name and HowMany: Coffee 3, Tea 4, Honey 1, Cocoa 2.').count() == 1, 'the table is described')
     for label in ('Ask it something', 'Run', 'Show me a real shop'):
         await stage(pg, label); check(await pg.evaluate("document.activeElement.id") == 'sh-go', f'focus stays on {label}'); await pg.keyboard.press('Enter')
     await pg.wait_for_selector('#fqTitle'); await pg.wait_for_timeout(200)

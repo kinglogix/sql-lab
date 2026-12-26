@@ -94,7 +94,7 @@ with standalone_url() as url, sync_playwright() as pw:
     page.locator('#solTab').tap()
     expect(page.locator('#lockmsg')).to_have_count(0)
     page.locator('#checkBtn').tap()
-    expect(page.locator('#status')).to_contain_text('Solved with a little help')
+    expect(page.locator('#status')).to_contain_text('Solved with help')
     record = stored(page, 'help')['FQ1.1']
     assert record['with'] and record['helpAt'] and record['solvedAt'], record
     assert stored(page, 'review')['FQ1.1']['nextDue'] == tomorrow

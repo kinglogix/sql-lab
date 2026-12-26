@@ -108,7 +108,7 @@
        {
         "type": "visual",
         "id": "height-marks",
-        "alt": "Four friends stand at a measuring wall: Milo, big, 60; Bea, small, 30; Otis, big, 50; Pip, small, 24. Against everyone's average, 41, Milo and Otis stand above. Then the inner query is limited to each friend's own size, so the line moves: 55 for the big dogs and 27 for the small ones. Now Milo and Bea are above their line."
+        "alt": "Four dogs stand at a measuring wall: Milo, big, 60; Bea, small, 30; Otis, big, 50; Pip, small, 24. Against the average of all four, 41, Milo and Otis stand above. Then the inner query is limited to each dog's own size, so the line moves: 55 for the big dogs and 27 for the small ones. Now Milo and Bea are above their line."
        },
        {
         "type": "text",

@@ -203,7 +203,7 @@ async def main(url):
                     check(title in await pg.text_content('#upTitle') and await pg.locator('#home .btn.primary:visible').count() == 1, f'{size} {theme} {name}: one Up next')
                     check(not await pg.locator('#homeWorlds, #hNotes, #hTables, .htool, #home .hquiet').count(), f'{size} {theme} {name}: no worlds or study-tools cards')
                     check(await pg.locator('#home .hpill').count() == (0 if name == 'home-new' else 1) and not await pg.locator('#cardsEntry').count(), f'{size} {theme} {name}: the short session only once there is something to practise')
-                    if name == 'home-mid': check(await pg.text_content('#qsBtn') == 'Got 5 minutes? Practice a little', f'{size} {theme}: the short session is an invitation')
+                    if name == 'home-mid': check(await pg.text_content('#qsBtn') == 'Got 5 minutes? Short practice', f'{size} {theme}: the short session is an invitation')
                     text = await pg.inner_text('#home .hwrap')
                     check(' of 150' not in text, f'{size} {theme} {name}: no "x of 150"')
                     check(await pg.locator('#progLine').count() == (1 if name == 'home-mid' else 0), f'{size} {theme} {name}: progress line hidden at zero')
