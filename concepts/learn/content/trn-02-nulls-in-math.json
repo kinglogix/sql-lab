@@ -256,7 +256,7 @@
           "type": "callout",
           "variant": "mistake",
           "title": "Dividing by zero",
-          "md": "On a real SQL Server, `UnitsOnOrder / UnitsInStock` stops the whole query with \"Divide by zero error\" the moment it meets a product with 0 in stock. SQL Lab shows NULL there instead, so you will not see the failure here, but write `NULLIF(UnitsInStock, 0)` anyway. It is the habit that works everywhere."
+          "md": "On a real SQL Server, `UnitsOnOrder / UnitsInStock` stops the whole query with \"Divide by zero error\" the moment it meets a product with 0 in stock. SQL Lab stops with the same error. Write `NULLIF(UnitsInStock, 0)`: it is the habit that works everywhere."
         },
         {
           "type": "callout",

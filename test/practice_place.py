@@ -55,8 +55,10 @@ async def main():
                 await pg.wait_for_timeout(300); await pg.locator('.lkline').nth(3).click(); check('inside question' in await pg.inner_text('.lkwords'), f'{T}: a line says what it does'); await shot(pg, f'entry-{size}')
                 step = pg.locator('.dbody .sqv-step'); await step.scroll_into_view_if_needed(); await step.click(); await pg.wait_for_timeout(500); check(await pg.locator('.dbody .sqv-dots i.on').count() == 1, f'{T}: its picture plays')
                 await pg.locator('.lkback').click(); await shot(pg, f'look-{size}')
-                for q, want in (('pivot', 'groupby'), ('vlookup', 'join'), ('duplicates', 'distinct'), ('average', 'count'), ('sort', 'orderby'), ('filter', 'where'), ('running', 'running')):
+                for q, want in (('pivot', 'groupby'), ('vlookup', 'join'), ('duplicates', 'distinct'), ('average', 'count'), ('sort', 'orderby'), ('filter', 'where'), ('union', 'union'), ('median', 'count'), ('running', 'running')):
                     await pg.fill('.lkq', q); got = await pg.locator('.lkrow').first.get_attribute('data-look'); check(got == want or await pg.locator(f'.lkrow[data-look={want}]').count() == 1, f'{T}: "{q}" finds {want}')
+                await pg.fill('.lkq', 'median'); check('Median is not covered yet' in await pg.inner_text('.lklist'), f'{T}: median says it is not covered')
+                await pg.fill('.lkq', 'running')
                 await pg.locator('.lkrow[data-look=running]').click(); await pg.locator('#lookTry').click(); await pg.wait_for_function("location.hash === '#sandbox'"); await pg.wait_for_timeout(400)
                 check('SoFar' in await pg.evaluate("document.querySelector('#drillv .CodeMirror').CodeMirror.getValue()") and any('AVG' in k['sql'] for k in (await pg.evaluate(GET, 'sandbox'))['kept']), f'{T}: an example opens in the sandbox, and what was there is kept')
                 check(not pg.errs, f'{T}: no page errors {pg.errs[:2]}'); await pg.context.close()

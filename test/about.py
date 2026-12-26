@@ -52,7 +52,7 @@ async def main():
             await row.click(); await pg.wait_for_selector('#aboutv')
             check(pg.url.endswith('#about') and await pg.locator('#modal').is_hidden(), 'row opens #about')
             heads = await pg.locator('#aboutv h1, #aboutv h2').all_inner_texts()
-            check(heads == ['About SQL Lab', 'SQL Lab by Biscuit & Bracket', 'Your privacy', 'Not affiliated', 'How SQL Lab differs from SQL Server', 'Credits & licences'], f'headings {heads}')
+            check(heads == ['About SQL Lab', 'SQL Lab by Biscuit & Bracket', 'Your privacy', 'Not affiliated', 'How SQL Lab differs from SQL Server', 'Not supported yet', 'Credits & licences'], f'headings {heads}')
             check(await pg.evaluate("document.activeElement.id") == 'aboutTitle' and await pg.evaluate("document.getElementById('app').inert"), 'focus on the title, app behind is inert')
             check(await pg.get_by_role('heading', name='Your privacy', level=2).count() == 1, 'headings reach screen readers')
             text = await pg.locator('#aboutv').inner_text()

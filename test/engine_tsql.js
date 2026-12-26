@@ -283,6 +283,61 @@ initSqlJs().then(SQL => {
   for (const sql of ['SELECT COUNT(*) FROM dbo.Orders WHERE CustomerID IN (SELECT CustomerID FROM dbo.Customers)', 'SELECT COUNT(*) FROM dbo.Customers c WHERE EXISTS (SELECT * FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID)',
     'SELECT COUNT(*) FROM dbo.Shippers s, (SELECT OrderID FROM dbo.Orders) q', 'SELECT COUNT(*) FROM dbo.Shippers s JOIN dbo.Shippers t ON t.ShipperID = s.ShipperID, (SELECT OrderID FROM dbo.Orders) q']) { ran++; try { q(sql); } catch (e) { fail('a list of rows rejected', sql + ' => ' + e.message); } }
 
+  // ---- real SQL Server the engine can't run: named plainly, never taken for a typo
+  const cant = (what, sql) => refused('unsupported ' + what, sql, new RegExp("^SQL Lab doesn't support " + what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + " yet\\. It is real SQL Server that this app can't run\\."));
+  cant('ROLLUP', 'SELECT Country, COUNT(*) AS n FROM Customers GROUP BY ROLLUP(Country)');
+  cant('CUBE', 'SELECT Country, City, COUNT(*) FROM Customers GROUP BY CUBE (Country, City)');
+  cant('GROUPING SETS', 'SELECT Country, COUNT(*) FROM Customers GROUP BY GROUPING SETS ((Country), ())');
+  cant('WITH ROLLUP', 'SELECT Country, COUNT(*) FROM Customers GROUP BY Country WITH ROLLUP');
+  cant('PIVOT', 'SELECT * FROM (SELECT ShipVia, Freight FROM Orders) s PIVOT (SUM(Freight) FOR ShipVia IN ([1], [2])) AS p');
+  cant('UNPIVOT', 'SELECT * FROM Products UNPIVOT (v FOR k IN (UnitsInStock, UnitsOnOrder)) u');
+  cant('CROSS APPLY', 'SELECT * FROM Customers c CROSS APPLY (SELECT TOP 1 * FROM Orders o WHERE o.CustomerID = c.CustomerID) x');
+  cant('OUTER APPLY', 'SELECT * FROM Customers c OUTER APPLY (SELECT TOP 1 * FROM Orders o WHERE o.CustomerID = c.CustomerID) AS x');
+  cant('PERCENTILE_CONT', 'SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY Freight) OVER () FROM Orders');
+  cant('PERCENTILE_DISC', 'SELECT PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY Freight) OVER () FROM Orders');
+  cant('> ALL (subquery)', 'SELECT ProductName FROM Products WHERE UnitPrice > ALL (SELECT UnitPrice FROM Products WHERE CategoryID = 1)');
+  cant('= ANY (subquery)', 'SELECT ProductName FROM Products WHERE UnitPrice = ANY (SELECT UnitPrice FROM Products)');
+  cant('< SOME (subquery)', 'SELECT ProductName FROM Products WHERE UnitPrice < SOME (SELECT UnitPrice FROM Products)');
+  cant('variables (DECLARE)', "DECLARE @c VARCHAR(20); SET @c = 'UK'; SELECT * FROM Customers WHERE Country = @c");
+  cant('variables (names that start with @)', 'SELECT * FROM Customers WHERE Country = @c');
+  cant('SET statements', 'SET NOCOUNT ON; SELECT 1');
+  cant('temp tables (names that start with #)', 'SELECT * INTO #t FROM Orders');
+  cant('temp tables (names that start with #)', 'SELECT * FROM #t');
+  cant('SELECT INTO', 'SELECT * INTO Copy FROM Orders');
+  cant('STRING_SPLIT', "SELECT value FROM STRING_SPLIT('a,b', ',')");
+  cant('OPENJSON', "SELECT * FROM OPENJSON('[1]')");
+  cant('FOR JSON', 'SELECT CompanyName FROM Customers FOR JSON PATH');
+  cant('FOR XML', "SELECT CompanyName FROM Customers FOR XML PATH('')");
+  cant('TRY_PARSE', "SELECT TRY_PARSE('5' AS int)");
+  cant('STUFF', "SELECT STUFF(CompanyName, 1, 1, 'z') FROM Shippers");
+  cant('GREATEST', 'SELECT GREATEST(1, 2)');
+  cant('table hints such as NOLOCK', 'SELECT * FROM Orders WITH (NOLOCK)');
+  cant('stored procedures (EXEC)', "EXEC sp_help 'Orders'");
+  refused('MERGE still says it changes data', 'MERGE INTO Customers t USING Suppliers s ON 1 = 0 WHEN MATCHED THEN DELETE;', /^MERGE changes a database/);
+  // the suggestions run
+  for (const sql of ['WITH r AS (SELECT Freight, ROW_NUMBER() OVER (ORDER BY Freight) AS rn, COUNT(*) OVER () AS n FROM Orders) SELECT AVG(Freight) FROM r WHERE rn IN ((n+1)/2, (n+2)/2)',
+    "SELECT value FROM (VALUES ('a'), ('b')) AS t(value)", 'SELECT SQUARE(STDEV(Freight)) FROM Orders', "SELECT TRY_CAST('x' AS DATE), TRY_CAST('1' AS DECIMAL(18,2)), TRY_CONVERT(int, 'a'), IIF(1 = 1, 2, 3), CHOOSE(2, 'a', 'b')",
+    // the same words in text, comments, [brackets] and as names are left alone
+    "SELECT CompanyName FROM Shippers WHERE CompanyName = 'ROLLUP( PIVOT CROSS APPLY @x > ALL (SELECT' -- DECLARE @y STUFF(\n /* FOR JSON PATH #t */",
+    'SELECT 1 AS rand, 2 AS pivot, 3 AS apply, 4 AS [ROLLUP], 5 AS var, 6 AS [@x], 7 AS [#t] FROM Shippers', 'SELECT ShipVia AS rollup, COUNT(*) AS cube FROM Orders GROUP BY ShipVia ORDER BY rollup',
+    "SELECT CAST(a AS int) FROM (VALUES ('1')) AS str(a)", 'WITH var(a) AS (SELECT 1) SELECT * FROM var', 'SELECT CompanyName FROM Shippers UNION ALL (SELECT CompanyName FROM Suppliers)',
+    "SELECT CompanyName FROM Shippers WHERE Phone = 'bob@x.com'"]) { ran++; try { if (!/UNION ALL \(/.test(sql)) q(sql); else { try { q(sql); } catch (e) { if (/doesn't support/.test(e.message)) throw e; } } } catch (e) { fail('left alone', sql + ' => ' + e.message); } }
+  // a misspelling keeps its typo message
+  refused('typo FROM', 'SELECT CompanyName FRM Shippers', /^Is FRM meant to be FROM\?/);
+  refused('typo SELECT', 'SELEC CompanyName FROM Shippers', /^Is SELEC meant to be SELECT\?/);
+  refused('typo WHERE', 'SELECT CompanyName FROM Shippers WERE ShipperID = 1', /^Is WERE meant to be WHERE\?/);
+  refused('typo function', 'SELECT COUNTT(*) FROM Shippers', /^There is no function called COUNTT/);
+
+  // ---- SELECT DISTINCT only sorts by what it shows
+  const orderMsg = /^ORDER BY items must appear in the select list if SELECT DISTINCT is specified\./;
+  for (const sql of ['SELECT DISTINCT Country FROM Customers ORDER BY City', 'SELECT DISTINCT Country FROM Customers ORDER BY City DESC OFFSET 0 ROWS', 'SELECT DISTINCT Country FROM Customers ORDER BY Country, City',
+    'SELECT DISTINCT YEAR(OrderDate) AS y FROM Orders ORDER BY OrderDate', 'SELECT DISTINCT TOP 3 Country FROM Customers ORDER BY City', 'SELECT * FROM (SELECT DISTINCT TOP 3 Country FROM Customers ORDER BY City) q']) refused('distinct order', sql, orderMsg);
+  for (const sql of ['SELECT DISTINCT ShipCountry AS X FROM Orders ORDER BY X DESC', 'SELECT DISTINCT ShipCountry AS X FROM Orders ORDER BY ShipCountry', 'SELECT DISTINCT ShipCountry FROM Orders ORDER BY 1',
+    'SELECT DISTINCT o.ShipCountry FROM Orders o ORDER BY ShipCountry', 'SELECT DISTINCT ShipCountry FROM Orders o ORDER BY o.ShipCountry', 'SELECT DISTINCT ShipCountry FROM Orders ORDER BY LEN(ShipCountry)',
+    'SELECT DISTINCT YEAR(OrderDate) FROM Orders ORDER BY YEAR(OrderDate)', 'SELECT DISTINCT y = YEAR(OrderDate) FROM Orders ORDER BY (YEAR(OrderDate)) DESC', 'SELECT DISTINCT TOP 3 Country, City FROM Customers ORDER BY City, Country',
+    'SELECT DISTINCT * FROM Shippers ORDER BY Phone', 'SELECT COUNT(DISTINCT Country) FROM Customers ORDER BY 1', 'SELECT CompanyName FROM Shippers WHERE ShipperID IN (SELECT DISTINCT ShipVia FROM Orders) ORDER BY Phone',
+    'SELECT DISTINCT City FROM Customers UNION SELECT City FROM Suppliers ORDER BY City', "SELECT DISTINCT Country FROM Customers ORDER BY CASE WHEN Country = 'UK' THEN 0 ELSE 1 END, Country"]) { ran++; try { q(sql); } catch (e) { fail('valid DISTINCT rejected', sql + ' => ' + e.message); } }
+
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
   eq('games: Won is TINYINT so SUM works', Number.isFinite(E.run(g, 'SELECT SUM(Won) FROM dbo.MatchPlayers').rows[0][0]), true);

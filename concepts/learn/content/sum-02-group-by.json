@@ -210,7 +210,7 @@
           "type": "callout",
           "variant": "mistake",
           "title": "Every column needs a home",
-          "md": "If you put a column in `SELECT`, it must either be in `GROUP BY` or sit inside an aggregate like `COUNT(...)`. Ask for `CustomerID` while grouping by `ShipCountry`, and SQL Server stops with error 8120: a country has many customers, so which one should it show? (SQL Lab is more relaxed and may run it anyway; SQL Server will not.)"
+          "md": "If you put a column in `SELECT`, it must either be in `GROUP BY` or sit inside an aggregate like `COUNT(...)`. Ask for `CustomerID` while grouping by `ShipCountry`, and SQL Server stops with error 8120: a country has many customers, so which one should it show? (SQL Lab stops it too.)"
         }
       ]
     },

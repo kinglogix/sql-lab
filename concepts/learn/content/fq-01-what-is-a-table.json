@@ -252,7 +252,7 @@
             "FROM dbo.Shippers;"
           ],
           "answer": 3,
-          "explain": "Still 3. `SELECT` picks columns; it never removes rows.",
+          "explain": "Still 3. Choosing columns never removes rows.",
           "concepts": [
             "select"
           ],
@@ -347,7 +347,7 @@
             {
               "text": "The table is emptied.",
               "correct": false,
-              "why": "SELECT never removes rows. It only reads them."
+              "why": "Choosing columns never removes rows. SELECT only reads them."
             },
             {
               "text": "The rows are sorted for good.",
