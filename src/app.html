@@ -2269,7 +2269,7 @@ function gridEl(res, max=300, opts={}){
   const first = res.rows.slice(0, max);   // a number column's name sits above its numbers
   res.columns.forEach((c, i) => hr.append(el('th',{class: first.some(r => typeof r[i] === 'number') && first.every(r => r[i] == null || typeof r[i] === 'number') ? 'num' : '', text:c}))); t.append(el('thead',{},hr));
   const tb = el('tbody');
-  for (const r of res.rows.slice(0,max)) { const tr = el('tr'); for (const v of r) { const isNum = typeof v === 'number'; tr.append(el('td',{class:v==null?'null':(isNum?'num':''), text: v==null?'NULL':(isNum && !Number.isInteger(v) ? String(Math.round(v*10000)/10000) : String(v))})); } tb.append(tr); }
+  for (const r of res.rows.slice(0,max)) { const tr = el('tr'); for (const v of r) { const isNum = typeof v === 'number'; tr.append(el('td',{class:v==null?'null':(isNum?'num':''), text: cellText(v)})); } tb.append(tr); }
   t.append(tb); frag.append(el('div',{class:'gridwrap',tabindex:'0',role:'group','aria-label':'Result table, scrolls'},t)); return frag;
 }
 /* Solution tab: locked until the learner has pressed Check on this question (or solved it, or chose to peek). */
@@ -2283,6 +2283,8 @@ function peekAnyway(){ const e = exById(curId); peeks[e.id] = (peeks[e.id]||0) +
 function calmAfterReveal(){ const s = $('#status'); if (s.classList.contains('fail')) { s.className = 'status show info'; s.textContent = ''; s.append(el('span',{text:'Answer shown. Take your time, then write or copy it and Check.'})); } }
 const plural = (n, w) => `${n.toLocaleString()} ${w}${n===1?'':'s'}`;
 function expMeta(e){ if (!e || isConcept(e)) return null; const ok = expected(e).filter(r => !r.error); const x = ok.find(r => r.columns.length); return x ? {rows:x.rows.length, cols:x.columns.length} : ok.length ? {rows:0, cols:0} : null; }
+// A value as every table shows it: no float noise (667.2900000000001 is 667.29).
+const cellText = v => v == null ? 'NULL' : typeof v === 'number' && !Number.isInteger(v) ? String(Math.round(v * 10000) / 10000) : String(v);
 // "What's different" after a failed Check: counts and a few missing / extra rows (the expected rows are already
 // visible in Expected output, so this never reveals the solution query).
 function diffEl(x){
@@ -2293,7 +2295,7 @@ function diffEl(x){
   if (d.gotCols !== d.expCols) line(`You return ${plural(d.gotCols,'column')}; the expected result has ${plural(d.expCols,'column')}.`);
   else line(`Rows: yours ${d.gotRows.toLocaleString()} · expected ${d.expRows.toLocaleString()}.`);
   const mini = (cols, rows) => { const t = el('table',{class:'grid mini'}); const hr = el('tr'); cols.forEach(c => hr.append(el('th',{text:c}))); t.append(el('thead',{},hr));
-    const tb = el('tbody'); rows.forEach(r => { const tr = el('tr'); r.forEach(v => tr.append(el('td',{text: v == null ? 'NULL' : String(v)}))); tb.append(tr); }); t.append(tb); return el('div',{class:'gridwrap mini'}, t); };
+    const tb = el('tbody'); rows.forEach(r => { const tr = el('tr'); r.forEach(v => tr.append(el('td',{text:cellText(v)}))); tb.append(tr); }); t.append(tb); return el('div',{class:'gridwrap mini'}, t); };
   if (d.compared) {
     if (d.missingCount) { card.append(el('p',{class:'wdk',text:`Missing from yours: ${plural(d.missingCount,'row')}` + (d.missingCount > d.missing.length ? ` (first ${d.missing.length})` : '')})); card.append(mini(d.expColumns, d.missing)); }
     if (d.extraCount) { card.append(el('p',{class:'wdk',text:`Extra in yours: ${plural(d.extraCount,'row')}` + (d.extraCount > d.extra.length ? ` (first ${d.extra.length})` : '')})); card.append(mini(x.cols, d.extra)); }
@@ -2322,7 +2324,7 @@ function wholeList(got, exp, sql, ref, seek){
 // The first concrete difference, from the same data as "What's different" (nothing that view would not show).
 function diffLine(x){
   const d = x.d; if (x.whole || !d.compared || d.gotCols !== d.expCols) return '';   // the verdict already says how the sizes differ
-  const v = c => { const t = c == null ? 'NULL' : String(c); return t.length > 24 ? t.slice(0, 23) + '…' : t; };
+  const v = c => { const t = cellText(c); return t.length > 24 ? t.slice(0, 23) + '…' : t; };
   const row = r => r.slice(0, 4).map(v).join(', ') + (r.length > 4 ? ', …' : '');
   if (d.missingCount === 1 && d.extraCount === 1) {
     const a = d.extra[0], b = d.missing[0], at = a.map((c, i) => v(c) === v(b[i]) ? -1 : i).filter(i => i >= 0);
