@@ -177,7 +177,7 @@ async def interrupted_session(browser, viewport, name, stop=False):
             await expect(page.locator('#qsDoneTitle')).to_have_text(re.compile(r'^2 done in '))
 
         await page.locator('#qsHome').click()
-        row = 'Warm-up · 1 due' if stop else 'Got 5 minutes? Practise a little'
+        row = 'Warm-up · 1 due' if stop else 'Got 5 minutes? Practice a little'
         await expect(page.locator('#home .hpill')).to_have_text(row)
         await page.close()
         page = await open_page(context, errors)

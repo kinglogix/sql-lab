@@ -55,7 +55,7 @@ async def main():
                 await pg.click('#bnav button[data-b=reference]')
                 await pg.click('.dtabs .tab[data-d=tables]')
             else:
-                await pg.click('#tablesBtn')
+                await pg.click('#topnav [data-v=reference]')
             await expect(pg.locator('#dbody')).to_contain_text('Orders')
             await pg.screenshot(path=f'test/{name}_tables.png')
             if name == 'phone':

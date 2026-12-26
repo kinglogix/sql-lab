@@ -81,8 +81,7 @@ async def main():
             await pg.wait_for_selector('#app.v-practice')
             check(await txt(pg, '#qid') == 'FQ1.1', 'Direct Practice opens a one-table task')
             check(await ls(pg, 'level') is None, 'trying the editor does not choose a level')
-            await pg.click('.firstColumns summary')
-            check(await pg.locator('.firstColumns .rcol:visible').count() == 8, 'all eight return columns are available')
+            check(await pg.locator('#qreturns .rcol:visible').count() == 2, 'both return columns are shown')
             await ctx.close()
 
             for level, finish in [('some', '#plContinue'), ('regular', '#plReview')]:

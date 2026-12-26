@@ -50,7 +50,7 @@ async def main():
                 stops = await pg.locator('#pathv .plist li.st, #pathv .plist li.cur').count()
                 check(stops == 11, f'phone path ({tag}): 11 stops ({stops})')
                 order = await pg.evaluate("[...document.querySelectorAll('#pathv .plist > ol > li')].map(li => li.classList.contains('sechd') ? '#' + li.querySelector('h2').textContent : (li.querySelector('b, h2.tn') || {}).textContent).filter(Boolean)")
-                want = ['#Foundations', 'Your first query', 'Filtering', 'Transforming', 'Summarising', 'Joins', '#Intermediate', 'CASE WHEN', 'Subqueries', 'Correlated subqueries', 'CTEs', 'Window functions', '#Advanced', 'Challenges']
+                want = ['#Foundations', 'Your first query', 'Filtering', 'Transforming', 'Summarizing', 'Joins', '#Intermediate', 'CASE WHEN', 'Subqueries', 'Correlated subqueries', 'Named steps (CTEs)', 'Window functions', '#Advanced', 'Challenges']
                 check(order[:len(want)] == want, f'phone path ({tag}): order {order}')
                 check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f'phone path ({tag}): no sideways scroll')
                 await pg.screenshot(path=str(OUT / f'path_{tag}_390.png'), full_page=True)

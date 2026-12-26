@@ -88,7 +88,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
       const plain = "SELECT x FROM y WHERE d = '1999-01-01' AND e BETWEEN 1 AND 2 AND YEAR(f) = 1 AND g IN (SELECT 1) ORDER BY x";
       const sql = t.requires.some(r => r.without || r.noDates) ? plain : 'SELECT x FROM y ORDER BY x';
       const c = E.grade(exp, exp, { ...t, order: false, db: db[t.ds], sql });
-      if (c.pass || !/^Your result is right\. This task practises .+: try it with that\.$/.test(c.why)) fail(t.id, 'missing technique not named', c.why);
+      if (c.pass || !/^Your result is right\. This task practices .+: try it with that\.$/.test(c.why)) fail(t.id, 'missing technique not named', c.why);
     }
   }
 
@@ -138,9 +138,9 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
   hand('SQ1.2', "SELECT OrderID, ShipCountry, Freight FROM Orders WHERE ShipCountry = 'USA' AND OrderDate >= '1997-10-01' AND OrderDate < '1997-11-01' AND Freight > (SELECT AVG(Freight) FROM Orders WHERE OrderDate >= '1997-10-01' AND OrderDate < '1997-11-01')");   // reported by a learner: no sort, still right
   near('FQ1.3', 'SELECT ContactTitle, ContactName, CompanyName FROM dbo.Suppliers', /Put CompanyName first/);
   near('fq-02:qc-write', 'SELECT CategoryName, Description FROM dbo.Categories', /order the task asks: Description, CategoryName/);
-  near('jn-02:w-anti', "SELECT CompanyName FROM dbo.Customers c WHERE Country IN ('Spain','France') AND NOT EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID) ORDER BY CompanyName", /practises LEFT JOIN/);
+  near('jn-02:w-anti', "SELECT CompanyName FROM dbo.Customers c WHERE Country IN ('Spain','France') AND NOT EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID) ORDER BY CompanyName", /practices LEFT JOIN/);
   near('wf-01:qc-write', 'SELECT ProductName, UnitPrice, (SELECT MAX(UnitPrice) FROM dbo.Products WHERE CategoryID = 4) FROM dbo.Products WHERE CategoryID = 4', /window function \(OVER\)/);
-  near('flt-02:w-products', 'SELECT ProductName, CategoryID, UnitPrice FROM dbo.Products WHERE (CategoryID = 3 OR CategoryID = 4) AND UnitPrice > 30', /practises IN:/);
+  near('flt-02:w-products', 'SELECT ProductName, CategoryID, UnitPrice FROM dbo.Products WHERE (CategoryID = 3 OR CategoryID = 4) AND UnitPrice > 30', /practices IN:/);
   near('flt-01:w-spain', "SELECT CompanyName, City FROM dbo.Customers WHERE Country = 'France'", /rows?; the expected|values differ/);
   near('SQ4.2', "SELECT c.CustomerID, c.CompanyName FROM dbo.Customers c WHERE EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID AND o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01') AND c.CustomerID NOT IN (SELECT CustomerID FROM dbo.Orders WHERE OrderDate >= '1998-01-01') ORDER BY c.CustomerID", /NOT EXISTS/);
 
@@ -158,7 +158,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
   { const t = task('D5'), exp = run(t.ds, t.ref), c = E.grade(exp, exp, { ...t, db: db[t.ds], sql: 'SELECT OrderID FROM Orders WHERE Freight > (SELECT AVG(Orders.Freight) FROM Orders) ORDER BY Freight DESC' });
     if (c.pass || !/correlated subquery/.test(c.why)) fail('D5', 'uncorrelated subquery accepted', c.why); }
   hand('W6.1', 'WITH c AS (SELECT ShipCountry, COUNT(*) AS orders FROM Orders GROUP BY ShipCountry) SELECT ShipCountry, orders, ROUND(100.0*orders/SUM(orders) OVER (),1) AS pct_of_orders FROM c ORDER BY orders DESC, ShipCountry');
-  near('W6.1', 'SELECT ShipCountry, COUNT(*), ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM Orders), 1) FROM Orders GROUP BY ShipCountry ORDER BY COUNT(*) DESC, ShipCountry', /practises a window function rather than a subquery:/);
+  near('W6.1', 'SELECT ShipCountry, COUNT(*), ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM Orders), 1) FROM Orders GROUP BY ShipCountry ORDER BY COUNT(*) DESC, ShipCountry', /practices a window function rather than a subquery:/);
   for (const part of ['yyyy', 'year', 'yy']) near('7.5', `SELECT OrderID, OrderDate FROM Orders WHERE DATEPART(${part}, OrderDate) = 1997`, /date range instead of YEAR/);
   near('7.5', "SELECT OrderID, OrderDate FROM Orders WHERE DATENAME(year, OrderDate) = '1997'", /date range instead of YEAR/);
   for (const id of ['G3.1', 'G6.1']) {
@@ -218,7 +218,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
     checks++; const t = Date.now(); if (E.compare(t2(off), t2(many)).pass || !E.compare(t2(many.slice().reverse()), t2(many)).pass || Date.now() - t > 2000) fail('many equal rows', 'slow or wrong', Date.now() - t); }
 
   // ---- a technique the task asks for has to be part of the result
-  near('5.1', 'WITH x AS (SELECT 1 AS a) SELECT OrderID, ProductID, UnitPrice * Quantity, UnitPrice * Quantity * (1 - Discount), UnitPrice * Quantity * Discount, ROUND(100.0 * Discount, 2) FROM dbo.[Order Details]', /practises a CTE/);
+  near('5.1', 'WITH x AS (SELECT 1 AS a) SELECT OrderID, ProductID, UnitPrice * Quantity, UnitPrice * Quantity * (1 - Discount), UnitPrice * Quantity * Discount, ROUND(100.0 * Discount, 2) FROM dbo.[Order Details]', /practices a CTE/);
   { const t = task('5.1'); hand('5.1', t.ref.replace(/FROM line_amounts;/, 'FROM (SELECT * FROM line_amounts) AS q;'));
     hand('5.1', t.ref.replace(/WITH line_amounts AS/, 'WITH unused AS (SELECT 1 AS a), line_amounts AS'));
     // one real CTE plus an unused one is not the two the task asks for

@@ -80,7 +80,7 @@ async def main(url):
         for size in ('360', '412', '716', '1366'):
             pg = await open_(b, url, size)
             await past_first_query(pg)
-            hidden = ['#bnav', '#dsBtn', '#topnav', '#notesBtn', '#tablesBtn', '#setBtn']
+            hidden = ['#bnav', '#dsBtn', '#topnav', '#setBtn']
             check(not any([await seen(pg, s) for s in hidden]) and await seen(pg, '#themeBtn'), f'{size}: first question shows only logo and theme')
             await shot(pg, f'{size}-name')
             await pg.fill('#welcomeName', 'Sam'); await pg.press('#welcomeName', 'Enter')
@@ -203,7 +203,7 @@ async def main(url):
                     check(title in await pg.text_content('#upTitle') and await pg.locator('#home .btn.primary:visible').count() == 1, f'{size} {theme} {name}: one Up next')
                     check(not await pg.locator('#homeWorlds, #hNotes, #hTables, .htool, #home .hquiet').count(), f'{size} {theme} {name}: no worlds or study-tools cards')
                     check(await pg.locator('#home .hpill').count() == (0 if name == 'home-new' else 1) and not await pg.locator('#cardsEntry').count(), f'{size} {theme} {name}: the short session only once there is something to practise')
-                    if name == 'home-mid': check(await pg.text_content('#qsBtn') == 'Got 5 minutes? Practise a little', f'{size} {theme}: the short session is an invitation')
+                    if name == 'home-mid': check(await pg.text_content('#qsBtn') == 'Got 5 minutes? Practice a little', f'{size} {theme}: the short session is an invitation')
                     text = await pg.inner_text('#home .hwrap')
                     check(' of 150' not in text, f'{size} {theme} {name}: no "x of 150"')
                     check(await pg.locator('#progLine').count() == (1 if name == 'home-mid' else 0), f'{size} {theme} {name}: progress line hidden at zero')
