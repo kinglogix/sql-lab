@@ -38,9 +38,13 @@ function drillKnown(t){
 }
 function drillOpen(id){ LRN.ctx = null; if (openEx(id) !== false) go('practice'); }
 function drillSurprise(){
-  const ts = drillTopics().filter(t => t.id !== 'challenges'), known = ts.filter(drillKnown), from = known.length ? known : ts.slice(0, 1);
-  const open = from.flatMap(t => t.exs).filter(e => progress[e.id] !== 'done' && e.id !== curId && UN.canQ(e.id)), pool = open.length ? open : from.flatMap(t => t.exs).filter(e => e.id !== curId && UN.canQ(e.id));
-  if (!pool.length) return; snd('select'); drillOpen(pool[Math.floor(Math.random() * pool.length)].id);
+  const taught = taughtSkills(), challenge = new Set((drillTopics().find(t => t.id === 'challenges') || {exs:[]}).exs.map(e => e.id));
+  const fine = id => !challenge.has(id) && id !== curId;
+  const open = newQuestions(taught).filter(fine), solved = olderSolved(taught).filter(fine), fresh = solved.filter(id => !justSolved(id));
+  const pool = open.length ? open : fresh.length ? fresh : [];
+  if (pool.length) { snd('select'); return drillOpen(pool[Math.floor(Math.random() * pool.length)]); }
+  const lesson = lessonOffer(); if (lesson) { snd('select'); return lesson.run(); }
+  if (solved.length) { snd('select'); drillOpen(solved[0]); }
 }
 const DI = d => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg>';
 const DICON = {shuffle: DI('<path d="M4 7h3.500c2.500 0 3.500 2 5 5s2.500 5 5 5H20M4 17h3.500c1.500 0 2.500-.8 3.300-2M13.200 9c.8-1.200 1.800-2 3.300-2H20M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/>'),
@@ -66,9 +70,9 @@ function renderDrill(){
   W.append(el('h1',{class:'dh1',text:'Practice'}), el('p',{class:'dlead',text:'Practice anything you like. We\u2019ll remember what you solve, and your place in the lessons stays yours.'}));
   const real = dsId === LDS ? requestCard() : null, first = store.get('level', null) === 'regular';
   if (real && first) W.append(real);
-  const id = practiceStart(), cur = exById(id);
-  if (cur) { const fresh = !Object.keys(progress).some(k => progress[k] === 'done') && !(typeof drafts[id] === 'string' && drafts[id].replace(/^\s*--[^\n]*/, '').trim());
-    W.append(el('button',{class:'dcont',id:'drillGo',type:'button',onclick:() => drillOpen(id)}, el('span',{class:'dt'}, el('b',{text: fresh ? 'Start here' : 'Carry on'}), el('span',{text:shortOf(cur)})), dicon('go'))); }
+  const pick = practicePick();
+  if (pick) W.append(el('button',{class:'dcont',id:'drillGo',type:'button','data-ex':pick.id || null,'data-lesson':pick.lesson ? pick.lesson.lid : null,onclick:() => pick.lesson ? pick.lesson.run() : drillOpen(pick.id)},
+    el('span',{class:'dt'}, el('b',{text:pick.label}), el('span',{text: pick.lesson ? pick.lesson.title : shortOf(exById(pick.id))})), dicon('go')));
   W.append(el('div',{class:'dtwo'},
     el('button',{class:'dcard',id:'drillAny',type:'button',onclick:drillSurprise}, dicon('shuffle'), el('b',{text:'Surprise me'}), el('small',{text:'One you’re ready for'})),
     el('button',{class:'dcard',id:'drillSand',type:'button',onclick:() => go('sandbox')}, dicon('sand'), el('b',{text:'Sandbox'}), el('small',{text:'Write anything you like'}))));
@@ -85,7 +89,7 @@ function renderDrillTopic(W, t){
   if (t.plain) W.append(el('p',{class:'dplain',text:t.plain}));
   const n = drillDone(t); W.append(el('p',{class:'dlead',text:`${n ? `${n} of ${t.exs.length} solved` : `${t.exs.length} question${t.exs.length === 1 ? '' : 's'}`}. Any order you like.`}));
   if (DRILL_STOPS[t.stop] && !drillKnown(t)) { const o = LRN.index && LRN.index.path.stops.find(s => s.id === t.stop && s.topic);
-    W.append(el('p',{class:'dnote'}, `This builds on ${DRILL_STOPS[t.stop].length ? plList(DRILL_STOPS[t.stop].map(plTitle)) : 'a bit of everything'}. New to it? `, o ? el('button',{class:'lnk',type:'button',text:'See the lessons',onclick:() => { location.hash = 'path-' + o.id; }}) : null)); }
+    W.append(el('p',{class:'dnote'}, `This builds on ${DRILL_STOPS[t.stop].length ? plList(DRILL_STOPS[t.stop].map(plTitle)) : 'a bit of everything'}.`, o ? ' New to it? ' : null, o ? el('button',{class:'lnk',type:'button',text:'See the lessons',onclick:() => { location.hash = 'path-' + o.id; }}) : null)); }
   const ul = el('ul',{class:'dlist'});
   for (const e of t.exs) { const d = progress[e.id] === 'done';
     ul.append(el('li',{}, el('button',{class:'drow' + (d ? ' d' : ''),type:'button','data-ex':e.id,onclick:() => drillOpen(e.id)}, el('span',{class:'st ' + stClass(e.id),'aria-hidden':'true'}), el('span',{class:'tt',text:shortOf(e)}), d ? el('span',{class:'sr',text:' (solved)'}) : null, UN.canQ(e.id) ? null : UN.lock()))); }
@@ -102,7 +106,7 @@ const reqDone = () => [...Object.keys(reports), ...Object.keys(bigRequests)].fil
    Returns {id, r, lessons} or null. The Path itself does not move. */
 function strongRequest(){
   if (dsId !== LDS || worldId !== LDS || !LRN.index || !(store.get('placement', null)?.tested || []).length) return null;
-  const S = pathStops(), lessons = S.reduce((n, o) => n + (o.kind === 'learn' && o.topic && !o.done ? o.ts.of - o.ts.done : 0), 0);
+  const S = pathStops(), lessons = lessonsLeft();
   if (lessons > STRONG_LEFT) return null;
   const open = Object.keys(bigRequests).filter(id => !reqState(id)?.done); if (!open.length) return null;
   const begun = id => { const x = reqState(id); return !!(x && (x.draft || x.sqlOK || x.part)); };
@@ -111,6 +115,8 @@ function strongRequest(){
   return {id, r: bigRequests[id], lessons, begun: begun(id)};
 }
 const STRONG_LEFT = 6;
+const lessonsLeft = () => pathStops().reduce((n, o) => n + (o.kind === 'learn' && o.topic && !o.done ? o.ts.of - o.ts.done : 0), 0);
+const farAlong = () => !!LRN.index && !!(store.get('placement', null)?.tested || []).length && lessonsLeft() <= STRONG_LEFT;
 function requestCard(){
   const n = Object.keys(reports).length + Object.keys(bigRequests).length, d = reqDone();
   return el('button',{class:'dcard dreal',id:'drillReal',type:'button',onclick:() => { location.hash = 'requests'; }}, dicon('note'),
@@ -121,13 +127,14 @@ function requestNote(r){
   const b = r.builds; if (!b) return null;
   const t = drillTopics().find(x => x.stop === b.stop); if (t && drillKnown(t)) return null;
   const o = LRN.index && LRN.index.path.stops.find(s => s.id === b.stop && s.topic);
-  return el('p',{class:'dnote'}, `This builds on ${b.text}. New to it? `, o ? el('button',{class:'lnk',type:'button',text:'See the lessons',onclick:() => { location.hash = 'path-' + o.id; }}) : null);
+  return el('p',{class:'dnote'}, `This builds on ${b.text}.`, o ? ' New to it? ' : null, o ? el('button',{class:'lnk',type:'button',text:'See the lessons',onclick:() => { location.hash = 'path-' + o.id; }}) : null);
 }
 function renderRequestList(V){
   const W = el('div',{class:'dwrap'}); V.append(W);
   W.append(el('button',{class:'lnkplain dback',type:'button',text:'← All practice',onclick:() => go('drill')}), el('h1',{class:'dh1',text:'Real requests'}),
     el('p',{class:'dlead',text:'Someone needs an answer. Write the query, then decide what it shows. Any order you like.'}));
-  for (const [title, set] of [['Short', reports], ['Bigger', bigRequests]]) {
+  const sets = [['Short', reports], ['Bigger', bigRequests]]; if (farAlong()) sets.reverse();   // placed far along: the bigger ones first
+  for (const [title, set] of sets) {
     W.append(el('h2',{class:'dh2',text:title}));
     const ul = el('ul',{class:'dlist'});
     for (const [id, r] of Object.entries(set)) { const d = !!reqState(id)?.done;

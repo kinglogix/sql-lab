@@ -1156,16 +1156,16 @@ function mixPool(secId){
   const P = LRN.index && LRN.index.path, q = nwQ(); if (!P || !q) return [];
   const order = P.sections.map(s => s.id), upto = order.indexOf(secId);
   const stops = pathStops().filter(o => o.kind === 'learn' && order.indexOf(o.stop.section) <= upto && sectionDone(o.stop.section));
-  const seen = new Set();
+  const seen = new Set(), taught = taughtSkills();
   return stops.map(o => [...o.exIds, ...(o.extraIds || [])].filter(id => { const e = q.exercises.find(x => x.id === id);
-    if (!e || seen.has(id) || isConcept(e) || NAMES_SKILL.test(e.prompt) || !UN.canQ(id, LDS)) return false; seen.add(id); return true; })).filter(g => g.length);
+    if (!e || seen.has(id) || isConcept(e) || NAMES_SKILL.test(e.prompt) || !UN.canQ(id, LDS) || !(isTaughtNw(id, taught) || nwProg()[id] === 'done')) return false; seen.add(id); return true; })).filter(g => g.length);
 }
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /* Three, from different stops where possible, unsolved first. It runs on the session machinery (wu.qs) with kind 'mix'. */
 async function startMix(secId){
   closeModalQuiet();
   if (!(await ensureNorthwind())) return;
-  const p = progress, groups = shuffle(mixPool(secId)).map(g => shuffle(g).sort((a, b) => (p[a] === 'done') - (p[b] === 'done')));
+  const p = progress, groups = shuffle(mixPool(secId)).map(g => shuffle(g).sort((a, b) => (justSolved(a) - justSolved(b)) || (p[a] === 'done') - (p[b] === 'done')));
   const ids = [];
   for (let n = 0; ids.length < 3 && groups.some(g => g[n]); n++) for (const g of groups) if (ids.length < 3 && g[n]) ids.push(g[n]);
   if (!ids.length) return;
