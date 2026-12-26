@@ -52,6 +52,10 @@ async def nohscroll(pg, label):
     sw = await pg.evaluate('document.documentElement.scrollWidth'); vw = await pg.evaluate('innerWidth')
     check(sw <= vw, f'{label}: no horizontal scroll ({sw} <= {vw})')
 
+async def solved_shown(pg):   # the count a person can see: Settings, Progress
+    await pg.click('#setBtn'); await pg.wait_for_selector('#grpProgress summary small')
+    t = (await pg.text_content('#grpProgress summary small')).strip(); await pg.click('#setClose'); return t
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -71,9 +75,9 @@ async def main():
         plus = lambda n: pg.evaluate("n => { const x = new Date(); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }", n)
         check(await pg.evaluate('location.hash') == '#home', 'starts at #home')
         check(await pg.is_visible('#home') and not await pg.is_visible('#main'), 'home visible, practice hidden')
-        cont = await pg.text_content('#solvedTxt')
-        check(cont.startswith('2 queries solved'), f'legacy northwind progress shown on home ({cont[-40:]!r})')
-        check("2-minute warm-up" in await pg.text_content('#upWarm'), 'one warm-up question due: Up next says it comes first')
+        cont = await solved_shown(pg)
+        check(cont == '2 solved', f'legacy northwind progress shown in Settings ({cont!r})')
+        check(await pg.locator('#upWarm').count() == 0 and await pg.text_content('#wuBtn') == 'Warm-up · 1 due', 'one warm-up question due: its own optional row')
         check('SQL Lab' in await pg.text_content('#brandBtn') and 'Northwind' in await pg.text_content('#dsName'), 'brand shows active dataset')
         rv = await ls(pg, 'nwlab.review')
         check(rv.get('1.2', {}).get('nextDue') == await plus(1), 'legacy solved question back-filled into rotation (due tomorrow)')
@@ -109,7 +113,7 @@ async def main():
         check('1 of 1 recalled' in await pg.text_content('#modal'), 'summary shows 1 of 1 recalled')
         await pg.screenshot(path='test/phase1_summary_desk.png')
         await pg.click('#modal .btn.primary'); await pg.wait_for_function("location.hash==='#home'")
-        check(await pg.locator('#wuBtn').count() == 0 and 'rewritten from memory' in await pg.text_content('#progLine'), 'nothing due: no warm-up row, the progress line says what was rewritten')
+        check(await pg.locator('#wuBtn').count() == 0, 'nothing due: no warm-up row')
         await pg.click('#topnav a[data-v=practice]'); await pg.click('#drillGo'); await pg.wait_for_function("location.hash==='#practice'")
         # 1.1 is finished, so the tab moves on; its old draft is kept
         check(await pg.text_content('#qid') != '1.1', 'Practice, carry on after warm-up: not a finished question')
@@ -125,7 +129,7 @@ async def main():
         await pg.click('#brandBtn'); await pg.wait_for_selector('#home .upnext'); await pg.click('#dsBtn')
         await pg.click('.dsopt[data-ds=tiny]')
         await pg.wait_for_function("document.querySelector('#dsName').textContent.includes('Tiny Bank')")
-        check(await pg.locator('#solvedTxt').count() == 0, 'tiny dataset has its own (empty) progress: no line at zero')
+        check(await solved_shown(pg) == '0 solved', 'tiny dataset has its own (empty) progress')
         check(await pg.get_attribute('.hcard.today', 'data-state') == 'dataset' and (await pg.text_content('#upTitle')).startswith('Count accounts'), 'tiny dataset: Up next continues that dataset')
         await pg.screenshot(path='test/phase1_home_tiny.png')
         await pg.click('#upBtn'); await pg.wait_for_function("location.hash==='#practice'")
@@ -147,7 +151,7 @@ async def main():
         await pg.evaluate("location.hash='home'"); await pg.wait_for_selector('#home:not([hidden]) .upnext'); await pg.click('#dsBtn')
         await pg.click('.dsopt[data-ds=northwind]')
         await pg.wait_for_function("document.querySelector('#dsName').textContent.includes('Northwind')")
-        check('2 queries solved' in await pg.text_content('#solvedTxt'), 'back on northwind: progress intact')
+        check(await solved_shown(pg) == '2 solved', 'back on northwind: progress intact')
         await nohscroll(pg, 'desktop')
         # dark theme look
         await pg.click('#themeBtn'); await pg.screenshot(path='test/phase1_home_dark.png'); await pg.click('#themeBtn')
@@ -162,7 +166,7 @@ async def main():
           localStorage.setItem('nwlab.progress', JSON.stringify({'1.1':'done','1.4':'done','2.1':'done'}));
           localStorage.setItem('nwlab.review', JSON.stringify({'1.1':{solvedAt:d(-9),reviews:0,nextDue:d(-1)},'1.4':{solvedAt:d(-9),reviews:1,nextDue:d(0)},'2.1':{solvedAt:d(-20),reviews:2,nextDue:d(-4)}})); }""")
         await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_selector('#home .hcard.today')
-        check("6-minute warm-up" in await pg.text_content('#upWarm'), 'phone: three due')
+        check(await pg.text_content('#wuBtn') == 'Warm-up · 3 due', 'phone: three due')
         check('on' in (await pg.get_attribute('#bnav button[data-b=home]', 'class') or ''), 'phone: Home tab active')
         await nohscroll(pg, 'phone home')
         await pg.screenshot(path='test/phase1_home_phone.png')

@@ -180,7 +180,7 @@ async def main():
         await goto(pg, 'home')
         check(await pg.get_attribute('.hcard.today', 'data-state') == 'lesson' and (await pg.text_content('#upTitle')).startswith('Lesson 2:') and (await pg.text_content('#upBtn')).strip() == 'Start', 'Home Up next: next lesson after finishing one')
         check(await pg.text_content('#upEyebrow') == 'Up next · Window functions', 'Home Up next: eyebrow names the topic')
-        check(await pg.locator('#home .hstrip .hstop.c').count() == 1 and 'Window functions' in await pg.text_content('#home .hstrip .hstop.c'), 'Your path: current stop is Window functions')
+        check((await pg.text_content('#home .hover .hotopic')) == 'Window functions', 'Your path: current stop is Window functions')
         await goto(pg, 'path')
         check((await pg.text_content(".stop[data-stop='window-functions'] .m")).strip() == '1/6', 'Path: Window functions 1/6')
         await pg.reload(); await pg.wait_for_selector('#pathv .pgrid'); await pg.wait_for_timeout(300)
@@ -218,7 +218,7 @@ async def main():
             const y = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
             for (const k in r) r[k].nextDue = k === 'wf-01-what-is-a-window:p-where' ? y : '2999-01-01'; localStorage.setItem('nwlab.review', JSON.stringify(r)); }""")
         await goto(pg, 'home')
-        check("2-minute warm-up" in await pg.text_content('#upWarm') and await pg.locator('#wuBtn').count() == 1, 'warm-up due: Up next says it comes first, the warm-up alone stays reachable')
+        check(await pg.locator('#upWarm').count() == 0 and (await pg.text_content('#wuBtn')) == 'Warm-up · 1 due', 'warm-up due: optional, on its own row, Up next is not gated')
         await pg.click('#wuBtn'); await pg.wait_for_selector('#lwu:not([hidden])')
         check(await pg.is_visible('#lwu .task') and not await pg.is_visible('#main .editor-wrap'), 'lesson warm-up item uses the predict widget')
         await answer(pg, next(x for x in tasks if x['id'] == 'p-where')); await pg.click('#lwuCheck'); await pg.wait_for_timeout(200)
@@ -353,16 +353,6 @@ async def main():
             localStorage.setItem('nwlab.progress', JSON.stringify({'W1.1':'done','W1.2':'done'})); }"""
         for theme, w, h in [('night', 1440, 900), ('day', 390, 844), ('night', 390, 844)]:
             pg, errs = await page(b, w, h, theme)
-            if w < 500:
-                await pg.wait_for_selector('#home .hstrip .hstop')
-                fits = await pg.evaluate('''() => {
-                    const card = document.querySelector('.hstrip').getBoundingClientRect();
-                    return [...document.querySelectorAll('.hstrip .hstop .nm')].every(label => {
-                        const rect = label.getBoundingClientRect();
-                        return rect.left >= card.left && rect.right <= card.right && rect.bottom <= card.bottom;
-                    });
-                }''')
-                check(fits, f'{theme}: phone Home path strip labels fit inside the strip')
             await pg.evaluate(seed); tag = f'{theme}_{w}'
             await goto(pg, 'home'); await shot(pg, 'home_' + tag)
             if w < 500: check(await nohscroll(pg, '#home'), f'{tag}: home no horizontal scroll')

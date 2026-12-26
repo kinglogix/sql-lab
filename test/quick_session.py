@@ -16,6 +16,7 @@ TODAY = "(() => { const d = new Date(); return d.getFullYear() + '-' + String(d.
 
 async def newpage(ctx, seed=None):
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    await pg.clock.set_fixed_time('2026-12-14T10:00:00')   # a short-session day: on other days the row is a real request
     await pg.route('https://cdn.jsdelivr.net/**', route); await pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
     base = {'nwlab.userName': json.dumps('Kennis'), 'nwlab.askedName': 'true', 'nwlab.theme': json.dumps('day')}
     base.update(seed or {})
@@ -36,8 +37,13 @@ async def item(pg):
 async def solve_current(pg):
     i = await qid(pg)
     await pg.evaluate(CM + ".setValue(%s)" % json.dumps(sol(i))); await pg.click('#checkBtn'); await pg.wait_for_selector('#status.pass')
+async def next_q(pg):   # phones: the docked main button becomes the way on and the status button is hidden
+    want = (await pg.text_content('#status .nextq')).strip()
+    if await pg.is_visible('#status .nextq'): return await pg.click('#status .nextq')
+    await pg.wait_for_timeout(450); assert (await pg.text_content('#checkBtn')).strip() == want, want
+    await pg.click('#checkBtn')
 async def next_btn(pg):
-    await pg.click('#status .nextq'); await pg.wait_for_timeout(400)
+    await next_q(pg); await pg.wait_for_timeout(400)
 
 async def main():
     async with async_playwright() as p:

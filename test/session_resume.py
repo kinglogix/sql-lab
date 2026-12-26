@@ -86,10 +86,18 @@ async def solve_review(page, item):
     await expect(page.locator('#status.pass')).to_be_visible()
 
 
+async def next_q(pg):   # phones: the docked main button becomes the way on and the status button is hidden
+    want = (await pg.text_content('#status .nextq')).strip()
+    if await pg.is_visible('#status .nextq'): return await pg.click('#status .nextq')
+    await pg.wait_for_timeout(450); assert (await pg.text_content('#checkBtn')).strip() == want, want
+    await pg.click('#checkBtn')
+
+
 async def interrupted_session(browser, viewport, name, stop=False):
     context = await browser.new_context(**viewport)
     errors = []
     try:
+        await context.clock.set_fixed_time('2026-12-14T10:00:00')   # a short-session day: on other days the row is a real request
         await context.route('https://cdn.jsdelivr.net/**', vendor_route)
         await context.route('https://fonts.googleapis.com/**', lambda route: route.fulfill(content_type='text/css', body=''))
         page = await open_page(context, errors, seed=True)
@@ -101,7 +109,7 @@ async def interrupted_session(browser, viewport, name, stop=False):
         assert review_after_first[FIRST_REVIEW]['reviews'] == 2, review_after_first
         assert review_after_first[LAST_REVIEW] == SEED['nwlab.review'][LAST_REVIEW]
 
-        await page.locator('#status .nextq').click()
+        await next_q(page)
         await expect(page.locator('#qsPos')).to_have_text('2 of 3')
         item = await page.locator('#qid').inner_text()
         assert item not in (FIRST_REVIEW, LAST_REVIEW), item
@@ -173,7 +181,7 @@ async def interrupted_session(browser, viewport, name, stop=False):
             await page.locator('#checkBtn').click()
             await expect(page.locator('#status.pass')).to_be_visible()
             assert await stored(page, 'review') == expected_review
-            await page.locator('#status .nextq').click()
+            await next_q(page)
             await expect(page.locator('#qsDoneTitle')).to_have_text(re.compile(r'^2 done in '))
 
         await page.locator('#qsHome').click()

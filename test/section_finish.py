@@ -42,6 +42,11 @@ async def ev(pg, js): return await pg.evaluate('s => window.__t(s)', js)
 async def leave_lesson(pg):   # the lesson's own screen comes first; the section's moment follows once it is closed
     await pg.wait_for_selector('#lfin[open]'); await pg.keyboard.press('Escape')
 
+async def next_q(pg):   # phones: the docked main button becomes the way on and the status button is hidden
+    want = (await pg.text_content('#status .nextq')).strip()
+    if await pg.is_visible('#status .nextq'): return await pg.click('#status .nextq')
+    await pg.wait_for_timeout(450); assert (await pg.text_content('#checkBtn')).strip() == want, want; await pg.click('#checkBtn')
+
 async def up(pg): return await ev(pg, "!document.querySelector('#modal').hidden && !!document.querySelector('.secdone')")
 
 async def main():
@@ -87,7 +92,7 @@ async def main():
             check(await ev(pg, "wu.res[0]") == 'pass', 'a right answer passes')
             check(await pg.text_content('#qid') == first and await pg.is_visible('#qlesson'), 'the topic appears once answered')
             check(await ev(pg, "JSON.parse(localStorage.getItem('nwlab.progress'))[curId]") == 'done', 'solving it counts')
-            await pg.click('#status .nextq'); await pg.wait_for_timeout(500)
+            await next_q(pg); await pg.wait_for_timeout(500)
             check(await pg.text_content('#qid') == 'Mixed 2', 'the next one is veiled again')
             await pg.click('#wuSkip'); await pg.click('#wuSkip'); await pg.wait_for_timeout(700)
             check('Mix again' in await pg.text_content('#modal') and not await ev(pg, "document.querySelector('#app').classList.contains('mixhide')"), 'end card offers another mix')
