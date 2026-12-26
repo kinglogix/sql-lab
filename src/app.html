@@ -4302,7 +4302,7 @@ function renderHome(){
     ? el('button',{class:'hpill',id:'wuBtn',type:'button',text: store.get('wuDone', null) === today() ? 'Another warm-up, if you like' : `Warm-up · ${due} due`,title:`About ${due * 2} minutes, from memory`,onclick:startWarmup})
     : nx && nx.kind === 'chapter' && !resuming ? null : (!resuming && !strong && requestPill()) || qsPill();   // nothing to practise yet: the chapter is the one thing to do
   // beside the daily card a phone keeps only what is under way or due
-  if (short) hl.append(el('section',{class:'hshort' + (daily && !resuming && short.id !== 'wuBtn' ? ' beside-daily' : ''),'aria-label':'Short on time'}, el('div',{class:'hpills'}, short)));
+  if (short) hl.append(el('section',{class:'hshort' + (daily && !daily.classList.contains('done') && !resuming && short.id !== 'wuBtn' ? ' beside-daily' : ''),'aria-label':'Short on time'}, el('div',{class:'hpills'}, short)));
   const line = homeAbility(); if (line) hl.append(line);
   if (keep) hl.append(keep);
   if (week) hl.append(week);

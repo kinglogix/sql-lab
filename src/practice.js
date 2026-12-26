@@ -76,6 +76,7 @@ function renderDrill(){
   W.append(el('div',{class:'dtwo'},
     el('button',{class:'dcard',id:'drillAny',type:'button',onclick:drillSurprise}, dicon('shuffle'), el('b',{text:'Surprise me'}), el('small',{text:'One you’re ready for'})),
     el('button',{class:'dcard',id:'drillSand',type:'button',onclick:() => go('sandbox')}, dicon('sand'), el('b',{text:'Sandbox'}), el('small',{text:'Write anything you like'}))));
+  const five = qsPill(); if (five) { five.id = 'drillFive'; W.append(five); }   // the short session, also when Home shows today's question instead
   if (real && !first) W.append(real);
   W.append(el('h2',{class:'dh2',text:'Pick a topic'}));
   const g = el('div',{class:'dgrid'});
