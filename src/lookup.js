@@ -15,8 +15,9 @@ const LOOK = [
   {id:'count', name:'COUNT, SUM, AVG', group:'Add up', say:'Turns many rows into one number.', also:'total average min max aggregate how many add', pic:'shelf-count', topic:'totals', lines:[['SELECT COUNT(*) AS Orders,','How many rows there are.'],['       SUM(Freight) AS TotalFreight,','All the freight added together.'],['       AVG(Freight) AS Typical','The average.'],['FROM dbo.Orders;','One row comes back for the whole table.']]},
   {id:'groupby', name:'GROUP BY', group:'Add up', say:'Makes a pile for each value, then adds up each pile.', also:'pivot pivot table per each subtotal', pic:'shelf-group', topic:'totals', lines:[['SELECT ShipCountry,','Which pile this is…'],['       COUNT(*) AS Orders','…and how many are in it.'],['FROM dbo.Orders','Start with every order.'],['GROUP BY ShipCountry;','One pile, and one row, for each country.']]},
   {id:'having', name:'HAVING', group:'Add up', say:'Keeps or drops whole groups, after adding up.', also:'filter totals value filter after group', pic:'basket-or-shelf', topic:'totals', lines:[['SELECT ShipCountry, COUNT(*) AS Orders','The country and its count…'],['FROM dbo.Orders','…from the orders…'],['GROUP BY ShipCountry','…one row per country…'],['HAVING COUNT(*) > 50;','…but only countries with more than 50. WHERE is too early to know that.']]},
-  {id:'join', name:'JOIN', group:'Combine', say:'Puts two tables side by side where a key matches.', also:'vlookup xlookup combine merge inner join lookup', pic:'shelf-match', topic:'joins', lines:[['SELECT o.OrderID, c.CompanyName','A column from each table.'],['FROM dbo.Orders AS o','Start with orders, called o.'],['INNER JOIN dbo.Customers AS c','Bring in customers, called c.'],['  ON o.CustomerID = c.CustomerID;','Match them where the customer number is the same.']]},
+  {id:'join', name:'JOIN', group:'Combine', say:'Puts two tables side by side where a key matches.', also:'vlookup xlookup combine merge inner join lookup', but:'Not quite a lookup: a join returns every match, so one row can become several. A lookup returns only one.', pic:'shelf-match', topic:'joins', lines:[['SELECT o.OrderID, c.CompanyName','A column from each table.'],['FROM dbo.Orders AS o','Start with orders, called o.'],['INNER JOIN dbo.Customers AS c','Bring in customers, called c.'],['  ON o.CustomerID = c.CustomerID;','Match them where the customer number is the same.']]},
   {id:'leftjoin', name:'LEFT JOIN', group:'Combine', say:'Keeps every row of the first table, even with no match.', also:'outer join missing no match keep all', pic:'no-tag', topic:'joins', lines:[['SELECT c.CompanyName, o.OrderID','A column from each table.'],['FROM dbo.Customers AS c','Keep every customer…'],['LEFT JOIN dbo.Orders AS o','…and add their orders if they have any…'],['  ON o.CustomerID = c.CustomerID','…matched on the customer number.'],['WHERE o.OrderID IS NULL;','Now only the ones with no order at all.']]},
+  {id:'union', name:'UNION', group:'Combine', say:'Stacks the rows of two queries into one list.', also:'stack append combine lists add rows union all', but:'UNION lists each row once. UNION ALL keeps the repeats.', lines:[['SELECT City FROM dbo.Customers','Cities where customers are…'],['UNION','…stacked with…'],['SELECT City FROM dbo.Suppliers;','…cities where suppliers are. Both need the same number of columns.']]},
   {id:'case', name:'CASE', group:'Label', say:'Gives each row a label by asking questions in turn.', also:'if ifs then else bands category', pic:'coin-sorter', topic:'case', lines:[['SELECT OrderID, Freight,','Show the order and its freight…'],['  CASE WHEN Freight < 20 THEN \'Low\'','…with a label. First question: under 20?'],['       WHEN Freight < 60 THEN \'Standard\'','If not: under 60?'],['       ELSE \'High\'','Everything else.'],['  END AS Band','Finish, and name the column.'],['FROM dbo.Orders;','Every order gets one label.']]},
   {id:'dates', name:'Dates', group:'Label', say:'Pulls out a year or month, or counts the days between two dates.', also:'year month day datediff dateadd time', pic:'paw-calendar', topic:'calculations', lines:[['SELECT OrderID, YEAR(OrderDate) AS OrderYear,','Just the year of the date.'],['       DATEDIFF(day, OrderDate, ShippedDate) AS DaysToShip','Days from the order to the shipping: unit, start, end.'],['FROM dbo.Orders;','One row for each order.']]},
   {id:'subquery', name:'Subquery', group:'Build', say:'A question inside brackets. Its answer is used by the question outside.', also:'nested query inside brackets inner query', pic:'envelope', topic:'subqueries', lines:[['SELECT ProductName, UnitPrice','Show the name and price…'],['FROM dbo.Products','…of products…'],['WHERE UnitPrice > (','…that cost more than…'],['  SELECT AVG(UnitPrice) FROM dbo.Products','…the average. This inside question is answered first.'],[');','The bracket closes the inside question.']]},
@@ -27,6 +28,8 @@ const LOOK = [
   {id:'running', name:'Running total', group:'Compare rows', say:'Adds up as it goes down the rows.', also:'cumulative sum so far frame rows between', pic:'frame-slide', topic:'windows', lines:[['SELECT OrderID, OrderDate, Freight,','Each order with its freight…'],['       SUM(Freight) OVER (','…and a total…'],['         ORDER BY OrderDate, OrderID','…that goes in date order…'],['         ROWS UNBOUNDED PRECEDING) AS SoFar','…from the first row up to this one.'],['FROM dbo.Orders;','The last row holds the full total.']]},
   {id:'lag', name:'LAG, LEAD', group:'Compare rows', say:'Peeks at the row before, or the row after.', also:'previous next row change month over month', pic:'lag-shift', topic:'windows', lines:[['SELECT OrderID, OrderDate,','Each order and its date…'],['       LAG(OrderDate) OVER (ORDER BY OrderDate, OrderID) AS OrderBefore','…and the date of the order just before it.'],['FROM dbo.Orders;','The first row has nothing before it, so it shows NULL.']]}
 ];
+/* words people search for that have no entry yet, and the nearest one that does */
+const LOOK_NOT_YET = {median:['count', 'Median is not covered yet. The nearest topic is the average, with COUNT and SUM.']};
 /* the order SQL works in, which is not the order you write in */
 const LOOK_RUN = [['FROM','join','gather the tables'],['WHERE','where','keep some rows'],['GROUP BY','groupby','make piles'],['HAVING','having','keep some piles'],['SELECT','select','choose what to show'],['ORDER BY','orderby','put it in order']];
 let lookAt = null, lookQ = '', lookVis = null;
@@ -36,24 +39,57 @@ function openLook(id){ lookAt = LOOK.some(x => x.id === id) ? id : null; const s
 function lookFind(q){ const w = q.toLowerCase().split(/\s+/).filter(Boolean); if (!w.length) return LOOK;
   const score = x => { const n = x.name.toLowerCase(), rest = (x.also + ' ' + x.say + ' ' + x.group).toLowerCase(); let s = 0; for (const k of w) { if (n.split(/[ ,]+/).some(p => p.startsWith(k))) s += 3; else if (rest.split(/[^a-z0-9]+/).some(p => p.startsWith(k))) s += 1; else return 0; } return s; };
   return LOOK.map(x => [score(x), x]).filter(p => p[0]).sort((a, b) => b[0] - a[0]).map(p => p[1]); }
+/* "You may know it as": only names that really do the same job in that tool. */
+const KNOWN_SHEET = [['Sort','orderby'],['Filter','where'],['Pivot table','groupby'],['XLOOKUP','join'],['IF','case'],['Remove duplicates','distinct'],['Running total','running']];
+const KNOWN_AS = {excel:KNOWN_SHEET, sheets:KNOWN_SHEET,
+  tableau:[['Sort','orderby'],['Filter','where'],['Calculated field','maths'],['SUM by a dimension','groupby'],['IF or CASE','case'],['Join','join'],['Running total','running']],
+  powerbi:[['Sort','orderby'],['Filter','where'],['Calculated column','maths'],['Group By','groupby'],['Conditional column','case'],['Merge queries','join'],['Remove duplicates','distinct'],['Running total','running']]};
+function knownRow(){
+  const t = toolsKnown(), k = t.find(x => x === 'excel' || x === 'sheets') || t.find(x => KNOWN_AS[x]); if (!k) return null;
+  return el('div',{class:'lkknown'}, el('h3',{class:'lkh','aria-level':'2',text:'You may know it as'}), el('div',{class:'lkchips'}, ...KNOWN_AS[k].map(([name, id]) => el('button',{type:'button',class:'lkchip','data-known':id,text:name,onclick:() => { lookAt = id; renderDrawer(); }}))));
+}
+/* After a wrong Check: one link to a clause the learner ALREADY WROTE that bears on the error or difference. Never one they
+   haven't written, which would be a hint. Nothing fits: no link. -> [words, entry id] or null */
+function lookForMiss(sql, {err, d, why} = {}){
+  const s = String(sql).replace(/\/\*[\s\S]*?\*\/|--.*$/gm, ' ').replace(/'(?:[^']|'')*'|\[[^\]]*\]|"[^"]*"/g, ' x ').toUpperCase().replace(/\s+/g, ' ');
+  const has = re => (s.match(re) || [])[0];
+  const W = {where:has(/\bWHERE\b/), groupby:has(/\bGROUP BY\b/), having:has(/\bHAVING\b/), orderby:has(/\bORDER BY\b/), leftjoin:has(/\bLEFT (OUTER )?JOIN\b/) && 'LEFT JOIN',
+    join:!has(/\bLEFT (OUTER )?JOIN\b/) && has(/\bJOIN\b/), top:has(/\bTOP\b/), distinct:has(/\bDISTINCT\b/), case:has(/\bCASE\b/), over:has(/\bOVER\b/),
+    count:(s.match(/\b(COUNT|SUM|AVG|MIN|MAX) ?\(/) || [])[1], select:has(/\bSELECT\b/)};
+  const first = (...ids) => { const id = ids.find(k => W[k]); return id ? [W[id], id] : null; };
+  const named = text => { const t = String(text || ''); return first(...[['groupby',/GROUP BY/],['having',/\bHAVING\b/],['orderby',/ORDER BY|\bsort/i],['leftjoin',/LEFT JOIN/],['join',/\bJOIN\b/],['where',/\bWHERE\b/],['distinct',/\bDISTINCT\b/],['top',/\bTOP\b/],['case',/\bCASE\b/],['over',/\bOVER\b/]].filter(x => x[1].test(t)).map(x => x[0])); };
+  if (err) return named(err) || (/aggregate/i.test(err) ? first('groupby', 'count') : /ambiguous/i.test(err) ? first('join', 'leftjoin') : null);
+  const n = named(why); if (n || !d) return n;
+  if (d.gotCols !== d.expCols) return first('select');
+  if (!d.compared) return null;
+  if (d.missingCount && !d.extraCount) return first('where', 'having', 'join', 'top');
+  if (d.extraCount && !d.missingCount) return first('where', 'having', 'leftjoin', 'join');
+  if (!d.missingCount) return first('orderby');
+  return d.gotRows === d.expRows ? first('count', 'case', 'over', 'groupby', 'where') : first('groupby', 'join', 'leftjoin', 'where');
+}
+function lookMissLink(what){
+  const hit = lookForMiss(getSQL(), what); if (hit) $('#status').append(el('button',{class:'lnk lookmiss',id:'lookMiss',type:'button','data-look':hit[1],text:'Look up ' + hit[0],onclick:() => openLook(hit[1])}));
+}
 function renderLook(body){
   lookStop(); const x = lookAt && LOOK.find(y => y.id === lookAt); if (x) return renderLookEntry(body, x);
   const list = el('div',{class:'lklist'}); const inp = el('input',{class:'lkq',type:'search',placeholder:'Find a word: sort, pivot, average…','aria-label':'Look up a word',autocomplete:'off',autocapitalize:'off',spellcheck:'false'}); inp.value = lookQ;
   const row = y => el('button',{class:'lkrow',type:'button','data-look':y.id,onclick:() => { lookAt = y.id; renderDrawer(); }}, el('b',{text:y.name}), el('span',{text:y.say}));
   const draw = () => { list.textContent = ''; const hit = lookFind(lookQ);
-    if (lookQ.trim()) { if (!hit.length) list.append(el('p',{class:'gridmeta',text:'Nothing by that name. Try a plain word, like sort, total or match.'})); hit.forEach(y => list.append(row(y))); return; }
+    if (lookQ.trim()) { const near = !hit.length && LOOK_NOT_YET[lookQ.trim().toLowerCase()]; if (!hit.length) list.append(el('p',{class:'gridmeta',text:near ? near[1] : 'Nothing by that name. Try a plain word, like sort, total or match.'})); (near ? LOOK.filter(y => y.id === near[0]) : hit).forEach(y => list.append(row(y))); return; }
+    const known = knownRow(); if (known) list.append(known);
     const run = el('ol',{class:'lkrun'}); LOOK_RUN.forEach(([n, id, w]) => run.append(el('li',{}, el('button',{type:'button',onclick:() => { lookAt = id; renderDrawer(); }}, el('b',{text:n}), el('small',{text:w})))));
-    list.append(el('h3',{class:'lkh',text:'The order SQL works in'}), el('p',{class:'gridmeta',text:'You write SELECT first, but it runs almost last.'}), run);
-    let g = ''; LOOK.forEach(y => { if (y.group !== g) { g = y.group; list.append(el('h3',{class:'lkh',text:g})); } list.append(row(y)); }); };
+    list.append(el('h3',{class:'lkh','aria-level':'2',text:'The order SQL works in'}), el('p',{class:'gridmeta',text:'You write SELECT first, but it runs almost last.'}), run);
+    let g = ''; LOOK.forEach(y => { if (y.group !== g) { g = y.group; list.append(el('h3',{class:'lkh','aria-level':'2',text:g})); } list.append(row(y)); }); };
   inp.addEventListener('input', () => { lookQ = inp.value; draw(); }); body.append(inp, list); draw();
 }
 function renderLookEntry(body, x){
   body.append(el('button',{class:'lnkplain lkback',type:'button',text:'← All words',onclick:() => { lookAt = null; renderDrawer(); }}), el('h2',{class:'lkname',text:x.name}), el('p',{class:'lksay',text:x.say}));
+  if (x.but) body.append(el('p',{class:'lkbut',text:x.but}));
   const say = el('p',{class:'lkwords','aria-live':'polite',text:'Tap a line to hear what it says.'}), code = el('div',{class:'lkcode',role:'group','aria-label':'Example, line by line'});
   x.lines.forEach(([sql, words]) => { const b = el('button',{class:'lkline',type:'button','aria-pressed':'false'}); b.innerHTML = sqlHTML(sql); b.onclick = () => { code.querySelectorAll('.lkline').forEach(z => z.setAttribute('aria-pressed', String(z === b))); say.textContent = words; }; code.append(b); });
   body.append(code, say, el('div',{class:'lkacts'}, el('button',{class:'btn',id:'lookTry',type:'button',text:'Try it in the sandbox',onclick:async () => { if (worldId !== LDS || dsId !== LDS) await switchWorld(LDS); sandboxWith(lookSql(x)); }}), drillLink(x)));
-  if (x.pic && window.SQLVisuals) { body.append(el('h3',{class:'lkh',text:'Picture it'})); const h = el('div',{class:'visual opt'}); body.append(h); try { lookVis = SQLVisuals.render(h, x.pic, {}, {alt:x.say}); } catch (e) { h.remove(); } }
+  if (x.pic && window.SQLVisuals) { body.append(el('h3',{class:'lkh','aria-level':'2',text:'Picture it'})); const h = el('div',{class:'visual opt'}); body.append(h); try { lookVis = SQLVisuals.render(h, x.pic, {}, {alt:x.say}); } catch (e) { h.remove(); } }
 }
-function drillLink(x){ return el('button',{class:'lnk',type:'button',text:'Practise this',onclick:async () => { if (worldId !== LDS || dsId !== LDS) await switchWorld(LDS); closeDrawer(); location.hash = 'drill-' + x.topic; }}); }
+function drillLink(x){ return !x.topic ? null : el('button',{class:'lnk',type:'button',text:'Practice this',onclick:async () => { if (worldId !== LDS || dsId !== LDS) await switchWorld(LDS); closeDrawer(); location.hash = 'drill-' + x.topic; }}); }
 /* from the editor's bracket label: what is this thing I just wrote? */
 function lookKind(info){ return info.kind === 'cte' ? 'with' : info.kind === 'over' ? 'over' : info.kind === 'list' ? 'and' : /^EXISTS/.test(info.label) ? 'exists' : info.kind === 'sub' ? 'subquery' : null; }

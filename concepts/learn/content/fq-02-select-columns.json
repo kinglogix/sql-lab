@@ -30,14 +30,14 @@
         "type": "predict",
         "id": "qc-rows",
         "ask": "rowcount",
-        "question": "Products has 77 rows. How many rows does this return?",
+        "question": "Categories has 8 rows. How many rows does this return?",
         "sql": [
-          "SELECT ProductName,",
-          "       UnitPrice",
-          "FROM dbo.Products;"
+          "SELECT CategoryName,",
+          "       Description",
+          "FROM dbo.Categories;"
         ],
-        "answer": 77,
-        "explain": "Still 77. Choosing columns never removes rows.",
+        "answer": 8,
+        "explain": "Still 8. Choosing columns never removes rows.",
         "concepts": [
           "select"
         ]
@@ -45,15 +45,24 @@
       {
         "type": "write",
         "id": "qc-write",
-        "prompt": "The marketing team is building a mailing list. Show CompanyName and then Country for every customer (table `dbo.Customers`).",
+        "prompt": "The menu team is describing each kind of food.\n\nReturn: Description and then CategoryName for every category (table `dbo.Categories`).",
         "columns": true,
-        "solution": ["SELECT CompanyName,", "       Country", "FROM dbo.Customers;"],
+        "solution": [
+          "SELECT Description,",
+          "       CategoryName",
+          "FROM dbo.Categories;"
+        ],
         "expected": {
-          "rowCount": 91,
-          "columns": ["CompanyName", "Country"]
+          "rowCount": 8,
+          "columns": [
+            "Description",
+            "CategoryName"
+          ]
         },
-        "explain": "Two columns, in the order you typed them, and all 91 customers.",
-        "concepts": ["select"]
+        "explain": "Two columns, in the order you typed them, and all 8 categories.",
+        "concepts": [
+          "select"
+        ]
       }
     ]
   },
@@ -68,7 +77,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "`SELECT *` shows everything, often more than you need. A price list needs just two of Products’ ten columns, so name them after `SELECT`, with commas between.\n\nYou still get **every row**. The columns come back in the **order you write them**."
+          "md": "`SELECT *` shows everything, often more than you need. A stock check needs just two of Products’ ten columns, so name them after `SELECT`, with commas between.\n\nYou still get **every row**. The columns come back in the **order you write them**."
         },
         {
           "type": "visual",
@@ -128,15 +137,15 @@
             ],
             "select": [
               "ProductName",
-              "UnitPrice"
+              "UnitsInStock"
             ]
           },
           "caption": "Only the two columns you name come through. Every row stays.",
-          "alt": "Six rows of the Products table with five columns: ProductID, ProductName, CategoryID, UnitPrice and UnitsInStock. SELECT ProductName, UnitPrice lights up those two columns and dims the other three. Then the two lit columns slide out into a narrower result that still has all six rows."
+          "alt": "Six rows of the Products table with five columns: ProductID, ProductName, CategoryID, UnitPrice and UnitsInStock. SELECT ProductName, UnitsInStock lights up those two columns and dims the other three. Then the two lit columns slide out into a narrower result that still has all six rows."
         },
         {
           "type": "text",
-          "md": "```sql\nSELECT ProductName, UnitPrice\nFROM dbo.Products;\n```\nThe comma goes **between** names, never after the last one."
+          "md": "```sql\nSELECT ProductName, UnitsInStock\nFROM dbo.Products;\n```\nThe comma goes **between** names, never after the last one."
         },
         {
           "type": "callout",
@@ -172,32 +181,32 @@
       "blocks": [
         {
           "type": "text",
-          "md": "This is the price list from the picture. Run it and look at the two columns."
+          "md": "This is the stock list from the picture. Run it and look at the two columns."
         },
         {
           "type": "sql-example",
           "id": "ex-pick",
-          "caption": "Product names and prices",
+          "caption": "Product names and stock",
           "sql": [
             "SELECT ProductName,",
-            "       UnitPrice",
+            "       UnitsInStock",
             "FROM dbo.Products;"
           ],
           "highlight": [
             "ProductName",
-            "UnitPrice"
+            "UnitsInStock"
           ],
           "expected": {
             "rowCount": 77,
             "firstRows": [
               [
                 "Chai",
-                18
+                39
               ]
             ]
           },
           "tweaks": [
-            "Add CategoryID after UnitPrice and run it again."
+            "Add CategoryID after UnitsInStock and run it again."
           ]
         },
         {
@@ -209,7 +218,7 @@
           "id": "ex-swap",
           "caption": "Same columns, other order",
           "sql": [
-            "SELECT UnitPrice,",
+            "SELECT UnitsInStock,",
             "       ProductName",
             "FROM dbo.Products;"
           ],
@@ -217,7 +226,7 @@
             "rowCount": 77,
             "firstRows": [
               [
-                18,
+                39,
                 "Chai"
               ]
             ]
@@ -282,13 +291,13 @@
           "type": "predict",
           "id": "p-rows",
           "ask": "rowcount",
-          "question": "Products has 77 rows. How many rows does this return?",
+          "question": "Suppliers has 29 rows, and several share a country. How many rows does this return?",
           "sql": [
-            "SELECT ProductName",
-            "FROM dbo.Products;"
+            "SELECT Country",
+            "FROM dbo.Suppliers;"
           ],
-          "answer": 77,
-          "explain": "77. A column list changes what you see in each row, not how many rows there are.",
+          "answer": 29,
+          "explain": "29. A country that repeats is still listed once for each supplier.",
           "concepts": [
             "select"
           ],
@@ -379,13 +388,19 @@
           ],
           "coach": "List just the requested columns in the order you want to see them. Put a comma between them.",
           "example": "To show the ID and name of each product, use `SELECT ProductID, ProductName FROM dbo.Products;`.",
-          "concepts": ["select"],
+          "concepts": [
+            "select"
+          ],
           "difficulty": 1,
           "columns": true,
           "warmup": true,
           "expected": {
             "rowCount": 91,
-            "columns": ["CompanyName", "City", "Country"]
+            "columns": [
+              "CompanyName",
+              "City",
+              "Country"
+            ]
           }
         },
         {
@@ -401,10 +416,16 @@
           ],
           "expected": {
             "rowCount": 2155,
-            "columns": ["OrderID", "ProductID", "Quantity"]
+            "columns": [
+              "OrderID",
+              "ProductID",
+              "Quantity"
+            ]
           },
           "explain": "Every order line, with only the three columns you asked for.",
-          "concepts": ["select"]
+          "concepts": [
+            "select"
+          ]
         }
       ]
     },
@@ -482,7 +503,7 @@
           ],
           "cheatsheet": [
             "SELECT ProductName,",
-            "       UnitPrice",
+            "       UnitsInStock",
             "FROM dbo.Products;",
             "",
             "-- a name with a space",

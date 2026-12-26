@@ -122,7 +122,7 @@
           "type": "visual",
           "id": "share-bar",
           "caption": "Four group counts become one 100% bar. The highlighted denominator is SUM(COUNT(*)) OVER ().",
-          "alt": "Four rows of Nordic ship countries with their order counts: Sweden 37, Finland 22, Denmark 18, Norway 6. Each count stretches into a coloured, labelled segment of a single horizontal bar. The four segments join into one bar labelled 83 orders = 100%, and the label 83 is highlighted as SUM(COUNT(*)) OVER (). Each segment then shows its share: Sweden 44.6%, Finland 26.5%, Denmark 21.7%, Norway 7.2%, and the same percents drop into a pct column next to each row.",
+          "alt": "Four rows of Nordic ship countries with their order counts: Sweden 37, Finland 22, Denmark 18, Norway 6. Each count stretches into a colored, labeled segment of a single horizontal bar. The four segments join into one bar labeled 83 orders = 100%, and the label 83 is highlighted as SUM(COUNT(*)) OVER (). Each segment then shows its share: Sweden 44.6%, Finland 26.5%, Denmark 21.7%, Norway 7.2%, and the same percents drop into a pct column next to each row.",
           "params": {
             "columns": ["ShipCountry", "orders"],
             "rows": [
@@ -145,7 +145,7 @@
           "type": "visual",
           "id": "topn-filter",
           "caption": "Number inside each partition first; the outer query then keeps rn ≤ 3.",
-          "alt": "Two labelled, coloured partitions of products, sorted by revenue (top 4 of each shown). Produce: Manjimup Dried Apples 41819.65, Rössle Sauerkraut 25696.64, Uncle Bob's Organic Dried Pears 22044.30, Tofu 7991.49. Seafood: Carnarvon Tigers 29171.88, Ikura 20867.34, Boston Crab Meat 17910.63, Inlagd Sill 13458.46. An rn column fills in 1, 2, 3, 4 in each partition, restarting at the Seafood boundary. Then a filter bar labelled 'outer query: WHERE rn <= 3' passes over the rows, and the two rows numbered 4 (Tofu and Inlagd Sill) fade out, leaving six rows.",
+          "alt": "Two labeled, colored partitions of products, sorted by revenue (top 4 of each shown). Produce: Manjimup Dried Apples 41819.65, Rössle Sauerkraut 25696.64, Uncle Bob's Organic Dried Pears 22044.30, Tofu 7991.49. Seafood: Carnarvon Tigers 29171.88, Ikura 20867.34, Boston Crab Meat 17910.63, Inlagd Sill 13458.46. An rn column fills in 1, 2, 3, 4 in each partition, restarting at the Seafood boundary. Then a filter bar labeled 'outer query: WHERE rn <= 3' passes over the rows, and the two rows numbered 4 (Tofu and Inlagd Sill) fade out, leaving six rows.",
           "params": {
             "columns": ["CategoryName", "ProductName", "net_revenue"],
             "partitionBy": "CategoryName",

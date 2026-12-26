@@ -33,9 +33,9 @@ async def main():
             # 2. alias tracking
             await pg.evaluate(SETV, "SELECT o|.OrderID, c.CompanyName\nFROM Orders o\nJOIN Customers c ON c.CustomerID = o.CustomerID"); await pg.wait_for_timeout(250)
             defs = await pg.locator('.ed-aliasdef').count(); uses = await pg.locator('.ed-aliasuse').count(); tag = await pg.locator('.edalias-tag').inner_text()
-            check(defs == 1 and uses == 2 and tag == 'o = Orders', f'{n}: alias o: definition + 2 uses marked, tag "{tag}"')
+            check(defs == 1 and uses == 2 and tag == 'o is a nickname for Orders', f'{n}: alias o: definition + 2 uses marked, tag "{tag}"')
             await pg.evaluate(SETV, "SELECT s.n FROM (SELECT COUNT(*) AS n FROM Orders) AS s|"); await pg.wait_for_timeout(250)
-            check(await pg.locator('.edalias-tag').inner_text() == 's = a subquery', f'{n}: derived table alias explained')
+            check(await pg.locator('.edalias-tag').inner_text() == 's is a nickname for a subquery', f'{n}: derived table alias explained')
             # 3. What's different
             await pg.evaluate("location.hash = 'practice'"); await pg.wait_for_timeout(200)
             await pg.evaluate(SETV, "SELECT CustomerID, CompanyName FROM Customers WHERE Country = 'France'"); await pg.locator('#checkBtn:visible, #main .tycheck:visible').first.click(); await pg.wait_for_timeout(600)

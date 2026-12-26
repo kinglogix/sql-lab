@@ -4,7 +4,7 @@
   "topic": "window",
   "order": 1,
   "title": "What a window is",
-  "summary": "Summarise without losing your rows: OVER () puts a total or average next to every row.",
+  "summary": "Summarize without losing your rows: OVER () puts a total or average next to every row.",
   "dataset": "northwind",
   "minutes": 21,
   "difficulty": 2,
@@ -105,13 +105,13 @@
       "blocks": [
         {
           "type": "text",
-          "md": "With **GROUP BY**, many rows go in and one row per group comes out. The total is right, but the detail is gone.\n\nA **window function** does the same maths and writes the answer on **every row**. Nothing collapses."
+          "md": "With **GROUP BY**, many rows go in and one row per group comes out. The total is right, but the detail is gone.\n\nA **window function** does the same math and writes the answer on **every row**. Nothing collapses."
         },
         {
           "type": "visual",
           "id": "collapse-vs-window",
           "caption": "Same five products, same average. GROUP BY folds them into one row; OVER () writes the answer onto each row.",
-          "alt": "Two panels share the same five Produce products and their prices: 30, 23.25, 45.6, 53 and 10. In the left panel, labelled GROUP BY, the five rows slide together and merge into a single row showing an average of 32.37; the product names disappear. In the right panel, labelled OVER (), the five rows stay where they are, a bracket appears beside all five, and the value 32.37 drops into a new avg_price column on every row.",
+          "alt": "Two panels share the same five Produce products and their prices: 30, 23.25, 45.6, 53 and 10. In the left panel, labeled GROUP BY, the five rows slide together and merge into a single row showing an average of 32.37; the product names disappear. In the right panel, labeled OVER (), the five rows stay where they are, a bracket appears beside all five, and the value 32.37 drops into a new avg_price column on every row.",
           "params": {
             "rows": [
               ["Uncle Bob's Organic Dried Pears", 30],
@@ -134,7 +134,7 @@
           "type": "visual",
           "id": "query-order",
           "caption": "Window functions are worked out late, after the rows have been filtered and grouped.",
-          "alt": "A vertical strip of query clauses in the order SQL processes them: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY. A highlight moves down the strip. At WHERE, three of eight sample rows fade out. At SELECT, a bracket labelled 'window' wraps the five rows that remain. A small note marks WHERE: 'window functions can't be used here, they don't exist yet'.",
+          "alt": "A vertical strip of query clauses in the order SQL processes them: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY. A highlight moves down the strip. At WHERE, three of eight sample rows fade out. At SELECT, a bracket labeled 'window' wraps the five rows that remain. A small note marks WHERE: 'window functions can't be used here, they don't exist yet'.",
           "params": {
             "clauses": ["FROM", "WHERE", "GROUP BY", "HAVING", "SELECT", "ORDER BY"],
             "windowAt": "SELECT",
@@ -164,8 +164,8 @@
               "md": "`df[\"avg\"] = df[\"UnitPrice\"].mean()` keeps every row and adds the average beside it, like `OVER ()`. A `groupby` collapses rows, like `GROUP BY`. Filter `df` first and the mean sees only what's left."
             },
             "r": {
-              "title": "R (dplyr): mutate keeps rows, summarise collapses",
-              "md": "`df %>% mutate(avg = mean(UnitPrice))` keeps every row and adds the average beside it, like `OVER ()`. `summarise()` collapses rows, like `GROUP BY`."
+              "title": "R (dplyr): mutate keeps rows, summarize collapses",
+              "md": "`df %>% mutate(avg = mean(UnitPrice))` keeps every row and adds the average beside it, like `OVER ()`. `summarize()` collapses rows, like `GROUP BY`."
             }
           }
         }
@@ -458,7 +458,7 @@
           "type": "callout",
           "variant": "mistake",
           "title": "A window function in WHERE",
-          "md": "Windows are worked out after WHERE, so this fails. To filter on a window result, calculate it in a CTE first, then filter the CTE. W1.3 practises exactly this.",
+          "md": "Windows are worked out after WHERE, so this fails. To filter on a window result, calculate it in a CTE first, then filter the CTE. W1.3 practices exactly this.",
           "sql": [
             "SELECT ProductName, UnitPrice",
             "FROM dbo.Products",

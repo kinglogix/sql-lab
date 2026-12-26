@@ -70,7 +70,7 @@
       {
         "type": "write",
         "id": "qc-label",
-        "prompt": "The sales rep for Poland wants parcels labelled by cost. From `dbo.Orders`, return OrderID, Freight and freight_band for orders shipped to Poland (ShipCountry 'Poland'). Use Low below 30, Standard from 30 up to but excluding 60, and High from 60 upward. Sort by OrderID.",
+        "prompt": "The sales rep for Poland wants parcels labeled by cost. From `dbo.Orders`, return OrderID, Freight and freight_band for orders shipped to Poland (ShipCountry 'Poland'). Use Low below 30, Standard from 30 up to but excluding 60, and High from 60 upward. Sort by OrderID.",
         "solution": [
           "SELECT OrderID,",
           "       Freight,",
@@ -120,7 +120,7 @@
           "type": "visual",
           "id": "case-bands",
           "caption": "Five real orders, the same top-to-bottom test.",
-          "alt": "Five orders with their freight: 10248 at 32.38, 10249 at 11.61, 10250 at 65.83, 10251 at 41.34 and 10252 at 51.30. Beside them is a CASE with three rules: below 20 is Low, below 60 is Standard, anything else is High. Each order in turn gets a coloured band label from the first rule that is true. At the end, each rule shows how many orders it caught: Low 1 order, Standard 3 orders, High 1 order.",
+          "alt": "Five orders with their freight: 10248 at 32.38, 10249 at 11.61, 10250 at 65.83, 10251 at 41.34 and 10252 at 51.30. Beside them is a CASE with three rules: below 20 is Low, below 60 is Standard, anything else is High. Each order in turn gets a colored band label from the first rule that is true. At the end, each rule shows how many orders it caught: Low 1 order, Standard 3 orders, High 1 order.",
           "params": {
             "mode": "group",
             "columns": [

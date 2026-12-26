@@ -1138,7 +1138,9 @@
     outItems.push(...P(lim));
     return head.concat(outItems, tail);
   }
-  // T-SQL alias = expression in a select list  ->  expression AS alias
+  // T-SQL alias = expression in a select list  ->  expression AS alias.
+  // Also "a + b name": passPlus would take the bare name into the sum, so the AS is written in first.
+  const bareAfterPlus = (it, inf) => { if (!inf.alias || inf.eq) return false; const s = it.filter(isSig), p = s[s.length - 2]; return !!p && !['AS', 'COLLATE', 'OVER'].includes(W(p)) && inf.expr.some(x => isOp(x, '+')); };
   function passAliasEq(items) {
     return mapLists(items, l => {
       let out = l;
@@ -1146,8 +1148,9 @@
       for (let i = scopes.length - 1; i >= 0; i--) {
         const sc = splitScopes(out)[i]; if (!sc) continue;
         const ls = listStart(sc), le = listEnd(sc), parts = splitCommas(out.slice(ls, le));
-        if (!parts.some(it => itemInfo(it).eq)) continue;
-        const rebuilt = parts.map(it => { const inf = itemInfo(it); if (!inf.eq) return it; const tail = it.length && !isSig(it[it.length - 1]) ? [it[it.length - 1]] : []; return [{ k: 'ws', v: ' ' }, ...P(`${txt(inf.expr)} AS ${emit([inf.alias])}`), ...tail]; });
+        const fix = (it, inf) => inf.eq || bareAfterPlus(it, inf);
+        if (!parts.some(it => fix(it, itemInfo(it)))) continue;
+        const rebuilt = parts.map(it => { const inf = itemInfo(it); if (!fix(it, inf)) return it; const tail = it.length && !isSig(it[it.length - 1]) ? [it[it.length - 1]] : []; return [{ k: 'ws', v: ' ' }, ...P(`${txt(inf.expr)} AS ${emit([inf.alias])}`), ...tail]; });
         const flatList = rebuilt.reduce((acc, it, n) => acc.concat(n ? [{ k: 'op', v: ',' }] : [], it), []);
         out = out.slice(0, ls).concat(flatList, out.slice(le));
       }
@@ -1363,6 +1366,32 @@
     return false;
   };
 
+  // SELECT DISTINCT can only sort by what it shows. Only refused when a column in ORDER BY is surely not in the list.
+  function checkDistinctOrder(sc, listItems) {
+    if (W(sc.l[nextSig(sc.l, sc.s + 1)]) !== 'DISTINCT' || sc.k.order === undefined || SETOPS.has(W(sc.l[prevSig(sc.l, sc.s - 1)]) || '') || W(sc.l[prevSig(sc.l, sc.s - 1)]) === 'ALL') return;
+    const bare = F => { while (F.length > 1 && isOp(F[0], '(') && matchClose(F, 0) === F.length - 1) F = F.slice(1, -1); return F; };
+    const key = F => canon(bare(F)).seq.join(' ');
+    const shown = new Set(), names = new Set(), exprs = new Set();
+    for (const it of listItems) {
+      const inf = itemInfo(it), F = bare(flat(inf.expr));
+      if (!F.length || isOp(F[F.length - 1], '*')) return;          // SELECT * : can't be sure
+      if (scanRefs(F).some(ref => !sc.sources.some(s => s.cols.names.has(ref.name.toLowerCase())))) return;   // a misspelled column gets its own message
+      exprs.add(key(F));
+      if (inf.alias) names.add(aliasName(inf.alias).toLowerCase());
+      if (isPlainCol(F)) { shown.add(lname(F[F.length - 1])); names.add(lname(F[F.length - 1])); }
+    }
+    const r = clause(sc, 'order');
+    for (const part of splitCommas(sc.l.slice(r[0], r[1]))) {
+      let F = flat(part);
+      if (F.length && /^(ASC|DESC)$/.test(W(F[F.length - 1]) || '')) F = F.slice(0, -1);
+      if (F.length > 2 && W(F[F.length - 2]) === 'COLLATE') F = F.slice(0, -2);
+      F = bare(F);
+      if (!F.length || (F.length === 1 && F[0].k === 'num') || exprs.has(key(F)) || (isPlainCol(F) && names.has(lname(F[F.length - 1])))) continue;
+      if (!isPlainCol(F)) continue;          // the same sum can be written many ways: only a plain column is sure
+      const out = scanRefs(F).find(ref => !shown.has(ref.name.toLowerCase()) && !names.has(ref.name.toLowerCase()) && sc.sources.some(s => s.cols.names.has(ref.name.toLowerCase())));
+      if (out) throw tsqlError(`ORDER BY items must appear in the select list if SELECT DISTINCT is specified. One row here can stand for several rows of the table, so SQL Server can't tell which ${out.name} to sort it by. Sort by something in your SELECT, or add ${out.name} to it.`);
+    }
+  }
   function checkScopes(items, ctx) {
     const all = []; const owners = [];
     const collect = l => { for (const sc of splitScopes(l)) { all.push(sc); } for (const x of l) if (x.g) collect(x.items); };
@@ -1374,6 +1403,7 @@
       const ls = listStart(sc), le = listEnd(sc), listItems = splitCommas(sc.l.slice(ls, le));
       // OFFSET / FETCH / WITH TIES need an ORDER BY
       if (sc.k.offset !== undefined && sc.k.order === undefined) throw tsqlError("Incorrect syntax near 'OFFSET'. SQL Server needs an ORDER BY before OFFSET ... FETCH.");
+      checkDistinctOrder(sc, listItems);
       // 1. a SELECT alias used in WHERE / GROUP BY / HAVING
       const aliases = new Map();
       for (const it of listItems) { const inf = itemInfo(it); if (inf.alias) aliases.set(aliasName(inf.alias).toLowerCase(), aliasName(inf.alias)); }
@@ -1447,6 +1477,21 @@
       }
     }
   }
+  // ORDER BY inside a derived table, CTE or subquery, with no TOP or OFFSET, is refused by SQL Server (SQLite takes it).
+  // Only where that is certain: never the outermost query (even in brackets), a branch of UNION / EXCEPT / INTERSECT, or anything with FOR.
+  function checkNestedOrder(l, outermost) {
+    for (let i = 0; i < l.length; i++) {
+      const x = l[i]; if (!x.g) continue;
+      const before = l.slice(0, i).filter(isSig).pop(), after = l[nextSig(l, i + 1)];
+      const first = outermost && !before;
+      if (!first && isSubquery(x) && !SETOPS.has(W(before) || '') && W(before) !== 'ALL' && !SETOPS.has(W(after) || '')) {
+        const scopes = splitScopes(x.items), top = sc => { let j = nextSig(sc.l, sc.s + 1); if (/^(DISTINCT|ALL)$/.test(W(sc.l[j]) || '')) j = nextSig(sc.l, j + 1); return W(sc.l[j]) === 'TOP'; };
+        if (scopes.some(sc => sc.k.order !== undefined) && !scopes.some(sc => top(sc) || sc.k.offset !== undefined) && !x.items.some(y => W(y) === 'FOR'))
+          throw tsqlError('The ORDER BY clause is invalid in views, inline functions, derived tables, subqueries, and common table expressions, unless TOP, OFFSET or FOR XML is also specified. Sort in the outer query instead, with ORDER BY at the very end.');
+      }
+      checkNestedOrder(x.items, first);
+    }
+  }
   function checkStatement(items, ctx) {
     const F = flat(items);
     const meta = ctx.meta;
@@ -1478,6 +1523,7 @@
       const set = meta.cols.get(lname(last));
       if (set && set.size === 1 && set.has('bit')) throw tsqlError(`Operand data type bit is invalid for ${U.toLowerCase()} operator. SQL Server can't ${U} a BIT: count with CASE WHEN ... THEN 1 ELSE 0 END, or ${U}(CAST(col AS INT)).`);
     }
+    checkNestedOrder(items, true);
     checkScopes(items, ctx);
   }
 
@@ -1745,6 +1791,90 @@
     return out;
   }
 
+  // ---------------------------------------------------------------- real SQL Server that this app can't run yet
+  // Say so by name, with something that does run here, so it is never taken for the learner's typo. Only plain words count:
+  // text in quotes, comments and [bracketed] names never match, and each pattern needs the shape around the word too.
+  const oneEach = 'Try one query per level, joined with UNION ALL.';
+  const NO_FUNCTION = {
+    TRANSLATE: 'Try REPLACE, once for each character.', STUFF: 'Try LEFT and SUBSTRING joined with +.', PATINDEX: 'Try CHARINDEX to find text, or LIKE to test a pattern.',
+    RAND: '', NEWID: '', NEWSEQUENTIALID: '', VAR: 'Try SQUARE(STDEV(column)).', VARP: '', STDEVP: 'STDEV runs here, though it measures a sample rather than the whole set.',
+    GREATEST: 'Try CASE WHEN a > b THEN a ELSE b END.', LEAST: 'Try CASE WHEN a < b THEN a ELSE b END.',
+    ISNUMERIC: 'Try TRY_CAST(value AS DECIMAL(18,2)) IS NOT NULL.', ISDATE: 'Try TRY_CAST(value AS DATE) IS NOT NULL.',
+    DATETRUNC: 'For the first day of a month, try DATEFROMPARTS(YEAR(d), MONTH(d), 1).', DATE_BUCKET: 'Try YEAR(), MONTH() or DATEPART().', DATEDIFF_BIG: 'Try DATEDIFF.',
+    DATETIMEFROMPARTS: 'Try DATEFROMPARTS for the date.', DATETIME2FROMPARTS: 'Try DATEFROMPARTS for the date.', SMALLDATETIMEFROMPARTS: 'Try DATEFROMPARTS for the date.', TIMEFROMPARTS: '',
+    SYSUTCDATETIME: 'Try GETUTCDATE().', SYSDATETIMEOFFSET: 'Try GETDATE().', SWITCHOFFSET: '', TODATETIMEOFFSET: '',
+    STR: 'Try CAST(number AS VARCHAR(20)).', QUOTENAME: "Try '[' + name + ']'.", ASCII: 'Try UNICODE.', NCHAR: 'Try CHAR for plain letters and symbols.', SOUNDEX: '', PARSENAME: 'Try CHARINDEX with SUBSTRING.',
+    PARSE: 'Try CAST or CONVERT.', TRY_PARSE: 'Try TRY_CAST or TRY_CONVERT.', GROUPING: oneEach, GROUPING_ID: oneEach,
+    CONTAINS: "Try LIKE '%word%'.", FREETEXT: "Try LIKE '%word%'.", IDENTITY: 'Try ROW_NUMBER() OVER (ORDER BY column).',
+    CHECKSUM: '', BINARY_CHECKSUM: '', CHECKSUM_AGG: '', APPROX_COUNT_DISTINCT: 'Try COUNT(DISTINCT column).', HASHBYTES: '', COMPRESS: '', DECOMPRESS: '',
+    STRING_ESCAPE: 'Try REPLACE.', FORMATMESSAGE: 'Try joining the text with +.',
+    JSON_VALUE: '', JSON_QUERY: '', JSON_MODIFY: '', JSON_OBJECT: '', ISJSON: '',
+    OBJECT_ID: '', OBJECT_NAME: '', DB_NAME: '', USER_NAME: '', SUSER_SNAME: '', HOST_NAME: '', APP_NAME: '', COL_LENGTH: '', TYPE_NAME: '', SERVERPROPERTY: '', SQL_VARIANT_PROPERTY: '', SESSION_CONTEXT: '', SCOPE_IDENTITY: '', ERROR_MESSAGE: '',
+    STRING_SPLIT: "Try your own list: (VALUES ('a'), ('b')) AS t(value).", OPENJSON: "Try your own list: (VALUES ('a'), ('b')) AS t(value).",
+    OPENXML: '', OPENQUERY: '', OPENROWSET: '', GENERATE_SERIES: 'Try a short list: (VALUES (1), (2), (3)) AS t(value).',
+    PERCENTILE_CONT: 'For a median, try ROW_NUMBER() and COUNT(*) OVER () in a CTE, then average the middle row or rows.',
+    PERCENTILE_DISC: 'Try ROW_NUMBER() and COUNT(*) OVER () in a CTE, then pick the row at that position.' };
+  const VALUE_HERE = "Try writing the value straight into the query, such as WHERE Country = 'UK'.";
+  const CTE_HERE = 'Try a CTE: WITH name AS (SELECT ...) SELECT ... FROM name.';
+  const ALL_ANY = { '>ALL': 'comparing with (SELECT MAX(column) ...)', '<ALL': 'comparing with (SELECT MIN(column) ...)', '>ANY': 'comparing with (SELECT MIN(column) ...)', '<ANY': 'comparing with (SELECT MAX(column) ...)', '=ANY': 'IN (SELECT ...)', '<>ALL': 'NOT IN (SELECT ...)' };
+  function unsupported(sql) {
+    const raw = tokenize(String(sql)), T = [];
+    raw.forEach((t, i) => { if (t.k !== 'ws' && t.k !== 'cm') T.push({ k: t.k, v: t.v, u: t.k === 'w' ? t.v.toUpperCase() : t.k === 'op' ? t.v : '', stuck: i > 0 && raw[i - 1].k === 'w' }); });
+    const U = i => (T[i] ? T[i].u : ''), say = (what, tip) => `SQL Lab doesn't support ${what} yet. It is real SQL Server that this app can't run.${tip ? ' ' + tip : ''}`;
+    const close = i => { let d = 0; for (let k = i; k < T.length; k++) { if (U(k) === '(') d++; else if (U(k) === ')' && --d === 0) return k; } return -1; };
+    const open = i => { let d = 0; for (let k = i; k >= 0; k--) { if (U(k) === ')') d++; else if (U(k) === '(' && --d === 0) return k; } return -1; };
+    const isName = i => !!T[i] && (T[i].k === 'br' || T[i].k === 'dq' || (T[i].k === 'w' && !KW.has(T[i].u)));
+    // is word(...) at i really a call, not a table or CTE being given column names?
+    const isCall = i => {
+      if (U(i + 1) !== '(' || /^(\.|AS|FROM|JOIN|WITH|INTO)$/.test(U(i - 1))) return false;
+      if (U(i - 1) === ')') { const o = open(i - 1); if (o >= 0 && /^(SELECT|VALUES|WITH)$/.test(U(o + 1))) return false; }
+      const c = close(i + 1); return !(c > 0 && U(c + 1) === 'AS' && U(c + 2) === '(');
+    };
+    let grouped = false, start = true, verb = '';
+    for (let i = 0; i < T.length; i++) {
+      const w = U(i), next = U(i + 1), atStart = start; start = w === ';';
+      if (atStart) verb = w;
+      if (w === ';') grouped = false;
+      if (w === 'GROUP' && next === 'BY') grouped = true;
+      if (!T[i].k || T[i].k === 'str' || T[i].k === 'br' || T[i].k === 'dq') continue;
+      if (atStart && w === 'DECLARE') return say('variables (DECLARE)', VALUE_HERE);
+      if (atStart && w === 'SET' && T[i + 1]) return say('SET statements', next.startsWith('@') ? VALUE_HERE : 'Try leaving that line out.');
+      if (atStart && /^(IF|WHILE|PRINT|THROW|RAISERROR)$/.test(w)) return say(`${w} statements`, 'Try a single SELECT; CASE can choose between values.');
+      if (atStart && (w === 'EXEC' || w === 'EXECUTE')) return say('stored procedures (EXEC)', 'Try writing the SELECT itself.');
+      if (atStart && w === 'BEGIN' && !/^(TRAN|TRANSACTION|DISTRIBUTED)$/.test(next)) return say('BEGIN ... END blocks', 'Try a single SELECT.');
+      if (w[0] === '@' && !T[i].stuck) return w.startsWith('@@') ? say(`system values such as ${T[i].v}`) : say('variables (names that start with @)', VALUE_HERE);
+      if (T[i].k === 'w' && w[0] === '#') return /^(FROM|JOIN|INTO|TABLE)$/.test(U(i - 1)) ? say('temp tables (names that start with #)', CTE_HERE) : say('names that start with #', 'Try a name without the #.');
+      if (w === 'INTO' && /^(SELECT|WITH)$/.test(verb) && isName(i + 1) && !/^(SELECT|AS|,|INSERT|MERGE)$/.test(U(i - 1))) return next[0] === '#' ? say('temp tables (names that start with #)', CTE_HERE) : say('SELECT INTO', CTE_HERE);
+      if ((w === 'ROLLUP' || w === 'CUBE') && grouped) {
+        if (U(i - 1) === 'WITH' && next !== 'AS' && next !== '(') return say(`WITH ${w}`, oneEach);
+        if (next === '(' && /^(BY|,|\()$/.test(U(i - 1)) && isCall(i)) return say(w, oneEach);
+      }
+      if (w === 'GROUPING' && next === 'SETS' && U(i + 2) === '(') return say('GROUPING SETS', oneEach);
+      if ((w === 'PIVOT' || w === 'UNPIVOT') && next === '(') { const c = close(i + 1); if (T.slice(i + 2, c < 0 ? T.length : c).some(t => t.u === 'FOR')) return say(w, w === 'PIVOT' ? 'Try one SUM(CASE WHEN ... THEN ... END) per column, with GROUP BY.' : 'Try one SELECT per column, joined with UNION ALL.'); }
+      if ((w === 'CROSS' || w === 'OUTER') && next === 'APPLY' && (U(i + 2) === '(' || isName(i + 2))) return say(`${w} APPLY`, `Try ${w === 'CROSS' ? 'a JOIN' : 'a LEFT JOIN'} to a grouped query, or ROW_NUMBER() OVER (PARTITION BY ...) in a CTE.`);
+      if ((COMPARE.has(w) && !COMPARE.has(U(i - 1))) || w === '!<' || w === '!>') {
+        if (/^(ALL|ANY|SOME)$/.test(next) && U(i + 2) === '(') {
+          let k = i + 2; while (U(k) === '(') k++;
+          if (/^(SELECT|WITH)$/.test(U(k))) {
+            const op = w === '!=' ? '<>' : w, tip = ALL_ANY[(op === '<>' || op === '=' ? op : op[0]) + (next === 'ALL' ? 'ALL' : 'ANY')];
+            return say(`${w} ${next} (subquery)`, tip ? `Try ${tip}.` : 'Try EXISTS or NOT EXISTS.');
+          }
+        }
+      }
+      if (w === 'FOR' && (next === 'JSON' || next === 'XML') && /^(AUTO|PATH|RAW|EXPLICIT)$/.test(U(i + 2))) return say(`FOR ${next}`, `Try leaving FOR ${next} off and reading the rows as a table. STRING_AGG joins text into one value.`);
+      if (w === 'FOR' && (next === 'BROWSE' || next === 'SYSTEM_TIME')) return say(`FOR ${next}`, 'Try leaving it out.');
+      if (w === '(' && (U(i - 1) === 'WITH' || (isName(i - 1) && /^(FROM|JOIN|AS|\.|,)$/.test(U(i - 2))) || (isName(i - 1) && isName(i - 2))) && /^(NOLOCK|READUNCOMMITTED|READCOMMITTED|UPDLOCK|HOLDLOCK|ROWLOCK|PAGLOCK|TABLOCK|TABLOCKX|READPAST|FORCESEEK)$/.test(next) && /^[,)]$/.test(U(i + 2))) return say('table hints such as NOLOCK', 'Try leaving the hint out.');
+      if (w === 'OPTION' && next === '(' && /^(RECOMPILE|MAXDOP|MAXRECURSION|HASH|LOOP|MERGE|FORCE|OPTIMIZE|FAST)$/.test(U(i + 2))) return say('OPTION (query hints)', 'Try leaving it out.');
+      if (w === 'TABLESAMPLE' && next === '(') return say('TABLESAMPLE', 'Try TOP n PERCENT, which takes rows without sampling at random.');
+      if (w === 'AT' && next === 'TIME' && U(i + 2) === 'ZONE') return say('AT TIME ZONE');
+      if ((w === 'IGNORE' || w === 'RESPECT') && next === 'NULLS') return say(`${w} NULLS`);
+      if (/^(SYS|INFORMATION_SCHEMA)$/.test(w) && next === '.' && /^(FROM|JOIN)$/.test(U(i - 1))) return say('system views', 'The Tables panel lists the tables and columns.');
+      if (/^(STRING_SPLIT|OPENJSON|OPENXML|OPENQUERY|OPENROWSET|GENERATE_SERIES)$/.test(w) && next === '(') return say(w, NO_FUNCTION[w]);
+      if (Object.prototype.hasOwnProperty.call(NO_FUNCTION, w) && isCall(i)) return say(w, NO_FUNCTION[w]);
+    }
+    return '';
+  }
+
   // Run one query; returns {columns, rows, notes} for the last statement that returns rows.
   function run(db, input, opts) {
     input = plainMarks(input);
@@ -1752,6 +1882,7 @@
     // The practice tables are shared by every question, so nothing a learner runs may change them.
     const verb = !(opts && opts.unchecked) && tokenize(input).map((t, i, l) => t.k === 'w' && !l.slice(0, i).some((x, j) => x.k !== 'ws' && x.k !== 'cm' && !l.slice(j, i).some(y => y.v === ';')) ? t.v.toUpperCase() : '').find(w => /^(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCATE|MERGE|EXEC|EXECUTE|PRAGMA|ATTACH|BEGIN|COMMIT|ROLLBACK|REPLACE|VACUUM)$/.test(w));
     const later = !verb && !(opts && opts.unchecked) && /^\s*WITH$/i.test((sigTokens(input)[0] || {}).v || '') && sigTokens(input).find(t => t.d === 0 && /^(INSERT|UPDATE|DELETE|MERGE)$/.test(t.u)); if (later) throw new Error(`${later.u} changes a database. SQL Lab is for reading data, so queries here only SELECT.`);
+    const cant = !(opts && opts.unchecked) && !later && (!verb || /^(EXEC|EXECUTE|BEGIN)$/.test(verb)) ? unsupported(input) : ''; if (cant) throw new Error(cant);
     if (verb) throw new Error(`${verb} changes a database. SQL Lab is for reading data, so queries here start with SELECT.`);
     let stop = plain(input, meta, '', true); if (stop) throw new Error(plain(input, meta, 'syntax error', false) || stop);
     let sql, notes, res;
@@ -1919,6 +2050,40 @@
     out.missingCount = m.missing.length; out.missing = m.missing.slice(0, limit);
     got.rows.forEach((r, i) => { if (!m.used.has(i)) { out.extraCount++; if (out.extra.length < limit) out.extra.push(r); } });
     return out;
+  }
+
+
+  // After a failed compare with the right shape: which of the learner's columns hold the right values? Only for the message;
+  // verdicts are compare()'s. null whenever it isn't certain: nothing or everything matches, look-alike columns could be
+  // paired two ways, the right columns don't line up row by row, or they hold one value all the way down.
+  // right: learner column positions; wrong: {got, exp} positions (exp null when it can't be told which one was meant).
+  function columnCheck(got, exp) {
+    const n = got.columns.length;
+    if (n < 2 || n !== exp.columns.length || got.rows.length !== exp.rows.length || !got.rows.length || got.rows.length > 5000) return null;
+    const eq = got.columns.map((_, j) => exp.columns.map((_, k) => sameRows(pick(got.rows, [j]), pick(exp.rows, [k]))));
+    const map = new Array(n).fill(-1), used = new Set();
+    for (let j = 0; j < n; j++) if (eq[j][j]) { map[j] = j; used.add(j); }
+    for (let j = 0; j < n; j++) {
+      if (map[j] >= 0) continue;
+      const ks = exp.columns.map((_, k) => k).filter(k => !used.has(k) && eq[j][k]);
+      if (!ks.length) continue;
+      if (ks.length > 1 || got.columns.some((_, i) => i !== j && map[i] < 0 && eq[i][ks[0]])) return null;
+      map[j] = ks[0]; used.add(ks[0]);
+    }
+    const right = map.map((k, j) => k < 0 ? -1 : j).filter(j => j >= 0);
+    if (!right.length || right.length === n) return null;
+    const mine = pick(got.rows, right);
+    if (!sameRows(mine, pick(exp.rows, right.map(j => map[j])))) return null;
+    // The right columns must say which row is which. Flags, small counts and 1, 2, 3 ranks match whatever rows were picked.
+    const names = right.filter(j => {
+      const v = got.rows.map(r => r[j]); if (!v.every(x => x == null || isNum(x))) return true;
+      const own = new Set(v.map(Number)); if (own.size < v.length) return false;
+      return !(Math.min(...own) === 1 && Math.max(...own) === v.length);
+    });
+    if (!names.length || new Set(pick(got.rows, names).map(r => JSON.stringify(r))).size < got.rows.length) return null;
+    const left = exp.columns.map((_, k) => k).filter(k => !used.has(k));
+    const wrong = map.map((k, j) => k >= 0 ? null : { got: j, exp: left.includes(j) ? j : left.length === 1 ? left[0] : null }).filter(Boolean);
+    return { right, wrong };
   }
 
 
@@ -2166,7 +2331,7 @@
       const miss = task.requires.filter(r => r.without || r.noDates ? !meets(r, task.sql, all) : !meets(r, live, used));
       // "a window function rather than a subquery" already names the window function.
       const named = miss.some(r => r.without === 'subquery') ? miss.filter(r => r.uses !== 'OVER') : miss;
-      if (miss.length) return retry(why.method || `Your result is right. This task practises ${[...new Set(named.map(ruleName))].join(' and ')}: try it with that.`);
+      if (miss.length) return retry(why.method || `Your result is right. This task practices ${[...new Set(named.map(ruleName))].join(' and ')}: try it with that.`);
     }
     // An answer typed in by hand: if the listed solution reads a table, the learner's has to as well.
     const meta = task.db && METAS.get(task.db);
@@ -2252,7 +2417,7 @@
     return db;
   }
 
-  const api = { translate, run, compare, grade, asksOrder, errorTip, missingComma, diff, load, registerFunctions, cleanColumns };
+  const api = { translate, run, compare, grade, asksOrder, errorTip, missingComma, diff, columnCheck, load, registerFunctions, cleanColumns };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NWEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

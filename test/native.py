@@ -161,6 +161,14 @@ async def main(url):
         done = f"{{'{ids[0]}': {{solvedAt: {iso}(-9), reviews: 2, lastReview: {iso}(0), nextDue: {iso}(12)}}, '{ids[1]}': {{solvedAt: {iso}(-9), reviews: 0, nextDue: {iso}(0)}}}}"
         d = await plan(done, '23:59'); check(d and d[1] == [1, 23, 59], f'a warm-up already done today: nothing more today ({d and d[1]})')
         check(await plan('{}') is None and len(await calls('cancel')) > 0, 'nothing to warm up: cancelled')
+        # once lessons have begun there is a new question at the shop every day, and the note is named after it
+        L1 = await pg.evaluate("fetch('learn/index.json').then(r => r.json()).then(x => JSON.stringify(x).match(/fq-01-[a-z-]+/)[0])")
+        await pg.evaluate("l => localStorage.setItem('nwlab.learn', JSON.stringify({[l]: {steps:{}, tries:{}, startedAt:'2026-01-01', completedAt:'2026-01-01'}}))", L1)
+        shop = await plan('{}', '23:59'); title = await pg.evaluate("__sqlLabDaily() && __sqlLabDaily().title(%s(0))" % iso)
+        check(shop and shop[1] == [0, 23, 59] and shop[0]['body'] == f'Today at the shop: {title}', f"today's question still open: tonight, by name ({shop and shop[0]['body']})")
+        shop = await plan('{}', '00:00'); title = await pg.evaluate("__sqlLabDaily().title(%s(1))" % iso)
+        check(shop and shop[1] == [1, 0, 0] and shop[0]['body'] == f'Today at the shop: {title}', f"else tomorrow's, by name ({shop and shop[0]['body']})")
+        await pg.evaluate("localStorage.removeItem('nwlab.learn')")
         await plan(item(3)); await pg.click('#setBtn'); await pg.click('#grpRemind summary'); await pg.evaluate("__calls.length = 0")
         await pg.click('#setRemind'); await pg.wait_for_timeout(400)
         check(len(await calls('cancel')) > 0 and (await calls('schedule')) == [] and await pg.evaluate("localStorage.getItem('nwlab.remind')") == 'false', 'switched off: cancelled')

@@ -1,0 +1,23 @@
+{
+ "_note": "Column types as SQL Server would show them, for display only (the engine uses each dataset's own types). Northwind: Microsoft's sample database. Starfall Arena: the dates its data marks, int and nvarchar otherwise.",
+ "northwind": {
+  "Orders": {"OrderID": "int", "CustomerID": "nchar(5)", "EmployeeID": "int", "OrderDate": "datetime", "RequiredDate": "datetime", "ShippedDate": "datetime", "ShipVia": "int", "Freight": "money", "ShipName": "nvarchar(40)", "ShipAddress": "nvarchar(60)", "ShipCity": "nvarchar(15)", "ShipRegion": "nvarchar(15)", "ShipPostalCode": "nvarchar(10)", "ShipCountry": "nvarchar(15)"},
+  "Order Details": {"OrderID": "int", "ProductID": "int", "UnitPrice": "money", "Quantity": "smallint", "Discount": "real"},
+  "Products": {"ProductID": "int", "ProductName": "nvarchar(40)", "SupplierID": "int", "CategoryID": "int", "QuantityPerUnit": "nvarchar(20)", "UnitPrice": "money", "UnitsInStock": "smallint", "UnitsOnOrder": "smallint", "ReorderLevel": "smallint", "Discontinued": "bit"},
+  "Customers": {"CustomerID": "nchar(5)", "CompanyName": "nvarchar(40)", "ContactName": "nvarchar(30)", "ContactTitle": "nvarchar(30)", "Address": "nvarchar(60)", "City": "nvarchar(15)", "Region": "nvarchar(15)", "PostalCode": "nvarchar(10)", "Country": "nvarchar(15)", "Phone": "nvarchar(24)", "Fax": "nvarchar(24)"},
+  "Categories": {"CategoryID": "int", "CategoryName": "nvarchar(15)", "Description": "ntext"},
+  "Shippers": {"ShipperID": "int", "CompanyName": "nvarchar(40)", "Phone": "nvarchar(24)"},
+  "Employees": {"EmployeeID": "int", "LastName": "nvarchar(20)", "FirstName": "nvarchar(10)", "Title": "nvarchar(30)", "TitleOfCourtesy": "nvarchar(25)", "BirthDate": "datetime", "HireDate": "datetime", "City": "nvarchar(15)", "Region": "nvarchar(15)", "Country": "nvarchar(15)", "ReportsTo": "int"},
+  "Suppliers": {"SupplierID": "int", "CompanyName": "nvarchar(40)", "ContactName": "nvarchar(30)", "ContactTitle": "nvarchar(30)", "City": "nvarchar(15)", "Region": "nvarchar(15)", "Country": "nvarchar(15)", "Phone": "nvarchar(24)"}
+ },
+ "games": {
+  "Players": {"PlayerID": "int", "Handle": "nvarchar", "Country": "nvarchar", "JoinedOn": "date", "Tier": "nvarchar"},
+  "Characters": {"CharacterID": "int", "Name": "nvarchar", "Role": "nvarchar", "ReleasedOn": "date"},
+  "Seasons": {"SeasonID": "int", "Name": "nvarchar", "StartsOn": "date", "EndsOn": "date"},
+  "Matches": {"MatchID": "int", "PlayedAt": "datetime2", "SeasonID": "int", "Mode": "nvarchar", "Map": "nvarchar", "DurationSec": "int"},
+  "MatchPlayers": {"MatchID": "int", "PlayerID": "int", "CharacterID": "int", "Team": "nvarchar", "Kills": "int", "Deaths": "int", "Assists": "int", "Won": "int"},
+  "Items": {"ItemID": "int", "Name": "nvarchar", "Rarity": "nvarchar", "PriceGems": "int", "CharacterID": "int"},
+  "Purchases": {"PurchaseID": "int", "PlayerID": "int", "ItemID": "int", "PurchasedAt": "datetime2", "Gems": "int", "RefundedAt": "datetime2"},
+  "Friendships": {"PlayerID": "int", "FriendID": "int", "Since": "date"}
+ }
+}

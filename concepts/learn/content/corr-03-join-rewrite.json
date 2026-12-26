@@ -4,7 +4,7 @@
   "topic": "manip",
   "order": 3,
   "title": "Rewrite a group benchmark as a JOIN",
-  "summary": "Summarise each category once in a grouped result and join that result back to the products.",
+  "summary": "Summarize each category once in a grouped result and join that result back to the products.",
   "dataset": "northwind",
   "minutes": 21,
   "difficulty": 3,
@@ -137,7 +137,7 @@
        {
         "type": "visual",
         "id": "named-steps",
-        "caption": "Summarise once, then JOIN back.",
+        "caption": "Summarize once, then JOIN back.",
         "alt": "Two boxes read top to bottom. The first is a derived table named b, built from the products grouped by CategoryID, showing three of the eight category benchmarks: category 1 average stock 46.58, category 3 29.69 and category 7 20. An arrow leads to the final SELECT box, which reads b like an ordinary table. Joined on CategoryID and filtered to stock above the benchmark, it shows two products: 28 with 26 units against 20, and 47 with 36 units against 29.69.",
         "params": {
          "keyword": "AS",

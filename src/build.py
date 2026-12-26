@@ -19,20 +19,44 @@ edkit = (root/'src/editorkit.js').read_text()
 vis = (root/'src/visuals.js').read_text()   # reads window.SkyShelf from shelf.js, which loads early (below)
 vis += ''.join('\n' + p.read_text() for p in sorted((root/'src/pictures').glob('*.js')))   # cast.js sorts first by name; the rest register themselves
 reports = json.loads((root/'concepts/learn/apply.json').read_text())
+requests = json.loads((root/'concepts/learn/requests.json').read_text())
 rules = (root/'concepts/learn/grading.json').read_text()
 assert s.count('/*PRACTICERULES*/{}') == 1
 s = s.replace('/*PRACTICERULES*/{}', json.dumps(json.loads(rules), separators=(',', ':')))
-ljs = (root/'src/learn.js').read_text() + '\n' + (root/'src/apply.js').read_text().replace('/*REPORTS*/{}', json.dumps(reports)) + '\n' + (root/'src/practice.js').read_text() + '\n' + (root/'src/lookup.js').read_text()
-lcss = (root/'src/learn.css').read_text() + '\n' + (root/'src/practice.css').read_text()
+ljs = (root/'src/learn.js').read_text() + '\n' + (root/'src/apply.js').read_text().replace('/*REPORTS*/{}', json.dumps(reports)).replace('/*REQUESTS*/{}', json.dumps(requests)) + '\n' + (root/'src/practice.js').read_text() + '\n' + (root/'src/lookup.js').read_text() + '\n' + (root/'src/room.js').read_text() + '\n' + (root/'src/daily.js').read_text()
+lcss = (root/'src/learn.css').read_text() + '\n' + (root/'src/practice.css').read_text() + '\n' + (root/'src/room.css').read_text() + '\n' + (root/'src/daily.css').read_text()
 cjs = (root/'src/cards.js').read_text()
 skjs = (root/'src/skills.js').read_text()
 unjs = (root/'src/unlock.js').read_text()
 # skills data: the skill map + each world's question tags, compact. Inlined (artifact build) and published as site/skills.json
 _sk = json.loads((root/'concepts/worlds/skills.json').read_text()); _tg = json.loads((root/'concepts/worlds/skill_tags.json').read_text())
 skdata = {'skills': [{'id': k['id'], 'title': k['title'], 'stop': k['stop']} for k in _sk['skills']], 'tags': dict({_tg['dataset']: _tg['questions']}, **{w: v['questions'] for w, v in _tg.get('worlds', {}).items()})}
+# What each question needs, read from its reference SQL (plus the tags SQL can't show), so practice the app picks stays inside what was taught
+FEATURES = {'columns': r'\bSELECT (?!(?:DISTINCT )?(?:TOP \(?\d+\)? )?\*)', 'distinct': r'\bDISTINCT\b', 'alias': r'\bAS (?!\(|(?:DECIMAL|NUMERIC|INT|FLOAT|DATE|DATETIME|N?VARCHAR)\b)',
+    'order': r'\bORDER BY\b', 'top': r'\bTOP\b', 'where': r'\bWHERE\b', 'andor': r'\b(?:AND|OR)\b', 'not': r'\bNOT\b', 'in': r'\bIN ?\(', 'like': r'\bLIKE\b', 'between': r'\bBETWEEN\b',
+    'null': r'\bIS (?:NOT )?NULL\b', 'math': r'[\w\)\]] ?[-+/%*] ?[\w\(]', 'nullfn': r'\b(?:ISNULL|COALESCE|NULLIF)\b', 'cast': r'\b(?:CAST|CONVERT)\b',
+    'date': r'\b(?:YEAR|MONTH|DAY|DATEDIFF|DATEADD|EOMONTH|DATEPART|DATENAME) ?\(', 'string': r'\b(?:LEN|UPPER|LOWER|SUBSTRING|LEFT|RIGHT|CONCAT|TRIM|REPLACE|CHARINDEX) ?\(',
+    'count': r'\bCOUNT ?\(', 'agg': r'\b(?:SUM|AVG|MIN|MAX) ?\(', 'group': r'\bGROUP BY\b', 'having': r'\bHAVING\b', 'join': r'\bJOIN\b', 'left': r'\b(?:LEFT|RIGHT|FULL)(?: OUTER)? JOIN\b',
+    'case': r'\bCASE\b', 'sub': r'\( ?SELECT\b', 'exists': r'\bEXISTS\b', 'with': r'^;? ?WITH\b', 'over': r'\bOVER ?\(', 'partition': r'\bPARTITION BY\b', 'rank': r'\b(?:ROW_NUMBER|RANK|DENSE_RANK|NTILE)\b',
+    'lag': r'\b(?:LAG|LEAD)\b', 'frame': r'\bROWS\b', 'union': r'\b(?:UNION|INTERSECT|EXCEPT)\b'}
+def needs_of(sql, tags):
+    q = re.sub(r"'[^']*'", "''", re.sub(r'--[^\n]*', '', sql)); q = re.sub(r'\s+', ' ', q).strip().upper()
+    plain = re.sub(r'\bSELECT (DISTINCT )?(TOP \(?\d+\)? )?\*|\(\*\)|\.\*', ' ', q)
+    f = {k for k, p in FEATURES.items() if re.search(p, plain if k == 'math' else q)}
+    return sorted(f | (set(tags) - {'select-columns', 'order-by', 'top', 'aliases', 'distinct'}))
+skdata['needs'] = {}
+for ds, path in [(d['id'], d['questions']) for d in json.loads((root/'site/datasets.json').read_text())]:
+    skdata['needs'][ds] = {e['id']: needs_of(e['queries'][0]['tsql'], skdata['tags'].get(ds, {}).get(e['id'], []))
+                           for e in json.loads((root/'site'/path).read_text())['exercises'] if e.get('queries')}
 (root/'site/skills.json').write_text(json.dumps(skdata, separators=(',', ':')))
 sk_data = 'window.__SKILLS = ' + json.dumps(skdata, separators=(',', ':')) + ';'
 ccss = (root/'src/cards.css').read_text()
+coltypes = json.loads((root/'src/column_types.json').read_text())
+assert s.count('/*COLTYPES*/{}') == 1
+s = s.replace('/*COLTYPES*/{}', json.dumps(coltypes, separators=(',', ':')))
+sibs = json.loads((root/'concepts/worlds/siblings.json').read_text())
+assert s.count('/*SIBLINGS*/{}') == 1
+s = s.replace('/*SIBLINGS*/{}', json.dumps(sibs, separators=(',', ':')))
 snd_js = (root/'src/sounds.js').read_text()
 # the Claude artifact has no files next to it: embed the wavs as base64 (build_app.py swaps this for real files in sounds/)
 snd_data = 'window.__SND_DATA = ' + json.dumps({p.stem: base64.b64encode(p.read_bytes()).decode() for p in sorted((root/'src/sounds').glob('*.wav'))}, separators=(',', ':')) + ';'
@@ -115,6 +139,10 @@ for topic in index['topics']:
         ids = [e['id'] for e in q['exercises']]; assert len(ids) == len(set(ids)), 'duplicate exercise ids'
         qf.write_text(json.dumps(q, indent=1, ensure_ascii=False))
         print('merged', len(bank['exercises']), 'exercises into', qf.relative_to(root))
+# Today at the shop: the daily stories, without the fact checks
+daily = json.loads((root/'concepts/daily/days.json').read_text())['days']
+assert len({d['id'] for d in daily}) == len(daily) >= 30, 'daily: at least 30 stories, unique ids'
+(root/'site/daily.json').write_text(json.dumps({'days': [{k: v for k, v in d.items() if k != 'factCheck'} for d in daily]}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 # Placement check ("Where are you starting?"): one card per Path stop, published next to the topic decks
 pl = json.loads((content/'cards/placement.json').read_text())
 assert pl['format'] == 'sqllab-cards/1' and pl['topic'] == 'placement'

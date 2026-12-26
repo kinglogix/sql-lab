@@ -52,7 +52,7 @@ async def main():
             await row.click(); await pg.wait_for_selector('#aboutv')
             check(pg.url.endswith('#about') and await pg.locator('#modal').is_hidden(), 'row opens #about')
             heads = await pg.locator('#aboutv h1, #aboutv h2').all_inner_texts()
-            check(heads == ['About SQL Lab', 'SQL Lab by Biscuit & Bracket', 'Your privacy', 'Not affiliated', 'How SQL Lab differs from SQL Server', 'Credits & licences'], f'headings {heads}')
+            check(heads == ['About SQL Lab', 'SQL Lab by Biscuit & Bracket', 'Your privacy', 'Not affiliated', 'How SQL Lab differs from SQL Server', 'Not supported yet', 'Credits & licenses'], f'headings {heads}')
             check(await pg.evaluate("document.activeElement.id") == 'aboutTitle' and await pg.evaluate("document.getElementById('app').inert"), 'focus on the title, app behind is inert')
             check(await pg.get_by_role('heading', name='Your privacy', level=2).count() == 1, 'headings reach screen readers')
             text = await pg.locator('#aboutv').inner_text()
@@ -87,7 +87,7 @@ async def main():
             check(got == NOTICES, 'licence file served offline')
             await pg.goto(url + '#about'); await pg.wait_for_selector('#aboutv')
             async with ctx.expect_page() as other:
-                await pg.get_by_role('link', name='All licence texts in one file').click()
+                await pg.get_by_role('link', name='All license texts in one file').click()
             f = await other.value; await f.wait_for_load_state()
             check('SIL OPEN FONT LICENSE' in await f.locator('body').inner_text(), 'link opens the file offline')
             await ctx.close()
@@ -98,7 +98,7 @@ async def main():
             # ---- metadata ----
             html = (app / 'index.html').read_text()
             head = html[:html.index('<script>')]
-            check(html.count('<title>') == 1 and '<title>SQL Lab: learn SQL by writing it</title>' in head, 'one descriptive title')
+            check(html.count('<title>') == 1 and '<title>SQL Lab: Learn SQL by writing it. Right on your phone.</title>' in head, 'one descriptive title')
             check(html.startswith('<!doctype html>\n<html lang="en">'), 'lang attribute')
             for k in ('name="description"', 'property="og:title"', 'property="og:description"', 'property="og:url"', 'property="og:image"', 'name="twitter:card"', 'name="twitter:image"'):
                 check(head.count(k) == 1, f'meta {k}')

@@ -106,7 +106,7 @@
           "type": "visual",
           "id": "partition-split",
           "caption": "Six products, two categories. Each lane gets its own average, and every row keeps it.",
-          "alt": "A table of six products with their prices: Gustaf's Knäckebröd 21, Singaporean Hokkien Fried Mee 14 and Filo Mix 7 from Grains/Cereals, and Manjimup Dried Apples 53, Uncle Bob's Organic Dried Pears 30 and Longlife Tofu 10 from Produce. The rows slide apart into two labelled, coloured lanes, one per category. A bracket forms around each lane and that lane's average drops onto each of its rows: 14 on the three Grains/Cereals rows and 31 on the three Produce rows. The lanes then slide back into one table of six rows, each keeping its lane colour, label and cat_avg value.",
+          "alt": "A table of six products with their prices: Gustaf's Knäckebröd 21, Singaporean Hokkien Fried Mee 14 and Filo Mix 7 from Grains/Cereals, and Manjimup Dried Apples 53, Uncle Bob's Organic Dried Pears 30 and Longlife Tofu 10 from Produce. The rows slide apart into two labeled, colored lanes, one per category. A bracket forms around each lane and that lane's average drops onto each of its rows: 14 on the three Grains/Cereals rows and 31 on the three Produce rows. The lanes then slide back into one table of six rows, each keeping its lane color, label and cat_avg value.",
           "params": {
             "columns": ["ProductName", "CategoryName", "UnitPrice"],
             "partitionBy": "CategoryName",

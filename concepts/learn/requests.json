@@ -1,0 +1,244 @@
+{
+  "big-freight": {
+    "title": "Is shipping getting more expensive?",
+    "who": "The operations lead wants to know which shipping company costs most per order, and whether that is changing.",
+    "prompt": "Freight is the shipping charge on one order. Count every order on file, shipped or not. The orders run from 4 July 1996 to 6 May 1998, so 1996 and 1998 are part years. Round averages to 2 decimals.",
+    "builds": {
+      "text": "Joins and Summarizing",
+      "stop": "joins"
+    },
+    "parts": [
+      {
+        "ask": "For each shipping company, show its name, how many orders it carried and its average freight per order.",
+        "solution": "SELECT s.CompanyName, COUNT(*) AS Orders, ROUND(AVG(o.Freight), 2) AS AvgFreight\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName;"
+      },
+      {
+        "ask": "Now split each company by the year of the order date: company, year, number of orders and average freight.",
+        "solution": "SELECT s.CompanyName, YEAR(o.OrderDate) AS OrderYear, COUNT(*) AS Orders, ROUND(AVG(o.Freight), 2) AS AvgFreight\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName, YEAR(o.OrderDate);"
+      },
+      {
+        "ask": "Make it easy to compare: one row per company with its name and the average freight for orders placed in 1996, in 1997 and in 1998.",
+        "solution": "SELECT s.CompanyName,\n  ROUND(AVG(CASE WHEN YEAR(o.OrderDate) = 1996 THEN o.Freight END), 2) AS Avg1996,\n  ROUND(AVG(CASE WHEN YEAR(o.OrderDate) = 1997 THEN o.Freight END), 2) AS Avg1997,\n  ROUND(AVG(CASE WHEN YEAR(o.OrderDate) = 1998 THEN o.Freight END), 2) AS Avg1998\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName;"
+      }
+    ],
+    "question": "What do these results support?",
+    "choices": [
+      "United Package put its prices up every year",
+      "United Package has the highest average, and its average rose each year on file",
+      "All three companies are getting more expensive"
+    ],
+    "notes": [
+      "It is tempting, but freight also depends on what was sent: weight, distance and how much was in the box. None of that is here, so a higher average does not show that prices went up.",
+      "",
+      "Compare the years for each company. Federal Shipping went from 93.55 in 1997 to 64.87 in 1998."
+    ],
+    "answer": 1,
+    "explain": "United Package averaged 66.94, 80.88 and 103.61 across the three years, and 86.64 over all its orders. The records do not say why.",
+    "model": "United Package costs the most per order and its average has risen each year on file. Before changing carrier, I would compare similar parcels to the same places."
+  },
+  "big-quiet": {
+    "title": "Who has gone quiet?",
+    "who": "The account manager has time for a round of check-in calls and wants to know who has stopped ordering.",
+    "prompt": "Treat 6 May 1998 as today, the date of the latest order. A customer is quiet if they have placed no order on or after 6 February 1998. That includes customers who have never ordered.",
+    "builds": {
+      "text": "Joins and Summarizing",
+      "stop": "joins"
+    },
+    "parts": [
+      {
+        "ask": "List every customer once: company name and the date of their latest order. Leave the date empty for anyone who has never ordered.",
+        "solution": "SELECT c.CompanyName, MAX(o.OrderDate) AS LastOrder\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nGROUP BY c.CompanyName;"
+      },
+      {
+        "ask": "Keep only the quiet customers.",
+        "solution": "SELECT c.CompanyName, MAX(o.OrderDate) AS LastOrder\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nGROUP BY c.CompanyName\nHAVING MAX(o.OrderDate) IS NULL OR MAX(o.OrderDate) < '1998-02-06';",
+        "probe": {
+          "setup": "UPDATE Orders SET OrderDate = '1998-02-06' WHERE OrderID = (SELECT MAX(OrderID) FROM Orders WHERE CustomerID = 'SEVES');",
+          "feedback": "Check the boundary: an order placed on 6 February 1998 itself means the customer is not quiet."
+        }
+      },
+      {
+        "ask": "So the calls can be planned, add how many orders each quiet customer has ever placed. Show 0 for none.",
+        "solution": "SELECT c.CompanyName, MAX(o.OrderDate) AS LastOrder, COUNT(o.OrderID) AS Orders\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nGROUP BY c.CompanyName\nHAVING MAX(o.OrderDate) IS NULL OR MAX(o.OrderDate) < '1998-02-06';",
+        "probe": {
+          "setup": "UPDATE Orders SET OrderDate = '1998-02-06' WHERE OrderID = (SELECT MAX(OrderID) FROM Orders WHERE CustomerID = 'SEVES');",
+          "feedback": "Check the boundary: an order placed on 6 February 1998 itself means the customer is not quiet."
+        }
+      }
+    ],
+    "question": "What do these results support?",
+    "choices": [
+      "These customers have moved to a competitor",
+      "Every quiet customer was only ever a small, occasional buyer",
+      "18 customers are quiet, and some of them used to order often"
+    ],
+    "notes": [
+      "It is an easy story to tell, but the data only records orders placed with us. It cannot show what a customer did elsewhere, or why they stopped. A call can.",
+      "Look at the order counts. Mère Paillarde placed 13 orders and Blondesddsl père et fils placed 11.",
+      ""
+    ],
+    "answer": 2,
+    "explain": "18 customers are quiet, 2 of whom have never ordered. Mère Paillarde has 13 orders and none since 30 October 1997.",
+    "model": "18 customers have no order since 6 February 1998. I would call the once-regular ones first, such as Mère Paillarde and Blondesddsl père et fils, and ask what changed."
+  },
+  "big-reorder": {
+    "title": "What to reorder first",
+    "who": "The buyer is writing this week’s purchase order and does not want to order what is already coming.",
+    "prompt": "Only products still being sold count (Discontinued is 0). Each product has a reorder level: when stock falls to that number or below, it is time to think about ordering. Some stock may already be on order.",
+    "builds": {
+      "text": "Filtering, Joins and Summarizing",
+      "stop": "joins"
+    },
+    "parts": [
+      {
+        "ask": "List the products whose stock is at or below their reorder level: name, units in stock, units on order and reorder level.",
+        "solution": "SELECT ProductName, UnitsInStock, UnitsOnOrder, ReorderLevel\nFROM dbo.Products\nWHERE Discontinued = 0 AND UnitsInStock <= ReorderLevel;",
+        "probe": {
+          "setup": "UPDATE Products SET UnitsInStock = ReorderLevel, UnitsOnOrder = 0 WHERE ProductID = 1;",
+          "feedback": "Check the boundary: a product sitting exactly on its reorder level counts."
+        }
+      },
+      {
+        "ask": "Keep only those still at or below the level after counting what is on order. Add how many units short of the level each one is.",
+        "solution": "SELECT ProductName, UnitsInStock, UnitsOnOrder, ReorderLevel,\n  ReorderLevel - (UnitsInStock + UnitsOnOrder) AS ShortBy\nFROM dbo.Products\nWHERE Discontinued = 0 AND UnitsInStock + UnitsOnOrder <= ReorderLevel;",
+        "probe": {
+          "setup": "UPDATE Products SET UnitsInStock = ReorderLevel, UnitsOnOrder = 0 WHERE ProductID = 1;",
+          "feedback": "Check the boundary: a product sitting exactly on its reorder level counts."
+        }
+      },
+      {
+        "ask": "For each of those, show the product name, how many units short it is, the supplier’s company name and the units customers ordered in 1998.",
+        "solution": "SELECT p.ProductName, p.ReorderLevel - (p.UnitsInStock + p.UnitsOnOrder) AS ShortBy,\n  s.CompanyName, SUM(d.Quantity) AS Units1998\nFROM dbo.Products AS p\nJOIN dbo.Suppliers AS s ON s.SupplierID = p.SupplierID\nJOIN dbo.[Order Details] AS d ON d.ProductID = p.ProductID\nJOIN dbo.Orders AS o ON o.OrderID = d.OrderID\nWHERE p.Discontinued = 0 AND p.UnitsInStock + p.UnitsOnOrder <= p.ReorderLevel\n  AND o.OrderDate >= '1998-01-01'\nGROUP BY p.ProductName, p.ReorderLevel, p.UnitsInStock, p.UnitsOnOrder, s.CompanyName;",
+        "probe": {
+          "setup": "UPDATE Products SET UnitsInStock = ReorderLevel, UnitsOnOrder = 0 WHERE ProductID = 1;",
+          "feedback": "Check the boundary: a product sitting exactly on its reorder level counts."
+        }
+      }
+    ],
+    "question": "What do these results support?",
+    "choices": [
+      "The other 16 low products are safe, because their deliveries will arrive in time",
+      "Two products need an order now, and the size of the gap alone cannot rank them",
+      "Outback Lager will run out first, because customers ordered more of it"
+    ],
+    "notes": [
+      "It would be a relief, but there are no delivery dates here. Stock on order might arrive tomorrow or next month.",
+      "",
+      "Outback Lager sold more in 1998, but it also has more on the shelf and 10 on the way. Without delivery dates, the data cannot say which runs out first."
+    ],
+    "answer": 1,
+    "explain": "18 products are at or below their level, but only 2 still are after counting stock on order. Nord-Ost Matjeshering and Outback Lager are each 5 short.",
+    "model": "Order Nord-Ost Matjeshering and Outback Lager now. I would start with Matjeshering, which has nothing on the way, and check delivery dates for the other 16."
+  },
+  "big-discount": {
+    "title": "What discounts cost us",
+    "who": "Finance is reviewing discounts and asks what they cost in each product category.",
+    "prompt": "Each order line has its own price, quantity and discount (0.15 means 15% off). Use the price on the order line, across all orders on file, 4 July 1996 to 6 May 1998. Round money to 2 decimals.",
+    "builds": {
+      "text": "Joins and Summarizing",
+      "stop": "joins"
+    },
+    "parts": [
+      {
+        "ask": "For each category name, show the value of its order lines before discount and the money given away in discounts.",
+        "solution": "SELECT c.CategoryName, ROUND(SUM(d.UnitPrice * d.Quantity), 2) AS BeforeDiscount, ROUND(SUM(d.UnitPrice * d.Quantity * d.Discount), 2) AS DiscountCost\nFROM dbo.[Order Details] AS d\nJOIN dbo.Products AS p ON p.ProductID = d.ProductID\nJOIN dbo.Categories AS c ON c.CategoryID = p.CategoryID\nGROUP BY c.CategoryName;"
+      },
+      {
+        "ask": "Add the discount as a percentage of the value before discount, to 1 decimal.",
+        "solution": "SELECT c.CategoryName, ROUND(SUM(d.UnitPrice * d.Quantity), 2) AS BeforeDiscount, ROUND(SUM(d.UnitPrice * d.Quantity * d.Discount), 2) AS DiscountCost,\n  ROUND(100.0 * SUM(d.UnitPrice * d.Quantity * d.Discount) / SUM(d.UnitPrice * d.Quantity), 1) AS DiscountPct\nFROM dbo.[Order Details] AS d\nJOIN dbo.Products AS p ON p.ProductID = d.ProductID\nJOIN dbo.Categories AS c ON c.CategoryID = p.CategoryID\nGROUP BY c.CategoryName;"
+      },
+      {
+        "ask": "Do discounted lines carry bigger quantities? For each category name, show the discount percentage, the average quantity on discounted lines and the average quantity on full-price lines, all to 1 decimal.",
+        "solution": "SELECT c.CategoryName, ROUND(100.0 * SUM(d.UnitPrice * d.Quantity * d.Discount) / SUM(d.UnitPrice * d.Quantity), 1) AS DiscountPct,\n  ROUND(AVG(CASE WHEN d.Discount > 0 THEN d.Quantity * 1.0 END), 1) AS AvgQtyDiscounted,\n  ROUND(AVG(CASE WHEN d.Discount = 0 THEN d.Quantity * 1.0 END), 1) AS AvgQtyFullPrice\nFROM dbo.[Order Details] AS d\nJOIN dbo.Products AS p ON p.ProductID = d.ProductID\nJOIN dbo.Categories AS c ON c.CategoryID = p.CategoryID\nGROUP BY c.CategoryName;"
+      }
+    ],
+    "question": "What do these results support?",
+    "choices": [
+      "Discounts make customers buy more, so we should discount more",
+      "Beverages gives up the most money; Meat/Poultry gives up the largest share",
+      "Meat/Poultry gives up the most money"
+    ],
+    "notes": [
+      "This is the tempting one. Discounted lines are bigger in every category, but that may be because large orders are given discounts. The records cannot say which came first.",
+      "",
+      "Money and share are different questions. Meat/Poultry has the highest percentage, while another category gives away more in total."
+    ],
+    "answer": 1,
+    "explain": "Beverages gave away 18658.77, the most in money. Meat/Poultry gave away 8.5% of its value, the largest share.",
+    "model": "Discounts cost the most money in Beverages and the largest share in Meat/Poultry. I would test where discounts really change what people buy before adding more."
+  },
+  "big-customers": {
+    "title": "Do a few customers carry us?",
+    "who": "The sales director is worried that too much depends on a handful of customers.",
+    "prompt": "Sales means price times quantity after discount, using the order lines, for all orders on file (4 July 1996 to 6 May 1998). Freight is not included. Round money to 2 decimals and percentages to 1 decimal.",
+    "builds": {
+      "text": "Summarizing and Window functions",
+      "stop": "window-functions"
+    },
+    "parts": [
+      {
+        "ask": "For each customer who has ordered, show the company name and their sales.",
+        "solution": "SELECT c.CompanyName, ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS Sales\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY c.CompanyName;"
+      },
+      {
+        "ask": "Keep the 10 customers with the most sales, and add each one’s share of all sales as a percentage.",
+        "solution": "SELECT TOP 10 c.CompanyName, ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS Sales,\n  ROUND(100.0 * SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) / SUM(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount))) OVER (), 1) AS SharePct\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY c.CompanyName\nORDER BY SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) DESC;"
+      },
+      {
+        "ask": "Add a running share: the percentage of all sales covered by that customer together with everyone above them.",
+        "solution": "SELECT TOP 10 c.CompanyName, ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS Sales,\n  ROUND(100.0 * SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) / SUM(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount))) OVER (), 1) AS SharePct,\n  ROUND(100.0 * SUM(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount))) OVER (ORDER BY SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) DESC) / SUM(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount))) OVER (), 1) AS RunningPct\nFROM dbo.Customers AS c\nJOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nGROUP BY c.CompanyName\nORDER BY SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) DESC;"
+      }
+    ],
+    "question": "What do these results support?",
+    "choices": [
+      "The other 79 customers are not worth the effort",
+      "Ten customers bring in most of our sales",
+      "Ten of 89 customers bring in a large part of sales, a bit under half"
+    ],
+    "notes": [
+      "It is tempting to stop there, but these figures show sales, not profit or cost to serve, and nothing about who could grow. Together the others are still more than half.",
+      "Check the running share on the tenth row against 50%.",
+      ""
+    ],
+    "answer": 2,
+    "explain": "The top 10 of the 89 customers who ordered bring in 45.0% of sales. The top 3 are close together and well ahead of the fourth.",
+    "model": "Ten customers bring in 45.0% of sales, so losing one of the biggest would hurt. I would give those accounts a named contact without neglecting the other 79."
+  },
+  "big-late": {
+    "title": "Where are the late orders?",
+    "who": "A manager has heard complaints about late deliveries and asks whether they cluster around one team area.",
+    "prompt": "Group employees by their region. Where an employee has no region, use their country. An order is late if it shipped after its required date; shipping on that date is on time. Orders not yet shipped are not counted as late (none was overdue on 6 May 1998).",
+    "builds": {
+      "text": "Joins, Summarizing and CASE WHEN",
+      "stop": "case-when"
+    },
+    "parts": [
+      {
+        "ask": "For each employee area, show how many orders its employees took.",
+        "solution": "SELECT COALESCE(e.Region, e.Country) AS Area, COUNT(*) AS Orders\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nGROUP BY COALESCE(e.Region, e.Country);"
+      },
+      {
+        "ask": "Add how many of those orders were late.",
+        "solution": "SELECT COALESCE(e.Region, e.Country) AS Area, COUNT(*) AS Orders,\n  SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nGROUP BY COALESCE(e.Region, e.Country);"
+      },
+      {
+        "ask": "The areas are different sizes. Add the late orders as a percentage of the shipped orders, to 1 decimal.",
+        "solution": "SELECT COALESCE(e.Region, e.Country) AS Area, COUNT(*) AS Orders,\n  SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(o.ShippedDate), 1) AS LatePct\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nGROUP BY COALESCE(e.Region, e.Country);"
+      }
+    ],
+    "question": "What do these results support?",
+    "choices": [
+      "UK employees ship too slowly and need training",
+      "WA is the weaker area, because it has twice as many late orders",
+      "A slightly larger share of UK-taken orders was late, and this does not show why"
+    ],
+    "notes": [
+      "It is tempting to name a team, but this column records who took the order, not who packed or carried it. It cannot show what caused a delay.",
+      "WA has more late orders because it takes far more orders. Compare the percentages.",
+      ""
+    ],
+    "answer": 2,
+    "explain": "UK: 12 of 218 shipped orders were late (5.5%). WA: 25 of 591 (4.2%). The gap is small, and several things could cause it.",
+    "model": "Late orders are a little more common for orders taken in the UK, 5.5% against 4.2%. I would check carriers and stock on those orders before drawing any conclusion about people."
+  }
+}

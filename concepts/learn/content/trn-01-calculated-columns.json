@@ -4,7 +4,7 @@
   "topic": "intermediate",
   "order": 1,
   "title": "Calculated columns",
-  "summary": "Make a new column from maths on the columns you already have.",
+  "summary": "Make a new column from math on the columns you already have.",
   "dataset": "northwind",
   "minutes": 8,
   "difficulty": 1,
@@ -515,7 +515,7 @@
         {
           "type": "recap",
           "points": [
-            "A calculated column is maths on column names, worked out for every row.",
+            "A calculated column is math on column names, worked out for every row.",
             "Name it with `AS`, and use brackets to control the order.",
             "Whole number divided by whole number drops the decimals. Use `2.0` or `* 1.0`."
           ],

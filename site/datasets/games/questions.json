@@ -65,7 +65,7 @@
    "id": "G1",
    "module": "g_first",
    "title": "First queries",
-   "notes": "**Starting out.** `SELECT` picks columns, `FROM` names the table, `ORDER BY` sorts and `TOP n` keeps the first few rows. The tables: `Players`, `Characters`, `Seasons`, `Matches`, `MatchPlayers` (one row per player in a match, six per match), `Items`, `Purchases`, `Friendships`.\n- IDs start in different ranges on purpose: PlayerID 1001+, MatchID 5001+, ItemID 301+, PurchaseID 9001+.\n- Dates are text like `'2026-03-08'`; `PlayedAt` also has a time.\n```sql\nSELECT Name, Role\nFROM dbo.Characters\nORDER BY Name;\n```"
+   "notes": "**Starting out.** `SELECT` picks columns, `FROM` names the table, `ORDER BY` sorts and `TOP n` keeps the first few rows. The tables: `Players`, `Characters`, `Seasons`, `Matches`, `MatchPlayers` (one row per player in a match, six per match), `Items`, `Purchases`, `Friendships`.\n- IDs start in different ranges on purpose: PlayerID 1001+, MatchID 5001+, ItemID 301+, PurchaseID 9001+.\n- Write dates like `'2026-03-08'`; `PlayedAt` also has a time.\n```sql\nSELECT Name, Role\nFROM dbo.Characters\nORDER BY Name;\n```"
   },
   {
    "id": "G2",
@@ -77,13 +77,13 @@
    "id": "G3",
    "module": "g_basics",
    "title": "Making new columns",
-   "notes": "**Change what you see without changing the table.** Maths in the SELECT list builds a new column; `ISNULL` and `NULLIF` handle empty values and zeros; `YEAR`, `MONTH` and `DATEDIFF` work on dates; `LEN`, `UPPER` and `SUBSTRING` work on text.\n- Whole numbers divide as whole numbers: `7 / 2` is 3. Multiply by `1.0` to keep decimals.\n```sql\nSELECT Name, PriceGems * 0.5 AS half_price\nFROM dbo.Items;\n```"
+   "notes": "**Change what you see without changing the table.** Math in the SELECT list builds a new column; `ISNULL` and `NULLIF` handle empty values and zeros; `YEAR`, `MONTH` and `DATEDIFF` work on dates; `LEN`, `UPPER` and `SUBSTRING` work on text.\n- Whole numbers divide as whole numbers: `7 / 2` is 3. Multiply by `1.0` to keep decimals.\n```sql\nSELECT Name, PriceGems * 0.5 AS half_price\nFROM dbo.Items;\n```"
   },
   {
    "id": "G4",
    "module": "g_basics",
    "title": "Summing up the season",
-   "notes": "**Aggregates squash many rows into one number.** `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`; `GROUP BY` gives one result per group; `HAVING` filters the groups afterwards (WHERE filters rows before).\n- `COUNT(*)` counts rows; `COUNT(Col)` skips NULLs; `COUNT(DISTINCT Col)` counts different values.\n- `AVG` of a whole-number column can round down: use `AVG(1.0 * Col)`.\n```sql\nSELECT Mode, COUNT(*) AS matches\nFROM dbo.Matches\nGROUP BY Mode;\n```"
+   "notes": "**Aggregates squash many rows into one number.** `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`; `GROUP BY` gives one result per group; `HAVING` filters the groups afterward (WHERE filters rows before).\n- `COUNT(*)` counts rows; `COUNT(Col)` skips NULLs; `COUNT(DISTINCT Col)` counts different values.\n- `AVG` of a whole-number column can round down: use `AVG(1.0 * Col)`.\n```sql\nSELECT Mode, COUNT(*) AS matches\nFROM dbo.Matches\nGROUP BY Mode;\n```"
   },
   {
    "id": "G5",
@@ -251,7 +251,7 @@
    "prompt": "List the characters, newest release first. Return: Name, Role, ReleasedOn, sorted by ReleasedOn with the newest at the top (break ties by Name).",
    "hint": "ORDER BY ... DESC puts the biggest (latest) first.",
    "check": "25 rows; the first is Ostrander, Support, 2026-09-22.",
-   "note": "Dates stored like 2026-01-20 sort correctly as text, so a plain ORDER BY puts them in time order.",
+   "note": "Dates sort by time, so a plain ORDER BY puts them in time order.",
    "queries": [
     {
      "label": "",
@@ -579,7 +579,7 @@
    "lesson": "G3",
    "id": "G3.2",
    "prompt": "Show what each Epic item would cost at 30% off. Return: Name, PriceGems, sale_gems (PriceGems * 0.7, no rounding needed), sorted by Name.",
-   "hint": "You can do maths straight in the SELECT list.",
+   "hint": "You can do math straight in the SELECT list.",
    "check": "13 rows; the first is Dunmarrow: Neon Raid, 1000, 700.",
    "note": "A calculated column only exists in the result. The table still holds the full price.",
    "queries": [
@@ -751,7 +751,7 @@
   {
    "lesson": "G4",
    "id": "G4.3",
-   "prompt": "Summarise Gems across all purchases. Return one row: total_gems (sum), avg_gems (average, rounded to 1 decimal), min_gems, max_gems.",
+   "prompt": "Summarize Gems across all purchases. Return one row: total_gems (sum), avg_gems (average, rounded to 1 decimal), min_gems, max_gems.",
    "hint": "Multiply by 1.0 inside AVG so you keep the decimals.",
    "check": "One row: 837652, 564.1, 70, 3100.",
    "note": "SUM, AVG, MIN and MAX all squash many rows into one value. Several can sit in the same SELECT.",
@@ -770,7 +770,7 @@
   {
    "lesson": "G4",
    "id": "G4.4",
-   "prompt": "Summarise the Casual matches. Return one row: shortest_sec, longest_sec, avg_sec (average DurationSec, rounded to 1 decimal).",
+   "prompt": "Summarize the Casual matches. Return one row: shortest_sec, longest_sec, avg_sec (average DurationSec, rounded to 1 decimal).",
    "hint": "Filter to Casual, then MIN, MAX and AVG.",
    "check": "One row: 231, 840, 520.4.",
    "note": "MIN and MAX work on text and dates too, not just numbers.",
@@ -1453,7 +1453,7 @@
   {
    "lesson": "G7",
    "id": "G7.5",
-   "prompt": "First total the Gems of non-refunded purchases per player, then summarise those totals. Return one row: buyers (how many players have a total), avg_spend (the average of the totals, rounded to 1 decimal).",
+   "prompt": "First total the Gems of non-refunded purchases per player, then summarize those totals. Return one row: buyers (how many players have a total), avg_spend (the average of the totals, rounded to 1 decimal).",
    "hint": "The inner query in FROM needs an alias.",
    "check": "One row: 160, 4800.8.",
    "note": "A subquery in FROM acts like a temporary table. Here it has one row per player, and the outer query averages those rows.",
@@ -1473,7 +1473,7 @@
   {
    "lesson": "G7",
    "id": "G7.6",
-   "prompt": "Count each player's matches (rows in MatchPlayers), then summarise. Return one row: players_played (players with at least one match), avg_matches (the average matches per player, rounded to 1 decimal).",
+   "prompt": "Count each player's matches (rows in MatchPlayers), then summarize. Return one row: players_played (players with at least one match), avg_matches (the average matches per player, rounded to 1 decimal).",
    "hint": "Group first in a subquery, average second.",
    "check": "One row: 179, 23.5.",
    "note": "You cannot AVG(COUNT(*)) in one step. Count in the inner query, average in the outer one.",
@@ -1707,7 +1707,7 @@
    "prompt": "Add up what players spent, ignoring refunded purchases, and show the 5 countries that spent the most gems. Return: Country, buyers (players who bought something), total_gems, biggest first. Leave out players with no Country.",
    "hint": "Build per-player spend in a CTE first, then join it to Players and group by Country.",
    "check": "US leads with 33 buyers and 205,250 gems.",
-   "note": "Totalling per player first, then per country, keeps buyers = players and avoids counting purchase rows twice.",
+   "note": "Totaling per player first, then per country, keeps buyers = players and avoids counting purchase rows twice.",
    "queries": [
     {
      "label": "",
@@ -2075,7 +2075,7 @@
      "tsql": "WITH per_character AS (\n    SELECT c.Role, c.Name, COUNT(*) AS games\n    FROM dbo.MatchPlayers AS mp\n    INNER JOIN dbo.Characters AS c ON c.CharacterID = mp.CharacterID\n    GROUP BY c.Role, c.Name\n),\nscored AS (\n    SELECT\n        Role, Name, games,\n        ROUND(100.0 * games / SUM(games) OVER (PARTITION BY Role), 1) AS role_share_pct,\n        ROW_NUMBER() OVER (PARTITION BY Role ORDER BY games DESC, Name) AS rn\n    FROM per_character\n)\nSELECT Role, Name, games, role_share_pct\nFROM scored\nWHERE rn = 1\nORDER BY Role;"
     }
    ],
-   "short": "Favourite character per role",
+   "short": "Favorite character per role",
    "concepts": [
     "top-n-per-group",
     "share-of-total",

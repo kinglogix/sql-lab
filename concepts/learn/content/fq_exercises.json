@@ -18,17 +18,19 @@
     {
       "lesson": "FQ1",
       "id": "FQ1.1",
-      "prompt": "Which companies supply Northwind? Show every row and column of dbo.Suppliers.",
-      "hint": "Use `SELECT *` for every column. On the next line use `FROM` and the full table name `dbo.Suppliers`. End with a semicolon.",
-      "check": "29 rows and 8 columns (SupplierID through Phone).",
-      "note": "The star is a good first look at a small table. Soon you will ask for only the columns you need.",
+      "seek": "Osaka",
+      "found": "Mayumi's is the supplier in Osaka.",
+      "prompt": "List every supplier with its city. Then find the one in Osaka in your list.\n\nReturn: CompanyName and City for every supplier (table dbo.Suppliers).",
+      "hint": "Name the two columns after `SELECT`, with a comma between them. Then `FROM` and the table.",
+      "check": "29 rows and 2 columns. Find Osaka in the City column.",
+      "note": "It is Mayumi's. Every supplier is still listed; you only chose which facts to see.",
       "queries": [
         {
           "label": "",
-          "tsql": "SELECT *\nFROM dbo.Suppliers;"
+          "tsql": "SELECT CompanyName,\n       City\nFROM dbo.Suppliers;"
         }
       ],
-      "short": "All of Suppliers",
+      "short": "List suppliers, find Osaka",
       "concepts": [
         "select"
       ],
@@ -37,17 +39,19 @@
     {
       "lesson": "FQ1",
       "id": "FQ1.2",
-      "prompt": "Northwind keeps one record per staff member in dbo.Employees. Show every row and column.",
-      "hint": "For suppliers we used `SELECT * FROM dbo.Suppliers;`. Keep the star and change the table after `FROM` to `dbo.Employees`.",
-      "check": "9 rows and 11 columns (EmployeeID through ReportsTo).",
-      "note": "Each row is one employee and each column is one fact about them.",
+      "seek": "Nancy",
+      "found": "Nancy is based in Seattle.",
+      "prompt": "List every employee with their city. Then find Nancy in your list.\n\nReturn: FirstName and City for every employee (table dbo.Employees).",
+      "hint": "Two column names after `SELECT`, then `FROM` and the table.",
+      "check": "9 rows and 2 columns. Find Nancy in the FirstName column.",
+      "note": "Nancy is in Seattle. Each row is one person, so her city sits right beside her name.",
       "queries": [
         {
           "label": "",
-          "tsql": "SELECT *\nFROM dbo.Employees;"
+          "tsql": "SELECT FirstName,\n       City\nFROM dbo.Employees;"
         }
       ],
-      "short": "All of Employees",
+      "short": "List staff, find Nancy",
       "concepts": [
         "select"
       ],
@@ -56,17 +60,17 @@
     {
       "lesson": "FQ1",
       "id": "FQ1.3",
-      "prompt": "Build a call list of suppliers.\n\nReturn: CompanyName, City and Country, in that order, for every supplier.",
+      "prompt": "Build a contact list of suppliers.\n\nReturn: CompanyName, ContactName and ContactTitle, in that order, for every supplier (table dbo.Suppliers).",
       "hint": "List the three column names after SELECT, separated by commas.",
-      "check": "29 rows and 3 columns, in the order CompanyName, City, Country.",
+      "check": "29 rows and 3 columns, in the order CompanyName, ContactName, ContactTitle.",
       "note": "Picking columns never removes rows, so you still get all 29 suppliers.",
       "queries": [
         {
           "label": "",
-          "tsql": "SELECT CompanyName,\n       City,\n       Country\nFROM dbo.Suppliers;"
+          "tsql": "SELECT CompanyName,\n       ContactName,\n       ContactTitle\nFROM dbo.Suppliers;"
         }
       ],
-      "short": "Supplier call list",
+      "short": "Supplier contacts",
       "concepts": [
         "select"
       ],
@@ -114,17 +118,17 @@
     {
       "lesson": "FQ1",
       "id": "FQ1.6",
-      "prompt": "Find the most expensive products.\n\nReturn: ProductName and UnitPrice (table dbo.Products) for the 3 products with the highest UnitPrice, most expensive first.",
+      "prompt": "Which orders cost the most to ship?\n\nReturn: OrderID and Freight (table dbo.Orders) for the 3 orders with the highest Freight, highest first.",
       "hint": "Sort from high to low with DESC, then keep the first 3 rows with TOP.",
-      "check": "3 rows: Côte de Blaye (263.5), Thüringer Rostbratwurst (123.79), Mishi Kobe Niku (97).",
+      "check": "3 rows. The first is order 10540, with freight 1007.64.",
       "note": "Without ORDER BY, TOP 3 would return three rows in no promised order. Sort first, then cut.",
       "queries": [
         {
           "label": "",
-          "tsql": "SELECT TOP 3 ProductName,\n       UnitPrice\nFROM dbo.Products\nORDER BY UnitPrice DESC;"
+          "tsql": "SELECT TOP 3 OrderID,\n       Freight\nFROM dbo.Orders\nORDER BY Freight DESC;"
         }
       ],
-      "short": "Three priciest products",
+      "short": "Three costliest shipments",
       "concepts": [
         "select",
         "sort"
@@ -153,17 +157,17 @@
     {
       "lesson": "FQ1",
       "id": "FQ1.8",
-      "prompt": "Which countries do our suppliers come from?\n\nReturn: each Country once from dbo.Suppliers, sorted A to Z.",
-      "hint": "DISTINCT goes right after SELECT. Sort with ORDER BY Country.",
-      "check": "16 rows, one per country, from Australia to USA.",
-      "note": "29 suppliers but only 16 countries. DISTINCT folds repeated values into one row.",
+      "prompt": "Which job titles do our customers' contacts have?\n\nReturn: each ContactTitle once from dbo.Customers, sorted A to Z.",
+      "hint": "DISTINCT goes right after SELECT. Sort with ORDER BY ContactTitle.",
+      "check": "12 rows, one per job title, starting with Accounting Manager.",
+      "note": "91 customers but only 12 job titles. DISTINCT folds repeated values into one row.",
       "queries": [
         {
           "label": "",
-          "tsql": "SELECT DISTINCT Country\nFROM dbo.Suppliers\nORDER BY Country;"
+          "tsql": "SELECT DISTINCT ContactTitle\nFROM dbo.Customers\nORDER BY ContactTitle;"
         }
       ],
-      "short": "Supplier countries",
+      "short": "Contact job titles",
       "concepts": [
         "select",
         "sort"

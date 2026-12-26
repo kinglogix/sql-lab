@@ -314,8 +314,8 @@
   {
    "id": "TR2",
    "module": "transform",
-   "title": "NULLs in maths and safe division",
-   "notes": "**A NULL spoils maths, and a zero divisor spoils a division. Guard against both.**\n```sql\nISNULL(Region, 'none')                              -- swap a NULL for a value\nUnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0)        -- 0 divisor becomes NULL\nISNULL(x * 1.0 / NULLIF(y, 0), 0)                   -- and then 0 if you want a number\n```\n- 5 + NULL is NULL.\n- On SQL Server, dividing by 0 fails the whole query; NULLIF prevents it.\n- Whole number divided by whole number drops the decimals: 7 / 2 is 3. Use 2.0 or * 1.0.\n- Is 0 honest? Sometimes a NULL is the better answer."
+   "title": "NULLs in math and safe division",
+   "notes": "**A NULL spoils math, and a zero divisor spoils a division. Guard against both.**\n```sql\nISNULL(Region, 'none')                              -- swap a NULL for a value\nUnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0)        -- 0 divisor becomes NULL\nISNULL(x * 1.0 / NULLIF(y, 0), 0)                   -- and then 0 if you want a number\n```\n- 5 + NULL is NULL.\n- On SQL Server, dividing by 0 fails the whole query; NULLIF prevents it.\n- Whole number divided by whole number drops the decimals: 7 / 2 is 3. Use 2.0 or * 1.0.\n- Is 0 honest? Sometimes a NULL is the better answer."
   },
   {
    "id": "TR3",
@@ -454,7 +454,7 @@
   {
    "lesson": "L2",
    "id": "2.4",
-   "prompt": "For each CategoryID in dbo.Products, show the number of products and the average unit price. Return: CategoryID, product_count, avg_unit_price. (To see what each ID means, take a look at dbo.Categories afterwards.)",
+   "prompt": "For each CategoryID in dbo.Products, show the number of products and the average unit price. Return: CategoryID, product_count, avg_unit_price. (To see what each ID means, take a look at dbo.Categories afterward.)",
    "hint": "",
    "check": "",
    "note": "",
@@ -480,6 +480,66 @@
     }
    ],
    "short": "Orders per shipper"
+  },
+  {
+   "lesson": "L2",
+   "id": "2.6",
+   "prompt": "Count the orders for each ship country. Return: ShipCountry, order_count.",
+   "hint": "One row per country: GROUP BY ShipCountry.",
+   "check": "21 countries. The counts add up to 830.",
+   "note": "GROUP BY turns one total into one total per country.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT ShipCountry, COUNT(*) AS order_count\nFROM dbo.Orders\nGROUP BY ShipCountry;"
+    }
+   ],
+   "short": "Orders per ship country"
+  },
+  {
+   "lesson": "L2",
+   "id": "2.7",
+   "prompt": "Which ship countries received more than 30 orders? A country with exactly 30 does not count. Return: ShipCountry, order_count.",
+   "hint": "WHERE filters rows before grouping. To filter the groups, use HAVING.",
+   "check": "8 countries. Canada has exactly 30, so it is left out.",
+   "note": "HAVING is the filter for groups, and it can test COUNT(*).",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT ShipCountry, COUNT(*) AS order_count\nFROM dbo.Orders\nGROUP BY ShipCountry\nHAVING COUNT(*) > 30;"
+    }
+   ],
+   "short": "Countries with over 30 orders"
+  },
+  {
+   "lesson": "L2",
+   "id": "2.8",
+   "prompt": "For each CategoryID in dbo.Products, add up the units in stock. Return: CategoryID, total_units.",
+   "hint": "SUM(UnitsInStock), grouped by CategoryID.",
+   "check": "8 rows, one per category.",
+   "note": "COUNT would count products. SUM adds up what is on the shelf.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CategoryID, SUM(UnitsInStock) AS total_units\nFROM dbo.Products\nGROUP BY CategoryID;"
+    }
+   ],
+   "short": "Stock per category"
+  },
+  {
+   "lesson": "L2",
+   "id": "2.9",
+   "prompt": "For each CategoryID in dbo.Products, add up the units in stock, sorted with the biggest total first. Return: CategoryID, total_units.",
+   "hint": "You can sort by the name you gave the total.",
+   "check": "8 rows. Category 8 is on top with 701 units.",
+   "note": "ORDER BY runs after SELECT, so it can use the alias total_units.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CategoryID, SUM(UnitsInStock) AS total_units\nFROM dbo.Products\nGROUP BY CategoryID\nORDER BY total_units DESC;"
+    }
+   ],
+   "short": "Stock per category, most first"
   },
   {
    "lesson": "L3",
@@ -767,6 +827,51 @@
    "short": "Region vs no region"
   },
   {
+   "lesson": "L6",
+   "id": "6.6",
+   "prompt": "Which products cost more than $30? A product priced at exactly $30 does not count. Return: ProductName, UnitPrice.",
+   "hint": "One table, one condition in WHERE.",
+   "check": "24 products.",
+   "note": "\"More than\" is >, so the $30 product stays out. >= would let it in.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT ProductName, UnitPrice\nFROM dbo.Products\nWHERE UnitPrice > 30;"
+    }
+   ],
+   "short": "Products over $30"
+  },
+  {
+   "lesson": "L6",
+   "id": "6.7",
+   "prompt": "List the products that cost more than $30, sorted by price with the most expensive first. Return: ProductName, UnitPrice.",
+   "hint": "Keep your filter, then ORDER BY the price, descending.",
+   "check": "24 rows, starting at $263.50.",
+   "note": "WHERE picks the rows, then ORDER BY lines them up. SQL Server promises no order without it.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT ProductName, UnitPrice\nFROM dbo.Products\nWHERE UnitPrice > 30\nORDER BY UnitPrice DESC;"
+    }
+   ],
+   "short": "Over $30, priciest first"
+  },
+  {
+   "lesson": "L6",
+   "id": "6.8",
+   "prompt": "List the orders shipped to the USA (ShipCountry = 'USA'). Return: OrderID, ShipCountry, Freight.",
+   "hint": "Text goes in single quotes.",
+   "check": "122 rows.",
+   "note": "One condition, one WHERE. A nice base to build on.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID, ShipCountry, Freight\nFROM dbo.Orders\nWHERE ShipCountry = 'USA';"
+    }
+   ],
+   "short": "Orders to the USA"
+  },
+  {
    "lesson": "L7",
    "id": "7.1",
    "prompt": "List orders shipped to the USA (ShipCountry = 'USA') with freight over $100. Return: OrderID, ShipCountry, Freight.",
@@ -846,6 +951,25 @@
    "short": "1997 by date range"
   },
   {
+   "lesson": "L7",
+   "id": "7.6",
+   "prompt": "List the orders placed in 1997 that were shipped to the USA (ShipCountry = 'USA') with freight over $100. Return: OrderID, ShipCountry, Freight.",
+   "hint": "A year is a date range: from 1 January 1997 up to, but not including, 1 January 1998.",
+   "check": "17 rows.",
+   "note": "A date range keeps the column plain, which lets SQL Server use an index on it.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID, ShipCountry, Freight\nFROM dbo.Orders\nWHERE ShipCountry = 'USA'\n  AND Freight > 100\n  AND OrderDate >= '1997-01-01'\n  AND OrderDate < '1998-01-01';"
+    },
+    {
+     "label": "Another way",
+     "tsql": "SELECT OrderID, ShipCountry, Freight\nFROM dbo.Orders\nWHERE ShipCountry = 'USA'\n  AND Freight > 100\n  AND YEAR(OrderDate) = 1997;"
+    }
+   ],
+   "short": "USA, freight over $100, 1997"
+  },
+  {
    "lesson": "L8",
    "id": "8.1",
    "prompt": "Show the 10 orders with the highest freight. Return: OrderID, ShipCountry, Freight.",
@@ -921,6 +1045,40 @@
    "short": "Late orders by days late"
   },
   {
+   "lesson": "L8",
+   "id": "8.6",
+   "prompt": "From the products that cost more than $30, show only the five most expensive, most expensive first. Return: ProductName, UnitPrice.",
+   "hint": "TOP goes right after SELECT, and ORDER BY decides which five.",
+   "check": "5 rows. The cheapest of them costs $62.50.",
+   "note": "TOP without ORDER BY is any five rows. Together they mean the five priciest.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT TOP 5 ProductName, UnitPrice\nFROM dbo.Products\nWHERE UnitPrice > 30\nORDER BY UnitPrice DESC;"
+    },
+    {
+     "label": "Another way",
+     "tsql": "SELECT ProductName, UnitPrice\nFROM dbo.Products\nWHERE UnitPrice > 30\nORDER BY UnitPrice DESC\nOFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY;"
+    }
+   ],
+   "short": "Top 5 over $30"
+  },
+  {
+   "lesson": "L8",
+   "id": "2.10",
+   "prompt": "Show the three categories (CategoryID in dbo.Products) with the most units in stock, biggest total first. Return: CategoryID, total_units.",
+   "hint": "Same totals and sort, plus TOP.",
+   "check": "3 rows: categories 8, 1 and 2.",
+   "note": "Group, sort, then keep the top few. You will use this pattern a lot.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT TOP 3 CategoryID, SUM(UnitsInStock) AS total_units\nFROM dbo.Products\nGROUP BY CategoryID\nORDER BY total_units DESC;"
+    }
+   ],
+   "short": "Top 3 categories by stock"
+  },
+  {
    "lesson": "L9",
    "id": "9.1",
    "prompt": "Add a freight band to each order: \"High\" for $100 or more, \"Medium\" for $25 or more, otherwise \"Low\". Return: OrderID, Freight, freight_band.",
@@ -994,6 +1152,59 @@
     }
    ],
    "short": "Chained CTEs: band counts"
+  },
+  {
+   "lesson": "L9",
+   "id": "9.6",
+   "prompt": "Label every product by price: \"Budget\" under $20, \"Standard\" from $20 to $30 (both included), and \"Premium\" over $30. Return: ProductName, UnitPrice, price_band.",
+   "hint": "CASE checks each WHEN from the top and stops at the first true one.",
+   "check": "77 rows. A $20 product and a $30 product are both Standard.",
+   "note": "Check the edges first: exactly $20 and exactly $30 both belong to Standard.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT ProductName,\n       UnitPrice,\n       CASE\n           WHEN UnitPrice < 20 THEN 'Budget'\n           WHEN UnitPrice <= 30 THEN 'Standard'\n           ELSE 'Premium'\n       END AS price_band\nFROM dbo.Products;"
+    }
+   ],
+   "short": "Price bands"
+  },
+  {
+   "lesson": "L9",
+   "id": "9.7",
+   "prompt": "Count the products in each price band: \"Budget\" under $20, \"Standard\" from $20 to $30 (both included), and \"Premium\" over $30. Return: price_band, product_count.",
+   "hint": "GROUP BY cannot use the alias, so repeat the CASE there, or label the rows in a CTE first.",
+   "check": "3 rows that add up to 77.",
+   "note": "Label first, then count the labels. A CTE saves writing the CASE twice.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH banded AS (\n    SELECT CASE\n           WHEN UnitPrice < 20 THEN 'Budget'\n           WHEN UnitPrice <= 30 THEN 'Standard'\n           ELSE 'Premium'\n       END AS price_band\n    FROM dbo.Products\n)\nSELECT price_band, COUNT(*) AS product_count\nFROM banded\nGROUP BY price_band;"
+    },
+    {
+     "label": "Another way",
+     "tsql": "SELECT CASE\n           WHEN UnitPrice < 20 THEN 'Budget'\n           WHEN UnitPrice <= 30 THEN 'Standard'\n           ELSE 'Premium'\n       END AS price_band,\n       COUNT(*) AS product_count\nFROM dbo.Products\nGROUP BY CASE\n           WHEN UnitPrice < 20 THEN 'Budget'\n           WHEN UnitPrice <= 30 THEN 'Standard'\n           ELSE 'Premium'\n       END;"
+    }
+   ],
+   "short": "Products per price band"
+  },
+  {
+   "lesson": "L9",
+   "id": "9.8",
+   "prompt": "Count the products in each price band: \"Budget\" under $20, \"Standard\" from $20 to $30 (both included), and \"Premium\" over $30. Sort the rows Budget, Standard, Premium. Return: price_band, product_count.",
+   "hint": "A to Z would put Premium before Standard. Give ORDER BY its own CASE, or sort by the lowest price in each band.",
+   "check": "Budget, then Standard, then Premium.",
+   "note": "Sort by the meaning, not the spelling.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH banded AS (\n    SELECT CASE\n           WHEN UnitPrice < 20 THEN 'Budget'\n           WHEN UnitPrice <= 30 THEN 'Standard'\n           ELSE 'Premium'\n       END AS price_band\n    FROM dbo.Products\n)\nSELECT price_band, COUNT(*) AS product_count\nFROM banded\nGROUP BY price_band\nORDER BY CASE price_band WHEN 'Budget' THEN 1 WHEN 'Standard' THEN 2 ELSE 3 END;"
+    },
+    {
+     "label": "Another way",
+     "tsql": "SELECT CASE\n           WHEN UnitPrice < 20 THEN 'Budget'\n           WHEN UnitPrice <= 30 THEN 'Standard'\n           ELSE 'Premium'\n       END AS price_band,\n       COUNT(*) AS product_count\nFROM dbo.Products\nGROUP BY CASE\n           WHEN UnitPrice < 20 THEN 'Budget'\n           WHEN UnitPrice <= 30 THEN 'Standard'\n           ELSE 'Premium'\n       END\nORDER BY MIN(UnitPrice);"
+    }
+   ],
+   "short": "Price bands in shelf order"
   },
   {
    "lesson": "L10",
@@ -1281,6 +1492,81 @@
    "short": "The fan-out trap"
   },
   {
+   "lesson": "J",
+   "id": "J11",
+   "prompt": "Show every order next to the company name of the customer who placed it. Return: OrderID, CompanyName.",
+   "hint": "Orders and Customers share CustomerID.",
+   "check": "830 rows, one per order.",
+   "note": "Each order finds its one customer, so the join adds a column and keeps the row count.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT o.OrderID, c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID;"
+    }
+   ],
+   "short": "Every order with its customer"
+  },
+  {
+   "lesson": "J",
+   "id": "J12",
+   "prompt": "Show the orders shipped to France (ShipCountry = 'France') next to the company name of the customer who placed each one. Return: OrderID, CompanyName.",
+   "hint": "Join first, then filter with WHERE.",
+   "check": "77 rows.",
+   "note": "The join builds the wider table and WHERE trims it.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT o.OrderID, c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID\nWHERE o.ShipCountry = 'France';"
+    }
+   ],
+   "short": "Orders to France with customer"
+  },
+  {
+   "lesson": "J",
+   "id": "J13",
+   "prompt": "For orders shipped to France (ShipCountry = 'France'), count the orders for each customer. Return: CompanyName, order_count.",
+   "hint": "GROUP BY the company name, then COUNT(*).",
+   "check": "10 customers. The counts add up to 77.",
+   "note": "The rows you filtered are the rows that get counted.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT c.CompanyName, COUNT(*) AS order_count\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID\nWHERE o.ShipCountry = 'France'\nGROUP BY c.CompanyName;"
+    }
+   ],
+   "short": "French-bound orders per customer"
+  },
+  {
+   "lesson": "J",
+   "id": "J14",
+   "prompt": "List every customer with their order numbers, one row per order. A customer with no orders must still appear, with NULL as the OrderID. Return: CustomerID, CompanyName, OrderID.",
+   "hint": "Start FROM Customers and LEFT JOIN Orders.",
+   "check": "832 rows: 830 orders, plus 2 customers with NULL.",
+   "note": "LEFT JOIN keeps every row of the left table. INNER JOIN would quietly drop those 2 customers.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT c.CustomerID, c.CompanyName, o.OrderID\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o\n    ON c.CustomerID = o.CustomerID;"
+    }
+   ],
+   "short": "All customers and their orders"
+  },
+  {
+   "lesson": "J",
+   "id": "J15",
+   "prompt": "Count the orders for every customer. A customer with no orders must appear with 0. Return: CustomerID, CompanyName, order_count.",
+   "hint": "LEFT JOIN, then count the OrderID column instead of the rows.",
+   "check": "91 rows. PARIS and FISSA show 0.",
+   "note": "COUNT(o.OrderID) skips NULL, so no orders means 0. COUNT(*) would say 1.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT c.CustomerID, c.CompanyName, COUNT(o.OrderID) AS order_count\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o\n    ON c.CustomerID = o.CustomerID\nGROUP BY c.CustomerID, c.CompanyName;"
+    }
+   ],
+   "short": "Order count including zero"
+  },
+  {
    "id": "D1",
    "prompt": "Using a subquery with IN: list customers who placed at least one order shipped to Germany. Return: CustomerID, CompanyName.",
    "hint": "The subquery returns a list of CustomerIDs from Orders.",
@@ -1430,6 +1716,25 @@
     "cte"
    ],
    "difficulty": 3
+  },
+  {
+   "lesson": "W1",
+   "id": "W1.4",
+   "prompt": "For orders placed in July 1996, show each order with the total freight of all July 1996 orders beside it, rounded to 2 decimals (month_freight). Sort by OrderDate, then OrderID. Return: OrderID, OrderDate, Freight, month_freight.",
+   "hint": "SUM(Freight) OVER () adds up every row WHERE kept, without collapsing them.",
+   "check": "22 rows; month_freight is 1288.18 on each.",
+   "note": "A window total sits beside each row, so no GROUP BY is needed.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID,\n       OrderDate,\n       Freight,\n       ROUND(SUM(Freight) OVER (), 2) AS month_freight\nFROM dbo.Orders\nWHERE OrderDate >= '1996-07-01'\n  AND OrderDate <  '1996-08-01'\nORDER BY OrderDate, OrderID;"
+    }
+   ],
+   "short": "July 1996 freight total on every row",
+   "concepts": [
+    "over"
+   ],
+   "difficulty": 2
   },
   {
    "lesson": "W2",
@@ -1583,6 +1888,26 @@
     "dates"
    ],
    "difficulty": 4
+  },
+  {
+   "lesson": "W4",
+   "id": "W4.3",
+   "prompt": "For orders placed in July 1996, show a running total of Freight that starts again for each employee, rounded to 2 decimals (running_freight). Within an employee go by OrderDate; if two share a date, the lower OrderID comes first and the total grows one order at a time. Sort by EmployeeID, OrderDate, OrderID. Return: EmployeeID, OrderID, OrderDate, Freight, running_freight.",
+   "hint": "Keep your running total and add PARTITION BY EmployeeID inside OVER.",
+   "check": "22 rows. The total restarts whenever EmployeeID changes.",
+   "note": "PARTITION BY restarts the window for each group and keeps every row.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT EmployeeID,\n       OrderID,\n       OrderDate,\n       Freight,\n       ROUND(SUM(Freight) OVER (PARTITION BY EmployeeID\n                                ORDER BY OrderDate, OrderID\n                                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), 2) AS running_freight\nFROM dbo.Orders\nWHERE OrderDate >= '1996-07-01'\n  AND OrderDate <  '1996-08-01'\nORDER BY EmployeeID, OrderDate, OrderID;"
+    }
+   ],
+   "short": "Running freight per employee, July 1996",
+   "concepts": [
+    "running-total",
+    "partition-by"
+   ],
+   "difficulty": 3
   },
   {
    "lesson": "W5",
@@ -2400,17 +2725,19 @@
   {
    "lesson": "FQ1",
    "id": "FQ1.1",
-   "prompt": "Which companies supply Northwind? Show every row and column of dbo.Suppliers.",
-   "hint": "Use `SELECT *` for every column. On the next line use `FROM` and the full table name `dbo.Suppliers`. End with a semicolon.",
-   "check": "29 rows and 8 columns (SupplierID through Phone).",
-   "note": "The star is a good first look at a small table. Soon you will ask for only the columns you need.",
+   "seek": "Osaka",
+   "found": "Mayumi's is the supplier in Osaka.",
+   "prompt": "List every supplier with its city. Then find the one in Osaka in your list.\n\nReturn: CompanyName and City for every supplier (table dbo.Suppliers).",
+   "hint": "Name the two columns after `SELECT`, with a comma between them. Then `FROM` and the table.",
+   "check": "29 rows and 2 columns. Find Osaka in the City column.",
+   "note": "It is Mayumi's. Every supplier is still listed; you only chose which facts to see.",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT *\nFROM dbo.Suppliers;"
+     "tsql": "SELECT CompanyName,\n       City\nFROM dbo.Suppliers;"
     }
    ],
-   "short": "All of Suppliers",
+   "short": "List suppliers, find Osaka",
    "concepts": [
     "select"
    ],
@@ -2419,17 +2746,19 @@
   {
    "lesson": "FQ1",
    "id": "FQ1.2",
-   "prompt": "Northwind keeps one record per staff member in dbo.Employees. Show every row and column.",
-   "hint": "For suppliers we used `SELECT * FROM dbo.Suppliers;`. Keep the star and change the table after `FROM` to `dbo.Employees`.",
-   "check": "9 rows and 11 columns (EmployeeID through ReportsTo).",
-   "note": "Each row is one employee and each column is one fact about them.",
+   "seek": "Nancy",
+   "found": "Nancy is based in Seattle.",
+   "prompt": "List every employee with their city. Then find Nancy in your list.\n\nReturn: FirstName and City for every employee (table dbo.Employees).",
+   "hint": "Two column names after `SELECT`, then `FROM` and the table.",
+   "check": "9 rows and 2 columns. Find Nancy in the FirstName column.",
+   "note": "Nancy is in Seattle. Each row is one person, so her city sits right beside her name.",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT *\nFROM dbo.Employees;"
+     "tsql": "SELECT FirstName,\n       City\nFROM dbo.Employees;"
     }
    ],
-   "short": "All of Employees",
+   "short": "List staff, find Nancy",
    "concepts": [
     "select"
    ],
@@ -2438,17 +2767,17 @@
   {
    "lesson": "FQ1",
    "id": "FQ1.3",
-   "prompt": "Build a call list of suppliers.\n\nReturn: CompanyName, City and Country, in that order, for every supplier.",
+   "prompt": "Build a contact list of suppliers.\n\nReturn: CompanyName, ContactName and ContactTitle, in that order, for every supplier (table dbo.Suppliers).",
    "hint": "List the three column names after SELECT, separated by commas.",
-   "check": "29 rows and 3 columns, in the order CompanyName, City, Country.",
+   "check": "29 rows and 3 columns, in the order CompanyName, ContactName, ContactTitle.",
    "note": "Picking columns never removes rows, so you still get all 29 suppliers.",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT CompanyName,\n       City,\n       Country\nFROM dbo.Suppliers;"
+     "tsql": "SELECT CompanyName,\n       ContactName,\n       ContactTitle\nFROM dbo.Suppliers;"
     }
    ],
-   "short": "Supplier call list",
+   "short": "Supplier contacts",
    "concepts": [
     "select"
    ],
@@ -2496,17 +2825,17 @@
   {
    "lesson": "FQ1",
    "id": "FQ1.6",
-   "prompt": "Find the most expensive products.\n\nReturn: ProductName and UnitPrice (table dbo.Products) for the 3 products with the highest UnitPrice, most expensive first.",
+   "prompt": "Which orders cost the most to ship?\n\nReturn: OrderID and Freight (table dbo.Orders) for the 3 orders with the highest Freight, highest first.",
    "hint": "Sort from high to low with DESC, then keep the first 3 rows with TOP.",
-   "check": "3 rows: Côte de Blaye (263.5), Thüringer Rostbratwurst (123.79), Mishi Kobe Niku (97).",
+   "check": "3 rows. The first is order 10540, with freight 1007.64.",
    "note": "Without ORDER BY, TOP 3 would return three rows in no promised order. Sort first, then cut.",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT TOP 3 ProductName,\n       UnitPrice\nFROM dbo.Products\nORDER BY UnitPrice DESC;"
+     "tsql": "SELECT TOP 3 OrderID,\n       Freight\nFROM dbo.Orders\nORDER BY Freight DESC;"
     }
    ],
-   "short": "Three priciest products",
+   "short": "Three costliest shipments",
    "concepts": [
     "select",
     "sort"
@@ -2535,17 +2864,17 @@
   {
    "lesson": "FQ1",
    "id": "FQ1.8",
-   "prompt": "Which countries do our suppliers come from?\n\nReturn: each Country once from dbo.Suppliers, sorted A to Z.",
-   "hint": "DISTINCT goes right after SELECT. Sort with ORDER BY Country.",
-   "check": "16 rows, one per country, from Australia to USA.",
-   "note": "29 suppliers but only 16 countries. DISTINCT folds repeated values into one row.",
+   "prompt": "Which job titles do our customers' contacts have?\n\nReturn: each ContactTitle once from dbo.Customers, sorted A to Z.",
+   "hint": "DISTINCT goes right after SELECT. Sort with ORDER BY ContactTitle.",
+   "check": "12 rows, one per job title, starting with Accounting Manager.",
+   "note": "91 customers but only 12 job titles. DISTINCT folds repeated values into one row.",
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT DISTINCT Country\nFROM dbo.Suppliers\nORDER BY Country;"
+     "tsql": "SELECT DISTINCT ContactTitle\nFROM dbo.Customers\nORDER BY ContactTitle;"
     }
    ],
-   "short": "Supplier countries",
+   "short": "Contact job titles",
    "concepts": [
     "select",
     "sort"

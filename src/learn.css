@@ -12,7 +12,7 @@
 .pips i.d{background:var(--ok)} .pips i.c{background:var(--sky)}
 /* Today card (learning state) */
 .hcard.today .tstep{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 2px}
-.tkind{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sky)}
+.tkind{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--skyt,var(--sky))}
 .ttitle{font-family:var(--round);font-size:24px;font-weight:600;margin:0;line-height:1.25}
 .tdesc{margin:0;color:var(--muted);font-size:15px;line-height:1.5;max-width:56ch}
 .steprow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;padding:0;list-style:none}
@@ -53,7 +53,7 @@
 .stop{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0;cursor:pointer;color:var(--fg)}
 .stop .m{width:38px;height:38px;border-radius:50%;background:var(--card);border:2.4px solid var(--ink);display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--muted)}
 .stop.d .m{background:var(--ok);border-color:var(--ink);color:var(--card)}
-.stop.c .m{width:50px;height:50px;background:var(--card);border-width:3px;border-color:var(--sky);color:var(--sky);box-shadow:0 0 0 7px color-mix(in srgb,var(--sky) 15%,transparent)}
+.stop.c .m{width:50px;height:50px;background:var(--card);border-width:3px;border-color:var(--sky);color:var(--skyt,var(--sky));box-shadow:0 0 0 7px color-mix(in srgb,var(--sky) 15%,transparent)}
 .stop.soon .m{border-style:dashed;opacity:.7}
 .stop .lb{position:absolute;top:calc(100% + 6px);text-align:center;white-space:nowrap;font-size:14px;font-weight:600;line-height:1.25}
 .stop .lb small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
@@ -72,7 +72,7 @@
 .llist li.d .n{background:var(--ok);color:var(--card)}
 .llist li.c{background:color-mix(in srgb,var(--sky) 10%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sky) 45%,transparent)}
 .llist li.c .n{background:var(--sky);color:var(--onprimary)}
-.llist li .sub{display:block;font-size:12px;color:var(--sky);font-weight:600}
+.llist li .sub{display:block;font-size:12px;color:var(--skyt,var(--sky));font-weight:600}
 .topic .acts{display:flex;flex-direction:column;gap:10px;align-items:stretch}
 .topic .acts .btn.primary{padding:11px 16px;font-size:15px;text-align:center}
 .topic .acts .row{display:flex;justify-content:space-between;gap:10px;font-size:14px}
@@ -96,7 +96,7 @@
 .plist li.cur{display:block;padding:8px 0 12px}
 .plist li.cur .hcard{margin-left:0;padding:16px 16px 18px}
 .plist li.cur .hd{display:flex;gap:12px;align-items:center;margin-bottom:8px}
-.plist li.cur .hd .m{width:40px;height:40px;border-radius:50%;background:var(--card);border:3px solid var(--sky);display:grid;place-items:center;font-weight:600;color:var(--sky);flex:none}
+.plist li.cur .hd .m{width:40px;height:40px;border-radius:50%;background:var(--card);border:3px solid var(--sky);display:grid;place-items:center;font-weight:600;color:var(--skyt,var(--sky));flex:none}
 .plist .home{display:flex;gap:12px;align-items:center;color:var(--muted);font-size:13px;padding:8px 0 0 2px}
 /* lesson reader */
 #learnv{overflow:auto}
@@ -111,7 +111,7 @@
 .stepper li.later::before{background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ink) 18%,transparent) 0 6px,transparent 6px 10px)}
 .stepper li small{font-weight:400;color:var(--muted);font-size:11.5px}
 .lcard h1{font-family:var(--round);font-size:28px;font-weight:600;margin:4px 0 10px;line-height:1.2}
-.lcard .kick{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--sky)}
+.lcard .kick{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--skyt,var(--sky))}
 .lcard p{font-size:16px;line-height:1.6;margin:0 0 12px;max-width:62ch}
 .lcard code,.bridge code{font-family:var(--mono);font-size:.88em;background:var(--panel2);padding:1px 6px;border-radius:6px}
 .keyline{font-family:var(--mono);font-size:14.5px;background:var(--code);border:1.5px dashed color-mix(in srgb,var(--ink) 40%,transparent);border-radius:12px;padding:10px 14px;margin:4px 0 14px;color:var(--codefg)}
@@ -132,10 +132,12 @@
 .fakecm pre{margin:0;padding-left:14px;font:inherit;white-space:pre}
 .edbar .note{font-size:13px;color:var(--muted);margin-right:auto}
 .results .gridwrap{max-height:none}
+/* Side by side: the rows scroll in their own box and the query stays in sight. */
+.app.duo.v-practice.resown .results .gridwrap{max-height:max(150px,calc(var(--resroom,400px) - 180px));overflow:auto}
 .grid tr.pa td:first-child{box-shadow:inset 4px 0 0 var(--kw)}
 .grid tr.pb td:first-child{box-shadow:inset 4px 0 0 var(--str)}
 .grid tr.br td{border-top:2px solid color-mix(in srgb,var(--ink) 30%,transparent)}
-.grid td.rn{font-weight:600;color:var(--sky);text-align:center}
+.grid td.rn{font-weight:600;color:var(--skyt,var(--sky));text-align:center}
 .notice{margin:0;padding-left:20px;font-size:15px;line-height:1.6}
 .anno{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center;padding:8px 2px 0}
 /* Try it */
@@ -144,7 +146,7 @@
 .tryq{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
 .predict td.rn{padding:3px 8px}
 .predict input{width:46px;font:600 13px var(--mono);text-align:center;border:1.5px dashed color-mix(in srgb,var(--ink) 45%,transparent);border-radius:8px;background:var(--card);color:var(--fg);padding:3px 0}
-.predict input.f{border-style:solid;border-color:var(--sky);color:var(--sky)}
+.predict input.f{border-style:solid;border-color:var(--sky);color:var(--skyt,var(--sky))}
 .hints{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .hint{font-size:14px;padding:10px 12px;border-radius:12px;background:var(--panel);border-left:4px solid var(--warn)}
 .hint b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--warn);display:block}
@@ -220,7 +222,7 @@
 /* views */
 #pathv{grid-column:1/-1;grid-row:2;overflow:auto;min-width:0;padding:30px max(24px,env(safe-area-inset-right,0px)) 110px max(24px,env(safe-area-inset-left,0px))}
 .app:not(.v-path) #pathv,.app:not(.v-learn) #learnv,.app:not(.v-learn) #lrail{display:none}
-.app.v-path nav.rail,.app.v-path #rh,.app.v-path main,.app.v-path #dh,.app.v-path aside.drawer,.app.v-path #railToggle,.app.v-path #railBtn{display:none!important}
+.app.v-path nav.rail,.app.v-path #rh,.app.v-path main,.app.v-path #dh,.app.v-path aside.drawer:not(.open),.app.v-path #railToggle,.app.v-path #railBtn{display:none!important}
 .app.v-learn #rail,.app.v-learn main,.app.v-learn #railBtn{display:none!important}
 #learnv{grid-column:3;grid-row:2;min-width:0;padding:22px 24px 0}
 .app.v-path #prog,.app.v-path #pbar,.app.v-learn #prog,.app.v-learn #pbar{display:none}
@@ -249,7 +251,7 @@ nav.lrail{padding-top:4px}
 .ol .steps li>button:hover{color:var(--fg)}
 .ol .steps li.sk::before{background:none;border-style:dashed;border-color:var(--ok)}
 .ol .lrow:focus-visible,.ol .steps button:focus-visible,.llist .lrow:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px}
-.llink{display:block;margin:2px 0 8px 8px;background:none;border:0;padding:4px 6px;font:inherit;font-size:12.5px;color:var(--sky);cursor:pointer;text-align:left;border-radius:6px}
+.llink{display:block;margin:2px 0 8px 8px;background:none;border:0;padding:4px 6px;font:inherit;font-size:12.5px;color:var(--skyt,var(--sky));cursor:pointer;text-align:left;border-radius:6px}
 .llink:hover{background:color-mix(in srgb,var(--sky) 10%,transparent)}
 /* path */
 .stop:focus-visible .m{outline:2.5px solid var(--focus,var(--sky));outline-offset:3px}
@@ -468,11 +470,11 @@ main.lwu-on>.qcard:not(.lwu),main.lwu-on>.editor-wrap,main.lwu-on>.results,main.
 .reader .lres table.grid,#lwu .lres table.grid,.reader .predict .grid{width:max-content;min-width:0}
 /* E/fill reflow (phone) */
 pre.scaffold.reflow{line-height:1.6!important}
-.bmark{display:inline-block;min-width:1.6em;padding:0 5px;border-radius:6px;border:1.5px dashed color-mix(in srgb,var(--sky) 70%,transparent);color:var(--sky);font-weight:600;text-align:center;line-height:1.35}
+.bmark{display:inline-block;min-width:1.6em;padding:0 5px;border-radius:6px;border:1.5px dashed color-mix(in srgb,var(--sky) 70%,transparent);color:var(--skyt,var(--sky));font-weight:600;text-align:center;line-height:1.35}
 .bmark.on{border-style:solid;color:var(--fg);background:color-mix(in srgb,var(--sky) 12%,transparent)}
 .blist{list-style:none;margin:-4px 0 12px;padding:0;display:flex;flex-direction:column;gap:8px}
 .blab{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:center;font-size:13.5px;color:var(--muted)}
-.blab .bn{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--sky);border:1.5px solid color-mix(in srgb,var(--sky) 60%,transparent)}
+.blab .bn{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--skyt,var(--sky));border:1.5px solid color-mix(in srgb,var(--sky) 60%,transparent)}
 .blab .blank{width:100%!important;box-sizing:border-box;min-height:40px;font-size:16px}
 @media (max-width:760px){
   /* E: predict code wraps instead of cutting off */
@@ -509,13 +511,13 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hstrip{padding:2px 2px 0}
 .hshead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
 .hshead h2,.hshort>h2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
-.hshead .lnk{color:var(--sky);text-decoration:none;font-size:13.5px;min-height:32px;padding:4px 2px}
+.hshead .lnk{color:var(--skyt,var(--sky));text-decoration:none;font-size:13.5px;min-height:32px;padding:4px 2px}
 .hstops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .hstop{width:100%;min-height:68px;background:none;border:0;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-family:inherit;color:var(--muted);border-radius:12px}
 .hstop:hover{background:color-mix(in srgb,var(--sky) 8%,transparent)}
 .hstop .ring{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line));font:600 11px var(--mono);color:var(--muted);flex:none}
 .hstop.d .ring{background:var(--ok);border:0;color:var(--card);font-size:13px}
-.hstop.c .ring{width:34px;height:34px;border:2.4px solid var(--sky);background:var(--card);color:var(--sky);box-shadow:0 0 0 4px color-mix(in srgb,var(--sky) 14%,transparent)}
+.hstop.c .ring{width:34px;height:34px;border:2.4px solid var(--sky);background:var(--card);color:var(--skyt,var(--sky));box-shadow:0 0 0 4px color-mix(in srgb,var(--sky) 14%,transparent)}
 .hstop .ring.wide{font-size:9.5px;letter-spacing:-.02em}
 .hstop .nm{font-size:11.5px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
 .hstop.c .nm{color:var(--fg);font-weight:600}
@@ -642,6 +644,9 @@ pre.scaffold.reflow{line-height:1.6!important}
 .fqout:empty{display:none}
 .fqout .gridwrap{max-width:100%;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
 .fqout .status{margin:0}
+.fqact .hpick[hidden]{display:none}
+#fqSay.stale{visibility:hidden}
+.fqbox.alone .fqline{color:var(--fg)}
 .fqwin{margin:8px 0 0;text-align:center;font-weight:600;color:var(--ok)}
 .fqact{display:flex;align-items:center;gap:8px}
 .fqact .btn.primary{flex:1;min-height:46px;font-size:16px}
@@ -704,7 +709,7 @@ pre.scaffold.reflow{line-height:1.6!important}
   .holess li.c button{background:color-mix(in srgb,var(--sky) 13%,var(--card));font-weight:600}
   .holess .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--mono);border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line));color:var(--muted)}
   .holess li.d .n{background:var(--ok);border:0;color:var(--card)}
-  .holess li.c .n{border:2px solid var(--sky);color:var(--sky);background:var(--card)}
+  .holess li.c .n{border:2px solid var(--sky);color:var(--skyt,var(--sky));background:var(--card)}
   .hocap{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
   .honext .dash{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,var(--line))}
   .honext small{margin-left:auto;color:var(--muted);font-size:12.5px}
@@ -713,7 +718,7 @@ pre.scaffold.reflow{line-height:1.6!important}
 /* Path: stops open in place (accordion) */
 .plist li.st .stl{min-height:44px;display:flex;flex-direction:column;justify-content:center;width:100%;box-sizing:border-box}
 .plist li.st .stl:focus-visible{outline:2px solid var(--focus,var(--sky));outline-offset:2px;border-radius:10px}
-.plist li.st.c .m{border-color:var(--sky);color:var(--sky)}
+.plist li.st.c .m{border-color:var(--sky);color:var(--skyt,var(--sky))}
 .plist li.cur.open{scroll-margin-top:10px}
 .topic .pnote{margin:2px 0 14px;font-size:14px;color:var(--muted)}
 
@@ -922,3 +927,26 @@ pre.scaffold.reflow{line-height:1.6!important}
 .hcol1>.hline{text-align:center}
 .toolscard .iconbtn,:root.lofi .toolscard .iconbtn{background:none;border-color:transparent;box-shadow:none;color:var(--muted)}
 :root.lofi .toolscard .iconbtn::after{display:none}
+.hcard.pcan.pcanm{padding:0;gap:0}.canhead{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 18px;background:none;border:0;font:inherit;color:var(--fg);text-align:left;cursor:pointer}
+.canhead .ct{flex:1;font:600 16px/1.3 var(--round)}.canhead small{font-size:14px;color:var(--ok)}.canhead .cv{color:var(--muted);font-size:13px}
+.canhead:focus-visible{outline:2px solid var(--focus,var(--kw));outline-offset:-3px}.pcan.pcanm .canlist{padding:0 18px 10px;margin:0}
+
+/* Sky on a lesson task's editor bar: no height of her own; away while the keyboard is up, on very short screens and with Sky off. */
+.edbar .tasksky{order:-1;margin-right:auto;margin-left:6px;align-self:flex-end;position:relative;width:44px;height:0;margin-bottom:-6px;pointer-events:none}
+.editor-wrap.kbsnap .tasksky,:root.sky-hidden .tasksky{display:none}
+@media (max-height:500px){.edbar .tasksky{display:none}}
+.tplain{margin:-2px 0 6px;font-size:13.5px;color:var(--muted)}
+.topnav a.open{color:var(--fg);background:color-mix(in srgb,var(--sky) 12%,transparent)}
+#app.drawer-open aside.drawer.open{display:flex!important}
+.pcan .canreq{margin:0;font-size:14px}.pcan .canreq .lnk{min-height:40px}.pcan.pcanm .canreq{padding:0 18px 6px}
+@media (min-width:761px) and (max-width:820px){ header .brandrow .bname{display:none} }
+
+/* lesson complete: the Path's own "What you can do" line turns to done, and where they are */
+.lfin .lfcan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-width:340px;width:100%;text-align:left}
+.lfcan li{display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.35}
+.lfcan i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:2px solid var(--ok);background:var(--ok);color:var(--card);font:700 13px/1 var(--sans);font-style:normal;animation:lfdone .5s ease .5s backwards}
+@keyframes lfdone{from{background:transparent;border-color:var(--line);color:transparent}}
+.lfin .lfwhere{font-size:14px}
+.lfin .lfstop{font:600 16px/1.3 var(--round);color:var(--ok)}
+@media (prefers-reduced-motion:reduce){.lfcan i{animation:none}}
+@media (max-height:720px){ .lfin{padding-top:12px} .lfin[open]{gap:7px} .lfin .lfsky{height:84px} .lfin h2{font-size:23px} .lfin p,.lfcan li{font-size:14px} .lfin .lfgo{margin-top:2px} }

@@ -169,16 +169,17 @@
     var now = new Date(), today = iso(now), was = get('remindSet', null);
     if (was && new Date(was) <= now && iso(new Date(was)) === today) put('remindSent', today);   // today's has gone out
     if (w.done || !w.day || w.day > today) call(LN, 'removeAllDeliveredNotifications');          // nothing left to remind about
-    if (get('remind', false) !== true || !w.day) return unschedule();
+    var shop = window.__sqlLabDaily && window.__sqlLabDaily();    // today's question at the shop: a new one every day once lessons have begun
+    if (get('remind', false) !== true || !(w.day || shop && shop.ready)) return unschedule();
     return granted('checkPermissions').then(function (ok) {
       if (!ok) return unschedule();
-      var time = get('remindAt', DEFAULT_TIME), day = w.day > today ? w.day : today, when = at(day, time);
-      if (day === today && (w.done || get('remindSent', null) === today || when <= now)) {
+      var time = get('remindAt', DEFAULT_TIME), day = shop && shop.ready ? today : w.day > today ? w.day : today, when = at(day, time);
+      if (day === today && ((shop && shop.ready ? !shop.open : w.done) || get('remindSent', null) === today || when <= now)) {
         var t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1); when = at(iso(t), time);
       }
       return unschedule().then(function () {
         put('remindSet', when.toISOString());
-        return call(LN, 'schedule', {notifications: [{id: REMIND_ID, title: 'SQL Lab', body: 'A few warm-up questions are ready when you are.',
+        return call(LN, 'schedule', {notifications: [{id: REMIND_ID, title: 'SQL Lab', body: shop && shop.ready ? 'Today at the shop: ' + shop.title(iso(when)) : 'A few warm-up questions are ready when you are.',
           schedule: {at: when, allowWhileIdle: true}, isExactNotification: false}]});   // the default would ask for exact alarms
       });
     });
@@ -189,7 +190,7 @@
     return (remindQueue = remindQueue.then(planReminder).catch(function () {}));
   }
   function remindSoon(k) {   // called for every saved key: only these change the plan
-    if (/^nwlab\.(.+\.)?(review|remind|remindAt|world)$/.test(k) && !remindTimer) remindTimer = setTimeout(syncReminder, document.hidden ? 0 : 1000);
+    if (/^nwlab\.(.+\.)?(review|remind|remindAt|world|daily|learn)$/.test(k) && !remindTimer) remindTimer = setTimeout(syncReminder, document.hidden ? 0 : 1000);
   }
 
   // the Settings row, added to the app's own sheet when it opens
@@ -197,7 +198,7 @@
     if (!LN || !sheet || sheet.querySelector('#grpRemind')) return;
     function el(tag, attrs, kids) { var e = document.createElement(tag); Object.keys(attrs).forEach(function (a) { e.setAttribute(a, attrs[a]); }); (kids || []).forEach(function (k) { e.append(k); }); return e; }
     var status = el('small', {}), note = el('p', {'class': 'setsub', id: 'remindNote', role: 'status'});
-    var sw = el('button', {'class': 'switch', id: 'setRemind', type: 'button', role: 'switch', 'aria-label': 'Warm-up reminder', 'aria-checked': 'false'});
+    var sw = el('button', {'class': 'switch', id: 'setRemind', type: 'button', role: 'switch', 'aria-label': 'Daily reminder', 'aria-checked': 'false'});
     var time = el('input', {type: 'time', id: 'setRemindAt', 'aria-label': 'Reminder time'});
     time.value = get('remindAt', DEFAULT_TIME);
     var timeLabel = el('span', {'class': 'lbl'}, ['Time']);
@@ -215,7 +216,7 @@
     };
     time.onchange = function () { if (!time.value) time.value = DEFAULT_TIME; put('remindAt', time.value); show(true); syncReminder(); };
     var grid = el('div', {'class': 'setgrid'}, [
-      el('span', {'class': 'lbl'}, ['Remind me when a warm-up is ready', el('small', {}, ['At most one quiet notification a day.'])]), sw, timeLabel, time]);
+      el('span', {'class': 'lbl'}, ['Remind me when something new is ready', el('small', {}, ['At most one quiet notification a day.'])]), sw, timeLabel, time]);
     var group = el('details', {'class': 'setgrp one', id: 'grpRemind'}, [el('summary', {}, [el('span', {}, ['Reminder']), status]),
       el('section', {'class': 'setsec', id: 'setReminder', 'aria-label': 'Reminder settings'}, [el('h3', {}, ['Reminder']), grid, note])]);
     var after = sheet.querySelector('#grpSounds');
@@ -296,6 +297,10 @@
   }, true);
 
   var api = window.SQLNative = {ready: ready, back: back, flush: flush, haptic: haptic, insetTop: insetTop, restored: 0, syncReminder: syncReminder,
+    remindOn: function (time) {   // from the app's own "Remind me tomorrow": asks the phone once, then the same switch as Settings
+      return granted('checkPermissions').then(function (ok) { return ok || granted('requestPermissions'); }).then(function (ok) {
+        if (ok) { put('remindAt', time); put('remind', true); syncReminder(); } return ok; });
+    },
     reload: function () { location.reload(); }};
 
   /* ---------- wiring that needs the page ---------- */

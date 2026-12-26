@@ -106,7 +106,7 @@
    "prereqs": [
     "aliases"
    ],
-   "plainDescription": "Make a new column by doing maths on old ones, like price times quantity."
+   "plainDescription": "Make a new column by doing math on old ones, like price times quantity."
   },
   {
    "id": "null-functions",
@@ -239,7 +239,7 @@
   },
   {
    "id": "join-aggregate",
-   "title": "Join, then summarise",
+   "title": "Join, then summarize",
    "stop": "joins",
    "prereqs": [
     "inner-join",
@@ -254,7 +254,7 @@
    "prereqs": [
     "join-aggregate"
    ],
-   "plainDescription": "Spot when a join repeats rows and fix it by summarising before you join."
+   "plainDescription": "Spot when a join repeats rows and fix it by summarizing before you join."
   },
   {
    "id": "case-searched",
@@ -321,7 +321,7 @@
     "group-by",
     "inner-join"
    ],
-   "plainDescription": "Summarise first in a query inside FROM, then use the result like a table."
+   "plainDescription": "Summarize first in a query inside FROM, then use the result like a table."
   },
   {
    "id": "scalar-subquery-select",

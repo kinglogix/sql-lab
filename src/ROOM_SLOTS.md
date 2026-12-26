@@ -46,3 +46,7 @@ the hero SVG**, scaled with it (`--hs`) and clipped to the band's rounded rect. 
 | `band-floor`  | 0, 140, 1120, 30 | the floor strip; Sky's rug is around x 375–535 — keep that clear |
 
 The band is hidden in Classic and on print.
+
+**Sky's room keepsakes** (`src/room.js`) stand in their own layer (`.stage > .kps`) at the fixed `SPOTS` there, in the same hero
+coordinates, clear of the window glass, Sky's rug and the season art. New season art or band features must keep those spots free
+(`test/room.py` checks every season). The "Sky's room" name tag sits on the top edge of the frame, above the window.

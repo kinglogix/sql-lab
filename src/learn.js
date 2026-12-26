@@ -174,6 +174,15 @@ function lessonReveal(wrap){   // keep the focused editor (with its key bar) abo
   const top = Math.max(sr.top, 0) + 6; let d = r.bottom - (bottom - 8); if (d <= 0) return;
   d = Math.min(d, r.top - top); if (d > 0) sc.scrollTop += d;
 }
+// The key bar's words for the lesson this editor belongs to (worked out when the editor is made). Sandbox and reports keep all.
+function lessonWords(){
+  if (view !== 'learn' || store.get('level', null) === 'regular' || !store.get('level', null)) return undefined;
+  const c = LRN.cur, x = c && c.lid && lmetaOf(c.lid), q = x && nwQ(); if (!q) return undefined;
+  const own = x.t.lessonMeta[x.i].practice.map(id => (q.exercises.find(e => e.id === id) || {}).lesson);
+  const sql = []; JSON.stringify(c.les, (k, v) => { if (k === 'solution' || k === 'sql') sql.push(sqlText(v)); return v; });
+  const list = dsId === LDS ? questionsInOrder() : q.exercises, met = wordsUpTo(list, own, sql);
+  return () => met;
+}
 // Keys are cached lesson blocks. Never carry an answer into a test-out or recall.
 const readerDrafts = new WeakMap();
 function mkEditor(host, value, onRun, o={}){
@@ -189,7 +198,7 @@ function mkEditor(host, value, onRun, o={}){
       if (foot) $('#app').append(foot);
     }
     // Match Practice's textarea input so Android sends unfinished words to suggestions.
-    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, autoWrap: true, cm:{inputStyle:'textarea'}, onCheck: o.typing && (() => o.typing.check()), onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: wrap,
+    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, words: lessonWords(), autoWrap: true, cm:{inputStyle:'textarea'}, onCheck: o.typing && (() => o.typing.check()), onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: wrap,
       onLayout: () => {
         // EditorKit sized the editor for the keyboard. Return to content height.
         c.getWrapperElement().style.height = '';
@@ -334,7 +343,7 @@ function renderCallout(b){
   }
   if (v === 'atwork' && other) {
     const rid = ((b.md || '').match(/\b[A-Z]+\d+\.\d+\b/) || [])[0];
-    content.append(el('div',{class:'brow'}, el('button',{class:'lnk',text: rid ? `Practise it at work: ${dsMeta(b.dataset).title} ${rid} →` : `Practise this at work: ${dsMeta(b.dataset).title} questions →`,onclick:() => openAtWork(b.dataset, rid)}),
+    content.append(el('div',{class:'brow'}, el('button',{class:'lnk',text: rid ? `Practice it at work: ${dsMeta(b.dataset).title} ${rid} →` : `Practice this at work: ${dsMeta(b.dataset).title} questions →`,onclick:() => openAtWork(b.dataset, rid)}),
       el('span',{class:'bnote',text:`Switches the dataset to ${dsMeta(b.dataset).title}. “Back to lesson” brings you here.`})));
   }
   body.append(title, content); box.append(icn, body);
@@ -358,7 +367,7 @@ function renderVisual(b, host){
 /* "See it in a spreadsheet": the same idea in something the learner may already use. A second look, folded away; open already for people who
    told us they know Excel or Google Sheets, and after that it stays the way they last left it. Drawn only when it is opened. */
 function renderSheet(b, host){
-  const kept = store.get('sheetView', null), open = typeof kept === 'boolean' ? kept : toolsKnown().some(t => t === 'excel' || t === 'sheets');
+  const kept = store.get('sheetView', null), open = typeof kept === 'boolean' ? kept : !b.folded && toolsKnown().some(t => t === 'excel' || t === 'sheets');
   const wrap = el('div',{class:'lsheet'}), body = el('div',{class:'lsbody',id:'ls-' + b.id});
   const btn = el('button',{type:'button',class:'lsbtn','aria-controls':body.id}); const icn = el('span',{class:'ic','aria-hidden':'true'}); icn.innerHTML = TOOL_ICON.excel;
   const label = el('span',{class:'lslab'}); btn.append(icn, label, el('span',{class:'lschev','aria-hidden':'true',text:'▾'}));
@@ -405,6 +414,8 @@ function close2(a, b){ const x = Number(a), y = Number(b); if (String(a).trim() 
 function gradeTask(b, r, x, sql){ const c = NWEngine.grade(r, x, {db, sql, ref:sqlText(b.solution), prompt:b.prompt || b.question, order:b.order ?? (b.type === 'fill' && NWEngine.asksOrder(b.prompt) ? true : undefined), columns:b.columns, names:b.names, requires:b.requires});
   // lessons show no Expected output tab, so point back at the task
   if (!c.pass) c.why = c.why.replace('Compare a few rows with the expected output.', 'Compare your rows with the task: which rows it asks for, and sorted which way.');
+  const whole = !c.pass && !c.requirement ? wholeList(r, x, sql, sqlText(b.solution), b.seek) : '';
+  if (whole) c.why = whole;
   return c; }
 function lessonTip(msg, sql){ const t = errorTip(msg, sql, dsInfo[LDS].data); return t ? '<br>' + esc(t) : ''; }
 function lessonComma(r, x, sql){ const t = r.columns.length < x.columns.length ? NWEngine.missingComma(sql, dsInfo[LDS].data) : ''; return t ? ' ' + esc(t) : ''; }
@@ -528,6 +539,14 @@ function renderTask(b, opts={}){
       if (!ed.get().replace(/--.*$/gm, '').trim()) ed.set(opts.bring.sql); else if (ed.cm) ed.cm.replaceSelection(opts.bring.sql); else ed.set(ed.get() + '\n' + opts.bring.sql);
       if (ed.cm) ed.cm.focus();
     }}));
+    // Sky keeps them company on the editor's own bar: she stands in its spare room, so it gets no taller.
+    if (opts.sky && window.createSky && skyShow()) {
+      const spot = el('span',{class:'tasksky','aria-hidden':'true'}); bar.insertBefore(spot, bar.lastChild);
+      requestAnimationFrame(() => { if (!spot.isConnected) return; try {
+        const s = createSky(spot, {coat:'red', size:30, style:'cel', x:0, bowls:false, clickToJump:false}); s.setState('idle');
+        LRN.disposers.push(() => { try { s.destroy(); } catch (e) {} });
+      } catch (e) {} });
+    }
     box.append(el('div',{class:'editor-wrap'}, bar, host), fb, out); if (again) box.append(el('div',{class:'tact2'}, again));
     const starter = sqlText(b.starter);
     const onDraft = opts.saveDraft && ((draft, changed) => {
@@ -808,8 +827,15 @@ function renderStep(R){
   if (c.applying) return renderReport(R,c);
   if (c.step === 'understand') {
     const card = stepCard('Understand' + mins, les.title); R.append(card);
-    { const tl = toolLine(lid); if (tl) card.append(el('p',{class:'toolline',id:'toolLine',text:tl})); }
-    for (const b of st.blocks) { if (b.type === 'text') { const d = el('div',{class:'lmd'}); d.innerHTML = lmd(b.md); card.append(d); } else if (b.type === 'visual') renderVisual(b, card); else if (b.type === 'sheet') renderSheet(b, card); else if (b.type === 'callout') card.append(renderCallout(b)); }
+    // Excel and Sheets people get one mention of their tool per step: the spreadsheet picture, else the callout, else the one-line opener.
+    const sheetish = t => t === 'excel' || t === 'sheets';
+    const sheet = toolsKnown().some(sheetish) && st.blocks.find(b => b.type === 'sheet');
+    const picture = sheet && !sheet.folded;   // a folded one is only a button, so the opening line still says it
+    const theirs = b => b.type === 'callout' && !b.sql && (b.variant === 'bridge' || b.variant === 'tableau') && sheetish(bridgeFor(b)?.tool);
+    const blocks = st.blocks.filter(b => !(sheet && theirs(b)));
+    { const t = toolsKnown().find(x => (TOOL_LINES[x] || {})[lid]); const said = sheetish(t) && (picture || blocks.some(theirs));
+      const tl = said ? '' : toolLine(lid); if (tl) card.append(el('p',{class:'toolline',id:'toolLine',text:tl})); }
+    for (const b of blocks) { if (b.type === 'text') { const d = el('div',{class:'lmd'}); d.innerHTML = lmd(b.md); card.append(d); } else if (b.type === 'visual') renderVisual(b, card); else if (b.type === 'sheet') renderSheet(b, card); else if (b.type === 'callout') card.append(renderCallout(b)); }
     if (lessonComplete(lid) || stepDone(stepState(lid, 'understand'))) {}
   } else if (c.step === 'see') {
     const card = stepCard('See it · run the examples', st.title, 'Run each example and read the result. Change anything and run again: nothing on this step is graded.'); R.append(card);
@@ -828,6 +854,7 @@ function renderStep(R){
       lsave(lid, r);
     }
     const kinds = {predict:'predict', fill:'fill in', write:'write'};
+    R.append(el('h1',{class:'sr',text:les.title}));
     const card = el('section',{class:'qcard lcard tcard'});
     // task progress lives in the header only: small unnumbered dots (jump between tasks), never next to the answer inputs
     const pips = el('span',{class:'pips tpips',role:'group','aria-label':'Tasks'}); tasks.forEach((tk, i) => pips.append(el('button',{class:'tpip' + (r.tries[tk.id] ? ' d' : '') + (i === c.ti ? ' c' : ''),'aria-label':`Task ${i + 1}${r.tries[tk.id] ? ', tried' : ''}`,'aria-current': i === c.ti ? 'step' : null,onclick:() => { if (i !== c.ti) { c.ti = i; renderReader(); } }}, el('i'))));
@@ -836,7 +863,7 @@ function renderStep(R){
     const guidedFill = lid === DATA_LESSON && b.type === 'fill';
     // A write that builds on an earlier one can pull in what the learner last checked there (absent if they skipped it).
     const from = b.buildsOn ? tasks.findIndex(x => x.id === b.buildsOn) : -1, mine = from >= 0 && (r.written || {})[b.buildsOn];
-    const T = renderTask(b, {bring: mine ? {n:from + 1, sql:mine} : null, onSubmit: b.type === 'write' ? sql => { const rec = lrec(lid); rec.written = {...rec.written, [b.id]:sql}; lsave(lid, rec); } : null, draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
+    const T = renderTask(b, {sky: true, bring: mine ? {n:from + 1, sql:mine} : null, onSubmit: b.type === 'write' ? sql => { const rec = lrec(lid); rec.written = {...rec.written, [b.id]:sql}; lsave(lid, rec); } : null, draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
     if (b.coach) {
       const reminder = el('div', {class:'lmd task-coach'});
       reminder.innerHTML = lmd(b.coach);
@@ -861,7 +888,7 @@ function renderStep(R){
       ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + stClass(id),title: withHelp(id) ? 'Solved with a little help' : null}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? (withHelp(id) ? '○ solved' : '✓ solved') : 'Open →'})))); }
     card.append(ul); if (!extra) card.append(el('p',{class:'pcount',id:'pcount'}, el('b',{text:`${pc.n} of ${pc.req}`}), ' solved to finish this step' + (pc.of > pc.req ? ` (${pc.of} to choose from)` : '') + '.'));
     if (reports[lid]) {
-      const status = lrec(lid).apply || {};
+      const status = reqState(lid) || {};
       const label = status.done ? '✓ Report complete' : status.sqlOK ? 'Query solved · Interpret the result' : 'Optional · Apply it';
       card.append(el('section',{class:'apply-invite'},el('div',{class:'kick',text:label}),
         el('p',{text:reports[lid].title}),reportButton(lid)));
@@ -897,7 +924,7 @@ function doneCard(){
   const box = el('section',{class:'qcard lcard ldone' + (complete ? ' ok' : ''),id:'ldone','aria-live':'polite'});
   const spot = el('div',{class:'dsky','aria-hidden':'true'}); box.append(spot);
   const tx = el('div',{class:'dtx'});
-  if (complete) { tx.append(el('h2',{text:`Lesson ${x.i + 1} complete`}), el('p',{text: (lrec(c.lid).testedOut ? (pc.n >= pc.req ? 'Tested out and practised. ' : 'Tested out. ') : '') + (enrolledCount(c.lid) ? `${enrolledCount(c.lid)} items will come back in your warm-ups.` : '')})); if (rc && rc.sky && skyShow()) tx.append(el('p',{class:'skyline',text:rc.sky})); }
+  if (complete) { tx.append(el('h2',{text:`Lesson ${x.i + 1} complete`}), el('p',{text: (lrec(c.lid).testedOut ? (pc.n >= pc.req ? 'Tested out and practiced. ' : 'Tested out. ') : '') + (enrolledCount(c.lid) ? `${enrolledCount(c.lid)} items will come back in your warm-ups.` : '')})); if (rc && rc.sky && skyShow()) tx.append(el('p',{class:'skyline',text:rc.sky})); }
   else { const left = pc.req - pc.n, nx = nextStepOf(c.lid);
     if (left > 0) tx.append(el('h2',{text:'Almost there'}), el('p',{text:`Solve ${left} more practice question${left === 1 ? '' : 's'} to complete this lesson.`}), el('button',{class:'btn',text:'Go to Practice →',onclick:() => setStep('practice')}));
     else { tx.append(el('h2',{text:'Almost there'}), el('p',{text: nx && nx !== 'remember' ? `One step is left: ${LLABEL[nx]}.` : 'One last step to complete this lesson.'})); if (nx && nx !== 'remember') tx.append(el('button',{class:'btn',text:`Go to ${LLABEL[nx]} →`,onclick:() => setStep(nx)})); } }
@@ -908,6 +935,40 @@ function doneCard(){
   if (LRN.justDone === c.lid) LRN.justDone = null;
   return box;
 }
+/* The "What you can do" lines this lesson earned: the Path's own lines for this topic, proved by a practice question
+   of this lesson that they solved unaided. At most two; nothing when none is proved. */
+function lessonCan(x){
+  const mine = solvedUnaided().filter(e => x.m.practice.includes(e.id)).map(abilitySql);
+  return CAN_DO.filter(([id, , test]) => CAN_STOP[id] === x.t.id && mine.some(test)).map(c => c[1]).slice(-2);
+}
+/* The lesson's own screen. The card at the end of the lesson stays underneath. */
+function closeDoneScreen(){ const d = $('#lfin'); if (d) d.close(); }
+function doneScreen(lid){
+  const x = lmetaOf(lid), c = LRN.cur; if (!x || !c || c.lid !== lid || $('#lfin')) return;
+  const next = afterLesson(x), goal = (c.les.objectives || []).slice(-1)[0];
+  let sky = null;
+  const d = el('dialog',{class:'lfin',id:'lfin','aria-labelledby':'lfinTitle'}), spot = el('div',{class:'lfsky','aria-hidden':'true'});
+  const leave = fn => { d.close(); fn(); setTimeout(sectionMoment, 700); };   // a finished section has its say once this screen is gone
+  const practise = () => { const p = nwProg(); if (x.m.practice.some(id => p[id] !== 'done' && UN.canQ(id, LDS))) startPractice(); else if (quickPlan().length) startQuick(); else go('drill'); };
+  d.append(spot, el('h2',{id:'lfinTitle',text:`Lesson ${x.i + 1} complete`}));
+  const can = lessonCan(x);
+  if (can.length) d.append(el('ul',{class:'lfcan',id:'lfinCanList','aria-label':'What you can do'}, ...can.map(t => el('li',{}, el('i',{'aria-hidden':'true',text:'✓'}), el('span',{text:t}), el('span',{class:'sr',text:' (done)'})))));
+  else if (goal) d.append(el('p',{id:'lfinCan',text:'You can now ' + goal.replace(/^[A-Z](?=[a-z])/, ch => ch.toLowerCase())}));
+  d.append(el('p',{class:'lfwhere',id:'lfinWhere',text:`Lesson ${x.i + 1} of ${x.n} in ${ttl(x.t)}`}));
+  if (topicState(x.t).done === x.n) d.append(el('p',{class:'lfstop',id:'lfinStop',text:`That finishes ${ttl(x.t)}.`}));
+  if (window.SkyRoom) SkyRoom.moment(d, ['first-lesson', ...roomStops(x.t.id)]);
+  d.append(el('button',{class:'btn primary lfgo',id:'lfinGo',type:'button',text:next.label,onclick:() => leave(next.fn)}),
+    el('div',{class:'lfalt'}, el('button',{class:'lnk',id:'lfinPractice',type:'button',text:'A few practice questions',onclick:() => leave(practise)}),
+      el('button',{class:'lnk',id:'lfinHome',type:'button',text:'Home',onclick:() => leave(() => go('home'))})));
+  if (canRemind() && !store.get('remind', null)) d.append(remindOffer(true));
+  const gone = () => closeDoneScreen();
+  addEventListener('hashchange', gone); addEventListener('popstate', gone);
+  d.addEventListener('close', () => { removeEventListener('hashchange', gone); removeEventListener('popstate', gone); try { sky && sky.destroy(); } catch (e) {} d.remove(); });
+  d.addEventListener('cancel', () => setTimeout(sectionMoment, 250));
+  document.body.append(d); d.showModal(); $('#lfinGo').focus({preventScroll:true});
+  if (skyShow() && window.createSky) { try { sky = createSky(spot, {coat:'red', size:84, style:'cel', x:90, bowls:false, clickToJump:false}); skyWinTreat(sky, $('#lfinGo'), d); } catch (e) {} }
+}
+const roomStops = topic => ((LRN.index.path || {}).stops || []).filter(s => s.topic === topic).map(s => s.id);
 function enrolledCount(lid){ return Object.keys(review).filter(id => id.startsWith(lid + ':')).length; }
 function enrolLesson(lid, les){
   const t = today(); const cards = lcards(); let n = 0;
@@ -937,10 +998,11 @@ async function refreshCards(){
   if (JSON.stringify(lcards()) !== before && view === 'home') renderHome();
 }
 function finishLesson(){
-  const c = LRN.cur; enrolLesson(c.lid, c.les); markStep(c.lid, 'remember', 'done');
+  const c = LRN.cur, was = lessonComplete(c.lid); enrolLesson(c.lid, c.les); markStep(c.lid, 'remember', 'done');
   if (lessonComplete(c.lid) && !LRN.justDone) LRN.justDone = null;
   const d = doneCard(); $('#lfoot').before(d);
   renderStepper(); renderOutline(); renderFoot(); lreveal(d); placeSave(true);
+  if (!was && lessonComplete(c.lid)) doneScreen(c.lid);
   setTimeout(sectionMoment, 700);
 }
 /* ---------- Test out ---------- */
@@ -986,6 +1048,7 @@ function testDone(){
       card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Topic done'}), el('p',{text:`All ${te.items.length} right on the first try, so ${ttl(t)} is marked done on your Path. The lessons stay open if you want a refresher.`}));
     }
     const tgt = pass ? null : topicPartial(card, t, te);
+    if (window.SkyRoom) SkyRoom.moment(card, ['first-lesson', ...roomStops(t.id)], {sky:true});
     const label = pass ? 'Back to the Path →' : `Go to lesson ${tgt.i + 1} →`, fn = () => pass ? go('path') : learnGo('learn-' + tgt.m.id);
     const f = $('#lfoot'); f.textContent = ''; f.append(el('span',{class:'sp'}), el('button',{class:'btn primary',id:'lnext',text:label,onclick:fn}));
     const mn = $('#mnext'); mn.textContent = ''; mn.append(el('button',{class:'btn primary',text:label,onclick:fn}));
@@ -994,10 +1057,11 @@ function testDone(){
   }
   const r = lrec(c.lid);
   if (pass) { ['understand','see','try'].forEach(k => { if (!stepDone(r.steps[k])) r.steps[k] = 'skipped'; }); r.testedOut = true; c.les.quickCheck.blocks.forEach(b => { r.tries['qc:' + b.id] = {first:true, ok:true, n:1}; }); lsave(c.lid, r); lessonMaybeComplete(c.lid); setTimeout(sectionMoment, 900);
-    card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'You know this one'}), el('p',{text:`All right on the first try, so lesson ${lmetaOf(c.lid).i + 1} is done. Its practice questions are still there if you want them.`}), el('button',{class:'lnk',id:'testPractice',type:'button',text:'Practise it anyway',onclick:() => setStep('practice')}));
+    card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'You know this one'}), el('p',{text:`All right on the first try, so lesson ${lmetaOf(c.lid).i + 1} is done. Its practice questions are still there if you want them.`}), el('button',{class:'lnk',id:'testPractice',type:'button',text:'Practice it anyway',onclick:() => setStep('practice')}));
   } else { te.items.forEach((b, i) => { if (te.res[i] === false) r.tries['qc:' + b.id] = {first:false, ok:false, n:1}; }); lsave(c.lid, r);
     card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text: te.res.some(Boolean) ? 'Good start' : 'A good place to start'}), el('p',{text:`${te.res.filter(Boolean).length} of ${te.items.length} right on the first try. The lesson starts at Understand, and the steps are short: skip anything that feels familiar.`}));
     const miss = te.items.filter((b, i) => te.res[i] === false); if (miss.length) { const ul = el('ul',{class:'rpoints'}); miss.forEach(b => { const li = el('li'); li.innerHTML = 'Worth a closer look: ' + lmdInline(b.question || b.prompt || ''); ul.append(li); }); card.append(ul); } }
+  if (pass && window.SkyRoom) SkyRoom.moment(card, ['first-lesson', ...roomStops(lmetaOf(c.lid).t.id)], {sky:true});
   const f = $('#lfoot'); f.textContent = '';
   const nx = afterLesson(lmetaOf(c.lid)), go2fn = () => pass ? nx.fn() : setStep('understand');
   const go2 = el('button',{class:'btn primary',id:'lnext',text: pass ? nx.label : 'Start at Understand →',onclick:go2fn});
@@ -1019,21 +1083,26 @@ function startPractice(id){
 function learnCrumb(){
   const b = $('#lcrumb'); if (!b) return; const x = LRN.ctx;
   const show = !!(x && !wu && (x.ids.includes(curId) || (x.extra || []).includes(curId)) && dsId === x.ds);
+  $('#app').classList.toggle('lprac', !!(show && x.ds === LDS && x.required));
   b.hidden = !show; b.textContent = ''; if (!show) return;
   const m = x.lid && lmetaOf(x.lid);
   b.append(el('button',{class:'btn ghost',id:'backToLesson',text:'← Back to lesson',onclick:backToLesson}), el('span',{class:'lct'}, m ? `${ttl(m.t)} · Lesson ${m.i + 1} · ` : '', el('b',{text:x.ds === LDS ? 'Practice' : 'At work'})));
   if (x.ds === LDS && x.required) { const pc = practiceCount(x.lid); b.append(el('span',{class:'lcn' + (pc.n >= pc.req ? ' ok' : '')}, `${Math.min(pc.n, pc.req)} of ${pc.req} solved`)); }
   else b.append(el('span',{class:'lcn',text:`${dsMeta(x.ds).title} · switches back to Northwind`}));
 }
-async function backToLesson(){ const x = LRN.ctx; if (!x) return; LRN.ctx = null; $('#lcrumb').hidden = true; if (dsId !== LDS) await switchDataset(LDS); LRN.hash = null; openLesson(x.lid, {step:x.step, hash:'learn-' + x.lid}); try { history.pushState(null, '', '#learn-' + x.lid); } catch (e) { location.hash = 'learn-' + x.lid; } }
+async function backToLesson(){ const x = LRN.ctx; if (!x) return; LRN.ctx = null; $('#lcrumb').hidden = true; if (dsId !== LDS) await switchDataset(LDS); LRN.hash = null; const opened = openLesson(x.lid, {step:x.step, hash:'learn-' + x.lid}); try { history.pushState(null, '', '#learn-' + x.lid); } catch (e) { location.hash = 'learn-' + x.lid; }
+  await opened; if (LRN.screenDue === x.lid) { LRN.screenDue = null; doneScreen(x.lid); } }
 function learnAfterPass(e){
+  // a practice-only stop (Challenges) is finished right here, under the pass message
+  if (window.SkyRoom && pathStops().some(o => o.id === 'challenges' && o.done && o.exIds.includes(e.id))) setTimeout(() => SkyRoom.moment($('#status'), ['challenges']), 0);
   const x = LRN.ctx; if (!x || x.ds !== dsId || !x.lid) { learnCrumb(); return; }
   if (!x.ids.includes(e.id) && !(x.extra || []).includes(e.id)) return;
   const done = lessonMaybeComplete(x.lid); learnCrumb();
+  if (done) LRN.screenDue = x.lid;   // its own screen, once they step back to the lesson
   if (done) setTimeout(sectionMoment, 1800);   // after the pass has had its moment
   const pc = practiceCount(x.lid);
-  if (x.ds === LDS && pc.n >= pc.req) { const fn = () => backToLesson(); fn.label = 'Back to lesson →'; setStatus('pass', `✓ Correct. ${done ? 'Lesson complete!' : 'Practice step done.'} ${pc.n} of ${pc.req} solved.`, fn); }
-  else { const p = nwProg(); const nx = x.ids.find(id => p[id] !== 'done' && id !== e.id); if (nx) { const fn = () => { openEx(nx); learnCrumb(); }; fn.label = 'Next lesson question →'; setStatus('pass', `✓ Correct. ${pc.n} of ${pc.req} solved for this lesson.`, fn); }
+  if (x.ds === LDS && pc.n >= pc.req) { const fn = () => backToLesson(); fn.label = 'Back to lesson →'; setStatus('pass', `✓ Correct. ${e.found ? e.found + ' ' : ''}${done ? 'Lesson complete!' : 'Practice step done.'} ${pc.n} of ${pc.req} solved.`, fn); }
+  else { const p = nwProg(); const nx = x.ids.find(id => p[id] !== 'done' && id !== e.id); if (nx) { const fn = () => { openEx(nx); learnCrumb(); }; fn.label = 'Next lesson question →'; setStatus('pass', `✓ Correct. ${e.found ? e.found + ' ' : ''}${pc.n} of ${pc.req} solved for this lesson.`, fn); }
     // phone: the crumb has scrolled away, so the pass panel carries the way back too
     const st = $('#status'); if (phone() && st && !st.querySelector('.lback')) st.append(el('button',{class:'btn ghost lback',id:'statusBack',text:'← Back to lesson',onclick:backToLesson})); }
 }
@@ -1051,6 +1120,7 @@ function learnWu(id){
     draft: note && note.sql ? {sql:note.sql, cursor:note.cursor} : null,
     saveDraft: write ? d => wuNote(id, {sql: d ? d.sql : '', cursor: d && d.cursor}) : null,
     onHelp:() => wuPeek(), onResult:(ok) => {
+    if (!ok) wuAided();
     row.textContent = ''; const last = wu.i + 1 >= wu.ids.length;
     if (ok) { const r = wuPass(); row.append(el('span',{class:'wok',text:`✓ Recalled. It comes back ${r ? niceDay(r.nextDue) : 'later'}.`})); }
     const again = write && !ok;   // a miss on a write: Check stays the main button
@@ -1060,6 +1130,7 @@ function learnWu(id){
   LRN.wuDisposers = LRN.disposers.splice(at);   // the warm-up editor stays while the learner looks around; it leaves with the item, not with the lesson reader
   row.append(chk);
   box.append(T.el, row); setStatus('', '');
+  const hint = box.querySelector('.whint'); if (hint) hint.addEventListener('toggle', () => { if (hint.open) wuAided(); });
 }
 function disposeWu(){
   const box = $('#lwu');
@@ -1080,7 +1151,7 @@ function sectionNote(lid){
 }
 function sectionMoment(){
   const id = lsget('sectionDue', null), sec = id && LRN.index && LRN.index.path.sections.find(s => s.id === id);
-  const m = $('#modal'); if (!sec || !m.hidden || wu || view === 'cards' || (view === 'practice' && !(LRN.ctx && LRN.ctx.lid))) return;
+  const m = $('#modal'); if (!sec || !m.hidden || $('#lfin') || wu || view === 'cards' || (view === 'practice' && !(LRN.ctx && LRN.ctx.lid))) return;
   lsset('sectionDue', null); lsset('sectionShown', {...lsget('sectionShown', {}), [id]: today()});
   closeModalQuiet(); m.textContent = ''; m.hidden = false;
   const sh = el('div',{class:'sheet qsdone secdone',role:'dialog','aria-label':sec.title + ' finished'});
@@ -1101,16 +1172,16 @@ function mixPool(secId){
   const P = LRN.index && LRN.index.path, q = nwQ(); if (!P || !q) return [];
   const order = P.sections.map(s => s.id), upto = order.indexOf(secId);
   const stops = pathStops().filter(o => o.kind === 'learn' && order.indexOf(o.stop.section) <= upto && sectionDone(o.stop.section));
-  const seen = new Set();
+  const seen = new Set(), taught = taughtSkills();
   return stops.map(o => [...o.exIds, ...(o.extraIds || [])].filter(id => { const e = q.exercises.find(x => x.id === id);
-    if (!e || seen.has(id) || isConcept(e) || NAMES_SKILL.test(e.prompt) || !UN.canQ(id, LDS)) return false; seen.add(id); return true; })).filter(g => g.length);
+    if (!e || seen.has(id) || isConcept(e) || NAMES_SKILL.test(e.prompt) || !UN.canQ(id, LDS) || !(isTaughtNw(id, taught) || nwProg()[id] === 'done')) return false; seen.add(id); return true; })).filter(g => g.length);
 }
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /* Three, from different stops where possible, unsolved first. It runs on the session machinery (wu.qs) with kind 'mix'. */
 async function startMix(secId){
   closeModalQuiet();
   if (!(await ensureNorthwind())) return;
-  const p = progress, groups = shuffle(mixPool(secId)).map(g => shuffle(g).sort((a, b) => (p[a] === 'done') - (p[b] === 'done')));
+  const p = progress, groups = shuffle(mixPool(secId)).map(g => shuffle(g).sort((a, b) => (justSolved(a) - justSolved(b)) || (p[a] === 'done') - (p[b] === 'done')));
   const ids = [];
   for (let n = 0; ids.length < 3 && groups.some(g => g[n]); n++) for (const g of groups) if (ids.length < 3 && g[n]) ids.push(g[n]);
   if (!ids.length) return;
@@ -1378,6 +1449,7 @@ function drawChapterDone(host, state){
   ch = {at:'done', box, live:null};
   host.replaceChildren(el('div',{class:'hwrap chwrap'}, box));
   homeSkyFirst(spot);
+  skyWinTreat(skyS.first, box.querySelector('[data-chapter-action=lesson]'));
   host.scrollTop = 0; title.focus({preventScroll:true});
 }
 
@@ -1398,6 +1470,7 @@ function renderPath(){
     el('div',{class:'pr'}, el('span',{}, el('b',{text:`${nd} of ${S.length}`}), ' topics done'), (worldId !== LDS && DS.length > 1) ? el('span',{class:'pds',text:'Lessons and the Path use Northwind.'}) : null)));
   const SECS = pathSections(S);
   if (SECS.length) W.append(el('ul',{class:'psecs','aria-label':'Sections of the Path'}, ...SECS.map(x => el('li',{class:'psec','data-section':x.id}, el('b',{text:x.title}), el('small',{text:`${x.done} of ${x.n} done`}), sectionDone(x.id) && mixPool(x.id).length ? mixLink(x.id) : null))));
+  { const can = canDoCard(); if (can) W.append(can); }
   const grid = el('div',{class:'pgrid'}); W.append(grid);
   // map
   const map = el('section',{class:'hcard pmap','aria-label':'Course map'}); const mi = el('div',{class:'mapin'}); map.append(mi);
@@ -1430,7 +1503,7 @@ function renderPath(){
     if (o.id === LRN.sel) { const li = el('li',{class:'cur open',id:'path-' + o.id,'data-stop':o.id}); li.append(topicPanel(o, S, true)); ol.append(li); openLi = li; return; }
     const sub = o.kind === 'learn' && o.topic ? (o.tested ? `${o.ts.of} lessons` : o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : o.kind === 'learn' ? 'Lessons coming soon' : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`;
     const ttag = o.tested ? el('span',{class:'ttag',text:'Tested out'}) : null;
-    ol.append(el('li',{class:'st' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl','data-stop':o.id,'aria-expanded':'false',onclick:() => pathSelect(o.id, true)}, el('b',{}, o.title, ttag, o.locked ? UN.lock() : null), el('small',{text:(o.cur ? 'You are here · ' : '') + sub}))));
+    ol.append(el('li',{class:'st' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl','data-stop':o.id,'aria-expanded':'false',onclick:() => pathSelect(o.id, true)}, el('b',{}, o.title, ttag, o.locked ? UN.lock() : null), el('small',{text:(o.cur ? 'You are here · ' : '') + sub}), o.stop.lead ? el('small',{class:'plead',text:o.stop.lead}) : null)));
   });
   ol.append(el('li',{class:'home'}, el('span',{class:'hic','aria-hidden':'true',text:'⌂'}), el('span',{text:'The end of the path: a warm lamp and a nap spot.'})));
   W.append(pl);
@@ -1456,12 +1529,13 @@ async function practiceStop(o, id){
 function topicPanel(o, S, compact){
   const card = el('section',{class:'hcard topic' + (compact ? ' tcompact' : ''),'aria-label':o.title});
   const num = S.indexOf(o) + 1;
-  if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{}, el('h2',{class:'tn',text:o.title}), el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
+  if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{}, el('h2',{class:'tn',text:o.title}), o.stop.plain ? el('p',{class:'tplain',text:o.stop.plain}) : null, el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
     card.append(hd); }
-  else { const sc = pathSections(S).find(x => x.id === o.stop.section); card.append(el('h2',{class:'cap',text:`${sc ? sc.title + ' · ' : ''}Topic ${num}`}), el('h2',{class:'tn',text:o.title})); }
+  else { const sc = pathSections(S).find(x => x.id === o.stop.section); card.append(el('h2',{class:'cap',text:`${sc ? sc.title + ' · ' : ''}Topic ${num}`}), el('h2',{class:'tn',text:o.title}), o.stop.plain ? el('p',{class:'tplain',text:o.stop.plain}) : null); }
   if (o.kind === 'learn' && o.topic) {
     const t = o.topic; const ms = t.lessonMeta; const n = learnNextIn(t);
-    if (!compact) card.append(el('p',{class:'meta',text:`${ms.length} lessons · about ${Math.round((t.minutes || 0) / 5) * 5} min · then ${o.total} practice questions`}), el('p',{class:'why',text:t.summary}));
+    if (!compact) card.append(el('p',{class:'meta',text:`${ms.length} lessons · about ${Math.round((t.minutes || 0) / 5) * 5} min · then ${o.total} practice questions`}));
+    card.append(el('p',{class:'why plead',text:o.stop.lead || t.summary}));
     { const sk = skillsLine(o); if (sk) card.append(sk); }
     const ol = el('ol',{class:'llist'});
     const first = ms.some(m => m.id === DATA_LESSON), chapter = first && chapterDue();
@@ -1478,14 +1552,15 @@ function topicPanel(o, S, compact){
     const all = [...o.exIds, ...o.extraIds], none = !all.some(id => UN.canQ(id, LDS)), left = none ? 0 : all.filter(id => nwProg()[id] !== 'done' && UN.canQ(id, LDS)).length;
     const foot = el('div',{class:'tfoot'},
       pend ? null : el('button',{class:'lnk tpractice',type:'button',text: o.done ? 'Review practice questions' : left && left < all.length ? `Practice questions · ${left} left` : 'Practice questions',onclick:() => practiceStop({...o, exIds:all})}, none ? UN.lock() : null),
-      ...ms.filter(m => reports[m.id] && UN.canLesson(m.id) && (lrec(m.id).apply?.done || ms.some(x => lessonComplete(x.id)))).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(lrec(m.id).apply?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)})),
+      ...ms.filter(m => reports[m.id] && UN.canLesson(m.id) && (reqState(m.id)?.done || ms.some(x => lessonComplete(x.id)))).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(reqState(m.id)?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)})),
       o.done || !ms.every(m => UN.canLesson(m.id)) ? null : el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',type:'button',text:'Test out',title:'Already know this? A short check marks it done',onclick:() => learnGo('testout-' + t.id)}),
       sectionDone(o.stop.section) && mixPool(o.stop.section).length ? mixLink(o.stop.section, compact ? 'topicMixM' : 'topicMix') : null,
       t.cards ? el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',type:'button',text:'Cards',title:'Two-minute cards, no keyboard needed',onclick:() => cardsOpen(t.id)}) : null);
     card.append(main, ol, foot);
   } else {
     const q = nwQ(); const p = nwProg();
-    if (!compact) card.append(...[el('p',{class:'meta',text:`Practice · ${o.total} questions · ${o.solved} solved`}), o.stop.why ? el('p',{class:'why',text:o.stop.why}) : null].filter(Boolean));
+    if (!compact) card.append(...[el('p',{class:'meta',text:`Practice · ${o.total} questions · ${o.solved} solved`})].filter(Boolean));
+    if (o.stop.lead) card.append(el('p',{class:'why plead',text:o.stop.lead}));
     { const sk = skillsLine(o); if (sk) card.append(sk); }
     const ol = el('ol',{class:'llist'});
     if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? (withHelp(id) ? '○' : '✓') : '·',title: p[id] === 'done' && withHelp(id) ? 'Solved with a little help' : null}), el('span',{text: (e && e.short) || id}), UN.canQ(id, LDS) ? el('span') : UN.lock()))); }); }
@@ -1596,7 +1671,7 @@ function homePathOverview(S, n){
   sec.append(el('div',{class:'hshead'}, el('h2',{text:'Your path'}), el('button',{class:'lnk',id:'seePathWide',type:'button',text:'See all →',onclick:() => { const c = S.find(o => o.cur); if (c) pathOpenFromHome(c.id); else go('path'); }})));
   const cur = S.find(o => o.cur);
   if (cur) {
-    sec.append(el('h3',{class:'hotopic',text:cur.title}));
+    sec.append(el('h3',{class:'hotopic',text:cur.title}), ...(cur.stop.plain ? [el('p',{class:'tplain',text:cur.stop.plain})] : []));
     const ol = el('ol',{class:'holess'});
     if (cur.kind === 'learn' && cur.topic) {
       if (cur.topic.lessonMeta.some(m => m.id === DATA_LESSON)) { const now = !!(n && n.kind === 'chapter'), row = chapterRow(now); if (now) row.querySelector('button').setAttribute('aria-current', 'step'); ol.append(row); }

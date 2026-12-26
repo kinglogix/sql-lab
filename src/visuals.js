@@ -1220,11 +1220,11 @@ V['group-collapse'] = {
     keys.forEach(function (k) { var bx = partBox(gbx, { label: none ? 'All' : P.groupBy }, { k: none ? 'rows' : k }, keys.indexOf(k), false, 1); bx.classList.add('sqv-gbx'); boxes[k] = bx; });
     var fmtv = function (v) { return fmt(v, fn === 'COUNT' ? 0 : P.decimals); };
     var ph = [
-      [none ? 'There is no GROUP BY, so all ' + R.length + ' rows count as one group and share one colour' : 'GROUP BY ' + P.groupBy + ': rows with the same ' + P.groupBy + ' share a colour, and the number says which group', function () {
+      [none ? 'There is no GROUP BY, so all ' + R.length + ' rows count as one group and share one color' : 'GROUP BY ' + P.groupBy + ': rows with the same ' + P.groupBy + ' share a color, and the number says which group', function () {
         T.rows.forEach(function (r, i) { r.el.classList.add('sqv-hr'); if (gi >= 0) r.c[gi].classList.add('sqv-gk'); m.from(r.el, { opacity: 0.45 }, 420, i * 90); });
         return 500 + R.length * 90;
       }],
-      [none ? 'The rows gather into one box: 1 group' : 'Each colour gathers into its own box: ' + keys.length + (keys.length === 1 ? ' group' : ' groups'), function () {
+      [none ? 'The rows gather into one box: 1 group' : 'Each color gathers into its own box: ' + keys.length + (keys.length === 1 ? ' group' : ' groups'), function () {
         var els = T.rows.map(function (r) { return r.el; });
         m.flip(els, function () {
           keys.forEach(function (k) { boxes[k].classList.remove('sqv-off'); G[k].forEach(function (o) { boxes[k].appendChild(T.rows[o.i].el); }); });
@@ -2067,7 +2067,7 @@ function render(container, id, params, o) {
     var sc = root.closest('#learnv'); if (!sc || (def.byHand && !def.follow)) return;
     if (!p) { var up = root.getBoundingClientRect().top - sc.getBoundingClientRect().top; if (up < 0) sc.scrollBy({ top: up, behavior: RM() ? 'auto' : 'smooth' }); return; }
     var low = 0;
-    stage.querySelectorAll('*').forEach(function (e) { if (e.getClientRects().length && !e.matches('.sqs-sql') && !e.closest('.sqv-off,svg')) low = Math.max(low, e.getBoundingClientRect().bottom); });
+    stage.querySelectorAll('*').forEach(function (e) { if (e.getClientRects().length && !(e.matches('.sqs-sql') && !/^sheet-/.test(root.getAttribute('data-sqv') || '')) && !e.closest('.sqv-off,svg')) low = Math.max(low, e.getBoundingClientRect().bottom); });
     var hid = low + 8 - bar.getBoundingClientRect().top;
     if (hid > 1) sc.scrollBy({ top: hid, behavior: RM() ? 'auto' : 'smooth' });
   }

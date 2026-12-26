@@ -115,7 +115,7 @@ function ckMount(){
   [CK.sky, CK.endSky].forEach(s => { if (s) { try { s.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
   const wrap = el('div',{class:'ckwrap'});
   const dash = el('div',{class:'ckdash',role:'img'}); for (let i = 0; i < CK.sess.ids.length; i++) dash.append(el('i'));
-  wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close cards',title:'Close',text:'✕',onclick:ckClose}), el('span',{class:'cktitle',text:CK.file.title || (CK.topic.title + ' cards')}), dash));
+  wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close cards',title:'Close',text:'✕',onclick:ckClose}), el('h1',{class:'cktitle',text: CK.place ? CK.file.title : ttl(CK.topic) + ' cards'}), CK.place ? el('span',{class:'ckn',id:'plCount'}) : dash));
   const stage = el('div',{class:'ckstage'}), card = el('section',{class:'ckcard','aria-label':'Card'});
   CK.backs = [el('div',{class:'ckback b2','aria-hidden':'true'}), el('div',{class:'ckback b1','aria-hidden':'true'})];
   stage.append(...CK.backs, card); CK.sky = ckSkyMake(stage, 54, 'cksky');
@@ -138,6 +138,7 @@ function ckRender(first){
   const s = CK.sess, c = CK.by[s.ids[s.i]], card = CK.card, foot = CK.foot;
   CK.st = {c, done:false, ok:false, miss:false, sel:-1, matched:[], flipped:false, seed:(s.seed ^ ckHash(c.id)) >>> 0};
   ckDash();
+  const count = $('#plCount'); if (count) count.textContent = `${s.i + 1} of ${s.ids.length}`;
   const left = s.ids.length - s.i - 1; CK.backs[0].hidden = left < 2; CK.backs[1].hidden = left < 1;
   card.replaceChildren(); foot.replaceChildren(); CK.acts.replaceChildren();
   card.className = 'ckcard'; void card.offsetWidth; if (!ckRM()) card.classList.add('enter');
@@ -305,6 +306,18 @@ function ckEnd(){
    misses in a row. Every level is dealt from the first card, so nothing is ever called known without its own right answer.
    nwlab.placement.session holds the attempt and its
    recommendation until the learner chooses what to do. Quick-card decks can run independently. */
+/* One short written query for the furthest stop someone places past: [question, table, a right answer]. */
+const PL_PROOF = {
+  filtering:['Show the company names of customers in Germany.', 'Customers', "SELECT CompanyName FROM dbo.Customers WHERE Country = 'Germany';"],
+  transforming:['Show each product name, and its price doubled.', 'Products', 'SELECT ProductName, UnitPrice * 2 FROM dbo.Products;'],
+  summarising:['How many customers are in each country? Show the country and the count.', 'Customers', 'SELECT Country, COUNT(*) FROM dbo.Customers GROUP BY Country;'],
+  joins:['Show each product name beside its category name.', 'Products, Categories', 'SELECT p.ProductName, c.CategoryName FROM dbo.Products AS p JOIN dbo.Categories AS c ON c.CategoryID = p.CategoryID;'],
+  'case-when':["Show each product name, and 'High' if its price is over 20, otherwise 'Low'.", 'Products', "SELECT ProductName, CASE WHEN UnitPrice > 20 THEN 'High' ELSE 'Low' END FROM dbo.Products;"],
+  subqueries:['Show the names of products priced above the average price.', 'Products', 'SELECT ProductName FROM dbo.Products WHERE UnitPrice > (SELECT AVG(UnitPrice) FROM dbo.Products);'],
+  'correlated-subqueries':['Show the names of products priced above the average for their own category.', 'Products', 'SELECT p.ProductName FROM dbo.Products AS p WHERE p.UnitPrice > (SELECT AVG(q.UnitPrice) FROM dbo.Products AS q WHERE q.CategoryID = p.CategoryID);'],
+  ctes:['Using WITH, count the orders of each customer, then show the CustomerID of those with more than 20.', 'Orders', 'WITH n AS (SELECT CustomerID, COUNT(*) AS Orders FROM dbo.Orders GROUP BY CustomerID) SELECT CustomerID FROM n WHERE Orders > 20;'],
+  'window-functions':['Show each product name, its price, and the average price of all products on every row.', 'Products', 'SELECT ProductName, UnitPrice, AVG(UnitPrice) OVER () FROM dbo.Products;']
+};
 const plStops = () => (LRN.index && LRN.index.path && LRN.index.path.stops) || [];
 const plTitle = id => { const s = plStops().find(x => x.id === id); return s ? s.title : id; };
 function plList(a){ return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
@@ -367,6 +380,39 @@ function plAdvance(){
   s.i++; plSave(s);
   if (pl.streak >= 2 || s.i >= s.ids.length) { snd('swipe'); plEnd(); } else { snd('swipe'); ckRender(); }
 }
+/* The one written query. Right keeps the result; a different answer or a skip places them one stop earlier. An error can be tried again. */
+function plProof(wrap, foot, id){
+  const s = CK.sess, [ask, tables, solution] = PL_PROOF[id];
+  const host = el('div',{class:'lcm'}), box = el('div',{class:'editor-wrap',id:'plSql'}, host); let ed;
+  const say = el('p',{class:'cknote',id:'plSay','aria-live':'polite'});
+  const cols = el('p',{class:'cknote plcols'});
+  ensureNorthwind().then(() => { cols.textContent = tables.split(', ').map(t => `dbo.${t}: ${DATA[t].columns.join(', ')}`).join(' · '); });
+  wrap.append(el('section',{class:'ckbox plproof',id:'plProof','aria-label':'One quick query'}, el('span',{class:'cklabel',text:`One quick query · ${plTitle(id)}`}), el('p',{class:'ckdesk',text:ask}), cols, box, say));
+  const done = passed => {
+    disposeEditors(); document.body.classList.remove('typing', 'edtouch');
+    if (!plIsCurrent(s)) { location.hash = '#home'; return; }
+    const res = s.pl.result; delete res.proof;
+    if (!passed) {
+      res.tested = res.tested.filter(x => x !== id);
+      const r = placeApply(res.tested, s.pl.level); res.start = r.start ? r.start.id : null;
+      res.note = `No problem. ${plTitle(id)} stays on your list, so you can take it gently.`;
+    } else res.note = 'That works. Nicely done.';
+    plSave(s); plEnd();
+  };
+  const check = async () => {
+    const sql = ed ? ed.get().trim() : ''; if (!sql) { say.textContent = 'Write a query first, or skip this one.'; return; }
+    if (!(await ensureNorthwind())) return;
+    const got = runOn(sql);
+    if (got.error) { say.textContent = 'Error: ' + got.error; return; }
+    done(NWEngine.grade(got, runOn(solution), {db, sql, ref:solution, prompt:ask}).pass);
+  };
+  const blur = () => { if (document.activeElement) document.activeElement.blur(); };
+  // the same editor and key bar as everywhere else; Run only looks, Check decides
+  const run = async () => { const sql = ed.get().trim(); if (!sql || !(await ensureNorthwind())) return; blur(); const got = runOn(sql); say.textContent = got.error ? 'Error: ' + got.error : `That runs: ${plural(got.rows.length, 'row')}. Check it when you’re happy.`; };
+  ensureNorthwind().then(ok => { if (!box.isConnected) return; ed = mkEditor(host, '', run, {typing:{label:'One quick query', text:ask, check:() => { blur(); check(); }}}); });
+  foot.firstChild.replaceChildren(el('button',{class:'btn ckbtn primary',type:'button',id:'plCheck',text:'Check',onclick:check}),
+    el('button',{class:'link plreview',type:'button',id:'plSkipQ',text:'Skip this',onclick:() => done(false)}), foot.firstChild.lastChild);
+}
 function plEnd(){
   const s = CK.sess, pl = s.pl, root = $('#cardsv');
   const first = !pl.result;
@@ -376,10 +422,14 @@ function plEnd(){
     const tested = plStops().map(x => x.id).filter(id => got.has(id));
     const r = placeApply(tested, pl.level);
     pl.result = {tested, start: r.start ? r.start.id : null};
+    // Taps alone can claim a lot. Past the first stop, the furthest claim gets one written query.
+    const top = tested[tested.length - 1];
+    if (top && PL_PROOF[top] && plStops().findIndex(x => x.id === r.start?.id) !== 0) pl.result.proof = top;
     plSave(s);
   }
-  const {tested, start} = pl.result, known = tested.map(plTitle);
-  const leave = review => {
+  const {tested, start, proof} = pl.result, known = tested.map(plTitle);
+  const strong = !proof && strongRequest();   // far along: a real request leads, the lessons stay one tap away
+  const leave = (review, to) => {
     if (plIsCurrent(s)) {
       if (review) {
         placeUndo();
@@ -389,7 +439,7 @@ function plEnd(){
       store.set('homeStarted', true);
       if (!review) snd('transition_up');
     }
-    location.replace('#home');
+    location.replace(to || '#home');
   };
   CK.st = null;
   [CK.sky, CK.endSky].forEach(x => { if (x) { try { x.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
@@ -398,13 +448,21 @@ function plEnd(){
   root.onkeydown = e => { if (e.key === 'Escape') location.hash = '#home'; };
   wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close',title:'Close',text:'✕',onclick:() => { location.hash = '#home'; }})));
   const head = el('div',{class:'ckhead'}), spot = el('div',{class:'ckendsky'}); head.append(spot);
-  head.append(el('h1',{class:'ckdone',id:'plTitle',text: start ? `Start with ${plTitle(start)}` : "You're all set",tabindex:'-1'}),
-    el('p',{class:'cksub',id:'plKnown',text: !known.length ? 'A fresh start is a good place. No rush.' : start ? `You can skip ${plList(known)}: you know ${known.length > 1 ? 'those' : 'that one'}.` : `You know ${plList(known)}.`}));
-  if (known.length) head.append(el('p',{class:'cknote',text:'They stay open on your Path whenever you want a refresher.'}));
+  head.append(el('h1',{class:'ckdone',id:'plTitle',text: strong ? "You're well along" : start ? `Start with ${plTitle(start)}` : "You're all set",tabindex:'-1'}),
+    el('p',{class:'cksub',id:'plKnown',text: !known.length ? 'A fresh start is a good place. No rush.' : `Looks familiar: ${plList(known)}.`}));
+  if (!strong && start && stopMeta(start)?.plain) head.querySelector('#plTitle').after(el('p',{class:'cknote plplain',text:stopMeta(start).plain}));
+  if (known.length) head.append(el('p',{class:'cknote',id:'plSkipNote',text:'You can probably skip these. They stay open if you want them.'}));
+  if (pl.result.note) head.append(el('p',{class:'cknote',id:'plEarlier',text:pl.result.note}));
   wrap.append(head);
-  const foot = el('div',{class:'ckfoot'}, el('div',{class:'ckacts col'},
-    el('button',{class:'btn ckbtn primary',type:'button',id:'plContinue',text:'Continue',onclick:() => leave(false)}),
+  if (strong) wrap.append(el('section',{class:'ckbox plreal',id:'plReal','aria-label':'Real requests'}, el('span',{class:'cklabel',text:'Real requests'}),
+    el('p',{class:'ckdesk',text:strong.r.title}), el('p',{class:'cknote',text:strong.r.who})));
+  const go_ = strong
+    ? [el('button',{class:'btn ckbtn primary',type:'button',id:'plRequest',text:'Work through a real request',onclick:() => leave(false, '#request-' + strong.id)}),
+       el('button',{class:'btn ckbtn ghost',type:'button',id:'plContinue',text: start && strong.lessons ? `Lessons: ${plTitle(start)}` : 'Go to Home',onclick:() => { const t = plStops().find(x => x.id === start)?.topic; const n = t && strong.lessons && learnNextIn(topicById(t)); leave(false, n ? '#learn-' + n.m.id : '#home'); }})]
+    : [el('button',{class:'btn ckbtn primary',type:'button',id:'plContinue',text:'Continue',onclick:() => leave(false)})];
+  const foot = el('div',{class:'ckfoot'}, el('div',{class:'ckacts col'}, ...go_,
     el('button',{class:'link plreview',type:'button',id:'plReview',text:'Review anyway',onclick:() => leave(true)})));
+  if (proof) plProof(wrap, foot, proof);
   wrap.append(foot);
   CK.endSky = ckSkyMake(spot, 104, 'ckendspot');
   if (first && CK.endSky && !ckRM() && known.length) requestAnimationFrame(() => { try { CK.endSky.celebrate(1400); } catch (e) {} });

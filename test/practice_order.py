@@ -39,7 +39,8 @@ async def main(url):
             await ev("openEx('SQ1.2')"); await ev('setSQL(%s)' % json.dumps(UNSORTED)); await pg.click('#checkBtn'); await pg.wait_for_timeout(300)
             st = await pg.inner_text('#status')
             check('Correct' in st and 'finishing touch' in st and 'Freight, highest first' in st, f'{w}: right rows without the sort pass, with a note: {st[:150]}')
-            check('Next: Derived tables in FROM' in st, f'{w}: the button names the section it leads to')
+            lead = st + (await pg.inner_text('#checkBtn'))   # on a phone the docked button is the way on
+            check('Next: Derived tables in FROM' in lead, f'{w}: the button names the section it leads to')
             await ev("setSQL(getSQL() + ' ORDER BY Freight DESC, OrderID')"); await pg.click('#checkBtn'); await pg.wait_for_timeout(300)
             check('finishing touch' not in await pg.inner_text('#status'), f'{w}: sorted answer has no note')
             await ev("openEx('FQ1.8'); setSQL('SELECT DISTINCT Country FROM dbo.Suppliers')"); await pg.click('#checkBtn'); await pg.wait_for_timeout(300)
