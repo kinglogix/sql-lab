@@ -218,6 +218,27 @@ async def main(url):
         pg = await open_(b, url, learner('basic'), hsh='today', listed=True)
         check(not await pg.locator('#dayList').count() and not (await pg.evaluate("n => __sqlLabDay.names(n)", d['list']['name']))['suggested'], 'other levels do not see the list')
         await pg.context.close()
+        # a level's own list: a long one opens short, with the rest one tap away
+        n = next(i for i, x in enumerate(DAYS) if x['levels']['basic'].get('list'))
+        own = DAY + timedelta(days=(n - (DAY - date(1970, 1, 1)).days) % len(DAYS))
+        entry = story(own); lst = entry['levels']['basic']['list']
+        for size in ('360', 'fold'):
+            pg = await open_(b, url, learner('basic'), size, hsh='today', day=own)
+            total = await pg.evaluate("n => +document.querySelector(`.dayask .dchip[data-table='${n}'] small`).textContent", lst['name'])
+            shown = await pg.locator('#dayList tbody tr').count()
+            check(8 <= total <= 60 and await pg.locator('#dayList').count() == 1, f'{size}: the level list is there ({lst["name"]}, {total} rows)')
+            check(shown == (6 if total > 8 else total) and str(total) + ' rows' in await text(pg, '#dayList'), f'{size}: first rows and the count ({shown})')
+            await pg.locator('#dayList').scroll_into_view_if_needed(); await shot(pg, f'{size}-level-list')
+            if total > 8:
+                await pg.click('#dayMore'); check(await pg.locator('#dayList tbody tr').count() == total, f'{size}: all rows on request')
+                await pg.click('#dayMore'); check(await pg.locator('#dayList tbody tr').count() == 6, f'{size}: and folded again')
+            said = await check_(pg, entry['levels']['basic']['solution'])
+            check('Correct' in said, f'{size}: graded against the level list ({said[:90]})')
+            check(await no_overflow(pg) and not pg.errs, f'{size}: fits, no errors {pg.errs[:2]}')
+            await pg.context.close()
+        pg = await open_(b, url, learner('groups'), hsh='today', day=own)
+        check(not (await pg.evaluate("n => __sqlLabDay.names(n)", lst['name']))['suggested'] or entry['levels']['groups'].get('list', {}).get('name') == lst['name'], 'another level does not see it')
+        await pg.context.close()
         # backup and restore, then reset
         pg = await open_(b, url, learner('basic'), 'wide', hsh='today')
         await check_(pg, sol('basic'))

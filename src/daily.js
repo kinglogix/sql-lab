@@ -79,7 +79,9 @@ function dayRoute(h){
   if (view === 'today') renderDay(); else showView('today');
   return true;
 }
-/* the list for a first-level question, built from Northwind by its own query: {columns, types, rows} */
+/* A level's own list, else (first level only) the day's. null = the question reads the shop's tables. */
+const dayListOf = (d, k) => d.levels[k].list || (k === 'first' && d.list) || null;
+/* a list, built from Northwind by its own query: {columns, types, rows} */
 function dayList(list, data){
   const base = NWEngine.load(SQL, data);
   try {
@@ -122,7 +124,7 @@ function renderDay(){
       el('button',{class:'btn primary',id:'dayHome',type:'button',text:'Back to Up next',onclick:() => go('home')}));
     return;
   }
-  const L = d.levels[level], listed = level === 'first' && d.list ? d.list : null;
+  const L = d.levels[level], listed = dayListOf(d, level);
   const P = dayOpen = {off:[], m:null, sky:null, db:null, data:null, listed:!!listed};
   try {
     P.data = listed ? {...info.data, [listed.name]: dayList(listed, info.data)} : info.data;
@@ -138,8 +140,14 @@ function renderDay(){
 
   const ask = el('section',{class:'qcard dayask'});
   for (const para of L.ask.split(/\n\n+/)) ask.append(/^Return:/.test(para) ? el('p',{class:'qprompt dayret'}, el('b',{text:'Return:'}), para.slice(7)) : el('p',{class:'qprompt',text:para}));
-  if (listed) ask.append(el('div',{class:'daylist',id:'dayList'}, el('p',{class:'daylname'}, el('code',{text:'dbo.' + listed.name}), el('span',{text:listed.about})),
-    gridEl(NWEngine.run(P.db, `SELECT * FROM dbo.[${listed.name}]`), 12, {plain:true})));   // 4 to 12 rows: all of it
+  if (listed) {   // a long list opens with its first rows; the rest is one tap away
+    const all = NWEngine.run(P.db, `SELECT * FROM dbo.[${listed.name}]`), n = all.rows.length, long = n > 8;
+    const rows = el('div',{id:'dayRows'}), draw = open => { rows.textContent = ''; rows.append(gridEl(all, open || !long ? n : 6, {plain:true})); };
+    const more = long ? el('button',{class:'lnk',id:'dayMore',type:'button','aria-expanded':'false',text:`Show all ${n} rows`,onclick:() => {
+      const open = more.getAttribute('aria-expanded') !== 'true'; more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Show fewer' : `Show all ${n} rows`; draw(open); }}) : null;
+    draw(false);
+    ask.append(el('div',{class:'daylist',id:'dayList'}, el('p',{class:'daylname'}, el('code',{text:'dbo.' + listed.name}), el('span',{text:listed.about})), rows, more));
+  }
   const chips = el('div',{class:'dchips'}), peekSlot = el('div',{class:'dtable'}); let shown = null;
   for (const t of tablesIn(L.solution)) {
     const c = el('button',{class:'dchip',type:'button','aria-pressed':'false','data-table':t}, el('span',{text:t}), el('small',{text:DATA[t].rows.length.toLocaleString()}));
@@ -328,7 +336,7 @@ window.__sqlLabDay = {
   /* every story and level: its solution runs and passes its own check. -> the ones that don't */
   proof(){ const data = dsInfo[LDS].data === undefined ? DATA : dsInfo[LDS].data, out = [];
     for (const d of DAYS) for (const [k, L] of Object.entries(d.levels)) { let x; try {
-      x = NWEngine.load(SQL, k === 'first' && d.list ? {...data, [d.list.name]: dayList(d.list, data)} : data);
+      const list = dayListOf(d, k); x = NWEngine.load(SQL, list ? {...data, [list.name]: dayList(list, data)} : data);
       const r = NWEngine.run(x, L.solution); if (!r.rows.length || !NWEngine.grade(r, r, {db:x, sql:L.solution, ref:L.solution, prompt:L.ask}).pass) out.push(d.id + ' ' + k);
     } catch (e) { out.push(d.id + ' ' + k + ' ' + e.message); } finally { if (x) x.close(); } }
     return out; },
