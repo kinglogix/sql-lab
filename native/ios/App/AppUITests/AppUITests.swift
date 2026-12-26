@@ -122,6 +122,11 @@ final class AppUITests: XCTestCase {
         check(done.waitForExistence(timeout: 30), "Run brings back the products")
         shot("ios-0b-first-answer")
         if done.exists { tap(done, "Continue") } else if skip.exists { tap(skip, "Skip") }
+        // one step alone: change the table and run it, or skip
+        let alone = text(containing: "Your turn")
+        check(alone.waitForExistence(timeout: 20), "one step alone follows")
+        shot("ios-0c-your-turn")
+        if button("Skip").waitForExistence(timeout: 5) { tap(button("Skip"), "Skip") }
 
         // welcome: name
         let name = web.textFields.firstMatch
