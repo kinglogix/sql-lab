@@ -69,6 +69,8 @@ function dayCard(){
     el('div',{class:'dayrow'}, el('span',{class:'daymin',text:'About 2 minutes'}),
       el('button',{class:'btn',id:'dayGo',type:'button',text:'Find out',onclick:() => { snd('select'); go('today'); }})));
 }
+/* for the phone app's opt-in reminder: is there a story to open, is today's still open, and what is it called on a given day */
+window.__sqlLabDaily = () => { const iso = today(), d = dayStory(iso); return d ? {ready: !!dayLevel(iso), open: !!dayLevel(iso) && !dayIsDone(dayRec(iso)), title: x => dayStory(x).title} : null; };
 /* open across midnight: the next look at Home has the new story */
 document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'home' && dayShown && dayShown !== today()) renderHome(); });
 
