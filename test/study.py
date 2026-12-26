@@ -9,7 +9,7 @@ from playwright.async_api import async_playwright
 from home_calm import app_url, check, fails, LEARNER, ROOT
 
 SHOTS = Path(os.environ.get('STUDY_SHOTS', '/tmp/study-app'))
-SIZES = {'short': (360, 640), '360': (360, 740), '412': (412, 915), '884': (884, 1104), '1366': (1366, 900)}
+SIZES = {'short': (360, 640), '360': (360, 740), '412': (412, 915), '716': (716, 940), '884': (884, 1104), '1366': (1366, 900)}
 DATA = json.loads((ROOT / 'site/study.json').read_text())
 CASE = sorted(DATA['cases'], key=lambda c: c['order'])[0]
 FIND = CASE['findings']
@@ -48,7 +48,7 @@ async def shot(pg, name, full=False):
 async def text(pg, sel): return (await pg.text_content(sel)) if await pg.locator(sel).count() else ''
 async def stored(pg, key='study'): return await pg.evaluate("k => JSON.parse(localStorage.getItem('nwlab.' + k))", key)
 async def count(pg, sel): return await pg.locator(sel).count()
-async def fits(pg): return await pg.evaluate("[...document.querySelectorAll('.studytop .sclose')].every(b => { const r = b.getBoundingClientRect(), h = document.querySelector('#studyHead').getBoundingClientRect(); return r.right > innerWidth / 2 && (r.bottom <= h.top || r.left >= h.right); }) && document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('#drillv:not([hidden]) .dwrap, #studyDlg')].every(e => e.scrollWidth <= e.clientWidth + 1)")
+async def fits(pg): return await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('#drillv:not([hidden]) .dwrap, #studyDlg')].every(e => e.scrollWidth <= e.clientWidth + 1)")
 async def write(pg, sql):
     await pg.wait_for_selector('#drillv .CodeMirror'); await pg.evaluate("s => " + CM + ".setValue(s)", sql)
 async def check_(pg, sql):
@@ -68,6 +68,8 @@ async def whole_case(b, url):
     pg = await open_(b, url, learner('groups'), hsh='case')
     check(await count(pg, '#caseOpen') == 1 and not await count(pg, '#findGo'), 'a case waits to be opened; no questions shown before')
     check(not (await stored(pg) or {}).get('case'), 'looking starts nothing')
+    ahead, page = await pg.locator('#caseAhead li').all_inner_texts(), await text(pg, '#drillv')
+    check(ahead == [f['title'] for f in FIND] and not any(f['finding'] in page for f in FIND), 'the five questions, no answers')
     await shot(pg, '412-case-unopened')
     await pg.click('#caseOpen'); await pg.wait_for_timeout(500)
     check(await count(pg, '#findGo') == 1 and FIND[0]['title'] in await text(pg, '.snext'), 'day 1: the first question')
@@ -221,11 +223,16 @@ async def reviews(b, url):
     await pg.context.close()
 
 async def room(b, url):
-    for size in SIZES:
+    for size in [*SIZES, '716']:
         for theme in ('day', 'night'):
             tag = f'{size} {theme}'
             pg = await open_(b, url, learner('groups', study=started(2, done=(0, 1))), size, theme)
             check(await pg.locator('#homeBand .sart svg').is_visible() and await text(pg, '#studyTag') == 'The study', f'{tag}: the band on Home')
+            hit = await pg.evaluate("""(() => { const t = document.querySelector('#studyTag').getBoundingClientRect(), bad = [];
+              for (const [n, q] of [['Sky', '#homeBand .sky .sky-c'], ['window', '#homeBand [data-slot=band-window]']]) { const r = document.querySelector(q).getBoundingClientRect();
+                if (Math.min(t.right, r.right) - Math.max(t.left, r.left) > 1 && Math.min(t.bottom, r.bottom) - Math.max(t.top, r.top) > 1) bad.push(n); }
+              return bad; })()""")
+            check(not hit, f'{tag}: the label is clear of Sky and the window {hit}')
             await shot(pg, f'{size}-home-{theme}')
             await pg.click('#studyTag'); await pg.wait_for_selector('#studyDlg'); await pg.wait_for_timeout(700)
             check(await count(pg, '#studyDlg .sart svg') == 1 and await count(pg, '#studyDlg .sky') == 1 and await pg.get_attribute('#studyDlg .sky', 'data-state') == 'sleep', f'{tag}: the picture, Sky asleep')
@@ -240,11 +247,14 @@ async def room(b, url):
               return out; })()""")
             check(not off, f'{tag}: title, card and the three places on the first screen {off}')
             check(await count(pg, '.srow') == 3 and await fits(pg), f'{tag}: three plain rows, nothing wider than the screen')
+            floor = await pg.evaluate("(() => { const st = document.querySelector('.sstage').getBoundingClientRect(), v = document.querySelector('.sstage svg'), r = v.getBoundingClientRect(), b = v.viewBox.baseVal; const k = Math.max(r.width / b.width, r.height / b.height); return Math.min(r.bottom, r.top + b.height * k) - st.bottom; })()")
+            check(floor >= -1, f'{tag}: the floor reaches the bottom edge ({floor:.0f})')
             await shot(pg, f'{size}-study-{theme}')
             await pg.click('[data-hot=board]'); await pg.wait_for_timeout(600)
             check(await pg.evaluate('location.hash') == '#case' and not await count(pg, '#studyDlg') and await fits(pg), f'{tag}: the board opens the case')
             await shot(pg, f'{size}-case-{theme}')
-            await pg.click('.sclose'); await pg.wait_for_selector('#studyDlg')
+            check(not await count(pg, '#drillv .btn:has-text("Close")') and (await pg.locator('#drillv .dback').bounding_box())['height'] >= 44, f'{tag}: one way back, 44px')
+            await pg.click('#drillv .dback'); await pg.wait_for_selector('#studyDlg')
             await pg.click('.srow[data-place=shelf]'); await pg.wait_for_timeout(500)
             check(await pg.evaluate('location.hash') == '#case-files', f'{tag}: the Case files row')
             await go(pg, 'study'); await pg.click('[data-hot=laptop]'); await pg.wait_for_timeout(500)

@@ -92,7 +92,7 @@
     {
      "id": "customer",
      "title": "Does this customer always order like this?",
-     "board": "RATTC orders",
+     "board": "Usually 1 to 5",
      "why": "A very long order is less strange if this customer usually sends long ones.",
      "levels": {
       "first": {

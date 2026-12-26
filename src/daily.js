@@ -138,7 +138,8 @@ function taskMount(W, P, o){
   dayVeil = listed && !o.done(rec()) ? listed.name : '';   // the Tables panel shows its columns only
   if (listed) renderDrawer();
   const ask = el('section',{class:'qcard dayask'});
-  for (const para of L.ask.split(/\n\n+/)) ask.append(/^Return:/.test(para) ? el('p',{class:'qprompt dayret'}, el('b',{text:'Return:'}), para.slice(7)) : el('p',{class:'qprompt',text:para}));
+  if (o.card) ask.append(...o.card);
+  else for (const para of L.ask.split(/\n\n+/)) ask.append(/^Return:/.test(para) ? el('p',{class:'qprompt dayret'}, el('b',{text:'Return:'}), para.slice(7)) : el('p',{class:'qprompt',text:para}));
   // a list is named and described, never shown: the learner's own query is what opens it
   if (listed) {
     const all = NWEngine.run(P.db, `SELECT * FROM dbo.[${listed.name}]`), types = colTypes(P.data[listed.name]);

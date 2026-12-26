@@ -111,7 +111,7 @@
       Object.assign(band.querySelector('[data-slot=band-window]').style, {left:win.x + 'px', top:win.y + 'px', width:win.w + 'px', height:win.h + 'px'});
       // Sky sleeps on the rug; the narrow strip has none, so she has the floor under the window
       band.classList.toggle('narrow', !spots.rug);
-      const at = spots.rug ? d.at(spots.rug) : d.at({x:116, y:44, w:48, h:52});
+      const at = spots.rug ? d.at(spots.rug) : d.at({x:142, y:44, w:48, h:52});
       Object.assign(band.querySelector('.spot').style, {left:(at.x + at.w / 2) + 'px', bottom:Math.max(2, H - at.y - at.h * .8) + 'px'});
     }
   }
@@ -154,16 +154,17 @@
   function size(){
     const stage = dlg && dlg.querySelector('.sstage'); if (!stage) return;
     const pic = stage.querySelector('.spic'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
-    pic.style.top = '0px';
-    const o = artOpts({aspect:W / H}), d = draw(pic.querySelector('.sart'), StudyArt.svg(o)), spots = StudyArt.spotsFor(o, 'room');
-    const rug = d.at(spots.rug), feet = rug.y + rug.h * .76, card = dlg.querySelector('#studyCard'), free = card.offsetTop - stage.offsetTop;
+    pic.style.top = '0px'; pic.style.height = '100%';
+    const o = artOpts({aspect:W / H}); let d = draw(pic.querySelector('.sart'), StudyArt.svg(o)), spots = StudyArt.spotsFor(o, 'room');
+    let rug = d.at(spots.rug); const feet = rug.y + rug.h * .76, card = dlg.querySelector('#studyCard'), free = card.offsetTop - stage.offsetTop;
     // only when the card actually lies under her (on a wide screen it stands to the side)
     const under = card.offsetLeft < rug.x + rug.w * .75 && card.offsetLeft + card.offsetWidth > rug.x + rug.w * .25;
     const up = under ? Math.max(0, Math.round(feet + 4 - free)) : 0;
-    pic.style.top = -up + 'px';
+    // moved up, the picture is that much taller too, so the floor still reaches the bottom edge
+    if (up) { pic.style.top = -up + 'px'; pic.style.height = H + up + 'px'; d = draw(pic.querySelector('.sart'), StudyArt.svg(o)); rug = d.at(spots.rug); }
     for (const b of pic.querySelectorAll('.shot')) { const r = d.at(spots[b.dataset.hot]); Object.assign(b.style, {left:r.x + 'px', top:r.y + 'px', width:r.w + 'px', height:r.h + 'px'}); }
     if (dlgSky) { try { dlgSky.destroy(); } catch (e) {} dlgSky = null; }
-    const spot = pic.querySelector('.ssky'); spot.textContent = ''; spot.style.height = feet + 'px';
+    const spot = pic.querySelector('.ssky'); spot.textContent = ''; spot.style.height = rug.y + rug.h * .76 + 'px';
     if (window.createSky && skyShow()) { try {
       const px = Math.round(70 * (o.aspect >= .75 ? 1.15 : 1) * Math.min(1.4, d.k));
       dlgSky = seasonsDress(createSky(spot, {coat:'red', size:px, style:'cel', x:rug.x + rug.w / 2 - px * .6, bowls:false, clickToJump:true})); dlgSky.setState('sleep');
@@ -210,9 +211,8 @@
   function frame(title, eyebrow, back){
     const V = $('#drillv'); V.textContent = ''; V.scrollTop = 0;
     const W = el('div',{class:'dwrap dday dstudy'}); V.append(W);
-    W.append(el('div',{class:'studytop'},
-      back ? el('button',{class:'lnkplain dback',type:'button',text:'← ' + back[0],onclick:() => to(back[1])}) : el('span'),
-      el('button',{class:'btn sclose',type:'button',text:'Close',onclick:() => to('study')})));
+    const [name, hash] = back || ['The study', 'study'];
+    W.append(el('button',{class:'lnkplain dback',type:'button',text:'← ' + name,onclick:() => to(hash)}));
     W.append(el('span',{class:'heyebrow',text:eyebrow}), el('h1',{class:'dh1',id:'studyHead',tabindex:'-1',text:title}));
     return W;
   }
@@ -243,6 +243,7 @@
     if (!unlocked()) return lockedNote(W);
     if (!caseRec(c).started) {
       W.append(el('p',{class:'dnote',text:`${c.findings.length} questions, one a day, about 2 minutes each. Then you say what they add up to.`}),
+        el('h2',{class:'dh2',text:'What you’ll look into'}), el('ol',{class:'srest',id:'caseAhead'}, ...c.findings.map(f => el('li',{}, el('span',{text:f.title})))),
         el('button',{class:'btn primary swide',id:'caseOpen',type:'button',text:'Open the case',onclick:() => { snd('select'); putCase(c, {started:today(), open:[], done:caseRec(c).done || {}}); render(); }}));
       return;
     }
@@ -270,7 +271,7 @@
     const P = taskOpen(dsInfo[LDS], listed);
     if (!P) { W.append(el('p',{class:'dlead',text:'This table couldn’t be laid out. Please try again later.'})); return; }
     const slot = el('div',{id:'studySlot'}); W.append(slot);
-    const T = taskMount(W, P, {L, list:listed, rec:o.rec, done:dayIsDone, put:o.put, label:o.label, title:o.title,
+    const T = taskMount(W, P, {L, list:listed, rec:o.rec, done:dayIsDone, put:o.put, label:o.label, title:o.title, card:o.card,
       onPass:() => o.reward(slot, true), after:(box, status) => o.after && o.after(box, status, () => T)});
     o.reward(slot, false);
   }
@@ -291,8 +292,8 @@
         const box = el('section',{class:'hcard dayreward','aria-label':'What you found'},
           el('span',{class:'heyebrow',text:'Finding'}), el('p',{class:'dayfact big',id:'findFact',text:f.finding}),
           el('p',{class:'daytick'}, el('span',{'aria-hidden':'true',text:'✓ '}), rec().state === 'helped' ? 'Solved with a little help' : 'Added to the case'),
-          el('div',{class:'dayends'}, done ? el('button',{class:'btn primary',id:'findConclude',type:'button',text:'Write the conclusion',onclick:() => to('case-conclude')})
-            : el('button',{class:'btn primary',id:'findBack',type:'button',text:'Back to the case',onclick:() => to('case')})),
+          el('div',{class:'dayends'}, done ? el('button',{class:'btn primary swide',id:'findConclude',type:'button',text:'Write the conclusion',onclick:() => to('case-conclude')})
+            : el('button',{class:'btn primary swide',id:'findBack',type:'button',text:'Back to the case',onclick:() => to('case')})),
           done || next ? null : el('p',{class:'daytease',text:'The next question opens tomorrow.'}));
         slot.append(box);
         if (fresh) { snd('celebration'); requestAnimationFrame(() => box.scrollIntoView({block:'start', behavior: skyRM() ? 'auto' : 'smooth'})); }
@@ -388,10 +389,12 @@
   function reviewPage(r){
     if (!r || !(taught(r) || reviewDone(r))) return instead('review');
     const W = frame('Second pair of eyes', 'Review · 1 minute', ['Reviews', 'review']);
-    W.append(el('p',{class:'dlead',id:'reviewWants',text:`${r.who} asked for: ${r.wants}`}), el('p',{class:'dnote',text:'What they got: ' + r.result}), el('p',{class:'daytlbl',text:'Their query'}), lpre(r.sql), el('p',{class:'sask',text:'Write the query they needed.'}));
+    // the card says it all, once: who wants what, what they got, their query
+    const card = [el('p',{class:'qprompt',id:'reviewWants',text:`${r.who} asked for: ${r.wants}`}), el('p',{class:'qprompt',text:'What they got: ' + r.result}),
+      el('p',{class:'daytlbl',text:'Their query'}), lpre(r.sql), el('p',{class:'sask',text:'Write the query they needed.'})];
     const q = {levels:{fix:{ask:r.wants, solution:r.solution, needs:r.needs, hint:''}}};
     const rec = () => reviewRec(r);
-    ask(W, {q, level:'fix', rec, put: patch => putReview(r, patch), label:'SQL editor for this review', title:'Review',
+    ask(W, {q, level:'fix', rec, card, put: patch => putReview(r, patch), label:'SQL editor for this review', title:'Review',
       reward:(slot, fresh) => {
         slot.textContent = ''; if (!dayIsDone(rec())) return;   // the choices give the fix away, so they wait for it
         const box = el('section',{class:'hcard sexplain','aria-label':'What would you tell them?'}, el('p',{class:'sask',text:'What would you tell them?'}));
