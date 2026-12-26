@@ -18,6 +18,7 @@ function skillState(){
       (st[t[0]] = st[t[0]] || []).push(d.id + ':' + qid);
     }
   }
+  if (typeof daySkillHits === 'function') daySkillHits(st);   // shop questions solved without the solution
   return st;
 }
 const skillPractised = (st, id) => (st[id] || []).length >= SKILL_NEED;

@@ -80,7 +80,7 @@
     for (const k of ITEMS) if (k.stop && S.some(o => o.id === k.stop && o.done)) ok.add(k.id);
     if (reqDone() > 0) ok.add('first-request');
     const daily = store.get('daily', null);
-    if (daily && Object.values(daily).filter(v => v === 'done' || (v && v.state === 'done')).length >= 5) ok.add('shop-five');
+    if (daily && Object.values(daily).filter(v => v && ['solved','helped'].includes(v.state)).length >= 5) ok.add('shop-five');
     return ok;
   }
   /* -> the stored room with anything newly finished added, or null while the lessons are still loading.

@@ -118,7 +118,7 @@ async def quiet_and_once(b, url):
     r = await stored(pg, 'room')
     check(set(r['got']) == set(r['told']) == {'first-lesson', 'first-query', 'filtering', 'joins'}, f'old progress arrives at once and quietly {r}')
     check(await pg.evaluate("SkyRoom.earned('joins') && !SkyRoom.earned('ctes') && !SkyRoom.earned('shop-five')"), 'SkyRoom.earned answers')
-    await pg.evaluate("localStorage.setItem('nwlab.daily', JSON.stringify(Object.fromEntries([1,2,3,4,5].map(i => ['2026-01-0' + i, {state:'done'}]))))")
+    await pg.evaluate("localStorage.setItem('nwlab.daily', JSON.stringify(Object.fromEntries([1,2,3,4,5].map(i => ['2026-01-0' + i, {state:'solved'}]))))")
     check(await pg.evaluate("SkyRoom.earned('shop-five')"), 'five done days in nwlab.daily earn the basket')
     line = await pg.evaluate("(() => { const d = document.createElement('div'); SkyRoom.moment(d, ['shop-five']); const a = d.textContent; SkyRoom.moment(d, ['shop-five']); return [a, d.querySelectorAll('.roomgot').length]; })()")
     check(line == ['A market basket for Sky’s room.See the room', 1], f'announced once {line}')

@@ -23,8 +23,8 @@ requests = json.loads((root/'concepts/learn/requests.json').read_text())
 rules = (root/'concepts/learn/grading.json').read_text()
 assert s.count('/*PRACTICERULES*/{}') == 1
 s = s.replace('/*PRACTICERULES*/{}', json.dumps(json.loads(rules), separators=(',', ':')))
-ljs = (root/'src/learn.js').read_text() + '\n' + (root/'src/apply.js').read_text().replace('/*REPORTS*/{}', json.dumps(reports)).replace('/*REQUESTS*/{}', json.dumps(requests)) + '\n' + (root/'src/practice.js').read_text() + '\n' + (root/'src/lookup.js').read_text() + '\n' + (root/'src/room.js').read_text()
-lcss = (root/'src/learn.css').read_text() + '\n' + (root/'src/practice.css').read_text() + '\n' + (root/'src/room.css').read_text()
+ljs = (root/'src/learn.js').read_text() + '\n' + (root/'src/apply.js').read_text().replace('/*REPORTS*/{}', json.dumps(reports)).replace('/*REQUESTS*/{}', json.dumps(requests)) + '\n' + (root/'src/practice.js').read_text() + '\n' + (root/'src/lookup.js').read_text() + '\n' + (root/'src/room.js').read_text() + '\n' + (root/'src/daily.js').read_text()
+lcss = (root/'src/learn.css').read_text() + '\n' + (root/'src/practice.css').read_text() + '\n' + (root/'src/room.css').read_text() + '\n' + (root/'src/daily.css').read_text()
 cjs = (root/'src/cards.js').read_text()
 skjs = (root/'src/skills.js').read_text()
 unjs = (root/'src/unlock.js').read_text()
@@ -139,6 +139,10 @@ for topic in index['topics']:
         ids = [e['id'] for e in q['exercises']]; assert len(ids) == len(set(ids)), 'duplicate exercise ids'
         qf.write_text(json.dumps(q, indent=1, ensure_ascii=False))
         print('merged', len(bank['exercises']), 'exercises into', qf.relative_to(root))
+# Today at the shop: the daily stories, without the fact checks
+daily = json.loads((root/'concepts/daily/days.json').read_text())['days']
+assert len({d['id'] for d in daily}) == len(daily) >= 30, 'daily: at least 30 stories, unique ids'
+(root/'site/daily.json').write_text(json.dumps({'days': [{k: v for k, v in d.items() if k != 'factCheck'} for d in daily]}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 # Placement check ("Where are you starting?"): one card per Path stop, published next to the topic decks
 pl = json.loads((content/'cards/placement.json').read_text())
 assert pl['format'] == 'sqllab-cards/1' and pl['topic'] == 'placement'

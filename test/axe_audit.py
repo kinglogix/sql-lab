@@ -97,7 +97,15 @@ async def run(b, url, tag, w, h, theme):
         await pg.evaluate("document.querySelectorAll('#modal details').forEach(d => d.open = true)"); await axe(pg, f'{tag} settings')
         await pg.evaluate("document.querySelector('#setClose').click()"); await pg.wait_for_selector('#tellOpen'); await pg.click('#tellOpen'); await pg.wait_for_selector('#fbShare'); await axe(pg, f'{tag} feedback')
         await pg.goto(url + '#about'); await pg.wait_for_selector('#aboutv'); await axe(pg, f'{tag} about'); await pg.context.close()
-    for f in (shelf, first, browse, lesson, question, quick, sandbox, reference, sheets):
+    async def daily():
+        st = dict(MID, learnTopics={t: {'testedOut': '2026-01-01'} for t in ('first-query', 'filtering')})
+        pg = await page(b, url, w, h, theme, st); await pg.wait_for_selector('#dayGo'); await axe(pg, f'{tag} daily-home')
+        await pg.click('#dayGo'); await pg.wait_for_selector('#drillv .CodeMirror'); await axe(pg, f'{tag} daily')
+        await pg.click('#daySolBtn'); await pg.click('#dayPeek'); sql = await pg.inner_text('#daySol pre')
+        await pg.evaluate("s => document.querySelector('#drillv .CodeMirror').CodeMirror.setValue(s)", sql)
+        await pg.click('#dayCheck'); await pg.wait_for_selector('#dayFact'); await pg.wait_for_timeout(900); await axe(pg, f'{tag} daily-solved')
+        await pg.context.close()
+    for f in (shelf, first, browse, lesson, question, quick, sandbox, reference, sheets, daily):
         await step(f'{tag} {f.__name__}', f())
 
 async def main(url):
