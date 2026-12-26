@@ -1826,11 +1826,11 @@ function endWarmup(early){
     el('p',{id:'wuSum',text: early ? (left.length ? `The rest will keep until you're ready.` : '') :
       skips ? (passed ? `${passed} recalled. The rest is saved for another day.` : 'Saved for another day.') :
       `${passed} of ${w.ids.length} recalled.` + (!more && nd ? ` Next one is due ${niceDay(nd)}.` : '')}));
-  const gain = gainLine(w); if (gain) sh.append(el('p',{id:'wuGain',text:gain}));
-  siblingLines(w).forEach(t => sh.append(el('p',{class:'hsub2 wukind',text:t})));
   const ul = el('ul',{class:'wsum'});
   w.ids.forEach((id, i) => { const shown = w.show && w.show[i] || id, x = wuItem(shown); if (!x) return; const r = review[id]; ul.append(el('li',{}, el('span',{class:'id',text: x.lessonCard ? '' : shown}), el('span',{text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · another day' : 'not reached'}))); });
   sh.append(ul);
+  const gain = gainLine(w); if (gain) sh.append(el('p',{id:'wuGain',text:gain}));
+  siblingLines(w).forEach(t => sh.append(el('p',{class:'hsub2 wukind',text:t})));
   const row = el('div',{class:'qactions'});
   if (early && left.length) row.append(el('button',{class:'btn primary',id:'wuFinish',text:'Finish the rest',onclick:()=>{ m.hidden = true; beginWarmup(left); }}));
   row.append(el('button',{class: early && left.length ? 'btn' : 'btn primary',text:'Back to home',onclick:()=>{ m.hidden = true; go('home'); }}), el('button',{class:'btn ghost',text:'Keep practicing here',onclick:()=>{ m.hidden = true; }}));
@@ -3721,7 +3721,7 @@ function showView(v){
   if (view !== 'learn' && prev === 'learn') { cleanupReader(); LRN.cur = null; LRN.hash = null; $('#learnv').textContent = ''; $('#lrail').textContent = ''; }
   if (view !== 'path' && prev === 'path') { chDispose(); $('#pathv').textContent = ''; }
   setTopnav(view === 'learn' || onLessonQ() ? 'path' : view === 'cards' ? '' : view === 'drill' || view === 'sandbox' ? 'practice' : view);
-  if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; syncWorld(); } else { renderPath(); } }
+  if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; syncWorld(); } else { renderPath(); pathToNow(); } }
   else if (view === 'learn') { $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('path'); }
   else if (view === 'drill' || view === 'sandbox') { if (narrow()) closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('practice'); renderDrillView(); }
   else if (view === 'cards') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); }
@@ -4224,6 +4224,15 @@ function renderHome(){
   else if (!invite) { const one = (!fbLine && backupInvite()) || (userName() || store.get('askedName', false) ? feedbackInvite() : null); if (one) hl.append(one); }   // one ask at a time
   // ---- wide screens: the fuller path overview ----
   if (nx) hrr.append(homePathOverview(nx.S, nx));
+}
+/* Path on a phone: if the way on starts below the fold, open the page where it shows. A link to one stop keeps its own place. */
+function pathToNow(){
+  if (!phone() || /^#path-/.test(location.hash)) return;
+  requestAnimationFrame(() => {
+    const b = $('#pathContM'), box = $('#pathv'), nav = $('#bnav'); if (view !== 'path' || !b || !b.getClientRects().length) return;
+    const over = b.getBoundingClientRect().bottom + 16 - (nav && nav.getClientRects().length ? nav.getBoundingClientRect().top : innerHeight);
+    if (over > 0) box.scrollTop += over;
+  });
 }
 const lastSeen = () => [(store.get('lastWork', null) || {}).d, ...DS.map(d => dget('activity', [], d.id).slice(-1)[0])].filter(Boolean).sort().pop();
 const awayAWeek = () => { const L = lastSeen(); return !!L && L <= addDays(today(), -7); };
