@@ -7,6 +7,8 @@ can use, on web, installable app (PWA) and later Play Store / App Store (Capacit
 (Python Lab, R Lab).
 
 ## Kennis's standards (follow these)
+- **The order of priorities (2026-12-26):** SQL first; then ease of use on a phone, on the go; then lofi, for comfort and good vibes.
+  Lofi here is welcoming and grown-up, never a kids' app. The study picture (`concepts/study/`) is the yardstick for the look.
 - **Nothing personal in the project.** No employer, job, family or contact details in any file, commit or issue; keep those in the conversation.
 - **Write from scratch.** Tools help with *typing*, never with *deciding* (no fill-in-the-blank, no word tiles, no
   answer hints). Suggestions show names in scope, never "the right" ones. Strict mode = no suggestions.
