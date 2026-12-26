@@ -347,6 +347,23 @@ initSqlJs().then(SQL => {
   refused('=> ALL', 'SELECT ProductName FROM Products WHERE UnitPrice => ALL (SELECT UnitPrice FROM Products)', /^(?!SQL Lab doesn't support)/);
   for (const t of ['Orders (NOLOCK)', 'dbo.Orders o (NOLOCK)', 'Orders WITH (NOLOCK)', 'Orders AS o WITH (NOLOCK)']) refused('hint ' + t, 'SELECT * FROM ' + t, /table hints/);
 
+  // a bare name after a sum, with or without FROM
+  eq('text + NULL, bare name, no FROM', rows("SELECT 'a' + NULL e"), [[null]]);
+  eq('text + text, bare name', [q("SELECT 'a' + 'b' e").columns, rows("SELECT 'a' + 'b' e")], [['e'], [['ab']]]);
+  eq('two columns joined, bare name', [q('SELECT TOP 1 City + Country place FROM Suppliers ORDER BY SupplierID').columns, rows('SELECT TOP 1 City + Country place FROM Suppliers ORDER BY SupplierID')], [['place'], [['LondonUK']]]);
+  eq('number sum, bare name', rows('SELECT 1 + 2 total, 3 + NULL n'), [[3, null]]);
+
+  // ---- ORDER BY inside needs TOP or OFFSET; anywhere else it runs
+  const inside = /^The ORDER BY clause is invalid in views, inline functions, derived tables, subqueries, and common table expressions, unless TOP, OFFSET or FOR XML is also specified\./;
+  for (const sql of ['SELECT * FROM (SELECT * FROM Shippers ORDER BY ShipperID) x', 'WITH c AS (SELECT CompanyName FROM Shippers ORDER BY CompanyName) SELECT * FROM c',
+    'SELECT CompanyName FROM Shippers WHERE ShipperID IN (SELECT ShipVia FROM Orders ORDER BY Freight)', 'SELECT * FROM Shippers s JOIN (SELECT ShipVia FROM Orders ORDER BY ShipVia) o ON o.ShipVia = s.ShipperID',
+    'SELECT (SELECT CompanyName FROM Shippers WHERE ShipperID = 1 ORDER BY CompanyName) AS n', 'SELECT * FROM (SELECT * FROM (SELECT * FROM Shippers ORDER BY Phone) a) b']) refused('order inside', sql, inside);
+  for (const sql of ['SELECT * FROM Shippers ORDER BY Phone', 'SELECT * FROM (SELECT TOP 2 * FROM Shippers ORDER BY Phone) x',
+    'SELECT * FROM (SELECT DISTINCT TOP 3 Country FROM Customers ORDER BY Country) x', 'SELECT * FROM (SELECT * FROM Shippers ORDER BY ShipperID OFFSET 0 ROWS) x',
+    'WITH c AS (SELECT TOP 100 PERCENT CompanyName FROM Shippers ORDER BY CompanyName) SELECT * FROM c ORDER BY CompanyName',
+    'SELECT * FROM (SELECT CompanyName, ROW_NUMBER() OVER (ORDER BY CompanyName) AS r FROM Shippers) x ORDER BY r', "SELECT * FROM (SELECT STRING_AGG(CompanyName, ', ') WITHIN GROUP (ORDER BY CompanyName) AS names FROM Shippers) x",
+    'SELECT City FROM Customers UNION SELECT City FROM Suppliers ORDER BY City', 'WITH c AS (SELECT City FROM Suppliers) SELECT * FROM c ORDER BY City']) { ran++; try { q(sql); } catch (e) { fail('valid ORDER BY rejected', sql + ' => ' + e.message); } }
+
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
   eq('games: Won is TINYINT so SUM works', Number.isFinite(E.run(g, 'SELECT SUM(Won) FROM dbo.MatchPlayers').rows[0][0]), true);
