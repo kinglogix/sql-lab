@@ -26,6 +26,17 @@ load().then(S => {
   says('repeats without a join', '', 'SELECT Country FROM Customers', 'SELECT DISTINCT Country FROM Customers');
   says('a join with other extra rows', '', 'SELECT c.CompanyName FROM Customers c LEFT JOIN Orders o ON o.CustomerID = c.CustomerID', who);
 
+  // the four false messages an independent review found
+  const region = "SELECT CompanyName, CASE WHEN Region IS NULL THEN 'none' ELSE Region END AS r FROM Customers";
+  says('= NULL inside CASE leaves no row out', 'the condition is never met', region.replace('IS NULL', '= NULL'), region);
+  check(!note(region.replace('IS NULL', '= NULL'), region).includes('left out'), 'CASE: never "left out"');
+  says('repeats that were there before the join', '', 'SELECT o.ShipCountry FROM Orders o JOIN Customers c ON c.CustomerID = o.CustomerID', 'SELECT DISTINCT ShipCountry FROM Orders');
+  says('a join only inside IN', '', 'SELECT Country FROM Customers WHERE CustomerID IN (SELECT o.CustomerID FROM Orders o JOIN Employees e ON e.EmployeeID = o.EmployeeID)', 'SELECT DISTINCT Country FROM Customers WHERE CustomerID IN (SELECT CustomerID FROM Orders)');
+  { const rn = d => `SELECT ProductName, rn FROM (SELECT ProductName, ROW_NUMBER() OVER (ORDER BY UnitPrice ${d}, ProductID) AS rn FROM Products) t WHERE rn BETWEEN 11 AND 20`;
+    check(E.columnCheck(E.run(db, rn('ASC')), E.run(db, rn('DESC'))) === null, 'ranks 11 to 20 are never called right');
+    const third = d => `SELECT CategoryID, ProductName, rn FROM (SELECT CategoryID, ProductName, ROW_NUMBER() OVER (PARTITION BY CategoryID ORDER BY UnitPrice ${d}, ProductID) AS rn FROM Products) t WHERE rn = 3`;
+    const c = E.columnCheck(E.run(db, third('ASC')), E.run(db, third('DESC'))); check(!c || !c.right.includes(2), 'a constant rank is never called right ' + JSON.stringify(c)); }
+
   const once = `SELECT c.CompanyName FROM Customers c JOIN Orders o ON o.CustomerID = c.CustomerID GROUP BY c.CompanyName HAVING COUNT(*) = 1`;
   const lines = once.replace('GROUP BY', 'JOIN [Order Details] od ON od.OrderID = o.OrderID GROUP BY');
   says('HAVING COUNT(*) over lines', 'counts lines, not orders', lines, once);

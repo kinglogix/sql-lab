@@ -94,7 +94,11 @@ function dayList(list, data){
       const v = r.rows.map(x => x[i]).filter(x => x != null);
       return v.length && v.every(Number.isInteger) ? 'INTEGER' : v.length && v.every(x => typeof x === 'number') ? 'REAL' : 'TEXT';
     });
-    return {columns:r.columns, types, rows:r.rows};
+    const shown = r.columns.map((c, i) => {   // the names SQL Server gives them
+      for (const t of Object.values(data)) { const j = t.columns.findIndex(n => n.toLowerCase() === c.toLowerCase()); if (j >= 0) return colTypes(t)[j]; }
+      return types[i] === 'INTEGER' ? 'int' : types[i] === 'REAL' ? 'decimal' : r.rows.every(x => x[i] == null || /^\d{4}-\d\d-\d\d/.test(x[i])) ? 'date' : 'nvarchar';
+    });
+    return {columns:r.columns, types, shown, rows:r.rows};
   } finally { base.close(); }
 }
 function dayDispose(){
@@ -146,7 +150,7 @@ function renderDay(){
   for (const para of L.ask.split(/\n\n+/)) ask.append(/^Return:/.test(para) ? el('p',{class:'qprompt dayret'}, el('b',{text:'Return:'}), para.slice(7)) : el('p',{class:'qprompt',text:para}));
   // a list is named and described, never shown: the learner's own query is what opens it
   if (listed) {
-    const all = NWEngine.run(P.db, `SELECT * FROM dbo.[${listed.name}]`), types = P.data[listed.name].types;
+    const all = NWEngine.run(P.db, `SELECT * FROM dbo.[${listed.name}]`), types = colTypes(P.data[listed.name]);
     ask.append(el('div',{class:'daylist',id:'dayList'},
       el('p',{class:'daylname'}, el('code',{text:'dbo.' + listed.name}), el('span',{class:'daycount',text:plural(all.rows.length, 'row')})),
       el('p',{class:'dayabout',text:listed.about}),
@@ -281,7 +285,7 @@ function renderDay(){
       !early && canRemind() ? remindOffer(false, tomorrow) : null, said);
     slot.append(box);
     if (fresh && window.SkyRoom) SkyRoom.moment(box, ['shop-five']);
-    if (window.createSky && skyShow()) { try { const s = P.sky = seasonsDress(createSky(spot, {coat:'red', size:64, style:'cel', x:-32, bowls:false, clickToJump:true})); s.setState('idle');
+    if (window.createSky && skyShow()) { try { const s = P.sky = seasonsDress(createSky(spot, {coat:'red', size:64, style:'cel', x:0, bowls:false, clickToJump:true})); s.setState('idle');
       if (fresh && !skyRM()) setTimeout(() => { if (P.sky === s) { s.jump(); s.celebrate(1800); } }, 250); } catch (e) {} }
     if (fresh) { snd('celebration'); requestAnimationFrame(() => box.scrollIntoView({block:'start', behavior: skyRM() ? 'auto' : 'smooth'})); }
   }

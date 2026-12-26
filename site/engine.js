@@ -2078,12 +2078,15 @@
     const names = right.filter(j => {
       const v = got.rows.map(r => r[j]); if (!v.every(x => x == null || isNum(x))) return true;
       const own = new Set(v.map(Number)); if (own.size < v.length) return false;
-      return !(Math.min(...own) === 1 && Math.max(...own) === v.length);
+      return Math.max(...own) - Math.min(...own) !== v.length - 1;
     });
     if (!names.length || new Set(pick(got.rows, names).map(r => JSON.stringify(r))).size < got.rows.length) return null;
+    // ranks, flags and small counts can match by luck, so they are left out of what is called right
+    const luck = j => { return got.rows.every(r => r[j] == null || (isNum(r[j]) && Number.isInteger(Number(r[j])))) && !names.includes(j); };
+    const said = right.filter(j => !luck(j)); if (!said.length) return null;
     const left = exp.columns.map((_, k) => k).filter(k => !used.has(k));
     const wrong = map.map((k, j) => k >= 0 ? null : { got: j, exp: left.includes(j) ? j : left.length === 1 ? left[0] : null }).filter(Boolean);
-    return { right, wrong };
+    return { right: said, wrong };
   }
 
 
@@ -2396,19 +2399,28 @@
       const not = T[test].u !== '=', edits = [];
       text.replace(/(<>|!=|(?<![<>!])=)(\s*)NULL\b/gi, (m, op, gap, at) => { edits.push([at, at + m.length, (op === '=' ? ' IS NULL' : ' IS NOT NULL')]); return m; });
       if (!got.rows.length || (edits.length && !compare(again(edit(edits)), got).pass))
-        return `${not ? '<> NULL' : '= NULL'} is never true: a comparison with NULL is unknown, so the row is left out. Use ${not ? 'IS NOT NULL' : 'IS NULL'}.`;
+{
+        const where = (T.slice(0, test).reverse().find(x => /^(WHERE|ON|HAVING|WHEN)$/.test(x.u)) || {}).u, filters = where === 'WHERE' || where === 'HAVING';
+        return `${not ? '<> NULL' : '= NULL'} is never true: a comparison with NULL is unknown, so ${filters ? 'the row is left out' : 'the condition is never met'}. Use ${not ? 'IS NOT NULL' : 'IS NULL'}.`;
+      }
     }
 
     const joined = T.some(t => t.u === 'JOIN');
     const distinctRows = rows => [...new Map(rows.map(r => [JSON.stringify(r), r])).values()];
     // every expected row is there, only more than once
-    if (joined && !T.some(t => t.u === 'UNION') && got.rows.length > exp.rows.length && distinctRows(exp.rows).length === exp.rows.length &&
+    const from = T.findIndex(t => t.u === 'FROM' && t.d === 0);
+    const base = () => {   // rows in the first table: more than that can only come from the join
+      let k = from + 1; if (from < 0) return Infinity; if (T[k + 1] && T[k + 1].v === '.') k += 2;
+      const name = T[k] && String(T[k].v).replace(/^[\["]|[\]"]$/g, ''); if (!name || !/^[\w ]+$/.test(name)) return Infinity;
+      try { return Number(again(`SELECT COUNT(*) FROM [${name}]`).rows[0][0]); } catch (e) { return Infinity; }
+    };
+    if (T.some(t => t.u === 'JOIN' && t.d === 0) && !T.some(t => t.u === 'UNION') && got.rows.length > exp.rows.length && got.rows.length > base() && distinctRows(exp.rows).length === exp.rows.length &&
         compare({ columns: got.columns, rows: distinctRows(got.rows) }, exp).pass)
       return 'The same rows come back more than once. A join repeats a row for every match.';
 
     // COUNT(*) after joining the order lines counts lines
     const lines = /(?:\[Order Details\]|"Order Details")(?:\s+(?:AS\s+)?(?!(?:ON|JOIN|INNER|LEFT|RIGHT|FULL|CROSS|WHERE|GROUP|HAVING|ORDER)\b)([A-Za-z_]\w*))?/i.exec(text);
-    if (joined && lines && /\bHAVING\b[\s\S]*?\bCOUNT\s*\(\s*(\*|1)\s*\)/i.test(text)) {
+    if (joined && !/\b(LEFT|FULL)\b/i.test(text) && lines && /\bHAVING\b[\s\S]*?\bCOUNT\s*\(\s*(\*|1)\s*\)/i.test(text)) {
       const key = (lines[1] || '[Order Details]') + '.OrderID', edits = [];
       text.replace(/\bCOUNT\s*\(\s*(\*|1)\s*\)/gi, (m, x, at) => { edits.push([at, at + m.length, `COUNT(DISTINCT ${key})`]); return m; });
       if (compare(again(edit(edits)), exp).pass)

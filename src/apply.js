@@ -74,21 +74,16 @@ function checkReportResult(sql, got, part, prompt){
 
 /* One row that differs, yours beside the expected value: the expected row is paired with yours by the cells they share, so it
    says no more than "What's different" would. -> {text, col} (col: your column, -1 when unknown) or null. */
-function pairedLine(got, d){
-  if (!d.compared || d.gotCols !== d.expCols) return null;
-  const v = c => { const t = cellText(c); return t.length > 40 ? t.slice(0, 39) + '…' : t; };
-  for (const mine of d.extra) {
-    let best = null, most = 0, tied = false;
-    for (const want of d.missing) {
-      const same = mine.map((c, i) => cellText(c) === cellText(want[i]) ? i : -1).filter(i => i >= 0);
-      const score = same.reduce((n, i) => n + (typeof mine[i] === 'string' ? 10 : 1), 0);
-      if (score > most) { best = {want, same}; most = score; tied = false; } else if (score === most) tied = true;
-    }
-    if (!best || tied || most < 10 && best.same[0] !== 0) continue;   // a shared name, or at least the first column
-    const col = mine.findIndex((c, i) => !best.same.includes(i)); if (col < 0) continue;
-    const names = best.same.filter(i => typeof mine[i] === 'string'), key = (names.length ? names : [0]).slice(0, 2).map(i => v(mine[i])).join(', ');
-    const what = got.columns[col] && got.columns[col].length <= 30 ? got.columns[col] : `your ${ORDINALS[col] || 'next'} column`;
-    return {col, text:`${key}, ${what}: yours ${v(mine[col])}, expected ${v(best.want[col])}.`};
+function pairedLine(got, exp){
+  // Only when the columns called right say which row is which, and the wrong one stands where the asked one does.
+  const c = NWEngine.columnCheck && NWEngine.columnCheck(got, exp), w = c && c.wrong.find(x => x.exp === x.got); if (!w) return null;
+  const v = x => { const t = cellText(x); return t.length > 40 ? t.slice(0, 39) + '…' : t; }, others = c.right;
+  const key = row => JSON.stringify(others.map(i => cellText(row[i]))), theirs = new Map(exp.rows.map(row => [key(row), row]));
+  if (theirs.size < exp.rows.length) return null;
+  for (const mine of got.rows) {
+    const want = theirs.get(key(mine)); if (!want || cellText(mine[w.got]) === cellText(want[w.got])) continue;
+    const what = got.columns[w.got] && got.columns[w.got].length <= 30 ? got.columns[w.got] : `your ${ORDINALS[w.got] || 'next'} column`;
+    return {col:w.got, text:`${c.right.slice(0, 2).map(i => v(mine[i])).join(', ')}, ${what}: yours ${v(mine[w.got])}, expected ${v(want[w.got])}.`};
   }
   return null;
 }
@@ -101,7 +96,7 @@ function requestMiss(sql, got, part, res, ask){
   const whole = wholeList(got, exp, sql, part.solution), note = whole ? '' : columnNote(got, exp, {prompt:ask});
   if (whole || note) out.message = whole || note;
   if (whole) return out;
-  const d = NWEngine.diff(got, exp, 1000), pair = pairedLine(got, d);
+  const d = NWEngine.diff(got, exp, 1000), pair = pairedLine(got, exp);
   if (pair) Object.assign(out, {line:pair.text, col:pair.col});
   else out.line = diffLine({d, cols:got.columns});
   return out;
