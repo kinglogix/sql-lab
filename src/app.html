@@ -889,6 +889,9 @@ main{padding-bottom:96px}
 /* first lesson practice, before the first Check: hidden tools keep their place so nothing moves under a thumb */
 .app.calm1 #main :is(#resetBtn,#fmtBtn,#checkHintBtn){visibility:hidden}
 .app.calm1 #main #qreturns{display:none}
+/* the opening teaches no nicknames yet: a second table name there is just a slip, and Run explains it */
+.fqbox .edalias-tag{display:none}
+.fqbox .ed-aliasdef,.fqbox .ed-aliasuse{background:none;box-shadow:none;border:0}
 .app.calm1.noresult #main .results :is([data-pane=expected],[data-pane=solution],.rexp){display:none}
 .app.calm1 #main .keybar :is(.kk.pad,.kk.fmt,.kk.sym:is([data-sym="="],[data-sym="<"],[data-sym=">"],[data-sym="_"],[data-sym="%"],[data-sym="-"],[data-sym=";"])){display:none}
 /* a warm-up card that is not written in the editor has no result of its own: never show the last one */
@@ -1048,7 +1051,8 @@ button.brand:focus-visible{outline:2px solid var(--focus,var(--kw));outline-offs
 main.wu .pager{visibility:hidden}
 .wsum{list-style:none;padding:0;margin:0 0 6px;display:flex;flex-direction:column;gap:6px}
 .wsum li{display:flex;gap:10px;align-items:baseline;font-size:14px;border-top:1px solid var(--line);padding-top:6px}
-.wsum .id{font-family:var(--mono);font-size:12.5px;color:var(--pinktext);min-width:44px}
+.wsum .wsname{min-width:0}
+.keepsafe{margin:0;gap:8px;padding:12px 16px}.keepsafe .hshead{display:flex;align-items:center;justify-content:space-between;gap:8px}.keepsafe h2{margin:0;font:600 17px/1.3 var(--round)}.keepsafe p{margin:0;font-size:14px;color:var(--muted)}.keepsafe .iconbtn{min-width:44px;min-height:44px}.keepsafe .qactions{margin:0;flex-wrap:wrap}.keepsafe .btn{min-height:44px}
 .wsum .r{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
 .wsum .r.ok{color:var(--ok)}
 @media (max-width:900px){
@@ -1827,7 +1831,7 @@ function endWarmup(early){
       skips ? (passed ? `${passed} recalled. The rest is saved for another day.` : 'Saved for another day.') :
       `${passed} of ${w.ids.length} recalled.` + (!more && nd ? ` Next one is due ${niceDay(nd)}.` : '')}));
   const ul = el('ul',{class:'wsum'});
-  w.ids.forEach((id, i) => { const shown = w.show && w.show[i] || id, x = wuItem(shown); if (!x) return; const r = review[id]; ul.append(el('li',{}, el('span',{class:'id',text: x.lessonCard ? '' : shown}), el('span',{text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · another day' : 'not reached'}))); });
+  w.ids.forEach((id, i) => { const shown = w.show && w.show[i] || id, x = wuItem(shown); if (!x) return; const r = review[id]; ul.append(el('li',{}, el('span',{class:'wsname',text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · another day' : 'not reached'}))); });
   sh.append(ul);
   const gain = gainLine(w); if (gain) sh.append(el('p',{id:'wuGain',text:gain}));
   siblingLines(w).forEach(t => sh.append(el('p',{class:'hsub2 wukind',text:t})));
@@ -2286,6 +2290,7 @@ function diffEl(x){
   card.append(el('div',{class:'wdh'}, el('b',{text:"What's different"})));
   const line = t => card.append(el('p',{text:t}));
   if (x.whole) { line(x.whole); return card; }
+  if (x.cnote) line(x.cnote);   // which column: says more than the general advice below, which it replaces
   if (d.gotCols !== d.expCols) line(`You return ${plural(d.gotCols,'column')}; the expected result has ${plural(d.expCols,'column')}.`);
   else line(`Rows: yours ${d.gotRows.toLocaleString()} · expected ${d.expRows.toLocaleString()}.`);
   const mini = (cols, rows) => { const t = el('table',{class:'grid mini'}); const hr = el('tr'); cols.forEach(c => hr.append(el('th',{text:c}))); t.append(el('thead',{},hr));
@@ -2293,7 +2298,8 @@ function diffEl(x){
   if (d.compared) {
     if (d.missingCount) { card.append(el('p',{class:'wdk',text:`Missing from yours: ${plural(d.missingCount,'row')}` + (d.missingCount > d.missing.length ? ` (first ${d.missing.length})` : '')})); card.append(mini(d.expColumns, d.missing)); }
     if (d.extraCount) { card.append(el('p',{class:'wdk',text:`Extra in yours: ${plural(d.extraCount,'row')}` + (d.extraCount > d.extra.length ? ` (first ${d.extra.length})` : '')})); card.append(mini(x.cols, d.extra)); }
-    if (d.missingCount && d.missingCount === d.expRows && d.extraCount === d.gotRows) line('None of your rows match the expected ones. Check the WHERE filter, or whether you\'re reading the right table.');
+    if (x.cnote) {}
+    else if (d.missingCount && d.missingCount === d.expRows && d.extraCount === d.gotRows) line('None of your rows match the expected ones. Check the WHERE filter, or whether you\'re reading the right table.');
     else if (d.missingCount && d.extraCount && d.gotRows === d.expRows) line('Same number of rows, so some values differ: check a calculation, rounding, or which column you picked.');
     else if (d.missingCount && !d.extraCount) line('Every row you return is right; some are missing. Is a filter or a JOIN too strict?');
     else if (d.extraCount && !d.missingCount) line('Every expected row is there, plus extras. Is a filter missing, or a JOIN duplicating rows?');
@@ -2314,6 +2320,33 @@ function wholeList(got, exp, sql, ref, seek){
   if (!d.compared || d.extraCount) return '';
   const hit = seek && got.rows.some(r => r.some(v => String(v) === seek));
   return `${hit ? `That finds ${seek}.` : 'Every row you return is right.'} This one asks for the whole list, so leave WHERE out.`;
+}
+/* Right shape, some columns right: say which. An expected column is named only when the question or its Return line
+   already names it. '' when the engine isn't certain. */
+const ORDINALS = ['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
+function columnNote(got, exp, e){
+  const c = NWEngine.columnCheck && NWEngine.columnCheck(got, exp); if (!c) return '';
+  const short = j => { const t = got.columns[j]; return t && t.length <= 30 ? t : ''; };
+  const list = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  const right = c.right.map(short); if (right.some(t => !t) || c.wrong.some(w => w.got >= ORDINALS.length)) return '';
+  const who = (w, cap) => `${cap ? 'Your' : 'your'} ${ORDINALS[w.got]} column` + (short(w.got) ? `, ${short(w.got)},` : '');
+  const head = `${list(right)} ${right.length === 1 ? 'is' : 'are'} right.`;
+  if (c.wrong.length > 1) return `${head} ${list(c.wrong.map((w, i) => who(w, !i)))} don't match yet.`;
+  const w = c.wrong[0], want = w.exp == null ? '' : exp.columns[w.exp];
+  const named = want && ([...document.querySelectorAll('#qreturns .rcol')].some(x => x.getClientRects().length && x.textContent.toLowerCase() === want.toLowerCase())
+    || new RegExp('(^|[^\\w])' + want.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\w])', 'i').test(e.prompt));
+  const stored = t => Object.values(DATA).some(T => T.columns.some(n => n.toLowerCase() === String(t).toLowerCase()));
+  if (named && want.toLowerCase() !== got.columns[w.got].toLowerCase() && stored(want) && stored(got.columns[w.got]))
+    return `${head} ${who(w, true)} isn't what was asked for: the question asks for ${want}.`;
+  return `${head} ${who(w, true)} doesn't match yet.`;
+}
+// A hint about keeping decimals has nothing left to say once the query does it.
+function hintFor(e, sql){
+  const h = e.hint || ''; if (!/\b1\.0\b/.test(h)) return h;
+  const s = bareSql(sql), times = /\*\s*\d+\.\d+|\d+\.\d+\s*\*/;
+  const done = /before AVG/i.test(h) ? /\bAVG\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*?(\*\s*\d+\.\d+|\d+\.\d+\s*\*|AS\s+(DECIMAL|NUMERIC|FLOAT|REAL))/i.test(s) : times.test(s);
+  if (!done) return h;
+  return h.replace(/^Multiply by 1\.0 [^,.]*, (\w)/, (_, c) => c.toUpperCase()).split(/(?<=\.)\s+/).filter(x => !/\b1\.0\b/.test(x)).join(' ');
 }
 // The first concrete difference, from the same data as "What's different" (nothing that view would not show).
 function diffLine(x){
@@ -2433,10 +2466,11 @@ function checkSQL(){
     celebrateSoon(); skyReact('pass'); }
   else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried';
     const whole = bestX && !best.requirement ? wholeList(r, bestX, getSQL(), e.queries[all.indexOf(bestX)]?.tsql, e.seek) : '';
-    if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns, whole}; if (pane === 'yours') setPane('yours'); } const first = lastDiff && lastDiff.id === e.id ? diffLine(lastDiff) : '';
+    const cnote = bestX && !best.requirement && !whole ? columnNote(r, bestX, e) : '';
+    if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns, whole, cnote}; if (pane === 'yours') setPane('yours'); } const first = lastDiff && lastDiff.id === e.id && !cnote ? diffLine(lastDiff) : '';
     if (whole) setStatus('fail', whole);
-    else setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + (best?.requirement || first ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : ''));
-    if (first) $('#status').append(el('span',{class:'diffline',text:first}), el('button',{class:'lnk difflink',type:'button',text:'See all differences',onclick:() => { setPane('yours'); showPracticeFeedback($('.results')); }}));
+    else setStatus('fail', '✗ Not yet. ' + (cnote || (best ? best.why : '')) + (best?.requirement || first || cnote ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : ''));
+    if (first || cnote) $('#status').append(...(first ? [el('span',{class:'diffline',text:first})] : []), el('button',{class:'lnk difflink',type:'button',text:'See all differences',onclick:() => { setPane('yours'); showPracticeFeedback($('.results')); }}));
     if (lastDiff && wu) wuAided();
     skyReact('fail'); }
   dset('progress', progress); helpAfterCheck(e, !!(best && best.pass)); if (!best?.pass && !(lastDiff && lastDiff.id === e.id && lastDiff.whole)) lookMissLink({d: lastDiff && lastDiff.id === e.id ? lastDiff.d : null, why: best && best.why}); renderRail(); updateDoneBtn(e); syncSolLock();
@@ -2446,7 +2480,7 @@ function checkSQL(){
 // Help after a Check, beside the verdict: the first miss has What's different to look at; from the second, the question's hint.
 function helpAfterCheck(e, pass){
   const note = text => $('#status').append(el('span',{class:'helpnote',text}));
-  if (!pass) { if (checked[e.id] >= 2 && e.hint) note('Hint: ' + e.hint); return; }
+  if (!pass) { const h = checked[e.id] >= 2 && hintFor(e, getSQL()); if (h) note('Hint: ' + h); return; }
   if (wuBlank()) return;
   solvedMark(e.id);
   if (withHelp(e.id)) note('Solved with a little help. It comes round again soon.');
@@ -2649,7 +2683,7 @@ const LEARNING_KEYS = ['userName','askedName','tools','toolsAsked','qsStep','she
   'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer'];
 const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes','qsStep','qsSeen','qsPoor'];   // one set per world
 const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
-  'seasonMode','specialDays','feedbackAsked','backupMade','backupAsk','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
+  'seasonMode','specialDays','feedbackAsked','keepAsked','backupMade','backupAsk','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
 
 /* ---------- backup text: check all of it first, then swap it in, or change nothing ---------- */
 const plainObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -2922,9 +2956,30 @@ function feedbackSheet(){
     el('div',{class:'shead'}, el('h2',{text:'Tell us what you think'}), el('button',{class:'iconbtn',id:'fbClose',type:'button','aria-label':'Close',text:'✕',onclick:() => { m.hidden = true; }})),
     el('div',{class:'fbbody'}, ...FEEDBACK_ASK.map((q, i) => el('label',{}, el('span',{}, q, el('small',{text:' (optional)'})), boxes[i])),
       el('p',{class:'setsub',text:'Nothing is sent by itself; you choose where it goes. It adds the app version, screen size and type of device, never your name, queries or progress.'}),
-      el('button',{class:'btn primary',id:'fbShare',type:'button',text:'Share',onclick:share}), msg)));
+      el('button',{class:'btn primary',id:'fbShare',type:'button',text:'Share',onclick:share}), msg,
+      window.About && About.contact('Or write to:'))));
   m.onclick = ev => { if (ev.target === m) m.hidden = true; };
 }
+/* "Keep your progress safe": one card on Home after the third finished lesson, shown the once. Install (when the browser
+   offers it; never in a frame or the native app) or save a copy. It takes the visit: no other ask shows beside or after it. */
+let installAsk = null, keepOn = false, keptVisit = false, askedThisVisit = false;
+addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installAsk = ev; if (view === 'home' && keepOn) renderHome(); });
+addEventListener('appinstalled', () => { installAsk = null; keepOn = false; store.set('keepAsked', true); $('#keepSafe')?.remove(); });
+function keepCard(){
+  if (!keepOn) {
+    if (askedThisVisit || store.get('keepAsked', false) || store.get('backupMade', null)) return null;
+    if (Object.values(lrecAll()).filter(r => r.completedAt && !r.testedOut).length < 3) return null;
+    keepOn = keptVisit = true; store.set('keepAsked', true); store.set('backupAsk', true);   // the later backup line would ask the same thing
+  }
+  const done = () => { keepOn = false; $('#keepSafe')?.remove(); };
+  const install = installAsk && canRemind() && !matchMedia('(display-mode: standalone)').matches
+    ? el('button',{class:'btn',id:'keepInstall',type:'button',text:'Install the app',onclick:() => { const ev = installAsk; installAsk = null; done(); try { ev.prompt(); } catch (e) {} }}) : null;
+  return el('section',{class:'hcard keepsafe',id:'keepSafe','aria-label':'Keep your progress safe'},
+    el('div',{class:'hshead'}, el('h2',{text:'Keep your progress safe'}), el('button',{class:'iconbtn',id:'keepClose',type:'button','aria-label':'Dismiss',text:'✕',onclick:done})),
+    el('p',{text:`It lives only on this ${phone() ? 'phone' : 'device'} for now.`}),
+    el('div',{class:'qactions'}, install, el('button',{class:'btn',id:'keepSave',type:'button',text:'Save a copy',onclick:() => { done(); openBackup(); }})));
+}
+function openBackup(){ openSettings(); const g = $('#grpProgress'); if (g) { g.open = true; $('#bkSave').scrollIntoView({block:'center'}); } }
 /* One quiet line on Home, the once: about fifteen solved and no backup made yet. */
 const solvedAll = () => DS.reduce((n, d) => n + Object.values(d.id === dsId ? progress : dget('progress', {}, d.id)).filter(v => v === 'done').length, 0);
 let bkLine = false;
@@ -2933,7 +2988,7 @@ function backupInvite(){
   if (!bkLine) { if (store.get('backupAsk', false) || solvedAll() < 15) return null; bkLine = true; store.set('backupAsk', true); }
   const line = el('div',{class:'hinvite',id:'bkInvite'}), close = () => { bkLine = false; line.remove(); };
   line.append(el('button',{class:'lnk',id:'bkOpen',type:'button',text:`Your progress lives on this ${phone() ? 'phone' : 'device'}. Save a copy?`,onclick:() => {
-      close(); openSettings(); const g = $('#grpProgress'); if (g) { g.open = true; $('#bkSave').scrollIntoView({block:'center'}); } }}),
+      close(); openBackup(); }}),
     el('button',{class:'iconbtn',id:'bkDismiss',type:'button','aria-label':'Dismiss',text:'✕',onclick:close}));
   return line;
 }
@@ -3787,6 +3842,12 @@ function homeSkyFirst(host){
   if (!skyShow() || !window.createSky) return;
   try { const s = skyS.first = seasonsDress(createSky(host, {coat:'red', size:112, style:'cel', x:0, bowls:false, clickToJump:true})); s.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); } catch (e) { skyS.first = null; }
 }
+function skyWinTreat(sky, from, host){
+  if (!sky) return;
+  sky.setState('idle');
+  if (skyRM()) { sky.el.classList.add('is-happy'); return; }
+  setTimeout(() => { if (!sky.el.isConnected || !from.isConnected) return; sky.catchTreat(700); skyToss(from.getBoundingClientRect(), 0, 700, sky, host); }, 350);
+}
 /* "Tools you know": multi-select chips. The order of the picks is the order Sky prefers when a tip has several versions. */
 const TOOL_OPTS = [['excel','Excel'],['sheets','Google Sheets'],['tableau','Tableau'],['powerbi','Power BI'],['pandas','Python (pandas)'],['r','R']];
 function toolPicker(start, answered, onChange, opts = TOOL_OPTS, noneLabel = 'None of these'){
@@ -4189,7 +4250,9 @@ function renderHome(){
   const back = placeFirst ? '' : pickupLine(nx);
   wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), back ? el('p',{class:'hdate hreturn',id:'pickLine',text:back}) : el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
   homeSkySync();
-  const invite = worldInvite(nx); if (invite) wrap.append(invite);
+  // one ask at a time, and the safety card has its visit to itself
+  const keep = keepOn || !(toolsDue() && dsId === LDS) ? keepCard() : null;
+  const invite = keptVisit ? null : worldInvite(nx); if (invite) { wrap.append(invite); askedThisVisit = true; }
   const grid = el('div',{class:'hgrid2'}); wrap.append(grid);
   const hl = el('div',{class:'hcol1'}), hrr = el('div',{class:'hcol2'}); grid.append(hl, hrr);
   const warm = homeWarm();
@@ -4219,9 +4282,12 @@ function renderHome(){
     : nx && nx.kind === 'chapter' && !resuming ? null : (!resuming && !strong && requestPill()) || qsPill();   // nothing to practise yet: the chapter is the one thing to do
   if (short) hl.append(el('section',{class:'hshort','aria-label':'Short on time'}, el('div',{class:'hpills'}, short)));
   const line = homeAbility(); if (line) hl.append(line);
-  if (!userName() && !store.get('askedName', false)) hl.append(homeNameAsk());
-  if (toolsDue() && dsId === LDS) hl.append(toolsCard());
-  else if (!invite) { const one = (!fbLine && backupInvite()) || (userName() || store.get('askedName', false) ? feedbackInvite() : null); if (one) hl.append(one); }   // one ask at a time
+  if (keep) hl.append(keep);
+  else if (!keptVisit) {
+    if (!userName() && !store.get('askedName', false)) { hl.append(homeNameAsk()); askedThisVisit = true; }
+    if (toolsDue() && dsId === LDS) { hl.append(toolsCard()); askedThisVisit = true; }
+    else if (!invite) { const one = (!fbLine && backupInvite()) || (userName() || store.get('askedName', false) ? feedbackInvite() : null); if (one) { hl.append(one); askedThisVisit = true; } }
+  }
   // ---- wide screens: the fuller path overview ----
   if (nx) hrr.append(homePathOverview(nx.S, nx));
 }
@@ -4230,6 +4296,8 @@ function pathToNow(){
   if (!phone() || /^#path-/.test(location.hash)) return;
   requestAnimationFrame(() => {
     const b = $('#pathContM'), box = $('#pathv'), nav = $('#bnav'); if (view !== 'path' || !b || !b.getClientRects().length) return;
+    // on a short screen one ability line is enough, so the way on stays in view
+    const last = $('#canLast'); if (last && last.children.length > 1 && b.getBoundingClientRect().bottom + box.scrollTop + 16 > (nav && nav.getClientRects().length ? nav.getBoundingClientRect().top : innerHeight)) last.firstElementChild.remove();
     const over = b.getBoundingClientRect().bottom + 16 - (nav && nav.getClientRects().length ? nav.getBoundingClientRect().top : innerHeight);
     if (over > 0) box.scrollTop += over;
   });
@@ -4335,11 +4403,14 @@ function canDoCard(){
       el('span',{class:'ct',text:x.text}), el('small',{text: x.has ? 'You can do this' : x.maybe ? 'Probably know this' : 'Not yet'}), UN.canQ(to, LDS) ? null : UN.lock())));
   }
   if (phone()) {
+    // folded, the latest one or two things they can do still show; "See all" opens the whole list
     const n = list.filter(x => x.has).length, sec = el('section',{class:'hcard pcan pcanm','aria-label':'What you can do'});
-    sec.append(el('button',{class:'canhead',id:'canOpen',type:'button','aria-expanded':String(canOpen),onclick:() => { canOpen = !canOpen; canAll = canOpen; renderPath(); $('#canOpen').focus({preventScroll:true}); }},
-      el('span',{class:'ct',text:'What you can do'}), el('small',{text: n ? `${n} so far` : 'See the list'}), el('span',{class:'cv','aria-hidden':'true',text: canOpen ? '\u25b4' : '\u25be'})));
+    const toggle = () => { canOpen = !canOpen; canAll = canOpen; renderPath(); $('#canOpen').focus({preventScroll:true}); };
+    sec.append(el('button',{class:'canhead',id:'canOpen',type:'button','aria-expanded':String(canOpen),onclick:toggle},
+      el('span',{class:'ct',text:'What you can do'}), el('small',{text: canOpen ? 'Show fewer' : n ? 'See all' : 'See the list'}), el('span',{class:'cv','aria-hidden':'true',text: canOpen ? '\u25b4' : '\u25be'})));
     if (did) sec.append(did);
     if (canOpen) sec.append(ul);
+    else if (n) sec.append(el('ul',{class:'canlist canlast',id:'canLast'}, ...[...ul.children].filter(li => li.querySelector('.canrow.has')).slice(-2)));
     return sec;
   }
   return el('section',{class:'hcard pcan','aria-label':'What you can do'},
@@ -4590,9 +4661,10 @@ function skyTreatGo(n){
   const m = s.mouthPoint(), far = Math.hypot(m.x - (b.left + b.width / 2), m.y - b.top), flight = Math.round(Math.min(1200, 700 + Math.max(0, far - 250) * .9)); s.catchTreat(flight);
   for (let i = 0; i < n; i++) setTimeout(() => skyToss(b, i, flight), i * 380);
 }
-function skyToss(b, i, flight, guest){   // guest: a Sky outside the Practice strip
+function skyToss(b, i, flight, guest, host){   // guest: a Sky outside the Practice strip; host: a dialog, so the treat flies above it
   const s = guest || skyS.inst; if (!s || (!guest && !skyActive())) return;
-  let L = $('#treatfly'); if (!L) { L = el('div',{id:'treatfly',class:'treatfly','aria-hidden':'true'}); document.body.append(L); }
+  let L = $('#treatfly'); if (!L) L = el('div',{id:'treatfly',class:'treatfly','aria-hidden':'true'});
+  if (!L.isConnected || L.parentElement !== (host || document.body)) (host || document.body).append(L);
   const t = el('div',{class:'treat'}); t.innerHTML = Sky.treatSVG; L.append(t);
   const w = phone() ? 22 : 26, m = s.mouthPoint(), sx = b.left + b.width * (.5 + (i ? .12 : -.08)), sy = b.top + 4;
   const ex = m.x, ey = m.y, dist = Math.hypot(ex - sx, ey - sy), cx = (sx + ex) / 2, cy = Math.max(12, Math.min(sy, ey) - Math.max(70, dist * .35));

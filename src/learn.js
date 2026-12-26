@@ -935,6 +935,12 @@ function doneCard(){
   if (LRN.justDone === c.lid) LRN.justDone = null;
   return box;
 }
+/* The "What you can do" lines this lesson earned: the Path's own lines for this topic, proved by a practice question
+   of this lesson that they solved unaided. At most two; nothing when none is proved. */
+function lessonCan(x){
+  const mine = solvedUnaided().filter(e => x.m.practice.includes(e.id)).map(abilitySql);
+  return CAN_DO.filter(([id, , test]) => CAN_STOP[id] === x.t.id && mine.some(test)).map(c => c[1]).slice(-2);
+}
 /* The lesson's own screen. The card at the end of the lesson stays underneath. */
 function closeDoneScreen(){ const d = $('#lfin'); if (d) d.close(); }
 function doneScreen(lid){
@@ -945,7 +951,11 @@ function doneScreen(lid){
   const leave = fn => { d.close(); fn(); setTimeout(sectionMoment, 700); };   // a finished section has its say once this screen is gone
   const practise = () => { const p = nwProg(); if (x.m.practice.some(id => p[id] !== 'done' && UN.canQ(id, LDS))) startPractice(); else if (quickPlan().length) startQuick(); else go('drill'); };
   d.append(spot, el('h2',{id:'lfinTitle',text:`Lesson ${x.i + 1} complete`}));
-  if (goal) d.append(el('p',{id:'lfinCan',text:'You can now ' + goal.replace(/^[A-Z](?=[a-z])/, ch => ch.toLowerCase())}));
+  const can = lessonCan(x);
+  if (can.length) d.append(el('ul',{class:'lfcan',id:'lfinCanList','aria-label':'What you can do'}, ...can.map(t => el('li',{}, el('i',{'aria-hidden':'true',text:'✓'}), el('span',{text:t}), el('span',{class:'sr',text:' (done)'})))));
+  else if (goal) d.append(el('p',{id:'lfinCan',text:'You can now ' + goal.replace(/^[A-Z](?=[a-z])/, ch => ch.toLowerCase())}));
+  d.append(el('p',{class:'lfwhere',id:'lfinWhere',text:`Lesson ${x.i + 1} of ${x.n} in ${ttl(x.t)}`}));
+  if (topicState(x.t).done === x.n) d.append(el('p',{class:'lfstop',id:'lfinStop',text:`That finishes ${ttl(x.t)}.`}));
   d.append(el('button',{class:'btn primary lfgo',id:'lfinGo',type:'button',text:next.label,onclick:() => leave(next.fn)}),
     el('div',{class:'lfalt'}, el('button',{class:'lnk',id:'lfinPractice',type:'button',text:'A few practice questions',onclick:() => leave(practise)}),
       el('button',{class:'lnk',id:'lfinHome',type:'button',text:'Home',onclick:() => leave(() => go('home'))})));
@@ -955,7 +965,7 @@ function doneScreen(lid){
   d.addEventListener('close', () => { removeEventListener('hashchange', gone); removeEventListener('popstate', gone); try { sky && sky.destroy(); } catch (e) {} d.remove(); });
   d.addEventListener('cancel', () => setTimeout(sectionMoment, 250));
   document.body.append(d); d.showModal(); $('#lfinGo').focus({preventScroll:true});
-  if (skyShow() && window.createSky) { try { sky = createSky(spot, {coat:'red', size:84, style:'cel', x:90, bowls:false, clickToJump:false}); if (skyRM()) sky.setState('idle'); else sky.celebrate(1600); } catch (e) {} }
+  if (skyShow() && window.createSky) { try { sky = createSky(spot, {coat:'red', size:84, style:'cel', x:90, bowls:false, clickToJump:false}); skyWinTreat(sky, $('#lfinGo'), d); } catch (e) {} }
 }
 function enrolledCount(lid){ return Object.keys(review).filter(id => id.startsWith(lid + ':')).length; }
 function enrolLesson(lid, les){
@@ -1433,6 +1443,7 @@ function drawChapterDone(host, state){
   ch = {at:'done', box, live:null};
   host.replaceChildren(el('div',{class:'hwrap chwrap'}, box));
   homeSkyFirst(spot);
+  skyWinTreat(skyS.first, box.querySelector('[data-chapter-action=lesson]'));
   host.scrollTop = 0; title.focus({preventScroll:true});
 }
 

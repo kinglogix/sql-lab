@@ -184,7 +184,7 @@ async def main(url):
         t = await pg.eval_on_selector('.setgrp:last-of-type summary small, #grpProgress summary small', "e => [e.textContent, e.scrollWidth <= e.clientWidth + 1]")
         check(t[0].endswith(' solved') and '·' not in t[0] and t[1], f'360: progress summary is short and whole ({t})')
         await pg.context.close()
-        # Sky sits up by day and curls up at night: in both she stays clear of the "Chapter done" title
+        # Sky is awake for this win, day and night, and stays clear of the "Chapter done" title
         for size in ('360', '412', '1366'):
             for theme in ('day', 'night'):
                 pg = await open_(b, url, size, dict(LEARNER, dataChapter={'v': 2, 'step': 4, 'done': True, 'wrap': True}), 'before-first-query', theme)
@@ -192,7 +192,7 @@ async def main(url):
                 gap, pose = await pg.evaluate("""(() => { const sky = document.querySelector('.data-start .sky'), art = [...sky.querySelectorAll('svg')].filter(e => e.getClientRects().length);
                     const title = [...document.querySelectorAll('.data-start h1, .data-start h2')].find(e => e.getClientRects().length);
                     return [art.length && title ? Math.min(...art.map(e => e.getBoundingClientRect().top)) - title.getBoundingClientRect().bottom : null, sky.dataset.pose]; })()""")
-                check(gap is not None and gap >= 0 and pose == ('curl' if theme == 'night' else 'sit'), f'{size} {theme}: Sky ({pose}) clear of the Chapter done title ({gap}px)')
+                check(gap is not None and gap >= 0 and pose == 'sit', f'{size} {theme}: Sky ({pose}) clear of the Chapter done title ({gap}px)')
                 await pg.context.close()
         # 3. Home
         for size in ('360', '412', '1366'):

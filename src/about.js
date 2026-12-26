@@ -2,6 +2,8 @@
    Data (credits, build stamp, which build this is) arrives in window.__ABOUT from src/build.py. */
 (function () {
   'use strict';
+  /* Where a stranger can write. Empty: nothing about contact shows anywhere (About, the privacy page, the feedback sheet). */
+  var CONTACT = '';
   var page = null, inside = false, before = '', opener = null;
   var COVERED = ['app', 'bnav', 'tutor'];
   function el(tag, attrs, kids) {
@@ -14,6 +16,15 @@
   var list = function (rows) { return el('ul', {}, rows.map(function (t) { return el('li', {text: t}); })); };
   function section(id, title, kids) {
     return el('section', {'class': 'abcard', 'aria-labelledby': id}, [el('h2', {id: id, text: title})].concat(kids));
+  }
+  /* the address as selectable text with a copy button, or null while there is none */
+  function contact(lead) {
+    if (!CONTACT) return null;
+    var text = el('span', {'class': 'ctaddr', text: CONTACT}), said = el('span', {'class': 'ctsaid', role: 'status'});
+    var b = el('button', {type: 'button', 'class': 'btn ctcopy', text: 'Copy', 'aria-label': 'Copy the contact address'});
+    var byHand = function () { var r = document.createRange(); r.selectNodeContents(text); var s = getSelection(); s.removeAllRanges(); s.addRange(r); said.textContent = 'Selected: copy it from here.'; };
+    b.onclick = function () { try { navigator.clipboard.writeText(CONTACT).then(function () { said.textContent = 'Copied.'; }, byHand); } catch (e) { byHand(); } };
+    return el('div', {'class': 'contact'}, [lead ? el('span', {text: lead}) : null, text, b, said]);
   }
   function build(d) {
     var back = el('button', {type: 'button', 'class': 'btn ghost', id: 'aboutBack', text: '← Back'});
@@ -34,6 +45,7 @@
       section('abWhat', 'SQL Lab by Biscuit & Bracket', [p('A cosy place to learn SQL by writing it yourself, in SQL Server style.'),
         p('Version ' + d.version + ' · ' + d.build, 'abver')]),
       section('abPriv', 'Your privacy', privacy),
+      CONTACT ? section('abContact', 'Contact', [contact()]) : null,
       section('abAff', 'Not affiliated', [p('SQL Lab is an independent project. It is not affiliated with or endorsed by Microsoft. SQL Server, Transact-SQL and Northwind are referred to only to describe what you learn.')]),
       section('abDiff', 'How SQL Lab differs from SQL Server', [list([
         'Queries run on SQLite in your browser, taught to behave like SQL Server. A rare query may be accepted here and rejected there.',
@@ -74,6 +86,7 @@
   function leave() { if (inside) history.back(); else location.hash = 'home'; }
   document.addEventListener('keydown', function (e) { if (page && e.key === 'Escape') { e.stopImmediatePropagation(); leave(); } }, true);
   window.About = {
+    contact: contact,
     /* the app's one view hook: true when the hash belongs to this page */
     route: function (h) { if (h === 'about' || h === 'credits') { open(); return true; } close(); return false; },
     /* the last row of Settings */

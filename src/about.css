@@ -25,3 +25,6 @@
 .settings .aboutrow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:12px 20px;background:none;border:0;border-top:1px solid var(--line);color:var(--fg);font:inherit;font-weight:600;cursor:pointer;text-align:left}
 .bootfail{max-width:30em;padding:24px;text-align:center}
 .settings .aboutby{margin:0;padding:4px 20px 14px;font:500 13px/1.4 'Hanken Grotesk',sans-serif;color:var(--muted);text-align:center}
+.contact{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px}
+.contact .ctaddr{-webkit-user-select:all;user-select:all;overflow-wrap:anywhere;font-family:var(--mono)}
+.contact .ctcopy{min-height:44px;min-width:44px}.contact .ctsaid{color:var(--muted);font-size:13px}
