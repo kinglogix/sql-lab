@@ -89,8 +89,9 @@ Spreadsheets as a bridge ("See it in a spreadsheet", ten lessons): `concepts/lea
   outline (+ "run this part"), alias tracking, snap-to-keyboard. `src/sky.js` (Sky), `src/seasons.js` (seasonal rooms,
   special days), `src/visuals.js` (lesson visuals), `src/learn.js` + `concepts/learn/` (lessons; window functions done).
   `src/practice.js` (Practice front page, topics, sandbox) and `src/lookup.js` (Reference: Look it up), plan in `concepts/practice/PLAN.md`.
-- Coming back: `src/daily.js` + `concepts/daily/` (Today at the shop, Your week with Sky; rules for adding days in its README) and `src/room.js` (Sky's room: keepsakes).
-  Never show a daily list's rows before it is solved; never count days in a row. **The study** (`concepts/study/PLAN.md`) replaces Sky's room; its "Grown-up lofi" rules apply to every screen and every line of text.
+- Coming back: `src/daily.js` + `concepts/daily/` (Today at the shop, Your week with Sky; rules for adding days in its README) and **the study**
+  (`src/study.js`, art in `src/study_art.js`, content and plan in `concepts/study/`: cases, case files, reviews; it replaced Sky's room).
+  Never show a daily or case list's rows before it is solved; never count days in a row. The "Grown-up lofi" rules in `concepts/study/PLAN.md` apply to every screen and every line of text.
 - Data: `site/nw.json` + `site/questions.json` (Northwind, 150 questions) and the Starfall Arena world (100 questions), registered in `site/datasets.json`;
   40 lessons plus the opening chapter.
   Credit Portfolio is **archived** (2026-12-16, Kennis's decision) in `archive/`: see `archive/README.md` for what is there and how

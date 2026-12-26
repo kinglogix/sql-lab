@@ -9,7 +9,7 @@ from playwright.async_api import async_playwright
 from home_calm import app_url, check, fails, LEARNER, ROOT
 
 SHOTS = Path(os.environ.get('STUDY_SHOTS', '/tmp/study-app'))
-SIZES = {'360': (360, 740), '412': (412, 915), '884': (884, 1104), '1366': (1366, 900)}
+SIZES = {'short': (360, 640), '360': (360, 740), '412': (412, 915), '884': (884, 1104), '1366': (1366, 900)}
 DATA = json.loads((ROOT / 'site/study.json').read_text())
 CASE = sorted(DATA['cases'], key=lambda c: c['order'])[0]
 FIND = CASE['findings']
@@ -48,7 +48,7 @@ async def shot(pg, name, full=False):
 async def text(pg, sel): return (await pg.text_content(sel)) if await pg.locator(sel).count() else ''
 async def stored(pg, key='study'): return await pg.evaluate("k => JSON.parse(localStorage.getItem('nwlab.' + k))", key)
 async def count(pg, sel): return await pg.locator(sel).count()
-async def fits(pg): return await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('#drillv:not([hidden]) .dwrap, #studyDlg')].every(e => e.scrollWidth <= e.clientWidth + 1)")
+async def fits(pg): return await pg.evaluate("[...document.querySelectorAll('.studytop .sclose')].every(b => { const r = b.getBoundingClientRect(), h = document.querySelector('#studyHead').getBoundingClientRect(); return r.right > innerWidth / 2 && (r.bottom <= h.top || r.left >= h.right); }) && document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('#drillv:not([hidden]) .dwrap, #studyDlg')].every(e => e.scrollWidth <= e.clientWidth + 1)")
 async def write(pg, sql):
     await pg.wait_for_selector('#drillv .CodeMirror'); await pg.evaluate("s => " + CM + ".setValue(s)", sql)
 async def check_(pg, sql):
@@ -77,7 +77,7 @@ async def whole_case(b, url):
     await shot(pg, '412-case-day1')
     await pg.click('#findGo'); await pg.wait_for_selector('#drillv .CodeMirror')
     level = await pg.evaluate("document.querySelector('#dayList') ? 'first' : 'other'")
-    status = await check_(pg, 'SELECT 1 AS Nothing;')
+    status = await check_(pg, 'SELECT TOP 1 ProductID FROM dbo.Products;')
     check('Not yet' in status or '✗' in status, f'wrong answer is marked ({status[:60]})')
     check(not await count(pg, '#findFact'), 'no finding after a miss')
     # a draft survives leaving
@@ -136,7 +136,7 @@ async def whole_case(b, url):
     check(await count(pg, '#caseQueries li') == 5, 'all five queries are listed')
     for n in (0, 4):
         sql = (await stored(pg))['case'][CASE['id']]['done'][FIND[n]['id']]['sql']
-        await go(pg, 'case-file-' + CASE['id']); await pg.click('#fileQueries'); await pg.locator('#caseQueries li .btn').nth(n).click(); await pg.wait_for_selector('#drillv .dsand .CodeMirror')
+        await go(pg, 'home'); await go(pg, 'case-file-' + CASE['id']); await pg.click('#fileQueries'); await pg.locator('#caseQueries li .btn').nth(n).click(); await pg.wait_for_selector('#drillv .dsand .CodeMirror')
         check(await pg.evaluate(CM + ".getValue()") == sql, f'query {n + 1} opens in the sandbox')
         await pg.click('#sandRun'); await pg.wait_for_timeout(500)
         check(await count(pg, '#drillv .dout .status.err') == 0 and await count(pg, '#drillv .dout table') == 1, f'query {n + 1} runs there, list and all')
@@ -234,6 +234,9 @@ async def room(b, url):
               const c = document.querySelector('#studyCard').getBoundingClientRect(), h = document.querySelector('.studydlg .rtop').getBoundingClientRect();
               for (const e of document.querySelectorAll('[data-hot]')) { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
                 if (document.elementFromPoint(x, y) !== e) out.push('covered ' + e.dataset.hot); }
+              const sky = document.querySelector('#studyDlg .sky .sky-c').getBoundingClientRect();
+              const under = sky.right > c.left && sky.left < c.right;
+              if ((under && sky.bottom > c.top + 6) || sky.bottom > innerHeight || sky.top < h.bottom) out.push('Sky hidden ' + Math.round(sky.bottom) + ' / card ' + Math.round(c.top));
               return out; })()""")
             check(not off, f'{tag}: title, card and the three places on the first screen {off}')
             check(await count(pg, '.srow') == 3 and await fits(pg), f'{tag}: three plain rows, nothing wider than the screen')
@@ -281,7 +284,7 @@ async def switch_off(b, url):
     await pg.evaluate("localStorage.removeItem('nwlab.study')")
     await pg.click('text=Restore from pasted text'); await pg.click('text=Tap again'); await pg.wait_for_timeout(2500)
     check(await stored(pg) == before, 'restore brings it back')
-    await pg.click('#setBtn'); await pg.click('#grpProgress summary'); await pg.click('#restartApp'); await pg.wait_for_timeout(300)
+    await pg.click('#setBtn'); await pg.wait_for_selector('.setgrp'); await pg.evaluate("document.querySelectorAll('.setgrp, #setDanger details').forEach(d => d.open = true)"); await pg.click('#restartApp'); await pg.wait_for_timeout(300)
     await pg.locator('#setDanger .btn.solid').click(); await pg.wait_for_timeout(2500)
     check(await stored(pg) is None, 'Start over clears it')
     await pg.context.close()

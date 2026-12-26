@@ -4774,11 +4774,11 @@ function seasonsGreet(){
 function skyThemeChanged(){ if (window.Study) Study.theme(); seasonsSync(); homeSkyPose(); roamSync(); if (roam.out && roam.perch && roam.perch.name === 'today') roam.inst.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); }
 /* home: a small Sky on a rug in the room band; asleep at night, sitting by day; click to hop */
 function homeRoom(){
-  if (!skyS.room) {
-    const r = el('div',{class:'hroom'}); const clip = el('div',{class:'clip'}); const stage = el('div',{class:'stage'}); const spot = el('div',{class:'spot'});
-    r.id = 'homeBand'; // decoration slots for the seasons module, in the hero art's own 1120x170 coordinates (src/ROOM_SLOTS.md)
-    for (const n of ['band-corner', 'band-shelf', 'band-window', 'band-floor']) stage.append(el('div',{'data-slot': n, 'aria-hidden': 'true'}));
-    stage.append(spot); clip.append(stage); r.append(clip); skyS.room = r; skyS.homeSpot = spot;
+  if (!skyS.room) {   // the drawing is Study.decorate's; the window slot is where a season shows outside (src/ROOM_SLOTS.md)
+    const r = el('div',{class:'hroom'}), spot = el('div',{class:'spot'});
+    r.id = 'homeBand';
+    r.append(el('div',{class:'clip'}, el('div',{class:'sart','aria-hidden':'true'}), el('div',{'data-slot':'band-window','aria-hidden':'true'})), spot);
+    skyS.room = r; skyS.homeSpot = spot;
   }
   return skyS.room;
 }
@@ -4787,8 +4787,7 @@ function homeSkySync(){
   const spot = skyS.homeSpot; if (!spot || !window.createSky) return;
   if (!skyShow()) return;
   if (!skyS.home) {
-    spot.innerHTML = Sky.prop('rug', .54);
-    const h = skyS.home = seasonsDress(createSky(spot, {coat:'red', size:58, style:'cel', x:0}));
+    const h = skyS.home = seasonsDress(createSky(spot, {coat:'red', size:46, style:'cel', x:-28, bowls:false}));
     h.el.setAttribute('aria-label', 'Sky the corgi. Click to make her hop.');
     h.el.addEventListener('click', () => { clearTimeout(skyS.homeT); skyS.homeT = setTimeout(homeSkyPose, 3200); });
   }

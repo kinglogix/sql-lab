@@ -1,53 +1,55 @@
 /* The study (src/study.js): the #study page, the case, file and review pages, and the label on Home's band. Cards are 1.6px (grown-up lofi). */
 .hroom[hidden]{display:none!important}
-:root.lofi .hroom .sart{position:absolute;left:50%;top:0;width:1120px;height:170px;margin-left:-560px;transform-origin:50% 0;transform:scale(var(--hs,1));pointer-events:none}
+:root.lofi .hroom{cursor:pointer;background:var(--bg);overflow:hidden}
+.hroom .sart{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
 .hroom .sart svg{display:block;width:100%;height:100%}
-:root.lofi .hroom{cursor:pointer}
+.hroom .clip>[data-slot]{position:absolute;pointer-events:none}
+.hroom .spot{left:0;height:56px}
 .studytag{position:absolute;right:10px;bottom:8px;z-index:3;display:inline-flex;align-items:center;min-height:32px;padding:4px 14px;border-radius:999px;border:1.6px solid var(--ink,var(--line));background:var(--card);color:var(--fg);font:600 13px/1.2 var(--round);text-decoration:none}
+.hroom.narrow .studytag{right:auto;left:8px;bottom:6px}
 .studytag::after{content:'';position:absolute;inset:-7px}
 .studylink{margin:8px 0 0;text-align:center}
 .studylink .lnk{display:inline-flex;align-items:center;min-height:44px}
 
 .studydlg{width:100%;max-width:100%;height:100%;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;background:var(--bg);color:var(--fg);overflow:auto;overscroll-behavior:contain}
-.swrap{max-width:560px;margin:0 auto}
-.sfirst{display:flex;flex-direction:column;height:100dvh;min-height:520px}
-.studydlg .rtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;background:var(--bg);position:sticky;top:0;z-index:5}
+.swrap{max-width:1180px;margin:0 auto}
+.sfirst{position:relative;display:flex;flex-direction:column;height:100dvh;min-height:520px}
+.studydlg .rtop{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;background:var(--bg);position:sticky;top:0;z-index:5}
 .studydlg h1{margin:0;font:600 22px/1.2 var(--round)}
 .studydlg h1:focus,.dstudy h1:focus{outline:none}
 .studydlg .rtop .btn,.dstudy .sclose{min-height:44px;min-width:76px;border-radius:999px}
 .sstage{flex:1 1 0;min-height:0;position:relative;overflow:hidden}
-.spic{position:absolute}
-.spic .sart,.spic .sart svg{position:absolute;inset:0;width:100%;height:100%}
-.ssky{position:absolute;width:0;height:0}
-.ssky .sky{position:absolute;bottom:0}
+.spic{position:absolute;left:0;top:0;width:100%;height:100%}
+.spic .sart{position:absolute;inset:0}
+.spic .sart svg{display:block}
+.ssky{position:absolute;left:0;top:0;width:100%;pointer-events:none}
+.ssky .sky{position:absolute;bottom:0;pointer-events:auto}
 .shot{position:absolute;background:transparent;border:0;border-radius:14px;cursor:pointer;padding:0;z-index:2}
 .shot:hover:not(:disabled){background:color-mix(in srgb,var(--sky) 10%,transparent)}
 .shot:disabled{cursor:default}
-:root .hcard.scard{flex:none;position:relative;z-index:3;margin:-10px 14px calc(12px + env(safe-area-inset-bottom,0px));padding:14px 16px;border-radius:18px}
+:root .hcard.scard,:root.lofi .hcard.scard{position:absolute;z-index:3;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:480px;margin:0 auto;padding:14px 16px;border-radius:18px;background:var(--card)}
 .scard h2,:root .hcard.scard h2,:root.lofi .hcard.scard h2{margin:2px 0;font:600 19px/1.3 var(--round);text-transform:none;letter-spacing:0;color:var(--fg);text-wrap:balance}
 .scard p{margin:0 0 10px;font-size:14px;color:var(--muted);line-height:1.4}
 .scard .btn{width:100%;min-height:46px;font-weight:600}
+.studydlg.plain .swrap{max-width:560px}
 .studydlg.plain .sfirst{height:auto;min-height:0}
-.studydlg.plain .scard{margin-top:6px}
-.srows{display:flex;flex-direction:column;gap:10px;padding:4px 14px calc(24px + env(safe-area-inset-bottom,0px))}
+:root .studydlg.plain .hcard.scard,:root.lofi .studydlg.plain .hcard.scard{position:relative;left:auto;right:auto;bottom:auto;margin:6px 14px 12px;max-width:none}
+.srows{display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto;padding:12px 14px calc(24px + env(safe-area-inset-bottom,0px))}
 .srow{display:flex;flex-direction:column;gap:2px;text-align:left;min-height:56px;padding:10px 14px;border-radius:14px;border:1.6px solid var(--line);background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
 .srow b{font:600 16px/1.3 var(--round)}
 .srow small{font-size:13px;color:var(--muted)}
 .srow:disabled{opacity:.65;cursor:default}
-@media (min-width:860px) and (min-height:560px){
-  .swrap{max-width:980px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:12px;height:100dvh}
-  .sfirst{display:contents}
-  .studydlg .rtop{grid-column:1/-1}
-  .sstage{grid-column:1;grid-row:2/4;height:calc(100dvh - 72px)}
-  :root .hcard.scard{grid-column:2;grid-row:2;margin:8px 16px 12px 0}
-  .srows{grid-column:2;grid-row:3;padding-left:0;padding-right:16px}
-  .studydlg.plain .swrap{display:block;max-width:560px;height:auto}
-  .studydlg.plain .sfirst{display:flex}
-  .studydlg.plain :root .hcard.scard,.studydlg.plain .hcard.scard{margin:6px 14px 12px}
-  .studydlg.plain .srows{padding-inline:14px}
+@media (min-aspect-ratio:11/10) and (min-width:860px){
+  :root .studydlg:not(.plain) .hcard.scard,:root.lofi .studydlg:not(.plain) .hcard.scard{left:auto;right:24px;width:360px;margin:0}
+}
+@media (max-height:700px){
+  .studydlg .rtop{padding-block:calc(6px + env(safe-area-inset-top,0px)) 6px}
+  :root .hcard.scard,:root.lofi .hcard.scard{padding:10px 14px}
+  .scard h2,:root .hcard.scard h2,:root.lofi .hcard.scard h2{font-size:17px}
+  .scard p{margin-bottom:6px;font-size:13px}
 }
 
-.stop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.studytop{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .dstudy>.heyebrow{display:block;margin:6px 0 2px}
 .sfinds{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:10px}
 .sfinds li,.sshows,.scannot{border-left:3px solid var(--ok);padding-left:12px}

@@ -61,7 +61,7 @@
       if (allFound(c)) return {kind:'conclude', eyebrow:`Case ${numberOf(c)} · Conclusion`, title:c.title, line:'All the findings are in. Say what they support.', btn:'Write the conclusion', run:() => to('case-conclude')};
     } else if (c) return {kind:'start', eyebrow:`Case ${numberOf(c)}`, title:c.title, line:c.about, btn:'Open the case', run:() => to('case')};
     const r = offered();
-    if (r) return {kind:'review', eyebrow:'Review · 1 minute', title:r.wants, line:r.result, btn:'Look at their query', run:() => to('review-' + r.id)};
+    if (r) return {kind:'review', eyebrow:'Review · 1 minute', title:'Second pair of eyes', line:`${r.who} has a query that runs, but it’s wrong.`, btn:'Look at their query', run:() => to('review-' + r.id)};
     if (c) return {kind:'wait', eyebrow:`Case ${numberOf(c)}`, title:'Nothing new until tomorrow', line:shelfLine(), btn:'See the case', run:() => to('case'), quiet:true};
     return {kind:'clear', eyebrow:'The study', title:'Every case is filed', line:shelfLine(), btn: filed().length ? 'See the case files' : 'Back to Up next', run:() => filed().length ? to('case-files') : go('home'), quiet:true};
   }
@@ -80,19 +80,47 @@
   }
   /* shown when the band is not: the study keeps a plain way in */
   const homeLink = () => roomOn() && !SQLTheme.classic() ? null : el('p',{class:'studylink'}, el('a',{class:'lnk',id:'studyLink',href:'#study',text:'The study'}));
-  let band = null;
+
+  /* ---------- the drawing (src/study_art.js): its own light by the hour, its weather picked quietly by the date ---------- */
+  const timeNow = () => { const h = new Date().getHours(); return SQLTheme.isNight() || h >= 20 || h < 6 ? 'night' : h >= 17 ? 'evening' : 'day'; };
+  function artOpts(more){
+    const c = currentCase(), got = c ? c.findings.filter(f => found(c, f)) : [];
+    let season = ''; try { season = window.Seasons ? Seasons.current(new Date(), seasonSettings()).id : ''; } catch (e) {}
+    const n = dayNumber(today()), pick = ((n * 7919) % 97) % 10;
+    return {time:timeNow(), weather: season === 'christmas' ? 'snow' : pick < 6 ? 'clear' : pick < 8 ? 'rain' : 'overcast', season, reduced:skyRM(),
+      findings:got.length, pins:got.map(f => f.board), files:filed().map(x => x.title), laptop: offered() ? 'review' : 'idle', ...more};
+  }
+  /* draw into `box` and give back where a spot of the drawing lands, in the box's own pixels */
+  function draw(box, svg){
+    box.innerHTML = svg;
+    const v = box.querySelector('svg').viewBox.baseVal, W = box.clientWidth, H = box.clientHeight;
+    const k = Math.max(W / v.width, H / v.height), dx = (W - v.width * k) / 2, dy = box.querySelector('svg.study-tall') ? 0 : (H - v.height * k) / 2;
+    return {k, at: r => ({x:dx + r.x * k, y:dy + r.y * k, w:r.w * k, h:r.h * k})};
+  }
+
+  /* ---------- the Home band ---------- */
+  let band = null, bandKey = '', ro = null;
   function paintBand(){
     if (!band) return;
     band.hidden = !roomOn();
-    const art = band.querySelector('.sart'), night = SQLTheme.isNight();
-    if (window.StudyArt && art.dataset.night !== String(night)) { art.dataset.night = night; art.innerHTML = StudyArt.band({night}); }
+    const art = band.querySelector('.sart'), W = band.clientWidth, H = band.clientHeight; if (!W || !H) return;
+    const o = artOpts({width:W}), key = JSON.stringify([o, W, H]);
+    if (key !== bandKey || !art.firstChild) {
+      bandKey = key;
+      const d = draw(art, StudyArt.band(o)), spots = StudyArt.spotsFor(o, 'band'), win = d.at(spots.window);
+      Object.assign(band.querySelector('[data-slot=band-window]').style, {left:win.x + 'px', top:win.y + 'px', width:win.w + 'px', height:win.h + 'px'});
+      // Sky sleeps on the rug; the narrow strip has none, so she has the floor under the window
+      band.classList.toggle('narrow', !spots.rug);
+      const at = spots.rug ? d.at(spots.rug) : d.at({x:116, y:44, w:48, h:52});
+      Object.assign(band.querySelector('.spot').style, {left:(at.x + at.w / 2) + 'px', bottom:Math.max(2, H - at.y - at.h * .8) + 'px'});
+    }
   }
   function decorate(r){
     if (band !== r) {
-      band = r;
-      r.querySelector('.clip').prepend(el('div',{class:'sart','aria-hidden':'true'}));
+      band = r; bandKey = '';
       r.append(el('a',{class:'studytag',href:'#study',id:'studyTag',text:'The study'}));
       r.addEventListener('click', e => { if (!e.target.closest('.sky, a')) location.hash = 'study'; });
+      if (window.ResizeObserver) { ro = new ResizeObserver(paintBand); ro.observe(r); }
     }
     paintBand();
   }
@@ -120,22 +148,26 @@
       el('button',{class:'btn' + (t.quiet ? '' : ' primary'),id:'studyGo',type:'button',text:t.btn,onclick:t.run}));
     const rows = dlg.querySelector('.srows'); rows.textContent = '';
     for (const p of PLACES()) rows.append(el('button',{class:'srow',type:'button','data-place':p.id,disabled:!!p.off,onclick:() => to(p.hash)}, el('b',{text:p.row}), el('small',{text:p.sub})));
-    const stage = dlg.querySelector('.sstage'); if (!stage) return;
-    const night = SQLTheme.isNight(), art = stage.querySelector('.sart');
-    art.innerHTML = StudyArt.svg({night});
     size();
   }
-  /* the picture fills the space between the title and the card; the sill to the rug always stays in view */
+  /* The picture fills the first screen and the card lies over its floor. On a short screen the picture moves up, so Sky stays above the card. */
   function size(){
     const stage = dlg && dlg.querySelector('.sstage'); if (!stage) return;
-    const wide = matchMedia('(min-width:860px) and (min-height:560px)').matches, pic = stage.querySelector('.spic');
-    const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
-    const k = Math.min(W / 412, H / (wide ? 790 : 660)), h = 790 * k, top = wide ? (H - h) / 2 : Math.min(0, H - 770 * k);
-    Object.assign(pic.style, {width:412 * k + 'px', height:h + 'px', left:(W - 412 * k) / 2 + 'px', top:top + 'px'});
+    const pic = stage.querySelector('.spic'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
+    pic.style.top = '0px';
+    const o = artOpts({aspect:W / H}), d = draw(pic.querySelector('.sart'), StudyArt.svg(o)), spots = StudyArt.spotsFor(o, 'room');
+    const rug = d.at(spots.rug), feet = rug.y + rug.h * .76, card = dlg.querySelector('#studyCard'), free = card.offsetTop - stage.offsetTop;
+    // only when the card actually lies under her (on a wide screen it stands to the side)
+    const under = card.offsetLeft < rug.x + rug.w * .75 && card.offsetLeft + card.offsetWidth > rug.x + rug.w * .25;
+    const up = under ? Math.max(0, Math.round(feet + 4 - free)) : 0;
+    pic.style.top = -up + 'px';
+    for (const b of pic.querySelectorAll('.shot')) { const r = d.at(spots[b.dataset.hot]); Object.assign(b.style, {left:r.x + 'px', top:r.y + 'px', width:r.w + 'px', height:r.h + 'px'}); }
     if (dlgSky) { try { dlgSky.destroy(); } catch (e) {} dlgSky = null; }
-    const spot = stage.querySelector('.ssky'), [sx, sy] = StudyArt.spots.sky;
-    spot.textContent = ''; spot.style.left = sx * k + 'px'; spot.style.top = sy * k + 'px';
-    if (window.createSky && skyShow()) { try { const px = Math.round(120 * k); dlgSky = seasonsDress(createSky(spot, {coat:'red', size:px, style:'cel', x:-px * .6, bowls:false, clickToJump:true})); dlgSky.setState('sleep'); } catch (e) {} }
+    const spot = pic.querySelector('.ssky'); spot.textContent = ''; spot.style.height = feet + 'px';
+    if (window.createSky && skyShow()) { try {
+      const px = Math.round(70 * (o.aspect >= .75 ? 1.15 : 1) * Math.min(1.4, d.k));
+      dlgSky = seasonsDress(createSky(spot, {coat:'red', size:px, style:'cel', x:rug.x + rug.w / 2 - px * .6, bowls:false, clickToJump:true})); dlgSky.setState('sleep');
+    } catch (e) {} }
   }
   function open(){
     drop();
@@ -144,8 +176,7 @@
     if (picture) {
       const pic = el('div',{class:'spic'}, el('div',{class:'sart','aria-hidden':'true'}), el('div',{class:'ssky','aria-hidden':'true'}));
       const names = {board:'The board: the case', shelf:'The shelf: case files', laptop:'The laptop: reviews'};
-      for (const p of PLACES()) { const [x, y, w, h] = StudyArt.spots[p.id];
-        pic.append(el('button',{class:'shot',type:'button','data-hot':p.id,'aria-label':names[p.id],disabled:!!p.off,style:`left:${x / 4.12}%;top:${y / 7.9}%;width:${w / 4.12}%;height:${h / 7.9}%`,onclick:() => to(p.hash)})); }
+      for (const p of PLACES()) pic.append(el('button',{class:'shot',type:'button','data-hot':p.id,'aria-label':names[p.id],disabled:!!p.off,onclick:() => to(p.hash)}));
       stage = el('div',{class:'sstage'}, pic);
     }
     dlg = el('dialog',{class:'studydlg' + (picture ? '' : ' plain'),id:'studyDlg','aria-labelledby':'studyTitle'},
@@ -179,7 +210,7 @@
   function frame(title, eyebrow, back){
     const V = $('#drillv'); V.textContent = ''; V.scrollTop = 0;
     const W = el('div',{class:'dwrap dday dstudy'}); V.append(W);
-    W.append(el('div',{class:'stop'},
+    W.append(el('div',{class:'studytop'},
       back ? el('button',{class:'lnkplain dback',type:'button',text:'← ' + back[0],onclick:() => to(back[1])}) : el('span'),
       el('button',{class:'btn sclose',type:'button',text:'Close',onclick:() => to('study')})));
     W.append(el('span',{class:'heyebrow',text:eyebrow}), el('h1',{class:'dh1',id:'studyHead',tabindex:'-1',text:title}));
@@ -356,9 +387,9 @@
   }
   function reviewPage(r){
     if (!r || !(taught(r) || reviewDone(r))) return instead('review');
-    const W = frame(r.wants, 'Review · 1 minute', ['Reviews', 'review']);
-    W.append(el('p',{class:'dlead',text:`${r.who}. ${r.result}`}), el('p',{class:'daytlbl',text:'Their query'}), lpre(r.sql), el('p',{class:'sask',text:'Write the query they needed.'}));
-    const q = {levels:{fix:{ask:`${r.wants}.`, solution:r.solution, needs:r.needs, hint:''}}};
+    const W = frame('Second pair of eyes', 'Review · 1 minute', ['Reviews', 'review']);
+    W.append(el('p',{class:'dlead',id:'reviewWants',text:`${r.who} asked for: ${r.wants}`}), el('p',{class:'dnote',text:'What they got: ' + r.result}), el('p',{class:'daytlbl',text:'Their query'}), lpre(r.sql), el('p',{class:'sask',text:'Write the query they needed.'}));
+    const q = {levels:{fix:{ask:r.wants, solution:r.solution, needs:r.needs, hint:''}}};
     const rec = () => reviewRec(r);
     ask(W, {q, level:'fix', rec, put: patch => putReview(r, patch), label:'SQL editor for this review', title:'Review',
       reward:(slot, fresh) => {
