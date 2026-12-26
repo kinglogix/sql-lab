@@ -886,6 +886,29 @@ main{padding-bottom:96px}
 #doneBtn.isdone{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
 .link{background:none;border:0;padding:4px 0;font-size:13.5px;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .link:hover{color:var(--fg);text-decoration-color:var(--muted)}
+/* first lesson practice, before the first Check: hidden tools keep their place so nothing moves under a thumb */
+.app.calm1 #main :is(#resetBtn,#fmtBtn,#checkHintBtn){visibility:hidden}
+.app.calm1 #main #qreturns{display:none}
+.app.calm1.noresult #main .results :is([data-pane=expected],[data-pane=solution],.rexp){display:none}
+.app.calm1 #main .keybar :is(.kk.pad,.kk.fmt,.kk.sym:is([data-sym="="],[data-sym="<"],[data-sym=">"],[data-sym="_"],[data-sym="%"],[data-sym="-"],[data-sym=";"])){display:none}
+/* a warm-up card that is not written in the editor has no result of its own: never show the last one */
+.app #main:is(.lwu-on,.wuconcept) .results{display:none}
+/* lesson finished: one calm screen */
+.lfin{border:2px solid var(--ink);border-radius:22px;background:var(--card);color:var(--fg);padding:26px 22px calc(20px + env(safe-area-inset-bottom,0px));width:min(520px,calc(100% - 48px));max-height:calc(100dvh - 32px);overflow:auto;text-align:center}
+.lfin::backdrop{background:var(--scrim)}
+.lfin[open]{display:flex;flex-direction:column;align-items:center;gap:10px}
+.lfin .lfsky{position:relative;width:180px;height:100px;flex:none}
+.lfin h2{margin:0;font:600 26px/1.25 var(--round)}
+.lfin p{margin:0;font-size:16px;line-height:1.5;color:var(--muted);max-width:34ch}
+.lfin .lfgo{width:100%;max-width:340px;min-height:50px;margin-top:8px}
+.lfin .lfalt{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px}
+.lfin .lnk,.remind .lnk{min-height:44px}
+.remind{display:flex;flex-direction:column;align-items:center;gap:6px}
+.remind .rtimes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.remind .rtimes[hidden]{display:none}.remind .btn{min-height:44px}
+.remind .rrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 18px}
+#setRemind .remind,#setRemind .remind .rrow{align-items:flex-start;justify-content:flex-start}
+@media (max-width:760px){ .lfin{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}.lfin[open]{justify-content:safe center} }
+.wuback p{margin:0 0 10px}
 .results{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .rhead{display:flex;align-items:center;gap:12px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--panel)}
 .seg{display:inline-flex;background:var(--panel2);border-radius:9px;padding:3px;gap:2px}
@@ -1686,6 +1709,7 @@ function openWu(){
     if (show !== id) { $('#qcousin').textContent = wuSibling(wu, wu.i) ? 'Same idea, new question' : `A cousin of ${id}: same skill, a new question.`; $('#qcousin').hidden = false; }
   }
   renderWuStrip(); mixVeil();
+  { const e = !lcard(id) && exById(curId); $('#main').classList.toggle('wuconcept', !!e && isConcept(e)); }
   if (!wu.qs) placeSave(true);
 }
 /* Mixed practice: no topic, lesson, id or notes that would say which technique to use, until it is solved. */
@@ -1781,11 +1805,11 @@ function siblingLines(w){
 }
 function endWarmupQuiet(){
   if (wu && wu.qs) { placeSave(true); clearQuickRoute(); }
-  wu = null; learnWuHide(); renderWuStrip();
+  wu = null; learnWuHide(); $('#main').classList.remove('wuconcept'); renderWuStrip();
 }
 function endWarmup(early){
   if (wu && wu.qs) { saveDraft(); updateQuickTime(); }
-  const w = wu; wu = null; learnWuHide(); renderWuStrip(); if (!w) return;
+  const w = wu; wu = null; learnWuHide(); $('#main').classList.remove('wuconcept'); renderWuStrip(); if (!w) return;
   $('#qcousin').hidden = true;
   const e = exById(curId); if (e) { setSQL(drafts[e.id] != null ? drafts[e.id] : starter(e)); updateDoneBtn(e); }
   placeSave(true);   // the warm-up is over: a reload must not reopen it (after the editor has its own text back)
@@ -2101,6 +2125,17 @@ function railReveal(){
 }
 
 /* ---------- exercise view ---------- */
+/* The first lesson's practice starts with less on screen: no Clear, Format, Return line, "What to expect" or answer tabs
+   until the first Check on that question. Someone placed beyond that stop sees everything. */
+const placedPast = () => !!(store.get('learnTopics', {})['first-query'] || {}).testedOut || !!(LRN.index && (pathStops().find(o => o.id === 'first-query') || {}).tested);
+const calmFirst = e => !wu && /^FQ/.test(e.id) && !checked[e.id] && progress[e.id] !== 'done' && !placedPast();
+// Everything comes back together; the Check button stays where the thumb left it.
+function calmOff(){
+  const app = $('#app'); if (!app.classList.contains('calm1')) return;
+  const b = $('#checkBtn'), y = b.getBoundingClientRect().top;
+  app.classList.remove('calm1');
+  const d = b.getBoundingClientRect().top - y; if (d) $('#main').scrollTop += d;
+}
 let setTypingQuestion = null;
 function starter(e){ const t = tablesIn(e.queries.map(q=>q.tsql).join('\n')); return `-- Tables you need: ${t.join(', ')}\n\n`; }
 const unstamped = s => s.replace(/^-- (?:[\w.]+: t|T)ables you need/, '-- Tables you need').trim();   // older drafts start with the question's code
@@ -2166,7 +2201,7 @@ function showPracticeFeedback(target){
 function openEx(id, opts={}){
   if (!opts.wu && id && !UN.canQ(id)) { UN.sheet(); return false; }
   if (wu && !opts.wu) { endWarmupQuiet(); }
-  learnWuHide(); $('#qcousin').hidden = true;
+  learnWuHide(); $('#main').classList.remove('wuconcept'); $('#qcousin').hidden = true;
   if (cm && cm.hasFocus()) cm.getInputField().blur();
   const e = exById(id) || allExercises()[0];
   curId = e.id; dset('cur', curId); lastRun = null; lastErr = null;
@@ -2190,6 +2225,7 @@ function openEx(id, opts={}){
   chips.append(el('span',{class:'lbl',text:'Tables:'}));
   for (const t of tablesIn(e.queries.map(q=>q.tsql).join('\n'))) chips.append(el('button',{class:'chip',text:t,title:'Show this table',onclick:()=>showTable(t)}));
   updateDoneBtn(e);
+  $('#app').classList.toggle('calm1', calmFirst(e));
   $('#reveals').textContent=''; $('#hintBtn').hidden = !e.hint; $('#noHint').hidden = !!e.hint; $('#checkHintBtn').hidden = !e.check;
   $('#similarBtn').hidden = !sample || !!wu || isConcept(e);
   const sib = allExercises().filter(x => x.lesson === e.lesson); $('#qpos').textContent = `${sib.indexOf(e)+1} of ${sib.length}`;
@@ -2263,6 +2299,7 @@ function diffEl(x){
   const d = x.d; const card = el('div',{class:'whatdiff',role:'note'});
   card.append(el('div',{class:'wdh'}, el('b',{text:"What's different"})));
   const line = t => card.append(el('p',{text:t}));
+  if (x.whole) { line(x.whole); return card; }
   if (d.gotCols !== d.expCols) line(`You return ${plural(d.gotCols,'column')}; the expected result has ${plural(d.expCols,'column')}.`);
   else line(`Rows: yours ${d.gotRows.toLocaleString()} · expected ${d.expRows.toLocaleString()}.`);
   const mini = (cols, rows) => { const t = el('table',{class:'grid mini'}); const hr = el('tr'); cols.forEach(c => hr.append(el('th',{text:c}))); t.append(el('thead',{},hr));
@@ -2277,9 +2314,20 @@ function diffEl(x){
   } else if (d.gotCols !== d.expCols) line('Match the columns first (see the Return line in the question), then Check again.');
   return card;
 }
+/* A filtered answer to a whole-list question: every row returned is right, some are missing, and only the learner's query
+   has a WHERE. Says only that; nothing about the rows they haven't got. `seek` is the thing the question asked them to find. */
+const bareSql = s => String(s || '').replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' ').replace(/'(?:[^']|'')*'|\[[^\]]*\]/g, ' x ');
+function wholeList(got, exp, sql, ref, seek){
+  if (!ref || /\b(WHERE|TOP|OFFSET|HAVING)\b/i.test(bareSql(ref)) || !/\bWHERE\b/i.test(bareSql(sql))) return '';
+  if (!got.rows.length || got.rows.length >= exp.rows.length || got.columns.length !== exp.columns.length) return '';
+  const d = NWEngine.diff(got, exp);
+  if (!d.compared || d.extraCount) return '';
+  const hit = seek && got.rows.some(r => r.some(v => String(v) === seek));
+  return `${hit ? `That finds ${seek}.` : 'Every row you return is right.'} This one asks for the whole list, so leave WHERE out.`;
+}
 // The first concrete difference, from the same data as "What's different" (nothing that view would not show).
 function diffLine(x){
-  const d = x.d; if (!d.compared || d.gotCols !== d.expCols) return '';   // the verdict already says how the sizes differ
+  const d = x.d; if (x.whole || !d.compared || d.gotCols !== d.expCols) return '';   // the verdict already says how the sizes differ
   const v = c => { const t = c == null ? 'NULL' : String(c); return t.length > 24 ? t.slice(0, 23) + '…' : t; };
   const row = r => r.slice(0, 4).map(v).join(', ') + (r.length > 4 ? ', …' : '');
   if (d.missingCount === 1 && d.extraCount === 1) {
@@ -2291,6 +2339,7 @@ function diffLine(x){
 function setPane(p){
   pane = p; document.querySelectorAll('.seg .tab').forEach(b => { b.classList.toggle('on', b.dataset.pane===p); b.setAttribute('aria-pressed', String(b.dataset.pane===p)); });
   const box = $('#pane'); box.textContent=''; box.scrollTop = box.scrollLeft = 0; $('#rmeta').textContent='';
+  $('#app').classList.toggle('noresult', !lastRun);
   const e = exById(curId);
   if (p==='yours') {
     if (lastDiff && lastDiff.id === curId && lastRun) box.append(diffEl(lastDiff));
@@ -2372,6 +2421,7 @@ function checkOrders(sql, reference, id){
   finally { if (probe) probe.close(); }
 }
 function checkSQL(){
+  calmOff();
   const r = runSQL({whole: true}); if (!r) { if ($('#status').classList.contains('err')) lookMissLink({err:lastErr}); return; }
   const e = exById(curId); const exps = expected(e).filter(x => !x.error);
   checked[e.id] = (checked[e.id]||0) + 1; dset('checked', checked); if (wu) wu.checked[wu.i] = true; syncSolLock();
@@ -2387,16 +2437,19 @@ function checkSQL(){
   if (best?.pass && dsId === 'northwind' && e.id === 'CO4.2' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
     best = {pass:false, requirement:true, why:'Two orders can share the latest date. Inside OVER, sort by OrderDate descending, then OrderID ascending to keep the lower ID.'};
   if (best && best.pass) { progress[e.id] = 'done';
-    if (wuBlank()) { const mix = wuKind() === 'mix', r = wuPass(); wuStatus(r, (mix ? 'Correct. You picked the way in.' : 'Correct from memory.') + (best.touch ? ' ' + best.touch : '')); }
-    else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + best.why, fn); }
-    else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + best.why + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
+    if (wuBlank()) { const mix = wuKind() === 'mix', r = wuPass(); wuStatus(r, (mix ? 'Correct. You picked the way in.' : 'Correct from memory.') + (e.found ? ' ' + e.found : '') + (best.touch ? ' ' + best.touch : '')); }
+    else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + (e.found || best.why), fn); }
+    else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + (e.found || best.why) + ' The Solution tab shows another way to write it.', true); dset('progress', progress); learnAfterPass(e); }
     celebrateSoon(); skyReact('pass'); }
-  else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried'; if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns}; if (pane === 'yours') setPane('yours'); } const first = lastDiff && lastDiff.id === e.id ? diffLine(lastDiff) : '';
-    setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + (best?.requirement || first ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : ''));
+  else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried';
+    const whole = bestX && !best.requirement ? wholeList(r, bestX, getSQL(), e.queries[all.indexOf(bestX)]?.tsql, e.seek) : '';
+    if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns, whole}; if (pane === 'yours') setPane('yours'); } const first = lastDiff && lastDiff.id === e.id ? diffLine(lastDiff) : '';
+    if (whole) setStatus('fail', whole);
+    else setStatus('fail', '✗ Not yet. ' + (best ? best.why : '') + (best?.requirement || first ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : ''));
     if (first) $('#status').append(el('span',{class:'diffline',text:first}), el('button',{class:'lnk difflink',type:'button',text:'See all differences',onclick:() => { setPane('yours'); showPracticeFeedback($('.results')); }}));
     if (lastDiff && wu) wuAided();
     skyReact('fail'); }
-  dset('progress', progress); helpAfterCheck(e, !!(best && best.pass)); if (!best?.pass) lookMissLink({d: lastDiff && lastDiff.id === e.id ? lastDiff.d : null, why: best && best.why}); renderRail(); updateDoneBtn(e); syncSolLock();
+  dset('progress', progress); helpAfterCheck(e, !!(best && best.pass)); if (!best?.pass && !(lastDiff && lastDiff.id === e.id && lastDiff.whole)) lookMissLink({d: lastDiff && lastDiff.id === e.id ? lastDiff.d : null, why: best && best.why}); renderRail(); updateDoneBtn(e); syncSolLock();
   if (wu && wu.qs) placeSave(true);
 }
 
@@ -2679,6 +2732,7 @@ function openSettings(){
   const more = el('details',{class:'morelooks',id:'moreLooks'}, el('summary',{text:'More looks'}), g2);
   ap.append(g, more);
   if (window.Seasons) { const box = el('div',{class:'setseason'}); more.append(box); try { Seasons.renderSettings(box, seasonSettings(), s => { store.set('seasonMode', s.seasonMode); store.set('specialDays', s.specialDays); seasonsSync(); }); } catch (e) {} }
+  if (canRemind()) sec('setRemind', 'A gentle reminder', 'A calendar file for tomorrow. Your own calendar does the reminding.').append(remindOffer());
   // 1b. Editor
   const ed = sec('setEditor', 'Editor', 'Help with typing, never with deciding: you still write every query yourself.');
   const eg = el('div',{class:'setgrid'});
@@ -2921,7 +2975,7 @@ function groupSettings(sh){
   const pressed = (sel, d) => { const b = q(sel + ' [aria-pressed=true]'); return b ? b.textContent : d; };
   const on = id => q(id) && q(id).getAttribute('aria-checked') === 'true';
   const groups = [
-    ['grpYou', 'You', [name, q('#setLevel'), q('#setTools'), q('#setCourses')], () => [userName() || 'No name', pressed('#setLevel', 'Level not set'), (toolsKnown().length ? plural(toolsKnown().length, 'tool') : 'no tools')].join(' · ')],
+    ['grpYou', 'You', [name, q('#setLevel'), q('#setTools'), q('#setCourses'), q('#setRemind')], () => [userName() || 'No name', pressed('#setLevel', 'Level not set'), (toolsKnown().length ? plural(toolsKnown().length, 'tool') : 'no tools')].join(' · ')],
     ['grpWorlds', 'Your worlds', [q('#setWorlds')], () => dsShort(dsMeta(worldId))],
     ['grpLook', 'Look & Sky', [q('#setLook')], () => `${THEME_NAMES[SQLTheme.pref()]} theme${SQLTheme.classic() ? ' (classic)' : ''} · Sky ${on('#setSky') ? 'on' : 'off'}`],
     ['grpEditor', 'Editor', [q('#setEditor')], () => 'Suggestions: ' + pressed('#setEditor [aria-label=Suggestions]', 'Names only')],
@@ -4143,7 +4197,14 @@ function renderHome(){
   } else hl.append(el('section',{class:'hcard today upnext','aria-label':'Up next'}, el('span',{class:'heyebrow',text:'Up next'}), el('p',{class:'hsub2',text:'Getting your path ready…'})));
   // ---- one quiet alternative: the warm-up when one is due, otherwise a short session ----
   const due = wu && !wu.qs ? 0 : warmupSet().length, resuming = !!(wu && wu.qs) || !!quickPending;
-  const short = due && !resuming && !(nx && nx.kind === 'chapter')
+  // A week or more away: the warm-up is offered first. It stays optional, with the next step right under it.
+  const first = !!(due && !resuming && !placeFirst && nx && nx.kind !== 'chapter' && awayAWeek() && store.get('wuDone', null) !== today());
+  if (first) {
+    const up = hl.querySelector('#upBtn'); if (up) up.classList.remove('primary');
+    hl.prepend(el('section',{class:'hcard wuback','aria-label':'Warm-up first'}, el('p',{id:'wuKind',text:'Nice to see you. A short warm-up first, if you like.'}),
+      el('button',{class:'btn primary hgo',id:'wuBtn',type:'button',text:`Warm-up · ${due} due`,onclick:startWarmup})));
+  }
+  const short = first ? null : due && !resuming && !(nx && nx.kind === 'chapter')
     ? el('button',{class:'hpill',id:'wuBtn',type:'button',text: store.get('wuDone', null) === today() ? 'Another warm-up, if you like' : `Warm-up · ${due} due`,title:`About ${due * 2} minutes, from memory`,onclick:startWarmup})
     : nx && nx.kind === 'chapter' && !resuming ? null : (!resuming && requestPill()) || qsPill();   // nothing to practise yet: the chapter is the one thing to do
   if (short) hl.append(el('section',{class:'hshort','aria-label':'Short on time'}, el('div',{class:'hpills'}, short)));
@@ -4154,6 +4215,8 @@ function renderHome(){
   // ---- wide screens: the fuller path overview ----
   if (nx) hrr.append(homePathOverview(nx.S, nx));
 }
+const lastSeen = () => [(store.get('lastWork', null) || {}).d, ...DS.map(d => dget('activity', [], d.id).slice(-1)[0])].filter(Boolean).sort().pop();
+const awayAWeek = () => { const L = lastSeen(); return !!L && L <= addDays(today(), -7); };
 /* Coming back on a later day: one true line about last time, then what is next, where the date usually sits.
    Only saved facts; nothing true to say means the date stays. It never says how long they were away. */
 function pickupLine(nx){
@@ -4271,6 +4334,41 @@ function worldInvite(nx){
   line.append(el('span',{text:'Topic finished. '}, el('button',{class:'lnk',id:'worldTry',type:'button',text:`Practise it in ${other.title}`,onclick:() => { close(); switchWorld(other.id); }})),
     el('button',{class:'iconbtn',id:'worldDismiss',type:'button','aria-label':'Dismiss',text:'✕',onclick:close}));
   return line;
+}
+
+/* ---------- "Remind me tomorrow": a small calendar file the learner adds themselves. No server, no permission ---------- */
+// A hosted frame or a native web view may silently refuse a download, so it is not offered there.
+const canRemind = () => window === window.parent && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const REMIND_TIMES = [['morning','Morning',8,0], ['lunch','Lunch',12,30], ['evening','Evening',19,0]];
+function reminderIcs(h, min){
+  const stamp = addDays(today(), 1).replace(/-/g, '') + 'T' + pad2(h) + pad2(min) + '00';
+  const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const link = /^https?:/.test(location.protocol) ? location.origin + location.pathname : '';
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Biscuit and Bracket//SQL Lab//EN','BEGIN:VEVENT',`UID:${now}-${h}${min}@sql-lab`,`DTSTAMP:${now}`,
+    `DTSTART:${stamp}`,'DURATION:PT10M','SUMMARY:A few minutes of SQL Lab', ...(link ? [`DESCRIPTION:${link}`, `URL:${link}`] : []),
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:A few minutes of SQL Lab','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+}
+async function saveReminder(h, min){
+  const text = reminderIcs(h, min), name = 'sql-lab-reminder.ics';
+  if (matchMedia('(pointer:coarse)').matches && navigator.share && navigator.canShare) {
+    try { const files = [new File([text], name, {type:'text/calendar'})];
+      if (navigator.canShare({files})) { await navigator.share({files, title:'A few minutes of SQL Lab'}); return 'Shared. Add it to your calendar to get the reminder.'; }
+    } catch (e) { if (e && e.name === 'AbortError') return ''; }
+  }
+  try { const url = URL.createObjectURL(new Blob([text], {type:'text/calendar'})), a = el('a',{href:url,download:name});
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return 'Calendar file saved. Open it to add the reminder.';
+  } catch (e) { return 'The file couldn\u2019t be saved here.'; }
+}
+/* The offer: one quiet button, then a time of day. `skip` adds "No thanks" (the lesson screen, which then stops offering). */
+function remindOffer(skip){
+  const box = el('div',{class:'remind'}), msg = el('p',{class:'rmsg',role:'status'}), times = el('div',{class:'rtimes',role:'group','aria-label':'When tomorrow?',hidden:true});
+  const open = el('button',{class:'lnk rme',type:'button','aria-expanded':'false',text:'Remind me tomorrow',onclick:() => { times.hidden = !times.hidden; open.setAttribute('aria-expanded', String(!times.hidden)); }});
+  for (const [id, label, h, min] of REMIND_TIMES) times.append(el('button',{class:'btn','data-remind':id,type:'button',
+    text:`${label}, ${new Date(2000, 0, 1, h, min).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'})}`,
+    onclick:async () => { const said = await saveReminder(h, min); if (!said) return; store.set('remind', 'used'); msg.textContent = said; times.hidden = true; if (skip) row.hidden = true; }}));
+  const row = el('div',{class:'rrow'}, open, skip ? el('button',{class:'lnk rno',type:'button',text:'No thanks',onclick:() => { store.set('remind', 'no'); box.remove(); }}) : null);
+  box.append(row, times, msg); return box;
 }
 
 /* ---------- theme (Auto / Day / Night; Classic in Settings) ---------- */

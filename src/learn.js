@@ -414,6 +414,8 @@ function close2(a, b){ const x = Number(a), y = Number(b); if (String(a).trim() 
 function gradeTask(b, r, x, sql){ const c = NWEngine.grade(r, x, {db, sql, ref:sqlText(b.solution), prompt:b.prompt || b.question, order:b.order ?? (b.type === 'fill' && NWEngine.asksOrder(b.prompt) ? true : undefined), columns:b.columns, names:b.names, requires:b.requires});
   // lessons show no Expected output tab, so point back at the task
   if (!c.pass) c.why = c.why.replace('Compare a few rows with the expected output.', 'Compare your rows with the task: which rows it asks for, and sorted which way.');
+  const whole = !c.pass && !c.requirement ? wholeList(r, x, sql, sqlText(b.solution), b.seek) : '';
+  if (whole) c.why = whole;
   return c; }
 function lessonTip(msg, sql){ const t = errorTip(msg, sql, dsInfo[LDS].data); return t ? '<br>' + esc(t) : ''; }
 function lessonComma(r, x, sql){ const t = r.columns.length < x.columns.length ? NWEngine.missingComma(sql, dsInfo[LDS].data) : ''; return t ? ' ' + esc(t) : ''; }
@@ -933,6 +935,28 @@ function doneCard(){
   if (LRN.justDone === c.lid) LRN.justDone = null;
   return box;
 }
+/* The lesson's own screen. The card at the end of the lesson stays underneath. */
+function closeDoneScreen(){ const d = $('#lfin'); if (d) d.close(); }
+function doneScreen(lid){
+  const x = lmetaOf(lid), c = LRN.cur; if (!x || !c || c.lid !== lid || $('#lfin')) return;
+  const next = afterLesson(x), goal = (c.les.objectives || []).slice(-1)[0];
+  let sky = null;
+  const d = el('dialog',{class:'lfin',id:'lfin','aria-labelledby':'lfinTitle'}), spot = el('div',{class:'lfsky','aria-hidden':'true'});
+  const leave = fn => { d.close(); if (fn) fn(); else setTimeout(sectionMoment, 250); };
+  const practise = () => { const p = nwProg(); if (x.m.practice.some(id => p[id] !== 'done' && UN.canQ(id, LDS))) startPractice(); else if (quickPlan().length) startQuick(); else go('drill'); };
+  d.append(spot, el('h2',{id:'lfinTitle',text:`Lesson ${x.i + 1} complete`}));
+  if (goal) d.append(el('p',{id:'lfinCan',text:'You can now ' + goal.replace(/^[A-Z](?=[a-z])/, ch => ch.toLowerCase())}));
+  d.append(el('button',{class:'btn primary lfgo',id:'lfinGo',type:'button',text:next.label,onclick:() => leave(next.fn)}),
+    el('div',{class:'lfalt'}, el('button',{class:'lnk',id:'lfinPractice',type:'button',text:'A few practice questions',onclick:() => leave(practise)}),
+      el('button',{class:'lnk',id:'lfinHome',type:'button',text:'Home',onclick:() => leave(() => go('home'))})));
+  if (canRemind() && !store.get('remind', null)) d.append(remindOffer(true));
+  const gone = () => closeDoneScreen();
+  addEventListener('hashchange', gone); addEventListener('popstate', gone);
+  d.addEventListener('close', () => { removeEventListener('hashchange', gone); removeEventListener('popstate', gone); try { sky && sky.destroy(); } catch (e) {} d.remove(); });
+  d.addEventListener('cancel', () => setTimeout(sectionMoment, 250));
+  document.body.append(d); d.showModal(); $('#lfinGo').focus({preventScroll:true});
+  if (skyShow() && window.createSky) { try { sky = createSky(spot, {coat:'red', size:84, style:'cel', x:90, bowls:false, clickToJump:false}); if (skyRM()) sky.setState('idle'); else sky.celebrate(1600); } catch (e) {} }
+}
 function enrolledCount(lid){ return Object.keys(review).filter(id => id.startsWith(lid + ':')).length; }
 function enrolLesson(lid, les){
   const t = today(); const cards = lcards(); let n = 0;
@@ -962,10 +986,11 @@ async function refreshCards(){
   if (JSON.stringify(lcards()) !== before && view === 'home') renderHome();
 }
 function finishLesson(){
-  const c = LRN.cur; enrolLesson(c.lid, c.les); markStep(c.lid, 'remember', 'done');
+  const c = LRN.cur, was = lessonComplete(c.lid); enrolLesson(c.lid, c.les); markStep(c.lid, 'remember', 'done');
   if (lessonComplete(c.lid) && !LRN.justDone) LRN.justDone = null;
   const d = doneCard(); $('#lfoot').before(d);
   renderStepper(); renderOutline(); renderFoot(); lreveal(d); placeSave(true);
+  if (!was && lessonComplete(c.lid)) doneScreen(c.lid);
   setTimeout(sectionMoment, 700);
 }
 /* ---------- Test out ---------- */
@@ -1051,15 +1076,17 @@ function learnCrumb(){
   if (x.ds === LDS && x.required) { const pc = practiceCount(x.lid); b.append(el('span',{class:'lcn' + (pc.n >= pc.req ? ' ok' : '')}, `${Math.min(pc.n, pc.req)} of ${pc.req} solved`)); }
   else b.append(el('span',{class:'lcn',text:`${dsMeta(x.ds).title} · switches back to Northwind`}));
 }
-async function backToLesson(){ const x = LRN.ctx; if (!x) return; LRN.ctx = null; $('#lcrumb').hidden = true; if (dsId !== LDS) await switchDataset(LDS); LRN.hash = null; openLesson(x.lid, {step:x.step, hash:'learn-' + x.lid}); try { history.pushState(null, '', '#learn-' + x.lid); } catch (e) { location.hash = 'learn-' + x.lid; } }
+async function backToLesson(){ const x = LRN.ctx; if (!x) return; LRN.ctx = null; $('#lcrumb').hidden = true; if (dsId !== LDS) await switchDataset(LDS); LRN.hash = null; const opened = openLesson(x.lid, {step:x.step, hash:'learn-' + x.lid}); try { history.pushState(null, '', '#learn-' + x.lid); } catch (e) { location.hash = 'learn-' + x.lid; }
+  await opened; if (LRN.screenDue === x.lid) { LRN.screenDue = null; doneScreen(x.lid); } }
 function learnAfterPass(e){
   const x = LRN.ctx; if (!x || x.ds !== dsId || !x.lid) { learnCrumb(); return; }
   if (!x.ids.includes(e.id) && !(x.extra || []).includes(e.id)) return;
   const done = lessonMaybeComplete(x.lid); learnCrumb();
+  if (done) LRN.screenDue = x.lid;   // its own screen, once they step back to the lesson
   if (done) setTimeout(sectionMoment, 1800);   // after the pass has had its moment
   const pc = practiceCount(x.lid);
-  if (x.ds === LDS && pc.n >= pc.req) { const fn = () => backToLesson(); fn.label = 'Back to lesson →'; setStatus('pass', `✓ Correct. ${done ? 'Lesson complete!' : 'Practice step done.'} ${pc.n} of ${pc.req} solved.`, fn); }
-  else { const p = nwProg(); const nx = x.ids.find(id => p[id] !== 'done' && id !== e.id); if (nx) { const fn = () => { openEx(nx); learnCrumb(); }; fn.label = 'Next lesson question →'; setStatus('pass', `✓ Correct. ${pc.n} of ${pc.req} solved for this lesson.`, fn); }
+  if (x.ds === LDS && pc.n >= pc.req) { const fn = () => backToLesson(); fn.label = 'Back to lesson →'; setStatus('pass', `✓ Correct. ${e.found ? e.found + ' ' : ''}${done ? 'Lesson complete!' : 'Practice step done.'} ${pc.n} of ${pc.req} solved.`, fn); }
+  else { const p = nwProg(); const nx = x.ids.find(id => p[id] !== 'done' && id !== e.id); if (nx) { const fn = () => { openEx(nx); learnCrumb(); }; fn.label = 'Next lesson question →'; setStatus('pass', `✓ Correct. ${e.found ? e.found + ' ' : ''}${pc.n} of ${pc.req} solved for this lesson.`, fn); }
     // phone: the crumb has scrolled away, so the pass panel carries the way back too
     const st = $('#status'); if (phone() && st && !st.querySelector('.lback')) st.append(el('button',{class:'btn ghost lback',id:'statusBack',text:'← Back to lesson',onclick:backToLesson})); }
 }
@@ -1108,7 +1135,7 @@ function sectionNote(lid){
 }
 function sectionMoment(){
   const id = lsget('sectionDue', null), sec = id && LRN.index && LRN.index.path.sections.find(s => s.id === id);
-  const m = $('#modal'); if (!sec || !m.hidden || wu || view === 'cards' || (view === 'practice' && !(LRN.ctx && LRN.ctx.lid))) return;
+  const m = $('#modal'); if (!sec || !m.hidden || $('#lfin') || wu || view === 'cards' || (view === 'practice' && !(LRN.ctx && LRN.ctx.lid))) return;
   lsset('sectionDue', null); lsset('sectionShown', {...lsget('sectionShown', {}), [id]: today()});
   closeModalQuiet(); m.textContent = ''; m.hidden = false;
   const sh = el('div',{class:'sheet qsdone secdone',role:'dialog','aria-label':sec.title + ' finished'});
