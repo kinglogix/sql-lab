@@ -37,11 +37,21 @@
       section('abAff', 'Not affiliated', [p('SQL Lab is an independent project. It is not affiliated with or endorsed by Microsoft. SQL Server, Transact-SQL and Northwind are referred to only to describe what you learn.')]),
       section('abDiff', 'How SQL Lab differs from SQL Server', [list([
         'Queries run on SQLite in your browser, taught to behave like SQL Server. A rare query may be accepted here and rejected there.',
-        'FORMAT is not supported. Use CONVERT, YEAR, MONTH or ROUND.',
+        'Queries only read data. Anything that changes it (INSERT, UPDATE, DELETE, MERGE, CREATE and so on) is refused.',
         'Accented letters keep their case: UPPER and LOWER leave them alone, and é does not match É. Sorting with accents or punctuation can differ.',
         'Text has no fixed length, so you will not see “data would be truncated” errors.',
-        'GETDATE() gives today’s date without a time.',
-        '> ALL and >= ANY with a subquery are not supported.'])]),
+        'GETDATE() gives today’s date without a time.'])]),
+      section('abNot', 'Not supported yet', [p('These are real SQL Server, but this app can’t run them:'), list([
+        'ROLLUP, CUBE and GROUPING SETS',
+        'PIVOT, UNPIVOT, CROSS APPLY and OUTER APPLY',
+        'PERCENTILE_CONT and PERCENTILE_DISC',
+        'ALL, ANY and SOME with a subquery',
+        'Variables (DECLARE, SET, @name), IF, WHILE and stored procedures',
+        'Temp tables (#name) and SELECT INTO',
+        'STRING_SPLIT, OPENJSON, FOR JSON, FOR XML and JSON functions',
+        'FORMAT (use CONVERT, YEAR, MONTH or ROUND)',
+        'Table hints, query hints and system views',
+        'Some less common functions, such as STUFF, PATINDEX, TRANSLATE, GREATEST and LEAST'])]),
       section('abCred', 'Credits & licences', cr),
       p('© 2026 Biscuit & Bracket. All rights reserved.', 'abfoot')])]);
   }

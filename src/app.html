@@ -2867,7 +2867,7 @@ function openSettings(){
   // 5. Danger zone
   const dz = sec('setDanger', 'Danger zone', 'These can\'t be undone.'); dz.classList.add('danger');
   const dzrow = (title, sub, btn) => { const r = el('div',{class:'dzrow'}, el('div',{class:'tx'}, title, el('small',{text:sub})), btn); dz.append(r); return r; };
-  dzrow('Reset the database', `Reload ${dsShort()}, undoing any INSERT, UPDATE or DROP you ran. Progress is kept.`,
+  dzrow('Reset the database', `Load a fresh copy of ${dsShort()}. Queries here only read data, so you should not need this. Progress is kept.`,
     el('button',{class:'btn danger',id:'dzDb',text:'Reset database',onclick:()=>{ resetDb(); setStatus('info',`${dsShort()} reloaded.`); m.hidden = true; }}));
   if (generated.length) dzrow('AI-generated practice', `${generated.length} saved ${generated.length === 1 ? 'question' : 'questions'} in this world.`,
     el('button',{class:'btn danger',id:'dzAI',text:`Remove ${generated.length} AI ${generated.length === 1 ? 'question' : 'questions'}`,onclick:()=>{ generated = []; dset('generated', generated); m.hidden = true; openEx(UN.openable(curId)); renderHome(); }}));
@@ -3070,7 +3070,7 @@ function connectAI(manual){
   tryUse();
 }
 
-const HABITS = "**Run order (not write order)**\n```\nFROM / JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → TOP\n```\n- Aliases from SELECT work only in ORDER BY.\n- WHERE can't see aggregates; HAVING can.\n\n**This lab vs SSMS**\n- The engine here is SQLite with SQL Server habits translated: `dbo.`, `TOP n`, `[brackets]`, `ISNULL`, `LEN`, `YEAR()`, `MONTH()`, `DATEDIFF(day, a, b)`, `DATEADD`, `EOMONTH` all work.\n- Dates are stored as text `'YYYY-MM-DD'`, so compare with `'1997-01-01'` style literals.\n- `TOP ... WITH TIES` and `TOP n PERCENT` don't translate. Window functions, CTEs and FULL OUTER JOIN do work.\n- Whole number / whole number drops decimals, just like SQL Server: use `100.0 *` or `* 1.0`.\n\n**Habits**\n- One clause per line, aliases on every table in a join.\n- Check row counts before and after each join.\n- Safe ratio: `SUM(a) * 1.0 / NULLIF(SUM(b), 0)`.";
+const HABITS = "**Run order (not write order)**\n```\nFROM / JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → TOP\n```\n- Aliases from SELECT work only in ORDER BY.\n- WHERE can't see aggregates; HAVING can.\n\n**This lab vs SSMS**\n- The engine here is SQLite with SQL Server habits translated: `dbo.`, `TOP n`, `[brackets]`, `ISNULL`, `LEN`, `YEAR()`, `MONTH()`, `DATEDIFF(day, a, b)`, `DATEADD`, `EOMONTH` all work.\n- Dates are stored as text `'YYYY-MM-DD'`, so compare with `'1997-01-01'` style literals.\n- `TOP ... WITH TIES`, `TOP n PERCENT`, window functions, CTEs and FULL OUTER JOIN work.\n- Some SQL Server features are not supported yet; the list is on the About page.\n- Whole number / whole number drops decimals, just like SQL Server: use `100.0 *` or `* 1.0`.\n\n**Habits**\n- One clause per line, aliases on every table in a join.\n- Check row counts before and after each join.\n- Safe ratio: `SUM(a) * 1.0 / NULLIF(SUM(b), 0)`.";
 
 
 /* ---------- editor (CodeMirror with SSMS-style suggestions) ---------- */

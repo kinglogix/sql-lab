@@ -25,10 +25,26 @@ The engine raises SQL Server's "more than 1 value" error for a subquery in the s
 ## FORMAT
 - **FORMAT** (`'yyyy-MM'`, `'N2'`, `'P0'`) is not supported. The engine stops with a clear message instead of guessing: use `CONVERT(varchar(7), OrderDate, 120)`, `YEAR()` / `MONTH()`, or `ROUND`.
 
+## Real SQL Server that the engine can't run yet
+Each stops with "SQL Lab doesn't support X yet", says it is real SQL Server, and suggests something that runs where there is one.
+- ROLLUP, CUBE, GROUPING SETS, GROUPING()
+- PIVOT, UNPIVOT, CROSS APPLY, OUTER APPLY
+- PERCENTILE_CONT, PERCENTILE_DISC
+- ALL / ANY / SOME with a subquery
+- DECLARE, SET, @variables, @@ values, IF, WHILE, PRINT, EXEC, BEGIN ... END
+- #temp tables, names starting with #, SELECT INTO
+- STRING_SPLIT, OPENJSON, GENERATE_SERIES, FOR JSON, FOR XML, JSON functions
+- Table and query hints, TABLESAMPLE, AT TIME ZONE, IGNORE / RESPECT NULLS, system views
+- Less common functions (the list is `NO_FUNCTION` in `site/engine.js`)
+
+Anything that changes data (including MERGE) is refused because the app only reads.
+
+## ORDER BY with SELECT DISTINCT
+Refused as in SQL Server only when a column in ORDER BY is surely not in the select list. With `SELECT *` or `x.*`, or with no column to check, the query runs.
+
 ## Smaller things
 - Dates are stored as text. `GETDATE()` gives today's date without a time.
 - The date style numbers supported in CONVERT: 0/100, 1-5, 10-12, 23, 101-112, 120, 121, 126.
-- `> ALL (subquery)` / `>= ANY (...)` are not supported by SQLite.
 - `TOP n PERCENT` and `WITH TIES` count rows before DISTINCT.
 - Division noise: MONEY and decimal results are computed as ordinary numbers, so the last digits can differ (the app marks answers within a cent).
 - Unaliased expression columns show as "(No column name)" for the things the engine rewrote, and with their SQLite text otherwise.
