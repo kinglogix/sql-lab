@@ -141,13 +141,13 @@ async def main(url):
         check('Coffee' in await text(pg, '#daySol pre'), 'peek: shows the solution')
         await check_(pg, sol('basic'))
         check((await key_of(pg))['state'] == 'helped' and 'with a little help' in await text(pg, '.dayreward'), 'peek then solve: marked as helped')
-        check(await pg.evaluate("__sqlLabDay.skill('where-like')") == 0, 'helped: not counted as skill practice')
+        check(await pg.evaluate("__sqlLabDay.skill('%s')" % d['levels']['basic']['needs'][0]) == 0, 'helped: not counted as skill practice')
         await shot(pg, 'peeked')
         await pg.context.close()
         # solved unaided counts for the skill, never for the Path
         pg = await open_(b, url, learner('basic'), hsh='today')
         await check_(pg, sol('basic'))
-        check(await pg.evaluate("__sqlLabDay.skill('where-like')") == 1 and not await stored(pg, 'progress'), 'counts for the skill; Path progress untouched')
+        check(await pg.evaluate("__sqlLabDay.skill('%s')" % d['levels']['basic']['needs'][0]) == 1 and not await stored(pg, 'progress'), 'counts for the skill; Path progress untouched')
         check(iso(DAY) in (await stored(pg, 'activity') or []), 'counts as practice activity')
         await pg.context.close()
         # draft survives leaving and folding
@@ -216,7 +216,7 @@ async def main(url):
             check(await pg.evaluate("n => __sqlLabDay.names(n)", name) == {'suggested': False, 'shared': False, 'inDb': False}, f'{size}: gone from the shared names and database after leaving')
             await pg.context.close()
         pg = await open_(b, url, learner('basic'), hsh='today', listed=True)
-        check(not await pg.locator('#dayList').count() and not (await pg.evaluate("n => __sqlLabDay.names(n)", d['list']['name']))['suggested'], 'other levels do not see the list')
+        check(d['list']['name'] not in (await text(pg, '.dayask')) and not (await pg.evaluate("n => __sqlLabDay.names(n)", d['list']['name']))['suggested'], 'other levels do not see the first-level list')
         await pg.context.close()
         # a level's own list: a long one opens short, with the rest one tap away
         n = next(i for i, x in enumerate(DAYS) if x['levels']['basic'].get('list'))
@@ -235,6 +235,7 @@ async def main(url):
             said = await check_(pg, entry['levels']['basic']['solution'])
             check('Correct' in said, f'{size}: graded against the level list ({said[:90]})')
             check(await no_overflow(pg) and not pg.errs, f'{size}: fits, no errors {pg.errs[:2]}')
+            if total <= 60: check(await pg.evaluate("(() => { const w = document.querySelector('#dayList .gridwrap'); return w.scrollWidth <= w.clientWidth + 1 || getComputedStyle(w).overflowX === 'auto'; })()"), f'{size}: a wide list fits or scrolls')
             await pg.context.close()
         pg = await open_(b, url, learner('groups'), hsh='today', day=own)
         check(not (await pg.evaluate("n => __sqlLabDay.names(n)", lst['name']))['suggested'] or entry['levels']['groups'].get('list', {}).get('name') == lst['name'], 'another level does not see it')

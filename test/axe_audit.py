@@ -101,7 +101,7 @@ async def run(b, url, tag, w, h, theme):
         st = dict(MID, learnTopics={t: {'testedOut': '2026-01-01'} for t in ('first-query', 'filtering')})
         pg = await page(b, url, w, h, theme, st); await pg.wait_for_selector('#dayGo'); await axe(pg, f'{tag} daily-home')
         await pg.click('#dayGo'); await pg.wait_for_selector('#drillv .CodeMirror'); await axe(pg, f'{tag} daily')
-        sql = await pg.evaluate("(() => { const d = __sqlLabDay.story(); return d.levels[document.querySelector('.daylist') ? 'first' : 'basic'].solution; })()")
+        await pg.click('#daySolBtn'); await pg.click('#dayPeek'); sql = await pg.inner_text('#daySol pre')
         await pg.evaluate("s => document.querySelector('#drillv .CodeMirror').CodeMirror.setValue(s)", sql)
         await pg.click('#dayCheck'); await pg.wait_for_selector('#dayFact'); await pg.wait_for_timeout(900); await axe(pg, f'{tag} daily-solved')
         await pg.context.close()
