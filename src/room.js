@@ -235,7 +235,7 @@
       el('div',{}, el('p',{text:`${k.name} for Sky\u2019s room.`}), el('a',{class:'lnk',href:'#room',text:'See the room'})));
     if (opts && opts.sky && window.createSky) {
       const spot = el('div',{class:'rgsky','aria-hidden':'true'}); m.prepend(spot);
-      requestAnimationFrame(() => { try { const s = createSky(spot, {coat:'red', size:42, style:'cel', x:0, bowls:false, clickToJump:false}); s.setState('idle'); LRN.disposers.push(() => s.destroy()); } catch (e) {} });
+      requestAnimationFrame(() => { try { const s = createSky(spot, {coat:'red', size:42, style:'cel', x:23, bowls:false, clickToJump:false}); s.setState('idle'); LRN.disposers.push(() => s.destroy()); } catch (e) {} });
     }
     box.append(m);
     return m;
