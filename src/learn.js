@@ -343,7 +343,7 @@ function renderCallout(b){
   }
   if (v === 'atwork' && other) {
     const rid = ((b.md || '').match(/\b[A-Z]+\d+\.\d+\b/) || [])[0];
-    content.append(el('div',{class:'brow'}, el('button',{class:'lnk',text: rid ? `Practise it at work: ${dsMeta(b.dataset).title} ${rid} →` : `Practise this at work: ${dsMeta(b.dataset).title} questions →`,onclick:() => openAtWork(b.dataset, rid)}),
+    content.append(el('div',{class:'brow'}, el('button',{class:'lnk',text: rid ? `Practice it at work: ${dsMeta(b.dataset).title} ${rid} →` : `Practice this at work: ${dsMeta(b.dataset).title} questions →`,onclick:() => openAtWork(b.dataset, rid)}),
       el('span',{class:'bnote',text:`Switches the dataset to ${dsMeta(b.dataset).title}. “Back to lesson” brings you here.`})));
   }
   body.append(title, content); box.append(icn, body);
@@ -924,7 +924,7 @@ function doneCard(){
   const box = el('section',{class:'qcard lcard ldone' + (complete ? ' ok' : ''),id:'ldone','aria-live':'polite'});
   const spot = el('div',{class:'dsky','aria-hidden':'true'}); box.append(spot);
   const tx = el('div',{class:'dtx'});
-  if (complete) { tx.append(el('h2',{text:`Lesson ${x.i + 1} complete`}), el('p',{text: (lrec(c.lid).testedOut ? (pc.n >= pc.req ? 'Tested out and practised. ' : 'Tested out. ') : '') + (enrolledCount(c.lid) ? `${enrolledCount(c.lid)} items will come back in your warm-ups.` : '')})); if (rc && rc.sky && skyShow()) tx.append(el('p',{class:'skyline',text:rc.sky})); }
+  if (complete) { tx.append(el('h2',{text:`Lesson ${x.i + 1} complete`}), el('p',{text: (lrec(c.lid).testedOut ? (pc.n >= pc.req ? 'Tested out and practiced. ' : 'Tested out. ') : '') + (enrolledCount(c.lid) ? `${enrolledCount(c.lid)} items will come back in your warm-ups.` : '')})); if (rc && rc.sky && skyShow()) tx.append(el('p',{class:'skyline',text:rc.sky})); }
   else { const left = pc.req - pc.n, nx = nextStepOf(c.lid);
     if (left > 0) tx.append(el('h2',{text:'Almost there'}), el('p',{text:`Solve ${left} more practice question${left === 1 ? '' : 's'} to complete this lesson.`}), el('button',{class:'btn',text:'Go to Practice →',onclick:() => setStep('practice')}));
     else { tx.append(el('h2',{text:'Almost there'}), el('p',{text: nx && nx !== 'remember' ? `One step is left: ${LLABEL[nx]}.` : 'One last step to complete this lesson.'})); if (nx && nx !== 'remember') tx.append(el('button',{class:'btn',text:`Go to ${LLABEL[nx]} →`,onclick:() => setStep(nx)})); } }
@@ -1044,7 +1044,7 @@ function testDone(){
   }
   const r = lrec(c.lid);
   if (pass) { ['understand','see','try'].forEach(k => { if (!stepDone(r.steps[k])) r.steps[k] = 'skipped'; }); r.testedOut = true; c.les.quickCheck.blocks.forEach(b => { r.tries['qc:' + b.id] = {first:true, ok:true, n:1}; }); lsave(c.lid, r); lessonMaybeComplete(c.lid); setTimeout(sectionMoment, 900);
-    card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'You know this one'}), el('p',{text:`All right on the first try, so lesson ${lmetaOf(c.lid).i + 1} is done. Its practice questions are still there if you want them.`}), el('button',{class:'lnk',id:'testPractice',type:'button',text:'Practise it anyway',onclick:() => setStep('practice')}));
+    card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'You know this one'}), el('p',{text:`All right on the first try, so lesson ${lmetaOf(c.lid).i + 1} is done. Its practice questions are still there if you want them.`}), el('button',{class:'lnk',id:'testPractice',type:'button',text:'Practice it anyway',onclick:() => setStep('practice')}));
   } else { te.items.forEach((b, i) => { if (te.res[i] === false) r.tries['qc:' + b.id] = {first:false, ok:false, n:1}; }); lsave(c.lid, r);
     card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text: te.res.some(Boolean) ? 'Good start' : 'A good place to start'}), el('p',{text:`${te.res.filter(Boolean).length} of ${te.items.length} right on the first try. The lesson starts at Understand, and the steps are short: skip anything that feels familiar.`}));
     const miss = te.items.filter((b, i) => te.res[i] === false); if (miss.length) { const ul = el('ul',{class:'rpoints'}); miss.forEach(b => { const li = el('li'); li.innerHTML = 'Worth a closer look: ' + lmdInline(b.question || b.prompt || ''); ul.append(li); }); card.append(ul); } }
@@ -1512,9 +1512,9 @@ async function practiceStop(o, id){
 function topicPanel(o, S, compact){
   const card = el('section',{class:'hcard topic' + (compact ? ' tcompact' : ''),'aria-label':o.title});
   const num = S.indexOf(o) + 1;
-  if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{}, el('h2',{class:'tn',text:o.title}), el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
+  if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{}, el('h2',{class:'tn',text:o.title}), o.stop.plain ? el('p',{class:'tplain',text:o.stop.plain}) : null, el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
     card.append(hd); }
-  else { const sc = pathSections(S).find(x => x.id === o.stop.section); card.append(el('h2',{class:'cap',text:`${sc ? sc.title + ' · ' : ''}Topic ${num}`}), el('h2',{class:'tn',text:o.title})); }
+  else { const sc = pathSections(S).find(x => x.id === o.stop.section); card.append(el('h2',{class:'cap',text:`${sc ? sc.title + ' · ' : ''}Topic ${num}`}), el('h2',{class:'tn',text:o.title}), o.stop.plain ? el('p',{class:'tplain',text:o.stop.plain}) : null); }
   if (o.kind === 'learn' && o.topic) {
     const t = o.topic; const ms = t.lessonMeta; const n = learnNextIn(t);
     if (!compact) card.append(el('p',{class:'meta',text:`${ms.length} lessons · about ${Math.round((t.minutes || 0) / 5) * 5} min · then ${o.total} practice questions`}));
@@ -1654,7 +1654,7 @@ function homePathOverview(S, n){
   sec.append(el('div',{class:'hshead'}, el('h2',{text:'Your path'}), el('button',{class:'lnk',id:'seePathWide',type:'button',text:'See all →',onclick:() => { const c = S.find(o => o.cur); if (c) pathOpenFromHome(c.id); else go('path'); }})));
   const cur = S.find(o => o.cur);
   if (cur) {
-    sec.append(el('h3',{class:'hotopic',text:cur.title}));
+    sec.append(el('h3',{class:'hotopic',text:cur.title}), ...(cur.stop.plain ? [el('p',{class:'tplain',text:cur.stop.plain})] : []));
     const ol = el('ol',{class:'holess'});
     if (cur.kind === 'learn' && cur.topic) {
       if (cur.topic.lessonMeta.some(m => m.id === DATA_LESSON)) { const now = !!(n && n.kind === 'chapter'), row = chapterRow(now); if (now) row.querySelector('button').setAttribute('aria-current', 'step'); ol.append(row); }

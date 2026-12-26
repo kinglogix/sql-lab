@@ -135,7 +135,7 @@ async def main():
         check((await ls(pg, 'nwlab.tiny.progress')) == {'T.1': 'done'}, 'tiny progress stored under nwlab.tiny.progress')
         check('T.1' in (await ls(pg, 'nwlab.tiny.review')), 'tiny review stored under nwlab.tiny.review')
         check(sorted((await ls(pg, 'nwlab.progress')).items()) == [('1.1','done'),('1.2','done'),('1.3','tried')], 'northwind progress untouched by tiny')
-        await pg.click('#tablesBtn'); await pg.wait_for_timeout(100)
+        await pg.click('#topnav [data-v=reference]'); await pg.wait_for_timeout(100)
         check('Accounts' in await pg.text_content('#dbody') and 'Orders' not in await pg.text_content('#dbody'), 'tables drawer shows tiny schema')
         await pg.click('#tutorBtn'); await pg.wait_for_selector('.quick .btn')
         await pg.click('.quick .btn >> nth=3'); await pg.wait_for_timeout(300)

@@ -2278,7 +2278,7 @@
       const miss = task.requires.filter(r => r.without || r.noDates ? !meets(r, task.sql, all) : !meets(r, live, used));
       // "a window function rather than a subquery" already names the window function.
       const named = miss.some(r => r.without === 'subquery') ? miss.filter(r => r.uses !== 'OVER') : miss;
-      if (miss.length) return retry(why.method || `Your result is right. This task practises ${[...new Set(named.map(ruleName))].join(' and ')}: try it with that.`);
+      if (miss.length) return retry(why.method || `Your result is right. This task practices ${[...new Set(named.map(ruleName))].join(' and ')}: try it with that.`);
     }
     // An answer typed in by hand: if the listed solution reads a table, the learner's has to as well.
     const meta = task.db && METAS.get(task.db);

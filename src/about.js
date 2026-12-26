@@ -24,10 +24,10 @@
     var credits = d.items.map(function (i) {
       var sum = el('summary', {}, [el('span', {'class': 'abname', text: i.name}), el('span', {'class': 'abuse', text: i.use}),
         el('span', {'class': 'abby', text: i.holder + ' · ' + i.licence})]);
-      return el('li', {}, [el('details', {}, [sum, i.note ? p(i.note, 'abnote') : null, el('pre', {tabindex: '0', 'aria-label': i.name + ' licence text', text: i.text})])]);
+      return el('li', {}, [el('details', {}, [sum, i.note ? p(i.note, 'abnote') : null, el('pre', {tabindex: '0', 'aria-label': i.name + ' license text', text: i.text})])]);
     });
     var cr = [el('ul', {'class': 'ablic'}, credits), p('Starfall Arena, Sky and the study-room art are original to SQL Lab.')];
-    if (d.standalone) cr.push(el('p', {}, [el('a', {href: 'THIRD_PARTY_LICENSES.txt', target: '_blank', rel: 'noopener', text: 'All licence texts in one file'})]));
+    if (d.standalone) cr.push(el('p', {}, [el('a', {href: 'THIRD_PARTY_LICENSES.txt', target: '_blank', rel: 'noopener', text: 'All license texts in one file'})]));
     var h1 = el('h1', {id: 'aboutTitle', tabindex: '-1', text: 'About SQL Lab'});
     return el('section', {id: 'aboutv', role: 'main', 'aria-labelledby': 'aboutTitle'}, [el('div', {'class': 'abwrap'}, [
       back, h1,
@@ -52,7 +52,7 @@
         'FORMAT (use CONVERT, YEAR, MONTH or ROUND)',
         'Table hints, query hints and system views',
         'Some less common functions, such as STUFF, PATINDEX, TRANSLATE, GREATEST and LEAST'])]),
-      section('abCred', 'Credits & licences', cr),
+      section('abCred', 'Credits & licenses', cr),
       p('© 2026 Biscuit & Bracket. All rights reserved.', 'abfoot')])]);
   }
   function cover(on) {
@@ -78,7 +78,7 @@
     route: function (h) { if (h === 'about' || h === 'credits') { open(); return true; } close(); return false; },
     /* the last row of Settings */
     settingsRow: function (sheet, modal) {
-      var b = el('button', {type: 'button', 'class': 'aboutrow', id: 'setAbout'}, [el('span', {text: 'About, credits & licences'}), el('span', {'aria-hidden': 'true', text: '→'})]);
+      var b = el('button', {type: 'button', 'class': 'aboutrow', id: 'setAbout'}, [el('span', {text: 'About, credits & licenses'}), el('span', {'aria-hidden': 'true', text: '→'})]);
       b.onclick = function () { modal.hidden = true; opener = document.getElementById('setBtn'); location.hash = 'about'; inside = true; if (opener) opener.blur(); };
       sheet.append(b);
       sheet.append(el('p', {'class': 'aboutby', text: 'SQL Lab by Biscuit & Bracket'}));

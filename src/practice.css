@@ -77,3 +77,6 @@
 .dsand .dout{padding:10px}.dsand .dout .gridmeta{padding:0 2px 8px;margin:0}
 .dsand .lcm .CodeMirror-lines{padding-bottom:40px}
 .dsand .lcm.kbtiny .CodeMirror,.dsand .kbtiny .CodeMirror,.dsand .kbtiny .CodeMirror-scroll{min-height:0}.dsand .kbtiny .CodeMirror-lines,.dsand .kbshort .CodeMirror-lines{padding-bottom:6px}
+/* a topic's name, then what it is in plain words */
+.dtop small.dplain{margin-top:0}.dtop small.dplain + small{margin-top:auto}
+p.dplain{margin:-2px 0 6px;color:var(--muted);font-size:15px}

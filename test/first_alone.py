@@ -75,7 +75,7 @@ async def right_answer(b, url, size, theme):
     check(await pg.evaluate("document.activeElement.id") == 'fqTitle' and await pg.get_attribute('#fqTitle', 'aria-describedby') == 'fqLine'
           and await pg.get_attribute('#fqSay', 'role') == 'status', f'{t}: announced to screen readers')
     check(await pg.evaluate(GLOW) == 0 and not await pg.is_visible('#fqQuery') and not await pg.is_visible('#fqShow'), f'{t}: no glowing key, no sample, no Show me')
-    check((await value(pg)).split() == ['SELECT', '*', 'FROM', 'Products'] and await stored(pg, 'firstQuery') is None and await stored(pg, 'firstAlone') == {'misses': 0}, f'{t}: their query stays; saved state')
+    check((await value(pg)).split() == ['SELECT', '*', 'FROM', 'Products'] and await stored(pg, 'firstQuery') is None and await stored(pg, 'firstAlone') == {'misses': 0, 'first': {'table': 'Products', 'all': True}}, f'{t}: their query stays; saved state')
     check(await pg.evaluate(ON, '#fqRun') and await pg.evaluate(ON, '#fqSkip') and await pg.evaluate(SIDE), f'{t}: Run and Skip on screen')
     await shot(pg, f'{size}-{theme}-2step')
     # with the normal keys: take Products off with Delete, tap the other name

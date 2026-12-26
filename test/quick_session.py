@@ -50,7 +50,7 @@ async def main():
             # ---- new user: empty history
             pg, errs = await newpage(ctx)
             check(await pg.is_visible('#qsBtn'), 'entry visible on Home (new user)')
-            check('Got 5 minutes? Practise a little' == (await pg.text_content('#qsBtn')).strip(), 'entry title')
+            check('Got 5 minutes? Practice a little' == (await pg.text_content('#qsBtn')).strip(), 'entry title')
             bb = await pg.eval_on_selector('#qsBtn', "e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom, r.height, r.width, innerHeight, innerWidth]; }")
             if phone: check(bb[1] < bb[4] - 70 and bb[2] >= 44, 'pill above the bottom bar, thumb-sized %s' % bb)
             if SHOTS and name.startswith('phone 412'):

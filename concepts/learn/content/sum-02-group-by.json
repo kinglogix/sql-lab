@@ -113,8 +113,8 @@
               "md": "`df.groupby(\"ShipCountry\")[\"OrderID\"].count()` groups by country and counts inside each one. The column in `groupby` *is* the GROUP BY."
             },
             "r": {
-              "title": "R (dplyr): group_by and summarise",
-              "md": "`df %>% group_by(ShipCountry) %>% summarise(orders = n())` groups by country and counts inside each. The column in `group_by` *is* the GROUP BY."
+              "title": "R (dplyr): group_by and summarize",
+              "md": "`df %>% group_by(ShipCountry) %>% summarize(orders = n())` groups by country and counts inside each. The column in `group_by` *is* the GROUP BY."
             }
           }
         }

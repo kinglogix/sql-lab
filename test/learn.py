@@ -134,7 +134,7 @@ async def main():
         # rebuild write: a subquery-shaped answer matches the numbers but not the required OVER
         await pg.evaluate("v => document.querySelector('.task .CodeMirror').CodeMirror.setValue(v)", "SELECT ProductName, UnitsInStock, (SELECT SUM(UnitsInStock) FROM dbo.Products WHERE CategoryID = 8), ROUND(100.0 * UnitsInStock / (SELECT SUM(UnitsInStock) FROM dbo.Products WHERE CategoryID = 8), 1) FROM dbo.Products WHERE CategoryID = 8")
         await pg.click('#lnext'); await pg.wait_for_timeout(200)
-        check('practises a window function' in await pg.text_content('.task .fb'), 'write: right numbers without OVER are not accepted (stated technique)')
+        check('practices a window function' in await pg.text_content('.task .fb'), 'write: right numbers without OVER are not accepted (stated technique)')
         await answer(pg, tasks[3]); await pg.click('#lnext'); await pg.wait_for_timeout(200)
         check('Correct' in await pg.text_content('.task .fb'), 'rebuild write correct')
         await pg.click('#lnext'); await pg.wait_for_timeout(300)

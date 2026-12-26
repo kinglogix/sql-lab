@@ -22,11 +22,11 @@ async def main():
                 T = f'{size} {theme}'; pg = await open_(b, url, size, LEARNER, 'home', theme)
                 await tab(pg, 'practice').click(); await pg.wait_for_selector('.dgrid'); await pg.wait_for_timeout(300); await shot(pg, f'front-{size}')
                 check(await pg.evaluate('location.hash') == '#drill', f'{T}: the Practice tab opens the front page')
-                n = await pg.evaluate("drill => [...document.querySelectorAll('.dtop small')].map(e => parseInt(e.textContent)).reduce((a, b) => a + b, 0)", None)
+                n = await pg.evaluate("drill => [...document.querySelectorAll('.dtop small:not(.dplain)')].map(e => parseInt(e.textContent)).reduce((a, b) => a + b, 0)", None)
                 check(n == len(REAL), f'{T}: every question is in a topic ({n} of {len(REAL)})')
                 check(await wide(pg) <= 0 and await pg.evaluate("[...document.querySelectorAll('#drillv button')].every(b => b.getBoundingClientRect().height >= 43)"), f'{T}: fits, everything tappable')
                 await pg.locator('[data-drill=windows]').click(); await pg.wait_for_selector('.dlist'); await shot(pg, f'topic-{size}')
-                check('builds on totals' in await pg.inner_text('#drillv'), f'{T}: a harder topic says what it builds on')
+                check('builds on Summarizing' in await pg.inner_text('#drillv'), f'{T}: a harder topic says what it builds on')
                 await pg.locator('.drow').nth(3).click(); await pg.wait_for_function("location.hash === '#practice'"); await pg.wait_for_timeout(500)
                 check(await pg.locator('#main .editor-wrap').is_visible() and (await pg.evaluate(GET, 'cur')).startswith('W'), f'{T}: any question opens, in any order')
                 check(await pg.evaluate(GET, 'learn') in (None, {}), f'{T}: the Path has not moved')
@@ -72,7 +72,7 @@ async def main():
                 check(not x['pic'] or await pg.evaluate("i => SQLVisuals.ids.includes(i)", x['pic']), f"example {x['id']}: its picture exists")
             # the other world
             await pg.context.close(); pg = await open_(b, url, 'fold', dict(LEARNER, world='games', dataset='games'), 'home'); await tab(pg, 'practice').click(); await pg.wait_for_selector('.dgrid'); await pg.wait_for_timeout(500)
-            check('Leaderboard' in await pg.inner_text('.dgrid') or 'leaderboard' in await pg.inner_text('.dgrid'), 'Starfall Arena has its own topics'); await shot(pg, 'front-games')
+            check('Window functions' in await pg.inner_text('.dgrid') and await pg.locator('.dtop').count() == 11, 'Starfall topics carry the same names as the Path'); await shot(pg, 'front-games')
             await pg.locator('#drillSand').click(); await pg.wait_for_selector('.dchip'); check('Players' in await pg.inner_text('.dchips') or 'Characters' in await pg.inner_text('.dchips'), 'and its own tables'); check(not pg.errs, f'games: no page errors {pg.errs[:2]}')
             # phone keyboard: the key bar sits on it, in the sandbox and in a question opened afterwards (Android check, 2026-12-25)
             KEYS = "s => [...document.querySelectorAll(s + ' .keybar')].some(k => !k.hidden && k.offsetHeight && Math.abs(k.getBoundingClientRect().bottom - innerHeight) < 3)"

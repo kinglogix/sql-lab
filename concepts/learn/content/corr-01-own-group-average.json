@@ -30,7 +30,7 @@
         "type": "predict",
         "id": "qc-scope",
         "ask": "choice",
-        "question": "Product 47 is a Confection with 36 units. All 13 Confections average 29.69 in stock; the whole catalogue averages 40.51. Which average appears for product 47?",
+        "question": "Product 47 is a Confection with 36 units. All 13 Confections average 29.69 in stock; the whole catalog averages 40.51. Which average appears for product 47?",
         "sql": [
           "SELECT ROUND((",
           "           SELECT AVG(CAST(p2.UnitsInStock AS decimal(10, 2)))",

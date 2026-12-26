@@ -115,13 +115,12 @@ function ckMount(){
   [CK.sky, CK.endSky].forEach(s => { if (s) { try { s.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
   const wrap = el('div',{class:'ckwrap'});
   const dash = el('div',{class:'ckdash',role:'img'}); for (let i = 0; i < CK.sess.ids.length; i++) dash.append(el('i'));
-  wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close cards',title:'Close',text:'✕',onclick:ckClose}), el('h1',{class:'cktitle',text:CK.file.title || (CK.topic.title + ' cards')}), dash));
+  wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close cards',title:'Close',text:'✕',onclick:ckClose}), el('h1',{class:'cktitle',text: CK.place ? CK.file.title : ttl(CK.topic) + ' cards'}), CK.place ? el('span',{class:'ckn',id:'plCount'}) : dash));
   const stage = el('div',{class:'ckstage'}), card = el('section',{class:'ckcard','aria-label':'Card'});
   CK.backs = [el('div',{class:'ckback b2','aria-hidden':'true'}), el('div',{class:'ckback b1','aria-hidden':'true'})];
   stage.append(...CK.backs, card); CK.sky = ckSkyMake(stage, 54, 'cksky');
   const foot = el('div',{class:'ckfoot'}), acts = el('div',{class:'ckacts'});
   wrap.append(stage, foot); root.append(wrap);
-  dash.hidden = CK.place;   // placement can end early, so marks would promise more cards than there are
   if (window.ResizeObserver) new ResizeObserver(() => root.style.setProperty('--ckfoot', (foot.offsetHeight + 12) + 'px')).observe(foot);
   Object.assign(CK, {dash, card, stage, foot, acts});
   root.onkeydown = e => { if (e.key === 'Escape') ckClose(); };
@@ -139,6 +138,7 @@ function ckRender(first){
   const s = CK.sess, c = CK.by[s.ids[s.i]], card = CK.card, foot = CK.foot;
   CK.st = {c, done:false, ok:false, miss:false, sel:-1, matched:[], flipped:false, seed:(s.seed ^ ckHash(c.id)) >>> 0};
   ckDash();
+  const count = $('#plCount'); if (count) count.textContent = `${s.i + 1} of ${s.ids.length}`;
   const left = s.ids.length - s.i - 1; CK.backs[0].hidden = left < 2; CK.backs[1].hidden = left < 1;
   card.replaceChildren(); foot.replaceChildren(); CK.acts.replaceChildren();
   card.className = 'ckcard'; void card.offsetWidth; if (!ckRM()) card.classList.add('enter');
@@ -428,7 +428,8 @@ function plEnd(){
     plSave(s);
   }
   const {tested, start, proof} = pl.result, known = tested.map(plTitle);
-  const leave = review => {
+  const strong = !proof && strongRequest();   // far along: a real request leads, the lessons stay one tap away
+  const leave = (review, to) => {
     if (plIsCurrent(s)) {
       if (review) {
         placeUndo();
@@ -438,7 +439,7 @@ function plEnd(){
       store.set('homeStarted', true);
       if (!review) snd('transition_up');
     }
-    location.replace('#home');
+    location.replace(to || '#home');
   };
   CK.st = null;
   [CK.sky, CK.endSky].forEach(x => { if (x) { try { x.destroy(); } catch (e) {} } }); CK.sky = CK.endSky = null;
@@ -447,13 +448,19 @@ function plEnd(){
   root.onkeydown = e => { if (e.key === 'Escape') location.hash = '#home'; };
   wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close',title:'Close',text:'✕',onclick:() => { location.hash = '#home'; }})));
   const head = el('div',{class:'ckhead'}), spot = el('div',{class:'ckendsky'}); head.append(spot);
-  head.append(el('h1',{class:'ckdone',id:'plTitle',text: start ? `Start with ${plTitle(start)}` : "You're all set",tabindex:'-1'}),
+  head.append(el('h1',{class:'ckdone',id:'plTitle',text: strong ? "You're well along" : start ? `Start with ${plTitle(start)}` : "You're all set",tabindex:'-1'}),
     el('p',{class:'cksub',id:'plKnown',text: !known.length ? 'A fresh start is a good place. No rush.' : `Looks familiar: ${plList(known)}.`}));
+  if (!strong && start && stopMeta(start)?.plain) head.querySelector('#plTitle').after(el('p',{class:'cknote plplain',text:stopMeta(start).plain}));
   if (known.length) head.append(el('p',{class:'cknote',id:'plSkipNote',text:'You can probably skip these. They stay open if you want them.'}));
   if (pl.result.note) head.append(el('p',{class:'cknote',id:'plEarlier',text:pl.result.note}));
   wrap.append(head);
-  const foot = el('div',{class:'ckfoot'}, el('div',{class:'ckacts col'},
-    el('button',{class:'btn ckbtn primary',type:'button',id:'plContinue',text:'Continue',onclick:() => leave(false)}),
+  if (strong) wrap.append(el('section',{class:'ckbox plreal',id:'plReal','aria-label':'Real requests'}, el('span',{class:'cklabel',text:'Real requests'}),
+    el('p',{class:'ckdesk',text:strong.r.title}), el('p',{class:'cknote',text:strong.r.who})));
+  const go_ = strong
+    ? [el('button',{class:'btn ckbtn primary',type:'button',id:'plRequest',text:'Work through a real request',onclick:() => leave(false, '#request-' + strong.id)}),
+       el('button',{class:'btn ckbtn ghost',type:'button',id:'plContinue',text: start && strong.lessons ? `Lessons: ${plTitle(start)}` : 'Go to Home',onclick:() => { const t = plStops().find(x => x.id === start)?.topic; const n = t && strong.lessons && learnNextIn(topicById(t)); leave(false, n ? '#learn-' + n.m.id : '#home'); }})]
+    : [el('button',{class:'btn ckbtn primary',type:'button',id:'plContinue',text:'Continue',onclick:() => leave(false)})];
+  const foot = el('div',{class:'ckfoot'}, el('div',{class:'ckacts col'}, ...go_,
     el('button',{class:'link plreview',type:'button',id:'plReview',text:'Review anyway',onclick:() => leave(true)})));
   if (proof) plProof(wrap, foot, proof);
   wrap.append(foot);

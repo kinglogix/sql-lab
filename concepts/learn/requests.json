@@ -1,10 +1,10 @@
 {
   "big-freight": {
-    "title": "Is shipping getting dearer?",
+    "title": "Is shipping getting more expensive?",
     "who": "The operations lead wants to know which shipping company costs most per order, and whether that is changing.",
     "prompt": "Freight is the shipping charge on one order. Count every order on file, shipped or not. The orders run from 4 July 1996 to 6 May 1998, so 1996 and 1998 are part years. Round averages to 2 decimals.",
     "builds": {
-      "text": "joins and totals",
+      "text": "Joins and Summarizing",
       "stop": "joins"
     },
     "parts": [
@@ -41,7 +41,7 @@
     "who": "The account manager has time for a round of check-in calls and wants to know who has stopped ordering.",
     "prompt": "Treat 6 May 1998 as today, the date of the latest order. A customer is quiet if they have placed no order on or after 6 February 1998. That includes customers who have never ordered.",
     "builds": {
-      "text": "joins and totals",
+      "text": "Joins and Summarizing",
       "stop": "joins"
     },
     "parts": [
@@ -86,7 +86,7 @@
     "who": "The buyer is writing this week’s purchase order and does not want to order what is already coming.",
     "prompt": "Only products still being sold count (Discontinued is 0). Each product has a reorder level: when stock falls to that number or below, it is time to think about ordering. Some stock may already be on order.",
     "builds": {
-      "text": "filtering, joins and totals",
+      "text": "Filtering, Joins and Summarizing",
       "stop": "joins"
     },
     "parts": [
@@ -135,7 +135,7 @@
     "who": "Finance is reviewing discounts and asks what they cost in each product category.",
     "prompt": "Each order line has its own price, quantity and discount (0.15 means 15% off). Use the price on the order line, across all orders on file, 4 July 1996 to 6 May 1998. Round money to 2 decimals.",
     "builds": {
-      "text": "joins and totals",
+      "text": "Joins and Summarizing",
       "stop": "joins"
     },
     "parts": [
@@ -172,7 +172,7 @@
     "who": "The sales director is worried that too much depends on a handful of customers.",
     "prompt": "Sales means price times quantity after discount, using the order lines, for all orders on file (4 July 1996 to 6 May 1998). Freight is not included. Round money to 2 decimals and percentages to 1 decimal.",
     "builds": {
-      "text": "totals and window functions",
+      "text": "Summarizing and Window functions",
       "stop": "window-functions"
     },
     "parts": [
@@ -209,7 +209,7 @@
     "who": "A manager has heard complaints about late deliveries and asks whether they cluster around one team area.",
     "prompt": "Group employees by their region. Where an employee has no region, use their country. An order is late if it shipped after its required date; shipping on that date is on time. Orders not yet shipped are not counted as late (none was overdue on 6 May 1998).",
     "builds": {
-      "text": "joins, totals and CASE",
+      "text": "Joins, Summarizing and CASE WHEN",
       "stop": "case-when"
     },
     "parts": [

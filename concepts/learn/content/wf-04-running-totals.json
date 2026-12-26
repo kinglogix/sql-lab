@@ -556,7 +556,7 @@
           "exerciseIds": ["W4.1", "W4.2"],
           "required": 2,
           "interleave": ["J3"],
-          "intro": "Bonus: J3 totalled net sales by category. Add a running total down the sorted list to see how fast the top categories reach the whole."
+          "intro": "Bonus: J3 totaled net sales by category. Add a running total down the sorted list to see how fast the top categories reach the whole."
         }
       ]
     },

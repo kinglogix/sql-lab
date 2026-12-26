@@ -90,6 +90,6 @@ function renderLookEntry(body, x){
   body.append(code, say, el('div',{class:'lkacts'}, el('button',{class:'btn',id:'lookTry',type:'button',text:'Try it in the sandbox',onclick:async () => { if (worldId !== LDS || dsId !== LDS) await switchWorld(LDS); sandboxWith(lookSql(x)); }}), drillLink(x)));
   if (x.pic && window.SQLVisuals) { body.append(el('h3',{class:'lkh','aria-level':'2',text:'Picture it'})); const h = el('div',{class:'visual opt'}); body.append(h); try { lookVis = SQLVisuals.render(h, x.pic, {}, {alt:x.say}); } catch (e) { h.remove(); } }
 }
-function drillLink(x){ return !x.topic ? null : el('button',{class:'lnk',type:'button',text:'Practise this',onclick:async () => { if (worldId !== LDS || dsId !== LDS) await switchWorld(LDS); closeDrawer(); location.hash = 'drill-' + x.topic; }}); }
+function drillLink(x){ return !x.topic ? null : el('button',{class:'lnk',type:'button',text:'Practice this',onclick:async () => { if (worldId !== LDS || dsId !== LDS) await switchWorld(LDS); closeDrawer(); location.hash = 'drill-' + x.topic; }}); }
 /* from the editor's bracket label: what is this thing I just wrote? */
 function lookKind(info){ return info.kind === 'cte' ? 'with' : info.kind === 'over' ? 'over' : info.kind === 'list' ? 'and' : /^EXISTS/.test(info.label) ? 'exists' : info.kind === 'sub' ? 'subquery' : null; }

@@ -333,7 +333,7 @@
         {
           "type": "write",
           "id": "f-sum",
-          "prompt": "The shipping lead is reviewing Norway. Rebuild the Brazil summary from See it (`orders` and `total_freight` from `dbo.Orders`, one row), with one change: summarise every order shipped to Norway (ShipCountry 'Norway').",
+          "prompt": "The shipping lead is reviewing Norway. Rebuild the Brazil summary from See it (`orders` and `total_freight` from `dbo.Orders`, one row), with one change: summarize every order shipped to Norway (ShipCountry 'Norway').",
           "review": "The shipping lead is reviewing Norway. From `dbo.Orders`, for orders shipped to Norway (ShipCountry 'Norway'), return one row with `orders` (how many) and `total_freight` (all their Freight added up).",
           "solution": [
             "SELECT COUNT(*) AS orders,",

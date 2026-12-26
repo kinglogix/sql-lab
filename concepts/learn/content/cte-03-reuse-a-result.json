@@ -123,7 +123,7 @@
           "type": "visual",
           "id": "two-spoons",
           "caption": "One recipe, two readers.",
-          "alt": "A bowl labelled Counted holds Biscuit 4, Carrot 3, Cheese 2 and Apple 1. One spoon takes it row by row and another reads the whole bowl for the average, 2.5, shown beside every row. SQL Server may work the query out again for each use. Adding WHERE Name <> 'Apple' to the CTE changes both: three rows and an average of 3.0."
+          "alt": "A bowl labeled Counted holds Biscuit 4, Carrot 3, Cheese 2 and Apple 1. One spoon takes it row by row and another reads the whole bowl for the average, 2.5, shown beside every row. SQL Server may work the query out again for each use. Adding WHERE Name <> 'Apple' to the CTE changes both: three rows and an average of 3.0."
         },
         {
           "type": "text",

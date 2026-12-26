@@ -3,7 +3,7 @@
   "id": "trn-02-nulls-in-math",
   "topic": "intermediate",
   "order": 2,
-  "title": "NULLs in maths, and dividing safely",
+  "title": "NULLs in math, and dividing safely",
   "summary": "Keep NULLs from spoiling a calculation and avoid dividing by zero.",
   "dataset": "northwind",
   "minutes": 8,
@@ -82,7 +82,7 @@
   "steps": [
     {
       "kind": "understand",
-      "title": "Two ways maths goes wrong",
+      "title": "Two ways math goes wrong",
       "minutes": 2,
       "concepts": [
         "select",
@@ -293,7 +293,7 @@
             {
               "text": "5",
               "correct": false,
-              "why": "SQL does not skip the NULL. Maths with an unknown is unknown."
+              "why": "SQL does not skip the NULL. Math with an unknown is unknown."
             },
             {
               "text": "0",
@@ -519,7 +519,7 @@
         {
           "type": "recap",
           "points": [
-            "Maths with NULL gives NULL. `ISNULL(x, 0)` swaps a NULL for a value you pick.",
+            "Math with NULL gives NULL. `ISNULL(x, 0)` swaps a NULL for a value you pick.",
             "Dividing by zero fails on SQL Server. `x / NULLIF(y, 0)` gives NULL instead.",
             "Add `* 1.0` so the division keeps its decimals."
           ],

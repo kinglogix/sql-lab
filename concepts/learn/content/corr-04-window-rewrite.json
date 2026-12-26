@@ -129,7 +129,7 @@
           "type": "visual",
           "id": "partition-split",
           "caption": "Watch Tofu keep its 35 units and gain a second number, 20. The average includes every Produce product, even those missing from this short preview.",
-          "alt": "These six example products show averages calculated across their full categories. A table of six products with their stock: Tofu 35, Pavlova 29, Guaraná Fantástica 20, Rössle Sauerkraut 26, Zaanse koeken 36 and Manjimup Dried Apples 20, from three categories. The rows slide apart into three coloured lanes: Produce, Confections and Beverages. Each lane's average stock drops onto every row of that lane: 20 for Produce, 29.69 for Confections and 46.58 for Beverages. The lanes then slide back into one table of six rows, each keeping its category's average in a category_avg column.",
+          "alt": "These six example products show averages calculated across their full categories. A table of six products with their stock: Tofu 35, Pavlova 29, Guaraná Fantástica 20, Rössle Sauerkraut 26, Zaanse koeken 36 and Manjimup Dried Apples 20, from three categories. The rows slide apart into three colored lanes: Produce, Confections and Beverages. Each lane's average stock drops onto every row of that lane: 20 for Produce, 29.69 for Confections and 46.58 for Beverages. The lanes then slide back into one table of six rows, each keeping its category's average in a category_avg column.",
           "params": {
             "columns": [
               "ProductName",

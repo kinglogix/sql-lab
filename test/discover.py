@@ -73,7 +73,7 @@ async def main():
                 check(await wrong(pg, 'SELECT Nope FROM dbo.Orders') == [], f'{size}: a misspelt name gets no link')
                 await wrong(pg, "SELECT OrderID FROM dbo.Orders WHERE 1 = 0"); await pg.wait_for_timeout(100)
                 await goto(pg, 'drill'); await pg.wait_for_selector('.dlead')
-                check(await pg.text_content('.dlead') == "Practise anything you like. We’ll remember what you solve, and your place in the lessons stays yours.", f'{size}: Practice words')
+                check(await pg.text_content('.dlead') == "Practice anything you like. We’ll remember what you solve, and your place in the lessons stays yours.", f'{size}: Practice words')
                 await fits(pg, f'{size} drill'); await shot(pg, size, 'practice')
                 check(not pg.errs, f'{size}: no page errors {pg.errs[:2]}'); await pg.context.close()
                 # Reference
