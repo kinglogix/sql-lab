@@ -449,8 +449,8 @@ function plEnd(){
   wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close',title:'Close',text:'✕',onclick:() => { location.hash = '#home'; }})));
   const head = el('div',{class:'ckhead'}), spot = el('div',{class:'ckendsky'}); head.append(spot);
   head.append(el('h1',{class:'ckdone',id:'plTitle',text: strong ? "You're well along" : start ? `Start with ${plTitle(start)}` : "You're all set",tabindex:'-1'}),
-    !strong && start && stopMeta(start)?.plain ? el('p',{class:'cknote plplain',text:stopMeta(start).plain}) : null,
     el('p',{class:'cksub',id:'plKnown',text: !known.length ? 'A fresh start is a good place. No rush.' : `Looks familiar: ${plList(known)}.`}));
+  if (!strong && start && stopMeta(start)?.plain) head.querySelector('#plTitle').after(el('p',{class:'cknote plplain',text:stopMeta(start).plain}));
   if (known.length) head.append(el('p',{class:'cknote',id:'plSkipNote',text:'You can probably skip these. They stay open if you want them.'}));
   if (pl.result.note) head.append(el('p',{class:'cknote',id:'plEarlier',text:pl.result.note}));
   wrap.append(head);
