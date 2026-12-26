@@ -16,7 +16,7 @@ function add(o,w,h,cap,band){
   o=Object.assign({pins:PINS,reduced:!!q.get('reduced')},o,band?{width:w}:{aspect:w/h});
   b.innerHTML=band?StudyArt.band(o):StudyArt.svg(o);
   f.append(b);const c=document.createElement('figcaption');c.textContent=cap;f.append(c);document.getElementById('g').append(f);
-  const s=b.querySelector('svg'),vb=s.viewBox.baseVal,k=Math.max(w/vb.width,h/vb.height),dx=(w-vb.width*k)/2,dy=(h-vb.height*k)/2;
+  const s=b.querySelector('svg'),vb=s.viewBox.baseVal,k=Math.max(w/vb.width,h/vb.height),dx=(w-vb.width*k)/2,dy=s.getAttribute('preserveAspectRatio').includes('YMin')?0:(h-vb.height*k)/2;
   const r=StudyArt.spotsFor(o,band?'band':'room').rug;
   if(r){const size=band?44:70*(!band&&w/h>=.75?1.15:1),d=document.createElement('div');d.className='sk';d.style.cssText=`left:0;width:${w}px;top:0;height:${dy+(r.y+r.h*(band?.92:.76))*k}px;transform-origin:0 100%`;b.append(d);
     const sky=createSky(d,{size:size*Math.min(1.4,k),x:dx+(r.x+r.w/2)*k,bowls:false,clickToJump:false});sky.setState('sleep');}
@@ -27,6 +27,11 @@ if(set==='phones'){
   add({...base,time:'day'},412,790,'day, clear, 3 findings, 4 files');
   add({...base,time:'evening'},412,790,'evening, clear');
   add({...base,time:'night',weather:'rain'},412,790,'night, rain');
+}
+if(set==='small'){
+  add({...base,time:'day'},360,800,'360x800');
+  add({...base,time:'evening',files:FILES.concat(FILES.slice(0,4))},390,844,'390x844, 12 files');
+  add({...base,time:'night',weather:'rain'},412,640,'412x640, short');
 }
 if(set==='states'){
   add({...base,time:'day',weather:'rain',findings:0,files:[],laptop:'idle'},412,790,'day, rain, nothing yet');

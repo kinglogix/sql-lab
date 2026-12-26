@@ -47,7 +47,7 @@
         });
         if (on) body += '</g>';
         var css = o.reduced ? '' : '<style>@media (prefers-reduced-motion:no-preference){.sa-rain{animation:sa-fall 1.3s linear infinite}.sa-snow{animation:sa-fall 11s linear infinite}.sa-steam{animation:sa-steam 7s ease-in-out infinite}.sa-glow{animation:sa-glow 9s ease-in-out infinite}.sa-bulb{animation:sa-glow 6s ease-in-out infinite}}@keyframes sa-fall{to{transform:translateY(96px)}}@keyframes sa-steam{0%,100%{opacity:.2;transform:translateY(2px)}50%{opacity:.7;transform:translateY(-3px)}}@keyframes sa-glow{0%,100%{opacity:1}45%{opacity:.9}55%{opacity:.96}}</style>';
-        return '<svg xmlns="http://www.w3.org/2000/svg" class="study-art ' + cls + '" viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + label + '" stroke="' + c.ink + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' + css +
+        return '<svg xmlns="http://www.w3.org/2000/svg" class="study-art ' + cls + '" viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="100%" preserveAspectRatio="' + (cls === 'study-tall' ? 'xMidYMin' : 'xMidYMid') + ' slice" role="img" aria-label="' + label + '" stroke="' + c.ink + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' + css +
           '<defs><filter id="' + id + 'w" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/><feGaussianBlur stdDeviation=".3"/></filter>' + defs.join('') + '</defs>' + body + '</svg>';
       }
     };
@@ -94,8 +94,8 @@
     if (dull) s += R(x, y, w, h, S.night ? '#3a3c55' : '#8d929a', 0, 0, 'opacity="' + (wx === 'snow' ? .22 : .34) + '"');
     if (!dull) {
       var mx = x + w * .74, my = y + h * (S.time === 'evening' ? .46 : .18), mr = Math.min(w, h) * .065;
-      s += E(mx, my, mr * 4, mr * 4, S.halo, 0) + E(mx, my, mr, mr, S.night ? '#f1e6c6' : S.time === 'day' ? '#f8e8ba' : '#ffcf8a', 0);
-      if (S.night) { s += E(mx + mr * .45, my - mr * .3, mr * .85, mr * .85, c.sky, 0); for (i = 0; i < 16; i++) s += E(x + r() * w, y + r() * h * .4, .8, .8, '#e8e0f0', 0, 'opacity="' + n(.3 + r() * .5) + '"'); }
+      s += E(mx, my, mr * 4, mr * 4, S.halo, 0) + (S.night ? P('M' + n(mx) + ' ' + n(my - mr) + 'a' + n(mr) + ' ' + n(mr) + ' 0 1 0 ' + n(mr * .94) + ' ' + n(mr * 1.34) + 'a' + n(mr * .86) + ' ' + n(mr * .86) + ' 0 0 1 ' + n(-mr * .94) + ' ' + n(-mr * 1.34) + 'Z', '#f1e6c6', 0) : E(mx, my, mr, mr, S.time === 'day' ? '#f8e8ba' : '#ffcf8a', 0));
+      if (S.night) { for (i = 0; i < 16; i++) s += E(x + r() * w, y + r() * h * .4, .8, .8, '#e8e0f0', 0, 'opacity="' + n(.3 + r() * .5) + '"'); }
     }
     /* clouds */
     var cloud = function (cx, cy, k) { return P('M' + n(cx - 30 * k) + ' ' + n(cy) + 'q' + n(4 * k) + ' ' + n(-11 * k) + ' ' + n(17 * k) + ' ' + n(-7 * k) + 'q' + n(8 * k) + ' ' + n(-13 * k) + ' ' + n(23 * k) + ' ' + n(-3 * k) + 'q' + n(16 * k) + ' 0 ' + n(20 * k) + ' ' + n(10 * k) + 'Z', S.night ? '#56537e' : dull ? '#d5d2cc' : S.time === 'evening' ? '#eab093' : '#f4ead6', 0, 'opacity=".65"'); };
@@ -204,8 +204,8 @@
       s += R(px, y - 22, 74, 22, c.wd, 1.6, 2) + R(px + 3, y - 26, 68, 4, c.wdd, 1.2) + E(px + 30, y - 26, 25, 4.6, '#2b2433', 1.3) + E(px + 30, y - 26.4, 8, 1.7, '#c5734f', .8) +
         L('M' + (px + 62) + ' ' + (y - 27) + 'v-6l-20 6', c.pa, 1.6) + E(px + 62, y - 33, 2.6, 2.6, c.metal, 1) +
         E(px + 14, y - 11, 4, 4, c.metal, 1.2) + E(px + 27, y - 11, 4, 4, c.metal, 1.2) + L('M' + (px + 40) + ' ' + (y - 15) + 'h25M' + (px + 40) + ' ' + (y - 11) + 'h25M' + (px + 40) + ' ' + (y - 7) + 'h25', c.ink, 1.1, .6) +
-        /* a sleeve leaning on the wall */
-        R(px - 36, y - 38, 32, 38, c.cloth2, 1.4, 1) + E(px - 20, y - 20, 9, 9, c.pa, 1, 'opacity=".85"') + E(px - 20, y - 20, 2, 2, c.cloth2, .8);
+        /* a sleeve leaning on the wall, when the files leave room */
+        (fx > px - 40 ? '' : R(px - 36, y - 38, 32, 38, c.cloth2, 1.4, 1) + E(px - 20, y - 20, 9, 9, c.pa, 1, 'opacity=".85"') + E(px - 20, y - 20, 2, 2, c.cloth2, .8));
     }
     S.ink(s);
   }
@@ -333,10 +333,18 @@
   }
 
   /* ---------- compositions ---------- */
+  /* taller containers than the design get more wall above and floor below, never a cut at the sides */
+  function tallSize(o) { var H = Math.round(Math.max(790, Math.min(980, 412 / (o.aspect || .5215)))); return { W: 412, H: H, dy: Math.round((H - 790) * .5) }; }
+  function wideSize(o) {
+    var a = o.aspect || 1.38, W = Math.round(Math.max(884, Math.min(1180, 640 * a))), H = Math.round(Math.max(640, Math.min(1180, W / a)));
+    return { W: W, H: H, dy: Math.round((H - 640) * .55) };
+  }
+  function down(S, dy) { S.raw('<g transform="translate(0 ' + dy + ')">'); }
   function tallRoom(o) {
-    var S = Scene(o, 412, 790);
-    shell(S, 530);
+    var z = tallSize(o), S = Scene(o, 412, z.H);
+    shell(S, 530 + z.dy);
     ceiling(S);
+    down(S, z.dy);
     win(S, 34, 98, 208, 190);
     curtain(S, 13, 84, 216, 46);
     sillThings(S, 78, 176, 295);
@@ -354,14 +362,15 @@
     crate(S, 18, 706);
     books(S, 252, 694);
     plant(S, 362, 726, 1.35);
-    light(S, 320, 440, 52, 120);
+    S.raw('</g>');
+    light(S, 320, 440 + z.dy, 52, 120 + z.dy);
     return S.out('A study at ' + S.time + ': a window, a case board, shelves, a desk with a laptop and a lamp', 'study-tall');
   }
-  function wideW(o) { return Math.round(Math.max(820, Math.min(1180, 640 * (o.aspect || 1.38)))); }
   function wideRoom(o) {
-    var W = wideW(o), S = Scene(o, W, 640), d = (W - 884) / 2, X = function (v) { return n(v + d); };
-    shell(S, 500);
+    var z = wideSize(o), W = z.W, S = Scene(o, W, z.H), d = (W - 884) / 2, X = function (v) { return n(v + d); };
+    shell(S, 500 + z.dy);
     ceiling(S);
+    down(S, z.dy);
     win(S, X(296), 88, 300, 218);
     curtain(S, X(272), 72, 254, 58);
     curtain(S, X(620), 72, 254, 58, true);
@@ -380,7 +389,9 @@
     if (W >= 1040) { plant(S, W - 66, 556, 1.5, S.c.cloth2); books(S, 40, 590); }
     rug(S, X(420), 578, 165, 31);
     if (S.xmas) tree(S, X(838), 586); else books(S, X(790), 596);
-    light(S, X(600), 400, X(322), 110);
+    if (z.dy > 80) { crate(S, X(70), 692); plant(S, X(808), 708, 1.6); books(S, X(560), 676); }
+    S.raw('</g>');
+    light(S, X(600), 400 + z.dy, X(322), 110 + z.dy);
     return S.out('A study at ' + S.time + ': a window, a case board, shelves, a desk with a laptop and a lamp', 'study-wide');
   }
   /* Home strip: the same window, lamp, desk and board */
@@ -404,6 +415,7 @@
       light(S, 740, 90, 280, 30);
     } else {
       win(S, 14, 14, 110, 52, true);
+      shelfSmall(S, 134, 36);
       desk2(S, 152, 290, 62);
       laptopSmall(S, 196, 68, .62);
       lampSmall(S, 270, 68, .62);
@@ -411,6 +423,11 @@
       light(S, 250, 46, 30, 16);
     }
     return S.out('The study at ' + S.time, 'study-band');
+  }
+  function shelfSmall(S, x, y) {
+    var k = Math.max(3, Math.min(6, (S.o.files || []).length)), i, s = '';
+    for (i = 0; i < k; i++) s += R(x + 3 + i * 5, y - 17 + (i * 5) % 4, 4.4, 17 - (i * 5) % 4, SPINE[i], 1, .8);
+    S.ink(s + R(x, y, 40, 3.5, S.c.wdl, 1.1, 1));
   }
   function desk2(S, x0, x1, top) {
     var c = S.c;
@@ -440,9 +457,10 @@
     if (kind === 'band') return (o.width || 0) >= 700 ?
       { window: rect(262, 26, 190, 98), board: rect(884, 18, 100, 124), shelf: rect(20, 36, 210, 60), laptop: rect(604, 66, 88, 56), rug: rect(300, 100, 180, 66) } :
       { window: rect(14, 14, 110, 52), board: rect(308, 8, 60, 70), laptop: rect(172, 34, 48, 36) };
-    if (!wide(o)) return TALL;
-    var d = (wideW(o) - 884) / 2;
-    return { window: rect(296 + d, 88, 300, 218), board: rect(650 + d, 84, 184, 262), shelf: rect(24 + d, 238, 234, 68), laptop: rect(382 + d, 360, 136, 90), rug: rect(255 + d, 520, 330, 90) };
+    var down = function (all, dy) { var out = {}; for (var k in all) out[k] = rect(all[k].x, all[k].y + dy, all[k].w, all[k].h); return out; };
+    if (!wide(o)) return down(TALL, tallSize(o).dy);
+    var z = wideSize(o), d = (z.W - 884) / 2;
+    return down( { window: rect(296 + d, 88, 300, 218), board: rect(650 + d, 84, 184, 262), shelf: rect(24 + d, 238, 234, 68), laptop: rect(382 + d, 360, 136, 90), rug: rect(255 + d, 520, 330, 90) }, z.dy);
   }
   g.StudyArt = { svg: function (o) { o = o || {}; return wide(o) ? wideRoom(o) : tallRoom(o); }, band: function (o) { return strip(o || {}); }, spots: TALL, spotsFor: spotsFor };
 })(typeof window !== 'undefined' ? window : globalThis);
