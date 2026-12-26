@@ -40,8 +40,8 @@ function table(par, sign, cols, n, cls) {
   return T;
 }
 function logTable(par) {
-  var T = table(par, 'Waterings', [['', '28px'], ['Plant', 'minmax(0,1fr)']], LOG.length, 'pn-log');
-  T.rows.forEach(function (r, i) { r.c[0].textContent = LOG[i][1]; r.c[1].textContent = LOG[i][0]; });
+  var T = table(par, 'Waterings', [['', '18px'], ['Plant', 'minmax(0,1fr)']], LOG.length, 'pn-log');
+  T.rows.forEach(function (r, i) { box('pn-drop', r.c[0], DROP, 'span'); r.c[1].textContent = LOG[i][0]; });
   return T;
 }
 function stockTable(par, extra) {
@@ -521,7 +521,7 @@ K.css('\n' + [
   '.pn-tagline{display:block;font:12px/1.3 ' + sa + ';color:#5a4035}',
   '.pn-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}.pn-pair .sqs-shelf{margin:0}',
   '.pn-pair.pn-wide{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:6px}',
-  '.pn-log .sqs-row{font-size:12px}.pn-log .sqs-c,.pn-log .sqs-hd>span{padding-left:2px;padding-right:1px}',
+  '.pn-drop{display:block;width:14px;height:14px}.pn-drop svg{display:block;width:100%;height:100%}.pn-log .sqs-row{font-size:12px}.pn-log .sqs-c,.pn-log .sqs-hd>span{padding-left:2px;padding-right:1px}',
   /* parcel */
   '.pn-mat{margin-top:4px}',
   '.pn-loose{width:230px;max-width:100%;margin:0 auto 10px}',

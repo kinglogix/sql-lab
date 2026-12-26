@@ -11,15 +11,15 @@ function oval(x, y, rx, ry, fill, turn) {
   return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="1.300"' +
     (turn ? ' transform="rotate(' + turn + ' ' + x + ' ' + y + ')"' : '') + '/>';
 }
-function bloom(x, y, col) { return oval(x, y, 4, 3.3, col) + oval(x, y, 1.1, 1.1, '#e8c39a'); }
+function bloom(x, y, col, r) { r = r || 4; return oval(x, y, r, r * 0.82, col) + oval(x, y, r * 0.3, r * 0.3, '#e8c39a'); }
 /* foliage for a pot whose top is at b; the highest point of each plant touches y = 1, so a drawing is exactly as tall as it says */
 var GROW = {
   Orchid: function (b) {
     var k = b - 1;
     return p('M22 ' + b + 'Q6 ' + (b - 3) + ' 4 ' + (b - Math.min(11, k * 0.4)) + 'Q16 ' + (b - 12) + ' 22 ' + b + 'Z', LEAF) +
       p('M22 ' + b + 'Q38 ' + (b - 3) + ' 40 ' + (b - Math.min(9, k * 0.3)) + 'Q28 ' + (b - 11) + ' 22 ' + b + 'Z', LEAF2) +
-      line('M22 ' + b + 'Q17 ' + (1 + k * 0.35) + ' 27 4.500', LEAF, 1.8) +
-      bloom(27, 4.3, '#c98aa0') + bloom(17, Math.round(1 + k * 0.36), '#c98aa0');
+      line('M22 ' + b + 'Q17 ' + (1 + k * 0.35) + ' 27 7', LEAF, 2.4) + line('M20.500 ' + (1 + k * 0.45) + 'L13 ' + (1 + k * 0.32), LEAF, 1.6) +
+      bloom(27, 6, '#c98aa0', 6) + bloom(13, Math.round(1 + k * 0.3), '#c98aa0', 6);
   },
   Aloe: function (b) {
     var spike = function (x, y, fill) { return p('M18.500 ' + b + 'Q' + (x + 18) / 2 + ' ' + (y + b) / 2 + ' ' + x + ' ' + y + 'Q' + (x + 27) / 2 + ' ' + (y + b) / 2 + ' 25.500 ' + b + 'Z', fill); };
