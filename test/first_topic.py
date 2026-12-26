@@ -36,7 +36,7 @@ def static():
     app = (ROOT / 'src' / 'app.html').read_text(); learn = (ROOT / 'src' / 'learn.js').read_text()
     # the guided query, then the one step alone
     opening = [('first query', 'SELECT * FROM Products'), ('step alone', 'SELECT * FROM Customers')]
-    check("const FQ_STEPS = ['SELECT', '*', 'FROM', 'Products']" in app and 'see every customer?' in app, 'the opening still asks the two queries this test counts')
+    check("const FQ_STEPS = ['SELECT', '*', 'FROM', 'Products']" in app and 'What would you change to see every ${fqNoun(want)}?' in app, 'the opening still asks the two queries this test counts')
     opening += [('chapter ' + k, v.replace('\\n', '\n')) for k, v in re.findall(r"^  (\d): '(SELECT .*?)'", learn.split('const CH_SQL = {')[1].split('};')[0], re.M)]
     one = list(queries(lesson('fq-01')))
     stars = [n for n, q in opening + one if whole(q)]
