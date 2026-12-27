@@ -36,7 +36,7 @@ async function learnInit(){ try { LRN.index = await fetchJSON('learn/index.json'
 const topics = () => (LRN.index && LRN.index.topics) || [];
 const topicById = id => topics().find(t => t.id === id);
 /* The question-bank lesson that belongs to lesson number i of a topic: index.json `bankLessons` {lessonId: bankLessonId}, else by position */
-function bankLessonId(t, i){ const m = (t.lessonMeta || [])[i]; if (!m) return null; if (t.bankLessons) return t.bankLessons[m.id] || null; const q = nwQ(); const l = q && (q.lessons || []).filter(x => x.module === t.module)[i]; return l ? l.id : null; }
+function bankLessonId(t, i){ const m = (t.lessonMeta || [])[i]; if (!m) return null; if (t.bankLessons) { const b = t.bankLessons[m.id], qq = nwQ(); return b && qq && qq.lessons.some(l => l.id === b) ? b : null; } const q = nwQ(); const l = q && (q.lessons || []).filter(x => x.module === t.module)[i]; return l ? l.id : null; }
 const ttl = t => { const s = LRN.index && LRN.index.path && LRN.index.path.stops.find(x => x.topic === t.id); return s ? s.title : t.title; };
 function lmetaOf(lid){ for (const t of topics()) { const i = (t.lessonMeta||[]).findIndex(m => m.id === lid); if (i >= 0) return {t, m:t.lessonMeta[i], i, n:t.lessonMeta.length}; } return null; }
 async function lessonFile(lid){
@@ -77,30 +77,107 @@ function lessonSweep(){
   for (const lid of Object.keys(lrecAll())) { if (lmetaOf(lid)) lessonMaybeComplete(lid, lid !== open); }
 }
 function markStep(lid, k, v){ const r = lrec(lid); if (stepDone(r.steps[k]) && v !== 'done') return; r.steps[k] = v || 'done'; lsave(lid, r); lessonMaybeComplete(lid); }
+/* 'learnMap' (Northwind) -> {v:1, had:{topicId:[lessonIds]}, kept:{topicId:true}, reached: stopId}
+   had = the lessons a topic held when it was finished: finished stays finished when lessons are added, and those show as new.
+   kept = a new topic whose earlier lessons were marked done as a course. reached = how far the learner had got when the map grew:
+   new stops before that are offered, never pushed. Lesson ids never change; nothing here rewrites a tick. */
+const LEGACY = {   // the Path as it was before the course map grew: topic -> [course, lessons]
+  'first-query':['intro',['fq-01-what-is-a-table','fq-02-select-columns','fq-03-order-and-top','fq-04-aliases-distinct']],
+  filtering:['intermediate',['flt-01-where-basics','flt-02-and-or-in','flt-03-like-and-ranges','flt-04-null-and-not']],
+  transforming:['intermediate',['trn-01-calculated-columns','trn-02-nulls-in-math','trn-03-dates-and-text']],
+  summarising:['intermediate',['sum-01-one-number','sum-02-group-by','sum-03-groups-and-sorting','sum-04-where-vs-having']],
+  joins:['joins',['jn-01-keys-and-why','jn-02-inner-and-left','jn-03-join-then-count']],
+  'case-when':['manip',['case-01-freight-bands','case-02-custom-order','case-03-conditional-aggregation','case-04-missing-values']],
+  subqueries:['manip',['subq-01-where-subqueries','subq-02-derived-tables','subq-03-scalar-select','subq-04-exists']],
+  'correlated-subqueries':['manip',['corr-01-own-group-average','corr-02-latest-per-entity','corr-03-join-rewrite','corr-04-window-rewrite']],
+  ctes:['manip',['cte-01-one-named-result','cte-02-chain-steps','cte-03-reuse-a-result','cte-04-rank-and-filter']],
+  'window-functions':['window',['wf-01-what-is-a-window','wf-02-partition-by','wf-03-row-number-rank','wf-04-running-totals','wf-05-lag-lead','wf-06-share-and-top-n']]};
+const lmap = () => lsget('learnMap', {});
+function mapMigrate(){
+  const m = lmap(); if (m.v || !LRN.index || !nwQ()) return;
+  const P = LRN.index.path, all = [...(P.stops || []), ...(P.hidden || [])], tt = lsget('learnTopics', {}), ps = lsget('learnStops', {}), cs = nwCourses();
+  const oldOf = {}; for (const [tid, [, ids]] of Object.entries(LEGACY)) ids.forEach(id => oldOf[id] = tid);
+  const marked = tid => !!(tt[tid] && tt[tid].testedOut) || cs[LEGACY[tid][0]] === 'done';
+  const whole = tid => marked(tid) || LEGACY[tid][1].every(lessonComplete);
+  m.v = 1; m.had = m.had || {}; m.kept = m.kept || {};
+  let tested = false;
+  for (const t of topics()) {
+    const inside = (t.lessonMeta || []).map(x => x.id).filter(id => oldOf[id]);
+    if (LEGACY[t.id]) { if (whole(t.id)) m.had[t.id] = inside.filter(id => oldOf[id] === t.id); continue; }
+    if (!inside.length || !inside.every(id => lessonComplete(id) || marked(oldOf[id]))) continue;
+    m.had[t.id] = inside;
+    const from = tt[oldOf[inside[0]]];
+    if (from && from.testedOut) { tt[t.id] = {...from}; tested = true; } else if (marked(oldOf[inside[0]])) m.kept[t.id] = true;
+  }
+  if (tested) lsset('learnTopics', tt);
+  // the furthest stop of the old Path with something done or begun on it
+  const order = P.order || all.map(s => s.id);
+  let far = -1;
+  for (const s of all) { const old = LEGACY[s.topic];
+    const some = old ? marked(s.topic) || old[1].some(id => lessonStarted(id) || lessonComplete(id)) : s.kind !== 'learn' && ((ps[s.id] && ps[s.id].testedOut) || cs[s.course] === 'done');
+    if (some) far = Math.max(far, order.indexOf(s.id)); }
+  m.reached = far >= 0 ? order[far] : null;
+  lsset('learnMap', m);
+}
 function topicState(t){
   const tt = lsget('learnTopics', {})[t.id]; const ms = t.lessonMeta || [];
   const done = ms.filter(m => lessonComplete(m.id)).length;
-  return {done, of: ms.length, testedOut: !!(tt && tt.testedOut), complete: (ms.length && done === ms.length) || !!(tt && tt.testedOut) || nwCourses()[t.course] === 'done'};
+  const whole = ms.length > 0 && done === ms.length, map = lmap(), had = (map.had || {})[t.id];
+  if (whole && !(had && ms.every(m => had.includes(m.id)))) { map.had = {...map.had, [t.id]: ms.map(m => m.id)}; lsset('learnMap', map); }
+  const testedOut = !!(tt && tt.testedOut), marked = nwCourses()[t.course] === 'done' || !!(map.kept || {})[t.id];
+  const kept = !whole && !!(had && had.length && had.every(lessonComplete));
+  const complete = whole || testedOut || marked || kept;
+  // lessons added since it was finished, tested out or marked: not done, not missing either
+  const fresh = complete && !whole ? ms.filter(m => !lessonComplete(m.id) && !(had || []).includes(m.id) && !(testedOut && lrec(m.id).testedOut) && (had || testedOut)).map(m => m.id) : [];
+  return {done, of: ms.length, testedOut, complete, fresh};
+}
+const newHere = n => `${n} new lesson${n === 1 ? '' : 's'} here`;
+const lessonsN = n => `${n} lesson${n === 1 ? '' : 's'}`;
+const optionalSec = id => !!((LRN.index && LRN.index.path.sections.find(s => s.id === id)) || {}).optional;
+const optionalLesson = lid => { const x = lmetaOf(lid), s = x && LRN.index.path.stops.find(y => y.topic === x.t.id); return !!s && optionalSec(s.section); };
+/* Every stop of the main Path finished. Worked out without pathStops(), which this is called inside. */
+function mainDone(){
+  if (!LRN.index) return false;
+  const q = nwQ(), p = nwProg(), cs = nwCourses(), ps = lsget('learnStops', {});
+  return LRN.index.path.stops.filter(s => !optionalSec(s.section)).every(s => {
+    if (s.kind === 'learn') { const t = topicById(s.topic); return !!t && topicState(t).complete; }
+    const ids = q ? q.exercises.filter(e => (s.lessons||[]).includes(e.lesson) || (s.ids||[]).includes(e.id)).map(e => e.id) : [];
+    return cs[s.course] === 'done' || !!(ps[s.id] && ps[s.id].testedOut) || (ids.length > 0 && ids.every(id => p[id] === 'done'));
+  });
+}
+const lessonsDone = () => !!LRN.index && LRN.index.path.stops.filter(s => s.kind === 'learn' && !optionalSec(s.section)).every(s => { const t = topicById(s.topic); return !!t && topicState(t).complete; });
+/* The main Path's own finish, once, after its last lesson. */
+function finishNote(){
+  if (!LRN.index) return;
+  const last = [...LRN.index.path.sections].reverse().find(s => !s.optional);
+  if (last && !lsget('sectionShown', {})[last.id] && lessonsDone()) lsset('sectionDue', last.id);
 }
 /* Path stops with state: [{stop, i, title, kind, exIds, done, solved, total, topic, ts}] */
 function pathStops(){
-  lessonSweep();
+  lessonSweep(); mapMigrate();
   const P = LRN.index && LRN.index.path; if (!P) return [];
+  const map = lmap(), order = P.order || P.stops.map(s => s.id);
+  const reachedAt = map.reached ? order.indexOf(map.reached) : -1;
   const q = nwQ(), p = nwProg(), cs = nwCourses(), pst = lsget('learnStops', {});
   const out = P.stops.map((s, i) => {
     const o = {stop:s, i, id:s.id, title:s.title, kind:s.kind};
     // Keep the existing practice set available when a stop gains lessons.
     // (a stop may name question-bank lessons, single ids, or both)
     const practiceIds = !q ? [] : q.exercises.filter(e => (s.lessons||[]).includes(e.lesson) || (s.ids||[]).includes(e.id)).map(e => e.id);
+    o.optional = optionalSec(s.section);
     if (s.ids && !s.lessons) practiceIds.sort((a, b) => s.ids.indexOf(a) - s.ids.indexOf(b));
     if (s.kind === 'learn') {
       const t = topicById(s.topic); o.topic = t; o.ts = t ? topicState(t) : {done:0, of:0, complete:false};
-      o.exIds = q && t && t.module ? q.exercises.filter(e => q.lessons.some(l => l.module === t.module && l.id === e.lesson)).map(e => e.id) : [];
+      o.exIds = q ? q.exercises.filter(e => (s.q||[]).includes(e.lesson)).map(e => e.id) : [];
       // a topic with no bank of its own practises with the stop's existing questions; otherwise they are the "More practice" link
       o.extraIds = o.exIds.length ? practiceIds.filter(id => !o.exIds.includes(id)) : [];
       if (!o.exIds.length) o.exIds = practiceIds;
       o.done = !!(t && o.ts.complete);
       o.tested = !!(t && o.ts.testedOut && o.ts.done < o.ts.of);   // tested out, lessons not worked through: done on the Path, but not the same as done
+      o.fresh = (t && o.ts.fresh) || [];
+      o.freshBegun = o.fresh.some(lessonStarted);   // their own choice to open one
+      // a stop added behind where they had got to: offered, never pushed
+      o.passed = !o.done && !LEGACY[s.topic] && reachedAt > order.indexOf(s.id) && !(t.lessonMeta || []).some(m => lessonStarted(m.id));
     } else {
       o.exIds = practiceIds;
       o.done = (s.course && cs[s.course] === 'done') || (o.exIds.length > 0 && o.exIds.every(id => p[id] === 'done'));
@@ -113,27 +190,32 @@ function pathStops(){
     return o;
   });
   // locked: nothing on this stop can be opened yet (never true while the unlock is off or owned)
-  if (UN.active()) out.forEach(o => { o.locked = !(o.topic ? o.topic.lessonMeta.some(m => UN.canLesson(m.id)) || (!!o.topic.module && o.exIds.some(id => UN.canQ(id, LDS))) : o.exIds.some(id => UN.canQ(id, LDS))); });
+  if (UN.active()) out.forEach(o => { o.locked = !(o.topic ? o.topic.lessonMeta.some(m => UN.canLesson(m.id)) || o.exIds.some(id => UN.canQ(id, LDS)) : o.exIds.some(id => UN.canQ(id, LDS))); });
   const can = o => !o.locked && (!UN.active() || !o.topic || o.topic.lessonMeta.some(m => !lessonComplete(m.id) && UN.canLesson(m.id)) || o.exIds.some(id => p[id] !== 'done' && UN.canQ(id, LDS)));
-  // current stop: the topic of a lesson in progress (most recent), else the first stop not done
+  // current stop: the topic of a lesson in progress (most recent), else the first stop not done. Optional stops wait for the rest.
+  const main = out.filter(o => !o.optional), finished = main.every(o => o.done);
+  const open = o => !o.done || o.freshBegun;
   const rt = recentTopic();
-  let cur = rt ? out.find(o => o.topic && o.topic.id === rt.id && !o.done && can(o)) : null;
+  let cur = rt ? out.find(o => o.topic && o.topic.id === rt.id && open(o) && can(o) && (!o.optional || finished)) : null;
   if (!cur) {
-    cur = out.find(o => !o.done && can(o)) || [...out].reverse().find(o => !o.locked) || out[out.length - 1];
+    cur = main.find(o => !o.done && !o.passed && can(o)) || main.find(o => !o.done && can(o)) || [...main].reverse().find(o => !o.locked) || main[main.length - 1];
     // finished a topic's lessons: its practice comes before moving on (Home says "Practice: <topic>" and the Path agrees)
-    const prev = cur && out[cur.i - 1]; if (prev && prev.practicePending) cur = prev;
+    const before = cur ? main.slice(0, main.indexOf(cur)).filter(o => !o.passed) : [], prev = before[before.length - 1]; if (prev && prev.practicePending) cur = prev;
   }
   if (cur) cur.cur = true;
   return out;
 }
-function recentTopic(){ const all = lrecAll(); let best = null, bt = -1;
-  for (const [lid, r] of Object.entries(all)) { const x = lmetaOf(lid); if (!x || !lessonStarted(lid) && !r.completedAt) continue; if ((r.touched||0) > bt && !topicState(x.t).complete) { bt = r.touched||0; best = x.t; } }
+function recentTopic(){ const all = lrecAll(); let best = null, bt = -1; const extra = mainDone();
+  // a lesson finished before it moved to another stop does not mean they were working there
+  const moved = (lid, t) => !(LEGACY[t] && LEGACY[t][1].includes(lid)) && Object.values(LEGACY).some(([, ids]) => ids.includes(lid));
+  for (const [lid, r] of Object.entries(all)) { const x = lmetaOf(lid); if (!x || !lessonStarted(lid) && !r.completedAt) continue; if ((r.completedAt && moved(lid, x.t.id)) || (!extra && optionalLesson(lid))) continue; const ts = topicState(x.t); if ((r.touched||0) > bt && (!ts.complete || (!r.completedAt && ts.fresh.includes(lid)))) { bt = r.touched||0; best = x.t; } }
   return best; }
 /* The one suggested lesson step (Today card): lesson in progress, else next lesson of the current learn stop. */
 function learnNext({forHome = false} = {}){
   if (!LRN.index) return null;
   const all = lrecAll(); let best = null;
-  for (const [lid, r] of Object.entries(all)) { if (r.completedAt || !lessonStarted(lid) || !lmetaOf(lid)) continue; if (!best || (r.touched||0) > (all[best].touched||0)) best = lid; }
+  const extra = mainDone();
+  for (const [lid, r] of Object.entries(all)) { if (r.completedAt || !lessonStarted(lid) || !lmetaOf(lid) || (!extra && optionalLesson(lid))) continue; if (!best || (r.touched||0) > (all[best].touched||0)) best = lid; }
   if (!best) { const rt = recentTopic(); const m = rt && rt.lessonMeta.find(x => !lessonComplete(x.id) && UN.canLesson(x.id)); if (m) best = m.id; }
   if (!best) {
     const cur = pathStops().find(o => o.cur);
@@ -152,7 +234,7 @@ function lmd(s){ // markdown-lite with *italic*; fenced code blocks look like ev
   return md(s).replace(/<pre class="code"><code>([\s\S]*?)<\/code><\/pre>/g, (_, c) => `<pre class="lsql">${sqlHTML(unesc(c))}</pre>`).replace(/(^|[\s(>])\*([^*\s][^*<]*?)\*(?=[\s.,;:!?)<]|$)/g, '$1<em>$2</em>');
 }
 function lmdInline(s){ return lmd(s).replace(/^<p>|<\/p>$/g, ''); }
-const SQLKW = /\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|PARTITION BY|OVER|AS|AND|OR|NOT|IN|IS|NULL|ON|JOIN|LEFT|INNER|WITH|CASE|WHEN|THEN|ELSE|END|DESC|ASC|TOP|DISTINCT|ROWS|RANGE|BETWEEN|UNBOUNDED|PRECEDING|FOLLOWING|CURRENT ROW|LIKE|EXISTS)\b/g;
+const SQLKW = /\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|PARTITION BY|OVER|AS|AND|OR|NOT|IN|IS|NULL|ON|JOIN|LEFT(?!\()|RIGHT(?!\()|FULL|OUTER|CROSS|INNER|UNION|ALL|EXCEPT|INTERSECT|WITHIN GROUP|WITH|CASE|WHEN|THEN|ELSE|END|DESC|ASC|TOP|DISTINCT|ROWS|RANGE|BETWEEN|UNBOUNDED|PRECEDING|FOLLOWING|CURRENT ROW|LIKE|EXISTS)\b/g;
 function sqlHTML(s, hl){
   let h = esc(s).replace(/('[^']*')/g, '\u0001$1\u0002').replace(SQLKW, '<span class="kw">$1</span>').replace(/\u0001(.*?)\u0002/g, '<span class="str">$1</span>');
   for (const x of (hl || [])) { const e = esc(x); const i = h.indexOf(e); if (i >= 0) h = h.slice(0, i) + '<span class="hi">' + e + '</span>' + h.slice(i + e.length); }
@@ -656,9 +738,12 @@ async function openLesson(lid, o={}){
   if (!ready) { L.textContent = ''; L.append(el('div',{class:'reader'}, el('p',{class:'lload',text:'Lessons use Northwind, which could not be loaded.'}))); return; }
   let position;
   try {
-    if (o.topicTest) { const t = topicById(o.topicTest); const pick = [1, 2, 3].map(i => t.lessonMeta[Math.floor(i * t.lessonMeta.length / 3) - 1].id);
+    if (o.topicTest) { const t = topicById(o.topicTest); const k = t.lessonMeta.length;
+      // three questions across the topic; a topic with fewer than three lessons gives more than one from a lesson
+      const pick = k >= 3 ? [1, 2, 3].map(i => t.lessonMeta[Math.floor(i * k / 3) - 1].id) : t.lessonMeta.map(m => m.id);
       const files = await Promise.all(pick.map(lessonFile)); lid = t.lessonMeta.find(m => !lessonComplete(m.id)) ? t.lessonMeta.find(m => !lessonComplete(m.id)).id : t.lessonMeta[0].id;
-      const items = files.map(f => Object.assign({_lesson:f.id}, f.quickCheck.blocks[f.quickCheck.blocks.length - 1]));
+      const each = files.map((f, i) => k >= 3 ? 1 : Math.floor(3 / k) + (i >= k - 3 % k ? 1 : 0));
+      const items = files.flatMap((f, i) => f.quickCheck.blocks.slice(-each[i]).map(b => Object.assign({_lesson:f.id}, b)));
       const les = await lessonFile(lid);
       if (!active()) return;
       LRN.cur = {lid, les, step:'test', mode:'test', test:{kind:'topic', topic:t.id, items, i:0, res:[]}};
@@ -1024,15 +1109,16 @@ function renderTest(R){
    send the learner to the first lesson they missed, and offer lesson-by-lesson test outs for the rest. Returns {m, i} of that lesson. */
 function topicPartial(card, t, te){
   const ms = t.lessonMeta; const okL = new Set(), missL = [];
-  te.items.forEach((b, i) => { if (te.res[i] === true) okL.add(b._lesson); else missL.push(b._lesson); });
+  te.items.forEach((b, i) => { if (te.res[i] !== true) missL.push(b._lesson); });
+  te.items.forEach(b => { if (!missL.includes(b._lesson)) okL.add(b._lesson); });
   for (const lid of okL) { const r = lrec(lid); ['understand','see','try'].forEach(k => { if (!stepDone(r.steps[k])) r.steps[k] = 'skipped'; }); r.testedOut = true;
-    const b = te.items.find(x => x._lesson === lid); r.tries['qc:' + b.id] = {first:true, ok:true, n:1}; lsave(lid, r); lessonMaybeComplete(lid); }
+    te.items.filter(x => x._lesson === lid).forEach(b => { r.tries['qc:' + b.id] = {first:true, ok:true, n:1}; }); lsave(lid, r); lessonMaybeComplete(lid); }
   const fi = Math.max(0, ms.findIndex(m => m.id === missL[0])); const tgt = {m:ms[fi], i:fi};
-  const k = okL.size, n = te.items.length; const nums = [...okL].map(id => ms.findIndex(m => m.id === id) + 1).sort((a, b) => a - b);
+  const k = te.res.filter(x => x === true).length, n = te.items.length; const nums = [...okL].map(id => ms.findIndex(m => m.id === id) + 1).sort((a, b) => a - b);
   const list = a => a.length === 1 ? String(a[0]) : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
   card.classList.add('tpart');
   card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text: k ? `Nice: ${k} of ${n} right` : 'A good place to start'}),
-    el('p',{text: k ? `Lesson${nums.length > 1 ? 's' : ''} ${list(nums)} ${nums.length > 1 ? 'are' : 'is'} marked done. Pick up at lesson ${fi + 1}, ${tgt.m.title}: it’s the next idea to look at.`
+    el('p',{text: nums.length ? `Lesson${nums.length > 1 ? 's' : ''} ${list(nums)} ${nums.length > 1 ? 'are' : 'is'} marked done. Pick up at lesson ${fi + 1}, ${tgt.m.title}: it’s the next idea to look at.`
       : `These are the ideas the lessons cover, so you’re in the right place. Start with lesson ${fi + 1}, ${tgt.m.title}; the steps are short and you can skip any you already know.`}));
   const rest = ms.map((m, i) => ({m, i})).filter(o => !okL.has(o.m.id) && !lessonComplete(o.m.id) && o.m.id !== tgt.m.id);
   if (rest.length) { const ul = el('ul',{class:'tolist'}); rest.forEach(o => ul.append(el('li',{}, el('span',{class:'n',text:String(o.i + 1)}), el('span',{class:'tt',text:o.m.title}), el('button',{class:'lnk','data-testout':o.m.id,text:'Test out',onclick:() => learnGo('testout-' + o.m.id)}))));
@@ -1095,6 +1181,7 @@ async function backToLesson(){ const x = LRN.ctx; if (!x) return; LRN.ctx = null
   await opened; if (LRN.screenDue === x.lid) { LRN.screenDue = null; doneScreen(x.lid); } }
 function learnAfterPass(e){
   // a practice-only stop (Challenges) is finished right here, under the pass message
+  finishNote();
   const x = LRN.ctx; if (!x || x.ds !== dsId || !x.lid) { learnCrumb(); return; }
   if (!x.ids.includes(e.id) && !(x.extra || []).includes(e.id)) return;
   const done = lessonMaybeComplete(x.lid); learnCrumb();
@@ -1141,29 +1228,42 @@ function learnWuHide(){ const box = $('#lwu'); if (!box) return; disposeWu(); bo
 /* ---------- Section finish and mixed practice ----------
    When the last lesson of a Path section is finished: one small moment, once per section, with one next step ("Mix it up").
    'sectionDue' waits for a calm moment to be shown; 'sectionShown' {id: day} keeps it to once. */
-const sectionStops = id => pathStops().filter(o => o.stop.section === id && o.kind === 'learn');
+const sectionStops = id => pathStops().filter(o => o.stop.section === id && o.kind === 'learn' && !o.passed);
 const sectionDone = id => { const S = sectionStops(id); return S.length > 0 && S.every(o => o.ts && o.ts.complete); };
 function sectionNote(lid){
-  const x = lmetaOf(lid), P = LRN.index && LRN.index.path; const s = x && P && P.stops.find(y => y.topic === x.t.id); if (!s) return;
+  const x = lmetaOf(lid), P = LRN.index && LRN.index.path; const s = x && P && P.stops.find(y => y.topic === x.t.id); if (!s || optionalSec(s.section)) return;
   // not through pathStops(): this runs inside its sweep
   const all = P.stops.filter(y => y.section === s.section && y.kind === 'learn').every(y => { const t = topicById(y.topic); return t && topicState(t).complete; });
   if (all && !lsget('sectionShown', {})[s.section]) lsset('sectionDue', s.section);
+  finishNote();
 }
 function sectionMoment(){
   const id = lsget('sectionDue', null), sec = id && LRN.index && LRN.index.path.sections.find(s => s.id === id);
   const m = $('#modal'); if (!sec || !m.hidden || $('#lfin') || wu || view === 'cards' || (view === 'practice' && !(LRN.ctx && LRN.ctx.lid))) return;
   lsset('sectionDue', null); lsset('sectionShown', {...lsget('sectionShown', {}), [id]: today()});
   closeModalQuiet(); m.textContent = ''; m.hidden = false;
-  const sh = el('div',{class:'sheet qsdone secdone',role:'dialog','aria-label':sec.title + ' finished'});
+  // the last section of the main Path: finishing it finishes the Path
+  const P = LRN.index.path, whole = sec === [...P.sections].reverse().find(s => !s.optional) && lessonsDone();
+  const heading = whole ? (mainDone() ? 'You’ve finished the Path' : 'You’ve finished the lessons') : sec.title + ' finished';
+  const sh = el('div',{class:'sheet qsdone secdone',role:'dialog','aria-label':heading});
   const box = el('div',{class:'qssky','aria-hidden':'true'}), spot = el('div',{class:'spot'}); box.append(spot); sh.append(box);
   if (window.Sky) spot.innerHTML = Sky.prop('rug', .54);
-  sh.append(el('h2',{id:'secTitle',text:`${sec.title} finished`}), el('p',{id:'secLine',text:sec.done || ''}));
-  const can = mixPool(id).length > 0, later = () => { m.hidden = true; };
+  sh.append(el('h2',{id:'secTitle',text:heading}), el('p',{id:'secLine',text:sec.done || ''}));
+  const can = !whole && mixPool(id).length > 0, later = () => { m.hidden = true; };
   if (can) sh.append(el('p',{class:'secsub',text:'Next, three mixed questions. You choose how to solve them.'}));
-  sh.append(el('div',{class:'qactions'}, can ? el('button',{class:'btn primary',id:'secMix',text:'Mix it up',onclick:() => startMix(id)}) : null,
+  if (whole) sh.append(...finishOffers(later));
+  else sh.append(el('div',{class:'qactions'}, can ? el('button',{class:'btn primary',id:'secMix',text:'Mix it up',onclick:() => startMix(id)}) : null,
     el('button',{class:can ? 'btn ghost' : 'btn primary',id:'secLater',text:can ? 'Not now' : 'Carry on',onclick:later})));
   m.append(sh); m.onclick = ev => { if (ev.target === m) later(); };
   if (window.createSky && skyShow()) { try { qsSky = seasonsDress(createSky(spot, {coat:'red', size:64, style:'cel', x:0})); qsSky.el.dataset.qs = '1'; setTimeout(() => { if (qsSky) { qsSky.jump(); if (!skyRM()) qsSky.celebrate(1800); } }, 250); } catch (x) {} }
+}
+/* What comes after the last lesson: the challenges first, Go deeper second, one short line each. */
+function finishOffers(later){
+  const S = pathStops(), ch = S.find(o => o.kind === 'practice' && !o.optional && !o.done), deeper = S.find(o => o.optional && !o.done);
+  const offer = (id, label, line, primary, fn) => el('div',{class:'secoffer'}, el('button',{class:primary ? 'btn primary' : 'btn ghost',id,type:'button',text:label,onclick:() => { later(); fn(); }}), el('p',{class:'secsub',text:line}));
+  return [ch ? offer('secChallenges', 'Try the challenges', 'Mixed questions that pull it all together.', true, () => practiceStop(ch)) : null,
+    deeper ? offer('secDeeper', 'Go deeper', 'Optional extras, if you want more.', !ch, () => pathOpenFromHome(deeper.id)) : null,
+    el('div',{class:'qactions'}, el('button',{class:'lnk',id:'secLater',type:'button',text:'Not now',onclick:later}))].filter(Boolean);
 }
 // A prompt that names the technique would give the choice away.
 const NAMES_SKILL = /\b(join(ed|ing)?|case|sub-?quer\w*|cte|window|over|group(ed)? by|having|partition|exists|correlated|row_number|rank|lag|lead|running total)\b/i;
@@ -1193,17 +1293,28 @@ async function startMix(secId){
 const mixLink = (secId, id) => el('button',{class:'lnk mixlink',id,type:'button',text:'Mix it up',title:'Three mixed questions from what you have finished',onclick:() => startMix(secId)});
 
 /* ---------- Path ---------- */
-const MAPPTS = [[62,72],[205,60],[350,80],[495,62],[630,76],[575,208],[350,195],[126,215],[110,348],[312,335],[480,348]];
-const MAPWAY = {4:[[688,142]], 7:[[45,293]]}; // bends between rows (after the last stop of a row)
+/* The map: rows of four that snake back and forth, the house where the main Path ends, optional stops on a row of their own below. */
+function mapLayout(n, more){
+  const X = [80, 260, 440, 620], ROW = 138, TOP = 64, main = [];
+  const at = i => [X[Math.floor(i / 4) % 2 ? 3 - i % 4 : i % 4], TOP + Math.floor(i / 4) * ROW + (i % 2 ? -8 : 8)];
+  for (let i = 0; i < n; i++) main.push(at(i));
+  const house = at(n), rows = Math.floor(n / 4) + 1, optY = TOP + rows * ROW - 36;
+  const back = house[0] > 350;   // the side trail starts under the house and runs towards the middle
+  const extra = Array.from({length:more}, (_, i) => [X[back ? 3 - i % 4 : i % 4], optY + 62 + Math.floor(i / 4) * ROW]);
+  const h = more ? optY + 62 + Math.ceil(more / 4) * ROW - 20 : optY + 44;
+  return {main, house, extra, optY, top:TOP, h};
+}
 /* Sections come from the Path data: path.sections [{id,title}] and stop.section. secOf(o) -> {id,title,n,done,first} or null */
-function pathSections(S){ const P = LRN.index && LRN.index.path; const L = (P && P.sections) || []; return L.map(sc => { const m = S.filter(o => o.stop.section === sc.id); return {id:sc.id, title:sc.title, n:m.length, done:m.filter(o => o.done).length, first:m[0] ? m[0].id : null}; }).filter(x => x.n); }
+function pathSections(S){ const P = LRN.index && LRN.index.path; const L = (P && P.sections) || []; return L.map(sc => { const m = S.filter(o => o.stop.section === sc.id); return {id:sc.id, title:sc.title, optional:!!sc.optional, note:sc.note || '', n:m.length, done:m.filter(o => o.done).length, first:m[0] ? m[0].id : null}; }).filter(x => x.n); }
 function trailD(pts){ let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+  if (p1[0] === p2[0] && p2[1] - p1[1] > 60) { const out = p1[0] + (p1[0] > 350 ? 92 : -92); d += ` C${out} ${p1[1] + 14} ${out} ${p2[1] - 14} ${p2[0]} ${p2[1]}`; continue; }   // a turn swings wide of the topic's name
   d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0]} ${p2[1]}`; } return d; }
 function stopSub(o){
-  if (o.kind === 'learn') { const t = o.topic; if (!t) return 'Soon'; const ts = o.ts; if (o.done) return ts.testedOut && ts.done < ts.of ? 'Tested out' : 'Done'; const n = learnNextIn(t); return o.cur && n ? `Lesson ${n.i + 1} of ${ts.of}` : `${ts.of} lessons`; }
-  return o.tested ? 'Tested out' : o.stop.short || 'Practice';
+  if (o.kind === 'learn') { const t = o.topic; if (!t) return 'Soon'; const ts = o.ts; const n = learnNextIn(t); if (o.cur && n && (!o.done || o.freshBegun)) return `Lesson ${n.i + 1} of ${ts.of}`;
+    if (o.done) return o.fresh.length ? newHere(o.fresh.length) : ts.testedOut && ts.done < ts.of ? 'Tested out' : 'Done'; return o.passed ? `New · ${lessonsN(ts.of)}` : lessonsN(ts.of); }
+  return o.tested ? 'Tested out' : o.stop.short || (o.total ? `${o.total} mixed` : 'Practice');
 }
-function learnNextIn(t){ const ms = t.lessonMeta; let best = null; const all = lrecAll(); for (const m of ms) { const r = all[m.id]; if (r && !r.completedAt && lessonStarted(m.id) && (!best || (r.touched||0) > (all[best.id].touched||0))) best = m; } const m = best || ms.find(x => !lessonComplete(x.id) && UN.canLesson(x.id)) || ms.find(x => !lessonComplete(x.id)); return m ? {m, i: ms.indexOf(m)} : null; }
+function learnNextIn(t){ const ms = t.lessonMeta; let best = null; const all = lrecAll(); for (const m of ms) { const r = all[m.id]; if (r && !r.completedAt && lessonStarted(m.id) && (!best || (r.touched||0) > (all[best.id].touched||0))) best = m; } const fresh = topicState(t).fresh; const m = best || ms.find(x => fresh.includes(x.id) && UN.canLesson(x.id)) || ms.find(x => !lessonComplete(x.id) && UN.canLesson(x.id)) || ms.find(x => !lessonComplete(x.id)); return m ? {m, i: ms.indexOf(m)} : null; }
 function markLabel(o){ if (o.done) return '✓'; if (o.cur && o.kind === 'learn' && o.topic) { const ts = o.ts; return `${ts.done}/${ts.of}`; } return String(o.i + 1); }
 /* One open card at a time (accordion). LRN.sel = the open stop; null = the current stop. Keeps #path-<stopId> in step so a reload or shared link lands on the same card. */
 function pathSelect(id, scroll){
@@ -1466,29 +1577,33 @@ function renderPath(){
   const W = el('div',{class:'hwrap'}); H.append(W);
   if (!LRN.index) { W.append(el('div',{class:'ptop'}, el('div',{}, el('h1',{text:'Path'}), el('p',{text:'The Path could not be loaded. Reload the page to try again.'})))); return; }
   if (!nwQ()) { fetchDataset(LDS, false).then(() => { if (view === 'path') renderPath(); }).catch(() => {}); }
-  const S = pathStops(); const nd = S.filter(o => o.done).length;
+  const S = pathStops(); const main = S.filter(o => !o.optional), extra = S.filter(o => o.optional); const nd = main.filter(o => o.done).length, finished = nd === main.length;
   if (!LRN.sel || !S.some(o => o.id === LRN.sel)) LRN.sel = (S.find(o => o.cur) || S[0]).id;
   const title = el('div',{class:'ptitle'}, el('h1',{text:'Path'}));
   if (skyShow() && window.createSky) { const seat = el('div',{class:'psky','aria-hidden':'true'}); seat.append(skyMarker('mini', 'left:50%;top:auto;bottom:2px;width:0;height:52px', 40)); title.append(seat); }
   W.append(el('div',{class:'ptop'}, el('div',{}, title, el('p',{text: UN.active() ? 'A recommended order through SQL. Jump to any open stop.' : 'A recommended order through SQL. Jump to any stop; nothing is locked.'})),
-    el('div',{class:'pr'}, el('span',{}, el('b',{text:`${nd} of ${S.length}`}), ' topics done'), (worldId !== LDS && DS.length > 1) ? el('span',{class:'pds',text:'Lessons and the Path use Northwind.'}) : null)));
+    el('div',{class:'pr'}, el('span',{}, el('b',{text:`${nd} of ${main.length}`}), ' topics done'), (worldId !== LDS && DS.length > 1) ? el('span',{class:'pds',text:'Lessons and the Path use Northwind.'}) : null)));
   const SECS = pathSections(S);
-  if (SECS.length) W.append(el('ul',{class:'psecs','aria-label':'Sections of the Path'}, ...SECS.map(x => el('li',{class:'psec','data-section':x.id}, el('b',{text:x.title}), el('small',{text:`${x.done} of ${x.n} done`}), sectionDone(x.id) && mixPool(x.id).length ? mixLink(x.id) : null))));
+  if (SECS.length) W.append(el('ul',{class:'psecs','aria-label':'Sections of the Path'}, ...SECS.map(x => el('li',{class:'psec','data-section':x.id}, el('b',{text:x.title}), el('small',{text: x.optional ? 'Optional' : `${x.done} of ${x.n} done`}), !x.optional && sectionDone(x.id) && mixPool(x.id).length ? mixLink(x.id) : null))));
   { const can = canDoCard(); if (can) W.append(can); }
   const grid = el('div',{class:'pgrid'}); W.append(grid);
   // map
   const map = el('section',{class:'hcard pmap','aria-label':'Course map'}); const mi = el('div',{class:'mapin'}); map.append(mi);
-  const ci = Math.max(0, S.findIndex(o => o.cur)); const pts = []; const idx = [];
-  MAPPTS.slice(0, S.length).forEach((p, i) => { idx[i] = pts.length; pts.push(p); (MAPWAY[i] || []).forEach(w => pts.push(w)); });
-  pts.push([634,360]);
-  const solid = trailD(pts.slice(0, idx[ci] + 1).length > 1 ? pts.slice(0, idx[ci] + 1) : [pts[0], pts[0]]);
-  const rest = trailD(pts.slice(idx[ci]));
-  mi.innerHTML = `<svg class="trail" viewBox="0 0 700 470" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-linecap="round" style="filter:var(--wob)">
-    ${ci > 0 ? `<path d="${solid}" stroke="var(--ok)" stroke-width="4"/>` : ''}<path d="${rest}" stroke="var(--ink)" stroke-opacity=".45" stroke-width="2.6" stroke-dasharray="1 9"/></g>
-    <g stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round" opacity=".4"><path d="M150 180 l4 -10 M158 182 l0 -12 M166 180 l-4 -10"/><path d="M515 190 l4 -10 M523 192 l0 -12 M531 190 l-4 -10"/><path d="M198 405 l4 -10 M206 407 l0 -12 M214 405 l-4 -10"/><path d="M640 400 l4 -10 M648 402 l0 -12 M656 400 l-4 -10"/><path d="M275 175 c10 -8 30 -8 40 0"/><path d="M500 425 c10 -8 30 -8 40 0"/></g>
-    <g transform="translate(610 336)" style="filter:var(--wob)"><path d="M0 22 L22 4 L44 22" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="20" width="32" height="24" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><rect class="hwin" x="12" y="26" width="9" height="8" rx="1.5" fill="var(--warn)"/><rect x="25" y="30" width="8" height="14" rx="1.5" fill="var(--panel2)" stroke="var(--ink)" stroke-width="1.6"/></g></svg>`;
-  S.forEach((o, i) => { const [px, py] = MAPPTS[i] || [0,0];
-    const b = el('button',{class:'stop' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '') + (o.id === LRN.sel ? ' sel' : ''),'data-stop':o.id,style:`left:${(px / 7).toFixed(2)}%;top:${(py / 4.7).toFixed(2)}%`,'aria-current':o.cur ? 'step' : null,'aria-pressed':String(o.id === LRN.sel),
+  const lay = mapLayout(main.length, extra.length); map.classList.add('grown'); mi.style.height = lay.h + 'px';
+  const ci = Math.max(0, main.findIndex(o => o.cur)); const pts = lay.main;
+  const solid = trailD(ci > 0 ? pts.slice(0, ci + 1) : [pts[0], pts[0]]);
+  const rest = trailD(pts.slice(ci, main.length).concat([lay.house]));
+  const side = extra.length ? trailD([lay.house].concat(lay.extra)) : '';
+  const [hx, hy] = lay.house;
+  mi.innerHTML = `<svg class="trail" viewBox="0 0 700 ${lay.h}" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-linecap="round" style="filter:var(--wob)">
+    ${ci > 0 ? `<path d="${solid}" stroke="var(--ok)" stroke-width="4"/>` : ''}<path d="${rest}" stroke="var(--ink)" stroke-opacity=".45" stroke-width="2.6" stroke-dasharray="1 9"/>
+    ${side ? `<path d="${side}" stroke="var(--ink)" stroke-opacity=".3" stroke-width="2.2" stroke-dasharray="6 8"/>` : ''}</g>
+    <g stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round" opacity=".4"><path d="M145 ${lay.top + 100} l4 -10 M153 ${lay.top + 102} l0 -12 M161 ${lay.top + 100} l-4 -10"/><path d="M520 ${lay.top + 108} l4 -10 M528 ${lay.top + 110} l0 -12 M536 ${lay.top + 108} l-4 -10"/><path d="M270 ${lay.top + 96} c10 -8 30 -8 40 0"/></g>
+    <g transform="translate(${hx - 22} ${hy - 24})" style="filter:var(--wob)"><path d="M0 22 L22 4 L44 22" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="20" width="32" height="24" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><rect class="hwin" x="12" y="26" width="9" height="8" rx="1.5" fill="var(--warn)"/><rect x="25" y="30" width="8" height="14" rx="1.5" fill="var(--panel2)" stroke="var(--ink)" stroke-width="1.6"/></g></svg>`;
+  if (extra.length) mi.append(el('p',{class:'mapopt',style:`top:${(lay.optY / lay.h * 100).toFixed(2)}%`}, el('b',{text:'Go deeper'}), ' · optional'));
+  const spots = lay.main.concat(lay.extra);
+  S.forEach((o, i) => { const [px, py] = spots[i];
+    const b = el('button',{class:'stop' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '') + (o.id === LRN.sel ? ' sel' : ''),'data-stop':o.id,style:`left:${(px / 7).toFixed(2)}%;top:${(py / lay.h * 100).toFixed(2)}%`,'aria-current':o.cur ? 'step' : null,'aria-pressed':String(o.id === LRN.sel),
       onclick:() => pathSelect(o.id, false)}, el('span',{class:'m','aria-hidden':'true',text:markLabel(o)}), el('span',{class:'lb'}, o.title, o.locked ? UN.lock() : null, el('small',{text:stopSub(o)})), o.locked ? el('span',{class:'sr',text:' (locked)'}) : null, el('span',{class:'sr',text:` (${o.tested ? 'tested out' : o.done ? 'done' : o.cur ? 'you are here' : 'not started'})`}));
     mi.append(b); });
   mi.append(el('div',{class:'mapkey'}, el('span',{}, el('i',{class:'d'}), 'Done'), el('span',{}, el('i',{class:'c'}), 'You are here'), el('span',{}, el('i'), 'Not started')));
@@ -1496,24 +1611,26 @@ function renderPath(){
   const sel = S.find(o => o.id === LRN.sel); grid.append(topicPanel(sel, S, false));
   // phone list
   const pl = el('div',{class:'plist'}); const ol = el('ol',{}); pl.append(ol);
-  let lead = 0; while (lead < S.length && S[lead].done && !S[lead].cur && !S[lead].tested) lead++;
+  let lead = 0; while (lead < main.length && S[lead].done && !S[lead].cur && !S[lead].tested && !S[lead].fresh?.length) lead++;
   if (lead > 1) { ol.append(el('li',{class:'donegrp'}, el('span',{class:'m',text:String(lead)}), el('span',{}, el('b',{text:`${lead} topics done`}), el('small',{text:`${S[0].title} → ${S[lead - 1].title}`})), el('span',{class:'donacts'}, sectionDone(S[0].stop.section) && mixPool(S[0].stop.section).length ? mixLink(S[0].stop.section, 'doneMix') : null, el('button',{class:'lnk',id:'showDone',text: LRN.showDone ? 'Hide' : 'Show',onclick:() => { LRN.showDone = !LRN.showDone; renderPath(); }})))); }
   const selI = S.findIndex(o => o.id === LRN.sel); let openLi = null;
   const secSeen = {};
   S.forEach((o, i) => {
     if (lead > 1 && i < lead && !LRN.showDone && i !== selI) return;
     const sc = SECS.find(x => x.id === o.stop.section);
-    if (sc && !secSeen[sc.id]) { secSeen[sc.id] = 1; ol.append(el('li',{class:'sechd','data-section':sc.id}, el('h2',{text:sc.title}), el('small',{text:`${sc.done} of ${sc.n} done`}))); }
+    if (sc && !secSeen[sc.id]) { secSeen[sc.id] = 1; if (sc.optional) ol.append(pathEnd(finished));
+      ol.append(el('li',{class:'sechd' + (sc.optional ? ' opt' : ''),'data-section':sc.id}, el('h2',{text:sc.title}), el('small',{text: sc.optional ? sc.note : `${sc.done} of ${sc.n} done`}))); }
     if (o.id === LRN.sel) { const li = el('li',{class:'cur open',id:'path-' + o.id,'data-stop':o.id}); li.append(topicPanel(o, S, true)); ol.append(li); openLi = li; return; }
-    const sub = o.kind === 'learn' && o.topic ? (o.tested ? `${o.ts.of} lessons` : o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : o.kind === 'learn' ? 'Lessons coming soon' : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`;
+    const sub = o.kind === 'learn' && o.topic ? (o.tested ? lessonsN(o.ts.of) + (o.fresh.length ? ' · ' + newHere(o.fresh.length) : '') : o.done ? `${lessonsN(o.ts.of)} · ${stopSub(o)}` : o.passed ? `New · ${lessonsN(o.ts.of)}` : `${lessonsN(o.ts.of)} · ${o.ts.done} done`) : o.kind === 'learn' ? 'Lessons coming soon' : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`;
     const ttag = o.tested ? el('span',{class:'ttag',text:'Tested out'}) : null;
     ol.append(el('li',{class:'st' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl','data-stop':o.id,'aria-expanded':'false',onclick:() => pathSelect(o.id, true)}, el('b',{}, o.title, ttag, o.locked ? UN.lock() : null), el('small',{text:(o.cur ? 'You are here · ' : '') + sub}), o.stop.lead ? el('small',{class:'plead',text:o.stop.lead}) : null), TopicArt.el(o.id)));
   });
-  ol.append(el('li',{class:'home'}, el('span',{class:'hic','aria-hidden':'true',text:'⌂'}), el('span',{text:'The end of the path: a warm lamp and a nap spot.'})));
+  if (!extra.length) ol.append(pathEnd(finished));
   W.append(pl);
   H.scrollTop = top;
   if (LRN.pathScroll) { LRN.pathScroll = false; if (openLi && getComputedStyle(pl).display !== 'none') requestAnimationFrame(() => { if (view === 'path' && openLi.isConnected) openLi.scrollIntoView({block:'start', behavior: skyRM() ? 'auto' : 'smooth'}); }); }
 }
+const pathEnd = finished => el('li',{class:'home'}, el('span',{class:'hic','aria-hidden':'true',text:'⌂'}), el('span',{text: finished ? 'You reached the end of the Path. A warm lamp and a nap spot.' : 'The end of the path: a warm lamp and a nap spot.'}));
 function skyMarker(key, style, size){
   const k = 'skyMini';
   let w = LRN[k];
@@ -1530,15 +1647,18 @@ async function practiceStop(o, id){
   const p = progress; const ids = o.exIds, open = ids.filter(x => UN.canQ(x)); const target = id || open.find(x => p[x] !== 'done') || open[0] || ids[0];
   LRN.ctx = null; if (target && openEx(target) !== false) go('practice');
 }
+const aboutMin = m => Math.max(5, Math.round((m || 0) / 5) * 5);
 function topicPanel(o, S, compact){
   const card = el('section',{class:'hcard topic' + (compact ? ' tcompact' : ''),'aria-label':o.title});
   const num = S.indexOf(o) + 1;
-  if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{class:'hdt'}, el('div',{class:'tphead'}, el('h2',{class:'tn',text:o.title}), TopicArt.el(o.id)), o.stop.plain ? el('p',{class:'tplain',text:o.stop.plain}) : null, el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
+  if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{class:'hdt'}, el('div',{class:'tphead'}, el('h2',{class:'tn',text:o.title}), TopicArt.el(o.id)), o.stop.plain ? el('p',{class:'tplain',text:o.stop.plain}) : null, el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${o.done && o.fresh.length ? lessonsN(o.topic.lessonMeta.length) : stopSub(o)} · about ${aboutMin(o.topic.minutes)} min` : `Practice · ${o.total} questions`})));
     card.append(hd); }
   else { const sc = pathSections(S).find(x => x.id === o.stop.section); card.append(el('div',{class:'tphead'}, el('div',{class:'hdt'}, el('h2',{class:'cap',text:`${sc ? sc.title + ' · ' : ''}Topic ${num}`}), el('h2',{class:'tn',text:o.title}), o.stop.plain ? el('p',{class:'tplain',text:o.stop.plain}) : null), TopicArt.el(o.id))); }
   if (o.kind === 'learn' && o.topic) {
     const t = o.topic; const ms = t.lessonMeta; const n = learnNextIn(t);
-    if (!compact) card.append(el('p',{class:'meta',text:`${ms.length} lessons · about ${Math.round((t.minutes || 0) / 5) * 5} min · then ${o.total} practice questions`}));
+    if (!compact) card.append(el('p',{class:'meta',text:`${lessonsN(ms.length)} · about ${aboutMin(t.minutes)} min${o.total ? ` · then ${o.total} practice questions` : ''}`}));
+    if (o.fresh.length) card.append(el('p',{class:'pnew',text:`${newHere(o.fresh.length)}. Yours to try whenever you like.`}));
+    if (o.optional) card.append(el('p',{class:'pnew',text:'Optional. Nothing here is needed to finish the Path.'}));
     card.append(el('p',{class:'why plead',text:o.stop.lead || t.summary}));
     { const sk = skillsLine(o); if (sk) card.append(sk); }
     const ol = el('ol',{class:'llist'});
@@ -1548,14 +1668,14 @@ function topicPanel(o, S, compact){
       const done = lessonComplete(m.id), isN = n && n.m.id === m.id && !done && !chapter; const r = lrec(m.id);
       const pips = el('span',{class:'pips','aria-hidden':'true'}); ['understand','see','try','practice'].forEach(k => { const s = stepState(m.id, k, r); pips.append(el('i',{class: stepDone(s) ? 'd' : (isN && nextStepOf(m.id) === k) ? 'c' : ''})); });
       const ns = isN && lessonStarted(m.id) ? resumeStep(m.id) : null;
-      ol.append(el('li',{class:(done ? 'd' : '') + (isN ? ' c' : '')}, el('button',{class:'lrow','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: done ? '✓' : String(i + 1)}), el('span',{}, m.title, ns ? el('span',{class:'sub',text:'Next: ' + LLABEL[ns]}) : null), UN.canLesson(m.id) ? pips : UN.lock(), UN.canLesson(m.id) ? null : el('span',{class:'sr',text:' (locked)'})))); });
+      ol.append(el('li',{class:(done ? 'd' : '') + (isN ? ' c' : '')}, el('button',{class:'lrow','data-lesson':m.id,onclick:() => learnGo('learn-' + m.id)}, el('span',{class:'n',text: done ? '✓' : String(i + 1)}), el('span',{}, m.title, o.fresh.includes(m.id) ? el('span',{class:'ttag',text:'New'}) : null, ns ? el('span',{class:'sub',text:'Next: ' + LLABEL[ns]}) : null), UN.canLesson(m.id) ? pips : UN.lock(), UN.canLesson(m.id) ? null : el('span',{class:'sr',text:' (locked)'})))); });
     const pend = o.cur && o.practicePending;
-    const label = chapter ? 'Start the opening chapter →' : pend ? 'Practice questions →' : o.done ? 'Review lessons →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
-    const shut = !chapter && !pend && !o.done && n && !UN.canLesson(n.m.id);
+    const label = chapter ? 'Start the opening chapter →' : pend ? 'Practice questions →' : o.done && !o.fresh.length ? 'Review lessons →' : n ? (lessonStarted(n.m.id) ? `Continue lesson ${n.i + 1} →` : `Start lesson ${n.i + 1} →`) : 'Start lesson 1 →';
+    const shut = !chapter && !pend && (!o.done || o.fresh.length) && n && !UN.canLesson(n.m.id);
     const main = el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text: shut ? 'Unlock SQL Lab' : label,onclick:() => shut ? UN.sheet() : chapter ? openDataStart() : pend ? practiceStop(o) : learnGo('learn-' + (n ? n.m.id : ms[0].id))}));
     const all = [...o.exIds, ...o.extraIds], none = !all.some(id => UN.canQ(id, LDS)), left = none ? 0 : all.filter(id => nwProg()[id] !== 'done' && UN.canQ(id, LDS)).length;
     const foot = el('div',{class:'tfoot'},
-      pend ? null : el('button',{class:'lnk tpractice',type:'button',text: o.done ? 'Review practice questions' : left && left < all.length ? `Practice questions · ${left} left` : 'Practice questions',onclick:() => practiceStop({...o, exIds:all})}, none ? UN.lock() : null),
+      pend || !all.length ? null : el('button',{class:'lnk tpractice',type:'button',text: o.done ? 'Review practice questions' : left && left < all.length ? `Practice questions · ${left} left` : 'Practice questions',onclick:() => practiceStop({...o, exIds:all})}, none ? UN.lock() : null),
       ...ms.filter(m => reports[m.id] && UN.canLesson(m.id) && (reqState(m.id)?.done || ms.some(x => lessonComplete(x.id)))).map(m => el('button',{class:'lnk treport','data-report':m.id,type:'button',text:(reqState(m.id)?.done ? '✓ Report: ' : 'Optional report: ') + reports[m.id].title,onclick:() => openReport(m.id)})),
       o.done || !ms.every(m => UN.canLesson(m.id)) ? null : el('button',{class:'lnk',id: compact ? 'topicTestM' : 'topicTest',type:'button',text:'Test out',title:'Already know this? A short check marks it done',onclick:() => learnGo('testout-' + t.id)}),
       sectionDone(o.stop.section) && mixPool(o.stop.section).length ? mixLink(o.stop.section, compact ? 'topicMixM' : 'topicMix') : null,
@@ -1572,7 +1692,7 @@ function topicPanel(o, S, compact){
         ol.append(el('li',{class: ex.length && d === ex.length ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, (ex.find(e => p[e.id] !== 'done') || ex[0] || {}).id)}, el('span',{class:'n',text: ex.length && d === ex.length ? '✓' : '·'}), el('span',{text:l.title}), ex.some(e => UN.canQ(e.id, LDS)) ? el('span',{class:'cnt',text:`${d}/${ex.length}`}) : UN.lock()))); } }
     const pc = o.total ? ` (${o.total})` : '';
     if (o.total) card.append(el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text: o.locked ? 'Unlock SQL Lab' : (o.done ? 'Review practice questions' : o.solved ? 'Continue practice questions' : 'Practice questions') + pc,onclick:() => o.locked ? UN.sheet() : practiceStop(o)})));
-    card.append(ol, el('p',{class:'pnote',text:'Practice only for now. Lessons coming soon.'}));
+    card.append(ol);
     if (o.stop.cards) card.append(el('div',{class:'tfoot'}, el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',type:'button',text:'Cards',onclick:() => cardsOpen(o.stop.cards)})));
   }
   return card;
@@ -1622,10 +1742,10 @@ function homeNext(){
   const S = pathStops(); if (!S.length) return null;
   const cur = S.find(o => o.cur); if (!cur) return null;
   const base = {stop:cur, S, topic:cur.topic || null};
-  if (cur.done && !cur.practicePending) { const more = S.some(o => o.locked && !o.done);   // the open part is finished, the Path goes on
+  if (cur.done && !cur.practicePending && !cur.freshBegun) { const more = S.some(o => o.locked && !o.done && !o.optional);   // the open part is finished, the Path goes on
     return {...base, kind:'finished', more, eyebrow:'Up next', title: more ? 'Foundations are done' : 'You\'ve been all the way round the Path', segs:[], mins:0, run: () => go('path')}; }
-  if (cur.kind === 'learn' && cur.topic && !cur.done && UN.active()) { const n = learnNextIn(cur.topic); if (n && !UN.canLesson(n.m.id)) return {...base, kind:'practice', left: cur.total - cur.solved, started:true, mins:5, eyebrow:`Up next · ${cur.title}`, title:`Practice: ${cur.title}`, segs:[], run: () => practiceStop(cur)}; }
-  if (cur.kind === 'learn' && cur.topic && !cur.done) {
+  if (cur.kind === 'learn' && cur.topic && (!cur.done || cur.freshBegun) && UN.active()) { const n = learnNextIn(cur.topic); if (n && !UN.canLesson(n.m.id)) return {...base, kind:'practice', left: cur.total - cur.solved, started:true, mins:5, eyebrow:`Up next · ${cur.title}`, title:`Practice: ${cur.title}`, segs:[], run: () => practiceStop(cur)}; }
+  if (cur.kind === 'learn' && cur.topic && (!cur.done || cur.freshBegun)) {
     const n = learnNextIn(cur.topic);
     if (n) {
       const lid = n.m.id, r = lrec(lid), started = lessonStarted(lid), ms = cur.topic.lessonMeta;
@@ -1656,7 +1776,7 @@ function homeNextCard(n, {warm, onGo}){
   else if (n.kind === 'lesson') sub = (n.started && n.step ? `Next: ${LLABEL[n.step]}. ` : '') + (n.mins ? `About ${n.mins} minute${n.mins === 1 ? '' : 's'}${n.started ? ' left' : ''}.` : '');
   else if (n.kind === 'practice') sub = `${n.left} question${n.left === 1 ? '' : 's'} left, about ${n.mins} minutes.`;
   else if (n.kind === 'dataset') sub = (n.prompt || '').length > 150 ? n.prompt.slice(0, 147).replace(/\s+\S*$/, '') + '…' : (n.prompt || '');
-  else if (n.kind === 'finished') sub = n.more ? 'Keep them warm with a short session, or look at what comes next on the Path.' : 'Every stop is ticked. Revisit any of them from the Path, or keep your skills warm with a short session.';
+  else if (n.kind === 'finished') sub = n.more ? 'Keep them warm with a short session, or look at what comes next on the Path.' : 'Every stop on the Path is ticked. Revisit any of them, or keep your skills warm with a short session.';
   if (n.away) card.append(el('p',{class:'hsub2 hback',id:'welcomeBack',text:`Welcome back. You were on Lesson ${n.i + 1}, ${LLABEL[n.step || 'understand']}.`}));
   if (sub) card.append(el('p',{class:'hsub2',id:'upSub',text:sub}));
   const tl = n.kind === 'lesson' ? toolLine(n.lid) : n.kind === 'chapter' ? toolLine(DATA_LESSON) : '';
@@ -1684,8 +1804,8 @@ function homePathOverview(S, n){
       if (cur.total) ol.append(el('li',{class: (cur.solved >= cur.total ? 'd' : '') + (n && n.kind === 'practice' ? ' c' : '')}, el('button',{type:'button',onclick:() => practiceStop(cur)}, el('span',{class:'n',text: cur.solved >= cur.total ? '✓' : '·'}), el('span',{text:`Practice questions · ${cur.solved}/${cur.total}`}))));
     } else ol.append(el('li',{class:'c'}, el('button',{type:'button',onclick:() => practiceStop(cur)}, el('span',{class:'n',text:'·'}), el('span',{text:`Practice · ${cur.solved} of ${cur.total} solved`}))));
     sec.append(ol);
-    const nx = S.filter(o => o.i > cur.i && !o.done).slice(0, 3);
-    if (nx.length) { sec.append(el('h3',{class:'hocap',text:'Coming up'}), el('ul',{class:'honext'}, ...nx.map(o => el('li',{}, el('button',{type:'button','data-stop':o.id,onclick:() => pathOpenFromHome(o.id)}, el('span',{class:'dash','aria-hidden':'true'}), el('span',{text:o.title}), el('small',{text: o.kind === 'learn' && o.ts ? `${o.ts.of} lessons` : 'Practice'})))))); }
+    const nx = S.filter(o => o.i > cur.i && !o.done && !o.passed && !o.optional).slice(0, 3);
+    if (nx.length) { sec.append(el('h3',{class:'hocap',text:'Coming up'}), el('ul',{class:'honext'}, ...nx.map(o => el('li',{}, el('button',{type:'button','data-stop':o.id,onclick:() => pathOpenFromHome(o.id)}, el('span',{class:'dash','aria-hidden':'true'}), el('span',{text:o.title}), el('small',{text: o.kind === 'learn' && o.ts ? lessonsN(o.ts.of) : 'Practice'})))))); }
   }
   return sec;
 }
@@ -1698,4 +1818,6 @@ function learnRailLinks(){
 }
 function setTopnav(v){ document.querySelectorAll('#topnav a').forEach(a => { const on = a.dataset.v === v; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); }
 /* Test hook: pretend lesson lid was last touched `days` ago (Welcome back). */
+window.__course = {stops: () => pathStops(), home: () => homeNext(), next: () => learnNext(), placeUndo: () => placeUndo(),   // test hook
+  solve: id => { progress[id] = 'done'; dset('progress', progress); learnAfterPass(exById(id)); }};
 window.__learnAge = (lid, days) => { const a = lrecAll(); const r = a[lid] || {steps:{}, tries:{}}; r.touched = Date.now() - days * 864e5; a[lid] = r; lsset('learn', a); };

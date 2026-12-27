@@ -6,7 +6,7 @@
   "title": "Putting rows into bands with CASE",
   "summary": "Turn a freight charge into a reporting band with a rule for each range.",
   "dataset": "northwind",
-  "minutes": 21,
+  "minutes": 13,
   "difficulty": 1,
   "concepts": [
     "case",
@@ -86,13 +86,27 @@
         "expected": {
           "rowCount": 7,
           "firstRows": [
-            [10374, 3.94, "Low"],
-            [10611, 80.65, "High"],
-            [10792, 23.79, "Low"]
+            [
+              10374,
+              3.94,
+              "Low"
+            ],
+            [
+              10611,
+              80.65,
+              "High"
+            ],
+            [
+              10792,
+              23.79,
+              "Low"
+            ]
           ]
         },
         "explain": "Charges of exactly 30 belong to the middle band. Charges of exactly 60 belong to High.",
-        "concepts": ["case"]
+        "concepts": [
+          "case"
+        ]
       }
     ]
   },
@@ -100,7 +114,7 @@
     {
       "kind": "understand",
       "title": "Understand the idea",
-      "minutes": 3,
+      "minutes": 2,
       "blocks": [
         {
           "type": "text",
@@ -114,63 +128,17 @@
         },
         {
           "type": "text",
-          "md": "A **searched CASE** works this way: the first true WHEN from the top gives the answer; if none is true, ELSE does. Now with freight charges:"
-        },
-        {
-          "type": "visual",
-          "id": "case-bands",
-          "caption": "Five real orders, the same top-to-bottom test.",
-          "alt": "Five orders with their freight: 10248 at 32.38, 10249 at 11.61, 10250 at 65.83, 10251 at 41.34 and 10252 at 51.30. Beside them is a CASE with three rules: below 20 is Low, below 60 is Standard, anything else is High. Each order in turn gets a colored band label from the first rule that is true. At the end, each rule shows how many orders it caught: Low 1 order, Standard 3 orders, High 1 order.",
-          "params": {
-            "mode": "group",
-            "columns": [
-              "OrderID",
-              "Freight"
-            ],
-            "column": "Freight",
-            "newColumn": "freight_band",
-            "rows": [
-              [
-                "10248",
-                32.38
-              ],
-              [
-                "10249",
-                11.61
-              ],
-              [
-                "10250",
-                65.83
-              ],
-              [
-                "10251",
-                41.34
-              ],
-              [
-                "10252",
-                51.3
-              ]
-            ],
-            "bands": [
-              {
-                "when": "Freight < 20",
-                "label": "Low",
-                "lt": 20
-              },
-              {
-                "when": "Freight < 60",
-                "label": "Standard",
-                "lt": 60
-              }
-            ],
-            "elseLabel": "High"
-          }
+          "md": "A **searched CASE** works this way: the first true WHEN from the top gives the answer; if none is true, ELSE does. On freight charges:"
         },
         {
           "type": "text",
           "md": "```sql\nCASE\n    WHEN Freight < 20 THEN 'Low'\n    WHEN Freight < 60 THEN 'Standard'\n    ELSE 'High'\nEND AS freight_band\n```"
         },
-        {"type": "sheet", "id": "sheet-if", "alt": "Four parcels weighing 48, 12, 90 and 20. An IF inside an IF labels them Medium, Small, Large and Medium. CASE is the same thing with one test on each line, and the first test that is true wins."},
+        {
+          "type": "sheet",
+          "id": "sheet-if",
+          "alt": "Four parcels weighing 48, 12, 90 and 20. An IF inside an IF labels them Medium, Small, Large and Medium. CASE is the same thing with one test on each line, and the first test that is true wins."
+        },
         {
           "type": "callout",
           "variant": "bridge",
@@ -192,23 +160,17 @@
               "md": "`np.select([df[\"Freight\"] < 20, df[\"Freight\"] < 60], [\"Low\", \"Standard\"], default=\"High\")` is this CASE. The conditions are checked in order and the first match wins, just like the WHENs."
             }
           }
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "title": "Check the edges",
-          "md": "If Low means under 20 and High starts at 60, write down where exactly 20 and exactly 60 should go. That makes the choice between `<` and `<=` easier."
         }
       ]
     },
     {
       "kind": "see",
       "title": "Run a worked example",
-      "minutes": 4,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
-          "md": "The five orders from the picture, all placed before July 10, 1996. Low is under 20, Standard is under 60, and everything else is High."
+          "md": "Five orders, all placed before July 10, 1996. Low is under 20, Standard is under 60, and everything else is High."
         },
         {
           "type": "sql-example",
@@ -325,7 +287,7 @@
     {
       "kind": "try",
       "title": "Predict, then write",
-      "minutes": 6,
+      "minutes": 4,
       "blocks": [
         {
           "type": "predict",
@@ -389,53 +351,6 @@
           "warmup": true
         },
         {
-          "type": "fill",
-          "id": "f-else",
-          "example": "A product with 12 units misses the first test, so it gets the fallback label.\n\n```sql\nSELECT ProductName,\n  CASE WHEN UnitsInStock = 0\n       THEN 'Empty'\n       ELSE 'Available' END AS stock\nFROM dbo.Products;\n```",
-          "prompt": "Finance checks freight weekly. Label the orders placed July 23 to 29, 1996: Low under 20, Standard under 60, High for the rest. Fill in the keyword that catches everything left over.",
-          "scaffold": [
-            "SELECT OrderID,",
-            "       Freight,",
-            "       CASE",
-            "           WHEN Freight < 20 THEN 'Low'",
-            "           WHEN Freight < 60 THEN 'Standard'",
-            "           [[kw]] 'High'",
-            "       END AS freight_band",
-            "FROM dbo.Orders",
-            "WHERE OrderDate >= '1996-07-23' AND OrderDate < '1996-07-30'",
-            "ORDER BY OrderID;"
-          ],
-          "blanks": [
-            {
-              "name": "kw",
-              "answer": "ELSE",
-              "placeholder": "keyword",
-              "size": "word",
-              "hint": "Which keyword covers every row that no WHEN matched?"
-            }
-          ],
-          "solution": [
-            "SELECT OrderID,",
-            "       Freight,",
-            "       CASE",
-            "           WHEN Freight < 20 THEN 'Low'",
-            "           WHEN Freight < 60 THEN 'Standard'",
-            "           ELSE 'High'",
-            "       END AS freight_band",
-            "FROM dbo.Orders",
-            "WHERE OrderDate >= '1996-07-23' AND OrderDate < '1996-07-30'",
-            "ORDER BY OrderID;"
-          ],
-          "expected": {
-            "rowCount": 5
-          },
-          "explain": "Orders 10263 and 10267 are High (146.06 and 208.58). The 55.28 and 25.73 orders stop at Standard.",
-          "concepts": [
-            "case"
-          ],
-          "difficulty": 1
-        },
-        {
           "type": "write",
           "id": "f-rule",
           "prompt": "The shipping lead wants Norway's charges sorted into bands. Rebuild the first banding query from See it (OrderID, Freight and freight_band from `dbo.Orders`: Low under 20, Standard under 60, High for the rest, sorted by OrderID), with one change: band the orders shipped to Norway (ShipCountry 'Norway').",
@@ -453,15 +368,29 @@
             "ORDER BY OrderID;"
           ],
           "coach": "A row reaches the second test only if it missed the first. Write the tests from the lowest limit upward, then catch what is left.",
-          "concepts": ["case"],
+          "concepts": [
+            "case"
+          ],
           "difficulty": 2,
           "warmup": true,
           "expected": {
             "rowCount": 6,
             "firstRows": [
-              [10387, 93.63, "High"],
-              [10520, 13.37, "Low"],
-              [10639, 38.64, "Standard"]
+              [
+                10387,
+                93.63,
+                "High"
+              ],
+              [
+                10520,
+                13.37,
+                "Low"
+              ],
+              [
+                10639,
+                38.64,
+                "Standard"
+              ]
             ]
           }
         },
@@ -485,24 +414,38 @@
           "expected": {
             "rowCount": 14,
             "firstRows": [
-              [10389, 47.42, "Standard"],
-              [10410, 2.4, "Economy"],
-              [10411, 23.65, "Economy"]
+              [
+                10389,
+                47.42,
+                "Standard"
+              ],
+              [
+                10410,
+                2.4,
+                "Economy"
+              ],
+              [
+                10411,
+                23.65,
+                "Economy"
+              ]
             ]
           },
           "explain": "Each order takes the first band whose test it passes, so the order of the WHEN lines matters.",
-          "concepts": ["case"]
+          "concepts": [
+            "case"
+          ]
         }
       ]
     },
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 6,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
-          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve both to finish this step."
+          "md": "Two questions from a blank editor. Solve either one to finish this step."
         },
         {
           "type": "practice-ref",
@@ -511,14 +454,14 @@
             "CA1.1",
             "CA1.2"
           ],
-          "required": 2
+          "required": 1
         }
       ]
     },
     {
       "kind": "remember",
       "title": "Keep it",
-      "minutes": 2,
+      "minutes": 1,
       "blocks": [
         {
           "type": "predict",

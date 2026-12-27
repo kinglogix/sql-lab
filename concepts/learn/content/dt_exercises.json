@@ -1,0 +1,197 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "northwind",
+  "module": {
+    "id": "dates",
+    "title": "Dates",
+    "course": "intermediate"
+  },
+  "lessons": [
+    {
+      "id": "TR3",
+      "module": "dates",
+      "title": "Parts of a date and gaps",
+      "notes": "**Pull parts out of a date and count the gap between two.**\n```sql\nYEAR(OrderDate)  MONTH(OrderDate)\nDATEDIFF(day, OrderDate, ShippedDate)     -- unit, start, end\n```\n- DATEDIFF counts boundaries crossed: DATEDIFF(year, '1996-12-31', '1997-01-01') is 1.\n- Start first, end second, or the answer goes negative.\n- A missing date gives NULL, not 0."
+    },
+    {
+      "id": "DT2",
+      "module": "dates",
+      "title": "Whole months",
+      "notes": "**From the first day, up to but not including the next first day.**\n```sql\nWHERE OrderDate >= '1997-03-01'\n  AND OrderDate <  '1997-04-01'\n```\n- '1997-03-31' means midnight as March 31 begins, so BETWEEN can lose that day's later rows.\n- MONTH(d) = 3 takes March of every year."
+    },
+    {
+      "id": "DT3",
+      "module": "dates",
+      "title": "Month by month",
+      "notes": "**One row for each month, named by its first day.**\n```sql\nDATEFROMPARTS(YEAR(d), MONTH(d), 1)   -- first day of the month\nEOMONTH(d)                             -- last day of the month\nDATEADD(month, 1, d)                   -- one month later\nDATEADD(day, -30, '1998-05-06')        -- 30 days earlier\n```\n- GROUP BY repeats the whole expression, not the alias.\n- A month with no rows does not appear at all."
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "TR3",
+      "id": "TR3.1",
+      "prompt": "Which orders took the longest to reach the customer?\n\nReturn: OrderID and days_to_ship (table dbo.Orders; days from OrderDate to ShippedDate) for the 5 orders with the largest days_to_ship. Sort by days_to_ship from highest to lowest, then by OrderID.",
+      "hint": "DATEDIFF(day, start, end), then ORDER BY the new column DESC with OrderID as the tiebreaker, then TOP 5.",
+      "check": "5 rows: 10660 (37), 10777 (37), 10380 (35), 10427 (35), 10545 (35).",
+      "note": "Four orders tie at 35 days. The second sort column (OrderID) decides which three make the cut, so the answer is the same every time. Unshipped orders have a NULL gap and sort last in a DESC sort.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT TOP 5 OrderID,\n       DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship\nFROM dbo.Orders\nORDER BY days_to_ship DESC,\n         OrderID;"
+        }
+      ],
+      "short": "Slowest five shipments",
+      "concepts": [
+        "dates",
+        "sort"
+      ],
+      "difficulty": 2
+    },
+    {
+      "lesson": "TR3",
+      "id": "TR3.3",
+      "prompt": "The French sales desk wants to know which orders went out after the date the customer asked for.\n\nReturn: OrderID and days_late (table dbo.Orders; days from RequiredDate to ShippedDate) for orders shipped to France (ShipCountry 'France') where ShippedDate is later than RequiredDate. Sort by days_late from highest to lowest, then by OrderID.",
+      "hint": "Two dates on the same row can be compared like any two values. For the gap, decide which date you count from.",
+      "check": "7 rows. Order 10726 is first, 18 days late.",
+      "note": "Start at the promised date and count to the day it left. An order that has not shipped has no ShippedDate, so it never passes the test.",
+      "short": "Days late to France",
+      "concepts": [
+        "dates",
+        "filter"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT OrderID,\n       DATEDIFF(day, RequiredDate, ShippedDate) AS days_late\nFROM dbo.Orders\nWHERE ShipCountry = 'France'\n  AND ShippedDate > RequiredDate\nORDER BY days_late DESC, OrderID;"
+        }
+      ]
+    },
+    {
+      "lesson": "DT2",
+      "id": "DT2.1",
+      "prompt": "The finance clerk is matching freight bills for March 1997. A bill follows the day an order shipped.\n\nReturn: OrderID, ShippedDate and Freight (table dbo.Orders) for every order shipped in March 1997. Sort by ShippedDate, then OrderID.",
+      "hint": "Which date does the request care about? Then think about where the month starts and where the next one starts.",
+      "check": "32 rows. The first is 10427, shipped 1997-03-03.",
+      "note": "A range from the first day of the month up to, not including, the first day of the next one catches every moment of it.",
+      "short": "Shipped in March 1997",
+      "concepts": [
+        "dates",
+        "filter"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT OrderID, ShippedDate, Freight\nFROM dbo.Orders\nWHERE ShippedDate >= '1997-03-01'\n  AND ShippedDate < '1997-04-01'\nORDER BY ShippedDate, OrderID;"
+        }
+      ]
+    },
+    {
+      "lesson": "DT2",
+      "id": "DT2.2",
+      "prompt": "HR is planning work anniversaries for everyone who joined in 1993.\n\nReturn: LastName and HireDate (table dbo.Employees) for employees hired in 1993. Sort by HireDate, then LastName.",
+      "hint": "A year is a longer period of the same kind: it has a first day, and so does the year after.",
+      "check": "3 rows: Peacock, then Buchanan and Suyama.",
+      "note": "YEAR(HireDate) = 1993 also works here. The range keeps the habit that works on big tables and on dates with times.",
+      "short": "Hired in 1993",
+      "concepts": [
+        "dates",
+        "filter"
+      ],
+      "difficulty": 1,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT LastName, HireDate\nFROM dbo.Employees\nWHERE HireDate >= '1993-01-01'\n  AND HireDate < '1994-01-01'\nORDER BY HireDate, LastName;"
+        },
+        {
+          "label": "Another way",
+          "tsql": "SELECT LastName, HireDate\nFROM dbo.Employees\nWHERE YEAR(HireDate) = 1993\nORDER BY HireDate, LastName;"
+        }
+      ]
+    },
+    {
+      "lesson": "DT2",
+      "id": "DT2.3",
+      "prompt": "The German sales lead is closing the books on October through December 1996.\n\nReturn: one row with Orders (how many orders) and TotalFreight (the sum of Freight), from dbo.Orders, for orders shipped to Germany (ShipCountry 'Germany') with an OrderDate in October, November or December 1996.",
+      "hint": "Three months in a row are one period. Where does it start, and what is the first day after it?",
+      "check": "1 row: 12 orders, 984.26 freight.",
+      "note": "One start and one end cover all three months. There is no need to test each month.",
+      "short": "German orders, late 1996",
+      "concepts": [
+        "dates",
+        "filter",
+        "aggregate"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT COUNT(*) AS Orders,\n       SUM(Freight) AS TotalFreight\nFROM dbo.Orders\nWHERE ShipCountry = 'Germany'\n  AND OrderDate >= '1996-10-01'\n  AND OrderDate < '1997-01-01';"
+        }
+      ]
+    },
+    {
+      "lesson": "DT3",
+      "id": "DT3.1",
+      "prompt": "The warehouse manager wants to see how busy the dock was in each month of 1997.\n\nReturn: ShipMonth (the first day of the month) and Shipments (the number of orders shipped that month), from dbo.Orders, for ShippedDate in 1997. Sort by ShipMonth.",
+      "hint": "Every order in the same month needs to turn into the same date before you can count them together.",
+      "check": "12 rows, January to December 1997.",
+      "note": "Year and month go into the label together, so a month of one year never joins the same month of another.",
+      "short": "Shipments by month, 1997",
+      "concepts": [
+        "dates",
+        "group-by"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT DATEFROMPARTS(YEAR(ShippedDate), MONTH(ShippedDate), 1) AS ShipMonth,\n       COUNT(*) AS Shipments\nFROM dbo.Orders\nWHERE ShippedDate >= '1997-01-01' AND ShippedDate < '1998-01-01'\nGROUP BY DATEFROMPARTS(YEAR(ShippedDate), MONTH(ShippedDate), 1)\nORDER BY ShipMonth;"
+        }
+      ]
+    },
+    {
+      "lesson": "DT3",
+      "id": "DT3.2",
+      "prompt": "An accountant is setting up the period labels for the second half of 1996.\n\nReturn: MonthStart (the first day of the month), MonthEnd (the last day of the month) and Orders (the number of orders placed), from dbo.Orders, one row for each month of OrderDate from July through December 1996. Sort by MonthStart.",
+      "hint": "Build the first day of the month first. There is a function that takes a date to the end of its month.",
+      "check": "6 rows. July 1996 ends on the 31st and has 22 orders.",
+      "note": "Group by the month start. The month end comes from the same date, so it can be listed beside it.",
+      "short": "Month start and end",
+      "concepts": [
+        "dates",
+        "group-by",
+        "month-end"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1) AS MonthStart,\n       EOMONTH(DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1)) AS MonthEnd,\n       COUNT(*) AS Orders\nFROM dbo.Orders\nWHERE OrderDate >= '1996-07-01' AND OrderDate < '1997-01-01'\nGROUP BY DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1)\nORDER BY MonthStart;"
+        }
+      ]
+    },
+    {
+      "lesson": "DT3",
+      "id": "DT3.3",
+      "prompt": "The sales manager wants the latest orders for a Monday meeting. Treat May 6, 1998 as today.\n\nReturn: OrderID, CustomerID and OrderDate, from dbo.Orders, for orders placed on or after the date 14 days before May 6, 1998. Sort by OrderDate, then OrderID.",
+      "hint": "Work out the starting date from today, and let SQL do the counting back.",
+      "check": "38 orders, from April 22 on.",
+      "note": "Moving the fixed date keeps the column in WHERE as it is.",
+      "short": "The last two weeks",
+      "concepts": [
+        "dates",
+        "filter"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT OrderID, CustomerID, OrderDate\nFROM dbo.Orders\nWHERE OrderDate >= DATEADD(day, -14, '1998-05-06')\nORDER BY OrderDate, OrderID;"
+        }
+      ]
+    }
+  ]
+}

@@ -474,8 +474,8 @@
             "INNER JOIN dbo.Customers AS c",
             "    ON o.CustomerID = c.CustomerID;"
           ],
-          "next": "jn-02-inner-and-left",
-          "sky": "A JOIN matches on a key. Next: what if a row has no match?"
+          "next": "jn-04-inner-join-at-work",
+          "sky": "A JOIN matches on a key. Next: a join at work, filtered and sorted."
         }
       ]
     }

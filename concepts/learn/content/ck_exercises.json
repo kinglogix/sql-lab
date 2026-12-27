@@ -1,0 +1,150 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "northwind",
+  "module": {
+    "id": "checking",
+    "title": "Checking your work",
+    "course": "window"
+  },
+  "lessons": [
+    {
+      "id": "CK1",
+      "module": "checking",
+      "title": "Find duplicates",
+      "notes": "**Group by what makes two rows the same.**\n```sql\nSELECT CustomerID, OrderDate, COUNT(*)\nFROM dbo.Orders\nGROUP BY CustomerID, OrderDate\nHAVING COUNT(*) > 1;\n```\n- Keep one: ROW_NUMBER() OVER (PARTITION BY ... ORDER BY key), then `= 1`."
+    },
+    {
+      "id": "CK2",
+      "module": "checking",
+      "title": "Totals that match",
+      "notes": "**Count rows and totals before and after a join.**\n```sql\nSELECT 'Before join' AS Step, COUNT(*), SUM(Freight) FROM dbo.Orders\nUNION ALL\nSELECT 'After join', COUNT(*), SUM(o.Freight)\nFROM dbo.Orders AS o\nINNER JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID;\n```\n- Sum the many side to one row per key, then join."
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "CK1",
+      "id": "CK1.1",
+      "prompt": "The warehouse wants to pack together any 1998 orders that one customer placed on the same day, and needs every order number involved.\n\nReturn: CustomerID, OrderDate and OrderID, for each order in dbo.Orders with an OrderDate in 1998 whose CustomerID placed at least one other order that same day. Sort by CustomerID, then OrderID.",
+      "hint": "You need to know how many share a customer and a day, without losing the separate orders.",
+      "check": "6 orders from 3 customers.",
+      "note": "A count over each customer and day keeps every order visible.",
+      "short": "Same customer, same day",
+      "concepts": [
+        "data-quality",
+        "window",
+        "partition-by"
+      ],
+      "difficulty": 4,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH counted AS (\n    SELECT CustomerID, OrderDate, OrderID,\n           COUNT(*) OVER (PARTITION BY CustomerID, OrderDate) AS SameDay\n    FROM dbo.Orders\n    WHERE OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'\n)\nSELECT CustomerID, OrderDate, OrderID\nFROM counted\nWHERE SameDay > 1\nORDER BY CustomerID, OrderID;"
+        }
+      ]
+    },
+    {
+      "lesson": "CK1",
+      "id": "CK1.2",
+      "prompt": "The Brazil rep is planning one visit in each city to start with.\n\nReturn: City, CustomerID and CompanyName, one row for each City of dbo.Customers where Country is 'Brazil': the customer whose CustomerID comes first in A to Z order. Sort by City.",
+      "hint": "Several customers can share a city. Decide what order puts the one you want first.",
+      "check": "4 cities.",
+      "note": "Number inside each city, keep number 1.",
+      "short": "One customer per city",
+      "concepts": [
+        "data-quality",
+        "row-number",
+        "cte"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH numbered AS (\n    SELECT City, CustomerID, CompanyName,\n           ROW_NUMBER() OVER (PARTITION BY City ORDER BY CustomerID) AS Copy\n    FROM dbo.Customers\n    WHERE Country = 'Brazil'\n)\nSELECT City, CustomerID, CompanyName\nFROM numbered\nWHERE Copy = 1\nORDER BY City;"
+        }
+      ]
+    },
+    {
+      "lesson": "CK1",
+      "id": "CK1.3",
+      "prompt": "A courier contract in France is cheaper where the company has more than one business partner in a city.\n\nReturn: City and Companies (how many customers and suppliers together), for cities of dbo.Customers and dbo.Suppliers where Country is 'France' and the total is more than 1. Sort by City.",
+      "hint": "The companies live in two tables. Get them into one list first, and think about which kind of stacking keeps them all.",
+      "check": "2 cities: Nantes and Paris.",
+      "note": "UNION would have removed the very repeats you are counting.",
+      "short": "Shared cities in France",
+      "concepts": [
+        "data-quality",
+        "having",
+        "cte"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH partners AS (\n    SELECT City FROM dbo.Customers WHERE Country = 'France'\n    UNION ALL\n    SELECT City FROM dbo.Suppliers WHERE Country = 'France'\n)\nSELECT City, COUNT(*) AS Companies\nFROM partners\nGROUP BY City\nHAVING COUNT(*) > 1\nORDER BY City;"
+        }
+      ]
+    },
+    {
+      "lesson": "CK2",
+      "id": "CK2.1",
+      "prompt": "Before a sales report goes out, the controller wants proof of what the join to order lines does to 1997 freight.\n\nReturn: two rows with Step, RowsCounted and Freight, for orders with an OrderDate in 1997. One row has Step 'Before join' (dbo.Orders alone), one has Step 'After join' (inner joined to dbo.[Order Details] on OrderID). Sort by Step.",
+      "hint": "Ask the same two things twice, once with the join and once without.",
+      "check": "2 rows. Before the join there are 408 orders.",
+      "note": "A difference between the rows is the doubling to fix.",
+      "short": "Check the 1997 join",
+      "concepts": [
+        "data-quality",
+        "fan-out"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT 'Before join' AS Step, COUNT(*) AS RowsCounted, SUM(Freight) AS Freight\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nUNION ALL\nSELECT 'After join', COUNT(*), SUM(o.Freight)\nFROM dbo.Orders AS o\nINNER JOIN dbo.[Order Details] AS d\n    ON d.OrderID = o.OrderID\nWHERE o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\nORDER BY Step;"
+        }
+      ]
+    },
+    {
+      "lesson": "CK2",
+      "id": "CK2.2",
+      "prompt": "A regional manager needs sales and freight side by side for Austria, Norway and Portugal, and the freight must match the order table.\n\nReturn: ShipCountry, Orders (number of orders), Sales (UnitPrice x Quantity x (1 - Discount), rounded to 2 decimals) and Freight (sum of Freight), for orders in dbo.Orders with a ShipCountry of 'Austria', 'Norway' or 'Portugal' and an OrderDate in 1997, using dbo.[Order Details] for Sales. Sort by ShipCountry.",
+      "hint": "Freight belongs to the order and sales to its lines. What should one row be when you add them up?",
+      "check": "3 countries.",
+      "note": "Bring the lines to one row per order before joining.",
+      "short": "Sales and freight, not doubled",
+      "concepts": [
+        "data-quality",
+        "fan-out",
+        "cte"
+      ],
+      "difficulty": 4,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH lines AS (\n    SELECT OrderID, SUM(UnitPrice * Quantity * (1 - Discount)) AS OrderSales\n    FROM dbo.[Order Details]\n    GROUP BY OrderID\n)\nSELECT o.ShipCountry,\n       COUNT(*) AS Orders,\n       ROUND(SUM(l.OrderSales), 2) AS Sales,\n       SUM(o.Freight) AS Freight\nFROM dbo.Orders AS o\nINNER JOIN lines AS l\n    ON l.OrderID = o.OrderID\nWHERE o.ShipCountry IN ('Austria', 'Norway', 'Portugal')\n  AND o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\nGROUP BY o.ShipCountry\nORDER BY o.ShipCountry;"
+        }
+      ]
+    },
+    {
+      "lesson": "CK2",
+      "id": "CK2.3",
+      "prompt": "Marketing's last regional count did not add up to the customer total, because rows with no region were left out.\n\nReturn: Region (shown as 'No region' where Region is NULL) and Customers (how many), from dbo.Customers. Sort by Customers, largest first, then Region.",
+      "hint": "Empty values still form a group. Give it a name, and check the counts add to the whole table.",
+      "check": "The counts add to 91. 60 have no region.",
+      "note": "Every customer lands in exactly one row.",
+      "short": "Customers by region, all of them",
+      "concepts": [
+        "data-quality",
+        "nulls",
+        "group-by"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT ISNULL(Region, 'No region') AS Region, COUNT(*) AS Customers\nFROM dbo.Customers\nGROUP BY ISNULL(Region, 'No region')\nORDER BY Customers DESC, Region;"
+        }
+      ]
+    }
+  ]
+}

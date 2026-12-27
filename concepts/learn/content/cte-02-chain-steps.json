@@ -6,7 +6,7 @@
   "title": "Chain named query steps",
   "summary": "Build a report in stages so that each CTE can use the result of an earlier one.",
   "dataset": "northwind",
-  "minutes": 21,
+  "minutes": 13,
   "difficulty": 3,
   "concepts": [
     "cte",
@@ -75,7 +75,7 @@
       {
         "type": "write",
         "id": "qc-country-totals",
-        "prompt": "The sales team is comparing Brazil and France for 1997. From `dbo.Orders`, return ShipCountry and total_freight rounded to two decimals for orders shipped to Brazil or France and placed in 1997 (from '1997-01-01' up to, but not including, '1998-01-01'). Use one CTE to define the order batch and another to total freight by country. Sort by ShipCountry.",
+        "prompt": "The sales team is comparing Brazil and France for 1997. From `dbo.Orders`, return ShipCountry and total_freight rounded to two decimals for orders shipped to Brazil or France and placed in 1997. Use one CTE to define the order batch and another to total freight by country. Sort by ShipCountry.",
         "requires": [
           {
             "uses": "CTE",
@@ -101,12 +101,21 @@
         "expected": {
           "rowCount": 2,
           "firstRows": [
-            ["Brazil", 2226.01],
-            ["France", 2467.76]
+            [
+              "Brazil",
+              2226.01
+            ],
+            [
+              "France",
+              2467.76
+            ]
           ]
         },
         "explain": "Each country's orders roll into one row in the second step.",
-        "concepts": ["cte", "group-by"]
+        "concepts": [
+          "cte",
+          "group-by"
+        ]
       }
     ]
   },
@@ -114,7 +123,7 @@
     {
       "kind": "understand",
       "title": "Understand the idea",
-      "minutes": 3,
+      "minutes": 2,
       "blocks": [
         {
           "type": "text",
@@ -128,113 +137,7 @@
         },
         {
           "type": "text",
-          "md": "Use one WITH, then a comma between steps. On orders, `batch` picks them and `country_totals` reads `batch`:"
-        },
-        {
-          "type": "visual",
-          "id": "named-steps",
-          "caption": "One row means something new at each step.",
-          "alt": "Three boxes, read top to bottom, joined by arrows. The first, WITH batch AS, fills in five orders: 10253 Brazil 58.17, 10254 Switzerland 22.98, 10255 Switzerland 148.33, 10256 Brazil 13.97 and 10257 Venezuela 81.91. The second, country_totals, is marked as built from batch and shows one row per country: Brazil 2 orders 72.14, Switzerland 2 orders 171.31, Venezuela 1 order 81.91. The final SELECT reads country_totals and keeps the two countries with at least two orders: Brazil and Switzerland.",
-          "params": {
-            "keyword": "WITH",
-            "steps": [
-              {
-                "name": "batch",
-                "sql": "SELECT OrderID, ShipCountry, Freight FROM Orders WHERE OrderDate >= '1996-07-10' AND OrderDate < '1996-07-17'",
-                "columns": [
-                  "OrderID",
-                  "ShipCountry",
-                  "Freight"
-                ],
-                "rows": [
-                  [
-                    10253,
-                    "Brazil",
-                    58.17
-                  ],
-                  [
-                    10254,
-                    "Switzerland",
-                    22.98
-                  ],
-                  [
-                    10255,
-                    "Switzerland",
-                    148.33
-                  ],
-                  [
-                    10256,
-                    "Brazil",
-                    13.97
-                  ],
-                  [
-                    10257,
-                    "Venezuela",
-                    81.91
-                  ]
-                ],
-                "say": "Step 1: batch picks the orders. One row is one order"
-              },
-              {
-                "name": "country_totals",
-                "sql": "SELECT ShipCountry, COUNT(*) AS order_count, SUM(Freight) AS total_freight FROM batch GROUP BY ShipCountry",
-                "uses": [
-                  "batch"
-                ],
-                "columns": [
-                  "ShipCountry",
-                  "order_count",
-                  "total_freight"
-                ],
-                "rows": [
-                  [
-                    "Brazil",
-                    2,
-                    72.14
-                  ],
-                  [
-                    "Switzerland",
-                    2,
-                    171.31
-                  ],
-                  [
-                    "Venezuela",
-                    1,
-                    81.91
-                  ]
-                ],
-                "say": "Step 2: country_totals reads batch. One row is now one country"
-              },
-              {
-                "name": null,
-                "sql": "SELECT ShipCountry, order_count, total_freight FROM country_totals WHERE order_count >= 2",
-                "uses": [
-                  "country_totals"
-                ],
-                "columns": [
-                  "ShipCountry",
-                  "order_count",
-                  "total_freight"
-                ],
-                "rows": [
-                  [
-                    "Brazil",
-                    2,
-                    72.14
-                  ],
-                  [
-                    "Switzerland",
-                    2,
-                    171.31
-                  ]
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "type": "text",
-          "md": "After each step, say what one row means: one order, then one country."
+          "md": "Use one WITH, then a comma between steps. On orders, `batch` picks them and `country_totals` reads `batch`. After each step, say what one row means: one order, then one country."
         },
         {
           "type": "callout",
@@ -263,7 +166,7 @@
     {
       "kind": "see",
       "title": "Run a worked example",
-      "minutes": 4,
+      "minutes": 2,
       "blocks": [
         {
           "type": "text",
@@ -347,64 +250,14 @@
           "tweaks": [
             "Add `, country_totals AS (...)` back under batch. The query still runs, because an unused CTE is allowed."
           ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "title": "Inspect one step at a time",
-          "md": "While checking the query, point the final SELECT at an earlier CTE. Inspect its rows and totals before moving the SELECT back to the final stage."
         }
       ]
     },
     {
       "kind": "try",
       "title": "Predict, then write",
-      "minutes": 6,
+      "minutes": 5,
       "blocks": [
-        {
-          "type": "predict",
-          "id": "p-row-meaning",
-          "ask": "choice",
-          "question": "Three orders in this batch ship to Brazil. What is order_count for that country?",
-          "sql": [
-            "WITH batch AS (",
-            "    SELECT ShipCountry",
-            "    FROM dbo.Orders",
-            "    WHERE OrderDate < '1996-07-17'",
-            "),",
-            "country_totals AS (",
-            "    SELECT ShipCountry, COUNT(*) AS order_count",
-            "    FROM batch",
-            "    GROUP BY ShipCountry",
-            ")",
-            "SELECT order_count",
-            "FROM country_totals",
-            "WHERE ShipCountry = 'Brazil';"
-          ],
-          "cell": {
-            "row": 0,
-            "column": "order_count"
-          },
-          "choices": [
-            {
-              "text": "1",
-              "value": 1,
-              "correct": false,
-              "why": "There is one output row for Brazil. Its order_count is the number of matching input orders."
-            },
-            {
-              "text": "3",
-              "value": 3,
-              "correct": true
-            }
-          ],
-          "explain": "The second CTE groups three order rows into one row for Brazil and records the count.",
-          "concepts": [
-            "cte",
-            "group-by"
-          ],
-          "warmup": true
-        },
         {
           "type": "predict",
           "id": "p-grain",
@@ -498,8 +351,8 @@
         {
           "type": "write",
           "id": "f-chain-where",
-          "prompt": "Finance is reviewing January 1998 by country. Rebuild the two steps from See it (a CTE named batch from `dbo.Orders`, then country_totals reading from it). Two changes: batch holds orders placed from '1998-01-01' up to, but not including, '1998-02-01', and you only need the counts. Return: ShipCountry, order_count, for every country, sorted by ShipCountry.",
-          "review": "Finance is reviewing January 1998 by country. Write two CTEs: one holding the orders in `dbo.Orders` placed from '1998-01-01' up to, but not including, '1998-02-01', and one that counts those by ShipCountry. Return ShipCountry and order_count for every country, sorted by ShipCountry.",
+          "prompt": "Finance is reviewing January 1998 by country. Rebuild the two steps from See it (a CTE named batch from `dbo.Orders`, then country_totals reading from it). Two changes: batch holds orders placed in January 1998, and you only need the counts. Return: ShipCountry, order_count, for every country, sorted by ShipCountry.",
+          "review": "Finance is reviewing January 1998 by country. Write two CTEs: one holding the orders in `dbo.Orders` placed in January 1998, and one that counts those by ShipCountry. Return ShipCountry and order_count for every country, sorted by ShipCountry.",
           "solution": [
             "WITH batch AS (",
             "    SELECT ShipCountry",
@@ -515,7 +368,10 @@
             "ORDER BY ShipCountry;"
           ],
           "example": "First keep active products. Then count them by supplier. Only now can the last query check the count.\n\n```sql\nWITH active_items AS (\n  SELECT SupplierID FROM dbo.Products\n  WHERE Discontinued = 0\n), sizes AS (\n  SELECT SupplierID, COUNT(*) AS items\n  FROM active_items\n  GROUP BY SupplierID\n)\nSELECT SupplierID FROM sizes\nWHERE items >= 3;\n```",
-          "concepts": ["cte", "group-by"],
+          "concepts": [
+            "cte",
+            "group-by"
+          ],
           "difficulty": 2,
           "requires": [
             {
@@ -527,9 +383,18 @@
           "expected": {
             "rowCount": 14,
             "firstRows": [
-              ["Argentina", 2],
-              ["Austria", 3],
-              ["Belgium", 2]
+              [
+                "Argentina",
+                2
+              ],
+              [
+                "Austria",
+                3
+              ],
+              [
+                "Belgium",
+                2
+              ]
             ]
           }
         },
@@ -537,7 +402,7 @@
           "type": "write",
           "id": "w-chain",
           "example": "Name a set of low prices, then find the highest of those prices per category.\n\n```sql\nWITH budget AS (\n  SELECT CategoryID, UnitPrice\n  FROM dbo.Products WHERE UnitPrice < 20\n), limits AS (\n  SELECT CategoryID, MAX(UnitPrice) AS high\n  FROM budget GROUP BY CategoryID\n)\nSELECT CategoryID, high FROM limits\nORDER BY high DESC;\n```",
-          "prompt": "Finance now wants only the busy countries from January 1998. Build a report from `dbo.Orders` with ShipCountry, order_count and total_freight rounded to two decimals, for orders placed from '1998-01-01' up to, but not including, '1998-02-01'. Define the batch and the country totals in separate CTEs. Show only countries with at least 4 orders and sort by ShipCountry.",
+          "prompt": "Finance now wants only the busy countries from January 1998. Build a report from `dbo.Orders` with ShipCountry, order_count and total_freight rounded to two decimals, for orders placed in January 1998. Define the batch and the country totals in separate CTEs. Show only countries with at least 4 orders and sort by ShipCountry.",
           "requires": [
             {
               "uses": "CTE",
@@ -565,24 +430,39 @@
           "expected": {
             "rowCount": 5,
             "firstRows": [
-              ["Brazil", 6, 359.84],
-              ["France", 8, 375.05],
-              ["Germany", 9, 923.04]
+              [
+                "Brazil",
+                6,
+                359.84
+              ],
+              [
+                "France",
+                8,
+                375.05
+              ],
+              [
+                "Germany",
+                9,
+                923.04
+              ]
             ]
           },
           "explain": "The filter on order_count works in the last step because country_totals already holds the counts.",
-          "concepts": ["cte", "group-by"]
+          "concepts": [
+            "cte",
+            "group-by"
+          ]
         }
       ]
     },
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 6,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
-          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve any two to finish this step."
+          "md": "Two questions from a blank editor. Solve either one to finish this step."
         },
         {
           "type": "practice-ref",
@@ -591,14 +471,14 @@
             "CT2.1",
             "CT2.2"
           ],
-          "required": 2
+          "required": 1
         }
       ]
     },
     {
       "kind": "remember",
       "title": "Keep it",
-      "minutes": 2,
+      "minutes": 1,
       "blocks": [
         {
           "type": "predict",

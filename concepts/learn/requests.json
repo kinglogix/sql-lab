@@ -258,5 +258,220 @@
     "answer": 2,
     "explain": "UK: 12 of 218 shipped orders were late (5.5%). WA: 25 of 591 (4.2%). The gap is small, and several things could cause it.",
     "model": "Late orders are slightly more common for orders taken in the UK, 5.5% against 4.2%. I would check carriers and stock on those orders before drawing any conclusion about people."
+  },
+  "big-dispatch": {
+    "title": "Is dispatch getting faster?",
+    "who": "The dispatch lead has seen the average days to ship fall this spring and wants to announce it.",
+    "prompt": "Look at orders placed from October 1, 1997 onwards; the latest is dated May 6, 1998. Days to ship are calendar days from the order date to the shipped date. Show each month as its first day.",
+    "builds": {
+      "text": "Dates and Summarizing",
+      "stop": "dates"
+    },
+    "parts": [
+      {
+        "ask": "For each order month, show the month and how many orders were placed.",
+        "hint": "Each order needs to know the first day of its month before anything is counted.",
+        "solution": "SELECT DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1) AS OrderMonth, COUNT(*) AS Orders\nFROM dbo.Orders\nWHERE OrderDate >= '1997-10-01'\nGROUP BY DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1);"
+      },
+      {
+        "ask": "Add the average days to ship, to 1 decimal.",
+        "hint": "An average of whole days loses its decimals unless one side of it is a decimal.",
+        "solution": "SELECT DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1) AS OrderMonth, COUNT(*) AS Orders,\n  ROUND(AVG(DATEDIFF(day, OrderDate, ShippedDate) * 1.0), 1) AS AvgDays\nFROM dbo.Orders\nWHERE OrderDate >= '1997-10-01'\nGROUP BY DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1);"
+      },
+      {
+        "ask": "Before anyone announces it, add how many orders from each month have not shipped yet.",
+        "hint": "Counting all rows and counting a column that can be empty give different answers.",
+        "solution": "SELECT DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1) AS OrderMonth, COUNT(*) AS Orders,\n  ROUND(AVG(DATEDIFF(day, OrderDate, ShippedDate) * 1.0), 1) AS AvgDays,\n  COUNT(*) - COUNT(ShippedDate) AS NotShipped\nFROM dbo.Orders\nWHERE OrderDate >= '1997-10-01'\nGROUP BY DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1);"
+      }
+    ],
+    "question": "What do these results support?",
+    "choices": [
+      "Dispatch is clearly faster since April",
+      "The April and May averages are not finished: some of their orders are still waiting",
+      "Dispatch was slowest in February"
+    ],
+    "notes": [
+      "The average only counts orders that have shipped. Look at how many April and May orders are still waiting.",
+      "",
+      "February has a lower average than the months either side of it. A lower number of days means faster."
+    ],
+    "answer": 1,
+    "explain": "April shows 6.7 days and May 2.5, but 11 April orders and 10 May orders have not shipped. Each will take longer than the time already counted or be cancelled.",
+    "model": "I would not announce it yet: 21 orders from April and May are still waiting. Compare those months again once they have shipped."
+  },
+  "big-titles": {
+    "title": "Who gets the newsletter?",
+    "who": "Marketing wants to send different editions to sales, marketing and owner contacts.",
+    "prompt": "Each customer has one contact with a job title. A quick way to sort them is by the first word of the title, or the whole title when it is a single word. Count every customer once in the first part.",
+    "builds": {
+      "text": "Text and CASE WHEN",
+      "stop": "text"
+    },
+    "parts": [
+      {
+        "ask": "Count contacts by the first word of their job title.",
+        "hint": "Add a space to the end of the title so there is always one to find.",
+        "solution": "SELECT LEFT(ContactTitle, CHARINDEX(' ', ContactTitle + ' ') - 1) AS FirstWord, COUNT(*) AS Contacts\nFROM dbo.Customers\nGROUP BY LEFT(ContactTitle, CHARINDEX(' ', ContactTitle + ' ') - 1);"
+      },
+      {
+        "ask": "Now check it another way. In one row, count the titles that contain Sales, that contain Marketing and that contain Owner, in that order.",
+        "hint": "Each column counts the rows where the word appears anywhere in the title.",
+        "solution": "SELECT SUM(CASE WHEN ContactTitle LIKE '%Sales%' THEN 1 ELSE 0 END) AS Sales,\n  SUM(CASE WHEN ContactTitle LIKE '%Marketing%' THEN 1 ELSE 0 END) AS Marketing,\n  SUM(CASE WHEN ContactTitle LIKE '%Owner%' THEN 1 ELSE 0 END) AS Owners\nFROM dbo.Customers;"
+      }
+    ],
+    "question": "What do these results support?",
+    "choices": [
+      "The first word is enough to build the three mailing lists",
+      "The three counts in the second part can be added to get the number of people",
+      "The first word misses some sales contacts, and someone can belong on two lists"
+    ],
+    "notes": [
+      "Compare the Sales figure in both parts. Titles such as Assistant Sales Agent start with another word.",
+      "A title can contain two of the words, such as Owner/Marketing Assistant, so adding would count that person twice.",
+      ""
+    ],
+    "answer": 2,
+    "explain": "The first word finds 40 sales contacts, while 43 titles contain Sales. Owner/Marketing Assistant counts under both Marketing and Owner.",
+    "model": "I would build the lists from words anywhere in the title, which finds 43 sales contacts, and decide which edition a person with two roles gets."
+  },
+  "big-meetup": {
+    "title": "Where to hold the UK trade day",
+    "who": "The events lead wants one city for a day with our UK customers and suppliers.",
+    "prompt": "Both customers and suppliers are invited, and only companies based in the UK. Label each company 'Customer' or 'Supplier'.",
+    "builds": {
+      "text": "Stacking and comparing",
+      "stop": "stacking"
+    },
+    "parts": [
+      {
+        "ask": "Make one invitation list: city, company name and the label.",
+        "hint": "The two groups are stored apart. Put one result on top of the other, with a fixed label in each.",
+        "solution": "SELECT City, CompanyName, 'Customer' AS Kind\nFROM dbo.Customers\nWHERE Country = 'UK'\nUNION ALL\nSELECT City, CompanyName, 'Supplier'\nFROM dbo.Suppliers\nWHERE Country = 'UK';"
+      },
+      {
+        "ask": "For each city, show how many customers and how many suppliers are on the list.",
+        "hint": "Build on the stacked list, and let each column count one label.",
+        "solution": "WITH guests AS (\nSELECT City, CompanyName, 'Customer' AS Kind\nFROM dbo.Customers\nWHERE Country = 'UK'\nUNION ALL\nSELECT City, CompanyName, 'Supplier'\nFROM dbo.Suppliers\nWHERE Country = 'UK'\n)\nSELECT City,\n  SUM(CASE WHEN Kind = 'Customer' THEN 1 ELSE 0 END) AS Customers,\n  SUM(CASE WHEN Kind = 'Supplier' THEN 1 ELSE 0 END) AS Suppliers\nFROM guests\nGROUP BY City;"
+      }
+    ],
+    "question": "What do these results support?",
+    "choices": [
+      "London has the most of our UK companies, though not who would attend",
+      "Every UK supplier is in London",
+      "A London day guarantees that customers and suppliers will do business"
+    ],
+    "notes": [
+      "",
+      "Check the Manchester row of the second part.",
+      "Addresses show who is nearby. They say nothing about who wants to meet."
+    ],
+    "answer": 0,
+    "explain": "London has 6 customers and 1 supplier, 7 of the 9 companies. Manchester has a supplier and Cowes a customer.",
+    "model": "London is the practical choice, with 7 of the 9 companies. I would ask the Manchester and Cowes companies whether they can travel before booking."
+  },
+  "big-double": {
+    "title": "Were orders entered twice?",
+    "who": "An order clerk has spotted a customer with two orders on one day and fears double entry.",
+    "prompt": "Check orders placed from January 1, 1998 onwards. A suspect pair is two or more orders from the same customer on the same day.",
+    "builds": {
+      "text": "Checking your work and Joins",
+      "stop": "checking"
+    },
+    "parts": [
+      {
+        "ask": "List each suspect customer and date, with the number of orders.",
+        "hint": "Group by both things that must match, then keep the groups with more than one order.",
+        "solution": "SELECT CustomerID, OrderDate, COUNT(*) AS Orders\nFROM dbo.Orders\nWHERE OrderDate >= '1998-01-01'\nGROUP BY CustomerID, OrderDate\nHAVING COUNT(*) > 1;"
+      },
+      {
+        "ask": "To compare them, show every line on those orders: customer, order number, product number and quantity.",
+        "hint": "Keep your list of suspects as a named step, and match orders to it on both columns.",
+        "solution": "WITH suspects AS (\n    SELECT CustomerID, OrderDate\n    FROM dbo.Orders\n    WHERE OrderDate >= '1998-01-01'\n    GROUP BY CustomerID, OrderDate\n    HAVING COUNT(*) > 1\n)\nSELECT o.CustomerID, o.OrderID, d.ProductID, d.Quantity\nFROM suspects AS s\nJOIN dbo.Orders AS o ON o.CustomerID = s.CustomerID AND o.OrderDate = s.OrderDate\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID;"
+      }
+    ],
+    "question": "What do these results support?",
+    "choices": [
+      "These are double entries, so the second order in each pair should be cancelled",
+      "The pairs are not copies: no product appears on both orders of a pair",
+      "The customers meant to split their orders between two carriers"
+    ],
+    "notes": [
+      "Compare the products within each pair before cancelling anything.",
+      "",
+      "Nothing in these results mentions carriers, or why there are two orders."
+    ],
+    "answer": 1,
+    "explain": "There are 3 pairs, and within each the two orders hold different products. That rules out straight copies but does not say why they were separate.",
+    "model": "I would not cancel anything: the 3 pairs hold different products. If packing them together would save freight, I would raise that with the customers."
+  },
+  "big-tenure": {
+    "title": "Who joined before their manager?",
+    "who": "HR is setting up a mentoring plan and assumes each manager has been here longest.",
+    "prompt": "Each employee record points to that person’s manager, who is also an employee. One person has no manager. Count days as calendar days.",
+    "builds": {
+      "text": "Joins and Dates",
+      "stop": "joins"
+    },
+    "parts": [
+      {
+        "ask": "For everyone, show last name and hire date, then the manager’s last name and hire date.",
+        "hint": "The managers are in the same table. Use two nicknames, and keep the person with nobody above.",
+        "solution": "SELECT e.LastName, e.HireDate, m.LastName AS Manager, m.HireDate AS ManagerHired\nFROM dbo.Employees AS e\nLEFT JOIN dbo.Employees AS m ON m.EmployeeID = e.ReportsTo;"
+      },
+      {
+        "ask": "Keep only those hired before their manager, and add how many days earlier.",
+        "hint": "Compare the two hire dates, and count from the earlier one to the later one.",
+        "solution": "SELECT e.LastName, e.HireDate, m.LastName AS Manager, m.HireDate AS ManagerHired,\n  DATEDIFF(day, e.HireDate, m.HireDate) AS DaysEarlier\nFROM dbo.Employees AS e\nINNER JOIN dbo.Employees AS m ON m.EmployeeID = e.ReportsTo\nWHERE e.HireDate < m.HireDate;"
+      }
+    ],
+    "question": "What do these results support?",
+    "choices": [
+      "These employees are more experienced than their manager",
+      "Two people joined the company before their manager did",
+      "The manager was promoted over them"
+    ],
+    "notes": [
+      "A hire date says when someone joined here. Earlier jobs and skills are not in these columns.",
+      "",
+      "There is no promotion history here, only hire dates and who reports to whom."
+    ],
+    "answer": 1,
+    "explain": "Davolio joined 105 days and Leverling 135 days before Fuller. That is time at this company, not total experience.",
+    "model": "Davolio and Leverling joined before Fuller, so the plan should not assume managers have been here longest. I would ask people what they want to learn."
+  },
+  "big-produce": {
+    "title": "Who has never bought produce?",
+    "who": "The France rep wants to know which accounts to show the produce range.",
+    "prompt": "Look at customers based in France, across all orders on file. Produce is one of the product categories.",
+    "builds": {
+      "text": "Joins and Subqueries",
+      "stop": "joins"
+    },
+    "parts": [
+      {
+        "ask": "List each French customer with the number of orders they have placed. Show 0 for none.",
+        "hint": "Keep customers with no orders, and count something that is empty for them.",
+        "solution": "SELECT c.CompanyName, COUNT(o.OrderID) AS Orders\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nWHERE c.Country = 'France'\nGROUP BY c.CompanyName;"
+      },
+      {
+        "ask": "Keep only those who have never ordered anything from the Produce category.",
+        "hint": "Ask, for each customer, whether any order line of theirs is produce, and keep those where none is.",
+        "solution": "SELECT c.CompanyName, COUNT(o.OrderID) AS Orders\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nWHERE c.Country = 'France'\n  AND NOT EXISTS (\n    SELECT 1\n    FROM dbo.Orders AS x\n    JOIN dbo.[Order Details] AS d ON d.OrderID = x.OrderID\n    JOIN dbo.Products AS p ON p.ProductID = d.ProductID\n    JOIN dbo.Categories AS k ON k.CategoryID = p.CategoryID\n    WHERE x.CustomerID = c.CustomerID AND k.CategoryName = 'Produce'\n  )\nGROUP BY c.CompanyName;"
+      }
+    ],
+    "question": "What do these results support?",
+    "choices": [
+      "These four customers do not like produce",
+      "Four accounts have no produce on record, and one of them has never ordered at all",
+      "Only customers who already order should be on the list"
+    ],
+    "notes": [
+      "No purchase is not a dislike. They may never have been offered it, or may buy it elsewhere.",
+      "",
+      "The data can say who has ordered, but leaving an account off is a sales decision it does not make."
+    ],
+    "answer": 1,
+    "explain": "4 French accounts have never ordered produce. Paris spécialités has 0 orders, so that call is about starting to buy at all.",
+    "model": "I would show produce to the three accounts that already order, and treat Paris spécialités separately as a first sale."
   }
 }

@@ -356,5 +356,91 @@
   "top-n-per-group",
   "share-of-total",
   "cte-chain"
+ ],
+ "G12.1": [
+  "whole-months",
+  "count-rows"
+ ],
+ "G12.2": [
+  "month-by-month",
+  "group-by",
+  "sum-avg-min-max"
+ ],
+ "G12.3": [
+  "date-functions",
+  "whole-months"
+ ],
+ "G12.4": [
+  "date-functions",
+  "calculated-columns"
+ ],
+ "G13.1": [
+  "string-functions",
+  "where-like"
+ ],
+ "G13.2": [
+  "string-functions",
+  "distinct"
+ ],
+ "G13.3": [
+  "string-functions",
+  "group-by"
+ ],
+ "G13.4": [
+  "change-types",
+  "string-functions"
+ ],
+ "G14.1": [
+  "stack-lists",
+  "where-compare"
+ ],
+ "G14.2": [
+  "compare-lists"
+ ],
+ "G14.3": [
+  "compare-lists",
+  "inner-join"
+ ],
+ "G14.4": [
+  "compare-lists",
+  "multi-join"
+ ],
+ "G15.1": [
+  "duplicates",
+  "having",
+  "group-by"
+ ],
+ "G15.2": [
+  "latest-per-group",
+  "row-number",
+  "cte"
+ ],
+ "G15.3": [
+  "matching-totals",
+  "stack-lists",
+  "fan-out"
+ ],
+ "G15.4": [
+  "null-functions",
+  "group-by"
+ ],
+ "G16.1": [
+  "quarters",
+  "cte"
+ ],
+ "G16.2": [
+  "streaks",
+  "row-number",
+  "cte-chain"
+ ],
+ "G16.3": [
+  "came-back",
+  "left-join",
+  "cte"
+ ],
+ "G16.4": [
+  "family-tree",
+  "left-join",
+  "cte"
  ]
 }

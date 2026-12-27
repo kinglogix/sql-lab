@@ -6,7 +6,6 @@
       "course": "window",
       "title": "Window functions",
       "summary": "Keep every row and still see totals, ranks, running sums and last period's value: OVER, PARTITION BY, ROW_NUMBER/RANK, frames, LAG/LEAD, share of total and top N per group.",
-      "minutes": 128,
       "dataset": "northwind",
       "exercises": "window_exercises.json",
       "lessons": [
@@ -24,7 +23,6 @@
       "course": "manip",
       "title": "CASE WHEN",
       "summary": "Give orders a freight band, put urgent rows first, count by condition and decide what to show when a value is missing.",
-      "minutes": 84,
       "dataset": "northwind",
       "exercises": "case_exercises.json",
       "cards": "cards/case-when.json",
@@ -40,7 +38,6 @@
       "course": "manip",
       "title": "Subqueries",
       "summary": "Compare a value with an average, join a summary to its detail, and check whether a matching row exists.",
-      "minutes": 84,
       "dataset": "northwind",
       "exercises": "subq_exercises.json",
       "lessons": [
@@ -56,7 +53,6 @@
       "course": "manip",
       "title": "Correlated subqueries",
       "summary": "Compare each row with its own group, find the latest record for each customer and try a second way to get the same result.",
-      "minutes": 84,
       "dataset": "northwind",
       "exercises": "corr_exercises.json",
       "lessons": [
@@ -72,7 +68,6 @@
       "course": "manip",
       "title": "Named steps (CTEs)",
       "summary": "Build a report in named steps. Summarize, rank and filter, then decide when a temporary table makes sense.",
-      "minutes": 84,
       "dataset": "northwind",
       "exercises": "cte_exercises.json",
       "lessons": [
@@ -88,7 +83,6 @@
       "course": "intro",
       "title": "Your first query",
       "summary": "Read a table, ask for the columns you want, sort the result and keep the top few rows, then rename a column and list each value once.",
-      "minutes": 32,
       "dataset": "northwind",
       "exercises": "fq_exercises.json",
       "bankLessons": {
@@ -106,7 +100,6 @@
       "course": "intermediate",
       "title": "Filtering",
       "summary": "Keep only the rows you want with WHERE: one test, AND and OR, IN, LIKE and ranges, and missing values.",
-      "minutes": 32,
       "dataset": "northwind",
       "lessons": [
         "flt-01-where-basics.json",
@@ -119,18 +112,15 @@
       "id": "transforming",
       "course": "intermediate",
       "title": "Transforming",
-      "summary": "Make new columns from math, keep NULLs from spoiling the answer, divide safely and work with dates and text.",
-      "minutes": 24,
+      "summary": "Make new columns from math, keep NULLs from spoiling the answer and divide safely.",
       "dataset": "northwind",
       "exercises": "trn_exercises.json",
       "bankLessons": {
-        "trn-02-nulls-in-math": "TR2",
-        "trn-03-dates-and-text": "TR3"
+        "trn-02-nulls-in-math": "TR2"
       },
       "lessons": [
         "trn-01-calculated-columns.json",
-        "trn-02-nulls-in-math.json",
-        "trn-03-dates-and-text.json"
+        "trn-02-nulls-in-math.json"
       ]
     },
     {
@@ -138,7 +128,6 @@
       "course": "intermediate",
       "title": "Summarizing",
       "summary": "Squash many rows into one number, one number per group, sort the groups, and filter before or after grouping.",
-      "minutes": 28,
       "dataset": "northwind",
       "lessons": [
         "sum-01-one-number.json",
@@ -151,17 +140,115 @@
       "id": "joins",
       "course": "joins",
       "title": "Joins",
-      "summary": "See why data lives in several tables, join them on a key, keep unmatched rows with LEFT JOIN and avoid double counting.",
-      "minutes": 23,
+      "summary": "Join tables on a key, keep or find the rows with no match, chain several tables, join a table to itself and avoid double counting.",
       "dataset": "northwind",
       "exercises": "jn_exercises.json",
       "bankLessons": {
-        "jn-01-keys-and-why": "JN1"
+        "jn-01-keys-and-why": "JN1",
+        "jn-04-inner-join-at-work": "JN4",
+        "jn-05-find-whats-missing": "JN5",
+        "jn-06-three-tables": "JN6",
+        "jn-07-join-to-itself": "JN7"
       },
       "lessons": [
         "jn-01-keys-and-why.json",
+        "jn-04-inner-join-at-work.json",
         "jn-02-inner-and-left.json",
-        "jn-03-join-then-count.json"
+        "jn-05-find-whats-missing.json",
+        "jn-03-join-then-count.json",
+        "jn-06-three-tables.json",
+        "jn-07-join-to-itself.json"
+      ],
+      "moreExercises": [
+        "jn2_exercises.json"
+      ]
+    },
+    {
+      "id": "dates",
+      "course": "intermediate",
+      "title": "Dates",
+      "summary": "Pull parts out of dates, catch whole months and count month by month.",
+      "dataset": "northwind",
+      "exercises": "dt_exercises.json",
+      "bankLessons": {
+        "trn-03-dates-and-text": "TR3",
+        "dt-02-whole-months": "DT2",
+        "dt-03-month-by-month": "DT3"
+      },
+      "lessons": [
+        "trn-03-dates-and-text.json",
+        "dt-02-whole-months.json",
+        "dt-03-month-by-month.json"
+      ]
+    },
+    {
+      "id": "text",
+      "course": "intermediate",
+      "title": "Text",
+      "summary": "Clean text, take it apart and change types safely.",
+      "dataset": "northwind",
+      "exercises": "tx_exercises.json",
+      "bankLessons": {
+        "tx-01-tidy-text": "TX1",
+        "tx-02-take-text-apart": "TX2",
+        "tx-03-change-types-safely": "TX3"
+      },
+      "lessons": [
+        "tx-01-tidy-text.json",
+        "tx-02-take-text-apart.json",
+        "tx-03-change-types-safely.json"
+      ]
+    },
+    {
+      "id": "stacking",
+      "course": "manip",
+      "title": "Stacking and comparing",
+      "summary": "Stack two results, and find what they share or what only one has.",
+      "dataset": "northwind",
+      "exercises": "st_exercises.json",
+      "bankLessons": {
+        "st-01-stack-lists": "ST1",
+        "st-02-compare-lists": "ST2"
+      },
+      "lessons": [
+        "st-01-stack-lists.json",
+        "st-02-compare-lists.json"
+      ]
+    },
+    {
+      "id": "checking",
+      "course": "window",
+      "title": "Checking your work",
+      "summary": "Find duplicates and make totals match before you send a report.",
+      "dataset": "northwind",
+      "exercises": "ck_exercises.json",
+      "bankLessons": {
+        "ck-01-find-duplicates": "CK1",
+        "ck-02-totals-that-match": "CK2"
+      },
+      "lessons": [
+        "ck-01-find-duplicates.json",
+        "ck-02-totals-that-match.json"
+      ]
+    },
+    {
+      "id": "analysis",
+      "course": "window",
+      "title": "Analysis",
+      "summary": "Quarters, streaks, returning customers and family trees. Optional.",
+      "dataset": "northwind",
+      "exercises": "an_exercises.json",
+      "bankLessons": {
+        "an-01-quarters-and-percentiles": "AN1",
+        "an-02-streaks-and-gaps": "AN2",
+        "an-03-who-came-back": "AN3",
+        "an-04-a-family-tree": "AN4"
+      },
+      "lessons": [
+        "an-01-quarters-and-percentiles.json",
+        "an-02-streaks-and-gaps.json",
+        "an-03-who-came-back.json",
+        "an-04-a-family-tree.json"
       ]
     }
   ]

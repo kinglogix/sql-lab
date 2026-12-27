@@ -13,7 +13,7 @@ Q = {e['id']: e for e in json.load(open('site/questions.json'))['exercises']}
 IDX = json.load(open('site/learn/index.json'))
 SEC = {s['topic']: s['section'] for s in IDX['path']['stops'] if s.get('topic')}
 LESSONS = [m for t in IDX['topics'] if SEC[t['id']] == 'foundations' for m in t['lessonMeta']]
-LAST = 'jn-03-join-then-count'
+LAST = 'jn-07-join-to-itself'
 VIEWS = [('360', dict(viewport={'width':360,'height':740}, has_touch=True, is_mobile=True)),
          ('412', dict(viewport={'width':412,'height':915}, has_touch=True, is_mobile=True)),
          ('1366', dict(viewport={'width':1366,'height':820}))]

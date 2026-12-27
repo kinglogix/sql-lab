@@ -12,11 +12,35 @@ from data_start import ROOT, VIEWPORTS, standalone_url
 def scenarios():
     cases = json.loads((ROOT / 'concepts/learn/apply.json').read_text())
     index = json.loads((ROOT / 'dist/app/learn/index.json').read_text())
-    endpoints = {t['lessonMeta'][-1]['id'] for t in index['topics']}
-    assert set(cases) == endpoints, set(cases) ^ endpoints
+    owned = set()
+    for topic in index['topics']:
+        ids = [m['id'] for m in topic['lessonMeta'] if m['id'] in cases]
+        assert len(ids) == 1, (topic['id'], ids)
+        owned.update(ids)
+    assert set(cases) == owned, set(cases) - owned
     for lid, case in cases.items():
         assert len(set(case['choices'])) == 3 and 0 <= case['answer'] < 3, lid
     return cases
+
+
+def topic_links(page, url, cases):
+    """A finished lesson puts its topic's report at the end of the topic, whichever lesson owns it."""
+    index = json.loads((ROOT / 'dist/app/learn/index.json').read_text())
+    firsts = [t['lessonMeta'][0]['id'] for t in index['topics']]
+    page.goto(url)
+    page.evaluate("""ids => localStorage.setItem('nwlab.learn', JSON.stringify(Object.fromEntries(
+        ids.map(id => [id, {steps: {understand: 'done', see: 'done', try: 'done', remember: 'done'}, completedAt: '2026-12-20'}]))))""", firsts)
+    page.goto(url + '#path')
+    page.reload()
+    stops = page.locator('#pathv .stop')
+    expect(stops.first).to_be_visible()
+    shown = []
+    for stop in stops.evaluate_all('els => els.map(e => e.dataset.stop)'):
+        page.locator(f'#pathv .stop[data-stop="{stop}"]').click()
+        expect(page.locator(f'#pathv .stop[data-stop="{stop}"]')).to_have_attribute('aria-pressed', 'true')
+        shown += page.locator('#pathv .treport:visible').evaluate_all('els => els.map(e => e.dataset.report)')
+    assert set(shown) == set(cases), set(cases) ^ set(shown)
+    print('PASS topic links', len(set(shown)))
 
 
 def saved(page, lid):
@@ -106,6 +130,9 @@ if __name__ == '__main__':
                                     has_touch=width < 1000, is_mobile=width < 1000)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
+            if width == 1440:
+                topic_links(page, url, cases)
+                page.evaluate('localStorage.clear()')
             for lid, case in cases.items():
                 if width == 1440 or lid.startswith(('fq-', 'wf-')):
                     challenge(page, url, lid, case, width)

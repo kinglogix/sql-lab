@@ -6,7 +6,7 @@
   "title": "Simple CASE and custom sorting",
   "summary": "Translate exact codes into labels and put report rows in the order people need them.",
   "dataset": "northwind",
-  "minutes": 21,
+  "minutes": 13,
   "difficulty": 2,
   "concepts": [
     "case",
@@ -73,7 +73,8 @@
       },
       {
         "type": "write",
-        "id": "qc-priority", "order": true,
+        "id": "qc-priority",
+        "order": true,
         "prompt": "The Norway desk has time for two carrier reviews. From `dbo.Orders`, return OrderID and ShipVia for the first two orders shipped to Norway (ShipCountry 'Norway'). Put ShipVia 3 first, ShipVia 2 next and all other values last. Within each priority, put the lowest OrderID first.",
         "solution": [
           "SELECT TOP 2 OrderID,",
@@ -90,12 +91,21 @@
         "expected": {
           "rowCount": 2,
           "firstRows": [
-            [10639, 3],
-            [10387, 2]
+            [
+              10639,
+              3
+            ],
+            [
+              10387,
+              2
+            ]
           ]
         },
         "explain": "The priority numbers come before the OrderID, so carrier 3 leads whatever its OrderID is.",
-        "concepts": ["case", "sort"]
+        "concepts": [
+          "case",
+          "sort"
+        ]
       }
     ]
   },
@@ -103,7 +113,7 @@
     {
       "kind": "understand",
       "title": "Understand the idea",
-      "minutes": 3,
+      "minutes": 2,
       "blocks": [
         {
           "type": "text",
@@ -117,64 +127,7 @@
         },
         {
           "type": "text",
-          "md": "`CASE ShipVia WHEN 2 THEN 1` is **simple CASE**: name the column once, then list exact codes. Here it sorts real orders, United first:"
-        },
-        {
-          "type": "visual",
-          "id": "case-bands",
-          "caption": "Each order gets a sort number.",
-          "alt": "Five orders with their ShipVia code: 10248 has 3, 10249 has 1, 10250 has 2, 10251 has 1 and 10252 has 2. Beside them is a CASE for the sort order: code 2 gets 1, code 1 gets 2, anything else gets 3. Each order picks up its sort number: 10250 and 10252 get 1, 10249 and 10251 get 2, 10248 gets 3. The rows then re-sort by that number, ending as 10250, 10252, 10249, 10251, 10248.",
-          "params": {
-            "mode": "order",
-            "columns": [
-              "OrderID",
-              "ShipVia"
-            ],
-            "column": "ShipVia",
-            "newColumn": "sort_key",
-            "rows": [
-              [
-                "10248",
-                3
-              ],
-              [
-                "10249",
-                1
-              ],
-              [
-                "10250",
-                2
-              ],
-              [
-                "10251",
-                1
-              ],
-              [
-                "10252",
-                2
-              ]
-            ],
-            "bands": [
-              {
-                "when": "ShipVia = 2",
-                "label": "United",
-                "eq": 2,
-                "key": 1
-              },
-              {
-                "when": "ShipVia = 1",
-                "label": "Speedy",
-                "eq": 1,
-                "key": 2
-              }
-            ],
-            "elseLabel": "Other",
-            "elseKey": 3
-          }
-        },
-        {
-          "type": "text",
-          "md": "A second sort column, OrderID, breaks ties."
+          "md": "`CASE ShipVia WHEN 2 THEN 1` is **simple CASE**: name the column once, then list exact codes. A second sort column, such as OrderID, breaks ties."
         },
         {
           "type": "callout",
@@ -203,7 +156,7 @@
     {
       "kind": "see",
       "title": "Run a worked example",
-      "minutes": 4,
+      "minutes": 2,
       "blocks": [
         {
           "type": "text",
@@ -315,19 +268,13 @@
           "tweaks": [
             "Remove the CASE line and run again. Where do the two Federal orders go?"
           ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "title": "Give ties a steady order",
-          "md": "Both United orders get priority 1. The extra OrderID sort puts 10250 before 10252 every time."
         }
       ]
     },
     {
       "kind": "try",
       "title": "Predict, then write",
-      "minutes": 6,
+      "minutes": 5,
       "blocks": [
         {
           "type": "predict",
@@ -376,55 +323,31 @@
           "warmup": true
         },
         {
-          "type": "predict",
-          "id": "p-else",
-          "ask": "choice",
-          "question": "Order 10248 has ShipVia code 3. What does `carrier` show?",
-          "sql": [
-            "SELECT CASE ShipVia",
-            "           WHEN 1 THEN 'Speedy'",
-            "           WHEN 2 THEN 'United'",
-            "           ELSE 'Other'",
-            "       END AS carrier",
-            "FROM dbo.Orders",
-            "WHERE OrderID = 10248;"
-          ],
-          "cell": {
-            "row": 0,
-            "column": "carrier"
-          },
-          "choices": [
-            {
-              "text": "Other",
-              "value": "Other",
-              "correct": true
-            },
-            {
-              "text": "Federal",
-              "value": "Federal",
-              "correct": false,
-              "why": "SQL only knows the codes you list. Nothing here says 3 means Federal."
-            },
-            {
-              "text": "NULL",
-              "value": "NULL",
-              "correct": false,
-              "why": "There is an ELSE, so unmatched codes get its label."
-            }
-          ],
-          "explain": "Code 3 matches neither WHEN, so ELSE answers. If you want Federal, add `WHEN 3 THEN 'Federal'`.",
-          "concepts": [
-            "case"
-          ],
-          "difficulty": 1,
-          "warmup": true
-        },
-        {
           "type": "fill",
           "id": "f-simple",
           "example": "A simple CASE compares one column with each value in turn.\n\n```sql\nSELECT ProductName,\n  CASE CategoryID\n    WHEN 1 THEN 'Beverages'\n    WHEN 2 THEN 'Condiments'\n    ELSE 'Other'\n  END AS section\nFROM dbo.Products;\n```",
           "prompt": "The dispatch desk is reviewing orders placed July 10 to 16, 1996. Give each a carrier name. The carrier code is stored as a number, as in the data below. This is a simple CASE, so the column goes once, right after CASE. Fill it in.",
-          "table": {"caption": "dbo.Orders (a few rows)", "columns": ["OrderID", "ShipVia"], "rows": [[10248, 3], [10249, 1], [10250, 2]]},
+          "table": {
+            "caption": "dbo.Orders (a few rows)",
+            "columns": [
+              "OrderID",
+              "ShipVia"
+            ],
+            "rows": [
+              [
+                10248,
+                3
+              ],
+              [
+                10249,
+                1
+              ],
+              [
+                10250,
+                2
+              ]
+            ]
+          },
           "scaffold": [
             "SELECT OrderID,",
             "       CASE [[col]]",
@@ -483,7 +406,8 @@
         },
         {
           "type": "write",
-          "id": "f-order", "order": true,
+          "id": "f-order",
+          "order": true,
           "prompt": "United Package is collecting from the Norway desk first today. Rebuild the pinned-carrier list from See it (OrderID, ShipVia and Freight from `dbo.Orders`; the pinned carrier first, then highest Freight first), this time for orders shipped to Norway (ShipCountry 'Norway'). The change to make: pin ShipVia 2 instead of ShipVia 3, then sort as before.",
           "review": "United Package is collecting from the Norway desk first today. From `dbo.Orders`, for orders shipped to Norway (ShipCountry 'Norway'), return OrderID, ShipVia and Freight. List the orders with ShipVia 2 ahead of all others, then sort by highest Freight first.",
           "solution": [
@@ -496,21 +420,37 @@
             "         Freight DESC;"
           ],
           "coach": "Imagine putting urgent items in pile 1 and the rest in pile 2. An ascending sort reads pile 1 first.",
-          "concepts": ["case", "sort"],
+          "concepts": [
+            "case",
+            "sort"
+          ],
           "difficulty": 2,
           "warmup": true,
           "expected": {
             "rowCount": 6,
             "firstRows": [
-              [10387, 2, 93.63],
-              [10831, 2, 72.19],
-              [10909, 2, 53.05]
+              [
+                10387,
+                2,
+                93.63
+              ],
+              [
+                10831,
+                2,
+                72.19
+              ],
+              [
+                10909,
+                2,
+                53.05
+              ]
             ]
           }
         },
         {
           "type": "write",
-          "id": "w-queue", "order": true,
+          "id": "w-queue",
+          "order": true,
           "example": "For a stock check, bring empty shelves to the front. Product ID settles ties before we take three.\n\n```sql\nSELECT TOP 3 ProductID, UnitsInStock\nFROM dbo.Products\nORDER BY CASE WHEN UnitsInStock = 0\n              THEN 1 ELSE 2 END,\n         ProductID;\n```",
           "prompt": "The Switzerland desk has time to review two orders. From `dbo.Orders`, for orders shipped to Switzerland (ShipCountry 'Switzerland'), return the first two with OrderID and carrier. Use Speedy, United and Federal for ShipVia codes 1, 2 and 3, and Other for any remaining code. Review Speedy orders first, Federal next, then the rest. Within each priority, prefer the lower OrderID.",
           "solution": [
@@ -533,23 +473,32 @@
           "expected": {
             "rowCount": 2,
             "firstRows": [
-              [10537, "Speedy"],
-              [10731, "Speedy"]
+              [
+                10537,
+                "Speedy"
+              ],
+              [
+                10731,
+                "Speedy"
+              ]
             ]
           },
           "explain": "The priority numbers decide the order. TOP 2 then keeps the front of that queue.",
-          "concepts": ["case", "sort"]
+          "concepts": [
+            "case",
+            "sort"
+          ]
         }
       ]
     },
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 6,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
-          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve both to finish this step."
+          "md": "Two questions from a blank editor. Solve either one to finish this step."
         },
         {
           "type": "practice-ref",
@@ -558,14 +507,14 @@
             "CA2.1",
             "CA2.2"
           ],
-          "required": 2
+          "required": 1
         }
       ]
     },
     {
       "kind": "remember",
       "title": "Keep it",
-      "minutes": 2,
+      "minutes": 1,
       "blocks": [
         {
           "type": "predict",

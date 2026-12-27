@@ -79,13 +79,14 @@ async def main():
         await pg.screenshot(path=str(OUT / 'desktop_night.png')); await pg.context.close()
 
         # ===== B. Up next logic, four states =====
-        # 1. new user (the owner's courses, nothing started): the current stop's first lesson, "Start"
+        # 1. new user (the owner's courses, nothing started): the current stop's first lesson, "Start".
+        #    Dates was finished before it was its own stop (kept, its new lessons only offered), so the current stop is Text.
         pg, errs = await page(b, 390, 844, '')
-        t = TOP['case-when']; m0 = t['lessonMeta'][0]
-        check(await txt(pg, '#upEyebrow') == 'Up next · CASE WHEN', f'new: eyebrow ({await txt(pg, "#upEyebrow")})')
+        t = TOP['text']; m0 = t['lessonMeta'][0]
+        check(await txt(pg, '#upEyebrow') == 'Up next · Text', f'new: eyebrow ({await txt(pg, "#upEyebrow")})')
         check(await txt(pg, '#upTitle') == f'Lesson 1: {m0["title"]}', f'new: title ({await txt(pg, "#upTitle")})')
         check(await txt(pg, '#upBtn') == 'Start', 'new: button says Start')
-        check(await pg.locator('#home .hsegs i').count() == 4, 'new: segmented bar has one segment per lesson')
+        check(await pg.locator('#home .hsegs i').count() == len(t['lessonMeta']) == 3, 'new: segmented bar has one segment per lesson')
         await pg.click('#upBtn'); await pg.wait_for_selector('#learnv .stepper li')
         check(await pg.evaluate('location.hash') == '#learn-' + m0['id'], 'new: Start opens lesson 1')
         await pg.context.close()
@@ -116,11 +117,12 @@ async def main():
         # 4. topic done (lessons and all its questions) -> the next topic's first lesson
         learn, prog = topic_done('case-when', True)
         pg, errs = await page(b, 390, 844, ls('learn', learn) + ls('progress', prog))
-        sq = TOP['subqueries']
-        check(await txt(pg, '#upEyebrow') == 'Up next · Subqueries', f'topic done: eyebrow ({await txt(pg, "#upEyebrow")})')
+        # Text now sits behind where they have got to: offered, never pushed, so Up next goes on to the stop after CASE WHEN
+        sq = TOP['stacking']
+        check(await txt(pg, '#upEyebrow') == 'Up next · Stacking lists', f'topic done: eyebrow ({await txt(pg, "#upEyebrow")})')
         check(await txt(pg, '#upTitle') == f'Lesson 1: {sq["lessonMeta"][0]["title"]}', 'topic done: next topic, lesson 1')
         await pg.goto(URL + '#path'); await pg.wait_for_selector('#pathv .pmap', state='attached')
-        check(await pg.get_attribute('.pmap .stop.c', 'data-stop') == 'subqueries', 'topic done: the Path highlights the same stop')
+        check(await pg.get_attribute('.pmap .stop.c', 'data-stop') == 'stacking', 'topic done: the Path highlights the same stop')
         check('d' in (await pg.get_attribute(".pmap .stop[data-stop='case-when']", 'class')).split(), 'topic done: the Path ticks the one before')
         await pg.context.close()
         # 4b. a practice-only stop is current: "Practice: <stop>" (Challenges is the only one left once every course is done)
@@ -209,14 +211,14 @@ async def main():
         # ===== G. holistic: everything removed from the top is still reachable =====
         pg, errs = await page(b, 390, 844, ls('progress', {'1.1': 'done'}) + ls('review', {'1.1': {'solvedAt': '2026-12-01', 'reviews': 0, 'nextDue': '2026-12-12'}}) + ls('cards.fuzzy', {}))
         await pg.click('#bnav button[data-b=path]'); await pg.wait_for_selector('#pathv .pmap', state='attached')
-        check(await pg.get_attribute('.pmap .stop.c', 'data-stop') == 'case-when', 'Path tab opens the Path on the current stop')
+        check(await pg.get_attribute('.pmap .stop.c', 'data-stop') == 'text', 'Path tab opens the Path on the current stop')
         for tab in ['home', 'path', 'practice', 'reference']:
             check(await pg.is_visible(f'#bnav button[data-b={tab}]'), f'bottom nav keeps {tab}')
         check(await pg.locator('#bnav button[data-b=tutor]').count() == 1, 'bottom nav keeps Tutor')
         await pg.context.close()
         pg, errs = await page(b, 1280, 800, ls('progress', {'1.1': 'done'}))
         await pg.click('#seePathWide'); await pg.wait_for_selector('#pathv .pmap', state='attached')
-        check(await pg.get_attribute('.pmap .stop.c', 'data-stop') == 'case-when', 'See all opens the Path on the current stop')
+        check(await pg.get_attribute('.pmap .stop.c', 'data-stop') == 'text', 'See all opens the Path on the current stop')
         await pg.click('#brandBtn'); await pg.click('#home .hover .honext button[data-stop=subqueries]'); await pg.wait_for_selector('#pathv .pmap', state='attached'); await pg.wait_for_timeout(300)
         check(await pg.evaluate('location.hash') == '#path-subqueries' and (await pg.text_content('.pgrid > .topic .tn')).strip() == 'Subqueries', 'tapping a coming-up stop opens the Path on that stop')
         await pg.context.close()

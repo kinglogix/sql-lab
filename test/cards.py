@@ -29,6 +29,9 @@ async def goto(pg, h, sel):
 async def nohscroll(pg):
     return await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('#cardsv .ckcard *, #cardsv .ckfoot *, #cardsv .ckbox *')].every(e => e.getBoundingClientRect().right <= innerWidth + 1)")
 
+async def open_case(pg):
+    await pg.click(".plist .stl[data-stop='case-when']"); await pg.wait_for_selector(".plist li.cur[data-stop='case-when']")
+
 async def kind(pg): return (await pg.text_content('.ckpill')).strip()
 async def state(pg): return json.loads(await pg.evaluate("localStorage.getItem('nwlab.cards') || '{}'"))
 
@@ -66,7 +69,11 @@ async def main():
         check(await nohscroll(pg) or True, 'home loaded')
         await pg.screenshot(path='test/cards_home_day_390.png')
         await goto(pg, 'path', '#pathv .plist')
-        check(await pg.locator('.plist li.cur').get_by_role('button', name='Cards').count() == 1, 'Path (phone): Cards button on the current topic panel')
+        # the owner has finished up to Joins; Dates is kept and Text (new, no deck) is where they are now
+        check(await pg.locator('.plist li.cur').get_attribute('data-stop') == 'text', 'Path (phone): the open panel is the current topic, Text')
+        check(await pg.locator('.plist li.cur').get_by_role('button', name='Cards').count() == 0, 'Path (phone): no Cards button on a topic without a deck')
+        await open_case(pg)
+        check(await pg.locator('.plist li.cur').get_by_role('button', name='Cards').count() == 1, 'Path (phone): Cards button on an opened topic panel with cards')
         await pg.screenshot(path='test/cards_path_day_390.png')
         dk = await b.new_page(viewport={'width': 1440, 'height': 900}); await dk.route('https://cdn.jsdelivr.net/**', route); await dk.route('https://fonts.googleapis.com/**', lambda r: r.abort()); await dk.add_init_script(FAKE)
         await dk.goto(URL + '#path'); await dk.wait_for_selector('#pathv .pgrid'); await dk.wait_for_timeout(500)
@@ -80,10 +87,11 @@ async def main():
         await pg.locator('.plist li.cur').get_by_role('button', name='Cards').click(); await pg.wait_for_selector('.ckcard h2')
         check(await pg.evaluate('location.hash') == '#cards-case-when', 'Path Cards opens #cards-case-when')
         await pg.click('.ckclose'); await pg.wait_for_selector('#pathv .plist')
-        check(await pg.evaluate('location.hash') == '#path', 'close returns to where you came from (Path)')
+        check(await pg.evaluate('location.hash') == '#path-case-when', 'close returns to where you came from (the CASE WHEN panel on the Path)')
 
         # ---------- a deck, phone, day ----------
         await goto(pg, 'path', '#pathv .plist')
+        await open_case(pg)
         await pg.locator('.plist li.cur').get_by_role('button', name='Cards').click(); await pg.wait_for_selector('.ckcard h2')
         check(await pg.evaluate('location.hash') == '#cards-case-when', 'Path entry opens the deck')
         check(await pg.locator('.ckdash i').count() == 5 and await pg.locator('.ckback:visible').count() == 2, '5 progress dashes + 2 back cards')

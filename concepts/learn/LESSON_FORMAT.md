@@ -29,7 +29,7 @@ The validator checks the shape, the lesson rules below, and **runs every query**
 | `topic`, `order` | yes / no | topic = `questions.json` course id (`window`); order = recommended position |
 | `title`, `summary` | yes | title ≤ 60 chars; summary is one sentence for the path card |
 | `dataset` | yes | `northwind` or `credit`; a block may override it (e.g. an `atwork` callout uses `credit`) |
-| `minutes`, `difficulty` | yes | 15–25 min target; difficulty 1–5 (same scale as exercises) |
+| `minutes`, `difficulty` | yes | 8–14 min target (a phone session); difficulty 1–5 (same scale as exercises) |
 | `concepts` | yes | tags taught (see tag list). Skills are tracked per tag. |
 | `prerequisites` | no | `{lessons:[ids], concepts:[tags]}`. Used to suggest the order, never to lock anything. |
 | `objectives` | yes | 1–4 observable "You will be able to…" statements |
@@ -39,6 +39,10 @@ The validator checks the shape, the lesson rules below, and **runs every query**
 | `review` | no | `{status: draft/reviewed/published, author, notes}` |
 
 Each step: `{kind, title, minutes?, concepts?, difficulty?, blocks:[...]}`.
+
+`minutes` is counted as 20 s per text or callout, 40 per picture, 45 per example, 40 per predict, 90 per fill or write, 3 min per required practice question and 20 s for the recap (quick check and spreadsheet card not counted); the lesson is the sum of its steps.
+
+`minutes` is counted as 20 s per text or callout, 40 per picture, 45 per example, 40 per predict, 90 per fill or write, 3 min per required practice question and 20 s for the recap (quick check and spreadsheet card not counted); the lesson is the sum of its steps.
 
 ## Block types
 
@@ -107,6 +111,8 @@ rows in the same order.
 ## Concept tags
 
 Existing: `select filter sort aggregate group-by having nulls case conditional-agg safe-divide join anti-join fan-out subquery correlated exists cte dates month-end data-quality window rank lag-lead running-total`
+
+Added for dates and text: `text types`
 
 Added for window functions: `over window-vs-groupby window-order-of-ops partition-by row-number dense-rank window-frame share-of-total top-n-per-group moving-average`
 

@@ -16,6 +16,29 @@ function plank(y) { y = y || 42; return p('M2 ' + y + 'h44v3.500h-44z', '#b9855a
 
 var ART = {
   'first-query': function () { return plank(23) + tin('Tea', 6, 23, 19) + tin('Honey', 25, 23, 17) + plank(43) + tin('Coffee', 5, 43, 20) + tin('Cocoa', 24, 43, 19); },
+  dates: function () {
+    var days = '', r, c;
+    for (r = 0; r < 3; r++) for (c = 0; c < 4; c++) days += p('M' + (8 + c * 5.5) + ' ' + (18 + r * 6) + 'h3v3h-3z', r === 1 && c === 2 ? '#ad4f37' : '#e2bb8b', 0.9);
+    return p('M5 9h26v33H5z', '#fbf1dc') + p('M5 9h26v6H5z', '#c57a5c') + line('M11 5v7M25 5v7', INK, 2) + days + plant('Aloe', 31, 42, 19, 30) + plank();
+  },
+  text: function () {
+    return p('M4 14h26l8 9-8 9H4z', '#f0d9a8') + '<circle cx="30" cy="23" r="2" fill="#fbf1dc" stroke="' + INK + '" stroke-width="1.200"/>' + line('M9 20h15M9 26h10', INK, 1.6) +
+      line('M39 9l-9 30M45 13L27 36', INK, 1.5) + line('M8 37h9', '#ad4f37', 1.6, ' stroke-dasharray="2.500 2.500"') +
+      '<circle cx="28" cy="39" r="3" fill="none" stroke="#2b6670" stroke-width="2"/><circle cx="25.500" cy="35.500" r="2.500" fill="none" stroke="#2b6670" stroke-width="2"/>' + plank(43);
+  },
+  stacking: function () {
+    var crate = function (x, y) { return p('M' + x + ' ' + y + 'h30v16h-30z', '#d7a875') + line('M' + (x + 1) + ' ' + (y + 5.5) + 'h28M' + (x + 1) + ' ' + (y + 10.500) + 'h28', INK, 1) + line('M' + (x + 7) + ' ' + y + 'v16M' + (x + 23) + ' ' + y + 'v16', INK, 1.3); };
+    return tin('Tea', 11, 11, 11) + tin('Cocoa', 24, 11, 11) + crate(7, 11) + crate(11, 27) + plank(43);
+  },
+  checking: function () {
+    var slip = function (x, y, fill) { return p('M' + x + ' ' + y + 'h17v31l-2.833-2-2.833 2-2.834-2-2.833 2-2.834-2-2.833 2z', fill) + line('M' + (x + 3) + ' ' + (y + 6) + 'h11M' + (x + 3) + ' ' + (y + 11) + 'h11M' + (x + 3) + ' ' + (y + 16) + 'h8', INK, 1.2) + line('M' + (x + 3) + ' ' + (y + 23) + 'h11', '#ad4f37', 2.4); };
+    return slip(4, 8, '#fbf1dc') + slip(27, 8, '#f3e4c4') + line('M21 18h6M21 23h6', '#3f6b45', 2.4) + plank(43);
+  },
+  analysis: function () {
+    var drop = function (x, y, on) { return p('M' + x + ' ' + (y - 3.5) + 'q3.500 4 0 6q-3.500-2 0-6z', on ? '#2b6670' : '#fbf1dc', 1); };
+    return p('M6 4h36v25H6z', '#fbf1dc') + line('M6 11h36', INK, 1.2) + drop(12, 17, 1) + drop(20, 17, 1) + drop(28, 17, 1) + drop(36, 17, 0) + drop(12, 24, 1) + drop(20, 24, 1) + drop(28, 24, 0) + drop(36, 24, 1) +
+      plant('Aloe', 4, 42, 12, 30) + plant('Violet', 22, 42, 12, 30) + plank();
+  },
   filtering: function () {
     return p('M17 4h27v30H17z', '#f3ddae', 1.8) + '<circle cx="24" cy="11" r="3.500" fill="#e5a04f"/>' + line('M30.500 4v30M17 17h27', INK, 1.2) +
       p('M15 33h31v3.500H15z', '#b9855a', 1.4) + plant('Violet', 20, 33, 20, 30) + plank() + plant('Aloe', 1, 42, 17, 30);
@@ -67,7 +90,7 @@ var ART = {
       line('M36 12.500l5 3.500', INK, 1.3) + plank();
   }
 };
-var GROUP = {Show: 'first-query', Keep: 'filtering', Sort: 'sorting', 'Add up': 'summarising', Combine: 'joins', Label: 'case-when', Build: 'ctes', 'Compare rows': 'window-functions'};
+var GROUP = {Show: 'first-query', Keep: 'filtering', Sort: 'sorting', 'Add up': 'summarising', Combine: 'joins', Label: 'case-when', Build: 'ctes', 'Compare rows': 'window-functions', Dates: 'dates', Text: 'text'};
 function svg(key) {
   var draw = ART[key];
   if (!draw || !global.SkyShelf || !global.SkyCast) return '';

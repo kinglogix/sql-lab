@@ -17,7 +17,7 @@ Draft for the owner to approve. Every claim must be true of the build being subm
 **Apple keywords (100):** `sql,learn sql,sql server,t-sql,database,query,joins,pivot,spreadsheet,data analyst,practice`
 
 **What's new (first release, 500):**
-`First release. Write real SQL on your phone, with 40 lessons, 250 practice questions in two worlds, spreadsheet comparisons, a sandbox and a searchable reference. Sky the corgi keeps you company.`
+`First release. Write real SQL on your phone, with 57 lessons, 329 practice questions in two worlds, spreadsheet comparisons, a sandbox and a searchable reference. Sky the corgi keeps you company.`
 
 **Category:** Education.
 
@@ -34,13 +34,14 @@ Run your SQL on a database inside the app and check your answer. A key bar puts 
 away. It helps you type. It does not fill in the answer for you.
 
 START FROM ZERO, OR FIND YOUR SPOT
-New to SQL? Start with a shelf of dog treats and count them. Used SQL before? A few quick cards find where to begin.
+New to SQL? Start with a café's stock shelf and count it. Used SQL before? A few quick cards find where to begin.
 
-40 LESSONS
-From your first query through filtering, totals, joins, CASE, subqueries and CTEs to window functions.
+57 LESSONS
+From your first query through filtering, totals, joins, dates, text, CASE, subqueries and CTEs to window functions and
+checking your own numbers. Seven of them are optional extras.
 
-250 PRACTICE QUESTIONS IN TWO WORLDS
-150 about a small food-import company and 100 about a cosy arena game. There is also a sandbox for your own queries.
+329 PRACTICE QUESTIONS IN TWO WORLDS
+209 about a small food-import company and 120 about a cozy arena game. There is also a sandbox for your own queries.
 
 LOOK IT UP
 Search a plain word such as "pivot", "sort" or "average" and find the SQL for it.
@@ -71,8 +72,8 @@ are trademarks of Microsoft.
 
 | Claim | Check |
 |---|---|
-| 250 questions (150 + 100) | counted `exercises` in `site/questions.json` and `site/datasets/games/questions.json` |
-| 40 lessons | counted the lessons listed in `site/learn/index.json` (the opening chapter is extra) |
+| 329 questions (209 + 120) | counted `exercises` in `site/questions.json` and `site/datasets/games/questions.json` |
+| 57 lessons | counted the lessons listed in `site/learn/index.json` (the opening chapter is extra) |
 | Two worlds | `site/datasets.json` |
 | Spreadsheet comparisons (ten lessons) | counted `"type": "sheet"` blocks in `site/learn/*.json` |
 | "pivot" finds GROUP BY | screenshot 6, from the built app |

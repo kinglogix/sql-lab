@@ -25,7 +25,7 @@ async def main():
             b = await p.chromium.launch()
             for size in ('fold', 'narrow', 'phone'):
                 pg = await open_(b, url, size, LEARNER, 'home')
-                for pid in ('exists-probe', 'named-steps', 'subq-feed', 'join-match'):
+                for pid in ('join-match',):   # the other older pictures left the shortened lessons
                     await pg.goto(url + '#learn-' + WHERE[pid])
                     fig = pg.locator(f'#learnv .sqv[data-sqv="{pid}"]').first; await fig.wait_for(timeout=20000); await pg.wait_for_timeout(500)
                     await fig.evaluate("f => { const s = document.querySelector('#learnv'); s.scrollTop += f.getBoundingClientRect().top - s.getBoundingClientRect().top; }")

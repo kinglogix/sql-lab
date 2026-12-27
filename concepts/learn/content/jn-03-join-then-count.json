@@ -2,7 +2,7 @@
   "format": "sqllab-lesson/1",
   "id": "jn-03-join-then-count",
   "topic": "joins",
-  "order": 3,
+  "order": 5,
   "title": "Join, then count",
   "summary": "Group after a join, and spot the fan-out that makes totals too big.",
   "dataset": "northwind",
@@ -15,7 +15,7 @@
   ],
   "prerequisites": {
     "lessons": [
-      "jn-02-inner-and-left"
+      "jn-05-find-whats-missing"
     ],
     "concepts": [
       "join",
@@ -568,8 +568,8 @@
             "-- count the one side once",
             "COUNT(DISTINCT o.OrderID)"
           ],
-          "next": "case-01-freight-bands",
-          "sky": "That is the Foundations path done. Next: CASE WHEN."
+          "next": "jn-06-three-tables",
+          "sky": "Counting is safe now. Next: three tables and more."
         }
       ]
     }

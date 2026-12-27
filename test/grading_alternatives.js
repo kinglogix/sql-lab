@@ -52,7 +52,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
     'LEFT OUTER JOIN': s => s.replace(/\bLEFT JOIN\b/g, 'LEFT OUTER JOIN'),
     'INNER JOIN as JOIN': s => s.replace(/\bINNER JOIN\b/g, 'JOIN'),
     'TOP (n)': s => s.replace(/\bTOP (\d+)/g, 'TOP ($1)'),
-    "N'' strings": s => s.replace(/(^|[=(,<>]\s*|\b(?:LIKE|THEN|ELSE|AND)\s+)'/g, "$1N'"),
+    "N'' strings": s => s.replace(/'(?:[^']|'')*'/g, "N$&"),   // whole texts only, so '(' stays '('
     'aliases without AS': s => s.replace(/(?<!CAST\([^()]*)\bAS ([A-Za-z_]\w*)\b(?!\s*\()/g, (m, a) => /^(decimal|int|float|date|varchar|numeric)$/i.test(a) ? m : a),
     'lower case': s => s.split(/('(?:[^']|'')*')/).map((p, i) => i % 2 ? p : p.toLowerCase()).join(''),
     'no dbo.': s => s.replace(/\bdbo\./g, ''),
@@ -104,7 +104,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
   hand('fq-04:f-as', 'SELECT DISTINCT s.Country HomeCountry FROM dbo.Suppliers s');
   hand('fq-04:w-countries', 'SELECT DISTINCT o.ShipCountry DeliveryCountry FROM dbo.Orders o ORDER BY o.ShipCountry ASC');
   hand('fq-04:w-countries', 'SELECT ShipCountry AS DeliveryCountry FROM dbo.Orders GROUP BY ShipCountry ORDER BY 1');
-  hand('jn-02:w-anti', "SELECT c.CompanyName FROM Customers c LEFT OUTER JOIN Orders o ON o.CustomerID = c.CustomerID WHERE o.OrderID IS NULL AND (c.Country = N'France' OR c.Country = N'Spain') ORDER BY CompanyName");
+  hand('jn-05:w-anti', "SELECT c.CompanyName FROM Customers c LEFT OUTER JOIN Orders o ON o.CustomerID = c.CustomerID WHERE o.OrderID IS NULL AND (c.Country = N'France' OR c.Country = N'Spain') ORDER BY CompanyName");
   hand('sum-03:w-combo', "SELECT o.ShipCountry, o.ShipVia, COUNT(*) n FROM dbo.Orders o WHERE o.ShipCountry IN ('Austria','Belgium','Denmark') GROUP BY o.ShipVia, o.ShipCountry ORDER BY n DESC, o.ShipCountry, o.ShipVia");
   hand('sum-03:qc-write', "SELECT ShipVia, COUNT(OrderID) AS orders FROM dbo.Orders WHERE ShipCountry = 'Spain' GROUP BY ShipVia ORDER BY orders DESC");
   hand('trn-02:qc-write', 'SELECT LastName, COALESCE(ReportsTo, 0) AS boss_id FROM dbo.Employees');
@@ -138,7 +138,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
   hand('SQ1.2', "SELECT OrderID, ShipCountry, Freight FROM Orders WHERE ShipCountry = 'USA' AND OrderDate >= '1997-10-01' AND OrderDate < '1997-11-01' AND Freight > (SELECT AVG(Freight) FROM Orders WHERE OrderDate >= '1997-10-01' AND OrderDate < '1997-11-01')");   // reported by a learner: no sort, still right
   near('FQ1.3', 'SELECT ContactTitle, ContactName, CompanyName FROM dbo.Suppliers', /Put CompanyName first/);
   near('fq-02:qc-write', 'SELECT CategoryName, Description FROM dbo.Categories', /order the task asks: Description, CategoryName/);
-  near('jn-02:w-anti', "SELECT CompanyName FROM dbo.Customers c WHERE Country IN ('Spain','France') AND NOT EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID) ORDER BY CompanyName", /practices LEFT JOIN/);
+  hand('jn-05:w-anti', "SELECT CompanyName FROM dbo.Customers c WHERE Country IN ('Spain','France') AND NOT EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID) ORDER BY CompanyName");   // the point is finding what is missing, not which way
   near('wf-01:qc-write', 'SELECT ProductName, UnitPrice, (SELECT MAX(UnitPrice) FROM dbo.Products WHERE CategoryID = 4) FROM dbo.Products WHERE CategoryID = 4', /window function \(OVER\)/);
   near('flt-02:w-products', 'SELECT ProductName, CategoryID, UnitPrice FROM dbo.Products WHERE (CategoryID = 3 OR CategoryID = 4) AND UnitPrice > 30', /practices IN:/);
   near('flt-01:w-spain', "SELECT CompanyName, City FROM dbo.Customers WHERE Country = 'France'", /rows?; the expected|values differ/);

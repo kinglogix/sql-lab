@@ -1,0 +1,431 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "jn-04-inner-join-at-work",
+  "topic": "joins",
+  "order": 2,
+  "title": "INNER JOIN at work",
+  "summary": "Join two tables, filter, sort, and know which rows a join leaves out.",
+  "dataset": "northwind",
+  "minutes": 8,
+  "difficulty": 2,
+  "concepts": [
+    "join",
+    "filter",
+    "sort"
+  ],
+  "prerequisites": {
+    "lessons": [
+      "jn-01-keys-and-why"
+    ],
+    "concepts": [
+      "join"
+    ]
+  },
+  "objectives": [
+    "Filter and sort a join using columns from both tables.",
+    "Say which rows an INNER JOIN leaves out."
+  ],
+  "quickCheck": {
+    "intro": "Already filter and sort joins? Get these two right on the first try and this lesson is done.",
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-rows",
+        "ask": "rowcount",
+        "question": "CENTC has one order. PARIS has none. How many rows does this return?",
+        "sql": [
+          "SELECT c.CustomerID,",
+          "       o.OrderID",
+          "FROM dbo.Customers AS c",
+          "INNER JOIN dbo.Orders AS o",
+          "    ON c.CustomerID = o.CustomerID",
+          "WHERE c.CustomerID IN ('CENTC', 'PARIS');"
+        ],
+        "answer": 1,
+        "explain": "One: only CENTC has a match. PARIS drops out.",
+        "concepts": [
+          "join"
+        ],
+        "difficulty": 1
+      },
+      {
+        "type": "write",
+        "id": "qc-write",
+        "prompt": "The buying team wants the dearest drinks first. From `dbo.Products` and `dbo.Categories`, show products whose CategoryName is 'Beverages' and whose UnitPrice is over 40. Return: `ProductName`, `CategoryName`, `UnitPrice`. Sort by UnitPrice, highest first.",
+        "solution": [
+          "SELECT p.ProductName,",
+          "       c.CategoryName,",
+          "       p.UnitPrice",
+          "FROM dbo.Products AS p",
+          "INNER JOIN dbo.Categories AS c",
+          "    ON p.CategoryID = c.CategoryID",
+          "WHERE c.CategoryName = 'Beverages'",
+          "  AND p.UnitPrice > 40",
+          "ORDER BY p.UnitPrice DESC;"
+        ],
+        "expected": {
+          "rowCount": 2,
+          "firstRows": [
+            [
+              "Côte de Blaye",
+              "Beverages",
+              263.5
+            ],
+            [
+              "Ipoh Coffee",
+              "Beverages",
+              46
+            ]
+          ]
+        },
+        "explain": "Two drinks pass both tests.",
+        "concepts": [
+          "join",
+          "filter",
+          "sort"
+        ],
+        "difficulty": 2,
+        "hint": "The name to filter on and the price sit in different tables. Which column do both tables share?"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Understand the idea",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "**What does each ticket cost?** The ticket says the drink. The price is on the menu."
+        },
+        {
+          "type": "visual",
+          "id": "tickets-and-prices",
+          "params": {},
+          "caption": "INNER JOIN answers with matches only.",
+          "alt": "Four tickets: 1 Tea, 2 Coffee, 3 Tea, 4 Matcha. A menu: Coffee 4, Tea 3, Cocoa 5. An INNER JOIN on the drink name copies each price to its ticket: 3, 4 and 3. Matcha has no price and nobody ordered Cocoa, so neither is in the answer."
+        },
+        {
+          "type": "text",
+          "md": "Real reports work the same way. After the join, `WHERE` can test a column from either table, and `ORDER BY` sorts the joined rows. (Real tables match on ID numbers, not names.)"
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: an inner join",
+              "md": "On the Data Source tab, an inner join keeps only rows that match on both sides. A filter shelf is then your `WHERE`."
+            },
+            "excel": {
+              "title": "Excel: merge, then filter and sort",
+              "md": "In Power Query, Merge Queries with the Inner kind keeps matches only. Filtering and sorting the merged table are `WHERE` and `ORDER BY`."
+            },
+            "sheets": {
+              "title": "Sheets: lookup, then filter",
+              "md": "An `XLOOKUP` brings the price beside each ticket, and `FILTER` and `SORT` finish the job. To be like an inner join, you would also remove the #N/A rows."
+            },
+            "powerbi": {
+              "title": "Power BI: Inner in Merge Queries",
+              "md": "Merge Queries with the Inner kind keeps only matching rows. Visual filters and sorting then act like `WHERE` and `ORDER BY`."
+            },
+            "pandas": {
+              "title": "pandas: merge, query, sort",
+              "md": "`orders.merge(shippers, ...)` is an inner join by default. A boolean mask is your `WHERE`, and `sort_values` is your `ORDER BY`."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Run a worked example",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "Dispatch asks: which orders cost more than 500 to ship, and who carried them? `Orders` stores the carrier as `ShipVia`, a number. The name is in `Shippers`."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-heavy",
+          "caption": "Heavy freight and its carrier",
+          "sql": [
+            "SELECT o.OrderID,",
+            "       s.CompanyName,",
+            "       o.Freight",
+            "FROM dbo.Orders AS o",
+            "INNER JOIN dbo.Shippers AS s",
+            "    ON o.ShipVia = s.ShipperID",
+            "WHERE o.Freight > 500",
+            "ORDER BY o.Freight DESC;"
+          ],
+          "expected": {
+            "rowCount": 13,
+            "firstRows": [
+              [
+                10540,
+                "Federal Shipping",
+                1007.64
+              ],
+              [
+                10372,
+                "United Package",
+                890.78
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change `DESC` to `ASC`. Which order now comes first?"
+          ]
+        },
+        {
+          "type": "text",
+          "md": "The test can use the other table too. Here the country belongs to the supplier, while the price belongs to the product."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-germany",
+          "caption": "Products from German suppliers, dearest first",
+          "sql": [
+            "SELECT p.ProductName,",
+            "       s.CompanyName,",
+            "       p.UnitPrice",
+            "FROM dbo.Products AS p",
+            "INNER JOIN dbo.Suppliers AS s",
+            "    ON p.SupplierID = s.SupplierID",
+            "WHERE s.Country = 'Germany'",
+            "ORDER BY p.UnitPrice DESC, p.ProductName;"
+          ],
+          "expected": {
+            "rowCount": 9,
+            "firstRows": [
+              [
+                "Thüringer Rostbratwurst",
+                "Plutzer Lebensmittelgroßmärkte AG",
+                123.79
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change 'Germany' to 'Italy'."
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "Missing rows make no noise",
+          "md": "An `INNER JOIN` drops a row that finds no partner, and nothing warns you. When a report should include everyone, check the row count. Next lesson: how to keep them all."
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Predict, then write",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "p-rows",
+          "ask": "rowcount",
+          "question": "CENTC has one order, FISSA has none, and LAZYK has two. How many rows does this return?",
+          "sql": [
+            "SELECT c.CustomerID,",
+            "       o.OrderID",
+            "FROM dbo.Customers AS c",
+            "INNER JOIN dbo.Orders AS o",
+            "    ON c.CustomerID = o.CustomerID",
+            "WHERE c.CustomerID IN ('CENTC', 'FISSA', 'LAZYK');"
+          ],
+          "answer": 3,
+          "explain": "Three: 1 + 0 + 2. FISSA has nothing to match.",
+          "concepts": [
+            "join"
+          ],
+          "difficulty": 1,
+          "warmup": true,
+          "coach": "Count one row for every match, customer by customer."
+        },
+        {
+          "type": "predict",
+          "id": "p-first",
+          "ask": "choice",
+          "question": "Order 10540 costs 1007.64 to ship and 10372 costs 890.78. Which `OrderID` is in the first row?",
+          "sql": [
+            "SELECT o.OrderID,",
+            "       s.CompanyName",
+            "FROM dbo.Orders AS o",
+            "INNER JOIN dbo.Shippers AS s",
+            "    ON o.ShipVia = s.ShipperID",
+            "WHERE o.OrderID IN (10372, 10540)",
+            "ORDER BY o.Freight DESC;"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "OrderID"
+          },
+          "choices": [
+            {
+              "text": "10540",
+              "correct": true,
+              "value": 10540
+            },
+            {
+              "text": "10372",
+              "correct": false,
+              "value": 10372,
+              "why": "`DESC` puts the larger freight first, and 1007.64 is larger."
+            }
+          ],
+          "explain": "`ORDER BY` may use a column that `SELECT` does not show.",
+          "concepts": [
+            "join",
+            "sort"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "write",
+          "id": "w-rebuild",
+          "coach": "Which table holds each thing you test? Then ask whether one test is enough.",
+          "example": "Join products to suppliers, then test both.\n\n```sql\nSELECT p.ProductName,\n       s.CompanyName\nFROM dbo.Products AS p\nINNER JOIN dbo.Suppliers AS s\n  ON p.SupplierID = s.SupplierID\nWHERE s.Country = 'Japan'\n  AND p.UnitPrice > 20;\n```",
+          "prompt": "Change from See it: only ShipCountry 'Germany', and freight over 300, not 500. Return `OrderID`, `CompanyName`, `Freight` from `dbo.Orders` and `dbo.Shippers`. Sort by Freight, highest first.",
+          "review": "Dispatch is reviewing costly German shipments. From `dbo.Orders` and `dbo.Shippers` (Orders.ShipVia holds the ShipperID), return `OrderID`, `CompanyName` (the shipper) and `Freight` for orders with ShipCountry 'Germany' and Freight over 300. Sort by Freight, highest first.",
+          "solution": [
+            "SELECT o.OrderID,",
+            "       s.CompanyName,",
+            "       o.Freight",
+            "FROM dbo.Orders AS o",
+            "INNER JOIN dbo.Shippers AS s",
+            "    ON o.ShipVia = s.ShipperID",
+            "WHERE o.ShipCountry = 'Germany'",
+            "  AND o.Freight > 300",
+            "ORDER BY o.Freight DESC;"
+          ],
+          "expected": {
+            "rowCount": 6
+          },
+          "explain": "Six German orders pass both tests.",
+          "concepts": [
+            "join",
+            "filter",
+            "sort"
+          ],
+          "difficulty": 1,
+          "hint": "Both new tests are about the order itself. How do you ask for both at once?",
+          "warmup": true
+        },
+        {
+          "type": "write",
+          "id": "w-ireland",
+          "example": "A number on each product points to its category.\n\n```sql\nSELECT p.ProductName,\n       c.CategoryName,\n       p.UnitPrice\nFROM dbo.Products AS p\nINNER JOIN dbo.Categories AS c\n  ON p.CategoryID = c.CategoryID\nWHERE c.CategoryName = 'Seafood'\n  AND p.UnitPrice > 20\nORDER BY p.UnitPrice DESC;\n```",
+          "prompt": "The account manager for Ireland wants to know who took the costly orders. From `dbo.Orders` and `dbo.Employees`, take orders whose ShipCountry is 'Ireland' and whose Freight is over 100. Return: `OrderID`, `LastName`, `Freight`. Sort by Freight, highest first.",
+          "solution": [
+            "SELECT o.OrderID,",
+            "       e.LastName,",
+            "       o.Freight",
+            "FROM dbo.Orders AS o",
+            "INNER JOIN dbo.Employees AS e",
+            "    ON o.EmployeeID = e.EmployeeID",
+            "WHERE o.ShipCountry = 'Ireland'",
+            "  AND o.Freight > 100",
+            "ORDER BY o.Freight DESC;"
+          ],
+          "expected": {
+            "rowCount": 7,
+            "firstRows": [
+              [
+                10897,
+                "Leverling",
+                603.54
+              ]
+            ]
+          },
+          "explain": "Each order picks up the last name of whoever took it.",
+          "concepts": [
+            "join",
+            "filter",
+            "sort"
+          ],
+          "difficulty": 2,
+          "hint": "Which number on an order points to a person?"
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 1,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "A blank editor, checked for you. Solve any two to finish this step."
+        },
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "JN4.1",
+            "JN4.2",
+            "JN4.3"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 1,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-rows",
+          "ask": "rowcount",
+          "question": "From memory: PARIS has no orders. This INNER JOIN asks for PARIS only. How many rows does it return?",
+          "sql": [
+            "SELECT c.CustomerID,",
+            "       o.OrderID",
+            "FROM dbo.Customers AS c",
+            "INNER JOIN dbo.Orders AS o",
+            "    ON c.CustomerID = o.CustomerID",
+            "WHERE c.CustomerID = 'PARIS';"
+          ],
+          "answer": 0,
+          "explain": "No rows. With no match there is nothing to show, and no error either.",
+          "concepts": [
+            "join"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "INNER JOIN returns matches only. Rows without a partner vanish quietly.",
+            "WHERE can test columns from either table.",
+            "ORDER BY sorts the joined rows, highest first with DESC."
+          ],
+          "cheatsheet": [
+            "SELECT o.OrderID, s.CompanyName",
+            "FROM dbo.Orders AS o",
+            "INNER JOIN dbo.Shippers AS s",
+            "    ON o.ShipVia = s.ShipperID",
+            "WHERE o.Freight > 500",
+            "ORDER BY o.Freight DESC;"
+          ],
+          "next": "jn-02-inner-and-left",
+          "sky": "That is the everyday join. Next: keeping rows that have no match."
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "content-writer",
+    "notes": "Course plan: joins. SQL checked with validate.js."
+  }
+}
