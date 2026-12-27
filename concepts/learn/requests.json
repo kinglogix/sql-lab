@@ -2,7 +2,7 @@
   "big-freight": {
     "title": "Is shipping getting more expensive?",
     "who": "The operations lead wants to know which shipping company costs most per order, and whether that is changing.",
-    "prompt": "Freight is the shipping charge on one order. Count every order on file, shipped or not. The orders run from 4 July 1996 to 6 May 1998, so 1996 and 1998 are part years. Round averages to 2 decimals.",
+    "prompt": "Freight is the shipping charge on one order. Count every order on file, shipped or not. The orders run from July 4, 1996 to May 6, 1998, so 1996 and 1998 are part years. Round averages to 2 decimals.",
     "builds": {
       "text": "Joins and Summarizing",
       "stop": "joins"
@@ -42,7 +42,7 @@
   "big-quiet": {
     "title": "Who has gone quiet?",
     "who": "The account manager has time for a round of check-in calls and wants to know who has stopped ordering.",
-    "prompt": "Treat 6 May 1998 as today, the date of the latest order. A customer is quiet if they have placed no order on or after 6 February 1998. That includes customers who have never ordered.",
+    "prompt": "Treat May 6, 1998 as today, the date of the latest order. A customer is quiet if they have placed no order on or after February 6, 1998. That includes customers who have never ordered.",
     "builds": {
       "text": "Joins and Summarizing",
       "stop": "joins"
@@ -59,7 +59,7 @@
         "solution": "SELECT c.CompanyName, MAX(o.OrderDate) AS LastOrder\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nGROUP BY c.CompanyName\nHAVING MAX(o.OrderDate) IS NULL OR MAX(o.OrderDate) < '1998-02-06';",
         "probe": {
           "setup": "UPDATE Orders SET OrderDate = '1998-02-06' WHERE OrderID = (SELECT MAX(OrderID) FROM Orders WHERE CustomerID = 'SEVES');",
-          "feedback": "Check the boundary: an order placed on 6 February 1998 itself means the customer is not quiet."
+          "feedback": "Check the boundary: an order placed on February 6, 1998 itself means the customer is not quiet."
         }
       },
       {
@@ -68,7 +68,7 @@
         "solution": "SELECT c.CompanyName, MAX(o.OrderDate) AS LastOrder, COUNT(o.OrderID) AS Orders\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID\nGROUP BY c.CompanyName\nHAVING MAX(o.OrderDate) IS NULL OR MAX(o.OrderDate) < '1998-02-06';",
         "probe": {
           "setup": "UPDATE Orders SET OrderDate = '1998-02-06' WHERE OrderID = (SELECT MAX(OrderID) FROM Orders WHERE CustomerID = 'SEVES');",
-          "feedback": "Check the boundary: an order placed on 6 February 1998 itself means the customer is not quiet."
+          "feedback": "Check the boundary: an order placed on February 6, 1998 itself means the customer is not quiet."
         }
       }
     ],
@@ -84,8 +84,8 @@
       ""
     ],
     "answer": 2,
-    "explain": "18 customers are quiet, 2 of whom have never ordered. Mère Paillarde has 13 orders and none since 30 October 1997.",
-    "model": "18 customers have no order since 6 February 1998. I would call the once-regular ones first, such as Mère Paillarde and Blondesddsl père et fils, and ask what changed."
+    "explain": "18 customers are quiet, 2 of whom have never ordered. Mère Paillarde has 13 orders and none since October 30, 1997.",
+    "model": "18 customers have no order since February 6, 1998. I would call the once-regular ones first, such as Mère Paillarde and Blondesddsl père et fils, and ask what changed."
   },
   "big-reorder": {
     "title": "What to reorder first",
@@ -142,7 +142,7 @@
   "big-discount": {
     "title": "What discounts cost us",
     "who": "Finance is reviewing discounts and asks what they cost in each product category.",
-    "prompt": "Each order line has its own price, quantity and discount (0.15 means 15% off). Use the price on the order line, across all orders on file, 4 July 1996 to 6 May 1998. Round money to 2 decimals.",
+    "prompt": "Each order line has its own price, quantity and discount (0.15 means 15% off). Use the price on the order line, across all orders on file, July 4, 1996 to May 6, 1998. Round money to 2 decimals.",
     "builds": {
       "text": "Joins and Summarizing",
       "stop": "joins"
@@ -182,7 +182,7 @@
   "big-customers": {
     "title": "Do a few customers carry us?",
     "who": "The sales director is worried that too much depends on a handful of customers.",
-    "prompt": "Sales means price times quantity after discount, using the order lines, for all orders on file (4 July 1996 to 6 May 1998). Freight is not included. Round money to 2 decimals and percentages to 1 decimal.",
+    "prompt": "Sales means price times quantity after discount, using the order lines, for all orders on file (July 4, 1996 to May 6, 1998). Freight is not included. Round money to 2 decimals and percentages to 1 decimal.",
     "builds": {
       "text": "Summarizing and Window functions",
       "stop": "window-functions"
@@ -222,7 +222,7 @@
   "big-late": {
     "title": "Where are the late orders?",
     "who": "A manager has heard complaints about late deliveries and asks whether they cluster around one team area.",
-    "prompt": "Group employees by their region. Where an employee has no region, use their country. An order is late if it shipped after its required date; shipping on that date is on time. Orders not yet shipped are not counted as late (none was overdue on 6 May 1998).",
+    "prompt": "Group employees by their region. Where an employee has no region, use their country. An order is late if it shipped after its required date; shipping on that date is on time. Orders not yet shipped are not counted as late (none was overdue on May 6, 1998).",
     "builds": {
       "text": "Joins, Summarizing and CASE WHEN",
       "stop": "case-when"
@@ -257,6 +257,6 @@
     ],
     "answer": 2,
     "explain": "UK: 12 of 218 shipped orders were late (5.5%). WA: 25 of 591 (4.2%). The gap is small, and several things could cause it.",
-    "model": "Late orders are a little more common for orders taken in the UK, 5.5% against 4.2%. I would check carriers and stock on those orders before drawing any conclusion about people."
+    "model": "Late orders are slightly more common for orders taken in the UK, 5.5% against 4.2%. I would check carriers and stock on those orders before drawing any conclusion about people."
   }
 }

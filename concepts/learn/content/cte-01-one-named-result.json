@@ -106,13 +106,13 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Sky counts her treats once, then wants to use that count."
+          "md": "**How many of each item are on the tray?** Count once, then use that count."
         },
         {
           "type": "visual",
           "id": "mixing-bowl",
           "caption": "Make it, label it, read from it.",
-          "alt": "A basket of ten treats and an empty bowl labeled Counted. The query inside the brackets fills the bowl with one count per kind: Biscuit 4, Carrot 3, Cheese 2, Apple 1. The SELECT after it reads from Counted like a table and lists the kinds, biggest count first."
+          "alt": "A tray of ten items and an empty bin labeled Counted. The query inside the brackets fills the bin with one count per item: Tea 4, Coffee 3, Cocoa 2, Honey 1. The SELECT after it reads from Counted like a table and lists the items, biggest count first."
         },
         {
           "type": "text",
@@ -176,7 +176,7 @@
           "type": "text",
           "md": "A **derived table** puts the same query inside FROM instead. Either name lasts for one statement."
         },
-        {"type": "sheet", "id": "sheet-helper", "alt": "A helper tab called Totals adds up treats per friend, and a Report tab reads from it to show Milo 4 and Pip 3. In SQL the helper tab is WITH Totals AS, and the next SELECT reads from Totals. A helper tab stays in the file; a WITH lasts for one query."},
+        {"type": "sheet", "id": "sheet-helper", "alt": "A helper tab called Totals adds up items per customer, and a Report tab reads from it to show Ben 4 and Priya 3. In SQL the helper tab is WITH Totals AS, and the next SELECT reads from Totals. A helper tab stays in the file; a WITH lasts for one query."},
         {
           "type": "callout",
           "variant": "bridge",

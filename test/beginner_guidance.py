@@ -61,7 +61,7 @@ async def main():
                 assert tasks[-1]['type'] == 'write' and not tasks[-1].get('coach')
                 await page.goto(URL + '#learn-' + lesson['id'])
                 if lesson['id'] == 'fq-01-what-is-a-table':
-                    await expect(page.locator('#learnv')).to_contain_text('one kind of thing')
+                    await expect(page.locator('#learnv')).to_contain_text('one row is one shipping company')
                     await page.locator('#lstepper li').nth(1).get_by_role('button').click()
                     first = page.locator('#learnv .lex').first
                     await first.get_by_role('button', name='Run ▶').click()

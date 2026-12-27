@@ -123,7 +123,13 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Which products have more stock than usual for their category? Last time you joined the category averages back to the products. What if you could put the average beside each product in one step?\n\nA **window** is the set of rows a calculation can see from the current row. `OVER` defines that window. Here, `PARTITION BY CategoryID` puts products from the same category together. Each product keeps its own row."
+          "md": "Which products have more stock than usual for their category? Last time you joined the averages back. A **window** puts the average beside each row in one step: `OVER` says which rows it can see."
+        },
+        {
+          "type": "visual",
+          "id": "one-look",
+          "params": {},
+          "alt": "Four plants by a ruler, two big and two small. Each wants the average height for its size. A question in brackets walks to the ruler once for each plant: 55, 27, 55, 27. OVER (PARTITION BY Size) draws one line for big plants at 55 and one for small at 27 in a single step, giving the same four numbers."
         },
         {
           "type": "visual",

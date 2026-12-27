@@ -96,7 +96,7 @@ async def main():
             # the home band carries its slots too
             await pg.evaluate("location.hash='home'"); await pg.wait_for_selector('#home .hcard'); await pg.wait_for_timeout(200)
             hs = await pg.evaluate("[...document.querySelectorAll('#homeBand [data-slot]')].map(e => e.dataset.slot)")
-            check(sorted(hs) == sorted(['band-shelf', 'band-window', 'band-floor', 'band-corner']), f'{theme}: home band slots {hs}')
+            check(hs == ['band-window'], f'{theme}: the home band keeps the window slot for seasons {hs}')
             wb = await pg.locator('#homeBand [data-slot=band-window]').bounding_box(); hb = await pg.locator('#homeBand').bounding_box()
             check(wb and hb['x'] <= wb['x'] and wb['x'] + wb['width'] <= hb['x'] + hb['width'], f'{theme}: band-window slot sits inside the band')
             check(errs == [], f'{theme} desktop: no page errors {errs[:3]}')

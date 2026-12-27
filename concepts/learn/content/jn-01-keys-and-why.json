@@ -93,20 +93,20 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Sky wonders: **which shop did each treat come from?** Each treat only carries a shop's number. The name is written once, in a `Shops` table, so one fix updates it everywhere."
+          "md": "**Which shop did each item come from?** Each item only carries a shop's number. The name is written once, in a `Shops` table, so one fix updates it everywhere."
         },
         {
           "type": "visual",
           "id": "shelf-match",
           "params": {},
           "caption": "Matching numbers bring the shop's name across.",
-          "alt": "Sky's treats each carry a ShopID: Carrot 2, Biscuit 1, Apple 2, Cheese 3. A Shops table lists 1 Bakery, 2 Farm stall, 3 Cheesemonger. An INNER JOIN on ShopID matches the numbers and brings each shop's name across. Carrot and apple both came from the farm stall, so number 2 appears twice in Treats but once in Shops."
+          "alt": "Each item in stock carries a ShopID: Coffee 2, Tea 1, Honey 2, Cocoa 3. A Shops table lists 1 Tea merchant, 2 Wholesaler, 3 Chocolatier. An INNER JOIN on ShopID matches the numbers and brings each shop's name across. Coffee and honey both came from the wholesaler, so number 2 appears twice in Stock but once in Shops."
         },
         {
           "type": "text",
           "md": "That number is a **key**. In the shop's data an order holds a `CustomerID`, and the customer's name lives in `Customers`. A **JOIN** matches the two."
         },
-        {"type": "sheet", "id": "sheet-lookup", "folded": true, "alt": "Two sheets, Treats and Shops. XLOOKUP uses each treat's ShopID to bring back the shop's name, which is a JOIN. Asked the other way, what each shop sells, a lookup stops at the first match and misses the apple. A JOIN returns every match, so Farm stall has two rows: Carrot and Apple."},
+        {"type": "sheet", "id": "sheet-lookup", "folded": true, "alt": "Two sheets, Stock and Shops. XLOOKUP uses each item's ShopID to bring back the shop's name, which is a JOIN. Asked the other way, what each shop sells, a lookup stops at the first match and misses the honey. A JOIN returns every match, so Wholesaler has two rows: Coffee and Honey."},
         {
           "type": "callout",
           "variant": "bridge",
@@ -475,7 +475,7 @@
             "    ON o.CustomerID = c.CustomerID;"
           ],
           "next": "jn-02-inner-and-left",
-          "sky": "Sky matched every tag to its shop. Next: what if a row has no match?"
+          "sky": "A JOIN matches on a key. Next: what if a row has no match?"
         }
       ]
     }

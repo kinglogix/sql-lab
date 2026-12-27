@@ -58,7 +58,7 @@ async def main():
             sel = '#qsBtn'   # beside today's question a phone keeps the short session on Practice
             if not await pg.is_visible(sel): sel = '#drillFive'; await pg.evaluate("location.hash = 'drill'"); await pg.wait_for_selector(sel); await pg.wait_for_timeout(300)
             check(await pg.is_visible(sel), 'entry visible (new user)')
-            check('Got 5 minutes? Practice a little' == (await pg.text_content(sel)).strip(), 'entry title')
+            check('Got 5 minutes? Short practice' == (await pg.text_content(sel)).strip(), 'entry title')
             bb = await pg.eval_on_selector(sel, "e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom, r.height, r.width, innerHeight, innerWidth]; }")
             if phone: check(bb[1] < bb[4] - 70 and bb[2] >= 44, 'pill above the bottom bar, thumb-sized %s' % bb)
             if SHOTS and name.startswith('phone 412'):

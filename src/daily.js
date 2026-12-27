@@ -27,14 +27,18 @@ const dayBefore = iso => { const id = dayStory(iso).id; return Object.entries(da
 const dayIsDone = r => !!r && (r.state === 'solved' || r.state === 'helped');
 
 /* What they have been taught, tested out of or placed past: whole stops that are done, and the lessons finished in the others.
-   A lesson teaches the skills of its own practice questions, up to its own stop. */
+   A lesson teaches the skills of its own practice questions, up to its own stop. -> Map skill id -> the first day it was learned ('' = not dated) */
 function dayTaught(){
-  const known = new Set(), S = LRN.index ? pathStops() : [], tags = SKL.tags[LDS] || {}, order = S.map(o => o.id), recs = lrecAll();
+  const known = new Map(), topics = store.get('learnTopics', {}) || {}, S = LRN.index ? pathStops() : [], tags = SKL.tags[LDS] || {}, order = S.map(o => o.id), recs = lrecAll();
   S.forEach((o, i) => {
     if (!o.topic) return;
-    if (o.done) { SKL.skills.filter(s => s.stop === o.id).forEach(s => known.add(s.id)); return; }
+    const learn = (s, when) => { const day = String(when || '').slice(0, 10); if (!known.has(s) || (day && (!known.get(s) || day < known.get(s)))) known.set(s, day); };
+    if (o.done) {
+      const t = topics[o.id] || {}, days = [t.testedOut, t.completedAt, ...((o.topic.lessonMeta || []).map(m => (recs[m.id] || {}).completedAt || (recs[m.id] || {}).testedOut))].filter(Boolean).map(String).sort();
+      SKL.skills.filter(s => s.stop === o.id).forEach(s => learn(s.id, days[0])); return;
+    }
     for (const m of o.topic.lessonMeta || []) { const r = recs[m.id]; if (!r || !(r.completedAt || r.testedOut)) continue;
-      for (const q of m.practice) for (const s of tags[q] || []) { const k = skillById(s); if (k && order.indexOf(k.stop) <= i) known.add(s); } }
+      for (const q of m.practice) for (const s of tags[q] || []) { const k = skillById(s); if (k && order.indexOf(k.stop) <= i) learn(s, r.completedAt || r.testedOut); } }
   });
   return known;
 }
@@ -58,6 +62,8 @@ function daySkillHits(st){
 /* ---------- Home: one card under Up next ---------- */
 function dayCard(){
   const iso = today(), d = dayStory(iso); dayShown = iso;
+  // one card: a case finding that is waiting takes the shop's place (src/study.js)
+  const c = window.Study && Study.homeCard(); if (c) return c;
   if (!d) return null;
   const r = dayRec(iso);
   if (!dayIsDone(r) && !dayLevel(iso)) return null;
@@ -73,7 +79,8 @@ function dayCard(){
       el('button',{class:'btn',id:'dayGo',type:'button',text:'Find out',onclick:() => { snd('select'); go('today'); }})));
 }
 /* for the phone app's opt-in reminder: is there a story to open, is today's still open, and what is it called on a given day */
-window.__sqlLabDaily = () => { const iso = today(), d = dayStory(iso); return d ? {ready: !!dayLevel(iso), open: !!dayLevel(iso) && !dayIsDone(dayRec(iso)), title: x => dayStory(x).title} : null; };
+window.__sqlLabDaily = () => { const c = window.Study && Study.reminder(); if (c) return c;
+  const iso = today(), d = dayStory(iso); return d ? {ready: !!dayLevel(iso), open: !!dayLevel(iso) && !dayIsDone(dayRec(iso)), title: x => dayStory(x).title} : null; };
 /* open across midnight: the next look at Home has the new story */
 document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'home' && dayShown && dayShown !== today()) renderHome(); });
 
@@ -103,6 +110,17 @@ function dayList(list, data){
     return {columns:r.columns, types, shown, rows:r.rows};
   } finally { base.close(); }
 }
+/* ---------- one question on the real editor: the shop's story, a case finding, a review (src/study.js) ---------- */
+/* Lays out its own throwaway database (with the question's list, if it has one) and borrows the app's names for it. -> P, or null */
+function taskOpen(info, list){
+  const P = {off:[], m:null, sky:null, db:null, data:null, listed:!!list};
+  try {
+    P.data = list ? {...info.data, [list.name]: dayList(list, info.data)} : info.data;
+    P.db = NWEngine.load(SQL, P.data);
+  } catch (e) { return null; }
+  P.keepDb = db; P.keepData = DATA; db = P.db; DATA = P.data; dayOpen = P;
+  return P;
+}
 function dayDispose(){
   if (!dayOpen) return; const P = dayOpen; dayOpen = null;
   P.off.forEach(f => f()); dayVeil = '';
@@ -113,43 +131,15 @@ function dayDispose(){
   if (P.db) { if (db === P.db) db = P.keepDb; if (DATA === P.data) DATA = P.keepData; try { P.db.close(); } catch (e) {} if (P.listed && Q) renderDrawer(); }
   $('#drillv').textContent = '';
 }
-function renderDay(){
-  dayDispose();
-  const V = $('#drillv'); V.textContent = ''; V.scrollTop = 0;
-  const now = today();
-  if (dayWant && !(dayWant < now && dayWant >= addDays(now, -7))) dayWant = null;
-  const iso = dayWant || now, early = iso !== now, d = dayStory(iso);
-  const W = el('div',{class:'dwrap dday'}); V.append(W);
-  W.append(el('button',{class:'lnkplain dback',type:'button',text: early ? '← Today' : '← Home',onclick:() => go(early ? 'today' : 'home')}));
-  if (!d) { W.append(el('p',{class:'dlead',text:'Today’s story didn’t arrive. Check your connection, then try again.'})); return; }
-  const info = dsInfo[LDS];
-  if (!info || !info.data) { W.append(el('p',{class:'dlead',text:'Opening the shop…'})); fetchDataset(LDS, true).then(() => { if (view === 'today') renderDay(); }).catch(() => {}); return; }
-  const [y, mo, dd] = iso.split('-').map(Number);
-  W.append(el('span',{class:'heyebrow',text: early ? `${new Date(y, mo - 1, dd).toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})} at the shop` : dayBefore(iso) ? 'You have met this one: from memory this time' : 'Today at the shop'}),
-    el('h1',{class:'dh1',id:'dayTitle',text:d.title}), el('p',{class:'dlead',id:'dayStory',text:d.story}));
-  const level = dayLevel(iso);
-  if (!level) {
-    W.append(el('p',{class:'dnote',id:'dayLocked',text:'The shop’s questions open after your first lesson.'}),
-      el('button',{class:'btn primary',id:'dayHome',type:'button',text:'Back to Up next',onclick:() => go('home')}));
-    return;
-  }
-  const L = d.levels[level], listed = dayListOf(d, level);
-  const P = dayOpen = {off:[], m:null, sky:null, db:null, data:null, listed:!!listed};
-  try {
-    P.data = listed ? {...info.data, [listed.name]: dayList(listed, info.data)} : info.data;
-    P.db = NWEngine.load(SQL, P.data);
-  } catch (e) { dayOpen = null; W.append(el('p',{class:'dlead',text:'Today’s table couldn’t be laid out. Please try again later.'})); return; }
-  P.keepDb = db; P.keepData = DATA; db = P.db; DATA = P.data;
-
-  const rec = () => dayRec(iso) || {};
-  dayVeil = listed && !dayIsDone(rec()) ? listed.name : '';   // the Tables panel shows its columns only
+/* The question, its tables, the editor with Run / Check / Solution, the marking and the result, appended to W.
+   o: {L: a level, list, rec(), put(patch), done(r), label, title, given: a wrong query shown in the card, pout(), onPass(), after(status)} */
+function taskMount(W, P, o){
+  const {L, list:listed, rec, put} = o;
+  dayVeil = listed && !o.done(rec()) ? listed.name : '';   // the Tables panel shows its columns only
   if (listed) renderDrawer();
-  const slot = el('div',{id:'dayReward'});   // the fact, once it is earned
-  const after = el('div',{id:'dayAfter'});
-  W.append(slot);
-
   const ask = el('section',{class:'qcard dayask'});
-  for (const para of L.ask.split(/\n\n+/)) ask.append(/^Return:/.test(para) ? el('p',{class:'qprompt dayret'}, el('b',{text:'Return:'}), para.slice(7)) : el('p',{class:'qprompt',text:para}));
+  if (o.card) ask.append(...o.card);
+  else for (const para of L.ask.split(/\n\n+/)) ask.append(/^Return:/.test(para) ? el('p',{class:'qprompt dayret'}, el('b',{text:'Return:'}), para.slice(7)) : el('p',{class:'qprompt',text:para}));
   // a list is named and described, never shown: the learner's own query is what opens it
   if (listed) {
     const all = NWEngine.run(P.db, `SELECT * FROM dbo.[${listed.name}]`), types = colTypes(P.data[listed.name]);
@@ -172,9 +162,10 @@ function renderDay(){
   const status = el('div',{class:'status',id:'dayStatus',role:'status','aria-live':'polite'});
   const out = el('section',{class:'results lresults dout',id:'dayOut','aria-live':'polite',hidden:true});
   const solBox = el('div',{id:'daySol'});
+  const after = el('div',{id:'dayAfter'});
   let ed = null, ta = null, tm = 0;
   const get = () => ed ? ed.getValue() : ta.value;
-  const save = () => { clearTimeout(tm); tm = 0; const was = rec(); if (get() !== (was.sql || '')) dayPut(iso, {level, sql:get()}); };
+  const save = () => { clearTimeout(tm); tm = 0; const was = rec(); if (get() !== (was.sql || '')) put({sql:get()}); };
   const later = () => { clearTimeout(tm); tm = setTimeout(save, 250); };
   const flush = () => { if (tm) save(); };
   addEventListener('pagehide', flush); document.addEventListener('visibilitychange', flush);
@@ -194,18 +185,20 @@ function renderDay(){
   const check = () => {
     save();
     const got = run(get(), true); if (!got) return;
+    const plainSql = t => t.replace(/--.*$/gm, ' ').replace(/[\s;]+/g, ' ').trim().toLowerCase();
+    if (o.given && plainSql(got.sql) === plainSql(o.given)) { snd('disabled'); say('info', 'That is still their query. What would you change?'); return; }   // naming the mistake here would do the review for them
     const {r, sql} = got, x = NWEngine.run(P.db, L.solution), e = {prompt:L.ask, hint:L.hint};
     const c = NWEngine.grade(r, x, {db:P.db, sql, ref:L.solution, prompt:L.ask});
     if (c.pass) {
       const was = rec(), helped = !!was.peek;
-      dayPut(iso, {level, sql, state: was.state === 'solved' || !helped ? 'solved' : 'helped', at: was.at || today()});
-      say('pass', '✓ Correct. ' + c.why + (helped ? ' Solved with a little help.' : '') + NWEngine.notInNote(sql));
+      put({sql, state: was.state === 'solved' || !helped ? 'solved' : 'helped', at: was.at || today()});
+      say('pass', '✓ Correct. ' + c.why + (helped ? ' Solved with help.' : '') + NWEngine.notInNote(sql));
       if (dayVeil) { dayVeil = ''; renderDrawer(); }
       if (listed) out.hidden = true;   // the result moves up, beside the fact
-      drawReward(true); drawAfter();
+      if (o.onPass) o.onPass(); drawAfter();
       return;
     }
-    snd('disabled'); dayPut(iso, {level, sql, misses: (rec().misses || 0) + 1});
+    snd('disabled'); put({sql, misses: (rec().misses || 0) + 1});
     const comma = !c.requirement && r.columns.length < x.columns.length ? NWEngine.missingComma(sql, DATA) : '';
     const whole = !c.requirement ? wholeList(r, x, sql, L.solution) : '';
     const note = !c.requirement && !whole ? NWEngine.classicNote(r, x, {db:P.db, sql, ref:L.solution}) || columnNote(r, x, e) : '';
@@ -224,9 +217,9 @@ function renderDay(){
   /* the solution, asked for and honestly marked */
   const solution = () => {
     solBox.textContent = '';
-    if (rec().peek || dayIsDone(rec())) { solBox.append(el('p',{class:'daytlbl',text:'One way to write it'}), lpre(L.solution)); reveal(solBox); return; }
+    if (rec().peek || o.done(rec())) { solBox.append(el('p',{class:'daytlbl',text:'One way to write it'}), lpre(L.solution)); reveal(solBox); return; }
     solBox.append(el('div',{class:'lockmsg'}, el('div',{class:'tx'}, el('b',{text:'Peek at the solution?'}), el('span',{text:'It’s fine to; it’ll count as solved with help.'})),
-      el('button',{class:'btn',id:'dayPeek',type:'button',text:'Show the answer',onclick:() => { dayPut(iso, {level, peek:true}); solution(); }}),
+      el('button',{class:'btn',id:'dayPeek',type:'button',text:'Show the answer',onclick:() => { put({peek:true}); solution(); }}),
       el('button',{class:'btn ghost',type:'button',text:'Not yet',onclick:() => { solBox.textContent = ''; }})));
     reveal(solBox);
   };
@@ -237,11 +230,11 @@ function renderDay(){
 
   const start = rec().sql || '';
   if (window.CodeMirror) {
-    const m = P.m = mountSqlEditor(host, {value:start, schema:dsId, label:'SQL editor for today’s question', autoWrap:true, cm:{inputStyle:'textarea'}, onRun:() => run(), onRunPart:t => run(t), onCheck:check, extraKeys:{'Shift-Ctrl-Enter':check, 'Shift-Cmd-Enter':check}, inline:() => false, card:() => wrap,
+    const m = P.m = mountSqlEditor(host, {value:start, schema:dsId, label:o.label, autoWrap:true, cm:{inputStyle:'textarea'}, onRun:() => run(), onRunPart:t => run(t), onCheck:check, extraKeys:{'Shift-Ctrl-Enter':check, 'Shift-Cmd-Enter':check}, inline:() => false, card:() => wrap,
       onStrictHint:() => say('info', 'Suggestions are off: Strict mode (Settings, Editor).'),
       onLayout:() => { ed.getWrapperElement().style.height = ''; ed.refresh(); document.body.classList.remove('typing', 'edtouch'); }});
     ed = m.cm;
-    typingBar(wrap, {cm:() => ed, run:() => run(), check})('Today at the shop', L.ask);
+    typingBar(wrap, {cm:() => ed, run:() => run(), check})(o.title, L.ask);
     if (m.kit) { m.kit.bar.removeAttribute('id'); m.kit.bar2.removeAttribute('id'); }
     ed.on('change', later); ed.on('change', sndTyping);
     const up = () => { if (dayOpen === P && ed.hasFocus()) lessonReveal(wrap); };
@@ -249,15 +242,45 @@ function renderDay(){
     ed.on('blur', () => setTimeout(() => { if (!document.querySelector('.CodeMirror-focused')) document.body.classList.remove('typing', 'edtouch'); }, 150));
     if (window.visualViewport) { visualViewport.addEventListener('resize', up); P.off.push(() => visualViewport.removeEventListener('resize', up)); }
     setTimeout(() => { if (dayOpen === P) ed.refresh(); }, 0);
-  } else { ta = el('textarea',{class:'lta','aria-label':'SQL editor for today’s question',spellcheck:'false'}); ta.value = start; ta.addEventListener('input', later); host.append(ta); }
+  } else { ta = el('textarea',{class:'lta','aria-label':o.label,spellcheck:'false'}); ta.value = start; ta.addEventListener('input', later); host.append(ta); }
+
+  function drawAfter(){ after.textContent = ''; if (o.after) o.after(after, status); }
+  drawAfter();
+  return {save, get, set: v => { if (ed) ed.setValue(v); else ta.value = v; save(); }, status};
+}
+function renderDay(){
+  dayDispose();
+  const V = $('#drillv'); V.textContent = ''; V.scrollTop = 0;
+  const now = today();
+  if (dayWant && !(dayWant < now && dayWant >= addDays(now, -7))) dayWant = null;
+  const iso = dayWant || now, early = iso !== now, d = dayStory(iso);
+  const W = el('div',{class:'dwrap dday'}); V.append(W);
+  W.append(el('button',{class:'lnkplain dback',type:'button',text: early ? '← Today' : '← Home',onclick:() => go(early ? 'today' : 'home')}));
+  if (!d) { W.append(el('p',{class:'dlead',text:'Today’s story didn’t arrive. Check your connection, then try again.'})); return; }
+  const info = dsInfo[LDS];
+  if (!info || !info.data) { W.append(el('p',{class:'dlead',text:'Opening the shop…'})); fetchDataset(LDS, true).then(() => { if (view === 'today') renderDay(); }).catch(() => {}); return; }
+  const [y, mo, dd] = iso.split('-').map(Number);
+  W.append(el('span',{class:'heyebrow',text: early ? `${new Date(y, mo - 1, dd).toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})} at the shop` : dayBefore(iso) ? 'You have met this one: from memory this time' : 'Today at the shop'}),
+    el('h1',{class:'dh1',id:'dayTitle',text:d.title}), el('p',{class:'dlead',id:'dayStory',text:d.story}));
+  const level = dayLevel(iso);
+  if (!level) {
+    W.append(el('p',{class:'dnote',id:'dayLocked',text:'The shop’s questions open after your first lesson.'}),
+      el('button',{class:'btn primary',id:'dayHome',type:'button',text:'Back to Up next',onclick:() => go('home')}));
+    return;
+  }
+  const L = d.levels[level], listed = dayListOf(d, level);
+  const P = taskOpen(info, listed);
+  if (!P) { W.append(el('p',{class:'dlead',text:'Today’s table couldn’t be laid out. Please try again later.'})); return; }
+  const rec = () => dayRec(iso) || {};
+  const slot = el('div',{id:'dayReward'});   // the fact, once it is earned
+  W.append(slot);
 
   /* another level, only when there is one they have the skills for */
   function switchTo(to){
-    save(); const r = rec(), kept = {...r.kept, [level]:get()};
+    T.save(); const r = rec(), kept = {...r.kept, [level]:T.get()};
     dayPut(iso, {level:to, kept, sql:kept[to] || '', misses:0, peek:false}); renderDay();
   }
-  function drawAfter(){
-    after.textContent = '';
+  function drawAfter(after, status){
     const r = rec(), open = dayLevels(d), at = DAY_LEVELS.indexOf(level), solvedHere = status.classList.contains('pass') || (dayIsDone(r) && !r.misses);
     const harder = open.find(k => DAY_LEVELS.indexOf(k) > at), easier = open.filter(k => DAY_LEVELS.indexOf(k) < at).pop();
     if (solvedHere && harder) after.append(el('button',{class:'lnk',id:'dayHarder',type:'button',text:'Try the next level',onclick:() => switchTo(harder)}));
@@ -281,17 +304,18 @@ function renderDay(){
       el('span',{class:'heyebrow',text:'You found out'}),
       el('p',{class:'dayfact big',id:'dayFact',text:d.fact}),
       listed ? paid() : null,
-      el('p',{class:'daytick'}, el('span',{'aria-hidden':'true',text:'✓ '}), rec().state === 'helped' ? 'Solved with a little help' : early ? 'Solved' : 'Solved today'),
+      el('p',{class:'daytick'}, el('span',{'aria-hidden':'true',text:'✓ '}), rec().state === 'helped' ? 'Solved with help' : early ? 'Solved' : 'Solved today'),
       early ? null : el('p',{class:'daytease',id:'dayTease',text:`Tomorrow: ${tomorrow}`}),
       el('div',{class:'dayends'}, el('button',{class:'btn primary',id:'dayHome',type:'button',text:'Back to Up next',onclick:() => go('home')}), share),
       !early && canRemind() ? remindOffer(false, tomorrow) : null, said);
     slot.append(box);
-    if (fresh && window.SkyRoom) SkyRoom.moment(box, ['shop-five']);
     if (window.createSky && skyShow()) { try { const s = P.sky = seasonsDress(createSky(spot, {coat:'red', size:64, style:'cel', x:0, bowls:false, clickToJump:true})); s.setState('idle');
       if (fresh && !skyRM()) setTimeout(() => { if (P.sky === s) { s.jump(); s.celebrate(1800); } }, 250); } catch (e) {} }
     if (fresh) { snd('celebration'); requestAnimationFrame(() => box.scrollIntoView({block:'start', behavior: skyRM() ? 'auto' : 'smooth'})); }
   }
-  drawReward(false); drawAfter();
+  const T = taskMount(W, P, {L, list:listed, rec, done:dayIsDone, put: patch => dayPut(iso, {level, ...patch}),
+    label:'SQL editor for today’s question', title:'Today at the shop', onPass:() => drawReward(true), after:drawAfter});
+  drawReward(false);
 
   /* earlier days: all playable, the solved ones ticked, nothing else said about the rest */
   const list = el('ul',{class:'dlist',id:'dayEarlier'});

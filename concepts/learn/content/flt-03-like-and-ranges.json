@@ -121,7 +121,7 @@
        {
         "type": "visual",
         "id": "scarf-and-stick",
-        "alt": "Four books: Nap, Napping, Nap Tricks and Big Naps. A scarf covers everything after the first three letters. LIKE 'Nap%' keeps Nap, Napping and Nap Tricks, and leaves Big Naps. Then four friends stand at a measuring stick: Milo 60, Bea 30, Otis 50, Pip 24. BETWEEN 30 AND 50 keeps Bea and Otis, who stand exactly on the marks."
+        "alt": "Four books: Nap, Napping, Nap Tricks and Big Naps. A scarf covers everything after the first three letters. LIKE 'Nap%' keeps Nap, Napping and Nap Tricks, and leaves Big Naps. Then four plants stand against a ruler: Orchid 60, Aloe 30, Ficus 50, Violet 24. BETWEEN 30 AND 50 keeps the Aloe and the Ficus, which are exactly on the marks."
        },
        {
         "type": "text",
@@ -464,7 +464,7 @@
               "name": ">= and <"
             }
           ],
-          "hint": "Keep Germany, then use a date range that stops just before 1 April.",
+          "hint": "Keep Germany, then use a date range that stops just before April 1.",
           "solution": [
             "SELECT OrderID,",
             "       OrderDate",
@@ -476,7 +476,7 @@
           "expected": {
             "rowCount": 21
           },
-          "explain": "The date range starts on 1 January and stops just before 1 April. The country test must pass too.",
+          "explain": "The date range starts on January 1 and stops just before April 1. The country test must pass too.",
           "concepts": ["filter"]
         }
       ]
@@ -555,7 +555,7 @@
             "  AND OrderDate <  '1998-01-01'"
           ],
           "next": "flt-04-null-and-not",
-          "sky": "Sky found the right pattern. She likes patterns."
+          "sky": "LIKE matches a pattern; BETWEEN includes both ends."
         }
       ]
     }

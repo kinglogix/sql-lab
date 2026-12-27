@@ -104,44 +104,22 @@
       "concepts": ["window-vs-groupby", "over", "window-order-of-ops"],
       "blocks": [
         {
-          "type": "text",
-          "md": "With **GROUP BY**, many rows go in and one row per group comes out. The total is right, but the detail is gone.\n\nA **window function** does the same math and writes the answer on **every row**. Nothing collapses."
-        },
-        {
           "type": "visual",
-          "id": "collapse-vs-window",
-          "caption": "Same five products, same average. GROUP BY folds them into one row; OVER () writes the answer onto each row.",
-          "alt": "Two panels share the same five Produce products and their prices: 30, 23.25, 45.6, 53 and 10. In the left panel, labeled GROUP BY, the five rows slide together and merge into a single row showing an average of 32.37; the product names disappear. In the right panel, labeled OVER (), the five rows stay where they are, a bracket appears beside all five, and the value 32.37 drops into a new avg_price column on every row.",
-          "params": {
-            "rows": [
-              ["Uncle Bob's Organic Dried Pears", 30],
-              ["Tofu", 23.25],
-              ["Rössle Sauerkraut", 45.6],
-              ["Manjimup Dried Apples", 53],
-              ["Longlife Tofu", 10]
-            ],
-            "columns": ["ProductName", "UnitPrice"],
-            "fn": "AVG",
-            "value": 32.37,
-            "newColumn": "avg_price"
-          }
+          "id": "keep-your-place",
+          "alt": "Four potted plants of 60, 30, 50 and 24 cm. First, AVG alone folds them into one card: 41, 1 row, and the plants fade. Then OVER () draws a line at 41 behind all four plants, and each keeps its place with 41 written beside it: 4 rows."
         },
         {
           "type": "text",
-          "md": "The **window** is the set of rows used to work out a row’s value. You describe it inside `OVER ( )`.\n\nEmpty brackets mean every row in the result, so each row gets the same answer. Later lessons narrow the window (`PARTITION BY`) and order it (`ORDER BY`)."
+          "md": "The **window** is the set of rows used to work out each row’s value, described inside `OVER ( )`. Empty brackets mean every row in the result. Later lessons narrow it (`PARTITION BY`) and order it (`ORDER BY`)."
         },
         {
           "type": "visual",
-          "id": "query-order",
-          "caption": "Window functions are worked out late, after the rows have been filtered and grouped.",
-          "alt": "A vertical strip of query clauses in the order SQL processes them: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY. A highlight moves down the strip. At WHERE, three of eight sample rows fade out. At SELECT, a bracket labeled 'window' wraps the five rows that remain. A small note marks WHERE: 'window functions can't be used here, they don't exist yet'.",
-          "params": {
-            "clauses": ["FROM", "WHERE", "GROUP BY", "HAVING", "SELECT", "ORDER BY"],
-            "windowAt": "SELECT",
-            "sampleRows": 8,
-            "filteredOut": 3,
-            "noteAt": { "WHERE": "Window functions can't be used here: they don't exist yet." }
-          }
+          "id": "query-walk",
+          "alt": "A query with six lines and a tray of ten items. The lines are numbered in the order they work: FROM fetches the tray, WHERE takes the two cocoa off, GROUP BY makes three piles, HAVING turns the honey pile of 1 away, SELECT, written first, works fifth and makes the rows Coffee 3 and Tea 4, and ORDER BY puts Tea first."
+        },
+        {
+          "type": "text",
+          "md": "Window functions are worked out with SELECT: after WHERE, GROUP BY and HAVING."
         },
         {
           "type": "callout",
@@ -515,7 +493,7 @@
             "100.0 * x / SUM(x) OVER ()"
           ],
           "next": "wf-02-partition-by",
-          "sky": "Sky saved you a spot on the path. Next stop: PARTITION BY."
+          "sky": "Next: PARTITION BY."
         }
       ]
     }

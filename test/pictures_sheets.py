@@ -9,11 +9,11 @@ from home_calm import app_url, open_, check, fails, LEARNER, SIZES
 
 SIZES.update({'fold': (480, 758), 'short': (360, 640)})
 def table(cols, types, rows): return {'columns': cols.split(), 'types': types.split(), 'rows': rows}
-GIFTS = [['Milo', 'Biscuit', 2], ['Bea', 'Carrot', 1], ['Pip', 'Biscuit', 3], ['Otis', 'Apple', 1], ['Milo', 'Carrot', 2], ['Bea', 'Biscuit', 1]]
-TREATS = [['Carrot', 3, 2], ['Biscuit', 4, 1], ['Apple', 1, 2], ['Cheese', 2, 3]]
-T = {'Gifts': table('Friend Treat HowMany', 'TEXT TEXT INTEGER', GIFTS), 'Treats': table('Name HowMany ShopID', 'TEXT INTEGER INTEGER', TREATS),
-     'Shops': table('ShopID ShopName', 'INTEGER TEXT', [[1, 'Bakery'], [2, 'Farm stall'], [3, 'Cheesemonger']]),
-     'ThisWeek': table('Weekday Name', 'TEXT TEXT', [['Mon', 'Biscuit'], ['Tue', 'Carrot'], ['Wed', 'Biscuit'], ['Thu', 'Apple'], ['Fri', 'Biscuit']]),
+GIFTS = [['Ben', 'Tea', 2], ['Ana', 'Coffee', 1], ['Priya', 'Tea', 3], ['Omar', 'Honey', 1], ['Ben', 'Coffee', 2], ['Ana', 'Tea', 1]]
+TREATS = [['Coffee', 3, 2], ['Tea', 4, 1], ['Honey', 1, 2], ['Cocoa', 2, 3]]
+T = {'Sales': table('Customer Item HowMany', 'TEXT TEXT INTEGER', GIFTS), 'Stock': table('Name HowMany ShopID', 'TEXT INTEGER INTEGER', TREATS),
+     'Shops': table('ShopID ShopName', 'INTEGER TEXT', [[1, 'Tea merchant'], [2, 'Wholesaler'], [3, 'Chocolatier']]),
+     'ThisWeek': table('Weekday Name', 'TEXT TEXT', [['Mon', 'Tea'], ['Tue', 'Coffee'], ['Wed', 'Tea'], ['Thu', 'Honey'], ['Fri', 'Tea']]),
      'Parcels': table('Weight', 'INTEGER', [[48], [12], [90], [20]])}
 PLAIN = table('Name HowMany', 'TEXT INTEGER', [t[:2] for t in TREATS])   # the first lessons have not met ShopID yet
 # lesson: (picture, rows expected at the start and after each step; None = the spreadsheet alone, no SQL answer yet)
@@ -82,7 +82,7 @@ async def main():
                         check(len(st['rows']) == (n or 0), f'{tag}: step {i} marks {len(st["rows"])} rows')
                         if i: check(st['sqlHid'] <= 0, f'{tag}: step {i} SQL is in view ({st["sqlHid"]})')
                         if n:
-                            got = await pg.evaluate(RUN, [dict(T, Treats=PLAIN) if pid == 'sheet-sort' else T, st['sql']])
+                            got = await pg.evaluate(RUN, [dict(T, Stock=PLAIN) if pid == 'sheet-sort' else T, st['sql']])
                             check(isinstance(got, list) and key(got) == key(st['rows']), f'{tag}: step {i} SQL returns what is drawn {got if not isinstance(got, list) or key(got) != key(st["rows"]) else ""}')
                     check(len(set(seen)) == len(counts), f'{tag}: every step has its own caption')
                     check(max(y for _, y in at) - min(y for _, y in at) <= 12, f'{tag}: Step stays put {at} (picture {st["tall"]}px)')

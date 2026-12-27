@@ -589,7 +589,7 @@ function taskSolved(b, h){
   if (!withHelp(h.key) || !h.lid || (b.type !== 'fill' && b.type !== 'write')) return;
   const cards = lcards(); cards[h.key] = {lesson:h.lid, title:h.title, block:b}; lsset('learnCards', cards); reviewSoon(h.key);
 }
-function markHelped(pip){ if (!pip) return; pip.classList.add('d', 'h'); pip.title = 'Solved with a little help'; }
+function markHelped(pip){ if (!pip) return; pip.classList.add('d', 'h'); pip.title = 'Solved with help'; }
 
 /* ---------- views ---------- */
 function learnRoute(h){
@@ -888,7 +888,7 @@ function renderStep(R){
     const card = stepCard((extra ? 'Practice · optional' : 'Practice' + mins), st.title, extra ? 'You tested out, so **this lesson is done**. These are here if you’d like some practice.' : intro ? intro.md : 'Write these from a blank editor. They are checked like every other practice question.'); R.append(card);
     const ul = el('ul',{class:'plist2'});
     for (const id of pr.exerciseIds) { const e = exById(id); if (!e) continue; const d = p[id] === 'done';
-      ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + stClass(id),title: withHelp(id) ? 'Solved with a little help' : null}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? (withHelp(id) ? '○ solved' : '✓ solved') : 'Open →'})))); }
+      ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + stClass(id),title: withHelp(id) ? 'Solved with help' : null}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? (withHelp(id) ? '○ solved' : '✓ solved') : 'Open →'})))); }
     card.append(ul); if (!extra) card.append(el('p',{class:'pcount',id:'pcount'}, el('b',{text:`${pc.n} of ${pc.req}`}), ' solved to finish this step' + (pc.of > pc.req ? ` (${pc.of} to choose from)` : '') + '.'));
     if (reports[lid]) {
       const status = reqState(lid) || {};
@@ -953,13 +953,12 @@ function doneScreen(lid){
   const d = el('dialog',{class:'lfin',id:'lfin','aria-labelledby':'lfinTitle'}), spot = el('div',{class:'lfsky','aria-hidden':'true'});
   const leave = fn => { d.close(); fn(); setTimeout(sectionMoment, 700); };   // a finished section has its say once this screen is gone
   const practise = () => { const p = nwProg(); if (x.m.practice.some(id => p[id] !== 'done' && UN.canQ(id, LDS))) startPractice(); else if (quickPlan().length) startQuick(); else go('drill'); };
-  d.append(spot, el('h2',{id:'lfinTitle',text:`Lesson ${x.i + 1} complete`}));
+  d.append(el('div',{class:'lftop'}, TopicArt.el(stopOfTopic(x.t.id), 'big'), spot), el('h2',{id:'lfinTitle',text:`Lesson ${x.i + 1} complete`}));
   const can = lessonCan(x);
   if (can.length) d.append(el('ul',{class:'lfcan',id:'lfinCanList','aria-label':'What you can do'}, ...can.map(t => el('li',{}, el('i',{'aria-hidden':'true',text:'✓'}), el('span',{text:t}), el('span',{class:'sr',text:' (done)'})))));
   else if (goal) d.append(el('p',{id:'lfinCan',text:'You can now ' + goal.replace(/^[A-Z](?=[a-z])/, ch => ch.toLowerCase())}));
   d.append(el('p',{class:'lfwhere',id:'lfinWhere',text:`Lesson ${x.i + 1} of ${x.n} in ${ttl(x.t)}`}));
   if (topicState(x.t).done === x.n) d.append(el('p',{class:'lfstop',id:'lfinStop',text:`That finishes ${ttl(x.t)}.`}));
-  if (window.SkyRoom) SkyRoom.moment(d, ['first-lesson', ...roomStops(x.t.id)]);
   d.append(el('button',{class:'btn primary lfgo',id:'lfinGo',type:'button',text:next.label,onclick:() => leave(next.fn)}),
     el('div',{class:'lfalt'}, el('button',{class:'lnk',id:'lfinPractice',type:'button',text:'A few practice questions',onclick:() => leave(practise)}),
       el('button',{class:'lnk',id:'lfinHome',type:'button',text:'Home',onclick:() => leave(() => go('home'))})));
@@ -971,7 +970,6 @@ function doneScreen(lid){
   document.body.append(d); d.showModal(); $('#lfinGo').focus({preventScroll:true});
   if (skyShow() && window.createSky) { try { sky = createSky(spot, {coat:'red', size:84, style:'cel', x:90, bowls:false, clickToJump:false}); skyWinTreat(sky, $('#lfinGo'), d); } catch (e) {} }
 }
-const roomStops = topic => ((LRN.index.path || {}).stops || []).filter(s => s.topic === topic).map(s => s.id);
 function enrolledCount(lid){ return Object.keys(review).filter(id => id.startsWith(lid + ':')).length; }
 function enrolLesson(lid, les){
   const t = today(); const cards = lcards(); let n = 0;
@@ -1009,10 +1007,12 @@ function finishLesson(){
   setTimeout(sectionMoment, 700);
 }
 /* ---------- Test out ---------- */
+const stopOfTopic = tid => ((LRN.index && LRN.index.path.stops.find(s => s.topic === tid)) || {}).id;
 function renderTest(R){
   const c = LRN.cur; const te = c.test; const b = te.items[te.i];
   const head = te.kind === 'topic' ? `Test out of ${ttl(topicById(te.topic))}` : 'Test out of this lesson';
   if (te.i === 0 && !te.res.length) { const intro = el('section',{class:'qcard lcard tintro'}, el('div',{class:'kick',text:head}), el('h1',{text: te.kind === 'topic' ? `Already know ${ttl(topicById(te.topic))}?` : c.les.title}));
+    { const a = TopicArt.el(stopOfTopic(te.kind === 'topic' ? te.topic : lmetaOf(c.lid).t.id), 'side'); if (a) intro.prepend(a); }
     const p = el('p',{}); p.innerHTML = lmdInline(te.kind === 'topic' ? `${te.items.length} mixed questions from across the topic. Get them all right on the first try and the whole topic is marked done; you can still open any lesson.` : (c.les.quickCheck.intro || `Answer these ${te.items.length}. All right on the first try and this lesson is marked done.`)); intro.append(p); R.append(intro); }
   const card = el('section',{class:'qcard lcard tcard'});
   const pips = el('span',{class:'pips'}); te.items.forEach((x, i) => pips.append(el('i',{class: te.res[i] != null ? 'd' : i === te.i ? 'c' : ''})));
@@ -1048,10 +1048,9 @@ function testDone(){
     const t = topicById(te.topic);
     if (pass) { const tt = lsget('learnTopics', {}); tt[t.id] = {testedOut: today()}; lsset('learnTopics', tt);
       for (const m of t.lessonMeta) { const r = lrec(m.id); ['understand','see','try'].forEach(k => { if (!stepDone(r.steps[k])) r.steps[k] = 'skipped'; }); r.testedOut = true; lsave(m.id, r); }
-      card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Topic done'}), el('p',{text:`All ${te.items.length} right on the first try, so ${ttl(t)} is marked done on your Path. The lessons stay open if you want a refresher.`}));
+      card.append(...[TopicArt.el(stopOfTopic(t.id), 'big')].filter(Boolean), el('div',{class:'kick',text:'Test out'}), el('h1',{text:'Topic done'}), el('p',{text:`All ${te.items.length} right on the first try, so ${ttl(t)} is marked done on your Path. The lessons stay open if you want a refresher.`}));
     }
     const tgt = pass ? null : topicPartial(card, t, te);
-    if (window.SkyRoom) SkyRoom.moment(card, ['first-lesson', ...roomStops(t.id)], {sky:true});
     const label = pass ? 'Back to the Path →' : `Go to lesson ${tgt.i + 1} →`, fn = () => pass ? go('path') : learnGo('learn-' + tgt.m.id);
     const f = $('#lfoot'); f.textContent = ''; f.append(el('span',{class:'sp'}), el('button',{class:'btn primary',id:'lnext',text:label,onclick:fn}));
     const mn = $('#mnext'); mn.textContent = ''; mn.append(el('button',{class:'btn primary',text:label,onclick:fn}));
@@ -1064,7 +1063,6 @@ function testDone(){
   } else { te.items.forEach((b, i) => { if (te.res[i] === false) r.tries['qc:' + b.id] = {first:false, ok:false, n:1}; }); lsave(c.lid, r);
     card.append(el('div',{class:'kick',text:'Test out'}), el('h1',{text: te.res.some(Boolean) ? 'Good start' : 'A good place to start'}), el('p',{text:`${te.res.filter(Boolean).length} of ${te.items.length} right on the first try. The lesson starts at Understand, and the steps are short: skip anything that feels familiar.`}));
     const miss = te.items.filter((b, i) => te.res[i] === false); if (miss.length) { const ul = el('ul',{class:'rpoints'}); miss.forEach(b => { const li = el('li'); li.innerHTML = 'Worth a closer look: ' + lmdInline(b.question || b.prompt || ''); ul.append(li); }); card.append(ul); } }
-  if (pass && window.SkyRoom) SkyRoom.moment(card, ['first-lesson', ...roomStops(lmetaOf(c.lid).t.id)], {sky:true});
   const f = $('#lfoot'); f.textContent = '';
   const nx = afterLesson(lmetaOf(c.lid)), go2fn = () => pass ? nx.fn() : setStep('understand');
   const go2 = el('button',{class:'btn primary',id:'lnext',text: pass ? nx.label : 'Start at Understand →',onclick:go2fn});
@@ -1097,7 +1095,6 @@ async function backToLesson(){ const x = LRN.ctx; if (!x) return; LRN.ctx = null
   await opened; if (LRN.screenDue === x.lid) { LRN.screenDue = null; doneScreen(x.lid); } }
 function learnAfterPass(e){
   // a practice-only stop (Challenges) is finished right here, under the pass message
-  if (window.SkyRoom && pathStops().some(o => o.id === 'challenges' && o.done && o.exIds.includes(e.id))) setTimeout(() => SkyRoom.moment($('#status'), ['challenges']), 0);
   const x = LRN.ctx; if (!x || x.ds !== dsId || !x.lid) { learnCrumb(); return; }
   if (!x.ids.includes(e.id) && !(x.extra || []).includes(e.id)) return;
   const done = lessonMaybeComplete(x.lid); learnCrumb();
@@ -1510,7 +1507,7 @@ function renderPath(){
     if (o.id === LRN.sel) { const li = el('li',{class:'cur open',id:'path-' + o.id,'data-stop':o.id}); li.append(topicPanel(o, S, true)); ol.append(li); openLi = li; return; }
     const sub = o.kind === 'learn' && o.topic ? (o.tested ? `${o.ts.of} lessons` : o.done ? `${o.ts.of} lessons · ${stopSub(o)}` : `${o.ts.of} lessons · ${o.ts.done} done`) : o.kind === 'learn' ? 'Lessons coming soon' : `Practice · ${o.total} questions${o.solved ? ` · ${o.solved} solved` : ''}`;
     const ttag = o.tested ? el('span',{class:'ttag',text:'Tested out'}) : null;
-    ol.append(el('li',{class:'st' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl','data-stop':o.id,'aria-expanded':'false',onclick:() => pathSelect(o.id, true)}, el('b',{}, o.title, ttag, o.locked ? UN.lock() : null), el('small',{text:(o.cur ? 'You are here · ' : '') + sub}), o.stop.lead ? el('small',{class:'plead',text:o.stop.lead}) : null)));
+    ol.append(el('li',{class:'st' + (o.done ? ' d' : '') + (o.tested ? ' to' : '') + (o.cur ? ' c' : '') + (o.kind === 'learn' && !o.topic ? ' soon' : '')}, el('span',{class:'m',text: o.done ? '✓' : String(i + 1)}), el('button',{class:'stl','data-stop':o.id,'aria-expanded':'false',onclick:() => pathSelect(o.id, true)}, el('b',{}, o.title, ttag, o.locked ? UN.lock() : null), el('small',{text:(o.cur ? 'You are here · ' : '') + sub}), o.stop.lead ? el('small',{class:'plead',text:o.stop.lead}) : null), TopicArt.el(o.id)));
   });
   ol.append(el('li',{class:'home'}, el('span',{class:'hic','aria-hidden':'true',text:'⌂'}), el('span',{text:'The end of the path: a warm lamp and a nap spot.'})));
   W.append(pl);
@@ -1536,9 +1533,9 @@ async function practiceStop(o, id){
 function topicPanel(o, S, compact){
   const card = el('section',{class:'hcard topic' + (compact ? ' tcompact' : ''),'aria-label':o.title});
   const num = S.indexOf(o) + 1;
-  if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{}, el('h2',{class:'tn',text:o.title}), o.stop.plain ? el('p',{class:'tplain',text:o.stop.plain}) : null, el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
+  if (compact) { const hd = el('div',{class:'hd'}, el('span',{class:'m',text:markLabel(o)}), el('div',{class:'hdt'}, el('div',{class:'tphead'}, el('h2',{class:'tn',text:o.title}), TopicArt.el(o.id)), o.stop.plain ? el('p',{class:'tplain',text:o.stop.plain}) : null, el('p',{class:'meta',text: o.kind === 'learn' && o.topic ? `${stopSub(o)} · about ${Math.round((o.topic.minutes || 0) / 5) * 5} min` : `Practice · ${o.total} questions`})));
     card.append(hd); }
-  else { const sc = pathSections(S).find(x => x.id === o.stop.section); card.append(el('h2',{class:'cap',text:`${sc ? sc.title + ' · ' : ''}Topic ${num}`}), el('h2',{class:'tn',text:o.title}), o.stop.plain ? el('p',{class:'tplain',text:o.stop.plain}) : null); }
+  else { const sc = pathSections(S).find(x => x.id === o.stop.section); card.append(el('div',{class:'tphead'}, el('div',{class:'hdt'}, el('h2',{class:'cap',text:`${sc ? sc.title + ' · ' : ''}Topic ${num}`}), el('h2',{class:'tn',text:o.title}), o.stop.plain ? el('p',{class:'tplain',text:o.stop.plain}) : null), TopicArt.el(o.id))); }
   if (o.kind === 'learn' && o.topic) {
     const t = o.topic; const ms = t.lessonMeta; const n = learnNextIn(t);
     if (!compact) card.append(el('p',{class:'meta',text:`${ms.length} lessons · about ${Math.round((t.minutes || 0) / 5) * 5} min · then ${o.total} practice questions`}));
@@ -1570,7 +1567,7 @@ function topicPanel(o, S, compact){
     if (o.stop.lead) card.append(el('p',{class:'why plead',text:o.stop.lead}));
     { const sk = skillsLine(o); if (sk) card.append(sk); }
     const ol = el('ol',{class:'llist'});
-    if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? (withHelp(id) ? '○' : '✓') : '·',title: p[id] === 'done' && withHelp(id) ? 'Solved with a little help' : null}), el('span',{text: (e && e.short) || id}), UN.canQ(id, LDS) ? el('span') : UN.lock()))); }); }
+    if (q) { if (o.stop.ids) { o.exIds.slice(0, compact ? 3 : 8).forEach(id => { const e = q.exercises.find(x => x.id === id); ol.append(el('li',{class: p[id] === 'done' ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, id)}, el('span',{class:'n',text: p[id] === 'done' ? (withHelp(id) ? '○' : '✓') : '·',title: p[id] === 'done' && withHelp(id) ? 'Solved with help' : null}), el('span',{text: (e && e.short) || id}), UN.canQ(id, LDS) ? el('span') : UN.lock()))); }); }
       else for (const lid of (o.stop.lessons || [])) { const l = q.lessons.find(x => x.id === lid); if (!l) continue; const ex = q.exercises.filter(e => e.lesson === lid); const d = ex.filter(e => p[e.id] === 'done').length;
         ol.append(el('li',{class: ex.length && d === ex.length ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, (ex.find(e => p[e.id] !== 'done') || ex[0] || {}).id)}, el('span',{class:'n',text: ex.length && d === ex.length ? '✓' : '·'}), el('span',{text:l.title}), ex.some(e => UN.canQ(e.id, LDS)) ? el('span',{class:'cnt',text:`${d}/${ex.length}`}) : UN.lock()))); } }
     const pc = o.total ? ` (${o.total})` : '';

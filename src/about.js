@@ -46,7 +46,7 @@
     var h1 = el('h1', {id: 'aboutTitle', tabindex: '-1', text: 'About SQL Lab'});
     return el('section', {id: 'aboutv', role: 'main', 'aria-labelledby': 'aboutTitle'}, [el('div', {'class': 'abwrap'}, [
       back, h1,
-      section('abWhat', 'SQL Lab by Biscuit & Bracket', [p('A cosy place to learn SQL by writing it yourself, in SQL Server style.'),
+      section('abWhat', 'SQL Lab by Biscuit & Bracket', [p('A calm place to learn SQL by writing it yourself, in SQL Server style.'),
         p('Version ' + d.version + ' · ' + d.build, 'abver')]),
       section('abPriv', 'Your privacy', privacy),
       CONTACT ? section('abContact', 'Contact', [contact()]) : null,

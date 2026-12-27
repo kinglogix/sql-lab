@@ -151,7 +151,7 @@ function renderRequest(card, id, o){
       back?.remove();
       choices.replaceChildren(el('div',{class:'choice right',text:report.choices[report.answer]}));
       feedback.className = 'fb show ok apply-success';
-      feedback.textContent = (o.inLesson ? '✓ Report complete' : '✓ Request complete') + (helped ? ', with a little help. ' : '. ') + report.explain;
+      feedback.textContent = (o.inLesson ? '✓ Report complete' : '✓ Request complete') + (helped ? ', with help. ' : '. ') + report.explain;
       if (report.model) oneLine();
     }
     // The learner's own words: saved on this device, never graded or sent anywhere.
@@ -182,7 +182,6 @@ function renderRequest(card, id, o){
           feedback.textContent = report.notes?.[i] || report.retry;
         }
         save();
-        if (state.done && window.SkyRoom) SkyRoom.moment(card, ['first-request'], {sky:true});
         o.foot?.();
         lreveal(feedback);
       }});

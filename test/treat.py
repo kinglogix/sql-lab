@@ -9,7 +9,7 @@ from playwright.async_api import async_playwright
 ROOT = pathlib.Path('/home/claude/sqlapp'); URL = 'http://localhost:8765/index.html'
 Q = json.loads((ROOT / 'site/questions.json').read_text())
 D1 = [e for e in Q['exercises'] if e['id'] == 'D1'][0]['queries'][0]['tsql']
-AWW = ["We'll get it!", 'Try again?', 'So close, maybe?', 'Peek at Expected?']
+AWW = ['Not yet.', 'Try again?', 'Compare with Expected?']
 fails = []
 def check(c, m):
     print(('PASS ' if c else 'FAIL ') + m)

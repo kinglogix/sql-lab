@@ -119,7 +119,7 @@ const D = 'dbo.[Order Details]';
       [expected].flat(3).forEach(v => known.add(String(v)));
     }
     let said = [r.explain, r.retry, r.model, ...(r.notes || []), ...r.choices].filter(Boolean).join(' ').replace(/\b50%/g, '').replace(/\btop 3\b/g, '');
-    said = said.replace(new RegExp(`(\\d{1,2}) (${MONTHS.join('|')}) (\\d{4})`, 'g'), (_, d, m, y) => { const v = iso(d, m, y); check(known.has(v) || r.prompt.includes(`${d} ${m} ${y}`), `${id}: date ${v} is backed by a claim`); return ''; });
+    said = said.replace(new RegExp(`(${MONTHS.join('|')}) (\\d{1,2}), (\\d{4})`, 'g'), (_, m, d, y) => { const v = iso(d, m, y); check(known.has(v) || r.prompt.includes(`${m} ${d}, ${y}`), `${id}: date ${v} is backed by a claim`); return ''; });
     said = said.replace(/\b199[678]\b/g, '').replace(/CategoryID \d/g, '');
     for (const num of said.match(/\d+(\.\d+)?/g) || []) check(known.has(String(Number(num))), `${id}: the number ${num} is backed by a claim`);
   }

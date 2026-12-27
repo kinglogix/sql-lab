@@ -118,13 +118,13 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Now Sky wants only the treats she has plenty of."
+          "md": "**Which items are there more than 2 of?**"
         },
         {
           "type": "visual",
           "id": "two-bowls",
           "caption": "A later step reads an earlier one.",
-          "alt": "The basket of ten treats fills a bowl labeled Counted: Biscuit 4, Carrot 3, Cheese 2, Apple 1. A second bowl, BigOnes, is filled from Counted with the counts above 2: Biscuit 4 and Carrot 3. The last SELECT reads BigOnes."
+          "alt": "The tray of ten items fills a bin labeled Counted: Tea 4, Coffee 3, Cocoa 2, Honey 1. A second bin, BigOnes, is filled from Counted with the counts above 2: Tea 4 and Coffee 3. The last SELECT reads BigOnes."
         },
         {
           "type": "text",
@@ -267,7 +267,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Two steps, then the report. `batch` picks one week of orders, 10 to 16 July 1996. `country_totals` rolls them up by country. The final SELECT keeps countries with at least two orders."
+          "md": "Two steps, then the report. `batch` picks one week of orders, July 10 to 16, 1996. `country_totals` rolls them up by country. The final SELECT keeps countries with at least two orders."
         },
         {
           "type": "sql-example",
@@ -434,7 +434,7 @@
           "type": "fill",
           "id": "f-chain-from",
           "coach": "Trace the rows you want to group. Which earlier step already selected those rows?",
-          "prompt": "Finance is reviewing orders placed 17 to 29 July 1996. Roll that batch up by country and keep countries with more than 100 in freight. Fill in what the second step reads from.",
+          "prompt": "Finance is reviewing orders placed July 17 to 29, 1996. Roll that batch up by country and keep countries with more than 100 in freight. Fill in what the second step reads from.",
           "scaffold": [
             "WITH batch AS (",
             "    SELECT OrderID, ShipCountry, Freight",

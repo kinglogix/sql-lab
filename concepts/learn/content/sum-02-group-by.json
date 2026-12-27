@@ -78,20 +78,20 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Sky's treats got tipped into a basket. **How many of each kind are there?** `GROUP BY` sorts rows that share a value into piles, and each pile gets its own answer."
+          "md": "A delivery sits unsorted on a tray. **How many of each item are there?** `GROUP BY` sorts rows that share a value into piles, and each pile gets its own answer."
         },
         {
           "type": "visual",
           "id": "shelf-group",
           "params": {},
           "caption": "One result row per group. The first day's shelf, in reverse.",
-          "alt": "A basket of ten mixed treats, one row per treat with a Name. GROUP BY Name sorts them onto shelves: Carrot, Biscuit, Apple and Cheese. COUNT(*) then puts the number on each shelf: Carrot 3, Biscuit 4, Apple 1, Cheese 2."
+          "alt": "A tray of ten mixed items, one row per item with a Name. GROUP BY Name sorts them onto shelves: Coffee, Tea, Honey and Cocoa. COUNT(*) then puts the number on each shelf: Coffee 3, Tea 4, Honey 1, Cocoa 2."
         },
         {
           "type": "text",
           "md": "On real orders the pile is a country. Name the column after `GROUP BY`, and show it in `SELECT` so you can tell the rows apart:\n\n```sql\nSELECT ShipCountry,\n       COUNT(*) AS orders\nFROM dbo.Orders\nGROUP BY ShipCountry;\n```"
         },
-        {"type": "sheet", "id": "sheet-pivot", "alt": "A pivot table built from the gifts. Dragging Friend into Rows is GROUP BY Friend: Bea, Milo, Otis, Pip. Dragging HowMany into Values is SUM(HowMany): 2, 4, 1 and 3."},
+        {"type": "sheet", "id": "sheet-pivot", "alt": "A pivot table built from the sales. Dragging Customer into Rows is GROUP BY Customer: Ana, Ben, Omar, Priya. Dragging HowMany into Values is SUM(HowMany): 2, 4, 1 and 3."},
         {
           "type": "callout",
           "variant": "bridge",
@@ -127,7 +127,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Six real orders, counted per country. The `WHERE` picks the orders before 11 July 1996; `GROUP BY` makes the piles."
+          "md": "Six real orders, counted per country. The `WHERE` picks the orders before July 11, 1996; `GROUP BY` makes the piles."
         },
         {
           "type": "sql-example",
@@ -449,7 +449,7 @@
             "GROUP BY ShipCountry;"
           ],
           "next": "sum-03-groups-and-sorting",
-          "sky": "Sky sorted the treats into piles. Next: piles by two things, and biggest first."
+          "sky": "GROUP BY gives one row per pile. Next: piles by two things, and biggest first."
         }
       ]
     }

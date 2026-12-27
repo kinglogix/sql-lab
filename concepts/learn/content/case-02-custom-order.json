@@ -107,7 +107,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Sky wants her walks listed in the order of the week."
+          "md": "The plant rota lists its watering days. **How do you put them in week order?**"
         },
         {
           "type": "visual",
@@ -423,7 +423,7 @@
           "type": "fill",
           "id": "f-simple",
           "example": "A simple CASE compares one column with each value in turn.\n\n```sql\nSELECT ProductName,\n  CASE CategoryID\n    WHEN 1 THEN 'Beverages'\n    WHEN 2 THEN 'Condiments'\n    ELSE 'Other'\n  END AS section\nFROM dbo.Products;\n```",
-          "prompt": "The dispatch desk is reviewing orders placed 10 to 16 July 1996. Give each a carrier name. The carrier code is stored as a number, as in the data below. This is a simple CASE, so the column goes once, right after CASE. Fill it in.",
+          "prompt": "The dispatch desk is reviewing orders placed July 10 to 16, 1996. Give each a carrier name. The carrier code is stored as a number, as in the data below. This is a simple CASE, so the column goes once, right after CASE. Fill it in.",
           "table": {"caption": "dbo.Orders (a few rows)", "columns": ["OrderID", "ShipVia"], "rows": [[10248, 3], [10249, 1], [10250, 2]]},
           "scaffold": [
             "SELECT OrderID,",
