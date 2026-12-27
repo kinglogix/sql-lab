@@ -299,7 +299,8 @@
         {
           "type": "write",
           "id": "w-all",
-          "prompt": "The new org chart needs everyone under 'Fuller', with Fuller too. From `dbo.Employees`, start from the row whose LastName is 'Fuller' and return `LastName` and `Lvl` (0 for Fuller). Sort by Lvl, then LastName.",
+          "prompt": "Change from See it: start from LastName 'Fuller', not from whoever has no manager. From `dbo.Employees`, return `LastName` and `Lvl` (0 for Fuller) for Fuller and everyone below. Sort by Lvl, then LastName.",
+          "review": "The new org chart needs Fuller's whole team. From `dbo.Employees`, return `LastName` and `Lvl` for the employee with LastName 'Fuller' and everyone who reports to that person, directly or through others (ReportsTo). `Lvl` is 0 for Fuller, 1 for direct reports, and so on. Sort by Lvl, then LastName.",
           "solution": [
             "WITH team AS (",
             "    SELECT EmployeeID, LastName, 0 AS Lvl",

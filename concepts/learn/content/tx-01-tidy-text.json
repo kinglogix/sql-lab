@@ -318,7 +318,8 @@
         {
           "type": "write",
           "id": "w-phone",
-          "prompt": "The mail room needs customers' phone numbers without punctuation. Rebuild the digits query from See it for customers in London (City 'London'): CompanyName, Phone and Digits (Phone without brackets, spaces or hyphens). Sort by CompanyName.",
+          "prompt": "Change from See it: customers in City 'London', not shippers. From `dbo.Customers`, return `CompanyName`, `Phone`, `Digits` (Phone without brackets, spaces or hyphens). Sort by CompanyName.",
+          "review": "The mail room needs London customers' phone numbers without punctuation. From `dbo.Customers`, for City 'London', return `CompanyName`, `Phone` and `Digits` (Phone without brackets, spaces or hyphens). Sort by CompanyName.",
           "solution": [
             "SELECT CompanyName,",
             "       Phone,",

@@ -277,7 +277,8 @@
         {
           "type": "write",
           "id": "w-suppliers",
-          "prompt": "Purchasing wants to know where it relies on more than one supplier. From `dbo.Suppliers`, return each `Country` with more than one supplier, and `Suppliers` (how many). Sort by Suppliers, largest first, then Country.",
+          "prompt": "Change from See it: count suppliers per Country, not customers per City. From `dbo.Suppliers`, return `Country` and `Suppliers` for countries with more than one. Sort by Suppliers, largest first, then Country.",
+          "review": "Purchasing wants to know where it has more than one supplier. From `dbo.Suppliers`, return each `Country` with more than one supplier, and `Suppliers` (how many). Sort by Suppliers, largest first, then Country.",
           "solution": [
             "SELECT Country, COUNT(*) AS Suppliers",
             "FROM dbo.Suppliers",

@@ -246,7 +246,8 @@
         {
           "type": "write",
           "id": "w-rebuild",
-          "prompt": "The rep is now calling CENTC. Rebuild the three-table query from See it (`OrderID`, `ProductName`, `Quantity`, sorted by OrderID, then ProductName) with one change: CustomerID 'CENTC' instead of 'VINET'.",
+          "prompt": "Change from See it: CustomerID 'CENTC' instead of 'VINET'. Return `OrderID`, `ProductName`, `Quantity`. Sort by OrderID, then ProductName.",
+          "review": "A rep is calling a customer and wants everything they have bought. From `dbo.Orders`, `dbo.[Order Details]` and `dbo.Products`, for CustomerID 'CENTC', return `OrderID`, `ProductName` and `Quantity`. Sort by OrderID, then ProductName.",
           "solution": [
             "SELECT o.OrderID,",
             "       p.ProductName,",

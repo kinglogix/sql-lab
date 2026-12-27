@@ -264,7 +264,8 @@
         {
           "type": "write",
           "id": "w-only-sell",
-          "prompt": "Sales is looking for places to find local suppliers. Which countries have customers but no supplier? Tables: `dbo.Customers` and `dbo.Suppliers`. Return: `Country`, each once. Sort by Country.",
+          "prompt": "Change from See it: flip the question. Which countries have customers but no supplier? Tables: `dbo.Customers`, `dbo.Suppliers`. Return `Country`, each once. Sort by Country.",
+          "review": "Sales is looking for places to find local suppliers. From `dbo.Customers` and `dbo.Suppliers`, return each `Country` that has at least one customer and no supplier, once each. Sort by Country.",
           "solution": [
             "SELECT Country FROM dbo.Customers",
             "EXCEPT",

@@ -306,7 +306,8 @@
         {
           "type": "write",
           "id": "w-sweets",
-          "prompt": "The confectionery buyer (CategoryID 3) wants the same four tiers. From `dbo.Products`, return `ProductName`, `UnitPrice` and `Quarter`, dearest first, ties by ProductID. Sort by UnitPrice, highest first, then ProductID.",
+          "prompt": "Change from See it: confectionery (CategoryID 3), not beverages. From `dbo.Products`, return `ProductName`, `UnitPrice`, `Quarter` (four groups, 1 = dearest, ties by ProductID). Sort by UnitPrice, highest first, then ProductID.",
+          "review": "The confectionery buyer wants price tiers. From `dbo.Products`, for CategoryID 3, return `ProductName`, `UnitPrice` and `Quarter`: four groups as equal in size as possible (any extra products go to the lower numbers), 1 holding the dearest, ties placed by ProductID. Sort by UnitPrice, highest first, then ProductID.",
           "solution": [
             "SELECT ProductName, UnitPrice,",
             "       NTILE(4) OVER (ORDER BY UnitPrice DESC, ProductID) AS Quarter",

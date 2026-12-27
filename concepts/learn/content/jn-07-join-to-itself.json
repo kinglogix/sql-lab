@@ -336,7 +336,8 @@
         {
           "type": "write",
           "id": "w-rebuild",
-          "prompt": "The London office wants its own org list. Rebuild the list from See it (`LastName` and `Manager`, every employee kept, sorted by EmployeeID) with one change: only employees whose City is 'London'.",
+          "prompt": "Change from See it: only employees whose City is 'London'. Return `LastName` and `Manager` (manager's LastName), keeping employees with no manager. Sort by EmployeeID.",
+          "review": "The London office wants its own org list. From `dbo.Employees`, for employees whose City is 'London', return `LastName` and `Manager` (the LastName of the person in ReportsTo, NULL if there is none). Keep every London employee. Sort by EmployeeID.",
           "solution": [
             "SELECT e.LastName,",
             "       m.LastName AS Manager",
