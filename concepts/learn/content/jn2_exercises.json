@@ -57,7 +57,7 @@
     {
       "lesson": "JN4",
       "id": "JN4.2",
-      "prompt": "The shipping desk is checking this year's orders to Brazil. From dbo.Orders and dbo.Customers, take orders whose ShipCountry is 'Brazil' and whose OrderDate is on or after January 1, 1998 ('1998-01-01'). Return: `OrderID`, `OrderDate`, `CompanyName`. Sort by OrderDate, then OrderID.",
+      "prompt": "The shipping desk is checking the 1998 orders to Brazil. From dbo.Orders and dbo.Customers, take orders whose ShipCountry is 'Brazil' and whose OrderDate is on or after January 1, 1998 ('1998-01-01'). Return: `OrderID`, `OrderDate`, `CompanyName`. Sort by OrderDate, then OrderID.",
       "hint": "The country and the date are facts about the order. Which table holds the customer's name, and what links them?",
       "check": "28 rows.",
       "note": "",
