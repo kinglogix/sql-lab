@@ -59,13 +59,24 @@
         "expected": {
           "rowCount": 8,
           "firstRows": [
-            [1, 12],
-            [2, 12],
-            [3, 13]
+            [
+              1,
+              12
+            ],
+            [
+              2,
+              12
+            ],
+            [
+              3,
+              13
+            ]
           ]
         },
         "explain": "Eight categories, so eight rows.",
-        "concepts": ["group-by"],
+        "concepts": [
+          "group-by"
+        ],
         "difficulty": 1
       }
     ]
@@ -91,7 +102,11 @@
           "type": "text",
           "md": "On real orders the pile is a country. Name the column after `GROUP BY`, and show it in `SELECT` so you can tell the rows apart:\n\n```sql\nSELECT ShipCountry,\n       COUNT(*) AS orders\nFROM dbo.Orders\nGROUP BY ShipCountry;\n```"
         },
-        {"type": "sheet", "id": "sheet-pivot", "alt": "A pivot table built from the sales. Dragging Customer into Rows is GROUP BY Customer: Ana, Ben, Omar, Priya. Dragging HowMany into Values is SUM(HowMany): 2, 4, 1 and 3."},
+        {
+          "type": "sheet",
+          "id": "sheet-pivot",
+          "alt": "A pivot table built from the sales. Dragging Customer into Rows is GROUP BY Customer: Ana, Ben, Omar, Priya. Dragging HowMany into Values is SUM(HowMany): 2, 4, 1 and 3."
+        },
         {
           "type": "callout",
           "variant": "bridge",
@@ -346,15 +361,29 @@
           ],
           "coach": "Look for the label you want beside each count. That label tells SQL which rows belong together.",
           "example": "To give each country its own customer count, use the country as the group label.\n\n`SELECT Country, COUNT(*) AS customers FROM dbo.Customers GROUP BY Country;`",
-          "concepts": ["group-by"],
+          "concepts": [
+            "group-by"
+          ],
           "difficulty": 1,
           "warmup": true,
           "expected": {
             "rowCount": 9,
             "firstRows": [
-              [1, 123, 8836.64],
-              [2, 96, 8696.41],
-              [3, 127, 10884.74]
+              [
+                1,
+                123,
+                8836.64
+              ],
+              [
+                2,
+                96,
+                8696.41
+              ],
+              [
+                3,
+                127,
+                10884.74
+              ]
             ]
           }
         },
@@ -375,14 +404,33 @@
           "expected": {
             "rowCount": 3,
             "firstRows": [
-              [1, 249, 458.78],
-              [2, 326, 890.78],
-              [3, 255, 1007.64]
+              [
+                1,
+                249,
+                458.78
+              ],
+              [
+                2,
+                326,
+                890.78
+              ],
+              [
+                3,
+                255,
+                1007.64
+              ]
             ]
           },
-          "explain": "Three rows, one per shipper.",
-          "concepts": ["group-by"],
-          "difficulty": 1
+          "explain": "Shipper 3, with a charge of 1,007.64. Shipper 2 has more orders, but its largest charge is smaller.",
+          "concepts": [
+            "group-by"
+          ],
+          "difficulty": 1,
+          "find": {
+            "ask": "Which shipper carried the single most expensive order? Tap its row.",
+            "row": 1007.64,
+            "miss": "That’s not the largest maximum. The number of orders is a different question."
+          }
         }
       ]
     },

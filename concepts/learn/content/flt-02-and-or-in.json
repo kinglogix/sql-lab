@@ -78,7 +78,9 @@
           "rowCount": 13
         },
         "explain": "IN covers the two countries, and AND adds the freight test. Brackets around two ORs would work too.",
-        "concepts": ["filter"]
+        "concepts": [
+          "filter"
+        ]
       }
     ]
   },
@@ -91,42 +93,46 @@
         "filter"
       ],
       "blocks": [
-       {
-        "type": "text",
-        "md": "**Which plants go to the sunny window?**"
-       },
-       {
-        "type": "visual",
-        "id": "garden-gates",
-        "alt": "Four plants in a list: Orchid in the Office with 2 flowers, Aloe in the Kitchen with none, Ficus in the Office with none, Violet in the Hall with 3. Each is tested, and those that pass move to Goes to the sunny window. First Room = 'Office' AND Flowers > 0: only the Orchid passes both. Then Room = 'Office' OR Flowers > 0: Orchid, Ficus and Violet pass. Last, Room IN ('Office', 'Kitchen'): Orchid, Aloe and Ficus pass."
-       },
-       {
-        "type": "text",
-        "md": "The same words work on orders: Germany **and** freight over 100, or France **or** Germany. Mix the two and SQL does the `AND` first, so use brackets to say what you mean."
-       },
-       {"type": "sheet", "id": "sheet-ticks", "alt": "Six sales with filter buttons. Ticking Honey and Tea in one list is IN. Filtering HowMany as well is AND, and two rows are left. Honey and tea OR more than one of anything cannot be said with filter buttons; in SQL it is the word OR, and five rows pass."},
-       {
-        "type": "callout",
-        "variant": "bridge",
-        "tools": {
-         "tableau": {
-          "title": "Tableau: filters combine with AND",
-          "md": "Two filters on the Filters shelf are combined with AND. For OR you need a calculated field. In SQL, OR is just a word."
-         },
-         "excel": {
-          "title": "Excel: filters on columns combine with AND",
-          "md": "Filters on two different columns in AutoFilter are combined with AND. Ticking two values in one column's list is OR, which is `IN`. In SQL both are just words."
-         },
-         "powerbi": {
-          "title": "Power BI: the Filters pane",
-          "md": "Filters on two different fields in the Filters pane combine with AND. Ticking two values in one field is OR, which is `IN`. In SQL you write the words."
-         },
-         "pandas": {
-          "title": "pandas: & | and isin",
-          "md": "`df[(df[\"ShipCountry\"] == \"Germany\") & (df[\"Freight\"] > 50)]` is AND, `|` is OR, and `df[\"ShipCountry\"].isin([\"Germany\", \"France\"])` is `IN`. The brackets are needed, and the words `and` and `or` won't work here."
-         }
+        {
+          "type": "text",
+          "md": "**Which plants go to the sunny window?**"
+        },
+        {
+          "type": "visual",
+          "id": "garden-gates",
+          "alt": "Four plants in a list: Orchid in the Office with 2 flowers, Aloe in the Kitchen with none, Ficus in the Office with none, Violet in the Hall with 3. Each is tested, and those that pass move to Goes to the sunny window. First Room = 'Office' AND Flowers > 0: only the Orchid passes both. Then Room = 'Office' OR Flowers > 0: Orchid, Ficus and Violet pass. Last, Room IN ('Office', 'Kitchen'): Orchid, Aloe and Ficus pass."
+        },
+        {
+          "type": "text",
+          "md": "The same words work on orders: Germany **and** freight over 100, or France **or** Germany. Mix the two and SQL does the `AND` first, so use brackets to say what you mean."
+        },
+        {
+          "type": "sheet",
+          "id": "sheet-ticks",
+          "alt": "Six sales with filter buttons. Ticking Honey and Tea in one list is IN. Filtering HowMany as well is AND, and two rows are left. Honey and tea OR more than one of anything cannot be said with filter buttons; in SQL it is the word OR, and five rows pass."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: filters combine with AND",
+              "md": "Two filters on the Filters shelf are combined with AND. For OR you need a calculated field. In SQL, OR is just a word."
+            },
+            "excel": {
+              "title": "Excel: filters on columns combine with AND",
+              "md": "Filters on two different columns in AutoFilter are combined with AND. Ticking two values in one column's list is OR, which is `IN`. In SQL both are just words."
+            },
+            "powerbi": {
+              "title": "Power BI: the Filters pane",
+              "md": "Filters on two different fields in the Filters pane combine with AND. Ticking two values in one field is OR, which is `IN`. In SQL you write the words."
+            },
+            "pandas": {
+              "title": "pandas: & | and isin",
+              "md": "`df[(df[\"ShipCountry\"] == \"Germany\") & (df[\"Freight\"] > 50)]` is AND, `|` is OR, and `df[\"ShipCountry\"].isin([\"Germany\", \"France\"])` is `IN`. The brackets are needed, and the words `and` and `or` won't work here."
+            }
+          }
         }
-       }
       ]
     },
     {
@@ -505,7 +511,9 @@
             "ORDER BY OrderID;"
           ],
           "example": "One list can stand for several choices. Either city passes this test.\n\n`SELECT CompanyName FROM dbo.Customers WHERE City IN ('London', 'Paris');`",
-          "concepts": ["filter"],
+          "concepts": [
+            "filter"
+          ],
           "difficulty": 1,
           "requires": [
             {
@@ -516,9 +524,21 @@
           "expected": {
             "rowCount": 47,
             "firstRows": [
-              [10267, "Germany", 208.58],
-              [10277, "Germany", 125.77],
-              [10286, "Germany", 229.24]
+              [
+                10267,
+                "Germany",
+                208.58
+              ],
+              [
+                10277,
+                "Germany",
+                125.77
+              ],
+              [
+                10286,
+                "Germany",
+                229.24
+              ]
             ]
           }
         },
@@ -544,8 +564,15 @@
           "expected": {
             "rowCount": 10
           },
-          "explain": "Ten products pass both tests.",
-          "concepts": ["filter"]
+          "explain": "Sir Rodney's Marmalade, at 81. Ten products pass both tests.",
+          "concepts": [
+            "filter"
+          ],
+          "find": {
+            "ask": "Which of these has the highest price? Tap its row.",
+            "row": "Sir Rodney's Marmalade",
+            "miss": "Compare the UnitPrice column. One is higher than that."
+          }
         }
       ]
     },

@@ -59,7 +59,7 @@
       if (f) return {kind:'finding', eyebrow:`Case ${numberOf(c)} · Finding ${c.findings.indexOf(f) + 1} of ${c.findings.length}`, title:c.title,
         line:`${n ? plural(n, 'finding') + ' so far' : 'No findings yet'}. ${plural(left, 'question')} left.`, btn:`Continue · ${plural(minutes(c, f), 'minute')}`, run:() => to(findHash(c, f))};
       if (allFound(c)) return {kind:'conclude', eyebrow:`Case ${numberOf(c)} · Conclusion`, title:c.title, line:'All the findings are in. Say what they support.', btn:'Write the conclusion', run:() => to('case-conclude')};
-    } else if (c) return {kind:'start', eyebrow:`Case ${numberOf(c)}`, title:c.title, line:c.about, btn:'Open the case', run:() => to('case')};
+    } else if (c) return {kind:'start', eyebrow:`Case ${numberOf(c)}`, title:c.title, line:c.about, btn:'See what it’s about', run:() => to('case')};
     const r = offered();
     if (r) return {kind:'review', eyebrow:'Review · 1 minute', title:'Second pair of eyes', line:`${r.who} has a query that runs, but it’s wrong.`, btn:'Look at their query', run:() => to('review-' + r.id)};
     if (c) return {kind:'wait', eyebrow:`Case ${numberOf(c)}`, title:'Nothing new until tomorrow', line:shelfLine(), btn:'See the case', run:() => to('case'), quiet:true};
@@ -286,8 +286,15 @@
     const rec = () => findRec(c, f);
     const switchTo = (next, T) => { T.save(); const r = rec(), kept = {...r.kept, [level]:T.get()}; putFind(c, f, {level:next, kept, sql:kept[next] || '', misses:0, peek:false}); render(); };
     ask(W, {q:f, level, rec, put: patch => putFind(c, f, {level, ...patch}), label:'SQL editor for this finding', title:'The case',
-      reward:(slot, fresh) => {
+      reward: function reward(slot, fresh){
         slot.textContent = ''; if (!dayIsDone(rec())) return;
+        if (f.read && rec().read == null) {   // they read their own result before the finding is written down
+          const q = el('section',{class:'hcard dayreward',id:'findRead','aria-label':'What it shows'}, el('span',{class:'heyebrow',text:'Your result is right'}), el('p',{class:'sask',text:f.read.ask}));
+          slot.append(q);
+          choose(q, f.read.options, null, i => { putFind(c, f, {read:i}); setTimeout(() => reward(slot, true), skyRM() ? 0 : 900); });
+          if (fresh) requestAnimationFrame(() => q.scrollIntoView({block:'start', behavior: skyRM() ? 'auto' : 'smooth'}));
+          return;
+        }
         const next = nextFinding(c), done = allFound(c);
         const box = el('section',{class:'hcard dayreward','aria-label':'What you found'},
           el('span',{class:'heyebrow',text:'Finding'}), el('p',{class:'dayfact big',id:'findFact',text:f.finding}),

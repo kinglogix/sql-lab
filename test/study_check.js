@@ -81,7 +81,7 @@ const USES = [
     check(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(c.id) && !ids.has(c.id), at + ': id'); ids.add(c.id);
     max(c.title, 42, at + ' title'); max(c.about, 80, at + ' about'); max(c.opening, 260, at + ' opening');
     check(Number.isInteger(c.order) && sentences(c.opening) === 2, at + ': order number, opening is 2 sentences');
-    check(c.findings.length === 5 && new Set(c.findings.map(f => f.id)).size === 5, at + ': 5 findings');
+    check([3, 4, 5].includes(c.findings.length) && new Set(c.findings.map(f => f.id)).size === c.findings.length, at + ': 3 to 5 findings');
     tone(c, at);
     for (const f of c.findings) {
       const fa = `${at} ${f.id}`, mine = new Set([c.id.replace(/\D/g, '')]);
@@ -89,6 +89,7 @@ const USES = [
       max(f.board, 14, fa + ' board'); max(f.why, 110, fa + ' why'); max(f.finding, 180, fa + ' finding');
       check(sentences(f.finding) === 1, fa + ': finding is one sentence');
       check(Object.keys(f.levels).join() === LEVELS.join() && !!f.levels.first.list, fa + ': four levels, first has a list');
+      max(f.read && f.read.ask, 90, fa + ' read'); oneRight(f.read.options, fa + ' read');   // the learner says it before the finding does
       const d = f.levels.first.list, list = withList(d, fa, 4, 12);
       for (const k of LEVELS) {
         const L = f.levels[k], w = `${fa} ${k}`, s = L.solution;

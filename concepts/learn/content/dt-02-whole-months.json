@@ -372,7 +372,7 @@
             "  AND OrderDate < '1997-03-01'",
             "ORDER BY OrderDate, OrderID;"
           ],
-          "explain": "One range covers both months. The country is a third test.",
+          "explain": "Order 10406, at 108.04. One range covers both months. The country is a third test.",
           "concepts": [
             "dates",
             "filter"
@@ -387,7 +387,12 @@
               ]
             ]
           },
-          "hint": "Think of the two months as one period."
+          "hint": "Think of the two months as one period.",
+          "find": {
+            "ask": "Which of these orders cost the most to ship? Tap its row.",
+            "row": 10406,
+            "miss": "Compare the Freight column. One is higher than that."
+          }
         }
       ]
     },

@@ -277,7 +277,7 @@
           "expected": {
             "rowCount": 2
           },
-          "explain": "The After join row is larger on both counts.",
+          "explain": "Before join: 2,467.76 is the real total. The After join row is larger on both counts.",
           "hint": "The same question twice. Only one of them has the join.",
           "concepts": [
             "data-quality",
@@ -285,7 +285,12 @@
             "nulls"
           ],
           "difficulty": 2,
-          "warmup": true
+          "warmup": true,
+          "find": {
+            "ask": "Which row holds the true freight total? Tap it.",
+            "row": "Before join",
+            "miss": "Joining the lines repeats each order’s freight. Which row was counted before that?"
+          }
         },
         {
           "type": "write",

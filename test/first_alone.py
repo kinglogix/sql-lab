@@ -134,6 +134,8 @@ async def inside(b, url):
     await pg.evaluate("() => { const c = document.querySelector('#firstQuery .CodeMirror').CodeMirror; c.setValue('SELECT * FROM Products'); c.focus(); c.setCursor(0, 18); }")
     await press(pg, pg.locator('#firstQuery .keybar:not([hidden]) .kk').get_by_text('Customers', exact=True))
     check((await value(pg)).split() == ['SELECT', '*', 'FROM', 'Customers'], f'a name key inside a name takes its place ({await value(pg)!r})')
+    await type_(pg, 'SELECT * FROM Products '); await press(pg, pg.locator('#firstQuery .keybar:not([hidden]) .kk').get_by_text('Customers', exact=True))
+    check((await value(pg)).split() == ['SELECT', '*', 'FROM', 'Customers'], f'a name key right after a finished table takes its place ({await value(pg)!r})')
     await pg.context.close()
 
 async def skip(b, url):

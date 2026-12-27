@@ -297,7 +297,7 @@
             "GROUP BY DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1)",
             "ORDER BY OrderMonth;"
           ],
-          "explain": "Six months, six rows.",
+          "explain": "July, with 22 orders. Six months, six rows.",
           "concepts": [
             "dates",
             "group-by"
@@ -312,7 +312,12 @@
             ]
           },
           "coach": "The label in SELECT and the one in GROUP BY must be the same expression.",
-          "warmup": true
+          "warmup": true,
+          "find": {
+            "ask": "Which month was the quietest? Tap its row.",
+            "row": "1996-07-01",
+            "miss": "Look for the smallest number of orders."
+          }
         },
         {
           "type": "write",

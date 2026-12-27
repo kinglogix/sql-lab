@@ -361,11 +361,21 @@
               ]
             ]
           },
-          "explain": "Both counts come from the same groups, so every carrier stays in the report.",
+          "explain": "Carrier 3: 5 of its 8 orders are low. Both counts come from the same groups, so every carrier stays in the report.",
           "concepts": [
             "conditional-agg",
             "group-by"
-          ]
+          ],
+          "find": {
+            "ask": "For which carrier are most of the orders low-freight ones? Tap its row.",
+            "row": [
+              3,
+              8,
+              5,
+              2
+            ],
+            "miss": "Compare its low orders with its total. Are they more than half?"
+          }
         }
       ]
     },

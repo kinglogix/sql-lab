@@ -390,7 +390,7 @@
               ]
             ]
           },
-          "explain": "Seven runs.",
+          "explain": "The last one: 3 days in a row, from May 4. Seven runs.",
           "hint": "Three steps: one row per day, a value that stays put, then one row per run.",
           "concepts": [
             "window",
@@ -398,7 +398,12 @@
             "dates"
           ],
           "difficulty": 3,
-          "warmup": true
+          "warmup": true,
+          "find": {
+            "ask": "Which run of days lasted longest? Tap its row.",
+            "row": "1998-05-04",
+            "miss": "Compare the Days column."
+          }
         },
         {
           "type": "write",
