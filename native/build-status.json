@@ -1,6 +1,6 @@
 {
-  "run": "52076969133",
-  "commit": "7e75235b88a945a6c35dafae0fbe0500d2b39c6f",
+  "run": "52138763001",
+  "commit": "dc4c040cc2ba74a23fbce38a687cef3107b44312",
   "android": {
     "result": "success",
     "steps": {
@@ -15,8 +15,8 @@
       "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
     },
     "sizes": {
-      "apk_bytes": 7008273,
-      "aab_bytes": 6090626
+      "apk_bytes": 7152507,
+      "aab_bytes": 6214924
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -61,6 +61,8 @@
     ],
     "app_log": [],
     "checks": [
+      "screenshot android-2-after-welcome",
+      "ok   Practice opens on its front page",
       "screenshot android-3-practice-page",
       "tapped #drillSand",
       "ok   the sandbox opens",
@@ -92,20 +94,18 @@
       "pending reminders: [{\"id\":1,\"at\":\"Tue Dec 29 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 4470",
-      "why  12-27 07:51:30.760   522   578 I ActivityManager: Killing 3389:com.android.intentresolver/u0a92 (adj 0): change com.android.intentresolver",
-      "why  12-27 07:51:31.413   522   578 I ActivityManager: Killing 3437:com.android.nfc/1027 (adj 0): change com.android.nfc",
-      "why  12-27 07:51:33.279   522   578 I ActivityManager: Killing 2220:com.google.android.gm/u0a142 (adj 0): change com.google.android.gm",
-      "why  12-27 07:51:35.138   522   578 I ActivityManager: Killing 3588:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
-      "why  12-27 07:56:26.246   522   904 I ActivityManager: Killing 4198:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
-      "why  12-27 07:56:27.669   522  1817 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 4458",
-      "why  12-27 07:56:27.670   522  1817 I ActivityManager: Killing 4166:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 4458",
-      "why  timestamp=2026-12-27 07:56:27.670 pid=4166 realUid=10192 packageUid=10192 definingUid=10192 user=0",
+      "app process at the end: 6380",
+      "why  12-27 16:41:00.970   523   574 I ActivityManager: Killing 2484:com.google.android.gm/u0a141 (adj 0): change com.google.android.gm",
+      "why  12-27 16:41:03.709   523   574 I ActivityManager: Killing 4104:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
+      "why  12-27 16:47:03.462   523  1635 I ActivityManager: Killing 5779:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
+      "why  12-27 16:47:05.666   523   998 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 6369",
+      "why  12-27 16:47:05.667   523   998 I ActivityManager: Killing 5721:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 6369",
+      "why  timestamp=2026-12-27 16:47:05.667 pid=5721 realUid=10192 packageUid=10192 definingUid=10192 user=0",
       "why  process=com.biscuitandbracket.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0",
-      "why  importance=400 pss=85MB rss=209MB description=stop com.biscuitandbracket.sqllab due to from pid 4458 state=empty trace=null",
-      "why  timestamp=2026-12-27 07:56:26.246 pid=4198 realUid=99000 packageUid=10192 definingUid=10134 user=0",
+      "why  importance=400 pss=88MB rss=205MB description=stop com.biscuitandbracket.sqllab due to from pid 6369 state=empty trace=null",
+      "why  timestamp=2026-12-27 16:47:03.462 pid=5779 realUid=99000 packageUid=10192 definingUid=10134 user=0",
       "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0",
-      "why  importance=300 pss=81MB rss=178MB description=isolated not needed state=empty trace=null"
+      "why  importance=300 pss=83MB rss=177MB description=isolated not needed state=empty trace=null"
     ]
   },
   "ios": {
@@ -121,7 +121,7 @@
       "xcode": "Xcode 27.1"
     },
     "sizes": {
-      "simulator_app_bytes": 8857456
+      "simulator_app_bytes": 9283252
     },
     "app_log": [],
     "checks": [
