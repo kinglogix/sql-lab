@@ -96,7 +96,9 @@ async def main():
                     elif i in ('union', 'over'):
                         for _ in range(2): await pg.click('.visual .sqv-step'); await pg.wait_for_timeout(900)
                         await pg.locator('.visual').scroll_into_view_if_needed(); await shot(pg, f'entry-{i}-{T}')
-                        if i == 'union': check(await pg.locator('.stk-l li:visible').count() == 3, f'{T}: UNION picture ends on three names')
+                        if i == 'union':   # two crates: two taps reach UNION, where the repeated Tea is gone
+                            rows = await pg.evaluate("[...document.querySelectorAll('.visual .aw-answer .aw-ans')].filter(e => e.getClientRects().length).map(e => JSON.parse(e.dataset.row))")
+                            check(rows == [['Tea'], ['Coffee'], ['Cocoa']], f'{T}: UNION picture answers with three names {rows}')
                     await pg.click('.lkback')
                 check(len(ids) >= 25 and not bad, f'{T}: every word has a picture {bad}')
                 check(not pg.errs, f'{T}: no errors {pg.errs[:2]}'); await pg.context.close()
