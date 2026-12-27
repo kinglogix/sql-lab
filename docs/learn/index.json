@@ -6,7 +6,6 @@
    "course": "window",
    "title": "Window functions",
    "summary": "Keep every row and still see totals, ranks, running sums and last period's value: OVER, PARTITION BY, ROW_NUMBER/RANK, frames, LAG/LEAD, share of total and top N per group.",
-   "minutes": 128,
    "dataset": "northwind",
    "exercises": "window_exercises.json",
    "lessons": [
@@ -137,6 +136,7 @@
      }
     }
    ],
+   "minutes": 76,
    "module": "window",
    "cardCount": 15
   },
@@ -145,7 +145,6 @@
    "course": "manip",
    "title": "CASE WHEN",
    "summary": "Give orders a freight band, put urgent rows first, count by condition and decide what to show when a value is missing.",
-   "minutes": 84,
    "dataset": "northwind",
    "exercises": "case_exercises.json",
    "cards": "cards/case-when.json",
@@ -233,6 +232,7 @@
      }
     }
    ],
+   "minutes": 52,
    "module": "case-when",
    "cardCount": 15
   },
@@ -241,7 +241,6 @@
    "course": "manip",
    "title": "Subqueries",
    "summary": "Compare a value with an average, join a summary to its detail, check whether a matching row exists and compare a row with its own group.",
-   "minutes": 62,
    "dataset": "northwind",
    "exercises": "subq_exercises.json",
    "lessons": [
@@ -356,6 +355,7 @@
      }
     }
    ],
+   "minutes": 62,
    "module": "subqueries",
    "cardCount": 15
   },
@@ -364,7 +364,6 @@
    "course": "manip",
    "title": "Correlated subqueries",
    "summary": "Find the latest record for each customer and try a second way to get the same result.",
-   "minutes": 38,
    "dataset": "northwind",
    "exercises": "corr_exercises.json",
    "lessons": [
@@ -437,6 +436,7 @@
      }
     }
    ],
+   "minutes": 38,
    "module": "correlated-subqueries",
    "cardCount": 15
   },
@@ -445,7 +445,6 @@
    "course": "manip",
    "title": "Named steps (CTEs)",
    "summary": "Build a report in named steps. Summarize, rank and filter, then decide when a temporary table makes sense.",
-   "minutes": 84,
    "dataset": "northwind",
    "exercises": "cte_exercises.json",
    "lessons": [
@@ -533,6 +532,7 @@
      }
     }
    ],
+   "minutes": 52,
    "module": "ctes",
    "cardCount": 15
   },
@@ -541,7 +541,6 @@
    "course": "intro",
    "title": "Your first query",
    "summary": "Read a table, ask for the columns you want, sort the result and keep the top few rows, then rename a column and list each value once.",
-   "minutes": 32,
    "dataset": "northwind",
    "exercises": "fq_exercises.json",
    "bankLessons": {
@@ -634,6 +633,7 @@
      }
     }
    ],
+   "minutes": 28,
    "module": "intro"
   },
   {
@@ -641,7 +641,6 @@
    "course": "intermediate",
    "title": "Filtering",
    "summary": "Keep only the rows you want with WHERE: one test, AND and OR, IN, LIKE and ranges, and missing values.",
-   "minutes": 32,
    "dataset": "northwind",
    "lessons": [
     "flt-01-where-basics.json",
@@ -729,14 +728,14 @@
       "remember": 1
      }
     }
-   ]
+   ],
+   "minutes": 32
   },
   {
    "id": "transforming",
    "course": "intermediate",
    "title": "Transforming",
    "summary": "Make new columns from math, keep NULLs from spoiling the answer and divide safely.",
-   "minutes": 16,
    "dataset": "northwind",
    "exercises": "trn_exercises.json",
    "bankLessons": {
@@ -787,6 +786,7 @@
      }
     }
    ],
+   "minutes": 16,
    "module": "transform"
   },
   {
@@ -794,7 +794,6 @@
    "course": "intermediate",
    "title": "Summarizing",
    "summary": "Squash many rows into one number, one number per group, sort the groups, and filter before or after grouping.",
-   "minutes": 28,
    "dataset": "northwind",
    "lessons": [
     "sum-01-one-number.json",
@@ -887,14 +886,14 @@
       "remember": 1
      }
     }
-   ]
+   ],
+   "minutes": 28
   },
   {
    "id": "joins",
    "course": "joins",
    "title": "Joins",
    "summary": "Join tables on a key, keep or find the rows with no match, follow keys across several tables and avoid double counting.",
-   "minutes": 60,
    "dataset": "northwind",
    "exercises": "jn_exercises.json",
    "bankLessons": {
@@ -1058,6 +1057,7 @@
      }
     }
    ],
+   "minutes": 60,
    "module": "joins-intro"
   },
   {
@@ -1065,7 +1065,6 @@
    "course": "dates",
    "title": "Dates",
    "summary": "Pull dates apart, measure gaps, take whole months, move a date and report month by month.",
-   "minutes": 27,
    "dataset": "northwind",
    "exercises": "dt_exercises.json",
    "bankLessons": {
@@ -1140,6 +1139,7 @@
      }
     }
    ],
+   "minutes": 28,
    "module": "dates"
   },
   {
@@ -1147,7 +1147,6 @@
    "course": "text",
    "title": "Text",
    "summary": "Tidy messy labels, take text apart and turn text into numbers or dates without stopping the query.",
-   "minutes": 30,
    "dataset": "northwind",
    "exercises": "tx_exercises.json",
    "bankLessons": {
@@ -1223,6 +1222,7 @@
      }
     }
    ],
+   "minutes": 30,
    "module": "text"
   },
   {
@@ -1230,7 +1230,6 @@
    "course": "stacking",
    "title": "Stacking lists",
    "summary": "Put two lists into one, and see what is in one list but not the other.",
-   "minutes": 18,
    "dataset": "northwind",
    "exercises": "st_exercises.json",
    "bankLessons": {
@@ -1283,6 +1282,7 @@
      }
     }
    ],
+   "minutes": 18,
    "module": "stacking"
   },
   {
@@ -1290,7 +1290,6 @@
    "course": "checking",
    "title": "Checking your work",
    "summary": "Find repeated rows and make sure your totals agree before a report goes out.",
-   "minutes": 19,
    "dataset": "northwind",
    "exercises": "ck_exercises.json",
    "bankLessons": {
@@ -1343,6 +1342,7 @@
      }
     }
    ],
+   "minutes": 19,
    "module": "checking"
   },
   {
@@ -1350,7 +1350,6 @@
    "course": "analysis",
    "title": "Analysis",
    "summary": "Split rows into quarters, spot streaks, see who came back and walk down a family tree.",
-   "minutes": 48,
    "dataset": "northwind",
    "exercises": "an_exercises.json",
    "bankLessons": {
@@ -1447,6 +1446,7 @@
      }
     }
    ],
+   "minutes": 48,
    "module": "analysis"
   }
  ],

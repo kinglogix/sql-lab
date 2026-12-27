@@ -1691,7 +1691,7 @@ function topicPanel(o, S, compact){
         ol.append(el('li',{class: ex.length && d === ex.length ? 'd' : ''}, el('button',{class:'lrow',onclick:() => practiceStop(o, (ex.find(e => p[e.id] !== 'done') || ex[0] || {}).id)}, el('span',{class:'n',text: ex.length && d === ex.length ? '✓' : '·'}), el('span',{text:l.title}), ex.some(e => UN.canQ(e.id, LDS)) ? el('span',{class:'cnt',text:`${d}/${ex.length}`}) : UN.lock()))); } }
     const pc = o.total ? ` (${o.total})` : '';
     if (o.total) card.append(el('div',{class:'acts'}, el('button',{class:'btn primary',id: compact ? 'pathContM' : 'pathCont',text: o.locked ? 'Unlock SQL Lab' : (o.done ? 'Review practice questions' : o.solved ? 'Continue practice questions' : 'Practice questions') + pc,onclick:() => o.locked ? UN.sheet() : practiceStop(o)})));
-    card.append(ol, el('p',{class:'pnote',text:'Practice only for now. Lessons coming soon.'}));
+    card.append(ol);
     if (o.stop.cards) card.append(el('div',{class:'tfoot'}, el('button',{class:'lnk',id: compact ? 'topicCardsM' : 'topicCards',type:'button',text:'Cards',onclick:() => cardsOpen(o.stop.cards)})));
   }
   return card;

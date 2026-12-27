@@ -148,8 +148,8 @@ for topic in index['topics']:
                       'practice': [i for i in ids if i in qids], 'required': pr[0].get('required', 2) if pr else 0,
                       'hasQuickCheck': bool(les.get('quickCheck')), 'stepMinutes': {x['kind']: x.get('minutes', 0) for x in les['steps']}})
     topic['lessonMeta'] = metas
-    if topic.pop('changed', False) or 'minutes' not in topic:
-        topic['minutes'] = sum(m['minutes'] or 0 for m in metas)
+    topic.pop('changed', None)
+    topic['minutes'] = sum(m['minutes'] or 0 for m in metas)
     # the module of the topic's own bank: its lessons' notes are found by position when no bankLessons are given
     if topic.get('exercises'):
         topic['module'] = json.loads((content/topic['exercises']).read_text())['module']['id']
