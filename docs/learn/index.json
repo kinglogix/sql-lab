@@ -894,7 +894,7 @@
    "course": "joins",
    "title": "Joins",
    "summary": "Join tables on a key, keep or find the rows with no match, follow keys across several tables and avoid double counting.",
-   "minutes": 23,
+   "minutes": 60,
    "dataset": "northwind",
    "exercises": "jn_exercises.json",
    "bankLessons": {
@@ -906,8 +906,15 @@
    },
    "lessons": [
     "jn-01-keys-and-why.json",
+    "jn-04-inner-join-at-work.json",
     "jn-02-inner-and-left.json",
-    "jn-03-join-then-count.json"
+    "jn-05-find-whats-missing.json",
+    "jn-03-join-then-count.json",
+    "jn-06-three-tables.json",
+    "jn-07-join-to-itself.json"
+   ],
+   "moreExercises": [
+    "jn2_exercises.json"
    ],
    "lessonMeta": [
     {
@@ -931,21 +938,61 @@
      }
     },
     {
-     "id": "jn-02-inner-and-left",
-     "title": "INNER and LEFT joins",
-     "summary": "Keep only the matches, or keep every row on the left and find the ones with no match.",
+     "id": "jn-04-inner-join-at-work",
+     "title": "INNER JOIN at work",
+     "summary": "Join two tables, filter, sort, and know which rows a join leaves out.",
      "minutes": 8,
      "practice": [
-      "J4",
-      "J1",
+      "JN4.1",
+      "JN4.2",
+      "JN4.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "jn-02-inner-and-left",
+     "title": "LEFT JOIN: keep everyone",
+     "summary": "Keep every row on the left, with NULL where nothing matched, and count them honestly.",
+     "minutes": 9,
+     "practice": [
+      "J14",
+      "J15",
       "J5"
      ],
      "required": 2,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 2,
+      "understand": 2,
+      "see": 3,
       "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "jn-05-find-whats-missing",
+     "title": "Find what's missing",
+     "summary": "Find the rows with no match, and keep a date test from undoing your LEFT JOIN.",
+     "minutes": 10,
+     "practice": [
+      "JN5.1",
+      "JN5.2",
+      "JN5.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 3,
+      "try": 3,
       "practice": 1,
       "remember": 1
      }
@@ -969,47 +1016,438 @@
       "practice": 1,
       "remember": 1
      }
-    }
-   ],
-   "module": "joins-intro"
-  },
-  {
-   "id": "dates",
-   "dataset": "northwind",
-   "lessons": [
-    "trn-03-dates-and-text.json"
-   ],
-   "title": "Dates",
-   "course": "dates",
-   "summary": "Pull dates apart, measure gaps, take whole months and line up one month beside the last.",
-   "bankLessons": {
-    "trn-03-dates-and-text": "TR3",
-    "dt-02-whole-months": "DT2",
-    "dt-03-month-by-month": "DT3"
-   },
-   "lessonMeta": [
+    },
     {
-     "id": "trn-03-dates-and-text",
-     "title": "Parts of a date, gaps and text length",
-     "summary": "Pull parts out of dates, count the days between two dates and measure text.",
-     "minutes": 8,
+     "id": "jn-06-three-tables",
+     "title": "Three tables and more",
+     "summary": "Follow the keys from table to table, one ON for each table you add.",
+     "minutes": 9,
      "practice": [
-      "4.5",
-      "TR3.1",
-      "TR3.2"
+      "JN6.1",
+      "JN6.2",
+      "JN6.3"
      ],
      "required": 2,
      "hasQuickCheck": true,
      "stepMinutes": {
       "understand": 2,
-      "see": 2,
+      "see": 3,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "jn-07-join-to-itself",
+     "title": "Join a table to itself",
+     "summary": "Use two nicknames to match rows of one table, such as employees and their managers.",
+     "minutes": 9,
+     "practice": [
+      "JN7.1",
+      "JN7.2",
+      "JN7.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 3,
       "try": 2,
       "practice": 1,
       "remember": 1
      }
     }
    ],
-   "minutes": 8
+   "module": "joins-intro"
+  },
+  {
+   "id": "dates",
+   "course": "dates",
+   "title": "Dates",
+   "summary": "Pull dates apart, measure gaps, take whole months, move a date and report month by month.",
+   "minutes": 27,
+   "dataset": "northwind",
+   "exercises": "dt_exercises.json",
+   "bankLessons": {
+    "trn-03-dates-and-text": "TR3",
+    "dt-02-whole-months": "DT2",
+    "dt-03-month-by-month": "DT3"
+   },
+   "lessons": [
+    "trn-03-dates-and-text.json",
+    "dt-02-whole-months.json",
+    "dt-03-month-by-month.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "trn-03-dates-and-text",
+     "title": "Parts of a date and gaps",
+     "summary": "Pull the year or month out of a date and count the gap between two dates.",
+     "minutes": 9,
+     "practice": [
+      "4.5",
+      "TR3.1",
+      "TR3.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 1,
+      "see": 3,
+      "try": 3,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "dt-02-whole-months",
+     "title": "Catch the whole month",
+     "summary": "Filter a month or a year without losing its last afternoon.",
+     "minutes": 9,
+     "practice": [
+      "DT2.1",
+      "DT2.2",
+      "DT2.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 3,
+      "try": 3,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "dt-03-month-by-month",
+     "title": "Month by month",
+     "summary": "One row for each month, and dates moved on or back.",
+     "minutes": 10,
+     "practice": [
+      "DT3.1",
+      "DT3.2",
+      "DT3.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 3,
+      "try": 3,
+      "practice": 1,
+      "remember": 1
+     }
+    }
+   ],
+   "module": "dates"
+  },
+  {
+   "id": "text",
+   "course": "text",
+   "title": "Text",
+   "summary": "Tidy messy labels, take text apart and turn text into numbers or dates without stopping the query.",
+   "minutes": 30,
+   "dataset": "northwind",
+   "exercises": "tx_exercises.json",
+   "bankLessons": {
+    "tx-01-tidy-text": "TX1",
+    "tx-02-take-text-apart": "TX2",
+    "tx-03-change-types-safely": "TX3"
+   },
+   "lessons": [
+    "tx-01-tidy-text.json",
+    "tx-02-take-text-apart.json",
+    "tx-03-change-types-safely.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "tx-01-tidy-text",
+     "title": "Tidy up text",
+     "summary": "Trim, replace, change case and join pieces of text.",
+     "minutes": 10,
+     "practice": [
+      "TX1.1",
+      "TX1.2",
+      "TX1.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 3,
+      "try": 3,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "tx-02-take-text-apart",
+     "title": "Take text apart",
+     "summary": "Pull the piece you need out of a longer value.",
+     "minutes": 10,
+     "practice": [
+      "TX2.1",
+      "TX2.2",
+      "TX2.3",
+      "TR3.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 3,
+      "try": 3,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "tx-03-change-types-safely",
+     "title": "Change types safely",
+     "summary": "Read numbers and dates stored as text without breaking the query.",
+     "minutes": 10,
+     "practice": [
+      "TX3.1",
+      "TX3.2",
+      "TX3.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 3,
+      "try": 3,
+      "practice": 1,
+      "remember": 1
+     }
+    }
+   ],
+   "module": "text"
+  },
+  {
+   "id": "stacking",
+   "course": "stacking",
+   "title": "Stacking lists",
+   "summary": "Put two lists into one, and see what is in one list but not the other.",
+   "minutes": 18,
+   "dataset": "northwind",
+   "exercises": "st_exercises.json",
+   "bankLessons": {
+    "st-01-stack-lists": "ST1",
+    "st-02-compare-lists": "ST2"
+   },
+   "lessons": [
+    "st-01-stack-lists.json",
+    "st-02-compare-lists.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "st-01-stack-lists",
+     "title": "Stack two lists",
+     "summary": "Put the rows of one query under another, with or without repeats, and say where each row came from.",
+     "minutes": 9,
+     "practice": [
+      "ST1.1",
+      "ST1.2",
+      "ST1.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 3,
+      "try": 3,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "st-02-compare-lists",
+     "title": "Compare two lists",
+     "summary": "Find what two results share with INTERSECT, and what only one of them has with EXCEPT.",
+     "minutes": 9,
+     "practice": [
+      "ST2.1",
+      "ST2.2",
+      "ST2.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 3,
+      "try": 3,
+      "practice": 1,
+      "remember": 1
+     }
+    }
+   ],
+   "module": "stacking"
+  },
+  {
+   "id": "checking",
+   "course": "checking",
+   "title": "Checking your work",
+   "summary": "Find repeated rows and make sure your totals agree before a report goes out.",
+   "minutes": 19,
+   "dataset": "northwind",
+   "exercises": "ck_exercises.json",
+   "bankLessons": {
+    "ck-01-find-duplicates": "CK1",
+    "ck-02-totals-that-match": "CK2"
+   },
+   "lessons": [
+    "ck-01-find-duplicates.json",
+    "ck-02-totals-that-match.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "ck-01-find-duplicates",
+     "title": "Find duplicates",
+     "summary": "Find values that repeat, decide what counts as the same, and keep one row of each.",
+     "minutes": 9,
+     "practice": [
+      "CK1.1",
+      "CK1.2",
+      "CK1.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 3,
+      "try": 3,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "ck-02-totals-that-match",
+     "title": "Totals that match",
+     "summary": "Check a report before you send it: count rows and totals before and after each join.",
+     "minutes": 10,
+     "practice": [
+      "CK2.1",
+      "CK2.2",
+      "CK2.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 3,
+      "try": 3,
+      "practice": 1,
+      "remember": 1
+     }
+    }
+   ],
+   "module": "checking"
+  },
+  {
+   "id": "analysis",
+   "course": "analysis",
+   "title": "Analysis",
+   "summary": "Split rows into quarters, spot streaks, see who came back and walk down a family tree.",
+   "minutes": 48,
+   "dataset": "northwind",
+   "exercises": "an_exercises.json",
+   "bankLessons": {
+    "an-01-quarters-and-percentiles": "AN1",
+    "an-02-streaks-and-gaps": "AN2",
+    "an-03-who-came-back": "AN3",
+    "an-04-a-family-tree": "AN4"
+   },
+   "lessons": [
+    "an-01-quarters-and-percentiles.json",
+    "an-02-streaks-and-gaps.json",
+    "an-03-who-came-back.json",
+    "an-04-a-family-tree.json"
+   ],
+   "lessonMeta": [
+    {
+     "id": "an-01-quarters-and-percentiles",
+     "title": "Quarters and percentiles",
+     "summary": "Cut rows into equal groups, place a value among the others and find the middle one.",
+     "minutes": 12,
+     "practice": [
+      "AN1.1",
+      "AN1.2",
+      "AN1.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 4,
+      "try": 4,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "an-02-streaks-and-gaps",
+     "title": "Streaks and gaps",
+     "summary": "Find runs of days in a row, and measure the quiet between them.",
+     "minutes": 12,
+     "practice": [
+      "AN2.1",
+      "AN2.2",
+      "AN2.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 4,
+      "try": 4,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "an-03-who-came-back",
+     "title": "Who came back",
+     "summary": "Find each customer’s first order, see who returned and compare the months they started in.",
+     "minutes": 12,
+     "practice": [
+      "AN3.1",
+      "AN3.2",
+      "AN3.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 4,
+      "try": 4,
+      "practice": 1,
+      "remember": 1
+     }
+    },
+    {
+     "id": "an-04-a-family-tree",
+     "title": "A family tree",
+     "summary": "Let a query read its own result to walk a chain of managers or fill in every day.",
+     "minutes": 12,
+     "practice": [
+      "AN4.1",
+      "AN4.2",
+      "AN4.3"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 4,
+      "try": 4,
+      "practice": 1,
+      "remember": 1
+     }
+    }
+   ],
+   "module": "analysis"
   }
  ],
  "path": {
@@ -1159,6 +1597,22 @@
     ]
    },
    {
+    "id": "text",
+    "title": "Text",
+    "plain": "Tidy and take apart text",
+    "lead": "Clean up messy text and take it apart. Real data is rarely typed the same way twice.",
+    "kind": "learn",
+    "course": "text",
+    "topic": "text",
+    "q": [
+     "TX1",
+     "TX2",
+     "TX3"
+    ],
+    "why": "Trim, replace, join, cut and change types.",
+    "section": "intermediate"
+   },
+   {
     "id": "case-when",
     "title": "CASE WHEN",
     "plain": "Labels by your own rules",
@@ -1172,6 +1626,21 @@
      "CA3",
      "CA4"
     ],
+    "section": "intermediate"
+   },
+   {
+    "id": "stacking",
+    "title": "Stacking lists",
+    "plain": "Two answers, one list",
+    "lead": "Stack and compare lists of rows. Handy when the same kind of thing lives in two places.",
+    "kind": "learn",
+    "course": "stacking",
+    "topic": "stacking",
+    "q": [
+     "ST1",
+     "ST2"
+    ],
+    "why": "UNION ALL, UNION, EXCEPT and INTERSECT.",
     "section": "intermediate"
    },
    {
@@ -1237,6 +1706,21 @@
     "section": "intermediate"
    },
    {
+    "id": "checking",
+    "title": "Checking your work",
+    "plain": "Do the totals match?",
+    "lead": "Find repeated rows and make sure totals agree before you send a report.",
+    "kind": "learn",
+    "course": "checking",
+    "topic": "checking",
+    "q": [
+     "CK1",
+     "CK2"
+    ],
+    "why": "Duplicates, row counts and totals before and after a join.",
+    "section": "intermediate"
+   },
+   {
     "id": "challenges",
     "title": "Challenges",
     "plain": "A mix of everything",
@@ -1246,7 +1730,8 @@
      "CH"
     ],
     "why": "Mixed questions that pull the earlier stops together.",
-    "section": "advanced"
+    "section": "advanced",
+    "short": "10 mixed"
    },
    {
     "id": "correlated-subqueries",
@@ -1262,6 +1747,23 @@
      "CO3",
      "CO4"
     ]
+   },
+   {
+    "id": "analysis",
+    "title": "Analysis",
+    "plain": "Quarters, streaks, return visits",
+    "lead": "Patterns people ask about: quarters, streaks, who came back and family trees.",
+    "kind": "learn",
+    "course": "analysis",
+    "topic": "analysis",
+    "q": [
+     "AN1",
+     "AN2",
+     "AN3",
+     "AN4"
+    ],
+    "why": "NTILE, streaks, return visits and a query that follows itself.",
+    "section": "deeper"
    }
   ],
   "order": [
@@ -1282,70 +1784,6 @@
    "correlated-subqueries",
    "analysis"
   ],
-  "hidden": [
-   {
-    "id": "text",
-    "title": "Text",
-    "plain": "Tidy and take apart text",
-    "lead": "Clean up messy text and take it apart. Real data is rarely typed the same way twice.",
-    "kind": "learn",
-    "course": "text",
-    "topic": "text",
-    "q": [
-     "TX1",
-     "TX2",
-     "TX3"
-    ],
-    "why": "Trim, replace, join, cut and change types.",
-    "section": "intermediate"
-   },
-   {
-    "id": "stacking",
-    "title": "Stacking lists",
-    "plain": "Two answers, one list",
-    "lead": "Stack and compare lists of rows. Handy when the same kind of thing lives in two places.",
-    "kind": "learn",
-    "course": "stacking",
-    "topic": "stacking",
-    "q": [
-     "ST1",
-     "ST2"
-    ],
-    "why": "UNION ALL, UNION, EXCEPT and INTERSECT.",
-    "section": "intermediate"
-   },
-   {
-    "id": "checking",
-    "title": "Checking your work",
-    "plain": "Do the totals match?",
-    "lead": "Find repeated rows and make sure totals agree before you send a report.",
-    "kind": "learn",
-    "course": "checking",
-    "topic": "checking",
-    "q": [
-     "CK1",
-     "CK2"
-    ],
-    "why": "Duplicates, row counts and totals before and after a join.",
-    "section": "intermediate"
-   },
-   {
-    "id": "analysis",
-    "title": "Analysis",
-    "plain": "Quarters, streaks, return visits",
-    "lead": "Patterns people ask about: quarters, streaks, who came back and family trees.",
-    "kind": "learn",
-    "course": "analysis",
-    "topic": "analysis",
-    "q": [
-     "AN1",
-     "AN2",
-     "AN3",
-     "AN4"
-    ],
-    "why": "NTILE, streaks, return visits and a query that follows itself.",
-    "section": "deeper"
-   }
-  ]
+  "hidden": []
  }
 }
