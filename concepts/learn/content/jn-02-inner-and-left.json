@@ -2,20 +2,20 @@
   "format": "sqllab-lesson/1",
   "id": "jn-02-inner-and-left",
   "topic": "joins",
-  "order": 2,
-  "title": "INNER and LEFT joins",
-  "summary": "Keep only the matches, or keep every row on the left and find the ones with no match.",
+  "order": 3,
+  "title": "LEFT JOIN: keep everyone",
+  "summary": "Keep every row on the left, with NULL where nothing matched, and count them honestly.",
   "dataset": "northwind",
-  "minutes": 8,
+  "minutes": 9,
   "difficulty": 2,
   "concepts": [
     "join",
-    "anti-join",
+    "group-by",
     "nulls"
   ],
   "prerequisites": {
     "lessons": [
-      "jn-01-keys-and-why"
+      "jn-04-inner-join-at-work"
     ],
     "concepts": [
       "join"
@@ -23,10 +23,10 @@
   },
   "objectives": [
     "Say what INNER JOIN and LEFT JOIN each keep.",
-    "Find rows with no match using LEFT JOIN and IS NULL."
+    "Count matches per row with COUNT of a column, so no match counts as 0."
   ],
   "quickCheck": {
-    "intro": "Know LEFT JOIN and the 'who has no match' trick? Get these two right on the first try and this lesson is done.",
+    "intro": "Know LEFT JOIN and how to count with it? Get these two right on the first try and this lesson is done.",
     "passRule": "all-first-try",
     "blocks": [
       {
@@ -45,46 +45,45 @@
         "answer": 2,
         "explain": "Two: LEFT JOIN keeps each customer even with no orders, with NULL in OrderID.",
         "concepts": [
-          "join",
-          "anti-join"
+          "join"
         ],
         "difficulty": 1
       },
       {
         "type": "write",
-        "id": "qc-write",
-        "prompt": "The account team is making a first-order call list. List the customers who have never placed an order. Tables: `dbo.Customers` and `dbo.Orders`. Return: `CustomerID`. Sort by CustomerID. Use a LEFT JOIN.",
-        "requires": [
-          {
-            "uses": "LEFT JOIN"
-          }
-        ],
+        "id": "qc-count",
+        "prompt": "The account team wants order totals for Spain, including customers who have not ordered. From `dbo.Customers` and `dbo.Orders`, for customers whose Country is 'Spain', return `CustomerID` and `orders` (how many orders each has, 0 for none). Sort by CustomerID.",
         "solution": [
-          "SELECT c.CustomerID",
+          "SELECT c.CustomerID,",
+          "       COUNT(o.OrderID) AS orders",
           "FROM dbo.Customers AS c",
           "LEFT JOIN dbo.Orders AS o",
           "    ON c.CustomerID = o.CustomerID",
-          "WHERE o.OrderID IS NULL",
+          "WHERE c.Country = 'Spain'",
+          "GROUP BY c.CustomerID",
           "ORDER BY c.CustomerID;"
         ],
-        "hint": "LEFT JOIN Orders, then keep the rows where the Orders key is NULL.",
         "expected": {
-          "rowCount": 2,
+          "rowCount": 5,
           "firstRows": [
             [
-              "FISSA"
+              "BOLID",
+              3
             ],
             [
-              "PARIS"
+              "FISSA",
+              0
             ]
           ]
         },
-        "explain": "FISSA and PARIS.",
+        "explain": "FISSA stays, with 0.",
         "concepts": [
-          "anti-join",
+          "join",
+          "group-by",
           "nulls"
         ],
-        "difficulty": 2
+        "difficulty": 2,
+        "hint": "Every Spanish customer must stay. Then ask what exactly is being counted."
       }
     ]
   },
@@ -92,7 +91,7 @@
     {
       "kind": "understand",
       "title": "Understand the idea",
-      "minutes": 3,
+      "minutes": 2,
       "blocks": [
         {
           "type": "text",
@@ -204,7 +203,7 @@
     {
       "kind": "see",
       "title": "Run a worked example",
-      "minutes": 2,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
@@ -317,27 +316,32 @@
         },
         {
           "type": "text",
-          "md": "GROSR appears twice in the matches. Did we find two customers or two orders? Keep the same join and group its rows by customer. Each match represents one order, so `COUNT(*)` counts orders in that group."
+          "md": "How many orders does each customer have? Group the LEFT JOIN by customer."
         },
         {
           "type": "sql-example",
           "id": "ex-orders-per-customer",
-          "caption": "From five matches to three customers",
+          "caption": "Orders per customer, zero included",
           "sql": [
-            "SELECT c.CustomerID, COUNT(*) AS orders",
+            "SELECT c.CustomerID,",
+            "       COUNT(o.OrderID) AS orders",
             "FROM dbo.Customers AS c",
-            "INNER JOIN dbo.Orders AS o",
+            "LEFT JOIN dbo.Orders AS o",
             "    ON c.CustomerID = o.CustomerID",
             "WHERE c.CustomerID IN ('CENTC', 'FISSA', 'GROSR', 'LAZYK')",
             "GROUP BY c.CustomerID",
             "ORDER BY c.CustomerID;"
           ],
           "expected": {
-            "rowCount": 3,
+            "rowCount": 4,
             "firstRows": [
               [
                 "CENTC",
                 1
+              ],
+              [
+                "FISSA",
+                0
               ],
               [
                 "GROSR",
@@ -350,64 +354,14 @@
             ]
           },
           "tweaks": [
-            "Change INNER to LEFT. What count does FISSA get? Now replace `COUNT(*)` with `COUNT(o.OrderID)`."
-          ]
-        },
-        {
-          "type": "text",
-          "md": "The two orders for GROSR now share one row. With a left join, FISSA gets an empty match. `COUNT(*)` counts that row, but `COUNT(o.OrderID)` skips the missing ID and returns zero."
-        },
-        {
-          "type": "text",
-          "md": "The gap is useful. To find rows with **no match**, keep only the rows where the right table's key is NULL."
-        },
-        {
-          "type": "sql-example",
-          "id": "ex-anti",
-          "caption": "Customers who never ordered",
-          "sql": [
-            "SELECT c.CustomerID,",
-            "       c.CompanyName",
-            "FROM dbo.Customers AS c",
-            "LEFT JOIN dbo.Orders AS o",
-            "    ON c.CustomerID = o.CustomerID",
-            "WHERE o.OrderID IS NULL",
-            "ORDER BY c.CustomerID;"
-          ],
-          "expected": {
-            "rowCount": 2,
-            "firstRows": [
-              [
-                "FISSA",
-                "FISSA Fabrica Inter. Salchichas S.A."
-              ],
-              [
-                "PARIS",
-                "Paris spécialités"
-              ]
-            ]
-          },
-          "tweaks": [
-            "Change `IS NULL` to `IS NOT NULL`. What happens to the row count?"
+            "Change `COUNT(o.OrderID)` to `COUNT(*)`. What happens to FISSA?"
           ]
         },
         {
           "type": "callout",
           "variant": "mistake",
-          "title": "A WHERE on the right table can turn LEFT into INNER",
-          "md": "A test on the right table in WHERE (like `o.OrderDate >= '1996-09-10'`) is unknown for NULL rows, not true, so the unmatched customers are left out and your LEFT JOIN quietly acts like an INNER JOIN. FISSA and CENTC both disappear below. To keep them, put the test in the `ON` line instead: `ON c.CustomerID = o.CustomerID AND o.OrderDate >= '1996-09-10'`.",
-          "sql": [
-            "SELECT c.CustomerID,",
-            "       o.OrderID",
-            "FROM dbo.Customers AS c",
-            "LEFT JOIN dbo.Orders AS o",
-            "    ON c.CustomerID = o.CustomerID",
-            "WHERE c.CustomerID IN ('CENTC', 'FISSA', 'GROSR', 'LAZYK')",
-            "  AND o.OrderDate >= '1996-09-10';"
-          ],
-          "expected": {
-            "rowCount": 3
-          }
+          "title": "COUNT(*) says FISSA ordered once",
+          "md": "FISSA still has one row, the empty one, and `COUNT(*)` counts rows. `COUNT(o.OrderID)` counts only rows where there is an OrderID, so FISSA gets 0."
         }
       ]
     },
@@ -525,7 +479,7 @@
           "coach": "Decide which table must keep every row, even when there is no match. That table goes first.",
           "example": "Every employee stays in this list, even the one with no manager.\n\n`SELECT e.LastName, m.LastName AS manager FROM dbo.Employees AS e LEFT JOIN dbo.Employees AS m ON e.ReportsTo = m.EmployeeID;`",
           "concepts": [
-            "anti-join"
+            "join"
           ],
           "difficulty": 1,
           "warmup": true,
@@ -552,39 +506,38 @@
         },
         {
           "type": "write",
-          "id": "w-anti",
-          "prompt": "Sales wants to win a first order from quiet customers. Which customers from Spain or France have never placed an order? Tables: `dbo.Customers` (Country holds text like 'Spain') and `dbo.Orders`. Return: `CompanyName`. Sort by CompanyName. Use a LEFT JOIN.",
-          "requires": [
-            {
-              "uses": "LEFT JOIN"
-            }
-          ],
+          "id": "w-count",
+          "prompt": "The buying team wants to know how busy the Japanese suppliers' ranges are. From `dbo.Suppliers` and `dbo.Products`, for suppliers whose Country is 'Japan', return `CompanyName` and `products` (how many products each supplies). Sort by CompanyName.",
           "solution": [
-            "SELECT c.CompanyName",
-            "FROM dbo.Customers AS c",
-            "LEFT JOIN dbo.Orders AS o",
-            "    ON c.CustomerID = o.CustomerID",
-            "WHERE c.Country IN ('Spain', 'France')",
-            "  AND o.OrderID IS NULL",
-            "ORDER BY c.CompanyName;"
+            "SELECT s.CompanyName,",
+            "       COUNT(p.ProductID) AS products",
+            "FROM dbo.Suppliers AS s",
+            "LEFT JOIN dbo.Products AS p",
+            "    ON p.SupplierID = s.SupplierID",
+            "WHERE s.Country = 'Japan'",
+            "GROUP BY s.SupplierID, s.CompanyName",
+            "ORDER BY s.CompanyName;"
           ],
-          "hint": "LEFT JOIN, then WHERE the country test AND the NULL test.",
           "expected": {
             "rowCount": 2,
             "firstRows": [
               [
-                "FISSA Fabrica Inter. Salchichas S.A."
+                "Mayumi's",
+                3
               ],
               [
-                "Paris spécialités"
+                "Tokyo Traders",
+                3
               ]
             ]
           },
-          "explain": "FISSA (Spain) and Paris spécialités (France).",
+          "explain": "Three products each. A supplier with none would still have appeared, with 0.",
           "concepts": [
-            "anti-join"
+            "join",
+            "group-by"
           ],
-          "difficulty": 2
+          "difficulty": 2,
+          "hint": "Start from the table whose rows must all appear. What should be counted for one with nothing?"
         }
       ]
     },
@@ -595,14 +548,14 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Solve any two. For J4, decide whose rows must stay. For J1 or J5, picture one joined row per order, then group by the label you want in the report."
+          "md": "Solve any two. In each, decide first whose rows must all stay."
         },
         {
           "type": "practice-ref",
           "dataset": "northwind",
           "exerciseIds": [
-            "J4",
-            "J1",
+            "J14",
+            "J15",
             "J5"
           ],
           "required": 2
@@ -640,21 +593,18 @@
           "points": [
             "INNER JOIN keeps only matches. LEFT JOIN keeps every row from the left table.",
             "Unmatched left rows get NULL in the right table's columns.",
-            "No match wanted? LEFT JOIN, then WHERE right_key IS NULL.",
-            "A WHERE test on the right table can undo a LEFT JOIN. Put it in ON."
+            "COUNT(column) counts matches. COUNT(*) counts rows, the empty one too."
           ],
           "cheatsheet": [
-            "-- everyone on the left, matches if any",
-            "SELECT c.CustomerID, o.OrderID",
+            "SELECT c.CustomerID,",
+            "       COUNT(o.OrderID) AS orders",
             "FROM dbo.Customers AS c",
             "LEFT JOIN dbo.Orders AS o",
-            "    ON c.CustomerID = o.CustomerID;",
-            "",
-            "-- only the ones with no match",
-            "... WHERE o.OrderID IS NULL;"
+            "    ON c.CustomerID = o.CustomerID",
+            "GROUP BY c.CustomerID;"
           ],
-          "next": "jn-03-join-then-count",
-          "sky": "LEFT JOIN keeps rows with no match. Next: counting after a join."
+          "next": "jn-05-find-whats-missing",
+          "sky": "LEFT JOIN keeps everyone. Next: finding who is missing."
         }
       ]
     }
@@ -662,6 +612,6 @@
   "review": {
     "status": "draft",
     "author": "content-writer B",
-    "notes": "Foundations beginner lesson; all SQL verified with validate.js."
+    "notes": "Refocused on keeping every row; finding what is missing moved to jn-05."
   }
 }
