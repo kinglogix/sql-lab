@@ -34,7 +34,11 @@ STATE = """f => { const on = e => e.getClientRects().length && !e.closest('.sqv-
   const box = f.getBoundingClientRect(), over = [];
   const chips = [...f.querySelectorAll('.ev-label, .ev-chip, .ev-count, .ev-cut, .ev-g, .ev-q')].filter(on).map(e => [e.textContent, e.getBoundingClientRect()]);
   chips.forEach(([a, p], i) => chips.slice(i + 1).forEach(([c, q]) => { if (p.right > q.left + 1 && q.right > p.left + 1 && p.bottom > q.top + 1 && q.bottom > p.top + 1) over.push(a + ' / ' + c); }));
-  return { sql: [...f.querySelectorAll('[data-sql]')].filter(on).map(e => e.dataset.sql).join('\\n'),
+  const sqlEl = f.querySelector('.ev-sql'), drawn = [...f.querySelectorAll('.sqv-stage > :not(.ev-sql)')].filter(on);
+  const load = f.querySelector('.ev-load'), read = f.querySelector('.ev-read');
+  return { under: drawn.every(e => e.getBoundingClientRect().bottom <= sqlEl.getBoundingClientRect().top + 1),
+    pan: !load || (on(load) ? load.textContent + ' g' : '') === read.textContent,
+    sql: [...f.querySelectorAll('[data-sql]')].filter(on).map(e => e.dataset.sql).join('\\n'),
     rows: [...f.querySelectorAll('.ev-ans[data-row]')].filter(on).map(e => JSON.parse(e.dataset.row)),
     err: [...f.querySelectorAll('[data-err]')].filter(on).length,
     caption: f.querySelector('.sqv-ph').textContent, over: over,
@@ -88,6 +92,8 @@ async def main():
                             check(await fig.locator('.sqv-dots i.on').count() == i, f'{pt}: step {i} reached')
                             check(st['small'] >= 12 and st['wide'] <= 1 and not st['cut'] and not st['out'] and not st['over'],
                                   f'{pt}: step {i} text >= 12px ({st["small"]}), no sideways scroll, nothing cut or over {st["cut"]} {st["out"]} {st["over"]}')
+                            check(st['under'], f'{pt}: step {i} the drawing first, its SQL under it')
+                            check(st['pan'], f'{pt}: step {i} what is on the pan matches the reading')
                             await verify(pg, f'{pt} step {i}', tables[i], st)
                             mid = max(1, steps // 2)
                             if SHOTS and not (size == '412' and theme == 'night' and i != steps):

@@ -339,6 +339,7 @@ V.add('label-parts', {
 
 /* ---------- weights written as words and letters: sorting them, weighing them, and one that is not a number ---------- */
 var SCALE = '<svg viewBox="0 0 120 112" aria-hidden="true"><path d="M22 14h76l-9 11H31z" fill="var(--ev-lid)" ' + INK + '/><path d="M54 25h12v9H54z" fill="var(--ev-tin)" ' + INK + '/><path d="M24 34h72l10 70c0 3-2 4-5 4H19c-3 0-5-1-5-4z" fill="var(--ev-tin)" ' + INK + '/><circle cx="60" cy="69" r="27" fill="var(--ev-paper)" ' + INK + '/><path d="M40 82l-4 3M37 66h-5M45 51l-3-4M60 46v-5M75 51l3-4M83 66h5M80 82l4 3" fill="none" ' + INK + '/></svg>';
+var BAG = '<svg viewBox="0 0 52 36" aria-hidden="true"><path d="M13 8l-4-6c5 2 9-1 13 1s8-2 12 0 6 1 9-1l-4 6c6 5 9 14 8 22 0 3-2 5-5 5H10c-3 0-5-2-5-5-1-8 2-17 8-22z" fill="var(--ev-lid)" ' + INK + '/><path d="M13 8h26" fill="none" ' + INK + '/></svg>';
 function turnOf(g) { return -125 + Math.min(g, 250); }   // 0 g points down left, 250 g down right
 V.add('kitchen-scale', {
   d: {}, gap: 3200, follow: true,
@@ -347,6 +348,7 @@ V.add('kitchen-scale', {
     var g = box('ev-kitchen', S);
     var sc = box('ev-scale', g, SCALE);
     var needle = box('ev-needle', sc), read = txt('ev-read', sc, '', 'b');
+    var load = box('ev-load ev-gone', sc, BAG), tag = txt('ev-wt', load, '');   // on the pan only while the needle reads it
     var list = box('ev-notes', g);
     var N = ['250', '40', '9', 'a pinch'].map(function (v) {
       var e = box('ev-note', list); txt('ev-q', e, '\'' + v + '\'', 'code'); var out = txt('ev-g sqv-off', e, '', 'b');
@@ -359,12 +361,13 @@ V.add('kitchen-scale', {
       var was = needle.style.transform || 'rotate(-125deg)';
       needle.style.transform = 'rotate(' + turnOf(v) + 'deg)'; read.textContent = v ? v + ' g' : '';
       m.from(needle, { transform: was }, 500, dl);
+      gone(load, !v); tag.textContent = v ? String(v) : '';
     }
     aim(0, 0);
     function order(idx, dl) {
       m.flip(idx.map(function (i) { return N[i].el; }), function () { idx.forEach(function (i) { list.appendChild(N[i].el); }); }, 800, 120, dl);
     }
-    function reset() { N.forEach(function (n) { unans(n.el); off(n.out); n.el.classList.remove('ev-bad'); n.q.textContent = '\'' + n.v + '\''; }); }
+    function reset() { N.forEach(function (n) { n.el.classList.remove('ev-onpan'); unans(n.el); off(n.out); n.el.classList.remove('ev-bad'); n.q.textContent = '\'' + n.v + '\''; }); }
     Q.show(m, [['SELECT Amount', ''], ['FROM Weights;', '']]);
     N.slice(0, 3).forEach(function (n) { ans(n.el, [n.v]); });
     return { s: 'Start: three weights in a list. Which is the lightest?', ph: [
@@ -382,8 +385,9 @@ V.add('kitchen-scale', {
         Q.show(m, [['SELECT Amount', ''], ['FROM Weights', ''], ['ORDER BY CAST(Amount AS INT);', 'as numbers', 1]]);
         reset(); order([2, 1, 0], 100);
         [2, 1, 0].forEach(function (i, k) { var n = N[i]; n.out.textContent = n.v + ' g'; off(n.out, false); K.pop(m, n.out, 500 + k * 500); ans(n.el, [n.v]); });
-        aim(250, 1500); m.from(needle, { transform: 'rotate(' + turnOf(9) + 'deg)' }, 1500, 300);
-        note(key, m, 'Lightest first');
+        aim(250, 1200); m.from(load, { transform: 'translateY(-26px)', opacity: 0 }, 500, 1100);
+        N[0].el.classList.add('ev-onpan');
+        note(key, m, 'Lightest first. The 250 g bag is on the scale');
         return 2200;
       }],
       ['A fourth line says “a pinch”. CAST cannot read it, and the whole query stops: no rows at all', function () {
@@ -419,6 +423,7 @@ var kw = 'var(--kw,#2b6670)', pink = 'var(--pinktext,var(--sqv-ac))', lit = 'var
 K.css('\n' + [
   F + '{--ev-wood:color-mix(in srgb,' + ink + ' 22%,color-mix(in srgb,var(--warn,#a87824) 46%,var(--panel2,var(--sqv-pn))));--sqs-lit:color-mix(in srgb,var(--warn,#a87824) 30%,' + card + ');--ev-tin:color-mix(in srgb,' + kw + ' 24%,' + card + ');--ev-lid:color-mix(in srgb,var(--warn,#a87824) 40%,' + card + ');--ev-paper:' + card + ';padding:12px 8px 10px}',
   '.sqv .ev-gone,.sqv .sqs-ln.ev-gone{display:none!important}',
+  F + '>.sqv-stage{display:flex;flex-direction:column}' + F + '>.sqv-stage>*{width:100%;box-sizing:border-box}' + F + '>.sqv-stage>.ev-sql{order:2;margin:10px 0 0}',
   F + ' .sqv-sb{display:inline-flex;align-items:center;justify-content:center;line-height:1.2;padding:8px 13px;min-height:36px}',
   '.ev-sql .sqs-ln{border-radius:6px;padding:0 5px;border-left:3px solid transparent;column-gap:6px}.sqv .ev-sql .sqs-ln.ev-lit{background:color-mix(in srgb,' + ac + ' 15%,transparent);border-left-color:' + ac + '}',
   '.sqv .ev-say{margin:10px auto 2px;text-align:center;font:600 13px/1.4 ' + sa + ';color:' + fg + '}',
@@ -469,10 +474,12 @@ K.css('\n' + [
   '.ev-cn{font:600 12px/1.6 ' + sa + '}.ev-cut.ev-bad{border:2px dashed ' + pink + ';background:' + card + '}.ev-cut.ev-old{background:' + card + ';border-style:dashed}',
   /* the scale */
   '.ev-kitchen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-top:10px}',
-  '.ev-scale{position:relative;width:100%;max-width:150px;justify-self:center;padding-bottom:22px}.ev-scale svg{display:block;width:100%;height:auto}',
+  '.ev-scale{position:relative;width:100%;max-width:150px;justify-self:center;padding:34px 0 22px}.ev-scale>svg{display:block;width:100%;height:auto}',
   '.ev-needle{position:absolute;left:50%;width:3px;margin-left:-1.5px;top:0;height:0;transform-origin:50% 0}',
-  '.ev-scale .ev-needle{top:auto;bottom:calc(22px + (100% - 22px) * .384)}',
+  '.ev-scale .ev-needle{top:auto;bottom:calc(22px + (100% - 56px) * .384)}',
   '.ev-needle::after{content:"";position:absolute;left:0;bottom:0;width:3px;height:26px;border-radius:2px;background:' + ac + '}',
+  '.ev-load{position:absolute;left:0;right:0;bottom:calc(22px + (100% - 56px) * .875 - 2px);width:52px;margin:0 auto}.ev-load>svg{display:block;width:100%;height:auto}',
+  '.ev-wt{position:absolute;left:0;right:0;bottom:3px;text-align:center;font:700 12px/16px ' + mo + ';color:' + fg + '}.ev-note.ev-onpan{background:' + lit + '}',
   '.ev-read{position:absolute;left:0;right:0;bottom:0;text-align:center;font:700 14px/20px ' + mo + ';color:' + fg + '}',
   '.ev-notes{display:flex;flex-direction:column;gap:5px;min-height:142px;justify-content:center}',
   '.ev-note{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 7px;border:1.6px solid ' + ink + ';border-radius:3px 3px 9px 3px;background:' + card + ';color:' + fg + ';white-space:nowrap}',
