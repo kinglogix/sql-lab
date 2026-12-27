@@ -395,7 +395,12 @@
             "partition-by",
             "share-of-total"
           ],
-          "difficulty": 2
+          "difficulty": 2,
+          "find": {
+            "ask": "One order carries more than half of its customer’s freight. Tap its row.",
+            "row": 10802,
+            "miss": "That share is under half. Look for one above 50."
+          }
         }
       ]
     },

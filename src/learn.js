@@ -282,7 +282,7 @@ function mkEditor(host, value, onRun, o={}){
       if (foot) $('#app').append(foot);
     }
     // Match Practice's textarea input so Android sends unfinished words to suggestions.
-    const m = mountSqlEditor(host, {value, schema:LDS, readOnly:o.readOnly, words: lessonWords(), autoWrap: true, cm:{inputStyle:'textarea'}, onCheck: o.typing && (() => o.typing.check()), onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: wrap,
+    const m = mountSqlEditor(host, {value, schema:LDS, near:o.near, readOnly:o.readOnly, words: lessonWords(), autoWrap: true, cm:{inputStyle:'textarea'}, onCheck: o.typing && (() => o.typing.check()), onRun: () => onRun(), onRunPart: text => onRun(text), inline: () => false, card: wrap,
       onLayout: () => {
         // EditorKit sized the editor for the keyboard. Return to content height.
         c.getWrapperElement().style.height = '';
@@ -526,6 +526,37 @@ function lfootH(){
   L.style.setProperty('--lfoot-h', f.offsetHeight + 'px');
 }
 addEventListener('resize', () => lfootH());
+/* A first wrong prediction: the smallest useful clue, never the answer. */
+function predictNudge(b, v, sql){
+  if (b.ask === 'choice') { const c = b.choices[v]; return (c.why ? lmdInline(c.why) + ' ' : '') + 'Look at the others again.'; }
+  if (b.ask !== 'rowcount') return 'Work it out for just the row it asks about, one step at a time, then try once more.';
+  const r = runOn(sql), q = sql.replace(/'[^']*'/g, "''"), one = (q.match(/\bSELECT\b/gi) || []).length === 1;
+  if (!r.error && Number(v) === r.columns.length) return 'That’s how many columns come back. Rows run across, one under another. How many of those?';
+  return (!one ? 'Take it in steps: what does the inner query give, and what is done with it?'
+    : /\bGROUP\s+BY\b/i.test(q) ? 'Each group comes back as one row. How many groups are there?'
+    : /\bDISTINCT\b/i.test(q) ? 'Repeats come back once. How many different ones are there?'
+    : /\bJOIN\b/i.test(q) ? 'Each match makes a row. Count the matches.'
+    : /\bTOP\b/i.test(q) ? 'Look at what TOP allows, and how many rows there are to pick from.'
+    : /\bWHERE\b/i.test(q) ? 'Only the rows that pass the test come back. Check them one by one.'
+    : 'Does anything in this query take rows away?') + ' Try once more.';
+}
+/* b.find = {ask, row, miss}: after a right query the learner taps the row that answers the question; only then is it said.
+   row = a value (or a list of values) that only that row holds. Returns false when the row isn't on show, so the note is simply told. */
+const findRow = (b, rows) => { const w = [].concat(b.find.row), hit = rows.map((r, i) => w.every(x => r.some(v => close2(v, x))) ? i : -1).filter(i => i >= 0); return hit.length === 1 ? hit[0] : -1; };
+function findIn(b, r, out, fb){
+  if (!b.find || !r.rows) return false;
+  const at = findRow(b, r.rows), trs = [...out.querySelectorAll('tbody tr')]; if (at < 0 || !trs[at]) return false;
+  const say = el('p',{class:'findsay',role:'status'}), box = el('div',{class:'findask'}, el('p',{class:'findq',text:b.find.ask}), say);
+  out.prepend(box); out.classList.add('finding');
+  const told = right => { out.classList.remove('finding'); trs.forEach(x => { x.onclick = x.onkeydown = null; x.removeAttribute('tabindex'); x.removeAttribute('role'); x.classList.remove('miss'); });
+    trs[at].classList.add('found'); say.className = 'findsay ok'; say.innerHTML = (right ? '✓ ' : '') + lmdInline(b.explain); show.remove(); };
+  const show = el('button',{class:'lnk',type:'button',text:'Show me',onclick:() => told(false)}); box.append(show);
+  trs.forEach((tr, i) => { tr.tabIndex = 0; tr.setAttribute('role', 'button');
+    tr.onclick = () => { if (i === at) { snd('select'); return told(true); } snd('disabled'); trs.forEach(x => x.classList.toggle('miss', x === tr)); say.className = 'findsay'; say.textContent = b.find.miss; };
+    tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tr.onclick(); } }; });
+  return true;
+}
+window.__findRow = findRow;   // test hook
 function guidedRetry(lid, b){ return lid === DATA_LESSON && (b.type === 'fill' || b.type === 'write'); }
 function renderTask(b, opts={}){
   const T = {attempted:false, ok:false, n:0}; const box = el('div',{class:'task t-' + b.type,'data-block':b.id || ''});
@@ -553,11 +584,12 @@ function renderTask(b, opts={}){
   const peek = () => b.table ? el('div',{class:'pdata'}, el('p',{class:'hlabel',text:b.table.caption || 'The data'}), gridEl({columns:b.table.columns, rows:b.table.rows}, 20, {metaTo:el('span')})) : null;
   if (b.type === 'predict') {
     const s = sqlText(b.sql); box.append(lpre(s));
+    const canRetry = opts.retry && (b.ask !== 'choice' || b.choices.length > 2);   // in a lesson a first miss gets a nudge and a second go
     if (b.table) box.append(peek());
     let pick = null; const ctl = el('div',{class:'pctl'});
     if (b.ask === 'choice') {
       const g = el('div',{class:'choices',role:'radiogroup','aria-label':'Choices'});
-      b.choices.forEach((c, i) => { const btn = el('button',{class:'choice',role:'radio','aria-checked':'false','data-i':String(i),onclick:() => { if (T.attempted) return; pick = i; g.querySelectorAll('.choice').forEach(x => { const on = x === btn; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); }}); btn.innerHTML = '<span class="rd" aria-hidden="true"></span>'; const t = el('span',{}); t.innerHTML = lmdInline(c.text); btn.append(t); g.append(btn); });
+      b.choices.forEach((c, i) => { const btn = el('button',{class:'choice',role:'radio','aria-checked':'false','data-i':String(i),onclick:() => { if (T.attempted && !T.again || btn.disabled) return; pick = i; g.querySelectorAll('.choice').forEach(x => { const on = x === btn; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); }}); btn.innerHTML = '<span class="rd" aria-hidden="true"></span>'; const t = el('span',{}); t.innerHTML = lmdInline(c.text); btn.append(t); g.append(btn); });
       ctl.append(g);
     } else {
       const lab = b.ask === 'rowcount' ? 'Rows returned' : (b.cell ? `${b.cell.column} on row ${b.cell.row + 1}` : 'Value');
@@ -567,11 +599,20 @@ function renderTask(b, opts={}){
     }
     box.append(ctl, fb);
     T.check = () => {
-      if (T.attempted) return T.ok;
+      if (T.attempted && !T.again) return T.ok;
+      if (canRetry && !T.attempted) {
+        const v = b.ask === 'choice' ? pick : pick(), empty = b.ask === 'choice' ? v == null : String(v).trim() === '';
+        if (!empty && !(b.ask === 'choice' ? b.choices[v].correct : close2(v, b.answer))) {
+          T.again = true; const say = predictNudge(b, v, s);
+          if (b.ask === 'choice') { const x = box.querySelectorAll('.choice')[v]; x.disabled = true; x.classList.remove('on'); x.classList.add('wrong'); x.setAttribute('aria-checked', 'false'); pick = null; }
+          return finish(false, '<b class="r">✗ Not quite.</b> ' + say);
+        }
+      }
       let ok, why = '';
       if (b.ask === 'choice') { if (pick == null) { fb.className = 'fb show info'; fb.textContent = 'Pick an answer first.'; lreveal(fb); return null; } const c = b.choices[pick]; ok = !!c.correct; why = c.why || '';
         box.querySelectorAll('.choice').forEach((x, i) => { x.disabled = true; if (b.choices[i].correct) x.classList.add('right'); else if (i === pick) x.classList.add('wrong'); }); }
       else { const v = pick(); if (String(v).trim() === '') { fb.className = 'fb show info'; fb.textContent = 'Type your prediction first.'; lreveal(fb); return null; } ok = close2(v, b.answer); box.querySelector('.pin').disabled = true; }
+      T.again = false;
       const r = runOn(s);
       const ans = b.ask === 'choice' ? '' : ` The answer is <b>${esc(String(b.answer))}</b>.`;
       return finish(ok, (ok ? '<b class="r">✓ Right.</b>' : '<b class="r">✗ Not quite.</b>' + (why ? ' ' + lmdInline(why) : '') + ans) + (b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : ''), el('div',{class:'pres'}, el('p',{class:'hlabel',text: r.error ? 'What actually happens' : 'The real result'}), resultBox(r, {max:12, plain:true})));
@@ -607,8 +648,8 @@ function renderTask(b, opts={}){
         why = duplicate ? 'The query already includes <code>dbo.</code> Type only the table name.' : /^Did you mean /.test(near || '') ? esc(near) : esc(T.n ? blank.hint : 'Look at the guide above the query. Which row matches what the question asks for?');
       }
       if (!ok) { hb.textContent = ''; const hs = (b.blanks || []).filter(bl => bl.hint);
-        if (!T.n) { if (!opts.guidedFill && !specific) hb.append(el('div',{class:'hint nudge'}, el('span',{text:'Read the question again, then the words either side of the blank. What belongs between them?'}))); }
-        else if (hs.length && !opts.guidedFill) hb.append(el('div',{class:'hint'}, el('b',{text:'Hint'}), ...hs.map(bl => el('span',{text: bl.hint + ' '}))));
+        if (!T.n && !hs.length) { if (!opts.guidedFill && !specific) hb.append(el('div',{class:'hint nudge'}, el('span',{text:'Read the question again, then the words either side of the blank. What belongs between them?'}))); }
+        else if (hs.length && !opts.guidedFill && (T.n || !specific)) hb.append(el('div',{class:'hint'}, el('b',{text:'Hint'}), ...hs.map(bl => el('span',{text: bl.hint + ' '}))));
         if (T.n >= 1) hb.append(el('button',{class:'lnk',text:'Show the answer',onclick:() => { (b.blanks || []).forEach(bl => { if (inputs[bl.name]) { inputs[bl.name].value = bl.answer; inputs[bl.name].dispatchEvent(new Event('input')); } }); usedAnswer(); hb.textContent = ''; calm('Answer filled in. Read it through, then check.'); }})); }
       else { hb.textContent = ''; Object.values(inputs).forEach(i => i.disabled = true); }
       return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + helped() : '<b class="r">✗ Not yet.</b> ' + why) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : '') + nulls, r.error || (!ok && opts.guidedFill) ? null : el('div',{class:'pres'}, resultBox(r, {max:12})));
@@ -647,7 +688,7 @@ function renderTask(b, opts={}){
       const sql = draft.sql.trim();
       opts.saveDraft(sql && sql !== starter.trim() ? draft : null);
     });
-    ed = mkEditor(host, starter, run, {draft:opts.draft, onDraft, typing:{label:opts.label || 'Task', text:askText, check:() => T.check()}});
+    ed = mkEditor(host, starter, run, {draft:opts.draft, onDraft, typing:{label:opts.label || 'Task', text:askText, check:() => T.check()}, near:b.tables || tablesIn(sqlText(b.solution))});
     if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));
     T.check = () => {
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }
@@ -659,7 +700,7 @@ function renderTask(b, opts={}){
       if (!ok && T.n >= 1) fb.dataset.sol = '1';
       const solBtn = ok ? '' : !T.n ? (specific ? '' : '<div class="ex nudge">Read the question once more, then compare it with your result: which rows, and which columns?</div>')
         : (b.hint || !specific ? `<div class="ex stronger">${b.hint ? 'Hint: ' + lmdInline(b.hint) : 'Take it one clause at a time: which table, then which rows to keep, then what to show.'}</div>` : '') + `<details class="wsol"><summary>Show the answer</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>`;
-      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (touch ? ' ' + esc(touch) : '') + helped() : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? `<div class="ex">${lmd(b.explain)}</div>` : '') + nulls);
+      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (touch ? ' ' + esc(touch) : '') + helped() : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? (findIn(b, r, out, fb) ? '' : `<div class="ex">${lmd(b.explain)}</div>`) : '') + nulls);
     };
   }
   T.el = box; return T;
@@ -834,7 +875,7 @@ function lfootBtns(){
   else if (c.step === 'see') { next = {label:'Next: Try it →', fn:() => { markStep(c.lid, 'see', 'done'); nextStep(); }}; }
   else if (c.step === 'try') { const tasks = tryTasks(); const T = c.task; const last = c.ti >= tasks.length - 1;
     // after a wrong Check the main button checks again; moving on stays possible, quietly (not offered in the guided first tasks)
-    if (T && T.attempted && !T.ok && tasks[c.ti].type !== 'predict') {
+    if (T && T.attempted && !T.ok && (tasks[c.ti].type !== 'predict' || T.again)) {
       const skip = guidedRetry(c.lid, tasks[c.ti]) ? null : {label: last ? 'Practice →' : 'Next task →', fn: last ? () => nextStep() : () => { c.ti++; renderReader(); }};
       return {prev, next:{label:'Check again', fn:() => T.check()}, skip, hint:''};
     }
@@ -951,7 +992,7 @@ function renderStep(R){
     const guidedFill = lid === DATA_LESSON && b.type === 'fill';
     // A write that builds on an earlier one can pull in what the learner last checked there (absent if they skipped it).
     const from = b.buildsOn ? tasks.findIndex(x => x.id === b.buildsOn) : -1, mine = from >= 0 && (r.written || {})[b.buildsOn];
-    const T = renderTask(b, {sky: true, bring: mine ? {n:from + 1, sql:mine} : null, onSubmit: b.type === 'write' ? sql => { const rec = lrec(lid); rec.written = {...rec.written, [b.id]:sql}; lsave(lid, rec); } : null, draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
+    const T = renderTask(b, {sky: true, retry: true, bring: mine ? {n:from + 1, sql:mine} : null, onSubmit: b.type === 'write' ? sql => { const rec = lrec(lid); rec.written = {...rec.written, [b.id]:sql}; lsave(lid, rec); } : null, draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
     if (b.coach) {
       const reminder = el('div', {class:'lmd task-coach'});
       reminder.innerHTML = lmd(b.coach);
@@ -988,8 +1029,8 @@ function renderStep(R){
     const rc = st.blocks.find(b => b.type === 'recap'); const r = lrec(lid);
     const card = stepCard('Remember' + mins, 'Keep it', 'One question from memory, then the key points. Items from this lesson come back in your warm-ups so they stick.'); R.append(card);
     for (const b of st.blocks.filter(b => b.type === 'predict' || b.type === 'fill')) {
-      const T = renderTask(b, {help:{key:lid + ':' + b.id, lid, title:les.title}, onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); renderFoot(); }});
-      const chk = el('button',{class:'btn',text:'Check',onclick:() => { const v = T.check(); if (v != null) chk.hidden = true; }});
+      const T = renderTask(b, {retry: true, help:{key:lid + ':' + b.id, lid, title:les.title}, onResult:(ok, first) => { const rr = lrec(lid); const tt = rr.tries[b.id] || {n:0}; if (!tt.n) tt.first = ok; tt.n++; tt.ok = tt.ok || ok; rr.tries[b.id] = tt; lsave(lid, rr); renderFoot(); }});
+      const chk = el('button',{class:'btn',text:'Check',onclick:() => { const v = T.check(); if (v != null) chk.hidden = !T.again; }});
       const prevT = r.tries[b.id];
       card.append(el('div',{class:'rtask'}, T.el, prevT ? el('p',{class:'rprev',text: prevT.first ? 'You answered this from memory: right first time. Check again any time.' : 'You tried this one already. Have another go if you like.'}) : null, el('div',{class:'qactions'}, chk)));
     }

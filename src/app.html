@@ -1038,7 +1038,6 @@ button.brand:focus-visible{outline:2px solid var(--focus,var(--kw));outline-offs
 .htool small{display:block;color:var(--muted);font-size:12.5px}
 .hworld[aria-current=true]{border-color:var(--sky)}
 .hworld .wnow{display:block;font-style:normal;font-size:13px;color:var(--sky);font-weight:600}
-#worldSkip{min-height:44px}
 .ckwrap .plproof{margin:14px 16px 16px;text-align:left}
 .plproof .plq{width:100%;box-sizing:border-box;min-height:104px;margin-top:8px;padding:10px;font:15px/1.5 'JetBrains Mono',monospace;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px}
 #plSkipQ,#plReview{min-height:44px}
@@ -3299,6 +3298,10 @@ function blockSources(own, vs){
 let edkit = null;
 function formatSQL(){ if (!edkit) return; snd('swipe'); const changed = edkit.format(); const fb = $('#fmtBtn'); if (fb && changed) { fb.classList.remove('tidied'); void fb.offsetWidth; fb.classList.add('tidied'); } setStatus('info', changed ? 'Formatted: one clause per line. Undo with Ctrl + Z.' : 'Already tidy.'); }
 // Phone key bar, before typing anything: what is in scope at the cursor (names only, never "the right" ones).
+let NEAR = null;   // tables the question on screen names itself (lesson chips, Practice wording)
+const nearFirst = list => { const n = new Set((NEAR || nearNow()).map(x => String(x).toLowerCase())); return n.size ? [...list.filter(t => n.has(t.toLowerCase())), ...list.filter(t => !n.has(t.toLowerCase()))] : list; };
+function nearNow(){ const e = view === 'practice' && exById(curId); if (!e || !e.prompt) return []; const p = e.prompt.toLowerCase(); return TABLES().filter(t => new RegExp('(^|[^a-z])' + t.toLowerCase().replace(/[^a-z ]/g, '') + '($|[^a-z])').test(p)); }
+function withNear(near, fn){ const keep = NEAR; NEAR = near || null; try { return fn(); } finally { NEAR = keep; } }
 function idleNames(ed){
   if (edHelp() === 'strict' || ed.somethingSelected()) return null;
   const cur = ed.getCursor(); const line = ed.getLine(cur.line); const prev = line.slice(0, cur.ch);
@@ -3306,7 +3309,7 @@ function idleNames(ed){
   const tok = ed.getTokenAt(cur, true); if (tok && /string|comment/.test(tok.type || '')) return null;
   const text = ed.getValue(); const ci = ed.indexFromPos(cur); const before = text.slice(0, ci);
   const vs = virtualSources(text); const lead = /,$/.test(prev) ? ' ' : '';
-  const tables = () => TABLES().map(t => ({text: lead + qn(t), k: 'table'})).concat(vs.filter(v => !v.isAlias).map(v => ({text: lead + v.name, k: 'CTE'})));
+  const tables = () => nearFirst(TABLES()).map(t => ({text: lead + qn(t), k: 'table'})).concat(vs.filter(v => !v.isAlias).map(v => ({text: lead + v.name, k: 'CTE'})));
   let list;
   // Lessons write dbo.Suppliers, and dbo. is fiddly to type on a phone: it leads the row where a table name goes, then the tables follow it.
   if (/\b(FROM|JOIN)\s+$/i.test(before)) list = [{text: 'dbo.', k: 'schema'}].concat(tables());
@@ -3362,7 +3365,7 @@ function sqlHint(ed){
       levels.forEach((lv, li) => { for (const f of lv) for (const c of f.cols) { const key = c + '|' + (f.alias || f.table); if (seen.has(key)) continue; seen.add(key); items.push({text:c, k: (li ? 'outer · ' : '') + lbl(f)}); } });
       if (!items.some(x => x.k !== 'column alias')) { // this level has no FROM yet: every table's columns, once each, in table order
         const seenName = new Set();
-        for (const t of TABLES()) DATA[t].columns.forEach(c => { if (seenName.has(c.toLowerCase())) return; seenName.add(c.toLowerCase()); items.push({text:c, k: t + ' column'}); });
+        for (const t of nearFirst(TABLES())) DATA[t].columns.forEach(c => { if (seenName.has(c.toLowerCase())) return; seenName.add(c.toLowerCase()); items.push({text:c, k: t + ' column'}); });
         for (const v of vsS) if (!v.isAlias) for (const c of v.cols) if (c.toLowerCase() !== w) items.push({text:c, k: v.name + ' · CTE'}); // (a CTE being typed can echo the half-typed word)
       }
     }
@@ -3478,7 +3481,7 @@ function keyboardExit(c, readOnly){
 function mountSqlEditor(host, o){ // o.keys: 'on' shows the key bar whatever the device
   o = o || {}; let kit = null;
   const run = () => o.onRun && o.onRun();
-  const hint = ed => withSchema(o.schema, () => sqlHint(ed));
+  const hint = ed => withNear(o.near, () => withSchema(o.schema, () => sqlHint(ed)));
   const keys = Object.assign({
     'Ctrl-Enter': run, 'Cmd-Enter': run, 'Alt-X': run, 'F5': run,
     'Ctrl-Space': ed => { if (edHelp() === 'strict') { if (o.onStrictHint) o.onStrictHint(); return; } ed.showHint({hint, completeSingle:false}); },
@@ -3498,7 +3501,7 @@ function mountSqlEditor(host, o){ // o.keys: 'on' shows the key bar whatever the
   keyboardExit(c, o.readOnly);
   if (o.readOnly) { c.setOption('readOnly', true); return {cm:c, kit:null, dispose}; }
   if (window.EditorKit) kit = EditorKit.attach(c, { helpers: () => store.get('typeHelp', true) !== false, outline: () => store.get('scopeOutline', true) !== false, keyBar: () => o.keys || store.get('keyBar', 'auto'), keyBar2: () => store.get('kb2', false) === true, kb2Hand: () => store.get('kb2hand', 'R'),
-    keyset: o.keyset, words: o.words, onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), suggest: ed => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed)), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onCheck: o.onCheck, onLayout: o.onLayout, onRunPart: o.onRunPart, explains: info => !!lookKind(info), onExplain: info => openLook(lookKind(info)) });
+    keyset: o.keyset, words: o.words, onFormat: o.onFormat || (() => { snd('swipe'); kit.format(); }), isTable: n => withSchema(o.schema, () => !!findTable(n)), suggest: ed => withNear(o.near, () => withSchema(o.schema, () => sqlHint(ed) || idleNames(ed))), suggestOn: () => edHelp() !== 'strict', inline: o.inline || (() => true), card: o.card || (() => null), onRun: run, onCheck: o.onCheck, onLayout: o.onLayout, onRunPart: o.onRunPart, explains: info => !!lookKind(info), onExplain: info => openLook(lookKind(info)) });
   if (kit) { c.getWrapperElement().after(kit.bar); kit.bar.after(kit.bar2); kit.refresh(); } // docked under the code (flick up into it)
   c.on('inputRead', (ed, ch) => { if (ch.origin !== '+input' || edHelp() === 'strict' || (kit && kit.barShown())) return; /* phones: suggestions live in the key bar */ const t = ch.text.join(''); if (/^[\w.\[]$/.test(t)) ed.showHint({hint, completeSingle:false, closeCharacters:/[\s()\[\],;:>]/}); });
   return {cm:c, kit, dispose};
@@ -3985,7 +3988,7 @@ function liveCard(o){
     requestAnimationFrame(() => { if (!L.dead) { c.refresh(); if (L.ed.kit) L.ed.kit.refresh(); L.glow(); } });
   };
   /* a message about an earlier Run goes when the text changes; its space stays, so Run holds still */
-  L.stale = () => out.querySelectorAll('.status, .fqwin').forEach(x => x.classList.add('stale'));
+  L.stale = () => out.querySelectorAll('.status, .fqwin, .gridwrap').forEach(x => x.classList.add('stale'));
   const past = []; let grouped = false, undoing = false;
   const takeBack = () => {
     const c = L.ed.cm, was = past.pop(); undoing = true; snd('select');
@@ -4243,34 +4246,10 @@ function renderHomeLevel(wrap){
   box.append(list);
   wrap.append(box); finishFirstStep(box, spot);
 }
-// Ask for a practice world only when a new learner chooses Practice.
-function choosePracticeWorld(){
-  if (OWNER_PROFILE || DS.length < 2 || store.get('worldAsked', null) !== false || LRN.ctx || wu) return false;
-  // Someone who came from a lesson sees a question first; they are asked on a later visit.
-  if (Object.keys(lrecAll()).length && !DS.some(d => Object.values(d.id === dsId ? progress : dget('progress', {}, d.id)).includes('done'))) return false;
-  store.set('worldAsked', true);   // asked once
-  go('home');
-  const wrap = $('#home .hwrap');
-  wrap.replaceChildren();
-  renderHomeWorld(wrap);
-  return true;
-}
-function renderHomeWorld(wrap){
-  wrap.classList.add('hfirstw');
-  const box = el('div',{class:'hfirst hlevelbox',id:'homeWorld'}), spot = el('div',{class:'spot'});
-  box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
-  box.append(el('h1',{id:'worldTitle',text:'Which practice world would you like?'}), el('p',{class:'hflead',text:'Lessons use Northwind. Pick a world for Practice. You can switch any time.'}));
-  const pick = async id => { snd('select'); store.set('worldAsked', true); if (id !== worldId || id !== dsId) await switchWorld(id); go('drill'); };
-  const list = el('div',{class:'hlvs',role:'group','aria-label':'Practice worlds'});
-  DS.forEach(d => list.append(el('button',{class:'hlv hworld',type:'button','data-world':d.id,'aria-current': d.id === worldId ? 'true' : null,onclick:() => pick(d.id)}, worldIcon(d), el('span',{class:'wtx'}, el('b',{text:d.title}), el('small',{text:d.blurb || d.tagline || ''}), d.id === worldId ? el('em',{class:'wnow',text:'✓ Current'}) : null))));
-  box.append(list, el('button',{class:'hpick',id:'worldSkip',type:'button',text:`Keep ${dsShort(dsMeta(worldId))}`,onclick:() => pick(worldId)}));
-  wrap.append(box); finishFirstStep(box, spot);
-}
 function finishFirstStep(box, spot){
   homeSkyFirst(spot);
   const title = box.querySelector('h1');
   $('#app').classList.toggle('firstrun', box.id === 'homeLevel' || box.id === 'homeTools');
-  if (box.id === 'homeWorld') { setTopnav('practice'); setBnav('practice'); }   // the world question is Practice's first screen
   if ($('#resumePlacement')) return;
   title.tabIndex = -1;
   title.focus({preventScroll:true});
@@ -5207,7 +5186,6 @@ function wire(){
   $('#qlesson').onclick = () => { const t = drillOf(curId); location.hash = t ? 'drill-' + t.id : 'drill'; };
   $('#topnav [data-v="practice"]').addEventListener('click', ev=>{
     if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
-    if (choosePracticeWorld()) return ev.preventDefault();
     ev.preventDefault(); practiceHome();
   });
   document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => { const k = b.dataset.b;
@@ -5217,7 +5195,7 @@ function wire(){
     }
     if (k==='home') { closeTutor(); go('home'); return; }
     if (k==='path') { closeTutor(); closeDrawer(); go('path'); return; }
-    if (k==='practice') { const over = $('#drawer').classList.contains('open') || !$('#tutor').hidden; closeDrawer(); if (choosePracticeWorld()) return; closeTutor(); if (over && ['practice','drill','sandbox'].includes(view)) { closeOverlays(); return; } practiceHome(); return; }
+    if (k==='practice') { const over = $('#drawer').classList.contains('open') || !$('#tutor').hidden; closeDrawer(); closeTutor(); if (over && ['practice','drill','sandbox'].includes(view)) { closeOverlays(); return; } practiceHome(); return; }
     if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
   $('#themeBtn').onclick = () => { setTheme(themeNext()); snd(SQLTheme.isNight() ? 'toggle_off' : 'toggle_on'); }; syncThemeBtn();
   setInterval(() => { const was = document.documentElement.className; SQLTheme.apply(); if (document.documentElement.className !== was) { syncThemeBtn(); skyThemeChanged(); } }, 60000);

@@ -469,7 +469,12 @@
           "concepts": [
             "over"
           ],
-          "difficulty": 2
+          "difficulty": 2,
+          "find": {
+            "ask": "One product pulls the average up. Tap its row.",
+            "row": "Côte de Blaye",
+            "miss": "That price is closer to the rest. Which one stands far above the average?"
+          }
         }
       ]
     },

@@ -118,7 +118,10 @@ async def main():
         # Try it: predict wrong, fill wrong then right, rebuild write, write
         les = L['wf-01-what-is-a-window']; tasks = [x for x in next(s for s in les['steps'] if s['kind'] == 'try')['blocks'] if x['type'] in ('predict', 'fill', 'write')]
         await answer(pg, tasks[0], right=False); await pg.click('#lnext'); await pg.wait_for_timeout(200)
-        check('Not quite' in await pg.text_content('.task .fb') and await pg.locator('.task .fb .grid').count() == 1, 'predict (choice) wrong: feedback + real result')
+        check('Not quite' in await pg.text_content('.task .fb') and await pg.locator('.task .fb .grid').count() == 0 and (await pg.text_content('#lnext')).startswith('Check again'), 'a first miss: a nudge and a second go')
+        wrong = [i for i, c in enumerate(tasks[0]['choices']) if not c['correct']]
+        await pg.locator('.task .choice:not([disabled])').nth(0 if len(wrong) > 1 and wrong[1] < next(i for i, c in enumerate(tasks[0]['choices']) if c['correct']) else -1).click(); await pg.click('#lnext'); await pg.wait_for_timeout(200)
+        check(await pg.locator('.task .fb .grid').count() == 1, 'predict (choice) wrong: feedback + real result')
         check((await pg.text_content('#lnext')).startswith('Next task'), 'after an attempt the footer moves on')
         await shot(pg, 'try_predict_day_1440')
         await pg.click('#lnext'); await pg.wait_for_timeout(200)

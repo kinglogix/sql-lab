@@ -224,11 +224,7 @@ async def world(b, url, size):
     ctx, pg = await open_(b, url, size, {**BASE, 'worldAsked': False})
     nav = "document.querySelector(innerWidth <= 760 ? '#bnav [data-k=practice], #bnav button:nth-child(3)' : '#topnav [data-v=practice]').click()"
     await pg.evaluate(nav); await pg.wait_for_timeout(600)
-    check(await text(pg, '#worldTitle') == 'Which practice world would you like?', f'{size}: asked in clear words')
-    check(await pg.locator('.hworld[aria-current=true]').get_attribute('data-world') == 'northwind' and await tall(pg, '#worldSkip'), f'{size}: current one marked')
-    check(await no_side_scroll(pg), f'{size}: world question fits')
-    await pg.reload(); await booted(pg); await pg.evaluate(nav); await pg.wait_for_timeout(600)
-    check(await pg.locator('#homeWorld').count() == 0, f'{size}: asked once')
+    check(await pg.locator('#homeWorld').count() == 0 and await pg.evaluate('location.hash') == '#drill', f'{size}: Practice opens at once')
     await ctx.close()
 
 async def main():

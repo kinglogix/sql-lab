@@ -170,7 +170,7 @@ assert len({d['id'] for d in daily}) == len(daily) >= 30, 'daily: at least 30 st
 cases = json.loads((root/'concepts/study/cases.json').read_text())['cases']; reviews = json.loads((root/'concepts/study/reviews.json').read_text())['reviews']
 assert len({c['id'] for c in cases}) == len(cases) and len({r['id'] for r in reviews}) == len(reviews), 'study: unique ids'
 for c in cases:
-    assert len(c['findings']) == 5 and len({f['id'] for f in c['findings']}) == 5, c['id'] + ': five findings'
+    assert 3 <= len(c['findings']) <= 5 and len({f['id'] for f in c['findings']}) == len(c['findings']), c['id'] + ': three to five findings'
     c['findings'] = [{k: v for k, v in f.items() if k != 'factCheck'} for f in c['findings']]
 (root/'site/study.json').write_text(json.dumps({'cases': cases, 'reviews': reviews}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 # Placement check ("Where are you starting?"): one card per Path stop, published next to the topic decks

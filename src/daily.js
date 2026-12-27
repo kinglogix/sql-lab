@@ -370,7 +370,7 @@ function weekCard(taken){
   }
   keptVisit = askedThisVisit = true;   // one of these a visit
   const n = homeNext();
-  const tip = !n ? '' : n.kind === 'finished' ? 'This week, if you like: a real request.' : n.kind === 'lesson' || n.kind === 'practice' ? `This week, if you like: ${n.title}.` : '';
+  const tip = !n ? '' : n.kind === 'finished' ? 'This week, if you like: a real request.' : n.kind === 'lesson' || n.kind === 'practice' ? n.started ? `Your place is kept: ${n.title}.` : `New this week, if you like: ${n.title}.` : '';
   const card = el('section',{class:'hcard weekcard',id:'weekCard','aria-label':'Your week with Sky'},
     el('div',{class:'hshead'}, el('h2',{text:'Your week with Sky'}), el('button',{class:'iconbtn',id:'weekClose',type:'button','aria-label':'Dismiss',text:'✕',onclick:() => { weekOn = null; card.remove(); }})),
     el('p',{id:'weekLine',text:weekOn.line}), tip ? el('p',{class:'weektip',text:tip}) : null);

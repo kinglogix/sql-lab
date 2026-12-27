@@ -440,10 +440,15 @@
           "expected": {
             "rowCount": 7
           },
-          "explain": "Two calculated columns come from the same two dates.",
+          "explain": "Order 10998 waited 14 days. Two calculated columns come from the same two dates.",
           "concepts": [
             "dates"
-          ]
+          ],
+          "find": {
+            "ask": "Which order waited longest to ship? Tap its row.",
+            "row": 10998,
+            "miss": "Compare the days. One waited longer than that."
+          }
         }
       ]
     },
