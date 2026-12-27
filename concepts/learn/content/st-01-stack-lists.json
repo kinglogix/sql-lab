@@ -1,0 +1,396 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "st-01-stack-lists",
+  "topic": "stacking",
+  "order": 1,
+  "title": "Stack two lists",
+  "summary": "Put the rows of one query under another, with or without repeats, and say where each row came from.",
+  "dataset": "northwind",
+  "minutes": 9,
+  "difficulty": 2,
+  "concepts": [
+    "select",
+    "filter"
+  ],
+  "prerequisites": {
+    "lessons": [
+      "case-04-missing-values"
+    ],
+    "concepts": [
+      "select",
+      "filter"
+    ]
+  },
+  "objectives": [
+    "Stack two results with UNION ALL or UNION.",
+    "Add a label column that names the source."
+  ],
+  "quickCheck": {
+    "intro": "Already stack results? Get these two right on the first try and this lesson is done.",
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-rows",
+        "ask": "rowcount",
+        "question": "In the UK there are six customers in London and one in Cowes, plus one supplier in London and one in Manchester. How many rows does this return?",
+        "sql": [
+          "SELECT City FROM dbo.Customers WHERE Country = 'UK'",
+          "UNION",
+          "SELECT City FROM dbo.Suppliers WHERE Country = 'UK';"
+        ],
+        "answer": 3,
+        "explain": "Three: London, Cowes and Manchester. UNION lists each row once.",
+        "concepts": [
+          "select",
+          "filter"
+        ],
+        "difficulty": 1
+      },
+      {
+        "type": "write",
+        "id": "qc-write",
+        "prompt": "The sales director is planning a trip. List every city in Italy where the company has a customer or a supplier, each city once. Tables: `dbo.Customers` and `dbo.Suppliers` (both have City and Country, and Country holds text like 'Italy'). Return: `City`. Sort by City.",
+        "solution": [
+          "SELECT City FROM dbo.Customers WHERE Country = 'Italy'",
+          "UNION",
+          "SELECT City FROM dbo.Suppliers WHERE Country = 'Italy'",
+          "ORDER BY City;"
+        ],
+        "expected": {
+          "rowCount": 5,
+          "firstRows": [
+            [
+              "Bergamo"
+            ],
+            [
+              "Ravenna"
+            ]
+          ]
+        },
+        "explain": "UNION gives one row for each city.",
+        "concepts": [
+          "select",
+          "filter"
+        ],
+        "difficulty": 1
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Understand the idea",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "**Two queries, one list.** A join puts columns side by side. A union puts rows under rows."
+        },
+        {
+          "type": "visual",
+          "id": "two-crates",
+          "params": {},
+          "caption": "Stack the rows, then decide about repeats.",
+          "alt": "Monday’s crate holds Tea and Coffee, Tuesday’s holds Tea and Cocoa. UNION ALL gives four rows, with Tea twice. UNION gives three rows. UNION ALL with a label column Mon or Tue gives four rows, each naming its crate."
+        },
+        {
+          "type": "text",
+          "md": "Both queries need the same number of columns, in the same order, with matching kinds of value. The column names come from the first query. One `ORDER BY` goes at the very end and sorts the whole list."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: Union",
+              "md": "Dragging one table under another in the data pane is UNION ALL. The Table Name field Tableau adds is your label column."
+            },
+            "excel": {
+              "title": "Excel: Append",
+              "md": "Power Query’s Append Queries stacks tables like UNION ALL. Add Remove Duplicates and you have UNION. Append matches columns by name, SQL by position."
+            },
+            "sheets": {
+              "title": "Sheets: braces",
+              "md": "`={A2:B; D2:E}` stacks two ranges like UNION ALL. `=UNIQUE({A2:B; D2:E})` is UNION."
+            },
+            "powerbi": {
+              "title": "Power BI: Append",
+              "md": "Append Queries is UNION ALL. In DAX, `UNION` also keeps repeats; wrap it in `DISTINCT` for SQL’s UNION."
+            },
+            "pandas": {
+              "title": "pandas: concat",
+              "md": "`pd.concat([a, b])` is UNION ALL, and adding `.drop_duplicates()` is UNION. concat matches columns by name, SQL by position."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Run a worked example",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "Events is inviting everyone in Spain: customers and suppliers, on one list that says which is which."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-all",
+          "caption": "One list, with its source",
+          "sql": [
+            "SELECT 'Customer' AS Source, CompanyName, City",
+            "FROM dbo.Customers",
+            "WHERE Country = 'Spain'",
+            "UNION ALL",
+            "SELECT 'Supplier', CompanyName, City",
+            "FROM dbo.Suppliers",
+            "WHERE Country = 'Spain'",
+            "ORDER BY CompanyName;"
+          ],
+          "expected": {
+            "rowCount": 6,
+            "firstRows": [
+              [
+                "Customer",
+                "Bólido Comidas preparadas",
+                "Madrid"
+              ],
+              [
+                "Supplier",
+                "Cooperativa de Quesos 'Las Cabras'",
+                "Oviedo"
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change `UNION ALL` to `UNION`. Nothing drops out here. Why would no two rows be the same?"
+          ]
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-union",
+          "caption": "Each city once",
+          "sql": [
+            "SELECT City FROM dbo.Customers WHERE Country = 'Spain'",
+            "UNION",
+            "SELECT City FROM dbo.Suppliers WHERE Country = 'Spain'",
+            "ORDER BY City;"
+          ],
+          "expected": {
+            "rowCount": 4,
+            "firstRows": [
+              [
+                "Barcelona"
+              ],
+              [
+                "Madrid"
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change `UNION` to `UNION ALL` and count how often Madrid appears."
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "UNION can remove rows you meant to keep",
+          "md": "UNION drops every repeated row, including real ones: two sales of the same amount become one. When each row counts, use UNION ALL."
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Predict, then write",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "p-all",
+          "ask": "rowcount",
+          "question": "Portugal has two customers, both in Lisboa, and no suppliers. How many rows does this return?",
+          "sql": [
+            "SELECT City FROM dbo.Customers WHERE Country = 'Portugal'",
+            "UNION ALL",
+            "SELECT City FROM dbo.Suppliers WHERE Country = 'Portugal';"
+          ],
+          "answer": 2,
+          "explain": "Two: Lisboa twice. UNION ALL keeps every row, and an empty second result adds none.",
+          "coach": "Count the rows each query gives, then decide whether repeats stay.",
+          "concepts": [
+            "select",
+            "filter"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "predict",
+          "id": "p-label",
+          "ask": "rowcount",
+          "question": "Paris has two customers and one supplier. How many rows does this return?",
+          "sql": [
+            "SELECT 'Customer' AS Source, City",
+            "FROM dbo.Customers",
+            "WHERE City = 'Paris'",
+            "UNION",
+            "SELECT 'Supplier', City",
+            "FROM dbo.Suppliers",
+            "WHERE City = 'Paris';"
+          ],
+          "answer": 2,
+          "explain": "Two. The customer rows match each other, so one is dropped. The supplier row has a different label.",
+          "concepts": [
+            "select",
+            "filter"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "write",
+          "id": "w-germany",
+          "prompt": "Events is now inviting Germany. Build the same list as in See it for customers and suppliers whose Country is 'Germany'. Tables: `dbo.Customers` and `dbo.Suppliers`. Return: `Source` ('Customer' or 'Supplier'), `CompanyName`, `City`. Sort by CompanyName.",
+          "solution": [
+            "SELECT 'Customer' AS Source, CompanyName, City",
+            "FROM dbo.Customers",
+            "WHERE Country = 'Germany'",
+            "UNION ALL",
+            "SELECT 'Supplier', CompanyName, City",
+            "FROM dbo.Suppliers",
+            "WHERE Country = 'Germany'",
+            "ORDER BY CompanyName;"
+          ],
+          "expected": {
+            "rowCount": 14,
+            "firstRows": [
+              [
+                "Customer",
+                "Alfreds Futterkiste",
+                "Berlin"
+              ],
+              [
+                "Customer",
+                "Blauer See Delikatessen",
+                "Mannheim"
+              ]
+            ]
+          },
+          "explain": "Every company in Germany, each with its source.",
+          "hint": "What must the two halves have in common, and where does the sort belong?",
+          "concepts": [
+            "select",
+            "filter"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "write",
+          "id": "w-london",
+          "prompt": "The mailroom is addressing envelopes to London. List every contact person at a customer or a supplier whose City is 'London'. Tables: `dbo.Customers` and `dbo.Suppliers` (both have ContactName, CompanyName and City). Return: `ContactName`, `CompanyName`. Sort by ContactName.",
+          "solution": [
+            "SELECT ContactName, CompanyName",
+            "FROM dbo.Customers",
+            "WHERE City = 'London'",
+            "UNION ALL",
+            "SELECT ContactName, CompanyName",
+            "FROM dbo.Suppliers",
+            "WHERE City = 'London'",
+            "ORDER BY ContactName;"
+          ],
+          "expected": {
+            "rowCount": 7,
+            "firstRows": [
+              [
+                "Ann Devon",
+                "Eastern Connection"
+              ],
+              [
+                "Charlotte Cooper",
+                "Exotic Liquids"
+              ]
+            ]
+          },
+          "explain": "Each person once, because each belongs to one company.",
+          "hint": "Each half is a query you already know. Which kind of stacking keeps every person?",
+          "concepts": [
+            "select",
+            "filter"
+          ],
+          "difficulty": 1
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 1,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "A blank editor, checked for you. Solve any two to finish this step."
+        },
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "ST1.1",
+            "ST1.2",
+            "ST1.3"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 1,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-rows",
+          "ask": "rowcount",
+          "question": "From memory: the UK has six customers in London, one in Cowes, and suppliers in London and Manchester. How many rows does this return?",
+          "sql": [
+            "SELECT City FROM dbo.Customers WHERE Country = 'UK'",
+            "UNION ALL",
+            "SELECT City FROM dbo.Suppliers WHERE Country = 'UK';"
+          ],
+          "answer": 9,
+          "explain": "Nine: seven customers and two suppliers, every row kept.",
+          "concepts": [
+            "select",
+            "filter"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "UNION ALL keeps every row. UNION removes repeated rows.",
+            "Both queries need the same number and kinds of columns, in the same order.",
+            "A text value such as 'Customer' AS Source says where a row came from.",
+            "One ORDER BY, at the end."
+          ],
+          "cheatsheet": [
+            "SELECT 'Customer' AS Source, CompanyName FROM dbo.Customers",
+            "UNION ALL",
+            "SELECT 'Supplier', CompanyName FROM dbo.Suppliers",
+            "ORDER BY CompanyName;"
+          ],
+          "next": "st-02-compare-lists",
+          "sky": "Two lists, one result. Next: comparing them."
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "content-writer",
+    "notes": "Course plan. SQL checked with validate.js."
+  }
+}
