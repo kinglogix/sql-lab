@@ -295,6 +295,7 @@
         {
           "type": "write",
           "id": "w-area",
+          "example": "The text between two marks: start after the first, and measure up to the second.\n\n```sql\nSELECT SUBSTRING(Label,\n  CHARINDEX('[', Label) + 1,\n  CHARINDEX(']', Label)\n    - CHARINDEX('[', Label) - 1)\nFROM (VALUES ('Tea [green] tin'))\n  AS T(Label);\n```",
           "prompt": "The call center sorts UK customers by area code. From `dbo.Customers`, for Country 'UK', return CompanyName and AreaCode: the digits between the brackets in Phone, such as 171 from '(171) 555-7788'. Sort by CompanyName.",
           "solution": [
             "SELECT CompanyName,",

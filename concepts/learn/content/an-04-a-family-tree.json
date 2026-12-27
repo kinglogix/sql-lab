@@ -299,6 +299,8 @@
         {
           "type": "write",
           "id": "w-all",
+          "coach": "Which row starts the chain, and how does one level find the next?",
+          "example": "Climbing the other way, from King up to the top:\n\n```sql\nWITH chain AS (\n  SELECT LastName, ReportsTo\n  FROM dbo.Employees\n  WHERE LastName = 'King'\n  UNION ALL\n  SELECT e.LastName, e.ReportsTo\n  FROM dbo.Employees AS e\n  INNER JOIN chain AS c\n    ON e.EmployeeID = c.ReportsTo\n)\nSELECT LastName\nFROM chain;\n```",
           "prompt": "Change from See it: start from LastName 'Fuller', not from whoever has no manager. From `dbo.Employees`, return `LastName` and `Lvl` (0 for Fuller) for Fuller and everyone below. Sort by Lvl, then LastName.",
           "review": "The new org chart needs Fuller's whole team. From `dbo.Employees`, return `LastName` and `Lvl` for the employee with LastName 'Fuller' and everyone who reports to that person, directly or through others (ReportsTo). `Lvl` is 0 for Fuller, 1 for direct reports, and so on. Sort by Lvl, then LastName.",
           "solution": [
@@ -341,6 +343,7 @@
         {
           "type": "write",
           "id": "w-shipped",
+          "example": "A list of Mondays, built one week at a time:\n\n```sql\nWITH weeks AS (\n  SELECT CAST('1998-01-05' AS DATE)\n         AS Monday\n  UNION ALL\n  SELECT DATEADD(week, 1, Monday)\n  FROM weeks\n  WHERE Monday < '1998-01-26'\n)\nSELECT Monday\nFROM weeks;\n```",
           "prompt": "The dock lead wants every day from April 9 to April 16, 1998, with the number of orders shipped that day, showing 0 where none left. Return: `Day` and `Shipments`, from `dbo.Orders` (ShippedDate). Sort by Day.",
           "solution": [
             "WITH days AS (",

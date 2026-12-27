@@ -286,6 +286,7 @@
         {
           "type": "write",
           "id": "w-h2",
+          "example": "Hires counted by month:\n\n```sql\nSELECT DATEFROMPARTS(\n         YEAR(HireDate),\n         MONTH(HireDate), 1) AS M,\n       COUNT(*) AS Hires\nFROM dbo.Employees\nGROUP BY DATEFROMPARTS(\n         YEAR(HireDate),\n         MONTH(HireDate), 1);\n```",
           "prompt": "Change from See it: July to December 1996, not January to April 1997. From `dbo.Orders`, return `OrderMonth` (first day of the month) and `Orders`. Sort by OrderMonth.",
           "review": "Operations wants the order volume for the second half of 1996. From `dbo.Orders`, for OrderDate from July through December 1996, return `OrderMonth` (the first day of the month) and `Orders` (how many orders). Sort by OrderMonth.",
           "solution": [
@@ -316,6 +317,7 @@
         {
           "type": "write",
           "id": "w-uk",
+          "example": "Tips added up by month:\n\n```sql\nSELECT DATEFROMPARTS(\n         YEAR(PaidOn),\n         MONTH(PaidOn), 1) AS M,\n       SUM(Tip) AS Tips\nFROM (VALUES\n  (CAST('2026-03-02' AS DATE), 4),\n  (CAST('2026-03-20' AS DATE), 6),\n  (CAST('2026-04-05' AS DATE), 5)\n) AS T(PaidOn, Tip)\nGROUP BY DATEFROMPARTS(\n         YEAR(PaidOn),\n         MONTH(PaidOn), 1);\n```",
           "prompt": "The UK desk wants its spend month by month. From `dbo.Orders`, for orders shipped to the UK (ShipCountry 'UK') with an OrderDate in 1997, return OrderMonth (the first day of the month) and TotalFreight (the sum of Freight). Sort by OrderMonth.",
           "solution": [
             "SELECT DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1) AS OrderMonth,",

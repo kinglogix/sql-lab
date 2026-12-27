@@ -336,6 +336,8 @@
         {
           "type": "write",
           "id": "w-rebuild",
+          "coach": "Whose city is being asked about, and who must stay on the list?",
+          "example": "Each Spanish customer beside a neighbor in the same city, if there is one:\n\n```sql\nSELECT a.CompanyName,\n       b.CompanyName AS Neighbor\nFROM dbo.Customers AS a\nLEFT JOIN dbo.Customers AS b\n  ON b.City = a.City\n  AND b.CustomerID <> a.CustomerID\nWHERE a.Country = 'Spain';\n```",
           "prompt": "Change from See it: only employees whose City is 'London'. Return `LastName` and `Manager` (manager's LastName), keeping employees with no manager. Sort by EmployeeID.",
           "review": "The London office wants its own org list. From `dbo.Employees`, for employees whose City is 'London', return `LastName` and `Manager` (the LastName of the person in ReportsTo, NULL if there is none). Keep every London employee. Sort by EmployeeID.",
           "solution": [
@@ -361,6 +363,7 @@
         {
           "type": "write",
           "id": "w-senior",
+          "example": "Two copies let you compare rows. Which products cost more than Chang, in its category?\n\n```sql\nSELECT a.ProductName\nFROM dbo.Products AS a\nINNER JOIN dbo.Products AS b\n  ON a.CategoryID = b.CategoryID\nWHERE b.ProductName = 'Chang'\n  AND a.UnitPrice > b.UnitPrice;\n```",
           "prompt": "HR is looking at experience: who was hired before their own manager? From `dbo.Employees`, compare `HireDate`. Return: `LastName`, `HireDate`, `ManagerHireDate` (the manager's HireDate). Sort by LastName.",
           "solution": [
             "SELECT e.LastName,",

@@ -277,6 +277,8 @@
         {
           "type": "write",
           "id": "w-suppliers",
+          "coach": "What does one group stand for this time?",
+          "example": "Contact titles held by more than ten customers:\n\n```sql\nSELECT ContactTitle,\n       COUNT(*) AS People\nFROM dbo.Customers\nGROUP BY ContactTitle\nHAVING COUNT(*) > 10;\n```",
           "prompt": "Change from See it: count suppliers per Country, not customers per City. From `dbo.Suppliers`, return `Country` and `Suppliers` for countries with more than one. Sort by Suppliers, largest first, then Country.",
           "review": "Purchasing wants to know where it has more than one supplier. From `dbo.Suppliers`, return each `Country` with more than one supplier, and `Suppliers` (how many). Sort by Suppliers, largest first, then Country.",
           "solution": [
@@ -312,6 +314,7 @@
         {
           "type": "write",
           "id": "w-onecity",
+          "example": "The dearest product from each of three suppliers:\n\n```sql\nWITH numbered AS (\n  SELECT SupplierID, ProductName,\n    ROW_NUMBER() OVER (\n      PARTITION BY SupplierID\n      ORDER BY UnitPrice DESC,\n               ProductID) AS Copy\n  FROM dbo.Products\n  WHERE SupplierID <= 3\n)\nSELECT SupplierID, ProductName\nFROM numbered\nWHERE Copy = 1;\n```",
           "prompt": "A sales rep in Spain and Portugal wants one first call in each city. From `dbo.Customers`, for Country 'Spain' or 'Portugal', keep one customer per City: the one whose CustomerID comes first in A to Z order. Return: `City`, `CustomerID`, `CompanyName`. Sort by City.",
           "solution": [
             "WITH numbered AS (",

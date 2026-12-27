@@ -343,6 +343,7 @@
         {
           "type": "write",
           "id": "w-agg",
+          "example": "Product names on one line per category:\n\n```sql\nSELECT CategoryID,\n  STRING_AGG(ProductName, '; ')\n    WITHIN GROUP\n    (ORDER BY ProductName) AS Names\nFROM dbo.Products\nWHERE CategoryID IN (7, 8)\nGROUP BY CategoryID;\n```",
           "prompt": "The French desk wants one line per city. From `dbo.Customers`, for customers in France (Country 'France'), return City and Contacts: the ContactName values in that city, in A to Z order, separated by a comma and a space. Sort by City.",
           "solution": [
             "SELECT City,",

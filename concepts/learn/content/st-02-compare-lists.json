@@ -264,6 +264,8 @@
         {
           "type": "write",
           "id": "w-only-sell",
+          "coach": "Say it aloud: everything in this list, except what is in that one.",
+          "example": "Cities with staff but no customers:\n\n```sql\nSELECT City FROM dbo.Employees\nEXCEPT\nSELECT City FROM dbo.Customers\nORDER BY City;\n```",
           "prompt": "Change from See it: flip the question. Which countries have customers but no supplier? Tables: `dbo.Customers`, `dbo.Suppliers`. Return `Country`, each once. Sort by Country.",
           "review": "Sales is looking for places to find local suppliers. From `dbo.Customers` and `dbo.Suppliers`, return each `Country` that has at least one customer and no supplier, once each. Sort by Country.",
           "solution": [
@@ -295,6 +297,7 @@
         {
           "type": "write",
           "id": "w-staff",
+          "example": "Countries with both a supplier and an employee:\n\n```sql\nSELECT Country FROM dbo.Suppliers\nINTERSECT\nSELECT Country FROM dbo.Employees;\n```",
           "prompt": "HR is planning customer visits that need no travel. In which cities are there both a customer and an employee? Tables: `dbo.Customers` and `dbo.Employees` (both have City). Return: `City`, each once. Sort by City.",
           "solution": [
             "SELECT City FROM dbo.Customers",
