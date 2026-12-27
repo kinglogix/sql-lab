@@ -46,6 +46,26 @@ function chip(label, val, c, dec) {
 function badge(t, off) { var b = E('b', 'sqv-b' + (off ? ' sqv-off' : ''), t); return b; }
 function vbadge(t, off) { return E('b', 'sqv-v' + (off ? ' sqv-off' : ''), t); }
 function code(S, txt) { return E('div', 'sqv-code', txt, S); }
+/* one line per clause, so the one at work can be lit: lit(box, i) */
+function codeLines(S, list) {
+  var box = E('div', 'sqv-code sqv-lines', null, S);
+  list.forEach(function (l) { E('div', 'sqv-cl1', l, box); E('span', 'sqv-nlc', ' ', box); });
+  return box;
+}
+function lit(box, i) { [].forEach.call(box.querySelectorAll('.sqv-cl1'), function (l, j) { l.classList.toggle('sqv-lit', j === i); }); }
+/* rows of data sit on wooden shelves, with the table's name on a sign (the same furniture as the stock shelf) */
+function sign(par, name, note) {
+  var w = E('div', 'sqv-sign', null, par);
+  E('span', 'sqv-name sqv-ink', name, w);
+  if (note) E('span', 'sqv-sn', note, w);
+  return w;
+}
+function wood(par, cls) { return E('div', 'sqv-frame' + (cls ? ' ' + cls : ''), null, par); }
+function tname(P, cols) {
+  if (P.table) return P.table;
+  var has = function (c) { return (cols || []).indexOf(c) >= 0; };
+  return has('ProductName') ? 'Products' : has('Fax') ? 'Customers' : has('OrderID') || has('OrderDate') ? 'Orders' : 'Totals';
+}
 function head(par, cols, extra) {
   var h = E('div', 'sqv-rh', null, par);
   E('span', null, cols.join(' · '), h);
@@ -115,17 +135,19 @@ V['collapse-vs-window'] = {
     var v = P.value != null ? P.value : agg(fn, R.map(function (r) { return N(r[1]); }));
     var txt = fmt(v, P.decimals), call = fn + '(' + cols[1] + ')';
     var w = E('div', 'sqv-cw', null, S);
-    var L = E('div', 'sqv-pane sqv-ink', null, w);
-    E('div', 'sqv-ptl', 'GROUP BY', L); E('div', 'sqv-psub', call, L);
-    var ll = E('div', 'sqv-list', null, L);
+    var L = E('div', 'sqv-pane', null, w);
+    E('div', 'sqv-ptl', 'GROUP BY', L); E('div', 'sqv-code sqv-psub', call, L);
+    sign(L, tname(P, cols));
+    var ll = wood(L, 'sqv-list');
     head(ll, cols);
     var lc = R.map(function (r) { var s = E('div', 'sqv-slot', null, ll); var c = chip(r[0], r[1]); s.appendChild(c); return c; });
     var res = E('div', 'sqv-res sqv-off', null, ll);
     E('span', null, call, res); E('b', null, txt, res);
     var note = E('div', 'sqv-note sqv-off', R.length + ' rows became 1. The names are gone.', ll);
-    var Rp = E('div', 'sqv-pane sqv-ink', null, w);
-    E('div', 'sqv-ptl', 'OVER ()', Rp); E('div', 'sqv-psub', call + ' OVER ()', Rp);
-    var rl = E('div', 'sqv-list sqv-wl', null, Rp);
+    var Rp = E('div', 'sqv-pane', null, w);
+    E('div', 'sqv-ptl', 'OVER ()', Rp); E('div', 'sqv-code sqv-psub', call + ' OVER ()', Rp);
+    sign(Rp, tname(P, cols));
+    var rl = wood(Rp, 'sqv-list sqv-wins');
     var rh = head(rl, cols, P.newColumn), nh = rh.lastChild; nh.classList.add('sqv-off');
     var brk = E('i', 'sqv-brk sqv-off', null, rl);
     var cells = R.map(function (r) {
@@ -175,10 +197,11 @@ V['query-order'] = {
     var area = E('div', 'sqv-qa', null, w);
     var keep = E('div', 'sqv-keep', null, area);
     var wtag = E('span', 'sqv-wtag sqv-off', 'window', keep);
-    var kg = E('div', 'sqv-g', null, keep);
+    sign(keep, P.table || 'Products');
+    var kg = wood(keep, 'sqv-g');
     var drp = E('div', 'sqv-drop', null, area);
     var dl = E('div', 'sqv-lbl sqv-off', 'filtered out', drp);
-    var dg = E('div', 'sqv-g', null, drp);
+    var dg = wood(drp, 'sqv-g');
     var note = E('div', 'sqv-qn sqv-off', null, area);
     var rows = R.map(function (r, i) { var c = chip(r[0], r[1]); c.classList.add('sqv-off'); kg.appendChild(c); return { c: c, v: N(r[1]), drop: drop.indexOf(i) >= 0 }; });
     var kept = function () { return rows.filter(function (r) { return !r.drop; }); };
@@ -240,10 +263,11 @@ V['partition-split'] = {
     var nc = P.newColumn || P.column, parts = groupParts(R), lab = cols ? cols.filter(function (c, i) { return i !== pi; }) : null;
     var w = E('div', 'sqv-ps', null, S);
     var src = E('div', 'sqv-src', null, w);
-    var sh = E('div', 'sqv-rh', null, src);
+    sign(src, P.table || (cols ? tname(P, cols) : 'Orders'));
+    var sl = wood(src, 'sqv-slots');
+    var sh = E('div', 'sqv-rh', null, sl);
     E('span', null, P.source !== V['partition-split'].d.source || !lab ? P.source : lab.join(' \u00b7 ') + ' (mixed)', sh);
     var shx = E('span', 'sqv-rhx sqv-off', nc, sh);
-    var sl = E('div', 'sqv-slots', null, src);
     E('div', 'sqv-arr', null, w).innerHTML = ARROW;
     var dst = E('div', 'sqv-dst', null, w);
     parts.forEach(function (pt, i) {
@@ -298,27 +322,30 @@ V['rank-ties'] = {
       DENSE_RANK: function (r) { var s = {}; R.forEach(function (o) { if (better(o.v, r.v)) s[o.v] = 1; }); return 1 + Object.keys(s).length; }
     };
     var ties = P.tiedRows || R.map(function (r, i) { return R.some(function (o) { return o !== r && o.v === r.v; }) ? i : -1; });
-    code(S, F.map(function (f) { return f + '()'; }).join(' / ') + ' OVER (ORDER BY ' + ob + ')');
+    var cd = codeLines(S, F.map(function (f) { return f + '() OVER (ORDER BY ' + ob + ')'; }));
     var g = E('div', 'sqv-rt', null, S);
-    g.style.setProperty('--sqv-n', F.length);
-    E('span', 'sqv-rhc', cols.join(' · '), g);
-    var hs = F.map(function (f) { var h = E('span', 'sqv-rhc sqv-fh', null, g); h.innerHTML = f.replace(/_/g, '_<wbr>'); return h; });
+    g.style.setProperty('--n', F.length);
+    sign(g, tname(P, cols));
+    var fr = wood(g), hr = E('div', 'sqv-rtr sqv-rh', null, fr);
+    E('span', 'sqv-rhc', cols.join(' · '), hr);
+    var hs = F.map(function (f) { var h = E('span', 'sqv-rhc sqv-fh', null, hr); h.innerHTML = f.replace(/_/g, '_<wbr>'); return h; });
     var cells = F.map(function () { return []; });
     R.forEach(function (r, i) {
-      var c = chip(r.l, r.v); g.appendChild(c);
+      var rw = E('div', 'sqv-rtr', null, fr), c = chip(r.l, r.v); rw.appendChild(c);
       if (ties.indexOf(i) >= 0) c.classList.add('sqv-tie');
       F.forEach(function (f, j) {
         var v = given ? given[Object.keys(given)[j]][i] : (calc[f] || calc.ROW_NUMBER)(r, i);
-        var b = E('span', 'sqv-cell', null, g).appendChild(badge(String(v), 1));
+        var b = E('span', 'sqv-cell', null, rw).appendChild(badge(String(v), 1));
         if (P.gapAt && String(P.gapAt.function).toUpperCase() === f && P.gapAt.row === i) b.classList.add('sqv-gap');
         cells[j].push(b);
       });
     });
-    E('span', null, null, g);
+    var ftr = E('div', 'sqv-rtr sqv-rtf', null, g);
+    E('span', null, null, ftr);
     var foot = F.map(function (f, j) {
       var nums = cells[j].map(function (b) { return +b.textContent; }), mx = Math.max.apply(null, nums), miss = [];
       for (var k = 1; k <= mx; k++) if (nums.indexOf(k) < 0) miss.push(k);
-      return E('span', 'sqv-ft sqv-off', f === 'ROW_NUMBER' ? 'ties split' : miss.length ? 'skips ' + miss.join(', ') : 'no gaps', g);
+      return E('span', 'sqv-ft sqv-off', f === 'ROW_NUMBER' ? 'ties split' : miss.length ? 'skips ' + miss.join(', ') : 'no gaps', ftr);
     });
     var CAP = {
       ROW_NUMBER: 'ROW_NUMBER: 1, 2, 3… every row gets its own number, even ties',
@@ -328,6 +355,7 @@ V['rank-ties'] = {
     return { s: 'Start: rows sorted by ' + ob + '. The highlighted values are ties', ph: F.map(function (f, j) {
       return [CAP[f] || f, function () {
         hs.forEach(function (h, k) { h.classList.toggle('sqv-act', k === j); });
+        lit(cd, j);
         cells[j].forEach(function (b, i) { m.show(b, i * 110, 360, { opacity: 0, transform: 'scale(.6)' }); });
         m.show(foot[j], cells[j].length * 110 + 100);
         return 520 + cells[j].length * 110;
@@ -351,7 +379,8 @@ V['frame-slide'] = {
     var nc = M.newColumn || (run ? 'running_' + (fn === 'SUM' ? 'total' : fn.toLowerCase()) : 'moving_' + fn.toLowerCase());
     var frame = M.frame || 'ROWS BETWEEN ' + (run ? 'UNBOUNDED' : n - 1) + ' PRECEDING AND CURRENT ROW';
     code(S, fn + '(' + cols[1] + ') OVER (ORDER BY ' + cols[0] + ' ' + frame + ')');
-    var w = E('div', 'sqv-fs', null, S);
+    sign(S, tname(P, cols));
+    var w = wood(S, 'sqv-fs');
     head(w, cols, nc);
     var br = E('i', 'sqv-fbr sqv-off', null, w);
     var rows = R.map(function (r) {
@@ -385,7 +414,8 @@ function tiePart(S, T, m, labels) {
   var cols = T.columns || ['id', 'date', 'value'], R = T.rows || [], tied = T.tiedRows || [];
   var sumc = cols[cols.length - 1], ordc = cols[1];
   code(S, 'SUM(' + sumc + ') OVER (ORDER BY ' + ordc + ' RANGE | ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)');
-  var w = E('div', 'sqv-ls sqv-tw', null, S);
+  sign(S, T.table || 'Orders');
+  var w = wood(S, 'sqv-ls sqv-tw');
   var h = head(w, [cols[1]].concat(cols.filter(function (x, k) { return k !== 1; })), 'RANGE'); E('span', 'sqv-rhx', 'ROWS', h);
   var rows = R.map(function (r, i) {
     var row = E('div', 'sqv-wrow sqv-w3', null, w), c = chip([r[1]].concat(r.slice(0, -1).filter(function (x, k) { return k !== 1; })).join(' \u00b7 '), r[r.length - 1]);
@@ -417,7 +447,8 @@ V['lag-shift'] = {
     var lead = String(P.fn).toUpperCase() === 'LEAD', fn = lead ? 'LEAD' : 'LAG', off = Math.max(1, P.offset || 1), n = R.length;
     var nc = P.newColumn || (lead ? 'next_' : 'prev_') + cols[1], dflt = P.default == null ? 'NULL' : fmt(P.default);
     code(S, fn + '(' + cols[1] + (off > 1 || P.default != null ? ', ' + off : '') + (P.default != null ? ', ' + dflt : '') + ') OVER (ORDER BY ' + cols[0] + ')');
-    var w = E('div', 'sqv-ls', null, S);
+    sign(S, tname(P, cols));
+    var w = wood(S, 'sqv-ls');
     head(w, cols, nc);
     var spill;
     function mkSpill() {
@@ -515,7 +546,8 @@ V['share-bar'] = {
     var pct = function (i) { return P.values && P.values[i] != null ? N(P.values[i]) : tot ? N(R[i][1]) * 100 / tot : 0; };
     var pt = function (i) { return (P.values && P.values[i] != null ? fmt(P.values[i]) : fmt(pct(i), dec)) + '%'; };
     code(S, cols[1] + ' * 100.0 / ' + dl + ' AS ' + P.newColumn);
-    var w = E('div', 'sqv-sb', null, S);
+    sign(S, tname(P, cols));
+    var w = wood(S, 'sqv-sb');
     head(w, cols, P.newColumn);
     var cells = R.map(function (r, i) {
       var row = E('div', 'sqv-wrow', null, w); row.appendChild(chip(r[0], r[1], PC[i % PC.length]));
@@ -563,6 +595,7 @@ V['topn-filter'] = {
     code(cl, 'ROW_NUMBER() OVER (PARTITION BY ' + P.partitionBy + ' ORDER BY ' + ob + ') AS ' + P.column);
     var fl = P.filterLabel || 'WHERE ' + P.column + ' <= ' + n;
     var flt = code(cl, 'outer query: ' + fl); flt.classList.add('sqv-flt');
+    var inn = cl.firstChild; inn.setAttribute('data-own', '');
     var w = E('div', 'sqv-parts', null, S), all = [];
     parts.forEach(function (pt, k) {
       var bx = partBox(w, P, pt, k, true, 0), col = PC[k % PC.length];
@@ -577,11 +610,12 @@ V['topn-filter'] = {
     var out = all.filter(function (r) { return r.out; });
     return { s: 'Start: rows split by ' + P.partitionBy + ', ordered by ' + ob, ph: [
       ['Inner query: ROW_NUMBER() numbers each partition from 1', function () {
+        inn.classList.add('sqv-act');
         all.forEach(function (r, i) { m.show(r.b, i * 80, 340, { opacity: 0, transform: 'scale(.6)' }); });
         return 380 + all.length * 80;
       }],
       ['Outer query: ' + fl + ' drops every row numbered above ' + n, function () {
-        flt.classList.add('sqv-act'); m.from(flt, { opacity: 0.5 }, 360);
+        inn.classList.remove('sqv-act'); flt.classList.add('sqv-act'); m.from(flt, { opacity: 0.5 }, 360);
         out.forEach(function (r, i) { m.cls(r.row, 'sqv-ghost', null, 200 + i * 120, 480); });
         return 700 + out.length * 120;
       }],
@@ -589,7 +623,7 @@ V['topn-filter'] = {
         out.forEach(function (r) {
           var h = r.row.offsetHeight;
           r.row.classList.add('sqv-shut');
-          m.from(r.row, { height: h + 'px', marginTop: '6px', opacity: 0.35 }, 520);
+          m.from(r.row, { height: h + 'px', marginTop: '0px', opacity: 0.35 }, 520);
         });
         return 560;
       }]
@@ -609,7 +643,7 @@ function drop(m, rows, base) {
   return (base || 0) + 500 + rows.length * 110;
 }
 function shut(m, rows) {
-  rows.forEach(function (r) { var h = r.offsetHeight; r.classList.add('sqv-shut'); m.from(r, { height: h + 'px', marginTop: '6px', opacity: 0.35 }, 520); });
+  rows.forEach(function (r) { var h = r.offsetHeight; r.classList.add('sqv-shut'); m.from(r, { height: h + 'px', marginTop: '0px', opacity: 0.35 }, 520); });
   return 560;
 }
 function miniTable(par, cols, rows, off) {
@@ -656,8 +690,9 @@ V['case-bands'] = {
     E('div', null, 'END AS ' + (order ? 'sort_key' : P.newColumn), cs);
     function q(s) { return "'" + s + "'"; }
     var w = E('div', 'sqv-cb', null, S);
-    head(w, [P.columns[li], P.columns[vi]], order ? 'sort_key' : P.newColumn);
-    var list = E('div', 'sqv-list', null, w);
+    sign(w, tname(P, P.columns));
+    var list = wood(w, 'sqv-list');
+    head(list, [P.columns[li], P.columns[vi]], order ? 'sort_key' : P.newColumn);
     R.forEach(function (r) {
       r.row = E('div', 'sqv-prow', null, list);
       var c = chip(r.l, null, null); E('span', 'sqv-n', r.v == null ? 'NULL' : fixed(r.v, dd), c); r.row.appendChild(c);
@@ -669,6 +704,7 @@ V['case-bands'] = {
     var nulls = R.filter(function (r) { return r.v == null; }), hasNullBand = B.some(function (b) { return b.isNull; });
     var ph = [
       ['CASE reads the WHENs from the top; the first one that is true wins', function () {
+        cs.classList.add('sqv-lit');
         R.forEach(function (r, i) { m.show(r.b, i * 150, 380, { opacity: 0, transform: 'translateX(-10px) scale(.8)' }); });
         return 450 + R.length * 150;
       }]
@@ -703,22 +739,24 @@ V['cond-agg'] = {
     var useV = !cnt && R.some(function (r) { return r.v != null; }), en = cnt || P.elseNull;
     code(S, P.fn + '(CASE WHEN ' + P.test + " = '" + C[0].match + "' THEN " + (useV ? 'value' : '1') + (en ? ' END' : ' ELSE 0 END') + ') AS ' + C[0].name + (C.length > 1 ? '  …one per column' : ''));
     var g = E('div', 'sqv-ca', null, S); g.style.setProperty('--n', C.length);
-    E('span', 'sqv-rhc', P.label, g); C.forEach(function (c, i) { var h = E('span', 'sqv-fh', c.name, g); h.style.color = PC[i % PC.length]; });
+    sign(g, tname(P, [P.label]));
+    var fr = wood(g), hr = E('div', 'sqv-rtr sqv-rh', null, fr);
+    E('span', 'sqv-rhc', P.label, hr); C.forEach(function (c, i) { var h = E('span', 'sqv-fh', c.name.replace(/_/g, '_\u200b'), hr); h.style.color = PC[i % PC.length]; });
     var cells = [];
     R.forEach(function (r) {
-      r.row = []; var ch = chip(r.l + ' · ' + r.c, null, null); g.appendChild(ch); r.row.push(ch);
+      var rw = E('div', 'sqv-rtr', null, fr); r.row = []; var ch = chip(r.l + ' · ' + r.c, null, null); rw.appendChild(ch); r.row.push(ch);
       C.forEach(function (c) {
         var hit = String(r.c) === String(c.match), val = hit ? (useV ? r.v : 1) : (en ? null : 0);
-        var cl = E('span', 'sqv-cell', null, g), b = vbadge(val == null ? 'NULL' : fmt(val), 1); cl.appendChild(b);
+        var cl = E('span', 'sqv-cell', null, rw), b = vbadge(val == null ? 'NULL' : fmt(val), 1); cl.appendChild(b);
         if (val == null) b.classList.add('sqv-null'); else if (!hit) b.classList.add('sqv-cp');
         r.row.push(cl); cells.push(b);
       });
     });
-    var tot = E('span', 'sqv-rhc sqv-tot sqv-off', P.fn + '(…)', g), tc = [tot];
+    var tr = E('div', 'sqv-rtr sqv-rtf', null, g), tot = E('span', 'sqv-rhc sqv-tot sqv-off', P.fn + '(…)', tr), tc = [tot];
     C.forEach(function (c) {
       var hits = R.filter(function (r) { return String(r.c) === String(c.match); });
       var t = cnt ? hits.length : useV ? hits.reduce(function (a, r) { return a + N(r.v); }, 0) : hits.length;
-      var cl = E('span', 'sqv-cell sqv-tot sqv-off', null, g); cl.appendChild(badge(fmt(t)));
+      var cl = E('span', 'sqv-cell sqv-tot sqv-off', null, tr); cl.appendChild(badge(fmt(t)));
       tc.push(cl);
     });
     return { s: 'Start: ' + R.length + ' rows, one ' + P.test + ' each', ph: [
@@ -744,6 +782,7 @@ V['subq-feed'] = {
     var R = rowsOf(P, ['label', 'value']).map(function (r) { return { l: r[li], v: r[vi] }; }), dd = decs(R.map(function (r) { return r.v; }).concat(P.mode === 'in' ? [] : [P.value]));
     var w = E('div', 'sqv-sf', null, S);
     var inner = E('div', 'sqv-inner sqv-ink', null, w);
+    inner.setAttribute('data-lit', '');
     E('div', 'sqv-tag', 'inner query · runs once', inner);
     E('div', 'sqv-isql', P.innerSql, inner);
     var res = E('div', 'sqv-ires', null, inner), outs;
@@ -754,8 +793,10 @@ V['subq-feed'] = {
     var place = isIn ? '(…list…)' : '(…)', fill = isIn ? '(' + (P.list || []).join(', ') + ')' : fixed(P.value, dd);
     var oc = code(outer, col ? 'SELECT ' + cols[li] + ', ' + cols[vi] + ', ' + place + ' AS ' + P.newColumn : 'WHERE ' + (isIn ? P.keyColumn + ' IN ' : P.column + ' ' + P.op + ' ') + place);
     var ocFinal = oc.textContent.replace(place, fill);
-    head(outer, [cols[li], cols[vi]], col ? P.newColumn : null);
-    var list = E('div', 'sqv-list', null, outer);
+    oc.setAttribute('data-own', '');
+    sign(outer, tname(P, cols));
+    var list = wood(outer, 'sqv-list');
+    head(list, [cols[li], cols[vi]], col ? P.newColumn : null);
     R.forEach(function (r) {
       r.ok = isIn ? (P.list || []).map(String).indexOf(String(r.v)) >= 0 : cmp(N(r.v), P.op, N(P.value));
       r.row = E('div', 'sqv-prow', null, list);
@@ -796,11 +837,11 @@ V['exists-probe'] = {
     var no = !!P.not;
     code(S, 'WHERE ' + (no ? 'NOT ' : '') + 'EXISTS (SELECT 1 FROM ' + P.innerName + ' WHERE o.' + P.key + ' = c.' + P.key + ')');
     var w = E('div', 'sqv-ex', null, S);
-    var L = E('div', null, null, w); head(L, [P.outerName], no ? 'NOT EXISTS' : 'EXISTS');
-    var ol = E('div', 'sqv-list', null, L);
+    var L = E('div', null, null, w); sign(L, P.outerName);
+    var ol = wood(L, 'sqv-list'); head(ol, [P.key, P.outerColumn || 'CompanyName'], no ? 'NOT EXISTS' : 'EXISTS');
     E('div', 'sqv-arr', null, w).innerHTML = ARROW;
-    var Rt = E('div', null, null, w); head(Rt, [P.innerName]);
-    var il = E('div', 'sqv-list', null, Rt);
+    var Rt = E('div', null, null, w); sign(Rt, P.innerName);
+    var il = wood(Rt, 'sqv-list'); head(il, [P.innerColumn || 'OrderID', P.key]);
     var I = P.inner.map(function (r) { var c = chip(r[0] + ' · ' + r[1], null, null); il.appendChild(c); return { k: r[1], c: c }; });
     var O = P.outer.map(function (r) {
       var o = { k: r[0], row: E('div', 'sqv-prow', null, ol) };
@@ -845,8 +886,8 @@ V['correlated-rerun'] = {
     }
     var dd = num ? decs(R.map(function (r) { return r.v; }).concat(gs.map(inner))) : 0;
     var ic = code(S, P.innerSql.replace('{g}', fmt(R[0].g)));
-    var w = E('div', 'sqv-cr', null, S); head(w, [cols[li], cols[gi], cols[vi]], 'inner · ' + P.op);
-    var list = E('div', 'sqv-list', null, w);
+    var w = E('div', 'sqv-cr', null, S); sign(w, tname(P, cols));
+    var list = wood(w, 'sqv-list'); head(list, [cols[li], cols[gi], cols[vi]], 'inner · ' + P.op);
     R.forEach(function (r) {
       var c = PC[gs.indexOf(r.g) % PC.length];
       r.iv = inner(r.g); r.ok = cmp(num ? N(r.v) : r.v, P.op, num ? N(r.iv) : r.iv);
@@ -921,14 +962,15 @@ function numCol(rows, i) {
 /* a small table: header row + one grid row per data row. -> {el, hd:[th], th:[th text], rows:[{el, c:[cells], x:[tail cells], v}], nc, dc} */
 function tbl(par, cols, rows, o) {
   o = o || {};
+  if (o.sign) sign(par, o.sign, o.note);
   var tail = o.tail || [], nc = cols.map(function (c, i) { return numCol(rows, i); });
   var dc = cols.map(function (c, i) { return nc[i] ? decs(rows.map(function (r) { return r[i]; })) : 0; });
   var show = function (v, i) { return v == null ? 'NULL' : nc[i] ? fixed(v, dc[i]) : String(v); };
   var gt = cols.map(function (c, i) {
-    var Hs = Math.max.apply(null, String(c).replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(' ').map(function (x) { return x.length; })), H = Hs * 6.2 + 10, W = 0;
+    var Hs = Math.max.apply(null, String(c).replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(' ').map(function (x) { return x.length; })), H = Hs * 6.7 + 10, W = 0;
     rows.forEach(function (r) { W = Math.max(W, show(r[i], i).length); });
     var need = Math.max(H, Math.min(W, 18) * 7.2 + 10), floor = nc[i] ? W * 7.3 + 10 : Math.min(W, 5) * 7.3 + 10;
-    floor = Math.max(floor, Hs * 5.9 + 8);
+    floor = Math.max(floor, Hs * 6.5 + 8);
     return 'minmax(calc(' + Math.round(floor) + 'px*var(--gk,1)),' + Math.round(need) + 'fr)';
   }).concat(tail.map(function (t) { return t.w || '34px'; })).join(' ');
   var t = E('div', 'sqv-tb', null, par), hd = E('div', 'sqv-tbh', null, t);
@@ -957,7 +999,7 @@ function fold(m, rows, base, stg) {
   stg = stg == null ? 90 : stg;
   rows.forEach(function (r, i) {
     var h = r.offsetHeight; r.classList.add('sqv-shut');
-    m.a(r, [{ height: h + 'px', marginTop: '6px', opacity: 1 }, { height: h + 'px', marginTop: '6px', opacity: 0.38, offset: 0.45 }, { height: '0px', marginTop: '0px', opacity: 0 }], 900, (base || 0) + i * stg);
+    m.a(r, [{ height: h + 'px', marginTop: '0px', opacity: 1 }, { height: h + 'px', marginTop: '0px', opacity: 0.38, offset: 0.45 }, { height: '0px', marginTop: '0px', opacity: 0 }], 900, (base || 0) + i * stg);
   });
   return (base || 0) + 950 + rows.length * stg;
 }
@@ -973,7 +1015,7 @@ V['table-anatomy'] = {
        row: 1, column: 'UnitPrice', rowLabel: 'one product', columnLabel: 'one fact about every product', cellLabel: 'one value' },
   b: function (S, P, m) {
     var cols = P.columns, R = P.rows, ri = Math.min(Math.max(P.row | 0, 0), R.length - 1), cj = ci(cols, P.column, 2);
-    var nm = E('div', 'sqv-tbn', null, S); var tag = E('span', null, P.table, nm);
+    var nm = sign(S, P.table); nm.classList.add('sqv-tbn'); var tag = nm.firstChild;
     var T = tbl(S, cols, R), row = T.rows[ri], colEls = [T.hd[cj]].concat(T.rows.map(function (r) { return r.c[cj]; }));
     var leg = E('div', 'sqv-legend', null, S);
     var pT = pill(leg, 1, 'table = ' + P.table, PC[0]), pR = pill(leg, 2, 'row = ' + P.rowLabel, PC[1]),
@@ -1014,13 +1056,13 @@ V['select-pick'] = {
     var cmp2 = P.computed ? String(P.computed) : null, nm = P.as || 'result', vals = P.values || [];
     var sql = 'SELECT ' + (P.distinct ? 'DISTINCT ' : '') + (top != null ? 'TOP ' + top + ' ' : '') +
       (P.star ? '*' : sel.map(function (c) { return al[c] ? c + ' AS ' + al[c] : c; }).join(', ')) + (cmp2 ? (P.star || sel.length ? ', ' : '') + cmp2 + ' AS ' + nm : '') + ' FROM ' + P.table;
-    code(S, sql);
+    var at = sql.indexOf(' FROM '), cd = codeLines(S, [sql.slice(0, at), sql.slice(at + 1)]);
     var w = E('div', 'sqv-sp', null, S);
-    var A = E('div', 'sqv-sa', null, w); E('div', 'sqv-lbl', P.table + ' (' + P.rows.length + ' rows, ' + cols.length + ' columns)', A);
-    var src = tbl(A, cols, P.rows);
+    var A = E('div', 'sqv-sa', null, w);
+    var src = tbl(A, cols, P.rows, { sign: P.table, note: P.rows.length + ' rows, ' + cols.length + ' columns' });
     E('div', 'sqv-arr sqv-sarr', null, w).innerHTML = ARROW;
-    var B = E('div', 'sqv-sb2', null, w), nrow = E('div', 'sqv-lbl', 'result', B);
-    var res = tbl(B, cmp2 ? sel.concat([nm]) : sel, P.rows.map(function (r, ri) { var o = idx.map(function (i) { return r[i]; }); if (cmp2) o.push(vals[ri] == null ? null : vals[ri]); return o; }));
+    var B = E('div', 'sqv-sb2', null, w);
+    var res = tbl(B, cmp2 ? sel.concat([nm]) : sel, P.rows.map(function (r, ri) { var o = idx.map(function (i) { return r[i]; }); if (cmp2) o.push(vals[ri] == null ? null : vals[ri]); return o; }), { sign: 'Answer' });
     var nx = sel.length;
     if (cmp2) { res.hd[nx].classList.add('sqv-off'); res.rows.forEach(function (r) { r.c[nx].classList.add('sqv-off'); }); }
     res.rows.forEach(function (r) { r.el.classList.add('sqv-off'); });
@@ -1035,6 +1077,7 @@ V['select-pick'] = {
     var ph = [
       [P.star ? 'The * means every column: nothing is left behind' : 'SELECT names the columns you want: ' + sel.join(', ') + '. The others stay behind', function () {
         var els = [];
+        lit(cd, 0);
         src.hd.forEach(function (h, i) { (P.star || idx.indexOf(i) >= 0 ? els.push(h) : h.classList.add('sqv-dim')); });
         src.rows.forEach(function (r) { r.c.forEach(function (c, i) { if (P.star || idx.indexOf(i) >= 0) els.push(c); else c.classList.add('sqv-dim'); }); });
         els.forEach(function (e) { e.style.setProperty('--c', PC[0]); });
@@ -1165,7 +1208,7 @@ V['order-sort'] = {
     var word = function (k) { var num = numCol(P.rows, K[k].c); return K[k].d > 0 ? (num ? 'smallest to largest' : 'A to Z') : (num ? 'largest to smallest' : 'Z to A'); };
     var kw = function (k) { return K[k].n + (K[k].d < 0 ? ' DESC' : ' ASC'); };
     code(S, 'ORDER BY ' + K.map(function (q, j) { return kw(j); }).join(', '));
-    var hasTie = ties(1).length > 0, T = tbl(S, cols, P.rows, { tail: [{ h: '', w: '40px' }] });
+    var hasTie = ties(1).length > 0, T = tbl(S, cols, P.rows, { tail: [{ h: '', w: '40px' }], sign: tname(P, cols) });
     R.forEach(function (o, i) { o.row = T.rows[i]; });
     var arw = K.map(function (q, j) { var a = E('b', 'sqv-arw sqv-off', (K[j].d > 0 ? '▲' : '▼') + (K.length > 1 ? (j + 1) : ''), T.hd[q.c].firstChild); a.title = kw(j); return a; });
     var setTies = function (k, gap) {
@@ -1213,14 +1256,19 @@ V['group-collapse'] = {
     var val = function (f, k) { return agg(f, G[k].map(function (o) { return o.v; })); };
     var hf = H && String(H.fn || 'COUNT').toUpperCase(), hcol = H && (H.column || (hf === 'COUNT' ? '*' : P.valueColumn));
     var hv = function (k) { return val(hf, k); }, hok = function (k) { return !H || cmp(hv(k), H.op || '>', H.value); };
-    code(S, 'SELECT ' + (none ? '' : P.groupBy + ', ') + label + ' FROM ' + P.table + (P.where ? ' WHERE ' + P.where : '') + (none ? '' : ' GROUP BY ' + P.groupBy) + (H ? ' HAVING ' + call(hf, hcol) + ' ' + (H.op || '>') + ' ' + H.value : ''));
-    var T = tbl(S, cols, P.rows), gbx = E('div', 'sqv-gbs', null, S), boxes = {};
+    var cl = ['SELECT ' + (none ? '' : P.groupBy + ', ') + label, 'FROM ' + P.table];
+    if (P.where) cl.push('WHERE ' + P.where);
+    var atG = none ? 0 : cl.push('GROUP BY ' + P.groupBy) - 1;
+    var atH = H ? cl.push('HAVING ' + call(hf, hcol) + ' ' + (H.op || '>') + ' ' + H.value) - 1 : -1;
+    var cd = codeLines(S, cl);
+    var T = tbl(S, cols, P.rows, { sign: P.table }), gbx = E('div', 'sqv-gbs', null, S), boxes = {};
     var col = function (k) { return PC[keys.indexOf(k) % PC.length]; };
     T.rows.forEach(function (r, i) { r.el.style.setProperty('--c', col(R[i].k)); });
     keys.forEach(function (k) { var bx = partBox(gbx, { label: none ? 'All' : P.groupBy }, { k: none ? 'rows' : k }, keys.indexOf(k), false, 1); bx.classList.add('sqv-gbx'); boxes[k] = bx; });
     var fmtv = function (v) { return fmt(v, fn === 'COUNT' ? 0 : P.decimals); };
     var ph = [
       [none ? 'There is no GROUP BY, so all ' + R.length + ' rows count as one group and share one color' : 'GROUP BY ' + P.groupBy + ': rows with the same ' + P.groupBy + ' share a color, and the number says which group', function () {
+        lit(cd, atG);
         T.rows.forEach(function (r, i) { r.el.classList.add('sqv-hr'); if (gi >= 0) r.c[gi].classList.add('sqv-gk'); m.from(r.el, { opacity: 0.45 }, 420, i * 90); });
         return 500 + R.length * 90;
       }],
@@ -1228,13 +1276,14 @@ V['group-collapse'] = {
         var els = T.rows.map(function (r) { return r.el; });
         m.flip(els, function () {
           keys.forEach(function (k) { boxes[k].classList.remove('sqv-off'); G[k].forEach(function (o) { boxes[k].appendChild(T.rows[o.i].el); }); });
-          T.el.classList.add('sqv-hid');
+          T.el.classList.add('sqv-hid'); if (T.el.previousSibling) T.el.previousSibling.classList.add('sqv-hid');
         }, 700, 60);
         keys.forEach(function (k, i) { m.from(boxes[k], { opacity: 0.2 }, 450, 200 + i * 60); });
         return 800 + R.length * 60;
       }],
       [fn + (none ? ' folds the whole table into a single row: ' : ' folds each group into a single row: ') + R.length + (R.length === 1 ? ' row becomes ' : ' rows become ') + keys.length, function () {
         var d = 0;
+        lit(cd, 0);
         keys.forEach(function (k, gi2) {
           var rs = G[k].map(function (o) { return T.rows[o.i].el; }), bx = boxes[k];
           var res = E('div', 'sqv-gres', null, bx); res.style.setProperty('--c', col(k));
@@ -1248,6 +1297,7 @@ V['group-collapse'] = {
     if (H) {
       var failing = keys.filter(function (k) { return !hok(k); });
       ph.push(['HAVING tests each group, not each row: ' + call(hf, hcol) + ' ' + (H.op || '>') + ' ' + H.value + ' keeps ' + (keys.length - failing.length) + ' of ' + keys.length + ' groups', function () {
+        lit(cd, atH);
         keys.forEach(function (k, i) {
           var ok = hok(k), t = tick(ok, 1), tx = call(hf, hcol) === label ? E('span', 'sqv-hv sqv-gone', '', boxes[k]._res) : E('span', 'sqv-hv', call(hf, hcol) + ' = ' + fmt(hv(k), 2), boxes[k]._res);
           boxes[k]._res.appendChild(t); m.show(t, i * 120, 340, { opacity: 0, transform: 'scale(.5)' }); m.show(tx, i * 120, 340);
@@ -1271,13 +1321,14 @@ V['join-match'] = {
     var pick = function (r, o) { return o.map(function (i) { return r[i]; }); };
     var kn = Lf.columns[lk], lhs = String(Lf.name || 'Left').charAt(0).toLowerCase(), rhs = String(Rt.name || 'Right').charAt(0).toLowerCase();
     if (lhs === rhs) { lhs = 'a'; rhs = 'b'; }
-    code(S, 'FROM ' + Lf.name + ' ' + lhs + ' ' + (isLeft ? 'LEFT' : 'INNER') + ' JOIN ' + Rt.name + ' ' + rhs + ' ON ' + lhs + '.' + kn + ' = ' + rhs + '.' + Rt.columns[rk]);
+    var br = function (n) { return / /.test(n) ? '[' + n + ']' : n; };
+    var cd = codeLines(S, ['FROM ' + br(Lf.name) + ' AS ' + lhs, (isLeft ? 'LEFT' : 'INNER') + ' JOIN ' + br(Rt.name) + ' AS ' + rhs, '  ON ' + lhs + '.' + kn + ' = ' + rhs + '.' + Rt.columns[rk]]);
     var w = E('div', 'sqv-jm', null, S), jt = E('div', 'sqv-jt', null, w);
-    var pa = E('div', 'sqv-jp', null, jt); E('div', 'sqv-lbl', Lf.name + ' (left)', pa);
+    var pa = E('div', 'sqv-jp', null, jt);
     var svg = D.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'sqv-jl'); svg.setAttribute('aria-hidden', 'true'); jt.appendChild(svg);
-    var pb = E('div', 'sqv-jp', null, jt); E('div', 'sqv-lbl', Rt.name + ' (right)', pb);
-    var A = tbl(pa, lo.map(function (i) { return Lf.columns[i]; }), Lf.rows.map(function (r) { return pick(r, lo); }));
-    var B = tbl(pb, ro.map(function (i) { return Rt.columns[i]; }), Rt.rows.map(function (r) { return pick(r, ro); }));
+    var pb = E('div', 'sqv-jp', null, jt);
+    var A = tbl(pa, lo.map(function (i) { return Lf.columns[i]; }), Lf.rows.map(function (r) { return pick(r, lo); }), { sign: Lf.name, note: 'left' });
+    var B = tbl(pb, ro.map(function (i) { return Rt.columns[i]; }), Rt.rows.map(function (r) { return pick(r, ro); }), { sign: Rt.name, note: 'right' });
     var lc = A.rows[0].c.length - 1;
     A.hd[lc].classList.add('sqv-hc'); B.hd[0].classList.add('sqv-hc');
     A.rows.forEach(function (r) { r.c[lc].classList.add('sqv-key'); }); B.rows.forEach(function (r) { r.c[0].classList.add('sqv-key'); });
@@ -1291,8 +1342,8 @@ V['join-match'] = {
       if (l.hits.length) l.hits.forEach(function (p) { out.push({ v: Lf.rows[l.i].concat(pick(Rt.rows[p.j], rr)), l: l, p: p }); });
       else if (isLeft) out.push({ v: Lf.rows[l.i].concat(rr.map(function () { return null; })), l: l, nul: true });
     });
-    var rw = E('div', 'sqv-jr', null, S); E('div', 'sqv-lbl', 'result', rw);
-    var res = tbl(rw, rcols, out.map(function (o) { return o.v; }));
+    var rw = E('div', 'sqv-jr', null, S);
+    var res = tbl(rw, rcols, out.map(function (o) { return o.v; }), { sign: 'Answer' });
     res.rows.forEach(function (r, i) { r.el.classList.add('sqv-off'); });
     var lines = pairs.map(function (p, i) {
       var pa2 = D.createElementNS('http://www.w3.org/2000/svg', 'path'); pa2.setAttribute('class', 'sqv-jline sqv-off'); pa2.setAttribute('pathLength', '1');
@@ -1311,6 +1362,7 @@ V['join-match'] = {
     var pCount = out.filter(function (o) { return !o.nul; }).length;
     var ph = [
       ['JOIN compares the keys. Every left and right row with the same ' + kn + ' gets a line' + (dup.length ? '. ' + dup[0].k + ' matches ' + dup[0].hits.length + ' ' + Rt.name + ' rows, so it gets ' + dup[0].hits.length + ' lines' : ''), function () {
+        lit(cd, 2);
         lay();
         pairs.forEach(function (p, i) {
           p.path.classList.remove('sqv-off'); m.a(p.path, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], 500, i * 130);
@@ -1321,6 +1373,7 @@ V['join-match'] = {
       }],
       [(isLeft ? 'LEFT' : 'INNER') + ' JOIN builds one result row per line' + (dup.length ? ': ' + dup[0].k + ' shows up ' + dup[0].hits.length + ' times, once for each match' : '') , function () {
         var i = 0;
+        lit(cd, 1);
         res.rows.forEach(function (r, k) { if (out[k].nul) return; r.el.classList.remove('sqv-off'); m.from(r.el, { opacity: 0, transform: 'translateY(-8px)' }, 420, (i++) * 110); });
         return 500 + i * 110;
       }]
@@ -1742,7 +1795,6 @@ var CSS = [
 '.sqv-list{position:relative;display:flex;flex-direction:column;gap:6px}',
 '.sqv-res{position:absolute;left:0;right:0;top:24px;height:30px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;border-radius:8px;background:$ac;color:$on;font:600 12.5px/1 $mo;z-index:2}',
 '.sqv-note{position:absolute;left:4px;right:4px;top:64px;font-size:12.5px;color:$mu}',
-'.sqv-wl{padding-left:16px}',
 '.sqv-wrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}',
 '.sqv-brk{position:absolute;left:0;top:24px;bottom:0;width:9px;border:2.2px solid $ac;border-right:0;border-radius:7px 0 0 7px;transform-origin:50% 50%}',
 /* query-order */
@@ -1821,7 +1873,7 @@ var CSS = [
 '.sqv-ns>.sqv-step{--sqv-bc:var(--c);flex:1 1 220px;min-width:0;max-width:340px;margin-top:12px;padding:20px 12px 10px;border-radius:14px;background:color-mix(in srgb,var(--c) 8%,transparent)}',
 '.sqv-used{background:$card;color:$fg;border-radius:999px;padding:0 6px;font-size:10.5px}.sqv-src2{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}',
 '.sqv-mt{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px 8px;margin-top:8px;font:12px/1.3 $mo}',
-'.sqv-mth{color:$mu;font-family:$sa;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+'.sqv-mth{color:$mu;font-family:$sa;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 '.sqv-mtr{display:contents}.sqv-mtr>span{background:$card;border-radius:6px;padding:4px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 '.sqv-mtr.sqv-off>span{opacity:0}',
 '@container (max-width:540px){.sqv-ex{grid-template-columns:1fr}.sqv-ex>.sqv-arr{height:36px}.sqv-ns{flex-direction:column;align-items:stretch}.sqv-ns>.sqv-arr{height:30px}.sqv-ns>.sqv-step{max-width:none}.sqv-ca{grid-template-columns:minmax(0,1fr) repeat(var(--n),44px);gap:6px}.sqv-crow{gap:6px}}',
@@ -1859,8 +1911,68 @@ var CSS = [
 '.sqv-jl{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}',
 '.sqv-jline{fill:none;stroke:var(--c);stroke-width:2.4;stroke-linecap:round}',
 '.sqv-jr{margin-top:14px;max-width:560px}.sqv-jr .sqv-lbl{margin-bottom:6px}',
-'@container (max-width:540px){.sqv-tr{font-size:11.5px}.sqv-sp{grid-template-columns:minmax(0,1fr);gap:2px}.sqv-sp .sqv-arr{margin-top:0}}',
+'@container (max-width:540px){.sqv-tr{font-size:12px}.sqv-sp{grid-template-columns:minmax(0,1fr);gap:2px}.sqv-sp .sqv-arr{margin-top:0}}',
 '@container (min-width:541px){.sqv-jt{grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr)}}',
+/* rows of data on wooden shelves: the older pictures share the stock shelf's furniture */
+'.sqv{--sqv-wood:color-mix(in srgb,$ink 22%,color-mix(in srgb,var(--warn,#a87824) 46%,var(--panel2,$pn)));--sqv-back:color-mix(in srgb,$ink 7%,color-mix(in srgb,var(--warn,#a87824) 7%,$card))}',
+'.sqv-sign{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0 6px 9px;min-height:26px}',
+'.sqv-name{padding:2px 12px 3px;border-radius:8px;background:$card;font:600 14px/1.35 $hd;color:$fg}',
+'.sqv-sn{font:12.5px/1.3 $sa;color:$mu}',
+'.sqv-frame,.sqv-tb,.sqv-part,.sqv-mt{position:relative;background:var(--sqv-back);border:5px solid var(--sqv-wood);border-radius:12px;box-shadow:0 0 0 1.6px $ink}',
+':root.lofi .sqv-frame,:root.lofi .sqv-tb,:root.lofi .sqv-part{box-shadow:none}',
+':root.lofi .sqv-frame::after,:root.lofi .sqv-tb::after,:root.lofi .sqv-part::after{content:"";position:absolute;inset:-6px;border:2px solid var(--sqv-bc,$ink);border-radius:12px;filter:url(#sqv-wob);pointer-events:none}',
+'.sqv-frame,.sqv-tb{display:flex;flex-direction:column;gap:4px;padding:0}',
+'.sqv-frame>*,.sqv-tb>*,.sqv-part>.sqv-prow,.sqv-part>.sqv-tr{position:relative;min-height:34px}',
+'.sqv-frame>*+*,.sqv-tb>*+*,.sqv-part>.sqv-prow+.sqv-prow,.sqv-part>.sqv-tr+.sqv-tr{box-shadow:0 -4px 0 var(--sqv-wood)}',
+'.sqv-frame>.sqv-prow,.sqv-frame>.sqv-wrow,.sqv-frame>.sqv-crow{padding-right:4px}.sqv-prow+.sqv-prow,.sqv-tr+.sqv-tr{margin-top:0}.sqv-part>.sqv-prow+.sqv-prow,.sqv-part>.sqv-tr+.sqv-tr{margin-top:4px}',
+'.sqv-frame>.sqv-rh,.sqv-tb>.sqv-tbh{align-items:center;min-height:28px;padding:2px 6px;background:$card;border-radius:6px 6px 0 0;font:500 12px/1.25 $mo;color:$mu}',
+'.sqv-frame .sqv-rhx{color:$fg;font-weight:600}',
+'.sqv-frame .sqv-chip,.sqv-part .sqv-chip{border:0;background:transparent;height:auto;min-height:34px;border-radius:3px}',
+'.sqv-frame .sqv-chip .sqv-n{color:$mu}.sqv-frame .sqv-tie .sqv-n{color:$fg}.sqv-frame .sqv-nullc .sqv-n{color:var(--pinktext,$ac)}',
+'.sqv-frame .sqv-chip.sqv-in{background:color-mix(in srgb,$ac 18%,var(--sqv-back))}',
+'.sqv-frame .sqv-hot .sqv-chip,.sqv-frame .sqv-chip.sqv-hot{background:color-mix(in srgb,var(--warn,#c79a3a) 24%,transparent)}',
+'.sqv-slot{outline:0;height:34px}.sqv-tslot{height:34px}.sqv-slot.sqv-full{height:auto}.sqv-full>.sqv-prow{padding-right:4px}',
+'.sqv-frame .sqv-cell,.sqv-part .sqv-cell{min-height:34px}',
+'.sqv .sqv-shut{min-height:0!important;margin-top:-4px!important;box-shadow:none}',
+'.sqv-part{margin-top:32px;padding:0;background:color-mix(in srgb,var(--c) 12%,var(--sqv-back))}.sqv-parts>.sqv-part{align-self:start}',
+'.sqv-plbl{left:2px;right:2px;top:-33px;align-items:center;justify-content:flex-start;gap:10px;letter-spacing:0}',
+'.sqv-plbl>span:first-child{padding:2px 10px 3px;border-radius:8px;background:$card;border:1.6px solid var(--c);color:$fg;font:600 13px/1.35 $hd}',
+'.sqv-colh{margin-left:auto;font-size:12px}',
+/* tables */
+'.sqv-tb>.sqv-tbh{padding:3px 0 2px}.sqv-tr{height:34px;border:0;border-radius:3px;background:transparent}.sqv-tc{line-height:34px}',
+'.sqv-tr.sqv-hr{background:color-mix(in srgb,var(--c) 18%,var(--sqv-back))}.sqv-tb>.sqv-tr.sqv-hr{box-shadow:0 -4px 0 var(--sqv-wood),inset 0 0 0 1.8px var(--c)}',
+'.sqv-part>.sqv-tr.sqv-hr{box-shadow:inset 0 0 0 1.8px var(--c)}.sqv-tr.sqv-tieb{box-shadow:inset 4px 0 0 var(--c)}.sqv-tb>.sqv-tr.sqv-tieb{box-shadow:0 -4px 0 var(--sqv-wood),inset 4px 0 0 var(--c)}',
+'.sqv-th{font-size:12px}',
+'.sqv-frame>.sqv-rh>span:first-child{white-space:normal}.sqv-frame .sqv-chip{white-space:normal;line-height:1.25}.sqv-frame .sqv-chip .sqv-t,.sqv-part .sqv-chip .sqv-t{white-space:normal;overflow:visible;overflow-wrap:break-word;padding:3px 0}',
+'.sqv .sqv-tr{height:auto;min-height:34px;align-items:stretch}.sqv .sqv-tc{display:flex;align-items:center;white-space:normal;overflow-wrap:anywhere;line-height:1.2;padding-top:3px;padding-bottom:3px}.sqv .sqv-tc.sqv-r{justify-content:flex-end}.sqv .sqv-tc.sqv-tl{display:grid;padding:0}.sqv .sqv-shut{height:0!important;padding:0}.sqv .sqv-shut>*{min-height:0;padding:0}',
+'.sqv .sqv-hid{display:none}',
+'.sqv-colh{flex:none}.sqv-mth{white-space:normal;overflow-wrap:anywhere}.sqv-rtr>.sqv-rhc:first-child{white-space:normal;overflow-wrap:anywhere}',
+'.sqv-case .sqv-wl{flex-wrap:wrap;white-space:normal}.sqv .sqv-case .sqv-wl span{white-space:pre-wrap;min-width:0;max-width:100%}.sqv .sqv-case .sqv-wl .sqv-ct{margin-left:auto}',
+'@media (max-width:380px){.sqv[data-sqv=join-match]{padding-left:6px;padding-right:6px}.sqv[data-sqv=join-match] .sqv-tb{border-width:3px}}',
+'@container (max-width:290px){.sqv .sqv-jt .sqv-tr{font-size:12px;letter-spacing:-.03em}.sqv .sqv-jt .sqv-tbh{font:500 12px/1.2 $sa;letter-spacing:-.04em}.sqv .sqv-jt .sqv-tc{overflow-wrap:normal;padding-left:2px;padding-right:1px}.sqv .sqv-jt .sqv-th{padding-left:0;padding-right:0}.sqv .sqv-jp:first-child .sqv-tbh,.sqv .sqv-jp:first-child .sqv-tr{grid-template-columns:minmax(0,1.38fr) minmax(0,1fr)}.sqv .sqv-jp:last-child .sqv-tbh,.sqv .sqv-jp:last-child .sqv-tr{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.sqv .sqv-jt{grid-template-columns:minmax(0,1.14fr) 12px minmax(0,1fr)}.sqv .sqv-jt .sqv-sign{margin-left:0;margin-right:0}.sqv .sqv-jt .sqv-sn{display:none}}',
+'.sqv-frame>*,.sqv-tb>*,.sqv .sqv-part>.sqv-prow,.sqv .sqv-part>.sqv-tr{border-radius:0}.sqv-frame>:last-child,.sqv-tb>:last-child{border-radius:0 0 6px 6px}.sqv-frame>:first-child,.sqv-tb>:first-child{border-radius:6px 6px 0 0}',
+'@container (max-width:350px){.sqv .sqv-tc{padding-left:2px;padding-right:2px}.sqv .sqv-th{padding-left:1px;padding-right:1px}.sqv-jt{grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr)}.sqv-tb{border-width:3px}:root.lofi .sqv-tb::after{inset:-4px}}',
+/* code */
+'.sqv-code.sqv-lit,.sqv-code.sqv-act,.sqv-run .sqv-isql{border-style:solid;border-color:$ac;background:color-mix(in srgb,$ac 11%,var(--code,$card))}',
+'.sqv-lines{padding:5px 6px}.sqv-nlc{display:none}.sqv-cl1{padding:1px 6px;border-radius:6px;white-space:pre-wrap;border-left:3px solid transparent}.sqv-cl1.sqv-lit{background:color-mix(in srgb,$ac 15%,transparent);border-left-color:$ac}',
+'.sqv-case.sqv-lit{border-style:solid}',
+'.sqv-isql{padding:5px 9px;border-radius:9px;border:1.5px dashed $soft;background:var(--code,$card)}',
+'.sqv-psub{margin:4px 0 10px;padding:4px 9px}',
+/* each picture */
+'.sqv-pane{padding:0;background:none}.sqv-wins{padding-left:18px}.sqv-wins>*{margin-left:0}.sqv-wins>.sqv-brk{position:absolute;left:5px;top:34px;bottom:5px;min-height:0;box-shadow:none}',
+'.sqv-res{top:32px;left:0;right:0;border-radius:3px}.sqv-list>.sqv-res{position:absolute;box-shadow:none;min-height:34px}.sqv-list>.sqv-note{position:absolute;top:74px;left:8px;right:8px;box-shadow:none;min-height:0}',
+'.sqv-g.sqv-frame{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.sqv-g.sqv-frame>*{box-shadow:0 4px 0 var(--sqv-wood)}.sqv-g.sqv-frame:empty{display:none}',
+'.sqv-keep>.sqv-sign{margin-top:2px}.sqv-keep.sqv-win .sqv-g{--sqv-bc:$ac}',
+'.sqv-rt,.sqv-ca{display:block}.sqv-rtr{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--n),48px);gap:4px;align-items:center;padding-right:2px}',
+'.sqv-rtr.sqv-rtf{margin-top:8px;padding:0 7px 0 5px}.sqv-rtr>.sqv-fh{align-self:center;font-size:12px;overflow-wrap:anywhere}.sqv-frame>.sqv-rtr.sqv-rh{display:grid;min-height:38px}.sqv-ft{font-size:12px}',
+'.sqv-ca .sqv-rtr{grid-template-columns:minmax(0,1fr) repeat(var(--n),minmax(64px,auto))}.sqv-ca .sqv-tot{border-top:2px solid $ac;padding-top:6px;min-height:38px}',
+'.sqv-frame.sqv-fs{padding-left:20px}.sqv-frame.sqv-fs>.sqv-rh{margin-left:-20px;padding-left:26px}.sqv-fs>.sqv-fbr{position:absolute;left:5px;min-height:0;box-shadow:none}.sqv-fs>.sqv-wrow{padding-right:4px}',
+'.sqv-frame>.sqv-spill .sqv-sl{align-self:center}',
+'.sqv-frame.sqv-tw>.sqv-rh{display:grid}.sqv-track{margin-top:10px}',
+'.sqv-mt{margin-top:8px;gap:3px 0;border-width:4px;border-radius:9px;background:var(--sqv-wood)}.sqv-mth{padding:3px 6px;background:$card;font-size:12px}.sqv-mtr>span{border-radius:0;background:var(--sqv-back)}.sqv-mtr.sqv-off>span{opacity:1;color:transparent}',
+'.sqv-jr{margin-top:14px}.sqv-jt .sqv-sign{margin:0 2px 9px;gap:2px 6px}',
+'.sqv-ct,.sqv-tag,.sqv-used,.sqv-wtag,.sqv-pl2,.sqv-hv,.sqv-cl i,.sqv-pl i{font-size:12px}',
+'@container (max-width:540px){.sqv-tr{font-size:12px}.sqv-code.sqv-case{font-size:12px}.sqv-rtr{grid-template-columns:minmax(0,1fr) repeat(var(--n),46px);gap:2px}.sqv-ca .sqv-rtr{grid-template-columns:minmax(0,1fr) repeat(var(--n),62px)}}',
 /* Sky's shelf pictures. Wood is mixed from the tokens; the treat drawings keep their own paints. */
 '.sqv[data-sqv^=shelf-]{--sqs-wood:color-mix(in srgb,$ink 22%,color-mix(in srgb,var(--warn,#a87824) 46%,var(--panel2,$pn)));--sqs-back:color-mix(in srgb,$ink 12%,color-mix(in srgb,var(--warn,#a87824) 9%,$card));--sqs-lit:color-mix(in srgb,var(--warn,#a87824) 30%,$card);padding:12px 8px 10px}',
 '.sqs-sql,.sqs-shelf,.sqs-basket,.sqs-ans{max-width:440px;margin-left:auto;margin-right:auto}',
@@ -1929,7 +2041,7 @@ var CSS = [
 ' .sqv-ph{flex-basis:100%}',
 ' .sqv-rt{grid-template-columns:minmax(0,1fr) repeat($n,40px);gap:8px 6px}.sqv-fh{font-size:10px;padding:2px 1px}.sqv-rt .sqv-cell{min-width:0}',
 '}',
-'@container (max-width:262px){.sqv-tb{--gk:.9}.sqv-tr{font-size:11px}.sqv-tc{padding:0 2px}.sqv-th{padding:2px 2px}}',
+'@container (max-width:262px){.sqv-tb{--gk:.9}.sqv-tr{font-size:12px}.sqv-tc{padding:0 2px}.sqv-th{padding:2px 2px}}',
 '@container (max-width:250px){.sqv-g,.sqv-slots{grid-template-columns:1fr}}',
 '@media (max-height:900px) and (max-width:760px){.sqv-sp .sqv-tr{height:23px}.sqv-sp .sqv-tc{line-height:20px}.sqv-sp .sqv-tr+.sqv-tr{margin-top:2px}.sqv-sp .sqv-lbl{margin-bottom:0}.sqv-sp .sqv-tbh{padding-bottom:2px}.sqv-sp .sqv-arr{height:32px}.sqv-stage:has(>.sqv-sp)>.sqv-code{margin-bottom:6px;padding:4px 10px}}'
 ].join('\n').replace(/\$([a-z]+)/g, 'var(--sqv-$1)'); // $ac = var(--sqv-ac)
@@ -2001,6 +2113,8 @@ function render(container, id, params, o) {
     var pre = labels.length > 1 && !p ? labels[g] + ' · ' : '';
     ph.textContent = p ? p + '. ' + ctx.ph[p - 1][0] : pre + ctx.s;
     for (var i = 0; i < dots.children.length; i++) dots.children[i].className = i < p ? 'on' : '';
+    var one = stage.querySelectorAll('.sqv-code:not(.sqv-lines):not(.sqv-case):not(.sqv-psub):not([data-own])');
+    if (one.length === 1 && !stage.querySelector('[data-lit]')) one[0].classList.toggle('sqv-lit', p > 0);
     sb.forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === g)); });
     var f = flat();
     bStep.setAttribute('aria-label', f >= total ? 'Step: back to the start' : 'Next step, ' + (f + 1) + ' of ' + total);
