@@ -1,0 +1,445 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "tx-03-change-types-safely",
+  "topic": "text",
+  "order": 3,
+  "title": "Change types safely",
+  "summary": "Read numbers and dates stored as text without breaking the query.",
+  "dataset": "northwind",
+  "minutes": 10,
+  "difficulty": 2,
+  "concepts": [
+    "types",
+    "data-quality"
+  ],
+  "prerequisites": {
+    "lessons": [
+      "tx-02-take-text-apart"
+    ],
+    "concepts": [
+      "select",
+      "filter"
+    ]
+  },
+  "objectives": [
+    "Change a value's type with CAST, TRY_CAST and CONVERT.",
+    "Spot text that sorts wrong and integer division."
+  ],
+  "quickCheck": {
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-try",
+        "ask": "rowcount",
+        "question": "How many rows have a NULL in `Grams`?",
+        "sql": [
+          "SELECT Amount",
+          "FROM (VALUES ('250'), ('40'), ('9'), ('a pinch')) AS Weights(Amount)",
+          "WHERE TRY_CAST(Amount AS INT) IS NULL;"
+        ],
+        "answer": 1,
+        "explain": "Only 'a pinch' cannot be read as a number.",
+        "concepts": [
+          "types",
+          "data-quality"
+        ]
+      },
+      {
+        "type": "write",
+        "id": "qc-write",
+        "prompt": "Accounts wants readable order dates. From `dbo.Orders`, for OrderID 10248 to 10250, return OrderID and OrderDay (OrderDate as text in mm/dd/yyyy form).",
+        "solution": [
+          "SELECT OrderID,",
+          "       CONVERT(VARCHAR(10), OrderDate, 101) AS OrderDay",
+          "FROM dbo.Orders",
+          "WHERE OrderID BETWEEN 10248 AND 10250;"
+        ],
+        "explain": "Style 101 is the US date.",
+        "concepts": [
+          "types",
+          "data-quality"
+        ],
+        "expected": {
+          "rowCount": 3,
+          "firstRows": [
+            [
+              10248,
+              "07/04/1996"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Text that looks like a number",
+      "minutes": 2,
+      "concepts": [
+        "types",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "md": "A number typed into a text column is still text. It sorts and compares like a word until you change its type."
+        },
+        {
+          "type": "visual",
+          "id": "kitchen-scale",
+          "alt": "Three weights written as text: 250, 40 and 9. Sorted as text they come out 250, 40, 9. CAST makes them numbers and they sort 9, 40, 250. A fourth line, 'a pinch', stops CAST with an error. TRY_CAST gives NULL for that line and keeps the rest."
+        },
+        {
+          "type": "text",
+          "md": "`CAST(value AS type)` changes the type, and fails on a value it cannot read. `TRY_CAST` gives NULL instead. `CONVERT(type, value, style)` also picks a date layout."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: type conversion",
+              "md": "`INT([Amount])` turns unreadable text into NULL, so it is closer to `TRY_CAST` than to `CAST`. `STR()` goes the other way."
+            },
+            "excel": {
+              "title": "Excel: VALUE and TEXT",
+              "md": "`=VALUE(A2)` reads text as a number, and `=IFERROR(VALUE(A2),\"\")` is like `TRY_CAST`. `=TEXT(A2,\"mm/dd/yyyy\")` is like `CONVERT` with style 101."
+            },
+            "sheets": {
+              "title": "Sheets: VALUE and TEXT",
+              "md": "`=IFERROR(VALUE(A2),\"\")` is like `TRY_CAST`, and `=TEXT(A2,\"mm/dd/yyyy\")` is like `CONVERT` with style 101."
+            },
+            "powerbi": {
+              "title": "Power BI: change type",
+              "md": "Power Query's Change Type marks a bad value as an Error in that cell. `TRY_CAST` gives NULL there instead; `CAST` stops the whole query."
+            },
+            "pandas": {
+              "title": "pandas: to_numeric",
+              "md": "`pd.to_numeric(s, errors=\"coerce\")` is `TRY_CAST`: bad values become NaN. `s.astype(int)` is `CAST`: it raises an error."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Convert and check",
+      "minutes": 3,
+      "concepts": [
+        "types",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "sql-example",
+          "id": "ex-sort",
+          "caption": "Sort as numbers",
+          "sql": [
+            "SELECT Amount,",
+            "       TRY_CAST(Amount AS INT) AS Grams",
+            "FROM (VALUES ('250'), ('40'), ('9'), ('a pinch')) AS Weights(Amount)",
+            "ORDER BY Grams;"
+          ],
+          "highlight": [
+            "TRY_CAST"
+          ],
+          "expected": {
+            "rowCount": 4,
+            "firstRows": [
+              [
+                "a pinch",
+                null
+              ],
+              [
+                "9",
+                9
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change TRY_CAST to CAST and run it. Read the error."
+          ]
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-post",
+          "caption": "Which postal codes are plain numbers?",
+          "sql": [
+            "SELECT CustomerID,",
+            "       PostalCode,",
+            "       TRY_CAST(PostalCode AS INT) AS AsNumber",
+            "FROM dbo.Customers",
+            "WHERE Country IN ('Sweden', 'Portugal')",
+            "ORDER BY CustomerID;"
+          ],
+          "highlight": [
+            "TRY_CAST"
+          ],
+          "expected": {
+            "rowCount": 4
+          }
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-conv",
+          "caption": "A date as text, US style",
+          "sql": [
+            "SELECT OrderID,",
+            "       CONVERT(VARCHAR(10), OrderDate, 101) AS OrderDay,",
+            "       CONCAT('#', OrderID) AS OrderTag",
+            "FROM dbo.Orders",
+            "WHERE OrderID = 10248;"
+          ],
+          "highlight": [
+            "CONVERT"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                10248,
+                "07/04/1996",
+                "#10248"
+              ]
+            ]
+          }
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "Whole numbers divide as whole numbers",
+          "md": "Two integers give an integer: 7 / 2 is 3. Change one side to a decimal first.",
+          "sql": [
+            "SELECT 7 / 2 AS Whole,",
+            "       CAST(7 AS DECIMAL(10, 2)) / 2 AS Exact;"
+          ],
+          "expected": {
+            "firstRows": [
+              [
+                3,
+                3.5
+              ]
+            ]
+          }
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Number plus text",
+          "md": "`'Order ' + OrderID` fails: SQL Server tries to read 'Order ' as a number. Use `CONCAT`, or `CAST` the number to `VARCHAR(10)` first. A postal code such as 05021 also loses its leading zero as a number, so keep codes as text."
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Predict, then write",
+      "minutes": 3,
+      "concepts": [
+        "types",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "p-sort",
+          "ask": "choice",
+          "question": "These are text. Which comes first?",
+          "sql": [
+            "SELECT Amount",
+            "FROM (VALUES ('250'), ('40'), ('9')) AS Weights(Amount)",
+            "ORDER BY Amount;"
+          ],
+          "choices": [
+            {
+              "text": "250",
+              "correct": true,
+              "value": "250"
+            },
+            {
+              "text": "9",
+              "correct": false,
+              "why": "As a number it would. As text, the first character decides: 2 comes before 9.",
+              "value": "9"
+            },
+            {
+              "text": "40",
+              "correct": false,
+              "why": "The first characters are 2, 4 and 9, and 2 is first.",
+              "value": "40"
+            }
+          ],
+          "explain": "Text sorts character by character.",
+          "concepts": [
+            "types",
+            "data-quality"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "Amount"
+          },
+          "warmup": true
+        },
+        {
+          "type": "predict",
+          "id": "p-div",
+          "ask": "value",
+          "question": "What does `Half` show?",
+          "sql": [
+            "SELECT 5 / 2 AS Half;"
+          ],
+          "answer": 2,
+          "cell": {
+            "row": 0,
+            "column": "Half"
+          },
+          "explain": "Both sides are whole numbers, so the result is too.",
+          "concepts": [
+            "types",
+            "data-quality"
+          ],
+          "coach": "Look at the types on both sides."
+        },
+        {
+          "type": "write",
+          "id": "w-sort",
+          "prompt": "A recipe list arrives as text. Rebuild the sorted query from See it for these four values: '1200', '85', '430' and 'some'. Return Amount and Grams (Amount as a whole number, NULL if it is not one), sorted by Grams. Begin the FROM with `(VALUES ('1200'), ('85'), ('430'), ('some')) AS Weights(Amount)`.",
+          "solution": [
+            "SELECT Amount,",
+            "       TRY_CAST(Amount AS INT) AS Grams",
+            "FROM (VALUES ('1200'), ('85'), ('430'), ('some')) AS Weights(Amount)",
+            "ORDER BY Grams;"
+          ],
+          "explain": "NULL sorts first in SQL Server.",
+          "concepts": [
+            "types",
+            "data-quality"
+          ],
+          "expected": {
+            "rowCount": 4,
+            "firstRows": [
+              [
+                "some",
+                null
+              ],
+              [
+                "85",
+                85
+              ]
+            ]
+          },
+          "coach": "Choose the conversion that survives a bad value.",
+          "example": "`SELECT TRY_CAST('12' AS INT), TRY_CAST('twelve' AS INT);` gives 12 and NULL.",
+          "warmup": true
+        },
+        {
+          "type": "write",
+          "id": "w-code",
+          "prompt": "The mail room wants to know which postal codes are not plain numbers. From `dbo.Customers`, for Country 'Canada', 'Sweden' or 'Switzerland', return CustomerID and PostalCode for the codes that cannot be read as a whole number. Sort by CustomerID.",
+          "solution": [
+            "SELECT CustomerID, PostalCode",
+            "FROM dbo.Customers",
+            "WHERE Country IN ('Canada', 'Sweden', 'Switzerland')",
+            "  AND TRY_CAST(PostalCode AS INT) IS NULL",
+            "ORDER BY CustomerID;"
+          ],
+          "explain": "A failed TRY_CAST is NULL, so you can filter for it.",
+          "concepts": [
+            "types",
+            "data-quality"
+          ],
+          "hint": "Ask what the conversion gives for a code with letters or spaces, and test for that."
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 1,
+      "concepts": [
+        "types",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "md": "Three requests. Solve any two."
+        },
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "TX3.1",
+            "TX3.2",
+            "TX3.3"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 1,
+      "concepts": [
+        "types",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-cast",
+          "ask": "choice",
+          "question": "From memory: what does `x` show?",
+          "sql": [
+            "SELECT TRY_CAST('12 kg' AS INT) AS x;"
+          ],
+          "choices": [
+            {
+              "text": "NULL",
+              "correct": true
+            },
+            {
+              "text": "12",
+              "correct": false,
+              "why": "It does not read the number out of the text. The whole value must be a number."
+            },
+            {
+              "text": "An error",
+              "correct": false,
+              "why": "That is CAST. TRY_CAST gives NULL."
+            }
+          ],
+          "explain": "The text is not a number, so TRY_CAST gives NULL.",
+          "concepts": [
+            "types",
+            "data-quality"
+          ],
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "Text sorts character by character, not by value.",
+            "`CAST` stops on a bad value. `TRY_CAST` gives NULL.",
+            "`CONVERT(VARCHAR(10), d, 101)` writes a US date.",
+            "Integer divided by integer drops the decimals."
+          ],
+          "cheatsheet": [
+            "TRY_CAST(Amount AS INT)",
+            "CONVERT(VARCHAR(10), OrderDate, 101)",
+            "CAST(x AS DECIMAL(10, 2))"
+          ],
+          "next": "case-01-freight-bands",
+          "sky": "Check what type you have before you trust the order."
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "content-writer",
+    "notes": "All SQL checked with validate.js."
+  }
+}
