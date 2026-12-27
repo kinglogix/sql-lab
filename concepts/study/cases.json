@@ -1085,7 +1085,7 @@
       }
      ],
      "evidence": {
-      "title": "Late orders by shipper. Per100 is late orders out of every 100",
+      "title": "Per100: orders recorded late, out of every 100 carried",
       "sql": "SELECT s.CompanyName AS Shipper, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS Late,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS Per100\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName\nORDER BY Per100 DESC;"
      }
     },
@@ -1212,6 +1212,14 @@
          0
         ]
        ]
+      },
+      {
+       "sql": "SELECT COUNT(*) FROM dbo.Orders WHERE ShippedDate IS NULL",
+       "expect": [
+        [
+         21
+        ]
+       ]
       }
      ],
      "evidence": {
@@ -1246,12 +1254,12 @@
     ],
     "cannot": [
      "It cannot show why an order left late: stock, packing and paperwork are not on file.",
-     "It cannot show how the shippers compare on orders with the same deadline."
+     "The 21 orders with no ship date can’t be called late or on time yet."
     ],
     "recommendations": [
      {
       "text": "Keep United Package for now, and compare the shippers on orders with the same deadline.",
-      "note": "Fair to everyone. It takes one more look before a decision."
+      "note": "Fair to everyone. The last question in the case file starts you off."
      },
      {
       "text": "Stop promising 14 days until we know why those orders slip.",
@@ -1262,6 +1270,13 @@
       "note": "Prevents the next wrong conclusion. It does not fix a late order."
      }
     ]
+   },
+   "further": {
+    "title": "Compare the shippers fairly",
+    "ask": "The summaries mix short and long promises. For orders promised in 14 days, how many did each shipper carry, and how many shipped late?",
+    "start": "-- Late orders for each shipper, only orders promised in 14 days.\n-- DATEDIFF(day, OrderDate, RequiredDate) gives the days promised.\n",
+    "sql": "SELECT s.CompanyName AS Shipper, COUNT(*) AS Orders,\n  SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS Late\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nWHERE DATEDIFF(day, o.OrderDate, o.RequiredDate) = 14\nGROUP BY s.CompanyName\nORDER BY Late DESC;",
+    "says": "On the tightest promise United Package has the fewest late, 3 of 24, and Speedy Express the most, 5 of 20. Groups this small can swing by chance, so it is a reason to keep watching, not to switch."
    }
   },
   {

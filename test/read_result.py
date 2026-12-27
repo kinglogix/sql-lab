@@ -122,6 +122,24 @@ async def main():
             pg = await lesson(b, url, 'fq-01-what-is-a-table', '360'); await task(pg, 'w-customers'); await pg.locator('.task .CodeMirror').click(); await pg.wait_for_timeout(500)
             check('Full question' in await pg.evaluate("getComputedStyle(document.querySelector('.tysum'), '::after').content"), 'typing bar: Full question'); await shot(pg, 'typing')
             await pg.click('.tysum:visible'); await pg.wait_for_timeout(200); check('Around the Horn' in await pg.inner_text('.tyfull:visible'), 'and it opens'); await pg.context.close()
+            # 10b. the second clue is a different one: what the typed word does, then the same idea on other data
+            check('WHERE decides which rows to keep' in one and 'SELECT picks the columns' in two, f'gap: says what the typed word does ({one[:80]!r} / {two[:80]!r})')
+            pg = await open_(b, url, '412', dict(MID, progress={'FQ1.1': 'done'}), 'home')
+            t = await pg.evaluate("[0, 1].map(k => window.__coach('SELECT COUNT(a) FROM t', 'SELECT SUM(a) FROM t', {columns: ['c'], rows: [[2]]}, {columns: ['c'], rows: [[10]]}, k))")
+            check(t[0] != t[1] and '4 and 6' in t[1], f'coach: a small example the second time ({t})'); await pg.context.close()
+            # 10c. counts: extra practice is extra, and a warm-up says what came right first time
+            fq3 = next(m for t in json.loads((ROOT / 'site/learn/index.json').read_text())['topics'] for m in (t.get('lessonMeta') or t['lessons']) if m['id'].startswith('fq-03'))
+            due = {i: {'solvedAt': '2026-01-01', 'reviews': 0, 'nextDue': '2026-01-02'} for i in ['FQ1.1', 'FQ1.3']}
+            pg = await open_(b, url, '412', dict(MID, review=due), 'home'); await pg.click('#wuBtn'); await pg.wait_for_selector('#main .CodeMirror'); await pg.wait_for_timeout(500)
+            Qs = {e['id']: e for e in json.loads((ROOT / 'site/questions.json').read_text())['exercises']}
+            for i in range(2):
+                qid = await pg.evaluate("JSON.parse(localStorage['nwlab.place'] || '{}').wu?.ids?.[%d] || ''" % i) or ['FQ1.1', 'FQ1.3'][i]
+                if i == 0: await pg.evaluate(SET, 'SELECT Country FROM dbo.Customers;'); await pg.click('#checkBtn'); await pg.wait_for_timeout(500)
+                for q in (qid, 'FQ1.1', 'FQ1.3'):
+                    await pg.evaluate(SET, Qs[q]['queries'][0]['tsql']); await pg.click('#checkBtn'); await pg.wait_for_timeout(600)
+                    if await pg.locator('#status.pass').count(): break
+                await pg.click('#checkBtn'); await pg.wait_for_timeout(900)
+            t = await pg.inner_text('#wuSum'); check('1 of 2 on the first try, 1 after another look' in t, f'warm-up: honest summary ({t!r})'); await pg.context.close()
             # 11. on your own: one a week, written down honestly, shown over time
             done8 = {i: 'done' for i in ['FQ1.1', 'FQ1.2', 'FQ1.3', 'FQ1.4', 'FQ1.5', 'FQ1.6', '6.1', '6.2']}; known = {t: {'testedOut': '2026-01-01'} for t in ('first-query', 'filtering', 'transforming', 'summarising')}
             st = dict(MID, progress=done8, learnTopics=known, solo={'now': None, 'done': [{'id': '6.1', 'at': '2026-01-05', 'help': False, 'tries': 4, 'short': 'x'}]})

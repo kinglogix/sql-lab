@@ -1627,7 +1627,7 @@ function wuNote(id, patch){ const a = wuNotes(); a[id] = {...a[id], ...patch}; d
 function wuForget(id){ const a = wuNotes(); if (!a[id]) return; delete a[id]; dset('wunotes', a); }
 const wuShown = () => wu.show && wu.show[wu.i] || wu.ids[wu.i];
 // A hint, a solution or a shown difference before the pass: the closing line no longer says "without help".
-function wuAided(){ if (!wu || wu.res[wu.i] === 'pass') return; (wu.aided = wu.aided || [])[wu.i] = true; if (wu.qs) placeSave(true); }
+function wuAided(){ if (!wu || wu.res[wu.i] === 'pass') return; (wu.aided = wu.aided || [])[wu.i] = true; (wu.missed = wu.missed || [])[wu.i] = true; if (wu.qs) placeSave(true); }
 function wuPeek(){ if (!wu) return; wu.peek[wu.i] = true; if (wuKind() !== 'new') wuNote(wu.ids[wu.i], {peek: today()}); }
 /* A solved question comes back as a "cousin" when there is one: unsolved, same primary skill, same world, and using
    only skills the learner has already solved something with. */
@@ -1837,7 +1837,8 @@ function endWarmup(early){
   sh.append(el('h2',{text: early ? (passed ? `Nice start — ${passed} of ${w.ids.length} done` : 'Warm-up paused') : 'Warm-up done'}),
     el('p',{id:'wuSum',text: early ? (left.length ? `The rest will keep until you're ready.` : '') :
       skips ? (passed ? `${passed} recalled. The rest is saved for another day.` : 'Saved for another day.') :
-      `${passed} of ${w.ids.length} recalled.` + (!more && nd ? ` Next one is due ${niceDay(nd)}.` : '')}));
+      (() => { const clean = w.ids.filter((id, i) => w.res[i] === 'pass' && !(w.missed && w.missed[i]) && !(w.peek && w.peek[i])).length, after = passed - clean;
+        return !after ? `${passed} of ${w.ids.length} recalled on the first try.` : clean ? `${clean} of ${w.ids.length} on the first try, ${after} after another look.` : `${passed} of ${w.ids.length} done, after another look.`; })() + (!more && nd ? ` Next one is due ${niceDay(nd)}.` : '')}));
   const ul = el('ul',{class:'wsum'});
   w.ids.forEach((id, i) => { const shown = w.show && w.show[i] || id, x = wuItem(shown); if (!x) return; const r = review[id]; ul.append(el('li',{}, el('span',{class:'wsname',text:x.short || x.prompt}), el('span',{class:'r'+(w.res[i]==='pass'?' ok':''), text: w.res[i]==='pass' ? `✓ back ${niceDay(r.nextDue)}` : w.res[i] ? 'skipped · another day' : 'not reached'}))); });
   sh.append(ul);
@@ -2482,7 +2483,7 @@ function checkSQL(){
     celebrateSoon(); skyReact('pass'); }
   else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried';
     const whole = bestX && !best.requirement ? wholeList(r, bestX, getSQL(), e.queries[all.indexOf(bestX)]?.tsql, e.seek) : '';
-    const cnote = bestX && !best.requirement && !whole ? NWEngine.classicNote(r, bestX, {db, sql:getSQL(), ref:e.queries[all.indexOf(bestX)]?.tsql}) || coach(getSQL(), e.queries[all.indexOf(bestX)]?.tsql, r, bestX) || columnNote(r, bestX, e) : '';
+    const cnote = bestX && !best.requirement && !whole ? NWEngine.classicNote(r, bestX, {db, sql:getSQL(), ref:e.queries[all.indexOf(bestX)]?.tsql}) || coach(getSQL(), e.queries[all.indexOf(bestX)]?.tsql, r, bestX, checked[e.id] >= 2) || columnNote(r, bestX, e) : '';
     if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns, whole, cnote}; if (pane === 'yours') setPane('yours'); } const first = lastDiff && lastDiff.id === e.id && !cnote ? diffLine(lastDiff) : '';
     if (whole) setStatus('fail', whole);
     else setStatus('fail', '✗ Not yet. ' + (cnote || (best ? best.why : '')) + (best?.requirement || first || cnote ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : ''));
@@ -2496,7 +2497,8 @@ function checkSQL(){
 // Help after a Check, beside the verdict: the first miss has What's different to look at; from the second, the question's hint.
 function helpAfterCheck(e, pass){
   const note = text => $('#status').append(el('span',{class:'helpnote',text}));
-  if (!pass) { const h = checked[e.id] >= 2 && hintFor(e, getSQL()); if (h) note('Hint: ' + h); if (!wu && checked[e.id] >= 1 && !(lastDiff && lastDiff.id === e.id && lastDiff.whole)) topicPicLink(e); return; }
+  if (!pass) { const x0 = expected(e).find(x => !x.error), small = checked[e.id] === 2 && lastRun && x0 && coachHasMore(getSQL(), e.queries[0]?.tsql, lastRun, x0);   // a small example first, the question's own hint after it
+    const h = checked[e.id] >= 2 && !small && hintFor(e, getSQL()); if (h) note('Hint: ' + h); if (!wu && checked[e.id] >= 1 && !(lastDiff && lastDiff.id === e.id && lastDiff.whole)) topicPicLink(e); return; }
   if (wuBlank()) return;
   solvedMark(e.id);
   if (withHelp(e.id)) note('Solved with help. It comes round again soon.');
@@ -3724,7 +3726,7 @@ function placeNow(){
   if (view === 'path' && location.hash === '#' + DATA_START) return {k:'opening',t:Date.now()};
   if (view === 'practice' && !wu && cm && curId) { const c = cm.getCursor(), si = cm.getScrollInfo(); return {k:'q', ds:dsId, id:curId, ctx: LRN.ctx && lessonPractice(LRN.ctx, curId) ? LRN.ctx : undefined, line:c.line, ch:c.ch, top:Math.round(si.top), left:Math.round(si.left), t:Date.now()}; }
   if (view === 'learn' && LRN.cur && LRN.cur.mode === 'steps') return {k:'l', lid:LRN.cur.lid, step:LRN.cur.step, applying:LRN.cur.applying || undefined, t:Date.now()};
-  if (view === 'practice' && wu && !wu.qs) return {k:'wu', ds:dsId, wu:{ids:wu.ids, i:wu.i, res:wu.res, peek:wu.peek, checked:wu.checked, show:wu.show, sib:wu.sib, did:wu.did, aided:wu.aided, wrote:wu.wrote, next:!!wu.next}, t:Date.now()};
+  if (view === 'practice' && wu && !wu.qs) return {k:'wu', ds:dsId, wu:{ids:wu.ids, i:wu.i, res:wu.res, missed:wu.missed, peek:wu.peek, checked:wu.checked, show:wu.show, sib:wu.sib, did:wu.did, aided:wu.aided, wrote:wu.wrote, next:!!wu.next}, t:Date.now()};
   if (view === 'home' || view === 'path' || (view === 'practice' && wu && wu.qs)) return {k:'home', t:Date.now()};
   return null;
 }
@@ -3765,7 +3767,7 @@ function resumeBoot(p){
     const w = p.wu; if (p.ds !== dsId || !w || !Array.isArray(w.ids) || !w.ids.every(id => wuItem(id)) || !w.ids[w.i]) return false;
     // JSON turns gaps in these lists into null. Home's "then carry on" is worked out again when it is needed.
     const list = a => Array.from(w.ids, (_, i) => (a || [])[i] ?? undefined);
-    wu = {ids:w.ids, i:w.i, res:list(w.res), peek:list(w.peek), checked:list(w.checked), show:list(w.show), sib:list(w.sib), did:list(w.did), aided:list(w.aided), wrote:list(w.wrote), next: w.next ? () => { const n = homeNext(); if (n) n.run(); } : null};
+    wu = {ids:w.ids, i:w.i, res:list(w.res), missed:list(w.missed), peek:list(w.peek), checked:list(w.checked), show:list(w.show), sib:list(w.sib), did:list(w.did), aided:list(w.aided), wrote:list(w.wrote), next: w.next ? () => { const n = homeNext(); if (n) n.run(); } : null};
     try { history.replaceState(null, '', '#practice'); } catch (x) {} routeFromHash(); openWu();
     if (wu.res[wu.i] === 'pass') wuNext(); // already recalled: carry on with the next one
     return true;
