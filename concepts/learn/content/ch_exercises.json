@@ -28,7 +28,14 @@
      "tsql": "WITH order_values AS (\n    SELECT\n        OrderID,\n        SUM(UnitPrice * Quantity * (1 - Discount)) AS order_value\n    FROM dbo.[Order Details]\n    GROUP BY OrderID\n),\nbanded AS (\n    SELECT\n        OrderID,\n        order_value,\n        CASE\n            WHEN order_value >= 2000 THEN 'Large'\n            WHEN order_value >= 500  THEN 'Medium'\n            ELSE 'Small'\n        END AS size_band\n    FROM order_values\n)\nSELECT\n    size_band,\n    COUNT(*)         AS order_count,\n    SUM(order_value) AS total_value,\n    ROUND(100.0 * SUM(order_value) / SUM(SUM(order_value)) OVER (), 2) AS pct_of_value\nFROM banded\nGROUP BY size_band;"
     }
    ],
-   "short": "Order size buckets"
+   "short": "Order size buckets",
+   "concepts": [
+    "case",
+    "aggregate",
+    "group-by",
+    "subquery"
+   ],
+   "difficulty": 3
   },
   {
    "lesson": "CH",
@@ -43,7 +50,13 @@
      "tsql": "WITH category_stats AS (\n    SELECT CategoryID,\n           COUNT(*)                                          AS product_count,\n           SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued_count,\n           SUM(UnitPrice * UnitsInStock)                     AS inventory_value,\n           ROUND(100.0 * SUM(UnitPrice * UnitsInStock) / SUM(SUM(UnitPrice * UnitsInStock)) OVER (), 2) AS pct_of_inventory\n    FROM dbo.Products\n    GROUP BY CategoryID\n)\nSELECT CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory\nFROM category_stats\nWHERE product_count > 5;"
     }
    ],
-   "short": "Category inventory review"
+   "short": "Category inventory review",
+   "concepts": [
+    "aggregate",
+    "conditional-agg",
+    "having"
+   ],
+   "difficulty": 3
   },
   {
    "lesson": "CH",
@@ -58,7 +71,13 @@
      "tsql": "SELECT EmployeeID,\n       COUNT(*) AS total_orders,\n       ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END)\n             / NULLIF(COUNT(ShippedDate), 0), 2)        AS late_pct_of_shipped,\n       ROUND(AVG(DATEDIFF(day, OrderDate, ShippedDate) * 1.0), 2) AS avg_days_to_ship,\n       SUM(Freight)                                     AS total_freight\nFROM dbo.Orders\nGROUP BY EmployeeID;"
     }
    ],
-   "short": "Employee scorecard"
+   "short": "Employee scorecard",
+   "concepts": [
+    "conditional-agg",
+    "dates",
+    "nulls"
+   ],
+   "difficulty": 4
   },
   {
    "lesson": "CH",
