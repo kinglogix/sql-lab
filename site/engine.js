@@ -1149,6 +1149,13 @@
       for (let i = out.length - 1; i >= 0; i--) {
         const x = out[i];
         const cmp = !x.g && x.k === 'op' && CMP.has(x.v), inn = W(x) === 'IN', btw = W(x) === 'BETWEEN';
+        if (W(x) === 'CASE') {   // CASE value WHEN 'text': the value may be computed, which SQLite would compare exactly
+          const e = caseEnd(out, i), c = e < 0 ? null : caseParts(out, i, e); if (!c || !c.base) continue;
+          const base = out.slice(c.base[0], c.base[1]), cls = classify(base, ctx);
+          const texts = cls === 'str' || c.when.some(w => { const q = out.slice(w[0], w[1]).filter(isSig); return q.length === 1 && q[0].k === 'str'; });
+          if (texts && cls !== 'num' && cls !== 'dt' && !(isPlainCol(base) && cls === 'str')) out = spliceRun(out, c.base[0], c.base[1], `(${txt(base)}) COLLATE NOCASE`);
+          continue;
+        }
         if (!cmp && !inn && !btw) continue;
         let a = i - 1; while (a >= 0 && !isDelimAt(out, a)) a--; a++;
         const left = out.slice(a, i);
@@ -1231,6 +1238,8 @@
   }
   // handlers get (args: arrays of items, ctx, helpers) and return text or null (= leave the call alone)
   const CALLS = {
+    // NULLIF compares like =: text without regard to case (end spaces are seen to by passSpaces)
+    NULLIF: (a, ctx) => a.length === 2 && a.some(x => classify(x, ctx) === 'str') ? `NULLIF((${txt(a[0])}) COLLATE NOCASE, ${txt(a[1])})` : null,
     ISNULL: a => a.length === 2 ? `IFNULL(${txt(a[0])}, ${txt(a[1])})` : null,
     CEILING: a => `CEIL(${a.map(txt).join(', ')})`,
     SYSDATETIME: () => 'GETDATE()', GETUTCDATE: () => 'GETDATE()',

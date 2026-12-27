@@ -14,7 +14,8 @@ const corpus = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench/sqlserver/corpu
 const ss = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench/sqlserver/results/sqlserver.json'), 'utf8'));
 
 // Tier C: known and written down in bench/sqlserver/KNOWN_DIFFERENCES.md
-const KNOWN_DIFFERENT = new Set(['probe:isnull-type', 'probe:upper-lower', 'probe:collation-order', 'probe:format-date', 'probe:format-col', 'probe:like-trail-varchar']);
+const KNOWN_DIFFERENT = new Set(['probe:isnull-type', 'probe:upper-lower', 'probe:collation-order', 'probe:format-date', 'probe:format-col', 'probe:like-trail-varchar',
+  'probe:trail-case-nullif']);   // only DATALENGTH: a VARCHAR literal read through a table is counted as NVARCHAR (8 for 4)
 
 let bad = 0, ran = 0;
 const fail = (what, why) => { bad++; console.log('FAIL', what, why || ''); };
@@ -492,6 +493,12 @@ initSqlJs().then(SQL => {
   // ---- the word NULL as SUBSTRING's text
   rejects('SUBSTRING(NULL, ...)', 'SELECT SUBSTRING(NULL, 1, 2)', 'Argument data type NULL is invalid for argument 1 of substring function.');
   eq('a NULL column is fine', val('SELECT SUBSTRING(ShipRegion, 1, 2) FROM dbo.Orders WHERE OrderID = 10248'), null);
+
+  // ---- simple CASE and NULLIF on computed text ignore case and end spaces
+  eq('simple CASE', rows("SELECT CASE UPPER(City) WHEN 'london' THEN 1 ELSE 0 END, CASE LEFT(City, 3) WHEN 'LON ' THEN 1 ELSE 0 END FROM dbo.Customers WHERE CustomerID = 'AROUT'"), [[1, 1]]);
+  eq('NULLIF', rows("SELECT NULLIF('tea', 'Tea '), NULLIF(UPPER(City), 'london'), NULLIF(City, 'LONDON ') FROM dbo.Customers WHERE CustomerID = 'AROUT'"), [[null, null, null]]);
+  eq('different text stays different', rows("SELECT CASE UPPER(City) WHEN 'londo' THEN 1 ELSE 0 END, NULLIF(UPPER(City), 'x') FROM dbo.Customers WHERE CustomerID = 'AROUT'"), [[0, 'LONDON']]);
+  eq('numbers as before', rows('SELECT CASE EmployeeID WHEN 5 THEN 1 ELSE 0 END, NULLIF(EmployeeID, 5), 10 / NULLIF(EmployeeID - 5, 0) FROM dbo.Orders WHERE OrderID = 10248'), [[1, null, null]]);
 
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
