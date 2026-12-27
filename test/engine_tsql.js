@@ -478,6 +478,17 @@ initSqlJs().then(SQL => {
     rejects('but all reads together still end', 'WITH r(n) AS (SELECT 1 UNION ALL SELECT a.n + 1 FROM r a JOIN dbo.Shippers s ON s.ShipperID > 0 WHERE a.n < 10) SELECT o.OrderID, (SELECT COUNT(*) FROM r WHERE n < o.EmployeeID) FROM dbo.Orders o', 'more than 500,000 rows in all');
     eq('in good time', Date.now() - t < 30000, true); }
 
+  // ---- blank text as a date, 1e3 as DECIMAL, DATETRUNC's unit, chained CTEs
+  eq('blank text is 1900-01-01', rows("SELECT TRY_CAST('' AS DATE), CAST(' ' AS DATE), CONVERT(DATE, '', 103), YEAR('')"), [['1900-01-01', '1900-01-01', '1900-01-01', 1900]]);
+  eq('1e3 is a FLOAT, not a DECIMAL', rows("SELECT TRY_CAST('1e3' AS DECIMAL(9,2)), TRY_CAST('1e3' AS FLOAT), TRY_CAST(' 12.5 ' AS DECIMAL(9,2))"), [[null, 1000, 12.5]]);
+  rejects('CAST 1e3 to DECIMAL', "SELECT CAST('1e3' AS DECIMAL(9,2))", 'Error converting data type varchar to numeric.');
+  rejects('DATETRUNC takes a word', "SELECT DATETRUNC('month', OrderDate) FROM dbo.Orders", 'Invalid parameter 1 specified for datetrunc.');
+  { const cte = ['c0 AS (SELECT OrderID a, CustomerID b, EmployeeID c, OrderDate d, ShipCity e, ShipCountry f, Freight g, LEFT(ShipName, 5) h FROM dbo.Orders)'];
+    for (let i = 1; i <= 7; i++) cte.push(`c${i} AS (SELECT a, b, c, d, e, f, g, h FROM c${i - 1})`);
+    const t = Date.now();
+    eq('seven chained CTEs', val(`WITH ${cte.join(', ')} SELECT COUNT(*) FROM c7 WHERE e = 'london' AND d > '19970101'`), 27);
+    eq('translated quickly', Date.now() - t < 1500, true); }
+
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
   eq('games: Won is TINYINT so SUM works', Number.isFinite(E.run(g, 'SELECT SUM(Won) FROM dbo.MatchPlayers').rows[0][0]), true);

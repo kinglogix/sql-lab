@@ -201,7 +201,7 @@
     if (v == null) return null;
     let o;
     if (typeof v === 'number') o = fromT(Date.UTC(1900, 0, 1) + Math.floor(v) * 86400000 + Math.round((v - Math.floor(v)) * 86400000));
-    else o = (style == null && String(v).trim() ? pdt(parseDateText(v)) : null) || parseStyled(v, style);
+    else o = !String(v).trim() ? pdt('1900-01-01') : (style == null ? pdt(parseDateText(v)) : null) || parseStyled(v, style);   // blank text is 1900-01-01
     if (!o) { if (tr) return null; rt(`Conversion failed when converting date and/or time from character string. SQL Lab can't read '${v}' as a date. ${TRY_HINT}`); }
     if (kind === 'date') o = Object.assign({}, o, { H: 0, M: 0, S: 0, ms: 0 });
     return fmt(o);
@@ -242,6 +242,8 @@
   }
   function toDec(v, p, s, tr) {
     if (v == null) return null;
+    // 1e3 is how a float is written; SQL Server does not read it as DECIMAL
+    if (typeof v === 'string' && /\d[eE][+-]?\d/.test(v)) { if (tr) return null; rt(`Error converting data type varchar to numeric. '${v}' isn't a number. ${TRY_HINT}`); }
     const x = toNum(v, 'numeric', tr); if (x == null) return null;
     p = p || 18; s = s || 0;
     const r = roundDec(x, s, false);
@@ -604,8 +606,16 @@
   // {date, sure}: sure = it is a date column of a real table, passed through as it is
   const NO_DATE = { date: false, sure: false };
   // the columns a query hands on: name -> {date, sure}; null when they can't be told
+  // What an inner query or CTE hands on is worked out once: without this, chained CTEs take (columns ^ length) steps.
+  // A result that met a query already being worked out (recursion) is partial, so it is not kept.
+  function once(memo, ctx, items, seen, work) {
+    if (memo.has(items)) return memo.get(items);
+    const before = ctx.loops, out = work();
+    if (ctx.loops === before && !seen.has(items)) memo.set(items, out);
+    return out;
+  }
   function queryColumns(items, ctx, chain, names, seen) {
-    if (seen.has(items)) return null;
+    if (seen.has(items)) { ctx.loops++; return null; }
     seen.add(items);
     const scopes = scopesOf(items, ctx, chain), sc = splitScopes(items)[0];
     let out = new Map();
@@ -628,9 +638,9 @@
   }
   function sourceColumns(src, ctx, chain, seen) {
     const given = src.dcols ? [...src.dcols] : null;
-    if (src.items) return queryColumns(src.items, ctx, chain, given, seen);
+    if (src.items) return once(ctx.dates, ctx, src.items, seen, () => queryColumns(src.items, ctx, chain, given, seen));
     const cte = ctx.ctes.get(src.name);
-    if (cte) return queryColumns(cte.items, ctx, [], cte.cols, seen);
+    if (cte) return once(ctx.dates, ctx, cte.items, seen, () => queryColumns(cte.items, ctx, [], cte.cols, seen));
     const t = ctx.meta.tables.get(src.name);
     return t ? new Map([...t].map(([c, cls]) => [c, { date: cls === 'date', sure: cls === 'date' }])) : null;
   }
@@ -796,15 +806,16 @@
   }
   function sourceShapes(src, ctx, chain, seen) {
     const given = src.dcols ? [...src.dcols] : null;
-    if (src.items) return shapeColumns(src.items, ctx, chain, given, seen);
+    if (src.items) return once(ctx.shapes, ctx, src.items, seen, () => shapeColumns(src.items, ctx, chain, given, seen));
     const cte = ctx.ctes.get(src.name);
-    if (cte) return shapeColumns(cte.items, ctx, [], cte.cols, seen);
+    if (cte) return once(ctx.shapes, ctx, cte.items, seen, () => shapeColumns(cte.items, ctx, [], cte.cols, seen));
     return ctx.meta.shapes.get(src.name) || null;
   }
   // the columns a query (or a VALUES list) hands on: name -> shape, taking every side of a UNION into account
   function shapeColumns(items, ctx, chain, names, seen) {
     const out = [];
-    if (!seen.has(items)) {
+    if (seen.has(items)) ctx.loops++;
+    else {
       seen.add(items);
       const merge = (k, name, shape) => { out[k] = out[k] ? { name: out[k].name, shape: either([out[k].shape, shape]) } : { name, shape }; };
       const first = nextSig(items, 0);
@@ -1235,7 +1246,7 @@
     MONTH: a => a.length === 1 ? `CAST(__MONTH(${txt(a[0])}) AS INTEGER)` : null,
     DAY: a => a.length === 1 ? `CAST(__DAY(${txt(a[0])}) AS INTEGER)` : null,
     DATEPART: a => a.length === 2 ? `CAST(__DATEPART(${q1(txt(a[0]))}, ${txt(a[1])}) AS INTEGER)` : null,
-    DATETRUNC: a => a.length === 2 ? `__DATETRUNC(${q1(txt(a[0]))}, ${txt(a[1])})` : null,
+    DATETRUNC: a => { if (a.length !== 2) return null; if (/^N?'/i.test(txt(a[0]))) throw tsqlError("Invalid parameter 1 specified for datetrunc. The unit is a word, not text: write DATETRUNC(month, OrderDate), with no quotes around month."); return `__DATETRUNC(${q1(txt(a[0]))}, ${txt(a[1])})`; },
     DATENAME: a => a.length === 2 ? `__DATENAME(${q1(txt(a[0]))}, ${txt(a[1])})` : null,
     DATEDIFF: a => a.length === 3 ? `CAST(__DATEDIFF(${q1(txt(a[0]))}, ${txt(a[1])}, ${txt(a[2])}) AS INTEGER)` : null,
     DATEADD: a => a.length === 3 ? `DATEADD(${q1(txt(a[0]))}, ${txt(a[1])}, ${txt(a[2])})` : null,
@@ -2013,7 +2024,7 @@
   function translate(input, opts) {
     opts = opts || {};
     const meta = opts.meta || (opts.db && METAS.get(opts.db)) || LAST_META;
-    const ctx = { meta, checked: !opts.unchecked, ctes: new Map() };
+    const ctx = { meta, checked: !opts.unchecked, ctes: new Map(), dates: new Map(), shapes: new Map(), loops: 0 };
     let items = P(String(input));
     if (ctx.checked) { ctx.ctes = collectCtes(items); checkStatement(items, ctx); }
     items = passNormalize(items, ctx);
