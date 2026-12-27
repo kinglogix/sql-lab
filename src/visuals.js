@@ -2183,6 +2183,8 @@ function render(container, id, params, o) {
     var low = 0;
     stage.querySelectorAll('*').forEach(function (e) { if (e.getClientRects().length && !(e.matches('.sqs-sql') && !/^sheet-/.test(root.getAttribute('data-sqv') || '')) && !e.closest('.sqv-off,svg')) low = Math.max(low, e.getBoundingClientRect().bottom); });
     var hid = low + 8 - bar.getBoundingClientRect().top;
+    // but never so far that the pinned caption and Step let go and slide up under the thumb
+    if (def.byHand) { var at = bar.getBoundingClientRect().top, was = bar.style.position; bar.style.position = 'static'; hid = Math.min(hid, Math.floor(bar.getBoundingClientRect().top - at) - Math.max(0, stage.offsetHeight - (parseFloat(stage.style.minHeight) || 1e9)));   /* counted at the resting height: mid-step it can be taller */ bar.style.position = was; }
     if (hid > 1) sc.scrollBy({ top: hid, behavior: RM() ? 'auto' : 'smooth' });
   }
   function stopIO() { if (io) { io.disconnect(); io = null; } }
