@@ -22,7 +22,7 @@ const D = 'dbo.[Order Details]';
   const rows = sql => { const r = runOn(sql); if (r.error) throw new Error(r.error + '\n' + sql); return r.rows; };
 
   const all = Object.assign({}, short, big);
-  check(Object.keys(short).length === 10 && Object.keys(big).length === 6, '10 short and 6 bigger');
+  check(Object.keys(short).length === 15 && Object.keys(big).length === 12, '15 short and 12 bigger');
   for (const [id, r] of Object.entries(all)) {
     check(r.title && r.who && r.prompt && r.question && r.explain, id + ': has title, who, prompt, question, explain');
     check(r.choices.length === 3 && r.answer >= 0 && r.answer < 3 && new Set(r.choices).size === 3, id + ': three choices');
@@ -72,7 +72,21 @@ const D = 'dbo.[Order Details]';
     ['big-customers', 2, swap('big-customers', 2, 'TOP 10', 'TOP 9')],
     ['big-late', 0, swap('big-late', 0, 'COUNT(*)', 'COUNT(o.ShippedDate)')],
     ['big-late', 1, swap('big-late', 1, '> o.RequiredDate', '>= o.RequiredDate')],
-    ['big-late', 2, swap('big-late', 2, '/ COUNT(o.ShippedDate)', '/ COUNT(*)')]];
+    ['big-late', 2, swap('big-late', 2, '/ COUNT(o.ShippedDate)', '/ COUNT(*)')],
+    ['trn-02-nulls-in-math', 0, swap('trn-02-nulls-in-math', 0, ' * 1.0', '')],
+    ['tx-03-change-types-safely', 0, swap('tx-03-change-types-safely', 0, "'Mexico', 'Sweden'", "'Mexico'")],
+    ['st-02-compare-lists', 0, swap('st-02-compare-lists', 0, 'EXCEPT', 'INTERSECT')],
+    ['ck-02-totals-that-match', 0, swap('ck-02-totals-that-match', 0, "o.OrderDate < '1998-01-01'", "o.OrderDate < '1999-01-01'")],
+    ['an-04-a-family-tree', 0, swap('an-04-a-family-tree', 0, 'EmployeeID = 6', 'EmployeeID = 5')],
+    ['big-dispatch', 1, swap('big-dispatch', 1, ' * 1.0', '')],
+    ['big-dispatch', 2, swap('big-dispatch', 2, 'COUNT(*) - COUNT(ShippedDate)', 'COUNT(ShippedDate)')],
+    ['big-titles', 1, swap('big-titles', 1, "'%Sales%'", "'Sales%'")],
+    ['big-meetup', 0, swap('big-meetup', 0, "'Supplier'\n", "'Customer'\n")],
+    ['big-double', 0, swap('big-double', 0, 'COUNT(*) > 1', 'COUNT(*) > 0')],
+    ['big-tenure', 0, swap('big-tenure', 0, 'LEFT JOIN', 'JOIN')],
+    ['big-tenure', 1, swap('big-tenure', 1, 'e.HireDate < m.HireDate', 'e.HireDate > m.HireDate')],
+    ['big-produce', 0, swap('big-produce', 0, 'COUNT(o.OrderID)', 'COUNT(*)')],
+    ['big-produce', 1, swap('big-produce', 1, "'Produce'", "'Seafood'")]];
   for (const [id, i, sql] of wrong) { const p = (all[id].parts || [all[id]])[i]; check(!passes(sql, p, p.ask || all[id].prompt), `${id} part ${i + 1}: near miss is turned down\n${sql}`); }
   const other = [
     ['big-freight', 0, 'SELECT s.CompanyName, AVG(o.Freight) AS a, COUNT(o.OrderID) AS n FROM Shippers s INNER JOIN Orders o ON o.ShipVia = s.ShipperID GROUP BY s.CompanyName'],
@@ -108,7 +122,18 @@ const D = 'dbo.[Order Details]';
     'big-customers': [[per('big-customers', 0).length, 89], [per('big-customers', 2).length, 10], [per('big-customers', 2)[9][3], 45], [89 - 10, 79]],
     'big-late': [[per('big-late', 2).find(r => r[0] === 'UK').slice(2), [12, 5.5]], [per('big-late', 2).find(r => r[0] === 'WA').slice(2), [25, 4.2]],
       [rows('SELECT COUNT(ShippedDate) FROM Orders o JOIN Employees e ON e.EmployeeID = o.EmployeeID GROUP BY ISNULL(e.Region, e.Country) ORDER BY 1'), [[218], [591]]],
-      [rows("SELECT COUNT(*) FROM Orders WHERE ShippedDate IS NULL AND RequiredDate < '1998-05-06'")[0][0], 0]]
+      [rows("SELECT COUNT(*) FROM Orders WHERE ShippedDate IS NULL AND RequiredDate < '1998-05-06'")[0][0], 0]],
+    'trn-02-nulls-in-math': [[find(per('trn-02-nulls-in-math'), 'Gorgonzola Telino').slice(1), [0, 70, null]]],
+    'tx-03-change-types-safely': [[find(per('tx-03-change-types-safely'), 'ANATR').slice(1), ['05021', 5021]], [find(per('tx-03-change-types-safely'), 'BERGS').slice(1), ['S-958 22', null]], [[958, 22], [958, 22]]],
+    'st-02-compare-lists': [[per('st-02-compare-lists').map(r => r[0]).sort(), ['Australia', 'Japan', 'Netherlands', 'Singapore']]],
+    'ck-02-totals-that-match': [[per('ck-02-totals-that-match'), [['Orders only', 7, 460.48], ['With order lines', 19, 1651.4]]]],
+    'an-04-a-family-tree': [[per('an-04-a-family-tree'), [['Suyama', 0], ['Buchanan', 1], ['Fuller', 2]]]],
+    'big-dispatch': [[per('big-dispatch', 2).slice(-2).map(r => r.slice(2)), [[6.7, 11], [2.5, 10]]], [11 + 10, 21]],
+    'big-titles': [[find(per('big-titles', 0), 'Sales')[1], 40], [per('big-titles', 1)[0][0], 43]],
+    'big-meetup': [[find(per('big-meetup', 1), 'London').slice(1), [6, 1]], [per('big-meetup', 0).length, 9], [6 + 1, 7]],
+    'big-double': [[per('big-double', 0).length, 3]],
+    'big-tenure': [[per('big-tenure', 1).map(r => r[4]).sort(), [105, 135]]],
+    'big-produce': [[per('big-produce', 1).length, 4], [find(per('big-produce', 1), 'Paris spécialités')[1], 0]]
   };
   const MONTHS = 'January February March April May June July August September October November December'.split(' ');
   const iso = (d, m, y) => `${y}-${String(MONTHS.indexOf(m) + 1).padStart(2, '0')}-${d.padStart(2, '0')}`;

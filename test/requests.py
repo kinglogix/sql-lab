@@ -42,7 +42,7 @@ async def run(b, url, size):
     order = await pg.evaluate("() => [...document.querySelector('.dwrap').children].map(e => e.id || e.className)")
     check(order.index('drillReal') > order.index('dtwo'), f'{tag}: a newer learner sees it under Surprise me and Sandbox {order}')
     await pg.click('#drillReal'); await pg.wait_for_selector('.dreq')
-    check(await pg.locator('.dreq').count() == 16, f'{tag}: 16 requests listed')
+    check(await pg.locator('.dreq').count() == 27, f'{tag}: 27 requests listed')
     check(await pg.locator('.dreq .done').count() == 0, f'{tag}: none done yet')
     heads = await pg.locator('#drillv .dh2').all_inner_texts()
     check(heads == ['Short', 'Bigger'], f'{tag}: two groups {heads}')
@@ -117,7 +117,7 @@ async def run(b, url, size):
     await go_(pg, 'requests')
     check(await pg.locator('.dreq .done').count() == 3, f'{tag}: three done')
     await go_(pg, 'drill'); await pg.wait_for_selector('#drillReal')
-    check('3 of 16 done' in await pg.locator('#drillReal').inner_text(), f'{tag}: the card counts them')
+    check('3 of 27 done' in await pg.locator('#drillReal').inner_text(), f'{tag}: the card counts them')
     check(not pg.errs, f'{tag}: no page errors {pg.errs[:3]}')
     await pg.context.close()
 
