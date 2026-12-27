@@ -102,7 +102,6 @@ async def strong(b, url, size, theme):
     check(await pg.inner_text('#upTitle') != 'Work through a real request', f'{T}: a new learner keeps lessons'); await pg.context.close()
 
 CARDS = json.loads((ROOT / 'site/learn/cards/placement.json').read_text())['cards']
-# the placement check has no card for these stops, so it can never mark them: a real request only leads once they are behind the learner
 NO_CARD = {t: {'testedOut': '2026-01-01'} for t in ('dates', 'text', 'stacking')}   # Checking (2 lessons) is left
 async def placement(b, url, size, theme, seen=NO_CARD):
     T = f'{size} {theme}'; pg = await open_(b, url, size, dict(LEARNER, level='regular', learnTopics=seen), 'home', theme)
@@ -115,14 +114,10 @@ async def placement(b, url, size, theme, seen=NO_CARD):
         await pg.wait_for_timeout(200); await pg.click('#plNext'); await pg.wait_for_timeout(350)
     await pg.wait_for_selector('#plProof'); await pg.wait_for_timeout(600)
     await pg.wait_for_selector('#plSql .CodeMirror')
-    await pg.evaluate("s => document.querySelector('#plSql .CodeMirror').CodeMirror.setValue(s)", 'SELECT ProductName, UnitPrice, AVG(UnitPrice) OVER () FROM dbo.Products;')
+    await pg.evaluate("s => document.querySelector('#plSql .CodeMirror').CodeMirror.setValue(s)", 'SELECT CustomerID, COUNT(*) FROM dbo.Orders GROUP BY CustomerID HAVING COUNT(*) > 15;')
     await pg.click('#plCheck')
-    if not seen:   # every card right and nothing else behind them: the new stops are next, not a request
-        await pg.wait_for_selector('#plContinue'); await pg.wait_for_timeout(500)
-        check(await pg.inner_text('#plTitle') == 'Start with Dates' and await pg.inner_text('#plContinue') == 'Continue' and not await pg.locator('#plRequest').count(), f'{T}: acing the check starts at Dates ({await pg.inner_text("#plTitle")})')
-        check(not pg.errs, f'{T}: no page errors {pg.errs}'); await pg.context.close(); return
     await pg.wait_for_selector('#plRequest'); await pg.wait_for_timeout(500)
-    check(await pg.inner_text('#plRequest') == 'Work through a real request' and (await pg.inner_text('#plContinue')) == 'Lessons: Checking your work', f'{T}: a strong result leads with a real request ({await pg.inner_text("#plContinue")})')
+    check(await pg.inner_text('#plRequest') == 'Work through a real request', f'{T}: a perfect check leads with a real request')
     await fits(pg, T, 'result'); check('null' not in await pg.inner_text('#cardsv'), f'{T}: no stray words on the result'); await spelled(pg, T, 'result'); await shot(pg, f'{size}-{theme}-result')
     await pg.click('#plRequest'); await pg.wait_for_selector('.apply-card'); check(True, f'{T}: and opens it')
     check(not pg.errs, f'{T}: no page errors {pg.errs}'); await pg.context.close()

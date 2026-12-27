@@ -128,12 +128,10 @@ async def main():
                 await pg.click('#checkBtn'); await pg.wait_for_selector('#status.pass')
                 await pg.click('#bnav [data-b=home]'); await pg.wait_for_selector('#upTitle')
                 await pg.click('#bnav [data-b=practice]')
-                await pg.wait_for_selector('#worldTitle:focus')
-                await pg.click('#worldSkip')
                 await pg.wait_for_selector('#app.v-drill')
                 await pg.reload()
                 await pg.wait_for_selector('#app.v-drill')
-                check(await ls(pg, 'worldAsked') is True and not errs, 'World decision survives reopening')
+                check(not errs, 'Practice opens at once and survives reopening')
                 await ctx.close()
 
             # ===== 1. first run: one screen, Sky, the name and the three levels =====
@@ -257,8 +255,8 @@ async def main():
             await prove(pg)
             check(await ls(pg, 'placement') == pl, 'all right: a right written query keeps every mark')
             check((await txt(pg, '#plKnown')).startswith('Looks familiar: '), 'all right: kind wording')
-            # Dates, Text, Stacking and Checking have no card, so the check alone cannot make someone "far along" (test/one_name.py covers that)
-            check(pl['start'] == 'dates' and await txt(pg, '#plTitle') == 'Start with ' + TITLE['dates'] and await pg.locator('#plRequest').count() == 0 and await txt(pg, '#plContinue') == 'Continue', f'all right: the stops without a card are next, no real request yet ({await txt(pg, "#plTitle")})')
+            # every lesson topic has a card, so a perfect run means "far along"
+            check(pl['start'] == 'challenges' and await txt(pg, '#plTitle') == "You're well along" and await pg.locator('#plRequest').count() == 1, f'all right: every topic is known, so a real request leads ({await txt(pg, "#plTitle")})')
             await pg.wait_for_timeout(2000); await pg.screenshot(path=str(OUT / 'end_all_day_390.png'))
             await pg.click('#plContinue'); await pg.wait_for_selector('#learnv .stepper li, #upTitle')
             await pg.evaluate("location.hash = '#home'"); await pg.wait_for_selector('#upTitle')
@@ -280,7 +278,7 @@ async def main():
 
             # ===== 7. regularly: the same cards; a stop is known only when its own card was answered right =====
             ids = [c['id'] for c in CARDS]
-            for plan in ([True, False, True, False, False], [False, True, True, False, True, True, False, True, True]):
+            for plan in ([True, False, True, False, False], [False, True, True, False, True, True, False, True, True, True, True, True, True]):
                 pg, errs, ctx = await begin(b, 'regular')
                 check((await cur_card(pg))['id'] == CARDS[0]['id'] and await txt(pg, '#plCount') == f'1 of {len(CARDS)}', 'regular: starts at the first card, all dealt')
                 await run_check(pg, plan)

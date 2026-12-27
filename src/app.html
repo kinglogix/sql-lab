@@ -1038,7 +1038,6 @@ button.brand:focus-visible{outline:2px solid var(--focus,var(--kw));outline-offs
 .htool small{display:block;color:var(--muted);font-size:12.5px}
 .hworld[aria-current=true]{border-color:var(--sky)}
 .hworld .wnow{display:block;font-style:normal;font-size:13px;color:var(--sky);font-weight:600}
-#worldSkip{min-height:44px}
 .ckwrap .plproof{margin:14px 16px 16px;text-align:left}
 .plproof .plq{width:100%;box-sizing:border-box;min-height:104px;margin-top:8px;padding:10px;font:15px/1.5 'JetBrains Mono',monospace;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px}
 #plSkipQ,#plReview{min-height:44px}
@@ -3301,7 +3300,7 @@ function formatSQL(){ if (!edkit) return; snd('swipe'); const changed = edkit.fo
 // Phone key bar, before typing anything: what is in scope at the cursor (names only, never "the right" ones).
 let NEAR = null;   // tables the question on screen names itself (lesson chips, Practice wording)
 const nearFirst = list => { const n = new Set((NEAR || nearNow()).map(x => String(x).toLowerCase())); return n.size ? [...list.filter(t => n.has(t.toLowerCase())), ...list.filter(t => !n.has(t.toLowerCase()))] : list; };
-function nearNow(){ const e = view === 'practice' && ex(); if (!e || !e.prompt) return []; const p = e.prompt.toLowerCase(); return TABLES().filter(t => new RegExp('(^|[^a-z])' + t.toLowerCase().replace(/[^a-z ]/g, '') + '($|[^a-z])').test(p)); }
+function nearNow(){ const e = view === 'practice' && exById(curId); if (!e || !e.prompt) return []; const p = e.prompt.toLowerCase(); return TABLES().filter(t => new RegExp('(^|[^a-z])' + t.toLowerCase().replace(/[^a-z ]/g, '') + '($|[^a-z])').test(p)); }
 function withNear(near, fn){ const keep = NEAR; NEAR = near || null; try { return fn(); } finally { NEAR = keep; } }
 function idleNames(ed){
   if (edHelp() === 'strict' || ed.somethingSelected()) return null;
@@ -4247,22 +4246,10 @@ function renderHomeLevel(wrap){
   box.append(list);
   wrap.append(box); finishFirstStep(box, spot);
 }
-function renderHomeWorld(wrap){
-  wrap.classList.add('hfirstw');
-  const box = el('div',{class:'hfirst hlevelbox',id:'homeWorld'}), spot = el('div',{class:'spot'});
-  box.append(el('div',{class:'hfsky','aria-hidden':'true'}, spot));
-  box.append(el('h1',{id:'worldTitle',text:'Which practice world would you like?'}), el('p',{class:'hflead',text:'Lessons use Northwind. Pick a world for Practice. You can switch any time.'}));
-  const pick = async id => { snd('select'); store.set('worldAsked', true); if (id !== worldId || id !== dsId) await switchWorld(id); go('drill'); };
-  const list = el('div',{class:'hlvs',role:'group','aria-label':'Practice worlds'});
-  DS.forEach(d => list.append(el('button',{class:'hlv hworld',type:'button','data-world':d.id,'aria-current': d.id === worldId ? 'true' : null,onclick:() => pick(d.id)}, worldIcon(d), el('span',{class:'wtx'}, el('b',{text:d.title}), el('small',{text:d.blurb || d.tagline || ''}), d.id === worldId ? el('em',{class:'wnow',text:'✓ Current'}) : null))));
-  box.append(list, el('button',{class:'hpick',id:'worldSkip',type:'button',text:`Keep ${dsShort(dsMeta(worldId))}`,onclick:() => pick(worldId)}));
-  wrap.append(box); finishFirstStep(box, spot);
-}
 function finishFirstStep(box, spot){
   homeSkyFirst(spot);
   const title = box.querySelector('h1');
   $('#app').classList.toggle('firstrun', box.id === 'homeLevel' || box.id === 'homeTools');
-  if (box.id === 'homeWorld') { setTopnav('practice'); setBnav('practice'); }   // the world question is Practice's first screen
   if ($('#resumePlacement')) return;
   title.tabIndex = -1;
   title.focus({preventScroll:true});

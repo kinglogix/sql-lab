@@ -1015,3 +1015,4 @@ pre.scaffold.reflow{line-height:1.6!important}
 .plmiss p{text-align:left;margin:6px 0}
 /* on a phone the key bar brings its own Check: one at a time */
 body.typing #plCheck{display:none}
+#findRead .gridwrap{max-height:232px;overflow:auto;margin:10px 0 4px;text-align:left}

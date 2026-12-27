@@ -44,7 +44,7 @@ async def main():
                 check(await pg.locator(f'.lrow[data-lesson="{LID}"]').first.locator('.n').text_content() == '✓', f'{size}: ticked on the Path')
                 await pg.goto(url + '#home'); await pg.wait_for_timeout(600)
                 homes = await pg.locator(f'button[data-lesson="{LID}"]:not(.lrow) .n').all_text_contents()
-                check(all(t == '✓' for t in homes) and 'Choosing your columns' in await pg.inner_text('#home'), f'{size}: Home moves on to lesson 2 {homes}')
+                check(all(t == '✓' for t in homes) and 'Column order and tricky names' in await pg.inner_text('#home'), f'{size}: Home moves on to lesson 2 {homes}')
                 check(not pg.errs, f'{size}: no page errors {pg.errs[:2]}'); await pg.context.close()
             # stuck by the old rule
             old = {LID: {'steps': {k: 'skipped' for k in ('understand', 'see', 'try')}, 'testedOut': True, 'at': 'practice', 'tries': {'qc:' + q['id']: {'first': True, 'ok': True, 'n': 1} for q in QC}}}

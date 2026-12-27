@@ -744,17 +744,17 @@
      "why": "The most late orders is one thing. The most late orders for its size is another.",
      "levels": {
       "first": {
-       "ask": "dbo.LateByRoute has one row for each shipper and year.\n\nReturn: Shipper, Orders and LateOrders. Then compare the counts.",
-       "solution": "SELECT Shipper, Orders, LateOrders\nFROM dbo.LateByRoute;",
+       "ask": "dbo.LateByShipper has one row for each shipper, and one for all of them together.\n\nReturn: Shipper, Orders and LateOrders. Then compare the two counts.",
+       "solution": "SELECT Shipper, Orders, LateOrders\nFROM dbo.LateByShipper;",
        "needs": [
         "select-columns"
        ],
        "hint": "Three columns from the short list.",
        "minutes": 1,
        "list": {
-        "name": "LateByRoute",
-        "about": "Orders and late orders for each shipper and year",
-        "sql": "SELECT s.CompanyName AS Shipper, YEAR(o.OrderDate) AS OrderYear, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName, YEAR(o.OrderDate)\nORDER BY s.CompanyName, YEAR(o.OrderDate);"
+        "name": "LateByShipper",
+        "about": "Orders and late orders for each shipper",
+        "sql": "SELECT s.ShipperID, s.CompanyName AS Shipper, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.ShipperID, s.CompanyName\nUNION ALL\nSELECT 99, 'All shippers', COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders\nFROM dbo.Orders AS o\nORDER BY ShipperID;"
        }
       },
       "basic": {
