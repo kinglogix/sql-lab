@@ -6,7 +6,7 @@
   "title": "Quarters and percentiles",
   "summary": "Cut rows into equal groups, place a value among the others and find the middle one.",
   "dataset": "northwind",
-  "minutes": 12,
+  "minutes": 15,
   "difficulty": 3,
   "concepts": [
     "window",
@@ -379,7 +379,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

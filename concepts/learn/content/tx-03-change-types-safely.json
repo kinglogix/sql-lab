@@ -6,7 +6,7 @@
   "title": "Change types safely",
   "summary": "Read numbers and dates stored as text without breaking the query.",
   "dataset": "northwind",
-  "minutes": 10,
+  "minutes": 13,
   "difficulty": 2,
   "concepts": [
     "types",
@@ -359,7 +359,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "concepts": [
         "types",
         "data-quality"

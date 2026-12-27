@@ -6,7 +6,7 @@
   "title": "Tidy up text",
   "summary": "Trim, replace, change case and join pieces of text.",
   "dataset": "northwind",
-  "minutes": 10,
+  "minutes": 13,
   "difficulty": 2,
   "concepts": [
     "text",
@@ -365,7 +365,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "concepts": [
         "text",
         "data-quality"

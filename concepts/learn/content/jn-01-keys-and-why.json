@@ -6,7 +6,7 @@
   "title": "Keys and your first join",
   "summary": "See why data lives in separate tables and join two of them on a key.",
   "dataset": "northwind",
-  "minutes": 7,
+  "minutes": 10,
   "difficulty": 1,
   "concepts": [
     "join",
@@ -106,7 +106,12 @@
           "type": "text",
           "md": "That number is a **key**. In the shop's data an order holds a `CustomerID`, and the customer's name lives in `Customers`. A **JOIN** matches the two."
         },
-        {"type": "sheet", "id": "sheet-lookup", "folded": true, "alt": "Two sheets, Stock and Shops. XLOOKUP uses each item's ShopID to bring back the shop's name, which is a JOIN. Asked the other way, what each shop sells, a lookup stops at the first match and misses the honey. A JOIN returns every match, so Wholesaler has two rows: Coffee and Honey."},
+        {
+          "type": "sheet",
+          "id": "sheet-lookup",
+          "folded": true,
+          "alt": "Two sheets, Stock and Shops. XLOOKUP uses each item's ShopID to bring back the shop's name, which is a JOIN. Asked the other way, what each shop sells, a lookup stops at the first match and misses the honey. A JOIN returns every match, so Wholesaler has two rows: Coffee and Honey."
+        },
         {
           "type": "callout",
           "variant": "bridge",
@@ -416,7 +421,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

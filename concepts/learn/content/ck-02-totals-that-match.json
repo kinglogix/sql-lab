@@ -6,7 +6,7 @@
   "title": "Totals that match",
   "summary": "Check a report before you send it: count rows and totals before and after each join.",
   "dataset": "northwind",
-  "minutes": 10,
+  "minutes": 13,
   "difficulty": 3,
   "concepts": [
     "data-quality",
@@ -335,7 +335,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

@@ -6,7 +6,7 @@
   "title": "Keeping only the rows you want",
   "summary": "Use WHERE to keep only the rows that pass one test.",
   "dataset": "northwind",
-  "minutes": 8,
+  "minutes": 11,
   "difficulty": 1,
   "concepts": [
     "filter"
@@ -99,7 +99,9 @@
           "rowCount": 4
         },
         "explain": "Four products pass: Côte de Blaye, Thüringer Rostbratwurst, Mishi Kobe Niku and Sir Rodney's Marmalade.",
-        "concepts": ["filter"]
+        "concepts": [
+          "filter"
+        ]
       }
     ]
   },
@@ -127,7 +129,11 @@
           "type": "text",
           "md": "Orders has 830 rows, and `WHERE ShipCountry = 'Germany'` keeps the ones shipped to Germany.\n\n**Text goes in single quotes**, numbers stay bare (`Freight > 100`), and SQL compares with a single `=`. The other tests: `<>` not equal, `>` more than, `<` less than, `>=` at least, `<=` at most."
         },
-        {"type": "sheet", "id": "sheet-filter", "alt": "A sheet of six sales. Ticking only Tea in the Item filter is WHERE Item = 'Tea': three rows show, numbered 2, 4 and 7. The others are hidden, not deleted, and a query never changes the table either."},
+        {
+          "type": "sheet",
+          "id": "sheet-filter",
+          "alt": "A sheet of six sales. Ticking only Tea in the Item filter is WHERE Item = 'Tea': three rows show, numbered 2, 4 and 7. The others are hidden, not deleted, and a query never changes the table either."
+        },
         {
           "type": "callout",
           "variant": "bridge",
@@ -458,7 +464,9 @@
             "FROM dbo.Orders",
             "WHERE Freight > 500;"
           ],
-          "concepts": ["filter"],
+          "concepts": [
+            "filter"
+          ],
           "difficulty": 1,
           "warmup": true,
           "expected": {
@@ -472,11 +480,27 @@
           "prompt": "The sales rep for Spain is planning visits. From `dbo.Customers`, show the CompanyName and City of customers in Spain. Country names are stored as text, as in the data below.",
           "table": {
             "caption": "dbo.Customers (a few rows)",
-            "columns": ["CompanyName", "City", "Country"],
+            "columns": [
+              "CompanyName",
+              "City",
+              "Country"
+            ],
             "rows": [
-              ["Frankenversand", "München", "Germany"],
-              ["Romero y tomillo", "Madrid", "Spain"],
-              ["Wolski  Zajazd", "Warszawa", "Poland"]
+              [
+                "Frankenversand",
+                "München",
+                "Germany"
+              ],
+              [
+                "Romero y tomillo",
+                "Madrid",
+                "Spain"
+              ],
+              [
+                "Wolski  Zajazd",
+                "Warszawa",
+                "Poland"
+              ]
             ]
           },
           "hint": "Text needs single quotes around the value.",
@@ -490,14 +514,16 @@
             "rowCount": 5
           },
           "explain": "Five customers pass the test.",
-          "concepts": ["filter"]
+          "concepts": [
+            "filter"
+          ]
         }
       ]
     },
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "concepts": [
         "filter"
       ],

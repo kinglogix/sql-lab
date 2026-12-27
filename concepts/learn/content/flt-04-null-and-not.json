@@ -6,7 +6,7 @@
   "title": "Missing values and flipping a test",
   "summary": "Find missing values with IS NULL and flip a test with NOT.",
   "dataset": "northwind",
-  "minutes": 8,
+  "minutes": 11,
   "difficulty": 1,
   "concepts": [
     "filter",
@@ -471,7 +471,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "concepts": [
         "filter",
         "nulls",

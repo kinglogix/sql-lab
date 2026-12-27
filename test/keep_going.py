@@ -157,7 +157,7 @@ async def placement(b, url, size):
         ctx, pg = await open_(b, url, size, {**BASE, 'level': 'some', 'homeStarted': False}, hsh='cards-placement')
         await cards_right(pg, 3); await pg.wait_for_selector('#plProof')
         t = await text(pg, '.plend')
-        check('You can probably skip these. They stay open if you want them.' in t and 'you know' not in t, f'{size}: modest claim')
+        check('You can probably skip those. They stay open if you want them.' in t and 'you know' not in t, f'{size}: modest claim')
         check(await tall(pg, '#plCheck') and await tall(pg, '#plSkipQ') and await no_side_scroll(pg), f'{size}: one query with a quiet skip')
         await pg.wait_for_timeout(300); await shot(pg, size, 'placement')
         before = await get(pg, 'placement')

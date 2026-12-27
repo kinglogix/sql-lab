@@ -538,7 +538,8 @@ body.kbsnap .runset{display:none!important}
 .tysum{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:8px;min-height:40px;padding:0 4px;background:none;border:0;text-align:left;font:14px/1.3 var(--sans);color:var(--fg);cursor:pointer;align-items:center}
 .tysum b{flex:none;font-weight:600;color:var(--skyt,var(--sky));font-size:12.5px}
 .tyline{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.tysum::after{content:"▾";flex:none;margin-left:auto;color:var(--muted)} .tysum[aria-expanded="true"]::after{content:"▴"}
+.tysum{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:0;align-content:center} .tysum b{grid-column:1;line-height:1.2} .tyline{grid-column:1}
+.tysum::after{content:"Full question ▾";grid-column:2;grid-row:1/span 2;align-self:center;font-size:12.5px;color:var(--muted);text-decoration:underline;text-underline-offset:3px} .tysum[aria-expanded="true"]::after{content:"Fold away ▴"}
 .tybar .btn{flex:none;min-height:40px;padding:0 14px}
 .tyfull{flex:0 0 100%;box-sizing:border-box;max-height:24vh;overflow:auto;padding:6px 6px 4px;border-top:1px dashed var(--line);font:14.5px/1.45 var(--sans);color:var(--fg)}
 @media (max-height:440px){.tyfull{max-height:68px}}
@@ -2374,7 +2375,7 @@ function diffLine(x){
 }
 function setPane(p){
   pane = p; document.querySelectorAll('.seg .tab').forEach(b => { b.classList.toggle('on', b.dataset.pane===p); b.setAttribute('aria-pressed', String(b.dataset.pane===p)); });
-  const box = $('#pane'); box.textContent=''; box.scrollTop = box.scrollLeft = 0; $('#rmeta').textContent='';
+  const box = $('#pane'); box.classList.remove('finding'); box.textContent=''; box.scrollTop = box.scrollLeft = 0; $('#rmeta').textContent='';
   $('#app').classList.toggle('noresult', !lastRun);
   const e = exById(curId);
   if (p==='yours') {
@@ -2473,14 +2474,15 @@ function checkSQL(){
   if (best?.pass && dsId === 'northwind' && e.id === 'CO4.2' && !checkOrders(getSQL(),e.queries[0].tsql,e.id))
     best = {pass:false, requirement:true, why:'Two orders can share the latest date. Inside OVER, sort by OrderDate descending, then OrderID ascending to keep the lower ID.'};
   if (best && best.pass) { progress[e.id] = 'done';
-    const nulls = NWEngine.notInNote(getSQL());
-    if (wuBlank()) { const mix = wuKind() === 'mix', r = wuPass(); wuStatus(r, (mix ? 'Correct. You picked the way in.' : 'Correct from memory.') + (e.found ? ' ' + e.found : '') + (best.touch ? ' ' + best.touch : '') + nulls); }
-    else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + (e.found || best.why) + nulls, fn); }
-    else { recordSolve(e.id); setStatus('pass', '✓ Correct. ' + (e.found || best.why) + ' The Solution tab shows another way to write it.' + nulls, true); dset('progress', progress); learnAfterPass(e); }
+    const nulls = NWEngine.notInNote(getSQL()), read = !!e.find;   // e.find: they tap the row that answers it before it is said
+    if (wuBlank()) { const mix = wuKind() === 'mix', r = wuPass(); wuStatus(r, (mix ? 'Correct. You picked the way in.' : 'Correct from memory.') + '' + (best.touch ? ' ' + best.touch : '') + nulls); }
+    else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + best.why + nulls, fn); }
+    else { recordSolve(e.id); solvedMark(e.id); const solo = soloDone(e); setStatus('pass', '✓ Correct. ' + (solo || (read ? '' : best.why + ' ') + 'The Solution tab shows another way to write it.') + nulls, true); dset('progress', progress); learnAfterPass(e); }
+    if (read) { setPane('yours'); if (findIn({find:e.find, explain:e.found}, r, $('#pane'))) { const t = $('#status span'); if (t) t.textContent = '✓ Correct. Now read it: ' + e.find.ask; setTimeout(() => showPracticeFeedback($('#pane .findask') || $('#status')), 350); } }
     celebrateSoon(); skyReact('pass'); }
   else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried';
     const whole = bestX && !best.requirement ? wholeList(r, bestX, getSQL(), e.queries[all.indexOf(bestX)]?.tsql, e.seek) : '';
-    const cnote = bestX && !best.requirement && !whole ? NWEngine.classicNote(r, bestX, {db, sql:getSQL(), ref:e.queries[all.indexOf(bestX)]?.tsql}) || columnNote(r, bestX, e) : '';
+    const cnote = bestX && !best.requirement && !whole ? NWEngine.classicNote(r, bestX, {db, sql:getSQL(), ref:e.queries[all.indexOf(bestX)]?.tsql}) || coach(getSQL(), e.queries[all.indexOf(bestX)]?.tsql, r, bestX) || columnNote(r, bestX, e) : '';
     if (bestX && !best.requirement && NWEngine.diff) { lastDiff = {id: e.id, d: NWEngine.diff(r, bestX), cols: r.columns, whole, cnote}; if (pane === 'yours') setPane('yours'); } const first = lastDiff && lastDiff.id === e.id && !cnote ? diffLine(lastDiff) : '';
     if (whole) setStatus('fail', whole);
     else setStatus('fail', '✗ Not yet. ' + (cnote || (best ? best.why : '')) + (best?.requirement || first || cnote ? '' : ' See What\'s different below, or open Expected output.') + (sample ? ' If you think your answer is valid, ask the Tutor to review it.' : ''));
@@ -2694,7 +2696,7 @@ function previewStartup(){
 /* Every nwlab.* key the app writes is in one of these three lists (test/save_safety.py fails on a new one that is not).
    Start over erases the first two; the third is what Settings promises to keep. */
 const LEARNING_KEYS = ['userName','askedName','tools','toolsAsked','qsStep','sheetView','level','homeStarted','world','worldAsked','dataset',
-  'learn','learnTopics','learnStops','learnMap','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer','justSolved','room','daily','study','weekSeen'];
+  'learn','learnTopics','learnStops','learnMap','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer','justSolved','room','daily','study','weekSeen','solo'];
 const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes','qsStep','qsSeen','qsPoor'];   // one set per world
 const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
   'seasonMode','specialDays','feedbackAsked','keepAsked','backupMade','backupAsk','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
@@ -3300,7 +3302,7 @@ function formatSQL(){ if (!edkit) return; snd('swipe'); const changed = edkit.fo
 // Phone key bar, before typing anything: what is in scope at the cursor (names only, never "the right" ones).
 let NEAR = null;   // tables the question on screen names itself (lesson chips, Practice wording)
 const nearFirst = list => { const n = new Set((NEAR || nearNow()).map(x => String(x).toLowerCase())); return n.size ? [...list.filter(t => n.has(t.toLowerCase())), ...list.filter(t => !n.has(t.toLowerCase()))] : list; };
-function nearNow(){ const e = view === 'practice' && exById(curId); if (!e || !e.prompt) return []; const p = e.prompt.toLowerCase(); return TABLES().filter(t => new RegExp('(^|[^a-z])' + t.toLowerCase().replace(/[^a-z ]/g, '') + '($|[^a-z])').test(p)); }
+function nearNow(){ const e = view === 'practice' && exById(curId); if (!e || !e.prompt) return []; const p = e.prompt.toLowerCase(), said = TABLES().filter(t => p.replace(/[\[\]]/g, '').includes('dbo.' + t.toLowerCase())); return said.length ? said : TABLES().filter(t => new RegExp('(^|[^a-z])' + t.toLowerCase().replace(/[^a-z ]/g, '') + '($|[^a-z])').test(p)); }
 function withNear(near, fn){ const keep = NEAR; NEAR = near || null; try { return fn(); } finally { NEAR = keep; } }
 function idleNames(ed){
   if (edHelp() === 'strict' || ed.somethingSelected()) return null;
@@ -4275,13 +4277,12 @@ function renderHome(){
   const lesson = nx; if (strong) nx = {...nx, kind:'request', away:false, lid:null};
   if (skyS.first) { try { skyS.first.destroy(); } catch (e) {} skyS.first = null; }
   const now = new Date(), hr = now.getHours(); const hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-  const back = placeFirst ? '' : pickupLine(nx);
-  wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), back ? el('p',{class:'hdate hreturn',id:'pickLine',text:back}) : el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
+  const weekly = placeFirst || (nx && nx.away) ? '' : weekLine(), back = placeFirst ? '' : weekly || pickupLine(nx);
+  wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), back ? el('p',{class:'hdate hreturn',id: weekly ? 'weekLine' : 'pickLine',text:back}) : el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
   homeSkySync();
   if (window.Study) Study.decorate(skyS.room);
   // one ask at a time, and the safety card has its visit to itself
   const keep = keepOn || !(toolsDue() && dsId === LDS) ? keepCard() : null;
-  const week = weekCard(!!keep);
   const invite = keptVisit ? null : worldInvite(nx); if (invite) { wrap.append(invite); askedThisVisit = true; }
   const grid = el('div',{class:'hgrid2'}); wrap.append(grid);
   const hl = el('div',{class:'hcol1'}), hrr = el('div',{class:'hcol2'}); grid.append(hl, hrr);
@@ -4317,8 +4318,7 @@ function renderHome(){
   if (short) hl.append(el('section',{class:'hshort' + (daily && !daily.classList.contains('done') && !resuming && short.id !== 'wuBtn' ? ' beside-daily' : ''),'aria-label':'Short on time'}, el('div',{class:'hpills'}, short)));
   const line = homeAbility(); if (line) hl.append(line);
   if (keep) hl.append(keep);
-  if (week) hl.append(week);
-  else if (!keptVisit) {
+  if (!keptVisit) {
     if (!userName() && !store.get('askedName', false)) { hl.append(homeNameAsk()); askedThisVisit = true; }
     if (toolsDue() && dsId === LDS) { hl.append(toolsCard()); askedThisVisit = true; }
     else if (!invite) { const one = (!fbLine && backupInvite()) || (userName() || store.get('askedName', false) ? feedbackInvite() : null); if (one) { hl.append(one); askedThisVisit = true; } }
@@ -4443,14 +4443,17 @@ function canDoCard(){
     const toggle = () => { canOpen = !canOpen; canAll = canOpen; renderPath(); $('#canOpen').focus({preventScroll:true}); };
     sec.append(el('button',{class:'canhead',id:'canOpen',type:'button','aria-expanded':String(canOpen),onclick:toggle},
       el('span',{class:'ct',text:'What you can do'}), el('small',{text: canOpen ? 'Show fewer' : n ? 'See all' : 'See the list'}), el('span',{class:'cv','aria-hidden':'true',text: canOpen ? '\u25b4' : '\u25be'})));
-    if (did) sec.append(did);
+    if (did) sec.append(did); { const s = soloProof(); if (s) sec.append(s); }
     if (canOpen) sec.append(ul);
     else if (n) sec.append(el('ul',{class:'canlist canlast',id:'canLast'}, ...[...ul.children].filter(li => li.querySelector('.canrow.has')).slice(-2)));
     return sec;
   }
   return el('section',{class:'hcard pcan','aria-label':'What you can do'},
-    el('div',{class:'hshead'}, el('h2',{text:'What you can do'}), list.length > shown.length || canAll ? el('button',{class:'lnk',id:'canAll',type:'button','aria-expanded':String(canAll),text: canAll ? 'Show fewer' : 'See all',onclick:() => { canAll = !canAll; renderPath(); $('#canAll').focus({preventScroll:true}); }}) : null), did, ul);
+    el('div',{class:'hshead'}, el('h2',{text:'What you can do'}), list.length > shown.length || canAll ? el('button',{class:'lnk',id:'canAll',type:'button','aria-expanded':String(canAll),text: canAll ? 'Show fewer' : 'See all',onclick:() => { canAll = !canAll; renderPath(); $('#canAll').focus({preventScroll:true}); }}) : null), did, soloProof(), ul);
 }
+/* Path, under "What you can do": the questions they met cold, one a week */
+function soloProof(){ const d = soloAll().done; if (!d.length) return null; const last = d[d.length - 1];
+  return el('p',{class:'canreq',id:'canSolo'}, el('b',{text:'On your own: '}), `${soloLine(d)}${last.short ? ` Latest: ${last.short}.` : ''}`); }
 function homeAbility(){
   if (dsId !== LDS) return null;
   const top = abilities().slice(-2).map(i => ABILITIES[i][0]), rv = cardsRevisitLine();
@@ -5138,7 +5141,7 @@ function wire(){
   addEventListener('resize', () => { fwdSync(); duoRoom(); });
   $('#fmtBtn').onclick = () => formatSQL();
   $('#resetBtn').onclick = () => { const e = exById(curId); setSQL(wuBlank() ? '' : starter(e)); saveDraft(); };
-  $('#hintBtn').onclick = () => { const e = exById(curId); wuAided(); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };
+  $('#hintBtn').onclick = () => { const e = exById(curId); wuAided(); soloHint(e.id); reveal('', '<strong>Hint.</strong> ' + esc(e.hint)); progress[e.id] = progress[e.id] || 'tried'; dset('progress', progress); };
   $('#checkHintBtn').onclick = () => { const e = exById(curId); reveal('check', '<strong>What to expect.</strong> ' + esc(e.check)); };
   $('#similarBtn').onclick = (ev) => generate({base: exById(curId), level:'easier', count:1, button: ev.currentTarget});
   // The arrows stay inside the section on screen ("2 of 5"); Next question carries on along the Path.

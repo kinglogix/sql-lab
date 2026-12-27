@@ -6,7 +6,7 @@
   "title": "Renaming and listing each value once",
   "summary": "Rename a column in the result and list each value only once.",
   "dataset": "northwind",
-  "minutes": 8,
+  "minutes": 11,
   "difficulty": 1,
   "concepts": [
     "select"
@@ -448,7 +448,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "concepts": [
         "select"
       ],

@@ -394,8 +394,17 @@ function attach(cm, o){
     const name = text.trim().replace(/^dbo\s*\.\s*/i, '');
     cm.replaceRange(m[1] + name, {line: cur.line, ch: cur.ch - m[0].length + m[0].indexOf(m[1] + m[2], 4)}, cur, '+complete'); updateSug(); return true;
   };
+  /* tapped into a keyword or function name, then another key: the new word takes its place (COUNT becomes SUM, its brackets stay) */
+  const swapWord = w => {
+    if (cm.somethingSelected() || !/^\w+$/.test(w)) return false;
+    const c = cm.getCursor(), ln = cm.getLine(c.line), lead = /\w+$/.exec(ln.slice(0, c.ch)), tail = /^\w+/.exec(ln.slice(c.ch)); if (!tail) return false;
+    const from = c.ch - (lead ? lead[0].length : 0), old = ln.slice(from, c.ch + tail[0].length);
+    if (!lead || !SWAPS.some(g => g.includes(old.toUpperCase()) && g.includes(w.toUpperCase()))) return false;
+    cm.replaceRange(w, {line: c.line, ch: from}, {line: c.line, ch: c.ch + tail[0].length}, '+complete'); updateSug(); return true;
+  };
+  const SWAPS = [['COUNT','SUM','AVG','MIN','MAX'], ['AND','OR'], ['WHERE','HAVING'], ['ASC','DESC'], ['ROW_NUMBER','RANK','DENSE_RANK'], ['LAG','LEAD'], ['INNER','LEFT'], ['YEAR','MONTH','DAY']];
   const insertWord = (w, finishes) => {
-    cm.focus(); if (swapTable(w)) return; let cur = cm.getCursor();
+    cm.focus(); if (swapTable(w) || swapWord(w)) return; let cur = cm.getCursor();
     const pre = finishes ? typedPrefix() : ''; if (pre && w.startsWith(pre.toUpperCase())) { cm.replaceRange('', {line: cur.line, ch: cur.ch - pre.length}, cur, '+kbar'); cur = cm.getCursor(); }
     const line = cm.getLine(cur.line); const before = line.slice(0, cur.ch);
     let txt = w;

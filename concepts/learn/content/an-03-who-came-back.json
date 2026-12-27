@@ -6,7 +6,7 @@
   "title": "Who came back",
   "summary": "Find each customer’s first order, see who returned and compare the months they started in.",
   "dataset": "northwind",
-  "minutes": 12,
+  "minutes": 15,
   "difficulty": 3,
   "concepts": [
     "window",
@@ -414,7 +414,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

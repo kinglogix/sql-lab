@@ -1757,7 +1757,12 @@
    "concepts": [
     "select"
    ],
-   "difficulty": 1
+   "difficulty": 1,
+   "find": {
+    "ask": "Which supplier is in Osaka? Tap its row.",
+    "row": "Osaka",
+    "miss": "Look down the City column for Osaka."
+   }
   },
   {
    "lesson": "FQ1",
@@ -1778,7 +1783,12 @@
    "concepts": [
     "select"
    ],
-   "difficulty": 1
+   "difficulty": 1,
+   "find": {
+    "ask": "Where is Nancy based? Tap her row.",
+    "row": "Nancy",
+    "miss": "Look down the FirstName column for Nancy."
+   }
   },
   {
    "lesson": "FQ1",

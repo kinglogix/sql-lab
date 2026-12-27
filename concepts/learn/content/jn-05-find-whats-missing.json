@@ -6,7 +6,7 @@
   "title": "Find what's missing",
   "summary": "Find the rows with no match, and keep a date test from undoing your LEFT JOIN.",
   "dataset": "northwind",
-  "minutes": 10,
+  "minutes": 13,
   "difficulty": 2,
   "concepts": [
     "join",
@@ -368,7 +368,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

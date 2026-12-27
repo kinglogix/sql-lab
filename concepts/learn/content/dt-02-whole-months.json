@@ -6,7 +6,7 @@
   "title": "Catch the whole month",
   "summary": "Filter a month or a year without losing its last afternoon.",
   "dataset": "northwind",
-  "minutes": 9,
+  "minutes": 12,
   "difficulty": 2,
   "concepts": [
     "dates",
@@ -399,7 +399,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "concepts": [
         "dates",
         "filter"
