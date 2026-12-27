@@ -1,7 +1,7 @@
 {
  "version": "Microsoft SQL Server 2022 (RTM-CU28-GDR) (KB5133578) - 16.0.4335.5 (X64) \n\tDec  2 2026 22:26:39 \n\tCopyright (C) 2022 Microsoft Corporation\n\tDeveloper Edition (64-bit) on Linux (Ubuntu 22.04.5 LTS) <X64>",
  "driver": "pymssql",
- "finished": "2026-12-27T11:34:13.724025Z",
- "items": 1255,
- "ok": 1216
+ "finished": "2026-12-27T12:33:39.138102Z",
+ "items": 1280,
+ "ok": 1237
 }
