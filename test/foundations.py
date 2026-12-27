@@ -1,4 +1,4 @@
-"""Foundations: the five new Path stops (first-query, filtering, transforming, summarising, joins), their 18 lessons, Path sections, visuals.
+"""Foundations: the five Foundations stops (first-query, filtering, transforming, summarising, joins), their lessons, Path sections, visuals.
 Run:  cd /home/claude/sqlapp && ./test/serve.sh && python3 test/foundations.py   (screenshots -> /tmp/found_int/)
 The owner site build is served by test/serve.sh (port 8765, 8799 in worktrees); the installable app build (a new user) is served here from dist/app."""
 import asyncio, sys, json, pathlib, os, subprocess, time, re
@@ -40,33 +40,34 @@ async def main():
             await settle(pg, '#chapterLive .CodeMirror')
             check('Just the prices.' == await pg.inner_text('#data-chapter-title'), 'new user: the opening chapter starts on its first beat')
             check(not errs, 'home: no console errors %s' % errs[:2])
-            # ===== B. Path: three section headers, phone and desktop, day and night =====
+            # ===== B. Path: the section headers ("Go deeper" optional, last), phone and desktop, day and night =====
             for night in (False, True):
                 tag = 'night' if night else 'day'
                 pg, errs = await newpage(b, APP + '#path', 390, 844, night)
                 await settle(pg, '#pathv .plist li.sechd')
                 heads = [t.split('\n')[0] for t in await pg.locator('#pathv .plist li.sechd h2').all_text_contents()]
-                check(heads == ['Foundations', 'Intermediate', 'Advanced'], f'phone path ({tag}): headers {heads}')
+                check(heads == ['Foundations', 'Intermediate', 'Advanced', 'Go deeper'], f'phone path ({tag}): headers {heads}')
                 stops = await pg.locator('#pathv .plist li.st, #pathv .plist li.cur').count()
-                check(stops == 11, f'phone path ({tag}): 11 stops ({stops})')
+                check(stops == 16, f'phone path ({tag}): 16 stops ({stops})')
                 order = await pg.evaluate("[...document.querySelectorAll('#pathv .plist > ol > li')].map(li => li.classList.contains('sechd') ? '#' + li.querySelector('h2').textContent : (li.querySelector('b, h2.tn') || {}).textContent).filter(Boolean)")
-                want = ['#Foundations', 'Your first query', 'Filtering', 'Transforming', 'Summarizing', 'Joins', '#Intermediate', 'CASE WHEN', 'Subqueries', 'Correlated subqueries', 'Named steps (CTEs)', 'Window functions', '#Advanced', 'Challenges']
-                check(order[:len(want)] == want, f'phone path ({tag}): order {order}')
+                want = ['#Foundations', 'Your first query', 'Filtering', 'Transforming', 'Summarizing', 'Joins', '#Intermediate', 'Dates', 'Text', 'CASE WHEN', 'Stacking lists', 'Subqueries', 'Named steps (CTEs)', 'Window functions', 'Checking your work', '#Advanced', 'Challenges', '#Go deeper', 'Correlated subqueries', 'Analysis']
+                check([o for o in order if not o.startswith('The end of')] == want, f'phone path ({tag}): order {order}')
                 check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f'phone path ({tag}): no sideways scroll')
                 await pg.screenshot(path=str(OUT / f'path_{tag}_390.png'), full_page=True)
                 check(not errs, f'phone path ({tag}): no console errors {errs[:2]}')
                 await pg.context.close()
             pg, errs = await newpage(b, APP + '#path', 1280, 900)
             await settle(pg, '#pathv .pgrid .stop')
-            check(await pg.locator('#pathv .psecs .psec').count() == 3, 'desktop path: three section tags')
-            check(await pg.locator('#pathv .pmap .stop').count() == 11, 'desktop path: 11 stops on the map')
+            check(await pg.locator('#pathv .psecs .psec').count() == 4, 'desktop path: four section tags')
+            check('Optional' in await pg.inner_text('#pathv .psec[data-section=deeper]'), 'desktop path: Go deeper is marked optional')
+            check(await pg.locator('#pathv .pmap .stop').count() == 16, 'desktop path: 16 stops on the map')
             check(await pg.evaluate("[...document.querySelectorAll('#pathv .pmap .stop')].every(s => { const r = s.getBoundingClientRect(), m = document.querySelector('#pathv .mapin').getBoundingClientRect(); return r.left >= m.left - 2 && r.right <= m.right + 2; })"), 'desktop path: every map stop inside the map')
             check((await pg.inner_text('#pathv .topic h2.cap')).lower().startswith('foundations'), 'desktop path: topic panel says Foundations')
             await pg.screenshot(path=str(OUT / 'path_desktop_1280.png')); check(not errs, 'desktop path: no console errors %s' % errs[:2]); await pg.context.close()
-            # ===== C. owner build: intro, intermediate, joins done -> CASE WHEN is the current stop =====
+            # ===== C. owner build: intro, intermediate, joins done -> Dates is kept (finished before it was its own stop), Text is next =====
             pg, errs = await newpage(b, URL + '#home', 390, 844, js='')
             await pg.evaluate("localStorage.removeItem('nwlab.userName')") ; await pg.reload(); await settle(pg, '#upTitle')
-            check('CASE WHEN' in await pg.inner_text('#upEyebrow'), 'owner build: Up next is CASE WHEN (%s)' % await pg.inner_text('#upEyebrow'))
+            check('TEXT' in (await pg.inner_text('#upEyebrow')).upper(), 'owner build: Up next is Text (%s)' % await pg.inner_text('#upEyebrow'))
             await pg.context.close()
             # ===== D. every new lesson opens and its visual renders =====
             pg, errs = await newpage(b, APP + '#path', 390, 844)
