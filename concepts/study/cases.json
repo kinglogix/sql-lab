@@ -71,6 +71,27 @@
      "finding": "Yes: order 11077 has 25 products, and no other order on file has more than 6.",
      "factCheck": [
       {
+       "sql": "SELECT OrderID, COUNT(*) AS Products\nFROM dbo.[Order Details]\nGROUP BY OrderID\nHAVING COUNT(*) >= 6\nORDER BY Products DESC, OrderID;",
+       "expect": [
+        [
+         11077,
+         25
+        ],
+        [
+         10657,
+         6
+        ],
+        [
+         10847,
+         6
+        ],
+        [
+         10979,
+         6
+        ]
+       ]
+      },
+      {
        "sql": "SELECT OrderID, COUNT(*) FROM dbo.[Order Details] GROUP BY OrderID HAVING COUNT(*) > 6",
        "expect": [
         [
@@ -107,6 +128,10 @@
         "why": "Compare it with the other rows on the list."
        }
       ]
+     },
+     "evidence": {
+      "title": "The longest orders on file",
+      "sql": "SELECT OrderID, COUNT(*) AS Products\nFROM dbo.[Order Details]\nGROUP BY OrderID\nHAVING COUNT(*) >= 6\nORDER BY Products DESC, OrderID;"
      }
     },
     {
@@ -180,6 +205,23 @@
      "finding": "No: their other 17 orders have between 1 and 5 products each.",
      "factCheck": [
       {
+       "sql": "WITH Sizes AS (\n  SELECT o.OrderID, COUNT(*) AS Products\n  FROM dbo.Orders AS o\n  JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n  WHERE o.CustomerID = 'RATTC'\n  GROUP BY o.OrderID\n)\nSELECT CASE WHEN OrderID = 11077 THEN 'Order 11077' ELSE 'Their other orders' END AS Which,\n  COUNT(*) AS Orders, MIN(Products) AS Fewest, MAX(Products) AS Most\nFROM Sizes\nGROUP BY CASE WHEN OrderID = 11077 THEN 'Order 11077' ELSE 'Their other orders' END\nORDER BY Which;",
+       "expect": [
+        [
+         "Order 11077",
+         1,
+         25,
+         25
+        ],
+        [
+         "Their other orders",
+         17,
+         1,
+         5
+        ]
+       ]
+      },
+      {
        "sql": "SELECT COUNT(*), MIN(n), MAX(n) FROM (SELECT COUNT(*) AS n FROM dbo.Orders o JOIN dbo.[Order Details] d ON d.OrderID=o.OrderID WHERE o.CustomerID='RATTC' AND o.OrderID<>11077 GROUP BY o.OrderID) AS s",
        "expect": [
         [
@@ -209,6 +251,10 @@
         "why": "There are other orders in your result."
        }
       ]
+     },
+     "evidence": {
+      "title": "This order beside their others",
+      "sql": "WITH Sizes AS (\n  SELECT o.OrderID, COUNT(*) AS Products\n  FROM dbo.Orders AS o\n  JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n  WHERE o.CustomerID = 'RATTC'\n  GROUP BY o.OrderID\n)\nSELECT CASE WHEN OrderID = 11077 THEN 'Order 11077' ELSE 'Their other orders' END AS Which,\n  COUNT(*) AS Orders, MIN(Products) AS Fewest, MAX(Products) AS Most\nFROM Sizes\nGROUP BY CASE WHEN OrderID = 11077 THEN 'Order 11077' ELSE 'Their other orders' END\nORDER BY Which;"
      }
     },
     {
@@ -274,8 +320,68 @@
        "minutes": 3
       }
      },
-     "finding": "No: 8 of its lines carry discounts of 1%, 2%, 3%, 4% or 6%, and no other order on file uses any of those rates.",
+     "finding": "No: it uses discounts of 1%, 2%, 3%, 4% and 6%, and no other order on file has any of those rates.",
      "factCheck": [
+      {
+       "sql": "SELECT CAST(ROUND(Discount * 100, 0) AS int) AS DiscountPct,\n  SUM(CASE WHEN OrderID = 11077 THEN 1 ELSE 0 END) AS LinesOn11077,\n  SUM(CASE WHEN OrderID = 11077 THEN 0 ELSE 1 END) AS LinesOnOthers\nFROM dbo.[Order Details]\nGROUP BY CAST(ROUND(Discount * 100, 0) AS int)\nORDER BY DiscountPct;",
+       "expect": [
+        [
+         0,
+         12,
+         1305
+        ],
+        [
+         1,
+         1,
+         0
+        ],
+        [
+         2,
+         2,
+         0
+        ],
+        [
+         3,
+         3,
+         0
+        ],
+        [
+         4,
+         1,
+         0
+        ],
+        [
+         5,
+         3,
+         182
+        ],
+        [
+         6,
+         1,
+         0
+        ],
+        [
+         10,
+         1,
+         172
+        ],
+        [
+         15,
+         0,
+         157
+        ],
+        [
+         20,
+         1,
+         160
+        ],
+        [
+         25,
+         0,
+         154
+        ]
+       ]
+      },
       {
        "sql": "SELECT COUNT(*) FROM dbo.[Order Details] WHERE OrderID=11077 AND Discount IN (0.01,0.02,0.03,0.04,0.06)",
        "expect": [
@@ -324,6 +430,10 @@
         "why": "The usual rates go in steps of five percent."
        }
       ]
+     },
+     "evidence": {
+      "title": "Every discount rate on file, in percent",
+      "sql": "SELECT CAST(ROUND(Discount * 100, 0) AS int) AS DiscountPct,\n  SUM(CASE WHEN OrderID = 11077 THEN 1 ELSE 0 END) AS LinesOn11077,\n  SUM(CASE WHEN OrderID = 11077 THEN 0 ELSE 1 END) AS LinesOnOthers\nFROM dbo.[Order Details]\nGROUP BY CAST(ROUND(Discount * 100, 0) AS int)\nORDER BY DiscountPct;"
      }
     },
     {
@@ -389,8 +499,43 @@
        "minutes": 3
       }
      },
-     "finding": "It is the last entry: highest order number, dated May 6, 1998, taken by Nancy Davolio, and not yet shipped, like the other 3 orders that day.",
+     "finding": "It is the last entry: highest order number, dated May 6, 1998, taken by Davolio, and not yet shipped.",
      "factCheck": [
+      {
+       "sql": "SELECT TOP 5 o.OrderID, o.OrderDate, e.LastName, o.ShippedDate\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nORDER BY o.OrderID DESC;",
+       "expect": [
+        [
+         11077,
+         "1998-05-06",
+         "Davolio",
+         null
+        ],
+        [
+         11076,
+         "1998-05-06",
+         "Peacock",
+         null
+        ],
+        [
+         11075,
+         "1998-05-06",
+         "Callahan",
+         null
+        ],
+        [
+         11074,
+         "1998-05-06",
+         "King",
+         null
+        ],
+        [
+         11073,
+         "1998-05-05",
+         "Fuller",
+         null
+        ]
+       ]
+      },
       {
        "sql": "SELECT MAX(OrderID), MAX(OrderDate) FROM dbo.Orders",
        "expect": [
@@ -446,6 +591,10 @@
         "why": "A low order number would be at the start. This one is high."
        }
       ]
+     },
+     "evidence": {
+      "title": "The last orders on file",
+      "sql": "SELECT TOP 5 o.OrderID, o.OrderDate, e.LastName, o.ShippedDate\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nORDER BY o.OrderID DESC;"
      }
     },
     {
@@ -517,8 +666,18 @@
        "minutes": 3
       }
      },
-     "finding": "No: it totals 1,255.72, with 19 of its 25 lines at only 1 or 2 units, and 350 of all 830 orders are worth more, as are 11 of this customer’s other 17.",
+     "finding": "No: it totals 1,255.72, and 350 of all 830 orders are worth more.",
      "factCheck": [
+      {
+       "sql": "WITH Totals AS (\n  SELECT OrderID, ROUND(SUM(UnitPrice * Quantity * (1 - Discount)), 2) AS Total\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n)\nSELECT MAX(CASE WHEN OrderID = 11077 THEN Total END) AS Order11077,\n  SUM(CASE WHEN Total > (SELECT Total FROM Totals WHERE OrderID = 11077) THEN 1 ELSE 0 END) AS OrdersWorthMore,\n  COUNT(*) AS AllOrders\nFROM Totals;",
+       "expect": [
+        [
+         1255.72,
+         350,
+         830
+        ]
+       ]
+      },
       {
        "sql": "SELECT ROUND(SUM(UnitPrice*Quantity*(1-Discount)),2) FROM dbo.[Order Details] WHERE OrderID=11077",
        "expect": [
@@ -585,6 +744,10 @@
         "why": "Its total is in the ordinary range."
        }
       ]
+     },
+     "evidence": {
+      "title": "Its total beside every other order",
+      "sql": "WITH Totals AS (\n  SELECT OrderID, ROUND(SUM(UnitPrice * Quantity * (1 - Discount)), 2) AS Total\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n)\nSELECT MAX(CASE WHEN OrderID = 11077 THEN Total END) AS Order11077,\n  SUM(CASE WHEN Total > (SELECT Total FROM Totals WHERE OrderID = 11077) THEN 1 ELSE 0 END) AS OrdersWorthMore,\n  COUNT(*) AS AllOrders\nFROM Totals;"
      }
     }
    ],
@@ -696,27 +859,86 @@
       }
      },
      "read": {
-      "ask": "What do the counts say about the salespeople?",
+      "ask": "What do these numbers support?",
       "options": [
        {
-        "text": "One person has nearly all of them.",
+        "text": "One person is behind nearly all of the late orders.",
         "right": false,
-        "why": "The largest count is 10 of 37. The rest are spread across everyone else."
+        "why": "The largest count is 10 of 37. Every salesperson has some."
        },
        {
-        "text": "Everyone has some, and the busiest person has the most.",
+        "text": "Late orders are spread across everyone.",
         "right": true,
-        "why": "More orders give more chances to be late."
+        "why": "Nobody is free of them, so one person can’t explain them all."
        },
        {
-        "text": "Only new staff ship late.",
+        "text": "The person with the most orders is the least careful.",
         "right": false,
-        "why": "The table says nothing about when anyone joined."
+        "why": "A high count comes easily with many orders. Look at late orders per 100."
        }
       ]
      },
-     "finding": "Not one person: all 9 salespeople have late orders, and the highest count, 10, belongs to the person with the most orders, 156.",
+     "finding": "No: all 9 salespeople have late orders, and Peacock has both the most late orders, 10, and the most orders, 156.",
      "factCheck": [
+      {
+       "sql": "SELECT e.LastName, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePer100\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nGROUP BY e.LastName\nORDER BY LateOrders DESC, e.LastName;",
+       "expect": [
+        [
+         "Peacock",
+         156,
+         10,
+         6.4
+        ],
+        [
+         "Leverling",
+         127,
+         5,
+         3.9
+        ],
+        [
+         "Callahan",
+         104,
+         4,
+         3.8
+        ],
+        [
+         "Dodsworth",
+         43,
+         4,
+         9.3
+        ],
+        [
+         "Fuller",
+         96,
+         4,
+         4.2
+        ],
+        [
+         "King",
+         72,
+         4,
+         5.6
+        ],
+        [
+         "Suyama",
+         67,
+         3,
+         4.5
+        ],
+        [
+         "Davolio",
+         123,
+         2,
+         1.6
+        ],
+        [
+         "Buchanan",
+         42,
+         1,
+         2.4
+        ]
+       ]
+      },
       {
        "sql": "SELECT COUNT(DISTINCT EmployeeID), COUNT(*) FROM dbo.Orders WHERE ShippedDate > RequiredDate",
        "expect": [
@@ -735,12 +957,16 @@
         ]
        ]
       }
-     ]
+     ],
+     "evidence": {
+      "title": "Late orders by salesperson",
+      "sql": "SELECT e.LastName, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePer100\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nGROUP BY e.LastName\nORDER BY LateOrders DESC, e.LastName;"
+     }
     },
     {
      "id": "shipper",
-     "title": "Is United Package the problem?",
-     "board": "16 of 326",
+     "title": "Does United Package stand out?",
+     "board": "4.9 and 4.8",
      "why": "The most late orders is one thing. The most late orders for its size is another.",
      "levels": {
       "first": {
@@ -796,27 +1022,50 @@
       }
      },
      "read": {
-      "ask": "Is United Package late more often than the others?",
+      "ask": "Which conclusion can you defend?",
       "options": [
        {
-        "text": "No. It has more late orders because it carries more orders.",
+        "text": "United Package and Speedy Express are too close to tell apart.",
         "right": true,
-        "why": "16 of 326 and 12 of 249 are nearly the same share."
+        "why": "4.9 and 4.8 late per 100. That gap alone doesn’t justify switching carriers."
        },
        {
-        "text": "Yes. 16 is the highest number.",
+        "text": "United Package is the problem: it has the most late orders.",
         "right": false,
-        "why": "It is, but it also carries the most orders. Compare each count with its total."
+        "why": "It also carries the most orders. Compare late orders per 100 instead."
        },
        {
-        "text": "You can’t tell without the freight cost.",
+        "text": "Federal Shipping would have delivered the late orders on time.",
         "right": false,
-        "why": "Cost doesn’t enter into it. Late orders and all orders are enough."
+        "why": "Its rate is lower, but these numbers can’t say why, or what it would do with other orders."
        }
       ]
      },
-     "finding": "Not on these numbers: United Package has the most late orders, 16, but also the most orders, 326, and Speedy Express is late as often, with 12 of 249.",
+     "finding": "Barely: United Package has the highest rate, 4.9 late per 100 orders, with Speedy Express at 4.8 and Federal Shipping at 3.5.",
      "factCheck": [
+      {
+       "sql": "SELECT s.CompanyName AS Shipper, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePer100\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName\nORDER BY LatePer100 DESC;",
+       "expect": [
+        [
+         "United Package",
+         326,
+         16,
+         4.9
+        ],
+        [
+         "Speedy Express",
+         249,
+         12,
+         4.8
+        ],
+        [
+         "Federal Shipping",
+         255,
+         9,
+         3.5
+        ]
+       ]
+      },
       {
        "sql": "SELECT COUNT(*), SUM(CASE WHEN ShippedDate > RequiredDate THEN 1 ELSE 0 END) FROM dbo.Orders GROUP BY ShipVia ORDER BY ShipVia",
        "expect": [
@@ -834,7 +1083,11 @@
         ]
        ]
       }
-     ]
+     ],
+     "evidence": {
+      "title": "Late orders for every 100 carried",
+      "sql": "SELECT s.CompanyName AS Shipper, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePer100\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName\nORDER BY LatePer100 DESC;"
+     }
     },
     {
      "id": "promise",
@@ -843,8 +1096,8 @@
      "why": "RequiredDate is a promise. A tight one is easier to break.",
      "levels": {
       "first": {
-       "ask": "dbo.LateByPromise groups orders by how many days the customer was promised, for each year.\n\nReturn: DaysPromised, Orders and LateOrders.",
-       "solution": "SELECT DaysPromised, Orders, LateOrders\nFROM dbo.LateByPromise;",
+       "ask": "dbo.LateByPromise has one row for each promise, and one for all orders together.\n\nReturn: Promise, Orders and LateOrders. Then compare the two counts.",
+       "solution": "SELECT Promise, Orders, LateOrders\nFROM dbo.LateByPromise;",
        "needs": [
         "select-columns"
        ],
@@ -852,8 +1105,8 @@
        "minutes": 1,
        "list": {
         "name": "LateByPromise",
-        "about": "Late orders by days promised and year",
-        "sql": "SELECT DATEDIFF(day, OrderDate, RequiredDate) AS DaysPromised, YEAR(OrderDate) AS OrderYear, COUNT(*) AS Orders, SUM(CASE WHEN ShippedDate > RequiredDate THEN 1 ELSE 0 END) AS LateOrders\nFROM dbo.Orders\nGROUP BY DATEDIFF(day, OrderDate, RequiredDate), YEAR(OrderDate)\nORDER BY DaysPromised, OrderYear;"
+        "about": "Orders and late orders by days promised",
+        "sql": "SELECT DATEDIFF(day, o.OrderDate, o.RequiredDate) AS SortBy, CONCAT(DATEDIFF(day, o.OrderDate, o.RequiredDate), ' days') AS Promise, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders\nFROM dbo.Orders AS o\nGROUP BY DATEDIFF(day, o.OrderDate, o.RequiredDate)\nUNION ALL\nSELECT 99, 'All orders', COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders\nFROM dbo.Orders AS o\nORDER BY SortBy;"
        }
       },
       "basic": {
@@ -915,8 +1168,31 @@
        }
       ]
      },
-     "finding": "Yes: of the 68 orders promised in 14 days, 12 were late, against 25 of the 701 promised in 28 days and 0 of the 61 promised in 42.",
+     "finding": "Yes: 17.6 of every 100 orders promised in 14 days were late, against 3.6 for 28 days and 0 for 42 days.",
      "factCheck": [
+      {
+       "sql": "SELECT DATEDIFF(day, o.OrderDate, o.RequiredDate) AS DaysPromised, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePer100\nFROM dbo.Orders AS o\nGROUP BY DATEDIFF(day, o.OrderDate, o.RequiredDate)\nORDER BY DaysPromised;",
+       "expect": [
+        [
+         14,
+         68,
+         12,
+         17.6
+        ],
+        [
+         28,
+         701,
+         25,
+         3.6
+        ],
+        [
+         42,
+         61,
+         0,
+         0
+        ]
+       ]
+      },
       {
        "sql": "SELECT DATEDIFF(day, OrderDate, RequiredDate), COUNT(*), SUM(CASE WHEN ShippedDate > RequiredDate THEN 1 ELSE 0 END) FROM dbo.Orders GROUP BY DATEDIFF(day, OrderDate, RequiredDate) ORDER BY 1",
        "expect": [
@@ -937,7 +1213,11 @@
         ]
        ]
       }
-     ]
+     ],
+     "evidence": {
+      "title": "Late orders for every 100, by days promised",
+      "sql": "SELECT DATEDIFF(day, o.OrderDate, o.RequiredDate) AS DaysPromised, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePer100\nFROM dbo.Orders AS o\nGROUP BY DATEDIFF(day, o.OrderDate, o.RequiredDate)\nORDER BY DaysPromised;"
+     }
     }
    ],
    "conclusion": {
@@ -946,12 +1226,12 @@
      {
       "text": "Dropping United Package would fix most late orders.",
       "right": false,
-      "why": "It is late about as often as Speedy Express. Its orders would go to someone else."
+      "why": "Its rate is almost the same as Speedy Express. The orders would only move to someone else."
      },
      {
-      "text": "No one shipper stands out, but short promises break far more often.",
+      "text": "No shipper clearly stands out. Short promises do: they are late far more often.",
       "right": true,
-      "why": "That is where late orders are common for the number of orders."
+      "why": "The gap between shippers is small. The gap between 14 days and 28 is not."
      },
      {
       "text": "Late orders are random, so there is nothing to do.",
@@ -960,17 +1240,18 @@
      }
     ],
     "shows": [
-     "United Package has 16 late orders out of 326, and Speedy Express has 12 out of 249.",
+     "United Package was late on 4.9 of every 100 orders, Speedy Express on 4.8 and Federal Shipping on 3.5.",
      "All 9 salespeople have late orders.",
-     "Of the 68 orders promised in 14 days, 12 shipped late."
+     "Orders promised in 14 days were late 17.6 times in every 100, against 3.6 for 28 days."
     ],
     "cannot": [
-     "It cannot show why an order left late: stock, packing and paperwork are not on file."
+     "It cannot show why an order left late: stock, packing and paperwork are not on file.",
+     "It cannot show how the shippers compare on orders with the same deadline."
     ],
     "recommendations": [
      {
-      "text": "Keep United Package, and look at how 14-day orders are handled first.",
-      "note": "Goes where the pattern is. It needs someone who knows the packing side."
+      "text": "Keep United Package for now, and compare the shippers on orders with the same deadline.",
+      "note": "Fair to everyone. It takes one more look before a decision."
      },
      {
       "text": "Stop promising 14 days until we know why those orders slip.",
@@ -1072,6 +1353,31 @@
      "finding": "The chart is right: 74 orders in April 1998, then 14 in May.",
      "factCheck": [
       {
+       "sql": "SELECT MONTH(OrderDate) AS MonthNumber, COUNT(*) AS Orders\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998\nGROUP BY MONTH(OrderDate)\nORDER BY MonthNumber;",
+       "expect": [
+        [
+         1,
+         55
+        ],
+        [
+         2,
+         54
+        ],
+        [
+         3,
+         73
+        ],
+        [
+         4,
+         74
+        ],
+        [
+         5,
+         14
+        ]
+       ]
+      },
+      {
        "sql": "SELECT MONTH(OrderDate), COUNT(*) FROM dbo.Orders WHERE OrderDate >= '1998-04-01' GROUP BY MONTH(OrderDate) ORDER BY 1",
        "expect": [
         [
@@ -1092,7 +1398,11 @@
         ]
        ]
       }
-     ]
+     ],
+     "evidence": {
+      "title": "Orders by month, 1998",
+      "sql": "SELECT MONTH(OrderDate) AS MonthNumber, COUNT(*) AS Orders\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998\nGROUP BY MONTH(OrderDate)\nORDER BY MonthNumber;"
+     }
     },
     {
      "id": "end",
@@ -1166,14 +1476,44 @@
         "why": "There is no middle of the month on file. Look at the latest date."
        },
        {
-        "text": "Each day had far fewer orders.",
+        "text": "April was the unusual month.",
         "right": false,
-        "why": "Compare the daily counts with late April. They are about the same."
+        "why": "April has as many days with orders as the months before it. May does not."
        }
       ]
      },
      "finding": "The last order on file is from May 6, 1998, so May has only 4 days with orders, against 22 in April.",
      "factCheck": [
+      {
+       "sql": "SELECT MONTH(OrderDate) AS MonthNumber, COUNT(DISTINCT OrderDate) AS DaysWithOrders,\n  MAX(OrderDate) AS LastOrder\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998\nGROUP BY MONTH(OrderDate)\nORDER BY MonthNumber;",
+       "expect": [
+        [
+         1,
+         22,
+         "1998-01-30"
+        ],
+        [
+         2,
+         20,
+         "1998-02-27"
+        ],
+        [
+         3,
+         22,
+         "1998-03-31"
+        ],
+        [
+         4,
+         22,
+         "1998-04-30"
+        ],
+        [
+         5,
+         4,
+         "1998-05-06"
+        ]
+       ]
+      },
       {
        "sql": "SELECT MAX(OrderDate), COUNT(DISTINCT OrderDate) FROM dbo.Orders WHERE OrderDate >= '1998-05-01'",
        "expect": [
@@ -1191,7 +1531,11 @@
         ]
        ]
       }
-     ]
+     ],
+     "evidence": {
+      "title": "How much of each month is on file, 1998",
+      "sql": "SELECT MONTH(OrderDate) AS MonthNumber, COUNT(DISTINCT OrderDate) AS DaysWithOrders,\n  MAX(OrderDate) AS LastOrder\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998\nGROUP BY MONTH(OrderDate)\nORDER BY MonthNumber;"
+     }
     },
     {
      "id": "fair",
@@ -1276,6 +1620,31 @@
      "finding": "On days 1 to 6, May has 14 orders, the same as April’s 14 and close to March’s 17.",
      "factCheck": [
       {
+       "sql": "SELECT MONTH(OrderDate) AS MonthNumber, COUNT(*) AS FirstSixDays\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998 AND DAY(OrderDate) <= 6\nGROUP BY MONTH(OrderDate)\nORDER BY MonthNumber;",
+       "expect": [
+        [
+         1,
+         10
+        ],
+        [
+         2,
+         13
+        ],
+        [
+         3,
+         17
+        ],
+        [
+         4,
+         14
+        ],
+        [
+         5,
+         14
+        ]
+       ]
+      },
+      {
        "sql": "SELECT MONTH(OrderDate), COUNT(*) FROM dbo.Orders WHERE YEAR(OrderDate) = 1998 AND DAY(OrderDate) <= 6 GROUP BY MONTH(OrderDate) ORDER BY 1",
        "expect": [
         [
@@ -1308,7 +1677,11 @@
         ]
        ]
       }
-     ]
+     ],
+     "evidence": {
+      "title": "Orders on days 1 to 6 of each month, 1998",
+      "sql": "SELECT MONTH(OrderDate) AS MonthNumber, COUNT(*) AS FirstSixDays\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998 AND DAY(OrderDate) <= 6\nGROUP BY MONTH(OrderDate)\nORDER BY MonthNumber;"
+     }
     }
    ],
    "conclusion": {
@@ -1439,8 +1812,45 @@
        }
       ]
      },
-     "finding": "Of the 8 retired products, 4 still have stock: 101 units in all.",
+     "finding": "Of the 8 retired products, 4 still have stock, with 20 to 29 units each.",
      "factCheck": [
+      {
+       "sql": "SELECT ProductName, UnitsInStock\nFROM dbo.Products\nWHERE Discontinued = 1\nORDER BY UnitsInStock DESC, ProductName;",
+       "expect": [
+        [
+         "Mishi Kobe Niku",
+         29
+        ],
+        [
+         "Rössle Sauerkraut",
+         26
+        ],
+        [
+         "Singaporean Hokkien Fried Mee",
+         26
+        ],
+        [
+         "Guaraná Fantástica",
+         20
+        ],
+        [
+         "Alice Mutton",
+         0
+        ],
+        [
+         "Chef Anton's Gumbo Mix",
+         0
+        ],
+        [
+         "Perth Pasties",
+         0
+        ],
+        [
+         "Thüringer Rostbratwurst",
+         0
+        ]
+       ]
+      },
       {
        "sql": "SELECT COUNT(*), SUM(CASE WHEN UnitsInStock > 0 THEN 1 ELSE 0 END), SUM(UnitsInStock) FROM dbo.Products WHERE Discontinued = 1",
        "expect": [
@@ -1451,7 +1861,11 @@
         ]
        ]
       }
-     ]
+     ],
+     "evidence": {
+      "title": "Every retired product",
+      "sql": "SELECT ProductName, UnitsInStock\nFROM dbo.Products\nWHERE Discontinued = 1\nORDER BY UnitsInStock DESC, ProductName;"
+     }
     },
     {
      "id": "money",
@@ -1532,8 +1946,41 @@
        }
       ]
      },
-     "finding": "One product holds most of it: Mishi Kobe Niku is worth 2,813 of the 4,452.60 left at full price, about 63%.",
+     "finding": "One product holds most of it: Mishi Kobe Niku is worth 2,813 at full price, about 63% of everything left.",
      "factCheck": [
+      {
+       "sql": "SELECT ProductName, UnitPrice, UnitsInStock, ROUND(UnitPrice * UnitsInStock, 2) AS StockValue,\n  ROUND(100.0 * UnitPrice * UnitsInStock / SUM(UnitPrice * UnitsInStock) OVER (), 0) AS PctOfAll\nFROM dbo.Products\nWHERE Discontinued = 1 AND UnitsInStock > 0\nORDER BY StockValue DESC;",
+       "expect": [
+        [
+         "Mishi Kobe Niku",
+         97,
+         29,
+         2813,
+         63
+        ],
+        [
+         "Rössle Sauerkraut",
+         45.6,
+         26,
+         1185.6,
+         27
+        ],
+        [
+         "Singaporean Hokkien Fried Mee",
+         14,
+         26,
+         364,
+         8
+        ],
+        [
+         "Guaraná Fantástica",
+         4.5,
+         20,
+         90,
+         2
+        ]
+       ]
+      },
       {
        "sql": "SELECT SUM(UnitPrice * UnitsInStock) FROM dbo.Products WHERE Discontinued = 1",
        "expect": [
@@ -1559,7 +2006,11 @@
         ]
        ]
       }
-     ]
+     ],
+     "evidence": {
+      "title": "What the stock left is worth at full price",
+      "sql": "SELECT ProductName, UnitPrice, UnitsInStock, ROUND(UnitPrice * UnitsInStock, 2) AS StockValue,\n  ROUND(100.0 * UnitPrice * UnitsInStock / SUM(UnitPrice * UnitsInStock) OVER (), 0) AS PctOfAll\nFROM dbo.Products\nWHERE Discontinued = 1 AND UnitsInStock > 0\nORDER BY StockValue DESC;"
+     }
     },
     {
      "id": "demand",
@@ -1641,8 +2092,33 @@
        }
       ]
      },
-     "finding": "Mostly: 3 of the 4 with stock were ordered at least 30 times, but Mishi Kobe Niku only 5 times, last on January 23, 1998.",
+     "finding": "Mostly: 3 of the 4 with stock were ordered 30 times or more, but Mishi Kobe Niku only 5 times, last on January 23, 1998.",
      "factCheck": [
+      {
+       "sql": "SELECT p.ProductName, COUNT(*) AS Orders, MAX(o.OrderDate) AS LastOrdered\nFROM dbo.Products AS p\nJOIN dbo.[Order Details] AS d ON d.ProductID = p.ProductID\nJOIN dbo.Orders AS o ON o.OrderID = d.OrderID\nWHERE p.Discontinued = 1 AND p.UnitsInStock > 0\nGROUP BY p.ProductName\nORDER BY Orders DESC;",
+       "expect": [
+        [
+         "Guaraná Fantástica",
+         51,
+         "1998-05-05"
+        ],
+        [
+         "Rössle Sauerkraut",
+         33,
+         "1998-05-04"
+        ],
+        [
+         "Singaporean Hokkien Fried Mee",
+         30,
+         "1998-04-20"
+        ],
+        [
+         "Mishi Kobe Niku",
+         5,
+         "1998-01-23"
+        ]
+       ]
+      },
       {
        "sql": "SELECT SUM(CASE WHEN n >= 30 THEN 1 ELSE 0 END), COUNT(*), 30 FROM (SELECT COUNT(*) AS n FROM dbo.[Order Details] WHERE ProductID IN (9, 24, 28, 42) GROUP BY ProductID) AS s",
        "expect": [
@@ -1662,7 +2138,11 @@
         ]
        ]
       }
-     ]
+     ],
+     "evidence": {
+      "title": "Orders for the four with stock left",
+      "sql": "SELECT p.ProductName, COUNT(*) AS Orders, MAX(o.OrderDate) AS LastOrdered\nFROM dbo.Products AS p\nJOIN dbo.[Order Details] AS d ON d.ProductID = p.ProductID\nJOIN dbo.Orders AS o ON o.OrderID = d.OrderID\nWHERE p.Discontinued = 1 AND p.UnitsInStock > 0\nGROUP BY p.ProductName\nORDER BY Orders DESC;"
+     }
     }
    ],
    "conclusion": {
@@ -1685,8 +2165,8 @@
      }
     ],
     "shows": [
-     "Of the 8 retired products, 4 still have stock, 101 units in all.",
-     "Mishi Kobe Niku is worth 2,813 of the 4,452.60 left.",
+     "Of the 8 retired products, 4 still have stock.",
+     "Mishi Kobe Niku holds about 63% of the value left, 2,813 at full price.",
      "It was ordered 5 times, last on January 23, 1998."
     ],
     "cannot": [

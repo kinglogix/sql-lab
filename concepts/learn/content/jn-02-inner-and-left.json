@@ -6,7 +6,7 @@
   "title": "LEFT JOIN: keep everyone",
   "summary": "Keep every row on the left, with NULL where nothing matched, and count them honestly.",
   "dataset": "northwind",
-  "minutes": 9,
+  "minutes": 12,
   "difficulty": 2,
   "concepts": [
     "join",
@@ -544,7 +544,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

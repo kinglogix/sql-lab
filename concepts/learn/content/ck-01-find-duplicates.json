@@ -6,7 +6,7 @@
   "title": "Find duplicates",
   "summary": "Find values that repeat, decide what counts as the same, and keep one row of each.",
   "dataset": "northwind",
-  "minutes": 9,
+  "minutes": 12,
   "difficulty": 3,
   "concepts": [
     "data-quality",
@@ -357,7 +357,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

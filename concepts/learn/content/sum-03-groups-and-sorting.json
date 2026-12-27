@@ -6,7 +6,7 @@
   "title": "Two columns, biggest first",
   "summary": "Group by two columns, then sort the groups by their own totals.",
   "dataset": "northwind",
-  "minutes": 7,
+  "minutes": 10,
   "difficulty": 2,
   "concepts": [
     "group-by",
@@ -512,7 +512,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

@@ -6,7 +6,7 @@
   "title": "Compare two lists",
   "summary": "Find what two results share with INTERSECT, and what only one of them has with EXCEPT.",
   "dataset": "northwind",
-  "minutes": 9,
+  "minutes": 12,
   "difficulty": 2,
   "concepts": [
     "select",
@@ -329,7 +329,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

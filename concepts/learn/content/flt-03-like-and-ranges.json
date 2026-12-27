@@ -6,7 +6,7 @@
   "title": "Patterns and ranges",
   "summary": "Match text patterns with LIKE and number or date ranges with BETWEEN and comparisons.",
   "dataset": "northwind",
-  "minutes": 8,
+  "minutes": 11,
   "difficulty": 1,
   "concepts": [
     "filter"
@@ -38,11 +38,23 @@
         ],
         "table": {
           "caption": "dbo.Shippers (all 3 rows)",
-          "columns": ["ShipperID", "CompanyName"],
+          "columns": [
+            "ShipperID",
+            "CompanyName"
+          ],
           "rows": [
-            [1, "Speedy Express"],
-            [2, "United Package"],
-            [3, "Federal Shipping"]
+            [
+              1,
+              "Speedy Express"
+            ],
+            [
+              2,
+              "United Package"
+            ],
+            [
+              3,
+              "Federal Shipping"
+            ]
           ]
         },
         "cell": {
@@ -101,7 +113,9 @@
           "rowCount": 25
         },
         "explain": "25 orders. The range starts on the 1st and stops just before the 1st of the next month.",
-        "concepts": ["filter"]
+        "concepts": [
+          "filter"
+        ]
       }
     ]
   },
@@ -114,41 +128,41 @@
         "filter"
       ],
       "blocks": [
-       {
-        "type": "text",
-        "md": "Sometimes you only remember how something begins, or roughly how big."
-       },
-       {
-        "type": "visual",
-        "id": "scarf-and-stick",
-        "alt": "Four books: Nap, Napping, Nap Tricks and Big Naps. A scarf covers everything after the first three letters. LIKE 'Nap%' keeps Nap, Napping and Nap Tricks, and leaves Big Naps. Then four plants stand against a ruler: Orchid 60, Aloe 30, Ficus 50, Violet 24. BETWEEN 30 AND 50 keeps the Aloe and the Ficus, which are exactly on the marks."
-       },
-       {
-        "type": "text",
-        "md": "On real data: `'%Tofu%'` means contains Tofu, and `_` stands for exactly one character. For dates, use `>=` the start and `<` the day *after* the end."
-       },
-       {
-        "type": "callout",
-        "variant": "bridge",
-        "tools": {
-         "tableau": {
-          "title": "Tableau: wildcard and range filters",
-          "md": "`LIKE 'Ch%'` is a Wildcard match (Starts with Ch) in a filter. `BETWEEN` is the slider for a range of values or a date range. The `%` sign plays the part of the wildcard."
-         },
-         "excel": {
-          "title": "Excel: Begins With and Between",
-          "md": "AutoFilter's Text Filters > Begins With is `LIKE 'Ch%'`, and Number Filters > Between is `BETWEEN`. In a formula such as `COUNTIF(A:A, \"Ch*\")`, Excel's `*` plays the part of `%`."
-         },
-         "powerbi": {
-          "title": "Power BI: starts with and Between",
-          "md": "In the Filters pane, Advanced filtering has \"starts with\", which is `LIKE 'Ch%'`. A Between slicer gives you the range for `BETWEEN`."
-         },
-         "pandas": {
-          "title": "pandas: str.startswith and between",
-          "md": "`df[df[\"CompanyName\"].str.startswith(\"Ch\")]` is `LIKE 'Ch%'`. `df[\"Freight\"].between(10, 50)` includes both ends, just like `BETWEEN`."
-         }
+        {
+          "type": "text",
+          "md": "Sometimes you only remember how something begins, or roughly how big."
+        },
+        {
+          "type": "visual",
+          "id": "scarf-and-stick",
+          "alt": "Four books: Nap, Napping, Nap Tricks and Big Naps. A scarf covers everything after the first three letters. LIKE 'Nap%' keeps Nap, Napping and Nap Tricks, and leaves Big Naps. Then four plants stand against a ruler: Orchid 60, Aloe 30, Ficus 50, Violet 24. BETWEEN 30 AND 50 keeps the Aloe and the Ficus, which are exactly on the marks."
+        },
+        {
+          "type": "text",
+          "md": "On real data: `'%Tofu%'` means contains Tofu, and `_` stands for exactly one character. For dates, use `>=` the start and `<` the day *after* the end."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: wildcard and range filters",
+              "md": "`LIKE 'Ch%'` is a Wildcard match (Starts with Ch) in a filter. `BETWEEN` is the slider for a range of values or a date range. The `%` sign plays the part of the wildcard."
+            },
+            "excel": {
+              "title": "Excel: Begins With and Between",
+              "md": "AutoFilter's Text Filters > Begins With is `LIKE 'Ch%'`, and Number Filters > Between is `BETWEEN`. In a formula such as `COUNTIF(A:A, \"Ch*\")`, Excel's `*` plays the part of `%`."
+            },
+            "powerbi": {
+              "title": "Power BI: starts with and Between",
+              "md": "In the Filters pane, Advanced filtering has \"starts with\", which is `LIKE 'Ch%'`. A Between slicer gives you the range for `BETWEEN`."
+            },
+            "pandas": {
+              "title": "pandas: str.startswith and between",
+              "md": "`df[df[\"CompanyName\"].str.startswith(\"Ch\")]` is `LIKE 'Ch%'`. `df[\"Freight\"].between(10, 50)` includes both ends, just like `BETWEEN`."
+            }
+          }
         }
-       }
       ]
     },
     {
@@ -295,11 +309,23 @@
           ],
           "table": {
             "caption": "dbo.Shippers (all 3 rows)",
-            "columns": ["ShipperID", "CompanyName"],
+            "columns": [
+              "ShipperID",
+              "CompanyName"
+            ],
             "rows": [
-              [1, "Speedy Express"],
-              [2, "United Package"],
-              [3, "Federal Shipping"]
+              [
+                1,
+                "Speedy Express"
+              ],
+              [
+                2,
+                "United Package"
+              ],
+              [
+                3,
+                "Federal Shipping"
+              ]
             ]
           },
           "answer": 2,
@@ -321,11 +347,23 @@
           ],
           "table": {
             "caption": "dbo.Shippers (all 3 rows)",
-            "columns": ["ShipperID", "CompanyName"],
+            "columns": [
+              "ShipperID",
+              "CompanyName"
+            ],
             "rows": [
-              [1, "Speedy Express"],
-              [2, "United Package"],
-              [3, "Federal Shipping"]
+              [
+                1,
+                "Speedy Express"
+              ],
+              [
+                2,
+                "United Package"
+              ],
+              [
+                3,
+                "Federal Shipping"
+              ]
             ]
           },
           "cell": {
@@ -438,14 +476,22 @@
           ],
           "coach": "The percent sign stands for any number of characters, including none.",
           "example": "To find names ending in ss, leave room for letters before the ss.\n\n`SELECT CompanyName FROM dbo.Shippers WHERE CompanyName LIKE '%ss';`",
-          "concepts": ["filter"],
+          "concepts": [
+            "filter"
+          ],
           "difficulty": 1,
           "warmup": true,
           "expected": {
             "rowCount": 2,
             "firstRows": [
-              ["Louisiana Fiery Hot Pepper Sauce", 21.05],
-              ["Northwoods Cranberry Sauce", 40]
+              [
+                "Louisiana Fiery Hot Pepper Sauce",
+                21.05
+              ],
+              [
+                "Northwoods Cranberry Sauce",
+                40
+              ]
             ]
           }
         },
@@ -477,14 +523,16 @@
             "rowCount": 21
           },
           "explain": "The date range starts on January 1 and stops just before April 1. The country test must pass too.",
-          "concepts": ["filter"]
+          "concepts": [
+            "filter"
+          ]
         }
       ]
     },
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "concepts": [
         "filter"
       ],

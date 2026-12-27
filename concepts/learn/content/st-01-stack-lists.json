@@ -6,7 +6,7 @@
   "title": "Stack two lists",
   "summary": "Put the rows of one query under another, with or without repeats, and say where each row came from.",
   "dataset": "northwind",
-  "minutes": 9,
+  "minutes": 12,
   "difficulty": 2,
   "concepts": [
     "select",
@@ -330,7 +330,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

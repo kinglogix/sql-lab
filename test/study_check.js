@@ -65,6 +65,7 @@ const USES = [
       const iso = `${y}-${String(MONTHS.indexOf(m) + 1).padStart(2, '0')}-${day.padStart(2, '0')}`;
       check(known.has(iso), `${at}: date ${iso} is backed`); return '';
     });
+    said = said.replace(/\b(of|in|per) (every )?100\b/g, '');   // "4.9 of every 100" is the unit, not a count
     for (const num of said.match(/\d+(,\d{3})*(\.\d+)?/g) || []) check(known.has(String(Number(num.replace(/,/g, '')))), `${at}: the number ${num} is backed`);
     for (const word of said.toLowerCase().match(/[a-z]+/g) || []) if (word in WORDS) check(WORDS[word] !== null && known.has(String(WORDS[word])), `${at}: write "${word}" as a backed number`);
   };
@@ -117,6 +118,14 @@ const USES = [
         } else if (!got.error) { check(!asked.has(shape(got)), `${w}: same result as ${asked.get(shape(got))}`); asked.set(shape(got), w); }
       }
       check(f.factCheck.length > 0, fa + ': has factCheck');
+      // the table shown with the reading question holds every number the finding says (or its row count): nothing is told that isn't on screen
+      max(f.evidence && f.evidence.title, 60, fa + ' evidence title');
+      const E = run(f.evidence.sql), cells = new Set([String(E.rows.length), c.id.replace(/\D/g, '')]);
+      check(!E.error && E.rows.length >= 1 && E.rows.length <= 12 && E.columns.length <= 5, fa + ': evidence runs, 1 to 12 rows, up to 5 columns ' + (E.error || ''));
+      E.rows.flat().forEach(v => cells.add(String(v))); if (/\b(1998)\b/.test(f.evidence.title + f.evidence.sql)) cells.add('1998'); (f.evidence.title.match(/\d+/g) || []).forEach(v => cells.add(v));
+      const zeros = E.rows.filter(r => !r.some(v => v === 0)).length; if (f.id === 'left') cells.add(String(zeros));   // "4 still have stock"
+      if (f.id === 'demand') { cells.add(String(E.rows.filter(r => r[1] >= 30).length)); cells.add(String(E.rows.length)); }
+      backed(f.finding, cells, fa + ' on screen');
       for (const x of f.factCheck) {
         const r = run(x.sql);
         check(!r.error && JSON.stringify(r.rows) === JSON.stringify(x.expect), `${fa}: factCheck expects ${JSON.stringify(x.expect)}, got ${r.error || JSON.stringify(r.rows)}`);

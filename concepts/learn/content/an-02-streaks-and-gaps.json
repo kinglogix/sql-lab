@@ -6,7 +6,7 @@
   "title": "Streaks and gaps",
   "summary": "Find runs of days in a row, and measure the quiet between them.",
   "dataset": "northwind",
-  "minutes": 12,
+  "minutes": 15,
   "difficulty": 4,
   "concepts": [
     "window",
@@ -449,7 +449,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

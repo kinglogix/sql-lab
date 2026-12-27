@@ -89,6 +89,52 @@ async def main():
                 else: await pg.locator(f'.ckopt[data-k="{a}"]').click()
                 await pg.wait_for_timeout(150); await pg.click('#plNext'); await pg.wait_for_timeout(350)
             await pg.wait_for_timeout(500); check('Not checked: the' in await pg.inner_text('#plUnasked'), 'topics never asked are named as such'); await pg.context.close()
+            # 7. Practice: a lookup question asks for the row before it says the answer
+            pg = await open_(b, url, '412', dict(LEARNER, homeStarted=True, dataChapter={'step': 5, 'done': True}), 'practice'); await pg.evaluate("location.hash = '#path'"); await pg.wait_for_timeout(300)
+            await pg.evaluate("location.hash = '#drill-first'"); await pg.click('.drow[data-ex="FQ1.1"]'); await pg.wait_for_selector('#main .CodeMirror'); SET = "q => document.querySelector('#main .CodeMirror').CodeMirror.setValue(q)"
+            await pg.evaluate(SET, 'SELECT CompanyName, City FROM dbo.Suppliers;'); await pg.click('#checkBtn'); await pg.wait_for_selector('#pane .findask'); await pg.wait_for_timeout(500)
+            check('Mayumi' not in await pg.inner_text('#status') and 'Which supplier is in Osaka' in await pg.inner_text('#pane .findask'), 'Practice: right query, the answer is still theirs to find')
+            await pg.wait_for_timeout(900); check(await above_nav(pg, '#pane .findask') and 'Tap its row' in await pg.inner_text('#status'), 'Practice: the question is in view after Check')
+            await shot(pg, 'practice-find'); await pg.locator('#pane tbody tr', has_text='Osaka').click(); check('Mayumi' in await pg.inner_text('#pane .findsay'), 'Practice: the tapped row tells it'); check(not pg.errs, f'no errors {pg.errs}'); await pg.context.close()
+            # 8. the coach: one question about the difference that matters, never the answer
+            pg = await open_(b, url, '412', MID, 'home')
+            say = lambda q, ref, r, x: pg.evaluate("([q, ref, r, x]) => { const f = n => ({columns: Array(n[1]).fill('c'), rows: Array(n[0]).fill([])}); return window.__coach(q, ref, f(r), f(x)); }", [q, ref, r, x])
+            for q, ref, r, x, want in [
+                ('SELECT COUNT(UnitsInStock) FROM dbo.Products WHERE CategoryID = 1', 'SELECT SUM(UnitsInStock) FROM dbo.Products WHERE CategoryID = 1', (1, 1), (1, 1), 'COUNT counts rows'),
+                ('SELECT CompanyName FROM dbo.Shippers', 'SELECT * FROM dbo.Shippers', (3, 1), (3, 3), 'every column'),
+                ('SELECT City FROM dbo.Customers', 'SELECT DISTINCT City FROM dbo.Customers', (91, 1), (69, 1), 'repeat'),
+                ('SELECT a FROM t WHERE x = 1 OR y = 2', 'SELECT a FROM t WHERE x = 1 AND y = 2', (9, 1), (2, 1), 'pass both'),
+                ('SELECT AVG(a) OVER (ORDER BY b ROWS BETWEEN 3 PRECEDING AND CURRENT ROW) FROM t', 'SELECT AVG(a) OVER (ORDER BY b ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) FROM t', (9, 1), (9, 1), 'How many belong before it'),
+                ('SELECT a FROM t WHERE x > 20', 'SELECT a FROM t WHERE x >= 20', (9, 1), (10, 1), 'exactly on it'),
+                ('SELECT TOP 5 a FROM t ORDER BY b', 'SELECT TOP 5 a FROM t ORDER BY b DESC', (5, 1), (5, 1), 'Which end')]:
+                got = await say(q, ref, r, x); check(want in got, f'coach: {want} ({got})')
+            check(await say('SELECT a FROM t WHERE x IN (SELECT y FROM u)', 'SELECT a FROM t JOIN u ON x = y', (3, 1), (4, 1)) == '', 'coach: quiet when the query is built another way'); await pg.context.close()
+            # 9. a wrong word in a gap: the gap's own clue, on the first try, beside the verdict
+            pg = await lesson(b, url, 'wf-04-running-totals'); await task(pg, 'f-frame'); await pg.fill('.blist input, .blank', '3'); await press(pg); t = await pg.inner_text('.task .fb')
+            check('the current month is one of them' in t and 'sorted' not in t, f'gap: its own clue first ({t[:90]!r})'); await pg.context.close()
+            pg = await lesson(b, url, 'fq-02-select-columns')
+            for i in range(await pg.locator('.tpip').count()):
+                await pg.locator('.tpip').nth(i).click(); await pg.wait_for_timeout(200)
+                if await pg.locator('.task.t-fill').count(): break
+            await pg.fill('.blist input, .blank', 'WHERE'); await press(pg); one = await pg.inner_text('.task .fb'); await pg.fill('.blist input, .blank', 'SELECT'); await press(pg); two = await pg.inner_text('.task .fb')
+            check('FROM' not in one and 'semicolon' not in two and 'two queries' not in two, f'gap: no answer, no talk of other queries ({one[:90]!r} / {two[:90]!r})'); await pg.context.close()
+            # 10. typing: the whole question is a labeled tap away; a function key replaces the one tapped into
+            pg = await lesson(b, url, 'fq-01-what-is-a-table', '360'); await task(pg, 'w-customers'); await pg.locator('.task .CodeMirror').click(); await pg.wait_for_timeout(500)
+            check('Full question' in await pg.evaluate("getComputedStyle(document.querySelector('.tysum'), '::after').content"), 'typing bar: Full question'); await shot(pg, 'typing')
+            await pg.click('.tysum:visible'); await pg.wait_for_timeout(200); check('Around the Horn' in await pg.inner_text('.tyfull:visible'), 'and it opens'); await pg.context.close()
+            # 11. on your own: one a week, written down honestly, shown over time
+            done8 = {i: 'done' for i in ['FQ1.1', 'FQ1.2', 'FQ1.3', 'FQ1.4', 'FQ1.5', 'FQ1.6', '6.1', '6.2']}; known = {t: {'testedOut': '2026-01-01'} for t in ('first-query', 'filtering', 'transforming', 'summarising')}
+            st = dict(MID, progress=done8, learnTopics=known, solo={'now': None, 'done': [{'id': '6.1', 'at': '2026-01-05', 'help': False, 'tries': 4, 'short': 'x'}]})
+            pg = await open_(b, url, '412', st, 'home'); check(await pg.locator('#soloCard').count() == 1 and await pg.locator('#dayCard').count() == 0, 'a card for this week, in the shop card\'s place'); await shot(pg, 'solo')
+            if await pg.locator('#soloCard').count():
+                await pg.click('#soloGo'); await pg.wait_for_selector('#main .CodeMirror'); await pg.wait_for_timeout(500); qid = (await pg.inner_text('#qid')).strip()
+                sol = next(e for e in json.loads((ROOT / 'site/questions.json').read_text())['exercises'] if e['id'] == qid)['queries'][0]['tsql']
+                await pg.evaluate(SET, sol); await pg.click('#checkBtn'); await pg.wait_for_selector('#status.pass'); t = await pg.inner_text('#status')
+                check('On your own, first try. 2 of 2 solved without help so far.' in t and 'took 4 checks. The latest took 1.' in t, f'{qid}: said once, with how far they have come ({t[:170]!r})'); await shot(pg, 'solo-done')
+                await pg.evaluate("location.hash = '#home'"); await pg.wait_for_timeout(700); check(not await pg.locator('#soloCard').count(), 'one a week')
+                await pg.evaluate("location.hash = '#path'"); await pg.wait_for_timeout(700); check('2 of 2 solved without help' in (await pg.text_content('#canSolo') if await pg.locator('#canSolo').count() else ''), 'Path keeps the record')
+            check(not pg.errs, f'no errors {pg.errs}'); await pg.context.close()
+            pg = await open_(b, url, '412', MID, 'home'); check(not await pg.locator('#soloCard').count(), 'not before eight questions'); await pg.context.close()
             await b.close()
     print('\n%s' % ('ALL PASS' if not fails else f'{len(fails)} FAILED')); sys.exit(bool(fails))
 if __name__ == '__main__': asyncio.run(main())

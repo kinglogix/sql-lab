@@ -456,16 +456,16 @@ function plEnd(){
   head.append(el('h1',{class:'ckdone',id:'plTitle',text: strong ? "You're well along" : start ? `Start with ${plTitle(start)}` : "You're all set",tabindex:'-1'}),
     el('p',{class:'cksub',id:'plKnown',text: !known.length ? 'A fresh start is a good place. No rush.' : `Looks familiar: ${plList(known)}.`}));
   if (!strong && start && stopMeta(start)?.plain) head.querySelector('#plTitle').after(el('p',{class:'cknote plplain',text:stopMeta(start).plain}));
+  if (known.length) head.append(el('p',{class:'cknote',id:'plSkipNote',text: known.length === 1 ? 'You can probably skip that one. It stays open if you want it.' : 'You can probably skip those. They stay open if you want them.'}));
   // say why: what was missed, and what was never asked
   const missed = s.ids.filter((id, i) => s.res[i] === 'fuzzy').map(id => CK.by[id]), asked = new Set(s.ids.slice(0, s.res.length).map(id => CK.by[id].stop));
   const unasked = plStops().filter(x => x.kind === 'learn' && !optionalSec(x.section) && !asked.has(x.id) && !tested.includes(x.id)).map(x => plTitle(x.id)).filter((x, i, a) => a.indexOf(x) === i);
   if (missed.length) head.append(el('details',{class:'cknote plmiss',id:'plMissed'}, el('summary',{text:`Missed: ${plList(missed.map(c => plTitle(c.stop)))}`}),
     ...missed.map(c => { const p = el('p',{}); p.innerHTML = '<b>' + esc(plTitle(c.stop)) + '.</b> ' + md(c.explain || '').replace(/^<p>|<\/p>\s*$/g, ''); return p; })));
   if (unasked.length) head.append(el('p',{class:'cknote',id:'plUnasked',text:`Not checked: ${unasked.length > 4 ? `the ${unasked.length} topics after that` : plList(unasked)}.`}));
-  if (known.length) head.append(el('p',{class:'cknote',id:'plSkipNote',text:'You can probably skip these. They stay open if you want them.'}));
   if (pl.result.note) head.append(el('p',{class:'cknote',id:'plEarlier',text:pl.result.note}));
   wrap.append(head);
-  if (strong) wrap.append(el('section',{class:'ckbox plreal',id:'plReal','aria-label':'Real requests'}, el('span',{class:'cklabel',text:'Real requests'}),
+  if (strong) wrap.append(el('section',{class:'ckbox plreal',id:'plReal','aria-label':'Real requests'}, el('span',{class:'cklabel',text:'Best next step: a real request'}),
     el('p',{class:'ckdesk',text:strong.r.title}), el('p',{class:'cknote',text:strong.r.who})));
   const go_ = strong
     ? [el('button',{class:'btn ckbtn primary',type:'button',id:'plRequest',text:'Work through a real request',onclick:() => leave(false, '#request-' + strong.id)}),

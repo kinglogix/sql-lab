@@ -6,7 +6,7 @@
   "title": "Month by month",
   "summary": "One row for each month, and dates moved on or back.",
   "dataset": "northwind",
-  "minutes": 10,
+  "minutes": 13,
   "difficulty": 2,
   "concepts": [
     "dates",
@@ -345,7 +345,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "concepts": [
         "dates",
         "group-by"

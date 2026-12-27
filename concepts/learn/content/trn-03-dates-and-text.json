@@ -6,7 +6,7 @@
   "title": "Parts of a date and gaps",
   "summary": "Pull the year or month out of a date and count the gap between two dates.",
   "dataset": "northwind",
-  "minutes": 9,
+  "minutes": 12,
   "difficulty": 1,
   "concepts": [
     "select",
@@ -455,7 +455,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "concepts": [
         "dates"
       ],

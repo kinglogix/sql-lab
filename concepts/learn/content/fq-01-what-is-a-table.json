@@ -6,7 +6,7 @@
   "title": "Reading a table",
   "summary": "Name the parts of a table, then ask it a small question with SELECT and FROM.",
   "dataset": "northwind",
-  "minutes": 6,
+  "minutes": 7,
   "difficulty": 1,
   "concepts": [
     "select"
@@ -279,7 +279,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 3,
+      "minutes": 4,
       "concepts": [
         "select"
       ],

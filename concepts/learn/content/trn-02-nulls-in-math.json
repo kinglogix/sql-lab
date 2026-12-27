@@ -6,7 +6,7 @@
   "title": "NULLs in math, and dividing safely",
   "summary": "Keep NULLs from spoiling a calculation and avoid dividing by zero.",
   "dataset": "northwind",
-  "minutes": 8,
+  "minutes": 11,
   "difficulty": 1,
   "concepts": [
     "select",
@@ -72,10 +72,15 @@
         ],
         "expected": {
           "rowCount": 9,
-          "columns": ["LastName", "boss_id"]
+          "columns": [
+            "LastName",
+            "boss_id"
+          ]
         },
         "explain": "Fuller reports to nobody, so his NULL becomes 0.",
-        "concepts": ["nulls"]
+        "concepts": [
+          "nulls"
+        ]
       }
     ]
   },
@@ -90,41 +95,41 @@
         "safe-divide"
       ],
       "blocks": [
-       {
-        "type": "text",
-        "md": "The same receipt, after a coffee spill."
-       },
-       {
-        "type": "visual",
-        "id": "smudged-receipt",
-        "alt": "The receipt with the tea price smudged. HowMany * Price gives NULL for the tea line only; the other totals are 6, 3 and 8. ISNULL(Price, 0) puts a 0 over the smudge, so the tea total shows 0. Then 4 teas are shared between 0 tables: 4 / NULLIF(0, 0) gives NULL instead of an error."
-       },
-       {
-        "type": "text",
-        "md": "On a real SQL Server, dividing by zero makes the whole query **fail**, so wrap the divisor: `NULLIF(y, 0)`."
-       },
-       {
-        "type": "callout",
-        "variant": "bridge",
-        "tools": {
-         "tableau": {
-          "title": "Tableau: ZN and IFNULL",
-          "md": "Tableau's `ZN([x])` and `IFNULL([x], 0)` do what `ISNULL(x, 0)` does here. `NULLIF` has no Tableau twin. In a calculated field you would write an IF to avoid the zero."
-         },
-         "excel": {
-          "title": "Excel: blanks count as zero",
-          "md": "Careful, Excel is gentler than SQL: a blank cell counts as 0 in `=A2+B2`, but in SQL a NULL makes the whole answer NULL. To avoid dividing by zero, something like `=IF(B2=0, \"\", A2/B2)` does the job of `NULLIF`."
-         },
-         "powerbi": {
-          "title": "Power BI: COALESCE and DIVIDE",
-          "md": "`COALESCE([x], 0)` does what `ISNULL(x, 0)` does here. `DIVIDE([a], [b])` returns blank when `[b]` is zero, which is what `NULLIF` is for."
-         },
-         "pandas": {
-          "title": "pandas: fillna and replace",
-          "md": "A missing value (NaN) makes the answer NaN, like NULL. `df[\"x\"].fillna(0)` is `ISNULL(x, 0)`. `df[\"a\"] / df[\"b\"].replace(0, np.nan)` is `NULLIF`."
-         }
+        {
+          "type": "text",
+          "md": "The same receipt, after a coffee spill."
+        },
+        {
+          "type": "visual",
+          "id": "smudged-receipt",
+          "alt": "The receipt with the tea price smudged. HowMany * Price gives NULL for the tea line only; the other totals are 6, 3 and 8. ISNULL(Price, 0) puts a 0 over the smudge, so the tea total shows 0. Then 4 teas are shared between 0 tables: 4 / NULLIF(0, 0) gives NULL instead of an error."
+        },
+        {
+          "type": "text",
+          "md": "On a real SQL Server, dividing by zero makes the whole query **fail**, so wrap the divisor: `NULLIF(y, 0)`."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: ZN and IFNULL",
+              "md": "Tableau's `ZN([x])` and `IFNULL([x], 0)` do what `ISNULL(x, 0)` does here. `NULLIF` has no Tableau twin. In a calculated field you would write an IF to avoid the zero."
+            },
+            "excel": {
+              "title": "Excel: blanks count as zero",
+              "md": "Careful, Excel is gentler than SQL: a blank cell counts as 0 in `=A2+B2`, but in SQL a NULL makes the whole answer NULL. To avoid dividing by zero, something like `=IF(B2=0, \"\", A2/B2)` does the job of `NULLIF`."
+            },
+            "powerbi": {
+              "title": "Power BI: COALESCE and DIVIDE",
+              "md": "`COALESCE([x], 0)` does what `ISNULL(x, 0)` does here. `DIVIDE([a], [b])` returns blank when `[b]` is zero, which is what `NULLIF` is for."
+            },
+            "pandas": {
+              "title": "pandas: fillna and replace",
+              "md": "A missing value (NaN) makes the answer NaN, like NULL. `df[\"x\"].fillna(0)` is `ISNULL(x, 0)`. `df[\"a\"] / df[\"b\"].replace(0, np.nan)` is `NULLIF`."
+            }
+          }
         }
-       }
       ]
     },
     {
@@ -416,15 +421,32 @@
           ],
           "coach": "Look at the number after the division sign. What should happen if it is zero?",
           "example": "`NULLIF` returns NULL when its inputs match. Here 4 stays 4, while 0 becomes NULL.\n\n`SELECT NULLIF(4, 0) AS available, NULLIF(0, 0) AS missing;`",
-          "concepts": ["safe-divide"],
+          "concepts": [
+            "safe-divide"
+          ],
           "difficulty": 1,
           "warmup": true,
           "expected": {
             "rowCount": 10,
             "firstRows": [
-              ["Queso Cabrales", 30, 22, 1.3636363636363635],
-              ["Queso Manchego La Pastora", 0, 86, 0],
-              ["Gorgonzola Telino", 70, 0, null]
+              [
+                "Queso Cabrales",
+                30,
+                22,
+                1.3636363636363635
+              ],
+              [
+                "Queso Manchego La Pastora",
+                0,
+                86,
+                0
+              ],
+              [
+                "Gorgonzola Telino",
+                70,
+                0,
+                null
+              ]
             ]
           }
         },
@@ -444,14 +466,16 @@
             "rowCount": 12
           },
           "explain": "NULLIF turns a zero reorder level into NULL, so the division returns NULL instead of an error.",
-          "concepts": ["safe-divide"]
+          "concepts": [
+            "safe-divide"
+          ]
         }
       ]
     },
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "concepts": [
         "nulls",
         "safe-divide"

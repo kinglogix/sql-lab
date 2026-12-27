@@ -6,7 +6,7 @@
   "title": "One number from many rows",
   "summary": "Squash a whole column into a single answer with COUNT, SUM, AVG, MIN and MAX.",
   "dataset": "northwind",
-  "minutes": 7,
+  "minutes": 10,
   "difficulty": 1,
   "concepts": [
     "aggregate",
@@ -80,11 +80,16 @@
         "expected": {
           "rowCount": 1,
           "firstRows": [
-            [23, 861.89]
+            [
+              23,
+              861.89
+            ]
           ]
         },
         "explain": "One row, 23 orders. The WHERE runs first, then the aggregates squash what is left.",
-        "concepts": ["aggregate"],
+        "concepts": [
+          "aggregate"
+        ],
         "difficulty": 1
       }
     ]
@@ -342,13 +347,18 @@
             "WHERE ShipCountry = 'Norway';"
           ],
           "example": "A count tells you how many products there are. Adding their quantities tells you how many units are on the shelves.\n\n`SELECT COUNT(*) AS products, SUM(UnitsInStock) AS units FROM dbo.Products;`",
-          "concepts": ["aggregate"],
+          "concepts": [
+            "aggregate"
+          ],
           "difficulty": 1,
           "warmup": true,
           "expected": {
             "rowCount": 1,
             "firstRows": [
-              [6, 275.5]
+              [
+                6,
+                275.5
+              ]
             ]
           }
         },
@@ -367,11 +377,16 @@
           "expected": {
             "rowCount": 1,
             "firstRows": [
-              [0.02, 487.38]
+              [
+                0.02,
+                487.38
+              ]
             ]
           },
           "explain": "0.02 to 487.38. Two aggregates in one SELECT still give a single row.",
-          "concepts": ["aggregate"],
+          "concepts": [
+            "aggregate"
+          ],
           "difficulty": 1
         }
       ]
@@ -379,7 +394,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

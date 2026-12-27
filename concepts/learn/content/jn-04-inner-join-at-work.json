@@ -6,7 +6,7 @@
   "title": "INNER JOIN at work",
   "summary": "Join two tables, filter, sort, and know which rows a join leaves out.",
   "dataset": "northwind",
-  "minutes": 8,
+  "minutes": 11,
   "difficulty": 2,
   "concepts": [
     "join",
@@ -358,7 +358,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

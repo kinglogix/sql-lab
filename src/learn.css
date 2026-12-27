@@ -1007,12 +1007,14 @@ pre.scaffold.reflow{line-height:1.6!important}
 .finding tbody tr{cursor:pointer}
 .finding tbody td{padding-top:11px;padding-bottom:11px}
 .finding tbody tr:focus-visible{outline:2px solid var(--sky);outline-offset:-2px}
-.wout tbody tr.miss td{opacity:.55}
-.wout tbody tr.found td{background:var(--accent-soft,var(--panel));font-weight:700;box-shadow:inset 0 2px 0 var(--sky),inset 0 -2px 0 var(--sky)}
+:is(.wout,#pane) tbody tr.miss td{opacity:.55}
+:is(.wout,#pane) tbody tr.found td{background:var(--accent-soft,var(--panel));font-weight:700;box-shadow:inset 0 2px 0 var(--sky),inset 0 -2px 0 var(--sky)}
 /* The opening: rows from an earlier Run stay, clearly older than the query above them */
 :is(#firstQuery,#chapterLive) .gridwrap.stale{visibility:visible;opacity:.45}
 .plmiss summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:underline}
 .plmiss p{text-align:left;margin:6px 0}
 /* on a phone the key bar brings its own Check: one at a time */
 body.typing #plCheck{display:none}
+#pane .findask{padding:10px 14px 0}
+.sproof summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 #findRead .gridwrap{max-height:232px;overflow:auto;margin:10px 0 4px;text-align:left}
