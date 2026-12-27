@@ -5,19 +5,24 @@
    #sandbox          a blank editor on the world's data: run anything, nothing is checked
    Path is where you learn, Practice is where you play. Nothing here is locked or moves the Path; a solved question counts in both. */
 const DRILL_STOPS = {   // what a topic leans on (Path stop ids), said out loud and never enforced
+  dates:['transforming'], text:['transforming'], stacking:['filtering'], checking:['joins','summarising'], analysis:['ctes','window-functions'],
   'case-when':['filtering'], subqueries:['joins','summarising'], 'correlated-subqueries':['subqueries'], ctes:['summarising'], 'window-functions':['summarising'], challenges:[]};
 /* [route id, Path stop, question-bank lessons]. Names are never written here: a topic is called what its Path stop is called (src/learn/path.json). */
-const DRILL_NW = [
-  ['first','first-query',['FQ1']], ['filtering','filtering',['L6','L7','L8']], ['calculations','transforming',['TR2','TR3','L4','L5']], ['totals','summarising',['L1','L2','L3']],
-  ['joins','joins',['JN1','J']], ['case','case-when',['CA1','CA2','CA3','CA4','L9','L10']], ['subqueries','subqueries',['SQ1','SQ2','SQ3','SQ4','D']],
-  ['correlated','correlated-subqueries',['CO1','CO2','CO3','CO4']], ['with','ctes',['CT1','CT2','CT3','CT4']], ['windows','window-functions',['W1','W2','W3','W4','W5','W6']], ['challenges','challenges',['CH']]];
-const DRILL_WORLD = {games: {G1:'first-query', G2:'filtering', G3:'transforming', G4:'summarising', G5:'joins', G6:'case-when', G7:'subqueries', G8:'correlated-subqueries', G9:'ctes', G10:'window-functions', G11:'challenges'}};
-const stopMeta = id => (LRN.index && LRN.index.path && LRN.index.path.stops.find(s => s.id === id)) || null;
+const DRILL_NW = [   // in Path order
+  ['first','first-query',['FQ1']], ['filtering','filtering',['L6','L7','L8']], ['calculations','transforming',['TR2','L4','L5']], ['totals','summarising',['L1','L2','L3']],
+  ['joins','joins',['JN1','JN4','JN5','JN6','JN7','J']], ['dates','dates',['TR3','DT2','DT3']], ['text','text',['TX1','TX2','TX3']], ['case','case-when',['CA1','CA2','CA3','CA4','L9','L10']],
+  ['stacking','stacking',['ST1','ST2']], ['subqueries','subqueries',['SQ1','SQ2','SQ3','SQ4','CO1','D']], ['with','ctes',['CT1','CT2','CT3','CT4']], ['windows','window-functions',['W1','W2','W3','W4','W5','W6']],
+  ['checking','checking',['CK1','CK2']], ['challenges','challenges',['CH']], ['correlated','correlated-subqueries',['CO2','CO3','CO4']], ['analysis','analysis',['AN1','AN2','AN3','AN4']]];
+const DRILL_WORLD = {games: {G1:'first-query', G2:'filtering', G3:'transforming', G4:'summarising', G5:'joins', G6:'case-when', G7:'subqueries', G8:'correlated-subqueries', G9:'ctes', G10:'window-functions', G11:'challenges',
+  G12:'dates', G13:'text', G14:'stacking', G15:'checking', G16:'analysis'}};
+// a stop with no lessons yet is off the Path but still names its questions
+const stopMeta = id => { const P = LRN.index && LRN.index.path; return (P && (P.stops.find(s => s.id === id) || (P.hidden || []).find(s => s.id === id))) || null; };
 /* The topics of the world on screen, each with its question-bank lessons: [{id, stop, title, plain, lessons}]. Practice, the side list,
    Reference's notes and Next question all read this, so a topic has one name and one place everywhere. Lessons no topic claims get one of their own. */
 function topicGroups(){
   const ls = lessonsAll(), world = DRILL_WORLD[dsId] || {};
-  const specs = dsId === LDS ? DRILL_NW : ls.filter(l => world[l.id]).map(l => [l.id.toLowerCase(), world[l.id], [l.id]]);
+  const order = (LRN.index && LRN.index.path && LRN.index.path.order) || [], at = id => order.indexOf(id);
+  const specs = dsId === LDS ? DRILL_NW : ls.filter(l => world[l.id]).map(l => [l.id.toLowerCase(), world[l.id], [l.id]]).sort((a, b) => at(a[1]) - at(b[1]));
   const out = specs.map(([id, stop, ids]) => { const m = stopMeta(stop), mine = ids.map(i => ls.find(l => l.id === i)).filter(Boolean);
     return {id, stop, title: m ? m.title : (mine[0] || {}).title || id, plain: m ? m.plain || '' : '', lessons: mine}; });
   const used = new Set(out.flatMap(t => t.lessons)), rest = ls.filter(l => !used.has(l));
@@ -116,7 +121,7 @@ function strongRequest(){
   return {id, r: bigRequests[id], lessons, begun: begun(id)};
 }
 const STRONG_LEFT = 6;
-const lessonsLeft = () => pathStops().reduce((n, o) => n + (o.kind === 'learn' && o.topic && !o.done ? o.ts.of - o.ts.done : 0), 0);
+const lessonsLeft = () => pathStops().reduce((n, o) => n + (o.kind === 'learn' && o.topic && !o.done && !o.optional ? o.ts.of - o.ts.done : 0), 0);
 const farAlong = () => !!LRN.index && !!(store.get('placement', null)?.tested || []).length && lessonsLeft() <= STRONG_LEFT;
 function requestCard(){
   const n = Object.keys(reports).length + Object.keys(bigRequests).length, d = reqDone();

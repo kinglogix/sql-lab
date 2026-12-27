@@ -1244,6 +1244,24 @@
     ]
    }
   ],
+  "order": [
+   "first-query",
+   "filtering",
+   "transforming",
+   "summarising",
+   "joins",
+   "dates",
+   "text",
+   "case-when",
+   "stacking",
+   "subqueries",
+   "ctes",
+   "window-functions",
+   "checking",
+   "challenges",
+   "correlated-subqueries",
+   "analysis"
+  ],
   "hidden": [
    {
     "id": "text",

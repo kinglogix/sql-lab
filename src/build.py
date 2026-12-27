@@ -131,7 +131,7 @@ for f in sorted(content.glob('*.json')):
         print('WARNING: lesson file not in the course map, left out:', f.name)
 have = {t['id'] for t in index['topics']}
 shown = [x for x in path['stops'] if x['kind'] != 'learn' or x['topic'] in have]
-index['path'] = dict(path, stops=shown, hidden=[x for x in path['stops'] if x not in shown])
+index['path'] = dict(path, order=[x['id'] for x in path['stops']], stops=shown, hidden=[x for x in path['stops'] if x not in shown])
 qids = {e['id'] for e in json.loads((root/'site'/dsets['northwind']['questions']).read_text())['exercises']}
 for topic in index['topics']:
     metas = []

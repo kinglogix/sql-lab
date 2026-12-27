@@ -987,3 +987,11 @@ pre.scaffold.reflow{line-height:1.6!important}
   :root .lfin{padding-bottom:22px;max-height:calc(100dvh - 48px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 }
 @media (min-width:761px) and (max-width:1180px){ :root aside.drawer{padding-bottom:env(safe-area-inset-bottom,0px)} }
+
+/* the grown course map: more stops, a side trail for the optional ones */
+.pmap.grown .stop .lb{white-space:normal;width:max-content;max-width:clamp(104px,11vw,150px)}
+.pmap .mapopt{position:absolute;left:0;right:0;margin:0;text-align:center;font-size:12.5px;color:var(--muted);pointer-events:none}
+.pmap .mapopt b{font-family:var(--round);font-weight:600;color:var(--fg)}
+.topic .pnew{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
+.llist li .ttag{margin-left:8px}
+.plist li.sechd.opt{flex-wrap:wrap} .plist li.sechd.opt small{width:100%}
