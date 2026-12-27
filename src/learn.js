@@ -234,7 +234,7 @@ function lmd(s){ // markdown-lite with *italic*; fenced code blocks look like ev
   return md(s).replace(/<pre class="code"><code>([\s\S]*?)<\/code><\/pre>/g, (_, c) => `<pre class="lsql">${sqlHTML(unesc(c))}</pre>`).replace(/(^|[\s(>])\*([^*\s][^*<]*?)\*(?=[\s.,;:!?)<]|$)/g, '$1<em>$2</em>');
 }
 function lmdInline(s){ return lmd(s).replace(/^<p>|<\/p>$/g, ''); }
-const SQLKW = /\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|PARTITION BY|OVER|AS|AND|OR|NOT|IN|IS|NULL|ON|JOIN|LEFT|INNER|WITH|CASE|WHEN|THEN|ELSE|END|DESC|ASC|TOP|DISTINCT|ROWS|RANGE|BETWEEN|UNBOUNDED|PRECEDING|FOLLOWING|CURRENT ROW|LIKE|EXISTS)\b/g;
+const SQLKW = /\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|PARTITION BY|OVER|AS|AND|OR|NOT|IN|IS|NULL|ON|JOIN|LEFT(?!\()|RIGHT(?!\()|FULL|OUTER|CROSS|INNER|UNION|ALL|EXCEPT|INTERSECT|WITHIN GROUP|WITH|CASE|WHEN|THEN|ELSE|END|DESC|ASC|TOP|DISTINCT|ROWS|RANGE|BETWEEN|UNBOUNDED|PRECEDING|FOLLOWING|CURRENT ROW|LIKE|EXISTS)\b/g;
 function sqlHTML(s, hl){
   let h = esc(s).replace(/('[^']*')/g, '\u0001$1\u0002').replace(SQLKW, '<span class="kw">$1</span>').replace(/\u0001(.*?)\u0002/g, '<span class="str">$1</span>');
   for (const x of (hl || [])) { const e = esc(x); const i = h.indexOf(e); if (i >= 0) h = h.slice(0, i) + '<span class="hi">' + e + '</span>' + h.slice(i + e.length); }
