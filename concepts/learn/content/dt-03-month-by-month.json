@@ -453,9 +453,9 @@
             "`LAG` puts the row above beside this one."
           ],
           "cheatsheet": [
-            "DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1)",
-            "EOMONTH(OrderDate)",
-            "DATEADD(month, 1, OrderDate)"
+            "DATEFROMPARTS(YEAR(d), MONTH(d), 1)",
+            "EOMONTH(d)",
+            "DATEADD(month, 1, d)"
           ],
           "next": "tx-01-tidy-text",
           "sky": "Name the month by its first day, year included."

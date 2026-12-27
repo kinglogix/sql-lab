@@ -348,26 +348,6 @@
           ]
         },
         {
-          "type": "predict",
-          "id": "p-month",
-          "ask": "value",
-          "question": "Order 10248 was placed on 1996-07-04. What does order_month show?",
-          "sql": [
-            "SELECT MONTH(OrderDate) AS order_month",
-            "FROM dbo.Orders",
-            "WHERE OrderID = 10248;"
-          ],
-          "answer": 7,
-          "cell": {
-            "row": 0,
-            "column": "order_month"
-          },
-          "explain": "MONTH gives 7 for July.",
-          "concepts": [
-            "dates"
-          ]
-        },
-        {
           "type": "fill",
           "id": "f-year",
           "prompt": "Show each order with its year. Fill in the function.",

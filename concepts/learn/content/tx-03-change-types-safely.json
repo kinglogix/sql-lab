@@ -213,7 +213,8 @@
           "md": "Two integers give an integer: 7 / 2 is 3. Change one side to a decimal first.",
           "sql": [
             "SELECT 7 / 2 AS Whole,",
-            "       CAST(7 AS DECIMAL(10, 2)) / 2 AS Exact;"
+            "       CAST(7 AS DECIMAL(10, 2))",
+            "         / 2 AS Exact;"
           ],
           "expected": {
             "firstRows": [

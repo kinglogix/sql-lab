@@ -67,7 +67,6 @@ V.add('month-drawer', {
       var tk = txt('ev-in sqv-off', e, 'in');
       R.push({ el: e, tag: tk });
     });
-    var key = say(S, 'Four slips, in the order they came in');
     Q.show(m, [['SELECT SlipID, PlacedAt', ''], ['FROM Slips;', '']]);
     R.forEach(function (r, i) { ans(r.el, [i + 1, SLIPS[i][2]]); });
     function pick(n, dl) {
@@ -84,18 +83,18 @@ V.add('month-drawer', {
         Q.show(m, between);
         R.forEach(function (r) { unans(r.el); });
         ['jun1', 'jun30'].forEach(function (k, i) { off(edge[k], false); m.from(edge[k], { opacity: 0, transform: 'scaleX(0)' }, 600, i * 500); });
-        note(key, m, '’2026-06-30’ is where June 30 starts');
+       
         return 1400;
       }],
       ['BETWEEN keeps what lies from one midnight to the other. The 3:30 PM slip on June 30 is left out: 2 slips', function () {
-        pick(2, 100); note(key, m, '2 slips. June has 3');
+        pick(2, 100);
         return 1700;
       }],
       ['From June 1, and before July 1. The line moves to the next midnight, and all of June is in: 3 slips', function () {
         Q.show(m, [['SELECT SlipID, PlacedAt', ''], ['FROM Slips', ''], ['WHERE PlacedAt >= \'2026-06-01\'', 'from', 1], ['  AND PlacedAt < \'2026-07-01\';', 'before', 1]]);
         edge.jun30.classList.add('ev-old'); m.from(edge.jun30, { opacity: 1 }, 400);
         off(edge.jul1, false); m.from(edge.jul1, { opacity: 0, transform: 'translateY(-58px)' }, 800, 100);
-        pick(3, 700); note(key, m, '3 slips: all of June, none of July');
+        pick(3, 700);
         return 2000;
       }]
     ] };
@@ -140,7 +139,7 @@ function pages(S, m, parts) {
       Q.show(m, [['SELECT MONTH(OrderDate) AS Mo,', '', 1], ['  COUNT(*) AS Orders', ''], ['FROM Slips', ''], ['GROUP BY MONTH(OrderDate);', 'month only', 1]]);
       fill([[byNo[6], 6], [byNo[7], 7]], function (c) { return byNo[c.d[2]]; }, 100);
       chips[0].el.classList.add('ev-odd');
-      note(key, m, 'Two years mixed on the June page');
+      gone(key);
       return 2000;
     }],
     ['DATEFROMPARTS names each month by its first day, year and all. Now there are three pages', function () {
@@ -149,7 +148,7 @@ function pages(S, m, parts) {
       full.forEach(function (p) { gone(p.el, false); m.from(p.el, { opacity: 0 }, 350); });
       wall.classList.add('ev-three');
       fill([[full[0], '2025-06-01'], [full[1], '2026-06-01'], [full[2], '2026-07-01']], function (c) { return full[c.d[1] === 2025 ? 0 : c.d[2] === 6 ? 1 : 2]; }, 200);
-      note(key, m, '1, 2 and 2: one row for each month');
+      gone(key);
       return 2100;
     }]
   ] };
@@ -426,10 +425,10 @@ K.css('\n' + [
   '.ev-drawer,.ev-loose,.ev-pages,.ev-cal,.ev-shelf,.ev-tags,.ev-kitchen,.ev-err{max-width:440px;margin-left:auto;margin-right:auto}',
   /* the drawer */
   '.ev-drawer{margin-top:10px;padding:0 8px 8px;border:2px solid ' + ink + ';border-radius:8px 8px 14px 14px;background:var(--ev-wood)}',
-  '.ev-front{display:flex;justify-content:center;align-items:center;gap:14px;padding:4px 0}.ev-knob{width:11px;height:11px;border-radius:50%;border:1.6px solid ' + ink + ';background:' + card + '}',
+  '.ev-front{display:flex;justify-content:center;align-items:center;gap:14px;padding:2px 0}.ev-knob{width:11px;height:11px;border-radius:50%;border:1.6px solid ' + ink + ';background:' + card + '}',
   '.ev-plate{padding:0 9px;border:1.6px solid ' + ink + ';border-radius:4px;background:' + card + ';font:600 12px/1.6 ' + sa + ';color:' + fg + '}',
-  '.ev-inner{display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:7px;background:color-mix(in srgb,' + ink + ' 16%,' + card + ')}',
-  '.ev-slip{display:grid;grid-template-columns:26px 52px minmax(0,1fr) 30px;gap:5px;align-items:center;padding:4px 8px;border:1.6px solid ' + ink + ';border-top:6px solid ' + ac + ';border-radius:4px 4px 8px 8px;background:' + card + ';color:' + fg + '}',
+  '.ev-inner{display:flex;flex-direction:column;gap:3px;padding:4px 6px;border-radius:7px;background:color-mix(in srgb,' + ink + ' 16%,' + card + ')}',
+  '.ev-slip{display:grid;grid-template-columns:26px 52px minmax(0,1fr) 30px;gap:5px;align-items:center;padding:1px 8px 2px;border:1.6px solid ' + ink + ';border-top:5px solid ' + ac + ';border-radius:4px 4px 8px 8px;background:' + card + ';color:' + fg + '}',
   '.ev-no{font:12px/1 ' + mo + ';color:' + mu + '}.ev-day{font:700 14px/1.3 ' + sa + ';white-space:nowrap}.ev-time{font:13px/1.3 ' + mo + ';white-space:nowrap}',
   '.ev-in{justify-self:end;padding:0 5px;border-radius:999px;border:1.6px solid ' + ink + ';background:' + lit + ';font:700 12px/17px ' + sa + '}',
   '.ev-slip.ev-kept{background:color-mix(in srgb,var(--warn,#a87824) 16%,' + card + ')}.ev-slip.ev-faded{opacity:.45}',
@@ -437,12 +436,12 @@ K.css('\n' + [
   '.ev-et{padding:0 6px;border-radius:5px;background:' + card + ';font:700 12px/18px ' + mo + ';color:' + pink + ';white-space:nowrap}.ev-edge.ev-old{opacity:.5}.ev-edge.ev-old::before,.ev-edge.ev-old::after{border-top-style:dashed}',
   /* slips and month pages */
   '.ev-loose{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin-top:10px}',
-  '.ev-chip{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:2px 3px;border:1.6px solid ' + ink + ';border-radius:4px 4px 8px 8px;background:' + card + ';color:' + fg + ';font:12px/1.3 ' + sa + ';white-space:nowrap}.ev-chip b{font-size:12.5px}',
+  '.ev-chip{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:2px 3px;border:1.6px solid ' + ink + ';border-radius:4px 4px 8px 8px;background:' + card + ';color:' + fg + ';font:12px/1.15 ' + sa + ';white-space:nowrap}.ev-chip b{font-size:12.5px}.ev-pb .ev-yr{line-height:1.1}',
   '.ev-chip.ev-odd{border-color:' + pink + ';border-style:dashed}.ev-yr{font:12px/1.3 ' + mo + ';color:' + mu + '}',
   '.ev-pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px;align-items:stretch}.ev-pages.ev-three{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}',
   '.ev-page{position:relative;display:flex;flex-direction:column;align-items:center;border:1.8px solid ' + ink + ';border-radius:6px 6px 12px 12px;background:' + card + ';padding-bottom:5px}',
   '.ev-ph{display:flex;flex-direction:column;align-items:center;align-self:stretch;padding:4px 0 2px;border-radius:4px 4px 0 0;border-bottom:1.6px solid ' + ink + ';background:color-mix(in srgb,' + ac + ' 22%,' + card + ');color:' + fg + '}.ev-ph b{font:600 13px/1.3 ' + sa + '}.ev-ph .ev-yr{color:' + fg + '}',
-  '.ev-pb{display:flex;flex-direction:column;justify-content:flex-start;gap:4px;padding:5px 2px;min-height:118px}',
+  '.ev-pb{display:flex;flex-direction:column;justify-content:flex-start;gap:4px;padding:3px 2px;gap:3px;min-height:100px}',
   '.ev-count{min-width:26px;height:26px;border-radius:50%;border:1.8px solid ' + ink + ';background:' + lit + ';text-align:center;font:700 13px/23px ' + mo + ';color:' + fg + '}',
   '.ev-cal{margin-top:10px;width:min(100%,252px);border:2px solid ' + ink + ';border-radius:8px 8px 14px 14px;background:' + card + '}',
   '.ev-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;padding:4px;min-height:152px;align-content:start;transform-origin:top;text-align:center;color:' + fg + '}',
@@ -480,6 +479,6 @@ K.css('\n' + [
   '.ev-q{font:700 13px/22px ' + mo + '}.ev-first{display:inline-block;background:' + lit + ';border-bottom:2px solid ' + ink + '}.ev-g{font:700 12px/20px ' + mo + ';color:' + kw + '}',
   '.ev-note.ev-bad{border:2px dashed ' + pink + '}',
   '.ev-err{margin-top:8px;padding:5px 9px;border:2px solid ' + pink + ';border-radius:8px;background:color-mix(in srgb,' + pink + ' 12%,' + card + ');font:600 12.5px/1.4 ' + sa + ';color:' + fg + '}',
-  '@container (max-width:300px){.ev-slip{grid-template-columns:20px 48px minmax(0,1fr) 26px;gap:3px;padding:4px 5px}.ev-chip{min-width:42px}.ev-pages.ev-three .ev-chip{min-width:0}.ev-shelf{gap:3px}.ev-label{letter-spacing:-.08em;padding:1px 2px}.ev-tin .ev-was{letter-spacing:-.1em}.ev-tag{padding-left:14px}.ev-hole{left:3px}.ev-ch{font-size:13px}.ev-kitchen{grid-template-columns:96px minmax(0,1fr);gap:5px}.ev-note{padding:3px 5px}}'
+  '@container (max-width:300px){.ev-slip{grid-template-columns:20px 48px minmax(0,1fr) 26px;gap:3px;padding:1px 5px 2px}.ev-chip{min-width:42px}.ev-pages.ev-three .ev-chip{min-width:0}.ev-shelf{gap:3px}.ev-label{letter-spacing:-.08em;padding:1px 2px}.ev-tin .ev-was{letter-spacing:-.1em}.ev-tag{padding-left:14px}.ev-hole{left:3px}.ev-ch{font-size:13px}.ev-kitchen{grid-template-columns:96px minmax(0,1fr);gap:5px}.ev-note{padding:3px 5px}}'
 ].join('\n'));
 })();

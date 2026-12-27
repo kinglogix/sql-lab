@@ -1,0 +1,185 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "games",
+  "module": {
+    "id": "course",
+    "title": "Course additions",
+    "course": "intermediate"
+  },
+  "lessons": [
+    {
+      "id": "G12",
+      "module": "course",
+      "title": "Dates in the arena",
+      "notes": "**PlayedAt and PurchasedAt carry a time.**\n```sql\nWHERE PlayedAt >= '2026-03-01' AND PlayedAt < '2026-04-01'\nDATEFROMPARTS(YEAR(d), MONTH(d), 1)\nDATEDIFF(day, start, end)\nEOMONTH(d)\n```"
+    },
+    {
+      "id": "G13",
+      "module": "course",
+      "title": "Text in the arena",
+      "notes": "**Cut, clean and join names.**\n```sql\nLEFT(Name, CHARINDEX(':', Name) - 1)\nUPPER(REPLACE(Map, ' ', '-'))\nSTRING_AGG(Name, ', ') WITHIN GROUP (ORDER BY Name)\nTRY_CAST(RIGHT(Handle, 2) AS INT)\n```"
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "G12",
+      "id": "G12.1",
+      "prompt": "The community manager is writing the March 2026 round-up and needs one number.\n\nReturn: one row with Matches, the number of matches in dbo.Matches played in March 2026. PlayedAt holds a date and a time.",
+      "hint": "PlayedAt has a time of day. Think about what the very last evening of the month looks like, and where the next month begins.",
+      "check": "1 row: 72 matches.",
+      "note": "A range up to, not including, April 1 keeps the whole of March 31.",
+      "short": "Matches in March",
+      "concepts": [
+        "dates",
+        "filter",
+        "aggregate"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT COUNT(*) AS Matches\nFROM dbo.Matches\nWHERE PlayedAt >= '2026-03-01'\n  AND PlayedAt < '2026-04-01';"
+        }
+      ]
+    },
+    {
+      "lesson": "G12",
+      "id": "G12.2",
+      "prompt": "The shop lead wants the first four months of 2026 side by side.\n\nReturn: MonthStart (the first day of the month), Purchases (how many) and Gems (the sum of Gems), from dbo.Purchases, for PurchasedAt from January through April 2026. Include refunded purchases. Sort by MonthStart.",
+      "hint": "Every purchase in one month needs the same label, with the year in it.",
+      "check": "4 rows. March has 149 purchases.",
+      "note": "Label each month by its first day, then group on that label.",
+      "short": "Gem shop by month",
+      "concepts": [
+        "dates",
+        "group-by"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT DATEFROMPARTS(YEAR(PurchasedAt), MONTH(PurchasedAt), 1) AS MonthStart,\n       COUNT(*) AS Purchases,\n       SUM(Gems) AS Gems\nFROM dbo.Purchases\nWHERE PurchasedAt >= '2026-01-01' AND PurchasedAt < '2026-05-01'\nGROUP BY DATEFROMPARTS(YEAR(PurchasedAt), MONTH(PurchasedAt), 1)\nORDER BY MonthStart;"
+        }
+      ]
+    },
+    {
+      "lesson": "G12",
+      "id": "G12.3",
+      "prompt": "Support wants to see how long players waited between buying and being refunded, for refunds made in May 2026.\n\nReturn: PurchaseID and DaysToRefund (table dbo.Purchases; days from PurchasedAt to RefundedAt) for purchases with a RefundedAt in May 2026. Sort by DaysToRefund from highest to lowest, then by PurchaseID.",
+      "hint": "Which date decides whether a row belongs to May? Which date does the counting start from?",
+      "check": "9 rows. Purchase 9817 is first, with 10 days.",
+      "note": "DATEDIFF counts midnights crossed, so a refund on the same day is 0.",
+      "short": "How fast were refunds?",
+      "concepts": [
+        "dates",
+        "filter"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT PurchaseID,\n       DATEDIFF(day, PurchasedAt, RefundedAt) AS DaysToRefund\nFROM dbo.Purchases\nWHERE RefundedAt >= '2026-05-01' AND RefundedAt < '2026-06-01'\nORDER BY DaysToRefund DESC, PurchaseID;"
+        }
+      ]
+    },
+    {
+      "lesson": "G12",
+      "id": "G12.4",
+      "prompt": "The events planner is checking the season calendar.\n\nReturn: Name, DaysLong and FirstMonthEnd (table dbo.Seasons). DaysLong counts every day of the season, including both StartsOn and EndsOn. FirstMonthEnd is the last day of the month in which the season starts. Sort by SeasonID.",
+      "hint": "Count a short stretch by hand, such as Monday to Friday, and compare it with what a gap between two dates gives.",
+      "check": "4 rows. Ember Rise lasts 92 days.",
+      "note": "A gap counts the steps between dates, so counting both ends takes one more.",
+      "short": "Season calendar",
+      "concepts": [
+        "dates",
+        "month-end"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT Name,\n       DATEDIFF(day, StartsOn, EndsOn) + 1 AS DaysLong,\n       EOMONTH(StartsOn) AS FirstMonthEnd\nFROM dbo.Seasons\nORDER BY SeasonID;"
+        }
+      ]
+    },
+    {
+      "lesson": "G13",
+      "id": "G13.1",
+      "prompt": "The shop page wants character and skin in separate columns for the Legendary skins.\n\nReturn: ItemID, CharacterName and SkinName (table dbo.Items) for Legendary items (Rarity 'Legendary') whose Name contains a colon, such as 'Vexra: Paper Lantern'. CharacterName is the text before the colon. SkinName is the text after the colon and the space. Sort by ItemID.",
+      "hint": "The colon sits in a different place in each name, so find it first. How many characters after it does the skin name begin?",
+      "check": "4 rows. The last is Vexra, Paper Lantern.",
+      "note": "CHARINDEX gives the place of the colon, and both cuts are measured from it.",
+      "short": "Split the skin names",
+      "concepts": [
+        "text",
+        "filter"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT ItemID,\n       LEFT(Name, CHARINDEX(':', Name) - 1) AS CharacterName,\n       SUBSTRING(Name, CHARINDEX(':', Name) + 2, LEN(Name)) AS SkinName\nFROM dbo.Items\nWHERE Rarity = 'Legendary'\n  AND Name LIKE '%:%'\nORDER BY ItemID;"
+        }
+      ]
+    },
+    {
+      "lesson": "G13",
+      "id": "G13.2",
+      "prompt": "The server team needs a code for every map that has been played.\n\nReturn: Map and MapCode (table dbo.Matches), one row for each different map. MapCode is the map name in capital letters with each space swapped for a hyphen, such as CINDER-MARKET. Sort by Map.",
+      "hint": "Two changes to the same text, and each map should appear once.",
+      "check": "6 rows.",
+      "note": "UPPER and REPLACE can wrap each other in either order.",
+      "short": "Map codes for the server",
+      "concepts": [
+        "text"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT DISTINCT Map,\n       UPPER(REPLACE(Map, ' ', '-')) AS MapCode\nFROM dbo.Matches\nORDER BY Map;"
+        }
+      ]
+    },
+    {
+      "lesson": "G13",
+      "id": "G13.3",
+      "prompt": "The patch notes list the characters of each role on a single line.\n\nReturn: Role and Characters (table dbo.Characters), where Characters is the Name values of that role in A to Z order, separated by a comma and a space. Sort by Role.",
+      "hint": "One row per role. How do many names become one value, and how do you say their order?",
+      "check": "5 rows, one for each role.",
+      "note": "STRING_AGG is an aggregate, so GROUP BY decides what shares a line.",
+      "short": "Roster by role",
+      "concepts": [
+        "text",
+        "group-by"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT Role,\n       STRING_AGG(Name, ', ') WITHIN GROUP (ORDER BY Name) AS Characters\nFROM dbo.Characters\nGROUP BY Role\nORDER BY Role;"
+        }
+      ]
+    },
+    {
+      "lesson": "G13",
+      "id": "G13.4",
+      "prompt": "A support agent is checking Japan's Gold players, whose handles often end in a number.\n\nReturn: Handle and Suffix (table dbo.Players) for players with Country 'JP' and Tier 'Gold'. Suffix is the last 2 characters of Handle as a whole number, or NULL if they are not a number. Sort by PlayerID.",
+      "hint": "Cut the end off first, then think about which conversion can cope with letters.",
+      "check": "4 rows. RustyBiscuit75 gives 75.",
+      "note": "Not every handle ends in digits, so a conversion that returns NULL is the safe one.",
+      "short": "Numbers in handles",
+      "concepts": [
+        "text",
+        "types"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT Handle,\n       TRY_CAST(RIGHT(Handle, 2) AS INT) AS Suffix\nFROM dbo.Players\nWHERE Country = 'JP'\n  AND Tier = 'Gold'\nORDER BY PlayerID;"
+        }
+      ]
+    }
+  ]
+}
