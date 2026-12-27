@@ -69,4 +69,4 @@ questions so no topic is empty in the other world. Real requests, different tabl
 - [x] Stacking, checking, analysis, challenges
 - [x] Later lessons shortened
 - [x] Independent learner walk-through and answer check
-- [ ] Kennis sees it, then it goes live
+- [x] Kennis approved it (2026-12-27); live
