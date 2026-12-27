@@ -384,11 +384,13 @@
             "COUNT(column) skips NULL; COUNT(*) does not."
           ],
           "cheatsheet": [
-            "SELECT 'Before join' AS Step, COUNT(*), SUM(Freight) FROM dbo.Orders",
+            "SELECT 'Before join' AS Step, COUNT(*) AS n",
+            "FROM dbo.Orders",
             "UNION ALL",
-            "SELECT 'After join', COUNT(*), SUM(o.Freight)",
+            "SELECT 'After join', COUNT(*)",
             "FROM dbo.Orders AS o",
-            "INNER JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID;"
+            "INNER JOIN dbo.[Order Details] AS d",
+            "    ON d.OrderID = o.OrderID;"
           ],
           "sky": "Checked and matching. That is a report worth sending."
         }
