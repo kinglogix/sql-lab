@@ -6,10 +6,25 @@
   "title": "Numbering rows: ROW_NUMBER, RANK, DENSE_RANK",
   "summary": "Put rows in order inside OVER and number them, and choose what happens when two rows tie.",
   "dataset": "northwind",
-  "minutes": 21,
+  "minutes": 12,
   "difficulty": 3,
-  "concepts": ["window", "row-number", "rank", "dense-rank", "partition-by"],
-  "prerequisites": { "lessons": ["wf-02-partition-by"], "concepts": ["partition-by", "group-by", "cte"] },
+  "concepts": [
+    "window",
+    "row-number",
+    "rank",
+    "dense-rank",
+    "partition-by"
+  ],
+  "prerequisites": {
+    "lessons": [
+      "wf-02-partition-by"
+    ],
+    "concepts": [
+      "partition-by",
+      "group-by",
+      "cte"
+    ]
+  },
   "objectives": [
     "Number rows with ROW_NUMBER, RANK and DENSE_RANK, and predict how each one handles ties.",
     "Add a tiebreaker to ORDER BY inside OVER so a ROW_NUMBER result is the same on every run.",
@@ -32,10 +47,15 @@
           "WHERE CategoryID = 1",
           "ORDER BY UnitPrice DESC, ProductID;"
         ],
-        "cell": { "row": 7, "column": "price_rank" },
+        "cell": {
+          "row": 7,
+          "column": "price_rank"
+        },
         "answer": 8,
         "explain": "8. RANK skips the places the tie used up: four products share 4th, so the next one is 8th. DENSE_RANK would say 5.",
-        "concepts": ["rank"]
+        "concepts": [
+          "rank"
+        ]
       },
       {
         "type": "predict",
@@ -55,7 +75,10 @@
           "ORDER BY CategoryID;"
         ],
         "choices": [
-          { "text": "ROW_NUMBER", "correct": true },
+          {
+            "text": "ROW_NUMBER",
+            "correct": true
+          },
           {
             "text": "RANK",
             "correct": false,
@@ -67,9 +90,13 @@
             "why": "DENSE_RANK also shares numbers between ties, so a category could return two rows."
           }
         ],
-        "expected": { "rowCount": 8 },
+        "expected": {
+          "rowCount": 8
+        },
         "explain": "ROW_NUMBER never repeats a number inside a partition, so `n = 1` is exactly one row per category. The `ProductID` tiebreaker decides which one wins a tie.",
-        "concepts": ["row-number"]
+        "concepts": [
+          "row-number"
+        ]
       },
       {
         "type": "write",
@@ -92,10 +119,16 @@
         "expected": {
           "rowCount": 9,
           "firstRows": [
-            [4, 81, 1]
+            [
+              4,
+              81,
+              1
+            ]
           ]
         },
-        "concepts": ["rank"]
+        "concepts": [
+          "rank"
+        ]
       }
     ]
   },
@@ -103,8 +136,12 @@
     {
       "kind": "understand",
       "title": "Three ways to count to six",
-      "minutes": 3,
-      "concepts": ["row-number", "rank", "dense-rank"],
+      "minutes": 2,
+      "concepts": [
+        "row-number",
+        "rank",
+        "dense-rank"
+      ],
       "blocks": [
         {
           "type": "visual",
@@ -113,7 +150,7 @@
         },
         {
           "type": "text",
-          "md": "Germany and the USA both have 122 orders. Who is 2nd? It depends on the function, and picking the right one is most of this lesson."
+          "md": "You have numbered rows with `ROW_NUMBER` in a CTE; here it is with its two siblings. Germany and the USA both have 122 orders. Who is 2nd? It depends on the function, and picking the right one is most of this lesson."
         },
         {
           "type": "text",
@@ -150,8 +187,12 @@
     {
       "kind": "see",
       "title": "Ranking countries and products",
-      "minutes": 5,
-      "concepts": ["row-number", "rank", "dense-rank"],
+      "minutes": 2,
+      "concepts": [
+        "row-number",
+        "rank",
+        "dense-rank"
+      ],
       "blocks": [
         {
           "type": "text",
@@ -172,14 +213,42 @@
             "GROUP BY ShipCountry",
             "ORDER BY orders DESC, ShipCountry;"
           ],
-          "highlight": ["ROW_NUMBER()", "RANK()", "DENSE_RANK()"],
+          "highlight": [
+            "ROW_NUMBER()",
+            "RANK()",
+            "DENSE_RANK()"
+          ],
           "expected": {
             "rowCount": 6,
-            "columns": ["ShipCountry", "orders", "row_num", "rnk", "dense_rnk"],
+            "columns": [
+              "ShipCountry",
+              "orders",
+              "row_num",
+              "rnk",
+              "dense_rnk"
+            ],
             "firstRows": [
-              ["Germany", 122, 1, 1, 1],
-              ["USA", 122, 2, 1, 1],
-              ["Brazil", 83, 3, 3, 2]
+              [
+                "Germany",
+                122,
+                1,
+                1,
+                1
+              ],
+              [
+                "USA",
+                122,
+                2,
+                1,
+                1
+              ],
+              [
+                "Brazil",
+                83,
+                3,
+                3,
+                2
+              ]
             ]
           },
           "tweaks": [
@@ -209,11 +278,46 @@
           "expected": {
             "rowCount": 12,
             "firstRows": [
-              [38, "Côte de Blaye", 263.5, 1, 1, 1],
-              [43, "Ipoh Coffee", 46, 2, 2, 2],
-              [2, "Chang", 19, 3, 3, 3],
-              [1, "Chai", 18, 4, 4, 4],
-              [35, "Steeleye Stout", 18, 5, 4, 4]
+              [
+                38,
+                "Côte de Blaye",
+                263.5,
+                1,
+                1,
+                1
+              ],
+              [
+                43,
+                "Ipoh Coffee",
+                46,
+                2,
+                2,
+                2
+              ],
+              [
+                2,
+                "Chang",
+                19,
+                3,
+                3,
+                3
+              ],
+              [
+                1,
+                "Chai",
+                18,
+                4,
+                4,
+                4
+              ],
+              [
+                35,
+                "Steeleye Stout",
+                18,
+                5,
+                4,
+                4
+              ]
             ]
           },
           "tweaks": [
@@ -231,8 +335,13 @@
     {
       "kind": "try",
       "title": "Your turn, with support",
-      "minutes": 7,
-      "concepts": ["row-number", "rank", "dense-rank", "partition-by"],
+      "minutes": 4,
+      "concepts": [
+        "row-number",
+        "rank",
+        "dense-rank",
+        "partition-by"
+      ],
       "blocks": [
         {
           "type": "predict",
@@ -248,9 +357,16 @@
             "GROUP BY ShipCountry",
             "ORDER BY orders DESC, ShipCountry;"
           ],
-          "cell": { "row": 2, "column": "rnk" },
+          "cell": {
+            "row": 2,
+            "column": "rnk"
+          },
           "choices": [
-            { "text": "3", "correct": true, "value": 3 },
+            {
+              "text": "3",
+              "correct": true,
+              "value": 3
+            },
             {
               "text": "2",
               "correct": false,
@@ -265,29 +381,12 @@
             }
           ],
           "explain": "RANK = 1 + the number of rows ahead of you. Two countries are ahead of Brazil, so it is 3rd.",
-          "concepts": ["rank", "dense-rank"],
+          "concepts": [
+            "rank",
+            "dense-rank"
+          ],
           "difficulty": 2,
           "warmup": true
-        },
-        {
-          "type": "predict",
-          "id": "p-dense",
-          "example": "With scores of 90, 80, 80 and 70, dense ranks are 1, 2, 2 and 3. Each new score moves the rank by just one.",
-          "ask": "value",
-          "question": "Same Beverages tie as before. What is Outback Lager's (15.00) `dense_rnk`? It's row 8.",
-          "sql": [
-            "SELECT ProductName,",
-            "       UnitPrice,",
-            "       DENSE_RANK() OVER (ORDER BY UnitPrice DESC) AS dense_rnk",
-            "FROM dbo.Products",
-            "WHERE CategoryID = 1",
-            "ORDER BY UnitPrice DESC, ProductID;"
-          ],
-          "cell": { "row": 7, "column": "dense_rnk" },
-          "answer": 5,
-          "explain": "5. DENSE_RANK counts distinct prices above you: 263.50, 46, 19 and 18. RANK would say 8 and ROW_NUMBER would also say 8.",
-          "concepts": ["dense-rank"],
-          "difficulty": 2
         },
         {
           "type": "write",
@@ -306,7 +405,11 @@
           ],
           "coach": "Decide where numbering restarts. Then decide which row should get number one.",
           "example": "For the earliest order per customer, number orders with `ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate, OrderID)`. The ID settles ties on the same day.",
-          "concepts": ["row-number", "partition-by", "cte"],
+          "concepts": [
+            "row-number",
+            "partition-by",
+            "cte"
+          ],
           "difficulty": 3,
           "requires": [
             {
@@ -317,9 +420,24 @@
           "expected": {
             "rowCount": 11,
             "firstRows": [
-              ["Thüringer Rostbratwurst", 6, 123.79, 1],
-              ["Mishi Kobe Niku", 6, 97, 2],
-              ["Alice Mutton", 6, 39, 3]
+              [
+                "Thüringer Rostbratwurst",
+                6,
+                123.79,
+                1
+              ],
+              [
+                "Mishi Kobe Niku",
+                6,
+                97,
+                2
+              ],
+              [
+                "Alice Mutton",
+                6,
+                39,
+                3
+              ]
             ]
           }
         },
@@ -345,12 +463,22 @@
           "expected": {
             "rowCount": 12,
             "firstRows": [
-              ["Guaraná Fantástica", 4.5, 1],
-              ["Rhönbräu Klosterbier", 7.75, 2]
+              [
+                "Guaraná Fantástica",
+                4.5,
+                1
+              ],
+              [
+                "Rhönbräu Klosterbier",
+                7.75,
+                2
+              ]
             ]
           },
           "explain": "The four 18.00 beverages share `cheap_rank` 5, and Côte de Blaye is 8: twelve products, eight different prices.",
-          "concepts": ["dense-rank"],
+          "concepts": [
+            "dense-rank"
+          ],
           "difficulty": 2
         }
       ]
@@ -358,16 +486,29 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 5,
-      "concepts": ["rank", "dense-rank", "row-number", "cte"],
+      "minutes": 3,
+      "concepts": [
+        "rank",
+        "dense-rank",
+        "row-number",
+        "cte"
+      ],
       "blocks": [
-        { "type": "text", "md": "Two practice questions; solve both to finish this step." },
+        {
+          "type": "text",
+          "md": "Two practice questions. Solve either one to finish this step."
+        },
         {
           "type": "practice-ref",
           "dataset": "northwind",
-          "exerciseIds": ["W3.1", "W3.2"],
-          "required": 2,
-          "interleave": ["J2"],
+          "exerciseIds": [
+            "W3.1",
+            "W3.2"
+          ],
+          "required": 1,
+          "interleave": [
+            "J2"
+          ],
           "intro": "Bonus: J2 found the top 5 products sold with TOP 5. Add a RANK column and check whether anything ties for 5th."
         }
       ]
@@ -376,7 +517,9 @@
       "kind": "remember",
       "title": "Keep it",
       "minutes": 1,
-      "concepts": ["row-number"],
+      "concepts": [
+        "row-number"
+      ],
       "blocks": [
         {
           "type": "predict",
@@ -390,7 +533,10 @@
             "FROM dbo.Products;"
           ],
           "choices": [
-            { "text": "No: ORDER BY inside OVER only decides the numbering", "correct": true },
+            {
+              "text": "No: ORDER BY inside OVER only decides the numbering",
+              "correct": true
+            },
             {
               "text": "Yes: the window sorts the rows",
               "correct": false,
@@ -398,7 +544,9 @@
             }
           ],
           "explain": "The numbers are right either way, but the row order isn't promised. Add `ORDER BY rn` (or the same columns) at the end.",
-          "concepts": ["row-number"],
+          "concepts": [
+            "row-number"
+          ],
           "difficulty": 2,
           "warmup": true
         },

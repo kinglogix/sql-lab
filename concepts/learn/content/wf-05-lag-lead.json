@@ -6,10 +6,25 @@
   "title": "LAG and LEAD: compare with the previous period",
   "summary": "Bring the previous or next row's value onto the current row to measure change from one period to the next.",
   "dataset": "northwind",
-  "minutes": 20,
+  "minutes": 13,
   "difficulty": 3,
-  "concepts": ["window", "lag-lead", "partition-by", "safe-divide"],
-  "prerequisites": { "lessons": ["wf-04-running-totals"], "concepts": ["partition-by", "cte", "dates", "safe-divide"] },
+  "concepts": [
+    "window",
+    "lag-lead",
+    "partition-by",
+    "safe-divide"
+  ],
+  "prerequisites": {
+    "lessons": [
+      "wf-04-running-totals"
+    ],
+    "concepts": [
+      "partition-by",
+      "cte",
+      "dates",
+      "safe-divide"
+    ]
+  },
   "objectives": [
     "Use LAG and LEAD with ORDER BY (and PARTITION BY) to fetch the previous or next row's value.",
     "Work out period-over-period change and percent change, handling the NULL on the first row.",
@@ -33,7 +48,10 @@
           "ORDER BY OrderDate, OrderID;"
         ],
         "choices": [
-          { "text": "NULL", "correct": true },
+          {
+            "text": "NULL",
+            "correct": true
+          },
           {
             "text": "The same date as OrderDate",
             "correct": false,
@@ -47,11 +65,17 @@
         ],
         "expected": {
           "firstRows": [
-            [10643, "1997-08-25", null]
+            [
+              10643,
+              "1997-08-25",
+              null
+            ]
           ]
         },
         "explain": "The first row has no previous row, so LAG returns NULL. A third argument changes that: `LAG(OrderDate, 1, OrderDate)`.",
-        "concepts": ["lag-lead"]
+        "concepts": [
+          "lag-lead"
+        ]
       },
       {
         "type": "fill",
@@ -88,8 +112,13 @@
           "WHERE CustomerID IN ('ALFKI', 'ANATR')",
           "ORDER BY CustomerID, OrderDate, OrderID;"
         ],
-        "expected": { "rowCount": 10 },
-        "concepts": ["lag-lead", "partition-by"]
+        "expected": {
+          "rowCount": 10
+        },
+        "concepts": [
+          "lag-lead",
+          "partition-by"
+        ]
       },
       {
         "type": "write",
@@ -111,10 +140,16 @@
         "expected": {
           "rowCount": 6,
           "firstRows": [
-            [10643, "1997-08-25", "1997-10-03"]
+            [
+              10643,
+              "1997-08-25",
+              "1997-10-03"
+            ]
           ]
         },
-        "concepts": ["lag-lead"]
+        "concepts": [
+          "lag-lead"
+        ]
       }
     ]
   },
@@ -122,17 +157,16 @@
     {
       "kind": "understand",
       "title": "Looking one row back",
-      "minutes": 3,
-      "concepts": ["lag-lead", "partition-by"],
+      "minutes": 2,
+      "concepts": [
+        "lag-lead",
+        "partition-by"
+      ],
       "blocks": [
         {
           "type": "visual",
           "id": "growth-marks",
           "alt": "An Aloe measured from January to April: 18, 21, 25 and 30 cm. January has no month before it, so LAG gives NULL. For the other months a dashed outline of last month stands behind, giving 18, 21 and 25, and the growth is 3, 4 and 5."
-        },
-        {
-          "type": "text",
-          "md": "`LEAD(x)` reaches forward instead of back."
         },
         {
           "type": "visual",
@@ -221,7 +255,7 @@
         },
         {
           "type": "text",
-          "md": "The full form is `LAG(column, offset, default)`:\n\n- `offset`: how many rows back (default 1). `LAG(sales, 12)` over months is \"same month last year\".\n- `default`: what to show when there is no such row, instead of NULL.\n\nLAG needs an `ORDER BY` inside OVER (\"previous\" only means something in an order). Add `PARTITION BY` when each customer, facility or product has its own history."
+          "md": "`LEAD(x)` reaches forward instead of back. The full form is `LAG(column, offset, default)`:\n\n- `offset`: how many rows back (default 1). `LAG(sales, 12)` over months is \"same month last year\".\n- `default`: what to show when there is no such row, instead of NULL.\n\nLAG needs an `ORDER BY` inside OVER (\"previous\" only means something in an order). Add `PARTITION BY` when each customer, facility or product has its own history."
         },
         {
           "type": "callout",
@@ -254,8 +288,12 @@
     {
       "kind": "see",
       "title": "Month over month, and gaps between orders",
-      "minutes": 5,
-      "concepts": ["lag-lead", "safe-divide", "partition-by"],
+      "minutes": 3,
+      "concepts": [
+        "lag-lead",
+        "safe-divide",
+        "partition-by"
+      ],
       "blocks": [
         {
           "type": "text",
@@ -289,14 +327,44 @@
             "FROM with_prev",
             "ORDER BY order_year, order_month;"
           ],
-          "highlight": ["LAG(orders) OVER (ORDER BY order_year, order_month)"],
+          "highlight": [
+            "LAG(orders) OVER (ORDER BY order_year, order_month)"
+          ],
           "expected": {
             "rowCount": 23,
-            "columns": ["order_year", "order_month", "orders", "prev_orders", "change", "pct_change"],
+            "columns": [
+              "order_year",
+              "order_month",
+              "orders",
+              "prev_orders",
+              "change",
+              "pct_change"
+            ],
             "firstRows": [
-              [1996, 7, 22, null, null, null],
-              [1996, 8, 25, 22, 3, 13.6],
-              [1996, 9, 23, 25, -2, -8]
+              [
+                1996,
+                7,
+                22,
+                null,
+                null,
+                null
+              ],
+              [
+                1996,
+                8,
+                25,
+                22,
+                3,
+                13.6
+              ],
+              [
+                1996,
+                9,
+                23,
+                25,
+                -2,
+                -8
+              ]
             ]
           },
           "tweaks": [
@@ -328,8 +396,22 @@
           "expected": {
             "rowCount": 6,
             "firstRows": [
-              ["ALFKI", 10643, "1997-08-25", null, "1997-10-03", null],
-              ["ALFKI", 10692, "1997-10-03", "1997-08-25", "1997-10-13", 39]
+              [
+                "ALFKI",
+                10643,
+                "1997-08-25",
+                null,
+                "1997-10-03",
+                null
+              ],
+              [
+                "ALFKI",
+                10692,
+                "1997-10-03",
+                "1997-08-25",
+                "1997-10-13",
+                39
+              ]
             ]
           },
           "tweaks": [
@@ -352,71 +434,21 @@
             "WHERE CustomerID IN ('ALFKI', 'ANATR')",
             "ORDER BY CustomerID, OrderDate, OrderID;"
           ],
-          "expected": { "rowCount": 10 }
+          "expected": {
+            "rowCount": 10
+          }
         }
       ]
     },
     {
       "kind": "try",
       "title": "Your turn, with support",
-      "minutes": 6,
-      "concepts": ["lag-lead", "partition-by"],
+      "minutes": 4,
+      "concepts": [
+        "lag-lead",
+        "partition-by"
+      ],
       "blocks": [
-        {
-          "type": "predict",
-          "id": "p-leak",
-          "coach": "Trace the sorted list with your finger. At the start of a new customer, can the calculation still see the row just above?",
-          "ask": "choice",
-          "question": "There's no PARTITION BY here. What does `days_since_prev` show on ANATR's first order (row 7)?",
-          "sql": [
-            "SELECT CustomerID,",
-            "       OrderID,",
-            "       OrderDate,",
-            "       DATEDIFF(day,",
-            "                LAG(OrderDate) OVER (ORDER BY CustomerID, OrderDate, OrderID),",
-            "                OrderDate) AS days_since_prev",
-            "FROM dbo.Orders",
-            "WHERE CustomerID IN ('ALFKI', 'ANATR')",
-            "ORDER BY CustomerID, OrderDate, OrderID;"
-          ],
-          "table": {
-            "caption": "Rows 6 and 7 of the sorted result",
-            "columns": ["CustomerID", "OrderID", "OrderDate"],
-            "rows": [
-              ["ALFKI", 11011, "1998-04-09"],
-              ["ANATR", 10308, "1996-09-18"]
-            ]
-          },
-          "cell": {
-            "row": 6,
-            "column": "days_since_prev"
-          },
-          "choices": [
-            {
-              "text": "A gap measured from ALFKI's last order (-568)",
-              "correct": true,
-              "value": -568
-            },
-            {
-              "text": "NULL, because it's ANATR's first order",
-              "correct": false,
-              "why": "Only with PARTITION BY CustomerID. Without it, the previous row is simply the row above, which belongs to ALFKI."
-            },
-            {
-              "text": "0",
-              "correct": false,
-              "value": 0,
-              "why": "LAG doesn't compare a row with itself; it fetches the row above."
-            }
-          ],
-          "explain": "The row above is ALFKI's order from 1998-04-09, so ANATR gets -568 days. Adding `PARTITION BY CustomerID` turns it into NULL.",
-          "concepts": [
-            "lag-lead",
-            "partition-by"
-          ],
-          "difficulty": 2,
-          "warmup": true
-        },
         {
           "type": "fill",
           "id": "f-default",
@@ -464,12 +496,24 @@
           "expected": {
             "rowCount": 23,
             "firstRows": [
-              [1996, 7, 22, 0],
-              [1996, 8, 25, 22]
+              [
+                1996,
+                7,
+                22,
+                0
+              ],
+              [
+                1996,
+                8,
+                25,
+                22
+              ]
             ]
           },
           "explain": "July 1996 shows 0. Careful: 0 is handy for a change column, but a percent change against 0 would divide by zero, which is why the worked example kept NULL and used NULLIF.",
-          "concepts": ["lag-lead"],
+          "concepts": [
+            "lag-lead"
+          ],
           "difficulty": 1
         },
         {
@@ -488,7 +532,10 @@
           ],
           "coach": "Decide where each customer's list starts over, and what puts their orders in sequence.",
           "example": "`LEAD(OrderID) OVER (PARTITION BY ShipVia ORDER BY OrderDate, OrderID)` reads the next order for the same carrier. LAG looks the other way.",
-          "concepts": ["lag-lead", "safe-divide"],
+          "concepts": [
+            "lag-lead",
+            "safe-divide"
+          ],
           "difficulty": 3,
           "requires": [
             {
@@ -499,9 +546,24 @@
           "expected": {
             "rowCount": 23,
             "firstRows": [
-              ["BOLID", 10326, "1996-10-10", null],
-              ["BOLID", 10801, "1997-12-29", "1996-10-10"],
-              ["BOLID", 10970, "1998-03-24", "1997-12-29"]
+              [
+                "BOLID",
+                10326,
+                "1996-10-10",
+                null
+              ],
+              [
+                "BOLID",
+                10801,
+                "1997-12-29",
+                "1996-10-10"
+              ],
+              [
+                "BOLID",
+                10970,
+                "1998-03-24",
+                "1997-12-29"
+              ]
             ]
           }
         },
@@ -530,12 +592,25 @@
           "expected": {
             "rowCount": 23,
             "firstRows": [
-              ["BOLID", 10326, "1996-10-10", null],
-              ["BOLID", 10801, "1997-12-29", 445]
+              [
+                "BOLID",
+                10326,
+                "1996-10-10",
+                null
+              ],
+              [
+                "BOLID",
+                10801,
+                "1997-12-29",
+                445
+              ]
             ]
           },
           "explain": "Four customers, four NULLs. ROMEY went 532 days between two orders; GODOS once ordered on consecutive days.",
-          "concepts": ["lag-lead", "partition-by"],
+          "concepts": [
+            "lag-lead",
+            "partition-by"
+          ],
           "difficulty": 3
         }
       ]
@@ -543,16 +618,28 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 4,
-      "concepts": ["lag-lead", "safe-divide", "cte"],
+      "minutes": 3,
+      "concepts": [
+        "lag-lead",
+        "safe-divide",
+        "cte"
+      ],
       "blocks": [
-        { "type": "text", "md": "Two practice questions; solve both to finish this step." },
+        {
+          "type": "text",
+          "md": "Two practice questions. Solve either one to finish this step."
+        },
         {
           "type": "practice-ref",
           "dataset": "northwind",
-          "exerciseIds": ["W5.1", "W5.2"],
-          "required": 2,
-          "interleave": ["W4.2"],
+          "exerciseIds": [
+            "W5.1",
+            "W5.2"
+          ],
+          "required": 1,
+          "interleave": [
+            "W4.2"
+          ],
           "intro": "Bonus: if you skipped W4.2, its monthly net-sales CTE is the starting point for W5.1."
         }
       ]
@@ -560,8 +647,10 @@
     {
       "kind": "remember",
       "title": "Keep it",
-      "minutes": 2,
-      "concepts": ["lag-lead"],
+      "minutes": 1,
+      "concepts": [
+        "lag-lead"
+      ],
       "blocks": [
         {
           "type": "predict",
@@ -577,7 +666,10 @@
             "ORDER BY OrderDate DESC, OrderID DESC;"
           ],
           "choices": [
-            { "text": "NULL: there is no next order", "correct": true },
+            {
+              "text": "NULL: there is no next order",
+              "correct": true
+            },
             {
               "text": "The previous order's date, because the output is sorted DESC",
               "correct": false,
@@ -591,11 +683,17 @@
           ],
           "expected": {
             "firstRows": [
-              [11011, "1998-04-09", null]
+              [
+                11011,
+                "1998-04-09",
+                null
+              ]
             ]
           },
           "explain": "LEAD follows the order inside OVER, whatever the outer ORDER BY says. The last order (11011) has nothing after it, so NULL, even though it's printed first.",
-          "concepts": ["lag-lead"],
+          "concepts": [
+            "lag-lead"
+          ],
           "difficulty": 3,
           "warmup": true
         },
