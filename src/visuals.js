@@ -2017,7 +2017,7 @@ var CSS = [
 '.sqs-tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0 3px;border-radius:8px;background:$card;font:12px/1.2 $mo;color:$fg}',
 '.sqs-tile .sqs-it{width:28px;height:28px}',
 '.sqs-small .sqs-row{height:30px}',
-'@media (max-height:700px) and (max-width:600px){.sqv-hand>.sqv-stage:has(>.sqs-sql){display:flex;flex-direction:column}.sqv-hand>.sqv-stage:has(>.sqs-sql)>*{width:100%;box-sizing:border-box}.sqv-hand>.sqv-stage>.sqs-sql{order:2;margin-top:8px}}',   // short screens: the drawing first, its SQL under it
+'@media (max-height:800px) and (max-width:600px){.sqv-hand>.sqv-stage:has(>.sqs-sql){display:flex;flex-direction:column}.sqv-hand>.sqv-stage:has(>.sqs-sql)>*{width:100%;box-sizing:border-box}.sqv-hand>.sqv-stage>.sqs-sql{order:2;margin-top:8px}}',   // short screens: the drawing first, its SQL under it
 '.sqs-pair{display:flex;flex-direction:column;gap:12px}.sqs-pair>.sqs-shelf{width:100%;margin-top:0}.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-hd>span:last-child,.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-c:last-child,.sqs-pair>.sqs-small span:nth-child(2){padding-left:8px}',
 '@container (max-width:300px){.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-hd>span:last-child,.sqs-pair>.sqs-shelf:not(.sqs-small) .sqs-c:last-child{padding-left:3px;padding-right:0}}',
 '@container (min-width:560px){.sqs-pair{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}.sqs-pair>.sqs-shelf{max-width:none}.sqs-pair>.sqs-small{order:2}.sqs-pair>.sqs-small .sqs-row{height:42px}}',

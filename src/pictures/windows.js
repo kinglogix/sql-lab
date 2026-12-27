@@ -290,7 +290,7 @@ V.add('queue-numbers', {
       }],
       ['RANK gives the tie the same place, then skips one: there is no 2', function () {
         number(1, 100);
-        var t = cols[0].tags[1], s = txt('pw-skip', t.parentNode, '2 skipped'); claim(s, rankSql(1), queue.map(function (who, i) { return [F[who][0], F[who][2], FN[1][3][i]]; }));
+        var t = cols[0].tags[1], s = txt('pw-skip', t.parentNode, 'no 2'); claim(s, rankSql(1), queue.map(function (who, i) { return [F[who][0], F[who][2], FN[1][3][i]]; }));
         m.show(s, 1500, 400);
         note(key, m, '1, 1, then 3');
         return 2000;
