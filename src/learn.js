@@ -1295,7 +1295,7 @@ const mixLink = (secId, id) => el('button',{class:'lnk mixlink',id,type:'button'
 /* ---------- Path ---------- */
 /* The map: rows of four that snake back and forth, the house where the main Path ends, optional stops on a row of their own below. */
 function mapLayout(n, more){
-  const X = [80, 260, 440, 620], ROW = 128, TOP = 64, main = [];
+  const X = [80, 260, 440, 620], ROW = 138, TOP = 64, main = [];
   const at = i => [X[Math.floor(i / 4) % 2 ? 3 - i % 4 : i % 4], TOP + Math.floor(i / 4) * ROW + (i % 2 ? -8 : 8)];
   for (let i = 0; i < n; i++) main.push(at(i));
   const house = at(n), rows = Math.floor(n / 4) + 1, optY = TOP + rows * ROW - 36;
@@ -1307,6 +1307,7 @@ function mapLayout(n, more){
 /* Sections come from the Path data: path.sections [{id,title}] and stop.section. secOf(o) -> {id,title,n,done,first} or null */
 function pathSections(S){ const P = LRN.index && LRN.index.path; const L = (P && P.sections) || []; return L.map(sc => { const m = S.filter(o => o.stop.section === sc.id); return {id:sc.id, title:sc.title, optional:!!sc.optional, note:sc.note || '', n:m.length, done:m.filter(o => o.done).length, first:m[0] ? m[0].id : null}; }).filter(x => x.n); }
 function trailD(pts){ let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+  if (p1[0] === p2[0] && p2[1] - p1[1] > 60) { const out = p1[0] + (p1[0] > 350 ? 92 : -92); d += ` C${out} ${p1[1] + 14} ${out} ${p2[1] - 14} ${p2[0]} ${p2[1]}`; continue; }   // a turn swings wide of the topic's name
   d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0]} ${p2[1]}`; } return d; }
 function stopSub(o){
   if (o.kind === 'learn') { const t = o.topic; if (!t) return 'Soon'; const ts = o.ts; const n = learnNextIn(t); if (o.cur && n && (!o.done || o.freshBegun)) return `Lesson ${n.i + 1} of ${ts.of}`;
