@@ -139,7 +139,7 @@ Q('G2','Mid-priced items',
   "SELECT Name, PriceGems\nFROM dbo.Items\nWHERE PriceGems BETWEEN 400 AND 600\nORDER BY PriceGems, Name;")
 Q('G2','Ranked in March',
   "Find the Ranked matches on the map 'Mistral Steps' played in March 2026. Return: MatchID, PlayedAt, sorted by PlayedAt.",
-  "PlayedAt has a time on it, so 'on or before 31 March' misses most of that day. Use a start date and an end date that is the first day of April.",
+  "PlayedAt has a time on it, so 'on or before March 31' misses most of that day. Use a start date and an end date that is the first day of April.",
   "For dates with times, 'from the start of March up to, but not including, the start of April' never loses the last day.",
   ['where-range'],
   "SELECT MatchID, PlayedAt\nFROM dbo.Matches\nWHERE Mode = 'Ranked'\n  AND Map = 'Mistral Steps'\n  AND PlayedAt >= '2026-03-01'\n  AND PlayedAt <  '2026-04-01'\nORDER BY PlayedAt;")

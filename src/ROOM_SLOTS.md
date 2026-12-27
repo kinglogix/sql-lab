@@ -34,19 +34,6 @@ and below the buttons**).
 
 ## 2. Home page room band: `#homeBand`
 
-The home page's illustrated room band (`.hroom#homeBand`). The art is a background SVG (`--hero`, see
-`src/lofi/scenes.py` `hero_A`); the slots sit in `.hroom > .clip > .stage`, a 1120×170 box in the **same coordinates as
-the hero SVG**, scaled with it (`--hs`) and clipped to the band's rounded rect. Slots are behind the home Sky (`.spot`).
-
-| slot | hero coordinates (x, y, w, h) | what's there |
-|---|---|---|
-| `band-corner` | 0, 18, 64, 116 | empty wall at the far left, below the lights |
-| `band-shelf`  | 70, 56, 280, 53 | the bookshelf (books ≈ x 92–235, trailing plant ≈ x 270–330); room for one small item at x ≈ 238–266 |
-| `band-window` | 472, 32, 176, 92 | the window glass (sky/hills inside); e.g. snow, leaves, a wreath on the frame |
-| `band-floor`  | 0, 140, 1120, 30 | the floor strip; Sky's rug is around x 375–535 — keep that clear |
-
-The band is hidden in Classic and on print.
-
-**Sky's room keepsakes** (`src/room.js`) stand in their own layer (`.stage > .kps`) at the fixed `SPOTS` there, in the same hero
-coordinates, clear of the window glass, Sky's rug and the season art. New season art or band features must keep those spots free
-(`test/room.py` checks every season). The "Sky's room" name tag sits on the top edge of the frame, above the window.
+`.hroom#homeBand`. The art is `StudyArt.band` (`src/study_art.js`), drawn into `.clip > .sart` by `Study.decorate`
+(`src/study.js`), which also places the one slot, `band-window`, over the drawn window so a season can show outside it,
+and Sky's spot (on the rug; on the floor on the narrow strip). Settings, "Show the study room" off hides the band.

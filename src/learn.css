@@ -950,3 +950,32 @@ pre.scaffold.reflow{line-height:1.6!important}
 .lfin .lfstop{font:600 16px/1.3 var(--round);color:var(--ok)}
 @media (prefers-reduced-motion:reduce){.lfcan i{animation:none}}
 @media (max-height:720px){ .lfin{padding-top:12px} .lfin[open]{gap:7px} .lfin .lfsky{height:84px} .lfin h2{font-size:23px} .lfin p,.lfcan li{font-size:14px} .lfin .lfgo{margin-top:2px} }
+/* small phones: a lesson picture uses the whole card, so the drawing gets the room and not the margins */
+@media (max-width:500px){.lcard .visual{margin-left:-13px;margin-right:-13px;padding-left:3px;padding-right:3px;border-radius:12px}.lcard .sqv{padding-left:8px!important;padding-right:8px!important}}
+
+/* ---------- topic drawings (src/topic_art.js). Decorative: never larger than the text beside it, never in front of it. ---------- */
+.tart{display:block;width:44px;height:44px;flex:none;pointer-events:none}
+.tart>svg{display:block;width:100%;height:100%}
+:root.lofi-night .tart,:root.theme-dark .tart{filter:brightness(.9) saturate(.95) drop-shadow(0 0 .7px rgba(240,228,207,.35))}
+.tart.big{width:64px;height:64px}
+.tphead{display:flex;align-items:flex-start;gap:10px}.tphead .hdt{flex:1;min-width:0}
+.plist li.cur .hd .hdt{flex:1;min-width:0}
+.tintro .tart.side{float:right;margin:0 0 6px 10px}
+.tres .tart.big{margin:0 0 4px}
+.lftop{display:flex;align-items:flex-end;justify-content:center;flex:none}.lftop .tart+.lfsky{width:150px}.lftop .tart{margin:0 -14px 8px 0}
+/* deck done: the drawing beside Sky, as on a finished lesson */
+.ckhead .lftop .tart{margin:0 6px 14px 0}.ckhead .lftop .ckendsky{width:130px}.ckhead .lftop .ckendspot{left:12px}
+.dhead{display:flex;align-items:center;gap:12px}.dhead .dh1{flex:1;min-width:0}.dhead .tart{margin:-6px 0}
+/* Practice topic cards: the drawing sits in the bottom corner, beside the count */
+.dtop{position:relative}.dtop .tart{position:absolute;right:8px;bottom:21px}   /* stands above the progress bar, which stays whole */
+.dtop small:last-of-type{min-height:46px;padding-right:48px;display:flex;align-items:flex-end}
+/* the phone list: a closed stop's drawing stands on the trail under its circle, so the words keep their width */
+.plist li.st{align-items:start}
+.plist li.st .tart{position:absolute;left:-2px;top:47px;width:38px;height:38px;z-index:1;background:var(--bg);border-radius:8px}
+/* the open stop: the circle alone on the left, the drawing at the right end of the title row, rising into the card's top edge */
+.plist li.cur .hd{align-items:flex-start;margin-bottom:6px}
+.plist li.cur .hd .tphead{gap:6px}.plist li.cur .hd h2.tn{flex:1;min-width:0;margin:0 0 2px}
+.plist li.cur .hd .tart{width:56px;height:56px;margin:-14px -8px -2px 0}
+@media (max-width:380px){ .plist li.cur .hd h2.tn{font-size:21px} .plist li.cur .hd .tart{width:52px;height:52px} }
+.tphead>.tart{width:56px;height:56px}
+@media (max-height:720px){ .lftop .tart.big{width:52px;height:52px} }

@@ -550,7 +550,7 @@
     var nowText = function () { var c = current(new Date(), { seasonMode: mode, specialDays: days }); return c.id === 'none' ? 'Decorations are off.' : 'Today: ' + c.label; };
     var now = h('span', { class: 'ssn-now', text: nowText() });
     root.appendChild(h('h4', { text: 'Seasonal decorations' }));
-    root.appendChild(h('p', { class: 'setsub', text: 'Small touches in the room and a little outfit for Sky, following the calendar.' }));
+    root.appendChild(h('p', { class: 'setsub', text: 'Small touches in the room and an outfit for Sky, following the calendar.' }));
     root.appendChild(h('div', { class: 'ssn-row' }, [sel, now]));
     root.appendChild(h('h4', { text: 'Special days' }));
     root.appendChild(h('p', { class: 'setsub', text: 'Birthdays and anniversaries: the room puts up bunting and Sky wears a party hat that day.' }));

@@ -97,7 +97,7 @@
        {
         "type": "visual",
         "id": "receipt",
-        "alt": "Sky's receipt lists Carrot 3 at 2, Biscuit 4 at 1, Apple 1 at 3 and Cheese 2 at 4. SELECT HowMany * Price AS LineTotal works out 6, 4, 3 and 8, one line at a time, in a column beside the receipt. The receipt itself does not change."
+        "alt": "A receipt lists Coffee 3 at 2, Tea 4 at 1, Honey 1 at 3 and Cocoa 2 at 4. SELECT HowMany * Price AS LineTotal works out 6, 4, 3 and 8, one line at a time, in a column beside the receipt. The receipt itself does not change."
        },
        {
         "type": "text",
@@ -526,7 +526,7 @@
             "FROM dbo.Products;"
           ],
           "next": "trn-02-nulls-in-math",
-          "sky": "Sky counted the rows. All of them."
+          "sky": "A calculated column is worked out on every row."
         }
       ]
     }

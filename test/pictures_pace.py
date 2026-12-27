@@ -78,7 +78,8 @@ async def main():
                     check(len({tuple(x['at']) for x in places}) == 1, f'{tag}: Step never moves {sorted({tuple(x["at"]) for x in places})}')
                     check(all(x['inView'] and x['clear'] for x in places), f'{tag}: caption and Step in view, nothing over them {[(x["inView"], x["clear"]) for x in places]}')
                     check(min(faint) >= 4.5, f'{tag}: stepped-back rows readable ({min(faint):.2f})')
-                    check('sqv-next' not in await step.get_attribute('class'), f'{tag}: Step is plain after the last step')
+                    parts = await fig.locator('.sqv-sb').count()   # a picture in two parts: Step goes on to the next part
+                    check(('sqv-next' in await step.get_attribute('class')) == (parts > 1), f'{tag}: Step is plain after the last step, or goes on to the next part')
                     await fig.locator('button.sqv-replay').click(); await pg.wait_for_timeout(2500)
                     check(await on.count() == 0, f'{tag}: Replay rests on Start')
                 check(not pg.errs, f'{size}: no page errors {pg.errs[:2]}')

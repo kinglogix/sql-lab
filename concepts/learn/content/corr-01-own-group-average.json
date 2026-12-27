@@ -103,12 +103,12 @@
       "blocks": [
        {
         "type": "text",
-        "md": "Bea is short beside everyone, but is she short for a small dog?"
+        "md": "The Aloe is short beside every plant, but is it short for a small one?"
        },
        {
         "type": "visual",
         "id": "height-marks",
-        "alt": "Four friends stand at a measuring wall: Milo, big, 60; Bea, small, 30; Otis, big, 50; Pip, small, 24. Against everyone's average, 41, Milo and Otis stand above. Then the inner query is limited to each friend's own size, so the line moves: 55 for the big dogs and 27 for the small ones. Now Milo and Bea are above their line."
+        "alt": "Four plants stand against a ruler: Orchid, big, 60; Aloe, small, 30; Ficus, big, 50; Violet, small, 24. Against the average of all four, 41, the Orchid and the Ficus stand above. Then the inner query is limited to each plant's own size, so the line moves: 55 for the big plants and 27 for the small ones. Now the Orchid and the Aloe are above their line."
        },
        {
         "type": "text",

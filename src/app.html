@@ -44,8 +44,8 @@ T.apply();})();
     <svg class="sh-deco sh-window" viewBox="0 0 100 130" stroke="var(--ink)" stroke-width="2.4" aria-hidden="true" style="filter:url(#lofi-wob)"><defs><linearGradient id="sh-pane" x2="0" y2="1"><stop stop-color="var(--sh-paneA)"/><stop offset="1" stop-color="var(--sh-paneB)"/></linearGradient></defs><rect x="6" y="6" width="88" height="108" rx="6" fill="url(#sh-pane)"/><path d="M6 96q20-16 44-7t44-6v25q0 6-6 6H12q-6 0-6-6z" fill="var(--sh-snow)" stroke-width="1.6"/><g fill="var(--sh-snow)" stroke="none"><circle cx="24" cy="30" r="2.4"/><circle cx="64" cy="24" r="2"/><circle cx="80" cy="50" r="2.6"/><circle cx="36" cy="60" r="2"/><circle cx="62" cy="70" r="2.2"/><circle cx="18" cy="76" r="2"/></g><path d="M50 6v108M6 58h88" fill="none"/><rect x="0" y="114" width="100" height="9" rx="3" fill="var(--sh-wood)"/></svg>
     <svg class="sh-deco sh-pic" viewBox="0 0 80 96" stroke="var(--ink)" stroke-width="2.4" aria-hidden="true" style="filter:url(#lofi-wob)"><rect x="3" y="3" width="74" height="90" rx="4" fill="var(--sh-wood)"/><rect x="12" y="12" width="56" height="72" fill="#f0dcb8" stroke-width="1.6"/><circle cx="40" cy="38" r="12" fill="#d98a6a" stroke="none"/><path d="M12 66q14-14 28-4t28-6v28H12z" fill="#86a878" stroke-width="1.6"/></svg>
     <div class="sh-floor"></div>
-    <div class="sh-unit" id="sh-unit" role="button" tabindex="0" aria-label="Sky's treat shelf. Tap to tidy it into a table.">
-      <div class="sh-sign">Treats</div>
+    <div class="sh-unit" id="sh-unit" role="button" tabindex="0" aria-label="A café's stock shelf. Tap to tidy it into a table.">
+      <div class="sh-sign">Stock</div>
       <div class="sh-box" id="sh-box"><div class="sh-cols" aria-hidden="true"><span class="sh-a">Name</span><span class="sh-b">HowMany</span></div></div>
     </div>
     <div class="sh-bed" id="sh-bed" aria-hidden="true"></div>
@@ -53,7 +53,7 @@ T.apply();})();
   </div>
   <div class="sh-talk">
     <div id="sh-say" aria-live="polite"><h1 id="sh-h"></h1><p id="sh-p"></p></div>
-    <div class="sh-sql" id="sh-sql" hidden><div><code id="sh-l1"></code><span id="sh-w1">show me everything</span></div><div><code id="sh-l2"></code><span id="sh-w2">in the Treats table</span></div></div>
+    <div class="sh-sql" id="sh-sql" hidden><div><code id="sh-l1"></code><span id="sh-w1">show me everything</span></div><div><code id="sh-l2"></code><span id="sh-w2">from the Stock table</span></div></div>
     <div class="sh-sp"></div>
     <button class="sh-go" id="sh-go" type="button"></button>
     <button class="sh-know" id="sh-know" type="button">I already know some SQL</button>
@@ -1810,7 +1810,7 @@ function siblingLines(w){
     if (!wuSibling(w, i)) return '';
     const x = wuItem(id), name = x ? `“${x.short || id}”` : id;
     if (w.res[i] === 'skip') return later ? '' : `A new one can wait. ${name} comes back next time.`;
-    return w.res[i] === 'pass' && !(w.did || [])[i] ? `A little help is fine. ${name} comes back soon.` : '';
+    return w.res[i] === 'pass' && !(w.did || [])[i] ? `Using help is fine. ${name} comes back soon.` : '';
   })).filter(Boolean);
 }
 function endWarmupQuiet(){
@@ -1852,7 +1852,7 @@ function endWarmup(early){
 }
 
 /* ---------- "I have 5 minutes": one tap, three short things from the learner's real state ---------- */
-const QS_DONE = ['Nice little session. I\'m proud of you.', 'That was a good five minutes. Tea?', 'Small steps add up. Well done.', 'Cosy and done. See you next time.'];
+const QS_DONE = ['A good session. Done for now.', 'That was a good five minutes.', 'Small steps add up.', 'Done. See you next time.'];
 const QS_STOP = ['That\'s okay. Everything keeps until you\'re back.', 'Stopping is allowed. I\'ll be here.'];
 /* For people who have used SQL: sequences of three from the bank, easier to harder, each task asking one decision more than the one before.
    nwlab.qsStep is the sequence they are on ('some' starts at the first, 'regular' further up). A clean run moves up one; anything skipped or
@@ -1951,7 +1951,7 @@ function qsPill(){
   const w = wu && wu.qs ? wu : quickPending && validQuick(quickPending) ? quickPending.session : null;
   if (w) return el('button',{class:'hpill',id:'qsBtn',type:'button',text:`Resume ${w.qs.mix ? 'mix' : '5 min'} · ${w.i+1} of ${w.ids.length}`,title:`${w.res.filter(x => x === 'pass').length} done so far, ${w.ids.length} in this set.`,onclick:resumeQuick});
   const items = quickPlan(); if (!items.length) return null;
-  return el('button',{class:'hpill',id:'qsBtn',type:'button',text:'Got 5 minutes? Practice a little',title: qsCardText(items) + ' Sky picks, you write.','aria-label':`Got 5 minutes? Practice a little: ${items.length} short thing${items.length > 1 ? 's' : ''}`,onclick:startQuick});
+  return el('button',{class:'hpill',id:'qsBtn',type:'button',text:'Got 5 minutes? Short practice',title: qsCardText(items) + ' Sky picks, you write.','aria-label':`Got 5 minutes? Short practice: ${items.length} short thing${items.length > 1 ? 's' : ''}`,onclick:startQuick});
 }
 /* Home's quiet alternative is, every other day, a real request for people who have some SQL or a tool like it:
    undone, built on a topic they have reached, and never the one offered last time (nwlab.reqOffer {d, id}). */
@@ -2056,7 +2056,7 @@ function renderRail(){
       const list = el('div',{class:'exlist'});
       for (const e of exs) {
         list.append(el('button',{class:'exbtn'+(e.id===curId && !mixHidden()?' cur':''), onclick:()=>{ if ((wu || e.id !== curId) && openEx(e.id) === false) return; closeOverlays(); }},
-          el('span',{class:'st '+stClass(e.id),title: withHelp(e.id) ? 'Solved with a little help' : null}), el('span',{class:'eid',text:e.id}), el('span',{class:'t',text:e.short || e.prompt}), UN.canQ(e.id) ? null : UN.lock()));
+          el('span',{class:'st '+stClass(e.id),title: withHelp(e.id) ? 'Solved with help' : null}), el('span',{class:'eid',text:e.id}), el('span',{class:'t',text:e.short || e.prompt}), UN.canQ(e.id) ? null : UN.lock()));
         list.lastChild.title = e.prompt;
       }
       wrap.append(list); box.append(wrap);
@@ -2495,10 +2495,10 @@ function checkSQL(){
 // Help after a Check, beside the verdict: the first miss has What's different to look at; from the second, the question's hint.
 function helpAfterCheck(e, pass){
   const note = text => $('#status').append(el('span',{class:'helpnote',text}));
-  if (!pass) { const h = checked[e.id] >= 2 && hintFor(e, getSQL()); if (h) note('Hint: ' + h); return; }
+  if (!pass) { const h = checked[e.id] >= 2 && hintFor(e, getSQL()); if (h) note('Hint: ' + h); if (!wu && checked[e.id] >= 1 && !(lastDiff && lastDiff.id === e.id && lastDiff.whole)) topicPicLink(e); return; }
   if (wuBlank()) return;
   solvedMark(e.id);
-  if (withHelp(e.id)) note('Solved with a little help. It comes round again soon.');
+  if (withHelp(e.id)) note('Solved with help. It comes round again soon.');
 }
 
 /* ---------- drawer ---------- */
@@ -2653,7 +2653,7 @@ async function generate({topic, level, count, base, button}){
   if (button) { button.disabled = true; button.innerHTML = '<span class="spin"></span>Writing…'; }
   setStatus('info', `Claude is writing ${count} practice question${count>1?'s':''}… Each one is tested against ${dsShort()} before it's added.`);
   const baseText = base ? `Base it on this question the learner is stuck on — same concept and tables, different numbers/filters/columns so the answer isn't the same:\n${base.id}: ${base.prompt}\nIts solution:\n${base.queries[0].tsql}\n` : `Concept to practice: ${topic}.`;
-  const lvlText = level==='easier' ? 'Make it a little easier: fewer steps, one new idea at a time.' : level==='harder' ? 'Make it a little harder: one extra step.' : 'Keep it at the same level.';
+  const lvlText = level==='easier' ? 'Make it slightly easier: fewer steps, one new idea at a time.' : level==='harder' ? 'Make it slightly harder: one extra step.' : 'Keep it at the same level.';
   const sp = spacedTables();
   const prompt = `Write ${count} SQL practice question${count>1?'s':''} on the ${dsText()} database for a learner.\n${baseText}\n${lvlText}\n${courseText()}\n\nSCHEMA (SQL Server${sp.length ? '; tables with a space in the name need brackets: ' + sp.join(', ') : ''}):\n${schemaText()}\n\nRules for solutions: T-SQL that also runs on SQLite after light translation. Allowed: SELECT, TOP n, WHERE, GROUP BY, HAVING, ORDER BY, JOINs, CTEs, subqueries, CASE, COUNT/SUM/AVG/MIN/MAX, ROUND, NULLIF, ISNULL, COALESCE, YEAR(), MONTH(), DATEDIFF(day, a, b), window functions with OVER. Not allowed: TOP PERCENT, FORMAT, CONVERT with styles, STRING_AGG, PIVOT, temp tables. Use dbo. prefixes and table aliases. Each clause on its own line. Use ROUND(...,2) for money and percentages. The result must be deterministic (no ties broken randomly with TOP; add a tiebreaker column to ORDER BY). Prefer a result of 1–40 rows.\nThe prompt must name the exact columns to return so the learner's output can be compared, and say how to round.\n\nReply with ONLY a JSON array, no prose: [{"prompt": "...", "hint": "one sentence", "check": "one sentence sanity check (e.g. a row count or a value to look for)", "concept": "2-4 words", "solution": "T-SQL query"}]`;
   try {
@@ -2695,7 +2695,7 @@ function previewStartup(){
 /* Every nwlab.* key the app writes is in one of these three lists (test/save_safety.py fails on a new one that is not).
    Start over erases the first two; the third is what Settings promises to keep. */
 const LEARNING_KEYS = ['userName','askedName','tools','toolsAsked','qsStep','sheetView','level','homeStarted','world','worldAsked','dataset',
-  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer','justSolved','room','daily','weekSeen'];
+  'learn','learnTopics','learnStops','learnCards','sectionDue','sectionShown','worldInvite','placement','placement.session','cards','cards.session','place','seasonGreeted','dataStart','dataChapter','shelf','firstQuery','firstQueryDraft','firstAlone','requests','lastWork','wuDone','reqOffer','justSolved','room','daily','study','weekSeen'];
 const WORLD_KEYS = ['progress','drafts','courses','generated','cur','review','checked','peeks','activity','sandbox','help','wunotes','qsStep','qsSeen','qsPoor'];   // one set per world
 const KEEP_KEYS = ['theme','classicTheme','skyShow','skyTalk','skyRoam','sounds','soundsTyping','soundsVol','edHelp','typeHelp','scopeOutline','keyBar','kb2','kb2hand',
   'seasonMode','specialDays','feedbackAsked','keepAsked','backupMade','backupAsk','dtab','railw','dwidth','railCollapsed','remind','remindAt','remindSet','remindSent','unlock'];
@@ -2768,6 +2768,7 @@ function openSettings(){
   g.append(el('span',{class:'lbl'}, 'Show Sky', el('small',{text:'Sky the corgi keeps you company above the editor.'})), sw('setSky', 'Show Sky', skyShow(), v => { store.set('skyShow', v); skySync(); homeSkySync(); }));
   g2.append(el('span',{class:'lbl'}, 'Sky\'s speech bubbles', el('small',{text:'Short, friendly reactions to your runs and checks.'})), sw('setTalk', 'Sky\'s speech bubbles', skyTalk(), v => { store.set('skyTalk', v); if (!v) skyBubbleHide(); }));
   g2.append(el('span',{class:'lbl'}, 'Let Sky explore the page', el('small',{text:'Now and then she visits a card edge for a minute, then comes back. Never while you type, run a query or warm up.'})), sw('setRoam', 'Let Sky explore the page', roamOn(), v => { store.set('skyRoam', v); roamSync(); }));
+  g.append(el('span',{class:'lbl'}, 'Show the study room', el('small',{text:'The picture on Home and in the study. Off keeps everything as plain lists.'})), sw('setStudy', 'Show the study room', Study.on(), v => Study.setRoom(v)));
   const more = el('details',{class:'morelooks',id:'moreLooks'}, el('summary',{text:'More looks'}), g2);
   ap.append(g, more);
   if (window.Seasons) { const box = el('div',{class:'setseason'}); more.append(box); try { Seasons.renderSettings(box, seasonSettings(), s => { store.set('seasonMode', s.seasonMode); store.set('specialDays', s.specialDays); seasonsSync(); }); } catch (e) {} }
@@ -2782,7 +2783,7 @@ function openSettings(){
     segOf('Suggestions', 'edHelp', 'names', [['strict','Strict'],['names','Names only'],['full','Full']]));
   eg.append(el('span',{class:'lbl'}, 'SQL key bar', el('small',{text:'A row of SQL keys and a cursor pad above the phone keyboard. Auto shows it on touch screens.'})),
     segOf('SQL key bar', 'keyBar', 'auto', [['auto','Auto'],['on','On'],['off','Off']], () => edkit && edkit.refresh()));
-  eg.append(el('span',{class:'lbl'}, 'One-thumb key bar', el('small',{text:'Three rows made for one thumb: clause words (hold a key for AS, AND, ON, DESC and friends), symbols with Run, and your names. Only the names row slides sideways.'})), sw('setKb2', 'One-thumb key bar', store.get('kb2', false) === true, v => { store.set('kb2', v); edkit && edkit.refresh(); }));
+  eg.append(el('span',{class:'lbl'}, 'One-thumb key bar', el('small',{text:'Three rows made for one thumb: clause words (hold a key for AS, AND, ON, DESC and the like), symbols with Run, and your names. Only the names row slides sideways.'})), sw('setKb2', 'One-thumb key bar', store.get('kb2', false) === true, v => { store.set('kb2', v); edkit && edkit.refresh(); }));
   eg.append(el('span',{class:'lbl'}, 'Thumb side', el('small',{text:'Run and the cursor pad sit by this thumb.'})),
     segOf('Thumb side', 'kb2hand', 'R', [['R','Right'],['L','Left']], () => edkit && edkit.refresh()));
   eg.append(el('span',{class:'lbl'}, 'Typing helpers', el('small',{text:'Closes brackets and quotes for you and capitalizes keywords as you type.'})), sw('setTypeHelp', 'Typing helpers', store.get('typeHelp', true) !== false, v => store.set('typeHelp', v)));
@@ -2791,7 +2792,7 @@ function openSettings(){
   // 1c. Sounds
   const sd = sec('setSounds', 'Sounds', 'Soft taps and key ticks. They follow your phone\'s silent switch and never interrupt your music.');
   const sg = el('div',{class:'setgrid'}); const SS = window.SQLSound ? SQLSound.get() : {on:false, typing:false, vol:'medium'};
-  sg.append(el('span',{class:'lbl'}, 'Sounds', el('small',{text:'Little sounds for keys, buttons and answers. Off keeps everything silent.'})), sw('setSoundsOn', 'Sounds', SS.on, v => { window.SQLSound && SQLSound.set('on', v); }));
+  sg.append(el('span',{class:'lbl'}, 'Sounds', el('small',{text:'Soft sounds for keys, buttons and answers. Off keeps everything silent.'})), sw('setSoundsOn', 'Sounds', SS.on, v => { window.SQLSound && SQLSound.set('on', v); }));
   sg.append(el('span',{class:'lbl'}, 'Typing sounds', el('small',{text:'A soft tick as you type or use the key bar. Only while Sounds is on.'})), sw('setTypingSnd', 'Typing sounds', SS.typing, v => { window.SQLSound && SQLSound.set('typing', v); }));
   const vseg = el('div',{class:'setseg',role:'group','aria-label':'Volume'});
   [['low','Low'],['medium','Medium'],['high','High']].forEach(([v, t]) => vseg.append(el('button',{'data-v':v,'aria-pressed':String(SS.vol===v),text:t,onclick:()=>{ window.SQLSound && SQLSound.set('vol', v); vseg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v===v))); }})));
@@ -2914,7 +2915,7 @@ function openSettings(){
     const cf = el('div',{class:'dzconfirm',id:'dzConfirm'}, el('span',{text:`Make a backup first? Then erase ${dsShort()} progress — this can't be undone.`}));
     const row = el('div',{class:'qactions'});
     row.append(el('button',{class:'btn',id:'dzBackup',text:'Create backup first',onclick:()=>{ saveFile(); bk.scrollIntoView({block:'start', behavior:'smooth'}); }}),
-      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); if (dsId === LDS) localStorage.removeItem('nwlab.daily'); progress = {}; drafts = {}; dset('wunotes', {}); review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks','help'].forEach(k => dset(k, {})); m.hidden = true; openEx(UN.openable(curId)); renderHome(); }}),
+      el('button',{class:'btn danger solid',id:'dzErase',text:'Erase progress',onclick:()=>{ endWarmupQuiet(); clearQuickPlace(); if (dsId === LDS) { localStorage.removeItem('nwlab.daily'); const st = store.get('study', null); if (st) store.set('study', {off:!!st.off}); } progress = {}; drafts = {}; dset('wunotes', {}); review = {}; checked = {}; peeks = {}; ['progress','drafts','review','checked','peeks','help'].forEach(k => dset(k, {})); m.hidden = true; openEx(UN.openable(curId)); renderHome(); }}),
       el('button',{class:'btn ghost',text:'Cancel',onclick:()=>{ cf.remove(); rpBtn.hidden = false; }}));
     cf.append(row); rp.append(cf);
   }});
@@ -3799,11 +3800,11 @@ function showView(v){
     rememberLearnPosition(prev);
     if (prev === 'practice') cancelAnimationFrame(practiceFrame);
   }
-  view = ['practice','path','learn','cards','drill','sandbox','today'].includes(v) ? v : 'home'; roamAbort(true);
-  if (prev === 'today' && view !== 'today') dayDispose();
+  view = ['practice','path','learn','cards','drill','sandbox','today','study'].includes(v) ? v : 'home'; roamAbort(true);
+  if ((prev === 'today' || prev === 'study') && view !== prev) dayDispose();
   if (prev === 'drill' && view !== 'drill') reqDispose();
   if (prev === 'sandbox' && view !== 'sandbox') { sandDispose(); $('#drillv').textContent = ''; }   // its editor must not be mistaken for the question's
-  $('#app').classList.toggle('v-drill', ['drill','sandbox','today'].includes(view)); $('#drillv').hidden = !['drill','sandbox','today'].includes(view);
+  $('#app').classList.toggle('v-drill', ['drill','sandbox','today','study'].includes(view)); $('#drillv').hidden = !['drill','sandbox','today','study'].includes(view);
   if (view !== 'home') { $('#app').classList.remove('firstrun'); fqDispose(); }
   { const nv = view, deep = x => x === 'learn' || x === 'cards'; if (prev !== nv) { if (deep(nv) && !deep(prev)) snd('transition_up'); else if (deep(prev) && !deep(nv)) snd('transition_down'); } }
   const app = $('#app'); app.classList.toggle('v-home', view==='home'); app.classList.toggle('v-practice', view==='practice'); app.classList.toggle('v-path', view==='path'); app.classList.toggle('v-learn', view==='learn'); app.classList.toggle('v-cards', view==='cards');
@@ -3811,11 +3812,12 @@ function showView(v){
   if (view !== 'cards' && prev === 'cards') cardsCleanup();
   if (view !== 'learn' && prev === 'learn') { cleanupReader(); LRN.cur = null; LRN.hash = null; $('#learnv').textContent = ''; $('#lrail').textContent = ''; }
   if (view !== 'path' && prev === 'path') { chDispose(); $('#pathv').textContent = ''; }
-  setTopnav(view === 'learn' || onLessonQ() ? 'path' : view === 'cards' ? '' : view === 'drill' || view === 'sandbox' ? 'practice' : view === 'today' ? 'home' : view);
+  setTopnav(view === 'learn' || onLessonQ() ? 'path' : view === 'cards' ? '' : view === 'drill' || view === 'sandbox' ? 'practice' : view === 'today' || view === 'study' ? 'home' : view);
   if (view === 'home' || view === 'path') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav(view); if (view === 'home') { renderHome(); $('#home').scrollTop = 0; syncWorld(); } else { renderPath(); pathToNow(); } }
   else if (view === 'learn') { $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('path'); }
   else if (view === 'drill' || view === 'sandbox') { if (narrow()) closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('practice'); renderDrillView(); }
   else if (view === 'today') { if (narrow()) closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('home'); renderDay(); }
+  else if (view === 'study') { if (narrow()) closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); setBnav('home'); Study.render(); }
   else if (view === 'cards') { closeDrawer(); $('#rail').classList.remove('open'); $('#scrim').classList.remove('on'); }
   else {
     if (phone() && !$('#rail').classList.contains('open') && $('#tutor').hidden && !$('#drawer').classList.contains('open')) setBnav(navSection());
@@ -3832,7 +3834,7 @@ function showView(v){
   if (prev === 'practice' && view === 'home' && Date.now() - roam.homeAt > 60000) requestAnimationFrame(() => requestAnimationFrame(() => { if (view === 'home') roamToday(); }));
 }
 function routeFromHash(){ const h = location.hash.slice(1);
-  if (window.SkyRoom && SkyRoom.route(h)) return;
+  if (window.Study && Study.route(h)) return;
   if (window.About && About.route(h)) { if (!view) showView('home'); document.title = 'About · SQL Lab'; return; }
   const drawerUp = $('#drawer').classList.contains('open');
   if (h === 'reference') {
@@ -4294,7 +4296,7 @@ function renderHome(){
   const back = placeFirst ? '' : pickupLine(nx);
   wrap.append(el('div',{class:'htop'}, el('div',{class:'hhead'}, el('h1',{text: userName() ? `${hi}, ${userName()}` : hi}), back ? el('p',{class:'hdate hreturn',id:'pickLine',text:back}) : el('p',{class:'hdate',text: now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'})})), homeRoom()));
   homeSkySync();
-  if (window.SkyRoom) SkyRoom.decorate(skyS.room);
+  if (window.Study) Study.decorate(skyS.room);
   // one ask at a time, and the safety card has its visit to itself
   const keep = keepOn || !(toolsDue() && dsId === LDS) ? keepCard() : null;
   const week = weekCard(!!keep);
@@ -4316,6 +4318,7 @@ function renderHome(){
   } else hl.append(el('section',{class:'hcard today upnext','aria-label':'Up next'}, el('span',{class:'heyebrow',text:'Up next'}), el('p',{class:'hsub2',text:'Getting your path ready…'})));
   const daily = placeFirst || (nx && nx.kind === 'chapter') ? null : dayCard();
   if (daily) hl.append(daily);
+  const study = window.Study && !placeFirst ? Study.homeLink() : null; if (study) hl.append(study);
   // ---- one quiet alternative: the warm-up when one is due, otherwise a short session ----
   const due = wu && !wu.qs ? 0 : warmupSet().length, resuming = !!(wu && wu.qs) || !!quickPending;
   // A week or more away: the warm-up is offered first. It stays optional, with the next step right under it.
@@ -4541,15 +4544,15 @@ function syncThemeBtn(){
 /* ---------- Sky, the corgi companion ---------- */
 // store: 'skyShow' (default true), 'skyTalk' speech bubbles (default true). She lives in the editor toolbar: the whole room strip in lofi, a nook at its right end in Classic.
 const SKY_LINES = {
-  pass: ['Nice query!', 'Spot on!', 'Those rows look right to me!', 'Tidy SQL!', 'You got it!', 'Woof! That matches.'],
+  pass: ['Nice query!', 'Spot on!', 'Those rows look right to me!', 'Tidy SQL!', 'You got it!', 'That matches.'],
   wupass: ['Remembered it!', 'From memory, too!', 'Warm-up win!'],
   done: ['Ticked off!', 'One more down.', 'Nice and steady.'],
-  err: ['Hmm, check the line it mentions?', 'Errors are just clues. Peek at the message?', 'Close! The message usually points the way.', 'Little slip somewhere. Happens to everyone.'],
-  wake: ['*yawn* Back to it?', 'Oh! I\'m up, I\'m up.', '*stretch* Ready when you are.'],
-  qs: ['Five minutes is plenty. I\'ll sit right here.', 'Just three small things. No rush.'],
-  wu: ['Warm-up time! I\'ll sit right here.', 'From memory? I believe in you.'],
-  aww: ['We\'ll get it!', 'Try again?', 'So close, maybe?', 'Peek at Expected?'],
-  help: ['Want a hint?', 'Want a hint? No shame in it.', 'Peek at Expected output together?']
+  err: ['Hmm, check the line it mentions?', 'Errors are just clues. Peek at the message?', 'Close! The message usually points the way.', 'A small slip somewhere. Happens to everyone.'],
+  wake: ['Back to it?', 'Ready when you are.'],
+  qs: ['Five minutes is plenty.', 'Three short things. No rush.'],
+  wu: ['A short warm-up. No rush.', 'Try these from memory.'],
+  aww: ['Not yet.', 'Try again?', 'Compare with Expected?'],
+  help: ['A hint is there if you want it.', 'Compare with Expected output?']
 };
 const SKY_WANDER = [{do:'idle', t:9}, {go:'plant'}, {do:'idle', t:5}, {go:'food'}, {do:'eat', t:5}, {go:'water'}, {do:'drink', t:4}, {do:'idle', t:7}, {go:'bed'}, {do:'sleep', t:14}, {do:'idle', t:4}];
 const skyS = {inst:null, home:null, homeSpot:null, mode:null, spots:null, gw:0, k:.66, idleMs:180000, idleT:0, bubT:0, resumeT:0, last:{}, ro:null};
@@ -4768,14 +4771,14 @@ function seasonsGreet(){
   const today = new Date().toDateString();
   if (g && skyTalk() && store.get('seasonGreeted') !== today) { store.set('seasonGreeted', today); setTimeout(() => skyBubble(g), 2500); }
 }
-function skyThemeChanged(){ seasonsSync(); homeSkyPose(); roamSync(); if (roam.out && roam.perch && roam.perch.name === 'today') roam.inst.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); }
+function skyThemeChanged(){ if (window.Study) Study.theme(); seasonsSync(); homeSkyPose(); roamSync(); if (roam.out && roam.perch && roam.perch.name === 'today') roam.inst.setState(SQLTheme.isNight() ? 'sleep' : 'idle'); }
 /* home: a small Sky on a rug in the room band; asleep at night, sitting by day; click to hop */
 function homeRoom(){
-  if (!skyS.room) {
-    const r = el('div',{class:'hroom'}); const clip = el('div',{class:'clip'}); const stage = el('div',{class:'stage'}); const spot = el('div',{class:'spot'});
-    r.id = 'homeBand'; // decoration slots for the seasons module, in the hero art's own 1120x170 coordinates (src/ROOM_SLOTS.md)
-    for (const n of ['band-corner', 'band-shelf', 'band-window', 'band-floor']) stage.append(el('div',{'data-slot': n, 'aria-hidden': 'true'}));
-    stage.append(spot); clip.append(stage); r.append(clip); skyS.room = r; skyS.homeSpot = spot;
+  if (!skyS.room) {   // the drawing is Study.decorate's; the window slot is where a season shows outside (src/ROOM_SLOTS.md)
+    const r = el('div',{class:'hroom'}), spot = el('div',{class:'spot'});
+    r.id = 'homeBand';
+    r.append(el('div',{class:'clip'}, el('div',{class:'sart','aria-hidden':'true'}), el('div',{'data-slot':'band-window','aria-hidden':'true'})), spot);
+    skyS.room = r; skyS.homeSpot = spot;
   }
   return skyS.room;
 }
@@ -4784,8 +4787,7 @@ function homeSkySync(){
   const spot = skyS.homeSpot; if (!spot || !window.createSky) return;
   if (!skyShow()) return;
   if (!skyS.home) {
-    spot.innerHTML = Sky.prop('rug', .54);
-    const h = skyS.home = seasonsDress(createSky(spot, {coat:'red', size:58, style:'cel', x:0}));
+    const h = skyS.home = seasonsDress(createSky(spot, {coat:'red', size:46, style:'cel', x:-28, bowls:false}));
     h.el.setAttribute('aria-label', 'Sky the corgi. Click to make her hop.');
     h.el.addEventListener('click', () => { clearTimeout(skyS.homeT); skyS.homeT = setTimeout(homeSkyPose, 3200); });
   }
@@ -5294,6 +5296,7 @@ async function boot(){
   if ($('#boot')) $('#boot').remove(); $('#rail').hidden = false; $('#main').hidden = false; $('#drawer').hidden = false;
   await learnInit();
   await dailyInit();
+  await Study.init();
   const lastPlace = store.get('place', null);
   migratePlacement();
   wire(); openEx(practiceStart()); renderDrawer();
@@ -5301,7 +5304,6 @@ async function boot(){
   if (reopenQuickHome) history.replaceState(null, '', '#home');
   const resumed = !reopenQuickHome && resumeBoot(lastPlace);
   if (!resumed && !location.hash) { try { history.replaceState(null, '', '#home'); } catch (e) { location.hash = 'home'; } }
-  if (window.SkyRoom) SkyRoom.sync();   // old progress arrives quietly, before anything new can be finished
   if (!resumed) routeFromHash(); placeOn = true; if (resumed) placeSave(true); probeDatasets();
   seasonsSync(); seasonsGreet();
   bootUp();

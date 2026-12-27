@@ -126,40 +126,96 @@
       "concepts": ["lag-lead", "partition-by"],
       "blocks": [
         {
+          "type": "visual",
+          "id": "growth-marks",
+          "alt": "An Aloe measured from January to April: 18, 21, 25 and 30 cm. January has no month before it, so LAG gives NULL. For the other months a dashed outline of last month stands behind, giving 18, 21 and 25, and the growth is 3, 4 and 5."
+        },
+        {
           "type": "text",
-          "md": "Reports love one question: **how does this period compare with the last one?** To answer it, the previous value has to sit on the same row as the current one.\n\n`LAG(x)` does exactly that. It reaches back one row, in the order you give inside OVER, and copies that row's `x` onto the current row. `LEAD(x)` reaches forward instead. The first row has nothing behind it, so its LAG is **NULL**."
+          "md": "`LEAD(x)` reaches forward instead of back."
         },
         {
           "type": "visual",
           "id": "lag-shift",
-          "caption": "LAG is the value column shifted down one row. With PARTITION BY, the shift restarts for each customer (first three ALFKI orders shown).",
+          "caption": "On real orders. With PARTITION BY, the shift starts again for each customer.",
           "alt": "Part 1: five months of 1996 order counts: July 22, August 25, September 23, October 26, November 25. A faded copy of the orders column slides down by one row into a new prev_orders column, so August shows 22, September 25, October 23 and November 26. The July cell is left empty and labeled NULL. Part 2: five orders from two customers (first three ALFKI orders shown), each with its own color and label: ALFKI on 1997-08-25, 1997-10-03 and 1997-10-13, then ANATR on 1996-09-18 and 1997-08-08. The copy of the date column shifts down one row within each customer only. The first ALFKI row and the first ANATR row both show NULL, and an arrow from ALFKI's last date shown to ANATR's first row is crossed out to show that values do not cross the boundary.",
           "params": {
-            "columns": ["order_month", "orders"],
+            "columns": [
+              "order_month",
+              "orders"
+            ],
             "rows": [
-              ["1996-07", 22],
-              ["1996-08", 25],
-              ["1996-09", 23],
-              ["1996-10", 26],
-              ["1996-11", 25]
+              [
+                "1996-07",
+                22
+              ],
+              [
+                "1996-08",
+                25
+              ],
+              [
+                "1996-09",
+                23
+              ],
+              [
+                "1996-10",
+                26
+              ],
+              [
+                "1996-11",
+                25
+              ]
             ],
             "fn": "LAG",
             "offset": 1,
             "newColumn": "prev_orders",
-            "values": [null, 22, 25, 23, 26],
+            "values": [
+              null,
+              22,
+              25,
+              23,
+              26
+            ],
             "partitionDemo": {
-              "columns": ["CustomerID", "OrderDate"],
+              "columns": [
+                "CustomerID",
+                "OrderDate"
+              ],
               "partitionBy": "CustomerID",
               "rows": [
-                ["ALFKI", "1997-08-25"],
-                ["ALFKI", "1997-10-03"],
-                ["ALFKI", "1997-10-13"],
-                ["ANATR", "1996-09-18"],
-                ["ANATR", "1997-08-08"]
+                [
+                  "ALFKI",
+                  "1997-08-25"
+                ],
+                [
+                  "ALFKI",
+                  "1997-10-03"
+                ],
+                [
+                  "ALFKI",
+                  "1997-10-13"
+                ],
+                [
+                  "ANATR",
+                  "1996-09-18"
+                ],
+                [
+                  "ANATR",
+                  "1997-08-08"
+                ]
               ],
               "newColumn": "prev_date",
-              "values": [null, "1997-08-25", "1997-10-03", null, "1996-09-18"],
-              "blockedLeak": { "from": 2, "to": 3 }
+              "values": [
+                null,
+                "1997-08-25",
+                "1997-10-03",
+                null,
+                "1996-09-18"
+              ],
+              "blockedLeak": {
+                "from": 2,
+                "to": 3
+              }
             }
           }
         },
@@ -560,7 +616,7 @@
             "100.0 * (x - prev) / NULLIF(prev, 0)                -- % change"
           ],
           "next": "wf-06-share-and-top-n",
-          "sky": "Sky looked back at yesterday's nap and approved. Last stop: the capstone."
+          "sky": "LAG looks back and LEAD looks ahead. Last stop: the capstone."
         }
       ]
     }

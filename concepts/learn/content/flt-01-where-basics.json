@@ -114,20 +114,20 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Sky wonders: **which treats do I have more than 2 of?** `WHERE` is a test each row takes. It goes after `FROM`."
+          "md": "**What is there more than 2 of?** `WHERE` is a test each row takes. It goes after `FROM`."
         },
         {
           "type": "visual",
           "id": "shelf-filter",
           "params": {},
           "caption": "Each row takes the test. Those that fail step back.",
-          "alt": "Sky's Treats table: Carrot 3, Biscuit 4, Apple 1, Cheese 2. WHERE HowMany > 2 tests each row: Carrot and Biscuit get a tick, Apple and Cheese a cross. The two that fail step back, still on the shelf but not in the answer."
+          "alt": "The Stock table: Coffee 3, Tea 4, Honey 1, Cocoa 2. WHERE HowMany > 2 tests each row: Coffee and Tea get a tick, Honey and Cocoa a cross. The two that fail step back, still on the shelf but not in the answer."
         },
         {
           "type": "text",
           "md": "Orders has 830 rows, and `WHERE ShipCountry = 'Germany'` keeps the ones shipped to Germany.\n\n**Text goes in single quotes**, numbers stay bare (`Freight > 100`), and SQL compares with a single `=`. The other tests: `<>` not equal, `>` more than, `<` less than, `>=` at least, `<=` at most."
         },
-        {"type": "sheet", "id": "sheet-filter", "alt": "A sheet of six gifts from friends. Ticking only Biscuit in the Treat filter is WHERE Treat = 'Biscuit': three rows show, numbered 2, 4 and 7. The others are hidden, not deleted, and a query never changes the table either."},
+        {"type": "sheet", "id": "sheet-filter", "alt": "A sheet of six sales. Ticking only Tea in the Item filter is WHERE Item = 'Tea': three rows show, numbered 2, 4 and 7. The others are hidden, not deleted, and a query never changes the table either."},
         {
           "type": "callout",
           "variant": "bridge",
@@ -574,7 +574,7 @@
             "ORDER BY Freight DESC;"
           ],
           "next": "flt-02-and-or-in",
-          "sky": "Sky is keeping the good rows safe."
+          "sky": "WHERE keeps the rows that pass and leaves the table as it was."
         }
       ]
     }

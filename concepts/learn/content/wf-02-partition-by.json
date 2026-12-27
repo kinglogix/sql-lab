@@ -99,34 +99,17 @@
       "concepts": ["partition-by", "window-vs-groupby"],
       "blocks": [
         {
-          "type": "text",
-          "md": "In lesson 1 every row looked at the same window: all the rows. That answers \"how does this product compare with **everything**?\"\n\nUsually you want a fairer comparison: \"how does this product compare with **its own category**?\" `PARTITION BY` does that. It splits the rows into groups, called **partitions**, and each row only looks at the rows in its own partition. Nothing collapses: you still get one row per product."
-        },
-        {
           "type": "visual",
-          "id": "partition-split",
-          "caption": "Six products, two categories. Each lane gets its own average, and every row keeps it.",
-          "alt": "A table of six products with their prices: Gustaf's Knäckebröd 21, Singaporean Hokkien Fried Mee 14 and Filo Mix 7 from Grains/Cereals, and Manjimup Dried Apples 53, Uncle Bob's Organic Dried Pears 30 and Longlife Tofu 10 from Produce. The rows slide apart into two labeled, colored lanes, one per category. A bracket forms around each lane and that lane's average drops onto each of its rows: 14 on the three Grains/Cereals rows and 31 on the three Produce rows. The lanes then slide back into one table of six rows, each keeping its lane color, label and cat_avg value.",
-          "params": {
-            "columns": ["ProductName", "CategoryName", "UnitPrice"],
-            "partitionBy": "CategoryName",
-            "rows": [
-              ["Gustaf's Knäckebröd", "Grains/Cereals", 21],
-              ["Singaporean Hokkien Fried Mee", "Grains/Cereals", 14],
-              ["Filo Mix", "Grains/Cereals", 7],
-              ["Manjimup Dried Apples", "Produce", 53],
-              ["Uncle Bob's Organic Dried Pears", "Produce", 30],
-              ["Longlife Tofu", "Produce", 10]
-            ],
-            "fn": "AVG",
-            "valueColumn": "UnitPrice",
-            "newColumn": "cat_avg",
-            "values": { "Grains/Cereals": 14, "Produce": 31 }
-          }
+          "id": "two-lines",
+          "alt": "Four plants with one dashed line at 41. PARTITION BY Size splits them into big and small without moving any. The big plants, Orchid and Ficus, get a line at 55, and the small ones, Aloe and Violet, a line at 27."
         },
         {
           "type": "text",
-          "md": "The syntax goes inside the brackets of `OVER`:\n\n```sql\nAVG(UnitPrice) OVER (PARTITION BY CategoryID)\n```\n\nRead it as \"the average price, worked out separately for each CategoryID\". You can partition by more than one column, such as `PARTITION BY CustomerID, YEAR(OrderDate)`. The window still only sees rows that survived WHERE."
+          "md": "Each group is called a **partition**, and a row only looks at the rows in its own. That is the fairer question: how does this product compare with **its own category**?"
+        },
+        {
+          "type": "text",
+          "md": "Inside the brackets of `OVER`:\n\n```sql\nAVG(UnitPrice) OVER (PARTITION BY CategoryID)\n```\n\nYou can partition by more than one column, such as `PARTITION BY CustomerID, YEAR(OrderDate)`. The window still only sees rows that survived WHERE."
         },
         {
           "type": "callout",
@@ -274,7 +257,7 @@
         {
           "type": "predict",
           "id": "p-value",
-          "coach": "Imagine separating the products into baskets by category. Only the products in the same basket contribute to an average.",
+          "coach": "Imagine separating the products into groups by category. Only the products in the same group contribute to an average.",
           "ask": "choice",
           "question": "These are the six products from the animation. What is `cat_avg` on the Longlife Tofu row (the last row)?",
           "sql": [
@@ -486,7 +469,7 @@
             "100.0 * x / SUM(x) OVER (PARTITION BY group_col)"
           ],
           "next": "wf-03-row-number-rank",
-          "sky": "Sky sorted the snacks into two bowls. Next stop: numbering rows."
+          "sky": "PARTITION BY gives each category its own window. Next: numbering rows."
         }
       ]
     }

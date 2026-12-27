@@ -80,3 +80,12 @@
 /* a topic's name, then what it is in plain words */
 .dtop small.dplain{margin-top:0}.dtop small.dplain + small{margin-top:auto}
 p.dplain{margin:-2px 0 6px;color:var(--muted);font-size:15px}
+/* Reference: group drawings and "Watch it work" */
+.lkgh{display:flex;align-items:center;gap:10px;margin:18px 0 8px}.lkgh .lkh{margin:0}.lkgh .tart.small{width:34px;height:34px}
+.lkwatch{min-height:44px;margin-top:10px}
+/* "See the picture", after a miss in Practice */
+.seepic{min-height:44px}
+.picdlg{width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:2px solid var(--ink);border-radius:18px;background:var(--card);color:var(--fg);padding:16px 14px}
+.picdlg::backdrop{background:var(--scrim)}
+.picttl{display:flex;align-items:center;gap:10px}.picttl h2{margin:0;font:600 19px/1.3 var(--round)}
+.picdlg>.btn{min-height:44px;margin-top:10px}

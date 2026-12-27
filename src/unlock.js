@@ -19,7 +19,7 @@ const UN = (() => {
     none:'No earlier purchase was found for this account.',
     cancelled:'No problem, nothing was bought. It will be here if you want it.',
     pending:'Your purchase is waiting for approval. SQL Lab opens up by itself once it goes through.',
-    failed:'That did not go through. Please try again in a little while.',
+    failed:'That did not go through. Please try again in a few minutes.',
     offline:'You seem to be offline. Reconnect and try again.',
     unavailable:'Purchases are not available in this version yet.'
   };

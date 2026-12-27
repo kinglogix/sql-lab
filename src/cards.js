@@ -275,7 +275,8 @@ function ckEnd(){
   root.textContent = ''; root.classList.toggle('ckrm', ckRM());
   const wrap = el('div',{class:'ckwrap ckend'}); root.append(wrap);
   wrap.append(el('div',{class:'cktop'}, el('button',{class:'ckclose',type:'button','aria-label':'Close cards',title:'Close',text:'✕',onclick:ckClose})));
-  const head = el('div',{class:'ckhead'}), spot = el('div',{class:'ckendsky'}); head.append(spot);
+  const head = el('div',{class:'ckhead'}), spot = el('div',{class:'ckendsky'});
+  head.append(el('div',{class:'lftop'}, TopicArt.el(stopOfTopic(t.id), 'big'), spot));
   head.append(el('h1',{class:'ckdone',text:'Deck done',tabindex:'-1'}), el('p',{class:'cksub',text:`${n} card${n > 1 ? 's' : ''} · ${m} right`})); wrap.append(head);
   const boxes = el('div',{class:'ckboxes'}); wrap.append(boxes);
   if (fz.length) {

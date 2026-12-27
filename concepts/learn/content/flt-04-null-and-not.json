@@ -78,18 +78,18 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Sky wonders: **how many biscuits are in the jar?** Nobody can see in. SQL calls that **NULL**: unknown, not zero and not empty text."
+          "md": "**How much tea is in the tin?** Nobody has opened it. SQL calls that **NULL**: unknown, not zero and not empty text."
         },
         {
           "type": "visual",
           "id": "shelf-null",
           "params": {},
-          "caption": "An empty shelf is 0. A closed jar is NULL.",
-          "alt": "Sky's Treats table: Carrot 3, Biscuit in a lidded jar with HowMany NULL, an empty Apple shelf with 0, Cheese 2. WHERE HowMany = 0 finds only Apple. HowMany > 0 finds Carrot and Cheese, not the jar. HowMany <> 0 also leaves the jar out. HowMany IS NULL finds the jar."
+          "caption": "An empty shelf is 0. A sealed tin is NULL.",
+          "alt": "The Stock table: Coffee 3, Tea in a sealed tin with HowMany NULL, an empty Honey shelf with 0, Cocoa 2. WHERE HowMany = 0 finds only Honey. HowMany > 0 finds Coffee and Cocoa, not the tin. HowMany <> 0 also leaves the tin out. HowMany IS NULL finds the tin."
         },
         {
           "type": "text",
-          "md": "So nothing equals NULL, not even another NULL: ask with `IS NULL`, or `IS NOT NULL` for the opposite. A missing `Region` in the real tables is the same kind of jar."
+          "md": "So nothing equals NULL, not even another NULL: ask with `IS NULL`, or `IS NOT NULL` for the opposite. A missing `Region` in the real tables is the same kind of sealed tin."
         },
         {
           "type": "text",
@@ -539,7 +539,7 @@
             "WHERE NOT (Country = 'USA' OR Country = 'UK')"
           ],
           "next": "trn-01-calculated-columns",
-          "sky": "Sky says NULL is just a quiet cell."
+          "sky": "NULL means unknown. Ask for it with IS NULL."
         }
       ]
     }
