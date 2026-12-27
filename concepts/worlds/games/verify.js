@@ -25,7 +25,7 @@ initSqlJs().then(SQL => {
     if (!tags[e.id]) fail(e.id, 'no tags'); else { const p = tags[e.id][0]; if (!skills.includes(p)) fail(e.id, 'bad skill ' + p); prim[p] = (prim[p] || 0) + 1; }
     let r1, r2;
     try { r1 = E.run(db, e.queries[0].tsql); r2 = E.run(db2, e.queries[0].tsql); } catch (x) { fail(e.id, 'ERR ' + x.message); continue; }
-    if (/\b(LEFT|RIGHT)\s*\(|FORMAT\s*\(|STRING_AGG|DATEPART|CHARINDEX/i.test(e.queries[0].tsql)) fail(e.id, 'unsupported function');
+    if (/\bFORMAT\s*\(/i.test(e.queries[0].tsql)) fail(e.id, 'unsupported function');   // the engine runs LEFT, RIGHT, CHARINDEX, STRING_AGG, DATEPART
     if (!r1.rows.length) fail(e.id, 'returns no rows');
     const c = E.compare(r2, r1); if (!c.pass) fail(e.id, 'not deterministic: ' + c.why);
     // same ordering when the SQL has ORDER BY? compare ordered rows too
