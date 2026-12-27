@@ -63,7 +63,8 @@ function threads(scene) {
     svg.textContent = '';
     list.forEach(function (t) {
       var a = t.from.getBoundingClientRect(), z = t.to.getBoundingClientRect();
-      var x1 = a.left + a.width / 2 - b.left, y1 = a.bottom - b.top, x2 = z.left + z.width / 2 - b.left, y2 = z.top - b.top, mid = (y1 + y2) / 2;
+      var at = function (r) { return (t.side === 'l' ? r.left + 9 : t.side === 'r' ? r.right - 9 : r.left + r.width / 2) - b.left; };
+      var x1 = at(a), x2 = at(z), y1 = (t.side ? a.top + a.height / 2 : a.bottom) - b.top, y2 = (t.side ? z.top + z.height / 2 : z.top) - b.top, mid = (y1 + y2) / 2;
       var p = document.createElementNS(NS, 'path');
       p.setAttribute('d', 'M' + x1 + ' ' + y1 + 'C' + x1 + ' ' + mid + ' ' + x2 + ' ' + mid + ' ' + x2 + ' ' + y2);
       p.setAttribute('class', 'jo-thread'); svg.appendChild(p);
@@ -74,8 +75,8 @@ function threads(scene) {
     });
   }
   return {
-    add: function (m, from, to, dl) {
-      var t = { from: from, to: to }; list.push(t); draw();
+    add: function (m, from, to, dl, side) {
+      var t = { from: from, to: to, side: side }; list.push(t); draw();
       list.forEach(function (o) { if (o === t) m.from(o.path, { opacity: 0 }, 500, dl); });
     },
     clear: function () { list = []; draw(); },
@@ -246,14 +247,14 @@ V.add('dry-pots', {
 V.add('follow-the-label', {
   d: {}, gap: 3400, follow: true,
   b: function (S, P, m) {
-    var Q = codeBox(S, 6);
+    var Q = codeBox(S, 7);
     var g = box('jo-labels', S);
-    var T = K.shelf(g, { sign: 'Tickets', rows: 4, cols: [['TicketNo', 'minmax(0,1fr)'], ['Drink', 'minmax(0,1fr)']] });
+    var T = K.shelf(g, { sign: 'Tickets', rows: 4, cols: [['Drink', 'minmax(0,1fr)'], ['TicketNo', 'minmax(0,1fr)']] });
     var M = K.shelf(g, { sign: 'Menu', rows: 3, cols: [['Drink', 'minmax(0,1.2fr)'], ['Price', 'minmax(0,.7fr)'], ['SupplierID', 'minmax(0,1fr)']] });
-    var U = K.shelf(g, { sign: 'Suppliers', rows: 3, cols: [['SupplierID', 'minmax(0,1fr)'], ['Supplier', 'minmax(0,1.6fr)']] });
-    TICKETS.forEach(function (r, i) { T.rows[i].c[0].textContent = r[0]; T.rows[i].c[1].textContent = r[1]; });
+    var U = K.shelf(g, { sign: 'Suppliers', rows: 3, cols: [['Supplier', 'minmax(0,1.9fr)'], ['SupplierID', 'minmax(0,1fr)']] });
+    TICKETS.forEach(function (r, i) { T.rows[i].c[0].textContent = r[1]; T.rows[i].c[1].textContent = r[0]; });
     MENU.forEach(function (r, i) { M.rows[i].c[0].textContent = r[0]; M.rows[i].c[1].textContent = r[1]; txt('jo-key', M.rows[i].c[2], String(r[2]), 'b'); });
-    SUPPLIERS.forEach(function (r, i) { txt('jo-key', U.rows[i].c[0], String(r[0]), 'b'); U.rows[i].c[1].textContent = r[1]; });
+    SUPPLIERS.forEach(function (r, i) { txt('jo-key', U.rows[i].c[1], String(r[0]), 'b'); U.rows[i].c[0].textContent = r[1]; });
     var th = threads(g);
     var A = K.shelf(S, { sign: 'Answer', rows: 3, cols: [['TicketNo', 'minmax(0,.9fr)'], ['Drink', 'minmax(0,.9fr)'], ['Supplier', 'minmax(0,1.5fr)']] });
     A.el.classList.add('jo-answer', 'sqv-off');
@@ -265,17 +266,17 @@ V.add('follow-the-label', {
     var key = say(S, 'Three small tables');
     S.appendChild(Q.el);
     Q.show(m, [['SELECT TicketNo, Drink', ''], ['FROM Tickets;', '']]);
-    TICKETS.forEach(function (r, i) { ans(T.rows[i].el, r.slice()); });
+    TICKETS.forEach(function (r, i) { ans(T.rows[i].el, r.slice()); });   // [TicketNo, Drink], whichever side each is drawn on
     function sql(n) {
-      var a = [['SELECT t.TicketNo, t.Drink, s.Supplier', ''], ['FROM Tickets AS t', ''], ['INNER JOIN Menu AS m', '', n === 1], ['  ON t.Drink = m.Drink' + (n === 1 ? ';' : ''), n === 1 ? 'drink to drink' : '', n === 1]];
-      if (n > 1) a.push(['INNER JOIN Suppliers AS s', '', n === 2], ['  ON m.SupplierID = s.SupplierID;', 'number to number', n === 2]);
+      var a = [['SELECT t.TicketNo, t.Drink,', ''], ['  s.Supplier', ''], ['FROM Tickets AS t', ''], ['INNER JOIN Menu AS m', '', n === 1], ['  ON t.Drink = m.Drink' + (n === 1 ? ';' : ''), n === 1 ? 'drink to drink' : '', n === 1]];
+      if (n > 1) a.push(['INNER JOIN Suppliers AS s', '', n === 2], ['  ON m.SupplierID = s.SupplierID;', 'numbers', n === 2]);
       return a;
     }
     function lit(t, i) { t.rows.forEach(function (r, j) { r.el.classList.toggle('sqs-lit', j === i); }); }
     return { s: 'Start: who supplies the drink on ticket 1? Tickets has no supplier in it', lay: th.draw, ph: [
       ['Tickets and Suppliers share no column, so they cannot be matched directly. Menu touches both', function () {
-        [T.hd[1], M.hd[0]].forEach(function (h) { h.classList.add('jo-col-a'); });
-        [M.hd[2], U.hd[0]].forEach(function (h) { h.classList.add('jo-col-b'); });
+        [T.hd[0], M.hd[0]].forEach(function (h) { h.classList.add('jo-col-a'); });
+        [M.hd[2], U.hd[1]].forEach(function (h) { h.classList.add('jo-col-b'); });
         note(key, m, 'Drink leads to Menu. SupplierID leads on');
         return 900;
       }],
@@ -283,14 +284,14 @@ V.add('follow-the-label', {
         Q.show(m, sql(1));
         TICKETS.forEach(function (r, i) { unans(T.rows[i].el); });
         lit(T, 0); lit(M, 1);
-        th.add(m, T.rows[0].c[1], M.rows[1].c[0], 200);
+        th.add(m, T.rows[0].c[0], M.rows[1].c[0], 200, 'l');
         note(key, m, 'Tickets + Menu');
         return 1200;
       }],
       ['Second ON: that menu line says supplier 1. Follow the number: the Tea merchant', function () {
         Q.show(m, sql(2));
         lit(U, 0);
-        th.add(m, M.rows[1].c[2], U.rows[0].c[0], 200);
+        th.add(m, M.rows[1].c[2], U.rows[0].c[1], 200, 'r');
         note(key, m, 'Tickets + Menu + Suppliers');
         return 1200;
       }],
@@ -330,6 +331,7 @@ V.add('cuttings', {
     var top = row('Pots', true);
     box('jo-gap', g);
     var low = row('Pots, again: p', false);
+    low.cap.classList.add('jo-right');   // clear of the threads, which land on the left
     low.el.classList.add('jo-hide'); low.cap.classList.add('jo-hide');
     var th = threads(g);
     var A = K.shelf(S, { sign: 'Answer', rows: 4, cols: [['Name', 'minmax(0,1fr)'], ['CameFrom', 'minmax(0,1fr)']] });
@@ -345,7 +347,7 @@ V.add('cuttings', {
     POTS.forEach(function (p, i) { ans(top.pots[i].el, p.slice(0, 3)); });
     function sql(on, kind) {
       return [['SELECT c.Name, p.Name AS CameFrom', ''], ['FROM Pots AS c', 'the cutting', on], [kind + ' Pots AS p', 'its parent', on || kind === 'LEFT JOIN'],
-        ['  ON c.CutFrom = p.PotID;', 'number to number', on === 2]];
+        ['  ON c.CutFrom = p.PotID;', 'match', on === 2]];
     }
     function result(i) { var p = POTS[i]; return [p[1], p[2] == null ? null : POTS[p[2] - 1][1]]; }
     return { s: 'Start: four aloes. Three were grown from a cutting of another', ph: [
@@ -423,9 +425,10 @@ K.css('\n' + [
   '.jo-slip.jo-null{border-style:dashed;background:transparent;color:var(--pinktext,' + ac + ');border-color:' + ac + ';font:italic 700 12px/1.3 ' + mo + '}',
   '.jo-slip.jo-back{opacity:.35}.jo-col.jo-dim .jo-air,.jo-col.jo-dim .jo-name,.jo-col.jo-dim .jo-two{opacity:.4}',
   /* three tables and their threads */
-  '.jo-labels,.jo-family{position:relative}.jo-labels>.sqs-shelf{margin-top:0;margin-bottom:22px;position:static}',
-  '.jo-labels .sqs-row,.jo-answer .sqs-row{height:30px;font-size:12.5px}.jo-labels .sqs-hd>span,.jo-answer .sqs-hd>span{white-space:nowrap}',
+  '.jo-labels,.jo-family{position:relative}.jo-labels>.sqs-shelf{margin-top:0;margin-bottom:14px;position:static}',
+  '.jo-labels .sqs-row,.jo-answer .sqs-row{height:27px;font-size:12.5px}.jo-labels .sqs-hd>span,.jo-answer .sqs-hd>span{white-space:nowrap}',
   '.jo-labels .sqs-c,.jo-labels .sqs-hd>span{justify-content:center;text-align:center}',
+  '.jo-labels .sqs-name{z-index:5}',
   '.jo-key{display:inline-block;min-width:20px;padding:0 5px;text-align:center;border-radius:6px;border:1.6px solid currentColor;color:' + kw + ';font:700 12px/1.5 ' + mo + '}',
   '.sqs-hd>span.jo-col-a{color:' + fg + ';font-weight:700;box-shadow:inset 0 -2.5px 0 ' + ac + '}.sqs-hd>span.jo-col-b{color:' + fg + ';font-weight:700;box-shadow:inset 0 -2.5px 0 ' + kw + '}',
   '.sqv .jo-threads{position:absolute;left:0;top:0;width:100%!important;height:100%!important;max-width:none;overflow:visible;pointer-events:none;z-index:4}',
@@ -436,7 +439,7 @@ K.css('\n' + [
   '.jo-id{align-self:center;padding:0 5px;border-radius:999px;border:1.6px solid ' + soft + ';background:' + card + '}',
   '.jo-cut{flex-direction:column;align-items:center;gap:0;align-self:center;min-width:54px;margin-top:3px;padding:1px 4px;border-radius:7px;border:1.6px solid ' + kw + ';background:' + card + '}',
   '.jo-two{margin-top:5px;display:flex;flex-direction:column;font:600 12px/1.3 ' + sa + '}',
-  '.jo-gap{height:34px}',
+  '.jo-gap{height:34px}.jo-cap.jo-right{text-align:right}',
   '@container (max-width:300px){.jo-tickets{gap:3px}.jo-slot{margin-left:2px;margin-right:2px}.jo-drink{font-size:12.5px}.jo-labels .sqs-row,.jo-answer .sqs-row{font-size:12px}}'
 ].join('\n'));
 })();

@@ -152,20 +152,24 @@
       "course": "joins",
       "title": "Joins",
       "summary": "Join tables on a key, keep or find the rows with no match, chain several tables, join a table to itself and avoid double counting.",
-      "minutes": 42,
+      "minutes": 60,
       "dataset": "northwind",
       "exercises": "jn_exercises.json",
       "bankLessons": {
         "jn-01-keys-and-why": "JN1",
         "jn-04-inner-join-at-work": "JN4",
-        "jn-05-find-whats-missing": "JN5"
+        "jn-05-find-whats-missing": "JN5",
+        "jn-06-three-tables": "JN6",
+        "jn-07-join-to-itself": "JN7"
       },
       "lessons": [
         "jn-01-keys-and-why.json",
         "jn-04-inner-join-at-work.json",
         "jn-02-inner-and-left.json",
         "jn-05-find-whats-missing.json",
-        "jn-03-join-then-count.json"
+        "jn-03-join-then-count.json",
+        "jn-06-three-tables.json",
+        "jn-07-join-to-itself.json"
       ],
       "moreExercises": [
         "jn2_exercises.json"
