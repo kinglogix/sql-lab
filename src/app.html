@@ -2495,7 +2495,7 @@ function checkSQL(){
 // Help after a Check, beside the verdict: the first miss has What's different to look at; from the second, the question's hint.
 function helpAfterCheck(e, pass){
   const note = text => $('#status').append(el('span',{class:'helpnote',text}));
-  if (!pass) { const h = checked[e.id] >= 2 && hintFor(e, getSQL()); if (h) note('Hint: ' + h); return; }
+  if (!pass) { const h = checked[e.id] >= 2 && hintFor(e, getSQL()); if (h) note('Hint: ' + h); if (!wu && checked[e.id] >= 1 && !(lastDiff && lastDiff.id === e.id && lastDiff.whole)) topicPicLink(e); return; }
   if (wuBlank()) return;
   solvedMark(e.id);
   if (withHelp(e.id)) note('Solved with help. It comes round again soon.');

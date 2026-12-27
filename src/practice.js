@@ -82,11 +82,11 @@ function renderDrill(){
   const g = el('div',{class:'dgrid'});
   for (const x of ts) { const n = drillDone(x), of = x.exs.length;
     g.append(el('button',{class:'dtop' + (n === of ? ' all' : ''),type:'button','data-drill':x.id,onclick:() => { location.hash = 'drill-' + x.id; }},
-      el('b',{text:x.title}), x.plain ? el('small',{class:'dplain',text:x.plain}) : null, el('small',{text: n ? `${n} of ${of} solved` : `${of} question${of === 1 ? '' : 's'}`}), el('span',{class:'dbar','aria-hidden':'true'}, el('i',{style:`width:${Math.round(100 * n / of)}%`})))); }
+      el('b',{text:x.title}), x.plain ? el('small',{class:'dplain',text:x.plain}) : null, el('small',{text: n ? `${n} of ${of} solved` : `${of} question${of === 1 ? '' : 's'}`}), el('span',{class:'dbar','aria-hidden':'true'}, el('i',{style:`width:${Math.round(100 * n / of)}%`})), TopicArt.el(x.stop || 'challenges'))); }
   W.append(g);
 }
 function renderDrillTopic(W, t){
-  W.append(el('button',{class:'lnkplain dback',type:'button',text:'← All practice',onclick:() => go('drill')}), el('h1',{class:'dh1',text:t.title}));
+  W.append(el('button',{class:'lnkplain dback',type:'button',text:'← All practice',onclick:() => go('drill')}), el('div',{class:'dhead'}, el('h1',{class:'dh1',text:t.title}), TopicArt.el(t.stop || 'challenges')));
   if (t.plain) W.append(el('p',{class:'dplain',text:t.plain}));
   const n = drillDone(t); W.append(el('p',{class:'dlead',text:`${n ? `${n} of ${t.exs.length} solved` : `${t.exs.length} question${t.exs.length === 1 ? '' : 's'}`}. Any order you like.`}));
   if (DRILL_STOPS[t.stop] && !drillKnown(t)) { const o = LRN.index && LRN.index.path.stops.find(s => s.id === t.stop && s.topic);
@@ -167,7 +167,7 @@ function sandboxWith(sql){ sandDispose(); const o = sandGet(); if (bare(o.sql) &
 function renderSandbox(){
   sandDispose(); const V = $('#drillv'); V.textContent = ''; V.scrollTop = 0; const o = sandGet(); const S = sand = {off:[]};
   const W = el('div',{class:'dwrap dsand'}); V.append(W);
-  W.append(el('button',{class:'lnkplain dback',type:'button',text:'← All practice',onclick:() => go('drill')}), el('h1',{class:'dh1',text:'Sandbox'}),
+  W.append(el('button',{class:'lnkplain dback',type:'button',text:'← All practice',onclick:() => go('drill')}), el('div',{class:'dhead'}, el('h1',{class:'dh1',text:'Sandbox'}), TopicArt.el('sandbox')),
     el('p',{class:'dlead',text:`Your own blank page on ${dsMeta(dsId).title}. Nothing is checked or scored, and you can’t break anything.`}));
   const host = el('div',{class:'lcm'}), out = el('section',{class:'results lresults dout','aria-live':'polite',hidden:true}), wrap = el('div',{class:'editor-wrap tyon'}, host); let ed;
   const get = () => ed ? ed.getValue() : ta.value, set = v => { if (ed) { ed.setValue(v); ed.setCursor(ed.lineCount(), 0); } else ta.value = v; save(); };
