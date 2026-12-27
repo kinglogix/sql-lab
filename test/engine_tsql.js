@@ -500,6 +500,20 @@ initSqlJs().then(SQL => {
   eq('different text stays different', rows("SELECT CASE UPPER(City) WHEN 'londo' THEN 1 ELSE 0 END, NULLIF(UPPER(City), 'x') FROM dbo.Customers WHERE CustomerID = 'AROUT'"), [[0, 'LONDON']]);
   eq('numbers as before', rows('SELECT CASE EmployeeID WHEN 5 THEN 1 ELSE 0 END, NULLIF(EmployeeID, 5), 10 / NULLIF(EmployeeID - 5, 0) FROM dbo.Orders WHERE OrderID = 10248'), [[1, null, null]]);
 
+  // ---- text + CASE and every other kind of expression
+  { const boss = rows('SELECT LastName + CASE WHEN ReportsTo IS NULL THEN \' (boss)\' ELSE \'\' END z FROM dbo.Employees WHERE EmployeeID IN (1, 2) ORDER BY EmployeeID');
+    eq('text + CASE', boss, [['Davolio'], ['Fuller (boss)']]); }
+  const one = sql => rows(sql + ' FROM dbo.Employees WHERE EmployeeID = 1')[0];
+  eq('CASE + text + CASE, nested CASE', one("SELECT CASE WHEN ReportsTo IS NULL THEN 'Boss ' ELSE '' END + LastName + CASE EmployeeID WHEN 1 THEN CASE WHEN 1 = 1 THEN ' x' ELSE '' END END"), ['Davolio x']);
+  eq('text + subquery, CAST, function', one("SELECT LastName + (SELECT CompanyName FROM dbo.Shippers WHERE ShipperID = 1), LastName + CAST(EmployeeID AS VARCHAR(5)), LastName + UPPER('a') + IIF(1 = 1, 'b', 'c') + CHOOSE(2, 'x', 'y')"), ['DavolioSpeedy Express', 'Davolio1', 'DavolioAby']);
+  eq('text columns from a CTE', rows('WITH a AS (SELECT LastName AS x, FirstName AS y FROM dbo.Employees WHERE EmployeeID = 1) SELECT x + y, x + CASE WHEN y IS NULL THEN \'\' ELSE y END FROM a'), [['DavolioNancy', 'DavolioNancy']]);
+  eq('a NULL branch gives NULL', one("SELECT LastName + CASE WHEN 1 = 0 THEN 'a' END"), [null]);
+  eq('text + fn OVER', rows("SELECT MAX(CompanyName) OVER () + '!' FROM dbo.Shippers")[0], ['United Package!']);
+  eq('numbers with CASE still add', one('SELECT 1 + CASE WHEN 1 = 1 THEN 2 END, CASE WHEN 1 = 1 THEN 2 END + 3, 2 * CASE WHEN 1 = 1 THEN 2 END + 1'), [3, 5, 5]);
+  eq('an unnamed sum with CASE has no name', q('SELECT 1 + CASE WHEN 1 = 1 THEN 2 END').columns, ['(No column name)']);
+  rejects('text + CASE of numbers', 'SELECT LastName + CASE WHEN ReportsTo IS NULL THEN 1 ELSE 2 END FROM dbo.Employees', "Conversion failed when converting the varchar value 'Davolio' to data type int");
+  rejects('text + number column', 'SELECT LastName + EmployeeID FROM dbo.Employees', 'Use CAST(number AS VARCHAR(20))');
+
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
   eq('games: Won is TINYINT so SUM works', Number.isFinite(E.run(g, 'SELECT SUM(Won) FROM dbo.MatchPlayers').rows[0][0]), true);

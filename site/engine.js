@@ -474,6 +474,7 @@
   // class of one operand (or a small expression): 'str' | 'num' | 'dt' | 'unk'
   function classify(items, ctx) {
     const s = items.filter(isSig); if (!s.length) return 'unk';
+    if (W(s[0]) === 'CASE' && caseEnd(s, 0) === s.length - 1) return mix(caseParts(s, 0, s.length - 1).result.map(r => classify(s.slice(r[0], r[1]), ctx)));
     // binary + / - at the top level: combine the pieces
     const cuts = []; let expect = true;
     s.forEach((x, i) => { if (isOp(x, '+') || isOp(x, '-')) { if (!expect) { cuts.push(i); expect = true; } } else if (!(x.k === 'op' && !x.g)) expect = false; else expect = true; });
@@ -497,7 +498,7 @@
     if (U === 'CONVERT' || U === 'TRY_CONVERT') { const f = args[0] && args[0].filter(isSig)[0]; return f ? typeClass(W(f) || '') : 'unk'; }
     if (STR_FN.has(U)) return 'str';
     if (U === 'ISNULL' || U === 'COALESCE') return mix(args.map(a => classify(a, ctx)));
-    if (U === 'IIF') return mix(args.slice(1).map(a => classify(a, ctx)));
+    if (U === 'IIF' || U === 'CHOOSE') return mix(args.slice(1).map(a => classify(a, ctx)));
     if (U === 'NULLIF') return classify(args[0], ctx);
     if (U === 'MIN' || U === 'MAX') return classify(args[0], ctx);
     if (NUM_FN.has(U)) return 'num';
@@ -1103,8 +1104,24 @@
 
   // 3. + on text joins, NULL propagates; + on dates adds days; comparisons ignore case
   const MAXDUP = 1500;
+  // CASE ... END and fn(...) OVER (...) are one operand of a +, though CASE, END and OVER otherwise end a stretch: such a one
+  // is put in brackets first
   function passPlus(items, ctx) {
-    return mapLists(items, l => {
+    const go = list => {
+      let l = list.map(x => x.g ? Object.assign({}, x, { items: go(x.items) }) : x);
+      for (let i = l.length - 1; i >= 0; i--) {
+        let e = -1;
+        if (W(l[i]) === 'CASE') e = caseEnd(l, i);
+        else if (l[i].k === 'w' && !KW.has(W(l[i]))) {
+          const g = nextSig(l, i + 1), o = nextSig(l, g + 1);
+          if (l[g] && l[g].g && W(l[o]) === 'OVER') e = nextSig(l, o + 1);
+        }
+        if (e < 0 || e >= l.length || !(isOp(l[prevSig(l, i - 1)], '+') || isOp(l[nextSig(l, e + 1)], '+'))) continue;
+        l = l.slice(0, i).concat({ g: 1, closed: true, items: add(l.slice(i, e + 1)) }, l.slice(e + 1));
+      }
+      return add(l);
+    };
+    const add = l => {
       let out = l.slice();
       const runs = runsOf(out);
       for (let r = runs.length - 1; r >= 0; r--) {
@@ -1140,7 +1157,8 @@
         out = out.slice(0, sigIdx[0]).concat(P(acc), out.slice(sigIdx[sigIdx.length - 1] + 1));
       }
       return out;
-    });
+    };
+    return go(items);
   }
   // comparisons where neither side is a plain column: SQLite would compare text exactly (case, trailing spaces)
   function passCompare(items, ctx) {
@@ -2057,7 +2075,7 @@
     return { sql: emit(items), notes: [] };
   }
   // Column names that are only translation leftovers (the learner never typed them) read as SQL Server's "(No column name)".
-  const cleanName = c => /__[A-Z]|typeof\(|LENGTH\(RTRIM\(|IFNULL\(|COALESCE\(__|^\(CASE WHEN/.test(c) ? '(No column name)' : c;
+  const cleanName = c => /__[A-Z]|\) COLLATE NOCASE|\(CASE |typeof\(|LENGTH\(RTRIM\(|IFNULL\(|COALESCE\(__|^\(CASE WHEN/.test(c) ? '(No column name)' : c;
   const cleanColumns = cols => cols.map(cleanName);
 
   // ---------------------------------------------------------------- plain words for a query that can't run
