@@ -1,6 +1,6 @@
 {
-  "run": "51985054154",
-  "commit": "4df6eeab3d4271f8be782d2b54e8a11e74123d9d",
+  "run": "52065548755",
+  "commit": "c3a052d5a063d6e4d45f430bed6133cf44e427d1",
   "android": {
     "result": "success",
     "steps": {
@@ -15,8 +15,8 @@
       "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
     },
     "sizes": {
-      "apk_bytes": 6949819,
-      "aab_bytes": 6043060
+      "apk_bytes": 7008105,
+      "aab_bytes": 6090414
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -61,8 +61,6 @@
     ],
     "app_log": [],
     "checks": [
-      "screenshot android-2-after-welcome",
-      "ok   Practice opens on its front page",
       "screenshot android-3-practice-page",
       "tapped #drillSand",
       "ok   the sandbox opens",
@@ -76,7 +74,6 @@
       "screenshot android-3-keyboard",
       "ok   the SQL key bar sits on the keyboard",
       "ok   back with the keyboard up only closes it",
-      "tapped #themeBtn",
       "screenshot android-4-practice-night",
       "ok   Run / Check are docked above the tabs (gap 7px)",
       "ok   back goes to Home",
@@ -85,27 +82,30 @@
       "ok   back on Home leaves the app",
       "ok   progress restored after deleting localStorage",
       "screenshot android-6-after-storage-purge",
-      "warm-up: {\"day\":\"2026-12-28\",\"done\":false}",
+      "warm-up: {\"day\":\"2026-12-29\",\"done\":false}",
       "tapped #setBtn",
       "tapped #grpRemind summary",
       "tapped #setRemind",
       "ok   the reminder switches on",
       "screenshot android-7-reminder-setting",
-      "pending reminders: [{\"id\":1,\"at\":\"Mon Dec 28 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
+      "pending reminders: [{\"id\":1,\"at\":\"Tue Dec 29 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 5940",
-      "why  12-26 17:54:00.008   524   576 I ActivityManager: Killing 2417:com.google.android.gm/u0a143 (adj 0): change com.google.android.gm",
-      "why  12-26 17:54:01.792   524   576 I ActivityManager: Killing 3929:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
-      "why  12-26 17:59:20.447   524  2333 I ActivityManager: Process com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 5320) has died: cch+5 CEM ",
-      "why  12-26 17:59:24.040   524  2595 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5921",
-      "why  12-26 17:59:24.041   524  2595 I ActivityManager: Killing 5277:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5921",
-      "why  timestamp=2026-12-26 17:59:24.041 pid=5277 realUid=10192 packageUid=10192 definingUid=10192 user=0",
+      "app process at the end: 5670",
+      "why  12-27 05:59:42.722   524   542 I ActivityManager: Killing 1088:com.google.android.apps.nexuslauncher/u0a169 (adj 0): user request after error",
+      "why  12-27 05:59:42.806   524   577 I ActivityManager: Killing 2568:com.google.android.gm/u0a144 (adj 0): change com.google.android.gm",
+      "why  12-27 05:59:43.087   524   577 I ActivityManager: Killing 3576:com.android.nfc/1027 (adj 0): change com.android.nfc",
+      "why  12-27 05:59:43.100   524   577 I ActivityManager: Killing 3544:com.android.intentresolver/u0a92 (adj 0): change com.android.intentresolver",
+      "why  12-27 05:59:48.196   524   577 I ActivityManager: Killing 3976:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
+      "why  12-27 06:04:22.081   524  2439 I ActivityManager: Killing 5107:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
+      "why  12-27 06:04:25.953   524  2439 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5652",
+      "why  12-27 06:04:25.959   524  2439 I ActivityManager: Killing 5078:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5652",
+      "why  timestamp=2026-12-27 06:04:25.969 pid=5078 realUid=10192 packageUid=10192 definingUid=10192 user=0",
       "why  process=com.biscuitandbracket.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0",
-      "why  importance=400 pss=84MB rss=207MB description=stop com.biscuitandbracket.sqllab due to from pid 5921 state=empty trace=null",
-      "why  timestamp=2026-12-26 17:59:20.448 pid=5320 realUid=99000 packageUid=10192 definingUid=10134 user=0",
-      "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0",
-      "why  importance=400 pss=80MB rss=176MB description=null state=empty trace=null"
+      "why  importance=400 pss=85MB rss=207MB description=stop com.biscuitandbracket.sqllab due to from pid 5652 state=empty trace=null",
+      "why  timestamp=2026-12-27 06:04:22.081 pid=5107 realUid=99000 packageUid=10192 definingUid=10134 user=0",
+      "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0",
+      "why  importance=300 pss=82MB rss=180MB description=isolated not needed state=empty trace=null"
     ]
   },
   "ios": {
@@ -121,7 +121,7 @@
       "xcode": "Xcode 27.1"
     },
     "sizes": {
-      "simulator_app_bytes": 8686403
+      "simulator_app_bytes": 8856761
     },
     "app_log": [],
     "checks": [
