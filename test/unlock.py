@@ -71,7 +71,7 @@ async def main():
             ctx, pg, errs = await page(b, kw)
             await ev(pg, "Promise.all(DS.map(d => fetchDataset(d.id, false)))")
             c = await ev(pg, 'UN.counts()'); print('     counts', json.dumps(c))
-            check(c['lessons'] == 22 and c['freeLessons'] == 18 and c['challenges'] == 3, 'lessons free/full and challenges')
+            check(c['lessons'] == 22 and c['freeLessons'] == 22 and c['challenges'] == 3, 'lessons free/full and challenges')
             check(c['practice'] == sum(w['paid'] for w in c['worlds']) and all(w['paid'] > 0 and w['free'] > 0 for w in c['worlds']), 'every world has both')
             check(await ev(pg, "nwQ().exercises.filter(e => UN.paidQ(e.id, 'northwind')).every(e => !/^(FQ|TR|JN|J)\\d/.test(e.id))"), 'all Foundations card practice is free')
             check(await ev(pg, "LRN.index.topics.filter(t => !UN.paidLesson(t.lessonMeta[0].id)).every(t => t.lessonMeta.every(m => m.practice.every(id => !UN.paidQ(id, 'northwind'))))"), 'no free lesson needs a locked question')

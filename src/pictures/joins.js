@@ -163,7 +163,7 @@ V.add('dry-pots', {
     var Q = codeBox(S, 5);
     var g = box('jo-sill', S);
     var tray = box('jo-tray', g);
-    txt('jo-cap', tray, 'Waterings', 'p');
+    var cap = txt('jo-cap', tray, 'Waterings', 'p');
     var loose = box('jo-loose', tray);
     var row = box('jo-four', g);
     var cols = {};
@@ -172,7 +172,7 @@ V.add('dry-pots', {
       var air = box('jo-air', c), pot = box('jo-pot', air, window.SkyCast.draw(f[0], f[4])); pot.style.height = f[4] + 'px';
       var name = txt('jo-name', c, f[0], 'b');
       var stack = box('jo-stack', c);
-      cols[f[0]] = { el: c, name: name, stack: stack };
+      cols[f[0]] = { el: c, name: name, stack: stack, air: air, pot: pot };
     });
     var slips = LOG.map(function (w) {
       var s = box('jo-slip', loose); box('jo-drop', s, DROP, 'span'); txt('jo-who', s, w[0]); txt('', s, w[1], 'b');
@@ -207,12 +207,17 @@ V.add('dry-pots', {
     }
     function dim(dl) { Object.keys(cols).forEach(function (n) { m.from(cols[n].el, { opacity: cols[n].el.classList.contains('jo-dim') ? 1 : 0.5 }, 500, dl); }); }
     function hollow(n, yes) { nulls[n].classList.toggle('jo-gone', !yes); }
-    return { s: 'Start: four plants and the watering log. Which pots did nobody water?', ph: [
+    /* the tray shows only while it holds something; hidden it keeps its room, so nothing below moves */
+    var DRY = ['Aloe', 'Ficus'];
+    function pots() { return DRY.map(function (n) { return cols[n].pot; }); }
+    /* on the narrowest phones the log takes three rows: hold that height once the slips have left */
+    function hold() { if (slips[0].el.parentNode !== loose) return; loose.style.minHeight = ''; loose.style.minHeight = loose.offsetHeight + 'px'; }
+    return { lay: hold, s: 'Start: four plants and the watering log. Which pots did nobody water?', ph: [
       ['LEFT JOIN keeps every plant. Each takes its own waterings; Aloe and Ficus get an empty one: NULL', function () {
         Q.show(m, sql('left'));
         m.flip(slips.map(function (s) { return s.el; }), function () {
           slips.forEach(function (s) { s.el.classList.add('jo-placed'); cols[s.plant].stack.appendChild(s.el); });
-          loose.classList.add('jo-empty');
+          tray.classList.add('jo-off');
         }, 800, 120);
         ['Aloe', 'Ficus'].forEach(function (n, i) { hollow(n, true); drop(m, nulls[n], 900 + i * 250, 400); });
         rows(function () { return true; });
@@ -222,11 +227,18 @@ V.add('dry-pots', {
       ['Now keep only the rows where the watering is NULL: the dry pots, Aloe and Ficus', function () {
         Q.show(m, sql('dry'));
         rows(function (s) { return s.day === null; }); dim(300);
+        cap.textContent = 'Never watered';
+        tray.classList.remove('jo-off'); loose.classList.add('jo-empty'); m.from(tray, { opacity: 0 }, 300);
+        m.flip(pots(), function () { pots().forEach(function (p) { loose.appendChild(p); }); }, 700, 150);
         note(key, m, '2 plants nobody watered');
         return 1300;
       }],
       ['New question: every plant, with its Monday watering. A WHERE on Day drops the NULL rows too: only Violet is left', function () {
         Q.show(m, sql('where'));
+        m.flip(pots(), function () {
+          DRY.forEach(function (n) { cols[n].air.appendChild(cols[n].pot); });
+          tray.classList.add('jo-off');
+        }, 700, 0);
         rows(function (s) { return s.day === 'Mon'; }); dim(300);
         note(key, m, '1 row. Three plants are lost');
         return 1500;
@@ -257,7 +269,7 @@ V.add('follow-the-label', {
     SUPPLIERS.forEach(function (r, i) { txt('jo-key', U.rows[i].c[1], String(r[0]), 'b'); U.rows[i].c[0].textContent = r[1]; });
     var th = threads(g);
     var A = K.shelf(S, { sign: 'Answer', rows: 3, cols: [['TicketNo', 'minmax(0,.9fr)'], ['Drink', 'minmax(0,.9fr)'], ['Supplier', 'minmax(0,1.5fr)']] });
-    A.el.classList.add('jo-answer', 'sqv-off');
+    A.el.classList.add('jo-answer', 'jo-gone');   // takes no room until it is drawn
     var found = TICKETS.filter(function (t) { return menuRow(t[1]); }).map(function (t) {
       var r = menuRow(t[1]);
       return [t[0], t[1], SUPPLIERS.filter(function (s) { return s[0] === r[2]; })[0][1]];
@@ -268,7 +280,7 @@ V.add('follow-the-label', {
     Q.show(m, [['SELECT TicketNo, Drink', ''], ['FROM Tickets;', '']]);
     TICKETS.forEach(function (r, i) { ans(T.rows[i].el, r.slice()); });   // [TicketNo, Drink], whichever side each is drawn on
     function sql(n) {
-      var a = [['SELECT t.TicketNo, t.Drink,', ''], ['  s.Supplier', ''], ['FROM Tickets AS t', ''], ['INNER JOIN Menu AS m', '', n === 1], ['  ON t.Drink = m.Drink' + (n === 1 ? ';' : ''), n === 1 ? 'drink to drink' : '', n === 1]];
+      var a = [['SELECT t.TicketNo, t.Drink,', ''], [n === 1 ? '  m.SupplierID' : '  s.Supplier', ''], ['FROM Tickets AS t', ''], ['INNER JOIN Menu AS m', '', n === 1], ['  ON t.Drink = m.Drink' + (n === 1 ? ';' : ''), n === 1 ? 'drink to drink' : '', n === 1]];
       if (n > 1) a.push(['INNER JOIN Suppliers AS s', '', n === 2], ['  ON m.SupplierID = s.SupplierID;', 'numbers', n === 2]);
       return a;
     }
@@ -296,7 +308,7 @@ V.add('follow-the-label', {
         return 1200;
       }],
       ['Every ticket takes the same two steps. Matcha stops at the first, so three rows come out', function () {
-        off(A.el, false); m.from(A.el, { opacity: 0 }, 300);
+        A.el.classList.remove('jo-gone'); m.from(A.el, { opacity: 0 }, 300);
         found.forEach(function (r, i) { m.from(A.rows[i].el, { opacity: 0, transform: 'translateY(-20px)' }, 500, 200 + i * 400); ans(A.rows[i].el, r.slice()); });
         T.rows[3].el.classList.add('sqs-back');
         note(key, m, 'One ON for each new table');
@@ -335,7 +347,7 @@ V.add('cuttings', {
     low.el.classList.add('jo-hide'); low.cap.classList.add('jo-hide');
     var th = threads(g);
     var A = K.shelf(S, { sign: 'Answer', rows: 4, cols: [['Name', 'minmax(0,1fr)'], ['CameFrom', 'minmax(0,1fr)']] });
-    A.el.classList.add('jo-answer', 'sqv-off');
+    A.el.classList.add('jo-answer', 'jo-gone');   // takes no room until it is drawn
     POTS.forEach(function (p, i) {
       A.rows[i].c[0].textContent = p[1];
       A.rows[i].c[1].textContent = p[2] == null ? 'NULL' : POTS[p[2] - 1][1];
@@ -370,7 +382,7 @@ V.add('cuttings', {
           m.from(A.rows[i].el, { opacity: 0 }, 400, dl + 200);
           ans(A.rows[i].el, result(i));
         });
-        off(A.el, false); m.from(A.el.firstChild, { opacity: 0 }, 300);
+        A.el.classList.remove('jo-gone'); m.from(A.el.firstChild, { opacity: 0 }, 300);
         note(key, m, 'INNER JOIN: Kitchen aloe is missing');
         return 1900;
       }],
@@ -412,11 +424,11 @@ K.css('\n' + [
   '.jo-card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 1px 6px;border-radius:8px;border:1.6px solid ' + soft + ';background:' + card + ';color:' + fg + '}',
   '.jo-card.jo-used{border:1.9px solid ' + ac + '}.jo-why{font:12px/1.3 ' + sa + ';color:' + mu + '}',
   /* the sill */
-  '.jo-tray{margin-bottom:8px}.jo-loose{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;min-height:28px}.jo-loose .jo-slip{padding:0 7px}',
+  '.jo-tray{margin-bottom:8px}.jo-tray.jo-off{visibility:hidden}.jo-loose{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;align-items:flex-end;gap:5px;min-height:60px}.jo-loose .jo-pot{margin:0 10px}.jo-loose .jo-slip{padding:0 7px}',
   '.jo-loose.jo-empty{border:1.5px dashed ' + soft + ';border-radius:9px}',
   '.jo-four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}',
   '.jo-col{display:flex;flex-direction:column;align-items:stretch;min-width:0;text-align:center}',
-  '.jo-air{display:flex;justify-content:center;align-items:flex-end;height:66px;border-bottom:6px solid var(--sqs-wood);box-shadow:0 1.6px 0 ' + ink + ';margin:0 -3px}.jo-air.jo-low{height:60px}',
+  '.jo-air{display:flex;justify-content:center;align-items:flex-end;height:66px;border-bottom:6px solid var(--sqs-wood);box-shadow:0 1.6px 0 ' + ink + ';margin:0 -2px}.jo-air.jo-low{height:60px}',
   '.jo-pot{width:44px}.jo-pot svg,.jo-drop svg{display:block;width:100%;height:100%}',
   '.jo-name{margin:6px 0 4px;font:600 13px/1.4 ' + sa + '}',
   '.jo-stack{display:flex;flex-direction:column;gap:3px;min-height:81px}',
