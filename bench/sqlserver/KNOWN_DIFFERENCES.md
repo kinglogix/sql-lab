@@ -49,7 +49,7 @@ Refused as in SQL Server only when a column in ORDER BY is surely not in the sel
 
 ## Recursive WITH
 Stops at 100 levels with SQL Server's message. `OPTION (MAXRECURSION n)` is not supported.
-- A recursion that branches is also stopped after 50,000 rows; SQL Server would keep going.
+- A recursion that branches is also stopped after 50,000 rows in one read; SQL Server would keep going. All reads of a CTE in one query (a subquery on every row reads it each time) are stopped together after 500,000 rows.
 - If the CTE's column names can't be worked out, only the row limit applies (the result is cut at 50,000 rows).
 - A CTE named like the table it reads (`WITH Orders AS (SELECT * FROM dbo.Orders)`) is refused here.
 

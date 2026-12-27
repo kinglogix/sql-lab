@@ -342,7 +342,7 @@
     });
     f('__LIKEB', (v, p) => v == null || p == null ? null : (likeRe(String(p)).test(String(v)) ? 1 : 0));
     f('__PLUS', plus); f('__CATIF', catIf);
-    f('__STEP', nextLevel);
+    f('__STEP', nextLevel); f('__ANCHOR', () => firstLevel());
     f('__DIV0', () => rt('Divide by zero error encountered.'));
     f('__MANY', () => rt('Subquery returned more than 1 value. Here SQL Server needs a single value: make the inner query return one row (an aggregate, TOP 1 or a tighter WHERE), or use IN for a list.'));
     f('__LEFT', left); f('__RIGHT', right); f('__SUBSTRING', substring);
@@ -1525,12 +1525,20 @@
   // ---- a recursive WITH: SQL Server stops after 100 levels, SQLite would go on for ever. Each row carries its level in a
   // hidden column; the CTE the learner named shows only their own columns. A second limit on rows covers recursions that
   // branch (they run out of memory long before 100 levels).
-  const MAX_LEVEL = 100, MAX_RECURSIVE_ROWS = 50000;
-  let recursiveRows = 0;
-  function nextLevel(level) {
-    if (level >= MAX_LEVEL) rt('The statement terminated. The maximum recursion 100 has been exhausted before statement completion. The recursive WITH went 100 levels deep without stopping: check that the join moves one step on each time, and that something ends it.');
-    if (++recursiveRows > MAX_RECURSIVE_ROWS) rt(`The statement terminated. The recursive WITH made more than ${MAX_RECURSIVE_ROWS.toLocaleString('en-US')} rows, so SQL Lab stopped it. Check that the join moves one step on each time, and that something ends it.`);
-    return level + 1;
+  const MAX_LEVEL = 100, MAX_RECURSIVE_ROWS = 50000, MAX_ALL_RECURSIVE_ROWS = 500000;
+  // A subquery or a join can read the same CTE again and again, and each read is counted on its own: the hidden column
+  // holds (which read) * 1000 + level. The second limit is on all reads of one query together, so nothing runs for ever.
+  let readNo = 0, stepped = true, allRows = 0;
+  const readRows = new Map();
+  const resetRecursion = () => { readNo = 0; stepped = true; allRows = 0; readRows.clear(); };
+  function firstLevel() { if (stepped) { readNo++; stepped = false; } return readNo * 1000; }   // the anchor rows of one read come together
+  function nextLevel(depth) {
+    if (depth % 1000 >= MAX_LEVEL) rt('The statement terminated. The maximum recursion 100 has been exhausted before statement completion. The recursive WITH went 100 levels deep without stopping: check that the join moves one step on each time, and that something ends it.');
+    const id = Math.floor(depth / 1000), n = (readRows.get(id) || 0) + 1;
+    readRows.set(id, n); stepped = true;
+    if (n > MAX_RECURSIVE_ROWS) rt(`The statement terminated. The recursive WITH made more than ${MAX_RECURSIVE_ROWS.toLocaleString('en-US')} rows, so SQL Lab stopped it. Check that the join moves one step on each time, and that something ends it.`);
+    if (++allRows > MAX_ALL_RECURSIVE_ROWS) rt(`The statement terminated. The recursive WITH was read so many times that it made more than ${MAX_ALL_RECURSIVE_ROWS.toLocaleString('en-US')} rows in all, so SQL Lab stopped it. Read it once, for example with one JOIN and GROUP BY instead of a subquery on every row.`);
+    return depth + 1;
   }
   const refersTo = (items, name) => tablesRead(items).some(t => t.name === name && !t.dotted);
   // the parts of a query around its top-level UNION / EXCEPT / INTERSECT: {parts, ops}
@@ -1606,7 +1614,7 @@
         return lname(e[0]) === self.replace(/^\[|\]$/g, '').toLowerCase() ? cols.map(c => `${self}.${bracket(c)}`).join(', ') : txt(it);
       });
       if (list.includes(null)) return null;
-      list.push(recursive[n] ? `__STEP(${self}.__depth)` : '0');
+      list.push(recursive[n] ? `__STEP(${self}.__depth)` : '__ANCHOR()');
       return emit(out.slice(0, ls)).replace(/\s*$/, ' ') + list.join(', ') + ' ' + emit(out.slice(le));
     });
     if (members.includes(null)) return null;
@@ -2025,7 +2033,7 @@
     items = passValues(items);
     items = passIntersect(items);
     items = passRecursive(items, ctx);
-    recursiveRows = 0;
+    resetRecursion();
     return { sql: emit(items), notes: [] };
   }
   // Column names that are only translation leftovers (the learner never typed them) read as SQL Server's "(No column name)".

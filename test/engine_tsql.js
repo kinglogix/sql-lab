@@ -61,6 +61,7 @@ initSqlJs().then(SQL => {
   // ---- 2. Tier A, written out
   const eq = (name, got, want) => { ran++; if (JSON.stringify(got) !== JSON.stringify(want)) fail(name, `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
   const rows = sql => q(sql).rows;
+  const runs = (name, sql, n) => { ran++; try { const r = q(sql); if (r.rows.length !== n) fail(name, `got ${r.rows.length} rows, want ${n}`); } catch (e) { fail(name, e.message.slice(0, 160)); } };
   // case-insensitive comparison, like the default collation
   eq('= ignores case', val("SELECT COUNT(*) FROM dbo.Customers WHERE Country = 'germany'"), 11);
   eq('<> ignores case', val("SELECT COUNT(*) FROM dbo.Customers WHERE Country <> 'GERMANY'"), 80);
@@ -467,6 +468,15 @@ initSqlJs().then(SQL => {
     const exp = q(ref), task = { db: nw, sql: ref, ref, order: true, prompt: 'Sorted by EventDate.' };
     eq('stacked reference passes its own rows', E.grade(exp, exp, task).pass, true);
     eq('stacked reference still notices the wrong order', E.grade({ columns: exp.columns, rows: exp.rows.slice().reverse() }, exp, task).pass, false); }
+
+  // ---- the row limit of a recursive WITH counts each read on its own
+  { const n = 'WITH n AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM n WHERE n < 100) ';
+    runs('read once for every order', n + 'SELECT o.OrderID, (SELECT MAX(n) FROM n WHERE n <= o.EmployeeID) m FROM dbo.Orders o', 830);
+    eq('joined to every order line', val(n + 'SELECT COUNT(*) FROM dbo.[Order Details] d JOIN n ON n.n <= d.Quantity'), 51067);
+    eq('joined to itself', val(n + 'SELECT COUNT(*) FROM n a JOIN n b ON a.n = b.n'), 100);
+    const t = Date.now();
+    rejects('but all reads together still end', 'WITH r(n) AS (SELECT 1 UNION ALL SELECT a.n + 1 FROM r a JOIN dbo.Shippers s ON s.ShipperID > 0 WHERE a.n < 10) SELECT o.OrderID, (SELECT COUNT(*) FROM r WHERE n < o.EmployeeID) FROM dbo.Orders o', 'more than 500,000 rows in all');
+    eq('in good time', Date.now() - t < 30000, true); }
 
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
