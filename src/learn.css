@@ -950,10 +950,8 @@ pre.scaffold.reflow{line-height:1.6!important}
 .lfin .lfstop{font:600 16px/1.3 var(--round);color:var(--ok)}
 @media (prefers-reduced-motion:reduce){.lfcan i{animation:none}}
 @media (max-height:720px){ .lfin{padding-top:12px} .lfin[open]{gap:7px} .lfin .lfsky{height:84px} .lfin h2{font-size:23px} .lfin p,.lfcan li{font-size:14px} .lfin .lfgo{margin-top:2px} }
-<<<<<<< HEAD
 /* small phones: a lesson picture uses the whole card, so the drawing gets the room and not the margins */
 @media (max-width:500px){.lcard .visual{margin-left:-13px;margin-right:-13px;padding-left:3px;padding-right:3px;border-radius:12px}.lcard .sqv{padding-left:8px!important;padding-right:8px!important}}
-=======
 
 /* ---------- topic drawings (src/topic_art.js). Decorative: never larger than the text beside it, never in front of it. ---------- */
 .tart{display:block;width:44px;height:44px;flex:none;pointer-events:none}
@@ -981,4 +979,3 @@ pre.scaffold.reflow{line-height:1.6!important}
 @media (max-width:380px){ .plist li.cur .hd h2.tn{font-size:21px} .plist li.cur .hd .tart{width:52px;height:52px} }
 .tphead>.tart{width:56px;height:56px}
 @media (max-height:720px){ .lftop .tart.big{width:52px;height:52px} }
->>>>>>> claude/study-look
