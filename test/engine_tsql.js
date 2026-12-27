@@ -440,6 +440,28 @@ initSqlJs().then(SQL => {
   eq('text beside DATETRUNC is read as a date', val("SELECT COUNT(*) FROM dbo.Orders WHERE DATETRUNC(year, OrderDate) = '19970101'"), 408);
   rejects('DATETRUNC weekday', "SELECT DATETRUNC(weekday, '2024-08-15')", 'not supported by date function datetrunc');
 
+  // ---- stacking, STRING_AGG, CAST and self joins: SQL Server's rule in plain words
+  for (const op of ['UNION', 'UNION ALL', 'EXCEPT', 'INTERSECT']) rejects(op + ' column count', `SELECT City FROM dbo.Customers ${op} SELECT City, Country FROM dbo.Suppliers`, 'must have an equal number of expressions in their target lists');
+  rejects('ORDER BY before UNION', 'SELECT City FROM dbo.Customers ORDER BY City UNION SELECT City FROM dbo.Suppliers', "Incorrect syntax near the keyword 'UNION'. ORDER BY goes once, at the very end");
+  rejects('CAST with a comma', 'SELECT TRY_CAST(Freight, INT) FROM dbo.Orders', 'TRY_CAST is written TRY_CAST(value AS type)');
+  rejects('WITHIN GROUP without brackets', "SELECT STRING_AGG(CompanyName, ',') WITHIN GROUP ORDER BY CompanyName FROM dbo.Shippers", 'WITHIN GROUP needs brackets with ORDER BY inside');
+  rejects('ORDER BY inside STRING_AGG', "SELECT STRING_AGG(CompanyName, ',' ORDER BY CompanyName) FROM dbo.Shippers", 'WITHIN GROUP (ORDER BY Name)');
+  rejects('STRING_AGG with one thing', 'SELECT STRING_AGG(CompanyName) FROM dbo.Shippers', 'requires 2 argument');
+  rejects('STRING_AGG DISTINCT', "SELECT STRING_AGG(DISTINCT City, ',') FROM dbo.Suppliers", 'STRING_AGG has no DISTINCT');
+  rejects('ambiguous in a self join', 'SELECT City FROM dbo.Customers c JOIN dbo.Customers d ON c.City = d.City', "The column name 'City' is ambiguous. A table joined to itself has every column twice: say which one you mean with the short name in front, such as c.City.");
+  rejects('ambiguous across two tables', 'SELECT OrderID FROM dbo.Orders o JOIN dbo.[Order Details] d ON o.OrderID = d.OrderID', "The column name 'OrderID' is ambiguous. OrderID is in more than one of these tables");
+  rejects('same table twice with no short names', 'SELECT 1 FROM dbo.Employees JOIN dbo.Employees ON 1 = 1', 'have the same exposed names');
+  for (const sql of ['SELECT City FROM dbo.Customers UNION SELECT City FROM dbo.Suppliers ORDER BY City', 'SELECT a.City FROM dbo.Employees a JOIN dbo.Employees b ON a.City = b.City AND a.EmployeeID < b.EmployeeID ORDER BY City',
+    'SELECT Employees.LastName, m.LastName AS boss FROM dbo.Employees JOIN dbo.Employees m ON Employees.ReportsTo = m.EmployeeID', 'SELECT CAST(CASE WHEN 1 = 1 THEN 2 END AS INT)',
+    "SELECT STRING_AGG(City, ', ') WITHIN GROUP (ORDER BY City DESC) FROM (SELECT DISTINCT City FROM dbo.Suppliers) x"]) { ran++; try { q(sql); } catch (e) { fail('valid query rejected', sql + ' => ' + e.message); } }
+  eq('ORDER BY a name the list shows with a short name', rows('SELECT TOP 2 c.City FROM dbo.Customers c JOIN dbo.Suppliers s ON s.Country = c.Country ORDER BY City DESC').length, 2);
+  eq('and it sorts by that column', rows('SELECT a.LastName, b.LastName AS boss FROM dbo.Employees a JOIN dbo.Employees b ON a.ReportsTo = b.EmployeeID ORDER BY LastName')[0][0], 'Buchanan');
+  // a stacked reference is graded without blaming a right answer: its headings come from the first SELECT
+  { const ref = "SELECT OrderID, 'Ordered' AS Event, OrderDate AS EventDate FROM dbo.Orders WHERE CustomerID = 'ERNSH' UNION ALL SELECT OrderID, 'Shipped', ShippedDate FROM dbo.Orders WHERE CustomerID = 'ERNSH' ORDER BY EventDate, OrderID, Event";
+    const exp = q(ref), task = { db: nw, sql: ref, ref, order: true, prompt: 'Sorted by EventDate.' };
+    eq('stacked reference passes its own rows', E.grade(exp, exp, task).pass, true);
+    eq('stacked reference still notices the wrong order', E.grade({ columns: exp.columns, rows: exp.rows.slice().reverse() }, exp, task).pass, false); }
+
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
   eq('games: Won is TINYINT so SUM works', Number.isFinite(E.run(g, 'SELECT SUM(Won) FROM dbo.MatchPlayers').rows[0][0]), true);

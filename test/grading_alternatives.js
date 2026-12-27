@@ -52,7 +52,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
     'LEFT OUTER JOIN': s => s.replace(/\bLEFT JOIN\b/g, 'LEFT OUTER JOIN'),
     'INNER JOIN as JOIN': s => s.replace(/\bINNER JOIN\b/g, 'JOIN'),
     'TOP (n)': s => s.replace(/\bTOP (\d+)/g, 'TOP ($1)'),
-    "N'' strings": s => s.replace(/(^|[=(,<>]\s*|\b(?:LIKE|THEN|ELSE|AND)\s+)'/g, "$1N'"),
+    "N'' strings": s => s.replace(/'(?:[^']|'')*'/g, "N$&"),   // whole texts only, so '(' stays '('
     'aliases without AS': s => s.replace(/(?<!CAST\([^()]*)\bAS ([A-Za-z_]\w*)\b(?!\s*\()/g, (m, a) => /^(decimal|int|float|date|varchar|numeric)$/i.test(a) ? m : a),
     'lower case': s => s.split(/('(?:[^']|'')*')/).map((p, i) => i % 2 ? p : p.toLowerCase()).join(''),
     'no dbo.': s => s.replace(/\bdbo\./g, ''),

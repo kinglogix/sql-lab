@@ -3318,6 +3318,9 @@ function idleNames(ed){
   }
   return list && list.length ? {list, from: cur, to: cur, idle: true} : null;
 }
+// The editor's SQL Server mode leaves FULL, EXCEPT and INTERSECT plain and files the other join words with NULL: all keywords here.
+if (window.CodeMirror && CodeMirror.mimeModes && CodeMirror.mimeModes['text/x-mssql']) for (const w of ['join','left','right','inner','full','cross','outer','union','all','except','intersect']) {
+  delete CodeMirror.mimeModes['text/x-mssql'].atoms[w]; CodeMirror.mimeModes['text/x-mssql'].keywords[w] = true; }
 function sqlHint(ed){
   if (edHelp() === 'strict') return null;
   const cur = ed.getCursor(); const line = ed.getLine(cur.line); const before = line.slice(0, cur.ch);

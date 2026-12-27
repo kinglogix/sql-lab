@@ -1420,6 +1420,30 @@
       return out;
     });
   }
+  // ORDER BY City after SELECT a.City means the column shown, in SQL Server. SQLite looks in the tables instead and
+  // calls it ambiguous when two of them have a City, so the sort is pointed at the listed column.
+  function passOrderName(items) {
+    return mapLists(items, l => {
+      if (l.some(x => !x.g && SETOPS.has(W(x) || ''))) return l;
+      let out = l;
+      for (let n = splitScopes(out).length - 1; n >= 0; n--) {
+        const sc = splitScopes(out)[n], r = sc && clause(sc, 'order'); if (!r) continue;
+        const listed = splitCommas(out.slice(listStart(sc), listEnd(sc))).map(itemInfo);
+        const aliases = new Set(listed.filter(i => i.alias).map(i => aliasName(i.alias).toLowerCase()));
+        const shown = name => { const hit = listed.filter(i => !i.alias && isPlainCol(i.expr) && i.expr.filter(isSig).length > 1 && lname(i.expr.filter(isSig).pop()) === name); return hit.length && !aliases.has(name) && new Set(hit.map(i => txt(i.expr).toLowerCase())).size === 1 ? txt(hit[0].expr) : null; };
+        const keys = splitCommas(out.slice(r[0], r[1])); let changed = false;
+        const next = keys.map(k => {
+          const e = k.filter(isSig), dir = e.length === 2 && /^(ASC|DESC)$/.test(W(e[1]) || '');
+          if (!(e.length === 1 || dir) || !isId(e[0])) return k;
+          const full = shown(lname(e[0])); if (!full) return k;
+          changed = true; return P(` ${full}${dir ? ' ' + e[1].v : ''} `);
+        });
+        if (changed) out = out.slice(0, r[0]).concat(next.reduce((acc, it, i) => acc.concat(i ? [{ k: 'op', v: ',' }] : [], it), []), out.slice(r[1]));
+      }
+      return out;
+    });
+  }
+
   // GROUP BY / DISTINCT / UNION over computed text: SQLite would treat 'a' and 'A' as different, SQL Server does not
   function passCase(items, ctx) {
     const wrapList = (out, ls, le, wrapItem) => {
@@ -1788,6 +1812,46 @@
       if (out) throw tsqlError(`ORDER BY items must appear in the select list if SELECT DISTINCT is specified. One row here can stand for several rows of the table, so SQL Server can't tell which ${out.name} to sort it by. Sort by something in your SELECT, or add ${out.name} to it.`);
     }
   }
+  // the set operators, STRING_AGG and CAST: shapes SQL Server refuses that SQLite would take, or answer in its own words
+  function checkShapes(items) {
+    const err = tsqlError;
+    walkLists(items, l => {
+      let sorted = false;
+      for (let i = 0; i < l.length; i++) {
+        const x = l[i], U = W(x);
+        if (isOp(x, ';')) sorted = false;
+        else if (U === 'ORDER' && W(l[nextSig(l, i + 1)]) === 'BY') sorted = true;
+        else if (sorted && SETOPS.has(U || '')) throw err(`Incorrect syntax near the keyword '${U}'. ORDER BY goes once, at the very end, after the last SELECT: it sorts the whole stacked result.`);
+        const g = l[nextSig(l, i + 1)];
+        if (!U || x.k !== 'w' || !g || !g.g) continue;
+        if (U === 'CAST' || U === 'TRY_CAST') {
+          if (!g.items.some(y => W(y) === 'AS') && g.items.some(isSig)) throw err(`Incorrect syntax near ')'. ${U} is written ${U}(value AS type), such as ${U}(Amount AS INT), with AS and no comma.`);
+        } else if (U === 'STRING_AGG') {
+          const args = splitCommas(g.items), first = g.items[nextSig(g.items, 0)];
+          if (W(first) === 'DISTINCT') throw err("Incorrect syntax near ','. STRING_AGG has no DISTINCT in SQL Server. Make the list unique first, with SELECT DISTINCT in a subquery or a CTE.");
+          if (g.items.some(y => W(y) === 'ORDER')) throw err("Incorrect syntax near 'ORDER'. STRING_AGG takes its order after its brackets: STRING_AGG(Name, ', ') WITHIN GROUP (ORDER BY Name).");
+          if (args.length !== 2 && g.items.some(isSig)) throw err("The STRING_AGG function requires 2 argument(s): what to join, then what goes between, such as STRING_AGG(Name, ', ').");
+        }
+      }
+      for (let i = 0; i < l.length; i++) {
+        if (W(l[i]) !== 'WITHIN') continue;
+        const k = nextSig(l, i + 1); if (W(l[k]) !== 'GROUP') continue;
+        const g = l[nextSig(l, k + 1)];
+        if (!g || !g.g || W(g.items[nextSig(g.items, 0)]) !== 'ORDER') throw err("Incorrect syntax near 'GROUP'. WITHIN GROUP needs brackets with ORDER BY inside: WITHIN GROUP (ORDER BY Name).");
+      }
+    });
+  }
+  // two copies of a table with no short names to tell them apart
+  function checkExposed(sc) {
+    const seen = new Map();
+    for (const src of sc.sources) {
+      if (!src.alias) continue;
+      const other = seen.get(src.alias);
+      const written = flat(sc.l.slice(sc.s, sc.e)).find(t => isId(t) && lname(t) === src.alias), shown = written ? idName(written) : src.alias;
+      if (other) throw tsqlError(`The objects "${shown}" and "${shown}" in the FROM clause have the same exposed names. Give each its own short name, such as FROM Employees AS e JOIN Employees AS m.`);
+      seen.set(src.alias, src);
+    }
+  }
   function checkScopes(items, ctx) {
     const all = []; const owners = [];
     const collect = l => { for (const sc of splitScopes(l)) { all.push(sc); } for (const x of l) if (x.g) collect(x.items); };
@@ -1799,6 +1863,7 @@
       const ls = listStart(sc), le = listEnd(sc), listItems = splitCommas(sc.l.slice(ls, le));
       // OFFSET / FETCH / WITH TIES need an ORDER BY
       if (sc.k.offset !== undefined && sc.k.order === undefined) throw tsqlError("Incorrect syntax near 'OFFSET'. SQL Server needs an ORDER BY before OFFSET ... FETCH.");
+      checkExposed(sc);
       checkDistinctOrder(sc, listItems);
       // 1. a SELECT alias used in WHERE / GROUP BY / HAVING
       const aliases = new Map();
@@ -1919,6 +1984,7 @@
       const set = meta.cols.get(lname(last));
       if (set && set.size === 1 && set.has('bit')) throw tsqlError(`Operand data type bit is invalid for ${U.toLowerCase()} operator. SQL Server can't ${U} a BIT: count with CASE WHEN ... THEN 1 ELSE 0 END, or ${U}(CAST(col AS INT)).`);
     }
+    checkShapes(items);
     checkNestedOrder(items, true);
     checkScopes(items, ctx);
   }
@@ -1934,6 +2000,7 @@
     if (ctx.checked) { ctx.ctes = collectCtes(items); checkStatement(items, ctx); }
     items = passNormalize(items, ctx);
     items = passAliasEq(items);
+    if (ctx.checked) items = passOrderName(items);
     items = passDerivedCols(items);
     items = passDates(items, ctx);
     items = passSpaces(items, ctx);
@@ -1972,9 +2039,15 @@
   const TYPO = ['SELECT', 'FROM', 'WHERE', 'GROUP', 'ORDER', 'HAVING', 'JOIN', 'DISTINCT', 'BETWEEN', 'LIKE', 'DESC'];
 
   function plainProblem(sql, meta, raw, before) {
+    if (/do not have the same number of result columns/i.test(raw)) {
+      const op = (/\b(UNION|EXCEPT|INTERSECT)\b/i.exec(String(sql).replace(/'[^']*'|--[^\n]*/g, '')) || [, 'UNION'])[1].toUpperCase();
+      return `All queries combined using a UNION, INTERSECT or EXCEPT operator must have an equal number of expressions in their target lists. Count what comes after each SELECT: both sides of ${op} need the same number of columns, in the same order.`;
+    }
     const all = tokenize(String(sql)).filter(t => t.k !== 'ws' && t.k !== 'cm');
     while (all.length && all[all.length - 1].v === ';') all.pop();
     if (!all.length) return '';
+    // WITHIN GROUP without its brackets has its own message (checkShapes); its ORDER BY is not a clause of the query
+    if (all.some((t, i) => /^within$/i.test(t.v) && all[i + 1] && /^group$/i.test(all[i + 1].v) && !(all[i + 2] && all[i + 2].v === '('))) return '';
     const T = sigTokens(sql), n = T.length, U = i => (T[i] ? T[i].u : ''), D = i => (T[i] ? T[i].d : -1);
     const tables = [...(meta ? meta.tables.keys() : [])], isTable = i => !!T[i] && (T[i].k === 'w' || T[i].k === 'br') && tables.includes(idName(T[i]).toLowerCase()) && !(U(i + 1) === '.' || (T[i + 1] && T[i + 1].v === '.'));
     const isCol = i => !!T[i] && (T[i].k === 'w' || T[i].k === 'br') && !!meta && meta.cols.has(idName(T[i]).toLowerCase());
@@ -2166,7 +2239,15 @@
     if (x) { const f = x[1].toUpperCase(); return OTHER_NAME[f] ? `SQL Server doesn't have ${f}. Use ${OTHER_NAME[f]}.` : USAGE[f] || (/wrong number/i.test(raw) ? `${f} has too many or too few things inside its brackets.` : `There is no function called ${f}. Check its spelling.`); }
     x = /no such table: ([^\n]+)/i.exec(raw); if (x) return `There is no table called ${x[1].trim().split('.').pop()}.`;
     x = /no such column: ([^\n]+)/i.exec(raw); if (x && /double quotes|alias/i.test(raw)) return ''; if (x) return `There is no column called ${x[1].trim()} in this query.`;
-    if (/ambiguous column name: (\S+)/i.test(raw)) return `${/name: (\S+)/i.exec(raw)[1]} is in more than one of these tables, so the query can't tell which one you mean.`;
+    if (/ambiguous column name: (\S+)/i.test(raw)) {
+      const col = /name: (\S+)/i.exec(raw)[1].split('.').pop();
+      const read = T.map((t, i) => (/^(FROM|JOIN)$/.test(U(i - 1)) || (U(i - 1) === '.' && /^(FROM|JOIN)$/.test(U(i - 3)))) && isTable(i) ? idName(t).toLowerCase() : null).filter(Boolean);
+      const twice = new Set(read).size < read.length;
+      // show it with a short name the query already uses
+      const after = (t, i) => (/^(FROM|JOIN)$/.test(U(i - 1)) || (v(i - 1) === '.' && /^(FROM|JOIN)$/.test(U(i - 3)))) && isTable(i) ? (U(i + 1) === 'AS' ? i + 2 : i + 1) : -1;
+      const short = T.map(after).filter(k => k > 0 && name(k)).map(v)[0] || 'a';
+      return `The column name '${col}' is ambiguous. ${twice ? 'A table joined to itself has every column twice' : `${col} is in more than one of these tables`}: say which one you mean with the short name in front, such as ${short}.${col}.`;
+    }
     if (/incomplete input/i.test(raw)) return 'The query stops before it is finished. Look at the last line: what is still missing?';
     x = /near "([^"]*)": syntax error/i.exec(raw);
     if (x && T.some(t => t.v === x[1])) return `The query makes sense up to "${x[1]}", then SQL gets lost. Look just before it for a missing comma, word, bracket or quote.`;
@@ -2620,12 +2701,14 @@
   };
   // The reference query's final ORDER BY, resolved to result columns (hidden ones are added when a key isn't shown).
   function referenceOrder(db, ref, exp) {
-    const all = tokenize(String(ref)); let depth = 0, sel = -1, from = -1, order = -1, end = all.length;
+    const all = tokenize(String(ref)); let depth = 0, sel = -1, from = -1, order = -1, end = all.length, stacked = false;
     all.forEach((t, i) => {
       if (t.v === '(') depth++; else if (t.v === ')') depth--;
       else if (!depth) {
         const u = t.k === 'w' ? t.v.toUpperCase() : t.v;
-        if (u === 'SELECT') { sel = i; from = -1; order = -1; }
+        if (u === 'UNION' || u === 'EXCEPT' || u === 'INTERSECT') { stacked = true; order = -1; if (from < 0) from = i; }   // the first SELECT names the columns
+        else if (stacked && (u === 'SELECT' || u === 'FROM')) return;
+        else if (u === 'SELECT') { sel = i; from = -1; order = -1; }
         else if (u === 'FROM' && from < 0) from = i;
         else if (u === 'ORDER') order = i;
         else if ((u === ';' || u === 'OFFSET') && order >= 0 && end === all.length) end = i;
@@ -2661,6 +2744,7 @@
       return { col, desc, name, words: t };
     });
     let rows = exp.rows;
+    if (extra.length && stacked) return null;   // a hidden sort key can't be added to a stacked query
     if (extra.length) {
       const before = from < 0 ? order : from;
       const sql = emit(all.slice(0, before)) + extra.map((x, i) => `, ${x} AS __ok${i} `).join('') + emit(all.slice(before));
