@@ -65,3 +65,4 @@ Stops at 100 levels with SQL Server's message. `OPTION (MAXRECURSION n)` is not 
 - Division noise: MONEY and decimal results are computed as ordinary numbers, so the last digits can differ (the app marks answers within a cent).
 - Unaliased expression columns show as "(No column name)" for the things the engine rewrote, and with their SQLite text otherwise.
 - The "SELECT alias / ungrouped column / BIT / comparison as a value" checks only fire when they are sure. A rare odd query SQL Server rejects can still slip through; the reverse (a valid SQL Server query rejected) is what the tests guard against.
+- `SELECT DISTINCT` of a calculated text column with an `ORDER BY` on another calculation of the same column (`ORDER BY LEN(LEFT(City, 4))`): SQL Server refuses it; the engine runs it. Plain columns that are not shown are refused as in SQL Server.

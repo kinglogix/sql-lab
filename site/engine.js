@@ -967,7 +967,7 @@
     const cols = shownColumns(sc, ctx, chain, now);
     if (!cols || !cols.some(c => c.pad)) return l;
     const d = nextSig(l, sc.s + 1), ls = listStart(sc), le = listEnd(sc), order = sc.k.order !== undefined ? sc.k.order : sc.e;
-    let tail = '';
+    let tail = '', stray = false;
     if (sc.k.order !== undefined) {   // ORDER BY now sorts the outer columns
       const from = nextSig(l, order + 1) + 1, to = sc.k.offset !== undefined ? sc.k.offset : sc.e;
       const same = F => canon(F).seq.join(' ');
@@ -975,8 +975,10 @@
         const e = trimItems(part), dir = /^(ASC|DESC)$/.test(W(e[e.length - 1]) || '') ? ' ' + e[e.length - 1].v : '', key = dir ? e.slice(0, -1) : e, F = flat(key);
         let k = cols.findIndex(c => same(flat(P(c.expr))) === same(F));
         if (k < 0 && isPlainCol(key)) { const name = lname(F[F.length - 1]); k = cols.findIndex(c => c.name.replace(/^[\['"]|[\]'"]$/g, '').toLowerCase() === name); }
+        if (k < 0 && !/^\d+$/.test(txt(key).trim())) stray = true;
         return (k < 0 ? txt(key) : `__c${k + 1} COLLATE NOCASE`) + dir;
       });
+      if (stray) return l;   // sorted by something not shown: left as written, so checkDistinctOrder says so
       tail = ` ORDER BY ${keys.join(', ')} ${txt(l.slice(to, sc.e))}`;
     }
     const text = `SELECT ${txt(l.slice(d + 1, ls))} ${shownAs(cols)} FROM (SELECT ${cols.map((c, k) => `${c.expr} AS __c${k + 1}`).join(', ')} ${txt(l.slice(le, order))}) AS __d GROUP BY ${cols.map(keyOfColumn).join(', ')}${tail} `;
