@@ -879,7 +879,12 @@
           } else {
             const gi = nextSig(l, i + 1), g = l[gi]; if (!g || !g.g) continue;
             if (isSubquery(g)) {
-              const sc = splitScopes(g.items)[0]; if (sc) {
+              const stacked = g.items.some(y => SETOPS.has(W(y) || ''));
+              if (stacked) {
+                const cols = shapeColumns(g.items, ctx, now, null, new Set());
+                if (cols.size === 1 && [...cols.values()][0].pad) l[gi] = Object.assign({}, g, { items: P(`SELECT RTRIM(__c1) FROM (SELECT 0 AS __c1 WHERE 0 UNION ALL SELECT * FROM (${txt(g.items)})) AS __r`) });
+              }
+              const sc = !stacked && splitScopes(g.items)[0]; if (sc) {
                 const next = wrapEach(splitCommas(g.items.slice(listStart(sc), listEnd(sc))), it => { const inf = itemInfo(it); return trimmed(inf.expr, chainAt(scopesOf(g.items, ctx, now), sc.s, now)); });
                 if (next) l[gi] = Object.assign({}, g, { items: g.items.slice(0, listStart(sc)).concat(next, P(' '), g.items.slice(listEnd(sc))) });
               }
@@ -915,8 +920,8 @@
           if (changed) l[gi] = Object.assign({}, g, { items: body });
         }
       }
-      // GROUP BY, DISTINCT and the set operators. A group or a DISTINCT row is keyed without the end spaces and still
-      // shows a value as it is stored; the two sides of UNION / EXCEPT / INTERSECT are trimmed themselves.
+      // GROUP BY, DISTINCT and the set operators ignore end spaces and still show a value as it is stored: rows are
+      // grouped by the trimmed value and show the untrimmed one.
       for (let n = splitScopes(l).length - 1; n >= 0; n--) {
         let sc = splitScopes(l)[n];
         const now = scopesOf(l, ctx, chain)[n].chain;
@@ -926,38 +931,101 @@
           if (next) l = l.slice(0, g[0]).concat(P(' '), next, P(' '), l.slice(g[1]));
           sc = splitScopes(l)[n];
         }
-        if (!dedupes(l, sc)) continue;
-        const stacked = SETOPS.has(W(l[nextSig(l, sc.e)]) || '') || SETOPS.has(W(l[prevSig(l, sc.s - 1)]) || '') || W(l[prevSig(l, sc.s - 1)]) === 'ALL';
-        const ls = listStart(sc), le = listEnd(sc), items_ = splitCommas(l.slice(ls, le));
-        // the listed columns, a * written out: {expr, name, pad}
-        const cols = []; let any = false, plain = true;
-        items_.forEach((it, k) => {
-          const inf = itemInfo(it), F = flat(inf.expr); if (!F.length) return;
-          if (isOp(F[F.length - 1], '*')) {
-            let found = 0;
-            for (const src of now[now.length - 1]) if (F.length === 1 || lname(F[0]) === src.alias) for (const [c, v] of sourceShapes(src, ctx, chain, new Set()) || []) { found++; any = any || v.pad; cols.push({ expr: (src.alias ? `[${src.alias}].` : '') + `[${c}]`, name: `[${c}]`, pad: v.pad }); }
-            if (!found) { plain = false; cols.push({ expr: txt(it), keep: txt(it) }); }
-            return;
-          }
-          const pad = shape(inf.expr, now).pad, last = F[F.length - 1];
-          any = any || pad;
-          if (hasAggF(F) || F.some(t => W(t) === 'OVER')) plain = false;
-          cols.push({ expr: txt(inf.expr), name: inf.alias ? emit([inf.alias]) : isPlainCol(inf.expr) ? `[${idName(last)}]` : `[__X${k + 1}]`, pad, keep: txt(it), fixed: F.length === 1 && (F[0].k === 'num' || F[0].k === 'str') });
-        });
-        if (!any) continue;
-        const d = nextSig(l, sc.s + 1), keys = cols.filter(c => !c.fixed).map(c => c.pad ? `RTRIM(${c.expr})` : c.expr);
-        if (!stacked && plain && !g && keys.length && W(l[d]) === 'DISTINCT') {
-          const order = sc.k.order !== undefined ? sc.k.order : sc.e;
-          const list = cols.map(c => c.keep || c.expr).join(', ');
-          l = l.slice(0, d).concat(l.slice(d + 1, ls), P(list + ' '), l.slice(le, order), P(` GROUP BY ${keys.map(k => k + ' COLLATE NOCASE').join(', ')} `), l.slice(order));
-        } else {
-          const list = cols.map(c => c.pad ? `RTRIM(${c.expr}) COLLATE NOCASE AS ${c.name}` : c.keep || `${c.expr} AS ${c.name}`).join(', ');
-          l = l.slice(0, ls).concat(P(list + ' '), l.slice(le));
-        }
+        if (W(l[nextSig(l, sc.s + 1)]) === 'DISTINCT') l = distinctByKey(l, sc, ctx, chain, now);
       }
-      return l;
+      return stackedByKey(l, ctx, chain);
     };
     return go(items, []);
+  }
+
+  // The columns a SELECT shows, a * written out: {expr, name (quoted, as the result heading), pad}; null if unknown
+  function shownColumns(sc, ctx, chain, now) {
+    const l = sc.l, cols = [];
+    for (const it of splitCommas(l.slice(listStart(sc), listEnd(sc)))) {
+      const inf = itemInfo(it), F = flat(inf.expr); if (!F.length) continue;
+      if (isOp(F[F.length - 1], '*')) {
+        let found = 0;
+        for (const src of now[now.length - 1]) if (F.length === 1 || lname(F[0]) === src.alias) {
+          const cte = !src.items && ctx.ctes.get(src.name), spec = !src.items && !cte && ctx.meta.data.get(src.name);
+          const written = spec ? spec.columns : (cte && cte.cols) || (src.items || cte ? writtenColumns(src.items || cte.items, ctx) : null) || [];
+          for (const [c, v] of sourceShapes(src, ctx, chain, new Set()) || []) {
+            const name = written.find(w => w.toLowerCase() === c) || c;
+            found++; cols.push({ expr: (src.alias ? `${bracket(src.alias)}.` : '') + bracket(c), name: bracket(name), pad: v.pad });
+          }
+        }
+        if (!found) return null;
+        continue;
+      }
+      cols.push({ expr: txt(inf.expr), name: inf.alias ? emit([inf.alias]) : isPlainCol(inf.expr) ? bracket(idName(F[F.length - 1])) : `[__X${cols.length + 1}]`, pad: shapeOf(inf.expr, ctx, now, new Set()).pad });
+    }
+    return cols.length ? cols : null;
+  }
+  const keyOfColumn = (c, k) => `${c.pad ? `RTRIM(__c${k + 1})` : `__c${k + 1}`} COLLATE NOCASE`;
+  const shownAs = cols => cols.map((c, k) => `__c${k + 1} COLLATE NOCASE AS ${c.name}`).join(', ');
+  // SELECT DISTINCT over text that can end in a space: the query without DISTINCT, grouped by the trimmed values outside
+  function distinctByKey(l, sc, ctx, chain, now) {
+    const cols = shownColumns(sc, ctx, chain, now);
+    if (!cols || !cols.some(c => c.pad)) return l;
+    const d = nextSig(l, sc.s + 1), ls = listStart(sc), le = listEnd(sc), order = sc.k.order !== undefined ? sc.k.order : sc.e;
+    let tail = '';
+    if (sc.k.order !== undefined) {   // ORDER BY now sorts the outer columns
+      const from = nextSig(l, order + 1) + 1, to = sc.k.offset !== undefined ? sc.k.offset : sc.e;
+      const same = F => canon(F).seq.join(' ');
+      const keys = splitCommas(l.slice(from, to)).map(part => {
+        const e = trimItems(part), dir = /^(ASC|DESC)$/.test(W(e[e.length - 1]) || '') ? ' ' + e[e.length - 1].v : '', key = dir ? e.slice(0, -1) : e, F = flat(key);
+        let k = cols.findIndex(c => same(flat(P(c.expr))) === same(F));
+        if (k < 0 && isPlainCol(key)) { const name = lname(F[F.length - 1]); k = cols.findIndex(c => c.name.replace(/^[\['"]|[\]'"]$/g, '').toLowerCase() === name); }
+        return (k < 0 ? txt(key) : `__c${k + 1} COLLATE NOCASE`) + dir;
+      });
+      tail = ` ORDER BY ${keys.join(', ')} ${txt(l.slice(to, sc.e))}`;
+    }
+    const text = `SELECT ${txt(l.slice(d + 1, ls))} ${shownAs(cols)} FROM (SELECT ${cols.map((c, k) => `${c.expr} AS __c${k + 1}`).join(', ')} ${txt(l.slice(le, order))}) AS __d GROUP BY ${cols.map(keyOfColumn).join(', ')}${tail} `;
+    return l.slice(0, sc.s).concat(P(text), l.slice(sc.e));
+  }
+  // Where the stacked query of one statement sits in l: from its first SELECT (or bracketed side) to the ORDER BY that
+  // sorts the whole result. null when nothing is stacked.
+  function stackedSpan(l, a, b) {
+    let op = -1; for (let i = a; i < b; i++) if (SETOPS.has(W(l[i]) || '')) { op = i; break; }
+    if (op < 0) return null;
+    let s = a; while (s < op && W(l[s]) !== 'SELECT') s++;
+    if (s === op) s = prevSig(l, op - 1);
+    let e = op; while (e < b && !(W(l[e]) === 'ORDER' && W(l[nextSig(l, e + 1)]) === 'BY')) e++;
+    return s < a ? null : { s, e };
+  }
+  // the same for each statement (split at ;) of one bracket level
+  function eachStacked(l, change) {
+    let out = l, b = l.length;
+    for (let i = l.length - 1; i >= -1; i--) {
+      if (i >= 0 && !isOp(l[i], ';')) continue;
+      const span = stackedSpan(out, i + 1, b);
+      if (span) { const text = change(out.slice(span.s, span.e)); if (text != null) out = out.slice(0, span.s).concat(P(text + ' '), out.slice(span.e)); }
+      b = i;
+    }
+    return out;
+  }
+  // UNION / EXCEPT / INTERSECT over text that can end in a space: the rows of both sides are stacked, each marked with its
+  // side, and grouped by the trimmed values. INTERSECT binds first, as in SQL Server.
+  function stackedByKey(l, ctx, chain) {
+    return eachStacked(l, core => {
+      const { parts, ops } = splitSetops(core);
+      if (ops.every(op => op === 'UNION ALL')) return null;
+      const bracketed = p => { const s = trimItems(p); return s.length === 1 && s[0].g ? s[0].items : null; };
+      const shown = parts.map(p => { const q = bracketed(p) || p, sc = splitScopes(q)[0]; return sc ? shownColumns(sc, ctx, chain, scopesOf(q, ctx, chain)[0].chain) : null; });
+      const first = shown[0];
+      if (!first || !shown.some(c => c && c.some(x => x.pad))) return null;
+      const cols = first.map((c, k) => ({ name: c.name, pad: shown.some(x => x && x[k] && x[k].pad) }));
+      const nodes = parts.map(p => bracketed(p) ? `SELECT * FROM (${txt(bracketed(p))})` : txt(p)), joins = ops.slice();
+      const combine = (a, op, b) => {
+        if (op === 'UNION ALL') return `${a} UNION ALL ${b}`;
+        const names = cols.map((c, k) => `__c${k + 1}`);
+        const rows = `SELECT ${names.map(n => `0 AS ${n}`).join(', ')}, 0 AS __side WHERE 0 UNION ALL SELECT __a.*, 0 FROM (${a}) AS __a UNION ALL SELECT __b.*, 1 FROM (${b}) AS __b`;
+        const having = op === 'INTERSECT' ? ' HAVING MIN(__side) = 0 AND SUM(__side) > 0' : op === 'EXCEPT' ? ' HAVING MAX(__side) = 0' : '';
+        return `SELECT ${shownAs(cols)} FROM (${rows}) AS __u GROUP BY ${cols.map(keyOfColumn).join(', ')}${having}`;
+      };
+      for (const first_ of [op => op === 'INTERSECT', () => true])
+        for (let i = 0; i < joins.length;) if (first_(joins[i])) { nodes.splice(i, 2, combine(nodes[i], joins[i], nodes[i + 1])); joins.splice(i, 1); } else i++;
+      return nodes[0];
+    });
   }
 
   // ---- a subquery used as one value: SQL Server raises an error when it returns two rows, SQLite quietly takes the first.

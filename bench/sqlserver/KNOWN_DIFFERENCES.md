@@ -13,7 +13,7 @@ The engine is SQLite underneath, taught to act like SQL Server. These are the di
 
 ## Spaces at the end of text
 `=`, `<>`, `<`, `>`, `IN`, `BETWEEN`, simple `CASE`, `NULLIF`, `JOIN ON`, `GROUP BY`, `DISTINCT`, `UNION` / `EXCEPT` / `INTERSECT`, `COUNT(DISTINCT)` and `PARTITION BY` ignore them, as SQL Server does; spaces at the start count; `LEN` ignores them and `DATALENGTH` does not.
-- **What a grouped or de-duplicated row shows.** Where `'Tea'` and `'Tea '` fall into one row, SQL Server and the engine may pick different ones of the two. `UNION`, `EXCEPT` and `INTERSECT` here always drop the end spaces; SQL Server keeps a stored value.
+- **What a grouped or de-duplicated row shows.** Where `'Tea'` and `'Tea '` fall into one row, SQL Server and the engine may pick different ones of the two. The value shown is always one as stored, end spaces and all.
 - **LIKE** treats an end space as part of the text, which is what SQL Server does for NVARCHAR (all the text columns here). For two plain VARCHAR values SQL Server ignores end spaces in the value: `'Tea ' LIKE 'Tea'` is true there, false here.
 - A space that only appears in text the engine can't trace (a date turned into text, a number formatted with `STR`) still counts.
 

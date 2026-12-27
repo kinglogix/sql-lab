@@ -389,7 +389,7 @@ initSqlJs().then(SQL => {
   eq('end space DISTINCT *', rows("SELECT DISTINCT * FROM (VALUES ('Tea'), ('Tea ')) t(x)").length, 1);
   eq('end space DISTINCT beside an aggregate', rows("SELECT DISTINCT x, COUNT(*) OVER () FROM (VALUES ('Tea'), ('Tea ')) t(x)"), [['Tea', 2]]);
   eq('end space UNION / EXCEPT / INTERSECT / UNION ALL', ['UNION', 'EXCEPT', 'INTERSECT', 'UNION ALL'].map(op => rows(`SELECT 'Tea' ${op} SELECT 'Tea '`).length), [1, 0, 1, 2]);
-  eq('end space through a CTE', rows("WITH a(x) AS (SELECT * FROM (VALUES ('Tea '), ('Milk')) v(x)) SELECT x FROM a INTERSECT SELECT 'tea'"), [['Tea']]);
+  eq('end space through a CTE', rows("WITH a(x) AS (SELECT * FROM (VALUES ('Tea '), ('Milk')) v(x)) SELECT x FROM a INTERSECT SELECT 'tea'"), [['Tea ']]);
   eq('end space JOIN ON', val("SELECT COUNT(*) FROM (VALUES ('Tea ')) a(x) JOIN (VALUES ('Tea')) b(y) ON a.x = b.y"), 1);
   eq('end space IN list, both ways', [val("SELECT COUNT(*) FROM (VALUES ('Tea ')) a(x) WHERE x IN ('Tea', 'Milk')"), val("SELECT COUNT(*) FROM (VALUES ('Tea')) a(x) WHERE x IN ('Tea ', 'Milk')")], [1, 1]);
   eq('end space IN subquery', val("SELECT COUNT(*) FROM (VALUES ('Tea')) a(x) WHERE x IN (SELECT y FROM (VALUES ('Tea ')) b(y))"), 1);
@@ -513,6 +513,29 @@ initSqlJs().then(SQL => {
   eq('an unnamed sum with CASE has no name', q('SELECT 1 + CASE WHEN 1 = 1 THEN 2 END').columns, ['(No column name)']);
   rejects('text + CASE of numbers', 'SELECT LastName + CASE WHEN ReportsTo IS NULL THEN 1 ELSE 2 END FROM dbo.Employees', "Conversion failed when converting the varchar value 'Davolio' to data type int");
   rejects('text + number column', 'SELECT LastName + EmployeeID FROM dbo.Employees', 'Use CAST(number AS VARCHAR(20))');
+
+  // ---- DISTINCT and the set operators show a value as it is stored, and ignore its end spaces only to compare
+  { const label = op => rows(`SELECT 'Total: ' k, COUNT(*) n FROM dbo.Orders ${op} SELECT 'Late: ', COUNT(*) FROM dbo.Orders WHERE ShippedDate > RequiredDate`).sort();
+    eq('UNION shows its labels as written', label('UNION'), [['Late: ', 37], ['Total: ', 830]]);
+    eq('and matches UNION ALL', label('UNION'), label('UNION ALL')); }
+  { const types = [['Accoun', 10], ['Assist', 3], ['Market', 18], ['Order ', 2], ['Owner', 17], ['Owner/', 1], ['Sales ', 40]];
+    eq('DISTINCT beside a window matches GROUP BY', rows('SELECT DISTINCT LEFT(ContactTitle, 6) t, COUNT(*) OVER (PARTITION BY LEFT(ContactTitle, 6)) n FROM dbo.Customers ORDER BY t'), types);
+    eq('DISTINCT beside GROUP BY too', rows('SELECT DISTINCT LEFT(ContactTitle, 6) t, COUNT(*) n FROM dbo.Customers GROUP BY LEFT(ContactTitle, 6) ORDER BY t'), types); }
+  eq('DISTINCT TOP sorted by the expression', rows('SELECT DISTINCT TOP 3 LEFT(ContactTitle, 6) FROM dbo.Customers ORDER BY LEFT(ContactTitle, 6) DESC'), [['Sales '], ['Owner/'], ['Owner']]);
+  eq('INTERSECT and EXCEPT keep the left side as stored', [rows("SELECT 'a ' x INTERSECT SELECT 'A'"), rows("SELECT 'a ' x EXCEPT SELECT 'b '"), rows("SELECT 'a ' x EXCEPT SELECT 'A'")], [[['a ']], [['a ']], []]);
+  eq('NULL matches NULL between the sides', rows("SELECT NULL a, 'x ' b INTERSECT SELECT NULL, 'X'"), [[null, 'x ']]);
+  eq('mixed stacks', [rows("SELECT 'a ' x UNION SELECT 'a' UNION ALL SELECT 'a'"), rows("SELECT 'a ' x UNION ALL SELECT 'a' UNION SELECT 'b '").length, rows("(SELECT 'a ' x UNION SELECT 'b') INTERSECT SELECT 'a'")], [[['a '], ['a']], 2, [['a ']]]);
+  eq('a stacked CTE compares without end spaces', rows("WITH d AS (SELECT LEFT(ContactTitle, 6) t FROM dbo.Customers UNION SELECT 'zz ') SELECT t FROM d WHERE t = 'order'"), [['Order ']]);
+  eq('IN a stacked list, both kinds', ['UNION', 'UNION ALL'].map(op => val(`SELECT COUNT(*) FROM dbo.Shippers WHERE 'x' IN (SELECT 'y' ${op} SELECT 'x ')`)), [3, 3]);
+  eq('correlated inside DISTINCT and a stack', rows("SELECT (SELECT LEFT(c.ContactTitle, 6) INTERSECT SELECT 'sales ') a, (SELECT COUNT(*) FROM (SELECT DISTINCT LEFT(ShipName, 5) s FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID) d) b FROM dbo.Customers c WHERE CustomerID = 'ALFKI'"), [['Sales ', 1]]);
+  eq('comments do not swallow the rewrite', rows("SELECT DISTINCT LEFT(City, 4) x -- a\nFROM dbo.Customers -- b\nWHERE Country = 'UK' -- c\nUNION -- d\nSELECT 'a ' -- e\nORDER BY x -- f"), [['a '], ['Cowe'], ['Lond']]);
+  eq('the headings stay', q("SELECT LEFT(City, 4) AS [the city] FROM dbo.Customers UNION SELECT LEFT(City, 4) FROM dbo.Suppliers").columns, ['the city']);
+  rejects('uneven stack still says so', 'SELECT LEFT(City, 4) FROM dbo.Customers UNION SELECT LEFT(City, 4), 1 FROM dbo.Suppliers', 'equal number of expressions');
+
+  // ---- DISTINCT with constants beside computed text
+  eq('a signed number', rows("SELECT DISTINCT LEFT(City, 4) q, -1 k FROM dbo.Customers WHERE Country = 'UK' ORDER BY q"), [['Cowe', -1], ['Lond', -1]]);
+  eq('other constants', rows("SELECT DISTINCT LEFT(City, 4) q, 1.5 a, NULL b, 'x' c, +1 d, CAST('2024-01-01' AS DATE) e, -1.5 f, 1 + 1 g FROM dbo.Customers WHERE City = 'London'"), [['Lond', 1.5, null, 'x', 1, '2024-01-01', -1.5, 2]]);
+  eq('only constants', rows("SELECT DISTINCT 'a ' a, -1 b FROM dbo.Customers"), [['a ', -1]]);
 
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
