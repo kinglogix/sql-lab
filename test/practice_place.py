@@ -76,7 +76,10 @@ async def main():
                 check(not pics or drawn or x['id'] in LATER, f"example {x['id']}: its picture exists")
             # the other world
             await pg.context.close(); pg = await open_(b, url, 'fold', dict(LEARNER, world='games', dataset='games'), 'home'); await tab(pg, 'practice').click(); await pg.wait_for_selector('.dgrid'); await pg.wait_for_timeout(500)
-            check('Window functions' in await pg.inner_text('.dgrid') and await pg.locator('.dtop').count() == 11, 'Starfall topics carry the same names as the Path'); await shot(pg, 'front-games')
+            stops = json.loads((ROOT / 'site/learn/index.json').read_text())['path']['stops']
+            want = [s['title'] for s in stops]   # one topic per Path stop, in Path order
+            got = [t.strip() for t in await pg.locator('.dgrid .dtop b').all_inner_texts()]
+            check(len(want) == 16 and got == want, f'Starfall topics carry the same names as the Path, in Path order {got}'); await shot(pg, 'front-games')
             await pg.locator('#drillSand').click(); await pg.wait_for_selector('.dchip'); check('Players' in await pg.inner_text('.dchips') or 'Characters' in await pg.inner_text('.dchips'), 'and its own tables'); check(not pg.errs, f'games: no page errors {pg.errs[:2]}')
             # phone keyboard: the key bar sits on it, in the sandbox and in a question opened afterwards (Android check, 2026-12-25)
             KEYS = "s => [...document.querySelectorAll(s + ' .keybar')].some(k => !k.hidden && k.offsetHeight && Math.abs(k.getBoundingClientRect().bottom - innerHeight) < 3)"
