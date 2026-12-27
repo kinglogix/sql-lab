@@ -4187,7 +4187,14 @@
      "tsql": "WITH order_values AS (\n    SELECT\n        OrderID,\n        SUM(UnitPrice * Quantity * (1 - Discount)) AS order_value\n    FROM dbo.[Order Details]\n    GROUP BY OrderID\n),\nbanded AS (\n    SELECT\n        OrderID,\n        order_value,\n        CASE\n            WHEN order_value >= 2000 THEN 'Large'\n            WHEN order_value >= 500  THEN 'Medium'\n            ELSE 'Small'\n        END AS size_band\n    FROM order_values\n)\nSELECT\n    size_band,\n    COUNT(*)         AS order_count,\n    SUM(order_value) AS total_value,\n    ROUND(100.0 * SUM(order_value) / SUM(SUM(order_value)) OVER (), 2) AS pct_of_value\nFROM banded\nGROUP BY size_band;"
     }
    ],
-   "short": "Order size buckets"
+   "short": "Order size buckets",
+   "concepts": [
+    "case",
+    "aggregate",
+    "group-by",
+    "subquery"
+   ],
+   "difficulty": 3
   },
   {
    "lesson": "CH",
@@ -4202,7 +4209,13 @@
      "tsql": "WITH category_stats AS (\n    SELECT CategoryID,\n           COUNT(*)                                          AS product_count,\n           SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued_count,\n           SUM(UnitPrice * UnitsInStock)                     AS inventory_value,\n           ROUND(100.0 * SUM(UnitPrice * UnitsInStock) / SUM(SUM(UnitPrice * UnitsInStock)) OVER (), 2) AS pct_of_inventory\n    FROM dbo.Products\n    GROUP BY CategoryID\n)\nSELECT CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory\nFROM category_stats\nWHERE product_count > 5;"
     }
    ],
-   "short": "Category inventory review"
+   "short": "Category inventory review",
+   "concepts": [
+    "aggregate",
+    "conditional-agg",
+    "having"
+   ],
+   "difficulty": 3
   },
   {
    "lesson": "CH",
@@ -4217,7 +4230,13 @@
      "tsql": "SELECT EmployeeID,\n       COUNT(*) AS total_orders,\n       ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END)\n             / NULLIF(COUNT(ShippedDate), 0), 2)        AS late_pct_of_shipped,\n       ROUND(AVG(DATEDIFF(day, OrderDate, ShippedDate) * 1.0), 2) AS avg_days_to_ship,\n       SUM(Freight)                                     AS total_freight\nFROM dbo.Orders\nGROUP BY EmployeeID;"
     }
    ],
-   "short": "Employee scorecard"
+   "short": "Employee scorecard",
+   "concepts": [
+    "conditional-agg",
+    "dates",
+    "nulls"
+   ],
+   "difficulty": 4
   },
   {
    "lesson": "CH",
@@ -4352,10 +4371,10 @@
   {
    "lesson": "CH",
    "id": "C10",
-   "prompt": "For the yearly review, the managing director asks one question: did the customers who spent the most in 1997 keep buying in 1998?\n\nRank every customer with a 1997 order by their 1997 sales (UnitPrice x Quantity x (1 - Discount)), highest first (ties by CustomerID), and cut them into four equal groups, 1 being the top.\n\nReturn: Quarter (1 to 4), Customers (how many), Sales (the group's 1997 sales, rounded to 2 decimals), Returned (how many ordered at least once in 1998) and ReturnedPct (Returned as a percent of Customers, rounded to 1 decimal). Use dbo.Orders and dbo.[Order Details]. Sort by Quarter.",
+   "prompt": "For the yearly review, the managing director asks one question: did the customers who spent the most in 1997 keep buying in 1998?\n\nPut every customer with a 1997 order into one of two groups by their 1997 sales (UnitPrice x Quantity x (1 - Discount)): 'Top 20' for the 20 biggest (ties by CustomerID), 'Others' for the rest.\n\nReturn: CustomerGroup ('Top 20' or 'Others'), Customers (how many), Sales (the group's 1997 sales, rounded to 2 decimals), Returned (how many ordered at least once in 1998) and ReturnedPct (Returned as a percent of Customers, rounded to 1 decimal). Use dbo.Orders and dbo.[Order Details]. Sort by Sales, highest first.",
    "hint": "Write down what one row means at each stage: a customer’s total, then a customer’s group, then a group. Make sure nobody is counted twice on the way.",
-   "check": "4 rows.",
-   "note": "One row per customer, then group, then look for a 1998 order.",
+   "check": "2 rows; the first is Top 20, with 20 customers.",
+   "note": "One row per customer first, then a group for each, then a yes or no for 1998. The 20 biggest brought in most of the sales, yet both groups came back at about the same rate.",
    "short": "Do the big customers stay?",
    "concepts": [
     "cte",
@@ -4368,7 +4387,7 @@
    "queries": [
     {
      "label": "",
-     "tsql": "WITH spend AS (\n    SELECT o.CustomerID,\n           SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS Sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\n    GROUP BY o.CustomerID\n),\ngrouped AS (\n    SELECT CustomerID, Sales,\n           NTILE(4) OVER (ORDER BY Sales DESC, CustomerID) AS Quarter\n    FROM spend\n),\nlater AS (\n    SELECT DISTINCT CustomerID\n    FROM dbo.Orders\n    WHERE OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'\n)\nSELECT g.Quarter,\n       COUNT(*) AS Customers,\n       ROUND(SUM(g.Sales), 2) AS Sales,\n       COUNT(l.CustomerID) AS Returned,\n       ROUND(100.0 * COUNT(l.CustomerID) / COUNT(*), 1) AS ReturnedPct\nFROM grouped AS g\nLEFT JOIN later AS l ON l.CustomerID = g.CustomerID\nGROUP BY g.Quarter\nORDER BY g.Quarter;"
+     "tsql": "WITH spend AS (\n    SELECT o.CustomerID,\n           SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS Sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\n    GROUP BY o.CustomerID\n),\nranked AS (\n    SELECT CustomerID, Sales,\n           ROW_NUMBER() OVER (ORDER BY Sales DESC, CustomerID) AS Place\n    FROM spend\n),\ngrouped AS (\n    SELECT CustomerID, Sales,\n           CASE WHEN Place <= 20 THEN 'Top 20' ELSE 'Others' END AS CustomerGroup\n    FROM ranked\n),\nlater AS (\n    SELECT DISTINCT CustomerID\n    FROM dbo.Orders\n    WHERE OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'\n)\nSELECT g.CustomerGroup,\n       COUNT(*) AS Customers,\n       ROUND(SUM(g.Sales), 2) AS Sales,\n       COUNT(l.CustomerID) AS Returned,\n       ROUND(100.0 * COUNT(l.CustomerID) / COUNT(*), 1) AS ReturnedPct\nFROM grouped AS g\nLEFT JOIN later AS l ON l.CustomerID = g.CustomerID\nGROUP BY g.CustomerGroup\nORDER BY Sales DESC;"
     }
    ]
   }

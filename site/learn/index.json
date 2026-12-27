@@ -23,58 +23,58 @@
      "id": "wf-01-what-is-a-window",
      "title": "What a window is",
      "summary": "Summarize without losing your rows: OVER () puts a total or average next to every row.",
-     "minutes": 21,
+     "minutes": 13,
      "practice": [
       "W1.1",
       "W1.2",
       "W1.3"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 2,
+      "try": 5,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "wf-02-partition-by",
      "title": "PARTITION BY: a window per group",
      "summary": "Give every group its own window, so each row can be compared with its own category, customer or year.",
-     "minutes": 20,
+     "minutes": 12,
      "practice": [
       "W2.1",
       "W2.2",
       "W2.3"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 5,
-      "remember": 2
+      "understand": 2,
+      "see": 2,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "wf-03-row-number-rank",
      "title": "Numbering rows: ROW_NUMBER, RANK, DENSE_RANK",
      "summary": "Put rows in order inside OVER and number them, and choose what happens when two rows tie.",
-     "minutes": 21,
+     "minutes": 12,
      "practice": [
       "W3.1",
       "W3.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 5,
-      "try": 7,
-      "practice": 5,
+      "understand": 2,
+      "see": 2,
+      "try": 4,
+      "practice": 3,
       "remember": 1
      }
     },
@@ -82,58 +82,58 @@
      "id": "wf-04-running-totals",
      "title": "Running totals and frames",
      "summary": "Add ORDER BY and a ROWS frame inside OVER to build running totals, year-to-date figures and moving averages.",
-     "minutes": 22,
+     "minutes": 14,
      "practice": [
       "W4.1",
       "W4.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 4,
-      "see": 5,
-      "try": 6,
-      "practice": 5,
-      "remember": 2
+      "understand": 2,
+      "see": 3,
+      "try": 5,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "wf-05-lag-lead",
      "title": "LAG and LEAD: compare with the previous period",
      "summary": "Bring the previous or next row's value onto the current row to measure change from one period to the next.",
-     "minutes": 20,
+     "minutes": 13,
      "practice": [
       "W5.1",
       "W5.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 5,
-      "try": 6,
-      "practice": 4,
-      "remember": 2
+      "understand": 2,
+      "see": 3,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "wf-06-share-and-top-n",
      "title": "Share of total and top N per group",
      "summary": "Put windows on top of GROUP BY for shares of the total, and keep the top N rows in every group with a CTE.",
-     "minutes": 24,
+     "minutes": 12,
      "practice": [
       "W6.1",
       "W6.2",
       "W6.3"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 4,
-      "see": 5,
-      "try": 7,
-      "practice": 6,
-      "remember": 2
+      "understand": 1,
+      "see": 3,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     }
    ],
@@ -160,76 +160,76 @@
      "id": "case-01-freight-bands",
      "title": "Putting rows into bands with CASE",
      "summary": "Turn a freight charge into a reporting band with a rule for each range.",
-     "minutes": 21,
+     "minutes": 13,
      "practice": [
       "CA1.1",
       "CA1.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 3,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "case-02-custom-order",
      "title": "Simple CASE and custom sorting",
      "summary": "Translate exact codes into labels and put report rows in the order people need them.",
-     "minutes": 21,
+     "minutes": 13,
      "practice": [
       "CA2.1",
       "CA2.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 2,
+      "try": 5,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "case-03-conditional-aggregation",
      "title": "Count by condition with SUM and CASE",
      "summary": "Build several dashboard measures from the same set of order rows.",
-     "minutes": 21,
+     "minutes": 13,
      "practice": [
       "CA3.1",
       "CA3.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 3,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "case-04-missing-values",
      "title": "Handle missing values with CASE and ISNULL",
      "summary": "Show a readable fallback for NULL and apply reporting rules when other values matter too.",
-     "minutes": 21,
+     "minutes": 13,
      "practice": [
       "CA4.1",
       "CA4.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 3,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     }
    ],
@@ -241,7 +241,7 @@
    "course": "manip",
    "title": "Subqueries",
    "summary": "Compare a value with an average, join a summary to its detail, check whether a matching row exists and compare a row with its own group.",
-   "minutes": 105,
+   "minutes": 62,
    "dataset": "northwind",
    "exercises": "subq_exercises.json",
    "lessons": [
@@ -264,95 +264,95 @@
      "id": "subq-01-where-subqueries",
      "title": "Filter with a subquery in WHERE",
      "summary": "Use a list of matching IDs or a single benchmark to decide which rows to keep.",
-     "minutes": 21,
+     "minutes": 13,
      "practice": [
       "SQ1.1",
       "SQ1.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 2,
+      "try": 5,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "subq-02-derived-tables",
      "title": "Summarize before joining with a derived table",
      "summary": "Roll detail rows up to one row per order before joining them to the order headers.",
-     "minutes": 21,
+     "minutes": 12,
      "practice": [
       "SQ2.1",
       "SQ2.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 2,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "subq-03-scalar-select",
      "title": "Add a scalar subquery to SELECT",
      "summary": "Keep each report row and add one value calculated for that row.",
-     "minutes": 21,
+     "minutes": 13,
      "practice": [
       "SQ3.1",
       "SQ3.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 3,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "subq-04-exists",
      "title": "Find matches with EXISTS and NOT EXISTS",
      "summary": "Keep rows with a related record, or find the rows where a related record is missing.",
-     "minutes": 21,
+     "minutes": 12,
      "practice": [
       "SQ4.1",
       "SQ4.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 2,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "corr-01-own-group-average",
      "title": "Compare a row with its own group",
      "summary": "Use a correlated subquery to compare each product with an average for its category.",
-     "minutes": 21,
+     "minutes": 12,
      "practice": [
       "CO1.1",
       "CO1.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 2,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     }
    ],
@@ -364,7 +364,7 @@
    "course": "manip",
    "title": "Correlated subqueries",
    "summary": "Find the latest record for each customer and try a second way to get the same result.",
-   "minutes": 63,
+   "minutes": 38,
    "dataset": "northwind",
    "exercises": "corr_exercises.json",
    "lessons": [
@@ -383,57 +383,57 @@
      "id": "corr-02-latest-per-entity",
      "title": "Find the latest row per customer",
      "summary": "Match each customer’s latest date and choose a reliable rule for orders tied on that date.",
-     "minutes": 21,
+     "minutes": 13,
      "practice": [
       "CO2.1",
       "CO2.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 3,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "corr-03-join-rewrite",
      "title": "Rewrite a group benchmark as a JOIN",
      "summary": "Summarize each category once in a grouped result and join that result back to the products.",
-     "minutes": 21,
+     "minutes": 12,
      "practice": [
       "CO3.1",
       "CO3.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 2,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "corr-04-window-rewrite",
      "title": "Rewrite with window functions",
      "summary": "Attach a group average with AVG OVER or choose a latest row with ROW_NUMBER.",
-     "minutes": 21,
+     "minutes": 13,
      "practice": [
       "CO4.1",
       "CO4.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 3,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     }
    ],
@@ -460,76 +460,76 @@
      "id": "cte-01-one-named-result",
      "title": "Name a query step with WITH",
      "summary": "Give an intermediate result a name and read it in the statement that follows.",
-     "minutes": 21,
+     "minutes": 13,
      "practice": [
       "CT1.1",
       "CT1.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 3,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "cte-02-chain-steps",
      "title": "Chain named query steps",
      "summary": "Build a report in stages so that each CTE can use the result of an earlier one.",
-     "minutes": 21,
+     "minutes": 13,
      "practice": [
       "CT2.1",
       "CT2.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 2,
+      "try": 5,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "cte-03-reuse-a-result",
      "title": "Use one CTE in two places",
      "summary": "Reuse the same reporting population for both order detail and its comparison benchmark.",
-     "minutes": 21,
+     "minutes": 12,
      "practice": [
       "CT3.1",
       "CT3.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 2,
+      "try": 4,
+      "practice": 3,
+      "remember": 1
      }
     },
     {
      "id": "cte-04-rank-and-filter",
      "title": "Aggregate, rank, then filter a report",
      "summary": "Use staged CTEs to rank the largest orders within each shipping country.",
-     "minutes": 21,
+     "minutes": 14,
      "practice": [
       "CT4.1",
       "CT4.2"
      ],
-     "required": 2,
+     "required": 1,
      "hasQuickCheck": true,
      "stepMinutes": {
-      "understand": 3,
-      "see": 4,
-      "try": 6,
-      "practice": 6,
-      "remember": 2
+      "understand": 2,
+      "see": 3,
+      "try": 5,
+      "practice": 3,
+      "remember": 1
      }
     }
    ],
