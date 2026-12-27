@@ -310,7 +310,7 @@ V.add('four-trays', {
       return { el: c, no: s[0], h: s[1] };
     });
     var tray = [0, 1, 2, 3].map(function (i) {
-      var t = E('div', 'aw-tray', g), head = txt('aw-cap aw-hide', t, 'Tray ' + (i + 1), 'p'), row = box('aw-seeds', t);
+      var t = box('aw-tray', g), head = txt('aw-cap aw-hide', t, 'Tray ' + (i + 1), 'p'), row = box('aw-seeds', t);
       return { el: t, head: head, row: row };
     });
     /* at rest: one long table of pots, four to a line */
@@ -418,7 +418,7 @@ var SHORT = ['Jan', 'Feb', 'Mar'];
 V.add('regulars', {
   d: {}, gap: 3400, follow: true,
   b: function (S, P, m) {
-    var Q = codeBox(S, 9);
+    var Q = codeBox(S, 11);
     var g = box('aw-cards', S);
     var head = box('aw-card aw-head', g); txt('', head, ''); SHORT.forEach(function (s) { txt('', head, s); });
     var cards = STAMPS.map(function (p) {
@@ -433,7 +433,6 @@ V.add('regulars', {
     S.appendChild(Q.el);
     Q.show(m, [['SELECT Customer, VisitDate', ''], ['FROM Visits;', '']]);
     cards.forEach(function (c) { c.marks.forEach(function (s) { ans(s.el, [c.name, s.date]); }); });
-    var first = 'DATEFROMPARTS(YEAR(MIN(VisitDate)),', second = '    MONTH(MIN(VisitDate)), 1)';
     return { s: 'Start: four stamp cards, January to March 2026. Who came back?', ph: [
       ['Each card’s first stamp: the MIN of its visit dates', function () {
         Q.show(m, [['SELECT Customer,', ''], ['  MIN(VisitDate) AS FirstVisit', 'earliest', 1], ['FROM Visits', ''], ['GROUP BY Customer;', 'per card']]);
@@ -452,7 +451,7 @@ V.add('regulars', {
         return 1500;
       }],
       ['Group those answers by first month. March’s newcomer has had less time to return', function () {
-        Q.show(m, [['SELECT FirstMonth, COUNT(*) AS New,', ''], ['  SUM(CameBack) AS Returned FROM (', ''], ['  SELECT ' + first, 'first month', 1], [second + ' AS FirstMonth,', ''], ['    CASE WHEN MAX(VisitDate)', ''], ['      > MIN(VisitDate) THEN 1', ''], ['      ELSE 0 END AS CameBack', ''], ['  FROM Visits GROUP BY Customer) AS c', 'per card'], ['GROUP BY FirstMonth;', 'per month', 1]]);
+        Q.show(m, [['SELECT FirstMonth, COUNT(*) AS New,', ''], ['  SUM(CameBack) AS Returned FROM (', ''], ['  SELECT DATEFROMPARTS(', 'first month', 1], ['      YEAR(MIN(VisitDate)),', ''], ['      MONTH(MIN(VisitDate)), 1)', ''], ['      AS FirstMonth,', ''], ['    CASE WHEN MAX(VisitDate)', ''], ['      > MIN(VisitDate) THEN 1', ''], ['      ELSE 0 END AS CameBack', ''], ['  FROM Visits GROUP BY Customer) AS c', 'per card'], ['GROUP BY FirstMonth;', 'per month', 1]]);
         cards.forEach(function (c) { c.el.classList.remove('aw-faded'); });
         cards[3].el.classList.add('aw-new');
         A.show(m, [['FirstMonth', 'minmax(0,1.5fr)'], ['New', 'minmax(0,.6fr)'], ['Returned']], [['2026-01-01', 2, 1], ['2026-02-01', 1, 1], ['2026-03-01', 1, 0]], 200);
@@ -528,7 +527,7 @@ K.css('\n' + [
   '.aw-say{margin:10px auto 2px;text-align:center;font:600 13px/1.4 ' + sa + ';color:' + fg + '}',
   '.aw-cap{display:block;margin:0 0 4px;text-align:center;font:600 13px/1.3 var(--sqv-hd);color:' + fg + '}',
   '.sqv .sqs-sql.aw-sql{margin:10px auto 0}.aw-sql .sqs-ln{border-radius:6px;padding:0 5px;border-left:3px solid transparent}.aw-sql .sqs-ln.aw-lit{background:color-mix(in srgb,' + ac + ' 15%,transparent);border-left-color:' + ac + '}',
-  '.aw-answer .sqs-row{height:27px;font-size:12.5px}.aw-answer .sqs-c,.aw-answer .sqs-hd>span{justify-content:center;text-align:center;white-space:nowrap}.aw-nil{font-style:italic;color:var(--pinktext,' + ac + ')}',
+  '.aw-answer{padding-top:6px}.aw-answer .sqs-row{height:27px;font-size:12.5px}.aw-answer .sqs-c,.aw-answer .sqs-hd>span{justify-content:center;text-align:center;white-space:nowrap}.aw-nil{font-style:italic;color:var(--pinktext,' + ac + ')}',
   '.aw-tin{display:block;flex:none;width:28px;height:28px}.aw-tin .sqs-it{display:block;width:100%;height:100%}',
   '.aw-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}',
   '.aw-paper{border-radius:5px 5px 10px 10px;' + PAPER + '}',
@@ -567,7 +566,7 @@ K.css('\n' + [
   /* the family tree */
   '.aw-level{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:end;gap:4px;margin-top:6px}.aw-lvl{align-self:center;font:600 12px/1.3 ' + sa + ';color:' + fg + '}',
   '.aw-kids{display:flex;justify-content:center;align-items:flex-start;gap:8px}',
-  '.aw-plant{display:flex;flex-direction:column;align-items:center;flex:0 1 124px;min-width:0;text-align:center;color:' + fg + ';font:12px/1.4 ' + sa + '}',
+  '.aw-plant{display:flex;flex-direction:column;align-items:center;flex:0 1 150px;min-width:0;text-align:center;color:' + fg + ';font:12px/1.4 ' + sa + '}',
   '.aw-plant .aw-air{height:60px}.aw-plant b{font-size:13px}.sqv .aw-plant.aw-wait .aw-air{opacity:.45}',
   '@container (max-width:300px){.aw-pair{gap:6px}.aw-answer .sqs-row{font-size:12px}.aw-plant .aw-small{font-size:12px}}'
 ].join('\n'));
