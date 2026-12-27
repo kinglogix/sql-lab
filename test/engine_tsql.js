@@ -432,6 +432,14 @@ initSqlJs().then(SQL => {
   eq('tables: EXCEPT what both of the others hold', val('SELECT COUNT(*) FROM (SELECT City FROM dbo.Customers EXCEPT SELECT City FROM dbo.Suppliers INTERSECT SELECT City FROM dbo.Employees) x'), 68);
   eq('UNION and EXCEPT alone stay left to right', rows('SELECT 1 AS a UNION SELECT 2 EXCEPT SELECT 1'), [[2]]);
 
+  // ---- DATETRUNC
+  eq('DATETRUNC parts', rows("SELECT DATETRUNC(year, '2024-08-15'), DATETRUNC(quarter, '2024-08-15'), DATETRUNC(month, '2024-08-15'), DATETRUNC(week, '2024-08-15'), DATETRUNC(day, '2024-08-15 14:07:09'), DATETRUNC(week, '2024-08-11'), DATETRUNC(iso_week, '2024-08-11')"),
+    [['2024-01-01', '2024-07-01', '2024-08-01', '2024-08-11', '2024-08-15', '2024-08-11', '2024-08-05']]);
+  eq('DATETRUNC week across a year', rows("SELECT DATETRUNC(week, '2025-01-02'), DATETRUNC(mm, NULL)"), [['2024-12-29', null]]);
+  eq('DATETRUNC groups a column', rows('SELECT DATETRUNC(month, OrderDate) AS m, COUNT(*) FROM dbo.Orders GROUP BY DATETRUNC(month, OrderDate) ORDER BY m').slice(0, 2), [['1996-07-01', 22], ['1996-08-01', 25]]);
+  eq('text beside DATETRUNC is read as a date', val("SELECT COUNT(*) FROM dbo.Orders WHERE DATETRUNC(year, OrderDate) = '19970101'"), 408);
+  rejects('DATETRUNC weekday', "SELECT DATETRUNC(weekday, '2024-08-15')", 'not supported by date function datetrunc');
+
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
   eq('games: Won is TINYINT so SUM works', Number.isFinite(E.run(g, 'SELECT SUM(Won) FROM dbo.MatchPlayers').rows[0][0]), true);

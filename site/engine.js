@@ -104,6 +104,23 @@
     const unit = { day: 86400000, dayofyear: 86400000, weekday: 86400000, week: 7 * 86400000, iso_week: 7 * 86400000, hour: 3600000, minute: 60000, second: 1000, millisecond: 1 }[k];
     return fmt(fromT(T(o) + n * unit));
   }
+  // DATETRUNC (SQL Server 2022): the first moment of the year, quarter, month, week (Sunday, as with DATEFIRST 7) or day
+  function datetrunc(p, v) {
+    const k = part(p); if (v == null) return null;
+    if (k === 'weekday') rt("The datepart 'weekday' is not supported by date function datetrunc. Try year, quarter, month, week or day.");
+    const o = pdt(toDT(v, 'datetime')), at = (y, m, d, H, M, S) => fmt({ y, m, d, H: H || 0, M: M || 0, S: S || 0, ms: 0 });
+    switch (k) {
+      case 'year': return at(o.y, 1, 1);
+      case 'quarter': return at(o.y, o.m - (o.m - 1) % 3, 1);
+      case 'month': return at(o.y, o.m, 1);
+      case 'week': case 'iso_week': { const back = k === 'week' ? dow0(o) : (dow0(o) + 6) % 7; const d = fromT(Date.UTC(o.y, o.m - 1, o.d - back)); return at(d.y, d.m, d.d); }
+      case 'hour': return at(o.y, o.m, o.d, o.H);
+      case 'minute': return at(o.y, o.m, o.d, o.H, o.M);
+      case 'second': return at(o.y, o.m, o.d, o.H, o.M, o.S);
+      case 'millisecond': return fmt(o);
+      default: return at(o.y, o.m, o.d);
+    }
+  }
   function eomonth(v, off) {
     const o = pdt(v); if (!o) return null;
     const s = shiftMonths(o, off == null ? 0 : Math.trunc(Number(off)));
@@ -308,6 +325,7 @@
     f('__YEAR', d => datepart('year', d)); f('__MONTH', d => datepart('month', d)); f('__DAY', d => datepart('day', d));
     f('__DATEPART', (p, d) => datepart(p, d)); f('__DATENAME', (p, d) => datename(p, d));
     f('__DATEDIFF', (p, a, b) => datediff(p, a, b));
+    f('__DATETRUNC', (p, v) => datetrunc(p, v));
     f('DATEADD', (p, n, d) => dateadd(p, n, d));
     f('GETDATE', () => { const n = new Date(); return iso(n.getFullYear(), n.getMonth() + 1, n.getDate()); });
     f('EOMONTH', d => eomonth(d, 0)); f('EOMONTH', (d, o) => eomonth(d, o));
@@ -431,13 +449,13 @@
     'CURRENT_TIMESTAMP', 'CURRENT_DATE', 'CURRENT_USER', 'SESSION_USER', 'SYSTEM_USER', 'USER', 'WITHIN', 'FILTER', 'FIRST', 'LAST', 'NULLS']);
   const AGG = new Set(['COUNT', 'COUNT_BIG', 'SUM', 'AVG', 'MIN', 'MAX', 'STRING_AGG', 'STDEV', 'STDEVP', 'VAR', 'VARP', 'GROUPING', 'GROUPING_ID', 'CHECKSUM_AGG', 'APPROX_COUNT_DISTINCT']);
   const WINFN = new Set(['ROW_NUMBER', 'RANK', 'DENSE_RANK', 'NTILE', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE', 'PERCENT_RANK', 'CUME_DIST', 'PERCENTILE_CONT', 'PERCENTILE_DISC']);
-  const DATEPART_FN = new Set(['DATEADD', 'DATEDIFF', 'DATEDIFF_BIG', 'DATEPART', 'DATENAME']);
+  const DATEPART_FN = new Set(['DATEADD', 'DATEDIFF', 'DATEDIFF_BIG', 'DATEPART', 'DATENAME', 'DATETRUNC']);
 
   // ---------------------------------------------------------------- type guesses (for + and comparisons)
   const STR_FN = new Set(['CONCAT', 'CONCAT_WS', 'UPPER', 'LOWER', 'LTRIM', 'RTRIM', 'TRIM', 'LEFT', 'RIGHT', 'SUBSTRING', 'SUBSTR', 'REPLACE', 'REVERSE', 'REPLICATE', 'SPACE', 'STUFF', 'STR', 'FORMAT', 'DATENAME', 'CHAR', 'NCHAR', 'QUOTENAME', 'STRING_AGG', 'TRANSLATE']);
   const NUM_FN = new Set(['LEN', 'DATALENGTH', 'CHARINDEX', 'PATINDEX', 'ASCII', 'UNICODE', 'YEAR', 'MONTH', 'DAY', 'DATEPART', 'DATEDIFF', 'ABS', 'ROUND', 'FLOOR', 'CEILING', 'CEIL', 'SIGN', 'POWER', 'SQRT', 'SQUARE',
     'COUNT', 'COUNT_BIG', 'SUM', 'AVG', 'ROW_NUMBER', 'RANK', 'DENSE_RANK', 'NTILE', 'STDEV', 'VAR', 'EXP', 'LOG', 'LOG10', 'PI']);
-  const DT_FN = new Set(['DATEADD', 'EOMONTH', 'GETDATE', 'SYSDATETIME', 'GETUTCDATE', 'DATEFROMPARTS']);
+  const DT_FN = new Set(['DATEADD', 'DATETRUNC', 'EOMONTH', 'GETDATE', 'SYSDATETIME', 'GETUTCDATE', 'DATEFROMPARTS']);
   function typeClass(U) {
     if (/^(N?VAR)?CHAR$|^N?CHAR$|^N?TEXT$|^SYSNAME$/.test(U)) return 'str';
     if (/^(DATE|DATETIME|DATETIME2|SMALLDATETIME|TIME)$/.test(U)) return 'dt';
@@ -720,7 +738,7 @@
           const isd = r => of(g.items, r).date;
           if (F === 'DATEADD') fix(2);
           else if (F === 'DATEDIFF') { fix(1); fix(2); }
-          else if (F === 'DATEPART' || F === 'DATENAME') fix(1);
+          else if (F === 'DATEPART' || F === 'DATENAME' || F === 'DATETRUNC') fix(1);
           else if (F === 'YEAR' || F === 'MONTH' || F === 'DAY' || F === 'EOMONTH') fix(0);
           else if ((F === 'ISNULL' || F === 'COALESCE' || F === 'NULLIF' || F === 'IIF') && ranges.slice(F === 'IIF' ? 1 : 0).some(isd)) ranges.forEach((r, n) => { if (F !== 'IIF' || n) fix(n); });
         }
@@ -1207,6 +1225,7 @@
     MONTH: a => a.length === 1 ? `CAST(__MONTH(${txt(a[0])}) AS INTEGER)` : null,
     DAY: a => a.length === 1 ? `CAST(__DAY(${txt(a[0])}) AS INTEGER)` : null,
     DATEPART: a => a.length === 2 ? `CAST(__DATEPART(${q1(txt(a[0]))}, ${txt(a[1])}) AS INTEGER)` : null,
+    DATETRUNC: a => a.length === 2 ? `__DATETRUNC(${q1(txt(a[0]))}, ${txt(a[1])})` : null,
     DATENAME: a => a.length === 2 ? `__DATENAME(${q1(txt(a[0]))}, ${txt(a[1])})` : null,
     DATEDIFF: a => a.length === 3 ? `CAST(__DATEDIFF(${q1(txt(a[0]))}, ${txt(a[1])}, ${txt(a[2])}) AS INTEGER)` : null,
     DATEADD: a => a.length === 3 ? `DATEADD(${q1(txt(a[0]))}, ${txt(a[1])}, ${txt(a[2])})` : null,
@@ -1946,7 +1965,7 @@
     ROW_NUMBER: 'ROW_NUMBER needs empty brackets: ROW_NUMBER() OVER ( … ).', RANK: 'RANK needs empty brackets: RANK() OVER ( … ).', DENSE_RANK: 'DENSE_RANK needs empty brackets: DENSE_RANK() OVER ( … ).' };
   const OTHER_NAME = { AVERAGE: 'AVG', MEAN: 'AVG', TOTAL: 'SUM', ADD: 'SUM', LENGTH: 'LEN', SUBSTR: 'SUBSTRING', CEIL: 'CEILING', IFNULL: 'ISNULL', NVL: 'ISNULL', NOW: 'GETDATE', MAXIMUM: 'MAX', MINIMUM: 'MIN', UCASE: 'UPPER', LCASE: 'LOWER', TRUNC: 'ROUND', STRFTIME: 'FORMAT or DATEPART' };
   const USAGE = { DATEDIFF: 'DATEDIFF takes three things in order: the unit, the start, then the end, such as DATEDIFF(day, start, end).', DATEADD: 'DATEADD takes three things in order: the unit, how many, then the date, such as DATEADD(day, 7, date).',
-    DATEPART: 'DATEPART takes two things: the part, then the date, such as DATEPART(month, date).', ISNULL: 'ISNULL takes two things: what to check, then what to show when it is missing.', ROUND: 'ROUND takes two things: the number, then how many decimals to keep.',
+    DATEPART: 'DATEPART takes two things: the part, then the date, such as DATEPART(month, date).', DATETRUNC: 'DATETRUNC takes two things: the part, then the date, such as DATETRUNC(month, date).', ISNULL: 'ISNULL takes two things: what to check, then what to show when it is missing.', ROUND: 'ROUND takes two things: the number, then how many decimals to keep.',
     LEFT: 'LEFT takes two things: the text, then how many characters.', RIGHT: 'RIGHT takes two things: the text, then how many characters.', COALESCE: 'COALESCE needs at least two things to choose between.' };
   const ONE_ARG = new Set(['SUM', 'AVG', 'MIN', 'MAX']), RANKERS = new Set(['ROW_NUMBER', 'RANK', 'DENSE_RANK', 'NTILE', 'LAG', 'LEAD']);
   const COMPARE = new Set(['=', '<>', '!=', '<', '>', '<=', '>=']);
@@ -2181,7 +2200,7 @@
     RAND: '', NEWID: '', NEWSEQUENTIALID: '', VAR: 'Try SQUARE(STDEV(column)).', VARP: '', STDEVP: 'STDEV runs here, though it measures a sample rather than the whole set.',
     GREATEST: 'Try CASE WHEN a > b THEN a ELSE b END.', LEAST: 'Try CASE WHEN a < b THEN a ELSE b END.',
     ISNUMERIC: 'Try TRY_CAST(value AS DECIMAL(18,2)) IS NOT NULL.', ISDATE: 'Try TRY_CAST(value AS DATE) IS NOT NULL.',
-    DATETRUNC: 'For the first day of a month, try DATEFROMPARTS(YEAR(d), MONTH(d), 1).', DATE_BUCKET: 'Try YEAR(), MONTH() or DATEPART().', DATEDIFF_BIG: 'Try DATEDIFF.',
+    DATE_BUCKET: 'Try YEAR(), MONTH() or DATEPART().', DATEDIFF_BIG: 'Try DATEDIFF.',
     DATETIMEFROMPARTS: 'Try DATEFROMPARTS for the date.', DATETIME2FROMPARTS: 'Try DATEFROMPARTS for the date.', SMALLDATETIMEFROMPARTS: 'Try DATEFROMPARTS for the date.', TIMEFROMPARTS: '',
     SYSUTCDATETIME: 'Try GETUTCDATE().', SYSDATETIMEOFFSET: 'Try GETDATE().', SWITCHOFFSET: '', TODATETIMEOFFSET: '',
     STR: 'Try CAST(number AS VARCHAR(20)).', QUOTENAME: "Try '[' + name + ']'.", ASCII: 'Try UNICODE.', NCHAR: 'Try CHAR for plain letters and symbols.', SOUNDEX: '', PARSENAME: 'Try CHARINDEX with SUBSTRING.',
@@ -2578,7 +2597,7 @@
     // A top-level CTE body (no clause) is not the subquery a prompt rules out.
     if (r.without === 'subquery') return !subqueries(sql).some(s => s.clause);
     if (r.without) return !T.some((t, i) => t.u === r.without ||
-      (r.without === 'YEAR' && /^DATE(PART|NAME)$/.test(t.u) && T[i + 1] && T[i + 1].v === '(' && T[i + 2] && /^(YEAR|YY|YYYY)$/.test(T[i + 2].u)));
+      (r.without === 'YEAR' && /^DATE(PART|NAME|TRUNC)$/.test(t.u) && T[i + 1] && T[i + 1].v === '(' && T[i + 2] && /^(YEAR|YY|YYYY)$/.test(T[i + 2].u)));
     if (r.noDates) return !T.some(t => t.k === 'str' && (/^'\d{4}/.test(t.v) || parseDateText(t.v.slice(1, -1) || 'x') != null));
     if (r.tiebreak) { const [col, dir] = r.tiebreak.toUpperCase().split(' '); return T.some((t, i) => t.v.replace(/^\[|\]$/g, '').toUpperCase() === col && T[i + 1] && T[i + 1].u === dir); }
     const u = r.uses;
