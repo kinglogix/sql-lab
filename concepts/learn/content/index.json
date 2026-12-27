@@ -151,17 +151,22 @@
       "id": "joins",
       "course": "joins",
       "title": "Joins",
-      "summary": "See why data lives in several tables, join them on a key, keep unmatched rows with LEFT JOIN and avoid double counting.",
-      "minutes": 23,
+      "summary": "Join tables on a key, keep or find the rows with no match, chain several tables, join a table to itself and avoid double counting.",
+      "minutes": 31,
       "dataset": "northwind",
       "exercises": "jn_exercises.json",
       "bankLessons": {
-        "jn-01-keys-and-why": "JN1"
+        "jn-01-keys-and-why": "JN1",
+        "jn-04-inner-join-at-work": "JN4"
       },
       "lessons": [
         "jn-01-keys-and-why.json",
+        "jn-04-inner-join-at-work.json",
         "jn-02-inner-and-left.json",
         "jn-03-join-then-count.json"
+      ],
+      "moreExercises": [
+        "jn2_exercises.json"
       ]
     }
   ]

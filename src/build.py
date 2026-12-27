@@ -128,6 +128,10 @@ for topic in index['topics']:
     for key in ('exercises',):   # (a second dataset's bank would be listed here as e.g. 'creditExercises': see archive/README.md)
         if not topic.get(key): continue
         bank = json.loads((content/topic[key]).read_text())
+        for more in topic.get('moreExercises', []):   # further bank files for the same module
+            extra = json.loads((content/more).read_text())
+            assert extra['module']['id'] == bank['module']['id'] and extra['dataset'] == bank['dataset'], more
+            bank['lessons'] += extra['lessons']; bank['exercises'] += extra['exercises']
         if key == 'exercises':
             topic['module'] = bank['module']['id']
         qf = root/'site'/dsets[bank['dataset']]['questions']

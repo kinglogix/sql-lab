@@ -579,7 +579,19 @@
   "JN1.3": [
    "inner-join",
    "where-range"
-  ]
+  ],
+  "JN4.1": ["inner-join", "where-compare", "order-by"],
+  "JN4.2": ["inner-join", "where-compare", "order-by"],
+  "JN4.3": ["inner-join", "where-compare", "order-by"],
+  "JN5.1": ["anti-join", "left-join", "is-null"],
+  "JN5.2": ["anti-join", "left-join", "is-null"],
+  "JN5.3": ["anti-join", "left-join", "is-null"],
+  "JN6.1": ["multi-join", "inner-join"],
+  "JN6.2": ["multi-join", "inner-join"],
+  "JN6.3": ["multi-join", "inner-join"],
+  "JN7.1": ["self-join"],
+  "JN7.2": ["self-join"],
+  "JN7.3": ["self-join", "left-join", "join-aggregate", "group-by"]
  },
  "cards": {
   "cw-p1": [
