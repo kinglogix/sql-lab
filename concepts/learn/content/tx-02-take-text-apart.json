@@ -271,7 +271,8 @@
         {
           "type": "write",
           "id": "w-names",
-          "prompt": "Rebuild the first-name column from See it for customers in Spain (Country 'Spain'): ContactName and FirstName (the part before the first space). Sort by ContactName.",
+          "prompt": "Change from See it: Country 'Spain' instead of City 'London', and first names only. From `dbo.Customers`, return `ContactName` and `FirstName` (before the first space). Sort by ContactName.",
+          "review": "The Spain team wants to greet contacts by first name. From `dbo.Customers`, for Country 'Spain', return `ContactName` and `FirstName` (the part of ContactName before the first space). Sort by ContactName.",
           "solution": [
             "SELECT ContactName,",
             "       LEFT(ContactName, CHARINDEX(' ', ContactName) - 1) AS FirstName",

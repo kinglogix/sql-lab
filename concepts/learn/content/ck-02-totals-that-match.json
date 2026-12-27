@@ -259,7 +259,8 @@
         {
           "type": "write",
           "id": "w-check",
-          "prompt": "Before adding product columns, check the orders shipped to 'France' with an OrderDate in 1997. Build the same two-row check as See it: `Step` ('Before join' and 'After join'), `RowsCounted` and `Freight`, from `dbo.Orders` and `dbo.[Order Details]`. ShipCountry is in Orders.",
+          "prompt": "Change from See it: ShipCountry 'France', OrderDate in 1997. From `dbo.Orders` and `dbo.[Order Details]`, return `Step` ('Before join', 'After join'), `RowsCounted`, `Freight`.",
+          "review": "Accounts wants to check a freight total before adding product columns. For orders in `dbo.Orders` with ShipCountry 'France' and an OrderDate in 1997, return two rows with `Step`, `RowsCounted` and `Freight` (the sum of Freight): one with Step 'Before join' (orders alone) and one with Step 'After join' (orders inner joined to `dbo.[Order Details]` on OrderID).",
           "solution": [
             "SELECT 'Before join' AS Step, COUNT(*) AS RowsCounted, SUM(Freight) AS Freight",
             "FROM dbo.Orders",

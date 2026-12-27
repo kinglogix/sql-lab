@@ -251,7 +251,8 @@
         {
           "type": "write",
           "id": "w-germany",
-          "prompt": "Events is now inviting Germany. Build the same list as in See it for customers and suppliers whose Country is 'Germany'. Tables: `dbo.Customers` and `dbo.Suppliers`. Return: `Source` ('Customer' or 'Supplier'), `CompanyName`, `City`. Sort by CompanyName.",
+          "prompt": "Change from See it: Country 'Germany', not 'Spain'. From `dbo.Customers` and `dbo.Suppliers`, return `Source` ('Customer' or 'Supplier'), `CompanyName`, `City`. Sort by CompanyName.",
+          "review": "Events is inviting every company in Germany. From `dbo.Customers` and `dbo.Suppliers`, for Country 'Germany', return one list with `Source` ('Customer' or 'Supplier'), `CompanyName` and `City`. Sort by CompanyName.",
           "solution": [
             "SELECT 'Customer' AS Source, CompanyName, City",
             "FROM dbo.Customers",

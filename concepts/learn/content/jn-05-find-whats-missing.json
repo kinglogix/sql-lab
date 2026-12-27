@@ -293,7 +293,8 @@
         {
           "type": "write",
           "id": "w-anti",
-          "prompt": "Sales wants to win a first order from quiet customers. Which customers from Spain or France have never placed an order? Tables: `dbo.Customers` (Country holds text like 'Spain') and `dbo.Orders`. Return: `CompanyName`. Sort by CompanyName.",
+          "prompt": "Change from See it: only customers in Country 'Spain' or 'France', showing just `CompanyName`. Who has never ordered? Tables: `dbo.Customers`, `dbo.Orders`. Sort by CompanyName.",
+          "review": "Sales wants to win a first order from quiet customers. From `dbo.Customers` and `dbo.Orders`, return `CompanyName` for customers whose Country is 'Spain' or 'France' and who have never placed an order. Sort by CompanyName.",
           "solution": [
             "SELECT c.CompanyName",
             "FROM dbo.Customers AS c",

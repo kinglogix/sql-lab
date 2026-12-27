@@ -320,7 +320,8 @@
         {
           "type": "write",
           "id": "w-germany",
-          "prompt": "The Germany team wants the same list as in See it. For customers whose Country is 'Germany' and who have ordered, return `CustomerID`, `FirstOrder` and `CameBack` (1 for a later order date, otherwise 0). Tables: `dbo.Customers` and `dbo.Orders`. Sort by CustomerID.",
+          "prompt": "Change from See it: Country 'Germany', not 'UK'. From `dbo.Customers` and `dbo.Orders`, return `CustomerID`, `FirstOrder`, `CameBack` (1 if there is a later order date, else 0). Sort by CustomerID.",
+          "review": "The Germany team wants to know which customers returned. From `dbo.Customers` and `dbo.Orders`, for customers whose Country is 'Germany' and who have ordered, return `CustomerID`, `FirstOrder` (first OrderDate) and `CameBack` (1 if there is a later order date, otherwise 0). Sort by CustomerID.",
           "solution": [
             "SELECT c.CustomerID,",
             "       MIN(o.OrderDate) AS FirstOrder,",

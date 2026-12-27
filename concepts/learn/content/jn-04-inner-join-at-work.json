@@ -290,7 +290,8 @@
         {
           "type": "write",
           "id": "w-rebuild",
-          "prompt": "Dispatch now wants the German orders. Rebuild the heavy freight report from See it (`OrderID`, `CompanyName`, `Freight`, highest freight first) with two changes: keep orders whose ShipCountry is 'Germany', and lower the limit to freight over 300.",
+          "prompt": "Change from See it: only ShipCountry 'Germany', and freight over 300, not 500. Return `OrderID`, `CompanyName`, `Freight` from `dbo.Orders` and `dbo.Shippers`. Sort by Freight, highest first.",
+          "review": "Dispatch is reviewing costly German shipments. From `dbo.Orders` and `dbo.Shippers` (Orders.ShipVia holds the ShipperID), return `OrderID`, `CompanyName` (the shipper) and `Freight` for orders with ShipCountry 'Germany' and Freight over 300. Sort by Freight, highest first.",
           "solution": [
             "SELECT o.OrderID,",
             "       s.CompanyName,",

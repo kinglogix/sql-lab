@@ -286,7 +286,8 @@
         {
           "type": "write",
           "id": "w-h2",
-          "prompt": "Rebuild the monthly count from See it for July to December 1996: OrderMonth and Orders from `dbo.Orders`, sorted by OrderMonth.",
+          "prompt": "Change from See it: July to December 1996, not January to April 1997. From `dbo.Orders`, return `OrderMonth` (first day of the month) and `Orders`. Sort by OrderMonth.",
+          "review": "Operations wants the order volume for the second half of 1996. From `dbo.Orders`, for OrderDate from July through December 1996, return `OrderMonth` (the first day of the month) and `Orders` (how many orders). Sort by OrderMonth.",
           "solution": [
             "SELECT DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1) AS OrderMonth,",
             "       COUNT(*) AS Orders",

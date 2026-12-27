@@ -352,7 +352,8 @@
         {
           "type": "write",
           "id": "w-one",
-          "prompt": "Now Employee 1, from April 1, 1998 ('1998-04-01') to the latest order. From `dbo.Orders`, return one row per run of calendar days with at least one order: `FirstDay`, `LastDay`, `Days`. Sort by FirstDay.",
+          "prompt": "Change from See it: EmployeeID 1, from '1998-04-01' to the latest order. From `dbo.Orders`, return `FirstDay`, `LastDay`, `Days`, one row per run of calendar days with orders. Sort by FirstDay.",
+          "review": "A sales manager is looking at how steadily one employee books orders. From `dbo.Orders`, for EmployeeID 1 and OrderDate on or after April 1, 1998 ('1998-04-01'), return one row for each unbroken run of calendar days with at least one order: `FirstDay`, `LastDay` and `Days` (days in the run). Sort by FirstDay.",
           "solution": [
             "WITH days AS (",
             "    SELECT DISTINCT OrderDate",
