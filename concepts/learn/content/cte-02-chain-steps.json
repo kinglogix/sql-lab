@@ -447,11 +447,16 @@
               ]
             ]
           },
-          "explain": "The filter on order_count works in the last step because country_totals already holds the counts.",
+          "explain": "USA, with 1,708.65 of freight. The filter on order_count works in the last step because country_totals already holds the counts.",
           "concepts": [
             "cte",
             "group-by"
-          ]
+          ],
+          "find": {
+            "ask": "Which country has the highest total freight? Tap its row.",
+            "row": "USA",
+            "miss": "Compare total_freight. One is higher than that."
+          }
         }
       ]
     },

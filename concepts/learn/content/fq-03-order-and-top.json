@@ -40,14 +40,35 @@
         ],
         "table": {
           "caption": "dbo.Products (6 of the 77 rows)",
-          "columns": ["ProductName", "UnitPrice"],
+          "columns": [
+            "ProductName",
+            "UnitPrice"
+          ],
           "rows": [
-            ["Chai", 18],
-            ["Geitost", 2.5],
-            ["Guaraná Fantástica", 4.5],
-            ["Mishi Kobe Niku", 97],
-            ["Thüringer Rostbratwurst", 123.79],
-            ["Côte de Blaye", 263.5]
+            [
+              "Chai",
+              18
+            ],
+            [
+              "Geitost",
+              2.5
+            ],
+            [
+              "Guaraná Fantástica",
+              4.5
+            ],
+            [
+              "Mishi Kobe Niku",
+              97
+            ],
+            [
+              "Thüringer Rostbratwurst",
+              123.79
+            ],
+            [
+              "Côte de Blaye",
+              263.5
+            ]
           ]
         },
         "choices": [
@@ -80,7 +101,8 @@
       },
       {
         "type": "write",
-        "id": "qc-write", "order": true,
+        "id": "qc-write",
+        "order": true,
         "prompt": "The catalog team wants to feature its premium items. From `dbo.Products`, show ProductName and UnitPrice for the 2 most expensive products, most expensive first.",
         "solution": [
           "SELECT TOP 2 ProductName,",
@@ -91,12 +113,20 @@
         "expected": {
           "rowCount": 2,
           "firstRows": [
-            ["Côte de Blaye", 263.5],
-            ["Thüringer Rostbratwurst", 123.79]
+            [
+              "Côte de Blaye",
+              263.5
+            ],
+            [
+              "Thüringer Rostbratwurst",
+              123.79
+            ]
           ]
         },
         "explain": "Sort high to low, then keep the first two rows.",
-        "concepts": ["sort"]
+        "concepts": [
+          "sort"
+        ]
       }
     ]
   },
@@ -125,7 +155,11 @@
           "type": "text",
           "md": "A real shop asks the same way: what costs the most?"
         },
-        {"type": "sheet", "id": "sheet-sort", "alt": "The stock in a spreadsheet. Sorting HowMany largest to smallest is ORDER BY HowMany DESC: Tea 4, Coffee 3, Cocoa 2, Honey 1. Copying the first two rows is TOP 2. Sorting a sheet moves the real rows; ORDER BY sorts only the answer and the table stays as it was."},
+        {
+          "type": "sheet",
+          "id": "sheet-sort",
+          "alt": "The stock in a spreadsheet. Sorting HowMany largest to smallest is ORDER BY HowMany DESC: Tea 4, Coffee 3, Cocoa 2, Honey 1. Copying the first two rows is TOP 2. Sorting a sheet moves the real rows; ORDER BY sorts only the answer and the table stays as it was."
+        },
         {
           "type": "callout",
           "variant": "bridge",
@@ -342,14 +376,35 @@
           ],
           "table": {
             "caption": "dbo.Products (6 of the 77 rows)",
-            "columns": ["ProductName", "UnitPrice"],
+            "columns": [
+              "ProductName",
+              "UnitPrice"
+            ],
             "rows": [
-              ["Chai", 18],
-              ["Geitost", 2.5],
-              ["Guaraná Fantástica", 4.5],
-              ["Mishi Kobe Niku", 97],
-              ["Thüringer Rostbratwurst", 123.79],
-              ["Côte de Blaye", 263.5]
+              [
+                "Chai",
+                18
+              ],
+              [
+                "Geitost",
+                2.5
+              ],
+              [
+                "Guaraná Fantástica",
+                4.5
+              ],
+              [
+                "Mishi Kobe Niku",
+                97
+              ],
+              [
+                "Thüringer Rostbratwurst",
+                123.79
+              ],
+              [
+                "Côte de Blaye",
+                263.5
+              ]
             ]
           },
           "choices": [
@@ -386,11 +441,23 @@
           ],
           "table": {
             "caption": "dbo.Shippers (all 3 rows)",
-            "columns": ["ShipperID", "CompanyName"],
+            "columns": [
+              "ShipperID",
+              "CompanyName"
+            ],
             "rows": [
-              [1, "Speedy Express"],
-              [2, "United Package"],
-              [3, "Federal Shipping"]
+              [
+                1,
+                "Speedy Express"
+              ],
+              [
+                2,
+                "United Package"
+              ],
+              [
+                3,
+                "Federal Shipping"
+              ]
             ]
           },
           "answer": 3,
@@ -452,7 +519,8 @@
         },
         {
           "type": "write",
-          "id": "f-top", "order": true,
+          "id": "f-top",
+          "order": true,
           "prompt": "The pricing team wants to review only the dearest items. Rebuild the price list you just sorted (ProductName and UnitPrice from `dbo.Products`, most expensive first), with one change: keep only the first 3 rows.",
           "review": "The pricing team wants to review only the dearest items. From `dbo.Products`, show ProductName and UnitPrice for the 3 most expensive products, most expensive first.",
           "solution": [
@@ -463,21 +531,34 @@
           ],
           "coach": "The sort decides which rows come first. A limit right after `SELECT` decides how many to keep.",
           "example": "To see the first two employees hired, use `SELECT TOP 2 LastName FROM dbo.Employees ORDER BY HireDate;`.",
-          "concepts": ["select", "sort"],
+          "concepts": [
+            "select",
+            "sort"
+          ],
           "difficulty": 1,
           "warmup": true,
           "expected": {
             "rowCount": 3,
             "firstRows": [
-              ["Côte de Blaye", 263.5],
-              ["Thüringer Rostbratwurst", 123.79],
-              ["Mishi Kobe Niku", 97]
+              [
+                "Côte de Blaye",
+                263.5
+              ],
+              [
+                "Thüringer Rostbratwurst",
+                123.79
+              ],
+              [
+                "Mishi Kobe Niku",
+                97
+              ]
             ]
           }
         },
         {
           "type": "write",
-          "id": "w-hired", "order": true,
+          "id": "w-hired",
+          "order": true,
           "prompt": "HR is planning check-ins with the newest staff. From `dbo.Employees`, show LastName and HireDate for the 3 employees hired most recently, newest first.",
           "solution": [
             "SELECT TOP 3 LastName,",
@@ -488,13 +569,30 @@
           "expected": {
             "rowCount": 3,
             "firstRows": [
-              ["Dodsworth", "1994-11-15"],
-              ["Callahan", "1994-03-05"],
-              ["King", "1994-01-02"]
+              [
+                "Dodsworth",
+                "1994-11-15"
+              ],
+              [
+                "Callahan",
+                "1994-03-05"
+              ],
+              [
+                "King",
+                "1994-01-02"
+              ]
             ]
           },
           "explain": "Dodsworth, Callahan and King. Dates sort like text, so the latest date comes first with DESC.",
-          "concepts": ["select", "sort"]
+          "concepts": [
+            "select",
+            "sort"
+          ],
+          "find": {
+            "ask": "Who joined most recently? Tap their row.",
+            "row": "Dodsworth",
+            "miss": "Look at HireDate. The latest date is the newest hire."
+          }
         }
       ]
     },
@@ -547,14 +645,35 @@
           ],
           "table": {
             "caption": "dbo.Products (6 of the 77 rows)",
-            "columns": ["ProductName", "UnitPrice"],
+            "columns": [
+              "ProductName",
+              "UnitPrice"
+            ],
             "rows": [
-              ["Chai", 18],
-              ["Geitost", 2.5],
-              ["Guaraná Fantástica", 4.5],
-              ["Mishi Kobe Niku", 97],
-              ["Thüringer Rostbratwurst", 123.79],
-              ["Côte de Blaye", 263.5]
+              [
+                "Chai",
+                18
+              ],
+              [
+                "Geitost",
+                2.5
+              ],
+              [
+                "Guaraná Fantástica",
+                4.5
+              ],
+              [
+                "Mishi Kobe Niku",
+                97
+              ],
+              [
+                "Thüringer Rostbratwurst",
+                123.79
+              ],
+              [
+                "Côte de Blaye",
+                263.5
+              ]
             ]
           },
           "choices": [

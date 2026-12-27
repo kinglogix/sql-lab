@@ -395,14 +395,19 @@
               ]
             ]
           },
-          "explain": "Three months, three groups.",
+          "explain": "March: its 1 new customer never ordered in 1998. Three months, three groups.",
           "hint": "What do you need to know about each customer before any month can be counted?",
           "concepts": [
             "window",
             "cte",
             "dates"
           ],
-          "difficulty": 2
+          "difficulty": 2,
+          "find": {
+            "ask": "Which month’s new customers placed no orders in 1998? Tap its row.",
+            "row": "1997-03-01",
+            "miss": "Some of that month’s customers did order. Look for a 0."
+          }
         }
       ]
     },

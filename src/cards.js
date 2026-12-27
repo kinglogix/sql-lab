@@ -313,6 +313,10 @@ const PL_PROOF = {
   transforming:['Show each product name, and its price doubled.', 'Products', 'SELECT ProductName, UnitPrice * 2 FROM dbo.Products;'],
   summarising:['How many customers are in each country? Show the country and the count.', 'Customers', 'SELECT Country, COUNT(*) FROM dbo.Customers GROUP BY Country;'],
   joins:['Show each product name beside its category name.', 'Products, Categories', 'SELECT p.ProductName, c.CategoryName FROM dbo.Products AS p JOIN dbo.Categories AS c ON c.CategoryID = p.CategoryID;'],
+  dates:['Show the OrderID and OrderDate of orders placed in March 1997.', 'Orders', "SELECT OrderID, OrderDate FROM dbo.Orders WHERE OrderDate >= '1997-03-01' AND OrderDate < '1997-04-01';"],
+  text:['Show each customer\'s CompanyName, and the first 3 characters of its Phone.', 'Customers', 'SELECT CompanyName, LEFT(Phone, 3) FROM dbo.Customers;'],
+  stacking:['Make one list of every city with a customer or a supplier, each city once.', 'Customers, Suppliers', 'SELECT City FROM dbo.Customers UNION SELECT City FROM dbo.Suppliers;'],
+  checking:['Show each CustomerID that has more than 15 orders, with the number of orders.', 'Orders', 'SELECT CustomerID, COUNT(*) FROM dbo.Orders GROUP BY CustomerID HAVING COUNT(*) > 15;'],
   'case-when':["Show each product name, and 'High' if its price is over 20, otherwise 'Low'.", 'Products', "SELECT ProductName, CASE WHEN UnitPrice > 20 THEN 'High' ELSE 'Low' END FROM dbo.Products;"],
   subqueries:['Show the names of products priced above the average price.', 'Products', 'SELECT ProductName FROM dbo.Products WHERE UnitPrice > (SELECT AVG(UnitPrice) FROM dbo.Products);'],
   'correlated-subqueries':['Show the names of products priced above the average for their own category.', 'Products', 'SELECT p.ProductName FROM dbo.Products AS p WHERE p.UnitPrice > (SELECT AVG(q.UnitPrice) FROM dbo.Products AS q WHERE q.CategoryID = p.CategoryID);'],
@@ -452,6 +456,12 @@ function plEnd(){
   head.append(el('h1',{class:'ckdone',id:'plTitle',text: strong ? "You're well along" : start ? `Start with ${plTitle(start)}` : "You're all set",tabindex:'-1'}),
     el('p',{class:'cksub',id:'plKnown',text: !known.length ? 'A fresh start is a good place. No rush.' : `Looks familiar: ${plList(known)}.`}));
   if (!strong && start && stopMeta(start)?.plain) head.querySelector('#plTitle').after(el('p',{class:'cknote plplain',text:stopMeta(start).plain}));
+  // say why: what was missed, and what was never asked
+  const missed = s.ids.filter((id, i) => s.res[i] === 'fuzzy').map(id => CK.by[id]), asked = new Set(s.ids.slice(0, s.res.length).map(id => CK.by[id].stop));
+  const unasked = plStops().filter(x => x.kind === 'learn' && !optionalSec(x.section) && !asked.has(x.id) && !tested.includes(x.id)).map(x => plTitle(x.id)).filter((x, i, a) => a.indexOf(x) === i);
+  if (missed.length) head.append(el('details',{class:'cknote plmiss',id:'plMissed'}, el('summary',{text:`Missed: ${plList(missed.map(c => plTitle(c.stop)))}`}),
+    ...missed.map(c => { const p = el('p',{}); p.innerHTML = '<b>' + esc(plTitle(c.stop)) + '.</b> ' + md(c.explain || '').replace(/^<p>|<\/p>\s*$/g, ''); return p; })));
+  if (unasked.length) head.append(el('p',{class:'cknote',id:'plUnasked',text:`Not checked: ${unasked.length > 4 ? `the ${unasked.length} topics after that` : plList(unasked)}.`}));
   if (known.length) head.append(el('p',{class:'cknote',id:'plSkipNote',text:'You can probably skip these. They stay open if you want them.'}));
   if (pl.result.note) head.append(el('p',{class:'cknote',id:'plEarlier',text:pl.result.note}));
   wrap.append(head);

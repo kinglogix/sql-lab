@@ -6,7 +6,7 @@
   "title": "Reading a table",
   "summary": "Name the parts of a table, then ask it a small question with SELECT and FROM.",
   "dataset": "northwind",
-  "minutes": 4,
+  "minutes": 6,
   "difficulty": 1,
   "concepts": [
     "select"
@@ -263,18 +263,23 @@
           "expected": {
             "rowCount": 91
           },
-          "explain": "Thomas Hardy. All 91 customers, only the two columns you needed, and the answer is in the rows.",
+          "explain": "Thomas Hardy. The query lists all 91 customers, and the answer is in one of the rows.",
           "concepts": [
             "select"
           ],
-          "example": "For categories, use `SELECT CategoryName, Description FROM dbo.Categories;`. Commas go between the column names."
+          "example": "For categories, use `SELECT CategoryName, Description FROM dbo.Categories;`. Commas go between the column names.",
+          "find": {
+            "ask": "Who should the sales team ask for at Around the Horn? Tap their row.",
+            "row": "Around the Horn",
+            "miss": "That’s another company. Look down CompanyName for Around the Horn."
+          }
         }
       ]
     },
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 3,
       "concepts": [
         "select"
       ],

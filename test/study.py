@@ -57,12 +57,22 @@ async def check_(pg, sql):
 
 def started(days_ago=0, done=(), early=0, **more):
     c = dict(started=(DAY - timedelta(days=days_ago)).isoformat(), open=[DAY.isoformat()] * early, **more)
-    c['done'] = {FIND[i]['id']: {'level': 'first', 'state': 'solved', 'at': c['started'], 'sql': FIND[i]['levels']['first']['solution']} for i in done}
+    c['done'] = {FIND[i]['id']: {'level': 'first', 'state': 'solved', 'read': 0, 'at': c['started'], 'sql': FIND[i]['levels']['first']['solution']} for i in done}
     return {'case': {CASE['id']: c}, 'reviews': {}}
 
 async def solve(pg, f, level):
     status = await check_(pg, f['levels'][level]['solution'])
     check('Correct' in status, f'{f["id"]} {level}: the solution passes ({status[:70]})')
+    await read_it(pg, f)
+
+async def read_it(pg, f):
+    # the learner says what the result shows before the finding is written down; a wrong pick says why and waits
+    if not await count(pg, '#findRead'): return
+    ops, box = f['read']['options'], pg.locator('#findRead')
+    check(not await count(pg, '#findFact') and f['finding'] not in await text(pg, '#drillv'), f'{f["id"]}: the finding waits for the reading')
+    bad = next(i for i, o in enumerate(ops) if not o['right']); await box.locator('.choice').nth(bad).click()
+    check(ops[bad]['why'] in await text(pg, '#findRead') and not await count(pg, '#findFact'), f'{f["id"]}: a wrong reading says why')
+    await box.locator('.choice').nth(next(i for i, o in enumerate(ops) if o['right'])).click(); await pg.wait_for_selector('#findFact'); await pg.wait_for_timeout(300)
 
 async def whole_case(b, url):
     pg = await open_(b, url, learner('groups'), hsh='case')
@@ -105,6 +115,7 @@ async def whole_case(b, url):
         status = await check_(pg, FIND[i]['levels'][k]['solution'])
         check('with help' in status, f'peeked, so it counts as help ({status[:80]})')
         check((await stored(pg))['case'][CASE['id']]['done'][FIND[i]['id']]['state'] == 'helped', 'stored as helped')
+        await read_it(pg, FIND[i])
         await pg.click('#findBack'); await pg.wait_for_timeout(400)
     for i in (2, 3, 4):
         await pg.click('#openEarly'); await pg.wait_for_timeout(400); await pg.click('#findGo'); await pg.wait_for_selector('#drillv .CodeMirror')

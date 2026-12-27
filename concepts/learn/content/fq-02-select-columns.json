@@ -3,10 +3,10 @@
   "id": "fq-02-select-columns",
   "topic": "intro",
   "order": 2,
-  "title": "Choosing your columns",
+  "title": "Column order and tricky names",
   "summary": "Ask for just the columns you want, in the order you want them.",
   "dataset": "northwind",
-  "minutes": 8,
+  "minutes": 10,
   "difficulty": 1,
   "concepts": [
     "select"
@@ -374,7 +374,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 3,
       "concepts": [
         "select"
       ],

@@ -49,7 +49,8 @@
       },
       {
         "type": "write",
-        "id": "qc-write", "order": true,
+        "id": "qc-write",
+        "order": true,
         "prompt": "The sales rep for Spain wants to know which shipper they rely on most. Use `dbo.Orders` (columns ShipVia and ShipCountry). Return: `ShipVia` and `orders` for Spain only, biggest first.",
         "solution": [
           "SELECT ShipVia,",
@@ -63,13 +64,25 @@
         "expected": {
           "rowCount": 3,
           "firstRows": [
-            [1, 9],
-            [2, 8],
-            [3, 6]
+            [
+              1,
+              9
+            ],
+            [
+              2,
+              8
+            ],
+            [
+              3,
+              6
+            ]
           ]
         },
         "explain": "Shipper 1 leads with 9, then 2 with 8 and 3 with 6.",
-        "concepts": ["group-by", "sort"],
+        "concepts": [
+          "group-by",
+          "sort"
+        ],
         "difficulty": 1
       }
     ]
@@ -411,21 +424,36 @@
           ],
           "coach": "Which two details must match for two orders to belong together?",
           "example": "Two customers share this group only if both their country and city match.\n\n`SELECT Country, City, COUNT(*) AS customers FROM dbo.Customers GROUP BY Country, City;`",
-          "concepts": ["group-by"],
+          "concepts": [
+            "group-by"
+          ],
           "difficulty": 1,
           "warmup": true,
           "expected": {
             "rowCount": 6,
             "firstRows": [
-              ["France", 1, 2],
-              ["France", 2, 5],
-              ["France", 3, 6]
+              [
+                "France",
+                1,
+                2
+              ],
+              [
+                "France",
+                2,
+                5
+              ],
+              [
+                "France",
+                3,
+                6
+              ]
             ]
           }
         },
         {
           "type": "write",
-          "id": "w-combo", "order": true,
+          "id": "w-combo",
+          "order": true,
           "example": "Here we count products in selected categories. If two counts match, the smaller category ID comes first.\n\n`SELECT CategoryID, COUNT(*) AS products FROM dbo.Products WHERE CategoryID IN (1, 2, 3) GROUP BY CategoryID ORDER BY COUNT(*) DESC, CategoryID;`",
           "prompt": "The team covering Austria, Belgium and Denmark wants to know its busiest routes. From `dbo.Orders`, for those three countries (names are text in ShipCountry), show how many orders each country and shipper pair has. Return: `ShipCountry`, `ShipVia`, `orders`. Biggest first; break ties by ShipCountry, then ShipVia.",
           "solution": [
@@ -441,15 +469,43 @@
           "expected": {
             "rowCount": 9,
             "firstRows": [
-              ["Austria", 2, 15],
-              ["Austria", 3, 13],
-              ["Austria", 1, 12],
-              ["Belgium", 2, 8]
+              [
+                "Austria",
+                2,
+                15
+              ],
+              [
+                "Austria",
+                3,
+                13
+              ],
+              [
+                "Austria",
+                1,
+                12
+              ],
+              [
+                "Belgium",
+                2,
+                8
+              ]
             ]
           },
           "explain": "Austria with shipper 2 leads on 15. Belgium with shipper 1 is last on 3.",
-          "concepts": ["group-by", "sort"],
-          "difficulty": 2
+          "concepts": [
+            "group-by",
+            "sort"
+          ],
+          "difficulty": 2,
+          "find": {
+            "ask": "Which pairing is used least? Tap its row.",
+            "row": [
+              "Belgium",
+              1,
+              3
+            ],
+            "miss": "Look for the smallest count."
+          }
         }
       ]
     },

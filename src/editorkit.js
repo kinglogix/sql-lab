@@ -385,8 +385,17 @@ function attach(cm, o){
     if (!stack.length) return false;
     return !describeGroup(cm.getValue(), stack[stack.length - 1]).sub;
   }
+  const swapTable = text => {
+    if (!o.isTable || cm.somethingSelected()) return false;
+    const bare = t => t.replace(/^\s*dbo\s*\.\s*/i, '').replace(/[\[\]]/g, '').trim();
+    if (!bare(text) || !o.isTable(bare(text))) return false;
+    const cur = cm.getCursor(), m = /\b(?:FROM|JOIN)\s+((?:dbo\s*\.\s*)?)(\[[^\]]+\]|\w+)[ \t]*$/i.exec(cm.getLine(cur.line).slice(0, cur.ch));
+    if (!m || !o.isTable(bare(m[2])) || bare(m[2]).toLowerCase() === bare(text).toLowerCase()) return false;
+    const name = text.trim().replace(/^dbo\s*\.\s*/i, '');
+    cm.replaceRange(m[1] + name, {line: cur.line, ch: cur.ch - m[0].length + m[0].indexOf(m[1] + m[2], 4)}, cur, '+complete'); updateSug(); return true;
+  };
   const insertWord = (w, finishes) => {
-    cm.focus(); let cur = cm.getCursor();
+    cm.focus(); if (swapTable(w)) return; let cur = cm.getCursor();
     const pre = finishes ? typedPrefix() : ''; if (pre && w.startsWith(pre.toUpperCase())) { cm.replaceRange('', {line: cur.line, ch: cur.ch - pre.length}, cur, '+kbar'); cur = cm.getCursor(); }
     const line = cm.getLine(cur.line); const before = line.slice(0, cur.ch);
     let txt = w;
@@ -414,7 +423,7 @@ function attach(cm, o){
     if (SPACED_OPS.has(s)) { cm.focus(); const cur = cm.getCursor(); const before = cm.getLine(cur.line).slice(0, cur.ch); return cm.replaceSelection((before === '' || /[\s(]$/.test(before) ? '' : ' ') + s + ' ', 'end', '+kbar'); }
     insertSym(s);
   };
-  const insertChip = text => { cm.focus(); let r = o.suggest && o.suggest(cm);
+  const insertChip = text => { cm.focus(); if (swapTable(text)) return; let r = o.suggest && o.suggest(cm);
     // the cursor is inside a name (someone tapped into it): the new name takes the place of the whole old one
     const at = cm.getCursor(), ln = cm.getLine(at.line), tail = /^\w+/.exec(ln.slice(at.ch)), lead = /\w+$/.exec(ln.slice(0, at.ch));
     if (tail && lead && !cm.somethingSelected()) r = {...r, from: r && r.from || {line: at.line, ch: at.ch - lead[0].length}, to: {line: at.line, ch: at.ch + tail[0].length}};
