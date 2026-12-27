@@ -420,7 +420,7 @@
         {
           "type": "fill",
           "id": "f-left",
-          "prompt": "Show every customer from Spain, with their orders if any. Fill in the join type.",
+          "prompt": "Show the customer FISSA, with its orders if it has any. Fill in the join type.",
           "scaffold": [
             "SELECT c.CompanyName,",
             "       o.OrderID",
@@ -477,7 +477,7 @@
             "ORDER BY c.CustomerID, o.OrderID;"
           ],
           "coach": "Decide which table must keep every row, even when there is no match. That table goes first.",
-          "example": "Every employee stays in this list, even the one with no manager.\n\n`SELECT e.LastName, m.LastName AS manager FROM dbo.Employees AS e LEFT JOIN dbo.Employees AS m ON e.ReportsTo = m.EmployeeID;`",
+          "example": "Every item stays in this list, even the honey, which has no shop.\n\n`SELECT i.Name, s.ShopName FROM Stock AS i LEFT JOIN Shops AS s ON i.ShopID = s.ShopID;`",
           "concepts": [
             "join"
           ],

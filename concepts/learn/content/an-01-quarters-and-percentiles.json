@@ -111,7 +111,7 @@
         },
         {
           "type": "text",
-          "md": "`NTILE(4)` cuts the ordered rows into four groups. `PERCENT_RANK()` runs from 0 for the first row to 1 for the last. The median is the middle value: half the rows sit below it."
+          "md": "`NTILE(4)` cuts the ordered rows into four groups. `PERCENT_RANK()` starts at 0 for the first row and reaches 1 for the last, unless the last rows are tied. The median is the middle value: half the rows sit below it."
         },
         {
           "type": "callout",
@@ -296,7 +296,7 @@
             "row": 0,
             "column": "PctRank"
           },
-          "explain": "The first row is always 0, and the last is 1.",
+          "explain": "The first row is always 0.",
           "concepts": [
             "window",
             "rank"
@@ -430,7 +430,7 @@
           "type": "recap",
           "points": [
             "NTILE(n) deals ordered rows into n groups; early groups take the extras.",
-            "PERCENT_RANK runs from 0 to 1.",
+            "PERCENT_RANK starts at 0. Tied rows share a value.",
             "Median: the middle row, or the average of the two middle rows.",
             "Ties can straddle an NTILE boundary."
           ],
