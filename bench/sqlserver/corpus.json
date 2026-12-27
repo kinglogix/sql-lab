@@ -10454,5 +10454,205 @@
   "sql": "SELECT a.LastName, b.LastName AS boss FROM dbo.Employees a JOIN dbo.Employees b ON a.ReportsTo = b.EmployeeID ORDER BY LastName",
   "note": "ORDER BY means the listed column",
   "kind": "probe"
+ },
+ {
+  "id": "probe:stack-union-labels",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT 'Total: ' AS k, COUNT(*) AS n FROM dbo.Orders UNION SELECT 'Late: ', COUNT(*) FROM dbo.Orders WHERE ShippedDate > RequiredDate",
+  "note": "UNION shows labels with their end space",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:stack-distinct-window",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT DISTINCT LEFT(ContactTitle, 6) AS t, COUNT(*) OVER (PARTITION BY LEFT(ContactTitle, 6)) AS n FROM dbo.Customers",
+  "note": "DISTINCT beside a window keeps the stored spelling",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:stack-distinct-length",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT x + '|' AS y FROM (SELECT DISTINCT LEFT(ContactTitle, 6) AS x, COUNT(*) AS n FROM dbo.Customers GROUP BY LEFT(ContactTitle, 6)) q",
+  "note": "the end space is still there after DISTINCT",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:stack-except-intersect-space",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT 'a ' + '|' AS x, 1 AS n UNION SELECT y + '|', 2 FROM (SELECT 'b ' AS y EXCEPT SELECT 'c') q",
+  "note": "the left value of EXCEPT as stored",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:stack-null-intersect",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT NULL AS a, 'x ' AS b INTERSECT SELECT NULL, 'x '",
+  "note": "NULL matches NULL between the sides",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:stack-mixed",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT COUNT(*) AS n FROM (SELECT 'a ' AS x UNION ALL SELECT 'a' UNION SELECT 'b ') q",
+  "note": "UNION ALL then UNION",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:stack-in-union-all",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT COUNT(*) AS n FROM dbo.Shippers WHERE 'x' IN (SELECT 'y' UNION ALL SELECT 'x ')",
+  "note": "IN over a stacked list ignores end spaces",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:distinct-constants",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT DISTINCT LEFT(City, 4) AS q, -1 AS a, 1.5 AS b, NULL AS c, 'x' AS d, +1 AS e FROM dbo.Customers WHERE Country = 'UK'",
+  "note": "constants beside DISTINCT",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:top-side-last",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT COUNT(*) AS n FROM (SELECT City FROM dbo.Employees UNION ALL SELECT TOP 1 City FROM dbo.Suppliers) q",
+  "note": "TOP on the last side",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:top-side-first",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT COUNT(*) AS n FROM (SELECT TOP 1 City FROM dbo.Suppliers UNION ALL SELECT City FROM dbo.Employees) q",
+  "note": "TOP on the first side",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:top-side-percent",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT COUNT(*) AS n FROM (SELECT TOP 10 PERCENT City FROM dbo.Employees UNION ALL SELECT TOP 10 PERCENT City FROM dbo.Suppliers) q",
+  "note": "PERCENT per side",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:top-side-sorted~2",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT TOP 100 City FROM dbo.Employees UNION ALL SELECT TOP 100 City FROM dbo.Suppliers ORDER BY City",
+  "note": "ORDER BY at the end sorts the whole stack",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:top-side-ties",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT City FROM dbo.Employees UNION ALL SELECT TOP 2 WITH TIES City FROM dbo.Suppliers ORDER BY City",
+  "note": "WITH TIES on a bare side (expected error)",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:top-side-order",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "(SELECT TOP 1 City FROM dbo.Employees ORDER BY City) UNION ALL SELECT City FROM dbo.Suppliers",
+  "note": "ORDER BY in a bracketed side (expected error)",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:case-text-join",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT LastName + CASE WHEN ReportsTo IS NULL THEN ' (boss)' ELSE '' END AS z FROM dbo.Employees",
+  "note": "text + CASE",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:case-text-both",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT CASE WHEN ReportsTo IS NULL THEN 'Boss ' ELSE '' END + LastName + CASE EmployeeID WHEN 1 THEN ' x' ELSE '' END AS z FROM dbo.Employees",
+  "note": "CASE + text + CASE",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:case-text-null",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT LastName + CASE WHEN ReportsTo = 2 THEN '!' END AS z FROM dbo.Employees",
+  "note": "a CASE with no ELSE gives NULL",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:case-text-number",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT LastName + CASE WHEN ReportsTo IS NULL THEN 1 ELSE 2 END AS z FROM dbo.Employees",
+  "note": "text + CASE of numbers (expected error)",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:case-text-over",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT MAX(CompanyName) OVER () + '!' AS z FROM dbo.Shippers",
+  "note": "text + a window result",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:case-simple-computed",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT CASE UPPER(City) WHEN 'london' THEN 1 ELSE 0 END AS a, CASE LEFT(City, 3) WHEN 'LON ' THEN 1 ELSE 0 END AS b, NULLIF(UPPER(City), 'london') AS c, NULLIF('tea', 'Tea ') AS d FROM dbo.Customers WHERE CustomerID = 'AROUT'",
+  "note": "simple CASE and NULLIF on computed text",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:rec-reread",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "WITH n AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM n WHERE n < 100) SELECT COUNT(*) AS a, SUM(m) AS b FROM (SELECT (SELECT MAX(n) FROM n WHERE n <= o.EmployeeID) AS m FROM dbo.Orders o) q",
+  "note": "a recursive CTE read once per row",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:rec-join-lines",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "WITH n AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM n WHERE n < 100) SELECT COUNT(*) AS a FROM dbo.[Order Details] d JOIN n ON n.n <= d.Quantity",
+  "note": "a recursive CTE joined to every order line",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:cast-blank-date",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT TRY_CAST('' AS DATE) AS a, TRY_CAST('1e3' AS DECIMAL(9,2)) AS b, TRY_CAST('1e3' AS FLOAT) AS c",
+  "note": "blank date and exponent text",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:cast-money-exponent",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT TRY_CAST('1e3' AS MONEY) AS a",
+  "note": "exponent text as MONEY",
+  "kind": "probe"
+ },
+ {
+  "id": "probe:datetrunc-quoted",
+  "world": "northwind",
+  "source": "bench/sqlserver/build_corpus.py",
+  "sql": "SELECT DATETRUNC('month', OrderDate) AS a FROM dbo.Orders",
+  "note": "the datepart is not text (expected error)",
+  "kind": "probe"
  }
 ]

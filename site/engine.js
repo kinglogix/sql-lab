@@ -201,7 +201,7 @@
     if (v == null) return null;
     let o;
     if (typeof v === 'number') o = fromT(Date.UTC(1900, 0, 1) + Math.floor(v) * 86400000 + Math.round((v - Math.floor(v)) * 86400000));
-    else o = (style == null && String(v).trim() ? pdt(parseDateText(v)) : null) || parseStyled(v, style);
+    else o = !String(v).trim() ? pdt('1900-01-01') : (style == null ? pdt(parseDateText(v)) : null) || parseStyled(v, style);   // blank text is 1900-01-01
     if (!o) { if (tr) return null; rt(`Conversion failed when converting date and/or time from character string. SQL Lab can't read '${v}' as a date. ${TRY_HINT}`); }
     if (kind === 'date') o = Object.assign({}, o, { H: 0, M: 0, S: 0, ms: 0 });
     return fmt(o);
@@ -242,6 +242,8 @@
   }
   function toDec(v, p, s, tr) {
     if (v == null) return null;
+    // 1e3 is how a float is written; SQL Server does not read it as DECIMAL
+    if (typeof v === 'string' && /\d[eE][+-]?\d/.test(v)) { if (tr) return null; rt(`Error converting data type varchar to numeric. '${v}' isn't a number. ${TRY_HINT}`); }
     const x = toNum(v, 'numeric', tr); if (x == null) return null;
     p = p || 18; s = s || 0;
     const r = roundDec(x, s, false);
@@ -342,7 +344,7 @@
     });
     f('__LIKEB', (v, p) => v == null || p == null ? null : (likeRe(String(p)).test(String(v)) ? 1 : 0));
     f('__PLUS', plus); f('__CATIF', catIf);
-    f('__STEP', nextLevel);
+    f('__STEP', nextLevel); f('__ANCHOR', () => firstLevel());
     f('__DIV0', () => rt('Divide by zero error encountered.'));
     f('__MANY', () => rt('Subquery returned more than 1 value. Here SQL Server needs a single value: make the inner query return one row (an aggregate, TOP 1 or a tighter WHERE), or use IN for a list.'));
     f('__LEFT', left); f('__RIGHT', right); f('__SUBSTRING', substring);
@@ -472,6 +474,7 @@
   // class of one operand (or a small expression): 'str' | 'num' | 'dt' | 'unk'
   function classify(items, ctx) {
     const s = items.filter(isSig); if (!s.length) return 'unk';
+    if (W(s[0]) === 'CASE' && caseEnd(s, 0) === s.length - 1) return mix(caseParts(s, 0, s.length - 1).result.map(r => classify(s.slice(r[0], r[1]), ctx)));
     // binary + / - at the top level: combine the pieces
     const cuts = []; let expect = true;
     s.forEach((x, i) => { if (isOp(x, '+') || isOp(x, '-')) { if (!expect) { cuts.push(i); expect = true; } } else if (!(x.k === 'op' && !x.g)) expect = false; else expect = true; });
@@ -495,7 +498,7 @@
     if (U === 'CONVERT' || U === 'TRY_CONVERT') { const f = args[0] && args[0].filter(isSig)[0]; return f ? typeClass(W(f) || '') : 'unk'; }
     if (STR_FN.has(U)) return 'str';
     if (U === 'ISNULL' || U === 'COALESCE') return mix(args.map(a => classify(a, ctx)));
-    if (U === 'IIF') return mix(args.slice(1).map(a => classify(a, ctx)));
+    if (U === 'IIF' || U === 'CHOOSE') return mix(args.slice(1).map(a => classify(a, ctx)));
     if (U === 'NULLIF') return classify(args[0], ctx);
     if (U === 'MIN' || U === 'MAX') return classify(args[0], ctx);
     if (NUM_FN.has(U)) return 'num';
@@ -604,8 +607,16 @@
   // {date, sure}: sure = it is a date column of a real table, passed through as it is
   const NO_DATE = { date: false, sure: false };
   // the columns a query hands on: name -> {date, sure}; null when they can't be told
+  // What an inner query or CTE hands on is worked out once: without this, chained CTEs take (columns ^ length) steps.
+  // A result that met a query already being worked out (recursion) is partial, so it is not kept.
+  function once(memo, ctx, items, seen, work) {
+    if (memo.has(items)) return memo.get(items);
+    const before = ctx.loops, out = work();
+    if (ctx.loops === before && !seen.has(items)) memo.set(items, out);
+    return out;
+  }
   function queryColumns(items, ctx, chain, names, seen) {
-    if (seen.has(items)) return null;
+    if (seen.has(items)) { ctx.loops++; return null; }
     seen.add(items);
     const scopes = scopesOf(items, ctx, chain), sc = splitScopes(items)[0];
     let out = new Map();
@@ -628,9 +639,9 @@
   }
   function sourceColumns(src, ctx, chain, seen) {
     const given = src.dcols ? [...src.dcols] : null;
-    if (src.items) return queryColumns(src.items, ctx, chain, given, seen);
+    if (src.items) return once(ctx.dates, ctx, src.items, seen, () => queryColumns(src.items, ctx, chain, given, seen));
     const cte = ctx.ctes.get(src.name);
-    if (cte) return queryColumns(cte.items, ctx, [], cte.cols, seen);
+    if (cte) return once(ctx.dates, ctx, cte.items, seen, () => queryColumns(cte.items, ctx, [], cte.cols, seen));
     const t = ctx.meta.tables.get(src.name);
     return t ? new Map([...t].map(([c, cls]) => [c, { date: cls === 'date', sure: cls === 'date' }])) : null;
   }
@@ -796,15 +807,16 @@
   }
   function sourceShapes(src, ctx, chain, seen) {
     const given = src.dcols ? [...src.dcols] : null;
-    if (src.items) return shapeColumns(src.items, ctx, chain, given, seen);
+    if (src.items) return once(ctx.shapes, ctx, src.items, seen, () => shapeColumns(src.items, ctx, chain, given, seen));
     const cte = ctx.ctes.get(src.name);
-    if (cte) return shapeColumns(cte.items, ctx, [], cte.cols, seen);
+    if (cte) return once(ctx.shapes, ctx, cte.items, seen, () => shapeColumns(cte.items, ctx, [], cte.cols, seen));
     return ctx.meta.shapes.get(src.name) || null;
   }
   // the columns a query (or a VALUES list) hands on: name -> shape, taking every side of a UNION into account
   function shapeColumns(items, ctx, chain, names, seen) {
     const out = [];
-    if (!seen.has(items)) {
+    if (seen.has(items)) ctx.loops++;
+    else {
       seen.add(items);
       const merge = (k, name, shape) => { out[k] = out[k] ? { name: out[k].name, shape: either([out[k].shape, shape]) } : { name, shape }; };
       const first = nextSig(items, 0);
@@ -867,7 +879,12 @@
           } else {
             const gi = nextSig(l, i + 1), g = l[gi]; if (!g || !g.g) continue;
             if (isSubquery(g)) {
-              const sc = splitScopes(g.items)[0]; if (sc) {
+              const stacked = g.items.some(y => SETOPS.has(W(y) || ''));
+              if (stacked) {
+                const cols = shapeColumns(g.items, ctx, now, null, new Set());
+                if (cols.size === 1 && [...cols.values()][0].pad) l[gi] = Object.assign({}, g, { items: P(`SELECT RTRIM(__c1) FROM (SELECT 0 AS __c1 WHERE 0 UNION ALL SELECT * FROM (${txt(g.items)})) AS __r`) });
+              }
+              const sc = !stacked && splitScopes(g.items)[0]; if (sc) {
                 const next = wrapEach(splitCommas(g.items.slice(listStart(sc), listEnd(sc))), it => { const inf = itemInfo(it); return trimmed(inf.expr, chainAt(scopesOf(g.items, ctx, now), sc.s, now)); });
                 if (next) l[gi] = Object.assign({}, g, { items: g.items.slice(0, listStart(sc)).concat(next, P(' '), g.items.slice(listEnd(sc))) });
               }
@@ -903,8 +920,8 @@
           if (changed) l[gi] = Object.assign({}, g, { items: body });
         }
       }
-      // GROUP BY, DISTINCT and the set operators. A group or a DISTINCT row is keyed without the end spaces and still
-      // shows a value as it is stored; the two sides of UNION / EXCEPT / INTERSECT are trimmed themselves.
+      // GROUP BY, DISTINCT and the set operators ignore end spaces and still show a value as it is stored: rows are
+      // grouped by the trimmed value and show the untrimmed one.
       for (let n = splitScopes(l).length - 1; n >= 0; n--) {
         let sc = splitScopes(l)[n];
         const now = scopesOf(l, ctx, chain)[n].chain;
@@ -914,38 +931,101 @@
           if (next) l = l.slice(0, g[0]).concat(P(' '), next, P(' '), l.slice(g[1]));
           sc = splitScopes(l)[n];
         }
-        if (!dedupes(l, sc)) continue;
-        const stacked = SETOPS.has(W(l[nextSig(l, sc.e)]) || '') || SETOPS.has(W(l[prevSig(l, sc.s - 1)]) || '') || W(l[prevSig(l, sc.s - 1)]) === 'ALL';
-        const ls = listStart(sc), le = listEnd(sc), items_ = splitCommas(l.slice(ls, le));
-        // the listed columns, a * written out: {expr, name, pad}
-        const cols = []; let any = false, plain = true;
-        items_.forEach((it, k) => {
-          const inf = itemInfo(it), F = flat(inf.expr); if (!F.length) return;
-          if (isOp(F[F.length - 1], '*')) {
-            let found = 0;
-            for (const src of now[now.length - 1]) if (F.length === 1 || lname(F[0]) === src.alias) for (const [c, v] of sourceShapes(src, ctx, chain, new Set()) || []) { found++; any = any || v.pad; cols.push({ expr: (src.alias ? `[${src.alias}].` : '') + `[${c}]`, name: `[${c}]`, pad: v.pad }); }
-            if (!found) { plain = false; cols.push({ expr: txt(it), keep: txt(it) }); }
-            return;
-          }
-          const pad = shape(inf.expr, now).pad, last = F[F.length - 1];
-          any = any || pad;
-          if (hasAggF(F) || F.some(t => W(t) === 'OVER')) plain = false;
-          cols.push({ expr: txt(inf.expr), name: inf.alias ? emit([inf.alias]) : isPlainCol(inf.expr) ? `[${idName(last)}]` : `[__X${k + 1}]`, pad, keep: txt(it), fixed: F.length === 1 && (F[0].k === 'num' || F[0].k === 'str') });
-        });
-        if (!any) continue;
-        const d = nextSig(l, sc.s + 1), keys = cols.filter(c => !c.fixed).map(c => c.pad ? `RTRIM(${c.expr})` : c.expr);
-        if (!stacked && plain && !g && keys.length && W(l[d]) === 'DISTINCT') {
-          const order = sc.k.order !== undefined ? sc.k.order : sc.e;
-          const list = cols.map(c => c.keep || c.expr).join(', ');
-          l = l.slice(0, d).concat(l.slice(d + 1, ls), P(list + ' '), l.slice(le, order), P(` GROUP BY ${keys.map(k => k + ' COLLATE NOCASE').join(', ')} `), l.slice(order));
-        } else {
-          const list = cols.map(c => c.pad ? `RTRIM(${c.expr}) COLLATE NOCASE AS ${c.name}` : c.keep || `${c.expr} AS ${c.name}`).join(', ');
-          l = l.slice(0, ls).concat(P(list + ' '), l.slice(le));
-        }
+        if (W(l[nextSig(l, sc.s + 1)]) === 'DISTINCT') l = distinctByKey(l, sc, ctx, chain, now);
       }
-      return l;
+      return stackedByKey(l, ctx, chain);
     };
     return go(items, []);
+  }
+
+  // The columns a SELECT shows, a * written out: {expr, name (quoted, as the result heading), pad}; null if unknown
+  function shownColumns(sc, ctx, chain, now) {
+    const l = sc.l, cols = [];
+    for (const it of splitCommas(l.slice(listStart(sc), listEnd(sc)))) {
+      const inf = itemInfo(it), F = flat(inf.expr); if (!F.length) continue;
+      if (isOp(F[F.length - 1], '*')) {
+        let found = 0;
+        for (const src of now[now.length - 1]) if (F.length === 1 || lname(F[0]) === src.alias) {
+          const cte = !src.items && ctx.ctes.get(src.name), spec = !src.items && !cte && ctx.meta.data.get(src.name);
+          const written = spec ? spec.columns : (cte && cte.cols) || (src.items || cte ? writtenColumns(src.items || cte.items, ctx) : null) || [];
+          for (const [c, v] of sourceShapes(src, ctx, chain, new Set()) || []) {
+            const name = written.find(w => w.toLowerCase() === c) || c;
+            found++; cols.push({ expr: (src.alias ? `${bracket(src.alias)}.` : '') + bracket(c), name: bracket(name), pad: v.pad });
+          }
+        }
+        if (!found) return null;
+        continue;
+      }
+      cols.push({ expr: txt(inf.expr), name: inf.alias ? emit([inf.alias]) : isPlainCol(inf.expr) ? bracket(idName(F[F.length - 1])) : `[__X${cols.length + 1}]`, pad: shapeOf(inf.expr, ctx, now, new Set()).pad });
+    }
+    return cols.length ? cols : null;
+  }
+  const keyOfColumn = (c, k) => `${c.pad ? `RTRIM(__c${k + 1})` : `__c${k + 1}`} COLLATE NOCASE`;
+  const shownAs = cols => cols.map((c, k) => `__c${k + 1} COLLATE NOCASE AS ${c.name}`).join(', ');
+  // SELECT DISTINCT over text that can end in a space: the query without DISTINCT, grouped by the trimmed values outside
+  function distinctByKey(l, sc, ctx, chain, now) {
+    const cols = shownColumns(sc, ctx, chain, now);
+    if (!cols || !cols.some(c => c.pad)) return l;
+    const d = nextSig(l, sc.s + 1), ls = listStart(sc), le = listEnd(sc), order = sc.k.order !== undefined ? sc.k.order : sc.e;
+    let tail = '';
+    if (sc.k.order !== undefined) {   // ORDER BY now sorts the outer columns
+      const from = nextSig(l, order + 1) + 1, to = sc.k.offset !== undefined ? sc.k.offset : sc.e;
+      const same = F => canon(F).seq.join(' ');
+      const keys = splitCommas(l.slice(from, to)).map(part => {
+        const e = trimItems(part), dir = /^(ASC|DESC)$/.test(W(e[e.length - 1]) || '') ? ' ' + e[e.length - 1].v : '', key = dir ? e.slice(0, -1) : e, F = flat(key);
+        let k = cols.findIndex(c => same(flat(P(c.expr))) === same(F));
+        if (k < 0 && isPlainCol(key)) { const name = lname(F[F.length - 1]); k = cols.findIndex(c => c.name.replace(/^[\['"]|[\]'"]$/g, '').toLowerCase() === name); }
+        return (k < 0 ? txt(key) : `__c${k + 1} COLLATE NOCASE`) + dir;
+      });
+      tail = ` ORDER BY ${keys.join(', ')} ${txt(l.slice(to, sc.e))}`;
+    }
+    const text = `SELECT ${txt(l.slice(d + 1, ls))} ${shownAs(cols)} FROM (SELECT ${cols.map((c, k) => `${c.expr} AS __c${k + 1}`).join(', ')} ${txt(l.slice(le, order))}) AS __d GROUP BY ${cols.map(keyOfColumn).join(', ')}${tail} `;
+    return l.slice(0, sc.s).concat(P(text), l.slice(sc.e));
+  }
+  // Where the stacked query of one statement sits in l: from its first SELECT (or bracketed side) to the ORDER BY that
+  // sorts the whole result. null when nothing is stacked.
+  function stackedSpan(l, a, b) {
+    let op = -1; for (let i = a; i < b; i++) if (SETOPS.has(W(l[i]) || '')) { op = i; break; }
+    if (op < 0) return null;
+    let s = a; while (s < op && W(l[s]) !== 'SELECT') s++;
+    if (s === op) s = prevSig(l, op - 1);
+    let e = op; while (e < b && !(W(l[e]) === 'ORDER' && W(l[nextSig(l, e + 1)]) === 'BY')) e++;
+    return s < a ? null : { s, e };
+  }
+  // the same for each statement (split at ;) of one bracket level
+  function eachStacked(l, change) {
+    let out = l, b = l.length;
+    for (let i = l.length - 1; i >= -1; i--) {
+      if (i >= 0 && !isOp(l[i], ';')) continue;
+      const span = stackedSpan(out, i + 1, b);
+      if (span) { const text = change(out.slice(span.s, span.e)); if (text != null) out = out.slice(0, span.s).concat(P(text + ' '), out.slice(span.e)); }
+      b = i;
+    }
+    return out;
+  }
+  // UNION / EXCEPT / INTERSECT over text that can end in a space: the rows of both sides are stacked, each marked with its
+  // side, and grouped by the trimmed values. INTERSECT binds first, as in SQL Server.
+  function stackedByKey(l, ctx, chain) {
+    return eachStacked(l, core => {
+      const { parts, ops } = splitSetops(core);
+      if (ops.every(op => op === 'UNION ALL')) return null;
+      const bracketed = p => { const s = trimItems(p); return s.length === 1 && s[0].g ? s[0].items : null; };
+      const shown = parts.map(p => { const q = bracketed(p) || p, sc = splitScopes(q)[0]; return sc ? shownColumns(sc, ctx, chain, scopesOf(q, ctx, chain)[0].chain) : null; });
+      const first = shown[0];
+      if (!first || !shown.some(c => c && c.some(x => x.pad))) return null;
+      const cols = first.map((c, k) => ({ name: c.name, pad: shown.some(x => x && x[k] && x[k].pad) }));
+      const nodes = parts.map(p => bracketed(p) ? `SELECT * FROM (${txt(bracketed(p))})` : txt(p)), joins = ops.slice();
+      const combine = (a, op, b) => {
+        if (op === 'UNION ALL') return `${a} UNION ALL ${b}`;
+        const names = cols.map((c, k) => `__c${k + 1}`);
+        const rows = `SELECT ${names.map(n => `0 AS ${n}`).join(', ')}, 0 AS __side WHERE 0 UNION ALL SELECT __a.*, 0 FROM (${a}) AS __a UNION ALL SELECT __b.*, 1 FROM (${b}) AS __b`;
+        const having = op === 'INTERSECT' ? ' HAVING MIN(__side) = 0 AND SUM(__side) > 0' : op === 'EXCEPT' ? ' HAVING MAX(__side) = 0' : '';
+        return `SELECT ${shownAs(cols)} FROM (${rows}) AS __u GROUP BY ${cols.map(keyOfColumn).join(', ')}${having}`;
+      };
+      for (const first_ of [op => op === 'INTERSECT', () => true])
+        for (let i = 0; i < joins.length;) if (first_(joins[i])) { nodes.splice(i, 2, combine(nodes[i], joins[i], nodes[i + 1])); joins.splice(i, 1); } else i++;
+      return nodes[0];
+    });
   }
 
   // ---- a subquery used as one value: SQL Server raises an error when it returns two rows, SQLite quietly takes the first.
@@ -1092,8 +1172,24 @@
 
   // 3. + on text joins, NULL propagates; + on dates adds days; comparisons ignore case
   const MAXDUP = 1500;
+  // CASE ... END and fn(...) OVER (...) are one operand of a +, though CASE, END and OVER otherwise end a stretch: such a one
+  // is put in brackets first
   function passPlus(items, ctx) {
-    return mapLists(items, l => {
+    const go = list => {
+      let l = list.map(x => x.g ? Object.assign({}, x, { items: go(x.items) }) : x);
+      for (let i = l.length - 1; i >= 0; i--) {
+        let e = -1;
+        if (W(l[i]) === 'CASE') e = caseEnd(l, i);
+        else if (l[i].k === 'w' && !KW.has(W(l[i]))) {
+          const g = nextSig(l, i + 1), o = nextSig(l, g + 1);
+          if (l[g] && l[g].g && W(l[o]) === 'OVER') e = nextSig(l, o + 1);
+        }
+        if (e < 0 || e >= l.length || !(isOp(l[prevSig(l, i - 1)], '+') || isOp(l[nextSig(l, e + 1)], '+'))) continue;
+        l = l.slice(0, i).concat({ g: 1, closed: true, items: add(l.slice(i, e + 1)) }, l.slice(e + 1));
+      }
+      return add(l);
+    };
+    const add = l => {
       let out = l.slice();
       const runs = runsOf(out);
       for (let r = runs.length - 1; r >= 0; r--) {
@@ -1129,7 +1225,8 @@
         out = out.slice(0, sigIdx[0]).concat(P(acc), out.slice(sigIdx[sigIdx.length - 1] + 1));
       }
       return out;
-    });
+    };
+    return go(items);
   }
   // comparisons where neither side is a plain column: SQLite would compare text exactly (case, trailing spaces)
   function passCompare(items, ctx) {
@@ -1138,6 +1235,13 @@
       for (let i = out.length - 1; i >= 0; i--) {
         const x = out[i];
         const cmp = !x.g && x.k === 'op' && CMP.has(x.v), inn = W(x) === 'IN', btw = W(x) === 'BETWEEN';
+        if (W(x) === 'CASE') {   // CASE value WHEN 'text': the value may be computed, which SQLite would compare exactly
+          const e = caseEnd(out, i), c = e < 0 ? null : caseParts(out, i, e); if (!c || !c.base) continue;
+          const base = out.slice(c.base[0], c.base[1]), cls = classify(base, ctx);
+          const texts = cls === 'str' || c.when.some(w => { const q = out.slice(w[0], w[1]).filter(isSig); return q.length === 1 && q[0].k === 'str'; });
+          if (texts && cls !== 'num' && cls !== 'dt' && !(isPlainCol(base) && cls === 'str')) out = spliceRun(out, c.base[0], c.base[1], `(${txt(base)}) COLLATE NOCASE`);
+          continue;
+        }
         if (!cmp && !inn && !btw) continue;
         let a = i - 1; while (a >= 0 && !isDelimAt(out, a)) a--; a++;
         const left = out.slice(a, i);
@@ -1220,6 +1324,8 @@
   }
   // handlers get (args: arrays of items, ctx, helpers) and return text or null (= leave the call alone)
   const CALLS = {
+    // NULLIF compares like =: text without regard to case (end spaces are seen to by passSpaces)
+    NULLIF: (a, ctx) => a.length === 2 && a.some(x => classify(x, ctx) === 'str') ? `NULLIF((${txt(a[0])}) COLLATE NOCASE, ${txt(a[1])})` : null,
     ISNULL: a => a.length === 2 ? `IFNULL(${txt(a[0])}, ${txt(a[1])})` : null,
     CEILING: a => `CEIL(${a.map(txt).join(', ')})`,
     SYSDATETIME: () => 'GETDATE()', GETUTCDATE: () => 'GETDATE()',
@@ -1227,7 +1333,7 @@
     SPACE: a => `REPLICATE(' ', ${txt(a[0])})`,
     LEN: a => a.length === 1 ? `LENGTH(RTRIM(${txt(a[0])}))` : null,
     LEFT: a => a.length === 2 ? `__LEFT(${txt(a[0])}, ${txt(a[1])})` : null,
-    SUBSTRING: a => { if (a.length !== 3) throw tsqlError('The substring function requires 3 argument(s). SUBSTRING takes the text, where to start, and how many characters.'); return `__SUBSTRING(${txt(a[0])}, ${txt(a[1])}, ${txt(a[2])})`; },
+    SUBSTRING: a => { if (a.length !== 3) throw tsqlError('The substring function requires 3 argument(s). SUBSTRING takes the text, where to start, and how many characters.'); if (/^NULL$/i.test(txt(a[0]))) throw tsqlError('Argument data type NULL is invalid for argument 1 of substring function. SQL Server needs text (or a column) to cut, not the word NULL.'); return `__SUBSTRING(${txt(a[0])}, ${txt(a[1])}, ${txt(a[2])})`; },
     RIGHT: a => a.length === 2 ? `__RIGHT(${txt(a[0])}, ${txt(a[1])})` : null,
     DATALENGTH: a => { if (a.length !== 1) return null; const s = a[0].filter(isSig); const plain = s.length === 1 && s[0].k === 'str' && !s[0].n; return `CAST(__DL(${txt(a[0])}, ${plain ? 0 : 1}) AS INTEGER)`; },
     CHARINDEX: a => a.length >= 2 ? `CAST(__CHARINDEX(${txt(a[0])}, ${txt(a[1])}, ${a[2] ? txt(a[2]) : 1}) AS INTEGER)` : null,
@@ -1235,7 +1341,7 @@
     MONTH: a => a.length === 1 ? `CAST(__MONTH(${txt(a[0])}) AS INTEGER)` : null,
     DAY: a => a.length === 1 ? `CAST(__DAY(${txt(a[0])}) AS INTEGER)` : null,
     DATEPART: a => a.length === 2 ? `CAST(__DATEPART(${q1(txt(a[0]))}, ${txt(a[1])}) AS INTEGER)` : null,
-    DATETRUNC: a => a.length === 2 ? `__DATETRUNC(${q1(txt(a[0]))}, ${txt(a[1])})` : null,
+    DATETRUNC: a => { if (a.length !== 2) return null; if (/^N?'/i.test(txt(a[0]))) throw tsqlError("Invalid parameter 1 specified for datetrunc. The unit is a word, not text: write DATETRUNC(month, OrderDate), with no quotes around month."); return `__DATETRUNC(${q1(txt(a[0]))}, ${txt(a[1])})`; },
     DATENAME: a => a.length === 2 ? `__DATENAME(${q1(txt(a[0]))}, ${txt(a[1])})` : null,
     DATEDIFF: a => a.length === 3 ? `CAST(__DATEDIFF(${q1(txt(a[0]))}, ${txt(a[1])}, ${txt(a[2])}) AS INTEGER)` : null,
     DATEADD: a => a.length === 3 ? `DATEADD(${q1(txt(a[0]))}, ${txt(a[1])}, ${txt(a[2])})` : null,
@@ -1490,9 +1596,23 @@
       return out;
     });
   }
+  function topOfSide(part) {   // 'TIES', 'TOP' or null for one side of a stacked query
+    const sc = splitScopes(part)[0]; if (!sc) return null;
+    let i = nextSig(part, sc.s + 1); if (/^(DISTINCT|ALL)$/.test(W(part[i]) || '')) i = nextSig(part, i + 1);
+    if (W(part[i]) !== 'TOP') return null;
+    return part.slice(i, listStart(sc)).some(x => W(x) === 'TIES') ? 'TIES' : 'TOP';
+  }
+  function wrapTopSides(l) {
+    return eachStacked(l, core => {
+      const { parts, ops } = splitSetops(core), tops = parts.map(topOfSide);
+      if (!tops.some(Boolean)) return null;
+      if (tops.includes('TIES')) throw tsqlError('The TOP N WITH TIES clause is not allowed without a corresponding ORDER BY clause. A side of UNION, EXCEPT or INTERSECT has no ORDER BY of its own: put that SELECT in a subquery, such as SELECT * FROM (SELECT TOP 3 WITH TIES ... ORDER BY ...) AS t.');
+      return parts.map((p, n) => (n ? ` ${ops[n - 1]} ` : '') + (tops[n] ? `SELECT * FROM (${emit(passSelect(trimItems(p)))})` : emit(p).trim())).join('');
+    });
+  }
   function passSelect(items) {
-    return mapLists(items, l => {
-      let out = l; const scopes = splitScopes(out);
+    return mapLists(items, level => {
+      let out = wrapTopSides(level); const scopes = splitScopes(out);
       for (let i = scopes.length - 1; i >= 0; i--) { const sc = splitScopes(out)[i]; if (sc) out = rewriteSelect(out, sc); }
       return out;
     });
@@ -1525,12 +1645,20 @@
   // ---- a recursive WITH: SQL Server stops after 100 levels, SQLite would go on for ever. Each row carries its level in a
   // hidden column; the CTE the learner named shows only their own columns. A second limit on rows covers recursions that
   // branch (they run out of memory long before 100 levels).
-  const MAX_LEVEL = 100, MAX_RECURSIVE_ROWS = 50000;
-  let recursiveRows = 0;
-  function nextLevel(level) {
-    if (level >= MAX_LEVEL) rt('The statement terminated. The maximum recursion 100 has been exhausted before statement completion. The recursive WITH went 100 levels deep without stopping: check that the join moves one step on each time, and that something ends it.');
-    if (++recursiveRows > MAX_RECURSIVE_ROWS) rt(`The statement terminated. The recursive WITH made more than ${MAX_RECURSIVE_ROWS.toLocaleString('en-US')} rows, so SQL Lab stopped it. Check that the join moves one step on each time, and that something ends it.`);
-    return level + 1;
+  const MAX_LEVEL = 100, MAX_RECURSIVE_ROWS = 50000, MAX_ALL_RECURSIVE_ROWS = 500000;
+  // A subquery or a join can read the same CTE again and again, and each read is counted on its own: the hidden column
+  // holds (which read) * 1000 + level. The second limit is on all reads of one query together, so nothing runs for ever.
+  let readNo = 0, stepped = true, allRows = 0;
+  const readRows = new Map();
+  const resetRecursion = () => { readNo = 0; stepped = true; allRows = 0; readRows.clear(); };
+  function firstLevel() { if (stepped) { readNo++; stepped = false; } return readNo * 1000; }   // the anchor rows of one read come together
+  function nextLevel(depth) {
+    if (depth % 1000 >= MAX_LEVEL) rt('The statement terminated. The maximum recursion 100 has been exhausted before statement completion. The recursive WITH went 100 levels deep without stopping: check that the join moves one step on each time, and that something ends it.');
+    const id = Math.floor(depth / 1000), n = (readRows.get(id) || 0) + 1;
+    readRows.set(id, n); stepped = true;
+    if (n > MAX_RECURSIVE_ROWS) rt(`The statement terminated. The recursive WITH made more than ${MAX_RECURSIVE_ROWS.toLocaleString('en-US')} rows, so SQL Lab stopped it. Check that the join moves one step on each time, and that something ends it.`);
+    if (++allRows > MAX_ALL_RECURSIVE_ROWS) rt(`The statement terminated. The recursive WITH was read so many times that it made more than ${MAX_ALL_RECURSIVE_ROWS.toLocaleString('en-US')} rows in all, so SQL Lab stopped it. Read it once, for example with one JOIN and GROUP BY instead of a subquery on every row.`);
+    return depth + 1;
   }
   const refersTo = (items, name) => tablesRead(items).some(t => t.name === name && !t.dotted);
   // the parts of a query around its top-level UNION / EXCEPT / INTERSECT: {parts, ops}
@@ -1606,7 +1734,7 @@
         return lname(e[0]) === self.replace(/^\[|\]$/g, '').toLowerCase() ? cols.map(c => `${self}.${bracket(c)}`).join(', ') : txt(it);
       });
       if (list.includes(null)) return null;
-      list.push(recursive[n] ? `__STEP(${self}.__depth)` : '0');
+      list.push(recursive[n] ? `__STEP(${self}.__depth)` : '__ANCHOR()');
       return emit(out.slice(0, ls)).replace(/\s*$/, ' ') + list.join(', ') + ' ' + emit(out.slice(le));
     });
     if (members.includes(null)) return null;
@@ -1831,7 +1959,7 @@
         const x = l[i], U = W(x);
         if (isOp(x, ';')) sorted = false;
         else if (U === 'ORDER' && W(l[nextSig(l, i + 1)]) === 'BY') sorted = true;
-        else if (sorted && SETOPS.has(U || '')) throw err(`Incorrect syntax near the keyword '${U}'. ORDER BY goes once, at the very end, after the last SELECT: it sorts the whole stacked result.`);
+        else if (sorted && SETOPS.has(U || '')) throw err(`Incorrect syntax near the keyword '${U}'. ORDER BY goes once, at the very end, after the last SELECT: it sorts the whole stacked result. To sort one side and keep its top rows, put it in a subquery: SELECT * FROM (SELECT TOP 3 ... ORDER BY ...) AS t.`);
         const g = l[nextSig(l, i + 1)];
         if (!U || x.k !== 'w' || !g || !g.g) continue;
         if (U === 'CAST' || U === 'TRY_CAST') {
@@ -1955,6 +2083,10 @@
       const x = l[i]; if (!x.g) continue;
       const before = l.slice(0, i).filter(isSig).pop(), after = l[nextSig(l, i + 1)];
       const first = outermost && !before;
+      // a side of a stacked query written in brackets has no ORDER BY of its own either
+      const side = (!before || SETOPS.has(W(before) || '') || W(before) === 'ALL') && (!after || SETOPS.has(W(after) || '') || W(after) === 'ORDER');
+      if (side && (SETOPS.has(W(before) || '') || W(before) === 'ALL' || SETOPS.has(W(after) || '')) && splitScopes(x.items).some(sc => sc.k.order !== undefined))
+        throw tsqlError("Incorrect syntax near the keyword 'ORDER'. A side of UNION, EXCEPT or INTERSECT has no ORDER BY of its own. To sort it and keep its top rows, put it in a subquery: SELECT * FROM (SELECT TOP 3 ... ORDER BY ...) AS t.");
       if (!first && isSubquery(x) && !SETOPS.has(W(before) || '') && W(before) !== 'ALL' && !SETOPS.has(W(after) || '')) {
         const scopes = splitScopes(x.items), top = sc => { let j = nextSig(sc.l, sc.s + 1); if (/^(DISTINCT|ALL)$/.test(W(sc.l[j]) || '')) j = nextSig(sc.l, j + 1); return W(sc.l[j]) === 'TOP'; };
         if (scopes.some(sc => sc.k.order !== undefined) && !scopes.some(sc => top(sc) || sc.k.offset !== undefined) && !x.items.some(y => W(y) === 'FOR'))
@@ -2005,7 +2137,7 @@
   function translate(input, opts) {
     opts = opts || {};
     const meta = opts.meta || (opts.db && METAS.get(opts.db)) || LAST_META;
-    const ctx = { meta, checked: !opts.unchecked, ctes: new Map() };
+    const ctx = { meta, checked: !opts.unchecked, ctes: new Map(), dates: new Map(), shapes: new Map(), loops: 0 };
     let items = P(String(input));
     if (ctx.checked) { ctx.ctes = collectCtes(items); checkStatement(items, ctx); }
     items = passNormalize(items, ctx);
@@ -2025,12 +2157,13 @@
     items = passValues(items);
     items = passIntersect(items);
     items = passRecursive(items, ctx);
-    recursiveRows = 0;
+    resetRecursion();
     return { sql: emit(items), notes: [] };
   }
   // Column names that are only translation leftovers (the learner never typed them) read as SQL Server's "(No column name)".
-  const cleanName = c => /__[A-Z]|typeof\(|LENGTH\(RTRIM\(|IFNULL\(|COALESCE\(__|^\(CASE WHEN/.test(c) ? '(No column name)' : c;
-  const cleanColumns = cols => cols.map(cleanName);
+  const cleanName = c => /__[A-Z]|\) COLLATE NOCASE|\(CASE |typeof\(|LENGTH\(RTRIM\(|IFNULL\(|COALESCE\(__|^\(CASE WHEN/.test(c) ? '(No column name)' : c;
+  // SQLite names a second column of the same name "City:1" when it passes through SELECT *
+  const cleanColumns = cols => cols.map(c => { const m = /^(.*):\d+$/.exec(c); return cleanName(m && cols.includes(m[1]) ? m[1] : c); });
 
   // ---------------------------------------------------------------- plain words for a query that can't run
   // plainProblem names the first thing wrong with how the query is put together, in words a beginner knows. It points at the

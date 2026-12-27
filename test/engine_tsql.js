@@ -14,7 +14,8 @@ const corpus = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench/sqlserver/corpu
 const ss = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench/sqlserver/results/sqlserver.json'), 'utf8'));
 
 // Tier C: known and written down in bench/sqlserver/KNOWN_DIFFERENCES.md
-const KNOWN_DIFFERENT = new Set(['probe:isnull-type', 'probe:upper-lower', 'probe:collation-order', 'probe:format-date', 'probe:format-col', 'probe:like-trail-varchar']);
+const KNOWN_DIFFERENT = new Set(['probe:isnull-type', 'probe:upper-lower', 'probe:collation-order', 'probe:format-date', 'probe:format-col', 'probe:like-trail-varchar',
+  'probe:trail-case-nullif']);   // only DATALENGTH: a VARCHAR literal read through a table is counted as NVARCHAR (8 for 4)
 
 let bad = 0, ran = 0;
 const fail = (what, why) => { bad++; console.log('FAIL', what, why || ''); };
@@ -61,6 +62,7 @@ initSqlJs().then(SQL => {
   // ---- 2. Tier A, written out
   const eq = (name, got, want) => { ran++; if (JSON.stringify(got) !== JSON.stringify(want)) fail(name, `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
   const rows = sql => q(sql).rows;
+  const runs = (name, sql, n) => { ran++; try { const r = q(sql); if (r.rows.length !== n) fail(name, `got ${r.rows.length} rows, want ${n}`); } catch (e) { fail(name, e.message.slice(0, 160)); } };
   // case-insensitive comparison, like the default collation
   eq('= ignores case', val("SELECT COUNT(*) FROM dbo.Customers WHERE Country = 'germany'"), 11);
   eq('<> ignores case', val("SELECT COUNT(*) FROM dbo.Customers WHERE Country <> 'GERMANY'"), 80);
@@ -387,7 +389,7 @@ initSqlJs().then(SQL => {
   eq('end space DISTINCT *', rows("SELECT DISTINCT * FROM (VALUES ('Tea'), ('Tea ')) t(x)").length, 1);
   eq('end space DISTINCT beside an aggregate', rows("SELECT DISTINCT x, COUNT(*) OVER () FROM (VALUES ('Tea'), ('Tea ')) t(x)"), [['Tea', 2]]);
   eq('end space UNION / EXCEPT / INTERSECT / UNION ALL', ['UNION', 'EXCEPT', 'INTERSECT', 'UNION ALL'].map(op => rows(`SELECT 'Tea' ${op} SELECT 'Tea '`).length), [1, 0, 1, 2]);
-  eq('end space through a CTE', rows("WITH a(x) AS (SELECT * FROM (VALUES ('Tea '), ('Milk')) v(x)) SELECT x FROM a INTERSECT SELECT 'tea'"), [['Tea']]);
+  eq('end space through a CTE', rows("WITH a(x) AS (SELECT * FROM (VALUES ('Tea '), ('Milk')) v(x)) SELECT x FROM a INTERSECT SELECT 'tea'"), [['Tea ']]);
   eq('end space JOIN ON', val("SELECT COUNT(*) FROM (VALUES ('Tea ')) a(x) JOIN (VALUES ('Tea')) b(y) ON a.x = b.y"), 1);
   eq('end space IN list, both ways', [val("SELECT COUNT(*) FROM (VALUES ('Tea ')) a(x) WHERE x IN ('Tea', 'Milk')"), val("SELECT COUNT(*) FROM (VALUES ('Tea')) a(x) WHERE x IN ('Tea ', 'Milk')")], [1, 1]);
   eq('end space IN subquery', val("SELECT COUNT(*) FROM (VALUES ('Tea')) a(x) WHERE x IN (SELECT y FROM (VALUES ('Tea ')) b(y))"), 1);
@@ -405,7 +407,7 @@ initSqlJs().then(SQL => {
   // ---- negative lengths, blank text as a number, casts that fail
   for (const [fn, sql] of [['LEFT', "SELECT LEFT('abc', CHARINDEX('-', 'abc') - 1)"], ['RIGHT', "SELECT RIGHT('abc', -1)"], ['SUBSTRING', "SELECT SUBSTRING('abc', 1, -1)"]]) rejects('negative length ' + fn, sql, `Invalid length parameter passed to the ${fn} function.`);
   rejects('negative length names the likely cause', "SELECT LEFT(CompanyName, CHARINDEX(' ', CompanyName) - 1) FROM dbo.Shippers UNION ALL SELECT LEFT('x', CHARINDEX(' ', 'x') - 1)", 'Often CHARINDEX found nothing');
-  eq('SUBSTRING edges', rows("SELECT SUBSTRING('abcdef', -2, 5), SUBSTRING('abc', 0, 2), SUBSTRING('abc', 2, 10), SUBSTRING(NULL, 1, 1), SUBSTRING('abc', 9, 1), LEFT('abc', NULL), RIGHT(NULL, 2)"), [['ab', 'a', 'bc', null, '', null, null]]);
+  eq('SUBSTRING edges', rows("SELECT SUBSTRING('abcdef', -2, 5), SUBSTRING('abc', 0, 2), SUBSTRING('abc', 2, 10), SUBSTRING('abc', 9, 1), LEFT('abc', NULL), RIGHT(NULL, 2)"), [['ab', 'a', 'bc', '', null, null]]);
   eq('a guarded LEFT runs', rows("SELECT CASE WHEN CHARINDEX('-', x) > 0 THEN LEFT(x, CHARINDEX('-', x) - 1) END FROM (VALUES ('ab-1'), ('cd')) t(x)"), [['ab'], [null]]);
   eq('blank text is 0', rows("SELECT TRY_CAST('' AS INT), CAST('' AS INT), TRY_CAST(' ' AS INT), CONVERT(int, ''), CAST('' AS float), CAST('' AS bit), CONVERT(money, '')"), [[0, 0, 0, 0, 0, 0, 0]]);
   eq('blank text as DECIMAL or a bad value: TRY gives NULL', rows("SELECT TRY_CAST('' AS DECIMAL(10,2)), TRY_CAST('x' AS INT), TRY_CAST('1.5' AS INT), TRY_CAST('x' AS date)"), [[null, null, null, null]]);
@@ -467,6 +469,90 @@ initSqlJs().then(SQL => {
     const exp = q(ref), task = { db: nw, sql: ref, ref, order: true, prompt: 'Sorted by EventDate.' };
     eq('stacked reference passes its own rows', E.grade(exp, exp, task).pass, true);
     eq('stacked reference still notices the wrong order', E.grade({ columns: exp.columns, rows: exp.rows.slice().reverse() }, exp, task).pass, false); }
+
+  // ---- the row limit of a recursive WITH counts each read on its own
+  { const n = 'WITH n AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM n WHERE n < 100) ';
+    runs('read once for every order', n + 'SELECT o.OrderID, (SELECT MAX(n) FROM n WHERE n <= o.EmployeeID) m FROM dbo.Orders o', 830);
+    eq('joined to every order line', val(n + 'SELECT COUNT(*) FROM dbo.[Order Details] d JOIN n ON n.n <= d.Quantity'), 51067);
+    eq('joined to itself', val(n + 'SELECT COUNT(*) FROM n a JOIN n b ON a.n = b.n'), 100);
+    const t = Date.now();
+    rejects('but all reads together still end', 'WITH r(n) AS (SELECT 1 UNION ALL SELECT a.n + 1 FROM r a JOIN dbo.Shippers s ON s.ShipperID > 0 WHERE a.n < 10) SELECT o.OrderID, (SELECT COUNT(*) FROM r WHERE n < o.EmployeeID) FROM dbo.Orders o', 'more than 500,000 rows in all');
+    eq('in good time', Date.now() - t < 30000, true); }
+
+  // ---- blank text as a date, 1e3 as DECIMAL, DATETRUNC's unit, chained CTEs
+  eq('blank text is 1900-01-01', rows("SELECT TRY_CAST('' AS DATE), CAST(' ' AS DATE), CONVERT(DATE, '', 103), YEAR('')"), [['1900-01-01', '1900-01-01', '1900-01-01', 1900]]);
+  eq('1e3 is a FLOAT, not a DECIMAL', rows("SELECT TRY_CAST('1e3' AS DECIMAL(9,2)), TRY_CAST('1e3' AS FLOAT), TRY_CAST(' 12.5 ' AS DECIMAL(9,2))"), [[null, 1000, 12.5]]);
+  rejects('CAST 1e3 to DECIMAL', "SELECT CAST('1e3' AS DECIMAL(9,2))", 'Error converting data type varchar to numeric.');
+  rejects('DATETRUNC takes a word', "SELECT DATETRUNC('month', OrderDate) FROM dbo.Orders", 'Invalid parameter 1 specified for datetrunc.');
+  { const cte = ['c0 AS (SELECT OrderID a, CustomerID b, EmployeeID c, OrderDate d, ShipCity e, ShipCountry f, Freight g, LEFT(ShipName, 5) h FROM dbo.Orders)'];
+    for (let i = 1; i <= 7; i++) cte.push(`c${i} AS (SELECT a, b, c, d, e, f, g, h FROM c${i - 1})`);
+    const t = Date.now();
+    eq('seven chained CTEs', val(`WITH ${cte.join(', ')} SELECT COUNT(*) FROM c7 WHERE e = 'london' AND d > '19970101'`), 27);
+    eq('translated quickly', Date.now() - t < 1500, true); }
+
+  // ---- the word NULL as SUBSTRING's text
+  rejects('SUBSTRING(NULL, ...)', 'SELECT SUBSTRING(NULL, 1, 2)', 'Argument data type NULL is invalid for argument 1 of substring function.');
+  eq('a NULL column is fine', val('SELECT SUBSTRING(ShipRegion, 1, 2) FROM dbo.Orders WHERE OrderID = 10248'), null);
+
+  // ---- simple CASE and NULLIF on computed text ignore case and end spaces
+  eq('simple CASE', rows("SELECT CASE UPPER(City) WHEN 'london' THEN 1 ELSE 0 END, CASE LEFT(City, 3) WHEN 'LON ' THEN 1 ELSE 0 END FROM dbo.Customers WHERE CustomerID = 'AROUT'"), [[1, 1]]);
+  eq('NULLIF', rows("SELECT NULLIF('tea', 'Tea '), NULLIF(UPPER(City), 'london'), NULLIF(City, 'LONDON ') FROM dbo.Customers WHERE CustomerID = 'AROUT'"), [[null, null, null]]);
+  eq('different text stays different', rows("SELECT CASE UPPER(City) WHEN 'londo' THEN 1 ELSE 0 END, NULLIF(UPPER(City), 'x') FROM dbo.Customers WHERE CustomerID = 'AROUT'"), [[0, 'LONDON']]);
+  eq('numbers as before', rows('SELECT CASE EmployeeID WHEN 5 THEN 1 ELSE 0 END, NULLIF(EmployeeID, 5), 10 / NULLIF(EmployeeID - 5, 0) FROM dbo.Orders WHERE OrderID = 10248'), [[1, null, null]]);
+
+  // ---- text + CASE and every other kind of expression
+  { const boss = rows('SELECT LastName + CASE WHEN ReportsTo IS NULL THEN \' (boss)\' ELSE \'\' END z FROM dbo.Employees WHERE EmployeeID IN (1, 2) ORDER BY EmployeeID');
+    eq('text + CASE', boss, [['Davolio'], ['Fuller (boss)']]); }
+  const one = sql => rows(sql + ' FROM dbo.Employees WHERE EmployeeID = 1')[0];
+  eq('CASE + text + CASE, nested CASE', one("SELECT CASE WHEN ReportsTo IS NULL THEN 'Boss ' ELSE '' END + LastName + CASE EmployeeID WHEN 1 THEN CASE WHEN 1 = 1 THEN ' x' ELSE '' END END"), ['Davolio x']);
+  eq('text + subquery, CAST, function', one("SELECT LastName + (SELECT CompanyName FROM dbo.Shippers WHERE ShipperID = 1), LastName + CAST(EmployeeID AS VARCHAR(5)), LastName + UPPER('a') + IIF(1 = 1, 'b', 'c') + CHOOSE(2, 'x', 'y')"), ['DavolioSpeedy Express', 'Davolio1', 'DavolioAby']);
+  eq('text columns from a CTE', rows('WITH a AS (SELECT LastName AS x, FirstName AS y FROM dbo.Employees WHERE EmployeeID = 1) SELECT x + y, x + CASE WHEN y IS NULL THEN \'\' ELSE y END FROM a'), [['DavolioNancy', 'DavolioNancy']]);
+  eq('a NULL branch gives NULL', one("SELECT LastName + CASE WHEN 1 = 0 THEN 'a' END"), [null]);
+  eq('text + fn OVER', rows("SELECT MAX(CompanyName) OVER () + '!' FROM dbo.Shippers")[0], ['United Package!']);
+  eq('numbers with CASE still add', one('SELECT 1 + CASE WHEN 1 = 1 THEN 2 END, CASE WHEN 1 = 1 THEN 2 END + 3, 2 * CASE WHEN 1 = 1 THEN 2 END + 1'), [3, 5, 5]);
+  eq('an unnamed sum with CASE has no name', q('SELECT 1 + CASE WHEN 1 = 1 THEN 2 END').columns, ['(No column name)']);
+  rejects('text + CASE of numbers', 'SELECT LastName + CASE WHEN ReportsTo IS NULL THEN 1 ELSE 2 END FROM dbo.Employees', "Conversion failed when converting the varchar value 'Davolio' to data type int");
+  rejects('text + number column', 'SELECT LastName + EmployeeID FROM dbo.Employees', 'Use CAST(number AS VARCHAR(20))');
+
+  // ---- DISTINCT and the set operators show a value as it is stored, and ignore its end spaces only to compare
+  { const label = op => rows(`SELECT 'Total: ' k, COUNT(*) n FROM dbo.Orders ${op} SELECT 'Late: ', COUNT(*) FROM dbo.Orders WHERE ShippedDate > RequiredDate`).sort();
+    eq('UNION shows its labels as written', label('UNION'), [['Late: ', 37], ['Total: ', 830]]);
+    eq('and matches UNION ALL', label('UNION'), label('UNION ALL')); }
+  { const types = [['Accoun', 10], ['Assist', 3], ['Market', 18], ['Order ', 2], ['Owner', 17], ['Owner/', 1], ['Sales ', 40]];
+    eq('DISTINCT beside a window matches GROUP BY', rows('SELECT DISTINCT LEFT(ContactTitle, 6) t, COUNT(*) OVER (PARTITION BY LEFT(ContactTitle, 6)) n FROM dbo.Customers ORDER BY t'), types);
+    eq('DISTINCT beside GROUP BY too', rows('SELECT DISTINCT LEFT(ContactTitle, 6) t, COUNT(*) n FROM dbo.Customers GROUP BY LEFT(ContactTitle, 6) ORDER BY t'), types); }
+  eq('DISTINCT TOP sorted by the expression', rows('SELECT DISTINCT TOP 3 LEFT(ContactTitle, 6) FROM dbo.Customers ORDER BY LEFT(ContactTitle, 6) DESC'), [['Sales '], ['Owner/'], ['Owner']]);
+  eq('INTERSECT and EXCEPT keep the left side as stored', [rows("SELECT 'a ' x INTERSECT SELECT 'A'"), rows("SELECT 'a ' x EXCEPT SELECT 'b '"), rows("SELECT 'a ' x EXCEPT SELECT 'A'")], [[['a ']], [['a ']], []]);
+  eq('NULL matches NULL between the sides', rows("SELECT NULL a, 'x ' b INTERSECT SELECT NULL, 'X'"), [[null, 'x ']]);
+  eq('mixed stacks', [rows("SELECT 'a ' x UNION SELECT 'a' UNION ALL SELECT 'a'"), rows("SELECT 'a ' x UNION ALL SELECT 'a' UNION SELECT 'b '").length, rows("(SELECT 'a ' x UNION SELECT 'b') INTERSECT SELECT 'a'")], [[['a '], ['a']], 2, [['a ']]]);
+  eq('a stacked CTE compares without end spaces', rows("WITH d AS (SELECT LEFT(ContactTitle, 6) t FROM dbo.Customers UNION SELECT 'zz ') SELECT t FROM d WHERE t = 'order'"), [['Order ']]);
+  eq('IN a stacked list, both kinds', ['UNION', 'UNION ALL'].map(op => val(`SELECT COUNT(*) FROM dbo.Shippers WHERE 'x' IN (SELECT 'y' ${op} SELECT 'x ')`)), [3, 3]);
+  eq('correlated inside DISTINCT and a stack', rows("SELECT (SELECT LEFT(c.ContactTitle, 6) INTERSECT SELECT 'sales ') a, (SELECT COUNT(*) FROM (SELECT DISTINCT LEFT(ShipName, 5) s FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID) d) b FROM dbo.Customers c WHERE CustomerID = 'ALFKI'"), [['Sales ', 1]]);
+  eq('comments do not swallow the rewrite', rows("SELECT DISTINCT LEFT(City, 4) x -- a\nFROM dbo.Customers -- b\nWHERE Country = 'UK' -- c\nUNION -- d\nSELECT 'a ' -- e\nORDER BY x -- f"), [['a '], ['Cowe'], ['Lond']]);
+  eq('the headings stay', q("SELECT LEFT(City, 4) AS [the city] FROM dbo.Customers UNION SELECT LEFT(City, 4) FROM dbo.Suppliers").columns, ['the city']);
+  rejects('uneven stack still says so', 'SELECT LEFT(City, 4) FROM dbo.Customers UNION SELECT LEFT(City, 4), 1 FROM dbo.Suppliers', 'equal number of expressions');
+
+  // ---- DISTINCT with constants beside computed text
+  eq('a signed number', rows("SELECT DISTINCT LEFT(City, 4) q, -1 k FROM dbo.Customers WHERE Country = 'UK' ORDER BY q"), [['Cowe', -1], ['Lond', -1]]);
+  eq('other constants', rows("SELECT DISTINCT LEFT(City, 4) q, 1.5 a, NULL b, 'x' c, +1 d, CAST('2024-01-01' AS DATE) e, -1.5 f, 1 + 1 g FROM dbo.Customers WHERE City = 'London'"), [['Lond', 1.5, null, 'x', 1, '2024-01-01', -1.5, 2]]);
+  eq('only constants', rows("SELECT DISTINCT 'a ' a, -1 b FROM dbo.Customers"), [['a ', -1]]);
+
+  // ---- TOP on one side of a stacked query
+  runs('TOP on the last side', 'SELECT City FROM dbo.Employees UNION ALL SELECT TOP 1 City FROM dbo.Suppliers', 10);
+  runs('TOP on the first side', 'SELECT TOP 1 City FROM dbo.Suppliers UNION ALL SELECT City FROM dbo.Employees', 10);
+  runs('TOP (n) on both, sorted', 'SELECT TOP 2 City FROM dbo.Employees UNION ALL SELECT TOP (3) City FROM dbo.Suppliers ORDER BY City DESC', 5);
+  runs('PERCENT on a side', 'SELECT TOP 10 PERCENT City FROM dbo.Employees UNION ALL SELECT TOP 10 PERCENT City FROM dbo.Suppliers', 4);
+  runs('TOP under INTERSECT', 'SELECT ProductName FROM dbo.Products WHERE CategoryID = 1 INTERSECT SELECT TOP 5 ProductName FROM dbo.Products', 2);
+  runs('TOP under EXCEPT', 'SELECT ProductName FROM dbo.Products WHERE CategoryID = 1 EXCEPT SELECT TOP 5 ProductName FROM dbo.Products', 10);
+  runs('TOP in a CTE', 'WITH a AS (SELECT TOP 1 City FROM dbo.Employees UNION ALL SELECT TOP 1 City FROM dbo.Suppliers) SELECT * FROM a', 2);
+  runs('TOP in a subquery', 'SELECT City, COUNT(*) n FROM (SELECT City FROM dbo.Customers UNION ALL SELECT TOP 5 City FROM dbo.Suppliers) x GROUP BY City', 73);
+  runs('WITH TIES inside a subquery side', 'SELECT City FROM dbo.Employees UNION ALL SELECT City FROM (SELECT TOP 2 WITH TIES City FROM dbo.Suppliers ORDER BY City) b', 11);
+  eq('a repeated heading is not renamed', q('SELECT TOP 1 City, City FROM dbo.Employees UNION ALL SELECT TOP 1 City, City FROM dbo.Suppliers').columns, ['City', 'City']);
+  rejects('WITH TIES on a bare side', 'SELECT City FROM dbo.Employees UNION ALL SELECT TOP 2 WITH TIES City FROM dbo.Suppliers ORDER BY City', 'not allowed without a corresponding ORDER BY');
+  rejects('ORDER BY in a side', 'SELECT TOP 2 City FROM dbo.Employees ORDER BY City UNION ALL SELECT City FROM dbo.Suppliers', 'put it in a subquery');
+  rejects('ORDER BY in a bracketed first side', '(SELECT TOP 1 City FROM dbo.Employees ORDER BY City) UNION ALL SELECT City FROM dbo.Suppliers', "Incorrect syntax near the keyword 'ORDER'");
+  rejects('ORDER BY in a bracketed second side', 'SELECT City FROM dbo.Employees UNION ALL (SELECT TOP 1 City FROM dbo.Suppliers ORDER BY City)', 'put it in a subquery');
+  runs('ORDER BY in a subquery side is fine', 'SELECT * FROM (SELECT TOP 2 City FROM dbo.Employees ORDER BY City) a UNION ALL SELECT * FROM (SELECT TOP 2 City FROM dbo.Suppliers ORDER BY City) b', 4);
 
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
