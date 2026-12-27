@@ -1,0 +1,235 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "northwind",
+  "module": {
+    "id": "text",
+    "title": "Text",
+    "course": "intermediate"
+  },
+  "lessons": [
+    {
+      "id": "TX1",
+      "module": "text",
+      "title": "Tidy up text",
+      "notes": "**Clean, then join.**\n```sql\nTRIM(x)   UPPER(x)   LOWER(x)\nREPLACE(x, '-', '')\nCONCAT(City, ', ', Country)\nSTRING_AGG(Name, ', ') WITHIN GROUP (ORDER BY Name)\n```\n- + with a NULL gives NULL. CONCAT treats NULL as empty text.\n- SQL Server ignores spaces at the end when it compares, but not at the front."
+    },
+    {
+      "id": "TX2",
+      "module": "text",
+      "title": "Take text apart",
+      "notes": "**Find the mark, then cut.**\n```sql\nLEFT(x, n)   RIGHT(x, n)\nSUBSTRING(x, start, length)\nCHARINDEX('-', x)     -- the place of the mark, 0 if none\nLEN(x)                -- ignores spaces at the end\n```"
+    },
+    {
+      "id": "TX3",
+      "module": "text",
+      "title": "Change types safely",
+      "notes": "**Know the type before you sort or add.**\n```sql\nCAST(x AS INT)          -- stops on a bad value\nTRY_CAST(x AS INT)      -- NULL instead\nCONVERT(VARCHAR(10), d, 101)   -- mm/dd/yyyy\nCAST(a AS DECIMAL(10, 2)) / b\n```"
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "TX1",
+      "id": "TX1.1",
+      "prompt": "The buyer is loading supplier phone numbers into a dialer that accepts digits only.\n\nReturn: CompanyName and Digits (table dbo.Suppliers; Phone with every bracket, space, hyphen and dot removed) for suppliers whose Country is 'France', 'Japan' or 'Sweden'. Sort by CompanyName.",
+      "hint": "List the marks you can see in the phone numbers for those countries. Each one has to be swapped for nothing.",
+      "check": "7 rows. Gai pâturage shows 38769806.",
+      "note": "Each REPLACE removes one kind of mark, so they are wrapped one inside another.",
+      "short": "Supplier phones, digits only",
+      "concepts": [
+        "text",
+        "data-quality"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT CompanyName,\n       REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(Phone, '(', ''), ')', ''), ' ', ''), '-', ''), '.', '') AS Digits\nFROM dbo.Suppliers\nWHERE Country IN ('France', 'Japan', 'Sweden')\nORDER BY CompanyName;"
+        }
+      ]
+    },
+    {
+      "lesson": "TX1",
+      "id": "TX1.2",
+      "prompt": "The warehouse prints a tag for each supplier in Germany, Japan and Norway.\n\nReturn: SupplierID and Tag (table dbo.Suppliers), where Tag is the CompanyName, a space, then the City in capital letters inside round brackets, such as Tokyo Traders (TOKYO). Sort by SupplierID.",
+      "hint": "Write out one tag by hand and mark which parts come from the table and which you type yourself.",
+      "check": "6 rows. SupplierID 4 is Tokyo Traders (TOKYO).",
+      "note": "CONCAT takes as many pieces as you give it.",
+      "short": "Shipping tags",
+      "concepts": [
+        "text"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT SupplierID,\n       CONCAT(CompanyName, ' (', UPPER(City), ')') AS Tag\nFROM dbo.Suppliers\nWHERE Country IN ('Germany', 'Japan', 'Norway')\nORDER BY SupplierID;"
+        },
+        {
+          "label": "Another way",
+          "tsql": "SELECT SupplierID,\n       CompanyName + ' (' + UPPER(City) + ')' AS Tag\nFROM dbo.Suppliers\nWHERE Country IN ('Germany', 'Japan', 'Norway')\nORDER BY SupplierID;"
+        }
+      ]
+    },
+    {
+      "lesson": "TX1",
+      "id": "TX1.3",
+      "prompt": "The catalog editor wants the product names of two categories, each category on one line.\n\nReturn: CategoryID and Products (table dbo.Products) for CategoryID 4 and 7, where Products is the ProductName values in A to Z order, separated by a comma and a space. Sort by CategoryID.",
+      "hint": "Each category becomes one row. What makes the names into one value inside that row, and how do you say their order?",
+      "check": "2 rows, one for each category.",
+      "note": "STRING_AGG is an aggregate, so it works with GROUP BY like COUNT.",
+      "short": "One line per category",
+      "concepts": [
+        "text",
+        "group-by"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT CategoryID,\n       STRING_AGG(ProductName, ', ') WITHIN GROUP (ORDER BY ProductName) AS Products\nFROM dbo.Products\nWHERE CategoryID IN (4, 7)\nGROUP BY CategoryID\nORDER BY CategoryID;"
+        }
+      ]
+    },
+    {
+      "lesson": "TX2",
+      "id": "TX2.1",
+      "prompt": "The German desk is writing letters that open with a first name.\n\nReturn: CustomerID and FirstName (table dbo.Customers) for Country 'Germany', where FirstName is the part of ContactName before the first space. Sort by CustomerID.",
+      "hint": "Where does the first name end? Find that place, then keep what comes before it.",
+      "check": "11 rows. ALFKI is Maria.",
+      "note": "The place of the space, minus 1, is the length of the first name.",
+      "short": "Greeting names in Germany",
+      "concepts": [
+        "text"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT CustomerID,\n       LEFT(ContactName, CHARINDEX(' ', ContactName) - 1) AS FirstName\nFROM dbo.Customers\nWHERE Country = 'Germany'\nORDER BY CustomerID;"
+        }
+      ]
+    },
+    {
+      "lesson": "TX2",
+      "id": "TX2.2",
+      "prompt": "The buyer groups supplier calls by the code in brackets.\n\nReturn: CompanyName and AreaCode (table dbo.Suppliers) for suppliers whose Country is 'USA', where AreaCode is the digits between the brackets in Phone. Sort by CompanyName.",
+      "hint": "The code starts just after the opening bracket. The closing bracket tells you how long it is.",
+      "check": "4 rows.",
+      "note": "Every US phone here starts with a bracket, so the code always starts at the 2nd character.",
+      "short": "Supplier area codes",
+      "concepts": [
+        "text"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT CompanyName,\n       SUBSTRING(Phone, 2, CHARINDEX(')', Phone) - 2) AS AreaCode\nFROM dbo.Suppliers\nWHERE Country = 'USA'\nORDER BY CompanyName;"
+        }
+      ]
+    },
+    {
+      "lesson": "TX2",
+      "id": "TX2.3",
+      "prompt": "The French desk confirms callers by the end of their phone number.\n\nReturn: CustomerID and LastFour (table dbo.Customers; the last 4 characters of Phone) for Country 'France'. Sort by CustomerID.",
+      "hint": "Count from the end of the value this time.",
+      "check": "11 rows.",
+      "note": "RIGHT counts from the end, so the length of the number does not matter. Some of these end with a dot inside the last four characters.",
+      "short": "Last four digits",
+      "concepts": [
+        "text"
+      ],
+      "difficulty": 1,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT CustomerID,\n       RIGHT(Phone, 4) AS LastFour\nFROM dbo.Customers\nWHERE Country = 'France'\nORDER BY CustomerID;"
+        }
+      ]
+    },
+    {
+      "lesson": "TX2",
+      "id": "TR3.2",
+      "prompt": "Build a staff reference list.\n\nReturn: LastName, name_length (table dbo.Employees; the number of characters in LastName) and hire_year (the year of HireDate) for every employee. Sort by LastName.",
+      "hint": "LEN(LastName) counts characters; YEAR(HireDate) pulls out the year.",
+      "check": "9 rows. Buchanan has 8 characters and was hired in 1993.",
+      "note": "LEN and YEAR each give one value per row, so every employee stays in the result.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT LastName,\n       LEN(LastName) AS name_length,\n       YEAR(HireDate) AS hire_year\nFROM dbo.Employees\nORDER BY LastName;"
+        }
+      ],
+      "short": "Staff name length and hire year",
+      "concepts": [
+        "dates",
+        "select"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "TX3",
+      "id": "TX3.1",
+      "prompt": "The stock clerk wants the number at the start of each seafood pack description (CategoryID 8), ready to sort.\n\nReturn: ProductName and FirstNumber (table dbo.Products), where FirstNumber is the text before the first space in QuantityPerUnit as a whole number, and NULL when that text is not a whole number. Sort by FirstNumber from highest to lowest, then by ProductID.",
+      "hint": "First cut out the text in front of the space. Then pick the conversion that does not stop the query on a value such as 1k.",
+      "check": "12 rows. The one NULL comes last.",
+      "note": "QuantityPerUnit is free text. TRY_CAST leaves a NULL where the first word is not a number, so you can see which rows to check.",
+      "short": "Numbers at the front of a pack",
+      "concepts": [
+        "types",
+        "text"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT ProductName,\n       TRY_CAST(LEFT(QuantityPerUnit, CHARINDEX(' ', QuantityPerUnit) - 1) AS INT) AS FirstNumber\nFROM dbo.Products\nWHERE CategoryID = 8\nORDER BY FirstNumber DESC, ProductID;"
+        }
+      ]
+    },
+    {
+      "lesson": "TX3",
+      "id": "TX3.2",
+      "prompt": "The mail room is testing a sorter that only reads whole numbers.\n\nReturn: CustomerID and SortCode (table dbo.Customers; PostalCode as a whole number) for customers in Country 'Portugal', 'Sweden' or 'Poland' whose PostalCode can be read as a whole number. Sort by SortCode, then CustomerID.",
+      "hint": "A value that cannot be read gives NULL. Which rows should stay?",
+      "check": "Each row shows a number; codes with letters or spaces are left out.",
+      "note": "The same TRY_CAST can be used to show the number and to leave the others out.",
+      "short": "Codes that are plain numbers",
+      "concepts": [
+        "types",
+        "nulls"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT CustomerID,\n       TRY_CAST(PostalCode AS INT) AS SortCode\nFROM dbo.Customers\nWHERE Country IN ('Portugal', 'Sweden', 'Poland')\n  AND TRY_CAST(PostalCode AS INT) IS NOT NULL\nORDER BY SortCode, CustomerID;"
+        }
+      ]
+    },
+    {
+      "lesson": "TX3",
+      "id": "TX3.3",
+      "prompt": "The account manager is putting ALFKI's orders into an email.\n\nReturn: OrderTag and OrderDay (table dbo.Orders) for CustomerID 'ALFKI'. OrderTag is a # followed by the OrderID, such as #10643. OrderDay is OrderDate as text in mm/dd/yyyy form. Sort by OrderDate.",
+      "hint": "Text and a number do not join with + until the number becomes text. The date layout has a style number.",
+      "check": "6 rows. The first is #10643, 08/25/1997.",
+      "note": "CONCAT turns the number into text for you. Style 101 is mm/dd/yyyy.",
+      "short": "Order tags for ALFKI",
+      "concepts": [
+        "types",
+        "text"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT CONCAT('#', OrderID) AS OrderTag,\n       CONVERT(VARCHAR(10), OrderDate, 101) AS OrderDay\nFROM dbo.Orders\nWHERE CustomerID = 'ALFKI'\nORDER BY OrderDate;"
+        },
+        {
+          "label": "Another way",
+          "tsql": "SELECT '#' + CAST(OrderID AS VARCHAR(10)) AS OrderTag,\n       CONVERT(VARCHAR(10), OrderDate, 101) AS OrderDay\nFROM dbo.Orders\nWHERE CustomerID = 'ALFKI'\nORDER BY OrderDate;"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,440 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "tx-01-tidy-text",
+  "topic": "text",
+  "order": 1,
+  "title": "Tidy up text",
+  "summary": "Trim, replace, change case and join pieces of text.",
+  "dataset": "northwind",
+  "minutes": 10,
+  "difficulty": 2,
+  "concepts": [
+    "text",
+    "data-quality"
+  ],
+  "prerequisites": {
+    "lessons": [
+      "dt-03-month-by-month"
+    ],
+    "concepts": [
+      "select",
+      "filter"
+    ]
+  },
+  "objectives": [
+    "Clean text with TRIM, REPLACE, UPPER and LOWER.",
+    "Join text with CONCAT and STRING_AGG, and handle NULL."
+  ],
+  "quickCheck": {
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-groups",
+        "ask": "rowcount",
+        "question": "How many rows come back?",
+        "sql": [
+          "SELECT TRIM(Label) AS Name,",
+          "       COUNT(*) AS Tins",
+          "FROM (VALUES (' Coffee'), ('Coffee'), ('Tea '), ('T-ea')) AS Tins(Label)",
+          "GROUP BY TRIM(Label);"
+        ],
+        "answer": 3,
+        "explain": "TRIM joins the two Coffee labels. T-ea keeps its hyphen.",
+        "concepts": [
+          "text",
+          "data-quality"
+        ],
+        "table": {
+          "caption": "The four labels",
+          "columns": [
+            "Label"
+          ],
+          "rows": [
+            [
+              "' Coffee'"
+            ],
+            [
+              "'Coffee'"
+            ],
+            [
+              "'Tea '"
+            ],
+            [
+              "'T-ea'"
+            ]
+          ]
+        }
+      },
+      {
+        "type": "write",
+        "id": "qc-write",
+        "prompt": "The mail room wants shipper names in capitals. From `dbo.Shippers`, return ShipperID and ShipperName (CompanyName in capital letters).",
+        "solution": [
+          "SELECT ShipperID,",
+          "       UPPER(CompanyName) AS ShipperName",
+          "FROM dbo.Shippers;"
+        ],
+        "explain": "UPPER changes what you see. The table stays as it was.",
+        "concepts": [
+          "text",
+          "data-quality"
+        ],
+        "expected": {
+          "rowCount": 3
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Stray marks",
+      "minutes": 2,
+      "concepts": [
+        "text",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "md": "Typed text collects stray spaces and hyphens. To a database, different characters can mean a different value."
+        },
+        {
+          "type": "visual",
+          "id": "messy-labels",
+          "alt": "Four tins labeled ' Coffee', 'Coffee', 'Tea ' and 'T-ea'. Grouped as typed they make four groups. TRIM removes the spaces at the ends, so the two Coffee tins join: three groups. REPLACE removes the hyphen, so T-ea becomes Tea: two groups."
+        },
+        {
+          "type": "text",
+          "md": "`TRIM` cuts spaces from both ends. `REPLACE(text, old, new)` swaps every `old` for `new`. `UPPER` and `LOWER` change the case. SQL Server usually ignores case when it compares."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: string functions",
+              "md": "`TRIM([Label])`, `REPLACE([Label], \"-\", \"\")` and `UPPER([Label])` read the same. In Tableau you would put them in a calculated field, then group on it."
+            },
+            "excel": {
+              "title": "Excel: TRIM and SUBSTITUTE",
+              "md": "`=TRIM(A2)` also squeezes repeated spaces in the middle; SQL's `TRIM` leaves those. SQL's `REPLACE` is Excel's `SUBSTITUTE`."
+            },
+            "sheets": {
+              "title": "Sheets: TRIM and SUBSTITUTE",
+              "md": "`=TRIM(A2)` and `=SUBSTITUTE(A2,\"-\",\"\")` match SQL's `TRIM` and `REPLACE`. `TEXTJOIN` is close to `STRING_AGG`."
+            },
+            "powerbi": {
+              "title": "Power BI: clean the column",
+              "md": "Power Query's Trim and Replace Values do this to a column. In DAX, `SUBSTITUTE` is SQL's `REPLACE`, and `CONCATENATEX` is close to `STRING_AGG`."
+            },
+            "pandas": {
+              "title": "pandas: the str accessor",
+              "md": "`s.str.strip()`, `s.str.replace(\"-\", \"\")` and `s.str.upper()`. To glue rows together: `df.groupby(key)[col].agg(\", \".join)`."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Clean and join",
+      "minutes": 3,
+      "concepts": [
+        "text",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "sql-example",
+          "id": "ex-phone",
+          "caption": "Phone numbers, digits only",
+          "sql": [
+            "SELECT CompanyName,",
+            "       Phone,",
+            "       REPLACE(REPLACE(REPLACE(REPLACE(Phone, '(', ''), ')', ''), ' ', ''), '-', '') AS Digits",
+            "FROM dbo.Shippers",
+            "ORDER BY ShipperID;"
+          ],
+          "highlight": [
+            "REPLACE"
+          ],
+          "expected": {
+            "rowCount": 3,
+            "firstRows": [
+              [
+                "Speedy Express",
+                "(503) 555-9831",
+                "5035559831"
+              ]
+            ]
+          },
+          "tweaks": [
+            "Read it from the inside out: each REPLACE removes one kind of mark."
+          ]
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-join",
+          "caption": "Gluing text together",
+          "sql": [
+            "SELECT CompanyName,",
+            "       City + ', ' + Region AS WithPlus,",
+            "       CONCAT(City, ', ', Region) AS WithConcat",
+            "FROM dbo.Customers",
+            "WHERE CustomerID IN ('ALFKI', 'BOTTM')",
+            "ORDER BY CustomerID;"
+          ],
+          "highlight": [
+            "CONCAT"
+          ],
+          "expected": {
+            "rowCount": 2,
+            "firstRows": [
+              [
+                "Alfreds Futterkiste",
+                null,
+                "Berlin, "
+              ],
+              [
+                "Bottom-Dollar Markets",
+                "Tsawassen, BC",
+                "Tsawassen, BC"
+              ]
+            ]
+          }
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "+ and NULL",
+          "md": "Alfreds has no Region. With `+`, one NULL makes the whole text NULL. `CONCAT` treats a NULL as empty text, which here leaves a comma hanging."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-agg",
+          "caption": "Many rows, one line",
+          "sql": [
+            "SELECT STRING_AGG(CompanyName, ', ')",
+            "         WITHIN GROUP (ORDER BY CompanyName) AS Carriers",
+            "FROM dbo.Shippers;"
+          ],
+          "highlight": [
+            "STRING_AGG",
+            "WITHIN GROUP"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                "Federal Shipping, Speedy Express, United Package"
+              ]
+            ]
+          }
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Spaces at the end",
+          "md": "SQL Server ignores spaces at the end when it compares with `=` or groups, so `'Tea '` equals `'Tea'`. A space at the front always counts."
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Predict, then write",
+      "minutes": 3,
+      "concepts": [
+        "text",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "p-plus",
+          "ask": "choice",
+          "question": "Berlin has no Region. What does `Place` show?",
+          "sql": [
+            "SELECT City + ', ' + Region AS Place",
+            "FROM dbo.Customers",
+            "WHERE CustomerID = 'ALFKI';"
+          ],
+          "choices": [
+            {
+              "text": "NULL",
+              "correct": true
+            },
+            {
+              "text": "Berlin, ",
+              "correct": false,
+              "why": "That is what CONCAT would give. + passes the NULL on."
+            },
+            {
+              "text": "Berlin",
+              "correct": false,
+              "why": "Nothing drops the comma for you, and + passes the NULL on."
+            }
+          ],
+          "explain": "Anything + NULL is NULL.",
+          "concepts": [
+            "text",
+            "nulls"
+          ],
+          "table": {
+            "columns": [
+              "City",
+              "Region"
+            ],
+            "rows": [
+              [
+                "Berlin",
+                null
+              ]
+            ]
+          },
+          "warmup": true
+        },
+        {
+          "type": "predict",
+          "id": "p-replace",
+          "ask": "value",
+          "question": "What does `Name` show?",
+          "sql": [
+            "SELECT REPLACE(TRIM(' T-ea '), '-', '') AS Name;"
+          ],
+          "answer": "Tea",
+          "cell": {
+            "row": 0,
+            "column": "Name"
+          },
+          "explain": "The spaces go first, then the hyphen.",
+          "concepts": [
+            "text",
+            "data-quality"
+          ],
+          "coach": "Work from the inside out."
+        },
+        {
+          "type": "write",
+          "id": "w-phone",
+          "prompt": "The mail room needs customers' phone numbers without punctuation. Rebuild the digits query from See it for customers in London (City 'London'): CompanyName, Phone and Digits (Phone without brackets, spaces or hyphens). Sort by CompanyName.",
+          "solution": [
+            "SELECT CompanyName,",
+            "       Phone,",
+            "       REPLACE(REPLACE(REPLACE(REPLACE(Phone, '(', ''), ')', ''), ' ', ''), '-', '') AS Digits",
+            "FROM dbo.Customers",
+            "WHERE City = 'London'",
+            "ORDER BY CompanyName;"
+          ],
+          "explain": "Four marks, four REPLACE calls, one inside another.",
+          "concepts": [
+            "text",
+            "data-quality"
+          ],
+          "expected": {
+            "rowCount": 6
+          },
+          "coach": "Four kinds of mark: ( ) a space and a hyphen.",
+          "example": "Removing dots and spaces from a code:\n\n`SELECT REPLACE(REPLACE('88.60 15', '.', ''), ' ', '');`",
+          "warmup": true
+        },
+        {
+          "type": "write",
+          "id": "w-agg",
+          "prompt": "The French desk wants one line per city. From `dbo.Customers`, for customers in France (Country 'France'), return City and Contacts: the ContactName values in that city, in A to Z order, separated by a comma and a space. Sort by City.",
+          "solution": [
+            "SELECT City,",
+            "       STRING_AGG(ContactName, ', ') WITHIN GROUP (ORDER BY ContactName) AS Contacts",
+            "FROM dbo.Customers",
+            "WHERE Country = 'France'",
+            "GROUP BY City",
+            "ORDER BY City;"
+          ],
+          "explain": "One group per city, one line of names per group.",
+          "concepts": [
+            "text",
+            "data-quality"
+          ],
+          "hint": "The list is an aggregate, like COUNT, so think about what makes one group."
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 1,
+      "concepts": [
+        "text",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "md": "Three clean-up requests. Solve any two."
+        },
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "TX1.1",
+            "TX1.2",
+            "TX1.3"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 1,
+      "concepts": [
+        "text",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-concat",
+          "ask": "value",
+          "question": "From memory: what does `Code` show?",
+          "sql": [
+            "SELECT CONCAT('A', NULL, 'B') AS Code;"
+          ],
+          "answer": "AB",
+          "cell": {
+            "row": 0,
+            "column": "Code"
+          },
+          "explain": "CONCAT treats NULL as empty text.",
+          "concepts": [
+            "text",
+            "nulls"
+          ],
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "`TRIM` cuts the ends, `REPLACE` swaps characters, `UPPER` and `LOWER` change case.",
+            "`+` with a NULL gives NULL. `CONCAT` does not.",
+            "`STRING_AGG` makes one line from many rows."
+          ],
+          "cheatsheet": [
+            "REPLACE(TRIM(Label), '-', '')",
+            "CONCAT(City, ', ', Country)",
+            "STRING_AGG(Name, ', ') WITHIN GROUP (ORDER BY Name)"
+          ],
+          "next": "tx-02-take-text-apart",
+          "sky": "Clean first, then count."
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "content-writer",
+    "notes": "All SQL checked with validate.js."
+  }
+}

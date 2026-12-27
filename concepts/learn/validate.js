@@ -19,13 +19,14 @@ const SITE = path.join(ROOT, 'site');
 const schema = JSON.parse(fs.readFileSync(path.join(__dirname, 'lesson.schema.json'), 'utf8'));
 const DATASETS = {
   northwind: { data: path.join(SITE, 'nw.json'), questions: path.join(SITE, 'questions.json') },
+  games: { data: path.join(SITE, 'datasets', 'games', 'data.json'), questions: path.join(SITE, 'datasets', 'games', 'questions.json') },
   credit: { data: path.join(SITE, 'datasets', 'credit', 'data.json'), questions: path.join(SITE, 'datasets', 'credit', 'questions.json') },
 };
 const TOOL_KEYS = ['tableau', 'excel', 'sheets', 'powerbi', 'pandas', 'r'];   // tools a bridge callout may speak to
 // Known concept tags. New tags are allowed but flagged so the tag list stays small and consistent.
 const KNOWN_CONCEPTS = new Set(('select filter sort aggregate group-by having nulls case conditional-agg safe-divide join anti-join fan-out ' +
   'subquery correlated exists cte dates month-end data-quality window over window-vs-groupby window-order-of-ops partition-by row-number rank ' +
-  'dense-rank running-total window-frame lag-lead share-of-total top-n-per-group moving-average').split(' '));
+  'dense-rank running-total window-frame lag-lead share-of-total top-n-per-group moving-average text types').split(' '));
 
 /* ---------- 1. schema subset ---------- */
 function typeOf(v) { return v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v; }

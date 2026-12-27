@@ -527,7 +527,7 @@
             "ISNULL(ReportsTo, 0)",
             "UnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0)"
           ],
-          "next": "trn-03-dates-and-text",
+          "next": "sum-01-one-number",
           "sky": "ISNULL and NULLIF handle unknowns and zeros on purpose."
         }
       ]

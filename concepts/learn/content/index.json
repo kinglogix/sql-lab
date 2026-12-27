@@ -119,18 +119,16 @@
       "id": "transforming",
       "course": "intermediate",
       "title": "Transforming",
-      "summary": "Make new columns from math, keep NULLs from spoiling the answer, divide safely and work with dates and text.",
-      "minutes": 24,
+      "summary": "Make new columns from math, keep NULLs from spoiling the answer and divide safely.",
+      "minutes": 16,
       "dataset": "northwind",
       "exercises": "trn_exercises.json",
       "bankLessons": {
-        "trn-02-nulls-in-math": "TR2",
-        "trn-03-dates-and-text": "TR3"
+        "trn-02-nulls-in-math": "TR2"
       },
       "lessons": [
         "trn-01-calculated-columns.json",
-        "trn-02-nulls-in-math.json",
-        "trn-03-dates-and-text.json"
+        "trn-02-nulls-in-math.json"
       ]
     },
     {
@@ -173,6 +171,44 @@
       ],
       "moreExercises": [
         "jn2_exercises.json"
+      ]
+    },
+    {
+      "id": "dates",
+      "course": "intermediate",
+      "title": "Dates",
+      "summary": "Pull parts out of dates, catch whole months and count month by month.",
+      "minutes": 27,
+      "dataset": "northwind",
+      "exercises": "dt_exercises.json",
+      "bankLessons": {
+        "trn-03-dates-and-text": "TR3",
+        "dt-02-whole-months": "DT2",
+        "dt-03-month-by-month": "DT3"
+      },
+      "lessons": [
+        "trn-03-dates-and-text.json",
+        "dt-02-whole-months.json",
+        "dt-03-month-by-month.json"
+      ]
+    },
+    {
+      "id": "text",
+      "course": "intermediate",
+      "title": "Text",
+      "summary": "Clean text, take it apart and change types safely.",
+      "minutes": 30,
+      "dataset": "northwind",
+      "exercises": "tx_exercises.json",
+      "bankLessons": {
+        "tx-01-tidy-text": "TX1",
+        "tx-02-take-text-apart": "TX2",
+        "tx-03-change-types-safely": "TX3"
+      },
+      "lessons": [
+        "tx-01-tidy-text.json",
+        "tx-02-take-text-apart.json",
+        "tx-03-change-types-safely.json"
       ]
     }
   ]
