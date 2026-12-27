@@ -1,0 +1,458 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "jn-07-join-to-itself",
+  "topic": "joins",
+  "order": 7,
+  "title": "Join a table to itself",
+  "summary": "Use two nicknames to match rows of one table, such as employees and their managers.",
+  "dataset": "northwind",
+  "minutes": 9,
+  "difficulty": 3,
+  "concepts": [
+    "join"
+  ],
+  "prerequisites": {
+    "lessons": [
+      "jn-06-three-tables"
+    ],
+    "concepts": [
+      "join"
+    ]
+  },
+  "objectives": [
+    "Join a table to itself with two nicknames.",
+    "Keep the row with no parent using LEFT JOIN."
+  ],
+  "quickCheck": {
+    "intro": "Already match a table with itself? Get these two right on the first try and this lesson is done.",
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-rows",
+        "ask": "rowcount",
+        "question": "Of the nine employees, three report to Buchanan, five report to Fuller, and Fuller reports to nobody. How many rows does this return?",
+        "sql": [
+          "SELECT e.LastName,",
+          "       e.Title",
+          "FROM dbo.Employees AS e",
+          "INNER JOIN dbo.Employees AS m",
+          "    ON e.ReportsTo = m.EmployeeID",
+          "WHERE m.LastName = 'Buchanan'",
+          "ORDER BY e.LastName;"
+        ],
+        "answer": 3,
+        "explain": "Three: one per person whose ReportsTo is Buchanan's ID.",
+        "concepts": [
+          "join"
+        ],
+        "difficulty": 1
+      },
+      {
+        "type": "write",
+        "id": "qc-write",
+        "prompt": "HR wants to know who reports straight to Fuller. From `dbo.Employees`, return `LastName` for every employee whose manager's LastName is 'Fuller'. The manager's ID is in `ReportsTo`. Sort by LastName.",
+        "solution": [
+          "SELECT e.LastName",
+          "FROM dbo.Employees AS e",
+          "INNER JOIN dbo.Employees AS m",
+          "    ON e.ReportsTo = m.EmployeeID",
+          "WHERE m.LastName = 'Fuller'",
+          "ORDER BY e.LastName;"
+        ],
+        "expected": {
+          "rowCount": 5,
+          "firstRows": [
+            [
+              "Buchanan"
+            ],
+            [
+              "Callahan"
+            ]
+          ]
+        },
+        "explain": "Five people.",
+        "concepts": [
+          "join"
+        ],
+        "difficulty": 2,
+        "hint": "You need one copy for the employee and one for the manager. Which one do you test?"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Understand the idea",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "**Which pot did each aloe come from?** Every row holds the number of its parent, in the same table."
+        },
+        {
+          "type": "visual",
+          "id": "cuttings",
+          "params": {},
+          "caption": "Two nicknames, one table.",
+          "alt": "Pots: Kitchen aloe (no parent), Office aloe from 1, Hall aloe from 1, Window aloe from 2. The table is laid out twice, as c and p. Lines follow each CutFrom number to that PotID. INNER JOIN gives three rows; LEFT JOIN keeps the Kitchen aloe too, with NULL."
+        },
+        {
+          "type": "text",
+          "md": "In Northwind, `Employees` has `ReportsTo`: the `EmployeeID` of each person's manager. Join the table to a second copy of itself. The nicknames say which copy is which."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: add the table twice",
+              "md": "You can drag the same table onto the canvas again. Tableau names it `Employees1`; in SQL you choose the nicknames yourself."
+            },
+            "excel": {
+              "title": "Excel: look up in the same table",
+              "md": "`=XLOOKUP([@ReportsTo], Employees[EmployeeID], Employees[LastName])` finds a manager in the list the row came from."
+            },
+            "sheets": {
+              "title": "Sheets: look up in the same list",
+              "md": "An `XLOOKUP` of ReportsTo against the ID column of the same sheet finds the manager."
+            },
+            "powerbi": {
+              "title": "Power BI: merge a query with itself",
+              "md": "In Power Query, Merge Queries lets you pick the same table as the second one."
+            },
+            "pandas": {
+              "title": "pandas: merge with itself",
+              "md": "`emp.merge(emp, left_on=\"ReportsTo\", right_on=\"EmployeeID\", how=\"left\", suffixes=(\"\", \"_mgr\"))`."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Run a worked example",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "HR wants an org list: each person beside their manager. `e` stands for the employee, `m` for the manager."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-all",
+          "caption": "Everyone and their manager",
+          "sql": [
+            "SELECT e.LastName,",
+            "       m.LastName AS Manager",
+            "FROM dbo.Employees AS e",
+            "LEFT JOIN dbo.Employees AS m",
+            "    ON e.ReportsTo = m.EmployeeID",
+            "ORDER BY e.EmployeeID;"
+          ],
+          "expected": {
+            "rowCount": 9,
+            "firstRows": [
+              [
+                "Davolio",
+                "Fuller"
+              ],
+              [
+                "Fuller",
+                null
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change `LEFT` to `INNER`. Who goes missing?"
+          ]
+        },
+        {
+          "type": "text",
+          "md": "Test the manager's copy to ask a question about managers."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-buchanan",
+          "caption": "Who reports to Buchanan",
+          "sql": [
+            "SELECT e.LastName,",
+            "       e.Title",
+            "FROM dbo.Employees AS e",
+            "INNER JOIN dbo.Employees AS m",
+            "    ON e.ReportsTo = m.EmployeeID",
+            "WHERE m.LastName = 'Buchanan'",
+            "ORDER BY e.LastName;"
+          ],
+          "expected": {
+            "rowCount": 3,
+            "firstRows": [
+              [
+                "Dodsworth",
+                "Sales Representative"
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change 'Buchanan' to 'Fuller'."
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "The boss has no boss",
+          "md": "Fuller's `ReportsTo` is NULL, so it matches nobody. An `INNER JOIN` drops him. Use `LEFT JOIN` when the list should hold everyone."
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Predict, then write",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "p-inner",
+          "ask": "rowcount",
+          "question": "Northwind has 9 employees, and only Fuller has no manager. How many rows does this return?",
+          "sql": [
+            "SELECT e.LastName,",
+            "       m.LastName AS Manager",
+            "FROM dbo.Employees AS e",
+            "INNER JOIN dbo.Employees AS m",
+            "    ON e.ReportsTo = m.EmployeeID;"
+          ],
+          "answer": 8,
+          "explain": "Eight: Fuller has nothing to match.",
+          "concepts": [
+            "join"
+          ],
+          "difficulty": 1,
+          "warmup": true,
+          "table": {
+            "caption": "dbo.Employees (4 of the 9 rows)",
+            "columns": [
+              "EmployeeID",
+              "LastName",
+              "ReportsTo"
+            ],
+            "rows": [
+              [
+                1,
+                "Davolio",
+                2
+              ],
+              [
+                2,
+                "Fuller",
+                null
+              ],
+              [
+                5,
+                "Buchanan",
+                2
+              ],
+              [
+                6,
+                "Suyama",
+                5
+              ]
+            ]
+          },
+          "coach": "Read ON from the employee side: whose ReportsTo finds an EmployeeID?"
+        },
+        {
+          "type": "predict",
+          "id": "p-name",
+          "ask": "choice",
+          "question": "Suyama reports to employee 5. What is in the `Manager` cell?",
+          "sql": [
+            "SELECT e.LastName,",
+            "       m.LastName AS Manager",
+            "FROM dbo.Employees AS e",
+            "INNER JOIN dbo.Employees AS m",
+            "    ON e.ReportsTo = m.EmployeeID",
+            "WHERE e.LastName = 'Suyama';"
+          ],
+          "cell": {
+            "row": 0,
+            "column": "Manager"
+          },
+          "choices": [
+            {
+              "text": "Buchanan",
+              "correct": true,
+              "value": "Buchanan"
+            },
+            {
+              "text": "Suyama",
+              "correct": false,
+              "value": "Suyama",
+              "why": "`m` is the manager's row, found by Suyama's ReportsTo."
+            },
+            {
+              "text": "Fuller",
+              "correct": false,
+              "value": "Fuller",
+              "why": "Fuller is Buchanan's manager, one step further up."
+            }
+          ],
+          "explain": "ReportsTo 5 matches EmployeeID 5, which is Buchanan.",
+          "concepts": [
+            "join"
+          ],
+          "difficulty": 1,
+          "table": {
+            "caption": "dbo.Employees (4 of the 9 rows)",
+            "columns": [
+              "EmployeeID",
+              "LastName",
+              "ReportsTo"
+            ],
+            "rows": [
+              [
+                1,
+                "Davolio",
+                2
+              ],
+              [
+                2,
+                "Fuller",
+                null
+              ],
+              [
+                5,
+                "Buchanan",
+                2
+              ],
+              [
+                6,
+                "Suyama",
+                5
+              ]
+            ]
+          }
+        },
+        {
+          "type": "write",
+          "id": "w-rebuild",
+          "prompt": "The London office wants its own org list. Rebuild the list from See it (`LastName` and `Manager`, every employee kept, sorted by EmployeeID) with one change: only employees whose City is 'London'.",
+          "solution": [
+            "SELECT e.LastName,",
+            "       m.LastName AS Manager",
+            "FROM dbo.Employees AS e",
+            "LEFT JOIN dbo.Employees AS m",
+            "    ON e.ReportsTo = m.EmployeeID",
+            "WHERE e.City = 'London'",
+            "ORDER BY e.EmployeeID;"
+          ],
+          "expected": {
+            "rowCount": 4
+          },
+          "explain": "Four people in London, each with a manager.",
+          "concepts": [
+            "join"
+          ],
+          "difficulty": 1,
+          "hint": "Both copies have a City. Whose city is being asked about?",
+          "warmup": true
+        },
+        {
+          "type": "write",
+          "id": "w-senior",
+          "prompt": "HR is looking at experience: who was hired before their own manager? From `dbo.Employees`, compare `HireDate`. Return: `LastName`, `HireDate`, `ManagerHireDate` (the manager's HireDate). Sort by LastName.",
+          "solution": [
+            "SELECT e.LastName,",
+            "       e.HireDate,",
+            "       m.HireDate AS ManagerHireDate",
+            "FROM dbo.Employees AS e",
+            "INNER JOIN dbo.Employees AS m",
+            "    ON e.ReportsTo = m.EmployeeID",
+            "WHERE e.HireDate < m.HireDate",
+            "ORDER BY e.LastName;"
+          ],
+          "expected": {
+            "rowCount": 2
+          },
+          "explain": "Davolio and Leverling joined before Fuller did.",
+          "concepts": [
+            "join"
+          ],
+          "difficulty": 2,
+          "hint": "Once a row holds both people, comparing them is an ordinary test."
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 1,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "A blank editor, checked for you. Solve any two to finish this step."
+        },
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "JN7.1",
+            "JN7.2",
+            "JN7.3"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 1,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-rows",
+          "ask": "rowcount",
+          "question": "From memory: 9 employees, one with no manager. How many rows does a LEFT JOIN to managers return?",
+          "sql": [
+            "SELECT e.LastName,",
+            "       m.LastName AS Manager",
+            "FROM dbo.Employees AS e",
+            "LEFT JOIN dbo.Employees AS m",
+            "    ON e.ReportsTo = m.EmployeeID",
+            "ORDER BY e.EmployeeID;"
+          ],
+          "answer": 9,
+          "explain": "Nine: LEFT JOIN keeps Fuller, with NULL.",
+          "concepts": [
+            "join"
+          ],
+          "difficulty": 1,
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "Give one table two nicknames and join it like two tables.",
+            "ON says which copy points to which: e.ReportsTo = m.EmployeeID.",
+            "LEFT JOIN keeps the row with no parent."
+          ],
+          "cheatsheet": [
+            "SELECT e.LastName,",
+            "       m.LastName AS Manager",
+            "FROM dbo.Employees AS e",
+            "LEFT JOIN dbo.Employees AS m",
+            "    ON e.ReportsTo = m.EmployeeID;"
+          ],
+          "next": "case-01-freight-bands",
+          "sky": "That is the joins done. Next: CASE WHEN."
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "content-writer",
+    "notes": "Course plan: joins. SQL checked with validate.js."
+  }
+}
