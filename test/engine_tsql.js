@@ -537,6 +537,23 @@ initSqlJs().then(SQL => {
   eq('other constants', rows("SELECT DISTINCT LEFT(City, 4) q, 1.5 a, NULL b, 'x' c, +1 d, CAST('2024-01-01' AS DATE) e, -1.5 f, 1 + 1 g FROM dbo.Customers WHERE City = 'London'"), [['Lond', 1.5, null, 'x', 1, '2024-01-01', -1.5, 2]]);
   eq('only constants', rows("SELECT DISTINCT 'a ' a, -1 b FROM dbo.Customers"), [['a ', -1]]);
 
+  // ---- TOP on one side of a stacked query
+  runs('TOP on the last side', 'SELECT City FROM dbo.Employees UNION ALL SELECT TOP 1 City FROM dbo.Suppliers', 10);
+  runs('TOP on the first side', 'SELECT TOP 1 City FROM dbo.Suppliers UNION ALL SELECT City FROM dbo.Employees', 10);
+  runs('TOP (n) on both, sorted', 'SELECT TOP 2 City FROM dbo.Employees UNION ALL SELECT TOP (3) City FROM dbo.Suppliers ORDER BY City DESC', 5);
+  runs('PERCENT on a side', 'SELECT TOP 10 PERCENT City FROM dbo.Employees UNION ALL SELECT TOP 10 PERCENT City FROM dbo.Suppliers', 4);
+  runs('TOP under INTERSECT', 'SELECT ProductName FROM dbo.Products WHERE CategoryID = 1 INTERSECT SELECT TOP 5 ProductName FROM dbo.Products', 2);
+  runs('TOP under EXCEPT', 'SELECT ProductName FROM dbo.Products WHERE CategoryID = 1 EXCEPT SELECT TOP 5 ProductName FROM dbo.Products', 10);
+  runs('TOP in a CTE', 'WITH a AS (SELECT TOP 1 City FROM dbo.Employees UNION ALL SELECT TOP 1 City FROM dbo.Suppliers) SELECT * FROM a', 2);
+  runs('TOP in a subquery', 'SELECT City, COUNT(*) n FROM (SELECT City FROM dbo.Customers UNION ALL SELECT TOP 5 City FROM dbo.Suppliers) x GROUP BY City', 73);
+  runs('WITH TIES inside a subquery side', 'SELECT City FROM dbo.Employees UNION ALL SELECT City FROM (SELECT TOP 2 WITH TIES City FROM dbo.Suppliers ORDER BY City) b', 11);
+  eq('a repeated heading is not renamed', q('SELECT TOP 1 City, City FROM dbo.Employees UNION ALL SELECT TOP 1 City, City FROM dbo.Suppliers').columns, ['City', 'City']);
+  rejects('WITH TIES on a bare side', 'SELECT City FROM dbo.Employees UNION ALL SELECT TOP 2 WITH TIES City FROM dbo.Suppliers ORDER BY City', 'not allowed without a corresponding ORDER BY');
+  rejects('ORDER BY in a side', 'SELECT TOP 2 City FROM dbo.Employees ORDER BY City UNION ALL SELECT City FROM dbo.Suppliers', 'put it in a subquery');
+  rejects('ORDER BY in a bracketed first side', '(SELECT TOP 1 City FROM dbo.Employees ORDER BY City) UNION ALL SELECT City FROM dbo.Suppliers', "Incorrect syntax near the keyword 'ORDER'");
+  rejects('ORDER BY in a bracketed second side', 'SELECT City FROM dbo.Employees UNION ALL (SELECT TOP 1 City FROM dbo.Suppliers ORDER BY City)', 'put it in a subquery');
+  runs('ORDER BY in a subquery side is fine', 'SELECT * FROM (SELECT TOP 2 City FROM dbo.Employees ORDER BY City) a UNION ALL SELECT * FROM (SELECT TOP 2 City FROM dbo.Suppliers ORDER BY City) b', 4);
+
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
   eq('games: Won is TINYINT so SUM works', Number.isFinite(E.run(g, 'SELECT SUM(Won) FROM dbo.MatchPlayers').rows[0][0]), true);

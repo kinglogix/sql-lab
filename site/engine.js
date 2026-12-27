@@ -1596,9 +1596,23 @@
       return out;
     });
   }
+  function topOfSide(part) {   // 'TIES', 'TOP' or null for one side of a stacked query
+    const sc = splitScopes(part)[0]; if (!sc) return null;
+    let i = nextSig(part, sc.s + 1); if (/^(DISTINCT|ALL)$/.test(W(part[i]) || '')) i = nextSig(part, i + 1);
+    if (W(part[i]) !== 'TOP') return null;
+    return part.slice(i, listStart(sc)).some(x => W(x) === 'TIES') ? 'TIES' : 'TOP';
+  }
+  function wrapTopSides(l) {
+    return eachStacked(l, core => {
+      const { parts, ops } = splitSetops(core), tops = parts.map(topOfSide);
+      if (!tops.some(Boolean)) return null;
+      if (tops.includes('TIES')) throw tsqlError('The TOP N WITH TIES clause is not allowed without a corresponding ORDER BY clause. A side of UNION, EXCEPT or INTERSECT has no ORDER BY of its own: put that SELECT in a subquery, such as SELECT * FROM (SELECT TOP 3 WITH TIES ... ORDER BY ...) AS t.');
+      return parts.map((p, n) => (n ? ` ${ops[n - 1]} ` : '') + (tops[n] ? `SELECT * FROM (${emit(passSelect(trimItems(p)))})` : emit(p).trim())).join('');
+    });
+  }
   function passSelect(items) {
-    return mapLists(items, l => {
-      let out = l; const scopes = splitScopes(out);
+    return mapLists(items, level => {
+      let out = wrapTopSides(level); const scopes = splitScopes(out);
       for (let i = scopes.length - 1; i >= 0; i--) { const sc = splitScopes(out)[i]; if (sc) out = rewriteSelect(out, sc); }
       return out;
     });
@@ -1945,7 +1959,7 @@
         const x = l[i], U = W(x);
         if (isOp(x, ';')) sorted = false;
         else if (U === 'ORDER' && W(l[nextSig(l, i + 1)]) === 'BY') sorted = true;
-        else if (sorted && SETOPS.has(U || '')) throw err(`Incorrect syntax near the keyword '${U}'. ORDER BY goes once, at the very end, after the last SELECT: it sorts the whole stacked result.`);
+        else if (sorted && SETOPS.has(U || '')) throw err(`Incorrect syntax near the keyword '${U}'. ORDER BY goes once, at the very end, after the last SELECT: it sorts the whole stacked result. To sort one side and keep its top rows, put it in a subquery: SELECT * FROM (SELECT TOP 3 ... ORDER BY ...) AS t.`);
         const g = l[nextSig(l, i + 1)];
         if (!U || x.k !== 'w' || !g || !g.g) continue;
         if (U === 'CAST' || U === 'TRY_CAST') {
@@ -2069,6 +2083,10 @@
       const x = l[i]; if (!x.g) continue;
       const before = l.slice(0, i).filter(isSig).pop(), after = l[nextSig(l, i + 1)];
       const first = outermost && !before;
+      // a side of a stacked query written in brackets has no ORDER BY of its own either
+      const side = (!before || SETOPS.has(W(before) || '') || W(before) === 'ALL') && (!after || SETOPS.has(W(after) || '') || W(after) === 'ORDER');
+      if (side && (SETOPS.has(W(before) || '') || W(before) === 'ALL' || SETOPS.has(W(after) || '')) && splitScopes(x.items).some(sc => sc.k.order !== undefined))
+        throw tsqlError("Incorrect syntax near the keyword 'ORDER'. A side of UNION, EXCEPT or INTERSECT has no ORDER BY of its own. To sort it and keep its top rows, put it in a subquery: SELECT * FROM (SELECT TOP 3 ... ORDER BY ...) AS t.");
       if (!first && isSubquery(x) && !SETOPS.has(W(before) || '') && W(before) !== 'ALL' && !SETOPS.has(W(after) || '')) {
         const scopes = splitScopes(x.items), top = sc => { let j = nextSig(sc.l, sc.s + 1); if (/^(DISTINCT|ALL)$/.test(W(sc.l[j]) || '')) j = nextSig(sc.l, j + 1); return W(sc.l[j]) === 'TOP'; };
         if (scopes.some(sc => sc.k.order !== undefined) && !scopes.some(sc => top(sc) || sc.k.offset !== undefined) && !x.items.some(y => W(y) === 'FOR'))
@@ -2144,7 +2162,8 @@
   }
   // Column names that are only translation leftovers (the learner never typed them) read as SQL Server's "(No column name)".
   const cleanName = c => /__[A-Z]|\) COLLATE NOCASE|\(CASE |typeof\(|LENGTH\(RTRIM\(|IFNULL\(|COALESCE\(__|^\(CASE WHEN/.test(c) ? '(No column name)' : c;
-  const cleanColumns = cols => cols.map(cleanName);
+  // SQLite names a second column of the same name "City:1" when it passes through SELECT *
+  const cleanColumns = cols => cols.map(c => { const m = /^(.*):\d+$/.exec(c); return cleanName(m && cols.includes(m[1]) ? m[1] : c); });
 
   // ---------------------------------------------------------------- plain words for a query that can't run
   // plainProblem names the first thing wrong with how the query is put together, in words a beginner knows. It points at the
