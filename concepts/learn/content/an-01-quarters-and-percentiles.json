@@ -1,0 +1,452 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "an-01-quarters-and-percentiles",
+  "topic": "analysis",
+  "order": 1,
+  "title": "Quarters and percentiles",
+  "summary": "Cut rows into equal groups, place a value among the others and find the middle one.",
+  "dataset": "northwind",
+  "minutes": 12,
+  "difficulty": 3,
+  "concepts": [
+    "window",
+    "rank"
+  ],
+  "prerequisites": {
+    "lessons": [
+      "wf-06-share-and-top-n"
+    ],
+    "concepts": [
+      "window",
+      "rank",
+      "cte"
+    ]
+  },
+  "objectives": [
+    "Split rows into groups with NTILE.",
+    "Place a value with PERCENT_RANK and find a median."
+  ],
+  "quickCheck": {
+    "intro": "Already cut data into quarters? Get these two right on the first try and this lesson is done.",
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-ten",
+        "ask": "value",
+        "question": "Ten products go into four groups. What is `InFirst`?",
+        "sql": [
+          "WITH grouped AS (",
+          "    SELECT NTILE(4) OVER (ORDER BY ProductID) AS Quarter",
+          "    FROM dbo.Products",
+          "    WHERE ProductID <= 10",
+          ")",
+          "SELECT COUNT(*) AS InFirst",
+          "FROM grouped",
+          "WHERE Quarter = 1;"
+        ],
+        "answer": 3,
+        "cell": {
+          "row": 0,
+          "column": "InFirst"
+        },
+        "explain": "Ten is 3, 3, 2, 2: the first groups take the extra rows.",
+        "concepts": [
+          "window",
+          "rank"
+        ],
+        "difficulty": 2
+      },
+      {
+        "type": "write",
+        "id": "qc-write",
+        "prompt": "The seafood buyer wants the range priced in four tiers. From `dbo.Products`, for CategoryID 8, return `ProductName`, `UnitPrice` and `Quarter` (1 to 4, dearest first; ties by ProductID). Sort by UnitPrice, highest first, then ProductID.",
+        "solution": [
+          "SELECT ProductName, UnitPrice,",
+          "       NTILE(4) OVER (ORDER BY UnitPrice DESC, ProductID) AS Quarter",
+          "FROM dbo.Products",
+          "WHERE CategoryID = 8",
+          "ORDER BY UnitPrice DESC, ProductID;"
+        ],
+        "expected": {
+          "rowCount": 12,
+          "firstRows": [
+            [
+              "Carnarvon Tigers",
+              62.5,
+              1
+            ],
+            [
+              "Ikura",
+              31,
+              1
+            ]
+          ]
+        },
+        "explain": "Twelve products, three in each quarter.",
+        "concepts": [
+          "window",
+          "rank"
+        ],
+        "difficulty": 2
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Understand the idea",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "**Which quarter is this in?** When a list is long, its place among the others says more than the number."
+        },
+        {
+          "type": "visual",
+          "id": "four-trays",
+          "params": {},
+          "caption": "Line up, then deal into groups.",
+          "alt": "Eight seedlings with heights 52, 44, 38, 31, 25, 18, 12 and 9 are lined up tallest first. NTILE(4) puts two in each of four trays. NTILE(3) gives trays of three, three and two."
+        },
+        {
+          "type": "text",
+          "md": "`NTILE(4)` cuts the ordered rows into four groups. `PERCENT_RANK()` runs from 0 for the first row to 1 for the last. The median is the middle value: half the rows sit below it."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: quantiles",
+              "md": "Table calculations offer Percentile, and the Analytics pane draws a median line."
+            },
+            "excel": {
+              "title": "Excel: QUARTILE and MEDIAN",
+              "md": "`=MEDIAN` and `=PERCENTRANK.INC` answer the same questions. NTILE deals whole rows into groups, so equal values can land in different ones."
+            },
+            "sheets": {
+              "title": "Sheets: the same functions",
+              "md": "`=MEDIAN`, `=QUARTILE` and `=PERCENTRANK` work as in Excel."
+            },
+            "powerbi": {
+              "title": "Power BI: MEDIAN",
+              "md": "DAX has `MEDIAN` and `PERCENTILEX.INC`. Power Query has no NTILE, so ranks are used."
+            },
+            "pandas": {
+              "title": "pandas: qcut",
+              "md": "`pd.qcut(s, 4)` cuts by value, so equal values stay together. NTILE cuts by row count. `s.median()` is the median."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Run a worked example",
+      "minutes": 4,
+      "blocks": [
+        {
+          "type": "sql-example",
+          "id": "ex-ntile",
+          "caption": "Beverages in quarters",
+          "sql": [
+            "SELECT ProductName, UnitPrice,",
+            "       NTILE(4) OVER (ORDER BY UnitPrice DESC, ProductID) AS Quarter",
+            "FROM dbo.Products",
+            "WHERE CategoryID = 1",
+            "ORDER BY UnitPrice DESC, ProductID;"
+          ],
+          "expected": {
+            "rowCount": 12,
+            "firstRows": [
+              [
+                "Côte de Blaye",
+                263.5,
+                1
+              ],
+              [
+                "Ipoh Coffee",
+                46,
+                1
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change `NTILE(4)` to `NTILE(5)`. Which quarters get the extra products?",
+            "Look at the drinks priced 18.00. Did they all land in the same quarter?"
+          ]
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-pct",
+          "caption": "Where each price stands",
+          "sql": [
+            "SELECT ProductName, UnitPrice,",
+            "       ROUND(PERCENT_RANK() OVER (ORDER BY UnitPrice), 2) AS PctRank",
+            "FROM dbo.Products",
+            "WHERE CategoryID = 8",
+            "ORDER BY UnitPrice, ProductID;"
+          ],
+          "expected": {
+            "rowCount": 12,
+            "firstRows": [
+              [
+                "Konbu",
+                6,
+                0
+              ],
+              [
+                "Rogede sild",
+                9.5,
+                0.09
+              ]
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "md": "For a median, number the sorted rows and count them. With an odd count there is one middle row, with an even count two, so average what you find. SQL Server also has `PERCENTILE_CONT`; this app cannot run it."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-median",
+          "caption": "Median freight to France, 1997",
+          "sql": [
+            "WITH numbered AS (",
+            "    SELECT Freight,",
+            "           ROW_NUMBER() OVER (ORDER BY Freight) AS n,",
+            "           COUNT(*) OVER () AS total",
+            "    FROM dbo.Orders",
+            "    WHERE ShipCountry = 'France'",
+            "      AND OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'",
+            ")",
+            "SELECT AVG(Freight) AS Median",
+            "FROM numbered",
+            "WHERE n IN ((total + 1) / 2, (total + 2) / 2);"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "rows": [
+              [
+                25.09
+              ]
+            ]
+          },
+          "tweaks": [
+            "Change `AVG(Freight) AS Median` to `*` and see which row is the middle one."
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "NTILE splits ties",
+          "md": "NTILE only counts rows. Equal values can fall in two groups, so end the ORDER BY with a key to keep it steady, and use RANK or PERCENT_RANK when equal values must stay together."
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Predict, then write",
+      "minutes": 4,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "p-three",
+          "ask": "value",
+          "question": "Eight products are cut into three groups. What is `InLast`?",
+          "sql": [
+            "WITH grouped AS (",
+            "    SELECT NTILE(3) OVER (ORDER BY ProductID) AS Third",
+            "    FROM dbo.Products",
+            "    WHERE ProductID <= 8",
+            ")",
+            "SELECT COUNT(*) AS InLast",
+            "FROM grouped",
+            "WHERE Third = 3;"
+          ],
+          "answer": 2,
+          "cell": {
+            "row": 0,
+            "column": "InLast"
+          },
+          "explain": "Three, three, two.",
+          "coach": "Divide, then give the leftover rows to the first groups.",
+          "concepts": [
+            "window",
+            "rank"
+          ],
+          "difficulty": 2,
+          "warmup": true
+        },
+        {
+          "type": "predict",
+          "id": "p-first",
+          "ask": "value",
+          "question": "Four prices are ranked from cheapest. What is `PctRank` on the first row?",
+          "sql": [
+            "SELECT ProductName,",
+            "       PERCENT_RANK() OVER (ORDER BY UnitPrice) AS PctRank",
+            "FROM dbo.Products",
+            "WHERE ProductID <= 4",
+            "ORDER BY UnitPrice, ProductID;"
+          ],
+          "answer": 0,
+          "cell": {
+            "row": 0,
+            "column": "PctRank"
+          },
+          "explain": "The first row is always 0, and the last is 1.",
+          "concepts": [
+            "window",
+            "rank"
+          ],
+          "difficulty": 2
+        },
+        {
+          "type": "write",
+          "id": "w-sweets",
+          "prompt": "The confectionery buyer (CategoryID 3) wants the same four tiers. From `dbo.Products`, return `ProductName`, `UnitPrice` and `Quarter`, dearest first, ties by ProductID. Sort by UnitPrice, highest first, then ProductID.",
+          "solution": [
+            "SELECT ProductName, UnitPrice,",
+            "       NTILE(4) OVER (ORDER BY UnitPrice DESC, ProductID) AS Quarter",
+            "FROM dbo.Products",
+            "WHERE CategoryID = 3",
+            "ORDER BY UnitPrice DESC, ProductID;"
+          ],
+          "expected": {
+            "rowCount": 13,
+            "firstRows": [
+              [
+                "Sir Rodney's Marmalade",
+                81,
+                1
+              ],
+              [
+                "Tarte au sucre",
+                49.3,
+                1
+              ]
+            ]
+          },
+          "explain": "13 products: the first quarter holds four.",
+          "hint": "The order inside OVER decides the groups. The last ORDER BY only sorts what you see.",
+          "concepts": [
+            "window",
+            "rank"
+          ],
+          "difficulty": 2,
+          "warmup": true
+        },
+        {
+          "type": "write",
+          "id": "w-median",
+          "prompt": "Condiments are up for a price review. What is the median UnitPrice in `dbo.Products` for CategoryID 2? Return one value named `Median`.",
+          "solution": [
+            "WITH numbered AS (",
+            "    SELECT UnitPrice,",
+            "           ROW_NUMBER() OVER (ORDER BY UnitPrice) AS n,",
+            "           COUNT(*) OVER () AS total",
+            "    FROM dbo.Products",
+            "    WHERE CategoryID = 2",
+            ")",
+            "SELECT AVG(UnitPrice) AS Median",
+            "FROM numbered",
+            "WHERE n IN ((total + 1) / 2, (total + 2) / 2);"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "rows": [
+              [
+                21.200000000000003
+              ]
+            ]
+          },
+          "explain": "Twelve prices, so the two in the middle are averaged.",
+          "hint": "How many rows are there, and which are in the middle?",
+          "concepts": [
+            "window",
+            "rank"
+          ],
+          "difficulty": 2
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 1,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "A blank editor, checked for you. Solve any two to finish this step."
+        },
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "AN1.1",
+            "AN1.2",
+            "AN1.3"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 1,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-nine",
+          "ask": "value",
+          "question": "From memory: nine products are cut into four groups. What is `InFirst`?",
+          "sql": [
+            "WITH grouped AS (",
+            "    SELECT NTILE(4) OVER (ORDER BY ProductID) AS Quarter",
+            "    FROM dbo.Products",
+            "    WHERE ProductID <= 9",
+            ")",
+            "SELECT COUNT(*) AS InFirst",
+            "FROM grouped",
+            "WHERE Quarter = 1;"
+          ],
+          "answer": 3,
+          "cell": {
+            "row": 0,
+            "column": "InFirst"
+          },
+          "explain": "Nine is 3, 2, 2, 2.",
+          "concepts": [
+            "window",
+            "rank"
+          ],
+          "difficulty": 2,
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "NTILE(n) deals ordered rows into n groups; early groups take the extras.",
+            "PERCENT_RANK runs from 0 to 1.",
+            "Median: the middle row, or the average of the two middle rows.",
+            "Ties can straddle an NTILE boundary."
+          ],
+          "cheatsheet": [
+            "NTILE(4) OVER (ORDER BY UnitPrice DESC, ProductID)",
+            "PERCENT_RANK() OVER (ORDER BY UnitPrice)"
+          ],
+          "next": "an-02-streaks-and-gaps",
+          "sky": "Placed among the others. Next: runs of days."
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "content-writer",
+    "notes": "Course plan. SQL checked with validate.js."
+  }
+}

@@ -23,7 +23,7 @@
       "id": "DT3",
       "module": "dates",
       "title": "Month by month",
-      "notes": "**One row for each month, named by its first day.**\n```sql\nDATEFROMPARTS(YEAR(d), MONTH(d), 1)   -- first day of the month\nEOMONTH(d)                             -- last day of the month\nDATEADD(month, 1, d)                   -- one month later\nLAG(COUNT(*)) OVER (ORDER BY ...)      -- the row above\n```\n- GROUP BY repeats the whole expression, not the alias.\n- A month with no rows does not appear at all."
+      "notes": "**One row for each month, named by its first day.**\n```sql\nDATEFROMPARTS(YEAR(d), MONTH(d), 1)   -- first day of the month\nEOMONTH(d)                             -- last day of the month\nDATEADD(month, 1, d)                   -- one month later\nDATEADD(day, -30, '1998-05-06')        -- 30 days earlier\n```\n- GROUP BY repeats the whole expression, not the alias.\n- A month with no rows does not appear at all."
     }
   ],
   "exercises": [
@@ -176,21 +176,20 @@
     {
       "lesson": "DT3",
       "id": "DT3.3",
-      "prompt": "The logistics lead asks how each month of the first half of 1997 compares with the month before it, inside that half year.\n\nReturn: OrderMonth (the first day of the month), TotalFreight (the sum of Freight) and MonthBefore (the TotalFreight of the previous row; NULL for January), from dbo.Orders, for OrderDate from January through June 1997. Sort by OrderMonth.",
-      "hint": "Get one row per month first. Then one function reads a value from the row above, once you tell it what order the rows are in.",
-      "check": "6 rows. January has NULL in MonthBefore.",
-      "note": "LAG reads the previous row in month order. Every month here has orders, so the previous row is the previous month.",
-      "short": "Freight beside the month before",
+      "prompt": "The sales manager wants the latest orders for a Monday meeting. Treat May 6, 1998 as today.\n\nReturn: OrderID, CustomerID and OrderDate, from dbo.Orders, for orders placed on or after the date 14 days before May 6, 1998. Sort by OrderDate, then OrderID.",
+      "hint": "Work out the starting date from today, and let SQL do the counting back.",
+      "check": "38 orders, from April 22 on.",
+      "note": "Moving the fixed date keeps the column in WHERE as it is.",
+      "short": "The last two weeks",
       "concepts": [
         "dates",
-        "group-by",
-        "lag-lead"
+        "filter"
       ],
-      "difficulty": 3,
+      "difficulty": 2,
       "queries": [
         {
           "label": "",
-          "tsql": "SELECT DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1) AS OrderMonth,\n       SUM(Freight) AS TotalFreight,\n       LAG(SUM(Freight)) OVER (ORDER BY DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1)) AS MonthBefore\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01' AND OrderDate < '1997-07-01'\nGROUP BY DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1)\nORDER BY OrderMonth;"
+          "tsql": "SELECT OrderID, CustomerID, OrderDate\nFROM dbo.Orders\nWHERE OrderDate >= DATEADD(day, -14, '1998-05-06')\nORDER BY OrderDate, OrderID;"
         }
       ]
     }

@@ -18,6 +18,24 @@
       "module": "course",
       "title": "Text in the arena",
       "notes": "**Cut, clean and join names.**\n```sql\nLEFT(Name, CHARINDEX(':', Name) - 1)\nUPPER(REPLACE(Map, ' ', '-'))\nSTRING_AGG(Name, ', ') WITHIN GROUP (ORDER BY Name)\nTRY_CAST(RIGHT(Handle, 2) AS INT)\n```"
+    },
+    {
+      "id": "G14",
+      "module": "course",
+      "title": "Stacking in the arena",
+      "notes": "**One list from two queries.**\n```sql\nUNION ALL   -- keep every row\nUNION       -- remove repeats\nEXCEPT      -- in the first, not the second\nINTERSECT   -- in both\n```"
+    },
+    {
+      "id": "G15",
+      "module": "course",
+      "title": "Checking in the arena",
+      "notes": "**Find repeats and check totals.**\n```sql\nGROUP BY ... HAVING COUNT(*) > 1\nROW_NUMBER() OVER (PARTITION BY ... ORDER BY key)\n-- count rows and totals before and after a join\n```"
+    },
+    {
+      "id": "G16",
+      "module": "course",
+      "title": "Analysis in the arena",
+      "notes": "**Quarters, streaks, retention and day lists.**\n```sql\nNTILE(4) OVER (ORDER BY x DESC, key)\nDATEADD(day, -ROW_NUMBER() OVER (ORDER BY d), d)\nWITH days AS (start UNION ALL step)\n```"
     }
   ],
   "exercises": [
@@ -178,6 +196,255 @@
         {
           "label": "",
           "tsql": "SELECT Handle,\n       TRY_CAST(RIGHT(Handle, 2) AS INT) AS Suffix\nFROM dbo.Players\nWHERE Country = 'JP'\n  AND Tier = 'Gold'\nORDER BY PlayerID;"
+        }
+      ]
+    },
+    {
+      "lesson": "G14",
+      "id": "G14.1",
+      "prompt": "The wiki editor wants one list of names to check the spelling of: characters and items together.\n\nReturn: Kind ('Character' or 'Item') and Name, from dbo.Characters and dbo.Items, for characters with Role 'Sniper' and items with Rarity 'Legendary'. Sort by Name.",
+      "hint": "Two tables, one list. How will a reader know which is which?",
+      "check": "Snipers and Legendary items in one A to Z list.",
+      "note": "A label in each half records the source.",
+      "short": "Everyone on the cast list",
+      "concepts": [
+        "select",
+        "filter"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT 'Character' AS Kind, Name FROM dbo.Characters WHERE Role = 'Sniper'\nUNION ALL\nSELECT 'Item', Name FROM dbo.Items WHERE Rarity = 'Legendary'\nORDER BY Name;"
+        }
+      ]
+    },
+    {
+      "lesson": "G14",
+      "id": "G14.2",
+      "prompt": "The community team wants to nudge accounts that signed up but never played a match.\n\nReturn: PlayerID, for players in dbo.Players with no row in dbo.MatchPlayers. Sort by PlayerID.",
+      "hint": "Think of two lists of player numbers.",
+      "check": "21 players.",
+      "note": "All players, take away those who played.",
+      "short": "Never played",
+      "concepts": [
+        "anti-join",
+        "select"
+      ],
+      "difficulty": 1,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT PlayerID FROM dbo.Players\nEXCEPT\nSELECT PlayerID FROM dbo.MatchPlayers\nORDER BY PlayerID;"
+        }
+      ]
+    },
+    {
+      "lesson": "G14",
+      "id": "G14.3",
+      "prompt": "A commentator asks which players have played on the Red team and also on the Blue team in Brawl matches of season 2.\n\nReturn: PlayerID, from dbo.MatchPlayers and dbo.Matches, for matches with Mode 'Brawl' and SeasonID 2. Team is 'Red' or 'Blue'. Sort by PlayerID.",
+      "hint": "One player needs rows of two kinds. Each kind is a list of its own.",
+      "check": "Only players with season 2 Brawl matches on both teams.",
+      "note": "INTERSECT keeps the players on both lists.",
+      "short": "Both sides of the arena",
+      "concepts": [
+        "join",
+        "filter"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT mp.PlayerID FROM dbo.MatchPlayers AS mp\nINNER JOIN dbo.Matches AS m ON m.MatchID = mp.MatchID\nWHERE m.Mode = 'Brawl' AND m.SeasonID = 2 AND mp.Team = 'Red'\nINTERSECT\nSELECT mp.PlayerID FROM dbo.MatchPlayers AS mp\nINNER JOIN dbo.Matches AS m ON m.MatchID = mp.MatchID\nWHERE m.Mode = 'Brawl' AND m.SeasonID = 2 AND mp.Team = 'Blue'\nORDER BY PlayerID;"
+        }
+      ]
+    },
+    {
+      "lesson": "G14",
+      "id": "G14.4",
+      "prompt": "The shop team wants countries where people play but nobody has ever bought a Legendary item.\n\nReturn: Country, each once, for countries of dbo.Players (leave out players with no Country) where no player has a purchase of an item with Rarity 'Legendary' (dbo.Purchases and dbo.Items; refunded purchases count). Sort by Country.",
+      "hint": "List every country first. Which countries must come off it?",
+      "check": "Countries with no Legendary purchase at all.",
+      "note": "Compare the full list with the list of buyers’ countries.",
+      "short": "Countries with players but no big buyers",
+      "concepts": [
+        "join",
+        "anti-join",
+        "nulls"
+      ],
+      "difficulty": 4,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT Country FROM dbo.Players WHERE Country IS NOT NULL\nEXCEPT\nSELECT p.Country\nFROM dbo.Players AS p\nINNER JOIN dbo.Purchases AS pu ON pu.PlayerID = p.PlayerID\nINNER JOIN dbo.Items AS i ON i.ItemID = pu.ItemID\nWHERE i.Rarity = 'Legendary'\nORDER BY Country;"
+        }
+      ]
+    },
+    {
+      "lesson": "G15",
+      "id": "G15.1",
+      "prompt": "Support is checking for double charges: any player with more than one purchase on the same day.\n\nReturn: PlayerID, PurchaseDay (the date of PurchasedAt) and Purchases (how many), from dbo.Purchases, only where there is more than one, for PurchasedAt in January 2026. Sort by PlayerID, then PurchaseDay.",
+      "hint": "PurchasedAt holds a time too. What has to match for two purchases to count as the same day?",
+      "check": "One row per player and day with two or more.",
+      "note": "Cut the time off before grouping.",
+      "short": "Shopping twice in a day",
+      "concepts": [
+        "data-quality",
+        "having",
+        "dates"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT PlayerID, CAST(PurchasedAt AS DATE) AS PurchaseDay, COUNT(*) AS Purchases\nFROM dbo.Purchases\nWHERE PurchasedAt >= '2026-01-01' AND PurchasedAt < '2026-02-01'\nGROUP BY PlayerID, CAST(PurchasedAt AS DATE)\nHAVING COUNT(*) > 1\nORDER BY PlayerID, PurchaseDay;"
+        }
+      ]
+    },
+    {
+      "lesson": "G15",
+      "id": "G15.2",
+      "prompt": "The wiki is adding a line to each role page about the character who arrived first.\n\nReturn: Role, Name and ReleasedOn, one row for each Role in dbo.Characters: the earliest ReleasedOn (ties by CharacterID). Sort by Role.",
+      "hint": "Each role has several characters. Decide the order that puts the one you want first.",
+      "check": "5 roles.",
+      "note": "Number inside each role, keep number 1.",
+      "short": "First character in each role",
+      "concepts": [
+        "data-quality",
+        "row-number",
+        "cte"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH numbered AS (\n    SELECT Role, Name, ReleasedOn,\n           ROW_NUMBER() OVER (PARTITION BY Role ORDER BY ReleasedOn, CharacterID) AS n\n    FROM dbo.Characters\n)\nSELECT Role, Name, ReleasedOn\nFROM numbered\nWHERE n = 1\nORDER BY Role;"
+        }
+      ]
+    },
+    {
+      "lesson": "G15",
+      "id": "G15.3",
+      "prompt": "Finance wants proof that joining purchases to items loses no purchases and no gems.\n\nReturn: two rows with Step, RowsCounted and Gems. One row has Step 'Before join' (dbo.Purchases alone), one has Step 'After join' (inner joined to dbo.Items on ItemID). Sort by Step.",
+      "hint": "Ask the same two things twice, once with the join and once without.",
+      "check": "2 rows that agree.",
+      "note": "Matching rows and totals mean the join is safe.",
+      "short": "Gems that match",
+      "concepts": [
+        "data-quality",
+        "fan-out"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT 'Before join' AS Step, COUNT(*) AS RowsCounted, SUM(Gems) AS Gems\nFROM dbo.Purchases\nUNION ALL\nSELECT 'After join', COUNT(*), SUM(pu.Gems)\nFROM dbo.Purchases AS pu\nINNER JOIN dbo.Items AS i ON i.ItemID = pu.ItemID\nORDER BY Step;"
+        }
+      ]
+    },
+    {
+      "lesson": "G15",
+      "id": "G15.4",
+      "prompt": "A dashboard's tier counts do not add up to the number of accounts, because some players have never been ranked.\n\nReturn: Tier (shown as 'Unranked' where Tier is NULL) and Players (how many), from dbo.Players. Sort by Players, most first, then Tier.",
+      "hint": "Empty values still form a group. Check that the counts add to everyone.",
+      "check": "The counts add to 200.",
+      "note": "Every account lands in exactly one row.",
+      "short": "Every player in a tier",
+      "concepts": [
+        "data-quality",
+        "nulls",
+        "group-by"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT ISNULL(Tier, 'Unranked') AS Tier, COUNT(*) AS Players\nFROM dbo.Players\nGROUP BY ISNULL(Tier, 'Unranked')\nORDER BY Players DESC, Tier;"
+        }
+      ]
+    },
+    {
+      "lesson": "G16",
+      "id": "G16.1",
+      "prompt": "The shop lead wants to see the top quarter of spenders.\n\nReturn: PlayerID and Spent (sum of Gems), for players in the first of four equal groups by Spent, highest first (ties by PlayerID), from dbo.Purchases, counting only purchases with no RefundedAt. Sort by Spent, highest first, then PlayerID.",
+      "hint": "One total per player comes before any grouping into quarters.",
+      "check": "The top quarter of players who kept a purchase.",
+      "note": "NTILE runs over one row per player.",
+      "short": "Spenders in quarters",
+      "concepts": [
+        "window",
+        "rank",
+        "cte"
+      ],
+      "difficulty": 4,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH spend AS (\n    SELECT PlayerID, SUM(Gems) AS Spent\n    FROM dbo.Purchases\n    WHERE RefundedAt IS NULL\n    GROUP BY PlayerID\n),\ngrouped AS (\n    SELECT PlayerID, Spent, NTILE(4) OVER (ORDER BY Spent DESC, PlayerID) AS Quarter\n    FROM spend\n)\nSELECT PlayerID, Spent\nFROM grouped\nWHERE Quarter = 1\nORDER BY Spent DESC, PlayerID;"
+        }
+      ]
+    },
+    {
+      "lesson": "G16",
+      "id": "G16.2",
+      "prompt": "The retention team wants player 1197's runs of daily play in March 2026.\n\nReturn: FirstDay, LastDay and Days, one row for each run of calendar days with at least one match, for PlayerID 1197, from dbo.MatchPlayers and dbo.Matches (the date of PlayedAt). Sort by FirstDay.",
+      "hint": "Several matches can share a day. What should one row be before you look for runs?",
+      "check": "One row for each unbroken run.",
+      "note": "One row per day, then day minus its number.",
+      "short": "Days in a row",
+      "concepts": [
+        "window",
+        "row-number",
+        "dates",
+        "cte"
+      ],
+      "difficulty": 5,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH days AS (\n    SELECT DISTINCT CAST(m.PlayedAt AS DATE) AS PlayDay\n    FROM dbo.MatchPlayers AS mp\n    INNER JOIN dbo.Matches AS m ON m.MatchID = mp.MatchID\n    WHERE mp.PlayerID = 1197\n      AND m.PlayedAt >= '2026-03-01' AND m.PlayedAt < '2026-04-01'\n),\nmarked AS (\n    SELECT PlayDay, DATEADD(day, -ROW_NUMBER() OVER (ORDER BY PlayDay), PlayDay) AS Run\n    FROM days\n)\nSELECT MIN(PlayDay) AS FirstDay, MAX(PlayDay) AS LastDay, COUNT(*) AS Days\nFROM marked\nGROUP BY Run\nORDER BY FirstDay;"
+        }
+      ]
+    },
+    {
+      "lesson": "G16",
+      "id": "G16.3",
+      "prompt": "The community manager asks whether players who joined in the first quarter of 2026 were still playing from July.\n\nReturn: JoinMonth (the first day of the month of JoinedOn), Joined (players) and Active (how many of them have a match with PlayedAt on or after July 1, 2026), for JoinedOn from January through March 2026, from dbo.Players, dbo.MatchPlayers and dbo.Matches. Sort by JoinMonth.",
+      "hint": "Settle yes or no for each player before you count by month.",
+      "check": "3 months.",
+      "note": "One row per player, then group by month.",
+      "short": "Did new players stay?",
+      "concepts": [
+        "cte",
+        "dates",
+        "join"
+      ],
+      "difficulty": 4,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH later AS (\n    SELECT DISTINCT mp.PlayerID\n    FROM dbo.MatchPlayers AS mp\n    INNER JOIN dbo.Matches AS m ON m.MatchID = mp.MatchID\n    WHERE m.PlayedAt >= '2026-07-01'\n)\nSELECT DATEFROMPARTS(YEAR(p.JoinedOn), MONTH(p.JoinedOn), 1) AS JoinMonth,\n       COUNT(*) AS Joined,\n       COUNT(l.PlayerID) AS Active\nFROM dbo.Players AS p\nLEFT JOIN later AS l ON l.PlayerID = p.PlayerID\nWHERE p.JoinedOn >= '2026-01-01' AND p.JoinedOn < '2026-04-01'\nGROUP BY DATEFROMPARTS(YEAR(p.JoinedOn), MONTH(p.JoinedOn), 1)\nORDER BY JoinMonth;"
+        }
+      ]
+    },
+    {
+      "lesson": "G16",
+      "id": "G16.4",
+      "prompt": "The operations team wants matches per day for the two weeks from September 18 to October 1, 2026, with quiet days shown as 0.\n\nReturn: Day and Matches, from dbo.Matches (the date of PlayedAt), for every day from September 18 to October 1, 2026. Sort by Day.",
+      "hint": "A day with no matches has no row in the table. Where will its row come from?",
+      "check": "14 rows.",
+      "note": "Build the days first, then count matches against them.",
+      "short": "Every day of the launch week",
+      "concepts": [
+        "cte",
+        "dates",
+        "join"
+      ],
+      "difficulty": 4,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH days AS (\n    SELECT CAST('2026-09-18' AS DATE) AS Day\n    UNION ALL\n    SELECT DATEADD(day, 1, Day) FROM days WHERE Day < '2026-10-01'\n)\nSELECT d.Day, COUNT(m.MatchID) AS Matches\nFROM days AS d\nLEFT JOIN dbo.Matches AS m ON CAST(m.PlayedAt AS DATE) = d.Day\nGROUP BY d.Day\nORDER BY d.Day;"
         }
       ]
     }

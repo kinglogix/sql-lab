@@ -4,7 +4,7 @@
   "topic": "dates",
   "order": 3,
   "title": "Month by month",
-  "summary": "One row for each month, with the month before beside it.",
+  "summary": "One row for each month, and dates moved on or back.",
   "dataset": "northwind",
   "minutes": 10,
   "difficulty": 2,
@@ -195,32 +195,32 @@
         },
         {
           "type": "sql-example",
-          "id": "ex-lag",
-          "caption": "This month beside the one before",
+          "id": "ex-late",
+          "caption": "Still not shipped after 14 days",
           "sql": [
-            "SELECT DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1) AS OrderMonth,",
-            "       COUNT(*) AS Orders,",
-            "       LAG(COUNT(*)) OVER (ORDER BY DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1)) AS MonthBefore",
+            "SELECT OrderID,",
+            "       OrderDate",
             "FROM dbo.Orders",
-            "WHERE OrderDate >= '1997-01-01' AND OrderDate < '1997-05-01'",
-            "GROUP BY DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1)",
-            "ORDER BY OrderMonth;"
+            "WHERE ShippedDate IS NULL",
+            "  AND OrderDate <= DATEADD(day, -14, '1998-05-06')",
+            "ORDER BY OrderDate, OrderID;"
           ],
           "highlight": [
-            "LAG(COUNT(*)) OVER"
+            "DATEADD(day, -14, '1998-05-06')"
+          ],
+          "tweaks": [
+            "Change `-14` to `-7`. More orders are old enough."
           ],
           "expected": {
             "rowCount": 4,
             "firstRows": [
               [
-                "1997-01-01",
-                33,
-                null
+                11008,
+                "1998-04-08"
               ],
               [
-                "1997-02-01",
-                29,
-                33
+                11019,
+                "1998-04-13"
               ]
             ]
           }
@@ -228,14 +228,8 @@
         {
           "type": "callout",
           "variant": "tip",
-          "title": "LAG, for now",
-          "md": "`LAG(x) OVER (ORDER BY ...)` reads x from the row above, in that order. The window function lessons go further. The first row has nothing above it, so it shows NULL."
-        },
-        {
-          "type": "callout",
-          "variant": "mistake",
-          "title": "The row above is not always last month",
-          "md": "A month with no orders has no row at all. LAG then reads the month before that one. Check the labels before you compare."
+          "title": "Move the fixed date",
+          "md": "`DATEADD` also works in `WHERE`. A negative number steps back. Move the date you compare with, and leave the column as it is."
         }
       ]
     },
@@ -273,71 +267,21 @@
         },
         {
           "type": "predict",
-          "id": "p-lag",
-          "ask": "choice",
-          "question": "What does `MonthBefore` show on the row for March 1997?",
+          "id": "p-back",
+          "ask": "value",
+          "question": "What does `Since` show?",
           "sql": [
-            "SELECT DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1) AS OrderMonth,",
-            "       COUNT(*) AS Orders,",
-            "       LAG(COUNT(*)) OVER (ORDER BY DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1)) AS MonthBefore",
-            "FROM dbo.Orders",
-            "WHERE OrderDate >= '1997-01-01' AND OrderDate < '1997-05-01'",
-            "GROUP BY DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1)",
-            "ORDER BY OrderMonth;"
+            "SELECT DATEADD(day, -30, '1998-05-06') AS Since;"
           ],
-          "choices": [
-            {
-              "text": "29, the February count",
-              "correct": true,
-              "value": 29
-            },
-            {
-              "text": "30, the March count",
-              "correct": false,
-              "why": "That is March itself. LAG reads the row above.",
-              "value": 30
-            },
-            {
-              "text": "33, the January count",
-              "correct": false,
-              "why": "LAG goes back one row, not two.",
-              "value": 33
-            }
-          ],
-          "explain": "March sits under February.",
-          "concepts": [
-            "dates",
-            "lag-lead"
-          ],
+          "answer": "1998-04-06",
           "cell": {
-            "row": 2,
-            "column": "MonthBefore"
+            "row": 0,
+            "column": "Since"
           },
-          "table": {
-            "caption": "Orders per month",
-            "columns": [
-              "OrderMonth",
-              "Orders"
-            ],
-            "rows": [
-              [
-                "1997-01-01",
-                33
-              ],
-              [
-                "1997-02-01",
-                29
-              ],
-              [
-                "1997-03-01",
-                30
-              ],
-              [
-                "1997-04-01",
-                31
-              ]
-            ]
-          }
+          "explain": "Six days back reaches April 30, and 24 more reach April 6.",
+          "concepts": [
+            "dates"
+          ]
         },
         {
           "type": "write",
@@ -450,12 +394,13 @@
             "Label a month by its first day: `DATEFROMPARTS(YEAR(d), MONTH(d), 1)`.",
             "GROUP BY repeats the expression. The alias is not allowed there.",
             "`DATEADD` moves a date, `EOMONTH` finds the last day.",
-            "`LAG` puts the row above beside this one."
+            "In WHERE, DATEADD moves a fixed date: a negative number steps back."
           ],
           "cheatsheet": [
             "DATEFROMPARTS(YEAR(d), MONTH(d), 1)",
             "EOMONTH(d)",
-            "DATEADD(month, 1, d)"
+            "DATEADD(month, 1, d)",
+            "WHERE d <= DATEADD(day, -30, '1998-05-06')"
           ],
           "next": "tx-01-tidy-text",
           "sky": "Name the month by its first day, year included."
