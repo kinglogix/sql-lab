@@ -68,7 +68,9 @@ async def solve(pg, f, level):
 async def read_it(pg, f):
     # the learner says what the result shows before the finding is written down; a wrong pick says why and waits
     if not await count(pg, '#findRead'): return
-    inside = await pg.evaluate("(() => { const c = document.querySelector('#findRead').getBoundingClientRect(), g = document.querySelector('#findRead .gridwrap'); if (!g) return false; const r = g.getBoundingClientRect(); return r.left >= c.left && r.right <= c.right && g.scrollWidth <= g.clientWidth + 1; })()")
+    labels = await pg.locator('#findRead .sproofk').all_inner_texts()
+    check(labels and labels[0].startswith('Your result') and (len(labels) == 1 or 'study’s table' in labels[1]), f'{f["id"]}: their own rows come first, each table is named {labels}')
+    inside = await pg.evaluate("(() => { const c = document.querySelector('#findRead').getBoundingClientRect(), g = document.querySelector('#findRead .gridwrap:not(.smine)'); if (!g) return false; const r = g.getBoundingClientRect(); return r.left >= c.left && r.right <= c.right && g.scrollWidth <= g.clientWidth + 1; })()")
     check(inside, f'{f["id"]}: the numbers are on screen, inside the card')
     ops, box = f['read']['options'], pg.locator('#findRead')
     check(not await count(pg, '#findFact') and f['finding'] not in await text(pg, '#drillv'), f'{f["id"]}: the finding waits for the reading')

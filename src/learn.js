@@ -495,12 +495,12 @@ function renderExample(b, lid, ds){
    renderTask(b, {onResult(ok, first)}) -> {el, check() -> true|false|null (null = nothing entered), attempted, ok} */
 function close2(a, b){ const x = Number(a), y = Number(b); if (String(a).trim() !== '' && !isNaN(x) && !isNaN(y)) return Math.abs(x - y) <= 0.0101; return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
 // One verdict everywhere: the rows, plus what the prompt states (order, headings, a named technique).
-function gradeTask(b, r, x, sql){ const c = NWEngine.grade(r, x, {db, sql, ref:sqlText(b.solution), prompt:b.prompt || b.question, order:b.order ?? (b.type === 'fill' && NWEngine.asksOrder(b.prompt) ? true : undefined), columns:b.columns, names:b.names, requires:b.requires});
+function gradeTask(b, r, x, sql, again){ const c = NWEngine.grade(r, x, {db, sql, ref:sqlText(b.solution), prompt:b.prompt || b.question, order:b.order ?? (b.type === 'fill' && NWEngine.asksOrder(b.prompt) ? true : undefined), columns:b.columns, names:b.names, requires:b.requires});
   // lessons show no Expected output tab, so point back at the task
   if (!c.pass) c.why = c.why.replace('Compare a few rows with the expected output.', 'Compare your rows with the task: which rows it asks for, and sorted which way.');
   const whole = !c.pass && !c.requirement ? wholeList(r, x, sql, sqlText(b.solution), b.seek) : '';
   if (whole) c.why = whole;
-  else if (!c.pass && !c.requirement) { const ref = sqlText(b.solution), say = NWEngine.classicNote(r, x, {db, sql, ref}) || coach(sql, ref, r, x); if (say) { c.why = say; c.coached = true; } }
+  else if (!c.pass && !c.requirement) { const ref = sqlText(b.solution), say = NWEngine.classicNote(r, x, {db, sql, ref}) || coach(sql, ref, r, x, again); if (say) { c.why = say; c.coached = true; } }
   if (c.pass) c.nulls = NWEngine.notInNote(sql);
   return c; }
 function lessonTip(msg, sql){ const t = errorTip(msg, sql, dsInfo[LDS].data); return t ? '<br>' + esc(t) : ''; }
@@ -558,6 +558,8 @@ function findIn(b, r, out){
   return true;
 }
 window.__findRow = findRow;   // test hook
+/* what the lesson needs, and anything on top of it said as extra */
+const solvedSay = pc => pc.n > pc.req ? `The ${pc.req} this lesson needs are done, plus ${pc.n - pc.req} extra.` : `${pc.n} of ${pc.req} solved for this lesson.`;
 function guidedRetry(lid, b){ return lid === DATA_LESSON && (b.type === 'fill' || b.type === 'write'); }
 function renderTask(b, opts={}){
   const T = {attempted:false, ok:false, n:0}; const box = el('div',{class:'task t-' + b.type,'data-block':b.id || ''});
@@ -639,14 +641,17 @@ function renderTask(b, opts={}){
       const sql = sc.replace(/\[\[(\w+)\]\]/g, (_, k) => vals[k]); const r = runOn(sql); const x = solRes();
       let ok = false, why = '', specific = false, nulls = '';
       if (r.error) { const tip = lessonTip(r.error, sql); specific = true; why = 'The query stopped with an error: ' + esc(r.error) + tip; }
-      else { const c = gradeTask(b, r, x, sql); ok = c.pass; nulls = c.nulls || ''; const comma = c.pass || c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = c.pass ? '' : esc(c.why) + comma; }
+      else { const c = gradeTask(b, r, x, sql, T.n > 0); ok = c.pass; nulls = c.nulls || ''; const comma = c.pass || c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement); why = c.pass ? '' : esc(c.why) + comma; }
       // the wrong gap's own clue comes first, beside the verdict; an error from one wrong word is about the word, not the whole query
       const off = ok || opts.guidedFill ? [] : (b.blanks || []).map((bl, i) => ({bl, i})).filter(({bl}) => String(vals[bl.name]).trim().replace(/\s+/g, ' ').toLowerCase() !== String(bl.answer).toLowerCase());
       const near = r.error && /^Did you mean /.test(errorTip(r.error, sql, dsInfo[LDS].data) || '') ? errorTip(r.error, sql, dsInfo[LDS].data) : '', clue = off.find(({bl}) => bl.hint);
       if (!ok && !opts.guidedFill && !(r && !r.error && specific)) {
+        const typed = off.length ? String(vals[off[0].bl.name]).trim().toUpperCase() : '', does = WORD_DOES[typed] && typed !== String(off[0].bl.answer).toUpperCase() ? WORD_DOES[typed] + ' ' : '';
         if (near) why = esc(near);
         else if (clue) why = (b.blanks.length > 1 ? `Blank ${clue.i + 1}: ` : '') + lmdInline(clue.bl.hint);
         else if (r.error && off.length) why = `${b.blanks.length > 1 ? `Blank ${off[0].i + 1}` : 'That word'} doesn’t fit there. Read the words on either side of it: what belongs between them?`;
+        if (!near && does) why = does + why;
+        if (T.n && b.example && !near) why += `<div class="ex second">${lmd(b.example)}</div>`;
         specific = true;
       }
       if (reflow) Object.values(inputs).forEach(i => i.dispatchEvent(new Event('input')));
@@ -705,9 +710,10 @@ function renderTask(b, opts={}){
       if (opts.onSubmit) opts.onSubmit(sql);
       const r = runOn(sql); out.textContent = ''; const x = runOn(sqlText(b.solution)); let ok = false, why = '', touch = '', specific = false, nulls = '';
       if (r.error) { const tip = lessonTip(r.error, sql); specific = true; why = 'Error: ' + esc(r.error) + tip; }
-      else { const c = gradeTask(b, r, x, sql); ok = c.pass; nulls = c.nulls || ''; touch = c.touch || ''; if (!ok) { const comma = c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement || c.coached); why = esc(c.why) + comma; } }
+      else { const c = gradeTask(b, r, x, sql, T.n > 0); ok = c.pass; nulls = c.nulls || ''; touch = c.touch || ''; if (!ok) { const comma = c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement || c.coached); why = esc(c.why) + comma; } }
       if (!r.error) out.append(resultBox(r, {max:20}));
       if (!ok && T.n >= 1) fb.dataset.sol = '1';
+      if (!ok && T.n === 1 && b.example) { const d = box.parentElement && box.parentElement.querySelector('.task-example'); if (d) d.open = true; }
       const solBtn = ok ? '' : !T.n ? (specific ? '' : '<div class="ex nudge">Read the question once more, then compare it with your result: which rows, and which columns?</div>')
         : (b.hint || !specific ? `<div class="ex stronger">${b.hint ? 'Hint: ' + lmdInline(b.hint) : 'Take it one clause at a time: which table, then which rows to keep, then what to show.'}</div>` : '') + `<details class="wsol"><summary>Show the answer</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>`;
       return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (touch ? ' ' + esc(touch) : '') + helped() : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? (findIn(b, r, out) ? '' : `<div class="ex">${lmd(b.explain)}</div>`) : '') + nulls);
@@ -1239,8 +1245,8 @@ function learnAfterPass(e){
   if (done) LRN.screenDue = x.lid;   // its own screen, once they step back to the lesson
   if (done) setTimeout(sectionMoment, 1800);   // after the pass has had its moment
   const pc = practiceCount(x.lid);
-  if (x.ds === LDS && pc.n >= pc.req) { const fn = () => backToLesson(); fn.label = 'Back to lesson →'; setStatus('pass', `✓ Correct. ${done ? 'Lesson complete!' : 'Practice step done.'} ${pc.n} of ${pc.req} solved.`, fn); }
-  else { const p = nwProg(); const nx = x.ids.find(id => p[id] !== 'done' && id !== e.id); if (nx) { const fn = () => { openEx(nx); learnCrumb(); }; fn.label = 'Next lesson question →'; setStatus('pass', `✓ Correct. ${pc.n} of ${pc.req} solved for this lesson.`, fn); }
+  if (x.ds === LDS && pc.n >= pc.req) { const fn = () => backToLesson(); fn.label = 'Back to lesson →'; setStatus('pass', `✓ Correct. ${done ? 'Lesson complete!' : 'Practice step done.'} ${solvedSay(pc)}`, fn); }
+  else { const p = nwProg(); const nx = x.ids.find(id => p[id] !== 'done' && id !== e.id); if (nx) { const fn = () => { openEx(nx); learnCrumb(); }; fn.label = 'Next lesson question →'; setStatus('pass', `✓ Correct. ${solvedSay(pc)}`, fn); }
     // phone: the crumb has scrolled away, so the pass panel carries the way back too
     const st = $('#status'); if (phone() && st && !st.querySelector('.lback')) st.append(el('button',{class:'btn ghost lback',id:'statusBack',text:'← Back to lesson',onclick:backToLesson})); }
 }

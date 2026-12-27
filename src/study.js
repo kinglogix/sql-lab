@@ -290,10 +290,18 @@
       reward: function reward(slot, fresh){
         slot.textContent = ''; if (!dayIsDone(rec())) return;
         if (f.read && rec().read == null) {   // they read their own result before the finding is written down
-          const q = el('section',{class:'hcard dayreward',id:'findRead','aria-label':'What it shows'}, el('span',{class:'heyebrow',text:'✓ Your query is right. Now read the numbers'}), el('p',{class:'sask',text:f.read.ask}));
+          const q = el('section',{class:'hcard dayreward',id:'findRead','aria-label':'What it shows'}, el('span',{class:'heyebrow',text:'✓ Your query is right'}), el('p',{class:'sask',text:f.read.ask}));
           slot.append(q);
           const r = runOn(f.evidence.sql);
-          if (!r.error) q.querySelector('.sask').before(el('p',{class:'sproofh',text:f.evidence.title}), gridWrapOf(r), el('details',{class:'sproof'}, el('summary',{text:'The query behind this table'}), lpre(f.evidence.sql)));
+          if (!r.error) q.querySelector('.sask').before(el('p',{class:'sproofk',text:'The study’s table, to compare with'}), el('p',{class:'sproofh',text:f.evidence.title}), gridWrapOf(r), el('details',{class:'sproof'}, el('summary',{text:'The query behind this table'}), lpre(f.evidence.sql)));
+          // what they wrote comes first, under its own name; the study's table is somebody else's query and says so
+          setTimeout(() => {
+            const g = q.isConnected && [...slot.parentNode.querySelectorAll('.gridwrap')].find(x => !q.contains(x)), k = q.querySelector('.sproofk'); if (!g || !k) return;
+            const rowsOf = x => [...x.querySelectorAll('tbody tr')].map(t => t.textContent).sort().join('|'), n = g.querySelectorAll('tbody tr').length;
+            if (rowsOf(g) === rowsOf(q.querySelector('.gridwrap'))) { k.textContent = 'Your result'; return; }
+            const mine = g.cloneNode(true); mine.classList.add('smine'); mine.setAttribute('aria-label', 'Your result');
+            k.before(el('p',{class:'sproofk',text:`Your result · ${plural(n, 'row')}`}), mine);
+          }, 0);
           choose(q, f.read.options, null, i => { putFind(c, f, {read:i}); setTimeout(() => reward(slot, true), skyRM() ? 0 : 900); });
           if (fresh) requestAnimationFrame(() => q.scrollIntoView({block:'start', behavior: skyRM() ? 'auto' : 'smooth'}));
           return;
@@ -327,6 +335,16 @@
       else { snd('disabled'); b.disabled = true; say.className = 'fb show no'; say.textContent = o.why; }
     }}); box.append(b); });
     return say;
+  }
+
+  /* one more question for anyone who wants it: written from a blank page, then compared. Never needed to file the case. */
+  function further(c){
+    const F = c.further; if (!F) return null;
+    const box = el('section',{class:'hcard sfurther',id:'caseFurther','aria-label':'One more look'}, el('span',{class:'heyebrow',text:'One more look, if you like'}), el('h2',{text:F.title}), el('p',{text:F.ask}),
+      el('button',{class:'btn swide',id:'furtherGo',type:'button',text:'Write it in the sandbox',onclick:() => { snd('select'); sandboxWith(F.start); }}));
+    const d = el('details',{class:'sproof'}, el('summary',{text:'Compare with the study’s answer'}));
+    d.addEventListener('toggle', () => { if (!d.open || d.dataset.in) return; d.dataset.in = '1'; const r = runOn(F.sql); if (!r.error) d.append(gridWrapOf(r)); d.append(el('p',{text:F.says}), lpre(F.sql)); });
+    box.append(d); return box;
   }
 
   function concludePage(){
@@ -380,6 +398,7 @@
       el('h3',{text:'My recommendation'}), el('p',{id:'fileRec',text:r.rec}),
       el('button',{class:'btn primary swide',id:'fileCopy',type:'button',text:'Copy as a summary',onclick:() => copy(summary(c), said)}), said,
       el('button',{class:'lnk',id:'fileQueries',type:'button','aria-expanded':'false',text:`See my ${c.findings.length} queries`,onclick:e => { queries.hidden = !queries.hidden; e.currentTarget.setAttribute('aria-expanded', String(!queries.hidden)); }}), queries));
+    const more = further(c); if (more) W.append(more);
   }
   function filesPage(){
     const W = frame('Case files', 'The shelf', ['The study', 'study']);
