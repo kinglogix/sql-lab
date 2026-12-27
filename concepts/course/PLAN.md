@@ -63,9 +63,10 @@ Every new lesson has 3 Northwind questions of its own (its practice step asks fo
 questions so no topic is empty in the other world. Real requests, different tables and values from the lesson, unambiguous, sort order stated only when graded.
 
 ## Order of work
-- [ ] Map and plumbing: stops, sections, optional section, Practice topics, skills, Reference, topic art, Starfall
-- [ ] Joins
-- [ ] Dates and text
-- [ ] Stacking, checking, analysis, challenges
-- [ ] Later lessons shortened
-- [ ] Independent learner walk-through and answer check; then Kennis sees it before it goes live
+- [x] Map and plumbing: stops, sections, optional section, Practice topics, skills, Reference, topic art, Starfall
+- [x] Joins
+- [x] Dates and text
+- [x] Stacking, checking, analysis, challenges
+- [x] Later lessons shortened
+- [x] Independent learner walk-through and answer check
+- [ ] Kennis sees it, then it goes live
