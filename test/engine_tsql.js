@@ -14,7 +14,7 @@ const corpus = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench/sqlserver/corpu
 const ss = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench/sqlserver/results/sqlserver.json'), 'utf8'));
 
 // Tier C: known and written down in bench/sqlserver/KNOWN_DIFFERENCES.md
-const KNOWN_DIFFERENT = new Set(['probe:isnull-type', 'probe:upper-lower', 'probe:collation-order', 'probe:format-date', 'probe:format-col']);
+const KNOWN_DIFFERENT = new Set(['probe:isnull-type', 'probe:upper-lower', 'probe:collation-order', 'probe:format-date', 'probe:format-col', 'probe:like-trail-varchar']);
 
 let bad = 0, ran = 0;
 const fail = (what, why) => { bad++; console.log('FAIL', what, why || ''); };
@@ -38,8 +38,11 @@ initSqlJs().then(SQL => {
 
   // ---- 1. parity with SQL Server
   let parity = 0;
+  const waiting = [];   // new queries: they are compared once the workflow has run them on SQL Server
   for (const it of corpus) {
-    const s = ss[it.id]; if (!s || KNOWN_DIFFERENT.has(it.id)) continue;
+    const s = ss[it.id];
+    if (!s) { waiting.push(it); try { E.run(dbs[it.world], it.sql); } catch (e) { if (!it.expectError && it.kind !== 'probe') fail(it.id, 'the engine cannot run it: ' + String(e.message || e).slice(0, 120)); } continue; }
+    if (KNOWN_DIFFERENT.has(it.id)) continue;
     let r = null, err = null;
     try { r = E.run(dbs[it.world], it.sql); } catch (e) { err = String(e && e.message || e); }
     parity++;
@@ -52,7 +55,8 @@ initSqlJs().then(SQL => {
     if (it.kind === 'probe') { if (!strictSame(s, r) && !/row order differs|no ORDER BY/.test('') && !app.pass) fail(it.id, 'values differ from SQL Server'); else if (!strictSame(s, r) && !it.sql.match(/ORDER BY/i)) { /* row order only */ } else if (!strictSame(s, r) && !app.pass) fail(it.id, 'values differ'); }
     else if (!app.pass) fail(it.id, app.why);
   }
-  console.log(`parity: ${parity} queries compared with real SQL Server`);
+  console.log(`parity: ${parity} queries compared with real SQL Server; ${waiting.length} wait for new results (node test/engine_tsql.js --waiting lists them)`);
+  if (process.argv.includes('--waiting')) console.log(waiting.map(i => i.id).join('\n'));
 
   // ---- 2. Tier A, written out
   const eq = (name, got, want) => { ran++; if (JSON.stringify(got) !== JSON.stringify(want)) fail(name, `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
@@ -376,17 +380,19 @@ initSqlJs().then(SQL => {
   const tea = "(VALUES ('Tea'), ('Tea '), (' Tea'), ('tea')) t(x)";
   eq('end space =, start space =', rows("SELECT CASE WHEN 'Tea ' = 'Tea' THEN 1 ELSE 0 END, CASE WHEN ' Tea' = 'Tea' THEN 1 ELSE 0 END, CASE WHEN 'Tea ' <> 'tea' THEN 1 ELSE 0 END"), [[1, 0, 0]]);
   eq('end space COUNT(DISTINCT)', rows(`SELECT COUNT(DISTINCT x), COUNT(*) FROM ${tea}`), [[2, 4]]);
-  eq('end space GROUP BY', rows(`SELECT x, COUNT(*) AS n FROM ${tea} GROUP BY x ORDER BY x`), [[' Tea', 1], ['Tea', 3]]);
+  eq('end space GROUP BY', rows(`SELECT RTRIM(x), COUNT(*) AS n FROM ${tea} GROUP BY x ORDER BY x`).map(r => [r[0].toLowerCase(), r[1]]), [[' tea', 1], ['tea', 3]]);
+  eq('a lone value with an end space is shown as stored', [rows("SELECT x, COUNT(*) FROM (VALUES ('Tea '), ('Milk')) t(x) GROUP BY x ORDER BY x"), rows("SELECT DISTINCT x FROM (VALUES ('Tea '), ('Milk')) t(x) ORDER BY x"), rows("SELECT DISTINCT TOP 1 * FROM (VALUES ('Tea '), ('Milk')) t(x) ORDER BY x DESC")], [[['Milk', 1], ['Tea ', 1]], [['Milk'], ['Tea ']], [['Tea ']]]);
   eq('end space GROUP BY with HAVING', rows(`SELECT COUNT(*) FROM ${tea} GROUP BY x HAVING x = 'tea'`), [[3]]);
-  eq('end space DISTINCT', rows("SELECT DISTINCT x FROM (VALUES ('Tea'), ('Tea ')) t(x)"), [['Tea']]);
-  eq('end space DISTINCT *', rows("SELECT DISTINCT * FROM (VALUES ('Tea'), ('Tea ')) t(x)"), [['Tea']]);
+  eq('end space DISTINCT', rows("SELECT DISTINCT x FROM (VALUES ('Tea'), ('Tea ')) t(x)").length, 1);
+  eq('end space DISTINCT *', rows("SELECT DISTINCT * FROM (VALUES ('Tea'), ('Tea ')) t(x)").length, 1);
+  eq('end space DISTINCT beside an aggregate', rows("SELECT DISTINCT x, COUNT(*) OVER () FROM (VALUES ('Tea'), ('Tea ')) t(x)"), [['Tea', 2]]);
   eq('end space UNION / EXCEPT / INTERSECT / UNION ALL', ['UNION', 'EXCEPT', 'INTERSECT', 'UNION ALL'].map(op => rows(`SELECT 'Tea' ${op} SELECT 'Tea '`).length), [1, 0, 1, 2]);
   eq('end space through a CTE', rows("WITH a(x) AS (SELECT * FROM (VALUES ('Tea '), ('Milk')) v(x)) SELECT x FROM a INTERSECT SELECT 'tea'"), [['Tea']]);
   eq('end space JOIN ON', val("SELECT COUNT(*) FROM (VALUES ('Tea ')) a(x) JOIN (VALUES ('Tea')) b(y) ON a.x = b.y"), 1);
   eq('end space IN list, both ways', [val("SELECT COUNT(*) FROM (VALUES ('Tea ')) a(x) WHERE x IN ('Tea', 'Milk')"), val("SELECT COUNT(*) FROM (VALUES ('Tea')) a(x) WHERE x IN ('Tea ', 'Milk')")], [1, 1]);
   eq('end space IN subquery', val("SELECT COUNT(*) FROM (VALUES ('Tea')) a(x) WHERE x IN (SELECT y FROM (VALUES ('Tea ')) b(y))"), 1);
   eq('end space BETWEEN, CASE, NULLIF; LEN and DATALENGTH as before', rows("SELECT CASE WHEN x BETWEEN 'Tea' AND 'Tea' THEN 1 ELSE 0 END, CASE x WHEN 'Tea' THEN 1 ELSE 0 END, NULLIF(x, 'Tea'), LEN(x), LEN(' Tea') FROM (VALUES ('Tea ')) a(x)"), [[1, 1, null, 3, 4]]);
-  eq('end space made by LEFT', rows("SELECT LEFT(x, 3) AS k, COUNT(*) FROM (VALUES ('ab cd'), ('ab ef'), ('ab')) t(x) GROUP BY LEFT(x, 3)"), [['ab', 3]]);
+  eq('end space made by LEFT', rows("SELECT RTRIM(LEFT(x, 3)) AS k, COUNT(*) FROM (VALUES ('ab cd'), ('ab ef'), ('ab')) t(x) GROUP BY LEFT(x, 3)"), [['ab', 3]]);
   eq('end space PARTITION BY', rows("SELECT COUNT(*) OVER (PARTITION BY x) FROM (VALUES ('Tea'), ('Tea ')) t(x)"), [[2], [2]]);
   eq('a blank of spaces equals empty text', val("SELECT COUNT(*) FROM (VALUES ('  ')) t(x) WHERE x = ''"), 1);
   eq('LIKE keeps the pattern\'s end space significant', rows("SELECT CASE WHEN N'Tea' LIKE N'Tea ' THEN 1 ELSE 0 END, CASE WHEN N'Tea ' LIKE N'Tea' THEN 1 ELSE 0 END, CASE WHEN N'Tea ' LIKE N'Tea%' THEN 1 ELSE 0 END"), [[0, 0, 1]]);

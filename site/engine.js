@@ -903,35 +903,45 @@
           if (changed) l[gi] = Object.assign({}, g, { items: body });
         }
       }
-      // GROUP BY, DISTINCT and the set operators: the key and what is shown of it are trimmed alike
+      // GROUP BY, DISTINCT and the set operators. A group or a DISTINCT row is keyed without the end spaces and still
+      // shows a value as it is stored; the two sides of UNION / EXCEPT / INTERSECT are trimmed themselves.
       for (let n = splitScopes(l).length - 1; n >= 0; n--) {
         let sc = splitScopes(l)[n];
-        const now = scopesOf(l, ctx, chain)[n].chain, keys = [];
+        const now = scopesOf(l, ctx, chain)[n].chain;
         const g = clause(sc, 'group');
         if (g) {
-          const next = wrapEach(splitCommas(l.slice(g[0], g[1])), it => { const t = trimmed(it, now); if (t) keys.push(canon(flat(it)).seq.join(' ')); return t; });
+          const next = wrapEach(splitCommas(l.slice(g[0], g[1])), it => trimmed(it, now));
           if (next) l = l.slice(0, g[0]).concat(P(' '), next, P(' '), l.slice(g[1]));
           sc = splitScopes(l)[n];
         }
-        const dup = dedupes(l, sc);
-        if (!dup && !keys.length) continue;
-        const ls = listStart(sc), le = listEnd(sc);
-        let k = 0;
-        const next = wrapEach(splitCommas(l.slice(ls, le)), it => {
-          const inf = itemInfo(it), F = flat(inf.expr); k++;
-          if (!F.length) return null;
+        if (!dedupes(l, sc)) continue;
+        const stacked = SETOPS.has(W(l[nextSig(l, sc.e)]) || '') || SETOPS.has(W(l[prevSig(l, sc.s - 1)]) || '') || W(l[prevSig(l, sc.s - 1)]) === 'ALL';
+        const ls = listStart(sc), le = listEnd(sc), items_ = splitCommas(l.slice(ls, le));
+        // the listed columns, a * written out: {expr, name, pad}
+        const cols = []; let any = false, plain = true;
+        items_.forEach((it, k) => {
+          const inf = itemInfo(it), F = flat(inf.expr); if (!F.length) return;
           if (isOp(F[F.length - 1], '*')) {
-            if (!dup) return null;
-            const cols = [];
-            for (const src of now[now.length - 1]) if (F.length === 1 || lname(F[0]) === src.alias) for (const [c, v] of sourceShapes(src, ctx, chain, new Set()) || []) cols.push({ from: src.alias, c, v });
-            if (!cols.some(c => c.v.pad)) return null;
-            return cols.map(c => { const ref = (c.from ? `[${c.from}].` : '') + `[${c.c}]`; return c.v.pad ? `RTRIM(${ref}) COLLATE NOCASE AS [${c.c}]` : ref; }).join(', ');
+            let found = 0;
+            for (const src of now[now.length - 1]) if (F.length === 1 || lname(F[0]) === src.alias) for (const [c, v] of sourceShapes(src, ctx, chain, new Set()) || []) { found++; any = any || v.pad; cols.push({ expr: (src.alias ? `[${src.alias}].` : '') + `[${c}]`, name: `[${c}]`, pad: v.pad }); }
+            if (!found) { plain = false; cols.push({ expr: txt(it), keep: txt(it) }); }
+            return;
           }
-          if (!(dup || keys.includes(canon(F).seq.join(' '))) || !shape(inf.expr, now).pad) return null;
-          const last = F[F.length - 1], name = inf.alias ? emit([inf.alias]) : isPlainCol(inf.expr) ? `[${idName(last)}]` : `[__X${k}]`;
-          return `RTRIM(${txt(inf.expr)})${dup ? ' COLLATE NOCASE' : ''} AS ${name}`;
+          const pad = shape(inf.expr, now).pad, last = F[F.length - 1];
+          any = any || pad;
+          if (hasAggF(F) || F.some(t => W(t) === 'OVER')) plain = false;
+          cols.push({ expr: txt(inf.expr), name: inf.alias ? emit([inf.alias]) : isPlainCol(inf.expr) ? `[${idName(last)}]` : `[__X${k + 1}]`, pad, keep: txt(it), fixed: F.length === 1 && (F[0].k === 'num' || F[0].k === 'str') });
         });
-        if (next) l = l.slice(0, ls).concat(next, P(' '), l.slice(le));
+        if (!any) continue;
+        const d = nextSig(l, sc.s + 1), keys = cols.filter(c => !c.fixed).map(c => c.pad ? `RTRIM(${c.expr})` : c.expr);
+        if (!stacked && plain && !g && keys.length && W(l[d]) === 'DISTINCT') {
+          const order = sc.k.order !== undefined ? sc.k.order : sc.e;
+          const list = cols.map(c => c.keep || c.expr).join(', ');
+          l = l.slice(0, d).concat(l.slice(d + 1, ls), P(list + ' '), l.slice(le, order), P(` GROUP BY ${keys.map(k => k + ' COLLATE NOCASE').join(', ')} `), l.slice(order));
+        } else {
+          const list = cols.map(c => c.pad ? `RTRIM(${c.expr}) COLLATE NOCASE AS ${c.name}` : c.keep || `${c.expr} AS ${c.name}`).join(', ');
+          l = l.slice(0, ls).concat(P(list + ' '), l.slice(le));
+        }
       }
       return l;
     };
