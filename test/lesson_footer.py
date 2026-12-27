@@ -59,7 +59,7 @@ async def check_footer(browser, size, width, height, theme):
     await assert_docked(page)
 
     if size == 'phone':
-        await page.get_by_role('button', name='Task 5').tap()
+        await page.get_by_role('button', name='Task 3').tap()
         editor = page.locator('#learnv .CodeMirror')
         await editor.scroll_into_view_if_needed()
         await editor.evaluate('(editor) => editor.CodeMirror.focus()')

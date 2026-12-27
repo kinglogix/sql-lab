@@ -6,7 +6,7 @@
   "title": "Handle missing values with CASE and ISNULL",
   "summary": "Show a readable fallback for NULL and apply reporting rules when other values matter too.",
   "dataset": "northwind",
-  "minutes": 21,
+  "minutes": 13,
   "difficulty": 2,
   "concepts": [
     "case",
@@ -89,13 +89,28 @@
         "expected": {
           "rowCount": 7,
           "firstRows": [
-            ["AROUT", "No region", "On file"],
-            ["BSBEV", "No region", "No fax"],
-            ["CONSH", "No region", "On file"]
+            [
+              "AROUT",
+              "No region",
+              "On file"
+            ],
+            [
+              "BSBEV",
+              "No region",
+              "No fax"
+            ],
+            [
+              "CONSH",
+              "No region",
+              "On file"
+            ]
           ]
         },
         "explain": "ISNULL fills one column while CASE labels the other. Neither changes the stored data.",
-        "concepts": ["case", "nulls"]
+        "concepts": [
+          "case",
+          "nulls"
+        ]
       }
     ]
   },
@@ -103,7 +118,7 @@
     {
       "kind": "understand",
       "title": "Understand the idea",
-      "minutes": 3,
+      "minutes": 2,
       "blocks": [
         {
           "type": "text",
@@ -118,51 +133,6 @@
         {
           "type": "text",
           "md": "`ISNULL(value, fallback)` gives the fallback only when the value is NULL. The fallback must fit the column’s type and length. For rules beyond one swap, use CASE:"
-        },
-        {
-          "type": "visual",
-          "id": "case-bands",
-          "caption": "IS NULL finds the missing fax.",
-          "alt": "Five customers with their fax number: ALFKI, ANATR, AROUT and BOTTM each have one, and ANTON has NULL. Beside them is a CASE with one rule, WHEN Fax IS NULL THEN 'No fax', and ELSE 'On file'. Each customer is tested in turn. The four with a number fall to ELSE and get On file. Then ANTON is highlighted: the IS NULL test is true for it, so it gets No fax.",
-          "params": {
-            "mode": "label",
-            "columns": [
-              "CustomerID",
-              "Fax"
-            ],
-            "column": "Fax",
-            "newColumn": "fax_status",
-            "rows": [
-              [
-                "ALFKI",
-                "030-0076545"
-              ],
-              [
-                "ANATR",
-                "(5) 555-3745"
-              ],
-              [
-                "ANTON",
-                null
-              ],
-              [
-                "AROUT",
-                "(171) 555-6750"
-              ],
-              [
-                "BOTTM",
-                "(604) 555-3745"
-              ]
-            ],
-            "bands": [
-              {
-                "when": "Fax IS NULL",
-                "label": "No fax",
-                "isNull": true
-              }
-            ],
-            "elseLabel": "On file"
-          }
         },
         {
           "type": "text",
@@ -195,11 +165,11 @@
     {
       "kind": "see",
       "title": "Run a worked example",
-      "minutes": 4,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
-          "md": "The same five customers as the picture. `ISNULL` gives one fallback for one column. `CASE` does the same job and can grow into more rules."
+          "md": "Five customers. `ISNULL` gives one fallback for one column. `CASE` does the same job and can grow into more rules."
         },
         {
           "type": "sql-example",
@@ -314,7 +284,7 @@
     {
       "kind": "try",
       "title": "Predict, then write",
-      "minutes": 6,
+      "minutes": 4,
       "blocks": [
         {
           "type": "predict",
@@ -361,113 +331,6 @@
           "warmup": true
         },
         {
-          "type": "predict",
-          "id": "p-first",
-          "ask": "choice",
-          "question": "ANTON has no fax and no region. Which label does this version give? The rules are in the opposite order from the example.",
-          "sql": [
-            "SELECT CASE",
-            "           WHEN Region IS NULL THEN 'Check region'",
-            "           WHEN Fax IS NULL THEN 'Get fax'",
-            "           ELSE 'Ready'",
-            "       END AS follow_up",
-            "FROM dbo.Customers",
-            "WHERE CustomerID = 'ANTON';"
-          ],
-          "cell": {
-            "row": 0,
-            "column": "follow_up"
-          },
-          "choices": [
-            {
-              "text": "Check region",
-              "value": "Check region",
-              "correct": true
-            },
-            {
-              "text": "Get fax",
-              "value": "Get fax",
-              "correct": false,
-              "why": "Both tests are true for ANTON, but the first true WHEN wins, and the region rule is first now."
-            },
-            {
-              "text": "Ready",
-              "value": "Ready",
-              "correct": false,
-              "why": "ELSE is only for rows where no WHEN is true. Both are true here."
-            }
-          ],
-          "explain": "Both rules match, and the first one listed wins. Rule order is part of the logic.",
-          "concepts": [
-            "case",
-            "nulls"
-          ],
-          "difficulty": 2,
-          "warmup": true
-        },
-        {
-          "type": "fill",
-          "id": "f-test",
-          "example": "This test finds orders that have no recorded shipping date.\n\n```sql\nSELECT OrderID,\n  CASE WHEN ShippedDate IS NULL\n       THEN 'Waiting'\n       ELSE 'Sent' END AS status\nFROM dbo.Orders;\n```",
-          "prompt": "Mark customers with no fax as Get fax. Fill in the test that matches a missing value.",
-          "scaffold": [
-            "SELECT CustomerID,",
-            "       CASE",
-            "           WHEN Fax [[test]] THEN 'Get fax'",
-            "           ELSE 'On file'",
-            "       END AS fax_status",
-            "FROM dbo.Customers",
-            "WHERE CustomerID IN ('COMMI', 'BERGS', 'HANAR', 'ISLAT')",
-            "ORDER BY CustomerID;"
-          ],
-          "blanks": [
-            {
-              "name": "test",
-              "answer": "IS NULL",
-              "placeholder": "test",
-              "size": "word",
-              "hint": "Not an equals sign: NULL is never equal to anything, not even NULL."
-            }
-          ],
-          "solution": [
-            "SELECT CustomerID,",
-            "       CASE",
-            "           WHEN Fax IS NULL THEN 'Get fax'",
-            "           ELSE 'On file'",
-            "       END AS fax_status",
-            "FROM dbo.Customers",
-            "WHERE CustomerID IN ('COMMI', 'BERGS', 'HANAR', 'ISLAT')",
-            "ORDER BY CustomerID;"
-          ],
-          "expected": {
-            "rowCount": 4,
-            "firstRows": [
-              [
-                "BERGS",
-                "On file"
-              ],
-              [
-                "COMMI",
-                "Get fax"
-              ],
-              [
-                "HANAR",
-                "On file"
-              ],
-              [
-                "ISLAT",
-                "Get fax"
-              ]
-            ]
-          },
-          "explain": "COMMI and ISLAT have no fax. With `= NULL` all four would show On file.",
-          "concepts": [
-            "nulls",
-            "case"
-          ],
-          "difficulty": 1
-        },
-        {
           "type": "write",
           "id": "f-rule",
           "prompt": "The data team is tidying customer records in the USA. Rebuild the follow-up query from See it (`CustomerID`, `Fax`, `Region` and `follow_up` from `dbo.Customers`: Get fax when Fax is missing, then Check region when Region is missing) for customers whose Country is USA, sorted by CustomerID. The change to make: show Ready instead of NULL when neither fix is needed.",
@@ -486,15 +349,33 @@
             "ORDER BY CustomerID;"
           ],
           "coach": "Think about a customer who needs two fixes. Which fix should appear first?",
-          "concepts": ["case", "nulls"],
+          "concepts": [
+            "case",
+            "nulls"
+          ],
           "difficulty": 2,
           "warmup": true,
           "expected": {
             "rowCount": 13,
             "firstRows": [
-              ["GREAL", null, "OR", "Get fax"],
-              ["HUNGC", "(503) 555-2376", "OR", "Ready"],
-              ["LAZYK", "(509) 555-6221", "WA", "Ready"]
+              [
+                "GREAL",
+                null,
+                "OR",
+                "Get fax"
+              ],
+              [
+                "HUNGC",
+                "(503) 555-2376",
+                "OR",
+                "Ready"
+              ],
+              [
+                "LAZYK",
+                "(509) 555-6221",
+                "WA",
+                "Ready"
+              ]
             ]
           }
         },
@@ -518,24 +399,39 @@
           "expected": {
             "rowCount": 8,
             "firstRows": [
-              ["ANATR", "(5) 555-3745", "Check region"],
-              ["ANTON", "No fax on file", "Get fax"],
-              ["BOTTM", "(604) 555-3745", "Ready"]
+              [
+                "ANATR",
+                "(5) 555-3745",
+                "Check region"
+              ],
+              [
+                "ANTON",
+                "No fax on file",
+                "Get fax"
+              ],
+              [
+                "BOTTM",
+                "(604) 555-3745",
+                "Ready"
+              ]
             ]
           },
           "explain": "A missing fax wins when both fields are empty, because its test comes first.",
-          "concepts": ["case", "nulls"]
+          "concepts": [
+            "case",
+            "nulls"
+          ]
         }
       ]
     },
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 6,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
-          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve both to finish this step."
+          "md": "Two questions from a blank editor. Solve either one to finish this step."
         },
         {
           "type": "practice-ref",
@@ -544,14 +440,14 @@
             "CA4.1",
             "CA4.2"
           ],
-          "required": 2
+          "required": 1
         }
       ]
     },
     {
       "kind": "remember",
       "title": "Keep it",
-      "minutes": 2,
+      "minutes": 1,
       "blocks": [
         {
           "type": "predict",

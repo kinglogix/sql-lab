@@ -6,7 +6,7 @@
   "title": "Add a scalar subquery to SELECT",
   "summary": "Keep each report row and add one value calculated for that row.",
   "dataset": "northwind",
-  "minutes": 21,
+  "minutes": 13,
   "difficulty": 3,
   "concepts": [
     "subquery",
@@ -92,13 +92,25 @@
         "expected": {
           "rowCount": 8,
           "firstRows": [
-            ["Beverages", 7.75],
-            ["Condiments", 10],
-            ["Confections", 9.2]
+            [
+              "Beverages",
+              7.75
+            ],
+            [
+              "Condiments",
+              10
+            ],
+            [
+              "Confections",
+              9.2
+            ]
           ]
         },
         "explain": "Each minimum uses only the active products for that category.",
-        "concepts": ["subquery", "correlated"]
+        "concepts": [
+          "subquery",
+          "correlated"
+        ]
       }
     ],
     "intro": "Used a subquery in SELECT before? Get both right on the first try and this lesson is done."
@@ -107,87 +119,43 @@
     {
       "kind": "understand",
       "title": "Understand the idea",
-      "minutes": 3,
+      "minutes": 2,
       "blocks": [
-       {
-        "type": "text",
-        "md": "One extra number is needed beside every row."
-       },
-       {
-        "type": "visual",
-        "id": "stamp",
-        "alt": "A rubber stamp is cut with 2.5, the average of HowMany in Stock, asked once, and the same 2.5 is stamped beside Coffee, Tea, Honey and Cocoa. Then the question names the row, counting the Waterings rows whose Plant is that plant, so the stamp is cut again for each one: Orchid 2, Aloe 0, Ficus 0, Violet 3."
-       },
-       {
-        "type": "text",
-        "md": "On products, the one stamp is the average price of everything."
-       },
-       {
-        "type": "visual",
-        "id": "subq-feed",
-        "caption": "Asked once: 28.87 goes beside every product.",
-        "alt": "Five products are listed with their prices: Chai 18, Chang 19, Aniseed Syrup 10, Chef Anton's Cajun Seasoning 22 and Chef Anton's Gumbo Mix 21.35. An inner query box runs once and returns the single value 28.87, the average price of all products. That value drops into the outer SELECT as a new column called avg_price. The same 28.87 then appears on every product row.",
-        "params": {
-         "columns": [
-          "ProductName",
-          "UnitPrice"
-         ],
-         "mode": "column",
-         "column": "UnitPrice",
-         "fn": "AVG",
-         "newColumn": "avg_price",
-         "innerSql": "SELECT ROUND(AVG(UnitPrice), 2) FROM dbo.Products",
-         "value": 28.87,
-         "rows": [
-          [
-           "Chai",
-           18
-          ],
-          [
-           "Chang",
-           19
-          ],
-          [
-           "Aniseed Syrup",
-           10
-          ],
-          [
-           "Chef Anton's Cajun Seasoning",
-           22
-          ],
-          [
-           "Chef Anton's Gumbo Mix",
-           21.35
-          ]
-         ]
+        {
+          "type": "text",
+          "md": "One extra number is needed beside every row."
+        },
+        {
+          "type": "visual",
+          "id": "stamp",
+          "alt": "A rubber stamp is cut with 2.5, the average of HowMany in Stock, asked once, and the same 2.5 is stamped beside Coffee, Tea, Honey and Cocoa. Then the question names the row, counting the Waterings rows whose Plant is that plant, so the stamp is cut again for each one: Orchid 2, Aloe 0, Ficus 0, Violet 3."
+        },
+        {
+          "type": "text",
+          "md": "A subquery that looks at the outer row, such as `p.CategoryID = c.CategoryID`, is **correlated**."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: FIXED with, or without, a dimension",
+              "md": "The first kind is `{ FIXED : AVG([Unit Price]) }`, one number on every mark. The correlated kind is `{ FIXED [Category] : COUNT([Product]) }`, one value per category. The SQL version can use any WHERE in the inner query, such as active products only."
+            },
+            "excel": {
+              "title": "Excel: one cell, or COUNTIFS",
+              "md": "The first kind is `=AVERAGE(C:C)`: one number on every row. The correlated kind is `=COUNTIFS(B:B, B2)`: one value per category. SQL can use any WHERE in the inner query, such as active products only."
+            },
+            "powerbi": {
+              "title": "Power BI: ALL, or ALLEXCEPT",
+              "md": "The first kind is `CALCULATE(AVERAGE(Products[UnitPrice]), ALL(Products))`: one number on every row. The correlated kind is `CALCULATE(COUNTROWS(Products), ALLEXCEPT(Products, Products[Category]))`: one value per category."
+            },
+            "pandas": {
+              "title": "pandas: mean, or transform",
+              "md": "The first kind is `df[\"UnitPrice\"].mean()`: one number. The correlated kind is `df.groupby(\"Category\")[\"ProductID\"].transform(\"count\")`: one value per category, on every row."
+            }
+          }
         }
-       },
-       {
-        "type": "text",
-        "md": "A subquery that looks at the outer row, such as `p.CategoryID = c.CategoryID`, is **correlated**."
-       },
-       {
-        "type": "callout",
-        "variant": "bridge",
-        "tools": {
-         "tableau": {
-          "title": "Tableau: FIXED with, or without, a dimension",
-          "md": "The first kind is `{ FIXED : AVG([Unit Price]) }`, one number on every mark. The correlated kind is `{ FIXED [Category] : COUNT([Product]) }`, one value per category. The SQL version can use any WHERE in the inner query, such as active products only."
-         },
-         "excel": {
-          "title": "Excel: one cell, or COUNTIFS",
-          "md": "The first kind is `=AVERAGE(C:C)`: one number on every row. The correlated kind is `=COUNTIFS(B:B, B2)`: one value per category. SQL can use any WHERE in the inner query, such as active products only."
-         },
-         "powerbi": {
-          "title": "Power BI: ALL, or ALLEXCEPT",
-          "md": "The first kind is `CALCULATE(AVERAGE(Products[UnitPrice]), ALL(Products))`: one number on every row. The correlated kind is `CALCULATE(COUNTROWS(Products), ALLEXCEPT(Products, Products[Category]))`: one value per category."
-         },
-         "pandas": {
-          "title": "pandas: mean, or transform",
-          "md": "The first kind is `df[\"UnitPrice\"].mean()`: one number. The correlated kind is `df.groupby(\"Category\")[\"ProductID\"].transform(\"count\")`: one value per category, on every row."
-         }
-        }
-       }
       ],
       "concepts": [
         "subquery",
@@ -198,11 +166,11 @@
     {
       "kind": "see",
       "title": "Run a worked example",
-      "minutes": 4,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
-          "md": "Same average as the animation. The inner query averages all 77 products, but the outer WHERE keeps only the five out-of-stock products to show."
+          "md": "First, one value for every row. The inner query averages all 77 products, but the outer WHERE keeps only the five out-of-stock products to show."
         },
         {
           "type": "sql-example",
@@ -221,10 +189,22 @@
           ],
           "expected": {
             "rowCount": 5,
-            "columns": ["ProductName", "UnitPrice", "avg_price"],
+            "columns": [
+              "ProductName",
+              "UnitPrice",
+              "avg_price"
+            ],
             "firstRows": [
-              ["Chef Anton's Gumbo Mix", 21.35, 28.87],
-              ["Alice Mutton", 39, 28.87]
+              [
+                "Chef Anton's Gumbo Mix",
+                21.35,
+                28.87
+              ],
+              [
+                "Alice Mutton",
+                39,
+                28.87
+              ]
             ]
           },
           "tweaks": [
@@ -292,99 +272,8 @@
     {
       "kind": "try",
       "title": "Predict, then write",
-      "minutes": 6,
+      "minutes": 4,
       "blocks": [
-        {
-          "type": "predict",
-          "id": "p-shared",
-          "coach": "Imagine moving to the next category. Does anything inside the parentheses change with it?",
-          "ask": "choice",
-          "question": "There are 77 products in all. What count appears on the Beverages row?",
-          "sql": [
-            "SELECT c.CategoryName,",
-            "       (SELECT COUNT(*) FROM dbo.Products) AS product_count",
-            "FROM dbo.Categories AS c",
-            "WHERE c.CategoryID BETWEEN 1 AND 2",
-            "ORDER BY c.CategoryID;"
-          ],
-          "cell": {
-            "row": 0,
-            "column": "product_count"
-          },
-          "choices": [
-            {
-              "text": "12",
-              "value": 12,
-              "correct": false,
-              "why": "That is the Beverages count. The inner query has no reference to the outer category."
-            },
-            {
-              "text": "77",
-              "value": 77,
-              "correct": true
-            },
-            {
-              "text": "2",
-              "value": 2,
-              "correct": false,
-              "why": "Two category rows are displayed, but the count reads Products."
-            }
-          ],
-          "explain": "The inner query counts all products and repeats that value for each category.",
-          "concepts": [
-            "subquery",
-            "correlated"
-          ],
-          "warmup": true
-        },
-        {
-          "type": "predict",
-          "id": "p-null",
-          "ask": "choice",
-          "question": "Seafood has no discontinued products. What does highest_discontinued show on its row?",
-          "sql": [
-            "SELECT c.CategoryName,",
-            "       (",
-            "           SELECT MAX(p.UnitPrice)",
-            "           FROM dbo.Products AS p",
-            "           WHERE p.CategoryID = c.CategoryID",
-            "             AND p.Discontinued = 1",
-            "       ) AS highest_discontinued",
-            "FROM dbo.Categories AS c",
-            "WHERE c.CategoryName = 'Seafood';"
-          ],
-          "cell": {
-            "row": 0,
-            "column": "highest_discontinued"
-          },
-          "choices": [
-            {
-              "text": "NULL",
-              "value": "null",
-              "correct": true
-            },
-            {
-              "text": "0",
-              "value": 0,
-              "correct": false,
-              "why": "Only COUNT gives 0 when nothing matches. MAX of no rows is NULL."
-            },
-            {
-              "text": "263.5",
-              "value": 263.5,
-              "correct": false,
-              "why": "That's the Beverages maximum, and the link keeps each category to its own products."
-            }
-          ],
-          "explain": "The category row stays, and MAX of no rows is NULL. COUNT would have shown 0.",
-          "concepts": [
-            "subquery",
-            "correlated",
-            "nulls"
-          ],
-          "difficulty": 2,
-          "warmup": true
-        },
         {
           "type": "fill",
           "id": "f-link",
@@ -466,15 +355,27 @@
             "ORDER BY c.CategoryID;"
           ],
           "example": "Each customer gets a count. Inside the parentheses, match that customer first and then restrict the destination.\n\n```sql\nSELECT c.CustomerID,\n  (SELECT COUNT(*)\n   FROM dbo.Orders AS o\n   WHERE o.CustomerID = c.CustomerID\n     AND o.ShipCountry = 'France') AS trips\nFROM dbo.Customers AS c;\n```",
-          "concepts": ["correlated", "subquery"],
+          "concepts": [
+            "correlated",
+            "subquery"
+          ],
           "difficulty": 2,
           "warmup": true,
           "expected": {
             "rowCount": 8,
             "firstRows": [
-              ["Beverages", 1],
-              ["Condiments", 1],
-              ["Confections", 0]
+              [
+                "Beverages",
+                1
+              ],
+              [
+                "Condiments",
+                1
+              ],
+              [
+                "Confections",
+                0
+              ]
             ]
           }
         },
@@ -497,13 +398,25 @@
           "expected": {
             "rowCount": 8,
             "firstRows": [
-              ["Beverages", 263.5],
-              ["Condiments", 43.9],
-              ["Confections", 81]
+              [
+                "Beverages",
+                263.5
+              ],
+              [
+                "Condiments",
+                43.9
+              ],
+              [
+                "Confections",
+                81
+              ]
             ]
           },
           "explain": "The inner query runs for one category at a time and skips discontinued products.",
-          "concepts": ["subquery", "correlated"]
+          "concepts": [
+            "subquery",
+            "correlated"
+          ]
         }
       ],
       "concepts": [
@@ -515,11 +428,11 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 6,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
-          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve both to finish this step."
+          "md": "Two questions from a blank editor. Solve either one to finish this step."
         },
         {
           "type": "practice-ref",
@@ -528,7 +441,7 @@
             "SQ3.1",
             "SQ3.2"
           ],
-          "required": 2
+          "required": 1
         }
       ],
       "concepts": [
@@ -540,7 +453,7 @@
     {
       "kind": "remember",
       "title": "Keep it",
-      "minutes": 2,
+      "minutes": 1,
       "blocks": [
         {
           "type": "predict",
