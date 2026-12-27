@@ -246,6 +246,8 @@
         {
           "type": "write",
           "id": "w-rebuild",
+          "coach": "Which table knows the customer? Start there and follow the labels.",
+          "example": "Three tables, one link at a time:\n\n```sql\nSELECT p.ProductName,\n       c.CategoryName,\n       s.CompanyName\nFROM dbo.Products AS p\nINNER JOIN dbo.Categories AS c\n  ON c.CategoryID = p.CategoryID\nINNER JOIN dbo.Suppliers AS s\n  ON s.SupplierID = p.SupplierID\nWHERE s.Country = 'Italy';\n```",
           "prompt": "Change from See it: CustomerID 'CENTC' instead of 'VINET'. Return `OrderID`, `ProductName`, `Quantity`. Sort by OrderID, then ProductName.",
           "review": "A rep is calling a customer and wants everything they have bought. From `dbo.Orders`, `dbo.[Order Details]` and `dbo.Products`, for CustomerID 'CENTC', return `OrderID`, `ProductName` and `Quantity`. Sort by OrderID, then ProductName.",
           "solution": [
@@ -274,6 +276,7 @@
         {
           "type": "write",
           "id": "w-ireland",
+          "example": "Each new table hooks onto one already there.\n\n```sql\nSELECT c.CompanyName,\n       e.LastName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n  ON c.CustomerID = o.CustomerID\nINNER JOIN dbo.Employees AS e\n  ON e.EmployeeID = o.EmployeeID\nWHERE o.OrderID = 10250;\n```",
           "prompt": "Shipping is checking a delivery to Ireland. For order 10298, show each product with its supplier. Tables: `dbo.[Order Details]`, `dbo.Products`, `dbo.Suppliers`. Return: `ProductName`, `CompanyName`, `Quantity`. Sort by ProductName.",
           "solution": [
             "SELECT p.ProductName,",

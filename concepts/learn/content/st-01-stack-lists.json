@@ -251,6 +251,8 @@
         {
           "type": "write",
           "id": "w-germany",
+          "coach": "What should both halves share, and what differs between them?",
+          "example": "Staff and customers in Seattle, labeled:\n\n```sql\nSELECT 'Staff' AS Source, LastName\nFROM dbo.Employees\nWHERE City = 'Seattle'\nUNION ALL\nSELECT 'Customer', CompanyName\nFROM dbo.Customers\nWHERE City = 'Seattle';\n```",
           "prompt": "Change from See it: Country 'Germany', not 'Spain'. From `dbo.Customers` and `dbo.Suppliers`, return `Source` ('Customer' or 'Supplier'), `CompanyName`, `City`. Sort by CompanyName.",
           "review": "Events is inviting every company in Germany. From `dbo.Customers` and `dbo.Suppliers`, for Country 'Germany', return one list with `Source` ('Customer' or 'Supplier'), `CompanyName` and `City`. Sort by CompanyName.",
           "solution": [
@@ -290,6 +292,7 @@
         {
           "type": "write",
           "id": "w-london",
+          "example": "Phone numbers from two tables, one sort at the end:\n\n```sql\nSELECT CompanyName, Phone\nFROM dbo.Shippers\nUNION ALL\nSELECT CompanyName, Phone\nFROM dbo.Suppliers\nWHERE Country = 'Italy'\nORDER BY CompanyName;\n```",
           "prompt": "The mailroom is addressing envelopes to London. List every contact person at a customer or a supplier whose City is 'London'. Tables: `dbo.Customers` and `dbo.Suppliers` (both have ContactName, CompanyName and City). Return: `ContactName`, `CompanyName`. Sort by ContactName.",
           "solution": [
             "SELECT ContactName, CompanyName",

@@ -293,6 +293,8 @@
         {
           "type": "write",
           "id": "w-anti",
+          "coach": "Who has to stay in the list, and what is empty when nothing matched?",
+          "example": "Portuguese customers with no supplier in their city:\n\n```sql\nSELECT c.CompanyName\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Suppliers AS s\n  ON s.City = c.City\nWHERE c.Country = 'Portugal'\n  AND s.SupplierID IS NULL;\n```",
           "prompt": "Change from See it: only customers in Country 'Spain' or 'France', showing just `CompanyName`. Who has never ordered? Tables: `dbo.Customers`, `dbo.Orders`. Sort by CompanyName.",
           "review": "Sales wants to win a first order from quiet customers. From `dbo.Customers` and `dbo.Orders`, return `CompanyName` for customers whose Country is 'Spain' or 'France' and who have never placed an order. Sort by CompanyName.",
           "solution": [
@@ -327,6 +329,7 @@
         {
           "type": "write",
           "id": "w-since",
+          "example": "Every UK supplier stays. The price test only chooses which products join.\n\n```sql\nSELECT s.CompanyName,\n       p.ProductName\nFROM dbo.Suppliers AS s\nLEFT JOIN dbo.Products AS p\n  ON p.SupplierID = s.SupplierID\n  AND p.UnitPrice > 40\nWHERE s.Country = 'UK';\n```",
           "prompt": "The Mexico rep is planning visits. Which customers whose Country is 'Mexico' have no order dated on or after April 1, 1998 ('1998-04-01')? Tables: `dbo.Customers` and `dbo.Orders`. Return: `CustomerID`. Sort by CustomerID.",
           "solution": [
             "SELECT c.CustomerID",

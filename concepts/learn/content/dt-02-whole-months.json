@@ -362,6 +362,7 @@
         {
           "type": "write",
           "id": "w-brazil",
+          "example": "One range can cover a whole quarter.\n\n```sql\nSELECT LastName, HireDate\nFROM dbo.Employees\nWHERE HireDate >= '1994-01-01'\n  AND HireDate < '1994-04-01';\n```",
           "prompt": "The Brazil desk is reviewing January and February 1997. From `dbo.Orders`, return OrderID, OrderDate and Freight for orders shipped to Brazil (ShipCountry 'Brazil') with an OrderDate in those two months. Sort by OrderDate, then OrderID.",
           "solution": [
             "SELECT OrderID, OrderDate, Freight",

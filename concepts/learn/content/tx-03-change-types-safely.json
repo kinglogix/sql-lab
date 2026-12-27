@@ -338,6 +338,7 @@
         {
           "type": "write",
           "id": "w-code",
+          "example": "Keeping only the tags that do read as numbers:\n\n```sql\nSELECT Tag\nFROM (VALUES\n  ('12'), ('A7'), ('300'))\n  AS Shelf(Tag)\nWHERE TRY_CAST(Tag AS INT)\n  IS NOT NULL;\n```",
           "prompt": "The mail room wants to know which postal codes are not plain numbers. From `dbo.Customers`, for Country 'Canada', 'Sweden' or 'Switzerland', return CustomerID and PostalCode for the codes that cannot be read as a whole number. Sort by CustomerID.",
           "solution": [
             "SELECT CustomerID, PostalCode",

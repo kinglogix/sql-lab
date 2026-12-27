@@ -306,6 +306,8 @@
         {
           "type": "write",
           "id": "w-sweets",
+          "coach": "Which row should land in group 1, and how are ties settled?",
+          "example": "One customer's orders in thirds, lightest freight first:\n\n```sql\nSELECT OrderID, Freight,\n  NTILE(3) OVER (\n    ORDER BY Freight, OrderID)\n    AS Third\nFROM dbo.Orders\nWHERE CustomerID = 'ALFKI';\n```",
           "prompt": "Change from See it: confectionery (CategoryID 3), not beverages. From `dbo.Products`, return `ProductName`, `UnitPrice`, `Quarter` (four groups, 1 = dearest, ties by ProductID). Sort by UnitPrice, highest first, then ProductID.",
           "review": "The confectionery buyer wants price tiers. From `dbo.Products`, for CategoryID 3, return `ProductName`, `UnitPrice` and `Quarter`: four groups as equal in size as possible (any extra products go to the lower numbers), 1 holding the dearest, ties placed by ProductID. Sort by UnitPrice, highest first, then ProductID.",
           "solution": [
@@ -342,6 +344,7 @@
         {
           "type": "write",
           "id": "w-median",
+          "example": "The middle places depend on the count. With 6 rows they are 3 and 4.\n\n```sql\nSELECT (6 + 1) / 2 AS LowMiddle,\n       (6 + 2) / 2 AS HighMiddle;\n```",
           "prompt": "Condiments are up for a price review. What is the median UnitPrice in `dbo.Products` for CategoryID 2? Return one value named `Median`.",
           "solution": [
             "WITH numbered AS (",

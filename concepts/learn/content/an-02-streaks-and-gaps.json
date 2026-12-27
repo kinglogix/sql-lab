@@ -352,6 +352,8 @@
         {
           "type": "write",
           "id": "w-one",
+          "coach": "What should count as one day, before you number anything?",
+          "example": "The same trick finds runs of seat numbers:\n\n```sql\nSELECT Seat,\n  Seat - ROW_NUMBER()\n    OVER (ORDER BY Seat) AS Run\nFROM (VALUES (3), (4), (5),\n             (9), (10)) AS T(Seat);\n```",
           "prompt": "Change from See it: EmployeeID 1, from '1998-04-01' to the latest order. From `dbo.Orders`, return `FirstDay`, `LastDay`, `Days`, one row per run of calendar days with orders. Sort by FirstDay.",
           "review": "A sales manager is looking at how steadily one employee books orders. From `dbo.Orders`, for EmployeeID 1 and OrderDate on or after April 1, 1998 ('1998-04-01'), return one row for each unbroken run of calendar days with at least one order: `FirstDay`, `LastDay` and `Days` (days in the run). Sort by FirstDay.",
           "solution": [
@@ -401,6 +403,7 @@
         {
           "type": "write",
           "id": "w-gap",
+          "example": "How much each price rose from the one before:\n\n```sql\nSELECT ProductName,\n  UnitPrice - LAG(UnitPrice)\n    OVER (ORDER BY\n      UnitPrice, ProductID) AS Step\nFROM dbo.Products\nWHERE CategoryID = 8;\n```",
           "prompt": "An account manager asks how regularly SAVEA ordered in 1998. From `dbo.Orders`, for CustomerID 'SAVEA' and OrderDate from '1998-01-01' on, return `OrderID`, `OrderDate` and `DaysSince` (days since the order before it in this list; NULL for the first). Sort by OrderDate, then OrderID.",
           "solution": [
             "SELECT OrderID, OrderDate,",

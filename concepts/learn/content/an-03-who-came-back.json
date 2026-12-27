@@ -320,6 +320,8 @@
         {
           "type": "write",
           "id": "w-germany",
+          "coach": "What do you need to know about each customer, in one row?",
+          "example": "Does a supplier sell at more than one price?\n\n```sql\nSELECT SupplierID,\n  CASE WHEN MAX(UnitPrice)\n          > MIN(UnitPrice)\n       THEN 1 ELSE 0 END AS Varies\nFROM dbo.Products\nWHERE SupplierID <= 4\nGROUP BY SupplierID;\n```",
           "prompt": "Change from See it: Country 'Germany', not 'UK'. From `dbo.Customers` and `dbo.Orders`, return `CustomerID`, `FirstOrder`, `CameBack` (1 if there is a later order date, else 0). Sort by CustomerID.",
           "review": "The Germany team wants to know which customers returned. From `dbo.Customers` and `dbo.Orders`, for customers whose Country is 'Germany' and who have ordered, return `CustomerID`, `FirstOrder` (first OrderDate) and `CameBack` (1 if there is a later order date, otherwise 0). Sort by CustomerID.",
           "solution": [
@@ -362,6 +364,7 @@
         {
           "type": "write",
           "id": "w-1997",
+          "example": "Summarize each customer first, then count the summaries.\n\n```sql\nWITH totals AS (\n  SELECT CustomerID,\n         COUNT(*) AS n\n  FROM dbo.Orders\n  GROUP BY CustomerID\n)\nSELECT COUNT(*) AS Customers,\n  SUM(CASE WHEN n >= 10\n      THEN 1 ELSE 0 END) AS Regulars\nFROM totals;\n```",
           "prompt": "Retention wants customers whose first order was in the first quarter of 1997 (January to March). By month of first order, return `FirstMonth` (the first day of the month), `NewCustomers` and `OrderedIn1998` (how many of them have an order dated in 1998). Use `dbo.Orders`. Sort by FirstMonth.",
           "solution": [
             "WITH firsts AS (",
