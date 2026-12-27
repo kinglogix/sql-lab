@@ -64,7 +64,7 @@ async def main():
         pg, errs = await page(b, 1440, 900)
         await goto(pg, 'path')
         order = await pg.evaluate("[...document.querySelectorAll('.pmap .stop')].map(s => s.dataset.stop)")
-        check(order == ['first-query', 'filtering', 'transforming', 'summarising', 'joins', 'case-when', 'subqueries', 'correlated-subqueries', 'ctes', 'window-functions', 'challenges'], f'Path order {order}')
+        check(order == [x['id'] for x in json.loads((ROOT / 'site/learn/index.json').read_text())['path']['stops']], f'Path order {order}')
         check(order.index('ctes') < order.index('window-functions'), 'CTEs come before Window functions')
         check(await pg.locator('.pmap .stop.c').count() == 1 and await pg.get_attribute('.pmap .stop.c', 'data-stop') == 'case-when', 'current stop = first not done (CASE WHEN, by default courses)')
         check(await pg.locator('.ptitle .skyspot .sky').count() == 1 and await pg.locator('.pmap .sky').count() == 0, 'Sky sits beside the Path title, not on the map')

@@ -137,8 +137,8 @@
      }
     }
    ],
-   "cardCount": 15,
-   "module": "window"
+   "module": "window",
+   "cardCount": 15
   },
   {
    "id": "case-when",
@@ -233,24 +233,32 @@
      }
     }
    ],
-   "cardCount": 15,
-   "module": "case-when"
+   "module": "case-when",
+   "cardCount": 15
   },
   {
    "id": "subqueries",
    "course": "manip",
    "title": "Subqueries",
-   "summary": "Compare a value with an average, join a summary to its detail, and check whether a matching row exists.",
-   "minutes": 84,
+   "summary": "Compare a value with an average, join a summary to its detail, check whether a matching row exists and compare a row with its own group.",
+   "minutes": 105,
    "dataset": "northwind",
    "exercises": "subq_exercises.json",
    "lessons": [
     "subq-01-where-subqueries.json",
     "subq-02-derived-tables.json",
     "subq-03-scalar-select.json",
-    "subq-04-exists.json"
+    "subq-04-exists.json",
+    "corr-01-own-group-average.json"
    ],
    "cards": "cards/subqueries.json",
+   "bankLessons": {
+    "subq-01-where-subqueries": "SQ1",
+    "subq-02-derived-tables": "SQ2",
+    "subq-03-scalar-select": "SQ3",
+    "subq-04-exists": "SQ4",
+    "corr-01-own-group-average": "CO1"
+   },
    "lessonMeta": [
     {
      "id": "subq-01-where-subqueries",
@@ -327,27 +335,7 @@
       "practice": 6,
       "remember": 2
      }
-    }
-   ],
-   "cardCount": 15,
-   "module": "subqueries"
-  },
-  {
-   "id": "correlated-subqueries",
-   "course": "manip",
-   "title": "Correlated subqueries",
-   "summary": "Compare each row with its own group, find the latest record for each customer and try a second way to get the same result.",
-   "minutes": 84,
-   "dataset": "northwind",
-   "exercises": "corr_exercises.json",
-   "lessons": [
-    "corr-01-own-group-average.json",
-    "corr-02-latest-per-entity.json",
-    "corr-03-join-rewrite.json",
-    "corr-04-window-rewrite.json"
-   ],
-   "cards": "cards/correlated-subqueries.json",
-   "lessonMeta": [
+    },
     {
      "id": "corr-01-own-group-average",
      "title": "Compare a row with its own group",
@@ -366,7 +354,31 @@
       "practice": 6,
       "remember": 2
      }
-    },
+    }
+   ],
+   "module": "subqueries",
+   "cardCount": 15
+  },
+  {
+   "id": "correlated-subqueries",
+   "course": "manip",
+   "title": "Correlated subqueries",
+   "summary": "Find the latest record for each customer and try a second way to get the same result.",
+   "minutes": 63,
+   "dataset": "northwind",
+   "exercises": "corr_exercises.json",
+   "lessons": [
+    "corr-02-latest-per-entity.json",
+    "corr-03-join-rewrite.json",
+    "corr-04-window-rewrite.json"
+   ],
+   "cards": "cards/correlated-subqueries.json",
+   "bankLessons": {
+    "corr-02-latest-per-entity": "CO2",
+    "corr-03-join-rewrite": "CO3",
+    "corr-04-window-rewrite": "CO4"
+   },
+   "lessonMeta": [
     {
      "id": "corr-02-latest-per-entity",
      "title": "Find the latest row per customer",
@@ -425,8 +437,8 @@
      }
     }
    ],
-   "cardCount": 15,
-   "module": "correlated-subqueries"
+   "module": "correlated-subqueries",
+   "cardCount": 15
   },
   {
    "id": "ctes",
@@ -521,8 +533,8 @@
      }
     }
    ],
-   "cardCount": 15,
-   "module": "ctes"
+   "module": "ctes",
+   "cardCount": 15
   },
   {
    "id": "first-query",
@@ -723,18 +735,16 @@
    "id": "transforming",
    "course": "intermediate",
    "title": "Transforming",
-   "summary": "Make new columns from math, keep NULLs from spoiling the answer, divide safely and work with dates and text.",
-   "minutes": 24,
+   "summary": "Make new columns from math, keep NULLs from spoiling the answer and divide safely.",
+   "minutes": 16,
    "dataset": "northwind",
    "exercises": "trn_exercises.json",
    "bankLessons": {
-    "trn-02-nulls-in-math": "TR2",
-    "trn-03-dates-and-text": "TR3"
+    "trn-02-nulls-in-math": "TR2"
    },
    "lessons": [
     "trn-01-calculated-columns.json",
-    "trn-02-nulls-in-math.json",
-    "trn-03-dates-and-text.json"
+    "trn-02-nulls-in-math.json"
    ],
    "lessonMeta": [
     {
@@ -765,26 +775,6 @@
      "practice": [
       "4.4",
       "TR2.1"
-     ],
-     "required": 2,
-     "hasQuickCheck": true,
-     "stepMinutes": {
-      "understand": 2,
-      "see": 2,
-      "try": 2,
-      "practice": 1,
-      "remember": 1
-     }
-    },
-    {
-     "id": "trn-03-dates-and-text",
-     "title": "Parts of a date, gaps and text length",
-     "summary": "Pull parts out of dates, count the days between two dates and measure text.",
-     "minutes": 8,
-     "practice": [
-      "4.5",
-      "TR3.1",
-      "TR3.2"
      ],
      "required": 2,
      "hasQuickCheck": true,
@@ -903,12 +893,16 @@
    "id": "joins",
    "course": "joins",
    "title": "Joins",
-   "summary": "See why data lives in several tables, join them on a key, keep unmatched rows with LEFT JOIN and avoid double counting.",
+   "summary": "Join tables on a key, keep or find the rows with no match, follow keys across several tables and avoid double counting.",
    "minutes": 23,
    "dataset": "northwind",
    "exercises": "jn_exercises.json",
    "bankLessons": {
-    "jn-01-keys-and-why": "JN1"
+    "jn-01-keys-and-why": "JN1",
+    "jn-04-inner-join-at-work": "JN4",
+    "jn-05-find-whats-missing": "JN5",
+    "jn-06-three-tables": "JN6",
+    "jn-07-join-to-itself": "JN7"
    },
    "lessons": [
     "jn-01-keys-and-why.json",
@@ -978,12 +972,50 @@
     }
    ],
    "module": "joins-intro"
+  },
+  {
+   "id": "dates",
+   "dataset": "northwind",
+   "lessons": [
+    "trn-03-dates-and-text.json"
+   ],
+   "title": "Dates",
+   "course": "dates",
+   "summary": "Pull dates apart, measure gaps, take whole months and line up one month beside the last.",
+   "bankLessons": {
+    "trn-03-dates-and-text": "TR3",
+    "dt-02-whole-months": "DT2",
+    "dt-03-month-by-month": "DT3"
+   },
+   "lessonMeta": [
+    {
+     "id": "trn-03-dates-and-text",
+     "title": "Parts of a date, gaps and text length",
+     "summary": "Pull parts out of dates, count the days between two dates and measure text.",
+     "minutes": 8,
+     "practice": [
+      "4.5",
+      "TR3.1",
+      "TR3.2"
+     ],
+     "required": 2,
+     "hasQuickCheck": true,
+     "stepMinutes": {
+      "understand": 2,
+      "see": 2,
+      "try": 2,
+      "practice": 1,
+      "remember": 1
+     }
+    }
+   ],
+   "minutes": 8
   }
  ],
  "path": {
   "format": "sqllab-path/1",
   "dataset": "northwind",
-  "note": "The recommended order of Path stops. kind 'practice' = existing questions only (lessons: question-bank lesson ids, or ids: exercise ids); kind 'learn' = a topic from index.json (topic: its id). course = Settings course that, when marked done, marks the stop done. A stop's 'section' is one of 'sections' (the Path shows a header where the section changes).",
+  "note": "The recommended order of Path stops. kind 'practice' = existing questions only (lessons: question-bank lesson ids, or ids: exercise ids); kind 'learn' = a topic from index.json (topic: its id). course = Settings course that, when marked done, marks the stop done. 'q' = the question-bank lessons whose questions are this stop's own. A section marked optional is not counted in the Path and never offered before the rest is done. A stop's 'section' is one of 'sections' (the Path shows a header where the section changes).",
   "sections": [
    {
     "id": "foundations",
@@ -997,7 +1029,14 @@
    },
    {
     "id": "advanced",
-    "title": "Advanced"
+    "title": "Advanced",
+    "done": "You can now take a real request from a question to a checked answer."
+   },
+   {
+    "id": "deeper",
+    "title": "Go deeper",
+    "optional": true,
+    "note": "Optional extras. Nothing here is needed to finish the Path."
    }
   ],
   "stops": [
@@ -1015,7 +1054,10 @@
      "2.1"
     ],
     "why": "Read a table, pick columns, sort and keep the top rows.",
-    "section": "foundations"
+    "section": "foundations",
+    "q": [
+     "FQ1"
+    ]
    },
    {
     "id": "filtering",
@@ -1047,11 +1089,13 @@
      "4.1",
      "4.2",
      "4.3",
-     "4.4",
-     "4.5"
+     "4.4"
     ],
-    "why": "Calculated columns, safe division, dates and text.",
-    "section": "foundations"
+    "why": "Calculated columns, NULLs and safe division.",
+    "section": "foundations",
+    "q": [
+     "TR2"
+    ]
    },
    {
     "id": "summarising",
@@ -1077,8 +1121,8 @@
    {
     "id": "joins",
     "title": "Joins",
-    "plain": "Two tables at once",
-    "lead": "Answer questions that need two tables. Real data is usually split up.",
+    "plain": "Two or more tables at once",
+    "lead": "Answer questions that need two or more tables. Real data is usually split up.",
     "kind": "learn",
     "course": "joins",
     "topic": "joins",
@@ -1086,7 +1130,33 @@
      "J"
     ],
     "why": "Combine tables without losing or doubling rows.",
-    "section": "foundations"
+    "section": "foundations",
+    "q": [
+     "JN1",
+     "JN4",
+     "JN5",
+     "JN6",
+     "JN7"
+    ]
+   },
+   {
+    "id": "dates",
+    "title": "Dates",
+    "plain": "Months, gaps and trends",
+    "lead": "Work with dates: their parts, the gaps between them and whole months. Most reports cover a period.",
+    "kind": "learn",
+    "course": "dates",
+    "topic": "dates",
+    "q": [
+     "TR3",
+     "DT2",
+     "DT3"
+    ],
+    "why": "Date parts, gaps, whole months and month by month.",
+    "section": "intermediate",
+    "ids": [
+     "4.5"
+    ]
    },
    {
     "id": "case-when",
@@ -1096,6 +1166,12 @@
     "kind": "learn",
     "course": "manip",
     "topic": "case-when",
+    "q": [
+     "CA1",
+     "CA2",
+     "CA3",
+     "CA4"
+    ],
     "section": "intermediate"
    },
    {
@@ -1109,17 +1185,14 @@
     "lessons": [
      "D"
     ],
-    "section": "intermediate"
-   },
-   {
-    "id": "correlated-subqueries",
-    "title": "Correlated subqueries",
-    "plain": "Compare each row with its group",
-    "lead": "Compare each row with its own group. Window functions later offer another way.",
-    "kind": "learn",
-    "course": "manip",
-    "topic": "correlated-subqueries",
-    "section": "intermediate"
+    "section": "intermediate",
+    "q": [
+     "SQ1",
+     "SQ2",
+     "SQ3",
+     "SQ4",
+     "CO1"
+    ]
    },
    {
     "id": "ctes",
@@ -1137,6 +1210,12 @@
      "J8",
      "J9"
     ],
+    "q": [
+     "CT1",
+     "CT2",
+     "CT3",
+     "CT4"
+    ],
     "section": "intermediate"
    },
    {
@@ -1147,6 +1226,14 @@
     "kind": "learn",
     "course": "window",
     "topic": "window-functions",
+    "q": [
+     "W1",
+     "W2",
+     "W3",
+     "W4",
+     "W5",
+     "W6"
+    ],
     "section": "intermediate"
    },
    {
@@ -1158,9 +1245,106 @@
     "lessons": [
      "CH"
     ],
-    "short": "3 mixed",
     "why": "Mixed questions that pull the earlier stops together.",
     "section": "advanced"
+   },
+   {
+    "id": "correlated-subqueries",
+    "title": "Correlated subqueries",
+    "plain": "The latest row in each group",
+    "lead": "Find the latest row in each group, then get an answer you know in two other ways.",
+    "kind": "learn",
+    "course": "manip",
+    "topic": "correlated-subqueries",
+    "section": "deeper",
+    "q": [
+     "CO2",
+     "CO3",
+     "CO4"
+    ]
+   }
+  ],
+  "order": [
+   "first-query",
+   "filtering",
+   "transforming",
+   "summarising",
+   "joins",
+   "dates",
+   "text",
+   "case-when",
+   "stacking",
+   "subqueries",
+   "ctes",
+   "window-functions",
+   "checking",
+   "challenges",
+   "correlated-subqueries",
+   "analysis"
+  ],
+  "hidden": [
+   {
+    "id": "text",
+    "title": "Text",
+    "plain": "Tidy and take apart text",
+    "lead": "Clean up messy text and take it apart. Real data is rarely typed the same way twice.",
+    "kind": "learn",
+    "course": "text",
+    "topic": "text",
+    "q": [
+     "TX1",
+     "TX2",
+     "TX3"
+    ],
+    "why": "Trim, replace, join, cut and change types.",
+    "section": "intermediate"
+   },
+   {
+    "id": "stacking",
+    "title": "Stacking lists",
+    "plain": "Two answers, one list",
+    "lead": "Stack and compare lists of rows. Handy when the same kind of thing lives in two places.",
+    "kind": "learn",
+    "course": "stacking",
+    "topic": "stacking",
+    "q": [
+     "ST1",
+     "ST2"
+    ],
+    "why": "UNION ALL, UNION, EXCEPT and INTERSECT.",
+    "section": "intermediate"
+   },
+   {
+    "id": "checking",
+    "title": "Checking your work",
+    "plain": "Do the totals match?",
+    "lead": "Find repeated rows and make sure totals agree before you send a report.",
+    "kind": "learn",
+    "course": "checking",
+    "topic": "checking",
+    "q": [
+     "CK1",
+     "CK2"
+    ],
+    "why": "Duplicates, row counts and totals before and after a join.",
+    "section": "intermediate"
+   },
+   {
+    "id": "analysis",
+    "title": "Analysis",
+    "plain": "Quarters, streaks, return visits",
+    "lead": "Patterns people ask about: quarters, streaks, who came back and family trees.",
+    "kind": "learn",
+    "course": "analysis",
+    "topic": "analysis",
+    "q": [
+     "AN1",
+     "AN2",
+     "AN3",
+     "AN4"
+    ],
+    "why": "NTILE, streaks, return visits and a query that follows itself.",
+    "section": "deeper"
    }
   ]
  }

@@ -71,9 +71,12 @@ async def main():
             ctx, pg, errs = await page(b, kw)
             await ev(pg, "Promise.all(DS.map(d => fetchDataset(d.id, false)))")
             c = await ev(pg, 'UN.counts()'); print('     counts', json.dumps(c))
-            check(c['lessons'] == 22 and c['freeLessons'] == 22 and c['challenges'] == 3, 'lessons free/full and challenges')
+            idx = json.load(open('site/learn/index.json'))
+            per = {t['id']: len(t['lessonMeta']) for t in idx['topics']}
+            split = [sum(per[s['topic']] for s in idx['path']['stops'] if s['kind'] == 'learn' and (s['section'] == 'foundations') == free) for free in (False, True)]
+            check([c['lessons'], c['freeLessons']] == split and c['challenges'] == 3, 'lessons free/full and challenges %s' % split)
             check(c['practice'] == sum(w['paid'] for w in c['worlds']) and all(w['paid'] > 0 and w['free'] > 0 for w in c['worlds']), 'every world has both')
-            check(await ev(pg, "nwQ().exercises.filter(e => UN.paidQ(e.id, 'northwind')).every(e => !/^(FQ|TR|JN|J)\\d/.test(e.id))"), 'all Foundations card practice is free')
+            check(await ev(pg, "nwQ().exercises.filter(e => UN.paidQ(e.id, 'northwind')).every(e => !/^(FQ|TR2|JN|J)\\d/.test(e.id))"), 'all Foundations card practice is free')
             check(await ev(pg, "LRN.index.topics.filter(t => !UN.paidLesson(t.lessonMeta[0].id)).every(t => t.lessonMeta.every(m => m.practice.every(id => !UN.paidQ(id, 'northwind'))))"), 'no free lesson needs a locked question')
             await go(pg, '#path-window-functions')
             t = await pg.text_content('#pathv')
@@ -86,7 +89,7 @@ async def main():
             await row.click(); await pg.wait_for_timeout(400)
             check(await sheet_up(pg), 'tapping a locked lesson opens the sheet')
             s = await pg.text_content('.unsheet')
-            check(all(x in s for x in ['22 more lessons', '3 Challenges', 'more practice questions', 'No subscription, no ads', 'Restore purchase', 'Not now', 'Unlock SQL Lab · $4.99']), 'sheet says what is included')
+            check(all(x in s for x in ['%d more lessons' % split[0], '3 Challenges', 'more practice questions', 'No subscription, no ads', 'Restore purchase', 'Not now', 'Unlock SQL Lab · $4.99']), 'sheet says what is included')
             bx = await ev(pg, "(() => { const r = document.querySelector('.unsheet').getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom, innerWidth, innerHeight]; })()")
             check(bx[0] >= 0 and bx[1] <= bx[4] and bx[2] >= 0 and bx[3] <= bx[5] + 1, 'sheet fits the screen %s' % bx)
             if SHOTS and name != '1366': await pg.screenshot(path=f'{SHOTS}/sheet_{name}_day.png')
@@ -113,7 +116,7 @@ async def main():
 
             # ---- finished Foundations: Home and the Path point somewhere openable
             done = {m: {'completedAt': '2026-12-01', 'steps': {}, 'at': 'remember'} for m in
-                    [f[:-5] for f in os.listdir('concepts/learn/content') if f.split('-')[0] in ('fq', 'flt', 'trn', 'sum', 'jn') and '_' not in f]}
+                    [f[:-5] for f in os.listdir('concepts/learn/content') if f.split('-')[0] in ('fq', 'flt', 'trn', 'sum', 'jn') and '_' not in f and not f.startswith('trn-03')]}   # trn-03 now sits in Dates
             ids = [e['id'] for e in json.load(open('site/questions.json'))['exercises']]
             ctx, pg, errs = await page(b, kw, seed={'nwlab.learn': done})
             await ev(pg, "nwQ().exercises.forEach(e => { if (!UN.paidQ(e.id,'northwind')) progress[e.id] = 'done'; }); dset('progress', progress); renderHome()")

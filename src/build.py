@@ -4,11 +4,13 @@ with each topic's exercise bank merged into its dataset's questions file (idempo
 Usage (from /home/claude/sqlapp):  python3 src/build.py
 (src/lofi.css is generated: python3 src/lofi/gen.py; it is regenerated here if its sources are newer.)"""
 import base64, datetime, hashlib, json, pathlib, re, subprocess, sys
-import licenses
+import licenses, merge_banks
 root = pathlib.Path(__file__).resolve().parent.parent
 lofi = root/'src/lofi.css'; srcs = [root/'src/lofi/lofi.src.css', root/'src/lofi/scenes.py', root/'src/lofi/gen.py']
 if not lofi.exists() or max(p.stat().st_mtime for p in srcs) > lofi.stat().st_mtime:
     subprocess.run([sys.executable, str(root/'src/lofi/gen.py')], check=True)
+merge_banks.merge(root)   # first: skills, needs and the lessons all read the merged questions
+course = json.loads((root/'src/learn/course.json').read_text())
 s = (root/'src/app.html').read_text()
 s = s.replace("  if (window.claude && claude.use) claude.use('sample').then(s => { sample = s || null; applyAI(); }).catch(()=>{});", "")
 eng = (root/'site/engine.js').read_text()
@@ -30,12 +32,22 @@ skjs = (root/'src/skills.js').read_text()
 unjs = (root/'src/unlock.js').read_text()
 # skills data: the skill map + each world's question tags, compact. Inlined (artifact build) and published as site/skills.json
 _sk = json.loads((root/'concepts/worlds/skills.json').read_text()); _tg = json.loads((root/'concepts/worlds/skill_tags.json').read_text())
-skdata = {'skills': [{'id': k['id'], 'title': k['title'], 'stop': k['stop']} for k in _sk['skills']], 'tags': dict({_tg['dataset']: _tg['questions']}, **{w: v['questions'] for w, v in _tg.get('worlds', {}).items()})}
+_sets = json.loads((root/'site/datasets.json').read_text())
+tags = dict({_tg['dataset']: _tg['questions']}, **{w: v['questions'] for w, v in _tg.get('worlds', {}).items()})
+# questions the tag file does not list take the skill of their question lesson (course map)
+for d in _sets:
+    by = course['lessonSkills'].get(d['id'], {})
+    for e in json.loads((root/'site'/d['questions']).read_text())['exercises']:
+        if e['lesson'] in by:
+            tags.setdefault(d['id'], {}).setdefault(e['id'], by[e['lesson']])
+# a course skill is counted only once enough questions exist to practice it
+_first = [t[0] for w in tags.values() for t in w.values() if t]
+skdata = {'skills': [{'id': k['id'], 'title': k['title'], 'stop': k['stop']} for k in _sk['skills'] + [k for k in course['skills'] if _first.count(k['id']) >= 2]], 'tags': tags}
 # What each question needs, read from its reference SQL (plus the tags SQL can't show), so practice the app picks stays inside what was taught
 FEATURES = {'columns': r'\bSELECT (?!(?:DISTINCT )?(?:TOP \(?\d+\)? )?\*)', 'distinct': r'\bDISTINCT\b', 'alias': r'\bAS (?!\(|(?:DECIMAL|NUMERIC|INT|FLOAT|DATE|DATETIME|N?VARCHAR)\b)',
     'order': r'\bORDER BY\b', 'top': r'\bTOP\b', 'where': r'\bWHERE\b', 'andor': r'\b(?:AND|OR)\b', 'not': r'\bNOT\b', 'in': r'\bIN ?\(', 'like': r'\bLIKE\b', 'between': r'\bBETWEEN\b',
-    'null': r'\bIS (?:NOT )?NULL\b', 'math': r'[\w\)\]] ?[-+/%*] ?[\w\(]', 'nullfn': r'\b(?:ISNULL|COALESCE|NULLIF)\b', 'cast': r'\b(?:CAST|CONVERT)\b',
-    'date': r'\b(?:YEAR|MONTH|DAY|DATEDIFF|DATEADD|EOMONTH|DATEPART|DATENAME) ?\(', 'string': r'\b(?:LEN|UPPER|LOWER|SUBSTRING|LEFT|RIGHT|CONCAT|TRIM|REPLACE|CHARINDEX) ?\(',
+    'null': r'\bIS (?:NOT )?NULL\b', 'math': r'[\w\)\]] ?[-+/%*] ?[\w\(]', 'nullfn': r'\b(?:ISNULL|COALESCE|NULLIF)\b', 'cast': r'\b(?:CAST|CONVERT|TRY_CAST|TRY_CONVERT)\b',
+    'date': r'\b(?:YEAR|MONTH|DAY|DATEDIFF|DATEADD|EOMONTH|DATEPART|DATENAME) ?\(', 'string': r'\b(?:LEN|UPPER|LOWER|SUBSTRING|LEFT|RIGHT|CONCAT|TRIM|REPLACE|CHARINDEX|STRING_AGG) ?\(',
     'count': r'\bCOUNT ?\(', 'agg': r'\b(?:SUM|AVG|MIN|MAX) ?\(', 'group': r'\bGROUP BY\b', 'having': r'\bHAVING\b', 'join': r'\bJOIN\b', 'left': r'\b(?:LEFT|RIGHT|FULL)(?: OUTER)? JOIN\b',
     'case': r'\bCASE\b', 'sub': r'\( ?SELECT\b', 'exists': r'\bEXISTS\b', 'with': r'^;? ?WITH\b', 'over': r'\bOVER ?\(', 'partition': r'\bPARTITION BY\b', 'rank': r'\b(?:ROW_NUMBER|RANK|DENSE_RANK|NTILE)\b',
     'lag': r'\b(?:LAG|LEAD)\b', 'frame': r'\bROWS\b', 'union': r'\b(?:UNION|INTERSECT|EXCEPT)\b'}
@@ -101,8 +113,26 @@ print('built site/index.html', len(out), 'bytes (lofi.css', len(css), '+ sky.js'
 # ---- Learn content: lessons are fetched lazily from site/learn/<id>.json ----
 content = root/'concepts/learn/content'; out_dir = root/'site/learn'; out_dir.mkdir(exist_ok=True)
 index = json.loads((content/'index.json').read_text())
-index['path'] = json.loads((root/'src/learn/path.json').read_text())
+path = json.loads((root/'src/learn/path.json').read_text())
 dsets = {d['id']: d for d in json.loads((root/'site/datasets.json').read_text())}
+# The course map decides which lessons a topic has and in what order; a lesson not written yet is skipped, an empty topic left out.
+for tid, spec in course['topics'].items():
+    topic = next((t for t in index['topics'] if t['id'] == tid), None)
+    if topic is None:
+        topic = {'id': tid, 'dataset': 'northwind', 'lessons': []}; index['topics'].append(topic)
+    was = list(topic['lessons'])
+    topic.update({k: v for k, v in spec.items() if k != 'lessons'})
+    topic['lessons'] = [i + '.json' for i in spec['lessons'] if (content/(i + '.json')).exists()]
+    topic['changed'] = topic['lessons'] != was
+index['topics'] = [t for t in index['topics'] if t['lessons']]
+placed = {f for t in index['topics'] for f in t['lessons']}
+for f in sorted(content.glob('*.json')):
+    if re.match(r'[a-z]+-\d\d-', f.name) and f.name not in placed:
+        print('WARNING: lesson file not in the course map, left out:', f.name)
+have = {t['id'] for t in index['topics']}
+shown = [x for x in path['stops'] if x['kind'] != 'learn' or x['topic'] in have]
+index['path'] = dict(path, order=[x['id'] for x in path['stops']], stops=shown, hidden=[x for x in path['stops'] if x not in shown])
+qids = {e['id'] for e in json.loads((root/'site'/dsets['northwind']['questions']).read_text())['exercises']}
 for topic in index['topics']:
     metas = []
     for fn in topic['lessons']:
@@ -111,10 +141,18 @@ for topic in index['topics']:
         (out_dir/fn).write_text(json.dumps(les, ensure_ascii=False, separators=(',', ':')))
         st = {x['kind']: x for x in les['steps']}
         pr = [b for b in st['practice']['blocks'] if b['type'] == 'practice-ref']
+        ids = pr[0]['exerciseIds'] if pr else []
+        if [i for i in ids if i not in qids]:
+            print('WARNING:', fn, 'asks for questions that are not merged yet:', ', '.join(i for i in ids if i not in qids))
         metas.append({'id': les['id'], 'title': les['title'], 'summary': les.get('summary', ''), 'minutes': les.get('minutes'),
-                      'practice': pr[0]['exerciseIds'] if pr else [], 'required': pr[0].get('required', 2) if pr else 0,
+                      'practice': [i for i in ids if i in qids], 'required': pr[0].get('required', 2) if pr else 0,
                       'hasQuickCheck': bool(les.get('quickCheck')), 'stepMinutes': {x['kind']: x.get('minutes', 0) for x in les['steps']}})
     topic['lessonMeta'] = metas
+    if topic.pop('changed', False) or 'minutes' not in topic:
+        topic['minutes'] = sum(m['minutes'] or 0 for m in metas)
+    # the module of the topic's own bank: its lessons' notes are found by position when no bankLessons are given
+    if topic.get('exercises'):
+        topic['module'] = json.loads((content/topic['exercises']).read_text())['module']['id']
     # Quick cards (optional): validate and publish to site/learn/cards/, the index gains cardCount
     if topic.get('cards'):
         cd = json.loads((content/topic['cards']).read_text())
@@ -124,25 +162,6 @@ for topic in index['topics']:
         (out_dir/'cards').mkdir(exist_ok=True)
         (out_dir/topic['cards']).write_text(json.dumps(cd, ensure_ascii=False, separators=(',', ':')))
         topic['cardCount'] = len(cd['cards'])
-    # merge the topic's exercise bank into its dataset's questions file (module/lessons/exercises replaced as a block)
-    for key in ('exercises',):   # (a second dataset's bank would be listed here as e.g. 'creditExercises': see archive/README.md)
-        if not topic.get(key): continue
-        bank = json.loads((content/topic[key]).read_text())
-        for more in topic.get('moreExercises', []):   # further bank files for the same module
-            extra = json.loads((content/more).read_text())
-            assert extra['module']['id'] == bank['module']['id'] and extra['dataset'] == bank['dataset'], more
-            bank['lessons'] += extra['lessons']; bank['exercises'] += extra['exercises']
-        if key == 'exercises':
-            topic['module'] = bank['module']['id']
-        qf = root/'site'/dsets[bank['dataset']]['questions']
-        q = json.loads(qf.read_text())
-        mid = bank['module']['id']; lids = {l['id'] for l in bank['lessons']}
-        q['modules'] = [m for m in q['modules'] if m['id'] != mid] + [bank['module']]
-        q['lessons'] = [l for l in q['lessons'] if l['id'] not in lids and l.get('module') != mid] + bank['lessons']
-        q['exercises'] = [e for e in q['exercises'] if e['lesson'] not in lids] + bank['exercises']
-        ids = [e['id'] for e in q['exercises']]; assert len(ids) == len(set(ids)), 'duplicate exercise ids'
-        qf.write_text(json.dumps(q, indent=1, ensure_ascii=False))
-        print('merged', len(bank['exercises']), 'exercises into', qf.relative_to(root))
 # Today at the shop: the daily stories, without the fact checks
 daily = json.loads((root/'concepts/daily/days.json').read_text())['days']
 assert len({d['id'] for d in daily}) == len(daily) >= 30, 'daily: at least 30 stories, unique ids'

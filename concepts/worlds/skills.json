@@ -121,7 +121,7 @@
   {
    "id": "date-functions",
    "title": "Dates: parts and gaps",
-   "stop": "transforming",
+   "stop": "dates",
    "prereqs": [
     "calculated-columns"
    ],
@@ -130,7 +130,7 @@
   {
    "id": "string-functions",
    "title": "Text functions",
-   "stop": "transforming",
+   "stop": "text",
    "prereqs": [
     "calculated-columns"
    ],
@@ -353,7 +353,7 @@
   {
    "id": "correlated-compare",
    "title": "Compare with your own group",
-   "stop": "correlated-subqueries",
+   "stop": "subqueries",
    "prereqs": [
     "scalar-subquery-compare"
    ],
