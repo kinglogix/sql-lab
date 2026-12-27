@@ -979,3 +979,11 @@ pre.scaffold.reflow{line-height:1.6!important}
 @media (max-width:380px){ .plist li.cur .hd h2.tn{font-size:21px} .plist li.cur .hd .tart{width:52px;height:52px} }
 .tphead>.tart{width:56px;height:56px}
 @media (max-height:720px){ .lftop .tart.big{width:52px;height:52px} }
+/* Wide screens have no tab bar of our own, so the page itself stays clear of the phone's bottom bar (an open Fold's taskbar). 0 where there is none. */
+@media (min-width:761px){
+  :root .app{box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
+  :root .ckfoot{padding-bottom:16px}
+  body:not(.kbsnap) .app.duo.v-practice main>.qcard:not(.lwu){max-height:calc(100dvh - var(--hh,58px) - 26px - env(safe-area-inset-bottom,0px))}
+  :root .lfin{padding-bottom:22px;max-height:calc(100dvh - 48px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:761px) and (max-width:1180px){ :root aside.drawer{padding-bottom:env(safe-area-inset-bottom,0px)} }
