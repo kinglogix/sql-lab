@@ -1121,8 +1121,8 @@
    {
     "id": "joins",
     "title": "Joins",
-    "plain": "Two tables at once",
-    "lead": "Answer questions that need two tables. Real data is usually split up.",
+    "plain": "Two or more tables at once",
+    "lead": "Answer questions that need two or more tables. Real data is usually split up.",
     "kind": "learn",
     "course": "joins",
     "topic": "joins",
@@ -1166,6 +1166,12 @@
     "kind": "learn",
     "course": "manip",
     "topic": "case-when",
+    "q": [
+     "CA1",
+     "CA2",
+     "CA3",
+     "CA4"
+    ],
     "section": "intermediate"
    },
    {
@@ -1204,6 +1210,12 @@
      "J8",
      "J9"
     ],
+    "q": [
+     "CT1",
+     "CT2",
+     "CT3",
+     "CT4"
+    ],
     "section": "intermediate"
    },
    {
@@ -1214,6 +1226,14 @@
     "kind": "learn",
     "course": "window",
     "topic": "window-functions",
+    "q": [
+     "W1",
+     "W2",
+     "W3",
+     "W4",
+     "W5",
+     "W6"
+    ],
     "section": "intermediate"
    },
    {
@@ -1231,8 +1251,8 @@
    {
     "id": "correlated-subqueries",
     "title": "Correlated subqueries",
-    "plain": "Compare each row with its group",
-    "lead": "Compare each row with its own group. Window functions later offer another way.",
+    "plain": "The latest row in each group",
+    "lead": "Find the latest row in each group, then get an answer you know in two other ways.",
     "kind": "learn",
     "course": "manip",
     "topic": "correlated-subqueries",

@@ -76,6 +76,18 @@ def merge_checks(tmp):
         except SystemExit: ok = True
         check(ok and before == (r2 / 'site/questions.json').read_text(), f'refused, nothing written: {why}')
 
+LOOK_JS = r'''
+const fs = require('fs'), root = process.argv[1], E = require(root + '/site/engine.js');
+const src = fs.readFileSync(root + '/src/lookup.js', 'utf8'), LOOK = eval(src.slice(src.indexOf('const LOOK = [') + 13, src.indexOf('\n];') + 3));
+require(root + '/dl/sql-asm.js')().then(SQL => { const db = E.load(SQL, JSON.parse(fs.readFileSync(root + '/site/nw.json'))); let bad = [];
+  for (const x of LOOK) { try { if (!E.run(db, x.lines.map(l => l[0]).join('\n')).rows.length) bad.push(x.id + ': no rows'); } catch (e) { bad.push(x.id + ': ' + e.message); } }
+  console.log(JSON.stringify({n: LOOK.length, bad})); });
+'''
+def reference_checks():
+    r = subprocess.run(['node', '-e', LOOK_JS, str(ROOT)], capture_output=True, text=True)
+    out = json.loads(r.stdout or '{"n": 0, "bad": ["did not run"]}')
+    check(out['n'] >= 40 and not out['bad'], f"every Reference example runs and returns rows ({out['n']}) {out['bad']} {r.stderr[:200]}")
+
 def ls(k, v): return f"localStorage.setItem('nwlab.{k}', JSON.stringify({json.dumps(v)}));"
 OLD = {'first-query': ['fq-01-what-is-a-table', 'fq-02-select-columns', 'fq-03-order-and-top', 'fq-04-aliases-distinct'],
        'filtering': ['flt-01-where-basics', 'flt-02-and-or-in', 'flt-03-like-and-ranges', 'flt-04-null-and-not'],
@@ -141,6 +153,7 @@ async def full_build(b, url):
     await pg.locator('.pmap').screenshot(path=str(OUT / 'map_884.png'))
     await pg.set_viewport_size({'width': 412, 'height': 915}); await pg.wait_for_timeout(300)
     await pg.locator('#pathv .plist li.sechd.opt').scroll_into_view_if_needed(); await pg.screenshot(path=str(OUT / 'go_deeper_412.png'))
+    check(await pg.evaluate("(() => { const li = document.querySelector('#pathv .plist li.sechd.opt'), h = li.querySelector('h2').getBoundingClientRect(), n = li.querySelector('small').getBoundingClientRect(); return h.height < 30 && n.top >= h.bottom - 2; })()"), 'Go deeper on one line, its note underneath')
     check('Nothing here is needed' in await pg.text_content('#pathv .plist li.sechd.opt'), 'Go deeper says it is optional')
     await go(pg, 'drill')
     ids = await pg.eval_on_selector_all('[data-drill]', 'e => e.map(x => x.dataset.drill)')
@@ -189,6 +202,17 @@ async def full_build(b, url):
     check(not S['dates']['done'] and not S['joins']['done'], 'redoing the placement check still takes its marks back')
     await pg.context.close()
 
+    # ---- the last lesson: the challenges first, Go deeper second ----
+    lessons = [s['id'] for s in PATH['stops'] if s['section'] != 'deeper' and s['kind'] == 'learn']
+    pg = await page(b, url, ls('learnTopics', {t: {'testedOut': '2026-12-01'} for t in lessons}))
+    await stops(pg); await pg.evaluate("() => { localStorage.setItem('nwlab.sectionDue', JSON.stringify('advanced')); location.hash = 'home'; }"); await pg.wait_for_timeout(1200)
+    check('finished the lessons' in await pg.text_content('#secTitle'), 'after the last lesson: the lessons are finished')
+    check(await pg.eval_on_selector_all('.secdone button', 'e => e.map(x => x.id)') == ['secChallenges', 'secDeeper', 'secLater'], 'challenges first, Go deeper second')
+    await pg.screenshot(path=str(OUT / 'finished_lessons_412.png'))
+    await pg.click('#secDeeper'); await pg.wait_for_timeout(600)
+    check(await pg.evaluate('location.hash') == '#path-correlated-subqueries', 'Go deeper opens on the Path')
+    await pg.context.close()
+
     # ---- the main Path finished: Go deeper is never pushed ----
     everything = [s['id'] for s in PATH['stops'] if s['section'] != 'deeper' and s['kind'] == 'learn']
     q = load(pg_root / 'site/questions.json')
@@ -202,6 +226,7 @@ async def full_build(b, url):
     await pg.evaluate("id => __course.solve(id)", left[-1])
     await go(pg, 'home'); await pg.wait_for_timeout(900)
     check(await pg.locator('#modal .secdone').count() == 1 and 'finished the Path' in await pg.text_content('#secTitle'), 'finishing the main Path has its proper finish')
+    check(await pg.locator('#secChallenges').count() == 0 and await pg.locator('#secDeeper').count() == 1, 'challenges done: only Go deeper is offered')
     await pg.screenshot(path=str(OUT / 'finished_412.png'))
     await pg.click('#secLater')
     check(await pg.evaluate("__course.home().lid") == 'an-01-quarters-and-percentiles', 'after that, a lesson they began in Go deeper may be Up next')
@@ -213,6 +238,7 @@ async def main():
     global pg_root
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='coursemap-'))
     merge_checks(tmp)
+    reference_checks()
     listing = (ROOT / 'concepts/launch/STORE_LISTING.md').read_text()
     nq, gq = len(load(ROOT / 'site/questions.json')['exercises']), len(load(ROOT / 'site/datasets/games/questions.json')['exercises'])
     nl = sum(len(t['lessons']) for t in load(ROOT / 'site/learn/index.json')['topics'])

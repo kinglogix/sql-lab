@@ -145,11 +145,12 @@ function mainDone(){
     return cs[s.course] === 'done' || !!(ps[s.id] && ps[s.id].testedOut) || (ids.length > 0 && ids.every(id => p[id] === 'done'));
   });
 }
-/* The main Path's own finish, once, whichever stop was the last one. */
+const lessonsDone = () => !!LRN.index && LRN.index.path.stops.filter(s => s.kind === 'learn' && !optionalSec(s.section)).every(s => { const t = topicById(s.topic); return !!t && topicState(t).complete; });
+/* The main Path's own finish, once, after its last lesson. */
 function finishNote(){
   if (!LRN.index) return;
   const last = [...LRN.index.path.sections].reverse().find(s => !s.optional);
-  if (last && !lsget('sectionShown', {})[last.id] && mainDone()) lsset('sectionDue', last.id);
+  if (last && !lsget('sectionShown', {})[last.id] && lessonsDone()) lsset('sectionDue', last.id);
 }
 /* Path stops with state: [{stop, i, title, kind, exIds, done, solved, total, topic, ts}] */
 function pathStops(){
@@ -1242,19 +1243,27 @@ function sectionMoment(){
   lsset('sectionDue', null); lsset('sectionShown', {...lsget('sectionShown', {}), [id]: today()});
   closeModalQuiet(); m.textContent = ''; m.hidden = false;
   // the last section of the main Path: finishing it finishes the Path
-  const P = LRN.index.path, whole = sec === [...P.sections].reverse().find(s => !s.optional) && mainDone();
-  const heading = whole ? 'You’ve finished the Path' : sec.title + ' finished';
+  const P = LRN.index.path, whole = sec === [...P.sections].reverse().find(s => !s.optional) && lessonsDone();
+  const heading = whole ? (mainDone() ? 'You’ve finished the Path' : 'You’ve finished the lessons') : sec.title + ' finished';
   const sh = el('div',{class:'sheet qsdone secdone',role:'dialog','aria-label':heading});
   const box = el('div',{class:'qssky','aria-hidden':'true'}), spot = el('div',{class:'spot'}); box.append(spot); sh.append(box);
   if (window.Sky) spot.innerHTML = Sky.prop('rug', .54);
   sh.append(el('h2',{id:'secTitle',text:heading}), el('p',{id:'secLine',text:sec.done || ''}));
-  if (whole && P.stops.some(s => optionalSec(s.section))) sh.append(el('p',{class:'secsub',id:'secDeeper',text:'Go deeper is there on the Path, if you ever fancy more.'}));
-  const can = mixPool(id).length > 0, later = () => { m.hidden = true; };
+  const can = !whole && mixPool(id).length > 0, later = () => { m.hidden = true; };
   if (can) sh.append(el('p',{class:'secsub',text:'Next, three mixed questions. You choose how to solve them.'}));
-  sh.append(el('div',{class:'qactions'}, can ? el('button',{class:'btn primary',id:'secMix',text:'Mix it up',onclick:() => startMix(id)}) : null,
+  if (whole) sh.append(...finishOffers(later));
+  else sh.append(el('div',{class:'qactions'}, can ? el('button',{class:'btn primary',id:'secMix',text:'Mix it up',onclick:() => startMix(id)}) : null,
     el('button',{class:can ? 'btn ghost' : 'btn primary',id:'secLater',text:can ? 'Not now' : 'Carry on',onclick:later})));
   m.append(sh); m.onclick = ev => { if (ev.target === m) later(); };
   if (window.createSky && skyShow()) { try { qsSky = seasonsDress(createSky(spot, {coat:'red', size:64, style:'cel', x:0})); qsSky.el.dataset.qs = '1'; setTimeout(() => { if (qsSky) { qsSky.jump(); if (!skyRM()) qsSky.celebrate(1800); } }, 250); } catch (x) {} }
+}
+/* What comes after the last lesson: the challenges first, Go deeper second, one short line each. */
+function finishOffers(later){
+  const S = pathStops(), ch = S.find(o => o.kind === 'practice' && !o.optional && !o.done), deeper = S.find(o => o.optional && !o.done);
+  const offer = (id, label, line, primary, fn) => el('div',{class:'secoffer'}, el('button',{class:primary ? 'btn primary' : 'btn ghost',id,type:'button',text:label,onclick:() => { later(); fn(); }}), el('p',{class:'secsub',text:line}));
+  return [ch ? offer('secChallenges', 'Try the challenges', 'Mixed questions that pull it all together.', true, () => practiceStop(ch)) : null,
+    deeper ? offer('secDeeper', 'Go deeper', 'Optional extras, if you want more.', !ch, () => pathOpenFromHome(deeper.id)) : null,
+    el('div',{class:'qactions'}, el('button',{class:'lnk',id:'secLater',type:'button',text:'Not now',onclick:later}))].filter(Boolean);
 }
 // A prompt that names the technique would give the choice away.
 const NAMES_SKILL = /\b(join(ed|ing)?|case|sub-?quer\w*|cte|window|over|group(ed)? by|having|partition|exists|correlated|row_number|rank|lag|lead|running total)\b/i;
