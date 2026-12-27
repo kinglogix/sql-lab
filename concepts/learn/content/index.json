@@ -180,6 +180,25 @@
         "dt-02-whole-months.json",
         "dt-03-month-by-month.json"
       ]
+    },
+    {
+      "id": "text",
+      "course": "intermediate",
+      "title": "Text",
+      "summary": "Clean text, take it apart and change types safely.",
+      "minutes": 30,
+      "dataset": "northwind",
+      "exercises": "tx_exercises.json",
+      "bankLessons": {
+        "tx-01-tidy-text": "TX1",
+        "tx-02-take-text-apart": "TX2",
+        "tx-03-change-types-safely": "TX3"
+      },
+      "lessons": [
+        "tx-01-tidy-text.json",
+        "tx-02-take-text-apart.json",
+        "tx-03-change-types-safely.json"
+      ]
     }
   ]
 }

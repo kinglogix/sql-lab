@@ -108,6 +108,8 @@ rows in the same order.
 
 Existing: `select filter sort aggregate group-by having nulls case conditional-agg safe-divide join anti-join fan-out subquery correlated exists cte dates month-end data-quality window rank lag-lead running-total`
 
+Added for dates and text: `text types`
+
 Added for window functions: `over window-vs-groupby window-order-of-ops partition-by row-number dense-rank window-frame share-of-total top-n-per-group moving-average`
 
 New tags need a reviewer's OK; add them here and to `KNOWN_CONCEPTS` in `validate.js`.
