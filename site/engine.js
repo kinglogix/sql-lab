@@ -185,20 +185,22 @@
     let o;
     if (typeof v === 'number') o = fromT(Date.UTC(1900, 0, 1) + Math.floor(v) * 86400000 + Math.round((v - Math.floor(v)) * 86400000));
     else o = (style == null && String(v).trim() ? pdt(parseDateText(v)) : null) || parseStyled(v, style);
-    if (!o) { if (tr) return null; rt('Conversion failed when converting date and/or time from character string.'); }
+    if (!o) { if (tr) return null; rt(`Conversion failed when converting date and/or time from character string. SQL Lab can't read '${v}' as a date. ${TRY_HINT}`); }
     if (kind === 'date') o = Object.assign({}, o, { H: 0, M: 0, S: 0, ms: 0 });
     return fmt(o);
   }
 
   // ---------------------------------------------------------------- numbers and text
+  const TRY_HINT = 'TRY_CAST gives NULL instead of stopping.';
+  const blank = v => typeof v === 'string' && !v.trim();   // SQL Server reads empty text as 0 for int, float, bit and money
   const NUMRE = /^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/;
   function toNum(v, target, tr) {
     if (typeof v === 'number') return v;
     const s = String(v);
     if (NUMRE.test(s)) return Number(s);
     if (tr) return null;
-    if (target === 'int') return rt(`Conversion failed when converting the varchar value '${s}' to data type int.`);
-    return rt(`Error converting data type varchar to ${target}.`);
+    if (target === 'int') return rt(`Conversion failed when converting the varchar value '${s}' to data type int. ${TRY_HINT}`);
+    return rt(`Error converting data type varchar to ${target}. '${s}' isn't a number. ${TRY_HINT}`);
   }
   // Round half away from zero on the decimal digits (10.555 -> 10.56), not on the binary value. n may be negative.
   function roundDec(x, n, trunc) {
@@ -214,7 +216,8 @@
   const RANGE = { int: [-2147483648, 2147483647], smallint: [-32768, 32767], tinyint: [0, 255], bigint: [-9223372036854775808, 9223372036854775807] };
   function toInt(v, kind, tr) {
     if (v == null) return null;
-    if (typeof v === 'string' && !/^\s*[+-]?\d+\s*$/.test(v)) { if (tr) return null; if (NUMRE.test(v)) return rt(`Conversion failed when converting the varchar value '${v}' to data type ${kind}.`); }
+    if (blank(v)) return 0;
+    if (typeof v === 'string' && !/^\s*[+-]?\d+\s*$/.test(v)) { if (tr) return null; if (NUMRE.test(v)) return rt(`Conversion failed when converting the varchar value '${v}' to data type ${kind}. ${TRY_HINT}`); }
     const x = toNum(v, 'int', tr); if (x == null) return null;
     const t = Math.trunc(x), r = RANGE[kind] || RANGE.int;
     if (t < r[0] || t > r[1]) { if (tr) return null; rt(`Arithmetic overflow error converting expression to data type ${kind}.`); }
@@ -232,11 +235,12 @@
   function toBit(v, tr) {
     if (v == null) return null;
     if (typeof v === 'number') return v !== 0 ? 1 : 0;
+    if (blank(v)) return 0;
     const s = String(v).trim().toLowerCase();
     if (s === 'true') return 1; if (s === 'false') return 0;
     if (NUMRE.test(s)) return Number(s) !== 0 ? 1 : 0;
     if (tr) return null;
-    return rt(`Conversion failed when converting the varchar value '${v}' to data type bit.`);
+    return rt(`Conversion failed when converting the varchar value '${v}' to data type bit. ${TRY_HINT}`);
   }
   // LIKE with [a-c] / [^abc] classes (SQL Server). Case-insensitive like the default collation.
   const likeCache = new Map();
@@ -279,6 +283,23 @@
     return rt(`Conversion failed when converting the varchar value '${s}' to data type int. Use CAST(number AS VARCHAR(20)) to join text and numbers.`);
   }
   const charindex = (f, s, st) => { if (f == null || s == null) return null; f = String(f); s = String(s); if (f === '') return 0; const k = Math.max(1, Math.trunc(Number(st == null ? 1 : st))); return s.toLowerCase().indexOf(f.toLowerCase(), k - 1) + 1; };
+  // LEFT, RIGHT and SUBSTRING as SQL Server does them: a negative length stops the query
+  const badLength = fn => rt(`Invalid length parameter passed to the ${fn} function. ${fn} was asked for a negative number of characters. Often CHARINDEX found nothing: it gives 0, so CHARINDEX(...) - 1 is -1.`);
+  function left(s, n) {
+    if (s == null || n == null) return null;
+    n = Math.trunc(Number(n)); if (n < 0) return badLength('LEFT');
+    return String(s).slice(0, n);
+  }
+  function right(s, n) {
+    if (s == null || n == null) return null;
+    s = String(s); n = Math.trunc(Number(n)); if (n < 0) return badLength('RIGHT');
+    return s.slice(Math.max(0, s.length - n));
+  }
+  function substring(s, a, n) {   // a start before 1 eats into the length, as in SQL Server
+    if (s == null || a == null || n == null) return null;
+    a = Math.trunc(Number(a)); n = Math.trunc(Number(n)); if (n < 0) return badLength('SUBSTRING');
+    return String(s).slice(Math.max(0, a - 1), Math.max(0, a - 1 + n));
+  }
   const datalen = (v, uni) => v == null ? null : typeof v === 'number' ? (Number.isInteger(v) ? 4 : 8) : (uni ? 2 * String(v).length : unescape(encodeURIComponent(String(v))).length);
 
   // Register SQL Server-style functions on a sql.js Database. (sql.js reads the arity from the JS function, so each arity is spelled out.)
@@ -293,7 +314,8 @@
     f('DATEFROMPARTS', (y, m, d) => (y == null || m == null || d == null) ? null : iso(y, m, d));
     f('__ROUND', (x, n, t) => roundDec(x, n, t != null && Number(t) !== 0));
     f('__TOINT', (v, k, tr) => toInt(v, k, tr)); f('__DEC', (v, p, s, tr) => toDec(v, p, s, tr));
-    f('__FLOAT', (v, tr) => v == null ? null : toNum(v, 'float', tr)); f('__STR', (v, n) => toStr(v, n)); f('__BIT', (v, tr) => toBit(v, tr));
+    f('__FLOAT', (v, tr) => v == null ? null : blank(v) ? 0 : toNum(v, 'float', tr));
+    f('__MONEY', (v, p, tr) => blank(v) ? 0 : toDec(v, p, 4, tr)); f('__STR', (v, n) => toStr(v, n)); f('__BIT', (v, tr) => toBit(v, tr));
     f('__TODATE', (v, tr, st) => toDT(v, 'date', tr, st)); f('__TODATETIME', (v, tr, st) => toDT(v, 'datetime', tr, st));
     f('__CONVSTR', (v, st, n) => {
       if (v == null) return null;
@@ -304,7 +326,7 @@
     f('__PLUS', plus); f('__CATIF', catIf);
     f('__DIV0', () => rt('Divide by zero error encountered.'));
     f('__MANY', () => rt('Subquery returned more than 1 value. Here SQL Server needs a single value: make the inner query return one row (an aggregate, TOP 1 or a tighter WHERE), or use IN for a list.'));
-    f('__RIGHT', (s, n) => { if (s == null || n == null) return null; s = String(s); n = Math.trunc(Number(n)); return n <= 0 ? '' : s.slice(Math.max(0, s.length - n)); });
+    f('__LEFT', left); f('__RIGHT', right); f('__SUBSTRING', substring);
     f('__CHARINDEX', (a, b, c) => charindex(a, b, c));
     f('__DL', (v, u) => datalen(v, u));
   }
@@ -1155,8 +1177,8 @@
     const t = tr ? 1 : 0, U = ty.U;
     if (/^(INT|INTEGER|SMALLINT|TINYINT|BIGINT)$/.test(U)) return `CAST(__TOINT(${expr}, '${U === 'INTEGER' ? 'int' : U.toLowerCase()}', ${t}) AS INTEGER)`;
     if (/^(DECIMAL|NUMERIC|DEC)$/.test(U)) return `__DEC(${expr}, ${ty.a == null ? 18 : ty.a}, ${ty.b == null ? 0 : ty.b}, ${t})`;
-    if (U === 'MONEY') return `__DEC(${expr}, 19, 4, ${t})`;
-    if (U === 'SMALLMONEY') return `__DEC(${expr}, 10, 4, ${t})`;
+    if (U === 'MONEY') return `__MONEY(${expr}, 19, ${t})`;
+    if (U === 'SMALLMONEY') return `__MONEY(${expr}, 10, ${t})`;
     if (/^(FLOAT|REAL)$/.test(U)) return `CAST(__FLOAT(${expr}, ${t}) AS REAL)`;
     if (U === 'BIT') return `CAST(__BIT(${expr}, ${t}) AS INTEGER)`;
     if (/^(N?VAR)?CHAR$|^N?CHAR$|^N?TEXT$|^SYSNAME$/.test(U)) {
@@ -1175,7 +1197,8 @@
     COUNT_BIG: a => `COUNT(${a.map(txt).join(', ')})`,
     SPACE: a => `REPLICATE(' ', ${txt(a[0])})`,
     LEN: a => a.length === 1 ? `LENGTH(RTRIM(${txt(a[0])}))` : null,
-    LEFT: a => a.length === 2 ? `SUBSTR(${txt(a[0])}, 1, ${txt(a[1])})` : null,
+    LEFT: a => a.length === 2 ? `__LEFT(${txt(a[0])}, ${txt(a[1])})` : null,
+    SUBSTRING: a => { if (a.length !== 3) throw tsqlError('The substring function requires 3 argument(s). SUBSTRING takes the text, where to start, and how many characters.'); return `__SUBSTRING(${txt(a[0])}, ${txt(a[1])}, ${txt(a[2])})`; },
     RIGHT: a => a.length === 2 ? `__RIGHT(${txt(a[0])}, ${txt(a[1])})` : null,
     DATALENGTH: a => { if (a.length !== 1) return null; const s = a[0].filter(isSig); const plain = s.length === 1 && s[0].k === 'str' && !s[0].n; return `CAST(__DL(${txt(a[0])}, ${plain ? 0 : 1}) AS INTEGER)`; },
     CHARINDEX: a => a.length >= 2 ? `CAST(__CHARINDEX(${txt(a[0])}, ${txt(a[1])}, ${a[2] ? txt(a[2]) : 1}) AS INTEGER)` : null,
@@ -1746,7 +1769,7 @@
     return { sql: emit(items), notes: [] };
   }
   // Column names that are only translation leftovers (the learner never typed them) read as SQL Server's "(No column name)".
-  const cleanName = c => /__[A-Z]|typeof\(|LENGTH\(RTRIM\(|^SUBSTR\(|IFNULL\(|COALESCE\(__|^\(CASE WHEN/.test(c) ? '(No column name)' : c;
+  const cleanName = c => /__[A-Z]|typeof\(|LENGTH\(RTRIM\(|IFNULL\(|COALESCE\(__|^\(CASE WHEN/.test(c) ? '(No column name)' : c;
   const cleanColumns = cols => cols.map(cleanName);
 
   // ---------------------------------------------------------------- plain words for a query that can't run
