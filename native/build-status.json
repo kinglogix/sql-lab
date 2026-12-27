@@ -1,6 +1,6 @@
 {
-  "run": "52176569220",
-  "commit": "58185df1e8e0c33506837be52bed8ef4640e5484",
+  "run": "52185596858",
+  "commit": "aa5456d921f2d9af5302384cc5f1c4bd4fff3d5c",
   "android": {
     "result": "success",
     "steps": {
@@ -15,8 +15,8 @@
       "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
     },
     "sizes": {
-      "apk_bytes": 7171359,
-      "aab_bytes": 6229722
+      "apk_bytes": 7174107,
+      "aab_bytes": 6232043
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -59,11 +59,7 @@
       "Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.",
       ""
     ],
-    "app_log": [
-      "12-27 21:58:45.069  5007  5007 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#61309328) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-27 21:58:45.070  5007  5007 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-27 21:58:45.070  5007  5007 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)"
-    ],
+    "app_log": [],
     "checks": [
       "ok   Practice opens on its front page",
       "screenshot android-3-practice-page",
@@ -96,20 +92,20 @@
       "pending reminders: [{\"id\":1,\"at\":\"Tue Dec 29 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 5622",
-      "why  12-27 21:54:09.758   520   571 I ActivityManager: Killing 3305:com.android.intentresolver/u0a92 (adj 905): change com.android.intentresolver",
-      "why  12-27 21:54:10.118   520   571 I ActivityManager: Killing 2333:com.google.android.gm/u0a142 (adj 0): change com.google.android.gm",
-      "why  12-27 21:54:10.537   520   571 I ActivityManager: Killing 3346:com.android.nfc/1027 (adj 905): change com.android.nfc",
-      "why  12-27 21:54:15.279   520   571 I ActivityManager: Killing 3623:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
-      "why  12-27 21:58:45.243   520  2544 I ActivityManager: Killing 5043:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
-      "why  12-27 21:58:46.989   520  1111 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5611",
-      "why  12-27 21:58:46.990   520  1111 I ActivityManager: Killing 5007:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5611",
-      "why  timestamp=2026-12-27 21:58:46.990 pid=5007 realUid=10192 packageUid=10192 definingUid=10192 user=0",
+      "app process at the end: 5429",
+      "why  12-27 23:12:05.309   520   573 I ActivityManager: Killing 3455:com.android.intentresolver/u0a92 (adj 0): change com.android.intentresolver",
+      "why  12-27 23:12:06.042   520   573 I ActivityManager: Killing 3484:com.android.nfc/1027 (adj 0): change com.android.nfc",
+      "why  12-27 23:12:07.285   520   573 I ActivityManager: Killing 2526:com.google.android.gm/u0a142 (adj 0): change com.google.android.gm",
+      "why  12-27 23:12:09.269   520   573 I ActivityManager: Killing 3681:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
+      "why  12-27 23:16:38.598   520  1794 I ActivityManager: Killing 4854:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
+      "why  12-27 23:16:40.232   520  1794 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5418",
+      "why  12-27 23:16:40.234   520  1794 I ActivityManager: Killing 4821:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5418",
+      "why  timestamp=2026-12-27 23:16:40.234 pid=4821 realUid=10192 packageUid=10192 definingUid=10192 user=0",
       "why  process=com.biscuitandbracket.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0",
-      "why  importance=400 pss=84MB rss=209MB description=stop com.biscuitandbracket.sqllab due to from pid 5611 state=empty trace=null",
-      "why  timestamp=2026-12-27 21:58:45.243 pid=5043 realUid=99000 packageUid=10192 definingUid=10134 user=0",
-      "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=1 (EXIT_SELF) subreason=17 (ISOLATED NOT NEEDED) status=0",
-      "why  importance=300 pss=78MB rss=150MB description=isolated not needed state=empty trace=null"
+      "why  importance=400 pss=85MB rss=208MB description=stop com.biscuitandbracket.sqllab due to from pid 5418 state=empty trace=null",
+      "why  timestamp=2026-12-27 23:16:38.598 pid=4854 realUid=99000 packageUid=10192 definingUid=10134 user=0",
+      "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0",
+      "why  importance=300 pss=79MB rss=176MB description=isolated not needed state=empty trace=null"
     ]
   },
   "ios": {
