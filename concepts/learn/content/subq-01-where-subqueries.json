@@ -6,7 +6,7 @@
   "title": "Filter with a subquery in WHERE",
   "summary": "Use a list of matching IDs or a single benchmark to decide which rows to keep.",
   "dataset": "northwind",
-  "minutes": 21,
+  "minutes": 13,
   "difficulty": 2,
   "concepts": [
     "subquery",
@@ -43,11 +43,27 @@
         ],
         "table": {
           "caption": "dbo.Products (rows 1 to 3)",
-          "columns": ["ProductID", "ProductName", "SupplierID"],
+          "columns": [
+            "ProductID",
+            "ProductName",
+            "SupplierID"
+          ],
           "rows": [
-            [1, "Chai", 1],
-            [2, "Chang", 1],
-            [3, "Aniseed Syrup", 1]
+            [
+              1,
+              "Chai",
+              1
+            ],
+            [
+              2,
+              "Chang",
+              1
+            ],
+            [
+              3,
+              "Aniseed Syrup",
+              1
+            ]
           ]
         },
         "cell": {
@@ -96,12 +112,20 @@
         "expected": {
           "rowCount": 2,
           "firstRows": [
-            [10611, 80.65],
-            [10906, 26.29]
+            [
+              10611,
+              80.65
+            ],
+            [
+              10906,
+              26.29
+            ]
           ]
         },
         "explain": "Both queries filter to Poland, so each parcel is compared with its own group.",
-        "concepts": ["subquery"]
+        "concepts": [
+          "subquery"
+        ]
       }
     ],
     "intro": "Used subqueries in WHERE before? Get both right on the first try and this lesson is done."
@@ -110,93 +134,43 @@
     {
       "kind": "understand",
       "title": "Understand the idea",
-      "minutes": 3,
+      "minutes": 2,
       "blocks": [
-       {
-        "type": "text",
-        "md": "**Which plants were watered this week?**"
-       },
-       {
-        "type": "visual",
-        "id": "envelope",
-        "alt": "The brackets of a query are drawn as an envelope. Inside is SELECT Plant FROM Waterings, asked first: the slip reads Orchid, Orchid, Violet, Violet, Violet. The outer query, SELECT Name FROM Plants WHERE Name IN the slip, keeps Orchid and Violet; repeats make no difference. A second envelope holds SELECT AVG(HowMany * 1.0) FROM Stock, whose slip reads 2.5. WHERE HowMany > 2.5 keeps Coffee, with 3, and Tea, with 4."
-       },
-       {
-        "type": "text",
-        "md": "On Northwind, products store only a SupplierID, so the inside question finds the UK suppliers."
-       },
-       {
-        "type": "visual",
-        "id": "subq-feed",
-        "caption": "The UK supplier IDs are 1 and 8.",
-        "alt": "Six products are listed with their supplier IDs: Chai, Chang and Aniseed Syrup from supplier 1, Chef Anton's Cajun Seasoning from supplier 2, Uncle Bob's Organic Dried Pears from supplier 3 and Mishi Kobe Niku from supplier 4. An inner query box runs once and returns the list 1 and 8. That list drops into the outer WHERE clause as if typed by hand. Each product row gets a tick or a cross depending on whether its supplier is on the list, and the three crossed rows slide away, leaving Chai, Chang and Aniseed Syrup.",
-        "params": {
-         "columns": [
-          "ProductName",
-          "SupplierID"
-         ],
-         "mode": "in",
-         "keyColumn": "SupplierID",
-         "list": [
-          1,
-          8
-         ],
-         "value": 1,
-         "innerSql": "SELECT SupplierID FROM dbo.Suppliers WHERE Country = 'UK'",
-         "rows": [
-          [
-           "Chai",
-           1
-          ],
-          [
-           "Chang",
-           1
-          ],
-          [
-           "Aniseed Syrup",
-           1
-          ],
-          [
-           "Chef Anton's Cajun Seasoning",
-           2
-          ],
-          [
-           "Uncle Bob's Organic Dried Pears",
-           3
-          ],
-          [
-           "Mishi Kobe Niku",
-           4
-          ]
-         ]
+        {
+          "type": "text",
+          "md": "**Which plants were watered this week?**"
+        },
+        {
+          "type": "visual",
+          "id": "envelope",
+          "alt": "The brackets of a query are drawn as an envelope. Inside is SELECT Plant FROM Waterings, asked first: the slip reads Orchid, Orchid, Violet, Violet, Violet. The outer query, SELECT Name FROM Plants WHERE Name IN the slip, keeps Orchid and Violet; repeats make no difference. A second envelope holds SELECT AVG(HowMany * 1.0) FROM Stock, whose slip reads 2.5. WHERE HowMany > 2.5 keeps Coffee, with 3, and Tea, with 4."
+        },
+        {
+          "type": "text",
+          "md": "`IN` takes a one-column **list**. `>`, `=` and `<` need a **single value**, also called a scalar."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: a Set, or a FIXED benchmark",
+              "md": "`IN (subquery)` is a Tableau **Set**: the inner query builds the members and the outer filter keeps rows that are *In* the set. A scalar subquery is like `[Freight] > { FIXED : AVG([Freight]) }`. Unlike a normal filter, the inner WHERE decides which rows the benchmark is built from."
+            },
+            "excel": {
+              "title": "Excel: MATCH and AVERAGE",
+              "md": "`=ISNUMBER(MATCH(A2, Orders[CustomerID], 0))` is `IN (subquery)`: is this value in the other list? The scalar kind is `=D2 > AVERAGE(D:D)`. In SQL the inner WHERE decides which rows the benchmark uses."
+            },
+            "powerbi": {
+              "title": "Power BI: IN and CALCULATE",
+              "md": "`Customers[CustomerID] IN VALUES(Orders[CustomerID])` is `IN (subquery)`. The scalar kind is a benchmark like `CALCULATE(AVERAGE(Orders[Freight]), ALL(Orders))`."
+            },
+            "pandas": {
+              "title": "pandas: isin and mean",
+              "md": "`df[df[\"CustomerID\"].isin(orders[\"CustomerID\"])]` is `IN (subquery)`. The scalar kind is `df[df[\"Freight\"] > df[\"Freight\"].mean()]`. Filter before you take the mean to change what it's built from."
+            }
+          }
         }
-       },
-       {
-        "type": "text",
-        "md": "`IN` takes a one-column **list**. `>`, `=` and `<` need a **single value**, also called a scalar."
-       },
-       {
-        "type": "callout",
-        "variant": "bridge",
-        "tools": {
-         "tableau": {
-          "title": "Tableau: a Set, or a FIXED benchmark",
-          "md": "`IN (subquery)` is a Tableau **Set**: the inner query builds the members and the outer filter keeps rows that are *In* the set. A scalar subquery is like `[Freight] > { FIXED : AVG([Freight]) }`. Unlike a normal filter, the inner WHERE decides which rows the benchmark is built from."
-         },
-         "excel": {
-          "title": "Excel: MATCH and AVERAGE",
-          "md": "`=ISNUMBER(MATCH(A2, Orders[CustomerID], 0))` is `IN (subquery)`: is this value in the other list? The scalar kind is `=D2 > AVERAGE(D:D)`. In SQL the inner WHERE decides which rows the benchmark uses."
-         },
-         "powerbi": {
-          "title": "Power BI: IN and CALCULATE",
-          "md": "`Customers[CustomerID] IN VALUES(Orders[CustomerID])` is `IN (subquery)`. The scalar kind is a benchmark like `CALCULATE(AVERAGE(Orders[Freight]), ALL(Orders))`."
-         },
-         "pandas": {
-          "title": "pandas: isin and mean",
-          "md": "`df[df[\"CustomerID\"].isin(orders[\"CustomerID\"])]` is `IN (subquery)`. The scalar kind is `df[df[\"Freight\"] > df[\"Freight\"].mean()]`. Filter before you take the mean to change what it's built from."
-         }
-        }
-       }
       ],
       "concepts": [
         "subquery",
@@ -206,7 +180,7 @@
     {
       "kind": "see",
       "title": "Run a worked example",
-      "minutes": 4,
+      "minutes": 2,
       "blocks": [
         {
           "type": "text",
@@ -230,9 +204,18 @@
           "expected": {
             "rowCount": 6,
             "firstRows": [
-              [1, "Chai"],
-              [2, "Chang"],
-              [3, "Aniseed Syrup"]
+              [
+                1,
+                "Chai"
+              ],
+              [
+                2,
+                "Chang"
+              ],
+              [
+                3,
+                "Aniseed Syrup"
+              ]
             ]
           },
           "tweaks": [
@@ -241,7 +224,7 @@
         },
         {
           "type": "text",
-          "md": "Now a single benchmark. The inner query averages freight for orders placed before July 10, 1996 (about 40.49). The outer query keeps the orders above it."
+          "md": "Now a single benchmark. The inner query averages freight for orders placed before July 10, 1996 (about 40.49; run it on its own to check). The outer query keeps the orders above it."
         },
         {
           "type": "sql-example",
@@ -278,12 +261,6 @@
           "tweaks": [
             "Change > to < and run the same comparison."
           ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "title": "Check the benchmark by itself",
-          "md": "Run the inner average query on its own. It returns about 40.49. The outer WHERE limits the orders on display and the inner WHERE limits the orders used for that average."
         }
       ],
       "concepts": [
@@ -294,7 +271,7 @@
     {
       "kind": "try",
       "title": "Predict, then write",
-      "minutes": 6,
+      "minutes": 5,
       "blocks": [
         {
           "type": "predict",
@@ -314,13 +291,31 @@
           ],
           "table": {
             "caption": "dbo.Orders (placed before July 10, 1996)",
-            "columns": ["OrderID", "Freight"],
+            "columns": [
+              "OrderID",
+              "Freight"
+            ],
             "rows": [
-              [10248, 32.38],
-              [10249, 11.61],
-              [10250, 65.83],
-              [10251, 41.34],
-              [10252, 51.3]
+              [
+                10248,
+                32.38
+              ],
+              [
+                10249,
+                11.61
+              ],
+              [
+                10250,
+                65.83
+              ],
+              [
+                10251,
+                41.34
+              ],
+              [
+                10252,
+                51.3
+              ]
             ]
           },
           "answer": 2,
@@ -332,56 +327,31 @@
           "warmup": true
         },
         {
-          "type": "predict",
-          "id": "p-benchmark",
-          "ask": "choice",
-          "question": "Among orders placed before July 10, 1996, the largest freight is 65.83. How many orders have freight greater than that same batch maximum?",
-          "sql": [
-            "SELECT COUNT(*) AS orders_above",
-            "FROM dbo.Orders",
-            "WHERE OrderDate < '1996-07-10'",
-            "  AND Freight > (",
-            "      SELECT MAX(Freight)",
-            "      FROM dbo.Orders",
-            "      WHERE OrderDate < '1996-07-10'",
-            "  );"
-          ],
-          "cell": {
-            "row": 0,
-            "column": "orders_above"
-          },
-          "choices": [
-            {
-              "text": "0",
-              "value": 0,
-              "correct": true
-            },
-            {
-              "text": "1",
-              "value": 1,
-              "correct": false,
-              "why": "One order equals the maximum. The filter uses strictly greater than."
-            },
-            {
-              "text": "5",
-              "value": 5,
-              "correct": false,
-              "why": "The aggregate returns one cutoff and every order still has to meet the comparison."
-            }
-          ],
-          "explain": "The highest freight ties with the cutoff. No order exceeds it.",
-          "concepts": [
-            "subquery"
-          ],
-          "warmup": true,
-          "difficulty": 2
-        },
-        {
           "type": "fill",
           "id": "f-list",
           "coach": "Read the value just before IN. The inner list must contain the same kind of value.",
           "prompt": "The Switzerland rep asks which of their parcels went with **Speedy Express**. Fill in the column the inner query should return.",
-          "table": {"caption": "dbo.Shippers (all 3 rows)", "columns": ["ShipperID", "CompanyName"], "rows": [[1, "Speedy Express"], [2, "United Package"], [3, "Federal Shipping"]]},
+          "table": {
+            "caption": "dbo.Shippers (all 3 rows)",
+            "columns": [
+              "ShipperID",
+              "CompanyName"
+            ],
+            "rows": [
+              [
+                1,
+                "Speedy Express"
+              ],
+              [
+                2,
+                "United Package"
+              ],
+              [
+                3,
+                "Federal Shipping"
+              ]
+            ]
+          },
           "scaffold": [
             "SELECT OrderID, ShipVia",
             "FROM dbo.Orders",
@@ -416,8 +386,14 @@
           "expected": {
             "rowCount": 4,
             "firstRows": [
-              [10537, 1],
-              [10731, 1]
+              [
+                10537,
+                1
+              ],
+              [
+                10731,
+                1
+              ]
             ]
           },
           "explain": "Speedy Express is shipper 1, so the list is just 1. Four of the 18 Swiss orders used it.",
@@ -443,15 +419,27 @@
             "ORDER BY OrderID;"
           ],
           "example": "First find one average for all orders. Compare each freight charge with it.\n\n```sql\nSELECT OrderID\nFROM dbo.Orders\nWHERE Freight < (\n  SELECT AVG(Freight)\n  FROM dbo.Orders\n);\n```",
-          "concepts": ["subquery", "aggregate"],
+          "concepts": [
+            "subquery",
+            "aggregate"
+          ],
           "difficulty": 2,
           "warmup": true,
           "expected": {
             "rowCount": 3,
             "firstRows": [
-              [10387, 93.63],
-              [10831, 72.19],
-              [10909, 53.05]
+              [
+                10387,
+                93.63
+              ],
+              [
+                10831,
+                72.19
+              ],
+              [
+                10909,
+                53.05
+              ]
             ]
           }
         },
@@ -473,13 +461,27 @@
           "expected": {
             "rowCount": 5,
             "firstRows": [
-              [31, "Gorgonzola Telino", 14],
-              [32, "Mascarpone Fabioli", 14],
-              [56, "Gnocchi di nonna Alice", 26]
+              [
+                31,
+                "Gorgonzola Telino",
+                14
+              ],
+              [
+                32,
+                "Mascarpone Fabioli",
+                14
+              ],
+              [
+                56,
+                "Gnocchi di nonna Alice",
+                26
+              ]
             ]
           },
           "explain": "The inner query lists the Italian supplier IDs. The outer query keeps products whose supplier is on that list.",
-          "concepts": ["subquery"]
+          "concepts": [
+            "subquery"
+          ]
         }
       ],
       "concepts": [
@@ -490,11 +492,11 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 6,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
-          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve both to finish this step."
+          "md": "Two questions from a blank editor. Solve either one to finish this step."
         },
         {
           "type": "practice-ref",
@@ -503,7 +505,7 @@
             "SQ1.1",
             "SQ1.2"
           ],
-          "required": 2
+          "required": 1
         }
       ],
       "concepts": [
@@ -514,7 +516,7 @@
     {
       "kind": "remember",
       "title": "Keep it",
-      "minutes": 2,
+      "minutes": 1,
       "blocks": [
         {
           "type": "predict",

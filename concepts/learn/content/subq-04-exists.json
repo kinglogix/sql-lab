@@ -6,7 +6,7 @@
   "title": "Find matches with EXISTS and NOT EXISTS",
   "summary": "Keep rows with a related record, or find the rows where a related record is missing.",
   "dataset": "northwind",
-  "minutes": 21,
+  "minutes": 12,
   "difficulty": 3,
   "concepts": [
     "subquery",
@@ -93,15 +93,33 @@
         "expected": {
           "rowCount": 5,
           "firstRows": [
-            [1, "Beverages"],
-            [2, "Condiments"],
-            [5, "Grains/Cereals"],
-            [6, "Meat/Poultry"],
-            [7, "Produce"]
+            [
+              1,
+              "Beverages"
+            ],
+            [
+              2,
+              "Condiments"
+            ],
+            [
+              5,
+              "Grains/Cereals"
+            ],
+            [
+              6,
+              "Meat/Poultry"
+            ],
+            [
+              7,
+              "Produce"
+            ]
           ]
         },
         "explain": "Five categories have a discontinued product. Meat/Poultry has several and appears once.",
-        "concepts": ["exists", "correlated"]
+        "concepts": [
+          "exists",
+          "correlated"
+        ]
       }
     ],
     "intro": "Used EXISTS before? Get both right on the first try and this lesson is done."
@@ -110,95 +128,43 @@
     {
       "kind": "understand",
       "title": "Understand the idea",
-      "minutes": 3,
+      "minutes": 2,
       "blocks": [
-       {
-        "type": "text",
-        "md": "**Has each plant been watered this week?** A yes or no is enough."
-       },
-       {
-        "type": "visual",
-        "id": "knock-knock",
-        "alt": "This week's watering log, read plant by plant from Monday. Orchid's row stops at Tuesday, the first watering. Aloe's and Ficus's run to Friday with nothing. Violet was watered three times, but the first is enough. WHERE EXISTS keeps Orchid and Violet. WHERE NOT EXISTS keeps the plants nobody has watered, Aloe and Ficus."
-       },
-       {
-        "type": "text",
-        "md": "On Northwind, the doors are customers and the question is whether any order exists."
-       },
-       {
-        "type": "visual",
-        "id": "exists-probe",
-        "caption": "Customers with no order are dropped.",
-        "alt": "Four customers are listed on the left and some of their orders on the right: two orders each for ALFKI and ANATR, and none for FISSA or PARIS. For each customer, a probe looks for a matching order. ALFKI and ANATR get TRUE and their matching orders light up. FISSA and PARIS get FALSE. The two FALSE customers slide away, leaving ALFKI and ANATR, each listed once however many orders matched.",
-        "params": {
-         "outerName": "Customers c",
-         "innerName": "Orders o",
-         "key": "CustomerID",
-         "not": false,
-         "outer": [
-          [
-           "ALFKI",
-           "Alfreds Futterkiste"
-          ],
-          [
-           "ANATR",
-           "Ana Trujillo Emparedados"
-          ],
-          [
-           "FISSA",
-           "FISSA Fabrica"
-          ],
-          [
-           "PARIS",
-           "Paris spécialités"
-          ]
-         ],
-         "inner": [
-          [
-           "10643",
-           "ALFKI"
-          ],
-          [
-           "10692",
-           "ALFKI"
-          ],
-          [
-           "10308",
-           "ANATR"
-          ],
-          [
-           "10759",
-           "ANATR"
-          ]
-         ]
+        {
+          "type": "text",
+          "md": "**Has each plant been watered this week?** A yes or no is enough."
+        },
+        {
+          "type": "visual",
+          "id": "knock-knock",
+          "alt": "This week's watering log, read plant by plant from Monday. Orchid's row stops at Tuesday, the first watering. Aloe's and Ficus's run to Friday with nothing. Violet was watered three times, but the first is enough. WHERE EXISTS keeps Orchid and Violet. WHERE NOT EXISTS keeps the plants nobody has watered, Aloe and Ficus."
+        },
+        {
+          "type": "text",
+          "md": "`SELECT 1` is a habit, since only the yes or no counts."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: a COUNT test per customer",
+              "md": "EXISTS is like `{ FIXED [Customer ID] : COUNT([Order ID]) } > 0`, and NOT EXISTS like `= 0`. The catch in Tableau is that customers with no orders need to be in the data source at all. In SQL you start from Customers, so they are always there."
+            },
+            "excel": {
+              "title": "Excel: COUNTIFS greater than zero",
+              "md": "`=COUNTIFS(Orders[CustomerID], A2) > 0` is `EXISTS`, and `= 0` is `NOT EXISTS`. Start from your customer list and every customer is there, even without orders."
+            },
+            "powerbi": {
+              "title": "Power BI: RELATEDTABLE",
+              "md": "`COUNTROWS(RELATEDTABLE(Orders)) > 0` is `EXISTS`, and `= 0` is `NOT EXISTS`. It works on a calculated column of Customers, so customers with no orders are still there."
+            },
+            "pandas": {
+              "title": "pandas: isin",
+              "md": "`customers[\"CustomerID\"].isin(orders[\"CustomerID\"])` is `EXISTS`, and putting `~` in front is `NOT EXISTS`. Start from the customers table so every customer is there."
+            }
+          }
         }
-       },
-       {
-        "type": "text",
-        "md": "`SELECT 1` is a habit, since only the yes or no counts."
-       },
-       {
-        "type": "callout",
-        "variant": "bridge",
-        "tools": {
-         "tableau": {
-          "title": "Tableau: a COUNT test per customer",
-          "md": "EXISTS is like `{ FIXED [Customer ID] : COUNT([Order ID]) } > 0`, and NOT EXISTS like `= 0`. The catch in Tableau is that customers with no orders need to be in the data source at all. In SQL you start from Customers, so they are always there."
-         },
-         "excel": {
-          "title": "Excel: COUNTIFS greater than zero",
-          "md": "`=COUNTIFS(Orders[CustomerID], A2) > 0` is `EXISTS`, and `= 0` is `NOT EXISTS`. Start from your customer list and every customer is there, even without orders."
-         },
-         "powerbi": {
-          "title": "Power BI: RELATEDTABLE",
-          "md": "`COUNTROWS(RELATEDTABLE(Orders)) > 0` is `EXISTS`, and `= 0` is `NOT EXISTS`. It works on a calculated column of Customers, so customers with no orders are still there."
-         },
-         "pandas": {
-          "title": "pandas: isin",
-          "md": "`customers[\"CustomerID\"].isin(orders[\"CustomerID\"])` is `EXISTS`, and putting `~` in front is `NOT EXISTS`. Start from the customers table so every customer is there."
-         }
-        }
-       }
       ],
       "concepts": [
         "exists",
@@ -209,11 +175,11 @@
     {
       "kind": "see",
       "title": "Run a worked example",
-      "minutes": 4,
+      "minutes": 2,
       "blocks": [
         {
           "type": "text",
-          "md": "The same four customers as the animation. The real ALFKI has six orders, not two, and EXISTS doesn't mind: it stops caring after the first match."
+          "md": "On Northwind, the question is whether a customer has any order. ALFKI has six, and EXISTS doesn't mind: it stops caring after the first match."
         },
         {
           "type": "sql-example",
@@ -303,7 +269,7 @@
     {
       "kind": "try",
       "title": "Predict, then write",
-      "minutes": 6,
+      "minutes": 4,
       "blocks": [
         {
           "type": "predict",
@@ -352,62 +318,6 @@
           "warmup": true
         },
         {
-          "type": "fill",
-          "id": "f-link",
-          "example": "One order is enough for a customer to qualify. The two IDs connect that order to the current customer.\n\n```sql\nSELECT c.CompanyName\nFROM dbo.Customers AS c\nWHERE EXISTS (\n  SELECT 1 FROM dbo.Orders AS o\n  WHERE o.CustomerID = c.CustomerID\n);\n```",
-          "prompt": "Return the suppliers that supply **at least one discontinued product**. Fill in the Suppliers column that the inner query should match.",
-          "scaffold": [
-            "SELECT s.SupplierID, s.CompanyName",
-            "FROM dbo.Suppliers AS s",
-            "WHERE EXISTS (",
-            "    SELECT 1",
-            "    FROM dbo.Products AS p",
-            "    WHERE p.SupplierID = s.[[col]]",
-            "      AND p.Discontinued = 1",
-            ")",
-            "ORDER BY s.SupplierID;"
-          ],
-          "blanks": [
-            {
-              "name": "col",
-              "answer": "SupplierID",
-              "placeholder": "column",
-              "size": "word",
-              "hint": "Which Suppliers column matches p.SupplierID?"
-            }
-          ],
-          "solution": [
-            "SELECT s.SupplierID, s.CompanyName",
-            "FROM dbo.Suppliers AS s",
-            "WHERE EXISTS (",
-            "    SELECT 1",
-            "    FROM dbo.Products AS p",
-            "    WHERE p.SupplierID = s.SupplierID",
-            "      AND p.Discontinued = 1",
-            ")",
-            "ORDER BY s.SupplierID;"
-          ],
-          "expected": {
-            "rowCount": 7,
-            "firstRows": [
-              [
-                2,
-                "New Orleans Cajun Delights"
-              ],
-              [
-                4,
-                "Tokyo Traders"
-              ]
-            ]
-          },
-          "explain": "Seven suppliers. Tokyo Traders may have several discontinued products and still appears once.",
-          "concepts": [
-            "exists",
-            "correlated"
-          ],
-          "difficulty": 1
-        },
-        {
           "type": "write",
           "id": "f-none",
           "prompt": "The budget team wants the categories without any luxury item. Rebuild the NOT EXISTS query from See it (CategoryID and CategoryName from `dbo.Categories`, sorted by CategoryID), with one change: rule out a category when it has a product with UnitPrice above 100, instead of a discontinued one.",
@@ -423,15 +333,27 @@
             "ORDER BY c.CategoryID;"
           ],
           "coach": "Describe one product that would rule a category out. The inner search needs both the link and the test.",
-          "concepts": ["anti-join", "exists"],
+          "concepts": [
+            "anti-join",
+            "exists"
+          ],
           "difficulty": 2,
           "warmup": true,
           "expected": {
             "rowCount": 6,
             "firstRows": [
-              [2, "Condiments"],
-              [3, "Confections"],
-              [4, "Dairy Products"]
+              [
+                2,
+                "Condiments"
+              ],
+              [
+                3,
+                "Confections"
+              ],
+              [
+                4,
+                "Dairy Products"
+              ]
             ]
           }
         },
@@ -455,17 +377,41 @@
           "expected": {
             "rowCount": 7,
             "firstRows": [
-              [1, "Beverages"],
-              [2, "Condiments"],
-              [3, "Confections"],
-              [5, "Grains/Cereals"],
-              [6, "Meat/Poultry"],
-              [7, "Produce"],
-              [8, "Seafood"]
+              [
+                1,
+                "Beverages"
+              ],
+              [
+                2,
+                "Condiments"
+              ],
+              [
+                3,
+                "Confections"
+              ],
+              [
+                5,
+                "Grains/Cereals"
+              ],
+              [
+                6,
+                "Meat/Poultry"
+              ],
+              [
+                7,
+                "Produce"
+              ],
+              [
+                8,
+                "Seafood"
+              ]
             ]
           },
           "explain": "Dairy Products is the only category with an active item at zero stock. Out-of-stock discontinued items stay outside the test.",
-          "concepts": ["exists", "anti-join"]
+          "concepts": [
+            "exists",
+            "anti-join"
+          ]
         }
       ],
       "concepts": [
@@ -477,11 +423,11 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 6,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
-          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve both to finish this step."
+          "md": "Two questions from a blank editor. Solve either one to finish this step."
         },
         {
           "type": "practice-ref",
@@ -490,7 +436,7 @@
             "SQ4.1",
             "SQ4.2"
           ],
-          "required": 2
+          "required": 1
         }
       ],
       "concepts": [
@@ -502,7 +448,7 @@
     {
       "kind": "remember",
       "title": "Keep it",
-      "minutes": 2,
+      "minutes": 1,
       "blocks": [
         {
           "type": "predict",
@@ -556,7 +502,8 @@
             "    WHERE p.CategoryID = c.CategoryID",
             "      AND p.Discontinued = 1",
             ")"
-          ]
+          ],
+          "next": "corr-01-own-group-average"
         }
       ],
       "concepts": [
