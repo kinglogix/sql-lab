@@ -44,7 +44,6 @@ table.grid td.date{white-space:nowrap}
 .dayrowbtn small{color:var(--muted);font-size:12.5px}
 .daymark{flex:none;width:1.2em;font-weight:700;color:var(--ok)}
 
-:root .hcard
 @media (max-width:760px){
   .hshort.beside-daily{display:none}
   .daycard{margin-top:10px;padding:12px 16px}

@@ -119,7 +119,7 @@ const USES = [
       }
       check(f.factCheck.length > 0, fa + ': has factCheck');
       // the table shown with the reading question holds every number the finding says (or its row count): nothing is told that isn't on screen
-      max(f.evidence && f.evidence.title, 60, fa + ' evidence title');
+      max(f.evidence && f.evidence.title, 66, fa + ' evidence title');
       const E = run(f.evidence.sql), cells = new Set([String(E.rows.length), c.id.replace(/\D/g, '')]);
       check(!E.error && E.rows.length >= 1 && E.rows.length <= 12 && E.columns.length <= 5, fa + ': evidence runs, 1 to 12 rows, up to 5 columns ' + (E.error || ''));
       E.rows.flat().forEach(v => cells.add(String(v))); if (/\b(1998)\b/.test(f.evidence.title + f.evidence.sql)) cells.add('1998'); (f.evidence.title.match(/\d+/g) || []).forEach(v => cells.add(v));

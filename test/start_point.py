@@ -199,7 +199,7 @@ async def main():
             ids = [c['id'] for c in CARDS]
             check(await txt(pg, '#plTitle') == f"Start with {TITLE[CARDS[2]['stop']]}", f'two misses in a row stop it; start = first stop not tested out ({await txt(pg, "#plTitle")})')
             known = f"Looks familiar: {TITLE[CARDS[0]['stop']]} and {TITLE[CARDS[1]['stop']]}."
-            check(await txt(pg, '#plKnown') == known and 'skip these' in await txt(pg, '#plSkipNote'), f'end: what was marked as known ({await txt(pg, "#plKnown")})')
+            check(await txt(pg, '#plKnown') == known and 'skip those' in await txt(pg, '#plSkipNote'), f'end: what was marked as known ({await txt(pg, "#plKnown")})')
             body = (await pg.text_content('#cardsv')).lower()
             check('score' not in body and 'fail' not in body and 'wrong' not in body and ' of ' not in body.replace('right of', ''), 'end: no scores or pressure wording')
             check(await pg.is_visible('#plContinue') and await pg.is_visible('#plReview'), 'end: Continue and Review anyway')

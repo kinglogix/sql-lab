@@ -323,7 +323,7 @@
      "finding": "No: it uses discounts of 1%, 2%, 3%, 4% and 6%, and no other order on file has any of those rates.",
      "factCheck": [
       {
-       "sql": "SELECT CAST(ROUND(Discount * 100, 0) AS int) AS DiscountPct,\n  SUM(CASE WHEN OrderID = 11077 THEN 1 ELSE 0 END) AS LinesOn11077,\n  SUM(CASE WHEN OrderID = 11077 THEN 0 ELSE 1 END) AS LinesOnOthers\nFROM dbo.[Order Details]\nGROUP BY CAST(ROUND(Discount * 100, 0) AS int)\nORDER BY DiscountPct;",
+       "sql": "SELECT CAST(ROUND(Discount * 100, 0) AS int) AS Pct,\n  SUM(CASE WHEN OrderID = 11077 THEN 1 ELSE 0 END) AS On11077,\n  SUM(CASE WHEN OrderID = 11077 THEN 0 ELSE 1 END) AS Elsewhere\nFROM dbo.[Order Details]\nGROUP BY CAST(ROUND(Discount * 100, 0) AS int)\nORDER BY Pct;",
        "expect": [
         [
          0,
@@ -433,7 +433,7 @@
      },
      "evidence": {
       "title": "Every discount rate on file, in percent",
-      "sql": "SELECT CAST(ROUND(Discount * 100, 0) AS int) AS DiscountPct,\n  SUM(CASE WHEN OrderID = 11077 THEN 1 ELSE 0 END) AS LinesOn11077,\n  SUM(CASE WHEN OrderID = 11077 THEN 0 ELSE 1 END) AS LinesOnOthers\nFROM dbo.[Order Details]\nGROUP BY CAST(ROUND(Discount * 100, 0) AS int)\nORDER BY DiscountPct;"
+      "sql": "SELECT CAST(ROUND(Discount * 100, 0) AS int) AS Pct,\n  SUM(CASE WHEN OrderID = 11077 THEN 1 ELSE 0 END) AS On11077,\n  SUM(CASE WHEN OrderID = 11077 THEN 0 ELSE 1 END) AS Elsewhere\nFROM dbo.[Order Details]\nGROUP BY CAST(ROUND(Discount * 100, 0) AS int)\nORDER BY Pct;"
      }
     },
     {
@@ -502,7 +502,7 @@
      "finding": "It is the last entry: highest order number, dated May 6, 1998, taken by Davolio, and not yet shipped.",
      "factCheck": [
       {
-       "sql": "SELECT TOP 5 o.OrderID, o.OrderDate, e.LastName, o.ShippedDate\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nORDER BY o.OrderID DESC;",
+       "sql": "SELECT TOP 5 o.OrderID, o.OrderDate, e.LastName, o.ShippedDate AS Shipped\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nORDER BY o.OrderID DESC;",
        "expect": [
         [
          11077,
@@ -594,7 +594,7 @@
      },
      "evidence": {
       "title": "The last orders on file",
-      "sql": "SELECT TOP 5 o.OrderID, o.OrderDate, e.LastName, o.ShippedDate\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nORDER BY o.OrderID DESC;"
+      "sql": "SELECT TOP 5 o.OrderID, o.OrderDate, e.LastName, o.ShippedDate AS Shipped\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nORDER BY o.OrderID DESC;"
      }
     },
     {
@@ -669,7 +669,7 @@
      "finding": "No: it totals 1,255.72, and 350 of all 830 orders are worth more.",
      "factCheck": [
       {
-       "sql": "WITH Totals AS (\n  SELECT OrderID, ROUND(SUM(UnitPrice * Quantity * (1 - Discount)), 2) AS Total\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n)\nSELECT MAX(CASE WHEN OrderID = 11077 THEN Total END) AS Order11077,\n  SUM(CASE WHEN Total > (SELECT Total FROM Totals WHERE OrderID = 11077) THEN 1 ELSE 0 END) AS OrdersWorthMore,\n  COUNT(*) AS AllOrders\nFROM Totals;",
+       "sql": "WITH Totals AS (\n  SELECT OrderID, ROUND(SUM(UnitPrice * Quantity * (1 - Discount)), 2) AS Total\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n)\nSELECT MAX(CASE WHEN OrderID = 11077 THEN Total END) AS Order11077,\n  SUM(CASE WHEN Total > (SELECT Total FROM Totals WHERE OrderID = 11077) THEN 1 ELSE 0 END) AS WorthMore,\n  COUNT(*) AS AllOrders\nFROM Totals;",
        "expect": [
         [
          1255.72,
@@ -746,8 +746,8 @@
       ]
      },
      "evidence": {
-      "title": "Its total beside every other order",
-      "sql": "WITH Totals AS (\n  SELECT OrderID, ROUND(SUM(UnitPrice * Quantity * (1 - Discount)), 2) AS Total\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n)\nSELECT MAX(CASE WHEN OrderID = 11077 THEN Total END) AS Order11077,\n  SUM(CASE WHEN Total > (SELECT Total FROM Totals WHERE OrderID = 11077) THEN 1 ELSE 0 END) AS OrdersWorthMore,\n  COUNT(*) AS AllOrders\nFROM Totals;"
+      "title": "Its total, and how many orders are worth more",
+      "sql": "WITH Totals AS (\n  SELECT OrderID, ROUND(SUM(UnitPrice * Quantity * (1 - Discount)), 2) AS Total\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n)\nSELECT MAX(CASE WHEN OrderID = 11077 THEN Total END) AS Order11077,\n  SUM(CASE WHEN Total > (SELECT Total FROM Totals WHERE OrderID = 11077) THEN 1 ELSE 0 END) AS WorthMore,\n  COUNT(*) AS AllOrders\nFROM Totals;"
      }
     }
    ],
@@ -881,7 +881,7 @@
      "finding": "No: all 9 salespeople have late orders, and Peacock has both the most late orders, 10, and the most orders, 156.",
      "factCheck": [
       {
-       "sql": "SELECT e.LastName, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePer100\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nGROUP BY e.LastName\nORDER BY LateOrders DESC, e.LastName;",
+       "sql": "SELECT e.LastName, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS Late,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS Per100\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nGROUP BY e.LastName\nORDER BY Late DESC, e.LastName;",
        "expect": [
         [
          "Peacock",
@@ -959,8 +959,8 @@
       }
      ],
      "evidence": {
-      "title": "Late orders by salesperson",
-      "sql": "SELECT e.LastName, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePer100\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nGROUP BY e.LastName\nORDER BY LateOrders DESC, e.LastName;"
+      "title": "Late orders by salesperson. Per100 is out of every 100",
+      "sql": "SELECT e.LastName, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS Late,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS Per100\nFROM dbo.Orders AS o\nJOIN dbo.Employees AS e ON e.EmployeeID = o.EmployeeID\nGROUP BY e.LastName\nORDER BY Late DESC, e.LastName;"
      }
     },
     {
@@ -1044,7 +1044,7 @@
      "finding": "Barely: United Package has the highest rate, 4.9 late per 100 orders, with Speedy Express at 4.8 and Federal Shipping at 3.5.",
      "factCheck": [
       {
-       "sql": "SELECT s.CompanyName AS Shipper, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePer100\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName\nORDER BY LatePer100 DESC;",
+       "sql": "SELECT s.CompanyName AS Shipper, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS Late,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS Per100\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName\nORDER BY Per100 DESC;",
        "expect": [
         [
          "United Package",
@@ -1085,8 +1085,8 @@
       }
      ],
      "evidence": {
-      "title": "Late orders for every 100 carried",
-      "sql": "SELECT s.CompanyName AS Shipper, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePer100\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName\nORDER BY LatePer100 DESC;"
+      "title": "Late orders by shipper. Per100 is late orders out of every 100",
+      "sql": "SELECT s.CompanyName AS Shipper, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS Late,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS Per100\nFROM dbo.Orders AS o\nJOIN dbo.Shippers AS s ON s.ShipperID = o.ShipVia\nGROUP BY s.CompanyName\nORDER BY Per100 DESC;"
      }
     },
     {
@@ -1171,7 +1171,7 @@
      "finding": "Yes: 17.6 of every 100 orders promised in 14 days were late, against 3.6 for 28 days and 0 for 42 days.",
      "factCheck": [
       {
-       "sql": "SELECT DATEDIFF(day, o.OrderDate, o.RequiredDate) AS DaysPromised, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePer100\nFROM dbo.Orders AS o\nGROUP BY DATEDIFF(day, o.OrderDate, o.RequiredDate)\nORDER BY DaysPromised;",
+       "sql": "SELECT DATEDIFF(day, o.OrderDate, o.RequiredDate) AS Promised, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS Late,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS Per100\nFROM dbo.Orders AS o\nGROUP BY DATEDIFF(day, o.OrderDate, o.RequiredDate)\nORDER BY Promised;",
        "expect": [
         [
          14,
@@ -1215,8 +1215,8 @@
       }
      ],
      "evidence": {
-      "title": "Late orders for every 100, by days promised",
-      "sql": "SELECT DATEDIFF(day, o.OrderDate, o.RequiredDate) AS DaysPromised, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS LateOrders,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePer100\nFROM dbo.Orders AS o\nGROUP BY DATEDIFF(day, o.OrderDate, o.RequiredDate)\nORDER BY DaysPromised;"
+      "title": "Late orders by days promised. Per100 is out of every 100",
+      "sql": "SELECT DATEDIFF(day, o.OrderDate, o.RequiredDate) AS Promised, COUNT(*) AS Orders, SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS Late,\n  ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS Per100\nFROM dbo.Orders AS o\nGROUP BY DATEDIFF(day, o.OrderDate, o.RequiredDate)\nORDER BY Promised;"
      }
     }
    ],
@@ -1353,7 +1353,7 @@
      "finding": "The chart is right: 74 orders in April 1998, then 14 in May.",
      "factCheck": [
       {
-       "sql": "SELECT MONTH(OrderDate) AS MonthNumber, COUNT(*) AS Orders\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998\nGROUP BY MONTH(OrderDate)\nORDER BY MonthNumber;",
+       "sql": "SELECT MONTH(OrderDate) AS Month, COUNT(*) AS Orders\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998\nGROUP BY MONTH(OrderDate)\nORDER BY Month;",
        "expect": [
         [
          1,
@@ -1401,7 +1401,7 @@
      ],
      "evidence": {
       "title": "Orders by month, 1998",
-      "sql": "SELECT MONTH(OrderDate) AS MonthNumber, COUNT(*) AS Orders\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998\nGROUP BY MONTH(OrderDate)\nORDER BY MonthNumber;"
+      "sql": "SELECT MONTH(OrderDate) AS Month, COUNT(*) AS Orders\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998\nGROUP BY MONTH(OrderDate)\nORDER BY Month;"
      }
     },
     {
@@ -1485,7 +1485,7 @@
      "finding": "The last order on file is from May 6, 1998, so May has only 4 days with orders, against 22 in April.",
      "factCheck": [
       {
-       "sql": "SELECT MONTH(OrderDate) AS MonthNumber, COUNT(DISTINCT OrderDate) AS DaysWithOrders,\n  MAX(OrderDate) AS LastOrder\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998\nGROUP BY MONTH(OrderDate)\nORDER BY MonthNumber;",
+       "sql": "SELECT MONTH(OrderDate) AS Month, COUNT(DISTINCT OrderDate) AS Days,\n  MAX(OrderDate) AS LastOrder\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998\nGROUP BY MONTH(OrderDate)\nORDER BY Month;",
        "expect": [
         [
          1,
@@ -1533,8 +1533,8 @@
       }
      ],
      "evidence": {
-      "title": "How much of each month is on file, 1998",
-      "sql": "SELECT MONTH(OrderDate) AS MonthNumber, COUNT(DISTINCT OrderDate) AS DaysWithOrders,\n  MAX(OrderDate) AS LastOrder\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998\nGROUP BY MONTH(OrderDate)\nORDER BY MonthNumber;"
+      "title": "Days with orders on file, by month of 1998",
+      "sql": "SELECT MONTH(OrderDate) AS Month, COUNT(DISTINCT OrderDate) AS Days,\n  MAX(OrderDate) AS LastOrder\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998\nGROUP BY MONTH(OrderDate)\nORDER BY Month;"
      }
     },
     {
@@ -1620,7 +1620,7 @@
      "finding": "On days 1 to 6, May has 14 orders, the same as April’s 14 and close to March’s 17.",
      "factCheck": [
       {
-       "sql": "SELECT MONTH(OrderDate) AS MonthNumber, COUNT(*) AS FirstSixDays\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998 AND DAY(OrderDate) <= 6\nGROUP BY MONTH(OrderDate)\nORDER BY MonthNumber;",
+       "sql": "SELECT MONTH(OrderDate) AS Month, COUNT(*) AS FirstSixDays\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998 AND DAY(OrderDate) <= 6\nGROUP BY MONTH(OrderDate)\nORDER BY Month;",
        "expect": [
         [
          1,
@@ -1680,7 +1680,7 @@
      ],
      "evidence": {
       "title": "Orders on days 1 to 6 of each month, 1998",
-      "sql": "SELECT MONTH(OrderDate) AS MonthNumber, COUNT(*) AS FirstSixDays\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998 AND DAY(OrderDate) <= 6\nGROUP BY MONTH(OrderDate)\nORDER BY MonthNumber;"
+      "sql": "SELECT MONTH(OrderDate) AS Month, COUNT(*) AS FirstSixDays\nFROM dbo.Orders\nWHERE YEAR(OrderDate) = 1998 AND DAY(OrderDate) <= 6\nGROUP BY MONTH(OrderDate)\nORDER BY Month;"
      }
     }
    ],
@@ -1949,33 +1949,25 @@
      "finding": "One product holds most of it: Mishi Kobe Niku is worth 2,813 at full price, about 63% of everything left.",
      "factCheck": [
       {
-       "sql": "SELECT ProductName, UnitPrice, UnitsInStock, ROUND(UnitPrice * UnitsInStock, 2) AS StockValue,\n  ROUND(100.0 * UnitPrice * UnitsInStock / SUM(UnitPrice * UnitsInStock) OVER (), 0) AS PctOfAll\nFROM dbo.Products\nWHERE Discontinued = 1 AND UnitsInStock > 0\nORDER BY StockValue DESC;",
+       "sql": "SELECT ProductName, ROUND(UnitPrice * UnitsInStock, 2) AS StockValue,\n  ROUND(100.0 * UnitPrice * UnitsInStock / SUM(UnitPrice * UnitsInStock) OVER (), 0) AS Pct\nFROM dbo.Products\nWHERE Discontinued = 1 AND UnitsInStock > 0\nORDER BY StockValue DESC;",
        "expect": [
         [
          "Mishi Kobe Niku",
-         97,
-         29,
          2813,
          63
         ],
         [
          "Rössle Sauerkraut",
-         45.6,
-         26,
          1185.6,
          27
         ],
         [
          "Singaporean Hokkien Fried Mee",
-         14,
-         26,
          364,
          8
         ],
         [
          "Guaraná Fantástica",
-         4.5,
-         20,
          90,
          2
         ]
@@ -2009,7 +2001,7 @@
      ],
      "evidence": {
       "title": "What the stock left is worth at full price",
-      "sql": "SELECT ProductName, UnitPrice, UnitsInStock, ROUND(UnitPrice * UnitsInStock, 2) AS StockValue,\n  ROUND(100.0 * UnitPrice * UnitsInStock / SUM(UnitPrice * UnitsInStock) OVER (), 0) AS PctOfAll\nFROM dbo.Products\nWHERE Discontinued = 1 AND UnitsInStock > 0\nORDER BY StockValue DESC;"
+      "sql": "SELECT ProductName, ROUND(UnitPrice * UnitsInStock, 2) AS StockValue,\n  ROUND(100.0 * UnitPrice * UnitsInStock / SUM(UnitPrice * UnitsInStock) OVER (), 0) AS Pct\nFROM dbo.Products\nWHERE Discontinued = 1 AND UnitsInStock > 0\nORDER BY StockValue DESC;"
      }
     },
     {

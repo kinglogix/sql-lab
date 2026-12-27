@@ -41,7 +41,7 @@ function soloDone(e){
   if (!soloIs(e.id)) return '';
   const S = soloAll(), help = !!S.now.hint || withHelp(e.id), tries = Math.max(1, checked[e.id] || 1);
   S.done = [...S.done, {id:e.id, at:today(), help, tries, short:e.short || ''}].slice(-40); S.now = null; store.set('solo', S);
-  return (help ? 'Solved, with a little help. That counts too. ' : `On your own, ${tries === 1 ? 'first try' : `in ${tries} checks`}. `) + soloLine(S.done);
+  return (help ? 'Solved, with some help. That counts too. ' : `On your own, ${tries === 1 ? 'first try' : `in ${tries} checks`}. `) + soloLine(S.done);
 }
 
 const COACH_FN = {COUNT:'COUNT counts rows', SUM:'SUM adds values up', AVG:'AVG finds the average', MIN:'MIN finds the smallest', MAX:'MAX finds the largest'};
