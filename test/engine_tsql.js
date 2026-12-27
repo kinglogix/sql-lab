@@ -372,6 +372,30 @@ initSqlJs().then(SQL => {
     const top = d => `SELECT ShipCountry, CustomerID, n, rk FROM (SELECT ShipCountry, CustomerID, COUNT(*) AS n, ROW_NUMBER() OVER (PARTITION BY ShipCountry ORDER BY COUNT(*) ${d}, CustomerID) AS rk FROM Orders WHERE ShipCountry IN ('Germany', 'USA', 'UK', 'Brazil') GROUP BY ShipCountry, CustomerID) t WHERE rk <= 3`;
     t('ranked the wrong way', cc(top('ASC'), top('DESC')), null); }
 
+  // ---- spaces at the end of text don't count in comparisons, grouping or the set operators; spaces at the start do
+  const tea = "(VALUES ('Tea'), ('Tea '), (' Tea'), ('tea')) t(x)";
+  eq('end space =, start space =', rows("SELECT CASE WHEN 'Tea ' = 'Tea' THEN 1 ELSE 0 END, CASE WHEN ' Tea' = 'Tea' THEN 1 ELSE 0 END, CASE WHEN 'Tea ' <> 'tea' THEN 1 ELSE 0 END"), [[1, 0, 0]]);
+  eq('end space COUNT(DISTINCT)', rows(`SELECT COUNT(DISTINCT x), COUNT(*) FROM ${tea}`), [[2, 4]]);
+  eq('end space GROUP BY', rows(`SELECT x, COUNT(*) AS n FROM ${tea} GROUP BY x ORDER BY x`), [[' Tea', 1], ['Tea', 3]]);
+  eq('end space GROUP BY with HAVING', rows(`SELECT COUNT(*) FROM ${tea} GROUP BY x HAVING x = 'tea'`), [[3]]);
+  eq('end space DISTINCT', rows("SELECT DISTINCT x FROM (VALUES ('Tea'), ('Tea ')) t(x)"), [['Tea']]);
+  eq('end space DISTINCT *', rows("SELECT DISTINCT * FROM (VALUES ('Tea'), ('Tea ')) t(x)"), [['Tea']]);
+  eq('end space UNION / EXCEPT / INTERSECT / UNION ALL', ['UNION', 'EXCEPT', 'INTERSECT', 'UNION ALL'].map(op => rows(`SELECT 'Tea' ${op} SELECT 'Tea '`).length), [1, 0, 1, 2]);
+  eq('end space through a CTE', rows("WITH a(x) AS (SELECT * FROM (VALUES ('Tea '), ('Milk')) v(x)) SELECT x FROM a INTERSECT SELECT 'tea'"), [['Tea']]);
+  eq('end space JOIN ON', val("SELECT COUNT(*) FROM (VALUES ('Tea ')) a(x) JOIN (VALUES ('Tea')) b(y) ON a.x = b.y"), 1);
+  eq('end space IN list, both ways', [val("SELECT COUNT(*) FROM (VALUES ('Tea ')) a(x) WHERE x IN ('Tea', 'Milk')"), val("SELECT COUNT(*) FROM (VALUES ('Tea')) a(x) WHERE x IN ('Tea ', 'Milk')")], [1, 1]);
+  eq('end space IN subquery', val("SELECT COUNT(*) FROM (VALUES ('Tea')) a(x) WHERE x IN (SELECT y FROM (VALUES ('Tea ')) b(y))"), 1);
+  eq('end space BETWEEN, CASE, NULLIF; LEN and DATALENGTH as before', rows("SELECT CASE WHEN x BETWEEN 'Tea' AND 'Tea' THEN 1 ELSE 0 END, CASE x WHEN 'Tea' THEN 1 ELSE 0 END, NULLIF(x, 'Tea'), LEN(x), LEN(' Tea') FROM (VALUES ('Tea ')) a(x)"), [[1, 1, null, 3, 4]]);
+  eq('end space made by LEFT', rows("SELECT LEFT(x, 3) AS k, COUNT(*) FROM (VALUES ('ab cd'), ('ab ef'), ('ab')) t(x) GROUP BY LEFT(x, 3)"), [['ab', 3]]);
+  eq('end space PARTITION BY', rows("SELECT COUNT(*) OVER (PARTITION BY x) FROM (VALUES ('Tea'), ('Tea ')) t(x)"), [[2], [2]]);
+  eq('a blank of spaces equals empty text', val("SELECT COUNT(*) FROM (VALUES ('  ')) t(x) WHERE x = ''"), 1);
+  eq('LIKE keeps the pattern\'s end space significant', rows("SELECT CASE WHEN N'Tea' LIKE N'Tea ' THEN 1 ELSE 0 END, CASE WHEN N'Tea ' LIKE N'Tea' THEN 1 ELSE 0 END, CASE WHEN N'Tea ' LIKE N'Tea%' THEN 1 ELSE 0 END"), [[0, 0, 1]]);
+  // no false alarms: nothing is trimmed where no space can be at the end, and joins on key columns stay as they were
+  eq('a key join is left untouched', /RTRIM/.test(q('SELECT c.CompanyName, COUNT(*) FROM dbo.Customers c JOIN dbo.Orders o ON o.CustomerID = c.CustomerID GROUP BY c.CompanyName').translated), false);
+  eq('a space inside a value is not an end space', val("SELECT COUNT(*) FROM dbo.Customers WHERE City = 'México D.F.'"), 5);
+  eq('UNION of real columns', rows("SELECT City FROM dbo.Customers UNION SELECT City FROM dbo.Suppliers").length, 93);
+  eq('UNION ALL keeps end spaces', rows("SELECT DATALENGTH(x) FROM (SELECT N'a ' AS x UNION ALL SELECT N'a') q ORDER BY 1"), [[2], [4]]);
+
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
   eq('games: Won is TINYINT so SUM works', Number.isFinite(E.run(g, 'SELECT SUM(Won) FROM dbo.MatchPlayers').rows[0][0]), true);

@@ -314,7 +314,7 @@
   // Classes: text | int | real | bit | date.  Optional `sqltypes` in the dataset says which TEXT/INTEGER columns are BIT or dates.
   const METAS = new WeakMap(); let LAST_META = null;
   function buildMeta(data) {
-    const meta = { tables: new Map(), cols: new Map(), data: new Map(), pairs: new Map() };
+    const meta = { tables: new Map(), cols: new Map(), data: new Map(), pairs: new Map(), shapes: new Map(), padded: false };
     for (const [t, spec] of Object.entries(data)) {
       const m = new Map(), hint = spec.sqltypes || {};
       spec.columns.forEach((c, i) => {
@@ -326,6 +326,13 @@
       });
       meta.tables.set(t.toLowerCase(), m);
       meta.data.set(t.toLowerCase(), spec);
+      // which text columns hold spaces at all (sp) or end in one (pad): only those can make SQL Server's "spaces at the end don't count" matter
+      meta.shapes.set(t.toLowerCase(), new Map(spec.columns.map((c, i) => {
+        let sp = false, pad = false;
+        for (const r of spec.rows || []) if (typeof r[i] === 'string' && r[i].indexOf(' ') >= 0) { sp = true; if (r[i].endsWith(' ')) { pad = true; break; } }
+        if (pad) meta.padded = true;
+        return [c.toLowerCase(), { sp, pad }];
+      })));
     }
     return meta;
   }
@@ -639,18 +646,19 @@
     }
     return !!plainRef(s) && dateness(s, ctx, chain, seen).date;
   }
+  // [from, to) of the operand on each side of the operator at l[i]
+  const operandBefore = (l, i) => {
+    const j = prevSig(l, i - 1);
+    if (W(l[j]) === 'END') { let d = 0; for (let k = j; k >= 0; k--) { const U = W(l[k]); if (U === 'END') d++; else if (U === 'CASE' && --d === 0) return [k, j + 1]; } }
+    let a = i - 1; while (a >= 0 && !isDelimAt(l, a)) a--; return [a + 1, i];
+    };
+  const operandAfter = (l, i) => {
+    const j = nextSig(l, i + 1);
+    if (W(l[j]) === 'CASE') { const e = caseEnd(l, j); if (e > 0) return [j, e + 1]; }
+    let b = i + 1; while (b < l.length && !isDelimAt(l, b)) b++; return [i + 1, b];
+    };
   function passDates(items, ctx) {
     if (!ctx.checked || !ctx.meta) return items;
-    const before = (l, i) => {
-      const j = prevSig(l, i - 1);
-      if (W(l[j]) === 'END') { let d = 0; for (let k = j; k >= 0; k--) { const U = W(l[k]); if (U === 'END') d++; else if (U === 'CASE' && --d === 0) return [k, j + 1]; } }
-      let a = i - 1; while (a >= 0 && !isDelimAt(l, a)) a--; return [a + 1, i];
-    };
-    const after = (l, i) => {
-      const j = nextSig(l, i + 1);
-      if (W(l[j]) === 'CASE') { const e = caseEnd(l, j); if (e > 0) return [j, e + 1]; }
-      let b = i + 1; while (b < l.length && !isDelimAt(l, b)) b++; return [i + 1, b];
-    };
     const go = (list, chain) => {
       const scopes = scopesOf(list, ctx, chain);
       const l = list.map((x, i) => x.g ? Object.assign({}, x, { items: go(x.items, chainAt(scopes, i, chain)) }) : x);
@@ -663,12 +671,12 @@
       for (let i = 0; i < l.length; i++) {
         const x = l[i], U = W(x);
         now = chainAt(scopes, i, chain);
-        if (!x.g && x.k === 'op' && CMP.has(x.v)) pair(before(l, i), after(l, i));
+        if (!x.g && x.k === 'op' && CMP.has(x.v)) pair(operandBefore(l, i), operandAfter(l, i));
         else if (U === 'BETWEEN' || U === 'IN') {
-          let p = prevSig(l, i - 1); const at = W(l[p]) === 'NOT' ? p : i, v = before(l, at);
+          let p = prevSig(l, i - 1); const at = W(l[p]) === 'NOT' ? p : i, v = operandBefore(l, at);
           if (U === 'BETWEEN') {
-            const lo = after(l, i); if (W(l[lo[1]]) !== 'AND') continue;
-            const hi = after(l, lo[1]);
+            const lo = operandAfter(l, i); if (W(l[lo[1]]) !== 'AND') continue;
+            const hi = operandAfter(l, lo[1]);
             const d = of(l, v); if (d.date) { beside(d, lit(lo)); beside(d, lit(hi)); } else { const from = of(l, lo); beside(from.date ? from : of(l, hi), lit(v)); }
           } else {
             const gi = nextSig(l, i + 1), g = l[gi]; if (!g || !g.g) continue;
@@ -693,6 +701,196 @@
           else if (F === 'YEAR' || F === 'MONTH' || F === 'DAY' || F === 'EOMONTH') fix(0);
           else if ((F === 'ISNULL' || F === 'COALESCE' || F === 'NULLIF' || F === 'IIF') && ranges.slice(F === 'IIF' ? 1 : 0).some(isd)) ranges.forEach((r, n) => { if (F !== 'IIF' || n) fix(n); });
         }
+      }
+      return l;
+    };
+    return go(items, []);
+  }
+
+  // ---- spaces at the end of text: SQL Server ignores them in = <> < > IN BETWEEN JOIN, GROUP BY, DISTINCT, UNION / EXCEPT /
+  // INTERSECT, COUNT(DISTINCT) and PARTITION BY ('Tea ' = 'Tea'); spaces at the start count. SQLite has no collation that
+  // ignores both case and end spaces, so only the sides that can end in a space are wrapped in RTRIM (the rest keep their speed).
+  // (LIKE, LEN and DATALENGTH are left as they are.)
+  const NO_SPACE = { sp: false, pad: false };
+  const either = list => list.reduce((a, b) => ({ sp: a.sp || b.sp, pad: a.pad || b.pad }), NO_SPACE);
+  const KEEPS_SHAPE = new Set(['UPPER', 'LOWER', 'LTRIM', 'MIN', 'MAX', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE', 'RIGHT']);
+  // can this expression's text hold a space (sp), and can it end in one (pad)?
+  function shapeOf(items, ctx, chain, seen) {
+    let s = items.filter(isSig);
+    if (s.length > 2 && W(s[s.length - 2]) === 'COLLATE') s = s.slice(0, -2);
+    if (!s.length) return NO_SPACE;
+    const of = e => shapeOf(e, ctx, chain, seen), x = s[0];
+    if (W(x) === 'CASE') { const e = caseEnd(s, 0); if (e === s.length - 1) return either(caseParts(s, 0, e).result.map(r => of(s.slice(r[0], r[1])))); }
+    if (s.some(y => isOp(y, '*') || isOp(y, '/') || isOp(y, '%'))) return NO_SPACE;
+    for (let i = 1; i < s.length - 1; i++) if (isOp(s[i], '+') && !(s[i - 1].k === 'op' && !s[i - 1].g)) return either([of(s.slice(0, i)), of(s.slice(i + 1))]);
+    if (s.length === 1) {
+      if (x.g) return isSubquery(x) ? [...shapeColumns(x.items, ctx, chain, null, seen).values()][0] || NO_SPACE : of(x.items);
+      if (x.k === 'str') return { sp: /\s/.test(x.v), pad: /\s'$/.test(x.v) };
+    }
+    if (x.k === 'w' && s[1] && s[1].g && !(s[2] && W(s[2]) !== 'OVER')) {
+      const U = x.v.toUpperCase(), g = s[1].items, a = splitCommas(g);
+      if (KEEPS_SHAPE.has(U)) return of(a[0] || []);
+      if (U === 'RTRIM' || U === 'TRIM') return { sp: of(a[0] || []).sp, pad: false };
+      if (U === 'LEFT' || U === 'SUBSTRING' || U === 'SUBSTR' || U === 'REVERSE') { const sp = of(a[0] || []).sp; return { sp, pad: sp }; }
+      if (U === 'REPLACE') { const sp = of(a[0] || []).sp || of(a[2] || []).sp; return { sp, pad: sp }; }
+      if (U === 'SPACE') return { sp: true, pad: true };
+      if (['CONCAT', 'CONCAT_WS', 'ISNULL', 'COALESCE', 'NULLIF', 'STRING_AGG', 'REPLICATE'].includes(U)) return either(a.map(of));
+      if (U === 'IIF' || U === 'CHOOSE') return either(a.slice(1).map(of));
+      if (U === 'CAST' || U === 'TRY_CAST') { const t = g.filter(isSig), k = t.findIndex(y => W(y) === 'AS'); return k > 0 && typeClass(W(t[k + 1]) || '') === 'str' ? of(t.slice(0, k)) : NO_SPACE; }
+      if (U === 'CONVERT' || U === 'TRY_CONVERT') { const t = a[0] && a[0].filter(isSig)[0]; return t && typeClass(W(t) || '') === 'str' ? of(a[1] || []) : NO_SPACE; }
+      return NO_SPACE;
+    }
+    const ref = plainRef(s);
+    if (!ref) return NO_SPACE;
+    for (let d = chain.length - 1; d >= 0; d--) {
+      const found = [];
+      for (const src of chain[d]) {
+        if (ref.qual && src.alias !== ref.qual && src.name !== ref.qual) continue;
+        const cols = sourceShapes(src, ctx, chain.slice(0, d), seen);
+        if (cols && cols.has(ref.name)) found.push(cols.get(ref.name));
+      }
+      if (found.length) return either(found);
+    }
+    return NO_SPACE;
+  }
+  function sourceShapes(src, ctx, chain, seen) {
+    const given = src.dcols ? [...src.dcols] : null;
+    if (src.items) return shapeColumns(src.items, ctx, chain, given, seen);
+    const cte = ctx.ctes.get(src.name);
+    if (cte) return shapeColumns(cte.items, ctx, [], cte.cols, seen);
+    return ctx.meta.shapes.get(src.name) || null;
+  }
+  // the columns a query (or a VALUES list) hands on: name -> shape, taking every side of a UNION into account
+  function shapeColumns(items, ctx, chain, names, seen) {
+    const out = [];
+    if (!seen.has(items)) {
+      seen.add(items);
+      const merge = (k, name, shape) => { out[k] = out[k] ? { name: out[k].name, shape: either([out[k].shape, shape]) } : { name, shape }; };
+      const first = nextSig(items, 0);
+      if (W(items[first]) === 'VALUES') {
+        for (const row of splitCommas(items.slice(first + 1))) { const g = row.find(y => y.g); if (g) splitCommas(g.items).forEach((c, k) => merge(k, 'column' + (k + 1), shapeOf(c, ctx, chain, seen))); }
+      } else {
+        for (const sc of scopesOf(items, ctx, chain)) {
+          const scope = splitScopes(items).find(y => y.s === sc.s);
+          let k = 0;
+          for (const it of splitCommas(items.slice(listStart(scope), listEnd(scope)))) {
+            const e = it.filter(isSig); if (!e.length) continue;
+            if (isOp(e[e.length - 1], '*')) {
+              for (const src of sc.chain[sc.chain.length - 1]) if (e.length === 1 || lname(e[0]) === src.alias) for (const [n, v] of sourceShapes(src, ctx, chain, seen) || []) merge(k++, n, v);
+              continue;
+            }
+            const inf = itemInfo(it), last = inf.expr.filter(isSig).pop();
+            merge(k++, inf.alias ? aliasName(inf.alias).toLowerCase() : last && isId(last) ? lname(last) : '', shapeOf(inf.expr, ctx, sc.chain, seen));
+          }
+        }
+      }
+      seen.delete(items);
+    }
+    return new Map(out.map((c, k) => [names && names[k] ? names[k] : c.name, c.shape]));
+  }
+  // is the SELECT at sc one whose repeated rows are removed (DISTINCT, UNION, EXCEPT, INTERSECT)?
+  function dedupes(l, sc) {
+    if (W(l[nextSig(l, sc.s + 1)]) === 'DISTINCT') return true;
+    const after = nextSig(l, sc.e), before = prevSig(l, sc.s - 1);
+    if (after < l.length && SETOPS.has(W(l[after])) && !(W(l[after]) === 'UNION' && W(l[nextSig(l, after + 1)]) === 'ALL')) return true;
+    return before >= 0 && SETOPS.has(W(l[before]));
+  }
+  const MAY_END_IN_SPACE = /\b(LEFT|SUBSTRING|REPLACE|CONCAT|CONCAT_WS|SPACE|REVERSE|STRING_AGG|REPLICATE)\b|'(?:[^']|'')*\s(?:[^']|'')*'/i;
+  function passSpaces(items, ctx) {
+    if (!ctx.checked || !ctx.meta || !(ctx.meta.padded || MAY_END_IN_SPACE.test(emit(items)))) return items;
+    const go = (list, chain) => {
+      const scopes = scopesOf(list, ctx, chain);
+      let l = list.map((x, i) => x.g ? Object.assign({}, x, { items: go(x.items, chainAt(scopes, i, chain)) }) : x);
+      const shape = (e, now) => shapeOf(e, ctx, now, new Set());
+      const trimmed = (e, now) => shape(e, now).pad ? `RTRIM(${txt(e)})` : null;
+      // wrap l[a, b) when it can end in a space
+      const wrap = (a, b, now) => { const t = trimmed(l.slice(a, b), now); if (t) l = spliceRun(l, a, b, t); return !!t; };
+      // the same for every entry of a comma list: returns the new list, or null if nothing needed it
+      const wrapEach = (parts, make) => {
+        let any = false;
+        const out = parts.map((it, n) => { const t = make(it, n); if (t == null) return it; any = true; const tail = it.length && !isSig(it[it.length - 1]) ? [it[it.length - 1]] : []; return [{ k: 'ws', v: ' ' }, ...P(t), ...tail]; });
+        return any ? out.reduce((acc, it, n) => acc.concat(n ? [{ k: 'op', v: ',' }] : [], it), []) : null;
+      };
+      // operators, from the end so that earlier positions stay put
+      for (let i = l.length - 1; i >= 0; i--) {
+        const x = l[i], U = W(x), now = chainAt(scopes, i, chain);
+        if (!x.g && x.k === 'op' && CMP.has(x.v)) {
+          const a = operandBefore(l, i), b = operandAfter(l, i);
+          wrap(b[0], b[1], now); wrap(a[0], a[1], now);
+        } else if (U === 'BETWEEN' || U === 'IN') {
+          const p = prevSig(l, i - 1), at = W(l[p]) === 'NOT' ? p : i, v = operandBefore(l, at);
+          if (U === 'BETWEEN') {
+            const lo = operandAfter(l, i); if (W(l[lo[1]]) !== 'AND') continue;
+            const hi = operandAfter(l, lo[1]);
+            wrap(hi[0], hi[1], now); wrap(lo[0], lo[1], now);
+          } else {
+            const gi = nextSig(l, i + 1), g = l[gi]; if (!g || !g.g) continue;
+            if (isSubquery(g)) {
+              const sc = splitScopes(g.items)[0]; if (sc) {
+                const next = wrapEach(splitCommas(g.items.slice(listStart(sc), listEnd(sc))), it => { const inf = itemInfo(it); return trimmed(inf.expr, chainAt(scopesOf(g.items, ctx, now), sc.s, now)); });
+                if (next) l[gi] = Object.assign({}, g, { items: g.items.slice(0, listStart(sc)).concat(next, P(' '), g.items.slice(listEnd(sc))) });
+              }
+            } else { const next = wrapEach(splitCommas(g.items), it => trimmed(it, now)); if (next) l[gi] = Object.assign({}, g, { items: next }); }
+          }
+          wrap(v[0], v[1], now);
+        } else if (U === 'CASE') {
+          const e = caseEnd(l, i); if (e < 0) continue;
+          const c = caseParts(l, i, e); if (!c.base) continue;
+          for (const r of c.when.slice().reverse()) wrap(r[0], r[1], now);
+          wrap(c.base[0], c.base[1], now);
+        } else if (x.k === 'w' && U === 'NULLIF') {
+          const gi = nextSig(l, i + 1), g = l[gi]; if (!g || !g.g) continue;
+          const a = splitCommas(g.items);
+          if (a.length === 2 && (shape(a[0], now).pad || shape(a[1], now).pad))
+            l = l.slice(0, i).concat(P(`(CASE WHEN RTRIM(${txt(a[0])}) = RTRIM(${txt(a[1])}) THEN NULL ELSE ${txt(a[0])} END)`), l.slice(gi + 1));
+        } else if (x.k === 'w' && U === 'COUNT') {
+          const gi = nextSig(l, i + 1), g = l[gi]; if (!g || !g.g) continue;
+          const d = nextSig(g.items, 0); if (W(g.items[d]) !== 'DISTINCT') continue;
+          const e = g.items.slice(d + 1); if (shape(e, now).pad) l[gi] = Object.assign({}, g, { items: P(`DISTINCT RTRIM(${txt(e)}) COLLATE NOCASE`) });
+        } else if (x.k === 'w' && U === 'OVER') {
+          const gi = nextSig(l, i + 1), g = l[gi]; if (!g || !g.g) continue;
+          let body = g.items, changed = false;
+          for (const [word, until] of [['ORDER', /^(ROWS|RANGE|GROUPS)$/], ['PARTITION', /^(ORDER|ROWS|RANGE|GROUPS)$/]]) {
+            const at = body.findIndex(y => W(y) === word); if (at < 0) continue;
+            const from = nextSig(body, at + 1) + 1; let to = from; while (to < body.length && !until.test(W(body[to]) || '')) to++;
+            const next = wrapEach(splitCommas(body.slice(from, to)), it => {
+              const e = trimItems(it), dir = /^(ASC|DESC)$/.test(W(e[e.length - 1]) || '') ? ' ' + e[e.length - 1].v : '', key = dir ? e.slice(0, -1) : e;
+              return shape(key, now).pad ? `RTRIM(${txt(key)}) COLLATE NOCASE${dir}` : null;
+            });
+            if (next) { body = body.slice(0, from).concat(P(' '), next, P(' '), body.slice(to)); changed = true; }
+          }
+          if (changed) l[gi] = Object.assign({}, g, { items: body });
+        }
+      }
+      // GROUP BY, DISTINCT and the set operators: the key and what is shown of it are trimmed alike
+      for (let n = splitScopes(l).length - 1; n >= 0; n--) {
+        let sc = splitScopes(l)[n];
+        const now = scopesOf(l, ctx, chain)[n].chain, keys = [];
+        const g = clause(sc, 'group');
+        if (g) {
+          const next = wrapEach(splitCommas(l.slice(g[0], g[1])), it => { const t = trimmed(it, now); if (t) keys.push(canon(flat(it)).seq.join(' ')); return t; });
+          if (next) l = l.slice(0, g[0]).concat(P(' '), next, P(' '), l.slice(g[1]));
+          sc = splitScopes(l)[n];
+        }
+        const dup = dedupes(l, sc);
+        if (!dup && !keys.length) continue;
+        const ls = listStart(sc), le = listEnd(sc);
+        let k = 0;
+        const next = wrapEach(splitCommas(l.slice(ls, le)), it => {
+          const inf = itemInfo(it), F = flat(inf.expr); k++;
+          if (!F.length) return null;
+          if (isOp(F[F.length - 1], '*')) {
+            if (!dup) return null;
+            const cols = [];
+            for (const src of now[now.length - 1]) if (F.length === 1 || lname(F[0]) === src.alias) for (const [c, v] of sourceShapes(src, ctx, chain, new Set()) || []) cols.push({ from: src.alias, c, v });
+            if (!cols.some(c => c.v.pad)) return null;
+            return cols.map(c => { const ref = (c.from ? `[${c.from}].` : '') + `[${c.c}]`; return c.v.pad ? `RTRIM(${ref}) COLLATE NOCASE AS [${c.c}]` : ref; }).join(', ');
+          }
+          if (!(dup || keys.includes(canon(F).seq.join(' '))) || !shape(inf.expr, now).pad) return null;
+          const last = F[F.length - 1], name = inf.alias ? emit([inf.alias]) : isPlainCol(inf.expr) ? `[${idName(last)}]` : `[__X${k}]`;
+          return `RTRIM(${txt(inf.expr)})${dup ? ' COLLATE NOCASE' : ''} AS ${name}`;
+        });
+        if (next) l = l.slice(0, ls).concat(next, P(' '), l.slice(le));
       }
       return l;
     };
@@ -1181,7 +1379,6 @@
   }
   // GROUP BY / DISTINCT / UNION over computed text: SQLite would treat 'a' and 'A' as different, SQL Server does not
   function passCase(items, ctx) {
-    const prevSig = (l, i) => { i--; while (i >= 0 && !isSig(l[i])) i--; return i; };
     const wrapList = (out, ls, le, wrapItem) => {
       const parts = splitCommas(out.slice(ls, le)); let any = false;
       const rebuilt = parts.map(it => { const r = wrapItem(it); if (!r) return it; any = true; const tail = it.length && !isSig(it[it.length - 1]) ? [it[it.length - 1]] : []; return [{ k: 'ws', v: ' ' }, ...P(r), ...tail]; });
@@ -1202,11 +1399,7 @@
           });
         }
         const sc2 = splitScopes(out)[i]; if (!sc2) continue;
-        let dedupe = W(out[nextSig(out, sc2.s + 1)]) === 'DISTINCT';
-        const after = nextSig(out, sc2.e), before = prevSig(out, sc2.s);
-        if (after < out.length && SETOPS.has(W(out[after])) && !(W(out[after]) === 'UNION' && W(out[nextSig(out, after + 1)]) === 'ALL')) dedupe = true;
-        if (before >= 0) { const b = W(out[before]); if (b === 'ALL' && SETOPS.has(W(out[prevSig(out, before)]))) { /* UNION ALL */ } else if (SETOPS.has(b)) dedupe = true; }
-        if (!dedupe) continue;
+        if (!dedupes(out, sc2)) continue;
         const ls = listStart(sc2), le = listEnd(sc2);
         if (ls >= le) continue;
         out = wrapList(out, ls, le, it => {
@@ -1540,6 +1733,7 @@
     items = passAliasEq(items);
     items = passDerivedCols(items);
     items = passDates(items, ctx);
+    items = passSpaces(items, ctx);
     items = passScalar(items, ctx);
     items = passCase(items, ctx);
     items = passDivide(items);
