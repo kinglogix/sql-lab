@@ -1,5 +1,7 @@
 # SQL Lab roadmap
 
+**2026-12-27, fair conclusions (second outside review).** Study findings are read from one table that holds every number the finding states (`evidence` in `cases.json`, enforced by `test/study_check.js`); the shipper case no longer overclaims. After a wrong result, `coach()` in `src/solo.js` asks about the one difference that explains it; a gap's own clue comes first. "On your own": one fresh question a week, with a record of help and checks (`nwlab.solo`). The typing bar has a labeled "Full question"; a function key replaces the one tapped into. The weekly note stands in the greeting. Practice steps allow 4 minutes for two questions.
+
 **2026-12-27, read your own results (after an outside product review).** 16 lesson tasks end with "tap the row that answers it" (`find`); a first wrong prediction gets a nudge and a second go; study findings ask what the result shows first (`read` in `cases.json`); three new cases of 3 findings; starting-point cards for every topic, and the result says what was missed or not asked; a tapped table swaps the old one; Practice opens at once. Test: `test/read_result.py`. Not done: a line after each picture that names the next task's columns.
 
 The live board is the Sheet "SQL Lab roadmap": https://claude.ai/artifact/1AFw2eGWmifs3Cuwte7urB

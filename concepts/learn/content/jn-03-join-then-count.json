@@ -6,7 +6,7 @@
   "title": "Join, then count",
   "summary": "Group after a join, and spot the fan-out that makes totals too big.",
   "dataset": "northwind",
-  "minutes": 8,
+  "minutes": 11,
   "difficulty": 2,
   "concepts": [
     "join",
@@ -515,7 +515,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

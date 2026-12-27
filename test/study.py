@@ -68,6 +68,8 @@ async def solve(pg, f, level):
 async def read_it(pg, f):
     # the learner says what the result shows before the finding is written down; a wrong pick says why and waits
     if not await count(pg, '#findRead'): return
+    inside = await pg.evaluate("(() => { const c = document.querySelector('#findRead').getBoundingClientRect(), g = document.querySelector('#findRead .gridwrap'); if (!g) return false; const r = g.getBoundingClientRect(); return r.left >= c.left && r.right <= c.right && g.scrollWidth <= g.clientWidth + 1; })()")
+    check(inside, f'{f["id"]}: the numbers are on screen, inside the card')
     ops, box = f['read']['options'], pg.locator('#findRead')
     check(not await count(pg, '#findFact') and f['finding'] not in await text(pg, '#drillv'), f'{f["id"]}: the finding waits for the reading')
     bad = next(i for i, o in enumerate(ops) if not o['right']); await box.locator('.choice').nth(bad).click()
@@ -75,7 +77,7 @@ async def read_it(pg, f):
     await box.locator('.choice').nth(next(i for i, o in enumerate(ops) if o['right'])).click(); await pg.wait_for_selector('#findFact'); await pg.wait_for_timeout(300)
 
 async def whole_case(b, url):
-    pg = await open_(b, url, learner('groups'), hsh='case')
+    pg = await open_(b, url, learner('groups'), size='360', hsh='case')
     check(await count(pg, '#caseOpen') == 1 and not await count(pg, '#findGo'), 'a case waits to be opened; no questions shown before')
     check(not (await stored(pg) or {}).get('case'), 'looking starts nothing')
     ahead, page = await pg.locator('#caseAhead li').all_inner_texts(), await text(pg, '#drillv')

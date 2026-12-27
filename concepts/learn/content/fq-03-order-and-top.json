@@ -6,7 +6,7 @@
   "title": "Sorting and the top few",
   "summary": "Sort the result, then keep only the first few rows.",
   "dataset": "northwind",
-  "minutes": 8,
+  "minutes": 11,
   "difficulty": 1,
   "concepts": [
     "select",
@@ -599,7 +599,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "concepts": [
         "select",
         "sort"

@@ -6,7 +6,7 @@
   "title": "Column order and tricky names",
   "summary": "Ask for just the columns you want, in the order you want them.",
   "dataset": "northwind",
-  "minutes": 10,
+  "minutes": 11,
   "difficulty": 1,
   "concepts": [
     "select"
@@ -374,7 +374,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 3,
+      "minutes": 4,
       "concepts": [
         "select"
       ],

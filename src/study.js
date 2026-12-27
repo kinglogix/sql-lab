@@ -276,6 +276,7 @@
     o.reward(slot, false);
   }
 
+  const gridWrapOf = r => { const box = el('div',{}); box.append(gridEl(r, 20, {metaTo:el('span')})); return box.firstChild; };
   function findingPage(c, fid){
     const i = c ? c.findings.findIndex(f => f.id === fid) : -1;
     if (i < 0 || caseRec(c).closed || i >= openCount(c)) return instead('case');
@@ -289,10 +290,10 @@
       reward: function reward(slot, fresh){
         slot.textContent = ''; if (!dayIsDone(rec())) return;
         if (f.read && rec().read == null) {   // they read their own result before the finding is written down
-          const q = el('section',{class:'hcard dayreward',id:'findRead','aria-label':'What it shows'}, el('span',{class:'heyebrow',text:'Your result is right'}), el('p',{class:'sask',text:f.read.ask}));
+          const q = el('section',{class:'hcard dayreward',id:'findRead','aria-label':'What it shows'}, el('span',{class:'heyebrow',text:'✓ Your query is right. Now read the numbers'}), el('p',{class:'sask',text:f.read.ask}));
           slot.append(q);
-          // their own rows, beside the question about them
-          setTimeout(() => { const g = [...slot.parentNode.querySelectorAll('.gridwrap')].find(x => !q.contains(x)); if (g && q.isConnected && !q.querySelector('.gridwrap')) { const c = g.cloneNode(true); c.setAttribute('aria-label', 'Your result'); q.querySelector('.sask').before(c); } }, 0);
+          const r = runOn(f.evidence.sql);
+          if (!r.error) q.querySelector('.sask').before(el('p',{class:'sproofh',text:f.evidence.title}), gridWrapOf(r), el('details',{class:'sproof'}, el('summary',{text:'The query behind this table'}), lpre(f.evidence.sql)));
           choose(q, f.read.options, null, i => { putFind(c, f, {read:i}); setTimeout(() => reward(slot, true), skyRM() ? 0 : 900); });
           if (fresh) requestAnimationFrame(() => q.scrollIntoView({block:'start', behavior: skyRM() ? 'auto' : 'smooth'}));
           return;

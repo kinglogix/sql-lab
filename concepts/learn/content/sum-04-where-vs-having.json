@@ -6,7 +6,7 @@
   "title": "WHERE or HAVING?",
   "summary": "Filter rows before they are grouped and groups after they are counted.",
   "dataset": "northwind",
-  "minutes": 7,
+  "minutes": 10,
   "difficulty": 2,
   "concepts": [
     "having",
@@ -45,11 +45,23 @@
         ],
         "table": {
           "caption": "France: its 77 orders by shipper",
-          "columns": ["ShipVia", "orders"],
+          "columns": [
+            "ShipVia",
+            "orders"
+          ],
           "rows": [
-            [1, 27],
-            [2, 29],
-            [3, 21]
+            [
+              1,
+              27
+            ],
+            [
+              2,
+              29
+            ],
+            [
+              3,
+              21
+            ]
           ]
         },
         "cell": {
@@ -99,13 +111,24 @@
         "expected": {
           "rowCount": 3,
           "firstRows": [
-            ["USA", 40],
-            ["Germany", 32],
-            ["Austria", 23]
+            [
+              "USA",
+              40
+            ],
+            [
+              "Germany",
+              32
+            ],
+            [
+              "Austria",
+              23
+            ]
           ]
         },
         "explain": "Three countries: USA 40, Germany 32 and Austria 23.",
-        "concepts": ["having"],
+        "concepts": [
+          "having"
+        ],
         "difficulty": 2
       }
     ]
@@ -116,46 +139,50 @@
       "title": "Understand the idea",
       "minutes": 3,
       "blocks": [
-       {
-        "type": "text",
-        "md": "Back to the tray. This question filters twice."
-       },
-       {
-        "type": "visual",
-        "id": "basket-or-shelf",
-        "alt": "A tray of ten items. WHERE Name <> 'Cocoa' lifts the two cocoas out before anything is sorted. GROUP BY puts the rest on shelves and counts them: Coffee 3, Tea 4, Honey 1. HAVING COUNT(*) > 2 then turns away the whole honey shelf."
-       },
-       {
-        "type": "text",
-        "md": "On orders, `WHERE COUNT(*) > 50` fails for that reason. Test counts in `HAVING`."
-       },
-       {"type": "sheet", "id": "sheet-totals", "alt": "The pivot table of totals per customer. A Filter on Item is WHERE and works before adding up: Ana 1, Ben 2, Priya 3, and Omar is gone. A Value filter of more than 1 is HAVING and works on the totals: Ben and Priya are left."},
-       {
-        "type": "callout",
-        "variant": "bridge",
-        "tools": {
-         "tableau": {
-          "title": "Tableau: filters on dimensions and on measures",
-          "md": "A filter on a dimension (like Ship Country) happens early, before the numbers are worked out. That is WHERE. A filter on a measure (like Count of Orders > 50) tests the finished numbers. That is HAVING."
-         },
-         "excel": {
-          "title": "Excel: filter before or after",
-          "md": "In a PivotTable, a filter on Ship Country happens early, before the numbers are worked out. That's WHERE. A Value Filter on Count of Orders > 50 tests the finished numbers. That's HAVING."
-         },
-         "powerbi": {
-          "title": "Power BI: filters on fields and measures",
-          "md": "A filter on a field like Ship Country happens early, before the numbers are worked out. That's WHERE. A filter on a measure like Count of Orders > 50 tests the finished numbers. That's HAVING."
-         },
-         "pandas": {
-          "title": "pandas: filter before or after groupby",
-          "md": "Filtering `df` before `groupby` is WHERE. Filtering the result afterward, like `counts[counts > 50]`, tests the finished numbers. That's HAVING."
-         },
-         "r": {
-          "title": "R (dplyr): filter before or after",
-          "md": "A `filter()` before `group_by()` is WHERE. A `filter(n > 50)` after `summarize()` tests the finished numbers. That's HAVING."
-         }
+        {
+          "type": "text",
+          "md": "Back to the tray. This question filters twice."
+        },
+        {
+          "type": "visual",
+          "id": "basket-or-shelf",
+          "alt": "A tray of ten items. WHERE Name <> 'Cocoa' lifts the two cocoas out before anything is sorted. GROUP BY puts the rest on shelves and counts them: Coffee 3, Tea 4, Honey 1. HAVING COUNT(*) > 2 then turns away the whole honey shelf."
+        },
+        {
+          "type": "text",
+          "md": "On orders, `WHERE COUNT(*) > 50` fails for that reason. Test counts in `HAVING`."
+        },
+        {
+          "type": "sheet",
+          "id": "sheet-totals",
+          "alt": "The pivot table of totals per customer. A Filter on Item is WHERE and works before adding up: Ana 1, Ben 2, Priya 3, and Omar is gone. A Value filter of more than 1 is HAVING and works on the totals: Ben and Priya are left."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: filters on dimensions and on measures",
+              "md": "A filter on a dimension (like Ship Country) happens early, before the numbers are worked out. That is WHERE. A filter on a measure (like Count of Orders > 50) tests the finished numbers. That is HAVING."
+            },
+            "excel": {
+              "title": "Excel: filter before or after",
+              "md": "In a PivotTable, a filter on Ship Country happens early, before the numbers are worked out. That's WHERE. A Value Filter on Count of Orders > 50 tests the finished numbers. That's HAVING."
+            },
+            "powerbi": {
+              "title": "Power BI: filters on fields and measures",
+              "md": "A filter on a field like Ship Country happens early, before the numbers are worked out. That's WHERE. A filter on a measure like Count of Orders > 50 tests the finished numbers. That's HAVING."
+            },
+            "pandas": {
+              "title": "pandas: filter before or after groupby",
+              "md": "Filtering `df` before `groupby` is WHERE. Filtering the result afterward, like `counts[counts > 50]`, tests the finished numbers. That's HAVING."
+            },
+            "r": {
+              "title": "R (dplyr): filter before or after",
+              "md": "A `filter()` before `group_by()` is WHERE. A `filter(n > 50)` after `summarize()` tests the finished numbers. That's HAVING."
+            }
+          }
         }
-       }
       ]
     },
     {
@@ -372,12 +399,27 @@
           ],
           "table": {
             "caption": "Orders per country (before any filter)",
-            "columns": ["ShipCountry", "orders"],
+            "columns": [
+              "ShipCountry",
+              "orders"
+            ],
             "rows": [
-              ["Norway", 6],
-              ["Poland", 7],
-              ["Portugal", 13],
-              ["France", 77]
+              [
+                "Norway",
+                6
+              ],
+              [
+                "Poland",
+                7
+              ],
+              [
+                "Portugal",
+                13
+              ],
+              [
+                "France",
+                77
+              ]
             ]
           },
           "answer": 2,
@@ -404,11 +446,23 @@
           ],
           "table": {
             "caption": "Germany: its 122 orders by shipper",
-            "columns": ["ShipVia", "orders"],
+            "columns": [
+              "ShipVia",
+              "orders"
+            ],
             "rows": [
-              [1, 41],
-              [2, 53],
-              [3, 28]
+              [
+                1,
+                41
+              ],
+              [
+                2,
+                53
+              ],
+              [
+                3,
+                28
+              ]
             ]
           },
           "cell": {
@@ -508,15 +562,26 @@
             "HAVING COUNT(*) < 5",
             "ORDER BY ShipCountry;"
           ],
-          "concepts": ["filter"],
+          "concepts": [
+            "filter"
+          ],
           "difficulty": 1,
           "warmup": true,
           "expected": {
             "rowCount": 8,
             "firstRows": [
-              ["Argentina", 1],
-              ["Belgium", 4],
-              ["Denmark", 4]
+              [
+                "Argentina",
+                1
+              ],
+              [
+                "Belgium",
+                4
+              ],
+              [
+                "Denmark",
+                4
+              ]
             ]
           }
         },
@@ -539,7 +604,9 @@
             "rowCount": 12
           },
           "explain": "WHERE removes the lighter orders before the counting. HAVING then drops customers with fewer than five left.",
-          "concepts": ["having"],
+          "concepts": [
+            "having"
+          ],
           "difficulty": 2
         }
       ]
@@ -547,7 +614,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",
@@ -585,14 +652,35 @@
           ],
           "table": {
             "caption": "Orders with freight over 100, by country (the biggest six)",
-            "columns": ["ShipCountry", "orders over 100 freight"],
+            "columns": [
+              "ShipCountry",
+              "orders over 100 freight"
+            ],
             "rows": [
-              ["USA", 40],
-              ["Austria", 23],
-              ["Sweden", 14],
-              ["Venezuela", 10],
-              ["UK", 9],
-              ["Ireland", 7]
+              [
+                "USA",
+                40
+              ],
+              [
+                "Austria",
+                23
+              ],
+              [
+                "Sweden",
+                14
+              ],
+              [
+                "Venezuela",
+                10
+              ],
+              [
+                "UK",
+                9
+              ],
+              [
+                "Ireland",
+                7
+              ]
             ]
           },
           "answer": 6,

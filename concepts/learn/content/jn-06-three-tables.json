@@ -6,7 +6,7 @@
   "title": "Three tables and more",
   "summary": "Follow the keys from table to table, one ON for each table you add.",
   "dataset": "northwind",
-  "minutes": 9,
+  "minutes": 12,
   "difficulty": 3,
   "concepts": [
     "join"
@@ -305,7 +305,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

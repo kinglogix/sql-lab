@@ -6,7 +6,7 @@
   "title": "Join a table to itself",
   "summary": "Use two nicknames to match rows of one table, such as employees and their managers.",
   "dataset": "northwind",
-  "minutes": 9,
+  "minutes": 12,
   "difficulty": 3,
   "concepts": [
     "join"
@@ -390,7 +390,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

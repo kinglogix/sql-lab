@@ -557,7 +557,7 @@
      "id": "fq-01-what-is-a-table",
      "title": "Reading a table",
      "summary": "Name the parts of a table, then ask it a small question with SELECT and FROM.",
-     "minutes": 6,
+     "minutes": 7,
      "practice": [
       "FQ1.1",
       "FQ1.2"
@@ -568,7 +568,7 @@
       "understand": 1,
       "see": 1,
       "try": 1,
-      "practice": 3,
+      "practice": 4,
       "remember": 0
      }
     },
@@ -576,7 +576,7 @@
      "id": "fq-02-select-columns",
      "title": "Column order and tricky names",
      "summary": "Ask for just the columns you want, in the order you want them.",
-     "minutes": 10,
+     "minutes": 11,
      "practice": [
       "FQ1.3",
       "FQ1.4"
@@ -587,7 +587,7 @@
       "understand": 2,
       "see": 2,
       "try": 2,
-      "practice": 3,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -595,7 +595,7 @@
      "id": "fq-03-order-and-top",
      "title": "Sorting and the top few",
      "summary": "Sort the result, then keep only the first few rows.",
-     "minutes": 8,
+     "minutes": 11,
      "practice": [
       "FQ1.5",
       "FQ1.6",
@@ -608,7 +608,7 @@
       "understand": 2,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -616,7 +616,7 @@
      "id": "fq-04-aliases-distinct",
      "title": "Renaming and listing each value once",
      "summary": "Rename a column in the result and list each value only once.",
-     "minutes": 8,
+     "minutes": 11,
      "practice": [
       "FQ1.7",
       "FQ1.8",
@@ -628,12 +628,12 @@
       "understand": 2,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     }
    ],
-   "minutes": 32,
+   "minutes": 40,
    "module": "intro"
   },
   {
@@ -653,7 +653,7 @@
      "id": "flt-01-where-basics",
      "title": "Keeping only the rows you want",
      "summary": "Use WHERE to keep only the rows that pass one test.",
-     "minutes": 8,
+     "minutes": 11,
      "practice": [
       "6.1",
       "6.2"
@@ -664,7 +664,7 @@
       "understand": 2,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -672,7 +672,7 @@
      "id": "flt-02-and-or-in",
      "title": "Combining tests: AND, OR and IN",
      "summary": "Combine tests with AND and OR, shorten lists with IN, and use brackets.",
-     "minutes": 8,
+     "minutes": 11,
      "practice": [
       "7.1",
       "7.2",
@@ -685,7 +685,7 @@
       "understand": 2,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -693,7 +693,7 @@
      "id": "flt-03-like-and-ranges",
      "title": "Patterns and ranges",
      "summary": "Match text patterns with LIKE and number or date ranges with BETWEEN and comparisons.",
-     "minutes": 8,
+     "minutes": 11,
      "practice": [
       "6.3",
       "7.5"
@@ -704,7 +704,7 @@
       "understand": 2,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -712,7 +712,7 @@
      "id": "flt-04-null-and-not",
      "title": "Missing values and flipping a test",
      "summary": "Find missing values with IS NULL and flip a test with NOT.",
-     "minutes": 8,
+     "minutes": 11,
      "practice": [
       "6.4",
       "6.5",
@@ -724,12 +724,12 @@
       "understand": 2,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     }
    ],
-   "minutes": 32
+   "minutes": 44
   },
   {
    "id": "transforming",
@@ -750,7 +750,7 @@
      "id": "trn-01-calculated-columns",
      "title": "Calculated columns",
      "summary": "Make a new column from math on the columns you already have.",
-     "minutes": 8,
+     "minutes": 11,
      "practice": [
       "4.1",
       "4.2",
@@ -762,7 +762,7 @@
       "understand": 2,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -770,7 +770,7 @@
      "id": "trn-02-nulls-in-math",
      "title": "NULLs in math, and dividing safely",
      "summary": "Keep NULLs from spoiling a calculation and avoid dividing by zero.",
-     "minutes": 8,
+     "minutes": 11,
      "practice": [
       "4.4",
       "TR2.1"
@@ -781,12 +781,12 @@
       "understand": 2,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     }
    ],
-   "minutes": 16,
+   "minutes": 22,
    "module": "transform"
   },
   {
@@ -806,7 +806,7 @@
      "id": "sum-01-one-number",
      "title": "One number from many rows",
      "summary": "Squash a whole column into a single answer with COUNT, SUM, AVG, MIN and MAX.",
-     "minutes": 7,
+     "minutes": 10,
      "practice": [
       "1.1",
       "1.2",
@@ -820,7 +820,7 @@
       "understand": 3,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -828,7 +828,7 @@
      "id": "sum-02-group-by",
      "title": "One number per group",
      "summary": "Use GROUP BY to get one row, and one answer, for each country, shipper or customer.",
-     "minutes": 7,
+     "minutes": 10,
      "practice": [
       "2.2",
       "2.3",
@@ -841,7 +841,7 @@
       "understand": 3,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -849,7 +849,7 @@
      "id": "sum-03-groups-and-sorting",
      "title": "Two columns, biggest first",
      "summary": "Group by two columns, then sort the groups by their own totals.",
-     "minutes": 7,
+     "minutes": 10,
      "practice": [
       "3.1",
       "3.2",
@@ -862,7 +862,7 @@
       "understand": 3,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -870,7 +870,7 @@
      "id": "sum-04-where-vs-having",
      "title": "WHERE or HAVING?",
      "summary": "Filter rows before they are grouped and groups after they are counted.",
-     "minutes": 7,
+     "minutes": 10,
      "practice": [
       "10.1",
       "10.2",
@@ -882,12 +882,12 @@
       "understand": 3,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     }
    ],
-   "minutes": 28
+   "minutes": 40
   },
   {
    "id": "joins",
@@ -920,7 +920,7 @@
      "id": "jn-01-keys-and-why",
      "title": "Keys and your first join",
      "summary": "See why data lives in separate tables and join two of them on a key.",
-     "minutes": 7,
+     "minutes": 10,
      "practice": [
       "JN1.1",
       "JN1.2",
@@ -932,7 +932,7 @@
       "understand": 3,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -940,7 +940,7 @@
      "id": "jn-04-inner-join-at-work",
      "title": "INNER JOIN at work",
      "summary": "Join two tables, filter, sort, and know which rows a join leaves out.",
-     "minutes": 8,
+     "minutes": 11,
      "practice": [
       "JN4.1",
       "JN4.2",
@@ -952,7 +952,7 @@
       "understand": 2,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -960,7 +960,7 @@
      "id": "jn-02-inner-and-left",
      "title": "LEFT JOIN: keep everyone",
      "summary": "Keep every row on the left, with NULL where nothing matched, and count them honestly.",
-     "minutes": 9,
+     "minutes": 12,
      "practice": [
       "J14",
       "J15",
@@ -972,7 +972,7 @@
       "understand": 2,
       "see": 3,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -980,7 +980,7 @@
      "id": "jn-05-find-whats-missing",
      "title": "Find what's missing",
      "summary": "Find the rows with no match, and keep a date test from undoing your LEFT JOIN.",
-     "minutes": 10,
+     "minutes": 13,
      "practice": [
       "JN5.1",
       "JN5.2",
@@ -992,7 +992,7 @@
       "understand": 2,
       "see": 3,
       "try": 3,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -1000,7 +1000,7 @@
      "id": "jn-03-join-then-count",
      "title": "Join, then count",
      "summary": "Group after a join, and spot the fan-out that makes totals too big.",
-     "minutes": 8,
+     "minutes": 11,
      "practice": [
       "J2",
       "J3",
@@ -1012,7 +1012,7 @@
       "understand": 3,
       "see": 2,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -1020,7 +1020,7 @@
      "id": "jn-06-three-tables",
      "title": "Three tables and more",
      "summary": "Follow the keys from table to table, one ON for each table you add.",
-     "minutes": 9,
+     "minutes": 12,
      "practice": [
       "JN6.1",
       "JN6.2",
@@ -1032,7 +1032,7 @@
       "understand": 2,
       "see": 3,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -1040,7 +1040,7 @@
      "id": "jn-07-join-to-itself",
      "title": "Join a table to itself",
      "summary": "Use two nicknames to match rows of one table, such as employees and their managers.",
-     "minutes": 9,
+     "minutes": 12,
      "practice": [
       "JN7.1",
       "JN7.2",
@@ -1052,12 +1052,12 @@
       "understand": 2,
       "see": 3,
       "try": 2,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     }
    ],
-   "minutes": 60,
+   "minutes": 81,
    "module": "joins-intro"
   },
   {
@@ -1082,7 +1082,7 @@
      "id": "trn-03-dates-and-text",
      "title": "Parts of a date and gaps",
      "summary": "Pull the year or month out of a date and count the gap between two dates.",
-     "minutes": 9,
+     "minutes": 12,
      "practice": [
       "4.5",
       "TR3.1",
@@ -1094,7 +1094,7 @@
       "understand": 1,
       "see": 3,
       "try": 3,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -1102,7 +1102,7 @@
      "id": "dt-02-whole-months",
      "title": "Catch the whole month",
      "summary": "Filter a month or a year without losing its last afternoon.",
-     "minutes": 9,
+     "minutes": 12,
      "practice": [
       "DT2.1",
       "DT2.2",
@@ -1114,7 +1114,7 @@
       "understand": 2,
       "see": 3,
       "try": 3,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -1122,7 +1122,7 @@
      "id": "dt-03-month-by-month",
      "title": "Month by month",
      "summary": "One row for each month, and dates moved on or back.",
-     "minutes": 10,
+     "minutes": 13,
      "practice": [
       "DT3.1",
       "DT3.2",
@@ -1134,12 +1134,12 @@
       "understand": 2,
       "see": 3,
       "try": 3,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     }
    ],
-   "minutes": 28,
+   "minutes": 37,
    "module": "dates"
   },
   {
@@ -1164,7 +1164,7 @@
      "id": "tx-01-tidy-text",
      "title": "Tidy up text",
      "summary": "Trim, replace, change case and join pieces of text.",
-     "minutes": 10,
+     "minutes": 13,
      "practice": [
       "TX1.1",
       "TX1.2",
@@ -1176,7 +1176,7 @@
       "understand": 2,
       "see": 3,
       "try": 3,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -1184,7 +1184,7 @@
      "id": "tx-02-take-text-apart",
      "title": "Take text apart",
      "summary": "Pull the piece you need out of a longer value.",
-     "minutes": 10,
+     "minutes": 13,
      "practice": [
       "TX2.1",
       "TX2.2",
@@ -1197,7 +1197,7 @@
       "understand": 2,
       "see": 3,
       "try": 3,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -1205,7 +1205,7 @@
      "id": "tx-03-change-types-safely",
      "title": "Change types safely",
      "summary": "Read numbers and dates stored as text without breaking the query.",
-     "minutes": 10,
+     "minutes": 13,
      "practice": [
       "TX3.1",
       "TX3.2",
@@ -1217,12 +1217,12 @@
       "understand": 2,
       "see": 3,
       "try": 3,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     }
    ],
-   "minutes": 30,
+   "minutes": 39,
    "module": "text"
   },
   {
@@ -1245,7 +1245,7 @@
      "id": "st-01-stack-lists",
      "title": "Stack two lists",
      "summary": "Put the rows of one query under another, with or without repeats, and say where each row came from.",
-     "minutes": 9,
+     "minutes": 12,
      "practice": [
       "ST1.1",
       "ST1.2",
@@ -1257,7 +1257,7 @@
       "understand": 2,
       "see": 3,
       "try": 3,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -1265,7 +1265,7 @@
      "id": "st-02-compare-lists",
      "title": "Compare two lists",
      "summary": "Find what two results share with INTERSECT, and what only one of them has with EXCEPT.",
-     "minutes": 9,
+     "minutes": 12,
      "practice": [
       "ST2.1",
       "ST2.2",
@@ -1277,12 +1277,12 @@
       "understand": 2,
       "see": 3,
       "try": 3,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     }
    ],
-   "minutes": 18,
+   "minutes": 24,
    "module": "stacking"
   },
   {
@@ -1305,7 +1305,7 @@
      "id": "ck-01-find-duplicates",
      "title": "Find duplicates",
      "summary": "Find values that repeat, decide what counts as the same, and keep one row of each.",
-     "minutes": 9,
+     "minutes": 12,
      "practice": [
       "CK1.1",
       "CK1.2",
@@ -1317,7 +1317,7 @@
       "understand": 2,
       "see": 3,
       "try": 3,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -1325,7 +1325,7 @@
      "id": "ck-02-totals-that-match",
      "title": "Totals that match",
      "summary": "Check a report before you send it: count rows and totals before and after each join.",
-     "minutes": 10,
+     "minutes": 13,
      "practice": [
       "CK2.1",
       "CK2.2",
@@ -1337,12 +1337,12 @@
       "understand": 2,
       "see": 3,
       "try": 3,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     }
    ],
-   "minutes": 19,
+   "minutes": 25,
    "module": "checking"
   },
   {
@@ -1369,7 +1369,7 @@
      "id": "an-01-quarters-and-percentiles",
      "title": "Quarters and percentiles",
      "summary": "Cut rows into equal groups, place a value among the others and find the middle one.",
-     "minutes": 12,
+     "minutes": 15,
      "practice": [
       "AN1.1",
       "AN1.2",
@@ -1381,7 +1381,7 @@
       "understand": 2,
       "see": 4,
       "try": 4,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -1389,7 +1389,7 @@
      "id": "an-02-streaks-and-gaps",
      "title": "Streaks and gaps",
      "summary": "Find runs of days in a row, and measure the quiet between them.",
-     "minutes": 12,
+     "minutes": 15,
      "practice": [
       "AN2.1",
       "AN2.2",
@@ -1401,7 +1401,7 @@
       "understand": 2,
       "see": 4,
       "try": 4,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -1409,7 +1409,7 @@
      "id": "an-03-who-came-back",
      "title": "Who came back",
      "summary": "Find each customer’s first order, see who returned and compare the months they started in.",
-     "minutes": 12,
+     "minutes": 15,
      "practice": [
       "AN3.1",
       "AN3.2",
@@ -1421,7 +1421,7 @@
       "understand": 2,
       "see": 4,
       "try": 4,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     },
@@ -1429,7 +1429,7 @@
      "id": "an-04-a-family-tree",
      "title": "A family tree",
      "summary": "Let a query read its own result to walk a chain of managers or fill in every day.",
-     "minutes": 12,
+     "minutes": 15,
      "practice": [
       "AN4.1",
       "AN4.2",
@@ -1441,12 +1441,12 @@
       "understand": 2,
       "see": 4,
       "try": 4,
-      "practice": 1,
+      "practice": 4,
       "remember": 1
      }
     }
    ],
-   "minutes": 48,
+   "minutes": 60,
    "module": "analysis"
   }
  ],

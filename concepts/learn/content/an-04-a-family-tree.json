@@ -6,7 +6,7 @@
   "title": "A family tree",
   "summary": "Let a query read its own result to walk a chain of managers or fill in every day.",
   "dataset": "northwind",
-  "minutes": 12,
+  "minutes": 15,
   "difficulty": 4,
   "concepts": [
     "cte",
@@ -386,7 +386,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

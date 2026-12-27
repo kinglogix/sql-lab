@@ -6,7 +6,7 @@
   "title": "One number per group",
   "summary": "Use GROUP BY to get one row, and one answer, for each country, shipper or customer.",
   "dataset": "northwind",
-  "minutes": 7,
+  "minutes": 10,
   "difficulty": 1,
   "concepts": [
     "group-by",
@@ -437,7 +437,7 @@
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "blocks": [
         {
           "type": "text",

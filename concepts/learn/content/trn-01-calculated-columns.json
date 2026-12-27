@@ -6,7 +6,7 @@
   "title": "Calculated columns",
   "summary": "Make a new column from math on the columns you already have.",
   "dataset": "northwind",
-  "minutes": 8,
+  "minutes": 11,
   "difficulty": 1,
   "concepts": [
     "select"
@@ -74,10 +74,15 @@
         ],
         "expected": {
           "rowCount": 77,
-          "columns": ["ProductName", "stock_value"]
+          "columns": [
+            "ProductName",
+            "stock_value"
+          ]
         },
         "explain": "One calculated column, named with AS.",
-        "concepts": ["select"]
+        "concepts": [
+          "select"
+        ]
       }
     ]
   },
@@ -90,41 +95,41 @@
         "select"
       ],
       "blocks": [
-       {
-        "type": "text",
-        "md": "A receipt says how many, and the price of one."
-       },
-       {
-        "type": "visual",
-        "id": "receipt",
-        "alt": "A receipt lists Coffee 3 at 2, Tea 4 at 1, Honey 1 at 3 and Cocoa 2 at 4. SELECT HowMany * Price AS LineTotal works out 6, 4, 3 and 8, one line at a time, in a column beside the receipt. The receipt itself does not change."
-       },
-       {
-        "type": "text",
-        "md": "Order lines work the same way: `UnitPrice * Quantity * (1 - Discount)`, with `+ - * /` and brackets."
-       },
-       {
-        "type": "callout",
-        "variant": "bridge",
-        "tools": {
-         "tableau": {
-          "title": "Tableau: calculated fields",
-          "md": "This is a calculated field, `[UnitPrice] * [Quantity]`, except that here it lives inside the query and exists only in that result. Until you group, SQL gives one value per row, not a total."
-         },
-         "excel": {
-          "title": "Excel: a formula column",
-          "md": "This is a column with `=C2*D2` filled down, except that here it lives inside the query and exists only in that result. Until you group, SQL gives one value per row, not a total."
-         },
-         "powerbi": {
-          "title": "Power BI: a calculated column",
-          "md": "This is a calculated column like `LineTotal = Lines[UnitPrice] * Lines[Quantity]`, except that here it lives inside the query and exists only in that result."
-         },
-         "pandas": {
-          "title": "pandas: a new column",
-          "md": "`df[\"LineTotal\"] = df[\"UnitPrice\"] * df[\"Quantity\"]` adds one value per row, same as here. The SQL version exists only in the result."
-         }
+        {
+          "type": "text",
+          "md": "A receipt says how many, and the price of one."
+        },
+        {
+          "type": "visual",
+          "id": "receipt",
+          "alt": "A receipt lists Coffee 3 at 2, Tea 4 at 1, Honey 1 at 3 and Cocoa 2 at 4. SELECT HowMany * Price AS LineTotal works out 6, 4, 3 and 8, one line at a time, in a column beside the receipt. The receipt itself does not change."
+        },
+        {
+          "type": "text",
+          "md": "Order lines work the same way: `UnitPrice * Quantity * (1 - Discount)`, with `+ - * /` and brackets."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: calculated fields",
+              "md": "This is a calculated field, `[UnitPrice] * [Quantity]`, except that here it lives inside the query and exists only in that result. Until you group, SQL gives one value per row, not a total."
+            },
+            "excel": {
+              "title": "Excel: a formula column",
+              "md": "This is a column with `=C2*D2` filled down, except that here it lives inside the query and exists only in that result. Until you group, SQL gives one value per row, not a total."
+            },
+            "powerbi": {
+              "title": "Power BI: a calculated column",
+              "md": "This is a calculated column like `LineTotal = Lines[UnitPrice] * Lines[Quantity]`, except that here it lives inside the query and exists only in that result."
+            },
+            "pandas": {
+              "title": "pandas: a new column",
+              "md": "`df[\"LineTotal\"] = df[\"UnitPrice\"] * df[\"Quantity\"]` adds one value per row, same as here. The SQL version exists only in the result."
+            }
+          }
         }
-       }
       ]
     },
     {
@@ -406,15 +411,29 @@
           ],
           "coach": "Start with the full amount. Then work out the fraction the buyer still pays.",
           "example": "A 20% discount leaves 80% to pay. On a bill of $50, that gives 40.\n\n`SELECT 50 * (1 - 0.20) AS amount_due;`",
-          "concepts": ["select"],
+          "concepts": [
+            "select"
+          ],
           "difficulty": 2,
           "warmup": true,
           "expected": {
             "rowCount": 3,
             "firstRows": [
-              [10250, 41, 77],
-              [10250, 51, 1261.4],
-              [10250, 65, 214.2]
+              [
+                10250,
+                41,
+                77
+              ],
+              [
+                10250,
+                51,
+                1261.4
+              ],
+              [
+                10250,
+                65,
+                214.2
+              ]
             ]
           }
         },
@@ -436,14 +455,16 @@
             "rowCount": 12
           },
           "explain": "Each line that passes both tests gets its own total.",
-          "concepts": ["select"]
+          "concepts": [
+            "select"
+          ]
         }
       ]
     },
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 1,
+      "minutes": 4,
       "concepts": [
         "select"
       ],
