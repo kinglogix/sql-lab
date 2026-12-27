@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Build bench/sqlserver/corpus.json: every reference/alternative/example query plus targeted probes.
-Each item: id, world ('northwind'|'games'), source, sql, note (+ group, kind, expectError where relevant)."""
-import glob, json, os
+"""Build bench/sqlserver/corpus.json: every reference/alternative/example/picture query plus targeted probes.
+Each item: id, world ('northwind'|'games'), source, sql, note (+ group, kind, expectError where relevant).
+An id stays with its query for good: results/sqlserver.json is keyed by id, so a query that moves keeps its id and a
+changed or new one never takes over an id that already has a result."""
+import glob, json, os, re
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 rd = lambda p: json.load(open(os.path.join(ROOT, p), encoding='utf-8'))
 items, seen = [], {}
+here = os.path.dirname(os.path.abspath(__file__))
+rb = lambda p: json.load(open(os.path.join(here, p), encoding='utf-8')) if os.path.exists(os.path.join(here, p)) else None
+previous = rb('corpus.json') or []
 
 
 def add(id, world, source, sql, note='', **extra):
@@ -52,6 +57,38 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'concepts/learn/content/*-*.json'))
             for i, x in enumerate(o):
                 walk(x, f'{path}[{i}]')
     walk(d, '')
+
+# 2b. Lesson pictures: their queries read small tables of their own (collect_pictures.py records both). Each becomes one
+#     self-contained query, with the tables written as CTEs, so SQL Server needs nothing loaded for it.
+def sql_value(v, hint):
+    if v is None:
+        return 'NULL'
+    if isinstance(v, (int, float)):
+        return repr(v)
+    text = "N'" + str(v).replace("'", "''") + "'"
+    return f'CAST({text} AS {hint})' if hint.startswith('DATE') else text
+
+
+def self_contained(sql, tables):
+    ctes = []
+    for name, t in tables.items():
+        cols = ', '.join(f'[{c}]' for c in t['columns'])
+        hints = [str(t.get('sqltypes', {}).get(c, '')).upper() for c in t['columns']]
+        rows = ', '.join('(' + ', '.join(sql_value(v, hints[i]) for i, v in enumerate(r)) + ')' for r in t['rows'])
+        ctes.append(f'{name}({cols}) AS (SELECT * FROM (VALUES {rows}) AS v({cols}))')
+    if not ctes:
+        return sql
+    head = 'WITH ' + ',\n'.join(ctes)
+    return head + ',\n' + sql[4:].lstrip() if sql[:4].upper() == 'WITH' else head + '\n' + sql
+
+
+n_pic = {}
+for pic in rb('pictures.json') or []:
+    n_pic[pic['suite']] = n_pic.get(pic['suite'], 0) + 1
+    add(f"picture:{pic['suite']}:{n_pic[pic['suite']]:02d}", 'northwind', f"test/{pic['suite']}.py", self_contained(pic['sql'], pic['tables']),
+        'lesson picture', kind='picture',
+        # the one picture that shows a CAST stopping on a messy value, before TRY_CAST
+        **({'expectError': True} if "a pinch" in str(pic["tables"]) and re.search(r'(?<!TRY_)CAST\(Amount', pic['sql']) else {}))
 
 # 3. Probes: places where SQL Server and SQLite are known (or suspected) to differ
 P = []
@@ -200,8 +237,64 @@ probe('nongrouped-agg-only', "SELECT ShipCountry, COUNT(*) AS n FROM dbo.Orders"
 probe('bit-avg', 'SELECT AVG(Discontinued) AS a FROM dbo.Products', 'AVG over BIT is an error in SQL Server')
 probe('boolean-is-null', "SELECT TOP 2 ShipRegion IS NULL AS r FROM dbo.Orders", 'IS NULL is not a value either')
 probe('div-zero-case-ok', "SELECT SUM(CASE WHEN Quantity > 0 THEN Quantity / Quantity ELSE 0 END) AS a FROM dbo.[Order Details]", 'division guarded by CASE is fine')
+# Spaces at the end of text, negative lengths and casts, recursion, INTERSECT, DATETRUNC, stacking
+TEA = "(VALUES ('Tea'), ('Tea '), (' Tea'), ('tea')) AS t(x)"
+probe('trail-eq', "SELECT CASE WHEN 'Tea ' = 'Tea' THEN 1 ELSE 0 END AS a, CASE WHEN ' Tea' = 'Tea' THEN 1 ELSE 0 END AS b, CASE WHEN 'Tea ' <> 'tea' THEN 1 ELSE 0 END AS c", 'end spaces ignored in =, start spaces not')
+probe('trail-count-distinct', f"SELECT COUNT(DISTINCT x) AS a, COUNT(*) AS b FROM {TEA}", 'COUNT(DISTINCT) ignores end spaces')
+probe('trail-groupby', f"SELECT COUNT(*) AS n FROM {TEA} GROUP BY x ORDER BY n", 'GROUP BY ignores end spaces')
+probe('trail-distinct', f"SELECT COUNT(*) AS n FROM (SELECT DISTINCT x FROM {TEA}) AS q", 'DISTINCT ignores end spaces')
+probe('trail-setops', "SELECT (SELECT COUNT(*) FROM (SELECT 'Tea' AS x UNION SELECT 'Tea ') AS a) AS u, (SELECT COUNT(*) FROM (SELECT 'Tea' AS x EXCEPT SELECT 'Tea ') AS b) AS e, (SELECT COUNT(*) FROM (SELECT 'Tea' AS x INTERSECT SELECT 'Tea ') AS c) AS i, (SELECT COUNT(*) FROM (SELECT 'Tea' AS x UNION ALL SELECT 'Tea ') AS d) AS al", 'set operators ignore end spaces')
+probe('trail-join-in', "SELECT COUNT(*) AS n FROM (VALUES ('Tea ')) AS a(x) JOIN (VALUES ('Tea')) AS b(y) ON a.x = b.y WHERE a.x IN ('Tea', 'Milk') AND b.y IN (SELECT 'Tea  ') AND a.x BETWEEN 'Tea' AND 'Tea'", 'JOIN, IN and BETWEEN ignore end spaces')
+probe('trail-case-nullif', "SELECT CASE x WHEN 'Tea' THEN 1 ELSE 0 END AS a, NULLIF(x, 'Tea') AS b, LEN(x) AS c, DATALENGTH(x) AS d, LEN(' Tea') AS e FROM (VALUES ('Tea ')) AS t(x)", 'simple CASE and NULLIF compare the same way; LEN and DATALENGTH differ')
+probe('trail-left-group', "SELECT COUNT(*) AS n FROM (VALUES ('ab cd'), ('ab ef'), ('ab')) AS t(x) GROUP BY LEFT(x, 3)", 'a space made by LEFT at the end does not count')
+probe('trail-partition', "SELECT COUNT(*) OVER (PARTITION BY x) AS n FROM (VALUES ('Tea'), ('Tea ')) AS t(x)", 'PARTITION BY ignores end spaces')
+probe('trail-blank', "SELECT COUNT(*) AS n FROM (VALUES ('  ')) AS t(x) WHERE x = ''", 'only spaces equals empty text')
+probe('like-trail-nvarchar', "SELECT CASE WHEN N'Tea' LIKE N'Tea ' THEN 1 ELSE 0 END AS a, CASE WHEN N'Tea ' LIKE N'Tea' THEN 1 ELSE 0 END AS b, CASE WHEN N'Tea ' LIKE N'Tea%' THEN 1 ELSE 0 END AS c", 'LIKE and end spaces, Unicode')
+probe('like-trail-varchar', "SELECT CASE WHEN 'Tea' LIKE 'Tea ' THEN 1 ELSE 0 END AS a, CASE WHEN 'Tea ' LIKE 'Tea' THEN 1 ELSE 0 END AS b", 'LIKE and end spaces, plain varchar')
+probe('neg-left', "SELECT LEFT('abc', CHARINDEX('-', 'abc') - 1) AS a", 'negative length stops (expected error)')
+probe('neg-right', "SELECT RIGHT('abc', -1) AS a", 'negative length stops (expected error)')
+probe('neg-substring', "SELECT SUBSTRING('abc', 1, -1) AS a", 'negative length stops (expected error)')
+probe('substring-edges', "SELECT SUBSTRING('abcdef', -2, 5) AS a, SUBSTRING('abc', 0, 2) AS b, SUBSTRING('abc', 2, 10) AS c, SUBSTRING(NULL, 1, 1) AS d, SUBSTRING('abc', 9, 1) AS e, LEFT('abc', NULL) AS f", 'SUBSTRING starts before 1 or past the end')
+probe('cast-blank', "SELECT TRY_CAST('' AS INT) AS a, CAST('' AS INT) AS b, TRY_CAST(' ' AS INT) AS c, CAST('' AS FLOAT) AS d, CAST('' AS BIT) AS e, CONVERT(MONEY, '') AS f, TRY_CAST('' AS DECIMAL(10,2)) AS g", 'blank text as a number')
+probe('cast-int-bad', "SELECT CAST('12x' AS INT) AS a", 'failed cast (expected error)')
+probe('cast-dec-blank', "SELECT CAST('' AS DECIMAL(10,2)) AS a", 'blank text to DECIMAL (expected error)')
+probe('cast-date-bad', "SELECT CAST('31/02/2024' AS DATE) AS a", 'failed date cast (expected error)')
+probe('rec-100', 'WITH r AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM r WHERE n < 101) SELECT COUNT(*) AS a, MAX(n) AS b FROM r', '100 levels of recursion are allowed')
+probe('rec-101', 'WITH r AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM r WHERE n < 102) SELECT COUNT(*) AS a FROM r', 'the 101st level stops (expected error)')
+probe('rec-endless', 'WITH r AS (SELECT 1 AS n UNION ALL SELECT n FROM r) SELECT * FROM r', 'no way out (expected error)')
+probe('rec-union', 'WITH r AS (SELECT 1 AS n UNION SELECT n + 1 FROM r WHERE n < 5) SELECT * FROM r', 'recursion needs UNION ALL (expected error)')
+probe('rec-top', 'WITH r AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM r) SELECT TOP 3 n FROM r', 'TOP ends an endless list early')
+probe('rec-tree', 'WITH t AS (SELECT EmployeeID, 0 AS Lvl FROM dbo.Employees WHERE ReportsTo IS NULL UNION ALL SELECT e.EmployeeID, t.Lvl + 1 FROM dbo.Employees AS e JOIN t ON e.ReportsTo = t.EmployeeID) SELECT EmployeeID, Lvl FROM t', 'a family tree')
+probe('intersect-first', 'SELECT 1 AS a UNION SELECT 2 INTERSECT SELECT 3', 'INTERSECT before UNION')
+probe('intersect-after-except', 'SELECT 1 AS a EXCEPT SELECT 1 INTERSECT SELECT 2', 'INTERSECT before EXCEPT')
+probe('intersect-tables', 'SELECT City FROM dbo.Customers EXCEPT SELECT City FROM dbo.Suppliers INTERSECT SELECT City FROM dbo.Employees', 'INTERSECT first, on tables')
+probe('intersect-brackets', '(SELECT 1 AS a UNION SELECT 2) INTERSECT SELECT 2', 'brackets win')
+probe('datetrunc-parts', "SELECT DATETRUNC(year, CAST('2024-08-15' AS DATE)) AS a, DATETRUNC(quarter, CAST('2024-08-15' AS DATE)) AS b, DATETRUNC(month, CAST('2024-08-15' AS DATE)) AS c, DATETRUNC(week, CAST('2024-08-15' AS DATE)) AS d, DATETRUNC(iso_week, CAST('2024-08-11' AS DATE)) AS e, DATETRUNC(day, CAST('2024-08-15 14:07:09' AS DATETIME)) AS f", 'DATETRUNC')
+probe('datetrunc-column', 'SELECT DATETRUNC(month, OrderDate) AS m, COUNT(*) AS n FROM dbo.Orders GROUP BY DATETRUNC(month, OrderDate) ORDER BY m', 'DATETRUNC on a column')
+probe('datetrunc-literal', "SELECT COUNT(*) AS n FROM dbo.Orders WHERE DATETRUNC(year, OrderDate) = '19970101'", 'text beside DATETRUNC')
+probe('datetrunc-weekday', "SELECT DATETRUNC(weekday, CAST('2024-08-15' AS DATE)) AS a", 'weekday is refused (expected error)')
+probe('union-columns', 'SELECT City FROM dbo.Customers UNION SELECT City, Country FROM dbo.Suppliers', 'different number of columns (expected error)')
+probe('union-order-early', 'SELECT City FROM dbo.Customers ORDER BY City UNION SELECT City FROM dbo.Suppliers', 'ORDER BY only at the end (expected error)')
+probe('string-agg-distinct', "SELECT STRING_AGG(DISTINCT City, ',') AS a FROM dbo.Suppliers", 'no DISTINCT in STRING_AGG (expected error)')
+probe('self-join-ambiguous', 'SELECT City FROM dbo.Customers c JOIN dbo.Customers d ON c.City = d.City', 'ambiguous in a self join (expected error)')
+probe('self-join-same-name', 'SELECT 1 AS a FROM dbo.Employees JOIN dbo.Employees ON 1 = 1', 'same table twice without short names (expected error)')
+probe('self-join-order-shown', 'SELECT a.LastName, b.LastName AS boss FROM dbo.Employees a JOIN dbo.Employees b ON a.ReportsTo = b.EmployeeID ORDER BY LastName', 'ORDER BY means the listed column')
 for id, world, sql, note in P:
     add(f'probe:{id}', world, 'bench/sqlserver/build_corpus.py', sql, note, kind='probe')
+
+# ids follow the query
+key_of = lambda i: (i['world'], i['sql'], i['kind'] == 'probe')
+old = {key_of(i): i['id'] for i in previous}
+taken = {i['id'] for i in previous} | set(rb('results/sqlserver.json') or {})
+given = set()
+for it in items:
+    new = old.get(key_of(it))
+    if new is None or new in given:
+        new, k = it['id'], 2
+        while new in taken or new in given:
+            new, k = f"{it['id']}~{k}", k + 1
+    given.add(new)
+    it['id'] = new
 
 json.dump(items, open(os.path.join(os.path.dirname(__file__), 'corpus.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
 from collections import Counter
