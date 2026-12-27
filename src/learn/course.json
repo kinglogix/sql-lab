@@ -1,0 +1,371 @@
+{
+ "note": "The course map (concepts/course/PLAN.md): each topic's lessons in the order they are taught. A lesson whose file does not exist yet is skipped; a topic with none is left out, and so is its Path stop. 'topics' also carries what concepts/learn/content/index.json does not have (new topics) or has differently. 'bankLessons' = the question-bank lesson that belongs to a lesson. 'questionLessons' = the order banks are merged in (src/merge_banks.py refuses any other id). 'lessonSkills' = the skill a question lesson practices, for questions concepts/worlds/skill_tags.json does not tag. 'skills' = skills the new lessons add, counted once two questions practice them.",
+ "topics": {
+  "first-query": {
+   "lessons": [
+    "fq-01-what-is-a-table",
+    "fq-02-select-columns",
+    "fq-03-order-and-top",
+    "fq-04-aliases-distinct"
+   ]
+  },
+  "filtering": {
+   "lessons": [
+    "flt-01-where-basics",
+    "flt-02-and-or-in",
+    "flt-03-like-and-ranges",
+    "flt-04-null-and-not"
+   ]
+  },
+  "transforming": {
+   "lessons": [
+    "trn-01-calculated-columns",
+    "trn-02-nulls-in-math"
+   ],
+   "summary": "Make new columns from math, keep NULLs from spoiling the answer and divide safely.",
+   "bankLessons": {
+    "trn-02-nulls-in-math": "TR2"
+   }
+  },
+  "summarising": {
+   "lessons": [
+    "sum-01-one-number",
+    "sum-02-group-by",
+    "sum-03-groups-and-sorting",
+    "sum-04-where-vs-having"
+   ]
+  },
+  "joins": {
+   "lessons": [
+    "jn-01-keys-and-why",
+    "jn-04-inner-join-at-work",
+    "jn-02-inner-and-left",
+    "jn-05-find-whats-missing",
+    "jn-03-join-then-count",
+    "jn-06-three-tables",
+    "jn-07-join-to-itself"
+   ],
+   "summary": "Join tables on a key, keep or find the rows with no match, follow keys across several tables and avoid double counting.",
+   "bankLessons": {
+    "jn-01-keys-and-why": "JN1",
+    "jn-04-inner-join-at-work": "JN4",
+    "jn-05-find-whats-missing": "JN5",
+    "jn-06-three-tables": "JN6",
+    "jn-07-join-to-itself": "JN7"
+   }
+  },
+  "dates": {
+   "title": "Dates",
+   "course": "dates",
+   "summary": "Pull dates apart, measure gaps, take whole months, move a date and report month by month.",
+   "lessons": [
+    "trn-03-dates-and-text",
+    "dt-02-whole-months",
+    "dt-03-month-by-month"
+   ],
+   "bankLessons": {
+    "trn-03-dates-and-text": "TR3",
+    "dt-02-whole-months": "DT2",
+    "dt-03-month-by-month": "DT3"
+   }
+  },
+  "text": {
+   "title": "Text",
+   "course": "text",
+   "summary": "Tidy messy labels, take text apart and turn text into numbers or dates without stopping the query.",
+   "lessons": [
+    "tx-01-tidy-text",
+    "tx-02-take-text-apart",
+    "tx-03-change-types-safely"
+   ],
+   "bankLessons": {
+    "tx-01-tidy-text": "TX1",
+    "tx-02-take-text-apart": "TX2",
+    "tx-03-change-types-safely": "TX3"
+   }
+  },
+  "case-when": {
+   "lessons": [
+    "case-01-freight-bands",
+    "case-02-custom-order",
+    "case-03-conditional-aggregation",
+    "case-04-missing-values"
+   ]
+  },
+  "stacking": {
+   "title": "Stacking lists",
+   "course": "stacking",
+   "summary": "Put two lists into one, and see what is in one list but not the other.",
+   "lessons": [
+    "st-01-stack-lists",
+    "st-02-compare-lists"
+   ],
+   "bankLessons": {
+    "st-01-stack-lists": "ST1",
+    "st-02-compare-lists": "ST2"
+   }
+  },
+  "subqueries": {
+   "lessons": [
+    "subq-01-where-subqueries",
+    "subq-02-derived-tables",
+    "subq-03-scalar-select",
+    "subq-04-exists",
+    "corr-01-own-group-average"
+   ],
+   "summary": "Compare a value with an average, join a summary to its detail, check whether a matching row exists and compare a row with its own group.",
+   "bankLessons": {
+    "subq-01-where-subqueries": "SQ1",
+    "subq-02-derived-tables": "SQ2",
+    "subq-03-scalar-select": "SQ3",
+    "subq-04-exists": "SQ4",
+    "corr-01-own-group-average": "CO1"
+   }
+  },
+  "ctes": {
+   "lessons": [
+    "cte-01-one-named-result",
+    "cte-02-chain-steps",
+    "cte-03-reuse-a-result",
+    "cte-04-rank-and-filter"
+   ]
+  },
+  "window-functions": {
+   "lessons": [
+    "wf-01-what-is-a-window",
+    "wf-02-partition-by",
+    "wf-03-row-number-rank",
+    "wf-04-running-totals",
+    "wf-05-lag-lead",
+    "wf-06-share-and-top-n"
+   ]
+  },
+  "checking": {
+   "title": "Checking your work",
+   "course": "checking",
+   "summary": "Find repeated rows and make sure your totals agree before a report goes out.",
+   "lessons": [
+    "ck-01-find-duplicates",
+    "ck-02-totals-that-match"
+   ],
+   "bankLessons": {
+    "ck-01-find-duplicates": "CK1",
+    "ck-02-totals-that-match": "CK2"
+   }
+  },
+  "correlated-subqueries": {
+   "lessons": [
+    "corr-02-latest-per-entity",
+    "corr-03-join-rewrite",
+    "corr-04-window-rewrite"
+   ],
+   "summary": "Find the latest record for each customer and try a second way to get the same result.",
+   "bankLessons": {
+    "corr-02-latest-per-entity": "CO2",
+    "corr-03-join-rewrite": "CO3",
+    "corr-04-window-rewrite": "CO4"
+   }
+  },
+  "analysis": {
+   "title": "Analysis",
+   "course": "analysis",
+   "summary": "Split rows into quarters, spot streaks, see who came back and walk down a family tree.",
+   "lessons": [
+    "an-01-quarters-and-percentiles",
+    "an-02-streaks-and-gaps",
+    "an-03-who-came-back",
+    "an-04-a-family-tree"
+   ],
+   "bankLessons": {
+    "an-01-quarters-and-percentiles": "AN1",
+    "an-02-streaks-and-gaps": "AN2",
+    "an-03-who-came-back": "AN3",
+    "an-04-a-family-tree": "AN4"
+   }
+  }
+ },
+ "questionLessons": {
+  "northwind": [
+   "FQ1",
+   "TR2",
+   "JN1",
+   "JN4",
+   "JN5",
+   "JN6",
+   "JN7",
+   "TR3",
+   "DT2",
+   "DT3",
+   "TX1",
+   "TX2",
+   "TX3",
+   "CA1",
+   "CA2",
+   "CA3",
+   "CA4",
+   "ST1",
+   "ST2",
+   "SQ1",
+   "SQ2",
+   "SQ3",
+   "SQ4",
+   "CO1",
+   "CT1",
+   "CT2",
+   "CT3",
+   "CT4",
+   "W1",
+   "W2",
+   "W3",
+   "W4",
+   "W5",
+   "W6",
+   "CK1",
+   "CK2",
+   "CO2",
+   "CO3",
+   "CO4",
+   "AN1",
+   "AN2",
+   "AN3",
+   "AN4",
+   "CH"
+  ],
+  "games": [
+   "G12",
+   "G13",
+   "G14",
+   "G15",
+   "G16"
+  ]
+ },
+ "lessonSkills": {
+  "northwind": {
+   "JN4": [
+    "inner-join"
+   ],
+   "JN5": [
+    "anti-join"
+   ],
+   "JN6": [
+    "multi-join"
+   ],
+   "JN7": [
+    "self-join"
+   ],
+   "DT2": [
+    "whole-months"
+   ],
+   "DT3": [
+    "month-by-month"
+   ],
+   "TX1": [
+    "string-functions"
+   ],
+   "TX2": [
+    "string-functions"
+   ],
+   "TX3": [
+    "change-types"
+   ],
+   "ST1": [
+    "stack-lists"
+   ],
+   "ST2": [
+    "compare-lists"
+   ],
+   "CK1": [
+    "duplicates"
+   ],
+   "CK2": [
+    "matching-totals"
+   ],
+   "AN1": [
+    "quarters"
+   ],
+   "AN2": [
+    "streaks"
+   ],
+   "AN3": [
+    "came-back"
+   ],
+   "AN4": [
+    "family-tree"
+   ]
+  },
+  "games": {
+   "G12": [
+    "date-functions"
+   ],
+   "G13": [
+    "string-functions"
+   ],
+   "G14": [
+    "stack-lists"
+   ],
+   "G15": [
+    "duplicates"
+   ],
+   "G16": [
+    "quarters"
+   ]
+  }
+ },
+ "skills": [
+  {
+   "id": "whole-months",
+   "title": "Take whole months",
+   "stop": "dates"
+  },
+  {
+   "id": "month-by-month",
+   "title": "One row per month",
+   "stop": "dates"
+  },
+  {
+   "id": "change-types",
+   "title": "Change a value's type",
+   "stop": "text"
+  },
+  {
+   "id": "stack-lists",
+   "title": "Stack two lists",
+   "stop": "stacking"
+  },
+  {
+   "id": "compare-lists",
+   "title": "Compare two lists",
+   "stop": "stacking"
+  },
+  {
+   "id": "duplicates",
+   "title": "Find repeated rows",
+   "stop": "checking"
+  },
+  {
+   "id": "matching-totals",
+   "title": "Check totals match",
+   "stop": "checking"
+  },
+  {
+   "id": "quarters",
+   "title": "Split into quarters",
+   "stop": "analysis"
+  },
+  {
+   "id": "streaks",
+   "title": "Streaks and gaps",
+   "stop": "analysis"
+  },
+  {
+   "id": "came-back",
+   "title": "Who came back",
+   "stop": "analysis"
+  },
+  {
+   "id": "family-tree",
+   "title": "Walk down a tree",
+   "stop": "analysis"
+  }
+ ]
+}

@@ -99,6 +99,13 @@ async def focus_checks(pg, dev):
 async def states(pg, dev, theme, have_axe):
     await pg.keyboard.press('Escape')   # (Settings may still be open from the last view)
     await pg.goto(URL + '#practice'); await pg.wait_for_selector('.CodeMirror'); await pg.wait_for_timeout(300)
+    # The tab audit's Tab presses are typed into the editor as spaces. A long line makes it scroll sideways, which axe reports
+    # because the scrolling box is not itself a tab stop (the editor's text box is). Check the keyboard can reach the end of a
+    # long line, then clear it so the states below are what a learner sees.
+    await pg.evaluate("(() => { const cm = document.querySelector('.CodeMirror').CodeMirror; cm.setValue('SELECT ' + 'CustomerID, '.repeat(30)); cm.setCursor(0, 0); cm.focus(); })()")
+    await pg.keyboard.press('End'); await pg.wait_for_timeout(200)
+    check(await pg.evaluate("document.querySelector('.CodeMirror').CodeMirror.cursorCoords(true, 'window').right <= document.querySelector('.CodeMirror').getBoundingClientRect().right + 1"), f'{dev} {theme}: the keyboard reaches the end of a long line, in view')
+    await pg.evaluate("(() => { const cm = document.querySelector('.CodeMirror').CodeMirror; cm.setValue('-- Tables you need: Customers, Orders\\n\\n'); cm.scrollTo(0, 0); cm.getInputField().blur(); })()")
     await pg.click('.CodeMirror-code'); await pg.wait_for_timeout(400)
     if have_axe: await axe(pg, f'practice+editor focused (key bar) {dev} {theme}')
     await pg.evaluate("localStorage.setItem('nwlab.kb2', 'true')"); await pg.goto('about:blank'); await pg.goto(URL + '#practice'); await pg.wait_for_selector('.CodeMirror')

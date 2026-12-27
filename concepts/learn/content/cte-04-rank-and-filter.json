@@ -6,7 +6,7 @@
   "title": "Aggregate, rank, then filter a report",
   "summary": "Use staged CTEs to rank the largest orders within each shipping country.",
   "dataset": "northwind",
-  "minutes": 21,
+  "minutes": 14,
   "difficulty": 4,
   "concepts": [
     "cte",
@@ -93,7 +93,7 @@
       {
         "type": "write",
         "id": "qc-largest",
-        "prompt": "The sales team wants the biggest January 1998 order in Brazil, France and Germany. Return ShipCountry, OrderID, units and country_position for the largest order by quantity in each of those countries, among orders placed from '1998-01-01' up to, but not including, '1998-02-01'. Use `dbo.Orders` and `dbo.[Order Details]`, and rank the per-order totals in a separate CTE. Break ties by smaller OrderID and sort by ShipCountry.",
+        "prompt": "The sales team wants the biggest January 1998 order in Brazil, France and Germany. Return ShipCountry, OrderID, units and country_position for the largest order by quantity in each of those countries, among orders placed in January 1998. Use `dbo.Orders` and `dbo.[Order Details]`, and rank the per-order totals in a separate CTE. Break ties by smaller OrderID and sort by ShipCountry.",
         "requires": [
           {
             "uses": "CTE"
@@ -127,13 +127,31 @@
         "expected": {
           "rowCount": 3,
           "firstRows": [
-            ["Brazil", 10830, 88, 1],
-            ["France", 10814, 78, 1],
-            ["Germany", 10845, 245, 1]
+            [
+              "Brazil",
+              10830,
+              88,
+              1
+            ],
+            [
+              "France",
+              10814,
+              78,
+              1
+            ],
+            [
+              "Germany",
+              10845,
+              245,
+              1
+            ]
           ]
         },
         "explain": "The report keeps one winner in each country.",
-        "concepts": ["cte", "row-number"]
+        "concepts": [
+          "cte",
+          "row-number"
+        ]
       }
     ]
   },
@@ -141,7 +159,7 @@
     {
       "kind": "understand",
       "title": "Understand the idea",
-      "minutes": 3,
+      "minutes": 2,
       "blocks": [
         {
           "type": "text",
@@ -207,11 +225,7 @@
         },
         {
           "type": "text",
-          "md": "Here the numbering restarts in each country, so Brazil and France both have a first place."
-        },
-        {
-          "type": "text",
-          "md": "```sql\nROW_NUMBER() OVER (\n    PARTITION BY ShipCountry\n    ORDER BY units DESC, OrderID\n) AS country_position\n```\n\n`PARTITION BY ShipCountry` restarts numbering in each country. `ORDER BY units DESC` puts the largest total first. If two totals match, the smaller `OrderID` goes first. All five orders are still visible until we filter."
+          "md": "Numbering restarts in each country, so Brazil and France both have a first place:\n\n```sql\nROW_NUMBER() OVER (\n    PARTITION BY ShipCountry\n    ORDER BY units DESC, OrderID\n) AS country_position\n```\n\n`ORDER BY units DESC` puts the largest total first, and the smaller `OrderID` breaks a tie. All the orders stay visible until we filter."
         },
         {
           "type": "callout",
@@ -236,7 +250,7 @@
     {
       "kind": "see",
       "title": "Run a worked example",
-      "minutes": 4,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
@@ -377,171 +391,62 @@
         },
         {
           "type": "text",
-          "md": "The same pipeline with a different last step. Change the filter and you change how many orders each country keeps."
-        },
-        {
-          "type": "sql-example",
-          "id": "ex-top-one",
-          "caption": "Keep only the single largest order per country",
-          "sql": [
-            "WITH order_units AS (",
-            "    SELECT o.ShipCountry, o.OrderID, SUM(d.Quantity) AS units",
-            "    FROM dbo.Orders AS o",
-            "    JOIN dbo.[Order Details] AS d",
-            "        ON d.OrderID = o.OrderID",
-            "    WHERE o.OrderDate < '1996-07-17'",
-            "      AND o.ShipCountry IN ('Brazil', 'France')",
-            "    GROUP BY o.ShipCountry, o.OrderID",
-            "),",
-            "ranked AS (",
-            "    SELECT ShipCountry,",
-            "           OrderID,",
-            "           units,",
-            "           ROW_NUMBER() OVER (",
-            "               PARTITION BY ShipCountry",
-            "               ORDER BY units DESC, OrderID",
-            "           ) AS country_position",
-            "    FROM order_units",
-            ")",
-            "SELECT ShipCountry, OrderID, units",
-            "FROM ranked",
-            "WHERE country_position = 1",
-            "ORDER BY ShipCountry;"
-          ],
-          "expected": {
-            "rowCount": 2,
-            "firstRows": [
-              [
-                "Brazil",
-                10253,
-                102
-              ],
-              [
-                "France",
-                10251,
-                41
-              ]
-            ]
-          },
-          "tweaks": [
-            "Change `= 1` to `<= 3`. Every order shows up, because each country has three orders or fewer."
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "title": "Pick an order for tied quantities",
-          "md": "Two orders can have the same total quantity. Ordering by units descending and then OrderID ascending gives those orders a consistent position. The final ORDER BY controls how the report is displayed."
+          "md": "**Ties.** What if three totals are 15, 15 and 10? `ROW_NUMBER()` assigns 1, 2, 3. To give both 15s first place and 10 second place, use `DENSE_RANK()`.\n\n```sql\nDENSE_RANK() OVER (\n    PARTITION BY ShipCountry\n    ORDER BY units DESC\n)\n```\n\nOnly the total goes in the window’s sort here. Adding an ID would separate the ties. A filter for ranks 1 and 2 now keeps all three rows."
         }
       ]
     },
     {
       "kind": "try",
       "title": "Predict, then write",
-      "minutes": 6,
+      "minutes": 5,
       "blocks": [
         {
           "type": "predict",
-          "id": "p-after-filter",
-          "coach": "Sort the orders inside one country. Number them from one before deciding which positions to keep.",
-          "ask": "choice",
-          "question": "The Brazil orders have 60, 102 and 27 units. Which OrderID gets position 2?",
+          "id": "p-ties",
+          "ask": "rowcount",
+          "question": "Four orders have 20, 12, 12 and 9 units. The query keeps dense ranks 1 and 2. How many rows come back?",
           "sql": [
-            "WITH order_units AS (",
-            "    SELECT OrderID, SUM(Quantity) AS units",
-            "    FROM dbo.[Order Details]",
-            "    WHERE OrderID IN (10250, 10253, 10256)",
-            "    GROUP BY OrderID",
-            "),",
-            "ranked AS (",
+            "WITH ranked AS (",
             "    SELECT OrderID,",
-            "           ROW_NUMBER() OVER (ORDER BY units DESC, OrderID) AS pos",
-            "    FROM order_units",
+            "           DENSE_RANK() OVER (ORDER BY units DESC) AS pos",
+            "    FROM (VALUES (1, 20), (2, 12), (3, 12), (4, 9)) AS t(OrderID, units)",
             ")",
             "SELECT OrderID",
             "FROM ranked",
-            "WHERE pos = 2;"
+            "WHERE pos <= 2;"
           ],
+          "answer": 3,
+          "explain": "20 is rank 1 and both 12s are rank 2, so three rows stay. ROW_NUMBER would number the orders 1 to 4 and keep two.",
+          "concepts": [
+            "cte"
+          ],
+          "difficulty": 2,
+          "warmup": true,
           "table": {
-            "caption": "Units per Brazil order",
+            "caption": "The four orders",
             "columns": [
               "OrderID",
               "units"
             ],
             "rows": [
               [
-                10250,
-                60
+                1,
+                20
               ],
               [
-                10253,
-                102
+                2,
+                12
               ],
               [
-                10256,
-                27
+                3,
+                12
+              ],
+              [
+                4,
+                9
               ]
             ]
-          },
-          "cell": {
-            "row": 0,
-            "column": "OrderID"
-          },
-          "choices": [
-            {
-              "text": "10250",
-              "value": 10250,
-              "correct": true
-            },
-            {
-              "text": "10253",
-              "value": 10253,
-              "correct": false,
-              "why": "That order has 102 units, the highest total in this group."
-            },
-            {
-              "text": "10256",
-              "value": 10256,
-              "correct": false,
-              "why": "That order has 27 units, the lowest total in this group."
-            }
-          ],
-          "explain": "Order 10250 has 60 units, second to order 10253 with 102.",
-          "concepts": [
-            "cte",
-            "row-number"
-          ],
-          "warmup": true
-        },
-        {
-          "type": "predict",
-          "id": "p-top-one",
-          "ask": "rowcount",
-          "question": "Brazil has three orders and France has two. How many rows does this return?",
-          "sql": [
-            "WITH ranked AS (",
-            "    SELECT ShipCountry,",
-            "           OrderID,",
-            "           ROW_NUMBER() OVER (",
-            "               PARTITION BY ShipCountry",
-            "               ORDER BY Freight DESC, OrderID",
-            "           ) AS pos",
-            "    FROM dbo.Orders",
-            "    WHERE OrderDate < '1996-07-17'",
-            "      AND ShipCountry IN ('Brazil', 'France')",
-            ")",
-            "SELECT ShipCountry, OrderID",
-            "FROM ranked",
-            "WHERE pos = 1;"
-          ],
-          "answer": 2,
-          "explain": "Two: one row per country. The number restarts for each country, so there is exactly one pos = 1 in each.",
-          "concepts": [
-            "cte",
-            "top-n-per-group"
-          ],
-          "difficulty": 1,
-          "warmup": true
+          }
         },
         {
           "type": "fill",
@@ -630,16 +535,31 @@
             "ORDER BY o.ShipCountry, o.OrderID;"
           ],
           "example": "Start by numbering all products. Filter those positions in the outer query to see the third cheapest item.\n\n```sql\nWITH prices AS (\n  SELECT ProductID, ROW_NUMBER() OVER (\n    ORDER BY UnitPrice, ProductID\n  ) AS pos FROM dbo.Products\n)\nSELECT ProductID FROM prices WHERE pos = 3;\n```",
-          "concepts": ["cte", "top-n-per-group"],
+          "concepts": [
+            "cte",
+            "top-n-per-group"
+          ],
           "difficulty": 2,
           "coach": "Check the totals before ranking them. Each order should appear once.",
           "warmup": true,
           "expected": {
             "rowCount": 13,
             "firstRows": [
-              ["Norway", 10387, 48],
-              ["Norway", 10520, 13],
-              ["Norway", 10639, 8]
+              [
+                "Norway",
+                10387,
+                48
+              ],
+              [
+                "Norway",
+                10520,
+                13
+              ],
+              [
+                "Norway",
+                10639,
+                8
+              ]
             ]
           }
         },
@@ -672,24 +592,40 @@
           "expected": {
             "rowCount": 4,
             "firstRows": [
-              ["Norway", 10387, 48],
-              ["Norway", 11015, 33],
-              ["Poland", 10998, 69]
+              [
+                "Norway",
+                10387,
+                48
+              ],
+              [
+                "Norway",
+                11015,
+                33
+              ],
+              [
+                "Poland",
+                10998,
+                69
+              ]
             ]
           },
           "explain": "The numbering restarts in each country, and the outer query keeps positions 1 and 2.",
-          "concepts": ["cte", "row-number", "top-n-per-group"]
+          "concepts": [
+            "cte",
+            "row-number",
+            "top-n-per-group"
+          ]
         }
       ]
     },
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 6,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
-          "md": "Solve both reports. First choose two customers per country with `ROW_NUMBER()`. Then keep **all months tied** for the two busiest places per carrier.\n\nWhat if three totals are 15, 15 and 10? `ROW_NUMBER()` assigns 1, 2, 3. To give both 15s first place and 10 second place, use `DENSE_RANK()`.\n\n```sql\nDENSE_RANK() OVER (\n    PARTITION BY ShipCountry\n    ORDER BY units DESC\n)\n```\n\nOnly the total goes in the window’s sort here. Adding an ID would separate the ties. A filter for ranks 1 and 2 now keeps all three rows."
+          "md": "Two reports. One takes two customers per country with `ROW_NUMBER()`; the other keeps **all months tied** for the two busiest places per carrier. Solve either one to finish this step."
         },
         {
           "type": "practice-ref",
@@ -698,14 +634,14 @@
             "CT4.1",
             "CT4.2"
           ],
-          "required": 2
+          "required": 1
         }
       ]
     },
     {
       "kind": "remember",
       "title": "Keep it",
-      "minutes": 2,
+      "minutes": 1,
       "blocks": [
         {
           "type": "predict",

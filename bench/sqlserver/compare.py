@@ -165,7 +165,7 @@ alt_app = app_compare([{'id': f'{g}|{lab}|{o}', **v} for g, lab, o, v in disagre
 
 # ---------- report ----------
 order = ['MATCH', 'MATCH-BY-APP-RULES', 'MISMATCH', 'ENGINE-UNSUPPORTED', 'SQLSERVER-ERROR']
-kinds = ['reference', 'alternative', 'lesson', 'probe']
+kinds = ['reference', 'alternative', 'lesson', 'picture', 'probe']
 cnt = collections.Counter((r['it']['kind'], r['cls']) for r in rows)
 meta = rd('results/sqlserver_meta.json') if os.path.exists(os.path.join(HERE, 'results/sqlserver_meta.json')) else {}
 short = lambda s, n=170: (s if len(s) <= n else s[:n - 1] + '...').replace('|', '\\|').replace('\n', ' ')
@@ -202,8 +202,8 @@ sec('4. Reference/alternative answers accepted only by app rules (same answer, d
 bad_alt = [(g, lab, o) for (g, lab, o, v) in disagree if not alt_app[f'{g}|{lab}|{o}']['pass']]
 L += ['', '## 5. Alternative solutions that disagree with the reference under the app\'s compare()', '']
 L += [f'- `{g}` under {lab}: `{o}` differs from the reference' for g, lab, o in bad_alt] or ['None.']
-sec('6. Lessons: examples/solutions that differ, are rejected by SQL Server, or the engine cannot run',
-    [r for r in rows if r['it']['kind'] == 'lesson' and r['cls'] != 'MATCH' and r['cls'] != 'MATCH-BY-APP-RULES'],
+sec('6. Lessons and their pictures: examples/solutions that differ, are rejected by SQL Server, or the engine cannot run',
+    [r for r in rows if r['it']['kind'] in ('lesson', 'picture') and r['cls'] != 'MATCH' and r['cls'] != 'MATCH-BY-APP-RULES'],
     lambda r: f"- `{r['it']['id']}` **{r['cls']}** ({r['it']['note']}): {short(r['why'], 150)}  \n  `{sql1(r['it'])}`")
 
 pr = [r for r in rows if r['it']['kind'] == 'probe']

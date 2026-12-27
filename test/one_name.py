@@ -9,12 +9,12 @@ from home_calm import app_url, open_, check, fails, LEARNER, SIZES
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = Path(os.environ.get('NAME_SHOTS', '/tmp/r3-names'))
 SIZES.update({'360': (360, 640), '390': (390, 844), '700': (700, 940), '884': (884, 1000), '1000': (1000, 820), '1440': (1440, 900)})
-STOPS = json.loads((ROOT / 'src/learn/path.json').read_text())['stops']
+STOPS = json.loads((ROOT / 'site/learn/index.json').read_text())['path']['stops']   # a stop with no lessons yet is not on the Path
 TITLES = [s['title'] for s in STOPS]
 PLAIN = {s['title']: s['plain'] for s in STOPS}
-LEARN = ['first-query', 'filtering', 'transforming', 'summarising', 'joins', 'case-when', 'subqueries', 'ctes', 'window-functions']
+LEARN = [s['topic'] for s in STOPS if s['kind'] == 'learn' and s['section'] != 'deeper']   # every lesson of the main Path
 STRONG = dict(LEARNER, level='regular', homeStarted=True, learnTopics={t: {'testedOut': '2026-01-01', 'src': 'placement'} for t in LEARN},
-              placement={'at': '2026-01-01', 'level': 'regular', 'tested': LEARN, 'start': 'correlated-subqueries'})
+              placement={'at': '2026-01-01', 'level': 'regular', 'tested': LEARN, 'start': 'challenges'})
 DONE_REQ = {'big-freight': {'done': True, 'sqlOK': True}, 'big-quiet': {'done': True, 'sqlOK': True}}
 
 async def shot(pg, n):
@@ -82,11 +82,11 @@ async def strong(b, url, size, theme):
     T = f'{size} {theme}'; phone = SIZES[size][0] <= 760
     pg = await open_(b, url, size, STRONG, 'home', theme); await pg.wait_for_selector('#upBtn')
     check(await pg.inner_text('#upTitle') == 'Work through a real request' and await pg.locator('#home .btn.primary:visible').count() == 1, f'{T}: Home leads with a real request')
-    check('Or carry on the lessons (4 left)' == await pg.inner_text('#upLessons') and not await pg.locator('#reqBtn').count(), f'{T}: lessons one tap away, no second offer')
+    check('Or practice Challenges' == await pg.inner_text('#upLessons') and not await pg.locator('#reqBtn').count(), f'{T}: lessons one tap away, no second offer')
     check(await pg.evaluate("(() => { const a = document.querySelector('#upBtn').getBoundingClientRect(), n = document.querySelector('#bnav').getBoundingClientRect(); return a.bottom <= (n.height ? n.top : innerHeight) + 1; })()"), f'{T}: button on screen')
     await fits(pg, T, 'strong Home'); await shot(pg, f'{size}-{theme}-home-strong')
     await pg.click('#upBtn'); await pg.wait_for_selector('.apply-card'); check((await pg.evaluate('location.hash')).startswith('#request-big-'), f'{T}: it opens a request')
-    await go_(pg, 'home'); await pg.click('#upLessons'); await pg.wait_for_selector('#learnv .reader'); check('corr-01' in await pg.evaluate('location.hash'), f'{T}: the other link goes to the next lesson')
+    await go_(pg, 'home'); await pg.click('#upLessons'); await pg.wait_for_selector('#main:not([hidden]) .qcard'); check(await pg.evaluate('location.hash') == '#practice', f'{T}: the other link goes to the challenges')
     check(not pg.errs, f'{T}: no page errors {pg.errs}'); await pg.context.close()
     # finished requests are counted where progress is
     pg = await open_(b, url, size, dict(STRONG, requests=DONE_REQ), 'path', theme)
@@ -102,8 +102,10 @@ async def strong(b, url, size, theme):
     check(await pg.inner_text('#upTitle') != 'Work through a real request', f'{T}: a new learner keeps lessons'); await pg.context.close()
 
 CARDS = json.loads((ROOT / 'site/learn/cards/placement.json').read_text())['cards']
-async def placement(b, url, size, theme):
-    T = f'{size} {theme}'; pg = await open_(b, url, size, dict(LEARNER, level='regular'), 'home', theme)
+# the placement check has no card for these stops, so it can never mark them: a real request only leads once they are behind the learner
+NO_CARD = {t: {'testedOut': '2026-01-01'} for t in ('dates', 'text', 'stacking')}   # Checking (2 lessons) is left
+async def placement(b, url, size, theme, seen=NO_CARD):
+    T = f'{size} {theme}'; pg = await open_(b, url, size, dict(LEARNER, level='regular', learnTopics=seen), 'home', theme)
     await go_(pg, 'cards-placement'); await pg.wait_for_selector('.ckcard h2')
     for i, c in enumerate(CARDS):
         check(await pg.inner_text('#plCount') == f'{i + 1} of {len(CARDS)}', f'{T}: card says {i + 1} of {len(CARDS)}') if i in (0, 2, len(CARDS) - 1) else None
@@ -114,8 +116,13 @@ async def placement(b, url, size, theme):
     await pg.wait_for_selector('#plProof'); await pg.wait_for_timeout(600)
     await pg.wait_for_selector('#plSql .CodeMirror')
     await pg.evaluate("s => document.querySelector('#plSql .CodeMirror').CodeMirror.setValue(s)", 'SELECT ProductName, UnitPrice, AVG(UnitPrice) OVER () FROM dbo.Products;')
-    await pg.click('#plCheck'); await pg.wait_for_selector('#plRequest'); await pg.wait_for_timeout(500)
-    check(await pg.inner_text('#plRequest') == 'Work through a real request' and (await pg.inner_text('#plContinue')).startswith('Lessons: '), f'{T}: a strong result leads with a real request ({await pg.inner_text("#plContinue")})')
+    await pg.click('#plCheck')
+    if not seen:   # every card right and nothing else behind them: the new stops are next, not a request
+        await pg.wait_for_selector('#plContinue'); await pg.wait_for_timeout(500)
+        check(await pg.inner_text('#plTitle') == 'Start with Dates' and await pg.inner_text('#plContinue') == 'Continue' and not await pg.locator('#plRequest').count(), f'{T}: acing the check starts at Dates ({await pg.inner_text("#plTitle")})')
+        check(not pg.errs, f'{T}: no page errors {pg.errs}'); await pg.context.close(); return
+    await pg.wait_for_selector('#plRequest'); await pg.wait_for_timeout(500)
+    check(await pg.inner_text('#plRequest') == 'Work through a real request' and (await pg.inner_text('#plContinue')) == 'Lessons: Checking your work', f'{T}: a strong result leads with a real request ({await pg.inner_text("#plContinue")})')
     await fits(pg, T, 'result'); check('null' not in await pg.inner_text('#cardsv'), f'{T}: no stray words on the result'); await spelled(pg, T, 'result'); await shot(pg, f'{size}-{theme}-result')
     await pg.click('#plRequest'); await pg.wait_for_selector('.apply-card'); check(True, f'{T}: and opens it')
     check(not pg.errs, f'{T}: no page errors {pg.errs}'); await pg.context.close()
@@ -152,12 +159,14 @@ async def main():
                 for theme in ('day', 'night'):
                     await opening(b, url, size, theme); await names(b, url, size, theme); await strong(b, url, size, theme)
                     if size in ('360', '884', '1440') or theme == 'day': await placement(b, url, size, theme)
+                    if size in ('390', '1440') and theme == 'day': await placement(b, url, size, theme, seen={})
             await wrong_table(b, url, '360', 'day', 'Orders', 'order', 'You just asked for every order. What would you change to see every customer?', 'SELECT * FROM Customers')
             await wrong_table(b, url, '884', 'night', 'Customers', 'customer', 'You just asked for every customer. What would you change to see every product?', 'SELECT * FROM Products')
             # Starfall topics that match a stop share its name
             pg = await open_(b, url, '390', dict(LEARNER, world='games', dataset='games'), 'drill')
             await pg.wait_for_selector('.dgrid'); await pg.wait_for_timeout(1000)
-            got = await texts(pg, '.dtop b'); check(got == TITLES, f'Starfall: same names {got}')
+            got = await texts(pg, '.dtop b'); n = len({e['lesson'] for e in json.loads((ROOT / 'site/datasets/games/questions.json').read_text())['exercises']})
+            check(got == [t for t in TITLES if t in got] and len(got) == n, f'Starfall: the same names, in Path order, only topics it has {got}')
             await shot(pg, '390-starfall'); await pg.context.close()
             await b.close()
     print(f'{len(fails)} failure(s)'); sys.exit(1 if fails else 0)

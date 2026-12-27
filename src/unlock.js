@@ -46,8 +46,7 @@ const UN = (() => {
     const q = ds === LDS ? nwQ() : ds === dsId ? Q : dsInfo[ds] && dsInfo[ds].q;
     const e = q && q.exercises.find(x => x.id === id); if (!e) return false;
     if (ds === LDS) {
-      const mod = (q.lessons.find(l => l.id === e.lesson) || {}).module;
-      const on = stops().filter(s => (s.lessons || []).includes(e.lesson) || (s.ids || []).includes(id) || (s.topic && (topicById(s.topic) || {}).module === mod));
+      const on = stops().filter(s => (s.lessons || []).includes(e.lesson) || (s.ids || []).includes(id) || (s.q || []).includes(e.lesson));
       if (on.length) return !on.some(s => s.section === FREE);
     }
     const section = Object.fromEntries(stops().map(s => [s.id, s.section]));

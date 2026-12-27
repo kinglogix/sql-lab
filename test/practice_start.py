@@ -15,7 +15,7 @@ CASES = [
     ('finished one: the next open one', dict(base, cur='FQ1.1', progress={'FQ1.1': 'done'}), 'FQ1.2'),
     ('being worked on: stays', dict(base, cur='FQ1.2', drafts={'FQ1.2': 'SELECT 1'}), 'FQ1.2'),
     ('picked but not typed in: stays', dict(base, cur='FQ1.2'), 'FQ1.2'),
-    ('placed out of foundations: CASE', dict(base, level='regular', cur='FQ1.1', learnTopics={t: {'testedOut': '2026-12-01'} for t in found}), 'CA1.1'),
+    ('placed out of foundations: Text', dict(base, level='regular', cur='FQ1.1', learnTopics={t: {'testedOut': '2026-12-01'} for t in found}), 'TX1.1'),   # Dates counts as known (it was part of Transforming), so Text is next
     ('all done: still opens', dict(base, cur='FQ1.1', progress={i: 'done' for i in ids}), None),
 ]
 async def main(u):

@@ -1,0 +1,294 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "northwind",
+  "module": {
+    "id": "joins-intro",
+    "title": "Your first join",
+    "course": "joins"
+  },
+  "lessons": [
+    {
+      "id": "JN4",
+      "module": "joins-intro",
+      "title": "INNER JOIN at work",
+      "notes": "**INNER JOIN answers with matches only.**\n```sql\nSELECT o.OrderID, s.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Shippers AS s\n    ON o.ShipVia = s.ShipperID\nWHERE o.Freight > 500\nORDER BY o.Freight DESC;\n```\n- WHERE can test columns from either table.\n- A row with no partner vanishes without a warning."
+    },
+    {
+      "id": "JN5",
+      "module": "joins-intro",
+      "title": "Find what is missing",
+      "notes": "**Keep everyone, then keep the empty places.**\n```sql\nSELECT c.CustomerID\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o\n    ON o.CustomerID = c.CustomerID\nWHERE o.OrderID IS NULL;\n```\n- A test on the right table goes in ON, not WHERE."
+    },
+    {
+      "id": "JN6",
+      "module": "joins-intro",
+      "title": "Three tables and more",
+      "notes": "**One ON for each table you add.**\n```sql\nSELECT od.OrderID, p.ProductName, s.CompanyName\nFROM dbo.[Order Details] AS od\nINNER JOIN dbo.Products AS p\n    ON p.ProductID = od.ProductID\nINNER JOIN dbo.Suppliers AS s\n    ON s.SupplierID = p.SupplierID;\n```\n- Each new table must connect to one already in the query."
+    },
+    {
+      "id": "JN7",
+      "module": "joins-intro",
+      "title": "Join a table to itself",
+      "notes": "**Two nicknames make two copies.**\n```sql\nSELECT e.LastName, m.LastName AS ManagerLastName\nFROM dbo.Employees AS e\nLEFT JOIN dbo.Employees AS m\n    ON e.ReportsTo = m.EmployeeID;\n```\n- LEFT JOIN keeps the person with no manager."
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "JN4",
+      "id": "JN4.1",
+      "prompt": "The drinks buyer is reviewing prices. From dbo.Products and dbo.Categories, show products whose CategoryName is 'Beverages' and whose UnitPrice is over 15. Return: `ProductName`, `CategoryName`, `UnitPrice`. Sort by UnitPrice, highest first, then ProductName.",
+      "hint": "One test is on the category name and one on the price. After the join, can one WHERE reach both?",
+      "check": "7 rows. Côte de Blaye is first.",
+      "note": "",
+      "short": "Drinks over 15",
+      "concepts": [
+        "join",
+        "filter",
+        "sort"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT p.ProductName, c.CategoryName, p.UnitPrice\nFROM dbo.Products AS p\nINNER JOIN dbo.Categories AS c ON p.CategoryID = c.CategoryID\nWHERE c.CategoryName = 'Beverages' AND p.UnitPrice > 15\nORDER BY p.UnitPrice DESC, p.ProductName;"
+        }
+      ]
+    },
+    {
+      "lesson": "JN4",
+      "id": "JN4.2",
+      "prompt": "The shipping desk is checking the 1998 orders to Brazil. From dbo.Orders and dbo.Customers, take orders whose ShipCountry is 'Brazil' and whose OrderDate is on or after January 1, 1998 ('1998-01-01'). Return: `OrderID`, `OrderDate`, `CompanyName`. Sort by OrderDate, then OrderID.",
+      "hint": "The country and the date are facts about the order. Which table holds the customer's name, and what links them?",
+      "check": "28 rows.",
+      "note": "",
+      "short": "Brazil orders, 1998",
+      "concepts": [
+        "join",
+        "filter",
+        "sort"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT o.OrderID, o.OrderDate, c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c ON o.CustomerID = c.CustomerID\nWHERE o.ShipCountry = 'Brazil' AND o.OrderDate >= '1998-01-01'\nORDER BY o.OrderDate, o.OrderID;"
+        }
+      ]
+    },
+    {
+      "lesson": "JN4",
+      "id": "JN4.3",
+      "prompt": "The sales manager wants the costly shipments handled by the London staff. From dbo.Orders and dbo.Employees, take orders with Freight over 200 that were taken by an employee whose City is 'London'. Return: `OrderID`, `LastName`, `Freight`. Sort by Freight, highest first, then OrderID.",
+      "hint": "City is stored on the employee. ShipCity on the order is a different thing.",
+      "check": "22 rows.",
+      "note": "",
+      "short": "London staff, heavy freight",
+      "concepts": [
+        "join",
+        "filter",
+        "sort"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT o.OrderID, e.LastName, o.Freight\nFROM dbo.Orders AS o\nINNER JOIN dbo.Employees AS e ON o.EmployeeID = e.EmployeeID\nWHERE e.City = 'London' AND o.Freight > 200\nORDER BY o.Freight DESC, o.OrderID;"
+        }
+      ]
+    },
+    {
+      "lesson": "JN5",
+      "id": "JN5.1",
+      "prompt": "The account team is planning calls in two countries. Which customers whose Country is 'France' or 'Germany' have no order dated on or after January 1, 1998 ('1998-01-01')? Return: `CustomerID`, `CompanyName`. Sort by CustomerID.",
+      "hint": "Decide which table must keep every row, and where the date test belongs so that it does.",
+      "check": "3 rows.",
+      "note": "",
+      "short": "Quiet in 1998",
+      "concepts": [
+        "join",
+        "anti-join",
+        "nulls"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "LEFT JOIN",
+          "tsql": "SELECT c.CustomerID, c.CompanyName\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID AND o.OrderDate >= '1998-01-01'\nWHERE c.Country IN ('France', 'Germany') AND o.OrderID IS NULL\nORDER BY c.CustomerID;"
+        },
+        {
+          "label": "NOT EXISTS",
+          "tsql": "SELECT c.CustomerID, c.CompanyName\nFROM dbo.Customers AS c\nWHERE c.Country IN ('France', 'Germany')\n  AND NOT EXISTS (SELECT 1 FROM dbo.Orders AS o WHERE o.CustomerID = c.CustomerID AND o.OrderDate >= '1998-01-01')\nORDER BY c.CustomerID;"
+        }
+      ]
+    },
+    {
+      "lesson": "JN5",
+      "id": "JN5.2",
+      "prompt": "A sales lead is choosing who to train on the Norwegian market. Which employees have never taken an order whose ShipCountry is 'Norway'? Return: `EmployeeID`, `LastName`. Sort by EmployeeID.",
+      "hint": "Only Norway orders should be able to match an employee. Where does that test go?",
+      "check": "5 rows.",
+      "note": "",
+      "short": "No Norway orders yet",
+      "concepts": [
+        "join",
+        "anti-join",
+        "nulls"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "LEFT JOIN",
+          "tsql": "SELECT e.EmployeeID, e.LastName\nFROM dbo.Employees AS e\nLEFT JOIN dbo.Orders AS o ON o.EmployeeID = e.EmployeeID AND o.ShipCountry = 'Norway'\nWHERE o.OrderID IS NULL\nORDER BY e.EmployeeID;"
+        },
+        {
+          "label": "NOT EXISTS",
+          "tsql": "SELECT e.EmployeeID, e.LastName\nFROM dbo.Employees AS e\nWHERE NOT EXISTS (SELECT 1 FROM dbo.Orders AS o WHERE o.EmployeeID = e.EmployeeID AND o.ShipCountry = 'Norway')\nORDER BY e.EmployeeID;"
+        }
+      ]
+    },
+    {
+      "lesson": "JN5",
+      "id": "JN5.3",
+      "prompt": "The seafood buyer wants to know which lines never sell in bulk. Among products with CategoryID 8, which have no line in dbo.[Order Details] with a Quantity of 100 or more? Return: `ProductID`, `ProductName`. Sort by ProductID.",
+      "hint": "A product with plenty of small lines still counts. What should a line need before it may match?",
+      "check": "9 rows.",
+      "note": "",
+      "short": "Seafood never sold in bulk",
+      "concepts": [
+        "join",
+        "anti-join",
+        "nulls"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "LEFT JOIN",
+          "tsql": "SELECT p.ProductID, p.ProductName\nFROM dbo.Products AS p\nLEFT JOIN dbo.[Order Details] AS od ON od.ProductID = p.ProductID AND od.Quantity >= 100\nWHERE p.CategoryID = 8 AND od.OrderID IS NULL\nORDER BY p.ProductID;"
+        },
+        {
+          "label": "NOT EXISTS",
+          "tsql": "SELECT p.ProductID, p.ProductName\nFROM dbo.Products AS p\nWHERE p.CategoryID = 8\n  AND NOT EXISTS (SELECT 1 FROM dbo.[Order Details] AS od WHERE od.ProductID = p.ProductID AND od.Quantity >= 100)\nORDER BY p.ProductID;"
+        }
+      ]
+    },
+    {
+      "lesson": "JN6",
+      "id": "JN6.1",
+      "prompt": "The warehouse is packing order 10255 and wants to know what kind of goods are in it. Show each line's product name, category name and quantity, using dbo.[Order Details], dbo.Products and dbo.Categories. Return: `ProductName`, `CategoryName`, `Quantity`. Sort by ProductName.",
+      "hint": "The order lines know a product, not a category. Follow the keys one step at a time.",
+      "check": "4 rows.",
+      "note": "",
+      "short": "What is in order 10255",
+      "concepts": [
+        "join"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT p.ProductName, c.CategoryName, od.Quantity\nFROM dbo.[Order Details] AS od\nINNER JOIN dbo.Products AS p ON p.ProductID = od.ProductID\nINNER JOIN dbo.Categories AS c ON c.CategoryID = p.CategoryID\nWHERE od.OrderID = 10255\nORDER BY p.ProductName;"
+        }
+      ]
+    },
+    {
+      "lesson": "JN6",
+      "id": "JN6.2",
+      "prompt": "A customs officer asks who made the goods sent to Norway. For every line of the orders whose ShipCountry is 'Norway', show the order number, the product and the supplier's company name (use an alias `Supplier`). Return: `OrderID`, `ProductName`, `Supplier`. Sort by OrderID, then ProductName.",
+      "hint": "Sketch the path from an order to a supplier. Which tables does it pass through?",
+      "check": "16 rows.",
+      "note": "",
+      "short": "Suppliers behind Norway orders",
+      "concepts": [
+        "join",
+        "filter"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT o.OrderID, p.ProductName, s.CompanyName AS Supplier\nFROM dbo.Orders AS o\nINNER JOIN dbo.[Order Details] AS od ON od.OrderID = o.OrderID\nINNER JOIN dbo.Products AS p ON p.ProductID = od.ProductID\nINNER JOIN dbo.Suppliers AS s ON s.SupplierID = p.SupplierID\nWHERE o.ShipCountry = 'Norway'\nORDER BY o.OrderID, p.ProductName;"
+        }
+      ]
+    },
+    {
+      "lesson": "JN6",
+      "id": "JN6.3",
+      "prompt": "A sales coach is reviewing large lines sold by one rep. Find the order lines with a Quantity of 60 or more on orders taken by the employee whose LastName is 'Dodsworth'. Return: `OrderID`, `ProductName`, `Quantity`. Sort by OrderID, then ProductName.",
+      "hint": "The name is on the employee and the quantity is on the order line. What sits between them?",
+      "check": "6 rows.",
+      "note": "",
+      "short": "Big lines by one rep",
+      "concepts": [
+        "join",
+        "filter"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT o.OrderID, p.ProductName, od.Quantity\nFROM dbo.Employees AS e\nINNER JOIN dbo.Orders AS o ON o.EmployeeID = e.EmployeeID\nINNER JOIN dbo.[Order Details] AS od ON od.OrderID = o.OrderID\nINNER JOIN dbo.Products AS p ON p.ProductID = od.ProductID\nWHERE e.LastName = 'Dodsworth' AND od.Quantity >= 60\nORDER BY o.OrderID, p.ProductName;"
+        }
+      ]
+    },
+    {
+      "lesson": "JN7",
+      "id": "JN7.1",
+      "prompt": "HR is printing a contact sheet for the sales representatives. For every employee whose Title is 'Sales Representative', show their first name, last name and their manager's last name as `ManagerLastName`. Return: `FirstName`, `LastName`, `ManagerLastName`. Sort by LastName.",
+      "hint": "The manager is also a row in Employees. Which column of the rep points to it?",
+      "check": "6 rows.",
+      "note": "",
+      "short": "Reps and their managers",
+      "concepts": [
+        "join",
+        "filter"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT e.FirstName, e.LastName, m.LastName AS ManagerLastName\nFROM dbo.Employees AS e\nLEFT JOIN dbo.Employees AS m ON e.ReportsTo = m.EmployeeID\nWHERE e.Title = 'Sales Representative'\nORDER BY e.LastName;"
+        }
+      ]
+    },
+    {
+      "lesson": "JN7",
+      "id": "JN7.2",
+      "prompt": "Facilities wants to know who works away from their manager. Show employees whose City differs from their manager's City. Return: `LastName`, `City`, `ManagerCity` (the manager's City). Sort by LastName.",
+      "hint": "Once a row holds both people, comparing their cities is an ordinary WHERE.",
+      "check": "5 rows.",
+      "note": "",
+      "short": "Away from the manager",
+      "concepts": [
+        "join",
+        "filter"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT e.LastName, e.City, m.City AS ManagerCity\nFROM dbo.Employees AS e\nINNER JOIN dbo.Employees AS m ON e.ReportsTo = m.EmployeeID\nWHERE e.City <> m.City\nORDER BY e.LastName;"
+        }
+      ]
+    },
+    {
+      "lesson": "JN7",
+      "id": "JN7.3",
+      "prompt": "The operations lead is checking team sizes. For every employee, count how many people report to them directly, including 0 for those with nobody. Return: `LastName`, `Reports`. Sort by Reports, highest first, then LastName.",
+      "hint": "This time the employee is the one being pointed at. Think about what COUNT should count so that nobody gets 1 by mistake.",
+      "check": "9 rows. Two people have someone reporting to them.",
+      "note": "",
+      "short": "Team sizes",
+      "concepts": [
+        "join",
+        "group-by"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT m.LastName, COUNT(e.EmployeeID) AS Reports\nFROM dbo.Employees AS m\nLEFT JOIN dbo.Employees AS e ON e.ReportsTo = m.EmployeeID\nGROUP BY m.EmployeeID, m.LastName\nORDER BY Reports DESC, m.LastName;"
+        }
+      ]
+    }
+  ]
+}

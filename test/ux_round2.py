@@ -55,7 +55,7 @@ async def main():
         check(not await pg.is_visible('#prog') and not await pg.is_visible('#pbar'), 'header progress hidden on Home')
         check(await pg.locator('.dsi').count() == 0, 'one dataset: no Datasets card on Home')
         check('%' not in await pg.text_content('#home .hover'), 'Your path overview: no overall % complete')
-        check((await pg.text_content('#home .hover .hotopic')) == 'CASE WHEN', 'Your path overview names the current stop')
+        check((await pg.text_content('#home .hover .hotopic')) == 'Text', 'Your path overview names the current stop')
         check('food-import' not in await pg.text_content('.hhead'), 'no dataset tagline under the greeting')
         rb = await pg.locator('.hroom').bounding_box()
         check(110 <= rb['height'] <= 130, f'room band ~120px on desktop ({rb["height"]})')

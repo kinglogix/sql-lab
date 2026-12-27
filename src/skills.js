@@ -68,7 +68,8 @@ function newQuestions(taught = taughtSkills()){
   const all = questionsInOrder().filter(e => !isConcept(e)), cur = exById(curId), ci = cur ? all.indexOf(cur) : -1;
   const order = ci < 0 ? all : all.filter(x => x.lesson === cur.lesson).concat(all.slice(ci), all.slice(0, ci)).filter((x, i, a) => a.indexOf(x) === i);
   const stops = LRN.index ? pathStops() : [], rank = {};
-  for (const g of topicGroups()) { const i = stops.findIndex(o => o.id === g.stop); if (i >= 0 && stops[i].tested) g.lessons.forEach(l => rank[l.id] = stops.length - i); }
+  for (const g of topicGroups()) { const i = stops.findIndex(o => o.id === g.stop); if (g.stop === 'challenges') g.lessons.forEach(l => rank[l.id] = 99);   // the mixed ones come after everything else you are ready for
+    else if (i >= 0 && stops[i].tested) g.lessons.forEach(l => rank[l.id] = stops.length - i); }
   return order.filter(e => progress[e.id] !== 'done' && UN.canQ(e.id) && isTaught(e.id, taught)).sort((a, b) => (rank[a.lesson] || 0) - (rank[b.lesson] || 0)).map(e => e.id);
 }
 /* The lesson to offer when there is not enough taught practice: the one under way, else the first not finished. */

@@ -6,12 +6,27 @@
   "title": "Share of total and top N per group",
   "summary": "Put windows on top of GROUP BY for shares of the total, and keep the top N rows in every group with a CTE.",
   "dataset": "northwind",
-  "minutes": 24,
+  "minutes": 12,
   "difficulty": 4,
-  "concepts": ["window", "share-of-total", "top-n-per-group", "window-order-of-ops", "row-number", "cte"],
+  "concepts": [
+    "window",
+    "share-of-total",
+    "top-n-per-group",
+    "window-order-of-ops",
+    "row-number",
+    "cte"
+  ],
   "prerequisites": {
-    "lessons": ["wf-03-row-number-rank", "wf-05-lag-lead"],
-    "concepts": ["group-by", "cte", "partition-by", "row-number"]
+    "lessons": [
+      "wf-03-row-number-rank",
+      "wf-05-lag-lead"
+    ],
+    "concepts": [
+      "group-by",
+      "cte",
+      "partition-by",
+      "row-number"
+    ]
   },
   "objectives": [
     "Compute each group's share of the total with a window over an aggregate: COUNT(*) / SUM(COUNT(*)) OVER ().",
@@ -36,10 +51,16 @@
           "GROUP BY ShipCountry",
           "ORDER BY orders DESC;"
         ],
-        "cell": { "row": 0, "column": "pct" },
+        "cell": {
+          "row": 0,
+          "column": "pct"
+        },
         "answer": 44.6,
         "explain": "37 ÷ 83 = 44.6%. The window adds up the four group counts after GROUP BY, so the denominator is 83, not 830.",
-        "concepts": ["share-of-total", "window-order-of-ops"]
+        "concepts": [
+          "share-of-total",
+          "window-order-of-ops"
+        ]
       },
       {
         "type": "predict",
@@ -53,9 +74,14 @@
           "FROM dbo.Products",
           "WHERE rn <= 3;"
         ],
-        "expected": { "error": true },
+        "expected": {
+          "error": true
+        },
         "choices": [
-          { "text": "An error: WHERE can't see the window result", "correct": true },
+          {
+            "text": "An error: WHERE can't see the window result",
+            "correct": true
+          },
           {
             "text": "The 3 most expensive products in each category",
             "correct": false,
@@ -68,7 +94,10 @@
           }
         ],
         "explain": "It fails (in SQL Server: \"Invalid column name 'rn'\"). Wrap the numbering in a CTE and filter `rn <= 3` in the outer query.",
-        "concepts": ["top-n-per-group", "window-order-of-ops"]
+        "concepts": [
+          "top-n-per-group",
+          "window-order-of-ops"
+        ]
       },
       {
         "type": "write",
@@ -100,10 +129,17 @@
         "expected": {
           "rowCount": 8,
           "firstRows": [
-            ["Denmark", 10688, 299.09, 1]
+            [
+              "Denmark",
+              10688,
+              299.09,
+              1
+            ]
           ]
         },
-        "concepts": ["top-n-per-group"]
+        "concepts": [
+          "top-n-per-group"
+        ]
       }
     ]
   },
@@ -111,8 +147,12 @@
     {
       "kind": "understand",
       "title": "Windows after GROUP BY",
-      "minutes": 4,
-      "concepts": ["share-of-total", "top-n-per-group", "window-order-of-ops"],
+      "minutes": 1,
+      "concepts": [
+        "share-of-total",
+        "top-n-per-group",
+        "window-order-of-ops"
+      ],
       "blocks": [
         {
           "type": "visual",
@@ -121,7 +161,7 @@
         },
         {
           "type": "text",
-          "md": "So a window can work on **grouped** rows. **Top N per group** (the 3 best sellers in each category) is the second part: number with `ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC)` in a CTE, then keep `rn <= 3` outside it."
+          "md": "So a window can work on **grouped** rows. You have built **top N per group** in a CTE with `ROW_NUMBER()`; the new part here is the share of a total."
         },
         {
           "type": "sheet",
@@ -159,8 +199,12 @@
     {
       "kind": "see",
       "title": "Shares and leaders",
-      "minutes": 5,
-      "concepts": ["share-of-total", "top-n-per-group", "cte"],
+      "minutes": 3,
+      "concepts": [
+        "share-of-total",
+        "top-n-per-group",
+        "cte"
+      ],
       "blocks": [
         {
           "type": "text",
@@ -180,14 +224,41 @@
             "GROUP BY ShipCountry",
             "ORDER BY orders DESC, ShipCountry;"
           ],
-          "highlight": ["SUM(COUNT(*)) OVER ()"],
+          "highlight": [
+            "SUM(COUNT(*)) OVER ()"
+          ],
           "expected": {
-            "columns": ["ShipCountry", "orders", "all_orders", "pct_of_orders"],
+            "columns": [
+              "ShipCountry",
+              "orders",
+              "all_orders",
+              "pct_of_orders"
+            ],
             "rows": [
-              ["Sweden", 37, 83, 44.6],
-              ["Finland", 22, 83, 26.5],
-              ["Denmark", 18, 83, 21.7],
-              ["Norway", 6, 83, 7.2]
+              [
+                "Sweden",
+                37,
+                83,
+                44.6
+              ],
+              [
+                "Finland",
+                22,
+                83,
+                26.5
+              ],
+              [
+                "Denmark",
+                18,
+                83,
+                21.7
+              ],
+              [
+                "Norway",
+                6,
+                83,
+                7.2
+              ]
             ]
           },
           "tweaks": [
@@ -232,14 +303,36 @@
             "WHERE rn <= 3",
             "ORDER BY CategoryName, rn;"
           ],
-          "highlight": ["WHERE rn <= 3"],
+          "highlight": [
+            "WHERE rn <= 3"
+          ],
           "expected": {
             "rowCount": 6,
             "firstRows": [
-              ["Produce", "Manjimup Dried Apples", 41819.65, 1],
-              ["Produce", "Rössle Sauerkraut", 25696.64, 2],
-              ["Produce", "Uncle Bob's Organic Dried Pears", 22044.3, 3],
-              ["Seafood", "Carnarvon Tigers", 29171.88, 1]
+              [
+                "Produce",
+                "Manjimup Dried Apples",
+                41819.65,
+                1
+              ],
+              [
+                "Produce",
+                "Rössle Sauerkraut",
+                25696.64,
+                2
+              ],
+              [
+                "Produce",
+                "Uncle Bob's Organic Dried Pears",
+                22044.3,
+                3
+              ],
+              [
+                "Seafood",
+                "Carnarvon Tigers",
+                29171.88,
+                1
+              ]
             ]
           },
           "tweaks": [
@@ -259,7 +352,9 @@
             "FROM dbo.Products",
             "WHERE rn <= 3;"
           ],
-          "expected": { "error": true }
+          "expected": {
+            "error": true
+          }
         },
         {
           "type": "callout",
@@ -272,8 +367,12 @@
     {
       "kind": "try",
       "title": "Your turn, with support",
-      "minutes": 7,
-      "concepts": ["share-of-total", "top-n-per-group", "cte"],
+      "minutes": 4,
+      "concepts": [
+        "share-of-total",
+        "top-n-per-group",
+        "cte"
+      ],
       "blocks": [
         {
           "type": "predict",
@@ -291,53 +390,16 @@
             "SELECT ROUND(SUM(pct), 1) AS total_pct",
             "FROM shares;"
           ],
-          "cell": { "row": 0, "column": "total_pct" },
+          "cell": {
+            "row": 0,
+            "column": "total_pct"
+          },
           "answer": 100,
           "explain": "100. Shares of a total always add back to 100%, which makes this a handy sanity check on any share column. (Rounded shares can drift to 99.9 or 100.1, so check before rounding.)",
-          "concepts": ["share-of-total"],
+          "concepts": [
+            "share-of-total"
+          ],
           "difficulty": 1
-        },
-        {
-          "type": "fill",
-          "id": "f-agg",
-          "example": "A shop sells 4, 6 and 10 units across three departments. First sum sales per department. Then `SUM(SUM(Quantity)) OVER ()` adds those totals to get 20.",
-          "prompt": "Each ship country's share of all orders. Fill in what the window should add up.",
-          "scaffold": [
-            "SELECT ShipCountry,",
-            "       COUNT(*) AS orders,",
-            "       ROUND(100.0 * COUNT(*) / SUM([[agg]]) OVER (), 1) AS pct_of_orders",
-            "FROM dbo.Orders",
-            "GROUP BY ShipCountry",
-            "ORDER BY orders DESC, ShipCountry;"
-          ],
-          "blanks": [
-            {
-              "name": "agg",
-              "answer": "COUNT(*)",
-              "placeholder": "aggregate",
-              "size": "word",
-              "hint": "The window adds up each group's… what?"
-            }
-          ],
-          "solution": [
-            "SELECT ShipCountry,",
-            "       COUNT(*) AS orders,",
-            "       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS pct_of_orders",
-            "FROM dbo.Orders",
-            "GROUP BY ShipCountry",
-            "ORDER BY orders DESC, ShipCountry;"
-          ],
-          "expected": {
-            "rowCount": 21,
-            "firstRows": [
-              ["Germany", 122, 14.7],
-              ["USA", 122, 14.7]
-            ]
-          },
-          "explain": "`SUM(COUNT(*)) OVER ()` = 830, the sum of the 21 group counts. Germany and the USA have 14.7% each.",
-          "concepts": ["share-of-total", "window-order-of-ops"],
-          "difficulty": 2,
-          "warmup": true
         },
         {
           "type": "write",
@@ -355,15 +417,30 @@
           ],
           "coach": "Get one row per customer first. Ranking comes after the totals exist.",
           "example": "`SELECT CategoryID, SupplierID, SUM(UnitsInStock) AS units FROM dbo.Products GROUP BY CategoryID, SupplierID;` makes one total for each pair.",
-          "concepts": ["top-n-per-group", "row-number"],
+          "concepts": [
+            "top-n-per-group",
+            "row-number"
+          ],
           "difficulty": 3,
           "warmup": true,
           "expected": {
             "rowCount": 7,
             "firstRows": [
-              ["Denmark", "SIMOB", 448.85],
-              ["Denmark", "VAFFE", 947.34],
-              ["Finland", "WARTH", 822.48]
+              [
+                "Denmark",
+                "SIMOB",
+                448.85
+              ],
+              [
+                "Denmark",
+                "VAFFE",
+                947.34
+              ],
+              [
+                "Finland",
+                "WARTH",
+                822.48
+              ]
             ]
           }
         },
@@ -407,11 +484,20 @@
           "expected": {
             "rowCount": 7,
             "firstRows": [
-              ["Denmark", "VAFFE", 947.34, 1]
+              [
+                "Denmark",
+                "VAFFE",
+                947.34,
+                1
+              ]
             ]
           },
           "explain": "Seven rows, not eight: Norway has a single customer, and top N never invents rows. You could also skip CTE 1 and write `ROW_NUMBER() OVER (PARTITION BY ShipCountry ORDER BY SUM(Freight) DESC, CustomerID)` right after GROUP BY.",
-          "concepts": ["top-n-per-group", "group-by", "cte"],
+          "concepts": [
+            "top-n-per-group",
+            "group-by",
+            "cte"
+          ],
           "difficulty": 4
         }
       ]
@@ -419,19 +505,30 @@
     {
       "kind": "practice",
       "title": "Capstone practice",
-      "minutes": 6,
-      "concepts": ["share-of-total", "top-n-per-group", "cte"],
+      "minutes": 3,
+      "concepts": [
+        "share-of-total",
+        "top-n-per-group",
+        "cte"
+      ],
       "blocks": [
         {
           "type": "text",
-          "md": "Solve any two to finish the topic. W6.3 is the capstone: three windows with three different scopes in one query."
+          "md": "Solve any one to finish the topic. W6.3 is the capstone: three windows with three different scopes in one query."
         },
         {
           "type": "practice-ref",
           "dataset": "northwind",
-          "exerciseIds": ["W6.1", "W6.2", "W6.3"],
-          "required": 2,
-          "interleave": ["D4", "W2.2"],
+          "exerciseIds": [
+            "W6.1",
+            "W6.2",
+            "W6.3"
+          ],
+          "required": 1,
+          "interleave": [
+            "D4",
+            "W2.2"
+          ],
           "intro": "Bonus: D4 put the overall average freight next to each country with scalar subqueries. Redo it with windows. Careful: `AVG(AVG(Freight)) OVER ()` is an average of the country averages (69.08), not the overall 78.24. Use `SUM(SUM(Freight)) OVER () / SUM(COUNT(*)) OVER ()`."
         }
       ]
@@ -439,8 +536,11 @@
     {
       "kind": "remember",
       "title": "Keep it",
-      "minutes": 2,
-      "concepts": ["top-n-per-group", "window-order-of-ops"],
+      "minutes": 1,
+      "concepts": [
+        "top-n-per-group",
+        "window-order-of-ops"
+      ],
       "blocks": [
         {
           "type": "predict",
@@ -461,7 +561,10 @@
           ],
           "answer": 7,
           "explain": "Seven: three products above the tie, plus all four tied at rank 4. ROW_NUMBER would return exactly four.",
-          "concepts": ["top-n-per-group", "rank"],
+          "concepts": [
+            "top-n-per-group",
+            "rank"
+          ],
           "difficulty": 3,
           "warmup": true
         },

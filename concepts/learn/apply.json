@@ -202,5 +202,102 @@
     "answer": 1,
     "explain": "Demand reaches 74 units at order 10327. The next order adds 12, bringing demand to 86. That leaves a shortage of 6 units.",
     "retry": "Read the running totals in order of OrderID. Where does the total first cross 80?"
+  },
+  "trn-02-nulls-in-math": {
+    "title": "Compare incoming stock",
+    "who": "A buyer is comparing what is coming in with what is on the shelf.",
+    "prompt": "For products in CategoryID 4 with units on order, return ProductName, UnitsInStock, UnitsOnOrder and the units on order for each unit in stock, to 2 decimals. Leave that figure empty when nothing is in stock.",
+    "tables": [
+      "Products"
+    ],
+    "solution": "SELECT ProductName, UnitsInStock, UnitsOnOrder,\n  ROUND(UnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0), 2) AS per_unit_in_stock\nFROM dbo.Products\nWHERE CategoryID = 4 AND UnitsOnOrder > 0;",
+    "hint": "One product has an empty shelf, and SQL Server stops on a division by zero. Decimals need care too.",
+    "question": "What should the buyer take from the empty figure beside Gorgonzola Telino?",
+    "choices": [
+      "Nothing is on the way for it",
+      "Its shelf is empty, so there is no per-unit figure, though 70 units are on order",
+      "It needs less attention than the other two"
+    ],
+    "answer": 1,
+    "explain": "Gorgonzola Telino has 0 units in stock and 70 on order. A figure per unit on the shelf does not exist when the shelf is empty, so read the two counts instead.",
+    "retry": "Read the stock and on-order columns on that row. What can be divided, and by what?"
+  },
+  "tx-03-change-types-safely": {
+    "title": "Check the postcodes",
+    "who": "The mail team wants to know whether postcodes can be stored as whole numbers.",
+    "prompt": "For customers in Mexico and Sweden, return CustomerID, PostalCode and the postcode read as a whole number. Leave the number empty where the text cannot be read as one.",
+    "tables": [
+      "Customers"
+    ],
+    "solution": "SELECT CustomerID, PostalCode, TRY_CAST(PostalCode AS INT) AS code_number\nFROM dbo.Customers\nWHERE Country IN ('Mexico', 'Sweden');",
+    "hint": "Some of these values are not numbers. Choose a conversion that carries on when it meets one.",
+    "question": "What should you tell the mail team?",
+    "choices": [
+      "Numbers are fine for Mexico, and only Sweden needs fixing",
+      "Keep them as text: numbers lose Mexico’s leading zero and cannot hold Sweden’s codes",
+      "The Swedish customers have no postcode on file"
+    ],
+    "answer": 1,
+    "explain": "Mexico’s 05021 turns into 5021, which is a different postcode to write on a parcel. Sweden’s codes, such as S-958 22, come back empty although they are on file.",
+    "retry": "Compare the two postcode columns character by character, for both countries."
+  },
+  "st-02-compare-lists": {
+    "title": "Map the gaps",
+    "who": "A sourcing lead is looking for places we buy from but have no customers.",
+    "prompt": "Return Country for each country where we have at least one supplier and no customer. List each country once.",
+    "tables": [
+      "Suppliers",
+      "Customers"
+    ],
+    "solution": "SELECT Country FROM dbo.Suppliers\nEXCEPT\nSELECT Country FROM dbo.Customers;",
+    "hint": "You want what is in one list of countries and not in the other. Which list comes first matters.",
+    "question": "What do these countries tell the sourcing lead?",
+    "choices": [
+      "Our suppliers there have stopped supplying",
+      "No customer on file is based in these countries",
+      "Goods from these countries do not sell"
+    ],
+    "answer": 1,
+    "explain": "Australia, Japan, the Netherlands and Singapore have suppliers and no customer on file. The lists say where companies are based, not how well their goods sell.",
+    "retry": "Think about what each list holds: company addresses. What can a comparison of addresses show?"
+  },
+  "ck-02-totals-that-match": {
+    "title": "Check a freight total",
+    "who": "A colleague reports 1651.40 in freight for 1997 orders to Belgium, and it looks high.",
+    "prompt": "Check orders placed in 1997 and shipped to Belgium, before and after matching them to their order lines. Return Step, RowsCount and Freight (total, 2 decimals): one row with Step 'Orders only' and one with Step 'With order lines'.",
+    "tables": [
+      "Orders",
+      "Order Details"
+    ],
+    "solution": "SELECT 'Orders only' AS Step, COUNT(*) AS RowsCount, ROUND(SUM(Freight), 2) AS Freight\nFROM dbo.Orders\nWHERE ShipCountry = 'Belgium' AND OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nUNION ALL\nSELECT 'With order lines', COUNT(*), ROUND(SUM(o.Freight), 2)\nFROM dbo.Orders AS o\nJOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\nWHERE o.ShipCountry = 'Belgium' AND o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01';",
+    "hint": "Ask the same count and total twice, once without the join and once with it, then stack the two answers.",
+    "question": "What happened to the colleague’s figure?",
+    "choices": [
+      "Some orders are missing their freight",
+      "Each order’s freight was added once for every line on it",
+      "The line discounts were not taken off the freight"
+    ],
+    "answer": 1,
+    "explain": "Freight is charged once per order: 460.48 across 7 orders. Matching lines makes 19 rows, repeats the freight and gives 1651.40.",
+    "retry": "Compare the two row counts. What does each order bring with it when its lines are matched?"
+  },
+  "an-04-a-family-tree": {
+    "title": "Find who can sign",
+    "who": "HR needs the reporting line above Suyama (EmployeeID 6) for a sign-off.",
+    "prompt": "Return LastName and Step for Suyama and everyone above in the reporting line, all the way to the top. Step is 0 for Suyama, 1 for Suyama’s manager and so on.",
+    "tables": [
+      "Employees"
+    ],
+    "solution": "WITH chain AS (\n    SELECT LastName, ReportsTo, 0 AS Step\n    FROM dbo.Employees\n    WHERE EmployeeID = 6\n    UNION ALL\n    SELECT m.LastName, m.ReportsTo, c.Step + 1\n    FROM dbo.Employees AS m\n    INNER JOIN chain AS c ON c.ReportsTo = m.EmployeeID\n)\nSELECT LastName, Step\nFROM chain;",
+    "hint": "Start with one person, then keep adding the manager of whoever was found last.",
+    "question": "Buchanan is away. What can you tell HR?",
+    "choices": [
+      "Fuller is next in line; whether Fuller may sign instead is not in this data",
+      "Anyone else who reports to Buchanan can sign",
+      "Suyama has nobody else above, so the request has to wait"
+    ],
+    "answer": 0,
+    "explain": "The line runs Suyama, Buchanan, Fuller. The records show who reports to whom, not who is allowed to approve in someone’s place.",
+    "retry": "Read the names by Step. Who comes after Buchanan, and what does a reporting line leave out?"
   }
 }

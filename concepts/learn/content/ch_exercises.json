@@ -1,0 +1,236 @@
+{
+ "format": "sqllab-exercises/1",
+ "dataset": "northwind",
+ "module": {
+  "id": "intermediate",
+  "title": "Intermediate SQL",
+  "course": "intermediate"
+ },
+ "lessons": [
+  {
+   "id": "CH",
+   "module": "intermediate",
+   "title": "Challenges",
+   "notes": "**Plan the steps first.** For each step, say what one row represents.\n```sql\nWITH PerOrder AS (          -- one row per order\n  SELECT OrderID, SUM(Quantity) AS items\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n)\nSELECT AVG(items) AS avg_items   -- one row in all\nFROM PerOrder;\n```\n- Get to the right row first (per order, per customer), then band, rank or join.\n- Run each step on its own and look at it before you add the next."
+  }
+ ],
+ "exercises": [
+  {
+   "lesson": "CH",
+   "id": "C1",
+   "prompt": "Order size buckets. Step 1: net value per order from dbo.[Order Details] (UnitPrice x Quantity x (1 - Discount), summed so there is one row per order). Step 2: band each order: \"Large\" for $2,000 or more, \"Medium\" for $500 or more, otherwise \"Small\". Step 3: for each band show the number of orders, the total value and its share of all value as a percent. Round the share to 2 decimals. Return: size_band, order_count, total_value, pct_of_value.",
+   "hint": "",
+   "check": "Order counts add up to 830, and the shares to 100%.",
+   "note": "Aggregate to one row per order first, then band. Banding the lines would band lines, not orders: the grain question.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH order_values AS (\n    SELECT\n        OrderID,\n        SUM(UnitPrice * Quantity * (1 - Discount)) AS order_value\n    FROM dbo.[Order Details]\n    GROUP BY OrderID\n),\nbanded AS (\n    SELECT\n        OrderID,\n        order_value,\n        CASE\n            WHEN order_value >= 2000 THEN 'Large'\n            WHEN order_value >= 500  THEN 'Medium'\n            ELSE 'Small'\n        END AS size_band\n    FROM order_values\n)\nSELECT\n    size_band,\n    COUNT(*)         AS order_count,\n    SUM(order_value) AS total_value,\n    ROUND(100.0 * SUM(order_value) / SUM(SUM(order_value)) OVER (), 2) AS pct_of_value\nFROM banded\nGROUP BY size_band;"
+    }
+   ],
+   "short": "Order size buckets",
+   "concepts": [
+    "case",
+    "aggregate",
+    "group-by",
+    "subquery"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "CH",
+   "id": "C2",
+   "prompt": "Category inventory review (dbo.Products). For each category: number of products, number discontinued, total inventory value (UnitPrice x UnitsInStock), and its share of the whole inventory (all categories) as a percent, rounded to 2 decimals. Then keep only categories with more than 5 products; the share stays a share of everything. Return: CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory.",
+   "hint": "Work out the share before you filter on product count, then filter.",
+   "check": "",
+   "note": "The share is calculated before the filter, so it stays a share of the whole inventory. Discontinued is a bit type, which SQL Server can't SUM directly, so the CASE converts it.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH category_stats AS (\n    SELECT CategoryID,\n           COUNT(*)                                          AS product_count,\n           SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued_count,\n           SUM(UnitPrice * UnitsInStock)                     AS inventory_value,\n           ROUND(100.0 * SUM(UnitPrice * UnitsInStock) / SUM(SUM(UnitPrice * UnitsInStock)) OVER (), 2) AS pct_of_inventory\n    FROM dbo.Products\n    GROUP BY CategoryID\n)\nSELECT CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory\nFROM category_stats\nWHERE product_count > 5;"
+    }
+   ],
+   "short": "Category inventory review",
+   "concepts": [
+    "aggregate",
+    "conditional-agg",
+    "having"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "CH",
+   "id": "C3",
+   "prompt": "Employee scorecard (dbo.Orders). For each employee: total orders (all of them), late percentage, average days from OrderDate to ShippedDate (shipped orders only, with decimals), and total freight. Late = ShippedDate after RequiredDate, as a percent of that employee's shipped orders (unshipped orders aren't late yet). Round both percentages and averages to 2 decimals. Return: EmployeeID, total_orders, late_pct_of_shipped, avg_days_to_ship, total_freight.",
+   "hint": "DATEDIFF returns whole numbers; multiply by 1.0 before AVG if you want decimals.",
+   "check": "",
+   "note": "Unshipped orders aren't late yet, so the late percentage uses shipped orders as the denominator. DATEDIFF returns whole numbers, so * 1.0 stops AVG from rounding down.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT EmployeeID,\n       COUNT(*) AS total_orders,\n       ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END)\n             / NULLIF(COUNT(ShippedDate), 0), 2)        AS late_pct_of_shipped,\n       ROUND(AVG(DATEDIFF(day, OrderDate, ShippedDate) * 1.0), 2) AS avg_days_to_ship,\n       SUM(Freight)                                     AS total_freight\nFROM dbo.Orders\nGROUP BY EmployeeID;"
+    }
+   ],
+   "short": "Employee scorecard",
+   "concepts": [
+    "conditional-agg",
+    "dates",
+    "nulls"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "CH",
+   "id": "C4",
+   "prompt": "The operations manager is renegotiating with the shipping companies and wants to see how often each one delivered late in 1997.\n\nReturn: CompanyName (the shipper), Shipped (orders shipped), Late (orders whose ShippedDate is after RequiredDate) and LatePct (Late as a percent of Shipped, rounded to 1 decimal), for ShippedDate in 1997, from dbo.Orders and dbo.Shippers (Orders.ShipVia is the ShipperID). Sort by CompanyName.",
+   "hint": "Each order is either late or not. How do you count only the ones that are, beside all of them?",
+   "check": "3 shippers.",
+   "note": "A percent from whole numbers needs a decimal in the sum.",
+   "short": "Shipping companies, on time or not",
+   "concepts": [
+    "join",
+    "conditional-agg",
+    "dates"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT s.CompanyName,\n       COUNT(*) AS Shipped,\n       SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS Late,\n       ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePct\nFROM dbo.Orders AS o\nINNER JOIN dbo.Shippers AS s\n    ON s.ShipperID = o.ShipVia\nWHERE o.ShippedDate >= '1997-01-01' AND o.ShippedDate < '1998-01-01'\nGROUP BY s.CompanyName\nORDER BY s.CompanyName;"
+    }
+   ]
+  },
+  {
+   "lesson": "CH",
+   "id": "C5",
+   "prompt": "HR is preparing 1997 reviews and wants every employee with their manager's name and their order count.\n\nReturn: Employee (last name, a comma, a space, first name, as in 'Davolio, Nancy'), Manager (the manager's LastName, or 'None' for someone with no manager) and Orders1997 (orders with an OrderDate in 1997), for every employee in dbo.Employees. ReportsTo holds the manager's EmployeeID; orders are in dbo.Orders. Sort by Orders1997, most first, then Employee.",
+   "hint": "Check two things before you send it: is everyone there, including the person at the top, and would an employee with no orders still appear?",
+   "check": "9 employees.",
+   "note": "The same table serves as employee and manager.",
+   "short": "Who reports to whom, and how busy",
+   "concepts": [
+    "join",
+    "text",
+    "nulls",
+    "dates"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CONCAT(e.LastName, ', ', e.FirstName) AS Employee,\n       ISNULL(m.LastName, 'None') AS Manager,\n       COUNT(o.OrderID) AS Orders1997\nFROM dbo.Employees AS e\nLEFT JOIN dbo.Employees AS m\n    ON m.EmployeeID = e.ReportsTo\nLEFT JOIN dbo.Orders AS o\n    ON o.EmployeeID = e.EmployeeID\n   AND o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\nGROUP BY e.EmployeeID, e.LastName, e.FirstName, m.LastName\nORDER BY Orders1997 DESC, Employee;"
+    }
+   ]
+  },
+  {
+   "lesson": "CH",
+   "id": "C6",
+   "prompt": "The trade team is planning visits to countries where the company has both customers and suppliers.\n\nReturn: Country, Customers (number in dbo.Customers) and Suppliers (number in dbo.Suppliers), only for countries with at least one of each. Sort by Customers, most first, then Country.",
+   "hint": "Counting two tables at once by joining them multiplies rows. Is there another way to bring them together?",
+   "check": "12 countries.",
+   "note": "One list with a label, then conditional counts, avoids the doubled rows of a join.",
+   "short": "Countries where we both buy and sell",
+   "concepts": [
+    "cte",
+    "conditional-agg",
+    "having"
+   ],
+   "difficulty": 4,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH partners AS (\n    SELECT Country, 'Customer' AS Kind FROM dbo.Customers\n    UNION ALL\n    SELECT Country, 'Supplier' FROM dbo.Suppliers\n)\nSELECT Country,\n       SUM(CASE WHEN Kind = 'Customer' THEN 1 ELSE 0 END) AS Customers,\n       SUM(CASE WHEN Kind = 'Supplier' THEN 1 ELSE 0 END) AS Suppliers\nFROM partners\nGROUP BY Country\nHAVING SUM(CASE WHEN Kind = 'Customer' THEN 1 ELSE 0 END) > 0\n   AND SUM(CASE WHEN Kind = 'Supplier' THEN 1 ELSE 0 END) > 0\nORDER BY Customers DESC, Country;"
+    }
+   ]
+  },
+  {
+   "lesson": "CH",
+   "id": "C7",
+   "prompt": "An account manager wants to win back customers who have not ordered for a while. Treat May 6, 1998 as today.\n\nReturn: CompanyName, LastOrder (latest OrderDate), DaysQuiet (days from LastOrder to May 6, 1998) and Sales (all their UnitPrice x Quantity x (1 - Discount), rounded to 2 decimals), for customers with at least one order whose latest order is more than 90 days before May 6, 1998. Use dbo.Customers, dbo.Orders and dbo.[Order Details]. Sort by Sales, highest first.",
+   "hint": "The quiet test is about each customer's latest order, not about single orders. What would filtering the orders first do to it?",
+   "check": "Only customers whose latest order is older than 90 days.",
+   "note": "The test on the latest date belongs after grouping.",
+   "short": "Accounts gone quiet",
+   "concepts": [
+    "join",
+    "having",
+    "dates",
+    "group-by"
+   ],
+   "difficulty": 4,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT c.CompanyName,\n       MAX(o.OrderDate) AS LastOrder,\n       DATEDIFF(day, MAX(o.OrderDate), '1998-05-06') AS DaysQuiet,\n       ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS Sales\nFROM dbo.Customers AS c\nINNER JOIN dbo.Orders AS o\n    ON o.CustomerID = c.CustomerID\nINNER JOIN dbo.[Order Details] AS d\n    ON d.OrderID = o.OrderID\nGROUP BY c.CustomerID, c.CompanyName\nHAVING DATEDIFF(day, MAX(o.OrderDate), '1998-05-06') > 90\nORDER BY Sales DESC, c.CompanyName;"
+    }
+   ]
+  },
+  {
+   "lesson": "CH",
+   "id": "C8",
+   "prompt": "The buyer for Beverages, Dairy Products and Seafood wants the three best-selling products of 1997 in each, with how much of the category each one brought in.\n\nReturn: CategoryName, ProductName, Sales (UnitPrice x Quantity x (1 - Discount) from dbo.[Order Details], for orders with an OrderDate in 1997, rounded to 2 decimals) and SharePct (that product's percent of all 1997 sales in its category, rounded to 1 decimal). CategoryName is spelled 'Beverages', 'Dairy Products' and 'Seafood'. Sort by CategoryName, then Sales, highest first.",
+   "hint": "The share is of the whole category, not of the three you keep. In what order do those two things have to happen?",
+   "check": "9 rows, three per category.",
+   "note": "Work out the share before you drop the other products.",
+   "short": "Best sellers in three categories",
+   "concepts": [
+    "cte",
+    "join",
+    "share-of-total",
+    "top-n-per-group"
+   ],
+   "difficulty": 5,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH product_sales AS (\n    SELECT c.CategoryName, p.ProductName,\n           SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS Sales\n    FROM dbo.[Order Details] AS d\n    INNER JOIN dbo.Orders AS o ON o.OrderID = d.OrderID\n    INNER JOIN dbo.Products AS p ON p.ProductID = d.ProductID\n    INNER JOIN dbo.Categories AS c ON c.CategoryID = p.CategoryID\n    WHERE o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\n      AND c.CategoryName IN ('Beverages', 'Dairy Products', 'Seafood')\n    GROUP BY c.CategoryName, p.ProductName\n),\nranked AS (\n    SELECT CategoryName, ProductName, Sales,\n           100.0 * Sales / SUM(Sales) OVER (PARTITION BY CategoryName) AS SharePct,\n           ROW_NUMBER() OVER (PARTITION BY CategoryName ORDER BY Sales DESC, ProductName) AS Place\n    FROM product_sales\n)\nSELECT CategoryName, ProductName, ROUND(Sales, 2) AS Sales, ROUND(SharePct, 1) AS SharePct\nFROM ranked\nWHERE Place <= 3\nORDER BY CategoryName, Sales DESC;"
+    }
+   ]
+  },
+  {
+   "lesson": "CH",
+   "id": "C9",
+   "prompt": "The finance director wants 1997 on one page: each month's sales and how it moved from the month before.\n\nReturn: MonthStart (the first day of the month), Sales (UnitPrice x Quantity x (1 - Discount) for orders with that month's OrderDate, rounded to 2 decimals), ChangePct (percent change from the month before, rounded to 1 decimal; NULL for January 1997) and Note ('Up', 'Down' or 'First'), for OrderDate in 1997. Sort by MonthStart.",
+   "hint": "Get one row per month right first. Each month then needs one number from the row before it.",
+   "check": "12 rows; January shows First.",
+   "note": "Totals first, then look back one row.",
+   "short": "The year, month by month",
+   "concepts": [
+    "cte",
+    "dates",
+    "lag-lead",
+    "case"
+   ],
+   "difficulty": 5,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH monthly AS (\n    SELECT DATEFROMPARTS(YEAR(o.OrderDate), MONTH(o.OrderDate), 1) AS MonthStart,\n           SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS Sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\n    GROUP BY DATEFROMPARTS(YEAR(o.OrderDate), MONTH(o.OrderDate), 1)\n),\nmoved AS (\n    SELECT MonthStart, Sales,\n           LAG(Sales) OVER (ORDER BY MonthStart) AS Before\n    FROM monthly\n)\nSELECT MonthStart,\n       ROUND(Sales, 2) AS Sales,\n       ROUND(100.0 * (Sales - Before) / Before, 1) AS ChangePct,\n       CASE WHEN Before IS NULL THEN 'First'\n            WHEN Sales > Before THEN 'Up'\n            ELSE 'Down' END AS Note\nFROM moved\nORDER BY MonthStart;"
+    }
+   ]
+  },
+  {
+   "lesson": "CH",
+   "id": "C10",
+   "prompt": "For the yearly review, the managing director asks one question: did the customers who spent the most in 1997 keep buying in 1998?\n\nPut every customer with a 1997 order into one of two groups by their 1997 sales (UnitPrice x Quantity x (1 - Discount)): 'Top 20' for the 20 biggest (ties by CustomerID), 'Others' for the rest.\n\nReturn: CustomerGroup ('Top 20' or 'Others'), Customers (how many), Sales (the group's 1997 sales, rounded to 2 decimals), Returned (how many ordered at least once in 1998) and ReturnedPct (Returned as a percent of Customers, rounded to 1 decimal). Use dbo.Orders and dbo.[Order Details]. Sort by Sales, highest first.",
+   "hint": "Write down what one row means at each stage: a customer’s total, then a customer’s group, then a group. Make sure nobody is counted twice on the way.",
+   "check": "2 rows; the first is Top 20, with 20 customers.",
+   "note": "One row per customer first, then a group for each, then a yes or no for 1998. The 20 biggest brought in most of the sales, yet both groups came back at about the same rate.",
+   "short": "Do the big customers stay?",
+   "concepts": [
+    "cte",
+    "join",
+    "rank",
+    "conditional-agg",
+    "dates"
+   ],
+   "difficulty": 5,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH spend AS (\n    SELECT o.CustomerID,\n           SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS Sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\n    GROUP BY o.CustomerID\n),\nranked AS (\n    SELECT CustomerID, Sales,\n           ROW_NUMBER() OVER (ORDER BY Sales DESC, CustomerID) AS Place\n    FROM spend\n),\ngrouped AS (\n    SELECT CustomerID, Sales,\n           CASE WHEN Place <= 20 THEN 'Top 20' ELSE 'Others' END AS CustomerGroup\n    FROM ranked\n),\nlater AS (\n    SELECT DISTINCT CustomerID\n    FROM dbo.Orders\n    WHERE OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'\n)\nSELECT g.CustomerGroup,\n       COUNT(*) AS Customers,\n       ROUND(SUM(g.Sales), 2) AS Sales,\n       COUNT(l.CustomerID) AS Returned,\n       ROUND(100.0 * COUNT(l.CustomerID) / COUNT(*), 1) AS ReturnedPct\nFROM grouped AS g\nLEFT JOIN later AS l ON l.CustomerID = g.CustomerID\nGROUP BY g.CustomerGroup\nORDER BY Sales DESC;"
+    }
+   ]
+  }
+ ]
+}

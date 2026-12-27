@@ -1,0 +1,409 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "ck-02-totals-that-match",
+  "topic": "checking",
+  "order": 2,
+  "title": "Totals that match",
+  "summary": "Check a report before you send it: count rows and totals before and after each join.",
+  "dataset": "northwind",
+  "minutes": 10,
+  "difficulty": 3,
+  "concepts": [
+    "data-quality",
+    "fan-out",
+    "nulls"
+  ],
+  "prerequisites": {
+    "lessons": [
+      "ck-01-find-duplicates"
+    ],
+    "concepts": [
+      "join",
+      "group-by",
+      "cte"
+    ]
+  },
+  "objectives": [
+    "Compare row counts and totals before and after a join.",
+    "Repair a total that a join doubled."
+  ],
+  "quickCheck": {
+    "intro": "Already check your totals? Get these two right on the first try and this lesson is done.",
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-sum",
+        "ask": "value",
+        "question": "Order 10248 has Freight 32.38 and three lines in `Order Details`. What is `Freight` here?",
+        "sql": [
+          "SELECT SUM(o.Freight) AS Freight",
+          "FROM dbo.Orders AS o",
+          "INNER JOIN dbo.[Order Details] AS d",
+          "    ON d.OrderID = o.OrderID",
+          "WHERE o.OrderID = 10248;"
+        ],
+        "answer": 97.14,
+        "cell": {
+          "row": 0,
+          "column": "Freight"
+        },
+        "explain": "The join copies the order onto each of its three lines.",
+        "concepts": [
+          "data-quality",
+          "fan-out",
+          "nulls"
+        ],
+        "difficulty": 2
+      },
+      {
+        "type": "write",
+        "id": "qc-write",
+        "prompt": "Finance wants proof that a join changes nothing before trusting it. For orders whose ShipCountry is 'Austria', return two rows with `Step`, `RowsCounted` and `Freight`: one with Step 'Before join' from `dbo.Orders` alone, one with Step 'After join' after an inner join to `dbo.[Order Details]` on OrderID.",
+        "solution": [
+          "SELECT 'Before join' AS Step, COUNT(*) AS RowsCounted, SUM(Freight) AS Freight",
+          "FROM dbo.Orders",
+          "WHERE ShipCountry = 'Austria'",
+          "UNION ALL",
+          "SELECT 'After join', COUNT(*), SUM(o.Freight)",
+          "FROM dbo.Orders AS o",
+          "INNER JOIN dbo.[Order Details] AS d",
+          "    ON d.OrderID = o.OrderID",
+          "WHERE o.ShipCountry = 'Austria';"
+        ],
+        "expected": {
+          "rowCount": 2
+        },
+        "explain": "The two rows differ: the join repeats each order once per line.",
+        "concepts": [
+          "data-quality",
+          "fan-out",
+          "nulls"
+        ],
+        "difficulty": 2
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Understand the idea",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "**A report that runs is not a report that is right.** A total you can check is worth more than a clever query."
+        },
+        {
+          "type": "visual",
+          "id": "two-receipts",
+          "params": {},
+          "caption": "The till total before and after a join.",
+          "alt": "The till shows 3 sales totaling 12. Joined to a delivery list where Coffee has two suppliers, there are 4 rows totaling 16. Grouping the list finds Coffee twice. Asking with EXISTS instead gives 3 rows and 12 again."
+        },
+        {
+          "type": "text",
+          "md": "Before you join, note the row count and the total. After you join, ask again. If they moved and you did not mean them to, find out why: repeated matches add rows, an inner join with no match loses them."
+        },
+        {
+          "type": "callout",
+          "variant": "bridge",
+          "tools": {
+            "tableau": {
+              "title": "Tableau: check the grand total",
+              "md": "After adding a join, compare a simple grand total with the one from the single table. Relationships avoid the doubling that joins can cause."
+            },
+            "excel": {
+              "title": "Excel: a control total",
+              "md": "Keeping a SUM of the source next to the report is this check. They should agree to the cent."
+            },
+            "sheets": {
+              "title": "Sheets: a control cell",
+              "md": "A cell with `=SUM(source) - SUM(report)` should read 0."
+            },
+            "powerbi": {
+              "title": "Power BI: model grain",
+              "md": "A many-to-many relationship can inflate a measure. Compare it with a card built from one table."
+            },
+            "pandas": {
+              "title": "pandas: validate",
+              "md": "`merge(..., validate=\"one_to_many\")` raises an error when keys repeat where you did not expect it."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Run a worked example",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "A freight report needs product details, so someone joins the order lines. Put the totals side by side."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-check",
+          "caption": "Before and after, side by side",
+          "sql": [
+            "SELECT 'Before join' AS Step, COUNT(*) AS RowsCounted, SUM(Freight) AS Freight",
+            "FROM dbo.Orders",
+            "WHERE OrderDate >= '1998-01-01'",
+            "UNION ALL",
+            "SELECT 'After join', COUNT(*), SUM(o.Freight)",
+            "FROM dbo.Orders AS o",
+            "INNER JOIN dbo.[Order Details] AS d",
+            "    ON d.OrderID = o.OrderID",
+            "WHERE o.OrderDate >= '1998-01-01';"
+          ],
+          "expected": {
+            "rowCount": 2
+          }
+        },
+        {
+          "type": "text",
+          "md": "The repair: make the lines one row per order first, then join."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-fix",
+          "caption": "One row per order, then join",
+          "sql": [
+            "WITH lines AS (",
+            "    SELECT OrderID, SUM(UnitPrice * Quantity) AS LineTotal",
+            "    FROM dbo.[Order Details]",
+            "    GROUP BY OrderID",
+            ")",
+            "SELECT COUNT(*) AS RowsCounted,",
+            "       SUM(o.Freight) AS Freight,",
+            "       SUM(l.LineTotal) AS Sales",
+            "FROM dbo.Orders AS o",
+            "INNER JOIN lines AS l",
+            "    ON l.OrderID = o.OrderID",
+            "WHERE o.OrderDate >= '1998-01-01';"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "rows": [
+              [
+                270,
+                22194.05,
+                469771.34
+              ]
+            ]
+          },
+          "tweaks": [
+            "Compare RowsCounted and Freight with the Before join row above."
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "mistake",
+          "title": "Empty values hide from some counts",
+          "md": "`COUNT(*)` counts rows. `COUNT(Region)` skips rows where Region is NULL. A join on a column that holds NULL matches nothing for those rows."
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Predict, then write",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "p-rows",
+          "ask": "rowcount",
+          "question": "Order 10248 has three lines and order 10249 has two. How many rows does this return?",
+          "sql": [
+            "SELECT o.OrderID, o.Freight",
+            "FROM dbo.Orders AS o",
+            "INNER JOIN dbo.[Order Details] AS d",
+            "    ON d.OrderID = o.OrderID",
+            "WHERE o.OrderID IN (10248, 10249);"
+          ],
+          "answer": 5,
+          "explain": "Five: one for each line.",
+          "coach": "Ask what one row of the result stands for after the join.",
+          "concepts": [
+            "data-quality",
+            "fan-out",
+            "nulls"
+          ],
+          "difficulty": 2,
+          "warmup": true
+        },
+        {
+          "type": "predict",
+          "id": "p-null",
+          "ask": "value",
+          "question": "Spain and the UK have 12 customers between them, and only one has a Region filled in. What is `WithRegion`?",
+          "sql": [
+            "SELECT COUNT(Region) AS WithRegion",
+            "FROM dbo.Customers",
+            "WHERE Country IN ('Spain', 'UK');"
+          ],
+          "answer": 1,
+          "cell": {
+            "row": 0,
+            "column": "WithRegion"
+          },
+          "explain": "COUNT of a column counts only the filled-in values.",
+          "concepts": [
+            "data-quality",
+            "fan-out",
+            "nulls"
+          ],
+          "difficulty": 2
+        },
+        {
+          "type": "write",
+          "id": "w-check",
+          "coach": "If both halves filter the same way, what is the only difference left?",
+          "example": "Counting London customers before and after joining their orders:\n\n```sql\nSELECT 'Before' AS Step,\n       COUNT(*) AS n\nFROM dbo.Customers\nWHERE City = 'London'\nUNION ALL\nSELECT 'After', COUNT(*)\nFROM dbo.Customers AS c\nINNER JOIN dbo.Orders AS o\n  ON o.CustomerID = c.CustomerID\nWHERE c.City = 'London';\n```",
+          "prompt": "Change from See it: ShipCountry 'France', OrderDate in 1997. From `dbo.Orders` and `dbo.[Order Details]`, return `Step` ('Before join', 'After join'), `RowsCounted`, `Freight`.",
+          "review": "Accounts wants to check a freight total before adding product columns. For orders in `dbo.Orders` with ShipCountry 'France' and an OrderDate in 1997, return two rows with `Step`, `RowsCounted` and `Freight` (the sum of Freight): one with Step 'Before join' (orders alone) and one with Step 'After join' (orders inner joined to `dbo.[Order Details]` on OrderID).",
+          "solution": [
+            "SELECT 'Before join' AS Step, COUNT(*) AS RowsCounted, SUM(Freight) AS Freight",
+            "FROM dbo.Orders",
+            "WHERE ShipCountry = 'France' AND OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'",
+            "UNION ALL",
+            "SELECT 'After join', COUNT(*), SUM(o.Freight)",
+            "FROM dbo.Orders AS o",
+            "INNER JOIN dbo.[Order Details] AS d",
+            "    ON d.OrderID = o.OrderID",
+            "WHERE o.ShipCountry = 'France' AND o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01';"
+          ],
+          "expected": {
+            "rowCount": 2
+          },
+          "explain": "The After join row is larger on both counts.",
+          "hint": "The same question twice. Only one of them has the join.",
+          "concepts": [
+            "data-quality",
+            "fan-out",
+            "nulls"
+          ],
+          "difficulty": 2,
+          "warmup": true
+        },
+        {
+          "type": "write",
+          "id": "w-fix",
+          "example": "One row per customer, with the city shown once and the orders counted:\n\n```sql\nSELECT c.CustomerID, c.City,\n       COUNT(o.OrderID) AS Orders\nFROM dbo.Customers AS c\nINNER JOIN dbo.Orders AS o\n  ON o.CustomerID = c.CustomerID\nWHERE c.Country = 'Spain'\nGROUP BY c.CustomerID, c.City;\n```",
+          "prompt": "Accounts wants orders 10248 to 10252 with their freight and the value of their lines. Return: `OrderID`, `Freight` (once per order, not added up across lines) and `LineTotal` (UnitPrice × Quantity, summed over the order’s lines), from `dbo.Orders` and `dbo.[Order Details]`. Sort by OrderID.",
+          "solution": [
+            "SELECT o.OrderID, o.Freight, SUM(d.UnitPrice * d.Quantity) AS LineTotal",
+            "FROM dbo.Orders AS o",
+            "INNER JOIN dbo.[Order Details] AS d",
+            "    ON d.OrderID = o.OrderID",
+            "WHERE o.OrderID BETWEEN 10248 AND 10252",
+            "GROUP BY o.OrderID, o.Freight",
+            "ORDER BY o.OrderID;"
+          ],
+          "expected": {
+            "rowCount": 5,
+            "firstRows": [
+              [
+                10248,
+                32.38,
+                440
+              ],
+              [
+                10249,
+                11.61,
+                1863.4
+              ]
+            ]
+          },
+          "explain": "Five orders, each freight shown once.",
+          "hint": "Which number belongs to the order, and which to its lines?",
+          "concepts": [
+            "data-quality",
+            "fan-out",
+            "nulls"
+          ],
+          "difficulty": 2
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 1,
+      "blocks": [
+        {
+          "type": "text",
+          "md": "A blank editor, checked for you. Solve any two to finish this step."
+        },
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "CK2.1",
+            "CK2.2",
+            "CK2.3"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 1,
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-sum",
+          "ask": "value",
+          "question": "From memory: order 10249 has Freight 11.61 and two lines. What is `Freight` here?",
+          "sql": [
+            "SELECT SUM(o.Freight) AS Freight",
+            "FROM dbo.Orders AS o",
+            "INNER JOIN dbo.[Order Details] AS d",
+            "    ON d.OrderID = o.OrderID",
+            "WHERE o.OrderID = 10249;"
+          ],
+          "answer": 23.22,
+          "cell": {
+            "row": 0,
+            "column": "Freight"
+          },
+          "explain": "Twice 11.61, because the order appears on two rows.",
+          "concepts": [
+            "data-quality",
+            "fan-out",
+            "nulls"
+          ],
+          "difficulty": 2,
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "Note rows and totals before a join, and ask again after it.",
+            "Repeated matches add rows and inflate sums.",
+            "Sum the many side to one row per key, then join.",
+            "COUNT(column) skips NULL; COUNT(*) does not."
+          ],
+          "cheatsheet": [
+            "SELECT 'Before join' AS Step, COUNT(*) AS n",
+            "FROM dbo.Orders",
+            "UNION ALL",
+            "SELECT 'After join', COUNT(*)",
+            "FROM dbo.Orders AS o",
+            "INNER JOIN dbo.[Order Details] AS d",
+            "    ON d.OrderID = o.OrderID;"
+          ],
+          "sky": "Checked and matching. That is a report worth sending."
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "content-writer",
+    "notes": "Course plan. SQL checked with validate.js."
+  }
+}

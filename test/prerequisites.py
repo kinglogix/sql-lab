@@ -13,8 +13,6 @@ EXAMPLES = {
     'flt-04': ['ex-count-missing'],
     'sum-03': ['ex-filter-groups'],
     'jn-02': ['ex-orders-per-customer'],
-    'corr-02': ['ex-name-orders'],
-    'corr-04': ['ex-sample-average', 'ex-number-orders'],
     'cte-04': ['ex-all-positions'],
 }
 

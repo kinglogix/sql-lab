@@ -92,6 +92,31 @@
    "id": "joins-intro",
    "title": "Your first join",
    "course": "joins"
+  },
+  {
+   "id": "analysis",
+   "title": "Analysis",
+   "course": "window"
+  },
+  {
+   "id": "checking",
+   "title": "Checking your work",
+   "course": "window"
+  },
+  {
+   "id": "dates",
+   "title": "Dates",
+   "course": "intermediate"
+  },
+  {
+   "id": "stacking",
+   "title": "Stacking and comparing",
+   "course": "manip"
+  },
+  {
+   "id": "text",
+   "title": "Text",
+   "course": "intermediate"
   }
  ],
  "lessons": [
@@ -156,12 +181,6 @@
    "notes": "**WHERE filters rows before grouping; HAVING filters groups after.**\n```sql\nSELECT ShipCountry,\n       COUNT(CASE WHEN ShippedDate IS NULL THEN 1 END) AS unshipped,\n       SUM(CASE WHEN Freight > 100 THEN Freight ELSE 0 END) AS heavy_freight\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01'\nGROUP BY ShipCountry\nHAVING COUNT(*) > 10;\n```\n- AVG(CASE ... THEN x END) with no ELSE = average of matching rows only."
   },
   {
-   "id": "CH",
-   "module": "intermediate",
-   "title": "Challenges",
-   "notes": "**Plan the steps first.** For each step, say what one row represents.\n```sql\nWITH PerOrder AS (          -- one row per order\n  SELECT OrderID, SUM(Quantity) AS items\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n)\nSELECT AVG(items) AS avg_items   -- one row in all\nFROM PerOrder;\n```\n- Get to the right row first (per order, per customer), then band, rank or join.\n- Run each step on its own and look at it before you add the next."
-  },
-  {
    "id": "J",
    "module": "joins",
    "title": "Joins practice",
@@ -172,6 +191,174 @@
    "module": "manip",
    "title": "Subqueries",
    "notes": "**Subqueries: a query inside a query.**\n- In WHERE with IN: `WHERE id IN (SELECT id FROM ...)`\n- Scalar (one value): `WHERE x > (SELECT AVG(x) FROM ...)`\n- In FROM: `FROM (SELECT ... GROUP BY ...) AS s` (must have an alias)\n- In SELECT: one value on every row, often a denominator.\n- Correlated: the inner query refers to the outer row and reruns per row.\n```sql\nWHERE o.Freight > (SELECT AVG(o2.Freight)\n                   FROM dbo.Orders AS o2\n                   WHERE o2.CustomerID = o.CustomerID)\n```\n- Beware NOT IN with NULLs; prefer NOT EXISTS."
+  },
+  {
+   "id": "FQ1",
+   "module": "intro",
+   "title": "Your first query",
+   "notes": "**A query asks the database a question. SELECT says what to show, FROM says where.**\n```sql\nSELECT *\nFROM dbo.Suppliers;                  -- every column\n\nSELECT CompanyName, Country\nFROM dbo.Suppliers;                  -- only these, in this order\n\nSELECT TOP 3 ProductName, UnitPrice\nFROM dbo.Products\nORDER BY UnitPrice DESC;             -- sort, then keep the first 3\n\nSELECT DISTINCT Country AS HomeCountry\nFROM dbo.Suppliers;                  -- each value once, renamed\n```\n- A table is a grid: a row is one thing, a column is one kind of fact.\n- SELECT only looks; it never changes the data.\n- ORDER BY sorts low to high unless you add DESC.\n- TOP without ORDER BY gives rows in no promised order."
+  },
+  {
+   "id": "TR2",
+   "module": "transform",
+   "title": "NULLs in math and safe division",
+   "notes": "**A NULL spoils math, and a zero divisor spoils a division. Guard against both.**\n```sql\nISNULL(Region, 'none')                              -- swap a NULL for a value\nUnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0)        -- 0 divisor becomes NULL\nISNULL(x * 1.0 / NULLIF(y, 0), 0)                   -- and then 0 if you want a number\n```\n- 5 + NULL is NULL.\n- On SQL Server, dividing by 0 fails the whole query; NULLIF prevents it.\n- Whole number divided by whole number drops the decimals: 7 / 2 is 3. Use 2.0 or * 1.0.\n- Is 0 honest? Sometimes a NULL is the better answer."
+  },
+  {
+   "id": "JN1",
+   "module": "joins-intro",
+   "title": "Keys and your first join",
+   "notes": "**A key links a row in one table to a row in another.**\n```sql\nSELECT o.OrderID, c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID;\n```\n- The `ON` line says which columns must match.\n- `o` and `c` are nicknames (aliases) for the tables.\n- Put the nickname before any column that exists in both tables."
+  },
+  {
+   "id": "JN4",
+   "module": "joins-intro",
+   "title": "INNER JOIN at work",
+   "notes": "**INNER JOIN answers with matches only.**\n```sql\nSELECT o.OrderID, s.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Shippers AS s\n    ON o.ShipVia = s.ShipperID\nWHERE o.Freight > 500\nORDER BY o.Freight DESC;\n```\n- WHERE can test columns from either table.\n- A row with no partner vanishes without a warning."
+  },
+  {
+   "id": "JN5",
+   "module": "joins-intro",
+   "title": "Find what is missing",
+   "notes": "**Keep everyone, then keep the empty places.**\n```sql\nSELECT c.CustomerID\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o\n    ON o.CustomerID = c.CustomerID\nWHERE o.OrderID IS NULL;\n```\n- A test on the right table goes in ON, not WHERE."
+  },
+  {
+   "id": "JN6",
+   "module": "joins-intro",
+   "title": "Three tables and more",
+   "notes": "**One ON for each table you add.**\n```sql\nSELECT od.OrderID, p.ProductName, s.CompanyName\nFROM dbo.[Order Details] AS od\nINNER JOIN dbo.Products AS p\n    ON p.ProductID = od.ProductID\nINNER JOIN dbo.Suppliers AS s\n    ON s.SupplierID = p.SupplierID;\n```\n- Each new table must connect to one already in the query."
+  },
+  {
+   "id": "JN7",
+   "module": "joins-intro",
+   "title": "Join a table to itself",
+   "notes": "**Two nicknames make two copies.**\n```sql\nSELECT e.LastName, m.LastName AS ManagerLastName\nFROM dbo.Employees AS e\nLEFT JOIN dbo.Employees AS m\n    ON e.ReportsTo = m.EmployeeID;\n```\n- LEFT JOIN keeps the person with no manager."
+  },
+  {
+   "id": "TR3",
+   "module": "dates",
+   "title": "Parts of a date and gaps",
+   "notes": "**Pull parts out of a date and count the gap between two.**\n```sql\nYEAR(OrderDate)  MONTH(OrderDate)\nDATEDIFF(day, OrderDate, ShippedDate)     -- unit, start, end\n```\n- DATEDIFF counts boundaries crossed: DATEDIFF(year, '1996-12-31', '1997-01-01') is 1.\n- Start first, end second, or the answer goes negative.\n- A missing date gives NULL, not 0."
+  },
+  {
+   "id": "DT2",
+   "module": "dates",
+   "title": "Whole months",
+   "notes": "**From the first day, up to but not including the next first day.**\n```sql\nWHERE OrderDate >= '1997-03-01'\n  AND OrderDate <  '1997-04-01'\n```\n- '1997-03-31' means midnight as March 31 begins, so BETWEEN can lose that day's later rows.\n- MONTH(d) = 3 takes March of every year."
+  },
+  {
+   "id": "DT3",
+   "module": "dates",
+   "title": "Month by month",
+   "notes": "**One row for each month, named by its first day.**\n```sql\nDATEFROMPARTS(YEAR(d), MONTH(d), 1)   -- first day of the month\nEOMONTH(d)                             -- last day of the month\nDATEADD(month, 1, d)                   -- one month later\nDATEADD(day, -30, '1998-05-06')        -- 30 days earlier\n```\n- GROUP BY repeats the whole expression, not the alias.\n- A month with no rows does not appear at all."
+  },
+  {
+   "id": "TX1",
+   "module": "text",
+   "title": "Tidy up text",
+   "notes": "**Clean, then join.**\n```sql\nTRIM(x)   UPPER(x)   LOWER(x)\nREPLACE(x, '-', '')\nCONCAT(City, ', ', Country)\nSTRING_AGG(Name, ', ') WITHIN GROUP (ORDER BY Name)\n```\n- + with a NULL gives NULL. CONCAT treats NULL as empty text.\n- SQL Server ignores spaces at the end when it compares, but not at the front."
+  },
+  {
+   "id": "TX2",
+   "module": "text",
+   "title": "Take text apart",
+   "notes": "**Find the mark, then cut.**\n```sql\nLEFT(x, n)   RIGHT(x, n)\nSUBSTRING(x, start, length)\nCHARINDEX('-', x)     -- the place of the mark, 0 if none\nLEN(x)                -- ignores spaces at the end\n```"
+  },
+  {
+   "id": "TX3",
+   "module": "text",
+   "title": "Change types safely",
+   "notes": "**Know the type before you sort or add.**\n```sql\nCAST(x AS INT)          -- stops on a bad value\nTRY_CAST(x AS INT)      -- NULL instead\nCONVERT(VARCHAR(10), d, 101)   -- mm/dd/yyyy\nCAST(a AS DECIMAL(10, 2)) / b\n```"
+  },
+  {
+   "id": "CA1",
+   "module": "case-when",
+   "title": "Searched CASE",
+   "notes": "**CASE turns a rule into a label.** The first true condition decides the result.\n```sql\nSELECT ProductName, UnitsInStock,\n  CASE\n    WHEN UnitsInStock = 0  THEN 'Out'\n    WHEN UnitsInStock < 10 THEN 'Low'\n    ELSE 'Fine'\n  END AS stock_level\nFROM dbo.Products;\n```\n- Conditions are read top to bottom, so put the strictest first.\n- Without an ELSE, rows that match nothing get NULL.\n- Every THEN should give the same kind of value: all text or all numbers."
+  },
+  {
+   "id": "CA2",
+   "module": "case-when",
+   "title": "Simple CASE and custom sorting",
+   "notes": "**Simple CASE matches one value against a list.**\n```sql\nSELECT CompanyName, Country,\n  CASE Country WHEN 'UK' THEN 'Home' ELSE 'Abroad' END AS region\nFROM dbo.Suppliers\nORDER BY CASE Country WHEN 'UK' THEN 1 ELSE 2 END, CompanyName;\n```\n- Name the column once, then list the values.\n- It only checks for equals. For ranges or NULL, use searched CASE.\n- A CASE in ORDER BY gives the report your own order: 1 comes first."
+  },
+  {
+   "id": "CA3",
+   "module": "case-when",
+   "title": "Conditional aggregation",
+   "notes": "**Count or add only some rows, side by side.** Each measure has its own rule.\n```sql\nSELECT CategoryID,\n  COUNT(*) AS products,\n  SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued,\n  SUM(CASE WHEN Discontinued = 0 THEN UnitsInStock ELSE 0 END) AS sellable_units\nFROM dbo.Products\nGROUP BY CategoryID;\n```\n- 1 or 0 inside SUM counts rows; a column or 0 adds amounts.\n- A WHERE would remove rows from every measure. CASE affects only its own."
+  },
+  {
+   "id": "CA4",
+   "module": "case-when",
+   "title": "CASE and ISNULL",
+   "notes": "**ISNULL swaps a missing value for a fallback.**\n```sql\nSELECT CompanyName,\n  ISNULL(Region, 'No region') AS region_shown,\n  CASE\n    WHEN Region IS NULL THEN 'Ask'\n    WHEN Country = 'USA' THEN 'State'\n    ELSE 'Province or area'\n  END AS region_type\nFROM dbo.Suppliers;\n```\n- Test with IS NULL. `= NULL` never matches.\n- Use CASE when missing values are one rule among several.\n- Keep the fallback the same type as the column."
+  },
+  {
+   "id": "ST1",
+   "module": "stacking",
+   "title": "Stack two lists",
+   "notes": "**UNION ALL keeps every row; UNION removes repeats.**\n```sql\nSELECT 'Customer' AS Source, City FROM dbo.Customers\nUNION ALL\nSELECT 'Supplier', City FROM dbo.Suppliers\nORDER BY City;\n```\n- Same number and kinds of columns, in the same order.\n- One ORDER BY, at the end."
+  },
+  {
+   "id": "ST2",
+   "module": "stacking",
+   "title": "Compare two lists",
+   "notes": "**EXCEPT: only in the first. INTERSECT: in both.**\n```sql\nSELECT Country FROM dbo.Suppliers\nEXCEPT\nSELECT Country FROM dbo.Customers;\n```\n- Whole rows are compared, and each is listed once.\n- The order of the two queries matters for EXCEPT."
+  },
+  {
+   "id": "SQ1",
+   "module": "subqueries",
+   "title": "Subqueries in WHERE",
+   "notes": "**A subquery in WHERE is a question inside your question.**\n```sql\n-- a list: IN\nSELECT ProductName\nFROM dbo.Products\nWHERE CategoryID IN (SELECT CategoryID FROM dbo.Categories\n                     WHERE CategoryName LIKE 'C%');\n\n-- one value: > < =\nSELECT ProductName, UnitPrice\nFROM dbo.Products\nWHERE UnitPrice > (SELECT AVG(UnitPrice) FROM dbo.Products);\n```\n- IN accepts many values. `>` and `=` need exactly one.\n- Run the inner query on its own first to see what it gives."
+  },
+  {
+   "id": "SQ2",
+   "module": "subqueries",
+   "title": "Derived tables in FROM",
+   "notes": "**A derived table is a query used as a table.** It needs an alias.\n```sql\nSELECT c.CategoryName, p.products\nFROM dbo.Categories AS c\nJOIN (\n  SELECT CategoryID, COUNT(*) AS products\n  FROM dbo.Products\n  GROUP BY CategoryID\n) AS p ON p.CategoryID = c.CategoryID;\n```\n- Say what one row is before you join. Here it is one category.\n- Adding up first and joining second stops totals from doubling.\n- Every column inside needs a name."
+  },
+  {
+   "id": "SQ3",
+   "module": "subqueries",
+   "title": "Scalar subqueries in SELECT",
+   "notes": "**A scalar subquery gives one value to show beside each row.**\n```sql\nSELECT c.CategoryName,\n  (SELECT COUNT(*) FROM dbo.Products AS p\n   WHERE p.CategoryID = c.CategoryID) AS products\nFROM dbo.Categories AS c;\n```\n- It must return one column and at most one row.\n- `c.CategoryID` comes from the outer row, so each row gets its own answer.\n- No match gives NULL, except COUNT, which gives 0."
+  },
+  {
+   "id": "SQ4",
+   "module": "subqueries",
+   "title": "EXISTS and NOT EXISTS",
+   "notes": "**EXISTS asks \"is there at least one?\"**\n```sql\nSELECT c.CompanyName\nFROM dbo.Customers AS c\nWHERE NOT EXISTS (\n  SELECT 1 FROM dbo.Orders AS o\n  WHERE o.CustomerID = c.CustomerID\n);\n```\n- NOT EXISTS keeps rows with no match at all.\n- What you SELECT inside doesn't matter; `SELECT 1` is a habit.\n- NOT IN finds nothing if its list holds a NULL. NOT EXISTS is safe."
+  },
+  {
+   "id": "CO1",
+   "module": "correlated-subqueries",
+   "title": "Global and group benchmarks",
+   "notes": "**A correlated subquery looks back at the outer row.**\n```sql\nSELECT o.OrderID, o.ShipCountry, o.Freight,\n  (SELECT AVG(Freight) FROM dbo.Orders) AS overall_avg,\n  (SELECT AVG(x.Freight) FROM dbo.Orders AS x\n   WHERE x.ShipCountry = o.ShipCountry) AS country_avg\nFROM dbo.Orders AS o;\n```\n- The first average is the same on every row. The second changes with the country.\n- Same table twice? Give each one its own alias."
+  },
+  {
+   "id": "CT1",
+   "module": "ctes",
+   "title": "One CTE",
+   "notes": "**WITH names a query so the next one can read it.**\n```sql\nWITH PerSupplier AS (\n  SELECT SupplierID, COUNT(*) AS products\n  FROM dbo.Products\n  GROUP BY SupplierID\n)\nSELECT SupplierID, products\nFROM PerSupplier\nWHERE products > 3;\n```\n- A CTE lasts for one statement only.\n- It does the same job as a derived table, but reads top to bottom.\n- It isn't stored anywhere. A temporary table (`#name`) is."
+  },
+  {
+   "id": "CT2",
+   "module": "ctes",
+   "title": "Chaining CTEs",
+   "notes": "**Chain steps: one WITH, commas between them.**\n```sql\nWITH PerOrder AS (\n  SELECT OrderID, SUM(Quantity) AS items\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n),\nBig AS (\n  SELECT OrderID, items FROM PerOrder WHERE items > 200\n)\nSELECT COUNT(*) AS big_orders\nFROM Big;\n```\n- A later step can read an earlier one, never the other way round.\n- Write WITH once. No comma after the last step."
+  },
+  {
+   "id": "CT3",
+   "module": "ctes",
+   "title": "Using a CTE twice",
+   "notes": "**One CTE, used twice with two aliases.**\n```sql\nWITH PerYear AS (\n  SELECT YEAR(OrderDate) AS yr, COUNT(*) AS orders\n  FROM dbo.Orders\n  GROUP BY YEAR(OrderDate)\n)\nSELECT a.yr, a.orders, b.orders AS year_before\nFROM PerYear AS a\nLEFT JOIN PerYear AS b ON b.yr = a.yr - 1;\n```\n- The aliases tell the two copies apart.\n- SQL Server may run the CTE once for each use. For heavy work, a temporary table can be faster."
+  },
+  {
+   "id": "CT4",
+   "module": "ctes",
+   "title": "Aggregate, rank, and filter",
+   "notes": "**Add up, rank, then keep the top.** One step each.\n```sql\nWITH PerCity AS (\n  SELECT Country, City, COUNT(*) AS customers\n  FROM dbo.Customers\n  GROUP BY Country, City\n),\nRanked AS (\n  SELECT Country, City, customers,\n    RANK() OVER (PARTITION BY Country ORDER BY customers DESC) AS rnk\n  FROM PerCity\n)\nSELECT Country, City, customers\nFROM Ranked\nWHERE rnk = 1;\n```\n- Build one row per thing you want to rank first.\n- ROW_NUMBER keeps exactly one; RANK keeps ties; DENSE_RANK keeps ties and leaves no gaps."
   },
   {
    "id": "W1",
@@ -210,58 +397,16 @@
    "notes": "**Windows run after GROUP BY, so they can use aggregates.**\n```sql\n100.0 * COUNT(*) / SUM(COUNT(*)) OVER ()   -- share of all groups\n\nWITH ranked AS (\n  SELECT ..., ROW_NUMBER() OVER (PARTITION BY g ORDER BY v DESC, id) AS rn\n  FROM ...\n)\nSELECT ... FROM ranked WHERE rn <= 3;      -- top 3 per group\n```\n- You can't filter `rn` in the same SELECT; use a CTE.\n- ROW_NUMBER = exactly N per group; RANK keeps ties (can return more)."
   },
   {
-   "id": "CA1",
-   "module": "case-when",
-   "title": "Searched CASE",
-   "notes": "**CASE turns a rule into a label.** The first true condition decides the result.\n```sql\nSELECT ProductName, UnitsInStock,\n  CASE\n    WHEN UnitsInStock = 0  THEN 'Out'\n    WHEN UnitsInStock < 10 THEN 'Low'\n    ELSE 'Fine'\n  END AS stock_level\nFROM dbo.Products;\n```\n- Conditions are read top to bottom, so put the strictest first.\n- Without an ELSE, rows that match nothing get NULL.\n- Every THEN should give the same kind of value: all text or all numbers."
+   "id": "CK1",
+   "module": "checking",
+   "title": "Find duplicates",
+   "notes": "**Group by what makes two rows the same.**\n```sql\nSELECT CustomerID, OrderDate, COUNT(*)\nFROM dbo.Orders\nGROUP BY CustomerID, OrderDate\nHAVING COUNT(*) > 1;\n```\n- Keep one: ROW_NUMBER() OVER (PARTITION BY ... ORDER BY key), then `= 1`."
   },
   {
-   "id": "CA2",
-   "module": "case-when",
-   "title": "Simple CASE and custom sorting",
-   "notes": "**Simple CASE matches one value against a list.**\n```sql\nSELECT CompanyName, Country,\n  CASE Country WHEN 'UK' THEN 'Home' ELSE 'Abroad' END AS region\nFROM dbo.Suppliers\nORDER BY CASE Country WHEN 'UK' THEN 1 ELSE 2 END, CompanyName;\n```\n- Name the column once, then list the values.\n- It only checks for equals. For ranges or NULL, use searched CASE.\n- A CASE in ORDER BY gives the report your own order: 1 comes first."
-  },
-  {
-   "id": "CA3",
-   "module": "case-when",
-   "title": "Conditional aggregation",
-   "notes": "**Count or add only some rows, side by side.** Each measure has its own rule.\n```sql\nSELECT CategoryID,\n  COUNT(*) AS products,\n  SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued,\n  SUM(CASE WHEN Discontinued = 0 THEN UnitsInStock ELSE 0 END) AS sellable_units\nFROM dbo.Products\nGROUP BY CategoryID;\n```\n- 1 or 0 inside SUM counts rows; a column or 0 adds amounts.\n- A WHERE would remove rows from every measure. CASE affects only its own."
-  },
-  {
-   "id": "CA4",
-   "module": "case-when",
-   "title": "CASE and ISNULL",
-   "notes": "**ISNULL swaps a missing value for a fallback.**\n```sql\nSELECT CompanyName,\n  ISNULL(Region, 'No region') AS region_shown,\n  CASE\n    WHEN Region IS NULL THEN 'Ask'\n    WHEN Country = 'USA' THEN 'State'\n    ELSE 'Province or area'\n  END AS region_type\nFROM dbo.Suppliers;\n```\n- Test with IS NULL. `= NULL` never matches.\n- Use CASE when missing values are one rule among several.\n- Keep the fallback the same type as the column."
-  },
-  {
-   "id": "SQ1",
-   "module": "subqueries",
-   "title": "Subqueries in WHERE",
-   "notes": "**A subquery in WHERE is a question inside your question.**\n```sql\n-- a list: IN\nSELECT ProductName\nFROM dbo.Products\nWHERE CategoryID IN (SELECT CategoryID FROM dbo.Categories\n                     WHERE CategoryName LIKE 'C%');\n\n-- one value: > < =\nSELECT ProductName, UnitPrice\nFROM dbo.Products\nWHERE UnitPrice > (SELECT AVG(UnitPrice) FROM dbo.Products);\n```\n- IN accepts many values. `>` and `=` need exactly one.\n- Run the inner query on its own first to see what it gives."
-  },
-  {
-   "id": "SQ2",
-   "module": "subqueries",
-   "title": "Derived tables in FROM",
-   "notes": "**A derived table is a query used as a table.** It needs an alias.\n```sql\nSELECT c.CategoryName, p.products\nFROM dbo.Categories AS c\nJOIN (\n  SELECT CategoryID, COUNT(*) AS products\n  FROM dbo.Products\n  GROUP BY CategoryID\n) AS p ON p.CategoryID = c.CategoryID;\n```\n- Say what one row is before you join. Here it is one category.\n- Adding up first and joining second stops totals from doubling.\n- Every column inside needs a name."
-  },
-  {
-   "id": "SQ3",
-   "module": "subqueries",
-   "title": "Scalar subqueries in SELECT",
-   "notes": "**A scalar subquery gives one value to show beside each row.**\n```sql\nSELECT c.CategoryName,\n  (SELECT COUNT(*) FROM dbo.Products AS p\n   WHERE p.CategoryID = c.CategoryID) AS products\nFROM dbo.Categories AS c;\n```\n- It must return one column and at most one row.\n- `c.CategoryID` comes from the outer row, so each row gets its own answer.\n- No match gives NULL, except COUNT, which gives 0."
-  },
-  {
-   "id": "SQ4",
-   "module": "subqueries",
-   "title": "EXISTS and NOT EXISTS",
-   "notes": "**EXISTS asks \"is there at least one?\"**\n```sql\nSELECT c.CompanyName\nFROM dbo.Customers AS c\nWHERE NOT EXISTS (\n  SELECT 1 FROM dbo.Orders AS o\n  WHERE o.CustomerID = c.CustomerID\n);\n```\n- NOT EXISTS keeps rows with no match at all.\n- What you SELECT inside doesn't matter; `SELECT 1` is a habit.\n- NOT IN finds nothing if its list holds a NULL. NOT EXISTS is safe."
-  },
-  {
-   "id": "CO1",
-   "module": "correlated-subqueries",
-   "title": "Global and group benchmarks",
-   "notes": "**A correlated subquery looks back at the outer row.**\n```sql\nSELECT o.OrderID, o.ShipCountry, o.Freight,\n  (SELECT AVG(Freight) FROM dbo.Orders) AS overall_avg,\n  (SELECT AVG(x.Freight) FROM dbo.Orders AS x\n   WHERE x.ShipCountry = o.ShipCountry) AS country_avg\nFROM dbo.Orders AS o;\n```\n- The first average is the same on every row. The second changes with the country.\n- Same table twice? Give each one its own alias."
+   "id": "CK2",
+   "module": "checking",
+   "title": "Totals that match",
+   "notes": "**Count rows and totals before and after a join.**\n```sql\nSELECT 'Before join' AS Step, COUNT(*), SUM(Freight) FROM dbo.Orders\nUNION ALL\nSELECT 'After join', COUNT(*), SUM(o.Freight)\nFROM dbo.Orders AS o\nINNER JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID;\n```\n- Sum the many side to one row per key, then join."
   },
   {
    "id": "CO2",
@@ -282,52 +427,34 @@
    "notes": "**A window puts the benchmark on every row.**\n```sql\nSELECT OrderID, ShipCountry, Freight\nFROM (\n  SELECT OrderID, ShipCountry, Freight,\n    AVG(Freight) OVER (PARTITION BY ShipCountry) AS avg_freight\n  FROM dbo.Orders\n) AS w\nWHERE Freight > avg_freight;\n```\n- A window can't go in WHERE, so calculate it inside and filter outside.\n- Filter too early and the average is worked out from fewer rows."
   },
   {
-   "id": "CT1",
-   "module": "ctes",
-   "title": "One CTE",
-   "notes": "**WITH names a query so the next one can read it.**\n```sql\nWITH PerSupplier AS (\n  SELECT SupplierID, COUNT(*) AS products\n  FROM dbo.Products\n  GROUP BY SupplierID\n)\nSELECT SupplierID, products\nFROM PerSupplier\nWHERE products > 3;\n```\n- A CTE lasts for one statement only.\n- It does the same job as a derived table, but reads top to bottom.\n- It isn't stored anywhere. A temporary table (`#name`) is."
+   "id": "AN1",
+   "module": "analysis",
+   "title": "Quarters and percentiles",
+   "notes": "**Place a value among the others.**\n```sql\nNTILE(4) OVER (ORDER BY x DESC, key)\nPERCENT_RANK() OVER (ORDER BY x)\n-- median: number the rows, keep the middle one or two, AVG\n```"
   },
   {
-   "id": "CT2",
-   "module": "ctes",
-   "title": "Chaining CTEs",
-   "notes": "**Chain steps: one WITH, commas between them.**\n```sql\nWITH PerOrder AS (\n  SELECT OrderID, SUM(Quantity) AS items\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n),\nBig AS (\n  SELECT OrderID, items FROM PerOrder WHERE items > 200\n)\nSELECT COUNT(*) AS big_orders\nFROM Big;\n```\n- A later step can read an earlier one, never the other way round.\n- Write WITH once. No comma after the last step."
+   "id": "AN2",
+   "module": "analysis",
+   "title": "Streaks and gaps",
+   "notes": "**Date minus its row number is constant inside a run.**\n```sql\nDATEADD(day, -ROW_NUMBER() OVER (ORDER BY d), d)\nDATEDIFF(day, LAG(d) OVER (ORDER BY d), d)\n```\n- One row per day first."
   },
   {
-   "id": "CT3",
-   "module": "ctes",
-   "title": "Using a CTE twice",
-   "notes": "**One CTE, used twice with two aliases.**\n```sql\nWITH PerYear AS (\n  SELECT YEAR(OrderDate) AS yr, COUNT(*) AS orders\n  FROM dbo.Orders\n  GROUP BY YEAR(OrderDate)\n)\nSELECT a.yr, a.orders, b.orders AS year_before\nFROM PerYear AS a\nLEFT JOIN PerYear AS b ON b.yr = a.yr - 1;\n```\n- The aliases tell the two copies apart.\n- SQL Server may run the CTE once for each use. For heavy work, a temporary table can be faster."
+   "id": "AN3",
+   "module": "analysis",
+   "title": "Who came back",
+   "notes": "**One row per customer, then group by first month.**\n```sql\nSELECT CustomerID, MIN(OrderDate), MAX(OrderDate)\nFROM dbo.Orders\nGROUP BY CustomerID;\n```"
   },
   {
-   "id": "CT4",
-   "module": "ctes",
-   "title": "Aggregate, rank, and filter",
-   "notes": "**Add up, rank, then keep the top.** One step each.\n```sql\nWITH PerCity AS (\n  SELECT Country, City, COUNT(*) AS customers\n  FROM dbo.Customers\n  GROUP BY Country, City\n),\nRanked AS (\n  SELECT Country, City, customers,\n    RANK() OVER (PARTITION BY Country ORDER BY customers DESC) AS rnk\n  FROM PerCity\n)\nSELECT Country, City, customers\nFROM Ranked\nWHERE rnk = 1;\n```\n- Build one row per thing you want to rank first.\n- ROW_NUMBER keeps exactly one; RANK keeps ties; DENSE_RANK keeps ties and leaves no gaps."
+   "id": "AN4",
+   "module": "analysis",
+   "title": "A family tree",
+   "notes": "**Start, UNION ALL, step.**\n```sql\nWITH team AS (\n    SELECT EmployeeID, 0 AS Lvl FROM dbo.Employees WHERE ReportsTo IS NULL\n    UNION ALL\n    SELECT e.EmployeeID, t.Lvl + 1\n    FROM dbo.Employees AS e\n    INNER JOIN team AS t ON e.ReportsTo = t.EmployeeID\n)\nSELECT * FROM team;\n```"
   },
   {
-   "id": "FQ1",
-   "module": "intro",
-   "title": "Your first query",
-   "notes": "**A query asks the database a question. SELECT says what to show, FROM says where.**\n```sql\nSELECT *\nFROM dbo.Suppliers;                  -- every column\n\nSELECT CompanyName, Country\nFROM dbo.Suppliers;                  -- only these, in this order\n\nSELECT TOP 3 ProductName, UnitPrice\nFROM dbo.Products\nORDER BY UnitPrice DESC;             -- sort, then keep the first 3\n\nSELECT DISTINCT Country AS HomeCountry\nFROM dbo.Suppliers;                  -- each value once, renamed\n```\n- A table is a grid: a row is one thing, a column is one kind of fact.\n- SELECT only looks; it never changes the data.\n- ORDER BY sorts low to high unless you add DESC.\n- TOP without ORDER BY gives rows in no promised order."
-  },
-  {
-   "id": "TR2",
-   "module": "transform",
-   "title": "NULLs in math and safe division",
-   "notes": "**A NULL spoils math, and a zero divisor spoils a division. Guard against both.**\n```sql\nISNULL(Region, 'none')                              -- swap a NULL for a value\nUnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0)        -- 0 divisor becomes NULL\nISNULL(x * 1.0 / NULLIF(y, 0), 0)                   -- and then 0 if you want a number\n```\n- 5 + NULL is NULL.\n- On SQL Server, dividing by 0 fails the whole query; NULLIF prevents it.\n- Whole number divided by whole number drops the decimals: 7 / 2 is 3. Use 2.0 or * 1.0.\n- Is 0 honest? Sometimes a NULL is the better answer."
-  },
-  {
-   "id": "TR3",
-   "module": "transform",
-   "title": "Dates and text",
-   "notes": "**Pull parts out of dates, count the gap between two dates, measure text.**\n```sql\nYEAR(OrderDate)  MONTH(OrderDate)\nDATEDIFF(day, OrderDate, ShippedDate)     -- unit, start, end\nLEN(CompanyName)\n```\n- DATEDIFF counts boundaries crossed: DATEDIFF(year, '1996-12-31', '1997-01-01') is 1.\n- Start first, end second, or the answer goes negative.\n- A missing date gives NULL, not 0."
-  },
-  {
-   "id": "JN1",
-   "module": "joins-intro",
-   "title": "Keys and your first join",
-   "notes": "**A key links a row in one table to a row in another.**\n```sql\nSELECT o.OrderID, c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID;\n```\n- The `ON` line says which columns must match.\n- `o` and `c` are nicknames (aliases) for the tables.\n- Put the nickname before any column that exists in both tables."
+   "id": "CH",
+   "module": "intermediate",
+   "title": "Challenges",
+   "notes": "**Plan the steps first.** For each step, say what one row represents.\n```sql\nWITH PerOrder AS (          -- one row per order\n  SELECT OrderID, SUM(Quantity) AS items\n  FROM dbo.[Order Details]\n  GROUP BY OrderID\n)\nSELECT AVG(items) AS avg_items   -- one row in all\nFROM PerOrder;\n```\n- Get to the right row first (per order, per customer), then band, rank or join.\n- Run each step on its own and look at it before you add the next."
   }
  ],
  "exercises": [
@@ -1297,51 +1424,6 @@
    "short": "Missing values count"
   },
   {
-   "lesson": "CH",
-   "id": "C1",
-   "prompt": "Order size buckets. Step 1: net value per order from dbo.[Order Details] (UnitPrice x Quantity x (1 - Discount), summed so there is one row per order). Step 2: band each order: \"Large\" for $2,000 or more, \"Medium\" for $500 or more, otherwise \"Small\". Step 3: for each band show the number of orders, the total value and its share of all value as a percent. Round the share to 2 decimals. Return: size_band, order_count, total_value, pct_of_value.",
-   "hint": "",
-   "check": "Order counts add up to 830, and the shares to 100%.",
-   "note": "Aggregate to one row per order first, then band. Banding the lines would band lines, not orders: the grain question.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "WITH order_values AS (\n    SELECT\n        OrderID,\n        SUM(UnitPrice * Quantity * (1 - Discount)) AS order_value\n    FROM dbo.[Order Details]\n    GROUP BY OrderID\n),\nbanded AS (\n    SELECT\n        OrderID,\n        order_value,\n        CASE\n            WHEN order_value >= 2000 THEN 'Large'\n            WHEN order_value >= 500  THEN 'Medium'\n            ELSE 'Small'\n        END AS size_band\n    FROM order_values\n)\nSELECT\n    size_band,\n    COUNT(*)         AS order_count,\n    SUM(order_value) AS total_value,\n    ROUND(100.0 * SUM(order_value) / SUM(SUM(order_value)) OVER (), 2) AS pct_of_value\nFROM banded\nGROUP BY size_band;"
-    }
-   ],
-   "short": "Order size buckets"
-  },
-  {
-   "lesson": "CH",
-   "id": "C2",
-   "prompt": "Category inventory review (dbo.Products). For each category: number of products, number discontinued, total inventory value (UnitPrice x UnitsInStock), and its share of the whole inventory (all categories) as a percent, rounded to 2 decimals. Then keep only categories with more than 5 products; the share stays a share of everything. Return: CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory.",
-   "hint": "Work out the share before you filter on product count, then filter.",
-   "check": "",
-   "note": "The share is calculated before the filter, so it stays a share of the whole inventory. Discontinued is a bit type, which SQL Server can't SUM directly, so the CASE converts it.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "WITH category_stats AS (\n    SELECT CategoryID,\n           COUNT(*)                                          AS product_count,\n           SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued_count,\n           SUM(UnitPrice * UnitsInStock)                     AS inventory_value,\n           ROUND(100.0 * SUM(UnitPrice * UnitsInStock) / SUM(SUM(UnitPrice * UnitsInStock)) OVER (), 2) AS pct_of_inventory\n    FROM dbo.Products\n    GROUP BY CategoryID\n)\nSELECT CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory\nFROM category_stats\nWHERE product_count > 5;"
-    }
-   ],
-   "short": "Category inventory review"
-  },
-  {
-   "lesson": "CH",
-   "id": "C3",
-   "prompt": "Employee scorecard (dbo.Orders). For each employee: total orders (all of them), late percentage, average days from OrderDate to ShippedDate (shipped orders only, with decimals), and total freight. Late = ShippedDate after RequiredDate, as a percent of that employee's shipped orders (unshipped orders aren't late yet). Round both percentages and averages to 2 decimals. Return: EmployeeID, total_orders, late_pct_of_shipped, avg_days_to_ship, total_freight.",
-   "hint": "DATEDIFF returns whole numbers; multiply by 1.0 before AVG if you want decimals.",
-   "check": "",
-   "note": "Unshipped orders aren't late yet, so the late percentage uses shipped orders as the denominator. DATEDIFF returns whole numbers, so * 1.0 stops AVG from rounding down.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT EmployeeID,\n       COUNT(*) AS total_orders,\n       ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END)\n             / NULLIF(COUNT(ShippedDate), 0), 2)        AS late_pct_of_shipped,\n       ROUND(AVG(DATEDIFF(day, OrderDate, ShippedDate) * 1.0), 2) AS avg_days_to_ship,\n       SUM(Freight)                                     AS total_freight\nFROM dbo.Orders\nGROUP BY EmployeeID;"
-    }
-   ],
-   "short": "Employee scorecard"
-  },
-  {
    "id": "J1",
    "prompt": "Count orders by the customer's country (Customers.Country, not ShipCountry). Return: Country, OrderCount. Sort highest first.",
    "hint": "Orders + Customers on CustomerID. Group by the customer table's Country.",
@@ -1655,6 +1737,1565 @@
    ],
    "lesson": "D",
    "short": "EXISTS"
+  },
+  {
+   "lesson": "FQ1",
+   "id": "FQ1.1",
+   "seek": "Osaka",
+   "found": "Mayumi's is the supplier in Osaka.",
+   "prompt": "List every supplier with its city. Then find the one in Osaka in your list.\n\nReturn: CompanyName and City for every supplier (table dbo.Suppliers).",
+   "hint": "Name the two columns after `SELECT`, with a comma between them. Then `FROM` and the table.",
+   "check": "29 rows and 2 columns. Find Osaka in the City column.",
+   "note": "It is Mayumi's. Every supplier is still listed; you only chose which facts to see.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CompanyName,\n       City\nFROM dbo.Suppliers;"
+    }
+   ],
+   "short": "List suppliers, find Osaka",
+   "concepts": [
+    "select"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "FQ1",
+   "id": "FQ1.2",
+   "seek": "Nancy",
+   "found": "Nancy is based in Seattle.",
+   "prompt": "List every employee with their city. Then find Nancy in your list.\n\nReturn: FirstName and City for every employee (table dbo.Employees).",
+   "hint": "Two column names after `SELECT`, then `FROM` and the table.",
+   "check": "9 rows and 2 columns. Find Nancy in the FirstName column.",
+   "note": "Nancy is in Seattle. Each row is one person, so her city sits right beside her name.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT FirstName,\n       City\nFROM dbo.Employees;"
+    }
+   ],
+   "short": "List staff, find Nancy",
+   "concepts": [
+    "select"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "FQ1",
+   "id": "FQ1.3",
+   "prompt": "Build a contact list of suppliers.\n\nReturn: CompanyName, ContactName and ContactTitle, in that order, for every supplier (table dbo.Suppliers).",
+   "hint": "List the three column names after SELECT, separated by commas.",
+   "check": "29 rows and 3 columns, in the order CompanyName, ContactName, ContactTitle.",
+   "note": "Picking columns never removes rows, so you still get all 29 suppliers.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CompanyName,\n       ContactName,\n       ContactTitle\nFROM dbo.Suppliers;"
+    }
+   ],
+   "short": "Supplier contacts",
+   "concepts": [
+    "select"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "FQ1",
+   "id": "FQ1.4",
+   "prompt": "A name badge needs the last name before the first name.\n\nReturn: LastName, FirstName and Title for every employee (table dbo.Employees).",
+   "hint": "The result shows columns in the order you type them, not the table's order.",
+   "check": "9 rows and 3 columns, LastName first.",
+   "note": "You choose the column order. The table's own order does not matter.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT LastName,\n       FirstName,\n       Title\nFROM dbo.Employees;"
+    }
+   ],
+   "short": "Name badges",
+   "concepts": [
+    "select"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "FQ1",
+   "id": "FQ1.5",
+   "prompt": "Who are the three oldest employees?\n\nReturn: LastName, FirstName and BirthDate (table dbo.Employees) for the 3 employees with the earliest BirthDate.",
+   "hint": "Sort by BirthDate (earliest first is the default), then keep the first 3 rows with TOP.",
+   "check": "3 rows: Peacock (1937-09-19), Davolio (1948-12-08), Fuller (1952-02-19).",
+   "note": "ORDER BY puts the rows in order and TOP keeps the first few. Low to high is the default, so no ASC is needed.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT TOP 3 LastName,\n       FirstName,\n       BirthDate\nFROM dbo.Employees\nORDER BY BirthDate;"
+    }
+   ],
+   "short": "Three oldest employees",
+   "concepts": [
+    "select",
+    "sort"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "FQ1",
+   "id": "FQ1.6",
+   "prompt": "Which orders cost the most to ship?\n\nReturn: OrderID and Freight (table dbo.Orders) for the 3 orders with the highest Freight, highest first.",
+   "hint": "Sort from high to low with DESC, then keep the first 3 rows with TOP.",
+   "check": "3 rows. The first is order 10540, with freight 1007.64.",
+   "note": "Without ORDER BY, TOP 3 would return three rows in no promised order. Sort first, then cut.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT TOP 3 OrderID,\n       Freight\nFROM dbo.Orders\nORDER BY Freight DESC;"
+    }
+   ],
+   "short": "Three costliest shipments",
+   "concepts": [
+    "select",
+    "sort"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "FQ1",
+   "id": "FQ1.7",
+   "prompt": "A report needs friendlier column titles.\n\nReturn: CompanyName shown as Supplier and Country shown as HomeCountry, for every supplier.",
+   "hint": "Put AS and the new name right after each column: `CompanyName AS Supplier`.",
+   "check": "29 rows; the two column headers read Supplier and HomeCountry.",
+   "note": "AS only renames the column in the result. The table itself is unchanged.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CompanyName AS Supplier,\n       Country AS HomeCountry\nFROM dbo.Suppliers;"
+    }
+   ],
+   "short": "Rename supplier columns",
+   "concepts": [
+    "select"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "FQ1",
+   "id": "FQ1.8",
+   "prompt": "Which job titles do our customers' contacts have?\n\nReturn: each ContactTitle once from dbo.Customers, sorted A to Z.",
+   "hint": "DISTINCT goes right after SELECT. Sort with ORDER BY ContactTitle.",
+   "check": "12 rows, one per job title, starting with Accounting Manager.",
+   "note": "91 customers but only 12 job titles. DISTINCT folds repeated values into one row.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT DISTINCT ContactTitle\nFROM dbo.Customers\nORDER BY ContactTitle;"
+    }
+   ],
+   "short": "Contact job titles",
+   "concepts": [
+    "select",
+    "sort"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "TR2",
+   "id": "TR2.1",
+   "prompt": "Beverages (CategoryID 1) are being checked against their reorder levels. Some products have a ReorderLevel of 0.\n\nReturn: ProductName and stock_cover (table dbo.Products) for each beverage, where stock_cover is UnitsInStock divided by ReorderLevel as a decimal, rounded to 2 places, and 0 when ReorderLevel is 0. Sort by ProductID.",
+   "hint": "Multiply by 1.0 so the decimals survive, put NULLIF(ReorderLevel, 0) under the division, and wrap the whole thing in ISNULL(..., 0). ROUND goes around that.",
+   "check": "12 rows. Guaraná Fantástica (ReorderLevel 0) shows 0; Chai shows 3.9.",
+   "note": "NULLIF turns the zero divisor into NULL, so the division cannot fail. ISNULL then replaces that NULL with 0 for the report. Whether 0 is an honest answer is your call.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT ProductName,\n       ROUND(ISNULL(UnitsInStock * 1.0 / NULLIF(ReorderLevel, 0), 0), 2) AS stock_cover\nFROM dbo.Products\nWHERE CategoryID = 1\nORDER BY ProductID;"
+    }
+   ],
+   "short": "Stock cover with safe division",
+   "concepts": [
+    "select",
+    "nulls",
+    "safe-divide"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "JN1",
+   "id": "JN1.1",
+   "prompt": "Using dbo.Orders and dbo.Customers, show each order from 10248 to 10253 next to the company name of the customer who placed it. Return: `OrderID`, `CompanyName`. Sort by OrderID.",
+   "hint": "Orders holds a CustomerID; Customers holds the CompanyName. Join them on CustomerID and give each table a nickname.",
+   "check": "Six rows, one per order. Order 10248 is Vins et alcools Chevalier.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT o.OrderID,\n       c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID\nWHERE o.OrderID BETWEEN 10248 AND 10253\nORDER BY o.OrderID;"
+    }
+   ],
+   "short": "Orders to customers",
+   "concepts": [
+    "join",
+    "select"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "JN1",
+   "id": "JN1.2",
+   "prompt": "Using dbo.Products and dbo.Categories, list the products in the Seafood category (CategoryName is text, spelled 'Seafood'). Return: `ProductName`, `CategoryName`. Sort by ProductName.",
+   "hint": "Products holds a CategoryID; Categories holds the CategoryName. Join them, then WHERE the name is Seafood.",
+   "check": "12 rows, from Boston Crab Meat to Spegesild.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT p.ProductName,\n       c.CategoryName\nFROM dbo.Products AS p\nINNER JOIN dbo.Categories AS c\n    ON p.CategoryID = c.CategoryID\nWHERE c.CategoryName = 'Seafood'\nORDER BY p.ProductName;"
+    }
+   ],
+   "short": "Seafood products",
+   "concepts": [
+    "join",
+    "filter"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "JN1",
+   "id": "JN1.3",
+   "prompt": "Using dbo.Orders and dbo.Employees, show each order from 10248 to 10252 with the last name of the employee who took it. Return: `OrderID`, `LastName`. Sort by OrderID.",
+   "hint": "Orders has an EmployeeID; Employees has the LastName. Match the two EmployeeID columns.",
+   "check": "Five rows. Order 10248 was taken by Buchanan.",
+   "note": "",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT o.OrderID,\n       e.LastName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Employees AS e\n    ON o.EmployeeID = e.EmployeeID\nWHERE o.OrderID BETWEEN 10248 AND 10252\nORDER BY o.OrderID;"
+    }
+   ],
+   "short": "Orders and their employees",
+   "concepts": [
+    "join",
+    "select"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "JN4",
+   "id": "JN4.1",
+   "prompt": "The drinks buyer is reviewing prices. From dbo.Products and dbo.Categories, show products whose CategoryName is 'Beverages' and whose UnitPrice is over 15. Return: `ProductName`, `CategoryName`, `UnitPrice`. Sort by UnitPrice, highest first, then ProductName.",
+   "hint": "One test is on the category name and one on the price. After the join, can one WHERE reach both?",
+   "check": "7 rows. Côte de Blaye is first.",
+   "note": "",
+   "short": "Drinks over 15",
+   "concepts": [
+    "join",
+    "filter",
+    "sort"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT p.ProductName, c.CategoryName, p.UnitPrice\nFROM dbo.Products AS p\nINNER JOIN dbo.Categories AS c ON p.CategoryID = c.CategoryID\nWHERE c.CategoryName = 'Beverages' AND p.UnitPrice > 15\nORDER BY p.UnitPrice DESC, p.ProductName;"
+    }
+   ]
+  },
+  {
+   "lesson": "JN4",
+   "id": "JN4.2",
+   "prompt": "The shipping desk is checking the 1998 orders to Brazil. From dbo.Orders and dbo.Customers, take orders whose ShipCountry is 'Brazil' and whose OrderDate is on or after January 1, 1998 ('1998-01-01'). Return: `OrderID`, `OrderDate`, `CompanyName`. Sort by OrderDate, then OrderID.",
+   "hint": "The country and the date are facts about the order. Which table holds the customer's name, and what links them?",
+   "check": "28 rows.",
+   "note": "",
+   "short": "Brazil orders, 1998",
+   "concepts": [
+    "join",
+    "filter",
+    "sort"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT o.OrderID, o.OrderDate, c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c ON o.CustomerID = c.CustomerID\nWHERE o.ShipCountry = 'Brazil' AND o.OrderDate >= '1998-01-01'\nORDER BY o.OrderDate, o.OrderID;"
+    }
+   ]
+  },
+  {
+   "lesson": "JN4",
+   "id": "JN4.3",
+   "prompt": "The sales manager wants the costly shipments handled by the London staff. From dbo.Orders and dbo.Employees, take orders with Freight over 200 that were taken by an employee whose City is 'London'. Return: `OrderID`, `LastName`, `Freight`. Sort by Freight, highest first, then OrderID.",
+   "hint": "City is stored on the employee. ShipCity on the order is a different thing.",
+   "check": "22 rows.",
+   "note": "",
+   "short": "London staff, heavy freight",
+   "concepts": [
+    "join",
+    "filter",
+    "sort"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT o.OrderID, e.LastName, o.Freight\nFROM dbo.Orders AS o\nINNER JOIN dbo.Employees AS e ON o.EmployeeID = e.EmployeeID\nWHERE e.City = 'London' AND o.Freight > 200\nORDER BY o.Freight DESC, o.OrderID;"
+    }
+   ]
+  },
+  {
+   "lesson": "JN5",
+   "id": "JN5.1",
+   "prompt": "The account team is planning calls in two countries. Which customers whose Country is 'France' or 'Germany' have no order dated on or after January 1, 1998 ('1998-01-01')? Return: `CustomerID`, `CompanyName`. Sort by CustomerID.",
+   "hint": "Decide which table must keep every row, and where the date test belongs so that it does.",
+   "check": "3 rows.",
+   "note": "",
+   "short": "Quiet in 1998",
+   "concepts": [
+    "join",
+    "anti-join",
+    "nulls"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "LEFT JOIN",
+     "tsql": "SELECT c.CustomerID, c.CompanyName\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Orders AS o ON o.CustomerID = c.CustomerID AND o.OrderDate >= '1998-01-01'\nWHERE c.Country IN ('France', 'Germany') AND o.OrderID IS NULL\nORDER BY c.CustomerID;"
+    },
+    {
+     "label": "NOT EXISTS",
+     "tsql": "SELECT c.CustomerID, c.CompanyName\nFROM dbo.Customers AS c\nWHERE c.Country IN ('France', 'Germany')\n  AND NOT EXISTS (SELECT 1 FROM dbo.Orders AS o WHERE o.CustomerID = c.CustomerID AND o.OrderDate >= '1998-01-01')\nORDER BY c.CustomerID;"
+    }
+   ]
+  },
+  {
+   "lesson": "JN5",
+   "id": "JN5.2",
+   "prompt": "A sales lead is choosing who to train on the Norwegian market. Which employees have never taken an order whose ShipCountry is 'Norway'? Return: `EmployeeID`, `LastName`. Sort by EmployeeID.",
+   "hint": "Only Norway orders should be able to match an employee. Where does that test go?",
+   "check": "5 rows.",
+   "note": "",
+   "short": "No Norway orders yet",
+   "concepts": [
+    "join",
+    "anti-join",
+    "nulls"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "LEFT JOIN",
+     "tsql": "SELECT e.EmployeeID, e.LastName\nFROM dbo.Employees AS e\nLEFT JOIN dbo.Orders AS o ON o.EmployeeID = e.EmployeeID AND o.ShipCountry = 'Norway'\nWHERE o.OrderID IS NULL\nORDER BY e.EmployeeID;"
+    },
+    {
+     "label": "NOT EXISTS",
+     "tsql": "SELECT e.EmployeeID, e.LastName\nFROM dbo.Employees AS e\nWHERE NOT EXISTS (SELECT 1 FROM dbo.Orders AS o WHERE o.EmployeeID = e.EmployeeID AND o.ShipCountry = 'Norway')\nORDER BY e.EmployeeID;"
+    }
+   ]
+  },
+  {
+   "lesson": "JN5",
+   "id": "JN5.3",
+   "prompt": "The seafood buyer wants to know which lines never sell in bulk. Among products with CategoryID 8, which have no line in dbo.[Order Details] with a Quantity of 100 or more? Return: `ProductID`, `ProductName`. Sort by ProductID.",
+   "hint": "A product with plenty of small lines still counts. What should a line need before it may match?",
+   "check": "9 rows.",
+   "note": "",
+   "short": "Seafood never sold in bulk",
+   "concepts": [
+    "join",
+    "anti-join",
+    "nulls"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "LEFT JOIN",
+     "tsql": "SELECT p.ProductID, p.ProductName\nFROM dbo.Products AS p\nLEFT JOIN dbo.[Order Details] AS od ON od.ProductID = p.ProductID AND od.Quantity >= 100\nWHERE p.CategoryID = 8 AND od.OrderID IS NULL\nORDER BY p.ProductID;"
+    },
+    {
+     "label": "NOT EXISTS",
+     "tsql": "SELECT p.ProductID, p.ProductName\nFROM dbo.Products AS p\nWHERE p.CategoryID = 8\n  AND NOT EXISTS (SELECT 1 FROM dbo.[Order Details] AS od WHERE od.ProductID = p.ProductID AND od.Quantity >= 100)\nORDER BY p.ProductID;"
+    }
+   ]
+  },
+  {
+   "lesson": "JN6",
+   "id": "JN6.1",
+   "prompt": "The warehouse is packing order 10255 and wants to know what kind of goods are in it. Show each line's product name, category name and quantity, using dbo.[Order Details], dbo.Products and dbo.Categories. Return: `ProductName`, `CategoryName`, `Quantity`. Sort by ProductName.",
+   "hint": "The order lines know a product, not a category. Follow the keys one step at a time.",
+   "check": "4 rows.",
+   "note": "",
+   "short": "What is in order 10255",
+   "concepts": [
+    "join"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT p.ProductName, c.CategoryName, od.Quantity\nFROM dbo.[Order Details] AS od\nINNER JOIN dbo.Products AS p ON p.ProductID = od.ProductID\nINNER JOIN dbo.Categories AS c ON c.CategoryID = p.CategoryID\nWHERE od.OrderID = 10255\nORDER BY p.ProductName;"
+    }
+   ]
+  },
+  {
+   "lesson": "JN6",
+   "id": "JN6.2",
+   "prompt": "A customs officer asks who made the goods sent to Norway. For every line of the orders whose ShipCountry is 'Norway', show the order number, the product and the supplier's company name (use an alias `Supplier`). Return: `OrderID`, `ProductName`, `Supplier`. Sort by OrderID, then ProductName.",
+   "hint": "Sketch the path from an order to a supplier. Which tables does it pass through?",
+   "check": "16 rows.",
+   "note": "",
+   "short": "Suppliers behind Norway orders",
+   "concepts": [
+    "join",
+    "filter"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT o.OrderID, p.ProductName, s.CompanyName AS Supplier\nFROM dbo.Orders AS o\nINNER JOIN dbo.[Order Details] AS od ON od.OrderID = o.OrderID\nINNER JOIN dbo.Products AS p ON p.ProductID = od.ProductID\nINNER JOIN dbo.Suppliers AS s ON s.SupplierID = p.SupplierID\nWHERE o.ShipCountry = 'Norway'\nORDER BY o.OrderID, p.ProductName;"
+    }
+   ]
+  },
+  {
+   "lesson": "JN6",
+   "id": "JN6.3",
+   "prompt": "A sales coach is reviewing large lines sold by one rep. Find the order lines with a Quantity of 60 or more on orders taken by the employee whose LastName is 'Dodsworth'. Return: `OrderID`, `ProductName`, `Quantity`. Sort by OrderID, then ProductName.",
+   "hint": "The name is on the employee and the quantity is on the order line. What sits between them?",
+   "check": "6 rows.",
+   "note": "",
+   "short": "Big lines by one rep",
+   "concepts": [
+    "join",
+    "filter"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT o.OrderID, p.ProductName, od.Quantity\nFROM dbo.Employees AS e\nINNER JOIN dbo.Orders AS o ON o.EmployeeID = e.EmployeeID\nINNER JOIN dbo.[Order Details] AS od ON od.OrderID = o.OrderID\nINNER JOIN dbo.Products AS p ON p.ProductID = od.ProductID\nWHERE e.LastName = 'Dodsworth' AND od.Quantity >= 60\nORDER BY o.OrderID, p.ProductName;"
+    }
+   ]
+  },
+  {
+   "lesson": "JN7",
+   "id": "JN7.1",
+   "prompt": "HR is printing a contact sheet for the sales representatives. For every employee whose Title is 'Sales Representative', show their first name, last name and their manager's last name as `ManagerLastName`. Return: `FirstName`, `LastName`, `ManagerLastName`. Sort by LastName.",
+   "hint": "The manager is also a row in Employees. Which column of the rep points to it?",
+   "check": "6 rows.",
+   "note": "",
+   "short": "Reps and their managers",
+   "concepts": [
+    "join",
+    "filter"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT e.FirstName, e.LastName, m.LastName AS ManagerLastName\nFROM dbo.Employees AS e\nLEFT JOIN dbo.Employees AS m ON e.ReportsTo = m.EmployeeID\nWHERE e.Title = 'Sales Representative'\nORDER BY e.LastName;"
+    }
+   ]
+  },
+  {
+   "lesson": "JN7",
+   "id": "JN7.2",
+   "prompt": "Facilities wants to know who works away from their manager. Show employees whose City differs from their manager's City. Return: `LastName`, `City`, `ManagerCity` (the manager's City). Sort by LastName.",
+   "hint": "Once a row holds both people, comparing their cities is an ordinary WHERE.",
+   "check": "5 rows.",
+   "note": "",
+   "short": "Away from the manager",
+   "concepts": [
+    "join",
+    "filter"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT e.LastName, e.City, m.City AS ManagerCity\nFROM dbo.Employees AS e\nINNER JOIN dbo.Employees AS m ON e.ReportsTo = m.EmployeeID\nWHERE e.City <> m.City\nORDER BY e.LastName;"
+    }
+   ]
+  },
+  {
+   "lesson": "JN7",
+   "id": "JN7.3",
+   "prompt": "The operations lead is checking team sizes. For every employee, count how many people report to them directly, including 0 for those with nobody. Return: `LastName`, `Reports`. Sort by Reports, highest first, then LastName.",
+   "hint": "This time the employee is the one being pointed at. Think about what COUNT should count so that nobody gets 1 by mistake.",
+   "check": "9 rows. Two people have someone reporting to them.",
+   "note": "",
+   "short": "Team sizes",
+   "concepts": [
+    "join",
+    "group-by"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT m.LastName, COUNT(e.EmployeeID) AS Reports\nFROM dbo.Employees AS m\nLEFT JOIN dbo.Employees AS e ON e.ReportsTo = m.EmployeeID\nGROUP BY m.EmployeeID, m.LastName\nORDER BY Reports DESC, m.LastName;"
+    }
+   ]
+  },
+  {
+   "lesson": "TR3",
+   "id": "TR3.1",
+   "prompt": "Which orders took the longest to reach the customer?\n\nReturn: OrderID and days_to_ship (table dbo.Orders; days from OrderDate to ShippedDate) for the 5 orders with the largest days_to_ship. Sort by days_to_ship from highest to lowest, then by OrderID.",
+   "hint": "DATEDIFF(day, start, end), then ORDER BY the new column DESC with OrderID as the tiebreaker, then TOP 5.",
+   "check": "5 rows: 10660 (37), 10777 (37), 10380 (35), 10427 (35), 10545 (35).",
+   "note": "Four orders tie at 35 days. The second sort column (OrderID) decides which three make the cut, so the answer is the same every time. Unshipped orders have a NULL gap and sort last in a DESC sort.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT TOP 5 OrderID,\n       DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship\nFROM dbo.Orders\nORDER BY days_to_ship DESC,\n         OrderID;"
+    }
+   ],
+   "short": "Slowest five shipments",
+   "concepts": [
+    "dates",
+    "sort"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "TR3",
+   "id": "TR3.3",
+   "prompt": "The French sales desk wants to know which orders went out after the date the customer asked for.\n\nReturn: OrderID and days_late (table dbo.Orders; days from RequiredDate to ShippedDate) for orders shipped to France (ShipCountry 'France') where ShippedDate is later than RequiredDate. Sort by days_late from highest to lowest, then by OrderID.",
+   "hint": "Two dates on the same row can be compared like any two values. For the gap, decide which date you count from.",
+   "check": "7 rows. Order 10726 is first, 18 days late.",
+   "note": "Start at the promised date and count to the day it left. An order that has not shipped has no ShippedDate, so it never passes the test.",
+   "short": "Days late to France",
+   "concepts": [
+    "dates",
+    "filter"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID,\n       DATEDIFF(day, RequiredDate, ShippedDate) AS days_late\nFROM dbo.Orders\nWHERE ShipCountry = 'France'\n  AND ShippedDate > RequiredDate\nORDER BY days_late DESC, OrderID;"
+    }
+   ]
+  },
+  {
+   "lesson": "DT2",
+   "id": "DT2.1",
+   "prompt": "The finance clerk is matching freight bills for March 1997. A bill follows the day an order shipped.\n\nReturn: OrderID, ShippedDate and Freight (table dbo.Orders) for every order shipped in March 1997. Sort by ShippedDate, then OrderID.",
+   "hint": "Which date does the request care about? Then think about where the month starts and where the next one starts.",
+   "check": "32 rows. The first is 10427, shipped 1997-03-03.",
+   "note": "A range from the first day of the month up to, not including, the first day of the next one catches every moment of it.",
+   "short": "Shipped in March 1997",
+   "concepts": [
+    "dates",
+    "filter"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID, ShippedDate, Freight\nFROM dbo.Orders\nWHERE ShippedDate >= '1997-03-01'\n  AND ShippedDate < '1997-04-01'\nORDER BY ShippedDate, OrderID;"
+    }
+   ]
+  },
+  {
+   "lesson": "DT2",
+   "id": "DT2.2",
+   "prompt": "HR is planning work anniversaries for everyone who joined in 1993.\n\nReturn: LastName and HireDate (table dbo.Employees) for employees hired in 1993. Sort by HireDate, then LastName.",
+   "hint": "A year is a longer period of the same kind: it has a first day, and so does the year after.",
+   "check": "3 rows: Peacock, then Buchanan and Suyama.",
+   "note": "YEAR(HireDate) = 1993 also works here. The range keeps the habit that works on big tables and on dates with times.",
+   "short": "Hired in 1993",
+   "concepts": [
+    "dates",
+    "filter"
+   ],
+   "difficulty": 1,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT LastName, HireDate\nFROM dbo.Employees\nWHERE HireDate >= '1993-01-01'\n  AND HireDate < '1994-01-01'\nORDER BY HireDate, LastName;"
+    },
+    {
+     "label": "Another way",
+     "tsql": "SELECT LastName, HireDate\nFROM dbo.Employees\nWHERE YEAR(HireDate) = 1993\nORDER BY HireDate, LastName;"
+    }
+   ]
+  },
+  {
+   "lesson": "DT2",
+   "id": "DT2.3",
+   "prompt": "The German sales lead is closing the books on October through December 1996.\n\nReturn: one row with Orders (how many orders) and TotalFreight (the sum of Freight), from dbo.Orders, for orders shipped to Germany (ShipCountry 'Germany') with an OrderDate in October, November or December 1996.",
+   "hint": "Three months in a row are one period. Where does it start, and what is the first day after it?",
+   "check": "1 row: 12 orders, 984.26 freight.",
+   "note": "One start and one end cover all three months. There is no need to test each month.",
+   "short": "German orders, late 1996",
+   "concepts": [
+    "dates",
+    "filter",
+    "aggregate"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT COUNT(*) AS Orders,\n       SUM(Freight) AS TotalFreight\nFROM dbo.Orders\nWHERE ShipCountry = 'Germany'\n  AND OrderDate >= '1996-10-01'\n  AND OrderDate < '1997-01-01';"
+    }
+   ]
+  },
+  {
+   "lesson": "DT3",
+   "id": "DT3.1",
+   "prompt": "The warehouse manager wants to see how busy the dock was in each month of 1997.\n\nReturn: ShipMonth (the first day of the month) and Shipments (the number of orders shipped that month), from dbo.Orders, for ShippedDate in 1997. Sort by ShipMonth.",
+   "hint": "Every order in the same month needs to turn into the same date before you can count them together.",
+   "check": "12 rows, January to December 1997.",
+   "note": "Year and month go into the label together, so a month of one year never joins the same month of another.",
+   "short": "Shipments by month, 1997",
+   "concepts": [
+    "dates",
+    "group-by"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT DATEFROMPARTS(YEAR(ShippedDate), MONTH(ShippedDate), 1) AS ShipMonth,\n       COUNT(*) AS Shipments\nFROM dbo.Orders\nWHERE ShippedDate >= '1997-01-01' AND ShippedDate < '1998-01-01'\nGROUP BY DATEFROMPARTS(YEAR(ShippedDate), MONTH(ShippedDate), 1)\nORDER BY ShipMonth;"
+    }
+   ]
+  },
+  {
+   "lesson": "DT3",
+   "id": "DT3.2",
+   "prompt": "An accountant is setting up the period labels for the second half of 1996.\n\nReturn: MonthStart (the first day of the month), MonthEnd (the last day of the month) and Orders (the number of orders placed), from dbo.Orders, one row for each month of OrderDate from July through December 1996. Sort by MonthStart.",
+   "hint": "Build the first day of the month first. There is a function that takes a date to the end of its month.",
+   "check": "6 rows. July 1996 ends on the 31st and has 22 orders.",
+   "note": "Group by the month start. The month end comes from the same date, so it can be listed beside it.",
+   "short": "Month start and end",
+   "concepts": [
+    "dates",
+    "group-by",
+    "month-end"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1) AS MonthStart,\n       EOMONTH(DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1)) AS MonthEnd,\n       COUNT(*) AS Orders\nFROM dbo.Orders\nWHERE OrderDate >= '1996-07-01' AND OrderDate < '1997-01-01'\nGROUP BY DATEFROMPARTS(YEAR(OrderDate), MONTH(OrderDate), 1)\nORDER BY MonthStart;"
+    }
+   ]
+  },
+  {
+   "lesson": "DT3",
+   "id": "DT3.3",
+   "prompt": "The sales manager wants the latest orders for a Monday meeting. Treat May 6, 1998 as today.\n\nReturn: OrderID, CustomerID and OrderDate, from dbo.Orders, for orders placed on or after the date 14 days before May 6, 1998. Sort by OrderDate, then OrderID.",
+   "hint": "Work out the starting date from today, and let SQL do the counting back.",
+   "check": "38 orders, from April 22 on.",
+   "note": "Moving the fixed date keeps the column in WHERE as it is.",
+   "short": "The last two weeks",
+   "concepts": [
+    "dates",
+    "filter"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID, CustomerID, OrderDate\nFROM dbo.Orders\nWHERE OrderDate >= DATEADD(day, -14, '1998-05-06')\nORDER BY OrderDate, OrderID;"
+    }
+   ]
+  },
+  {
+   "lesson": "TX1",
+   "id": "TX1.1",
+   "prompt": "The buyer is loading supplier phone numbers into a dialer that accepts digits only.\n\nReturn: CompanyName and Digits (table dbo.Suppliers; Phone with every bracket, space, hyphen and dot removed) for suppliers whose Country is 'France', 'Japan' or 'Sweden'. Sort by CompanyName.",
+   "hint": "List the marks you can see in the phone numbers for those countries. Each one has to be swapped for nothing.",
+   "check": "7 rows. Gai pâturage shows 38769806.",
+   "note": "Each REPLACE removes one kind of mark, so they are wrapped one inside another.",
+   "short": "Supplier phones, digits only",
+   "concepts": [
+    "text",
+    "data-quality"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CompanyName,\n       REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(Phone, '(', ''), ')', ''), ' ', ''), '-', ''), '.', '') AS Digits\nFROM dbo.Suppliers\nWHERE Country IN ('France', 'Japan', 'Sweden')\nORDER BY CompanyName;"
+    }
+   ]
+  },
+  {
+   "lesson": "TX1",
+   "id": "TX1.2",
+   "prompt": "The warehouse prints a tag for each supplier in Germany, Japan and Norway.\n\nReturn: SupplierID and Tag (table dbo.Suppliers), where Tag is the CompanyName, a space, then the City in capital letters inside round brackets, such as Tokyo Traders (TOKYO). Sort by SupplierID.",
+   "hint": "Write out one tag by hand and mark which parts come from the table and which you type yourself.",
+   "check": "6 rows. SupplierID 4 is Tokyo Traders (TOKYO).",
+   "note": "CONCAT takes as many pieces as you give it.",
+   "short": "Shipping tags",
+   "concepts": [
+    "text"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT SupplierID,\n       CONCAT(CompanyName, ' (', UPPER(City), ')') AS Tag\nFROM dbo.Suppliers\nWHERE Country IN ('Germany', 'Japan', 'Norway')\nORDER BY SupplierID;"
+    },
+    {
+     "label": "Another way",
+     "tsql": "SELECT SupplierID,\n       CompanyName + ' (' + UPPER(City) + ')' AS Tag\nFROM dbo.Suppliers\nWHERE Country IN ('Germany', 'Japan', 'Norway')\nORDER BY SupplierID;"
+    }
+   ]
+  },
+  {
+   "lesson": "TX1",
+   "id": "TX1.3",
+   "prompt": "The catalog editor wants the product names of two categories, each category on one line.\n\nReturn: CategoryID and Products (table dbo.Products) for CategoryID 4 and 7, where Products is the ProductName values in A to Z order, separated by a comma and a space. Sort by CategoryID.",
+   "hint": "Each category becomes one row. What makes the names into one value inside that row, and how do you say their order?",
+   "check": "2 rows, one for each category.",
+   "note": "STRING_AGG is an aggregate, so it works with GROUP BY like COUNT.",
+   "short": "One line per category",
+   "concepts": [
+    "text",
+    "group-by"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CategoryID,\n       STRING_AGG(ProductName, ', ') WITHIN GROUP (ORDER BY ProductName) AS Products\nFROM dbo.Products\nWHERE CategoryID IN (4, 7)\nGROUP BY CategoryID\nORDER BY CategoryID;"
+    }
+   ]
+  },
+  {
+   "lesson": "TX2",
+   "id": "TX2.1",
+   "prompt": "The German desk is writing letters that open with a first name.\n\nReturn: CustomerID and FirstName (table dbo.Customers) for Country 'Germany', where FirstName is the part of ContactName before the first space. Sort by CustomerID.",
+   "hint": "Where does the first name end? Find that place, then keep what comes before it.",
+   "check": "11 rows. ALFKI is Maria.",
+   "note": "The place of the space, minus 1, is the length of the first name.",
+   "short": "Greeting names in Germany",
+   "concepts": [
+    "text"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CustomerID,\n       LEFT(ContactName, CHARINDEX(' ', ContactName) - 1) AS FirstName\nFROM dbo.Customers\nWHERE Country = 'Germany'\nORDER BY CustomerID;"
+    }
+   ]
+  },
+  {
+   "lesson": "TX2",
+   "id": "TX2.2",
+   "prompt": "The buyer groups supplier calls by the code in brackets.\n\nReturn: CompanyName and AreaCode (table dbo.Suppliers) for suppliers whose Country is 'USA', where AreaCode is the digits between the brackets in Phone. Sort by CompanyName.",
+   "hint": "The code starts just after the opening bracket. The closing bracket tells you how long it is.",
+   "check": "4 rows.",
+   "note": "Every US phone here starts with a bracket, so the code always starts at the 2nd character.",
+   "short": "Supplier area codes",
+   "concepts": [
+    "text"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CompanyName,\n       SUBSTRING(Phone, 2, CHARINDEX(')', Phone) - 2) AS AreaCode\nFROM dbo.Suppliers\nWHERE Country = 'USA'\nORDER BY CompanyName;"
+    }
+   ]
+  },
+  {
+   "lesson": "TX2",
+   "id": "TX2.3",
+   "prompt": "The French desk confirms callers by the end of their phone number.\n\nReturn: CustomerID and LastFour (table dbo.Customers; the last 4 characters of Phone) for Country 'France'. Sort by CustomerID.",
+   "hint": "Count from the end of the value this time.",
+   "check": "11 rows.",
+   "note": "RIGHT counts from the end, so the length of the number does not matter. Some of these end with a dot inside the last four characters.",
+   "short": "Last four digits",
+   "concepts": [
+    "text"
+   ],
+   "difficulty": 1,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CustomerID,\n       RIGHT(Phone, 4) AS LastFour\nFROM dbo.Customers\nWHERE Country = 'France'\nORDER BY CustomerID;"
+    }
+   ]
+  },
+  {
+   "lesson": "TX2",
+   "id": "TR3.2",
+   "prompt": "Build a staff reference list.\n\nReturn: LastName, name_length (table dbo.Employees; the number of characters in LastName) and hire_year (the year of HireDate) for every employee. Sort by LastName.",
+   "hint": "LEN(LastName) counts characters; YEAR(HireDate) pulls out the year.",
+   "check": "9 rows. Buchanan has 8 characters and was hired in 1993.",
+   "note": "LEN and YEAR each give one value per row, so every employee stays in the result.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT LastName,\n       LEN(LastName) AS name_length,\n       YEAR(HireDate) AS hire_year\nFROM dbo.Employees\nORDER BY LastName;"
+    }
+   ],
+   "short": "Staff name length and hire year",
+   "concepts": [
+    "dates",
+    "select"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "TX3",
+   "id": "TX3.1",
+   "prompt": "The stock clerk wants the number at the start of each seafood pack description (CategoryID 8), ready to sort.\n\nReturn: ProductName and FirstNumber (table dbo.Products), where FirstNumber is the text before the first space in QuantityPerUnit as a whole number, and NULL when that text is not a whole number. Sort by FirstNumber from highest to lowest, then by ProductID.",
+   "hint": "First cut out the text in front of the space. Then pick the conversion that does not stop the query on a value such as 1k.",
+   "check": "12 rows. The one NULL comes last.",
+   "note": "QuantityPerUnit is free text. TRY_CAST leaves a NULL where the first word is not a number, so you can see which rows to check.",
+   "short": "Numbers at the front of a pack",
+   "concepts": [
+    "types",
+    "text"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT ProductName,\n       TRY_CAST(LEFT(QuantityPerUnit, CHARINDEX(' ', QuantityPerUnit) - 1) AS INT) AS FirstNumber\nFROM dbo.Products\nWHERE CategoryID = 8\nORDER BY FirstNumber DESC, ProductID;"
+    }
+   ]
+  },
+  {
+   "lesson": "TX3",
+   "id": "TX3.2",
+   "prompt": "The mail room is testing a sorter that only reads whole numbers.\n\nReturn: CustomerID and SortCode (table dbo.Customers; PostalCode as a whole number) for customers in Country 'Portugal', 'Sweden' or 'Poland' whose PostalCode can be read as a whole number. Sort by SortCode, then CustomerID.",
+   "hint": "A value that cannot be read gives NULL. Which rows should stay?",
+   "check": "Each row shows a number; codes with letters or spaces are left out.",
+   "note": "The same TRY_CAST can be used to show the number and to leave the others out.",
+   "short": "Codes that are plain numbers",
+   "concepts": [
+    "types",
+    "nulls"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CustomerID,\n       TRY_CAST(PostalCode AS INT) AS SortCode\nFROM dbo.Customers\nWHERE Country IN ('Portugal', 'Sweden', 'Poland')\n  AND TRY_CAST(PostalCode AS INT) IS NOT NULL\nORDER BY SortCode, CustomerID;"
+    }
+   ]
+  },
+  {
+   "lesson": "TX3",
+   "id": "TX3.3",
+   "prompt": "The account manager is putting ALFKI's orders into an email.\n\nReturn: OrderTag and OrderDay (table dbo.Orders) for CustomerID 'ALFKI'. OrderTag is a # followed by the OrderID, such as #10643. OrderDay is OrderDate as text in mm/dd/yyyy form. Sort by OrderDate.",
+   "hint": "Text and a number do not join with + until the number becomes text. The date layout has a style number.",
+   "check": "6 rows. The first is #10643, 08/25/1997.",
+   "note": "CONCAT turns the number into text for you. Style 101 is mm/dd/yyyy.",
+   "short": "Order tags for ALFKI",
+   "concepts": [
+    "types",
+    "text"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CONCAT('#', OrderID) AS OrderTag,\n       CONVERT(VARCHAR(10), OrderDate, 101) AS OrderDay\nFROM dbo.Orders\nWHERE CustomerID = 'ALFKI'\nORDER BY OrderDate;"
+    },
+    {
+     "label": "Another way",
+     "tsql": "SELECT '#' + CAST(OrderID AS VARCHAR(10)) AS OrderTag,\n       CONVERT(VARCHAR(10), OrderDate, 101) AS OrderDay\nFROM dbo.Orders\nWHERE CustomerID = 'ALFKI'\nORDER BY OrderDate;"
+    }
+   ]
+  },
+  {
+   "lesson": "CA1",
+   "id": "CA1.1",
+   "prompt": "For orders placed in July 1996, return OrderID, Freight, and freight_band. Use \"Light\" below $20, \"Standard\" from $20 up to but excluding $75, and \"Heavy\" at $75 or more. Sort by OrderID.",
+   "hint": "",
+   "check": "22 rows. There are 6 Light, 11 Standard, and 5 Heavy orders. Order 10248 has freight 32.38 and is Standard. Order 10255 has freight 148.33 and is Heavy.",
+   "note": "Each order keeps its own row. The band adds a label that makes freight charges easier to scan.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID,\n       Freight,\n       CASE\n           WHEN Freight < 20 THEN 'Light'\n           WHEN Freight < 75 THEN 'Standard'\n           ELSE 'Heavy'\n       END AS freight_band\nFROM dbo.Orders\nWHERE OrderDate >= '1996-07-01'\n  AND OrderDate < '1996-08-01'\nORDER BY OrderID;"
+    }
+   ],
+   "short": "July freight bands",
+   "concepts": [
+    "case",
+    "filter"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "CA1",
+   "id": "CA1.2",
+   "prompt": "For September 1997 orders going to the USA or Germany, return OrderID, ShipCountry, Freight, and freight_review. Label orders with freight of $125 or more \"Urgent\" in either country. For the remaining orders, use \"Review\" at $60 or more for the USA and at $90 or more for Germany. Label the rest \"Routine\". Sort by ShipCountry, then OrderID.",
+   "hint": "",
+   "check": "15 rows. Germany order 10653 has freight 93.25 and is Review. USA order 10681 has freight 76.13 and is also Review. USA order 10657 has freight 352.69 and is Urgent.",
+   "note": "A USA order costing $125 in freight qualifies for two rules. Putting the urgent rule first gives it the intended label.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID,\n       ShipCountry,\n       Freight,\n       CASE\n           WHEN Freight >= 125 THEN 'Urgent'\n           WHEN ShipCountry = 'USA' AND Freight >= 60 THEN 'Review'\n           WHEN ShipCountry = 'Germany' AND Freight >= 90 THEN 'Review'\n           ELSE 'Routine'\n       END AS freight_review\nFROM dbo.Orders\nWHERE OrderDate >= '1997-09-01'\n  AND OrderDate < '1997-10-01'\n  AND ShipCountry IN ('USA', 'Germany')\nORDER BY ShipCountry, OrderID;"
+    }
+   ],
+   "short": "Freight review queue",
+   "concepts": [
+    "case",
+    "filter",
+    "sort"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "CA2",
+   "id": "CA2.1",
+   "prompt": "A dispatch sheet uses short carrier labels. For orders placed in August 1996, return OrderID, ShipVia, and carrier_label. Use a simple CASE to label carrier 1 \"Speedy\", carrier 2 \"United\", and carrier 3 \"Federal\". Use \"Unknown\" for any other code. Sort by OrderID.",
+   "hint": "",
+   "check": "25 rows. Orders 10270, 10271, and 10273 show Speedy, United, and Federal, respectively.",
+   "note": "The same code is tested for equality each time, so simple CASE keeps the mapping short.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID,\n       ShipVia,\n       CASE ShipVia\n           WHEN 1 THEN 'Speedy'\n           WHEN 2 THEN 'United'\n           WHEN 3 THEN 'Federal'\n           ELSE 'Unknown'\n       END AS carrier_label\nFROM dbo.Orders\nWHERE OrderDate >= '1996-08-01'\n  AND OrderDate < '1996-09-01'\nORDER BY OrderID;"
+    }
+   ],
+   "short": "Carrier labels for a dispatch sheet",
+   "concepts": [
+    "case",
+    "filter"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "CA2",
+   "id": "CA2.2",
+   "prompt": "Pull the first 14 orders placed in October 1997 for a delivery review. Put Germany first, Brazil second, and all other destinations together after them. Within each of those three groups, put the highest Freight first. Break freight ties by lowest OrderID. Return OrderID, ShipCountry, and Freight.",
+   "hint": "",
+   "check": "14 rows. The first 8 are Germany orders, beginning with 10691 at 810.05. The next 5 are Brazil orders. The last row is Denmark order 10688 at 299.09.",
+   "note": "The country priority decides which orders make the shortlist, even when an order from another destination has higher freight.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT TOP 14 OrderID,\n       ShipCountry,\n       Freight\nFROM dbo.Orders\nWHERE OrderDate >= '1997-10-01'\n  AND OrderDate < '1997-11-01'\nORDER BY CASE ShipCountry\n             WHEN 'Germany' THEN 1\n             WHEN 'Brazil' THEN 2\n             ELSE 3\n         END,\n         Freight DESC,\n         OrderID;"
+    }
+   ],
+   "short": "Which orders should we review first?",
+   "concepts": [
+    "case",
+    "sort",
+    "filter"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "CA3",
+   "id": "CA3.1",
+   "prompt": "For orders placed in 1997, return one row per ShipVia with ShipVia, total_orders, light_orders (freight below $20), and heavy_orders (freight of $75 or more). Show a zero when no orders match a count. Sort by ShipVia.",
+   "hint": "",
+   "check": "3 rows. Carrier 1 has 133 orders, including 44 light and 38 heavy. Carriers 2 and 3 have 47 and 44 heavy orders, respectively.",
+   "note": "Orders in the middle still count toward total_orders. The light and heavy counts only cover the two ends of the range.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT ShipVia,\n       COUNT(*) AS total_orders,\n       SUM(CASE WHEN Freight < 20 THEN 1 ELSE 0 END) AS light_orders,\n       SUM(CASE WHEN Freight >= 75 THEN 1 ELSE 0 END) AS heavy_orders\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01'\n  AND OrderDate < '1998-01-01'\nGROUP BY ShipVia\nORDER BY ShipVia;"
+    }
+   ],
+   "short": "Freight counts by carrier",
+   "concepts": [
+    "case",
+    "conditional-agg",
+    "group-by"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "CA3",
+   "id": "CA3.2",
+   "prompt": "For orders placed in 1997, return EmployeeID, the total Freight for USA-bound orders (usa_freight), the total Freight for all other destinations (other_freight), and the USA share of that employee’s total Freight as a percent (usa_freight_pct). Use zero for a freight subtotal with no matching orders and NULL for the percent if total Freight is zero. Round the freight totals to 2 decimals and the percent to 1 decimal. Sort by EmployeeID.",
+   "hint": "",
+   "check": "9 rows. Employee 1 has USA freight of 1018.90, other freight of 3565.57, and a USA share of 22.2%. Employee 9 has a USA share of 2.4%.",
+   "note": "The denominator includes all destinations. Adding the two subtotals before rounding gives the employee’s full freight spend.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT EmployeeID,\n       ROUND(SUM(CASE WHEN ShipCountry = 'USA' THEN Freight ELSE 0 END), 2) AS usa_freight,\n       ROUND(SUM(CASE WHEN ShipCountry <> 'USA' THEN Freight ELSE 0 END), 2) AS other_freight,\n       ROUND(\n           100.0 * SUM(CASE WHEN ShipCountry = 'USA' THEN Freight ELSE 0 END)\n           / NULLIF(SUM(Freight), 0), 1\n       ) AS usa_freight_pct\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01'\n  AND OrderDate < '1998-01-01'\nGROUP BY EmployeeID\nORDER BY EmployeeID;"
+    }
+   ],
+   "short": "Freight spend by destination",
+   "concepts": [
+    "case",
+    "conditional-agg",
+    "group-by",
+    "safe-divide"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "CA4",
+   "id": "CA4.1",
+   "prompt": "For customers in Germany and Mexico, return CustomerID, Country, Fax, and fax_for_export. Keep the number in fax_for_export when Fax is present. Show \"No fax\" when Fax is NULL. Sort by Country, then CustomerID.",
+   "hint": "",
+   "check": "16 rows. Five show No fax, including KOENE and ANTON. ALFKI keeps its fax number, 030-0076545.",
+   "note": "Both expressions give the same labels. ISNULL is a short way to supply one fallback value in SQL Server.",
+   "queries": [
+    {
+     "label": "ISNULL",
+     "tsql": "SELECT CustomerID,\n       Country,\n       Fax,\n       ISNULL(Fax, 'No fax') AS fax_for_export\nFROM dbo.Customers\nWHERE Country IN ('Germany', 'Mexico')\nORDER BY Country, CustomerID;"
+    },
+    {
+     "label": "Searched CASE",
+     "tsql": "SELECT CustomerID,\n       Country,\n       Fax,\n       CASE WHEN Fax IS NULL THEN 'No fax' ELSE Fax END AS fax_for_export\nFROM dbo.Customers\nWHERE Country IN ('Germany', 'Mexico')\nORDER BY Country, CustomerID;"
+    }
+   ],
+   "short": "Fax labels for a contact list",
+   "concepts": [
+    "case",
+    "nulls",
+    "filter"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "CA4",
+   "id": "CA4.2",
+   "prompt": "Review orders placed May 1–6, 1998, as of June 2, 1998. Return OrderID, RequiredDate, ShippedDate, status_date, and ship_status. Use ShippedDate as status_date when it exists and June 2 otherwise. Label orders with a ship date \"Shipped\". For orders with no ship date, use \"Open overdue\" if RequiredDate is before June 2 and \"Open\" otherwise. Sort by OrderID.",
+   "hint": "",
+   "check": "14 rows. Order 11064 is Shipped with status date 1998-05-04. Order 11065 is Open overdue and order 11070 is Open. Both open orders have status date 1998-06-02.",
+   "note": "The fallback date gives open orders a date for the report. The status still uses the original ShippedDate to tell shipped and open orders apart.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID,\n       RequiredDate,\n       ShippedDate,\n       ISNULL(ShippedDate, '1998-06-02') AS status_date,\n       CASE\n           WHEN ShippedDate IS NOT NULL THEN 'Shipped'\n           WHEN RequiredDate < '1998-06-02' THEN 'Open overdue'\n           ELSE 'Open'\n       END AS ship_status\nFROM dbo.Orders\nWHERE OrderDate >= '1998-05-01'\n  AND OrderDate < '1998-05-07'\nORDER BY OrderID;"
+    }
+   ],
+   "short": "Shipping status at the June cutoff",
+   "concepts": [
+    "case",
+    "nulls",
+    "dates"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "ST1",
+   "id": "ST1.1",
+   "prompt": "Finance is setting up a tax table and needs every country the company deals with, as customer or as supplier.\n\nReturn: Country, each once, from dbo.Customers and dbo.Suppliers. Sort by Country.",
+   "hint": "Two lists under one another. Should a country that is on both appear twice?",
+   "check": "25 countries, from Argentina to Venezuela.",
+   "note": "UNION lists each country once, whichever table it came from.",
+   "short": "Every country we deal with",
+   "concepts": [
+    "select",
+    "filter"
+   ],
+   "difficulty": 1,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT Country FROM dbo.Customers\nUNION\nSELECT Country FROM dbo.Suppliers\nORDER BY Country;"
+    }
+   ]
+  },
+  {
+   "lesson": "ST1",
+   "id": "ST1.2",
+   "prompt": "The events team is inviting every company in the USA and needs to know which are customers and which are suppliers.\n\nReturn: Source ('Customer' or 'Supplier'), CompanyName and City, from dbo.Customers and dbo.Suppliers where Country is 'USA'. Sort by CompanyName.",
+   "hint": "The tables do not record which list a row is from. You can write that into each half yourself.",
+   "check": "17 rows: 13 customers and 4 suppliers.",
+   "note": "A fixed text value in each half makes the source column.",
+   "short": "USA directory",
+   "concepts": [
+    "select",
+    "filter"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT 'Customer' AS Source, CompanyName, City\nFROM dbo.Customers\nWHERE Country = 'USA'\nUNION ALL\nSELECT 'Supplier', CompanyName, City\nFROM dbo.Suppliers\nWHERE Country = 'USA'\nORDER BY CompanyName;"
+    }
+   ]
+  },
+  {
+   "lesson": "ST1",
+   "id": "ST1.3",
+   "prompt": "An account manager wants a timeline for customer ERNSH: when each 1998 order was placed, and when it was shipped, as separate lines.\n\nReturn: OrderID, Event ('Ordered' or 'Shipped') and EventDate, from dbo.Orders, for CustomerID 'ERNSH' and OrderDate in 1998. An order not yet shipped has no Shipped line. Sort by EventDate, then OrderID, then Event.",
+   "hint": "One table can be both halves. Each half reads a different date from it.",
+   "check": "Each order gives one Ordered line, and a Shipped line if it has left.",
+   "note": "Stacking turns two date columns into one.",
+   "short": "Order events",
+   "concepts": [
+    "select",
+    "filter",
+    "dates",
+    "nulls"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID, 'Ordered' AS Event, OrderDate AS EventDate\nFROM dbo.Orders\nWHERE CustomerID = 'ERNSH' AND OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'\nUNION ALL\nSELECT OrderID, 'Shipped', ShippedDate\nFROM dbo.Orders\nWHERE CustomerID = 'ERNSH' AND OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'\n  AND ShippedDate IS NOT NULL\nORDER BY EventDate, OrderID, Event;"
+    }
+   ]
+  },
+  {
+   "lesson": "ST2",
+   "id": "ST2.1",
+   "prompt": "The buyer wants the products nobody has ordered since April 1, 1998.\n\nReturn: ProductID, for products in dbo.Products that are on no order with an OrderDate on or after '1998-04-01' (order lines are in dbo.[Order Details], order dates in dbo.Orders). Sort by ProductID.",
+   "hint": "Think of two lists of product numbers: all of them, and the ones that did sell in that time.",
+   "check": "6 products.",
+   "note": "All products, take away the ones ordered.",
+   "short": "Nothing since April",
+   "concepts": [
+    "join",
+    "filter",
+    "anti-join"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT ProductID FROM dbo.Products\nEXCEPT\nSELECT d.ProductID\nFROM dbo.[Order Details] AS d\nINNER JOIN dbo.Orders AS o\n    ON o.OrderID = d.OrderID\nWHERE o.OrderDate >= '1998-04-01'\nORDER BY ProductID;"
+    }
+   ]
+  },
+  {
+   "lesson": "ST2",
+   "id": "ST2.2",
+   "prompt": "Legal is reviewing countries where the company has both customers and suppliers.\n\nReturn: Country, each once, for countries that appear in both dbo.Customers and dbo.Suppliers. Sort by Country.",
+   "hint": "You are after what the two lists have in common.",
+   "check": "12 countries.",
+   "note": "INTERSECT keeps the shared rows, once each.",
+   "short": "Both ways of trading",
+   "concepts": [
+    "select",
+    "filter"
+   ],
+   "difficulty": 1,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT Country FROM dbo.Customers\nINTERSECT\nSELECT Country FROM dbo.Suppliers\nORDER BY Country;"
+    }
+   ]
+  },
+  {
+   "lesson": "ST2",
+   "id": "ST2.3",
+   "prompt": "Retention wants to phone customers who ordered in 1997 and have not ordered at all in 1998.\n\nReturn: CustomerID, from dbo.Orders. Sort by CustomerID.",
+   "hint": "Both lists come from the same table. What makes them different?",
+   "check": "7 customers.",
+   "note": "Two date ranges of one table, one taken from the other.",
+   "short": "Lapsed customers",
+   "concepts": [
+    "filter",
+    "dates",
+    "anti-join"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CustomerID FROM dbo.Orders\nWHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nEXCEPT\nSELECT CustomerID FROM dbo.Orders\nWHERE OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'\nORDER BY CustomerID;"
+    }
+   ]
+  },
+  {
+   "lesson": "SQ1",
+   "id": "SQ1.1",
+   "prompt": "Find customers who placed at least one order in July 1997 with Freight of $150 or more. Use a subquery with IN. Return CustomerID and CompanyName once per customer. Sort by CustomerID.",
+   "hint": "",
+   "check": "4 customers in this order: LEHMS, MEREP, QUICK, and SAVEA.",
+   "note": "A customer can have several qualifying orders. Membership in the list still gives one row per customer.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT c.CustomerID, c.CompanyName\nFROM dbo.Customers AS c\nWHERE c.CustomerID IN (\n    SELECT o.CustomerID\n    FROM dbo.Orders AS o\n    WHERE o.OrderDate >= '1997-07-01'\n      AND o.OrderDate < '1997-08-01'\n      AND o.Freight >= 150\n)\nORDER BY c.CustomerID;"
+    }
+   ],
+   "short": "Customers with high-freight July orders",
+   "concepts": [
+    "subquery",
+    "filter"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "SQ1",
+   "id": "SQ1.2",
+   "prompt": "Find USA-bound orders placed in October 1997 whose Freight is greater than the average Freight of all orders placed in October 1997, across every destination. Use a scalar subquery in WHERE and compare against the unrounded average. Return OrderID, ShipCountry, and Freight. Sort by Freight from highest to lowest, then OrderID.",
+   "hint": "",
+   "check": "3 rows. The orders, from highest freight to lowest, are 10713 (167.05), 10693 (139.34), and 10706 (135.63).",
+   "note": "The outer query narrows the list to USA-bound orders. The benchmark covers every destination in the same month.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT o.OrderID, o.ShipCountry, o.Freight\nFROM dbo.Orders AS o\nWHERE o.OrderDate >= '1997-10-01'\n  AND o.OrderDate < '1997-11-01'\n  AND o.ShipCountry = 'USA'\n  AND o.Freight > (\n      SELECT AVG(all_orders.Freight)\n      FROM dbo.Orders AS all_orders\n      WHERE all_orders.OrderDate >= '1997-10-01'\n        AND all_orders.OrderDate < '1997-11-01'\n  )\nORDER BY o.Freight DESC, o.OrderID;"
+    }
+   ],
+   "short": "USA freight above a monthly benchmark",
+   "concepts": [
+    "subquery",
+    "filter",
+    "aggregate"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "SQ2",
+   "id": "SQ2.1",
+   "prompt": "For products in category 8 (Seafood), return ProductID, ProductName, and units_sold, the total Quantity across all order details for that product. Include only products with sales. Use a derived table that totals units per product before joining Products. Sort by units_sold from highest to lowest, then ProductID.",
+   "hint": "",
+   "check": "12 rows. Boston Crab Meat has the most units sold (1,103). Jack’s New England Clam Chowder is second with 981.",
+   "note": "The derived table gives each sold product one row, so the outer query can attach product names without another GROUP BY.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT p.ProductID, p.ProductName, sales.units_sold\nFROM (\n    SELECT od.ProductID, SUM(od.Quantity) AS units_sold\n    FROM dbo.[Order Details] AS od\n    GROUP BY od.ProductID\n) AS sales\nINNER JOIN dbo.Products AS p\n    ON p.ProductID = sales.ProductID\nWHERE p.CategoryID = 8\nORDER BY sales.units_sold DESC, p.ProductID;"
+    }
+   ],
+   "short": "Units sold for seafood products",
+   "concepts": [
+    "subquery",
+    "group-by",
+    "join"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "SQ2",
+   "id": "SQ2.2",
+   "prompt": "For orders placed in 1997, return one row per ShipCountry with ShipCountry, total_orders, net_sales, and total_freight. Net sales are the sum of UnitPrice × Quantity × (1 − Discount). Every order contributes its Freight once. Use a derived table to total net sales per order before joining Orders. Include orders with no details if any, treating their sales as zero. Round both totals to 2 decimals and sort by ShipCountry.",
+   "hint": "",
+   "check": "21 rows. Germany has 64 orders, net sales of 117,320.16, and freight of 6,232.55. The USA has 60 orders, net sales of 114,845.26, and freight of 5,819.37.",
+   "note": "Freight lives on the order header. A direct join to individual order details repeats that freight for each line.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT o.ShipCountry,\n       COUNT(*) AS total_orders,\n       ROUND(SUM(ISNULL(sales.net_sales, 0)), 2) AS net_sales,\n       ROUND(SUM(o.Freight), 2) AS total_freight\nFROM dbo.Orders AS o\nLEFT JOIN (\n    SELECT od.OrderID,\n           SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS net_sales\n    FROM dbo.[Order Details] AS od\n    GROUP BY od.OrderID\n) AS sales\n    ON sales.OrderID = o.OrderID\nWHERE o.OrderDate >= '1997-01-01'\n  AND o.OrderDate < '1998-01-01'\nGROUP BY o.ShipCountry\nORDER BY o.ShipCountry;"
+    }
+   ],
+   "short": "Country sales and freight for 1997",
+   "concepts": [
+    "subquery",
+    "group-by",
+    "join",
+    "fan-out"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "SQ3",
+   "id": "SQ3.1",
+   "prompt": "For products in category 8 (Seafood), return ProductID, ProductName, UnitPrice, and avg_active_price. The benchmark is the average UnitPrice of all active products (Discontinued = 0) across all categories, rounded to 2 decimals. Use a scalar subquery in SELECT. Keep every Seafood product in the output. Sort by ProductID.",
+   "hint": "",
+   "check": "12 Seafood products. All rows show 26.73 for avg_active_price. Product 10, Ikura, has UnitPrice 31.00.",
+   "note": "The benchmark uses the same set of active products for every row. The outer query still shows discontinued Seafood products.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT p.ProductID,\n       p.ProductName,\n       p.UnitPrice,\n       (\n           SELECT ROUND(AVG(active.UnitPrice), 2)\n           FROM dbo.Products AS active\n           WHERE active.Discontinued = 0\n       ) AS avg_active_price\nFROM dbo.Products AS p\nWHERE p.CategoryID = 8\nORDER BY p.ProductID;"
+    }
+   ],
+   "short": "A price benchmark for Seafood",
+   "concepts": [
+    "subquery",
+    "select",
+    "aggregate"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "SQ3",
+   "id": "SQ3.2",
+   "prompt": "For each employee, return EmployeeID, LastName, austria_orders, and last_austria_ship_date. Count every order they took that was headed to Austria. Show the latest non-NULL ShippedDate for those orders. Keep employees with no Austria orders, showing zero for the count and NULL for the date. Use scalar subqueries in SELECT. Sort by EmployeeID.",
+   "hint": "",
+   "check": "9 rows. Davolio has 5 Austria orders and a latest ship date of 1998-04-01. Buchanan has 0 orders and a NULL date.",
+   "note": "COUNT returns zero for an empty set. MAX returns NULL when it has no dates to compare.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT e.EmployeeID,\n       e.LastName,\n       (\n           SELECT COUNT(*)\n           FROM dbo.Orders AS o\n           WHERE o.EmployeeID = e.EmployeeID\n             AND o.ShipCountry = 'Austria'\n       ) AS austria_orders,\n       (\n           SELECT MAX(o.ShippedDate)\n           FROM dbo.Orders AS o\n           WHERE o.EmployeeID = e.EmployeeID\n             AND o.ShipCountry = 'Austria'\n       ) AS last_austria_ship_date\nFROM dbo.Employees AS e\nORDER BY e.EmployeeID;"
+    }
+   ],
+   "short": "Employee shipment history for Austria",
+   "concepts": [
+    "subquery",
+    "select",
+    "correlated",
+    "aggregate",
+    "nulls"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "SQ4",
+   "id": "SQ4.1",
+   "prompt": "Find suppliers who carry at least one active product (Discontinued = 0) with a UnitPrice of $50 or more. Use EXISTS. Return SupplierID and CompanyName once per supplier. Sort by SupplierID.",
+   "hint": "",
+   "check": "5 suppliers. The SupplierID values are 7, 8, 18, 24, and 28.",
+   "note": "EXISTS only checks for a match. A supplier with several qualifying products still appears once.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT s.SupplierID, s.CompanyName\nFROM dbo.Suppliers AS s\nWHERE EXISTS (\n    SELECT 1\n    FROM dbo.Products AS p\n    WHERE p.SupplierID = s.SupplierID\n      AND p.Discontinued = 0\n      AND p.UnitPrice >= 50\n)\nORDER BY s.SupplierID;"
+    }
+   ],
+   "short": "Suppliers with premium active products",
+   "concepts": [
+    "subquery",
+    "exists",
+    "correlated"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "SQ4",
+   "id": "SQ4.2",
+   "prompt": "Make a follow-up list of customers who ordered at least once in 1997 and have no order dated in 1998 in this dataset. Use EXISTS and NOT EXISTS. Return CustomerID and CompanyName once per customer. Sort by CustomerID.",
+   "hint": "",
+   "check": "7 customers. The first is FAMIA, Familia Arquibaldo. The last is VINET, Vins et alcools Chevalier.",
+   "note": "The data ends in May 1998, so the list reflects the orders recorded by that point.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT c.CustomerID, c.CompanyName\nFROM dbo.Customers AS c\nWHERE EXISTS (\n    SELECT 1\n    FROM dbo.Orders AS o\n    WHERE o.CustomerID = c.CustomerID\n      AND o.OrderDate >= '1997-01-01'\n      AND o.OrderDate < '1998-01-01'\n)\n  AND NOT EXISTS (\n    SELECT 1\n    FROM dbo.Orders AS o\n    WHERE o.CustomerID = c.CustomerID\n      AND o.OrderDate >= '1998-01-01'\n      AND o.OrderDate < '1999-01-01'\n)\nORDER BY c.CustomerID;"
+    }
+   ],
+   "short": "Customers with no order yet in 1998",
+   "concepts": [
+    "subquery",
+    "exists",
+    "correlated",
+    "anti-join",
+    "dates"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "CO1",
+   "id": "CO1.1",
+   "prompt": "For products in CategoryID 1 or 2, return ProductID, CategoryID, UnitPrice, catalog_avg_price, and category_avg_price. The first benchmark is the average UnitPrice of the whole catalog. The second is the average UnitPrice of all products in the current product’s category. Use scalar subqueries and round both benchmarks to 2 decimals. Sort by CategoryID, then ProductID.",
+   "hint": "",
+   "check": "24 rows. The catalog average is 28.87 on every row. The category averages are 37.98 for CategoryID 1 and 23.06 for CategoryID 2.",
+   "note": "The catalog average repeats across both categories. The category average depends on the outer product’s CategoryID.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT p.ProductID,\n       p.CategoryID,\n       p.UnitPrice,\n       (\n           SELECT ROUND(AVG(all_products.UnitPrice), 2)\n           FROM dbo.Products AS all_products\n       ) AS catalog_avg_price,\n       (\n           SELECT ROUND(AVG(peer.UnitPrice), 2)\n           FROM dbo.Products AS peer\n           WHERE peer.CategoryID = p.CategoryID\n       ) AS category_avg_price\nFROM dbo.Products AS p\nWHERE p.CategoryID IN (1, 2)\nORDER BY p.CategoryID, p.ProductID;"
+    }
+   ],
+   "short": "Product prices against two benchmarks",
+   "concepts": [
+    "subquery",
+    "correlated",
+    "aggregate"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "CO1",
+   "id": "CO1.2",
+   "prompt": "For products with CategoryID 1 or 2 and ProductID of 45 or less, find those with UnitsInStock above the average for their own category. The benchmark includes every product in the category, including product IDs above 45. Compare against the unrounded average. Return ProductID, CategoryID, UnitsInStock, and avg_category_stock rounded to 2 decimals. Sort by CategoryID, then ProductID. Use a correlated subquery to calculate the benchmark.",
+   "hint": "",
+   "check": "4 rows. Category 1 has products 34 and 39, each against an average of 46.58 units. Category 2 has products 4 and 6, each against an average of 42.25 units.",
+   "note": "Casting the stock count before AVG preserves the fractional average in SQL Server. Round the displayed value after making the comparison.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT stock.ProductID,\n       stock.CategoryID,\n       stock.UnitsInStock,\n       ROUND(stock.category_stock, 2) AS avg_category_stock\nFROM (\n    SELECT p.ProductID,\n           p.CategoryID,\n           p.UnitsInStock,\n           (\n               SELECT AVG(CAST(peer.UnitsInStock AS DECIMAL(12, 2)))\n               FROM dbo.Products AS peer\n               WHERE peer.CategoryID = p.CategoryID\n           ) AS category_stock\n    FROM dbo.Products AS p\n    WHERE p.CategoryID IN (1, 2)\n      AND p.ProductID <= 45\n) AS stock\nWHERE stock.UnitsInStock > stock.category_stock\nORDER BY stock.CategoryID, stock.ProductID;"
+    }
+   ],
+   "short": "Stock above the category average",
+   "concepts": [
+    "subquery",
+    "correlated",
+    "aggregate",
+    "filter"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "CT1",
+   "id": "CT1.1",
+   "prompt": "For orders placed in the first quarter of 1997, use one CTE to count orders by EmployeeID. Return EmployeeID and order_count for employees with at least 10 orders. Sort by order_count from highest to lowest, then EmployeeID.",
+   "hint": "",
+   "check": "4 rows. EmployeeIDs 3, 8, 4, and 1 appear in that order with 19, 19, 18, and 10 orders.",
+   "note": "The CTE and the derived table expose the same employee totals to the outer query. Here the difference is where you name the totals.",
+   "queries": [
+    {
+     "label": "CTE",
+     "tsql": "WITH employee_orders AS (\n    SELECT EmployeeID, COUNT(*) AS order_count\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1997-04-01'\n    GROUP BY EmployeeID\n)\nSELECT EmployeeID, order_count\nFROM employee_orders\nWHERE order_count >= 10\nORDER BY order_count DESC, EmployeeID;"
+    },
+    {
+     "label": "Same result with a derived table (for comparison: this task asks for a CTE)",
+     "compare_only": true,
+     "tsql": "SELECT EmployeeID, order_count\nFROM (\n    SELECT EmployeeID, COUNT(*) AS order_count\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1997-04-01'\n    GROUP BY EmployeeID\n) AS employee_orders\nWHERE order_count >= 10\nORDER BY order_count DESC, EmployeeID;"
+    }
+   ],
+   "short": "Employees with ten or more orders",
+   "concepts": [
+    "cte",
+    "group-by",
+    "filter"
+   ],
+   "difficulty": 1
+  },
+  {
+   "lesson": "CT1",
+   "id": "CT1.2",
+   "prompt": "For orders shipped to Austria, use one CTE to calculate the number of days from OrderDate to ShippedDate. Return OrderID, OrderDate, ShippedDate, and days_to_ship for orders that took more than 10 days to ship. Leave out unshipped orders. Sort by days_to_ship from longest to shortest, then OrderID.",
+   "hint": "",
+   "check": "7 rows. Order 10427 took 35 days, the longest. Orders 10353 and 10489 each took 12 days and appear in that order.",
+   "note": "Naming the day calculation lets the outer query use that same value in its output, filter, and sort.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH shipments AS (\n    SELECT OrderID,\n           OrderDate,\n           ShippedDate,\n           DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship\n    FROM dbo.Orders\n    WHERE ShipCountry = 'Austria'\n      AND ShippedDate IS NOT NULL\n)\nSELECT OrderID, OrderDate, ShippedDate, days_to_ship\nFROM shipments\nWHERE days_to_ship > 10\nORDER BY days_to_ship DESC, OrderID;"
+    }
+   ],
+   "short": "Slow shipments to Austria",
+   "concepts": [
+    "cte",
+    "dates",
+    "filter"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "CT2",
+   "id": "CT2.1",
+   "prompt": "For orders placed in January 1997, use chained CTEs to total net sales per order and then per customer. Net sales are UnitPrice × Quantity × (1 − Discount) summed across order details. Return CustomerID, order_count (orders with details), and net_sales rounded to 2 decimals. Keep customers with more than $2,500 in net sales before rounding. Sort by unrounded customer sales from highest to lowest, then CustomerID.",
+   "hint": "",
+   "check": "6 rows. SIMOB leads with 11,188.40 from one order. ERNSH has 8,467.72 from three orders.",
+   "note": "The first CTE has one row per order. The second can count those rows to report the number of orders per customer.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH order_sales AS (\n    SELECT o.CustomerID,\n           o.OrderID,\n           SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS net_sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS od\n        ON od.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-01-01'\n      AND o.OrderDate < '1997-02-01'\n    GROUP BY o.CustomerID, o.OrderID\n),\ncustomer_sales AS (\n    SELECT CustomerID,\n           COUNT(*) AS order_count,\n           SUM(net_sales) AS customer_total\n    FROM order_sales\n    GROUP BY CustomerID\n)\nSELECT CustomerID,\n       order_count,\n       ROUND(customer_total, 2) AS net_sales\nFROM customer_sales\nWHERE customer_total > 2500\nORDER BY customer_total DESC, CustomerID;"
+    }
+   ],
+   "short": "January customer sales",
+   "concepts": [
+    "cte",
+    "group-by",
+    "join",
+    "dates"
+   ],
+   "difficulty": 2
+  },
+  {
+   "lesson": "CT2",
+   "id": "CT2.2",
+   "prompt": "For orders placed in January through March 1997, build a freight report using chained CTEs. Return order_month (the month number), ShipVia, carrier_freight, month_freight, and pct_of_month. Compare the carrier’s freight with the total freight across all carriers in the same month. Calculate the percent from unrounded totals and show NULL if the month’s freight is zero. Round both freight totals to 2 decimals and the percent to 1 decimal. Sort by order_month, then ShipVia.",
+   "hint": "",
+   "check": "9 rows. January freight totals 2,238.98. Carrier 1 accounts for 1,005.11, or 44.9% of January’s total.",
+   "note": "The carrier totals are grouped by month and carrier. Summing just those totals by month gives one benchmark per month to attach to each carrier row.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH freight_by_carrier AS (\n    SELECT MONTH(OrderDate) AS order_month,\n           ShipVia,\n           SUM(Freight) AS carrier_total\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1997-04-01'\n    GROUP BY MONTH(OrderDate), ShipVia\n),\nfreight_by_month AS (\n    SELECT order_month, SUM(carrier_total) AS month_total\n    FROM freight_by_carrier\n    GROUP BY order_month\n)\nSELECT c.order_month,\n       c.ShipVia,\n       ROUND(c.carrier_total, 2) AS carrier_freight,\n       ROUND(m.month_total, 2) AS month_freight,\n       ROUND(100.0 * c.carrier_total / NULLIF(m.month_total, 0), 1) AS pct_of_month\nFROM freight_by_carrier AS c\nINNER JOIN freight_by_month AS m\n    ON m.order_month = c.order_month\nORDER BY c.order_month, c.ShipVia;"
+    }
+   ],
+   "short": "Carrier freight share by month",
+   "concepts": [
+    "cte",
+    "group-by",
+    "join",
+    "dates",
+    "safe-divide"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "CT3",
+   "id": "CT3.1",
+   "prompt": "For carriers that handled orders in both July and August 1997, return ShipVia, july_freight, august_freight, and freight_change (August minus July). Use one CTE that totals freight by month and carrier, and refer to it twice in the final query. Round the three amounts to 2 decimals after calculating the change. Sort by ShipVia.",
+   "hint": "",
+   "check": "3 rows. Carrier 2 drops from 1,412.22 in July to 626.29 in August, a change of −785.93. Carrier 3 rises by 1,353.81.",
+   "note": "Each reference uses the same monthly summary. The month filters decide which row is on the July side and which is on the August side.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH monthly_freight AS (\n    SELECT MONTH(OrderDate) AS order_month,\n           ShipVia,\n           SUM(Freight) AS freight_total\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-07-01'\n      AND OrderDate < '1997-09-01'\n    GROUP BY MONTH(OrderDate), ShipVia\n)\nSELECT july.ShipVia,\n       ROUND(july.freight_total, 2) AS july_freight,\n       ROUND(august.freight_total, 2) AS august_freight,\n       ROUND(august.freight_total - july.freight_total, 2) AS freight_change\nFROM monthly_freight AS july\nINNER JOIN monthly_freight AS august\n    ON august.ShipVia = july.ShipVia\nWHERE july.order_month = 7\n  AND august.order_month = 8\nORDER BY july.ShipVia;"
+    }
+   ],
+   "short": "Compare freight in July and August",
+   "concepts": [
+    "cte",
+    "group-by",
+    "join",
+    "dates"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "CT3",
+   "id": "CT3.2",
+   "prompt": "For orders placed in 1997, report countries with at least 3 late shipments. An order counts as late when ShippedDate is after RequiredDate. Return ShipCountry, late_orders, and pct_of_all_late, the country’s share of late shipments across all destinations, rounded to 1 decimal. Use a CTE with one row per country and refer to it twice to get the country counts and the overall benchmark. Sort by late_orders from most to fewest, then ShipCountry.",
+   "hint": "",
+   "check": "4 rows. Germany, UK, and USA each have 4 late orders at 18.2% apiece. Brazil has 3 late orders at 13.6%. The full count is 22.",
+   "note": "Compute the total from all country rows. The display cutoff belongs on the country rows in the final report, so smaller countries still count toward the benchmark.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH country_late AS (\n    SELECT ShipCountry,\n           SUM(CASE WHEN ShippedDate > RequiredDate THEN 1 ELSE 0 END) AS late_orders\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1998-01-01'\n    GROUP BY ShipCountry\n)\nSELECT c.ShipCountry,\n       c.late_orders,\n       ROUND(100.0 * c.late_orders / NULLIF(t.all_late, 0), 1) AS pct_of_all_late\nFROM country_late AS c\nCROSS JOIN (\n    SELECT SUM(late_orders) AS all_late\n    FROM country_late\n) AS t\nWHERE c.late_orders >= 3\nORDER BY c.late_orders DESC, c.ShipCountry;"
+    }
+   ],
+   "short": "Country share of late shipments",
+   "concepts": [
+    "cte",
+    "conditional-agg",
+    "group-by",
+    "safe-divide"
+   ],
+   "difficulty": 3
+  },
+  {
+   "lesson": "CT4",
+   "id": "CT4.1",
+   "prompt": "For orders to France and Germany placed in October through December 1997, find the two customers with the highest net sales in each ShipCountry. Net sales are UnitPrice × Quantity × (1 − Discount) summed across order details. Build the report using chained CTEs. Rank by unrounded net sales, break ties by CustomerID, and return ShipCountry, CustomerID, net_sales rounded to 2 decimals, and customer_rank (1 is highest). Sort by ShipCountry, then customer_rank.",
+   "hint": "",
+   "check": "4 rows. FOLIG leads France at 4,303.00, and QUICK leads Germany at 22,690.58. BONAP and KOENE take second place in their destinations.",
+   "note": "One row per destination and customer is the input to the rank. The final filter keeps the top two rows from each destination.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH customer_sales AS (\n    SELECT o.ShipCountry,\n           o.CustomerID,\n           SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS od\n        ON od.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-10-01'\n      AND o.OrderDate < '1998-01-01'\n      AND o.ShipCountry IN ('France', 'Germany')\n    GROUP BY o.ShipCountry, o.CustomerID\n),\nranked AS (\n    SELECT ShipCountry,\n           CustomerID,\n           sales,\n           ROW_NUMBER() OVER (\n               PARTITION BY ShipCountry\n               ORDER BY sales DESC, CustomerID\n           ) AS customer_rank\n    FROM customer_sales\n)\nSELECT ShipCountry,\n       CustomerID,\n       ROUND(sales, 2) AS net_sales,\n       customer_rank\nFROM ranked\nWHERE customer_rank <= 2\nORDER BY ShipCountry, customer_rank;"
+    }
+   ],
+   "short": "Top customer sales by destination",
+   "concepts": [
+    "cte",
+    "row-number",
+    "partition-by",
+    "group-by",
+    "dates"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "CT4",
+   "id": "CT4.2",
+   "prompt": "For orders placed in 1997, find each carrier’s two busiest month ranks based on number of orders. Months with the same count share a rank, and the next distinct count gets the next consecutive rank. Use chained CTEs. Return ShipVia, order_month (the month number), order_count, and month_rank (1 is busiest). Sort by ShipVia, month_rank, then order_month.",
+   "hint": "",
+   "check": "7 rows. Carrier 1 has rank 1 in December with 16 orders. January and September share rank 2 at 14 orders each.",
+   "note": "DENSE_RANK gives the same position to months with equal counts and keeps the ranks consecutive. More than two months can qualify for a carrier.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH carrier_months AS (\n    SELECT ShipVia,\n           MONTH(OrderDate) AS order_month,\n           COUNT(*) AS order_count\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1998-01-01'\n    GROUP BY ShipVia, MONTH(OrderDate)\n),\nranked AS (\n    SELECT ShipVia,\n           order_month,\n           order_count,\n           DENSE_RANK() OVER (\n               PARTITION BY ShipVia\n               ORDER BY order_count DESC\n           ) AS month_rank\n    FROM carrier_months\n)\nSELECT ShipVia, order_month, order_count, month_rank\nFROM ranked\nWHERE month_rank <= 2\nORDER BY ShipVia, month_rank, order_month;"
+    }
+   ],
+   "short": "Busiest shipping months by carrier",
+   "concepts": [
+    "cte",
+    "dense-rank",
+    "partition-by",
+    "group-by",
+    "dates"
+   ],
+   "difficulty": 4
   },
   {
    "lesson": "W1",
@@ -2021,390 +3662,129 @@
    "difficulty": 4
   },
   {
-   "lesson": "CA1",
-   "id": "CA1.1",
-   "prompt": "For orders placed in July 1996, return OrderID, Freight, and freight_band. Use \"Light\" below $20, \"Standard\" from $20 up to but excluding $75, and \"Heavy\" at $75 or more. Sort by OrderID.",
-   "hint": "",
-   "check": "22 rows. There are 6 Light, 11 Standard, and 5 Heavy orders. Order 10248 has freight 32.38 and is Standard. Order 10255 has freight 148.33 and is Heavy.",
-   "note": "Each order keeps its own row. The band adds a label that makes freight charges easier to scan.",
+   "lesson": "CK1",
+   "id": "CK1.1",
+   "prompt": "The warehouse wants to pack together any 1998 orders that one customer placed on the same day, and needs every order number involved.\n\nReturn: CustomerID, OrderDate and OrderID, for each order in dbo.Orders with an OrderDate in 1998 whose CustomerID placed at least one other order that same day. Sort by CustomerID, then OrderID.",
+   "hint": "You need to know how many share a customer and a day, without losing the separate orders.",
+   "check": "6 orders from 3 customers.",
+   "note": "A count over each customer and day keeps every order visible.",
+   "short": "Same customer, same day",
+   "concepts": [
+    "data-quality",
+    "window",
+    "partition-by"
+   ],
+   "difficulty": 4,
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT OrderID,\n       Freight,\n       CASE\n           WHEN Freight < 20 THEN 'Light'\n           WHEN Freight < 75 THEN 'Standard'\n           ELSE 'Heavy'\n       END AS freight_band\nFROM dbo.Orders\nWHERE OrderDate >= '1996-07-01'\n  AND OrderDate < '1996-08-01'\nORDER BY OrderID;"
+     "tsql": "WITH counted AS (\n    SELECT CustomerID, OrderDate, OrderID,\n           COUNT(*) OVER (PARTITION BY CustomerID, OrderDate) AS SameDay\n    FROM dbo.Orders\n    WHERE OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'\n)\nSELECT CustomerID, OrderDate, OrderID\nFROM counted\nWHERE SameDay > 1\nORDER BY CustomerID, OrderID;"
     }
-   ],
-   "short": "July freight bands",
-   "concepts": [
-    "case",
-    "filter"
-   ],
-   "difficulty": 1
+   ]
   },
   {
-   "lesson": "CA1",
-   "id": "CA1.2",
-   "prompt": "For September 1997 orders going to the USA or Germany, return OrderID, ShipCountry, Freight, and freight_review. Label orders with freight of $125 or more \"Urgent\" in either country. For the remaining orders, use \"Review\" at $60 or more for the USA and at $90 or more for Germany. Label the rest \"Routine\". Sort by ShipCountry, then OrderID.",
-   "hint": "",
-   "check": "15 rows. Germany order 10653 has freight 93.25 and is Review. USA order 10681 has freight 76.13 and is also Review. USA order 10657 has freight 352.69 and is Urgent.",
-   "note": "A USA order costing $125 in freight qualifies for two rules. Putting the urgent rule first gives it the intended label.",
+   "lesson": "CK1",
+   "id": "CK1.2",
+   "prompt": "The Brazil rep is planning one visit in each city to start with.\n\nReturn: City, CustomerID and CompanyName, one row for each City of dbo.Customers where Country is 'Brazil': the customer whose CustomerID comes first in A to Z order. Sort by City.",
+   "hint": "Several customers can share a city. Decide what order puts the one you want first.",
+   "check": "4 cities.",
+   "note": "Number inside each city, keep number 1.",
+   "short": "One customer per city",
+   "concepts": [
+    "data-quality",
+    "row-number",
+    "cte"
+   ],
+   "difficulty": 3,
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT OrderID,\n       ShipCountry,\n       Freight,\n       CASE\n           WHEN Freight >= 125 THEN 'Urgent'\n           WHEN ShipCountry = 'USA' AND Freight >= 60 THEN 'Review'\n           WHEN ShipCountry = 'Germany' AND Freight >= 90 THEN 'Review'\n           ELSE 'Routine'\n       END AS freight_review\nFROM dbo.Orders\nWHERE OrderDate >= '1997-09-01'\n  AND OrderDate < '1997-10-01'\n  AND ShipCountry IN ('USA', 'Germany')\nORDER BY ShipCountry, OrderID;"
+     "tsql": "WITH numbered AS (\n    SELECT City, CustomerID, CompanyName,\n           ROW_NUMBER() OVER (PARTITION BY City ORDER BY CustomerID) AS Copy\n    FROM dbo.Customers\n    WHERE Country = 'Brazil'\n)\nSELECT City, CustomerID, CompanyName\nFROM numbered\nWHERE Copy = 1\nORDER BY City;"
     }
-   ],
-   "short": "Freight review queue",
-   "concepts": [
-    "case",
-    "filter",
-    "sort"
-   ],
-   "difficulty": 2
+   ]
   },
   {
-   "lesson": "CA2",
-   "id": "CA2.1",
-   "prompt": "A dispatch sheet uses short carrier labels. For orders placed in August 1996, return OrderID, ShipVia, and carrier_label. Use a simple CASE to label carrier 1 \"Speedy\", carrier 2 \"United\", and carrier 3 \"Federal\". Use \"Unknown\" for any other code. Sort by OrderID.",
-   "hint": "",
-   "check": "25 rows. Orders 10270, 10271, and 10273 show Speedy, United, and Federal, respectively.",
-   "note": "The same code is tested for equality each time, so simple CASE keeps the mapping short.",
+   "lesson": "CK1",
+   "id": "CK1.3",
+   "prompt": "A courier contract in France is cheaper where the company has more than one business partner in a city.\n\nReturn: City and Companies (how many customers and suppliers together), for cities of dbo.Customers and dbo.Suppliers where Country is 'France' and the total is more than 1. Sort by City.",
+   "hint": "The companies live in two tables. Get them into one list first, and think about which kind of stacking keeps them all.",
+   "check": "2 cities: Nantes and Paris.",
+   "note": "UNION would have removed the very repeats you are counting.",
+   "short": "Shared cities in France",
+   "concepts": [
+    "data-quality",
+    "having",
+    "cte"
+   ],
+   "difficulty": 3,
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT OrderID,\n       ShipVia,\n       CASE ShipVia\n           WHEN 1 THEN 'Speedy'\n           WHEN 2 THEN 'United'\n           WHEN 3 THEN 'Federal'\n           ELSE 'Unknown'\n       END AS carrier_label\nFROM dbo.Orders\nWHERE OrderDate >= '1996-08-01'\n  AND OrderDate < '1996-09-01'\nORDER BY OrderID;"
+     "tsql": "WITH partners AS (\n    SELECT City FROM dbo.Customers WHERE Country = 'France'\n    UNION ALL\n    SELECT City FROM dbo.Suppliers WHERE Country = 'France'\n)\nSELECT City, COUNT(*) AS Companies\nFROM partners\nGROUP BY City\nHAVING COUNT(*) > 1\nORDER BY City;"
     }
-   ],
-   "short": "Carrier labels for a dispatch sheet",
-   "concepts": [
-    "case",
-    "filter"
-   ],
-   "difficulty": 2
+   ]
   },
   {
-   "lesson": "CA2",
-   "id": "CA2.2",
-   "prompt": "Pull the first 14 orders placed in October 1997 for a delivery review. Put Germany first, Brazil second, and all other destinations together after them. Within each of those three groups, put the highest Freight first. Break freight ties by lowest OrderID. Return OrderID, ShipCountry, and Freight.",
-   "hint": "",
-   "check": "14 rows. The first 8 are Germany orders, beginning with 10691 at 810.05. The next 5 are Brazil orders. The last row is Denmark order 10688 at 299.09.",
-   "note": "The country priority decides which orders make the shortlist, even when an order from another destination has higher freight.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT TOP 14 OrderID,\n       ShipCountry,\n       Freight\nFROM dbo.Orders\nWHERE OrderDate >= '1997-10-01'\n  AND OrderDate < '1997-11-01'\nORDER BY CASE ShipCountry\n             WHEN 'Germany' THEN 1\n             WHEN 'Brazil' THEN 2\n             ELSE 3\n         END,\n         Freight DESC,\n         OrderID;"
-    }
-   ],
-   "short": "Which orders should we review first?",
+   "lesson": "CK2",
+   "id": "CK2.1",
+   "prompt": "Before a sales report goes out, the controller wants proof of what the join to order lines does to 1997 freight.\n\nReturn: two rows with Step, RowsCounted and Freight, for orders with an OrderDate in 1997. One row has Step 'Before join' (dbo.Orders alone), one has Step 'After join' (inner joined to dbo.[Order Details] on OrderID). Sort by Step.",
+   "hint": "Ask the same two things twice, once with the join and once without.",
+   "check": "2 rows. Before the join there are 408 orders.",
+   "note": "A difference between the rows is the doubling to fix.",
+   "short": "Check the 1997 join",
    "concepts": [
-    "case",
-    "sort",
-    "filter"
-   ],
-   "difficulty": 2
-  },
-  {
-   "lesson": "CA3",
-   "id": "CA3.1",
-   "prompt": "For orders placed in 1997, return one row per ShipVia with ShipVia, total_orders, light_orders (freight below $20), and heavy_orders (freight of $75 or more). Show a zero when no orders match a count. Sort by ShipVia.",
-   "hint": "",
-   "check": "3 rows. Carrier 1 has 133 orders, including 44 light and 38 heavy. Carriers 2 and 3 have 47 and 44 heavy orders, respectively.",
-   "note": "Orders in the middle still count toward total_orders. The light and heavy counts only cover the two ends of the range.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT ShipVia,\n       COUNT(*) AS total_orders,\n       SUM(CASE WHEN Freight < 20 THEN 1 ELSE 0 END) AS light_orders,\n       SUM(CASE WHEN Freight >= 75 THEN 1 ELSE 0 END) AS heavy_orders\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01'\n  AND OrderDate < '1998-01-01'\nGROUP BY ShipVia\nORDER BY ShipVia;"
-    }
-   ],
-   "short": "Freight counts by carrier",
-   "concepts": [
-    "case",
-    "conditional-agg",
-    "group-by"
-   ],
-   "difficulty": 2
-  },
-  {
-   "lesson": "CA3",
-   "id": "CA3.2",
-   "prompt": "For orders placed in 1997, return EmployeeID, the total Freight for USA-bound orders (usa_freight), the total Freight for all other destinations (other_freight), and the USA share of that employee’s total Freight as a percent (usa_freight_pct). Use zero for a freight subtotal with no matching orders and NULL for the percent if total Freight is zero. Round the freight totals to 2 decimals and the percent to 1 decimal. Sort by EmployeeID.",
-   "hint": "",
-   "check": "9 rows. Employee 1 has USA freight of 1018.90, other freight of 3565.57, and a USA share of 22.2%. Employee 9 has a USA share of 2.4%.",
-   "note": "The denominator includes all destinations. Adding the two subtotals before rounding gives the employee’s full freight spend.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT EmployeeID,\n       ROUND(SUM(CASE WHEN ShipCountry = 'USA' THEN Freight ELSE 0 END), 2) AS usa_freight,\n       ROUND(SUM(CASE WHEN ShipCountry <> 'USA' THEN Freight ELSE 0 END), 2) AS other_freight,\n       ROUND(\n           100.0 * SUM(CASE WHEN ShipCountry = 'USA' THEN Freight ELSE 0 END)\n           / NULLIF(SUM(Freight), 0), 1\n       ) AS usa_freight_pct\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01'\n  AND OrderDate < '1998-01-01'\nGROUP BY EmployeeID\nORDER BY EmployeeID;"
-    }
-   ],
-   "short": "Freight spend by destination",
-   "concepts": [
-    "case",
-    "conditional-agg",
-    "group-by",
-    "safe-divide"
-   ],
-   "difficulty": 3
-  },
-  {
-   "lesson": "CA4",
-   "id": "CA4.1",
-   "prompt": "For customers in Germany and Mexico, return CustomerID, Country, Fax, and fax_for_export. Keep the number in fax_for_export when Fax is present. Show \"No fax\" when Fax is NULL. Sort by Country, then CustomerID.",
-   "hint": "",
-   "check": "16 rows. Five show No fax, including KOENE and ANTON. ALFKI keeps its fax number, 030-0076545.",
-   "note": "Both expressions give the same labels. ISNULL is a short way to supply one fallback value in SQL Server.",
-   "queries": [
-    {
-     "label": "ISNULL",
-     "tsql": "SELECT CustomerID,\n       Country,\n       Fax,\n       ISNULL(Fax, 'No fax') AS fax_for_export\nFROM dbo.Customers\nWHERE Country IN ('Germany', 'Mexico')\nORDER BY Country, CustomerID;"
-    },
-    {
-     "label": "Searched CASE",
-     "tsql": "SELECT CustomerID,\n       Country,\n       Fax,\n       CASE WHEN Fax IS NULL THEN 'No fax' ELSE Fax END AS fax_for_export\nFROM dbo.Customers\nWHERE Country IN ('Germany', 'Mexico')\nORDER BY Country, CustomerID;"
-    }
-   ],
-   "short": "Fax labels for a contact list",
-   "concepts": [
-    "case",
-    "nulls",
-    "filter"
-   ],
-   "difficulty": 2
-  },
-  {
-   "lesson": "CA4",
-   "id": "CA4.2",
-   "prompt": "Review orders placed May 1–6, 1998, as of June 2, 1998. Return OrderID, RequiredDate, ShippedDate, status_date, and ship_status. Use ShippedDate as status_date when it exists and June 2 otherwise. Label orders with a ship date \"Shipped\". For orders with no ship date, use \"Open overdue\" if RequiredDate is before June 2 and \"Open\" otherwise. Sort by OrderID.",
-   "hint": "",
-   "check": "14 rows. Order 11064 is Shipped with status date 1998-05-04. Order 11065 is Open overdue and order 11070 is Open. Both open orders have status date 1998-06-02.",
-   "note": "The fallback date gives open orders a date for the report. The status still uses the original ShippedDate to tell shipped and open orders apart.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT OrderID,\n       RequiredDate,\n       ShippedDate,\n       ISNULL(ShippedDate, '1998-06-02') AS status_date,\n       CASE\n           WHEN ShippedDate IS NOT NULL THEN 'Shipped'\n           WHEN RequiredDate < '1998-06-02' THEN 'Open overdue'\n           ELSE 'Open'\n       END AS ship_status\nFROM dbo.Orders\nWHERE OrderDate >= '1998-05-01'\n  AND OrderDate < '1998-05-07'\nORDER BY OrderID;"
-    }
-   ],
-   "short": "Shipping status at the June cutoff",
-   "concepts": [
-    "case",
-    "nulls",
-    "dates"
-   ],
-   "difficulty": 3
-  },
-  {
-   "lesson": "SQ1",
-   "id": "SQ1.1",
-   "prompt": "Find customers who placed at least one order in July 1997 with Freight of $150 or more. Use a subquery with IN. Return CustomerID and CompanyName once per customer. Sort by CustomerID.",
-   "hint": "",
-   "check": "4 customers in this order: LEHMS, MEREP, QUICK, and SAVEA.",
-   "note": "A customer can have several qualifying orders. Membership in the list still gives one row per customer.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT c.CustomerID, c.CompanyName\nFROM dbo.Customers AS c\nWHERE c.CustomerID IN (\n    SELECT o.CustomerID\n    FROM dbo.Orders AS o\n    WHERE o.OrderDate >= '1997-07-01'\n      AND o.OrderDate < '1997-08-01'\n      AND o.Freight >= 150\n)\nORDER BY c.CustomerID;"
-    }
-   ],
-   "short": "Customers with high-freight July orders",
-   "concepts": [
-    "subquery",
-    "filter"
-   ],
-   "difficulty": 1
-  },
-  {
-   "lesson": "SQ1",
-   "id": "SQ1.2",
-   "prompt": "Find USA-bound orders placed in October 1997 whose Freight is greater than the average Freight of all orders placed in October 1997, across every destination. Use a scalar subquery in WHERE and compare against the unrounded average. Return OrderID, ShipCountry, and Freight. Sort by Freight from highest to lowest, then OrderID.",
-   "hint": "",
-   "check": "3 rows. The orders, from highest freight to lowest, are 10713 (167.05), 10693 (139.34), and 10706 (135.63).",
-   "note": "The outer query narrows the list to USA-bound orders. The benchmark covers every destination in the same month.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT o.OrderID, o.ShipCountry, o.Freight\nFROM dbo.Orders AS o\nWHERE o.OrderDate >= '1997-10-01'\n  AND o.OrderDate < '1997-11-01'\n  AND o.ShipCountry = 'USA'\n  AND o.Freight > (\n      SELECT AVG(all_orders.Freight)\n      FROM dbo.Orders AS all_orders\n      WHERE all_orders.OrderDate >= '1997-10-01'\n        AND all_orders.OrderDate < '1997-11-01'\n  )\nORDER BY o.Freight DESC, o.OrderID;"
-    }
-   ],
-   "short": "USA freight above a monthly benchmark",
-   "concepts": [
-    "subquery",
-    "filter",
-    "aggregate"
-   ],
-   "difficulty": 2
-  },
-  {
-   "lesson": "SQ2",
-   "id": "SQ2.1",
-   "prompt": "For products in category 8 (Seafood), return ProductID, ProductName, and units_sold, the total Quantity across all order details for that product. Include only products with sales. Use a derived table that totals units per product before joining Products. Sort by units_sold from highest to lowest, then ProductID.",
-   "hint": "",
-   "check": "12 rows. Boston Crab Meat has the most units sold (1,103). Jack’s New England Clam Chowder is second with 981.",
-   "note": "The derived table gives each sold product one row, so the outer query can attach product names without another GROUP BY.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT p.ProductID, p.ProductName, sales.units_sold\nFROM (\n    SELECT od.ProductID, SUM(od.Quantity) AS units_sold\n    FROM dbo.[Order Details] AS od\n    GROUP BY od.ProductID\n) AS sales\nINNER JOIN dbo.Products AS p\n    ON p.ProductID = sales.ProductID\nWHERE p.CategoryID = 8\nORDER BY sales.units_sold DESC, p.ProductID;"
-    }
-   ],
-   "short": "Units sold for seafood products",
-   "concepts": [
-    "subquery",
-    "group-by",
-    "join"
-   ],
-   "difficulty": 2
-  },
-  {
-   "lesson": "SQ2",
-   "id": "SQ2.2",
-   "prompt": "For orders placed in 1997, return one row per ShipCountry with ShipCountry, total_orders, net_sales, and total_freight. Net sales are the sum of UnitPrice × Quantity × (1 − Discount). Every order contributes its Freight once. Use a derived table to total net sales per order before joining Orders. Include orders with no details if any, treating their sales as zero. Round both totals to 2 decimals and sort by ShipCountry.",
-   "hint": "",
-   "check": "21 rows. Germany has 64 orders, net sales of 117,320.16, and freight of 6,232.55. The USA has 60 orders, net sales of 114,845.26, and freight of 5,819.37.",
-   "note": "Freight lives on the order header. A direct join to individual order details repeats that freight for each line.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT o.ShipCountry,\n       COUNT(*) AS total_orders,\n       ROUND(SUM(ISNULL(sales.net_sales, 0)), 2) AS net_sales,\n       ROUND(SUM(o.Freight), 2) AS total_freight\nFROM dbo.Orders AS o\nLEFT JOIN (\n    SELECT od.OrderID,\n           SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS net_sales\n    FROM dbo.[Order Details] AS od\n    GROUP BY od.OrderID\n) AS sales\n    ON sales.OrderID = o.OrderID\nWHERE o.OrderDate >= '1997-01-01'\n  AND o.OrderDate < '1998-01-01'\nGROUP BY o.ShipCountry\nORDER BY o.ShipCountry;"
-    }
-   ],
-   "short": "Country sales and freight for 1997",
-   "concepts": [
-    "subquery",
-    "group-by",
-    "join",
+    "data-quality",
     "fan-out"
    ],
-   "difficulty": 3
-  },
-  {
-   "lesson": "SQ3",
-   "id": "SQ3.1",
-   "prompt": "For products in category 8 (Seafood), return ProductID, ProductName, UnitPrice, and avg_active_price. The benchmark is the average UnitPrice of all active products (Discontinued = 0) across all categories, rounded to 2 decimals. Use a scalar subquery in SELECT. Keep every Seafood product in the output. Sort by ProductID.",
-   "hint": "",
-   "check": "12 Seafood products. All rows show 26.73 for avg_active_price. Product 10, Ikura, has UnitPrice 31.00.",
-   "note": "The benchmark uses the same set of active products for every row. The outer query still shows discontinued Seafood products.",
+   "difficulty": 2,
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT p.ProductID,\n       p.ProductName,\n       p.UnitPrice,\n       (\n           SELECT ROUND(AVG(active.UnitPrice), 2)\n           FROM dbo.Products AS active\n           WHERE active.Discontinued = 0\n       ) AS avg_active_price\nFROM dbo.Products AS p\nWHERE p.CategoryID = 8\nORDER BY p.ProductID;"
+     "tsql": "SELECT 'Before join' AS Step, COUNT(*) AS RowsCounted, SUM(Freight) AS Freight\nFROM dbo.Orders\nWHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nUNION ALL\nSELECT 'After join', COUNT(*), SUM(o.Freight)\nFROM dbo.Orders AS o\nINNER JOIN dbo.[Order Details] AS d\n    ON d.OrderID = o.OrderID\nWHERE o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\nORDER BY Step;"
     }
-   ],
-   "short": "A price benchmark for Seafood",
-   "concepts": [
-    "subquery",
-    "select",
-    "aggregate"
-   ],
-   "difficulty": 2
+   ]
   },
   {
-   "lesson": "SQ3",
-   "id": "SQ3.2",
-   "prompt": "For each employee, return EmployeeID, LastName, austria_orders, and last_austria_ship_date. Count every order they took that was headed to Austria. Show the latest non-NULL ShippedDate for those orders. Keep employees with no Austria orders, showing zero for the count and NULL for the date. Use scalar subqueries in SELECT. Sort by EmployeeID.",
-   "hint": "",
-   "check": "9 rows. Davolio has 5 Austria orders and a latest ship date of 1998-04-01. Buchanan has 0 orders and a NULL date.",
-   "note": "COUNT returns zero for an empty set. MAX returns NULL when it has no dates to compare.",
+   "lesson": "CK2",
+   "id": "CK2.2",
+   "prompt": "A regional manager needs sales and freight side by side for Austria, Norway and Portugal, and the freight must match the order table.\n\nReturn: ShipCountry, Orders (number of orders), Sales (UnitPrice x Quantity x (1 - Discount), rounded to 2 decimals) and Freight (sum of Freight), for orders in dbo.Orders with a ShipCountry of 'Austria', 'Norway' or 'Portugal' and an OrderDate in 1997, using dbo.[Order Details] for Sales. Sort by ShipCountry.",
+   "hint": "Freight belongs to the order and sales to its lines. What should one row be when you add them up?",
+   "check": "3 countries.",
+   "note": "Bring the lines to one row per order before joining.",
+   "short": "Sales and freight, not doubled",
+   "concepts": [
+    "data-quality",
+    "fan-out",
+    "cte"
+   ],
+   "difficulty": 4,
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT e.EmployeeID,\n       e.LastName,\n       (\n           SELECT COUNT(*)\n           FROM dbo.Orders AS o\n           WHERE o.EmployeeID = e.EmployeeID\n             AND o.ShipCountry = 'Austria'\n       ) AS austria_orders,\n       (\n           SELECT MAX(o.ShippedDate)\n           FROM dbo.Orders AS o\n           WHERE o.EmployeeID = e.EmployeeID\n             AND o.ShipCountry = 'Austria'\n       ) AS last_austria_ship_date\nFROM dbo.Employees AS e\nORDER BY e.EmployeeID;"
+     "tsql": "WITH lines AS (\n    SELECT OrderID, SUM(UnitPrice * Quantity * (1 - Discount)) AS OrderSales\n    FROM dbo.[Order Details]\n    GROUP BY OrderID\n)\nSELECT o.ShipCountry,\n       COUNT(*) AS Orders,\n       ROUND(SUM(l.OrderSales), 2) AS Sales,\n       SUM(o.Freight) AS Freight\nFROM dbo.Orders AS o\nINNER JOIN lines AS l\n    ON l.OrderID = o.OrderID\nWHERE o.ShipCountry IN ('Austria', 'Norway', 'Portugal')\n  AND o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\nGROUP BY o.ShipCountry\nORDER BY o.ShipCountry;"
     }
-   ],
-   "short": "Employee shipment history for Austria",
-   "concepts": [
-    "subquery",
-    "select",
-    "correlated",
-    "aggregate",
-    "nulls"
-   ],
-   "difficulty": 3
+   ]
   },
   {
-   "lesson": "SQ4",
-   "id": "SQ4.1",
-   "prompt": "Find suppliers who carry at least one active product (Discontinued = 0) with a UnitPrice of $50 or more. Use EXISTS. Return SupplierID and CompanyName once per supplier. Sort by SupplierID.",
-   "hint": "",
-   "check": "5 suppliers. The SupplierID values are 7, 8, 18, 24, and 28.",
-   "note": "EXISTS only checks for a match. A supplier with several qualifying products still appears once.",
+   "lesson": "CK2",
+   "id": "CK2.3",
+   "prompt": "Marketing's last regional count did not add up to the customer total, because rows with no region were left out.\n\nReturn: Region (shown as 'No region' where Region is NULL) and Customers (how many), from dbo.Customers. Sort by Customers, largest first, then Region.",
+   "hint": "Empty values still form a group. Give it a name, and check the counts add to the whole table.",
+   "check": "The counts add to 91. 60 have no region.",
+   "note": "Every customer lands in exactly one row.",
+   "short": "Customers by region, all of them",
+   "concepts": [
+    "data-quality",
+    "nulls",
+    "group-by"
+   ],
+   "difficulty": 2,
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT s.SupplierID, s.CompanyName\nFROM dbo.Suppliers AS s\nWHERE EXISTS (\n    SELECT 1\n    FROM dbo.Products AS p\n    WHERE p.SupplierID = s.SupplierID\n      AND p.Discontinued = 0\n      AND p.UnitPrice >= 50\n)\nORDER BY s.SupplierID;"
+     "tsql": "SELECT ISNULL(Region, 'No region') AS Region, COUNT(*) AS Customers\nFROM dbo.Customers\nGROUP BY ISNULL(Region, 'No region')\nORDER BY Customers DESC, Region;"
     }
-   ],
-   "short": "Suppliers with premium active products",
-   "concepts": [
-    "subquery",
-    "exists",
-    "correlated"
-   ],
-   "difficulty": 2
-  },
-  {
-   "lesson": "SQ4",
-   "id": "SQ4.2",
-   "prompt": "Make a follow-up list of customers who ordered at least once in 1997 and have no order dated in 1998 in this dataset. Use EXISTS and NOT EXISTS. Return CustomerID and CompanyName once per customer. Sort by CustomerID.",
-   "hint": "",
-   "check": "7 customers. The first is FAMIA, Familia Arquibaldo. The last is VINET, Vins et alcools Chevalier.",
-   "note": "The data ends in May 1998, so the list reflects the orders recorded by that point.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT c.CustomerID, c.CompanyName\nFROM dbo.Customers AS c\nWHERE EXISTS (\n    SELECT 1\n    FROM dbo.Orders AS o\n    WHERE o.CustomerID = c.CustomerID\n      AND o.OrderDate >= '1997-01-01'\n      AND o.OrderDate < '1998-01-01'\n)\n  AND NOT EXISTS (\n    SELECT 1\n    FROM dbo.Orders AS o\n    WHERE o.CustomerID = c.CustomerID\n      AND o.OrderDate >= '1998-01-01'\n      AND o.OrderDate < '1999-01-01'\n)\nORDER BY c.CustomerID;"
-    }
-   ],
-   "short": "Customers with no order yet in 1998",
-   "concepts": [
-    "subquery",
-    "exists",
-    "correlated",
-    "anti-join",
-    "dates"
-   ],
-   "difficulty": 3
-  },
-  {
-   "lesson": "CO1",
-   "id": "CO1.1",
-   "prompt": "For products in CategoryID 1 or 2, return ProductID, CategoryID, UnitPrice, catalog_avg_price, and category_avg_price. The first benchmark is the average UnitPrice of the whole catalog. The second is the average UnitPrice of all products in the current product’s category. Use scalar subqueries and round both benchmarks to 2 decimals. Sort by CategoryID, then ProductID.",
-   "hint": "",
-   "check": "24 rows. The catalog average is 28.87 on every row. The category averages are 37.98 for CategoryID 1 and 23.06 for CategoryID 2.",
-   "note": "The catalog average repeats across both categories. The category average depends on the outer product’s CategoryID.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT p.ProductID,\n       p.CategoryID,\n       p.UnitPrice,\n       (\n           SELECT ROUND(AVG(all_products.UnitPrice), 2)\n           FROM dbo.Products AS all_products\n       ) AS catalog_avg_price,\n       (\n           SELECT ROUND(AVG(peer.UnitPrice), 2)\n           FROM dbo.Products AS peer\n           WHERE peer.CategoryID = p.CategoryID\n       ) AS category_avg_price\nFROM dbo.Products AS p\nWHERE p.CategoryID IN (1, 2)\nORDER BY p.CategoryID, p.ProductID;"
-    }
-   ],
-   "short": "Product prices against two benchmarks",
-   "concepts": [
-    "subquery",
-    "correlated",
-    "aggregate"
-   ],
-   "difficulty": 1
-  },
-  {
-   "lesson": "CO1",
-   "id": "CO1.2",
-   "prompt": "For products with CategoryID 1 or 2 and ProductID of 45 or less, find those with UnitsInStock above the average for their own category. The benchmark includes every product in the category, including product IDs above 45. Compare against the unrounded average. Return ProductID, CategoryID, UnitsInStock, and avg_category_stock rounded to 2 decimals. Sort by CategoryID, then ProductID. Use a correlated subquery to calculate the benchmark.",
-   "hint": "",
-   "check": "4 rows. Category 1 has products 34 and 39, each against an average of 46.58 units. Category 2 has products 4 and 6, each against an average of 42.25 units.",
-   "note": "Casting the stock count before AVG preserves the fractional average in SQL Server. Round the displayed value after making the comparison.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT stock.ProductID,\n       stock.CategoryID,\n       stock.UnitsInStock,\n       ROUND(stock.category_stock, 2) AS avg_category_stock\nFROM (\n    SELECT p.ProductID,\n           p.CategoryID,\n           p.UnitsInStock,\n           (\n               SELECT AVG(CAST(peer.UnitsInStock AS DECIMAL(12, 2)))\n               FROM dbo.Products AS peer\n               WHERE peer.CategoryID = p.CategoryID\n           ) AS category_stock\n    FROM dbo.Products AS p\n    WHERE p.CategoryID IN (1, 2)\n      AND p.ProductID <= 45\n) AS stock\nWHERE stock.UnitsInStock > stock.category_stock\nORDER BY stock.CategoryID, stock.ProductID;"
-    }
-   ],
-   "short": "Stock above the category average",
-   "concepts": [
-    "subquery",
-    "correlated",
-    "aggregate",
-    "filter"
-   ],
-   "difficulty": 2
+   ]
   },
   {
    "lesson": "CO2",
@@ -2541,466 +3921,475 @@
    "difficulty": 4
   },
   {
-   "lesson": "CT1",
-   "id": "CT1.1",
-   "prompt": "For orders placed in the first quarter of 1997, use one CTE to count orders by EmployeeID. Return EmployeeID and order_count for employees with at least 10 orders. Sort by order_count from highest to lowest, then EmployeeID.",
-   "hint": "",
-   "check": "4 rows. EmployeeIDs 3, 8, 4, and 1 appear in that order with 19, 19, 18, and 10 orders.",
-   "note": "The CTE and the derived table expose the same employee totals to the outer query. Here the difference is where you name the totals.",
-   "queries": [
-    {
-     "label": "CTE",
-     "tsql": "WITH employee_orders AS (\n    SELECT EmployeeID, COUNT(*) AS order_count\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1997-04-01'\n    GROUP BY EmployeeID\n)\nSELECT EmployeeID, order_count\nFROM employee_orders\nWHERE order_count >= 10\nORDER BY order_count DESC, EmployeeID;"
-    },
-    {
-     "label": "Same result with a derived table (for comparison: this task asks for a CTE)",
-     "compare_only": true,
-     "tsql": "SELECT EmployeeID, order_count\nFROM (\n    SELECT EmployeeID, COUNT(*) AS order_count\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1997-04-01'\n    GROUP BY EmployeeID\n) AS employee_orders\nWHERE order_count >= 10\nORDER BY order_count DESC, EmployeeID;"
-    }
-   ],
-   "short": "Employees with ten or more orders",
+   "lesson": "AN1",
+   "id": "AN1.1",
+   "prompt": "The sales director wants to invite the top quarter of 1997 buyers to a tasting.\n\nReturn: CustomerID and Spend (UnitPrice x Quantity x (1 - Discount) over 1997 orders, rounded to 2 decimals), for the customers in the first of four equal groups by Spend, highest first (ties by CustomerID). Only customers with a 1997 order are ranked. Use dbo.Orders and dbo.[Order Details]. Sort by Spend, highest first.",
+   "hint": "Get one total per customer before you cut the list into groups.",
+   "check": "22 customers.",
+   "note": "NTILE runs over one row per customer.",
+   "short": "Top quarter of customers",
    "concepts": [
+    "window",
+    "rank",
     "cte",
-    "group-by",
-    "filter"
+    "join"
    ],
-   "difficulty": 1
-  },
-  {
-   "lesson": "CT1",
-   "id": "CT1.2",
-   "prompt": "For orders shipped to Austria, use one CTE to calculate the number of days from OrderDate to ShippedDate. Return OrderID, OrderDate, ShippedDate, and days_to_ship for orders that took more than 10 days to ship. Leave out unshipped orders. Sort by days_to_ship from longest to shortest, then OrderID.",
-   "hint": "",
-   "check": "7 rows. Order 10427 took 35 days, the longest. Orders 10353 and 10489 each took 12 days and appear in that order.",
-   "note": "Naming the day calculation lets the outer query use that same value in its output, filter, and sort.",
+   "difficulty": 4,
    "queries": [
     {
      "label": "",
-     "tsql": "WITH shipments AS (\n    SELECT OrderID,\n           OrderDate,\n           ShippedDate,\n           DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship\n    FROM dbo.Orders\n    WHERE ShipCountry = 'Austria'\n      AND ShippedDate IS NOT NULL\n)\nSELECT OrderID, OrderDate, ShippedDate, days_to_ship\nFROM shipments\nWHERE days_to_ship > 10\nORDER BY days_to_ship DESC, OrderID;"
+     "tsql": "WITH spend AS (\n    SELECT o.CustomerID,\n           SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS Spend\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS d\n        ON d.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\n    GROUP BY o.CustomerID\n),\nquarters AS (\n    SELECT CustomerID, Spend,\n           NTILE(4) OVER (ORDER BY Spend DESC, CustomerID) AS Quarter\n    FROM spend\n)\nSELECT CustomerID, ROUND(Spend, 2) AS Spend\nFROM quarters\nWHERE Quarter = 1\nORDER BY Spend DESC, CustomerID;"
     }
-   ],
-   "short": "Slow shipments to Austria",
+   ]
+  },
+  {
+   "lesson": "AN1",
+   "id": "AN1.2",
+   "prompt": "A pricing analyst says averages are pulled up by a few dear products and wants the middle price instead.\n\nReturn: CategoryID and MedianPrice (the middle UnitPrice, or the average of the two middle ones), from dbo.Products, for CategoryID 1, 4 and 8. Sort by CategoryID.",
+   "hint": "The middle depends on how many products each category has.",
+   "check": "3 categories.",
+   "note": "Number and count inside each category, then average the middle rows.",
+   "short": "Median price per category",
    "concepts": [
-    "cte",
+    "window",
+    "row-number",
+    "cte"
+   ],
+   "difficulty": 4,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH numbered AS (\n    SELECT CategoryID, UnitPrice,\n           ROW_NUMBER() OVER (PARTITION BY CategoryID ORDER BY UnitPrice) AS n,\n           COUNT(*) OVER (PARTITION BY CategoryID) AS total\n    FROM dbo.Products\n    WHERE CategoryID IN (1, 4, 8)\n)\nSELECT CategoryID, AVG(UnitPrice) AS MedianPrice\nFROM numbered\nWHERE n IN ((total + 1) / 2, (total + 2) / 2)\nGROUP BY CategoryID\nORDER BY CategoryID;"
+    }
+   ]
+  },
+  {
+   "lesson": "AN1",
+   "id": "AN1.3",
+   "prompt": "The account manager for ERNSH wants to see how unusual each 1997 freight charge was among that customer's own orders.\n\nReturn: OrderID, Freight and PctRank (PERCENT_RANK of Freight, lowest is 0, rounded to 2 decimals), from dbo.Orders, for CustomerID 'ERNSH' and OrderDate in 1997. Sort by Freight, then OrderID.",
+   "hint": "Only this customer's 1997 orders should be in the comparison.",
+   "check": "15 orders; the smallest has 0 and the largest 1.",
+   "note": "The filter comes first, so the rank is among these orders only.",
+   "short": "Where each freight bill stands",
+   "concepts": [
+    "window",
+    "rank",
+    "dates"
+   ],
+   "difficulty": 2,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID, Freight,\n       ROUND(PERCENT_RANK() OVER (ORDER BY Freight), 2) AS PctRank\nFROM dbo.Orders\nWHERE CustomerID = 'ERNSH'\n  AND OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nORDER BY Freight, OrderID;"
+    }
+   ]
+  },
+  {
+   "lesson": "AN2",
+   "id": "AN2.1",
+   "prompt": "A sales manager is looking at how steadily people have been working since April 1998.\n\nReturn: EmployeeID and LongestRun (the most calendar days in a row with at least one order), from dbo.Orders, for OrderDate on or after '1998-04-01'. Sort by EmployeeID.",
+   "hint": "Each employee has their own runs. Find the runs first, then pick the longest.",
+   "check": "9 employees.",
+   "note": "Partition the numbering by employee, group into runs, then take the MAX.",
+   "short": "Longest run for each employee",
+   "concepts": [
+    "window",
+    "row-number",
     "dates",
-    "filter"
+    "cte"
    ],
-   "difficulty": 2
-  },
-  {
-   "lesson": "CT2",
-   "id": "CT2.1",
-   "prompt": "For orders placed in January 1997, use chained CTEs to total net sales per order and then per customer. Net sales are UnitPrice × Quantity × (1 − Discount) summed across order details. Return CustomerID, order_count (orders with details), and net_sales rounded to 2 decimals. Keep customers with more than $2,500 in net sales before rounding. Sort by unrounded customer sales from highest to lowest, then CustomerID.",
-   "hint": "",
-   "check": "6 rows. SIMOB leads with 11,188.40 from one order. ERNSH has 8,467.72 from three orders.",
-   "note": "The first CTE has one row per order. The second can count those rows to report the number of orders per customer.",
+   "difficulty": 5,
    "queries": [
     {
      "label": "",
-     "tsql": "WITH order_sales AS (\n    SELECT o.CustomerID,\n           o.OrderID,\n           SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS net_sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS od\n        ON od.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-01-01'\n      AND o.OrderDate < '1997-02-01'\n    GROUP BY o.CustomerID, o.OrderID\n),\ncustomer_sales AS (\n    SELECT CustomerID,\n           COUNT(*) AS order_count,\n           SUM(net_sales) AS customer_total\n    FROM order_sales\n    GROUP BY CustomerID\n)\nSELECT CustomerID,\n       order_count,\n       ROUND(customer_total, 2) AS net_sales\nFROM customer_sales\nWHERE customer_total > 2500\nORDER BY customer_total DESC, CustomerID;"
+     "tsql": "WITH days AS (\n    SELECT DISTINCT EmployeeID, OrderDate\n    FROM dbo.Orders\n    WHERE OrderDate >= '1998-04-01'\n),\nmarked AS (\n    SELECT EmployeeID,\n           DATEADD(day, -ROW_NUMBER() OVER (PARTITION BY EmployeeID ORDER BY OrderDate), OrderDate) AS Run\n    FROM days\n),\nruns AS (\n    SELECT EmployeeID, COUNT(*) AS Days\n    FROM marked\n    GROUP BY EmployeeID, Run\n)\nSELECT EmployeeID, MAX(Days) AS LongestRun\nFROM runs\nGROUP BY EmployeeID\nORDER BY EmployeeID;"
     }
-   ],
-   "short": "January customer sales",
+   ]
+  },
+  {
+   "lesson": "AN2",
+   "id": "AN2.2",
+   "prompt": "The dock lead wants the stretches in April 1998 when something shipped two or more days running.\n\nReturn: FirstDay, LastDay and Days, one row for each run of at least 2 calendar days with an order shipped (ShippedDate), in dbo.Orders. Sort by FirstDay.",
+   "hint": "Many orders can leave on one day. What should one row be before you look for runs?",
+   "check": "Each row is a run of two days or more.",
+   "note": "Distinct days, number them, group, then keep runs of 2 or more.",
+   "short": "Busy stretches on the dock",
    "concepts": [
-    "cte",
+    "window",
+    "row-number",
+    "dates",
+    "having"
+   ],
+   "difficulty": 4,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH days AS (\n    SELECT DISTINCT ShippedDate\n    FROM dbo.Orders\n    WHERE ShippedDate >= '1998-04-01' AND ShippedDate < '1998-05-01'\n),\nmarked AS (\n    SELECT ShippedDate,\n           DATEADD(day, -ROW_NUMBER() OVER (ORDER BY ShippedDate), ShippedDate) AS Run\n    FROM days\n)\nSELECT MIN(ShippedDate) AS FirstDay, MAX(ShippedDate) AS LastDay, COUNT(*) AS Days\nFROM marked\nGROUP BY Run\nHAVING COUNT(*) >= 2\nORDER BY FirstDay;"
+    }
+   ]
+  },
+  {
+   "lesson": "AN2",
+   "id": "AN2.3",
+   "prompt": "Customer service wants to know the longest quiet spell for HUNGO in 1998, and starts with the gap before every order.\n\nReturn: OrderID, OrderDate and DaysSince (days since the previous 1998 order; NULL for the first), from dbo.Orders, for CustomerID 'HUNGO' and OrderDate on or after '1998-01-01'. Sort by OrderDate, then OrderID.",
+   "hint": "Each row needs a date from the row before it.",
+   "check": "The first row has NULL.",
+   "note": "LAG reads the previous date; DATEDIFF measures the gap.",
+   "short": "Gap between HUNGO orders",
+   "concepts": [
+    "lag-lead",
+    "dates"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID, OrderDate,\n       DATEDIFF(day,\n                LAG(OrderDate) OVER (ORDER BY OrderDate, OrderID),\n                OrderDate) AS DaysSince\nFROM dbo.Orders\nWHERE CustomerID = 'HUNGO'\n  AND OrderDate >= '1998-01-01'\nORDER BY OrderDate, OrderID;"
+    }
+   ]
+  },
+  {
+   "lesson": "AN3",
+   "id": "AN3.1",
+   "prompt": "Marketing wants to know which customers first ordered in 1997 and whether each one returned.\n\nReturn: CustomerID, FirstOrder and CameBack (1 if there is an order on a later date than the first, otherwise 0), from dbo.Orders, for customers whose first order was in 1997. Sort by CustomerID.",
+   "hint": "The year test is about each customer's first order, not about every order.",
+   "check": "One row per customer who started in 1997.",
+   "note": "HAVING on MIN tests the first order.",
+   "short": "New in 1997",
+   "concepts": [
+    "having",
     "group-by",
+    "case",
+    "dates"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CustomerID,\n       MIN(OrderDate) AS FirstOrder,\n       CASE WHEN MAX(OrderDate) > MIN(OrderDate) THEN 1 ELSE 0 END AS CameBack\nFROM dbo.Orders\nGROUP BY CustomerID\nHAVING MIN(OrderDate) >= '1997-01-01' AND MIN(OrderDate) < '1998-01-01'\nORDER BY CustomerID;"
+    }
+   ]
+  },
+  {
+   "lesson": "AN3",
+   "id": "AN3.2",
+   "prompt": "The UK manager wants to know how long new customers take to order a second time.\n\nReturn: CustomerID, FirstOrder, SecondOrder and DaysToSecond, for customers whose Country is 'UK' and who have at least two orders, from dbo.Customers and dbo.Orders. Order the orders by OrderDate, then OrderID. Sort by CustomerID.",
+   "hint": "First and second are positions in each customer's own history.",
+   "check": "7 customers.",
+   "note": "Number the orders per customer, then put number 1 beside number 2.",
+   "short": "Time to the second order",
+   "concepts": [
+    "window",
+    "row-number",
     "join",
     "dates"
    ],
-   "difficulty": 2
-  },
-  {
-   "lesson": "CT2",
-   "id": "CT2.2",
-   "prompt": "For orders placed in January through March 1997, build a freight report using chained CTEs. Return order_month (the month number), ShipVia, carrier_freight, month_freight, and pct_of_month. Compare the carrier’s freight with the total freight across all carriers in the same month. Calculate the percent from unrounded totals and show NULL if the month’s freight is zero. Round both freight totals to 2 decimals and the percent to 1 decimal. Sort by order_month, then ShipVia.",
-   "hint": "",
-   "check": "9 rows. January freight totals 2,238.98. Carrier 1 accounts for 1,005.11, or 44.9% of January’s total.",
-   "note": "The carrier totals are grouped by month and carrier. Summing just those totals by month gives one benchmark per month to attach to each carrier row.",
+   "difficulty": 4,
    "queries": [
     {
      "label": "",
-     "tsql": "WITH freight_by_carrier AS (\n    SELECT MONTH(OrderDate) AS order_month,\n           ShipVia,\n           SUM(Freight) AS carrier_total\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1997-04-01'\n    GROUP BY MONTH(OrderDate), ShipVia\n),\nfreight_by_month AS (\n    SELECT order_month, SUM(carrier_total) AS month_total\n    FROM freight_by_carrier\n    GROUP BY order_month\n)\nSELECT c.order_month,\n       c.ShipVia,\n       ROUND(c.carrier_total, 2) AS carrier_freight,\n       ROUND(m.month_total, 2) AS month_freight,\n       ROUND(100.0 * c.carrier_total / NULLIF(m.month_total, 0), 1) AS pct_of_month\nFROM freight_by_carrier AS c\nINNER JOIN freight_by_month AS m\n    ON m.order_month = c.order_month\nORDER BY c.order_month, c.ShipVia;"
+     "tsql": "WITH numbered AS (\n    SELECT o.CustomerID, o.OrderDate,\n           ROW_NUMBER() OVER (PARTITION BY o.CustomerID ORDER BY o.OrderDate, o.OrderID) AS n\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.Customers AS c\n        ON c.CustomerID = o.CustomerID\n    WHERE c.Country = 'UK'\n)\nSELECT f.CustomerID,\n       f.OrderDate AS FirstOrder,\n       s.OrderDate AS SecondOrder,\n       DATEDIFF(day, f.OrderDate, s.OrderDate) AS DaysToSecond\nFROM numbered AS f\nINNER JOIN numbered AS s\n    ON s.CustomerID = f.CustomerID AND s.n = 2\nWHERE f.n = 1\nORDER BY f.CustomerID;"
     }
-   ],
-   "short": "Carrier freight share by month",
+   ]
+  },
+  {
+   "lesson": "AN3",
+   "id": "AN3.3",
+   "prompt": "Finance wants to see whether customers who started between April and December 1997 were still buying in 1998.\n\nReturn: FirstMonth (the first day of the month of the first order), NewCustomers and OrderedIn1998 (how many of them have an order dated in 1998), from dbo.Orders, for first orders from April through December 1997. Sort by FirstMonth.",
+   "hint": "Decide what you need to know about each customer before counting months.",
+   "check": "One row for each month that had a new customer.",
+   "note": "One row per customer, then group by first month.",
+   "short": "Starters later in 1997",
    "concepts": [
     "cte",
-    "group-by",
-    "join",
     "dates",
-    "safe-divide"
+    "conditional-agg"
+   ],
+   "difficulty": 4,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH firsts AS (\n    SELECT CustomerID, MIN(OrderDate) AS FirstOrder, MAX(OrderDate) AS LastOrder\n    FROM dbo.Orders\n    GROUP BY CustomerID\n)\nSELECT DATEFROMPARTS(YEAR(FirstOrder), MONTH(FirstOrder), 1) AS FirstMonth,\n       COUNT(*) AS NewCustomers,\n       SUM(CASE WHEN LastOrder >= '1998-01-01' THEN 1 ELSE 0 END) AS OrderedIn1998\nFROM firsts\nWHERE FirstOrder >= '1997-04-01' AND FirstOrder < '1998-01-01'\nGROUP BY DATEFROMPARTS(YEAR(FirstOrder), MONTH(FirstOrder), 1)\nORDER BY FirstMonth;"
+    }
+   ]
+  },
+  {
+   "lesson": "AN4",
+   "id": "AN4.1",
+   "prompt": "HR wants the whole company listed with each person's manager and how far down they sit.\n\nReturn: LastName, Manager (the manager's LastName) and Lvl (1 for people who report to the top person), from dbo.Employees. Leave out the person with no manager. Sort by Lvl, then LastName.",
+   "hint": "Levels are counted from the person who reports to nobody.",
+   "check": "8 people.",
+   "note": "A recursive CTE gives the level, a join gives the manager's name.",
+   "short": "Everyone with their manager",
+   "concepts": [
+    "cte",
+    "join"
+   ],
+   "difficulty": 4,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH team AS (\n    SELECT EmployeeID, LastName, ReportsTo, 0 AS Lvl\n    FROM dbo.Employees\n    WHERE ReportsTo IS NULL\n    UNION ALL\n    SELECT e.EmployeeID, e.LastName, e.ReportsTo, t.Lvl + 1\n    FROM dbo.Employees AS e\n    INNER JOIN team AS t\n        ON e.ReportsTo = t.EmployeeID\n)\nSELECT t.LastName, m.LastName AS Manager, t.Lvl\nFROM team AS t\nINNER JOIN dbo.Employees AS m\n    ON m.EmployeeID = t.ReportsTo\nORDER BY t.Lvl, t.LastName;"
+    }
+   ]
+  },
+  {
+   "lesson": "AN4",
+   "id": "AN4.2",
+   "prompt": "The same HR team wants a headcount for each layer of the company.\n\nReturn: Lvl (0 for the person who reports to nobody) and People (how many), from dbo.Employees. Sort by Lvl.",
+   "hint": "Each person needs a level before anyone can be counted.",
+   "check": "3 levels.",
+   "note": "Walk the tree, then group on the level.",
+   "short": "People at each level",
+   "concepts": [
+    "cte",
+    "group-by"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH team AS (\n    SELECT EmployeeID, 0 AS Lvl\n    FROM dbo.Employees\n    WHERE ReportsTo IS NULL\n    UNION ALL\n    SELECT e.EmployeeID, t.Lvl + 1\n    FROM dbo.Employees AS e\n    INNER JOIN team AS t\n        ON e.ReportsTo = t.EmployeeID\n)\nSELECT Lvl, COUNT(*) AS People\nFROM team\nGROUP BY Lvl\nORDER BY Lvl;"
+    }
+   ]
+  },
+  {
+   "lesson": "AN4",
+   "id": "AN4.3",
+   "prompt": "Operations wants orders per day for April 20 to May 3, 1998, and the empty days must show.\n\nReturn: Day and Orders (how many were placed that day, 0 if none), from dbo.Orders (OrderDate), for every day from April 20 to May 3, 1998. Sort by Day.",
+   "hint": "A day with no orders has no row in the table. Where will its row come from?",
+   "check": "14 rows.",
+   "note": "Build the days, then LEFT JOIN the orders to them.",
+   "short": "Every day, two weeks",
+   "concepts": [
+    "cte",
+    "dates",
+    "join"
+   ],
+   "difficulty": 4,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH days AS (\n    SELECT CAST('1998-04-20' AS DATE) AS Day\n    UNION ALL\n    SELECT DATEADD(day, 1, Day)\n    FROM days\n    WHERE Day < '1998-05-03'\n)\nSELECT d.Day, COUNT(o.OrderID) AS Orders\nFROM days AS d\nLEFT JOIN dbo.Orders AS o\n    ON o.OrderDate = d.Day\nGROUP BY d.Day\nORDER BY d.Day;"
+    }
+   ]
+  },
+  {
+   "lesson": "CH",
+   "id": "C1",
+   "prompt": "Order size buckets. Step 1: net value per order from dbo.[Order Details] (UnitPrice x Quantity x (1 - Discount), summed so there is one row per order). Step 2: band each order: \"Large\" for $2,000 or more, \"Medium\" for $500 or more, otherwise \"Small\". Step 3: for each band show the number of orders, the total value and its share of all value as a percent. Round the share to 2 decimals. Return: size_band, order_count, total_value, pct_of_value.",
+   "hint": "",
+   "check": "Order counts add up to 830, and the shares to 100%.",
+   "note": "Aggregate to one row per order first, then band. Banding the lines would band lines, not orders: the grain question.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH order_values AS (\n    SELECT\n        OrderID,\n        SUM(UnitPrice * Quantity * (1 - Discount)) AS order_value\n    FROM dbo.[Order Details]\n    GROUP BY OrderID\n),\nbanded AS (\n    SELECT\n        OrderID,\n        order_value,\n        CASE\n            WHEN order_value >= 2000 THEN 'Large'\n            WHEN order_value >= 500  THEN 'Medium'\n            ELSE 'Small'\n        END AS size_band\n    FROM order_values\n)\nSELECT\n    size_band,\n    COUNT(*)         AS order_count,\n    SUM(order_value) AS total_value,\n    ROUND(100.0 * SUM(order_value) / SUM(SUM(order_value)) OVER (), 2) AS pct_of_value\nFROM banded\nGROUP BY size_band;"
+    }
+   ],
+   "short": "Order size buckets",
+   "concepts": [
+    "case",
+    "aggregate",
+    "group-by",
+    "subquery"
    ],
    "difficulty": 3
   },
   {
-   "lesson": "CT3",
-   "id": "CT3.1",
-   "prompt": "For carriers that handled orders in both July and August 1997, return ShipVia, july_freight, august_freight, and freight_change (August minus July). Use one CTE that totals freight by month and carrier, and refer to it twice in the final query. Round the three amounts to 2 decimals after calculating the change. Sort by ShipVia.",
-   "hint": "",
-   "check": "3 rows. Carrier 2 drops from 1,412.22 in July to 626.29 in August, a change of −785.93. Carrier 3 rises by 1,353.81.",
-   "note": "Each reference uses the same monthly summary. The month filters decide which row is on the July side and which is on the August side.",
+   "lesson": "CH",
+   "id": "C2",
+   "prompt": "Category inventory review (dbo.Products). For each category: number of products, number discontinued, total inventory value (UnitPrice x UnitsInStock), and its share of the whole inventory (all categories) as a percent, rounded to 2 decimals. Then keep only categories with more than 5 products; the share stays a share of everything. Return: CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory.",
+   "hint": "Work out the share before you filter on product count, then filter.",
+   "check": "",
+   "note": "The share is calculated before the filter, so it stays a share of the whole inventory. Discontinued is a bit type, which SQL Server can't SUM directly, so the CASE converts it.",
    "queries": [
     {
      "label": "",
-     "tsql": "WITH monthly_freight AS (\n    SELECT MONTH(OrderDate) AS order_month,\n           ShipVia,\n           SUM(Freight) AS freight_total\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-07-01'\n      AND OrderDate < '1997-09-01'\n    GROUP BY MONTH(OrderDate), ShipVia\n)\nSELECT july.ShipVia,\n       ROUND(july.freight_total, 2) AS july_freight,\n       ROUND(august.freight_total, 2) AS august_freight,\n       ROUND(august.freight_total - july.freight_total, 2) AS freight_change\nFROM monthly_freight AS july\nINNER JOIN monthly_freight AS august\n    ON august.ShipVia = july.ShipVia\nWHERE july.order_month = 7\n  AND august.order_month = 8\nORDER BY july.ShipVia;"
+     "tsql": "WITH category_stats AS (\n    SELECT CategoryID,\n           COUNT(*)                                          AS product_count,\n           SUM(CASE WHEN Discontinued = 1 THEN 1 ELSE 0 END) AS discontinued_count,\n           SUM(UnitPrice * UnitsInStock)                     AS inventory_value,\n           ROUND(100.0 * SUM(UnitPrice * UnitsInStock) / SUM(SUM(UnitPrice * UnitsInStock)) OVER (), 2) AS pct_of_inventory\n    FROM dbo.Products\n    GROUP BY CategoryID\n)\nSELECT CategoryID, product_count, discontinued_count, inventory_value, pct_of_inventory\nFROM category_stats\nWHERE product_count > 5;"
     }
    ],
-   "short": "Compare freight in July and August",
+   "short": "Category inventory review",
    "concepts": [
-    "cte",
-    "group-by",
-    "join",
-    "dates"
+    "aggregate",
+    "conditional-agg",
+    "having"
    ],
    "difficulty": 3
   },
   {
-   "lesson": "CT3",
-   "id": "CT3.2",
-   "prompt": "For orders placed in 1997, report countries with at least 3 late shipments. An order counts as late when ShippedDate is after RequiredDate. Return ShipCountry, late_orders, and pct_of_all_late, the country’s share of late shipments across all destinations, rounded to 1 decimal. Use a CTE with one row per country and refer to it twice to get the country counts and the overall benchmark. Sort by late_orders from most to fewest, then ShipCountry.",
-   "hint": "",
-   "check": "4 rows. Germany, UK, and USA each have 4 late orders at 18.2% apiece. Brazil has 3 late orders at 13.6%. The full count is 22.",
-   "note": "Compute the total from all country rows. The display cutoff belongs on the country rows in the final report, so smaller countries still count toward the benchmark.",
+   "lesson": "CH",
+   "id": "C3",
+   "prompt": "Employee scorecard (dbo.Orders). For each employee: total orders (all of them), late percentage, average days from OrderDate to ShippedDate (shipped orders only, with decimals), and total freight. Late = ShippedDate after RequiredDate, as a percent of that employee's shipped orders (unshipped orders aren't late yet). Round both percentages and averages to 2 decimals. Return: EmployeeID, total_orders, late_pct_of_shipped, avg_days_to_ship, total_freight.",
+   "hint": "DATEDIFF returns whole numbers; multiply by 1.0 before AVG if you want decimals.",
+   "check": "",
+   "note": "Unshipped orders aren't late yet, so the late percentage uses shipped orders as the denominator. DATEDIFF returns whole numbers, so * 1.0 stops AVG from rounding down.",
    "queries": [
     {
      "label": "",
-     "tsql": "WITH country_late AS (\n    SELECT ShipCountry,\n           SUM(CASE WHEN ShippedDate > RequiredDate THEN 1 ELSE 0 END) AS late_orders\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1998-01-01'\n    GROUP BY ShipCountry\n)\nSELECT c.ShipCountry,\n       c.late_orders,\n       ROUND(100.0 * c.late_orders / NULLIF(t.all_late, 0), 1) AS pct_of_all_late\nFROM country_late AS c\nCROSS JOIN (\n    SELECT SUM(late_orders) AS all_late\n    FROM country_late\n) AS t\nWHERE c.late_orders >= 3\nORDER BY c.late_orders DESC, c.ShipCountry;"
+     "tsql": "SELECT EmployeeID,\n       COUNT(*) AS total_orders,\n       ROUND(100.0 * COUNT(CASE WHEN ShippedDate > RequiredDate THEN 1 END)\n             / NULLIF(COUNT(ShippedDate), 0), 2)        AS late_pct_of_shipped,\n       ROUND(AVG(DATEDIFF(day, OrderDate, ShippedDate) * 1.0), 2) AS avg_days_to_ship,\n       SUM(Freight)                                     AS total_freight\nFROM dbo.Orders\nGROUP BY EmployeeID;"
     }
    ],
-   "short": "Country share of late shipments",
+   "short": "Employee scorecard",
+   "concepts": [
+    "conditional-agg",
+    "dates",
+    "nulls"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "CH",
+   "id": "C4",
+   "prompt": "The operations manager is renegotiating with the shipping companies and wants to see how often each one delivered late in 1997.\n\nReturn: CompanyName (the shipper), Shipped (orders shipped), Late (orders whose ShippedDate is after RequiredDate) and LatePct (Late as a percent of Shipped, rounded to 1 decimal), for ShippedDate in 1997, from dbo.Orders and dbo.Shippers (Orders.ShipVia is the ShipperID). Sort by CompanyName.",
+   "hint": "Each order is either late or not. How do you count only the ones that are, beside all of them?",
+   "check": "3 shippers.",
+   "note": "A percent from whole numbers needs a decimal in the sum.",
+   "short": "Shipping companies, on time or not",
+   "concepts": [
+    "join",
+    "conditional-agg",
+    "dates"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT s.CompanyName,\n       COUNT(*) AS Shipped,\n       SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) AS Late,\n       ROUND(100.0 * SUM(CASE WHEN o.ShippedDate > o.RequiredDate THEN 1 ELSE 0 END) / COUNT(*), 1) AS LatePct\nFROM dbo.Orders AS o\nINNER JOIN dbo.Shippers AS s\n    ON s.ShipperID = o.ShipVia\nWHERE o.ShippedDate >= '1997-01-01' AND o.ShippedDate < '1998-01-01'\nGROUP BY s.CompanyName\nORDER BY s.CompanyName;"
+    }
+   ]
+  },
+  {
+   "lesson": "CH",
+   "id": "C5",
+   "prompt": "HR is preparing 1997 reviews and wants every employee with their manager's name and their order count.\n\nReturn: Employee (last name, a comma, a space, first name, as in 'Davolio, Nancy'), Manager (the manager's LastName, or 'None' for someone with no manager) and Orders1997 (orders with an OrderDate in 1997), for every employee in dbo.Employees. ReportsTo holds the manager's EmployeeID; orders are in dbo.Orders. Sort by Orders1997, most first, then Employee.",
+   "hint": "Check two things before you send it: is everyone there, including the person at the top, and would an employee with no orders still appear?",
+   "check": "9 employees.",
+   "note": "The same table serves as employee and manager.",
+   "short": "Who reports to whom, and how busy",
+   "concepts": [
+    "join",
+    "text",
+    "nulls",
+    "dates"
+   ],
+   "difficulty": 3,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CONCAT(e.LastName, ', ', e.FirstName) AS Employee,\n       ISNULL(m.LastName, 'None') AS Manager,\n       COUNT(o.OrderID) AS Orders1997\nFROM dbo.Employees AS e\nLEFT JOIN dbo.Employees AS m\n    ON m.EmployeeID = e.ReportsTo\nLEFT JOIN dbo.Orders AS o\n    ON o.EmployeeID = e.EmployeeID\n   AND o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\nGROUP BY e.EmployeeID, e.LastName, e.FirstName, m.LastName\nORDER BY Orders1997 DESC, Employee;"
+    }
+   ]
+  },
+  {
+   "lesson": "CH",
+   "id": "C6",
+   "prompt": "The trade team is planning visits to countries where the company has both customers and suppliers.\n\nReturn: Country, Customers (number in dbo.Customers) and Suppliers (number in dbo.Suppliers), only for countries with at least one of each. Sort by Customers, most first, then Country.",
+   "hint": "Counting two tables at once by joining them multiplies rows. Is there another way to bring them together?",
+   "check": "12 countries.",
+   "note": "One list with a label, then conditional counts, avoids the doubled rows of a join.",
+   "short": "Countries where we both buy and sell",
    "concepts": [
     "cte",
     "conditional-agg",
-    "group-by",
-    "safe-divide"
+    "having"
    ],
-   "difficulty": 3
-  },
-  {
-   "lesson": "CT4",
-   "id": "CT4.1",
-   "prompt": "For orders to France and Germany placed in October through December 1997, find the two customers with the highest net sales in each ShipCountry. Net sales are UnitPrice × Quantity × (1 − Discount) summed across order details. Build the report using chained CTEs. Rank by unrounded net sales, break ties by CustomerID, and return ShipCountry, CustomerID, net_sales rounded to 2 decimals, and customer_rank (1 is highest). Sort by ShipCountry, then customer_rank.",
-   "hint": "",
-   "check": "4 rows. FOLIG leads France at 4,303.00, and QUICK leads Germany at 22,690.58. BONAP and KOENE take second place in their destinations.",
-   "note": "One row per destination and customer is the input to the rank. The final filter keeps the top two rows from each destination.",
+   "difficulty": 4,
    "queries": [
     {
      "label": "",
-     "tsql": "WITH customer_sales AS (\n    SELECT o.ShipCountry,\n           o.CustomerID,\n           SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS od\n        ON od.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-10-01'\n      AND o.OrderDate < '1998-01-01'\n      AND o.ShipCountry IN ('France', 'Germany')\n    GROUP BY o.ShipCountry, o.CustomerID\n),\nranked AS (\n    SELECT ShipCountry,\n           CustomerID,\n           sales,\n           ROW_NUMBER() OVER (\n               PARTITION BY ShipCountry\n               ORDER BY sales DESC, CustomerID\n           ) AS customer_rank\n    FROM customer_sales\n)\nSELECT ShipCountry,\n       CustomerID,\n       ROUND(sales, 2) AS net_sales,\n       customer_rank\nFROM ranked\nWHERE customer_rank <= 2\nORDER BY ShipCountry, customer_rank;"
+     "tsql": "WITH partners AS (\n    SELECT Country, 'Customer' AS Kind FROM dbo.Customers\n    UNION ALL\n    SELECT Country, 'Supplier' FROM dbo.Suppliers\n)\nSELECT Country,\n       SUM(CASE WHEN Kind = 'Customer' THEN 1 ELSE 0 END) AS Customers,\n       SUM(CASE WHEN Kind = 'Supplier' THEN 1 ELSE 0 END) AS Suppliers\nFROM partners\nGROUP BY Country\nHAVING SUM(CASE WHEN Kind = 'Customer' THEN 1 ELSE 0 END) > 0\n   AND SUM(CASE WHEN Kind = 'Supplier' THEN 1 ELSE 0 END) > 0\nORDER BY Customers DESC, Country;"
     }
+   ]
+  },
+  {
+   "lesson": "CH",
+   "id": "C7",
+   "prompt": "An account manager wants to win back customers who have not ordered for a while. Treat May 6, 1998 as today.\n\nReturn: CompanyName, LastOrder (latest OrderDate), DaysQuiet (days from LastOrder to May 6, 1998) and Sales (all their UnitPrice x Quantity x (1 - Discount), rounded to 2 decimals), for customers with at least one order whose latest order is more than 90 days before May 6, 1998. Use dbo.Customers, dbo.Orders and dbo.[Order Details]. Sort by Sales, highest first.",
+   "hint": "The quiet test is about each customer's latest order, not about single orders. What would filtering the orders first do to it?",
+   "check": "Only customers whose latest order is older than 90 days.",
+   "note": "The test on the latest date belongs after grouping.",
+   "short": "Accounts gone quiet",
+   "concepts": [
+    "join",
+    "having",
+    "dates",
+    "group-by"
    ],
-   "short": "Top customer sales by destination",
+   "difficulty": 4,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT c.CompanyName,\n       MAX(o.OrderDate) AS LastOrder,\n       DATEDIFF(day, MAX(o.OrderDate), '1998-05-06') AS DaysQuiet,\n       ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS Sales\nFROM dbo.Customers AS c\nINNER JOIN dbo.Orders AS o\n    ON o.CustomerID = c.CustomerID\nINNER JOIN dbo.[Order Details] AS d\n    ON d.OrderID = o.OrderID\nGROUP BY c.CustomerID, c.CompanyName\nHAVING DATEDIFF(day, MAX(o.OrderDate), '1998-05-06') > 90\nORDER BY Sales DESC, c.CompanyName;"
+    }
+   ]
+  },
+  {
+   "lesson": "CH",
+   "id": "C8",
+   "prompt": "The buyer for Beverages, Dairy Products and Seafood wants the three best-selling products of 1997 in each, with how much of the category each one brought in.\n\nReturn: CategoryName, ProductName, Sales (UnitPrice x Quantity x (1 - Discount) from dbo.[Order Details], for orders with an OrderDate in 1997, rounded to 2 decimals) and SharePct (that product's percent of all 1997 sales in its category, rounded to 1 decimal). CategoryName is spelled 'Beverages', 'Dairy Products' and 'Seafood'. Sort by CategoryName, then Sales, highest first.",
+   "hint": "The share is of the whole category, not of the three you keep. In what order do those two things have to happen?",
+   "check": "9 rows, three per category.",
+   "note": "Work out the share before you drop the other products.",
+   "short": "Best sellers in three categories",
    "concepts": [
     "cte",
-    "row-number",
-    "partition-by",
-    "group-by",
-    "dates"
+    "join",
+    "share-of-total",
+    "top-n-per-group"
    ],
-   "difficulty": 4
-  },
-  {
-   "lesson": "CT4",
-   "id": "CT4.2",
-   "prompt": "For orders placed in 1997, find each carrier’s two busiest month ranks based on number of orders. Months with the same count share a rank, and the next distinct count gets the next consecutive rank. Use chained CTEs. Return ShipVia, order_month (the month number), order_count, and month_rank (1 is busiest). Sort by ShipVia, month_rank, then order_month.",
-   "hint": "",
-   "check": "7 rows. Carrier 1 has rank 1 in December with 16 orders. January and September share rank 2 at 14 orders each.",
-   "note": "DENSE_RANK gives the same position to months with equal counts and keeps the ranks consecutive. More than two months can qualify for a carrier.",
+   "difficulty": 5,
    "queries": [
     {
      "label": "",
-     "tsql": "WITH carrier_months AS (\n    SELECT ShipVia,\n           MONTH(OrderDate) AS order_month,\n           COUNT(*) AS order_count\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1998-01-01'\n    GROUP BY ShipVia, MONTH(OrderDate)\n),\nranked AS (\n    SELECT ShipVia,\n           order_month,\n           order_count,\n           DENSE_RANK() OVER (\n               PARTITION BY ShipVia\n               ORDER BY order_count DESC\n           ) AS month_rank\n    FROM carrier_months\n)\nSELECT ShipVia, order_month, order_count, month_rank\nFROM ranked\nWHERE month_rank <= 2\nORDER BY ShipVia, month_rank, order_month;"
+     "tsql": "WITH product_sales AS (\n    SELECT c.CategoryName, p.ProductName,\n           SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS Sales\n    FROM dbo.[Order Details] AS d\n    INNER JOIN dbo.Orders AS o ON o.OrderID = d.OrderID\n    INNER JOIN dbo.Products AS p ON p.ProductID = d.ProductID\n    INNER JOIN dbo.Categories AS c ON c.CategoryID = p.CategoryID\n    WHERE o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\n      AND c.CategoryName IN ('Beverages', 'Dairy Products', 'Seafood')\n    GROUP BY c.CategoryName, p.ProductName\n),\nranked AS (\n    SELECT CategoryName, ProductName, Sales,\n           100.0 * Sales / SUM(Sales) OVER (PARTITION BY CategoryName) AS SharePct,\n           ROW_NUMBER() OVER (PARTITION BY CategoryName ORDER BY Sales DESC, ProductName) AS Place\n    FROM product_sales\n)\nSELECT CategoryName, ProductName, ROUND(Sales, 2) AS Sales, ROUND(SharePct, 1) AS SharePct\nFROM ranked\nWHERE Place <= 3\nORDER BY CategoryName, Sales DESC;"
     }
-   ],
-   "short": "Busiest shipping months by carrier",
+   ]
+  },
+  {
+   "lesson": "CH",
+   "id": "C9",
+   "prompt": "The finance director wants 1997 on one page: each month's sales and how it moved from the month before.\n\nReturn: MonthStart (the first day of the month), Sales (UnitPrice x Quantity x (1 - Discount) for orders with that month's OrderDate, rounded to 2 decimals), ChangePct (percent change from the month before, rounded to 1 decimal; NULL for January 1997) and Note ('Up', 'Down' or 'First'), for OrderDate in 1997. Sort by MonthStart.",
+   "hint": "Get one row per month right first. Each month then needs one number from the row before it.",
+   "check": "12 rows; January shows First.",
+   "note": "Totals first, then look back one row.",
+   "short": "The year, month by month",
    "concepts": [
     "cte",
-    "dense-rank",
-    "partition-by",
-    "group-by",
+    "dates",
+    "lag-lead",
+    "case"
+   ],
+   "difficulty": 5,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH monthly AS (\n    SELECT DATEFROMPARTS(YEAR(o.OrderDate), MONTH(o.OrderDate), 1) AS MonthStart,\n           SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS Sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\n    GROUP BY DATEFROMPARTS(YEAR(o.OrderDate), MONTH(o.OrderDate), 1)\n),\nmoved AS (\n    SELECT MonthStart, Sales,\n           LAG(Sales) OVER (ORDER BY MonthStart) AS Before\n    FROM monthly\n)\nSELECT MonthStart,\n       ROUND(Sales, 2) AS Sales,\n       ROUND(100.0 * (Sales - Before) / Before, 1) AS ChangePct,\n       CASE WHEN Before IS NULL THEN 'First'\n            WHEN Sales > Before THEN 'Up'\n            ELSE 'Down' END AS Note\nFROM moved\nORDER BY MonthStart;"
+    }
+   ]
+  },
+  {
+   "lesson": "CH",
+   "id": "C10",
+   "prompt": "For the yearly review, the managing director asks one question: did the customers who spent the most in 1997 keep buying in 1998?\n\nPut every customer with a 1997 order into one of two groups by their 1997 sales (UnitPrice x Quantity x (1 - Discount)): 'Top 20' for the 20 biggest (ties by CustomerID), 'Others' for the rest.\n\nReturn: CustomerGroup ('Top 20' or 'Others'), Customers (how many), Sales (the group's 1997 sales, rounded to 2 decimals), Returned (how many ordered at least once in 1998) and ReturnedPct (Returned as a percent of Customers, rounded to 1 decimal). Use dbo.Orders and dbo.[Order Details]. Sort by Sales, highest first.",
+   "hint": "Write down what one row means at each stage: a customer’s total, then a customer’s group, then a group. Make sure nobody is counted twice on the way.",
+   "check": "2 rows; the first is Top 20, with 20 customers.",
+   "note": "One row per customer first, then a group for each, then a yes or no for 1998. The 20 biggest brought in most of the sales, yet both groups came back at about the same rate.",
+   "short": "Do the big customers stay?",
+   "concepts": [
+    "cte",
+    "join",
+    "rank",
+    "conditional-agg",
     "dates"
    ],
-   "difficulty": 4
-  },
-  {
-   "lesson": "FQ1",
-   "id": "FQ1.1",
-   "seek": "Osaka",
-   "found": "Mayumi's is the supplier in Osaka.",
-   "prompt": "List every supplier with its city. Then find the one in Osaka in your list.\n\nReturn: CompanyName and City for every supplier (table dbo.Suppliers).",
-   "hint": "Name the two columns after `SELECT`, with a comma between them. Then `FROM` and the table.",
-   "check": "29 rows and 2 columns. Find Osaka in the City column.",
-   "note": "It is Mayumi's. Every supplier is still listed; you only chose which facts to see.",
+   "difficulty": 5,
    "queries": [
     {
      "label": "",
-     "tsql": "SELECT CompanyName,\n       City\nFROM dbo.Suppliers;"
+     "tsql": "WITH spend AS (\n    SELECT o.CustomerID,\n           SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS Sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS d ON d.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\n    GROUP BY o.CustomerID\n),\nranked AS (\n    SELECT CustomerID, Sales,\n           ROW_NUMBER() OVER (ORDER BY Sales DESC, CustomerID) AS Place\n    FROM spend\n),\ngrouped AS (\n    SELECT CustomerID, Sales,\n           CASE WHEN Place <= 20 THEN 'Top 20' ELSE 'Others' END AS CustomerGroup\n    FROM ranked\n),\nlater AS (\n    SELECT DISTINCT CustomerID\n    FROM dbo.Orders\n    WHERE OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'\n)\nSELECT g.CustomerGroup,\n       COUNT(*) AS Customers,\n       ROUND(SUM(g.Sales), 2) AS Sales,\n       COUNT(l.CustomerID) AS Returned,\n       ROUND(100.0 * COUNT(l.CustomerID) / COUNT(*), 1) AS ReturnedPct\nFROM grouped AS g\nLEFT JOIN later AS l ON l.CustomerID = g.CustomerID\nGROUP BY g.CustomerGroup\nORDER BY Sales DESC;"
     }
-   ],
-   "short": "List suppliers, find Osaka",
-   "concepts": [
-    "select"
-   ],
-   "difficulty": 1
-  },
-  {
-   "lesson": "FQ1",
-   "id": "FQ1.2",
-   "seek": "Nancy",
-   "found": "Nancy is based in Seattle.",
-   "prompt": "List every employee with their city. Then find Nancy in your list.\n\nReturn: FirstName and City for every employee (table dbo.Employees).",
-   "hint": "Two column names after `SELECT`, then `FROM` and the table.",
-   "check": "9 rows and 2 columns. Find Nancy in the FirstName column.",
-   "note": "Nancy is in Seattle. Each row is one person, so her city sits right beside her name.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT FirstName,\n       City\nFROM dbo.Employees;"
-    }
-   ],
-   "short": "List staff, find Nancy",
-   "concepts": [
-    "select"
-   ],
-   "difficulty": 1
-  },
-  {
-   "lesson": "FQ1",
-   "id": "FQ1.3",
-   "prompt": "Build a contact list of suppliers.\n\nReturn: CompanyName, ContactName and ContactTitle, in that order, for every supplier (table dbo.Suppliers).",
-   "hint": "List the three column names after SELECT, separated by commas.",
-   "check": "29 rows and 3 columns, in the order CompanyName, ContactName, ContactTitle.",
-   "note": "Picking columns never removes rows, so you still get all 29 suppliers.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT CompanyName,\n       ContactName,\n       ContactTitle\nFROM dbo.Suppliers;"
-    }
-   ],
-   "short": "Supplier contacts",
-   "concepts": [
-    "select"
-   ],
-   "difficulty": 1
-  },
-  {
-   "lesson": "FQ1",
-   "id": "FQ1.4",
-   "prompt": "A name badge needs the last name before the first name.\n\nReturn: LastName, FirstName and Title for every employee (table dbo.Employees).",
-   "hint": "The result shows columns in the order you type them, not the table's order.",
-   "check": "9 rows and 3 columns, LastName first.",
-   "note": "You choose the column order. The table's own order does not matter.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT LastName,\n       FirstName,\n       Title\nFROM dbo.Employees;"
-    }
-   ],
-   "short": "Name badges",
-   "concepts": [
-    "select"
-   ],
-   "difficulty": 1
-  },
-  {
-   "lesson": "FQ1",
-   "id": "FQ1.5",
-   "prompt": "Who are the three oldest employees?\n\nReturn: LastName, FirstName and BirthDate (table dbo.Employees) for the 3 employees with the earliest BirthDate.",
-   "hint": "Sort by BirthDate (earliest first is the default), then keep the first 3 rows with TOP.",
-   "check": "3 rows: Peacock (1937-09-19), Davolio (1948-12-08), Fuller (1952-02-19).",
-   "note": "ORDER BY puts the rows in order and TOP keeps the first few. Low to high is the default, so no ASC is needed.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT TOP 3 LastName,\n       FirstName,\n       BirthDate\nFROM dbo.Employees\nORDER BY BirthDate;"
-    }
-   ],
-   "short": "Three oldest employees",
-   "concepts": [
-    "select",
-    "sort"
-   ],
-   "difficulty": 2
-  },
-  {
-   "lesson": "FQ1",
-   "id": "FQ1.6",
-   "prompt": "Which orders cost the most to ship?\n\nReturn: OrderID and Freight (table dbo.Orders) for the 3 orders with the highest Freight, highest first.",
-   "hint": "Sort from high to low with DESC, then keep the first 3 rows with TOP.",
-   "check": "3 rows. The first is order 10540, with freight 1007.64.",
-   "note": "Without ORDER BY, TOP 3 would return three rows in no promised order. Sort first, then cut.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT TOP 3 OrderID,\n       Freight\nFROM dbo.Orders\nORDER BY Freight DESC;"
-    }
-   ],
-   "short": "Three costliest shipments",
-   "concepts": [
-    "select",
-    "sort"
-   ],
-   "difficulty": 2
-  },
-  {
-   "lesson": "FQ1",
-   "id": "FQ1.7",
-   "prompt": "A report needs friendlier column titles.\n\nReturn: CompanyName shown as Supplier and Country shown as HomeCountry, for every supplier.",
-   "hint": "Put AS and the new name right after each column: `CompanyName AS Supplier`.",
-   "check": "29 rows; the two column headers read Supplier and HomeCountry.",
-   "note": "AS only renames the column in the result. The table itself is unchanged.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT CompanyName AS Supplier,\n       Country AS HomeCountry\nFROM dbo.Suppliers;"
-    }
-   ],
-   "short": "Rename supplier columns",
-   "concepts": [
-    "select"
-   ],
-   "difficulty": 1
-  },
-  {
-   "lesson": "FQ1",
-   "id": "FQ1.8",
-   "prompt": "Which job titles do our customers' contacts have?\n\nReturn: each ContactTitle once from dbo.Customers, sorted A to Z.",
-   "hint": "DISTINCT goes right after SELECT. Sort with ORDER BY ContactTitle.",
-   "check": "12 rows, one per job title, starting with Accounting Manager.",
-   "note": "91 customers but only 12 job titles. DISTINCT folds repeated values into one row.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT DISTINCT ContactTitle\nFROM dbo.Customers\nORDER BY ContactTitle;"
-    }
-   ],
-   "short": "Contact job titles",
-   "concepts": [
-    "select",
-    "sort"
-   ],
-   "difficulty": 2
-  },
-  {
-   "lesson": "TR2",
-   "id": "TR2.1",
-   "prompt": "Beverages (CategoryID 1) are being checked against their reorder levels. Some products have a ReorderLevel of 0.\n\nReturn: ProductName and stock_cover (table dbo.Products) for each beverage, where stock_cover is UnitsInStock divided by ReorderLevel as a decimal, rounded to 2 places, and 0 when ReorderLevel is 0. Sort by ProductID.",
-   "hint": "Multiply by 1.0 so the decimals survive, put NULLIF(ReorderLevel, 0) under the division, and wrap the whole thing in ISNULL(..., 0). ROUND goes around that.",
-   "check": "12 rows. Guaraná Fantástica (ReorderLevel 0) shows 0; Chai shows 3.9.",
-   "note": "NULLIF turns the zero divisor into NULL, so the division cannot fail. ISNULL then replaces that NULL with 0 for the report. Whether 0 is an honest answer is your call.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT ProductName,\n       ROUND(ISNULL(UnitsInStock * 1.0 / NULLIF(ReorderLevel, 0), 0), 2) AS stock_cover\nFROM dbo.Products\nWHERE CategoryID = 1\nORDER BY ProductID;"
-    }
-   ],
-   "short": "Stock cover with safe division",
-   "concepts": [
-    "select",
-    "nulls",
-    "safe-divide"
-   ],
-   "difficulty": 2
-  },
-  {
-   "lesson": "TR3",
-   "id": "TR3.1",
-   "prompt": "Which orders took the longest to reach the customer?\n\nReturn: OrderID and days_to_ship (table dbo.Orders; days from OrderDate to ShippedDate) for the 5 orders with the largest days_to_ship. Sort by days_to_ship from highest to lowest, then by OrderID.",
-   "hint": "DATEDIFF(day, start, end), then ORDER BY the new column DESC with OrderID as the tiebreaker, then TOP 5.",
-   "check": "5 rows: 10660 (37), 10777 (37), 10380 (35), 10427 (35), 10545 (35).",
-   "note": "Four orders tie at 35 days. The second sort column (OrderID) decides which three make the cut, so the answer is the same every time. Unshipped orders have a NULL gap and sort last in a DESC sort.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT TOP 5 OrderID,\n       DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship\nFROM dbo.Orders\nORDER BY days_to_ship DESC,\n         OrderID;"
-    }
-   ],
-   "short": "Slowest five shipments",
-   "concepts": [
-    "dates",
-    "sort"
-   ],
-   "difficulty": 2
-  },
-  {
-   "lesson": "TR3",
-   "id": "TR3.2",
-   "prompt": "Build a staff reference list.\n\nReturn: LastName, name_length (table dbo.Employees; the number of characters in LastName) and hire_year (the year of HireDate) for every employee. Sort by LastName.",
-   "hint": "LEN(LastName) counts characters; YEAR(HireDate) pulls out the year.",
-   "check": "9 rows. Buchanan has 8 characters and was hired in 1993.",
-   "note": "LEN and YEAR each give one value per row, so every employee stays in the result.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT LastName,\n       LEN(LastName) AS name_length,\n       YEAR(HireDate) AS hire_year\nFROM dbo.Employees\nORDER BY LastName;"
-    }
-   ],
-   "short": "Staff name length and hire year",
-   "concepts": [
-    "dates",
-    "select"
-   ],
-   "difficulty": 1
-  },
-  {
-   "lesson": "JN1",
-   "id": "JN1.1",
-   "prompt": "Using dbo.Orders and dbo.Customers, show each order from 10248 to 10253 next to the company name of the customer who placed it. Return: `OrderID`, `CompanyName`. Sort by OrderID.",
-   "hint": "Orders holds a CustomerID; Customers holds the CompanyName. Join them on CustomerID and give each table a nickname.",
-   "check": "Six rows, one per order. Order 10248 is Vins et alcools Chevalier.",
-   "note": "",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT o.OrderID,\n       c.CompanyName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Customers AS c\n    ON o.CustomerID = c.CustomerID\nWHERE o.OrderID BETWEEN 10248 AND 10253\nORDER BY o.OrderID;"
-    }
-   ],
-   "short": "Orders to customers",
-   "concepts": [
-    "join",
-    "select"
-   ],
-   "difficulty": 1
-  },
-  {
-   "lesson": "JN1",
-   "id": "JN1.2",
-   "prompt": "Using dbo.Products and dbo.Categories, list the products in the Seafood category (CategoryName is text, spelled 'Seafood'). Return: `ProductName`, `CategoryName`. Sort by ProductName.",
-   "hint": "Products holds a CategoryID; Categories holds the CategoryName. Join them, then WHERE the name is Seafood.",
-   "check": "12 rows, from Boston Crab Meat to Spegesild.",
-   "note": "",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT p.ProductName,\n       c.CategoryName\nFROM dbo.Products AS p\nINNER JOIN dbo.Categories AS c\n    ON p.CategoryID = c.CategoryID\nWHERE c.CategoryName = 'Seafood'\nORDER BY p.ProductName;"
-    }
-   ],
-   "short": "Seafood products",
-   "concepts": [
-    "join",
-    "filter"
-   ],
-   "difficulty": 1
-  },
-  {
-   "lesson": "JN1",
-   "id": "JN1.3",
-   "prompt": "Using dbo.Orders and dbo.Employees, show each order from 10248 to 10252 with the last name of the employee who took it. Return: `OrderID`, `LastName`. Sort by OrderID.",
-   "hint": "Orders has an EmployeeID; Employees has the LastName. Match the two EmployeeID columns.",
-   "check": "Five rows. Order 10248 was taken by Buchanan.",
-   "note": "",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT o.OrderID,\n       e.LastName\nFROM dbo.Orders AS o\nINNER JOIN dbo.Employees AS e\n    ON o.EmployeeID = e.EmployeeID\nWHERE o.OrderID BETWEEN 10248 AND 10252\nORDER BY o.OrderID;"
-    }
-   ],
-   "short": "Orders and their employees",
-   "concepts": [
-    "join",
-    "select"
-   ],
-   "difficulty": 2
+   ]
   }
  ]
 }

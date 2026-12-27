@@ -6,7 +6,7 @@
   "title": "Count by condition with SUM and CASE",
   "summary": "Build several dashboard measures from the same set of order rows.",
   "dataset": "northwind",
-  "minutes": 21,
+  "minutes": 13,
   "difficulty": 3,
   "concepts": [
     "case",
@@ -82,11 +82,17 @@
         "expected": {
           "rowCount": 1,
           "firstRows": [
-            [6, 3, 218.87]
+            [
+              6,
+              3,
+              218.87
+            ]
           ]
         },
         "explain": "Every Norway order counts toward the total, while only the priority ones add to the other two columns.",
-        "concepts": ["conditional-agg"]
+        "concepts": [
+          "conditional-agg"
+        ]
       }
     ]
   },
@@ -94,7 +100,7 @@
     {
       "kind": "understand",
       "title": "Understand the idea",
-      "minutes": 3,
+      "minutes": 2,
       "blocks": [
         {
           "type": "text",
@@ -109,50 +115,6 @@
         {
           "type": "text",
           "md": "Each CASE is one clicker: it decides what a row adds, and `SUM` totals it. On freight:"
-        },
-        {
-          "type": "visual",
-          "id": "cond-agg",
-          "caption": "A 1 or a 0 per order, added down.",
-          "alt": "Five orders, each tagged with a freight band: 10248 Mid, 10249 Low, 10250 High, 10251 Mid and 10252 High. Next to them are two columns, low_orders and high_orders. Every order gets a 1 in the column where its band matches and a 0 where it doesn't. The five rows then fade into one total row, where SUM gives low_orders 1 and high_orders 2.",
-          "params": {
-            "rows": [
-              [
-                "10248",
-                "Mid"
-              ],
-              [
-                "10249",
-                "Low"
-              ],
-              [
-                "10250",
-                "High"
-              ],
-              [
-                "10251",
-                "Mid"
-              ],
-              [
-                "10252",
-                "High"
-              ]
-            ],
-            "label": "OrderID",
-            "test": "band",
-            "fn": "SUM",
-            "elseNull": false,
-            "cols": [
-              {
-                "name": "low_orders",
-                "match": "Low"
-              },
-              {
-                "name": "high_orders",
-                "match": "High"
-              }
-            ]
-          }
         },
         {
           "type": "text",
@@ -185,7 +147,7 @@
     {
       "kind": "see",
       "title": "Run a worked example",
-      "minutes": 4,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
@@ -274,88 +236,8 @@
     {
       "kind": "try",
       "title": "Predict, then write",
-      "minutes": 6,
+      "minutes": 4,
       "blocks": [
-        {
-          "type": "predict",
-          "id": "p-count-zero",
-          "coach": "Write down the value each row gives to COUNT. It skips missing values, but zero is a value.",
-          "ask": "choice",
-          "question": "Only order 10249 has freight under 20. What does low_orders show here?",
-          "sql": [
-            "SELECT COUNT(CASE WHEN Freight < 20 THEN 1 ELSE 0 END) AS low_orders",
-            "FROM dbo.Orders",
-            "WHERE OrderDate < '1996-07-10';"
-          ],
-          "cell": {
-            "row": 0,
-            "column": "low_orders"
-          },
-          "choices": [
-            {
-              "text": "1",
-              "value": 1,
-              "correct": false,
-              "why": "That is the number of matches, but COUNT counts the zero values too."
-            },
-            {
-              "text": "5",
-              "value": 5,
-              "correct": true
-            },
-            {
-              "text": "0",
-              "value": 0,
-              "correct": false,
-              "why": "A zero is still a value. COUNT skips NULL."
-            }
-          ],
-          "explain": "COUNT sees five values, including the four zeros. SUM would add the values and return one.",
-          "concepts": [
-            "conditional-agg"
-          ],
-          "warmup": true
-        },
-        {
-          "type": "predict",
-          "id": "p-count-null",
-          "ask": "choice",
-          "question": "This time the CASE has no ELSE. Only order 10249 has freight under 20. What does `low_orders` show?",
-          "sql": [
-            "SELECT COUNT(CASE WHEN Freight < 20 THEN 1 END) AS low_orders",
-            "FROM dbo.Orders",
-            "WHERE OrderDate < '1996-07-10';"
-          ],
-          "cell": {
-            "row": 0,
-            "column": "low_orders"
-          },
-          "choices": [
-            {
-              "text": "1",
-              "value": 1,
-              "correct": true
-            },
-            {
-              "text": "5",
-              "value": 5,
-              "correct": false,
-              "why": "That was the ELSE 0 version. With no ELSE, the other four rows are NULL, and COUNT skips NULL."
-            },
-            {
-              "text": "0",
-              "value": 0,
-              "correct": false,
-              "why": "One row does match, and COUNT sees its 1."
-            }
-          ],
-          "explain": "Four rows return NULL and COUNT skips them. Only the 1 for order 10249 is counted.",
-          "concepts": [
-            "conditional-agg"
-          ],
-          "difficulty": 2,
-          "warmup": true
-        },
         {
           "type": "fill",
           "id": "f-amount",
@@ -415,15 +297,29 @@
             "ORDER BY ShipVia;"
           ],
           "example": "Give each empty shelf one point and every other shelf zero. The sum counts empty shelves.\n\n```sql\nSELECT SUM(CASE WHEN UnitsInStock = 0\n                THEN 1 ELSE 0 END)\n       AS empty_shelves\nFROM dbo.Products;\n```",
-          "concepts": ["conditional-agg"],
+          "concepts": [
+            "conditional-agg"
+          ],
           "difficulty": 2,
           "warmup": true,
           "expected": {
             "rowCount": 3,
             "firstRows": [
-              [1, 3, 0],
-              [2, 8, 2],
-              [3, 8, 5]
+              [
+                1,
+                3,
+                0
+              ],
+              [
+                2,
+                8,
+                2
+              ],
+              [
+                3,
+                8,
+                5
+              ]
             ]
           }
         },
@@ -445,24 +341,42 @@
           "expected": {
             "rowCount": 3,
             "firstRows": [
-              [1, 3, 0, 2],
-              [2, 8, 2, 4],
-              [3, 8, 5, 2]
+              [
+                1,
+                3,
+                0,
+                2
+              ],
+              [
+                2,
+                8,
+                2,
+                4
+              ],
+              [
+                3,
+                8,
+                5,
+                2
+              ]
             ]
           },
           "explain": "Both counts come from the same groups, so every carrier stays in the report.",
-          "concepts": ["conditional-agg", "group-by"]
+          "concepts": [
+            "conditional-agg",
+            "group-by"
+          ]
         }
       ]
     },
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 6,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
-          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve both to finish this step."
+          "md": "Two questions from a blank editor. Solve either one to finish this step."
         },
         {
           "type": "practice-ref",
@@ -471,14 +385,14 @@
             "CA3.1",
             "CA3.2"
           ],
-          "required": 2
+          "required": 1
         }
       ]
     },
     {
       "kind": "remember",
       "title": "Keep it",
-      "minutes": 2,
+      "minutes": 1,
       "blocks": [
         {
           "type": "predict",
