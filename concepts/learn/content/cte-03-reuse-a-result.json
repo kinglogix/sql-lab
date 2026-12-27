@@ -6,7 +6,7 @@
   "title": "Use one CTE in two places",
   "summary": "Reuse the same reporting population for both order detail and its comparison benchmark.",
   "dataset": "northwind",
-  "minutes": 21,
+  "minutes": 12,
   "difficulty": 3,
   "concepts": [
     "cte",
@@ -99,13 +99,25 @@
         "expected": {
           "rowCount": 11,
           "firstRows": [
-            [10305, 25],
-            [10360, 35],
-            [10440, 24]
+            [
+              10305,
+              25
+            ],
+            [
+              10360,
+              35
+            ],
+            [
+              10440,
+              24
+            ]
           ]
         },
         "explain": "Only orders strictly above the average stay.",
-        "concepts": ["cte", "subquery"]
+        "concepts": [
+          "cte",
+          "subquery"
+        ]
       }
     ]
   },
@@ -113,7 +125,7 @@
     {
       "kind": "understand",
       "title": "Understand the idea",
-      "minutes": 3,
+      "minutes": 2,
       "blocks": [
         {
           "type": "text",
@@ -127,73 +139,7 @@
         },
         {
           "type": "text",
-          "md": "A CTE can be read more than once, so one edit changes every use. On order totals:"
-        },
-        {
-          "type": "visual",
-          "id": "named-steps",
-          "caption": "Read once for orders, once for their average.",
-          "alt": "Two boxes joined by an arrow. The first, WITH order_units AS, fills in five orders: 10248 with 27 units, 10249 with 49, 10250 with 60, 10251 with 41 and 10252 with 105. The final SELECT box then marks order_units as read and reads it twice, once for the order rows and once to work out the batch average of 56.4. It keeps the two orders above that average: 10250 with 60 units and 10252 with 105.",
-          "params": {
-            "keyword": "WITH",
-            "steps": [
-              {
-                "name": "order_units",
-                "sql": "SELECT OrderID, SUM(Quantity) AS units FROM [Order Details] WHERE OrderID BETWEEN 10248 AND 10252 GROUP BY OrderID",
-                "columns": [
-                  "OrderID",
-                  "units"
-                ],
-                "rows": [
-                  [
-                    10248,
-                    27
-                  ],
-                  [
-                    10249,
-                    49
-                  ],
-                  [
-                    10250,
-                    60
-                  ],
-                  [
-                    10251,
-                    41
-                  ],
-                  [
-                    10252,
-                    105
-                  ]
-                ]
-              },
-              {
-                "name": null,
-                "sql": "SELECT o.OrderID, o.units, b.batch_avg FROM order_units o CROSS JOIN (SELECT AVG(CAST(units AS decimal(10, 2))) AS batch_avg FROM order_units) b WHERE o.units > b.batch_avg",
-                "uses": [
-                  "order_units"
-                ],
-                "columns": [
-                  "OrderID",
-                  "units",
-                  "batch_avg"
-                ],
-                "rows": [
-                  [
-                    10250,
-                    60,
-                    56.4
-                  ],
-                  [
-                    10252,
-                    105,
-                    56.4
-                  ]
-                ],
-                "say": "The final SELECT reads order_units twice: once for the orders, once for their average of 56.4"
-              }
-            ]
-          }
+          "md": "A CTE can be read more than once, so one edit changes every use."
         },
         {
           "type": "text",
@@ -226,11 +172,11 @@
     {
       "kind": "see",
       "title": "Run a worked example",
-      "minutes": 4,
+      "minutes": 2,
       "blocks": [
         {
           "type": "text",
-          "md": "Here are the shop's first five orders, few enough to check by hand. They come from one read of the CTE. The benchmark, the batch average, comes from a second read. A CROSS JOIN puts that single value next to every order."
+          "md": "The shop's first five orders are few enough to check by hand. They come from one read of the CTE, and the batch average from a second read. A CROSS JOIN puts that one value next to every order (a benchmark with several rows would repeat each order)."
         },
         {
           "type": "sql-example",
@@ -316,19 +262,13 @@
           "tweaks": [
             "Swap `<` for `>`. You get the two orders from the first example."
           ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "title": "One benchmark row",
-          "md": "AVG without GROUP BY gives one batch average. CROSS JOIN attaches that single value to each detail row. If the benchmark query returned several rows, the same join would repeat each order once per benchmark row."
         }
       ]
     },
     {
       "kind": "try",
       "title": "Predict, then write",
-      "minutes": 6,
+      "minutes": 4,
       "blocks": [
         {
           "type": "predict",
@@ -381,92 +321,6 @@
           "warmup": true
         },
         {
-          "type": "predict",
-          "id": "p-below",
-          "ask": "rowcount",
-          "question": "Chocolade (ProductID 48) sits in six orders, with 70, 15, 15, 6, 24 and 8 units. Their average is 23. How many rows does this return?",
-          "sql": [
-            "WITH order_units AS (",
-            "    SELECT OrderID, SUM(Quantity) AS units",
-            "    FROM dbo.[Order Details]",
-            "    WHERE ProductID = 48",
-            "    GROUP BY OrderID",
-            ")",
-            "SELECT OrderID, units",
-            "FROM order_units",
-            "WHERE units < (",
-            "    SELECT AVG(CAST(units AS decimal(10, 2)))",
-            "    FROM order_units",
-            ");"
-          ],
-          "answer": 4,
-          "explain": "Four orders sit below 23: 15, 15, 6 and 8. The inner SELECT reads the same six orders as the outer one.",
-          "concepts": [
-            "cte",
-            "subquery"
-          ],
-          "difficulty": 1,
-          "warmup": true
-        },
-        {
-          "type": "fill",
-          "id": "f-reuse-name",
-          "coach": "A fair comparison uses the same set twice. Check where the rows for the report came from.",
-          "prompt": "The buyer for Mishi Kobe Niku (ProductID 9) wants the orders below the typical size. Fill in the CTE the benchmark should read.",
-          "scaffold": [
-            "WITH order_units AS (",
-            "    SELECT OrderID, SUM(Quantity) AS units",
-            "    FROM dbo.[Order Details]",
-            "    WHERE ProductID = 9",
-            "    GROUP BY OrderID",
-            ")",
-            "SELECT OrderID, units",
-            "FROM order_units",
-            "WHERE units < (",
-            "    SELECT AVG(CAST(units AS decimal(10, 2)))",
-            "    FROM [[cte]]",
-            ")",
-            "ORDER BY OrderID;"
-          ],
-          "blanks": [
-            {
-              "name": "cte",
-              "answer": "order_units",
-              "placeholder": "CTE name",
-              "size": "word",
-              "hint": "Read the same CTE the outer query reads, so both use one batch."
-            }
-          ],
-          "solution": [
-            "WITH order_units AS (",
-            "    SELECT OrderID, SUM(Quantity) AS units",
-            "    FROM dbo.[Order Details]",
-            "    WHERE ProductID = 9",
-            "    GROUP BY OrderID",
-            ")",
-            "SELECT OrderID, units",
-            "FROM order_units",
-            "WHERE units < (",
-            "    SELECT AVG(CAST(units AS decimal(10, 2)))",
-            "    FROM order_units",
-            ")",
-            "ORDER BY OrderID;"
-          ],
-          "expected": {
-            "rowCount": 3,
-            "firstRows": [
-              [10515, 16],
-              [10693, 6]
-            ]
-          },
-          "explain": "The inner query reuses the CTE, so the average covers exactly the same five orders.",
-          "concepts": [
-            "cte",
-            "subquery"
-          ],
-          "difficulty": 1
-        },
-        {
           "type": "write",
           "id": "f-reuse-join",
           "prompt": "The buyer for Côte de Blaye (ProductID 38) wants each order beside the typical size. Rebuild the reuse query from See it (order totals in a CTE from `dbo.[Order Details]`; OrderID, units and `batch_avg` rounded to 2 decimals, sorted by OrderID), using only lines for ProductID 38. The change to make: show every order, not just the ones above average.",
@@ -489,7 +343,10 @@
             "ORDER BY o.OrderID;"
           ],
           "example": "The summary has one row. Pairing each product with it puts the same average beside every product.\n\n```sql\nWITH prices AS (\n  SELECT ProductID, UnitPrice\n  FROM dbo.Products WHERE CategoryID = 1\n), benchmark AS (\n  SELECT AVG(UnitPrice) AS cost FROM prices\n)\nSELECT p.ProductID, b.cost\nFROM prices AS p CROSS JOIN benchmark AS b;\n```",
-          "concepts": ["cte", "join"],
+          "concepts": [
+            "cte",
+            "join"
+          ],
           "difficulty": 2,
           "coach": "A fair comparison uses the same set twice. Name the order totals once, then read them for both the rows and the average.",
           "requires": [
@@ -501,9 +358,21 @@
           "expected": {
             "rowCount": 24,
             "firstRows": [
-              [10329, 20, 25.96],
-              [10351, 20, 25.96],
-              [10353, 50, 25.96]
+              [
+                10329,
+                20,
+                25.96
+              ],
+              [
+                10351,
+                20,
+                25.96
+              ],
+              [
+                10353,
+                50,
+                25.96
+              ]
             ]
           }
         },
@@ -535,24 +404,36 @@
           "expected": {
             "rowCount": 11,
             "firstRows": [
-              [10353, 50],
-              [10372, 40],
-              [10417, 50]
+              [
+                10353,
+                50
+              ],
+              [
+                10372,
+                40
+              ],
+              [
+                10417,
+                50
+              ]
             ]
           },
           "explain": "The same named totals feed the report and the average it is compared with.",
-          "concepts": ["cte", "subquery"]
+          "concepts": [
+            "cte",
+            "subquery"
+          ]
         }
       ]
     },
     {
       "kind": "practice",
       "title": "Practice from a blank editor",
-      "minutes": 6,
+      "minutes": 3,
       "blocks": [
         {
           "type": "text",
-          "md": "Regular practice questions: blank editor, auto-checked, hints if you want them. Solve any two to finish this step."
+          "md": "Two questions from a blank editor. Solve either one to finish this step."
         },
         {
           "type": "practice-ref",
@@ -561,14 +442,14 @@
             "CT3.1",
             "CT3.2"
           ],
-          "required": 2
+          "required": 1
         }
       ]
     },
     {
       "kind": "remember",
       "title": "Keep it",
-      "minutes": 2,
+      "minutes": 1,
       "blocks": [
         {
           "type": "predict",
