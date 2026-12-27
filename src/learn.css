@@ -1017,9 +1017,12 @@ pre.scaffold.reflow{line-height:1.6!important}
 body.typing #plCheck{display:none}
 #pane .findask{padding:10px 14px 0}
 .sproof summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
-#findRead .gridwrap{max-width:100%;min-width:0;box-sizing:border-box;max-height:232px;overflow:auto;margin:4px 0;text-align:left}
-#findRead .gridwrap :is(td,th){padding-left:5px;padding-right:5px;font-size:12px}
+#findRead .gridwrap,.sfurther .gridwrap{max-width:100%;min-width:0;box-sizing:border-box;max-height:232px;overflow:auto;margin:4px 0;text-align:left}
+:is(#findRead,.sfurther) .gridwrap :is(td,th){padding-left:5px;padding-right:5px;font-size:12px}
 #findRead .gridwrap td:first-child:not(.num,.date){white-space:normal}
 #findRead .sproofh{margin:4px 0 0;font-weight:600}
 #findRead .sproof{max-width:100%;text-align:left}
-#findRead .gridwrap table.grid{width:auto;min-width:0}
+:is(#findRead,.sfurther) .gridwrap table.grid{width:auto;min-width:0}
+#findRead .gridwrap.smine{max-height:150px}
+#findRead .sproofk{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.sfurther{margin-top:14px}

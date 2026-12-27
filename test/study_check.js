@@ -138,6 +138,8 @@ const USES = [
     max(k.ask, 90, at + ' ask'); oneRight(k.options, at + ' conclusion');
     check(k.shows.length === 3 && k.cannot.length >= 1 && k.cannot.length <= 2, at + ': 3 shows, 1-2 cannot');
     for (const s of [...k.shows, ...k.cannot]) { max(s, 140, at + ' shows/cannot'); check(sentences(s) === 1, at + ': one sentence each'); backed(s, known, at + ' conclusion'); }
+    if (c.further) { const F = c.further, r = run(F.sql); max(F.title, 60, at + ' further'); check(!r.error && r.rows.length > 0 && r.rows.length <= 12, at + ': further runs ' + (r.error || ''));
+      backed(F.says, new Set(r.rows.flat().map(String)), at + ' further'); check(!/\bSELECT\b/.test(F.start + F.ask), at + ': further gives no query away'); }
     check(k.recommendations.length === 3, at + ': 3 recommendations');
     for (const r of k.recommendations) { max(r.text, 110, at + ' recommendation'); max(r.note, 90, at + ' note'); }
   }
