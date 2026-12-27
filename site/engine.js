@@ -324,6 +324,7 @@
     });
     f('__LIKEB', (v, p) => v == null || p == null ? null : (likeRe(String(p)).test(String(v)) ? 1 : 0));
     f('__PLUS', plus); f('__CATIF', catIf);
+    f('__STEP', nextLevel);
     f('__DIV0', () => rt('Divide by zero error encountered.'));
     f('__MANY', () => rt('Subquery returned more than 1 value. Here SQL Server needs a single value: make the inner query return one row (an aggregate, TOP 1 or a tighter WHERE), or use IN for a list.'));
     f('__LEFT', left); f('__RIGHT', right); f('__SUBSTRING', substring);
@@ -1468,6 +1469,121 @@
     });
   }
 
+  // ---- a recursive WITH: SQL Server stops after 100 levels, SQLite would go on for ever. Each row carries its level in a
+  // hidden column; the CTE the learner named shows only their own columns. A second limit on rows covers recursions that
+  // branch (they run out of memory long before 100 levels).
+  const MAX_LEVEL = 100, MAX_RECURSIVE_ROWS = 50000;
+  let recursiveRows = 0;
+  function nextLevel(level) {
+    if (level >= MAX_LEVEL) rt('The statement terminated. The maximum recursion 100 has been exhausted before statement completion. The recursive WITH went 100 levels deep without stopping: check that the join moves one step on each time, and that something ends it.');
+    if (++recursiveRows > MAX_RECURSIVE_ROWS) rt(`The statement terminated. The recursive WITH made more than ${MAX_RECURSIVE_ROWS.toLocaleString('en-US')} rows, so SQL Lab stopped it. Check that the join moves one step on each time, and that something ends it.`);
+    return level + 1;
+  }
+  const refersTo = (items, name) => tablesRead(items).some(t => t.name === name && !t.dotted);
+  // the parts of a query around its top-level UNION / EXCEPT / INTERSECT: {parts, ops}
+  function splitSetops(l) {
+    const parts = [], ops = []; let a = 0;
+    for (let i = 0; i < l.length; i++) {
+      if (!SETOPS.has(W(l[i]) || '')) continue;
+      let end = i + 1, op = W(l[i]); const n = nextSig(l, i + 1);
+      if (W(l[n]) === 'ALL') { op += ' ALL'; end = n + 1; }
+      parts.push(l.slice(a, i)); ops.push(op); a = end; i = end - 1;
+    }
+    parts.push(l.slice(a));
+    return { parts, ops };
+  }
+  // the column names a CTE hands on, as written; null when they can't be told
+  function writtenColumns(body, ctx, seen) {
+    seen = seen || new Set(); if (seen.has(body)) return null; seen.add(body);
+    const sc = splitScopes(body)[0]; if (!sc || !ctx.meta) return null;
+    const names = [];
+    for (const it of splitCommas(body.slice(listStart(sc), listEnd(sc)))) {
+      const e = it.filter(isSig); if (!e.length) return null;
+      if (isOp(e[e.length - 1], '*')) {
+        for (const src of sourcesOf(sc, ctx)) if (e.length === 1 || lname(e[0]) === src.alias) {
+          const cte = !src.items && ctx.ctes.get(src.name), spec = !src.items && !cte && ctx.meta.data.get(src.name);
+          const more = spec ? spec.columns : cte && cte.cols ? cte.cols : cte || src.items ? writtenColumns(cte ? cte.items : src.items, ctx, seen) : null;
+          if (!more) return null;
+          names.push(...more);
+        }
+        continue;
+      }
+      const inf = itemInfo(it), last = inf.expr.filter(isSig).pop();
+      const name = inf.alias ? aliasName(inf.alias) : last && isId(last) && isPlainCol(inf.expr) ? idName(last) : null;
+      if (name == null) return null;
+      names.push(name);
+    }
+    return names.length && new Set(names.map(n => n.toLowerCase())).size === names.length ? names : null;
+  }
+  const bracket = n => '[' + String(n).replace(/]/g, ']]') + ']';
+  // one recursive CTE -> the text of its two definitions, or null when its columns can't be told
+  function rewriteRecursive(nameTok, colsGroup, body, ctx) {
+    const name = lname(nameTok), { parts, ops } = splitSetops(body);
+    const recursive = parts.map(p => refersTo(p, name));
+    if (recursive[0]) throw tsqlError(`No anchor member was specified for recursive query "${idName(nameTok)}". The first SELECT must start the list without reading ${idName(nameTok)}; UNION ALL then adds the step.`);
+    if (ops.some((op, i) => recursive.slice(i + 1).some(Boolean) && op !== 'UNION ALL')) throw tsqlError(`Recursive common table expression '${idName(nameTok)}' does not contain a top-level UNION ALL operator. A recursive WITH joins its first SELECT and its step with UNION ALL.`);
+    const cols = colsGroup ? splitCommas(colsGroup.items).map(c => idName(trimItems(c)[0])) : writtenColumns(parts[0], ctx);
+    if (!cols) return null;
+    const inner = '__R_' + name.replace(/[^A-Za-z0-9_]/g, '_');
+    const members = parts.map((part, n) => {
+      const sc = splitScopes(part)[0]; if (!sc) return null;
+      let out = part.slice(), self = null;
+      if (recursive[n]) {
+        // point the step at the hidden CTE, keeping the name the query uses for it
+        const from = sc.k.from; if (from === undefined) return null;
+        const stop = Math.min(listEnd(Object.assign({}, sc, { k: Object.assign({}, sc.k, { from: undefined }) })), out.length);
+        let expect = true;
+        for (let i = nextSig(out, from + 1); i < stop; i = nextSig(out, i + 1)) {
+          const x = out[i]; if (!x) break;
+          if (expect && isId(x) && lname(x) === name && !isOp(out[prevSig(out, i - 1)], '.') && !isOp(out[nextSig(out, i + 1)], '.')) {
+            let j = nextSig(out, i + 1); if (W(out[j]) === 'AS') j = nextSig(out, j + 1);
+            const alias = isId(out[j]) && !(out[j].k === 'w' && (STOP.has(out[j].v.toUpperCase()) || KW.has(out[j].v.toUpperCase()))) ? out[j] : null;
+            self = alias ? emit([alias]) : emit([x]);
+            out[i] = { k: 'w', v: alias ? `[${inner}]` : `[${inner}] AS ${self}` };
+            break;
+          }
+          expect = isOp(x, ',') || W(x) === 'JOIN';
+        }
+        if (!self) return null;
+      }
+      const ls = listStart(sc), le = listEnd(sc), list = splitCommas(out.slice(ls, le)).map(it => {
+        const e = it.filter(isSig);
+        if (!recursive[n] || !e.length || !isOp(e[e.length - 1], '*')) return txt(it);
+        if (e.length === 1) return null;
+        return lname(e[0]) === self.replace(/^\[|\]$/g, '').toLowerCase() ? cols.map(c => `${self}.${bracket(c)}`).join(', ') : txt(it);
+      });
+      if (list.includes(null)) return null;
+      list.push(recursive[n] ? `__STEP(${self}.__depth)` : '0');
+      return emit(out.slice(0, ls)).replace(/\s*$/, ' ') + list.join(', ') + ' ' + emit(out.slice(le));
+    });
+    if (members.includes(null)) return null;
+    const all = members.map((m, n) => (n ? ` ${ops[n - 1]} ` : '') + m).join('');
+    return `${bracket(inner)}(${cols.map(bracket).join(', ')}, __depth) AS (${all}), ${emit([nameTok])} AS (SELECT ${cols.map(bracket).join(', ')} FROM ${bracket(inner)})`;
+  }
+  function passRecursive(items, ctx) {
+    if (!ctx.checked || !ctx.ctes.size) return items;
+    // recursive only if the query as written reads its own name (dbo.Orders inside a CTE called Orders is the table)
+    const own = new Set([...ctx.ctes].filter(([name, c]) => refersTo(c.items, name)).map(([name]) => name));
+    if (!own.size) return items;
+    return mapLists(items, l => {
+      let out = l;
+      for (let i = out.length - 1; i >= 0; i--) {
+        const g = out[i]; if (!g.g) continue;
+        let a = prevSig(out, i - 1); if (W(out[a]) !== 'AS') continue;
+        a = prevSig(out, a - 1);
+        const cols = out[a] && out[a].g ? out[a] : null; if (cols) a = prevSig(out, a - 1);
+        const name = out[a], before = out[prevSig(out, a - 1)];
+        if (!name || !isId(name) || !own.has(lname(name)) || !(W(before) === 'WITH' || isOp(before, ','))) continue;
+        const text = rewriteRecursive(name, cols, g.items, ctx);
+        if (text) out = out.slice(0, a).concat(P(text), out.slice(i + 1));
+        // columns that can't be told: stop it by counting rows alone
+        else out = out.slice(0, i).concat(Object.assign({}, g, { items: g.items.concat(P(` LIMIT ${MAX_RECURSIVE_ROWS}`)) }), out.slice(i + 1));
+        i = a;
+      }
+      return out;
+    });
+  }
+
   // ---------------------------------------------------------------- pre-check: things SQL Server rejects that SQLite accepts
   const tsqlError = m => { const e = new Error(m); e.tsql = true; return e; };
   const aliasName = t => t.k === 'str' ? t.v.slice(1, -1).replace(/''/g, "'") : idName(t);
@@ -1766,6 +1882,8 @@
     items = passCalls(items, ctx);
     items = passSelect(items);
     items = passValues(items);
+    items = passRecursive(items, ctx);
+    recursiveRows = 0;
     return { sql: emit(items), notes: [] };
   }
   // Column names that are only translation leftovers (the learner never typed them) read as SQL Server's "(No column name)".

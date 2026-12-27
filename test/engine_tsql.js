@@ -408,6 +408,21 @@ initSqlJs().then(SQL => {
   rejects('CAST to DATE names the value', "SELECT CAST('31/02/2024' AS DATE)", "can't read '31/02/2024' as a date");
   rejects('SUBSTRING needs three things', "SELECT SUBSTRING('abc', 2)", 'requires 3 argument');
 
+  // ---- a recursive WITH stops at 100 levels, as SQL Server does, and never runs on for ever
+  const count = to => `WITH r AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM r WHERE n < ${to}) SELECT COUNT(*), MAX(n) FROM r`;
+  eq('100 levels are allowed', rows(count(101)), [[101, 101]]);
+  rejects('the 101st level stops', count(102), 'The maximum recursion 100 has been exhausted');
+  rejects('no way out stops', 'WITH r AS (SELECT 1 AS n UNION ALL SELECT n FROM r) SELECT * FROM r', 'The statement terminated. The maximum recursion 100');
+  { const t = Date.now(); rejects('a branching recursion stops by its rows', 'WITH r(n) AS (SELECT 1 UNION ALL SELECT a.n FROM r a JOIN dbo.Orders o ON o.OrderID > 0) SELECT COUNT(*) FROM r', 'made more than 50,000 rows'); eq('and quickly', Date.now() - t < 5000, true); }
+  rejects('UNION instead of UNION ALL', 'WITH r AS (SELECT 1 AS n UNION SELECT n + 1 FROM r WHERE n < 5) SELECT * FROM r', 'does not contain a top-level UNION ALL');
+  rejects('no anchor', 'WITH r AS (SELECT n + 1 AS n FROM r UNION ALL SELECT 1) SELECT * FROM r', 'No anchor member was specified');
+  eq('TOP ends an endless list early', rows('WITH r AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM r) SELECT TOP 3 n FROM r'), [[1], [2], [3]]);
+  eq('a family tree keeps its own columns', q('WITH Family AS (SELECT *, 0 AS Lvl FROM dbo.Shippers WHERE ShipperID = 1 UNION ALL SELECT s.*, f.Lvl + 1 FROM dbo.Shippers AS s JOIN Family AS f ON s.ShipperID = f.ShipperID + 1) SELECT * FROM Family').columns, ['ShipperID', 'CompanyName', 'Phone', 'Lvl']);
+  eq('employees under their managers', rows('WITH t AS (SELECT EmployeeID, 0 AS Lvl FROM dbo.Employees WHERE ReportsTo IS NULL UNION ALL SELECT e.EmployeeID, t.Lvl + 1 FROM dbo.Employees e JOIN t ON e.ReportsTo = t.EmployeeID) SELECT MAX(Lvl), COUNT(*) FROM t'), [[2, 9]]);
+  eq('a column list and dates', rows("WITH d(day) AS (SELECT CAST('2024-01-01' AS date) UNION ALL SELECT DATEADD(day, 1, day) FROM d WHERE day < '2024-01-05') SELECT COUNT(*), MAX(day) FROM d"), [[5, '2024-01-05']]);
+  eq('a CTE that is not recursive is left alone', /__STEP/.test(q('WITH a AS (SELECT 1 AS n), b AS (SELECT n FROM a) SELECT * FROM b').translated), false);
+  rejects('OPTION (MAXRECURSION) stays unsupported', count(5) + ' OPTION (MAXRECURSION 200)', "doesn't support OPTION");
+
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
   eq('games: Won is TINYINT so SUM works', Number.isFinite(E.run(g, 'SELECT SUM(Won) FROM dbo.MatchPlayers').rows[0][0]), true);
