@@ -66,7 +66,7 @@ async def main():
         order = await pg.evaluate("[...document.querySelectorAll('.pmap .stop')].map(s => s.dataset.stop)")
         check(order == [x['id'] for x in json.loads((ROOT / 'site/learn/index.json').read_text())['path']['stops']], f'Path order {order}')
         check(order.index('ctes') < order.index('window-functions'), 'CTEs come before Window functions')
-        check(await pg.locator('.pmap .stop.c').count() == 1 and await pg.get_attribute('.pmap .stop.c', 'data-stop') == 'case-when', 'current stop = first not done (CASE WHEN, by default courses)')
+        check(await pg.locator('.pmap .stop.c').count() == 1 and await pg.get_attribute('.pmap .stop.c', 'data-stop') == 'text', 'current stop = first not done (Text, by default courses: Dates is kept from before the map grew)')
         check(await pg.locator('.ptitle .skyspot .sky').count() == 1 and await pg.locator('.pmap .sky').count() == 0, 'Sky sits beside the Path title, not on the map')
         check(await nohscroll(pg, '#pathv'), 'path: no horizontal scroll')
         await shot(pg, 'path_day_1440')

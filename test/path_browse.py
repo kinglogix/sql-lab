@@ -30,7 +30,8 @@ async def main():
         b = await p.chromium.launch()
         # ---- phone ----
         pg = await page(b, 390, 844)
-        check(await opened(pg) == ['case-when'], f'current stop open by default ({await opened(pg)})')
+        # courses up to Joins are done, so Dates is kept and Text is the current stop
+        check(await opened(pg) == ['text'], f'current stop open by default ({await opened(pg)})')
         # later stop with lessons
         await pg.click('#pathv .plist .stl[data-stop=subqueries]'); await pg.wait_for_timeout(700)
         check(await pg.evaluate('location.hash') == '#path-subqueries' and await pg.evaluate("!document.querySelector('#pathv').hidden"), 'later stop: stays on the Path (no navigation)')
@@ -77,11 +78,11 @@ async def main():
         await pg.context.close()
         pg = await page(b, 1280, 800, '#home')
         await pg.click('#seePathWide'); await pg.wait_for_selector('#pathv .pmap', state='attached'); await pg.wait_for_timeout(300)
-        check(await pg.evaluate('location.hash') == '#path-case-when' and (await pg.text_content('.pgrid > .topic .tn')).strip() == 'CASE WHEN', 'See all: current stop open')
+        check(await pg.evaluate('location.hash') == '#path-text' and (await pg.text_content('.pgrid > .topic .tn')).strip() == 'Text', 'See all: current stop open')
         await pg.context.close()
         pg = await page(b, 390, 844, '#home')
         await pg.click('#bnav button[data-b=path]'); await pg.wait_for_selector('#pathv .plist li.open'); await pg.wait_for_timeout(300)
-        check(await opened(pg) == ['case-when'], 'Path tab: current stop open by default')
+        check(await opened(pg) == ['text'], 'Path tab: current stop open by default')
         await pg.context.close()
         # ---- desktop + night ----
         for night in (False, True):
@@ -89,7 +90,8 @@ async def main():
             await pg.click('#pathv .pmap .stop[data-stop=subqueries]'); await pg.wait_for_timeout(300)
             check(await pg.evaluate("!document.querySelector('#pathv').hidden") and (await pg.text_content('.pgrid > .topic .tn')).strip() == 'Subqueries', f'desktop{" night" if night else ""}: map stop shows its card, no navigation')
             await pg.click('#pathv .pmap .stop[data-stop=challenges]'); await pg.wait_for_timeout(300)
-            check('Practice only for now' in await pg.text_content('.pgrid > .topic'), f'desktop{" night" if night else ""}: practice-only card')
+            card = await pg.text_content('.pgrid > .topic')
+            check('Practice · 10 questions · 0 solved' in card and 'coming soon' not in card and await pg.locator('.pgrid > .topic .lrow[data-lesson]').count() == 0, f'desktop{" night" if night else ""}: practice-only card, no lessons promised')
             await pg.screenshot(path=str(OUT / f'desktop_{"night" if night else "day"}.png'))
             check(not pg.errs, f'no page errors {pg.errs}')
             await pg.context.close()
