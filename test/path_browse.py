@@ -54,7 +54,7 @@ async def main():
         if await pg.locator('#showDone').count(): await pg.click('#showDone')
         await pg.click('#pathv .plist .stl[data-stop=challenges]'); await pg.wait_for_timeout(600)
         check(await pg.evaluate("!document.querySelector('#pathv').hidden") and await opened(pg) == ['challenges'], 'practice-only stop: opens in place')
-        check('Practice only for now. Lessons coming soon.' in await pg.text_content('#pathv li.open .pnote'), 'practice-only stop: says practice only for now')
+        check('coming soon' not in await pg.text_content('#pathv li.open'), 'practice-only stop: promises no lessons')
         pb = (await pg.text_content('#pathContM')).strip()
         check(pb.startswith('Review practice questions (') or pb.startswith('Practice questions (') or pb.startswith('Continue practice questions ('), f'practice-only stop: primary button ({pb})')
         await pg.screenshot(path=str(OUT / 'practice_only_390.png'))
