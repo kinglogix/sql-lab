@@ -1,0 +1,149 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "northwind",
+  "module": {
+    "id": "stacking",
+    "title": "Stacking and comparing",
+    "course": "manip"
+  },
+  "lessons": [
+    {
+      "id": "ST1",
+      "module": "stacking",
+      "title": "Stack two lists",
+      "notes": "**UNION ALL keeps every row; UNION removes repeats.**\n```sql\nSELECT 'Customer' AS Source, City FROM dbo.Customers\nUNION ALL\nSELECT 'Supplier', City FROM dbo.Suppliers\nORDER BY City;\n```\n- Same number and kinds of columns, in the same order.\n- One ORDER BY, at the end."
+    },
+    {
+      "id": "ST2",
+      "module": "stacking",
+      "title": "Compare two lists",
+      "notes": "**EXCEPT: only in the first. INTERSECT: in both.**\n```sql\nSELECT Country FROM dbo.Suppliers\nEXCEPT\nSELECT Country FROM dbo.Customers;\n```\n- Whole rows are compared, and each is listed once.\n- The order of the two queries matters for EXCEPT."
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "ST1",
+      "id": "ST1.1",
+      "prompt": "Finance is setting up a tax table and needs every country the company deals with, as customer or as supplier.\n\nReturn: Country, each once, from dbo.Customers and dbo.Suppliers. Sort by Country.",
+      "hint": "Two lists under one another. Should a country that is on both appear twice?",
+      "check": "25 countries, from Argentina to Venezuela.",
+      "note": "UNION lists each country once, whichever table it came from.",
+      "short": "Every country we deal with",
+      "concepts": [
+        "select",
+        "filter"
+      ],
+      "difficulty": 1,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT Country FROM dbo.Customers\nUNION\nSELECT Country FROM dbo.Suppliers\nORDER BY Country;"
+        }
+      ]
+    },
+    {
+      "lesson": "ST1",
+      "id": "ST1.2",
+      "prompt": "The events team is inviting every company in the USA and needs to know which are customers and which are suppliers.\n\nReturn: Source ('Customer' or 'Supplier'), CompanyName and City, from dbo.Customers and dbo.Suppliers where Country is 'USA'. Sort by CompanyName.",
+      "hint": "The tables do not record which list a row is from. You can write that into each half yourself.",
+      "check": "17 rows: 13 customers and 4 suppliers.",
+      "note": "A fixed text value in each half makes the source column.",
+      "short": "USA directory",
+      "concepts": [
+        "select",
+        "filter"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT 'Customer' AS Source, CompanyName, City\nFROM dbo.Customers\nWHERE Country = 'USA'\nUNION ALL\nSELECT 'Supplier', CompanyName, City\nFROM dbo.Suppliers\nWHERE Country = 'USA'\nORDER BY CompanyName;"
+        }
+      ]
+    },
+    {
+      "lesson": "ST1",
+      "id": "ST1.3",
+      "prompt": "An account manager wants a timeline for customer ERNSH: when each 1998 order was placed, and when it was shipped, as separate lines.\n\nReturn: OrderID, Event ('Ordered' or 'Shipped') and EventDate, from dbo.Orders, for CustomerID 'ERNSH' and OrderDate in 1998. An order not yet shipped has no Shipped line. Sort by EventDate, then OrderID, then Event.",
+      "hint": "One table can be both halves. Each half reads a different date from it.",
+      "check": "Each order gives one Ordered line, and a Shipped line if it has left.",
+      "note": "Stacking turns two date columns into one.",
+      "short": "Order events",
+      "concepts": [
+        "select",
+        "filter",
+        "dates",
+        "nulls"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT OrderID, 'Ordered' AS Event, OrderDate AS EventDate\nFROM dbo.Orders\nWHERE CustomerID = 'ERNSH' AND OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'\nUNION ALL\nSELECT OrderID, 'Shipped', ShippedDate\nFROM dbo.Orders\nWHERE CustomerID = 'ERNSH' AND OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'\n  AND ShippedDate IS NOT NULL\nORDER BY EventDate, OrderID, Event;"
+        }
+      ]
+    },
+    {
+      "lesson": "ST2",
+      "id": "ST2.1",
+      "prompt": "The buyer wants the products nobody has ordered since April 1, 1998.\n\nReturn: ProductID, for products in dbo.Products that are on no order with an OrderDate on or after '1998-04-01' (order lines are in dbo.[Order Details], order dates in dbo.Orders). Sort by ProductID.",
+      "hint": "Think of two lists of product numbers: all of them, and the ones that did sell in that time.",
+      "check": "6 products.",
+      "note": "All products, take away the ones ordered.",
+      "short": "Nothing since April",
+      "concepts": [
+        "join",
+        "filter",
+        "anti-join"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT ProductID FROM dbo.Products\nEXCEPT\nSELECT d.ProductID\nFROM dbo.[Order Details] AS d\nINNER JOIN dbo.Orders AS o\n    ON o.OrderID = d.OrderID\nWHERE o.OrderDate >= '1998-04-01'\nORDER BY ProductID;"
+        }
+      ]
+    },
+    {
+      "lesson": "ST2",
+      "id": "ST2.2",
+      "prompt": "Legal is reviewing countries where the company has both customers and suppliers.\n\nReturn: Country, each once, for countries that appear in both dbo.Customers and dbo.Suppliers. Sort by Country.",
+      "hint": "You are after what the two lists have in common.",
+      "check": "12 countries.",
+      "note": "INTERSECT keeps the shared rows, once each.",
+      "short": "Both ways of trading",
+      "concepts": [
+        "select",
+        "filter"
+      ],
+      "difficulty": 1,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT Country FROM dbo.Customers\nINTERSECT\nSELECT Country FROM dbo.Suppliers\nORDER BY Country;"
+        }
+      ]
+    },
+    {
+      "lesson": "ST2",
+      "id": "ST2.3",
+      "prompt": "Retention wants to phone customers who ordered in 1997 and have not ordered at all in 1998.\n\nReturn: CustomerID, from dbo.Orders. Sort by CustomerID.",
+      "hint": "Both lists come from the same table. What makes them different?",
+      "check": "7 customers.",
+      "note": "Two date ranges of one table, one taken from the other.",
+      "short": "Lapsed customers",
+      "concepts": [
+        "filter",
+        "dates",
+        "anti-join"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT CustomerID FROM dbo.Orders\nWHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nEXCEPT\nSELECT CustomerID FROM dbo.Orders\nWHERE OrderDate >= '1998-01-01' AND OrderDate < '1999-01-01'\nORDER BY CustomerID;"
+        }
+      ]
+    }
+  ]
+}

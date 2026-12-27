@@ -1,0 +1,291 @@
+{
+  "format": "sqllab-exercises/1",
+  "dataset": "northwind",
+  "module": {
+    "id": "analysis",
+    "title": "Analysis",
+    "course": "window"
+  },
+  "lessons": [
+    {
+      "id": "AN1",
+      "module": "analysis",
+      "title": "Quarters and percentiles",
+      "notes": "**Place a value among the others.**\n```sql\nNTILE(4) OVER (ORDER BY x DESC, key)\nPERCENT_RANK() OVER (ORDER BY x)\n-- median: number the rows, keep the middle one or two, AVG\n```"
+    },
+    {
+      "id": "AN2",
+      "module": "analysis",
+      "title": "Streaks and gaps",
+      "notes": "**Date minus its row number is constant inside a run.**\n```sql\nDATEADD(day, -ROW_NUMBER() OVER (ORDER BY d), d)\nDATEDIFF(day, LAG(d) OVER (ORDER BY d), d)\n```\n- One row per day first."
+    },
+    {
+      "id": "AN3",
+      "module": "analysis",
+      "title": "Who came back",
+      "notes": "**One row per customer, then group by first month.**\n```sql\nSELECT CustomerID, MIN(OrderDate), MAX(OrderDate)\nFROM dbo.Orders\nGROUP BY CustomerID;\n```"
+    },
+    {
+      "id": "AN4",
+      "module": "analysis",
+      "title": "A family tree",
+      "notes": "**Start, UNION ALL, step.**\n```sql\nWITH team AS (\n    SELECT EmployeeID, 0 AS Lvl FROM dbo.Employees WHERE ReportsTo IS NULL\n    UNION ALL\n    SELECT e.EmployeeID, t.Lvl + 1\n    FROM dbo.Employees AS e\n    INNER JOIN team AS t ON e.ReportsTo = t.EmployeeID\n)\nSELECT * FROM team;\n```"
+    }
+  ],
+  "exercises": [
+    {
+      "lesson": "AN1",
+      "id": "AN1.1",
+      "prompt": "The sales director wants to invite the top quarter of 1997 buyers to a tasting.\n\nReturn: CustomerID and Spend (UnitPrice x Quantity x (1 - Discount) over 1997 orders, rounded to 2 decimals), for the customers in the first of four equal groups by Spend, highest first (ties by CustomerID). Only customers with a 1997 order are ranked. Use dbo.Orders and dbo.[Order Details]. Sort by Spend, highest first.",
+      "hint": "Get one total per customer before you cut the list into groups.",
+      "check": "22 customers.",
+      "note": "NTILE runs over one row per customer.",
+      "short": "Top quarter of customers",
+      "concepts": [
+        "window",
+        "rank",
+        "cte",
+        "join"
+      ],
+      "difficulty": 4,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH spend AS (\n    SELECT o.CustomerID,\n           SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS Spend\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS d\n        ON d.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01'\n    GROUP BY o.CustomerID\n),\nquarters AS (\n    SELECT CustomerID, Spend,\n           NTILE(4) OVER (ORDER BY Spend DESC, CustomerID) AS Quarter\n    FROM spend\n)\nSELECT CustomerID, ROUND(Spend, 2) AS Spend\nFROM quarters\nWHERE Quarter = 1\nORDER BY Spend DESC, CustomerID;"
+        }
+      ]
+    },
+    {
+      "lesson": "AN1",
+      "id": "AN1.2",
+      "prompt": "A pricing analyst says averages are pulled up by a few dear products and wants the middle price instead.\n\nReturn: CategoryID and MedianPrice (the middle UnitPrice, or the average of the two middle ones), from dbo.Products, for CategoryID 1, 4 and 8. Sort by CategoryID.",
+      "hint": "The middle depends on how many products each category has.",
+      "check": "3 categories.",
+      "note": "Number and count inside each category, then average the middle rows.",
+      "short": "Median price per category",
+      "concepts": [
+        "window",
+        "row-number",
+        "cte"
+      ],
+      "difficulty": 4,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH numbered AS (\n    SELECT CategoryID, UnitPrice,\n           ROW_NUMBER() OVER (PARTITION BY CategoryID ORDER BY UnitPrice) AS n,\n           COUNT(*) OVER (PARTITION BY CategoryID) AS total\n    FROM dbo.Products\n    WHERE CategoryID IN (1, 4, 8)\n)\nSELECT CategoryID, AVG(UnitPrice) AS MedianPrice\nFROM numbered\nWHERE n IN ((total + 1) / 2, (total + 2) / 2)\nGROUP BY CategoryID\nORDER BY CategoryID;"
+        }
+      ]
+    },
+    {
+      "lesson": "AN1",
+      "id": "AN1.3",
+      "prompt": "The account manager for ERNSH wants to see how unusual each 1997 freight charge was among that customer's own orders.\n\nReturn: OrderID, Freight and PctRank (PERCENT_RANK of Freight, lowest is 0, rounded to 2 decimals), from dbo.Orders, for CustomerID 'ERNSH' and OrderDate in 1997. Sort by Freight, then OrderID.",
+      "hint": "Only this customer's 1997 orders should be in the comparison.",
+      "check": "15 orders; the smallest has 0 and the largest 1.",
+      "note": "The filter comes first, so the rank is among these orders only.",
+      "short": "Where each freight bill stands",
+      "concepts": [
+        "window",
+        "rank",
+        "dates"
+      ],
+      "difficulty": 2,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT OrderID, Freight,\n       ROUND(PERCENT_RANK() OVER (ORDER BY Freight), 2) AS PctRank\nFROM dbo.Orders\nWHERE CustomerID = 'ERNSH'\n  AND OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'\nORDER BY Freight, OrderID;"
+        }
+      ]
+    },
+    {
+      "lesson": "AN2",
+      "id": "AN2.1",
+      "prompt": "A sales manager is looking at how steadily people have been working since April 1998.\n\nReturn: EmployeeID and LongestRun (the most calendar days in a row with at least one order), from dbo.Orders, for OrderDate on or after '1998-04-01'. Sort by EmployeeID.",
+      "hint": "Each employee has their own runs. Find the runs first, then pick the longest.",
+      "check": "9 employees.",
+      "note": "Partition the numbering by employee, group into runs, then take the MAX.",
+      "short": "Longest run for each employee",
+      "concepts": [
+        "window",
+        "row-number",
+        "dates",
+        "cte"
+      ],
+      "difficulty": 5,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH days AS (\n    SELECT DISTINCT EmployeeID, OrderDate\n    FROM dbo.Orders\n    WHERE OrderDate >= '1998-04-01'\n),\nmarked AS (\n    SELECT EmployeeID,\n           DATEADD(day, -ROW_NUMBER() OVER (PARTITION BY EmployeeID ORDER BY OrderDate), OrderDate) AS Run\n    FROM days\n),\nruns AS (\n    SELECT EmployeeID, COUNT(*) AS Days\n    FROM marked\n    GROUP BY EmployeeID, Run\n)\nSELECT EmployeeID, MAX(Days) AS LongestRun\nFROM runs\nGROUP BY EmployeeID\nORDER BY EmployeeID;"
+        }
+      ]
+    },
+    {
+      "lesson": "AN2",
+      "id": "AN2.2",
+      "prompt": "The dock lead wants the stretches in April 1998 when something shipped two or more days running.\n\nReturn: FirstDay, LastDay and Days, one row for each run of at least 2 calendar days with an order shipped (ShippedDate), in dbo.Orders. Sort by FirstDay.",
+      "hint": "Many orders can leave on one day. What should one row be before you look for runs?",
+      "check": "Each row is a run of two days or more.",
+      "note": "Distinct days, number them, group, then keep runs of 2 or more.",
+      "short": "Busy stretches on the dock",
+      "concepts": [
+        "window",
+        "row-number",
+        "dates",
+        "having"
+      ],
+      "difficulty": 4,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH days AS (\n    SELECT DISTINCT ShippedDate\n    FROM dbo.Orders\n    WHERE ShippedDate >= '1998-04-01' AND ShippedDate < '1998-05-01'\n),\nmarked AS (\n    SELECT ShippedDate,\n           DATEADD(day, -ROW_NUMBER() OVER (ORDER BY ShippedDate), ShippedDate) AS Run\n    FROM days\n)\nSELECT MIN(ShippedDate) AS FirstDay, MAX(ShippedDate) AS LastDay, COUNT(*) AS Days\nFROM marked\nGROUP BY Run\nHAVING COUNT(*) >= 2\nORDER BY FirstDay;"
+        }
+      ]
+    },
+    {
+      "lesson": "AN2",
+      "id": "AN2.3",
+      "prompt": "Customer service wants to know the longest quiet spell for HUNGO in 1998, and starts with the gap before every order.\n\nReturn: OrderID, OrderDate and DaysSince (days since the previous 1998 order; NULL for the first), from dbo.Orders, for CustomerID 'HUNGO' and OrderDate on or after '1998-01-01'. Sort by OrderDate, then OrderID.",
+      "hint": "Each row needs a date from the row before it.",
+      "check": "The first row has NULL.",
+      "note": "LAG reads the previous date; DATEDIFF measures the gap.",
+      "short": "Gap between HUNGO orders",
+      "concepts": [
+        "lag-lead",
+        "dates"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT OrderID, OrderDate,\n       DATEDIFF(day,\n                LAG(OrderDate) OVER (ORDER BY OrderDate, OrderID),\n                OrderDate) AS DaysSince\nFROM dbo.Orders\nWHERE CustomerID = 'HUNGO'\n  AND OrderDate >= '1998-01-01'\nORDER BY OrderDate, OrderID;"
+        }
+      ]
+    },
+    {
+      "lesson": "AN3",
+      "id": "AN3.1",
+      "prompt": "Marketing wants to know which customers first ordered in 1997 and whether each one returned.\n\nReturn: CustomerID, FirstOrder and CameBack (1 if there is an order on a later date than the first, otherwise 0), from dbo.Orders, for customers whose first order was in 1997. Sort by CustomerID.",
+      "hint": "The year test is about each customer's first order, not about every order.",
+      "check": "One row per customer who started in 1997.",
+      "note": "HAVING on MIN tests the first order.",
+      "short": "New in 1997",
+      "concepts": [
+        "having",
+        "group-by",
+        "case",
+        "dates"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT CustomerID,\n       MIN(OrderDate) AS FirstOrder,\n       CASE WHEN MAX(OrderDate) > MIN(OrderDate) THEN 1 ELSE 0 END AS CameBack\nFROM dbo.Orders\nGROUP BY CustomerID\nHAVING MIN(OrderDate) >= '1997-01-01' AND MIN(OrderDate) < '1998-01-01'\nORDER BY CustomerID;"
+        }
+      ]
+    },
+    {
+      "lesson": "AN3",
+      "id": "AN3.2",
+      "prompt": "The UK manager wants to know how long new customers take to order a second time.\n\nReturn: CustomerID, FirstOrder, SecondOrder and DaysToSecond, for customers whose Country is 'UK' and who have at least two orders, from dbo.Customers and dbo.Orders. Order the orders by OrderDate, then OrderID. Sort by CustomerID.",
+      "hint": "First and second are positions in each customer's own history.",
+      "check": "7 customers.",
+      "note": "Number the orders per customer, then put number 1 beside number 2.",
+      "short": "Time to the second order",
+      "concepts": [
+        "window",
+        "row-number",
+        "join",
+        "dates"
+      ],
+      "difficulty": 4,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH numbered AS (\n    SELECT o.CustomerID, o.OrderDate,\n           ROW_NUMBER() OVER (PARTITION BY o.CustomerID ORDER BY o.OrderDate, o.OrderID) AS n\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.Customers AS c\n        ON c.CustomerID = o.CustomerID\n    WHERE c.Country = 'UK'\n)\nSELECT f.CustomerID,\n       f.OrderDate AS FirstOrder,\n       s.OrderDate AS SecondOrder,\n       DATEDIFF(day, f.OrderDate, s.OrderDate) AS DaysToSecond\nFROM numbered AS f\nINNER JOIN numbered AS s\n    ON s.CustomerID = f.CustomerID AND s.n = 2\nWHERE f.n = 1\nORDER BY f.CustomerID;"
+        }
+      ]
+    },
+    {
+      "lesson": "AN3",
+      "id": "AN3.3",
+      "prompt": "Finance wants to see whether customers who started between April and December 1997 were still buying in 1998.\n\nReturn: FirstMonth (the first day of the month of the first order), NewCustomers and OrderedIn1998 (how many of them have an order dated in 1998), from dbo.Orders, for first orders from April through December 1997. Sort by FirstMonth.",
+      "hint": "Decide what you need to know about each customer before counting months.",
+      "check": "One row for each month that had a new customer.",
+      "note": "One row per customer, then group by first month.",
+      "short": "Starters later in 1997",
+      "concepts": [
+        "cte",
+        "dates",
+        "conditional-agg"
+      ],
+      "difficulty": 4,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH firsts AS (\n    SELECT CustomerID, MIN(OrderDate) AS FirstOrder, MAX(OrderDate) AS LastOrder\n    FROM dbo.Orders\n    GROUP BY CustomerID\n)\nSELECT DATEFROMPARTS(YEAR(FirstOrder), MONTH(FirstOrder), 1) AS FirstMonth,\n       COUNT(*) AS NewCustomers,\n       SUM(CASE WHEN LastOrder >= '1998-01-01' THEN 1 ELSE 0 END) AS OrderedIn1998\nFROM firsts\nWHERE FirstOrder >= '1997-04-01' AND FirstOrder < '1998-01-01'\nGROUP BY DATEFROMPARTS(YEAR(FirstOrder), MONTH(FirstOrder), 1)\nORDER BY FirstMonth;"
+        }
+      ]
+    },
+    {
+      "lesson": "AN4",
+      "id": "AN4.1",
+      "prompt": "HR wants the whole company listed with each person's manager and how far down they sit.\n\nReturn: LastName, Manager (the manager's LastName) and Lvl (1 for people who report to the top person), from dbo.Employees. Leave out the person with no manager. Sort by Lvl, then LastName.",
+      "hint": "Levels are counted from the person who reports to nobody.",
+      "check": "8 people.",
+      "note": "A recursive CTE gives the level, a join gives the manager's name.",
+      "short": "Everyone with their manager",
+      "concepts": [
+        "cte",
+        "join"
+      ],
+      "difficulty": 4,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH team AS (\n    SELECT EmployeeID, LastName, ReportsTo, 0 AS Lvl\n    FROM dbo.Employees\n    WHERE ReportsTo IS NULL\n    UNION ALL\n    SELECT e.EmployeeID, e.LastName, e.ReportsTo, t.Lvl + 1\n    FROM dbo.Employees AS e\n    INNER JOIN team AS t\n        ON e.ReportsTo = t.EmployeeID\n)\nSELECT t.LastName, m.LastName AS Manager, t.Lvl\nFROM team AS t\nINNER JOIN dbo.Employees AS m\n    ON m.EmployeeID = t.ReportsTo\nORDER BY t.Lvl, t.LastName;"
+        }
+      ]
+    },
+    {
+      "lesson": "AN4",
+      "id": "AN4.2",
+      "prompt": "The same HR team wants a headcount for each layer of the company.\n\nReturn: Lvl (0 for the person who reports to nobody) and People (how many), from dbo.Employees. Sort by Lvl.",
+      "hint": "Each person needs a level before anyone can be counted.",
+      "check": "3 levels.",
+      "note": "Walk the tree, then group on the level.",
+      "short": "People at each level",
+      "concepts": [
+        "cte",
+        "group-by"
+      ],
+      "difficulty": 3,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH team AS (\n    SELECT EmployeeID, 0 AS Lvl\n    FROM dbo.Employees\n    WHERE ReportsTo IS NULL\n    UNION ALL\n    SELECT e.EmployeeID, t.Lvl + 1\n    FROM dbo.Employees AS e\n    INNER JOIN team AS t\n        ON e.ReportsTo = t.EmployeeID\n)\nSELECT Lvl, COUNT(*) AS People\nFROM team\nGROUP BY Lvl\nORDER BY Lvl;"
+        }
+      ]
+    },
+    {
+      "lesson": "AN4",
+      "id": "AN4.3",
+      "prompt": "Operations wants orders per day for April 20 to May 3, 1998, and the empty days must show.\n\nReturn: Day and Orders (how many were placed that day, 0 if none), from dbo.Orders (OrderDate), for every day from April 20 to May 3, 1998. Sort by Day.",
+      "hint": "A day with no orders has no row in the table. Where will its row come from?",
+      "check": "14 rows.",
+      "note": "Build the days, then LEFT JOIN the orders to them.",
+      "short": "Every day, two weeks",
+      "concepts": [
+        "cte",
+        "dates",
+        "join"
+      ],
+      "difficulty": 4,
+      "queries": [
+        {
+          "label": "",
+          "tsql": "WITH days AS (\n    SELECT CAST('1998-04-20' AS DATE) AS Day\n    UNION ALL\n    SELECT DATEADD(day, 1, Day)\n    FROM days\n    WHERE Day < '1998-05-03'\n)\nSELECT d.Day, COUNT(o.OrderID) AS Orders\nFROM days AS d\nLEFT JOIN dbo.Orders AS o\n    ON o.OrderDate = d.Day\nGROUP BY d.Day\nORDER BY d.Day;"
+        }
+      ]
+    }
+  ]
+}

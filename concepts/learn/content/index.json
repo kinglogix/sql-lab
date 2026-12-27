@@ -210,6 +210,61 @@
         "tx-02-take-text-apart.json",
         "tx-03-change-types-safely.json"
       ]
+    },
+    {
+      "id": "stacking",
+      "course": "manip",
+      "title": "Stacking and comparing",
+      "summary": "Stack two results, and find what they share or what only one has.",
+      "minutes": 18,
+      "dataset": "northwind",
+      "exercises": "st_exercises.json",
+      "bankLessons": {
+        "st-01-stack-lists": "ST1",
+        "st-02-compare-lists": "ST2"
+      },
+      "lessons": [
+        "st-01-stack-lists.json",
+        "st-02-compare-lists.json"
+      ]
+    },
+    {
+      "id": "checking",
+      "course": "window",
+      "title": "Checking your work",
+      "summary": "Find duplicates and make totals match before you send a report.",
+      "minutes": 19,
+      "dataset": "northwind",
+      "exercises": "ck_exercises.json",
+      "bankLessons": {
+        "ck-01-find-duplicates": "CK1",
+        "ck-02-totals-that-match": "CK2"
+      },
+      "lessons": [
+        "ck-01-find-duplicates.json",
+        "ck-02-totals-that-match.json"
+      ]
+    },
+    {
+      "id": "analysis",
+      "course": "window",
+      "title": "Analysis",
+      "summary": "Quarters, streaks, returning customers and family trees. Optional.",
+      "minutes": 48,
+      "dataset": "northwind",
+      "exercises": "an_exercises.json",
+      "bankLessons": {
+        "an-01-quarters-and-percentiles": "AN1",
+        "an-02-streaks-and-gaps": "AN2",
+        "an-03-who-came-back": "AN3",
+        "an-04-a-family-tree": "AN4"
+      },
+      "lessons": [
+        "an-01-quarters-and-percentiles.json",
+        "an-02-streaks-and-gaps.json",
+        "an-03-who-came-back.json",
+        "an-04-a-family-tree.json"
+      ]
     }
   ]
 }
