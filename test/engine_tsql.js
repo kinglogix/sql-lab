@@ -423,6 +423,15 @@ initSqlJs().then(SQL => {
   eq('a CTE that is not recursive is left alone', /__STEP/.test(q('WITH a AS (SELECT 1 AS n), b AS (SELECT n FROM a) SELECT * FROM b').translated), false);
   rejects('OPTION (MAXRECURSION) stays unsupported', count(5) + ' OPTION (MAXRECURSION 200)', "doesn't support OPTION");
 
+  // ---- INTERSECT before UNION and EXCEPT
+  eq('UNION then INTERSECT', rows('SELECT 1 AS a UNION SELECT 2 INTERSECT SELECT 3'), [[1]]);
+  eq('EXCEPT then INTERSECT', rows('SELECT 1 AS a EXCEPT SELECT 1 INTERSECT SELECT 2'), [[1]]);
+  eq('INTERSECT ignores case inside the chain', rows("SELECT 'a' AS x UNION SELECT 'B' INTERSECT SELECT 'b'").length, 2);
+  eq('with a CTE and ORDER BY', rows('WITH c AS (SELECT 5 AS v) SELECT v FROM c UNION SELECT 6 INTERSECT SELECT 7 ORDER BY v DESC'), [[5]]);
+  eq('brackets still win', [rows('(SELECT 1 AS a UNION SELECT 2) INTERSECT SELECT 2'), rows('SELECT 1 AS a UNION (SELECT 2 INTERSECT SELECT 3) UNION SELECT 4')], [[[2]], [[1], [4]]]);
+  eq('tables: EXCEPT what both of the others hold', val('SELECT COUNT(*) FROM (SELECT City FROM dbo.Customers EXCEPT SELECT City FROM dbo.Suppliers INTERSECT SELECT City FROM dbo.Employees) x'), 68);
+  eq('UNION and EXCEPT alone stay left to right', rows('SELECT 1 AS a UNION SELECT 2 EXCEPT SELECT 1'), [[2]]);
+
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;
   eq('games: Won is TINYINT so SUM works', Number.isFinite(E.run(g, 'SELECT SUM(Won) FROM dbo.MatchPlayers').rows[0][0]), true);

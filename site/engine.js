@@ -1584,6 +1584,51 @@
     });
   }
 
+  // ---- INTERSECT comes before UNION and EXCEPT in SQL Server; SQLite reads them left to right. Each run of INTERSECTs is
+  // put in its own subquery. (A side written in brackets, which SQLite can't read, becomes a subquery too.)
+  function passIntersect(items) {
+    return mapLists(items, l => {
+      if (!l.some(x => !x.g && SETOPS.has(W(x) || ''))) return l;
+      const cuts = [-1]; l.forEach((x, i) => { if (isOp(x, ';')) cuts.push(i); }); cuts.push(l.length);
+      let out = [];
+      for (let c = 0; c + 1 < cuts.length; c++) {
+        const st = l.slice(cuts[c] + 1, cuts[c + 1]);
+        const op = st.findIndex(x => !x.g && SETOPS.has(W(x) || ''));
+        let done = st;
+        if (op >= 0) {
+          // from the first SELECT (or bracketed side) to the ORDER BY that sorts the whole result
+          let a = st.findIndex(x => W(x) === 'SELECT');
+          const side = prevSig(st, op - 1); if (st[side] && st[side].g && isSubquery(st[side]) && (a < 0 || a > op)) a = side;
+          let b = st.findIndex((x, i) => i > op && /^(ORDER|OFFSET)$/.test(W(x) || '')); if (b < 0) b = st.length;
+          if (a >= 0 && a < op) {
+            const { parts, ops } = splitSetops(st.slice(a, b));
+            let bracketed = false;
+            const text = parts.map(part => {
+              const sig = part.filter(isSig);
+              if (sig.length === 1 && sig[0].g && isSubquery(sig[0])) { bracketed = true; return `SELECT * FROM (${emit(sig[0].items)})`; }
+              return emit(trimItems(part));
+            });
+            const mixed = ops.includes('INTERSECT') && ops.some(o => o !== 'INTERSECT');
+            if (mixed || bracketed) {
+              const sides = [text[0]], between = [];
+              for (let i = 0; i < ops.length; i++) {
+                if (mixed && ops[i] === 'INTERSECT') {
+                  let j = i; while (ops[j] === 'INTERSECT') j++;
+                  let run = sides[sides.length - 1]; for (let k = i; k < j; k++) run += ' INTERSECT ' + text[k + 1];
+                  sides[sides.length - 1] = `SELECT * FROM (${run})`; i = j - 1;
+                } else { between.push(ops[i]); sides.push(text[i + 1]); }
+              }
+              const whole = sides.reduce((q, side, i) => q + (i ? ` ${between[i - 1]} ` : '') + side, '');
+              done = st.slice(0, a).concat(P(whole + ' '), st.slice(b));
+            }
+          }
+        }
+        out = out.concat(c ? [l[cuts[c]]] : [], done);
+      }
+      return out;
+    });
+  }
+
   // ---------------------------------------------------------------- pre-check: things SQL Server rejects that SQLite accepts
   const tsqlError = m => { const e = new Error(m); e.tsql = true; return e; };
   const aliasName = t => t.k === 'str' ? t.v.slice(1, -1).replace(/''/g, "'") : idName(t);
@@ -1882,6 +1927,7 @@
     items = passCalls(items, ctx);
     items = passSelect(items);
     items = passValues(items);
+    items = passIntersect(items);
     items = passRecursive(items, ctx);
     recursiveRows = 0;
     return { sql: emit(items), notes: [] };
