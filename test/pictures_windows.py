@@ -4,7 +4,8 @@ returns (site/engine.js, on tables made here from the same facts) exactly what i
 Run:  python3 src/build.py && python3 src/build_app.py && python3 test/pictures_windows.py   (serves dist/app on a free port)"""
 import asyncio, json, sys
 from playwright.async_api import async_playwright
-from home_calm import app_url, open_, check, fails, LEARNER
+from home_calm import app_url, open_, check, fails, LEARNER, SIZES
+SIZES['320'] = (320, 700)   # the narrowest phone: a picture in its lesson is about 266px wide
 
 def table(cols, types, rows): return {'columns': cols, 'types': types, 'rows': rows}
 PLANTS = table(['Name', 'Room', 'Flowers', 'Size', 'Height'], ['TEXT', 'TEXT', 'INTEGER', 'TEXT', 'INTEGER'],
@@ -29,6 +30,9 @@ STATE = """f => { const on = e => e.getClientRects().length && !e.closest('.sqv-
   const lay = [['.pw-ledger .sqs-box', '.pw-jarwrap'], ['.pw-floor', '.pw-aside']].filter(([a, b]) => { const x = f.querySelector(a), y = f.querySelector(b);
     if (!x || !y || !on(x) || !on(y)) return false; const p = x.getBoundingClientRect(), q = y.getBoundingClientRect();
     return p.right > q.left + 1 && q.right > p.left + 1 && p.bottom > q.top + 1 && q.bottom > p.top + 1; });
+  f.querySelectorAll('.sqs-box, .sqs-row, .sqs-hd').forEach(e => { if (on(e) && e.scrollWidth > e.clientWidth + 2 && !e.matches('.sqv-ink')) lay.push('table too narrow: ' + e.textContent); });
+  const tags = [...f.querySelectorAll('.pw-tag, .pw-skip, .pw-level b')].filter(on).map(e => [e.textContent, e.getBoundingClientRect()]);
+  tags.forEach(([a, p], i) => tags.slice(i + 1).forEach(([c, q]) => { if (p.right > q.left + 1 && q.right > p.left + 1 && p.bottom > q.top + 1 && q.bottom > p.top + 1) lay.push('tags ' + a + ' / ' + c); }));
   return { sql: [...f.querySelectorAll('[data-sql]')].filter(on).map(e => e.dataset.sql).join('\\n'),
     rows: [...f.querySelectorAll('.pw-ans[data-row]')].filter(on).map(e => JSON.parse(e.dataset.row)),
     claims: [...f.querySelectorAll('[data-q]')].filter(on).map(e => [e.dataset.q, JSON.parse(e.dataset.v)]),
@@ -60,7 +64,7 @@ async def main():
     with app_url() as url:
         async with async_playwright() as p:
             b = await p.chromium.launch()
-            for size, theme, reduced in (('360', 'day', False), ('360', 'night', True), ('412', 'day', True), ('412', 'night', False), ('1366', 'day', True)):
+            for size, theme, reduced in (('320', 'day', True), ('360', 'day', False), ('360', 'night', True), ('412', 'day', True), ('412', 'night', False), ('1366', 'day', True)):
                 pg = await open_(b, url, size, LEARNER, 'home', theme)
                 await pg.emulate_media(reduced_motion='reduce' if reduced else 'no-preference')
                 for pid, (lesson, place, parts) in CASES.items():
@@ -87,6 +91,9 @@ async def main():
                                   f'{pt}: step {i} text >= 12px ({st["small"]}), no sideways scroll, nothing cut or over {st["cut"]} {st["out"]} {st["over"]}')
                             await verify(pg, f'{pt} step {i}', st)
                         check(len(set(seen)) == steps + 1, f'{pt}: every step has its own caption')
+                        if pid == 'coffee-jar':
+                            marks = await fig.locator('.pw-level:not(.pw-gone) b').all_text_contents()
+                            check(marks == (['5'] if n else ['2', '3', '6', '8']), f'{pt}: marks beside the glass {marks}')
                         check(key(st['rows']) == key(final), f'{pt}: final rows {st["rows"]}')
                         check(key(await engine(pg, st['sql'])) == key(final), f'{pt}: the SQL left on screen returns them')
                 check(not pg.errs, f'{size} {theme}: no page errors {pg.errs[:2]}')

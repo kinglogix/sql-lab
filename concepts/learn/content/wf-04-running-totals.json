@@ -158,7 +158,7 @@
         {
           "type": "visual",
           "id": "coffee-jar",
-          "alt": "Coffee deliveries of 2, 1, 3 and 2 from Monday to Thursday are poured into a glass canister. The level is marked 2, 3, 6 and 8. In the second part, only the last two days stay in the canister, and the marks are 2, 3, 4 and 5."
+          "alt": "Coffee deliveries of 2, 1, 3 and 2 from Monday to Thursday are poured into a glass canister. The level is marked 2, 3, 6 and 8. In the second part, only the last two days stay in the canister, and its one mark reads 3, then 4, then 5."
         },
         {
           "type": "text",

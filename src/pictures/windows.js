@@ -115,7 +115,7 @@ V.add('query-walk', {
   d: { basket: ['Tea', 'Coffee', 'Cocoa', 'Tea', 'Honey', 'Coffee', 'Tea', 'Cocoa', 'Coffee', 'Tea'] }, gap: 3000, follow: true,
   b: function (S, P, m) {
     var B = P.basket;
-    var TEXT = [['SELECT Name, COUNT(*) AS HowMany', ''], ['FROM Tray', 'the tray'], ['WHERE Name <> \'Cocoa\'', 'items'], ['GROUP BY Name', 'piles'], ['HAVING COUNT(*) > 2', 'whole piles'], ['ORDER BY HowMany DESC;', 'order']];
+    var TEXT = [['SELECT Name, COUNT(*) AS HowMany', ''], ['FROM Tray', 'fetch'], ['WHERE Name <> \'Cocoa\'', 'items'], ['GROUP BY Name', 'piles'], ['HAVING COUNT(*) > 2', ''], ['ORDER BY HowMany DESC;', '']];
     var ORDER = [1, 2, 3, 4, 0, 5];   // the line that works at each step
     var Q = codeBox(S, 6);
     Q.el.classList.add('pw-walk');   // the numbers beside its lines are the point
@@ -251,14 +251,14 @@ V.add('queue-numbers', {
     var g = box('pw-queue', S);
     var side = box('pw-side', g);
     var head = txt('pw-lh', side, 'Flowers');
-    var labels = FN.map(function (f) { var l = txt('pw-lab sqv-off', side, f[1]); return l; });
+    var labels = FN.map(function (f) { return txt('pw-lab sqv-off' + (f[0] === 'RANK' ? ' pw-tall' : ''), side, f[1]); });
     var row = box('pw-four', g);
     var cols = F.map(function (f) {
       var c = box('pw-q', row);
       box('pw-qp', c, window.SkyCast.ICON[f[0]]);
       txt('pw-nm', c, f[0], 'b');
       var fl = txt('pw-fl', c, String(f[2]), 'b');
-      var tags = FN.map(function () { var cell = box('pw-cell', c); var t = tag(cell, ''); off(t); return t; });
+      var tags = FN.map(function (f) { var cell = box('pw-cell' + (f[0] === 'RANK' ? ' pw-tall' : ''), c); var t = tag(cell, ''); off(t); return t; });
       return { el: c, fl: fl, tags: tags, f: f };
     });
     var key = say(S, 'The number under each name is its flowers');
@@ -290,7 +290,7 @@ V.add('queue-numbers', {
       }],
       ['RANK gives the tie the same place, then skips one: there is no 2', function () {
         number(1, 100);
-        var t = cols[0].tags[1], s = txt('pw-skip', t.parentNode, '2'); claim(s, rankSql(1), queue.map(function (who, i) { return [F[who][0], F[who][2], FN[1][3][i]]; }));
+        var t = cols[0].tags[1], s = txt('pw-skip', t.parentNode, '2 skipped'); claim(s, rankSql(1), queue.map(function (who, i) { return [F[who][0], F[who][2], FN[1][3][i]]; }));
         m.show(s, 1500, 400);
         note(key, m, '1, 1, then 3');
         return 2000;
@@ -351,7 +351,7 @@ V.add('coffee-jar', {
     }
     function mk(i, dl) {
       var v = sums[i], e = box('pw-level', marks); e.style.bottom = (v * UNIT) + 'px'; txt('', e, String(v), 'b');
-      [].forEach.call(marks.children, function (x) { if (x !== e) x.classList.add('pw-past'); });
+      [].forEach.call(marks.children, function (x) { if (x !== e) x.classList.add(two ? 'pw-gone' : 'pw-past'); });   // a sliding window: the old level is no longer true
       m.show(e, dl, 350);
       T.rows[i].c[2].textContent = '';
       var n = txt('', T.rows[i].c[2], String(v), 'b'); K.pop(m, n, dl + 150);
@@ -463,7 +463,7 @@ V.add('growth-marks', {
         Q.show(m, sql(true));
         off(labs[2], false); m.from(labs[2], { opacity: 0 }, 300);
         cells.forEach(function (c, i) {
-          c.d.textContent = i ? '+' + (ALOE[i][1] - ALOE[i - 1][1]) : 'NULL'; c.d.classList.toggle('pw-null', !i);
+          c.d.textContent = i ? String(ALOE[i][1] - ALOE[i - 1][1]) : 'NULL'; c.d.classList.toggle('pw-null', !i);
           drop(m, c.d, 300 + i * 350, 350);
           if (i) m.show(gaps[i], 200 + i * 350, 400);
           ans(W.kids[i].name, [ALOE[i][0], ALOE[i][1], i ? ALOE[i - 1][1] : null, i ? ALOE[i][1] - ALOE[i - 1][1] : null]);
@@ -498,7 +498,7 @@ V.add('share-of-shelf', {
     function sql(n) {
       var a = [['SELECT Name, COUNT(*) AS HowMany' + (n > 1 ? ',' : ''), n === 1 ? 'per name' : '', n === 1]];
       if (n > 1) a.push(['  SUM(COUNT(*)) OVER () AS InAll' + (n > 2 ? ',' : ''), 'all groups', n === 2]);
-      if (n > 2) a.push(['  100.0 * COUNT(*)', 'its count', 1], ['  / SUM(COUNT(*)) OVER () AS Pct', 'of all', 1]);
+      if (n > 2) a.push(['  100.0 * COUNT(*)', 'its count', 1], ['  / SUM(COUNT(*)) OVER () AS Pct', '', 1]);
       a.push(['FROM Tray', ''], ['GROUP BY Name;', n === 1 ? 'four groups' : '']);
       return a;
     }
@@ -597,9 +597,10 @@ var kw = 'var(--kw,#2b6670)', pink = 'var(--pinktext,var(--sqv-ac))', lit = 'var
 K.css('\n' + [
   F + '{--sqs-wood:color-mix(in srgb,' + ink + ' 22%,color-mix(in srgb,var(--warn,#a87824) 46%,var(--panel2,var(--sqv-pn))));--sqs-back:color-mix(in srgb,' + ink + ' 12%,color-mix(in srgb,var(--warn,#a87824) 9%,' + card + '));--sqs-lit:color-mix(in srgb,var(--warn,#a87824) 30%,' + card + ');padding:12px 8px 10px}',
   '.sqv .pw-gone,.sqv .sqs-ln.pw-gone{display:none!important}',
+  F + ' .sqv-sb{display:inline-flex;align-items:center;justify-content:center;line-height:1.2;padding:8px 13px;min-height:36px}',
   '.pw-wall,.pw-cards,.pw-tray,.pw-queue,.pw-pour,.pw-grow,.pw-whole,.pw-rooms,.pw-share,.pw-answer{max-width:440px;margin-left:auto;margin-right:auto}',
   '.sqv .pw-say{margin:10px auto 2px;text-align:center;font:600 13px/1.4 ' + sa + ';color:' + fg + '}',
-  '.pw-sql .sqs-ln{border-radius:6px;padding:0 4px;margin:0 -4px;column-gap:6px}.sqv .pw-sql .sqs-ln.pw-lit{background:' + lit + '}',
+  '.pw-sql .sqs-ln{border-radius:6px;padding:0 5px;border-left:3px solid transparent;column-gap:6px}.sqv .pw-sql .sqs-ln.pw-lit{background:color-mix(in srgb,' + ac + ' 15%,transparent);border-left-color:' + ac + '}',
   /* plants on the floor line */
   '.pw-wall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:6px}',
   '.pw-col{display:flex;flex-direction:column;min-width:0}',
@@ -619,7 +620,7 @@ K.css('\n' + [
   '.pw-ch{font:600 12px/1.4 ' + mo + '}.pw-cv{font:700 18px/1.3 ' + mo + '}.pw-cn{color:' + mu + '}',
   /* the walk */
   '.sqv .pw-walk .sqs-ln{justify-content:flex-start;flex-wrap:nowrap}.pw-walk .sqs-ln code{min-width:0}',
-  '.pw-turn{flex:none;align-self:center;width:19px;height:19px;border-radius:50%;border:1.5px dashed ' + soft + ';font:700 12px/16px ' + mo + ';text-align:center;font-style:normal;color:' + fg + '}',
+  '.sqv .pw-walk .sqs-ln{margin:0 -6px;column-gap:4px;padding-right:2px}.pw-turn{flex:none;align-self:center;width:19px;height:19px;border-radius:50%;border:1.5px dashed ' + soft + ';font:700 12px/16px ' + mo + ';text-align:center;font-style:normal;color:' + fg + '}',
   '.pw-walk .sqs-ln:not(.pw-wait) .pw-turn{border:1.6px solid ' + ink + ';background:' + card + '}',
   '.pw-tray{margin-top:8px;padding:4px 6px 8px;border:2px solid ' + ink + ';border-radius:8px 8px 16px 16px;background:color-mix(in srgb,var(--sqs-wood) 34%,' + card + ')}',
   '.sqv .pw-cap{margin:0 0 4px;text-align:center;font:600 12.5px/1.4 ' + sa + ';color:' + fg + '}',
@@ -630,7 +631,7 @@ K.css('\n' + [
   '.pw-pile{position:relative;display:flex;flex-direction:column;align-items:center;font:12px/1.3 ' + sa + '}.pw-pn{font:600 12.5px/1.4 ' + sa + '}',
   '.pw-stack{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-end;gap:2px;min-height:48px;width:100%;padding:2px;border-bottom:3px solid var(--sqs-wood)}',
   '.pw-stack{padding-left:0;padding-right:0}.pw-stack .pw-item{padding:0;background:' + card + '}.pw-stack .sqs-it{width:22px;height:22px}.pw-stack .pw-il{display:none}',
-  '.pw-count{position:absolute;right:2px;bottom:14px;min-width:24px;height:24px;border-radius:50%;border:1.8px solid ' + ink + ';background:' + lit + ';text-align:center;font:700 13px/21px ' + mo + '}',
+  '.pw-count{position:absolute;right:-2px;top:-9px;min-width:24px;height:24px;border-radius:50%;border:1.8px solid ' + ink + ';background:' + lit + ';text-align:center;font:700 13px/21px ' + mo + '}',
   '.pw-no{position:absolute;left:2px;top:6px;padding:0 6px;border:1.8px solid ' + pink + ';border-radius:5px;background:' + card + ';color:' + pink + ';font:700 12px/1.6 ' + sa + ';transform:rotate(-8deg)}',
   '.pw-pile.pw-faded .pw-stack,.pw-pile.pw-faded .pw-pn,.pw-pile.pw-faded .pw-count{opacity:.45}',
   '.pw-aside{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-left:1.5px dashed ' + ink + ';padding-left:5px;font:600 12px/1.3 ' + sa + ';white-space:nowrap}.pw-aside .pw-item{opacity:.6;width:48px}.pw-aside .sqs-it{width:22px;height:22px}',
@@ -646,7 +647,8 @@ K.css('\n' + [
   '.pw-qp{width:44px;height:44px;border-bottom:0}.pw-qp svg{display:block;width:100%;height:100%}',
   '.pw-fl{display:block;width:100%;height:28px;line-height:26px;text-align:center;font-family:' + mo + ';font-size:14px;border-bottom:2.4px solid ' + ink + '}.pw-fl.pw-tie{background:' + lit + '}',
   '.pw-cell{position:relative;display:flex;justify-content:center;align-items:center;height:28px;width:100%}',
-  '.pw-skip{position:absolute;left:0;top:5px;font:700 12px/1.4 ' + mo + ';color:' + pink + ';text-decoration:line-through;text-decoration-thickness:2px}',
+  '.pw-skip{position:absolute;left:0;bottom:1px;transform:translateX(-50%);z-index:2;padding:0 7px;white-space:nowrap;border:1.8px dashed ' + pink + ';border-radius:5px 5px 10px 10px;font:700 12px/20px ' + sa + ';color:' + pink + '}',
+  '.pw-cell.pw-tall,.pw-side .pw-lab.pw-tall{height:54px;align-items:flex-start;padding-top:3px}.pw-side .pw-lab.pw-tall{padding-top:8px}',
   '.pw-ghostpot{position:absolute;left:50%;bottom:0;width:44px;margin-left:-37px;z-index:1;opacity:.75}.pw-ghostpot svg{display:block}',
   '.pw-ghostpot svg path,.pw-ghostpot svg ellipse{fill:color-mix(in srgb,' + ink + ' 9%,var(--sqv-pn));stroke:' + ink + ';stroke-width:1.4;stroke-dasharray:3 2.5}',
   '.pw-wasline{position:absolute;left:50%;margin-left:-16px;width:41px;height:0;border-top:2px dashed ' + pink + ';z-index:3}',
@@ -680,6 +682,7 @@ K.css('\n' + [
   '.pw-loosep{display:flex;flex:1;align-items:flex-end}.pw-rooms:not(.pw-mixed) .pw-loosep{display:none}',
   '.pw-pl{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-radius:9px}.pw-pl .pw-sub{white-space:nowrap}',
   '.pw-pl.pw-kept{background:' + lit + '}',
-  '@container (max-width:300px){.pw-queue,.pw-grow{grid-template-columns:68px minmax(0,1fr)}.pw-side{font-size:12px}.pw-pour{grid-template-columns:minmax(0,1fr) 96px;gap:3px}.pw-jarwrap{padding-right:28px}.pw-jar{width:68px}.pw-lid{width:48px}.pw-level b{min-width:20px}.pw-ledger .sqs-box{padding:2px}.pw-bags .sqs-it{width:15px;height:15px;margin-right:-5px}.pw-pot,.pw-ghostpot{width:40px;margin-left:-20px}.pw-ghostpot{margin-left:-31px}}'
+  '@container (max-width:300px){.pw-queue,.pw-grow{grid-template-columns:68px minmax(0,1fr)}.pw-side{font-size:12px}.pw-pour{grid-template-columns:minmax(0,1fr) 96px;gap:3px}.pw-jarwrap{padding-right:28px}.pw-jar{width:68px}.pw-lid{width:48px}.pw-level b{min-width:20px}.pw-ledger .sqs-box{padding:2px}.pw-bags .sqs-it{width:15px;height:15px;margin-right:-5px}.pw-pot,.pw-ghostpot{width:40px;margin-left:-20px}.pw-ghostpot{margin-left:-31px}}',
+  '@container (max-width:230px){.sqv .pw-pour{grid-template-columns:minmax(0,1fr);gap:10px}.pw-jarwrap{justify-self:center;padding-left:28px}.pw-lid{margin-left:10px}}'
 ].join('\n'));
 })();
