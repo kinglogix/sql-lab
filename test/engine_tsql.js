@@ -406,7 +406,7 @@ initSqlJs().then(SQL => {
   // ---- negative lengths, blank text as a number, casts that fail
   for (const [fn, sql] of [['LEFT', "SELECT LEFT('abc', CHARINDEX('-', 'abc') - 1)"], ['RIGHT', "SELECT RIGHT('abc', -1)"], ['SUBSTRING', "SELECT SUBSTRING('abc', 1, -1)"]]) rejects('negative length ' + fn, sql, `Invalid length parameter passed to the ${fn} function.`);
   rejects('negative length names the likely cause', "SELECT LEFT(CompanyName, CHARINDEX(' ', CompanyName) - 1) FROM dbo.Shippers UNION ALL SELECT LEFT('x', CHARINDEX(' ', 'x') - 1)", 'Often CHARINDEX found nothing');
-  eq('SUBSTRING edges', rows("SELECT SUBSTRING('abcdef', -2, 5), SUBSTRING('abc', 0, 2), SUBSTRING('abc', 2, 10), SUBSTRING(NULL, 1, 1), SUBSTRING('abc', 9, 1), LEFT('abc', NULL), RIGHT(NULL, 2)"), [['ab', 'a', 'bc', null, '', null, null]]);
+  eq('SUBSTRING edges', rows("SELECT SUBSTRING('abcdef', -2, 5), SUBSTRING('abc', 0, 2), SUBSTRING('abc', 2, 10), SUBSTRING('abc', 9, 1), LEFT('abc', NULL), RIGHT(NULL, 2)"), [['ab', 'a', 'bc', '', null, null]]);
   eq('a guarded LEFT runs', rows("SELECT CASE WHEN CHARINDEX('-', x) > 0 THEN LEFT(x, CHARINDEX('-', x) - 1) END FROM (VALUES ('ab-1'), ('cd')) t(x)"), [['ab'], [null]]);
   eq('blank text is 0', rows("SELECT TRY_CAST('' AS INT), CAST('' AS INT), TRY_CAST(' ' AS INT), CONVERT(int, ''), CAST('' AS float), CAST('' AS bit), CONVERT(money, '')"), [[0, 0, 0, 0, 0, 0, 0]]);
   eq('blank text as DECIMAL or a bad value: TRY gives NULL', rows("SELECT TRY_CAST('' AS DECIMAL(10,2)), TRY_CAST('x' AS INT), TRY_CAST('1.5' AS INT), TRY_CAST('x' AS date)"), [[null, null, null, null]]);
@@ -488,6 +488,10 @@ initSqlJs().then(SQL => {
     const t = Date.now();
     eq('seven chained CTEs', val(`WITH ${cte.join(', ')} SELECT COUNT(*) FROM c7 WHERE e = 'london' AND d > '19970101'`), 27);
     eq('translated quickly', Date.now() - t < 1500, true); }
+
+  // ---- the word NULL as SUBSTRING's text
+  rejects('SUBSTRING(NULL, ...)', 'SELECT SUBSTRING(NULL, 1, 2)', 'Argument data type NULL is invalid for argument 1 of substring function.');
+  eq('a NULL column is fine', val('SELECT SUBSTRING(ShipRegion, 1, 2) FROM dbo.Orders WHERE OrderID = 10248'), null);
 
   // Starfall Arena (second world) answers its own questions
   const g = dbs.games;

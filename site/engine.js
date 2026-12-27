@@ -1238,7 +1238,7 @@
     SPACE: a => `REPLICATE(' ', ${txt(a[0])})`,
     LEN: a => a.length === 1 ? `LENGTH(RTRIM(${txt(a[0])}))` : null,
     LEFT: a => a.length === 2 ? `__LEFT(${txt(a[0])}, ${txt(a[1])})` : null,
-    SUBSTRING: a => { if (a.length !== 3) throw tsqlError('The substring function requires 3 argument(s). SUBSTRING takes the text, where to start, and how many characters.'); return `__SUBSTRING(${txt(a[0])}, ${txt(a[1])}, ${txt(a[2])})`; },
+    SUBSTRING: a => { if (a.length !== 3) throw tsqlError('The substring function requires 3 argument(s). SUBSTRING takes the text, where to start, and how many characters.'); if (/^NULL$/i.test(txt(a[0]))) throw tsqlError('Argument data type NULL is invalid for argument 1 of substring function. SQL Server needs text (or a column) to cut, not the word NULL.'); return `__SUBSTRING(${txt(a[0])}, ${txt(a[1])}, ${txt(a[2])})`; },
     RIGHT: a => a.length === 2 ? `__RIGHT(${txt(a[0])}, ${txt(a[1])})` : null,
     DATALENGTH: a => { if (a.length !== 1) return null; const s = a[0].filter(isSig); const plain = s.length === 1 && s[0].k === 'str' && !s[0].n; return `CAST(__DL(${txt(a[0])}, ${plain ? 0 : 1}) AS INTEGER)`; },
     CHARINDEX: a => a.length >= 2 ? `CAST(__CHARINDEX(${txt(a[0])}, ${txt(a[1])}, ${a[2] ? txt(a[2]) : 1}) AS INTEGER)` : null,
