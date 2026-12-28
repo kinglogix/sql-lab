@@ -406,14 +406,42 @@
     mood(S, W, H, q.lamp[0] - 22, 40);
     return S.out('The study at ' + S.time, 'study-band');
   }
+  /* The painted study (trial): the room and sleeping Sky are pictures (src/art, 1240 x 2600, all from one camera); what changes is drawn on top:
+     the case notes, the laptop's screen and the steam. Tall screens only; evening borrows the night picture until it has its own. */
+  var PK = 412 / 1240, PH = 864, BOARD = [868, 160, 330, 710], SCREEN = [410, 1184, 414, 258];
+  function px(a) { return a.map(function (v) { return v * PK; }); }
+  function painted(o) {
+    var night = o.time !== 'day', b = px(BOARD), l = px(SCREEN), pins = o.pins || [], k = Math.max(0, Math.min(5, o.findings | 0)), i, notes = '', pinsUp = '', thread = '';
+    var sh = b[3] / 5, nw = b[2] - 20, nh = sh - 10;
+    for (i = 0; i < 5; i++) {
+      var side = i % 2 ? 1 : -1, x = b[0] + 10 + side * 3, y = b[1] + i * sh + 5, tf = 'rotate(' + side * [1.6, 2.2, 1, 1.8, 1.3][i] + ' ' + n(x + nw / 2) + ' ' + n(y + nh / 2) + ')';
+      if (i >= k) break;
+      var label = pins[i] == null ? '' : String(pins[i]).slice(0, 14), cx = x + 7, cy = y + 6;
+      notes += '<g transform="' + tf + '"><rect filter="url(#sp-sh)" x="' + n(x) + '" y="' + n(y) + '" width="' + n(nw) + '" height="' + n(nh) + '" rx="1" fill="url(#sp-pa)"/><text x="' + n(x + nw / 2 + 1) + '" y="' + n(y + nh / 2 + 7) + '" text-anchor="middle" fill="#43302a" font-family="\'Hanken Grotesk\',system-ui,sans-serif" font-size="12" font-weight="600">' + esc(label) + '</text></g>';
+      thread += (thread ? 'L' : 'M') + n(cx) + ' ' + n(cy);
+      pinsUp += '<circle filter="url(#sp-sh)" cx="' + n(cx) + '" cy="' + n(cy) + '" r="3.2" fill="url(#sp-pin)"/>';
+    }
+    var K = '#8fd0c4', T = '#e8dcc8', N = '#e2a65a', rev = o.laptop === 'review', code = '', rows = rev ? [[24, K, 48, T], [20, K, 36, T], [26, K, 30, T], [26, K, 22, T, 17, N], [32, K, 13, T]] : [[24, K, 40, T], [18, K, 30, N], [22, K, 18, T, 14, N]];
+    if (rev) code += '<rect x="' + n(l[0] + 7) + '" y="' + n(l[1] + 47) + '" width="' + n(l[2] - 14) + '" height="12" rx="2" fill="#d98a78" opacity=".3"/>';
+    rows.forEach(function (r, j) { for (var q = 0, at = l[0] + 13; q < r.length; q += 2) { code += '<rect x="' + n(at) + '" y="' + n(l[1] + 13 + j * 13) + '" width="' + r[q] * 1.1 + '" height="3.4" rx="1.7" fill="' + r[q + 1] + '"/>'; at += r[q] * 1.1 + 7; } });
+    var steam = '<g class="sp-steam" fill="none" stroke="#fff3df" stroke-linecap="round" stroke-width="3.400" filter="url(#sp-blur)" opacity="' + (night ? .32 : .6) + '"><path d="M41 460q-7 -9 0 -18t0 -17"/><path d="M50 458q-6 -8 1 -15t0 -14"/></g>';
+    var css = '<style>.sp-sky{transform-box:fill-box;transform-origin:50% 100%}' + (o.reduced ? '' : '@media (prefers-reduced-motion:no-preference){.sp-sky{animation:sp-br 4.8s ease-in-out infinite}.sp-steam{animation:sp-st 5s ease-in-out infinite}}@keyframes sp-br{50%{transform:scaleY(1.018)}}@keyframes sp-st{50%{transform:translateY(-4px)}}') + '</style>';
+    var defs = '<defs><linearGradient id="sp-pa" x1="0" y1="0" x2="1" y2="1"><stop stop-color="' + (night ? '#b9a48c' : '#fbefd8') + '"/><stop offset="1" stop-color="' + (night ? '#94806f' : '#ecd6b2') + '"/></linearGradient><radialGradient id="sp-pin" cx=".35" cy=".3" r=".8"><stop stop-color="#f09a80"/><stop offset=".5" stop-color="#bd4d36"/><stop offset="1" stop-color="#7c2c1f"/></radialGradient>'
+      + '<filter id="sp-sh" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="1.600" dy="2.400" stdDeviation="1.500" flood-color="#3a170a" flood-opacity=".5"/></filter><filter id="sp-blur" x="-60%" y="-20%" width="220%" height="140%"><feGaussianBlur stdDeviation="1.500"/></filter></defs>';
+    var sky = o.sky === 'painted' ? '<image class="sp-sky" href="art/sky-asleep.webp" x="' + n(240 * PK) + '" y="' + n(550 * PK) + '" width="' + n(530 * PK) + '" height="' + n(355 * PK) + '"' + (night ? ' style="filter:brightness(.62) saturate(.82) hue-rotate(-6deg)"' : '') + '/>' : '';
+    return '<svg class="study-tall painted" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 ' + PH + '" preserveAspectRatio="xMidYMin slice" role="img" aria-label="A study at ' + (night ? 'night' : 'day') + ': Sky’s cushion in the window, a case board, and a desk with a laptop, a lamp, a plant and a mug">' + defs + css
+      + '<image href="art/room-tall-' + (night ? 'night' : 'day') + '.webp" width="412" height="' + PH + '" preserveAspectRatio="none"/>' + notes + (k > 1 ? '<path d="' + thread + '" fill="none" stroke="#a8402c" stroke-width="1.200" filter="url(#sp-sh)"/>' : '') + pinsUp + '<g opacity="' + (night ? .95 : .85) + '">' + code + '</g>' + steam + sky + '</svg>';
+  }
   function rect(x, y, w, h) { return { x: n(x), y: n(y), w: n(w), h: n(h) }; }
+  function paints(o) { return !!(o && o.sky) && !wide(o); }
   function wide(o) { return o && o.aspect >= .75; }
   function spotsFor(o, kind) {
     o = o || {}; var q;
     if (kind === 'band') { q = stripPlan(o); return { narrow: (o.width || 0) < 700, window: rect(q.win[0], 0, q.win[2], 42), board: rect(q.board[0], 0, q.board[2], 42), laptop: rect(q.pc[0] - 34, q.pc[1] - 54, 68, 54), rug: rect(q.sky - 30, q.feet - 32, 60, 40) }; }
+    if (paints(o)) { var pb = px(BOARD), pl = px(SCREEN); return { window: rect(18, 10, 256, 272), board: rect(pb[0] - 6, pb[1] - 6, pb[2] + 12, pb[3] + 12), laptop: rect(pl[0] - 12, pl[1] - 6, pl[2] + 24, 140), rug: rect(90, 215, 152, 100) }; }
     q = planRoom(o); var b = q.board, p = q.pc, d = q.dy;
     /* rug = where Sky lies: her feet are at 76% of its height */
     return { window: rect(q.win[0], q.win[1] + d, q.win[2], q.win[3]), board: rect(b[0], b[1] + d, b[2], b[3]), shelf: rect(q.files[0] - 8, q.ledge - 52 + d, q.files[1] + 16, 60), laptop: rect(p[0] - 70 * p[2], p[1] - 106 * p[2] + d, 140 * p[2], 110 * p[2]), rug: rect(q.sky - q.cush / 2, q.ledge - 14 - 76 + d, q.cush, 100) };
   }
-  g.StudyArt = { svg: function (o) { return room(o || {}); }, band: function (o) { return strip(o || {}); }, spots: spotsFor({}, 'room'), spotsFor: spotsFor };
+  g.StudyArt = { svg: function (o) { return paints(o) ? painted(o) : room(o || {}); }, band: function (o) { return strip(o || {}); }, spots: spotsFor({}, 'room'), spotsFor: spotsFor };
 })(typeof window !== 'undefined' ? window : globalThis);
