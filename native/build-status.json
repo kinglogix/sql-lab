@@ -1,6 +1,6 @@
 {
-  "run": "52248140041",
-  "commit": "f963b429869d67820b9d96a3a20f4f28af23e754",
+  "run": "52263812081",
+  "commit": "ac13f412691a6f2ff26bacace7d5874fb187522a",
   "android": {
     "result": "success",
     "steps": {
@@ -15,8 +15,8 @@
       "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
     },
     "sizes": {
-      "apk_bytes": 8077876,
-      "aab_bytes": 7135498
+      "apk_bytes": 8080768,
+      "aab_bytes": 7137850
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -60,9 +60,9 @@
       ""
     ],
     "app_log": [
-      "12-28 07:39:35.412  5072  5072 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#2013996) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-28 07:39:35.412  5072  5072 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-28 07:39:35.412  5072  5072 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)"
+      "12-28 09:23:01.580  4711  4711 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#40289567) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
+      "12-28 09:23:01.580  4711  4711 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
+      "12-28 09:23:01.580  4711  4711 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)"
     ],
     "checks": [
       "screenshot android-3-practice-page",
@@ -96,85 +96,24 @@
       "pending reminders: [{\"id\":1,\"at\":\"Wed Dec 30 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 5738",
-      "why  12-28 07:34:33.005   522   574 I ActivityManager: Killing 2289:com.google.android.gm/u0a142 (adj 0): change com.google.android.gm",
-      "why  12-28 07:34:33.340   522   574 I ActivityManager: Killing 3474:com.android.intentresolver/u0a92 (adj 0): change com.android.intentresolver",
-      "why  12-28 07:34:33.879   522   574 I ActivityManager: Killing 3500:com.android.nfc/1027 (adj 0): change com.android.nfc",
-      "why  12-28 07:34:39.694   522   574 I ActivityManager: Killing 3738:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
-      "why  12-28 07:39:35.523   522  2245 I ActivityManager: Killing 5101:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
-      "why  12-28 07:39:37.027   522  2245 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5727",
-      "why  12-28 07:39:37.028   522  2245 I ActivityManager: Killing 5072:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5727",
-      "why  timestamp=2026-12-28 07:39:37.028 pid=5072 realUid=10192 packageUid=10192 definingUid=10192 user=0",
+      "app process at the end: 5329",
+      "why  12-28 09:18:28.948   522   573 I ActivityManager: Killing 3285:com.android.intentresolver/u0a92 (adj 0): change com.android.intentresolver",
+      "why  12-28 09:18:29.642   522   573 I ActivityManager: Killing 3310:com.android.nfc/1027 (adj 0): change com.android.nfc",
+      "why  12-28 09:18:30.945   522   573 I ActivityManager: Killing 2376:com.google.android.gm/u0a140 (adj 0): change com.google.android.gm",
+      "why  12-28 09:18:32.038   522   573 I ActivityManager: Killing 3502:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
+      "why  12-28 09:23:01.610   522  2447 I ActivityManager: Killing 4746:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
+      "why  12-28 09:23:03.402   522  2447 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5318",
+      "why  12-28 09:23:03.403   522  2447 I ActivityManager: Killing 4711:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5318",
+      "why  timestamp=2026-12-28 09:23:03.403 pid=4711 realUid=10192 packageUid=10192 definingUid=10192 user=0",
       "why  process=com.biscuitandbracket.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0",
-      "why  importance=400 pss=84MB rss=207MB description=stop com.biscuitandbracket.sqllab due to from pid 5727 state=empty trace=null",
-      "why  timestamp=2026-12-28 07:39:35.523 pid=5101 realUid=99000 packageUid=10192 definingUid=10134 user=0",
+      "why  importance=400 pss=86MB rss=207MB description=stop com.biscuitandbracket.sqllab due to from pid 5318 state=empty trace=null",
+      "why  timestamp=2026-12-28 09:23:01.610 pid=4746 realUid=99000 packageUid=10192 definingUid=10134 user=0",
       "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0",
-      "why  importance=300 pss=86MB rss=183MB description=isolated not needed state=empty trace=null"
+      "why  importance=300 pss=83MB rss=179MB description=isolated not needed state=empty trace=null"
     ]
   },
   "ios": {
-    "result": "success",
-    "steps": {
-      "web": "success",
-      "build": "success",
-      "emulator": "success"
-    },
-    "versions": {
-      "node": "v24.24.0",
-      "capacitor": "9.2.1",
-      "xcode": "Xcode 27.1"
-    },
-    "sizes": {
-      "simulator_app_bytes": 10274999
-    },
-    "app_log": [],
-    "checks": [
-      "screenshot ios-0b-first-answer",
-      "tapped Continue",
-      "ok   one step alone follows",
-      "screenshot ios-0c-your-turn",
-      "tapped Skip",
-      "ok   the welcome screen appears",
-      "screenshot ios-1-welcome",
-      "ok   the software keyboard appears for the name",
-      "ok   the level question appears",
-      "screenshot ios-2-level",
-      "tapped I write SQL regularly",
-      "ok   it asks what they already work with",
-      "screenshot ios-2b-tools",
-      "tapped Excel",
-      "tapped Continue",
-      "ok   placement cards: the close button is below the status bar (its top is at 74)",
-      "tapped Close cards",
-      "ok   Home with the tab bar",
-      "screenshot ios-3-home",
-      "tapped Practice tab",
-      "ok   Practice opens on its front page",
-      "screenshot ios-3b-practice-page",
-      "tapped Your first query",
-      "ok   the topic lists its questions",
-      "tapped the first question",
-      "ok   Practice shows the editor",
-      "screenshot ios-4-practice",
-      "note the key bar is already showing before the editor is tapped (keyboard up: false)",
-      "ok   the software keyboard appears in the editor",
-      "screenshot ios-5-keyboard",
-      "ok   SELECT key is fully above the keyboard (key bottom 490, keyboard top 590)",
-      "note Run on the key bar itself: no",
-      "ok   a Run button is visible with the keyboard up",
-      "tapped SELECT key",
-      "tapped * key",
-      "tapped FROM key",
-      "tapped Suppliers chip",
-      "screenshot ios-6-typed",
-      "tapped Run",
-      "ok   Run returns 29 rows",
-      "screenshot ios-7-result",
-      "ok   after relaunch the question is open again",
-      "ok   after relaunch the draft query is still there",
-      "ok   after relaunch it does not start over",
-      "screenshot ios-8-relaunch"
-    ]
+    "result": "no report"
   },
   "screenshots": [
     "android-1-first-screen.png",
@@ -189,22 +128,6 @@
     "android-4-practice-night.png",
     "android-5-home-night.png",
     "android-6-after-storage-purge.png",
-    "android-7-reminder-setting.png",
-    "ios-0-opening.png",
-    "ios-0-shop.png",
-    "ios-0-table.png",
-    "ios-0a-built.png",
-    "ios-0b-first-answer.png",
-    "ios-0c-your-turn.png",
-    "ios-1-welcome.png",
-    "ios-2-level.png",
-    "ios-2b-tools.png",
-    "ios-3-home.png",
-    "ios-3b-practice-page.png",
-    "ios-4-practice.png",
-    "ios-5-keyboard.png",
-    "ios-6-typed.png",
-    "ios-7-result.png",
-    "ios-8-relaunch.png"
+    "android-7-reminder-setting.png"
   ]
 }
