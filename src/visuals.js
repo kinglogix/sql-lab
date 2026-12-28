@@ -1781,7 +1781,7 @@ var CSS = [
 '.sqv-hand .sqv-btn.sqv-step{min-height:40px;padding:9px 22px;font-weight:600;border-color:$soft;color:$fg}',
 '.sqv-hand .sqv-btn.sqv-step.sqv-next{background:$ac;border-color:$ac;color:$on}',
 '@media (min-width:761px){.reader .sqv-bar{bottom:calc(var(--lfoot-h,68px) + 12px)}}',
-'@media (max-height:700px){.sqv-bar{margin-top:calc(150px + 6px);padding-top:4px;padding-bottom:4px;gap:2px 8px}.sqv-bar .sqv-ph{font-size:12.5px;line-height:1.3}.sqv-hand .sqv-btn.sqv-step{min-height:36px;padding-top:7px;padding-bottom:7px}',
+'@media (max-height:700px),(max-width:760px) and (max-height:780px){.sqv-bar{margin-top:calc(150px + 6px);padding-top:4px;padding-bottom:4px;gap:2px 8px}.sqv-bar .sqv-ph{font-size:12.5px;line-height:1.3}.sqv-hand .sqv-btn.sqv-step{min-height:36px;padding-top:7px;padding-bottom:7px}',
 '.sqv[data-sqv]{padding-top:8px}.sqv .sqs-sql{padding:4px 8px;margin-bottom:6px}.sqv .sqs-ln{min-height:17px}.sqv .sqs-ln code{line-height:1.35}.sqv .sqs-sign{min-height:22px;margin-bottom:3px}.sqv .sqs-hd{min-height:20px}.sqv .sqs-hd>span{padding-top:2px;padding-bottom:1px}.sqv .sqs-row{height:32px}.sqv .sqs-row.sqs-gone{height:0}.sqv .sqs-row .sqs-it{width:20px;height:20px}.sqv .sqs-cut{height:18px}.sqv .sqs-pair{gap:6px}.sqv .sqs-pair .sqs-row{height:26px}.sqv .sqs-pair>.sqs-small .sqs-row{height:21px}}',
 '.sqv-btn:focus-visible{outline:2px solid var(--focus,var(--kw,#2b6670));outline-offset:2px}',
 '.sqv-segs{display:flex;flex-wrap:wrap;gap:4px;margin:-4px 0 12px}.sqv-sb{border-color:$soft;font-size:12.5px;padding:5px 11px;min-height:0}.sqv-sb[aria-pressed=true]{background:$ac;border-color:$ac;color:$on}',

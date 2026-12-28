@@ -60,6 +60,17 @@ def started(days_ago=0, done=(), early=0, **more):
     c['done'] = {FIND[i]['id']: {'level': 'first', 'state': 'solved', 'read': 0, 'at': c['started'], 'sql': FIND[i]['levels']['first']['solution']} for i in done}
     return {'case': {CASE['id']: c}, 'reviews': {}}
 
+async def sky_clear(b, url):
+    # the room: Sky on her rug and in front of the desk on Home, and never behind the card in the study
+    for w, h in ((360, 740), (412, 915), (716, 900), (716, 960), (835, 1100)):
+        SIZES['room'] = (w, h); pg = await open_(b, url, learner('first'), 'room')
+        at = await pg.evaluate("""() => { const b = document.querySelector('#homeBand'), r = b.getBoundingClientRect(), s = b.querySelector('.sky .sky-c').getBoundingClientRect(), v = b.querySelector('.sart svg').viewBox.baseVal;
+            const q = StudyArt.spotsFor({width: r.width, height: r.height}, 'band').rug, k = r.width / v.width; return {mid: s.left + s.width / 2 - r.left, rug: (q.x + q.w / 2) * k, tall: s.height / r.height, in: s.top >= r.top && s.bottom <= r.bottom}; }""")
+        check(abs(at['mid'] - at['rug']) < 12 and at['in'] and .25 < at['tall'] < .6, f'{w}x{h}: Sky sits on her rug, in proportion {at}')
+        await go(pg, 'study'); await pg.wait_for_timeout(500)
+        gap = await pg.evaluate("document.querySelector('#studyCard').getBoundingClientRect().top - document.querySelector('#studyDlg .ssky .sky-c').getBoundingClientRect().bottom")
+        check(gap > -8, f'{w}x{h}: the card does not cover Sky ({gap:.0f})'); await pg.context.close()
+
 async def solve(pg, f, level):
     status = await check_(pg, f['levels'][level]['solution'])
     check('Correct' in status, f'{f["id"]} {level}: the solution passes ({status[:70]})')
@@ -338,7 +349,7 @@ async def main(url):
     async with async_playwright() as p:
         b = await p.chromium.launch()
         only = os.environ.get('ONLY')
-        for f in (newcomer, whole_case, days, levels, reviews, room, switch_off, calm_and_safe):
+        for f in (sky_clear, newcomer, whole_case, days, levels, reviews, room, switch_off, calm_and_safe):
             if not only or f.__name__ in only.split(','):
                 try: await f(b, url)
                 except Exception as e: check(False, f'{f.__name__} stopped: {str(e)[:600]}')

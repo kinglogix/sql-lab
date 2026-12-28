@@ -4,7 +4,7 @@
 .hroom .sart{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
 .hroom .sart svg{display:block;width:100%;height:100%}
 .hroom .clip>[data-slot]{position:absolute;pointer-events:none}
-.hroom .spot{left:0;height:56px}
+.hroom .spot{left:0;height:56px;transform-origin:0 100%}
 .studytag{position:absolute;right:10px;bottom:8px;z-index:3;display:inline-flex;align-items:center;min-height:32px;padding:4px 14px;border-radius:999px;border:1.6px solid var(--ink,var(--line));background:var(--card);color:var(--fg);font:600 13px/1.2 var(--round);text-decoration:none}
 .hroom.narrow .studytag{right:auto;left:6px;bottom:2px;min-height:20px;padding:1px 9px;font-size:12px;border-width:1.3px}
 .hroom.narrow .studytag::after{inset:-12px -7px}
@@ -83,3 +83,8 @@
 :root .hcard.sexplain{margin:0 0 14px;scroll-margin-top:10px}
 .safter{margin:10px 0;font-weight:600}
 @media print{.studytag,.studylink{display:none}}
+
+/* case pages: room between the title, the words and the button */
+.dstudy>.dh1+.dlead{margin-top:8px}
+.dstudy>.swide{margin-top:14px}
+#drillv .hpill{margin:10px 0}

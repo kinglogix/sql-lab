@@ -4774,7 +4774,7 @@ function homeSkySync(){
   const spot = skyS.homeSpot; if (!spot || !window.createSky) return;
   if (!skyShow()) return;
   if (!skyS.home) {
-    const h = skyS.home = seasonsDress(createSky(spot, {coat:'red', size:46, style:'cel', x:-28, bowls:false}));
+    const h = skyS.home = seasonsDress(createSky(spot, {coat:'red', size:46, style:'cel', x:-2, bowls:false}));
     h.el.setAttribute('aria-label', 'Sky the corgi. Click to make her hop.');
     h.el.addEventListener('click', () => { clearTimeout(skyS.homeT); skyS.homeT = setTimeout(homeSkyPose, 3200); });
   }

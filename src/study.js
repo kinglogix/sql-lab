@@ -104,15 +104,15 @@
     if (!band) return;
     band.hidden = !roomOn();
     const art = band.querySelector('.sart'), W = band.clientWidth, H = band.clientHeight; if (!W || !H) return;
-    const o = artOpts({width:W}), key = JSON.stringify([o, W, H]);
+    const o = artOpts({width:W, height:H}), key = JSON.stringify([o, W, H]);
     if (key !== bandKey || !art.firstChild) {
       bandKey = key;
       const d = draw(art, StudyArt.band(o)), spots = StudyArt.spotsFor(o, 'band'), win = d.at(spots.window);
       Object.assign(band.querySelector('[data-slot=band-window]').style, {left:win.x + 'px', top:win.y + 'px', width:win.w + 'px', height:win.h + 'px'});
-      // Sky sleeps on the rug; the narrow strip has none, so she has the floor under the window
-      band.classList.toggle('narrow', !spots.rug);
-      const at = spots.rug ? d.at(spots.rug) : d.at({x:142, y:44, w:48, h:52});
-      Object.assign(band.querySelector('.spot').style, {left:(at.x + at.w / 2) + 'px', bottom:Math.max(2, H - at.y - at.h * .8) + 'px'});
+      // Sky sits on the rug, in front of the desk; on the narrow strip her size follows the room's
+      band.classList.toggle('narrow', !!spots.narrow);
+const at = d.at(spots.rug);
+      Object.assign(band.querySelector('.spot').style, {left:(at.x + at.w / 2) + 'px', bottom:Math.max(2, H - at.y - at.h * .8) + 'px', transform: spots.narrow ? `scale(${(H * .43 / 46).toFixed(2)})` : ''});
     }
   }
   function decorate(r){
@@ -159,9 +159,13 @@
     let rug = d.at(spots.rug); const feet = rug.y + rug.h * .76, card = dlg.querySelector('#studyCard'), free = card.offsetTop - stage.offsetTop;
     // only when the card actually lies under her (on a wide screen it stands to the side)
     const under = card.offsetLeft < rug.x + rug.w * .75 && card.offsetLeft + card.offsetWidth > rug.x + rug.w * .25;
-    const up = under ? Math.max(0, Math.round(feet + 4 - free)) : 0;
+    let up = under ? Math.max(0, Math.round(feet + 4 - free)) : 0;
     // moved up, the picture is that much taller too, so the floor still reaches the bottom edge
-    if (up) { pic.style.top = -up + 'px'; pic.style.height = H + up + 'px'; d = draw(pic.querySelector('.sart'), StudyArt.svg(o)); rug = d.at(spots.rug); }
+    // (and a taller picture can bring her down again, so look until she is clear)
+    for (let i = 0; up && i < 8; i++) {
+      pic.style.top = -up + 'px'; pic.style.height = H + up + 'px'; d = draw(pic.querySelector('.sart'), StudyArt.svg(o)); rug = d.at(spots.rug);
+      const more = Math.ceil(rug.y + rug.h * .76 + 4 - free - up); if (more <= 0) break; up += more;
+    }
     for (const b of pic.querySelectorAll('.shot')) { const r = d.at(spots[b.dataset.hot]); Object.assign(b.style, {left:r.x + 'px', top:r.y + 'px', width:r.w + 'px', height:r.h + 'px'}); }
     if (dlgSky) { try { dlgSky.destroy(); } catch (e) {} dlgSky = null; }
     const spot = pic.querySelector('.ssky'); spot.textContent = ''; spot.style.height = rug.y + rug.h * .76 + 'px';

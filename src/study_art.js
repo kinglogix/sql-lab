@@ -409,7 +409,7 @@
   }
   /* Home strip: the same window, lamp, desk and board */
   function strip(o) {
-    var big = (o.width || 0) >= 700, W = big ? 1100 : 380, H = big ? 170 : 92, S = Scene(o, W, H), c = S.c, floor = H - (big ? 24 : 14);
+    var big = (o.width || 0) >= 700, small = stripPlan(o), W = big ? 1100 : small.W, H = big ? 170 : 92, S = Scene(o, W, H), c = S.c, floor = big ? H - 24 : small.floor;
     shell(S, floor);
     if (big) {
       var d = 0;
@@ -418,34 +418,52 @@
       plant(S, 420, 127, .55);
       shelf(S, 20, 92, 210, true);
       plant(S, 508, floor + 12, 1.05);
-      desk(S, 556, 840, 108, 166);
-      laptopSmall(S, 648, 122, 1);
-      lampSmall(S, 790, 122, 1);
-      mugSmall(S, 724, 122);
+      desk(S, 556, 840, 104, 158);
+      laptopSmall(S, 648, 118, 1);
+      lampSmall(S, 790, 118, 1);
+      mugSmall(S, 724, 118);
       board(S, 884, 18, 100, 124);
       print(S, 1012, 46, 62, 46);
       rug(S, 390, 156, 90, 10);
       light(S, 740, 90, 280, 30);
     } else {
-      win(S, 14, 14, 110, 52, true);
-      shelfSmall(S, 134, 36);
-      desk2(S, 152, 290, 62);
-      laptopSmall(S, 196, 68, .62);
-      lampSmall(S, 270, 68, .62);
-      board(S, 308, 8, 60, 70);
-      light(S, 250, 46, 30, 16);
+      var q = small;
+      win(S, q.win.x, q.win.y, q.win.w, q.win.h, true);
+      if (q.shelf) shelfSmall(S, q.shelf, 34);
+      board(S, q.board.x, q.board.y, q.board.w, q.board.h);
+      desk2(S, q.x0, q.x1, q.top, q.foot);
+      laptopSmall(S, q.x0 + (q.x1 - q.x0) * .33, q.top + 6, .54);
+      if (!q.shelf) deskBooks(S, q.x0 + (q.x1 - q.x0) * .6, q.top + 5);
+      lampSmall(S, q.x1 - 15, q.top + 6, .5);
+      // the rug lies in front of all of it, so whoever sits there is nearer than the desk
+      S.shadow(q.sky, q.feet + 1, 36, 7, .8);
+      S.ink(E(q.sky, q.feet - 1, 33, 6.5, c.rug, 1.2) + E(q.sky, q.feet - 1, 27, 4.4, 'none', 1.4, 'stroke="' + c.rug2 + '"'));
+      S.shadow(q.sky, q.feet, 15, 2.6, 1);
+      light(S, q.x1 - 30, q.top - 14, 30, 14);
     }
     return S.out('The study at ' + S.time, 'study-band');
+  }
+  /* the narrow strip, laid out to the shape it is shown in (nothing is cropped): the wall ends at `floor`, the desk stands
+     against it, and Sky's rug lies well in front, with open floor around it */
+  function stripPlan(o) {
+    var W = Math.round(Math.max(262, Math.min(560, (o.width || 380) / (o.height || 92) * 92))), ww = Math.min(112, W * .27), bw = Math.max(38, Math.min(62, W * .155)), wide = W >= 440;
+    var bx = W - 15 - bw, x1 = bx - (W < 300 ? 5 : 11), x0 = Math.max(x1 - 132, 16 + ww + (wide ? 90 : W * .125));
+    return { W: W, floor: 58, win: { x: 17, y: 10, w: ww, h: 32 }, board: { x: bx, y: 7, w: bw, h: 39 }, x0: x0, x1: x1, top: 34, foot: 70, shelf: wide ? 16 + ww + 24 : 0, sky: 17 + ww + (x0 - 17 - ww) * (wide ? .5 : .62), feet: 83 };
+  }
+  function deskBooks(S, x, base) {
+    var k = Math.max(3, Math.min(5, (S.o.files || []).length)), i, s = '';
+    for (i = 0; i < k; i++) s += R(x + i * 3.4, base - 13 + (i * 5) % 4, 3, 13 - (i * 5) % 4, SPINE[i], .9, .6);
+    S.ink(s);
   }
   function shelfSmall(S, x, y) {
     var k = Math.max(3, Math.min(6, (S.o.files || []).length)), i, s = '';
     for (i = 0; i < k; i++) s += R(x + 3 + i * 5, y - 17 + (i * 5) % 4, 4.4, 17 - (i * 5) % 4, SPINE[i], 1, .8);
     S.ink(s + R(x, y, 40, 3.5, S.c.wdl, 1.1, 1));
   }
-  function desk2(S, x0, x1, top) {
-    var c = S.c;
-    S.shadow((x0 + x1) / 2, S.H - 4, (x1 - x0) * .6, 6);
-    S.ink(P('M' + (x0 + 8) + ' ' + (top + 10) + 'h6l-2 ' + (S.H - top - 13) + 'h-3ZM' + (x1 - 14) + ' ' + (top + 10) + 'h6l-1 ' + (S.H - top - 13) + 'h-3Z', c.wd, 1.2) + P('M' + (x0 + 6) + ' ' + top + 'H' + (x1 - 6) + 'L' + x1 + ' ' + (top + 8) + 'H' + x0 + 'Z', c.wdl, 1.3) + R(x0, top + 8, x1 - x0, 4, c.wd, 1.3));
+  function desk2(S, x0, x1, top, foot) {
+    var c = S.c, leg = function (x, y) { return R(x, top + 8, 5, y - top - 8, c.wd, 1.1, .8); };
+    S.shadow((x0 + x1) / 2, foot, (x1 - x0) * .56, 4.5, .9);
+    S.ink(leg(x0 + 13, foot - 5) + leg(x1 - 18, foot - 5) + leg(x0 + 4, foot) + leg(x1 - 9, foot) + P('M' + n(x0 + 7) + ' ' + top + 'H' + n(x1 - 7) + 'L' + n(x1) + ' ' + (top + 7) + 'H' + n(x0) + 'Z', c.wdl, 1.2) + R(x0, top + 7, x1 - x0, 5, c.wd, 1.2));
   }
   function laptopSmall(S, cx, base, k) {
     var c = S.c, w = 76 * k, h = 48 * k, x = cx - w / 2, y = base - h - 6 * k;
@@ -469,7 +487,7 @@
     o = o || {};
     if (kind === 'band') return (o.width || 0) >= 700 ?
       { window: rect(262, 26, 190, 98), board: rect(884, 18, 100, 124), shelf: rect(20, 36, 210, 60), laptop: rect(604, 66, 88, 56), rug: rect(300, 100, 180, 66) } :
-      { window: rect(14, 14, 110, 52), board: rect(308, 8, 60, 70), laptop: rect(172, 34, 48, 36) };
+(function (q) { return { narrow: true, window: rect(q.win.x, q.win.y, q.win.w, q.win.h), board: rect(q.board.x, q.board.y, q.board.w, q.board.h), laptop: rect(q.x0 + 14, 8, 48, 36), rug: rect(q.sky - 30, q.feet - 32, 60, 40) }; })(stripPlan(o));
     var down = function (all, dy) { var out = {}; for (var k in all) out[k] = rect(all[k].x, all[k].y + dy, all[k].w, all[k].h); return out; };
     if (!wide(o)) return down(TALL, tallSize(o).dy);
     var z = wideSize(o), d = (z.W - 884) / 2;
