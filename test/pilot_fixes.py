@@ -61,7 +61,7 @@ async def main():
             check(all(at.get(c['lesson']) == c['stop'] and c['skill'] for c in C), 'every card points at a lesson of its own topic')
             # 5. Home: the small step first
             pg = await open_(b, url, '360', dict(MID, learn={L: {'steps': {k: 'done' for k in ('understand', 'see', 'try', 'practice', 'remember')}, 'tries': {}, 'completedAt': '2026-01-01'}}), 'home')
-            t = await pg.inner_text('#upSub'); check('Next: Understand, 2 minutes' in t and 'whole lesson takes about' in t, f'Home: {t!r}'); await shot(pg, 'pf_home'); await pg.context.close()
+            t = await pg.inner_text('#upSub'); check('Next: Understand, 2 minutes' in t and 'Whole lesson: about' in t, f'Home: {t!r}'); await shot(pg, 'pf_home'); await pg.context.close()
             # 6. finished cases, one tap away on a phone
             S = json.loads((ROOT / 'site/study.json').read_text())['cases']; c0 = S[0]
             st = dict(MID, learnTopics={t['id']: {'testedOut': '2026-01-01'} for t in IX}, study={'case': {c0['id']: {'started': '2026-01-02', 'closed': '2026-01-03', 'open': [], 'done': {f['id']: {'level': 'first', 'state': 'solved', 'read': 0, 'at': '2026-01-02', 'sql': 'SELECT 1'} for f in c0['findings']}}}, 'reviews': {}})

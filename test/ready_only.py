@@ -20,8 +20,8 @@ def lessons(n):
     ids = [i for m in FQ[:n] for i in m['practice'][:2]]
     return dict(H.LEARNER, firstQuery='done', homeStarted=True, learn={m['id']: {'completedAt': '2026-12-01', 'steps': {k: 'done' for k in ('understand', 'see', 'try', 'remember')}, 'tries': {}} for m in FQ[:n]},
                 progress={i: 'done' for i in ids}, review={i: {'solvedAt': '2026-12-01', 'reviews': 0, 'nextDue': '2999-01-01'} for i in ids})
-def placed(topics):
-    return dict(H.LEARNER, firstQuery='done', homeStarted=True, level='regular', learnTopics={t: {'testedOut': '2026-12-01', 'src': 'placement'} for t in topics},
+def placed(topics):   # learnMap: a learner of today's course, not one carried over from before Dates and Text had their own topics
+    return dict(H.LEARNER, learnMap={'v': 1, 'had': {}, 'kept': {}}, firstQuery='done', homeStarted=True, level='regular', learnTopics={t: {'testedOut': '2026-12-01', 'src': 'placement'} for t in topics},
                 placement={'at': '2026-12-01', 'level': 'regular', 'tested': topics, 'start': None})
 def taught(state):
     done = set(state.get('learn', {})); tt = state.get('learnTopics', {})

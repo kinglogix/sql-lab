@@ -1843,7 +1843,7 @@ function homeNextCard(n, {warm, onGo}){
   let sub = '', whole = '';
   if (n.kind === 'chapter') sub = 'About 2 minutes, a few taps at a time.';
   else if (n.kind === 'lesson') { const k = n.step || 'understand', m = (lmetaOf(n.lid)?.m.stepMinutes || {})[k], short = m && n.mins > m;   // the next small step first, the whole lesson after it
-    sub = `Next: ${LLABEL[k]}${short ? `, ${m} minute${m === 1 ? '' : 's'}` : ''}.`; whole = n.mins ? short ? `The ${n.started ? 'rest of the ' : 'whole '}lesson takes about ${n.mins} minutes. Stop any time, it keeps your place.` : `About ${n.mins} minute${n.mins === 1 ? '' : 's'}${n.started ? ' left' : ''}.` : ''; }
+    sub = `Next: ${LLABEL[k]}${short ? `, ${m} minute${m === 1 ? '' : 's'}` : ''}.`; whole = n.mins ? short ? warm || n.away ? '' : `${n.started ? 'Rest of the' : 'Whole'} lesson: about ${n.mins} minutes.` : `About ${n.mins} minute${n.mins === 1 ? '' : 's'}${n.started ? ' left' : ''}.` : ''; }
   else if (n.kind === 'practice') sub = `${n.left} question${n.left === 1 ? '' : 's'} left, about ${n.mins} minutes.`;
   else if (n.kind === 'dataset') sub = (n.prompt || '').length > 150 ? n.prompt.slice(0, 147).replace(/\s+\S*$/, '') + '…' : (n.prompt || '');
   else if (n.kind === 'finished') sub = n.more ? 'Keep them warm with a short session, or look at what comes next on the Path.' : 'Every stop on the Path is ticked. Revisit any of them, or keep your skills warm with a short session.';
