@@ -155,7 +155,7 @@ const at = d.at(spots.rug);
     const stage = dlg && dlg.querySelector('.sstage'); if (!stage) return;
     const pic = stage.querySelector('.spic'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
     pic.style.top = '0px'; pic.style.height = '100%';
-    const o = artOpts({aspect:W / H, sky: skyShow() ? window.SKY_TRIAL || 'painted' : 'none'}); pic.dataset.time = o.time; let d = draw(pic.querySelector('.sart'), StudyArt.svg(o)), spots = StudyArt.spotsFor(o, 'room');
+    const o = artOpts({aspect:W / H, painted:true}); pic.dataset.time = o.time; let d = draw(pic.querySelector('.sart'), StudyArt.svg(o)), spots = StudyArt.spotsFor(o, 'room');
     let rug = d.at(spots.rug); const feet = rug.y + rug.h * .76, card = dlg.querySelector('#studyCard'), free = card.offsetTop - stage.offsetTop;
     // only when the card actually lies under her (on a wide screen it stands to the side)
     const under = card.offsetLeft < rug.x + rug.w * .75 && card.offsetLeft + card.offsetWidth > rug.x + rug.w * .25;
@@ -169,8 +169,8 @@ const at = d.at(spots.rug);
     for (const b of pic.querySelectorAll('.shot')) { b.hidden = !spots[b.dataset.hot]; if (b.hidden) continue; const r = d.at(spots[b.dataset.hot]); Object.assign(b.style, {left:r.x + 'px', top:r.y + 'px', width:r.w + 'px', height:r.h + 'px'}); }
     if (dlgSky) { try { dlgSky.destroy(); } catch (e) {} dlgSky = null; }
     const spot = pic.querySelector('.ssky'); spot.textContent = ''; spot.style.height = rug.y + rug.h * .76 + 'px';
-    if (window.createSky && skyShow() && !pic.querySelector('.sp-sky')) { try {
-      const px = Math.round(o.aspect >= .75 ? 112 * d.k : 92 * d.k);
+    if (window.createSky && skyShow()) { try {
+      const px = Math.round((pic.querySelector('.painted') ? 164 : o.aspect >= .75 ? 112 : 92) * d.k);
       dlgSky = seasonsDress(createSky(spot, {coat:'red', size:px, style:'cel', x:rug.x + rug.w / 2 - 2, bowls:false, clickToJump:true})); dlgSky.setState('sleep');
     } catch (e) {} }
   }
