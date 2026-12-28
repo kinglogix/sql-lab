@@ -410,10 +410,52 @@
      Sky (src/sky.js), the case notes, the laptop's screen, the folders and the steam. Everything below is in the picture's own pixels.
      tall = phones; wide = an unfolded phone, a tablet, a computer; home = the strip on Home. */
   var SCENES = {
-    tall: { file: 'room-tall', W: 1240, H: 2600, board: [868, 160, 330, 690], cols: 1, note: 36, screen: [410, 1184, 414, 258], mug: [138, 1392], sky: [500, 880, 494], cushion: 620, window: [55, 30, 770, 860], files: [885, 846, .54], steam: 3 },
-    wide: { file: 'room-wide', W: 2000, H: 1500, board: [1250, 88, 680, 384], cols: 3, note: 28, screen: [476, 812, 356, 218], mug: [205, 984], sky: [622, 622, 436], cushion: 546, window: [110, 30, 1090, 610], files: [1270, 505, 1], steam: 2.6 },
-    home: { file: 'home', W: 1600, H: 400, board: [1156, 22, 360, 170], cols: 3, note: 0, screen: [1082, 252, 210, 108], mug: [946, 330], sky: [570, 358, 262], cushion: 470, window: [110, 14, 940, 330], files: null, steam: 1.5 }
+    tall: { file: 'room-tall', W: 1240, H: 2600, board: [868, 160, 330, 690], cols: 1, note: 36, screen: [410, 1184, 414, 258], mug: [138, 1392], sky: [500, 880, 494], cushion: 620, window: [55, 30, 770, 860], view: [139, 92, 623, 698], land: 560, big: 1,
+      glass: 'M282 93L441 93L441 391L184 391Q246 250 282 93ZM175 412L441 412L441 789L140 789L140 482ZM470 93H762V391H470ZM470 412H760V789H470Z', sills: [[140, 441, 789], [470, 760, 789]], ledges: [[184, 441, 391], [470, 762, 391]],
+      lit: [[564, 673], [522, 654], [403, 683], [738, 644], [218, 645], [298, 660], [654, 658], [309, 623], [204, 625], [361, 647]], files: [885, 846, .54], steam: 3 },
+    wide: { file: 'room-wide', W: 2000, H: 1500, board: [1250, 88, 680, 384], cols: 3, note: 28, screen: [476, 812, 356, 218], mug: [205, 984], sky: [622, 622, 436], cushion: 546, window: [110, 30, 1090, 610], view: [147, 78, 1001, 489], land: 400, big: .8,
+      glass: 'M231 79H497V288H170Q208 190 231 79ZM163 306H497V567H147V342ZM518 79H832V288H518ZM518 306H832V567H518ZM852 79H1148V288H852ZM852 306H1148V567H852Z', sills: [[147, 497, 567], [518, 832, 567], [852, 1148, 567]], ledges: [[170, 497, 288], [518, 832, 288], [852, 1148, 288]],
+      lit: [[306, 439], [219, 465], [725, 482], [1087, 448], [993, 459], [454, 447], [547, 455], [686, 447], [465, 498], [809, 440], [597, 464]], files: [1270, 505, 1], steam: 2.6 },
+    home: { file: 'home', W: 1600, H: 400, board: [1156, 22, 360, 170], cols: 3, note: 0, screen: [1082, 252, 210, 108], mug: [946, 330], sky: [570, 358, 262], cushion: 470, window: [110, 14, 940, 330], view: [148, 33, 874, 272], land: 196, big: .55,
+      glass: 'M153 34H430V126H148V60ZM148 139H430V305H275L262 256L226 246L232 220L180 233L148 250ZM447 34H728V126H447ZM447 139H728V305H447ZM745 34H1021V126H745ZM745 139H1021V305H745Z', sills: [[275, 430, 305], [447, 728, 305], [745, 1021, 305]], ledges: [],
+      lit: [[699, 246], [786, 245], [930, 243], [429, 226], [300, 241], [960, 235], [854, 233], [389, 247], [673, 239], [538, 240]], files: null, steam: 1.5 }
   };
+  /* Life outside: everything here is clipped to the glass, so it passes behind the frame and the curtain.
+     Weather falls in a loop as tall as the view; clouds and birds by day, blinking windows and a plane by night. */
+  function outside(o, q, t, id) {
+    var v = q.view, x0 = v[0], y0 = v[1], w = v[2], h = v[3], k = q.big, r = rnd(23), wx = o.weather || 'clear', day = t === 'day', night = t === 'night', s = '', i, j;
+    var wet = wx === 'rain', snow = wx === 'snow', leaf = wx === 'petals' || wx === 'leaves', grey = wet || snow || wx === 'overcast';
+    function loop(cls, body, dx) { return '<g class="' + cls + '"><g>' + body + '</g><g transform="translate(' + (dx || 0) + ' ' + -h + ')">' + body + '</g></g>'; }
+    if (grey) s += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '" fill="' + (night ? '#262b4c' : t === 'evening' ? '#7d6480' : snow ? '#c9d6e2' : '#8ea3b4') + '" opacity="' + (night ? .4 : snow ? .66 : .6) + '"/>';
+    if (snow) s += '<rect x="' + x0 + '" y="' + n(q.land) + '" width="' + w + '" height="' + n(y0 + h - q.land) + '" fill="' + (night ? '#8f9cc8' : '#f1f5f8') + '" opacity="' + (night ? .3 : .58) + '"/>';
+    /* clouds */
+    var cc = night ? '#5a659a' : t === 'evening' ? '#ffd9cf' : grey ? '#dfe6ea' : '#ffffff', co = night ? .22 : grey ? .5 : .8;
+    for (i = 0; i < 3; i++) { var cx = x0 + w * [.16, .56, .86][i], cy = y0 + (q.land - y0) * [.42, .2, .58][i], z = k * [1, 1.25, .8][i];
+      s += '<g class="so-c so-c' + i + '"><g transform="translate(' + n(cx) + ' ' + n(cy) + ') scale(' + n(z) + ')" fill="' + cc + '" opacity="' + co + '" filter="url(#' + id + 'cl)"><ellipse rx="78" ry="17"/><ellipse cx="-24" cy="-14" rx="31" ry="21"/><ellipse cx="18" cy="-20" rx="38" ry="27"/><ellipse cx="50" cy="-7" rx="25" ry="15"/></g></g>'; }
+    if (!night && !wet) { var b = ''; for (i = 0; i < 5; i++) b += 'M' + [0, 34, 62, 40, 88][i] + ' ' + [20, 6, 22, 40, 38][i] + 'q6 -8 11 0q5 -8 11 0';
+      s += '<g class="so-b"><g transform="translate(' + n(x0 + w * .62) + ' ' + n(y0 + (q.land - y0) * .5) + ') scale(' + k + ')"><path d="' + b + '" fill="none" stroke="' + (day ? '#46607a' : '#5a3f5e') + '" stroke-width="2.6" stroke-linecap="round" opacity=".75"/></g></g>'; }
+    if (!day) q.lit.forEach(function (p, i) { s += '<g class="so-w" style="animation-delay:-' + n(i * 3.7) + 's"><circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + n(13 * k) + '" fill="url(#' + id + 'gl)"/><rect x="' + n(p[0] - 3.4 * k) + '" y="' + n(p[1] - 4 * k) + '" width="' + n(6.8 * k) + '" height="' + n(8 * k) + '" rx="1" fill="#ffd98f"/></g>'; });
+    if (night && !grey) s += '<g class="so-p"><g transform="translate(' + n(x0 + w * .3) + ' ' + n(y0 + (q.land - y0) * .3) + ')"><circle r="' + n(3 * k) + '" fill="#fff2d8"/><circle class="so-k" cx="' + n(9 * k) + '" cy="1" r="' + n(2.8 * k) + '" fill="#ff7a66"/></g></g>';
+    if (wet) for (j = 0; j < 2; j++) { var d = ''; for (i = 0; i < (j ? 34 : 46) * Math.max(1, w / 700); i++) { var a = x0 + r() * (w + 90), c = y0 + r() * h, l = (j ? 40 : 24) * k; d += 'M' + n(a) + ' ' + n(c) + 'l' + n(-l * .16) + ' ' + n(l); }
+      s += loop('so-r' + j, '<path d="' + d + '" fill="none" stroke="' + (night ? '#b9c6f0' : '#f2f8fc') + '" stroke-width="' + n((j ? 3 : 1.8) * k) + '" stroke-linecap="round" opacity="' + (j ? .6 : .42) + '"/>'); }
+    if (snow) for (j = 0; j < 3; j++) { var f = ''; for (i = 0; i < [60, 38, 18][j] * Math.max(1, w / 700); i++) { var fr = [2.7, 4.4, 6.8][j] * k * (.8 + r() * .4); f += '<circle cx="' + n(x0 + r() * w) + '" cy="' + n(y0 + r() * h) + '" r="' + n(fr) + '"/>'; }
+      s += '<g class="so-sway" style="animation-delay:-' + j * 2 + 's">' + loop('so-s' + j, '<g fill="' + (night ? '#dfe6ff' : '#ffffff') + '" opacity="' + [.7, .9, .95][j] + '">' + f + '</g>') + '</g>'; }
+    if (leaf) { var lf = ''; for (i = 0; i < 18 * Math.max(1, w / 700); i++) lf += '<path transform="translate(' + n(x0 + r() * w) + ' ' + n(y0 + r() * h) + ') rotate(' + n(r() * 360) + ') scale(' + n(k * (1 + r() * .6)) + ')" d="M-8 0Q0 -8 9 0Q0 7 -8 0Z" fill="' + (wx === 'petals' ? ['#f6c3cb', '#fbdde0', '#eeaab6'] : ['#d98a3d', '#b9562f', '#e0ab4e'])[i % 3] + '"/>';
+      s += '<g class="so-sway">' + loop('so-s0', '<g opacity="' + (night ? .55 : .92) + '">' + lf + '</g>') + '</g>'; }
+    /* on the glass itself: drops when it rains, snow resting on the frame's edges */
+    var on = '';
+    if (wet) { for (i = 0; i < 26 * Math.max(1, w / 700); i++) { var dx = x0 + r() * w, dy = y0 + r() * h, dr = (2.4 + r() * 3.4) * k; on += '<ellipse cx="' + n(dx) + '" cy="' + n(dy) + '" rx="' + n(dr) + '" ry="' + n(dr * 1.25) + '" fill="#eaf4fa" opacity="' + (night ? .22 : .5) + '"/><circle cx="' + n(dx - dr * .3) + '" cy="' + n(dy - dr * .4) + '" r="' + n(dr * .3) + '" fill="#fff" opacity="' + (night ? .5 : .9) + '"/>'; } }
+    if (snow) q.sills.concat(q.ledges).forEach(function (e, m) { var L = e[1] - e[0], top = (m < q.sills.length ? 24 : 10) * k; on += '<path d="M' + e[0] + ' ' + (e[2] + 2) + 'V' + n(e[2] - top * .8) + 'q' + n(L * .14) + ' ' + n(-top * .7) + ' ' + n(L * .3) + ' ' + n(-top * .1) + 't' + n(L * .34) + ' ' + n(top * .1) + 't' + n(L * .36) + ' ' + n(-top * .2) + 'V' + (e[2] + 2) + 'Z" fill="' + (night ? '#aab6de' : '#f8fbfd') + '" opacity=".95"/>'; });
+    return '<clipPath id="' + id + 'gc"><path d="' + q.glass + '"/></clipPath><g class="sp-out" clip-path="url(#' + id + 'gc)">' + s + on + '</g>';
+  }
+  function outsideCSS(v) {
+    return '.so-r0,.so-r1,.so-s0,.so-s1,.so-s2{animation:so-f' + v[3] + ' 1.5s linear infinite}.so-r1{animation-duration:1.05s}.so-s0{animation-duration:26s}.so-s1{animation-duration:19s}.so-s2{animation-duration:14s}@keyframes so-f' + v[3] + '{to{transform:translateY(' + v[3] + 'px)}}' +
+      '.so-sway{animation:so-sw 9s ease-in-out infinite alternate}@keyframes so-sw{from{transform:translateX(-9px)}to{transform:translateX(9px)}}' +
+      '.so-c{animation:so-cl 150s ease-in-out infinite alternate}.so-c1{animation-duration:110s;animation-direction:alternate-reverse}.so-c2{animation-duration:190s}@keyframes so-cl{from{transform:translateX(-70px)}to{transform:translateX(110px)}}' +
+      '.so-b{animation:so-bd 38s linear infinite}@keyframes so-bd{0%{transform:translate(-900px,60px)}55%,100%{transform:translate(620px,-70px)}}' +
+      '.so-p{animation:so-pl 46s linear infinite}@keyframes so-pl{0%{transform:translate(-500px,40px)}70%,100%{transform:translate(1050px,-50px)}}.so-k{animation:so-bl 1.6s steps(2,jump-none) infinite}@keyframes so-bl{to{opacity:.1}}' +
+      '.so-w{animation:so-wi 37s infinite}@keyframes so-wi{0%,46%{opacity:1}49%,83%{opacity:0}86%,100%{opacity:1}}';
+  }
   /* which picture, and which part of it, for the shape it is shown in */
   function frame(o, kind) {
     var a = kind === 'band' ? (o.width || 380) / (o.height || 92) : o.aspect || .5215, q, x = 0, y = 0, w, h;
@@ -423,7 +465,7 @@
     return { q: q, x: x, y: y, w: w, h: h };
   }
   function painted(o, kind) {
-    var F = frame(o, kind), q = F.q, t = o.time === 'day' ? 'day' : o.time === 'evening' ? 'evening' : 'night', night = t === 'night', id = 'sp' + q.file.slice(-1) + '-', b = q.board, l = q.screen, u = l[2] / 124;
+    var F = frame(o, kind), q = F.q, t = o.time === 'day' ? 'day' : o.time === 'evening' ? 'evening' : 'night', night = t === 'night', id = 'sp-' + q.file + '-', b = q.board, l = q.screen, u = l[2] / 124;
     var pins = o.pins || [], k = Math.max(0, Math.min(5, o.findings | 0)), notes = '', pinsUp = '', thread = '', i;
     var rows = q.cols === 1 ? 5 : 2, cw = b[2] / q.cols, ch = b[3] / rows, nw = cw * (q.cols === 1 ? .82 : .93), nh = ch * (q.cols === 1 ? .78 : .62), pr = q.note ? 9.5 : 7;
     for (i = 0; i < k; i++) {
@@ -441,16 +483,16 @@
     lines.forEach(function (r, j) { for (var c = 0, at = l[0] + 13 * u; c < r.length; c += 2) { code += '<rect x="' + n(at) + '" y="' + n(l[1] + lh * (j + 1) - .9 * u) + '" width="' + n(r[c] * u) + '" height="' + n(3.2 * u) + '" rx="' + n(1.6 * u) + '" fill="' + r[c + 1] + '"/>'; at += (r[c] + 7) * u; } });
     var st = q.steam, sm = '<g transform="translate(' + q.mug[0] + ' ' + q.mug[1] + ') scale(' + st + ')"><g class="sp-steam" fill="none" stroke="#fff3df" stroke-linecap="round" stroke-width="3.4" filter="url(#' + id + 'bl)" opacity="' + (t === 'day' ? .6 : .34) + '"><path d="M-4 -2q-7 -9 0 -18t0 -17"/><path d="M5 -4q-6 -8 1 -15t0 -14"/></g></g>';
     var nf = Math.min(3, (o.files || []).length), fl = q.files && nf ? '<image class="sp-files" href="art/files-' + nf + '.webp" x="' + q.files[0] + '" y="' + q.files[1] + '" width="' + n(447 * q.files[2]) + '" height="' + n(180 * q.files[2]) + '"' + (t === 'day' ? '' : ' style="filter:brightness(' + (night ? .55 : .82) + ') saturate(.9)"') + '/>' : '';
-    var css = o.reduced ? '' : '<style>@media (prefers-reduced-motion:no-preference){.sp-steam{animation:sp-st 5s ease-in-out infinite}}@keyframes sp-st{50%{transform:translateY(-4px)}}</style>';
+    var css = o.reduced ? '' : '<style>@media (prefers-reduced-motion:no-preference){.sp-steam{animation:sp-st 5s ease-in-out infinite}}@keyframes sp-st{50%{transform:translateY(-4px)}}@media (prefers-reduced-motion:no-preference){' + outsideCSS(q.view) + '}</style>';
     var pa = night ? ['#c0ab92', '#9c8874'] : t === 'evening' ? ['#f0d9b8', '#d4b48e'] : ['#fbefd8', '#ecd6b2'];
     var defs = '<defs><linearGradient id="' + id + 'pa" x1="0" y1="0" x2="1" y2="1"><stop stop-color="' + pa[0] + '"/><stop offset="1" stop-color="' + pa[1] + '"/></linearGradient><radialGradient id="' + id + 'pin" cx=".35" cy=".3" r=".8"><stop stop-color="#f09a80"/><stop offset=".5" stop-color="#bd4d36"/><stop offset="1" stop-color="#7c2c1f"/></radialGradient>' +
-      '<filter id="' + id + 'sh" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="4.5" dy="7" stdDeviation="4.5" flood-color="#3a170a" flood-opacity=".5"/></filter><filter id="' + id + 'bl" x="-60%" y="-20%" width="220%" height="140%"><feGaussianBlur stdDeviation="1.5"/></filter></defs>';
+      '<filter id="' + id + 'sh" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="4.5" dy="7" stdDeviation="4.5" flood-color="#3a170a" flood-opacity=".5"/></filter><filter id="' + id + 'bl" x="-60%" y="-20%" width="220%" height="140%"><feGaussianBlur stdDeviation="1.5"/></filter><filter id="' + id + 'cl" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="5"/></filter><radialGradient id="' + id + 'gl"><stop stop-color="#ffc46a" stop-opacity=".7"/><stop offset="1" stop-color="#ffc46a" stop-opacity="0"/></radialGradient></defs>';
     /* a tall window shows more desk front than was painted: the picture fades into the wood's own dark */
     var fc = night ? '#1a0f12' : t === 'evening' ? '#43190f' : '#4c2410', more = F.y + F.h > q.H + 1, floor = '';
     if (more) { defs = defs.replace('</defs>', '<linearGradient id="' + id + 'fl" x1="0" y1="0" x2="0" y2="1"><stop stop-color="' + fc + '" stop-opacity="0"/><stop offset="1" stop-color="' + fc + '"/></linearGradient></defs>');
       floor = '<rect x="' + n(F.x) + '" y="' + (q.H - 260) + '" width="' + n(F.w) + '" height="261" fill="url(#' + id + 'fl)"/><rect x="' + n(F.x) + '" y="' + q.H + '" width="' + n(F.w) + '" height="' + n(F.y + F.h - q.H + 4) + '" fill="' + fc + '"/>'; }
     return '<svg class="painted ' + (q === SCENES.tall ? 'study-tall' : kind === 'band' ? 'study-band' : 'study-wide') + '" xmlns="http://www.w3.org/2000/svg" viewBox="' + n(F.x) + ' ' + n(F.y) + ' ' + n(F.w) + ' ' + n(F.h) + '" preserveAspectRatio="xMidYMin slice" role="img" aria-label="A study by ' + t + ': Sky’s cushion in the window, a case board, and a desk with a laptop, a lamp, a plant and a mug">' + defs + css +
-      '<image href="art/' + q.file + '-' + t + '.webp" width="' + q.W + '" height="' + q.H + '" preserveAspectRatio="none"/>' + floor + notes + (k > 1 ? '<path d="' + thread + '" fill="none" stroke="#a8402c" stroke-width="' + (q.note ? 3.4 : 2.6) + '" filter="url(#' + id + 'sh)"/>' : '') + pinsUp + '<g opacity="' + (t === 'day' ? .85 : .95) + '">' + code + '</g>' + sm + fl + '</svg>';
+      '<image href="art/' + q.file + '-' + t + '.webp" width="' + q.W + '" height="' + q.H + '" preserveAspectRatio="none"/>' + outside(o, q, t, id) + (t === 'day' && /rain|snow|overcast/.test(o.weather || '') ? '<path fill-rule="evenodd" d="M' + n(F.x) + ' ' + n(F.y) + 'h' + n(F.w) + 'v' + n(F.h) + 'h' + n(-F.w) + 'Z' + q.glass + '" fill="#33405e" opacity=".17"/>' : '') + floor + notes + (k > 1 ? '<path d="' + thread + '" fill="none" stroke="#a8402c" stroke-width="' + (q.note ? 3.4 : 2.6) + '" filter="url(#' + id + 'sh)"/>' : '') + pinsUp + '<g opacity="' + (t === 'day' ? .85 : .95) + '">' + code + '</g>' + sm + fl + '</svg>';
   }
   /* the same places as hit areas, in the units of the viewBox above */
   function paintedSpots(o, kind) {

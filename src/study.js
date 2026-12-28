@@ -83,11 +83,13 @@
 
   /* ---------- the drawing (src/study_art.js): its own light by the hour, its weather picked quietly by the date ---------- */
   const timeNow = () => { const h = new Date().getHours(); return SQLTheme.isNight() || h >= 20 || h < 6 ? 'night' : h >= 17 ? 'evening' : 'day'; };
+  // what falls past the window: snow for Christmas and on winter's wet days, petals in spring, leaves in autumn, otherwise clear or rain
+  const skyOutside = (season, pick) => season === 'christmas' ? 'snow' : pick >= 8 ? 'overcast' : pick >= 5 ? (season === 'winter' || season === 'newyear' ? 'snow' : 'rain') : season === 'spring' ? 'petals' : season === 'autumn' || season === 'halloween' ? 'leaves' : 'clear';
   function artOpts(more){
     const c = currentCase(), got = c ? c.findings.filter(f => found(c, f)) : [];
     let season = ''; try { season = window.Seasons ? Seasons.current(new Date(), seasonSettings()).id : ''; } catch (e) {}
     const n = dayNumber(today()), pick = ((n * 7919) % 97) % 10;
-    return {time:timeNow(), weather: season === 'christmas' ? 'snow' : pick < 6 ? 'clear' : pick < 8 ? 'rain' : 'overcast', season, reduced:skyRM(),
+    return {time:timeNow(), weather: skyOutside(season, pick), season, reduced:skyRM(),
       findings:got.length, pins:got.map(f => f.board), files:filed().map(x => x.title), laptop: offered() ? 'review' : 'idle', ...more};
   }
   /* draw into `box` and give back where a spot of the drawing lands, in the box's own pixels */
