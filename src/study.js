@@ -147,7 +147,8 @@
     const t = nextThing(), card = dlg.querySelector('#studyCard');
     card.textContent = ''; card.dataset.kind = t.kind;
     card.append(el('span',{class:'heyebrow',text:t.eyebrow}), el('h2',{id:'studyNext',text:t.title}), el('p',{text:t.line}),
-      el('button',{class:'btn' + (t.quiet ? '' : ' primary'),id:'studyGo',type:'button',text:t.btn,onclick:t.run}));
+      el('button',{class:'btn' + (t.quiet ? '' : ' primary'),id:'studyGo',type:'button',text:t.btn,onclick:t.run}),
+      filed().length && t.kind !== 'clear' ? el('button',{class:'lnk sfiled',id:'studyFiled',type:'button',text:`Case files · ${filed().length}`,onclick:() => to('case-files')}) : '');
     const rows = dlg.querySelector('.srows'); rows.textContent = '';
     for (const p of PLACES()) rows.append(el('button',{class:'srow',type:'button','data-place':p.id,disabled:!!p.off,onclick:() => to(p.hash)}, el('b',{text:p.row}), el('small',{text:p.sub})));
     size();

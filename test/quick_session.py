@@ -1,6 +1,6 @@
 """'I have 5 minutes' quick session (issue #2).
 Run:  cd /home/claude/sqlapp && ./test/serve.sh && python3 test/quick_session.py   (BASE env var overrides the URL, e.g. the app build)"""
-import asyncio, sys, os, json
+import re, asyncio, sys, os, json
 sys.path.insert(0, 'test'); from ac import route
 from playwright.async_api import async_playwright
 URL = os.environ.get('BASE', 'http://localhost:8765/index.html')
@@ -73,7 +73,7 @@ async def main():
             await solve_current(pg)
             check(await pg.evaluate("JSON.parse(localStorage.getItem('nwlab.progress'))['%s']" % q1) == 'done', 'solve recorded in progress')
             check(await pg.evaluate("!!JSON.parse(localStorage.getItem('nwlab.review'))['%s']" % q1), 'solve scheduled for review')
-            check('Finish' in await pg.text_content('#status .nextq') or 'Next' in await pg.text_content('#status .nextq'), 'status offers next/finish')
+            check(re.search('Finish|Skip this part', await pg.text_content('#status .nextq')) or 'Next' in await pg.text_content('#status .nextq'), 'status offers next/finish')
             if n == 2:
                 await next_btn(pg); check('2 of 2' in await strip(pg), 'second new question: ' + await strip(pg)); await pg.click('#wuSkip')
             else: await next_btn(pg)

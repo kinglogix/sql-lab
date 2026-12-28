@@ -96,3 +96,5 @@
 [data-time=night] :is(.ssky,.spot) .sky-c{filter:brightness(.8) saturate(.9)}
 /* an unfolded phone or a tablet held upright: the room ends below the desk, and the three places come up into view */
 @media (min-width:600px) and (max-aspect-ratio:11/10){ .studydlg:not(.plain) .sfirst{height:min(100dvh,calc(100vw + 74px))} .studydlg:not(.plain) .srows{max-width:none;flex-direction:row;padding-top:14px} .studydlg:not(.plain) .srow{flex:1 1 0} }
+.scard .sfiled{display:block;margin:4px auto -8px;min-height:44px;font-size:14px}
+@media (min-width:600px) and (max-aspect-ratio:11/10){.scard .sfiled{display:none}}

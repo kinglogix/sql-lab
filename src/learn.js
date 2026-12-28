@@ -544,19 +544,21 @@ function predictNudge(b, v, sql){
 /* b.find = {ask, row, miss}: after a right query the learner taps the row that answers the question; only then is it said.
    row = a value (or a list of values) that only that row holds. Returns false when the row isn't on show, so the note is simply told. */
 const findRow = (b, rows) => { const w = [].concat(b.find.row), hit = rows.map((r, i) => w.every(x => r.some(v => close2(v, x))) ? i : -1).filter(i => i >= 0); return hit.length === 1 ? hit[0] : -1; };
-function findIn(b, r, out){
+function findIn(b, r, out, onTold){
   if (!b.find || !r.rows) return false;
   const at = findRow(b, r.rows), trs = [...out.querySelectorAll('tbody tr')]; if (at < 0 || !trs[at]) return false;
   const say = el('p',{class:'findsay',role:'status'}), box = el('div',{class:'findask'}, el('p',{class:'findq',text:b.find.ask}), say);
   out.prepend(box); out.classList.add('finding');
   const told = right => { out.classList.remove('finding'); trs.forEach(x => { x.onclick = x.onkeydown = null; x.removeAttribute('tabindex'); x.removeAttribute('role'); x.classList.remove('miss'); });
-    trs[at].classList.add('found'); say.className = 'findsay ok'; say.innerHTML = (right ? '✓ ' : '') + lmdInline(b.explain); show.remove(); };
+    trs[at].classList.add('found'); say.className = 'findsay ok'; say.innerHTML = (right ? '✓ ' : '') + lmdInline(b.explain); show.remove(); if (onTold) onTold(right); };
   const show = el('button',{class:'lnk',type:'button',text:'Show me',onclick:() => told(false)}); box.append(show);
   trs.forEach((tr, i) => { tr.tabIndex = 0; tr.setAttribute('role', 'button');
     tr.onclick = () => { if (i === at) { snd('select'); return told(true); } snd('disabled'); trs.forEach(x => x.classList.toggle('miss', x === tr)); say.className = 'findsay'; say.textContent = b.find.miss; };
     tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tr.onclick(); } }; });
   return true;
 }
+/* the verdict goes to the top of the screen, so the question and the rows to read stand under it */
+function findInView(fb){ const L = $('#learnv'); if (!L || !fb.isConnected) return; const by = fb.getBoundingClientRect().top - L.getBoundingClientRect().top - 10; if (by > 0) L.scrollBy({top:by, behavior: skyRM() ? 'auto' : 'smooth'}); }
 window.__findRow = findRow;   // test hook
 /* what the lesson needs, and anything on top of it said as extra */
 const solvedSay = pc => pc.n > pc.req ? `The ${pc.req} this lesson needs are done, plus ${pc.n - pc.req} extra.` : `${pc.n} of ${pc.req} solved for this lesson.`;
@@ -693,7 +695,7 @@ function renderTask(b, opts={}){
     const onDraft = opts.saveDraft && ((draft, changed) => {
       // Keep earned credit and let a learner check their edited version before moving on.
       if (changed && T.attempted && T.ok && !opts.keepResult) {
-        T.attempted = T.ok = false;
+        T.attempted = T.ok = T.finding = false;
         fb.className = 'fb';
         fb.replaceChildren();
         out.replaceChildren();
@@ -712,11 +714,14 @@ function renderTask(b, opts={}){
       if (r.error) { const tip = lessonTip(r.error, sql); specific = true; why = 'Error: ' + esc(r.error) + tip; }
       else { const c = gradeTask(b, r, x, sql, T.n > 0); ok = c.pass; nulls = c.nulls || ''; touch = c.touch || ''; if (!ok) { const comma = c.requirement ? '' : lessonComma(r, x, sql); specific = !!(comma || c.requirement || c.coached); why = esc(c.why) + comma; } }
       if (!r.error) out.append(resultBox(r, {max:20}));
+      T.finding = ok && !!b.explain && findIn(b, r, out, () => { T.finding = false; renderFoot(); });   // the query is right; the answer is still to be found in its rows
       if (!ok && T.n >= 1) fb.dataset.sol = '1';
       if (!ok && T.n === 1 && b.example) { const d = box.parentElement && box.parentElement.querySelector('.task-example'); if (d) d.open = true; }
       const solBtn = ok ? '' : !T.n ? (specific ? '' : '<div class="ex nudge">Read the question once more, then compare it with your result: which rows, and which columns?</div>')
         : (b.hint || !specific ? `<div class="ex stronger">${b.hint ? 'Hint: ' + lmdInline(b.hint) : 'Take it one clause at a time: which table, then which rows to keep, then what to show.'}</div>` : '') + `<details class="wsol"><summary>Show the answer</summary><pre class="lsql">${sqlHTML(sqlText(b.solution))}</pre></details>`;
-      return finish(ok, (ok ? '<b class="r">✓ Correct.</b>' + (touch ? ' ' + esc(touch) : '') + helped() : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain ? (findIn(b, r, out) ? '' : `<div class="ex">${lmd(b.explain)}</div>`) : '') + nulls);
+      const said = finish(ok, (ok ? (T.finding ? '<b class="r">✓ Query correct.</b> Now find the answer in your rows.' : '<b class="r">✓ Correct.</b>') + (touch ? ' ' + esc(touch) : '') + helped() : '<b class="r">✗ Not yet.</b> ' + why + solBtn) + (ok && b.explain && !T.finding ? `<div class="ex">${lmd(b.explain)}</div>` : '') + nulls);
+      if (T.finding) setTimeout(() => findInView(fb), 60);
+      return said;
     };
   }
   T.el = box; return T;
@@ -892,9 +897,10 @@ function lfootBtns(){
   else if (c.step === 'try') { const tasks = tryTasks(); const T = c.task; const last = c.ti >= tasks.length - 1;
     // after a wrong Check the main button checks again; moving on stays possible, quietly (not offered in the guided first tasks)
     if (T && T.attempted && !T.ok && (tasks[c.ti].type !== 'predict' || T.again)) {
-      const skip = guidedRetry(c.lid, tasks[c.ti]) ? null : {label: last ? 'Practice →' : 'Next task →', fn: last ? () => nextStep() : () => { c.ti++; renderReader(); }};
+      const skip = guidedRetry(c.lid, tasks[c.ti]) ? null : {label:'Skip for now', fn: () => { leaveTask(c.lid, tasks[c.ti].id); if (last) nextStep(); else { c.ti++; renderReader(); } }};
       return {prev, next:{label:'Check again', fn:() => T.check()}, skip, hint:''};
     }
+    if (T && T.ok && T.finding) return {prev, next:{label:'Skip this part →', quiet:true, fn: last ? () => nextStep() : () => { c.ti++; renderReader(); }}, hint:'Tap the row that answers it'};
     next = T && !T.attempted ? {label:'Check', fn:() => { T.check(); renderFoot(); }} : last ? {label:'Next: Practice →', fn:() => nextStep()} : {label:'Next task →', fn:() => { c.ti++; renderReader(); }};
     hint = last ? '' : (tasks[c.ti + 1] && tasks[c.ti + 1].type === 'fill' ? 'Next: fill in a missing piece' : tasks[c.ti + 1] && tasks[c.ti + 1].type === 'write' ? 'Next: write it from a blank editor' : ''); }
   else if (c.step === 'practice') { const pc = practiceCount(c.lid);
@@ -937,8 +943,12 @@ function saveTryDraft(lid, b, draft){
   lsave(lid, r);
   placeSave(false);
 }
+/* A task skipped after a miss is kept as left for later (r.left): its dot stays open and the Practice step offers the way back. Solving it clears it. */
+function leaveTask(lid, id){ const r = lrec(lid); r.left = {...r.left, [id]:true}; lsave(lid, r); }
+const leftTasks = (lid, les) => { const L = lrec(lid).left || {}; return tryTasks(les).map((b, i) => L[b.id] ? i : -1).filter(i => i >= 0); };
 function recordTry(lid, b, ok, first){
   const r = lrec(lid); const t = r.tries[b.id] || {n:0}; if (t.n === 0) t.first = ok; t.n++; t.ok = t.ok || ok; r.tries[b.id] = t;
+  if (ok && r.left && r.left[b.id]) { r.left = {...r.left}; delete r.left[b.id]; }
   if (ok && r.tryResume?.blockId === b.id) delete r.tryResume.drafts[b.id];
   const tasks = tryTasks(); if (!r.steps.try && tasks.every(x => r.tries[x.id])) r.steps.try = 'done';
   lsave(lid, r); lessonMaybeComplete(lid); markActive();
@@ -1002,13 +1012,13 @@ function renderStep(R){
     R.append(el('h1',{class:'sr',text:les.title}));
     const card = el('section',{class:'qcard lcard tcard'});
     // task progress lives in the header only: small unnumbered dots (jump between tasks), never next to the answer inputs
-    const pips = el('span',{class:'pips tpips',role:'group','aria-label':'Tasks'}); tasks.forEach((tk, i) => pips.append(el('button',{class:'tpip' + (r.tries[tk.id] ? ' d' : '') + (i === c.ti ? ' c' : ''),'aria-label':`Task ${i + 1}${r.tries[tk.id] ? ', tried' : ''}`,'aria-current': i === c.ti ? 'step' : null,onclick:() => { if (i !== c.ti) { c.ti = i; renderReader(); } }}, el('i'))));
+    const pips = el('span',{class:'pips tpips',role:'group','aria-label':'Tasks'}); tasks.forEach((tk, i) => pips.append(el('button',{class:'tpip' + ((r.left || {})[tk.id] ? ' s' : r.tries[tk.id] ? ' d' : '') + (i === c.ti ? ' c' : ''),'aria-label':`Task ${i + 1}${(r.left || {})[tk.id] ? ', left for later' : r.tries[tk.id] ? ', tried' : ''}`,'aria-current': i === c.ti ? 'step' : null,onclick:() => { if (i !== c.ti) { c.ti = i; renderReader(); } }}, el('i'))));
     tasks.forEach((tk, i) => { if (withHelp(lid + ':' + tk.id)) markHelped(pips.children[i]); });
     card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'Try it · ' + kinds[b.type]}), el('span',{class:'tlab',text:'Task'}), pips, el('span',{class:'tof',text:`${c.ti + 1} of ${tasks.length}`})));
     const guidedFill = lid === DATA_LESSON && b.type === 'fill';
     // A write that builds on an earlier one can pull in what the learner last checked there (absent if they skipped it).
     const from = b.buildsOn ? tasks.findIndex(x => x.id === b.buildsOn) : -1, mine = from >= 0 && (r.written || {})[b.buildsOn];
-    const T = renderTask(b, {sky: true, retry: true, bring: mine ? {n:from + 1, sql:mine} : null, onSubmit: b.type === 'write' ? sql => { const rec = lrec(lid); rec.written = {...rec.written, [b.id]:sql}; lsave(lid, rec); } : null, draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
+    const T = renderTask(b, {sky: true, retry: true, bring: mine ? {n:from + 1, sql:mine} : null, onSubmit: b.type === 'write' ? sql => { const rec = lrec(lid); rec.written = {...rec.written, [b.id]:sql}; lsave(lid, rec); } : null, draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && pips.children[c.ti].classList.contains('s')) pips.children[c.ti].classList.replace('s', 'd'); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
     if (b.coach) {
       const reminder = el('div', {class:'lmd task-coach'});
       reminder.innerHTML = lmd(b.coach);
@@ -1028,6 +1038,8 @@ function renderStep(R){
     const intro = st.blocks.find(b => b.type === 'text');
     const extra = pc.n < pc.req && passedTest(lrec(lid));
     const card = stepCard((extra ? 'Practice · optional' : 'Practice' + mins), st.title, extra ? 'You tested out, so **this lesson is done**. These are here if you’d like some practice.' : intro ? intro.md : 'Write these from a blank editor. They are checked like every other practice question.'); R.append(card);
+    const left = leftTasks(lid, c.les);
+    if (left.length && !extra) card.append(el('p',{class:'pleft',id:'taskLeft'}, `You left ${left.length === 1 ? 'one task' : left.length + ' tasks'} for later. `, el('button',{class:'lnk',type:'button',text:'Go back to ' + (left.length === 1 ? 'it' : 'the first'),onclick:() => { setStep('try'); LRN.cur.ti = left[0]; renderReader(); }})));
     const ul = el('ul',{class:'plist2'});
     for (const id of pr.exerciseIds) { const e = exById(id); if (!e) continue; const d = p[id] === 'done';
       ul.append(el('li',{class:d ? 'd' : ''}, el('button',{class:'prow',onclick:() => startPractice(id)}, el('span',{class:'st ' + stClass(id),title: withHelp(id) ? 'Solved with help' : null}), el('span',{class:'tt',text:e.short || e.prompt}), el('span',{class:'go',text: d ? (withHelp(id) ? '○ solved' : '✓ solved') : 'Open →'})))); }
@@ -1828,14 +1840,15 @@ function homeNextCard(n, {warm, onGo}){
   const card = el('section',{class:'hcard today upnext','aria-label':'Up next','data-state':n.kind});
   card.append(el('span',{class:'heyebrow',id:'upEyebrow',text:n.eyebrow}), el('h2',{class:'hutitle',id:'upTitle',text:n.title}));
   if (n.segs.length) card.append(el('div',{class:'hsegs',role:'img','aria-label': n.kind === 'lesson' ? `Lesson ${n.i + 1} of ${n.n}` : `${n.segs.filter(x => x === 'd').length} of ${n.segs.length} parts done`}, ...n.segs.map(x => el('i',{class:x}))));
-  let sub = '';
+  let sub = '', whole = '';
   if (n.kind === 'chapter') sub = 'About 2 minutes, a few taps at a time.';
-  else if (n.kind === 'lesson') sub = (n.started && n.step ? `Next: ${LLABEL[n.step]}. ` : '') + (n.mins ? `About ${n.mins} minute${n.mins === 1 ? '' : 's'}${n.started ? ' left' : ''}.` : '');
+  else if (n.kind === 'lesson') { const k = n.step || 'understand', m = (lmetaOf(n.lid)?.m.stepMinutes || {})[k], short = m && n.mins > m;   // the next small step first, the whole lesson after it
+    sub = `Next: ${LLABEL[k]}${short ? `, ${m} minute${m === 1 ? '' : 's'}` : ''}.`; whole = n.mins ? short ? warm || n.away ? '' : `${n.started ? 'Rest of the' : 'Whole'} lesson: about ${n.mins} minutes.` : `About ${n.mins} minute${n.mins === 1 ? '' : 's'}${n.started ? ' left' : ''}.` : ''; }
   else if (n.kind === 'practice') sub = `${n.left} question${n.left === 1 ? '' : 's'} left, about ${n.mins} minutes.`;
   else if (n.kind === 'dataset') sub = (n.prompt || '').length > 150 ? n.prompt.slice(0, 147).replace(/\s+\S*$/, '') + '…' : (n.prompt || '');
   else if (n.kind === 'finished') sub = n.more ? 'Keep them warm with a short session, or look at what comes next on the Path.' : 'Every stop on the Path is ticked. Revisit any of them, or keep your skills warm with a short session.';
   if (n.away) card.append(el('p',{class:'hsub2 hback',id:'welcomeBack',text:`Welcome back. You were on Lesson ${n.i + 1}, ${LLABEL[n.step || 'understand']}.`}));
-  if (sub) card.append(el('p',{class:'hsub2',id:'upSub',text:sub}));
+  if (sub) card.append(el('p',{class:'hsub2',id:'upSub'}, whole ? el('b',{text:sub}) : sub, whole ? el('span',{class:'upwhole',text:' ' + whole}) : null));
   const tl = n.kind === 'lesson' ? toolLine(n.lid) : n.kind === 'chapter' ? toolLine(DATA_LESSON) : '';
   if (tl) card.append(el('p',{class:'toolline',id:'upTool',text:tl}));
   if (warm && warm.resume) card.append(el('p',{class:'hwarm',id:'upWarm',text:`Your warm-up is paused at ${warm.done} of ${warm.of}. It comes first.`}));

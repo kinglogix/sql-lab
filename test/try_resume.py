@@ -69,6 +69,7 @@ def walkthrough(browser, url, width, height, sequential):
     assert editor().evaluate('e => e.CodeMirror.getValue()') == sql
     editor().evaluate("e => e.CodeMirror.setValue('SELECT CompanyName, ContactName FROM dbo.Customers;')")
     action('Check')
+    if page.locator('.finding').count(): page.locator('.findask .lnk').click()   # the answer first
     expect(page.locator('#mnext button:visible, #lnext:visible')).to_contain_text('Next: Practice')
     assert not page.evaluate("""lid => JSON.parse(localStorage.getItem('nwlab.learn'))[lid]
         .tryResume?.drafts['w-customers']""", LESSON)

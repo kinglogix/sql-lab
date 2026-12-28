@@ -65,7 +65,7 @@ async def first_practice(b, url, size, theme):
     await shot(pg, f'{size}-filtered-{theme}')
     await sql(pg, WHOLE)
     st = await text(pg, '#status')
-    check('Correct' in st and 'Mayumi' not in st and await pg.locator('#pane .findask').count() == 1, f'{tag}: success asks them to find the answer: {st!r}')
+    check('Query correct' in st and 'Mayumi' not in st and await pg.locator('#pane .findask').count() == 1, f'{tag}: success asks them to find the answer: {st!r}')
     await done(pg, tag)
 
 async def placed(b, url):

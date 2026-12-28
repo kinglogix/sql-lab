@@ -52,7 +52,7 @@ async def columns(b, url, size, theme):
     st, diff = await answer(pg, 'SELECT ContactName, Country FROM Suppliers')
     check('is right' not in st and 'Same shape' in st, f'{tag}: nothing right, the old message: {st!r}')
     st, _ = await answer(pg, 'SELECT CompanyName, City FROM Suppliers')
-    check('Correct' in st, f'{tag}: a right answer still passes: {st!r}')
+    check('orrect.' in st, f'{tag}: a right answer still passes: {st!r}')
     await done(pg, tag)
 
 C3 = """SELECT EmployeeID, COUNT(*) AS total_orders,
