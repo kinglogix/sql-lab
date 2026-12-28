@@ -137,7 +137,7 @@ const fail = (id, what, detail) => { bad++; console.log('FAIL', id, what, detail
   hand('case-01:w-band', "SELECT OrderID, Freight, CASE WHEN Freight < 25 THEN 'Economy' WHEN Freight < 75 THEN 'Standard' ELSE 'Priority' END FROM dbo.Orders WHERE CustomerID = 'BOTTM' ORDER BY Freight");   // sorted another way: right, with a note
   hand('SQ1.2', "SELECT OrderID, ShipCountry, Freight FROM Orders WHERE ShipCountry = 'USA' AND OrderDate >= '1997-10-01' AND OrderDate < '1997-11-01' AND Freight > (SELECT AVG(Freight) FROM Orders WHERE OrderDate >= '1997-10-01' AND OrderDate < '1997-11-01')");   // reported by a learner: no sort, still right
   near('FQ1.3', 'SELECT ContactTitle, ContactName, CompanyName FROM dbo.Suppliers', /Put CompanyName first/);
-  near('fq-02:qc-write', 'SELECT CategoryName, Description FROM dbo.Categories', /order the task asks: Description, CategoryName/);
+  near('fq-02:qc-write', 'SELECT CategoryName, Description FROM dbo.Categories', /Your first column is CategoryName/);
   hand('jn-05:w-anti', "SELECT CompanyName FROM dbo.Customers c WHERE Country IN ('Spain','France') AND NOT EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerID = c.CustomerID) ORDER BY CompanyName");   // the point is finding what is missing, not which way
   near('wf-01:qc-write', 'SELECT ProductName, UnitPrice, (SELECT MAX(UnitPrice) FROM dbo.Products WHERE CategoryID = 4) FROM dbo.Products WHERE CategoryID = 4', /window function \(OVER\)/);
   near('flt-02:w-products', 'SELECT ProductName, CategoryID, UnitPrice FROM dbo.Products WHERE (CategoryID = 3 OR CategoryID = 4) AND UnitPrice > 30', /practices IN:/);

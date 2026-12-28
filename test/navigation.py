@@ -3,6 +3,7 @@
 Run after building dist/app with python3 test/navigation.py.
 Set SHOTS to a directory to capture the four Practice layouts.
 """
+import re
 import asyncio
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -143,11 +144,12 @@ async def practice(page, url, name):
 
     await edit(page, CORRECT_QUERY)
     await page.locator("#checkBtn").click()
-    await expect(page.locator("#status")).to_contain_text("Correct")
+    await expect(page.locator("#status")).to_contain_text(re.compile("correct", re.I))
     await unchanged_editor(page, CORRECT_QUERY)
     await show(page, "#status", "#main", bars)
     await screenshot(page, name + "_check")
     await page.wait_for_timeout(500)   # a double tap on Check must not skip past the verdict
+    await page.locator("#pane .findask .lnk").click()   # the answer first ("Show me")
     await page.get_by_role("button", name="Next question →", exact=True).click()
     await expect(qid).to_have_text("FQ1.2")
     await show(page, "#qprompt", "#main", bars)

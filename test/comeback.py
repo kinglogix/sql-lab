@@ -20,7 +20,7 @@ TAUGHT = {'learnTopics': {t: {'testedOut': '2026-01-01'} for t in ('first-query'
 def state(days, ids=('2.1',), helped=False, world='northwind', due=True, **more):
     """A learner who solved `ids` `days` ago."""
     pre = '' if world == 'northwind' else world + '.'
-    s = dict(LEARNER, homeStarted=True, dataChapter={'step': 5, 'done': True}, world=world, dataset=world, **more)
+    s = dict(LEARNER, homeStarted=True, dataChapter={'step': 5, 'done': True}, world=world, dataset=world, weekSeen='2099-01-01', **more)   # not the Monday note
     s[pre + 'progress'] = {i: 'done' for i in ids}
     s[pre + 'review'] = {i: {'solvedAt': ago(days), 'reviews': 0, 'nextDue': ago(0) if due and days else '2999-01-01'} for i in ids}
     s[pre + 'help'] = {i: {'solvedAt': ago(days), 'with': helped} for i in ids}

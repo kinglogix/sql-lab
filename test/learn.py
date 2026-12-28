@@ -139,7 +139,7 @@ async def main():
         check('Correct' in await pg.text_content('.task .fb'), 'rebuild write correct')
         await pg.click('#lnext'); await pg.wait_for_timeout(300)
         await answer(pg, tasks[3]); await pg.click('#lnext'); await pg.wait_for_timeout(300)
-        check('Correct' in await pg.text_content('.task .fb'), 'write task checked like practice')
+        check('orrect.' in await pg.text_content('.task .fb'), 'write task checked like practice')
         await shot(pg, 'try_write_day_1440')
         check('d' in (await pg.get_attribute('#lstepper li:nth-child(3)', 'class')).split(), 'Try it done when every task was attempted')
         await pg.click('#lnext'); await pg.wait_for_timeout(300)

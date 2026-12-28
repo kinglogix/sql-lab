@@ -139,6 +139,7 @@ async def main():
             await ev(pg, "startPractice()"); await pg.wait_for_timeout(900)
             check(await shown(pg, '#lcrumb .lcn') == 1 and await shown(pg, '#qpos') == 0, 'lesson practice: one count, the lesson\'s own')
             await right(pg); await press(pg); await pg.wait_for_timeout(300)
+            check(await label(pg) == 'Skip this part →', f'lesson practice: the answer comes before moving on ({await label(pg)})'); await pg.evaluate("document.querySelector('#pane .findask .lnk').click()"); await pg.wait_for_timeout(200)
             check('lesson' in (await label(pg)).lower(), f'lesson practice: docked button goes on ({await label(pg)})')
             await ask(pg, qid); check(await shown(pg, '#qpos') == 1, 'outside lesson practice the position is back')
 
