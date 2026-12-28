@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: {v: [control, noshelf, noshade, nosky, nobox, noart, none, onlysky]}
+      matrix: {v: [old, noshade, nobox, none, onlysky, noband]}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
