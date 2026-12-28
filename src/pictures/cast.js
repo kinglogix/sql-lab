@@ -1,15 +1,17 @@
 /* The study's plants: the shared cast for lesson pictures. The same four plants and facts every time (concepts/learn/PICTURES.md).
-   Drawn like the plants in the study: terracotta pots, ink outline, flat leaf shapes, quiet tones. Read only: add facts here,
+   Drawn like the plants in the study: terracotta pots, ink outline, simple leaf shapes lit from the left, quiet tones. Read only: add facts here,
    never in a picture. */
 (function (global) {
 'use strict';
 var INK = '#4a2f2a', LEAF = '#64835f', LEAF2 = '#82a077', POT = '#bd7356', WOOD = '#85583d';
 
-function p(d, fill, w) { return '<path d="' + d + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="' + (w || 1.4) + '" stroke-linejoin="round" stroke-linecap="round"/>'; }
+/* every filled shape is turned toward the light on the left: lofi-shade (app.html) runs across it, light to dark */
+function lit(d) { return '<path d="' + d + '" fill="url(#lofi-shade) none"/>'; }
+function p(d, fill, w) { return '<path d="' + d + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="' + (w || 1.4) + '" stroke-linejoin="round" stroke-linecap="round"/>' + (fill === 'none' ? '' : lit(d)); }
 function line(d, col, w) { return '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round"/>'; }
 function oval(x, y, rx, ry, fill, turn) {
   return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="1.300"' +
-    (turn ? ' transform="rotate(' + turn + ' ' + x + ' ' + y + ')"' : '') + '/>';
+    (turn ? ' transform="rotate(' + turn + ' ' + x + ' ' + y + ')"' : '') + '/>' + (rx < 2 ? '' : '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="url(#lofi-shade) none"' + (turn ? ' transform="rotate(' + turn + ' ' + x + ' ' + y + ')"' : '') + '/>');
 }
 function bloom(x, y, col, r) { r = r || 4; return oval(x, y, r, r * 0.82, col) + oval(x, y, r * 0.3, r * 0.3, '#e8c39a'); }
 /* foliage for a pot whose top is at b; the highest point of each plant touches y = 1, so a drawing is exactly as tall as it says */
@@ -41,8 +43,8 @@ var GROW = {
 /* one plant, h units tall (pot included) in a 44-wide box; drawn at the size of the box it is put in */
 function draw(name, h) {
   var pot = h < 34 ? 12 : 17, b = h - pot;
-  return '<svg viewBox="0 0 44 ' + h + '" width="100%" height="100%" aria-hidden="true" focusable="false">' + GROW[name](b) +
-    p('M11.500 ' + (b + 2) + 'h21l-3.500 ' + (pot - 3) + 'h-14z', POT, 1.6) + p('M9.500 ' + (b - 1) + 'h25v4.500h-25z', POT, 1.6) + '</svg>';
+  return '<svg viewBox="0 0 44 ' + h + '" width="100%" height="100%" aria-hidden="true" focusable="false"><ellipse cx="23.5" cy="' + (h - 1.2) + '" rx="12" ry="1.8" fill="#4a1f14" opacity=".28"/>' + GROW[name](b) +
+    p('M11.500 ' + (b + 2) + 'h21l-3.500 ' + (pot - 3) + 'h-14z', POT, 1.6) + '<path d="M12.500 ' + (b + 4) + 'h19l-.4 3h-18z" fill="#4a1f14" opacity=".2"/>' + p('M9.500 ' + (b - 1) + 'h25v4.500h-25z', POT, 1.6) + '</svg>';
 }
 var ICON = {};
 Object.keys(GROW).forEach(function (n) { ICON[n] = draw(n, 40); });

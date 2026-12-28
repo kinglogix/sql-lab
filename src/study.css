@@ -4,9 +4,9 @@
 .hroom .sart{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
 .hroom .sart svg{display:block;width:100%;height:100%}
 .hroom .clip>[data-slot]{position:absolute;pointer-events:none}
-.hroom .spot{left:0;height:56px}
+.hroom .spot{left:0;height:56px;transform-origin:0 100%}
 .studytag{position:absolute;right:10px;bottom:8px;z-index:3;display:inline-flex;align-items:center;min-height:32px;padding:4px 14px;border-radius:999px;border:1.6px solid var(--ink,var(--line));background:var(--card);color:var(--fg);font:600 13px/1.2 var(--round);text-decoration:none}
-.hroom.narrow .studytag{right:auto;left:6px;bottom:2px;min-height:20px;padding:1px 9px;font-size:12px;border-width:1.3px}
+.hroom.narrow .studytag{right:auto;left:4px;bottom:3px;min-height:20px;padding:1px 6px;font-size:11.5px;border-width:1.3px}
 .hroom.narrow .studytag::after{inset:-12px -7px}
 .studytag::after{content:'';position:absolute;inset:-7px}
 .studylink{margin:8px 0 0;text-align:center}
@@ -83,3 +83,16 @@
 :root .hcard.sexplain{margin:0 0 14px;scroll-margin-top:10px}
 .safter{margin:10px 0;font-weight:600}
 @media print{.studytag,.studylink{display:none}}
+
+/* case pages: room between the title, the words and the button */
+.dstudy>.dh1+.dlead{margin-top:8px}
+.dstudy>.swide{margin-top:14px}
+#drillv .hpill{margin:10px 0}
+/* the art draws its own weather, and things on the desk stand in front of the window */
+.hroom [data-slot=band-window]{visibility:hidden}
+/* the room's light falls on Sky too */
+[data-time=day] :is(.ssky,.spot) .sky-c{filter:drop-shadow(3px 3px 2px rgba(90,52,36,.28))}
+[data-time=evening] :is(.ssky,.spot) .sky-c{filter:brightness(.93) sepia(.16) drop-shadow(-3px 3px 2px rgba(44,15,20,.4))}
+[data-time=night] :is(.ssky,.spot) .sky-c{filter:brightness(.8) saturate(.9) drop-shadow(-3px 3px 2px rgba(7,4,15,.5))}
+/* an unfolded phone or a tablet held upright: the room ends below the desk, and the three places come up into view */
+@media (min-width:600px) and (max-aspect-ratio:11/10){ .studydlg:not(.plain) .sfirst{height:min(100dvh,calc(100vw + 74px))} .studydlg:not(.plain) .srows{max-width:none;flex-direction:row;padding-top:14px} .studydlg:not(.plain) .srow{flex:1 1 0} }

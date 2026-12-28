@@ -144,7 +144,8 @@
       "id": "pl-date",
       "stop": "dates",
       "kind": "which",
-      "q": "Some orders carry a time of day. Which filter gets every order from March 1997, and no others?",
+      "q": "Suppose OrderDate also kept the time of day. Which filter would get every order from March 1997, and no others?",
+      "supposed": true,
       "options": [
         {
           "sql": [

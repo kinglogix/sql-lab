@@ -83,11 +83,13 @@
 
   /* ---------- the drawing (src/study_art.js): its own light by the hour, its weather picked quietly by the date ---------- */
   const timeNow = () => { const h = new Date().getHours(); return SQLTheme.isNight() || h >= 20 || h < 6 ? 'night' : h >= 17 ? 'evening' : 'day'; };
+  // what falls past the window: snow for Christmas and on winter's wet days, petals in spring, leaves in autumn, otherwise clear or rain
+  const skyOutside = (season, pick) => season === 'christmas' ? 'snow' : pick >= 8 ? 'overcast' : pick >= 5 ? (season === 'winter' || season === 'newyear' ? 'snow' : 'rain') : season === 'spring' ? 'petals' : season === 'autumn' || season === 'halloween' ? 'leaves' : 'clear';
   function artOpts(more){
     const c = currentCase(), got = c ? c.findings.filter(f => found(c, f)) : [];
     let season = ''; try { season = window.Seasons ? Seasons.current(new Date(), seasonSettings()).id : ''; } catch (e) {}
     const n = dayNumber(today()), pick = ((n * 7919) % 97) % 10;
-    return {time:timeNow(), weather: season === 'christmas' ? 'snow' : pick < 6 ? 'clear' : pick < 8 ? 'rain' : 'overcast', season, reduced:skyRM(),
+    return {time:timeNow(), weather: skyOutside(season, pick), season, reduced:skyRM(),
       findings:got.length, pins:got.map(f => f.board), files:filed().map(x => x.title), laptop: offered() ? 'review' : 'idle', ...more};
   }
   /* draw into `box` and give back where a spot of the drawing lands, in the box's own pixels */
@@ -104,15 +106,15 @@
     if (!band) return;
     band.hidden = !roomOn();
     const art = band.querySelector('.sart'), W = band.clientWidth, H = band.clientHeight; if (!W || !H) return;
-    const o = artOpts({width:W}), key = JSON.stringify([o, W, H]);
+    const o = artOpts({width:W, height:H}), key = JSON.stringify([o, W, H]);
     if (key !== bandKey || !art.firstChild) {
-      bandKey = key;
+      bandKey = key; band.dataset.time = o.time;
       const d = draw(art, StudyArt.band(o)), spots = StudyArt.spotsFor(o, 'band'), win = d.at(spots.window);
       Object.assign(band.querySelector('[data-slot=band-window]').style, {left:win.x + 'px', top:win.y + 'px', width:win.w + 'px', height:win.h + 'px'});
-      // Sky sleeps on the rug; the narrow strip has none, so she has the floor under the window
-      band.classList.toggle('narrow', !spots.rug);
-      const at = spots.rug ? d.at(spots.rug) : d.at({x:142, y:44, w:48, h:52});
-      Object.assign(band.querySelector('.spot').style, {left:(at.x + at.w / 2) + 'px', bottom:Math.max(2, H - at.y - at.h * .8) + 'px'});
+      // Sky sits on the rug, in front of the desk; on the narrow strip her size follows the room's
+      band.classList.toggle('narrow', !!spots.narrow);
+      const at = d.at(spots.rug);
+      Object.assign(band.querySelector('.spot').style, {left:(at.x + at.w / 2) + 'px', bottom:Math.max(2, H - at.y - at.h * .76) + 'px', transform:`scale(${(Math.min((spots.narrow ? 58 : 53), spots.sky * d.k) / 46).toFixed(2)})`});
     }
   }
   function decorate(r){
@@ -155,19 +157,23 @@
     const stage = dlg && dlg.querySelector('.sstage'); if (!stage) return;
     const pic = stage.querySelector('.spic'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
     pic.style.top = '0px'; pic.style.height = '100%';
-    const o = artOpts({aspect:W / H}); let d = draw(pic.querySelector('.sart'), StudyArt.svg(o)), spots = StudyArt.spotsFor(o, 'room');
+    const o = artOpts({aspect:W / H}); pic.dataset.time = o.time; let d = draw(pic.querySelector('.sart'), StudyArt.svg(o)), spots = StudyArt.spotsFor(o, 'room');
     let rug = d.at(spots.rug); const feet = rug.y + rug.h * .76, card = dlg.querySelector('#studyCard'), free = card.offsetTop - stage.offsetTop;
     // only when the card actually lies under her (on a wide screen it stands to the side)
     const under = card.offsetLeft < rug.x + rug.w * .75 && card.offsetLeft + card.offsetWidth > rug.x + rug.w * .25;
-    const up = under ? Math.max(0, Math.round(feet + 4 - free)) : 0;
+    let up = under ? Math.max(0, Math.round(feet + 4 - free)) : 0;
     // moved up, the picture is that much taller too, so the floor still reaches the bottom edge
-    if (up) { pic.style.top = -up + 'px'; pic.style.height = H + up + 'px'; d = draw(pic.querySelector('.sart'), StudyArt.svg(o)); rug = d.at(spots.rug); }
+    // (and a taller picture can bring her down again, so look until she is clear)
+    for (let i = 0; up && i < 8; i++) {
+      pic.style.top = -up + 'px'; pic.style.height = H + up + 'px'; d = draw(pic.querySelector('.sart'), StudyArt.svg(o)); rug = d.at(spots.rug);
+      const more = Math.ceil(rug.y + rug.h * .76 + 4 - free - up); if (more <= 0) break; up += more;
+    }
     for (const b of pic.querySelectorAll('.shot')) { const r = d.at(spots[b.dataset.hot]); Object.assign(b.style, {left:r.x + 'px', top:r.y + 'px', width:r.w + 'px', height:r.h + 'px'}); }
     if (dlgSky) { try { dlgSky.destroy(); } catch (e) {} dlgSky = null; }
     const spot = pic.querySelector('.ssky'); spot.textContent = ''; spot.style.height = rug.y + rug.h * .76 + 'px';
     if (window.createSky && skyShow()) { try {
-      const px = Math.round(70 * (o.aspect >= .75 ? 1.15 : 1) * Math.min(1.4, d.k));
-      dlgSky = seasonsDress(createSky(spot, {coat:'red', size:px, style:'cel', x:rug.x + rug.w / 2 - px * .6, bowls:false, clickToJump:true})); dlgSky.setState('sleep');
+      const px = Math.round(spots.sky * d.k);
+      dlgSky = seasonsDress(createSky(spot, {coat:'red', size:px, style:'cel', x:rug.x + rug.w / 2 - 2, bowls:false, clickToJump:true})); dlgSky.setState('sleep');
     } catch (e) {} }
   }
   function open(){
