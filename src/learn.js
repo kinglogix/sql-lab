@@ -1687,7 +1687,7 @@ function renderPath(){
   H.scrollTop = top;
   if (LRN.pathScroll) { LRN.pathScroll = false; if (openLi && getComputedStyle(pl).display !== 'none') requestAnimationFrame(() => { if (view === 'path' && openLi.isConnected) openLi.scrollIntoView({block:'start', behavior: skyRM() ? 'auto' : 'smooth'}); }); }
 }
-const pathEnd = finished => el('li',{class:'home'}, el('span',{class:'hic','aria-hidden':'true',text:'⌂'}), el('span',{text: finished ? 'You reached the end of the Path. A warm lamp and a nap spot.' : 'The end of the path: a warm lamp and a nap spot.'}));
+const pathEnd = finished => el('li',{class:'home'}, (() => { const m = el('span',{class:'hic','aria-hidden':'true'}); m.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 11.5 12 5l8 6.5V20H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.500 20v-5h5v5z" fill="#e2a65a" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'; return m; })(), el('span',{text: finished ? 'You reached the end of the Path. A warm lamp and a nap spot.' : 'The end of the path: a warm lamp and a nap spot.'}));
 function skyMarker(key, style, size){
   const k = 'skyMini';
   let w = LRN[k];

@@ -33,7 +33,7 @@ T.apply();})();
 <style id="shelf-css">
 /*SHELFCSS*/
 </style>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="lofi-wob" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/><feGaussianBlur stdDeviation=".35"/></filter></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><linearGradient id="lofi-shade" x1="0" y1="0" x2="1" y2=".22"><stop offset="0" stop-color="#fff1d2" stop-opacity=".36"/><stop offset=".3" stop-color="#fff1d2" stop-opacity=".04"/><stop offset=".55" stop-color="#4a1f14" stop-opacity=".04"/><stop offset="1" stop-color="#4a1f14" stop-opacity=".36"/></linearGradient><filter id="lofi-wob" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/><feGaussianBlur stdDeviation=".35"/></filter></svg>
 <div id="shelf" role="main" aria-label="Welcome" hidden>
 <div class="sh-app">
   <div class="sh-top"><span class="sh-brand"><!--SHELFLOGO--><span class="sh-words">SQL Lab<span class="sh-tag">Learn SQL by writing it.<span class="sh-onphone"> Right on your phone.</span></span><span class="sh-tag sh-kind" id="sh-kind">The SQL Server kind. No experience needed.</span></span></span><button class="sh-theme" id="sh-theme" type="button" aria-label="Theme"><!--SHELFTHEME--></button></div>
@@ -4774,7 +4774,7 @@ function homeSkySync(){
   const spot = skyS.homeSpot; if (!spot || !window.createSky) return;
   if (!skyShow()) return;
   if (!skyS.home) {
-    const h = skyS.home = seasonsDress(createSky(spot, {coat:'red', size:46, style:'cel', x:-28, bowls:false}));
+    const h = skyS.home = seasonsDress(createSky(spot, {coat:'red', size:46, style:'cel', x:-2, bowls:false}));
     h.el.setAttribute('aria-label', 'Sky the corgi. Click to make her hop.');
     h.el.addEventListener('click', () => { clearTimeout(skyS.homeT); skyS.homeT = setTimeout(homeSkyPose, 3200); });
   }

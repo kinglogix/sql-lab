@@ -124,7 +124,7 @@
     function leg(cls, cx, top, far, hind) {
       var w = hind ? 5 : 4.6, a = cx - w, b = cx + w, y = 84.5, p = function (n) { return +n.toFixed(2); };
       var toe = 'C' + p(cx + 7.6) + ' 81 ' + p(cx + 7) + ' ' + y + ' ' + p(cx + 3.4) + ' ' + y + 'L' + p(cx - .8) + ' ' + y + 'C' + p(a + 1.6) + ' ' + y + ' ' + a + ' 83.3 ' + a + ' 80.6';
-      var L = 'M' + a + ' ' + top + 'L' + a + ' 80.6C' + a + ' 83.3 ' + p(a + 1.6) + ' ' + y + ' ' + p(cx - .8) + ' ' + y + 'L' + p(cx + 3.4) + ' ' + y + 'C' + p(cx + 7) + ' ' + y + ' ' + p(cx + 7.6) + ' 81 ' + b + ' 79.4L' + b + ' ' + top + 'Z';
+      var L = 'M' + a + ' ' + (top + 5) + 'Q' + cx + ' ' + (top - 5) + ' ' + b + ' ' + (top + 5) + 'L' + a + ' ' + (top + 5) + 'L' + a + ' 80.6C' + a + ' 83.3 ' + p(a + 1.6) + ' ' + y + ' ' + p(cx - .8) + ' ' + y + 'L' + p(cx + 3.4) + ' ' + y + 'C' + p(cx + 7) + ' ' + y + ' ' + p(cx + 7.6) + ' 81 ' + b + ' 79.4L' + b + ' ' + (top + 5) + 'Z';
       var S = 'M' + a + ' 74.6C' + p(a + 3) + ' 73.2 ' + p(b - 3) + ' 73.2 ' + b + ' 74.6L' + b + ' 79.4' + toe + 'Z';
       var I = 'M' + a + ' ' + (top + 9) + 'L' + a + ' 80.6C' + a + ' 83.3 ' + p(a + 1.6) + ' ' + y + ' ' + p(cx - .8) + ' ' + y + 'L' + p(cx + 3.4) + ' ' + y + 'C' + p(cx + 7) + ' ' + y + ' ' + p(cx + 7.6) + ' 81 ' + b + ' 79.4L' + b + ' ' + (top + 9);
       var thigh = hind && !far ? f('k-m', el(cx + 2, top + 1, 10.5, 9.5)) + ln('M' + (cx - 6) + ' ' + (top - 5) + 'C' + (cx + 5) + ' ' + (top - 11) + ' ' + (cx + 14) + ' ' + (top - 3) + ' ' + (cx + 10.5) + ' ' + (top + 8)) : '';
@@ -140,7 +140,7 @@
     var PANTS = 'M21 46.5Q14.5 49.5 15.6 53.6Q12.6 57 16 60.4Q13.8 64.6 18.8 66.6Q20.6 70.6 26.4 70';
     var BIB = 'M104 52.5Q108 55 105.2 58Q108.4 61.5 104.6 64.2Q106 69 100.4 70.4Q98 73.6 92.6 72';
     var HS = el(107.5, 28.5, 15.5, 14);
-    var EAR = 'M100.5 21Q100 6 107.5 .5Q115 6.5 116.2 19Z', FEAR = 'M95.5 24.5Q90.5 11 95 3.5Q102 6 105 18Z';
+    var EAR = 'M100.5 21Q100 6 107.5 .5Q115 6.5 116.2 19Z', FEAR = 'M109.5 18Q111.5 6.5 117 2.2Q123.2 8.5 121.4 23Z';
     var MZ = 'M116.5 24.6C123 25 130 27.4 134 30C137.4 32.2 136.8 36.2 133.2 37.4C128.6 39.2 122 41.6 115 41.8';
     return '<ellipse class="glow" cx="72" cy="50" rx="70" ry="44"/><ellipse class="shadow" cx="62" cy="84.6" rx="44" ry="3"/>' +
       '<g class="fig">' + G('sbody', 64, 84,
@@ -159,7 +159,7 @@
         B(TT(f('k-c', 'M92 43C97.5 45 101.8 48.5 104 52.5' + BIB.slice(9) + 'C90.6 71.7 88.6 71.5 86.6 71.5C92 63 93.5 53 92 43Z') +
           f('k-cs', 'M90 69C94 70 98 69.6 101 67.5C100 70.4 97.6 72.6 92.6 72C90.6 71.7 88.6 71.5 86.6 71.5Z') + ik(BIB, 1) + ln('M99 55q2 1.6 2 4M97 62q1.8 1.4 1.6 3.6'))) +
         B(G('head', 90, 50, '<g transform="matrix(1.15 0 0 1.15 -15.6 -6)">' +
-          G('ear ear-f', 100, 21, f('k-ms', FEAR) + ik(FEAR, 1)) +
+          G('ear ear-f', 115, 20, f('k-mf', FEAR) + ik(FEAR, 1)) +
           G('ear ear-r', 108, 19, f('k-m', EAR) + f('k-in', 'M103.2 18.5Q103.3 8.6 107.6 4.6Q112.2 9.6 113 17Z') + ln('M105.5 16q1.4-2.4 1.6-5') + ik(EAR)) +
           f('k-m', HS) + f('k-sd', 'M93 25C95 17.5 102 14.5 108 14.5C114 14.5 119 17.5 121 21C115 19.5 111 21 109 24.5C104 22.5 98 23 93 25Z') +
           f('k-mh', 'M94.5 25.5C96.5 20 101 17 106 16.5C102 18.8 99.2 22 97.6 26.4Z') +
@@ -178,34 +178,30 @@
       '</g>' + bowl('food', 4) + bowl('water', 4);
   })();
 
-  /* ================= CURL (sleeping, facing right, 120x80) ================= */
+  /* ================= CURL (sleeping, facing right, 120x80): low and long, both ears on her head ================= */
   var CURL = (function () {
-    var CB = 'M20 60C20 44 36 36 58 36C80 36 96 45 96 58C96 68 88 74.3 76 74.3L34 74.3C25 74.3 20 68 20 60Z';
-    var BF = 'M23 51C17 56 17 66 22 70.5C25 74 31 75 34.5 72.5C33 65 30 57 23 51Z';
-    var TL = 'M28 73.5C38 77.5 56 78 66 74C60 71 48 70 38 70.3C33 70.5 29.5 71.5 28 73.5Z';
-    var PA = el(101, 70.2, 8.5, 3.2), PB = el(98, 72.8, 9, 3);
-    var HE = el(87, 57, 15, 12.5);
-    var NEAR = 'M80 47Q74 35 78.5 28.5Q86 31.5 88 44Z', FAR = 'M73 49Q63 40 64.5 32.5Q72 32 80 43Z';
-    return '<ellipse class="glow" cx="62" cy="54" rx="60" ry="36"/><ellipse class="shadow" cx="60" cy="74.6" rx="44" ry="3"/>' +
+    var CB = 'M17 61C17 47 32 40.5 55 39.5C76 38.8 95 45 96 58C96 68 88 74.3 76 74.3L33 74.3C23 74.3 17 69 17 61Z';
+    var HE = 'M73 57.5C73 49.5 79 44.6 87.5 44.6C96 44.6 101 49 102.5 53.5C107 53.6 110 55.6 109.8 58.6C109.5 63.2 105.5 66.6 99 67.3C90 68.4 73.5 67.5 73 57.500Z';
+    var NEAR = 'M75.3 52Q72.5 38.5 76.3 31.8Q77.6 30.3 79.3 31.5Q86 36.5 88.8 46.4Z', FAR = 'M88 46.5Q90.5 37.5 96 33.2Q97.7 32.2 98.6 34Q100.6 41 98.3 49.5Z';
+    var RUMP = 'M17.3 57C24 56 28.4 63 27 74C20.5 72.5 17 67.5 17 61Q17 59 17.3 57Z';
+    var HP = 'M30 74.5C34 70 48 69.5 56 71.8C60 73 58 75.8 52 76L34 76C30 76 29 75.4 30 74.5Z';
+    var P1 = 'M82 74.5C83 70.5 92 69 101 70C106.5 70.6 107 75.5 101 76L86 76Z', P2 = 'M88 71C90 67.5 99 66.8 106 68.3C111 69.5 110.5 73.8 105 74.2L92 74.3Z';
+    return '<ellipse class="glow" cx="62" cy="54" rx="60" ry="36"/><ellipse class="shadow" cx="60" cy="75.6" rx="46" ry="3"/>' +
       '<g class="fig">' + G('curl', 58, 74,
-        f('k-m', CB) + f('k-sd', 'M26 48C33 39 46 36 58 36C72 36 84 40 91 47C78 43 66 42 56 43C44 44 34 46 26 48Z') +
-        f('k-mh', 'M36 41C44 37.6 56 37 66 38C56 39.4 46 41 39 44Z') +
-        f('k-ms', 'M30 66C40 70 60 71 80 68C86 67 90 65 94 62C92 70 85 74.3 76 74.3L34 74.3C32 72 31 69 30 66Z') +
-        ln('M28 62C30 52 41.5 48.5 51 53C57 56.5 58.5 65 54 72') +
-        f('k-c', BF) + ik(BF, 1) + ln('M23.6 58q1.6 2.2 1.4 5') +
-        f('k-c', 'M62 74.3C66 68 78 64.5 93 66C91 71 85 74.3 76 74.3Z') + ik(CB) +
-        f('k-c', PB) + ik(PB, 1) + f('k-c', PA) + ik(PA, 1)) +
+        f('k-m', CB) + f('k-mh', 'M30 46.5C40 41.8 58 41 72 42.8C58 44 42 45.6 33 50Z') +
+        f('k-ms', 'M24 73C40 69.5 64 70 92 68C88 72.6 83 74.3 76 74.3L33 74.3C29 74.3 26 74 24 73Z') +
+        f('k-ms', 'M70 47C64 55 65 66 72 74L80 74C73 66 72 55 76 48Z') +
+        f('k-th', 'M30 74C28 60 38 52 49 54C59 56 62 66 57 74.3L33 74.3Z') +
+        f('k-c', RUMP) + f('k-c', 'M65 74.3C66 65 74 60 84 60.5L95 63C92.5 70.5 86 74.3 76 74.3Z') + ik(CB) + f('k-c', HP) + ik(HP, 1)) +
       G('chead', 86, 66,
-        f('k-ms', FAR) + ik(FAR, 1) + f('k-m', NEAR) + f('k-in', 'M81.5 43.5Q77.5 35 80 31Q84.5 33.5 85.5 42Z') + ik(NEAR) +
-        f('k-m', HE) + f('k-sd', 'M73.5 52C75 46 81 44 88 44.5C95 45 99 48 100.5 51C94 49 90 49.5 87 52C83 50 78 50 73.5 52Z') +
-        f('k-mh', 'M76 49C79 46 83.5 44.8 88 44.8C84 46.2 80.5 48 78.5 50.6Z') +
-        f('k-c', 'M92 45.6C95 46.5 97.5 50 98 53.5L93 54C92.5 51 92 48 92 45.6Z') +
-        f('k-c', el(83.5, 63.5, 8, 4.8)) +
-        ik(HE) + f('k-c', 'M92 54.5C98 52.5 105 53.5 107.5 57.5C109 61.5 106 65.5 100 66.3C94 67 88 65.5 86 61.5C85 57.5 88 55.5 92 54.5Z') +
-        ik('M93 54.3C98 52.5 105 53.5 107.5 57.5C109 61.5 106 65.5 100 66.3C95 67 90.5 66 87.8 64') +
-        '<path class="lash" d="M88.4 54.4Q91.6 57.6 94.8 54.4"/>' + ln('M88.6 55.2l-1.2 1M90.4 56.4l-.6 1.3') +
-        f('k-b', el(96.2, 60.4, 2.8, 1.5)) +
-        f('k-n', el(107.6, 57.4, 2.4, 2)) + f('k-hl nh', el(107, 56.6, .8, .4))) +
+        f('k-c', P1) + ik(P1, 1) + f('k-c', P2) + ik(P2, 1) + ln('M103 73.7v-1.8M100.6 73.900v-1.6') +
+        f('k-mf', FAR) + f('k-in inf', 'M91.8 46.5Q93.5 40 96.4 37Q97.8 42 96.3 47.500Z') + ik(FAR, 1) +
+        f('k-m', HE) + f('k-c', 'M73.6 61.500C80 57.5 86 60 90 55.8C93.5 53 99 52.7 102.5 53.5C107 53.6 110 55.6 109.8 58.6C109.5 63.2 105.5 66.6 99 67.3C90 68.4 75.5 67.5 73.6 61.5Z') +
+        f('k-c', 'M92.2 45.3C96.5 46.8 100.5 50 102 53.6L94.2 55.4C93.8 51.5 93 48 92.2 45.3Z') + f('k-cs', 'M77 65.6C86 67 98 66.6 106 63.8C103.5 66 101.5 67 99 67.3C91 68.2 81 67.8 77 65.6Z') + ik(HE) +
+        f('k-m', NEAR) + f('k-in', 'M77.8 49Q76 39 78 34.5Q83.5 39 85.8 46.5Z') + ik(NEAR, 1) +
+        '<path class="lash" d="M86.8 55.2Q90.3 58.6 94 55.4"/>' + ln('M87.3 56l-1.4 .8M89.3 57.2l-.8 1.3') + '<path class="ln smile" d="M107.6 61.3Q104 65 98.8 62.8"/>' +
+        f('k-b', el(95.5, 61.3, 3.2, 1.7)) +
+        f('k-n', el(108.6, 57, 2.5, 2.1)) + f('k-hl nh', el(108, 56.2, .9, .45))) +
       '</g><g class="zzz"><text class="z z1" x="96" y="50">z</text><text class="z z2" x="96" y="50">Z</text><text class="z z3" x="96" y="50">z</text></g>';
   })();
 
@@ -290,6 +286,13 @@
     /* style variants */
     '.sky.st-story{--sk-w:1.05;--sk-ink:#5a3a32}.sky.st-story .fig{filter:url(#sky-story)}',
     '.sky.st-stk{--sk-w:2}.sky.st-stk .fig{filter:url(#sky-stk)}.sky.st-stk .shadow{display:none}',
+    /* soft look: shape comes from light (a gradient on every part) and blurred shade, with only a faint warm edge; same drawing, same movement */
+    '.sky .k-mf{fill:var(--sk-ms)}.sky .k-th{fill:var(--sk-m)}',
+    '.sky.sk-soft .k-m{fill:url(#sky-g-m)}.sky.sk-soft .k-th{fill:url(#sky-g-th)}.sky.sk-soft .k-mf,.sky.sk-soft .leg>.k-ms:first-child{fill:url(#sky-g-f)}.sky.sk-soft .k-c{fill:url(#sky-g-c)}.sky.sk-soft .leg .k-cs{fill:#d9b48e;filter:none;opacity:1}.sky.sk-soft .k-in{fill:url(#sky-g-in)}.sky.sk-soft .inf{opacity:.45}',
+    '.sky.sk-soft .k-ms{opacity:.55;filter:url(#sky-b)}.sky.sk-soft .leg .k-ms{opacity:1;filter:none}.sky.sk-soft .k-sd{opacity:0}.sky.sk-soft .k-mh{opacity:.6;filter:url(#sky-b)}.sky.sk-soft .k-cs{opacity:.75;filter:url(#sky-b)}.sky.sk-soft .k-b{opacity:.5;filter:url(#sky-b)}.sky.sk-soft .hatch{display:none}',
+    '.sky.sk-soft{--sk-edge:#8a452a}.sky.sk-soft .ink{stroke:var(--sk-edge);stroke-width:.8;opacity:.42}.sky.sk-soft .ink.thin{stroke-width:.65;opacity:.36}.sky.sk-soft .ln{stroke:var(--sk-edge);opacity:.4}.sky.sk-soft .mouth-w .ln,.sky.sk-soft .smile{stroke:#5a342a;stroke-width:.95;opacity:.85}',
+    '.sky.sk-soft .mouth-pout .ink{stroke:#5a342a;opacity:.85}.sky.sk-soft .munchbit .ink{opacity:.6}',
+    '.sky.sk-soft .shadow{fill:url(#sky-g-s)}.sky.sk-soft .bowl .ink{opacity:.6}',
     /* particles */
     '.sky-pt{position:absolute;pointer-events:none;animation:sk-float 1.4s cubic-bezier(.2,.7,.3,1) forwards}',
     '.sky-pt svg{width:100%;height:100%;display:block}',
@@ -412,6 +415,13 @@
   ].join('\n');
 
   var FILTERS =
+    '<linearGradient id="sky-g-m" x1=".25" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#f3a262"/><stop offset="0.45" stop-color="#e07c42"/><stop offset="1" stop-color="#bd5d32"/></linearGradient>' +
+    '<linearGradient id="sky-g-th" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ea8a4d"/><stop offset="1" stop-color="#cb6939"/></linearGradient>' +
+    '<linearGradient id="sky-g-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c06c3e"/><stop offset="1" stop-color="#96492a"/></linearGradient>' +
+    '<linearGradient id="sky-g-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4e2"/><stop offset="0.55" stop-color="#fbead0"/><stop offset="1" stop-color="#e6c8a4"/></linearGradient>' +
+    '<linearGradient id="sky-g-in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3b5a2"/><stop offset="1" stop-color="#d58875"/></linearGradient>' +
+    '<radialGradient id="sky-g-s"><stop offset="0" stop-color="#2c1712" stop-opacity=".42"/><stop offset=".6" stop-color="#2c1712" stop-opacity=".22"/><stop offset="1" stop-color="#2c1712" stop-opacity="0"/></radialGradient>' +
+    '<filter id="sky-b" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation=".9"/></filter>' +
     '<radialGradient id="sky-glow"><stop offset="0" stop-color="#ffcf98" stop-opacity=".2"/><stop offset=".55" stop-color="#ffb877" stop-opacity=".08"/><stop offset="1" stop-color="#ffb877" stop-opacity="0"/></radialGradient>' +
     '<filter id="sky-stk" x="-25%" y="-25%" width="150%" height="150%">' +
     '<feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="d"/>' +
@@ -480,7 +490,7 @@
       var c = COATS[name] || COATS.red, s = root.style, key;
       for (key in c) s.setProperty('--sk-' + key, c[key]);
       for (key in SHARED) if (key !== 'ink') s.setProperty('--sk-' + key, SHARED[key]);
-      api.coat = name;
+      api.coat = name; root.classList.toggle('sk-soft', name === 'red' && root.classList.contains('st-cel'));
     }
     function setState(s) {
       if (!POSE[s]) return api;

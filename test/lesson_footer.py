@@ -21,8 +21,9 @@ async def assert_docked(page):
       const footer = document.querySelector('#mnext').getBoundingClientRect();
       const navigation = document.querySelector('#bnav').getBoundingClientRect();
       return Math.abs(reader.bottom - footer.top) < 1 &&
-             Math.abs(footer.bottom - navigation.top) < 1 &&
-             Math.abs(navigation.bottom - innerHeight) < 1;
+             /* phones up to 780 tall give a lesson the menu's room, so the button docks to the screen's edge */
+             (innerHeight <= 780 && innerWidth <= 760 ? !navigation.height && Math.abs(footer.bottom - innerHeight) < 1
+               : Math.abs(footer.bottom - navigation.top) < 1 && Math.abs(navigation.bottom - innerHeight) < 1);
     }""")
 
 

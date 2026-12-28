@@ -180,7 +180,7 @@
 .skynook{--nh:64px;--fl:9px;position:relative;flex:0 0 clamp(190px,24%,250px);align-self:stretch;min-height:var(--nh);margin:-8px -10px -8px 2px;
   border-left:1.5px dashed color-mix(in srgb,var(--deskink) 28%,transparent);
   background:var(--desklights) 0 -2px/auto 15px repeat-x,
-    linear-gradient(180deg,var(--deskwall) 0 calc(100% - var(--fl)),var(--deskink) 0 calc(100% - var(--fl) + 1.5px),var(--desktop) 0 calc(100% - var(--fl) * .45),var(--deskfront) 0)}
+    linear-gradient(180deg,transparent 0 calc(100% - var(--fl) - 1px),rgba(255,236,200,.5) 0 calc(100% - var(--fl) + 1px),transparent 0),linear-gradient(180deg,rgba(74,31,20,.2),transparent 45%,transparent 70%,rgba(74,31,20,.12)),radial-gradient(48% 170% at 70% 10%,var(--striplight,rgba(255,240,206,.5)),transparent 75%),linear-gradient(180deg,var(--deskwall) 0 calc(100% - var(--fl)),color-mix(in srgb,var(--desktop) 82%,#fff) 0,var(--desktop) calc(100% - var(--fl) * .45),var(--deskfront) 0,color-mix(in srgb,var(--deskfront) 80%,#4a1f14))}
 :root.lofi .skynook{margin:-9px -12px -9px 4px;border-radius:0 19px 0 0}
 .skynook .ground{position:absolute;left:0;right:0;top:0;bottom:calc(var(--fl) - 2px)}
 .skynook .ground .prop{position:absolute;bottom:0;line-height:0}
@@ -213,10 +213,10 @@
 :root.lofi #roomStrip{--nh:72px;--fl:10px;position:relative;min-height:var(--nh);align-items:flex-end;gap:8px;
   padding:16px 14px calc(var(--fl) + 3px);border-bottom:0;
   background:var(--desklights) 0 -2px/auto 15px repeat-x,
-    linear-gradient(180deg,var(--deskwall) 0 calc(100% - var(--fl)),var(--deskink) 0 calc(100% - var(--fl) + 1.5px),var(--desktop) 0 calc(100% - var(--fl) * .45),var(--deskfront) 0)}
+    linear-gradient(180deg,transparent 0 calc(100% - var(--fl) - 1px),rgba(255,236,200,.5) 0 calc(100% - var(--fl) + 1px),transparent 0),linear-gradient(180deg,rgba(74,31,20,.2),transparent 45%,transparent 70%,rgba(74,31,20,.12)),radial-gradient(48% 170% at 70% 10%,var(--striplight,rgba(255,240,206,.5)),transparent 75%),linear-gradient(180deg,var(--deskwall) 0 calc(100% - var(--fl)),color-mix(in srgb,var(--desktop) 82%,#fff) 0,var(--desktop) calc(100% - var(--fl) * .45),var(--deskfront) 0,color-mix(in srgb,var(--deskfront) 80%,#4a1f14))}
 :root.lofi-night #roomStrip{background:var(--desklights) 0 -2px/auto 15px repeat-x,
     radial-gradient(60% 140% at 22% -10%,rgba(255,196,120,.13),transparent 70%),
-    linear-gradient(180deg,var(--deskwall) 0 calc(100% - var(--fl)),var(--deskink) 0 calc(100% - var(--fl) + 1.5px),var(--desktop) 0 calc(100% - var(--fl) * .45),var(--deskfront) 0)}
+    linear-gradient(180deg,transparent 0 calc(100% - var(--fl) - 1px),rgba(255,236,200,.5) 0 calc(100% - var(--fl) + 1px),transparent 0),linear-gradient(180deg,rgba(74,31,20,.2),transparent 45%,transparent 70%,rgba(74,31,20,.12)),radial-gradient(48% 170% at 70% 10%,var(--striplight,rgba(255,240,206,.5)),transparent 75%),linear-gradient(180deg,var(--deskwall) 0 calc(100% - var(--fl)),color-mix(in srgb,var(--desktop) 82%,#fff) 0,var(--desktop) calc(100% - var(--fl) * .45),var(--deskfront) 0,color-mix(in srgb,var(--deskfront) 80%,#4a1f14))}
 :root.lofi #roomStrip>.kbd{display:none}
 :root.lofi #roomStrip #fmtBtn{margin-left:auto}
 :root.lofi #roomStrip #resetBtn,:root.lofi #roomStrip #fmtBtn{position:relative;z-index:3}
@@ -278,3 +278,5 @@
   .skybubble{max-width:190px}
 }
 @media print{ .skynook,.hroom,.roomdeco,.chalk{display:none!important} }
+
+:root.lofi-night{--striplight:rgba(255,190,110,.16)}

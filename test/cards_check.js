@@ -142,8 +142,9 @@ function checkDeck(file, SQL, E) {
         });
         // Every option should run and the options should not all give the same rows (else the card has no clear answer).
         const sig = c.options.map(o => { try { return JSON.stringify(E.run(db, sqlText(o.sql)).rows); } catch (e) { return null; } });
-        if (sig.every(Boolean) && new Set(sig).size < sig.length) err(at, 'two options return exactly the same rows, so there is no single right answer');
-        else if (sig.every(Boolean) && Number.isInteger(c.answer)) {
+        // "supposed": the question changes the data in words ("Suppose OrderDate also kept the time"), so today's rows cannot tell the options apart.
+        if (!c.supposed && sig.every(Boolean) && new Set(sig).size < sig.length) err(at, 'two options return exactly the same rows, so there is no single right answer');
+        else if (!c.supposed && sig.every(Boolean) && Number.isInteger(c.answer)) {
           const same = sig.filter((s, k) => k !== c.answer && s === sig[c.answer]);
           if (same.length) err(at, 'a wrong option returns the same rows as the right one');
         }
