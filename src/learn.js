@@ -740,9 +740,9 @@ function learnRoute(h){
   if (!LRN.index) { showView('path'); return; }
   if (h === 'learn') { const n = learnNext(); const lid = n ? n.lid : topics().find(t => t.id === LRN.index.path.stops[0].topic).lessonMeta[0].id; try { history.replaceState(null, '', '#learn-' + lid); } catch (e) {} h = 'learn-' + lid; }
   if (h === 'learn-' + DATA_LESSON + '-from-data') {
-    markStep(DATA_LESSON, 'understand', 'done');
+    // straight from the opening: Lesson 1 starts at its first step, or where they had got to. Nothing is ticked that they have not seen.
     history.replaceState(null, '', '#learn-' + DATA_LESSON);
-    openLesson(DATA_LESSON, {step:'see'});
+    openLesson(DATA_LESSON, {step:resumeStep(DATA_LESSON)});
     return;
   }
   if (h === LRN.hash && view === 'learn' && LRN.cur) return;
