@@ -10,6 +10,8 @@ var ART = {
   Tea: `<svg viewBox="0 0 40 40" ${K}><path d="M8 13h24v22q0 3-3 3h-18q-3 0-3-3z" fill="#5f827b"/><path d="M7 13v-4q0-3 3-3h20q3 0 3 3v4z" fill="#4c6c66"/><path d="M17 6v-2h6v2" fill="#4c6c66" stroke-width="1.500"/><path d="M8 19h24v11h-24z" fill="#e9dcc2" stroke-width="1.400"/><path d="M14.500 27q0-6 6-6 4 0 5.500-1 .3 7-6 7.800-3 .3-5.500-.8zM14.500 27l6-3.600" fill="#7d9a70" stroke-width="1.200"/></svg>`,
   Honey: `<svg viewBox="0 0 40 40" ${K}><path d="M8.500 15q-2 2-2 5v13q0 5 5 5h17q5 0 5-5v-13q0-3-2-5z" fill="#d9a04a"/><path d="M9 17q-1 2-1 4v5q12 3 24 0v-5q0-2-1-4z" fill="#ecc27a" stroke="none"/><path d="M9 9h22v6h-22z" fill="#a67a5c"/><path d="M12 22h16v9h-16z" fill="#f3e6cc" stroke-width="1.400"/><path d="M15 26.500h10" fill="none" stroke-width="1.300"/></svg>`,
   Cocoa: `<svg viewBox="0 0 40 40" ${K}><path d="M8 11h24v24q0 3-3 3h-18q-3 0-3-3z" fill="#9b4f3c"/><path d="M8 11q0-4 12-4t12 4-12 4-12-4z" fill="#c9b79a"/><path d="M14 10.500q0-1.500 6-1.500t6 1.500" fill="none" stroke-width="1.200"/><path d="M8 20q12 4 24 0v10q-12 4-24 0z" fill="#efdfc4" stroke-width="1.400"/><path d="M15 26.500q5 1.200 10 0" fill="none" stroke-width="1.300"/></svg>`};
+/* light from the left on every filled shape (lofi-shade in app.html) */
+Object.keys(ART).forEach(function (k) { ART[k] = ART[k].replace(/<path d="([^"]+)" fill="#[^>]*\/>/g, function (m, d) { return m + '<path d="' + d + '" fill="url(#lofi-shade) none" stroke="none"/>'; }); });
 /* the same four rows everywhere, so a learner knows them: 4 items, 10 in all */
 var ROWS = [['Coffee', 3], ['Tea', 4], ['Honey', 1], ['Cocoa', 2]];
 global.SkyShelf = {ART: ART, ROWS: ROWS, TABLE: 'Stock', COLS: ['Name', 'HowMany'], open: false};

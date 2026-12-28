@@ -106,7 +106,7 @@
     const art = band.querySelector('.sart'), W = band.clientWidth, H = band.clientHeight; if (!W || !H) return;
     const o = artOpts({width:W, height:H}), key = JSON.stringify([o, W, H]);
     if (key !== bandKey || !art.firstChild) {
-      bandKey = key;
+      bandKey = key; band.dataset.time = o.time;
       const d = draw(art, StudyArt.band(o)), spots = StudyArt.spotsFor(o, 'band'), win = d.at(spots.window);
       Object.assign(band.querySelector('[data-slot=band-window]').style, {left:win.x + 'px', top:win.y + 'px', width:win.w + 'px', height:win.h + 'px'});
       // Sky sits on the rug, in front of the desk; on the narrow strip her size follows the room's
@@ -155,7 +155,7 @@ const at = d.at(spots.rug);
     const stage = dlg && dlg.querySelector('.sstage'); if (!stage) return;
     const pic = stage.querySelector('.spic'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
     pic.style.top = '0px'; pic.style.height = '100%';
-    const o = artOpts({aspect:W / H}); let d = draw(pic.querySelector('.sart'), StudyArt.svg(o)), spots = StudyArt.spotsFor(o, 'room');
+    const o = artOpts({aspect:W / H}); pic.dataset.time = o.time; let d = draw(pic.querySelector('.sart'), StudyArt.svg(o)), spots = StudyArt.spotsFor(o, 'room');
     let rug = d.at(spots.rug); const feet = rug.y + rug.h * .76, card = dlg.querySelector('#studyCard'), free = card.offsetTop - stage.offsetTop;
     // only when the card actually lies under her (on a wide screen it stands to the side)
     const under = card.offsetLeft < rug.x + rug.w * .75 && card.offsetLeft + card.offsetWidth > rug.x + rug.w * .25;
@@ -170,8 +170,8 @@ const at = d.at(spots.rug);
     if (dlgSky) { try { dlgSky.destroy(); } catch (e) {} dlgSky = null; }
     const spot = pic.querySelector('.ssky'); spot.textContent = ''; spot.style.height = rug.y + rug.h * .76 + 'px';
     if (window.createSky && skyShow()) { try {
-      const px = Math.round(70 * (o.aspect >= .75 ? 1.15 : 1) * Math.min(1.4, d.k));
-      dlgSky = seasonsDress(createSky(spot, {coat:'red', size:px, style:'cel', x:rug.x + rug.w / 2 - px * .6, bowls:false, clickToJump:true})); dlgSky.setState('sleep');
+      const px = Math.round(o.aspect >= .75 ? 112 * d.k : 92 * d.k);
+      dlgSky = seasonsDress(createSky(spot, {coat:'red', size:px, style:'cel', x:rug.x + rug.w / 2 - 2, bowls:false, clickToJump:true})); dlgSky.setState('sleep');
     } catch (e) {} }
   }
   function open(){

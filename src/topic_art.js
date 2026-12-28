@@ -5,7 +5,7 @@
 (function (global) {
 'use strict';
 var INK = '#4a2f2a';
-function p(d, fill, w) { return '<path d="' + d + '" fill="' + (fill || 'none') + '" stroke="' + INK + '" stroke-width="' + (w || 1.6) + '" stroke-linejoin="round" stroke-linecap="round"/>'; }
+function p(d, fill, w) { return '<path d="' + d + '" fill="' + (fill || 'none') + '" stroke="' + INK + '" stroke-width="' + (w || 1.6) + '" stroke-linejoin="round" stroke-linecap="round"/>' + (!fill || fill === 'none' ? '' : '<path d="' + d + '" fill="url(#lofi-shade) none"/>'); }
 function line(d, col, w, extra) { return '<path d="' + d + '" fill="none" stroke="' + (col || INK) + '" stroke-width="' + (w || 1.4) + '" stroke-linecap="round"' + (extra || '') + '/>'; }
 function nest(svg, x, y, w, h) { return svg.replace('<svg ', '<svg x="' + x + '" y="' + y + '" ').replace(' width="100%" height="100%"', '').replace('<svg ', '<svg width="' + w + '" height="' + h + '" '); }
 /* a tin from the shelf, standing with its foot on y */
