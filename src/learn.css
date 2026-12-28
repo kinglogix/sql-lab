@@ -1044,4 +1044,4 @@ body.typing #plCheck{display:none}
 /* short phones: the picture sits closer under its text, so all four shelves stand above the Step bar */
 @media (max-width:760px) and (max-height:780px){#learnv .lcard .visual{margin-top:2px;padding-top:4px} #learnv .lcard .visual .sqv{margin-top:0;padding-top:6px}}
 /* while the answer is being looked for, names wrap so the columns that hold it stand side by side */
-.finding .gridwrap td:not(.num,.date){white-space:normal;overflow-wrap:break-word;min-width:6.5em}
+@media (max-width:760px){:is(#pane,.reader .lres,.reader .wout).finding .gridwrap table.grid,.reader .finding .lres table.grid{width:100%;min-width:0} .finding .gridwrap .grid td:not(.num,.date){white-space:normal;overflow-wrap:anywhere;min-width:7.5em}}
