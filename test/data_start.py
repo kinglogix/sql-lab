@@ -240,8 +240,12 @@ async def whole_path(browser, url, device, width, height, theme, reduced):
     assert abs((await done.locator('h1').bounding_box())['y'] - top) <= 1, 'the done heading sits where the beats have theirs'
     await press(page, done.get_by_role('button', name='Start Lesson 1', exact=True))
     await expect(page).to_have_url(re.compile(r'#learn-fq-01-what-is-a-table'))
+    await expect(page.locator('#learnv .reader')).to_have_attribute('data-step', 'understand')   # Lesson 1 starts at its first step
+    assert not await page.evaluate("Object.keys((JSON.parse(localStorage['nwlab.learn'] || '{}')['fq-01-what-is-a-table'] || {}).steps || {}).length"), 'nothing is ticked before it is seen'
+    await screenshot(page, device, '7lesson1')
+    await page.evaluate("[...document.querySelectorAll('#lstepper button')][1].click()")
     query = page.locator('#learnv .lex').first
-    await expect(query).to_be_visible()   # Lesson 1 opens at See it
+    await expect(query).to_be_visible()
     await expect(query.locator('.CodeMirror-code')).to_contain_text('CompanyName, Phone')
     await close(page)
     print(f'PASS whole chapter by taps at {device} ({width}x{height}, {theme})', flush=True)
