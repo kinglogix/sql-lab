@@ -406,41 +406,68 @@
     mood(S, W, H, q.lamp[0] - 22, 40);
     return S.out('The study at ' + S.time, 'study-band');
   }
-  /* The painted study (trial): the room is a picture (src/art, 1240 x 2600, one camera for every hour); what changes is drawn on top:
-     Sky (src/sky.js), the case notes, the laptop's screen and the steam. Tall screens only; evening borrows the night picture until it has its own. */
-  var PK = 412 / 1240, PH = 864, BOARD = [868, 160, 330, 710], SCREEN = [410, 1184, 414, 258];
-  function px(a) { return a.map(function (v) { return v * PK; }); }
-  function painted(o) {
-    var night = o.time !== 'day', b = px(BOARD), l = px(SCREEN), pins = o.pins || [], k = Math.max(0, Math.min(5, o.findings | 0)), i, notes = '', pinsUp = '', thread = '';
-    var sh = b[3] / 5, nw = b[2] - 20, nh = sh - 10;
-    for (i = 0; i < 5; i++) {
-      var side = i % 2 ? 1 : -1, x = b[0] + 10 + side * 3, y = b[1] + i * sh + 5, tf = 'rotate(' + side * [1.6, 2.2, 1, 1.8, 1.3][i] + ' ' + n(x + nw / 2) + ' ' + n(y + nh / 2) + ')';
-      if (i >= k) break;
-      var label = pins[i] == null ? '' : String(pins[i]).slice(0, 14), cx = x + 7, cy = y + 6;
-      notes += '<g transform="' + tf + '"><rect filter="url(#sp-sh)" x="' + n(x) + '" y="' + n(y) + '" width="' + n(nw) + '" height="' + n(nh) + '" rx="1" fill="url(#sp-pa)"/><text x="' + n(x + nw / 2 + 1) + '" y="' + n(y + nh / 2 + 7) + '" text-anchor="middle" fill="#43302a" font-family="\'Hanken Grotesk\',system-ui,sans-serif" font-size="12" font-weight="600">' + esc(label) + '</text></g>';
+  /* The painted study: the room is a picture (src/art, one style and one light for every hour) and what changes is drawn on top:
+     Sky (src/sky.js), the case notes, the laptop's screen, the folders and the steam. Everything below is in the picture's own pixels.
+     tall = phones; wide = an unfolded phone, a tablet, a computer; home = the strip on Home. */
+  var SCENES = {
+    tall: { file: 'room-tall', W: 1240, H: 2600, board: [868, 160, 330, 690], cols: 1, note: 36, screen: [410, 1184, 414, 258], mug: [138, 1392], sky: [500, 880, 494], cushion: 620, window: [55, 30, 770, 860], files: [885, 846, .54], steam: 3 },
+    wide: { file: 'room-wide', W: 2000, H: 1500, board: [1250, 88, 680, 384], cols: 3, note: 28, screen: [476, 812, 356, 218], mug: [205, 984], sky: [622, 622, 436], cushion: 546, window: [110, 30, 1090, 610], files: [1270, 505, 1], steam: 2.6 },
+    home: { file: 'home', W: 1600, H: 400, board: [1156, 22, 360, 170], cols: 3, note: 0, screen: [1082, 252, 210, 108], mug: [946, 330], sky: [570, 358, 262], cushion: 470, window: [110, 14, 940, 330], files: null, steam: 1.5 }
+  };
+  /* which picture, and which part of it, for the shape it is shown in */
+  function frame(o, kind) {
+    var a = kind === 'band' ? (o.width || 380) / (o.height || 92) : o.aspect || .5215, q, x = 0, y = 0, w, h;
+    if (kind === 'band') { q = SCENES.home; if (a >= 4) { w = 1600; h = 1600 / a; y = 400 - h; } else { h = 400; w = 400 * a; x = Math.max(0, Math.min(1600 - w, 815 - w / 2)); } }
+    else if (a < .75) { q = SCENES.tall; w = 1240; h = 1240 / a; }
+    else { q = SCENES.wide; w = Math.max(1690, Math.min(2000, 1690 + (a - .8) * 560)); h = w / a; x = (2000 - w) * .92; }
+    return { q: q, x: x, y: y, w: w, h: h };
+  }
+  function painted(o, kind) {
+    var F = frame(o, kind), q = F.q, t = o.time === 'day' ? 'day' : o.time === 'evening' ? 'evening' : 'night', night = t === 'night', id = 'sp' + q.file.slice(-1) + '-', b = q.board, l = q.screen, u = l[2] / 124;
+    var pins = o.pins || [], k = Math.max(0, Math.min(5, o.findings | 0)), notes = '', pinsUp = '', thread = '', i;
+    var rows = q.cols === 1 ? 5 : 2, cw = b[2] / q.cols, ch = b[3] / rows, nw = cw * (q.cols === 1 ? .82 : .93), nh = ch * (q.cols === 1 ? .78 : .62), pr = q.note ? 9.5 : 7;
+    for (i = 0; i < k; i++) {
+      var col = i % q.cols, row = Math.floor(i / q.cols), side = i % 2 ? 1 : -1, x = b[0] + col * cw + (cw - nw) / 2 + (q.cols === 1 ? side * 9 : row * cw * .5), y = b[1] + row * ch + (ch - nh) / 2 + (q.cols === 1 ? 0 : side * ch * .06);
+      var tf = 'rotate(' + side * [1.6, 2.2, 1, 1.8, 1.3][i] + ' ' + n(x + nw / 2) + ' ' + n(y + nh / 2) + ')', cx = x + pr * 2.2, cy = y + pr * 1.9, label = pins[i] == null ? '' : String(pins[i]).slice(0, 14);
+      notes += '<g transform="' + tf + '"><rect filter="url(#' + id + 'sh)" x="' + n(x) + '" y="' + n(y) + '" width="' + n(nw) + '" height="' + n(nh) + '" rx="3" fill="url(#' + id + 'pa)"/>' +
+        (q.note ? '<text x="' + n(x + nw / 2 + 3) + '" y="' + n(y + nh / 2 + q.note * .62) + '" text-anchor="middle" fill="#3a2822" font-family="\'Hanken Grotesk\',system-ui,sans-serif" font-size="' + q.note + '" font-weight="600">' + esc(label) + '</text>'
+          : '<path d="M' + n(x + nw * .3) + ' ' + n(y + nh * .42) + 'h' + n(nw * .5) + 'M' + n(x + nw * .22) + ' ' + n(y + nh * .7) + 'h' + n(nw * .42) + '" stroke="#6a5244" stroke-width="5" stroke-linecap="round" opacity=".6"/>') + '</g>';
       thread += (thread ? 'L' : 'M') + n(cx) + ' ' + n(cy);
-      pinsUp += '<circle filter="url(#sp-sh)" cx="' + n(cx) + '" cy="' + n(cy) + '" r="3.2" fill="url(#sp-pin)"/>';
+      pinsUp += '<circle filter="url(#' + id + 'sh)" cx="' + n(cx) + '" cy="' + n(cy) + '" r="' + pr + '" fill="url(#' + id + 'pin)"/>';
     }
-    var K = '#8fd0c4', T = '#e8dcc8', N = '#e2a65a', rev = o.laptop === 'review', code = '', rows = rev ? [[24, K, 48, T], [20, K, 36, T], [26, K, 30, T], [26, K, 22, T, 17, N], [32, K, 13, T]] : [[24, K, 40, T], [18, K, 30, N], [22, K, 18, T, 14, N]];
-    if (rev) code += '<rect x="' + n(l[0] + 7) + '" y="' + n(l[1] + 47) + '" width="' + n(l[2] - 14) + '" height="12" rx="2" fill="#d98a78" opacity=".3"/>';
-    rows.forEach(function (r, j) { for (var q = 0, at = l[0] + 13; q < r.length; q += 2) { code += '<rect x="' + n(at) + '" y="' + n(l[1] + 13 + j * 13) + '" width="' + r[q] * 1.1 + '" height="3.4" rx="1.7" fill="' + r[q + 1] + '"/>'; at += r[q] * 1.1 + 7; } });
-    var steam = '<g class="sp-steam" fill="none" stroke="#fff3df" stroke-linecap="round" stroke-width="3.400" filter="url(#sp-blur)" opacity="' + (night ? .32 : .6) + '"><path d="M41 460q-7 -9 0 -18t0 -17"/><path d="M50 458q-6 -8 1 -15t0 -14"/></g>';
-    var css = '<style>' + (o.reduced ? '' : '@media (prefers-reduced-motion:no-preference){.sp-steam{animation:sp-st 5s ease-in-out infinite}}@keyframes sp-st{50%{transform:translateY(-4px)}}') + '</style>';
-    var defs = '<defs><linearGradient id="sp-pa" x1="0" y1="0" x2="1" y2="1"><stop stop-color="' + (night ? '#b9a48c' : '#fbefd8') + '"/><stop offset="1" stop-color="' + (night ? '#94806f' : '#ecd6b2') + '"/></linearGradient><radialGradient id="sp-pin" cx=".35" cy=".3" r=".8"><stop stop-color="#f09a80"/><stop offset=".5" stop-color="#bd4d36"/><stop offset="1" stop-color="#7c2c1f"/></radialGradient>'
-      + '<filter id="sp-sh" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="1.600" dy="2.400" stdDeviation="1.500" flood-color="#3a170a" flood-opacity=".5"/></filter><filter id="sp-blur" x="-60%" y="-20%" width="220%" height="140%"><feGaussianBlur stdDeviation="1.500"/></filter></defs>';
-    return '<svg class="study-tall painted" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 ' + PH + '" preserveAspectRatio="xMidYMin slice" role="img" aria-label="A study at ' + (night ? 'night' : 'day') + ': Sky’s cushion in the window, a case board, and a desk with a laptop, a lamp, a plant and a mug">' + defs + css
-      + '<image href="art/room-tall-' + (night ? 'night' : 'day') + '.webp" width="412" height="' + PH + '" preserveAspectRatio="none"/>' + notes + (k > 1 ? '<path d="' + thread + '" fill="none" stroke="#a8402c" stroke-width="1.200" filter="url(#sp-sh)"/>' : '') + pinsUp + '<g opacity="' + (night ? .95 : .85) + '">' + code + '</g>' + steam + '</svg>';
+    var K = '#8fd0c4', T = '#e8dcc8', N = '#e2a65a', rev = o.laptop === 'review', code = '', lines = rev ? [[24, K, 48, T], [20, K, 36, T], [26, K, 30, T], [26, K, 22, T, 17, N], [32, K, 13, T]] : [[24, K, 40, T], [18, K, 30, N], [22, K, 18, T, 14, N]];
+    var lh = l[3] / 6.6;
+    if (rev) code += '<rect x="' + n(l[0] + 7 * u) + '" y="' + n(l[1] + lh * 4 - 4.4 * u) + '" width="' + n(l[2] - 14 * u) + '" height="' + n(10.5 * u) + '" rx="' + n(2 * u) + '" fill="#d98a78" opacity=".3"/>';
+    lines.forEach(function (r, j) { for (var c = 0, at = l[0] + 13 * u; c < r.length; c += 2) { code += '<rect x="' + n(at) + '" y="' + n(l[1] + lh * (j + 1) - .9 * u) + '" width="' + n(r[c] * u) + '" height="' + n(3.2 * u) + '" rx="' + n(1.6 * u) + '" fill="' + r[c + 1] + '"/>'; at += (r[c] + 7) * u; } });
+    var st = q.steam, sm = '<g transform="translate(' + q.mug[0] + ' ' + q.mug[1] + ') scale(' + st + ')"><g class="sp-steam" fill="none" stroke="#fff3df" stroke-linecap="round" stroke-width="3.4" filter="url(#' + id + 'bl)" opacity="' + (t === 'day' ? .6 : .34) + '"><path d="M-4 -2q-7 -9 0 -18t0 -17"/><path d="M5 -4q-6 -8 1 -15t0 -14"/></g></g>';
+    var nf = Math.min(3, (o.files || []).length), fl = q.files && nf ? '<image class="sp-files" href="art/files-' + nf + '.webp" x="' + q.files[0] + '" y="' + q.files[1] + '" width="' + n(447 * q.files[2]) + '" height="' + n(180 * q.files[2]) + '"' + (t === 'day' ? '' : ' style="filter:brightness(' + (night ? .55 : .82) + ') saturate(.9)"') + '/>' : '';
+    var css = o.reduced ? '' : '<style>@media (prefers-reduced-motion:no-preference){.sp-steam{animation:sp-st 5s ease-in-out infinite}}@keyframes sp-st{50%{transform:translateY(-4px)}}</style>';
+    var pa = night ? ['#c0ab92', '#9c8874'] : t === 'evening' ? ['#f0d9b8', '#d4b48e'] : ['#fbefd8', '#ecd6b2'];
+    var defs = '<defs><linearGradient id="' + id + 'pa" x1="0" y1="0" x2="1" y2="1"><stop stop-color="' + pa[0] + '"/><stop offset="1" stop-color="' + pa[1] + '"/></linearGradient><radialGradient id="' + id + 'pin" cx=".35" cy=".3" r=".8"><stop stop-color="#f09a80"/><stop offset=".5" stop-color="#bd4d36"/><stop offset="1" stop-color="#7c2c1f"/></radialGradient>' +
+      '<filter id="' + id + 'sh" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="4.5" dy="7" stdDeviation="4.5" flood-color="#3a170a" flood-opacity=".5"/></filter><filter id="' + id + 'bl" x="-60%" y="-20%" width="220%" height="140%"><feGaussianBlur stdDeviation="1.5"/></filter></defs>';
+    /* a tall window shows more desk front than was painted: the picture fades into the wood's own dark */
+    var fc = night ? '#1a0f12' : t === 'evening' ? '#43190f' : '#4c2410', more = F.y + F.h > q.H + 1, floor = '';
+    if (more) { defs = defs.replace('</defs>', '<linearGradient id="' + id + 'fl" x1="0" y1="0" x2="0" y2="1"><stop stop-color="' + fc + '" stop-opacity="0"/><stop offset="1" stop-color="' + fc + '"/></linearGradient></defs>');
+      floor = '<rect x="' + n(F.x) + '" y="' + (q.H - 260) + '" width="' + n(F.w) + '" height="261" fill="url(#' + id + 'fl)"/><rect x="' + n(F.x) + '" y="' + q.H + '" width="' + n(F.w) + '" height="' + n(F.y + F.h - q.H + 4) + '" fill="' + fc + '"/>'; }
+    return '<svg class="painted ' + (q === SCENES.tall ? 'study-tall' : kind === 'band' ? 'study-band' : 'study-wide') + '" xmlns="http://www.w3.org/2000/svg" viewBox="' + n(F.x) + ' ' + n(F.y) + ' ' + n(F.w) + ' ' + n(F.h) + '" preserveAspectRatio="xMidYMin slice" role="img" aria-label="A study by ' + t + ': Sky’s cushion in the window, a case board, and a desk with a laptop, a lamp, a plant and a mug">' + defs + css +
+      '<image href="art/' + q.file + '-' + t + '.webp" width="' + q.W + '" height="' + q.H + '" preserveAspectRatio="none"/>' + floor + notes + (k > 1 ? '<path d="' + thread + '" fill="none" stroke="#a8402c" stroke-width="' + (q.note ? 3.4 : 2.6) + '" filter="url(#' + id + 'sh)"/>' : '') + pinsUp + '<g opacity="' + (t === 'day' ? .85 : .95) + '">' + code + '</g>' + sm + fl + '</svg>';
+  }
+  /* the same places as hit areas, in the units of the viewBox above */
+  function paintedSpots(o, kind) {
+    var F = frame(o, kind), q = F.q, R4 = function (a, m) { m = m || 0; return rect(a[0] - F.x - m, a[1] - F.y - m, a[2] + 2 * m, a[3] + 2 * m); }, s = q.sky;
+    var out = { sky: kind === 'band' ? Math.min(s[2], (s[1] - F.y) / 1.12) : s[2], window: R4(q.window), board: R4(q.board, 18), laptop: rect(q.screen[0] - F.x - 30, q.screen[1] - F.y - 10, q.screen[2] + 60, q.screen[3] * 1.45), rug: rect(s[0] - F.x - q.cushion / 2, s[1] - F.y - 228, q.cushion, 300) };
+    if (q.files) out.shelf = R4([q.files[0], q.files[1], 447 * q.files[2] * .72, 180 * q.files[2]], 14);
+    if (kind === 'band') out.narrow = (o.width || 0) < 700;
+    return out;
   }
   function rect(x, y, w, h) { return { x: n(x), y: n(y), w: n(w), h: n(h) }; }
-  function paints(o) { return !!(o && o.painted) && !wide(o); }
   function wide(o) { return o && o.aspect >= .75; }
   function spotsFor(o, kind) {
     o = o || {}; var q;
     if (kind === 'band') { q = stripPlan(o); return { narrow: (o.width || 0) < 700, window: rect(q.win[0], 0, q.win[2], 42), board: rect(q.board[0], 0, q.board[2], 42), laptop: rect(q.pc[0] - 34, q.pc[1] - 54, 68, 54), rug: rect(q.sky - 30, q.feet - 32, 60, 40) }; }
-    if (paints(o)) { var pb = px(BOARD), pl = px(SCREEN); return { window: rect(18, 10, 256, 272), board: rect(pb[0] - 6, pb[1] - 6, pb[2] + 12, pb[3] + 12), laptop: rect(pl[0] - 12, pl[1] - 6, pl[2] + 24, 140), rug: rect(90, 215, 152, 100) }; }
     q = planRoom(o); var b = q.board, p = q.pc, d = q.dy;
     /* rug = where Sky lies: her feet are at 76% of its height */
     return { window: rect(q.win[0], q.win[1] + d, q.win[2], q.win[3]), board: rect(b[0], b[1] + d, b[2], b[3]), shelf: rect(q.files[0] - 8, q.ledge - 52 + d, q.files[1] + 16, 60), laptop: rect(p[0] - 70 * p[2], p[1] - 106 * p[2] + d, 140 * p[2], 110 * p[2]), rug: rect(q.sky - q.cush / 2, q.ledge - 14 - 76 + d, q.cush, 100) };
   }
-  g.StudyArt = { svg: function (o) { return paints(o) ? painted(o) : room(o || {}); }, band: function (o) { return strip(o || {}); }, spots: spotsFor({}, 'room'), spotsFor: spotsFor };
+  g.StudyArt = { svg: function (o) { return painted(o || {}, 'room'); }, band: function (o) { return painted(o || {}, 'band'); }, spots: paintedSpots({}, 'room'), spotsFor: function (o, kind) { return paintedSpots(o || {}, kind || 'room'); } };
 })(typeof window !== 'undefined' ? window : globalThis);

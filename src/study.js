@@ -111,8 +111,8 @@
       Object.assign(band.querySelector('[data-slot=band-window]').style, {left:win.x + 'px', top:win.y + 'px', width:win.w + 'px', height:win.h + 'px'});
       // Sky sits on the rug, in front of the desk; on the narrow strip her size follows the room's
       band.classList.toggle('narrow', !!spots.narrow);
-const at = d.at(spots.rug);
-      Object.assign(band.querySelector('.spot').style, {left:(at.x + at.w / 2) + 'px', bottom:Math.max(2, H - at.y - at.h * .8) + 'px', transform: spots.narrow ? `scale(${(H * .43 / 46).toFixed(2)})` : ''});
+      const at = d.at(spots.rug);
+      Object.assign(band.querySelector('.spot').style, {left:(at.x + at.w / 2) + 'px', bottom:Math.max(2, H - at.y - at.h * .76) + 'px', transform:`scale(${(Math.min((spots.narrow ? 58 : 53), spots.sky * d.k) / 46).toFixed(2)})`});
     }
   }
   function decorate(r){
@@ -155,7 +155,7 @@ const at = d.at(spots.rug);
     const stage = dlg && dlg.querySelector('.sstage'); if (!stage) return;
     const pic = stage.querySelector('.spic'), W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
     pic.style.top = '0px'; pic.style.height = '100%';
-    const o = artOpts({aspect:W / H, painted:true}); pic.dataset.time = o.time; let d = draw(pic.querySelector('.sart'), StudyArt.svg(o)), spots = StudyArt.spotsFor(o, 'room');
+    const o = artOpts({aspect:W / H}); pic.dataset.time = o.time; let d = draw(pic.querySelector('.sart'), StudyArt.svg(o)), spots = StudyArt.spotsFor(o, 'room');
     let rug = d.at(spots.rug); const feet = rug.y + rug.h * .76, card = dlg.querySelector('#studyCard'), free = card.offsetTop - stage.offsetTop;
     // only when the card actually lies under her (on a wide screen it stands to the side)
     const under = card.offsetLeft < rug.x + rug.w * .75 && card.offsetLeft + card.offsetWidth > rug.x + rug.w * .25;
@@ -166,11 +166,11 @@ const at = d.at(spots.rug);
       pic.style.top = -up + 'px'; pic.style.height = H + up + 'px'; d = draw(pic.querySelector('.sart'), StudyArt.svg(o)); rug = d.at(spots.rug);
       const more = Math.ceil(rug.y + rug.h * .76 + 4 - free - up); if (more <= 0) break; up += more;
     }
-    for (const b of pic.querySelectorAll('.shot')) { b.hidden = !spots[b.dataset.hot]; if (b.hidden) continue; const r = d.at(spots[b.dataset.hot]); Object.assign(b.style, {left:r.x + 'px', top:r.y + 'px', width:r.w + 'px', height:r.h + 'px'}); }
+    for (const b of pic.querySelectorAll('.shot')) { const r = d.at(spots[b.dataset.hot]); Object.assign(b.style, {left:r.x + 'px', top:r.y + 'px', width:r.w + 'px', height:r.h + 'px'}); }
     if (dlgSky) { try { dlgSky.destroy(); } catch (e) {} dlgSky = null; }
     const spot = pic.querySelector('.ssky'); spot.textContent = ''; spot.style.height = rug.y + rug.h * .76 + 'px';
     if (window.createSky && skyShow()) { try {
-      const px = Math.round((pic.querySelector('.painted') ? 164 : o.aspect >= .75 ? 112 : 92) * d.k);
+      const px = Math.round(spots.sky * d.k);
       dlgSky = seasonsDress(createSky(spot, {coat:'red', size:px, style:'cel', x:rug.x + rug.w / 2 - 2, bowls:false, clickToJump:true})); dlgSky.setState('sleep');
     } catch (e) {} }
   }

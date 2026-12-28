@@ -124,7 +124,7 @@
     function leg(cls, cx, top, far, hind) {
       var w = hind ? 5 : 4.6, a = cx - w, b = cx + w, y = 84.5, p = function (n) { return +n.toFixed(2); };
       var toe = 'C' + p(cx + 7.6) + ' 81 ' + p(cx + 7) + ' ' + y + ' ' + p(cx + 3.4) + ' ' + y + 'L' + p(cx - .8) + ' ' + y + 'C' + p(a + 1.6) + ' ' + y + ' ' + a + ' 83.3 ' + a + ' 80.6';
-      var L = 'M' + a + ' ' + top + 'L' + a + ' 80.6C' + a + ' 83.3 ' + p(a + 1.6) + ' ' + y + ' ' + p(cx - .8) + ' ' + y + 'L' + p(cx + 3.4) + ' ' + y + 'C' + p(cx + 7) + ' ' + y + ' ' + p(cx + 7.6) + ' 81 ' + b + ' 79.4L' + b + ' ' + top + 'Z';
+      var L = 'M' + a + ' ' + (top + 5) + 'Q' + cx + ' ' + (top - 5) + ' ' + b + ' ' + (top + 5) + 'L' + a + ' ' + (top + 5) + 'L' + a + ' 80.6C' + a + ' 83.3 ' + p(a + 1.6) + ' ' + y + ' ' + p(cx - .8) + ' ' + y + 'L' + p(cx + 3.4) + ' ' + y + 'C' + p(cx + 7) + ' ' + y + ' ' + p(cx + 7.6) + ' 81 ' + b + ' 79.4L' + b + ' ' + (top + 5) + 'Z';
       var S = 'M' + a + ' 74.6C' + p(a + 3) + ' 73.2 ' + p(b - 3) + ' 73.2 ' + b + ' 74.6L' + b + ' 79.4' + toe + 'Z';
       var I = 'M' + a + ' ' + (top + 9) + 'L' + a + ' 80.6C' + a + ' 83.3 ' + p(a + 1.6) + ' ' + y + ' ' + p(cx - .8) + ' ' + y + 'L' + p(cx + 3.4) + ' ' + y + 'C' + p(cx + 7) + ' ' + y + ' ' + p(cx + 7.6) + ' 81 ' + b + ' 79.4L' + b + ' ' + (top + 9);
       var thigh = hind && !far ? f('k-m', el(cx + 2, top + 1, 10.5, 9.5)) + ln('M' + (cx - 6) + ' ' + (top - 5) + 'C' + (cx + 5) + ' ' + (top - 11) + ' ' + (cx + 14) + ' ' + (top - 3) + ' ' + (cx + 10.5) + ' ' + (top + 8)) : '';
