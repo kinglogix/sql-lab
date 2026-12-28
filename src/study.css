@@ -91,8 +91,8 @@
 /* the art draws its own weather, and things on the desk stand in front of the window */
 .hroom [data-slot=band-window]{visibility:hidden}
 /* the room's light falls on Sky too */
-[data-time=day] :is(.ssky,.spot) .sky-c{filter:drop-shadow(3px 3px 2px rgba(90,52,36,.28))}
-[data-time=evening] :is(.ssky,.spot) .sky-c{filter:brightness(.93) sepia(.16) drop-shadow(-3px 3px 2px rgba(44,15,20,.4))}
-[data-time=night] :is(.ssky,.spot) .sky-c{filter:brightness(.8) saturate(.9) drop-shadow(-3px 3px 2px rgba(7,4,15,.5))}
+[data-time=day] :is(.ssky,.spot) .sky-c{filter:none}
+[data-time=evening] :is(.ssky,.spot) .sky-c{filter:brightness(.93) sepia(.16)}
+[data-time=night] :is(.ssky,.spot) .sky-c{filter:brightness(.8) saturate(.9)}
 /* an unfolded phone or a tablet held upright: the room ends below the desk, and the three places come up into view */
 @media (min-width:600px) and (max-aspect-ratio:11/10){ .studydlg:not(.plain) .sfirst{height:min(100dvh,calc(100vw + 74px))} .studydlg:not(.plain) .srows{max-width:none;flex-direction:row;padding-top:14px} .studydlg:not(.plain) .srow{flex:1 1 0} }
