@@ -2240,7 +2240,7 @@ function openEx(id, opts={}){
 function reveal(kind, html){ const r = el('div',{class:'reveal '+kind}); r.innerHTML = html; $('#reveals').append(r); }
 function updateDoneBtn(e){ const b = $('#doneBtn');
   if (wuBlank()) { b.hidden = !isConcept(e); const ok = wu.res[wu.i]==='pass'; b.classList.toggle('isdone', ok); b.textContent = ok ? '✓ Recalled' : 'Mark complete'; b.title = 'Counts as recalled for this warm-up'; return; }
-  const d = progress[e.id]==='done'; b.hidden = !isConcept(e) && !d; b.classList.toggle('isdone', d); b.textContent = d ? '✓ Completed' : 'Mark complete'; b.title = d ? 'Click to mark as not complete' : 'Concept question: mark it complete when you\'ve worked it out'; }
+  const d = progress[e.id]==='done'; b.hidden = !isConcept(e) && !d; b.classList.toggle('isdone', d); b.textContent = d ? findOpen === e.id ? '✓ Query correct' : '✓ Completed' : 'Mark complete'; b.title = d ? 'Click to mark as not complete' : 'Concept question: mark it complete when you\'ve worked it out'; }
 function toggleDone(){ const e = exById(curId);
   if (wuBlank()) { const r = wuPass(); progress[e.id] = 'done'; dset('progress', progress); updateDoneBtn(e); renderRail(); wuStatus(r); skyReact('done'); return; }
   if (progress[e.id]==='done') { progress[e.id] = 'tried'; setStatus('', ''); } else { progress[e.id] = 'done'; recordSolve(e.id); setStatus('pass', '✓ Marked complete.', true); skyReact('done'); } dset('progress', progress); updateDoneBtn(e); renderRail(); }
@@ -2255,13 +2255,15 @@ function fwdSync(){
   put($('#checkBtn'), dock ? n.textContent : 'Check answer', dock);
   put($('#main .tybar .tycheck'), n ? n.textContent : 'Check', !!n);
   for (const k of document.querySelectorAll('#main .keybar .kk.check')) { put(k, n ? 'Next' : 'Check', !!n); k.setAttribute('aria-label', n ? n.textContent : 'Check answer'); }
+  $('#checkBtn')?.classList.toggle('readfirst', dock && !!findOpen);   // the answer is still to be found: skipping stays quiet
   $('#app').classList.toggle('fwd', dock); $('#app').classList.toggle('passed', !!n && !dock);
 }
 function mainAction(){
   const n = fwdNext(); if (!n) return checkSQL();
   if (performance.now() - fwdAt > 400) n.click();   // a double tap on Check must not skip past the verdict
 }
-function setStatus(kind, text, next){ fwdEdited = false; unjudge(); const s=$('#status'); s.className='status'+(kind?' show '+kind:''); s.textContent=''; s.append(el('span',{text}));
+let findOpen = null;   // a solved question whose answer is still to be found in its rows
+function setStatus(kind, text, next){ fwdEdited = false; findOpen = null; unjudge(); const s=$('#status'); s.className='status'+(kind?' show '+kind:''); s.textContent=''; s.append(el('span',{text}));
   if (kind && text) showPracticeFeedback(s);
   if (typeof next === 'function') s.append(el('button',{class:'btn primary nextq',text: next.label,onclick:next}));
   else if (next) s.append(el('button',{class:'btn primary nextq',text: nextLabel(),onclick:()=>{ const id = nextQuestion(); if (id) openEx(id); }})); }
@@ -2282,7 +2284,12 @@ function gridEl(res, max=300, opts={}){
   res.columns.forEach((c, i) => hr.append(el('th',{class: first.some(r => typeof r[i] === 'number') && first.every(r => r[i] == null || typeof r[i] === 'number') ? 'num' : '', text:c}))); t.append(el('thead',{},hr));
   const tb = el('tbody');
   for (const r of res.rows.slice(0,max)) { const tr = el('tr'); for (const v of r) { const isNum = typeof v === 'number'; tr.append(el('td',{class:v==null?'null':(isNum?'num':/^\d{4}-\d\d-\d\d/.test(v)?'date':''), text: cellText(v)})); } tb.append(tr); }
-  t.append(tb); frag.append(el('div',{class:'gridwrap',tabindex:'0',role:'group','aria-label':'Result table, scrolls'},t)); return frag;
+  t.append(tb); const w = el('div',{class:'gridwrap',tabindex:'0',role:'group','aria-label':'Result table, scrolls'},t); frag.append(w); gridMore(w); return frag;
+}
+/* columns off to the right: the edge fades until they have been scrolled to */
+function gridMore(w){
+  const look = () => w.classList.toggle('more-r', w.scrollWidth - w.clientWidth - w.scrollLeft > 6);
+  w.addEventListener('scroll', look, {passive:true}); if (window.ResizeObserver) new ResizeObserver(look).observe(w); else requestAnimationFrame(look);
 }
 /* Solution tab: locked until the learner has pressed Check on this question (or solved it, or chose to peek). */
 function solUnlocked(e){
@@ -2479,7 +2486,7 @@ function checkSQL(){
     if (wuBlank()) { const mix = wuKind() === 'mix', r = wuPass(); wuStatus(r, (mix ? 'Correct. You picked the way in.' : 'Correct from memory.') + '' + (best.touch ? ' ' + best.touch : '') + nulls); }
     else if (wu) { recordSolve(e.id); dset('progress', progress); wuPass(); const last = wu.i + 1 >= wu.ids.length, fn = () => wuNext(); fn.label = wuLabel(last); setStatus('pass', '✓ Correct. ' + best.why + nulls, fn); }
     else { recordSolve(e.id); solvedMark(e.id); const solo = soloDone(e); setStatus('pass', '✓ Correct. ' + (solo || (read ? '' : best.why + ' ') + 'The Solution tab shows another way to write it.') + nulls, true); dset('progress', progress); learnAfterPass(e); }
-    if (read) { setPane('yours'); if (findIn({find:e.find, explain:e.found}, r, $('#pane'))) { const t = $('#status span'); if (t) t.textContent = '✓ Correct. Now read it: ' + e.find.ask; setTimeout(() => showPracticeFeedback($('#pane .findask') || $('#status')), 350); } }
+    if (read) { setPane('yours'); const nx = $('#status .nextq'), was = nx && nx.textContent; if (findIn({find:e.find, explain:e.found}, r, $('#pane'), () => { findOpen = null; const n = $('#status .nextq'); if (n && n === nx) { n.textContent = was; n.classList.add('primary'); } const t = $('#status span'); if (t && $('#status').classList.contains('pass')) t.textContent = '✓ Correct, and you found the answer.'; updateDoneBtn(e); fwdSync(); })) { findOpen = e.id; if (nx) { nx.textContent = 'Skip this part →'; nx.classList.remove('primary'); } fwdSync(); const t = $('#status span'); if (t) t.textContent = '✓ Query correct. Now find the answer: ' + e.find.ask; setTimeout(() => { const q = $('#pane .findask'); if (q) q.scrollIntoView({block:'start', behavior: skyRM() ? 'auto' : 'smooth'}); else showPracticeFeedback($('#status')); }, 350); } }
     celebrateSoon(); skyReact('pass'); }
   else { snd('disabled'); if (progress[e.id] !== 'done') progress[e.id] = 'tried';
     const whole = bestX && !best.requirement ? wholeList(r, bestX, getSQL(), e.queries[all.indexOf(bestX)]?.tsql, e.seek) : '';

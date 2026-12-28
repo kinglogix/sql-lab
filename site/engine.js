@@ -2947,7 +2947,10 @@
       if (at.includes(-1) || !sameRows(got.rows.map(row => at.map(i => row[i])), exp.rows))
         return retry(why.names || `Right values. The task names the column${exp.columns.length > 1 ? 's' : ''}: ${exp.columns.join(', ')}. Use those headings.`);
     }
-    if (task.columns && !sameRows(got.rows, exp.rows)) return retry(why.columns || `Right values. Put the columns in the order the task asks: ${exp.columns.join(', ')}.`);
+    if (task.columns && !sameRows(got.rows, exp.rows)) {   // which column is out of place, never the whole order
+      const i = exp.columns.findIndex((c, k) => (got.columns[k] || '').toLowerCase() !== c.toLowerCase());
+      return retry(why.columns || (i < 0 ? 'Right values, but the columns are in another order. What does the task put first?' : `Right values. Your ${['first', 'second', 'third', 'fourth', 'fifth'][i] || `number ${i + 1}`} column is ${got.columns[i]}. What does the task put there?`));
+    }
     // Sorting is required where it is the skill being practised (order: true). Elsewhere a right answer passes, and the
     // sort the task mentioned is a finishing touch. order: false: the task never asks.
     let touch = '';

@@ -460,8 +460,8 @@ function plEnd(){
   // say why: what was missed, and what was never asked
   const missed = s.ids.filter((id, i) => s.res[i] === 'fuzzy').map(id => CK.by[id]), asked = new Set(s.ids.slice(0, s.res.length).map(id => CK.by[id].stop));
   const unasked = plStops().filter(x => x.kind === 'learn' && !optionalSec(x.section) && !asked.has(x.id) && !tested.includes(x.id)).map(x => plTitle(x.id)).filter((x, i, a) => a.indexOf(x) === i);
-  if (missed.length) head.append(el('details',{class:'cknote plmiss',id:'plMissed'}, el('summary',{text:`Missed: ${plList(missed.map(c => plTitle(c.stop)))}`}),
-    ...missed.map(c => { const p = el('p',{}); p.innerHTML = '<b>' + esc(plTitle(c.stop)) + '.</b> ' + md(c.explain || '').replace(/^<p>|<\/p>\s*$/g, ''); return p; })));
+  if (missed.length) head.append(el('details',{class:'cknote plmiss',id:'plMissed'}, el('summary',{text: missed.length === 1 ? `Missed one question in ${plTitle(missed[0].stop)}: ${missed[0].skill ? missed[0].skill[0].toLowerCase() + missed[0].skill.slice(1) : 'see why'}` : `Missed: ${plList(missed.map(c => plTitle(c.stop)))}`}),
+    ...missed.map(c => { const p = el('p',{}); p.innerHTML = '<b>' + esc(c.skill || plTitle(c.stop)) + '.</b> ' + md(c.explain || '').replace(/^<p>|<\/p>\s*$/g, '') + ' '; if (c.lesson && lmetaOf(c.lesson) && UN.canLesson(c.lesson)) p.append(el('button',{class:'lnk plles',type:'button','data-lesson':c.lesson,text:'Open the lesson on this',onclick:() => leave(false, '#learn-' + c.lesson)})); return p; })));
   if (unasked.length) head.append(el('p',{class:'cknote',id:'plUnasked',text:`Not checked: ${unasked.length > 4 ? `the ${unasked.length} topics after that` : plList(unasked)}.`}));
   if (pl.result.note) head.append(el('p',{class:'cknote',id:'plEarlier',text:pl.result.note}));
   wrap.append(head);
@@ -469,7 +469,7 @@ function plEnd(){
     el('p',{class:'ckdesk',text:strong.r.title}), el('p',{class:'cknote',text:strong.r.who})));
   const go_ = strong
     ? [el('button',{class:'btn ckbtn primary',type:'button',id:'plRequest',text:'Work through a real request',onclick:() => leave(false, '#request-' + strong.id)}),
-       el('button',{class:'btn ckbtn ghost',type:'button',id:'plContinue',text: start && strong.lessons ? `Lessons: ${plTitle(start)}` : 'Go to Home',onclick:() => { const t = plStops().find(x => x.id === start)?.topic; const n = t && strong.lessons && learnNextIn(topicById(t)); leave(false, n ? '#learn-' + n.m.id : '#home'); }})]
+       el('button',{class:'btn ckbtn ghost',type:'button',id:'plContinue',text: start && strong.lessons ? `Lessons: ${plTitle(start)}` : 'Go to Home',onclick:() => { const t = plStops().find(x => x.id === start)?.topic; const n = t && strong.lessons && learnNextIn(topicById(t)), was = missed.find(c => c.stop === start && c.lesson && lmetaOf(c.lesson) && UN.canLesson(c.lesson) && !lessonComplete(c.lesson)); leave(false, was ? '#learn-' + was.lesson : n ? '#learn-' + n.m.id : '#home'); }})]
     : [el('button',{class:'btn ckbtn primary',type:'button',id:'plContinue',text:'Continue',onclick:() => leave(false)})];
   const foot = el('div',{class:'ckfoot'}, el('div',{class:'ckacts col'}, ...go_,
     el('button',{class:'link plreview',type:'button',id:'plReview',text:'Review anyway',onclick:() => leave(true)})));

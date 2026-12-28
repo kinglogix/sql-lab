@@ -80,7 +80,7 @@ async def main():
                 else: await pg.locator(f'.ckopt[data-k="{a}"]').click()
                 await pg.wait_for_timeout(150); await pg.click('#plNext'); await pg.wait_for_timeout(350)
             await pg.wait_for_timeout(600); t = await pg.inner_text('.ckhead'); await pg.click('#plMissed summary'); await shot(pg, 'placed')
-            check('Missed: CASE WHEN' in t and 'Start with CASE WHEN' in t, f'missed and start are named ({t[:120]!r})'); check('stops at the first WHEN' in await pg.inner_text('#plMissed'), 'and explained on a tap')
+            check('Missed one question in CASE WHEN: the order of the lines' in t and 'Start with CASE WHEN' in t, f'missed and start are named ({t[:120]!r})'); check('stops at the first WHEN' in await pg.inner_text('#plMissed'), 'and explained on a tap')
             check(await pg.locator('#plCheck').is_visible() and not pg.errs, f'no errors {pg.errs}'); await pg.context.close()
             pg = await open_(b, url, '412', dict(LEARNER, level='some'), 'cards-placement'); await pg.wait_for_selector('.ckcard h2')
             for c in C[:2]:
