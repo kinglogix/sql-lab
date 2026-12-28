@@ -288,8 +288,8 @@
     '.sky.st-stk{--sk-w:2}.sky.st-stk .fig{filter:url(#sky-stk)}.sky.st-stk .shadow{display:none}',
     /* soft look: shape comes from light (a gradient on every part) and blurred shade, with only a faint warm edge; same drawing, same movement */
     '.sky .k-mf{fill:var(--sk-ms)}.sky .k-th{fill:var(--sk-m)}',
-    '.sky.sk-soft .k-m{fill:url(#sky-g-m)}.sky.sk-soft .k-th{fill:url(#sky-g-th)}.sky.sk-soft .k-mf,.sky.sk-soft .leg>.k-ms:first-child{fill:url(#sky-g-f)}.sky.sk-soft .k-c{fill:url(#sky-g-c)}.sky.sk-soft .leg .k-cs{fill:#d9b48e;filter:none;opacity:1}.sky.sk-soft .k-in{fill:url(#sky-g-in)}.sky.sk-soft .inf{opacity:.45}',
-    '.sky.sk-soft .k-ms{opacity:.55;filter:url(#sky-b)}.sky.sk-soft .leg .k-ms{opacity:1;filter:none}.sky.sk-soft .k-sd{opacity:0}.sky.sk-soft .k-mh{opacity:.6;filter:url(#sky-b)}.sky.sk-soft .k-cs{opacity:.75;filter:url(#sky-b)}.sky.sk-soft .k-b{opacity:.5;filter:url(#sky-b)}.sky.sk-soft .hatch{display:none}',
+    '.sky.sk-soft .k-m{fill:url(#sky-g-m)}.sky.sk-soft .k-th{fill:url(#sky-g-th)}.sky.sk-soft .k-mf,.sky.sk-soft .leg>.k-ms:first-child{fill:url(#sky-g-f)}.sky.sk-soft .k-c{fill:url(#sky-g-c)}.sky.sk-soft .leg .k-cs{fill:#d9b48e;opacity:1}.sky.sk-soft .k-in{fill:url(#sky-g-in)}.sky.sk-soft .inf{opacity:.45}',
+    '.sky.sk-soft .k-ms{fill:url(#sky-g-ms);opacity:1}.sky.sk-soft .k-sd{opacity:0}.sky.sk-soft .k-mh{fill:url(#sky-g-mh);opacity:1}.sky.sk-soft .k-cs{fill:url(#sky-g-cs);opacity:1}.sky.sk-soft .k-b{fill:url(#sky-g-b);opacity:1}.sky.sk-soft .hatch{display:none}',
     '.sky.sk-soft{--sk-edge:#8a452a}.sky.sk-soft .ink{stroke:var(--sk-edge);stroke-width:.8;opacity:.42}.sky.sk-soft .ink.thin{stroke-width:.65;opacity:.36}.sky.sk-soft .ln{stroke:var(--sk-edge);opacity:.4}.sky.sk-soft .mouth-w .ln,.sky.sk-soft .smile{stroke:#5a342a;stroke-width:.95;opacity:.85}',
     '.sky.sk-soft .mouth-pout .ink{stroke:#5a342a;opacity:.85}.sky.sk-soft .munchbit .ink{opacity:.6}',
     '.sky.sk-soft .shadow{fill:url(#sky-g-s)}.sky.sk-soft .bowl .ink{opacity:.6}',
@@ -415,13 +415,17 @@
   ].join('\n');
 
   var FILTERS =
+    /* shade and glow that fade out by themselves: no blur filters, so she stays light to draw on any phone */
+    '<linearGradient id="sky-g-ms" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8f4223" stop-opacity="0"/><stop offset=".6" stop-color="#8f4223" stop-opacity=".3"/><stop offset="1" stop-color="#8f4223" stop-opacity=".5"/></linearGradient>' +
+    '<radialGradient id="sky-g-mh"><stop stop-color="#ffd09a" stop-opacity=".75"/><stop offset="1" stop-color="#ffc387" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="sky-g-cs" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c99c72" stop-opacity="0"/><stop offset="1" stop-color="#c99c72" stop-opacity=".6"/></linearGradient>' +
+    '<radialGradient id="sky-g-b"><stop stop-color="#ee7f70" stop-opacity=".62"/><stop offset=".5" stop-color="#ee7f70" stop-opacity=".4"/><stop offset="1" stop-color="#ee7f70" stop-opacity="0"/></radialGradient>' +
     '<linearGradient id="sky-g-m" x1=".25" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#f3a262"/><stop offset="0.45" stop-color="#e07c42"/><stop offset="1" stop-color="#bd5d32"/></linearGradient>' +
     '<linearGradient id="sky-g-th" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ea8a4d"/><stop offset="1" stop-color="#cb6939"/></linearGradient>' +
     '<linearGradient id="sky-g-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c06c3e"/><stop offset="1" stop-color="#96492a"/></linearGradient>' +
     '<linearGradient id="sky-g-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4e2"/><stop offset="0.55" stop-color="#fbead0"/><stop offset="1" stop-color="#e6c8a4"/></linearGradient>' +
     '<linearGradient id="sky-g-in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3b5a2"/><stop offset="1" stop-color="#d58875"/></linearGradient>' +
     '<radialGradient id="sky-g-s"><stop offset="0" stop-color="#2c1712" stop-opacity=".42"/><stop offset=".6" stop-color="#2c1712" stop-opacity=".22"/><stop offset="1" stop-color="#2c1712" stop-opacity="0"/></radialGradient>' +
-    '<filter id="sky-b" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation=".9"/></filter>' +
     '<radialGradient id="sky-glow"><stop offset="0" stop-color="#ffcf98" stop-opacity=".2"/><stop offset=".55" stop-color="#ffb877" stop-opacity=".08"/><stop offset="1" stop-color="#ffb877" stop-opacity="0"/></radialGradient>' +
     '<filter id="sky-stk" x="-25%" y="-25%" width="150%" height="150%">' +
     '<feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="d"/>' +

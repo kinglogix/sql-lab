@@ -114,5 +114,4 @@
 #shelf .sh-tier{box-shadow:inset 9px 0 9px -7px var(--sh-sh),inset -4px 0 7px -5px var(--sh-sh)}
 #shelf .sh-tier::before{height:15px;background:linear-gradient(var(--sh-sh),transparent)}
 #shelf .sh-sign{box-shadow:4px 5px 6px var(--sh-sh)}
-#shelf .sh-it svg{filter:drop-shadow(2.5px 1.5px 1.5px var(--sh-sh))}
-#shelf .sh-plant{filter:drop-shadow(6px 7px 4px var(--sh-sh))}
+#shelf .sh-it::before{content:'';position:absolute;left:14%;right:-6%;bottom:-3%;height:16%;background:radial-gradient(closest-side,var(--sh-sh),transparent)}
