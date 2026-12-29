@@ -56,7 +56,7 @@
 .stop.c .m{width:50px;height:50px;background:var(--card);border-width:3px;border-color:var(--sky);color:var(--skyt,var(--sky));box-shadow:0 0 0 7px color-mix(in srgb,var(--sky) 15%,transparent)}
 .stop.soon .m{border-style:dashed;opacity:.7}
 .stop .lb{position:absolute;top:calc(100% + 6px);text-align:center;white-space:nowrap;font-size:14px;font-weight:600;line-height:1.25}
-.stop .lb small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.stop .lb small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
 .stop.c .lb{font-family:var(--round);font-size:16px}
 .stop.soon .lb{color:var(--muted);font-weight:500}
 .mapkey{position:absolute;left:18px;bottom:14px;display:flex;gap:14px;font-size:12px;color:var(--muted)}

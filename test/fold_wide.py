@@ -4,7 +4,7 @@ Run:  python3 src/build.py && python3 src/build_app.py && python3 test/fold_wide
 import glob
 from home_calm import *
 import home_calm as H
-H.SIZES.update({'A': (475, 751), 'As': (475, 691), 'Ak': (475, 451), 'B': (933, 704), 'Bs': (933, 644), 'Bk': (933, 374), 'Bt': (933, 214)})
+H.SIZES.update({'C': (704, 933), 'A': (475, 751), 'As': (475, 691), 'Ak': (475, 451), 'B': (933, 704), 'Bs': (933, 644), 'Bk': (933, 374), 'Bt': (933, 214)})
 DOCS = {}
 for p in glob.glob(str(ROOT / 'site/learn/*.json')):
     d = json.loads(Path(p).read_text())
@@ -111,11 +111,25 @@ async def numbers(b, url):
         check(a['t'] >= 0 and i['b'] <= c['t'] and c['b'] <= H.SIZES[kb][1], f'{kb}: the question, the box and Check are all in view ({a["t"]:.0f}, {i["b"]:.0f}, {c["t"]:.0f})')
         await resize(pg, size); await pg.evaluate('document.activeElement.blur()'); await pg.wait_for_timeout(200); check(await pg.locator('#app > header').is_visible(), f'{size}: the header is back afterwards'); await pg.context.close()
 
+async def edges(b, url):   # one Run in every state, the tables with an opened question, rows of whole keys
+    for size, kb in (('N', 'Nk'), ('A', 'W1k'), ('C', 'W3k'), ('B', 'W2k')):
+        pg = await lesson(b, url, 'fq-01-what-is-a-table', size); await pg.locator('.tpip').nth(1).click(); await pg.wait_for_timeout(300)
+        runs = "[...document.querySelectorAll('.task button')].filter(e => e.offsetParent && e.offsetHeight && /^Run/.test(e.textContent)).length"
+        check(await pg.evaluate(runs) == 1, f'{size}: a writing task has Run before typing'); await pg.evaluate(CMV + '.focus()'); await resize(pg, kb); check(await pg.evaluate(runs.replace('.task button', '.editor-wrap.kbsnap button')) == 1, f'{kb}: one Run while typing')
+        await resize(pg, size); await pg.evaluate('document.activeElement.blur()'); await pg.wait_for_timeout(400); check(await pg.evaluate(runs) == 1, f'{size}: and Run is back afterwards'); await pg.context.close()
+        pg = await open_(b, url, size, MID, 'requests'); await pg.evaluate("[...document.querySelectorAll('#drillv button')].find(x => /discounts cost/i.test(x.textContent)).click()"); await pg.wait_for_timeout(700)
+        await pg.evaluate(CMV + '.focus()'); await resize(pg, kb); await pg.evaluate(CMV + ".replaceSelection('SELECT C')"); await pg.wait_for_timeout(500)
+        cut = await pg.evaluate("""[...document.querySelectorAll('.editor-wrap.kbsnap .keybar .kbrow')].map(r => { const b = r.getBoundingClientRect(), c = parseFloat(r.style.getPropertyValue('--cut')) || 0, edge = b.right - c; return !r.classList.contains('more') || [...r.children].every(k => { const x = k.getBoundingClientRect(); return x.right <= edge + 4 || x.left >= edge - 2; }); })"""); check(cut and all(cut), f'{kb}: no key is cut in half ({cut})')
+        if size != 'B': await pg.click('.editor-wrap.kbsnap .tysum'); await pg.wait_for_timeout(200)
+        check(await pg.locator('.editor-wrap.kbsnap .tytabs').is_visible(), f'{kb}: the tables are there with the whole question'); await shot(pg, 'edges_' + kb)
+        await pg.click('.editor-wrap.kbsnap .tytabs'); await pg.wait_for_timeout(700); check(await pg.evaluate("document.querySelector('#drawer').classList.contains('open') || document.querySelector('#app').classList.contains('drawer-open')"), f'{kb}: Tables opens them'); check(pg.errs == [], f'{kb}: no page errors {pg.errs}'); await pg.context.close()
+
 async def rows_wide(b, url):
     pg = await open_(b, url, 'B', MID, 'practice'); await pg.evaluate(CMV + ".setValue('SELECT * FROM dbo.Suppliers')"); await pg.click('#runBtn'); await pg.wait_for_timeout(900)
     g, q, e = await box(pg, "document.querySelector('#main .results .gridwrap')"), await box(pg, "document.querySelector('#main .qcard:not(.lwu)')"), await box(pg, "document.querySelector('#main .editor-wrap')")
     check(g['w'] > 850 and g['b'] <= 704 and q['b'] <= g['t'] and abs(q['b'] - e['b']) < 6, f'B: the rows take the width, question and query above ({g["w"]:.0f} wide)')
     check(await pg.evaluate("[...document.querySelectorAll('#main .results .gridwrap tbody tr')].filter(r => r.getBoundingClientRect().bottom <= document.querySelector('#main .results .gridwrap').getBoundingClientRect().bottom).length") >= 5, 'B: five rows or more at once')
+    t = await box(pg, "document.querySelector('#qtables')"); check(t['b'] <= q['b'] - 6, f'B: the tables stay inside the question above the rows ({t["b"]:.0f} of {q["b"]:.0f})')
     await pg.evaluate(CMV + '.focus()'); await resize(pg, 'W2k'); check(await pg.evaluate("document.body.classList.contains('kbsnap')") and (await box(pg, CMV + '.getWrapperElement()'))['h'] > 140, 'B: a tap on the query and it is back at full size'); await pg.context.close()
 
 async def home(b, url):
@@ -153,7 +167,7 @@ async def main():
     with app_url() as url:
         async with async_playwright() as p:
             raw = await p.chromium.launch(); b = Touch(raw)
-            await typing(b, url); await pictures(b, url); await step_shows_all(b, url); await fold_typing(b, url); await brief_and_keys(b, url); await numbers(b, url); await rows_wide(b, url); await home(b, url); await case(b, url)
+            await typing(b, url); await pictures(b, url); await step_shows_all(b, url); await fold_typing(b, url); await brief_and_keys(b, url); await numbers(b, url); await edges(b, url); await rows_wide(b, url); await home(b, url); await case(b, url)
             await raw.close()
     print(f'{len(fails)} failure(s)'); sys.exit(1 if fails else 0)
 

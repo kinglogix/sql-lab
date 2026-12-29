@@ -685,7 +685,7 @@ function renderTask(b, opts={}){
   } else if (b.type === 'write') {
     const host = el('div',{class:'lcm'}); const out = el('div',{class:'wout'}); let ed;
     const run = part => { out.textContent = ''; out.append(resultBox(runOn(typeof part === 'string' ? part : ed.get()), {max:20})); lreveal(out); };
-    const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:'Blank editor · Northwind'}), el('button',{class:'btn ghost runb',text:'Run ▶',onclick:run}));
+    const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:'Blank editor · Northwind'}), el('button',{class:'btn ghost runk',text:'Run ▶',onclick:run}));
     if (b.table) box.append(peek());
     { const tn = b.tables || tablesIn(sqlText(b.solution)); if (tn.length) { const tc = el('div',{class:'chips ltables'}, el('span',{class:'lbl',text:'Tables:'})); tn.forEach(t => tc.append(el('button',{class:'chip',text:t,title:'Peek at this table: its columns and a few rows',onclick:() => showTable(t)}))); box.append(tc); } }
     if (opts.bring) box.append(el('button',{class:'btn ghost bring',type:'button',text:`Bring in my query from task ${opts.bring.n}`,onclick:() => {
