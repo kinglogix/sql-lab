@@ -164,6 +164,13 @@ try:
     shot('android-2-after-welcome')
     page.js("location.hash = 'home'")
     time.sleep(2)
+    # the window picks its weather by the date: show every kind today, by day and by night
+    for t in ('day', 'evening', 'night'):
+        for wx in ('clear', 'overcast', 'rain', 'snow', 'petals', 'leaves'):
+            log(f'window: {t}, {wx}')
+            page.js("(() => { const a = document.querySelector('.hroom .sart'); a.innerHTML = StudyArt.band({time:'%s', weather:'%s', season:'', reduced:false, findings:0, pins:[], files:[], laptop:'idle', width:a.clientWidth, height:a.clientHeight}); })()" % (t, wx))
+            time.sleep(3)
+            check(page.js("!!document.querySelector('.hroom .sart .sp-out')"), f'the window draws {wx} ({t})')
     page.js("location.hash = 'drill'")
     check(page.wait("!!document.querySelector('#drillGo') && document.querySelectorAll('.dtop').length > 8", 20), 'Practice opens on its front page')
     time.sleep(1); shot('android-3-practice-page')
