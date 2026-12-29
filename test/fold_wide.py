@@ -160,6 +160,9 @@ async def beside(b, url):   # open folds: the five pages that stand beside thems
             if beat == 3:
                 await pg.evaluate("document.querySelector('#chapterLive .CodeMirror').CodeMirror.setValue('SELECT CategoryName FROM Categories')"); await pg.click('#chRun'); await pg.wait_for_timeout(900)
                 e, o = await box(pg, "document.querySelector('#chapterLive .editor-wrap')"), await box(pg, "document.querySelector('#chOut')"); check(split(e, o, wide), f'Opening {size}: the rows are {"beside" if wide else "under"} the query')
+                k, m = await box(pg, "document.querySelector('#chapterLive .chsay')"), await box(pg, "document.querySelector('#chRun')"); check(k['t'] >= e['b'] - 1 and m['t'] >= k['b'] - 1, f'Opening {size}: query, then the line about it, then Continue')
+            elif wide:
+                e, o, k = await box(pg, "document.querySelector('#chapterLive .editor-wrap')"), await box(pg, "document.querySelector('#chOut')"), await box(pg, "document.querySelector('.chside')"); check(o['t'] >= e['b'] - 1 and abs(k['t'] - e['t']) < 6, f'Opening {size}: the rows come under the query, the table still level with it')
             await fits(pg, f'open{beat}')
     # opened and closed on the page: the same page, in its other shape, with the work kept
     pg = await lesson(b, url, 'fq-02-select-columns', 'A'); await pg.locator('.tpip').nth(3).click(); await pg.evaluate(ED + ".setValue('SELECT City')"); await resize(pg, 'B')

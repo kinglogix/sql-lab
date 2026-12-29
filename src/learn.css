@@ -1099,7 +1099,7 @@ body.fieldup .app.v-learn{padding-top:env(safe-area-inset-top,0px);box-sizing:bo
 /* the opening chapter */
 .app.duo.firstrun #pathv>.chwrap{max-width:900px} .app.duo #chapterLive{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}
 .app.duo #chapterLive>*{grid-column:1/-1;min-width:0;width:auto}
-.app.duo #chapterLive>.data-top{grid-row:1} .app.duo #chapterLive>h1{grid-row:2} .app.duo #chapterLive>.chask{grid-row:3} .app.duo #chapterLive>.editor-wrap{grid-row:4}   /* fixed places: the question line leaves once it is answered */
+.app.duo #chapterLive>.data-top{grid-row:1} .app.duo #chapterLive>h1{grid-row:2} .app.duo #chapterLive>.chask{grid-row:3} .app.duo #chapterLive>.editor-wrap{grid-row:4} .app.duo #chapterLive>.fqout{grid-row:5} .app.duo #chapterLive>.chsay{grid-row:6} .app.duo #chapterLive>.chhint{grid-row:7} .app.duo #chapterLive>.fqact{grid-row:8}   /* fixed places: the question line leaves once it is answered */
 .app.duo #chapterLive>.chside{display:block;grid-row:4/span 5} .app.duo #chapterLive>.sidewait.chside{display:grid;min-height:170px}
 .app.duo #chapterLive[data-scene="1"]>.chside{grid-column:1} .app.duo #chapterLive[data-scene="1"]{grid-template-columns:minmax(0,46fr) minmax(0,54fr)}
 .app.duo #chapterLive[data-scene="1"]>:is(.editor-wrap,.fqout,.chsay,.chhint,.fqact){grid-column:2}
@@ -1107,7 +1107,7 @@ body.fieldup .app.v-learn{padding-top:env(safe-area-inset-top,0px);box-sizing:bo
 .app.duo #chapterLive:is([data-scene="2"],[data-scene="3"])>:is(.fqout,.chlook){grid-column:2;grid-row:4;margin-top:0}
 .app.duo #chapterLive[data-scene="4"]>:is(.editor-wrap,.chsay,.chhint,.fqact){grid-column:1}
 .app.duo #chapterLive[data-scene="4"]>.chside{grid-column:2;align-self:stretch}
-.app.duo #chapterLive[data-scene="4"]>.fqout:not(:empty){grid-column:2;grid-row:4/span 5;margin-top:0;background:var(--bg);z-index:1;align-self:stretch}
+.app.duo #chapterLive[data-scene="4"]>.fqout:not(:empty){grid-column:2;grid-row:4/span 5;margin-top:0} .app.duo #chapterLive[data-scene="4"]:has(>.fqout:not(:empty))>.sidewait{visibility:hidden}
 .chsidet{margin:2px 2px 8px;font-size:13px;color:var(--muted)} .chsidet b{font:600 15px var(--round);color:var(--fg)}
 .chside .grid{width:100%;font-size:12.5px} .chside .grid :is(th,td){padding:6px 8px;white-space:nowrap} .chside .grid td:nth-child(2){white-space:normal} .chside .grid :is(th,td){transition:background .2s}
 .chside .grid .lit{background:color-mix(in srgb,var(--sky) 14%,var(--card))!important;color:var(--fg)}
