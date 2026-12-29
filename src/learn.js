@@ -498,7 +498,8 @@ function renderExample(b, lid, ds){
   if (b.highlight && ed.cm) { for (const h of b.highlight) { const i = s.indexOf(h); if (i >= 0) { const a = ed.cm.posFromIndex(i), z = ed.cm.posFromIndex(i + h.length); ed.cm.markText(a, z, {className:'cm-hi'}); } } }
   if (b.runnable === false) runb.disabled = true;
   if (b.editable === false && ed.cm) ed.cm.setOption('readOnly', true);
-  wrap.append(ew, res); wrap._run = run;
+  // on an open fold the rows stand beside the query, in a place that is there from the start, so a Run moves nothing
+  wrap.append(ew, el('div',{class:'lexside'}, res, el('p',{class:'sidewait',text: b.runnable === false ? 'This one is to read.' : 'Run it, and the rows show here.'}))); wrap._run = run;
   return wrap;
 }
 
@@ -718,6 +719,8 @@ function renderTask(b, opts={}){
     });
     ed = mkEditor(host, starter, run, {draft:opts.draft, onDraft, typing:{label:opts.label || 'Task', text:askText, check:() => T.check()}, near:b.tables || tablesIn(sqlText(b.solution))});
     if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));
+    { const at = [...box.children].findIndex(e => e.classList.contains('editor-wrap')), kids = [...box.children];   // two halves: one under the other on a phone, side by side on an open fold
+      box.append(el('div',{class:'tleft'}, ...kids.slice(0, at)), el('div',{class:'tright'}, ...kids.slice(at))); }
     T.check = () => {
       const sql = ed.get(); if (!sql.replace(/--.*$/gm, '').trim()) { fb.className = 'fb show info'; fb.textContent = 'Write a query first.'; lreveal(fb); return null; }
       if (opts.onSubmit) opts.onSubmit(sql);
@@ -1042,6 +1045,7 @@ function renderStep(R){
         el('summary', {text:'Show example'}), example));
     }
     c.task = T; card.append(T.el);
+    { const left = T.el.querySelector(':scope>.tleft'); if (left) left.prepend(...card.querySelectorAll(':scope>.task-coach,:scope>.task-example')); }   // what helps with the task belongs with it
     if (r.tries[b.id]) card.append(el('p',{class:'tprev',text: r.tries[b.id].ok ? 'You got this one before. Try it again if you like.' : 'You tried this one before. Have another go.'}));
     R.append(card);
   } else if (c.step === 'practice') {
@@ -1497,7 +1501,7 @@ function renderDataStart(){
   const ask = el('p',{class:'chask', text: step === 2 ? `Chang comes from supplier ${sid}. Tap the ${sid}.` : beat.ask});
   const L = mine.live = liveCard({outId:'chOut', btnId:'chRun', keyset: CH_KEYS, value: step === 1 || step === 2 ? state.q[0] || CH_SQL[0] : startSQL(),
     next: step === 0 ? v => state.solved ? null : chNext(v) || 'back' : null,
-    onRun: () => run(), onChange: v => { if (step === 1 || step === 2) return; state.q[step] = v;
+    onRun: () => run(), onChange: v => { mark(v); if (step === 1 || step === 2) return; state.q[step] = v;
       say.classList.add('stale'); if (state.solved) { state.solved = false; L.out.textContent = ''; say.textContent = ''; paint(); } save(); }});
   const {card, out, main} = L;
   const say = el('p',{class:'chsay', role:'status', 'aria-atomic':'true'});
@@ -1512,7 +1516,18 @@ function renderDataStart(){
   const hint = step === 3 ? button('hint', 'Hint', () => { help.hidden = !help.hidden; hint.setAttribute('aria-expanded', String(!help.hidden)); }, {class:'hpick', 'aria-expanded':'false'}) : null;
   if (hint) act.append(hint);
   act.append(showMe);
-  box.append(top, title, ask, card, extra || '', out, say, help, act);
+  // an open fold has room for the table they are reading from (first beat) or for the rows to come (the last one)
+  let mark = () => {};
+  const side = step === 0 ? el('div',{class:'chside', 'aria-label':'Products, the first rows'}) : step === 3 ? el('p',{class:'sidewait chside', text:'Your rows show here.'}) : '';
+  if (step === 0) {
+    const cols = ['ProductID', 'ProductName', 'UnitPrice'], at = cols.map(c => P.columns.indexOf(c)), num = [1, 0, 1], cls = j => num[j] ? 'num' : '';
+    const t = el('table',{class:'grid'}, el('thead',{}, el('tr',{}, ...cols.map((c, j) => el('th',{scope:'col', class:cls(j), text:c})))),
+      el('tbody',{}, ...P.rows.slice(0, 6).map(r => el('tr',{}, ...at.map((i, j) => el('td',{class:cls(j), text:cellText(r[i])}))))));
+    side.append(el('p',{class:'chsidet'}, el('b',{text:'Products'}), ` · 6 of ${P.rows.length} rows, 3 of ${P.columns.length} columns`), el('div',{class:'gridwrap'}, t));
+    // the columns their query names light up in the table: it mirrors what they wrote and suggests nothing
+    mark = v => { const said = String(v).replace(/--.*$/gm, '').split(/\bfrom\b/i)[0]; [...t.rows].forEach(r => [...r.cells].forEach((c, j) => c.classList.toggle('lit', new RegExp('\\b' + cols[j] + '\\b', 'i').test(said) || /\*/.test(said)))); };
+  }
+  box.append(top, title, ask, side, card, extra || '', out, say, help, act);
   host.replaceChildren(el('div',{class:'hwrap chwrap'}, box));
 
   function startSQL(){
@@ -1620,7 +1635,7 @@ function renderDataStart(){
   }
 
   main.addEventListener('click', () => { if (!state.solved) { run(); return; } snd('button'); if (step < CH_BEATS.length - 1) move(step + 1); else finish(); });
-  L.mount();
+  L.mount(); mark(L.ed.cm.getValue());
   if (step === 0) L.ed.cm.setCursor(0, L.ed.cm.getLine(0).length);   // where the * was: the column names are offered there
   paint();
   if (step === 1) priceBoard(!!state.solved);

@@ -156,7 +156,7 @@ function taskMount(W, P, o){
     chips.append(c);
   }
   if (chips.childNodes.length) ask.append(el('p',{class:'daytlbl',text:'Tables (tap to look)'}), chips, peekSlot);
-  W.append(ask);
+  const work = el('div',{class:'dwork'}); W.append(el('div',{class:'dsplit'}, ask, work));   // the question beside the work on an open fold, above it on a phone
 
   const host = el('div',{class:'lcm'}), wrap = el('div',{class:'editor-wrap tyon'}, host);
   const status = el('div',{class:'status',id:'dayStatus',role:'status','aria-live':'polite'});
@@ -223,7 +223,7 @@ function taskMount(W, P, o){
       el('button',{class:'btn ghost',type:'button',text:'Not yet',onclick:() => { solBox.textContent = ''; }})));
     reveal(solBox);
   };
-  W.append(wrap, el('div',{class:'dacts'},
+  work.append(wrap, el('div',{class:'dacts'},
     el('button',{class:'btn primary',id:'dayCheck',type:'button',text:'Check',onclick:check}),
     el('button',{class:'btn',id:'dayRun',type:'button',text:'Run',onclick:() => { snd('button'); run(); }}),
     el('button',{class:'lnk',id:'daySolBtn',type:'button',text:'Solution',onclick:solution})), status, after, solBox, out);

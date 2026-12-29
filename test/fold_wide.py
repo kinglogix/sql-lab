@@ -124,6 +124,48 @@ async def edges(b, url):   # one Run in every state, the tables with an opened q
         check(await pg.locator('.editor-wrap.kbsnap .tytabs').is_visible(), f'{kb}: the tables are there with the whole question'); await shot(pg, 'edges_' + kb)
         await pg.click('.editor-wrap.kbsnap .tytabs'); await pg.wait_for_timeout(700); check(await pg.evaluate("document.querySelector('#drawer').classList.contains('open') || document.querySelector('#app').classList.contains('drawer-open')"), f'{kb}: Tables opens them'); check(pg.errs == [], f'{kb}: no page errors {pg.errs}'); await pg.context.close()
 
+async def beside(b, url):   # open folds: the five pages that stand beside themselves; closed folds and normal phones read as before
+    H.SIZES.update({'U2': (954, 859), 'U3': (859, 954), 'N': (412, 915)}); ST = {i: {'steps': {}, 'tries': {}, 'completedAt': '2026-11-01'} for i in DOCS if i.startswith(('fq-01', 'fq-02', 'fq-03'))}
+    split = lambda a, c, wide: (a['r'] <= c['l'] + 1 and abs(a['t'] - c['t']) < 40) if wide else (a['b'] <= c['t'] + 1 or c['b'] <= a['t'] + 1)
+    for size in ('B', 'U2', 'U3', 'A', 'N'):
+        wide = size in ('B', 'U2', 'U3')
+        async def fits(pg, what): check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth') and pg.errs == [], f'{what} {size}: fits, no page errors {pg.errs}'); await shot(pg, f'beside_{what}_{size}'); await pg.context.close()
+        # See it: a Run moves nothing
+        pg = await open_(b, url, size, MID, 'learn-fq-02-select-columns'); await pg.evaluate("document.querySelectorAll('#lstepper button')[1].click()"); await pg.wait_for_timeout(500)
+        nxt = "(() => { const a = document.querySelectorAll('.lex')[1]; return a.getBoundingClientRect().top - document.querySelector('.lex').getBoundingClientRect().top; })()"; was = await pg.evaluate(nxt)
+        await pg.click('.lex .runb >> nth=0'); await pg.wait_for_timeout(700); q, r = await box(pg, "document.querySelector('.lex .editor-wrap')"), await box(pg, "document.querySelector('.lex .lresults')")
+        check(split(q, r, wide), f'See it {size}: the rows are {"beside" if wide else "under"} the query')
+        if wide: check(abs(await pg.evaluate(nxt) - was) < 2 and r['b'] <= q['b'] + 2, f'See it {size}: the next example has not moved'); check(await pg.evaluate("(() => { const g = document.querySelector('.lex .gridwrap'); return g.scrollHeight > g.clientHeight; })()"), f'See it {size}: the rows scroll in their own box')
+        await fits(pg, 'see')
+        # Try it: the task and the last check together
+        pg = await lesson(b, url, 'fq-02-select-columns', size); await pg.locator('.tpip').nth(3).click(); await pg.wait_for_timeout(300)
+        order = await pg.evaluate("[...document.querySelectorAll('.tcard .task-coach,.tcard .task-example,.tcard .ask,.tcard .editor-wrap')].map(e => e.className.split(' ').pop())"); check(order == ['task-coach', 'task-example', 'ask', 'editor-wrap'], f'Try it {size}: read in the same order ({order})')
+        await pg.evaluate(ED + ".setValue('SELECT CompanyName, Country\\nFROM dbo.Customers;')"); await pg.locator('.lfoot button:visible, #mnext button:visible', has_text='Check').first.click(); await pg.wait_for_timeout(800)
+        a, e, v = await box(pg, "document.querySelector('.task .ask')"), await box(pg, "document.querySelector('.task .editor-wrap')"), await box(pg, "document.querySelector('.task .fb.show')")
+        check(a['r'] <= e['l'] + 1 if wide else a['b'] <= e['t'] + 1, f'Try it {size}: the task is {"beside" if wide else "above"} the query')
+        if wide: check(a['t'] >= 58 and e['t'] >= 58 and v['b'] <= H.SIZES[size][1] - 66, f'Try it {size}: the task, the query and the verdict are in view together')
+        await fits(pg, 'try')
+        # Today at the shop
+        pg = await open_(b, url, size, dict(MID, learn=ST, toolsAsked=True, weekSeen='2099-01-01', keepAsked=True, feedbackAsked=True), 'today'); await pg.wait_for_selector('#dayCheck')
+        q, e, old = await box(pg, "document.querySelector('.dayask')"), await box(pg, "document.querySelector('.dwork .editor-wrap')"), await box(pg, "document.querySelector('#dayEarlier')")
+        check(split(q, e, wide) and (not old or old['t'] >= max(q['b'], e['b'])), f'Today {size}: the question is {"beside" if wide else "above"} the query, earlier days under both'); await fits(pg, 'today')
+        # the opening chapter
+        for beat in (0, 3):
+            pg = await open_(b, url, size, dict(LEARNER, dataChapter={'v': 3, 'step': beat, 'done': False, 'wrap': False, 'q': {}}), 'before-first-query'); await pg.wait_for_selector('#chapterLive .CodeMirror'); await pg.wait_for_timeout(400)
+            s = await pg.evaluate("(() => { const e = document.querySelector('#chapterLive .chside'); return !!e && e.offsetHeight > 0; })()"); check(s == wide, f'Opening {size}, beat {beat + 1}: {"a second half" if wide else "one column"}')
+            if wide and beat == 0:
+                g = await pg.evaluate("(() => { const w = document.querySelector('.chside .gridwrap'); return [w.scrollWidth <= w.clientWidth + 1, w.querySelectorAll('.lit').length]; })()"); check(g == [True, 0], f'Opening {size}: the whole sample shows, nothing lit yet ({g})')
+                await pg.evaluate("document.querySelector('#chapterLive .CodeMirror').CodeMirror.setValue('SELECT ProductName, UnitPrice\\nFROM Products')"); lit = await pg.evaluate("[...document.querySelectorAll('.chside th.lit')].map(e => e.textContent)"); check(lit == ['ProductName', 'UnitPrice'], f'Opening {size}: the columns they name light up ({lit})')
+                await pg.click('#chRun'); await pg.wait_for_timeout(900); check(await pg.locator('#chapterLive .chsay.yes').is_visible() and await pg.locator('.chside').is_visible(), f'Opening {size}: after Run the table is still there')
+            if beat == 3:
+                await pg.evaluate("document.querySelector('#chapterLive .CodeMirror').CodeMirror.setValue('SELECT CategoryName FROM Categories')"); await pg.click('#chRun'); await pg.wait_for_timeout(900)
+                e, o = await box(pg, "document.querySelector('#chapterLive .editor-wrap')"), await box(pg, "document.querySelector('#chOut')"); check(split(e, o, wide), f'Opening {size}: the rows are {"beside" if wide else "under"} the query')
+            await fits(pg, f'open{beat}')
+    # opened and closed on the page: the same page, in its other shape, with the work kept
+    pg = await lesson(b, url, 'fq-02-select-columns', 'A'); await pg.locator('.tpip').nth(3).click(); await pg.evaluate(ED + ".setValue('SELECT City')"); await resize(pg, 'B')
+    a, e = await box(pg, "document.querySelector('.task .ask')"), await box(pg, "document.querySelector('.task .editor-wrap')"); check(a['r'] <= e['l'] + 1 and await pg.evaluate(ED + '.getValue()') == 'SELECT City', 'opened on a task: it stands beside itself, the query kept')
+    await resize(pg, 'A'); a, e = await box(pg, "document.querySelector('.task .ask')"), await box(pg, "document.querySelector('.task .editor-wrap')"); check(a['b'] <= e['t'] + 1, 'closed again: one column'); await pg.context.close()
+
 async def rows_wide(b, url):
     pg = await open_(b, url, 'B', MID, 'practice'); await pg.evaluate(CMV + ".setValue('SELECT * FROM dbo.Suppliers')"); await pg.click('#runBtn'); await pg.wait_for_timeout(900)
     g, q, e = await box(pg, "document.querySelector('#main .results .gridwrap')"), await box(pg, "document.querySelector('#main .qcard:not(.lwu)')"), await box(pg, "document.querySelector('#main .editor-wrap')")
@@ -167,7 +209,7 @@ async def main():
     with app_url() as url:
         async with async_playwright() as p:
             raw = await p.chromium.launch(); b = Touch(raw)
-            await typing(b, url); await pictures(b, url); await step_shows_all(b, url); await fold_typing(b, url); await brief_and_keys(b, url); await numbers(b, url); await edges(b, url); await rows_wide(b, url); await home(b, url); await case(b, url)
+            await typing(b, url); await pictures(b, url); await step_shows_all(b, url); await fold_typing(b, url); await brief_and_keys(b, url); await numbers(b, url); await edges(b, url); await beside(b, url); await rows_wide(b, url); await home(b, url); await case(b, url)
             await raw.close()
     print(f'{len(fails)} failure(s)'); sys.exit(1 if fails else 0)
 
