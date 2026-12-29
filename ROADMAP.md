@@ -1,6 +1,6 @@
 # SQL Lab roadmap
 
-**Typing on folds, and results that use the width (built 2026-12-29, not live yet).** Opening or closing a fold in the middle of a line keeps the editor, caret and keys. The whole brief stands beside the code on an open fold, with the tables one tap away. A number box stays above Check when the keyboard is up. One tidy key row: whole keys, an arrow when there is more, symbols beside Delete, one Run at the right edge, no frame. On a short open fold the rows take the full width under the question and the query. Quiet night text is a little lighter. Test: `test/fold_wide.py`.
+**Typing on folds, and results that use the width (live 2026-12-29).** Opening or closing a fold in the middle of a line keeps the editor, caret and keys. The whole brief stands beside the code on an open fold, with the tables one tap away. A number box stays above Check when the keyboard is up. One tidy key row: whole keys, an arrow when there is more, symbols beside Delete, one Run at the right edge, no frame. On a short open fold the rows take the full width under the question and the query. Quiet night text is a little lighter. Test: `test/fold_wide.py`.
 
 **Step shows the whole picture (live 2026-12-29).** The first tap on Step in a lesson picture brings all of it into view, down to its SQL, and Step stays where the thumb is. The smallest phones show as much as fits. Test: `test/fold_wide.py`.
 
