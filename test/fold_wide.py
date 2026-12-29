@@ -4,7 +4,7 @@ Run:  python3 src/build.py && python3 src/build_app.py && python3 test/fold_wide
 import glob
 from home_calm import *
 import home_calm as H
-H.SIZES.update({'A': (475, 751), 'As': (475, 691), 'Ak': (475, 451), 'B': (933, 704), 'Bs': (933, 644), 'Bk': (933, 374), 'Bt': (933, 214)})
+H.SIZES.update({'C': (704, 933), 'A': (475, 751), 'As': (475, 691), 'Ak': (475, 451), 'B': (933, 704), 'Bs': (933, 644), 'Bk': (933, 374), 'Bt': (933, 214)})
 DOCS = {}
 for p in glob.glob(str(ROOT / 'site/learn/*.json')):
     d = json.loads(Path(p).read_text())
@@ -111,11 +111,70 @@ async def numbers(b, url):
         check(a['t'] >= 0 and i['b'] <= c['t'] and c['b'] <= H.SIZES[kb][1], f'{kb}: the question, the box and Check are all in view ({a["t"]:.0f}, {i["b"]:.0f}, {c["t"]:.0f})')
         await resize(pg, size); await pg.evaluate('document.activeElement.blur()'); await pg.wait_for_timeout(200); check(await pg.locator('#app > header').is_visible(), f'{size}: the header is back afterwards'); await pg.context.close()
 
+async def edges(b, url):   # one Run in every state, the tables with an opened question, rows of whole keys
+    for size, kb in (('N', 'Nk'), ('A', 'W1k'), ('C', 'W3k'), ('B', 'W2k')):
+        pg = await lesson(b, url, 'fq-01-what-is-a-table', size); await pg.locator('.tpip').nth(1).click(); await pg.wait_for_timeout(300)
+        runs = "[...document.querySelectorAll('.task button')].filter(e => e.offsetParent && e.offsetHeight && /^Run/.test(e.textContent)).length"
+        check(await pg.evaluate(runs) == 1, f'{size}: a writing task has Run before typing'); await pg.evaluate(CMV + '.focus()'); await resize(pg, kb); check(await pg.evaluate(runs.replace('.task button', '.editor-wrap.kbsnap button')) == 1, f'{kb}: one Run while typing')
+        await resize(pg, size); await pg.evaluate('document.activeElement.blur()'); await pg.wait_for_timeout(400); check(await pg.evaluate(runs) == 1, f'{size}: and Run is back afterwards'); await pg.context.close()
+        pg = await open_(b, url, size, MID, 'requests'); await pg.evaluate("[...document.querySelectorAll('#drillv button')].find(x => /discounts cost/i.test(x.textContent)).click()"); await pg.wait_for_timeout(700)
+        await pg.evaluate(CMV + '.focus()'); await resize(pg, kb); await pg.evaluate(CMV + ".replaceSelection('SELECT C')"); await pg.wait_for_timeout(500)
+        cut = await pg.evaluate("""[...document.querySelectorAll('.editor-wrap.kbsnap .keybar .kbrow')].map(r => { const b = r.getBoundingClientRect(), c = parseFloat(r.style.getPropertyValue('--cut')) || 0, edge = b.right - c; return !r.classList.contains('more') || [...r.children].every(k => { const x = k.getBoundingClientRect(); return x.right <= edge + 4 || x.left >= edge - 2; }); })"""); check(cut and all(cut), f'{kb}: no key is cut in half ({cut})')
+        if size != 'B': await pg.click('.editor-wrap.kbsnap .tysum'); await pg.wait_for_timeout(200)
+        check(await pg.locator('.editor-wrap.kbsnap .tytabs').is_visible(), f'{kb}: the tables are there with the whole question'); await shot(pg, 'edges_' + kb)
+        await pg.click('.editor-wrap.kbsnap .tytabs'); await pg.wait_for_timeout(700); check(await pg.evaluate("document.querySelector('#drawer').classList.contains('open') || document.querySelector('#app').classList.contains('drawer-open')"), f'{kb}: Tables opens them'); check(pg.errs == [], f'{kb}: no page errors {pg.errs}'); await pg.context.close()
+
+async def beside(b, url):   # open folds: the five pages that stand beside themselves; closed folds and normal phones read as before
+    H.SIZES.update({'U2': (954, 859), 'U3': (859, 954), 'N': (412, 915)}); ST = {i: {'steps': {}, 'tries': {}, 'completedAt': '2026-11-01'} for i in DOCS if i.startswith(('fq-01', 'fq-02', 'fq-03'))}
+    split = lambda a, c, wide: (a['r'] <= c['l'] + 1 and abs(a['t'] - c['t']) < 40) if wide else (a['b'] <= c['t'] + 1 or c['b'] <= a['t'] + 1)
+    for size in ('B', 'U2', 'U3', 'A', 'N'):
+        wide = size in ('B', 'U2', 'U3')
+        async def fits(pg, what): check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth') and pg.errs == [], f'{what} {size}: fits, no page errors {pg.errs}'); await shot(pg, f'beside_{what}_{size}'); await pg.context.close()
+        # See it: a Run moves nothing
+        pg = await open_(b, url, size, MID, 'learn-fq-02-select-columns'); await pg.evaluate("document.querySelectorAll('#lstepper button')[1].click()"); await pg.wait_for_timeout(500)
+        nxt = "(() => { const a = document.querySelectorAll('.lex')[1]; return a.getBoundingClientRect().top - document.querySelector('.lex').getBoundingClientRect().top; })()"; was = await pg.evaluate(nxt)
+        await pg.click('.lex .runb >> nth=0'); await pg.wait_for_timeout(700); q, r = await box(pg, "document.querySelector('.lex .editor-wrap')"), await box(pg, "document.querySelector('.lex .lresults')")
+        check(split(q, r, wide), f'See it {size}: the rows are {"beside" if wide else "under"} the query')
+        if wide: check(abs(await pg.evaluate(nxt) - was) < 2 and r['b'] <= q['b'] + 2, f'See it {size}: the next example has not moved'); check(await pg.evaluate("(() => { const g = document.querySelector('.lex .gridwrap'); return g.scrollHeight > g.clientHeight; })()"), f'See it {size}: the rows scroll in their own box')
+        await fits(pg, 'see')
+        # Try it: the task and the last check together
+        pg = await lesson(b, url, 'fq-02-select-columns', size); await pg.locator('.tpip').nth(3).click(); await pg.wait_for_timeout(300)
+        order = await pg.evaluate("[...document.querySelectorAll('.tcard .task-coach,.tcard .task-example,.tcard .ask,.tcard .editor-wrap')].map(e => e.className.split(' ').pop())"); check(order == ['task-coach', 'task-example', 'ask', 'editor-wrap'], f'Try it {size}: read in the same order ({order})')
+        await pg.evaluate(ED + ".setValue('SELECT CompanyName, Country\\nFROM dbo.Customers;')"); await pg.locator('.lfoot button:visible, #mnext button:visible', has_text='Check').first.click(); await pg.wait_for_timeout(800)
+        a, e, v = await box(pg, "document.querySelector('.task .ask')"), await box(pg, "document.querySelector('.task .editor-wrap')"), await box(pg, "document.querySelector('.task .fb.show')")
+        check(a['r'] <= e['l'] + 1 if wide else a['b'] <= e['t'] + 1, f'Try it {size}: the task is {"beside" if wide else "above"} the query')
+        if wide: check(a['t'] >= 58 and e['t'] >= 58 and v['b'] <= H.SIZES[size][1] - 66, f'Try it {size}: the task, the query and the verdict are in view together')
+        await fits(pg, 'try')
+        # Today at the shop
+        pg = await open_(b, url, size, dict(MID, learn=ST, toolsAsked=True, weekSeen='2099-01-01', keepAsked=True, feedbackAsked=True), 'today'); await pg.wait_for_selector('#dayCheck')
+        q, e, old = await box(pg, "document.querySelector('.dayask')"), await box(pg, "document.querySelector('.dwork .editor-wrap')"), await box(pg, "document.querySelector('#dayEarlier')")
+        check(split(q, e, wide) and (not old or old['t'] >= max(q['b'], e['b'])), f'Today {size}: the question is {"beside" if wide else "above"} the query, earlier days under both'); await fits(pg, 'today')
+        # the opening chapter
+        for beat in (0, 3):
+            pg = await open_(b, url, size, dict(LEARNER, dataChapter={'v': 3, 'step': beat, 'done': False, 'wrap': False, 'q': {}}), 'before-first-query'); await pg.wait_for_selector('#chapterLive .CodeMirror'); await pg.wait_for_timeout(400)
+            s = await pg.evaluate("(() => { const e = document.querySelector('#chapterLive .chside'); return !!e && e.offsetHeight > 0; })()"); check(s == wide, f'Opening {size}, beat {beat + 1}: {"a second half" if wide else "one column"}')
+            if wide and beat == 0:
+                g = await pg.evaluate("(() => { const w = document.querySelector('.chside .gridwrap'); return [w.scrollWidth <= w.clientWidth + 1, w.querySelectorAll('.lit').length]; })()"); check(g == [True, 0], f'Opening {size}: the whole sample shows, nothing lit yet ({g})')
+                await pg.evaluate("document.querySelector('#chapterLive .CodeMirror').CodeMirror.setValue('SELECT ProductName, UnitPrice\\nFROM Products')"); lit = await pg.evaluate("[...document.querySelectorAll('.chside th.lit')].map(e => e.textContent)"); check(lit == ['ProductName', 'UnitPrice'], f'Opening {size}: the columns they name light up ({lit})')
+                await pg.click('#chRun'); await pg.wait_for_timeout(900); check(await pg.locator('#chapterLive .chsay.yes').is_visible() and await pg.locator('.chside').is_visible(), f'Opening {size}: after Run the table is still there')
+            if beat == 3:
+                await pg.evaluate("document.querySelector('#chapterLive .CodeMirror').CodeMirror.setValue('SELECT CategoryName FROM Categories')"); await pg.click('#chRun'); await pg.wait_for_timeout(900)
+                e, o = await box(pg, "document.querySelector('#chapterLive .editor-wrap')"), await box(pg, "document.querySelector('#chOut')"); check(split(e, o, wide), f'Opening {size}: the rows are {"beside" if wide else "under"} the query')
+                k, m = await box(pg, "document.querySelector('#chapterLive .chsay')"), await box(pg, "document.querySelector('#chRun')"); check(k['t'] >= e['b'] - 1 and m['t'] >= k['b'] - 1, f'Opening {size}: query, then the line about it, then Continue')
+            elif wide:
+                e, o, k = await box(pg, "document.querySelector('#chapterLive .editor-wrap')"), await box(pg, "document.querySelector('#chOut')"), await box(pg, "document.querySelector('.chside')"); check(o['t'] >= e['b'] - 1 and abs(k['t'] - e['t']) < 6, f'Opening {size}: the rows come under the query, the table still level with it')
+            await fits(pg, f'open{beat}')
+    # opened and closed on the page: the same page, in its other shape, with the work kept
+    pg = await lesson(b, url, 'fq-02-select-columns', 'A'); await pg.locator('.tpip').nth(3).click(); await pg.evaluate(ED + ".setValue('SELECT City')"); await resize(pg, 'B')
+    a, e = await box(pg, "document.querySelector('.task .ask')"), await box(pg, "document.querySelector('.task .editor-wrap')"); check(a['r'] <= e['l'] + 1 and await pg.evaluate(ED + '.getValue()') == 'SELECT City', 'opened on a task: it stands beside itself, the query kept')
+    await resize(pg, 'A'); a, e = await box(pg, "document.querySelector('.task .ask')"), await box(pg, "document.querySelector('.task .editor-wrap')"); check(a['b'] <= e['t'] + 1, 'closed again: one column'); await pg.context.close()
+
 async def rows_wide(b, url):
     pg = await open_(b, url, 'B', MID, 'practice'); await pg.evaluate(CMV + ".setValue('SELECT * FROM dbo.Suppliers')"); await pg.click('#runBtn'); await pg.wait_for_timeout(900)
     g, q, e = await box(pg, "document.querySelector('#main .results .gridwrap')"), await box(pg, "document.querySelector('#main .qcard:not(.lwu)')"), await box(pg, "document.querySelector('#main .editor-wrap')")
     check(g['w'] > 850 and g['b'] <= 704 and q['b'] <= g['t'] and abs(q['b'] - e['b']) < 6, f'B: the rows take the width, question and query above ({g["w"]:.0f} wide)')
     check(await pg.evaluate("[...document.querySelectorAll('#main .results .gridwrap tbody tr')].filter(r => r.getBoundingClientRect().bottom <= document.querySelector('#main .results .gridwrap').getBoundingClientRect().bottom).length") >= 5, 'B: five rows or more at once')
+    t = await box(pg, "document.querySelector('#qtables')"); check(t['b'] <= q['b'] - 6, f'B: the tables stay inside the question above the rows ({t["b"]:.0f} of {q["b"]:.0f})')
     await pg.evaluate(CMV + '.focus()'); await resize(pg, 'W2k'); check(await pg.evaluate("document.body.classList.contains('kbsnap')") and (await box(pg, CMV + '.getWrapperElement()'))['h'] > 140, 'B: a tap on the query and it is back at full size'); await pg.context.close()
 
 async def home(b, url):
@@ -153,7 +212,7 @@ async def main():
     with app_url() as url:
         async with async_playwright() as p:
             raw = await p.chromium.launch(); b = Touch(raw)
-            await typing(b, url); await pictures(b, url); await step_shows_all(b, url); await fold_typing(b, url); await brief_and_keys(b, url); await numbers(b, url); await rows_wide(b, url); await home(b, url); await case(b, url)
+            await typing(b, url); await pictures(b, url); await step_shows_all(b, url); await fold_typing(b, url); await brief_and_keys(b, url); await numbers(b, url); await edges(b, url); await beside(b, url); await rows_wide(b, url); await home(b, url); await case(b, url)
             await raw.close()
     print(f'{len(fails)} failure(s)'); sys.exit(1 if fails else 0)
 

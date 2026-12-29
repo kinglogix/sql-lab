@@ -203,7 +203,7 @@ function renderRequest(card, id, o){
     lreveal(out);
   }
   const bar = el('div',{class:'edbar'},el('span',{class:'note',text:'Northwind'}),
-    el('button',{class:'btn ghost runb',text:'Run ▶',onclick:preview}));
+    el('button',{class:'btn ghost runk',text:'Run ▶',onclick:preview}));
   const help = el('div',{class:'req-help'});
   card.append(tables,el('div',{class:'editor-wrap'},bar,host),feedback,help,out);
   let lastCol = -1;

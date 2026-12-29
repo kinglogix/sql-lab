@@ -56,7 +56,7 @@
 .stop.c .m{width:50px;height:50px;background:var(--card);border-width:3px;border-color:var(--sky);color:var(--skyt,var(--sky));box-shadow:0 0 0 7px color-mix(in srgb,var(--sky) 15%,transparent)}
 .stop.soon .m{border-style:dashed;opacity:.7}
 .stop .lb{position:absolute;top:calc(100% + 6px);text-align:center;white-space:nowrap;font-size:14px;font-weight:600;line-height:1.25}
-.stop .lb small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.stop .lb small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
 .stop.c .lb{font-family:var(--round);font-size:16px}
 .stop.soon .lb{color:var(--muted);font-weight:500}
 .mapkey{position:absolute;left:18px;bottom:14px;display:flex;gap:14px;font-size:12px;color:var(--muted)}
@@ -1072,3 +1072,43 @@ body.fieldup .app.v-learn{padding-top:env(safe-area-inset-top,0px);box-sizing:bo
 }
 /* the tabs over a result are a quiet group; the task and the rows keep the drawn outline */
 :root.lofi .results .seg::after{content:none} :root.lofi .results .seg{border:1.5px solid var(--line)}
+
+/* ---------- open folds (.app.duo): the page beside itself ----------
+   Below that width every one of these reads as before, one thing under the other. While the keyboard is up the typing layout takes over (app.html). */
+.lexside{display:contents} .sidewait,.chside{display:none}
+.app.duo.v-learn .reader{max-width:900px}
+.app.duo .sidewait{display:grid;place-items:center;margin:0;padding:16px;text-align:center;font-size:14.5px;color:var(--muted);border:1.5px dashed var(--line);border-radius:16px}
+/* See it: the rows have their place beside the query from the start */
+.app.duo .lex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
+.app.duo .lex>.editor-wrap{min-height:226px;margin:0;display:flex;flex-direction:column}
+.app.duo .lex>.editor-wrap>.lcm{flex:1}
+.app.duo .lex>.editor-wrap>.edbar .note{white-space:normal;line-height:1.25;font-size:12.5px}
+.app.duo .lexside{display:block;position:relative;min-width:0}
+.app.duo .lexside>*{position:absolute!important;inset:0;margin:0}
+.app.duo .lexside>.lresults:not([hidden]){display:flex;flex-direction:column;padding:10px 12px}
+.app.duo .lexside>.lresults>*{flex:none;max-width:100%} .app.duo .lexside>.lresults>:has(>.gridwrap){flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+.app.duo .lexside .anno{margin:8px 0 0}
+.app.duo .lexside>.lresults:not([hidden])+.sidewait{display:none}
+.app.duo .lexside .gridwrap{max-height:none;flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+/* Try it: the task holds still on the left, the query and the last check are together on the right */
+.app.duo .task.t-write{display:grid;grid-template-columns:minmax(0,41fr) minmax(0,59fr);column-gap:18px;align-items:start}
+.app.duo .task.t-write>:not(.tleft,.tright){grid-column:1/-1}
+.app.duo .task.t-write>.tleft{position:sticky;top:8px;min-width:0} .app.duo .task.t-write>.tright{min-width:0}
+.app.duo .task.t-write .tleft .ask{margin-top:0} .app.duo .task.t-write .tright>.editor-wrap{margin-top:0}
+.app.duo .task.t-write .edbar .note{display:none}
+/* the opening chapter */
+.app.duo.firstrun #pathv>.chwrap{max-width:900px} .app.duo #chapterLive{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}
+.app.duo #chapterLive>*{grid-column:1/-1;min-width:0;width:auto}
+.app.duo #chapterLive>.data-top{grid-row:1} .app.duo #chapterLive>h1{grid-row:2} .app.duo #chapterLive>.chask{grid-row:3} .app.duo #chapterLive>.editor-wrap{grid-row:4} .app.duo #chapterLive>.fqout{grid-row:5} .app.duo #chapterLive>.chsay{grid-row:6} .app.duo #chapterLive>.chhint{grid-row:7} .app.duo #chapterLive>.fqact{grid-row:8}   /* fixed places: the question line leaves once it is answered */
+.app.duo #chapterLive>.chside{display:block;grid-row:4/span 5} .app.duo #chapterLive>.sidewait.chside{display:grid;min-height:170px}
+.app.duo #chapterLive[data-scene="1"]>.chside{grid-column:1} .app.duo #chapterLive[data-scene="1"]{grid-template-columns:minmax(0,46fr) minmax(0,54fr)}
+.app.duo #chapterLive[data-scene="1"]>:is(.editor-wrap,.fqout,.chsay,.chhint,.fqact){grid-column:2}
+.app.duo #chapterLive:is([data-scene="2"],[data-scene="3"])>.editor-wrap{grid-column:1;grid-row:4}
+.app.duo #chapterLive:is([data-scene="2"],[data-scene="3"])>:is(.fqout,.chlook){grid-column:2;grid-row:4;margin-top:0}
+.app.duo #chapterLive[data-scene="4"]>:is(.editor-wrap,.chsay,.chhint,.fqact){grid-column:1}
+.app.duo #chapterLive[data-scene="4"]>.chside{grid-column:2;align-self:stretch}
+.app.duo #chapterLive[data-scene="4"]>.fqout:not(:empty){grid-column:2;grid-row:4/span 5;margin-top:0} .app.duo #chapterLive[data-scene="4"]:has(>.fqout:not(:empty))>.sidewait{visibility:hidden}
+.chsidet{margin:2px 2px 8px;font-size:13px;color:var(--muted)} .chsidet b{font:600 15px var(--round);color:var(--fg)}
+.chside .grid{width:100%;font-size:12.5px} .chside .grid :is(th,td){padding:6px 8px;white-space:nowrap} .chside .grid td:nth-child(2){white-space:normal} .chside .grid :is(th,td){transition:background .2s}
+.chside .grid .lit{background:color-mix(in srgb,var(--sky) 14%,var(--card))!important;color:var(--fg)}
+@media (prefers-reduced-motion:reduce){.chside .grid :is(th,td){transition:none}}
