@@ -203,7 +203,7 @@ function renderRequest(card, id, o){
     lreveal(out);
   }
   const bar = el('div',{class:'edbar'},el('span',{class:'note',text:'Northwind'}),
-    el('button',{class:'btn ghost',text:'Run ▶',onclick:preview}));
+    el('button',{class:'btn ghost runb',text:'Run ▶',onclick:preview}));
   const help = el('div',{class:'req-help'});
   card.append(tables,el('div',{class:'editor-wrap'},bar,host),feedback,help,out);
   let lastCol = -1;
@@ -230,7 +230,7 @@ function renderRequest(card, id, o){
   drawHelp();
   if (!o.inLesson) card.append(el('div',{class:'dacts'},el('button',{class:'btn primary',id:'reqCheck',type:'button',text:'Check',onclick:() => check()})));
   if (back) card.append(back);
-  const editor = mkEditor(host,state.draft || '',preview,{typing:{label:'Report', text:big ? parts[at].ask : report.prompt, check:() => o.check ? o.check() : check()}});
+  const editor = mkEditor(host,state.draft || '',preview,{typing:{label:'Report', text:big ? parts[at].ask : report.prompt, whole:big ? parts[at].ask + '\n\n' + report.prompt : '', tables:big && (() => openDrawer('tables')), check:() => o.check ? o.check() : check()}});
   function persist(){
     if (!state.sqlOK && editor.get() !== (state.draft || '')) {
       state.draft = editor.get();
