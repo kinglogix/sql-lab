@@ -63,6 +63,17 @@ async def pictures(b, url):
                 check(len(rows) >= 4 and max(rows) <= ft['t'], f'{lid} {size}: every row that moves is in view ({len(rows)} rows)')
             check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth') and pg.errs == [], f'{lid} {size}: fits, no page errors'); await pg.context.close()
 
+async def step_shows_all(b, url):   # the first Step brings the whole picture, down to its SQL, into view, and stays under the thumb
+    H.SIZES['N'] = (412, 780)
+    for size in ('N', 'B', 'Bs'):
+        for lid in ('fq-02-select-columns', 'flt-01-where-basics', 'jn-02-inner-and-left'):
+            pg = await lesson(b, url, lid, size, 'understand'); step = "document.querySelector('.reader .sqv-step')"
+            was = await box(pg, step); await pg.evaluate(step + '.click()'); await pg.wait_for_timeout(1500); now = await box(pg, step); await shot(pg, f'step_{lid}_{size}')
+            sql, top = await box(pg, "[...document.querySelectorAll('.reader .sqv-stage .sqs-sql')].pop()"), await box(pg, "document.querySelector('#learnv')")
+            low = min([x['t'] for x in (await box(pg, "document.querySelector('.reader>.lfoot')"), await box(pg, "document.querySelector('.reader .sqv-bar')") if size == 'N' else None) if x and x['h']])
+            check(sql['b'] <= low + 2 and sql['t'] >= top['t'], f'{lid} {size}: after Step its SQL is in view ({sql["b"]:.0f} of {low:.0f})')
+            check(abs(now['t'] - was['t']) <= 6, f'{lid} {size}: Step stays where it was ({was["t"]:.0f} -> {now["t"]:.0f})'); await pg.context.close()
+
 async def home(b, url):
     ids = [m for m in DOCS if m.startswith(('fq-01', 'fq-02', 'fq-03'))]
     st = dict(MID, learn={i: {'steps': {}, 'tries': {}, 'completedAt': '2026-11-01'} for i in ids}, toolsAsked=True, weekSeen='2099-01-01', keepAsked=True, feedbackAsked=True)
@@ -98,7 +109,7 @@ async def main():
     with app_url() as url:
         async with async_playwright() as p:
             raw = await p.chromium.launch(); b = Touch(raw)
-            await typing(b, url); await pictures(b, url); await home(b, url); await case(b, url)
+            await typing(b, url); await pictures(b, url); await step_shows_all(b, url); await home(b, url); await case(b, url)
             await raw.close()
     print(f'{len(fails)} failure(s)'); sys.exit(1 if fails else 0)
 
