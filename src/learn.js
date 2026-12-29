@@ -497,7 +497,7 @@ function close2(a, b){ const x = Number(a), y = Number(b); if (String(a).trim() 
 // One verdict everywhere: the rows, plus what the prompt states (order, headings, a named technique).
 function gradeTask(b, r, x, sql, again){ const c = NWEngine.grade(r, x, {db, sql, ref:sqlText(b.solution), prompt:b.prompt || b.question, order:b.order ?? (b.type === 'fill' && NWEngine.asksOrder(b.prompt) ? true : undefined), columns:b.columns, names:b.names, requires:b.requires});
   // lessons show no Expected output tab, so point back at the task
-  if (!c.pass) c.why = c.why.replace('Compare a few rows with the expected output.', 'Compare your rows with the task: which rows it asks for, and sorted which way.');
+  if (!c.pass) c.why = c.why.replace('Compare a few rows with the expected output.', /\bTOP\b|\bOFFSET\b/i.test(sqlText(b.solution)) ? 'Compare your rows with the task: which rows it asks for, and sorted which way.' : 'Compare your result with the task: what each column should hold, and which rows it asks for.');
   const whole = !c.pass && !c.requirement ? wholeList(r, x, sql, sqlText(b.solution), b.seek) : '';
   if (whole) c.why = whole;
   else if (!c.pass && !c.requirement) { const ref = sqlText(b.solution), say = NWEngine.classicNote(r, x, {db, sql, ref}) || coach(sql, ref, r, x, again); if (say) { c.why = say; c.coached = true; } }

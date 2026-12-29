@@ -896,7 +896,7 @@ pre.scaffold.reflow{line-height:1.6!important}
 
 /* Short, wide screens (a fold opened wide, a phone on its side): the step bar of a picture and the lesson's Next cannot both float,
    so Next sits at the end of the step and the picture keeps its controls in view. */
-@media (min-width:761px) and (max-height:700px){
+@media (min-width:1101px) and (max-height:700px),(min-width:761px) and (max-height:460px){
   .reader>.lfoot{position:static;margin:14px 0 20px}
   #learnv .reader .sqv-bar{bottom:0}
   #learnv{--lfoot-h:0px!important}
@@ -1023,7 +1023,7 @@ body.typing #plCheck{display:none}
 #findRead .sproofh{margin:4px 0 0;font-weight:600}
 #findRead .sproof{max-width:100%;text-align:left}
 :is(#findRead,.sfurther) .gridwrap table.grid{width:auto;min-width:0}
-#findRead .gridwrap.smine{max-height:150px}
+#findRead .gridwrap.smine{max-height:min(176px,34vh)}
 #findRead .sproofk{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
 .sfurther{margin-top:14px}
 
@@ -1046,3 +1046,16 @@ body.typing #plCheck{display:none}
 /* while the answer is being looked for, names wrap so the columns that hold it stand side by side */
 @media (max-width:760px){:is(#pane,.reader .lres,.reader .wout).finding .gridwrap table.grid,.reader .finding .lres table.grid{width:100%;min-width:0} .finding .gridwrap .grid td:not(.num,.date){white-space:normal;overflow-wrap:anywhere;min-width:7.5em}}
 @media (max-width:760px) and (max-height:680px){.upwhole{display:none}}   /* the smallest phones: the button stays on the screen */
+
+/* an open fold with its system bars: the greeting draws in, so the next step and today's story both fit */
+@media (min-width:761px) and (max-width:1100px) and (min-height:461px) and (max-height:720px){
+  .v-home #home{padding-top:12px}
+  #home .htop{margin-bottom:12px}
+  #home .hcard.upnext{gap:8px;padding-block:14px}
+}
+/* the same screen in a lesson: a wider card, so a picture and its caption sit side by side (see .sqv-bar in visuals.js) */
+@media (min-width:761px) and (max-width:1100px) and (min-height:461px) and (max-height:780px){
+  .reader{max-width:860px}
+  .reader>.lcard{padding-top:14px}
+  .reader .visual{padding:8px 12px}
+}
