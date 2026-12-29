@@ -1,5 +1,7 @@
 # SQL Lab roadmap
 
+**Fold edges and open layouts (live 2026-12-29).** On an open fold five pages stand beside themselves: See it (rows beside the query, in a place that is there from the start), Try it (the task beside the query and the last check), Today at the shop, case findings, and the opening chapter (a sample of Products whose columns light up as the query names them). Normal phones are unchanged. Run is back in lesson tasks on phones when the keyboard is closed. Tables sits beside an opened long question on every phone. Key rows end on a whole key. Above wide results the question keeps its tables and hint. One message, not two, for a missing column. Test: `test/fold_wide.py`.
+
 **Typing on folds, and results that use the width (live 2026-12-29).** Opening or closing a fold in the middle of a line keeps the editor, caret and keys. The whole brief stands beside the code on an open fold, with the tables one tap away. A number box stays above Check when the keyboard is up. One tidy key row: whole keys, an arrow when there is more, symbols beside Delete, one Run at the right edge, no frame. On a short open fold the rows take the full width under the question and the query. Quiet night text is a little lighter. Test: `test/fold_wide.py`.
 
 **Step shows the whole picture (live 2026-12-29).** The first tap on Step in a lesson picture brings all of it into view, down to its SQL, and Step stays where the thumb is. The smallest phones show as much as fits. Test: `test/fold_wide.py`.

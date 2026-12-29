@@ -285,10 +285,14 @@ function attach(cm, o){
   const mk = (label, cls, title, into) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + (cls || ''); b.textContent = label; if (title) b.setAttribute('aria-label', title); (into || row).append(b); return b; };
   const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad'); keysLine.insertBefore(pad, row);
   const sep = into => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); (into || row).append(s); };
-  // a small arrow at the end of a row while it has more keys to the right
-  const moreKeys = r => { const look = () => r.parentNode && r.parentNode.classList.toggle('more', r.scrollWidth - r.clientWidth - r.scrollLeft > 6); r.addEventListener('scroll', look, {passive: true});
+  // a small arrow at the end of a row while it has more keys to the right; the row stops at its last whole key
+  const moreKeys = (r, host) => { const look = () => { const more = r.scrollWidth - r.clientWidth - r.scrollLeft > 6; r.classList.toggle('more', more); if (host) host.classList.toggle(host === bar ? 'sugmore' : 'more', more);
+      const edge = r.getBoundingClientRect().right; let end = 0; if (more) for (const k of r.children) { const b = k.getBoundingClientRect(); if (b.right > edge + 1) break; if (!k.classList.contains('kbsep')) end = b.right; }
+      const gap = more && end ? Math.max(0, Math.round(edge - end - 2)) : 0;
+      r.style.setProperty('--cut', (r === sugRow && gap > 110 ? 0 : gap) + 'px'); };   // a long name on a narrow phone still peeks in: better than an empty half row
+    r.addEventListener('scroll', look, {passive: true});
     if (win.ResizeObserver) new win.ResizeObserver(look).observe(r); if (win.MutationObserver) new win.MutationObserver(() => (win.requestAnimationFrame || setTimeout)(look)).observe(r, {childList: true}); };
-  moreKeys(wordsRow); moreKeys(row);
+  moreKeys(sugRow, bar); moreKeys(wordsRow, wordsLine); moreKeys(row);
   let wordsShown = null;
   const met = () => { let m = null; try { m = o.words && o.words(); } catch (e) {} return m; };   // {has(word), key} or null for every word
   function renderWords(prefix){

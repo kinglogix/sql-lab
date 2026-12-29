@@ -75,3 +75,12 @@ table.grid td.date{white-space:nowrap}
   #home .daycard:not(.done)>.dayrow{display:contents}
   #home .daycard:not(.done) .btn{grid-column:2;grid-row:1/span 4}
 }
+
+/* an open fold: the question and its table hold still on the left, the query and its rows are on the right */
+.app.duo .dwrap.dday{max-width:1000px}
+.app.duo .dday .dsplit{display:grid;grid-template-columns:minmax(0,41fr) minmax(0,59fr);column-gap:16px;align-items:start}
+.app.duo .dday .dayask{position:sticky;top:8px;margin:0} .app.duo .dday .dwork{min-width:0} .app.duo .dday .dwork>.editor-wrap{margin-top:0}
+.app.duo .dday+.dh2{margin-top:26px}
+
+/* the row count clears the rounded corner of its box */
+.dday .dout>.gridmeta{padding:8px 14px 4px;margin:0}
