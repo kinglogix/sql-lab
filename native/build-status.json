@@ -1,6 +1,6 @@
 {
-  "run": "52602645299",
-  "commit": "5e04728bffaf8ea62e493ac1965eb6bd99af04aa",
+  "run": "52624632396",
+  "commit": "53e770b9badfd609f4ea4ffac79f66507d9114ae",
   "android": {
     "result": "success",
     "steps": {
@@ -15,8 +15,8 @@
       "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
     },
     "sizes": {
-      "apk_bytes": 8129606,
-      "aab_bytes": 7185040
+      "apk_bytes": 8132490,
+      "aab_bytes": 7187348
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -61,7 +61,6 @@
     ],
     "app_log": [],
     "checks": [
-      "screenshot android-3-practice-page",
       "tapped #drillSand",
       "ok   the sandbox opens",
       "tapped #sandRun",
@@ -91,86 +90,26 @@
       "pending reminders: [{\"id\":1,\"at\":\"Thu Dec 31 18:00:00 UTC 2026\",\"body\":\"A few warm-up questions are ready when you are.\"}]",
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
-      "app process at the end: 6261",
-      "why  12-29 20:09:07.050   520   538 I ActivityManager: Killing 1091:com.google.android.apps.nexuslauncher/u0a169 (adj 0): user request after error",
-      "why  12-29 20:09:07.268   520   570 I ActivityManager: Killing 3504:com.android.intentresolver/u0a92 (adj 0): change com.android.intentresolver",
-      "why  12-29 20:09:07.586   520   570 I ActivityManager: Killing 3537:com.android.nfc/1027 (adj 0): change com.android.nfc",
-      "why  12-29 20:09:08.105   520   570 I ActivityManager: Killing 3142:com.google.android.gm/u0a145 (adj 0): change com.google.android.gm",
-      "why  12-29 20:09:11.350   520   570 I ActivityManager: Killing 3921:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
-      "why  12-29 20:16:14.343   520  2465 I ActivityManager: Killing 5284:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
-      "why  12-29 20:16:16.160   520  2498 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 6250",
-      "why  12-29 20:16:16.161   520  2498 I ActivityManager: Killing 5258:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 6250",
-      "why  timestamp=2026-12-29 20:16:16.161 pid=5258 realUid=10192 packageUid=10192 definingUid=10192 user=0",
+      "app process at the end: 5902",
+      "why  12-29 22:16:10.432   522   575 I ActivityManager: Killing 3330:com.android.intentresolver/u0a91 (adj 0): change com.android.intentresolver",
+      "why  12-29 22:16:10.861   522   575 I ActivityManager: Killing 3354:com.android.nfc/1027 (adj 905): change com.android.nfc",
+      "why  12-29 22:16:12.450   522   575 I ActivityManager: Killing 2154:com.google.android.gm/u0a141 (adj 0): change com.google.android.gm",
+      "why  12-29 22:16:18.618   522   575 I ActivityManager: Killing 3624:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
+      "why  12-29 22:16:23.854   522   935 I ActivityManager: Process com.android.externalstorage (pid 2576) has died: cch+99 CEM ",
+      "why  12-29 22:23:52.938   522  2312 I ActivityManager: Killing 4938:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
+      "why  12-29 22:23:53.837   522  2312 I ActivityManager: Process com.android.settings (pid 1057) has died: cch+25 TRNB",
+      "why  12-29 22:23:54.452   522  2291 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5890",
+      "why  12-29 22:23:54.453   522  2291 I ActivityManager: Killing 4904:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5890",
+      "why  timestamp=2026-12-29 22:23:54.453 pid=4904 realUid=10192 packageUid=10192 definingUid=10192 user=0",
       "why  process=com.biscuitandbracket.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0",
-      "why  importance=400 pss=85MB rss=207MB description=stop com.biscuitandbracket.sqllab due to from pid 6250 state=empty trace=null",
-      "why  timestamp=2026-12-29 20:16:14.344 pid=5284 realUid=99000 packageUid=10192 definingUid=10133 user=0",
+      "why  importance=400 pss=85MB rss=206MB description=stop com.biscuitandbracket.sqllab due to from pid 5890 state=empty trace=null",
+      "why  timestamp=2026-12-29 22:23:52.938 pid=4938 realUid=99000 packageUid=10192 definingUid=10134 user=0",
       "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0",
-      "why  importance=300 pss=85MB rss=182MB description=isolated not needed state=empty trace=null"
+      "why  importance=300 pss=85MB rss=181MB description=isolated not needed state=empty trace=null"
     ]
   },
   "ios": {
-    "result": "success",
-    "steps": {
-      "web": "success",
-      "build": "success",
-      "emulator": "success"
-    },
-    "versions": {
-      "node": "v24.24.0",
-      "capacitor": "9.2.1",
-      "xcode": "Xcode 27.1"
-    },
-    "sizes": {
-      "simulator_app_bytes": 10343781
-    },
-    "app_log": [],
-    "checks": [
-      "screenshot ios-0b-first-answer",
-      "tapped Continue",
-      "ok   one step alone follows",
-      "screenshot ios-0c-your-turn",
-      "tapped Skip",
-      "ok   the welcome screen appears",
-      "screenshot ios-1-welcome",
-      "ok   the software keyboard appears for the name",
-      "ok   the level question appears",
-      "screenshot ios-2-level",
-      "tapped I write SQL regularly",
-      "ok   it asks what they already work with",
-      "screenshot ios-2b-tools",
-      "tapped Excel",
-      "tapped Continue",
-      "ok   placement cards: the close button is below the status bar (its top is at 74)",
-      "tapped Close cards",
-      "ok   Home with the tab bar",
-      "screenshot ios-3-home",
-      "tapped Practice tab",
-      "ok   Practice opens on its front page",
-      "screenshot ios-3b-practice-page",
-      "tapped Your first query",
-      "ok   the topic lists its questions",
-      "tapped the first question",
-      "ok   Practice shows the editor",
-      "screenshot ios-4-practice",
-      "note the key bar is already showing before the editor is tapped (keyboard up: false)",
-      "ok   the software keyboard appears in the editor",
-      "screenshot ios-5-keyboard",
-      "ok   SELECT key is fully above the keyboard (key bottom 490, keyboard top 590)",
-      "note Run on the key bar itself: no",
-      "ok   a Run button is visible with the keyboard up",
-      "tapped SELECT key",
-      "tapped * key",
-      "tapped FROM key",
-      "tapped Suppliers chip",
-      "screenshot ios-6-typed",
-      "tapped Run",
-      "ok   Run returns 29 rows",
-      "screenshot ios-7-result",
-      "ok   after relaunch the question is open again",
-      "ok   after relaunch the draft query is still there",
-      "ok   after relaunch it does not start over",
-      "screenshot ios-8-relaunch"
-    ]
+    "result": "no report"
   },
   "screenshots": [
     "android-1-first-screen.png",
@@ -185,22 +124,6 @@
     "android-4-practice-night.png",
     "android-5-home-night.png",
     "android-6-after-storage-purge.png",
-    "android-7-reminder-setting.png",
-    "ios-0-opening.png",
-    "ios-0-shop.png",
-    "ios-0-table.png",
-    "ios-0a-built.png",
-    "ios-0b-first-answer.png",
-    "ios-0c-your-turn.png",
-    "ios-1-welcome.png",
-    "ios-2-level.png",
-    "ios-2b-tools.png",
-    "ios-3-home.png",
-    "ios-3b-practice-page.png",
-    "ios-4-practice.png",
-    "ios-5-keyboard.png",
-    "ios-6-typed.png",
-    "ios-7-result.png",
-    "ios-8-relaunch.png"
+    "android-7-reminder-setting.png"
   ]
 }
