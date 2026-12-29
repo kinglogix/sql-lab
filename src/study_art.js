@@ -453,7 +453,7 @@
     return '<clipPath id="' + id + 'gc"><path d="' + q.glass + '"/></clipPath><g class="sp-out" clip-path="url(#' + id + 'gc)">' + s + on + '</g>';
   }
   function outsideCSS(v) {
-    return '.so-r0,.so-r1,.so-s0,.so-s1,.so-s2{animation:so-f' + v[3] + ' 1.5s linear infinite}.so-r1{animation-duration:1.05s}.so-s0{animation-duration:26s}.so-s1{animation-duration:19s}.so-s2{animation-duration:14s}@keyframes so-f' + v[3] + '{to{transform:translateY(' + v[3] + 'px)}}' +
+    return '.so-x{animation:so-f' + v[3] + ' 1.5s linear infinite}@keyframes so-f' + v[3] + '{to{transform:translateY(' + v[3] + 'px)}}' +
       '.so-sway{animation:so-sw 9s ease-in-out infinite alternate}@keyframes so-sw{from{transform:translateX(-9px)}to{transform:translateX(9px)}}' +
       '.so-c{animation:so-cl 150s ease-in-out infinite alternate}.so-c1{animation-duration:110s;animation-direction:alternate-reverse}.so-c2{animation-duration:190s}@keyframes so-cl{from{transform:translateX(-70px)}to{transform:translateX(110px)}}' +
       '.so-b{animation:so-bd 38s linear infinite}@keyframes so-bd{0%{transform:translate(-900px,60px)}55%,100%{transform:translate(620px,-70px)}}' +
