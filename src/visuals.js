@@ -2048,7 +2048,7 @@ var CSS = [
 '@media (min-width:761px) and (max-width:1100px) and (min-height:461px) and (max-height:780px){',
 ' .reader .sqv{display:grid;grid-template-columns:minmax(0,1fr) 210px;column-gap:18px;margin:0;padding:8px 6px}.reader .sqv>*{grid-column:1/-1;min-width:0}',
 ' .reader .sqv>.sqv-stage{grid-column:1;container-type:inline-size;margin-bottom:0}',
-' .reader .sqv>.sqv-bar{grid-column:2;position:sticky;top:12px;bottom:auto;align-self:start;margin:0!important;z-index:1;padding:4px 0 4px 16px;flex-flow:column;align-items:flex-start;gap:12px;border-top:0;border-left:1.5px dashed color-mix(in srgb,$ink 18%,transparent);border-radius:0}',
+' .reader .sqv>.sqv-bar{grid-column:2;position:sticky;top:auto;bottom:calc(var(--lfoot-h,68px) + 18px);align-self:end;margin:0!important;z-index:1;padding:4px 0 4px 16px;flex-flow:column;align-items:flex-start;gap:12px;border-top:0;border-left:1.5px dashed color-mix(in srgb,$ink 18%,transparent);border-radius:0}',
 ' .reader .sqv>.sqv-bar .sqv-ph{flex:none;font-size:15px;line-height:1.45;align-items:flex-start}.reader .sqv>.sqv-bar .sqv-btns{margin:0 0 0 -4px;flex-wrap:wrap}.reader .sqv-hand .sqv-btn.sqv-step{min-height:44px}',
 ' .reader .sqv-hand>.sqv-stage:has(>.sqs-sql){display:flex;flex-direction:column}.reader .sqv-hand>.sqv-stage:has(>.sqs-sql)>*{width:100%;box-sizing:border-box}.reader .sqv-hand>.sqv-stage>.sqs-sql{order:2;margin:8px auto 0!important}',
 '}',
@@ -2184,15 +2184,37 @@ function render(container, id, params, o) {
     T.push(setTimeout(next, read()));
   }
   function step() { clear(); adv(!RM()); follow(); }
+  /* where the room for the picture ends: at the caption under it, or at the lesson's Next when the caption stands beside it (an open fold) */
+  function edge(sc) {
+    var b = bar.getBoundingClientRect(); if (b.left < stage.getBoundingClientRect().right - 5) return b.top;
+    var f = sc.querySelector('.reader>.lfoot'), end = sc.getBoundingClientRect().bottom;
+    return f && f.offsetHeight ? Math.min(end, f.getBoundingClientRect().top) : end;
+  }
+  /* A tap on Step shows the whole picture, down to its SQL: what the caption talks about is never below the fold. Only as far as it takes,
+     never past the picture's own top, and never so far that Step leaves the thumb. True when all of it fits. */
+  function held(sc) {   // how far the page can move before the pinned Step lets go
+    var at = bar.getBoundingClientRect().top, was = bar.style.position; bar.style.position = 'static'; var free = Math.floor(bar.getBoundingClientRect().top - at) - Math.max(0, stage.offsetHeight - (parseFloat(stage.style.minHeight) || 1e9));
+    bar.style.position = was; return Math.max(0, free);
+  }
+  function whole(sc) {
+    var r = root.getBoundingClientRect(), top = sc.getBoundingClientRect().top, low = stage.getBoundingClientRect().top + (parseFloat(stage.style.minHeight) || stage.offsetHeight);
+    [].forEach.call(stage.children, function (e) { if (e.offsetHeight && getComputedStyle(e).position !== 'absolute') low = Math.max(low, e.getBoundingClientRect().bottom); });
+    var need = low + 6 - edge(sc), room = r.top - top - 4; var free = held(sc);
+    if (need > room + 1) { room = Math.min(room, free); if (!def.follow && room > 1) sc.scrollBy({ top: room, behavior: RM() ? 'auto' : 'smooth' }); return false; }
+    need = Math.min(need, free); if (need > 1) sc.scrollBy({ top: need, behavior: RM() ? 'auto' : 'smooth' });
+    return true;
+  }
   /* A picture taller than the room above its caption: a tap on Step brings the part it just drew into view. */
   function follow() {
-    var sc = root.closest('#learnv'); if (!sc || (def.byHand && !def.follow)) return;
+    var sc = root.closest('#learnv'); if (!sc) return;
+    if (def.byHand && p && whole(sc)) return;
+    if (def.byHand && !def.follow) return;
     if (!p) { var up = root.getBoundingClientRect().top - sc.getBoundingClientRect().top; if (up < 0) sc.scrollBy({ top: up, behavior: RM() ? 'auto' : 'smooth' }); return; }
     var low = 0;
     stage.querySelectorAll('*').forEach(function (e) { if (e.getClientRects().length && !(e.matches('.sqs-sql') && !/^sheet-/.test(root.getAttribute('data-sqv') || '')) && !e.closest('.sqv-off,svg')) low = Math.max(low, e.getBoundingClientRect().bottom); });
-    var hid = low + 8 - bar.getBoundingClientRect().top;
+    var hid = low + 8 - edge(sc);
     // but never so far that the pinned caption and Step let go and slide up under the thumb
-    if (def.byHand) { var at = bar.getBoundingClientRect().top, was = bar.style.position; bar.style.position = 'static'; hid = Math.min(hid, Math.floor(bar.getBoundingClientRect().top - at) - Math.max(0, stage.offsetHeight - (parseFloat(stage.style.minHeight) || 1e9)));   /* counted at the resting height: mid-step it can be taller */ bar.style.position = was; }
+    if (def.byHand) hid = Math.min(hid, held(sc));   // counted at the resting height: mid-step it can be taller
     if (hid > 1) sc.scrollBy({ top: hid, behavior: RM() ? 'auto' : 'smooth' });
   }
   function stopIO() { if (io) { io.disconnect(); io = null; } }
