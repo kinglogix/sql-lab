@@ -447,7 +447,7 @@
     /* on the glass itself: drops when it rains, snow resting on the frame's edges */
     var on = '';
     if (wet) on += tiles('drops', Math.round(600 * k), night ? .5 : 1);
-    if (snow) q.sills.concat(q.ledges).forEach(function (e, m) { var L = e[1] - e[0], top = (m < q.sills.length ? 24 : 10) * k; on += '<path d="M' + e[0] + ' ' + (e[2] + 2) + 'V' + n(e[2] - top * .8) + 'q' + n(L * .14) + ' ' + n(-top * .7) + ' ' + n(L * .3) + ' ' + n(-top * .1) + 't' + n(L * .34) + ' ' + n(top * .1) + 't' + n(L * .36) + ' ' + n(-top * .2) + 'V' + (e[2] + 2) + 'Z" fill="' + (night ? '#aab6de' : '#f8fbfd') + '" opacity=".95"/>'; });
+    if (snow) q.sills.concat(q.ledges).forEach(function (e, m) { var top = (m < q.sills.length ? 34 : 15) * k; on += '<image href="art/wx-ledge.webp" preserveAspectRatio="none" x="' + e[0] + '" y="' + n(e[2] + 2 - top) + '" width="' + (e[1] - e[0]) + '" height="' + n(top) + '" opacity="' + (night ? .68 : 1) + '"/>'; });
     return '<clipPath id="' + id + 'gc"><path d="' + q.glass + '"/></clipPath><g class="sp-out" clip-path="url(#' + id + 'gc)">' + s + on + '</g>';
   }
   function outsideCSS(v) {

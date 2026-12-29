@@ -40,3 +40,8 @@ def fall(cols):
     return go
 tile('snow', snow, 23); tile('rain', rain, 7); tile('drops', drops, 5)
 tile('petals', fall([(246, 195, 203, 240), (251, 221, 224, 240), (238, 170, 182, 240)]), 11); tile('leaves', fall([(217, 138, 61, 240), (185, 86, 47, 240), (224, 171, 78, 240)]), 3)
+# the snow resting on a ledge: one soft drift, stretched to each ledge's length
+im = Image.new('RGBA', (400 * Z, 32 * Z), (255, 255, 255, 0)); d = ImageDraw.Draw(im)
+top = [(x, 15 - 6 * math.sin(x / 400 * math.pi * 2 + .4) - 5 * math.sin(x / 400 * math.pi * 5) * .5) for x in range(0, 401, 4)]
+d.polygon([(0, 32 * Z)] + [(x * Z, y * Z) for x, y in top] + [(400 * Z, 32 * Z)], fill=(248, 251, 253, 245))
+im.resize((400, 32), Image.LANCZOS).save(OUT / 'wx-ledge.webp', quality=86, method=6); print('ledge', (OUT / 'wx-ledge.webp').stat().st_size)

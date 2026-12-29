@@ -166,7 +166,7 @@ try:
     time.sleep(2)
     # the window picks its weather by the date: show every kind today, by day and by night
     for t in ('day', 'evening', 'night'):
-        for wx in ('clear', 'overcast', 'rain', 'snow', 'petals', 'leaves'):
+        for wx in ('clear', 'overcast', 'rain', 'snow', 'petals', 'leaves', 'snow', 'rain'):
             log(f'window: {t}, {wx}')
             page.js("(() => { const a = document.querySelector('.hroom .sart'); a.innerHTML = StudyArt.band({time:'%s', weather:'%s', season:'', reduced:false, findings:0, pins:[], files:[], laptop:'idle', width:a.clientWidth, height:a.clientHeight}); })()" % (t, wx))
             time.sleep(5)
