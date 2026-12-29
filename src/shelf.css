@@ -115,3 +115,9 @@
 #shelf .sh-tier::before{height:15px;background:linear-gradient(var(--sh-sh),transparent)}
 #shelf .sh-sign{box-shadow:4px 5px 6px var(--sh-sh)}
 #shelf .sh-it::before{content:'';position:absolute;left:14%;right:-6%;bottom:-3%;height:16%;background:radial-gradient(closest-side,var(--sh-sh),transparent)}
+
+/* which theme a tap landed on */
+#themeSay{position:fixed;z-index:400;padding:7px 13px;border-radius:999px;border:1.5px solid var(--ink,var(--line));background:var(--card);color:var(--fg);font:500 14px/1.3 'Hanken Grotesk',system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .2s}
+#themeSay.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#themeSay{transition:none}}
+@media print{#themeSay{display:none}}

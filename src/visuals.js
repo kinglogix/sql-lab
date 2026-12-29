@@ -2043,7 +2043,15 @@ var CSS = [
 '}',
 '@container (max-width:262px){.sqv-tb{--gk:.9}.sqv-tr{font-size:12px}.sqv-tc{padding:0 2px}.sqv-th{padding:2px 2px}}',
 '@container (max-width:250px){.sqv-g,.sqv-slots{grid-template-columns:1fr}}',
-'@media (max-height:900px) and (max-width:760px){.sqv-sp .sqv-tr{height:23px}.sqv-sp .sqv-tc{line-height:20px}.sqv-sp .sqv-tr+.sqv-tr{margin-top:2px}.sqv-sp .sqv-lbl{margin-bottom:0}.sqv-sp .sqv-tbh{padding-bottom:2px}.sqv-sp .sqv-arr{height:32px}.sqv-stage:has(>.sqv-sp)>.sqv-code{margin-bottom:6px;padding:4px 10px}}'
+'@media (max-height:900px) and (max-width:760px){.sqv-sp .sqv-tr{height:23px}.sqv-sp .sqv-tc{line-height:20px}.sqv-sp .sqv-tr+.sqv-tr{margin-top:2px}.sqv-sp .sqv-lbl{margin-bottom:0}.sqv-sp .sqv-tbh{padding-bottom:2px}.sqv-sp .sqv-arr{height:32px}.sqv-stage:has(>.sqv-sp)>.sqv-code{margin-bottom:6px;padding:4px 10px}}',
+/* an open fold: wide but not tall. What the step says, and its buttons, stand beside the drawing, so every row that moves is in view */
+'@media (min-width:761px) and (max-width:1100px) and (min-height:461px) and (max-height:780px){',
+' .reader .sqv{display:grid;grid-template-columns:minmax(0,1fr) 210px;column-gap:18px;margin:0;padding:8px 6px}.reader .sqv>*{grid-column:1/-1;min-width:0}',
+' .reader .sqv>.sqv-stage{grid-column:1;container-type:inline-size;margin-bottom:0}',
+' .reader .sqv>.sqv-bar{grid-column:2;position:sticky;top:12px;bottom:auto;align-self:start;margin:0!important;z-index:1;padding:4px 0 4px 16px;flex-flow:column;align-items:flex-start;gap:12px;border-top:0;border-left:1.5px dashed color-mix(in srgb,$ink 18%,transparent);border-radius:0}',
+' .reader .sqv>.sqv-bar .sqv-ph{flex:none;font-size:15px;line-height:1.45;align-items:flex-start}.reader .sqv>.sqv-bar .sqv-btns{margin:0 0 0 -4px;flex-wrap:wrap}.reader .sqv-hand .sqv-btn.sqv-step{min-height:44px}',
+' .reader .sqv-hand>.sqv-stage:has(>.sqs-sql){display:flex;flex-direction:column}.reader .sqv-hand>.sqv-stage:has(>.sqs-sql)>*{width:100%;box-sizing:border-box}.reader .sqv-hand>.sqv-stage>.sqs-sql{order:2;margin:8px auto 0!important}',
+'}',
 ].join('\n').replace(/\$([a-z]+)/g, 'var(--sqv-$1)'); // $ac = var(--sqv-ac)
 
 function inject() {

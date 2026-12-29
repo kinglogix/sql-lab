@@ -26,7 +26,11 @@ var T=window.SQLTheme={
   classic:function(){return g('classicTheme',false)===true},
   autoNight:function(){var h=new Date().getHours();return h<7||h>=19},
   isNight:function(){var p=T.pref();return p==='auto'?T.autoNight():p==='night'},
-  apply:function(){var n=T.isNight(),c=T.classic();r.classList.toggle('lofi',!c);r.classList.toggle('lofi-day',!c&&!n);r.classList.toggle('lofi-night',!c&&n);r.classList.toggle('theme-dark',c&&n);r.setAttribute('data-themepref',T.pref());return n}};
+  apply:function(){var n=T.isNight(),c=T.classic();r.classList.toggle('lofi',!c);r.classList.toggle('lofi-day',!c&&!n);r.classList.toggle('lofi-night',!c&&n);r.classList.toggle('theme-dark',c&&n);r.setAttribute('data-themepref',T.pref());return n},
+  // a tap on the button says which of the three it landed on, for a moment (the button's own label tells a screen reader)
+  say:function(b){var d=document,e=d.getElementById('themeSay')||d.body.appendChild(d.createElement('div')),q=b.getBoundingClientRect(),w=d.documentElement.clientWidth;e.id='themeSay';e.setAttribute('aria-hidden','true');
+    e.textContent={auto:'Auto: follows the time of day',day:'Day',night:'Night'}[T.pref()];e.className='on';e.style.top=(q.bottom+6)+'px';e.style.right=Math.max(10,w-q.right)+'px';
+    clearTimeout(T.t);T.t=setTimeout(function(){e.className=''},1600)}};
 T.apply();})();
 </script>
 <!-- A brand-new learner's first screen (src/shelf.js): everything it needs is here, above the rest of the app, so it is live from the first bytes. -->
@@ -511,6 +515,13 @@ body.kbsnap .app.duo.v-practice main>.qcard:not(.lwu){position:fixed;z-index:71;
 body.kbsnap .app.duo.v-practice main>.qcard::after{content:none}
 body.kbsnap .app.duo.v-practice .qcard .qtop{display:none}
 body.kbsnap .app.duo.v-practice main:has(.kbtiny)>.qcard:not(.lwu){height:var(--kbcode)}
+/* the same everywhere else SQL is written (a lesson, today's story, a case, the sandbox): the whole question on the left, Check under it */
+.app.duo:not(.v-practice) .editor-wrap.kbsnap{--qw:38%}
+.app.duo:not(.v-practice) .editor-wrap.kbsnap :is(.CodeMirror,.edbar){margin-left:var(--qw)}
+.app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar{position:absolute;left:0;top:0;width:var(--qw);height:var(--kbcode);display:flex!important;flex-flow:column;align-items:stretch;flex-wrap:nowrap;border-bottom:0;border-right:1.5px solid var(--line);padding:10px 12px 6px max(12px,env(safe-area-inset-left,0px))}
+.app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar :is(.tysum,.tyret){display:none}
+.app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar .tyfull{display:block!important;order:-1;flex:1 1 0;min-height:0;max-height:none;border-top:0;padding:0 2px;font-size:15.5px;white-space:pre-line}
+.app.duo:not(.v-practice) .editor-wrap.kbsnap.kbtiny>.tybar .btn{display:none}
 /* a phone on its side */
 @media (max-height:460px){
   .app.duo>header{padding-block:4px}
@@ -545,6 +556,9 @@ body.kbsnap .runset{display:none!important}
 @media (max-height:440px){.tyfull{max-height:68px}}
 .tyret{flex:0 0 100%;min-width:0;display:flex;align-items:center;gap:6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding:0 4px 1px;margin-top:-3px}
 .tyret[hidden],.tyfull[hidden]{display:none} .tyret>*{flex:none}
+/* the sentence that says what to return wraps: the last column it names is as important as the first */
+.tyret:has(>.said){white-space:normal;overflow-x:visible} .tyret>.said{flex:0 1 auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.kbshort .tyret>.said{-webkit-line-clamp:1}
 .tyret .lbl{font-size:12px;color:var(--muted)} .tyret .said{font:13px/1.5 var(--sans);color:var(--fg)} .tyret .rcol{padding-block:0}
 .editor-wrap.kbsnap>.tybar{display:flex}
 .editor-wrap.kbsnap>.tybar .tyrun{display:none}
@@ -3462,7 +3476,8 @@ function typingBar(wrap, o){
   wrap.prepend(bar);
   // cols: the Return names, where the screen has them; otherwise the sentence that lists them.
   return (name, text, cols) => { label.textContent = name; const plain = text.replace(/[*`]/g, ''); line.textContent = plain; full.textContent = plain; full.hidden = true; more.setAttribute('aria-expanded', 'false');
-    const said = cols?.length ? '' : returnLine(plain);
+    const lines = plain.trim().split(/(?<=[.?!])\s+|\n+/);   // no sentence that lists columns: the last one is what to do
+    const said = cols?.length ? '' : returnLine(plain) || (lines.length > 1 && lines.at(-1).length > 24 ? lines.at(-1) : '');
     ret.replaceChildren(...(cols?.length ? [el('span',{class:'lbl',text:'Return:'}), ...cols.map(c => el('span',{class:'rcol',text:c}))] : said ? [el('span',{class:'said',text:said})] : []));
     ret.hidden = !ret.childElementCount; ret.scrollLeft = 0; };
 }
@@ -5209,7 +5224,7 @@ function wire(){
     if (k==='path') { closeTutor(); closeDrawer(); go('path'); return; }
     if (k==='practice') { const over = $('#drawer').classList.contains('open') || !$('#tutor').hidden; closeDrawer(); closeTutor(); if (over && ['practice','drill','sandbox'].includes(view)) { closeOverlays(); return; } practiceHome(); return; }
     if (k==='lessons') { closeDrawer(); closeTutor(); $('#rail').classList.add('open'); setBnav('lessons'); const c = $('.exbtn.cur'); if (c) c.scrollIntoView({block:'center'}); } else openDrawer(k); });
-  $('#themeBtn').onclick = () => { setTheme(themeNext()); snd(SQLTheme.isNight() ? 'toggle_off' : 'toggle_on'); }; syncThemeBtn();
+  $('#themeBtn').onclick = () => { setTheme(themeNext()); SQLTheme.say($('#themeBtn')); snd(SQLTheme.isNight() ? 'toggle_off' : 'toggle_on'); }; syncThemeBtn();
   setInterval(() => { const was = document.documentElement.className; SQLTheme.apply(); if (document.documentElement.className !== was) { syncThemeBtn(); skyThemeChanged(); } }, 60000);
   $('#dsBtn').onclick = ev => { ev.stopPropagation(); $('#dspop').hidden ? openDsPop() : closeDsPop(); };
   document.addEventListener('click', ev => { if (!$('#dspop').hidden && !ev.target.closest('#dspop')) closeDsPop(); });

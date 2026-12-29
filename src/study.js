@@ -300,14 +300,20 @@
           const q = el('section',{class:'hcard dayreward',id:'findRead','aria-label':'What it shows'}, el('span',{class:'heyebrow',text:'✓ Your query is right'}), el('p',{class:'sask',text:f.read.ask}));
           slot.append(q);
           const r = runOn(f.evidence.sql);
-          if (!r.error) q.querySelector('.sask').before(el('p',{class:'sproofk',text:'The study’s table, to compare with'}), el('p',{class:'sproofh',text:f.evidence.title}), gridWrapOf(r), el('details',{class:'sproof'}, el('summary',{text:'The query behind this table'}), lpre(f.evidence.sql)));
+          if (!r.error) q.querySelector('.sask').before(el('div',{class:'sproofs'}, el('div',{class:'sproofc'}, el('p',{class:'sproofk',text:'The study’s table, to compare with'}), el('p',{class:'sproofh',text:f.evidence.title}), gridWrapOf(r), el('details',{class:'sproof'}, el('summary',{text:'The query behind this table'}), lpre(f.evidence.sql)))));
           // what they wrote comes first, under its own name; the study's table is somebody else's query and says so
           setTimeout(() => {
             const g = q.isConnected && [...slot.parentNode.querySelectorAll('.gridwrap')].find(x => !q.contains(x)), k = q.querySelector('.sproofk'); if (!g || !k) return;
             const rowsOf = x => [...x.querySelectorAll('tbody tr')].map(t => t.textContent).sort().join('|'), n = g.querySelectorAll('tbody tr').length;
             if (rowsOf(g) === rowsOf(q.querySelector('.gridwrap'))) { k.textContent = 'Your result'; return; }
             const mine = g.cloneNode(true); mine.classList.add('smine'); mine.setAttribute('aria-label', 'Your result');
-            k.before(el('p',{class:'sproofk',text:`Your result · ${plural(n, 'row')}`}), mine);
+            const study = q.querySelector('.sproofc'), box = study.parentNode; box.classList.add('two');
+            box.prepend(el('div',{class:'sproofc'}, el('p',{class:'sproofk',text:`Your result · ${plural(n, 'row')}`}), mine));
+            // the same rows under fewer headings: on a phone the study's copy folds away, so the question is next
+            const cells = x => [...x.querySelectorAll('tbody tr')].map(t => [...t.cells].map(d => d.textContent)), own = cells(g), theirs = cells(study.querySelector('.gridwrap'));
+            if (innerWidth < 761 && own.length === theirs.length && theirs.every(t => own.some(o => t.every(v => o.includes(v))))) {
+              const fold = el('details',{class:'sproof ssame'}, el('summary',{text:`The study’s table shows the same ${plural(n, 'row')}`})); study.replaceWith(fold); k.remove(); fold.append(study);
+            }
           }, 0);
           choose(q, f.read.options, null, i => { putFind(c, f, {read:i}); setTimeout(() => reward(slot, true), skyRM() ? 0 : 900); });
           if (fresh) requestAnimationFrame(() => q.scrollIntoView({block:'start', behavior: skyRM() ? 'auto' : 'smooth'}));

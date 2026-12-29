@@ -53,7 +53,7 @@ const AGAIN = {
   distinct:'Three customers in Paris give Paris three times. How would you ask for it just once?', where:'Take one row you got and shouldn’t have. Which column shows it doesn’t belong?', having:'Take one group you got and shouldn’t have. Look at its count or total: what limit would leave it out?',
   or:'A row passes the first test and fails the second. With OR it stays. Should it?', and:'A row passes the first test and fails the second. With AND it goes. Should it?',
   top:'Sorted 1, 2, 3, the first row is the smallest. Is the smallest what the question wants first?', edge:'Say the limit is 20 and a row has exactly 20. Does the question’s wording let it in?',
-  group:'Read the question for “each” or “per”. The word after it is what one row should stand for.', frame:'For three days in all, count today as one. How many are left to come from before?', star:'You used it in your very first query, right after SELECT.'};
+  group:'Read the question for “each” or “per”. The word after it is what one row should stand for.', frame:'For three days in all, count today as one. How many are left to come from before?', column:'Go through what the task wants to see, one thing at a time. Which one has no column in your result?', star:'You used it in your very first query, right after SELECT.'};
 const WORD_DOES = {WHERE:'WHERE decides which rows to keep.', SELECT:'SELECT picks the columns to show.', FROM:'FROM says which table to read.', 'ORDER BY':'ORDER BY sorts the rows.', 'GROUP BY':'GROUP BY makes one row for each group.', HAVING:'HAVING tests a whole group, after grouping.', TOP:'TOP keeps the first rows.', DISTINCT:'DISTINCT shows repeated rows once.', JOIN:'JOIN brings in a second table.', ON:'ON says how two tables match.', ASC:'ASC sorts from the smallest up.', DESC:'DESC sorts from the largest down.', AND:'AND needs both tests to pass.', OR:'OR needs either test to pass.', COUNT:'COUNT counts rows.', SUM:'SUM adds values up.', AVG:'AVG finds the average.', MIN:'MIN finds the smallest.', MAX:'MAX finds the largest.', 'LEFT JOIN':'LEFT JOIN keeps every row of the first table.', UNION:'UNION stacks two lists and drops repeats.', 'UNION ALL':'UNION ALL stacks two lists and keeps repeats.', RANK:'RANK leaves gaps after a tie.', DENSE_RANK:'DENSE_RANK leaves no gaps after a tie.', ROW_NUMBER:'ROW_NUMBER gives every row its own number.', LAG:'LAG looks at the row before.', LEAD:'LEAD looks at the row after.'};
 function coach(sql, ref, got, exp, again){ const c = coachOn(sql, ref, got, exp); return c ? (again && AGAIN[c[0]]) || c[1] : ''; }
 const coachHasMore = (sql, ref, got, exp) => { const c = coachOn(sql, ref, got, exp); return !!(c && AGAIN[c[0]]); };
@@ -75,6 +75,17 @@ function coachOn(sql, ref, got, exp){
   if (fewer && both(/\bWHERE\b/) && n(b, /\bOR\b/g) > n(a, /\bOR\b/g)) return ['and', 'AND keeps a row only when it passes both tests. Is passing one enough here?'];
   if (both(/\bTOP\b/) && / DESC\b/.test(b) !== / DESC\b/.test(a)) return ['top', 'TOP takes rows from the start of the list. Which end of the sort comes first?'];
   if ((more || fewer) && Math.abs(got.rows.length - exp.rows.length) < exp.rows.length / 2 + 2 && n(a, /[<>]=/g) !== n(b, /[<>]=/g) && n(a, /[<>]/g) === n(b, /[<>]/g)) return ['edge', 'Look at the limit itself. Should a row exactly on it count?'];
+  const odd = oddColumn(got, exp);   // everything else matches: no sorting or filtering will mend this one
+  if (odd != null) return ['column', `Your other column${got.columns.length > 2 ? 's match' : ' matches'} the task. Is ${odd} what it asks for?`];
   return null;
+}
+/* The one column that holds something else, when the row count and every other column are right. */
+function oddColumn(got, exp){
+  const n = got.columns.length; if (n < 2 || n !== exp.columns.length || got.rows.length !== exp.rows.length || !got.rows.length) return null;
+  const bag = (r, i) => r.rows.map(x => x[i] == null ? '\u0000' : typeof x[i] === 'number' ? x[i].toFixed(2) : String(x[i]).trim().toLowerCase()).sort().join('\u0001');
+  const want = exp.columns.map((c, i) => bag(exp, i)), odd = [];
+  got.columns.forEach((c, i) => { const j = want.indexOf(bag(got, i)); if (j >= 0) want.splice(j, 1); else odd.push(i); });
+  if (odd.length !== 1) return null;
+  const name = got.columns[odd[0]]; return name && !/no column name/i.test(name) ? name : `column ${odd[0] + 1}`;
 }
 window.__coach = coach;   // test hook
