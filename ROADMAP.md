@@ -1,5 +1,7 @@
 # SQL Lab roadmap
 
+**Next update, small things (noted 2026-12-28, not built yet).** The theme button says what it did: a small note for a second or two on each tap ("Auto: follows the time of day", "Day", "Night"). On a phone nothing names the half circle today, and Auto looks the same as Day or Night.
+
 **2026-12-28, ready for real learners (fourth outside review, 8.2/10).** "Query correct" and finding the answer are two steps (`T.finding`, `findOpen`), with a quiet Skip; a task skipped after a miss is kept (`left` in the lesson record) and offered again in Practice; a wrong column order names the column, not the order; each placement card names a skill and its lesson (`skill`, `lesson` in `placement.json`); "Case files" on the study card; Home says the next small step first; wide tables fade at the edge. Test: `test/pilot_fixes.py`. Next: 5 to 10 people for two weeks, then decide from what they do.
 
 **2026-12-27, painted rooms and a softer Sky (released 2026-12-27).** The study and Home are painted pictures (`src/art/`, made by Codex, branch `codex/art-layers`) with everything that changes drawn on top by `src/study_art.js`: notes, folders, screen, steam, and life outside the glass (rain, snow, clouds, birds, city lights, leaves, petals). Day, evening, night; tall, wide and Home shapes. Sky (`src/sky.js`) has soft light instead of outlines in every pose and one drawing everywhere. On an unfolded phone the three places are on the first screen. Later, if wanted: lesson pictures in the same style, a small Christmas tree.
