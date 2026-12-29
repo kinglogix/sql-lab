@@ -1,6 +1,6 @@
 # SQL Lab roadmap
 
-**Next update, small things (noted 2026-12-28, not built yet).** The theme button says what it did: a small note for a second or two on each tap ("Auto: follows the time of day", "Day", "Night"). On a phone nothing names the half circle today, and Auto looks the same as Day or Night.
+**The wide Fold, and small things (built 2026-12-28, not live yet).** While typing in a lesson, story or case on an open fold the whole question stands beside the code with Check under it; on roomy phones the sentence that says what to do wraps. Lesson pictures on an open fold put the step's words and buttons beside the drawing. A wrong column gets a question about that column, not about sorting. In a case the learner's result and the study's table stand side by side, or the repeat folds away on a phone. Home keeps Start and today's story both in view. The theme button says where a tap landed. Test: `test/fold_wide.py`.
 
 **2026-12-28, ready for real learners (fourth outside review, 8.2/10).** "Query correct" and finding the answer are two steps (`T.finding`, `findOpen`), with a quiet Skip; a task skipped after a miss is kept (`left` in the lesson record) and offered again in Practice; a wrong column order names the column, not the order; each placement card names a skill and its lesson (`skill`, `lesson` in `placement.json`); "Case files" on the study card; Home says the next small step first; wide tables fade at the edge. Test: `test/pilot_fixes.py`. Next: 5 to 10 people for two weeks, then decide from what they do.
 
