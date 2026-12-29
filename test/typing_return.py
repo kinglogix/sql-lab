@@ -33,8 +33,9 @@ async def run(b, url, size, where):
     cm = pg.locator(wrap + ' .CodeMirror')
     ret = f'{wrap} > .tybar > .tyret'
     check(await seen_in(pg, ret, visible), f'{tag}: the names to return are above the editor')
-    info = await pg.evaluate("s => { const e = document.querySelector(s); return {h: e.offsetHeight, t: e.textContent, scrolls: getComputedStyle(e).overflowX}; }", ret)
-    check(info['h'] <= 32 and info['scrolls'] == 'auto' and 'Return' in info['t'], f'{tag}: one thin row that scrolls {info}')
+    info = await pg.evaluate("s => { const e = document.querySelector(s); const d = e.querySelector('.said'); return {h: e.offsetHeight, t: e.textContent, scrolls: getComputedStyle(e).overflowX, cut: !!d && (d.scrollHeight > d.clientHeight + 1 || d.scrollWidth > d.clientWidth + 1)}; }", ret)
+    if visible >= 430 and 'practice' not in tag: check(info['h'] <= 66 and not info['cut'] and 'Return' in info['t'], f'{tag}: there is room, so all of it shows {info}')
+    else: check(info['h'] <= 32 and info['scrolls'] == 'auto' and 'Return' in info['t'], f'{tag}: one thin row that scrolls {info}')
     async def fit():
         return await pg.evaluate("""s => { const cm = document.querySelector(s + ' .CodeMirror').CodeMirror, r = cm.getScrollerElement().getBoundingClientRect();
             const bar = [...document.querySelectorAll('.keybar')].find(e => e.offsetParent).getBoundingClientRect(), tb = document.querySelector(s + ' > .tybar').getBoundingClientRect();

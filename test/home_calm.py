@@ -120,7 +120,7 @@ async def main(url):
             check(await pg.locator('.data-start button').count() == 1 and await seen(pg, '.data-start .sky .sky-c'), f'{size}: chapter done, Sky and one button')
             check(not await pg.evaluate(CARDS), f'{size}: Sky inside the done card {await pg.evaluate(CARDS)}')
             await shot(pg, f'{size}-chapter-done')
-            await pg.click('[data-chapter-action=lesson]'); await pg.wait_for_selector('#learnv .lex')
+            await pg.click('[data-chapter-action=lesson]'); await pg.wait_for_selector('#learnv .lcard .sqv')
             check('fq-01' in await pg.evaluate('location.hash'), f'{size}: goes to Lesson 1')
             check(not pg.errs, f'{size}: chapter without errors {pg.errs}'); await pg.context.close()
         # the editor's toolbar room: whatever its width, nothing sits on a button or the chalk writing

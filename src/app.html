@@ -557,8 +557,8 @@ body.kbsnap .runset{display:none!important}
 .tyret{flex:0 0 100%;min-width:0;display:flex;align-items:center;gap:6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding:0 4px 1px;margin-top:-3px}
 .tyret[hidden],.tyfull[hidden]{display:none} .tyret>*{flex:none}
 /* the sentence that says what to return wraps: the last column it names is as important as the first */
-.tyret:has(>.said){white-space:normal;overflow-x:visible} .tyret>.said{flex:0 1 auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-.kbshort .tyret>.said{-webkit-line-clamp:1}
+.kbtall .tyret:has(>.said){white-space:normal;overflow-x:visible} .kbtall .tyret>.said{flex:0 1 auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.editor-wrap:not(.kbtall) .tyret:has(>.tylast){display:none}   /* little room: the code keeps it */
 .tyret .lbl{font-size:12px;color:var(--muted)} .tyret .said{font:13px/1.5 var(--sans);color:var(--fg)} .tyret .rcol{padding-block:0}
 .editor-wrap.kbsnap>.tybar{display:flex}
 .editor-wrap.kbsnap>.tybar .tyrun{display:none}
@@ -3477,8 +3477,8 @@ function typingBar(wrap, o){
   // cols: the Return names, where the screen has them; otherwise the sentence that lists them.
   return (name, text, cols) => { label.textContent = name; const plain = text.replace(/[*`]/g, ''); line.textContent = plain; full.textContent = plain; full.hidden = true; more.setAttribute('aria-expanded', 'false');
     const lines = plain.trim().split(/(?<=[.?!])\s+|\n+/);   // no sentence that lists columns: the last one is what to do
-    const said = cols?.length ? '' : returnLine(plain) || (lines.length > 1 && lines.at(-1).length > 24 ? lines.at(-1) : '');
-    ret.replaceChildren(...(cols?.length ? [el('span',{class:'lbl',text:'Return:'}), ...cols.map(c => el('span',{class:'rcol',text:c}))] : said ? [el('span',{class:'said',text:said})] : []));
+    const lists = cols?.length ? '' : returnLine(plain), said = lists || (cols?.length ? '' : lines.length > 1 && lines.at(-1).length > 24 ? lines.at(-1) : '');   // .tylast below
+    ret.replaceChildren(...(cols?.length ? [el('span',{class:'lbl',text:'Return:'}), ...cols.map(c => el('span',{class:'rcol',text:c}))] : said ? [el('span',{class: lists ? 'said' : 'said tylast',text:said})] : []));
     ret.hidden = !ret.childElementCount; ret.scrollLeft = 0; };
 }
 /* Tab indents, so a keyboard user needs a way out: Escape, then Tab or Shift + Tab (that one Tab only; anything else cancels it).

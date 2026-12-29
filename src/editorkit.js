@@ -722,7 +722,7 @@ function attach(cm, o){
   function kbLost(){ const vv = win.visualViewport; return vv ? Math.max(0, baseH - vv.height) : 0; }
   function exitSnap(){
     if (!snapped) return; snapped = false; const card = o.card && o.card();
-    if (card) { card.classList.remove('kbsnap', 'kbshort', 'kbtiny'); card.style.top = card.style.height = ''; }
+    if (card) { card.classList.remove('kbsnap', 'kbshort', 'kbtiny', 'kbtall'); card.style.top = card.style.height = ''; }
     doc.body.classList.remove('kbsnap'); o.onLayout && o.onLayout(); schedule();
   }
   function snapCheck(){
@@ -731,7 +731,7 @@ function attach(cm, o){
     if (!want) return exitSnap();
     if (!snapped) { snapped = true; card.classList.add('kbsnap'); doc.body.classList.add('kbsnap'); }
     // little height left (a fold opened wide, a phone on its side): the code comes first, see .kbshort in app.html
-    card.classList.toggle('kbshort', vv.height < 360); card.classList.toggle('kbtiny', vv.height < 230);
+    card.classList.toggle('kbshort', vv.height < 360); card.classList.toggle('kbtiny', vv.height < 230); card.classList.toggle('kbtall', vv.height >= 430);   // room for the sentence that says what to return
     card.style.top = vv.offsetTop + 'px'; card.style.height = vv.height + 'px';
     const strip = card.querySelector('.edbar'); const ask = card.querySelector('.tybar'); const kept = [...card.querySelectorAll('[data-kbkeep]')].reduce((n, x) => n + x.offsetHeight, 0);   // anything the card wants left on screen
     const used = kept + (ask && win.getComputedStyle(ask).position !== 'absolute' ? ask.offsetHeight : 0) + (strip ? strip.offsetHeight : 0) + A().offsetHeight + 4;

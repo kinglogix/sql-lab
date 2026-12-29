@@ -27,7 +27,7 @@ def check_typing(page, wrap, visible, label, label_text):
     assert b['y'] + b['height'] <= ed['y'] + 1, (label, 'bar over editor', b, ed)
     assert c['y'] + c['height'] <= k['y'], (label, 'Check over keys', c, k)
     assert k['y'] + k['height'] <= visible + 1, (label, 'keys below the keyboard', k, visible)
-    assert box(bar.locator('.tysum'))['height'] >= 40 and box(bar)['height'] <= 82, label   # the question line and the thin Return row
+    assert box(bar.locator('.tysum'))['height'] >= 40 and box(bar)['height'] <= (82 if visible < 430 else 124), label   # the question line and the Return row: thin, or up to three lines where there is room
     # tap to read the whole question, without losing the keyboard
     bar.locator('.tysum').tap()
     expect(bar.locator('.tyfull')).to_be_visible()
