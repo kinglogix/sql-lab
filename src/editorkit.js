@@ -285,6 +285,10 @@ function attach(cm, o){
   const mk = (label, cls, title, into) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'kk ' + (cls || ''); b.textContent = label; if (title) b.setAttribute('aria-label', title); (into || row).append(b); return b; };
   const pad = mk('‹  ·  ›', 'pad', 'Move the cursor: tap the left or right side, or drag like a trackpad'); keysLine.insertBefore(pad, row);
   const sep = into => { const s = doc.createElement('span'); s.className = 'kbsep'; s.setAttribute('aria-hidden', 'true'); (into || row).append(s); };
+  // a small arrow at the end of a row while it has more keys to the right
+  const moreKeys = r => { const look = () => r.parentNode && r.parentNode.classList.toggle('more', r.scrollWidth - r.clientWidth - r.scrollLeft > 6); r.addEventListener('scroll', look, {passive: true});
+    if (win.ResizeObserver) new win.ResizeObserver(look).observe(r); if (win.MutationObserver) new win.MutationObserver(() => (win.requestAnimationFrame || setTimeout)(look)).observe(r, {childList: true}); };
+  moreKeys(wordsRow); moreKeys(row);
   let wordsShown = null;
   const met = () => { let m = null; try { m = o.words && o.words(); } catch (e) {} return m; };   // {has(word), key} or null for every word
   function renderWords(prefix){
@@ -718,21 +722,29 @@ function attach(cm, o){
   // keyboard (e.g. the Claude app) nothing changes.
   let baseH = win.innerHeight, snapped = false;
   let baseW = win.innerWidth;   // a new width is a fold or a turn: measure the keyboard against the new screen
-  onGlobal(win, 'resize', () => { if (!focused || win.innerWidth !== baseW) baseH = win.innerHeight; baseW = win.innerWidth; });
+  let lastH = win.innerHeight, lost = 0;   // lost: what the keyboard took the last time the editor sat on it
+  /* Folded or unfolded in the middle of a line. The new height alone cannot say whether the keyboard is still up, so it is compared with the
+     screen's own height; where the two are always equal (a preview), with the shapes a phone has without a keyboard. */
+  const stillUp = (w, h) => { const sh = win.screen ? win.screen.height : 0; return sh > h + 40 ? h < sh * .82 : h / w < (w < 600 ? 1.4 : w < 760 ? 1 : .645); };
+  onGlobal(win, 'resize', () => { const w = win.innerWidth, h = win.innerHeight;
+    if (w !== baseW) baseH = focused && lost > 120 && stillUp(w, h) ? h + Math.max(140, Math.min(lost, win.screen && win.screen.height > h + 140 ? win.screen.height - h : lost)) : h;
+    else if (!focused || h > lastH + 120) baseH = h;   // a tall jump at the same width: the keyboard closed
+    baseW = w; lastH = h; });
   function kbLost(){ const vv = win.visualViewport; return vv ? Math.max(0, baseH - vv.height) : 0; }
   function exitSnap(){
-    if (!snapped) return; snapped = false; const card = o.card && o.card();
-    if (card) { card.classList.remove('kbsnap', 'kbshort', 'kbtiny', 'kbtall'); card.style.top = card.style.height = ''; }
+    if (!snapped) return; snapped = false; if (!focused) lost = 0; const card = o.card && o.card();
+    if (card) { card.classList.remove('kbsnap', 'kbshort', 'kbtiny', 'kbtall', 'kbwrap'); card.style.top = card.style.height = ''; }
     doc.body.classList.remove('kbsnap'); o.onLayout && o.onLayout(); schedule();
   }
   function snapCheck(){
     const card = o.card && o.card(); const vv = win.visualViewport;
     const want = !!(card && vv && focused && coarse.matches && barWanted() && kbLost() > 120);
     if (!want) return exitSnap();
-    if (!snapped) { snapped = true; card.classList.add('kbsnap'); doc.body.classList.add('kbsnap'); }
+    lost = kbLost(); if (!snapped) { snapped = true; card.classList.add('kbsnap'); doc.body.classList.add('kbsnap'); }
     const inset = win.SQLNative ? win.SQLNative.insetTop() : 0, top = vv.offsetTop + inset, room = vv.height - inset;   // the app draws under the status bar
     // little height left (a fold opened wide, a phone on its side): the code comes first, see .kbshort in app.html
-    card.classList.toggle('kbshort', room < 360); card.classList.toggle('kbtiny', room < 230); card.classList.toggle('kbtall', room >= 430);   // room for the sentence that says what to return
+    card.classList.toggle('kbshort', room < 360); card.classList.toggle('kbtiny', room < 230); card.classList.toggle('kbtall', room >= 430);   // room for the strip above the code
+    card.classList.toggle('kbwrap', room >= 430 || (room >= 370 && win.innerWidth >= 440));   // and for the whole sentence that says what to return
     card.style.top = top + 'px'; card.style.height = room + 'px';
     const strip = card.querySelector('.edbar'); const ask = card.querySelector('.tybar'); const kept = [...card.querySelectorAll('[data-kbkeep]')].reduce((n, x) => n + x.offsetHeight, 0);   // anything the card wants left on screen
     const used = kept + (ask && win.getComputedStyle(ask).position !== 'absolute' ? ask.offsetHeight : 0) + (strip ? strip.offsetHeight : 0) + A().offsetHeight + 4;

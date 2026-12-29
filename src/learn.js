@@ -259,6 +259,17 @@ function lessonReveal(wrap){   // keep the focused editor (with its key bar) abo
   d = Math.min(d, r.top - top); if (d > 0) sc.scrollTop += d;
 }
 // The key bar's words for the lesson this editor belongs to (worked out when the editor is made). Sandbox and reports keep all.
+/* A number box or a blank in a lesson, with the keyboard up: the lesson's header steps aside, the box and the line it answers stand above Check. */
+{ let tall = {}, on = false;
+  const vh = () => window.visualViewport ? visualViewport.height : innerHeight, field = () => { const a = document.activeElement; return a && a.matches && a.matches('#learnv :is(.pin,.blank)') ? a : null; };
+  const look = () => { const f = field(), w = innerWidth, h = vh(); if (!f) tall[w] = Math.max(tall[w] || 0, h);
+    const full = tall[w] || (screen.height > h + 40 ? screen.height : 0), up = !!f && matchMedia('(pointer:coarse)').matches && (full ? h < full - 120 : h / w < (w < 600 ? 1.4 : w < 760 ? 1 : .645));
+    if (up !== on) { on = up; document.body.classList.toggle('fieldup', up); }
+    if (!up) return;
+    requestAnimationFrame(() => { const sc = $('#learnv'), foot = [...document.querySelectorAll('#mnext,.reader>.lfoot')].find(e => e.offsetHeight), ask = f.closest('.task')?.querySelector('.ask'); if (!f.isConnected || !sc) return;
+      const top = sc.getBoundingClientRect().top + 8, low = Math.min(vh(), foot ? foot.getBoundingClientRect().top : 1e9) - 14, r = (f.closest('.plab,li') || f).getBoundingClientRect(), a = ask ? ask.getBoundingClientRect().top : r.top;
+      sc.scrollTop += r.bottom - a <= low - top ? a - top : r.bottom - low; }); };
+  document.addEventListener('focusin', () => { look(); setTimeout(look, 350); }); document.addEventListener('focusout', () => setTimeout(look, 60)); addEventListener('resize', look); window.visualViewport?.addEventListener('resize', look); look(); }
 function lessonWords(){
   if (view !== 'learn' || store.get('level', null) === 'regular' || !store.get('level', null)) return undefined;
   const c = LRN.cur, x = c && c.lid && lmetaOf(c.lid), q = x && nwQ(); if (!q) return undefined;
@@ -291,7 +302,7 @@ function mkEditor(host, value, onRun, o={}){
       },
       onStrictHint: () => {}});
     const c = m.cm; kit = m.kit;
-    if (o.typing) typingBar(wrap(), {cm:() => c, check:o.typing.check})(o.typing.label, o.typing.text);
+    if (o.typing) typingBar(wrap(), {cm:() => c, check:o.typing.check, tables:o.typing.tables})(o.typing.label, o.typing.text, null, o.typing.whole);
     if (draft?.cursor) c.setCursor(draft.cursor, null, {scroll:false});
     const readDraft = () => ({sql:c.getValue(), cursor:c.getCursor()});
     if (o.onDraft) {
@@ -602,7 +613,7 @@ function renderTask(b, opts={}){
       inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); T.check(); } });
       ctl.append(el('label',{class:'plab'}, el('span',{text:lab}), inp)); pick = () => inp.value;
     }
-    box.append(ctl, fb);
+    box.append(ctl, fb); if (b.ask !== 'choice') box.classList.add('tnum');
     T.check = () => {
       if (T.attempted && !T.again) return T.ok;
       if (canRetry && !T.attempted) {
@@ -674,7 +685,7 @@ function renderTask(b, opts={}){
   } else if (b.type === 'write') {
     const host = el('div',{class:'lcm'}); const out = el('div',{class:'wout'}); let ed;
     const run = part => { out.textContent = ''; out.append(resultBox(runOn(typeof part === 'string' ? part : ed.get()), {max:20})); lreveal(out); };
-    const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:'Blank editor · Northwind'}), el('button',{class:'btn ghost',text:'Run ▶',onclick:run}));
+    const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:'Blank editor · Northwind'}), el('button',{class:'btn ghost runb',text:'Run ▶',onclick:run}));
     if (b.table) box.append(peek());
     { const tn = b.tables || tablesIn(sqlText(b.solution)); if (tn.length) { const tc = el('div',{class:'chips ltables'}, el('span',{class:'lbl',text:'Tables:'})); tn.forEach(t => tc.append(el('button',{class:'chip',text:t,title:'Peek at this table: its columns and a few rows',onclick:() => showTable(t)}))); box.append(tc); } }
     if (opts.bring) box.append(el('button',{class:'btn ghost bring',type:'button',text:`Bring in my query from task ${opts.bring.n}`,onclick:() => {

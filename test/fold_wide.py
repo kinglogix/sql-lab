@@ -74,6 +74,50 @@ async def step_shows_all(b, url):   # the first Step brings the whole picture, d
             check(sql['b'] <= low + 2 and sql['t'] >= top['t'], f'{lid} {size}: after Step its SQL is in view ({sql["b"]:.0f} of {low:.0f})')
             check(abs(now['t'] - was['t']) <= 6, f'{lid} {size}: Step stays where it was ({was["t"]:.0f} -> {now["t"]:.0f})'); await pg.context.close()
 
+CMV = "[...document.querySelectorAll('.CodeMirror')].find(e => e.offsetParent).CodeMirror"
+async def fold_typing(b, url):   # opened and closed in the middle of a word: still typing, the caret and the keys in view
+    H.SIZES.update({'U1': (411, 960), 'U1k': (411, 560), 'U2k': (954, 450), 'W1k': (475, 390), 'W2k': (933, 313), 'W3k': (704, 540), 'N': (412, 915), 'Nk': (412, 480)})
+    for full, seq in (('U1', ('U1k', 'U2k', 'U1k')), ('A', ('W1k', 'W2k', 'W1k')), ('B', ('W2k', 'W3k', 'W2k'))):
+        pg = await open_(b, url, full, MID, 'practice'); await pg.evaluate(CMV + '.focus()')
+        await pg.evaluate(CMV + ".setValue('SELECT CompanyName\\nfrom Supp');" + CMV + '.setCursor(1, 9)')
+        for k in seq:
+            await resize(pg, k); await pg.wait_for_timeout(300)
+            r = await pg.evaluate("(() => { const c = %s, at = c.charCoords(c.getCursor(), 'window'), k = [...document.querySelectorAll('.keybar')].find(e => e.offsetParent !== null || e.offsetHeight); return [document.body.classList.contains('kbsnap'), c.hasFocus(), at.top, at.bottom, k ? k.getBoundingClientRect().top : 0, k ? k.getBoundingClientRect().bottom : 0, c.getValue()]; })()" % CMV)
+            check(r[0] and r[1] and r[2] >= 0 and r[3] <= r[4] and r[5] <= H.SIZES[k][1] + 1 and 'from Supp' in r[6], f'{full} -> {k}: still typing, caret and keys in view ({r[2]:.0f}-{r[3]:.0f}, keys {r[4]:.0f}-{r[5]:.0f})')
+        await resize(pg, full); check(not await pg.evaluate("document.body.classList.contains('kbsnap')"), f'{full}: the keyboard closes, the page is back'); check(pg.errs == [], f'{full}: no page errors {pg.errs}'); await pg.context.close()
+
+async def brief_and_keys(b, url):
+    for size, kb in (('B', 'W2k'), ('N', 'Nk')):   # everything the request says is there while typing
+        pg = await open_(b, url, size, MID, 'requests'); await pg.evaluate("[...document.querySelectorAll('#drillv button')].find(x => /discounts cost/i.test(x.textContent)).click()"); await pg.wait_for_timeout(700)
+        await pg.evaluate(CMV + '.focus()'); await resize(pg, kb)
+        if size == 'N': await pg.click('.editor-wrap.kbsnap .tysum')
+        check(await pg.locator('.editor-wrap.kbsnap .tyfull').is_visible() and 'Round money to 2 decimals' in await pg.text_content('.editor-wrap.kbsnap .tyfull'), f'{kb}: the prices, dates and rounding stay with the task')
+        if size == 'B':
+            check(await pg.evaluate("document.querySelector('.kbsnap .tyfull.more-b') !== null"), f'{kb}: a longer brief shows there is more'); check(await pg.locator('.kbsnap .tytabs').is_visible(), f'{kb}: the tables are one tap away')
+        check(await pg.evaluate("[...document.querySelectorAll('.editor-wrap.kbsnap button')].filter(e => e.offsetHeight && /^Run/.test(e.textContent)).length") == 1, f'{kb}: one Run'); await pg.context.close()
+    for hsh, step in (('learn-fq-02-select-columns', 1),):   # an example has no question: the code starts at the left edge
+        pg = await open_(b, url, 'B', MID, hsh); await pg.evaluate(f"document.querySelectorAll('#lstepper button')[{step}].click()"); await pg.wait_for_timeout(500); await pg.evaluate(CMV + '.focus()'); await resize(pg, 'W2k')
+        check((await box(pg, CMV + '.getWrapperElement()'))['l'] < 5, 'W2k: an example uses the whole width'); await pg.context.close()
+    pg = await open_(b, url, 'B', MID, 'practice'); await pg.evaluate(CMV + '.focus()'); await resize(pg, 'W2k')
+    run, chip, ck = await box(pg, "document.querySelector('.kbsnap .keybar .kk.run')"), await box(pg, "document.querySelector('#main .qcard .chips, #main .qcard .chip')"), await box(pg, "document.querySelector('#main .tycheck')")
+    check(run['r'] > 900 and chip['b'] <= ck['t'], f'W2k: Run at the right edge, the table chips clear of Check ({chip["b"]:.0f} / {ck["t"]:.0f})')
+    cut = await pg.evaluate("(() => { const s = document.querySelector('.kbsnap .keybar .syms .kbrow').getBoundingClientRect(), d = document.querySelector('.kbsnap .keybar .syms .kk.del').getBoundingClientRect(); return d.left - s.right; })()"); check(cut < 20, f'W2k: no gap before Delete ({cut:.0f})'); await pg.context.close()
+
+async def numbers(b, url):
+    for size, kb in (('A', 'W1k'), ('B', 'W2k'), ('U1', 'U1k'), ('N', 'Nk')):
+        pg = await open_(b, url, size, dict(MID, learn={'fq-01-what-is-a-table': {'steps': {'understand': 'done', 'see': 'done'}, 'tries': {}, 'touched': 1}}), 'learn-fq-01-what-is-a-table')
+        await pg.locator('.task .pin:visible').first.tap(); await resize(pg, kb)
+        i, a, c = await box(pg, "[...document.querySelectorAll('.task .pin')].find(e => e.offsetParent)"), await box(pg, "[...document.querySelectorAll('.task .ask')].find(e => e.offsetParent)"), await box(pg, "[...document.querySelectorAll('#mnext .btn.primary,.reader>.lfoot .btn.primary')].find(e => e.offsetHeight)")
+        check(a['t'] >= 0 and i['b'] <= c['t'] and c['b'] <= H.SIZES[kb][1], f'{kb}: the question, the box and Check are all in view ({a["t"]:.0f}, {i["b"]:.0f}, {c["t"]:.0f})')
+        await resize(pg, size); await pg.evaluate('document.activeElement.blur()'); await pg.wait_for_timeout(200); check(await pg.locator('#app > header').is_visible(), f'{size}: the header is back afterwards'); await pg.context.close()
+
+async def rows_wide(b, url):
+    pg = await open_(b, url, 'B', MID, 'practice'); await pg.evaluate(CMV + ".setValue('SELECT * FROM dbo.Suppliers')"); await pg.click('#runBtn'); await pg.wait_for_timeout(900)
+    g, q, e = await box(pg, "document.querySelector('#main .results .gridwrap')"), await box(pg, "document.querySelector('#main .qcard:not(.lwu)')"), await box(pg, "document.querySelector('#main .editor-wrap')")
+    check(g['w'] > 850 and g['b'] <= 704 and q['b'] <= g['t'] and abs(q['b'] - e['b']) < 6, f'B: the rows take the width, question and query above ({g["w"]:.0f} wide)')
+    check(await pg.evaluate("[...document.querySelectorAll('#main .results .gridwrap tbody tr')].filter(r => r.getBoundingClientRect().bottom <= document.querySelector('#main .results .gridwrap').getBoundingClientRect().bottom).length") >= 5, 'B: five rows or more at once')
+    await pg.evaluate(CMV + '.focus()'); await resize(pg, 'W2k'); check(await pg.evaluate("document.body.classList.contains('kbsnap')") and (await box(pg, CMV + '.getWrapperElement()'))['h'] > 140, 'B: a tap on the query and it is back at full size'); await pg.context.close()
+
 async def home(b, url):
     ids = [m for m in DOCS if m.startswith(('fq-01', 'fq-02', 'fq-03'))]
     st = dict(MID, learn={i: {'steps': {}, 'tries': {}, 'completedAt': '2026-11-01'} for i in ids}, toolsAsked=True, weekSeen='2099-01-01', keepAsked=True, feedbackAsked=True)
@@ -109,7 +153,7 @@ async def main():
     with app_url() as url:
         async with async_playwright() as p:
             raw = await p.chromium.launch(); b = Touch(raw)
-            await typing(b, url); await pictures(b, url); await step_shows_all(b, url); await home(b, url); await case(b, url)
+            await typing(b, url); await pictures(b, url); await step_shows_all(b, url); await fold_typing(b, url); await brief_and_keys(b, url); await numbers(b, url); await rows_wide(b, url); await home(b, url); await case(b, url)
             await raw.close()
     print(f'{len(fails)} failure(s)'); sys.exit(1 if fails else 0)
 
