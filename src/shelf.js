@@ -127,7 +127,7 @@ function go(){ if (left && handler) setTimeout(function(){ if (scene.open) handl
 function next(){ if (left || performance.now() < armed) return; if (stage === 1) tidy(); else if (stage === 2) ask(); else if (stage === 3) answer(); else if (stage === 4) leave('shop'); }
 function theme(){
   var T = global.SQLTheme, p = T.pref(), a = T.autoNight() ? 'night' : 'day', o = a === 'night' ? 'day' : 'night';
-  set('theme', p === 'auto' ? o : p === o ? a : 'auto'); T.apply(); label();
+  set('theme', p === 'auto' ? o : p === o ? a : 'auto'); T.apply(); label(); T.say($('sh-theme'));
 }
 function label(){ var p = global.SQLTheme.pref(); $('sh-theme').setAttribute('aria-label', 'Theme: ' + p.charAt(0).toUpperCase() + p.slice(1) + '. Change day or night'); }
 /* the app says how to carry on: fn('shop' | 'know') */

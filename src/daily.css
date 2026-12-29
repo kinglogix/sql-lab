@@ -67,3 +67,11 @@ table.grid td.date{white-space:nowrap}
   .daycols{gap:0 10px;padding-top:0;line-height:1.4}
 }
 .solocard .sololine{margin:0 0 10px;color:var(--muted)}
+
+/* a screen with little height: the time and the button sit beside the title, so both ways to start are in view */
+@media (max-height:720px){
+  #home .daycard:not(.done){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;margin-top:10px;padding:10px 16px}
+  #home .daycard:not(.done)>*{grid-column:1}
+  #home .daycard:not(.done)>.dayrow{display:contents}
+  #home .daycard:not(.done) .btn{grid-column:2;grid-row:1/span 4}
+}

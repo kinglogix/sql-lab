@@ -355,7 +355,8 @@ async def main(url):
                 except Exception as e: check(False, f'{f.__name__} stopped: {str(e)[:600]}')
         await b.close()
 
-with app_url() as url:
-    asyncio.run(main(url))
-print(f'{len(fails)} failure(s)')
-raise SystemExit(1 if fails else 0)
+if __name__ == '__main__':
+    with app_url() as url:
+        asyncio.run(main(url))
+    print(f'{len(fails)} failure(s)')
+    raise SystemExit(1 if fails else 0)
