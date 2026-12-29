@@ -1,6 +1,6 @@
 # SQL Lab roadmap
 
-**Step shows the whole picture (built 2026-12-29, not live yet).** The first tap on Step in a lesson picture brings all of it into view, down to its SQL, and Step stays where the thumb is. The smallest phones show as much as fits. Test: `test/fold_wide.py`.
+**Step shows the whole picture (live 2026-12-29).** The first tap on Step in a lesson picture brings all of it into view, down to its SQL, and Step stays where the thumb is. The smallest phones show as much as fits. Test: `test/fold_wide.py`.
 
 **The wide Fold, and small things (live 2026-12-29).** While typing in a lesson, story or case on an open fold the whole question stands beside the code with Check under it; on roomy phones the sentence that says what to do wraps. Lesson pictures on an open fold put the step's words and buttons beside the drawing. A wrong column gets a question about that column, not about sorting. In a case the learner's result and the study's table stand side by side, or the repeat folds away on a phone. Home keeps Start and today's story both in view. The theme button says where a tap landed. The weather outside the window is now painted tiles (`concepts/study/weather_tiles.py`): drawn as hundreds of shapes, snow and rain could close the Android app. Tests: `test/fold_wide.py`; the Android test shows every kind of weather.
 
