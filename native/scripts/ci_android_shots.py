@@ -169,8 +169,8 @@ try:
         for wx in ('clear', 'overcast', 'rain', 'snow', 'petals', 'leaves'):
             log(f'window: {t}, {wx}')
             page.js("(() => { const a = document.querySelector('.hroom .sart'); a.innerHTML = StudyArt.band({time:'%s', weather:'%s', season:'', reduced:false, findings:0, pins:[], files:[], laptop:'idle', width:a.clientWidth, height:a.clientHeight}); })()" % (t, wx))
-            time.sleep(3)
-            check(page.js("!!document.querySelector('.hroom .sart .sp-out')"), f'the window draws {wx} ({t})')
+            time.sleep(5)
+            check(page.js("new Promise(r => { let i = 0; const f = () => ++i > 20 ? r(!!document.querySelector('.hroom .sart .sp-out')) : requestAnimationFrame(f); f(); })"), f'the window draws {wx} ({t})')
     page.js("location.hash = 'drill'")
     check(page.wait("!!document.querySelector('#drillGo') && document.querySelectorAll('.dtop').length > 8", 20), 'Practice opens on its front page')
     time.sleep(1); shot('android-3-practice-page')

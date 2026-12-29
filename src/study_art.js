@@ -425,35 +425,33 @@
   function outside(o, q, t, id) {
     var v = q.view, x0 = v[0], y0 = v[1], w = v[2], h = v[3], k = q.big, r = rnd(23), wx = o.weather || 'clear', day = t === 'day', night = t === 'night', s = '', i, j;
     var wet = wx === 'rain', snow = wx === 'snow', leaf = wx === 'petals' || wx === 'leaves', grey = wet || snow || wx === 'overcast';
-    function loop(cls, body, dx) { return '<g class="' + cls + '"><g>' + body + '</g><g transform="translate(' + (dx || 0) + ' ' + -h + ')">' + body + '</g></g>'; }
+    /* the weather is painted in tiles that repeat (concepts/study/weather_tiles.py): pictures, never hundreds of shapes, which stopped Android's web view */
+    function tiles(kind, size, op, far) { var g = '', a, b, up = far ? size : 0;
+      for (a = 0; a < Math.ceil(w / size); a++) for (b = 0; b < Math.ceil((h + up) / size); b++) g += '<image href="art/wx-' + kind + '.webp" x="' + n(x0 + a * size) + '" y="' + n(y0 - up + b * size) + '" width="' + n(size + .5) + '" height="' + n(size + .5) + '"/>';
+      return '<g opacity="' + op + '">' + g + '</g>'; }
+    function loop(cls, kind, size, op) { size = Math.round(size * k); return '<g class="' + cls + '" style="--t:' + size + 'px">' + tiles(kind, size, op, true) + '</g>'; }
     if (grey) s += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '" fill="' + (night ? '#262b4c' : t === 'evening' ? '#7d6480' : snow ? '#c9d6e2' : '#8ea3b4') + '" opacity="' + (night ? .4 : snow ? .66 : .6) + '"/>';
     if (snow) s += '<rect x="' + x0 + '" y="' + n(q.land) + '" width="' + w + '" height="' + n(y0 + h - q.land) + '" fill="' + (night ? '#8f9cc8' : '#f1f5f8') + '" opacity="' + (night ? .3 : .58) + '"/>';
     /* clouds */
     var cc = night ? '#5a659a' : t === 'evening' ? '#ffd9cf' : grey ? '#dfe6ea' : '#ffffff', co = night ? .22 : grey ? .5 : .8;
     for (i = 0; i < 3; i++) { var cx = x0 + w * [.16, .56, .86][i], cy = y0 + (q.land - y0) * [.42, .2, .58][i], z = k * [1, 1.25, .8][i];
       if (!i) s += '<radialGradient id="' + id + 'cl"><stop offset=".45" stop-color="' + cc + '"/><stop offset=".8" stop-color="' + cc + '" stop-opacity=".55"/><stop offset="1" stop-color="' + cc + '" stop-opacity="0"/></radialGradient>';
-      s += '<g class="' + (wet || snow ? '' : 'so-c so-c' + i) + '"><g transform="translate(' + n(cx) + ' ' + n(cy) + ') scale(' + n(z) + ')" fill="url(#' + id + 'cl)" opacity="' + co + '"><ellipse rx="92" ry="22"/><ellipse cx="-25" cy="-14" rx="41" ry="29"/><ellipse cx="18" cy="-21" rx="49" ry="36"/><ellipse cx="52" cy="-7" rx="35" ry="22"/></g></g>'; }
+      s += '<g class="so-c so-c' + i + '"><g transform="translate(' + n(cx) + ' ' + n(cy) + ') scale(' + n(z) + ')" fill="url(#' + id + 'cl)" opacity="' + co + '"><ellipse rx="92" ry="22"/><ellipse cx="-25" cy="-14" rx="41" ry="29"/><ellipse cx="18" cy="-21" rx="49" ry="36"/><ellipse cx="52" cy="-7" rx="35" ry="22"/></g></g>'; }
     if (!night && !wet) { var b = ''; for (i = 0; i < 5; i++) b += 'M' + [0, 34, 62, 40, 88][i] + ' ' + [20, 6, 22, 40, 38][i] + 'q6 -8 11 0q5 -8 11 0';
       s += '<g class="so-b"><g transform="translate(' + n(x0 + w * .62) + ' ' + n(y0 + (q.land - y0) * .5) + ') scale(' + k + ')"><path d="' + b + '" fill="none" stroke="' + (day ? '#46607a' : '#5a3f5e') + '" stroke-width="2.6" stroke-linecap="round" opacity=".75"/></g></g>'; }
     if (!day) q.lit.forEach(function (p, i) { s += '<g class="so-w" style="animation-delay:-' + n(i * 3.7) + 's"><circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + n(13 * k) + '" fill="url(#' + id + 'gl)"/><rect x="' + n(p[0] - 3.4 * k) + '" y="' + n(p[1] - 4 * k) + '" width="' + n(6.8 * k) + '" height="' + n(8 * k) + '" rx="1" fill="#ffd98f"/></g>'; });
     if (night && !grey) s += '<g class="so-p"><g transform="translate(' + n(x0 + w * .3) + ' ' + n(y0 + (q.land - y0) * .3) + ')"><circle r="' + n(3 * k) + '" fill="#fff2d8"/><circle class="so-k" cx="' + n(9 * k) + '" cy="1" r="' + n(2.8 * k) + '" fill="#ff7a66"/></g></g>';
-    var fall = '';
-    if (wet) for (j = 0; j < 2; j++) { var d = ''; for (i = 0; i < (j ? 34 : 46) * Math.max(1, w / 700); i++) { var a = x0 + r() * (w + 90), c = y0 + r() * h, l = (j ? 40 : 24) * k; d += 'M' + n(a) + ' ' + n(c) + 'l' + n(-l * .16) + ' ' + n(l); }
-      fall += ('<path d="' + d + '" fill="none" stroke="' + (night ? '#b9c6f0' : '#f2f8fc') + '" stroke-width="' + n((j ? 3 : 1.8) * k) + '" stroke-linecap="round" opacity="' + (j ? .6 : .42) + '"/>'); }
-    // each layer is two strokes of round dots, not a shape for every flake: hundreds of moving shapes were more than an Android phone's drawing could take
-    if (snow) for (j = 0; j < 3; j++) { var f = ['', '']; for (i = 0; i < [60, 38, 18][j] * Math.max(1, w / 700); i++) f[i % 2] += 'M' + n(x0 + r() * w) + ' ' + n(y0 + r() * h) + 'h.1';
-      fall += (f.map(function (d, m) { return d && '<path d="' + d + '" fill="none" stroke="' + (night ? '#dfe6ff' : '#ffffff') + '" stroke-opacity="' + [.7, .9, .95][j] + '" stroke-width="' + n([5.4, 8.8, 13.6][j] * k * (m ? 1.14 : .86)) + '" stroke-linecap="round"/>'; }).join('')); }
-    if (fall) s += loop(wet ? 'so-r0' : 'so-s1', fall);
-    if (leaf) { var lf = ''; for (i = 0; i < 18 * Math.max(1, w / 700); i++) lf += '<path transform="translate(' + n(x0 + r() * w) + ' ' + n(y0 + r() * h) + ') rotate(' + n(r() * 360) + ') scale(' + n(k * (1 + r() * .6)) + ')" d="M-8 0Q0 -8 9 0Q0 7 -8 0Z" fill="' + (wx === 'petals' ? ['#f6c3cb', '#fbdde0', '#eeaab6'] : ['#d98a3d', '#b9562f', '#e0ab4e'])[i % 3] + '"/>';
-      s += '<g class="so-sway">' + loop('so-s0', '<g opacity="' + (night ? .55 : .92) + '">' + lf + '</g>') + '</g>'; }
+    if (wet) s += loop('so-r0', 'rain', 460, night ? .6 : .8) + loop('so-r1', 'rain', 640, night ? .75 : 1);
+    if (snow) s += loop('so-s0', 'snow', 420, .75) + loop('so-s2', 'snow', 700, .95);
+    if (leaf) s += '<g class="so-sway">' + loop('so-s0', wx, 600, night ? .55 : .95) + '</g>';
     /* on the glass itself: drops when it rains, snow resting on the frame's edges */
     var on = '';
-    if (wet) { for (i = 0; i < 26 * Math.max(1, w / 700); i++) { var dx = x0 + r() * w, dy = y0 + r() * h, dr = (2.4 + r() * 3.4) * k; on += '<ellipse cx="' + n(dx) + '" cy="' + n(dy) + '" rx="' + n(dr) + '" ry="' + n(dr * 1.25) + '" fill="#eaf4fa" opacity="' + (night ? .22 : .5) + '"/><circle cx="' + n(dx - dr * .3) + '" cy="' + n(dy - dr * .4) + '" r="' + n(dr * .3) + '" fill="#fff" opacity="' + (night ? .5 : .9) + '"/>'; } }
+    if (wet) on += tiles('drops', Math.round(600 * k), night ? .5 : 1);
     if (snow) q.sills.concat(q.ledges).forEach(function (e, m) { var L = e[1] - e[0], top = (m < q.sills.length ? 24 : 10) * k; on += '<path d="M' + e[0] + ' ' + (e[2] + 2) + 'V' + n(e[2] - top * .8) + 'q' + n(L * .14) + ' ' + n(-top * .7) + ' ' + n(L * .3) + ' ' + n(-top * .1) + 't' + n(L * .34) + ' ' + n(top * .1) + 't' + n(L * .36) + ' ' + n(-top * .2) + 'V' + (e[2] + 2) + 'Z" fill="' + (night ? '#aab6de' : '#f8fbfd') + '" opacity=".95"/>'; });
     return '<clipPath id="' + id + 'gc"><path d="' + q.glass + '"/></clipPath><g class="sp-out" clip-path="url(#' + id + 'gc)">' + s + on + '</g>';
   }
   function outsideCSS(v) {
-    return '.so-r0,.so-r1,.so-s0,.so-s1,.so-s2{animation:so-f' + v[3] + ' 1.5s linear infinite}.so-r1{animation-duration:1.05s}.so-s0{animation-duration:26s}.so-s1{animation-duration:19s}.so-s2{animation-duration:14s}@keyframes so-f' + v[3] + '{to{transform:translateY(' + v[3] + 'px)}}' +
+    return '.so-r0,.so-r1,.so-s0,.so-s2{animation:so-fall 1.3s linear infinite}.so-r1{animation-duration:1.1s}.so-s0{animation-duration:24s}.so-s2{animation-duration:18s}@keyframes so-fall{to{transform:translateY(var(--t))}}' +
       '.so-sway{animation:so-sw 9s ease-in-out infinite alternate}@keyframes so-sw{from{transform:translateX(-9px)}to{transform:translateX(9px)}}' +
       '.so-c{animation:so-cl 150s ease-in-out infinite alternate}.so-c1{animation-duration:110s;animation-direction:alternate-reverse}.so-c2{animation-duration:190s}@keyframes so-cl{from{transform:translateX(-70px)}to{transform:translateX(110px)}}' +
       '.so-b{animation:so-bd 38s linear infinite}@keyframes so-bd{0%{transform:translate(-900px,60px)}55%,100%{transform:translate(620px,-70px)}}' +
