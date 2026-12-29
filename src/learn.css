@@ -1059,3 +1059,15 @@ body.typing #plCheck{display:none}
   .reader>.lcard{padding-top:14px}
   .reader .visual{padding:8px 12px}
 }
+
+/* typing a number or a blank with the keyboard up (body.fieldup, learn.js): only the task and Check */
+body.fieldup .app.v-learn>header,body.fieldup .reader>:is(.crumb,.mtop,.stepper,.wnote){display:none}
+body.fieldup .app.v-learn .reader>.lfoot{position:sticky;bottom:0;margin:0;padding-block:6px}
+body.fieldup .app.v-learn .mnext{padding-block:6px}
+body.fieldup .app.v-learn #learnv{padding-bottom:0}
+@media (min-width:761px){
+  body.fieldup .task.tnum{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:24px;align-items:center}
+  body.fieldup .task.tnum>*{grid-column:1/-1} body.fieldup .task.tnum>.lsql{grid-column:1;margin:0} body.fieldup .task.tnum>.pctl{grid-column:2}
+}
+/* the tabs over a result are a quiet group; the task and the rows keep the drawn outline */
+:root.lofi .results .seg::after{content:none} :root.lofi .results .seg{border:1.5px solid var(--line)}

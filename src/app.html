@@ -516,12 +516,26 @@ body.kbsnap .app.duo.v-practice main>.qcard::after{content:none}
 body.kbsnap .app.duo.v-practice .qcard .qtop{display:none}
 body.kbsnap .app.duo.v-practice main:has(.kbtiny)>.qcard:not(.lwu){height:var(--kbcode)}
 /* the same everywhere else SQL is written (a lesson, today's story, a case, the sandbox): the whole question on the left, Check under it */
-.app.duo:not(.v-practice) .editor-wrap.kbsnap{--qw:38%}
-.app.duo:not(.v-practice) .editor-wrap.kbsnap :is(.CodeMirror,.edbar){margin-left:var(--qw)}
-.app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar{position:absolute;left:0;top:0;width:var(--qw);height:var(--kbcode);display:flex!important;flex-flow:column;align-items:stretch;flex-wrap:nowrap;border-bottom:0;border-right:1.5px solid var(--line);padding:10px 12px 6px max(12px,env(safe-area-inset-left,0px))}
+.app.duo:not(.v-practice) .editor-wrap.kbsnap:has(>.tybar){--qw:38%}
+.app.duo:not(.v-practice) .editor-wrap.kbsnap:has(>.tybar) :is(.CodeMirror,.edbar){margin-left:var(--qw)}   /* an example or a first query has no question here: the code takes the width */
+.app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar{position:absolute;left:0;top:0;width:var(--qw);height:var(--kbcode);display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-items:stretch;gap:8px;border-bottom:0;border-right:1.5px solid var(--line);padding:10px 12px 6px max(12px,env(safe-area-inset-left,0px))}
 .app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar :is(.tysum,.tyret){display:none}
-.app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar .tyfull{display:block!important;order:-1;flex:1 1 0;min-height:0;max-height:none;border-top:0;padding:0 2px;font-size:15.5px;white-space:pre-line}
+.app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar .tyfull{display:block!important;order:-1;grid-column:1/-1;min-height:0;max-height:none;border-top:0;padding:0 2px;font-size:15.5px;white-space:pre-line}
+.app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar .tytabs{display:block} .app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar .tycheck{grid-column:2} .app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar:not(:has(.tytabs)) .tycheck{grid-column:1/-1}
 .app.duo:not(.v-practice) .editor-wrap.kbsnap.kbtiny>.tybar .btn{display:none}
+/* a question longer than its pane fades at the bottom edge until it is scrolled to the end */
+:is(.tyfull,.qcard).more-b{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),rgba(0,0,0,.12));mask-image:linear-gradient(180deg,#000 calc(100% - 30px),rgba(0,0,0,.12))}
+body:not(.kbsnap) .qcard.more-b{-webkit-mask-image:none;mask-image:none}
+body.kbsnap .app.duo.v-practice:has(.kbshort) .qcard .qprompt{font-size:15.5px;line-height:1.36}
+body.kbsnap .app.duo.v-practice:has(.kbshort) main>.qcard:not(.lwu){padding-block:6px 10px}
+/* the results take the width when the wide screen is too short to hold them beside the code: question and query above, rows below */
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide main>:is(.qcard:not(.lwu),.editor-wrap){grid-row:5;height:var(--rowh,196px);max-height:none;align-self:stretch;position:relative;top:auto}
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide main>.editor-wrap{display:flex;flex-direction:column}
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide main>.editor-wrap .keybar{display:none}
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide main>.editor-wrap .CodeMirror{height:auto!important;flex:1;min-height:0;border-radius:0 0 18px 18px}
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide main>.dstack{grid-column:1/-1;grid-row:6;margin-top:12px}
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide main>.dstack>.results{margin-top:0}
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide main>.dstack>.status.show+.results{margin-top:10px}
 /* a phone on its side */
 @media (max-height:460px){
   .app.duo>header{padding-block:4px}
@@ -551,22 +565,28 @@ body.kbsnap .runset{display:none!important}
 .tyline{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .tysum{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:0;align-content:center} .tysum b{grid-column:1;line-height:1.2} .tyline{grid-column:1}
 .tysum::after{content:"Full question ▾";grid-column:2;grid-row:1/span 2;align-self:center;font-size:12.5px;color:var(--muted);text-decoration:underline;text-underline-offset:3px} .tysum[aria-expanded="true"]::after{content:"Fold away ▴"}
-.tybar .btn{flex:none;min-height:40px;padding:0 14px}
+.tybar .btn{flex:none;min-height:40px;padding:0 14px} .tybar .tytabs{display:none}
 .tyfull{flex:0 0 100%;box-sizing:border-box;max-height:24vh;overflow:auto;padding:6px 6px 4px;border-top:1px dashed var(--line);font:14.5px/1.45 var(--sans);color:var(--fg)}
 @media (max-height:440px){.tyfull{max-height:68px}}
 .tyret{flex:0 0 100%;min-width:0;display:flex;align-items:center;gap:6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding:0 4px 1px;margin-top:-3px}
 .tyret[hidden],.tyfull[hidden]{display:none} .tyret>*{flex:none}
 /* the sentence that says what to return wraps: the last column it names is as important as the first */
-.kbtall .tyret:has(>.said){white-space:normal;overflow-x:visible} .kbtall .tyret>.said{flex:0 1 auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-.editor-wrap:not(.kbtall) .tyret:has(>.tylast){display:none}   /* little room: the code keeps it */
+.kbwrap .tyret:has(>.said){white-space:normal;overflow-x:visible} .kbwrap .tyret>.said{flex:0 1 auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.editor-wrap:not(.kbwrap) .tyret:has(>.tylast){display:none}   /* little room: the code keeps it */
 .tyret .lbl{font-size:12px;color:var(--muted)} .tyret .said{font:13px/1.5 var(--sans);color:var(--fg)} .tyret .rcol{padding-block:0}
 .editor-wrap.kbsnap>.tybar{display:flex}
 .editor-wrap.kbsnap>.tybar .tyrun{display:none}
 /* little height left while typing: the room steps aside, and on a wide screen the two key rows share one line */
-.editor-wrap.kbshort>.edbar,.editor-wrap.kbtiny>.tybar{display:none!important}
+.editor-wrap.kbsnap:not(.kbtall)>.edbar,.editor-wrap.kbtiny>.tybar{display:none!important}
+.editor-wrap.kbsnap>.edbar .runb{display:none}   /* one Run while typing: the one on the keys */
+/* it fills the screen from edge to edge, so there is no frame to draw, only the line between question and code */
+:root.lofi .editor-wrap.kbsnap::after{content:none}
+.editor-wrap.kbsnap{border-width:0}
 .editor-wrap.kbshort>.tybar{padding-block:2px}
 @media (min-width:640px){
-  .editor-wrap.kbshort .keybar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+  .editor-wrap.kbshort .keybar{display:grid;grid-template-columns:minmax(0,1fr) fit-content(60%)}   /* the symbols take what they need, beside delete and Run; the words get the rest */
+  .editor-wrap.kbshort .keybar.lite .kbkeys.words{grid-column:1/-1}
+  .editor-wrap.kbshort .keybar .syms .kbrow{flex:0 1 auto}
   .editor-wrap.kbshort .keybar .kbsug{grid-column:1/-1}
   .editor-wrap.kbshort .keybar .kbkeys{min-width:0}
   .editor-wrap.kbtiny .keybar{gap:4px;padding:4px 0}
@@ -616,6 +636,12 @@ body.kbsnap .runset{display:none!important}
 .keybar .kbrow{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 2px 0 8px;touch-action:pan-x;-webkit-user-select:none;user-select:none}
 .keybar .kbrow::-webkit-scrollbar{display:none}
 .keybar .kbkeys.syms .kbrow{border-left:1.5px solid var(--line)}
+.keybar .kbkeys.syms:not(:has(>.pad:not([hidden]))) .kbrow{padding-left:10px}
+.keybar .kbrow>.kbsep:last-child,.keybar .kbrow>.kbsep:has(+[hidden]:last-child){display:none}
+.keybar .kbkeys.words.more>.kbrow{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent calc(100% - 14px));mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent calc(100% - 14px))}
+.keybar .kbkeys.syms.more>.kbrow{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 10px),transparent)}
+.keybar .kbkeys.words{position:relative}
+.keybar .kbkeys.words.more::after{content:"\203A";position:absolute;right:3px;top:50%;transform:translateY(-54%);font:600 20px/1 var(--sans);color:var(--muted);pointer-events:none}
 .keybar .kbkeys.words .kbrow{padding-left:0}
 .keybar .kk{flex:none;min-width:38px;height:38px;padding:0 11px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);font:500 14px/1 var(--mono);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .keybar .kk.sym{font-size:17px;min-width:40px;padding:0 6px}
@@ -915,6 +941,8 @@ main{padding-bottom:96px}
 .fqbox .edalias-tag{display:none}
 .fqbox .ed-aliasdef,.fqbox .ed-aliasuse{background:none;box-shadow:none;border:0}
 .app.calm1.noresult #main .results :is([data-pane=expected],[data-pane=solution],.rexp){display:none}
+.app.calm1 #main .keybar .syms .kbsep{display:none}
+.app.calm1 #main .editor-wrap:not(.kbshort) .keybar .syms .kbrow{border-left:0;padding-left:2px}
 .app.calm1 #main .keybar :is(.kk.pad,.kk.fmt,.kk.sym:is([data-sym="="],[data-sym="<"],[data-sym=">"],[data-sym="_"],[data-sym="%"],[data-sym="-"],[data-sym=";"])){display:none}
 /* a warm-up card that is not written in the editor has no result of its own: never show the last one */
 .app #main:is(.lwu-on,.wuconcept) .results{display:none}
@@ -3412,7 +3440,9 @@ function withSchema(id, fn){ if (!id || id === dsId) return fn(); const info = d
 /* The sentence of a question that lists what to return, in its own words; '' when it has none. */
 function returnLine(text){
   const found = String(text).split(/(?<=[.?!])\s+|\n+/).map(s => s.slice(s.search(/\b(return|show)\b/i))).filter((s, i, a) => /^(return|show)\b/i.test(s));
-  const s = found.find(x => /,| and |^Return:/.test(x)) || '';
+  let s = found.find(x => /,| and |^Return:/.test(x)) || '';
+  // "For each category name, show …": what comes before the verb is part of what to return
+  const from = s && String(text).split(/(?<=[.?!])\s+|\n+/).find(x => x.endsWith(s) && x.length > s.length && x.length < 190); if (from) s = from;
   return s && s[0].toUpperCase() + s.slice(1);
 }
 /* The typing bar: one line of the question (tap to read it all) with Check, shown above the editor only while typing
@@ -3434,17 +3464,21 @@ function setDuo(){
   if (changed || (editing && turned)) requestAnimationFrame(() => { dispatchEvent(new Event('sqllayout')); if (cm) { cm.refresh(); fitEditor(); if (cm.hasFocus()) cm.scrollIntoView(null, 24); } });
 }
 /* Side by side: the result (and verdict) moves under the question when the column has room for it. Left alone while typing. */
-let duoRoomF = 0;
+let duoRoomF = 0, duoEd = 0;
 function duoRoomNow(){
   const app = $('#app'), c = document.body.classList; if (c.contains('typing') || c.contains('kbsnap')) return;
-  let on = app.classList.contains('duo') && view === 'practice' && !!(lastRun || $('#status.show')), room = 0;
+  let on = app.classList.contains('duo') && view === 'practice' && !!(lastRun || $('#status.show')), room = 0, wide = false;
   if (on) {
     const main = $('#main'), card = $('#main .qcard:not(.lwu)'), ed = $('#main .editor-wrap');
-    const under = main.clientHeight - ed.offsetHeight - 36;   // the wide column, right below the query
+    if (!app.classList.contains('reswide')) duoEd = ed.offsetHeight;   // its own height, not the one the wide rows leave it
+    const under = main.clientHeight - duoEd - 36;   // the wide column, right below the query
     room = main.clientHeight - card.scrollHeight - 36;
-    on = card.offsetHeight > 0 && room >= 240 && under < 240;
-    if (!on) room = under;
+    on = card.offsetHeight > 0 && under < 240;
+    wide = on && innerHeight > 460;   // an open fold: rows across the whole width
+    if (wide) { const strip = ed.querySelector('.edbar'), h = Math.round(Math.min(230, Math.max(176, (strip ? strip.offsetHeight : 0) + 124, Math.min(card.scrollHeight, 210)))); app.style.setProperty('--rowh', h + 'px'); room = main.clientHeight - h - 34; on = false; }
+    else { on = on && room >= 240; if (!on) room = under; }
   }
+  if (app.classList.contains('reswide') !== wide) { app.classList.toggle('reswide', wide); if (cm) cm.refresh(); if (wide) $('#main').scrollTop = Math.max(0, $('#main .editor-wrap').offsetTop - $('#main').offsetTop - 10); }
   // The rows scroll inside their own box, so the question and the query stay in sight.
   const own = room >= 240; app.classList.toggle('resown', own);
   if (own) app.style.setProperty('--resroom', Math.round(room) + 'px');
@@ -3456,6 +3490,9 @@ function duoRoom(){
 }
 /* Long lines wrap where the editor is narrow: on a phone and side by side. */
 const wrapWanted = () => phone() || $('#app').classList.contains('duo');
+/* marks a box that has more to read below its edge */
+function moreBelow(e){ const look = () => e.classList.toggle('more-b', e.scrollHeight - e.clientHeight - e.scrollTop > 6);
+  e.addEventListener('scroll', look, {passive:true}); if (window.ResizeObserver) new ResizeObserver(look).observe(e); new MutationObserver(look).observe(e, {childList:true, subtree:true, characterData:true}); }
 function typingBar(wrap, o){
   const full = el('div',{class:'tyfull',hidden:true});
   const label = el('b',{}), line = el('span',{class:'tyline'});
@@ -3468,14 +3505,16 @@ function typingBar(wrap, o){
     setTimeout(o.check, up ? 220 : 0);   // after the editor leaves its keyboard layout, so the verdict can scroll into view
   }) : null;
   const ret = el('div',{class:'tyret',tabindex:'0',role:'group','aria-label':'What to return',hidden:true});
-  const bar = el('div',{class:'tybar'}, more, ...[run, check, ret, full].filter(Boolean));
+  const tabs = o.tables ? el('button',{class:'btn tytabs',type:'button',text:'Tables',onclick:() => { o.cm().getInputField().blur(); setTimeout(o.tables, 220); }}) : null;   // beside Check on an open fold
+  const bar = el('div',{class:'tybar'}, more, ...[run, tabs, check, ret, full].filter(Boolean)); moreBelow(full);
   // The whole question pushes the editor down (never covers it), and folds away as soon as they type.
   const open = on => { if (full.hidden !== on) return; full.hidden = !on; ret.hidden = on || !ret.childElementCount; more.setAttribute('aria-expanded', String(on)); dispatchEvent(new Event('sqllayout')); };
   setTimeout(() => { const c = o.cm(); if (c?.on) c.on('change', () => open(false)); }, 0);
   bar.addEventListener('pointerdown', ev => ev.preventDefault()); bar.addEventListener('mousedown', ev => ev.preventDefault());
   wrap.prepend(bar);
   // cols: the Return names, where the screen has them; otherwise the sentence that lists them.
-  return (name, text, cols) => { label.textContent = name; const plain = text.replace(/[*`]/g, ''); line.textContent = plain; full.textContent = plain; full.hidden = true; more.setAttribute('aria-expanded', 'false');
+  // whole: everything the task says, when that is more than the line it asks (a request's prices, dates and rounding)
+  return (name, text, cols, whole) => { label.textContent = name; const bare = t => t.replace(/[*`]/g, ''), plain = bare(text); line.textContent = plain; full.textContent = whole ? bare(whole) : plain; full.hidden = true; more.setAttribute('aria-expanded', 'false');
     const lines = plain.trim().split(/(?<=[.?!])\s+|\n+/);   // no sentence that lists columns: the last one is what to do
     const lists = cols?.length ? '' : returnLine(plain), said = lists || (cols?.length ? '' : lines.length > 1 && lines.at(-1).length > 24 ? lines.at(-1) : '');   // .tylast below
     ret.replaceChildren(...(cols?.length ? [el('span',{class:'lbl',text:'Return:'}), ...cols.map(c => el('span',{class:'rcol',text:c}))] : said ? [el('span',{class: lists ? 'said' : 'said tylast',text:said})] : []));
@@ -3554,6 +3593,7 @@ function setupEditor(){
     const pwrap = document.querySelector('#main .editor-wrap'); pwrap.classList.add('tyon');
     // side by side, the question stays beside the code while typing: a tap there must not close the keyboard
     $('#main .qcard').addEventListener('mousedown', ev => { if (document.body.classList.contains('kbsnap')) ev.preventDefault(); });
+    { const q = document.querySelector('#main .qcard:not(.lwu)'); if (q) moreBelow(q); }
     setTypingQuestion = typingBar(pwrap, {cm:() => cm, run:() => runSQL(), check:() => mainAction()});
     { const e = exById(curId); if (e) setTypingQuestion(e.id, e.prompt); }
     cm.on('cursorActivity', () => { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; for (const rb of document.querySelectorAll('#runBtn, #main .tyrun')) if (rb.textContent !== t) rb.textContent = t; });
