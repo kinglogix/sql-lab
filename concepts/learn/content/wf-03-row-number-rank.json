@@ -61,12 +61,12 @@
         "type": "predict",
         "id": "qc-which",
         "ask": "choice",
-        "question": "You need **exactly one** product per category, even if two products tie on price. Which function goes in the CTE before `WHERE n = 1`?",
+        "question": "You need **exactly one** product per category, even if two tie on price. What should change here?",
         "sql": [
           "WITH numbered AS (",
           "    SELECT CategoryID, ProductName, UnitPrice,",
-          "           ROW_NUMBER() OVER (PARTITION BY CategoryID",
-          "                              ORDER BY UnitPrice DESC, ProductID) AS n",
+          "           RANK() OVER (PARTITION BY CategoryID",
+          "                        ORDER BY UnitPrice DESC) AS n",
           "    FROM dbo.Products",
           ")",
           "SELECT CategoryID, ProductName, UnitPrice",
@@ -76,24 +76,24 @@
         ],
         "choices": [
           {
-            "text": "ROW_NUMBER",
+            "text": "Use ROW_NUMBER instead of RANK",
             "correct": true
           },
           {
-            "text": "RANK",
-            "correct": false,
-            "why": "RANK gives tied rows the same number, so two products could both be 1."
-          },
-          {
-            "text": "DENSE_RANK",
+            "text": "Use DENSE_RANK instead of RANK",
             "correct": false,
             "why": "DENSE_RANK also shares numbers between ties, so a category could return two rows."
+          },
+          {
+            "text": "Nothing. RANK already does this",
+            "correct": false,
+            "why": "RANK gives tied rows the same number, so two products could both be 1."
           }
         ],
         "expected": {
           "rowCount": 8
         },
-        "explain": "ROW_NUMBER never repeats a number inside a partition, so `n = 1` is exactly one row per category. The `ProductID` tiebreaker decides which one wins a tie.",
+        "explain": "ROW_NUMBER never repeats a number inside a category, so `n = 1` is always one row. RANK gives one row per category today only because no top prices tie.",
         "concepts": [
           "row-number"
         ]

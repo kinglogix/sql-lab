@@ -455,7 +455,7 @@
           "type": "predict",
           "id": "r-reuse",
           "ask": "choice",
-          "question": "The batch contains orders with 27, 49 and 60 units. What number of orders have more units than the batch minimum?",
+          "question": "This batch has orders with 27, 49 and 60 units. How many orders have more units than the smallest one?",
           "sql": [
             "WITH order_units AS (",
             "    SELECT OrderID, SUM(Quantity) AS units",

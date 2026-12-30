@@ -483,7 +483,7 @@
           "type": "predict",
           "id": "r-partition-rn",
           "ask": "choice",
-          "question": "How many rows have rn = 1 for two customers with orders?",
+          "question": "ALFKI and LACOR have both placed orders. How many rows end up with rn = 1?",
           "sql": [
             "WITH ranked AS (",
             "    SELECT ROW_NUMBER() OVER (",

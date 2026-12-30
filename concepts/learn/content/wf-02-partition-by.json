@@ -56,7 +56,7 @@
         "type": "predict",
         "id": "qc-count",
         "ask": "choice",
-        "question": "Row 3 is Tofu, a Produce product. What is its `cat_count`?",
+        "question": "This result has 6 Meat/Poultry products and 5 Produce products. Tofu is Produce. What is its `cat_count`?",
         "sql": [
           "SELECT ProductID,",
           "       ProductName,",

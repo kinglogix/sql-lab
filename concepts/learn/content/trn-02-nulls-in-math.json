@@ -509,32 +509,32 @@
           "type": "predict",
           "id": "r-which",
           "ask": "choice",
-          "question": "You want to avoid a divide by zero error. Which function goes around the divisor?",
+          "question": "Some products have 0 in stock, so this query fails. What should replace `UnitsInStock`?",
           "sql": [
             "SELECT ProductName,",
-            "       UnitsOnOrder * 1.0 / NULLIF(UnitsInStock, 0) AS on_order_ratio",
+            "       UnitsOnOrder * 1.0 / UnitsInStock AS on_order_ratio",
             "FROM dbo.Products;"
           ],
           "choices": [
             {
-              "text": "NULLIF(divisor, 0)",
+              "text": "NULLIF(UnitsInStock, 0)",
               "correct": true
             },
             {
-              "text": "ISNULL(divisor, 0)",
+              "text": "ISNULL(UnitsInStock, 0)",
               "correct": false,
               "why": "ISNULL swaps NULL for 0, which is the opposite of what you need here."
             },
             {
-              "text": "ROUND(divisor, 0)",
+              "text": "ROUND(UnitsInStock, 0)",
               "correct": false,
-              "why": "ROUND does not remove zeros."
+              "why": "ROUND leaves a 0 as 0, so the division still fails."
             }
           ],
           "expected": {
-            "rowCount": 77
+            "error": true
           },
-          "explain": "NULLIF turns the 0 into NULL, so the division gives NULL instead of failing.",
+          "explain": "As written, the query fails. With NULLIF, a 0 turns into NULL, so the division gives NULL instead of an error.",
           "concepts": [
             "safe-divide"
           ],

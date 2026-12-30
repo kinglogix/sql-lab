@@ -248,14 +248,14 @@
           "type": "predict",
           "id": "p-more",
           "ask": "choice",
-          "question": "Employees live in just 2 countries, USA and UK. How many rows will this return?",
+          "question": "The 9 employees live in 2 countries and 5 cities. How many rows will this query return?",
           "sql": [
             "SELECT DISTINCT Country,",
             "       City",
             "FROM dbo.Employees;"
           ],
           "table": {
-            "caption": "dbo.Employees (5 of the 9 rows)",
+            "caption": "dbo.Employees (6 of the 9 rows)",
             "columns": [
               "Country",
               "City"
@@ -267,11 +267,15 @@
               ],
               [
                 "USA",
-                "Tacoma"
+                "Seattle"
               ],
               [
                 "USA",
-                "Kirkland"
+                "Tacoma"
+              ],
+              [
+                "UK",
+                "London"
               ],
               [
                 "UK",
@@ -285,24 +289,24 @@
           },
           "choices": [
             {
-              "text": "Fewer than 2",
+              "text": "2",
               "correct": false,
-              "why": "DISTINCT cannot give fewer rows than there are different countries."
+              "why": "That would be true for Country alone. DISTINCT looks at Country and City together."
             },
             {
-              "text": "Exactly 2",
-              "correct": false,
-              "why": "That would be true for Country alone. Adding City makes every country and city pair its own row."
-            },
-            {
-              "text": "More than 2",
+              "text": "5",
               "correct": true
+            },
+            {
+              "text": "7",
+              "correct": false,
+              "why": "That adds the countries to the cities. Each row already holds one of each."
             }
           ],
           "expected": {
             "rowCount": 5
           },
-          "explain": "Every different Country and City pair is its own row. It is 5 rows.",
+          "explain": "DISTINCT compares whole rows, so each different Country and City pair shows once. There are 5.",
           "concepts": [
             "select"
           ],
