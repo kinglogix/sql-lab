@@ -1,6 +1,6 @@
 {
-  "run": "52681533644",
-  "commit": "aa41dfcb01445bbdc2b2e52ae0b0f8c2b733b74f",
+  "run": "52691938383",
+  "commit": "6d200b37339e26a32c9c1e9ab8810c765507bbf8",
   "android": {
     "result": "success",
     "steps": {
@@ -15,8 +15,8 @@
       "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
     },
     "sizes": {
-      "apk_bytes": 8132502,
-      "aab_bytes": 7187416
+      "apk_bytes": 8134522,
+      "aab_bytes": 7189044
     },
     "permissions": [
       "android.permission.POST_NOTIFICATIONS",
@@ -60,14 +60,12 @@
       ""
     ],
     "app_log": [
-      "12-30 04:57:20.080  5297  5297 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#113936650) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
-      "12-30 04:57:20.080  5297  5297 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
-      "12-30 04:57:20.080  5297  5297 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)",
-      "12-30 04:58:10.363   522   575 W ActivityTaskManager: Force removing ActivityRecord{fa18e52 u0 com.biscuitandbracket.sqllab/.MainActivity t9 f}}: app died, no saved state"
+      "12-30 06:19:08.367  5020  5020 I chromium: [INFO:CONSOLE(338)] \"%cnative %cPreferences.set (#52447212) font-weight: lighter; color: gray font-weight: bold; color: #000\", source:  (338)",
+      "12-30 06:19:08.367  5020  5020 I chromium: [INFO:CONSOLE(339)] \"[object Object]\", source:  (339)",
+      "12-30 06:19:08.367  5020  5020 I chromium: [INFO:CONSOLE(340)] \"console.groupEnd\", source:  (340)",
+      "12-30 06:20:05.696   521   550 W ActivityTaskManager: Force removing ActivityRecord{418b94e u0 com.biscuitandbracket.sqllab/.MainActivity t9 f}}: app died, no saved state"
     ],
     "checks": [
-      "ok   the sandbox runs a query",
-      "ok   a question opens",
       "before keyboard {\"inner\": 842, \"visual\": 842, \"headerPad\": \"10px\", \"insetTop\": 0, \"snapped\": false, \"keyBarBottom\": null, \"view\": \"#practice\", \"coarsePointer\": false, \"touchPoints\": 5}",
       "emulator reports a mouse pointer: asked for touch, coarse now True",
       "tapped #main .CodeMirror-code",
@@ -93,23 +91,25 @@
       "ok   exactly one reminder is waiting",
       "ok   no system \"exact alarms\" screen opened",
       "ok   progress kept after installing an update over the app",
-      "app process at the end: 6549",
-      "why  12-30 04:50:49.211   522   598 I ActivityManager: Killing 4070:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
-      "why  12-30 04:50:49.380   522   598 I ActivityManager: Killing 0:com.google.android.settings.intelligence/u0a118 (adj -10000): change com.google.android.settings.intelligence",
-      "why  12-30 04:57:20.234   522  2355 I ActivityManager: Killing 5326:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed",
-      "why  12-30 04:57:22.635   522  1421 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 6285",
-      "why  12-30 04:57:22.636   522  1421 I ActivityManager: Killing 5297:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 6285",
-      "why  12-30 04:58:10.361   522   575 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=-1: installPackageLI",
-      "why  12-30 04:58:10.362   522   575 I ActivityManager: Killing 6296:com.biscuitandbracket.sqllab/u0a192 (adj 0): stop com.biscuitandbracket.sqllab due to installPackageLI",
-      "why  12-30 04:58:10.363   522   575 I ActivityManager: Killing 6324:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i1 (adj 0): isolated not needed",
-      "why  12-30 04:58:10.957   522   598 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: pkg removed",
-      "why  timestamp=2026-12-30 04:58:10.363 pid=6324 realUid=99001 packageUid=10192 definingUid=10134 user=0",
-      "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0",
-      "why  importance=300 pss=96MB rss=194MB description=isolated not needed state=empty trace=null",
-      "why  timestamp=2026-12-30 04:58:10.362 pid=6296 realUid=10192 packageUid=10192 definingUid=10192 user=0",
+      "app process at the end: 6252",
+      "why  12-30 06:12:06.527   521   574 I ActivityManager: Killing 3368:com.android.intentresolver/u0a92 (adj 905): change com.android.intentresolver",
+      "why  12-30 06:12:06.845   521   574 I ActivityManager: Killing 3416:com.android.nfc/1027 (adj 0): change com.android.nfc",
+      "why  12-30 06:12:09.983   521   574 I ActivityManager: Killing 2267:com.google.android.gm/u0a142 (adj 0): change com.google.android.gm",
+      "why  12-30 06:12:12.998   521   574 I ActivityManager: Killing 3594:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence",
+      "why  12-30 06:19:08.503   521  1714 I ActivityManager: Killing 5061:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 905): isolated not needed",
+      "why  12-30 06:19:09.471   521  2399 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: from pid 5982",
+      "why  12-30 06:19:09.471   521  2399 I ActivityManager: Killing 5020:com.biscuitandbracket.sqllab/u0a192 (adj 900): stop com.biscuitandbracket.sqllab due to from pid 5982",
+      "why  12-30 06:20:05.620   521   550 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=-1: installPackageLI",
+      "why  12-30 06:20:05.623   521   550 I ActivityManager: Killing 5993:com.biscuitandbracket.sqllab/u0a192 (adj 0): stop com.biscuitandbracket.sqllab due to installPackageLI",
+      "why  12-30 06:20:05.695   521   550 I ActivityManager: Killing 6025:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i1 (adj 900): isolated not needed",
+      "why  12-30 06:20:06.334   521   574 I ActivityManager: Force stopping com.biscuitandbracket.sqllab appid=10192 user=0: pkg removed",
+      "why  timestamp=2026-12-30 06:20:05.695 pid=6025 realUid=99001 packageUid=10192 definingUid=10133 user=0",
+      "why  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=1 (EXIT_SELF) subreason=17 (ISOLATED NOT NEEDED) status=0",
+      "why  importance=400 pss=85MB rss=186MB description=isolated not needed state=empty trace=null",
+      "why  timestamp=2026-12-30 06:20:05.623 pid=5993 realUid=10192 packageUid=10192 definingUid=10192 user=0",
       "why  process=com.biscuitandbracket.sqllab reason=16 (PACKAGE UPDATED) subreason=0 (UNKNOWN) status=0",
-      "why  importance=100 pss=85MB rss=205MB description=stop com.biscuitandbracket.sqllab due to installPackageLI state=empty trace=null",
-      "why  timestamp=2026-12-30 04:57:22.636 pid=5297 realUid=10192 packageUid=10192 definingUid=10192 user=0",
+      "why  importance=100 pss=81MB rss=205MB description=stop com.biscuitandbracket.sqllab due to installPackageLI state=empty trace=null",
+      "why  timestamp=2026-12-30 06:19:09.471 pid=5020 realUid=10192 packageUid=10192 definingUid=10192 user=0",
       "why  process=com.biscuitandbracket.sqllab reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0"
     ]
   },
@@ -126,7 +126,7 @@
       "xcode": "Xcode 27.1"
     },
     "sizes": {
-      "simulator_app_bytes": 10352419
+      "simulator_app_bytes": 10358217
     },
     "app_log": [],
     "checks": [
