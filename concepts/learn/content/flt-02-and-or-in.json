@@ -347,7 +347,7 @@
           "type": "predict",
           "id": "p-same",
           "ask": "choice",
-          "question": "Which test gives the same rows?",
+          "question": "Which test keeps the same rows as this query?",
           "sql": [
             "SELECT *",
             "FROM dbo.Shippers",
@@ -364,9 +364,9 @@
               "why": "AND needs both at once, which no row can do."
             },
             {
-              "text": "ShipperID > 3",
+              "text": "ShipperID > 2",
               "correct": false,
-              "why": "That would return nothing: the biggest ShipperID is 3."
+              "why": "That leaves out shipper 2."
             }
           ],
           "expected": {
