@@ -30,9 +30,9 @@ Canvas files in this folder: `Main.dc.html` (returning learner, phone), `FirstOp
 `renderHomeFirst`, `qsPill` in `src/app.html`; `cardsPill` in `src/cards.js`; styles at the end of `src/learn.css`.
 Test: `test/home2.py`.
 
-## Open for Kennis
-- A topic counts as "practice done" only when every question of its set is solved (only Window functions has questions beyond
-  what its lessons require). A softer threshold is a one-line change in `pathStops` (`practicePending`).
+## Decided
+- Settled 2026-12-30: a topic is done when its lessons are done, on Home and the Path alike. Home then moves on to the next lesson; practice
+  questions left over (`leftover` in `pathStops`) are one link under the button.
 
 ## First run: "Where are you starting?" (2026-12-16)
 Rule 4 above gains a step in front: Sky asks the name, then one calm screen with three choices (New to SQL / I've used SQL before / I write SQL

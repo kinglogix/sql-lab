@@ -1306,6 +1306,8 @@ main.wu .pager{visibility:hidden}
 .htop{display:flex;align-items:center;gap:22px;margin-bottom:18px}
 .htop .hhead{margin:0;flex:0 1 auto;min-width:0}
 .hdate{color:var(--muted);font-size:14px;margin:2px 0 0}
+@media (min-width:761px){ .htop .hdate{max-width:38ch;text-wrap:pretty} .upnext #upLeft{align-self:flex-start;justify-self:start;margin-left:0;margin-right:auto} }   /* a long line wraps; Sky's room keeps its width */
+.upnext #upLeft{min-height:44px;padding-left:0;padding-right:0}
 /* Keep Today next to the room so Sky can hop back without crossing the quick-session button. */
 .ulock{display:inline-flex;width:16px;height:16px;flex:none;color:var(--muted);vertical-align:-2px;margin-left:6px}
 .ulock svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
