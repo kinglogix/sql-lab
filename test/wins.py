@@ -41,14 +41,14 @@ async def columns(b, url, size, theme):
     tag = f'{size} {theme} columns'
     pg = await open_(b, url, size, dict(BASE, cur='FQ1.1'), 'practice', theme)
     st, diff = await answer(pg, 'SELECT CompanyName, Country FROM Suppliers')
-    want = "CompanyName is right. Your second column, Country, isn't what was asked for: the question asks for City."
+    want = 'Is Country what it asks for?'   # one message, a question, never the answer (since #79)
     check('Not yet' in st and want in st, f'{tag}: names the column: {st!r}')
-    check(want in diff and 'WHERE' not in diff and 'None of your rows' not in diff, f'{tag}: the box says the same, no WHERE advice')
+    check('WHERE' not in diff and 'None of your rows' not in diff, f'{tag}: no WHERE advice in the box')
     check('Extra row' not in st, f'{tag}: no row line beside it')
     check(await no_sideways(pg), f'{tag}: no sideways scroll')
     await pg.locator('#status').scroll_into_view_if_needed(); await shot(pg, f'{size}-column-{theme}')
     st, _ = await answer(pg, 'SELECT City, Country FROM Suppliers')
-    check('Country' in st and 'City is right' in st, f'{tag}: order of columns does not matter: {st!r}')
+    check('Not yet' in st and 'Which one has no column in your result?' in st, f'{tag}: order of columns does not matter: {st!r}')
     st, diff = await answer(pg, 'SELECT ContactName, Country FROM Suppliers')
     check('is right' not in st and 'Same shape' in st, f'{tag}: nothing right, the old message: {st!r}')
     st, _ = await answer(pg, 'SELECT CompanyName, City FROM Suppliers')

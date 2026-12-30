@@ -233,7 +233,7 @@ async def whole_path(browser, url, device, width, height, theme, reduced):
     done = page.locator('.data-start[data-scene="done"]')
     await expect(done.get_by_role('heading', name='Chapter done', exact=True)).to_be_visible()
     await expect(done).to_contain_text('You picked columns, found a price, followed an ID and wrote one on your own.')
-    await expect(done.locator('button')).to_have_count(1)
+    await expect(done.locator('.btn.primary')).to_have_count(1)
     await expect(done.locator('.sky')).to_have_count(1)
     await screenshot(page, device, '6done')
     assert await heading(page, '#data-chapter-title') == style
