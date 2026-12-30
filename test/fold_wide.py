@@ -177,6 +177,19 @@ async def rows_wide(b, url):
     t = await box(pg, "document.querySelector('#qtables')"); check(t['b'] <= q['b'] - 6, f'B: the tables stay inside the question above the rows ({t["b"]:.0f} of {q["b"]:.0f})')
     await pg.evaluate(CMV + '.focus()'); await resize(pg, 'W2k'); check(await pg.evaluate("document.body.classList.contains('kbsnap')") and (await box(pg, CMV + '.getWrapperElement()'))['h'] > 140, 'B: a tap on the query and it is back at full size'); await pg.context.close()
 
+async def after_right(b, url):
+    """After a right answer nothing in the question is sliced: the row of tables and hint is whole, and a short question shows all of itself."""
+    qs = {e['id']: e for e in json.loads((ROOT / 'site/questions.json').read_text())['exercises']}
+    for qid in ('FQ1.7', '4.4', 'J9', 'J10', 'JN6.1', 'CA3.2'):
+        for h in (704, 656):
+            pg = await open_(b, url, 'B', dict(MID, cur=qid), 'practice'); await pg.set_viewport_size({'width': 933, 'height': h}); await pg.wait_for_timeout(200)
+            await pg.evaluate("s => " + CMV + ".setValue(s)", qs[qid]['queries'][0]['tsql']); await pg.click('#checkBtn'); await pg.wait_for_timeout(900)
+            r = await pg.evaluate("""() => { const c = document.querySelector('#main .qcard:not(.lwu)'), b = c.getBoundingClientRect(); return {wide: document.querySelector('#app').classList.contains('reswide'), h: b.height, over: c.scrollHeight - c.clientHeight,
+                cut: [...c.querySelectorAll('.qfoot button')].filter(e => e.offsetParent).filter(e => { const r = e.getBoundingClientRect(); return r.bottom > b.bottom - 2 || r.top < b.top; }).map(e => e.id || e.textContent.trim())}; }""")
+            check(r['wide'] and not r['cut'], f'{qid} at {h}: tables and hint are whole {r}')
+            check(r['over'] <= 1 or r['h'] >= 235, f'{qid} at {h}: the question is only shortened when it has to be')
+            await pg.context.close()
+
 async def home(b, url):
     ids = [m for m in DOCS if m.startswith(('fq-01', 'fq-02', 'fq-03'))]
     st = dict(MID, learn={i: {'steps': {}, 'tries': {}, 'completedAt': '2026-11-01'} for i in ids}, toolsAsked=True, weekSeen='2099-01-01', keepAsked=True, feedbackAsked=True)
@@ -212,7 +225,7 @@ async def main():
     with app_url() as url:
         async with async_playwright() as p:
             raw = await p.chromium.launch(); b = Touch(raw)
-            await typing(b, url); await pictures(b, url); await step_shows_all(b, url); await fold_typing(b, url); await brief_and_keys(b, url); await numbers(b, url); await edges(b, url); await beside(b, url); await rows_wide(b, url); await home(b, url); await case(b, url)
+            await typing(b, url); await pictures(b, url); await step_shows_all(b, url); await fold_typing(b, url); await brief_and_keys(b, url); await numbers(b, url); await edges(b, url); await beside(b, url); await rows_wide(b, url); await after_right(b, url); await home(b, url); await case(b, url)
             await raw.close()
     print(f'{len(fails)} failure(s)'); sys.exit(1 if fails else 0)
 
