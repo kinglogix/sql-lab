@@ -367,7 +367,7 @@
           "type": "predict",
           "id": "p-dir",
           "ask": "choice",
-          "question": "No DESC this time. Is the price in the first row the lowest or the highest?",
+          "question": "No DESC this time. Which price will this query return?",
           "sql": [
             "SELECT TOP 1 ProductName,",
             "       UnitPrice",
