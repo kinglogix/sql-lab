@@ -3,6 +3,15 @@
 One small story a day from the Northwind data (`site/nw.json`), the same for everyone. The learner answers it at
 their own level, then gets one true, surprising fact. About 2 minutes. It is the reason to come back tomorrow.
 
+## Where it shows
+
+- Its card is on Home every day, right under Up next. Nothing else takes that place: a waiting case finding or this week's question is one
+  quiet line under it.
+- It opens once the opening chapter is done (choosing columns is all the `first` level needs), so day two has a story. Until Lesson 1, the
+  task says what `dbo.` is.
+- Tomorrow's `teaser` is also on "Chapter done", on the lesson's finish and on the goodbye screen ("Done for today"), so it must work on its
+  own: true, a little curious, no spoiler, no pressure.
+
 ## Format (`days.json`)
 
 `{"days": [ day, ... ]}`. Each day:

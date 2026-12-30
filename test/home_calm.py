@@ -117,7 +117,7 @@ async def main(url):
             await shot(pg, f'{size}-chapter-first')
             await pg.evaluate("localStorage.setItem('nwlab.dataChapter', JSON.stringify({v:3, step:3, done:true, wrap:true, q:{}}))"); await pg.reload()
             await pg.wait_for_selector('.data-start[data-scene=done]'); await pg.wait_for_timeout(400)
-            check(await pg.locator('.data-start button').count() == 1 and await seen(pg, '.data-start .sky .sky-c'), f'{size}: chapter done, Sky and one button')
+            check(await pg.locator('.data-start .btn.primary').count() == 1 and await seen(pg, '.data-start .sky .sky-c'), f'{size}: chapter done, Sky and one main button')
             check(not await pg.evaluate(CARDS), f'{size}: Sky inside the done card {await pg.evaluate(CARDS)}')
             await shot(pg, f'{size}-chapter-done')
             await pg.click('[data-chapter-action=lesson]'); await pg.wait_for_selector('#learnv .lcard .sqv')
