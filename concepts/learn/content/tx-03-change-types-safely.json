@@ -246,7 +246,7 @@
           "type": "predict",
           "id": "p-sort",
           "ask": "choice",
-          "question": "These are text. Which comes first?",
+          "question": "These numbers are stored as text. Which one comes first?",
           "sql": [
             "SELECT Amount",
             "FROM (VALUES ('250'), ('40'), ('9')) AS Weights(Amount)",

@@ -488,7 +488,7 @@
           "type": "predict",
           "id": "r-year",
           "ask": "choice",
-          "question": "How many years apart does this say the two dates are?",
+          "question": "How many years apart does this query say the two dates are?",
           "sql": [
             "SELECT DATEDIFF(year, '1996-12-31', '1997-01-01') AS years_apart;"
           ],
