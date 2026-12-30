@@ -75,17 +75,30 @@ async def unseen(pg, name, tag):
     check(bool(panel) and panel['cols'] >= 2 and panel['preview'] == 0, f'{tag}: the Tables panel has its columns only {panel}')
     return total
 
+async def go_study(pg):
+    await pg.evaluate("location.hash = '#study'"); await pg.wait_for_selector('#studyDlg')
+    check('Opens after your first lesson' in await text(pg, '#studyDlg'), 'cases still wait for Lesson 1')
+
 async def main(url):
     d, nxt = story(DAY), story(DAY + timedelta(days=1))
     sol = lambda k: d['levels'][k]['solution']
     async with async_playwright() as p:
         b = await p.chromium.launch()
         # who sees it
-        for name, st in [('brand new', dict(LEARNER)), ('opening done, no lesson', learner(None))]:
+        for name, st in [('brand new', dict(LEARNER)), ('looking around, opening not done', learner(None, dataChapter={'step': 2}))]:
             pg = await open_(b, url, st)
             check(not await pg.locator('#dayCard').count(), f'{name}: no daily card yet')
             await pg.context.close()
+        pg = await open_(b, url, learner(None))   # the opening is enough for the easiest question, so day two has a story
+        check(await text(pg, '#dayHomeTitle') == d['title'], 'opening done, no lesson: the story is on Home')
+        await go_study(pg)
+        await pg.context.close()
         pg = await open_(b, url, learner(None), hsh='today')
+        check(await pg.locator('#dayCheck').count() == 1 and await pg.locator('#dayDbo').count() == 1, 'its easiest question is open, and dbo. is explained')
+        await write(pg, sol('first').replace('dbo.', '')); await pg.click('#dayCheck'); await pg.wait_for_selector('#dayFact')
+        check(await pg.locator('.dayreward').count() == 1 and not pg.errs, 'solved without dbo., before Lesson 1')
+        await pg.context.close()
+        pg = await open_(b, url, learner(None, dataChapter={'step': 2}), hsh='today')
         check(await pg.locator('#dayLocked').count() == 1 and not await pg.locator('#dayCheck').count(), 'no lesson: #today says when it opens')
         await pg.context.close()
         # Home card, each size, day and night

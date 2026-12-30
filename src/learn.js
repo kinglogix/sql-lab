@@ -1129,9 +1129,10 @@ function doneScreen(lid){
   d.append(el('p',{class:'lfwhere',id:'lfinWhere',text:`Lesson ${x.i + 1} of ${x.n} in ${ttl(x.t)}`}));
   if (topicState(x.t).done === x.n) d.append(el('p',{class:'lfstop',id:'lfinStop',text:`That finishes ${ttl(x.t)}.`}));
   d.append(el('button',{class:'btn primary lfgo',id:'lfinGo',type:'button',text:next.label,onclick:() => leave(next.fn)}),
+    el('button',{class:'btn lfdone',id:'lfinEnd',type:'button',text:'Done for today',onclick:() => { d.close(); go('home'); doneForToday(); }}),
     el('div',{class:'lfalt'}, el('button',{class:'lnk',id:'lfinPractice',type:'button',text:'A few practice questions',onclick:() => leave(practise)}),
       el('button',{class:'lnk',id:'lfinHome',type:'button',text:'Home',onclick:() => leave(() => go('home'))})));
-  if (canRemind() && !store.get('remind', null)) d.append(remindOffer(true));
+  const tom = tomorrowLine('lfinTomorrow'); if (tom) d.append(tom);
   const gone = () => closeDoneScreen();
   addEventListener('hashchange', gone); addEventListener('popstate', gone);
   d.addEventListener('close', () => { removeEventListener('hashchange', gone); removeEventListener('popstate', gone); try { sky && sky.destroy(); } catch (e) {} d.remove(); });
@@ -1323,7 +1324,7 @@ function sectionNote(lid){
 }
 function sectionMoment(){
   const id = lsget('sectionDue', null), sec = id && LRN.index && LRN.index.path.sections.find(s => s.id === id);
-  const m = $('#modal'); if (!sec || !m.hidden || $('#lfin') || wu || view === 'cards' || (view === 'practice' && !(LRN.ctx && LRN.ctx.lid))) return;
+  const m = $('#modal'); if (!sec || !m.hidden || $('#lfin') || $('#dayend') || wu || view === 'cards' || (view === 'practice' && !(LRN.ctx && LRN.ctx.lid))) return;
   lsset('sectionDue', null); lsset('sectionShown', {...lsget('sectionShown', {}), [id]: today()});
   closeModalQuiet(); m.textContent = ''; m.hidden = false;
   // the last section of the main Path: finishing it finishes the Path
@@ -1655,7 +1656,8 @@ function drawChapterDone(host, state){
     title,
     el('div',{class:'hcard chcard'}, el('div',{class:'hfsky', 'aria-hidden':'true'}, spot),
       el('p',{class:'data-done', text: state.helped ? 'You picked columns, found a price, followed an ID and found the kinds of food.' : 'You picked columns, found a price, followed an ID and wrote one on your own.'}),
-      el('button',{class:'btn primary', type:'button', 'data-chapter-action':'lesson', text:'Start Lesson 1', onclick:() => learnGo('learn-' + DATA_LESSON + '-from-data')})));
+      el('button',{class:'btn primary', type:'button', 'data-chapter-action':'lesson', text:'Start Lesson 1', onclick:() => learnGo('learn-' + DATA_LESSON + '-from-data')}),
+      el('button',{class:'btn chstop', type:'button', 'data-chapter-action':'stop', text:'That\u2019s enough for today', onclick:() => { store.set('homeStarted', true); go('home'); doneForToday(); }}), tomorrowLine('chTomorrow')));
   ch = {at:'done', box, live:null};
   host.replaceChildren(el('div',{class:'hwrap chwrap'}, box));
   homeSkyFirst(spot);

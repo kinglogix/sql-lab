@@ -143,7 +143,7 @@ async def main():
             # 11. on your own: one a week, written down honestly, shown over time
             done8 = {i: 'done' for i in ['FQ1.1', 'FQ1.2', 'FQ1.3', 'FQ1.4', 'FQ1.5', 'FQ1.6', '6.1', '6.2']}; known = {t: {'testedOut': '2026-01-01'} for t in ('first-query', 'filtering', 'transforming', 'summarising')}
             st = dict(MID, progress=done8, learnTopics=known, solo={'now': None, 'done': [{'id': '6.1', 'at': '2026-01-05', 'help': False, 'tries': 4, 'short': 'x'}]})
-            pg = await open_(b, url, '412', st, 'home'); check(await pg.locator('#soloCard').count() == 1 and await pg.locator('#dayCard').count() == 0, 'a card for this week, in the shop card\'s place'); await shot(pg, 'solo')
+            pg = await open_(b, url, '412', st, 'home'); check(await pg.locator('#soloCard').count() == 1 and await pg.locator('#dayCard').count() == 1 and await pg.locator('#home .hcard #soloGo').count() == 0, 'this week\'s question is one quiet line, the shop keeps its card'); await shot(pg, 'solo')
             if await pg.locator('#soloCard').count():
                 await pg.click('#soloGo'); await pg.wait_for_selector('#main .CodeMirror'); await pg.wait_for_timeout(500); qid = (await pg.inner_text('#qid')).strip()
                 sol = next(e for e in json.loads((ROOT / 'site/questions.json').read_text())['exercises'] if e['id'] == qid)['queries'][0]['tsql']

@@ -1,6 +1,6 @@
 /* ---------- On your own, and what a miss was probably about (inlined into the app's main script by src/build.py) ----------
    ON YOUR OWN: one new question a week on skills already taught, to see how far they get without the hint or the solution.
-   Nothing is locked: opening help is fine and is written down as help. It is never counted in days, never missed, never owed.
+   One quiet line under the shop's card on Home. Nothing is locked: opening help is fine and is written down as help. It is never counted in days, never missed, never owed.
    nwlab.solo = {now:{week, id, hint}, done:[{id, at, help, tries, short}]} (newest last, 40 kept).
    COACH: after a wrong result, the one difference between their query and ours that most likely explains it, as a question.
    It says which idea to look at, never what to write. It stays quiet when the two queries are built differently. */
@@ -26,13 +26,9 @@ function soloLine(done){
 }
 function soloCard(){
   const id = soloPick(); if (!id) return null;
-  const e = exById(id), line = soloLine(soloAll().done);
-  return el('section',{class:'hcard daycard solocard',id:'soloCard','aria-label':'On your own'},
-    el('span',{class:'heyebrow',text:'This week, on your own'}), el('h2',{class:'daytitle',text:e.short || 'A new question'}),
-    el('p',{class:'sololine',text: line || 'A question you haven’t seen, on things you know. See how far you get before you open a hint.'}),
-    el('div',{class:'dayrow'}, el('span',{class:'daymin',text:'About 5 minutes'}),
-      el('button',{class:'btn',id:'soloGo',type:'button',text: (checked[id] || drafts[id]) ? 'Continue' : 'Try it',onclick:() => {
-        const S = soloAll(); if (!S.now || S.now.id !== id) S.now = {week:soloWeek(), id, hint:false}; store.set('solo', S); snd('select'); practiceStop({exIds:[id]}, id); }})));
+  const e = exById(id);
+  return asideLine('soloCard', 'soloGo', 'This week, on your own', e.short || 'A new question', checked[id] || drafts[id] ? 'Continue' : '5 min', () => {
+    const S = soloAll(); if (!S.now || S.now.id !== id) S.now = {week:soloWeek(), id, hint:false}; store.set('solo', S); snd('select'); practiceStop({exIds:[id]}, id); });
 }
 const soloIs = id => { const n = soloAll().now; return !!n && n.id === id && dsId === LDS && !wu; };
 function soloHint(id){ if (!soloIs(id) || progress[id] === 'done') return; const S = soloAll(); S.now.hint = true; store.set('solo', S); }
