@@ -1,6 +1,6 @@
 name: mobile
 
-# Test builds of the Capacitor app (native/). No signing, no secrets, nothing goes to any store.
+# Test builds of the Capacitor app (native/). A shared public test signature, no secrets, nothing goes to any store.
 # Job logs cannot be read from where the app is built, so the result, screenshots and last error lines
 # are committed back to the branch (native/build-status.json, native/ci-shots/).
 on:

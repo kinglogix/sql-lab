@@ -3,7 +3,7 @@
 debugging port; taps are real touch events), screenshot them, then
 delete the WebView's localStorage and check the progress comes back from Preferences.
 Usage: ci_android_shots.py <apk> <out-dir>"""
-import io, json, re, subprocess, sys, time, traceback, urllib.request
+import io, json, os, re, subprocess, sys, time, traceback, urllib.request
 from pathlib import Path
 import websocket   # pip install websocket-client
 from PIL import Image
@@ -12,6 +12,8 @@ APP = 'com.biscuitandbracket.sqllab'
 APK, OUT = sys.argv[1], Path(sys.argv[2])
 (OUT / 'shots').mkdir(parents=True, exist_ok=True)
 failures = []
+# The signature of every test build (native/android/app/test-builds.keystore). If it changes, phones refuse the update.
+TEST_SIGNATURE = '2ebe9b48ec419cb5bbffe69f72f2626cbc43c64e9a05aeccd2585de67d17e65c'
 
 def log(msg):
     print(msg, flush=True)
@@ -82,6 +84,11 @@ def shot(name):
     img.resize((img.width // 2, img.height // 2), Image.LANCZOS).save(OUT / 'shots' / f'{name}.png', optimize=True)
     log(f'screenshot {name}')
 
+def signature():
+    tools = sorted(Path(os.environ['ANDROID_HOME'], 'build-tools').glob('*/apksigner'))
+    out = subprocess.run([str(tools[-1]), 'verify', '--print-certs', APK], capture_output=True, text=True, timeout=180).stdout
+    return re.findall(r'certificate SHA-256 digest: ([0-9a-f]{64})', out)
+
 def launch():
     adb('shell', 'am', 'start', '-W', '-n', f'{APP}/.MainActivity', check=True)
     time.sleep(12)
@@ -106,6 +113,8 @@ try:
     # the emulator's own launcher can hang and put "isn't responding" over the app, which then gets no keys (2026-12-24)
     adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
     time.sleep(5)
+    signed = signature()
+    check(signed == [TEST_SIGNATURE], f'signed like every other test build, so updates install over it {signed}')
     adb('install', '-r', APK, check=True)
     adb('logcat', '-c')
     # On a slow test machine a just-booted emulator is still busy, and Android closes the app when its very first
@@ -259,6 +268,14 @@ try:
     log(f'pending reminders: {pending}')
     check(pending is not None and len(json.loads(pending)) == 1, 'exactly one reminder is waiting')
     check(in_front(), 'no system "exact alarms" screen opened')
+    # a new version installed over the old one keeps everything
+    kept = "JSON.stringify(['nwlab.userName', 'nwlab.learn', 'nwlab.progress', 'nwlab.review'].map(k => localStorage.getItem(k)))"
+    before = page.js(kept)
+    page.ws.close()
+    adb('install', '-r', APK, check=True)
+    launch()
+    page = Page()
+    check(page.wait("!!document.querySelector('#setBtn') && !document.querySelector('#boot')", 30) and 'Sam' in before and page.js(kept) == before, 'progress kept after installing an update over the app')
 except Exception:
     log('FAIL the script stopped: ' + traceback.format_exc()[-1500:])
     failures.append('the script stopped early')

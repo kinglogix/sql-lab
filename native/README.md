@@ -14,8 +14,9 @@ or choose another id. **Owner: please confirm.** (To change it: `capacitor.confi
 2. At the bottom, download **sql-lab-debug-apk** and unzip it. You get `app-debug.apk`.
 3. Send that file to the phone and tap it. Android asks to allow installing from that app: allow it, then install.
 
-It is a test ("debug") build. Each run may be signed with a different throwaway key, so if an update will not install,
-uninstall the old one first. **Uninstalling erases progress**, so copy a backup from Settings before you do.
+It is a test ("debug") build. Every build since 2026-12-29 has the same signature (`android/app/test-builds.keystore`), so
+**install a new one over the old one and progress stays**. Builds from before that date each had their own signature: moving
+from one of those takes one last uninstall. **Uninstalling erases progress**, so copy a backup from Settings first.
 
 `native/build-status.json` says whether the last build worked; `native/ci-shots/` shows it running.
 
@@ -39,7 +40,7 @@ Icons and launch screens come from `concepts/logo/`. After changing the art: `np
   testers before going public) and Apple Developer Program (yearly fee).
 - **Signing:** create the Android upload key in Android Studio (Build, Generate Signed App Bundle) and keep it and its
   password somewhere safe, outside this repository. For iPhone, choose your Team in Xcode under Signing & Capabilities.
-  Never commit keys, certificates or passwords.
+  Never commit keys, certificates or passwords. (The one exception is the public test key above. Never use it for a store.)
 - **Store forms:** screenshots, description, privacy policy link, content rating, data-safety and privacy answers,
   and Apple's export-compliance question.
 - **Before each release:** raise the version number (`versionCode`/`versionName` in `android/app/build.gradle`,
