@@ -963,6 +963,17 @@ main{padding-bottom:96px}
 .lfin .lfgo{width:100%;max-width:340px;min-height:50px;margin-top:8px}
 .lfin .lfalt{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px}
 .lfin .lnk,.remind .lnk{min-height:44px}
+.lfin .lfdone{width:100%;max-width:340px;min-height:48px}
+.chcard .chstop{width:100%;min-height:48px}
+.daydbo{margin:10px 0 0;font-size:14.5px;color:var(--muted)}
+.tomline{margin:4px 0 0;font-size:15px;line-height:1.5;color:var(--muted);text-align:center;text-wrap:balance}.tomline b{color:var(--fg);font-weight:600}
+.dayend .lfsky{height:84px}.dayend #dayendDid{text-wrap:balance}.dayend h2:focus{outline:none}.dayend .remind{margin-top:4px}
+.dayend .tomcard{width:100%;max-width:340px;margin:8px 0 2px;padding:16px 18px;text-align:center}
+.dayend .tomcard .tomteaser{margin:6px auto 4px;font:600 19px/1.35 var(--round);color:var(--fg);text-wrap:balance}.dayend .tomcard .tommin{font-size:14.5px;margin:0 auto}
+.dayaside{margin:0}
+.dayasidebtn{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 16px;border:1px dashed var(--line);border-radius:14px;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.dayasidebtn .tt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}.dayasidebtn small{font-size:13px;color:var(--muted)}.dayasidebtn b{font-weight:600;font-size:15.5px}
+.dayasidebtn .go{color:var(--sky)}
 .remind{display:flex;flex-direction:column;align-items:center;gap:6px}
 .remind .rtimes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.remind .rtimes[hidden]{display:none}.remind .btn{min-height:44px}
 .remind .rrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 18px}
@@ -1896,6 +1907,7 @@ function endWarmup(early){
   const row = el('div',{class:'qactions'});
   if (early && left.length) row.append(el('button',{class:'btn primary',id:'wuFinish',text:'Finish the rest',onclick:()=>{ m.hidden = true; beginWarmup(left); }}));
   row.append(el('button',{class: early && left.length ? 'btn' : 'btn primary',text:'Back to home',onclick:()=>{ m.hidden = true; go('home'); }}), el('button',{class:'btn ghost',text:'Keep practicing here',onclick:()=>{ m.hidden = true; }}));
+  if (!early) row.insertBefore(el('button',{class:'btn',id:'wuEnd',type:'button',text:'Done for today',onclick:() => { m.hidden = true; go('home'); doneForToday(); }}), row.lastChild);
   sh.append(row); m.append(sh); m.onclick = ev => { if (ev.target === m) m.hidden = true; };
   renderHome();
   requestAnimationFrame(() => roamSummary(sh, passed));
@@ -2035,6 +2047,7 @@ function endQuick(w, early){
   if (offer) row.append(el('button',{class:'btn primary',id:'qsLesson',text:'Next lesson',title:offer.title,onclick:() => { closeModalQuiet(); offer.run(); }}));
   if (again) row.append(el('button',{class:'btn primary',id:'qsAgain',text: w.qs.mix ? 'Mix again' : w.qs.ladder != null ? 'Another round' : 'Another 5 minutes',onclick: w.qs.mix ? () => startMix(w.qs.mix) : startQuick}));
   row.append(el('button',{class: again || offer ? 'btn' : 'btn primary',id:'qsHome',text:'Back home',onclick:() => { closeModalQuiet(); go('home'); }}));
+  if (done) row.append(el('button',{class:'btn',id:'qsEnd',type:'button',text:'Done for today',onclick:() => { closeModalQuiet(); go('home'); doneForToday(); }}));
   sh.append(row); m.append(sh); m.onclick = ev => { if (ev.target === m) closeModalQuiet(); };
   if (window.createSky && skyShow()) { try { qsSky = seasonsDress(createSky(spot, {coat:'red', size:64, style:'cel', x:0})); qsSky.el.dataset.qs = '1'; setTimeout(() => { if (qsSky) { qsSky.jump(); if (done && !skyRM()) qsSky.celebrate(1800); } }, 250); } catch (x) {} }
   renderHome();
@@ -4373,6 +4386,7 @@ function renderHome(){
   } else hl.append(el('section',{class:'hcard today upnext','aria-label':'Up next'}, el('span',{class:'heyebrow',text:'Up next'}), el('p',{class:'hsub2',text:'Getting your path ready…'})));
   const daily = placeFirst || (nx && nx.kind === 'chapter') ? null : dayCard();
   if (daily) hl.append(daily);
+  const aside = placeFirst || (nx && nx.kind === 'chapter') ? null : dayAside(); if (aside) hl.append(aside);
   const study = window.Study && !placeFirst ? Study.homeLink() : null; if (study) hl.append(study);
   // ---- one quiet alternative: the warm-up when one is due, otherwise a short session ----
   const due = wu && !wu.qs ? 0 : warmupSet().length, resuming = !!(wu && wu.qs) || !!quickPending;

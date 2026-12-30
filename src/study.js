@@ -72,11 +72,7 @@
   function homeCard(){
     const c = currentCase(); if (!c || !caseRec(c).started) return null;
     const f = nextFinding(c); if (!f && !allFound(c)) return null;
-    return el('section',{class:'hcard daycard casecard',id:'caseCard','aria-label':'Your case'},
-      el('span',{class:'heyebrow',text:`Case ${numberOf(c)}`}),
-      el('h2',{class:'daytitle',text:c.title}),
-      el('div',{class:'dayrow'}, el('span',{class:'daymin',text: f ? `Finding ${c.findings.indexOf(f) + 1} · about ${plural(minutes(c, f), 'minute')}` : 'Conclusion · about 2 minutes'}),
-        el('button',{class:'btn',id:'caseGo',type:'button',text:'Continue',onclick:() => to(f ? findHash(c, f) : 'case-conclude')})));
+    return asideLine('caseCard', 'caseGo', `Case ${numberOf(c)}: ${c.title}`, f ? `Finding ${c.findings.indexOf(f) + 1}` : 'Ready to conclude', `${f ? minutes(c, f) : 2} min`, () => to(f ? findHash(c, f) : 'case-conclude'));
   }
   /* shown when the band is not: the study keeps a plain way in */
   const homeLink = () => roomOn() && !SQLTheme.classic() ? null : el('p',{class:'studylink'}, el('a',{class:'lnk',id:'studyLink',href:'#study',text:'The study'}));

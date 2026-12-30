@@ -42,12 +42,16 @@ function dayTaught(){
   });
   return known;
 }
+/* The opening chapter already has them choosing columns, so the shop's easiest question opens with it: a story is waiting on day two.
+   Only the shop. Cases and reviews still wait for Lesson 1. */
+const chapterFinished = () => store.get('dataStart', 0) === 3 || !!(store.get('dataChapter', null) || {}).done;
+function dayKnown(){ const k = dayTaught(); if (!k.has('select-columns') && chapterFinished()) k.set('select-columns', ''); return k; }
 const dayLevels = (d, known = dayTaught()) => DAY_LEVELS.filter(k => d.levels[k] && d.levels[k].needs.every(s => known.has(s)));
 /* the level on screen: the one they started, else the highest they have the skills for; null = not open yet */
 function dayLevel(iso){
   const r = dayRec(iso);
   if (r && r.level) return r.level;
-  return dayLevels(dayStory(iso)).pop() || null;
+  const d = dayStory(iso); return (d && dayLevels(d, dayKnown()).pop()) || null;
 }
 /* a daily solved without the solution is practice of its first skill (Path "Skills practiced"); never Path progress */
 function daySkillHits(st){
@@ -62,8 +66,7 @@ function daySkillHits(st){
 /* ---------- Home: one card under Up next ---------- */
 function dayCard(){
   const iso = today(), d = dayStory(iso); dayShown = iso;
-  // one card: a case finding that is waiting takes the shop's place (src/study.js)
-  const c = (window.Study && Study.homeCard()) || soloCard(); if (c) return c;
+  // the shop keeps this place every day; a waiting case finding or this week's question is one quiet line under it (dayAside)
   if (!d) return null;
   const r = dayRec(iso);
   if (!dayIsDone(r) && !dayLevel(iso)) return null;
@@ -78,9 +81,50 @@ function dayCard(){
     el('div',{class:'dayrow'}, el('span',{class:'daymin',text:'About 2 minutes'}),
       el('button',{class:'btn',id:'dayGo',type:'button',text:'Find out',onclick:() => { snd('select'); go('today'); }})));
 }
+/* The one other thing on Home: the next finding of a case they have started, otherwise this week's question. */
+const dayAside = () => (window.Study && Study.homeCard()) || soloCard() || null;
+/* one quiet line, all of it the button */
+function asideLine(id, go, lead, title, tail, run){
+  return el('section',{class:'dayaside',id,'aria-label':lead}, el('button',{class:'dayasidebtn',id:go,type:'button',onclick:run},
+    el('span',{class:'tt'}, el('small',{text:lead}), el('b',{text:title})), el('span',{class:'daymin',text:tail}), el('span',{class:'go','aria-hidden':'true',text:'→'})));
+}
+
+/* ---------- the end of a session: one calm screen, the same from every "Done for today" ----------
+   What they did today (only what is true), what is waiting tomorrow, the reminder, Sky asleep. Nothing to earn or keep up. */
+function tomorrowStory(){ const iso = addDays(today(), 1), d = dayStory(iso); return d && dayLevels(d, dayKnown()).length ? d.teaser.replace(/'/g, '\u2019') : ''; }
+function tomorrowLine(id){ const t = tomorrowStory(); return t ? el('p',{class:'tomline',id}, el('b',{text:'Tomorrow at the shop: '}), t) : null; }
+function todayDid(){
+  const iso = today(), recs = lrecAll(), day = v => String(v || '').slice(0, 10);
+  const les = Object.keys(recs).filter(id => day(recs[id].completedAt) === iso && !recs[id].testedOut && lmetaOf(id)).sort((a, b) => (recs[a].touched || 0) - (recs[b].touched || 0));
+  if (les.length > 1) return `You finished ${les.length} lessons today.`;
+  if (les.length) return `You finished a lesson today: ${lmetaOf(les[0]).m.title}.`;
+  if (dayIsDone(dayRec(iso))) return 'You found out something new at the shop today.';
+  if (store.get('wuDone', null) === iso) return 'You did your warm-up from memory today.';
+  if (chapterFinished() && !Object.keys(recs).length) return 'You wrote your first queries today.';
+  return 'You wrote some SQL today.';
+}
+function closeForToday(){ const d = $('#dayend'); if (d) d.close(); }
+function doneForToday(){
+  if ($('#dayend')) return;
+  const iso = addDays(today(), 1), t = tomorrowStory(), warm = Object.values(review).some(r => r && r.nextDue === iso);
+  const spot = el('div',{class:'lfsky','aria-hidden':'true'}); let sky = null;
+  const d = el('dialog',{class:'lfin dayend',id:'dayend','aria-labelledby':'dayendTitle'}, spot,
+    el('h2',{id:'dayendTitle',text:'A good place to stop'}), el('p',{id:'dayendDid',text:todayDid()}),
+    t ? el('section',{class:'hcard tomcard',id:'dayendTomorrow'}, el('span',{class:'heyebrow',text:'Tomorrow at the shop'}), el('p',{class:'tomteaser',text:t}),
+      el('p',{class:'tommin',text: warm ? 'About 2 minutes, and a short warm-up' : 'About 2 minutes'})) : null,
+    canRemind() && !store.get('remind', null) ? remindOffer(true, t) : null,
+    el('button',{class:'btn lfgo',id:'dayendHome',type:'button',text:'Back to Home',onclick:() => { d.close(); go('home'); }}));
+  const gone = () => setTimeout(() => { if (view !== 'home') closeForToday(); }, 0);   // arriving at Home is not leaving it
+  addEventListener('hashchange', gone); addEventListener('popstate', gone);
+  d.addEventListener('close', () => { removeEventListener('hashchange', gone); removeEventListener('popstate', gone); try { sky && sky.destroy(); } catch (e) {} d.remove(); if (view === 'home') renderHome(); setTimeout(sectionMoment, 300); });
+  document.body.append(d); d.showModal(); $('#dayendTitle').tabIndex = -1; $('#dayendTitle').focus({preventScroll:true});
+  if (skyShow() && window.createSky) { try { sky = seasonsDress(createSky(spot, {coat:'red', size:84, style:'cel', x:82, bowls:false, clickToJump:false})); sky.setState('sleep'); } catch (e) {} }
+}
+
 /* for the phone app's opt-in reminder: is there a story to open, is today's still open, and what is it called on a given day */
 window.__sqlLabDaily = () => { const c = window.Study && Study.reminder(); if (c) return c;
   const iso = today(), d = dayStory(iso); return d ? {ready: !!dayLevel(iso), open: !!dayLevel(iso) && !dayIsDone(dayRec(iso)), title: x => dayStory(x).title} : null; };
+window.__sqlLabDaily.end = doneForToday;   // test hook
 /* open across midnight: the next look at Home has the new story */
 document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'home' && dayShown && dayShown !== today()) renderHome(); });
 
@@ -281,7 +325,7 @@ function renderDay(){
     dayPut(iso, {level:to, kept, sql:kept[to] || '', misses:0, peek:false}); renderDay();
   }
   function drawAfter(after, status){
-    const r = rec(), open = dayLevels(d), at = DAY_LEVELS.indexOf(level), solvedHere = status.classList.contains('pass') || (dayIsDone(r) && !r.misses);
+    const r = rec(), open = dayLevels(d, dayKnown()), at = DAY_LEVELS.indexOf(level), solvedHere = status.classList.contains('pass') || (dayIsDone(r) && !r.misses);
     const harder = open.find(k => DAY_LEVELS.indexOf(k) > at), easier = open.filter(k => DAY_LEVELS.indexOf(k) < at).pop();
     if (solvedHere && harder) after.append(el('button',{class:'lnk',id:'dayHarder',type:'button',text:'Try the next level',onclick:() => switchTo(harder)}));
     else if (!dayIsDone(r) && (r.misses || 0) >= 2 && easier) after.append(el('button',{class:'lnk',id:'dayEasier',type:'button',text:'An easier one',onclick:() => switchTo(easier)}));
@@ -315,6 +359,8 @@ function renderDay(){
   }
   const T = taskMount(W, P, {L, list:listed, rec, done:dayIsDone, put: patch => dayPut(iso, {level, ...patch}),
     label:'SQL editor for today’s question', title:'Today at the shop', onPass:() => drawReward(true), after:drawAfter});
+  // the opening chapter never wrote dbo., so say what it is until Lesson 1 has
+  if (level === 'first' && !dayTaught().has('select-columns')) { const q = W.querySelector('.dayask'); if (q) q.append(el('p',{class:'daydbo',id:'dayDbo'}, el('code',{text:'dbo.'}), ' is only the folder a table sits in. You can leave it out.')); }
   drawReward(false);
 
   /* earlier days: all playable, the solved ones ticked, nothing else said about the rest */
