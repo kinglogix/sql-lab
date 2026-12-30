@@ -537,6 +537,11 @@ body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide main>.dstack{grid-col
 body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide main>.dstack>.results{margin-top:0}
 body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide main>.dstack>.status.show+.results{margin-top:10px}
 body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide .qcard :is(#qreturns,#checkHintBtn){display:none!important}   /* said in the sentence above, and beside the rows below */
+/* the tables and the hint are always whole: a long question scrolls above them */
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide main>.qcard:not(.lwu){padding-bottom:0}
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide .qcard:not(.lwu) .qfoot{position:sticky;bottom:0;z-index:2;background:var(--card);padding:6px 0 12px;margin-bottom:0;box-shadow:0 -10px 10px -4px var(--card)}
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide .qcard #doneBtn.isdone{display:none}   /* the bar under the query says it; here it was cut in half */
+body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide .qcard .qbtns:not(:has(.btn:not([hidden]):not(.isdone))){display:none}
 body:not(.kbsnap):not(.typing) .app.duo.v-practice.reswide .qcard .qprompt{font-size:15.5px;line-height:1.36}
 /* a phone on its side */
 @media (max-height:460px){
@@ -3495,7 +3500,8 @@ function duoRoomNow(){
     on = card.offsetHeight > 0 && under < 240;
     wide = on && innerHeight > 460;   // an open fold: rows across the whole width
     if (wide) { app.classList.add('reswide');   // the row above is as tall as the question down to its tables, within reason
-      const foot = card.querySelector('.qfoot'), need = foot.getBoundingClientRect().bottom - card.getBoundingClientRect().top + card.scrollTop + 12, h = Math.round(Math.min(236, Math.max(176, need)));
+      const foot = card.querySelector('.qfoot'); foot.style.position = 'static';   // where it would sit, not where it is pinned
+      const need = foot.getBoundingClientRect().bottom - card.getBoundingClientRect().top + card.scrollTop + 2, h = Math.round(Math.min($('#similarBtn').hidden ? 236 : 276, Math.max(176, need))); foot.style.position = '';
       app.style.setProperty('--rowh', h + 'px'); room = main.clientHeight - h - 34; on = false; }
     else { on = on && room >= 240; if (!on) room = under; }
   }
