@@ -940,7 +940,7 @@ main{padding-bottom:96px}
 button.rfield{all:unset;position:relative;cursor:pointer;touch-action:manipulation;text-decoration:underline dotted color-mix(in srgb,var(--muted) 75%,transparent) 1.5px;text-underline-offset:3px;border-radius:4px} button.rfield::after{content:'';position:absolute;inset:-7px -2px}
 button.rfield:hover{text-decoration-color:var(--sky)} button.rfield.did{animation:colin .45s ease-out} @media (prefers-reduced-motion:reduce){button.rfield.did{animation:none;text-decoration-color:var(--sky)}}
 button.rcol:hover{border-color:var(--sky)} button.rcol.did{animation:colin .45s ease-out} @keyframes colin{0%{background:color-mix(in srgb,var(--sky) 34%,var(--card));transform:translateY(-2px)}} @media (prefers-reduced-motion:reduce){button.rcol.did{animation:none;border-color:var(--sky)}}
-.tyret .said .rcol{padding:0 5px;font-size:12px} .tyret .said:has(.rcol){padding-top:2px}
+.tyret .said .rcol{padding:0 5px;font-size:12px} .tyret .said:has(.rcol){padding-top:2px} .tyret .said button::after{inset:0 -2px}
 .returns .note{font-size:12px;color:var(--muted);margin-left:4px} .returns.noteonly .note{margin-left:0}
 :is(.qprompt,.ask,.tyfull) .rcol{font-size:.84em;font-weight:500;padding:1px 6px;white-space:nowrap} .qprompt:has(.rcol),.task .ask:has(.rcol),.tyfull:has(.rcol){line-height:1.6!important}
 body.kbsnap .returns.noteonly{display:none}   /* while typing, the room goes to the question */
