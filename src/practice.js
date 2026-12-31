@@ -6,12 +6,12 @@
    Path is where you learn, Practice is where you play. Nothing here is locked or moves the Path; a solved question counts in both. */
 const DRILL_STOPS = {   // what a topic leans on (Path stop ids), said out loud and never enforced
   dates:['transforming'], text:['transforming'], stacking:['filtering'], checking:['joins','summarising'], analysis:['ctes','window-functions'],
-  'case-when':['filtering'], subqueries:['joins','summarising'], 'correlated-subqueries':['subqueries'], ctes:['summarising'], 'window-functions':['summarising'], challenges:[]};
+  'case-when':['filtering'], subqueries:['joins','summarising'], 'correlated-subqueries':['subqueries'], ctes:['summarising'], 'window-functions':['summarising','ctes'], challenges:[]};
 /* [route id, Path stop, question-bank lessons]. Names are never written here: a topic is called what its Path stop is called (src/learn/path.json). */
 const DRILL_NW = [   // in Path order
   ['first','first-query',['FQ1']], ['filtering','filtering',['L6','L7','L8']], ['calculations','transforming',['TR2','L4','L5']], ['totals','summarising',['L1','L2','L3']],
   ['joins','joins',['JN1','JN4','JN5','JN6','JN7','J']], ['dates','dates',['TR3','DT2','DT3']], ['text','text',['TX1','TX2','TX3']], ['case','case-when',['CA1','CA2','CA3','CA4','L9','L10']],
-  ['stacking','stacking',['ST1','ST2']], ['subqueries','subqueries',['SQ1','SQ2','SQ3','SQ4','CO1','D']], ['with','ctes',['CT1','CT2','CT3','CT4']], ['windows','window-functions',['W1','W2','W3','W4','W5','W6']],
+  ['stacking','stacking',['ST1','ST2']], ['subqueries','subqueries',['SQ1','SQ2','SQ3','SQ4','CO1','D']], ['with','ctes',['CT1','CT2','CT3']], ['windows','window-functions',['W1','W2','W3','CT4','W4','W5','W6']],
   ['checking','checking',['CK1','CK2']], ['challenges','challenges',['CH']], ['correlated','correlated-subqueries',['CO2','CO3','CO4']], ['analysis','analysis',['AN1','AN2','AN3','AN4']]];
 const DRILL_WORLD = {games: {G1:'first-query', G2:'filtering', G3:'transforming', G4:'summarising', G5:'joins', G6:'case-when', G7:'subqueries', G8:'correlated-subqueries', G9:'ctes', G10:'window-functions', G11:'challenges',
   G12:'dates', G13:'text', G14:'stacking', G15:'checking', G16:'analysis'}};

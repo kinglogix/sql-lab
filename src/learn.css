@@ -289,7 +289,7 @@ nav.lrail{padding-top:4px}
 .lmd ul,.bmd ul,.ltxt ul{margin:0 0 12px;padding-left:20px;line-height:1.6}
 .ltxt{padding:0 4px}
 .ltxt code,.lmd code,.bmd code,.ask code,.fb code{font-family:var(--mono);font-size:.88em;background:var(--panel2);padding:1px 6px;border-radius:6px}
-.reader>.lfoot{position:sticky;bottom:12px;z-index:5;margin:4px 0 12px;padding:10px 12px 10px 14px;border:1.5px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:16px;background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 6px 22px var(--shadow,rgba(0,0,0,.08))}
+.reader>.lfoot{position:sticky;bottom:12px;z-index:5;margin:4px 0 12px;padding:10px 12px 10px 14px;border:1.5px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:16px;background:var(--card);box-shadow:0 6px 22px var(--shadow,rgba(0,0,0,.08))}
 .reader>.lfoot .btn.ghost{background:none}
 .lex .editor-wrap{margin-top:0}
 .lex .CodeMirror{height:auto!important}

@@ -185,6 +185,10 @@
           ]
         },
         {
+          "type": "text",
+          "md": "Northwind has no times, so the next query brings four slips of its own. The `VALUES` part is only a small made-up table. You will not have to write it: read from `WHERE` down."
+        },
+        {
           "type": "sql-example",
           "id": "ex-slips",
           "caption": "The same June, two ways",

@@ -29,4 +29,8 @@
 "J15":"Order count including zero",
 "9.6":"Price bands",
 "9.7":"Products per price band",
-"9.8":"Price bands in shelf order"}
+"9.8":"Price bands in shelf order",
+"7.7":"USA or Canada, over $100",
+"7.8":"Neither drinks nor pricey",
+"6.9":"Customers with no region"
+}

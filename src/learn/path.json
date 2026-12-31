@@ -57,9 +57,6 @@
     "L6",
     "L7"
    ],
-   "ids": [
-    "8.4"
-   ],
    "why": "WHERE with AND, OR, IN, LIKE and NULLs.",
    "section": "foundations"
   },
@@ -230,8 +227,7 @@
    "q": [
     "CT1",
     "CT2",
-    "CT3",
-    "CT4"
+    "CT3"
    ],
    "section": "intermediate"
   },
@@ -247,6 +243,7 @@
     "W1",
     "W2",
     "W3",
+    "CT4",
     "W4",
     "W5",
     "W6"

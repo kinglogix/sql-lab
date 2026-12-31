@@ -4,7 +4,7 @@
   "topic": "manip",
   "order": 4,
   "title": "Aggregate, rank, then filter a report",
-  "summary": "Use staged CTEs to rank the largest orders within each shipping country.",
+  "summary": "Put your CTEs and your row numbers together: total, rank, then keep the top rows.",
   "dataset": "northwind",
   "minutes": 14,
   "difficulty": 4,
@@ -24,7 +24,8 @@
       "sort"
     ],
     "lessons": [
-      "cte-03-reuse-a-result"
+      "cte-03-reuse-a-result",
+      "wf-03-row-number-rank"
     ]
   },
   "objectives": [
@@ -711,7 +712,8 @@
             "SELECT ShipCountry, OrderID, units, country_position",
             "FROM ranked",
             "WHERE country_position <= 2;"
-          ]
+          ],
+          "next": "wf-04-running-totals"
         }
       ]
     }

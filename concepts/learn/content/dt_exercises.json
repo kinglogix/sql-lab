@@ -68,6 +68,21 @@
       ]
     },
     {
+      "lesson": "TR3",
+      "id": "3.2",
+      "prompt": "For each order year and employee, show the number of orders. Return: order_year, EmployeeID, order_count.",
+      "hint": "YEAR(OrderDate) must appear in both SELECT and GROUP BY.",
+      "check": "",
+      "note": "The alias order_year can't be used in GROUP BY, which runs before SELECT, so the expression is repeated.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT\n    YEAR(OrderDate) AS order_year,\n    EmployeeID,\n    COUNT(*)        AS order_count\nFROM dbo.Orders\nGROUP BY YEAR(OrderDate), EmployeeID;"
+        }
+      ],
+      "short": "Orders by year & employee"
+    },
+    {
       "lesson": "DT2",
       "id": "DT2.1",
       "prompt": "The finance clerk is matching freight bills for March 1997. A bill follows the day an order shipped.\n\nReturn: OrderID, ShippedDate and Freight (table dbo.Orders) for every order shipped in March 1997. Sort by ShippedDate, then OrderID.",

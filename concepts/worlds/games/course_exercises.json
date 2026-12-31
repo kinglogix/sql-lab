@@ -121,6 +121,61 @@
       ]
     },
     {
+      "lesson": "G12",
+      "id": "G3.5",
+      "prompt": "Find Diamond players who joined in 2026. Return: Handle, JoinedOn, join_month (the month number of JoinedOn), sorted by JoinedOn then Handle.",
+      "hint": "YEAR(...) and MONTH(...) pull a part out of a date.",
+      "check": "5 rows; the first is GentleMaple50, 2026-02-14, 2.",
+      "note": "YEAR() and MONTH() return whole numbers, handy for filtering or grouping by period.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT Handle, JoinedOn, MONTH(JoinedOn) AS join_month\nFROM dbo.Players\nWHERE Tier = 'Diamond'\n  AND YEAR(JoinedOn) = 2026\nORDER BY JoinedOn, Handle;"
+        }
+      ],
+      "short": "Diamond joiners of 2026",
+      "concepts": [
+        "date-functions"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "G12",
+      "id": "G3.6",
+      "prompt": "For refunded purchases of 1,500 gems or more, return: PurchaseID, PurchasedAt, RefundedAt, days_to_refund (days from PurchasedAt to RefundedAt, using DATEDIFF with day), sorted by PurchaseID.",
+      "hint": "DATEDIFF(day, start, end).",
+      "check": "4 rows; the first is 9297, 2025-12-26 10:30:52, 2025-12-28 21:28:32, 2.",
+      "note": "DATEDIFF(day, a, b) counts the midnights between a and b. The start comes first, then the end.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT\n    PurchaseID,\n    PurchasedAt,\n    RefundedAt,\n    DATEDIFF(day, PurchasedAt, RefundedAt) AS days_to_refund\nFROM dbo.Purchases\nWHERE RefundedAt IS NOT NULL\n  AND Gems >= 1500\nORDER BY PurchaseID;"
+        }
+      ],
+      "short": "Days until the refund",
+      "concepts": [
+        "date-functions"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "G12",
+      "id": "G5.12",
+      "prompt": "For each season, return: Name, season_days (days from StartsOn to EndsOn, both included), matches and active_players (distinct players who played), in season order.",
+      "hint": "DATEDIFF(day, start, end) is one short of both-ends-included. COUNT(DISTINCT ...) avoids double counting after the joins.",
+      "check": "4 seasons; the busiest has 196 matches... check your own rows against 125, 200, 179 and 196.",
+      "note": "Joining Matches to MatchPlayers repeats each match six times, so count DISTINCT MatchID.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT\n    s.Name,\n    DATEDIFF(day, s.StartsOn, s.EndsOn) + 1 AS season_days,\n    COUNT(DISTINCT m.MatchID)                 AS matches,\n    COUNT(DISTINCT mp.PlayerID)               AS active_players\nFROM dbo.Seasons AS s\nINNER JOIN dbo.Matches AS m\n    ON m.SeasonID = s.SeasonID\nINNER JOIN dbo.MatchPlayers AS mp\n    ON mp.MatchID = m.MatchID\nGROUP BY s.SeasonID, s.StartsOn, s.Name, s.StartsOn, s.EndsOn\nORDER BY s.SeasonID;"
+        }
+      ],
+      "short": "Seasons at a glance",
+      "concepts": "4 seasons with 125, 200, 179 and 196 matches.",
+      "difficulty": 4
+    },
+    {
       "lesson": "G13",
       "id": "G13.1",
       "prompt": "The shop page wants character and skin in separate columns for the Legendary skins.\n\nReturn: ItemID, CharacterName and SkinName (table dbo.Items) for Legendary items (Rarity 'Legendary') whose Name contains a colon, such as 'Vexra: Paper Lantern'. CharacterName is the text before the colon. SkinName is the text after the colon and the space. Sort by ItemID.",
@@ -198,6 +253,44 @@
           "tsql": "SELECT Handle,\n       TRY_CAST(RIGHT(Handle, 2) AS INT) AS Suffix\nFROM dbo.Players\nWHERE Country = 'JP'\n  AND Tier = 'Gold'\nORDER BY PlayerID;"
         }
       ]
+    },
+    {
+      "lesson": "G13",
+      "id": "G3.7",
+      "prompt": "Find players whose Handle is longer than 14 characters. Return: Handle, handle_length (the number of characters), longest first (break ties by Handle).",
+      "hint": "LEN() counts characters.",
+      "check": "12 rows; the first is CandidThistle40, 15.",
+      "note": "LEN(text) gives the number of characters. It is a quick way to spot odd-looking values.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT Handle, LEN(Handle) AS handle_length\nFROM dbo.Players\nWHERE LEN(Handle) > 14\nORDER BY handle_length DESC, Handle;"
+        }
+      ],
+      "short": "Long handles",
+      "concepts": [
+        "string-functions"
+      ],
+      "difficulty": 1
+    },
+    {
+      "lesson": "G13",
+      "id": "G3.8",
+      "prompt": "For Diamond players, return: Handle, shout (the Handle in capital letters), tag (the first 3 letters of the Handle), sorted by Handle.",
+      "hint": "UPPER() for capitals; SUBSTRING(text, start, length) for a slice, with the first character at position 1.",
+      "check": "13 rows; the first is BraveMaple59, BRAVEMAPLE59, Bra.",
+      "note": "SUBSTRING counts from 1, not 0. SUBSTRING(Handle, 1, 3) is the first three letters.",
+      "queries": [
+        {
+          "label": "",
+          "tsql": "SELECT\n    Handle,\n    UPPER(Handle)           AS shout,\n    SUBSTRING(Handle, 1, 3) AS tag\nFROM dbo.Players\nWHERE Tier = 'Diamond'\nORDER BY Handle;"
+        }
+      ],
+      "short": "Shouting Diamonds",
+      "concepts": [
+        "string-functions"
+      ],
+      "difficulty": 1
     },
     {
       "lesson": "G14",
