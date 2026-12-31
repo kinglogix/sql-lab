@@ -5,7 +5,8 @@ const bigRequests = /*REQUESTS*/{};
 const requestOf = id => reports[id] || bigRequests[id];
 // A short report has one saved state wherever it is done: on its lesson record if there is one, else under 'requests'.
 // Saving here never creates or touches a lesson.
-function reqState(id){ return (reports[id] && lrecAll()[id]?.apply) || lsget('requests',{})[id]; }
+const REPORT_WAS = {'cte-03-reuse-a-result':'cte-04-rank-and-filter'};   // the report that ends Named steps kept its place when its lesson moved to Window functions; what was saved under the old name still counts
+function reqState(id){ const all = lrecAll(), own = lsget('requests',{}), was = REPORT_WAS[id]; return (reports[id] && all[id]?.apply) || own[id] || (was && (all[was]?.apply || own[was])) || undefined; }
 function reqSave(id, state, inLesson){
   const all = lrecAll(), own = lsget('requests',{});
   if (reports[id] && (inLesson || all[id])) {

@@ -150,7 +150,7 @@
         },
         {
           "type": "text",
-          "md": "You have numbered rows with `ROW_NUMBER` in a CTE; here it is with its two siblings. Germany and the USA both have 122 orders. Who is 2nd? It depends on the function, and picking the right one is most of this lesson."
+          "md": "`ROW_NUMBER` numbers the rows in the order you choose. `RANK` and `DENSE_RANK` do the same but let ties share a number. Germany and the USA both have 122 orders. Who is 2nd? It depends on the function, and picking the right one is most of this lesson."
         },
         {
           "type": "text",
@@ -568,7 +568,7 @@
             "WITH x AS (SELECT ..., ROW_NUMBER() OVER (...) AS rn FROM ...)",
             "SELECT ... FROM x WHERE rn = 1;"
           ],
-          "next": "wf-04-running-totals",
+          "next": "cte-04-rank-and-filter",
           "sky": "Rows can be numbered and ranked. Next: running totals."
         }
       ]

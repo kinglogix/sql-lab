@@ -532,6 +532,15 @@ function lessonTip(msg, sql){ const t = errorTip(msg, sql, dsInfo[LDS].data); re
 function lessonComma(r, x, sql){ const t = r.columns.length < x.columns.length ? NWEngine.missingComma(sql, dsInfo[LDS].data) : ''; return t ? ' ' + esc(t) : ''; }
 /* Scroll feedback into view inside its scroller, clear of the sticky desktop footer. */
 function lreveal(e){
+  lrevealNow(e);
+  // The keyboard closing after Check resizes the page: bring the answer back clear of the bar, unless they have started to scroll.
+  if (LRN.unreveal) LRN.unreveal();
+  let t; const again = () => { clearTimeout(t); t = setTimeout(() => lrevealNow(e), 120); }, vv = window.visualViewport;
+  const stop = () => { clearTimeout(t); clearTimeout(end); removeEventListener('resize', again); if (vv) vv.removeEventListener('resize', again); removeEventListener('touchmove', stop); removeEventListener('wheel', stop); LRN.unreveal = null; };
+  const end = setTimeout(stop, 2000); LRN.unreveal = stop;
+  addEventListener('resize', again); if (vv) vv.addEventListener('resize', again); addEventListener('touchmove', stop, {passive:true}); addEventListener('wheel', stop, {passive:true});
+}
+function lrevealNow(e){
   requestAnimationFrame(() => {
     if (!e || !e.isConnected || !e.offsetParent) return;
     const S = e.closest('#learnv');
@@ -552,6 +561,10 @@ function lfootH(){
   L.style.setProperty('--lfoot-h', f.offsetHeight + 'px');
 }
 addEventListener('resize', () => lfootH());
+/* Typing a blank with the keyboard up: the bar moves when the keyboard closes, so a tap on Check must not close it first, or the button slides away
+   from under the finger and the tap is lost. The field lets go once the tap has landed. */
+addEventListener('mousedown', ev => { if (document.body.classList.contains('fieldup') && ev.target.closest && ev.target.closest('.lfoot button,.mnext button')) {
+  ev.preventDefault(); addEventListener('click', () => { const a = document.activeElement; if (a && a.matches('input')) a.blur(); }, {once:true}); } });
 /* A first wrong prediction: the smallest useful clue, never the answer. */
 function predictNudge(b, v, sql){
   if (b.ask === 'choice') { const c = b.choices[v]; return (c.why ? lmdInline(c.why) + ' ' : '') + 'Look at the others again.'; }

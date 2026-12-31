@@ -161,7 +161,7 @@
     "explain": "Longlife Tofu costs 10 in category 7. The other categories each have an option costing less than 10.",
     "retry": "Each price is already the cheapest in its category. Compare those minimum prices to see which is highest."
   },
-  "cte-04-rank-and-filter": {
+  "cte-03-reuse-a-result": {
     "title": "Book overflow space",
     "who": "The warehouse needs to know which orders will not fit on one cart.",
     "prompt": "One cart holds 40 units. For orders 10248 through 10252, return only orders that need more space. Show OrderID, total units across all lines and units left after filling the first cart.",

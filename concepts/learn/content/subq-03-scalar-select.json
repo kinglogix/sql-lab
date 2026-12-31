@@ -433,14 +433,15 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Two questions from a blank editor. Solve either one to finish this step."
+          "md": "Three questions from a blank editor. J10 joins first, then asks a subquery for the true total. Solve any one to finish this step."
         },
         {
           "type": "practice-ref",
           "dataset": "northwind",
           "exerciseIds": [
             "SQ3.1",
-            "SQ3.2"
+            "SQ3.2",
+            "J10"
           ],
           "required": 1
         }

@@ -105,7 +105,7 @@ async def main():
         courses = dict(EARLIER, manip='done')
         pg, errs = await page(b, 390, 844, ls('courses', courses) + ls('learn', learn) + ls('progress', prog))
         check(await txt(pg, '#upTitle') != 'Practice: Window functions' and 'Window functions' not in await txt(pg, '#upEyebrow'), f'lessons done: Home moves on ({await txt(pg, "#upTitle")})')
-        left = sum(e['id'].startswith('W') for e in json.loads((ROOT / 'site/questions.json').read_text())['exercises']) - len(prog)
+        left = sum(e['lesson'].startswith('W') or e['lesson'] == 'CT4' for e in json.loads((ROOT / 'site/questions.json').read_text())['exercises']) - len(prog)
         check(await txt(pg, '#upLeft') == f'{left} practice questions left in Window functions', f'lessons done: what is left is a link ({await txt(pg, "#upLeft")})')
         await pg.click('#upLeft'); await pg.wait_for_selector('#main .qcard')
         check(await pg.evaluate('location.hash') == '#practice', 'lessons done: the link opens that practice')

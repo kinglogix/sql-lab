@@ -39,7 +39,7 @@ async def names(b, url, size, theme):
     await go_(pg, 'drill-with')
     check(await pg.inner_text('.dh1') == 'Named steps (CTEs)' and PLAIN['Named steps (CTEs)'] in await pg.inner_text('#drillv'), f'{T}: topic page uses the same name')
     await go_(pg, 'drill-windows')
-    check('This builds on Summarizing.' in await pg.inner_text('#drillv'), f'{T}: "builds on" uses the name too')
+    check('This builds on Summarizing and Named steps (CTEs).' in await pg.inner_text('#drillv'), f'{T}: "builds on" uses the name too')
     await go_(pg, 'path-ctes'); await pg.wait_for_selector('#pathv .topic:visible h2.tn')
     t = await pg.locator('#pathv .topic:visible h2.tn').first.inner_text()
     check(t == 'Named steps (CTEs)' and PLAIN[t] in await pg.inner_text('#pathv'), f'{T}: Path card ({t})')

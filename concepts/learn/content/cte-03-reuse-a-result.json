@@ -512,7 +512,7 @@
             "    FROM order_units",
             ");"
           ],
-          "next": "cte-04-rank-and-filter"
+          "next": "wf-01-what-is-a-window"
         }
       ]
     }

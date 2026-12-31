@@ -126,19 +126,33 @@
    "lessons": [
     "cte-01-one-named-result",
     "cte-02-chain-steps",
-    "cte-03-reuse-a-result",
-    "cte-04-rank-and-filter"
-   ]
+    "cte-03-reuse-a-result"
+   ],
+   "bankLessons": {
+    "cte-01-one-named-result": "CT1",
+    "cte-02-chain-steps": "CT2",
+    "cte-03-reuse-a-result": "CT3"
+   }
   },
   "window-functions": {
    "lessons": [
     "wf-01-what-is-a-window",
     "wf-02-partition-by",
     "wf-03-row-number-rank",
+    "cte-04-rank-and-filter",
     "wf-04-running-totals",
     "wf-05-lag-lead",
     "wf-06-share-and-top-n"
-   ]
+   ],
+   "bankLessons": {
+    "wf-01-what-is-a-window": "W1",
+    "wf-02-partition-by": "W2",
+    "wf-03-row-number-rank": "W3",
+    "cte-04-rank-and-filter": "CT4",
+    "wf-04-running-totals": "W4",
+    "wf-05-lag-lead": "W5",
+    "wf-06-share-and-top-n": "W6"
+   }
   },
   "checking": {
    "title": "Checking your work",
@@ -213,10 +227,10 @@
    "CT1",
    "CT2",
    "CT3",
-   "CT4",
    "W1",
    "W2",
    "W3",
+   "CT4",
    "W4",
    "W5",
    "W6",

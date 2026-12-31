@@ -77,7 +77,7 @@ async def main():
             mixed = sum(e['lesson'] == 'CH' for e in json.load(open('site/questions.json'))['exercises'])
             check([c['lessons'], c['freeLessons']] == split and c['challenges'] == mixed == 10, 'lessons free/full %s and %s challenges' % (split, c['challenges']))
             check(c['practice'] == sum(w['paid'] for w in c['worlds']) and all(w['paid'] > 0 and w['free'] > 0 for w in c['worlds']), 'every world has both')
-            check(await ev(pg, "nwQ().exercises.filter(e => UN.paidQ(e.id, 'northwind')).every(e => !/^(FQ|TR2|JN|J)\\d/.test(e.id))"), 'all Foundations card practice is free')
+            check(await ev(pg, "nwQ().exercises.filter(e => UN.paidQ(e.id, 'northwind')).every(e => !/^(FQ|TR2|JN|J)\\d/.test(e.id) || e.id === 'J10')"), 'all Foundations card practice is free')
             check(await ev(pg, "LRN.index.topics.filter(t => !UN.paidLesson(t.lessonMeta[0].id)).every(t => t.lessonMeta.every(m => m.practice.every(id => !UN.paidQ(id, 'northwind'))))"), 'no free lesson needs a locked question')
             await go(pg, '#path-window-functions')
             t = await pg.text_content('#pathv')
