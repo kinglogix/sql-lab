@@ -619,15 +619,17 @@
       "blocks": [
         {
           "type": "text",
-          "md": "Real practice now: a blank editor, auto-checked, with hints if you want them. Solve any two to finish this step."
+          "md": "Solve any two. In 3.4, an empty result can be the right answer."
         },
         {
           "type": "practice-ref",
           "dataset": "northwind",
           "exerciseIds": [
-            "10.1",
+            "2.7",
             "10.2",
-            "10.3"
+            "10.1",
+            "10.3",
+            "3.4"
           ],
           "required": 2
         }

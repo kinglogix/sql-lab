@@ -13,7 +13,7 @@ def variants(cases):
         GROUP BY ShipCountry
         HAVING COUNT(1) > 49;
     """
-    lid = 'cte-04-rank-and-filter'
+    lid = 'cte-03-reuse-a-result'
     yield lid, cases[lid]['solution'].replace('units > 40', 'units >= 40'), """
         SELECT OrderID, SUM(Quantity) AS units, SUM(Quantity) - 40 AS extra_units
         FROM dbo.[Order Details]

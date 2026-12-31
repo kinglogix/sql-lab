@@ -526,9 +526,9 @@
           "type": "practice-ref",
           "dataset": "northwind",
           "exerciseIds": [
+            "J13",
             "J2",
-            "J3",
-            "J10"
+            "J3"
           ],
           "required": 2,
           "intro": "J6 to J9 are stretch questions you can try later."

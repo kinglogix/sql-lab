@@ -463,7 +463,7 @@
       "blocks": [
         {
           "type": "text",
-          "md": "4.5 is the classic. TR3.1 and TR3.3 are new."
+          "md": "4.5 is the classic. In 3.2, group by a part of the date."
         },
         {
           "type": "practice-ref",
@@ -471,7 +471,8 @@
           "exerciseIds": [
             "4.5",
             "TR3.1",
-            "TR3.3"
+            "TR3.3",
+            "3.2"
           ],
           "required": 2
         }

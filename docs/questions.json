@@ -355,12 +355,6 @@
    "notes": "**One CTE, used twice with two aliases.**\n```sql\nWITH PerYear AS (\n  SELECT YEAR(OrderDate) AS yr, COUNT(*) AS orders\n  FROM dbo.Orders\n  GROUP BY YEAR(OrderDate)\n)\nSELECT a.yr, a.orders, b.orders AS year_before\nFROM PerYear AS a\nLEFT JOIN PerYear AS b ON b.yr = a.yr - 1;\n```\n- The aliases tell the two copies apart.\n- SQL Server may run the CTE once for each use. For heavy work, a temporary table can be faster."
   },
   {
-   "id": "CT4",
-   "module": "ctes",
-   "title": "Aggregate, rank, and filter",
-   "notes": "**Add up, rank, then keep the top.** One step each.\n```sql\nWITH PerCity AS (\n  SELECT Country, City, COUNT(*) AS customers\n  FROM dbo.Customers\n  GROUP BY Country, City\n),\nRanked AS (\n  SELECT Country, City, customers,\n    RANK() OVER (PARTITION BY Country ORDER BY customers DESC) AS rnk\n  FROM PerCity\n)\nSELECT Country, City, customers\nFROM Ranked\nWHERE rnk = 1;\n```\n- Build one row per thing you want to rank first.\n- ROW_NUMBER keeps exactly one; RANK keeps ties; DENSE_RANK keeps ties and leaves no gaps."
-  },
-  {
    "id": "W1",
    "module": "window",
    "title": "What a window is",
@@ -377,6 +371,12 @@
    "module": "window",
    "title": "ROW_NUMBER, RANK, DENSE_RANK",
    "notes": "**Numbering rows: ORDER BY inside OVER decides who is #1.**\n```sql\nROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate, OrderID)\nRANK()       OVER (ORDER BY COUNT(*) DESC)\n```\n- Ties: ROW_NUMBER 1,2,3 · RANK 1,1,3 · DENSE_RANK 1,1,2.\n- ROW_NUMBER needs a tiebreaker (e.g. an ID) or the winner can change between runs.\n- ORDER BY inside OVER does not sort the output; add an outer ORDER BY.\n- First/latest per group: ROW_NUMBER in a CTE, then `WHERE rn = 1`."
+  },
+  {
+   "id": "CT4",
+   "module": "ctes",
+   "title": "Aggregate, rank, and filter",
+   "notes": "**Add up, rank, then keep the top.** One step each.\n```sql\nWITH PerCity AS (\n  SELECT Country, City, COUNT(*) AS customers\n  FROM dbo.Customers\n  GROUP BY Country, City\n),\nRanked AS (\n  SELECT Country, City, customers,\n    RANK() OVER (PARTITION BY Country ORDER BY customers DESC) AS rnk\n  FROM PerCity\n)\nSELECT Country, City, customers\nFROM Ranked\nWHERE rnk = 1;\n```\n- Build one row per thing you want to rank first.\n- ROW_NUMBER keeps exactly one; RANK keeps ties; DENSE_RANK keeps ties and leaves no gaps."
   },
   {
    "id": "W4",
@@ -534,6 +534,70 @@
    "short": "Units sold & order lines"
   },
   {
+   "lesson": "L1",
+   "id": "7.2",
+   "prompt": "Count the orders shipped to France or Germany. Write it with OR, then rewrite it with IN. Return: order_count (one number).",
+   "hint": "",
+   "check": "Both versions return the same count.",
+   "note": "",
+   "queries": [
+    {
+     "label": "Using OR (counted)",
+     "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders\nWHERE ShipCountry = 'France' OR ShipCountry = 'Germany';"
+    },
+    {
+     "label": "Using IN (counted)",
+     "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders\nWHERE ShipCountry IN ('France', 'Germany');"
+    }
+   ],
+   "short": "OR vs IN"
+  },
+  {
+   "lesson": "L1",
+   "id": "7.3",
+   "prompt": "The AND/OR precedence trap. Count the orders shipped to the USA or Canada that have freight over $100. Return: order_count (one number). If your count looks too big, check how AND and OR group.",
+   "hint": "SQL runs AND before OR, the way multiplication runs before addition. Read A as: USA  OR  (Canada AND Freight > 100).",
+   "check": "45 orders. If you got 127, the AND ran before the OR: the filter meant every USA order, plus Canada orders over $100.",
+   "note": "AND runs before OR. Without parentheses, ShipCountry = 'USA' OR ShipCountry = 'Canada' AND Freight > 100 means \"every USA order, plus Canada orders over $100\" (127 rows). With parentheses around the OR you get the 45 you meant.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders\nWHERE (ShipCountry = 'USA' OR ShipCountry = 'Canada')\n  AND Freight > 100;"
+    }
+   ],
+   "short": "AND/OR precedence trap"
+  },
+  {
+   "lesson": "L1",
+   "id": "8.4",
+   "prompt": "Using NOT, count the orders that are not (shipped to the USA or with freight over $100). Return: not_usa_and_not_heavy (one number).",
+   "hint": "",
+   "check": "561 orders. Without the NOT (USA or heavy) you'd get 269, and 561 + 269 = 830.",
+   "note": "They add to 830 only because neither column has NULLs. NOT of unknown is still unknown, and WHERE keeps only rows that are true. A true part of an OR can still decide it.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT COUNT(*) AS not_usa_and_not_heavy\nFROM dbo.Orders\nWHERE NOT (ShipCountry = 'USA' OR Freight > 100);"
+    }
+   ],
+   "short": "Filtering with NOT"
+  },
+  {
+   "lesson": "L1",
+   "id": "6.5",
+   "prompt": "How many customers have a Region, and how many don't? Return: with_region, without_region (one row).",
+   "hint": "",
+   "check": "The two counts add up to 91.",
+   "note": "= NULL never matches anything; use IS NULL / IS NOT NULL.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    COUNT(Region)            AS with_region,\n    COUNT(*) - COUNT(Region) AS without_region\nFROM dbo.Customers;"
+    }
+   ],
+   "short": "Region vs no region"
+  },
+  {
    "lesson": "L2",
    "id": "2.1",
    "prompt": "List every distinct country orders were shipped to (ShipCountry), alphabetically. Return: ShipCountry.",
@@ -685,21 +749,6 @@
   },
   {
    "lesson": "L3",
-   "id": "3.2",
-   "prompt": "For each order year and employee, show the number of orders. Return: order_year, EmployeeID, order_count.",
-   "hint": "YEAR(OrderDate) must appear in both SELECT and GROUP BY.",
-   "check": "",
-   "note": "The alias order_year can't be used in GROUP BY, which runs before SELECT, so the expression is repeated.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT\n    YEAR(OrderDate) AS order_year,\n    EmployeeID,\n    COUNT(*)        AS order_count\nFROM dbo.Orders\nGROUP BY YEAR(OrderDate), EmployeeID;"
-    }
-   ],
-   "short": "Orders by year & employee"
-  },
-  {
-   "lesson": "L3",
    "id": "3.3",
    "prompt": "For each ship city, show the number of orders and the average freight. Return: ShipCity, order_count, avg_freight. Sort by average freight, highest first, and check how many orders sit behind the top averages. Rounding to 2 decimals is fine.",
    "hint": "",
@@ -719,7 +768,7 @@
    "prompt": "Does every ship country use all three shippers (ShipVia)? Write a query that lists any country that used fewer than 3 distinct shippers. Return: ShipCountry, shippers_used. (An empty result can be the right answer.)",
    "hint": "COUNT(DISTINCT ShipVia) per country, then HAVING ... < 3.",
    "check": "The query returns no rows: every country used all three shippers, so there's nothing missing to explain.",
-   "note": "Trick question: the check returns no rows, so every country used all three shippers. If a pair were missing, the likeliest reason would be \"no instances occurred\". The check uses HAVING from lesson 10; an empty result can be a correct answer.",
+   "note": "Trick question: the check returns no rows, so every country used all three shippers. If a pair were missing, the likeliest reason would be \"no instances occurred\". HAVING filters the groups; an empty result can be a correct answer.",
    "queries": [
     {
      "label": "Countries missing at least one shipper",
@@ -727,6 +776,21 @@
     }
    ],
    "short": "Spot the missing combos"
+  },
+  {
+   "lesson": "L3",
+   "id": "2.10",
+   "prompt": "Show the three categories (CategoryID in dbo.Products) with the most units in stock, biggest total first. Return: CategoryID, total_units.",
+   "hint": "Same totals and sort, plus TOP.",
+   "check": "3 rows: categories 8, 1 and 2.",
+   "note": "Group, sort, then keep the top few. You will use this pattern a lot.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT TOP 3 CategoryID, SUM(UnitsInStock) AS total_units\nFROM dbo.Products\nGROUP BY CategoryID\nORDER BY total_units DESC;"
+    }
+   ],
+   "short": "Top 3 categories by stock"
   },
   {
    "lesson": "L4",
@@ -940,21 +1004,6 @@
   },
   {
    "lesson": "L6",
-   "id": "6.5",
-   "prompt": "How many customers have a Region, and how many don't? Return: with_region, without_region (one row).",
-   "hint": "",
-   "check": "The two counts add up to 91.",
-   "note": "= NULL never matches anything; use IS NULL / IS NOT NULL.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT\n    COUNT(Region)            AS with_region,\n    COUNT(*) - COUNT(Region) AS without_region\nFROM dbo.Customers;"
-    }
-   ],
-   "short": "Region vs no region"
-  },
-  {
-   "lesson": "L6",
    "id": "6.6",
    "prompt": "Which products cost more than $30? A product priced at exactly $30 does not count. Return: ProductName, UnitPrice.",
    "hint": "One table, one condition in WHERE.",
@@ -999,6 +1048,21 @@
    "short": "Orders to the USA"
   },
   {
+   "lesson": "L6",
+   "id": "6.9",
+   "prompt": "The address list has gaps. List the customers with no Region. Return: CustomerID, CompanyName, Country.",
+   "hint": "Nothing equals NULL. How do you ask for it?",
+   "check": "",
+   "note": "IS NULL is the only test that finds a missing value.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT CustomerID, CompanyName, Country\nFROM dbo.Customers\nWHERE Region IS NULL;"
+    }
+   ],
+   "short": "Customers with no region"
+  },
+  {
    "lesson": "L7",
    "id": "7.1",
    "prompt": "List orders shipped to the USA (ShipCountry = 'USA') with freight over $100. Return: OrderID, ShipCountry, Freight.",
@@ -1012,40 +1076,6 @@
     }
    ],
    "short": "USA and freight > $100"
-  },
-  {
-   "lesson": "L7",
-   "id": "7.2",
-   "prompt": "Count the orders shipped to France or Germany. Write it with OR, then rewrite it with IN. Return: order_count (one number).",
-   "hint": "",
-   "check": "Both versions return the same count.",
-   "note": "",
-   "queries": [
-    {
-     "label": "Using OR (counted)",
-     "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders\nWHERE ShipCountry = 'France' OR ShipCountry = 'Germany';"
-    },
-    {
-     "label": "Using IN (counted)",
-     "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders\nWHERE ShipCountry IN ('France', 'Germany');"
-    }
-   ],
-   "short": "OR vs IN"
-  },
-  {
-   "lesson": "L7",
-   "id": "7.3",
-   "prompt": "The AND/OR precedence trap. Count the orders shipped to the USA or Canada that have freight over $100. Return: order_count (one number). If your count looks too big, check how AND and OR group.",
-   "hint": "SQL runs AND before OR, the way multiplication runs before addition. Read A as: USA  OR  (Canada AND Freight > 100).",
-   "check": "45 orders. If you got 127, the AND ran before the OR: the filter meant every USA order, plus Canada orders over $100.",
-   "note": "AND runs before OR. Without parentheses, ShipCountry = 'USA' OR ShipCountry = 'Canada' AND Freight > 100 means \"every USA order, plus Canada orders over $100\" (127 rows). With parentheses around the OR you get the 45 you meant.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT COUNT(*) AS order_count\nFROM dbo.Orders\nWHERE (ShipCountry = 'USA' OR ShipCountry = 'Canada')\n  AND Freight > 100;"
-    }
-   ],
-   "short": "AND/OR precedence trap"
   },
   {
    "lesson": "L7",
@@ -1097,6 +1127,36 @@
    "short": "USA, freight over $100, 1997"
   },
   {
+   "lesson": "L7",
+   "id": "7.7",
+   "prompt": "List the orders shipped to the USA or Canada (ShipCountry = 'USA' or 'Canada') that have freight over $100. Return: OrderID, ShipCountry, Freight.",
+   "hint": "SQL reads AND before OR. Which part should it do first?",
+   "check": "45 rows. If you got 127, the AND ran before the OR.",
+   "note": "Brackets around the two countries, or IN, keep the freight test on both.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT OrderID, ShipCountry, Freight\nFROM dbo.Orders\nWHERE (ShipCountry = 'USA' OR ShipCountry = 'Canada')\n  AND Freight > 100;"
+    }
+   ],
+   "short": "USA or Canada, over $100"
+  },
+  {
+   "lesson": "L7",
+   "id": "7.8",
+   "prompt": "The café wants products that are neither drinks (CategoryID 1) nor priced over $20. Use NOT around the whole test. Return: ProductName, CategoryID, UnitPrice.",
+   "hint": "Write the test for what you do not want, then flip it.",
+   "check": "",
+   "note": "NOT (a OR b) keeps rows where both tests are false. Neither column has NULLs here, so no row goes missing.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT ProductName, CategoryID, UnitPrice\nFROM dbo.Products\nWHERE NOT (CategoryID = 1 OR UnitPrice > 20);"
+    }
+   ],
+   "short": "Neither drinks nor pricey"
+  },
+  {
    "lesson": "L8",
    "id": "8.1",
    "prompt": "Show the 10 orders with the highest freight. Return: OrderID, ShipCountry, Freight.",
@@ -1143,21 +1203,6 @@
   },
   {
    "lesson": "L8",
-   "id": "8.4",
-   "prompt": "Using NOT, count the orders that are not (shipped to the USA or with freight over $100). Return: not_usa_and_not_heavy (one number).",
-   "hint": "",
-   "check": "561 orders. Without the NOT (USA or heavy) you'd get 269, and 561 + 269 = 830.",
-   "note": "They add to 830 only because neither column has NULLs. NOT of unknown is still unknown, and WHERE keeps only rows that are true. A true part of an OR can still decide it.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT COUNT(*) AS not_usa_and_not_heavy\nFROM dbo.Orders\nWHERE NOT (ShipCountry = 'USA' OR Freight > 100);"
-    }
-   ],
-   "short": "Filtering with NOT"
-  },
-  {
-   "lesson": "L8",
    "id": "8.5",
    "prompt": "Using the is_late idea from 8.3, return every late order (shipped after its required date) with OrderID, ShipCountry, RequiredDate, ShippedDate and days_late (how many days after the required date it shipped). Sort by days_late descending, then OrderID.",
    "hint": "",
@@ -1189,21 +1234,6 @@
     }
    ],
    "short": "Top 5 over $30"
-  },
-  {
-   "lesson": "L8",
-   "id": "2.10",
-   "prompt": "Show the three categories (CategoryID in dbo.Products) with the most units in stock, biggest total first. Return: CategoryID, total_units.",
-   "hint": "Same totals and sort, plus TOP.",
-   "check": "3 rows: categories 8, 1 and 2.",
-   "note": "Group, sort, then keep the top few. You will use this pattern a lot.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT TOP 3 CategoryID, SUM(UnitsInStock) AS total_units\nFROM dbo.Products\nGROUP BY CategoryID\nORDER BY total_units DESC;"
-    }
-   ],
-   "short": "Top 3 categories by stock"
   },
   {
    "lesson": "L9",
@@ -1557,21 +1587,6 @@
    ],
    "lesson": "J",
    "short": "Late % by customer country"
-  },
-  {
-   "id": "J10",
-   "prompt": "The fan-out trap. In one query, return two numbers: FreightAfterJoin, the SUM(o.Freight) after joining Orders to Order Details (LEFT JOIN), and FreightCorrect, the SUM(Freight) from Orders alone. Return: FreightAfterJoin, FreightCorrect (one row). Which is right?",
-   "hint": "",
-   "check": "About $207,306 after the join vs $64,942.69 correct.",
-   "note": "Each order appears once per order line after the join, so its freight is repeated and summed several times. Freight belongs to the order: sum it at order grain.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT SUM(o.Freight)                       AS FreightAfterJoin,\n       (SELECT SUM(Freight) FROM dbo.Orders) AS FreightCorrect\nFROM dbo.Orders AS o\nLEFT JOIN dbo.[Order Details] AS od\n       ON o.OrderID = od.OrderID;"
-    }
-   ],
-   "lesson": "J",
-   "short": "The fan-out trap"
   },
   {
    "lesson": "J",
@@ -2284,6 +2299,21 @@
      "tsql": "SELECT OrderID,\n       DATEDIFF(day, RequiredDate, ShippedDate) AS days_late\nFROM dbo.Orders\nWHERE ShipCountry = 'France'\n  AND ShippedDate > RequiredDate\nORDER BY days_late DESC, OrderID;"
     }
    ]
+  },
+  {
+   "lesson": "TR3",
+   "id": "3.2",
+   "prompt": "For each order year and employee, show the number of orders. Return: order_year, EmployeeID, order_count.",
+   "hint": "YEAR(OrderDate) must appear in both SELECT and GROUP BY.",
+   "check": "",
+   "note": "The alias order_year can't be used in GROUP BY, which runs before SELECT, so the expression is repeated.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT\n    YEAR(OrderDate) AS order_year,\n    EmployeeID,\n    COUNT(*)        AS order_count\nFROM dbo.Orders\nGROUP BY YEAR(OrderDate), EmployeeID;"
+    }
+   ],
+   "short": "Orders by year & employee"
   },
   {
    "lesson": "DT2",
@@ -3039,6 +3069,21 @@
    "difficulty": 3
   },
   {
+   "id": "J10",
+   "prompt": "The fan-out trap. In one query, return two numbers: FreightAfterJoin, the SUM(o.Freight) after joining Orders to Order Details (LEFT JOIN), and FreightCorrect, the SUM(Freight) from Orders alone. Return: FreightAfterJoin, FreightCorrect (one row). Which is right?",
+   "hint": "",
+   "check": "About $207,306 after the join vs $64,942.69 correct.",
+   "note": "Each order appears once per order line after the join, so its freight is repeated and summed several times. Freight belongs to the order: sum it at order grain.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT SUM(o.Freight)                       AS FreightAfterJoin,\n       (SELECT SUM(Freight) FROM dbo.Orders) AS FreightCorrect\nFROM dbo.Orders AS o\nLEFT JOIN dbo.[Order Details] AS od\n       ON o.OrderID = od.OrderID;"
+    }
+   ],
+   "lesson": "SQ3",
+   "short": "The fan-out trap"
+  },
+  {
    "lesson": "SQ4",
    "id": "SQ4.1",
    "prompt": "Find suppliers who carry at least one active product (Discontinued = 0) with a UnitPrice of $50 or more. Use EXISTS. Return SupplierID and CompanyName once per supplier. Sort by SupplierID.",
@@ -3262,52 +3307,6 @@
    "difficulty": 3
   },
   {
-   "lesson": "CT4",
-   "id": "CT4.1",
-   "prompt": "For orders to France and Germany placed in October through December 1997, find the two customers with the highest net sales in each ShipCountry. Net sales are UnitPrice × Quantity × (1 − Discount) summed across order details. Build the report using chained CTEs. Rank by unrounded net sales, break ties by CustomerID, and return ShipCountry, CustomerID, net_sales rounded to 2 decimals, and customer_rank (1 is highest). Sort by ShipCountry, then customer_rank.",
-   "hint": "",
-   "check": "4 rows. FOLIG leads France at 4,303.00, and QUICK leads Germany at 22,690.58. BONAP and KOENE take second place in their destinations.",
-   "note": "One row per destination and customer is the input to the rank. The final filter keeps the top two rows from each destination.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "WITH customer_sales AS (\n    SELECT o.ShipCountry,\n           o.CustomerID,\n           SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS od\n        ON od.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-10-01'\n      AND o.OrderDate < '1998-01-01'\n      AND o.ShipCountry IN ('France', 'Germany')\n    GROUP BY o.ShipCountry, o.CustomerID\n),\nranked AS (\n    SELECT ShipCountry,\n           CustomerID,\n           sales,\n           ROW_NUMBER() OVER (\n               PARTITION BY ShipCountry\n               ORDER BY sales DESC, CustomerID\n           ) AS customer_rank\n    FROM customer_sales\n)\nSELECT ShipCountry,\n       CustomerID,\n       ROUND(sales, 2) AS net_sales,\n       customer_rank\nFROM ranked\nWHERE customer_rank <= 2\nORDER BY ShipCountry, customer_rank;"
-    }
-   ],
-   "short": "Top customer sales by destination",
-   "concepts": [
-    "cte",
-    "row-number",
-    "partition-by",
-    "group-by",
-    "dates"
-   ],
-   "difficulty": 4
-  },
-  {
-   "lesson": "CT4",
-   "id": "CT4.2",
-   "prompt": "For orders placed in 1997, find each carrier’s two busiest month ranks based on number of orders. Months with the same count share a rank, and the next distinct count gets the next consecutive rank. Use chained CTEs. Return ShipVia, order_month (the month number), order_count, and month_rank (1 is busiest). Sort by ShipVia, month_rank, then order_month.",
-   "hint": "",
-   "check": "7 rows. Carrier 1 has rank 1 in December with 16 orders. January and September share rank 2 at 14 orders each.",
-   "note": "DENSE_RANK gives the same position to months with equal counts and keeps the ranks consecutive. More than two months can qualify for a carrier.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "WITH carrier_months AS (\n    SELECT ShipVia,\n           MONTH(OrderDate) AS order_month,\n           COUNT(*) AS order_count\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1998-01-01'\n    GROUP BY ShipVia, MONTH(OrderDate)\n),\nranked AS (\n    SELECT ShipVia,\n           order_month,\n           order_count,\n           DENSE_RANK() OVER (\n               PARTITION BY ShipVia\n               ORDER BY order_count DESC\n           ) AS month_rank\n    FROM carrier_months\n)\nSELECT ShipVia, order_month, order_count, month_rank\nFROM ranked\nWHERE month_rank <= 2\nORDER BY ShipVia, month_rank, order_month;"
-    }
-   ],
-   "short": "Busiest shipping months by carrier",
-   "concepts": [
-    "cte",
-    "dense-rank",
-    "partition-by",
-    "group-by",
-    "dates"
-   ],
-   "difficulty": 4
-  },
-  {
    "lesson": "W1",
    "id": "W1.1",
    "prompt": "For every order shipped to Norway, return OrderID, Freight, and the average Freight of the Norway orders, rounded to 2 decimals, on every row (avg_freight). Sort by OrderID.",
@@ -3495,6 +3494,52 @@
     "cte"
    ],
    "difficulty": 3
+  },
+  {
+   "lesson": "CT4",
+   "id": "CT4.1",
+   "prompt": "For orders to France and Germany placed in October through December 1997, find the two customers with the highest net sales in each ShipCountry. Net sales are UnitPrice × Quantity × (1 − Discount) summed across order details. Build the report using chained CTEs. Rank by unrounded net sales, break ties by CustomerID, and return ShipCountry, CustomerID, net_sales rounded to 2 decimals, and customer_rank (1 is highest). Sort by ShipCountry, then customer_rank.",
+   "hint": "",
+   "check": "4 rows. FOLIG leads France at 4,303.00, and QUICK leads Germany at 22,690.58. BONAP and KOENE take second place in their destinations.",
+   "note": "One row per destination and customer is the input to the rank. The final filter keeps the top two rows from each destination.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH customer_sales AS (\n    SELECT o.ShipCountry,\n           o.CustomerID,\n           SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS sales\n    FROM dbo.Orders AS o\n    INNER JOIN dbo.[Order Details] AS od\n        ON od.OrderID = o.OrderID\n    WHERE o.OrderDate >= '1997-10-01'\n      AND o.OrderDate < '1998-01-01'\n      AND o.ShipCountry IN ('France', 'Germany')\n    GROUP BY o.ShipCountry, o.CustomerID\n),\nranked AS (\n    SELECT ShipCountry,\n           CustomerID,\n           sales,\n           ROW_NUMBER() OVER (\n               PARTITION BY ShipCountry\n               ORDER BY sales DESC, CustomerID\n           ) AS customer_rank\n    FROM customer_sales\n)\nSELECT ShipCountry,\n       CustomerID,\n       ROUND(sales, 2) AS net_sales,\n       customer_rank\nFROM ranked\nWHERE customer_rank <= 2\nORDER BY ShipCountry, customer_rank;"
+    }
+   ],
+   "short": "Top customer sales by destination",
+   "concepts": [
+    "cte",
+    "row-number",
+    "partition-by",
+    "group-by",
+    "dates"
+   ],
+   "difficulty": 4
+  },
+  {
+   "lesson": "CT4",
+   "id": "CT4.2",
+   "prompt": "For orders placed in 1997, find each carrier’s two busiest month ranks based on number of orders. Months with the same count share a rank, and the next distinct count gets the next consecutive rank. Use chained CTEs. Return ShipVia, order_month (the month number), order_count, and month_rank (1 is busiest). Sort by ShipVia, month_rank, then order_month.",
+   "hint": "",
+   "check": "7 rows. Carrier 1 has rank 1 in December with 16 orders. January and September share rank 2 at 14 orders each.",
+   "note": "DENSE_RANK gives the same position to months with equal counts and keeps the ranks consecutive. More than two months can qualify for a carrier.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "WITH carrier_months AS (\n    SELECT ShipVia,\n           MONTH(OrderDate) AS order_month,\n           COUNT(*) AS order_count\n    FROM dbo.Orders\n    WHERE OrderDate >= '1997-01-01'\n      AND OrderDate < '1998-01-01'\n    GROUP BY ShipVia, MONTH(OrderDate)\n),\nranked AS (\n    SELECT ShipVia,\n           order_month,\n           order_count,\n           DENSE_RANK() OVER (\n               PARTITION BY ShipVia\n               ORDER BY order_count DESC\n           ) AS month_rank\n    FROM carrier_months\n)\nSELECT ShipVia, order_month, order_count, month_rank\nFROM ranked\nWHERE month_rank <= 2\nORDER BY ShipVia, month_rank, order_month;"
+    }
+   ],
+   "short": "Busiest shipping months by carrier",
+   "concepts": [
+    "cte",
+    "dense-rank",
+    "partition-by",
+    "group-by",
+    "dates"
+   ],
+   "difficulty": 4
   },
   {
    "lesson": "W4",

@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 import os
 FIX = '/tmp/fix'; os.makedirs(FIX, exist_ok=True)
 ROOT = pathlib.Path('/home/claude/sqlapp'); URL = 'http://localhost:8765/index.html'
-L = {p.stem: json.loads(p.read_text()) for p in (ROOT / 'site/learn').glob('wf-*.json')}
+L = {p.stem: json.loads(p.read_text()) for p in (ROOT / 'site/learn').glob('*-*.json')}
 Q = {e['id']: e for e in json.loads((ROOT / 'site/questions.json').read_text())['exercises']}
 fails = []
 def check(c, m):
@@ -87,7 +87,7 @@ async def main():
             count = sum(len(m['practice']) for m in topic['lessonMeta'])
             check(f'{count} practice questions' in await panel.text_content(), f"{topic['title']}: topic practice count")
         await pg.click(".stop[data-stop='window-functions']"); await pg.wait_for_timeout(200)
-        check('Window functions' in await pg.text_content('.pgrid > .topic') and await pg.locator('.pgrid > .topic .llist li').count() == 6, 'topic panel lists 6 lessons')
+        check('Window functions' in await pg.text_content('.pgrid > .topic') and await pg.locator('.pgrid > .topic .llist li').count() == 7, 'topic panel lists 7 lessons')
         await pg.click('#pathCont'); await pg.wait_for_selector('#learnv .stepper li')
         check(await pg.evaluate('location.hash') == '#learn-wf-01-what-is-a-window', 'Start lesson 1 opens #learn-wf-01-what-is-a-window')
         check(await pg.is_visible('#lrail .ol') and await pg.locator('#lstepper li').count() == 5, 'reader: outline rail + 5-step bar')
@@ -181,9 +181,9 @@ async def main():
         check(await pg.text_content('#upEyebrow') == 'Up next · Window functions', 'Home Up next: eyebrow names the topic')
         check((await pg.text_content('#home .hover .hotopic')) == 'Window functions', 'Your path: current stop is Window functions')
         await goto(pg, 'path')
-        check((await pg.text_content(".stop[data-stop='window-functions'] .m")).strip() == '1/6', 'Path: Window functions 1/6')
+        check((await pg.text_content(".stop[data-stop='window-functions'] .m")).strip() == '1/7', 'Path: Window functions 1/7')
         await pg.reload(); await pg.wait_for_selector('#pathv .pgrid'); await pg.wait_for_timeout(300)
-        check((await pg.text_content(".stop[data-stop='window-functions'] .m")).strip() == '1/6', 'progress persists across reload')
+        check((await pg.text_content(".stop[data-stop='window-functions'] .m")).strip() == '1/7', 'progress persists across reload')
         await goto(pg, 'learn-wf-01-what-is-a-window')
         check(await pg.locator('#lstepper li.d').count() == 5 and await pg.locator('#lrail .ol > ol > li.d').count() == 1, 'reloaded lesson: all five steps done, lesson ticked in the outline')
         # Lesson 2: partly started, for the Today "continue" state
@@ -233,7 +233,7 @@ async def main():
         pg, errs = await page(b, 1440, 900)
         await goto(pg, 'path'); await pg.click(".stop[data-stop='window-functions']"); await pg.click('#topicTest')
         await pg.wait_for_function("location.hash==='#testout-window-functions'"); await pg.wait_for_selector('.tcard .task')
-        items = [L[k]['quickCheck']['blocks'][-1] for k in ('wf-02-partition-by', 'wf-04-running-totals', 'wf-06-share-and-top-n')]
+        items = [L[k]['quickCheck']['blocks'][-1] for k in ('wf-02-partition-by', 'cte-04-rank-and-filter', 'wf-06-share-and-top-n')]
         check(await pg.locator('.tcard .pips i').count() == 3, 'topic test out: 3 mixed questions')
         for blk in items:
             await answer(pg, blk); await pg.click('#lnext'); await pg.wait_for_timeout(300); await pg.click('#lnext'); await pg.wait_for_timeout(300)
@@ -244,7 +244,7 @@ async def main():
         await pg.close()
 
         # ================= review fixes A-H (day/night, desktop/phone) -> /tmp/fix =================
-        items = [L[k]['quickCheck']['blocks'][-1] for k in ('wf-02-partition-by', 'wf-04-running-totals', 'wf-06-share-and-top-n')]
+        items = [L[k]['quickCheck']['blocks'][-1] for k in ('wf-02-partition-by', 'cte-04-rank-and-filter', 'wf-06-share-and-top-n')]
         seed = """() => { localStorage.setItem('nwlab.learn', JSON.stringify({'wf-01-what-is-a-window': {steps:{understand:'done',see:'done',try:'done',remember:'done'}, completedAt:'2026-12-01', startedAt:'2026-12-01', touched:1, tries:{}},
             'wf-02-partition-by': {steps:{understand:'done'}, at:'see', startedAt:'2026-12-10', touched:Date.now(), tries:{}}}));
             localStorage.setItem('nwlab.progress', JSON.stringify({'W1.1':'done','W1.2':'done'})); }"""
@@ -257,13 +257,13 @@ async def main():
             for blk, ok in zip(items, (True, False, True)):
                 await answer(pg, blk, right=ok); await pg.click(nx); await pg.wait_for_timeout(250); await pg.click(nx); await pg.wait_for_timeout(250)
             tx = await pg.text_content('.tres')
-            check('2 of 3 right' in tx and 'scenic' not in tx and 'Lessons 2 and 6 are marked done' in tx, f'{tag} A: partial result copy ({tx[:90]!r})')
-            check(await pg.locator('.tres .tolist li').count() == 3 and 'lesson by lesson' in tx, f'{tag} A: "Test out lesson by lesson" for lessons 1, 3, 5')
+            check('2 of 3 right' in tx and 'scenic' not in tx and 'Lessons 2 and 7 are marked done' in tx, f'{tag} A: partial result copy ({tx[:90]!r})')
+            check(await pg.locator('.tres .tolist li').count() == 4 and 'lesson by lesson' in tx, f'{tag} A: "Test out lesson by lesson" for the lessons left')
             check('Go to lesson 4' in await pg.text_content(nx), f'{tag} A: primary goes to the first missed lesson (4)')
             lr = json.loads(await pg.evaluate("localStorage.getItem('nwlab.learn')"))
-            check(all(lr.get(k, {}).get('steps', {}).get(s) == 'skipped' for k in ('wf-02-partition-by', 'wf-06-share-and-top-n') for s in ('understand', 'see', 'try')) and 'wf-04-running-totals' not in lr, f'{tag} A: passed lessons credited through Try it')
+            check(all(lr.get(k, {}).get('steps', {}).get(s) == 'skipped' for k in ('wf-02-partition-by', 'wf-06-share-and-top-n') for s in ('understand', 'see', 'try')) and 'cte-04-rank-and-filter' not in lr, f'{tag} A: passed lessons credited through Try it')
             await pg.evaluate("document.querySelector('#learnv').scrollTop = 0"); await fshot('A_topic_partial')
-            await pg.click(nx); await pg.wait_for_function("location.hash==='#learn-wf-04-running-totals'"); await pg.wait_for_selector("#learnv .reader[data-step='understand'] #lstepper li.c button"); await pg.wait_for_timeout(200)
+            await pg.click(nx); await pg.wait_for_function("location.hash==='#learn-cte-04-rank-and-filter'"); await pg.wait_for_selector("#learnv .reader[data-step='understand'] #lstepper li.c button"); await pg.wait_for_timeout(200)
             check('Understand' in await pg.text_content('#lstepper li.c'), f'{tag} A: lands on lesson 4 Understand')
             if ph:
                 hh = await pg.evaluate("document.querySelector('#lstepper li.c>button').getBoundingClientRect().height")

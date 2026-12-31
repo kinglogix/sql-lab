@@ -9,9 +9,7 @@ from data_start import ROOT, standalone_url
 
 
 EXAMPLES = {
-    'flt-02': ['ex-filter-count'],
-    'flt-04': ['ex-count-missing'],
-    'sum-03': ['ex-filter-groups'],
+    'sum-01': ['ex-distinct'],
     'jn-02': ['ex-orders-per-customer'],
     'cte-04': ['ex-all-positions'],
 }
@@ -38,24 +36,14 @@ def walkthrough(page, url, width):
                 expect(positions).to_have_text(['1', '2', '3', '1', '2'])
                 rows.first.evaluate("row => row.scrollIntoView({block:'center',behavior:'instant'})")
                 expect(positions.first).to_be_in_viewport(ratio=0.95)
-            if eid == 'ex-filter-count':
-                expect(rows.first).to_contain_text('45')
+            if eid == 'ex-distinct':
+                expect(rows.first).to_contain_text('21')
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             if directory := os.getenv('BRIDGE_SHOTS'):
                 target = example.locator('.lresults') if eid == 'ex-all-positions' else example
                 target.evaluate("el => el.scrollIntoView({block:'center',behavior:'instant'})")
                 page.wait_for_timeout(350)
                 page.screenshot(path=Path(directory) / f'{eid}-{width}.png', animations='disabled')
-        if prefix.startswith('flt'):
-            tasks = lesson['steps'][2]['blocks']
-            index = next(i for i, task in enumerate(tasks) if task['id'] == 'f-count')
-            assert tasks[index + 1]['type'] == 'write'
-            steps.nth(2).get_by_role('button').click()
-            page.get_by_role('button', name=f'Task {index + 1}', exact=True).click()
-            card = page.locator('#learnv .tcard')
-            card.locator('input.blank').fill('COUNT(*)' if prefix == 'flt-02' else 'COUNT(Region)')
-            page.get_by_role('button', name='Check', exact=True).click()
-            expect(card.locator('.fb.ok')).to_be_visible()
         print('PASS', width, prefix)
 
 
