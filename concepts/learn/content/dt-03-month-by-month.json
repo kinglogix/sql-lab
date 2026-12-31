@@ -271,14 +271,14 @@
           "ask": "value",
           "question": "What does `Since` show?",
           "sql": [
-            "SELECT DATEADD(day, -30, '1998-05-06') AS Since;"
+            "SELECT DATEADD(day, -7, '1998-05-20') AS Since;"
           ],
-          "answer": "1998-04-06",
+          "answer": "1998-05-13",
           "cell": {
             "row": 0,
             "column": "Since"
           },
-          "explain": "Six days back reaches April 30, and 24 more reach April 6.",
+          "explain": "A minus sign goes back in time: seven days before May 20 is May 13.",
           "concepts": [
             "dates"
           ]

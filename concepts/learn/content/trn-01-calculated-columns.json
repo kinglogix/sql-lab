@@ -303,24 +303,53 @@
         {
           "type": "predict",
           "id": "p-gross",
-          "ask": "value",
-          "question": "Order 10248, product 11 has UnitPrice 14 and Quantity 12. What is gross?",
+          "ask": "choice",
+          "question": "Order 10248 has three lines. What does this query return?",
           "sql": [
-            "SELECT UnitPrice * Quantity AS gross",
+            "SELECT ProductID,",
+            "       UnitPrice * Quantity AS gross",
             "FROM dbo.[Order Details]",
             "WHERE OrderID = 10248",
-            "  AND ProductID = 11;"
+            "ORDER BY ProductID;"
           ],
-          "answer": 168,
-          "cell": {
-            "row": 0,
-            "column": "gross"
-          },
-          "explain": "14 times 12 is 168.",
+          "explain": "The multiplication is worked out again on every row, with that row's own price and quantity.",
           "concepts": [
             "select"
           ],
-          "warmup": true
+          "warmup": true,
+          "choices": [
+            {
+              "text": "Three rows, all showing the order's total",
+              "correct": false,
+              "why": "The calculation only sees one row at a time, so each line gets its own answer."
+            },
+            {
+              "text": "Three rows, each with its own gross",
+              "correct": true
+            },
+            {
+              "text": "One row with the order's total",
+              "correct": false,
+              "why": "Nothing here adds rows together. A calculated column keeps every row."
+            }
+          ],
+          "expected": {
+            "rowCount": 3,
+            "firstRows": [
+              [
+                11,
+                168
+              ],
+              [
+                42,
+                98
+              ],
+              [
+                72,
+                174
+              ]
+            ]
+          }
         },
         {
           "type": "predict",

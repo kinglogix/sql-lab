@@ -40,8 +40,8 @@
       {
         "type": "predict",
         "id": "qc-share",
-        "ask": "value",
-        "question": "Sweden has 37 of these 83 Nordic orders. What is its `pct` (row 1)?",
+        "ask": "choice",
+        "question": "Sweden has 37 of these 83 Nordic orders. Northwind has 830 orders in all. What is Sweden's `pct` (row 1)?",
         "sql": [
           "SELECT ShipCountry,",
           "       COUNT(*) AS orders,",
@@ -55,11 +55,29 @@
           "row": 0,
           "column": "pct"
         },
-        "answer": 44.6,
-        "explain": "37 ÷ 83 = 44.6%. The window adds up the four group counts after GROUP BY, so the denominator is 83, not 830.",
+        "explain": "The window adds up the four group counts after GROUP BY, so the share is out of 83, not 830.",
         "concepts": [
           "share-of-total",
           "window-order-of-ops"
+        ],
+        "choices": [
+          {
+            "text": "44.6, its share of the 83 Nordic orders",
+            "correct": true,
+            "value": 44.6
+          },
+          {
+            "text": "4.5, its share of all 830 orders",
+            "correct": false,
+            "value": 4.5,
+            "why": "WHERE runs first, so the window only ever sees the four Nordic countries."
+          },
+          {
+            "text": "100, because each country is its own group",
+            "correct": false,
+            "value": 100,
+            "why": "The window adds up all four group counts, not just the one on this row."
+          }
         ]
       },
       {
