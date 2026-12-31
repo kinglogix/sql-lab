@@ -938,6 +938,7 @@ main{padding-bottom:96px}
 .rcol{font-family:var(--mono);font-size:12px;border:1px dashed var(--muted);border-radius:6px;padding:2px 8px;color:var(--fg);background:var(--card)}
 .rcol{position:relative} button.rcol{cursor:pointer;touch-action:manipulation;line-height:inherit;vertical-align:baseline;margin:0} button.rcol::after{content:'';position:absolute;inset:-7px -3px}
 button.rfield{all:unset;position:relative;cursor:pointer;touch-action:manipulation;text-decoration:underline dotted color-mix(in srgb,var(--muted) 75%,transparent) 1.5px;text-underline-offset:3px;border-radius:4px} button.rfield::after{content:'';position:absolute;inset:-7px -2px}
+.lnk.backq{position:relative;font:inherit;text-decoration-color:var(--sky)} .lnk.backq::after{content:'';position:absolute;inset:-9px -8px} .qprompt+.backbox{margin:10px 0 12px} .tyfull .backbox{margin:8px 0 4px} .backask{margin:0;padding:0 12px 10px;font:14px/1.5 var(--sans);color:var(--fg);white-space:pre-line} .backbox .lsql{border-top:1px dashed var(--line)}
 button.rfield:hover{text-decoration-color:var(--sky)} button.rfield.did{animation:colin .45s ease-out} @media (prefers-reduced-motion:reduce){button.rfield.did{animation:none;text-decoration-color:var(--sky)}}
 button.rcol:hover{border-color:var(--sky)} button.rcol.did{animation:colin .45s ease-out} @keyframes colin{0%{background:color-mix(in srgb,var(--sky) 34%,var(--card));transform:translateY(-2px)}} @media (prefers-reduced-motion:reduce){button.rcol.did{animation:none;border-color:var(--sky)}}
 .tyret .said .rcol{padding:0 5px;font-size:12px} .tyret .said:has(.rcol){padding-top:2px} .tyret .said button::after{inset:0 -2px}
@@ -2292,11 +2293,11 @@ function openEx(id, opts={}){
   $('#qid').textContent = e.id; $('#qid').classList.add('code'); $('#qlesson').textContent = topicName(e);
   const rb = $('#qreturns'); rb.textContent = ''; const ex0 = expected(e).find(x => x.columns && x.columns.length);
   // Named in the question: the names there are the chips. Only when one is missing from it does the list below stand in.
-  const inAsk = !!ex0 && nameSpots(e.prompt.replace(/`/g, ''), ex0.columns).every(Boolean); askInto($('#qprompt'), e.prompt, inAsk ? ex0.columns : null); rb.classList.toggle('noteonly', inAsk);
+  const inAsk = !!ex0 && nameSpots(e.prompt.replace(/`/g, ''), ex0.columns).every(Boolean); askInto($('#qprompt'), e.prompt, inAsk ? ex0.columns : null); $('#qback')?.remove(); lookBack($('#qprompt'), e, 'qback'); rb.classList.toggle('noteonly', inAsk);
   if (ex0) { if (!inAsk) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(colChip(c))); } if (edHelp() !== 'strict' && !store.get('askTap', false)) rb.append(el('span',{class:'note',text:'Tap a name to add it to your query.'})); else rb.append(el('span',{class:'note',text: practiceRule(e.id) ? '(follow the requirements above)' : orderAsked(e) ? '(names can differ · sort as the task asks)' : e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
   else if (isConcept(e)) { rb.append(el('span',{class:'note',text:'Concept question: work it out, then use Mark complete.'})); }
   else { rb.append(el('span',{class:'note',text:'Write the query and press Check. (An empty result can be the right answer here.)'})); }
-  if (setTypingQuestion) setTypingQuestion(e.id, e.prompt, calmFirst(e) ? null : ex0?.columns, '', inAsk ? ex0.columns : null);
+  if (setTypingQuestion) setTypingQuestion(e.id, e.prompt, calmFirst(e) ? null : ex0?.columns, '', inAsk ? ex0.columns : null, e);
   // Each opening practice prompt already asks for every column. Keep the list available without
   // letting the column chips crowd the actual task off a short phone screen.
   if (l && l.id === 'FQ1' && ex0 && ex0.columns.length > 5 && phone()) {
@@ -3534,6 +3535,25 @@ function chipReturns(node, cols){
 }
 /* A question from the bank: `names` between backticks become code, then the columns become chips. */
 function askInto(node, text, cols, ds){ node.replaceChildren(...String(text).split('`').map((x, i) => i % 2 ? el('code',{text:x}) : document.createTextNode(x))); node.normalize(); return chipCols(node, cols, ds); }
+/* "Building on 4.1": the number opens that question, and what they wrote for it, right under this one. Never the solution, and in a
+   from-memory warm-up only the question. In the question card the box follows the words; in the typing bar it sits inside them. */
+function lookBack(node, e, boxId){
+  const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let t;
+  while ((t = w.nextNode())) {
+    if (t.parentNode.closest('button')) continue;
+    const m = [...t.data.matchAll(/(?<![\w.$])[A-Z]*\d+\.\d+(?![\w%])/g)].find(x => x[0] !== e.id && exById(x[0])); if (!m) continue;
+    const was = exById(m[0]), rest = t.splitText(m.index); rest.data = rest.data.slice(m[0].length);
+    const sql = progress[was.id] === 'done' && !wuBlank() ? unstamped(drafts[was.id] || '').replace(/^-- Tables you need.*\n*/, '').trim() : '';
+    const pre = el('pre',{class:'lsql',tabindex:'0','aria-label':'Your query for ' + was.id}); pre.innerHTML = sqlHTML(sql);
+    const link = el('button',{class:'lnk backq',type:'button',title:'See ' + was.id + ' again',text:was.id,'aria-expanded':'false','aria-controls':boxId,onclick:() => show(box.hidden)}); rest.before(link);
+    const box = el('section',{class:'seebox backbox',id:boxId,'aria-label':'Question ' + was.id,hidden:true},
+      el('div',{class:'seehd'}, el('span',{class:'note',text:was.id + (sql ? ' and your query' : '')}), sql ? copyButton(sql, pre) : null, el('button',{class:'btn ghost',type:'button',text:'Hide',onclick:() => { show(false); if (boxId === 'qback') link.focus({preventScroll:true}); }})),
+      el('p',{class:'backask',text:was.prompt.replace(/[*`]/g, '')}), sql ? pre : null);
+    const show = on => { box.hidden = !on; link.setAttribute('aria-expanded', String(on)); dispatchEvent(new Event('sqllayout'));
+      const card = boxId === 'qback' ? node.closest('.qcard') : node; if (on && card.scrollHeight > card.clientHeight + 4) card.scrollTop += box.getBoundingClientRect().top - card.getBoundingClientRect().top - 34; };
+    if (boxId === 'qback') node.after(box); else node.append(box);
+    return; }
+}
 /* The sentence of a question that lists what to return, in its own words; '' when it has none. */
 function returnLine(text){
   const found = String(text).split(/(?<=[.?!])\s+|\n+/).map(s => s.slice(s.search(/\b(return|show)\b/i))).filter((s, i, a) => /^(return|show)\b/i.test(s));
@@ -3620,7 +3640,7 @@ function typingBar(wrap, o){
   // cols: the Return names, where the screen has them; otherwise the sentence that lists them.
   // chips: the columns to mark inside the question when it is opened
   // whole: everything the task says, when that is more than the line it asks (a request's prices, dates and rounding)
-  return (name, text, cols, whole, chips) => { label.textContent = name; const bare = t => t.replace(/[*`]/g, ''), plain = bare(text); line.textContent = plain; askInto(full, String(whole || text).replace(/\*\*/g, ''), whole ? null : chips, o.schema); full.hidden = true; more.setAttribute('aria-expanded', 'false');
+  return (name, text, cols, whole, chips, item) => { label.textContent = name; const bare = t => t.replace(/[*`]/g, ''), plain = bare(text); line.textContent = plain; askInto(full, String(whole || text).replace(/\*\*/g, ''), whole ? null : chips, o.schema); if (item) lookBack(full, item, 'tyback'); full.hidden = true; more.setAttribute('aria-expanded', 'false');
     const lines = plain.trim().split(/(?<=[.?!])\s+|\n+/);   // no sentence that lists columns: the last one is what to do
     const lists = cols?.length ? '' : returnLine(plain), said = lists || (cols?.length ? '' : lines.length > 1 && lines.at(-1).length > 24 ? lines.at(-1) : '');   // .tylast below
     ret.replaceChildren(...(cols?.length ? [el('span',{class:'lbl',text:'Return:'}), ...cols.map(c => colChip(c))] : said ? [el('span',{class: lists ? 'said' : 'said tylast',text:said})] : [])); if (said) chipCols(ret.firstChild, chips, o.schema);

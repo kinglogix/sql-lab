@@ -1,5 +1,7 @@
 # SQL Lab roadmap
 
+**Look back at an earlier question (live 2026-12-31).** Where a question builds on another ("Building on 4.1"), the number opens that question and the learner's own query for it, in place, also while typing. Never the solution; not solved yet or a from-memory warm-up: the question only. `lookBack` in `src/app.html`, `test/look_back.py`.
+
 **No calculator needed (live 2026-12-31).** Predict questions that came down to arithmetic now ask about the idea, and the choices say what each number is. Rule in `concepts/learn/LESSON_FORMAT.md`; `test/taught_first.py` refuses a typed decimal answer.
 
 **Every field in a question can be tapped (live 2026-12-31).** A chip still means "return this". Other fields the question names (a filter, a sort) read as plain words with a dotted underline and add their name the same way (`quietFields` in `src/app.html`). Quoted text, table names and a word like City at the start of a sentence stay plain. Tests: `test/tap_chips.py`, `test/column_chips.py`.
