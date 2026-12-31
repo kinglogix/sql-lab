@@ -184,6 +184,7 @@ function taskMount(W, P, o){
   const ask = el('section',{class:'qcard dayask'});
   if (o.card) ask.append(...o.card);
   else for (const para of L.ask.split(/\n\n+/)) ask.append(/^Return:/.test(para) ? el('p',{class:'qprompt dayret'}, el('b',{text:'Return:'}), para.slice(7)) : el('p',{class:'qprompt',text:para}));
+  { let cols = null; try { cols = NWEngine.run(P.db, L.solution).columns; } catch (e) {} const ps = [...ask.querySelectorAll('.qprompt')], own = ps.find(p => p.classList.contains('dayret')); if (!o.card) (own ? [own] : ps).forEach(p => chipCols(p, cols)); }
   // a list is named and described, never shown: the learner's own query is what opens it
   if (listed) {
     const all = NWEngine.run(P.db, `SELECT * FROM dbo.[${listed.name}]`), types = colTypes(P.data[listed.name]);

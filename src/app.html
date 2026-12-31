@@ -936,7 +936,9 @@ main{padding-bottom:96px}
 .firstColumns summary{cursor:pointer;color:var(--kw);padding:11px 0;font-weight:600;font-size:14px;min-height:44px}
 .returns .lbl{font-size:12px;color:var(--muted);margin-right:2px}
 .rcol{font-family:var(--mono);font-size:12px;border:1px dashed var(--muted);border-radius:6px;padding:2px 8px;color:var(--fg);background:var(--card)}
-.returns .note{font-size:12px;color:var(--muted);margin-left:4px}
+.returns .note{font-size:12px;color:var(--muted);margin-left:4px} .returns.noteonly .note{margin-left:0}
+:is(.qprompt,.ask,.tyfull) .rcol{font-size:.84em;font-weight:500;padding:1px 6px;white-space:nowrap} .qprompt:has(.rcol),.task .ask:has(.rcol),.tyfull:has(.rcol){line-height:1.6!important}
+body.kbsnap .returns.noteonly{display:none}   /* while typing, the room goes to the question */
 .qtop{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .qtop .qmeta{margin:0}
 .qmeta .sep{opacity:.5}
@@ -2283,12 +2285,13 @@ function openEx(id, opts={}){
   curId = e.id; dset('cur', curId); lastRun = null; lastErr = null;
   const l = lessonOf(e);
   $('#qid').textContent = e.id; $('#qid').classList.add('code'); $('#qlesson').textContent = topicName(e);
-  $('#qprompt').textContent = e.prompt;
   const rb = $('#qreturns'); rb.textContent = ''; const ex0 = expected(e).find(x => x.columns && x.columns.length);
-  if (ex0) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(el('span',{class:'rcol',text:c}))); rb.append(el('span',{class:'note',text: practiceRule(e.id) ? '(follow the requirements above)' : orderAsked(e) ? '(names can differ · sort as the task asks)' : e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
+  // Named in the question: the names there are the chips. Only when one is missing from it does the list below stand in.
+  const inAsk = !!ex0 && nameSpots(e.prompt.replace(/`/g, ''), ex0.columns).every(Boolean); askInto($('#qprompt'), e.prompt, inAsk ? ex0.columns : null); rb.classList.toggle('noteonly', inAsk);
+  if (ex0) { if (!inAsk) { rb.append(el('span',{class:'lbl',text:'Return:'})); ex0.columns.forEach(c => rb.append(el('span',{class:'rcol',text:c}))); } rb.append(el('span',{class:'note',text: practiceRule(e.id) ? '(follow the requirements above)' : orderAsked(e) ? '(names can differ · sort as the task asks)' : e.queries.length > 1 ? '(first query · names can differ)' : '(names can differ, order doesn\'t matter)'})); }
   else if (isConcept(e)) { rb.append(el('span',{class:'note',text:'Concept question: work it out, then use Mark complete.'})); }
   else { rb.append(el('span',{class:'note',text:'Write the query and press Check. (An empty result can be the right answer here.)'})); }
-  if (setTypingQuestion) setTypingQuestion(e.id, e.prompt, calmFirst(e) ? null : ex0?.columns);
+  if (setTypingQuestion) setTypingQuestion(e.id, e.prompt, calmFirst(e) ? null : ex0?.columns, '', inAsk ? ex0.columns : null);
   // Each opening practice prompt already asks for every column. Keep the list available without
   // letting the column chips crowd the actual task off a short phone screen.
   if (l && l.id === 'FQ1' && ex0 && ex0.columns.length > 5 && phone()) {
@@ -3468,6 +3471,40 @@ window.__sqlHint = ed => sqlHint(ed); // test hook
    o: {value | textarea, cm:{extra CodeMirror options}, extraKeys, schema:'northwind' (dataset id the suggestions read; default = active world),
    onRun(partText?), onRunPart, onFormat, card(), onLayout, inline(), readOnly, keyset: {words, syms, names?} for a beginner's short key bar}. Returns {cm, kit}. */
 function withSchema(id, fn){ if (!id || id === dsId) return fn(); const info = dsInfo[id]; if (!info || !info.data) return fn(); const keep = DATA; DATA = info.data; try { return fn(); } finally { DATA = keep; } }
+/* The columns a question asks for stand out as chips where the question names them, so no list has to repeat them.
+   nameSpots: one spot per column, [from, to]. The names that stand closest together are the list; a name in a filter or after "by" is not.
+   code: spots written as code in the lesson. A column the text never names has no spot. */
+function nameSpots(text, cols, code){
+  const all = cols.map(c => { const re = new RegExp('(?<![\\w.@])' + c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\w)', 'g'); let l = [...text.matchAll(re)].map(m => [m.index, m.index + c.length]);
+    const marked = (code || []).length ? l.filter(s => code.some(k => k[0] === s[0] && k[1] === s[1])) : []; const word = /^[a-z]+$/.test(c);
+    if (word && marked.length) l = marked;
+    else if (word) l = l.filter(s => /(?:\breturn|\bshow|,|\band|\bas)\s+(?:one row with\s+)?$/i.test(text.slice(0, s[0])) || /return[^.]*$/i.test(text.slice(0, s[0])));   // "orders" is also a plain word
+    const free = l.filter(s => !/\b(?:by|then|after|of|per)\s$/i.test(text.slice(0, s[0]))); return free.length ? free : l; });
+  const named = all.filter(l => l.length); if (!named.length) return cols.map(() => null);
+  const cue = [...text.matchAll(/\breturn(?:ing)?\b/gi)].pop() || text.match(/\b(?:show|with these columns)\b/i), from = cue ? cue.index : -1;
+  let best = null;
+  for (const [start] of named.flat()) {
+    const pick = all.map(l => l.find(s => s[0] >= start) || null); if (pick.filter(Boolean).length < named.length) continue;
+    const ends = pick.filter(Boolean).map(s => s[1]), span = Math.max(...ends) - start, cost = span + (from >= 0 && start < from ? 60 : 0);
+    if (!best || cost < best.cost) best = {cost, pick};
+  }
+  return best ? best.pick : all.map(l => l[0] || null);
+}
+/* Marks them in an element already holding the question. True when every column is there. */
+function chipCols(node, cols){
+  if (!node || !cols || !cols.length) return false;
+  let at = 0; const parts = [], code = [], w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let t;
+  while ((t = w.nextNode())) { const p = {t, from:at, to:at + t.data.length}; parts.push(p); at = p.to; if (t.parentNode.tagName === 'CODE') code.push([p.from, p.to]); }
+  const spots = nameSpots(parts.map(p => p.t.data).join(''), cols, code);
+  for (const s of spots.filter(Boolean).sort((a, b) => b[0] - a[0])) {
+    const p = parts.find(x => s[0] >= x.from && s[1] <= x.to); if (!p) continue;
+    if (p.t.parentNode.tagName === 'CODE' && p.t.data.length === s[1] - s[0]) { p.t.parentNode.className = 'rcol'; continue; }
+    const mid = p.t.splitText(s[0] - p.from); mid.splitText(s[1] - s[0]); const chip = el('span',{class:'rcol'}); mid.replaceWith(chip); chip.append(mid);
+  }
+  return spots.every(Boolean);
+}
+/* A question from the bank: `names` between backticks become code, then the columns become chips. */
+function askInto(node, text, cols){ node.replaceChildren(...String(text).split('`').map((x, i) => i % 2 ? el('code',{text:x}) : document.createTextNode(x))); node.normalize(); return chipCols(node, cols); }
 /* The sentence of a question that lists what to return, in its own words; '' when it has none. */
 function returnLine(text){
   const found = String(text).split(/(?<=[.?!])\s+|\n+/).map(s => s.slice(s.search(/\b(return|show)\b/i))).filter((s, i, a) => /^(return|show)\b/i.test(s));
@@ -3552,8 +3589,9 @@ function typingBar(wrap, o){
   bar.addEventListener('pointerdown', ev => ev.preventDefault()); bar.addEventListener('mousedown', ev => ev.preventDefault());
   wrap.prepend(bar);
   // cols: the Return names, where the screen has them; otherwise the sentence that lists them.
+  // chips: the columns to mark inside the question when it is opened
   // whole: everything the task says, when that is more than the line it asks (a request's prices, dates and rounding)
-  return (name, text, cols, whole) => { label.textContent = name; const bare = t => t.replace(/[*`]/g, ''), plain = bare(text); line.textContent = plain; full.textContent = whole ? bare(whole) : plain; full.hidden = true; more.setAttribute('aria-expanded', 'false');
+  return (name, text, cols, whole, chips) => { label.textContent = name; const bare = t => t.replace(/[*`]/g, ''), plain = bare(text); line.textContent = plain; askInto(full, String(whole || text).replace(/\*\*/g, ''), whole ? null : chips); full.hidden = true; more.setAttribute('aria-expanded', 'false');
     const lines = plain.trim().split(/(?<=[.?!])\s+|\n+/);   // no sentence that lists columns: the last one is what to do
     const lists = cols?.length ? '' : returnLine(plain), said = lists || (cols?.length ? '' : lines.length > 1 && lines.at(-1).length > 24 ? lines.at(-1) : '');   // .tylast below
     ret.replaceChildren(...(cols?.length ? [el('span',{class:'lbl',text:'Return:'}), ...cols.map(c => el('span',{class:'rcol',text:c}))] : said ? [el('span',{class: lists ? 'said' : 'said tylast',text:said})] : []));
