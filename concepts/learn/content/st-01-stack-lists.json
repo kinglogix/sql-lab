@@ -251,6 +251,7 @@
         {
           "type": "write",
           "id": "w-germany",
+          "seeIt": "ex-all",
           "coach": "What should both halves share, and what differs between them?",
           "example": "Staff and customers in Seattle, labeled:\n\n```sql\nSELECT 'Staff' AS Source, LastName\nFROM dbo.Employees\nWHERE City = 'Seattle'\nUNION ALL\nSELECT 'Customer', CompanyName\nFROM dbo.Customers\nWHERE City = 'Seattle';\n```",
           "prompt": "Change from See it: Country 'Germany', not 'Spain'. From `dbo.Customers` and `dbo.Suppliers`, return `Source` ('Customer' or 'Supplier'), `CompanyName`, `City`. Sort by CompanyName.",
