@@ -1,5 +1,7 @@
 # SQL Lab roadmap
 
+**Copy an example (live 2026-12-30).** Every See it example has a Copy button; it takes the query as it stands. Reset shows only once the example was changed, so the row stays short on a phone (`copyButton` in `src/learn.js`). Test: `test/copy_example.py`.
+
 **Back to the task you were on (live 2026-12-30).** In a Try it task the words "See it" are a link to that step, and while a task is waiting, See it and Understand lead with "Back to task 4 →". The half-written query stays (`taskWaiting`, `linkSeeIt`). Test: `test/back_to_task.py`.
 
 **Home and the Path agree on "done" (live 2026-12-30).** A topic is done when its lessons are done; Home then moves on to the next lesson, and practice questions left over are one link under the button (`leftover` in `pathStops`). A long greeting on a wide screen wraps, so Sky's room keeps its width. Test: `test/topic_done.py`.
