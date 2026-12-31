@@ -743,6 +743,10 @@ pre.scaffold.reflow{line-height:1.6!important}
 .editor-wrap.kbsnap .lcm .CodeMirror{flex:1;min-height:0;height:0!important}
 .editor-wrap.kbsnap :is(.edbar,.keybar){flex:none}
 .edbar .fmtbtn{padding:5px 12px;font-size:13px}
+.lex .edbar .btn.ghost{padding:5px 12px;font-size:13px}
+@media (pointer:coarse){.lex .edbar .btn{min-height:40px}}
+@media (max-width:480px){.reader .lex .edbar.edited{justify-content:flex-end} .reader .lex .edbar.edited .note{display:none}}
+.lex .edbar .copyb span{display:inline-block;min-width:3.6em;text-align:center}   /* "Copied" fits where "Copy" was: nothing moves */
 
 /* Optional teaching within Try it. Keep worked examples compact until requested. */
 .task-coach,.task-example{margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
