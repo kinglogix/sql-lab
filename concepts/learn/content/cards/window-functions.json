@@ -76,9 +76,9 @@
     ]
    },
    "options": [
-    "11.61",
-    "43.99",
-    "109.82"
+    "11.61, its own freight",
+    "43.99, the first two added up",
+    "109.82, all three added up"
    ],
    "answer": 1,
    "explain": "ORDER BY inside OVER makes it a running total: 32.38 + 11.61 = 43.99. Without it, every row would show the full 109.82."

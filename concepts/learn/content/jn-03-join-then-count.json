@@ -48,18 +48,18 @@
         },
         "choices": [
           {
-            "text": "23.22",
+            "text": "23.22, which is 11.61 twice",
             "correct": true,
             "value": 23.22
           },
           {
-            "text": "11.61",
+            "text": "11.61, the real freight",
             "correct": false,
             "value": 11.61,
             "why": "That is the order's real freight. After the join the order appears once per line, so it is added twice."
           },
           {
-            "text": "2",
+            "text": "2, the number of lines",
             "correct": false,
             "value": 2,
             "why": "That is the number of lines, not a freight amount."
@@ -360,7 +360,7 @@
           "id": "p-sum",
           "coach": "Freight belongs to the whole order. Check how many times each charge appears after the join.",
           "ask": "choice",
-          "question": "The three orders have freight 32.38, 11.61 and 65.83. What is `freight_joined`?",
+          "question": "The three orders have freight that adds up to 109.82. What is `freight_joined`?",
           "sql": [
             "SELECT SUM(o.Freight) AS freight_joined",
             "FROM dbo.Orders AS o",
@@ -374,24 +374,24 @@
           },
           "choices": [
             {
-              "text": "317.85",
+              "text": "More than 109.82",
               "correct": true,
               "value": 317.85
             },
             {
-              "text": "109.82",
+              "text": "Exactly 109.82",
               "correct": false,
               "value": 109.82,
               "why": "That is the real total of the three orders. After the join each order is repeated once per line, so it counts more than once."
             },
             {
-              "text": "8",
+              "text": "8, the number of joined rows",
               "correct": false,
               "value": 8,
               "why": "That is the number of joined rows, not a freight total."
             }
           ],
-          "explain": "317.85: 32.38 three times, 11.61 twice and 65.83 three times.",
+          "explain": "317.85. The join repeats each order once per line, so its freight is added two or three times.",
           "concepts": [
             "fan-out"
           ],
@@ -558,18 +558,18 @@
           },
           "choices": [
             {
-              "text": "97.14",
+              "text": "97.14, which is 32.38 three times",
               "correct": true,
               "value": 97.14
             },
             {
-              "text": "32.38",
+              "text": "32.38, the real freight",
               "correct": false,
               "value": 32.38,
               "why": "That is the real freight. The join repeats the order once per line."
             },
             {
-              "text": "3",
+              "text": "3, the number of lines",
               "correct": false,
               "value": 3,
               "why": "That is the number of lines."
