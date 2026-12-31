@@ -34,7 +34,7 @@
       {
         "type": "predict",
         "id": "qc-sum",
-        "ask": "value",
+        "ask": "choice",
         "question": "Order 10248 has Freight 32.38 and three lines in `Order Details`. What is `Freight` here?",
         "sql": [
           "SELECT SUM(o.Freight) AS Freight",
@@ -43,7 +43,6 @@
           "    ON d.OrderID = o.OrderID",
           "WHERE o.OrderID = 10248;"
         ],
-        "answer": 97.14,
         "cell": {
           "row": 0,
           "column": "Freight"
@@ -54,7 +53,26 @@
           "fan-out",
           "nulls"
         ],
-        "difficulty": 2
+        "difficulty": 2,
+        "choices": [
+          {
+            "text": "32.38, the real freight",
+            "correct": false,
+            "value": 32.38,
+            "why": "The join copies the order onto each of its three lines, and SUM adds every copy."
+          },
+          {
+            "text": "97.14, which is 32.38 three times",
+            "correct": true,
+            "value": 97.14
+          },
+          {
+            "text": "3, the number of lines",
+            "correct": false,
+            "value": 3,
+            "why": "That would be COUNT(*). SUM adds the freight on each row."
+          }
+        ]
       },
       {
         "type": "write",
@@ -362,7 +380,7 @@
         {
           "type": "predict",
           "id": "r-sum",
-          "ask": "value",
+          "ask": "choice",
           "question": "From memory: order 10249 has Freight 11.61 and two lines. What is `Freight` here?",
           "sql": [
             "SELECT SUM(o.Freight) AS Freight",
@@ -371,7 +389,6 @@
             "    ON d.OrderID = o.OrderID",
             "WHERE o.OrderID = 10249;"
           ],
-          "answer": 23.22,
           "cell": {
             "row": 0,
             "column": "Freight"
@@ -383,7 +400,26 @@
             "nulls"
           ],
           "difficulty": 2,
-          "warmup": true
+          "warmup": true,
+          "choices": [
+            {
+              "text": "11.61, the real freight",
+              "correct": false,
+              "value": 11.61,
+              "why": "The join puts the order on two rows, so SUM adds its freight twice."
+            },
+            {
+              "text": "23.22, which is 11.61 twice",
+              "correct": true,
+              "value": 23.22
+            },
+            {
+              "text": "2, the number of lines",
+              "correct": false,
+              "value": 2,
+              "why": "That would be COUNT(*). SUM adds the freight on each row."
+            }
+          ]
         },
         {
           "type": "recap",

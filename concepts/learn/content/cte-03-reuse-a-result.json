@@ -55,13 +55,13 @@
         },
         "choices": [
           {
-            "text": "49",
+            "text": "49, its own units",
             "value": 49,
             "correct": false,
             "why": "The outer reference is filtered to order 10249. The inner reference still reads the whole CTE."
           },
           {
-            "text": "45.33",
+            "text": "45.33, the average of all three",
             "value": 45.33,
             "correct": true
           }
@@ -296,18 +296,18 @@
           },
           "choices": [
             {
-              "text": "27",
+              "text": "27, the other order's units",
               "value": 27,
               "correct": false,
               "why": "The benchmark includes both orders."
             },
             {
-              "text": "38",
+              "text": "38, the average of both orders",
               "value": 38,
               "correct": true
             },
             {
-              "text": "49",
+              "text": "49, its own units",
               "value": 49,
               "correct": false,
               "why": "The outer query displays order 10249. The inner query still averages both order totals."

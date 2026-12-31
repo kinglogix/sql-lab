@@ -54,18 +54,18 @@
         },
         "choices": [
           {
-            "text": "20",
+            "text": "20, the average of all Produce",
             "value": 20,
             "correct": false,
             "why": "That is the full Produce average. WHERE has already narrowed the partition to two products."
           },
           {
-            "text": "23",
+            "text": "23, the average of these two",
             "value": 23,
             "correct": true
           },
           {
-            "text": "26",
+            "text": "26, its own stock",
             "value": 26,
             "correct": false,
             "why": "That is the stock on one row. The window sees both surviving Produce rows."

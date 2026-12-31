@@ -95,13 +95,13 @@
             "value": 151.16
           },
           {
-            "text": "109.82",
+            "text": "109.82, the first three orders added up",
             "correct": false,
             "value": 109.82,
             "why": "That's what ROWS gives. The default frame is RANGE, which adds every row with the same date at once."
           },
           {
-            "text": "65.83",
+            "text": "65.83, its own freight",
             "correct": false,
             "value": 65.83,
             "why": "That's order 10250's own freight. With ORDER BY inside OVER, the sum runs from the first row."

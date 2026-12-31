@@ -345,18 +345,18 @@
           },
           "choices": [
             {
-              "text": "20",
+              "text": "20, the average of the five Produce products",
               "value": 20,
               "correct": true
             },
             {
-              "text": "26",
+              "text": "26, its own stock",
               "value": 26,
               "correct": false,
               "why": "That is the product's own stock. The inner query averages every product in its category."
             },
             {
-              "text": "40.51",
+              "text": "40.51, the average of every product",
               "value": 40.51,
               "correct": false,
               "why": "That is the average of all products. The inner WHERE narrows it to Produce."
