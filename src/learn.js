@@ -852,7 +852,7 @@ function renderRecap(R){
 function setStep(k, position){
   const c = LRN.cur; if (!c) return;
   if (c.mode === 'steps' && c.step === k && !c.applying) return;
-  c.applying = false;
+  c.applying = false; c.lookBack = (k === 'see' || k === 'understand') && (c.step === 'try' || !!c.lookBack);
   { const a = LSTEPS.indexOf(c.step), b = LSTEPS.indexOf(k); if (a >= 0 && b >= 0 && a !== b) snd(b > a ? 'transition_up' : 'transition_down'); }
   const r = lrec(c.lid); r.at = k; lsave(c.lid, r);
   c.mode = 'steps'; c.test = null; c.step = k; c.ti = k === 'try' ? tryTaskIndex(c.les, r.tryResume) : 0;
@@ -896,11 +896,19 @@ function renderOutline(){
   if (qn && !lessonComplete(c.lid)) { const to = el('div',{class:'testout'}, 'Know this already? ', el('button',{class:'lnk',id:'railTestOut',text:'Test out',onclick:() => learnGo('testout-' + c.lid)}), ` with ${qn} questions, or `, el('button',{class:'lnk',text:'go straight to practice',onclick:() => setStep('practice')}), '.'); ol.append(to); }
   R.append(ol);
 }
+/* Looking back from a task ("Rebuild the query from See it"): the way back to that task, by number. The task and its half-written query are kept (tryResume). */
+function taskWaiting(){
+  const c = LRN.cur; if (!c || c.mode !== 'steps' || c.applying || (c.step !== 'see' && c.step !== 'understand')) return null;
+  const r = lrec(c.lid), id = r.tryResume?.blockId; if (!id || !(c.lookBack || (stepDone(r.steps.see) && !stepDone(r.steps.try)))) return null;
+  const i = tryTasks(c.les).findIndex(b => b.id === id); if (i < 0) return null;
+  return {n:i + 1, go:() => { c.lookBack = false; setStep('try'); }};
+}
 function lfootBtns(){
   if (LRN.cur.applying) return reportActions(LRN.cur);
   const c = LRN.cur; const i = LSTEPS.indexOf(c.step); const x = lmetaOf(c.lid);
   const prev = c.mode === 'test' ? {label:'← Back to the lesson', fn:() => resumeReaderStep(nextStepOf(c.lid) || 'understand')} : i > 0 ? {label:'← ' + LLABEL[LSTEPS[i - 1]], fn:() => setStep(LSTEPS[i - 1])} : x.i > 0 ? {label:'← Lesson ' + x.i, fn:() => learnGo('learn-' + x.t.lessonMeta[x.i - 1].id)} : {label:'← Path', fn:() => go('path')};
   let next, hint = '';
+  { const w = taskWaiting(); if (w) return {prev, next:{label:`Back to task ${w.n} →`, fn:w.go}, hint:''}; }
   const nextStep = () => { if (i < LSTEPS.length - 1) setStep(LSTEPS[i + 1]); };
   if (c.mode === 'recap') return {prev:{label:'← Home', fn:() => go('home')}, next:{label:`Continue: ${LLABEL[c.resume]} →`, fn:() => resumeReaderStep(c.resume)}, hint:''};
   if (c.mode === 'test') { const T = c.task; const last = c.test.i >= c.test.items.length - 1;
@@ -988,6 +996,12 @@ function renderReader(position){
   placeSave(true);
 }
 function stepCard(kick, title, sub){ const s = el('section',{class:'qcard lcard'}, el('div',{class:'kick',text:kick})); if (title) s.append(el('h1',{text:title})); if (sub) { const p = el('p',{}); p.innerHTML = lmdInline(sub); s.append(p); } return s; }
+/* "from See it" in a task is a link there; the way back is taskWaiting() */
+function linkSeeIt(ask){
+  if (!ask) return; const w = document.createTreeWalker(ask, NodeFilter.SHOW_TEXT); let t;
+  while ((t = w.nextNode())) { const i = t.data.indexOf('See it'); if (i < 0) continue;
+    const rest = t.splitText(i); rest.data = rest.data.slice(6); rest.before(el('button',{class:'lnk seelink',type:'button',text:'See it',onclick:() => setStep('see')})); return; }
+}
 function renderStep(R){
   const c = LRN.cur; const les = c.les; const st = les.steps.find(s => s.kind === c.step); const lid = c.lid;
   const mins = st && st.minutes ? ` · ${st.minutes} min` : '';
@@ -1043,7 +1057,7 @@ function renderStep(R){
       card.append(el('details', {class:'whint task-example'},
         el('summary', {text:'Show example'}), example));
     }
-    c.task = T; card.append(T.el);
+    c.task = T; card.append(T.el); linkSeeIt(T.el.querySelector('.ask'));
     { const left = T.el.querySelector(':scope>.tleft'); if (left) left.prepend(...card.querySelectorAll(':scope>.task-coach,:scope>.task-example')); }   // what helps with the task belongs with it
     if (r.tries[b.id]) card.append(el('p',{class:'tprev',text: r.tries[b.id].ok ? 'You got this one before. Try it again if you like.' : 'You tried this one before. Have another go.'}));
     R.append(card);
