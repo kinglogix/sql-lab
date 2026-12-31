@@ -1,5 +1,7 @@
 # SQL Lab roadmap
 
+**Every field in a question can be tapped (live 2026-12-31).** A chip still means "return this". Other fields the question names (a filter, a sort) read as plain words with a dotted underline and add their name the same way (`quietFields` in `src/app.html`). Quoted text, table names and a word like City at the start of a sentence stay plain. Tests: `test/tap_chips.py`, `test/column_chips.py`.
+
 **Tap a column chip to add it (live 2026-12-31).** A column chip in a question types its name into the editor: spaced as you would type it, with a comma after another item in a SELECT, GROUP BY or ORDER BY list, finishing a half-typed name, and leaving the keyboard as it was (`addName` in `src/editorkit.js`, `colChip` in `src/app.html`). Strict mode keeps the chips plain. Test: `test/tap_chips.py`.
 
 **Columns as chips in the question (live 2026-12-31).** The names a question asks for are the chips, in lessons, Practice, the shop story and cases, so no list repeats them (`nameSpots`, `chipCols` in `src/app.html`). A list still stands below a question that does not name every column, and in the folded question while typing on a phone. Test: `test/column_chips.py`.

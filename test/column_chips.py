@@ -33,6 +33,8 @@ try:
             ok(all(x[2] and x[3] for x in r), 'the words stay the same, and no name is marked twice'); g.context.close()
         g = page(b, 1280, 800, '#home', False); g.wait_for_timeout(2500); T = [x for l in sorted(ALL) for s in json.loads((ROOT / f'site/learn/{l}.json').read_text())['steps'] for x in s['blocks'] if x['type'] == 'write']
         n = ev(g, "T => T.map(b => { const n = document.createElement('p'); n.innerHTML = lmdInline(b.prompt); return chipCols(n, taskColumns(b)); }).filter(Boolean).length", T); ok(n >= len(T) - 2, f'{n} of {len(T)} lesson tasks name every column')
+        words = ev(g, "a => a.map(t => { const n = document.createElement('p'); askInto(n, t, ['Freight', 'orders']); return [...n.querySelectorAll('.rfield')].map(x => x.textContent); })", ["City names are text. Return: Freight. Title and City come next.", "Return: Freight for City = 'City', sorted by Freight, from dbo.Orders o.City", "Count the orders. Return: orders and Freight"])
+        ok(words == [['City'], ['City', 'Freight'], []], f'a word, a quoted text and a table are not fields {words}')
         ok(ev(g, "() => JSON.stringify(nameSpots('How many orders were late? Sort by orders. Return: ShipVia and orders.', ['ShipVia','orders']))") == '[[51,58],[63,69]]', 'the list wins over the same word elsewhere'); g.context.close()
         for name, w, h, kb in (('fold', 933, 656, 330), ('phone', 412, 915, 540), ('small', 360, 740, 420), ('desktop', 1280, 800, 0)):
             t = name != 'desktop'; want = ['OrderID', 'ShipCountry', 'Freight']

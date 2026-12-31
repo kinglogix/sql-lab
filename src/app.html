@@ -937,6 +937,8 @@ main{padding-bottom:96px}
 .returns .lbl{font-size:12px;color:var(--muted);margin-right:2px}
 .rcol{font-family:var(--mono);font-size:12px;border:1px dashed var(--muted);border-radius:6px;padding:2px 8px;color:var(--fg);background:var(--card)}
 .rcol{position:relative} button.rcol{cursor:pointer;touch-action:manipulation;line-height:inherit;vertical-align:baseline;margin:0} button.rcol::after{content:'';position:absolute;inset:-7px -3px}
+button.rfield{all:unset;position:relative;cursor:pointer;touch-action:manipulation;text-decoration:underline dotted color-mix(in srgb,var(--muted) 75%,transparent) 1.5px;text-underline-offset:3px;border-radius:4px} button.rfield::after{content:'';position:absolute;inset:-7px -2px}
+button.rfield:hover{text-decoration-color:var(--sky)} button.rfield.did{animation:colin .45s ease-out} @media (prefers-reduced-motion:reduce){button.rfield.did{animation:none;text-decoration-color:var(--sky)}}
 button.rcol:hover{border-color:var(--sky)} button.rcol.did{animation:colin .45s ease-out} @keyframes colin{0%{background:color-mix(in srgb,var(--sky) 34%,var(--card));transform:translateY(-2px)}} @media (prefers-reduced-motion:reduce){button.rcol.did{animation:none;border-color:var(--sky)}}
 .tyret .said .rcol{padding:0 5px;font-size:12px} .tyret .said:has(.rcol){padding-top:2px}
 .returns .note{font-size:12px;color:var(--muted);margin-left:4px} .returns.noteonly .note{margin-left:0}
@@ -3495,16 +3497,30 @@ function nameSpots(text, cols, code){
 }
 /* A column chip adds its name to the editor under the question. It helps with typing, like the names above the keyboard, so Strict mode leaves it plain. */
 function colChip(name){ return edHelp() === 'strict' ? el('span',{class:'rcol',text:name}) : el('button',{class:'rcol',type:'button',title:'Add to your query',text:name}); }
-document.addEventListener('mousedown', ev => { if (ev.target.closest && ev.target.closest('button.rcol')) ev.preventDefault(); });   // the editor keeps the keyboard, if it is up
+document.addEventListener('mousedown', ev => { if (ev.target.closest && ev.target.closest('button.rcol,button.rfield')) ev.preventDefault(); });   // the editor keeps the keyboard, if it is up
 document.addEventListener('click', ev => {
-  const b = ev.target.closest && ev.target.closest('button.rcol'); if (!b || edHelp() === 'strict') return;
+  const b = ev.target.closest && ev.target.closest('button.rcol,button.rfield'); if (!b || edHelp() === 'strict') return;
   const at = b.closest('.editor-wrap,.task,#main,#drillv'), box = at && (at.querySelector('.editor-wrap .CodeMirror') || at.querySelector('.CodeMirror')), c = box && box.CodeMirror; if (!c || !c.addName) return;
   snd('select'); c.addName(b.textContent); if (!matchMedia('(pointer:coarse)').matches) c.focus();
   b.classList.remove('did'); void b.offsetWidth; b.classList.add('did'); setTimeout(() => b.classList.remove('did'), 500);
   if (!store.get('askTap', false)) store.set('askTap', true);
 });
 /* Marks them in an element already holding the question. True when every column is there. */
-function chipCols(node, cols){
+function chipCols(node, cols, ds){ const all = chipReturns(node, cols); quietFields(node, cols || [], ds); return all; }
+/* Every other field the question names (a filter, a sort) can be tapped too, but stays quiet: a chip still means "return this".
+   City or Title at the start of a sentence, and anything between quotes, is only a word. */
+function quietFields(node, cols, ds){
+  if (!node || edHelp() === 'strict') return;
+  const data = (ds && dsInfo[ds] && dsInfo[ds].data) || DATA || {}, names = [...new Set([...Object.values(data).flatMap(t => t.columns), ...cols])].filter(n => /^\w+$/.test(n)).sort((a, b) => b.length - a.length); if (!names.length) return;
+  const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), parts = []; let t, said = ''; while ((t = w.nextNode())) { parts.push([t, said]); said += t.data; }
+  for (const [n, before] of parts) {
+    if (n.parentNode.closest('button')) continue; const code = !!n.parentNode.closest('code');
+    const spots = [...n.data.matchAll(new RegExp(`(?<![\\w.@'])(?:${names.join('|')})(?![\\w'])`, 'g'))].filter(m => { const name = m[0], lead = before + n.data.slice(0, m.index);
+      return code || !(/^[a-z]+$/.test(name) || (/^[A-Z][a-z]+$/.test(name) && /(?:^|[.?!]\s+|\n\s*)$/.test(lead))); });
+    for (const m of spots.reverse()) { const mid = n.splitText(m.index); mid.splitText(m[0].length); mid.replaceWith(el('button',{class:'rfield',type:'button',tabindex:'-1',title:'Add to your query',text:m[0]})); }
+  }
+}
+function chipReturns(node, cols){
   if (!node || !cols || !cols.length) return false;
   let at = 0; const parts = [], code = [], w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let t;
   while ((t = w.nextNode())) { const p = {t, from:at, to:at + t.data.length}; parts.push(p); at = p.to; if (t.parentNode.tagName === 'CODE') code.push([p.from, p.to]); }
@@ -3517,7 +3533,7 @@ function chipCols(node, cols){
   return spots.every(Boolean);
 }
 /* A question from the bank: `names` between backticks become code, then the columns become chips. */
-function askInto(node, text, cols){ node.replaceChildren(...String(text).split('`').map((x, i) => i % 2 ? el('code',{text:x}) : document.createTextNode(x))); node.normalize(); return chipCols(node, cols); }
+function askInto(node, text, cols, ds){ node.replaceChildren(...String(text).split('`').map((x, i) => i % 2 ? el('code',{text:x}) : document.createTextNode(x))); node.normalize(); return chipCols(node, cols, ds); }
 /* The sentence of a question that lists what to return, in its own words; '' when it has none. */
 function returnLine(text){
   const found = String(text).split(/(?<=[.?!])\s+|\n+/).map(s => s.slice(s.search(/\b(return|show)\b/i))).filter((s, i, a) => /^(return|show)\b/i.test(s));
@@ -3604,10 +3620,10 @@ function typingBar(wrap, o){
   // cols: the Return names, where the screen has them; otherwise the sentence that lists them.
   // chips: the columns to mark inside the question when it is opened
   // whole: everything the task says, when that is more than the line it asks (a request's prices, dates and rounding)
-  return (name, text, cols, whole, chips) => { label.textContent = name; const bare = t => t.replace(/[*`]/g, ''), plain = bare(text); line.textContent = plain; askInto(full, String(whole || text).replace(/\*\*/g, ''), whole ? null : chips); full.hidden = true; more.setAttribute('aria-expanded', 'false');
+  return (name, text, cols, whole, chips) => { label.textContent = name; const bare = t => t.replace(/[*`]/g, ''), plain = bare(text); line.textContent = plain; askInto(full, String(whole || text).replace(/\*\*/g, ''), whole ? null : chips, o.schema); full.hidden = true; more.setAttribute('aria-expanded', 'false');
     const lines = plain.trim().split(/(?<=[.?!])\s+|\n+/);   // no sentence that lists columns: the last one is what to do
     const lists = cols?.length ? '' : returnLine(plain), said = lists || (cols?.length ? '' : lines.length > 1 && lines.at(-1).length > 24 ? lines.at(-1) : '');   // .tylast below
-    ret.replaceChildren(...(cols?.length ? [el('span',{class:'lbl',text:'Return:'}), ...cols.map(c => colChip(c))] : said ? [el('span',{class: lists ? 'said' : 'said tylast',text:said})] : [])); if (said && chips) chipCols(ret.firstChild, chips);
+    ret.replaceChildren(...(cols?.length ? [el('span',{class:'lbl',text:'Return:'}), ...cols.map(c => colChip(c))] : said ? [el('span',{class: lists ? 'said' : 'said tylast',text:said})] : [])); if (said) chipCols(ret.firstChild, chips, o.schema);
     ret.hidden = !ret.childElementCount; ret.scrollLeft = 0; };
 }
 /* Tab indents, so a keyboard user needs a way out: Escape, then Tab or Shift + Tab (that one Tab only; anything else cancels it).
