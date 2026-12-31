@@ -1754,21 +1754,6 @@
    "short": "EXISTS"
   },
   {
-   "id": "J10",
-   "prompt": "The fan-out trap. In one query, return two numbers: FreightAfterJoin, the SUM(o.Freight) after joining Orders to Order Details (LEFT JOIN), and FreightCorrect, the SUM(Freight) from Orders alone. Return: FreightAfterJoin, FreightCorrect (one row). Which is right?",
-   "hint": "",
-   "check": "About $207,306 after the join vs $64,942.69 correct.",
-   "note": "Each order appears once per order line after the join, so its freight is repeated and summed several times. Freight belongs to the order: sum it at order grain.",
-   "queries": [
-    {
-     "label": "",
-     "tsql": "SELECT SUM(o.Freight)                       AS FreightAfterJoin,\n       (SELECT SUM(Freight) FROM dbo.Orders) AS FreightCorrect\nFROM dbo.Orders AS o\nLEFT JOIN dbo.[Order Details] AS od\n       ON o.OrderID = od.OrderID;"
-    }
-   ],
-   "lesson": "D",
-   "short": "The fan-out trap"
-  },
-  {
    "lesson": "FQ1",
    "id": "FQ1.1",
    "seek": "Osaka",
@@ -3082,6 +3067,21 @@
     "nulls"
    ],
    "difficulty": 3
+  },
+  {
+   "id": "J10",
+   "prompt": "The fan-out trap. In one query, return two numbers: FreightAfterJoin, the SUM(o.Freight) after joining Orders to Order Details (LEFT JOIN), and FreightCorrect, the SUM(Freight) from Orders alone. Return: FreightAfterJoin, FreightCorrect (one row). Which is right?",
+   "hint": "",
+   "check": "About $207,306 after the join vs $64,942.69 correct.",
+   "note": "Each order appears once per order line after the join, so its freight is repeated and summed several times. Freight belongs to the order: sum it at order grain.",
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT SUM(o.Freight)                       AS FreightAfterJoin,\n       (SELECT SUM(Freight) FROM dbo.Orders) AS FreightCorrect\nFROM dbo.Orders AS o\nLEFT JOIN dbo.[Order Details] AS od\n       ON o.OrderID = od.OrderID;"
+    }
+   ],
+   "lesson": "SQ3",
+   "short": "The fan-out trap"
   },
   {
    "lesson": "SQ4",
