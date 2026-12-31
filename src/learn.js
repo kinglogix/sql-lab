@@ -472,6 +472,18 @@ function renderSheet(b, host){
 }
 // Reuse only the displayed rows. Re-running a learner's SQL on Back could change the database.
 const exampleOutputs = new WeakMap();
+/* Copy: the query as it stands in this editor. The button says so itself; if the device refuses, the query is selected, ready to copy by hand. */
+function copyButton(read, cm){
+  let t; const word = el('span',{text:'Copy'});
+  const b = el('button',{class:'btn ghost copyb',type:'button','aria-label':'Copy this query'}, word);
+  const say = (w, long) => { word.textContent = w; b.setAttribute('aria-label', long); clearTimeout(t); t = setTimeout(() => { word.textContent = 'Copy'; b.setAttribute('aria-label', 'Copy this query'); }, 2200); };
+  const done = () => { snd('swipe'); say('Copied', 'Query copied'); };
+  const byHand = () => { const c = cm(); if (!c) return say('Can’t copy', 'This device did not allow copying');
+    c.focus(); c.execCommand('selectAll'); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    if (ok) { c.setCursor(0, 0); c.getInputField().blur(); done(); } else say('Selected', 'The query is selected, ready to copy'); };
+  b.onclick = () => { try { navigator.clipboard.writeText(read()).then(done, byHand); } catch (e) { byHand(); } };
+  return b;
+}
 function renderExample(b, lid, ds){
   const s = sqlText(b.sql); const wrap = el('div',{class:'lex'});
   const bar = el('div',{class:'edbar'}, el('span',{class:'note',text:(b.caption ? b.caption + ' · ' : 'Worked example · ') + (ds && ds !== LDS ? dsMeta(ds).title : 'Northwind')}));
@@ -492,8 +504,10 @@ function renderExample(b, lid, ds){
   };
   const reset = el('button',{class:'btn ghost',text:'Reset',onclick:() => { ed.set(s); }});
   const runb = el('button',{class:'btn primary runb',text:'Run ▶',onclick:run});
-  bar.append(reset, runb);
+  bar.append(reset, copyButton(() => ed.get(), () => ed.cm), runb);
   ed = mkEditor(host, s, run, {readOnly: b.editable === false, draftKey:b});
+  // Reset has something to do only once the example was changed, and leaves its place to Copy until then
+  if (ed.cm) { const changed = () => { reset.hidden = ed.get() === s; bar.classList.toggle('edited', !reset.hidden); }; ed.cm.on('change', changed); changed(); }
   if (b.highlight && ed.cm) { for (const h of b.highlight) { const i = s.indexOf(h); if (i >= 0) { const a = ed.cm.posFromIndex(i), z = ed.cm.posFromIndex(i + h.length); ed.cm.markText(a, z, {className:'cm-hi'}); } } }
   if (b.runnable === false) runb.disabled = true;
   if (b.editable === false && ed.cm) ed.cm.setOption('readOnly', true);
