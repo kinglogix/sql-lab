@@ -446,6 +446,32 @@ function attach(cm, o){
     if (tail && lead && !cm.somethingSelected()) r = {...r, from: r && r.from || {line: at.line, ch: at.ch - lead[0].length}, to: {line: at.line, ch: at.ch + tail[0].length}};
     if (lite && !(r && r.from)) { const c = cm.getCursor(); if (/[\w\]*]$/.test(cm.getLine(c.line).slice(0, c.ch))) text = ' ' + text; }
     if (kb2on() && r && r.from) { const bf = cm.getRange({line: r.from.line, ch: 0}, r.from); if (/[\w\]\)']$/.test(bf) && /^[\w\[]/.test(text)) text = ' ' + text; } if (r && r.from) cm.replaceRange(text, r.from, r.to, '+complete'); else cm.replaceSelection(text, 'end', '+complete'); updateSug(); };
+  /* A column name tapped in the question. It goes where the cursor is, spaced the way it would be typed; next to another item of a list it brings the comma.
+     A half-typed start of the same name is finished. The keyboard stays as it was: open or closed. */
+  const LIST_AFTER = /(?:[\w\])'*]|\bEND|\bASC|\bDESC)$/i, NOT_ITEM = /(?:^|[^\w])(?:SELECT|DISTINCT|ALL|TOP(?:\s*\(?\s*\d+\s*\)?)?(?:\s+PERCENT)?(?:\s+WITH\s+TIES)?|BY|AS|CASE|WHEN|THEN|ELSE|AND|OR|NOT|IN|LIKE|BETWEEN|IS|ON|WHERE|FROM|JOIN|HAVING|OVER|UNION|EXCEPT|INTERSECT)$/i;
+  const addName = name => {
+    const text = /^\w+$/.test(name) ? name : '[' + name + ']'; let c = cm.getCursor('to');
+    cm.operation(() => {
+      if (/^\s*--/.test(cm.getLine(c.line))) {   // never into the note at the top
+        const last = cm.lastLine(), tail = cm.getLine(last); if (/^\s*--/.test(tail)) cm.replaceRange('\n', {line: last, ch: tail.length}, null, '+ask');
+        c = {line: cm.lastLine(), ch: cm.getLine(cm.lastLine()).length}; cm.setCursor(c);
+      }
+      const ln = cm.getLine(c.line), before = ln.slice(0, c.ch), after = ln.slice(c.ch), lead = (/\w+$/.exec(before) || [''])[0], rest = (/^\w+/.exec(after) || [''])[0];
+      const sel = cm.somethingSelected(), quoted = (before.match(/'/g) || []).length % 2 === 1;
+      if (!sel && lead && !quoted && text.toLowerCase().startsWith((lead + rest).toLowerCase())) return cm.replaceRange(text, {line: c.line, ch: c.ch - lead.length}, {line: c.line, ch: c.ch + rest.length}, '+ask');
+      if (sel || quoted) return cm.replaceSelection(text, 'end', '+ask');
+      if (lead && rest) { c = {line: c.line, ch: c.ch + rest.length}; cm.setCursor(c); }   // inside another name: after it, never through it
+      const upto = cm.getRange({line: 0, ch: 0}, c).replace(/--.*$/gm, ''), said = upto.replace(/\s+$/, ''), next = cm.getLine(c.line).slice(c.ch);
+      const clause = (said.replace(/'[^']*'/g, "''").match(/\b(?:SELECT|FROM|WHERE|HAVING|ON|SET|GROUP\s+BY|ORDER\s+BY|PARTITION\s+BY)\b/gi) || []).pop() || '';
+      const listed = /^(?:SELECT|GROUP|ORDER|PARTITION)/i.test(clause) && LIST_AFTER.test(said) && !NOT_ITEM.test(said);
+      let pre = '', from = c;
+      if (listed) { const own = cm.getLine(c.line).slice(0, c.ch), sp = (/[ \t]+$/.exec(own) || [''])[0]; if (own.trim()) { from = {line: c.line, ch: c.ch - sp.length}; pre = ', '; } else { let l = c.line - 1; while (l > 0 && !cm.getLine(l).trim()) l--; const e = cm.getLine(l).replace(/\s+$/, '').length; if (!/--/.test(cm.getLine(l))) cm.replaceRange(',', {line: l, ch: e}, null, '+ask'); } }
+      else if (/[\w\])',*=<>]$/.test(upto)) pre = ' ';
+      const post = /^\w/.test(next) ? ' ' : '';
+      cm.replaceRange(pre + text + post, from, c, '+ask'); if (post) { const at = cm.getCursor(); cm.setCursor({line: at.line, ch: at.ch - 1}); }
+    });
+    autoSpace = null; updateSug();
+  };
   const isDel = b => b.classList.contains('del');
   const delOne = () => { cm.focus(); if (cm.somethingSelected()) cm.replaceSelection('', 'end', '+delete'); else cm.execCommand('delCharBefore'); autoSpace = null; updateSug(); };
   const activate = el => {
@@ -764,6 +790,7 @@ function attach(cm, o){
     barShown: () => !A().hidden,
     snapped: () => snapped,
     format(){ const v = cm.getValue(); const f = format(v); if (f === v) return false; const last = cm.lastLine(); cm.replaceRange(f, {line: 0, ch: 0}, {line: last, ch: cm.getLine(last).length}, '+format'); cm.setCursor(cm.lastLine(), cm.getLine(cm.lastLine()).length); return true; },
+    addName,
     bar, bar2, outline: () => ({svg, tag, shown}),
     // Teardown for an editor that is leaving the page (lesson changes): removes every global listener and the key bars. Safe to call twice.
     dispose(){

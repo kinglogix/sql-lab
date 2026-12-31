@@ -1,5 +1,7 @@
 # SQL Lab roadmap
 
+**Tap a column chip to add it (live 2026-12-31).** A column chip in a question types its name into the editor: spaced as you would type it, with a comma after another item in a SELECT, GROUP BY or ORDER BY list, finishing a half-typed name, and leaving the keyboard as it was (`addName` in `src/editorkit.js`, `colChip` in `src/app.html`). Strict mode keeps the chips plain. Test: `test/tap_chips.py`.
+
 **Columns as chips in the question (live 2026-12-31).** The names a question asks for are the chips, in lessons, Practice, the shop story and cases, so no list repeats them (`nameSpots`, `chipCols` in `src/app.html`). A list still stands below a question that does not name every column, and in the folded question while typing on a phone. Test: `test/column_chips.py`.
 
 **Nothing before the lesson that teaches it (live 2026-12-31).** Every lesson was checked in Path order. Counting left Filtering 2 and 4 for Summarizing 1 (which now also teaches `COUNT(DISTINCT)`), HAVING left Summarizing 3 for its own lesson, and "Aggregate, rank, then filter" (`cte-04`) moved from Named steps to Window functions, after the ranking lesson. Practice questions 6.5, 7.2, 7.3, 8.4, 3.2 and J10 moved to the topic that teaches what they need (ids unchanged, so solved stays solved); 6.9, 7.7 and 7.8 are new. Test: `test/taught_first.py`, run it after any lesson change.
