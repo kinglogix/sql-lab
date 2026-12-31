@@ -124,6 +124,7 @@
 .bridge .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--kw) 18%,transparent);color:var(--kw)}
 .lfoot{display:flex;align-items:center;gap:12px;padding-top:14px;margin-top:6px;border-top:1px dashed var(--line)}
 .lfoot .sp{flex:1}
+.ask .seelink{display:inline;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
 .lfoot .t{font-size:13px;color:var(--muted)}
 .lfoot .btn.primary{padding:11px 18px;font-size:15px}
 /* See it */
