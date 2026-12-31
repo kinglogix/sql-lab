@@ -277,6 +277,7 @@
         {
           "type": "write",
           "id": "w-suppliers",
+          "seeIt": "ex-find",
           "coach": "What does one group stand for this time?",
           "example": "Contact titles held by more than ten customers:\n\n```sql\nSELECT ContactTitle,\n       COUNT(*) AS People\nFROM dbo.Customers\nGROUP BY ContactTitle\nHAVING COUNT(*) > 10;\n```",
           "prompt": "Change from See it: count suppliers per Country, not customers per City. From `dbo.Suppliers`, return `Country` and `Suppliers` for countries with more than one. Sort by Suppliers, largest first, then Country.",

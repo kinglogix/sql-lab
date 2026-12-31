@@ -352,6 +352,7 @@
         {
           "type": "write",
           "id": "w-one",
+          "seeIt": "ex-runs",
           "coach": "What should count as one day, before you number anything?",
           "example": "The same trick finds runs of seat numbers:\n\n```sql\nSELECT Seat,\n  Seat - ROW_NUMBER()\n    OVER (ORDER BY Seat) AS Run\nFROM (VALUES (3), (4), (5),\n             (9), (10)) AS T(Seat);\n```",
           "prompt": "Change from See it: EmployeeID 1, from '1998-04-01' to the latest order. From `dbo.Orders`, return `FirstDay`, `LastDay`, `Days`, one row per run of calendar days with orders. Sort by FirstDay.",

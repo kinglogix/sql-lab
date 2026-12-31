@@ -259,6 +259,7 @@
         {
           "type": "write",
           "id": "w-check",
+          "seeIt": "ex-check",
           "coach": "If both halves filter the same way, what is the only difference left?",
           "example": "Counting London customers before and after joining their orders:\n\n```sql\nSELECT 'Before' AS Step,\n       COUNT(*) AS n\nFROM dbo.Customers\nWHERE City = 'London'\nUNION ALL\nSELECT 'After', COUNT(*)\nFROM dbo.Customers AS c\nINNER JOIN dbo.Orders AS o\n  ON o.CustomerID = c.CustomerID\nWHERE c.City = 'London';\n```",
           "prompt": "Change from See it: ShipCountry 'France', OrderDate in 1997. From `dbo.Orders` and `dbo.[Order Details]`, return `Step` ('Before join', 'After join'), `RowsCounted`, `Freight`.",

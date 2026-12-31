@@ -404,6 +404,7 @@
         {
           "type": "write",
           "id": "f-topn",
+          "seeIt": "ex-topn",
           "prompt": "The Nordic team wants to know what each customer spends on shipping. Rebuild the first step of the top-N query from See it (one total per group before any ranking), written as a query of its own. The change to make: total Freight in `dbo.Orders` per ShipCountry and CustomerID for Denmark, Finland, Norway and Sweden. Return ShipCountry, CustomerID and total_freight rounded to 2 decimals, sorted by ShipCountry, then CustomerID.",
           "review": "The Nordic team wants to know what each customer spends on shipping. From `dbo.Orders`, for Denmark, Finland, Norway and Sweden, total Freight for each ShipCountry and CustomerID pair. Return ShipCountry, CustomerID and total_freight rounded to 2 decimals. Sort by ShipCountry, then CustomerID.",
           "solution": [

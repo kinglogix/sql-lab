@@ -356,6 +356,7 @@
         {
           "type": "write",
           "id": "f-over",
+          "seeIt": "ex-avg-window",
           "prompt": "The condiments buyer wants every product beside its category average. Rebuild the benchmark calculation from See it (ProductID, UnitsInStock and `category_avg` from `dbo.Products`, using OVER with PARTITION BY), for Condiments (CategoryID 2) instead of the four picked products, and keep every one of them. Round category_avg to 2 decimals and sort by ProductID.",
           "review": "The condiments buyer wants every product's stock beside the category average. From `dbo.Products`, for Condiments (CategoryID 2), return ProductID, UnitsInStock and `category_avg` rounded to 2 decimals, using OVER with PARTITION BY for the average. Sort by ProductID.",
           "solution": [

@@ -336,6 +336,7 @@
         {
           "type": "write",
           "id": "w-rebuild",
+          "seeIt": "ex-all",
           "coach": "Whose city is being asked about, and who must stay on the list?",
           "example": "Each Spanish customer beside a neighbor in the same city, if there is one:\n\n```sql\nSELECT a.CompanyName,\n       b.CompanyName AS Neighbor\nFROM dbo.Customers AS a\nLEFT JOIN dbo.Customers AS b\n  ON b.City = a.City\n  AND b.CustomerID <> a.CustomerID\nWHERE a.Country = 'Spain';\n```",
           "prompt": "Change from See it: only employees whose City is 'London'. Return `LastName` and `Manager` (manager's LastName), keeping employees with no manager. Sort by EmployeeID.",

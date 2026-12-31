@@ -1,4 +1,4 @@
-"""A task that says "from See it" opens See it, and See it leads back to that very task, with the half-written query kept."""
+"""Stepping back to See it from a half-written task: See it leads back to that very task, with the query kept. (The words "See it" in the task open the example in place: see_it_example.py.)"""
 import json, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -35,16 +35,15 @@ def run(b, name, w, h, steps, touch=True):
         ok(g.evaluate(SQL) == DRAFT, how + ' keeps the half-written query')
     g.locator('.tpip').nth(3).click(); g.wait_for_selector('.tcard .CodeMirror')
     g.evaluate("q=>document.querySelector('.tcard .CodeMirror').CodeMirror.setValue(q)", DRAFT); g.wait_for_timeout(600)
-    link = g.locator('.ask .seelink')
-    ok(link.count() == 1 and link.inner_text() == 'See it', 'the words "See it" in the task are a link')
-    link.click(); g.wait_for_selector('.reader[data-step=see]'); g.wait_for_timeout(500)
-    ok(step() == 'see', 'the link opens See it')
+    see = lambda: (g.locator('#lstepper li').nth(1).get_by_role('button').click(), g.wait_for_selector('.reader[data-step=see]'))
+    see(); g.wait_for_timeout(500)
+    ok(step() == 'see', 'the step opens See it')
     ok(main() == 'Back to task 4 →', f'the main button names the task: {main()}')
     ok(g.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'nothing runs off the side')
     if OUT: g.screenshot(path=f'{OUT}/back-{name}.png')
     g.locator(MAIN).first.click(); on4('the main button')
     # through Understand and back too; reloading on See it does not lose it either
-    g.locator('.ask .seelink').click(); g.wait_for_selector('.reader[data-step=see]')
+    see()
     g.locator('#lstepper li').nth(0).get_by_role('button').click(); g.wait_for_timeout(400); ok(main() == 'Back to task 4 →', 'Understand offers it too')
     if steps.get('see') == 'done':
         g.locator('#lstepper li').nth(1).get_by_role('button').click(); g.wait_for_timeout(400); g.reload(); g.wait_for_selector('.reader'); g.wait_for_timeout(700)

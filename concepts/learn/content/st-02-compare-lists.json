@@ -264,6 +264,7 @@
         {
           "type": "write",
           "id": "w-only-sell",
+          "seeIt": "ex-except",
           "coach": "Say it aloud: everything in this list, except what is in that one.",
           "example": "Cities with staff but no customers:\n\n```sql\nSELECT City FROM dbo.Employees\nEXCEPT\nSELECT City FROM dbo.Customers\nORDER BY City;\n```",
           "prompt": "Change from See it: flip the question. Which countries have customers but no supplier? Tables: `dbo.Customers`, `dbo.Suppliers`. Return `Country`, each once. Sort by Country.",

@@ -293,6 +293,7 @@
         {
           "type": "write",
           "id": "w-anti",
+          "seeIt": "ex-never",
           "coach": "Who has to stay in the list, and what is empty when nothing matched?",
           "example": "Portuguese customers with no supplier in their city:\n\n```sql\nSELECT c.CompanyName\nFROM dbo.Customers AS c\nLEFT JOIN dbo.Suppliers AS s\n  ON s.City = c.City\nWHERE c.Country = 'Portugal'\n  AND s.SupplierID IS NULL;\n```",
           "prompt": "Change from See it: only customers in Country 'Spain' or 'France', showing just `CompanyName`. Who has never ordered? Tables: `dbo.Customers`, `dbo.Orders`. Sort by CompanyName.",
