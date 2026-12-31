@@ -230,6 +230,7 @@
       "type": "object", "required": ["type", "id", "prompt", "solution"], "additionalProperties": false,
       "properties": {
         "type": { "const": "write" },
+        "seeIt": { "type": "string", "description": "Id of the See it example this task rebuilds. The words \"See it\" in the prompt open that example inside the task." },
         "coach": { "type": "string", "minLength": 1, "description": "Optional short reminder shown before a Try it task." },
         "example": { "type": "string", "minLength": 1, "description": "Optional worked example with a different answer, available in Try it before Check." },
         "id": { "type": "string" },

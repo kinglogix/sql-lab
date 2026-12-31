@@ -522,9 +522,12 @@ body.kbsnap .app.duo.v-practice main:has(.kbtiny)>.qcard:not(.lwu){height:var(--
 .app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar :is(.tysum,.tyret){display:none}
 .app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar .tyfull{display:block!important;order:-1;grid-column:1/-1;min-height:0;max-height:none;border-top:0;padding:0 2px;font-size:15.5px;white-space:pre-line}
 .app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar .tytabs{display:block} .app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar .tycheck{grid-column:2} .app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar:not(:has(.tytabs)) .tycheck{grid-column:1/-1}
+.app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar.exon .tyfull{display:none!important}
+.app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar .tyex{order:-1;grid-column:1/-1;min-height:0;max-height:none;border-top:0;padding:0 2px;font-size:13.5px}
+.app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar:has(.tyexb){grid-template-columns:auto auto minmax(0,1fr)} .app.duo:not(.v-practice) .editor-wrap.kbsnap>.tybar:has(.tyexb) .tycheck{grid-column:3}
 .app.duo:not(.v-practice) .editor-wrap.kbsnap.kbtiny>.tybar .btn{display:none}
 /* a question longer than its pane fades at the bottom edge until it is scrolled to the end */
-:is(.tyfull,.qcard).more-b{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),rgba(0,0,0,.12));mask-image:linear-gradient(180deg,#000 calc(100% - 30px),rgba(0,0,0,.12))}
+:is(.tyfull,.tyex,.qcard).more-b{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),rgba(0,0,0,.12));mask-image:linear-gradient(180deg,#000 calc(100% - 30px),rgba(0,0,0,.12))}
 body:not(.kbsnap) .qcard.more-b{-webkit-mask-image:none;mask-image:none}
 body.kbsnap .app.duo.v-practice:has(.kbshort) .qcard .qprompt{font-size:15.5px;line-height:1.36}
 body.kbsnap .app.duo.v-practice:has(.kbshort) main>.qcard:not(.lwu){padding-block:6px 10px}
@@ -575,6 +578,8 @@ body.kbsnap .runset{display:none!important}
 .tybar .btn{flex:none;min-height:40px;padding:0 14px} .tybar .tytabs{display:none}
 .tybar:has(>.tyfull:not([hidden])) .tytabs{display:block} .tybar:has(>.tytabs):has(>.tyfull:not([hidden])) .tyline{display:none}   /* the opened question stands below, so its first line makes room for Tables */
 @media (min-width:600px){.tybar .tytabs{display:block}}
+.tybar .tyexb{padding:0 12px} .tyexb[aria-pressed=true]{border-color:var(--sky);color:var(--sky)}
+.tybar .tyex{flex:0 0 100%;box-sizing:border-box;max-height:22vh;overflow:auto;margin:0;padding:6px 6px 4px;border:0;border-top:1px dashed var(--line);border-radius:0;background:none;font:13px/1.45 var(--mono);white-space:pre;color:var(--fg)} .tybar .tyex[hidden]{display:none}
 .tyfull{flex:0 0 100%;box-sizing:border-box;max-height:24vh;overflow:auto;padding:6px 6px 4px;border-top:1px dashed var(--line);font:14.5px/1.45 var(--sans);color:var(--fg)}
 @media (max-height:440px){.tyfull{max-height:68px}}
 .tyret{flex:0 0 100%;min-width:0;display:flex;align-items:center;gap:6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding:0 4px 1px;margin-top:-3px}
@@ -3535,9 +3540,14 @@ function typingBar(wrap, o){
   }) : null;
   const ret = el('div',{class:'tyret',tabindex:'0',role:'group','aria-label':'What to return',hidden:true});
   const tabs = o.tables ? el('button',{class:'btn tytabs',type:'button',text:'Tables',onclick:() => { o.cm().getInputField().blur(); setTimeout(o.tables, 220); }}) : null;   // beside Check on an open fold
-  const bar = el('div',{class:'tybar'}, more, ...[run, tabs, check, ret, full].filter(Boolean)); moreBelow(full);
+  // The example a task rebuilds: it stays while they type (the question folds away), and trades places with the question.
+  const x = o.example, exq = x ? el('pre',{class:'tyex lsql',hidden:true,'aria-label':'Example query'}) : null; if (x) exq.innerHTML = sqlHTML(x.sql);
+  const showEx = on => { if (!x || exq.hidden !== on) return; if (on) open(false); exq.hidden = !on; bar.classList.toggle('exon', on); exb.setAttribute('aria-pressed', String(on)); ret.hidden = on || !ret.childElementCount; dispatchEvent(new Event('sqllayout')); };
+  const exb = x ? el('button',{class:'btn tyexb',type:'button',text:'Example','aria-pressed':'false',onclick:() => { showEx(exq.hidden); }}) : null;
+  if (x) x.onshow = showEx;
+  const bar = el('div',{class:'tybar'}, more, ...[run, exb, tabs, check, ret, full, exq].filter(Boolean)); moreBelow(full); if (x) moreBelow(exq);
   // The whole question pushes the editor down (never covers it), and folds away as soon as they type.
-  const open = on => { if (full.hidden !== on) return; full.hidden = !on; ret.hidden = on || !ret.childElementCount; more.setAttribute('aria-expanded', String(on)); dispatchEvent(new Event('sqllayout')); };
+  const open = on => { if (full.hidden !== on) return; if (on) showEx(false); full.hidden = !on; ret.hidden = on || !ret.childElementCount; more.setAttribute('aria-expanded', String(on)); dispatchEvent(new Event('sqllayout')); };
   setTimeout(() => { const c = o.cm(); if (c?.on) c.on('change', () => open(false)); }, 0);
   bar.addEventListener('pointerdown', ev => ev.preventDefault()); bar.addEventListener('mousedown', ev => ev.preventDefault());
   wrap.prepend(bar);

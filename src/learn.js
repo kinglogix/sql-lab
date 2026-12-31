@@ -301,7 +301,7 @@ function mkEditor(host, value, onRun, o={}){
       },
       onStrictHint: () => {}});
     const c = m.cm; kit = m.kit;
-    if (o.typing) typingBar(wrap(), {cm:() => c, check:o.typing.check, tables:o.typing.tables})(o.typing.label, o.typing.text, null, o.typing.whole);
+    if (o.typing) typingBar(wrap(), {cm:() => c, check:o.typing.check, tables:o.typing.tables, example:o.typing.example})(o.typing.label, o.typing.text, null, o.typing.whole);
     if (draft?.cursor) c.setCursor(draft.cursor, null, {scroll:false});
     const readDraft = () => ({sql:c.getValue(), cursor:c.getCursor()});
     if (o.onDraft) {
@@ -472,16 +472,16 @@ function renderSheet(b, host){
 }
 // Reuse only the displayed rows. Re-running a learner's SQL on Back could change the database.
 const exampleOutputs = new WeakMap();
-/* Copy: the query as it stands in this editor. The button says so itself; if the device refuses, the query is selected, ready to copy by hand. */
-function copyButton(read, cm){
+/* Copy, for the example a task opens. The button says so itself; if the device refuses, the query is selected, ready to copy by hand. */
+function copyButton(sql, node){
   let t; const word = el('span',{text:'Copy'});
   const b = el('button',{class:'btn ghost copyb',type:'button','aria-label':'Copy this query'}, word);
   const say = (w, long) => { word.textContent = w; b.setAttribute('aria-label', long); clearTimeout(t); t = setTimeout(() => { word.textContent = 'Copy'; b.setAttribute('aria-label', 'Copy this query'); }, 2200); };
   const done = () => { snd('swipe'); say('Copied', 'Query copied'); };
-  const byHand = () => { const c = cm(); if (!c) return say('Can’t copy', 'This device did not allow copying');
-    c.focus(); c.execCommand('selectAll'); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
-    if (ok) { c.setCursor(0, 0); c.getInputField().blur(); done(); } else say('Selected', 'The query is selected, ready to copy'); };
-  b.onclick = () => { try { navigator.clipboard.writeText(read()).then(done, byHand); } catch (e) { byHand(); } };
+  const byHand = () => { const sel = getSelection(), all = document.createRange(); all.selectNodeContents(node); sel.removeAllRanges(); sel.addRange(all);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    if (ok) { sel.removeAllRanges(); done(); } else say('Selected', 'The query is selected, ready to copy'); };
+  b.onclick = () => { try { navigator.clipboard.writeText(sql).then(done, byHand); } catch (e) { byHand(); } };
   return b;
 }
 function renderExample(b, lid, ds){
@@ -504,9 +504,9 @@ function renderExample(b, lid, ds){
   };
   const reset = el('button',{class:'btn ghost',text:'Reset',onclick:() => { ed.set(s); }});
   const runb = el('button',{class:'btn primary runb',text:'Run ▶',onclick:run});
-  bar.append(reset, copyButton(() => ed.get(), () => ed.cm), runb);
+  bar.append(reset, runb);
   ed = mkEditor(host, s, run, {readOnly: b.editable === false, draftKey:b});
-  // Reset has something to do only once the example was changed, and leaves its place to Copy until then
+  // Reset has something to do only once the example was changed
   if (ed.cm) { const changed = () => { reset.hidden = ed.get() === s; bar.classList.toggle('edited', !reset.hidden); }; ed.cm.on('change', changed); changed(); }
   if (b.highlight && ed.cm) { for (const h of b.highlight) { const i = s.indexOf(h); if (i >= 0) { const a = ed.cm.posFromIndex(i), z = ed.cm.posFromIndex(i + h.length); ed.cm.markText(a, z, {className:'cm-hi'}); } } }
   if (b.runnable === false) runb.disabled = true;
@@ -730,7 +730,7 @@ function renderTask(b, opts={}){
       const sql = draft.sql.trim();
       opts.saveDraft(sql && sql !== starter.trim() ? draft : null);
     });
-    ed = mkEditor(host, starter, run, {draft:opts.draft, onDraft, typing:{label:opts.label || 'Task', text:askText, check:() => T.check()}, near:b.tables || tablesIn(sqlText(b.solution))});
+    ed = mkEditor(host, starter, run, {draft:opts.draft, onDraft, typing:{label:opts.label || 'Task', text:askText, check:() => T.check(), example:opts.example}, near:b.tables || tablesIn(sqlText(b.solution))});
     if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));
     { const at = [...box.children].findIndex(e => e.classList.contains('editor-wrap')), kids = [...box.children];   // two halves: one under the other on a phone, side by side on an open fold
       box.append(el('div',{class:'tleft'}, ...kids.slice(0, at)), el('div',{class:'tright'}, ...kids.slice(at))); }
@@ -1010,11 +1010,24 @@ function renderReader(position){
   placeSave(true);
 }
 function stepCard(kick, title, sub){ const s = el('section',{class:'qcard lcard'}, el('div',{class:'kick',text:kick})); if (title) s.append(el('h1',{text:title})); if (sub) { const p = el('p',{}); p.innerHTML = lmdInline(sub); s.append(p); } return s; }
-/* "from See it" in a task is a link there; the way back is taskWaiting() */
-function linkSeeIt(ask){
-  if (!ask) return; const w = document.createTreeWalker(ask, NodeFilter.SHOW_TEXT); let t;
+/* "from See it" in a task opens that example right there, under the task's words and beside or above the empty editor: to read while they write.
+   While they type on a touch screen the same example is one tap away in the typing bar (opts.peek there and here share one switch). */
+function seeItExample(les, b){
+  const x = b.seeIt && les.steps.filter(s => s.kind === 'see').flatMap(s => s.blocks).find(e => e.id === b.seeIt);
+  return x ? {title:x.caption || 'Example', sql:sqlText(x.sql)} : null;
+}
+function linkSeeIt(task, x, c, id){
+  const ask = task.querySelector('.ask'); if (!ask) return; const w = document.createTreeWalker(ask, NodeFilter.SHOW_TEXT); let t;
   while ((t = w.nextNode())) { const i = t.data.indexOf('See it'); if (i < 0) continue;
-    const rest = t.splitText(i); rest.data = rest.data.slice(6); rest.before(el('button',{class:'lnk seelink',type:'button',text:'See it',onclick:() => setStep('see')})); return; }
+    const rest = t.splitText(i); rest.data = rest.data.slice(6);
+    const link = el('button',{class:'lnk seelink',type:'button',text:'See it',onclick:() => x ? show(box.hidden) : setStep('see')}); rest.before(link);
+    if (!x) return;
+    const pre = el('pre',{class:'lsql',tabindex:'0','aria-label':'Example query'}); pre.innerHTML = sqlHTML(x.sql);
+    const box = el('section',{class:'seebox',id:'seebox','aria-label':'Example from See it',hidden:true},
+      el('div',{class:'seehd'}, el('span',{class:'note',text:x.title}), copyButton(x.sql, pre), el('button',{class:'btn ghost',type:'button',text:'Hide',onclick:() => { show(false); link.focus({preventScroll:true}); }})), pre);
+    const show = on => { box.hidden = !on; link.setAttribute('aria-expanded', String(on)); (c.peeks = c.peeks || {})[id] = on; if (x.onshow) x.onshow(on); };
+    link.setAttribute('aria-controls', 'seebox'); ask.after(box); show(!!(c.peeks || {})[id]);
+    return; }
 }
 function renderStep(R){
   const c = LRN.cur; const les = c.les; const st = les.steps.find(s => s.kind === c.step); const lid = c.lid;
@@ -1059,7 +1072,8 @@ function renderStep(R){
     const guidedFill = lid === DATA_LESSON && b.type === 'fill';
     // A write that builds on an earlier one can pull in what the learner last checked there (absent if they skipped it).
     const from = b.buildsOn ? tasks.findIndex(x => x.id === b.buildsOn) : -1, mine = from >= 0 && (r.written || {})[b.buildsOn];
-    const T = renderTask(b, {sky: true, retry: true, bring: mine ? {n:from + 1, sql:mine} : null, onSubmit: b.type === 'write' ? sql => { const rec = lrec(lid); rec.written = {...rec.written, [b.id]:sql}; lsave(lid, rec); } : null, draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && pips.children[c.ti].classList.contains('s')) pips.children[c.ti].classList.replace('s', 'd'); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
+    const seen = seeItExample(c.les, b);
+    const T = renderTask(b, {sky: true, retry: true, example:seen, bring: mine ? {n:from + 1, sql:mine} : null, onSubmit: b.type === 'write' ? sql => { const rec = lrec(lid); rec.written = {...rec.written, [b.id]:sql}; lsave(lid, rec); } : null, draft:r.tryResume.drafts[b.id], saveDraft:draft => saveTryDraft(lid, b, draft), guidedFill, noAgain:true, help:{key:lid + ':' + b.id, lid, title:les.title}, label:`Task ${c.ti + 1} of ${tasks.length}`, onResult:(ok, first) => { recordTry(lid, b, ok, first); if (ok && pips.children[c.ti].classList.contains('s')) pips.children[c.ti].classList.replace('s', 'd'); if (ok && withHelp(lid + ':' + b.id)) markHelped(pips.children[c.ti]); renderStepper(); renderOutline(); renderFoot(); }});
     if (b.coach) {
       const reminder = el('div', {class:'lmd task-coach'});
       reminder.innerHTML = lmd(b.coach);
@@ -1071,7 +1085,7 @@ function renderStep(R){
       card.append(el('details', {class:'whint task-example'},
         el('summary', {text:'Show example'}), example));
     }
-    c.task = T; card.append(T.el); linkSeeIt(T.el.querySelector('.ask'));
+    c.task = T; card.append(T.el); linkSeeIt(T.el, seen, c, b.id);
     { const left = T.el.querySelector(':scope>.tleft'); if (left) left.prepend(...card.querySelectorAll(':scope>.task-coach,:scope>.task-example')); }   // what helps with the task belongs with it
     if (r.tries[b.id]) card.append(el('p',{class:'tprev',text: r.tries[b.id].ok ? 'You got this one before. Try it again if you like.' : 'You tried this one before. Have another go.'}));
     R.append(card);

@@ -1,8 +1,8 @@
 # SQL Lab roadmap
 
-**Copy an example (live 2026-12-30).** Every See it example has a Copy button; it takes the query as it stands. Reset shows only once the example was changed, so the row stays short on a phone (`copyButton` in `src/learn.js`). Test: `test/copy_example.py`.
+**The example, inside the task (live 2026-12-30).** 50 Try it tasks rebuild an example from See it. The words "See it" now open that example in the task (`seeIt` in the lesson content; `linkSeeIt` in `src/learn.js`), beside the editor on an open fold and above it on a phone, with an Example button in the typing bar while the keyboard is up. The editor stays empty: writing is the default, Copy is a choice. This is the only place with Copy; the See it step has none. Decided 2026-12-30: never pre-fill the editor from an example. Test: `test/see_it_example.py`.
 
-**Back to the task you were on (live 2026-12-30).** In a Try it task the words "See it" are a link to that step, and while a task is waiting, See it and Understand lead with "Back to task 4 →". The half-written query stays (`taskWaiting`, `linkSeeIt`). Test: `test/back_to_task.py`.
+**Back to the task you were on (live 2026-12-30).** While a task is waiting, See it and Understand lead with "Back to task 4 →". The half-written query stays (`taskWaiting`). Test: `test/back_to_task.py`.
 
 **Home and the Path agree on "done" (live 2026-12-30).** A topic is done when its lessons are done; Home then moves on to the next lesson, and practice questions left over are one link under the button (`leftover` in `pathStops`). A long greeting on a wide screen wraps, so Sky's room keeps its width. Test: `test/topic_done.py`.
 

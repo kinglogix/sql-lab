@@ -306,6 +306,7 @@
         {
           "type": "write",
           "id": "w-sweets",
+          "seeIt": "ex-ntile",
           "coach": "Which row should land in group 1, and how are ties settled?",
           "example": "One customer's orders in thirds, lightest freight first:\n\n```sql\nSELECT OrderID, Freight,\n  NTILE(3) OVER (\n    ORDER BY Freight, OrderID)\n    AS Third\nFROM dbo.Orders\nWHERE CustomerID = 'ALFKI';\n```",
           "prompt": "Change from See it: confectionery (CategoryID 3), not beverages. From `dbo.Products`, return `ProductName`, `UnitPrice`, `Quarter` (four groups, 1 = dearest, ties by ProductID). Sort by UnitPrice, highest first, then ProductID.",

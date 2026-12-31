@@ -124,6 +124,11 @@
 .bridge .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--kw) 18%,transparent);color:var(--kw)}
 .lfoot{display:flex;align-items:center;gap:12px;padding-top:14px;margin-top:6px;border-top:1px dashed var(--line)}
 .lfoot .sp{flex:1}
+.seebox{margin:0 0 12px;border:1.5px dashed var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.seehd{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 12px} .seehd .note{flex:1;min-width:0;font-size:13px;color:var(--muted)} .seehd .btn{flex:none;padding:5px 12px;font-size:13px}
+.seehd .copyb span{display:inline-block;min-width:3.6em;text-align:center}   /* "Copied" fits where "Copy" was: nothing moves */
+.seebox .lsql{margin:0;padding:8px 12px 12px;max-height:min(38vh,300px);overflow:auto;white-space:pre;font-size:13.5px;line-height:1.5;border:0;border-radius:0;background:var(--card)}
+@media (pointer:coarse){.seehd .btn{min-height:40px}}
 .ask .seelink{display:inline;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
 .lfoot .t{font-size:13px;color:var(--muted)}
 .lfoot .btn.primary{padding:11px 18px;font-size:15px}
@@ -746,7 +751,6 @@ pre.scaffold.reflow{line-height:1.6!important}
 .lex .edbar .btn.ghost{padding:5px 12px;font-size:13px}
 @media (pointer:coarse){.lex .edbar .btn{min-height:40px}}
 @media (max-width:480px){.reader .lex .edbar.edited{justify-content:flex-end} .reader .lex .edbar.edited .note{display:none}}
-.lex .edbar .copyb span{display:inline-block;min-width:3.6em;text-align:center}   /* "Copied" fits where "Copy" was: nothing moves */
 
 /* Optional teaching within Try it. Keep worked examples compact until requested. */
 .task-coach,.task-example{margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}

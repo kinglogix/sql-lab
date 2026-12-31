@@ -320,6 +320,7 @@
         {
           "type": "write",
           "id": "w-germany",
+          "seeIt": "ex-back",
           "coach": "What do you need to know about each customer, in one row?",
           "example": "Does a supplier sell at more than one price?\n\n```sql\nSELECT SupplierID,\n  CASE WHEN MAX(UnitPrice)\n          > MIN(UnitPrice)\n       THEN 1 ELSE 0 END AS Varies\nFROM dbo.Products\nWHERE SupplierID <= 4\nGROUP BY SupplierID;\n```",
           "prompt": "Change from See it: Country 'Germany', not 'UK'. From `dbo.Customers` and `dbo.Orders`, return `CustomerID`, `FirstOrder`, `CameBack` (1 if there is a later order date, else 0). Sort by CustomerID.",
