@@ -240,6 +240,9 @@ function sqlHTML(s, hl){
   return h;
 }
 function lpre(s){ const p = el('pre',{class:'lsql'}); p.innerHTML = sqlHTML(s); return p; }
+/* the columns a written task asks for, read from its own answer */
+const taskCols = new WeakMap();
+function taskColumns(b){ if (taskCols.has(b)) return taskCols.get(b); const c = runOn(sqlText(b.solution)).columns || []; if (c.length) taskCols.set(b, c); return c; }
 function runOn(sql, which){ try { return NWEngine.run(which || db, sql); } catch (err) { return {error: err.message, sql, columns:[], rows:[]}; } }
 function resultBox(res, opts={}){
   const box = el('div',{class:'lres'});
@@ -301,7 +304,7 @@ function mkEditor(host, value, onRun, o={}){
       },
       onStrictHint: () => {}});
     const c = m.cm; kit = m.kit;
-    if (o.typing) typingBar(wrap(), {cm:() => c, check:o.typing.check, tables:o.typing.tables, example:o.typing.example})(o.typing.label, o.typing.text, null, o.typing.whole);
+    if (o.typing) typingBar(wrap(), {cm:() => c, check:o.typing.check, tables:o.typing.tables, example:o.typing.example})(o.typing.label, o.typing.text, null, o.typing.whole, o.typing.chips);
     if (draft?.cursor) c.setCursor(draft.cursor, null, {scroll:false});
     const readDraft = () => ({sql:c.getValue(), cursor:c.getCursor()});
     if (o.onDraft) {
@@ -622,6 +625,7 @@ function renderTask(b, opts={}){
   // A warm-up comes days later, so it shows the stand-alone wording; grading still follows the lesson's prompt.
   const askText = (opts.review && b.review) || b.question || b.prompt || '';
   const ask = el('p',{class:'ask'}); ask.innerHTML = lmdInline(askText);
+  const wants = b.type === 'write' ? taskColumns(b) : null; chipCols(ask, wants);   // the columns to return stand out where the task names them
   box.append(ask);
   const again = (b.type === 'fill' || b.type === 'write') && !opts.noAgain ? el('button',{class:'btn recheck',hidden:true,text:'Check again',onclick:() => T.check()}) : null;
   const peek = () => b.table ? el('div',{class:'pdata'}, el('p',{class:'hlabel',text:b.table.caption || 'The data'}), gridEl({columns:b.table.columns, rows:b.table.rows}, 20, {metaTo:el('span')})) : null;
@@ -743,7 +747,7 @@ function renderTask(b, opts={}){
       const sql = draft.sql.trim();
       opts.saveDraft(sql && sql !== starter.trim() ? draft : null);
     });
-    ed = mkEditor(host, starter, run, {draft:opts.draft, onDraft, typing:{label:opts.label || 'Task', text:askText, check:() => T.check(), example:opts.example}, near:b.tables || tablesIn(sqlText(b.solution))});
+    ed = mkEditor(host, starter, run, {draft:opts.draft, onDraft, typing:{label:opts.label || 'Task', text:askText, check:() => T.check(), example:opts.example, chips:wants}, near:b.tables || tablesIn(sqlText(b.solution))});
     if (b.hint) box.append(el('details',{class:'whint'}, el('summary',{text:'Show a hint'}), el('p',{text:b.hint})));
     { const at = [...box.children].findIndex(e => e.classList.contains('editor-wrap')), kids = [...box.children];   // two halves: one under the other on a phone, side by side on an open fold
       box.append(el('div',{class:'tleft'}, ...kids.slice(0, at)), el('div',{class:'tright'}, ...kids.slice(at))); }

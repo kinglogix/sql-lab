@@ -1,5 +1,7 @@
 # SQL Lab roadmap
 
+**Columns as chips in the question (live 2026-12-31).** The names a question asks for are the chips, in lessons, Practice, the shop story and cases, so no list repeats them (`nameSpots`, `chipCols` in `src/app.html`). A list still stands below a question that does not name every column, and in the folded question while typing on a phone. Test: `test/column_chips.py`.
+
 **Nothing before the lesson that teaches it (live 2026-12-31).** Every lesson was checked in Path order. Counting left Filtering 2 and 4 for Summarizing 1 (which now also teaches `COUNT(DISTINCT)`), HAVING left Summarizing 3 for its own lesson, and "Aggregate, rank, then filter" (`cte-04`) moved from Named steps to Window functions, after the ranking lesson. Practice questions 6.5, 7.2, 7.3, 8.4, 3.2 and J10 moved to the topic that teaches what they need (ids unchanged, so solved stays solved); 6.9, 7.7 and 7.8 are new. Test: `test/taught_first.py`, run it after any lesson change.
 
 **The example, inside the task (live 2026-12-30).** 50 Try it tasks rebuild an example from See it. The words "See it" now open that example in the task (`seeIt` in the lesson content; `linkSeeIt` in `src/learn.js`), beside the editor on an open fold and above it on a phone, with an Example button in the typing bar while the keyboard is up. The editor stays empty: writing is the default, Copy is a choice. This is the only place with Copy; the See it step has none. Decided 2026-12-30: never pre-fill the editor from an example. Test: `test/see_it_example.py`.
