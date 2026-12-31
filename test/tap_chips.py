@@ -49,6 +49,9 @@ try:
             for i in range(3): tap('#qprompt .rcol', i)
             ok(val(g) == LINE and up(g) == (not t), f'{name}, Practice: {val(g)!r}, keyboard {"closed" if t else "ready"}'); shot(g, name + '-practice')
             g.evaluate("window.__t(\"openEx('7.4'); openEx('7.1');\")"); ok('names can differ' in g.locator('#qreturns').inner_text(), f'{name}: afterwards the usual note'); ok(not g.errs, f'no errors {g.errs[:1]}'); g.context.close()
+            g = practice(b, w, h, t); q = g.locator('#qprompt .rfield'); ok(q.all_inner_texts() == ['ShipCountry'], f'{name}: the field in the filter can be tapped too {q.all_inner_texts()}')
+            ok(g.evaluate("(()=>{const f=getComputedStyle(document.querySelector('#qprompt .rfield')),p=getComputedStyle(document.querySelector('#qprompt'));return f.borderTopWidth==='0px'&&f.fontSize===p.fontSize&&f.fontFamily===p.fontFamily&&f.color===p.color})()"), f'{name}: and reads as part of the sentence')
+            g.evaluate(CM + ".setValue('SELECT 1 FROM dbo.Orders WHERE')"); g.evaluate(CM + ".setCursor(0,99)"); (q.first.tap() if t else q.first.click()); g.wait_for_timeout(120); ok(val(g) == 'SELECT 1 FROM dbo.Orders WHERE ShipCountry', f'{name}: {val(g)!r}'); g.context.close()
             # a lesson, with the keyboard up on touch screens
             g = page(b, w, h, '#learn-' + LID, t); g.wait_for_selector('.tcard'); g.wait_for_timeout(400); g.locator('.tpip').nth(4).click(); g.wait_for_selector('.tcard .CodeMirror'); g.wait_for_timeout(300)
             g.locator('.tcard .CodeMirror').click(); g.keyboard.type('select '); chip = '.tcard .ask .rcol'
@@ -58,7 +61,7 @@ try:
             for i in range(3): tap(chip, i)
             ok(val(g) == LINE and up(g), f'{name}, lesson: {val(g)!r}, still typing'); shot(g, name + '-lesson')
             ok(not g.errs, f'no errors {g.errs[:1]}'); g.context.close()
-        g = practice(b, 412, 915, edHelp='strict'); n = g.locator('#qprompt .rcol').count(); ok(n == 3 and g.locator('button.rcol').count() == 0, 'Strict: the names stand out, but cannot be tapped'); ok('Tap a name' not in g.locator('#qreturns').inner_text(), 'and nothing says so'); g.context.close()
+        g = practice(b, 412, 915, edHelp='strict'); n = g.locator('#qprompt .rcol').count(); ok(n == 3 and g.locator('button.rcol,button.rfield').count() == 0, 'Strict: the names stand out, but cannot be tapped'); ok('Tap a name' not in g.locator('#qreturns').inner_text(), 'and nothing says so'); g.context.close()
         b.close()
 finally: srv.kill()
 print('FAILS', len(bad)); sys.exit(bool(bad))
