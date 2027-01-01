@@ -31,7 +31,7 @@
         "type": "predict",
         "id": "qc-rows",
         "ask": "rowcount",
-        "question": "Suppliers has 29 rows, and 20 of them have no Region. How many rows does this return?",
+        "question": "Of 29 suppliers, 9 have a Region and 20 have none. How many rows does this return?",
         "sql": [
           "SELECT CompanyName,",
           "       Region",
@@ -39,7 +39,7 @@
           "WHERE Region IS NOT NULL;"
         ],
         "answer": 9,
-        "explain": "29 minus the 20 with no Region leaves 9.",
+        "explain": "Only the 9 with a Region filled in are kept.",
         "concepts": [
           "nulls"
         ]
@@ -274,7 +274,7 @@
           "id": "p-neq",
           "coach": "A missing value is unknown. A comparison with it cannot pass the filter on its own.",
           "ask": "rowcount",
-          "question": "Suppliers has 29 rows. One supplier has Region MI, and 20 have no Region. How many rows does this return?",
+          "question": "Of 29 suppliers, 1 has Region MI, 8 have another Region and 20 have no Region. How many rows does this return?",
           "sql": [
             "SELECT CompanyName,",
             "       Region",
@@ -292,7 +292,7 @@
           "type": "predict",
           "id": "p-notnull",
           "ask": "rowcount",
-          "question": "Suppliers has 29 rows, and 20 of them have no Region. How many rows does this return?",
+          "question": "Of 29 suppliers, 9 have a Region and 20 have none. How many rows does this return?",
           "sql": [
             "SELECT CompanyName,",
             "       Region",
@@ -300,7 +300,7 @@
             "WHERE Region IS NOT NULL;"
           ],
           "answer": 9,
-          "explain": "9: the 29 suppliers minus the 20 with no Region.",
+          "explain": "9: only the suppliers with a Region filled in.",
           "concepts": [
             "nulls"
           ]

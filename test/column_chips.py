@@ -27,7 +27,7 @@ try:
         b = p.chromium.launch()
         # every question in both sets
         for ds, few in ((None, 0), ('games', 1)):
-            g = page(b, 1280, 800, '#home', False, ds); g.wait_for_timeout(3000)
+            g = page(b, 1280, 800, '#home', False, ds); g.wait_for_function("w => { try { return window.__t('dsId') === w && window.__t('allExercises().length') > 100; } catch (e) { return false; } }", arg=ds or 'northwind', timeout=60000); g.wait_for_timeout(1000)
             r = ev(g, "() => allExercises().filter(e => !isConcept(e)).map(e => { const x = expected(e).find(x => x.columns && x.columns.length); if (!x) return null; const n = document.createElement('p'); const all = askInto(n, e.prompt, x.columns); return [e.id, all, n.textContent === e.prompt.replace(/`/g, ''), new Set([...n.querySelectorAll('.rcol')].map(c => c.textContent)).size === n.querySelectorAll('.rcol').length]; }).filter(Boolean)")
             miss = [x[0] for x in r if not x[1]]; ok(len(r) > 100 and len(miss) == few, f"{ds or 'northwind'}: {len(r)} questions, {len(miss)} without every name {miss}")
             ok(all(x[2] and x[3] for x in r), 'the words stay the same, and no name is marked twice'); g.context.close()
