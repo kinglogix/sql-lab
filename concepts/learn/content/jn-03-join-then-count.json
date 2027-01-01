@@ -445,7 +445,7 @@
           "type": "write",
           "id": "f-group",
           "seeIt": "ex-top",
-          "prompt": "The sales rep for Spain wants to know who orders most. Rebuild the busiest-customers report from See it (`CompanyName` and `orders` from `dbo.Customers` and `dbo.Orders`, most orders first, ties by CompanyName), with one change: instead of the top 5 overall, show every customer whose Country is Spain.",
+          "prompt": "Who orders most in Spain? From `dbo.Customers` and `dbo.Orders`, for customers whose Country is Spain, return `CompanyName` and `orders` (how many). Sort by most orders first, then CompanyName.",
           "review": "The sales rep for Spain wants to know who orders most. From `dbo.Customers` and `dbo.Orders`, for customers whose Country is Spain, return CompanyName and `orders` (how many orders each has). Show the most orders first, with ties by CompanyName.",
           "solution": [
             "SELECT c.CompanyName,",

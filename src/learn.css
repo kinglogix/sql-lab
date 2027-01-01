@@ -1124,3 +1124,5 @@ body.fieldup .app.v-learn{padding-top:env(safe-area-inset-top,0px);box-sizing:bo
 
 /* See it, one idea at a time */
 .ideacard h1{margin:4px 0 8px} .ideaq .kick{display:block;margin-bottom:6px} .ideago{margin-top:10px;min-height:44px;min-width:110px} .ideaq .fb:empty{display:none}
+
+.task>.seelink,.tleft>.seelink{display:inline-flex;align-items:center;min-height:44px;margin:-8px 0 2px} .seelink[hidden]{display:none}

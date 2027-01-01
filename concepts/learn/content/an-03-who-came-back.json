@@ -323,7 +323,7 @@
           "seeIt": "ex-back",
           "coach": "What do you need to know about each customer, in one row?",
           "example": "Does a supplier sell at more than one price?\n\n```sql\nSELECT SupplierID,\n  CASE WHEN MAX(UnitPrice)\n          > MIN(UnitPrice)\n       THEN 1 ELSE 0 END AS Varies\nFROM dbo.Products\nWHERE SupplierID <= 4\nGROUP BY SupplierID;\n```",
-          "prompt": "Change from See it: Country 'Germany', not 'UK'. From `dbo.Customers` and `dbo.Orders`, return `CustomerID`, `FirstOrder`, `CameBack` (1 if there is a later order date, else 0). Sort by CustomerID.",
+          "prompt": "Which German customers ordered again after their first order? From `dbo.Customers` and `dbo.Orders`, for Country 'Germany', return `CustomerID`, `FirstOrder` and `CameBack` (1 if they have an order on a later date, otherwise 0). Sort by CustomerID.",
           "review": "The Germany team wants to know which customers returned. From `dbo.Customers` and `dbo.Orders`, for customers whose Country is 'Germany' and who have ordered, return `CustomerID`, `FirstOrder` (first OrderDate) and `CameBack` (1 if there is a later order date, otherwise 0). Sort by CustomerID.",
           "solution": [
             "SELECT c.CustomerID,",

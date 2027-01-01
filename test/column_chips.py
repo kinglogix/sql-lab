@@ -50,7 +50,7 @@ try:
             ok(not g.errs, f'{name}: no errors {g.errs[:1]}'); g.context.close()
             g = page(b, w, h, '#learn-' + LID, t); g.wait_for_selector('.tcard'); g.wait_for_timeout(400); g.locator('.tpip').nth(4).click(); g.wait_for_selector('.tcard .CodeMirror'); g.wait_for_timeout(300)
             ok(chips(g, '.tcard .ask') == want, f'{name}, lesson: the same chips'); shot(g, name + '-lesson')
-            ok(g.locator('.ask .seelink').count() == 1, 'See it is still a link')
+            ok(g.locator('.seelink').count() == 1, 'the example is one tap away')
             if name == 'fold': g.locator('.tcard .CodeMirror').click(); g.set_viewport_size({'width': w, 'height': kb}); g.wait_for_timeout(700); ok(chips(g, '.kbsnap .tyfull') == want, 'fold, typing in a lesson: the same chips'); shot(g, name + '-lesson-typing')
             ok(not g.errs, f'{name}: no errors {g.errs[:1]}'); g.context.close()
         b.close()

@@ -306,7 +306,7 @@
           "type": "write",
           "id": "w-sort",
           "seeIt": "ex-sort",
-          "prompt": "Change from See it: new values. Use `(VALUES ('1200'), ('85'), ('430'), ('some')) AS Weights(Amount)`. Return `Amount` and `Grams` (whole number, or NULL if not one). Sort by Grams.",
+          "prompt": "Some weights arrived as text, and one is not a number. Use `FROM (VALUES ('1200'), ('85'), ('430'), ('some')) AS Weights(Amount)`. Return `Amount` and `Grams` (a whole number, or NULL if it is not one). Sort by Grams.",
           "review": "A recipe list arrives as text and needs sorting by weight. Your rows come from `(VALUES ('1200'), ('85'), ('430'), ('some')) AS Weights(Amount)`, not from a `dbo.` table. Return `Amount` and `Grams` (Amount as a whole number, NULL if it is not one). Sort by Grams, lowest first.",
           "solution": [
             "SELECT Amount,",

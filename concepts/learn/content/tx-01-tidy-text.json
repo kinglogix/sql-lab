@@ -580,7 +580,7 @@
           "type": "write",
           "id": "w-phone",
           "seeIt": "ex-phone",
-          "prompt": "Change from See it: customers in City 'London', not shippers. From `dbo.Customers`, return `CompanyName`, `Phone`, `Digits` (Phone without brackets, spaces or hyphens). Sort by CompanyName.",
+          "prompt": "The London desk needs phone numbers as digits only. From `dbo.Customers`, for City 'London', return `CompanyName`, `Phone` and `Digits` (Phone without brackets, spaces or hyphens). Sort by CompanyName.",
           "review": "The mail room needs London customers' phone numbers without punctuation. From `dbo.Customers`, for City 'London', return `CompanyName`, `Phone` and `Digits` (Phone without brackets, spaces or hyphens). Sort by CompanyName.",
           "solution": [
             "SELECT CompanyName,",

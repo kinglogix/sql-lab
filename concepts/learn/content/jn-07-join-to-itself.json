@@ -339,7 +339,7 @@
           "seeIt": "ex-all",
           "coach": "Whose city is being asked about, and who must stay on the list?",
           "example": "Each Spanish customer beside a neighbor in the same city, if there is one:\n\n```sql\nSELECT a.CompanyName,\n       b.CompanyName AS Neighbor\nFROM dbo.Customers AS a\nLEFT JOIN dbo.Customers AS b\n  ON b.City = a.City\n  AND b.CustomerID <> a.CustomerID\nWHERE a.Country = 'Spain';\n```",
-          "prompt": "Change from See it: only employees whose City is 'London'. Return `LastName` and `Manager` (manager's LastName), keeping employees with no manager. Sort by EmployeeID.",
+          "prompt": "Who do the London staff report to? From `dbo.Employees`, for City 'London', return `LastName` and `Manager` (the manager's LastName). Keep anyone who has no manager. Sort by EmployeeID.",
           "review": "The London office wants its own org list. From `dbo.Employees`, for employees whose City is 'London', return `LastName` and `Manager` (the LastName of the person in ReportsTo, NULL if there is none). Keep every London employee. Sort by EmployeeID.",
           "solution": [
             "SELECT e.LastName,",

@@ -293,7 +293,7 @@
           "seeIt": "ex-heavy",
           "coach": "Which table holds each thing you test? Then ask whether one test is enough.",
           "example": "Join products to suppliers, then test both.\n\n```sql\nSELECT p.ProductName,\n       s.CompanyName\nFROM dbo.Products AS p\nINNER JOIN dbo.Suppliers AS s\n  ON p.SupplierID = s.SupplierID\nWHERE s.Country = 'Japan'\n  AND p.UnitPrice > 20;\n```",
-          "prompt": "Change from See it: only ShipCountry 'Germany', and freight over 300, not 500. Return `OrderID`, `CompanyName`, `Freight` from `dbo.Orders` and `dbo.Shippers`. Sort by Freight, highest first.",
+          "prompt": "Which carriers took Germany's most expensive shipments? For orders with ShipCountry 'Germany' and Freight over 300, return `OrderID` and `Freight` from `dbo.Orders`, and the carrier's `CompanyName` from `dbo.Shippers`. Sort by Freight, highest first.",
           "review": "Dispatch is reviewing costly German shipments. From `dbo.Orders` and `dbo.Shippers` (Orders.ShipVia holds the ShipperID), return `OrderID`, `CompanyName` (the shipper) and `Freight` for orders with ShipCountry 'Germany' and Freight over 300. Sort by Freight, highest first.",
           "solution": [
             "SELECT o.OrderID,",
