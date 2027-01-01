@@ -512,7 +512,11 @@ body.edtouch .app.duo.v-practice main{padding-bottom:45vh}
 .app.duo.v-practice .editor-wrap.kbsnap>.tybar .tysum{display:none}
 .app.duo.v-practice .editor-wrap.kbsnap>.tybar .tycheck{flex:1}
 body.kbsnap .app.duo.v-practice main>.qcard:not(.lwu){position:fixed;z-index:71;left:0;top:var(--kbtop,0px);width:38%;height:calc(var(--kbcode) - 50px);max-height:none;margin:0;border-radius:0;border:0;border-right:1.5px solid var(--line);box-shadow:none;padding:10px 12px 10px max(12px,env(safe-area-inset-left,0px))}
-body.kbsnap .app.duo.v-practice main>.qcard::after{content:none}
+/* side by side the question scrolls inside its card: its outline sits on an edge that stays put, so the words pass under it */
+.qedge{display:none}
+body .app.duo.v-practice main>.qcard:not(.lwu)::after{content:none!important}
+body:not(.kbsnap) .app.duo.v-practice .qedge{display:block;position:sticky;top:-12px;z-index:4;height:12px;margin:-12px -14px 0;pointer-events:none}
+body:not(.kbsnap) .app.duo.v-practice .qedge::after{content:'';position:absolute;box-sizing:border-box;left:0;right:0;top:0;height:var(--cardh,100%);border:var(--inkw,1.5px) solid var(--ink,var(--line));border-radius:20px;filter:var(--wob)}
 body.kbsnap .app.duo.v-practice .qcard .qtop{display:none}
 body.kbsnap .app.duo.v-practice main:has(.kbtiny)>.qcard:not(.lwu){height:var(--kbcode)}
 /* the same everywhere else SQL is written (a lesson, today's story, a case, the sandbox): the whole question on the left, Check under it */
@@ -938,7 +942,7 @@ main{padding-bottom:96px}
 .rcol{font-family:var(--mono);font-size:12px;border:1px dashed var(--muted);border-radius:6px;padding:2px 8px;color:var(--fg);background:var(--card)}
 .rcol{position:relative} button.rcol{cursor:pointer;touch-action:manipulation;line-height:inherit;vertical-align:baseline;margin:0} button.rcol::after{content:'';position:absolute;inset:-7px -3px}
 button.rfield{all:unset;position:relative;cursor:pointer;touch-action:manipulation;text-decoration:underline dotted color-mix(in srgb,var(--muted) 75%,transparent) 1.5px;text-underline-offset:3px;border-radius:4px} button.rfield::after{content:'';position:absolute;inset:-7px -2px}
-.lnk.backq{position:relative;font:inherit;text-decoration-color:var(--sky)} .lnk.backq::after{content:'';position:absolute;inset:-9px -8px} .qprompt+.backbox{margin:10px 0 12px} .tyfull .backbox{margin:8px 0 4px} .backask{margin:0;padding:0 12px 10px;font:14px/1.5 var(--sans);color:var(--fg);white-space:pre-line} .backbox .lsql{border-top:1px dashed var(--line)}
+.keepend{white-space:nowrap} .lnk.backq{position:relative;font:inherit;text-decoration-color:var(--sky)} .lnk.backq::after{content:'';position:absolute;inset:-9px -8px} .qprompt+.backbox{margin:10px 0 12px} .tyfull .backbox{margin:8px 0 4px} .backask{margin:0;padding:0 12px 10px;font:14px/1.5 var(--sans);color:var(--fg);white-space:pre-line} .backbox .lsql{border-top:1px dashed var(--line)}
 button.rfield:hover{text-decoration-color:var(--sky)} button.rfield.did{animation:colin .45s ease-out} @media (prefers-reduced-motion:reduce){button.rfield.did{animation:none;text-decoration-color:var(--sky)}}
 button.rcol:hover{border-color:var(--sky)} button.rcol.did{animation:colin .45s ease-out} @keyframes colin{0%{background:color-mix(in srgb,var(--sky) 34%,var(--card));transform:translateY(-2px)}} @media (prefers-reduced-motion:reduce){button.rcol.did{animation:none;border-color:var(--sky)}}
 .tyret .said .rcol{padding:0 5px;font-size:12px} .tyret .said:has(.rcol){padding-top:2px} .tyret .said button::after{inset:0 -2px}
@@ -1456,6 +1460,7 @@ body:not(.kbsnap):not(.typing) .app.duo.v-practice.resleft main>.dstack>.status.
     <div class="lcrumb" id="lcrumb" hidden></div>
     <div class="wustrip" id="wustrip" hidden></div>
     <section class="qcard">
+      <i class="qedge" aria-hidden="true"></i>
       <div class="qtop">
         <div class="qmeta"><span class="id" id="qid"></span><span class="sep">·</span><button type="button" class="dlink" id="qlesson" title="All questions in this topic"></button></div>
         <div class="pager"><span id="qpos"></span><button class="iconbtn" id="prevBtn" aria-label="Previous question" title="Previous question"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="iconbtn" id="nextBtn" aria-label="Next question" title="Next question"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
@@ -3518,9 +3523,11 @@ function quietFields(node, cols, ds){
     if (n.parentNode.closest('button')) continue; const code = !!n.parentNode.closest('code');
     const spots = [...n.data.matchAll(new RegExp(`(?<![\\w.@'])(?:${names.join('|')})(?![\\w'])`, 'g'))].filter(m => { const name = m[0], lead = before + n.data.slice(0, m.index);
       return code || !(/^[a-z]+$/.test(name) || (/^[A-Z][a-z]+$/.test(name) && /(?:^|[.?!]\s+|\n\s*)$/.test(lead))); });
-    for (const m of spots.reverse()) { const mid = n.splitText(m.index); mid.splitText(m[0].length); mid.replaceWith(el('button',{class:'rfield',type:'button',tabindex:'-1',title:'Add to your query',text:m[0]})); }
+    for (const m of spots.reverse()) { const mid = n.splitText(m.index); mid.splitText(m[0].length); const f = el('button',{class:'rfield',type:'button',tabindex:'-1',title:'Add to your query',text:m[0]}); mid.replaceWith(f); keepEnd(f); }
   }
 }
+/* The comma or full stop after a name stays on its line: a line never starts with one. */
+function keepEnd(b){ const n = b.nextSibling, m = n && n.nodeType === 3 && /^[,.;:)?]+/.exec(n.data); if (!m) return; n.data = n.data.slice(m[0].length); const k = el('span',{class:'keepend'}); b.replaceWith(k); k.append(b, m[0]); }
 function chipReturns(node, cols){
   if (!node || !cols || !cols.length) return false;
   let at = 0; const parts = [], code = [], w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let t;
@@ -3528,8 +3535,8 @@ function chipReturns(node, cols){
   const spots = nameSpots(parts.map(p => p.t.data).join(''), cols, code);
   for (const s of spots.filter(Boolean).sort((a, b) => b[0] - a[0])) {
     const p = parts.find(x => s[0] >= x.from && s[1] <= x.to); if (!p) continue;
-    if (p.t.parentNode.tagName === 'CODE' && p.t.data.length === s[1] - s[0]) { p.t.parentNode.replaceWith(colChip(p.t.data)); continue; }
-    const mid = p.t.splitText(s[0] - p.from); mid.splitText(s[1] - s[0]); mid.replaceWith(colChip(mid.data));
+    if (p.t.parentNode.tagName === 'CODE' && p.t.data.length === s[1] - s[0]) { const c = colChip(p.t.data); p.t.parentNode.replaceWith(c); keepEnd(c); continue; }
+    const mid = p.t.splitText(s[0] - p.from); mid.splitText(s[1] - s[0]); const c = colChip(mid.data); mid.replaceWith(c); keepEnd(c);
   }
   return spots.every(Boolean);
 }
@@ -3545,7 +3552,7 @@ function lookBack(node, e, boxId){
     const was = exById(m[0]), rest = t.splitText(m.index); rest.data = rest.data.slice(m[0].length);
     const sql = progress[was.id] === 'done' && !wuBlank() ? unstamped(drafts[was.id] || '').replace(/^-- Tables you need.*\n*/, '').trim() : '';
     const pre = el('pre',{class:'lsql',tabindex:'0','aria-label':'Your query for ' + was.id}); pre.innerHTML = sqlHTML(sql);
-    const link = el('button',{class:'lnk backq',type:'button',title:'See ' + was.id + ' again',text:was.id,'aria-expanded':'false','aria-controls':boxId,onclick:() => show(box.hidden)}); rest.before(link);
+    const link = el('button',{class:'lnk backq',type:'button',title:'See ' + was.id + ' again',text:was.id,'aria-expanded':'false','aria-controls':boxId,onclick:() => show(box.hidden)}); rest.before(link); keepEnd(link);
     const box = el('section',{class:'seebox backbox',id:boxId,'aria-label':'Question ' + was.id,hidden:true},
       el('div',{class:'seehd'}, el('span',{class:'note',text:was.id + (sql ? ' and your query' : '')}), sql ? copyButton(sql, pre) : null, el('button',{class:'btn ghost',type:'button',text:'Hide',onclick:() => { show(false); if (boxId === 'qback') link.focus({preventScroll:true}); }})),
       el('p',{class:'backask',text:was.prompt.replace(/[*`]/g, '')}), sql ? pre : null);
@@ -3720,7 +3727,7 @@ function setupEditor(){
     const pwrap = document.querySelector('#main .editor-wrap'); pwrap.classList.add('tyon');
     // side by side, the question stays beside the code while typing: a tap there must not close the keyboard
     $('#main .qcard').addEventListener('mousedown', ev => { if (document.body.classList.contains('kbsnap')) ev.preventDefault(); });
-    { const q = document.querySelector('#main .qcard:not(.lwu)'); if (q) moreBelow(q); }
+    { const q = document.querySelector('#main .qcard:not(.lwu)'); if (q) { moreBelow(q); if (window.ResizeObserver) new ResizeObserver(() => q.style.setProperty('--cardh', q.clientHeight + 'px')).observe(q); } }
     setTypingQuestion = typingBar(pwrap, {cm:() => cm, run:() => runSQL(), check:() => mainAction()});
     { const e = exById(curId); if (e) setTypingQuestion(e.id, e.prompt); }
     cm.on('cursorActivity', () => { const t = selectedSQL().trim() ? 'Run selection' : 'Run'; for (const rb of document.querySelectorAll('#runBtn, #main .tyrun')) if (rb.textContent !== t) rb.textContent = t; });

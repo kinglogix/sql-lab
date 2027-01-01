@@ -42,6 +42,14 @@ try:
                 g.set_viewport_size({'width': w, 'height': h}); g.wait_for_timeout(300)
             go(g, '5.5'); ok(g.locator('#qprompt .backq').all_inner_texts() == ['5.3'] and g.locator('#qback').count() == 1, f'{name}: one link even when named twice')
             press(g.locator('#qprompt .backq')); g.wait_for_timeout(150); ok(g.locator('#qback .lsql').count() == 0 and "Show each product's share" in g.locator('#qback').inner_text(), f'{name}: not solved yet: the question only')
+            starts = g.evaluate("(()=>{const w=document.createTreeWalker(document.querySelector('#qprompt'),4),o=[];let t;while(t=w.nextNode()){const m=/^[,.;)]/.exec(t.data);if(!m)continue;const r=document.createRange();r.setStart(t,0);r.setEnd(t,1);const b=t.previousSibling;if(b&&b.getBoundingClientRect&&r.getBoundingClientRect().left<b.getBoundingClientRect().left)o.push(t.data)}return o})()")
+            go(g, '4.2'); ok(not starts and g.locator('#qprompt .keepend').count() >= 5, f'{name}: no line starts with a comma')
+            if name == 'fold':   # the outline stays where it is while the words scroll, before and after a check
+                for done in (False, True):
+                    if done: g.evaluate(CM + ".setValue('SELECT OrderID, ProductID, UnitPrice*Quantity AS gross_amount, UnitPrice*Quantity*Discount AS discount_amount, UnitPrice*Quantity*(1-Discount) AS net_amount FROM dbo.[Order Details]')"); g.get_by_text('Check answer').first.tap(); g.wait_for_timeout(1500)
+                    else: g.locator('#qprompt .backq').tap(); g.wait_for_timeout(300)
+                    r = g.evaluate("(()=>{const c=document.querySelector('#main .qcard:not(.lwu)'),e=c.querySelector('.qedge'),b=c.getBoundingClientRect(),out=[];for(const y of [0,40,9999]){c.scrollTop=y;const t=e.getBoundingClientRect(),h=parseFloat(getComputedStyle(e,'::after').height);out.push([Math.round(t.top-b.top),Math.round(h-b.height),Math.round(t.left-b.left),Math.round(t.right-b.right),c.scrollTop])}return out})()")
+                    ok((r[2][4] > 20 or not done) and all(max(map(abs, x[:4])) <= 2 for x in r), f'fold, {"after a check" if done else "looking back"}: the outline stays put {r}'); shot(g, 'edge-' + str(done))
             go(g, '4.1'); ok(g.locator('.backq,#qback').count() == 0, f'{name}: nothing on a question that stands alone')
             for i, was in (('8.5', '8.3'), ('9.2', '9.1'), ('9.5', '9.1'), ('CO3.1', 'CO1.2'), ('CO3.2', 'CO2.2'), ('CO4.1', 'CO1.2'), ('CO4.2', 'CO2.2')):
                 go(g, i); ok(g.locator('#qprompt .backq').all_inner_texts() == [was], f'{name}: {i} opens {was}') if name == 'phone' else None
