@@ -37,7 +37,7 @@
         "type": "predict",
         "id": "qc-rows",
         "ask": "rowcount",
-        "question": "Meat/Poultry (6) has 6 products and Produce (7) has 5. How many rows come back?",
+        "question": "Meat/Poultry (6) and Produce (7) have 11 products between them. How many rows come back?",
         "sql": [
           "SELECT ProductName,",
           "       CategoryID,",
@@ -313,7 +313,7 @@
           "type": "predict",
           "id": "p-rows",
           "ask": "rowcount",
-          "question": "Grains/Cereals has 7 products and Produce has 5. How many rows does this return?",
+          "question": "Grains/Cereals and Produce have 12 products between them. How many rows does this return?",
           "sql": [
             "SELECT ProductName,",
             "       CategoryID,",

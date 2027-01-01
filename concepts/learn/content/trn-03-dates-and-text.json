@@ -294,23 +294,41 @@
           "type": "predict",
           "id": "p-days",
           "coach": "Count the midnights you cross from the first date to the second.",
-          "ask": "value",
+          "ask": "choice",
           "question": "Order 10249 was placed on 1996-07-05 and shipped on 1996-07-10. What is days_to_ship?",
           "sql": [
             "SELECT DATEDIFF(day, OrderDate, ShippedDate) AS days_to_ship",
             "FROM dbo.Orders",
             "WHERE OrderID = 10249;"
           ],
-          "answer": 5,
           "cell": {
             "row": 0,
             "column": "days_to_ship"
           },
-          "explain": "Five days, counting from the 5th to the 10th.",
+          "explain": "DATEDIFF counts from the first date to the second. The earlier date goes first.",
           "concepts": [
             "dates"
           ],
-          "warmup": true
+          "warmup": true,
+          "choices": [
+            {
+              "text": "6, counting both the 5th and the 10th",
+              "correct": false,
+              "value": 6,
+              "why": "DATEDIFF counts the steps from one day to the next, so the first day is not counted."
+            },
+            {
+              "text": "5, the days from the order to shipping",
+              "correct": true,
+              "value": 5
+            },
+            {
+              "text": "-5, because the order date comes first",
+              "correct": false,
+              "value": -5,
+              "why": "It is negative only when the later date is written first."
+            }
+          ]
         },
         {
           "type": "predict",
