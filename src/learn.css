@@ -1121,3 +1121,6 @@ body.fieldup .app.v-learn{padding-top:env(safe-area-inset-top,0px);box-sizing:bo
 .chside .grid{width:100%;font-size:12.5px} .chside .grid :is(th,td){padding:6px 8px;white-space:nowrap} .chside .grid td:nth-child(2){white-space:normal} .chside .grid :is(th,td){transition:background .2s}
 .chside .grid .lit{background:color-mix(in srgb,var(--sky) 14%,var(--card))!important;color:var(--fg)}
 @media (prefers-reduced-motion:reduce){.chside .grid :is(th,td){transition:none}}
+
+/* See it, one idea at a time */
+.ideacard h1{margin:4px 0 8px} .ideaq .kick{display:block;margin-bottom:6px} .ideago{margin-top:10px;min-height:44px;min-width:110px} .ideaq .fb:empty{display:none}

@@ -89,7 +89,7 @@
     },
     "block": {
       "oneOf": [
-        { "$ref": "#/$defs/text" },
+        { "$ref": "#/$defs/idea" }, { "$ref": "#/$defs/text" },
         { "$ref": "#/$defs/callout" },
         { "$ref": "#/$defs/sqlExample" },
         { "$ref": "#/$defs/visual" },
@@ -102,6 +102,7 @@
       ]
     },
     "checkableBlock": { "oneOf": [ { "$ref": "#/$defs/predict" }, { "$ref": "#/$defs/fill" }, { "$ref": "#/$defs/write" } ] },
+    "idea": { "type": "object", "required": ["type", "title"], "additionalProperties": false, "description": "See it only: starts a page. One idea a page: what it does, why you need it, an example, one quick question.", "properties": { "type": { "const": "idea" }, "title": { "type": "string", "maxLength": 50 } } },
     "text": {
       "type": "object", "required": ["type", "md"], "additionalProperties": false,
       "properties": { "type": { "const": "text" }, "md": { "$ref": "#/$defs/md" } }

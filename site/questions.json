@@ -256,7 +256,13 @@
    "id": "TX1",
    "module": "text",
    "title": "Tidy up text",
-   "notes": "**Clean, then join.**\n```sql\nTRIM(x)   UPPER(x)   LOWER(x)\nREPLACE(x, '-', '')\nCONCAT(City, ', ', Country)\nSTRING_AGG(Name, ', ') WITHIN GROUP (ORDER BY Name)\n```\n- + with a NULL gives NULL. CONCAT treats NULL as empty text.\n- SQL Server ignores spaces at the end when it compares, but not at the front."
+   "notes": "**Clean, then count.**\n```sql\nTRIM(x)   UPPER(x)   LOWER(x)\nREPLACE(x, '-', '')\n```\n- Read them from the inside out.\n- SQL Server ignores spaces at the end when it compares, but not at the front."
+  },
+  {
+   "id": "TX4",
+   "module": "text",
+   "title": "Join text together",
+   "notes": "**Columns across, rows down.**\n```sql\nCONCAT(City, ', ', Country)\nSTRING_AGG(Name, ', ') WITHIN GROUP (ORDER BY Name)\n```\n- + with a NULL gives NULL. CONCAT treats NULL as empty text."
   },
   {
    "id": "TX2",
@@ -2443,6 +2449,25 @@
   },
   {
    "lesson": "TX1",
+   "id": "TX1.4",
+   "prompt": "The shelf labels for drinks are short on space.\n\nReturn: ProductName and Pack (table dbo.Products) for CategoryID 1. Sort by ProductName.\n\n• Pack: QuantityPerUnit in capital letters, with BOTTLES shortened to BTL",
+   "hint": "Two small jobs: swap a word, and change the case. One goes inside the other.",
+   "check": "12 rows. Chang shows 24 - 12 OZ BTL.",
+   "note": "Either order works, because SQL Server usually ignores case when REPLACE looks for a match.",
+   "short": "Short labels for drinks",
+   "concepts": [
+    "text"
+   ],
+   "difficulty": 1,
+   "queries": [
+    {
+     "label": "",
+     "tsql": "SELECT ProductName,\n       REPLACE(UPPER(QuantityPerUnit), 'BOTTLES', 'BTL') AS Pack\nFROM dbo.Products\nWHERE CategoryID = 1\nORDER BY ProductName;"
+    }
+   ]
+  },
+  {
+   "lesson": "TX1",
    "id": "TX1.1",
    "prompt": "The buyer is loading supplier phone numbers into a dialer that accepts digits only.\n\nReturn: CompanyName and Digits (table dbo.Suppliers) for suppliers whose Country is 'France', 'Japan' or 'Sweden'. Sort by CompanyName.\n\n• Digits: Phone with every bracket, space, hyphen and dot removed",
    "hint": "List the marks you can see in the phone numbers for those countries. Each one has to be swapped for nothing.",
@@ -2462,7 +2487,7 @@
    ]
   },
   {
-   "lesson": "TX1",
+   "lesson": "TX4",
    "id": "TX1.2",
    "prompt": "The warehouse prints a tag for each supplier in Germany, Japan and Norway.\n\nReturn: SupplierID and Tag (table dbo.Suppliers). Sort by SupplierID.\n\n• Tag: the CompanyName, a space, then the City in capital letters inside round brackets, such as Tokyo Traders (TOKYO)",
    "hint": "Write out one tag by hand and mark which parts come from the table and which you type yourself.",
@@ -2485,7 +2510,7 @@
    ]
   },
   {
-   "lesson": "TX1",
+   "lesson": "TX4",
    "id": "TX1.3",
    "prompt": "The catalog editor wants the product names of two categories, each category on one line.\n\nReturn: CategoryID and Products (table dbo.Products) for CategoryID 4 and 7. Sort by CategoryID.\n\n• Products: the ProductName values in A to Z order, separated by a comma and a space",
    "hint": "Each category becomes one row. What makes the names into one value inside that row, and how do you say their order?",

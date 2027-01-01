@@ -17,7 +17,7 @@ Draft for the owner to approve. Every claim must be true of the build being subm
 **Apple keywords (100):** `sql,learn sql,sql server,t-sql,database,query,joins,pivot,spreadsheet,data analyst,practice`
 
 **What's new (first release, 500):**
-`First release. Write real SQL on your phone, with 57 lessons, 329 practice questions in two worlds, spreadsheet comparisons, a sandbox and a searchable reference. Sky the corgi keeps you company.`
+`First release. Write real SQL on your phone, with 58 lessons, 333 practice questions in two worlds, spreadsheet comparisons, a sandbox and a searchable reference. Sky the corgi keeps you company.`
 
 **Category:** Education.
 
@@ -40,7 +40,7 @@ New to SQL? Start with a café's stock shelf and count it. Used SQL before? A fe
 From your first query through filtering, totals, joins, dates, text, CASE, subqueries and CTEs to window functions and
 checking your own numbers. Seven of them are optional extras.
 
-329 PRACTICE QUESTIONS IN TWO WORLDS
+333 PRACTICE QUESTIONS IN TWO WORLDS
 209 about a small food-import company and 120 about a cozy arena game. There is also a sandbox for your own queries.
 
 LOOK IT UP
@@ -72,8 +72,8 @@ are trademarks of Microsoft.
 
 | Claim | Check |
 |---|---|
-| 329 questions (209 + 120) | counted `exercises` in `site/questions.json` and `site/datasets/games/questions.json` |
-| 57 lessons | counted the lessons listed in `site/learn/index.json` (the opening chapter is extra) |
+| 333 questions (209 + 120) | counted `exercises` in `site/questions.json` and `site/datasets/games/questions.json` |
+| 58 lessons | counted the lessons listed in `site/learn/index.json` (the opening chapter is extra) |
 | Two worlds | `site/datasets.json` |
 | Spreadsheet comparisons (ten lessons) | counted `"type": "sheet"` blocks in `site/learn/*.json` |
 | "pivot" finds GROUP BY | screenshot 6, from the built app |

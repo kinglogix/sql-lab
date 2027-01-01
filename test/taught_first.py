@@ -25,6 +25,7 @@ for i, l in enumerate(order):
     d = load(f'site/learn/{l}.json'); blocks = [b for s in d['steps'] for b in s['blocks']] + (d.get('quickCheck') or {}).get('blocks', [])
     for b in blocks:
         if b['type'] == 'predict' and b.get('ask') == 'value': ok(not isinstance(b['answer'], float) or float(b['answer']).is_integer(), f"{l} {b['id']}: no calculator needed", True)
+        if l.startswith('sum-01') and b.get('id') == 'p-rows': ok(b['ask'] == 'choice', 'the first aggregate says what each wrong answer means', True)
         if b.get('id') == 'p-gross': ok(b['ask'] == 'choice', 'the first calculated column asks what it does, not what it comes to', True)
         for k in ('sql', 'solution', 'scaffold'):
             e = early(text(b.get(k)), i); ok(not e, f"{l} {b.get('id') or b['type']}: {e}", True)
