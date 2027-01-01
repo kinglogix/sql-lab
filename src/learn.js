@@ -886,7 +886,7 @@ function setStep(k, position){
   c.applying = false; c.lookBack = (k === 'see' || k === 'understand') && (c.step === 'try' || !!c.lookBack);
   { const a = LSTEPS.indexOf(c.step), b = LSTEPS.indexOf(k); if (a >= 0 && b >= 0 && a !== b) snd(b > a ? 'transition_up' : 'transition_down'); }
   const r = lrec(c.lid); r.at = k; lsave(c.lid, r);
-  c.mode = 'steps'; c.test = null; c.step = k; c.ti = k === 'try' ? tryTaskIndex(c.les, r.tryResume) : 0;
+  c.mode = 'steps'; c.test = null; c.step = k; c.si = 0; c.ti = k === 'try' ? tryTaskIndex(c.les, r.tryResume) : 0;
   if (LRN.hash !== 'learn-' + c.lid) { LRN.hash = 'learn-' + c.lid; try { history.replaceState(null, '', '#learn-' + c.lid); } catch (e) {} }
   renderReader(position);
 }
@@ -945,7 +945,8 @@ function lfootBtns(){
   if (c.mode === 'test') { const T = c.task; const last = c.test.i >= c.test.items.length - 1;
     next = T && !T.attempted ? {label:'Check', fn:() => { T.check(); renderFoot(); }} : {label: last ? 'See how you did →' : 'Next question →', fn:() => { if (last) testDone(); else { c.test.i++; renderReader(); } }}; }
   else if (c.step === 'understand') { next = {label:'Next: See it →', fn:() => { markStep(c.lid, 'understand', 'done'); nextStep(); }}; hint = 'Next you’ll run it on real data'; }
-  else if (c.step === 'see') { next = {label:'Next: Try it →', fn:() => { markStep(c.lid, 'see', 'done'); nextStep(); }}; }
+  else if (c.step === 'see' && (c.si || 0) < ideasOf(c.les.steps.find(s => s.kind === 'see')).length - 1) return {prev: c.si ? {label:'← Idea ' + c.si, fn:() => showIdea(c.si - 1)} : prev, next:{label:'Next idea →', fn:() => showIdea((c.si || 0) + 1)}, hint:'Next: ' + ideasOf(c.les.steps.find(s => s.kind === 'see'))[(c.si || 0) + 1].title};
+  else if (c.step === 'see') { if (c.si) Object.assign(prev, {label:'← Idea ' + c.si, fn:() => showIdea(c.si - 1)}); next = {label:'Next: Try it →', fn:() => { markStep(c.lid, 'see', 'done'); nextStep(); }}; }
   else if (c.step === 'try') { const tasks = tryTasks(); const T = c.task; const last = c.ti >= tasks.length - 1;
     // after a wrong Check the main button checks again; moving on stays possible, quietly (not offered in the guided first tasks)
     if (T && T.attempted && !T.ok && (tasks[c.ti].type !== 'predict' || T.again)) {
@@ -1046,6 +1047,15 @@ function linkSeeIt(task, x, c, id){
     link.setAttribute('aria-controls', 'seebox'); ask.after(box); show(!!(c.peeks || {})[id]);
     return; }
 }
+/* A See it step can teach one idea at a time: an "idea" block starts a page, and the blocks after it belong to it. */
+const ideasOf = st => { const out = []; for (const b of (st ? st.blocks : [])) { if (b.type === 'idea') out.push({title:b.title, blocks:[]}); else if (out.length) out[out.length - 1].blocks.push(b); } return out; };
+function showIdea(i){ LRN.cur.si = i; snd('transition_up'); renderReader(); }
+/* One quick question at the end of an idea: not graded, and never in the way of the next one. */
+function ideaCheck(b){
+  const T = renderTask(b, {retry:true, noAgain:true, onResult: ok => { btn.textContent = 'Check again'; btn.hidden = ok; }});
+  const btn = el('button',{class:'btn ideago',type:'button',text:'Check',onclick:() => T.check()});
+  return el('section',{class:'qcard lcard ideaq'}, el('span',{class:'kick',text:'Quick question'}), T.el, btn);
+}
 function renderStep(R){
   const c = LRN.cur; const les = c.les; const st = les.steps.find(s => s.kind === c.step); const lid = c.lid;
   const mins = st && st.minutes ? ` · ${st.minutes} min` : '';
@@ -1064,9 +1074,17 @@ function renderStep(R){
     for (const b of blocks) { if (b.type === 'text') { const d = el('div',{class:'lmd'}); d.innerHTML = lmd(b.md); card.append(d); } else if (b.type === 'visual') renderVisual(b, card); else if (b.type === 'sheet') renderSheet(b, card); else if (b.type === 'callout') card.append(renderCallout(b)); }
     if (lessonComplete(lid) || stepDone(stepState(lid, 'understand'))) {}
   } else if (c.step === 'see') {
-    const card = stepCard('See it · run the examples', st.title, 'Run each example and read the result. Change anything and run again: nothing on this step is graded.'); R.append(card);
-    let cur = null;
-    for (const b of st.blocks) {
+    const ideas = ideasOf(st), at = Math.min(c.si || 0, ideas.length - 1), idea = ideas[at]; c.si = Math.max(0, at);
+    const card = ideas.length ? el('section',{class:'qcard lcard ideacard'}) : stepCard('See it · run the examples', st.title, 'Run each example and read the result. Change anything and run again: nothing on this step is graded.'); R.append(card);
+    if (ideas.length) {
+      const pips = el('span',{class:'pips tpips',role:'group','aria-label':'Ideas'}); ideas.forEach((x, i) => pips.append(el('button',{class:'tpip' + (i < at ? ' d' : '') + (i === at ? ' c' : ''),type:'button','aria-label':`Idea ${i + 1}: ${x.title}`,'aria-current':i === at ? 'step' : null,onclick:() => showIdea(i)}, el('i'))));
+      card.append(el('div',{class:'qnum'}, el('span',{class:'kick',text:'See it'}), el('span',{class:'tlab',text:'Idea'}), pips, el('span',{class:'tof',text:`${at + 1} of ${ideas.length}`})), el('h1',{text:idea.title}));
+    }
+    let cur = null, started = !ideas.length;
+    for (const b of ideas.length ? idea.blocks : st.blocks) {
+      if (!started && b.type === 'text') { const d = el('div',{class:'lmd'}); d.innerHTML = lmd(b.md); card.append(d); continue; }   // what it does and why, in the card; the rest follows it
+      started = true;
+      if (b.type === 'predict') { R.append(ideaCheck(b)); continue; }
       if (b.type === 'text') { cur = el('div',{class:'lmd ltxt'}); cur.innerHTML = lmd(b.md); R.append(cur); }
       else if (b.type === 'sql-example') R.append(renderExample(b, lid, les.dataset));
       else if (b.type === 'callout') R.append(renderCallout(b));

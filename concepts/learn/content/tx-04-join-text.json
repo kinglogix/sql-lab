@@ -1,0 +1,540 @@
+{
+  "format": "sqllab-lesson/1",
+  "id": "tx-04-join-text",
+  "topic": "text",
+  "order": 2,
+  "title": "Join text together",
+  "summary": "Glue columns into one text, and many rows into one line.",
+  "dataset": "northwind",
+  "minutes": 14,
+  "difficulty": 2,
+  "concepts": [
+    "text",
+    "data-quality"
+  ],
+  "prerequisites": {
+    "lessons": [
+      "tx-01-tidy-text"
+    ],
+    "concepts": [
+      "select",
+      "filter"
+    ]
+  },
+  "objectives": [
+    "Join text with CONCAT, and know what + does with NULL.",
+    "Put many rows on one line with STRING_AGG."
+  ],
+  "quickCheck": {
+    "passRule": "all-first-try",
+    "blocks": [
+      {
+        "type": "predict",
+        "id": "qc-join",
+        "ask": "choice",
+        "question": "Lyon has no Region. What does `Place` show?",
+        "sql": [
+          "SELECT CONCAT('Lyon', ', ', NULL) AS Place;"
+        ],
+        "choices": [
+          {
+            "text": "NULL",
+            "correct": false,
+            "why": "That is what + would give."
+          },
+          {
+            "text": "Lyon, ",
+            "correct": true
+          },
+          {
+            "text": "Lyon",
+            "correct": false,
+            "why": "The comma is a piece of its own, so it stays."
+          }
+        ],
+        "explain": "The NULL counts as empty text, and the comma stays.",
+        "concepts": [
+          "text"
+        ]
+      },
+      {
+        "type": "predict",
+        "id": "qc-agg",
+        "ask": "choice",
+        "question": "France has customers in 9 cities. How many rows does this return?",
+        "sql": [
+          "SELECT City,",
+          "       STRING_AGG(ContactName, ', ') AS Contacts",
+          "FROM dbo.Customers",
+          "WHERE Country = 'France'",
+          "GROUP BY City;"
+        ],
+        "choices": [
+          {
+            "text": "9, one for each city",
+            "correct": true
+          },
+          {
+            "text": "11, one for each customer",
+            "correct": false,
+            "why": "The names of one city share a line."
+          },
+          {
+            "text": "1, everything on one line",
+            "correct": false,
+            "why": "GROUP BY makes one line for each city."
+          }
+        ],
+        "expected": {
+          "rowCount": 9
+        },
+        "explain": "One group, one line.",
+        "concepts": [
+          "text"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "understand",
+      "title": "Pieces into one",
+      "minutes": 2,
+      "concepts": [
+        "text",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "md": "Tables keep facts apart: the city in one column, the region in another. People want to read them together, as **Tsawassen, BC**."
+        },
+        {
+          "type": "text",
+          "md": "There are two directions. You can join **columns** in one row, or **rows** into one line. You'll meet them one at a time."
+        }
+      ]
+    },
+    {
+      "kind": "see",
+      "title": "Columns, then rows",
+      "minutes": 4,
+      "concepts": [
+        "text",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "idea",
+          "title": "CONCAT joins columns"
+        },
+        {
+          "type": "text",
+          "md": "`CONCAT(a, b, c)` puts the pieces next to each other, in that order. It adds nothing by itself, so **you** supply the comma and the space, in quotes."
+        },
+        {
+          "type": "text",
+          "md": "**Why you need it:** address lines, full names, and labels such as `Order 10248`. It takes numbers as well as text."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-concat",
+          "caption": "City and country on one line",
+          "sql": [
+            "SELECT CompanyName,",
+            "       CONCAT(City, ', ', Country) AS Place",
+            "FROM dbo.Suppliers",
+            "WHERE Country = 'Japan'",
+            "ORDER BY CompanyName;"
+          ],
+          "highlight": [
+            "CONCAT(City, ', ', Country)"
+          ],
+          "expected": {
+            "rowCount": 2,
+            "firstRows": [
+              [
+                "Mayumi's",
+                "Osaka, Japan"
+              ],
+              [
+                "Tokyo Traders",
+                "Tokyo, Japan"
+              ]
+            ]
+          },
+          "tweaks": [
+            "Take out ', ' and its comma, then run it. What do the two words look like?"
+          ]
+        },
+        {
+          "type": "predict",
+          "id": "s-concat",
+          "ask": "choice",
+          "question": "What does `Tag` show?",
+          "sql": [
+            "SELECT CONCAT('Order', 10248) AS Tag;"
+          ],
+          "choices": [
+            {
+              "text": "Order 10248",
+              "correct": false,
+              "why": "CONCAT adds no space. You would write one in: CONCAT('Order ', 10248)."
+            },
+            {
+              "text": "Order10248",
+              "correct": true
+            },
+            {
+              "text": "An error, because one is a number",
+              "correct": false,
+              "why": "CONCAT turns numbers into text for you."
+            }
+          ],
+          "expected": {
+            "rowCount": 1,
+            "rows": [
+              [
+                "Order10248"
+              ]
+            ]
+          },
+          "explain": "The pieces touch, because nobody put a space between them.",
+          "concepts": [
+            "text"
+          ]
+        },
+        {
+          "type": "idea",
+          "title": "+ stops at a NULL"
+        },
+        {
+          "type": "text",
+          "md": "You will also see `City + ', ' + Region`. It looks the same, until a piece is missing."
+        },
+        {
+          "type": "text",
+          "md": "With `+`, one NULL makes the **whole text** NULL. `CONCAT` treats a NULL as empty text and carries on."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-join",
+          "caption": "Alfreds has no Region",
+          "sql": [
+            "SELECT CompanyName,",
+            "       City + ', ' + Region AS WithPlus,",
+            "       CONCAT(City, ', ', Region) AS WithConcat",
+            "FROM dbo.Customers",
+            "WHERE CustomerID IN ('ALFKI', 'BOTTM')",
+            "ORDER BY CustomerID;"
+          ],
+          "highlight": [
+            "CONCAT"
+          ],
+          "expected": {
+            "rowCount": 2,
+            "firstRows": [
+              [
+                "Alfreds Futterkiste",
+                null,
+                "Berlin, "
+              ],
+              [
+                "Bottom-Dollar Markets",
+                "Tsawassen, BC",
+                "Tsawassen, BC"
+              ]
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "md": "Look at Berlin: `CONCAT` kept the city, but it left a comma hanging. Neither is perfect, so check what your gaps look like."
+        },
+        {
+          "type": "predict",
+          "id": "p-plus",
+          "ask": "choice",
+          "question": "Berlin has no Region. What does `Place` show?",
+          "sql": [
+            "SELECT City + ', ' + Region AS Place",
+            "FROM dbo.Customers",
+            "WHERE CustomerID = 'ALFKI';"
+          ],
+          "choices": [
+            {
+              "text": "NULL",
+              "correct": true
+            },
+            {
+              "text": "Berlin, ",
+              "correct": false,
+              "why": "That is what CONCAT would give. + passes the NULL on."
+            },
+            {
+              "text": "Berlin",
+              "correct": false,
+              "why": "Nothing drops the comma for you, and + passes the NULL on."
+            }
+          ],
+          "explain": "Anything + NULL is NULL.",
+          "concepts": [
+            "text",
+            "nulls"
+          ],
+          "table": {
+            "columns": [
+              "City",
+              "Region"
+            ],
+            "rows": [
+              [
+                "Berlin",
+                null
+              ]
+            ]
+          },
+          "warmup": true
+        },
+        {
+          "type": "idea",
+          "title": "STRING_AGG joins rows"
+        },
+        {
+          "type": "text",
+          "md": "`STRING_AGG(column, ', ')` takes the values from **many rows** and writes them on one line, with your separator between them."
+        },
+        {
+          "type": "text",
+          "md": "It adds things up like `COUNT` and `SUM` do, so you get one line for each group. `WITHIN GROUP (ORDER BY ...)` decides the order inside the line."
+        },
+        {
+          "type": "text",
+          "md": "**Why you need it:** an email or a slide often has room for one line, such as all the carriers we use."
+        },
+        {
+          "type": "sql-example",
+          "id": "ex-agg",
+          "caption": "Many rows, one line",
+          "sql": [
+            "SELECT STRING_AGG(CompanyName, ', ')",
+            "         WITHIN GROUP (ORDER BY CompanyName) AS Carriers",
+            "FROM dbo.Shippers;"
+          ],
+          "highlight": [
+            "STRING_AGG",
+            "WITHIN GROUP"
+          ],
+          "expected": {
+            "rowCount": 1,
+            "firstRows": [
+              [
+                "Federal Shipping, Speedy Express, United Package"
+              ]
+            ]
+          }
+        },
+        {
+          "type": "predict",
+          "id": "s-agg",
+          "ask": "choice",
+          "question": "Each product has one category. How many rows does this return?",
+          "sql": [
+            "SELECT CategoryID,",
+            "       STRING_AGG(ProductName, ', ') AS Names",
+            "FROM dbo.Products",
+            "WHERE CategoryID IN (7, 8)",
+            "GROUP BY CategoryID;"
+          ],
+          "choices": [
+            {
+              "text": "One for each product",
+              "correct": false,
+              "why": "The products of a category are all on one line."
+            },
+            {
+              "text": "Two, one for each category",
+              "correct": true
+            },
+            {
+              "text": "One",
+              "correct": false,
+              "why": "GROUP BY makes one line for each category."
+            }
+          ],
+          "expected": {
+            "rowCount": 2
+          },
+          "explain": "One group, one line.",
+          "concepts": [
+            "text"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "try",
+      "title": "Finish one, then write",
+      "minutes": 4,
+      "concepts": [
+        "text",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "fill",
+          "id": "f-concat",
+          "prompt": "Show each employee's full name, such as `Nancy Davolio`. Fill in the missing pieces.",
+          "scaffold": [
+            "SELECT [[fn]](FirstName, [[gap]], LastName) AS FullName",
+            "FROM dbo.Employees",
+            "ORDER BY LastName;"
+          ],
+          "blanks": [
+            {
+              "name": "fn",
+              "answer": "CONCAT",
+              "placeholder": "function",
+              "size": "word",
+              "hint": "It puts the pieces next to each other."
+            },
+            {
+              "name": "gap",
+              "answer": "' '",
+              "placeholder": "between",
+              "size": "word",
+              "hint": "One space, in single quotes."
+            }
+          ],
+          "solution": [
+            "SELECT CONCAT(FirstName, ' ', LastName) AS FullName",
+            "FROM dbo.Employees",
+            "ORDER BY LastName;"
+          ],
+          "expected": {
+            "rowCount": 9
+          },
+          "explain": "The space is a piece of its own.",
+          "concepts": [
+            "text"
+          ],
+          "difficulty": 1
+        },
+        {
+          "type": "write",
+          "id": "w-place",
+          "prompt": "The visitor desk prints name cards. From `dbo.Customers`, for customers in Country 'Spain', return `ContactName` and `FromPlace`: the City, a comma, a space and the Country, such as `Madrid, Spain`. Sort by ContactName.",
+          "solution": [
+            "SELECT ContactName,",
+            "       CONCAT(City, ', ', Country) AS FromPlace",
+            "FROM dbo.Customers",
+            "WHERE Country = 'Spain'",
+            "ORDER BY ContactName;"
+          ],
+          "explain": "Three pieces: a column, the comma and space, a column.",
+          "concepts": [
+            "text"
+          ],
+          "expected": {
+            "rowCount": 5
+          },
+          "hint": "How many pieces go inside the brackets?"
+        },
+        {
+          "type": "write",
+          "id": "w-agg",
+          "example": "Product names on one line per category:\n\n```sql\nSELECT CategoryID,\n  STRING_AGG(ProductName, '; ')\n    WITHIN GROUP\n    (ORDER BY ProductName) AS Names\nFROM dbo.Products\nWHERE CategoryID IN (7, 8)\nGROUP BY CategoryID;\n```",
+          "prompt": "The French desk wants one line per city. From `dbo.Customers`, for customers in France (Country 'France'), return City and Contacts: the ContactName values in that city, in A to Z order, separated by a comma and a space. Sort by City.",
+          "solution": [
+            "SELECT City,",
+            "       STRING_AGG(ContactName, ', ') WITHIN GROUP (ORDER BY ContactName) AS Contacts",
+            "FROM dbo.Customers",
+            "WHERE Country = 'France'",
+            "GROUP BY City",
+            "ORDER BY City;"
+          ],
+          "explain": "One group per city, one line of names per group.",
+          "concepts": [
+            "text",
+            "data-quality"
+          ],
+          "hint": "The list is an aggregate, like COUNT, so think about what makes one group."
+        }
+      ]
+    },
+    {
+      "kind": "practice",
+      "title": "Practice from a blank editor",
+      "minutes": 4,
+      "concepts": [
+        "text",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "md": "Two requests: one joins columns, one joins rows."
+        },
+        {
+          "type": "practice-ref",
+          "dataset": "northwind",
+          "exerciseIds": [
+            "TX1.2",
+            "TX1.3"
+          ],
+          "required": 2
+        }
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Keep it",
+      "minutes": 1,
+      "concepts": [
+        "text",
+        "data-quality"
+      ],
+      "blocks": [
+        {
+          "type": "predict",
+          "id": "r-concat",
+          "ask": "value",
+          "question": "From memory: what does `Code` show?",
+          "sql": [
+            "SELECT CONCAT('A', NULL, 'B') AS Code;"
+          ],
+          "answer": "AB",
+          "cell": {
+            "row": 0,
+            "column": "Code"
+          },
+          "explain": "CONCAT treats NULL as empty text.",
+          "concepts": [
+            "text",
+            "nulls"
+          ],
+          "warmup": true
+        },
+        {
+          "type": "recap",
+          "points": [
+            "`CONCAT(a, b)` joins the columns of one row. You add the spaces and commas.",
+            "`+` with a NULL gives NULL. `CONCAT` does not.",
+            "`STRING_AGG` joins many rows into one line."
+          ],
+          "cheatsheet": [
+            "CONCAT(City, ', ', Country)",
+            "STRING_AGG(Name, ', ') WITHIN GROUP (ORDER BY Name)"
+          ],
+          "next": "tx-02-take-text-apart",
+          "sky": "Columns go across, rows come down."
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "draft",
+    "author": "content-writer",
+    "notes": "All SQL checked with validate.js."
+  }
+}

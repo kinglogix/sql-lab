@@ -75,11 +75,13 @@
    "summary": "Tidy messy labels, take text apart and turn text into numbers or dates without stopping the query.",
    "lessons": [
     "tx-01-tidy-text",
+    "tx-04-join-text",
     "tx-02-take-text-apart",
     "tx-03-change-types-safely"
    ],
    "bankLessons": {
     "tx-01-tidy-text": "TX1",
+    "tx-04-join-text": "TX4",
     "tx-02-take-text-apart": "TX2",
     "tx-03-change-types-safely": "TX3"
    }
@@ -211,6 +213,7 @@
    "DT2",
    "DT3",
    "TX1",
+   "TX4",
    "TX2",
    "TX3",
    "CA1",
@@ -274,6 +277,9 @@
     "month-by-month"
    ],
    "TX1": [
+    "string-functions"
+   ],
+   "TX4": [
     "string-functions"
    ],
    "TX2": [
