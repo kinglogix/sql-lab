@@ -582,9 +582,15 @@ function predictNudge(b, v, sql){
   if (b.ask !== 'rowcount') return 'Work it out for just the row it asks about, one step at a time, then try once more.';
   const r = runOn(sql), q = sql.replace(/'[^']*'/g, "''"), one = (q.match(/\bSELECT\b/gi) || []).length === 1;
   if (!r.error && Number(v) === r.columns.length) return 'That’s how many columns come back. Rows run across, one under another. How many of those?';
-  return (!one ? 'Take it in steps: what does the inner query give, and what is done with it?'
+  const sets = /\b(UNION\s+ALL|UNION|EXCEPT|INTERSECT)\b/i.exec(q), all = one && /\b(COUNT|SUM|AVG|MIN|MAX)\s*\(/i.test(q) && !/\bGROUP\s+BY\b|\bOVER\b/i.test(q);
+  return (sets && !/^\s*WITH\b/i.test(q) ? (/ALL/i.test(sets[1]) ? 'UNION ALL keeps every row of both results. How many does each one give?' : `${sets[1].toUpperCase()} lists each row once. Which ones belong in the result?`)
+    : all ? 'The rows are not listed here. They are counted or added up together. What is left at the end?'
+    : /^\s*WITH\b/i.test(q) ? 'Take it in steps: what does the named step give, and what is done with it?'
+    : !one ? 'Take it in steps: what does the inner query give, and what is done with it?'
+    : /\bHAVING\b/i.test(q) ? 'Make the groups first. Which of them pass the test in HAVING?'
     : /\bGROUP\s+BY\b/i.test(q) ? 'Each group comes back as one row. How many groups are there?'
     : /\bDISTINCT\b/i.test(q) ? 'Repeats come back once. How many different ones are there?'
+    : /\bLEFT\s+(OUTER\s+)?JOIN\b/i.test(q) ? (/\bWHERE\b[\s\S]*\bIS\s+NULL\b/i.test(q) ? 'Only the rows that found no match are kept. Which ones are those?' : 'Count the matches. Then think about a row on the left that has no match: what happens to it?')
     : /\bJOIN\b/i.test(q) ? 'Each match makes a row. Count the matches.'
     : /\bTOP\b/i.test(q) ? 'Look at what TOP allows, and how many rows there are to pick from.'
     : /\bWHERE\b/i.test(q) ? 'Only the rows that pass the test come back. Check them one by one.'

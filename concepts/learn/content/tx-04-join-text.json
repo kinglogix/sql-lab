@@ -423,7 +423,8 @@
           "concepts": [
             "text"
           ],
-          "difficulty": 1
+          "difficulty": 1,
+          "coach": "CONCAT adds nothing by itself. What should sit between the two names?"
         },
         {
           "type": "write",
