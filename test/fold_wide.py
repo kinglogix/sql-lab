@@ -30,19 +30,19 @@ async def typing(b, url):
         pg = await lesson(b, url, lid, size)
         for i in range(await pg.locator('.tpip').count()):
             await pg.locator('.tpip').nth(i).click(); await pg.wait_for_timeout(200)
-            if await pg.evaluate("[...document.querySelectorAll('.task .ask')].some(e => e.offsetParent && e.textContent.includes('add the City column'))"): break
+            if await pg.evaluate("[...document.querySelectorAll('.task .ask')].some(e => e.offsetParent && e.textContent.includes('planning visits'))"): break
         await pg.evaluate(ED + '.focus()'); await resize(pg, kb); await shot(pg, 'typing_' + kb)
         bar = "document.querySelector('.editor-wrap.kbsnap>.tybar')"
         if size == 'B':
             f, c, k = await box(pg, bar + ".querySelector('.tyfull')"), await box(pg, ED + '.getWrapperElement()'), await box(pg, "document.querySelector('.editor-wrap.kbsnap .keybar')")
-            check(f and f['h'] > 30 and 'add the City column' in await pg.text_content('.editor-wrap.kbsnap .tyfull') and f['r'] <= c['l'] + 1, f'{kb}: the whole question stands beside the code')
+            check(f and f['h'] > 30 and 'planning visits' in await pg.text_content('.editor-wrap.kbsnap .tyfull') and f['r'] <= c['l'] + 1, f'{kb}: the whole question stands beside the code')
             check(k['w'] > 900 and c['b'] <= k['t'] + 1, f'{kb}: the keys run along the bottom, under both')
             if kb == 'Bk':
                 t = await box(pg, bar + ".querySelector('.tycheck')"); check(t['h'] >= 40 and t['b'] <= k['t'] and t['r'] <= c['l'], f'{kb}: Check sits under the question')
                 check(await pg.evaluate("(() => { const e = document.querySelector('.editor-wrap.kbsnap .tyfull'); return e.scrollHeight <= e.clientHeight + 1; })()"), f'{kb}: nothing of it is cut off')
         else:
             s = await pg.evaluate("(() => { const e = document.querySelector('.editor-wrap.kbsnap .tyret .said'); return e && e.offsetParent && [e.textContent, e.scrollHeight <= e.clientHeight + 1, e.scrollWidth <= e.clientWidth + 1]; })()")
-            check(s and 'add the City column between them' in s[0] and s[1] and s[2], f'{kb}: what to change is all there, on lines that wrap ({s})')
+            check(s and 'and Country, in that order' in s[0] and s[1] and s[2], f'{kb}: what to change is all there, on lines that wrap ({s})')
         if kb != 'Bt':
             await resize(pg, size); await pg.evaluate(ED + ".setValue('SELECT CompanyName, City, ContactName\\nFROM dbo.Customers;')"); await pg.evaluate('document.activeElement.blur()'); await pg.wait_for_timeout(300)
             await pg.locator('.lfoot button:visible, #mnext button:visible', has_text='Check').first.click(); await pg.wait_for_timeout(700)
